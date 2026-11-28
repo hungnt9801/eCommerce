@@ -168,5 +168,5 @@ Cách chạy lại cổng (sau khi DB sạch): `git worktree add --detach D:/Pro
 
 ### 8.6 Dấu vết
 - `D-339` (TẠM CHỐT, DEC) + dòng `hang-doi-xem-lai.md`. Câu DB ⇒ `CHUYEN_NGUOI` (không `D-xx`).
-- Worktree gỡ sau khi chép log. 2 dev server của người đã dừng — khởi động lại bằng launcher sẵn có (không đổi byte nào).
+- Worktree đã **deregister** (`git worktree list` chỉ còn main). Thư mục tạm `D:/Projects/Tools/eCommerce-g6-n123` còn ~142 MB do 1 tệp next-swc…node bị một handle hệ thống giữ (không phải tiến trình có tên — AV/indexer); tự hết sau reboot hoặc `Remove-Item` lại. 2 dev server của người đã dừng — khởi động lại bằng launcher sẵn có (không đổi byte nào).
 - **Không** sửa mã nguồn/ngưỡng/ca/cổng; **không** đụng 3 tệp launcher của người; **không** xoá dữ liệu.
