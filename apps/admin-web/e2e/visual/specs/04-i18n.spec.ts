@@ -125,7 +125,7 @@ test.afterAll(() => {
 });
 
 // ─────────────────────────── Ảnh `en` + axe `en` ───────────────────────────
-// `test.describe("en")` ⇒ mọi tiêu đề chứa "en" ⇒ `-g "en"` chỉ chạy nhóm này (không đụng ảnh `vi`).
+// LỌC THEO TỆP (`playwright test 04-i18n.spec.ts`) — KHÔNG dùng `-g "en"` vì khớp cả tiêu đề `vi` chứa inventory/revenue ⇒ có thể ghi đè ảnh vi.
 test.describe("en", () => {
   test("en · E1 /login — trang đăng nhập tiếng Anh", async ({ page }) => {
     await datCookieEn(page);

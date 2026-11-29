@@ -34,7 +34,7 @@
 | **BR-14** A11y tên truy cập được theo locale | axe **en** chạy thật trên E1+E2 (`.run/axe-en-summary.json`): `lang=en`; tổng **critical 0 · serious 2 · moderate 3 · minor 0**. 2 `serious` = `color-contrast` (AA sáng E1–E5, nợ **`D-344` Q1** — **không** do i18n, cùng lớp với baseline `vi`); E1 thêm `landmark-one-main`/`page-has-heading-one`/`region` (moderate). Tên `aria-label` (Mở rộng/Thu gọn menu) + "Đăng xuất" có bản `en` (`shell.expandMenu`/`collapseMenu`/`logout`) | axe | 🟡 nền (axe chạy 0 lỗi harness; `serious` = nợ AA `D-344`, **không** do WP-43 — vai `a11y` đọc) |
 
 - **Tổng BR: 14** · phủ đủ dòng/bằng chứng: **14** · đo **trực tiếp** (test/ảnh/script/smoke HTTP): **13** · "nền/không áp dụng đầy đủ": **1** (BR-14 — `serious` là nợ AA `D-344`, harness axe chạy đúng).
-- **Negative control** cho nhóm luật "ảnh = hợp đồng" + "parity khoá i18n" + "format locale": §7 + bảng `## Negative control` (≥ 2 dòng `exit N`). `NC-U43-2-1` (format) và `NC-U43-3-1` (check:i18n) **đã chạy thật phiên này**; `NC-U43-3-2` (ảnh en đỏ) là recipe — ORCH chạy sau commit (tệp spec chưa commit).
+- **Negative control** cho nhóm luật "ảnh = hợp đồng" + "parity khoá i18n" + "format locale": §7 + bảng `## Negative control` (≥ 2 dòng `exit N`). `NC-U43-2-1` (format) và `NC-U43-3-1` (check:i18n) **đã chạy thật phiên này**; `NC-U43-3-2` đã chạy sau commit — xem `## Negative control`.
 
 ## 2. Số ca theo tầng (K-06)
 
@@ -89,7 +89,7 @@
 - **BR-14 `serious 2` (axe en)** = `color-contrast` (AA sáng E1–E5, nợ **`D-344` Q1**) — **không** phải do i18n (`en` dùng cùng token `vi`); axe harness **chạy đúng** (0 lỗi inject). `a11y` xử ở biến thể `WP-44+`.
 - **Body màn ngoài shell/menu/login/home vẫn `vi` ở chế độ `en`** — **có chủ** (`03-i18n` §7.2): chỉ E1/E2 nằm trong phạm vi; **không** coi là lỗi, **không** baseline `en` cho route khác.
 - **Ảnh sinh trên Windows** (font Inter/Segoe fallback) — khi cổng visual vào CI Linux (`U51-4`) phải **tái sinh** bộ ảnh (cả `vi` lẫn `en`), lần đầu đỏ đều là chuyển nền tảng.
-- **`NC-U43-3-2` chưa chạy phiên này**: spec `04-i18n.spec.ts` **chưa commit** ⇒ `negative-control.ps1` từ chối tệp chưa commit (exit 3). Recipe ở §7 cho ORCH chạy sau commit.
+- **`NC-U43-3-2` ĐÃ CHẠY sau commit**: đột biến `value: LOCALE_EN` → `value: "vi"` ⇒ E2 en **ĐỎ (exit 1)** → khôi phục **XANH (exit 0)**, bằng chứng ở bảng `## Negative control`.
 - **`D-334`** (checker testplan vs SRS `## §1.`): KHONG-DAT do định dạng, **không** phải lỗi testplan — xem cảnh báo đầu tệp.
 
 ## 6. Tệp thay đổi (vùng QA — `git status`)
@@ -129,12 +129,12 @@ pwsh -File tools/agents/negative-control.ps1 `
 
 Kỳ vọng: `check:i18n` báo thiếu khoá **ĐỎ (exit 1)** → khôi phục → **XANH (exit 0)**.
 
-**`NC-U43-3-2`** (recipe — ORCH chạy **sau commit** spec en) — hằng `LOCALE_EN` `"en"`→`"vi"` (nhóm **ảnh `en` thật đọc locale**):
+**`NC-U43-3-2`** — ĐÃ CHẠY sau commit (ORCH), exit 1→0 — hằng `LOCALE_EN` `"en"`→`"vi"` qua `value: LOCALE_EN` (nhóm **ảnh `en` thật đọc locale**):
 
 ```powershell
 pwsh -File tools/agents/negative-control.ps1 `
   -File apps/admin-web/e2e/visual/specs/04-i18n.spec.ts `
-  -Find 'const LOCALE_EN = "en";' -Replace 'const LOCALE_EN = "vi";' `
+  -Find 'value: LOCALE_EN' -Replace 'value: "vi"' `
   -TestCommand 'pnpm --filter @ecommerce/admin-web exec playwright test -c e2e/visual/playwright.visual.config.ts --project=visual 04-i18n.spec.ts --grep "E2"' `
   -Testplan docs/tests/UI-43-testplan.md -Id NC-U43-3-2
 ```
@@ -147,3 +147,4 @@ Kỳ vọng: cookie thành `vi` ⇒ E2 render `vi` ⇒ assert `lang="en"`/headin
 |---|---|---|---|---|---|
 | 2026-11-29 | NC-U43-2-1 | packages/ui/src/lib/format.ts:23 | ? "en-US" : "vi-VN" -> ? "vi-VN" : "vi-VN" | pnpm --filter @ecommerce/ui test | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-11-29 | NC-U43-3-1 | apps/admin-web/messages/en.json:15 | "logout": -> "logoutX": | pnpm --filter @ecommerce/admin-web run check:i18n | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-11-29 | NC-U43-3-2 | apps/admin-web/e2e/visual/specs/04-i18n.spec.ts:40 | value: LOCALE_EN -> value: "vi" | pnpm --filter @ecommerce/admin-web exec playwright test -c e2e/visual/playwright.visual.config.ts --project=visual 04-i18n.spec.ts --grep=E2 | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
