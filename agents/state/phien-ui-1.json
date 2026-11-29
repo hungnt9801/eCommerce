@@ -7,7 +7,7 @@
   "nhanhGoc": "tich-hop/gd3",
   "refs": "D-327",
   "ghiChu": "Chuỗi nền tảng UI (D-327): mỗi WP một nhánh cắt từ đỉnh tich-hop/ui; hàng loai=ui chạy theo .claude/skills/ui-pipeline; dong-wp đẩy fast-forward vào tich-hop/ui (M3); PR xếp chồng mở một lần cuối chuỗi (WP đầu → tich-hop/gd3).",
-  "capNhat": "2026-11-29T09:54:14+07:00",
+  "capNhat": "2026-11-29T11:17:58+07:00",
   "rows": [
     {
       "id": "U41-1",
@@ -150,17 +150,17 @@
       "dependsOn": [
         "U42-2"
       ],
-      "status": "dang-lam",
+      "status": "xong",
       "phien": [
         "N127"
       ],
       "nhanh": "feat/ui-wp42-token",
       "buoc": "U3 kiểm",
-      "evidence": null,
+      "evidence": "U3 XONG: route visual 54/54 (0 px ngoai #16/#17 M-15; #18 duoi nguong; 5 route #3/#8/#9/#23/#24 ve 0 sau D-346); cap nhat dung 2 anh M-15 + 5 anh story; story 10/10 x2; E2E 8/8; NC-1/NC-2 do->xanh; axe route 43 parity UI-41; axe story 18 (dark serious 0); contrast 28/28; ui 72/72; a11y PASS P1=0; rev PASS P1=0; docreview v3 DOC-OK; testplan 17/17 BR (checker KHONG-DAT chi D-334); kiem-tat-ca exit0 11/11 347.4s (an 2 tep local Y1->60/60 roi hoan lai); D-346; SHA 6e4591d; handover-n127.md",
       "ghiChu": null,
-      "handover": null,
+      "handover": "docs/nhanh/handover-n127.md",
       "batDau": "2026-11-29T09:54:14+07:00",
-      "xongLuc": null
+      "xongLuc": "2026-11-29T11:17:58+07:00"
     },
     {
       "id": "U42-4",
