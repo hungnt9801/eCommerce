@@ -7,7 +7,7 @@
   "nhanhGoc": "tich-hop/gd3",
   "refs": "D-327",
   "ghiChu": "Chuỗi nền tảng UI (D-327): mỗi WP một nhánh cắt từ đỉnh tich-hop/ui; hàng loai=ui chạy theo .claude/skills/ui-pipeline; dong-wp đẩy fast-forward vào tich-hop/ui (M3); PR xếp chồng mở một lần cuối chuỗi (WP đầu → tich-hop/gd3).",
-  "capNhat": "2026-11-29T16:44:49+07:00",
+  "capNhat": "2026-11-29T17:42:14+07:00",
   "rows": [
     {
       "id": "U41-1",
@@ -326,17 +326,17 @@
       "dependsOn": [
         "U44-2"
       ],
-      "status": "dang-lam",
+      "status": "xong",
       "phien": [
         "N135"
       ],
       "nhanh": "feat/ui-wp44-primitive",
       "buoc": "U2 dựng",
-      "evidence": null,
+      "evidence": "U2 dung XONG: 9 overlays + cmdk 1.1.1/sonner 2.0.8/react-day-picker 10.0.2 (D-349); ui test 228/228 (+65), admin 60/60; lint 0e/12w; typecheck 0; storybook exit0 24 story; gen:api 0 diff; i18n 78=78; contrast 28/28; BR-02/03/15/20/23 grep 0; tokens diff empty; kiem-tat-ca exit0 14/14 409.7s (unit 2691/integ 171/DB 25/test-cong 60); build EPERM standalone only (D-335 env); kiem-link PASS; no new D-xx; SHA 9ab98bc+35e1724+604ce74",
       "ghiChu": null,
-      "handover": null,
+      "handover": "docs/nhanh/handover-n135.md",
       "batDau": "2026-11-29T16:44:49+07:00",
-      "xongLuc": null
+      "xongLuc": "2026-11-29T17:42:14+07:00"
     },
     {
       "id": "U44-4",
