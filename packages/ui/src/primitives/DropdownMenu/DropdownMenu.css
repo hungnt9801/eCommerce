@@ -1,0 +1,109 @@
+/* DropdownMenu — overlay surface, tokens only (BR-02/BR-03/BR-20). */
+
+.ui-dropdown {
+  z-index: var(--z-dropdown);
+  min-width: 180px;
+  max-width: 320px;
+  padding: var(--space-1);
+  box-sizing: border-box;
+  font-family: var(--font);
+  font-size: var(--font-size-base);
+  line-height: var(--leading-normal);
+  color: var(--text);
+  background: var(--surface-overlay);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
+  animation: ui-dropdown-in var(--motion-fast) var(--ease-out);
+}
+
+.ui-dropdown[data-state="closed"] {
+  animation: ui-dropdown-out var(--motion-fast) var(--ease-in);
+}
+
+.ui-dropdown__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--control-h);
+  padding: 0 var(--space-3);
+  box-sizing: border-box;
+  border-radius: var(--radius-sm);
+  font-family: var(--font);
+  font-size: var(--font-size-base);
+  line-height: var(--leading-normal);
+  color: var(--text);
+  outline: none;
+  cursor: pointer;
+  user-select: none;
+}
+
+.ui-dropdown__item[data-highlighted],
+.ui-dropdown__item:focus-visible {
+  background: var(--surface-alt);
+}
+
+.ui-dropdown__item[data-disabled] {
+  color: var(--text-disabled);
+  cursor: not-allowed;
+}
+
+.ui-dropdown__item--danger,
+.ui-dropdown__item--danger .ui-dropdown__label-text {
+  color: var(--action-danger);
+}
+
+.ui-dropdown__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: currentColor;
+}
+
+.ui-dropdown__icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.ui-dropdown__label-text {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-dropdown__label {
+  padding: var(--space-1) var(--space-3);
+  font-family: var(--font);
+  font-size: var(--font-size-xs);
+  font-weight: var(--fw-semibold);
+  line-height: var(--leading-normal);
+  color: var(--text-muted-strong);
+}
+
+.ui-dropdown__separator {
+  margin: var(--space-1) 0;
+}
+
+@keyframes ui-dropdown-in {
+  from {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ui-dropdown-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}

@@ -68,3 +68,31 @@ export {
   type TabsProps,
   type TabsTriggerProps,
 } from "./primitives/Tabs/Tabs";
+
+export { Tooltip, type TooltipProps } from "./primitives/Tooltip/Tooltip";
+export { Popover, type PopoverProps } from "./primitives/Popover/Popover";
+export {
+  DropdownMenu,
+  type DropdownMenuActionItem,
+  type DropdownMenuCheckboxItem,
+  type DropdownMenuLabelItem,
+  type DropdownMenuProps,
+  type DropdownMenuSeparatorItem,
+  type MenuItem,
+} from "./primitives/DropdownMenu/DropdownMenu";
+export {
+  Dialog,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  type DialogDescriptionProps,
+  type DialogProps,
+  type DialogSize,
+  type DialogTitleProps,
+} from "./primitives/Dialog/Dialog";
+export {
+  AlertDialog,
+  type AlertDialogProps,
+  type AlertDialogTone,
+} from "./primitives/AlertDialog/AlertDialog";

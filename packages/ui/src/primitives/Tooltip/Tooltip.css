@@ -1,0 +1,44 @@
+/* Tooltip — dark bubble uses `--surface-topbar` + `--topbar-text` (14.21/15.19, D-348). */
+
+.ui-tooltip {
+  z-index: var(--z-dropdown);
+  max-width: 280px;
+  padding: var(--space-1) var(--space-2);
+  font-family: var(--font);
+  font-size: var(--font-size-xs);
+  font-weight: var(--fw-regular);
+  line-height: var(--leading-normal);
+  color: var(--topbar-text);
+  background: var(--surface-topbar);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
+  animation: ui-tooltip-in var(--motion-fast) var(--ease-out);
+}
+
+.ui-tooltip[data-state="closed"] {
+  animation: ui-tooltip-out var(--motion-fast) var(--ease-in);
+}
+
+.ui-tooltip__arrow {
+  fill: var(--surface-topbar);
+}
+
+@keyframes ui-tooltip-in {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ui-tooltip-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}

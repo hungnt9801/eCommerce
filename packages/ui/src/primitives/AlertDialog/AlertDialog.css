@@ -1,0 +1,104 @@
+/* AlertDialog — overlay dim + content, tokens only (BR-02/BR-20). */
+
+.ui-alert-dialog__overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay);
+  background: color-mix(in srgb, var(--surface-app) 60%, transparent);
+  animation: ui-alert-dialog-fade-in var(--motion-base) var(--ease-out);
+}
+
+.ui-alert-dialog__overlay[data-state="closed"] {
+  animation: ui-alert-dialog-fade-out var(--motion-fast) var(--ease-in);
+}
+
+.ui-alert-dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: var(--z-dialog);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: calc(100vw - var(--space-8));
+  max-width: 440px;
+  max-height: calc(100vh - var(--space-12));
+  max-height: calc(100dvh - var(--space-12));
+  padding: var(--space-6);
+  box-sizing: border-box;
+  transform: translate(-50%, -50%);
+  font-family: var(--font);
+  font-size: var(--font-size-base);
+  line-height: var(--leading-normal);
+  color: var(--text);
+  background: var(--surface-overlay);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-overlay);
+  animation: ui-alert-dialog-in var(--motion-base) var(--ease-out);
+}
+
+.ui-alert-dialog:focus {
+  outline: none;
+}
+
+.ui-alert-dialog__heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.ui-alert-dialog__title {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--fw-semibold);
+  line-height: var(--leading-tight);
+  color: var(--text);
+}
+
+.ui-alert-dialog__description {
+  margin: 0;
+  font-size: var(--font-size-base);
+  line-height: var(--leading-normal);
+  color: var(--text-muted-strong);
+}
+
+.ui-alert-dialog__body {
+  overflow-y: auto;
+  color: var(--text);
+}
+
+.ui-alert-dialog__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+@keyframes ui-alert-dialog-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -48%);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+}
+
+@keyframes ui-alert-dialog-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ui-alert-dialog-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
