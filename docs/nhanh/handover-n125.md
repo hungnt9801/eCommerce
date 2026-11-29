@@ -36,7 +36,7 @@
 |---|---|---|
 | `check-agent-artifact.ps1 -Kind docreview -Path docs/reviews/UI-42-docreview.md` | **0** | DAT — `DOC-OK` P1=0 · P2=0 |
 | `check-agent-artifact.ps1 -Kind decision -Path docs/nhanh/decisions.md -Id D-344` | **0** | DAT (1 dòng cần kiểm) |
-| `pwsh -File tools/kiem-link-tai-lieu.ps1` (cuối) | 0 | PASS — **356** tệp `.md`, **1083** link, **2165** backtick, 0 chết |
+| `pwsh -File tools/kiem-link-tai-lieu.ps1` (cuối, sau khi viết handover + `07` §13 + hàng đợi) | 0 | PASS — **356** tệp `.md`, **1084** link, **2179** backtick, 0 chết |
 | `git status --porcelain` | — | chỉ `docs/**` + `agents/state/**`; **0** `.cs/.ts/.tsx/.css` |
 | `pwsh -File tools/agents/phien.ps1 -Chuoi ui-1 check` | 0 | **OK: bang khop registry** |
 
