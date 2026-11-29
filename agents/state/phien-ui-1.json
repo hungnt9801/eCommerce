@@ -7,7 +7,7 @@
   "nhanhGoc": "tich-hop/gd3",
   "refs": "D-327",
   "ghiChu": "Chuỗi nền tảng UI (D-327): mỗi WP một nhánh cắt từ đỉnh tich-hop/ui; hàng loai=ui chạy theo .claude/skills/ui-pipeline; dong-wp đẩy fast-forward vào tich-hop/ui (M3); PR xếp chồng mở một lần cuối chuỗi (WP đầu → tich-hop/gd3).",
-  "capNhat": "2026-11-29T19:43:24+07:00",
+  "capNhat": "2026-11-29T21:05:00+07:00",
   "rows": [
     {
       "id": "U41-1",
@@ -392,12 +392,112 @@
       "dependsOn": [
         "U44-5"
       ],
-      "status": "chua",
+      "status": "xong",
       "phien": [],
       "nhanh": "feat/ui-wp44-primitive",
       "buoc": "Người xem trước",
-      "evidence": null,
+      "evidence": "docs/bien-ban-duyet-ui-1-primitive-2026-11-29.md: CẦN SỬA S1–S7 ⇒ hàng vá U44-v1…U44-vn",
       "ghiChu": null,
+      "handover": null,
+      "batDau": null,
+      "xongLuc": "2026-11-29T21:05:00+07:00"
+    },
+    {
+      "id": "U44-v1",
+      "dot": "WP-44",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "Vá thẩm mỹ primitive theo `docs/bien-ban-duyet-ui-1-primitive-2026-11-29.md` S1–S7: ux sửa docs/ui/02-token.md (font dự phòng, trung tính slate, `--surface-card`/`--border-card`, viền badge, tabular-nums, `--action-primary` #047857) + docs/ui/04-primitive.md (BR mới: icon Button, badge chấm/viền, hover/focus Input, story Showcase S6, nền canvas S7) + **danh sách ảnh dự kiến đổi** (42 story + route do `.nh-*` dùng `--action-primary`/`--border`/`--surface-app`); decider ghi `D-xx` **người chốt** `D-344` Q1=(b) và ghim gói font Inter tự host cho Storybook",
+      "vai": "ux · docrev · decider",
+      "dependsOn": [
+        "U44-n"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/ui-wp44v-tham-my",
+      "buoc": "U1 thiết kế",
+      "evidence": null,
+      "ghiChu": "Hàng vá theo docs/bien-ban-duyet-ui-1-primitive-2026-11-29.md",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "U44-v2",
+      "dot": "WP-44",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "ds dựng theo `U44-v1`: sửa `tokens.css`/`theme.css` (S1–S3, S5), Badge/Button/Input/Select/Combobox (S4), `.storybook/preview.tsx` + font (S1, S7), story `Showcase/*` (S6) — mỗi thay đổi có test Vitest + axe; `contrast` đạt AA nút chính cả sáng",
+      "vai": "ds",
+      "dependsOn": [
+        "U44-v1"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/ui-wp44v-tham-my",
+      "buoc": "U2 dựng",
+      "evidence": null,
+      "ghiChu": "Hàng vá theo docs/bien-ban-duyet-ui-1-primitive-2026-11-29.md",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "U44-v3",
+      "dot": "WP-44",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "qa: Playwright kiểm `fontFamily` bắt đầu bằng Inter trên mọi story; chụp lại ảnh story + route **chỉ** trong danh sách `U44-v1` (ngoài danh sách ⇒ đỏ); a11y: axe + tương phản sáng/tối; rev",
+      "vai": "qa · a11y · rev",
+      "dependsOn": [
+        "U44-v2"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/ui-wp44v-tham-my",
+      "buoc": "U3 kiểm",
+      "evidence": null,
+      "ghiChu": "Hàng vá theo docs/bien-ban-duyet-ui-1-primitive-2026-11-29.md",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "U44-v4",
+      "dot": "WP-44",
+      "loai": "dong-wp",
+      "ma": [],
+      "noiDung": "F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu`; docs/ops/UI-44v-deploy.md có đường lùi; `07` §13 một dòng ⇒ đẩy fast-forward vào `tich-hop/ui`",
+      "vai": "ops · ORCH",
+      "dependsOn": [
+        "U44-v3"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/ui-wp44v-tham-my",
+      "buoc": "F6–G6",
+      "evidence": null,
+      "ghiChu": "Hàng vá theo docs/bien-ban-duyet-ui-1-primitive-2026-11-29.md",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "U44-vn",
+      "dot": "WP-44",
+      "loai": "nguoi",
+      "ma": [],
+      "noiDung": "**Người xem lại sau vá** (~10 phút): `git switch tich-hop/ui; git pull; pnpm install; pnpm --filter @ecommerce/ui storybook` — xem `Showcase/*` + primitive sáng/tối/compact; ghi `docs/bien-ban-duyet-ui-1-primitive-v2-<ngày>.md` (`Hình thức: DUYỆT` hoặc danh sách cần sửa)",
+      "vai": "người",
+      "dependsOn": [
+        "U44-v4"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/ui-wp44v-tham-my",
+      "buoc": "Người xem lại",
+      "evidence": null,
+      "ghiChu": "Hàng vá theo docs/bien-ban-duyet-ui-1-primitive-2026-11-29.md",
       "handover": null,
       "batDau": null,
       "xongLuc": null
@@ -410,7 +510,7 @@
       "noiDung": "Đặc tả docs/ui/05-bang-loc.md: DataTable (sort, chọn dòng, ẩn/hiện + nhớ cột, cột cố định, dòng tổng, mật độ, virtual ≥ 200 dòng, 3 trạng thái), Pagination kiểu Nhanh (20/50/100), FilterBar (ô pill, select, khoảng ngày, Lọc, Lưu bộ lọc), PageHeader + PageTabs có badge, BulkActionBar, ColumnChooser; arch: state trên URL (`nuqs`) + Server Component; decider ghim TanStack Table, `@tanstack/react-virtual`, `nuqs`",
       "vai": "ux · arch · docrev · decider",
       "dependsOn": [
-        "U44-n"
+        "U44-vn"
       ],
       "status": "chua",
       "phien": [],
