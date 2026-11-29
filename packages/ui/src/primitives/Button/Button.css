@@ -4,7 +4,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-1);
+  gap: 6px;
   white-space: nowrap;
   font-family: var(--font);
   font-size: var(--font-size-base);
@@ -80,6 +80,7 @@
 
 .ui-btn--secondary:hover:not(:disabled):not([aria-disabled="true"]) {
   background: var(--surface-alt);
+  border-color: var(--border-strong);
 }
 
 .ui-btn--outline {
@@ -137,6 +138,16 @@
 .ui-btn--link:disabled,
 .ui-btn--link[aria-disabled="true"] {
   color: var(--text-disabled);
+}
+
+/* Icon slots — fixed 16px box so labels stay aligned (BR-26 i). */
+.ui-btn__icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
 }
 
 /* Loading spinner (16px, decorative — accessible state via aria-busy + labels.loading) */

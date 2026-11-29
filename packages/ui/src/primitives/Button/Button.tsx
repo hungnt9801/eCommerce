@@ -47,6 +47,10 @@ export interface ButtonProps
   loading?: boolean;
   /** Reusable label set; `loading` replaces `children` while loading. */
   labels?: { loading?: ReactNode };
+  /** Leading icon slot (decorative, 16px box — BR-26 i). */
+  iconStart?: ReactNode;
+  /** Trailing icon slot (decorative, 16px box — BR-26 i). */
+  iconEnd?: ReactNode;
   /** Render the single child instead of a native `<button>` (e.g. a link). */
   asChild?: boolean;
 }
@@ -58,6 +62,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     size,
     loading = false,
     labels,
+    iconStart,
+    iconEnd,
     asChild = false,
     disabled,
     onClick,
@@ -88,6 +94,26 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       children
     );
 
+  // `asChild` hands exactly one child to `Slot`; icon slots therefore only
+  // apply to the native-button path (BR-26 i).
+  const inner = asChild ? (
+    content
+  ) : (
+    <>
+      {iconStart ? (
+        <span className="ui-btn__icon" aria-hidden="true">
+          {iconStart}
+        </span>
+      ) : null}
+      {content}
+      {iconEnd ? (
+        <span className="ui-btn__icon" aria-hidden="true">
+          {iconEnd}
+        </span>
+      ) : null}
+    </>
+  );
+
   return (
     <Comp
       ref={ref}
@@ -99,7 +125,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       onClick={handleClick}
       {...rest}
     >
-      {content}
+      {inner}
     </Comp>
   );
 });

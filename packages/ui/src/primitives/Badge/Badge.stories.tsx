@@ -13,6 +13,16 @@ const TONES = [
   "primary",
 ] as const;
 
+const TONE_LABELS: Record<(typeof TONES)[number], string> = {
+  neutral: "Nháp",
+  success: "Đã ghi sổ",
+  warning: "Chờ duyệt",
+  warning2: "Tạm giữ",
+  danger: "Đã huỷ",
+  info: "Đang giao",
+  primary: "Mới",
+};
+
 const meta = {
   title: "Primitives/Badge",
   component: Badge,
@@ -88,15 +98,21 @@ function StateBlock({
 function Sample() {
   return (
     <>
-      <div style={caption}>Tông màu</div>
+      <div style={caption}>Tông màu — sm (20px)</div>
       <div style={row}>
-        <Badge tone="neutral">Nháp</Badge>
-        <Badge tone="success">Đã ghi sổ</Badge>
-        <Badge tone="warning">Chờ duyệt</Badge>
-        <Badge tone="warning2">Tạm giữ</Badge>
-        <Badge tone="danger">Đã huỷ</Badge>
-        <Badge tone="info">Đang giao</Badge>
-        <Badge tone="primary">Mới</Badge>
+        {TONES.map((tone) => (
+          <Badge key={`sm-${tone}`} tone={tone} size="sm">
+            {TONE_LABELS[tone]}
+          </Badge>
+        ))}
+      </div>
+      <div style={caption}>Tông màu — md (22px)</div>
+      <div style={row}>
+        {TONES.map((tone) => (
+          <Badge key={`md-${tone}`} tone={tone} size="md">
+            {TONE_LABELS[tone]}
+          </Badge>
+        ))}
       </div>
       <div style={caption}>Có chấm</div>
       <div style={row}>

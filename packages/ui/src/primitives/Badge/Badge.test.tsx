@@ -47,6 +47,29 @@ describe("Badge / CountBadge", () => {
     expect(badge.textContent).toBe("Đã huỷ");
   });
 
+  it("size sm/md áp đúng lớp kích thước (BR-26 ii)", () => {
+    const { container } = render(
+      <div>
+        <Badge tone="success" size="sm">
+          Nhỏ
+        </Badge>
+        <Badge tone="success" size="md">
+          Vừa
+        </Badge>
+        <Badge tone="success">Mặc định</Badge>
+      </div>
+    );
+
+    const [sm, md, byDefault] = Array.from(
+      container.querySelectorAll(".ui-badge")
+    );
+
+    expect(sm.className).toContain("ui-badge--sm");
+    expect(sm.className).not.toContain("ui-badge--md");
+    expect(md.className).toContain("ui-badge--md");
+    expect(byDefault.className).toContain("ui-badge--md");
+  });
+
   it("dot thêm chấm trang trí", () => {
     const { container } = render(
       <Badge dot tone="success">

@@ -101,6 +101,10 @@
   pointer-events: none;
 }
 
+.ui-combobox__trigger:hover:not(:disabled) {
+  border-color: var(--text);
+}
+
 .ui-combobox__trigger:focus-visible {
   outline: none;
   border-color: var(--focus-ring-color);

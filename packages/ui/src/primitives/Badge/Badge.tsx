@@ -20,9 +20,14 @@ const badgeVariants = cva("ui-badge", {
       info: "ui-badge--info",
       primary: "ui-badge--primary",
     },
+    size: {
+      sm: "ui-badge--sm",
+      md: "ui-badge--md",
+    },
   },
   defaultVariants: {
     tone: "neutral",
+    size: "md",
   },
 });
 
@@ -34,11 +39,11 @@ export interface BadgeProps
 }
 
 export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(function Badge(
-  { className, tone, dot = false, children, ...rest },
+  { className, tone, size, dot = false, children, ...rest },
   ref
 ) {
   return (
-    <span ref={ref} className={cn(badgeVariants({ tone }), className)} {...rest}>
+    <span ref={ref} className={cn(badgeVariants({ tone, size }), className)} {...rest}>
       {dot ? <span className="ui-badge__dot" aria-hidden="true" /> : null}
       {children}
     </span>

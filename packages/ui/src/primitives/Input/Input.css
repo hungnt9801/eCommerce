@@ -23,7 +23,7 @@
 }
 
 .ui-input:hover:not(:disabled) {
-  border-color: var(--border-strong);
+  border-color: var(--text);
 }
 
 .ui-input:focus-visible {

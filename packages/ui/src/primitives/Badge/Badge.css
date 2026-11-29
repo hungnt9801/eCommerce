@@ -4,49 +4,66 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  padding: 2px var(--space-2);
+  padding: 0 var(--space-2);
   box-sizing: border-box;
   font-family: var(--font);
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-weight: var(--fw-medium);
   line-height: var(--leading-tight);
   white-space: nowrap;
+  border: 1px solid transparent;
   border-radius: var(--radius-full);
+}
+
+/* Heights per S4 (BR-26 ii): sm 20px, md 22px. */
+.ui-badge--sm {
+  height: 20px;
+}
+
+.ui-badge--md {
+  height: 22px;
 }
 
 .ui-badge--neutral {
   background: var(--surface-alt);
   color: var(--text-muted-strong);
+  border-color: var(--neutral-border-soft);
 }
 
 .ui-badge--success {
   background: var(--success-soft);
   color: var(--success-on-soft);
+  border-color: var(--success-border-soft);
 }
 
 .ui-badge--warning {
   background: var(--warning-soft);
   color: var(--warning-on-soft);
+  border-color: var(--warning-border-soft);
 }
 
 .ui-badge--warning2 {
   background: var(--warning-soft-2);
   color: var(--warning-on-soft-2);
+  border-color: var(--warning2-border-soft);
 }
 
 .ui-badge--danger {
   background: var(--danger-soft);
   color: var(--danger-on-soft);
+  border-color: var(--danger-border-soft);
 }
 
 .ui-badge--info {
   background: var(--info-soft);
   color: var(--info-on-soft);
+  border-color: var(--info-border-soft);
 }
 
 .ui-badge--primary {
   background: var(--primary-soft);
   color: var(--primary-on-soft);
+  border-color: var(--primary-border-soft);
 }
 
 .ui-badge__dot {

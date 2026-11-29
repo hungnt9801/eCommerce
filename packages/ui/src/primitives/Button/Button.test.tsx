@@ -105,6 +105,26 @@ describe("Button", () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
+  it("render cả iconStart và iconEnd trong khung 16px aria-hidden (BR-26 i)", async () => {
+    const { container } = render(
+      <Button
+        iconStart={<svg data-testid="icon-start" width="16" height="16" />}
+        iconEnd={<svg data-testid="icon-end" width="16" height="16" />}
+      >
+        Lưu
+      </Button>
+    );
+
+    const slots = container.querySelectorAll(".ui-btn__icon");
+    expect(slots).toHaveLength(2);
+    slots.forEach((slot) => expect(slot.getAttribute("aria-hidden")).toBe("true"));
+    expect(screen.getByTestId("icon-start")).toBeTruthy();
+    expect(screen.getByTestId("icon-end")).toBeTruthy();
+
+    const results = await axe(container);
+    expect(results).toHaveNoViolations();
+  });
+
   it("BR-13 (i) — density bọc ngoài, size md từ buttonVariants, không height inline, aria sạch", () => {
     const { container } = render(
       <div data-density="compact">

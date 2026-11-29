@@ -104,6 +104,44 @@ function Sample() {
           Xs
         </Button>
       </div>
+      <div style={caption}>Icon đầu / cuối (16px)</div>
+      <div style={row}>
+        <Button
+          variant="primary"
+          iconStart={
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M8 2v12M2 8h12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+          }
+        >
+          Thêm mới
+        </Button>
+        <Button
+          variant="secondary"
+          iconStart={
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M2 8h12M9 3l5 5-5 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          }
+          iconEnd={
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          }
+        >
+          Xuất dữ liệu
+        </Button>
+        <Button
+          variant="ghost"
+          iconEnd={
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M3 4l10 8M13 4L3 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+          }
+        >
+          Bỏ lọc
+        </Button>
+      </div>
       <div style={caption}>Trạng thái</div>
       <div style={row}>
         <Button variant="primary" loading labels={{ loading: "Đang lưu…" }}>
