@@ -1,0 +1,192 @@
+/*
+ * Lớp bố cục cho story "Mẫu màn" (S6 — BR-27, docs/ui/04-primitive.md §1.4).
+ *
+ * Chỉ đọc token ngữ nghĩa `var(--…)` + hằng số hình học literal (độ dày viền,
+ * đường kính chấm); 0 mã màu. Đây là CSS của catalog Storybook, KHÔNG export
+ * qua `src/index.ts` và không phải primitive (BR-01 vẫn = 24).
+ */
+
+.showcase-page {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 100%;
+  padding: var(--space-6);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: var(--font-size-base);
+  line-height: var(--leading-normal);
+}
+
+.showcase-page__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.showcase-page__title {
+  margin: 0;
+  font-size: var(--font-size-2xl);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--tracking-tight);
+}
+
+.showcase-page__subtitle {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--text-muted-strong);
+}
+
+.showcase-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  background: var(--surface-card);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+
+.showcase-card__title {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--fw-semibold);
+  line-height: var(--leading-tight);
+}
+
+/* ── Hàng lọc ─────────────────────────────────────────────────────────── */
+
+.showcase-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.showcase-toolbar__search {
+  flex: 1 1 auto;
+  min-width: var(--space-12);
+}
+
+.showcase-toolbar__filter {
+  flex: 0 1 auto;
+  min-width: var(--space-12);
+}
+
+.showcase-toolbar__actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+/* ── Bảng HTML trình bày (không phải DataTable của WP-45) ─────────────── */
+
+.showcase-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.showcase-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font);
+  font-size: var(--font-size-base);
+  line-height: var(--leading-normal);
+}
+
+.showcase-table th {
+  height: var(--table-header-h);
+  padding: 0 var(--table-cell-px);
+  background: var(--surface-alt);
+  color: var(--text-muted-strong);
+  font-size: var(--font-size-sm);
+  font-weight: var(--fw-semibold);
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--border);
+}
+
+.showcase-table td {
+  height: var(--row-h);
+  padding: var(--table-cell-py) var(--table-cell-px);
+  vertical-align: middle;
+  border-bottom: 1px solid var(--border);
+}
+
+.showcase-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.showcase-table tbody tr:hover {
+  background: var(--surface-row-hover);
+}
+
+.showcase-col-money {
+  text-align: right;
+}
+
+.showcase-code {
+  font-variant-numeric: var(--font-variant-numeric);
+  color: var(--link-text);
+}
+
+/* ── Phân trang tĩnh ──────────────────────────────────────────────────── */
+
+.showcase-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  font-size: var(--font-size-sm);
+  color: var(--text-muted-strong);
+}
+
+/* ── Form phiếu ───────────────────────────────────────────────────────── */
+
+.showcase-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.showcase-form__wide {
+  grid-column: 1 / -1;
+}
+
+.showcase-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.showcase-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-family: var(--font);
+}
+
+.showcase-dialog-fields {
+  display: grid;
+  gap: var(--space-4);
+}
+
+/* ── Tiện ích a11y ────────────────────────────────────────────────────── */
+
+.showcase-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
