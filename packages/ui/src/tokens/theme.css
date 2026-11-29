@@ -1,6 +1,45 @@
 /*
- * T0 (theme tối) — điền ở WP-42 (UI-42).
+ * T0 — Theme tối (`UI-42`, `docs/ui/02-token.md` §3.10).
  *
- * Rỗng ở U41-2 để 0 đổi giao diện. Theme tối + mật độ compact làm ngay trong
- * WP-42 (D-327 ⑤); tệp này là chỗ đặt biến `[data-theme="dark"]`.
+ * CHỈ ghi đè token ngữ nghĩa; KHÔNG khai hex mới (trỏ `var(--nh-*)`). Ngoại lệ
+ * duy nhất: `rgb(...)` cho `--focus-ring` (đặc tả §3.6–§3.9, BR-01).
+ *
+ * 🔒 Chỉ áp cho `packages/ui`; `apps/admin-web` KHÔNG bật cờ tối app-wide tới
+ *    WP-51 (`D-344` P2-#1, BR-17). Cờ `DARK_THEME_ENABLED` mặc định TẮT.
  */
+[data-theme="dark"] {
+  /* Bề mặt */
+  --surface: var(--nh-slate-800); --surface-alt: var(--nh-slate-750);
+  --surface-app: var(--nh-slate-900); --surface-overlay: var(--nh-slate-800);
+  --surface-sidebar: var(--nh-slate-850); --surface-topbar: var(--nh-slate-950);
+  --surface-row-hover: var(--nh-slate-700);
+  --bg-app: var(--surface-app); --bg-surface: var(--surface); --bg-subtle: var(--surface-alt);
+  --sidebar-bg: var(--surface-sidebar); --sidebar-text: var(--nh-slate-200);
+  --topbar-bg: var(--surface-topbar); --topbar-text: var(--nh-slate-200);
+  /* Chữ */
+  --text: var(--nh-slate-200); --text-muted: var(--nh-slate-400); --text-muted-strong: var(--nh-slate-300);
+  --text-inverse: var(--nh-slate-900); --text-disabled: var(--nh-slate-500);
+  /* Viền & focus */
+  --border: var(--nh-slate-700); --border-strong: var(--nh-slate-500);
+  --focus-ring-color: var(--nh-blue-400); --focus-ring: 0 0 0 3px rgb(96 165 250 / 0.28);
+  /* Hành động */
+  --action-primary: var(--nh-green-900); --action-primary-hover: var(--nh-green-950); --action-primary-active: var(--nh-green-960);
+  --action-primary-disabled: var(--nh-slate-600); --action-primary-disabled-fg: var(--nh-slate-400);
+  --action-secondary-fg: var(--text); --action-secondary-border: var(--border); --action-secondary-hover-bg: var(--surface-alt);
+  --action-danger: var(--nh-red-700); --action-danger-hover: var(--nh-red-800);
+  /* Link */
+  --link: var(--nh-blue-400); --link-hover: var(--nh-blue-300); --link-active: var(--nh-blue-400); --link-text: var(--nh-blue-400);
+  /* Legacy alias */
+  --primary: var(--nh-blue-400); --primary-hover: var(--nh-blue-300); --primary-active: var(--nh-blue-300);
+  --success: var(--nh-green-400); --success-hover: var(--nh-green-300); --success-active: var(--nh-green-300);
+  --secondary: var(--nh-sky-300); --info: var(--nh-cyan-400); --warning: var(--nh-amber-400); --danger: var(--nh-red-400);
+  /* Trạng thái + nền nhạt (M-16) */
+  --success-soft: var(--nh-green-960); --success-on-soft: var(--nh-green-300);
+  --danger-soft: var(--nh-red-950); --danger-on-soft: var(--nh-red-300);
+  --warning-soft: var(--nh-amber-950); --warning-on-soft: var(--nh-amber-300);
+  --warning-soft-2: var(--nh-yellow-950); --warning-on-soft-2: var(--nh-yellow-300);
+  --info-soft: var(--nh-cyan-950); --info-on-soft: var(--nh-cyan-300);
+  --primary-soft: var(--nh-blue-950); --primary-on-soft: var(--nh-blue-300);
+  --badge-count-bg: var(--nh-blue-400); --badge-count-fg: var(--nh-slate-900);
+  --brand: var(--primary);
+}

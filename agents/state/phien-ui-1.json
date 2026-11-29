@@ -7,7 +7,7 @@
   "nhanhGoc": "tich-hop/gd3",
   "refs": "D-327",
   "ghiChu": "Chuỗi nền tảng UI (D-327): mỗi WP một nhánh cắt từ đỉnh tich-hop/ui; hàng loai=ui chạy theo .claude/skills/ui-pipeline; dong-wp đẩy fast-forward vào tich-hop/ui (M3); PR xếp chồng mở một lần cuối chuỗi (WP đầu → tich-hop/gd3).",
-  "capNhat": "2026-11-29T09:05:15+07:00",
+  "capNhat": "2026-11-29T09:52:21+07:00",
   "rows": [
     {
       "id": "U41-1",
@@ -128,15 +128,17 @@
       "dependsOn": [
         "U42-1"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N126"
+      ],
       "nhanh": "feat/ui-wp42-token",
       "buoc": "U2 dựng",
-      "evidence": null,
+      "evidence": "U2 dung XONG: lint0/12w; typecheck0; ui test 71/71(+67); admin 60/60; build-storybook exit0; contrast 27/27 AA toi exit0; gen:api 0 diff; BR-01 0/0 BR-15 0 BR-17 0; pnpm build compiled OK 14s (standalone EPERM env); kiem-tat-ca buoc [0]-[10] xanh (dotnet build 0 loi/141.5s, unit, integration, mermaid, DB 25/25), [11] 59/60 do 2 tep local gitignored (an -> 60/60 DAT exit0); D-345; handover-n126.md",
       "ghiChu": null,
-      "handover": null,
-      "batDau": null,
-      "xongLuc": null
+      "handover": "docs/nhanh/handover-n126.md",
+      "batDau": "2026-11-29T09:08:11+07:00",
+      "xongLuc": "2026-11-29T09:52:21+07:00"
     },
     {
       "id": "U42-3",

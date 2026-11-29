@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { APP_NAME } from "@/lib/public-config";
+import { getThemeState } from "@/lib/theme";
 import "./globals.css";
 
 /**
@@ -25,9 +26,13 @@ export const metadata: Metadata = {
   description: "Quản trị bán hàng đa kênh — UI theo Nhanh.vn",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // ThemeProvider server-side: `data-theme`/`data-density` có ngay trong HTML đầu
+  // (BR-13; `01` §6.1). Cờ tối TẮT tới WP-51 ⇒ `theme` luôn `"light"` (D-344/D-345, BR-17).
+  const { theme, density } = await getThemeState();
+
   return (
-    <html lang="vi" className={inter.variable}>
+    <html lang="vi" data-theme={theme} data-density={density} className={inter.variable}>
       <body>{children}</body>
     </html>
   );

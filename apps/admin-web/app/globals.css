@@ -3,31 +3,10 @@
 @source "../../../packages/ui/src";
 
 /* ─────────────────────────────────────────────────────────────────────────────
-   Design tokens — chép từ Nhanh.vn (đo trực tiếp, xem docs/nhanh/01 §2.1)
-   Quy ước: nền xám #E2E6ED, card trắng, nút chính XANH LÁ #059669.
+   Lớp tương thích `.nh-*` — viết lại TRÊN token (T0 ở `packages/ui/src/tokens`).
+   Giữ GIÁ TRỊ literal y hệt `globals.css` cũ ⇒ theme sáng 0 pixel (BR-03/BR-14).
+   `.nh-*` light-only tới WP-51 (`D-344` P2-#1); app không phát `data-theme="dark"`.
    ───────────────────────────────────────────────────────────────────────────── */
-:root {
-  --primary: #0c83ff;
-  --primary-hover: #0b76e6;
-  --success: #059669;
-  --success-hover: #05875f;
-  --secondary: #247297;
-  --info: #049aad;
-  --warning: #f58646;
-  --danger: #ef4444;
-  --bg-app: #e2e6ed;
-  --bg-surface: #ffffff;
-  --bg-subtle: #f3f4f6;
-  --text: #1f2937;
-  --text-muted: #6b7280;
-  --border: #dee2e6;
-  --sidebar-bg: #f3f4f6;
-  --sidebar-text: #252b36;
-  --topbar-bg: #252b36;
-  --topbar-text: #ffffff;
-  --radius: 8px;
-  --font: var(--font-inter), "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-}
 
 html,
 body {
@@ -38,7 +17,7 @@ body {
   background: var(--bg-app);
   color: var(--text);
   font-family: var(--font);
-  font-size: 14px;
+  font-size: var(--font-size-base);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -47,14 +26,14 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 36px;
+  height: var(--control-h);
   padding: 0 14px;
   border-radius: var(--radius);
   border: 1px solid var(--border);
-  background: #fff;
+  background: var(--surface);
   color: var(--text);
-  font-size: 14px;
-  font-weight: 500;
+  font-size: var(--font-size-base);
+  font-weight: var(--fw-medium);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -62,57 +41,57 @@ body {
   background: var(--bg-subtle);
 }
 .nh-btn-primary {
-  background: var(--success);
-  border-color: var(--success);
-  color: #fff;
+  background: var(--action-primary);
+  border-color: var(--action-primary);
+  color: var(--action-primary-fg);
 }
 .nh-btn-primary:hover {
-  background: var(--success-hover);
-  border-color: var(--success-hover);
+  background: var(--action-primary-hover);
+  border-color: var(--action-primary-hover);
 }
 
 /* ── Ô nhập ──────────────────────────────────────────────────────────────── */
 .nh-input {
-  height: 36px;
+  height: var(--control-h);
   width: 100%;
   padding: 0 10px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: #fff;
-  font-size: 14px;
+  background: var(--surface);
+  font-size: var(--font-size-base);
   color: var(--text);
   outline: none;
 }
 .nh-input:focus {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgb(12 131 255 / 0.12);
+  border-color: var(--focus-ring-color);
+  box-shadow: var(--focus-ring);
 }
 
-/* ── Bảng dày (mật độ Nhanh: header 36px, ô 12/20px) ─────────────────────── */
+/* ── Bảng dày (mật độ Nhanh: header 36px, ô 8/20px) ──────────────────────── */
 .nh-table {
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  font-size: 14px;
+  font-size: var(--font-size-base);
 }
 .nh-table thead th {
-  height: 36px;
-  padding: 0 20px;
+  height: var(--table-header-h);
+  padding: 0 var(--table-cell-px);
   text-align: left;
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   color: var(--text);
-  background: #fff;
+  background: var(--surface);
   border-bottom: 1px solid var(--border);
   white-space: nowrap;
 }
 .nh-table tbody td {
-  height: 52px;
-  padding: 8px 20px;
+  height: var(--row-h);
+  padding: var(--table-cell-py) var(--table-cell-px);
   border-bottom: 1px solid var(--border);
   vertical-align: middle;
 }
 .nh-table tbody tr:hover {
-  background: #f8fafc;
+  background: var(--surface-row-hover);
 }
 
 /* ── Thẻ ─────────────────────────────────────────────────────────────────── */

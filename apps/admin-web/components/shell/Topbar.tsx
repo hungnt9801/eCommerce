@@ -1,6 +1,10 @@
 import { signOut } from "@/lib/auth";
+import { getThemeState } from "@/lib/theme";
+import { ThemeDensityControls } from "@/components/shell/ThemeDensityControls";
 
-export function Topbar({ business, userName }: { business: string; userName?: string | null }) {
+export async function Topbar({ business, userName }: { business: string; userName?: string | null }) {
+  const { density } = await getThemeState();
+
   return (
     <header
       className="h-[52px] flex items-center justify-between px-4 shrink-0"
@@ -12,6 +16,7 @@ export function Topbar({ business, userName }: { business: string; userName?: st
       </div>
 
       <div className="flex items-center gap-4">
+        <ThemeDensityControls density={density} />
         <span className="text-[13px] opacity-80">{userName}</span>
         <form
           action={async () => {
