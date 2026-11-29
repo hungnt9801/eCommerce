@@ -1,0 +1,62 @@
+/* Tabs — 38/34px trigger = control-h + 2px underline, tokens only (BR-02/BR-20, D-354). */
+
+.ui-tabs {
+  display: block;
+  font-family: var(--font);
+}
+
+.ui-tabs__list {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.ui-tabs__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: calc(var(--control-h) + 2px);
+  padding: 0;
+  box-sizing: border-box;
+  font-family: var(--font);
+  font-size: var(--font-size-base);
+  font-weight: var(--fw-medium);
+  line-height: var(--leading-normal);
+  color: var(--text-muted-strong);
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard);
+}
+
+.ui-tabs__trigger:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.ui-tabs__trigger[data-state="active"] {
+  color: var(--text);
+  border-bottom-color: var(--link);
+}
+
+.ui-tabs__trigger:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+.ui-tabs__trigger:disabled {
+  color: var(--text-disabled);
+  cursor: not-allowed;
+}
+
+.ui-tabs__content {
+  padding-top: var(--space-4);
+}
+
+.ui-tabs__content:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}

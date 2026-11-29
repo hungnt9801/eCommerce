@@ -1,0 +1,68 @@
+/* Checkbox primitive — 32x32 hit area, 18x18 box, tokens only (BR-05/BR-06). */
+
+.ui-checkbox {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--action-primary-fg);
+  cursor: pointer;
+}
+
+.ui-checkbox:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+.ui-checkbox:disabled {
+  cursor: not-allowed;
+}
+
+.ui-checkbox__box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  transition:
+    background-color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard);
+}
+
+.ui-checkbox[data-state="checked"] .ui-checkbox__box,
+.ui-checkbox[data-state="indeterminate"] .ui-checkbox__box {
+  background: var(--action-primary);
+  border-color: var(--action-primary);
+}
+
+.ui-checkbox--invalid .ui-checkbox__box {
+  border-color: var(--danger);
+}
+
+.ui-checkbox:disabled .ui-checkbox__box,
+.ui-checkbox[data-disabled] .ui-checkbox__box {
+  background: var(--surface-alt);
+  border-color: var(--border);
+}
+
+.ui-checkbox__indicator {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--action-primary-fg);
+}
+
+.ui-checkbox:disabled .ui-checkbox__indicator,
+.ui-checkbox[data-disabled] .ui-checkbox__indicator {
+  color: var(--text-disabled);
+}

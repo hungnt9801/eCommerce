@@ -1,0 +1,124 @@
+/* IconButton primitive — square control, tokens only (BR-02/BR-06/BR-13). */
+
+.ui-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  padding: 0;
+  font-family: var(--font);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  cursor: pointer;
+  box-sizing: border-box;
+  transition:
+    background-color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard),
+    color var(--motion-fast) var(--ease-standard);
+}
+
+.ui-icon-btn:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+.ui-icon-btn:disabled {
+  cursor: not-allowed;
+}
+
+/* Sizes */
+.ui-icon-btn--md {
+  width: var(--control-h);
+  height: var(--control-h);
+}
+
+.ui-icon-btn--sm {
+  width: 32px;
+  height: 32px;
+}
+
+.ui-icon-btn--xs {
+  width: 30px;
+  height: 30px;
+}
+
+.ui-icon-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.ui-icon-btn--sm svg,
+.ui-icon-btn--xs svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Variants */
+.ui-icon-btn--primary {
+  background: var(--action-primary);
+  border-color: var(--action-primary);
+  color: var(--action-primary-fg);
+}
+
+.ui-icon-btn--primary:hover:not(:disabled) {
+  background: var(--action-primary-hover);
+  border-color: var(--action-primary-hover);
+}
+
+.ui-icon-btn--primary:active:not(:disabled) {
+  background: var(--action-primary-active);
+  border-color: var(--action-primary-active);
+}
+
+.ui-icon-btn--primary:disabled {
+  background: var(--action-primary-disabled);
+  border-color: var(--action-primary-disabled);
+  color: var(--action-primary-disabled-fg);
+}
+
+.ui-icon-btn--secondary {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.ui-icon-btn--secondary:hover:not(:disabled) {
+  background: var(--surface-alt);
+}
+
+.ui-icon-btn--outline {
+  background: transparent;
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.ui-icon-btn--outline:hover:not(:disabled) {
+  background: var(--action-secondary-hover-bg);
+}
+
+.ui-icon-btn--ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--text);
+}
+
+.ui-icon-btn--ghost:hover:not(:disabled) {
+  background: var(--action-secondary-hover-bg);
+}
+
+.ui-icon-btn--danger {
+  background: var(--action-danger);
+  border-color: var(--action-danger);
+  color: var(--action-danger-fg);
+}
+
+.ui-icon-btn--danger:hover:not(:disabled) {
+  background: var(--action-danger-hover);
+  border-color: var(--action-danger-hover);
+}
+
+.ui-icon-btn--secondary:disabled,
+.ui-icon-btn--outline:disabled,
+.ui-icon-btn--ghost:disabled {
+  color: var(--text-disabled);
+}

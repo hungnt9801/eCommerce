@@ -1,0 +1,33 @@
+/* Skeleton — shimmer reads motion tokens; static under reduced motion (BR-21). */
+
+.ui-skeleton {
+  display: block;
+  background-color: var(--surface-alt);
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--surface) 50%,
+    transparent 100%
+  );
+  background-repeat: no-repeat;
+  background-size: 200% 100%;
+  border-radius: var(--radius-sm);
+  animation: ui-skeleton-shimmer var(--motion-slow) var(--ease-standard)
+    infinite;
+}
+
+@keyframes ui-skeleton-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-skeleton {
+    animation: none;
+    background-image: none;
+  }
+}
