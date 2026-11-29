@@ -2,6 +2,8 @@
 
 - **Mã:** `UI-41` · **Trạng thái:** `Draft`
 - **Ngày:** 28/11/2026 · **Người soạn:** vai `arch` (phiên N120, nhánh `feat/ui-wp41-nen`, hàng `U41-1`)
+- **Cập nhật:** N129 (29/11/2026) — vai `arch`, hàng `U43-1`, nhánh `feat/ui-wp43-i18n`: chốt **cơ chế i18n** ở §6.4 (khớp
+  [03-i18n.md](03-i18n.md)); sửa §6.1, §9.3 hàng 43, §10.2 (`next-intl`/`dayjs`), R9, §12 (`UI-43-AQ1…AQ4`); `D-347` chốt (a). 0 tệp code đổi.
 - **Nguồn:** `D-327` (hướng thẩm mỹ + chuỗi `ui-1`, người chốt 28/11/2026) · `D-328` (cổng vào `probe-cong-tai-lieu.ps1`) ·
   [00-kiem-ke.md](00-kiem-ke.md) (kiểm kê 28 route / 32 component / 15 pattern) · số đo Nhanh
   [01-khao-sat-nhanh-vn.md](../nhanh/01-khao-sat-nhanh-vn.md) §2 · stack [04-web-admin-nextjs.md](../nhanh/04-web-admin-nextjs.md) §1–§3 §9–§10 ·
@@ -93,7 +95,7 @@ domain → pattern → primitive → token
 | `ProductPicker` | **Ở lại** (gọi API + `schema.d.ts`); **phần hộp thoại/kết quả** dùng `Combobox` T1 (`cmdk`) | Tách được: shell combobox dùng chung, nạp dữ liệu ở app |
 | `StackedBarChart` | **Lên** T2 (Chart), thuần SVG, nhận `points`/màu token | 2 bên gọi thật: `app/[business]/page.tsx` + `report/revenue/page.tsx`; SVG thuần không phụ thuộc lib |
 | `BillTable`, `BalancesTable`, `TemplateTable`, `QueueTable` | **Lên** T2 dưới dạng `DataTable` + cấu hình cột; logic riêng (bulk, CSV, in) tách ra khỏi bảng | ≥ 2 bên gọi mỗi pattern (P-01) |
-| `lib/format.ts` | **Lên** `packages/ui/src/lib/format.ts` (hàm thuần, nhận `locale`); app **giữ tệp re-export** `lib/format.ts` | Tránh sửa ~20 điểm gọi ở `fe`; test hiện có (`apps/admin-web/test/format.test.ts`) vẫn xanh |
+| `lib/format.ts` | **Lên** `packages/ui/src/lib/format.ts`: `TIME_ZONE` + **hàm hiển thị** thuần nhận `locale` (mặc định `vi`, §6.4.6); `apps/admin-web/lib/format.ts` **re-export** các hàm đó + **giữ tại app** `vnDateToUtcIso`/`todayVn` (nghiệp vụ biên ngày) | 23 tệp gọi không sửa (đo N129); `test/format.test.ts` xanh; không đẩy nghiệp vụ ngày vào gói trình bày |
 | `lib/api.ts`, `lib/auth.ts`, `lib/menu.ts` | **Ở lại** tuyệt đối | BFF/token/quyền là ranh giới app (`nextjs-admin-rules` A1–A2) |
 
 ---
@@ -229,14 +231,15 @@ mẫu có dấu cách (`…#[0-9a-fA-F]{3,8} …`) ra **0 dòng** ⇒ lệnh có
 
 ### 6.1 Thuộc tính trên `<html>`
 
-`app/layout.tsx:17` hiện là `<html lang="vi">`. Đích:
+`app/layout.tsx:35` hiện là `<html lang="vi" data-theme={theme} data-density={density} …>`. Đích:
 
 ```tsx
 <html lang={locale} data-theme={theme} data-density={density}>
 ```
 
-- `ThemeProvider` là **server component** đọc `cookies()` (`nh-theme`, `nh-density`, `NEXT_LOCALE`) trong root layout ⇒ thuộc tính có
-  ngay trong HTML đầu tiên, **không nháy** (không cần inline script, không cần `next-themes`, không thêm gói).
+- `ThemeProvider` là **server component** đọc `cookies()` (`nh-theme`, `nh-density`) trong root layout ⇒ thuộc tính có ngay trong HTML
+  đầu tiên, **không nháy** (không cần inline script, không cần `next-themes`, không thêm gói). Locale **không** đọc ở đây — đọc riêng trong
+  `i18n/request.ts` + root layout (§6.4.2–6.4.3), để `data-theme`/`data-density` không phụ thuộc ngôn ngữ.
 - Đánh đổi: đọc cookie ở root layout làm **toàn app dynamic**. Hiện **cả** `/login` đã `force-dynamic` (`app/login/page.tsx:13`) ⇒ **không mất trang
   tĩnh nào**; chấp nhận (đăng nhập không cần static). Đường lùi: chỉ đọc cookie trong `app/[business]/layout.tsx:8-9` (khai báo `dynamic` của layout) ⇒
   `/login` về tĩnh — đổi 1 dòng.
@@ -257,17 +260,156 @@ mẫu có dấu cách (`…#[0-9a-fA-F]{3,8} …`) ra **0 dòng** ⇒ lệnh có
 - ⚠️ Lệch đã đo: Nhanh `--table-cell-padding-y: .75rem` = **12px** (`01` §2.1) nhưng hiện `padding: 8px 20px` (`app/globals.css:109`).
   Nếu `WP-42` đổi sang 12px thì **ảnh đổi** ⇒ phải nằm trong "danh sách ảnh dự kiến đổi" của `UI-42`, không được lén sửa (M-09).
 
-### 6.4 i18n (`vi` gốc, `en`)
+### 6.4 i18n (`vi` gốc, `en`) — chốt cơ chế cho `WP-43` (cập nhật N129)
 
-- **Không tiền tố URL** (đúng hàng `U43-1`): locale lấy từ cookie `NEXT_LOCALE`, mặc định `vi`; route giữ `/{business}/…` và `/login`
-  ⇒ E2E **không sửa** (điều kiện D5 của `ui-pipeline`). `next-intl` ở chế độ không routing, `NextIntlClientProvider` đặt trong layout.
-- `<html lang>` theo locale (A-21 hiện đúng `vi`, giữ hành vi).
-- Gói `packages/ui` **không** chứa chuỗi nghiệp vụ: nhận `labels`/`messages` qua props (`DataTable` nhận `labels.empty`…); chuỗi tĩnh
-  trong gói (nếu buộc có) là **không** được — đưa về app.
-- Định dạng: `packages/ui/src/lib/format.ts` nhận `locale`; `apps/admin-web/lib/format.ts:13` đang khoá `LOCALE = "vi-VN"` ⇒ `WP-43`
-  biến nó thành re-export mỏng (giữ chữ ký `qty/amount/int/money/dateTime/dateOnly`) để `apps/admin-web/test/format.test.ts` và ~20
-  điểm gọi không phải sửa. **Tiền luôn VND** dù locale `en` (`nextjs-admin-rules` U2 + `D-37`), chỉ đổi cách phân cách.
-- `dayjs` chỉ dùng cho tính toán/khoảng ngày phía client; định dạng hiển thị vẫn qua `Intl` để khớp số đo hiện tại.
+> Đặc tả chuỗi/thuật ngữ/ảnh: [03-i18n.md](03-i18n.md) (vai `ux`, N129). Mục này chốt **cơ chế** để `ds`/`fe` làm `U43-2`
+> không phải quyết lại ranh giới. Nguồn: `D-327` ⑤ (i18n `vi` gốc + `en` làm ngay) · `D-344` · `D-346` (không có công tắc
+> ngôn ngữ ở Topbar) · `D-329` (bản ghim `next-intl 4.16.2` / `dayjs 1.11.23`, §10.2).
+
+#### 6.4.1 Mô hình: `next-intl` **không routing** — không tiền tố URL
+
+| Thứ | Chốt | Không có (để khỏi thêm) |
+|---|---|---|
+| URL | giữ `/{business}/…`, `/login`, toàn bộ query hiện tại | segment `[locale]`, `localePrefix`, `routing.ts`, redirect theo locale |
+| Nguồn locale | cookie **`NEXT_LOCALE`** (giá trị `vi`/`en`) | URL, subdomain, header `Accept-Language` |
+| Mặc định / biên | `vi`; thiếu hoặc giá trị lạ ⇒ `vi` (không ném lỗi) | ném lỗi, render khoá thô |
+
+Vì sao: `/{business}/…` là hợp đồng E2E/selector ([00-kiem-ke.md](00-kiem-ke.md) Phụ lục B, `e2e/support/ui.ts:11-12,20`) và
+`middleware.ts:8-29` đang map link kiểu Nhanh; thêm segment locale sẽ đổi **mọi** URL + luồng 01–08 (D5 `ui-pipeline`).
+
+#### 6.4.2 Cấu hình `getRequestConfig` — `apps/admin-web/i18n/request.ts`
+
+Hợp đồng (U43-2 dựng; **chưa tồn tại** ở N129: `apps/admin-web/{messages,i18n,scripts}` chưa có; `next-intl` **chưa** trong
+`apps/admin-web/package.json:14-22`):
+
+```ts
+// apps/admin-web/i18n/request.ts
+import { cookies } from "next/headers";
+import { getRequestConfig } from "next-intl/server";
+
+const LOCALES = ["vi", "en"] as const;
+const DEFAULT_LOCALE = "vi";
+
+export default getRequestConfig(async () => {
+  const raw = (await cookies()).get("NEXT_LOCALE")?.value;
+  const locale = (LOCALES as readonly string[]).includes(raw ?? "")
+    ? (raw as "vi" | "en")
+    : DEFAULT_LOCALE;
+  const vi = (await import(`../messages/vi.json`)).default;      // luôn nạp: dùng cho fallback
+  const messages = locale === "vi" ? vi : (await import(`../messages/en.json`)).default;
+  return {
+    locale,
+    messages,
+    timeZone: "Asia/Ho_Chi_Minh",
+    onError: (e) => { if (process.env.NODE_ENV !== "production") console.error(e); },
+    getMessageFallback: ({ namespace, key }) => traKhoa(vi, namespace, key), // không render key thô
+  };
+});
+```
+
+- Đường dẫn import là `../messages/…` tính từ `i18n/` ⇒ `apps/admin-web/messages/…`. `../../messages` sẽ trỏ `apps/messages` (sai —
+  đã báo `ux`, xem báo cáo "Lệch với 03-i18n.md").
+- `apps/admin-web/next.config.ts:3-20` bọc `createNextIntlPlugin()` (next-intl v4 nạp `i18n/request.ts` qua plugin, đường mặc định
+  `./i18n/request.ts`; nếu bản ghim 4.16.2 tự nạp không cần plugin ⇒ bỏ đúng 1 dòng). Đường lùi: gỡ wrapper, giữ `i18n/request.ts`.
+- `traKhoa` là hàm 5 dòng đọc `vi` theo `namespace`+`key`; vì BR-03 bắt parity tuyệt đối nên nhánh fallback chỉ là lưới an toàn.
+
+#### 6.4.3 Provider + `<html lang>` — root layout (`apps/admin-web/app/layout.tsx:29-39`)
+
+Root layout **đã** dynamic vì `getThemeState()` đọc cookie (`app/layout.tsx:32`; `lib/theme.ts:14-19`), nên đọc thêm
+`NEXT_LOCALE` **không** đổi chế độ render — **0 trang tĩnh bị mất** (§6.1; `app/[business]/layout.tsx:9` và
+`app/login/page.tsx:13` đã `force-dynamic`).
+
+```tsx
+const locale = await getLocale();      // next-intl/server — locale từ request config
+const messages = await getMessages();  // truyền ĐỦ cho client: Sidebar là "use client" (Sidebar.tsx:1)
+return (
+  <html lang={locale} dir="ltr" data-theme={theme} data-density={density} className={inter.variable}>
+    <body>
+      <NextIntlClientProvider locale={locale} messages={messages}>{children}</NextIntlClientProvider>
+    </body>
+  </html>
+);
+```
+
+- `lang` theo locale (`en` ⇒ `lang="en"`), `dir="ltr"` cố định (không RTL).
+- **Metadata dịch ngay ở WP-43**: đổi `export const metadata` (`app/layout.tsx:24-27`) → `generateMetadata()` dùng
+  `getTranslations("common.meta")`; `vi` giữ **nguyên văn**: title `{appName} Admin`, description
+  `Quản trị bán hàng đa kênh — UI theo Nhanh.vn`. Khoá đặt **trong `common`** (`common.meta.title` / `common.meta.description`)
+  để **không** thêm namespace thứ 7 so với `03-i18n.md` §3.2 — khoá **đã có** trong §3.3 (`common.meta`, UI-43-AQ2; `D-347` AQ2=(a)).
+- **Không** nhét locale vào `getThemeState`/`ThemeProvider`: `nh-theme`/`nh-density` (giao diện) và `NEXT_LOCALE` (ngôn ngữ) là hai việc.
+
+#### 6.4.4 `middleware.ts` — **không** đụng
+
+`middleware.ts:8-29` đang map `?businessId=` → `/{business}/…` và trả **308** (`:28`). Locale **không** đi qua middleware:
+(1) chế độ không routing không cần rewrite; (2) trộn việc dễ đổi 308 → 307 và làm link Nhanh cũ hỏng. Kiểm:
+`git diff --exit-code apps/admin-web/middleware.ts` = rỗng (BR-12 `03-i18n.md`).
+
+#### 6.4.5 Ranh giới gói: `packages/ui` **0** chuỗi hiển thị, **0** `next-intl`
+
+- Gói **không** giữ chuỗi hiển thị/nghiệp vụ và **không** import `next-intl`; nhận `labels`/`messages` qua props
+  (`03-i18n.md` §6.1). Chỉ `apps/admin-web` gọi `next-intl` (T3 domain ở app — §7.1).
+- Trạng thái N129 (đo): `packages/ui/src/lib/` chỉ có `cn.ts` + `theme.ts` (+ `cn.test.ts`/`theme.test.ts`); **chưa có** `format.ts`. Chuỗi tiếng Việt trong
+  `packages/ui/src/**` chỉ nằm ở **comment** và `*.stories.tsx`/`*.test.*` — **0** chuỗi hiển thị sản phẩm.
+- Cổng tạm (chạy ở `U43-3`, ghi testplan) — 3 lệnh:
+  1. `rg -nP '[\x{00C0}-\x{1EF9}]' packages/ui/src -g '*.ts' -g '*.tsx' -g '!*.stories.tsx' -g '!*.test.ts' -g '!*.test.tsx'`
+     rồi **lọc dòng comment** (`*`, `/**`, `//`) ⇒ còn lại **0** dòng.
+  2. `rg -n 'next-intl|useTranslations|useLocale' packages/ui/src` ⇒ **0**.
+  3. ESLint: thêm `next-intl` vào `no-restricted-imports.patterns` của `packages/ui/eslint.config.mjs:41-59` (`U43-2`, 1 mục) ⇒
+     `pnpm --filter @ecommerce/ui lint` chặn bằng máy.
+  - ⚠️ `grep -P '[\x{00C0}-\x{1EF9}]'` **không chạy** trên GNU grep của máy dev (đo N129: `character value in \x{} is too large`) —
+    dùng `rg -nP` như trên.
+
+#### 6.4.6 `format` theo locale — **một** cơ chế chính + đường lùi
+
+**Ràng buộc đo được (N129):** **23** tệp import `@/lib/format`; trong đó **client component** dùng trực tiếp
+(`components/inventory/BillTable.tsx:1,7`; `components/pos/PosTerminal.tsx:1,6`; `components/inventory/BillForm.tsx`; …) ⇒ module
+format phải **thuần**, **không** được gọi `cookies()`/`getLocale()` trong thân hàm. `test/format.test.ts:11-62` gọi **1 tham số** ⇒
+không sửa.
+
+**(a) Chính — tham số `locale` có mặc định `"vi"` (`D-347` AQ1=(a)):**
+
+- `packages/ui/src/lib/format.ts` (mới ở `U43-2`; thuần, không React/Next): export `TIME_ZONE` + `qty/amount/int/money/dateTime/dateOnly`
+  với chữ ký `(value, locale: string = "vi")`.
+- Ánh xạ hiển thị **một chỗ** (đổi 1 dòng nếu `decider` chốt khác — UI-43-AQ4):
+  số `vi → vi-VN`, `en → en-US`; ngày `vi → vi-VN`, `en → en-GB` (giữ `dd/MM` + 24h, UI-43-Q3); thiếu/giá trị lạ ⇒ `vi-VN`.
+- Cache formatter theo `IntlLocale` (giữ hiệu năng của hằng module hiện tại ở `apps/admin-web/lib/format.ts:16-34`).
+- `apps/admin-web/lib/format.ts` thành **re-export** `TIME_ZONE` + 6 hàm hiển thị từ `@ecommerce/ui`; **giữ tại app**
+  `vnDateToUtcIso`/`todayVn` (`:77-97` — nghiệp vụ biên ngày `+07:00`, không thuộc gói trình bày) và re-export `TIME_ZONE` cho chúng.
+- `vi` **y hệt hiện tại** (`money(1470000) === "1.470.000"`, `dateOnly("2026-11-04…") === "04/11/2026"`) vì cùng `vi-VN` + cùng
+  options ⇒ `test/format.test.ts` xanh không sửa, ảnh `vi` **0 pixel**.
+- `en`: chỉ nơi cần truyền tham số. Trong phạm vi `WP-43`, màn **dashboard** (`app/[business]/page.tsx:3` import `int/money/qty`) lấy
+  `const locale = await getLocale()` (server) rồi `money(v, locale)`; **22** tệp còn lại **không sửa**.
+- **Không chọn** đọc locale trong module (bằng `cookies()`/`getLocale()`): module bị import từ client component (`BillTable.tsx:7`).
+
+**(b) Đường lùi:** trả `apps/admin-web/lib/format.ts` về bản local cũ (giữ `LOCALE = "vi-VN"`, `:13`), để `packages/ui/src/lib/format.ts`
+thành dead code — **1 tệp**, 0 đổi điểm gọi, 0 đổi test. Nếu sau này cần locale không-qua-tham-số ⇒ chuyển factory `formattersFor(locale)`
++ hook (đổi 23 tệp, chỉ làm khi có bên gọi thật).
+
+#### 6.4.7 Storybook — giữ công tắc, **không** thêm provider ở WP-43
+
+- `.storybook/preview.tsx:11-22` đã có decorator đặt `lang` + `data-density` theo toolbar; toolbar `locale` đã khai (`:42-53`, `vi`/`en`).
+  `.storybook/main.ts:7-14` dùng `@storybook/nextjs-vite` + `addon-a11y` + `addon-themes` (`D-329`).
+- WP-43 **không** thêm `NextIntlClientProvider` vào Storybook: gói không có `messages` (6.4.5); story hiện có là `Tokens/Catalog`
+  (`Tokens.stories.tsx`) với chữ mẫu minh hoạ, **không** phải chuỗi nghiệp vụ.
+- Story **cần** `en` ở WP-43: **không có**. Khi `WP-44` có primitive nhận `labels`, story đổi `labels` qua **controls** (props), không qua
+  locale ⇒ **không đổi ảnh story hiện có**.
+
+#### 6.4.8 Luồng chuỗi shell/menu (T3 ở app, **không** vào gói)
+
+`lib/menu.ts:1-13` hiện mang `label`/`note` là **chuỗi tiếng Việt** (`MENU` ở `:19-116`). Để dịch mà không nhét i18n vào dữ liệu:
+
+- `lib/menu.ts` đổi sang **mang khoá**: `MenuGroupDef.groupKey: string` + `MenuItemDef.labelKey: string` (+ `noteKey?: "comingSoon" | "notBuilt"`);
+  giữ `MENU_PERMISSIONS` (`:118-127`) và cách lọc quyền (`app/[business]/layout.tsx:29-32`) **nguyên**.
+- `Sidebar` (client, `Sidebar.tsx:1`) gọi `useTranslations()` và dùng khoá **đầy đủ** `menu.group.*` / `menu.item.*` / `menu.note.*` /
+  `shell.*` (`:33` aria-label, `:44` nhóm, `:60,82` nhãn + dạng thu gọn `slice(0, 2)`, `:94` footer). Provider ở 6.4.3 bảo đảm client có messages.
+- `Topbar` (server, `Topbar.tsx:10,23`) dùng `getTranslations("shell")`. Login/home (server) dùng `getTranslations("auth"|"dashboard")`.
+- Đường lùi: giữ `label`/`note` chuỗi `vi` trong `menu.ts` và **không** truyền `t` ⇒ về đúng hiện trạng, 0 pixel.
+
+Nguồn: `app/layout.tsx:24-39` · `lib/theme.ts:14-19` · `middleware.ts:8-32` · `components/shell/Sidebar.tsx:1,10,33,44,60,62,82,94` ·
+`components/shell/Topbar.tsx:10,23` · `lib/menu.ts:1-127` · `lib/format.ts:13-97` · `test/format.test.ts:11-62` ·
+`packages/ui/src/index.ts:1-9` · `packages/ui/src/lib/{cn,theme}.ts` ·
+`packages/ui/.storybook/{preview.tsx:11-53,main.ts:7-14}` · `packages/ui/eslint.config.mjs:41-59` · `apps/admin-web/package.json:14-22`
+(đo N129).
 
 ---
 
@@ -362,7 +504,7 @@ kiểm `First Load JS` sau mỗi WP chuyển màn (`WP-47` trở đi) — đây 
 |---|---|---|
 | **41** | Nền: gói + ESLint + Vitest/axe + `next/font` + ảnh chuẩn | **0 pixel** giao diện |
 | **42** | Token v2 + theme tối + density + Storybook (catalog); `.nh-*` viết lại **trên token**, sáng không đổi | Số đo sáng giữ nguyên (ảnh 0 khác); vá `--brand`/`--surface` (AQ3) |
-| **43** | Chuỗi → `next-intl`; `format` theo locale; `lang` theo locale | Route/URL; tiền vẫn VND |
+| **43** | Chuỗi shell/menu/login/home + metadata → `messages/{vi,en}.json` (menu mang **khoá**, `Sidebar` dịch — §6.4.8); `NextIntlClientProvider` + `<html lang>` theo locale (§6.4.3); `format` theo locale: hàm hiển thị lên `packages/ui`, `vnDateToUtcIso`/`todayVn` ở lại app (§6.4.6) | Route/URL/query/selector E2E; tiền **VND**; dấu chấm nghìn `vi`; `vi` **0 pixel**; `middleware.ts`; **không** công tắc ngôn ngữ (`D-346`); màn ngoài phạm vi vẫn `vi` |
 | **44** | ~24 primitive; badge/`.nh-btn`/`.nh-input` thay bằng primitive | Kích thước/cỡ chữ hiện có |
 | **45** | DataTable/FilterBar/PageTabs/Pagination/BulkActionBar/ColumnChooser; thay 15 pattern | URL state, tham số lọc, `tbody tr` |
 | **46** | Form kit (RHF+Zod), MoneyInput/QuantityInput, Empty/Error/Loading, ConfirmDialog | Hành vi submit, mã lỗi hiển thị |
@@ -382,6 +524,11 @@ Nguyên tắc: mỗi WP chỉ đổi **lớp trình bày**; màn chưa tới lư
 > lý do + gzip ước lượng + đường lùi**. Bản ghi "**có (cài đặt)**" là số **đo được** trên cây làm việc 28/11/2026; bản ghi
 > "**cần xác minh (npm view)**" là **chưa** xác minh được trong phiên này (shell của vai `arch` chỉ đọc, không chạy `npm view`) —
 > **không** được coi là bản tồn tại.
+>
+> **Cập nhật N129 (WP-43):** `next-intl`/`dayjs` **đã có số đo + bản ghim ở `D-329`** (đo 28/11/2026); N129 đo lại khớp
+> (`next-intl 4.16.2` · `dayjs 1.11.23`). Bản ghim **đã có ở `D-329`** — `decider` ở `U43-1` chỉ **xác nhận/thu hẹp** (vd hoãn `dayjs`
+> — AQ3) và ghi `D-xx` cho các câu **khác** (Q1 dấu tiền, Q3/AQ4 ngày `en`, AQ1 format, AQ2 metadata), **không** ghim lại 2 gói.
+> Số đo `npm view` N129 do ORCH cung cấp; shell vai `arch` bị hook chặn `npm view`.
 
 ### 10.1 Gói đang cài (đo được) — phải chuyển sang ghim chính xác ở `U41-2`
 
@@ -410,8 +557,8 @@ Nguyên tắc: mỗi WP chỉ đổi **lớp trình bày**; màn chưa tới lư
 | `@tanstack/react-virtual` | cần xác minh (npm view) | ảo hoá ≥ 200 dòng (60 fps) | T2 | chưa | ~4 KB (ước lượng) | ngưỡng trang 50 dòng như hiện tại |
 | `@tanstack/react-query` | **đề xuất HOÃN** (xem AQ6) | cache phía client, invalidate | T2/domain | chưa | ~13 KB (ước lượng) | không thêm = 0 KB |
 | `nuqs` | cần xác minh (npm view) — **chờ `U45-1`** | state lọc/tab/page trên URL | T2 | chưa | ~6 KB (ước lượng) | `searchParams` + `<form method=get>` như hiện tại |
-| `next-intl` | cần xác minh (npm view) | i18n `vi`/`en`, không tiền tố URL | nền | chưa | ~12 KB (ước lượng, chủ yếu server) | quay lại chuỗi hằng (như hiện tại) |
-| `dayjs` | cần xác minh (npm view) | tính khoảng ngày/giờ phía client | lib | chưa | ~3 KB + locale ~1 KB | `Intl`/`Date` như hiện tại |
+| `next-intl` | **`4.16.2`** — đã ghi ở `D-329` (đo 28/11/2026); N129 đo lại khớp; peer `next ^12–^16` + `react ^19` khớp `next 15.5.28` / `react 19.3.1` (§10.1) | i18n `vi`/`en`, **không** tiền tố URL (cookie `NEXT_LOCALE`, §6.4) | nền | chưa cài (`apps/admin-web/package.json:14-22` không có) | ~12 KB (client ~4 KB, `D-329`) | gỡ provider + `i18n/request.ts` + wrapper `next.config.ts`, quay lại chuỗi hằng (như hiện tại) |
+| `dayjs` | **`1.11.23`** — đã ghi ở `D-329`; N129 đo lại: unpacked **~666 KB** | tính khoảng ngày/giờ phía client | lib | chưa cài | gzip runtime ~3 KB + locale ~1 KB | `Intl`/`Date` như hiện tại; **chưa cần ở WP-43** (0 bên dùng — mọi hiển thị qua `Intl`) ⇒ `decider` quyết hoãn (UI-43-AQ3; `D-347` AQ3=(a): hoãn ở WP-43) |
 | `react-hook-form` | cần xác minh (npm view) | form lớn | T2 | chưa | ~9 KB (ước lượng) | `useState` + `zod` thuần (như hiện tại) |
 | `zod` | cần xác minh (npm view) | validate dùng chung client/server action | lib | chưa | ~13 KB (ước lượng) | validate tay từng form |
 | `@hookform/resolvers` | cần xác minh (npm view) | cầu nối Zod ↔ RHF | T2 | chưa | ~1 KB | gọi `schema.safeParse` trong `onSubmit` |
@@ -452,7 +599,7 @@ Nguyên tắc: mỗi WP chỉ đổi **lớp trình bày**; màn chưa tới lư
 | R6 | Tailwind không quét gói | class mất CSS | `@source` + story + so ảnh | thêm `@source` (1 dòng) |
 | R7 | Quên đưa `packages/ui` vào Docker | job `docker-build` đỏ | §4.2 nêu đúng 2 dòng `COPY` | thêm `COPY`, rebuild |
 | R8 | E2E đỏ vì selector đổi | luồng 01–08 đỏ | §9.1: chỉ thêm `data-testid`, không bỏ selector | revert commit WP; dừng, báo ORCH |
-| R9 | i18n thiếu khoá | chuỗi hiện key thô | script kiểm thiếu khoá (`WP-43`) | mặc định `vi` bằng chuỗi gốc |
+| R9 | i18n thiếu khoá | chuỗi hiện key thô | cổng parity `apps/admin-web/scripts/check-i18n.mjs` + `pnpm --filter @ecommerce/admin-web run check:i18n` (`U43-2`; BR-03/10) + `getMessageFallback` về `vi` (§6.4.2) | mặc định `vi` bằng chuỗi gốc; gỡ provider quay lại chuỗi hằng |
 | R10 | Chuyển màn đổi hành vi nghiệp vụ | test/ hành vi khác | D6: chỉ đổi lớp trình bày; không đổi API | revert theo WP |
 
 **Đường lùi tổng:** toàn chuỗi nằm trên `tich-hop/ui` **chưa vào `main`** ⇒ dừng bất kỳ lúc nào, không ai bị ảnh hưởng. Màn chưa chuyển
@@ -477,6 +624,12 @@ DOCREV `DOC-OK` (`ui-pipeline` §1.4), trừ câu đụng cam kết ảnh/biên 
 | **UI-41-AQ7** | Primitive lấy từ đâu: gói hợp nhất `radix-ui` + `shadcn` CLI, hay từng `@radix-ui/react-*` + tự viết? | (a) **`radix-ui` + shadcn sinh mã**; (b) từng gói + tự viết | **(a)** — ít bề mặt tự viết a11y hơn, đúng `D-327` ⑥; mã sinh commit vào repo | Trung bình | DEC |
 | **UI-41-AQ8** | Storybook: framework `@storybook/nextjs-vite` hay `@storybook/react-vite`; đặt ở `packages/ui/.storybook`? | (a) **nextjs-vite** + `packages/ui`; (b) react-vite + cấm gói import `next/*` | **(a)** — giữ được `next/link` trong gói (`Sidebar` hiện dùng); (b) chỉ khi chốt cấm `next/*` | Trung bình | DEC |
 | **UI-41-AQ9** | Mật độ compact có **đổi** padding ô 12px theo Nhanh (M-09) ở `WP-42` không? | (a) đổi 12px ⇒ ảnh đổi (phải vào danh sách `UI-42`); (b) **giữ 8px** tới khi có `D-xx` | **(b)** — `WP-42` cam kết "sáng 0 khác"; đổi kèm ảnh là quyết định thị giác của người (biên bản `U44-n`) | Trung bình | DEC / người |
+| **UI-43-AQ1** | Cơ chế `format` giữ chữ ký 1 tham số (§6.4.6): (a) tham số `locale` **có mặc định `"vi"`**; (b) factory `formattersFor(locale)` + hook | (a) **tham số mặc định**; (b) factory | **(a)** — 23 tệp gọi (đo N129) gồm client component (`BillTable.tsx:1,7`) nên không thể đọc locale trong module; (a) 0 sửa test / 0 sửa điểm gọi, `vi` 0 pixel; (b) đổi 23 tệp | Cao | DEC |
+| **UI-43-AQ2** | Metadata (`<title>`/description) dịch ngay ở `WP-43` không, khoá đặt đâu? | (a) dịch, khoá `common.meta.title` / `common.meta.description`; (b) hoãn metadata sang `WP-49`; (c) thêm namespace thứ 7 `meta` | **(a)** — `03-i18n.md` §5.2 #1 đã đưa metadata vào phạm vi; khoá trong `common` giữ đúng 6 namespace (§3.2) | Trung bình–Cao | DEC |
+| **UI-43-AQ3** | `dayjs` có cài ở `WP-43` không? (tiếp `UI-43-Q2b` của `ux`) | (a) **hoãn** — 0 bên dùng; (b) cài theo `D-329` | **(a)** — mọi hiển thị qua `Intl`; tính khoảng ngày phía client chưa có nơi dùng; cài bây giờ = thêm bề mặt không có bên gọi | Cao | DEC |
+| **UI-43-AQ4** | Ánh xạ `Intl` cho `en` (số/ngày, §6.4.6) | (a) số `en-US` + ngày `en-GB` (giữ `dd/MM`, 24h — khớp `UI-43-Q3` (a)); (b) ngày `en-US` (`MM/DD`) | **(a)** — 1 hằng ánh xạ, đổi 1 dòng nếu `decider` chốt khác; tránh nhầm `dd`↔`MM`; `en` chỉ có 2 ảnh mới E1/E2 | Trung bình | DEC |
+
+`UI-43-AQ1…AQ4` đã được `D-347` (TẠM CHỐT N129) chốt phương án (a); Q2 = xác nhận bản ghim `D-329`, không ghim lại.
 
 Ghi chú: Q4 (đếm `lib/menu.ts`) và Q5 (cao tab/nút chưa đo) của `00-kiem-ke.md` §8 **không** chạm ranh giới — đã có khuyến nghị
 trong tệp đó, không lặp ở đây.
