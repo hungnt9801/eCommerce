@@ -84,7 +84,7 @@
 ## 5. Cổng (số đo)
 
 > Số dưới đây **đã đo được** trên `feat/ui-wp43-i18n`. Nguồn: `docs/nhanh/handover-n130.md` (U2) + `docs/nhanh/handover-n131.md` (U3),
-> trừ các dòng ghi rõ "đo trong `N132`". Không bịa số; dòng `-DayDu` do ORCH điền ở G6.
+> trừ các dòng ghi rõ "đo trong `N132`". Không bịa số; dòng `-DayDu` là **G6 do ORCH đo trong `N132`**.
 
 | Lệnh | Kết quả |
 |---|---|
@@ -100,7 +100,7 @@
 | `pwsh -File tools/kiem-tat-ca.ps1` (N131, 2 tệp local gitignored tạm ẩn) | `exit 0` · **13/13 bước · 497,5 s** (build 0/9 · unit **2691/2691** · integration **171/171** · mermaid **214/0** · FE typecheck/lint/contrast/storybook · `gen:api` 0 · DB **25/25** · `test-cong` **60/60**). ⚠️ Lượt này **chưa có** bước `FE: i18n keys`; thêm 1 bước ⇒ lượt cổng nhẹ kế tiếp kỳ vọng **14/14** (`-DayDu` ở dòng G6 nhiều bước hơn, gồm cả E2E/probe) |
 | `pwsh -File tools/test-cong-kiem.ps1 -ChiKiemMoc` (đo trong `N132`, sau khi thêm khoá) | `exit 1` · **53/54 DAT · 1 HONG** — NHÓM 1c **W1 ✅** (0 bước thiếu, gồm khoá mới `fe-i18n.log`) · **W2 ✅**; 1 HỎNG **môi trường**: `Y1)` hai tệp **local gitignored** `tools/ecommerce-run-chung.ps1`, `ecommerce-start.ps1` dùng API chỉ-Windows (rác môi trường, không thuộc diff). Khi tạm ẩn 2 tệp đó ⇒ **54/54 DAT** (tiền lệ N128/N130) |
 | `pwsh -File tools/kiem-link-tai-lieu.ps1` (đo trong `N132`, sau tài liệu này) | **PASS** · 373 tệp `.md` · 1101 link markdown · 2280 đường dẫn backtick · **0 tham chiếu chết** |
-<!-- G6-DAYDU-ROW -->
+| `pwsh -File tools/kiem-tat-ca.ps1 -DayDu` (G6, đo trong `N132`) | `exit 0` · **25/25 bước · 1.196,7 s** (`TAT CA PHEP KIEM DAT`) — build **106 s** · unit **2691/2691** · integration **171/171** · mermaid **214/0** · FE typecheck+Vitest **13,5 s** · lint **0 error/12 warning** · contrast **28/28 tối** · storybook **7,8 s** · **`FE: i18n keys` 0,7 s · vi 78 = en 78** · `gen:api` **0 diff** · DB **25/25** · `test-cong` **216,3 s** (W1/W2 ✅ gồm khoá `fe-i18n.log`) · E2E co phiên + 5 probe + outbox/oversell/giữ chỗ ĐẠT · Playwright **8/8** (69,9 s) · visual **58/58** (187,6 s: 27 ảnh `vi` 0 đổi + 2 ảnh `en` + 27 axe `vi` + 2 axe `en`). Tạm ẩn 2 tệp local gitignored (`Y1`) rồi hoàn lại; stderr rỗng |
 
 **Ảnh chuẩn thay đổi trong WP-43** (`apps/admin-web/e2e/visual/__screenshots__/`):
 
@@ -109,7 +109,7 @@
 
 - `-DayDu` (G6) chạy khi **tạm ẩn 2 tệp local gitignored** `tools/ecommerce-run-chung.ps1`/`ecommerce-start.ps1` (`Y1` — môi trường,
   không thuộc diff; hoàn lại ngay sau lượt chạy).
-- DoD: điều kiện trước push/merge = `-DayDu` `exit 0`; ORCH điền số ở dòng `G6-DAYDU-ROW` trên. CI Linux vẫn phải xanh độc lập (`D-335`).
+- DoD: điều kiện trước push/merge = `-DayDu` `exit 0` — **đã đạt** (dòng `-DayDu` ở bảng trên, G6 `N132`). CI Linux vẫn phải xanh độc lập (`D-335`).
 
 ## 6. Khi hỏng — ai gọi
 
