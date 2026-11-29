@@ -189,3 +189,9 @@ pwsh -File tools/agents/negative-control.ps1 `
 `e2e/visual/support/storybook-server.mjs` (mới) · `e2e/visual/playwright.story.config.ts` (mới) ·
 `e2e/visual/specs-story/tokens.spec.ts` (mới) · `docs/tests/UI-42-testplan.md` (mới) · 2 PNG route sửa + 5 PNG story mới.
 **Không** sửa mã sản phẩm, `packages/ui/src/**`, `docs/ui/**`, root `playwright.config.ts`.
+
+## Negative control
+| Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
+|---|---|---|---|---|---|
+| 2026-11-29 | NC-1 | apps/admin-web/e2e/visual/specs/01-tinh.spec.ts:44 | page.locator("main .grid.grid-cols-4"), -> page.locator("main .grid.grid-cols-4"), page.locator("main"), | pnpm --filter @ecommerce/admin-web exec playwright test -c e2e/visual/playwright.visual.config.ts --project=visual --grep "#3 dashboard" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-11-29 | NC-2 | apps/admin-web/e2e/visual/specs-story/tokens.spec.ts:111 | caret: "hide", -> caret: "hide", mask: [page.locator("body")], | pnpm --filter @ecommerce/admin-web exec playwright test -c e2e/visual/playwright.story.config.ts --grep "story-semantics-light" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
