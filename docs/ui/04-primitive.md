@@ -137,7 +137,8 @@ Các lệnh `grep`/`find` dưới đây kiểm **sau khi** `U44-2`/`U44-3` dựn
   axe 0 vi phạm `aria-hidden-focus`/`focus-trap`.
 - **BR-10 (AA theme sáng — dùng biến thể AA).** Chữ trên nền ≥ 4.5:1, thành phần UI ≥ 3:1, **trừ đúng một ngoại lệ E1 khai ở BR-11**.
   Cụ thể primitive **phải** dùng: chữ link/ID = `--link-text` (4.90, E3); badge đếm = `--badge-count-bg-aa` (4.90, E4); nút huỷ đặc = `--action-danger` (6.47, E5);
-  chữ phụ trên nền app/nhạt = `--text-muted-strong` (6.04/6.87, E2); chữ lỗi = `--action-danger` trên `--surface` (6.47). Kiểm: axe `color-contrast` = 0 vi phạm
+  chữ phụ trên nền app/nhạt = `--text-muted-strong` (6.04/6.87, E2); chữ lỗi = `--danger-on-soft` (**theme-aware**: sáng **8.31** trên `--surface` / **6.64** trên `--surface-app`;
+  tối **7.71** trên `--surface` / **9.41** trên `--surface-app` — §8 Q9, `D-355`). Kiểm: axe `color-contrast` = 0 vi phạm
   ngoài ngoại lệ BR-11; `a11y` đối chiếu bảng §3.5.
 - **BR-11 (Ngoại lệ E1 có kiểm soát — không tự đổi màu thương hiệu).** `Button variant="primary"` dùng đúng contract `--action-primary` +
   `--action-primary-fg` = **3.77** (< 4.5; `02` §2.1 E1) ở theme sáng. Đây là ngoại lệ **đã khai**, ghi vào biên bản a11y của `U44-4`;
@@ -311,7 +312,8 @@ radius `--radius-sm`; badge/avatar `--radius-full`.
   14px, placeholder `--text-muted` (4.83 trên trắng, E2). Width 100% mặc định.
 - **Trạng thái**: `hover` viền giữ `--border-strong` (không đổi màu); `focus-visible` recipe ô nhập; `disabled` nền `--surface-alt`, chữ
   `--text-disabled`, viền `--border`; `invalid` (`aria-invalid`) viền `--danger` (token ngữ nghĩa công khai, `02` §6: sáng **3.76** / tối **5.29** ≥ 3 UI)
-  + chữ lỗi `--action-danger` (sáng 6.47) ở `FormField`. **Không** dùng `--action-danger` cho viền: `#B91C1C` trên `--surface` tối `#1E293B` ≈ **2.34 < 3** ⇒ hỏng BR-12 (xem §8 Q8 — `D-348`).
+  + chữ lỗi `--danger-on-soft` ở `FormField` (**theme-aware**, §8 Q9 — `D-355`: sáng **8.31** trên `--surface` / **6.64** trên `--surface-app`;
+  tối **7.71** trên `--surface` / **9.41** trên `--surface-app`). **Không** dùng `--action-danger` cho viền: `#B91C1C` trên `--surface` tối `#1E293B` ≈ **2.34 < 3** ⇒ hỏng BR-12 (xem §8 Q8 — `D-348`).
 - Không tự định dạng tiền/số (Thuộc `MoneyInput`/`QuantityInput` `WP-46`).
 
 #### 3.2.4 `Textarea`
@@ -342,7 +344,7 @@ radius `--radius-sm`; badge/avatar `--radius-full`.
 #### 3.2.9 `Label` / `FormField`
 - `Label`: `--font-size-sm` (13) / `--fw-semibold` / `--text`; dấu bắt buộc `*` `aria-hidden="true"` + control `required`/`aria-required`.
 - `FormField` (bố cục, không validate): bọc `Label` + control + hint + error; sinh `id` bằng `useId`; nối `htmlFor`/`aria-describedby`;
-  error đặt `role="alert"` + `aria-invalid` trên control + chữ `--action-danger`. Thứ tự: label (trên) → control → hint/error (dưới).
+  error đặt `role="alert"` + `aria-invalid` trên control + chữ `--danger-on-soft` (**theme-aware**, §8 Q9 — `D-355`). Thứ tự: label (trên) → control → hint/error (dưới).
   **Không** ôm React Hook Form/Zod (thuộc `WP-46`); chỉ nhận `error?: string`.
 
 #### 3.2.10 `Badge` (+ `CountBadge`)
@@ -401,7 +403,7 @@ dùng `--z-overlay`, content `--z-dialog`; dropdown/popover/tooltip `--z-dropdow
 
 #### 3.3.3 `DropdownMenu`
 - `radix-ui` DropdownMenu (Nhanh "Thao tác ▾"). Item cao `var(--control-h)`, padding-x `--space-3`, chữ 14 `--text`, icon 16; hover/focus nền
-  `--surface-alt` (không chỉ đổi màu chữ); `destructive` item chữ `--action-danger`; `separator` = `Separator` (§3.2.12); `label` nhóm chữ
+  `--surface-alt` (không chỉ đổi màu chữ); `destructive` item chữ `--danger-on-soft` (**theme-aware**, §8 Q9 — `D-355`); `separator` = `Separator` (§3.2.12); `label` nhóm chữ
   `--text-muted-strong` 12/600; `--z-dropdown`, `--shadow-md`.
 - Bàn phím: `ArrowUp/Down` + wrap, `Home/End`, typeahead (chữ cái), `Enter`/`Space` chọn, `Esc` đóng + trả focus, `ArrowRight` mở submenu /
   `ArrowLeft` về cha. Menu không tự đóng sau khi chọn nếu `closeOnSelect={false}`.
@@ -441,7 +443,7 @@ dùng `--z-overlay`, content `--z-dialog`; dropdown/popover/tooltip `--z-dropdow
   `aria-selected`; `listbox`/`option`/`combobox` do `cmdk` đặt (vá A-12). Đơn (`multiple=false`) và nhiều (`multiple=true`, chip chọn dùng `Badge`-
   nhưng-chỉ-đọc + nút xoá có `aria-label`).
 - Bàn phím: `ArrowUp/Down` di chuyển, `Enter` chọn, `Esc` đóng + trả focus, `Home/End`, gõ để lọc. Trạng thái: `loading` (Spinner trong popup +
-  nhãn), `empty` (`labels.empty`, **rỗng ≠ lỗi**), `error` (bên gọi truyền `labels.error`).
+  nhãn), `empty` (`labels.empty`, **rỗng ≠ lỗi**), `error` (bên gọi truyền `labels.error`; chữ lỗi `--danger-on-soft` — **theme-aware**, §8 Q9/`D-355`).
 - **KHÔNG tự fetch**: bên gọi truyền `items`, `onSearch(query)`, `loading`; giữ đúng ranh giới T3 (`ProductPicker` gọi API ở app — `01` §3.3).
 
 #### 3.3.9 `DatePicker`
@@ -457,7 +459,7 @@ dùng `--z-overlay`, content `--z-dialog`; dropdown/popover/tooltip `--z-dropdow
 | Primitive | hover | focus-visible | active | disabled | loading | invalid |
 |---|---|---|---|---|---|---|
 | Button/IconButton | đổi nền theo variant | outline `--focus-ring-color` | variant `-active`/đậm hơn | `--action-primary-disabled` + chữ disabled | `aria-busy` + Spinner + chặn `onClick` | — |
-| Input/Textarea/Select | giữ viền `--border-strong` | recipe ô nhập (`--focus-ring*`) | — | nền `--surface-alt`, chữ `--text-disabled` | — | viền `--danger`, lỗi `--action-danger` |
+| Input/Textarea/Select | giữ viền `--border-strong` | recipe ô nhập (`--focus-ring*`) | — | nền `--surface-alt`, chữ `--text-disabled` | — | viền `--danger`, lỗi `--danger-on-soft` |
 | Checkbox/Radio/Switch | viền `--border-strong`→`--text` | `--focus-ring` | — | `--surface-alt`/`--border` | — | viền `--danger` |
 | Tabs trigger | chữ `--text` | outline | — | `--text-disabled` | — | — |
 | Overlay | item nền `--surface-alt` | outline trong item | — | item `--text-disabled` | Combobox `loading` | Combobox `labels.error` |
@@ -477,7 +479,7 @@ dùng `--z-overlay`, content `--z-dialog`; dropdown/popover/tooltip `--z-dropdow
 | Placeholder: `--text-muted`/`--surface` | 4.83 | `02` §2.1 E2 | Có |
 | Viền control: `--border-strong`/`--surface` | 3.22 | `02` §2.1 | Có (UI) |
 | Viền lỗi: `--danger`/`--surface` | 3.76 sáng · 5.29 tối | `02` §2.1 / §3.10 | Có (UI ≥ 3) |
-| Chữ lỗi: `--action-danger`/`--surface` | 6.47 | `02` §2.1 E5 | Có |
+| Chữ lỗi: `--danger-on-soft`/`--surface` | **8.31** (trên `--surface-app` **6.64**) | `02` §3.3 + `a11y` §5 — `D-355` | Có (cặp cũ `--action-danger` = 6.47 trên `--surface` / 5.17 trên `--surface-app` sáng nhưng **2.76 tối** — không đạt, `D-355`) |
 | Checkbox/Radio/Switch chọn: glyph `--action-primary-fg`/`--action-primary` | 3.77 | `02` §2.1 E1 | Có (UI ≥ 3, không phải chữ) |
 | Badge `-soft`/`-on-soft` (**6 tông**: success/danger/warning/warning2/info/primary) | 7.29 / 7.60 / 6.68 / 6.62 / 8.01 / 7.67 | `02` §2.1 | Có (tối 7.58 / 7.37 / 8.85 / 11.06 / 8.36 / 7.74) |
 | Toast icon: `--<tone>-on-soft`/`--<tone>-soft` | 7.29–8.01 | `02` §2.1 | Có (tối 7.37–8.85) |
@@ -492,7 +494,8 @@ dùng `--z-overlay`, content `--z-dialog`; dropdown/popover/tooltip `--z-dropdow
 
 **Tối** (nguồn `02` §3.10 — theme tối **chỉ** trong `packages/ui`): chữ trên `--surface` **11.87**; `--text-muted` **5.71**; Button primary trắng/`#047857`
 **5.48** (E1 được sửa); `--link-text` **5.75**; `--danger` chữ **5.29**; `--border-strong` trên `--surface` **3.07** (UI); `--focus-ring-color` **5.75**;
-cặp `-soft`/`-on-soft` **7.58 / 7.37 / 8.85 / 11.06 / 8.36 / 7.74**; `CountBadge` `#0F172A`/`#93C5FD` **9.90**; `--action-danger` trắng **6.47**.
+cặp `-soft`/`-on-soft` **7.58 / 7.37 / 8.85 / 11.06 / 8.36 / 7.74**; `CountBadge` `#0F172A`/`#93C5FD` **9.90**; chữ lỗi `--danger-on-soft` trên `--surface`
+**7.71** / trên `--surface-app` **9.41** (cặp cũ `--action-danger` trên `--surface-app` = **2.76** — không đạt, `D-355`); `--action-danger` trắng **6.47**.
 Kết luận: tối **0 ngoại lệ** (BR-12). Cặp chưa có trong bảng 02 (ví dụ hover của `secondary` tối) ⇒ `a11y` đo ở `U44-4`, không suy đoán.
 
 ### 3.6 Theme tối & compact
@@ -732,10 +735,10 @@ Story cũ (`Tokens/Catalog`) **không đổi**. Khác biệt ngoài danh sách t
 
 ---
 
-## §8. Câu hỏi mở — **đã TẠM CHỐT** (`D-348`…`D-354`)
+## §8. Câu hỏi mở — **đã TẠM CHỐT** (`D-348`…`D-355`)
 
 `D-329` đã ghim bản gói; các câu dưới đây là **cài đặt subset + ràng buộc API**, không ghim lại bản ghim. UI không thuộc danh sách đỏ ⇒
-`decider` **đã TẠM CHỐT** các câu theo **`D-348`…`D-354`** (Q7 áp tiền lệ BR-10, không có `D` mới). **Còn phải chờ:** duyệt `DOC-OK` của docrev
+`decider` **đã TẠM CHỐT** các câu theo **`D-348`…`D-355`** (Q7 áp tiền lệ BR-10, không có `D` mới; Q9 = `D-355`, phiên N136, vá P1 a11y A-02). **Còn phải chờ:** duyệt `DOC-OK` của docrev
 (`ui-pipeline` §1.4) trước khi `ds`/`fe` dựng; người vẫn quyết biến thể AA nút chính (Q3 (b)/(c)) tại `U44-n`.
 
 | # | Câu hỏi | Lựa chọn | Đề xuất | Vì sao | Trạng thái |
@@ -748,6 +751,7 @@ Story cũ (`Tokens/Catalog`) **không đổi**. Khác biệt ngoài danh sách t
 | **UI-44-Q6** | Cách trình bày primitive: CSS thuần + `cva` (chạy trong Storybook không Tailwind) hay bổ sung Tailwind cho Storybook rồi dùng lớp Tailwind? | (a) CSS thuần `var(--…)`; (b) thêm Tailwind (plugin Vite) cho Storybook + lớp Tailwind ánh xạ token | **(a)** — CSS thuần `var(--…)` (không bật Tailwind cho Storybook) | Storybook hiện **không** có Tailwind (`preview.tsx`; `Tokens.stories` ghi chú); (a) bảo đảm sáng==Storybook==app, 0 cấu hình thêm | ✅ **đã chốt — `D-350`** = (a) CSS thuần + `cva` + `var()` |
 | **UI-44-Q7** | Chữ phụ trên nền app (E2: `--text-muted` 3.86): primitive dùng `--text-muted-strong` mặc định cho hint, hay `--text-muted` và chỉ đặt trên card trắng? | (a) `--text-muted-strong` trên app/nhạt, `--text-muted` trên `--surface`; (b) luôn `--text-muted` | **(a)** — `--text-muted-strong` trên app/nhạt, `--text-muted` trên `--surface` | đạt AA 6.04/6.87; (b) sai AA khi đặt trên nền xám | ✅ **tiền lệ** theo BR-10 (không có `D` mới) = (a) `--text-muted-strong` trên nền app/nhạt, `--text-muted` trên `--surface` |
 | **UI-44-Q8** | Cách đọc BR-03 sau khi **thu hẹp** (P1 docrev vòng 1): `--success`/`--warning`/`--danger`/`--info`/`--secondary` có phải **token ngữ nghĩa công khai** (được dùng cho viền lỗi/toast/icon) thay vì alias legacy? (`02` §3.3 xếp chúng trong khối "Legacy alias"; `02` §6 dòng `--success`…`--secondary` lại mô tả là "chữ trạng thái, biểu đồ, icon") | (a) giữ danh sách cấm cũ ⇒ mọi viền lỗi phải dùng `--action-danger` (`#B91C1C` cố định), **hỏng theme tối** (`#B91C1C` trên `--surface` `#1E293B` ≈ **2.34 < 3** ⇒ BR-12 đỏ); (b) coi 5 token là ngữ nghĩa công khai theo `02` §6 (chữ/viền/icon), chỉ cấm alias thật `--primary*`/`--success-hover`/`--success-active`/`--bg-*`/`--sidebar-*`/`--topbar-bg`; `--danger` giữ cho viền lỗi (sáng 3.76 / tối 5.29) | **(b)** — khớp `02` §6, giữ BR-12 tối; (a) chỉ đúng ở theme sáng | Hai cách đọc `02` §3.3 vs §6; xác nhận để `ds`/`a11y`/`qa` không lệch khi dựng `U44-2/3` | ✅ **đã chốt — `D-348`** = (b) |
+| **UI-44-Q9** | Màu **chữ đỏ ngữ nghĩa** trên nền thường (chữ lỗi `FormField`, dấu `*` bắt buộc, `destructive` item, `Combobox` error) theo theme: `--action-danger` (cố định cả 2 theme) hay cặp **theme-aware**? | (a) `--danger-on-soft` **theme-aware** (`#991B1B` sáng / `#FCA5A5` tối), **0 token mới**; (b) thêm token `--text-danger` mới; (c) giữ `--action-danger` | **(a)** — `--danger-on-soft`: sáng **8.31**/`--surface` · **6.64**/`--surface-app`; tối **7.71**/`--surface` · **9.41**/`--surface-app`; (c) chỉ 6.47 sáng / 5.17 sáng trên app nhưng **2.76 tối** ⇒ BR-12 đỏ | gom về **một** luật "chữ đỏ ngữ nghĩa trên nền thường = `--danger-on-soft`" (hết 2 sắc đỏ chữ); (b) mở lại BR-04 (0 token mới); giữ viền lỗi `--danger` và nền nút danger `--action-danger` | ✅ **đã chốt — `D-355`** (phiên N136): `--danger-on-soft` theme-aware; **0 token mới**; cặp cũ `--action-danger` không đạt tối **2.76** |
 
 ---
 
