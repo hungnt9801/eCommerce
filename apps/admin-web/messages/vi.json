@@ -1,0 +1,108 @@
+{
+  "common": {
+    "notAvailable": "—",
+    "loading": "Đang tải…",
+    "empty": "Chưa có dữ liệu",
+    "error": "Có lỗi xảy ra",
+    "retry": "Thử lại",
+    "meta": {
+      "title": "{appName} Admin",
+      "description": "Quản trị bán hàng đa kênh — UI theo Nhanh.vn"
+    }
+  },
+  "shell": {
+    "businessLabel": "Doanh nghiệp",
+    "logout": "Đăng xuất",
+    "expandMenu": "Mở rộng menu",
+    "collapseMenu": "Thu gọn menu",
+    "footer": "UI theo Nhanh.vn · v0.1"
+  },
+  "menu": {
+    "group": {
+      "overview": "Tổng quan",
+      "goods": "Hàng hóa",
+      "inventory": "Kho",
+      "sales": "Bán hàng",
+      "promotion": "Khuyến mãi",
+      "customer": "Khách hàng",
+      "report": "Báo cáo",
+      "notification": "Thông báo"
+    },
+    "item": {
+      "dashboard": "Dashboard",
+      "products": "Sản phẩm",
+      "brand": "Thương hiệu",
+      "category": "Danh mục",
+      "inventory": "Tồn kho",
+      "stockInOut": "Xuất nhập kho",
+      "stockCount": "Kiểm kho",
+      "stockTransfer": "Chuyển kho",
+      "pos": "Bán lẻ (POS)",
+      "orders": "Đơn hàng",
+      "returns": "Trả hàng",
+      "retailInvoices": "Hoá đơn bán lẻ",
+      "promotions": "Khuyến mãi",
+      "customers": "Khách hàng",
+      "staff": "Nhân viên & quyền",
+      "revenue": "Doanh thu",
+      "reportInventory": "Tồn kho",
+      "notifTemplates": "Mẫu thông báo",
+      "notifQueue": "Hàng đợi gửi",
+      "notifBatches": "Lô gửi"
+    },
+    "note": {
+      "comingSoon": "sắp có",
+      "notBuilt": "chưa làm"
+    }
+  },
+  "auth": {
+    "title": "{appName} Admin",
+    "subtitle": "Quản trị bán hàng đa kênh",
+    "email": "Email",
+    "password": "Mật khẩu",
+    "submit": "Đăng nhập",
+    "error": {
+      "missing": "Nhập đủ email và mật khẩu.",
+      "invalid": "Sai email hoặc mật khẩu (hoặc tài khoản buộc đổi mật khẩu lần đầu)."
+    },
+    "devHint": "Dev: <code>admin@abp.io</code> / <code>1q2w3E*</code>",
+    "gotoBusiness": "Vào thẳng doanh nghiệp {business}"
+  },
+  "dashboard": {
+    "title": "Tổng quan",
+    "businessDay": "Ngày kinh doanh <b>{date}</b> (giờ Việt Nam) · mốc tổng hợp <b>{snapshot}</b>",
+    "snapshotNotRun": "chưa chạy",
+    "revenueReportLink": "Báo cáo doanh thu →",
+    "card": {
+      "revenueToday": "Doanh thu hôm nay",
+      "retailInvoices": "Hoá đơn bán lẻ",
+      "orders": "Đơn hàng",
+      "availableStock": "Tồn khả dụng",
+      "revenueHint": "bán lẻ {retail} · đơn {order}",
+      "notAggregated": "chưa tổng hợp",
+      "invoicesHint": "hoá đơn hôm nay",
+      "ordersHint": "đơn hôm nay",
+      "lowStockHint": "{count, plural, other{# mặt hàng sắp hết}}",
+      "stockNotCaptured": "chưa chụp ảnh tồn"
+    },
+    "revenue7d": "Doanh thu 7 ngày",
+    "revenue7dSummary": "{count, plural, other{tổng {total} · # chứng từ}}",
+    "flowTitle": "Đường dọc đã chạy được",
+    "flow": {
+      "login": "Đăng nhập qua OpenIddict → token chỉ nằm ở server (cookie httpOnly).",
+      "permissions": "Menu lọc theo quyền <b>hỏi server</b> (`/api/v1/system/permissions`), không đọc token.",
+      "data": "Hàng hoá · kho · đơn · POS · khách đọc API thật (`/api/v1/*`).",
+      "readModel": "Báo cáo đọc <b>read-model</b> (`Rpt*`) do job tổng hợp ghi mỗi 15 phút; chạy tay bằng <code>POST /api/v1/reports/aggregate</code>.",
+      "warning": "⚠️ Báo cáo <b>chưa</b> trừ hàng trả lại và <b>chưa</b> áp phạm vi dữ liệu (`handover-n9` §2)."
+    },
+    "chart": {
+      "retail": "Bán lẻ",
+      "orders": "Đơn hàng"
+    }
+  },
+  "format": {
+    "currency": "₫",
+    "itemsOne": "{count} mặt hàng",
+    "itemsOther": "{count} mặt hàng"
+  }
+}

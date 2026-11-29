@@ -51,6 +51,10 @@ export default tseslint.config(
               message: "packages/ui không phụ thuộc DTO nghiệp vụ.",
             },
             {
+              group: ["next-intl", "next-intl/*"],
+              message: "packages/ui không dùng next-intl; nhận labels/messages qua props.",
+            },
+            {
               group: [UI_DEEP_IMPORT],
               message: "Cấm deep import; đi qua entry @ecommerce/ui.",
             },

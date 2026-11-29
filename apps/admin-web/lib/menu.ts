@@ -1,42 +1,50 @@
-export type MenuItem = {
-  label: string;
+/**
+ * Mục menu mang **khoá** (`groupKey`/`labelKey`/`noteKey`), KHÔNG mang chuỗi tiếng Việt —
+ * chuỗi hiển thị nằm ở `messages/*.json` và do `Sidebar` dịch (`docs/ui/03-i18n.md` §3.2,
+ * `docs/ui/01-kien-truc-ui.md` §6.4.8). `vi` là bản gốc nên nhãn hiển thị **nguyên văn** như trước.
+ */
+export type MenuItemDef = {
+  /** Khoá dịch `menu.item.<labelKey>`. */
+  labelKey: string;
   href: string;
   permission?: string;
   /** `false` = chưa làm — hiện mờ, KHÔNG phải link chết (bài học "menu nói dối" của repo). */
   enabled: boolean;
-  note?: string;
+  /** Khoá dịch `menu.note.<noteKey>` cho mục chưa làm. */
+  noteKey?: "comingSoon" | "notBuilt";
 };
 
-export type MenuGroup = {
-  label: string;
-  items: MenuItem[];
+export type MenuGroupDef = {
+  /** Khoá dịch `menu.group.<groupKey>`. */
+  groupKey: string;
+  items: MenuItemDef[];
 };
 
 /**
  * Menu sidebar — bản rút gọn của 180 mục Nhanh (docs/nhanh/01 §4), chỉ mở những màn **đã có**.
- * Mục chưa làm để `enabled: false` + nhãn "sắp có" ⇒ người dùng không bấm vào 404.
+ * Mục chưa làm để `enabled: false` + nhãn "sắp có"/"chưa làm" ⇒ người dùng không bấm vào 404.
  */
-export const MENU: MenuGroup[] = [
+export const MENU: MenuGroupDef[] = [
   {
-    label: "Tổng quan",
-    items: [{ label: "Dashboard", href: "", enabled: true }],
+    groupKey: "overview",
+    items: [{ labelKey: "dashboard", href: "", enabled: true }],
   },
   {
-    label: "Hàng hóa",
+    groupKey: "goods",
     items: [
-      { label: "Sản phẩm", href: "product/item", permission: "eCommerce.Products", enabled: true },
-      { label: "Thương hiệu", href: "product/brand", permission: "eCommerce.Products", enabled: false, note: "sắp có" },
-      { label: "Danh mục", href: "product/category", permission: "eCommerce.Categories", enabled: false, note: "sắp có" },
-      { label: "Tồn kho", href: "product/inventory", permission: "eCommerce.Inventory", enabled: true },
+      { labelKey: "products", href: "product/item", permission: "eCommerce.Products", enabled: true },
+      { labelKey: "brand", href: "product/brand", permission: "eCommerce.Products", enabled: false, noteKey: "comingSoon" },
+      { labelKey: "category", href: "product/category", permission: "eCommerce.Categories", enabled: false, noteKey: "comingSoon" },
+      { labelKey: "inventory", href: "product/inventory", permission: "eCommerce.Inventory", enabled: true },
     ],
   },
   {
-    label: "Kho",
+    groupKey: "inventory",
     items: [
-      { label: "Xuất nhập kho", href: "inventory/bill", permission: "eCommerce.Inventory", enabled: true },
-      { label: "Kiểm kho", href: "inventory/check", permission: "eCommerce.Inventory", enabled: false, note: "chưa làm" },
+      { labelKey: "stockInOut", href: "inventory/bill", permission: "eCommerce.Inventory", enabled: true },
+      { labelKey: "stockCount", href: "inventory/check", permission: "eCommerce.Inventory", enabled: false, noteKey: "notBuilt" },
       {
-        label: "Chuyển kho",
+        labelKey: "stockTransfer",
         href: "inventory/bill/new?kind=transfer",
         permission: "eCommerce.Inventory",
         enabled: true,
@@ -44,23 +52,23 @@ export const MENU: MenuGroup[] = [
     ],
   },
   {
-    label: "Bán hàng",
+    groupKey: "sales",
     items: [
       // ✅ `WP-06` — POS + trả hàng đã có màn thật; quyền tách theo việc (`eCommerce.Pos.Sell`/`.Return`),
       // nhưng **menu** chỉ cần quyền **đọc** (`eCommerce.Pos`) — thiếu quyền ghi thì nút trong màn báo mã lỗi.
-      { label: "Bán lẻ (POS)", href: "pos/bill", permission: "eCommerce.Pos", enabled: true },
-      { label: "Đơn hàng", href: "order/manage", permission: "eCommerce.Orders", enabled: true },
-      { label: "Trả hàng", href: "pos/return", permission: "eCommerce.Pos", enabled: true },
-      { label: "Hoá đơn bán lẻ", href: "pos/bill/list", permission: "eCommerce.Pos", enabled: true },
+      { labelKey: "pos", href: "pos/bill", permission: "eCommerce.Pos", enabled: true },
+      { labelKey: "orders", href: "order/manage", permission: "eCommerce.Orders", enabled: true },
+      { labelKey: "returns", href: "pos/return", permission: "eCommerce.Pos", enabled: true },
+      { labelKey: "retailInvoices", href: "pos/bill/list", permission: "eCommerce.Pos", enabled: true },
     ],
   },
   {
-    label: "Khuyến mãi",
+    groupKey: "promotion",
     items: [
       // ✅ `PRO-002` W24-3 — màn dựng cây điều kiện (list · tạo · chi tiết). Menu mở bằng quyền ĐỌC; nút
       // tạo/lưu cây kiểm `Promotions.Manage`, nút duyệt kiểm `Promotions.Approve` riêng trong màn.
       {
-        label: "Khuyến mãi",
+        labelKey: "promotions",
         href: "promotion",
         permission: "eCommerce.Promotions.View",
         enabled: true,
@@ -68,45 +76,45 @@ export const MENU: MenuGroup[] = [
     ],
   },
   {
-    label: "Khách hàng",
+    groupKey: "customer",
     items: [
       // ✅ `WP-07` — DS khách 5 tab phân khúc + chi tiết 5 tab.
-      { label: "Khách hàng", href: "customer/list", permission: "eCommerce.Customers", enabled: true },
+      { labelKey: "customers", href: "customer/list", permission: "eCommerce.Customers", enabled: true },
       // 🔒 Quyền **riêng** `eCommerce.Settings` (không dùng `eCommerce.Customers`): màn này đổi **phạm vi
       // dữ liệu** và **cấp quyền** — người sửa hồ sơ khách không đương nhiên được nới quyền của mình.
-      { label: "Nhân viên & quyền", href: "settings/staff", permission: "eCommerce.Settings", enabled: true },
+      { labelKey: "staff", href: "settings/staff", permission: "eCommerce.Settings", enabled: true },
     ],
   },
   {
-    label: "Báo cáo",
+    groupKey: "report",
     items: [
       // ✅ `WP-08` — doanh thu + tồn kho đọc read-model (`Rpt*`) do job tổng hợp ghi.
       // 🔒 Quyền **riêng** `eCommerce.Reports` (không dùng `eCommerce.Pos`/`eCommerce.Orders`): báo cáo là số
       // liệu **toàn tenant**, và người bán hàng không đương nhiên được xem doanh thu của cả cửa hàng.
-      { label: "Doanh thu", href: "report/revenue", permission: "eCommerce.Reports", enabled: true },
-      { label: "Tồn kho", href: "report/inventory", permission: "eCommerce.Reports", enabled: true },
+      { labelKey: "revenue", href: "report/revenue", permission: "eCommerce.Reports", enabled: true },
+      { labelKey: "reportInventory", href: "report/inventory", permission: "eCommerce.Reports", enabled: true },
     ],
   },
   {
-    label: "Thông báo",
+    groupKey: "notification",
     items: [
       // ✅ `WP-22` W22-3 — Mẫu thông báo (NOT-001), quyền đọc `Notification.Templates.View`.
       {
-        label: "Mẫu thông báo",
+        labelKey: "notifTemplates",
         href: "notifications/templates",
         permission: "eCommerce.Notification.Templates.View",
         enabled: true,
       },
       // ✅ Hàng đợi gửi — quyền đọc `Notification.Queue.View` (người nhận đã che, D-191).
       {
-        label: "Hàng đợi gửi",
+        labelKey: "notifQueue",
         href: "notifications/queue",
         permission: "eCommerce.Notification.Queue.View",
         enabled: true,
       },
       // ✅ Lô gửi — tạo/duyệt tách quyền (D-198). Menu mở bằng quyền TẠO; nút duyệt kiểm riêng trong màn.
       {
-        label: "Lô gửi",
+        labelKey: "notifBatches",
         href: "notifications/batches",
         permission: "eCommerce.Notification.Batches.Create",
         enabled: true,

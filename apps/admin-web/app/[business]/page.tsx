@@ -1,4 +1,6 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
+import { getLocale, getTranslations } from "next-intl/server";
 import { apiGetSafe } from "@/lib/api";
 import { int, money, qty, todayVn } from "@/lib/format";
 import { lastDays, revenueQuery, type BaoCaoDoanhThuDto, type DiemDoanhThuDto, type TongQuanDashboardDto } from "@/lib/report";
@@ -13,9 +15,14 @@ import { StackedBarChart, type BarDiem } from "@/components/report/StackedBarCha
  * 2. **Không giả `0` khi chưa biết**: `ngayTongHopMoiNhat = null` ⇒ ô doanh thu hiện `—` + dòng *"chưa tổng
  *    hợp"*. `0 đồng` nghĩa là **hôm nay không bán được** — hai chuyện khác nhau và người quản lý ra quyết
  *    định khác nhau.
+ *
+ * i18n (`docs/ui/03-i18n.md` §6): mọi chuỗi qua `dashboard.*`; số/tiền/ngày truyền `locale`
+ * (`const locale = await getLocale()`), `vi` giữ nguyên văn từng chữ ⇒ ảnh `vi` 0 pixel.
  */
 export default async function DashboardPage({ params }: { params: Promise<{ business: string }> }) {
   const { business } = await params;
+  const locale = await getLocale();
+  const t = await getTranslations("dashboard");
 
   const homNay = todayVn();
   const bayNgay = lastDays(7, homNay);
@@ -55,49 +62,62 @@ export default async function DashboardPage({ params }: { params: Promise<{ busi
     label: d.nhan ?? "",
     a: d.doanhThuBanLe ?? 0,
     b: d.doanhThuDonHang ?? 0,
-    aTen: "Bán lẻ",
-    bTen: "Đơn hàng",
+    aTen: t("chart.retail"),
+    bTen: t("chart.orders"),
   }));
 
   const cards = [
     {
-      label: "Doanh thu hôm nay",
-      value: coSoLieuDoanhThu ? money(kpi.doanhThuHomNay) : "—",
-      hint: coSoLieuDoanhThu ? `bán lẻ ${money(kpi.doanhThuBanLeHomNay)} · đơn ${money(kpi.doanhThuDonHangHomNay)}` : "chưa tổng hợp",
+      label: t("card.revenueToday"),
+      value: coSoLieuDoanhThu ? money(kpi.doanhThuHomNay, locale) : "—",
+      hint: coSoLieuDoanhThu
+        ? t("card.revenueHint", {
+            retail: money(kpi.doanhThuBanLeHomNay, locale),
+            order: money(kpi.doanhThuDonHangHomNay, locale),
+          })
+        : t("card.notAggregated"),
       href: `/${business}/report/revenue`,
     },
     {
-      label: "Hoá đơn bán lẻ",
-      value: coSoLieuDoanhThu ? int(kpi.soHoaDonBanLeHomNay) : "—",
-      hint: coSoLieuDoanhThu ? "hoá đơn hôm nay" : "chưa tổng hợp",
+      label: t("card.retailInvoices"),
+      value: coSoLieuDoanhThu ? int(kpi.soHoaDonBanLeHomNay, locale) : "—",
+      hint: coSoLieuDoanhThu ? t("card.invoicesHint") : t("card.notAggregated"),
       href: `/${business}/pos/bill/list`,
     },
     {
-      label: "Đơn hàng",
-      value: coSoLieuDoanhThu ? int(kpi.soDonHangHomNay) : "—",
-      hint: coSoLieuDoanhThu ? "đơn hôm nay" : "chưa tổng hợp",
+      label: t("card.orders"),
+      value: coSoLieuDoanhThu ? int(kpi.soDonHangHomNay, locale) : "—",
+      hint: coSoLieuDoanhThu ? t("card.ordersHint") : t("card.notAggregated"),
       href: `/${business}/order/manage`,
     },
     {
-      label: "Tồn khả dụng",
-      value: coAnhTonKho ? qty(kpi.tongKhaDung) : "—",
-      hint: coAnhTonKho ? `${int(kpi.soSkuSapHet)} mặt hàng sắp hết` : "chưa chụp ảnh tồn",
+      label: t("card.availableStock"),
+      value: coAnhTonKho ? qty(kpi.tongKhaDung, locale) : "—",
+      hint: coAnhTonKho ? t("card.lowStockHint", { count: kpi.soSkuSapHet ?? 0 }) : t("card.stockNotCaptured"),
       href: `/${business}/report/inventory`,
     },
   ];
+
+  const richTags = {
+    b: (chunks: ReactNode) => <b>{chunks}</b>,
+    code: (chunks: ReactNode) => <code>{chunks}</code>,
+  };
 
   return (
     <div className="space-y-4">
       <div className="flex items-baseline justify-between">
         <div>
-          <h1 className="text-[20px] font-semibold">Tổng quan</h1>
+          <h1 className="text-[20px] font-semibold">{t("title")}</h1>
           <p className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-            Ngày kinh doanh <b>{kpi.ngay ?? homNay}</b> (giờ Việt Nam) · mốc tổng hợp{" "}
-            <b>{kpi.ngayTongHopMoiNhat ?? "chưa chạy"}</b>
+            {t.rich("businessDay", {
+              date: kpi.ngay ?? homNay,
+              snapshot: kpi.ngayTongHopMoiNhat ?? t("snapshotNotRun"),
+              b: (chunks) => <b>{chunks}</b>,
+            })}
           </p>
         </div>
         <Link href={`/${business}/report/revenue`} className="nh-btn">
-          Báo cáo doanh thu →
+          {t("revenueReportLink")}
         </Link>
       </div>
 
@@ -117,29 +137,27 @@ export default async function DashboardPage({ params }: { params: Promise<{ busi
 
       <div className="nh-card p-4">
         <div className="flex items-center justify-between mb-2">
-          <h2 className="text-[15px] font-semibold">Doanh thu 7 ngày</h2>
+          <h2 className="text-[15px] font-semibold">{t("revenue7d")}</h2>
           <span className="text-[12px]" style={{ color: "var(--text-muted)" }}>
             {doanhThu7Ngay.daTongHop
-              ? `tổng ${money(doanhThu7Ngay.tongDoanhThu)} · ${int(doanhThu7Ngay.tongSoChungTu)} chứng từ`
-              : "chưa tổng hợp"}
+              ? t("revenue7dSummary", {
+                  count: doanhThu7Ngay.tongSoChungTu ?? 0,
+                  total: money(doanhThu7Ngay.tongDoanhThu, locale),
+                })
+              : t("card.notAggregated")}
           </span>
         </div>
         <StackedBarChart points={barDiem} aMau="var(--primary)" bMau="#94a3b8" />
       </div>
 
       <div className="nh-card p-5">
-        <h2 className="text-[15px] font-semibold mb-2">Đường dọc đã chạy được</h2>
+        <h2 className="text-[15px] font-semibold mb-2">{t("flowTitle")}</h2>
         <ul className="text-[13px] space-y-1 list-disc pl-5" style={{ color: "var(--text-muted)" }}>
-          <li>Đăng nhập qua OpenIddict → token chỉ nằm ở server (cookie httpOnly).</li>
-          <li>Menu lọc theo quyền <b>hỏi server</b> (`/api/v1/system/permissions`), không đọc token.</li>
-          <li>Hàng hoá · kho · đơn · POS · khách đọc API thật (`/api/v1/*`).</li>
-          <li>
-            Báo cáo đọc <b>read-model</b> (`Rpt*`) do job tổng hợp ghi mỗi 15 phút; chạy tay bằng{" "}
-            <code>POST /api/v1/reports/aggregate</code>.
-          </li>
-          <li>
-            ⚠️ Báo cáo <b>chưa</b> trừ hàng trả lại và <b>chưa</b> áp phạm vi dữ liệu (`handover-n9` §2).
-          </li>
+          <li>{t.rich("flow.login", richTags)}</li>
+          <li>{t.rich("flow.permissions", richTags)}</li>
+          <li>{t.rich("flow.data", richTags)}</li>
+          <li>{t.rich("flow.readModel", richTags)}</li>
+          <li>{t.rich("flow.warning", richTags)}</li>
         </ul>
       </div>
     </div>

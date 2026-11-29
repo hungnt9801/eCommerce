@@ -1,0 +1,108 @@
+{
+  "common": {
+    "notAvailable": "—",
+    "loading": "Loading…",
+    "empty": "No data",
+    "error": "Something went wrong",
+    "retry": "Retry",
+    "meta": {
+      "title": "{appName} Admin",
+      "description": "Multi-channel sales management — Nhanh.vn-style UI"
+    }
+  },
+  "shell": {
+    "businessLabel": "Business",
+    "logout": "Sign Out",
+    "expandMenu": "Expand menu",
+    "collapseMenu": "Collapse menu",
+    "footer": "Nhanh.vn-style UI · v0.1"
+  },
+  "menu": {
+    "group": {
+      "overview": "Overview",
+      "goods": "Goods",
+      "inventory": "Inventory",
+      "sales": "Sales",
+      "promotion": "Promotions",
+      "customer": "Customers",
+      "report": "Reports",
+      "notification": "Notifications"
+    },
+    "item": {
+      "dashboard": "Dashboard",
+      "products": "Products",
+      "brand": "Brands",
+      "category": "Categories",
+      "inventory": "Inventory",
+      "stockInOut": "Stock In/Out",
+      "stockCount": "Stocktake",
+      "stockTransfer": "Stock Transfer",
+      "pos": "Retail (POS)",
+      "orders": "Orders",
+      "returns": "Returns",
+      "retailInvoices": "Retail Invoices",
+      "promotions": "Promotions",
+      "customers": "Customers",
+      "staff": "Staff & Permissions",
+      "revenue": "Revenue",
+      "reportInventory": "Inventory",
+      "notifTemplates": "Notification Templates",
+      "notifQueue": "Send Queue",
+      "notifBatches": "Send Batches"
+    },
+    "note": {
+      "comingSoon": "coming soon",
+      "notBuilt": "not built"
+    }
+  },
+  "auth": {
+    "title": "{appName} Admin",
+    "subtitle": "Multi-channel sales management",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign In",
+    "error": {
+      "missing": "Enter both email and password.",
+      "invalid": "Incorrect email or password (or the account must change password on first login)."
+    },
+    "devHint": "Dev: <code>admin@abp.io</code> / <code>1q2w3E*</code>",
+    "gotoBusiness": "Go straight to business {business}"
+  },
+  "dashboard": {
+    "title": "Overview",
+    "businessDay": "Business day <b>{date}</b> (Vietnam time) · snapshot at <b>{snapshot}</b>",
+    "snapshotNotRun": "not run yet",
+    "revenueReportLink": "Revenue report →",
+    "card": {
+      "revenueToday": "Revenue Today",
+      "retailInvoices": "Retail Invoices",
+      "orders": "Orders",
+      "availableStock": "Available Stock",
+      "revenueHint": "retail {retail} · orders {order}",
+      "notAggregated": "not aggregated",
+      "invoicesHint": "invoices today",
+      "ordersHint": "orders today",
+      "lowStockHint": "{count, plural, one{# low-stock item} other{# low-stock items}}",
+      "stockNotCaptured": "stock snapshot not captured"
+    },
+    "revenue7d": "Revenue (7 Days)",
+    "revenue7dSummary": "{count, plural, one{total {total} · # document} other{total {total} · # documents}}",
+    "flowTitle": "Vertical slice is working",
+    "flow": {
+      "login": "Sign in via OpenIddict → token stays on the server (httpOnly cookie).",
+      "permissions": "Menu filtered by permissions <b>queried from the server</b> (`/api/v1/system/permissions`), never reads the token.",
+      "data": "Goods · inventory · orders · POS · customers read the real API (`/api/v1/*`).",
+      "readModel": "Reports read the <b>read-model</b> (`Rpt*`) written by an aggregation job every 15 minutes; run it manually with <code>POST /api/v1/reports/aggregate</code>.",
+      "warning": "⚠️ Reports do <b>not</b> subtract returns and do <b>not</b> apply data scope yet (`handover-n9` §2)."
+    },
+    "chart": {
+      "retail": "Retail",
+      "orders": "Orders"
+    }
+  },
+  "format": {
+    "currency": "₫",
+    "itemsOne": "{count} item",
+    "itemsOther": "{count} items"
+  }
+}

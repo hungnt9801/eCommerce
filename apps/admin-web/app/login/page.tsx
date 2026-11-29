@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 import { signIn, auth } from "@/lib/auth";
 import { DEFAULT_BUSINESS } from "@/lib/config";
 import { APP_NAME } from "@/lib/public-config";
@@ -40,6 +41,7 @@ export default async function LoginPage({
 }) {
   const session = await auth();
   const sp = await searchParams;
+  const t = await getTranslations("auth");
 
   if (session?.accessToken) {
     redirect(`/${DEFAULT_BUSINESS}`);
@@ -49,9 +51,9 @@ export default async function LoginPage({
     <div className="min-h-screen flex items-center justify-center p-6">
       <div className="w-full max-w-[380px]">
         <div className="mb-6 text-center">
-          <div className="text-[22px] font-semibold">{APP_NAME} Admin</div>
+          <div className="text-[22px] font-semibold">{t("title", { appName: APP_NAME })}</div>
           <div className="text-[13px] mt-1" style={{ color: "var(--text-muted)" }}>
-            Quản trị bán hàng đa kênh
+            {t("subtitle")}
           </div>
         </div>
 
@@ -59,33 +61,33 @@ export default async function LoginPage({
           <input type="hidden" name="next" value={sp.next ?? `/${DEFAULT_BUSINESS}`} />
 
           <label className="block">
-            <span className="text-[12px] font-medium">Email</span>
+            <span className="text-[12px] font-medium">{t("email")}</span>
             <input className="nh-input mt-1" name="username" type="email" autoComplete="username" required defaultValue="admin@abp.io" />
           </label>
 
           <label className="block">
-            <span className="text-[12px] font-medium">Mật khẩu</span>
+            <span className="text-[12px] font-medium">{t("password")}</span>
             <input className="nh-input mt-1" name="password" type="password" autoComplete="current-password" required />
           </label>
 
           {sp.error && (
             <div className="text-[12px] px-3 py-2 rounded" style={{ background: "#fef2f2", color: "var(--danger)" }}>
-              {sp.error === "missing" ? "Nhập đủ email và mật khẩu." : "Sai email hoặc mật khẩu (hoặc tài khoản buộc đổi mật khẩu lần đầu)."}
+              {sp.error === "missing" ? t("error.missing") : t("error.invalid")}
             </div>
           )}
 
           <button type="submit" className="nh-btn nh-btn-primary w-full justify-center">
-            Đăng nhập
+            {t("submit")}
           </button>
 
           <p className="text-[11px] text-center" style={{ color: "var(--text-muted)" }}>
-            Dev: <code>admin@abp.io</code> / <code>1q2w3E*</code>
+            {t.rich("devHint", { code: (chunks) => <code>{chunks}</code> })}
           </p>
         </form>
 
         <p className="text-center text-[11px] mt-4" style={{ color: "var(--text-muted)" }}>
           <Link href={`/${DEFAULT_BUSINESS}`} className="underline">
-            Vào thẳng doanh nghiệp {DEFAULT_BUSINESS}
+            {t("gotoBusiness", { business: DEFAULT_BUSINESS })}
           </Link>
         </p>
       </div>
