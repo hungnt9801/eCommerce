@@ -12,6 +12,10 @@
   §3–§5 §6.4.5 §7 §9.3 · i18n [03-i18n.md](03-i18n.md) §5 §6 · kiểm kê [00-kiem-ke.md](00-kiem-ke.md) §3–§6 §7 · số đo Nhanh
   [01-khao-sat-nhanh-vn.md](../nhanh/01-khao-sat-nhanh-vn.md) §2.1–§2.2 · stack/định dạng [04-web-admin-nextjs.md](../nhanh/04-web-admin-nextjs.md) §3 §9 ·
   luật FE [nextjs-admin-rules](../../.claude/skills/nextjs-admin-rules/SKILL.md) · dây chuyền [ui-pipeline](../../.claude/skills/ui-pipeline/SKILL.md).
+- **Bổ sung 12 primitive (29/11/2026, rà soát toàn hệ thống):** `Table`, `Card`, `Alert`, `Breadcrumb`, `Progress`, `Accordion`/`Collapsible`,
+  `ToggleGroup`, `Kbd`, `Steps`, `DescriptionList`, `Rating`, `Link` — đặc tả ở [`04b-primitive-bo-sung.md`](04b-primitive-bo-sung.md) (BR-29…BR-40;
+  quy ước §3.1 và BR-02…BR-24 của tệp này **áp nguyên**); danh mục toàn hệ thống ở [`00b-danh-muc-thanh-phan.md`](00b-danh-muc-thanh-phan.md).
+  `ds` dựng ở `U44-k2` (sau `U44-v2`) ⇒ tổng **36** primitive.
 - **Phạm vi dùng:** `ds` dựng ở `U44-2` (nhóm nhập liệu + hiển thị) và `U44-3` (nhóm lớp phủ); `qa`/`a11y`/`rev` kiểm ở `U44-4`;
   người xem trước ở `U44-n`.
 - **Đặc tả, không phải mã.** Phiên N133 **0 tệp code đổi**. Mọi `file:dòng` đã `Read`/`codegraph_explore` trên cây làm việc ngày 29/11/2026.
@@ -42,7 +46,9 @@ Cách đọc: tỉ lệ tương phản ở §3.5 **đã đo lại ở N138** (S2
 4. Giữ **0 đổi route/URL/`data-testid`/API/`schema.d.ts`**: đây là gói mới, chưa nối vào màn nào.
 5. Nhãn hiển thị **nhận qua props** (gói không import `next-intl`, không hardcode tiếng Việt) — hợp đồng i18n của `WP-43`.
 
-### 1.2 Trong phạm vi — đúng 24 primitive, chia 2 nhóm dựng
+### 1.2 Trong phạm vi — đúng 24 primitive, chia 2 nhóm dựng (+12 ở `04b`)
+
+> Bảng dưới là 24 primitive gốc. **12 primitive bổ sung (mục 25–36)** ở [`04b-primitive-bo-sung.md`](04b-primitive-bo-sung.md) §1.2, dựng ở `U44-k2`.
 
 Nhóm giao hàng theo hàng `U44-2`/`U44-3` (`docs/agents/bang-phien-ui-1.md` dòng 90–93). Số primitive = **24** (`Button` tính 1 dù 6 biến thể;
 `Label/FormField` tính 1; `Tabs` gồm phần đếm `CountBadge`).
@@ -98,8 +104,8 @@ Các lệnh `grep`/`find` dưới đây kiểm **sau khi** `U44-2`/`U44-3` dựn
 - **BR-01 (Phạm vi 24).** Đúng 24 primitive ở §1.2, chia `U44-2` = 15 (mục 1–15) và `U44-3` = 9 (mục 16–24); không primitive ngoài danh sách.
   Kiểm (đếm được cả bố cục phẳng lẫn thư mục con):
   ```bash
-  find packages/ui/src/primitives -name '*.stories.tsx' | wc -l   # = 24
-  find packages/ui/src/primitives -name '*.test.tsx'    | wc -l   # >= 24
+  find packages/ui/src/primitives -name '*.stories.tsx' | wc -l   # = 24 tới hết U44-v2; = 36 sau U44-k2 (04b BR-29)
+  find packages/ui/src/primitives -name '*.test.tsx'    | wc -l   # >= 24 tới hết U44-v2; >= 36 sau U44-k2
   ```
 - **BR-02 (0 hex/rgb ngoài token).** Ngoài `packages/ui/src/tokens/` **0** màu hex/rgb/rgba trong mọi `.ts/.tsx/.css` của gói. Kiểm (kỳ vọng `0`):
   ```bash
@@ -198,7 +204,7 @@ Các lệnh `grep`/`find` dưới đây kiểm **sau khi** `U44-2`/`U44-3` dựn
 - **BR-22 (Ranh giới gói + RSC).** Primitive **không** import `@/`, `@ecommerce/api-client`, `next-intl`, T2/T3; `pnpm --filter @ecommerce/ui lint`
   exit 0 (`eslint.config.mjs:41-59` đã chặn). Tệp dùng state/Radix bắt đầu `"use client"`; primitive thuần trình bày (`Badge`, `Separator`,
   `Skeleton`, `Avatar` tĩnh) không gắn `"use client"` để dùng được từ RSC.
-- **BR-23 (Export một điểm + tree-shake).** Cả 24 primitive (và subcomponent cần thiết) xuất qua **duy nhất** `packages/ui/src/index.ts` dạng
+- **BR-23 (Export một điểm + tree-shake).** Cả 24 primitive (36 sau `U44-k2`, gồm 12 của `04b`) (và subcomponent cần thiết) xuất qua **duy nhất** `packages/ui/src/index.ts` dạng
   named export; **0** deep import (`@ecommerce/ui/src/...`); `"sideEffects": ["**/*.css"]` giữ nguyên. Kiểm (kỳ vọng `0` dòng; loại `node_modules`/
   `dist`/`.next` để không quét dependency và không treo — P2 docrev vòng 1):
   ```bash
@@ -754,7 +760,7 @@ biến thể qua `cva`; controlled/uncontrolled ở lớp phủ theo Radix (`ope
 
 ### 6.4 Export
 
-`src/index.ts` xuất **named export** cho cả 24 primitive + các subcomponent (`TabsTrigger`, `DialogHeader`, `FormField`, `CountBadge`…).
+`src/index.ts` xuất **named export** cho cả 24 primitive (+12 của [`04b`](04b-primitive-bo-sung.md) §1.2 sau `U44-k2`) + các subcomponent (`TabsTrigger`, `DialogHeader`, `FormField`, `CountBadge`…).
 `"sideEffects": ["**/*.css"]` (`01` §4.3) giữ tree-shake; primitive không dùng bị loại. Không export type nội bộ không cần.
 
 ---

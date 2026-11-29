@@ -7,7 +7,7 @@
   "nhanhGoc": "tich-hop/gd3",
   "refs": "D-327",
   "ghiChu": "Chuỗi nền tảng UI (D-327): mỗi WP một nhánh cắt từ đỉnh tich-hop/ui; hàng loai=ui chạy theo .claude/skills/ui-pipeline; dong-wp đẩy fast-forward vào tich-hop/ui (M3); PR xếp chồng mở một lần cuối chuỗi (WP đầu → tich-hop/gd3).",
-  "capNhat": "2026-11-29T21:40:26+07:00",
+  "capNhat": "2026-11-29T22:10:00+07:00",
   "rows": [
     {
       "id": "U41-1",
@@ -425,14 +425,34 @@
       "xongLuc": "2026-11-29T21:40:26+07:00"
     },
     {
+      "id": "U44-k1",
+      "dot": "WP-44",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "Đối chiếu + vá đặc tả `docs/ui/04b-primitive-bo-sung.md` (12 primitive bổ sung: Table, Card, Alert, Breadcrumb, Progress, Accordion/Collapsible, ToggleGroup, Kbd, Steps, DescriptionList, Rating, Link; BR-29…BR-40) với `docs/ui/04-primitive.md` + `docs/ui/02-token.md` sau N138: ux bổ sung whitelist token `04` §3.1 (`--table-header-h`, `--table-cell-py/px`, `--<tone>-border-soft`, `--font-variant-numeric`, `--tracking-tight`), kiểm số đo Nhanh §2, a11y §4–§5; docrev DOC-OK (docs/reviews/UI-44b-docreview.md); decider trả lời `04b` §8 (dự kiến 0 gói mới — `radix-ui 1.8.1`)",
+      "vai": "ux · docrev · decider",
+      "dependsOn": [
+        "U44-v1"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/ui-wp44v-tham-my",
+      "buoc": "U1 thiết kế",
+      "evidence": null,
+      "ghiChu": "Rà soát toàn bộ thành phần UI 29/11/2026 (người yêu cầu)",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
       "id": "U44-v2",
       "dot": "WP-44",
       "loai": "ui",
       "ma": [],
-      "noiDung": "ds dựng theo `U44-v1`: sửa `tokens.css`/`theme.css` (S1–S3, S5), Badge/Button/Input/Select/Combobox (S4), `.storybook/preview.tsx` + font (S1, S7), story `Showcase/*` (S6) — mỗi thay đổi có test Vitest + axe; `contrast` đạt AA nút chính cả sáng",
+      "noiDung": "ds dựng phần vá theo `docs/ui/02-token.md` + `docs/ui/04-primitive.md` (N138, `D-356`): **S1** `--font: var(--font-inter, \"Inter\"), …` + devDependency `@fontsource/inter@5.3.0` (4 weight 400/500/600/700) import trong `.storybook/preview.tsx` + nền `body` CSS thuần (BR-25); **S2** `--action-primary` `#047857`/hover `#065F46`/active `#064E3B`, `--success` giữ `#059669`; **S3** `--nh-slate-75/100`, `--surface-app #F5F7FA`, `--surface-alt #F1F5F9`, `--text #0F172A`, `--text-muted*`, `--border #E2E8F0`, `--border-strong #64748B`, `--surface-card`/`--border-card` (sáng + tối); chữ muted trên nền app/nhạt dùng `--text-muted-strong` (`02` E2); **S4** 7 token `--<tone>-border-soft`, Badge `size` 20/22 + `dot` + viền, Button `iconStart`/`iconEnd` 16px gap 6px, Input/Select/Combobox hover/focus (BR-26); **S5** `--font-variant-numeric`, `--tracking-tight`; **S6** 3 story `src/showcase/` `Showcase/DanhSachDonHang|FormPhieu|HopThoai` (BR-27); **S7** khung canvas story (BR-28). Test Vitest + axe mỗi thay đổi; `pnpm --filter @ecommerce/ui contrast` AA cả sáng; `tokens.test.ts` xanh; hex mới chỉ trong khối `@primitive`",
       "vai": "ds",
       "dependsOn": [
-        "U44-v1"
+        "U44-k1"
       ],
       "status": "chua",
       "phien": [],
@@ -445,14 +465,54 @@
       "xongLuc": null
     },
     {
+      "id": "U44-k2",
+      "dot": "WP-44",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "ds dựng 12 primitive theo `docs/ui/04b-primitive-bo-sung.md` (BR-29…BR-40, đã qua `U44-k1`): Table, Card, Alert, Breadcrumb, Progress, Accordion/Collapsible, ToggleGroup, Kbd, Steps, DescriptionList, Rating, Link trong `packages/ui/src/primitives/` + export `src/index.ts` (BR-23 = 36) + story `Default`/`AllStates` sáng/tối/compact + test Vitest (vai trò ARIA, bàn phím §4, prop bắt buộc `tsc` âm) + axe; `Showcase/DanhSachDonHang` chuyển sang `Table`/`Card`/`Breadcrumb`/`Link`; 0 hex ngoài token, 0 chuỗi nghiệp vụ, 0 gói mới (trừ khi `D-xx` ở `U44-k1`)",
+      "vai": "ds",
+      "dependsOn": [
+        "U44-v2"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/ui-wp44v-tham-my",
+      "buoc": "U2 dựng",
+      "evidence": null,
+      "ghiChu": "Rà soát toàn bộ thành phần UI 29/11/2026 (người yêu cầu)",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "U44-vn",
+      "dot": "WP-44",
+      "loai": "nguoi",
+      "ma": [],
+      "noiDung": "**Người duyệt Storybook mới** (~15 phút, TRƯỚC khi qa chụp ảnh chuẩn): `git fetch; git switch feat/ui-wp44v-tham-my; git pull; pnpm install; pnpm --filter @ecommerce/ui storybook` → xem `Showcase/*` + 36 primitive ở sáng/tối/compact (chữ Inter, nút `#047857`, nền `#F5F7FA`, badge viền + chấm, 12 primitive mới); ghi `docs/bien-ban-duyet-ui-1-primitive-v2-<ngày>.md` (`Hình thức: DUYỆT` hoặc danh sách cần sửa — có sửa ⇒ ORCH thêm hàng vá **trước** `U44-v3`); xong dán `/chay-phien-code chuoi=ui-1 U44-vn đã duyệt, biên bản ở <tệp>`",
+      "vai": "người",
+      "dependsOn": [
+        "U44-k2"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/ui-wp44v-tham-my",
+      "buoc": "Người duyệt Storybook mới",
+      "evidence": null,
+      "ghiChu": "Chủ dự án yêu cầu dừng duyệt NGAY sau khi dựng Storybook (trước qa/so ảnh) — 29/11/2026",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
       "id": "U44-v3",
       "dot": "WP-44",
       "loai": "ui",
       "ma": [],
-      "noiDung": "qa: Playwright kiểm `fontFamily` bắt đầu bằng Inter trên mọi story; chụp lại ảnh story + route **chỉ** trong danh sách `U44-v1` (ngoài danh sách ⇒ đỏ); a11y: axe + tương phản sáng/tối; rev",
+      "noiDung": "qa · a11y · rev cho phần vá + 12 primitive, SAU khi người duyệt `U44-vn`: testplan phủ `04` BR-25…BR-28 + `04b` BR-29…BR-40 (+ BR-01/BR-23 = 36); Playwright `fontFamily` bắt đầu bằng Inter trên mọi story (negative control bỏ import fontsource ⇒ đỏ); chụp lại ảnh **chỉ** theo danh sách `02` §7 (29 route) + `04` §7.2 (42 story + 5 token đổi, 3 Showcase mới) + `04b` §7 (12 story mới) — ngoài danh sách ⇒ đỏ; a11y: axe + tương phản sáng/tối, xác nhận không còn `--text-muted` trên `--surface-app` (4.43, `02` E2); bàn phím 12 primitive mới (`04b` §4); rev PASS P1=0",
       "vai": "qa · a11y · rev",
       "dependsOn": [
-        "U44-v2"
+        "U44-vn"
       ],
       "status": "chua",
       "phien": [],
@@ -469,7 +529,7 @@
       "dot": "WP-44",
       "loai": "dong-wp",
       "ma": [],
-      "noiDung": "F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu`; docs/ops/UI-44v-deploy.md có đường lùi; `07` §13 một dòng ⇒ đẩy fast-forward vào `tich-hop/ui`",
+      "noiDung": "F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu`; docs/ops/UI-44v-deploy.md có đường lùi (gỡ `@fontsource/inter`, hoàn token S2/S3 về giá trị N137, gỡ 12 primitive mới); `07` §13 một dòng ⇒ đẩy fast-forward vào `tich-hop/ui`",
       "vai": "ops · ORCH",
       "dependsOn": [
         "U44-v3"
@@ -485,34 +545,14 @@
       "xongLuc": null
     },
     {
-      "id": "U44-vn",
-      "dot": "WP-44",
-      "loai": "nguoi",
-      "ma": [],
-      "noiDung": "**Người xem lại sau vá** (~10 phút): `git switch tich-hop/ui; git pull; pnpm install; pnpm --filter @ecommerce/ui storybook` — xem `Showcase/*` + primitive sáng/tối/compact; ghi `docs/bien-ban-duyet-ui-1-primitive-v2-<ngày>.md` (`Hình thức: DUYỆT` hoặc danh sách cần sửa)",
-      "vai": "người",
-      "dependsOn": [
-        "U44-v4"
-      ],
-      "status": "chua",
-      "phien": [],
-      "nhanh": "feat/ui-wp44v-tham-my",
-      "buoc": "Người xem lại",
-      "evidence": null,
-      "ghiChu": "Hàng vá theo docs/bien-ban-duyet-ui-1-primitive-2026-11-29.md",
-      "handover": null,
-      "batDau": null,
-      "xongLuc": null
-    },
-    {
       "id": "U45-1",
       "dot": "WP-45",
       "loai": "ui",
       "ma": [],
-      "noiDung": "Đặc tả docs/ui/05-bang-loc.md: DataTable (sort, chọn dòng, ẩn/hiện + nhớ cột, cột cố định, dòng tổng, mật độ, virtual ≥ 200 dòng, 3 trạng thái), Pagination kiểu Nhanh (20/50/100), FilterBar (ô pill, select, khoảng ngày, Lọc, Lưu bộ lọc), PageHeader + PageTabs có badge, BulkActionBar, ColumnChooser; arch: state trên URL (`nuqs`) + Server Component; decider ghim TanStack Table, `@tanstack/react-virtual`, `nuqs`",
+      "noiDung": "Đặc tả docs/ui/05-bang-loc.md: DataTable (sort, chọn dòng, ẩn/hiện + nhớ cột, cột cố định, dòng tổng, mật độ, virtual ≥ 200 dòng, 3 trạng thái), Pagination kiểu Nhanh (20/50/100), FilterBar (ô pill, select, khoảng ngày, Lọc, Lưu bộ lọc), PageHeader + PageTabs có badge, BulkActionBar, ColumnChooser; arch: state trên URL (`nuqs`) + Server Component; decider ghim TanStack Table, `@tanstack/react-virtual`, `nuqs` — **Bổ sung (`docs/ui/00b-danh-muc-thanh-phan.md`):** DataTable chế độ `grouped` (A-16), **EditableGrid/LineItems** (phiếu kho, kiểm kho, giỏ POS, repeater ĐVT, combo, IMEI/lô; ô có nhãn A-04/A-05), **DetailLayout** (P-12), **StatCard** (P-11), **ExportButton** (P-08), **Timeline/ActivityLog**, **TreeView/TreeSelect** — dựng trên primitive `Table`/`Card`/`DescriptionList` của `04b`; mẫu trang `Templates/CRUD/DanhSach` + `Templates/ChiTiet` (§1.3)",
       "vai": "ux · arch · docrev · decider",
       "dependsOn": [
-        "U44-vn"
+        "U44-v4"
       ],
       "status": "chua",
       "phien": [],
@@ -545,14 +585,34 @@
       "xongLuc": null
     },
     {
+      "id": "U45-2b",
+      "dot": "WP-45",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "ds dựng phần bổ sung của `U45-1`: DataTable `grouped`, EditableGrid/LineItems, DetailLayout, StatCard, ExportButton, Timeline/ActivityLog, TreeView/TreeSelect + story `Templates/CRUD/DanhSach` (20/1000 dòng; tải/rỗng/lỗi) và `Templates/ChiTiet` + test + axe",
+      "vai": "ds",
+      "dependsOn": [
+        "U45-2"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/ui-wp45-bang-loc",
+      "buoc": "U2 dựng",
+      "evidence": null,
+      "ghiChu": "Rà soát toàn bộ thành phần UI 29/11/2026 (người yêu cầu)",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
       "id": "U45-3",
       "dot": "WP-45",
       "loai": "ui",
       "ma": [],
-      "noiDung": "Đo 1000 dòng cuộn 60 fps + ngân sách bundle trang danh sách < 200 KB gzip; a11y vai trò bảng/sort; rev",
+      "noiDung": "Đo 1000 dòng cuộn 60 fps + ngân sách bundle trang danh sách < 200 KB gzip; a11y vai trò bảng/sort; rev — **Bổ sung:** phủ cả pattern của `U45-2b` (bàn phím EditableGrid/TreeView, vai trò bảng nhóm)",
       "vai": "qa · a11y · rev",
       "dependsOn": [
-        "U45-2"
+        "U45-2b"
       ],
       "status": "chua",
       "phien": [],
@@ -589,7 +649,7 @@
       "dot": "WP-46",
       "loai": "ui",
       "ma": [],
-      "noiDung": "Đặc tả docs/ui/06-form-trang-thai.md: RHF + Zod (schema dùng chung client/server action), FormField + lỗi field từ `problem+json details[].field`, MoneyInput (số nguyên, hiển thị `150,000`), QuantityInput (3 lẻ), BarcodeInput (quét + Enter), PhoneInput, DateRange, SelectAsync (gọi BFF); EmptyState, ErrorState (thử lại), Skeleton theo trang, ConfirmDialog, `ApiError` → Toast; decider ghim `react-hook-form`, `zod`, `@hookform/resolvers`",
+      "noiDung": "Đặc tả docs/ui/06-form-trang-thai.md: RHF + Zod (schema dùng chung client/server action), FormField + lỗi field từ `problem+json details[].field`, MoneyInput (số nguyên, hiển thị `150,000`), QuantityInput (3 lẻ), BarcodeInput (quét + Enter), PhoneInput, DateRange, SelectAsync (gọi BFF); EmptyState, ErrorState (thử lại), Skeleton theo trang, ConfirmDialog, `ApiError` → Toast; decider ghim `react-hook-form`, `zod`, `@hookform/resolvers` — **Bổ sung (`docs/ui/00b-danh-muc-thanh-phan.md`):** **FileUpload/Dropzone + ImageGallery** (`cat-003`), **ImportWizard** (`rec-003`, nhập SP/IMEI; dùng `Steps`/`Progress` của `04b`), **Wizard** nhiều bước (`chn-001`, `sign-001`, HĐĐT), **CascadeSelect** (địa chỉ 2 cấp `addr-001/003/004`, dữ liệu qua props), **TemplateEditor** biến `{{…}}` + xem trước (`not-001`, mẫu in) — thư viện soạn thảo/kéo thả chỉ khi decider ghim `D-xx`, không thì bản không thư viện; mẫu trang `Templates/CRUD/Tao`, `Sua`, `Xoa`, `Templates/NhapExcel`, `Templates/CaiDat` (§1.3)",
       "vai": "ux · docrev · decider",
       "dependsOn": [
         "U45-4"
@@ -625,14 +685,34 @@
       "xongLuc": null
     },
     {
+      "id": "U46-2b",
+      "dot": "WP-46",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "ds dựng phần bổ sung của `U46-1`: FileUpload/ImageGallery, ImportWizard, Wizard, CascadeSelect, TemplateEditor + story `Templates/CRUD/Tao`, `Templates/CRUD/Sua`, `Templates/CRUD/Xoa`, `Templates/NhapExcel`, `Templates/CaiDat` + test (lỗi từng dòng ImportWizard, giữ dữ liệu giữa bước Wizard) + axe",
+      "vai": "ds",
+      "dependsOn": [
+        "U46-2"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/ui-wp46-form",
+      "buoc": "U2 dựng",
+      "evidence": null,
+      "ghiChu": "Rà soát toàn bộ thành phần UI 29/11/2026 (người yêu cầu)",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
       "id": "U46-3",
       "dot": "WP-46",
       "loai": "ui",
       "ma": [],
-      "noiDung": "Testplan form (validate 2 lớp, chống bấm lặp, lỗi field), a11y nhãn/aria-describedby, rev",
+      "noiDung": "Testplan form (validate 2 lớp, chống bấm lặp, lỗi field), a11y nhãn/aria-describedby, rev — **Bổ sung:** phủ cả pattern của `U46-2b`",
       "vai": "qa · a11y · rev",
       "dependsOn": [
-        "U46-2"
+        "U46-2b"
       ],
       "status": "chua",
       "phien": [],
@@ -669,7 +749,7 @@
       "dot": "WP-47",
       "loai": "ui",
       "ma": [],
-      "noiDung": "Đặc tả docs/ui/07-shell-thi-diem.md: shell (Topbar 52px, BusinessSwitcher, tìm kiếm + CommandPalette Ctrl+K, menu người dùng có theme/ngôn ngữ/mật độ; Sidebar 2 cấp ~256px thu gọn) + bản đồ chuyển màn kho (`inventory/bill`, `bill/new`, `bill/[id]`, `bill/print`, `product/inventory`, `report/inventory`) sang pattern",
+      "noiDung": "Đặc tả docs/ui/07-shell-thi-diem.md: shell (Topbar 52px, BusinessSwitcher, tìm kiếm + CommandPalette Ctrl+K, menu người dùng có theme/ngôn ngữ/mật độ; Sidebar 2 cấp ~256px thu gọn) + bản đồ chuyển màn kho (`inventory/bill`, `bill/new`, `bill/[id]`, `bill/print`, `product/inventory`, `report/inventory`) sang pattern — **Bổ sung (`docs/ui/00b-danh-muc-thanh-phan.md`):** **PermissionGate** `<Can>` (P-14, 7 nơi) + skip-link tới `<main>` (A-18); Sidebar dùng `Accordion`/`Collapsible`, CommandPalette hiện `Kbd` (`04b`)",
       "vai": "ux · docrev · decider",
       "dependsOn": [
         "U46-4"
@@ -889,7 +969,7 @@
       "dot": "WP-49",
       "loai": "ui",
       "ma": [],
-      "noiDung": "Bản đồ chuyển màn đợt 2 docs/ui/09-chuyen-dot-2.md: Đơn hàng, Sản phẩm, Báo cáo, In, Đăng nhập, Trang chủ; arch: biểu đồ SVG (`StackedBarChart`) thành primitive Chart dùng token trong `packages/ui`; CSS in không phụ thuộc JS",
+      "noiDung": "Bản đồ chuyển màn đợt 2 docs/ui/09-chuyen-dot-2.md: Đơn hàng, Sản phẩm, Báo cáo, In, Đăng nhập, Trang chủ; arch: biểu đồ SVG (`StackedBarChart`) thành primitive Chart dùng token trong `packages/ui`; CSS in không phụ thuộc JS — **Bổ sung (`docs/ui/00b-danh-muc-thanh-phan.md`):** Chart thêm **LineChart, Donut/thanh tỉ lệ, Sparkline** + bảng thay thế a11y (A-17); **PrintPreview + PrintTemplate + Barcode/QR** (tem mã vạch, QR chuyển khoản) — thư viện mã vạch/QR chỉ khi decider ghim `D-xx`; mẫu trang `Templates/Dashboard`, `Templates/BaoCao`",
       "vai": "ux · arch · docrev · decider",
       "dependsOn": [
         "U48-5"
@@ -929,7 +1009,7 @@
       "dot": "WP-49",
       "loai": "ui",
       "ma": [],
-      "noiDung": "ds: Chart primitive; fe: Báo cáo (revenue, inventory, `ExportCsvButton`) + In (`print/bill/[id]`, `inventory/bill/print`) + Đăng nhập + Trang chủ `[business]`",
+      "noiDung": "ds: Chart primitive; fe: Báo cáo (revenue, inventory, `ExportCsvButton`) + In (`print/bill/[id]`, `inventory/bill/print`) + Đăng nhập + Trang chủ `[business]` — **Bổ sung (`docs/ui/00b-danh-muc-thanh-phan.md`):** ds dựng LineChart/Donut/Sparkline, PrintPreview/PrintTemplate/Barcode-QR + story `Templates/Dashboard`, `Templates/BaoCao`",
       "vai": "ds · fe",
       "dependsOn": [
         "U49-2"
@@ -989,7 +1069,7 @@
       "dot": "WP-50",
       "loai": "ui",
       "ma": [],
-      "noiDung": "Đặc tả POS docs/ui/10-pos.md (phím tắt, quét mã, nhiều tab hoá đơn, mở tab < 100 ms, toàn màn hình) + arch tách `PosTerminal` (1134 dòng) thành khối giỏ / tìm SP / khách / thanh toán / phím tắt",
+      "noiDung": "Đặc tả POS docs/ui/10-pos.md (phím tắt, quét mã, nhiều tab hoá đơn, mở tab < 100 ms, toàn màn hình) + arch tách `PosTerminal` (1134 dòng) thành khối giỏ / tìm SP / khách / thanh toán / phím tắt — **Bổ sung (`docs/ui/00b-danh-muc-thanh-phan.md`):** mẫu trang `Templates/POS` (tab hoá đơn + tìm/quét + EditableGrid giỏ + rail thanh toán + `Kbd` + `ToggleGroup` chế độ quét) làm khung cho `U50-3`",
       "vai": "ux · arch · docrev · decider",
       "dependsOn": [
         "U49-5"
