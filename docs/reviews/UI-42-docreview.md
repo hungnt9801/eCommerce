@@ -1,73 +1,68 @@
-# Doc review — UI-42 «Token v2: tầng gốc → ngữ nghĩa, thang chữ, mật độ, theme tối» (vòng 2)
+# Doc review — UI-42 «Token v2: tầng gốc → ngữ nghĩa, thang chữ, mật độ, theme tối» (vòng 3)
 
 **VERDICT: DOC-OK**
 
 | | |
 |---|---|
 | Tài liệu | `docs/ui/02-token.md` |
-| Ngày · vòng | 29/11/2026 · vòng 2 (vòng 1 = DOC-OK, P1=0, P2=2, P3=5) |
+| Ngày · vòng | 29/11/2026 · vòng 3 (vòng 2 = DOC-OK, P1=0, P2=0, P3=4) |
+| Lý do vòng 3 | **vá P1 dark `--badge-count-bg-aa`** (commit `48ae82e`, `U42-3`): `ux` sửa **3 chỗ** để khớp code — §3.10 **bảng** (hàng `--badge-count-bg-aa` sáng `#0A6FD9`/tối `#93C5FD`, cặp `--badge-count-fg` trên nền **9.90**), §3.10 **khối `theme.css`** (`--badge-count-bg-aa: var(--nh-blue-300);`), §6 **hàng badge** (`-bg-aa` sáng `#0A6FD9`/tối `#93C5FD`) |
 | Người kiểm | agent `docrev` (ngữ cảnh sạch) |
-| Đã đọc | dòng 1–580 (toàn văn, bản vòng 2) |
-| Máy | `check-feature-doc.ps1 -WP14` → exit 1, "KHONG DAT - 3 loi" (**không áp dụng**: công cụ đòi mẫu feature 16 mục; `docs/ui/*` dùng khung 7 mục `ui-pipeline` §4 — y hệt vòng 1) · `kiem-link-tai-lieu.ps1` → PASS · `check-agent-artifact.ps1 -Kind docreview` → exit 0 |
-| Tiêu chí vòng 2 | áp `D-344` (Q1–Q5 + P2-#1/#2), vá 2 P2 + 5 P3 vòng 1, không hồi quy |
+| Đã đọc | dòng **1–582** (toàn văn, bản vòng 3) + `packages/ui/src/tokens/{tokens,theme}.css`, `packages/ui/scripts/check-contrast.mjs`, `packages/ui/src/tokens/tokens.test.ts`, `docs/tests/UI-42-testplan.md` §6, `decisions.md` `D-344`/`D-346` |
+| Máy | `check-feature-doc.ps1 -WP14` → exit 1, "KHONG DAT - 3 loi" (**không áp dụng**: công cụ đòi mẫu feature 16 mục; `docs/ui/*` dùng khung 7 mục `ui-pipeline` §4 — y hệt vòng 1/2) · `check-agent-artifact.ps1 -Kind docreview` → exit 0 |
+| Tiêu chí vòng 3 | (a) 9.90 tự tính lại · (b) khớp `theme.css` nguyên văn · (c) cặp mới trong `check-contrast.mjs` · (d) ca test thật · (e) §7 = 3 route / `expectedSnapshotChanges=3` · (f) không mâu thuẫn §3.10/§6/§8/BR-08 · (g) rà "0 thiếu" |
 
-Bằng chứng đồ thị (bắt buộc): `graph: codegraph_explore "CareForm SegmentForm StaffForm PermissionMatrix customer list page customer detail page staff settings page var(--brand) var(--surface) var(--surface-alt)"` → luồng render `CustomerDetailPage → CareForm/SegmentForm` và `StaffSettingsPage → StaffForm/PermissionMatrix`; xác nhận 4 component chỉ render ở 2 trang, khớp 3 route §7. Ca thử token (giá trị hex, không phải ký hiệu code): `graph` không áp dụng — tính bằng `awk` WCAG 2.1 độc lập (không tin số tài liệu) + `grep`/`Read` nguyên văn `globals.css` và các điểm tiêu thụ.
+Bằng chứng đồ thị (bắt buộc): `graph: codegraph_explore "badge-count-bg-aa badge count story semantics dark theme tokens consumer"` → `Tokens.stories.tsx:166` tiêu thụ `<Pill bg="--badge-count-bg-aa" fg="--badge-count-fg" />` (chỉ trong story); `theme.ts:17` `DARK_THEME_ENABLED=false`. `grep -rn "badge-count-bg-aa" packages apps` → **chỉ** `check-contrast.mjs:120`, `theme.css:44`, `tokens.css:92`, `Tokens.stories.tsx:166`, `tokens.test.ts:210-211` (+ CSS build tĩnh của storybook) ⇒ **không** route nào của `apps/admin-web` tiêu thụ ⇒ theme sáng **0 pixel**, khớp §7 dòng 542. Con số hex (9.90/4.90/1.23) là **giá trị**, không phải ký hiệu code — tính lại bằng `awk` WCAG độc lập, không tin số tài liệu.
 
 ## Đã kiểm
 
 | Nhóm | Cách kiểm | Kết quả |
 |---|---|---|
-| D1 tự mâu thuẫn | đọc toàn văn; grep mọi "cấm/không được/phải/duy nhất"; đối chiếu §3.10 (tối) ↔ §2.1 (sáng) ↔ §4.2 ↔ §4.3 ↔ §7 ↔ §8 | 0 phát hiện mới. `D-344` Q1=(a) giữ `#059669` (nợ AA) ở §3.3/§2.1/§6 nhất quán; Q2=(b) `--link` không-chữ ↔ `--link-text` chữ nhất quán (§2.1 E3/§3.3/§6/§8); Q5=(a) "KHÔNG thêm `--radius-md/lg`" chỉ xuất hiện ở dạng cấm (§3.6, §8) |
-| D2 chéo tài liệu / code / D-xx | `Read` `apps/admin-web/app/globals.css` (1–152); đối chiếu 20 token legacy BR-03 với `:root` `:10-29`; đọc dòng gốc `D-344`; đối chiếu `D-329` | 1 phát hiện (#4, P3): `D-344` ghi "21 legacy alias" trong khi `globals.css` có đúng **20** và tài liệu liệt kê đúng 20 — tài liệu **đúng**, DEC cần đính chính. 20/20 token legacy khớp literal y hệt; `--nh-yellow-300 #FDE047` + `--nh-yellow-950 #422006` đúng `D-344` P2-#2 |
-| D3 cơ chế thực thi | chạy thử 2 lệnh BR-01 + lệnh BR-17; rà từng BR "kiểm bằng gì" | 0 phát hiện. BR-01: `awk …/tokens.css` + `grep …/theme.css` chạy thật, in `0` (tệp đang rỗng — sẽ đo đúng khi `ds` điền); BR-17: `grep -REn 'data-theme="dark"' apps/admin-web` = **0**; BR-03/04/05/09/14 dựa so ảnh + "chưa tiêu thụ ⇒ 0 px"; BR-08 script WCAG |
-| D4 số liệu chạy được | tự tính **50** tỉ lệ WCAG 2.1 bằng `awk` (WCAG `(L1+0.05)/(L2+0.05)`); so từng số tài liệu | 0 phát hiện ở cặp trọng yếu. **49/50 khớp tuyệt đối** (d≤0.02), gồm `#FDE047` trên `#422006` = **11.06** (khớp, d=0.00). 1 lệch: `#E2E8F0` trên `#fff` = **1.23** vs tài liệu "≈ 1.15" (xem #1, P3). **0 khối SQL** ⇒ không có gì để chạy `psql` |
-| D5 tên/test/tệp có thật | `codegraph_explore` + `grep -rn` các `file:dòng`; kiểm `PermissionMatrix:94,111`, `CareForm:109`, `SegmentForm:132`, `StaffForm:131`, `list:126`, `[id]:108,289,356` | 1 phát hiện (#3, P3): dẫn chứng M-16 ở §3.3 gán sai chỗ. 9/9 điểm `var(--brand)`/`var(--surface)`/`var(--surface-alt)` **đúng nguyên văn** (riêng `PermissionMatrix:111` là `var(--surface-alt, transparent)` — có fallback, không đổi kết luận "đang trong suốt") |
-| D6 nhãn tin cậy | đối chiếu mọi ✅/"0 thiếu"/"0 ngoại lệ" với số đo; rà `file:dòng` | 2 phát hiện (#1, #2 — P3). "0 ngoại lệ" AA §3.10 **đúng** (tính lại); "0 thiếu" phủ token **chưa đúng theo nghĩa đen** (xem #2). Các tuyên bố "chưa xác minh peer `vite`" trung thực |
-| D7 14 luật chất lượng + khung | 7 mục `ui-pipeline` §4 (§1 BR · §2 Đối chiếu Nhanh · §3 Giải phẫu · §4 Hành vi · §5 Nội dung · §6 API · §7 Ảnh) + §8; BR-01…BR-17 liên tục, mỗi BR có cơ chế | 0 phát hiện. BR-01..BR-17 liên tục (17, tuyên bố "Số BR: 17" đúng); mọi BR kiểm được bằng grep/script/so ảnh; NFR có ngưỡng số + cách đo; mục không áp dụng có lý do (§4 token không có hành vi, §5 không có chuỗi); **0 khối Mermaid** ⇒ `check:mermaid` N/A |
+| D1 tự mâu thuẫn | đọc toàn văn; rà mọi kết luận "đạt/0/duy nhất/cấm"; đối chiếu §3.10 bảng ↔ §3.10 khối `theme.css` ↔ §6 hàng badge ↔ §3.3 (sáng) ↔ §2.1 E4 ↔ §8 | **0 phát hiện mới** về badge: dark `--badge-count-bg-aa` = `#93C5FD` nhất quán ở §3.10 bảng (dòng 362), §3.10 khối (dòng 403), §6 (dòng 493), `theme.css:44`; sáng `#0A6FD9` nhất quán §3.10/§6/§2.1 E4/`tokens.css:92` (`--nh-blue-700`). "0 thiếu" còn (xem #2) |
+| D2 chéo tài liệu / code / D-xx | `Read` `theme.css` + `tokens.css`; so nguyên văn khối §3.10 ↔ `theme.css:10-46`; đọc `D-344`/`D-346` dòng gốc; đối chiếu `check-contrast.mjs` + testplan | **0 phát hiện mới**. Mapping `theme.css` khớp §3.10 **từng dòng** (kể cả `--badge-count-bg-aa: var(--nh-blue-300)`); `tokens.css` sáng khớp §3.3; `D-346` "KHÔNG SỬA ĐẶC TẢ" chỉ cấm đổi **§7/BR-14** (chống re-baseline 19 ảnh, mục "Loại (b)"), **không** cấm vá badge vào §3.10/§6 — việc đồng bộ code→doc đúng CLAUDE.md §6, §7 vẫn nguyên 3 route. 1 P3 còn (#4, `D-344` "21 legacy") |
+| D3 cơ chế thực thi | chạy lại 2 lệnh BR-01 + lệnh BR-17 trong tài liệu; kiểm cặp mới trong gate | **0 phát hiện**. BR-01: `awk …/tokens.css` = **0**, `grep …/theme.css` = **0**; BR-17: `grep -REn 'data-theme="dark"' apps/admin-web` = **0**. Cổng `check-contrast.mjs` `DARK_PAIRS` có **28** cặp, gồm `["--badge-count-fg","--badge-count-bg-aa",4.5]` (dòng 120) — đúng cơ chế BR-08 |
+| D4 lệnh/SQL chạy được | tài liệu **0 khối `sql`**; 2 khối `bash` (BR-01/BR-17) chạy thật | **0 phát hiện SQL**; 2 khối bash in `0` đúng tài liệu. Tự tính lại WCAG (`awk`, công thức `(L1+0.05)/(L2+0.05)`): `#0F172A` trên `#93C5FD` = **9.90006** (khớp 9.90, d=0.00); đối chứng sáng `#fff` trên `#0A6FD9` = **4.89667** (khớp E4 4.90) ⇒ công thức + số badge **đúng**. 1 P3 còn (#1, "≈1.15") |
+| D5 tên/test/tệp có thật | mở `tokens.test.ts`, `check-contrast.mjs`, `theme.css`; `codegraph_explore` + grep nơi tiêu thụ | **0 phát hiện mới**. `tokens.test.ts:210-212` khẳng định thật `--badge-count-bg-aa: var(--nh-blue-300)`; `check-contrast.mjs:120` cặp thật; `theme.css:44` đúng; `Tokens.stories.tsx:166` khớp lời khai. 1 P3 còn (#3, chú thích M-16 dòng 260) |
+| D6 nhãn tin cậy | đối chiếu mọi "0 ngoại lệ"/"9.90"/"đạt" với số đo | "**0 ngoại lệ**" AA §3.10 **đúng** sau khi thêm hàng badge (9.90 ≥ 4.5, tính lại); nhãn ✅/🔶 trung thực. "**0 thiếu**" còn sai nghĩa đen (#2) |
+| D7 14 luật + khung | khung 7 mục `ui-pipeline` §4 + §8; BR-01…BR-17 liên tục; §7 ảnh; NFR; Mermaid | **0 phát hiện**. BR-01…BR-17 liên tục (17, "Số BR: 17" đúng); mỗi BR có grep/script/so ảnh; **§7 đúng 3 route** (list · `[id]` · `settings/staff`, dòng 535-537) + `expectedSnapshotChanges` = 3 (dòng 548); `--badge-count-bg-aa` nằm trong danh sách "mới, chưa tiêu thụ ⇒ 0 px" (dòng 542); **0 khối Mermaid** ⇒ `check:mermaid` N/A |
 
-**Đối chiếu `D-344` (bắt buộc vòng 2) — kết quả:**
+**Đối chiếu 3 chỗ `ux` sửa — kết quả: khớp code (bắt buộc vòng 3):**
 
-- **Q1=(a):** §3.3 `--action-primary: var(--nh-green-600)` = `#059669` + chữ trắng, ghi nợ AA 3.77; (b)/(c) chuyển `U44-n` — §2.1 E1, §8 Q1. Khớp.
-- **Q2=(b):** §3.3 `--link-text: var(--nh-blue-700)` `#0A6FD9` cho **chữ**, `--link` chỉ accent không-chữ; §2.1 E3, §6, §8 Q2. Khớp.
-- **Q3=(a):** `[data-theme="dark"]` `--action-primary #047857` / hover `#065F46` / active `#064E3B` — theme.css §3.10 + 3 hàng bảng + §6 + §8 Q3. Khớp.
-- **Q4=(a):** 2 tầng `--nh-*` + ngữ nghĩa; **20** legacy alias trỏ primitive; không `--color-*` — §3.1/§3.2/§3.3/§8 Q4. Khớp (xem #4 về con số trong `D-344`).
-- **Q5=(a):** chỉ `--radius-sm:6px`/`--radius:8px`/`--radius-full`; **không** `--radius-md/lg` — §3.6/§8 Q5. Khớp.
-- **§8:** Q1–Q5 ghi **`D-344`**; `AQ3/AQ8/AQ9` ghi **`D-329` (xác nhận bởi `D-344`)**; **không** còn câu "Đã có D-329" cho Q1–Q5 (grep = 0 khớp). Khớp.
+- **§3.10 bảng (dòng 362):** hàng `--badge-count-bg-aa` · sáng `#0A6FD9` · tối `#93C5FD` · "`--badge-count-fg` (#0F172A) trên nền: **9.90**". Tính lại `#0F172A` trên `#93C5FD` = **9.90006** ⇒ số đúng; `--badge-count-fg` tối = `--nh-slate-900` = `#0F172A` (theme.css:43) đúng; tối `--nh-blue-300` = `#93C5FD` (tokens.css:13) đúng.
+- **§3.10 khối `theme.css` (dòng 403):** `--badge-count-bg-aa: var(--nh-blue-300);` — **khớp nguyên văn** `theme.css:44`.
+- **§6 hàng badge (dòng 493):** `--badge-count-bg` / `-fg` / `-bg-aa` · sáng `#0C83FF` / `#fff` / `#0A6FD9` · tối `#60A5FA` / `#0F172A` / `#93C5FD` — đúng `tokens.css:91-92` + `theme.css:43-44`.
 
-**Hai P2 vòng 1 — đã đóng:**
+**Cặp mới có trong cổng bắt buộc:** `check-contrast.mjs:120` `["--badge-count-fg","--badge-count-bg-aa",4.5]` trong `DARK_PAIRS` (28 cặp) ⇒ cặp badge AA chặn cổng nếu tụt < 4.5; `--badge-count-fg` trên `--badge-count-bg` (dòng 119) tính lại `#0F172A`/`#60A5FA` = **7.02** ≥ 4.5.
 
-- **P2-#1 (theme tối vs `.nh-*`):** header dòng 14–15, §1.1 mục 4, §4.2 (3 luật + lý do + cách kiểm), §6 dòng 474, **BR-17** — đủ: tối **chỉ** `packages/ui`; `.nh-*` light-only tới `WP-51`; **KHÔNG** bật `data-theme="dark"` app-wide; `ThemeProvider` cờ tối mặc định TẮT (app luôn `light`); `theme.css` vẫn khai đủ `[data-theme="dark"]` cho Storybook. Lý do khớp hardcode thật: `.nh-btn-primary` `color:#fff` (`globals.css:64-67`) + `--success` tối `#34D399` → **1.92**; tab `color:#fff` + `--brand` `#60A5FA` → **2.54**; `.nh-btn`/`.nh-input`/`thead th` `background:#fff` (`:54,81,104`) + `--text` `#E2E8F0` → **1.23**. BR-17 chạy được, hiện **0** tệp đặt cờ tối.
-- **P2-#2 (`--warning-soft-2` thiếu ở tối):** §3.2 có `--nh-yellow-300 #FDE047` + `--nh-yellow-950 #422006`; §3.3 giữ cả 2 biến thể vàng; `[data-theme="dark"]` có `--warning-soft-2: var(--nh-yellow-950)` + `--warning-on-soft-2: var(--nh-yellow-300)`; §3.10 có **1 dòng** (chữ `#FDE047` trên nền `#422006`). **Tự tính lại = 11.06** (khớp tuyệt đối, d=0.00).
+**Test thật:** `tokens.test.ts:210-212` (`it("ánh xạ badge-count-bg-aa tối sang blue-300 (BR-08, 0 ngoại lệ)")` → `expect(themeCss).toContain("--badge-count-bg-aa: var(--nh-blue-300)")`) — có thật.
 
-**5 P3 vòng 1 — đã đóng:** (#3 cũ) số dòng `globals.css` đúng hiện tại — `:9-30`, `:29,41`, `:50,76`, `:110`, `:133-151`, `:54,67,81,104`, `:53,79,105,111` đều khớp tệp thật; (#4 cũ) BR-04 = §7 = **9 điểm** (7 `--brand` + 1 `--surface` + 1 `--surface-alt`), khớp thực tế; (#5 cũ) `--primary-active`/`--success-active` đã tách khỏi nhóm legacy literal, ghi rõ "M-14 **MỚI** (không có trong globals.css)"; (#6 cũ) BR-01 dùng 2 lệnh cụ thể **chạy được**, in `0`; (#7 cũ) §4.3 mới: `--border-strong` là ràng buộc `WP-44`, **`WP-42` không đổi `.nh-input`** (0 pixel), đính chính lập luận 1.4.11.
-
-**Không hồi quy:** §7 vẫn **đúng 3 route** ảnh đổi (list · `[id]` · `settings/staff`), `expectedSnapshotChanges` = 3; không token mới nào bị tiêu thụ làm đổi pixel sáng (`--nh-yellow-*` chỉ dùng trong `theme.css`); bảng §3.10 tối **0 cặp chữ < 4.5** (thấp nhất `--text-muted` trên `--surface-alt` = 4.88; `--border-strong` 3.07 ≥ 3 cho UI) — đã tính lại từng dòng có sửa.
+**Không hồi quy:** §7 vẫn **đúng 3 route** ảnh sáng (`expectedSnapshotChanges` = 3); badge AA là token mới chưa gán vào route nào ⇒ **0 pixel sáng**; §8 "Không còn câu mở" giữ nguyên; header/BR-01…BR-17 không đổi.
 
 ## Phát hiện
 
 | # | Mức | Nhóm D | Vị trí | Vấn đề | Đề nghị |
 |---|---|---|---|---|---|
-| 1 | P3 | D4, D6 | §4.2 (dòng 447) | Số minh hoạ "`.nh-btn`/`.nh-input`/`thead th` nền `#fff` + chữ `--text` `#E2E8F0` ≈ **1.15**" — tính lại WCAG = **1.23** (lệch +0.08). Có dấu "≈" nên không đổi kết luận (cả hai đều vi phạm nặng), nhưng là số chưa đo đúng | Ghi "≈ **1.23**" (hoặc bỏ con số, giữ "≈ 1.2") |
-| 2 | P3 | D6 | §3.10 (dòng 335, 366) | Câu "Bảng này phủ **từng** token ngữ nghĩa ở §3.3 (**0 thiếu**)" không đúng theo nghĩa đen: bảng thiếu dòng cho `--action-danger*`, `--surface-overlay`, `--surface-row-hover`, `--text-muted-strong`, `--text-inverse`, `--text-disabled`, `--badge-count-*`, `--brand` và các alias. Các token này **có** trong khối `theme.css` ngay dưới (tính lại đều ≥ 4.5 / ≥ 3) nên không có lỗ hổng thật | Đổi thành "bảng phủ mọi cặp **chữ/nền và UI** cần đo; mapping đầy đủ ở khối `theme.css` dưới" — để `ds` không đọc bảng như danh sách đóng token |
-| 3 | P3 | D5 | §3.3 (dòng 260) | Chú thích M-16 "Badges:66, promotion:222,225, TemplateTable:183" gán cả 2 biến thể vàng cho mọi điểm: thực tế `Badges:66` và `TemplateTable:183` dùng `#fff7ed` (biến thể 1), chỉ `promotion:225` dùng `#FEFCE8` (biến thể 2); chữ ở các điểm là `var(--warning)` `#F58646`, **không** phải `#854D0E`; còn `TreeBuilder:399` cũng dùng `#fff7ed` nhưng không được liệt kê | Ghi rõ điểm nào dùng biến thể nào (`promotion:225` = `#FEFCE8`; `Badges:66`/`TemplateTable:183`/`TreeBuilder:399` = `#FFF7ED`) — không đổi kết luận "giữ cả 2 biến thể" |
-| 4 | P3 | D2 | BR-03 (dòng 66-69), §3.1 (dòng 170) ↔ `decisions.md` `D-344` | `D-344` Q4 ghi "**21** legacy alias", trong khi `globals.css:10-29` có đúng **20** token legacy và tài liệu liệt kê/đếm đúng **20**. Tài liệu **đúng**; chỉ `D-344` lệch | ORCH/`decider` đính chính `D-344` (21 → 20) khi có cửa sổ DEC; **không** sửa `docs/ui/02-token.md` |
+| 1 | P3 | D4, D6 | §4.2 (dòng 449) | Số minh hoạ "`.nh-btn`/`.nh-input`/`thead th` nền `#fff` + chữ `--text` `#E2E8F0` ≈ **1.15**" — tính lại WCAG = **1.23** (lệch +0.08). Có "≈" nên không đổi kết luận (cả hai đều vi phạm nặng). **Còn từ vòng 2** | Ghi "≈ **1.23**" (hoặc bỏ con số, giữ "≈ 1.2") |
+| 2 | P3 | D1, D6 | §3.10 (dòng 336, 367) | Câu "Bảng này phủ **từng** token ngữ nghĩa ở §3.3 (**0 thiếu**)" không đúng nghĩa đen: bảng nay có hàng `--badge-count-bg-aa` nhưng **thiếu** hàng riêng cho `--badge-count-bg`/`-fg`, `--action-danger*`, `--surface-overlay`, `--surface-row-hover`, `--text-muted-strong`, `--text-inverse`, `--text-disabled`, `--brand`, alias…; mapping đầy đủ nằm ở khối `theme.css` ngay dưới (mọi cặp tính lại đều ≥ 4.5 / ≥ 3, `check-contrast.mjs` 28 cặp). **Còn từ vòng 2** | Đổi thành "bảng phủ mọi cặp **chữ/nền + UI** cần đo; mapping đầy đủ ở khối `theme.css` dưới" — để `ds` không đọc bảng như danh sách đóng token |
+| 3 | P3 | D5 | §3.3 (dòng 260) | Chú thích M-16 "Badges:66, promotion:222,225, TemplateTable:183" gán cả 2 biến thể vàng cho mọi điểm: thực tế `Badges:66`/`TemplateTable:183` dùng `#fff7ed` (biến thể 1), chỉ `promotion:225` dùng `#FEFCE8` (biến thể 2). **Còn từ vòng 2** | Ghi rõ điểm nào dùng biến thể nào — không đổi kết luận "giữ cả 2 biến thể" |
+| 4 | P3 | D2 | BR-03 (dòng 66-69), §3.1 (dòng 170) ↔ `decisions.md` `D-344` (dòng 364) | `D-344` Q4 ghi "**21** legacy alias", trong khi `globals.css:10-29` và tài liệu liệt kê/đếm đúng **20**. Tài liệu **đúng**; chỉ `D-344` lệch. **Còn từ vòng 2 (thuộc DEC, không sửa tài liệu)** | `decider`/ORCH đính chính `D-344` (21 → 20) khi có cửa sổ DEC; **không** sửa `docs/ui/02-token.md` |
 
-**P1 còn lại: 0. P2 còn lại: 0.** 4 P3 ở trên không đổi hành vi thi công (đều là số minh hoạ / câu mô tả / con số trong văn bản, không phải hợp đồng giá trị token). Cả 2 P2 và 5 P3 vòng 1 đã đóng.
+**P1 còn lại: 0. P2 còn lại: 0.** 4 P3 ở trên đều là số minh hoạ / câu mô tả / con số trong văn bản (không phải hợp đồng giá trị token), **không** chặn thi công; phần badge vòng này **đúng và khớp code**.
 
 ## Không kiểm được
 
-- **D4/SQL:** tài liệu không có khối `sql`/`powershell`/`bash` SQL nào ⇒ không có gì để chạy `psql BEGIN…ROLLBACK`. Hai khối `bash` của BR-01/BR-17 là lệnh grep — **đã chạy thật** (in `0`).
-- **`check-feature-doc.ps1 -WP14`:** 3 LOI cấu trúc (`## 0.`…`## 15.`, BR ở §1, mục "Đối chiếu mô hình Nhanh"). Công cụ dành cho tài liệu feature 16 mục; `docs/ui/*` dùng khung 7 mục `ui-pipeline` §4 ⇒ **không áp dụng**, không tính P1. DoD = `check-agent-artifact -Kind docreview` + `kiem-link-tai-lieu.ps1` + 0 tệp code.
-- **Theme tối/compact bằng mắt:** chưa có Storybook/ảnh (thuộc `U42-3`, theo `D-329`); chỉ kiểm bằng **tính tương phản** (đã làm 50 cặp) + đọc token. Kiểm trực quan để `qa`/`a11y` ở U3.
+- **D4/SQL:** tài liệu **không có khối `sql`** ⇒ không có gì để chạy `psql BEGIN…ROLLBACK`. Hai khối `bash` (BR-01/BR-17) là lệnh grep/awk — **đã chạy thật**, in `0`.
+- **`check-feature-doc.ps1 -WP14`:** 3 LOI cấu trúc (`## 0.`…`## 15.`, BR ở §1, mục "Đối chiếu mô hình Nhanh"). Công cụ dành cho tài liệu feature 16 mục; `docs/ui/*` dùng khung 7 mục `ui-pipeline` §4 ⇒ **không áp dụng**, không tính P1 (y hệt vòng 1/2).
+- **Theme tối/compact bằng mắt:** kiểm bằng **tính tương phản** (tính lại từng cặp có sửa) + đọc token + nơi tiêu thụ; kiểm trực quan ảnh để `qa`/`a11y` ở `U42-3` (testplan §5/§6 đã ghi 28/28 tối PASS).
+- **Ghi chú ngoài phạm vi (không tính P cho tài liệu này):** `docs/tests/UI-42-testplan.md` §6 ghi cặp **trước vá** `#0F172A` trên `#0A6FD9` = **3.5:1**; tính lại = **3.65:1** (d≈0.15). Thuộc tệp testplan, không phải `02-token.md` — ghi để QA/ORCH biết.
 
-## Vòng trước (vòng 1 — trạng thái đóng)
+## Vòng trước (vòng 2 — trạng thái đóng)
 
-| # vòng 1 | Trạng thái | Mức lúc đó |
+| # vòng 2 | Trạng thái | Mức lúc đó |
 |---|---|---|
-| 1 (theme tối vs `.nh-*`, 1.92/2.54/1.15) | đã đóng — §4.2 + BR-17 + header/§1/§6; lệnh BR-17 chạy = 0 | P2 |
-| 2 (`--warning-soft-2` thiếu ở tối) | đã đóng — 2 primitive vàng + mapping tối + hàng §3.10; tính lại 11.06 khớp | P2 |
-| 3 (số dòng `globals.css` lệch +1) | đã đóng — mọi `file:dòng` khớp tệp hiện tại | P3 |
-| 4 ("7 điểm" → 9 điểm) | đã đóng — BR-04 và §7 ghi 9 điểm | P3 |
-| 5 (gộp `--primary-active`/`--success-active` vào legacy) | đã đóng — tách "M-14 MỚI" | P3 |
-| 6 (BR-01 placeholder, chưa chạy được) | đã đóng — 2 lệnh cụ thể, chạy in 0 | P3 |
-| 7 (phạm vi `--border-strong` đọc như việc WP-42) | đã đóng — §4.3: thuộc `WP-44`, WP-42 không đổi `.nh-input` | P3 |
+| 1 ("≈ 1.15" nên là 1.23, §4.2) | còn — đã chép lên bảng Phát hiện (#1) | P3 |
+| 2 ("0 thiếu" sai nghĩa đen, §3.10) | còn — đã chép lên bảng Phát hiện (#2) | P3 |
+| 3 (chú thích M-16 gán sai điểm, §3.3) | còn — đã chép lên bảng Phát hiện (#3) | P3 |
+| 4 (`D-344` "21 legacy" vs 20 thật — DEC lệch, tài liệu đúng) | còn — đã chép lên bảng Phát hiện (#4) | P3 |
+
+Vòng 1 (2 P2 + 5 P3) đã đóng ở vòng 2; vòng 3 **không phát sinh** P1/P2 mới, chỉ xác nhận 3 chỗ vá badge khớp code.

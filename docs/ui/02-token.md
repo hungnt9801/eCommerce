@@ -359,6 +359,7 @@ Bảng này phủ **từng** token ngữ nghĩa ở §3.3 (**0 thiếu**, kể c
 | `--warning-soft-2` / `-on-soft` | `#FEFCE8` / `#854D0E` | `#422006` / `#FDE047` | chữ trên nền nhạt: **11.06** (`D-344` P2-#2) | 4.5 ✓ |
 | `--info-soft` / `-on-soft` | `#EFF6FF` / `#1E40AF` | `#0C3B47` / `#67E8F9` | **8.36** | 4.5 ✓ |
 | `--primary-soft` / `-on-soft` | `#E8F1FF` / `#1E40AF` | `#172C4D` / `#93C5FD` | **7.74** | 4.5 ✓ |
+| `--badge-count-bg-aa` | `#0A6FD9` | `#93C5FD` | `--badge-count-fg` (#0F172A) trên nền: **9.90** — biến thể AA của badge đếm; tối dùng bậc sáng hơn vì `-fg` tối | 4.5 ✓ |
 | `--border` | `#DEE2E6` | `#334155` | trên `--surface`: 1.41 — **trang trí** | (xem §4) |
 | `--border-strong` | `#8A9099` | `#64748B` | trên `--surface`: **3.07** | UI 3 ✓ |
 | `--focus-ring-color` | `#0A6FD9` | `#60A5FA` | trên `--surface`: **5.75** (sáng: 4.90 trắng / 3.91 app) | UI 3 ✓ |
@@ -399,6 +400,7 @@ Theme tối **chỉ** dùng trong `packages/ui`; `.nh-*` **light-only** tới `W
   --info-soft: var(--nh-cyan-950); --info-on-soft: var(--nh-cyan-300);
   --primary-soft: var(--nh-blue-950); --primary-on-soft: var(--nh-blue-300);
   --badge-count-bg: var(--nh-blue-400); --badge-count-fg: var(--nh-slate-900);
+  --badge-count-bg-aa: var(--nh-blue-300);   /* 9.90 với -fg #0F172A (P1 U42-3) */
   --brand: var(--primary);
 }
 ```
@@ -488,7 +490,7 @@ Negative control: đặt `<html data-theme="dark">` app-wide (hoặc `ThemeProvi
 | `--focus-ring-color` / `--focus-ring` | `#0A6FD9` / `0 0 0 3px rgb(12 131 255/.12)` | `#60A5FA` / `0 0 0 3px rgb(96 165 250/.28)` | `:focus-visible` mọi thành phần |
 | `--success` / `--warning` / `--danger` / `--info` / `--secondary` (chữ/viền) | `#059669` / `#F58646` / `#EF4444` / `#049AAD` / `#247297` | `#34D399` / `#FDBA74` / `#F87171` / `#22D3EE` / `#7DD3FC` | chữ trạng thái, biểu đồ, icon |
 | `--success-soft`/`-on-soft`, `--danger-soft`/…, `--warning-soft(-2)`/…, `--info-soft`/…, `--primary-soft`/… | (xem §3.3) | (xem §3.10) | nền nhạt + chữ badge/pill (M-16); `--warning-soft-2`/`-on-soft` **đã có** hàng §3.10 (tối `#422006`/`#FDE047`) |
-| `--badge-count-bg` / `-fg` | `#0C83FF` / `#fff` | `#60A5FA` / `#0F172A` | badge đếm tab (Nhanh); `-bg-aa` `#0A6FD9` cho AA (E4) |
+| `--badge-count-bg` / `-fg` / `-bg-aa` | `#0C83FF` / `#fff` / `#0A6FD9` | `#60A5FA` / `#0F172A` / `#93C5FD` | badge đếm tab (Nhanh); biến thể AA (E4): sáng `#0A6FD9`, tối `#93C5FD` |
 | `--radius-sm` / `--radius` / `--radius-full` | `6px` / `8px` / `9999px` | (không đổi) | badge, card/input/nút, pill/avatar |
 | `--row-h` / `--control-h` | `52px` / `36px` (compact 40/32) | (không đổi) | cao dòng bảng / cao điều khiển |
 | `--table-header-h` / `--table-cell-py` / `--table-cell-px` | `36px` / `8px` / `20px` | (không đổi) | `.nh-table`/DataTable |
