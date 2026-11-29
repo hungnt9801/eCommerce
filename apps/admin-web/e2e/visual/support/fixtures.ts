@@ -72,15 +72,20 @@ export async function taoFixture(): Promise<Fixture> {
 
   // 🔑 Hậu tố **mỗi lời gọi** — `02-dong` (ảnh) và `03-axe` (a11y) đều gọi `taoFixture()` trong CÙNG một
   // lượt Playwright, nên mã kho/SKU/phiếu/đơn/KM/mẫu phải khác nhau giữa hai lời gọi. Nếu chỉ dùng `runId`,
-  // lời gọi thứ hai đỏ ngay ở `taoKho` (unique `(TenantId, Code)`). Điện thoại cũng phải khác **giữa các
-  // lượt chạy** (số cố định `0900000000` đã thuộc khách của lượt trước ⇒ API trả 403 "khách đã tồn tại").
+  // lời gọi thứ hai đỏ ngay ở `taoKho` (unique `(TenantId, Code)`).
   const nhan = randomUUID().replace(/-/g, "").slice(0, 8);
   const sku = `QA-${runId}-${nhan}`;
   const warehouse = await taoKho(`QA-${runId}-${nhan}`, `Kho QA ${runId} ${nhan}`);
   const fixture: Fixture = { runId, warehouse, sku, loi: {} };
 
-  // Số điện thoại 10 chữ số, **duy nhất** (8 chữ số lấy từ UUID + tiền tố `09`).
-  const dienThoai = `09${randomUUID().replace(/\D/g, "").padEnd(8, "0").slice(0, 8)}`;
+  // Định danh khách fixture **CỐ ĐỊNH qua các lượt** (`D-343`): cùng `idempotencyKey` ⇒
+  // `CustomerAppService.CreateAsync` trả khách CŨ thay vì đẻ khách mới mỗi lượt (`D-53`: mọi khách phải có
+  // chứng từ). Số ĐT/tên đã `SELECT` trước khi dùng — chưa thuộc khách nào (`D-343` ①(c)).
+  const KHACH_FIXTURE = {
+    idempotencyKey: "kh-fixture-ui41-v1",
+    name: "Khách QA fixture UI41",
+    phone: "0900000041",
+  } as const;
 
   // ① Đơn hàng — ngoại lệ SQL DUY NHẤT của `D-49` (đơn chưa có API tạo dùng được).
   try {
@@ -104,7 +109,22 @@ export async function taoFixture(): Promise<Fixture> {
     ghiLoi(fixture.loi, "11-inventory-bill-print", e);
   }
 
-  // ③ Hoá đơn bán lẻ (in khổ hẹp) — cần ca đang mở + tồn vừa nhập.
+  // ③ Khách hàng — **TRƯỚC** hoá đơn bán lẻ (`D-343`): lời gọi tạo khách dùng định danh CỐ ĐỊNH nên
+  // **idempotent** qua các lượt (lượt sau nhận lại khách CŨ, không đẻ khách mồ côi mỗi lượt — `D-53` ①c).
+  // `id`/`name` lấy từ phản hồi (kể cả khi là khách của lượt trước).
+  try {
+    const khach = await goi<{ id: string; name: string }>("POST", "/api/v1/customers", {
+      name: KHACH_FIXTURE.name,
+      phone: KHACH_FIXTURE.phone,
+      idempotencyKey: KHACH_FIXTURE.idempotencyKey,
+    });
+    fixture.customer = { id: khach.id, name: khach.name, phone: KHACH_FIXTURE.phone };
+  } catch (e) {
+    ghiLoi(fixture.loi, "17-customer-detail", e);
+  }
+
+  // ④ Hoá đơn bán lẻ (in khổ hẹp) — cần ca đang mở + tồn vừa nhập + **khách fixture** (`customerId`)
+  // để khách có chứng từ (`PosRetailBills`) theo `D-53` ①c, thay vì sinh khách mồ côi mỗi lượt.
   try {
     const ca = await goi<{ id: string }>("POST", "/api/v1/pos/sessions/open", {
       warehouseId: warehouse.id,
@@ -115,6 +135,7 @@ export async function taoFixture(): Promise<Fixture> {
       clientBillId: randomUUID(),
       warehouseId: warehouse.id,
       cashSessionId: ca.id,
+      customerId: fixture.customer?.id,
       lines: [{ sku, quantity: 1, unitPrice: 15000 }],
       payments: [{ method: 1, amount: 15000 }], // 1 = Cash (`Enums.Pos.cs`)
     });
@@ -122,18 +143,6 @@ export async function taoFixture(): Promise<Fixture> {
     fixture.retailBill = ketQua.bill;
   } catch (e) {
     ghiLoi(fixture.loi, "15-print-bill", e);
-  }
-
-  // ④ Khách hàng.
-  try {
-    const khach = await goi<{ id: string; name: string }>("POST", "/api/v1/customers", {
-      name: `Khách QA ${runId}`,
-      phone: dienThoai,
-      idempotencyKey: `kh-${runId}`,
-    });
-    fixture.customer = { id: khach.id, name: khach.name, phone: dienThoai };
-  } catch (e) {
-    ghiLoi(fixture.loi, "17-customer-detail", e);
   }
 
   // ⑤ Khuyến mãi — % phải kèm `maxDiscountAmount` (rule domain; probe 29/11/2026).

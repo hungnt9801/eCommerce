@@ -1,7 +1,7 @@
 # Testplan `UI-41` — harness so ảnh 27 route + a11y nền (bước `U41-3`)
 
 - **SRS:** `docs/ui/00-kiem-ke.md` (§1.4 BR-01…BR-09) · **Kiến trúc/harness:** `docs/ui/01-kien-truc-ui.md`
-- **Nhánh:** `feat/ui-wp41-nen` · **Phiên:** `N122` / hàng `U41-3` + cập nhật `N123` / hàng `U41-4` (`D-337` §2.2 + `D-338` §2.3/§7) (`bang-phien-ui-1.md`)
+- **Nhánh:** `feat/ui-wp41-nen` · **Phiên:** `N122` / hàng `U41-3` + cập nhật `N123` / hàng `U41-4` (`D-337` §2.2 + `D-338` §2.3/§7) + `N124` / hàng `U41-4` (`D-343` §2.4b/§5/§6/§7) (`bang-phien-ui-1.md`)
 - **Bằng chứng thực thi:** `apps/admin-web/e2e/visual/` — ảnh chuẩn `__screenshots__/*.png` (commit), kết quả chạy `.run/` (gitignore)
 
 > Đây là **testplan của harness UI** (so ảnh + axe), không phải testplan nghiệp vụ. `U41-3` **không** thêm
@@ -144,6 +144,76 @@ dịch ngang; (②) bảng danh sách **auto-layout** (`table.w-full` / `nh-tabl
 **Điều kiện đạt (`D-338` ①, đo thật):** 2 lượt **sạch** liên tiếp, **giữa 2 lượt chạy 1 lượt E2E** ⇒ cả hai **54/54**
 (không `--update`) — xem §7. Bước ⑱ trong `-DayDu` **vẫn bắt buộc**; **không** nới ngưỡng, **không** bỏ ca.
 
+## 2.4. `D-342` (phiên N124 / `U41-4`) — `#16` sinh lại do dữ liệu `D-53`; 🔴 fixture harness tự thêm khách mỗi lượt
+
+**Bối cảnh (`D-342` ①):** sau dọn `D-53`, DB dev từng còn **1 khách**; ảnh chuẩn N123 sinh khi DB có **46 khách** ⇒
+bước ⑱ đỏ `#16` **639 431 px** (ratio 0.50). Mở 2 ảnh: chrome (sidebar/header/5 tab/bộ lọc/header bảng) **giống hệt
+từng pixel**; khác biệt **duy nhất** = bbox mask `tbody` co theo số dòng (page size **30**,
+`app/[business]/customer/list/page.tsx:13`) ⇒ UI **không** đổi. Quyết định: sinh lại **duy nhất**
+`16-customer-list.png` (test-only), giữ **54 ca / `0.001` / không opt-out / không `fullPage`**.
+
+**Đo thật N124 (server 3000 — cổng bước ⑱ dùng mặc định, không đặt `E2E_WEB`):**
+- Lúc sinh lại DB có **2 khách sống** (không phải 1): `Khách WP06 583950` (probe `pos`, 28/11) + `Khách QA
+  20261129001959440` (một lượt visual, 29/11 00:20) ⇒ dữ liệu đã trôi **1 → 2** *sau* quyết định.
+- `--update-snapshots -g "16 customer/list"` ⇒ **1 passed** (23 s); ảnh mới **68 109 byte**, sha256 `c89b6777…`;
+  DB **không** đổi (vẫn 2); `git status` vùng ảnh = **đúng 1** tệp.
+- Lượt **sạch** toàn bộ (không `--update`) ⇒ **54/54 passed** (2.7 phút) — `#16` PASS.
+
+**🔴 PHÁT HIỆN (chặn `D-342` ⑤):** lượt sạch **tự thêm 1 khách** (DB **2 → 3**):
+`apps/admin-web/e2e/visual/support/fixtures.ts:128-137` gọi `POST /api/v1/customers` tạo `Khách QA <runId>` trong
+`test.beforeAll` của `02-dong.spec.ts` + `03-axe.spec.ts`, và `e2e/global-teardown.ts` **không** xoá. `#16` ở tệp
+`01-tinh` chạy **trước** hai `beforeAll` đó nên lượt kế tiếp thấy số khách **+1**. Page size **30** ⇒ khi tổng < 30,
+bbox mask `tbody` đổi **mỗi lượt** ⇒ ảnh chuẩn trôi **mỗi lượt**. Đo lại `#16` (không `--update`) trên DB 3 khách vs
+ảnh 2 khách: **1 failed — 44 455 px (ratio 0.04)**, đúng **1 dòng**. ⇒ **Ảnh 2 khách KHÔNG dùng được cho lượt
+`-DayDu` kế tiếp**: bước ⑱ (một lượt) sẽ thấy **3** khách ⇒ đỏ. Không lối thoát bằng một lần sinh lại: mỗi lượt
+*kiểm* lại đẩy DB **+1** nên **không thể** đồng thời đạt "54/54 với ảnh đã commit" **và** "cổng kế tiếp xanh" khi
+tổng < 30.
+
+**Hệ quả + hướng gốc (cần `decider`):** `D-342` ⑤ **chưa đạt** ("`-DayDu` đúng 1 lượt" sẽ đỏ lại `#16` trên cây + DB
+này). Gốc phải chọn một: (a) đưa tổng khách **≥ 30** (page cap ⇒ `tbody` 30 dòng tất định — cần seed/quyết định DB,
+**ngoài** QA); (b) sửa `fixtures.ts`/teardown **dọn** khách fixture mỗi lượt (ngoài phạm vi `D-342`); (c) chờ DB tất
+định `U42-4`/`U51-4`. **Không** bake khách lậu (từ lượt kiểm) vào ảnh chuẩn. Giữ nguyên: 54 ca / `0.001` / không
+opt-out / không `fullPage` / không sửa `manhinh.ts`·spec·config.
+
+### 2.4b. `D-343` (N124) — ĐÓNG nợ fixture: khách fixture **idempotent** + gắn `customerId` vào hoá đơn
+
+**Chọn `D-343` (A′)** — sửa **`support/fixtures.ts` (test-only, API-only, 0 `psql` mới)**: (i) lời gọi tạo khách dùng
+**hằng** `idempotencyKey: "kh-fixture-ui41-v1"`, `name: "Khách QA fixture UI41"`, `phone: "0900000041"` (thay
+`kh-${runId}` + ĐT ngẫu nhiên) ⇒ `CustomerAppService.CreateAsync` kiểm `IdempotencyKey` **TRƯỚC** kiểm trùng liên hệ ⇒
+lượt sau **nhận lại khách CŨ**, không đẻ khách mới mỗi lượt (`D-53` ①c); (ii) **chuyển khối tạo khách lên TRƯỚC** khối
+hoá đơn bán lẻ và truyền `customerId: fixture.customer.id` vào `POST /api/v1/pos/bills` (`PosDtos.cs:111` đã có
+`CustomerId`) ⇒ khách fixture **có chứng từ** (`PosRetailBills`) thay vì mồ côi. Giữ nguyên assert/route/ca, **không**
+`psql` mới, **không** sửa `manhinh.ts`·spec·config·ngưỡng (`0.001`)·`fullPage`·`workers`.
+
+**Điều kiện tiên quyết (`D-343` ①(c), `SELECT` trước khi dùng):** chưa có khách `Phone='0900000041'` (0), chưa có
+`Name='Khách QA fixture UI41'` (0), chưa có `IdempotencyKey='kh-fixture-ui41-v1'` (0) ⇒ được dùng hằng.
+
+**Xoá MỘT LẦN 2 dòng khách mồ côi đã đo (`D-343` ①(b), DB dev `ecommerce-postgres`):**
+- `pg_dump -Fc` tươi → `artifacts/pg-dump/n124-U41-4-truoc-xoa-khach.dump` **1 522 804 byte**, magic `PGDMP`,
+  `pg_restore --list` **exit 0** (849 TOC entries).
+- `SELECT` xác nhận **cả 2** dòng khớp **đúng** vị từ mồ côi ①c (`0` `PosRetailBills`/`PosRetailReturns`/`OrdOrders`/`CusCares`).
+- `DELETE … WHERE Id IN (2 id) AND NOT IsDeleted AND NOT EXISTS(4 bảng)`, **một** transaction, **không** `CASCADE`,
+  `GET DIAGNOSTICS` `deleted_rows=2` (khác 2 ⇒ `RAISE EXCEPTION` ⇒ rollback) → `COMMIT`; `conSong` **3 → 1**.
+  Sau xoá: `kiem-db` ①c `conSong=1 · moCoi=0 · xoaMem=0`.
+
+**Đo 2 lượt harness liên tiếp (không `--update`) — `D-343` ①(e), đạt:**
+
+| Bước | Lệnh | Kết quả | Thời gian |
+|---|---|---|---|
+| Prime | `playwright test -c e2e/visual/playwright.visual.config.ts 02-dong` (chỉ 02-dong, tạo khách fixture **trước** lượt `--update` — bắt buộc vì `01-tinh` chạy trước `beforeAll` của 02-dong) | **8 passed** | 1.2 m |
+| Sinh lại | `… --update-snapshots` (một lượt) | **54 passed** | 3.7 m |
+| Lượt sạch 1 | `… playwright.visual.config.ts` (không `--update`) | **54 passed** | 3.2 m |
+| Lượt sạch 2 | `… playwright.visual.config.ts` (không `--update`) | **54 passed** | 2.7 m |
+
+- **PNG sinh lại (đo `git status --porcelain apps/admin-web/e2e/visual/__screenshots__/`):** **đúng 1** tệp
+  `16-customer-list.png` (HEAD 68 201 → **67 943** byte). `#13 pos/bill/list` và `#15 print/bill` **đo KHÔNG đổi**
+  (không có trong `git status`) — khác kỳ vọng "chưa xác minh" của `D-343` ③(i).
+- **`kiem-db` ①c sau MỖI lượt sạch:** `conSong=2 · moCoi=0 · xoaMem=0` (cả 2 lượt **giống nhau**).
+- **id khách fixture 2 lượt TRÙNG:** `3a2536f6-dadf-d5e3-d74b-d649b39381b7` (phone `0900000041`, key
+  `kh-fixture-ui41-v1`, có **1** `PosRetailBills`) — idempotency **thật**, không chỉ trùng số đếm.
+- **Chất lượng:** `pnpm --filter @ecommerce/admin-web typecheck` **exit 0**; `lint` **0 error / 12 warning** (bằng nền).
+  `fixtures.ts` **thuộc** `tsconfig` (`**/*.ts`) ⇒ được `tsc` kiểm; `eslint` không báo lỗi tệp này.
+
 ## 3. Chiến lược fixture (`D-333`) + route chưa chụp
 
 - **Dữ liệu nền bằng API thật** (`support/fixtures.ts`, `support/api.ts`): kho, phiếu kho (tạo + ghi sổ),
@@ -216,6 +286,12 @@ dịch ngang; (②) bảng danh sách **auto-layout** (`table.w-full` / `nh-tabl
 | E2E đổi dữ liệu (b) | `E2E_WEB=http://localhost:3100 pnpm --filter @ecommerce/admin-web e2e` | **8/8 passed** (38 s) — Host 54275 tự bật, reuse server web 3100 |
 | Visual (sau `D-338` — N123, c) | cùng lệnh visual (lượt **sạch** 2, sau E2E) | **54/54 passed** (2.4 phút) ⇒ tất định qua thay đổi dữ liệu |
 | Ảnh chuẩn | `__screenshots__/` | **27** tệp PNG; `D-338` sinh lại **8** tệp (§7) |
+| Visual (`D-342` — N124, server 3000 mặc định cổng) | `--update-snapshots -g "16 customer/list"` rồi lượt **sạch** (không `--update`) | Sinh lại **1 passed** (23 s) → `16-customer-list.png` (68 109 B, sha256 `c89b6777…`), `git status` vùng ảnh = **1** tệp; lượt sạch **54/54 passed** (2.7 phút). ⚠️ Lượt sạch tự thêm **1 khách** (DB **2 → 3**); đo lại `#16` trên DB 3 = **44 455 px** (ratio 0.04) ⇒ **chưa** dùng được cho `-DayDu` (§2.4). |
+| Visual (`D-343` — N124, server 3000, prime `02-dong`) | `playwright test -c e2e/visual/playwright.visual.config.ts 02-dong` | **8 passed** (1.2 phút) — tạo khách fixture idempotent **trước** lượt `--update` |
+| Visual (`D-343` — N124, `--update-snapshots` một lượt) | `… --update-snapshots` | **54 passed** (3.7 phút); `git status` vùng ảnh = **đúng 1** tệp `16-customer-list.png` (68 201 → **67 943** B); `#13`/`#15` đo **không** đổi |
+| Visual (`D-343` — N124, lượt **sạch** 1, không `--update`) | `… playwright.visual.config.ts` | **54/54 passed** (3.2 phút); sau lượt: `conSong=2 · moCoi=0`; id khách `3a2536f6-…` |
+| Visual (`D-343` — N124, lượt **sạch** 2, không `--update`) | `… playwright.visual.config.ts` | **54/54 passed** (2.7 phút); sau lượt: `conSong=2 · moCoi=0`; id khách **trùng** `3a2536f6-…` |
+| Typecheck/lint (`D-343` — N124) | `typecheck` · `lint` | **exit 0** · **0 error / 12 warning** |
 
 ## 6. Chưa phủ / nợ
 
@@ -224,6 +300,13 @@ dịch ngang; (②) bảng danh sách **auto-layout** (`table.w-full` / `nh-tabl
   reset). Các trang chi tiết dựng fixture mới mỗi lượt che thêm header/thẻ/bảng. Chi tiết + lý do ở §2.
 - **F-03 (fullPage) — P2 chấp nhận:** `fullPage:true` gây 8/7 ca đỏ (chiều cao `tbody` biến đổi) ⇒ giữ viewport
   1440×900. Chi tiết ở §2.1.
+- **`D-342`/`D-343` (N124) — nợ fixture đã ĐÓNG (`D-343`); F-03/F-02 còn mở (chủ `U42-4`/`U51-4`):** trước đây
+  `support/fixtures.ts` tự `POST /api/v1/customers` **mỗi lượt** (`kh-${runId}` + ĐT ngẫu nhiên), teardown không dọn ⇒
+  tổng khách **+1**/lượt ⇒ bbox mask `tbody` của `#16` trôi mỗi lượt. **`D-343` đã đóng:** khách fixture **idempotent**
+  (`kh-fixture-ui41-v1`) + gắn `customerId` vào `PosRetailBills` ⇒ khách **có chứng từ** (`D-53` ①c) và **không tăng**
+  qua lượt (đo 2 lượt: `conSong=2 · moCoi=0`, cùng id `3a2536f6-…` — §2.4b). **Hai dòng khách mồ côi cũ** (từ fixture
+  trước `D-343`) đã xoá một lần sau `pg_dump` tươi. **Còn mở (không phải nợ fixture):** F-02 (mask `tbody` rộng) và
+  F-03 (`fullPage:false`) vẫn P2 chấp nhận, chờ **DB tất định `U42-4`/`U51-4`** để gỡ mask + re-baseline.
 - **`D-337` + `D-338` (N123) — `#16`/`#6` đã vá:** `D-337` cố định ô đếm `#16` (`opacity-80`, chỉ ở
   `customer/list/page.tsx:130`); `D-338` cố định badge đếm `.rounded-full` (`#4`/`#6`/`#8`) + mask `thead` theo
   route đo được trôi. Lượt sạch **54/54** (×2, qua E2E) — §2.2/§2.3/§5/§7.
@@ -258,6 +341,27 @@ sách route đã đổi rule/mask; **0** tệp ngoài danh sách giải thích �
 | 6 | `19-report-revenue.png` | mask `thead` (đo trôi 1710 px) |
 | 7 | `21-promotion.png` | mask `thead` (đo trôi) |
 | 8 | `24-templates.png` | mask `thead` (đo trôi) |
+
+**`D-342` (N124) — sinh lại lần nữa `16-customer-list.png`:** `--update-snapshots -g "16 customer/list"` (server
+3000) ⇒ **1 passed** (23 s), **68 109 byte**, sha256 `c89b6777…`; `git status --porcelain
+apps/admin-web/e2e/visual/__screenshots__/` = **đúng 1** tệp. ⚠️ **Chưa** dùng được cho `-DayDu`: lượt kiểm tự thêm
+1 khách (DB **2 → 3**), đo lại `#16` = **44 455 px** (ratio 0.04) — xem **§2.4**. Danh sách **8 tệp `D-338`** ở trên
+**giữ nguyên**.
+
+**`D-343` (N124) — sinh lại ĐÚNG tập đo được (fixture idempotent + `customerId` vào hoá đơn):**
+- **Lệnh sinh lại:** `pnpm --filter @ecommerce/admin-web exec playwright test -c e2e/visual/playwright.visual.config.ts
+  --update-snapshots` (server 3000 mặc định của cổng) ⇒ **54 passed** (3.7 phút).
+- **Soát** `git status --porcelain apps/admin-web/e2e/visual/__screenshots__/` ⇒ **đúng 1** tệp:
+
+| # | PNG đổi | Số đo (HEAD → mới) | Nguyên nhân |
+|---|---|---|---|
+| 1 | `16-customer-list.png` | 68 201 → **67 943** byte | khách fixture đổi từ `Khách QA <runId>` (mồ côi, mỗi lượt) sang **1** khách cố định `Khách QA fixture UI41` **có** chứng từ; `#16` chụp 2 khách (WP06 + fixture) **ổn định** giữa các lượt |
+
+- **`#13 pos/bill/list` và `#15 print/bill` đo KHÔNG đổi** (không có trong `git status`) ⇒ tập sinh lại **chỉ** `#16`;
+  **không** sinh ảnh ngoài danh sách đo được (`D-331` ⑥).
+- **200/54/54 × 2 lượt sạch + id trùng:** xem §2.4b/§5 — lượt sạch 1 và 2 đều **54/54** (3.2 m / 2.7 m), `conSong=2 ·
+  moCoi=0` sau **mỗi** lượt, id khách `3a2536f6-dadf-d5e3-d74b-d649b39381b7` **trùng** cả 2 lượt.
+- **Danh sách 8 tệp `D-338` + 1 tệp `D-342` ở trên giữ nguyên**; `#16` là ảnh **duy nhất** đổi trong `D-343`.
 
 **Đo điều kiện đạt `D-338` (thật, server 3100):**
 
