@@ -1,0 +1,67 @@
+/* ToggleGroup segmented — token only (BR-02/BR-03/BR-36). */
+
+.ui-toggle-group {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  padding: 2px;
+  font-family: var(--font);
+  background: var(--surface-alt);
+  border-radius: var(--radius);
+}
+
+.ui-toggle-group__item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  box-sizing: border-box;
+  height: var(--control-h);
+  padding: 0 var(--space-3);
+  font-family: var(--font);
+  font-size: var(--font-size-base);
+  font-weight: var(--fw-medium);
+  line-height: var(--leading-tight);
+  white-space: nowrap;
+  color: var(--text-muted-strong);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.ui-toggle-group--sm .ui-toggle-group__item {
+  height: var(--space-8);
+  padding: 0 var(--space-2);
+}
+
+.ui-toggle-group__item:hover {
+  color: var(--text);
+  background: var(--action-secondary-hover-bg);
+}
+
+.ui-toggle-group__item:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+/* Checked: raised `--surface` + inset `--border-strong` ring (BR-36, ≥3:1). */
+.ui-toggle-group__item[data-state="on"] {
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border-strong), var(--shadow-sm);
+}
+
+.ui-toggle-group__item:disabled {
+  color: var(--text-disabled);
+  cursor: not-allowed;
+}
+
+.ui-toggle-group__icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+}

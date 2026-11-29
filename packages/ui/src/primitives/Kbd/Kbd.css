@@ -1,0 +1,36 @@
+/* Kbd — static shortcut chip (BR-02/BR-03/BR-37). */
+
+.ui-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: var(--space-5);
+  height: var(--space-5);
+  padding: 0 var(--space-1);
+  font-family: var(--font);
+  font-size: var(--font-size-xs);
+  font-weight: var(--fw-medium);
+  line-height: var(--leading-tight);
+  font-variant-numeric: var(--font-variant-numeric);
+  white-space: nowrap;
+  vertical-align: middle;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-bottom-width: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.ui-kbd-combo {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  font-family: var(--font);
+}
+
+.ui-kbd-combo__sep {
+  color: var(--text-muted-strong);
+  font-size: var(--font-size-xs);
+  white-space: pre;
+}

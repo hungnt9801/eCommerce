@@ -1,0 +1,53 @@
+/* DescriptionList — term/value grid (BR-02/BR-03/BR-39). */
+
+.ui-desc-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3) var(--space-6);
+  margin: 0;
+  font-family: var(--font);
+  color: var(--text);
+}
+
+.ui-desc-list--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.ui-desc-list--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.ui-desc-list__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.ui-desc-list__term {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--fw-regular);
+  line-height: var(--leading-tight);
+  color: var(--text-muted-strong);
+}
+
+.ui-desc-list__value {
+  margin: 0;
+  font-size: var(--font-size-base);
+  line-height: var(--leading-normal);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.ui-desc-list__value--numeric {
+  font-variant-numeric: var(--font-variant-numeric);
+  text-align: left;
+}
+
+/* ≤1024px collapses to a single column (BR-39). */
+@media (max-width: 1024px) {
+  .ui-desc-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
