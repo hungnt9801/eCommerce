@@ -207,6 +207,10 @@ describe("theme.css — theme tối (BR-01/BR-08, P2-#2)", () => {
     expect(themeCss).toContain("--action-primary-active: var(--nh-green-960)");
   });
 
+  it("ánh xạ badge-count-bg-aa tối sang blue-300 (BR-08, 0 ngoại lệ)", () => {
+    expect(themeCss).toContain("--badge-count-bg-aa: var(--nh-blue-300)");
+  });
+
   it("phủ các nhóm bề mặt/chữ/viền/trạng thái", () => {
     for (const token of [
       "--surface-app:",

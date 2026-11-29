@@ -117,6 +117,7 @@ const DARK_PAIRS = [
   ["--info-on-soft", "--info-soft", 4.5],
   ["--primary-on-soft", "--primary-soft", 4.5],
   ["--badge-count-fg", "--badge-count-bg", 4.5],
+  ["--badge-count-fg", "--badge-count-bg-aa", 4.5],
   // thành phần UI ≥ 3
   ["--border-strong", "--surface", 3],
   ["--focus-ring-color", "--surface", 3],

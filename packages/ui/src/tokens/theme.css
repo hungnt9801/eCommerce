@@ -41,5 +41,6 @@
   --info-soft: var(--nh-cyan-950); --info-on-soft: var(--nh-cyan-300);
   --primary-soft: var(--nh-blue-950); --primary-on-soft: var(--nh-blue-300);
   --badge-count-bg: var(--nh-blue-400); --badge-count-fg: var(--nh-slate-900);
+  --badge-count-bg-aa: var(--nh-blue-300);
   --brand: var(--primary);
 }

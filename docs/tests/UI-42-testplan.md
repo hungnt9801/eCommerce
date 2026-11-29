@@ -21,7 +21,7 @@
 | **BR-05** M-13/M-14 | `tokens.test.ts` → `--radius-sm:6px`, `--primary-active:`, `--success-active:`, `--table-cell-py:`, `--table-cell-px:` | Vitest | ✅ đạt |
 | **BR-06** Thang chữ Inter 14px | `tokens.test.ts` → "thang chữ Inter gốc 14px (BR-06)" (11/12/13/16/18/20/24/26 + `--fw-bold:700`) | Vitest | ✅ đạt |
 | **BR-07** Khoảng cách bội 4 | `tokens.test.ts` → "khoảng cách là bội số 4 (BR-07)" (`--space-1:4px` … `--space-12:48px`) | Vitest | ✅ đạt |
-| **BR-08** Theme tối đạt AA | `node packages/ui/scripts/check-contrast.mjs` → **27/27 cặp tối PASS**, exit **0** (light E1–E5 = WARN nợ AA); `story-semantics-dark.png` render đúng tối; `axe-story-summary.json` 0 `critical` | Script tương phản + story ảnh + axe | ✅ đạt |
+| **BR-08** Theme tối đạt AA | `node packages/ui/scripts/check-contrast.mjs` → **28/28 cặp tối PASS**, exit **0** (light E1–E5 = WARN nợ AA); `semantics-toi` axe **serious 0** (dark color-contrast đã hết); `story-semantics-dark.png` render đúng tối; `axe-story-summary.json` 0 `critical` | Script tương phản + story ảnh + axe | ✅ đạt |
 | **BR-09** Mật độ | `tokens.test.ts` → "compact chỉ đổi `--row-h:40px` + `--control-h:32px`" (không đổi `--table-cell`/`--font-size`); `story-density.png` thấy dòng 52 vs 40 px | Vitest + story ảnh | ✅ đạt |
 | **BR-10** Chuyển động | `tokens.test.ts` → "chuyển động + prefers-reduced-motion (BR-10)" (`--motion-fast:120ms`, `@media (prefers-reduced-motion: reduce)`) | Vitest | ✅ đạt |
 | **BR-11** z-index thang tăng | `tokens.test.ts` → "bóng + z-index tăng nghiêm" (`0<100<1000<1100<1200<1300`) | Vitest | ✅ đạt |
@@ -93,13 +93,20 @@ pager; rule CSS cố định bề rộng ô đếm `#16` (`opacity-80` 3.25rem) 
 
 **Axe 2 theme:** inject `axe-core@4.14.1` (có sẵn `packages/ui`, **không** cài mới) qua `support/axe.ts` → `duongAxe()`; quét
 `Semantics` sáng/tối + `Compare` sáng/tối + `Density` compact. Ghi `apps/admin-web/e2e/visual/.run/axe-story-summary.json`
-(schema `{taoLuc, stories[], tong{dem,soViPham,soRouteQuet}, boQua[]}`). Lượt chạy: **5 story**, tổng
-`critical 0 · serious 4 · moderate 15 · minor 0`, `soViPham=19`. Vi phạm axe **không** làm đỏ ca này (bản đồ nợ) — axe **phải
-chạy được** (assert `Array.isArray(violations)`).
+(schema `{taoLuc, stories[], tong{dem,soViPham,soRouteQuet}, boQua[]}`). Lượt chạy (sau vá **P1 dark** `--badge-count-bg-aa`
+= `--nh-blue-300`): **5 story**, tổng `critical 0 · serious 3 · moderate 15 · minor 0`, `soViPham=18`; riêng `semantics-toi`
+(dark) **serious 0** (color-contrast tối đã hết — trước vá serious 4/vi phạm 19). Vi phạm axe **không** làm đỏ ca này (bản đồ
+nợ) — axe **phải chạy được** (assert `Array.isArray(violations)`).
 
-**Tất định story:** chạy **sạch 2 lần liên tiếp** ⇒ **10/10 passed** cả hai (14.3 s · 14.2 s) — 5 ảnh + 5 axe.
+> ⚠️ **`story-semantics-dark.png` KHÔNG đổi khi sinh lại** (`--update-snapshots`, kết quả **byte-identical**, `git status` sạch):
+> ô `--badge-count-bg-aa` nằm ở mục "Trạng thái + nền nhạt (badge)" **dưới màn 900px** (ảnh chụp **viewport**, `fullPage:false`)
+> ⇒ không lọt khung; token vẫn **có hiệu lực** (axe — quét toàn DOM — thấy dark color-contrast **đã hết**). Token này được canh
+> bởi **cổng cứng** `check-contrast.mjs` (cặp tối #28) + **ui test** (khẳng định `--badge-count-bg-aa: var(--nh-blue-300)`),
+> **không** phải ảnh — nên ảnh không đổi là **hợp lệ**, không phải hồi quy.
 
-**Tương phản:** `node packages/ui/scripts/check-contrast.mjs` ⇒ **27/27 cặp tối PASS**, light E1–E5 = **WARN** (nợ AA, `D-344` Q1), **exit 0**.
+**Tất định story:** chạy **sạch 2 lần liên tiếp** ⇒ **10/10 passed** cả hai (14.2 s · 16.4 s) — 5 ảnh + 5 axe.
+
+**Tương phản:** `node packages/ui/scripts/check-contrast.mjs` ⇒ **28/28 cặp tối PASS**, light E1–E5 = **WARN** (nợ AA, `D-344` Q1), **exit 0**.
 
 ## 5. Cổng (số đo thực thi — N127, 29/11/2026)
 
@@ -108,15 +115,16 @@ chạy được** (assert `Array.isArray(violations)`).
 | Lint | `pnpm lint` | **exit 0** · **0 error / 12 warning** (bằng nền `U42-2`, không tăng) |
 | Typecheck | `pnpm -r --if-present typecheck` | **exit 0** (`packages/ui` + `apps/admin-web`) |
 | Vitest admin | `pnpm --filter @ecommerce/admin-web test` | **60/60 passed** (6 tệp) |
-| Vitest ui | `pnpm --filter @ecommerce/ui test` | **71/71 passed** (4 tệp) |
+| Vitest ui | `pnpm --filter @ecommerce/ui test` | **72/72 passed** (4 tệp — thêm ca `--badge-count-bg-aa` tối) |
 | Build Storybook | `pnpm --filter @ecommerce/ui build-storybook` | **exit 0** |
-| Link tài liệu | `pwsh -File tools/kiem-link-tai-lieu.ps1` | **PASS** — 358 tệp `.md`, 0 tham chiếu chết |
+| Link tài liệu | `pwsh -File tools/kiem-link-tai-lieu.ps1` | **PASS** — 359 tệp `.md`, 0 tham chiếu chết |
 | Route visual baseline (không `--update`) | `playwright test -c e2e/visual/playwright.visual.config.ts` | **52/54** (chỉ `#16`/`#17` đỏ) — 2.7 m |
 | Route visual sạch | (không `--update`) | **54/54 passed** — 2.6 m |
-| Story visual sạch ×2 | `playwright test -c e2e/visual/playwright.story.config.ts` | **10/10 passed** × 2 (14.3 s · 14.2 s) |
+| Story visual sạch ×2 | `playwright test -c e2e/visual/playwright.story.config.ts` | **10/10 passed** × 2 (14.2 s · 16.4 s) |
 | E2E toàn bộ | `pnpm --filter @ecommerce/admin-web e2e` | **8/8 passed** (50.4 s) |
 | Route visual sau E2E | (không `--update`) | **54/54 passed** — 2.6 m (tất định qua đổi dữ liệu) |
-| Tương phản | `node packages/ui/scripts/check-contrast.mjs` | **exit 0** — 27/27 tối PASS, E1–E5 WARN |
+| Route visual sau rebuild app (retest P1 dark) | rebuild `pnpm --filter @ecommerce/admin-web build` (✓ Compiled, BUILD_ID mới) rồi `playwright test -c e2e/visual/playwright.visual.config.ts` (không `--update`) | **54/54 passed** — 3.0 m (theme sáng **không đổi**; thay đổi chỉ ở theme tối) |
+| Tương phản | `node packages/ui/scripts/check-contrast.mjs` | **exit 0** — **28/28** tối PASS (thêm cặp `--badge-count-bg-aa` tối = #93C5FD/#0F172A 9.90:1), E1–E5 WARN |
 | BR-17 grep | `grep -REn 'data-theme="dark"' apps/admin-web --include='*.ts' --include='*.tsx' \| wc -l` | **0** |
 | D-346 grep | `grep -n "ThemeDensityControls" apps/admin-web/components/shell/Topbar.tsx` | **0** (đã gỡ dải) |
 
@@ -138,6 +146,11 @@ chạy được** (assert `Array.isArray(violations)`).
 - **`D-346` — dải `ThemeDensityControls` đã gỡ khỏi Topbar app** (commit `b3c29a1`); công tắc theme/mật độ dời sang menu người
   dùng **`WP-47`**; `ThemeProvider`/cookie/Storybook toolbar **giữ**. Ảnh route `#3/#8/#9/#23/#24` (từng đỏ do dải) nay **0 px**.
   Nợ tiêu thụ `WP-47`: `ThemeDensityControls.tsx` + `setDensityAction`/`setThemeAction` còn nguyên, chưa có UI gắn.
+- **P1 theme tối `--badge-count-bg-aa` đã vá ở `U42-3` (retest, `ds`):** trước vá badge đếm tab tối dùng `--nh-blue-700`
+  `#0A6FD9` + chữ `#0F172A` = **3.5:1** (< 4.5 ⇒ `color-contrast` **serious** trên `semantics-toi`); vá = `[data-theme="dark"]`
+  `--badge-count-bg-aa: var(--nh-blue-300)` `#93C5FD` ⇒ cặp với `--badge-count-fg` `#0F172A` = **9.90:1**. Bằng chứng:
+  `check-contrast.mjs` bắt buộc **28 cặp** (exit 0) + `tokens.test.ts` khẳng định mapping (ui **72/72**) + axe `semantics-toi`
+  **serious 0** (tổng serious 4→3, vi phạm 19→18). **KHÔNG** liên quan `D-346` (D-346 là gỡ dải UI, đây là token fix).
 - **`#16`/`#17` đổi ảnh là M-15 hợp lệ** (pill tab active `--brand` + ô quyền `--surface`/`--surface-alt`); `#18` (mang ô quyền)
   **dưới ngưỡng 0.001** ⇒ **không** re-baseline (giữ đúng `D-346` ①(4)).
 - **`D-338` mask `thead`:** 6 route vẫn **không** so header (mask) tới khi có DB tất định — nợ đã ghi ở `UI-41`; `UI-42` không đổi.
@@ -183,6 +196,7 @@ pwsh -File tools/agents/negative-control.ps1 `
 | Sửa (route M-15) | `16-customer-list.png` | pill tab active + chữ `--brand` `#0C83FF` hiện đúng (ảnh **duy nhất** `--update -g "16…"`) |
 | Sửa (route M-15) | `17-customer-detail.png` | 5 tab `--brand` + nhãn/chữ form hiện đúng (ảnh **duy nhất** `--update -g "17…"`) |
 | Mới (story) | `story-compare.png` · `story-semantics-light.png` · `story-semantics-dark.png` · `story-density.png` · `story-typescale.png` | ảnh tối/compact/story — **không** thuộc 27 ảnh sáng |
+| Retest P1 dark (`U42-3`) | `story-semantics-dark.png` | sinh lại **1 lần** (`--update-snapshots -g "story-semantics-dark"`, **1 passed** 2.6 s) ⇒ **byte-identical, KHÔNG đổi** (`git status __screenshots__/` sạch; `Compare/Density/TypeScale/Semantics-light` cũng không đổi) — ô `--badge-count-bg-aa` nằm dưới màn 900px, token canh bởi contrast + ui test, **không** bởi ảnh |
 | **Không** đổi | `18-settings-staff.png` + 24 ảnh route còn lại | `#18` dưới ngưỡng `0.001`; 5 route `#3/#8/#9/#23/#24` về 0 px sau `D-346` |
 
 **Tệp harness thêm/sửa (vùng QA, `apps/admin-web/e2e/**` + `docs/tests/**`):**
