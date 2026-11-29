@@ -7,7 +7,7 @@
   "nhanhGoc": "tich-hop/gd3",
   "refs": "D-327",
   "ghiChu": "Chuỗi nền tảng UI (D-327): mỗi WP một nhánh cắt từ đỉnh tich-hop/ui; hàng loai=ui chạy theo .claude/skills/ui-pipeline; dong-wp đẩy fast-forward vào tich-hop/ui (M3); PR xếp chồng mở một lần cuối chuỗi (WP đầu → tich-hop/gd3).",
-  "capNhat": "2026-11-29T15:29:14+07:00",
+  "capNhat": "2026-11-29T16:42:12+07:00",
   "rows": [
     {
       "id": "U41-1",
@@ -304,15 +304,17 @@
       "dependsOn": [
         "U44-1"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N134"
+      ],
       "nhanh": "feat/ui-wp44-primitive",
       "buoc": "U2 dựng",
-      "evidence": null,
+      "evidence": "UI 163/163 (+82); admin 60/60; lint 0e/12w; typecheck 0; storybook 0; gen:api 0 diff; i18n 78=78; contrast 28/28 dark; BR-02/03/15/20 grep 0; kiem-tat-ca exit 0 14/14 503.6s; kiem-link PASS; D-348..D-354; pnpm build EPERM standalone = env debt D-335",
       "ghiChu": null,
-      "handover": null,
-      "batDau": null,
-      "xongLuc": null
+      "handover": "docs/nhanh/handover-n134.md",
+      "batDau": "2026-11-29T15:30:20+07:00",
+      "xongLuc": "2026-11-29T16:42:12+07:00"
     },
     {
       "id": "U44-3",

@@ -209,6 +209,8 @@ Số đo tham chiếu khác (sáng): `--text` `#1F2937`/trắng **14.68**, trên
 
 ### 3.3 Tầng ngữ nghĩa (sáng) — chỉ `var(--nh-*)` (BR-02, BR-03, BR-04, BR-05)
 
+> **Cách đọc đúng (theo §6 + `D-348`):** `--success`/`--warning`/`--danger`/`--info`/`--secondary` là **token ngữ nghĩa công khai** (chữ/viền/icon), **không** phải alias cấm; danh sách alias **cấm** chỉ còn `--primary*`, `--success-hover`, `--success-active`, `--bg-*`, `--sidebar-*`, `--topbar-bg`.
+
 ```css
 :root {
   /* ── Hành động ── */

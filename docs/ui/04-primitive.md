@@ -147,7 +147,8 @@ Các lệnh `grep`/`find` dưới đây kiểm **sau khi** `U44-2`/`U44-3` dựn
   Kiểm: axe chạy story **tối** cho **mọi** primitive = 0 vi phạm (gồm `color-contrast`).
 - **BR-13 (Compact).** Mọi control cao theo `--control-h` (36 comfortable → 32 compact; `02` §3.11); primitive **chỉ** đọc `--control-h`,
   **không** hardcode `36`; không đổi thang chữ/padding ô (`AQ9`). Kiểm **3 tầng** (jsdom **không** layout, `setup.ts` không nạp `tokens.css`):
-  - **(i) thuộc tính** — test jsdom khẳng định phần tử gốc mang `data-density="compact"` khi bọc trong provider mật độ + `data-size`/variant
+  - **(i) thuộc tính** — test jsdom khẳng định phần tử gốc mang `data-density="compact"` khi dựng wrapper `<div data-density="compact">` (Storybook
+    đặt cùng thuộc tính lên `<html>` bằng decorator `withDensityAndLocale` — `preview.tsx:11-22`; không có "provider mật độ") + `data-size`/variant
     + `aria-*` đúng (không đo pixel).
   - **(ii) giá trị CSS** — test `fs.readFileSync("src/tokens/tokens.css")` và khẳng định khối `[data-density="compact"]` khai `--row-h:40px`/
     `--control-h:32px` (đúng kiểu sẵn có `tokens.test.ts:182-187`); chạy được dưới jsdom vì **đọc tệp**, không cần layout cascade.
@@ -255,7 +256,7 @@ Nguồn Nhanh: [01](../nhanh/01-khao-sat-nhanh-vn.md) §2.1–§2.2 (token, topb
 `tokens.css` + `theme.css`, và `Tokens.stories.tsx` ghi chú "KHÔNG dùng pipeline Tailwind trong Storybook: mọi màu/kích thước đọc trực tiếp
 `var(--…)`". Vì vậy primitive **tự mang CSS** (`<Tên>.css`, class theo `cva`) và mọi màu/khoảng cách đọc `var(--…)`; JSX **không** chèn hex/rgb.
 Gói export source TS (`01` §4.2) nên Next/Vite nạp CSS qua `import "./button.css"`. Nếu `arch`/`ds` sau này bổ sung Tailwind cho Storybook thì
-lớp Tailwind ánh xạ token cũng hợp lệ (D2), nhưng giá trị vẫn phải quy về token (`02` §6).
+lớp Tailwind ánh xạ token cũng hợp lệ (D2) **nhưng cần một `D-xx` mới** (`D-350` ① hiện chốt CSS thuần `var()`), và giá trị vẫn phải quy về token (`02` §6).
 
 **Token ngữ nghĩa được phép** (whitelist BR-03): `--action-primary`, `--action-primary-hover`, `--action-primary-active`, `--action-primary-fg`,
 `--action-primary-disabled`, `--action-primary-disabled-fg`, `--action-secondary-fg`, `--action-secondary-border`, `--action-secondary-hover-bg`,
@@ -263,7 +264,7 @@ lớp Tailwind ánh xạ token cũng hợp lệ (D2), nhưng giá trị vẫn ph
 `--surface-alt`, `--surface-app`, `--surface-overlay`, `--surface-topbar`, `--surface-row-hover`, `--text`, `--text-muted`, `--text-muted-strong`, `--text-inverse`, `--topbar-text`,
 `--text-disabled`, `--border`, `--border-strong`, `--focus-ring-color`, `--focus-ring`, `--success`, `--warning`, `--danger`, `--info`, `--secondary`, `--success-soft`, `--success-on-soft`, `--danger-soft`,
 `--danger-on-soft`, `--warning-soft`, `--warning-on-soft`, `--warning-soft-2`, `--warning-on-soft-2`, `--info-soft`, `--info-on-soft`,
-`--primary-soft`, `--primary-on-soft`, `--badge-count-bg`, `--badge-count-fg`, `--badge-count-bg-aa`, `--radius-sm`, `--radius`, `--radius-full`,
+`--primary-soft`, `--primary-on-soft`, `--badge-count-fg`, `--badge-count-bg-aa`, `--radius-sm`, `--radius`, `--radius-full`,
 `--shadow-sm`, `--shadow-md`, `--shadow-overlay`, `--z-base`, `--z-sticky`, `--z-dropdown`, `--z-overlay`, `--z-dialog`, `--z-toast`,
 `--motion-fast`, `--motion-base`, `--motion-slow`, `--ease-standard`, `--ease-in`, `--ease-out`, `--row-h`, `--control-h`, `--space-0`…`--space-12`,
 `--font`, `--font-size-2xs`…`--font-size-4xl`, `--leading-tight`…`--leading-loose`, `--fw-regular`…`--fw-bold`.
@@ -478,7 +479,7 @@ dùng `--z-overlay`, content `--z-dialog`; dropdown/popover/tooltip `--z-dropdow
 | Viền lỗi: `--danger`/`--surface` | 3.76 sáng · 5.29 tối | `02` §2.1 / §3.10 | Có (UI ≥ 3) |
 | Chữ lỗi: `--action-danger`/`--surface` | 6.47 | `02` §2.1 E5 | Có |
 | Checkbox/Radio/Switch chọn: glyph `--action-primary-fg`/`--action-primary` | 3.77 | `02` §2.1 E1 | Có (UI ≥ 3, không phải chữ) |
-| Badge `-soft`/`-on-soft` (**6 tông**: success/warning/warning2/danger/info/primary) | 7.29 / 7.60 / 6.68 / 6.62 / 8.01 / 7.67 | `02` §2.1 | Có (tối 7.58 / 7.37 / 8.85 / 11.06 / 8.36 / 7.74) |
+| Badge `-soft`/`-on-soft` (**6 tông**: success/danger/warning/warning2/info/primary) | 7.29 / 7.60 / 6.68 / 6.62 / 8.01 / 7.67 | `02` §2.1 | Có (tối 7.58 / 7.37 / 8.85 / 11.06 / 8.36 / 7.74) |
 | Toast icon: `--<tone>-on-soft`/`--<tone>-soft` | 7.29–8.01 | `02` §2.1 | Có (tối 7.37–8.85) |
 | Badge neutral: `--text-muted-strong`/`--surface-alt` | 6.87 | `02` §2.1 E2 | Có |
 | Tabs label: `--text`/`--surface` | 14.68 | `02` §2.1 | Có |
@@ -557,7 +558,8 @@ Mọi hành vi trên là **yêu cầu test**: mỗi primitive có ≥ 1 ca `user
 Primitive **không** chứa chuỗi hiển thị. Bên gọi (`apps/admin-web`) lấy chuỗi từ `next-intl` (`03-i18n.md` §6.1) rồi truyền.
 **Hình thức (chốt theo `03` §6.1): object `labels`** cho **bộ nhãn dùng lại**; **thuộc tính ARIA của một instance** (`aria-label`) và **nội dung**
 (`children`, `placeholder`, `content`, `title`, `description`) là **prop rời** — không bọc vào `labels` vì chúng là tên truy cập/nội dung của một
-lần dùng, không phải bộ nhãn tái sử dụng. Cách đọc này giữ đúng tinh thần `03` §6.1 ("0 chuỗi trong gói") mà không biến mọi chuỗi thành object.
+lần dùng, không phải bộ nhãn tái sử dụng. Ngoại lệ: `labels.ariaLabel` của `DatePicker` là **nhãn dùng lại đã chốt ở §6.1** (hợp đồng nhãn `D-353`),
+khác `aria-label` của một instance đơn. Cách đọc này giữ đúng tinh thần `03` §6.1 ("0 chuỗi trong gói") mà không biến mọi chuỗi thành object.
 
 | Primitive | `labels` (object) — bắt buộc? | Prop nội dung/ARIA rời | Ví dụ (do app truyền, KHÔNG phải mặc định) |
 |---|---|---|---|
