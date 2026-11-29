@@ -97,15 +97,15 @@ const PRIMITIVES: Record<string, string[]> = {
   "Orange/Amber/Yellow": ["--nh-orange-500", "--nh-amber-50", "--nh-amber-300", "--nh-amber-400", "--nh-amber-800", "--nh-amber-950", "--nh-yellow-50", "--nh-yellow-300", "--nh-yellow-800", "--nh-yellow-950"],
   Red: ["--nh-red-50", "--nh-red-300", "--nh-red-400", "--nh-red-500", "--nh-red-700", "--nh-red-800", "--nh-red-950"],
   "Gray/White": ["--nh-white", "--nh-gray-100", "--nh-gray-200", "--nh-gray-300", "--nh-gray-450", "--nh-gray-500", "--nh-gray-600", "--nh-gray-800", "--nh-gray-900"],
-  Slate: ["--nh-slate-50", "--nh-slate-200", "--nh-slate-300", "--nh-slate-400", "--nh-slate-500", "--nh-slate-600", "--nh-slate-700", "--nh-slate-750", "--nh-slate-800", "--nh-slate-850", "--nh-slate-900", "--nh-slate-950"],
+  Slate: ["--nh-slate-50", "--nh-slate-75", "--nh-slate-100", "--nh-slate-200", "--nh-slate-300", "--nh-slate-400", "--nh-slate-500", "--nh-slate-600", "--nh-slate-700", "--nh-slate-750", "--nh-slate-800", "--nh-slate-850", "--nh-slate-900", "--nh-slate-950"],
 };
 
 const SEMANTIC: Record<string, string[]> = {
   "Hành động": ["--action-primary", "--action-primary-hover", "--action-primary-active", "--action-primary-fg", "--action-primary-disabled", "--action-danger", "--action-danger-hover", "--action-secondary-border", "--action-secondary-hover-bg"],
   Link: ["--link", "--link-hover", "--link-active", "--link-text"],
-  "Bề mặt": ["--surface", "--surface-alt", "--surface-app", "--surface-overlay", "--surface-sidebar", "--surface-topbar", "--surface-row-hover"],
+  "Bề mặt": ["--surface", "--surface-card", "--surface-alt", "--surface-app", "--surface-overlay", "--surface-sidebar", "--surface-topbar", "--surface-row-hover"],
   Chữ: ["--text", "--text-muted", "--text-muted-strong", "--text-inverse", "--text-disabled"],
-  "Viền/focus": ["--border", "--border-strong", "--focus-ring-color"],
+  "Viền/focus": ["--border", "--border-strong", "--border-card", "--focus-ring-color"],
   "Legacy alias": ["--primary", "--primary-hover", "--primary-active", "--success", "--success-hover", "--success-active", "--secondary", "--info", "--warning", "--danger", "--brand", "--bg-app", "--bg-surface", "--bg-subtle", "--sidebar-bg", "--sidebar-text", "--topbar-bg", "--topbar-text"],
 };
 
@@ -181,6 +181,60 @@ export const TypeScale: Story = {
             <span style={{ fontSize: `var(${t})` }}>Quản lý bán hàng đa kênh — 0123456789</span>
           </div>
         ))}
+      </Section>
+    </div>
+  ),
+};
+
+const MONEY_ROWS: Array<[string, string]> = [
+  ["Bàn phím cơ", "1,250,000"],
+  ["Chuột không dây", "690,000"],
+  ["Tổng cộng", "1,940,000"],
+];
+
+const moneyCell: CSSProperties = {
+  padding: "var(--table-cell-py) var(--table-cell-px)",
+};
+
+const moneyCellRight: CSSProperties = {
+  ...moneyCell,
+  textAlign: "right",
+  fontVariantNumeric: "var(--font-variant-numeric)",
+};
+
+export const NumericAndHeadings: Story = {
+  name: "Chữ số & tiêu đề (S5)",
+  render: () => (
+    <div style={page}>
+      <Section title="S5 — cột tiền căn phải, tabular-nums">
+        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "var(--font-size-base)" }}>
+          <tbody>
+            {MONEY_ROWS.map(([label, amount]) => (
+              <tr key={label} style={{ borderBottom: "1px solid var(--border)" }}>
+                <td style={moneyCell}>{label}</td>
+                <td style={moneyCellRight}>{amount} ₫</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <code style={{ display: "block", marginTop: "var(--space-2)", fontSize: "var(--font-size-xs)", color: "var(--text-muted)" }}>
+          font-variant-numeric: var(--font-variant-numeric)
+        </code>
+      </Section>
+      <Section title="S5 — tiêu đề trang, tracking-tight">
+        <h1
+          style={{
+            margin: 0,
+            fontSize: "var(--font-size-2xl)",
+            fontWeight: "var(--fw-semibold)",
+            letterSpacing: "var(--tracking-tight)",
+          }}
+        >
+          Danh sách đơn hàng
+        </h1>
+        <code style={{ display: "block", marginTop: "var(--space-2)", fontSize: "var(--font-size-xs)", color: "var(--text-muted)" }}>
+          letter-spacing: var(--tracking-tight)
+        </code>
       </Section>
     </div>
   ),

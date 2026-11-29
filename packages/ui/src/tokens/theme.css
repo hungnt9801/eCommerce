@@ -11,6 +11,7 @@
   /* Bề mặt */
   --surface: var(--nh-slate-800); --surface-alt: var(--nh-slate-750);
   --surface-app: var(--nh-slate-900); --surface-overlay: var(--nh-slate-800);
+  --surface-card: var(--nh-slate-800); --border-card: var(--nh-slate-700);
   --surface-sidebar: var(--nh-slate-850); --surface-topbar: var(--nh-slate-950);
   --surface-row-hover: var(--nh-slate-700);
   --bg-app: var(--surface-app); --bg-surface: var(--surface); --bg-subtle: var(--surface-alt);

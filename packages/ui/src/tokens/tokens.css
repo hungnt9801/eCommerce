@@ -29,7 +29,8 @@
   --nh-white:#FFFFFF;
   --nh-gray-100:#F3F4F6; --nh-gray-200:#E2E6ED; --nh-gray-300:#DEE2E6; --nh-gray-450:#8A9099;
   --nh-gray-500:#6B7280; --nh-gray-600:#4B5563; --nh-gray-800:#252B36; --nh-gray-900:#1F2937;
-  --nh-slate-50:#F8FAFC; --nh-slate-200:#E2E8F0; --nh-slate-300:#CBD5E1; --nh-slate-400:#94A3B8;
+  --nh-slate-50:#F8FAFC; --nh-slate-75:#F5F7FA; --nh-slate-100:#F1F5F9;   /* 75/100: S3 — nền app + nền nhạt */
+  --nh-slate-200:#E2E8F0; --nh-slate-300:#CBD5E1; --nh-slate-400:#94A3B8;
   --nh-slate-500:#64748B; --nh-slate-600:#475569; --nh-slate-700:#334155; --nh-slate-750:#2A3446;
   --nh-slate-800:#1E293B; --nh-slate-850:#111827; --nh-slate-900:#0F172A; --nh-slate-950:#0B1220;
 }
@@ -40,12 +41,12 @@
    ───────────────────────────────────────────────────────────────────────── */
 :root {
   /* ── Hành động ── */
-  --action-primary: var(--nh-green-600);        /* xanh lá Nhanh — nút chính; D-344 Q1=(a) giữ, nợ AA (3.77) */
-  --action-primary-hover: var(--nh-green-700);
-  --action-primary-active: var(--nh-green-800);
+  --action-primary: var(--nh-green-900);        /* S2/D-356 (người, (b)): trắng 5.48 trên nền, hết nợ E1 */
+  --action-primary-hover: var(--nh-green-950);
+  --action-primary-active: var(--nh-green-960);
   --action-primary-fg: var(--nh-white);
-  --action-primary-disabled: var(--nh-gray-300);
-  --action-primary-disabled-fg: var(--nh-gray-500);
+  --action-primary-disabled: var(--nh-slate-300);
+  --action-primary-disabled-fg: var(--nh-slate-500);
   --action-secondary-fg: var(--text);
   --action-secondary-border: var(--border);
   --action-secondary-hover-bg: var(--bg-subtle);
@@ -61,24 +62,26 @@
 
   /* ── Bề mặt ── */
   --surface: var(--nh-white);
-  --surface-alt: var(--nh-gray-100);
-  --surface-app: var(--nh-gray-200);
+  --surface-card: var(--nh-white);              /* S3 — thẻ nổi trên nền app */
+  --surface-alt: var(--nh-slate-100);           /* S3 — nền nhạt/bề mặt phụ */
+  --surface-app: var(--nh-slate-75);            /* S3 — nền app (sáng hơn) */
   --surface-overlay: var(--nh-white);
-  --surface-sidebar: var(--nh-gray-100);
+  --surface-sidebar: var(--nh-slate-100);       /* S3 — nền sidebar */
   --surface-topbar: var(--nh-gray-800);
   --surface-row-hover: var(--nh-slate-50);      /* nền hover dòng .nh-table */
 
   /* ── Chữ ── */
-  --text: var(--nh-gray-900);
-  --text-muted: var(--nh-gray-500);
-  --text-muted-strong: var(--nh-gray-600);      /* bậc đậm — AA trên app/nhạt (E2) */
+  --text: var(--nh-slate-900);                  /* S3 — họ slate */
+  --text-muted: var(--nh-slate-500);            /* S3 — trên app 4.43 ⇒ dùng -strong */
+  --text-muted-strong: var(--nh-slate-600);     /* AA trên app/nhạt (E2, 7.06) */
   --text-inverse: var(--nh-white);
-  --text-disabled: var(--nh-gray-500);
+  --text-disabled: var(--nh-slate-500);         /* S3 */
 
   /* ── Viền & focus ── */
-  --border: var(--nh-gray-300);
-  --border-strong: var(--nh-gray-450);          /* bậc đậm — UI ≥ 3:1 */
-  --focus-ring-color: var(--nh-blue-700);       /* 4.90 trên trắng, 3.91 trên app */
+  --border: var(--nh-slate-200);                /* S3 — viền mặc định (trang trí) */
+  --border-strong: var(--nh-slate-500);         /* S3 — 4.76 trắng / 4.43 app (UI ≥ 3) */
+  --border-card: var(--nh-slate-200);           /* S3 — viền thẻ */
+  --focus-ring-color: var(--nh-blue-700);       /* 4.90 trên trắng, 4.56 trên app */
   --focus-ring: 0 0 0 3px rgb(12 131 255 / 0.12);
 
   /* ── Trạng thái + nền nhạt cho badge (M-16) ── */
@@ -88,13 +91,22 @@
   --warning-soft-2: var(--nh-yellow-50); --warning-on-soft-2: var(--nh-yellow-800);  /* biến thể chip vàng 2 — giữ cả 2 (M-16) */
   --info-soft: var(--nh-blue-50);      --info-on-soft: var(--nh-blue-800);
   --primary-soft: var(--nh-blue-100);  --primary-on-soft: var(--nh-blue-800);
+  /* ── S4: viền badge 1px cùng tông (bậc 300 sáng; **trang trí** — chữ badge đạt AA ở cặp -on-soft) ── */
+  --neutral-border-soft: var(--nh-slate-300);
+  --success-border-soft: var(--nh-green-300);
+  --warning-border-soft: var(--nh-amber-300);
+  --warning2-border-soft: var(--nh-yellow-300);
+  --danger-border-soft: var(--nh-red-300);
+  --info-border-soft: var(--nh-blue-300);
+  --primary-border-soft: var(--nh-blue-300);
   --badge-count-bg: var(--nh-blue-500); --badge-count-fg: var(--nh-white);
   --badge-count-bg-aa: var(--nh-blue-700);
 
   /* ── Thương hiệu (M-15) ── */
   --brand: var(--primary);
 
-  /* ── Legacy alias (BR-03): 20 token cũ giữ giá trị literal y hệt globals.css:9-30 ── */
+  /* ── Legacy alias (BR-03): 20 token cũ giữ tên; các token S2/S3 (--text, --text-muted, --border, --bg-app, --bg-subtle, --sidebar-bg)
+     trỏ ngữ nghĩa nên giá trị tự đổi theo §3.3 (biên bản U44-n §1–§2, D-356) ── */
   --primary: var(--nh-blue-500);  --primary-hover: var(--nh-blue-600);
   --success: var(--nh-green-600);  --success-hover: var(--nh-green-700);
   --secondary: var(--nh-teal-700); --info: var(--nh-cyan-600);
@@ -108,7 +120,9 @@
 
 /* ── Thang chữ (Inter, gốc 14px) — BR-06 ── */
 :root {
-  --font: var(--font-inter), "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font: var(--font-inter, "Inter"), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-variant-numeric: tabular-nums;  /* S5 — tiền/số lượng/mã */
+  --tracking-tight: -0.01em;             /* S5 — tiêu đề trang 600 */
   --font-size-2xs:11px;  /* badge, pill "n/m" nhỏ */
   --font-size-xs:12px;   /* nhãn phụ, bảng tự chế cũ */
   --font-size-sm:13px;   /* nhãn cột bảng (600), nhãn form */

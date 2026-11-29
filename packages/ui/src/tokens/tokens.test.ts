@@ -190,6 +190,60 @@ describe("tokens.css — mật độ (BR-09)", () => {
   });
 });
 
+describe("tokens.css — S1–S5 (UI-44b, D-356)", () => {
+  it("S1 — font fallback Inter (BR-25)", () => {
+    expect(tokensCss).toContain(
+      '--font: var(--font-inter, "Inter"), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;'
+    );
+  });
+
+  it("S2 — nút chính xanh lá đậm AA (D-356), --success giữ green-600", () => {
+    expect(tokensCss).toContain("--action-primary: var(--nh-green-900)");
+    expect(tokensCss).toContain("--action-primary-hover: var(--nh-green-950)");
+    expect(tokensCss).toContain("--action-primary-active: var(--nh-green-960)");
+    expect(tokensCss).toContain("--action-primary-disabled: var(--nh-slate-300)");
+    expect(tokensCss).toContain("--action-primary-disabled-fg: var(--nh-slate-500)");
+    expect(tokensCss).toContain("--success: var(--nh-green-600)");
+    expect(tokensCss).toContain("--success-hover: var(--nh-green-700)");
+  });
+
+  it("S3 — primitive slate-75/100 + ngữ nghĩa họ slate", () => {
+    expect(primitiveBlock()).toContain("--nh-slate-75:#F5F7FA");
+    expect(primitiveBlock()).toContain("--nh-slate-100:#F1F5F9");
+    expect(tokensCss).toContain("--surface-card: var(--nh-white)");
+    expect(tokensCss).toContain("--surface-alt: var(--nh-slate-100)");
+    expect(tokensCss).toContain("--surface-app: var(--nh-slate-75)");
+    expect(tokensCss).toContain("--surface-sidebar: var(--nh-slate-100)");
+    expect(tokensCss).toContain("--text: var(--nh-slate-900)");
+    expect(tokensCss).toContain("--text-muted: var(--nh-slate-500)");
+    expect(tokensCss).toContain("--text-muted-strong: var(--nh-slate-600)");
+    expect(tokensCss).toContain("--text-disabled: var(--nh-slate-500)");
+    expect(tokensCss).toContain("--border: var(--nh-slate-200)");
+    expect(tokensCss).toContain("--border-strong: var(--nh-slate-500)");
+    expect(tokensCss).toContain("--border-card: var(--nh-slate-200)");
+  });
+
+  it("S4 — 7 token viền mềm cùng tông", () => {
+    const softBorders: Array<[string, string]> = [
+      ["--neutral-border-soft", "--nh-slate-300"],
+      ["--success-border-soft", "--nh-green-300"],
+      ["--warning-border-soft", "--nh-amber-300"],
+      ["--warning2-border-soft", "--nh-yellow-300"],
+      ["--danger-border-soft", "--nh-red-300"],
+      ["--info-border-soft", "--nh-blue-300"],
+      ["--primary-border-soft", "--nh-blue-300"],
+    ];
+    for (const [token, value] of softBorders) {
+      expect(tokensCss).toContain(`${token}: var(${value})`);
+    }
+  });
+
+  it("S5 — chữ số tabular + tracking tiêu đề", () => {
+    expect(tokensCss).toContain("--font-variant-numeric: tabular-nums");
+    expect(tokensCss).toContain("--tracking-tight: -0.01em");
+  });
+});
+
 describe("theme.css — theme tối (BR-01/BR-08, P2-#2)", () => {
   it("có 0 hex (chỉ var(--nh-*) + rgb() focus)", () => {
     expect(themeCss.match(HEX) ?? []).toHaveLength(0);
@@ -228,5 +282,10 @@ describe("theme.css — theme tối (BR-01/BR-08, P2-#2)", () => {
     ]) {
       expect(themeCss).toContain(token);
     }
+  });
+
+  it("S3 — card tối: surface-card/border-card", () => {
+    expect(themeCss).toContain("--surface-card: var(--nh-slate-800)");
+    expect(themeCss).toContain("--border-card: var(--nh-slate-700)");
   });
 });
