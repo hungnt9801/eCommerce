@@ -407,6 +407,8 @@ if (-not $ChiKiemDb) {
         'probe-outbox-2instance.ps1'      = 'buoc ⑮ outbox 2 instance'
         'probe-giu-cho-2instance.ps1'     = 'buoc ⑯ giu cho 2 instance (cong #2: 2 instance kho)'
         'fe-lint.log'          = 'buoc FE lint (pnpm lint — chuoi ui-1)'
+        'fe-contrast.log'      = 'buoc tuong phan token (D-344 Q1 — WARN sang la no, khong do)'
+        'fe-storybook.log'     = 'buoc build Storybook (@ecommerce/ui — chuoi ui-1)'
         'e2e/visual/playwright.visual.config.ts' = 'buoc so anh 27 route (UI-41 visual harness)'
     }
 

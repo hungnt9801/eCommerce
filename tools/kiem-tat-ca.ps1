@@ -355,6 +355,61 @@ Buoc 'FE: lint (pnpm lint)' {
     }
 }
 
+# ── BUOC 4b-3: FE — TUONG PHAN TOKEN (`WP-42`, `D-344`; chuoi `ui-1`) ─────────────────────
+Buoc 'FE: tuong phan token (check-contrast)' {
+    # 🔑 **VI SAO CO BUOC NAY (`WP-42`, `D-344` — chuoi `ui-1`):** token la hop dong cua CA HAI theme.
+    #    Mot cap mau trat AA (chu < 4.5:1) la loi nguoi dung NHIN THAY, nhung axe tren route sang **khong**
+    #    bat duoc theme toi (app luon phat `data-theme="light"`, `DARK_THEME_ENABLED=false` — BR-17).
+    #    ⇒ `check-contrast.mjs` tinh WCAG cho **28 cap toi** thang tu `tokens.css`/`theme.css`.
+    #    📌 DoD `U2` cua `.claude/skills/ui-pipeline/SKILL.md` §2 liet ke phep kiem nay canh lint/typecheck.
+    # 🔒 `exit 0` khi theme toi dat **28/28 cap AA**.
+    # ⚠️ **5 WARN cua theme SANG (E1-E5) la NO DA BIET `D-344` Q1 — KHONG lam do cong, va script van `exit 0`.**
+    #    📌 Dung "sua" bang cach doi WARN thanh loi: no lam do moi lan chay ma khong them thong tin gi (noi
+    #    dung no da ghi o testplan/a11y). Cho `ds` tra het no o hang sau (`U44-n`).
+    # 🔒 `node` khong co tren PATH ⇒ `ChayLenh` tra ma loi va `throw` ngay (fail-closed) — KHONG bo qua.
+    Push-Location $goc
+    try {
+        $c = ChayLenh 'node' @('packages/ui/scripts/check-contrast.mjs') 'fe-contrast.log'
+    }
+    finally {
+        Pop-Location
+    }
+
+    # 📌 In dong tong ket (`AA: 28/28`) + cac WARN cua theme sang — de nguoi doc thay con so THAT, khong "OK" suong.
+    Get-Content $c.Log | Select-String -Pattern 'WARN|AA: \d+/\d+' | ForEach-Object { "   $($_.Line.Trim())" }
+
+    if ($c.Ma -ne 0) {
+        Get-Content $c.Log | Select-String -Pattern 'FAIL|Error|thieu' | Select-Object -First 12 |
+            ForEach-Object { "   $($_.Line.Trim())" }
+        throw "TUONG PHAN TOKEN DO (exit $($c.Ma)) — xem $($c.Log)"
+    }
+}
+
+# ── BUOC 4b-4: FE — BUILD STORYBOOK (`WP-42`, `D-329`; chuoi `ui-1`) ──────────────────────
+Buoc 'FE: build Storybook (build-storybook)' {
+    # 🔑 **VI SAO CO BUOC NAY (`WP-42`, `D-329`/`D-345`):** Storybook la noi **DUY NHAT** chung minh token o
+    #    theme toi + mat do compact (app khong render toi duoc toi `WP-51` — BR-17). 📌 `storybook build` la
+    #    phep kiem bien dich story + addon: no do khi story thieu import, config vite sai, hay addon a11y/
+    #    themes bi go — va `U42-3` dua tren `storybook-static/` de so anh story (10/10 x2).
+    # 📌 Dau ra `packages/ui/storybook-static/` da nam trong `packages/ui/.gitignore` (dong 2) ⇒ khong lam ban
+    #    `git status`; neu bi commit nham thi do la artefact build, xoa duoc.
+    Push-Location $goc
+    try {
+        $s = ChayLenh 'pnpm' @('--filter', '@ecommerce/ui', 'build-storybook') 'fe-storybook.log'
+    }
+    finally {
+        Pop-Location
+    }
+
+    Get-Content $s.Log | Select-String -Pattern 'built in|Output directory|error' | Select-Object -First 6 |
+        ForEach-Object { "   $($_.Line.Trim())" }
+
+    if ($s.Ma -ne 0) {
+        Get-Content $s.Log | Select-Object -Last 12 | ForEach-Object { "   $_" }
+        throw "BUILD STORYBOOK DO (exit $($s.Ma)) — xem $($s.Log)"
+    }
+}
+
 # ── BUOC 4c: FE — HOP DONG OPENAPI KHONG LECH (`WP-09`) ────────────────────────────────────
 Buoc 'FE: gen:api khong lam doi schema.d.ts (hop dong OpenAPI)' {
     # 🚨 **VI SAO LA "SINH LAI ROI SO", KHONG PHAI `git diff`:** working tree co the dang co thay doi hop le
