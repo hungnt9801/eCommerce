@@ -28,6 +28,12 @@
   gap: var(--space-2);
 }
 
+.showcase-page__heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
 .showcase-page__title {
   margin: 0;
   font-size: var(--font-size-2xl);
@@ -84,56 +90,16 @@
   margin-left: auto;
 }
 
-/* ── Bảng HTML trình bày (không phải DataTable của WP-45) ─────────────── */
+/* ── Khung danh sách đơn (Card + Table của U44-k2) ────────────────────── */
 
-.showcase-table-wrap {
-  overflow-x: auto;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-}
-
-.showcase-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-family: var(--font);
-  font-size: var(--font-size-base);
-  line-height: var(--leading-normal);
-}
-
-.showcase-table th {
-  height: var(--table-header-h);
-  padding: 0 var(--table-cell-px);
-  background: var(--surface-alt);
-  color: var(--text-muted-strong);
-  font-size: var(--font-size-sm);
-  font-weight: var(--fw-semibold);
-  text-align: left;
-  white-space: nowrap;
-  border-bottom: 1px solid var(--border);
-}
-
-.showcase-table td {
-  height: var(--row-h);
-  padding: var(--table-cell-py) var(--table-cell-px);
-  vertical-align: middle;
-  border-bottom: 1px solid var(--border);
-}
-
-.showcase-table tbody tr:last-child td {
-  border-bottom: 0;
-}
-
-.showcase-table tbody tr:hover {
-  background: var(--surface-row-hover);
-}
-
-.showcase-col-money {
-  text-align: right;
+.showcase-order-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
 }
 
 .showcase-code {
   font-variant-numeric: var(--font-variant-numeric);
-  color: var(--link-text);
 }
 
 /* ── Phân trang tĩnh ──────────────────────────────────────────────────── */

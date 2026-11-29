@@ -2,8 +2,11 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 import { money } from "../lib/format";
 import { Badge, type BadgeProps } from "../primitives/Badge/Badge";
+import { Breadcrumb } from "../primitives/Breadcrumb/Breadcrumb";
 import { Button } from "../primitives/Button/Button";
+import { Card } from "../primitives/Card/Card";
 import { Input } from "../primitives/Input/Input";
+import { Link } from "../primitives/Link/Link";
 import {
   Select,
   SelectContent,
@@ -12,11 +15,25 @@ import {
   SelectValue,
 } from "../primitives/Select/Select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../primitives/Tabs/Tabs";
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "../primitives/Table/Table";
 import "./showcase.css";
 
 /**
  * Story "Mẫu màn" (S6 — BR-27): ghép **chỉ** primitive + token, dữ liệu giả
  * nằm trong chính story. Không phải primitive, không export qua `src/index.ts`.
+ *
+ * Bảng dùng `Table` (BR-30), khung thẻ dùng `Card` (BR-31), đầu trang dùng
+ * `Breadcrumb` (BR-33), cột mã đơn dùng `Link` (BR-40) — không còn markup
+ * `<table>` tự chế (04b §7).
  */
 
 interface OrderRow {
@@ -85,6 +102,12 @@ const TABS = [
   { value: "done", label: "Hoàn tất", count: 7 },
 ];
 
+const BREADCRUMB = [
+  { label: "Tổng quan", href: "/" },
+  { label: "Đơn hàng", href: "/don-hang" },
+  { label: "Danh sách" },
+];
+
 /**
  * Cột tiền: căn phải + chữ số đều (S5 — `--font-variant-numeric`).
  * Khai báo module-level để cổng BR-27 `grep -c` đếm đúng 1 dòng.
@@ -97,8 +120,11 @@ function DanhSachPage() {
     <main className="showcase-page">
       <style>{moneyCss}</style>
       <header className="showcase-page__header">
-        <h1 className="showcase-page__title">Đơn hàng</h1>
-        <p className="showcase-page__subtitle">Cập nhật 24/11/2026 · 128 đơn</p>
+        <div className="showcase-page__heading">
+          <Breadcrumb aria-label="Đường dẫn trang" items={BREADCRUMB} />
+          <h1 className="showcase-page__title">Đơn hàng</h1>
+          <p className="showcase-page__subtitle">Cập nhật 24/11/2026 · 128 đơn</p>
+        </div>
       </header>
 
       <Tabs defaultValue="all">
@@ -111,7 +137,7 @@ function DanhSachPage() {
         </TabsList>
 
         <TabsContent value="all">
-          <div className="showcase-card">
+          <Card className="showcase-order-card">
             <div className="showcase-toolbar">
               <div className="showcase-toolbar__search">
                 <Input
@@ -140,46 +166,50 @@ function DanhSachPage() {
               </div>
             </div>
 
-            <div className="showcase-table-wrap">
-              <table className="showcase-table">
-                <caption className="showcase-sr-only">Danh sách đơn hàng</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Mã đơn</th>
-                    <th scope="col">Khách hàng</th>
-                    <th scope="col">Ngày</th>
-                    <th scope="col">Trạng thái</th>
-                    <th scope="col" className="showcase-col-money">
-                      Tổng tiền (₫)
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
+            <TableContainer>
+              <Table>
+                <TableCaption visuallyHidden>Danh sách đơn hàng</TableCaption>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Mã đơn</TableHead>
+                    <TableHead>Khách hàng</TableHead>
+                    <TableHead>Ngày</TableHead>
+                    <TableHead>Trạng thái</TableHead>
+                    <TableHead numeric>Tổng tiền (₫)</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {ORDERS.map((order) => (
-                    <tr key={order.code}>
-                      <td className="showcase-code">{order.code}</td>
-                      <td>{order.customer}</td>
-                      <td>{order.date}</td>
-                      <td>
+                    <TableRow key={order.code}>
+                      <TableCell className="showcase-code">
+                        <Link href={`/don-hang/${order.code}`}>{order.code}</Link>
+                      </TableCell>
+                      <TableCell>{order.customer}</TableCell>
+                      <TableCell>{order.date}</TableCell>
+                      <TableCell>
                         <Badge tone={order.tone} size="sm" dot>
                           {order.status}
                         </Badge>
-                      </td>
-                      <td className="showcase-money">{money(order.total)}</td>
-                    </tr>
+                      </TableCell>
+                      <TableCell numeric className="showcase-money">
+                        {money(order.total)}
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
-            </div>
+                </TableBody>
+              </Table>
+            </TableContainer>
 
             <nav className="showcase-pagination" aria-label="Phân trang đơn hàng">
               <span>1–20 / 128 đơn</span>
               <Button variant="secondary" size="sm" disabled>
                 Trước
               </Button>
-              <Button variant="secondary" size="sm">Sau</Button>
+              <Button variant="secondary" size="sm">
+                Sau
+              </Button>
             </nav>
-          </div>
+          </Card>
         </TabsContent>
 
         <TabsContent value="pending">

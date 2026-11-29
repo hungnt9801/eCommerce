@@ -212,3 +212,10 @@ export {
   type DescriptionItemProps,
   type DescriptionListProps,
 } from "./primitives/DescriptionList/DescriptionList";
+export {
+  Rating,
+  type RatingLabels,
+  type RatingProps,
+  type RatingSize,
+} from "./primitives/Rating/Rating";
+export { Link, type LinkProps } from "./primitives/Link/Link";

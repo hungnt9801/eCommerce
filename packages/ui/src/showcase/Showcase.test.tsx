@@ -62,6 +62,10 @@ describe("Showcase/DanhSachDonHang — nội dung", () => {
     const { container } = render(renderShowcase(DanhSachDonHang.Default));
 
     expect(container.querySelectorAll("td.showcase-money").length).toBe(6);
+    expect(
+      container.querySelectorAll("td.ui-table__cell--numeric.showcase-money")
+        .length
+    ).toBe(6);
   });
 
   it("khai báo S5 đúng chuỗi token --font-variant-numeric", () => {
@@ -77,5 +81,42 @@ describe("Showcase/DanhSachDonHang — nội dung", () => {
     const { container } = render(renderShowcase(DanhSachDonHang.Default));
 
     expect(container.querySelectorAll(".ui-count-badge").length).toBe(3);
+  });
+
+  it("bảng dùng Table ngữ nghĩa: <table> thật, header scope=col (BR-30)", () => {
+    const { container } = render(renderShowcase(DanhSachDonHang.Default));
+
+    expect(container.querySelectorAll("table.ui-table")).toHaveLength(1);
+
+    const headers = container.querySelectorAll("th.ui-table__th");
+    expect(headers).toHaveLength(5);
+    headers.forEach((header) => {
+      expect(header.getAttribute("scope")).toBe("col");
+    });
+  });
+
+  it("cột mã đơn dùng Link (BR-40) và giữ 6 dòng dữ liệu", () => {
+    render(renderShowcase(DanhSachDonHang.Default));
+
+    expect(screen.getAllByRole("link", { name: /^DH-/ })).toHaveLength(6);
+    expect(screen.getByRole("link", { name: "DH-1042" }).getAttribute("href")).toBe(
+      "/don-hang/DH-1042"
+    );
+  });
+
+  it("đầu trang dùng Breadcrumb: nav có nhãn + aria-current ở mục cuối", () => {
+    render(renderShowcase(DanhSachDonHang.Default));
+
+    const nav = screen.getByRole("navigation", { name: "Đường dẫn trang" });
+    expect(nav).not.toBeNull();
+    expect(screen.getByText("Danh sách").getAttribute("aria-current")).toBe("page");
+  });
+
+  it("khung danh sách bọc trong Card (BR-31)", () => {
+    const { container } = render(renderShowcase(DanhSachDonHang.Default));
+
+    expect(
+      container.querySelectorAll(".ui-card.showcase-order-card")
+    ).toHaveLength(1);
   });
 });
