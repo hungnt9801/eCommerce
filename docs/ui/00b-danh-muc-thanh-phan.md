@@ -26,7 +26,7 @@ Trạng thái: **✅ có** (đã dựng `WP-44`) · **🗓 lịch** (đã có tr
 | **Kbd** (hiển thị phím tắt) | POS F1–F10, Ctrl+K, hướng dẫn phím tắt (A-15) | ➕ | `U44-k1`/`k2` |
 | **Steps** (chỉ báo bước, ngang/dọc) | ký 2 bước (`sign-001`), kết nối sàn OAuth (`chn-001`), phát hành/điều chỉnh HĐĐT (`einv-001/003`), nhập Excel | ➕ | `U44-k1`/`k2` |
 | **DescriptionList** (cặp nhãn–giá trị, 1/2 cột) | chi tiết đơn/khách/phiếu/vận đơn | ➕ | `U44-k1`/`k2` |
-| **Rating** (sao, chỉ đọc + chọn) | duyệt đánh giá (`rev-001`) | ➕ | `U44-k1`/`k2` |
+| **Rating** (sao, chỉ đọc + chọn) | chưa có màn tiêu thụ — nợ, người quyết `U44-vn` (`D-357`) | ➕ | `U44-k1`/`k2` |
 | **Link** (kiểu `--link-text` AA, `asChild` cho `next/link`) | ID/mã trong bảng, breadcrumb | ➕ | `U44-k1`/`k2` |
 
 ### 1.2 T2 Pattern

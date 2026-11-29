@@ -37,7 +37,7 @@ Cách đọc: tỉ lệ tương phản ở §3.5 **đã đo lại ở N138** (S2
 
 ### 1.1 Mục tiêu
 
-1. Dựng **24 primitive** ở `packages/ui/src/primitives/` (T1) trên T0 token, dùng nền a11y của Radix/`cmdk`/`sonner`/`react-day-picker`
+1. Dựng **24 primitive** ở `packages/ui/src/primitives/` (T1) trên T0 token (+12 ở [`04b`](04b-primitive-bo-sung.md) ⇒ tổng **36**), dùng nền a11y của Radix/`cmdk`/`sonner`/`react-day-picker`
    — để các màn `WP-47…WP-50` ghép lại mà không tự viết lại nút/ô nhập/hộp thoại.
 2. **Vá nợ a11y đọc-code-thấy-được** ([00-kiem-ke.md](00-kiem-ke.md) §6 A-01…A-19): focus trap + trả focus cho lớp phủ (A-06), tab đúng
    `role`/`aria-selected` (A-09), combobox đúng `listbox` + mũi tên (A-12), nhãn form (A-03/A-04/A-05/A-13), `role=alert`/`aria-live` (A-10),
@@ -50,7 +50,7 @@ Cách đọc: tỉ lệ tương phản ở §3.5 **đã đo lại ở N138** (S2
 
 > Bảng dưới là 24 primitive gốc. **12 primitive bổ sung (mục 25–36)** ở [`04b-primitive-bo-sung.md`](04b-primitive-bo-sung.md) §1.2, dựng ở `U44-k2`.
 
-Nhóm giao hàng theo hàng `U44-2`/`U44-3` (`docs/agents/bang-phien-ui-1.md` dòng 90–93). Số primitive = **24** (`Button` tính 1 dù 6 biến thể;
+Nhóm giao hàng theo hàng `U44-2`/`U44-3` (`docs/agents/bang-phien-ui-1.md` dòng 90–93). Số primitive = **24** ở tệp này (+12 ở [`04b`](04b-primitive-bo-sung.md) ⇒ tổng **36**; `Button` tính 1 dù 6 biến thể;
 `Label/FormField` tính 1; `Tabs` gồm phần đếm `CountBadge`).
 
 | Nhóm | # | Primitive | Thư viện nền | Vá nợ (`00-kiem-ke.md`) |
@@ -127,7 +127,8 @@ Các lệnh `grep`/`find` dưới đây kiểm **sau khi** `U44-2`/`U44-3` dựn
   ```
   Tập token cho phép: danh sách bên dưới §3.1. Màu dùng **đúng** tên ngữ nghĩa: `--surface*`, `--text*`, `--border*`, `--action-*`, `--link*`,
   `--success`/`--warning`/`--danger`/`--info`/`--secondary`/`--topbar-text`, `--*-soft`/`--*-on-soft`, `--badge-count-*`, `--focus-ring*`, `--radius*`,
-  `--space-*`, `--font*`, `--leading-*`, `--fw-*`, `--shadow-*`, `--z-*`, `--motion-*`, `--ease-*`, `--control-h`.
+  `--space-*`, `--font*`, `--font-variant-numeric`, `--tracking-tight`, `--leading-*`, `--fw-*`, `--shadow-*`, `--z-*`, `--motion-*`, `--ease-*`,
+`--row-h`, `--control-h`, `--table-*`, `--*-border-soft`.
 - **BR-04 (T0 chỉ đổi đúng danh sách S1–S5).** `packages/ui/src/tokens` **chỉ** được đổi đúng các token ở `02-token.md` §3.2–§3.10:
   S1 `--font`; S2 `--action-primary`/`-hover`/`-active`; S3 `--nh-slate-75/100`, `--surface-card`, `--border-card`, `--surface-app`, `--surface-alt`,
   `--surface-sidebar`, `--text`, `--text-muted`, `--text-muted-strong`, `--text-disabled`, `--border`, `--border-strong`, `--action-primary-disabled(-fg)`;
@@ -193,7 +194,8 @@ Các lệnh `grep`/`find` dưới đây kiểm **sau khi** `U44-2`/`U44-3` dựn
   `messages/**`, `packages/api-client/schema.d.ts` đổi; `pnpm gen:api` rồi `git diff --exit-code packages/api-client/schema.d.ts` **rỗng**;
   mọi primitive forward `...rest` (gồm `data-testid`, `aria-*`, `id`, `name`) xuống phần tử gốc để bên gọi **giữ** selector hiện có. Không chuyển màn ⇒ 0 selector đổi.
 - **BR-19 (Ảnh).** Ảnh route `apps/admin-web` đổi **đúng 29 ảnh** liệt kê ở [`02-token.md`](02-token.md) §7 (S2/S3 — người chấp nhận);
-  story đổi theo §7.2 (42 ảnh primitive + 5 ảnh token/semantic + 3 ảnh showcase mới). Khác biệt **ngoài** hai danh sách ⇒ `qa` coi **đỏ**.
+  story đổi theo §7.2 (42 ảnh primitive + 5 ảnh token/semantic + 3 ảnh showcase mới) **+ ảnh story của 12 primitive `04b`** (§7.2 — ngoại lệ `D-357` ruling 5:
+  chụp ở `U44-v3`, baseline chốt ở `U44-k2`). Khác biệt **ngoài** các danh sách đó ⇒ `qa` coi **đỏ**.
 - **BR-20 (z-index qua token).** Lớp phủ dùng `--z-dropdown`/`--z-overlay`/`--z-dialog`/`--z-toast`; **0** số z-index thô. Kiểm:
   ```bash
   grep -REn 'z-index:\s*[0-9]' packages/ui/src/primitives | wc -l   # = 0
@@ -267,7 +269,7 @@ Nguồn Nhanh: [01](../nhanh/01-khao-sat-nhanh-vn.md) §2.1–§2.2 (token, topb
 | Ô nhập | chưa đo; viền `#DEE2E6` (`M-21`) | `.nh-input` cao 36, viền `--border`, focus ring `rgb(12 131 255/.12)` (`:54-68`) | `Input` cao `--control-h`, viền **`--border-strong`** `#64748B`, hover viền `--text`, focus `--focus-ring-color` + `--focus-ring` 3px | ranh giới BR-05; hover/focus S4 (BR-26) |
 | Tab | 14/500, active gạch chân 2px `--primary`, badge số nền `--primary` chữ trắng (`04` §3.2) | 3 biến thể, cao 38/36/34 (`M-19`; **38** là đa số 3/5 nơi) | `Tabs` cao **38px comfortable** = `calc(var(--control-h) + 2px)` / 34 compact, gạch chân 2px `--link`, `CountBadge` nền `--badge-count-bg-aa` | **`D-329` E-Q5** chốt **38px** (không thêm token — BR-04); `WP-45` `PageTabs` dùng lại |
 | Badge/pill | `text-[11px] px-2 py-0.5 rounded-full` (`00-kiem-ke` P-10) | 5 bộ hex nền/chữ (`Badges.tsx:35-66`, `OrderStatusBadge.tsx:4-10`) | `Badge` **12px/500**, cao **20/22px**, viền `1px --<tone>-border-soft`, `--radius-full`, cặp `-soft`/`-on-soft`, `dot` 6px | thay hex (M-16) + S4 (BR-26) |
-| Ô bảng / tiêu đề | ô 14/400, cột 13/600 (`04` §3.2); header 36px (`01` §2.2) | `.nh-table` (`:71-95`) | ngoài phạm vi (T2 `WP-45`) | primitive không làm bảng |
+| Ô bảng / tiêu đề | ô 14/400, cột 13/600 (`04` §3.2); header 36px (`01` §2.2) | `.nh-table` (`:71-95`) | `Table` (trình bày) ở [`04b`](04b-primitive-bo-sung.md) §1.2/BR-30; sort/chọn/lọc/phân trang của `DataTable` ở `WP-45` | bảng trình bày tách khỏi `DataTable` |
 | Topbar 52px / Sidebar 256·64 | `01` §2.2 | shell (`WP-47`) | ngoài phạm vi | — |
 | Font | Inter, body 14px (`01` §2.1) | `--font`, 14px | mọi primitive `--font-size-base`/`--font`; Storybook `@fontsource/inter@5.3.0` | app 0 px (S1/`D-356`) |
 | Nền app / viền / thẻ | `--body-bg` `#E2E6ED`, `--border-color` `#dee2e6` (`01` §2.1) | `.nh-table`/`.nh-input`/`.nh-card` viền `--border` (`:32-100`) | nền `--surface-app` `#F5F7FA`; viền `--border` `#E2E8F0`; thẻ `--surface-card` + `--border-card` + `--shadow-sm` | **S3**: ảnh route đổi theo `02` §7; thẻ nổi rõ |
@@ -292,7 +294,7 @@ Nguồn Nhanh: [01](../nhanh/01-khao-sat-nhanh-vn.md) §2.1–§2.2 (token, topb
 
 ## §3. Giải phẫu
 
-### 3.1 Quy ước chung (áp cho cả 24)
+### 3.1 Quy ước chung (áp cho cả **36** — 24 của tệp này + 12 của [`04b`](04b-primitive-bo-sung.md))
 
 **Cách trình bày (bắt buộc — để sáng==Storybook).** Storybook hiện **không** có pipeline Tailwind: `packages/ui/.storybook/preview.tsx` chỉ nạp
 `tokens.css` + `theme.css`, và `Tokens.stories.tsx` ghi chú "KHÔNG dùng pipeline Tailwind trong Storybook: mọi màu/kích thước đọc trực tiếp
@@ -315,10 +317,16 @@ lớp Tailwind ánh xạ token cũng hợp lệ (D2) **nhưng cần một `D-xx`
 `--shadow-sm`, `--shadow-md`, `--shadow-overlay`, `--z-base`, `--z-sticky`, `--z-dropdown`, `--z-overlay`, `--z-dialog`, `--z-toast`,
 `--motion-fast`, `--motion-base`, `--motion-slow`, `--ease-standard`, `--ease-in`, `--ease-out`, `--row-h`, `--control-h`, `--space-0`…`--space-12`,
 `--font`, `--font-size-2xs`…`--font-size-4xl`, `--leading-tight`…`--leading-loose`, `--fw-regular`…`--fw-bold`.
+**Bổ sung ở `U44-k1`** (đều đã có trong [`02`](02-token.md) — chỉ thêm tên vào danh sách được phép, không khai token mới):
+mật độ bảng `--table-header-h`, `--table-cell-py`, `--table-cell-px` ([`02`](02-token.md) §3.11 / BR-09);
+viền mềm S4 7 tông `--neutral-border-soft`, `--success-border-soft`, `--warning-border-soft`, `--warning2-border-soft`,
+`--danger-border-soft`, `--info-border-soft`, `--primary-border-soft` ([`02`](02-token.md) §3.3/§3.10);
+S5 `--font-variant-numeric`, `--tracking-tight` ([`02`](02-token.md) §3.4).
 
 **Hằng số hình học literal (không đọc `--space-*`)**: độ dày viền `1px`; độ dày gạch chân tab active `2px`; offset focus `2px`;
 padding dọc badge `2px`; nét spinner `2px`; **kích thước icon `16px`/`20px`** (là kích thước **thành phần**, không phải "khoảng cách layout" nên
-không buộc < 4px). Mọi khoảng cách ≥ 4px đọc `--space-*`.
+không buộc < 4px); **icon phụ/trang trí `12px`** (chevron phân cách, icon `external` của `Link`, chữ `Kbd` — cỡ **phụ**, ngoài icon trong control `16/20px`).
+Mọi khoảng cách ≥ 4px đọc `--space-*`.
 
 **Focus (một nguồn).** Trên phần tử **không phải ô nhập** (nút, link, tab, mục menu): `:focus-visible { outline: 2px solid var(--focus-ring-color); outline-offset: 2px; }`.
 Trên **ô nhập** (input/textarea/select/combobox trigger): `:focus-visible { outline: none; border-color: var(--focus-ring-color); box-shadow: var(--focus-ring); }`
@@ -515,6 +523,8 @@ dùng `--z-overlay`, content `--z-dialog`; dropdown/popover/tooltip `--z-dropdow
 | Overlay | item nền `--surface-alt` | outline trong item | — | item `--text-disabled` | Combobox `loading` | Combobox `labels.error` |
 
 ### 3.5 Tương phản sáng/tối (đo lại N138; khớp [02-token.md](02-token.md) §2.1/§3.10)
+
+Trạng thái **chọn** của 12 primitive `04b` (Table dòng chọn, ToggleGroup mục chọn, Rating sao) đo ở [`04b`](04b-primitive-bo-sung.md) §3.2.
 
 **Sáng** (nguồn `D-344`; cột "Đạt" theo ngưỡng chữ 4.5 / UI 3):
 
@@ -781,6 +791,8 @@ biến thể qua `cva`; controlled/uncontrolled ở lớp phủ theo Radix (`ope
 - **5 ảnh token** (`story-compare`, `story-density`, `story-semantics-dark`, `story-semantics-light`, `story-typescale`) **cũng đổi** do S1/S3 —
   `qa` xác nhận khi chụp; bỏ dòng nào thật sự không đổi thì ghi rõ lý do.
 - **Thêm ảnh story S6** (`Showcase/DanhSachDonHang`, `Showcase/FormPhieu`, `Showcase/HopThoai` — sáng, comfortable) vào bộ so ảnh.
+- **Thêm ảnh story 12 primitive `04b`** (Table, Card, Alert, Breadcrumb, Progress, Accordion, ToggleGroup, Kbd, Steps, DescriptionList, Rating, Link) — `AllStates`
+  (+ `Default`/tối/compact nếu dựng), chụp ở `U44-v3`, **baseline chốt ở `U44-k2`** (`D-357` ruling 5; ngoại lệ đã ghi ở BR-19).
 
 Story cũ (`Tokens/*`) **chỉ đổi do S1/S3** như trên, **không** đổi bố cục. Story `Primitives/*` giữ 3 trạng thái (sáng/tối/compact) qua toolbar. Khác biệt ngoài danh sách này ⇒ `qa` coi là **lỗi**.
 
