@@ -410,6 +410,35 @@ Buoc 'FE: build Storybook (build-storybook)' {
     }
 }
 
+# ── BUOC 4b-5: FE — KHOA i18n `vi` = `en` (`WP-43`, `D-347`; chuoi `ui-1`) ─────────────────
+Buoc 'FE: i18n keys (check:i18n)' {
+    # 🔑 **VI SAO CO BUOC NAY (`WP-43`, `D-347` — chuoi `ui-1`):** mot khoa thieu trong `en.json` la MOT CHU
+    #    CHUA DICH ma nguoi dung **NHIN THAY**; mot khoa chi co o `en` ma thieu o `vi` la **duong lui hong**
+    #    (`vi` la ban goc — `D-347`). 📌 `BR-03`/`BR-04`/`BR-10` cua `docs/ui/03-i18n.md` doi tap khoa
+    #    `vi` == `en` (khac biet = 0), khoa ASCII dung 6 namespace; DoD `ui-pipeline` §2 ghi *"kiem thieu
+    #    khoa i18n exit 0 (tu `WP-43`)"* ⇒ phai nam trong **cong MAC DINH** (khong chi `-DayDu`).
+    # 🔒 Vi sao `fe-lint`/typecheck KHONG bat duoc: `vi.json` va `en.json` la HAI tep doc lap — `eslint`/`tsc`
+    #    khong doi chieu tap khoa giua chung. `check-i18n.mjs` lam dung viec do (thuan Node, 0 phu thuoc).
+    # 📌 `exit 0` khi `vi 78 keys = en 78 keys`; `exit 1` khi lech (in danh sach khoa thieu).
+    # 🔒 `node`/`pnpm` khong co tren PATH ⇒ `ChayLenh` tra ma loi va `throw` ngay (fail-closed) — KHONG bo qua.
+    Push-Location $goc
+    try {
+        $c = ChayLenh 'pnpm' @('--filter', '@ecommerce/admin-web', 'run', 'check:i18n') 'fe-i18n.log'
+    }
+    finally {
+        Pop-Location
+    }
+
+    # 📌 In dong tong ket (`vi 78 keys = en 78 keys`) neu bat duoc — de nguoi doc thay con so THAT, khong "OK" suong.
+    Get-Content $c.Log | Select-String -Pattern 'check:i18n OK|check:i18n FAILED' |
+        ForEach-Object { "   $($_.Line.Trim())" }
+
+    if ($c.Ma -ne 0) {
+        Get-Content $c.Log | Select-Object -Last 12 | ForEach-Object { "   $_" }
+        throw "CHECK i18n DO (exit $($c.Ma)) — xem $($c.Log)"
+    }
+}
+
 # ── BUOC 4c: FE — HOP DONG OPENAPI KHONG LECH (`WP-09`) ────────────────────────────────────
 Buoc 'FE: gen:api khong lam doi schema.d.ts (hop dong OpenAPI)' {
     # 🚨 **VI SAO LA "SINH LAI ROI SO", KHONG PHAI `git diff`:** working tree co the dang co thay doi hop le

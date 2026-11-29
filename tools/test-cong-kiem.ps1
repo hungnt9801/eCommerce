@@ -409,6 +409,7 @@ if (-not $ChiKiemDb) {
         'fe-lint.log'          = 'buoc FE lint (pnpm lint — chuoi ui-1)'
         'fe-contrast.log'      = 'buoc tuong phan token (D-344 Q1 — WARN sang la no, khong do)'
         'fe-storybook.log'     = 'buoc build Storybook (@ecommerce/ui — chuoi ui-1)'
+        'fe-i18n.log'          = 'buoc kiem thieu khoa i18n (check:i18n — chuoi ui-1)'
         'e2e/visual/playwright.visual.config.ts' = 'buoc so anh 27 route (UI-41 visual harness)'
     }
 
