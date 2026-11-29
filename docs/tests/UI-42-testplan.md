@@ -147,7 +147,7 @@ nợ) — axe **phải chạy được** (assert `Array.isArray(violations)`).
   dùng **`WP-47`**; `ThemeProvider`/cookie/Storybook toolbar **giữ**. Ảnh route `#3/#8/#9/#23/#24` (từng đỏ do dải) nay **0 px**.
   Nợ tiêu thụ `WP-47`: `ThemeDensityControls.tsx` + `setDensityAction`/`setThemeAction` còn nguyên, chưa có UI gắn.
 - **P1 theme tối `--badge-count-bg-aa` đã vá ở `U42-3` (retest, `ds`):** trước vá badge đếm tab tối dùng `--nh-blue-700`
-  `#0A6FD9` + chữ `#0F172A` = **3.5:1** (< 4.5 ⇒ `color-contrast` **serious** trên `semantics-toi`); vá = `[data-theme="dark"]`
+  `#0A6FD9` + chữ `#0F172A` = **3.65:1** (< 4.5 ⇒ `color-contrast` **serious** trên `semantics-toi`); vá = `[data-theme="dark"]`
   `--badge-count-bg-aa: var(--nh-blue-300)` `#93C5FD` ⇒ cặp với `--badge-count-fg` `#0F172A` = **9.90:1**. Bằng chứng:
   `check-contrast.mjs` bắt buộc **28 cặp** (exit 0) + `tokens.test.ts` khẳng định mapping (ui **72/72**) + axe `semantics-toi`
   **serious 0** (tổng serious 4→3, vi phạm 19→18). **KHÔNG** liên quan `D-346` (D-346 là gỡ dải UI, đây là token fix).
