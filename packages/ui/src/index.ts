@@ -123,3 +123,56 @@ export {
   type DatePickerRange,
   type DatePickerValue,
 } from "./primitives/DatePicker/DatePicker";
+
+export {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableContainer,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+  type TableCaptionProps,
+  type TableCellProps,
+  type TableDensity,
+  type TableHeadProps,
+  type TableProps,
+  type TableRowProps,
+  type TableSort,
+} from "./primitives/Table/Table";
+export {
+  Card,
+  CardActions,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+  type CardAs,
+  type CardProps,
+  type CardTitleAs,
+  type CardTitleProps,
+} from "./primitives/Card/Card";
+export {
+  Alert,
+  type AlertProps,
+  type AlertTone,
+} from "./primitives/Alert/Alert";
+export {
+  Breadcrumb,
+  BreadcrumbCurrent,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  type BreadcrumbEntry,
+  type BreadcrumbProps,
+} from "./primitives/Breadcrumb/Breadcrumb";
+export {
+  Progress,
+  ProgressCircle,
+  type ProgressCircleProps,
+  type ProgressProps,
+  type ProgressSize,
+  type ProgressTone,
+} from "./primitives/Progress/Progress";

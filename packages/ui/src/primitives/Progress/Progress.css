@@ -1,0 +1,128 @@
+/* Progress — linear bar + small ring (BR-34). Tokens only (BR-02/BR-03). */
+
+.ui-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  font-family: var(--font);
+}
+
+.ui-progress__track {
+  position: relative;
+  flex: 1 1 auto;
+  height: 6px;
+  overflow: hidden;
+  background: var(--surface-alt);
+  border-radius: var(--radius-full);
+}
+
+.ui-progress--sm .ui-progress__track {
+  height: 4px;
+}
+
+.ui-progress__indicator {
+  width: 100%;
+  height: 100%;
+  background: var(--action-primary);
+  border-radius: var(--radius-full);
+  transition: transform var(--motion-base) var(--ease-standard);
+}
+
+.ui-progress--success .ui-progress__indicator {
+  background: var(--success);
+}
+
+.ui-progress--danger .ui-progress__indicator {
+  background: var(--action-danger);
+}
+
+.ui-progress__track[data-state="indeterminate"] .ui-progress__indicator {
+  width: 40%;
+  animation: ui-progress-indeterminate calc(var(--motion-slow) * 4)
+    var(--ease-standard) infinite;
+}
+
+@keyframes ui-progress-indeterminate {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(250%);
+  }
+}
+
+.ui-progress__value {
+  flex: none;
+  font-size: var(--font-size-sm);
+  font-variant-numeric: var(--font-variant-numeric);
+  color: var(--text-muted-strong);
+}
+
+.ui-progress-circle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+}
+
+.ui-progress-circle svg {
+  display: block;
+}
+
+.ui-progress-circle__indicator {
+  stroke: var(--action-primary);
+  transition: stroke-dashoffset var(--motion-base) var(--ease-standard);
+}
+
+.ui-progress-circle--success .ui-progress-circle__indicator {
+  stroke: var(--success);
+}
+
+.ui-progress-circle--danger .ui-progress-circle__indicator {
+  stroke: var(--action-danger);
+}
+
+.ui-progress-circle[data-state="indeterminate"] svg {
+  animation: ui-progress-circle-spin calc(var(--motion-slow) * 3) linear
+    infinite;
+}
+
+@keyframes ui-progress-circle-spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Visually hidden accessible labels (kept in the a11y tree). */
+.ui-progress__label,
+.ui-progress-circle__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-progress__track[data-state="indeterminate"] .ui-progress__indicator {
+    width: 100%;
+    animation: none;
+    transform: none;
+    opacity: 0.5;
+  }
+
+  .ui-progress-circle[data-state="indeterminate"] svg {
+    animation: none;
+  }
+}
