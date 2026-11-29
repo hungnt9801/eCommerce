@@ -115,33 +115,39 @@ function ToneChip({
   );
 }
 
-const TONE_ICONS: ToasterProps["icons"] = {
-  success: (
-    <ToneChip tone="success">
-      <CheckIcon />
-    </ToneChip>
-  ),
-  error: (
-    <ToneChip tone="danger">
-      <CrossIcon />
-    </ToneChip>
-  ),
-  warning: (
-    <ToneChip tone="warning">
-      <WarningIcon />
-    </ToneChip>
-  ),
-  info: (
-    <ToneChip tone="info">
-      <InfoIcon />
-    </ToneChip>
-  ),
-  loading: (
-    <ToneChip tone="loading">
-      <Spinner size="sm" decorative />
-    </ToneChip>
-  ),
-};
+/**
+ * Built lazily inside `ToastProvider` (not at module load) so importing the
+ * package barrel from a non-React-jsx environment never evaluates this JSX.
+ */
+function createToneIcons(): ToasterProps["icons"] {
+  return {
+    success: (
+      <ToneChip tone="success">
+        <CheckIcon />
+      </ToneChip>
+    ),
+    error: (
+      <ToneChip tone="danger">
+        <CrossIcon />
+      </ToneChip>
+    ),
+    warning: (
+      <ToneChip tone="warning">
+        <WarningIcon />
+      </ToneChip>
+    ),
+    info: (
+      <ToneChip tone="info">
+        <InfoIcon />
+      </ToneChip>
+    ),
+    loading: (
+      <ToneChip tone="loading">
+        <Spinner size="sm" decorative />
+      </ToneChip>
+    ),
+  };
+}
 
 interface ShowOptions {
   duration?: number;
@@ -305,6 +311,9 @@ export function ToastProvider({
     [dismiss, show]
   );
 
+  // Icons are created during render so no JSX is evaluated at module load.
+  const toneIcons = useMemo(() => createToneIcons(), []);
+
   const toastStyle: CSSProperties = {
     "--normal-bg": "var(--surface-overlay)",
     "--normal-text": "var(--text)",
@@ -320,7 +329,7 @@ export function ToastProvider({
         closeButton
         theme="light"
         className="ui-toast-viewport"
-        icons={TONE_ICONS}
+        icons={toneIcons}
         toastOptions={{
           className: "ui-toast",
           closeButtonAriaLabel: labels?.close,
