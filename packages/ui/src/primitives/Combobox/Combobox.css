@@ -260,5 +260,5 @@
 }
 
 .ui-combobox__status--error {
-  color: var(--action-danger);
+  color: var(--danger-on-soft);
 }

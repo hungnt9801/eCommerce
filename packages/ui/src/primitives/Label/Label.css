@@ -12,7 +12,7 @@
 }
 
 .ui-label__required {
-  color: var(--action-danger);
+  color: var(--danger-on-soft);
 }
 
 .ui-form-field {
@@ -33,5 +33,5 @@
   margin: 0;
   font-size: var(--font-size-xs);
   line-height: var(--leading-tight);
-  color: var(--action-danger);
+  color: var(--danger-on-soft);
 }

@@ -93,7 +93,12 @@ export const AllStates: Story = {
         <Demo {...args} />
       </StateBlock>
       <StateBlock title="Tối — comfortable" theme="dark">
-        <Demo {...args} mode="range" placeholder="Chọn khoảng" />
+        <Demo
+          {...args}
+          mode="range"
+          placeholder="Chọn khoảng"
+          labels={{ ...labels, ariaLabel: "Chọn khoảng" }}
+        />
       </StateBlock>
       <StateBlock title="Sáng — compact" density="compact">
         <Demo {...args} />

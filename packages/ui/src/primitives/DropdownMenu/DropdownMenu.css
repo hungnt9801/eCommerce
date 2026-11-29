@@ -50,7 +50,7 @@
 
 .ui-dropdown__item--danger,
 .ui-dropdown__item--danger .ui-dropdown__label-text {
-  color: var(--action-danger);
+  color: var(--danger-on-soft);
 }
 
 .ui-dropdown__icon {
