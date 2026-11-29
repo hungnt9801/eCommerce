@@ -32,6 +32,26 @@ beforeAll(() => {
   if (!Element.prototype.scrollIntoView) {
     Element.prototype.scrollIntoView = () => {};
   }
+  // `sonner` (Toast) and reduced-motion readers call `matchMedia`; jsdom omits it.
+  if (typeof window.matchMedia !== "function") {
+    window.matchMedia = ((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia;
+  }
+  // `sonner` schedules dismissal on `requestAnimationFrame`.
+  if (typeof globalThis.requestAnimationFrame === "undefined") {
+    globalThis.requestAnimationFrame = ((callback: FrameRequestCallback) =>
+      setTimeout(() => callback(Date.now()), 0)) as unknown as typeof requestAnimationFrame;
+    globalThis.cancelAnimationFrame = ((handle: number) =>
+      clearTimeout(handle)) as unknown as typeof cancelAnimationFrame;
+  }
 });
 
 afterEach(() => {

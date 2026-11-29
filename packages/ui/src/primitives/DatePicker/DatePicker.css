@@ -1,0 +1,154 @@
+/* DatePicker — trigger + react-day-picker calendar themed with tokens (BR-02/BR-20). */
+
+.ui-datepicker {
+  width: 100%;
+  font-family: var(--font);
+  font-size: var(--font-size-base);
+  line-height: var(--leading-normal);
+  color: var(--text);
+}
+
+/* ── Trigger (input-like) ── */
+.ui-datepicker__trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  height: var(--control-h);
+  padding: 0 var(--space-3);
+  box-sizing: border-box;
+  font-family: var(--font);
+  font-size: var(--font-size-base);
+  line-height: var(--leading-normal);
+  text-align: start;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition:
+    border-color var(--motion-fast) var(--ease-standard),
+    box-shadow var(--motion-fast) var(--ease-standard);
+}
+
+.ui-datepicker__trigger > svg {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.ui-datepicker__trigger:focus-visible {
+  outline: none;
+  border-color: var(--focus-ring-color);
+  box-shadow: var(--focus-ring);
+}
+
+.ui-datepicker__value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-datepicker__value--placeholder {
+  color: var(--text-muted);
+}
+
+/* ── Popup wrapping the calendar ── */
+.ui-popover.ui-datepicker__popup {
+  padding: var(--space-3);
+}
+
+.ui-popover.ui-datepicker__popup .ui-popover__arrow {
+  display: none;
+}
+
+/* ── Calendar tokens (RDP CSS custom properties) ── */
+.ui-datepicker__calendar.rdp-root {
+  --rdp-accent-color: var(--action-primary);
+  --rdp-accent-background-color: var(--info-soft);
+  --rdp-range_middle-background-color: var(--info-soft);
+  --rdp-range_middle-color: var(--text);
+  --rdp-range_start-date-background-color: var(--action-primary);
+  --rdp-range_end-date-background-color: var(--action-primary);
+  --rdp-range_start-color: var(--action-primary-fg);
+  --rdp-range_end-color: var(--action-primary-fg);
+  --rdp-today-color: var(--link-text);
+  --rdp-day-height: var(--control-h);
+  --rdp-day-width: var(--control-h);
+  --rdp-day_button-height: calc(var(--control-h) - 2px);
+  --rdp-day_button-width: calc(var(--control-h) - 2px);
+  --rdp-day_button-border: 1px solid transparent;
+  --rdp-day_button-border-radius: var(--radius-sm);
+  --rdp-selected-border: 1px solid var(--action-primary);
+  --rdp-disabled-opacity: 1;
+  --rdp-outside-opacity: 1;
+  --rdp-nav-height: var(--space-10);
+  --rdp-nav_button-height: var(--control-h);
+  --rdp-nav_button-width: var(--control-h);
+  --rdp-weekday-opacity: 1;
+  color: var(--text);
+}
+
+.ui-datepicker__calendar .rdp-month_caption {
+  font-size: var(--font-size-base);
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+}
+
+.ui-datepicker__calendar .rdp-weekday {
+  font-size: var(--font-size-xs);
+  font-weight: var(--fw-medium);
+  color: var(--text-muted-strong);
+}
+
+.ui-datepicker__calendar .rdp-day_button {
+  color: var(--text);
+}
+
+.ui-datepicker__calendar .rdp-day_button:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 1px;
+}
+
+/* Today: link-coloured border while not selected. */
+.ui-datepicker__calendar
+  .rdp-today:not(.rdp-outside):not(.rdp-selected)
+  .rdp-day_button {
+  border-color: var(--link-text);
+}
+
+/* Days outside the displayed month. */
+.ui-datepicker__calendar .rdp-outside {
+  color: var(--text-muted);
+}
+
+/* Selected day — brand green with white foreground. */
+.ui-datepicker__calendar .rdp-selected {
+  font-size: var(--font-size-base);
+  font-weight: var(--fw-semibold);
+}
+
+.ui-datepicker__calendar .rdp-selected .rdp-day_button {
+  background: var(--action-primary);
+  border-color: var(--action-primary);
+  color: var(--action-primary-fg);
+}
+
+.ui-datepicker__calendar .rdp-range_middle {
+  background: var(--info-soft);
+  color: var(--text);
+}
+
+/* Disabled days. */
+.ui-datepicker__calendar .rdp-disabled .rdp-day_button,
+.ui-datepicker__calendar .rdp-disabled {
+  color: var(--text-disabled);
+}
+
+.ui-datepicker__calendar .rdp-day:not(.rdp-selected) .rdp-day_button:hover:not(:disabled) {
+  background: var(--surface-alt);
+}
+
+.ui-datepicker__nav {
+  color: var(--text-muted-strong);
+}

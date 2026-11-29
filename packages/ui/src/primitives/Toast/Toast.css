@@ -1,0 +1,131 @@
+/*
+ * Toast — sonner region themed with tokens (BR-02/BR-03/BR-20/BR-21).
+ * Sonner injects its base stylesheet at runtime, so every override below is
+ * scoped with enough specificity to win regardless of stylesheet order.
+ */
+
+.ui-toast-viewport[data-sonner-toaster] {
+  z-index: var(--z-toast);
+  font-family: var(--font);
+  font-size: var(--font-size-base);
+}
+
+.ui-toast[data-sonner-toast] {
+  --normal-bg: var(--surface-overlay);
+  --normal-text: var(--text);
+  --normal-border: var(--border);
+  --border-radius: var(--radius);
+  transition:
+    transform var(--motion-base) var(--ease-standard),
+    opacity var(--motion-base) var(--ease-standard),
+    height var(--motion-base) var(--ease-standard),
+    box-shadow var(--motion-fast) var(--ease-standard);
+}
+
+.ui-toast[data-sonner-toast][data-styled="true"] {
+  padding: var(--space-4);
+  gap: var(--space-2);
+  font-size: var(--font-size-base);
+  line-height: var(--leading-normal);
+  box-shadow: var(--shadow-overlay);
+  border-left-width: 3px;
+}
+
+.ui-toast[data-sonner-toast] > * {
+  transition: opacity var(--motion-base) var(--ease-standard);
+}
+
+/* Tone accent bars — decoration only; state is also carried by icon + text. */
+.ui-toast[data-sonner-toast][data-type="success"] {
+  border-left-color: var(--success);
+}
+
+.ui-toast[data-sonner-toast][data-type="error"] {
+  border-left-color: var(--danger);
+}
+
+.ui-toast[data-sonner-toast][data-type="warning"] {
+  border-left-color: var(--warning);
+}
+
+.ui-toast[data-sonner-toast][data-type="info"] {
+  border-left-color: var(--info);
+}
+
+.ui-toast[data-sonner-toast][data-type="loading"] {
+  border-left-color: var(--text-muted-strong);
+  color: var(--text-muted-strong);
+}
+
+/* Icon chip 20px inside sonner's [data-icon] slot. */
+.ui-toast[data-sonner-toast][data-styled="true"] [data-icon] {
+  width: 20px;
+  height: 20px;
+  margin-inline: 0 var(--space-2);
+}
+
+.ui-toast__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-full);
+}
+
+.ui-toast__icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.ui-toast__icon--success {
+  background: var(--success-soft);
+  color: var(--success-on-soft);
+}
+
+.ui-toast__icon--danger {
+  background: var(--danger-soft);
+  color: var(--danger-on-soft);
+}
+
+.ui-toast__icon--warning {
+  background: var(--warning-soft);
+  color: var(--warning-on-soft);
+}
+
+.ui-toast__icon--info {
+  background: var(--info-soft);
+  color: var(--info-on-soft);
+}
+
+.ui-toast__icon--loading {
+  background: var(--surface-alt);
+}
+
+/* Description stays secondary (AA: --text-muted-strong). */
+.ui-toast[data-sonner-toast][data-styled="true"] [data-description] {
+  color: var(--text-muted-strong);
+}
+
+/* Close button — token colours + ring. */
+.ui-toast[data-sonner-toast][data-styled="true"] [data-close-button] {
+  color: var(--text-muted-strong);
+  background: var(--surface-overlay);
+  border-color: var(--border-strong);
+}
+
+.ui-toast[data-sonner-toast][data-styled="true"] [data-close-button]:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.ui-toast-viewport .ui-toast[data-sonner-toast][data-styled="true"] [data-close-button]:hover {
+  background: var(--surface-alt);
+  border-color: var(--border);
+}
+
+.ui-toast[data-sonner-toast]:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-overlay), var(--focus-ring);
+}
