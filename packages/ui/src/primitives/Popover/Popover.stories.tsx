@@ -21,6 +21,7 @@ const meta = {
     side: "bottom",
     align: "start",
     modal: false,
+    "aria-label": "Bộ lọc nhanh",
   },
   argTypes: {
     side: { control: "select", options: ["top", "right", "bottom", "left"] },
@@ -80,6 +81,7 @@ function Sample({ modal = false }: { modal?: boolean }) {
   return (
     <Popover
       modal={modal}
+      aria-label="Bộ lọc nhanh"
       trigger={<Button variant="secondary">Mở bộ lọc</Button>}
     >
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>

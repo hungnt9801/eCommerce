@@ -288,10 +288,16 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
                   {labels.error}
                 </div>
               ) : null}
-              {!loading && !error ? (
-                <>
-                  <CommandList className="ui-combobox__list">
-                    {items.map((item) => {
+              {/* Keep the listbox mounted while loading/error: `CommandInput`
+                  always points `aria-controls` at its id, so unmounting it
+                  leaves a dangling id (axe `aria-valid-attr-value`). `hidden`
+                  makes it 0-pixel; options are simply not rendered. */}
+              <CommandList
+                className="ui-combobox__list"
+                hidden={loading || error}
+              >
+                {!loading && !error
+                  ? items.map((item) => {
                       const selected = selectedValues.includes(item.value);
                       return (
                         <CommandItem
@@ -311,12 +317,13 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
                           {selected ? <CheckIcon /> : null}
                         </CommandItem>
                       );
-                    })}
-                  </CommandList>
-                  <CommandEmpty className="ui-combobox__empty">
-                    {labels.empty}
-                  </CommandEmpty>
-                </>
+                    })
+                  : null}
+              </CommandList>
+              {!loading && !error ? (
+                <CommandEmpty className="ui-combobox__empty">
+                  {labels.empty}
+                </CommandEmpty>
               ) : null}
             </Command>
           </Popover>

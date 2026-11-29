@@ -13,6 +13,12 @@ const items: MenuItem[] = [
   { type: "item", label: "Huỷ đơn", destructive: true },
 ];
 
+// a11y note (A-08, P2): the menu follows the Radix modal menu model required by
+// BR-09 — content outside the open menu gets `aria-hidden` and the focus trap
+// keeps focus inside. A static axe scan still sees those outside focusables as
+// `aria-hidden-focus`; that is expected for this pattern, not a missing trap.
+// Do not set `modal={false}` here (it would drop the trap).
+
 const meta = {
   title: "Primitives/DropdownMenu",
   component: DropdownMenu,
