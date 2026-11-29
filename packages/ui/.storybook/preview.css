@@ -1,0 +1,11 @@
+/*
+ * Nền `body` của Storybook (S1 — `D-356`, `04-primitive` §3.1).
+ * CSS thuần, không Tailwind: để Storybook trùng app (`globals.css:16-22`)
+ * và không rơi về `Times New Roman`. Font Inter do `@fontsource` nạp ở `preview.tsx`.
+ */
+body {
+  font-family: var(--font);
+  font-size: var(--font-size-base);
+  color: var(--text);
+  background: var(--surface);
+}
