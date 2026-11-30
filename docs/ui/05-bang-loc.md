@@ -516,7 +516,9 @@ nút `labels.clearFilters` khi do lọc; error có `labels.retry`.
   đồng thời). Cao dòng `--control-h` (36/32); indent mỗi cấp `--space-4`; hover `--surface-row-hover`; chọn
   `--primary-soft` + chữ `--text` (15.69) / tối 11.33; focus outline 2px.
 - `TreeSelect`: trigger `Button variant="secondary"` hiện tóm tắt (`labels.summary(n)` "3 danh mục") hoặc `labels.placeholder`
-  ("Chọn danh mục"); mở `Popover` chứa `TreeView` + footer `Xoá`/`Xong`; focus trap + Esc trả focus; tìm kiếm khi `searchable`.
+  ("Chọn danh mục"); mở `Popover` chứa `TreeView` + footer `Xoá`/`Xong` (`labels.clear`/`labels.confirm`) + ô tìm khi `searchable`
+  (`labels.search`). Popover **đưa focus vào**; **mặc định `modal=false`** (`Tab` đi tự nhiên, `Esc` đóng, **trả focus** về
+  trigger); caller bật `modal=true` thì trap `Tab/Shift+Tab` (khớp §4.1/§4.5).
 - Dữ liệu qua props (`nodes`, `loadChildren` async do caller) — **không** gọi API; nút expand khi `children` chưa nạp hiện
   `Spinner` nhỏ + `aria-busy`.
 - `loading` (skeleton 3 dòng) · `empty` `labels.empty` · `error` `role=alert` + retry; 3 trạng thái **khác** nhau.
@@ -701,12 +703,12 @@ do app truyền (không phải mặc định trong gói); khoá `messages` theo 
 | `PageTabs` | `nav` "Tab trang"/"Page tabs" · (nhãn tab do app cấp trong `items[].label`) |
 | `BulkActionBar` | `selected(n)` "Đã chọn {n}"/"{n} selected" · `selectedRegion` "Thao tác hàng loạt"/"Bulk actions" · `clear` "Bỏ chọn"/"Clear" · `running` "Đang xử lý…"/"Processing…" · `success(n)` "{n} thành công" · `skipped(n)` "{n} bỏ qua" · `failed(n)` "{n} lỗi" · `actionsMenu` "Thao tác"/"Actions" (nhãn trigger `DropdownMenu` hành động phụ, §3.6; **bổ sung U45-2**) |
 | `ColumnChooser` | `title` "Ẩn/hiện cột"/"Show/hide columns" · `reset` "Đặt lại"/"Reset" · `search` "Tìm cột"/"Find column" · `pinnedHint` "Cột ghim không ẩn được"/"Pinned columns cannot be hidden" |
-| `EditableGrid` | `addRow` "Thêm dòng"/"Add row" · `deleteRow(n)` "Xoá dòng {n}" · `cell(col,row)` "{col}, dòng {row}" · `cellInvalid` "Giá trị không hợp lệ"/"Invalid value" · `totalRow` "Tổng"/"Total" · `minRowsHint` "Phải còn ít nhất {n} dòng" |
+| `EditableGrid` | `caption` "Danh sách dòng hàng"/"Line items" · `rowNumber` "STT"/"No." · `actions` "Thao tác"/"Actions" · `addRow` "Thêm dòng"/"Add row" · `deleteRow(n)` "Xoá dòng {n}" · `cell(col,row)` "{col}, dòng {row}" · `cellInvalid` "Giá trị không hợp lệ"/"Invalid value" · `totalRow` "Tổng"/"Total" · `minRowsHint(n)` "Phải còn ít nhất {n} dòng" · `loading` "Đang tải…"/"Loading…" · `error` "Có lỗi xảy ra"/"Something went wrong" · `retry` "Thử lại"/"Retry" (khớp `EditableGridLabels` ở `EditableGrid.tsx`; **bổ sung U45-2b**) |
 | `DetailLayout` | (không có nhãn — khung) |
-| `StatCard` | `comparePeriod` "so với kỳ trước"/"vs previous period" · `up`/`down`/`flat` "tăng"/"giảm"/"không đổi" · `sparklineAlt` "Xu hướng {n} ngày"/"Trend over {n} days" |
+| `StatCard` | `comparePeriod` "so với kỳ trước"/"vs previous period" · `up`/`down`/`flat` "tăng"/"giảm"/"không đổi" · `sparklineAlt` "Xu hướng {n} ngày"/"Trend over {n} days" · `error` "Không tải được chỉ số"/"Could not load metric" (khớp `StatCardLabels` ở `StatCard.tsx`; **bổ sung U45-2b**) |
 | `ExportButton` | `export` "Xuất dữ liệu"/"Export" · `exporting` "Đang xuất…"/"Exporting…" · `empty` "Không có dữ liệu để xuất"/"Nothing to export" · `scopeHint(n)` "Chỉ xuất {n} dòng đang tải" · `error` "Không xuất được tệp"/"Export failed" |
-| `Timeline` | `empty` "Chưa có hoạt động"/"No activity" · `loadMore` "Xem thêm"/"Load more" · `retry` "Thử lại"/"Retry" · `tone(info/success/warning/danger)` "Thông tin/Hoàn tất/Cảnh báo/Lỗi" |
-| `TreeView`/`TreeSelect` | `expand(name)` "Mở rộng {name}" · `collapse(name)` "Thu gọn {name}" · `placeholder` "Chọn danh mục"/"Select category" · `summary(n)` "{n} mục đã chọn" · `clear` "Xoá"/"Clear" · `loading`/`empty`/`error`/`retry` như `DataTable` |
+| `Timeline` | `empty` "Chưa có hoạt động"/"No activity" · `loadMore` "Xem thêm"/"Load more" · `loading` "Đang tải…"/"Loading…" · `error` "Có lỗi xảy ra"/"Something went wrong" · `retry` "Thử lại"/"Retry" · `tone(info/success/warning/danger)` "Thông tin/Hoàn tất/Cảnh báo/Lỗi" (khớp `TimelineLabels` ở `Timeline.tsx`; **bổ sung U45-2b**) |
+| `TreeView`/`TreeSelect` | `expand(name)` "Mở rộng {name}" · `collapse(name)` "Thu gọn {name}" · `placeholder` "Chọn danh mục"/"Select category" · `summary(n)` "{n} mục đã chọn" · `clear` "Xoá"/"Clear" · `confirm` "Xong"/"Done" · `search` "Tìm kiếm"/"Search" · `loading`/`empty`/`error`/`retry` như `DataTable` (khớp `TreeViewLabels`/`TreeSelectLabels` ở `TreeView.tsx`/`TreeSelect.tsx`; **bổ sung U45-2b**) |
 
 ### 5.2 Thông điệp rỗng / lỗi
 
@@ -729,8 +731,11 @@ do app truyền (không phải mặc định trong gói); khoá `messages` theo 
 | Phần trăm | `12,5%` | `12.5%` | delta KPI, %VAT |
 | Tệp CSV | giá trị **thô** | giá trị thô | tiền không ký hiệu, ngày `dd/MM/YYYY`, số lượng 3 lẻ; tên tệp ngày `YYYY-MM-DD` |
 
-- Dùng `packages/ui/src/lib/format.ts` (`int/amount/qty/money/dateTime/dateOnly`) — pattern **nhận hàm** `format` qua props hoặc
+- Dùng `packages/ui/src/lib/format.ts` (`int/amount/qty/money/dateTime/dateOnly/dateTimeDMY/timeOnly/dateStamp`) — pattern **nhận hàm** `format` qua props hoặc
   gọi hàm thuần đã export; **không** tự viết `toLocaleString` rải rác (P-15).
+- `dateTimeDMY` (`dd/MM/YYYY HH:mm`) là hàm cho timeline/audit (§3.13); `timeOnly` (`HH:mm`) và `dateStamp` (`YYYY-MM-DD`) dùng
+  cho tên tệp. ⚠️ `dateTime()` hiện ra **giờ trước** ("14:20 04/11/2026", do `Intl` vi-VN) là **lệch** §3.13/§5.3
+  (`dd/MM/YYYY HH:mm`) — sẽ thống nhất ở **WP-47**, **không** sửa trong WP-45.
 - `vi` giữ **dấu chấm** nghìn (0 pixel, `03` BR-06); Nhanh dùng dấu phẩy `150,000` — câu mở Q1 của `WP-43`, **không** đổi ở đây.
 - Nhãn `vi` nguyên văn khi chuyển màn (BR-09 của `03`); `en` phủ 100% khoá (BR-03/04 của `03`).
 
@@ -891,16 +896,17 @@ type ColumnDef<T> = {
 | Prop | Kiểu | Mặc định | Ghi chú |
 |---|---|---|---|
 | `rows` | `T[]` | — | |
-| `columns` | `{ key; header; type: "text"\|"number"\|"money"\|"quantity"\|"custom"; numeric?; width?; renderCell?; formatCell?; parse?; readOnly? }[]` | — | |
+| `columns` | `{ key; header; type: "text"\|"number"\|"money"\|"quantity"\|"custom"; numeric?; width?; readOnly?; formatCell?; renderCell?; invalid? }[]` | — | `invalid?(value, row)` ⇒ `aria-invalid` + `labels.cellInvalid` |
 | `lineKey` | `(row: T) => string` | — | focus ổn định |
 | `onChange` | `(rowKey, columnKey, rawValue: string) => void` | — | giá trị **chuỗi** |
 | `onAddRow` / `onDeleteRow` | `() => void` / `(rowKey) => void` | — | |
+| `rowLabel` | `(row: T, rowNumber: number) => string` | — | tên dòng dùng trong nhãn ô (`labels.cell(col,row)`); mặc định **số dòng 1-based** **(bổ sung U45-2b)** |
 | `minRows` | `number` | `1` | |
 | `totals` | `Record<string, ReactNode>` | — | caller tính; pattern chỉ hiện |
 | `readOnly` | `boolean` | `false` | |
 | `enterCreatesRow` | `boolean` | `true` | Enter ở dòng cuối |
-| `loading` / `error` / `onRetry` | — | — | |
-| `labels` | `EditableGridLabels` | — | **bắt buộc** |
+| `loading` / `error` / `onRetry` | `boolean` / `ReactNode` / `() => void` | — | 3 trạng thái |
+| `labels` | `EditableGridLabels` | — | **bắt buộc — mọi khoá**: `caption` · `rowNumber` · `actions` · `addRow` · `deleteRow(n)` · `cell(col,row)` · `cellInvalid` · `totalRow` · `minRowsHint(n)` · `loading` · `error` · `retry` |
 
 ### 6.8 `DetailLayout`
 
@@ -920,19 +926,24 @@ type ColumnDef<T> = {
 | `href` | `string` | — |
 | `sparkline` | `{ points: number[]; alt?: string }` | — |
 | `loading` / `error` | `boolean` | `false` |
-| `labels` | `StatCardLabels` | **bắt buộc** khi có `delta`/`sparkline` |
+| `labels` | `StatCardLabels` | **bắt buộc ở mọi instance** — mọi khoá: `comparePeriod` · `up` · `down` · `flat` · `sparklineAlt(days)` · `error` |
 
 ### 6.10 `ExportButton`
 
-| Prop | Kiểu | Mặc định |
-|---|---|---|
-| `columns` | `{ key; label; csvValue: (row) => string }[]` | — |
-| `rows` | `unknown[]` | — |
-| `scope` | `"filtered" \| "selection"` | `"filtered"` |
-| `filename` | `string` | `<screenSlug>-YYYY-MM-DD.csv` |
-| `onExport` | `(payload) => void` | — | nếu app muốn tự tải |
-| `disabled` | `boolean` | `rows.length === 0` |
-| `labels` | `ExportButtonLabels` | **bắt buộc** |
+`onExport` nhận `ExportPayload<Row> = { blob: Blob; filename: string; csv: string; rows: Row[] }` (kiểu ở `ExportButton.tsx`).
+
+| Prop | Kiểu | Mặc định | Ghi chú |
+|---|---|---|---|
+| `columns` | `{ key; label; csvValue: (row) => string }[]` | — | — |
+| `rows` | `Row[]` | — | dòng cho `scope="filtered"` |
+| `selectedRows` | `Row[]` | — | dòng cho `scope="selection"`; rỗng ⇒ không có lựa chọn (nút disabled) |
+| `scope` | `"filtered" \| "selection"` | `"filtered"` | — |
+| `total` | `number` | — | tổng kết quả **toàn tập**; `total > rows.length` ⇒ hiện `labels.scopeHint(rows.length)` (chỉ `scope="filtered"` và còn dòng) |
+| `filename` | `string` | `<screenSlug>-YYYY-MM-DD.csv` | **ưu tiên** `filename` khi truyền; ngày theo `Asia/Ho_Chi_Minh` |
+| `screenSlug` | `string` | `"export"` | slug ASCII cho tên tệp mặc định |
+| `onExport` | `(payload: ExportPayload<Row>) => void` | — | payload `{ blob; filename; csv; rows }`; không truyền ⇒ pattern tự tải Blob |
+| `disabled` | `boolean` | `rows.length === 0` | — |
+| `labels` | `ExportButtonLabels` | **bắt buộc** | — |
 
 ### 6.11 `Timeline`
 
@@ -945,22 +956,25 @@ type ColumnDef<T> = {
 
 ### 6.12 `TreeView` / `TreeSelect`
 
-| Prop (`TreeView`) | Kiểu | Mặc định |
-|---|---|---|
-| `nodes` | `TreeNode[]` (`{ id; label; children?; disabled? }`) | — |
-| `selectionMode` | `"none" \| "single" \| "multiple"` | `"single"` |
-| `selected` / `onSelectionChange` | `string[]` / `(ids) => void` | — |
-| `expanded` / `defaultExpanded` / `onExpandedChange` | `string[]` / — | mở hết cấp 1 |
-| `checkable` | `boolean` | `false` |
+| Prop (`TreeView`) | Kiểu | Mặc định | Ghi chú |
+|---|---|---|---|
+| `nodes` | `TreeNode[]` (`{ id; label; children?; disabled?; hasChildren? }`) | — | — |
+| `selectionMode` | `"none" \| "single" \| "multiple"` | `"single"` | — |
+| `selected` / `onSelectionChange` | `string[]` / `(ids) => void` | — | — |
+| `expanded` / `defaultExpanded` / `onExpandedChange` | `string[]` / — | mở hết cấp 1 | — |
+| `checkable` | `boolean` | `false` | — |
 | `loadChildren` | `(id) => Promise<TreeNode[]>` | — | async do caller |
-| `labels` | `TreeLabels` | **bắt buộc** |
+| `labels` | `TreeViewLabels` | **bắt buộc** | `expand(name)` · `collapse(name)` · `loading` · `empty` · `error` · `retry` **(bổ sung U45-2b)** |
 
-| Prop (`TreeSelect`) | Kiểu | Mặc định |
-|---|---|---|
-| (kế thừa `TreeView`) + `value` / `onChange` | `string[]` / `(ids) => void` | — |
-| `summaryLimit` | `number` | `2` (quá ⇒ "3 mục đã chọn") |
-| `searchable` | `boolean` | `false` |
-| `labels.placeholder` | `string` | **bắt buộc** |
+`TreeNode.hasChildren?: boolean` là gợi ý async: node **chưa có** `children` nhưng vẫn hiện nút mở, con nạp qua `loadChildren`.
+
+| Prop (`TreeSelect`) | Kiểu | Mặc định | Ghi chú |
+|---|---|---|---|
+| (kế thừa `TreeView`) + `value` / `onChange` | `string[]` / `(ids) => void` | — | — |
+| `summaryLimit` | `number` | `2` | quá ⇒ "3 mục đã chọn" |
+| `searchable` | `boolean` | `false` | — |
+| `modal` | `boolean` | `false` | `false` ⇒ `Tab` đi tự nhiên, `Esc` đóng; `true` ⇒ trap `Tab/Shift+Tab`; mọi trường hợp trả focus về trigger **(bổ sung U45-2b)** |
+| `labels` | `TreeSelectLabels` | **bắt buộc** | `TreeViewLabels` + `placeholder` · `summary(n)` · `clear` · `confirm` · `search` **(bổ sung U45-2b)** |
 
 ### 6.13 Mẫu trang
 
@@ -1042,30 +1056,34 @@ const t = useTranslations("product.list");
 **Route `apps/admin-web`: 0 ảnh.** `WP-45` không chuyển màn; các route `product/item`, `inventory/bill`, `order/manage`… vẫn chạy
 `.nh-*` tới `WP-47`. Khác biệt ảnh route ngoài danh sách này ⇒ **đỏ**.
 
-**Storybook: story MỚI** (chụp baseline ở `U45-3`; mỗi story có sáng, tối, compact qua toolbar trừ khi ghi khác):
+**Storybook: story chuẩn** (chụp baseline ở `U45-3`). Theme sáng/tối và mật độ compact đổi bằng **toolbar Storybook** trên cùng
+một story — **không** tạo story riêng "Tối"/"AllStates" cho baseline:
 
-| # | Story (folder/story) | Lý do |
-|---|---|---|
-| 1 | `Patterns/DataTable/Default` | pattern mới |
-| 2 | `Patterns/DataTable/Grouped` | chế độ nhóm (A-16) |
-| 3 | `Patterns/DataTable/1000Rows` | virtual (BR-08) |
-| 4 | `Patterns/DataTable/Loading`, `Empty`, `EmptyFiltered`, `Error` | 3 trạng thái (BR-09) |
-| 5 | `Patterns/DataTable/Pinned`, `Compact`, `Selected` | cột ghim/dòng chọn/mật độ |
-| 6 | `Patterns/Pagination/Default` | pattern mới |
-| 7 | `Patterns/FilterBar/Default`, `SavedFilters` | pattern mới |
-| 8 | `Patterns/PageHeader/Default` | pattern mới |
-| 9 | `Patterns/PageTabs/Badges` | tab + badge (A-09) |
-| 10 | `Patterns/BulkActionBar/Default`, `Running`, `Result` | hành động hàng loạt |
-| 11 | `Patterns/ColumnChooser/Default` | ẩn/hiện cột |
-| 12 | `Patterns/EditableGrid/Default`, `ReadOnly`, `Invalid` | A-04/A-05 |
-| 13 | `Patterns/DetailLayout/Default`, `Narrow` | P-12 |
-| 14 | `Patterns/StatCard/Default`, `Delta`, `Sparkline`, `Loading` | P-11 |
-| 15 | `Patterns/ExportButton/Default` | P-08 |
-| 16 | `Patterns/Timeline/Default`, `Empty`, `Error` | pattern mới |
-| 17 | `Patterns/TreeView/Default`, `MultiSelect`; `Patterns/TreeSelect/Default` | bàn phím cây |
-| 18 | `Templates/CRUD/DanhSach/20Rows`, `1000Rows`, `Loading`, `Empty`, `EmptyFiltered`, `Error` | mẫu danh sách |
-| 19 | `Templates/ChiTiet/DonHang`, `PhieuKho`, `Loading`, `Error` | mẫu chi tiết |
+| Nhóm | Story chuẩn |
+|---|---|
+| `Patterns/DataTable` | `Default`, `Grouped`, `20Rows`, `1000Rows`, `Loading`, `Empty`, `EmptyFiltered`, `Error`, `Pinned`, `Compact`, `Selected` |
+| `Patterns/Pagination` | `Default` |
+| `Patterns/FilterBar` | `Default`, `SavedFilters` |
+| `Patterns/PageHeader` | `Default` |
+| `Patterns/PageTabs` | `Badges` |
+| `Patterns/BulkActionBar` | `Default`, `Running`, `Result` |
+| `Patterns/ColumnChooser` | `Default` |
+| `Patterns/EditableGrid` | `Default`, `ReadOnly`, `Invalid` |
+| `Patterns/DetailLayout` | `Default`, `Narrow` |
+| `Patterns/StatCard` | `Default`, `Delta`, `Sparkline`, `Loading` |
+| `Patterns/ExportButton` | `Default` |
+| `Patterns/Timeline` | `Default`, `Empty`, `Error` |
+| `Patterns/TreeView` | `Default`, `MultiSelect` |
+| `Patterns/TreeSelect` | `Default` |
+| `Templates/CRUD/DanhSach` | `20Rows`, `1000Rows`, `Loading`, `Empty`, `EmptyFiltered`, `Error` |
+| `Templates/ChiTiet` | `DonHang`, `PhieuKho`, `Loading`, `Error` |
 
+- **Ánh xạ tên code hiện tại** (để `qa` không đếm nhầm `data-testid`): `Default` = export `MacDinh` (tên "Mặc định (sáng)" ở
+  `DataTable`/`FilterBar`/`PageTabs`/`BulkActionBar`/`ColumnChooser`/`Pagination`); `SavedFilters` = export `DaLuu` ("Có bộ lọc
+  đã lưu") của `FilterBar`; `Badges` = export `MacDinh` của `PageTabs`. `DataTable/Selected` **chưa có** trong code ở mốc N146
+  (`U45-2b` còn đang dựng) — `ds` bổ sung khi chốt `U45-2b`.
+- Story `Tối`/`Compact`/`AllStates` đang có trong code **không** là mục baseline riêng: theme/mật độ chụp qua toolbar trên story
+  chuẩn ở trên.
 - **Story cũ: 0 đổi** (không sửa `Table`/`Card`/`DescriptionList`/`Tabs`/`Dialog`; chỉ **dùng lại**).
 - Ảnh token/semantic: 0 đổi.
 - Mọi khác biệt ngoài danh sách trên ⇒ `qa` coi **đỏ**; `U45-3` cập nhật baseline **chỉ** cho story trong bảng này.
