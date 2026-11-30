@@ -7,7 +7,7 @@
   "nhanhGoc": "tich-hop/gd3",
   "refs": "D-327",
   "ghiChu": "Chuỗi nền tảng UI (D-327): mỗi WP một nhánh cắt từ đỉnh tich-hop/ui; hàng loai=ui chạy theo .claude/skills/ui-pipeline; dong-wp đẩy fast-forward vào tich-hop/ui (M3); PR xếp chồng mở một lần cuối chuỗi (WP đầu → tich-hop/gd3).",
-  "capNhat": "2026-12-01T02:08:34+07:00",
+  "capNhat": "2026-12-01T03:48:27+07:00",
   "rows": [
     {
       "id": "U41-1",
@@ -608,15 +608,17 @@
       "dependsOn": [
         "U45-2"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N146"
+      ],
       "nhanh": "feat/ui-wp45-bang-loc",
       "buoc": "U2 dựng",
-      "evidence": null,
-      "ghiChu": "Rà soát toàn bộ thành phần UI 29/11/2026 (người yêu cầu)",
-      "handover": null,
-      "batDau": null,
-      "xongLuc": null
+      "evidence": "ui test 487/487 (58 tep, +95); typecheck 0; lint 0e/12w; build-storybook 0 (2 template); gen:api 0 drift; i18n 78=78; contrast 28/28+14/14; kiem-tat-ca exit 0 14/14 432.9s (worktree sach @0627cb9); kiem-link PASS; BR greps 0; commits 35227fd/fd129ac/f80fc68/0627cb9; decider 10 cau TIEN_LE (khong D)",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n146.md",
+      "batDau": "2026-12-01T02:10:20+07:00",
+      "xongLuc": "2026-12-01T03:48:27+07:00"
     },
     {
       "id": "U45-3",
