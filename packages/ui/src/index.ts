@@ -260,3 +260,17 @@ export {
   type PageTabsProps,
   type PageTabsRenderProps,
 } from "./patterns/PageTabs/PageTabs";
+export {
+  BulkActionBar,
+  type BulkAction,
+  type BulkActionBarLabels,
+  type BulkActionBarProps,
+  type BulkActionBarResult,
+  type BulkActionConfirm,
+} from "./patterns/BulkActionBar/BulkActionBar";
+export {
+  ColumnChooser,
+  type ColumnChooserColumn,
+  type ColumnChooserLabels,
+  type ColumnChooserProps,
+} from "./patterns/ColumnChooser/ColumnChooser";

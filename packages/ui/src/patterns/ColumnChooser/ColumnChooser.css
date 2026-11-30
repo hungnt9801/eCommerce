@@ -1,0 +1,69 @@
+/* ColumnChooser — controlled show/hide popover (BR-04/BR-15). Tokens only. */
+
+.ui-column-chooser {
+  display: inline-flex;
+  flex: none;
+}
+
+.ui-column-chooser__panel {
+  display: flex;
+  flex-direction: column;
+  width: 240px;
+  max-width: min(240px, calc(100vw - var(--space-8)));
+  font-family: var(--font);
+  font-size: var(--font-size-sm);
+  color: var(--text);
+}
+
+.ui-column-chooser__search {
+  width: 100%;
+  margin-bottom: var(--space-2);
+}
+
+.ui-column-chooser__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-height: 320px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.ui-column-chooser__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.ui-column-chooser__label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-sm);
+  color: var(--text);
+}
+
+.ui-column-chooser__lock {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-muted-strong);
+}
+
+.ui-column-chooser__hint {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-xs);
+  color: var(--text-muted-strong);
+}
+
+.ui-column-chooser__footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}
