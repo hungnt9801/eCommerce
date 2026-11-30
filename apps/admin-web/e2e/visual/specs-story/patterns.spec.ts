@@ -29,12 +29,28 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import zlib from "node:zlib";
 import { expect, test, type Page } from "@playwright/test";
 import { duongAxe, tomTatAxe, type MucAxe } from "../support/axe";
 
 const RUN_DIR = path.resolve(__dirname, "..", ".run");
 const TEP_AXE = path.join(RUN_DIR, "axe-story-patterns-summary.json");
 const TEP_PIXEL = path.join(RUN_DIR, "pixel-story-patterns-summary.json");
+const TEP_PERF = path.join(RUN_DIR, "perf-story-patterns-summary.json");
+const TEP_CHUNK = path.join(RUN_DIR, "chunk-story-patterns-summary.json");
+/** Storybook build tĩnh — dùng cho BR-29 (tên chunk + byte) và kiểm request chunk lazy. */
+const THU_MUC_ASSETS = path.resolve(
+  __dirname,
+  "..",
+  "..",
+  "..",
+  "..",
+  "..",
+  "packages",
+  "ui",
+  "storybook-static",
+  "assets",
+);
 
 /** Thời điểm cố định cho mọi story có ngày giờ (Timeline/ChiTiet…) — ảnh tất định. */
 const THOI_DIEM_CO_DINH = new Date("2026-11-15T10:00:00+07:00");
@@ -236,23 +252,57 @@ for (const s of STORIES) {
       await moStory(page, s.id, theme, "comfortable", s.goc);
       const { dem, viol } = await quetAxe(page);
       ketQuaAxe.push({ ten: slug(s.id), id: s.id, theme, dem, viol });
+
+      // `D-360` ⑥ — 2 story 1000Rows có container cuộn có `tabIndex=0`:
+      // 0 serious/critical và đặc biệt 0 `scrollable-region-focusable`.
+      if (s.id.endsWith("rows-1000")) {
+        const nghiemTrong = viol.filter(
+          (v) => v.impact === "serious" || v.impact === "critical",
+        );
+        expect(
+          nghiemTrong,
+          `${s.id}/${theme}: 0 serious/critical (D-360 ⑥)`,
+        ).toEqual([]);
+        expect(
+          viol.filter((v) => v.id === "scrollable-region-focusable"),
+          `${s.id}/${theme}: 0 scrollable-region-focusable (vùng cuộn có tabIndex)`,
+        ).toEqual([]);
+      }
     }
   });
 }
 
 // ─────────────────────────── ③ Đo pixel thật (real browser) ───────────────────────────
+type VirtualDo = {
+  scrollMaxHeight: string;
+  overflowY: string;
+  tabIndex: string | null;
+  clientHeight: number;
+  scrollHeight: number;
+  ariaRowcount: number;
+  renderedRows: number;
+  spacerRows: number;
+  firstRowIndex: number;
+  allRenderedRowsHaveRowindex: boolean;
+};
+
 type DoPixel = {
   rowHeight: { comfortable: number; compact: number };
   cellPadding: {
     comfortable: { py: number; px: number };
     compact: { py: number; px: number };
   };
-  virtual: {
-    ariaRowcount: number;
-    renderedRows: number;
-    firstRowIndex: number;
-    allRenderedRowsHaveRowindex: boolean;
+  virtual: Record<string, VirtualDo>;
+  pinned: {
+    scrollWidth: number;
+    clientWidth: number;
+    scrollLeft: number;
+    leftXBefore: number;
+    leftXAfter: number;
+    rightXBefore: number;
+    rightXAfter: number;
   };
+  rail: Record<string, number>;
   narrow: Record<
     string,
     { scrollWidth: number; clientWidth: number; docScrollWidth: number; docClientWidth: number }
@@ -315,8 +365,334 @@ test("do pixel · DataTable cao dòng 52/40 + padding ô 8/20 (BR-07)", async ({
   doPixel.cellPadding = { comfortable: padComfort, compact: padCompact };
 });
 
-test("do pixel · 1000Rows aria-rowcount + aria-rowindex (BR-08)", async ({ page }) => {
+/**
+ * **BR-08 + `D-360` ⑥** — 2 story `1000Rows` có container cuộn giới hạn (`maxHeight="70vh"`):
+ * - render **< 1000** `tr` dữ liệu (cửa sổ ảo hoá thật);
+ * - có **≥ 1** `tr[aria-hidden="true"]` đệm;
+ * - `aria-rowcount` = **1001**; dòng dữ liệu đầu tiên `aria-rowindex` = **2**, liên tiếp 1-based;
+ * - container có `max-height:70vh` + `overflow-y:auto` + `tabindex="0"` (WCAG 2.1.1).
+ * Đột biến bỏ `maxHeight`/`aria-rowcount`/`aria-rowindex` phải làm ca này ĐỎ (`mustBeRedWhenViolated`).
+ */
+const VIRTUAL_IDS = [
+  "patterns-datatable--rows-1000",
+  "templates-crud-danhsach--rows-1000",
+] as const;
+
+for (const id of VIRTUAL_IDS) {
+  test(`do pixel · 1000Rows cửa sổ ảo hoá + aria (BR-08/D-360) · ${id}`, async ({ page }) => {
+    await page.clock.setFixedTime(THOI_DIEM_CO_DINH);
+    await moStory(page, id, "light", "comfortable", storyById(id).goc);
+
+    const scroll = page.locator(".ui-datatable__scroll").first();
+    const scrollInfo = await scroll.evaluate((el) => ({
+      maxHeight: el.style.maxHeight,
+      overflowY: el.style.overflowY,
+      tabIndex: el.getAttribute("tabindex"),
+      clientHeight: el.clientHeight,
+      scrollHeight: el.scrollHeight,
+    }));
+    expect(scrollInfo.maxHeight, "D-360: max-height = 70vh").toBe("70vh");
+    expect(scrollInfo.overflowY, "D-360: overflow-y = auto").toBe("auto");
+    expect(scrollInfo.tabIndex, "D-360: vùng cuộn có tabindex=0").toBe("0");
+    expect(
+      scrollInfo.scrollHeight,
+      "D-360: container bị giới hạn ⇒ nội dung cao hơn khung cuộn",
+    ).toBeGreaterThan(scrollInfo.clientHeight);
+
+    const table = page.locator("table.ui-datatable__table").first();
+    const rowcount = Number(await table.getAttribute("aria-rowcount"));
+    expect(rowcount, "BR-08: aria-rowcount = 1000 dòng + 1 header").toBe(1001);
+
+    const rows = page.locator("tbody.ui-datatable__virtual-body tr.ui-datatable__row");
+    const soDong = await rows.count();
+    expect(soDong, "BR-08: thân ảo hoá phải render dòng (> 0)").toBeGreaterThan(0);
+    expect(soDong, "D-360 ⑥: container có giới hạn ⇒ render < 1000 dòng").toBeLessThan(1000);
+
+    const soDem = await page
+      .locator('tbody.ui-datatable__virtual-body > tr[aria-hidden="true"]')
+      .count();
+    expect(soDem, 'D-360 ⑥: phải có ≥ 1 tr[aria-hidden="true"] đệm').toBeGreaterThanOrEqual(1);
+
+    const chiSo = await page.evaluate(() => {
+      const list = Array.from(
+        document.querySelectorAll("tbody.ui-datatable__virtual-body tr.ui-datatable__row"),
+      ) as HTMLElement[];
+      return list.map((tr) => tr.getAttribute("aria-rowindex"));
+    });
+    const tatCaCoChiSo = chiSo.every((v) => v !== null && /^\d+$/.test(v));
+    expect(tatCaCoChiSo, "BR-08: mọi tr dữ liệu render có aria-rowindex số").toBe(true);
+    const soNguyen = chiSo.map((v) => Number(v));
+    expect(soNguyen[0], "BR-08: dòng dữ liệu đầu tiên có rowindex = 2 (header = 1)").toBe(2);
+    for (let i = 1; i < soNguyen.length; i += 1) {
+      expect(soNguyen[i], "BR-08: aria-rowindex tăng 1-based liên tiếp").toBe(soNguyen[i - 1] + 1);
+    }
+
+    doPixel.virtual = {
+      ...(doPixel.virtual ?? {}),
+      [id]: {
+        scrollMaxHeight: scrollInfo.maxHeight,
+        overflowY: scrollInfo.overflowY,
+        tabIndex: scrollInfo.tabIndex,
+        clientHeight: scrollInfo.clientHeight,
+        scrollHeight: scrollInfo.scrollHeight,
+        ariaRowcount: rowcount,
+        renderedRows: soDong,
+        spacerRows: soDem,
+        firstRowIndex: soNguyen[0],
+        allRenderedRowsHaveRowindex: tatCaCoChiSo,
+      },
+    };
+  });
+}
+
+// ─────────────────── ③b BR-05 cột ghim đứng yên khi cuộn ngang ───────────────────
+test("do pixel · Pinned cột ghim đứng yên khi cuộn ngang (BR-05)", async ({ page }) => {
   await page.clock.setFixedTime(THOI_DIEM_CO_DINH);
+  await moStory(
+    page,
+    "patterns-datatable--pinned",
+    "light",
+    "comfortable",
+    storyById("patterns-datatable--pinned").goc,
+  );
+
+  const scroll = page.locator(".ui-datatable__scroll").first();
+
+  // Story `Pinned` bọc bảng trong 720px và `table-layout:auto` co cột vừa khung ⇒ không
+  // tràn ngang sẵn. Ép bảng rộng tối thiểu trong HARNESS (không sửa mã sản phẩm) để
+  // tạo điều kiện cuộn ngang và đo cột ghim.
+  await page.addStyleTag({
+    content: ".ui-datatable__table{min-width:960px!important}",
+  });
+
+  const dims = await scroll.evaluate((el) => ({
+    scrollWidth: el.scrollWidth,
+    clientWidth: el.clientWidth,
+  }));
+  expect(
+    dims.scrollWidth,
+    "BR-05: bảng rộng hơn khung ⇒ cuộn ngang được",
+  ).toBeGreaterThan(dims.clientWidth);
+
+  const left = page.locator("tbody tr.ui-datatable__row th.ui-datatable__pin-left").first();
+  const right = page.locator("tbody tr.ui-datatable__row td.ui-datatable__pin-right").first();
+  const leftBefore = await left.boundingBox();
+  const rightBefore = await right.boundingBox();
+  if (leftBefore == null || rightBefore == null) {
+    throw new Error("BR-05: ô ghim chưa hiển thị — boundingBox() trả null");
+  }
+
+  const scrollLeft = await scroll.evaluate((el) => {
+    el.scrollLeft = el.scrollWidth;
+    return el.scrollLeft;
+  });
+  await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => r())));
+  expect(scrollLeft, "BR-05: đã cuộn ngang thật (scrollLeft > 0)").toBeGreaterThan(0);
+
+  const leftAfter = await left.boundingBox();
+  const rightAfter = await right.boundingBox();
+  if (leftAfter == null || rightAfter == null) {
+    throw new Error("BR-05: ô ghim biến mất sau khi cuộn");
+  }
+  expect(
+    Math.abs(leftAfter.x - leftBefore.x),
+    `BR-05: cột ghim trái đứng yên (trước ${leftBefore.x}, sau ${leftAfter.x})`,
+  ).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs(rightAfter.x - rightBefore.x),
+    `BR-05: cột ghim phải đứng yên (trước ${rightBefore.x}, sau ${rightAfter.x})`,
+  ).toBeLessThanOrEqual(1);
+
+  doPixel.pinned = {
+    scrollWidth: dims.scrollWidth,
+    clientWidth: dims.clientWidth,
+    scrollLeft,
+    leftXBefore: Math.round(leftBefore.x),
+    leftXAfter: Math.round(leftAfter.x),
+    rightXBefore: Math.round(rightBefore.x),
+    rightXAfter: Math.round(rightAfter.x),
+  };
+});
+
+// ─────────────────── ③c BR-18 rail DetailLayout = 320 @1280/1440 ───────────────────
+for (const width of [1280, 1440] as const) {
+  test(`do pixel · DetailLayout rail 320 @${width} (BR-18)`, async ({ page }) => {
+    await page.clock.setFixedTime(THOI_DIEM_CO_DINH);
+    await page.setViewportSize({ width, height: 900 });
+    await moStory(
+      page,
+      "patterns-detaillayout--default",
+      "light",
+      "comfortable",
+      storyById("patterns-detaillayout--default").goc,
+    );
+    const rail = page.locator(".ui-detail-layout__rail").first();
+    const box = await rail.boundingBox();
+    if (box == null) throw new Error("BR-18: rail chưa hiển thị");
+    const railWidth = Math.round(box.width);
+    expect(railWidth, `BR-18: rail ${width}px viewport = 320px`).toBe(320);
+    doPixel.rail = { ...(doPixel.rail ?? {}), [String(width)]: railWidth };
+  });
+}
+
+// ─────────────── ③d BR-08 perf 60 fps — rAF trên Playwright Chromium headless (D-360 ②) ───────────────
+type PerfKq = {
+  id: string;
+  browser: string;
+  browserVersion: string;
+  viewport: string;
+  warmup: number;
+  frames: number;
+  durationMs: number;
+  p95: number;
+  median: number;
+  max: number;
+  scrollHeight: number;
+  clientHeight: number;
+  pass: boolean;
+};
+
+const perfResults: PerfKq[] = [];
+const NGUONG_P95_MS = 16.7;
+
+for (const id of VIRTUAL_IDS) {
+  test(`perf · 60fps rAF ≥2s · ${id} (BR-08/D-360)`, async ({ page, browser }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await moStory(page, id, "light", "comfortable", storyById(id).goc);
+
+    const kq = await page.evaluate(async () => {
+      const el = document.querySelector(".ui-datatable__scroll");
+      if (!(el instanceof HTMLElement)) {
+        throw new Error("BR-08 perf: không thấy .ui-datatable__scroll");
+      }
+      const warmup = 30;
+      const measureMs = 2000;
+      const maxScroll = Math.max(1, el.scrollHeight - el.clientHeight);
+      const step = Math.max(1, Math.round(maxScroll / 120));
+      const ts: number[] = [];
+      let warm = 0;
+      let measureStart = 0;
+      await new Promise<void>((resolve) => {
+        const tick = () => {
+          const t = performance.now();
+          if (warm < warmup) {
+            warm += 1;
+          } else {
+            if (measureStart === 0) measureStart = t;
+            ts.push(t);
+          }
+          el.scrollTop = (el.scrollTop + step) % maxScroll;
+          if (measureStart > 0 && t - measureStart >= measureMs) resolve();
+          else requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      });
+      const deltas: number[] = [];
+      for (let i = 1; i < ts.length; i += 1) deltas.push(ts[i] - ts[i - 1]);
+      const sorted = [...deltas].sort((a, b) => a - b);
+      const pct = (p: number) =>
+        sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil(p * sorted.length) - 1))] ?? 0;
+      const median =
+        sorted.length === 0
+          ? 0
+          : sorted.length % 2 === 1
+            ? sorted[(sorted.length - 1) / 2]
+            : (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2;
+      return {
+        warmup,
+        frames: ts.length,
+        durationMs: ts.length > 1 ? ts[ts.length - 1] - ts[0] : 0,
+        p95: pct(0.95),
+        median,
+        max: sorted[sorted.length - 1] ?? 0,
+        scrollHeight: el.scrollHeight,
+        clientHeight: el.clientHeight,
+      };
+    });
+
+    expect(kq.frames, "BR-08: phải đo được frame sau warm-up").toBeGreaterThan(30);
+    expect(kq.durationMs, "BR-08: cửa sổ đo ≥ 2000 ms").toBeGreaterThanOrEqual(2000);
+
+    const pass = kq.p95 <= NGUONG_P95_MS;
+    perfResults.push({
+      id,
+      browser: browser.browserType().name(),
+      browserVersion: browser.version(),
+      viewport: "1440x900",
+      warmup: kq.warmup,
+      frames: kq.frames,
+      durationMs: Math.round(kq.durationMs),
+      p95: Number(kq.p95.toFixed(2)),
+      median: Number(kq.median.toFixed(2)),
+      max: Number(kq.max.toFixed(2)),
+      scrollHeight: kq.scrollHeight,
+      clientHeight: kq.clientHeight,
+      pass,
+    });
+    console.log(
+      `[perf] ${id} · p95=${kq.p95.toFixed(2)}ms median=${kq.median.toFixed(2)}ms max=${kq.max.toFixed(2)}ms frames=${kq.frames} · pass=${pass}`,
+    );
+  });
+}
+
+// ─────────────── ③e BR-29 ngân sách chunk Storybook + lazy chunk không nạp ở 20Rows ───────────────
+const MARKER_DATATABLE = "ui-datatable__sort";
+const MARKER_VIRTUAL = "ui-datatable__virtual-body";
+
+function timTepChunk(marker: string): string {
+  const files = fs
+    .readdirSync(THU_MUC_ASSETS)
+    .filter((file) => file.endsWith(".js"));
+  const hits = files.filter((file) =>
+    fs.readFileSync(path.join(THU_MUC_ASSETS, file), "utf8").includes(marker),
+  );
+  expect(hits.length, `BR-29: đúng 1 chunk chứa marker ${marker}`).toBe(1);
+  return hits[0];
+}
+
+function doKichThuocChunk(file: string): {
+  file: string;
+  rawBytes: number;
+  gzip9Bytes: number;
+} {
+  const buffer = fs.readFileSync(path.join(THU_MUC_ASSETS, file));
+  return {
+    file,
+    rawBytes: buffer.length,
+    gzip9Bytes: zlib.gzipSync(buffer, { level: 9 }).length,
+  };
+}
+
+let chunkKq:
+  | {
+      main: { file: string; rawBytes: number; gzip9Bytes: number };
+      virtual: { file: string; rawBytes: number; gzip9Bytes: number };
+      rows20LoadedVirtualChunk: boolean;
+      rows1000LoadedVirtualChunk: boolean;
+    }
+  | undefined;
+
+test("chunk · BR-29 DataTable chính + chunk lazy ảo hoá (raw/gzip9)", async ({ page }) => {
+  const mainFile = timTepChunk(MARKER_DATATABLE);
+  const virtualFile = timTepChunk(MARKER_VIRTUAL);
+
+  const requests: string[] = [];
+  page.on("request", (request) => requests.push(request.url()));
+
+  // 20Rows KHÔNG được nạp chunk ảo hoá (dưới ngưỡng 200 ⇒ không chạm `lazy()`).
+  await moStory(
+    page,
+    "patterns-datatable--rows-20",
+    "light",
+    "comfortable",
+    storyById("patterns-datatable--rows-20").goc,
+  );
+  await page.waitForTimeout(300);
+  const rows20Loaded = requests.some((url) => url.includes(virtualFile));
+  expect(rows20Loaded, "BR-29: story 20Rows không nạp chunk ảo hoá").toBe(false);
+
+  // 1000Rows PHẢI nạp — chứng minh marker nhận diện đúng chunk lazy.
+  requests.length = 0;
   await moStory(
     page,
     "patterns-datatable--rows-1000",
@@ -324,38 +700,17 @@ test("do pixel · 1000Rows aria-rowcount + aria-rowindex (BR-08)", async ({ page
     "comfortable",
     storyById("patterns-datatable--rows-1000").goc,
   );
+  await page.waitForTimeout(300);
+  const rows1000Loaded = requests.some((url) => url.includes(virtualFile));
+  expect(rows1000Loaded, "BR-29: story 1000Rows nạp chunk ảo hoá qua import()").toBe(true);
 
-  const table = page.locator("table.ui-datatable__table").first();
-  const rowcount = Number(await table.getAttribute("aria-rowcount"));
-  expect(rowcount, "BR-08: aria-rowcount = 1000 dòng + 1 header").toBe(1001);
-
-  const rows = page.locator("tbody.ui-datatable__virtual-body tr.ui-datatable__row");
-  const soDong = await rows.count();
-  expect(soDong, "BR-08: thân ảo hoá phải render dòng (> 0)").toBeGreaterThan(0);
-  // 📌 Đo được 1000 dòng: `.ui-datatable__scroll` trong story KHÔNG bị giới hạn chiều cao
-  //    ⇒ virtualizer thấy clientHeight = toàn bộ bảng và render hết (không có dòng đệm).
-  //    Ghi `renderedRows` vào summary + testplan §4; perf 60fps / cửa sổ ảo hoá là việc lượt 2.
-
-  const chiSo = await page.evaluate(() => {
-    const list = Array.from(
-      document.querySelectorAll("tbody tr.ui-datatable__row"),
-    ) as HTMLElement[];
-    return list.map((tr) => tr.getAttribute("aria-rowindex"));
-  });
-  const tatCaCoChiSo = chiSo.every((v) => v !== null && /^\d+$/.test(v));
-  expect(tatCaCoChiSo, "BR-08: mọi tr dữ liệu render có aria-rowindex số").toBe(true);
-  const soNguyen = chiSo.map((v) => Number(v));
-  expect(soNguyen[0], "BR-08: dòng dữ liệu đầu tiên có rowindex = 2 (header = 1)").toBe(2);
-  for (let i = 1; i < soNguyen.length; i += 1) {
-    expect(soNguyen[i], "BR-08: aria-rowindex tăng 1-based liên tiếp").toBe(soNguyen[i - 1] + 1);
-  }
-
-  doPixel.virtual = {
-    ariaRowcount: rowcount,
-    renderedRows: soDong,
-    firstRowIndex: soNguyen[0],
-    allRenderedRowsHaveRowindex: tatCaCoChiSo,
+  chunkKq = {
+    main: doKichThuocChunk(mainFile),
+    virtual: doKichThuocChunk(virtualFile),
+    rows20LoadedVirtualChunk: rows20Loaded,
+    rows1000LoadedVirtualChunk: rows1000Loaded,
   };
+  console.log(`[chunk] ${JSON.stringify(chunkKq)}`);
 });
 
 // ─────────────────────────── ④ Màn hẹp 1024×800 (BR-31) ───────────────────────────
@@ -422,7 +777,7 @@ test.afterAll(() => {
     const baoCaoAxe = {
       taoLuc: new Date().toISOString(),
       phamVi:
-        "Patterns+Templates/<46> story §7 — mỗi story quét 2 theme sáng (`data-theme=light`) + tối (`data-theme=dark`) trên static Storybook (axe-core 4.14.1), BR-28/BR-30",
+        "Patterns+Templates/<46> story §7 — mỗi story quét 2 theme sáng (`data-theme=light`) + tối (`data-theme=dark`) trên static Storybook (axe-core 4.14.1), BR-28/BR-30; thêm `scrollable-region-focusable` cho 2 story 1000Rows (D-360 ⑥)",
       stories: ketQuaAxe,
       tong: {
         dem: tong,
@@ -443,5 +798,33 @@ test.afterAll(() => {
     const baoCaoPixel = { taoLuc: new Date().toISOString(), ...doPixel };
     fs.writeFileSync(TEP_PIXEL, `${JSON.stringify(baoCaoPixel, null, 2)}\n`, "utf8");
     console.log(`[pixel-patterns] ghi ${TEP_PIXEL} · ${JSON.stringify(doPixel)}`);
+  }
+
+  // perf BR-08 (p95 ≤ 16,7 ms — D-360 ②).
+  if (perfResults.length > 0) {
+    const baoCaoPerf = {
+      taoLuc: new Date().toISOString(),
+      nguongP95Ms: NGUONG_P95_MS,
+      phamVi:
+        "Playwright Chromium headless, viewport 1440×900 (config story), cuộn `.ui-datatable__scroll` liên tục ≥ 2 s sau warm-up 30 frame (D-360 ②)",
+      stories: perfResults,
+      tatCaDat: perfResults.every((r) => r.pass),
+    };
+    fs.writeFileSync(TEP_PERF, `${JSON.stringify(baoCaoPerf, null, 2)}\n`, "utf8");
+    console.log(`[perf-patterns] ghi ${TEP_PERF} · tatCaDat=${baoCaoPerf.tatCaDat}`);
+  }
+
+  // ngân sách chunk BR-29 (D-360 ③).
+  if (chunkKq) {
+    const baoCaoChunk = {
+      taoLuc: new Date().toISOString(),
+      phamVi:
+        "Chunk Storybook tĩnh xác định bằng marker (không theo tên hash); raw + gzip mức 9. Ngân sách route < 200 KB gzip thuộc U45-4/WP-47 (D-360 ③)",
+      ...chunkKq,
+      nguongRouteGzipKB: 200,
+      routeBudget: "nợ U45-4/WP-47 — chưa đo route (WP-45 không chuyển màn)",
+    };
+    fs.writeFileSync(TEP_CHUNK, `${JSON.stringify(baoCaoChunk, null, 2)}\n`, "utf8");
+    console.log(`[chunk-patterns] ghi ${TEP_CHUNK} · ${JSON.stringify(chunkKq)}`);
   }
 });
