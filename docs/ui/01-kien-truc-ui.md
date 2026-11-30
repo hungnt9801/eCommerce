@@ -4,6 +4,10 @@
 - **Ngày:** 28/11/2026 · **Người soạn:** vai `arch` (phiên N120, nhánh `feat/ui-wp41-nen`, hàng `U41-1`)
 - **Cập nhật:** N129 (29/11/2026) — vai `arch`, hàng `U43-1`, nhánh `feat/ui-wp43-i18n`: chốt **cơ chế i18n** ở §6.4 (khớp
   [03-i18n.md](03-i18n.md)); sửa §6.1, §9.3 hàng 43, §10.2 (`next-intl`/`dayjs`), R9, §12 (`UI-43-AQ1…AQ4`); `D-347` chốt (a). 0 tệp code đổi.
+- **Cập nhật:** N144 (30/11/2026) — vai `arch`, hàng **`U45-1`**, nhánh `feat/ui-wp45-bang-loc`: thêm **§13** (luồng dữ liệu bảng/lọc cho
+  `WP-45`: state URL thuộc app, pattern controlled — §4.6 của [05-bang-loc.md](05-bang-loc.md) giao `arch`); cập nhật §3.2 (ràng buộc T2),
+  §5.2 (một dòng), §10.2 (`react-table`/`react-virtual`/`nuqs` theo `D-329`), §12 (`UI-45-AQ1…AQ3`). Bản ghim `nuqs` **chờ `D-xx` của `U45-1`**.
+  0 tệp code đổi.
 - **Nguồn:** `D-327` (hướng thẩm mỹ + chuỗi `ui-1`, người chốt 28/11/2026) · `D-328` (cổng vào `probe-cong-tai-lieu.ps1`) ·
   [00-kiem-ke.md](00-kiem-ke.md) (kiểm kê 28 route / 32 component / 15 pattern) · số đo Nhanh
   [01-khao-sat-nhanh-vn.md](../nhanh/01-khao-sat-nhanh-vn.md) §2 · stack [04-web-admin-nextjs.md](../nhanh/04-web-admin-nextjs.md) §1–§3 §9–§10 ·
@@ -83,7 +87,7 @@ domain → pattern → primitive → token
 |---|---|---|---|---|---|
 | **T0 Token** | biến màu ngữ nghĩa, thang chữ, khoảng cách 4px, bo góc, bóng, z-index, chuyển động; `[data-theme=dark]`, `[data-density=compact]` | — (CSS thuần) | import React; chứa từ nghiệp vụ; hex **ngoài** tệp token | `app/globals.css:8-29` (`:root`); `:40` `font-size:14px` | `packages/ui/src/tokens/*.css`, xuất qua `@ecommerce/ui/tokens.css` |
 | **T1 Primitive** | hạt cơ bản có a11y: Button, Input, Select, Combobox, Checkbox, Switch, Badge, Tabs, Tooltip, Popover, DropdownMenu, Dialog, AlertDialog, Drawer, Toast, Skeleton, Spinner, DatePicker | T0 + `react` + Radix + `cmdk` (Combobox) | biết nghiệp vụ ("Đơn hàng", "Tồn"), gọi API, import `@/lib/*` hay `schema.d.ts`, tự đặt màu hex | `.nh-btn` (`app/globals.css:45-62`), `.nh-input` (`:74-88`), hình dạng badge (`components/inventory/Badges.tsx:35-66`) | `packages/ui/src/primitives/` (WP-44) |
-| **T2 Pattern** | cấu trúc ghép được: DataTable, FilterBar, PageTabs, Pagination, BulkActionBar, ColumnChooser, FormField/MoneyInput/QuantityInput, EmptyState/ErrorState, AppShell khung, Chart | T0 + T1 + lib headless (TanStack…) | gọi API; đọc cookie/token; nhãn nghiệp vụ **cứng** (nhận `labels`/`messages` qua props); tự định nghĩa màu | `BillTable` (`components/inventory/BillTable.tsx:57`), `BalancesTable` (`BalancesTable.tsx:14`), `TemplateTable` (`TemplateTable.tsx:24`), `StackedBarChart` (`StackedBarChart.tsx:26`) | `packages/ui/src/patterns/` (WP-45/46/47/49) |
+| **T2 Pattern** | cấu trúc ghép được: DataTable, FilterBar, PageTabs, Pagination, BulkActionBar, ColumnChooser, FormField/MoneyInput/QuantityInput, EmptyState/ErrorState, AppShell khung, Chart | T0 + T1 + lib headless (TanStack…) | gọi API; đọc cookie/token; **đọc URL** (`searchParams`/`nuqs`); **truy cập storage ngoài adapter app truyền** (§13.3); nhãn nghiệp vụ **cứng** (nhận `labels`/`messages` qua props); tự định nghĩa màu | `BillTable` (`components/inventory/BillTable.tsx:57`), `BalancesTable` (`BalancesTable.tsx:14`), `TemplateTable` (`TemplateTable.tsx:24`), `StackedBarChart` (`StackedBarChart.tsx:26`) | `packages/ui/src/patterns/` (WP-45/46/47/49) |
 | **T3 Domain** | ghép theo nghiệp vụ: `OrderStatusBadge` (5 tông màu), `ProductPicker` (gọi API tìm SP), `PosTerminal`, `BillForm`, `PermissionMatrix`, các form khách/khuyến mại | tất cả tầng trên + `@/lib/*`, `schema.d.ts`, server action | được `packages/ui` import ngược; đặt hex; tự viết lại primitive/pattern đã có | `OrderStatusBadge.tsx:16`, `PosTerminal.tsx:49`, `BillForm.tsx:69` | **ở lại** `apps/admin-web/components/**` (xem AQ4) |
 
 ### 3.3 Ở lại `apps/admin-web` vs lên `packages/ui`
@@ -206,6 +210,7 @@ khác nhau **có chủ đích**: app test logic thuần, gói test tương tác 
   server — gói phải giữ được **cả hai** kiểu người dùng.
 - Component **thuần trình bày** (nhận props, không hook) **không** gắn `"use client"` ⇒ dùng được từ RSC và giảm JS client.
 - **Không** đặt server action/server-only code trong gói; `Topbar` giữ form `"use server"` ở app (`Topbar.tsx:16-24`) và truyền slot.
+- **State danh sách (tab/trang/sort/bộ lọc) không lọt vào gói**: URL thuộc app, pattern là controlled component — chi tiết §13.1.
 - App layout hiện `force-dynamic` (`app/[business]/layout.tsx:9`) ⇒ slot shell render server-safe, không thêm JS client ngoài `Sidebar`.
 
 ### 5.3 Luật ESLint (dự kiến WP-51, dựng nền ở `U41-2`)
@@ -553,10 +558,10 @@ Nguyên tắc: mỗi WP chỉ đổi **lớp trình bày**; màn chưa tới lư
 | `class-variance-authority` | cần xác minh (npm view) | biến thể primitive (variant/size) | T1 | chưa | ~2 KB | thay bằng hàm `cn` + nhánh thường |
 | `clsx` | cần xác minh (npm view) | ghép class có điều kiện | lib | chưa | < 1 KB | tự viết 5 dòng |
 | `tailwind-merge` | cần xác minh (npm view) | gộp class xung đột (`p-2` vs `p-4`) | lib | chưa | ~7 KB (ước lượng) | bỏ ⇒ phải cẩn thận thứ tự class |
-| `@tanstack/react-table` | cần xác minh (npm view) | DataTable headless (sort, chọn dòng, cột) | T2 | chưa | ~12 KB (ước lượng) | quay lại bảng tự viết như `BillTable` |
-| `@tanstack/react-virtual` | cần xác minh (npm view) | ảo hoá ≥ 200 dòng (60 fps) | T2 | chưa | ~4 KB (ước lượng) | ngưỡng trang 50 dòng như hiện tại |
+| `@tanstack/react-table` | **`9.3.1`** — đã ghi ở `D-329` (npm 28/11/2026); xác nhận lại `npm view` trước `pnpm add` (§13.7) | DataTable headless (sort, chọn dòng, cột) | T2 | chưa | ~12–18 KB (ước lượng `D-329`) | quay lại bảng tự viết như `BillTable` |
+| `@tanstack/react-virtual` | **`3.14.28`** — đã ghi ở `D-329`; cài ở `U45-2`; **nạp động** (§13.5) | ảo hoá ≥ 200 dòng (60 fps) | T2 | chưa | ~4–6 KB (ước lượng `D-329`) | import tĩnh / ngưỡng trang 50 dòng như hiện tại |
 | `@tanstack/react-query` | **đề xuất HOÃN** (xem AQ6) | cache phía client, invalidate | T2/domain | chưa | ~13 KB (ước lượng) | không thêm = 0 KB |
-| `nuqs` | cần xác minh (npm view) — **chờ `U45-1`** | state lọc/tab/page trên URL | T2 | chưa | ~6 KB (ước lượng) | `searchParams` + `<form method=get>` như hiện tại |
+| `nuqs` | **`2.10.3`** (đề xuất) — `D-329` ghi "**chờ `U45-1`**"; `decider` chốt bằng `D-xx` của `U45-1`; nếu chốt, **cài ở `WP-47`** (§13.7) | state lọc/tab/page trên URL | T2 (app dùng) | chưa | ~6 KB (ước lượng) | `searchParams` + `<form method=get>` như hiện tại |
 | `next-intl` | **`4.16.2`** — đã ghi ở `D-329` (đo 28/11/2026); N129 đo lại khớp; peer `next ^12–^16` + `react ^19` khớp `next 15.5.28` / `react 19.3.1` (§10.1) | i18n `vi`/`en`, **không** tiền tố URL (cookie `NEXT_LOCALE`, §6.4) | nền | chưa cài (`apps/admin-web/package.json:14-22` không có) | ~12 KB (client ~4 KB, `D-329`) | gỡ provider + `i18n/request.ts` + wrapper `next.config.ts`, quay lại chuỗi hằng (như hiện tại) |
 | `dayjs` | **`1.11.23`** — đã ghi ở `D-329`; N129 đo lại: unpacked **~666 KB** | tính khoảng ngày/giờ phía client | lib | chưa cài | gzip runtime ~3 KB + locale ~1 KB | `Intl`/`Date` như hiện tại; **chưa cần ở WP-43** (0 bên dùng — mọi hiển thị qua `Intl`) ⇒ `decider` quyết hoãn (UI-43-AQ3; `D-347` AQ3=(a): hoãn ở WP-43) |
 | `react-hook-form` | cần xác minh (npm view) | form lớn | T2 | chưa | ~9 KB (ước lượng) | `useState` + `zod` thuần (như hiện tại) |
@@ -628,8 +633,236 @@ DOCREV `DOC-OK` (`ui-pipeline` §1.4), trừ câu đụng cam kết ảnh/biên 
 | **UI-43-AQ2** | Metadata (`<title>`/description) dịch ngay ở `WP-43` không, khoá đặt đâu? | (a) dịch, khoá `common.meta.title` / `common.meta.description`; (b) hoãn metadata sang `WP-49`; (c) thêm namespace thứ 7 `meta` | **(a)** — `03-i18n.md` §5.2 #1 đã đưa metadata vào phạm vi; khoá trong `common` giữ đúng 6 namespace (§3.2) | Trung bình–Cao | DEC |
 | **UI-43-AQ3** | `dayjs` có cài ở `WP-43` không? (tiếp `UI-43-Q2b` của `ux`) | (a) **hoãn** — 0 bên dùng; (b) cài theo `D-329` | **(a)** — mọi hiển thị qua `Intl`; tính khoảng ngày phía client chưa có nơi dùng; cài bây giờ = thêm bề mặt không có bên gọi | Cao | DEC |
 | **UI-43-AQ4** | Ánh xạ `Intl` cho `en` (số/ngày, §6.4.6) | (a) số `en-US` + ngày `en-GB` (giữ `dd/MM`, 24h — khớp `UI-43-Q3` (a)); (b) ngày `en-US` (`MM/DD`) | **(a)** — 1 hằng ánh xạ, đổi 1 dòng nếu `decider` chốt khác; tránh nhầm `dd`↔`MM`; `en` chỉ có 2 ảnh mới E1/E2 | Trung bình | DEC |
+| **UI-45-AQ1** | Hàm `parseTableState`/ghi `TableState` (chuẩn hoá `page`/`pageSize`/`sort`, bỏ giá trị mặc định) đặt ở đâu? | (a) **`apps/admin-web/lib/table-state.ts`** (thuần, dựng `WP-47` cùng adapter); (b) `packages/ui/src/lib/tableState.ts` (dựng `U45-2`, test trong gói) | **(a)** — URL là việc của app (§5.1 #3/#4; 05 BR-33 để `arch` quyết "nếu đặt trong gói" ⇒ quyết là **không**); (b) có test sớm nhưng thêm bề mặt **không bên gọi** tới `WP-47` (bài học #3) | Cao | DEC |
+| **UI-45-AQ2** | Storage cho nhớ cột/bộ lọc: adapter qua props hay pattern gọi thẳng `localStorage`? | (a) **`columnStorageKey`/`storageKey` + `storage?: UiStorage`** (mặc định `window.localStorage`); (b) gọi thẳng `localStorage` | **(a)** — storage giả test được (jsdom), mở đường cookie/server sau, đúng câu "hàm lưu trữ qua props" ở mở đầu 05; (b) khoá test vào môi trường | Trung bình | DEC / `ux` (thêm 1 dòng `05` §6) |
+| **UI-45-AQ3** | `nuqs 2.10.3`: chốt bản ở `U45-1` rồi **cài ở `WP-47`**, hay cài ngay `U45-2`? | (a) **chốt bản `U45-1`, cài `WP-47`** (bên gọi thật đầu tiên); (b) cài `U45-2` | **(a)** — `WP-45` không sửa `apps/admin-web` (05 BR-27) và gói **cấm** `nuqs` (05 §6.15 #5) ⇒ (b) là gói không bên gọi + đổi `pnpm-lock.yaml` vô ích | Cao | **DEC** (`D-xx` của `U45-1`) |
 
 `UI-43-AQ1…AQ4` đã được `D-347` (TẠM CHỐT N129) chốt phương án (a); Q2 = xác nhận bản ghim `D-329`, không ghim lại.
 
+`UI-45-AQ1…AQ3` là câu **của `U45-1`** (N144); AQ3 là đúng dòng `D-xx` mà `D-329` đã hẹn ("`nuqs 2.10.3` — chờ `U45-1`").
+Ai giải (app hay gói) ở AQ1/AQ2 **không** chặn `U45-2`: `ds` dựng pattern theo hợp đồng ở §13.3/§13.7 mà không cần biết kết quả.
+
 Ghi chú: Q4 (đếm `lib/menu.ts`) và Q5 (cao tab/nút chưa đo) của `00-kiem-ke.md` §8 **không** chạm ranh giới — đã có khuyến nghị
 trong tệp đó, không lặp ở đây.
+
+---
+
+## §13. Luồng dữ liệu bảng/lọc — `WP-45` (bổ sung N144)
+
+> **Phạm vi.** [05-bang-loc.md](05-bang-loc.md) sở hữu **hình dạng + hợp đồng hiển thị** của 14 pattern + 2 mẫu trang; §4.6 của tệp đó
+> giao `arch` **hành vi URL** ("thuộc app — arch dựng; pattern chỉ nhận `state`"). Mục này chốt *ai giữ state · state đi qua đâu · gói
+> nào được biết gì · đường lùi*; **không** chốt bản ghim gói (thuộc `D-329` + `D-xx` của `U45-1`). Số đo mới **chưa có** ⇒ ghi rõ
+> "ước lượng/chưa đo", không bịa. Dẫn chứng là code **đang có** (đo 30/11/2026) — hiện trạng giữ URL bằng `searchParams` +
+> `<form method="get">` + `<Link>`.
+
+### 13.1 Một nguồn state: URL — 4 tầng, một chiều
+
+```
+  (1) URL                    (2) Server Component            (3) app client             (4) gói T2
+ ┌──────────────────┐      ┌───────────────────────┐      ┌────────────────────────┐   ┌──────────────────┐
+ │ searchParams     │─đọc─►│ page.tsx: parse → API │─props►│ wrapper "use client"   │──►│ DataTable …      │
+ │ tab page pageSize│      │ lib/api.ts (server)   │      │ state + labels         │   │ controlled, a11y │
+ │ sort q status …  │      └───────────────────────┘      └────────────────────────┘   └──────────────────┘
+ └──────────────────┘                                                ▲                          │
+          ▲                                                         └──── sự kiện ◄────────────┘
+          └──────────────── ghi URL: push / replace ────────────────────────────────────────┘
+```
+
+| Thứ | Chủ | Luật / dẫn chứng |
+|---|---|---|
+| `tab`, `page`, `pageSize`, `sort`, bộ lọc | **URL** (app) | 05 §4.6; hiện trạng `apps/admin-web/app/[business]/product/item/page.tsx:38-54` đọc `q/status/page` từ `searchParams` |
+| Tên tham số + giá trị mặc định + chuẩn hoá | **app** | 05 §4.6 (bỏ mặc định; `pageSize∉{20,50,100}⇒20`; `page<1⇒1`; `sort` sai ⇒ bỏ) |
+| Nạp dữ liệu | **Server Component → `lib/api.ts`** | `product/item/page.tsx:59-63` gọi `apiGet`; `apps/admin-web/lib/api.ts:32-49` = BFF + Bearer (§5.1 #9) |
+| Nhãn/dịch | **app** (`next-intl`) | `D-353`; 05 §5.1/§5.4; §6.4 (ranh giới gói 0 `next-intl`) |
+| Hiển thị, a11y, phát sự kiện | **`packages/ui`** | 05 §6 |
+| Dòng đang chọn | **app client, không URL** | 05 BR-03 (giữ qua trang, xoá khi đổi lọc/tab) |
+| Nhớ cột / bộ lọc đã lưu | **client storage, khoá do app cấp** | 05 Q1/Q3; §13.3–13.4 |
+
+**Luật một chiều (giữ §3.1):** pattern **cấm** import `next/navigation`, `useSearchParams`, `nuqs`, gọi API; cần state mới ⇒ **thêm prop**,
+không đọc thêm nguồn. Đây là §5.1 #3/#4 áp cho URL: gói biết URL ⇒ mọi app dùng gói bị buộc cùng router.
+
+### 13.2 Hợp đồng state — `TableState` thuộc APP, pattern nhận lát
+
+05 §1.4 BR-33 (bản sửa `ux` N144 đã có câu "`TableState` là kiểu của app") và §6 API liệt kê prop **lẻ** (`page`, `pageSize`, `sort`,
+`onSortChange`…). Chốt cách
+hiểu: **`TableState` là kiểu của app** (nơi duy nhất giữ state danh sách); pattern **không** nhận cả object. Lý do: nếu `DataTable` và
+`Pagination` cùng nhận `TableState` thì mỗi pattern phải biết khoá của pattern khác (`filters` với `Pagination` là vô nghĩa) ⇒ rò ranh giới
+và khoá refactor.
+
+```ts
+// apps/admin-web — T3 của APP, KHÔNG nằm trong packages/ui (kiểu 05 §6, chép để đọc)
+type SortState = { key: string; direction: "asc" | "desc" } | null;
+type TableState = {
+  tab?: string;
+  page: number;          // 1-based
+  pageSize: 20 | 50 | 100;
+  sort: SortState;
+  filters: Record<string, string | string[] | null>;
+};
+```
+
+| Bước | Việc | Ở đâu |
+|---|---|---|
+| 1 | `parseTableState(searchParams, { columns, pageSizeOptions })` ⇒ `TableState` đã chuẩn hoá | app (hàm thuần, test Vitest) |
+| 2 | gọi API theo `TableState` | Server Component |
+| 3 | truyền lát state + callback xuống pattern | app client wrapper |
+| 4 | callback ⇒ `setTableState(patch)` ⇒ ghi URL (`push`/`replace`) ⇒ quay lại bước 1 | app client wrapper |
+
+Quy tắc ghi URL (`arch` chốt; 05 §4.6 mới nêu **kết quả**, chưa nêu **cách**):
+
+- **R1 — một nguồn.** Wrapper **không** giữ `useState` song song cho `tab/page/pageSize/sort/filters`. Ngoại lệ hợp lệ: (i) `selection`
+  (§13.2 cuối); (ii) giá trị **đang gõ** trong `FilterBar` trước khi bấm `Lọc` — 05 BR-11: `onSubmit` nhận giá trị pending, không phải
+  giá trị đã áp.
+- **R2 — lịch sử.** Thao tác người dùng làm đổi tập kết quả (đổi trang, sort, tab, submit lọc, áp bộ lọc đã lưu) ⇒ `push` (Back trả đúng
+  trạng thái trước). Chuẩn hoá (kẹp `page`/`pageSize`, bỏ tham số mặc định, bỏ `sort` hỏng) ⇒ `replace` — push ở đây sinh bước lịch sử rác,
+  trái 05 §4.6.
+- **R3 — chuẩn hoá một chỗ.** `page` không phải số hoặc < 1 ⇒ 1; `pageSize` ngoài `{20,50,100}` ⇒ 20; `sort` sai định dạng hoặc `key`
+  không có trong `columns` ⇒ `null`; bộ lọc rỗng ⇒ bỏ khoá. Hiện mỗi route tự làm một kiểu (`product/item/page.tsx:49` là
+  `Math.max(1, Number(...) || 1)`; `pos/bill/list/page.tsx:45` cùng ý nhưng khác chỗ) — gom về một hàm khi chuyển màn (`WP-47`).
+- **R4 — URL sạch.** Bỏ khỏi URL: `page=1`, `pageSize=20`, không sort, tab mặc định, lọc rỗng (05 §4.6).
+- **R5 — đổi trang.** Đổi tab/bộ lọc ⇒ `page=1` (05 §4.6). Đổi `sort` ⇒ `page=1` (05 §4.6 + ví dụ §6.14; từng là `#5` §13.9, đã đóng).
+  Đổi `pageSize` ⇒ giữ trang nếu `page ≤ ceil(total/pageSize)` mới, ngược lại 1 (05 §4.6; ví dụ §6.14 đã khớp — từng là `#2` §13.9, đã đóng).
+- **R6 — định dạng.** `sort=<key>:<asc|desc>`, tách tại dấu `:` **cuối**; `ColumnDef.key` không nên chứa `:`. Bộ lọc nhiều giá trị ⇒ tham
+  số **lặp** (`?status=A&status=B`); thứ tự không đảm bảo.
+- **R7 — fallback không JS.** Vì URL là nguồn, `<form method="get">` của `FilterBar` (`asForm`, 05 BR-11) vẫn đúng **kể cả** khi app dùng
+  `nuqs`: trình duyệt tự ghi đúng tên tham số ⇒ RSC parse như cũ. Yêu cầu: app đặt `name` của ô lọc **trùng** tên tham số URL (hiện trạng
+  `product/item/page.tsx:101-111` đã đúng: `<input name="q">` + `<input type="hidden" name="status">`). Đây là lý do **không** đặt tên tham
+  số riêng cho pattern.
+- **R8 — Back/Forward.** Chỉ URL đổi ⇒ RSC nạp lại; không cần handler riêng **nếu** R1 được giữ. Bản sao state ở client là thứ làm
+  Back/Forward lệch — luật rẻ nhất là không có bản sao.
+
+**Chọn dòng (không URL).** `selection` sống ở app client wrapper (`Set<string>` theo `rowKey`). Giữ qua đổi trang (cùng route, component
+không remount); **xoá** khi chữ ký `(tab, JSON(filters) đã sắp khoá)` đổi — làm bằng `useEffect`, không dựa vào "nhớ" của framework. Nếu về
+sau Next đổi cơ chế khiến chuyển trang remount wrapper (BR-03 hỏng) ⇒ đường lùi: giữ selection theo chữ ký trong `sessionStorage` (tiền lệ
+giữ trạng thái tab ở client: `apps/admin-web/lib/pos.ts:223` dùng IndexedDB cho POS) — chỉ làm khi có bằng chứng, không làm trước.
+
+`onRetry` của ba trạng thái (`loading/error`) do app cấp = `router.refresh()`; pattern **không** tự nạp lại (05 §6.1).
+
+### 13.3 Nhớ cột — `ColumnChooser` + `columnStorageKey`
+
+**Chủ sở hữu.** Theo bảng prop của 05: `columnStorageKey` + `visibleColumns` nằm ở **`DataTable`** (§6.1); `ColumnChooser` là popover **thuần
+controlled** `value/onChange` (§6.6). Vì vậy **`DataTable`** là nơi đọc/ghi; `ColumnChooser` không tự lưu. Câu mở đầu 05 đã được `ux` sửa
+khớp §6.6 (N144; từng là `#3` §13.9, đã đóng) — `DataTable` là chủ, `ColumnChooser` controlled.
+
+**Hợp đồng (`arch` chốt; 05 §6.1/§6.3 đã có prop `storage` (`UiStorage`) — bản sửa `ux` N144, từng là `#4` §13.9, đã đóng):**
+
+```ts
+type UiStorage = {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+};
+
+// DataTable — 05 §6.1 + bổ sung §13
+columnStorageKey?: string;   // có ⇒ bật nhớ cột (BR-04)
+storage?: UiStorage;         // bỏ trống ⇒ window.localStorage khi chạy client; không có (SSR) ⇒ không đọc
+```
+
+- **Thứ tự ưu tiên:** `visibleColumns` (controlled) **>** nội bộ + storage. Có `visibleColumns` ⇒ pattern **không** đọc/ghi storage dù có
+  `columnStorageKey` (tránh hai nguồn — cùng tinh thần R1). App muốn tự lưu thì đọc/ghi ở app rồi truyền `visibleColumns`.
+- **Giá trị lưu:** JSON `string[]` các `key` **đang hiện** (khớp 05 BR-04). Đọc lỗi/khác kiểu ⇒ bỏ, dùng mặc định; lọc bỏ key không còn
+  trong `columns`; không cho rỗng (tối thiểu 1 cột dữ liệu — BR-04).
+- **Khoá do app cấp, có `business`:** `nh:cols:v1:<business>:<screen>` — tiền lệ `components/inventory/BillTable.tsx:37` (`nh:bill-cols:v1`).
+  Thiếu `business` ⇒ hai doanh nghiệp dùng chung trình duyệt thấy bộ cột của nhau (rò **cấu hình**, không rò dữ liệu — nhưng gây hoang mang).
+  Muốn theo **user** thì app thêm user id vào khoá; gói không biết user (05 §6.15 #11).
+- **SSR/hydration.** Server render **bộ cột mặc định** (đủ cột hoặc `defaultHidden`); `useEffect` đọc storage **sau mount** rồi `setState`.
+  Lần render client **đầu** khớp server ⇒ **không** phải lỗi hydration; chỉ là render thứ hai đổi bộ cột. Hệ quả thật: **một khung hình** có
+  thể thấy cột mặc định rồi rút gọn (lệch ngang nhẹ). Chấp nhận ở v1 vì 05 Q1 chọn `localStorage` (cookie bị loại: 4KB + gửi mọi request
+  + SSR lệch). Kiểm được: Playwright với storage đã set ⇒ console **0** lỗi hydration, bộ cột ổn định sau ≤ 1 frame.
+  **Đường lùi nếu khung hình đó bị coi là lỗi thị giác:** app đọc bộ cột ở server qua cookie rồi truyền `visibleColumns` (05 Q1 (b), ~½ ngày)
+  — **không** đổi pattern (nó đã controlled).
+- **Ghi:** write-through mỗi lần toggle (`BillTable.tsx:78-95` là tiền lệ). `storage` lỗi (Safari private/đầy) hoặc `setItem` ném ⇒
+  `try/catch`, **không** chặn toggle, **không** báo lỗi người dùng (mất "nhớ cột" không phải lỗi nghiệp vụ).
+- **Không PII trong storage:** chỉ danh sách tên cột.
+
+### 13.4 Bộ lọc đã lưu — `FilterBar` `storageKey`
+
+- 05 Q3 đề xuất (a) `localStorage`; `savedFilters` là `{id, name, filters}[]` do app cấp (05 §6.3), `FilterBar` mở `Dialog` lưu/xoá;
+  `storageKey` + `storage` (§13.3) là cơ chế.
+- Lưu **`filters`** (object đã áp), **không** lưu `page`/`sort`: 05 §4.6 buộc áp bộ lọc ⇒ `page=1`; sort thuộc trạng thái xem, không thuộc bộ
+  lọc (05 §6.3 không khai `sort` trong `savedFilters`).
+- **Lệch định dạng với tiền lệ đang chạy:** `components/inventory/SavedFilters.tsx:9,27-53` lưu `{ten, search}` (nguyên chuỗi truy vấn, khoá
+  `nh:bill-filters:v1`). Khi chuyển `inventory/bill` ở `WP-47`: dùng **khoá mới** `nh:filters:v2:<business>:<screen>`; nếu muốn giữ bộ lọc
+  cũ của người dùng thì đọc `v1` **một lần** rồi chuyển (bộ lọc là tiện ích — mất cũng chỉ phiền, không mất dữ liệu nghiệp vụ; không cần
+  backfill phức tạp).
+- Không đồng bộ thiết bị (05 Q3) — nhãn phải nói rõ "chỉ trên máy này" (tiền lệ `SavedFilters.tsx:18,66`).
+
+### 13.5 Ảo hoá ≥ 200 dòng — **nạp động**, không vào gói trang 20 dòng
+
+- Ngưỡng mặc định **200** (05 Q2 (a)); chỉ xét khi **đã có dữ liệu** (`!loading && rows.length >= threshold`), không xét lúc `rows=[]`.
+- **Cơ chế (không phụ thuộc API thư viện):** thân ảo hoá là **một tệp riêng** trong `packages/ui/src/patterns/DataTable/` (vd
+  `DataTableVirtual.tsx`), `DataTable` tham chiếu bằng `React.lazy(() => import("./DataTableVirtual"))` + `Suspense`.
+  - Tệp virtual **chỉ** import `@tanstack/react-virtual`; `DataTable` (mặc định) **không** import nó.
+  - Vì sao phải tách tệp: `import()` chỉ tách chunk khi module không bị re-export; **cấm** `export { DataTableVirtual }` từ `src/index.ts`
+    (re-export tĩnh kéo module vào barrel, mất tách chunk).
+- **Trong lúc chunk tải:** `Suspense.fallback` render thân bảng thường với **tối đa `pageSize`** dòng (≤ 100) — không tràn khung nhìn, không
+  nhảy focus (dòng đã render giữ `rowKey`).
+- **`Suspense` + `"use client"`:** `DataTable` là client component ⇒ `lazy` chạy phía client; RSC không render tệp virtual. Bảng 20 dòng
+  **không bao giờ** request chunk virtual.
+- **Ngân sách §8:** `react-virtual` ~4–6 KB gzip (D-329) **chỉ** vào màn ≥ 200 dòng; `react-table` ~12–18 KB (D-329) vào mọi màn có
+  `DataTable`. Tổng thêm ước lượng **≤ 24 KB** trên ngân sách **200 KB** gzip của trang danh sách (§8) — *chưa đo*, phải đo thật:
+  1. `U45-3` (qa): Playwright mở story `Patterns/DataTable/20Rows`, ghi `page.on("request")` — **không** có request chunk chứa mã ảo hoá;
+     mở `1000Rows` — **có**.
+  2. `U45-3`: `pnpm --filter @ecommerce/ui build-storybook` ⇒ đọc `storybook-static/assets/*.js`, ghi kích thước chunk (05 BR-29).
+  3. `WP-47`: `pnpm --filter @ecommerce/admin-web build` in `First Load JS` từng route (§8 mức cổng); xác nhận đơn vị gzip **một lần**
+     (§8 đã cảnh báo).
+  4. `U45-4` (ops): `tools/kiem-ngan-sach-bundle.ps1` (hiện **chưa có** — §8) đối chiếu ngưỡng.
+- **Đường lùi:** bỏ `lazy` (import tĩnh, +4–6 KB); hoặc tắt ngưỡng — render hết như hôm nay (`BillTable` render cả trang). Một dòng.
+
+### 13.6 Ranh giới gói — những gì `patterns/**` **được** biết
+
+| Được | Cấm |
+|---|---|
+| Dữ liệu qua props: `rows`, `columns`, `nodes`, `items`, `totals` | `fetch`, `apiGet`, `@ecommerce/api-client`, `schema.d.ts` |
+| `labels` (app dịch từ `next-intl`), nội dung qua `ReactNode` | `next-intl`, `useTranslations`, `useLocale`, chuỗi tiếng Việt |
+| Callback: `onSortChange`, `onPageChange`, `onSubmit`, `onSelectionChange`, `onRowActivate` | `next/navigation`, `useSearchParams`, `nuqs`, `next/link` (`PageTabs` nhận `renderLink` — 05 §6.4) |
+| Storage adapter `UiStorage` do app truyền (§13.3) | Truy cập `localStorage`/`cookie` **ngoài** adapter đó |
+| `import()` nội bộ tệp virtual (§13.5) | `import()` tới app/API |
+| Token ngữ nghĩa, whitelist `--table-*` (05 §3.1) | hex/rgb, `@/`, alias legacy, chart/editor |
+
+- Vị trí: `packages/ui/src/patterns/<Tên>/…` (05 §1.2); mẫu trang là **story** (`stories/Templates/*`), **không** export component (05 §6.13).
+- `PageTabs` là link điều hướng nhưng **không** import `next/link`: app cấp `renderLink(item, props)` (05 §6.4) — giữ gói 0 phụ thuộc `next/*`;
+  `next` optional peer (§4.3) chỉ còn là lưới an toàn cho `AppShell` ở `WP-47`.
+- Chuỗi: app gọi `useTranslations`/`getTranslations` rồi truyền `labels` (05 §5.1, `D-353`); gói **0** khoá `messages`.
+
+### 13.7 Phụ thuộc & đường lùi (để `U45-2`/`U45-2b` không cài sai chỗ)
+
+| Gói | Bản | Nguồn | Cài ở | Dùng ở | Đường lùi |
+|---|---|---|---|---|---|
+| `@tanstack/react-table` | **`9.3.1`** | `D-329` (npm 28/11/2026) | **`U45-2`** | `DataTable` (đầu bảng headless) | quay lại bảng tự viết như `BillTable` — prop không đổi |
+| `@tanstack/react-virtual` | **`3.14.28`** | `D-329` | **`U45-2`** | tệp virtual (§13.5) | import tĩnh / tắt ảo hoá |
+| `nuqs` | **`2.10.3`** (đề xuất) | `D-329` ghi "**chờ `U45-1`**" ⇒ `D-xx` của `U45-1` | **`WP-47`** khi app có bên gọi thật — **không** cài ở `U45-2` (lý do dưới) | app client wrapper (đổi URL) | giữ **hiện trạng**: `searchParams` + `<form method="get">` + `<Link>` (`product/item/page.tsx:101-119,180-199`) |
+
+- **Vì sao `nuqs` không cài ở `WP-45`:** `WP-45` chỉ thêm tệp trong `packages/ui` (05 BR-27); gói **cấm** `nuqs` (05 §6.15 #5). Cài ở
+  `U45-2` ⇒ gói **không có bên gọi** (bài học #3 của tệp này) và `pnpm-lock.yaml` đổi mà 0 dòng code dùng — khó biện minh trong review.
+  `D-xx` của `U45-1` **chốt bản**; **cài** ở `WP-47` (hàng đầu tiên chuyển màn) nếu `decider` chấp nhận — đây là `UI-45-AQ3` (§12).
+- **Điều kiện trước `pnpm add` (`U45-2`):** ORCH chạy `npm view <pkg> version` **một lần** xác nhận `9.3.1` / `3.14.28` / `2.10.3` tồn tại
+  và khớp peer `react 19.3.1` / `next 15.5.28`; lệch ⇒ sửa bằng `D-xx` (vai `arch` không chạy `npm view`). `D-329` tự ghi bản do ORCH tra
+  28/11/2026 — **không** coi là đã kiểm lại hôm nay.
+- **Không thêm gói nào khác** (05 §1.3). `@tanstack/react-query` vẫn hoãn (`D-329` AQ6) — dữ liệu danh sách đi qua RSC, không cache client.
+
+### 13.8 Rủi ro riêng (nối tiếp bảng §11)
+
+| # | Rủi ro | Dấu hiệu | Giảm thiểu | Đường lùi |
+|---|---|---|---|---|
+| R11 | Hai nguồn state (URL + `useState`) | Back không khôi phục; link chia sẻ ra kết quả khác | R1 (§13.2) | đọc thẳng props, bỏ state client |
+| R12 | Nhớ cột nhấp nháy sau hydrate | 1 khung hình cột mặc định | chấp nhận v1 + đo (§13.3) | cookie SSR (05 Q1 (b)) hoặc bỏ `columnStorageKey` |
+| R13 | Ảo hoá bị kéo vào trang 20 dòng | chunk nhỏ vẫn request | tách tệp + `lazy`; đo §13.5 | import tĩnh |
+| R14 | Lựa chọn dòng không khớp tập kết quả (bulk sai) | chọn rồi đổi lọc vẫn thấy "đã chọn N" | selection client-only, xoá theo chữ ký `(tab,filters)` | `allowSelectAllMatching` mặc định tắt (05 BR-03) |
+| R15 | Chuyển màn làm remount wrapper ⇒ mất lựa chọn giữa các trang | chọn trang 1, sang trang 2 mất chọn | §13.2 "Chọn dòng"; đo ở `WP-47` | `sessionStorage` theo chữ ký kết quả |
+| R16 | Đổi định dạng bộ lọc đã lưu | người dùng mất bộ lọc cũ ở `inventory/bill` | khoá `v2` (§13.4) | đọc `v1` + chuyển |
+
+### 13.9 Lệch phát hiện trong `05-bang-loc.md` — chuyển `ux`/`decider`, **arch không sửa `05`**
+
+| # | Chỗ | Vấn đề (lúc phát hiện) | Đề nghị | Trạng thái |
+|---|---|---|---|---|
+| 1 | 05 §1.4 BR-33 + §6 API | BR-33 nói "`state` + `onStateChange`"; §6 **không có** prop đó (chỉ prop lẻ) | `ux` thêm **một câu** vào BR-33: "`TableState` là kiểu **của app**; pattern nhận lát" (đúng §13.2) | **Đã đóng** (`ux` N144 — BR-33 đã có câu TableState) |
+| 2 | 05 §4.6 vs §6.14 | §4.6: đổi `pageSize` **giữ trang nếu còn hợp lệ**; §6.14: `onPageSizeChange` đặt `page: 1` | `arch` theo **§4.6** (mục đó là hợp đồng hành vi do `arch` dựng); `ux` sửa ví dụ §6.14 | **Đã đóng** (`ux` N144 — §6.14 giữ trang khi đổi `pageSize`) |
+| 3 | 05 mở đầu vs §6.6 | Mở đầu: "`ColumnChooser`… nhận `storageKey`"; §6.6: `ColumnChooser` **không** có `storageKey`; `columnStorageKey` ở §6.1 `DataTable` | `ux` sửa câu mở đầu theo §6.1 (DataTable là chủ) | **Đã đóng** (`ux` N144 — mở đầu bỏ `storageKey` khỏi `ColumnChooser`) |
+| 4 | 05 §6.1/§6.3 | Thiếu adapter `storage?: UiStorage` | `ux` thêm một dòng; nếu không thêm, pattern vẫn chạy (mặc định `window.localStorage`) — **không** chặn `U45-2` | **Đã đóng** (`ux` N144 — §6.1/§6.3 đã có `storage?: UiStorage`) |
+| 5 | 05 §4.6 | Không nói đổi `sort` có reset `page=1` không | `ux` bổ sung "đổi sort ⇒ `page=1`" (khớp ví dụ §6.14) | **Đã đóng** (`ux` N144 — §4.6 đã ghi đổi `sort` ⇒ `page=1`) |
+| 6 | 05 §4.6 vs hiện trạng | `apps/admin-web/app/[business]/pos/bill/list/page.tsx:8` và `app/[business]/customer/list/page.tsx:13` đang `PAGE_SIZE = 30`; chuẩn hoá `pageSize∈{20,50,100}` sẽ **kẹp 30→20** khi chuyển màn (`WP-47`) ⇒ URL `?page=3` cũ trả trang khác (không sai dữ liệu) | ghi vào danh sách ảnh/URL dự kiến đổi của `WP-47`; **không** xử lý ở `WP-45` | **Còn hiệu lực** (xử lý ở `WP-47`) |
+
+`#1–#5` **đã đóng** trong bản sửa `ux` của [05-bang-loc.md](05-bang-loc.md) (N144); giữ dòng để tra lịch sử — **không** áp lại.
+`#6` còn hiệu lực, xử lý ở `WP-47`.
+
+Ghi chú: `UI-45-Q1/Q2/Q3/Q6` của `05` §8 vẫn mở — mục này **dùng** đề xuất (a)/(a)/(a)/nạp-động của chúng và **không** lặp câu.
