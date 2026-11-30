@@ -1,19 +1,24 @@
 /**
- * **Ảnh STORY 24 primitive + lớp phủ mở + axe 2 theme + ĐO PIXEL** — `UI-44` / `U44-4` (`docs/ui/04-primitive.md`).
+ * **Ảnh STORY 36 primitive + lớp phủ mở + axe 2 theme + ĐO PIXEL + font BR-25** — `UI-44` / `U44-v3` (`docs/ui/04-primitive.md` + `docs/ui/04b-primitive-bo-sung.md`).
  *
- * 🔑 Mục đích (vòng 1 của `qa`, trước khi viết testplan):
- *  ① Chụp story `AllStates` của **24 primitive** (`primitives-*--all-states`) — mỗi story nhúng 3 khối
+ * 🔑 Mục đích (vòng `qa` `U44-v3`, mở rộng 24 → 36):
+ *  ① Chụp story `AllStates` của **36 primitive** (`primitives-*--all-states`) — mỗi story nhúng 3 khối
  *     sáng / tối / compact trong MỘT DOM ⇒ `fullPage:true` phủ cả 3 trạng thái trong 1 ảnh.
  *     Ảnh chuẩn `story-prim-<ten>-states.png` (tiền tố `story-prim-` KHÔNG đụng ảnh `story-*` của Tokens).
  *  ② **Lớp phủ portal ra `body`** (Tooltip/Popover/DropdownMenu/Dialog/AlertDialog/Drawer/Toast/Combobox/DatePicker):
  *     story `AllStates` chỉ hiện NÚT MỞ ⇒ mở overlay (click/hover trigger), ép `data-theme`/`data-density`
  *     trên `<html>` trước khi chụp để **nội dung portal đúng theme** (nợ #6 `handover-n135.md` §5), chụp
  *     sáng + tối (`story-prim-<ten>-open-light.png` / `-open-dark.png`).
- *  ③ **axe-core** quét `AllStates` của 24 primitive 1 lần mỗi story (DOM đã chứa cả 3 khối `data-theme`
+ *  ③ **axe-core** quét `AllStates` của 36 primitive 1 lần mỗi story (DOM đã chứa cả 3 khối `data-theme`
  *     riêng ⇒ 1 lần quét phủ sáng + tối + compact), ghi `.run/axe-story-primitives-summary.json`.
  *  ④ **Đo pixel thật** bằng `boundingBox()` (Playwright, KHÔNG `getComputedStyle` jsdom): Tabs 38/34,
  *     Dialog sm/md/lg 400/520/720, Drawer 400, control-h 36/32 (Button/Input/Select), DatePicker `dd/MM/YYYY`
  *     + nhãn `vi`/`en` (nợ #4), Toast `aria-live` polite/assertive (nợ #5). Ghi `.run/pixel-story-primitives-summary.json`.
+ *  ⑤ **BR-25 (font Storybook = Inter)** — mỗi story, cả **sáng + tối**: `body` computed `font-family` bắt đầu bằng
+ *     `Inter`, `.ui-btn` (nếu có) cũng chứa `Inter`, VÀ `document.fonts` có FontFace `Inter` `status==="loaded"`
+ *     (khẳng định fontsource nạp thật — negative control bỏ import ⇒ đỏ). Không chụp ảnh trong test này.
+ *  ⑥ **Ảnh SHOWCASE mẫu màn** (`S6`/BR-27): `showcase-{danhsachdonhang,formphieu,hopthoai}--default` ở sáng,
+ *     comfortable ⇒ `story-showcase-<ten>.png`.
  *
  * 📌 Tất định như `tokens.spec.ts`: `networkidle` + `document.fonts.ready` + tắt transition/animation/scrollbar,
  *    `maxDiffPixelRatio 0.001`; thêm `page.clock.setFixedTime(2026-11-15)` để lịch DatePicker không phụ thuộc
@@ -47,31 +52,43 @@ type Primitive = {
   goc: string;
 };
 
-/** 24 primitive — story id thật đọc từ `packages/ui/storybook-static/index.json` (build N135). */
+/** 36 primitive — story id thật đọc từ `packages/ui/storybook-static/index.json` (build U44-k2). */
 const PRIMITIVES: Primitive[] = [
+  { ten: "accordion", id: "primitives-accordion--all-states", goc: ".ui-accordion" },
+  { ten: "alert", id: "primitives-alert--all-states", goc: ".ui-alert" },
   { ten: "alert-dialog", id: "primitives-alertdialog--all-states", goc: ".ui-btn" },
   { ten: "avatar", id: "primitives-avatar--all-states", goc: ".ui-avatar" },
   { ten: "badge", id: "primitives-badge--all-states", goc: ".ui-badge" },
+  { ten: "breadcrumb", id: "primitives-breadcrumb--all-states", goc: ".ui-breadcrumb" },
   { ten: "button", id: "primitives-button--all-states", goc: ".ui-btn" },
+  { ten: "card", id: "primitives-card--all-states", goc: ".ui-card" },
   { ten: "checkbox", id: "primitives-checkbox--all-states", goc: ".ui-checkbox" },
   { ten: "combobox", id: "primitives-combobox--all-states", goc: ".ui-combobox__trigger" },
   { ten: "date-picker", id: "primitives-datepicker--all-states", goc: ".ui-datepicker__trigger" },
+  { ten: "description-list", id: "primitives-descriptionlist--all-states", goc: ".ui-desc-list" },
   { ten: "dialog", id: "primitives-dialog--all-states", goc: ".ui-btn" },
   { ten: "drawer", id: "primitives-drawer--all-states", goc: ".ui-btn" },
   { ten: "dropdown-menu", id: "primitives-dropdownmenu--all-states", goc: ".ui-btn" },
   { ten: "form-field", id: "primitives-formfield--all-states", goc: ".ui-form-field" },
   { ten: "icon-button", id: "primitives-iconbutton--all-states", goc: ".ui-icon-btn" },
   { ten: "input", id: "primitives-input--all-states", goc: ".ui-input" },
+  { ten: "kbd", id: "primitives-kbd--all-states", goc: ".ui-kbd" },
+  { ten: "link", id: "primitives-link--all-states", goc: ".ui-link" },
   { ten: "popover", id: "primitives-popover--all-states", goc: ".ui-btn" },
+  { ten: "progress", id: "primitives-progress--all-states", goc: ".ui-progress" },
   { ten: "radio", id: "primitives-radio--all-states", goc: ".ui-radio" },
+  { ten: "rating", id: "primitives-rating--all-states", goc: ".ui-rating" },
   { ten: "select", id: "primitives-select--all-states", goc: ".ui-select__trigger" },
   { ten: "separator", id: "primitives-separator--all-states", goc: ".ui-separator" },
   { ten: "skeleton", id: "primitives-skeleton--all-states", goc: ".ui-skeleton" },
   { ten: "spinner", id: "primitives-spinner--all-states", goc: ".ui-spinner" },
+  { ten: "steps", id: "primitives-steps--all-states", goc: ".ui-steps" },
   { ten: "switch", id: "primitives-switch--all-states", goc: ".ui-switch" },
+  { ten: "table", id: "primitives-table--all-states", goc: ".ui-table-container" },
   { ten: "tabs", id: "primitives-tabs--all-states", goc: ".ui-tabs__trigger" },
   { ten: "textarea", id: "primitives-textarea--all-states", goc: ".ui-textarea" },
   { ten: "toast", id: "primitives-toast--all-states", goc: ".ui-btn" },
+  { ten: "toggle-group", id: "primitives-togglegroup--all-states", goc: ".ui-toggle-group" },
   { ten: "tooltip", id: "primitives-tooltip--all-states", goc: ".ui-btn" },
 ];
 
@@ -225,7 +242,66 @@ for (const theme of ["light", "dark"] as const) {
   });
 }
 
-// ─────────────────────────── ③ axe-core trên AllStates (24 primitive) ───────────────────────────
+// ─────────────────────────── ②b Ảnh SHOWCASE mẫu màn (S6 — BR-27) ───────────────────────────
+/** 3 mẫu màn (`packages/ui/src/showcase/*`) — sáng, comfortable. */
+const SHOWCASE: Array<{ id: string; chuoi: string; anh: string }> = [
+  { id: "showcase-danhsachdonhang--default", chuoi: "Đơn hàng", anh: "story-showcase-danhsachdonhang.png" },
+  { id: "showcase-formphieu--default", chuoi: "Phiếu nhập kho", anh: "story-showcase-formphieu.png" },
+  { id: "showcase-hopthoai--default", chuoi: "Hộp thoại", anh: "story-showcase-hopthoai.png" },
+];
+
+for (const sc of SHOWCASE) {
+  test(`showcase · ${sc.id} · ảnh`, async ({ page }) => {
+    await page.clock.setFixedTime(THOI_DIEM_CO_DINH);
+    await moStory(page, sc.id, "light", "comfortable", sc.chuoi);
+    await expect(page).toHaveScreenshot(sc.anh, {
+      animations: "disabled",
+      caret: "hide",
+      fullPage: false,
+    });
+  });
+}
+
+// ─────────────────────────── ②c BR-25 · font Storybook = Inter (sáng + tối) ───────────────────────────
+/**
+ * **BR-25** (`D-356`): Storybook nạp font **Inter thật** (fontsource) cho `body` và `.ui-btn`, cả sáng lẫn tối,
+ * trên **mọi** story. Ngoài computed `font-family`, khẳng định `document.fonts` có FontFace `Inter` đã `loaded`
+ * — để negative control **bỏ import fontsource** thật sự làm đỏ (không chỉ dựa vào chuỗi fallback).
+ */
+const FONT_INTER = /^["']?Inter/;
+
+for (const p of PRIMITIVES) {
+  test(`prim · ${p.ten} · fontFamily BR-25`, async ({ page }) => {
+    for (const theme of ["light", "dark"] as const) {
+      await moStory(page, p.id, theme, "comfortable", CHUOI_RENDER);
+
+      // body computed font-family phải bắt đầu bằng Inter (giống app: `--font` → Inter).
+      const bodyFamily = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
+      expect(
+        FONT_INTER.test(bodyFamily.trim()),
+        `${p.ten}/${theme}: body font-family bắt đầu bằng Inter (đo: "${bodyFamily}")`,
+      ).toBe(true);
+
+      // Inter đã NẠP thật — negative control bỏ `@fontsource/inter/*` ⇒ dòng này đỏ.
+      const interLoaded = await page.evaluate(() =>
+        [...document.fonts].some((f) => f.family.includes("Inter") && f.status === "loaded"),
+      );
+      expect(interLoaded, `${p.ten}/${theme}: FontFace Inter đã loaded (document.fonts)`).toBe(true);
+
+      // Story có `.ui-btn` ⇒ chính control cũng dùng Inter (story không có nút thì bỏ qua).
+      const btn = page.locator(".ui-btn").first();
+      if ((await btn.count()) > 0) {
+        const btnFamily = await btn.evaluate((el) => getComputedStyle(el).fontFamily);
+        expect(
+          btnFamily.includes("Inter"),
+          `${p.ten}/${theme}: .ui-btn font-family chứa Inter (đo: "${btnFamily}")`,
+        ).toBe(true);
+      }
+    }
+  });
+}
+
+// ─────────────────────────── ③ axe-core trên AllStates (36 primitive) ───────────────────────────
 type ViPham = { id: string; impact: string | null; help: string; nodes: string[] };
 type KqStory = {
   ten: string;
@@ -581,7 +657,7 @@ test.afterAll(() => {
     const baoCaoAxe = {
       taoLuc: new Date().toISOString(),
       phamVi:
-        "Primitives/<24> AllStates — mỗi story nhúng 3 khối sáng/tối/compact trong 1 DOM, quét cả DOM 1 lần (axe-core 4.14.1) + 10 lớp phủ MỞ ở theme tối (A-08)",
+        "Primitives/<36> AllStates — mỗi story nhúng 3 khối sáng/tối/compact trong 1 DOM, quét cả DOM 1 lần (axe-core 4.14.1) + 10 lớp phủ MỞ ở theme tối (A-08)",
       stories: ketQuaAxe,
       tong: { dem: tong, soViPham, soStoryQuet: ketQuaAxe.length },
       moLopPhu: {

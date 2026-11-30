@@ -7,7 +7,7 @@
   "nhanhGoc": "tich-hop/gd3",
   "refs": "D-327",
   "ghiChu": "Chuỗi nền tảng UI (D-327): mỗi WP một nhánh cắt từ đỉnh tich-hop/ui; hàng loai=ui chạy theo .claude/skills/ui-pipeline; dong-wp đẩy fast-forward vào tich-hop/ui (M3); PR xếp chồng mở một lần cuối chuỗi (WP đầu → tich-hop/gd3).",
-  "capNhat": "2026-11-30T17:35:00+07:00",
+  "capNhat": "2026-11-30T20:13:43+07:00",
   "rows": [
     {
       "id": "U41-1",
@@ -520,15 +520,17 @@
       "dependsOn": [
         "U44-vn"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N142"
+      ],
       "nhanh": "feat/ui-wp44v-tham-my",
       "buoc": "U3 kiểm",
-      "evidence": null,
-      "ghiChu": "Hàng vá theo docs/bien-ban-duyet-ui-1-primitive-2026-11-29.md",
-      "handover": null,
-      "batDau": null,
-      "xongLuc": null
+      "evidence": "gate 14/14 1168s; story 143/143 + route 58/58; Vitest 328; a11y/rev PASS P1=0; testplan 40/40 BR; NC-U44-4 do->xanh; D-334 checker debt",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n142.md",
+      "batDau": "2026-11-30T18:09:00+07:00",
+      "xongLuc": "2026-11-30T20:13:43+07:00"
     },
     {
       "id": "U44-v4",
