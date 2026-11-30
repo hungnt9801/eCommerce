@@ -233,3 +233,30 @@ export {
   type DataTableSummary,
   type DataTableVirtualOptions,
 } from "./patterns/DataTable/DataTable";
+export {
+  DEFAULT_PAGE_SIZE,
+  DEFAULT_PAGE_SIZE_OPTIONS,
+  Pagination,
+  paginationRange,
+  type PaginationLabels,
+  type PaginationProps,
+  type PaginationRange,
+} from "./patterns/Pagination/Pagination";
+export {
+  FilterBar,
+  type FilterBarLabels,
+  type FilterBarProps,
+  type SavedFilter,
+} from "./patterns/FilterBar/FilterBar";
+export {
+  PageHeader,
+  type PageHeaderLabels,
+  type PageHeaderProps,
+} from "./patterns/PageHeader/PageHeader";
+export {
+  PageTabs,
+  type PageTabsItem,
+  type PageTabsLabels,
+  type PageTabsProps,
+  type PageTabsRenderProps,
+} from "./patterns/PageTabs/PageTabs";
