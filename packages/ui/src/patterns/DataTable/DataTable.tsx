@@ -122,6 +122,13 @@ export interface DataTableLabels {
   clearFilters: string;
 }
 
+export interface DataTableGroup {
+  /** Stable group key (merged when repeated). */
+  key: string;
+  /** Group header content (for example a date or a status). */
+  label: ReactNode;
+}
+
 export interface DataTableVirtualOptions {
   /** Row count at which virtualisation turns on (default 200). */
   threshold?: number;
@@ -177,6 +184,16 @@ export interface DataTableProps<Row>
   columnChooser?: DataTableColumnChooserOptions;
   density?: DataTableDensity;
   virtual?: boolean | DataTableVirtualOptions;
+  /**
+   * `list` (default) keeps one `<tbody>`. `grouped` renders one `<tbody>` per
+   * group and needs `groupBy` (BR-16). Additive: the default keeps every
+   * existing prop behaving exactly as before.
+   */
+  mode?: "list" | "grouped";
+  /** Required in `grouped` mode; rows sharing a key form one group. */
+  groupBy?: (row: Row) => DataTableGroup;
+  /** Optional display order for group keys; unknown keys keep first-seen order. */
+  groupOrder?: string[];
   summary?: Record<string, DataTableSummary<Row>>;
   stickyHeader?: boolean;
   rowHeaderKey?: string;
@@ -275,6 +292,48 @@ interface PinnedInfo {
   offset: number;
 }
 
+interface BuiltGroup {
+  key: string;
+  label: ReactNode;
+  /** Indices into the ordered table row model (sort order is preserved). */
+  indexes: number[];
+}
+
+/** Applies the caller's `groupOrder`; keys not listed keep first-seen order. */
+function orderGroups(groups: BuiltGroup[], order?: string[]): BuiltGroup[] {
+  if (!order || order.length === 0) return groups;
+  const rank = new Map<string, number>();
+  order.forEach((key, index) => rank.set(key, index));
+  return [...groups].sort((a, b) => {
+    const rankA = rank.get(a.key);
+    const rankB = rank.get(b.key);
+    if (rankA === undefined && rankB === undefined) return 0;
+    if (rankA === undefined) return 1;
+    if (rankB === undefined) return -1;
+    return rankA - rankB;
+  });
+}
+
+function buildGroups<Row>(
+  rows: Row[],
+  groupBy: (row: Row) => DataTableGroup,
+  groupOrder?: string[]
+): BuiltGroup[] {
+  const byKey = new Map<string, BuiltGroup>();
+  const groups: BuiltGroup[] = [];
+  for (let index = 0; index < rows.length; index += 1) {
+    const info = groupBy(rows[index]);
+    let group = byKey.get(info.key);
+    if (!group) {
+      group = { key: info.key, label: info.label, indexes: [] };
+      byKey.set(info.key, group);
+      groups.push(group);
+    }
+    group.indexes.push(index);
+  }
+  return orderGroups(groups, groupOrder);
+}
+
 function computePins<Row>(
   columns: DataTableColumn<Row>[]
 ): Map<string, PinnedInfo> {
@@ -354,6 +413,9 @@ function DataTableInner<Row>({
   columnChooser,
   density = "comfortable",
   virtual = { threshold: DEFAULT_VIRTUAL_THRESHOLD, overscan: DEFAULT_VIRTUAL_OVERSCAN },
+  mode = "list",
+  groupBy,
+  groupOrder,
   summary,
   stickyHeader = false,
   rowHeaderKey,
@@ -502,6 +564,26 @@ function DataTableInner<Row>({
   const rowOriginals = tableRows.map((row) => row.original as Row);
   const rowIds = tableRows.map((row) => row.id);
 
+  // Grouped mode (BR-16): one `<tbody>` per group. Rows keep the caller's
+  // order, so sorting stays intra-group. Virtualisation is disabled: the
+  // grouped body is not a single indexable row list.
+  const groups =
+    mode === "grouped" && groupBy
+      ? buildGroups(rowOriginals, groupBy, groupOrder)
+      : [];
+  const isGrouped = mode === "grouped" && groupBy !== undefined;
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(
+    () => new Set<string>()
+  );
+  const toggleGroup = (groupKey: string) => {
+    setCollapsedGroups((previous) => {
+      const next = new Set(previous);
+      if (next.has(groupKey)) next.delete(groupKey);
+      else next.add(groupKey);
+      return next;
+    });
+  };
+
   const selectedSet =
     selection instanceof Set ? selection : new Set<string>();
   const allMatching = selection === "allMatching";
@@ -522,11 +604,11 @@ function DataTableInner<Row>({
   };
 
   const toggleAllOnPage = (checked: boolean | "indeterminate") => {
-    if (checked === true) {
-      emitSelection(new Set<string>());
+    if (checked === true || checked === "indeterminate") {
+      emitSelection(new Set(pageKeys));
       return;
     }
-    emitSelection(new Set(pageKeys));
+    emitSelection(new Set<string>());
   };
 
   const toggleRow = (key: string) => {
@@ -553,7 +635,11 @@ function DataTableInner<Row>({
         : rows.length >=
           (virtual?.threshold ?? DEFAULT_VIRTUAL_THRESHOLD);
   const isVirtual =
-    virtualEnabled && !loading && error === undefined && rows.length > 0;
+    !isGrouped &&
+    virtualEnabled &&
+    !loading &&
+    error === undefined &&
+    rows.length > 0;
   const overscan =
     typeof virtual === "object"
       ? (virtual.overscan ?? DEFAULT_VIRTUAL_OVERSCAN)
@@ -915,6 +1001,62 @@ function DataTableInner<Row>({
                   renderRow={renderRow}
                 />
               </Suspense>
+            ) : isGrouped ? (
+              groups.map((group) => {
+                const collapsed = collapsedGroups.has(group.key);
+                return (
+                  <TableBody key={group.key} className="ui-datatable__group-body">
+                    <tr className="ui-datatable__group">
+                      <th
+                        scope="rowgroup"
+                        colSpan={totalColumns}
+                        className={cn(
+                          "ui-datatable__group-head",
+                          stickyHeader && "ui-datatable__group-head--sticky"
+                        )}
+                      >
+                        <button
+                          type="button"
+                          className="ui-datatable__group-toggle"
+                          aria-expanded={!collapsed}
+                          onClick={() => toggleGroup(group.key)}
+                        >
+                          <span
+                            className="ui-datatable__group-chevron"
+                            data-expanded={!collapsed}
+                            aria-hidden="true"
+                          >
+                            <svg
+                              width="12"
+                              height="12"
+                              viewBox="0 0 12 12"
+                              fill="none"
+                              focusable="false"
+                            >
+                              <path
+                                d="M4 2.5 8 6l-4 3.5"
+                                stroke="currentColor"
+                                strokeWidth="1.5"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              />
+                            </svg>
+                          </span>
+                          <span className="ui-datatable__group-label">
+                            {group.label}
+                          </span>
+                          <span className="ui-datatable__group-count">
+                            {labels.groupCount(group.indexes.length)}
+                          </span>
+                        </button>
+                      </th>
+                    </tr>
+                    {collapsed
+                      ? null
+                      : group.indexes.map((rowIndex) => renderRow(rowIndex))}
+                  </TableBody>
+                );
+              })
             ) : (
               <TableBody>
                 {tableRows.map((_, rowIndex) => renderRow(rowIndex))}

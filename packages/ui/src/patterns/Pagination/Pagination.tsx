@@ -20,7 +20,7 @@ import "./Pagination.css";
 
 /**
  * Pagination pattern (`UI-45`, BR-10, `D-359` ⑤). Controlled: the app owns
- * `page`/`pageSize` (URL via `nuqs` in the app). The pattern never navigates
+ * `page`/`pageSize` and keeps them in the URL. The pattern never navigates
  * itself — it only emits `onPageChange`/`onPageSizeChange`.
  *
  * Page size is fixed to 20/50/100 with 20 as the default (`D-359` ⑤); there is

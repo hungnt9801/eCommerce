@@ -597,6 +597,136 @@ describe("DataTable", () => {
     );
   });
 
+  it("clears the page selection when the header checkbox is already checked", async () => {
+    const user = userEvent.setup();
+    const onSelectionChange = vi.fn();
+    renderTable({
+      selectable: true,
+      selection: new Set(["p1", "p2", "p3"]),
+      onSelectionChange,
+    });
+    await user.click(
+      screen.getByRole("checkbox", { name: "Chọn tất cả trang" })
+    );
+    expect(onSelectionChange).toHaveBeenCalledWith(new Set<string>());
+  });
+
+  it("selects every page row from the indeterminate header state", async () => {
+    const user = userEvent.setup();
+    const onSelectionChange = vi.fn();
+    renderTable({
+      selectable: true,
+      selection: new Set(["p1"]),
+      onSelectionChange,
+    });
+    const header = screen.getByRole("checkbox", {
+      name: "Chọn tất cả trang",
+    });
+    expect(attr(header, "aria-checked")).toBe("mixed");
+
+    await user.click(header);
+    expect(onSelectionChange).toHaveBeenCalledWith(
+      new Set(["p1", "p2", "p3"])
+    );
+  });
+
+  const groupByFirstRow = (row: Row) => ({
+    key: row.id === "p1" ? "g1" : "g2",
+    label: row.id === "p1" ? "Nhóm A" : "Nhóm B",
+  });
+
+  it("renders one tbody per group with a rowgroup header and no header checkbox", () => {
+    const { container } = renderTable({
+      mode: "grouped",
+      groupBy: groupByFirstRow,
+      selectable: true,
+      selection: new Set<string>(),
+      onSelectionChange: vi.fn(),
+    });
+    const bodies = Array.from(
+      container.querySelectorAll("table.ui-datatable__table > tbody")
+    );
+    expect(bodies).toHaveLength(2);
+    const firstHeader = bodies[0].querySelector('th[scope="rowgroup"]');
+    expect(firstHeader).not.toBeNull();
+    expect(firstHeader?.textContent).toContain("Nhóm A");
+    expect(firstHeader?.textContent).toContain("1 dòng");
+    // The group header has no selection checkbox; the child row does.
+    expect(firstHeader?.querySelector('[role="checkbox"]')).toBeNull();
+    expect(
+      within(bodies[0] as HTMLElement).getAllByRole("checkbox")
+    ).toHaveLength(1);
+  });
+
+  it("collapses a group and keeps the tfoot total for every row", async () => {
+    const user = userEvent.setup();
+    renderTable({
+      mode: "grouped",
+      groupBy: groupByFirstRow,
+      summary: { qty: "sum" },
+    });
+    const toggle = screen.getByRole("button", { name: /Nhóm A/ });
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.queryByText("SP-0001")).not.toBeNull();
+
+    await user.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByText("SP-0001")).toBeNull();
+    // Only the collapsed group's children disappear.
+    expect(screen.queryByText("SP-0002")).not.toBeNull();
+
+    const footer = screen.getByText("Tổng").closest("tfoot");
+    expect(within(footer as HTMLElement).queryByText("6")).not.toBeNull();
+  });
+
+  it("selects every child row across groups with the page checkbox", async () => {
+    const user = userEvent.setup();
+    const onSelectionChange = vi.fn();
+    renderTable({
+      mode: "grouped",
+      groupBy: groupByFirstRow,
+      selectable: true,
+      selection: new Set<string>(),
+      onSelectionChange,
+    });
+    await user.click(
+      screen.getByRole("checkbox", { name: "Chọn tất cả trang" })
+    );
+    expect(onSelectionChange).toHaveBeenCalledWith(
+      new Set(["p1", "p2", "p3"])
+    );
+  });
+
+  it("has no axe violations for grouped rows in both themes", async () => {
+    const { container } = render(
+      <div>
+        <div data-theme="light">
+          <DataTable<Row>
+            rows={ROWS}
+            columns={columns}
+            rowKey={(row) => row.id}
+            labels={labels}
+            mode="grouped"
+            groupBy={groupByFirstRow}
+            summary={{ qty: "sum" }}
+          />
+        </div>
+        <div data-theme="dark">
+          <DataTable<Row>
+            rows={ROWS}
+            columns={columns}
+            rowKey={(row) => row.id}
+            labels={labels}
+            mode="grouped"
+            groupBy={groupByFirstRow}
+            summary={{ qty: "sum" }}
+          />
+        </div>
+      </div>
+    );
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
   it("has no axe violations in the light and dark themes", async () => {
     const { container } = render(
       <div>

@@ -133,6 +133,17 @@ function renderTable(
   );
 }
 
+const groupByStatus = (row: Product) => ({
+  key: row.status,
+  label: row.status,
+});
+
+const groupedProps = {
+  mode: "grouped",
+  groupBy: groupByStatus,
+  groupOrder: [...STATUSES],
+} satisfies Partial<Parameters<typeof DataTable<Product>>[0]>;
+
 function Section({
   title,
   theme,
@@ -248,6 +259,31 @@ export const AllStates: Story = {
       </Section>
       <Section title="Tối — compact" theme="dark" density="compact">
         {renderTable()}
+      </Section>
+    </>
+  ),
+};
+
+/**
+ * Grouped mode (BR-16, A-16): one `<tbody>` per group with a rowgroup header,
+ * an `aria-expanded` toggle, intra-group order and the same page-scope total.
+ * All three contexts (light / dark / compact) render in one story.
+ */
+export const Grouped: Story = {
+  name: "Grouped",
+  render: () => (
+    <>
+      <Section title="Sáng — comfortable" theme="light">
+        {renderTable(groupedProps)}
+      </Section>
+      <Section title="Tối — comfortable" theme="dark">
+        {renderTable(groupedProps)}
+      </Section>
+      <Section title="Sáng — compact" theme="light" density="compact">
+        {renderTable(groupedProps)}
+      </Section>
+      <Section title="Tối — compact" theme="dark" density="compact">
+        {renderTable(groupedProps)}
       </Section>
     </>
   ),

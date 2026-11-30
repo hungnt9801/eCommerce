@@ -199,3 +199,60 @@ thead .ui-datatable__pin-right {
 .ui-datatable__virtual-body > tr[aria-hidden="true"] {
   height: auto;
 }
+
+/* Grouped mode (BR-16): one tbody per group, a toggleable rowgroup header. */
+.ui-datatable__group-head {
+  padding: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--text-muted-strong);
+  text-align: left;
+  background: var(--surface-alt);
+  border-bottom: 1px solid var(--border);
+}
+
+.ui-datatable__group-head--sticky {
+  position: sticky;
+  top: var(--table-header-h);
+  z-index: 1;
+}
+
+.ui-datatable__group-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-2) var(--table-cell-px);
+  font: inherit;
+  font-weight: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+}
+
+.ui-datatable__group-toggle:hover {
+  background: var(--surface-row-hover);
+}
+
+.ui-datatable__group-toggle:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: -2px;
+}
+
+.ui-datatable__group-chevron {
+  display: inline-flex;
+  flex: none;
+  transition: transform var(--motion-fast) var(--ease-standard);
+}
+
+.ui-datatable__group-chevron[data-expanded="false"] {
+  transform: rotate(-90deg);
+}
+
+.ui-datatable__group-count {
+  font-weight: var(--fw-regular);
+  color: var(--text-muted-strong);
+}
+

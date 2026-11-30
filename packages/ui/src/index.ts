@@ -227,6 +227,7 @@ export {
   type DataTableColumnChooserOptions,
   type DataTableComponent,
   type DataTableDensity,
+  type DataTableGroup,
   type DataTableLabels,
   type DataTableProps,
   type DataTableSelection,
@@ -275,3 +276,23 @@ export {
   type ColumnChooserLabels,
   type ColumnChooserProps,
 } from "./patterns/ColumnChooser/ColumnChooser";
+export {
+  EditableGrid,
+  type EditableGridColumn,
+  type EditableGridColumnType,
+  type EditableGridComponent,
+  type EditableGridLabels,
+  type EditableGridProps,
+} from "./patterns/EditableGrid/EditableGrid";
+export {
+  DetailLayout,
+  type DetailLayoutProps,
+} from "./patterns/DetailLayout/DetailLayout";
+export {
+  StatCard,
+  type StatCardDelta,
+  type StatCardDeltaDirection,
+  type StatCardLabels,
+  type StatCardProps,
+  type StatCardSparkline,
+} from "./patterns/StatCard/StatCard";

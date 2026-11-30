@@ -1,0 +1,36 @@
+/* DetailLayout (BR-18, P-12): 2/3 main + 320px sticky rail. Tokens only. */
+
+.ui-detail-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--ui-detail-rail-w, 320px);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.ui-detail-layout__main {
+  min-width: 0;
+}
+
+.ui-detail-layout__rail {
+  min-width: 0;
+}
+
+.ui-detail-layout__rail[data-sticky="true"] {
+  position: sticky;
+  top: var(--space-4);
+  max-height: calc(100vh - var(--space-8));
+  overflow: auto;
+}
+
+/* ≤1024px: one column, main first, rail below and no longer sticky. */
+@media (max-width: 1024px) {
+  .ui-detail-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .ui-detail-layout__rail[data-sticky="true"] {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+}
