@@ -12,43 +12,6 @@ const labels: StatCardLabels = {
   error: "Không tải được số liệu",
 };
 
-function Section({
-  title,
-  theme,
-  density,
-  children,
-}: {
-  title: string;
-  theme?: "light" | "dark";
-  density?: "comfortable" | "compact";
-  children: ReactNode;
-}) {
-  return (
-    <section
-      data-theme={theme}
-      data-density={density}
-      style={{
-        background: "var(--surface-app)",
-        color: "var(--text)",
-        padding: "var(--space-6)",
-        marginBottom: "var(--space-4)",
-      }}
-    >
-      <div
-        style={{
-          fontFamily: "var(--font)",
-          fontSize: "var(--font-size-sm)",
-          fontWeight: "var(--fw-semibold)",
-          marginBottom: "var(--space-3)",
-        }}
-      >
-        {title}
-      </div>
-      {children}
-    </section>
-  );
-}
-
 function Row({ children }: { children: ReactNode }) {
   return (
     <div
@@ -156,25 +119,5 @@ export const Loading: Story = {
       <StatCard label="Doanh thu" value="—" loading labels={labels} />
       <StatCard label="Đơn hàng" value="—" size="lg" loading labels={labels} />
     </Row>
-  ),
-};
-
-export const AllStates: Story = {
-  name: "AllStates",
-  render: () => (
-    <>
-      <Section title="Sáng — comfortable" theme="light">
-        <DeltaRow />
-      </Section>
-      <Section title="Tối — comfortable" theme="dark">
-        <DeltaRow />
-      </Section>
-      <Section title="Sáng — compact" theme="light" density="compact">
-        <DeltaRow />
-      </Section>
-      <Section title="Tối — compact" theme="dark" density="compact">
-        <DeltaRow />
-      </Section>
-    </>
   ),
 };

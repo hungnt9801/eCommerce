@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 import {
@@ -69,43 +69,6 @@ function priceTotal(rows: Line[]): string {
   return money(total);
 }
 
-function Section({
-  title,
-  theme,
-  density,
-  children,
-}: {
-  title: string;
-  theme?: "light" | "dark";
-  density?: "comfortable" | "compact";
-  children: ReactNode;
-}) {
-  return (
-    <section
-      data-theme={theme}
-      data-density={density}
-      style={{
-        background: "var(--surface-app)",
-        color: "var(--text)",
-        padding: "var(--space-6)",
-        marginBottom: "var(--space-4)",
-      }}
-    >
-      <div
-        style={{
-          fontFamily: "var(--font)",
-          fontSize: "var(--font-size-sm)",
-          fontWeight: "var(--fw-semibold)",
-          marginBottom: "var(--space-3)",
-        }}
-      >
-        {title}
-      </div>
-      {children}
-    </section>
-  );
-}
-
 function InteractiveGrid({
   readOnly = false,
   invalid = false,
@@ -147,22 +110,6 @@ function InteractiveGrid({
   );
 }
 
-function StaticGrid() {
-  return (
-    <EditableGrid<Line>
-      rows={ROWS}
-      columns={columns}
-      labels={labels}
-      lineKey={(row) => row.id}
-      rowLabel={(row) => row.name}
-      totals={{ price: priceTotal(ROWS) }}
-      onChange={() => {}}
-      onAddRow={() => {}}
-      onDeleteRow={() => {}}
-    />
-  );
-}
-
 const meta = {
   title: "Patterns/EditableGrid",
   component: EditableGrid,
@@ -192,24 +139,4 @@ export const ReadOnly: Story = {
 export const Invalid: Story = {
   name: "Invalid",
   render: () => <InteractiveGrid invalid />,
-};
-
-export const AllStates: Story = {
-  name: "AllStates",
-  render: () => (
-    <>
-      <Section title="Sáng — comfortable" theme="light">
-        <StaticGrid />
-      </Section>
-      <Section title="Tối — comfortable" theme="dark">
-        <StaticGrid />
-      </Section>
-      <Section title="Sáng — compact" theme="light" density="compact">
-        <StaticGrid />
-      </Section>
-      <Section title="Tối — compact" theme="dark" density="compact">
-        <StaticGrid />
-      </Section>
-    </>
-  ),
 };

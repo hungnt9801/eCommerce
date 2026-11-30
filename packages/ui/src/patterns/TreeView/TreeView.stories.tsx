@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 import { TreeView, type TreeNode, type TreeViewLabels } from "./TreeView";
@@ -45,43 +45,6 @@ const nodes: TreeNode[] = [
   },
   { id: "dry", label: "Thực phẩm khô" },
 ];
-
-function Section({
-  title,
-  theme,
-  density,
-  children,
-}: {
-  title: string;
-  theme?: "light" | "dark";
-  density?: "comfortable" | "compact";
-  children: ReactNode;
-}) {
-  return (
-    <section
-      data-theme={theme}
-      data-density={density}
-      style={{
-        background: "var(--surface-app)",
-        color: "var(--text)",
-        padding: "var(--space-6)",
-        marginBottom: "var(--space-4)",
-      }}
-    >
-      <div
-        style={{
-          fontFamily: "var(--font)",
-          fontSize: "var(--font-size-sm)",
-          fontWeight: "var(--fw-semibold)",
-          marginBottom: "var(--space-3)",
-        }}
-      >
-        {title}
-      </div>
-      {children}
-    </section>
-  );
-}
 
 function TreeSample({
   selectionMode = "single",
@@ -132,27 +95,5 @@ export const Default: Story = {
 
 export const MultiSelect: Story = {
   name: "MultiSelect",
-  render: () => (
-    <TreeSample selectionMode="multiple" checkable />
-  ),
-};
-
-export const AllStates: Story = {
-  name: "AllStates",
-  render: () => (
-    <>
-      <Section title="Sáng — comfortable" theme="light">
-        <TreeSample selectionMode="multiple" checkable />
-      </Section>
-      <Section title="Tối — comfortable" theme="dark">
-        <TreeSample selectionMode="multiple" checkable />
-      </Section>
-      <Section title="Sáng — compact" theme="light" density="compact">
-        <TreeSample selectionMode="multiple" checkable />
-      </Section>
-      <Section title="Tối — compact" theme="dark" density="compact">
-        <TreeSample selectionMode="multiple" checkable />
-      </Section>
-    </>
-  ),
+  render: () => <TreeSample selectionMode="multiple" checkable />,
 };

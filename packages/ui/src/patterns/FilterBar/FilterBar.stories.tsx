@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 import { FilterBar, type FilterBarLabels, type SavedFilter } from "./FilterBar";
@@ -44,43 +44,6 @@ const memory = (): UiStorage => {
     },
   };
 };
-
-function Section({
-  title,
-  theme,
-  density,
-  children,
-}: {
-  title: string;
-  theme?: "light" | "dark";
-  density?: "comfortable" | "compact";
-  children: ReactNode;
-}) {
-  return (
-    <section
-      data-theme={theme}
-      data-density={density}
-      style={{
-        background: "var(--surface-app)",
-        color: "var(--text)",
-        padding: "var(--space-6)",
-        marginBottom: "var(--space-4)",
-      }}
-    >
-      <div
-        style={{
-          fontFamily: "var(--font)",
-          fontSize: "var(--font-size-sm)",
-          fontWeight: "var(--fw-semibold)",
-          marginBottom: "var(--space-3)",
-        }}
-      >
-        {title}
-      </div>
-      {children}
-    </section>
-  );
-}
 
 function Fields() {
   return (
@@ -148,64 +111,13 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const MacDinh: Story = {
-  name: "Mặc định (sáng)",
+export const Default: Story = {
+  name: "Default",
   render: () => <InteractiveFilterBar />,
 };
 
-export const Toi: Story = {
-  name: "Tối",
-  globals: { theme: "Tối" },
-  render: () => (
-    <Section title="Theme tối" theme="dark">
-      <InteractiveFilterBar />
-    </Section>
-  ),
-};
-
-export const Compact: Story = {
-  name: "Compact",
-  globals: { density: "compact" },
-  render: () => (
-    <Section title="Mật độ compact" density="compact">
-      <InteractiveFilterBar />
-    </Section>
-  ),
-};
-
-export const AllStates: Story = {
-  name: "AllStates",
-  render: () => (
-    <>
-      <Section title="Sáng — chưa lọc" theme="light">
-        <FilterBar labels={labels}>
-          <Fields />
-        </FilterBar>
-      </Section>
-      <Section title="Sáng — đang áp 3 điều kiện" theme="light">
-        <FilterBar labels={labels} appliedCount={3} resultText="1–20 / 158">
-          <Fields />
-        </FilterBar>
-      </Section>
-      <Section title="Tối — comfortable" theme="dark">
-        <InteractiveFilterBar
-          initialSaved={[
-            { id: "f1", name: "Hàng sắp hết", filters: { status: "active" } },
-          ]}
-        />
-      </Section>
-      <Section title="Sáng — compact" theme="light" density="compact">
-        <InteractiveFilterBar />
-      </Section>
-      <Section title="Tối — compact" theme="dark" density="compact">
-        <InteractiveFilterBar />
-      </Section>
-    </>
-  ),
-};
-
-export const DaLuu: Story = {
-  name: "Có bộ lọc đã lưu",
+export const SavedFilters: Story = {
+  name: "SavedFilters",
   render: () => (
     <InteractiveFilterBar
       initialSaved={[
@@ -213,28 +125,5 @@ export const DaLuu: Story = {
         { id: "f2", name: "Ngừng bán", filters: { status: "stopped" } },
       ]}
     />
-  ),
-};
-
-export const Disabled: Story = {
-  name: "Đang tải",
-  render: () => (
-    <FilterBar labels={labels} appliedCount={2} disabled>
-      <Fields />
-    </FilterBar>
-  ),
-};
-
-export const FormFallback: Story = {
-  name: "Form không JS",
-  render: () => (
-    <FilterBar
-      labels={labels}
-      asForm
-      action="/products"
-      method="get"
-    >
-      <Fields />
-    </FilterBar>
   ),
 };

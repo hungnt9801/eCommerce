@@ -5,7 +5,10 @@ import type { StorybookConfig } from "@storybook/nextjs-vite";
  * Framework `@storybook/nextjs-vite` + `addon-a11y` + `addon-themes` (`D-329`).
  */
 const config: StorybookConfig = {
-  stories: ["../src/**/*.stories.@(ts|tsx)"],
+  stories: [
+    "../src/**/*.stories.@(ts|tsx)",
+    "../stories/**/*.stories.@(ts|tsx)",
+  ],
   addons: ["@storybook/addon-a11y", "@storybook/addon-themes"],
   framework: {
     name: "@storybook/nextjs-vite",

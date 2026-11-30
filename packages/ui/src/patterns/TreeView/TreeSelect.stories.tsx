@@ -1,10 +1,7 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
-import {
-  TreeSelect,
-  type TreeSelectLabels,
-} from "./TreeSelect";
+import { TreeSelect, type TreeSelectLabels } from "./TreeSelect";
 import type { TreeNode } from "./TreeView";
 
 const labels: TreeSelectLabels = {
@@ -41,43 +38,6 @@ const nodes: TreeNode[] = [
   { id: "dry", label: "Thực phẩm khô" },
 ];
 
-function Section({
-  title,
-  theme,
-  density,
-  children,
-}: {
-  title: string;
-  theme?: "light" | "dark";
-  density?: "comfortable" | "compact";
-  children: ReactNode;
-}) {
-  return (
-    <section
-      data-theme={theme}
-      data-density={density}
-      style={{
-        background: "var(--surface-app)",
-        color: "var(--text)",
-        padding: "var(--space-6)",
-        marginBottom: "var(--space-4)",
-      }}
-    >
-      <div
-        style={{
-          fontFamily: "var(--font)",
-          fontSize: "var(--font-size-sm)",
-          fontWeight: "var(--fw-semibold)",
-          marginBottom: "var(--space-3)",
-        }}
-      >
-        {title}
-      </div>
-      {children}
-    </section>
-  );
-}
-
 function TreeSelectSample() {
   const [value, setValue] = useState<string[]>(["coffee", "tea"]);
   return (
@@ -113,24 +73,4 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   name: "Default",
   render: () => <TreeSelectSample />,
-};
-
-export const AllStates: Story = {
-  name: "AllStates",
-  render: () => (
-    <>
-      <Section title="Sáng — comfortable" theme="light">
-        <TreeSelectSample />
-      </Section>
-      <Section title="Tối — comfortable" theme="dark">
-        <TreeSelectSample />
-      </Section>
-      <Section title="Sáng — compact" theme="light" density="compact">
-        <TreeSelectSample />
-      </Section>
-      <Section title="Tối — compact" theme="dark" density="compact">
-        <TreeSelectSample />
-      </Section>
-    </>
-  ),
 };

@@ -40,19 +40,13 @@ function actions(onRun: () => void = () => {}): BulkAction[] {
 
 function Section({
   title,
-  theme,
-  density,
   children,
 }: {
   title: string;
-  theme?: "light" | "dark";
-  density?: "comfortable" | "compact";
   children: ReactNode;
 }) {
   return (
     <section
-      data-theme={theme}
-      data-density={density}
       style={{
         background: "var(--surface-app)",
         color: "var(--text)",
@@ -133,30 +127,10 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const MacDinh: Story = {
-  name: "Mặc định (sáng)",
+export const Default: Story = {
+  name: "Default",
   render: () => (
     <Section title="Hành động hàng loạt">
-      <Playground />
-    </Section>
-  ),
-};
-
-export const Toi: Story = {
-  name: "Tối",
-  globals: { theme: "Tối" },
-  render: () => (
-    <Section title="Theme tối" theme="dark">
-      <Playground />
-    </Section>
-  ),
-};
-
-export const Compact: Story = {
-  name: "Compact",
-  globals: { density: "compact" },
-  render: () => (
-    <Section title="Mật độ compact" density="compact">
       <Playground />
     </Section>
   ),
@@ -199,34 +173,5 @@ export const Result: Story = {
         labels={labels}
       />
     </Section>
-  ),
-};
-
-export const AllStates: Story = {
-  name: "AllStates",
-  render: () => (
-    <div style={{ padding: "var(--space-4)" }}>
-      <Section title="Mặc định">
-        <Playground />
-      </Section>
-      <Section title="Đang xử lý">
-        <BulkActionBar
-          selectedCount={24}
-          onClear={() => {}}
-          actions={actions()}
-          running
-          labels={labels}
-        />
-      </Section>
-      <Section title="Kết quả">
-        <BulkActionBar
-          selectedCount={24}
-          onClear={() => {}}
-          actions={actions()}
-          result={{ success: 18, skipped: 4, failed: 2 }}
-          labels={labels}
-        />
-      </Section>
-    </div>
   ),
 };

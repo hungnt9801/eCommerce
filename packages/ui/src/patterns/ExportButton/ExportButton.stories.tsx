@@ -1,10 +1,6 @@
-import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
-import {
-  ExportButton,
-  type ExportButtonLabels,
-} from "./ExportButton";
+import { ExportButton, type ExportButtonLabels } from "./ExportButton";
 
 const labels: ExportButtonLabels = {
   export: "Xuất dữ liệu",
@@ -36,43 +32,6 @@ const columns = [
   { key: "qty", label: "Số lượng", csvValue: (row: ProductRow) => row.qty.toFixed(3) },
   { key: "created", label: "Ngày tạo", csvValue: () => "01/11/2026" },
 ];
-
-function Section({
-  title,
-  theme,
-  density,
-  children,
-}: {
-  title: string;
-  theme?: "light" | "dark";
-  density?: "comfortable" | "compact";
-  children: ReactNode;
-}) {
-  return (
-    <section
-      data-theme={theme}
-      data-density={density}
-      style={{
-        background: "var(--surface-app)",
-        color: "var(--text)",
-        padding: "var(--space-6)",
-        marginBottom: "var(--space-4)",
-      }}
-    >
-      <div
-        style={{
-          fontFamily: "var(--font)",
-          fontSize: "var(--font-size-sm)",
-          fontWeight: "var(--fw-semibold)",
-          marginBottom: "var(--space-3)",
-        }}
-      >
-        {title}
-      </div>
-      {children}
-    </section>
-  );
-}
 
 function ExportSample() {
   return (
@@ -106,24 +65,4 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   name: "Default",
   render: () => <ExportSample />,
-};
-
-export const AllStates: Story = {
-  name: "AllStates",
-  render: () => (
-    <>
-      <Section title="Sáng — comfortable" theme="light">
-        <ExportSample />
-      </Section>
-      <Section title="Tối — comfortable" theme="dark">
-        <ExportSample />
-      </Section>
-      <Section title="Sáng — compact" theme="light" density="compact">
-        <ExportSample />
-      </Section>
-      <Section title="Tối — compact" theme="dark" density="compact">
-        <ExportSample />
-      </Section>
-    </>
-  ),
 };
