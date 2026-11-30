@@ -8,6 +8,6 @@
 
 | # | Hàng | Kết luận | Người ký | Ngày |
 |---|---|---|---|---|
-| 1 | `U44-vn` | Duyệt; merge sớm vào `main` sau `U44-v4` | | 30/11/2026 |
+| 1 | `U44-vn` | Duyệt; merge sớm vào `main` sau `U44-v4` | NTH | 30/11/2026 |
 
 > ✍️ Điền tên vào cột "Người ký" rồi mới commit.
