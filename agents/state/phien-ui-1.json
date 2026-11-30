@@ -7,7 +7,7 @@
   "nhanhGoc": "tich-hop/gd3",
   "refs": "D-327",
   "ghiChu": "Chuỗi nền tảng UI (D-327): mỗi WP một nhánh cắt từ đỉnh tich-hop/ui; hàng loai=ui chạy theo .claude/skills/ui-pipeline; dong-wp đẩy fast-forward vào tich-hop/ui (M3); PR xếp chồng mở một lần cuối chuỗi (WP đầu → tich-hop/gd3).",
-  "capNhat": "2026-11-30T01:47:27+07:00",
+  "capNhat": "2026-11-30T17:35:00+07:00",
   "rows": [
     {
       "id": "U41-1",
@@ -500,15 +500,15 @@
       "dependsOn": [
         "U44-k2"
       ],
-      "status": "chua",
+      "status": "xong",
       "phien": [],
       "nhanh": "feat/ui-wp44v-tham-my",
       "buoc": "Người duyệt Storybook mới",
-      "evidence": null,
+      "evidence": "docs/bien-ban-duyet-ui-1-primitive-v2-2026-11-30.md: DUYỆT (người ký); D-358 merge sớm tich-hop/ui → main sau U44-v4",
       "ghiChu": "Chủ dự án yêu cầu dừng duyệt NGAY sau khi dựng Storybook (trước qa/so ảnh) — 29/11/2026",
       "handover": null,
       "batDau": null,
-      "xongLuc": null
+      "xongLuc": "2026-11-30T17:35:00+07:00"
     },
     {
       "id": "U44-v3",
