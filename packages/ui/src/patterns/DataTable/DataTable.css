@@ -1,0 +1,201 @@
+/* DataTable — controlled table pattern (BR-01…BR-09). Tokens only (D2). */
+
+.ui-datatable {
+  overflow: hidden;
+}
+
+/* The Card is the surface; the scroll container only clips horizontally. */
+.ui-datatable .ui-datatable__scroll {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.ui-datatable__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+
+.ui-datatable__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.ui-datatable__selection-hint {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--font-size-sm);
+  color: var(--text-muted-strong);
+  background: var(--surface-alt);
+  border-bottom: 1px solid var(--border);
+}
+
+.ui-datatable__table {
+  table-layout: auto;
+}
+
+.ui-datatable__row {
+  height: var(--row-h);
+}
+
+.ui-datatable__head-row {
+  height: var(--table-header-h);
+}
+
+/* Selection column: 40px, 32px hit area inside (BR-03, §4.2). */
+.ui-datatable__select-cell {
+  width: 40px;
+  min-width: 40px;
+  padding: 0 var(--space-2);
+  text-align: left;
+}
+
+/* Sortable header: the whole 36px header is one button (BR-02). */
+.ui-datatable__th--sortable {
+  padding: 0;
+}
+
+.ui-datatable__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: 100%;
+  height: var(--table-header-h);
+  padding: 0 var(--table-cell-px);
+  font: inherit;
+  font-weight: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+}
+
+.ui-datatable__sort:hover {
+  background: var(--surface-row-hover);
+}
+
+.ui-datatable__sort:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+.ui-datatable__sort-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-datatable__sort-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--text-muted-strong);
+}
+
+.ui-datatable__sort-icon path {
+  opacity: 0.35;
+}
+
+.ui-datatable__sort-icon[data-direction="asc"] .ui-datatable__sort-up,
+.ui-datatable__sort-icon[data-direction="desc"] .ui-datatable__sort-down {
+  opacity: 1;
+  color: var(--text);
+}
+
+/* Pinned columns (BR-05): sticky background, hairline + soft shadow on scroll. */
+.ui-datatable__pin-left,
+.ui-datatable__pin-right {
+  position: sticky;
+  z-index: 1;
+  background: var(--surface);
+}
+
+thead .ui-datatable__pin-left,
+thead .ui-datatable__pin-right {
+  z-index: 2;
+  background: var(--surface-alt);
+}
+
+.ui-datatable__pin-left {
+  border-right: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-sm);
+}
+
+.ui-datatable__pin-right {
+  border-left: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-sm);
+}
+
+.ui-datatable__row:hover > .ui-datatable__pin-left,
+.ui-datatable__row:hover > .ui-datatable__pin-right {
+  background: var(--surface-row-hover);
+}
+
+.ui-datatable__row.ui-table__row--selected > .ui-datatable__pin-left,
+.ui-datatable__row.ui-table__row--selected > .ui-datatable__pin-right {
+  background: var(--primary-soft);
+}
+
+.ui-datatable__row-header {
+  font-weight: var(--fw-medium);
+}
+
+/* Three states (BR-09). */
+.ui-datatable__status {
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--font-size-sm);
+  color: var(--text-muted-strong);
+  border-bottom: 1px solid var(--border);
+}
+
+.ui-datatable__skeleton .ui-table__td {
+  height: var(--row-h);
+}
+
+.ui-datatable__empty {
+  padding: var(--space-8) var(--space-4);
+  color: var(--text-muted-strong);
+  text-align: center;
+}
+
+.ui-datatable__empty p {
+  margin: 0 0 var(--space-3);
+}
+
+.ui-datatable__error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-4);
+}
+
+.ui-datatable__error-text {
+  margin: 0;
+  font-size: var(--font-size-base);
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+}
+
+.ui-datatable__error-code {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--text-muted-strong);
+}
+
+/* Virtual spacer rows must not inherit the 52/40 row height (BR-08). */
+.ui-datatable__virtual-body > tr[aria-hidden="true"] {
+  height: auto;
+}

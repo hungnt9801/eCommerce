@@ -219,3 +219,17 @@ export {
   type RatingSize,
 } from "./primitives/Rating/Rating";
 export { Link, type LinkProps } from "./primitives/Link/Link";
+export type { UiStorage } from "./lib/storage";
+
+export {
+  DataTable,
+  type DataTableColumn,
+  type DataTableComponent,
+  type DataTableDensity,
+  type DataTableLabels,
+  type DataTableProps,
+  type DataTableSelection,
+  type DataTableSort,
+  type DataTableSummary,
+  type DataTableVirtualOptions,
+} from "./patterns/DataTable/DataTable";
