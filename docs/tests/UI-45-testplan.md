@@ -152,6 +152,36 @@ Chunk xác định bằng **marker** (không theo tên hash), đo raw + gzip m�
   `node_modules\.pnpm\react@19.3.1\…\react`, `errno -4048`; `D-335`). Build đã qua "Finalizing page optimization"; **không** đo
   bundle route, ghi lỗi + nợ `ops` `tools/kiem-ngan-sach-bundle.ps1` (D-360 ③) — **không bịa số**.
 
+### 5.3 Ngân sách route trang danh sách — `D-361`
+
+Đo **N148** (01/12/2026, **Windows**) trên `.next` `BUILD_ID` 05:49:07 bằng `tools/kiem-ngan-sach-bundle.ps1 -GhiBaseline`; nguồn số
+`tools/ngan-sach-bundle-baseline.ps1`. `NguongByte` = 200 × 1024 = **204 800 B**:
+
+| Route danh sách | B (gzip-9) | KiB | KB (1000) | Ngân sách |
+|---|---:|---:|---:|---|
+| `product/item` | 106 122 | 103,6 | 106,1 | `NguongByte` 204 800 |
+| `inventory/bill` | 112 750 | 110,1 | 112,8 | `NguongByte` |
+| `order/manage` | 267 156 | 260,9 | 267,2 | **`DangKy` 267 264** (`D-361`, chủ `WP-47`) |
+| `customer/list` | 267 156 | 260,9 | 267,2 | **`DangKy` 267 264** |
+| `pos/bill/list` | 268 380 | 262,1 | 268,4 | **`DangKy` 269 312** |
+| `promotion` | 267 156 | 260,9 | 267,2 | **`DangKy` 267 264** |
+| `notifications/queue` | 271 482 | 265,1 | 271,5 | **`DangKy` 272 384** |
+| `notifications/batches` | 111 224 | 108,6 | 111,2 | `NguongByte` |
+| `notifications/templates` | 109 813 | 107,2 | 109,8 | `NguongByte` |
+
+- **Đơn vị đo** (`D-361` ①(4)): `Do` = tổng **byte gzip mức 9** của **mọi** tệp `.js` thuộc "First Load JS" của route (chunk route +
+  layout tổ tiên + chunk dùng chung, từ `.next/app-build-manifest.json` + `.next/build-manifest.json`) — **không** lấy cột `Size`;
+  script in kèm **B + KiB + KB(1000)**. Đơn vị Next in ra **chưa xác nhận** trên Windows (bảng route không in trước EPERM `.next/standalone`,
+  `D-335`); bootstrap ở lượt CI Linux đầu — lệch `Do` so `First Load JS` > 1 KiB ⇒ exit 2 (`D-361` ①(4)(6)).
+- **Ngữ nghĩa cổng** (`D-361` ①(2)(3)(5)): route vượt `NguongByte` mà **chưa** `DangKy` ⇒ exit **1**; có `DangKy` mà vượt `NganSachByte`
+  ⇒ exit **1**; `DanhSach` **thiếu** khoá ⇒ exit **2**; `.next` thiếu/cũ (Linux) ⇒ exit **2** (fail-closed). Windows **bỏ qua có cảnh báo**
+  (`D-335`), Linux fail-closed. Cổng: bước `FE: ngan sach bundle...` trong **phần mặc định** `tools/kiem-tat-ca.ps1` + ca `B1–B3` ở
+  `tools/test-cong-kiem.ps1`; cổng perf BR-08 `tools/kiem-hieu-nang-datatable.ps1` chạy **CI Linux trong `-DayDu`** (Windows bỏ qua).
+  **Hạ/xoá `NganSachByte` hoặc `DangKy` = tự do; nâng/thêm = phải có dòng `D-xx`** (`D-361` ①(1)); lùi cổng = `git revert` commit `ops` (`D-361` ④).
+- **BR-29 vẫn 🟡:** 5 route **260,9–265,1 KiB** (`order/manage`, `customer/list`, `pos/bill/list`, `promotion`, `notifications/queue`) là
+  **nợ có chủ `WP-47`**; BR-29 chỉ đóng khi **mọi** route danh sách đo **< 200 KB thật** và `DangKy` rỗng (còn `DangKy` ⇒ chặn release,
+  `D-361` ⑤).
+
 ## 6. Negative control — 4 mã chờ ORCH chạy (`D-360` ⑤)
 
 QA **chưa chạy** `tools/agents/negative-control.ps1`; theo D-360 ⑤, **ORCH** chạy trên tệp đã commit với
@@ -195,10 +225,11 @@ sau khôi phục `git diff` phải sạch). Mỗi đột biến **đỏ → khô
 
 ## 8. Câu hỏi mở / nợ chuyển
 
-1. **BR-08 — perf đỏ trên headless Windows:** p95 **17,80 / 19,10 ms** > 16,7 ms (median ~16,6). BR-08 giữ 🟡; `ops` thêm phép đo
-   vào CI Linux `U45-4`, QA đo lại; **không** nới ngưỡng, không dùng CPI/ước lượng (D-360 ②).
-2. **BR-29 — ngân sách route:** chunk đã đo (main 14 697 B, lazy 11 061 B gzip-9); ngân sách < 200 KB gzip là nợ `U45-4`/`WP-47`.
-   `admin-web build` chặn ở EPERM `.next\standalone` (`D-335`) ⇒ chưa có số route.
+1. **BR-08 — perf đỏ trên headless Windows:** p95 **17,80 / 19,10 ms** > 16,7 ms (median ~16,6). BR-08 giữ 🟡; **cổng CI Linux đã có từ
+   N148** (`tools/kiem-hieu-nang-datatable.ps1`, chạy trong `-DayDu` Linux); QA đo lại trên Linux — Windows vẫn 17,80/19,10 ms ⇒ giữ 🟡;
+   **không** nới ngưỡng, không dùng CPI/ước lượng (D-360 ②).
+2. **BR-29 — ngân sách route:** chunk đã đo (main 14 697 B, lazy 11 061 B gzip-9); **đã đo 9 route ngày 01/12/2026 (bảng §5.3)**, 5 route
+   > 200 KB vào `DangKy`; **cổng đã có từ N148** (`tools/kiem-ngan-sach-bundle.ps1`); `WP-47` đưa về < 200 KB (D-361 ⑤).
 3. **BR-33 — URL:** hành vi `?page/?sort/reset page=1` thuộc `WP-47` (D-360 ④).
 4. **`D-334`:** checker testplan không đọc SRS heading `## §1.` ⇒ `-Kind testplan` vẫn exit 1; ORCH kiểm tay (nợ người sửa cổng).
 5. **NC:** ORCH đã chạy 4/4 `NC-U45-1..4` đỏ→xanh (xem bảng "Negative control" cuối tệp).
