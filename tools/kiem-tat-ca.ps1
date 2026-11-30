@@ -26,6 +26,11 @@
     📌 Nua **nang** cua drift (controller → `openapi.v1.json`, can Host dang chay) o `tools/kiem-openapi-drift.ps1`
     + job CI `openapi-drift`; dat o day se bien cong 40s thanh 3 phut moi lan chay.
 
+    🆕 **`U45-4` (`WP-45`, `D-361`/`D-360`) — CONG NGAN SACH BUNDLE + HIEU NANG:**
+      • **mac dinh:** `tools/kiem-ngan-sach-bundle.ps1` — `< 200 KB gzip/trang danh sach` (baseline dong bang
+        co `D-xx`; Linux fail-closed, Windows in `BO QUA DO` + exit 0 vi `D-335`);
+      • **`-DayDu` va CHI Linux:** `tools/kiem-hieu-nang-datatable.ps1` — `BR-08` p95 <= 16,7 ms (`D-360` (2)).
+
     ══════════════════════════════════════════════════════════════════════════════════════════════════
     🔒 **HAI QUY TAC DO CHINH SCRIPT NAY THI HANH (khong phai loi khuyen):**
 
@@ -439,6 +444,25 @@ Buoc 'FE: i18n keys (check:i18n)' {
     }
 }
 
+# ── BUOC 4b-6: FE — NGAN SACH BUNDLE TRANG DANH SACH (`D-361`; chuoi `ui-1`) ──────────────
+Buoc 'FE: ngan sach bundle trang danh sach (< 200 KB gzip — D-361)' {
+    # 🔑 **VI SAO CO BUOC NAY (`D-361`, WP-45/U45-4):** `< 200 KB gzip/trang danh sach` la
+    #    `BR-29`/`01` §8. Cong `tools/kiem-ngan-sach-bundle.ps1` do `ops` tao o `U45-4`:
+    #    do gzip muc 9 cua "First Load JS" tung route (app-build-manifest + build-manifest),
+    #    doi chieu baseline DONG BANG co `D-xx` (`tools/ngan-sach-bundle-baseline.ps1`).
+    # 📌 CI Linux (`ci.yml`) chay `pnpm build` NGAY TRUOC `-DayDu` => `.next` moi; Linux
+    #    fail-closed (`.next` thieu/cu => exit 2). Windows (`D-335` EPERM `.next/standalone`)
+    #    => script in `BO QUA DO` + exit 0 (buoc VAN hoan tat, ci-khang-dinh A5 khong lech).
+    $b = ChayLenh 'pwsh' @('-NoProfile', '-File', (Join-Path $PSScriptRoot 'kiem-ngan-sach-bundle.ps1')) 'fe-bundle.log'
+
+    # 📌 In bang so do (B + KiB + KB(1000)) — de nguoi doc thay con so THAT, khong "OK" suong.
+    Get-Content $b.Log | Select-Object -Last 24 | ForEach-Object { "   $_" }
+
+    if ($b.Ma -ne 0) {
+        throw "NGAN SACH BUNDLE DO (exit $($b.Ma)) — xem $($b.Log)"
+    }
+}
+
 # ── BUOC 4c: FE — HOP DONG OPENAPI KHONG LECH (`WP-09`) ────────────────────────────────────
 Buoc 'FE: gen:api khong lam doi schema.d.ts (hop dong OpenAPI)' {
     # 🚨 **VI SAO LA "SINH LAI ROI SO", KHONG PHAI `git diff`:** working tree co the dang co thay doi hop le
@@ -540,6 +564,25 @@ Buoc 'Test cho chinh cac cong kiem chung (khong phu thuoc MAY MAN)' {
 
 # ── BUOC 8 (tuy chon): E2E CO PHIEN ────────────────────────────────────────────────────────
 if ($DayDu -and -not $BoQuaE2E) {
+    # ── BUOC 7b: HIEU NANG DataTable 60 fps (`BR-08`, `D-360` (2)) — CHI LINUX ───────────────
+    # 🔒 Windows KHONG do (D-335 + D-360 (2): do tren CI Linux). Dòng `── [BO QUA]` chi xuat
+    #    hien tren Windows; tren CI Linux TUYET DOI khong (ci-khang-dinh A3 se do).
+    if ($script:LaWindows) {
+        Write-Output ''
+        Write-Output '── [BO QUA] hieu nang DataTable 60fps (CI Linux — D-360 ②/D-335)'
+    }
+    else {
+        Buoc 'Web Admin: hieu nang DataTable 60fps (BR-08 - D-360)' {
+            $h = ChayLenh 'pwsh' @('-NoProfile', '-File', (Join-Path $PSScriptRoot 'kiem-hieu-nang-datatable.ps1')) 'fe-perf-datatable.log'
+
+            Get-Content $h.Log | Select-Object -Last 20 | ForEach-Object { "   $_" }
+
+            if ($h.Ma -ne 0) {
+                throw "HIEU NANG DATATABLE DO (exit $($h.Ma)) — xem $($h.Log)"
+            }
+        }
+    }
+
     Buoc 'E2E co phien dang nhap (web-001 §97 — HTML THAT)' {
         # 🔑 **BUOC NAY LA NO LON NHAT CON LAI — VA NO KHONG CON LA SCRIPT TAY.**
         #

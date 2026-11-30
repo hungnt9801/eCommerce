@@ -410,6 +410,8 @@ if (-not $ChiKiemDb) {
         'fe-contrast.log'      = 'buoc tuong phan token (D-344 Q1 — WARN sang la no, khong do)'
         'fe-storybook.log'     = 'buoc build Storybook (@ecommerce/ui — chuoi ui-1)'
         'fe-i18n.log'          = 'buoc kiem thieu khoa i18n (check:i18n — chuoi ui-1)'
+        'kiem-ngan-sach-bundle.ps1' = 'buoc ngan sach bundle trang danh sach (D-361)'
+        'kiem-hieu-nang-datatable.ps1' = 'buoc hieu nang DataTable 60fps (BR-08 — D-360)'
         'e2e/visual/playwright.visual.config.ts' = 'buoc so anh 27 route (UI-41 visual harness)'
     }
 
@@ -466,6 +468,51 @@ if (-not $ChiKiemDb) {
 
             BangNhau $thieu.Count 1 'Xoa dung mot buoc thi phai bao thieu dung mot buoc'
             BangNhau $thieu[0] 'probe-don-san.ps1' 'Phai bao thieu DUNG buoc vua bi xoa'
+        }
+    }
+
+    # ══════════════════════════════════════════════════════════════════════════════════════════
+    # NHOM 1c-2 — `kiem-ngan-sach-bundle.ps1 -TuKiem` (`D-361` (7))
+    #
+    # 🔑 VI SAO CO NHOM NAY: baseline ngân sách bundle là **hợp đồng** (`D-361`): thiếu một khoá
+    # `DanhSach` ⇒ route đó **im lặng** ra khỏi phạm vi đo (đúng cái `D-361` (2)(iii) chống).
+    # Nếu `-TuKiem` không có ca ĐỎ thì "schema hợp lệ" chỉ là lời nói.
+    # ══════════════════════════════════════════════════════════════════════════════════════════
+    . (Join-Path $PSScriptRoot 'ham-tiem.ps1')
+
+    $scriptNganSach = Join-Path $PSScriptRoot 'kiem-ngan-sach-bundle.ps1'
+    $tepBaselineNganSach = Join-Path $PSScriptRoot 'ngan-sach-bundle-baseline.ps1'
+
+    Describe 'kiem-ngan-sach-bundle.ps1 — schema baseline dong bang (D-361 (7))' {
+
+        It 'B1) baseline that + -TuKiem ⇒ exit 0' {
+            $k = ChayScript $scriptNganSach @('-TuKiem')
+            BangNhau $k.Ma 0 "Baseline that phai DAT — log: $(Get-Content $k.Log -Raw)"
+        }
+
+        It 'B2) DanhSach THIEU mot khoa ⇒ exit 2 (chong thu hep lang le)' {
+            # 🔒 Khoi cu phai DUY NHAT: `'notifications/templates'` chi nam trong DanhSach (khong o
+            # DangKy — route nay < 200 KB). TiemVaoTep NEM neu khoi khop 0 hoac > 1 lan.
+            $khoiCu = "        'notifications/templates'`n"
+            $t = TiemVaoTep -DuongDan $tepBaselineNganSach -KhoiCu $khoiCu -KhoiMoi ''
+            try {
+                $k = ChayScript $scriptNganSach @('-TuKiem')
+                BangNhau $k.Ma 2 'DanhSach thieu khoa phai la schema hong (exit 2)'
+            }
+            finally {
+                # 🚨 Khang dinh khoi phuc THAT SU (khong de lai thay doi tren tep that).
+                KhoiPhucTep -TayTiem $t
+            }
+        }
+
+        It 'B3) NguongByte = 0 ⇒ exit 2 (nguong phai la so nguyen duong)' {
+            $t = TiemVaoTep -DuongDan $tepBaselineNganSach -KhoiCu 'NguongByte = 204800' -KhoiMoi 'NguongByte = 0' -NeoXacNhan 'NguongByte = 0'
+            try {
+                BangNhau (ChayScript $scriptNganSach @('-TuKiem')).Ma 2 'NguongByte = 0 phai la schema hong'
+            }
+            finally {
+                KhoiPhucTep -TayTiem $t -NeoDaTiem 'NguongByte = 0'
+            }
         }
     }
 }
