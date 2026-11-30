@@ -23,6 +23,11 @@ import {
 import { cn } from "../../lib/cn";
 import { int } from "../../lib/format";
 import { resolveDefaultStorage, type UiStorage } from "../../lib/storage";
+import {
+  ColumnChooser,
+  type ColumnChooserColumn,
+  type ColumnChooserLabels,
+} from "../ColumnChooser/ColumnChooser";
 import { Button } from "../../primitives/Button/Button";
 import { Checkbox } from "../../primitives/Checkbox/Checkbox";
 import { Skeleton } from "../../primitives/Skeleton/Skeleton";
@@ -123,6 +128,13 @@ export interface DataTableVirtualOptions {
   overscan?: number;
 }
 
+/** Renders the built-in `ColumnChooser` trigger in the table toolbar (BR-04). */
+export interface DataTableColumnChooserOptions {
+  labels: ColumnChooserLabels;
+  /** Defaults to `columns.length > 10` in `ColumnChooser`. */
+  searchable?: boolean;
+}
+
 export interface DataTableProps<Row>
   extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   rows: Row[];
@@ -147,10 +159,22 @@ export interface DataTableProps<Row>
    */
   selectionResetKey?: string | number;
   visibleColumns?: string[];
+  /**
+   * Emitted whenever the column set changes through the built-in
+   * `ColumnChooser` (BR-04). In controlled mode the caller must apply the new
+   * keys to `visibleColumns`; the pattern never overwrites caller state.
+   */
   onVisibleColumnsChange?: (keys: string[]) => void;
-  /** Enables column memory when `visibleColumns` is not controlled (BR-04). */
+  /**
+   * Enables column memory (BR-04). Uncontrolled: the pattern restores on mount
+   * and persists every toggle. Controlled (`visibleColumns` + this key): the
+   * pattern persists the accepted set once the caller applies it, but never
+   * reads storage itself.
+   */
   columnStorageKey?: string;
   storage?: UiStorage;
+  /** Renders the `ColumnChooser` trigger inside the toolbar. */
+  columnChooser?: DataTableColumnChooserOptions;
   density?: DataTableDensity;
   virtual?: boolean | DataTableVirtualOptions;
   summary?: Record<string, DataTableSummary<Row>>;
@@ -197,6 +221,38 @@ function normalizeVisibleKeys<Row>(
     )
     .map((column) => column.key);
   return result.length > 0 ? result : defaultVisibleKeys(columns);
+}
+
+/** Default set restored by the chooser's "reset" action (BR-04). */
+function resetVisibleKeys<Row>(columns: DataTableColumn<Row>[]): string[] {
+  return (
+    normalizeVisibleKeys(columns, defaultVisibleKeys(columns)) ??
+    defaultVisibleKeys(columns)
+  );
+}
+
+function chooserColumns<Row>(
+  columns: DataTableColumn<Row>[]
+): ColumnChooserColumn[] {
+  return columns.map((column) => ({
+    key: column.key,
+    label: columnName(column),
+    pinned: column.pinned,
+    hideable: column.hideable,
+  }));
+}
+
+function persistVisibleKeys(
+  store: UiStorage | null,
+  key: string,
+  keys: string[]
+): void {
+  if (!store) return;
+  try {
+    store.setItem(key, JSON.stringify(keys));
+  } catch {
+    // Storage full / private mode: keep the chosen columns for this session.
+  }
 }
 
 function summaryValue<Row>(
@@ -295,6 +351,7 @@ function DataTableInner<Row>({
   onVisibleColumnsChange,
   columnStorageKey,
   storage,
+  columnChooser,
   density = "comfortable",
   virtual = { threshold: DEFAULT_VIRTUAL_THRESHOLD, overscan: DEFAULT_VIRTUAL_OVERSCAN },
   summary,
@@ -314,8 +371,6 @@ function DataTableInner<Row>({
   className,
   ...rest
 }: DataTableInnerProps<Row>) {
-  void onVisibleColumnsChange;
-
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const columnsRef = useRef(columns);
   columnsRef.current = columns;
@@ -332,6 +387,9 @@ function DataTableInner<Row>({
     )
     .join("|");
 
+  // Uncontrolled only: restore the remembered set on mount, drop unknown keys,
+  // never allow an empty set (BR-04). Controlled callers restore their own
+  // state, so the pattern must not read storage behind their back.
   useEffect(() => {
     if (controlledVisibility || !columnStorageKey) return;
     const store = storage ?? resolveDefaultStorage();
@@ -353,18 +411,61 @@ function DataTableInner<Row>({
     const normalized = normalizeVisibleKeys(currentColumns, parsed);
     if (!normalized) return;
     setInternalVisible(normalized);
-    try {
-      store.setItem(columnStorageKey, JSON.stringify(normalized));
-    } catch {
-      // Storage full / private mode: keep the toggled columns, just do not persist.
-    }
+    persistVisibleKeys(store, columnStorageKey, normalized);
     // `columnsSignature` stands in for the array so an inline `columns` literal
     // does not re-run the effect (and re-write storage) on every render.
   }, [controlledVisibility, columnStorageKey, storage, columnsSignature]);
 
+  // Controlled + `columnStorageKey`: persist the set the caller accepted. We
+  // skip the first render so a caller that seeds state from storage is not
+  // overwritten by the default set before it restores (BR-04).
+  const visibleSignature = visibleColumns?.join("|") ?? null;
+  const lastControlledSignature = useRef<string | null>(null);
+  useEffect(() => {
+    if (!controlledVisibility || !columnStorageKey) return;
+    if (visibleSignature === null) return;
+    if (lastControlledSignature.current === null) {
+      lastControlledSignature.current = visibleSignature;
+      return;
+    }
+    if (lastControlledSignature.current === visibleSignature) return;
+    lastControlledSignature.current = visibleSignature;
+    const store = storage ?? resolveDefaultStorage();
+    if (!store) return;
+    const normalized = normalizeVisibleKeys(columnsRef.current, visibleColumns);
+    if (!normalized) return;
+    persistVisibleKeys(store, columnStorageKey, normalized);
+  }, [
+    controlledVisibility,
+    columnStorageKey,
+    storage,
+    visibleSignature,
+    visibleColumns,
+  ]);
+
   const effectiveVisible = controlledVisibility
     ? visibleColumns
     : internalVisible;
+
+  // Single funnel for every column-visibility change (BR-04): the built-in
+  // chooser and callers both end up here. Controlled mode only emits; the
+  // caller's `visibleColumns` stays the source of truth.
+  const emitVisibleColumns = (next: string[]) => {
+    const normalized =
+      normalizeVisibleKeys(columnsRef.current, next) ??
+      defaultVisibleKeys(columnsRef.current);
+    if (!controlledVisibility) {
+      setInternalVisible(normalized);
+      if (columnStorageKey) {
+        persistVisibleKeys(
+          storage ?? resolveDefaultStorage(),
+          columnStorageKey,
+          normalized
+        );
+      }
+    }
+    onVisibleColumnsChange?.(normalized);
+  };
   const visibleSet = new Set(effectiveVisible);
   let visibleColumnDefs = columns.filter((column) => visibleSet.has(column.key));
   if (visibleColumnDefs.length === 0) {
@@ -584,7 +685,23 @@ function DataTableInner<Row>({
       data-virtual={isVirtual ? "true" : undefined}
       {...rest}
     >
-      {toolbar ? <div className="ui-datatable__toolbar">{toolbar}</div> : null}
+      {toolbar || columnChooser ? (
+        <div className="ui-datatable__toolbar">
+          {toolbar}
+          {columnChooser ? (
+            <ColumnChooser
+              columns={chooserColumns(columns)}
+              visible={effectiveVisible}
+              onChange={emitVisibleColumns}
+              onReset={() =>
+                emitVisibleColumns(resetVisibleKeys(columnsRef.current))
+              }
+              searchable={columnChooser.searchable}
+              labels={columnChooser.labels}
+            />
+          ) : null}
+        </div>
+      ) : null}
 
       {allowSelectAllMatching &&
       !allMatching &&

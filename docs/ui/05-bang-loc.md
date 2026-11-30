@@ -144,7 +144,7 @@ Mỗi BR kiểm được bằng **lệnh chạy** hoặc **một thao tác cụ 
 - **BR-10 (Pagination 20/50/100).** Chọn cỡ trang `20|50|100` (mặc định **20** — §8 Q5); hiển thị `1–20 / 158` ở
   `labels.range(from,to,total)`; Trước/Sau là `<button>` **`disabled` thật** ở biên (không `aria-disabled` trên `<Link>` —
   vá A-08), `labels.prev/next`; đổi trang/cỡ trang gọi `onPageChange`/`onPageSizeChange` (pattern **không** tự điều hướng).
-  `total=0` ⇒ `0 / 0` + hai nút disabled. Vùng tóm tắt `aria-live="polite"`. Kiểm: Vitest `toBeDisabled()` ở trang 1/trang cuối;
+  `total=0` ⇒ `labels.range(0,0,0)` **phải render `0 / 0`** (khoảng rỗng là `0 / 0`, **không** phải `0–0 / 0`) + hai nút disabled. Vùng tóm tắt `aria-live="polite"`. Kiểm: Vitest `toBeDisabled()` ở trang 1/trang cuối;
   chọn 50 ⇒ callback `50`; `axe` 0.
 - **BR-11 (FilterBar).** Một hàng (wrap khi hẹp): ô pill (`--radius-full`, cao `--control-h`, viền `--border-strong`), `Select`,
   khoảng ngày (2 ô hoặc `DatePicker mode="range"`), nút **`Lọc`** `Button variant="primary"`, `Xoá lọc` `Button variant="ghost"`,
@@ -160,12 +160,12 @@ Mỗi BR kiểm được bằng **lệnh chạy** hoặc **một thao tác cụ 
   `letter-spacing: var(--tracking-tight)`, mô tả `--text-muted-strong` 13px, hành động phải (nút chính **một**). Tab: cao
   `calc(var(--control-h) + 2px)` = 38 comfortable / 34 compact (D-354), chữ 14/500, **active** chữ `--link-text` (AA 4.90) +
   gạch chân 2px `--link`, không active `--text`; `badge` = `CountBadge` `--badge-count-bg-aa` (4.90), `count=0` chữ xám
-  `--text-muted`; tab là **link điều hướng** trong `<nav aria-label>`, mục hiện tại `aria-current="page"` (vá A-09; **không**
+  `--text-muted-strong` (AA **6.92** trên `--surface-alt`, §3.15); tab là **link điều hướng** trong `<nav aria-label>`, mục hiện tại `aria-current="page"` (vá A-09; **không**
   `role=tab` — §2.2 mục 3). Kiểm: Vitest `aria-current` đúng 1 mục; badge 0 vẫn render; `axe` 0.
 - **BR-14 (BulkActionBar).** Chỉ render khi `selectedCount > 0` (trước đó không chiếm chỗ); hiện `Đã chọn N` + `Bỏ chọn` +
   các hành động (nút/dropdown); hành động phá huỷ cần `AlertDialog`; trong lúc chạy: disable + `aria-busy`, chống bấm lặp
   (`nextjs-admin-rules` F7). Kết quả trả về **tách 3 loại**: thành công / bỏ qua (không đúng trạng thái) / lỗi — không gộp
-  `bỏ qua` vào `lỗi` (tiền lệ `BillTable`). `Esc` khi thanh đang focus ⇒ `onClearSelection` (không đóng trang). Kiểm: Vitest
+  `bỏ qua` vào `lỗi` (tiền lệ `BillTable`). `Esc` khi thanh đang focus ⇒ prop `onClear` (§6.5; không đóng trang). Kiểm: Vitest
   hiện/ẩn theo `selectedCount`; Esc gọi clear; double-click chỉ gọi 1 lần; `axe` 0.
 - **BR-15 (ColumnChooser).** `Popover` (không `Dialog`) chứa danh sách `Checkbox` theo thứ tự cột, mỗi mục có nhãn cột;
   `Đặt lại` về mặc định; đóng khi click ngoài/Esc, **trả focus** về nút mở (BR-09 `04`); không cho ẩn hết (BR-04); có ô tìm
@@ -404,8 +404,9 @@ nút `labels.clearFilters` khi do lọc; error có `labels.retry`.
   (DropdownMenu). Padding dọc `--space-3`, dưới `--space-2`.
 - Tabs: `<nav aria-label={labels.nav}>` + `<ul>` các link; cao 38/34; chữ 14/500; active chữ `--link-text` (4.90) + gạch chân
   2px `--link`; hover nền `--surface-alt`; `aria-current="page"` trên mục hiện tại; badge `CountBadge` 11px
-  (`--badge-count-bg-aa` 4.90), count 0 nền `--surface-alt` chữ `--text-muted` (4.34 trên alt < 4.5 ⇒ **dùng
-  `--text-muted-strong`** 6.92). Tabs cuộn ngang ở 1024px (thanh cuộn ẩn, vẫn cuộn được bằng bàn phím/bánh xe).
+  (`--badge-count-bg-aa`/`--badge-count-fg`, 4.90) cho `count > 0`; **`count=0` vẫn render** với nền `--surface-alt` +
+  chữ **`--text-muted-strong`** (AA **6.92** trên `--surface-alt`, §3.15) — **không** dùng `--text-muted` (4.34 trên
+  `--surface-alt` < 4.5, `02` E2), khớp `CountBadge` `ui-count-badge--zero` và BR-13. Tabs cuộn ngang ở 1024px (thanh cuộn ẩn, vẫn cuộn được bằng bàn phím/bánh xe).
 - Tab **động** (chi tiết): caller truyền `items` đã lọc theo trạng thái; `PageTabs` không biết nghiệp vụ.
 
 ### 3.6 `BulkActionBar`
@@ -696,9 +697,9 @@ do app truyền (không phải mặc định trong gói); khoá `messages` theo 
 |---|---|
 | `DataTable` | `caption` "Danh sách sản phẩm"/"Product list" · `loading` "Đang tải…"/"Loading…" · `empty` "Chưa có dữ liệu"/"No data" · `emptyFiltered` "Không có kết quả khớp bộ lọc"/"No results match the filters" · `error` "Có lỗi xảy ra"/"Something went wrong" · `retry` "Thử lại"/"Retry" · `selectRow(name)` "Chọn dòng {name}" · `selectAllPage` "Chọn tất cả trang"/"Select all on page" · `selectAllMatching(n)` "Chọn tất cả {n} kết quả" · `clearSelection` "Bỏ chọn"/"Clear selection" · `sortAsc(col)`/`sortDesc(col)`/`sortNone(col)` "Sắp xếp tăng/giảm theo {col}" · `groupCount(n)` "{n} dòng"/"{n} rows" · `totalRow` "Tổng"/"Total" · `clearFilters` "Xoá lọc"/"Clear filters" |
 | `Pagination` | `range(from,to,total)` "{from}–{to} / {total}" · `pageOf(p,n)` "Trang {p}/{n}"/"Page {p} of {n}" · `pageSize` "Số dòng"/"Rows" · `prev` "Trước"/"Previous" · `next` "Sau"/"Next" |
-| `FilterBar` | `submit` "Lọc"/"Filter" · `reset` "Xoá lọc"/"Clear filters" · `save` "Lưu bộ lọc"/"Save filter" · `saveCurrent` "Lưu bộ lọc hiện tại"/"Save current filter" · `namePlaceholder` "Tên bộ lọc"/"Filter name" · `delete` "Xoá bộ lọc"/"Delete filter" · `appliedCount(n)` "{n} điều kiện"/"{n} filters" · `saveConfirm` "Lưu"/"Save" · `cancel` "Huỷ"/"Cancel" |
+| `FilterBar` | `submit` "Lọc"/"Filter" · `reset` "Xoá lọc"/"Clear filters" · `savedTitle` "Lưu bộ lọc"/"Save filter" · `saveCurrent` "Lưu bộ lọc hiện tại"/"Save current filter" · `savedHeading` "Bộ lọc đã lưu"/"Saved filters" · `applySaved(name)` "Áp dụng {name}"/"Apply {name}" · `deleteSaved(name)` "Xoá {name}"/"Delete {name}" · `appliedCount(n)` "{n} điều kiện"/"{n} filters" · `dialogTitle` "Lưu bộ lọc"/"Save filter" · `dialogDescription` "Đặt tên rồi lưu điều kiện lọc hiện tại"/"Name and save the current filters" · `nameLabel` "Tên bộ lọc"/"Filter name" · `namePlaceholder` "Nhập tên bộ lọc"/"Enter filter name" · `confirm` "Lưu"/"Save" · `cancel` "Huỷ"/"Cancel" · `close` "Đóng"/"Close" · `storageNote` "Bộ lọc đã lưu chỉ nằm trên thiết bị này"/"Saved filters stay on this device" · `overwriteTitle` "Ghi đè bộ lọc"/"Overwrite filter" · `overwriteDescription(name)` "Bộ lọc “{name}” đã có — ghi đè?"/"A filter named “{name}” exists — overwrite?" · `deleteTitle` "Xoá bộ lọc"/"Delete filter" · `deleteDescription(name)` "Xoá bộ lọc “{name}”?"/"Delete the filter “{name}”?" (khớp `FilterBarLabels` ở `FilterBar.tsx`, **bổ sung U45-2**) |
 | `PageTabs` | `nav` "Tab trang"/"Page tabs" · (nhãn tab do app cấp trong `items[].label`) |
-| `BulkActionBar` | `selected(n)` "Đã chọn {n}"/"{n} selected" · `selectedRegion` "Thao tác hàng loạt"/"Bulk actions" · `clear` "Bỏ chọn"/"Clear" · `running` "Đang xử lý…"/"Processing…" · `success(n)` "{n} thành công" · `skipped(n)` "{n} bỏ qua" · `failed(n)` "{n} lỗi" |
+| `BulkActionBar` | `selected(n)` "Đã chọn {n}"/"{n} selected" · `selectedRegion` "Thao tác hàng loạt"/"Bulk actions" · `clear` "Bỏ chọn"/"Clear" · `running` "Đang xử lý…"/"Processing…" · `success(n)` "{n} thành công" · `skipped(n)` "{n} bỏ qua" · `failed(n)` "{n} lỗi" · `actionsMenu` "Thao tác"/"Actions" (nhãn trigger `DropdownMenu` hành động phụ, §3.6; **bổ sung U45-2**) |
 | `ColumnChooser` | `title` "Ẩn/hiện cột"/"Show/hide columns" · `reset` "Đặt lại"/"Reset" · `search` "Tìm cột"/"Find column" · `pinnedHint` "Cột ghim không ẩn được"/"Pinned columns cannot be hidden" |
 | `EditableGrid` | `addRow` "Thêm dòng"/"Add row" · `deleteRow(n)` "Xoá dòng {n}" · `cell(col,row)` "{col}, dòng {row}" · `cellInvalid` "Giá trị không hợp lệ"/"Invalid value" · `totalRow` "Tổng"/"Total" · `minRowsHint` "Phải còn ít nhất {n} dòng" |
 | `DetailLayout` | (không có nhãn — khung) |
@@ -781,9 +782,15 @@ type UiStorage = {
 | `selectable` | `boolean` | `false` | hiện cột checkbox |
 | `selection` / `onSelectionChange` | `Set<string> \| "allMatching"` / `(s) => void` | — | `allMatching` chỉ khi `allowSelectAllMatching` |
 | `allowSelectAllMatching` | `boolean` | `false` | bật dòng gợi ý "chọn tất cả" |
-| `visibleColumns` / `onVisibleColumnsChange` | `string[]` / `(keys) => void` | tất cả | `ColumnChooser` điều khiển |
-| `columnStorageKey` | `string` | — | có ⇒ pattern đọc/ghi nhớ cột (BR-04); **chỉ khi** không có `visibleColumns` |
+| `totalCount` | `number` | — | tổng kết quả **toàn tập** (mọi trang, sau lọc); cùng `allowSelectAllMatching` hiện gợi ý "chọn tất cả {totalCount}" **chỉ khi** cả trang đã chọn và `totalCount > selectedOnPage`; không truyền ⇒ không có gợi ý **(bổ sung U45-2)** |
+| `onClearSelection` | `() => void` | — | gọi khi bấm "Bỏ chọn" ở dải `allMatching`; không truyền ⇒ pattern phát `onSelectionChange(new Set())` **(bổ sung U45-2)** |
+| `selectionResetKey` | `string \| number` | — | chữ ký `tab + JSON(filters)` do app cấp; **đổi giá trị** ⇒ pattern phát `onSelectionChange(new Set())` (BR-03); pattern **không** tự đọc URL **(bổ sung U45-2)** |
+| `emptyVariant` | `"empty" \| "emptyFiltered"` | `"empty"` | chọn `labels.empty` hay `labels.emptyFiltered` khi `rows.length === 0` **(bổ sung U45-2)** |
+| `onClearFilters` | `() => void` | — | chỉ khi `emptyVariant="emptyFiltered"`: hiện nút `labels.clearFilters` gọi hàm này; không truyền ⇒ hiện `emptyAction` **(bổ sung U45-2)** |
+| `visibleColumns` / `onVisibleColumnsChange` | `string[]` / `(keys) => void` | tất cả | `visibleColumns` controlled (thắng storage); `onVisibleColumnsChange` phát mỗi khi tập cột đổi qua `ColumnChooser` — controlled chỉ phát, caller áp **(bổ sung U45-2)** |
+| `columnStorageKey` | `string` | — | nhớ cột (BR-04): **uncontrolled** đọc khi mount + ghi mỗi lần đổi; **controlled** (`visibleColumns` + key) **không đọc** storage, chỉ ghi tập do caller chấp nhận (effect bỏ qua render đầu) **(bổ sung U45-2)** |
 | `storage` | `UiStorage` | `window.localStorage` (client) | adapter đọc/ghi cho `columnStorageKey`; SSR không đọc; app có thể thay bằng bộ nhớ khác |
+| `columnChooser` | `DataTableColumnChooserOptions` = `{ labels: ColumnChooserLabels; searchable?: boolean }` | — | render `ColumnChooser` **trong toolbar** (cạnh slot `toolbar`): trigger mở popover ẩn/hiện cột; danh sách cột dựng từ `columns` (`label` = `header` nếu là chuỗi, ngược lại `key`; giữ `pinned`/`hideable`); bật/tắt + `Đặt lại` đi qua một cửa `emitVisibleColumns` → `onVisibleColumnsChange` (controlled: chỉ phát, caller áp; uncontrolled: cập nhật nội bộ + lưu `columnStorageKey`); `searchable` mặc định theo `ColumnChooser` (> 10 cột) **(bổ sung U45-2)** |
 | `density` | `"comfortable" \| "compact"` | `"comfortable"` | chỉ đổi 2 token |
 | `virtual` | `boolean \| { threshold?: number; overscan?: number }` | `{threshold: 200, overscan: 6}` | ảo hoá khi vượt ngưỡng |
 | `mode` | `"list" \| "grouped"` | `"list"` | `grouped` cần `groupBy` |
@@ -837,7 +844,7 @@ type ColumnDef<T> = {
 | `onApplySaved` / `onSaveFilter` / `onDeleteSaved` | hàm | — | dialog do `FilterBar` mở |
 | `storageKey` | `string` | — | lưu saved filters v1 (BR-12) |
 | `storage` | `UiStorage` | `window.localStorage` (client) | adapter đọc/ghi cho `storageKey`; SSR không đọc |
-| `labels` | `FilterBarLabels` | — | **bắt buộc** |
+| `labels` | `FilterBarLabels` | — | **bắt buộc** (đủ khoá theo `FilterBar.tsx`): `submit` · `reset` · `savedTitle` · `saveCurrent` · `savedHeading` · `applySaved(name)` · `deleteSaved(name)` · `appliedCount(n)` · `dialogTitle` · `dialogDescription` · `nameLabel` · `namePlaceholder` · `confirm` · `cancel` · `close` · `storageNote` · `overwriteTitle` · `overwriteDescription(name)` · `deleteTitle` · `deleteDescription(name)` **(bổ sung U45-2)** |
 
 ### 6.4 `PageHeader` / `PageTabs`
 
@@ -848,6 +855,7 @@ type ColumnDef<T> = {
 | `breadcrumb` | `{ label: ReactNode; href?: string }[]` | — |
 | `actions` | `ReactNode` | — |
 | `backHref` | `string` | — |
+| `labels` | `PageHeaderLabels` | — (**bắt buộc**): `breadcrumb` (tên truy cập `<nav>` Breadcrumb — dùng khi có `breadcrumb`) · `back` (chữ link quay lại — dùng khi có `backHref`) **(bổ sung U45-2)** |
 
 | Prop (`PageTabs`) | Kiểu | Mặc định | Ghi chú |
 |---|---|---|---|

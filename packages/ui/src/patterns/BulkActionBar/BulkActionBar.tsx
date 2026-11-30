@@ -31,8 +31,8 @@ import "./BulkActionBar.css";
  * double click from firing the action twice (`nextjs-admin-rules` F7).
  *
  * Results are reported in three separate groups (success / skipped / failed)
- * and never merged (`BillTable` precedent). The pattern never calls APIs or
- * reads permissions — the caller owns both (§4.4).
+ * and never merged (`BillTable` precedent). The pattern never calls APIs —
+ * the caller owns action visibility and server-side checks (§4.4).
  */
 
 export interface BulkActionConfirm {

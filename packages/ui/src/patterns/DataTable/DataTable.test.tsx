@@ -37,6 +37,13 @@ const labels: DataTableLabels = {
   clearFilters: "Xoá lọc",
 };
 
+const chooserLabels = {
+  title: "Chọn cột",
+  reset: "Đặt lại",
+  search: "Tìm cột",
+  pinnedHint: "Cột ghim không ẩn được.",
+};
+
 const columns: DataTableColumn<Row>[] = [
   {
     key: "sku",
@@ -84,6 +91,13 @@ function renderTable(
 
 const attr = (element: Element | null, name: string): string | null =>
   element ? element.getAttribute(name) : null;
+
+/** Visibility assertions must ignore the open chooser labels. */
+const tableWithin = (container: HTMLElement) =>
+  within(container.querySelector(".ui-datatable__table") as HTMLElement);
+
+const isDisabled = (element: HTMLElement): boolean =>
+  (element as HTMLButtonElement).disabled;
 
 describe("DataTable", () => {
   it("sorts one column at a time and marks only the active header", async () => {
@@ -430,6 +444,157 @@ describe("DataTable", () => {
     expect(
       attr(container.querySelector(".ui-datatable"), "data-density")
     ).toBe("compact");
+  });
+
+  it("writes the new column set to storage when the chooser hides a column (BR-04)", async () => {
+    const user = userEvent.setup();
+    const onVisibleColumnsChange = vi.fn();
+    const storage: UiStorage = { getItem: vi.fn(() => null), setItem: vi.fn() };
+    const { container } = renderTable({
+      columnStorageKey: "nh:cols:v1",
+      storage,
+      onVisibleColumnsChange,
+      columnChooser: { labels: chooserLabels },
+    });
+
+    await user.click(screen.getByRole("button", { name: "Chọn cột" }));
+    await user.click(screen.getByRole("checkbox", { name: "Tên hàng" }));
+
+    expect(tableWithin(container).queryByText("Tên hàng")).toBeNull();
+    expect(storage.setItem).toHaveBeenCalledWith(
+      "nh:cols:v1",
+      JSON.stringify(["sku", "qty"])
+    );
+    expect(onVisibleColumnsChange).toHaveBeenCalledWith(["sku", "qty"]);
+  });
+
+  it("emits through the callback in controlled mode and persists the accepted set", async () => {
+    const user = userEvent.setup();
+    const onVisibleColumnsChange = vi.fn();
+    const storage: UiStorage = { getItem: vi.fn(() => null), setItem: vi.fn() };
+    const { container, rerender } = renderTable({
+      visibleColumns: ["sku", "name", "qty"],
+      onVisibleColumnsChange,
+      columnStorageKey: "nh:cols:v1",
+      storage,
+      columnChooser: { labels: chooserLabels },
+    });
+
+    await user.click(screen.getByRole("button", { name: "Chọn cột" }));
+    await user.click(screen.getByRole("checkbox", { name: "Tên hàng" }));
+
+    expect(onVisibleColumnsChange).toHaveBeenCalledWith(["sku", "qty"]);
+    // Controlled: the caller still owns the visible set.
+    expect(tableWithin(container).queryByText("Tên hàng")).not.toBeNull();
+    expect(storage.setItem).not.toHaveBeenCalled();
+
+    rerender(
+      <DataTable<Row>
+        rows={ROWS}
+        columns={columns}
+        rowKey={(row) => row.id}
+        labels={labels}
+        visibleColumns={["sku", "qty"]}
+        onVisibleColumnsChange={onVisibleColumnsChange}
+        columnStorageKey="nh:cols:v1"
+        storage={storage}
+        columnChooser={{ labels: chooserLabels }}
+      />
+    );
+    expect(tableWithin(container).queryByText("Tên hàng")).toBeNull();
+    await waitFor(() =>
+      expect(storage.setItem).toHaveBeenCalledWith(
+        "nh:cols:v1",
+        JSON.stringify(["sku", "qty"])
+      )
+    );
+  });
+
+  it("restores the stored set on remount", async () => {
+    const storage: UiStorage = {
+      getItem: vi.fn(() => JSON.stringify(["sku", "qty"])),
+      setItem: vi.fn(),
+    };
+    const first = renderTable({ columnStorageKey: "nh:cols:v1", storage });
+    await waitFor(() =>
+      expect(tableWithin(first.container).queryByText("Tên hàng")).toBeNull()
+    );
+    first.unmount();
+
+    const second = renderTable({ columnStorageKey: "nh:cols:v1", storage });
+    await waitFor(() =>
+      expect(tableWithin(second.container).queryByText("Tên hàng")).toBeNull()
+    );
+    expect(tableWithin(second.container).queryByText("Số lượng")).not.toBeNull();
+  });
+
+  it("falls back to defaults when storage throws or holds invalid JSON", async () => {
+    const throwing: UiStorage = {
+      getItem: vi.fn(() => {
+        throw new Error("blocked");
+      }),
+      setItem: vi.fn(),
+    };
+    const first = renderTable({ columnStorageKey: "nh:cols:v1", storage: throwing });
+    await waitFor(() =>
+      expect(tableWithin(first.container).queryByText("Tên hàng")).not.toBeNull()
+    );
+    first.unmount();
+
+    const broken: UiStorage = {
+      getItem: vi.fn(() => "{not json"),
+      setItem: vi.fn(),
+    };
+    const second = renderTable({ columnStorageKey: "nh:cols:v1", storage: broken });
+    await waitFor(() =>
+      expect(tableWithin(second.container).queryByText("Tên hàng")).not.toBeNull()
+    );
+    expect(broken.setItem).not.toHaveBeenCalled();
+  });
+
+  it("locks pinned columns and never lets the chooser hide every column", async () => {
+    const user = userEvent.setup();
+    const onVisibleColumnsChange = vi.fn();
+    renderTable({
+      columnChooser: { labels: chooserLabels },
+      onVisibleColumnsChange,
+    });
+
+    await user.click(screen.getByRole("button", { name: "Chọn cột" }));
+    expect(
+      isDisabled(screen.getByRole("checkbox", { name: "Mã hàng" }))
+    ).toBe(true);
+
+    await user.click(screen.getByRole("checkbox", { name: "Tên hàng" }));
+    expect(onVisibleColumnsChange).toHaveBeenLastCalledWith(["sku", "qty"]);
+
+    await user.click(screen.getByRole("checkbox", { name: "Số lượng" }));
+    expect(onVisibleColumnsChange).toHaveBeenLastCalledWith(["sku"]);
+    // Only the pinned column is left and it cannot be hidden.
+    expect(
+      isDisabled(screen.getByRole("checkbox", { name: "Mã hàng" }))
+    ).toBe(true);
+  });
+
+  it("restores the default set and storage on reset (BR-04)", async () => {
+    const user = userEvent.setup();
+    const storage: UiStorage = { getItem: vi.fn(() => null), setItem: vi.fn() };
+    const { container } = renderTable({
+      columnStorageKey: "nh:cols:v1",
+      storage,
+      columnChooser: { labels: chooserLabels },
+    });
+
+    await user.click(screen.getByRole("button", { name: "Chọn cột" }));
+    await user.click(screen.getByRole("checkbox", { name: "Tên hàng" }));
+    expect(tableWithin(container).queryByText("Tên hàng")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Đặt lại" }));
+    expect(tableWithin(container).queryByText("Tên hàng")).not.toBeNull();
+    expect(storage.setItem).toHaveBeenLastCalledWith(
+      "nh:cols:v1",
+      JSON.stringify(["sku", "name", "qty"])
+    );
   });
 
   it("has no axe violations in the light and dark themes", async () => {

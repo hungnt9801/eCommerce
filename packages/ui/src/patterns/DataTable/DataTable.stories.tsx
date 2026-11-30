@@ -8,6 +8,8 @@ import {
   type DataTableSort,
 } from "./DataTable";
 import { int, money } from "../../lib/format";
+import type { UiStorage } from "../../lib/storage";
+import type { ColumnChooserLabels } from "../ColumnChooser/ColumnChooser";
 
 interface Product {
   id: string;
@@ -94,6 +96,23 @@ function makeRows(count: number): Product[] {
 }
 
 const ROWS = makeRows(20);
+
+const chooserLabels: ColumnChooserLabels = {
+  title: "Chọn cột",
+  reset: "Đặt lại",
+  search: "Tìm cột",
+  pinnedHint: "Cột ghim không ẩn được.",
+};
+
+function createMemoryStorage(): UiStorage {
+  const data = new Map<string, string>();
+  return {
+    getItem: (key) => data.get(key) ?? null,
+    setItem: (key, value) => {
+      data.set(key, value);
+    },
+  };
+}
 
 function renderTable(
   props: Partial<Parameters<typeof DataTable<Product>>[0]> = {}
@@ -294,4 +313,21 @@ export const Pinned: Story = {
       {renderTable({ selectable: false, stickyHeader: true })}
     </div>
   ),
+};
+
+/**
+ * BR-04 end-to-end: hide a column in the chooser, the table updates and the
+ * new `string[]` is written to storage; "Đặt lại" restores the default set and
+ * persists it again. The in-story memory adapter stands in for
+ * `window.localStorage`, so the demo is deterministic in Storybook.
+ */
+export const DataTableWithColumnChooser: Story = {
+  name: "ColumnChooser + nhớ cột",
+  render: () =>
+    renderTable({
+      selectable: false,
+      columnStorageKey: "story:cols:v1",
+      storage: createMemoryStorage(),
+      columnChooser: { labels: chooserLabels },
+    }),
 };

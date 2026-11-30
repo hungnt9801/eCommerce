@@ -224,6 +224,7 @@ export type { UiStorage } from "./lib/storage";
 export {
   DataTable,
   type DataTableColumn,
+  type DataTableColumnChooserOptions,
   type DataTableComponent,
   type DataTableDensity,
   type DataTableLabels,
