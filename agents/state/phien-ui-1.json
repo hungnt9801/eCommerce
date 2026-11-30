@@ -7,7 +7,7 @@
   "nhanhGoc": "tich-hop/gd3",
   "refs": "D-327",
   "ghiChu": "Chuỗi nền tảng UI (D-327): mỗi WP một nhánh cắt từ đỉnh tich-hop/ui; hàng loai=ui chạy theo .claude/skills/ui-pipeline; dong-wp đẩy fast-forward vào tich-hop/ui (M3); PR xếp chồng mở một lần cuối chuỗi (WP đầu → tich-hop/gd3).",
-  "capNhat": "2026-12-01T03:49:21+07:00",
+  "capNhat": "2026-12-01T05:27:12+07:00",
   "rows": [
     {
       "id": "U41-1",
@@ -630,17 +630,17 @@
       "dependsOn": [
         "U45-2b"
       ],
-      "status": "dang-lam",
+      "status": "xong",
       "phien": [
         "N147"
       ],
       "nhanh": "feat/ui-wp45-bang-loc",
       "buoc": "U3 kiểm",
-      "evidence": null,
+      "evidence": "U3 kiem 46 story §7: Playwright 103/103, axe 92 luot 0 serious/critical, NC 4/4 do->xanh, a11y PASS P1=0, rev PASS P1=0; BR-08 p95 17.8/19.1ms >16.7 (no U45-4 CI Linux); kiem-tat-ca exit 0 14/14 441.2s @523340f; D-360",
       "ghiChu": null,
-      "handover": null,
+      "handover": "docs/nhanh/handover-n147.md",
       "batDau": "2026-12-01T03:49:21+07:00",
-      "xongLuc": null
+      "xongLuc": "2026-12-01T05:27:12+07:00"
     },
     {
       "id": "U45-4",
