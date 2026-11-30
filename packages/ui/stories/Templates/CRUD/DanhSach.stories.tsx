@@ -239,6 +239,8 @@ interface PageProps {
   error?: string;
   emptyVariant?: "empty" | "emptyFiltered";
   initialSelected?: string[];
+  /** Bounds the table scroll container; additive (`D-360` ①). */
+  maxHeight?: number | string;
 }
 
 function DanhSachPage({
@@ -248,6 +250,7 @@ function DanhSachPage({
   error,
   emptyVariant,
   initialSelected = [],
+  maxHeight,
 }: PageProps) {
   const [selection, setSelection] = useState<DataTableSelection>(
     () => new Set(initialSelected)
@@ -374,6 +377,7 @@ function DanhSachPage({
         emptyVariant={emptyVariant}
         onClearFilters={() => {}}
         stickyHeader
+        maxHeight={maxHeight}
       />
 
       {pagination}
@@ -403,7 +407,9 @@ export const Rows20: Story = {
 
 export const Rows1000: Story = {
   name: "1000Rows",
-  render: () => <DanhSachPage rows={makeRows(1000)} total={1000} />,
+  render: () => (
+    <DanhSachPage rows={makeRows(1000)} total={1000} maxHeight="70vh" />
+  ),
 };
 
 export const Loading: Story = {

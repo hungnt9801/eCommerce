@@ -207,6 +207,15 @@ export interface DataTableProps<Row>
   toolbar?: ReactNode;
   footer?: ReactNode;
   caption?: string;
+  /**
+   * Bounds the scroll container (`.ui-datatable__scroll`). `number` means px,
+   * a string is used verbatim (`"70vh"`). When set, the container also gets
+   * `overflow-y: auto` and `tabIndex={0}` so a virtualised list scrolls inside
+   * the window and the scroll region is keyboard-focusable (WCAG 2.1.1,
+   * `D-360` ①). Undefined keeps the existing behaviour exactly (no style, no
+   * tabIndex); the default is never set by the pattern.
+   */
+  maxHeight?: number | string;
 }
 
 function columnName<Row>(column: DataTableColumn<Row>): string {
@@ -429,6 +438,7 @@ function DataTableInner<Row>({
   toolbar,
   footer,
   caption,
+  maxHeight,
   forwardedRef,
   className,
   ...rest
@@ -827,6 +837,16 @@ function DataTableInner<Row>({
         ref={scrollRef}
         className="ui-datatable__scroll"
         aria-busy={loading ? true : undefined}
+        style={
+          maxHeight === undefined
+            ? undefined
+            : {
+                maxHeight:
+                  typeof maxHeight === "number" ? `${maxHeight}px` : maxHeight,
+                overflowY: "auto",
+              }
+        }
+        tabIndex={maxHeight === undefined ? undefined : 0}
       >
         {loading ? (
           <>

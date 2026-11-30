@@ -760,4 +760,35 @@ describe("DataTable", () => {
     );
     expect(await axe(container)).toHaveNoViolations();
   });
+
+  it("bounds and focus-enables the scroll container when maxHeight is a number", () => {
+    const { container } = renderTable({ maxHeight: 560 });
+    const scroll = container.querySelector(
+      ".ui-datatable__scroll"
+    ) as HTMLElement;
+    expect(scroll).not.toBeNull();
+    expect(scroll.style.maxHeight).toBe("560px");
+    expect(scroll.style.overflowY).toBe("auto");
+    expect(scroll.getAttribute("tabindex")).toBe("0");
+  });
+
+  it("passes a string maxHeight through verbatim (for example 70vh)", () => {
+    const { container } = renderTable({ maxHeight: "70vh" });
+    const scroll = container.querySelector(
+      ".ui-datatable__scroll"
+    ) as HTMLElement;
+    expect(scroll.style.maxHeight).toBe("70vh");
+    expect(scroll.style.overflowY).toBe("auto");
+  });
+
+  it("leaves the scroll container unbounded when maxHeight is omitted", () => {
+    const { container } = renderTable();
+    const scroll = container.querySelector(
+      ".ui-datatable__scroll"
+    ) as HTMLElement;
+    expect(scroll).not.toBeNull();
+    expect(scroll.style.maxHeight).toBe("");
+    expect(scroll.style.overflowY).toBe("");
+    expect(scroll.getAttribute("tabindex")).toBeNull();
+  });
 });

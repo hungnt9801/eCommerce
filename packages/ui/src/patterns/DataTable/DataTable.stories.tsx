@@ -181,17 +181,16 @@ export const Rows1000: Story = {
   render: () => {
     const rows = makeRows(1000);
     return (
-      <div style={{ height: "70vh", overflow: "hidden" }}>
-        <DataTable<Product>
-          rows={rows}
-          columns={columns}
-          rowKey={(row) => row.id}
-          labels={labels}
-          virtual
-          stickyHeader
-          summary={{ qty: "sum" }}
-        />
-      </div>
+      <DataTable<Product>
+        rows={rows}
+        columns={columns}
+        rowKey={(row) => row.id}
+        labels={labels}
+        virtual
+        stickyHeader
+        summary={{ qty: "sum" }}
+        maxHeight="70vh"
+      />
     );
   },
 };
