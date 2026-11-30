@@ -63,6 +63,23 @@ function getDateFormatter(locale: string, withTime: boolean): Intl.DateTimeForma
   return formatter;
 }
 
+const timeFormatters = new Map<string, Intl.DateTimeFormat>();
+
+function getTimeFormatter(locale: string): Intl.DateTimeFormat {
+  const intlLocale = dateLocale(locale);
+  let formatter = timeFormatters.get(intlLocale);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(intlLocale, {
+      timeZone: TIME_ZONE,
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    });
+    timeFormatters.set(intlLocale, formatter);
+  }
+  return formatter;
+}
+
 function formatNumber(
   value: number | null | undefined,
   locale: string,
@@ -110,4 +127,45 @@ export function dateTime(iso: string | null | undefined, locale: string = "vi"):
 /** Date only in Asia/Ho_Chi_Minh, `dd/MM/YYYY` in both locales. */
 export function dateOnly(iso: string | null | undefined, locale: string = "vi"): string {
   return formatDate(iso, locale, false);
+}
+
+/** Time only in Asia/Ho_Chi_Minh, `HH:mm` (24h) in both locales. */
+export function timeOnly(iso: string | null | undefined, locale: string = "vi"): string {
+  if (!iso) return DASH;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return DASH;
+  return getTimeFormatter(locale).format(date);
+}
+
+/**
+ * `dd/MM/YYYY HH:mm` in Asia/Ho_Chi_Minh — the order used by timelines and
+ * audit rows (§3.13). Composed from the two display helpers above so both
+ * parts stay locale-aware and 24h; falls back to the dash for bad input.
+ */
+export function dateTimeDMY(
+  iso: string | null | undefined,
+  locale: string = "vi"
+): string {
+  const date = dateOnly(iso, locale);
+  const time = timeOnly(iso, locale);
+  if (date === DASH || time === DASH) return DASH;
+  return `${date} ${time}`;
+}
+
+const fileStampFormatter = new Intl.DateTimeFormat("en-CA", {
+  timeZone: TIME_ZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+/**
+ * Calendar date as `YYYY-MM-DD` in Asia/Ho_Chi_Minh — the file-name format
+ * (`09` §5.3: CSV name stamp). Locale-independent on purpose; validates the
+ * value like the display formatters and returns the dash for bad input.
+ */
+export function dateStamp(value: Date | string = new Date()): string {
+  const date = typeof value === "string" ? new Date(value) : value;
+  if (Number.isNaN(date.getTime())) return DASH;
+  return fileStampFormatter.format(date);
 }
