@@ -373,6 +373,16 @@ cột chọn rộng 40px; cột số căn phải; cột ghim tối đa 2 trái +
 **Virtual**: chỉ thân dòng ảo hoá; `thead`/`tfoot` tĩnh; dòng đệm `aria-hidden`; `aria-rowcount` (tổng dòng + header) và
 `aria-rowindex` trên dòng render; `scroll` cách điệu theo chiều dọc container (cao theo `--row-h`).
 
+**Container cuộn (giới hạn chiều cao)** — `D-360` ①: khi caller truyền `maxHeight`, vùng `.ui-datatable__scroll`
+(`TableContainer`, bọc `table` sau toolbar) nhận `max-height` (**số ⇒ px**, chuỗi ⇒ nguyên văn CSS, vd `"70vh"`),
+`overflow-y: auto` và `tabIndex={0}` (vùng cuộn nhận focus bàn phím — thỏa axe `scrollable-region-focusable`,
+WCAG 2.1.1; focus thấy được theo §3.1). Không truyền `maxHeight` ⇒ container giữ **chiều cao tự nhiên** (trang cao theo
+số dòng, cuộn ở cấp trang), **không** style `max-height`/`overflow-y`, **không** thêm `tabIndex` — đúng hành vi cũ.
+Cửa sổ ảo hoá (BR-08) chỉ kích hoạt thật khi container có chiều cao giới hạn: `virtual` + `maxHeight` ⇒ `useVirtualizer`
+đo `getScrollElement` trên `.ui-datatable__scroll` và chỉ render dòng trong cửa sổ; `virtual` mà **không** giới hạn chiều cao
+⇒ container cao bằng tổng dòng, ảo hoá không có lợi và không cần bật. Story chuẩn `Patterns/DataTable/1000Rows` và
+`Templates/CRUD/DanhSach/1000Rows` truyền `maxHeight="70vh"` (thay `div` bọc ngoài trước đây).
+
 **Rỗng/lỗi**: khối bên trong `tbody` một dòng `colSpan=tổng cột`, nội dung dùng `labels.empty/emptyFiltered/error`; empty có
 nút `labels.clearFilters` khi do lọc; error có `labels.retry`.
 
@@ -797,7 +807,8 @@ type UiStorage = {
 | `storage` | `UiStorage` | `window.localStorage` (client) | adapter đọc/ghi cho `columnStorageKey`; SSR không đọc; app có thể thay bằng bộ nhớ khác |
 | `columnChooser` | `DataTableColumnChooserOptions` = `{ labels: ColumnChooserLabels; searchable?: boolean }` | — | render `ColumnChooser` **trong toolbar** (cạnh slot `toolbar`): trigger mở popover ẩn/hiện cột; danh sách cột dựng từ `columns` (`label` = `header` nếu là chuỗi, ngược lại `key`; giữ `pinned`/`hideable`); bật/tắt + `Đặt lại` đi qua một cửa `emitVisibleColumns` → `onVisibleColumnsChange` (controlled: chỉ phát, caller áp; uncontrolled: cập nhật nội bộ + lưu `columnStorageKey`); `searchable` mặc định theo `ColumnChooser` (> 10 cột) **(bổ sung U45-2)** |
 | `density` | `"comfortable" \| "compact"` | `"comfortable"` | chỉ đổi 2 token |
-| `virtual` | `boolean \| { threshold?: number; overscan?: number }` | `{threshold: 200, overscan: 6}` | ảo hoá khi vượt ngưỡng |
+| `virtual` | `boolean \| { threshold?: number; overscan?: number }` | `{threshold: 200, overscan: 6}` | ảo hoá khi vượt ngưỡng; chỉ có tác dụng thật khi container bị giới hạn chiều cao (`maxHeight`) |
+| `maxHeight` | `number \| string` | `undefined` | giới hạn chiều cao vùng cuộn `.ui-datatable__scroll`: **số ⇒ px**, chuỗi ⇒ CSS nguyên văn (vd `"70vh"`); có prop ⇒ thêm `max-height` + `overflow-y:auto` + `tabIndex={0}` (vùng cuộn nhận focus bàn phím, axe `scrollable-region-focusable`); **không truyền ⇒ chiều cao tự nhiên, không style, không `tabIndex`** (hành vi cũ). Dùng cho ảo hoá thực (BR-08) + cuộn dọc trong khung **(bổ sung U45-3, D-360)** |
 | `mode` | `"list" \| "grouped"` | `"list"` | `grouped` cần `groupBy` |
 | `groupBy` | `(row: T) => { key: string; label: ReactNode }` | — | **bắt buộc** khi `grouped` |
 | `summary` | `Record<string, "sum" \| "count" \| ((rows: T[]) => ReactNode)>` | — | hiện `<tfoot>` |
