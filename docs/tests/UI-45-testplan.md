@@ -160,10 +160,10 @@ sau khôi phục `git diff` phải sạch). Mỗi đột biến **đỏ → khô
 
 | Mã | Tệp:dòng | Đột biến | Lệnh test | Bằng chứng (ORCH điền) |
 |---|---|---|---|---|
-| **NC-U45-1** | `packages/ui/src/patterns/DataTable/DataTable.tsx:1031` | Bỏ `scope="rowgroup"` ở header nhóm (grouped) ⇒ ca "mỗi nhóm một tbody…" đỏ | `pnpm --filter @ecommerce/ui exec vitest run --config test/vitest.qa.config.ts` | chờ ORCH: đỏ `exit __` → khôi phục → xanh `exit __` |
-| **NC-U45-2** | `packages/ui/src/patterns/DataTable/DataTable.tsx:722,893` | Bỏ `aria-rowindex` và `aria-rowcount` khi ảo hoá ⇒ ca "aria-rowcount = dòng + header…" đỏ | như trên | chờ ORCH: đỏ `exit __` → khôi phục → xanh `exit __` |
-| **NC-U45-3** | `packages/ui/src/patterns/EditableGrid/EditableGrid.tsx:306-309` | Đảo nhánh `Enter`: không `focusCell(rowIndex + 1, …)` (rơi xuống nhánh thêm dòng) ⇒ ca "Enter xuống ô cùng cột dòng kế" đỏ | như trên | chờ ORCH: đỏ `exit __` → khôi phục → xanh `exit __` |
-| **NC-U45-4** | `packages/ui/src/patterns/TreeView/TreeView.tsx:333-350` | Bỏ xử lý `ArrowRight`/`ArrowLeft` (không mở/gập, không đổi focus) ⇒ ca "ArrowRight mở/vào con, ArrowLeft gập/về cha" đỏ | như trên | chờ ORCH: đỏ `exit __` → khôi phục → xanh `exit __` |
+| **NC-U45-1** | `packages/ui/src/patterns/DataTable/DataTable.tsx:1031` | Bỏ `scope="rowgroup"` ở header nhóm (grouped) ⇒ ca "mỗi nhóm một tbody…" đỏ | `pnpm --filter @ecommerce/ui exec vitest run --config test/vitest.qa.config.ts` | `exit 1 (đỏ) → khôi phục → exit 0 (xanh)` |
+| **NC-U45-2** | `packages/ui/src/patterns/DataTable/DataTable.tsx:722,893` | Bỏ `aria-rowindex` và `aria-rowcount` khi ảo hoá ⇒ ca "aria-rowcount = dòng + header…" đỏ | như trên | `exit 1 (đỏ) → khôi phục → exit 0 (xanh)` |
+| **NC-U45-3** | `packages/ui/src/patterns/EditableGrid/EditableGrid.tsx:306-309` | Đảo nhánh `Enter`: không `focusCell(rowIndex + 1, …)` (rơi xuống nhánh thêm dòng) ⇒ ca "Enter xuống ô cùng cột dòng kế" đỏ | như trên | `exit 1 (đỏ) → khôi phục → exit 0 (xanh)` |
+| **NC-U45-4** | `packages/ui/src/patterns/TreeView/TreeView.tsx:333-350` | Bỏ xử lý `ArrowRight`/`ArrowLeft` (không mở/gập, không đổi focus) ⇒ ca "ArrowRight mở/vào con, ArrowLeft gập/về cha" đỏ | như trên | `exit 1 (đỏ) → khôi phục → exit 0 (xanh)` |
 
 - Thêm điều kiện đỏ `D-360` ⑥ (không phải NC riêng): `rg -n "maxHeight" packages/ui/src/primitives` = **0**; Vitest
   `maxHeight={560}` ⇒ `max-height:560px` + `overflow-y:auto` + `tabindex="0"`, không prop ⇒ không style/tabindex (đã phủ 2 ca
@@ -201,7 +201,7 @@ sau khôi phục `git diff` phải sạch). Mỗi đột biến **đỏ → khô
    `admin-web build` chặn ở EPERM `.next\standalone` (`D-335`) ⇒ chưa có số route.
 3. **BR-33 — URL:** hành vi `?page/?sort/reset page=1` thuộc `WP-47` (D-360 ④).
 4. **`D-334`:** checker testplan không đọc SRS heading `## §1.` ⇒ `-Kind testplan` vẫn exit 1; ORCH kiểm tay (nợ người sửa cổng).
-5. **NC:** 4 mã `NC-U45-1..4` ở §6 chờ ORCH chạy `negative-control.ps1` trên tệp đã commit và điền `exit` đỏ→xanh.
+5. **NC:** ORCH đã chạy 4/4 `NC-U45-1..4` đỏ→xanh (xem bảng "Negative control" cuối tệp).
 6. **`@vitejs/plugin-react` trong `vitest.qa.config.ts`:** theo `D-329`/`vitest.config.ts`, plugin bản hiện tại làm JSX chạy
    runtime classic ⇒ `ReferenceError: React is not defined`; QA dùng esbuild JSX automatic (đã xanh 9/9). Nếu `WP-46` nâng
    `vite`/plugin khớp major thì có thể bật lại plugin.
