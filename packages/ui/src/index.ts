@@ -299,6 +299,14 @@ export {
   type UserMenuProps,
 } from "./patterns/UserMenu/UserMenu";
 export {
+  Sidebar,
+  type SidebarGroup,
+  type SidebarItem,
+  type SidebarLabels,
+  type SidebarProps,
+  type SidebarRenderProps,
+} from "./patterns/Sidebar/Sidebar";
+export {
   Can,
   type CanProps,
 } from "./patterns/PermissionGate/PermissionGate";
