@@ -96,6 +96,8 @@ const CAS: Ca[] = [
       await expect(page.getByRole("heading", { name: "Phiếu kho" })).toBeVisible();
       await expect(page.getByRole("link", { name: "+ Tạo phiếu" })).toBeVisible();
     },
+    // D-364: bảng auto-layout co theo nội dung tbody (InvStockDocuments tích luỹ trên DB dev) ⇒ mask thead như #4/#6.
+    mask: (page) => [page.locator("main table thead")],
   },
   {
     slug: "09-inventory-bill-new",

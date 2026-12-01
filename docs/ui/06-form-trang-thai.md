@@ -305,7 +305,8 @@ Số BR: **38**. Danh mục để đối chiếu máy (mỗi mã dưới đây c
   thuộc `WP-47` (ghi ở §3.2.4, §8 AQ3), **không** làm ở `WP-46`; `pnpm gen:api` rồi
   `git diff --exit-code packages/api-client/schema.d.ts` **rỗng**. Mọi component spread `...rest` (gồm `data-testid`, `aria-*`, `id`, `name`)
   xuống phần tử gốc.
-- **BR-35 (Ảnh).** **0 route** đổi (không chuyển màn); ảnh **mới** chỉ là story mới liệt kê ở §7; story cũ của `WP-44`/`WP-45` **0 đổi**
+- **BR-35 (Ảnh).** **0** ảnh route đổi **do sản phẩm** (không chuyển màn); **1** ảnh route re-baseline do mask `thead` của harness
+  (test-only, `D-364`) — `08-inventory-bill.png` (§7.2); ảnh **mới** chỉ là story mới liệt kê ở §7; story cũ của `WP-44`/`WP-45` **0 đổi**
   (không sửa primitive/pattern cũ). Khác biệt ảnh ngoài §7 ⇒ `qa` coi **đỏ**.
 - **BR-36 (z-index + chuyển động qua token).** Lớp phủ dùng `--z-*`; **0** `z-index` thô; `transition`/`animation` đọc `--motion-*`/`--ease-*`;
   dưới `prefers-reduced-motion: reduce` chuyển động ~0; `Progress` không xác định **tĩnh** dưới reduce. Kiểm:
@@ -1244,6 +1245,18 @@ Chụp baseline ở `U46-3`; sáng/tối/compact chuyển bằng **toolbar** tr�
 - **Ảnh token/semantic: 0 đổi.**
 - Ánh xạ tên code hiện tại (để `qa` không đếm nhầm): story Việt hoá có thể đặt tên export khác; tên hiển thị phải khớp bảng trên.
 - Mọi khác biệt ngoài bảng trên ⇒ `qa` coi **đỏ**; `U46-3` cập nhật baseline **chỉ** cho story trong bảng.
+
+**Ảnh route re-baseline do harness (test-only, `N153`/`D-364`)** — **không** do thay đổi UI của `WP-46`: `qa` thêm mask
+`main table thead` cho ca `#8` (đúng recipe `D-338` đã áp cho `#4`/`#6`/`#13`/`#24`) để bảng auto-layout không trôi theo bề rộng
+`tbody` khi `InvStockDocuments` tích luỹ trên DB dev, rồi sinh lại **đúng một** ảnh:
+
+| Ảnh route (re-baseline) | Route | Lý do |
+|---|---|---|
+| `apps/admin-web/e2e/visual/__screenshots__/08-inventory-bill.png` | `#8 inventory/bill` | mask `main table thead` (test-only, `D-364`) — **0** thay đổi UI sản phẩm |
+
+- **0 route đổi do sản phẩm**: chrome, tiêu đề, tab, bộ lọc của `#8` giống hệt ảnh chuẩn cũ; khác biệt chỉ ở hàng tiêu đề bảng bị mask.
+- **Nợ có sẵn (không sửa ở `N153`)**: CI DB trống vẫn có thể đỏ `#8` vì `tbody` dài/ngắn — cùng lớp **F-03**, chủ `U42-4`/`U51-4`
+  (DB tất định ⇒ gỡ mask `thead` cùng `#4`/`#6`/`#13`/`#24`).
 
 ---
 
