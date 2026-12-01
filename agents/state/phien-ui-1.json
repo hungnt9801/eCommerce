@@ -7,7 +7,7 @@
   "nhanhGoc": "tich-hop/gd3",
   "refs": "D-327",
   "ghiChu": "Chuỗi nền tảng UI (D-327): mỗi WP một nhánh cắt từ đỉnh tich-hop/ui; hàng loai=ui chạy theo .claude/skills/ui-pipeline; dong-wp đẩy fast-forward vào tich-hop/ui (M3); PR xếp chồng mở một lần cuối chuỗi (WP đầu → tich-hop/gd3).",
-  "capNhat": "2026-12-01T17:38:43+07:00",
+  "capNhat": "2026-12-01T19:01:51+07:00",
   "rows": [
     {
       "id": "U41-1",
@@ -828,15 +828,15 @@
       "dependsOn": [
         "U47-2"
       ],
-      "status": "dang-lam",
+      "status": "do-dang",
       "phien": [
         "N156"
       ],
       "nhanh": "feat/ui-wp47-thi-diem",
       "buoc": "U2 dựng",
       "evidence": null,
-      "ghiChu": null,
-      "handover": null,
+      "ghiChu": "Code U2 done + FE gates green; kiem-tat-ca stops step 14: pre-existing dev-DB ADMIN.ShouldChangePasswordOnNextLogin=false (not caused by U47-3; agent blocked from DB mutation). Next: human restore flag then re-run gate; U47-4 follows.",
+      "handover": "docs/nhanh/handover-n156.md",
       "batDau": "2026-12-01T17:38:43+07:00",
       "xongLuc": null
     },
