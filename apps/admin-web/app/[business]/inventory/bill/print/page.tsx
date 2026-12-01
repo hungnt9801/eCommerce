@@ -70,7 +70,7 @@ export default async function PrintBillsPage({
 
   if (banIn.length === 0) {
     return (
-      <div className="nh-card p-6 space-y-2 max-w-[640px]">
+      <div className="nh-card p-6 space-y-2 max-w-[640px]" data-testid="bill-print">
         <div className="text-[15px] font-semibold">Không có phiếu nào để in</div>
         <p className="text-[13px]" style={{ color: "var(--text-muted)" }}>
           Chọn ít nhất một phiếu ở DS phiếu rồi bấm <b>In phiếu</b>, hoặc kiểm tra lại quyền{" "}
@@ -84,7 +84,7 @@ export default async function PrintBillsPage({
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3" data-testid="bill-print">
       <div className="flex items-center gap-2 print:hidden">
         <Link href={`/${business}/inventory/bill`} className="nh-btn">
           ← Danh sách

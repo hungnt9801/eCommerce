@@ -359,6 +359,175 @@
         "available": "Có thể bán = Tồn − Giữ − Chuyển − Tạm giữ − Lỗi"
       }
     },
+    "stockBalancesView": {
+      "page": {
+        "title": "Tồn kho",
+        "description": "9 chiều tồn theo cặp <b>kho – SKU</b>. Tồn chỉ đổi khi phiếu kho được <b>ghi sổ</b>.",
+        "create": "+ Tạo phiếu",
+        "breadcrumb": "Đường dẫn",
+        "back": "Quay lại"
+      },
+      "filter": {
+        "sku": "SKU",
+        "warehouse": "Kho",
+        "all": "Tất cả",
+        "skuPlaceholder": "VD: WP04-SKU-123456"
+      },
+      "result": "{count} dòng",
+      "loading": "Đang tải…",
+      "loadError": {
+        "title": "Không tải được tồn kho (mã {code})",
+        "description": "Kiểm tra API host ở cổng 54275 và quyền <code>eCommerce.Inventory</code>.",
+        "retry": "Thử lại"
+      },
+      "empty": {
+        "filtered": "Không có dòng tồn kho nào khớp bộ lọc.",
+        "none": "Chưa có tồn kho — tạo phiếu nhập và bấm Ghi sổ để bắt đầu."
+      },
+      "guide": {
+        "title": "Đọc đúng 9 chiều",
+        "formula": "<b>Tồn</b> = tổng hàng thuộc kho. <b>Trong kho</b> = Tồn − Đang chuyển. <b>Có thể bán</b> = Tồn − Giữ − Đang chuyển − Tạm giữ − Lỗi.",
+        "directions": "Chiều <b>đã rời kho</b> (Đang giao, Bảo hành) làm <b>Tồn giảm</b>; chiều <b>còn trong kho nhưng không bán được</b> (Tạm giữ, Lỗi, Đang chuyển) chỉ bị trừ khỏi <b>Có thể bán</b>.",
+        "notImplemented": "⚠️ <b>Đang chuyển · Đặt trước · Chờ nhập · BH giữ</b> chưa có nghiệp vụ sinh (WP-05/POS) nên luôn 0 — cột có đó để báo cáo không phải sửa schema khi nối, <b>không</b> phải bằng chứng \"đã theo dõi\"."
+      },
+      "filterBar": {
+        "submit": "Lọc",
+        "reset": "Xoá lọc",
+        "savedTitle": "Lưu bộ lọc",
+        "saveCurrent": "Lưu bộ lọc hiện tại",
+        "savedHeading": "Bộ lọc đã lưu",
+        "applySaved": "Áp dụng «{name}»",
+        "deleteSaved": "Xoá «{name}»",
+        "appliedCount": "{count} điều kiện",
+        "dialogTitle": "Lưu bộ lọc",
+        "dialogDescription": "Đặt tên để dùng lại bộ lọc này lần sau.",
+        "nameLabel": "Tên bộ lọc",
+        "namePlaceholder": "Ví dụ: Hàng sắp hết",
+        "confirm": "Lưu",
+        "cancel": "Huỷ",
+        "close": "Đóng",
+        "storageNote": "Bộ lọc chỉ lưu trên máy này.",
+        "overwriteTitle": "Ghi đè bộ lọc?",
+        "overwriteDescription": "Đã có bộ lọc «{name}». Ghi đè bằng bộ lọc hiện tại?",
+        "deleteTitle": "Xoá bộ lọc?",
+        "deleteDescription": "Bộ lọc «{name}» sẽ bị xoá khỏi máy này."
+      },
+      "pagination": {
+        "range": "{from}–{to} / {total}",
+        "pageOf": "Trang {page}/{pageCount}",
+        "pageSize": "Số dòng",
+        "prev": "Trước",
+        "next": "Sau"
+      }
+    },
+    "inventoryReport": {
+      "page": {
+        "title": "Tồn kho",
+        "description": "Ảnh chụp <b>mới nhất</b> do job tổng hợp ghi — <b>không</b> phải tồn của ngày trong quá khứ.",
+        "revenueLink": "Báo cáo doanh thu →",
+        "breadcrumb": "Đường dẫn",
+        "back": "Quay lại"
+      },
+      "filter": {
+        "date": "Ngày chụp (để trống = mới nhất)",
+        "submit": "Xem",
+        "reset": "Mới nhất"
+      },
+      "capturedOn": "Ngày chụp: <b>{date}</b>",
+      "noCapture": "chưa có",
+      "loading": "Đang tải…",
+      "notCaptured": {
+        "title": "Chưa chụp ảnh tồn kho lần nào",
+        "description": "job tổng hợp sẽ chụp ở lượt chạy kế tiếp (mỗi 15 phút), hoặc chạy tay: <code>POST /api/v1/reports/aggregate</code> với quyền <code>eCommerce.Reports.Aggregate</code>.",
+        "note": "Đây <b>không phải</b> \"tồn bằng 0\": chưa có ảnh thì chưa biết tồn."
+      },
+      "kpi": {
+        "onHand": "Tồn (OnHand)",
+        "available": "Khả dụng",
+        "counts": "Số kho · số SKU",
+        "lowStock": "Mặt hàng sắp hết"
+      },
+      "tables": {
+        "warehouseCaption": "Tồn theo kho",
+        "warehouseEmpty": "Chưa có ảnh tồn kho.",
+        "lowStockTitle": "Mặt hàng sắp hết",
+        "lowStockCaption": "Mặt hàng sắp hết",
+        "lowStockEmpty": "Không có mặt hàng nào dưới ngưỡng.",
+        "columns": {
+          "warehouse": "Kho",
+          "skuCount": "Số SKU",
+          "onHand": "Tồn",
+          "available": "Khả dụng",
+          "holding": "Tạm giữ",
+          "sku": "SKU"
+        }
+      },
+      "note": {
+        "title": "Cách đọc",
+        "definition": "<b>Tồn</b> = tổng hàng thuộc kho. <b>Khả dụng</b> = Tồn − Tạm giữ − Đang chuyển − Giữ chỗ − Lỗi (công thức <code>D-27</code>, tính ở server — UI không tự trừ).",
+        "threshold": "Ngưỡng \"sắp hết\" lấy từ cấu hình <code>Reporting:NguongSapHet</code> (mặc định 5) và chỉ hiện <b>20</b> mặt hàng thấp nhất — danh sách đầy đủ có trong CSV hoặc màn <b>Tồn kho</b>.",
+        "holdingFooter": "{amount} đang tạm giữ trong tổng số trên."
+      },
+      "loadError": {
+        "title": "Không tải được báo cáo tồn kho (mã {code})",
+        "description": "Kiểm tra API host ở cổng 54275 và quyền <code>eCommerce.Reports</code>.",
+        "retry": "Thử lại"
+      },
+      "export": {
+        "label": "Xuất CSV",
+        "exporting": "Đang xuất…",
+        "empty": "Không có dòng để xuất",
+        "scopeHint": "Chỉ xuất {count} dòng đang tải",
+        "error": "Không xuất được tệp"
+      },
+      "table": {
+        "loading": "Đang tải…",
+        "empty": "Chưa có dữ liệu",
+        "emptyFiltered": "Không có dòng khớp bộ lọc",
+        "error": "Không tải được dữ liệu",
+        "retry": "Thử lại",
+        "selectRow": "Chọn dòng {rowName}",
+        "selectAllPage": "Chọn tất cả dòng trên trang",
+        "selectAllMatching": "Chọn tất cả {count} dòng",
+        "clearSelection": "Bỏ chọn",
+        "sortAsc": "Sắp xếp tăng dần theo {column}",
+        "sortDesc": "Sắp xếp giảm dần theo {column}",
+        "sortNone": "Bỏ sắp xếp theo {column}",
+        "groupCount": "{count} dòng",
+        "totalRow": "Tổng",
+        "clearFilters": "Xoá lọc"
+      },
+      "statCard": {
+        "comparePeriod": "so kỳ trước",
+        "up": "tăng",
+        "down": "giảm",
+        "flat": "không đổi",
+        "sparklineAlt": "Xu hướng {days} ngày",
+        "error": "Không tải được"
+      },
+      "filterBar": {
+        "submit": "Xem",
+        "reset": "Mới nhất",
+        "savedTitle": "Lưu bộ lọc",
+        "saveCurrent": "Lưu bộ lọc hiện tại",
+        "savedHeading": "Bộ lọc đã lưu",
+        "applySaved": "Áp dụng «{name}»",
+        "deleteSaved": "Xoá «{name}»",
+        "appliedCount": "{count} điều kiện",
+        "dialogTitle": "Lưu bộ lọc",
+        "dialogDescription": "Đặt tên để dùng lại bộ lọc này lần sau.",
+        "nameLabel": "Tên bộ lọc",
+        "namePlaceholder": "Ví dụ: Ngày chụp",
+        "confirm": "Lưu",
+        "cancel": "Huỷ",
+        "close": "Đóng",
+        "storageNote": "Bộ lọc chỉ lưu trên máy này.",
+        "overwriteTitle": "Ghi đè bộ lọc?",
+        "overwriteDescription": "Đã có bộ lọc «{name}». Ghi đè bằng bộ lọc hiện tại?",
+        "deleteTitle": "Xoá bộ lọc?",
+        "deleteDescription": "Bộ lọc «{name}» sẽ bị xoá khỏi máy này."
+      }
+    },
     "billActions": {
       "post": "Ghi sổ phiếu",
       "posting": "Đang ghi sổ…",

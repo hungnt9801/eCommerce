@@ -359,6 +359,175 @@
         "available": "Sellable = On hand − Reserved − Transferring − Holding − Damaged"
       }
     },
+    "stockBalancesView": {
+      "page": {
+        "title": "Inventory",
+        "description": "9 inventory dimensions per <b>warehouse – SKU</b> pair. Stock only changes when a stock document is <b>posted</b>.",
+        "create": "+ New Document",
+        "breadcrumb": "Breadcrumb",
+        "back": "Back"
+      },
+      "filter": {
+        "sku": "SKU",
+        "warehouse": "Warehouse",
+        "all": "All",
+        "skuPlaceholder": "e.g. WP04-SKU-123456"
+      },
+      "result": "{count} rows",
+      "loading": "Loading…",
+      "loadError": {
+        "title": "Could not load inventory (code {code})",
+        "description": "Check the API host on port 54275 and the <code>eCommerce.Inventory</code> permission.",
+        "retry": "Retry"
+      },
+      "empty": {
+        "filtered": "No stock rows match the filter.",
+        "none": "No stock yet — create an inbound document and post it to start."
+      },
+      "guide": {
+        "title": "Reading the 9 dimensions",
+        "formula": "<b>On hand</b> = all goods in the warehouse. <b>In warehouse</b> = On hand − Transferring. <b>Sellable</b> = On hand − Reserved − Transferring − Holding − Damaged.",
+        "directions": "Directions <b>that left the warehouse</b> (Shipping, Warranty) <b>reduce on hand</b>; directions <b>still in the warehouse but unsellable</b> (Holding, Damaged, Transferring) only reduce <b>Sellable</b>.",
+        "notImplemented": "⚠️ <b>Transferring · Pre-order · Waiting inbound · Warranty hold</b> have no business flow yet (WP-05/POS) so stay 0 — the columns exist so reporting needs no schema change when wired, <b>not</b> as proof they are tracked."
+      },
+      "filterBar": {
+        "submit": "Filter",
+        "reset": "Clear filters",
+        "savedTitle": "Saved Filters",
+        "saveCurrent": "Save current filters",
+        "savedHeading": "Saved filters",
+        "applySaved": "Apply “{name}”",
+        "deleteSaved": "Delete “{name}”",
+        "appliedCount": "{count} conditions",
+        "dialogTitle": "Save Filters",
+        "dialogDescription": "Name this filter to reuse it later.",
+        "nameLabel": "Filter name",
+        "namePlaceholder": "e.g. Low stock",
+        "confirm": "Save",
+        "cancel": "Cancel",
+        "close": "Close",
+        "storageNote": "Filters are saved on this device only.",
+        "overwriteTitle": "Overwrite filter?",
+        "overwriteDescription": "A filter named “{name}” already exists. Overwrite it with the current filters?",
+        "deleteTitle": "Delete filter?",
+        "deleteDescription": "The filter “{name}” will be removed from this device."
+      },
+      "pagination": {
+        "range": "{from}–{to} of {total}",
+        "pageOf": "Page {page}/{pageCount}",
+        "pageSize": "Rows",
+        "prev": "Previous",
+        "next": "Next"
+      }
+    },
+    "inventoryReport": {
+      "page": {
+        "title": "Inventory",
+        "description": "The <b>latest</b> snapshot written by the aggregation job — <b>not</b> the stock of a past date.",
+        "revenueLink": "Revenue report →",
+        "breadcrumb": "Breadcrumb",
+        "back": "Back"
+      },
+      "filter": {
+        "date": "Snapshot date (empty = latest)",
+        "submit": "View",
+        "reset": "Latest"
+      },
+      "capturedOn": "Snapshot: <b>{date}</b>",
+      "noCapture": "not captured",
+      "loading": "Loading…",
+      "notCaptured": {
+        "title": "No inventory snapshot captured yet",
+        "description": "the aggregation job will capture it on its next run (every 15 minutes), or run it manually: <code>POST /api/v1/reports/aggregate</code> with the <code>eCommerce.Reports.Aggregate</code> permission.",
+        "note": "This is <b>not</b> \"zero stock\": without a snapshot the stock is unknown."
+      },
+      "kpi": {
+        "onHand": "On hand",
+        "available": "Sellable",
+        "counts": "Warehouses · SKUs",
+        "lowStock": "Low-stock items"
+      },
+      "tables": {
+        "warehouseCaption": "Stock by warehouse",
+        "warehouseEmpty": "No inventory snapshot yet.",
+        "lowStockTitle": "Low-stock items",
+        "lowStockCaption": "Low-stock items",
+        "lowStockEmpty": "No items below the threshold.",
+        "columns": {
+          "warehouse": "Warehouse",
+          "skuCount": "SKUs",
+          "onHand": "On hand",
+          "available": "Sellable",
+          "holding": "Holding",
+          "sku": "SKU"
+        }
+      },
+      "note": {
+        "title": "How to read",
+        "definition": "<b>On hand</b> = all goods in the warehouse. <b>Sellable</b> = On hand − Holding − Transferring − Reserved − Damaged (formula <code>D-27</code>, computed on the server — the UI never subtracts).",
+        "threshold": "The \"low stock\" threshold comes from <code>Reporting:NguongSapHet</code> (default 5) and shows only the <b>20</b> lowest items — the full list is in the CSV or the <b>Inventory</b> screen.",
+        "holdingFooter": "{amount} held in the totals above."
+      },
+      "loadError": {
+        "title": "Could not load the inventory report (code {code})",
+        "description": "Check the API host on port 54275 and the <code>eCommerce.Reports</code> permission.",
+        "retry": "Retry"
+      },
+      "export": {
+        "label": "Export CSV",
+        "exporting": "Exporting…",
+        "empty": "No rows to export",
+        "scopeHint": "Only {count} loaded rows are exported",
+        "error": "Could not export the file"
+      },
+      "table": {
+        "loading": "Loading…",
+        "empty": "No data",
+        "emptyFiltered": "No rows match the filter",
+        "error": "Could not load data",
+        "retry": "Retry",
+        "selectRow": "Select row {rowName}",
+        "selectAllPage": "Select all rows on this page",
+        "selectAllMatching": "Select all {count} rows",
+        "clearSelection": "Clear selection",
+        "sortAsc": "Sort ascending by {column}",
+        "sortDesc": "Sort descending by {column}",
+        "sortNone": "Clear sorting by {column}",
+        "groupCount": "{count} rows",
+        "totalRow": "Total",
+        "clearFilters": "Clear filters"
+      },
+      "statCard": {
+        "comparePeriod": "vs previous period",
+        "up": "up",
+        "down": "down",
+        "flat": "flat",
+        "sparklineAlt": "Trend over {days} days",
+        "error": "Could not load"
+      },
+      "filterBar": {
+        "submit": "View",
+        "reset": "Latest",
+        "savedTitle": "Saved Filters",
+        "saveCurrent": "Save current filters",
+        "savedHeading": "Saved filters",
+        "applySaved": "Apply “{name}”",
+        "deleteSaved": "Delete “{name}”",
+        "appliedCount": "{count} conditions",
+        "dialogTitle": "Save Filters",
+        "dialogDescription": "Name this filter to reuse it later.",
+        "nameLabel": "Filter name",
+        "namePlaceholder": "e.g. Snapshot date",
+        "confirm": "Save",
+        "cancel": "Cancel",
+        "close": "Close",
+        "storageNote": "Filters are saved on this device only.",
+        "overwriteTitle": "Overwrite filter?",
+        "overwriteDescription": "A filter named “{name}” already exists. Overwrite it with the current filters?",
+        "deleteTitle": "Delete filter?",
+        "deleteDescription": "The filter “{name}” will be removed from this device."
+      }
+    },
     "billActions": {
       "post": "Post bill",
       "posting": "Posting…",
