@@ -88,6 +88,8 @@ export {
   type DropdownMenuCheckboxItem,
   type DropdownMenuLabelItem,
   type DropdownMenuProps,
+  type DropdownMenuRadioGroupItem,
+  type DropdownMenuRadioItemOption,
   type DropdownMenuSeparatorItem,
   type MenuItem,
 } from "./primitives/DropdownMenu/DropdownMenu";
@@ -273,6 +275,15 @@ export {
   type PageTabsProps,
   type PageTabsRenderProps,
 } from "./patterns/PageTabs/PageTabs";
+export {
+  AppShell,
+  type AppShellProps,
+  type AppShellSkipLink,
+} from "./patterns/AppShell/AppShell";
+export {
+  Can,
+  type CanProps,
+} from "./patterns/PermissionGate/PermissionGate";
 export {
   BulkActionBar,
   type BulkAction,

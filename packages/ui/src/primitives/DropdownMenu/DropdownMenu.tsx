@@ -32,6 +32,30 @@ export interface DropdownMenuCheckboxItem extends BaseMenuItem {
   onCheckedChange?: (checked: boolean) => void;
 }
 
+/** One option inside a `radio-group` row. */
+export interface DropdownMenuRadioItemOption {
+  value: string;
+  label: ReactNode;
+  icon?: ReactNode;
+  disabled?: boolean;
+}
+
+/**
+ * A single-choice group backed by Radix `RadioGroup`/`RadioItem`, rendered as
+ * `role="menuitemradio"` with `aria-checked` — never `menuitemcheckbox`
+ * (`01` §15.2). Additive to the flat model: existing rows are untouched.
+ */
+export interface DropdownMenuRadioGroupItem {
+  type: "radio-group";
+  /** Optional group heading rendered as a non-interactive label. */
+  label?: ReactNode;
+  /** `value` of the currently selected option. */
+  value: string;
+  onValueChange: (value: string) => void;
+  items: DropdownMenuRadioItemOption[];
+  disabled?: boolean;
+}
+
 /** A non-interactive group label (12px / 600, `--text-muted-strong`). */
 export interface DropdownMenuLabelItem {
   type: "label";
@@ -46,6 +70,7 @@ export interface DropdownMenuSeparatorItem {
 export type MenuItem =
   | DropdownMenuActionItem
   | DropdownMenuCheckboxItem
+  | DropdownMenuRadioGroupItem
   | DropdownMenuLabelItem
   | DropdownMenuSeparatorItem;
 
@@ -122,6 +147,42 @@ function renderMenuItem(item: MenuItem, key: number, closeOnSelect: boolean) {
         {item.icon ? <ItemIcon>{item.icon}</ItemIcon> : null}
         <span className="ui-dropdown__label-text">{item.label}</span>
       </RadixDropdownMenu.CheckboxItem>
+    );
+  }
+
+  if (item.type === "radio-group") {
+    return (
+      <RadixDropdownMenu.Group key={key}>
+        {item.label ? (
+          <RadixDropdownMenu.Label className="ui-dropdown__label">
+            {item.label}
+          </RadixDropdownMenu.Label>
+        ) : null}
+        <RadixDropdownMenu.RadioGroup
+          value={item.value}
+          onValueChange={item.onValueChange}
+        >
+          {item.items.map((option) => (
+            <RadixDropdownMenu.RadioItem
+              key={option.value}
+              value={option.value}
+              disabled={item.disabled || option.disabled}
+              className="ui-dropdown__item ui-dropdown__item--radio"
+              onSelect={(event) => {
+                if (!closeOnSelect) event.preventDefault();
+              }}
+            >
+              <span className="ui-dropdown__icon" aria-hidden="true">
+                <RadixDropdownMenu.ItemIndicator>
+                  <CheckIcon />
+                </RadixDropdownMenu.ItemIndicator>
+              </span>
+              {option.icon ? <ItemIcon>{option.icon}</ItemIcon> : null}
+              <span className="ui-dropdown__label-text">{option.label}</span>
+            </RadixDropdownMenu.RadioItem>
+          ))}
+        </RadixDropdownMenu.RadioGroup>
+      </RadixDropdownMenu.Group>
     );
   }
 

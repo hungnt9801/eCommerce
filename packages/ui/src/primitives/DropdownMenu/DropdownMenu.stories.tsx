@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 import { Button } from "../Button/Button";
@@ -92,6 +92,35 @@ function Sample({ closeOnSelect = true }: { closeOnSelect?: boolean }) {
 
 export const Default: Story = {
   render: (args) => <DropdownMenu {...args} />,
+};
+
+/** Single-choice group — `role="menuitemradio"` with `aria-checked`. */
+function RadioSample() {
+  const [density, setDensity] = useState("comfortable");
+  const radioItems: MenuItem[] = [
+    {
+      type: "radio-group",
+      label: "Mật độ",
+      value: density,
+      onValueChange: setDensity,
+      items: [
+        { value: "comfortable", label: "Comfortable" },
+        { value: "compact", label: "Compact" },
+      ],
+    },
+  ];
+
+  return (
+    <DropdownMenu
+      items={radioItems}
+      trigger={<Button variant="secondary">Tuỳ chọn ▾</Button>}
+    />
+  );
+}
+
+export const WithRadioGroup: Story = {
+  name: "RadioGroup",
+  render: () => <RadioSample />,
 };
 
 export const AllStates: Story = {

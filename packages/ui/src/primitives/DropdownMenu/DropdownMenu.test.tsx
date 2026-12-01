@@ -40,6 +40,34 @@ function SingleSample({
   );
 }
 
+function RadioSample({
+  value = "comfortable",
+  onValueChange,
+}: {
+  value?: string;
+  onValueChange?: (value: string) => void;
+}) {
+  const items: MenuItem[] = [
+    {
+      type: "radio-group",
+      label: "Mật độ",
+      value,
+      onValueChange: onValueChange ?? (() => {}),
+      items: [
+        { value: "comfortable", label: "Comfortable" },
+        { value: "compact", label: "Compact" },
+      ],
+    },
+  ];
+  return (
+    <DropdownMenu
+      aria-label="Tuỳ chọn"
+      items={items}
+      trigger={<Button variant="secondary">Tuỳ chọn ▾</Button>}
+    />
+  );
+}
+
 describe("DropdownMenu", () => {
   it("axe — theme sáng không vi phạm", async () => {
     document.documentElement.setAttribute("data-theme", "light");
@@ -121,5 +149,54 @@ describe("DropdownMenu", () => {
 
     expect(screen.getByText("Thao tác")).toBeTruthy();
     expect(document.querySelector(".ui-dropdown__separator")).not.toBeNull();
+  });
+
+  it("nhóm radio render menuitemradio với aria-checked đúng mục đang chọn", async () => {
+    const user = userEvent.setup();
+    render(<RadioSample value="comfortable" />);
+
+    await user.click(screen.getByRole("button", { name: "Tuỳ chọn ▾" }));
+    await screen.findByRole("menu");
+
+    const radios = screen.getAllByRole("menuitemradio");
+    expect(radios).toHaveLength(2);
+
+    expect(
+      screen.getByRole("menuitemradio", { name: "Comfortable" }).getAttribute(
+        "aria-checked"
+      )
+    ).toBe("true");
+    expect(
+      screen.getByRole("menuitemradio", { name: "Compact" }).getAttribute(
+        "aria-checked"
+      )
+    ).toBe("false");
+  });
+
+  it("chọn mục radio gọi onValueChange với đúng value", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    render(<RadioSample value="comfortable" onValueChange={onValueChange} />);
+
+    await user.click(screen.getByRole("button", { name: "Tuỳ chọn ▾" }));
+    await screen.findByRole("menu");
+
+    await user.click(screen.getByRole("menuitemradio", { name: "Compact" }));
+
+    await waitFor(() => expect(onValueChange).toHaveBeenCalledWith("compact"));
+  });
+
+  it("axe — nhóm radio không vi phạm ở cả hai theme", async () => {
+    for (const theme of ["light", "dark"] as const) {
+      document.documentElement.setAttribute("data-theme", theme);
+      const user = userEvent.setup();
+      const view = render(<RadioSample />);
+
+      await user.click(screen.getByRole("button", { name: "Tuỳ chọn ▾" }));
+      const menu = await screen.findByRole("menu");
+      expect(await axe(menu)).toHaveNoViolations();
+
+      view.unmount();
+    }
   });
 });
