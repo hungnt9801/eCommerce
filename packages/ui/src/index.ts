@@ -478,3 +478,12 @@ export {
   type ImportWizardProps,
   type ParsedFile,
 } from "./patterns/ImportWizard/ImportWizard";
+export {
+  TemplateEditor,
+  type TemplateEditorLabels,
+  type TemplateEditorProps,
+  type TemplateField,
+  type TemplatePreviewRenderer,
+  type TemplateValidity,
+  type TemplateVariable,
+} from "./patterns/TemplateEditor/TemplateEditor";
