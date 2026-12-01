@@ -429,7 +429,6 @@ export const TemplateEditor = forwardRef<HTMLDivElement, TemplateEditorProps>(
                               variant="secondary"
                               size="sm"
                               className="ui-template-editor__var-btn"
-                              aria-label={labels.insert(variable.label)}
                               onMouseDown={(event) => event.preventDefault()}
                               onClick={() => insertVariable(variable.name)}
                             >

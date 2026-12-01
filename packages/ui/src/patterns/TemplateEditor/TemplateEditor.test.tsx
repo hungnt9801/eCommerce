@@ -91,7 +91,7 @@ describe("TemplateEditor", () => {
     textarea.setSelectionRange(5, 5);
 
     await user.click(
-      screen.getByRole("button", { name: "Chèn biến Tên khách hàng" })
+      screen.getByRole("button", { name: /Tên khách hàng/ })
     );
 
     await waitFor(() =>
@@ -111,7 +111,7 @@ describe("TemplateEditor", () => {
 
     const textarea = screen.getByLabelText("Nội dung") as HTMLTextAreaElement;
     await user.click(
-      screen.getByRole("button", { name: "Chèn biến Mã đơn hàng" })
+      screen.getByRole("button", { name: /Mã đơn hàng/ })
     );
 
     await waitFor(() =>

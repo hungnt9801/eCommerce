@@ -186,6 +186,21 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
           ? formatDayMonthYear(singleValue, locale)
           : undefined;
 
+    // WCAG 2.5.3: the trigger's accessible name must contain its visible text
+    // (`dd/MM/YYYY`, a range, or the placeholder). Keep the caller's label when
+    // it already contains that text, otherwise append it after the label.
+    const visibleTriggerText = displayText ?? placeholder;
+    const normalizeName = (text: string) =>
+      text.replace(/\s+/g, " ").trim().toLowerCase();
+    const triggerName =
+      visibleTriggerText == null ||
+      visibleTriggerText === "" ||
+      normalizeName(labels.ariaLabel).includes(
+        normalizeName(visibleTriggerText)
+      )
+        ? labels.ariaLabel
+        : `${labels.ariaLabel}: ${visibleTriggerText}`;
+
     const navComponents = {
       PreviousMonthButton: ({
         className: buttonClassName,
@@ -229,7 +244,7 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
             <button
               type="button"
               className="ui-datepicker__trigger"
-              aria-label={labels.ariaLabel}
+              aria-label={triggerName}
             >
               <span
                 className={cn(

@@ -3,6 +3,7 @@
 import {
   forwardRef,
   useCallback,
+  useId,
   useMemo,
   useState,
   type ReactNode,
@@ -162,6 +163,8 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
     ref
   ) {
     const [open, setOpen] = useState(false);
+    const contextLabelId = useId();
+    const valueId = useId();
 
     const selectedValues = useMemo<string[]>(() => {
       if (multiple) {
@@ -220,6 +223,23 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
 
     const searchLabel = searchPlaceholder ?? placeholder ?? ariaLabel;
 
+    // WCAG 2.5.3: the accessible name must contain the visible text. Keep the
+    // caller's `aria-label` when it already contains the shown value (or when
+    // there is no label, so the text content names the trigger); otherwise
+    // compose the name from a visually hidden context label plus the visible
+    // value span — this still reads "level label + chosen value" to SRs.
+    const triggerText =
+      typeof triggerLabel === "string" || typeof triggerLabel === "number"
+        ? String(triggerLabel)
+        : null;
+    const normalize = (text: string) =>
+      text.replace(/\s+/g, " ").trim().toLowerCase();
+    const labelIncludesValue =
+      ariaLabel != null &&
+      triggerText != null &&
+      normalize(ariaLabel).includes(normalize(triggerText));
+    const useLabelledBy = ariaLabel != null && !labelIncludesValue;
+
     return (
       <div
         ref={ref}
@@ -254,10 +274,22 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
               <button
                 type="button"
                 className="ui-combobox__trigger"
-                aria-label={ariaLabel ?? placeholder}
+                aria-label={
+                  ariaLabel != null && !useLabelledBy ? ariaLabel : undefined
+                }
+                aria-labelledby={
+                  useLabelledBy ? `${contextLabelId} ${valueId}` : undefined
+                }
                 disabled={disabled}
               >
-                <span className="ui-combobox__value">{triggerLabel}</span>
+                {useLabelledBy ? (
+                  <span id={contextLabelId} className="ui-combobox__sr">
+                    {ariaLabel}
+                  </span>
+                ) : null}
+                <span id={valueId} className="ui-combobox__value">
+                  {triggerLabel}
+                </span>
                 <ChevronIcon />
               </button>
             }

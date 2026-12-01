@@ -70,7 +70,7 @@ describe("DatePicker", () => {
       <DatePicker value={date} locale="vi" placeholder="Chọn ngày" labels={labels} />
     );
     expect(
-      screen.getByRole("button", { name: labels.ariaLabel }).textContent
+      screen.getByRole("button", { name: new RegExp(labels.ariaLabel) }).textContent
     ).toContain("05/01/2026");
     unmount();
 
@@ -78,7 +78,7 @@ describe("DatePicker", () => {
       <DatePicker value={date} locale="en" placeholder="Chọn ngày" labels={labels} />
     );
     expect(
-      screen.getByRole("button", { name: labels.ariaLabel }).textContent
+      screen.getByRole("button", { name: new RegExp(labels.ariaLabel) }).textContent
     ).toContain("05/01/2026");
   });
 
@@ -93,7 +93,7 @@ describe("DatePicker", () => {
       />
     );
     expect(
-      screen.getByRole("button", { name: labels.ariaLabel }).textContent
+      screen.getByRole("button", { name: new RegExp(labels.ariaLabel) }).textContent
     ).toContain("05/01/2026 – 10/01/2026");
   });
 

@@ -18,20 +18,15 @@
   font-family: var(--font);
   font-size: var(--font-size-base);
   line-height: var(--leading-normal);
-  color: var(--link-text);
+  /* On `--danger-soft` the link text uses the alert's danger-on-soft (7.60:1
+     light / 7.37:1 dark, `06` §3.7); `--link-text` only reached 4.48:1. The
+     underline (not colour) marks it as a control, so hover keeps the same
+     contrast-safe colour. */
+  color: var(--danger-on-soft);
   text-align: left;
   text-decoration: underline;
   text-underline-offset: 2px;
   cursor: pointer;
-  transition: color var(--motion-fast) var(--ease-standard);
-}
-
-.ui-form-error-summary__link:hover {
-  color: var(--link-hover);
-}
-
-.ui-form-error-summary__link:active {
-  color: var(--link-active);
 }
 
 .ui-form-error-summary__link:focus-visible {
@@ -44,10 +39,4 @@
   font-size: var(--font-size-xs);
   line-height: var(--leading-tight);
   color: var(--text-muted-strong);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-form-error-summary__link {
-    transition: none;
-  }
 }

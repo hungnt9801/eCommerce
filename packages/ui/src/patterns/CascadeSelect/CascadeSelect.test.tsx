@@ -89,7 +89,7 @@ async function chooseSelectOption(
 
 async function chooseComboboxOption(
   user: UserEvent,
-  triggerName: string,
+  triggerName: string | RegExp,
   optionName: string
 ): Promise<void> {
   const trigger = screen.getByRole("button", { name: triggerName });
@@ -128,7 +128,7 @@ describe("CascadeSelect", () => {
       expect.objectContaining({ signal: expect.any(AbortSignal) })
     ));
 
-    await chooseComboboxOption(user, "Phường/Xã", "Phường Hoàn Kiếm");
+    await chooseComboboxOption(user, /Phường\/Xã/, "Phường Hoàn Kiếm");
     expect(onChange).toHaveBeenLastCalledWith(["hanoi", "hoan-kien"], {
       level: 1,
       option: { value: "hoan-kien", label: "Phường Hoàn Kiếm" },
@@ -138,7 +138,7 @@ describe("CascadeSelect", () => {
   it("disables the child level until a parent is chosen", async () => {
     render(<Harness levels={makeLevels()} />);
 
-    const child = screen.getByRole("button", { name: "Phường/Xã" });
+    const child = screen.getByRole("button", { name: /Phường\/Xã/ });
     expect((child as HTMLButtonElement).disabled).toBe(true);
   });
 
@@ -167,7 +167,7 @@ describe("CascadeSelect", () => {
 
     await chooseSelectOption(user, "Tỉnh/Thành phố", "Hà Nội");
 
-    const child = screen.getByRole("button", { name: "Phường/Xã" });
+    const child = screen.getByRole("button", { name: /Phường\/Xã/ });
     await waitFor(() => expect(document.activeElement).toBe(child));
   });
 
@@ -199,7 +199,7 @@ describe("CascadeSelect", () => {
 
     await chooseSelectOption(user, "Tỉnh/Thành phố", "Hà Nội");
 
-    const child = screen.getByRole("button", { name: "Phường/Xã" });
+    const child = screen.getByRole("button", { name: /Phường\/Xã/ });
     await waitFor(() => expect((child as HTMLButtonElement).disabled).toBe(false));
     await user.click(child);
     expect(await screen.findByText(LABELS.empty)).toBeTruthy();
@@ -258,7 +258,7 @@ describe("CascadeSelect", () => {
     resolvers.get("hanoi")?.([{ value: "cu", label: "Kết quả cũ" }]);
     resolvers.get("hcm")?.([{ value: "moi", label: "Kết quả mới" }]);
 
-    const child = screen.getByRole("button", { name: "Phường/Xã" });
+    const child = screen.getByRole("button", { name: /Phường\/Xã/ });
     await waitFor(() => expect((child as HTMLButtonElement).disabled).toBe(false));
     await user.click(child);
     expect(await screen.findByRole("option", { name: "Kết quả mới" })).toBeTruthy();
