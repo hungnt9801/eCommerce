@@ -7,7 +7,7 @@
   "nhanhGoc": "tich-hop/gd3",
   "refs": "D-327",
   "ghiChu": "Chuỗi nền tảng UI (D-327): mỗi WP một nhánh cắt từ đỉnh tich-hop/ui; hàng loai=ui chạy theo .claude/skills/ui-pipeline; dong-wp đẩy fast-forward vào tich-hop/ui (M3); PR xếp chồng mở một lần cuối chuỗi (WP đầu → tich-hop/gd3).",
-  "capNhat": "2026-12-01T11:14:17+07:00",
+  "capNhat": "2026-12-01T13:12:13+07:00",
   "rows": [
     {
       "id": "U41-1",
@@ -740,15 +740,17 @@
       "dependsOn": [
         "U46-2b"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N152"
+      ],
       "nhanh": "feat/ui-wp46-form",
       "buoc": "U3 kiểm",
-      "evidence": null,
+      "evidence": "U46-3: testplan 38/38 BR; 82 anh story; axe 164 luot serious 0/critical 0 sau va P1 (A-01..A-03); review+a11y PASS P1=0; NC-U46-1..4 do->xanh; vitest 749/749 + qa 29/29; kiem-tat-ca 15/15 432.5s (worktree 84dc666); checker testplan exit1 chi D-334; SHA 84dc666",
       "ghiChu": null,
-      "handover": null,
-      "batDau": null,
-      "xongLuc": null
+      "handover": "docs/nhanh/handover-n152.md",
+      "batDau": "2026-12-01T11:15:17+07:00",
+      "xongLuc": "2026-12-01T13:12:13+07:00"
     },
     {
       "id": "U46-4",
