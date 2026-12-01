@@ -86,6 +86,7 @@ export {
   DropdownMenu,
   type DropdownMenuActionItem,
   type DropdownMenuCheckboxItem,
+  type DropdownMenuCustomItem,
   type DropdownMenuLabelItem,
   type DropdownMenuProps,
   type DropdownMenuRadioGroupItem,
@@ -280,6 +281,23 @@ export {
   type AppShellProps,
   type AppShellSkipLink,
 } from "./patterns/AppShell/AppShell";
+export {
+  Topbar,
+  type TopbarLabels,
+  type TopbarProps,
+  type TopbarSearch,
+} from "./patterns/Topbar/Topbar";
+export {
+  BusinessSwitcher,
+  type BusinessSwitcherBusiness,
+  type BusinessSwitcherLabels,
+  type BusinessSwitcherProps,
+} from "./patterns/BusinessSwitcher/BusinessSwitcher";
+export {
+  UserMenu,
+  type UserMenuLabels,
+  type UserMenuProps,
+} from "./patterns/UserMenu/UserMenu";
 export {
   Can,
   type CanProps,

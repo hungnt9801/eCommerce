@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 import { describe, expect, it, vi } from "vitest";
@@ -194,6 +194,48 @@ describe("DropdownMenu", () => {
 
       await user.click(screen.getByRole("button", { name: "Tuỳ chọn ▾" }));
       const menu = await screen.findByRole("menu");
+      expect(await axe(menu)).toHaveNoViolations();
+
+      view.unmount();
+    }
+  });
+
+  it("render node thô qua variant custom và axe không vi phạm", async () => {
+    function CustomSample() {
+      const items: MenuItem[] = [
+        { type: "item", label: "Xem chi tiết" },
+        { type: "separator" },
+        {
+          type: "custom",
+          key: "logout",
+          node: (
+            <form action={() => {}}>
+              <button type="submit" role="menuitem">
+                Đăng xuất
+              </button>
+            </form>
+          ),
+        },
+      ];
+      return (
+        <DropdownMenu
+          aria-label="Tài khoản"
+          items={items}
+          trigger={<Button variant="secondary">Tài khoản ▾</Button>}
+        />
+      );
+    }
+
+    for (const theme of ["light", "dark"] as const) {
+      document.documentElement.setAttribute("data-theme", theme);
+      const user = userEvent.setup();
+      const view = render(<CustomSample />);
+
+      await user.click(screen.getByRole("button", { name: "Tài khoản ▾" }));
+      const menu = await screen.findByRole("menu");
+      expect(
+        within(menu).getByRole("menuitem", { name: "Đăng xuất" })
+      ).toBeTruthy();
       expect(await axe(menu)).toHaveNoViolations();
 
       view.unmount();

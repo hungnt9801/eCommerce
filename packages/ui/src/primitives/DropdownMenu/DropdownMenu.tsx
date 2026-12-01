@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Fragment,
   forwardRef,
   type ComponentPropsWithoutRef,
   type ReactNode,
@@ -67,12 +68,27 @@ export interface DropdownMenuSeparatorItem {
   type: "separator";
 }
 
+/**
+ * Arbitrary node rendered verbatim inside the menu surface — no role is added, so
+ * it can host a server-action `<form>` (logout) or a language slot. Because the
+ * menu keeps `role="menu"`, any **interactive** child must expose a role the menu
+ * allows (e.g. `role="menuitem"` on the logout submit button), otherwise the
+ * `aria-required-children` contract breaks (axe).
+ */
+export interface DropdownMenuCustomItem {
+  type: "custom";
+  /** Stable React key when the node is part of a list. */
+  key?: string;
+  node: ReactNode;
+}
+
 export type MenuItem =
   | DropdownMenuActionItem
   | DropdownMenuCheckboxItem
   | DropdownMenuRadioGroupItem
   | DropdownMenuLabelItem
-  | DropdownMenuSeparatorItem;
+  | DropdownMenuSeparatorItem
+  | DropdownMenuCustomItem;
 
 export interface DropdownMenuProps
   extends Omit<ComponentPropsWithoutRef<typeof RadixDropdownMenu.Content>, "children"> {
@@ -114,6 +130,10 @@ function ItemIcon({ children }: { children: ReactNode }) {
 }
 
 function renderMenuItem(item: MenuItem, key: number, closeOnSelect: boolean) {
+  if (item.type === "custom") {
+    return <Fragment key={item.key ?? key}>{item.node}</Fragment>;
+  }
+
   if (item.type === "separator") {
     return <Separator key={key} decorative className="ui-dropdown__separator" />;
   }

@@ -1,0 +1,66 @@
+/*
+ * UserMenu — avatar trigger + account menu (`07` §3.5). Tokens only (BR-14).
+ * The trigger overrides the ghost Button colour to read on the dark topbar; the
+ * menu surface itself is the shared `DropdownMenu` (already tokenised).
+ */
+
+.ui-user-menu__trigger.ui-btn {
+  height: 32px;
+  padding: 0 var(--space-2);
+  gap: var(--space-2);
+  color: var(--topbar-text);
+}
+
+.ui-user-menu__trigger.ui-btn:hover:not(:disabled):not([aria-disabled="true"]) {
+  background: color-mix(in srgb, var(--topbar-text) 16%, var(--surface-topbar));
+}
+
+.ui-user-menu__trigger.ui-btn:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+.ui-user-menu__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  box-sizing: border-box;
+  font-family: var(--font);
+  font-size: var(--font-size-xs);
+  font-weight: var(--fw-semibold);
+  line-height: var(--leading-tight);
+  color: var(--action-primary-fg);
+  background: var(--action-primary);
+  border-radius: var(--radius-full);
+}
+
+.ui-user-menu__name {
+  overflow: hidden;
+  font-size: var(--font-size-sm);
+  line-height: var(--leading-tight);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-user-menu__caret {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  opacity: 0.85;
+}
+
+/* Disabled-theme note inside the menu — muted but AA on the overlay. */
+.ui-user-menu__note {
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  font-family: var(--font);
+  font-size: var(--font-size-xs);
+  line-height: var(--leading-normal);
+  color: var(--text-muted-strong);
+}
