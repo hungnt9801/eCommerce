@@ -430,3 +430,26 @@ export {
   type ApiErrorToastOptions,
   type ApiErrorToastShow,
 } from "./patterns/useApiErrorToast/useApiErrorToast";
+export {
+  FileUpload,
+  type FileUploadContext,
+  type FileUploadLabels,
+  type FileUploadProps,
+  type UploadFile,
+  type UploadFileStatus,
+} from "./patterns/FileUpload/FileUpload";
+export {
+  ImageGallery,
+  type GalleryImage,
+  type ImageGalleryLabels,
+  type ImageGalleryProps,
+} from "./patterns/ImageGallery/ImageGallery";
+export {
+  CascadeSelect,
+  type CascadeLevel,
+  type CascadeLoadContext,
+  type CascadeOption,
+  type CascadeSelectChangeMeta,
+  type CascadeSelectLabels,
+  type CascadeSelectProps,
+} from "./patterns/CascadeSelect/CascadeSelect";
