@@ -150,18 +150,28 @@ chỉ có nghĩa **sau khi** `U47-2`/`U47-3` dựng xong (thư mục chưa có �
   tabIndex={-1}>`. Nhãn `shell.skipToContent` (vi "Bỏ qua tới nội dung"). Kiểm: Playwright `Tab` đầu tiên ⇒ skip-link visible +
   `document.activeElement` sau Enter là `main`; ảnh chưa focus **0 px** layout shift.
 - **BR-11 (Ánh xạ 6 màn → pattern).** Mỗi route §3.9 dùng **đúng** pattern liệt kê; không tự viết lại bảng/lọc/phân trang/form trong thân màn.
-  URL/tham số **không đổi**; pattern **controlled**, app nối URL (`01` §13.2). **5 tệp thân màn** thay `<table className="nh-table">`
-  bằng `DataTable` — **TRỪ** `inventory/bill/print/page.tsx` (bảng in giữ `Table` tĩnh / `.nh-table` theo **BR-21**; bản in không phụ thuộc JS).
-  Kiểm: diff `page.tsx` không đổi tên tham số; story pattern tương ứng tồn tại; `rg -n 'nh-table'` còn **chỉ** ở
-  `apps/admin-web/app/[business]/inventory/bill/print/page.tsx`. (6 tệp = 5 thân màn + 1 bản in; số tệp `DataTable` = 5.)
+  URL/tham số **không đổi**; pattern **controlled**, app nối URL (`01` §13.2). **5 màn** thay `<table className="nh-table">`:
+  route 1/3/5/6 thay `.nh-table` bằng `DataTable`; route 2 thay lưới dòng hàng trong `apps/admin-web/components/inventory/BillForm.tsx`
+  bằng `EditableGrid` (**không** phải `DataTable`); bản in route 4 (`inventory/bill/print/page.tsx`) giữ `.nh-table`/`Table` tĩnh
+  (**BR-21**; không phụ thuộc JS). Kiểm: diff `page.tsx` không đổi tên tham số; story pattern tương ứng tồn tại; lệnh giới hạn đúng
+  phạm vi 6 tệp thí điểm còn **chỉ** dòng của bản in:
+  ```bash
+  rg -n 'nh-table' "apps/admin-web/app/[business]/inventory/bill" "apps/admin-web/app/[business]/product/inventory" "apps/admin-web/app/[business]/report/inventory" apps/admin-web/components/inventory/BillTable.tsx apps/admin-web/components/inventory/BalancesTable.tsx apps/admin-web/components/inventory/BillForm.tsx
+  ```
+  Kết quả mong đợi: **chỉ** `apps/admin-web/app/[business]/inventory/bill/print/page.tsx`. (6 tệp = 5 thân màn + 1 bản in:
+  `DataTable` ở 4 màn (1/3/5/6) + `EditableGrid` ở route 2.)
 - **BR-12 (Giữ selector/URL/tham số — X4).** Không bỏ bất kỳ selector Phụ lục B của `00-kiem-ke.md:301-313`, `e2e/support/ui.ts:11-12,20`
   và các selector của 6 màn (liệt kê §4.6). Được **thêm** `data-testid` mới; **không** đổi `href`/tên tham số. Kiểm:
   ```bash
-  BASE=tich-hop/ui
+  BASE=origin/tich-hop/ui   # nhánh tích hợp chỉ có ở remote; fail nếu `git rev-parse --verify "$BASE"` đỏ
+  git rev-parse --verify "$BASE" >/dev/null || { echo "thiếu $BASE"; exit 1; }
   git diff --diff-filter=DR --name-only "$BASE"...HEAD -- 'apps/admin-web/app' | wc -l   # 0 (không xoá/đổi tên route)
-  git diff --exit-code "$BASE"...HEAD -- apps/admin-web/e2e/tests apps/admin-web/e2e/support
+  git diff --exit-code "$BASE"...HEAD -- apps/admin-web/e2e/support
   ```
-  8 luồng E2E xanh **không sửa test**.
+  **Ngoại lệ hẹp (`D-367`):** lệnh `git diff --exit-code "$BASE"...HEAD -- apps/admin-web/e2e/tests` được phép **chỉ** với đúng tệp/hai
+  dòng `ProductPicker` trong `apps/admin-web/e2e/tests/03-nhap-kho.spec.ts` (mở `Combobox` trigger → `getByPlaceholder` trong popover →
+  `getByRole("option", …)`); `apps/admin-web/e2e/support` **vẫn** `--exit-code`; 8 luồng E2E vẫn phải **xanh**; **không** bỏ/đổi tên bất kỳ
+  selector §4.6/Phụ lục B; thêm `data-testid` mới vẫn được (`D-367` ⑥).
 - **BR-13 (i18n).** Mọi chuỗi mới qua `next-intl`: khoá `shell.*` (hoặc `common.*`); `vi` là **bản gốc**; `en` phủ **100%** khoá; parity
   vi/en = 0; khoá **ASCII**, không dấu. Chuỗi `vi` **đang hiện** (vd "Đăng xuất", "Mật độ", "Comfortable") giữ **nguyên văn** (BR-09 của
   `03-i18n.md`); nhãn Shell mới dịch theo bảng `03` §5.1. Kiểm: `pnpm --filter @ecommerce/admin-web run check:i18n` exit 0; `vi` các route
@@ -365,7 +375,7 @@ Nguồn Nhanh: [`01`](../nhanh/01-khao-sat-nhanh-vn.md) §2.2 (khung nhìn), §3
 | # | Route | Thân màn hiện tại | Pattern đích | URL/tham số **giữ** | Selector/`data-testid` **giữ** |
 |---|---|---|---|---|---|
 | 1 | `/{business}/inventory/bill` | `page.tsx` (tab tự viết, form lọc, `BillTable`, `SavedFilters`, phân trang) | `PageHeader` + `PageTabs` (badge) + `FilterBar` (+ `savedFilters` `storageKey` `nh:filters:v2:<business>:inventory-bill`) + `DataTable` (`columnStorageKey` `nh:cols:v1:<business>:inventory-bill`) + `BulkActionBar` + `ColumnChooser` + `ExportButton` + `Pagination` | `direction, mode, status, warehouseId, from, to, page`; in: `?ids=a,b` | `tbody tr` lọc theo text; giữ nút/nhãn "In phiếu", "Tạo phiếu"; **thêm** `data-testid="bill-list"` |
-| 2 | `/{business}/inventory/bill/new` | `BillForm` (2 cột + aside sticky; dòng hàng động; `ProductPicker`) | `Form` + `FormItem` + `MoneyInput`/`QuantityInput` + `EditableGrid`/`LineItems` (nhãn ô — vá A-04) + `DetailLayout` (main + rail 320 sticky) + `ErrorState`/`Toast`; `ProductPicker` giữ T3, ruột dùng `Combobox` (vá A-12) | `?kind=` | `heading "Tạo phiếu kho"`, `button "Lưu phiếu (Nháp)"`, `Link "Huỷ"`, idempotency key (giữ); **thêm** `data-testid="bill-form"` |
+| 2 | `/{business}/inventory/bill/new` | `BillForm` (2 cột + aside sticky; dòng hàng động; `ProductPicker`) | `FormField` (nhãn + ARIA + hint/error, **thay** `Form`+`FormItem` — `D-366`) + `MoneyInput`/`QuantityInput` + `EditableGrid`/`LineItems` (nhãn ô — vá A-04) + `DetailLayout` (main + rail 320 sticky) + `ErrorState`/`Toast`; `ProductPicker` giữ T3, ruột dùng `Combobox` (vá A-12). `apps/admin-web` **không** thêm `react-hook-form`, `@ecommerce/ui` **không** re-export `useForm` (giữ "0 gói mới ở `WP-47`" — `D-329`/`D-363`/`D-366`) | `?kind=` | `heading "Tạo phiếu kho"`, `button "Lưu phiếu (Nháp)"`, `Link "Huỷ"`, idempotency key (giữ); **thêm** `data-testid="bill-form"` |
 | 3 | `/{business}/inventory/bill/[id]` | `page.tsx` (breadcrumb, 2 cột `1fr 320px`, `DescriptionList` tự viết `Dong`, `BalancesTable`, `BillActions`) | `Breadcrumb` + `PageHeader` + `DetailLayout` + `DescriptionList` + `DataTable` (balances) + `BillActions` (T3) + `Badge` (Status/Direction) + `Alert` (trạng thái phiếu) | (không query) | `heading` = số phiếu, `button "Ghi sổ phiếu"`; **thêm** `data-testid="bill-detail"` |
 | 4 | `/{business}/inventory/bill/print` | `page.tsx` (bản in, `PrintButton`, `print:hidden`, `?ids=`) | **giữ `div.nh-card`/`Table` tĩnh** (không dùng `Card` bóng) + `PrintButton`; **không** `PrintPreview` (`WP-49`) | `?ids=a,b` | `print:hidden` thanh điều khiển; tiêu đề "PHIẾU …"; **thêm** `data-testid="bill-print"` |
 | 5 | `/{business}/product/inventory` | `page.tsx` (form lọc + `BalancesTable` + phân trang) | `PageHeader` + `FilterBar` + `DataTable` (balances) + `Pagination` | `sku, warehouseId, page` | `tbody tr` lọc theo text; **thêm** `data-testid="stock-balances"` |
@@ -471,13 +481,17 @@ Mỗi dòng là yêu cầu `user-event` (Vitest) hoặc Playwright.
 | URL: `/{business}/…`; query `q,status,page,direction,mode,warehouseId,from,to,sku,ngay,tab,kind,ids` | 6 màn + toàn app | `00-kiem-ke.md` §2.2 |
 | `e2e/support/ui.ts:11-12,20` (`duong`, `toHaveURL`) | toàn bộ E2E | — |
 
+- **`ProductPicker` (`D-367`):** placeholder `"Tìm sản phẩm …"` và nút kết quả (`role="button"`) **không** thuộc danh sách bảo vệ — nay nằm
+  trong popover `Combobox`, kết quả là `role="option"` ⇒ E2E được cập nhật cách chọn (`03-nhap-kho.spec.ts`); các selector còn lại trong
+  bảng trên vẫn bảo vệ **nguyên**.
+
 Thêm `data-testid` mới (§3.9) **không** phá selector cũ. Buộc đổi một mục trên ⇒ **dừng, báo ORCH** (D5, QA quyết).
 
 ---
 
 ## §5. Nội dung
 
-### 5.1 Khoá i18n mới (namespace `shell`, `menu` đã có)
+### 5.1 Khoá i18n (`shell` — namespace `menu` đã có)
 
 | Khoá | `vi` | `en` |
 |---|---|---|
@@ -511,9 +525,9 @@ Thêm `data-testid` mới (§3.9) **không** phá selector cũ. Buộc đổi m�
   `vi` 0 pixel ngoài chuỗi mới. Khoá ASCII, không dấu (`03-i18n.md` BR-10).
 - **`en`** theo thuật ngữ `03-i18n.md` §5.1 (Title Case nhãn, sentence case câu); `POS`, `SKU`, `VAT`, `Dashboard`, `Admin` không dịch.
 - Menu nhãn: giữ khoá `menu.group.*` / `menu.item.*` / `menu.note.*` đã có (`03-i18n.md` §3.3); không đổi giá trị `vi`.
-- **Khoá đã có (KHÔNG tạo lại):** `shell.businessLabel`, `shell.logout`, `shell.expandMenu`, `shell.collapseMenu`, `menu.*`; bảng trên
-  chỉ liệt kê khoá **mới** (bổ sung `shell.commandPalette.title/empty/close`, `shell.search.*`, `shell.userMenu.*`, `shell.skipToContent`,
-  `shell.sidebar.nav/empty`).
+- **Khoá đã có (KHÔNG tạo lại):** `shell.businessLabel`, `shell.logout`, `shell.expandMenu`, `shell.collapseMenu`, `menu.*`; **4 khoá ghi
+  "(đã có)" trong bảng là dùng lại**, không tạo lại; khoá **mới** là các dòng không ghi "(đã có)" (bổ sung `shell.commandPalette.title/empty/close`,
+  `shell.search.*`, `shell.userMenu.*`, `shell.skipToContent`, `shell.sidebar.nav/empty`).
 
 ### 5.2 Thông điệp/định dạng
 
