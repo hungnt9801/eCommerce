@@ -8,6 +8,9 @@
   `WP-45`: state URL thuộc app, pattern controlled — §4.6 của [05-bang-loc.md](05-bang-loc.md) giao `arch`); cập nhật §3.2 (ràng buộc T2),
   §5.2 (một dòng), §10.2 (`react-table`/`react-virtual`/`nuqs` theo `D-329`), §12 (`UI-45-AQ1…AQ3`). Bản ghim `nuqs` **chờ `D-xx` của `U45-1`**.
   0 tệp code đổi.
+- **Cập nhật:** N154 (01/12/2026) — vai `arch`, hàng **`U47-1`**, nhánh `feat/ui-wp47-thi-diem`: thêm **§15** (luồng dữ liệu shell +
+  ánh xạ 6 màn kho cho `WP-47`: ranh giới 8 thành phần shell, hợp đồng props/slot, nơi giữ auth/`MENU`/quyền/cookie, phụ thuộc &
+  đường lùi, rủi ro riêng). Ratify hướng §3.3 cho shell; **0 tệp code đổi**, không sửa [07-shell-thi-diem.md](07-shell-thi-diem.md).
 - **Nguồn:** `D-327` (hướng thẩm mỹ + chuỗi `ui-1`, người chốt 28/11/2026) · `D-328` (cổng vào `probe-cong-tai-lieu.ps1`) ·
   [00-kiem-ke.md](00-kiem-ke.md) (kiểm kê 28 route / 32 component / 15 pattern) · số đo Nhanh
   [01-khao-sat-nhanh-vn.md](../nhanh/01-khao-sat-nhanh-vn.md) §2 · stack [04-web-admin-nextjs.md](../nhanh/04-web-admin-nextjs.md) §1–§3 §9–§10 ·
@@ -1080,4 +1083,182 @@ không ghi DB, không tự sinh CSV lỗi (06 §3.5.3 cuối).
 
 Ghi chú: `UI-46-AQ1/AQ3/AQ4` **đã chốt ở §14.1/§14.4/§14.5**; `UI-46-AQ2` (dấu tiền `vi`) **không** thuộc `arch` — vẫn mở cho
 `decider`/người (`D-347` Q1 giữ dấu chấm; đổi dấu phẩy ⇒ re-baseline mọi ảnh `vi` có tiền).
+
+---
+
+## §15. Luồng dữ liệu shell + thí điểm màn kho — `WP-47` (bổ sung N154)
+
+> **Phạm vi.** [07-shell-thi-diem.md](07-shell-thi-diem.md) sở hữu **hình dạng + số đo + BR** của 8 thành phần shell và ánh xạ 6 màn kho
+> (§1.2, §3.9, §6). Mục này chốt phần `arch` hay phải quyết để `fe` không quyết lại: **cái gì lên T2 `packages/ui` · cái gì ở lại app ·
+> hợp đồng props/slot · luồng dữ liệu quyền/URL/state · phụ thuộc & ngân sách · đường lùi**. **Không** chốt bản ghim (thuộc `D-329`),
+> **không** đổi số đo pixel/ảnh (thuộc `07` + biên bản `U47-n`), **không** viết code. Dẫn chứng là code **đang có**, đo 01/12/2026.
+> Bối cảnh quyết định: `D-346` (gỡ dải công tắc khỏi Topbar, dời theme/mật độ sang menu người dùng ở `WP-47`; ngôn ngữ **chỉ** ở
+> Storybook toolbar) · `D-344` (theme tối **chỉ** `packages/ui`; app phát `light` tới `WP-51`) · `D-329` (0 gói mới ngoài ghim;
+> `cmdk 1.1.1`/`radix-ui 1.8.1`/`@phosphor-icons/react 2.1.10`) · `D-361` (ngân sách bundle theo `NganSachByte`).
+
+### 15.1 Ranh giới shell — 8 thành phần: lên T2 hay ở lại app
+
+Tiếp đúng §3.3 (hàng `Sidebar`/`Topbar`): **khung trình bày** lên T2; **phần nối dữ liệu** ở lại app. Hiện `packages/ui/src/patterns/**`
+**chưa có** thành phần shell nào (đo 01/12/2026: `AppShell`/`Topbar`/`Sidebar`/`CommandPalette`/`BusinessSwitcher`/`UserMenu`/
+`PermissionGate` đều không tồn tại) — đây là lần dựng đầu.
+
+| # | Thành phần | Nơi đặt (`U47-2`) | Vì sao / bên gọi thật |
+|---|---|---|---|
+| 1 | `AppShell` (slot `topbar`/`sidebar`/`children`, skip-link, `<main id>`) | **T2** `packages/ui/src/patterns/AppShell` — **RSC-safe** (thuần markup, 0 hook) | Duy nhất `app/[business]/layout.tsx:34-42` dựng khung; `07` §1.2 #1 ghi "server-safe" |
+| 2 | `Topbar` 52px (brand · switcher · tìm kiếm · user menu) | **T2** `patterns/Topbar` — `"use client"` (render nút tìm kiếm + trigger menu, có `onClick`) | Bên gọi: layout (mọi route `[business]`); thay `components/shell/Topbar.tsx:8-31` |
+| 3 | `BusinessSwitcher` | **T2** `patterns/BusinessSwitcher` — presentational, controlled | `Topbar` nhúng; dữ liệu DN do app cấp |
+| 4 | `CommandPalette` (`cmdk` + `Kbd`) | **T2** `patterns/CommandPalette` — `"use client"` | `cmdk 1.1.1` đã là dependency của gói (`packages/ui/package.json`) |
+| 5 | `UserMenu` (mật độ · theme · ngôn ngữ · đăng xuất) | **T2** `patterns/UserMenu` — `"use client"` | Thay dải `ThemeDensityControls` đã gỡ khỏi Topbar (`D-346`) |
+| 6 | `Sidebar` 2 cấp 256/64 + `Accordion`/`Collapsible` + `Tooltip` | **T2** `patterns/Sidebar` — `"use client"` (state gấp/mở) | Thay `components/shell/Sidebar.tsx:11-104`; nhận `groups` **đã lọc quyền** |
+| 7 | `Can` (`PermissionGate`) | **T2** `patterns/PermissionGate` — **thuần, RSC-safe** | 7 chỗ P-14 là **trang server**; nếu `"use client"` sẽ kéo JS vào 7 route không cần |
+| 8 | Skip-link (A-18) | **trong** `patterns/AppShell` (không thư mục riêng) | Chỉ `<a href="#main">` + `<main id tabIndex={-1}>`; 0 JS |
+
+**Ở LẠI `apps/admin-web` (T3) — tuyệt đối không bê lên gói:**
+
+| Phần nối dữ liệu | `file:dòng` hiện tại | Vì sao ở lại |
+|---|---|---|
+| Guard `auth()` + `redirect('/login')` | `app/[business]/layout.tsx:19-24` | Server-only, BFF/token (`nextjs-admin-rules` A1–A2; §5.1 #9) |
+| `getGrantedPermissions` + lọc `MENU` + ẩn nhóm rỗng | `app/[business]/layout.tsx:26-32`; `lib/api.ts:61-69` | Gọi API; gói **không** biết quyền (§5.1 #3/#4) |
+| `MENU` (8 nhóm / 20 mục) + `MENU_PERMISSIONS` | `lib/menu.ts:27-124`, `:126-135` | Dữ liệu nghiệp vụ + chuỗi khoá; gói 0 chuỗi (BR-02) |
+| `signOut` + form `"use server"` | `lib/auth.ts:37`; `components/shell/Topbar.tsx:19-28` | Server action không sống trong gói (§5.2) |
+| `getThemeState` (cookie `nh-theme`/`nh-density`) | `lib/theme.ts:16-21`; dùng ở `app/layout.tsx:39,44` | Đọc cookie ⇒ server/RSC; gói không đọc cookie |
+| `setDensityAction`/`setThemeAction` | `lib/theme-actions.ts:14-22`, `:30-38` | `"use server"` + `revalidatePath` (`D-346` yêu cầu **giữ** tệp này) |
+| `next/link` + `usePathname` (tính `active`) | `components/shell/Sidebar.tsx:6-7,13,76-88` | URL/định tuyến thuộc app (§13.1, §5.1 #3/#4) |
+| `next-intl` labels (`shell.*`, `menu.*`) | `Sidebar.tsx:14-15`; `Topbar.tsx:5` | Gói 0 `next-intl`/0 chuỗi (§6.4.5, `D-353`) |
+| Icon Phosphor (`iconKey` → node 20px) | `apps/admin-web/package.json:18`; **không** có trong `packages/ui/package.json` | Gói nhận `ReactNode`; `@phosphor-icons/react` ở app là đủ, **không** thêm vào gói |
+| Nguồn danh sách doanh nghiệp | **không có** trong `apps/admin-web/lib/**` và **không** có app service tenant (đo 01/12/2026) | `BusinessSwitcher` chỉ nhận `businesses` qua props — xem §15.6 #2 |
+
+**Điểm ghép (composition point).** `app/[business]/layout.tsx` (server) **không** tự truyền callback xuống gói. Nó dựng **một** client
+wrapper ở app (đề xuất `apps/admin-web/components/shell/ShellChrome.tsx`, `"use client"`) giữ state `paletteOpen` + `usePathname()`,
+rồi render các pattern T2. Dữ liệu server (menu đã lọc, `granted`, `userName`, `theme`/`density`, labels đã dịch) đi vào wrapper bằng
+props **serializable**; `logoutSlot` đi vào dưới dạng `ReactNode` (element `<form action={serverAction}>`) — React cho phép truyền
+element server-rendered as prop qua biên RSC → client. Đây là biến thể của mẫu §13.1 (server → client wrapper → pattern).
+
+### 15.2 Hợp đồng props + luồng dữ liệu
+
+**Luồng một chiều (quyền · URL · state):**
+
+```
+(1) Server                              (2) app client wrapper         (3) gói T2
+┌────────────────────────────┐          ┌───────────────────────┐     ┌───────────────────┐
+│ layout: auth() → redirect   │  props   │ ShellChrome           │ ──► │ AppShell (slot)   │
+│ getGrantedPermissions       │─────────►│  paletteOpen, pathname│     │ Topbar/Sidebar/…  │
+│ MENU → lọc quyền → groups   │  +slot   │  labels (next-intl)   │ ◄── │ sự kiện onSelect… │
+│ getThemeState (cookie)      │  (RN)    │                       │     └───────────────────┘
+└────────────────────────────┘          └───────────────────────┘
+   server actions: signOut · setDensityAction · setThemeAction  ◄── callback (app gọi, gói không gọi)
+```
+
+| Hợp đồng | Props (chốt ở `arch`; 07 §6 là căn cứ) | Luật |
+|---|---|---|
+| `AppShell` | `topbar`, `sidebar`, `children`, `skipLink{label, href?}`, `mainId="main"`, `asideLabel?` | Skip-link là **phần tử tabbable đầu tiên**; `<main id={mainId} tabIndex={-1}>`; **0** provider theme/density, **0** fetch |
+| `Topbar` | `brand?`, `businessSwitcher?`, `search{label, hotkey?, shortcut?, onOpen}?`, `userMenu?`, `labels` | 52px; **không** `ThemeDensityControls` (`D-346`); `Kbd keys` cho tổ hợp; 0 `next-intl` |
+| `Sidebar` | `groups` (đã lọc + ẩn nhóm rỗng), `collapsed?`/`defaultCollapsed?`/`onCollapsedChange?`, `collapsedStorageKey?`, `storage?: UiStorage`, `renderLink?`, `labels{expand, collapse, nav, empty}` | **0** `usePathname`/`next/link`; `active` do app tính; group/ item label + `icon` là `ReactNode`; `enabled:false` render `span` + `note`, **không** thành link |
+| `CommandPalette` | `open`/`onOpenChange`, `groups` (app lọc quyền), `onSelect(id)`, `hotkey?` (mặc định `["Ctrl","K"]`), `labels{title, placeholder, empty, hint?}` | Controlled; app giữ `id → href`; listener **chỉ** `Ctrl/Cmd+K`; `Dialog` (`title` + `labels.close`) ⇒ focus trap + trả focus (Radix) |
+| `BusinessSwitcher` | `businesses{id,name}[]`, `currentId`, `onSwitch(id)`, `labels{label, aria, current?}` | `length === 1` ⇒ **nhãn tĩnh**, không nút mở; **0** tải danh sách |
+| `UserMenu` | `name?`, `avatarText?`, `density`, `onDensityChange`, `theme`, `themeEnabled`, `onThemeChange?`, `languageSlot?`, `logoutSlot` (bắt buộc), `labels` | Mật độ gọi `setDensityAction` ở app; theme **disabled** khi `themeEnabled=false`; `languageSlot` **không render** mặc định; `signOut` ở app |
+| `Can` | `permission`, `granted: ReadonlySet<string> \| string[]`, `fallback?` | **Fail-closed** khi thiếu/không chứa quyền; **thuần** (0 hook); ẩn ≠ kiểm quyền — server vẫn `[Authorize]`/guard route (F9) |
+
+**Chi tiết `arch` chốt thêm (ngoài 07 §6):**
+
+- **Nhớ thu gọn Sidebar dùng đúng adapter §13.3.** `storage?: UiStorage` đã có kiểu ở `packages/ui/src/lib/storage.ts:7` và export ở
+  `index.ts:233`; `DataTable` đã dùng cùng cơ chế (`DataTable.tsx:25,182`). Áp **cùng** luật: `collapsed` controlled **thắng** storage;
+  SSR render **mở** (256px), `useEffect` đọc storage **sau mount**; `setItem` ném/không có storage ⇒ bỏ qua, **không** chặn toggle.
+  Khoá do app cấp `nh:shell:collapsed:v1:<business>` (07 §3.6) — thiếu `business` ⇒ hai DN chung trình duyệt thấy trạng thái của nhau.
+- **`renderLink` phải nhận đủ props.** Chữ ký `renderLink(item, props)` với `props` chứa `href`, `className`, `style`, `title`,
+  `aria-current` (khi active), `onClick`; mặc định render `<a {...props}>`. App truyền `next/link` để giữ điều hướng client. Gói **không**
+  import `next/link` (BR-02). `Sidebar` **không** tự biết URL — `active` do app tính từ `usePathname()` (hiện `Sidebar.tsx:13,53`).
+- **`Can` nhận `ReadonlySet`.** `getGrantedPermissions` trả `Set<string>` (`lib/api.ts:68`) ⇒ gán trực tiếp được. Mỗi trang P-14 vẫn
+  gọi `getGrantedPermissions` **một lần** với đúng bộ quyền của trang đó rồi truyền `granted`; **không** dùng lại `granted` của layout
+  (layout chỉ hỏi `MENU_PERMISSIONS`). Thiếu prop ⇒ `tsc` đỏ; runtime thiếu ⇒ fail-closed (hiện `fallback`/`null`).
+- **`CommandPalette` không đè bàn phím nghiệp vụ.** Listener toàn cục chỉ nhận `Ctrl/Cmd+K` (`event.key.toLowerCase() === "k"` +
+  modifier), `preventDefault()` **chỉ** cho tổ hợp đó, và **bỏ qua** khi `event.defaultPrevented`. POS chỉ bắt `F1/F3/F4/F6/F8/F9/F10`
+  bằng `window keydown` (`components/pos/PosTerminal.tsx:547-585`) ⇒ **không** giao nhau; không được bắt `F*`/`Enter`/`Esc` khi palette đóng.
+- **Mật độ đi qua server action app.** `onDensityChange={(d) => startTransition(() => void setDensityAction(d))}` — **cùng** cách
+  `ThemeDensityControls.tsx:23-28` đang làm; `setDensityAction` đã `revalidatePath("/", "layout")` ⇒ `data-density` trên `<html>` đổi.
+  Giữ `setThemeAction` sẵn cho `WP-51`; `themeEnabled` lấy từ `DARK_THEME_ENABLED` (`packages/ui/src/lib/theme.ts:17`) hoặc cờ app.
+- **Nhãn bắt buộc, 0 chuỗi trong gói.** Mọi bề mặt có chữ nhận `labels` (`D-353`); app dịch `shell.*`/`menu.*` (khoá ở 07 §5.1, giá
+  trị `vi` đang hiện giữ **nguyên văn**). Gói **0** `next-intl`, **0** `next/navigation`/`next/headers`, **0** tiếng Việt ngoài
+  comment/story/test (BR-02, §6.4.5).
+- **`DropdownMenu` chưa có `menuitemradio`.** `DropdownMenu` T1 hiện chỉ có item/checkbox/label/separator
+  (`packages/ui/src/primitives/DropdownMenu/DropdownMenu.tsx:14-51`), trong khi 07 §6.3/§6.5 yêu cầu `menuitemradio` cho switcher +
+  mật độ/theme. Hợp đồng `arch` chốt: pattern **phải** render `role="menuitemradio"` (`aria-checked`) — cần **thêm** một biến thể
+  `RadioItem` **additive** vào primitive (xem §15.4/§15.6 #3), **không** hạ xuống checkbox (`menuitemcheckbox` sai ngữ nghĩa chọn-một).
+
+### 15.3 Ánh xạ 6 màn kho → pattern (giữ selector/URL)
+
+Theo 07 §3.9 và §9.1/§9.2 của tệp này: **URL/tham số thuộc app**, pattern **controlled**, app nối URL. Tất cả pattern đích **đã có**
+trong `packages/ui/src/patterns/**` — `WP-47` không dựng pattern mới ngoài 7 shell ở §15.1.
+
+| # | Route (giữ nguyên) | Thân màn hiện tại | Pattern đích (đã có) | Tham số **giữ** |
+|---|---|---|---|---|
+| 1 | `/{business}/inventory/bill` | `app/[business]/inventory/bill/page.tsx:46-64` + `BillTable` | `PageHeader` + `PageTabs` + `FilterBar`(+`savedFilters`) + `DataTable` + `BulkActionBar` + `ColumnChooser` + `ExportButton` + `Pagination` | `direction, mode, status, warehouseId, from, to, page` |
+| 2 | `.../bill/new` | `new/page.tsx:48` → `BillForm` (`components/inventory/BillForm.tsx:69`) | `Form` + `FormItem` + `MoneyInput`/`QuantityInput` + `EditableGrid` + `DetailLayout` + `ErrorState`/`Toast`; `ProductPicker` **giữ T3**, ruột dùng `Combobox` | `?kind=` |
+| 3 | `.../bill/[id]` | `[id]/page.tsx:27` + `BalancesTable`/`BillActions` | `Breadcrumb` + `PageHeader` + `DetailLayout` + `DescriptionList` + `DataTable` + `Badge` + `Alert`; `BillActions` **giữ T3** | (không query) |
+| 4 | `.../bill/print` | `print/page.tsx:33` (`PrintBillsPage`) | `Card` **không bóng** (hoặc giữ `div.nh-card`) + `PrintButton`; **không** `PrintPreview` | `?ids=a,b` |
+| 5 | `.../product/inventory` | `product/inventory/page.tsx:27-42` + `BalancesTable` | `PageHeader` + `FilterBar` + `DataTable` + `Pagination` | `sku, warehouseId, page` |
+| 6 | `.../report/inventory` | `report/inventory/page.tsx:23-40` + `ExportCsvButton` | `PageHeader` + `StatCard`×4 + `DataTable`×2 + `ExportButton` + `FilterBar` (ngày) | `?ngay=` |
+
+- **Giữ selector/URL (§9.1, `07` §4.6).** Không đổi `href`/tên tham số; chỉ **thêm** `data-testid` (`bill-list`, `bill-form`, `bill-detail`,
+  `bill-print`, `stock-balances`). Được thêm `data-testid`, **cấm** bỏ selector đang có — buộc đổi ⇒ dừng, báo ORCH.
+- **`Table`/`DataTable` thay `.nh-*`; `Card` thay `.nh-card` — trừ bản in.** Bản in giữ `div` không bóng để 0 px (07 §3.9/BR-21;
+  `globals.css:108-130` giữ nguyên).
+- **`report/inventory` `daCoDuLieu=false` ⇒ "—"** (empty), **không** `0`, **không** error — màn vẫn dùng `report.ts` hiện có.
+- **`ProductPicker` ở lại T3** (gọi API `products?q=` ở client, `ProductPicker.tsx:24-66`): chỉ phần **hộp thoại/kết quả** dùng `Combobox` T1;
+  gói **0** fetch. `BillForm` vẫn giữ idempotency/`docLoiApi` ở app (§14.2–§14.4, `docLoiApi` chuyển uỷ thác ở `WP-47`).
+
+### 15.4 Phụ thuộc & đường lùi
+
+| Gói | Bản | Đã có? | Dùng ở | Đường lùi |
+|---|---|---|---|---|
+| `cmdk` | `1.1.1` | **có** — dependency `packages/ui/package.json`; `D-329` ghim | `CommandPalette` | vẫn dùng được `ProductPicker`/`Combobox`; tắt palette = không render pattern |
+| `radix-ui` | `1.8.1` | **có** | `Dialog`, `DropdownMenu`, `Accordion`/`Collapsible`, `Tooltip`, `Avatar` (đã export `index.ts:68,83,86-104,191-204`) | primitive đã sống nhiều WP |
+| `@phosphor-icons/react` | `2.1.10` theo `D-329`; app khai `^2.1.7` (`apps/admin-web/package.json:18`) | **ở app**, **không** ở gói | icon menu/topbar (app truyền `ReactNode`) | bỏ icon ⇒ chấm tròn + tooltip (07 §3.6) |
+| `next-intl` | `4.16.2` (`D-329`) | **ở app** | labels shell/menu | gói không import |
+
+- **0 gói mới ở `WP-47`** (`D-329`, `UI-47-Q5` (a)). Không thêm gói vào `packages/ui/package.json`; `pnpm-lock.yaml` **không đổi**
+  vì `cmdk`/`radix-ui` đã có.
+- **Ngân sách `D-361` — `CommandPalette` nằm trong Topbar dùng chung.** Vì `Topbar` render trên **mọi** route `[business]`, `cmdk`
+  (~7–9 KB gzip, ước lượng `D-329`) rơi vào **chunk layout dùng chung** ⇒ chạm **mọi** route, kể cả 5 route đang 261–265 KB (nợ có chủ
+  `WP-47`). Quy tắc `arch`: thân palette **nạp động** (`React.lazy(() => import("./CommandPaletteBody"))` + `Suspense`), **không**
+  re-export `CommandPaletteBody` từ `src/index.ts` (giống §13.5): `cmdk` chỉ request chunk khi người dùng **mở** palette lần đầu. Đo ở
+  `U47-2`/`U47-4` bằng `pnpm --filter @ecommerce/admin-web build` + `pwsh -File tools/kiem-ngan-sach-bundle.ps1` (`D-361`); nếu số đo
+  chứng minh import tĩnh vẫn ≤ `NganSachByte` đã đăng ký thì được bỏ `lazy` (1 dòng) — **cấm** nới `NganSachByte` mà không có `D-xx`.
+  `inventory/bill` đã đo **110 KB** (`D-361`) ⇒ dưới 200 KB; route còn lại **không được xấu đi**.
+- **Đường lùi tổng (0 migration · 0 đổi schema DB · 0 đổi API — `07` §1.3/BR-20).** Mỗi nhánh `WP-47` là một commit xếp chồng ⇒
+  `git revert` theo hàng. Cụ thể:
+  1. **Revert shell mới:** `components/shell/{Sidebar,Topbar}.tsx` **vẫn còn** và render được tới `WP-51`(`D-346` giữ
+     `ThemeDensityControls.tsx`); layout quay về 2 slot cũ `layout.tsx:34-42`.
+  2. **Tắt palette:** bỏ render `CommandPalette` (Topbar không có nút tìm kiếm) — 0 ảnh hưởng màn nghiệp vụ.
+  3. **Bỏ nhớ thu gọn:** không truyền `collapsedStorageKey` ⇒ về `useState(false)` như `Sidebar.tsx:12`.
+  4. **Switcher về nhãn tĩnh:** `businesses` 1 phần tử ⇒ render đúng cụm "Doanh nghiệp · {business}" hiện tại (`Topbar.tsx:12-15`).
+  5. **Màn kho chưa chuyển:** vẫn dùng `BillTable`/`BalancesTable`/`.nh-*` — 0 bị ảnh hưởng vì `WP-47` chỉ đổi lớp trình bày.
+
+### 15.5 Rủi ro riêng (nối §11)
+
+| # | Rủi ro | Dấu hiệu | Giảm thiểu | Đường lùi |
+|---|---|---|---|---|
+| R23 | Shell toàn cục đổi ⇒ **mọi** route `[business]` khác ảnh khung | ảnh route ngoài 6 màn đổi ở `<main>` | 07 §7.1 liệt kê 26 route **chỉ** khung; `<main>` 0 px; đo `qa` | revert shell (§15.4 #1) |
+| R24 | Skip-link/focus order hỏng (thêm phần tử trước Topbar) | `Tab` đầu tiên không ra skip-link; `<main>` lệch 52px | Kiểm Playwright thứ tự tab; `<main>` bắt đầu đúng 52px (BR-03/BR-10) | gỡ skip-link khỏi `AppShell` (A-18 quay lại nợ) |
+| R25 | `Ctrl+K` đè phím POS | POS mất `F1–F10` hoặc palette mở khi đang nhập | Listener chỉ `Ctrl/Cmd+K`, bỏ khi `defaultPrevented`; POS chỉ bắt `F*` (`PosTerminal.tsx:547-585`) | không mount listener khi route `pos/*` |
+| R26 | Menu "nói dối" (mục không quyền/chưa làm thành link) | mục `enabled:false` bấm được; mục không quyền hiện ra | App lọc `MENU` trước (`layout.tsx:29-32`); pattern render `span`+`note` (`Sidebar.tsx:57-72`) | app lọc lại; bỏ pattern |
+| R27 | Sidebar nhấp nháy bề rộng sau hydrate (đọc storage) | 1 khung hình 256px rồi 64px | Chấp nhận v1 như §13.3; đo ở `U47-4` | đọc cookie ở server truyền `collapsed` |
+| R28 | `cmdk` lọt chunk layout ⇒ vượt ngân sách `D-361` | `First Load JS` mọi route tăng | Nạp động thân palette (§15.4); đo bằng `kiem-ngan-sach-bundle.ps1` | import tĩnh/bỏ palette |
+| R29 | Pattern tái nhập `next/link`/`usePathname`/`next-intl` | BR-02 đỏ (`rg` ra kết quả) | App cấp `renderLink`+`labels`+`active`; cổng BR-02 | chuyển phần đó về app (1 tệp) |
+| R30 | `BusinessSwitcher` bịa danh sách DN | render DN không tồn tại; gọi API lạ | Chỉ nhận `businesses` qua props; chưa có nguồn ⇒ nhãn tĩnh (§15.6 #2) | render nhãn tĩnh |
+
+### 15.6 Lệch phát hiện trong `07-shell-thi-diem.md` — chuyển `ux`/ORCH, **arch KHÔNG sửa `07`**
+
+| # | Chỗ | Vấn đề (lúc phát hiện) | Đề nghị | Trạng thái |
+|---|---|---|---|---|
+| 1 | 07 §1.2 #5, §3.5, BR-06 vs `D-346` / §9.3 hàng 43 | Hàng `U47-1` và §3.5 nói menu người dùng có **ngôn ngữ**; `D-346` nói ngôn ngữ **chỉ** ở Storybook toolbar và `01` §9.3 ghi "không công tắc ngôn ngữ". 07 đã chừa `languageSlot?` **không render mặc định** + `UI-47-Q1` (a) | `ux`/ORCH chốt `UI-47-Q1` = (a): `WP-47` **không** render `languageSlot`, **không** thêm server action `NEXT_LOCALE`; giữ `D-346` | **Mở** (`UI-47-AQ2`) |
+| 2 | 07 §6.3 `BusinessSwitcher` (`businesses[]`, `>1` ⇒ dropdown) | **Không có nguồn danh sách DN**: `apps/admin-web/lib/**` không có API/list; backend không có app service tenant (grep 01/12/2026); `business` chỉ đến từ URL | `WP-47` chỉ dựng **nhãn tĩnh** với `businesses=[{id: business, name: business}]`; nhiều DN cần `D-xx` + endpoint BE + FE — **ngoài** phạm vi. `ux` ghi rõ BR-04 là "nhánh tương lai" | **Mở** (`UI-47-AQ1`) |
+| 3 | 07 §6.3/§6.5 yêu cầu `menuitemradio` vs `DropdownMenu` T1 | Primitive chỉ có `item`/`checkbox`/`label`/`separator` (`DropdownMenu.tsx:14-51`) — **không** có radio item; `CheckboxItem` là `menuitemcheckbox` (sai ngữ nghĩa chọn-một) | `fe` **thêm additive** `RadioItem`/`RadioGroup` vào `DropdownMenu` (Radix `RadioItem`) + story/test; `ux` thêm **1 dòng** vào `04-primitive.md` §6 (API `DropdownMenu`) ở `WP-48`/lần sửa kế | **Mở** (`UI-47-AQ3`) |
+| 4 | 07 BR-03/BR-07 giữ hằng `52`/`256`/`64` px | `02-token.md` §3.6 **chưa có** `--topbar-h`/`--sidebar-w`; 07 tự ghi "giữ hằng hoặc bổ sung token ở WP sau" | `arch` chốt **giữ hằng bố cục** (ngoại lệ BR-14); **không** thêm token khi chưa có bên gọi thứ hai (§12 `UI-41-AQ3` tinh thần) | **Đóng** (arch chốt) |
+| 5 | 07 §3.5 "giữ `ThemeDensityControls`" vs mật độ đã dời `UserMenu` | Sau `WP-47` tệp `ThemeDensityControls.tsx` **không còn ai mount**; `D-346` cấm xoá trước `WP-51` | ORCH ghi chú ở handover `U47-2`: tệp tồn tại **có chủ đích**; xoá ở `WP-51` cùng `.nh-*`. Không phải mâu thuẫn | **Đóng** (ghi chú) |
+| 6 | 07 §1.2 #2 `Topbar` "trình bày" (không ghi client/server) | Topbar render nút tìm kiếm có `onOpen` + trigger menu ⇒ **phải** `"use client"`; nếu `ux` muốn RSC thì `search`/`userMenu` phải là slot `ReactNode` | `arch` chốt `Topbar` = `"use client"`, `AppShell`/`Can` = RSC-safe (§15.1); `ux` có thể thêm **1 chú thích** vào §6.2 ở lần sửa kế | **Đóng** (arch chốt) |
+| 7 | 07 BR-16 "`inventory/bill` thuộc 9 khoá `D-361` … không vượt `NganSachByte` **đã đăng ký**" | `D-361` đo `inventory/bill` = **110 KB** < 200 KB ⇒ nằm trong `DanhSach` nhưng **không** có `DangKy`; chỉ 5 route 261–265 KB mới có `DangKy` | `arch` đọc BR-16 = ngưỡng chung 200 KB cho `inventory/bill`, `NganSachByte` riêng cho 5 route đã đăng ký; `ux`/ORCH có thể ghi rõ "khoá không-đăng-ký dùng `NguongByte`" | **Đóng** (arch đọc) |
+
+`#4–#7` là **chốt của `arch`** (không cần `ux` sửa để dựng được); `#1–#3` cần `decider`/`ux` (xem `openQuestions`). Mục này **không**
+sửa [07-shell-thi-diem.md](07-shell-thi-diem.md) — `arch` chỉ báo.
 
