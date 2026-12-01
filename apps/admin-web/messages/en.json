@@ -8,6 +8,122 @@
     "meta": {
       "title": "{appName} Admin",
       "description": "Multi-channel sales management — Nhanh.vn-style UI"
+    },
+    "inventoryBill": {
+      "page": {
+        "title": "Stock Documents",
+        "description": "In / out / transfer / stocktake — stock only changes after posting.",
+        "create": "+ New Document",
+        "breadcrumb": "Breadcrumb",
+        "back": "Back"
+      },
+      "tabs": {
+        "nav": "Document Status",
+        "all": "All",
+        "draft": "Draft",
+        "posted": "Posted",
+        "cancelled": "Cancelled"
+      },
+      "filter": {
+        "direction": "Type",
+        "mode": "Mode",
+        "warehouse": "Warehouse",
+        "from": "From Date",
+        "to": "To Date",
+        "all": "All",
+        "in": "In",
+        "out": "Out"
+      },
+      "table": {
+        "caption": "Stock Document List",
+        "loading": "Loading…",
+        "empty": "No stock documents yet",
+        "emptyFiltered": "No stock documents match the filters",
+        "error": "Could not load the document list",
+        "retry": "Retry",
+        "selectRow": "Select document {rowName}",
+        "selectAllPage": "Select all documents on this page",
+        "selectAllMatching": "Select all {count} documents",
+        "clearSelection": "Clear selection",
+        "sortAsc": "Sort ascending by {column}",
+        "sortDesc": "Sort descending by {column}",
+        "sortNone": "Remove sort on {column}",
+        "groupCount": "{count} rows",
+        "totalRow": "Total",
+        "clearFilters": "Clear filters",
+        "view": "View",
+        "noDirection": "No direction",
+        "columns": {
+          "number": "Document No.",
+          "date": "Date",
+          "direction": "In/Out",
+          "mode": "Mode",
+          "type": "Reference",
+          "warehouse": "Warehouse",
+          "lines": "Lines",
+          "amount": "Total Amount",
+          "status": "Status"
+        }
+      },
+      "bulk": {
+        "selected": "{count} selected",
+        "region": "Bulk Actions",
+        "clear": "Clear",
+        "running": "Running…",
+        "success": "{count} succeeded",
+        "skipped": "{count} skipped",
+        "failed": "{count} failed",
+        "actionsMenu": "Actions",
+        "post": "Post Selected Documents",
+        "cancel": "Cancel Selected Documents",
+        "postedOk": "posted ({count} entries)",
+        "cancelledOk": "cancelled",
+        "proxyError": "could not reach the BFF (/api/proxy)",
+        "skipNotDraft": "Skipped {count} documents not in Draft status"
+      },
+      "toolbar": {
+        "print": "Print Documents",
+        "export": "Export CSV",
+        "exporting": "Exporting…",
+        "exportEmpty": "No rows to export",
+        "exportScopeHint": "Only the {count} loaded rows are exported",
+        "exportError": "Could not export the file"
+      },
+      "columns": {
+        "title": "Choose Columns",
+        "reset": "Restore Defaults",
+        "search": "Search columns",
+        "pinnedHint": "Pinned columns cannot be hidden."
+      },
+      "pagination": {
+        "range": "{from}–{to} of {total}",
+        "pageOf": "Page {page}/{pageCount}",
+        "pageSize": "Rows",
+        "prev": "Previous",
+        "next": "Next"
+      },
+      "filterBar": {
+        "submit": "Filter",
+        "reset": "Clear filters",
+        "savedTitle": "Saved Filters",
+        "saveCurrent": "Save current filters",
+        "savedHeading": "Saved filters",
+        "applySaved": "Apply “{name}”",
+        "deleteSaved": "Delete “{name}”",
+        "appliedCount": "{count} conditions",
+        "dialogTitle": "Save Filters",
+        "dialogDescription": "Name this filter to reuse it later.",
+        "nameLabel": "Filter name",
+        "namePlaceholder": "e.g. Low stock",
+        "confirm": "Save",
+        "cancel": "Cancel",
+        "close": "Close",
+        "storageNote": "Filters are saved on this device only.",
+        "overwriteTitle": "Overwrite filter?",
+        "overwriteDescription": "A filter named “{name}” already exists. Overwrite it with the current filters?",
+        "deleteTitle": "Delete filter?",
+        "deleteDescription": "The filter “{name}” will be removed from this device."
+      }
     }
   },
   "shell": {

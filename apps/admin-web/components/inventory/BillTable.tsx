@@ -1,132 +1,177 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import {
+  BulkActionBar,
+  Button,
+  DataTable,
+  ExportButton,
+  FilterBar,
+  Pagination,
+  type BulkAction,
+  type BulkActionBarLabels,
+  type BulkActionBarResult,
+  type ColumnChooserLabels,
+  type DataTableColumn,
+  type DataTableLabels,
+  type ExportButtonColumn,
+  type ExportButtonLabels,
+  type FilterBarLabels,
+  type PaginationLabels,
+} from "@ecommerce/ui";
+
 import { docLoiApi } from "@/lib/api-error";
 import { amount, dateTime } from "@/lib/format";
 import { DIRECTION_LABEL, MODE_OPTIONS, STATUS_LABEL, TYPE_LABEL, type Bill } from "@/lib/stock";
 import { DirectionBadge, StatusBadge } from "./Badges";
+import { migrateLegacySavedFilters, savedFiltersStorageKey } from "./SavedFilters";
 
 export type BillRow = Bill & { warehouseCode: string; warehouseName: string };
 
-type ColumnKey =
-  | "number"
-  | "date"
-  | "direction"
-  | "mode"
-  | "type"
-  | "warehouse"
-  | "lines"
-  | "amount"
-  | "status";
+export type WarehouseOption = { id: string; code: string; name: string };
 
-/** Định nghĩa cột **một chỗ** — bảng, hộp chọn cột và CSV đều đọc từ đây (3 nơi lệch nhau là mầm lỗi). */
-const COLUMNS: ReadonlyArray<{ key: ColumnKey; label: string; width: string; align?: "right" }> = [
-  { key: "number", label: "Số phiếu", width: "180px" },
-  { key: "date", label: "Ngày", width: "150px" },
-  { key: "direction", label: "Nhập/Xuất", width: "100px" },
-  { key: "mode", label: "Kiểu", width: "150px" },
-  { key: "type", label: "Chứng từ", width: "130px" },
-  { key: "warehouse", label: "Kho hàng", width: "150px" },
-  { key: "lines", label: "Dòng", width: "70px", align: "right" },
-  { key: "amount", label: "Tổng tiền", width: "130px", align: "right" },
-  { key: "status", label: "Trạng thái", width: "120px" },
-];
+export type BillFilters = {
+  direction: string;
+  mode: string;
+  status: string;
+  warehouseId: string;
+  from: string;
+  to: string;
+};
 
-const STORAGE_COLS = "nh:bill-cols:v1";
+type KetQuaHang = { number: string; ok: boolean; text: string; code?: string | null };
 
-type KetQuaHang = { number: string; ok: boolean; text: string; code?: string | null; boQua?: boolean };
+const COLUMN_KEYS = {
+  number: "number",
+  date: "date",
+  direction: "direction",
+  mode: "mode",
+  type: "type",
+  warehouse: "warehouse",
+  lines: "lines",
+  amount: "amount",
+  status: "status",
+  action: "action",
+} as const;
 
 /**
- * **Bảng DS phiếu kho + thao tác hàng loạt** (`04 §5` màn #7, đối chiếu Nhanh 03/11/2026).
+ * **DS phiếu kho** — thân màn dùng pattern T2 (`docs/ui/07-shell-thi-diem.md`
+ * §3.9 hàng 1): `FilterBar` + `DataTable` (+ `ColumnChooser`) + `BulkActionBar`
+ * + `ExportButton` + `Pagination`.
  *
- * 📌 **Nhanh có `Thao tác ▾`** trên DS phiếu (`In các phiếu XNK đã chọn`, `Xuất dữ liệu`, `Gắn/Gỡ nhãn`,
- * `Đổi ngày`, `Xoá các dòng đã chọn`) và **checkbox từng dòng**. Ở đây làm 4 việc tương ứng với API hiện có:
- * **Ghi sổ** · **Huỷ** · **Xuất CSV** · **In phiếu**.
+ * 🔒 D5/D6: giữ nguyên `data-testid`/URL/tham số (`direction, mode, status,
+ *    warehouseId, from, to, page`; in `?ids=a,b`) và hành vi nghiệp vụ (gọi
+ *    đúng API `…/post|/cancel`, idempotency ở server). Chỉ đổi lớp trình bày.
+ * 🔒 Gói `@ecommerce/ui` chỉ trình bày; app cấp dữ liệu, `next/link`, `next/navigation`
+ *    và chuỗi `next-intl`.
  *
- * 🚨 **VÌ SAO BULK GỌI API TỪNG PHIẾU (không có endpoint hàng loạt):** `POST /stock/bills/{id}/post` là
- * **một cửa duy nhất** đi qua `StockPostingService` (khoá phân tán + idempotency + append-only). Thêm
- * endpoint bulk ở client là **bỏ qua** các hàng rào đó. ⇒ gọi tuần tự, **dừng ở phiếu lỗi? KHÔNG** — ghi
- * nhận từng kết quả và báo **mã lỗi** (`eCommerce:Inventory:0010/0013…`), để người dùng biết phiếu nào đã
- * ghi sổ thật (gọi lại **an toàn** nhờ `0010`, không sinh bút toán thứ hai — D-29).
- *
- * 📌 **Không có bulk cho phiếu đã `Posted`**: nút chỉ tác động lên phiếu `Draft` đang chọn; phiếu khác
- * được liệt kê là "bỏ qua" **trước khi** gọi API (không để người dùng nhận 403 hàng loạt rồi hoang mang).
+ * 🚨 **Bulk vẫn gọi API từng phiếu** (không có endpoint hàng loạt): `POST
+ *    /stock/bills/{id}/post` là **một cửa duy nhất** đi qua `StockPostingService`
+ *    (khoá phân tán + idempotency + append-only). Gọi lại an toàn nhờ mã `0010`.
  */
-export function BillTable({ rows, business }: { rows: BillRow[]; business: string }) {
+export function BillTable({
+  business,
+  rows,
+  warehouses,
+  filters,
+  page,
+  total,
+  pageSize,
+  error,
+}: {
+  business: string;
+  rows: BillRow[];
+  warehouses: WarehouseOption[];
+  filters: BillFilters;
+  page: number;
+  total: number;
+  pageSize: number;
+  /** Mã lỗi `HTTP · eCommerce:…` do server giải; `null` khi tải được. */
+  error: string | null;
+}) {
+  const t = useTranslations("common.inventoryBill");
   const router = useRouter();
-  const [chon, setChon] = useState<Set<string>>(new Set());
-  const [cotHien, setCotHien] = useState<Set<ColumnKey>>(() => new Set(COLUMNS.map((c) => c.key)));
-  const [moChonCot, setMoChonCot] = useState(false);
+  const [isPending, startTransition] = useTransition();
+
+  const [selected, setSelected] = useState<Set<string>>(new Set());
   const [dangChay, setDangChay] = useState<"post" | "cancel" | null>(null);
   const [ketQua, setKetQua] = useState<KetQuaHang[] | null>(null);
+  const [soBoQua, setSoBoQua] = useState(0);
+  const [storageReady, setStorageReady] = useState(false);
 
-  // Nhớ cột đã chọn giữa các lần tải (localStorage — P0, chưa cần API `saved-columns`).
+  const storageKey = savedFiltersStorageKey(business);
+  const columnStorageKey = `nh:cols:v1:${business}:inventory-bill`;
+
+  // Đọc v1 **một lần** rồi chuyển v2 TRƯỚC khi `FilterBar` đọc storage (§13.4);
+  // `storageReady` đổi `key` để `FilterBar` mount lại sau khi đã ghi v2.
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_COLS);
-      if (!raw) return;
-      const ds = JSON.parse(raw) as ColumnKey[];
-      const hopLe = ds.filter((k) => COLUMNS.some((c) => c.key === k));
-      if (hopLe.length > 0) setCotHien(new Set(hopLe));
-    } catch {
-      /* localStorage hỏng ⇒ dùng mặc định, không làm sập bảng */
-    }
-  }, []);
+    migrateLegacySavedFilters(storageKey);
+    setStorageReady(true);
+  }, [storageKey]);
 
-  function doiCot(key: ColumnKey) {
-    setCotHien((truoc) => {
-      const sau = new Set(truoc);
-      if (sau.has(key)) {
-        // ⚠️ Không cho ẩn HẾT: bảng rỗng trông như "mất dữ liệu".
-        if (sau.size === 1) return truoc;
-        sau.delete(key);
-      } else {
-        sau.add(key);
-      }
-      try {
-        localStorage.setItem(STORAGE_COLS, JSON.stringify([...sau]));
-      } catch {
-        /* ignore */
-      }
-      return sau;
-    });
-  }
+  const selectedRows = useMemo(() => rows.filter((row) => selected.has(row.id)), [rows, selected]);
 
-  const dongDangChon = useMemo(() => rows.filter((r) => chon.has(r.id)), [rows, chon]);
-  const soDraft = dongDangChon.filter((r) => r.status === "Draft").length;
-  const tatCaDangChon = rows.length > 0 && chon.size === rows.length;
+  const buildHref = (next: BillFilters, targetPage: number): string => {
+    const q = new URLSearchParams();
+    if (next.direction) q.set("direction", next.direction);
+    if (next.mode) q.set("mode", next.mode);
+    if (next.status) q.set("status", next.status);
+    if (next.warehouseId) q.set("warehouseId", next.warehouseId);
+    if (next.from) q.set("from", next.from);
+    if (next.to) q.set("to", next.to);
+    if (targetPage > 1) q.set("page", String(targetPage));
+    const query = q.toString();
+    return `/${business}/inventory/bill${query ? `?${query}` : ""}`;
+  };
 
-  function doiChon(id: string) {
-    setChon((truoc) => {
-      const sau = new Set(truoc);
-      sau.has(id) ? sau.delete(id) : sau.add(id);
-      return sau;
-    });
-  }
+  const readString = (value: unknown): string => (typeof value === "string" ? value : "");
+
+  const applyFilters = (next: Record<string, unknown>): void => {
+    const target = buildHref(
+      {
+        direction: readString(next.direction),
+        mode: readString(next.mode),
+        status: readString(next.status),
+        warehouseId: readString(next.warehouseId),
+        from: readString(next.from),
+        to: readString(next.to),
+      },
+      1,
+    );
+    startTransition(() => router.push(target));
+  };
+
+  const appliedCount = [
+    filters.direction,
+    filters.mode,
+    filters.warehouseId,
+    filters.from,
+    filters.to,
+  ].filter(Boolean).length;
+  const activeFilter = appliedCount > 0 || Boolean(filters.status);
+
+  const totalPages = Math.max(1, Math.ceil(total / Math.max(1, pageSize)));
+  const rangeText =
+    total === 0 ? "0" : `${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, total)} / ${total}`;
 
   async function chayBulk(action: "post" | "cancel") {
-    const mucTieu = dongDangChon.filter((r) => r.status === "Draft");
+    const mucTieu = selectedRows.filter((row) => row.status === "Draft");
 
     if (mucTieu.length === 0) {
-      // 🚨 **"Không có gì để làm" KHÔNG phải "lỗi"**: báo đỏ ở đây sẽ dạy người dùng bỏ qua màu đỏ.
-      setKetQua([
-        {
-          number: "—",
-          ok: true,
-          boQua: true,
-          text: `bỏ qua ${chon.size} phiếu không ở trạng thái Nháp — không có gì để ${action === "post" ? "ghi sổ" : "huỷ"}.`,
-        },
-      ]);
+      // 🚨 "Không có gì để làm" KHÔNG phải lỗi — báo đỏ ở đây dạy người dùng bỏ qua màu đỏ.
+      setKetQua([]);
+      setSoBoQua(selectedRows.length);
       return;
     }
 
     setDangChay(action);
     setKetQua(null);
+    setSoBoQua(selectedRows.length - mucTieu.length);
 
     const kq: KetQuaHang[] = [];
-    const boQua = dongDangChon.length - mucTieu.length;
 
     for (const phieu of mucTieu) {
       try {
@@ -153,267 +198,458 @@ export function BillTable({ rows, business }: { rows: BillRow[]; business: strin
         kq.push({
           number: phieu.number,
           ok: true,
-          text: action === "post" ? `đã ghi sổ (${butToan ?? 0} bút toán)` : "đã huỷ",
+          text:
+            action === "post"
+              ? t("bulk.postedOk", { count: String(butToan ?? 0) })
+              : t("bulk.cancelledOk"),
         });
       } catch {
-        kq.push({ number: phieu.number, ok: false, text: "không gọi được BFF (/api/proxy)" });
+        kq.push({ number: phieu.number, ok: false, text: t("bulk.proxyError") });
       }
-    }
-
-    if (boQua > 0) {
-      kq.push({ number: "—", ok: true, boQua: true, text: `bỏ qua ${boQua} phiếu không ở trạng thái Nháp` });
     }
 
     setKetQua(kq);
     setDangChay(null);
-    setChon(new Set());
     router.refresh();
   }
 
-  function xuatCsv() {
-    const dong = dongDangChon.length > 0 ? dongDangChon : rows;
-    const cot = COLUMNS.filter((c) => cotHien.has(c.key));
-
-    const giaTri = (r: BillRow, key: ColumnKey): string => {
-      switch (key) {
-        case "number":
-          return r.number;
-        case "date":
-          return dateTime(r.occurredAtUtc);
-        case "direction":
-          return r.direction ? (DIRECTION_LABEL[r.direction] ?? r.direction) : "Không chiều";
-        case "mode":
-          return MODE_OPTIONS.find((m) => m.name === r.mode)?.label ?? (r.mode ?? "");
-        case "type":
-          return TYPE_LABEL[r.type] ?? r.type;
-        case "warehouse":
-          return r.warehouseCode;
-        case "lines":
-          return String(r.lineCount);
-        case "amount":
-          // `null` = có dòng chưa khai giá ⇒ để rỗng trong CSV, KHÔNG ghi 0 (D-37).
-          return r.totalAmount === null ? "" : String(r.totalAmount);
-        case "status":
-          return STATUS_LABEL[r.status] ?? r.status;
-      }
-    };
-
-    const boc = (v: string) => `"${v.replaceAll('"', '""')}"`;
-    const noiDung = [
-      cot.map((c) => boc(c.label)).join(";"),
-      ...dong.map((r) => cot.map((c) => boc(giaTri(r, c.key))).join(";")),
-    ].join("\r\n");
-
-    // `\uFEFF` (BOM) để Excel đọc đúng tiếng Việt — thiếu nó là "Tiếng Việt không dấu".
-    const blob = new Blob([`\uFEFF${noiDung}`], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `phieu-kho-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
   function inPhieu() {
-    const ids = (dongDangChon.length > 0 ? dongDangChon : rows).map((r) => r.id);
+    const ids = (selectedRows.length > 0 ? selectedRows : rows).map((row) => row.id);
     if (ids.length === 0) return;
     window.open(`/${business}/inventory/bill/print?ids=${ids.join(",")}`, "_blank");
   }
 
-  const soCot = COLUMNS.filter((c) => cotHien.has(c.key)).length + 1;
+  const dataTableLabels: DataTableLabels = {
+    caption: t("table.caption"),
+    loading: t("table.loading"),
+    empty: t("table.empty"),
+    emptyFiltered: t("table.emptyFiltered"),
+    error: t("table.error"),
+    retry: t("table.retry"),
+    selectRow: (rowName) => t("table.selectRow", { rowName }),
+    selectAllPage: t("table.selectAllPage"),
+    selectAllMatching: (count) => t("table.selectAllMatching", { count: String(count) }),
+    clearSelection: t("table.clearSelection"),
+    sortAsc: (column) => t("table.sortAsc", { column }),
+    sortDesc: (column) => t("table.sortDesc", { column }),
+    sortNone: (column) => t("table.sortNone", { column }),
+    groupCount: (count) => t("table.groupCount", { count: String(count) }),
+    totalRow: t("table.totalRow"),
+    clearFilters: t("table.clearFilters"),
+  };
 
-  // 📌 Ba con số **tách bạch**: "bỏ qua" (không ở trạng thái Nháp) không phải "lỗi" — gộp lại thì
-  // người dùng tưởng thao tác hàng loạt hỏng và sẽ bấm lại vô ích.
-  const soThanhCong = ketQua?.filter((x) => x.ok && !x.boQua).length ?? 0;
-  const soLoi = ketQua?.filter((x) => !x.ok).length ?? 0;
-  const soBoQua = ketQua?.filter((x) => x.boQua).length ?? 0;
+  const filterBarLabels: FilterBarLabels = {
+    submit: t("filterBar.submit"),
+    reset: t("filterBar.reset"),
+    savedTitle: t("filterBar.savedTitle"),
+    saveCurrent: t("filterBar.saveCurrent"),
+    savedHeading: t("filterBar.savedHeading"),
+    applySaved: (name) => t("filterBar.applySaved", { name }),
+    deleteSaved: (name) => t("filterBar.deleteSaved", { name }),
+    appliedCount: (count) => t("filterBar.appliedCount", { count: String(count) }),
+    dialogTitle: t("filterBar.dialogTitle"),
+    dialogDescription: t("filterBar.dialogDescription"),
+    nameLabel: t("filterBar.nameLabel"),
+    namePlaceholder: t("filterBar.namePlaceholder"),
+    confirm: t("filterBar.confirm"),
+    cancel: t("filterBar.cancel"),
+    close: t("filterBar.close"),
+    storageNote: t("filterBar.storageNote"),
+    overwriteTitle: t("filterBar.overwriteTitle"),
+    overwriteDescription: (name) => t("filterBar.overwriteDescription", { name }),
+    deleteTitle: t("filterBar.deleteTitle"),
+    deleteDescription: (name) => t("filterBar.deleteDescription", { name }),
+  };
+
+  const paginationLabels: PaginationLabels = {
+    range: (from, to, all) =>
+      t("pagination.range", { from: String(from), to: String(to), total: String(all) }),
+    pageOf: (current, pageCount) =>
+      t("pagination.pageOf", { page: String(current), pageCount: String(pageCount) }),
+    pageSize: t("pagination.pageSize"),
+    prev: t("pagination.prev"),
+    next: t("pagination.next"),
+  };
+
+  const bulkLabels: BulkActionBarLabels = {
+    selected: (count) => t("bulk.selected", { count: String(count) }),
+    selectedRegion: t("bulk.region"),
+    clear: t("bulk.clear"),
+    running: t("bulk.running"),
+    success: (count) => t("bulk.success", { count: String(count) }),
+    skipped: (count) => t("bulk.skipped", { count: String(count) }),
+    failed: (count) => t("bulk.failed", { count: String(count) }),
+    actionsMenu: t("bulk.actionsMenu"),
+  };
+
+  const chooserLabels: ColumnChooserLabels = {
+    title: t("columns.title"),
+    reset: t("columns.reset"),
+    search: t("columns.search"),
+    pinnedHint: t("columns.pinnedHint"),
+  };
+
+  const exportLabels: ExportButtonLabels = {
+    export: t("toolbar.export"),
+    exporting: t("toolbar.exporting"),
+    empty: t("toolbar.exportEmpty"),
+    scopeHint: (count) => t("toolbar.exportScopeHint", { count: String(count) }),
+    error: t("toolbar.exportError"),
+  };
+
+  const csvValue: Record<string, (row: BillRow) => string> = {
+    number: (row) => row.number,
+    date: (row) => dateTime(row.occurredAtUtc),
+    direction: (row) =>
+      row.direction ? (DIRECTION_LABEL[row.direction] ?? row.direction) : t("table.noDirection"),
+    mode: (row) => MODE_OPTIONS.find((option) => option.name === row.mode)?.label ?? (row.mode ?? ""),
+    type: (row) => TYPE_LABEL[row.type] ?? row.type,
+    warehouse: (row) => row.warehouseCode,
+    lines: (row) => String(row.lineCount),
+    // `null` = có dòng chưa khai giá ⇒ để rỗng trong CSV, KHÔNG ghi 0 (D-37).
+    amount: (row) => (row.totalAmount === null ? "" : String(row.totalAmount)),
+    status: (row) => STATUS_LABEL[row.status] ?? row.status,
+  };
+
+  const columns: DataTableColumn<BillRow>[] = [
+    {
+      key: COLUMN_KEYS.number,
+      header: t("table.columns.number"),
+      width: 180,
+      cell: (row) => (
+        <>
+          <Link
+            href={`/${business}/inventory/bill/${row.id}`}
+            className="font-medium"
+            style={{ color: "var(--primary)" }}
+          >
+            {row.number}
+          </Link>
+          {row.note ? (
+            <div className="text-[11px] truncate max-w-[170px]" style={{ color: "var(--text-muted)" }}>
+              {row.note}
+            </div>
+          ) : null}
+        </>
+      ),
+    },
+    {
+      key: COLUMN_KEYS.date,
+      header: t("table.columns.date"),
+      width: 150,
+      cell: (row) => (
+        <span className="tabular" style={{ color: "var(--text-muted)" }}>
+          {dateTime(row.occurredAtUtc)}
+        </span>
+      ),
+    },
+    {
+      key: COLUMN_KEYS.direction,
+      header: t("table.columns.direction"),
+      width: 100,
+      cell: (row) => <DirectionBadge direction={row.direction} />,
+    },
+    {
+      key: COLUMN_KEYS.mode,
+      header: t("table.columns.mode"),
+      width: 150,
+      cell: (row) => MODE_OPTIONS.find((option) => option.name === row.mode)?.label ?? (row.mode ?? "—"),
+    },
+    {
+      key: COLUMN_KEYS.type,
+      header: t("table.columns.type"),
+      width: 130,
+      cell: (row) => (
+        <span style={{ color: "var(--text-muted)" }}>{TYPE_LABEL[row.type] ?? row.type}</span>
+      ),
+    },
+    {
+      key: COLUMN_KEYS.warehouse,
+      header: t("table.columns.warehouse"),
+      width: 150,
+      cell: (row) => (
+        <span className="text-[13px]" title={row.warehouseName}>
+          {row.warehouseCode}
+        </span>
+      ),
+    },
+    {
+      key: COLUMN_KEYS.lines,
+      header: t("table.columns.lines"),
+      width: 70,
+      numeric: true,
+      cell: (row) => row.lineCount,
+    },
+    {
+      key: COLUMN_KEYS.amount,
+      header: t("table.columns.amount"),
+      width: 130,
+      numeric: true,
+      cell: (row) => amount(row.totalAmount),
+    },
+    {
+      key: COLUMN_KEYS.status,
+      header: t("table.columns.status"),
+      width: 120,
+      cell: (row) => <StatusBadge status={row.status} />,
+    },
+    {
+      key: COLUMN_KEYS.action,
+      header: "",
+      width: 60,
+      hideable: false,
+      cell: (row) => (
+        <Link
+          href={`/${business}/inventory/bill/${row.id}`}
+          className="text-[12px]"
+          style={{ color: "var(--primary)" }}
+        >
+          {t("table.view")}
+        </Link>
+      ),
+    },
+  ];
+
+  const exportColumns: ExportButtonColumn<BillRow>[] = [
+    { key: COLUMN_KEYS.number, label: t("table.columns.number"), csvValue: csvValue.number },
+    { key: COLUMN_KEYS.date, label: t("table.columns.date"), csvValue: csvValue.date },
+    { key: COLUMN_KEYS.direction, label: t("table.columns.direction"), csvValue: csvValue.direction },
+    { key: COLUMN_KEYS.mode, label: t("table.columns.mode"), csvValue: csvValue.mode },
+    { key: COLUMN_KEYS.type, label: t("table.columns.type"), csvValue: csvValue.type },
+    { key: COLUMN_KEYS.warehouse, label: t("table.columns.warehouse"), csvValue: csvValue.warehouse },
+    { key: COLUMN_KEYS.lines, label: t("table.columns.lines"), csvValue: csvValue.lines },
+    { key: COLUMN_KEYS.amount, label: t("table.columns.amount"), csvValue: csvValue.amount },
+    { key: COLUMN_KEYS.status, label: t("table.columns.status"), csvValue: csvValue.status },
+  ];
+
+  const bulkActions: BulkAction[] = [
+    {
+      key: "post",
+      label: t("bulk.post"),
+      tone: "default",
+      onSelect: () => void chayBulk("post"),
+    },
+    {
+      key: "cancel",
+      label: t("bulk.cancel"),
+      tone: "default",
+      onSelect: () => void chayBulk("cancel"),
+    },
+  ];
+
+  const successCount = ketQua?.filter((entry) => entry.ok).length ?? 0;
+  const failedCount = ketQua?.filter((entry) => !entry.ok).length ?? 0;
+
+  const bulkResult: BulkActionBarResult | undefined = ketQua
+    ? {
+        success: successCount,
+        skipped: soBoQua,
+        failed: failedCount,
+        details:
+          ketQua.length > 0 || soBoQua > 0 ? (
+            <div className="space-y-1 text-[12px]">
+              {ketQua.map((entry, index) => (
+                <div
+                  key={`${entry.number}-${index}`}
+                  style={{ color: entry.ok ? "var(--success)" : "var(--danger)" }}
+                >
+                  {entry.ok ? "✓" : "✗"} {entry.number}: {entry.text}
+                  {entry.code ? (
+                    <span className="tabular">
+                      {" "}
+                      — <code>{entry.code}</code>
+                    </span>
+                  ) : null}
+                </div>
+              ))}
+              {soBoQua > 0 ? (
+                <div style={{ color: "var(--text-muted)" }}>
+                  • {t("bulk.skipNotDraft", { count: String(soBoQua) })}
+                </div>
+              ) : null}
+            </div>
+          ) : undefined,
+      }
+    : undefined;
+
+  const toolbar = (
+    <>
+      <ExportButton<BillRow>
+        columns={exportColumns}
+        rows={rows}
+        selectedRows={selectedRows}
+        scope={selectedRows.length > 0 ? "selection" : "filtered"}
+        screenSlug="phieu-kho"
+        labels={exportLabels}
+      />
+      <Button
+        type="button"
+        variant="secondary"
+        size="sm"
+        disabled={rows.length === 0}
+        onClick={inPhieu}
+      >
+        {t("toolbar.print")}
+      </Button>
+    </>
+  );
+
+  const selectionResetKey = [
+    filters.status,
+    filters.direction,
+    filters.mode,
+    filters.warehouseId,
+    filters.from,
+    filters.to,
+  ].join("|");
 
   return (
     <div className="space-y-2">
-      {/* ── Thanh thao tác hàng loạt (Nhanh: `Thao tác ▾`) ─────────────────────────────────── */}
-      <div className="nh-card px-3 py-2 flex flex-wrap items-center gap-2">
-        <span className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-          {chon.size === 0 ? "Chọn phiếu để thao tác hàng loạt" : `Đã chọn ${chon.size} phiếu`}
-          {chon.size > 0 && soDraft !== chon.size ? ` · ${soDraft} Nháp` : ""}
-        </span>
+      <FilterBar
+        key={storageReady ? "saved-ready" : "saved-initial"}
+        asForm
+        action={`/${business}/inventory/bill`}
+        method="get"
+        onSubmit={applyFilters}
+        onReset={() => startTransition(() => router.push(`/${business}/inventory/bill`))}
+        appliedCount={appliedCount}
+        savedFilters={[]}
+        storageKey={storageKey}
+        resultText={total === 0 ? rangeText : undefined}
+        labels={filterBarLabels}
+      >
+        {filters.status ? <input type="hidden" name="status" value={filters.status} /> : null}
 
-        <button
-          type="button"
-          className="nh-btn nh-btn-primary h-[32px]"
-          disabled={chon.size === 0 || dangChay !== null}
-          onClick={() => chayBulk("post")}
-        >
-          {dangChay === "post" ? "Đang ghi sổ…" : "Ghi sổ phiếu đã chọn"}
-        </button>
-        <button
-          type="button"
-          className="nh-btn h-[32px]"
-          disabled={chon.size === 0 || dangChay !== null}
-          onClick={() => chayBulk("cancel")}
-        >
-          {dangChay === "cancel" ? "Đang huỷ…" : "Huỷ phiếu đã chọn"}
-        </button>
-        <button type="button" className="nh-btn h-[32px]" disabled={rows.length === 0} onClick={xuatCsv}>
-          Xuất CSV
-        </button>
-        <button type="button" className="nh-btn h-[32px]" disabled={rows.length === 0} onClick={inPhieu}>
-          In phiếu
-        </button>
-        {chon.size > 0 && (
-          <button type="button" className="text-[12px] underline" onClick={() => setChon(new Set())}>
-            Bỏ chọn
-          </button>
-        )}
+        <label className="block">
+          <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+            {t("filter.direction")}
+          </span>
+          <select
+            className="nh-input mt-0.5"
+            name="direction"
+            defaultValue={filters.direction}
+            style={{ width: 120 }}
+          >
+            <option value="">{t("filter.all")}</option>
+            <option value="In">{t("filter.in")}</option>
+            <option value="Out">{t("filter.out")}</option>
+          </select>
+        </label>
 
-        <div className="ml-auto relative">
-          <button type="button" className="nh-btn h-[32px]" onClick={() => setMoChonCot((v) => !v)}>
-            ⚙ Cột ({soCot - 1}/{COLUMNS.length})
-          </button>
-          {moChonCot && (
-            <div
-              className="absolute right-0 mt-1 z-20 nh-card shadow-lg p-2 w-[200px]"
-              style={{ background: "var(--bg-surface)" }}
-            >
-              {COLUMNS.map((c) => (
-                <label key={c.key} className="flex items-center gap-2 px-1 py-1 text-[13px] cursor-pointer">
-                  <input type="checkbox" checked={cotHien.has(c.key)} onChange={() => doiCot(c.key)} />
-                  {c.label}
-                </label>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
+        <label className="block">
+          <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+            {t("filter.mode")}
+          </span>
+          <select
+            className="nh-input mt-0.5"
+            name="mode"
+            defaultValue={filters.mode}
+            style={{ width: 190 }}
+          >
+            <option value="">{t("filter.all")}</option>
+            {MODE_OPTIONS.map((mode) => (
+              <option key={mode.value} value={String(mode.value)}>
+                {mode.label}
+              </option>
+            ))}
+          </select>
+        </label>
 
-      {ketQua && (
-        <div className="nh-card p-3 text-[12px] space-y-1">
-          <div className="font-medium">
-            Kết quả thao tác hàng loạt ({soThanhCong} thành công
-            {soLoi > 0 ? ` / ${soLoi} lỗi` : ""}
-            {soBoQua > 0 ? ` / ${soBoQua} bỏ qua` : ""})
-          </div>
-          {ketQua.map((x, i) => (
-            <div
-              key={`${x.number}-${i}`}
-              style={{ color: x.boQua ? "var(--text-muted)" : x.ok ? "var(--success)" : "var(--danger)" }}
-            >
-              {x.boQua ? "•" : x.ok ? "✓" : "✗"} {x.number}: {x.text}
-              {x.code ? (
-                <span className="tabular">
-                  {" "}
-                  — mã <code>{x.code}</code>
-                </span>
-              ) : null}
-            </div>
-          ))}
-          <button type="button" className="text-[11px] underline" onClick={() => setKetQua(null)}>
-            Đóng
-          </button>
-        </div>
-      )}
+        <label className="block">
+          <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+            {t("filter.warehouse")}
+          </span>
+          <select
+            className="nh-input mt-0.5"
+            name="warehouseId"
+            defaultValue={filters.warehouseId}
+            style={{ width: 200 }}
+          >
+            <option value="">{t("filter.all")}</option>
+            {warehouses.map((warehouse) => (
+              <option key={warehouse.id} value={warehouse.id}>
+                {warehouse.code} — {warehouse.name}
+              </option>
+            ))}
+          </select>
+        </label>
 
-      <div className="nh-card overflow-auto">
-        <table className="nh-table">
-          <thead>
-            <tr>
-              <th className="w-[40px]">
-                <input
-                  type="checkbox"
-                  aria-label="Chọn tất cả phiếu trên trang"
-                  checked={tatCaDangChon}
-                  onChange={() => setChon(tatCaDangChon ? new Set() : new Set(rows.map((r) => r.id)))}
-                />
-              </th>
-              {COLUMNS.filter((c) => cotHien.has(c.key)).map((c) => (
-                <th key={c.key} className={c.align === "right" ? "text-right" : undefined} style={{ width: c.width }}>
-                  {c.label}
-                </th>
-              ))}
-              <th className="w-[60px]"></th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.length === 0 && (
-              <tr>
-                <td colSpan={soCot + 1} className="text-center py-8" style={{ color: "var(--text-muted)" }}>
-                  Không có phiếu nào trên trang này.
-                </td>
-              </tr>
-            )}
+        <label className="block">
+          <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+            {t("filter.from")}
+          </span>
+          <input
+            className="nh-input mt-0.5"
+            type="date"
+            name="from"
+            defaultValue={filters.from}
+            style={{ width: 150 }}
+          />
+        </label>
 
-            {rows.map((phieu) => {
-              const daChon = chon.has(phieu.id);
-              return (
-                <tr key={phieu.id} style={daChon ? { background: "#f8fafc" } : undefined}>
-                  <td>
-                    <input
-                      type="checkbox"
-                      aria-label={`Chọn phiếu ${phieu.number}`}
-                      checked={daChon}
-                      onChange={() => doiChon(phieu.id)}
-                    />
-                  </td>
-                  {cotHien.has("number") && (
-                    <td>
-                      <Link
-                        href={`/${business}/inventory/bill/${phieu.id}`}
-                        className="font-medium"
-                        style={{ color: "var(--primary)" }}
-                      >
-                        {phieu.number}
-                      </Link>
-                      {phieu.note && (
-                        <div className="text-[11px] truncate max-w-[170px]" style={{ color: "var(--text-muted)" }}>
-                          {phieu.note}
-                        </div>
-                      )}
-                    </td>
-                  )}
-                  {cotHien.has("date") && (
-                    <td className="tabular" style={{ color: "var(--text-muted)" }}>
-                      {dateTime(phieu.occurredAtUtc)}
-                    </td>
-                  )}
-                  {cotHien.has("direction") && (
-                    <td>
-                      <DirectionBadge direction={phieu.direction} />
-                    </td>
-                  )}
-                  {cotHien.has("mode") && (
-                    <td>{MODE_OPTIONS.find((m) => m.name === phieu.mode)?.label ?? (phieu.mode ?? "—")}</td>
-                  )}
-                  {cotHien.has("type") && (
-                    <td style={{ color: "var(--text-muted)" }}>{TYPE_LABEL[phieu.type] ?? phieu.type}</td>
-                  )}
-                  {cotHien.has("warehouse") && (
-                    <td className="text-[13px]" title={phieu.warehouseName}>
-                      {phieu.warehouseCode}
-                    </td>
-                  )}
-                  {cotHien.has("lines") && <td className="text-right tabular">{phieu.lineCount}</td>}
-                  {cotHien.has("amount") && (
-                    <td className="text-right tabular">{amount(phieu.totalAmount)}</td>
-                  )}
-                  {cotHien.has("status") && (
-                    <td>
-                      <StatusBadge status={phieu.status} />
-                    </td>
-                  )}
-                  <td className="text-right">
-                    <Link
-                      href={`/${business}/inventory/bill/${phieu.id}`}
-                      className="text-[12px]"
-                      style={{ color: "var(--primary)" }}
-                    >
-                      Xem
-                    </Link>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+        <label className="block">
+          <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+            {t("filter.to")}
+          </span>
+          <input
+            className="nh-input mt-0.5"
+            type="date"
+            name="to"
+            defaultValue={filters.to}
+            style={{ width: 150 }}
+          />
+        </label>
+      </FilterBar>
+
+      <BulkActionBar
+        selectedCount={selectedRows.length}
+        actions={bulkActions}
+        onClear={() => setSelected(new Set())}
+        running={dangChay !== null}
+        result={bulkResult}
+        labels={bulkLabels}
+      />
+
+      <DataTable<BillRow>
+        rows={rows}
+        columns={columns}
+        rowKey={(row) => row.id}
+        labels={dataTableLabels}
+        selectable
+        selection={selected}
+        onSelectionChange={(next) =>
+          setSelected(next === "allMatching" ? new Set() : new Set(next))
+        }
+        selectionResetKey={selectionResetKey}
+        columnStorageKey={columnStorageKey}
+        columnChooser={{ labels: chooserLabels }}
+        toolbar={toolbar}
+        loading={isPending}
+        error={error ?? undefined}
+        onRetry={() => router.refresh()}
+        emptyVariant={activeFilter ? "emptyFiltered" : "empty"}
+        onClearFilters={() => startTransition(() => router.push(`/${business}/inventory/bill`))}
+        emptyAction={
+          <Link href={`/${business}/inventory/bill/new`} className="nh-btn nh-btn-primary">
+            {t("page.create")}
+          </Link>
+        }
+        caption={t("table.caption")}
+      />
+
+      {total > 0 ? (
+        <Pagination
+          page={page}
+          total={total}
+          pageSize={pageSize}
+          pageSizeOptions={[pageSize]}
+          onPageChange={(nextPage) => {
+            const target = Math.min(Math.max(1, nextPage), totalPages);
+            startTransition(() => router.push(buildHref(filters, target)));
+          }}
+          labels={paginationLabels}
+        />
+      ) : null}
     </div>
   );
 }

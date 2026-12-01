@@ -8,6 +8,122 @@
     "meta": {
       "title": "{appName} Admin",
       "description": "Quản trị bán hàng đa kênh — UI theo Nhanh.vn"
+    },
+    "inventoryBill": {
+      "page": {
+        "title": "Phiếu kho",
+        "description": "Nhập / xuất / chuyển kho / kiểm kho — phiếu chỉ đổi tồn kho sau khi ghi sổ.",
+        "create": "+ Tạo phiếu",
+        "breadcrumb": "Đường dẫn",
+        "back": "Quay lại"
+      },
+      "tabs": {
+        "nav": "Trạng thái phiếu",
+        "all": "Tất cả",
+        "draft": "Nháp",
+        "posted": "Đã ghi sổ",
+        "cancelled": "Đã huỷ"
+      },
+      "filter": {
+        "direction": "Loại",
+        "mode": "Kiểu",
+        "warehouse": "Kho hàng",
+        "from": "Từ ngày",
+        "to": "Đến ngày",
+        "all": "Tất cả",
+        "in": "Nhập",
+        "out": "Xuất"
+      },
+      "table": {
+        "caption": "Danh sách phiếu kho",
+        "loading": "Đang tải…",
+        "empty": "Chưa có phiếu kho nào",
+        "emptyFiltered": "Không có phiếu kho nào khớp bộ lọc",
+        "error": "Không tải được danh sách phiếu",
+        "retry": "Thử lại",
+        "selectRow": "Chọn phiếu {rowName}",
+        "selectAllPage": "Chọn tất cả phiếu trên trang",
+        "selectAllMatching": "Chọn tất cả {count} phiếu",
+        "clearSelection": "Bỏ chọn",
+        "sortAsc": "Sắp xếp tăng dần theo {column}",
+        "sortDesc": "Sắp xếp giảm dần theo {column}",
+        "sortNone": "Bỏ sắp xếp theo {column}",
+        "groupCount": "{count} dòng",
+        "totalRow": "Tổng",
+        "clearFilters": "Xoá lọc",
+        "view": "Xem",
+        "noDirection": "Không chiều",
+        "columns": {
+          "number": "Số phiếu",
+          "date": "Ngày",
+          "direction": "Nhập/Xuất",
+          "mode": "Kiểu",
+          "type": "Chứng từ",
+          "warehouse": "Kho hàng",
+          "lines": "Dòng",
+          "amount": "Tổng tiền",
+          "status": "Trạng thái"
+        }
+      },
+      "bulk": {
+        "selected": "Đã chọn {count} phiếu",
+        "region": "Thao tác hàng loạt",
+        "clear": "Bỏ chọn",
+        "running": "Đang chạy…",
+        "success": "{count} thành công",
+        "skipped": "{count} bỏ qua",
+        "failed": "{count} lỗi",
+        "actionsMenu": "Thao tác",
+        "post": "Ghi sổ phiếu đã chọn",
+        "cancel": "Huỷ phiếu đã chọn",
+        "postedOk": "đã ghi sổ ({count} bút toán)",
+        "cancelledOk": "đã huỷ",
+        "proxyError": "không gọi được BFF (/api/proxy)",
+        "skipNotDraft": "Bỏ qua {count} phiếu không ở trạng thái Nháp"
+      },
+      "toolbar": {
+        "print": "In phiếu",
+        "export": "Xuất CSV",
+        "exporting": "Đang xuất…",
+        "exportEmpty": "Không có dòng để xuất",
+        "exportScopeHint": "Chỉ xuất {count} dòng đang tải",
+        "exportError": "Không xuất được tệp"
+      },
+      "columns": {
+        "title": "Chọn cột",
+        "reset": "Khôi phục mặc định",
+        "search": "Tìm cột",
+        "pinnedHint": "Cột đã ghim không thể ẩn."
+      },
+      "pagination": {
+        "range": "{from}–{to} / {total}",
+        "pageOf": "Trang {page}/{pageCount}",
+        "pageSize": "Số dòng",
+        "prev": "Trước",
+        "next": "Sau"
+      },
+      "filterBar": {
+        "submit": "Lọc",
+        "reset": "Xoá lọc",
+        "savedTitle": "Lưu bộ lọc",
+        "saveCurrent": "Lưu bộ lọc hiện tại",
+        "savedHeading": "Bộ lọc đã lưu",
+        "applySaved": "Áp dụng «{name}»",
+        "deleteSaved": "Xoá «{name}»",
+        "appliedCount": "{count} điều kiện",
+        "dialogTitle": "Lưu bộ lọc",
+        "dialogDescription": "Đặt tên để dùng lại bộ lọc này lần sau.",
+        "nameLabel": "Tên bộ lọc",
+        "namePlaceholder": "Ví dụ: Hàng sắp hết",
+        "confirm": "Lưu",
+        "cancel": "Huỷ",
+        "close": "Đóng",
+        "storageNote": "Bộ lọc chỉ lưu trên máy này.",
+        "overwriteTitle": "Ghi đè bộ lọc?",
+        "overwriteDescription": "Đã có bộ lọc «{name}». Ghi đè bằng bộ lọc hiện tại?",
+        "deleteTitle": "Xoá bộ lọc?",
+        "deleteDescription": "Bộ lọc «{name}» sẽ bị xoá khỏi máy này."
+      }
     }
   },
   "shell": {
