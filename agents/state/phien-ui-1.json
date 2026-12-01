@@ -7,7 +7,7 @@
   "nhanhGoc": "tich-hop/gd3",
   "refs": "D-327",
   "ghiChu": "Chuỗi nền tảng UI (D-327): mỗi WP một nhánh cắt từ đỉnh tich-hop/ui; hàng loai=ui chạy theo .claude/skills/ui-pipeline; dong-wp đẩy fast-forward vào tich-hop/ui (M3); PR xếp chồng mở một lần cuối chuỗi (WP đầu → tich-hop/gd3).",
-  "capNhat": "2026-12-01T19:13:52+07:00",
+  "capNhat": "2026-12-01T20:22:49+07:00",
   "rows": [
     {
       "id": "U41-1",
@@ -828,18 +828,19 @@
       "dependsOn": [
         "U47-2"
       ],
-      "status": "bi-chan",
+      "status": "xong",
       "phien": [
         "N156",
-        "N157"
+        "N157",
+        "N158"
       ],
       "nhanh": "feat/ui-wp47-thi-diem",
       "buoc": "U2 dựng",
-      "evidence": null,
-      "ghiChu": "Bi chan NGOAI: ADMIN.ShouldChangePasswordOnNextLogin=false tren DB dev (kiem-db 24/25; kiem-tat-ca dung buoc DB); classifier tu choi UPDATE; ma U2 da xong tu N156. Can nguoi/ops bat lai co roi chay lai cong. Handover docs/nhanh/handover-n157.md",
-      "handover": "docs/nhanh/handover-n156.md",
-      "batDau": "2026-12-01T19:03:31+07:00",
-      "xongLuc": null
+      "evidence": "U2 DoD dong: kiem-tat-ca.ps1 exit 0 15/15 518.4s tren worktree sach 56086e6 (unit 2691/integration 171/DB 25-25/test-cong 63-63/lint 0e-10w/i18n 509=509/gen-api 0 drift); ui 91/803, admin 60/60; ADMIN|t qua DbMigrator sau pg_dump 2189279B + kiem-db 25/25; D-366/D-367; ma N156 4da327c ae4a392 44716e9 2f94b5e 69fdc6b",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n158.md",
+      "batDau": "2026-12-01T19:29:43+07:00",
+      "xongLuc": "2026-12-01T20:22:49+07:00"
     },
     {
       "id": "U47-4",
