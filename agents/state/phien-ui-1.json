@@ -7,7 +7,7 @@
   "nhanhGoc": "tich-hop/gd3",
   "refs": "D-327",
   "ghiChu": "Chuỗi nền tảng UI (D-327): mỗi WP một nhánh cắt từ đỉnh tich-hop/ui; hàng loai=ui chạy theo .claude/skills/ui-pipeline; dong-wp đẩy fast-forward vào tich-hop/ui (M3); PR xếp chồng mở một lần cuối chuỗi (WP đầu → tich-hop/gd3).",
-  "capNhat": "2026-12-01T15:37:22+07:00",
+  "capNhat": "2026-12-01T17:36:41+07:00",
   "rows": [
     {
       "id": "U41-1",
@@ -806,15 +806,17 @@
       "dependsOn": [
         "U47-1"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N155"
+      ],
       "nhanh": "feat/ui-wp47-thi-diem",
       "buoc": "U2 dựng",
-      "evidence": null,
+      "evidence": "U2 dung: 7 shell patterns + DropdownMenu radio (packages/ui test 91/803, +54); app wiring + Can 7 spots; lint/typecheck/test/i18n 99=99/contrast 28-28/storybook/gen-api 0; kiem-tat-ca worktree sach 15/15 exit 0 (407.5s); build EPERM standalone = env D-335; SHA a95f18c",
       "ghiChu": null,
-      "handover": null,
-      "batDau": null,
-      "xongLuc": null
+      "handover": "docs/nhanh/handover-n155.md",
+      "batDau": "2026-12-01T15:38:29+07:00",
+      "xongLuc": "2026-12-01T17:36:41+07:00"
     },
     {
       "id": "U47-3",
