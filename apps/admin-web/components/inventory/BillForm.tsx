@@ -3,6 +3,21 @@
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import {
+  Alert,
+  Button,
+  Card,
+  DetailLayout,
+  EditableGrid,
+  EmptyState,
+  FormField,
+  Input,
+  MoneyInput,
+  QuantityInput,
+  type EditableGridColumn,
+  type EditableGridLabels,
+} from "@ecommerce/ui";
 import { docLoiApi } from "@/lib/api-error";
 import { amount, int, qty, vnDateToUtcIso } from "@/lib/format";
 import {
@@ -26,7 +41,7 @@ type DongNhap = {
   /** Chuỗi (không phải number) để người dùng gõ được `1,5` / `1.5` / `1,` mà không bị nuốt ký tự. */
   quantity: string;
   vatPercent: string;
-  /** Đơn giá (chuỗi, cùng lý do như `quantity`) — rỗng = **chưa khai giá** (`null`). */
+  /** Đơn giá (chuỗi chữ số thô do `MoneyInput` phát ra) — rỗng = **chưa khai giá** (`null`). */
   unitPrice: string;
   imeiSerials: string;
   /** Tên sản phẩm đã chọn — chỉ để hiển thị, KHÔNG gửi lên API (API chỉ nhận `sku`). */
@@ -57,7 +72,14 @@ function soTuChuoi(chuoi: string): number {
 }
 
 /**
- * **Form tạo phiếu kho** (04 §5 màn #8, `POST /api/v1/stock/bills`).
+ * **Form tạo phiếu kho** (04 §5 màn #8, `POST /api/v1/stock/bills`) — thân màn dùng pattern T2/T3
+ * (`docs/ui/07-shell-thi-diem.md` §3.9 hàng 2, BR-11/BR-12/BR-15/BR-20):
+ * `FormField` + `MoneyInput`/`QuantityInput` + `EditableGrid` (nhãn ô — vá A-04) + `DetailLayout`
+ * (main + rail 320 sticky) + `EmptyState`/`Alert`.
+ *
+ * 🔒 D5/D6: URL/tham số (`?kind=`), heading/nút/Link cũ, idempotency key ở client và lời gọi API **giữ nguyên**;
+ * chỉ đổi lớp trình bày. `ProductPicker` giữ T3, ruột dùng `Combobox` (vá A-12).
+ * 🔒 Chuỗi qua `next-intl` (`common.inventoryBillNew`); `vi` giữ nguyên văn.
  *
  * 🚨 **"CHỌN KIỂU → FORM ĐỘNG"** không phải trang trí: `StockDocument.ChuanHoaMode` **NÉM** khi
  * `Transfer`/`Stocktake` đi với sai `Type`, và `GoodsIssue` **bắt buộc** có `Mode` (`eCommerce:Inventory:0036`).
@@ -80,6 +102,7 @@ export function BillForm({
   /** Kiểu giao dịch chọn sẵn (từ `?kind=` — mỗi loại phiếu của Nhanh có route riêng). */
   initialKind?: string;
 }) {
+  const t = useTranslations("common.inventoryBillNew");
   const router = useRouter();
 
   const khoHoatDong = useMemo(() => warehouses.filter((k) => k.isActive), [warehouses]);
@@ -149,17 +172,17 @@ export function BillForm({
     setLoi(null);
 
     if (!warehouseId) {
-      setLoi({ text: "Chọn kho trước khi lưu phiếu.", code: null });
+      setLoi({ text: t("validation.chooseWarehouse"), code: null });
       return;
     }
 
     if (kind.needsTargetWarehouse) {
       if (!toWarehouseId) {
-        setLoi({ text: "Chuyển kho phải chọn kho đích.", code: null });
+        setLoi({ text: t("validation.chooseTarget"), code: null });
         return;
       }
       if (toWarehouseId === warehouseId) {
-        setLoi({ text: "Kho đích phải KHÁC kho nguồn (chuyển kho cùng kho bị chặn).", code: null });
+        setLoi({ text: t("validation.targetSame"), code: null });
         return;
       }
     }
@@ -182,16 +205,13 @@ export function BillForm({
       });
 
     if (lines.length === 0) {
-      setLoi({ text: "Cần ít nhất một dòng có SKU.", code: null });
+      setLoi({ text: t("validation.needLine"), code: null });
       return;
     }
 
     const dongLoi = lines.find((d) => !Number.isFinite(d.quantity) || d.quantity < 1);
     if (dongLoi) {
-      setLoi({
-        text: `Dòng “${dongLoi.sku}”: số lượng phải ≥ 1 (API nhận tối đa 3 số lẻ, ví dụ 1,5).`,
-        code: null,
-      });
+      setLoi({ text: t("validation.quantityMin", { sku: dongLoi.sku }), code: null });
       return;
     }
 
@@ -239,344 +259,365 @@ export function BillForm({
 
       router.push(`/${business}/inventory/bill/${id}`);
     } catch {
-      setLoi({ text: "Không gửi được yêu cầu tới BFF (/api/proxy).", code: null });
+      setLoi({ text: t("validation.proxyError"), code: null });
     } finally {
       setDangGui(false);
     }
   }
 
+  // ── Nhãn cho pattern (chuỗi qua next-intl) ────────────────────────────────────────────────────────
+  const moneyLabels = { invalidInteger: t("money.invalidInteger"), tooLarge: t("money.tooLarge") };
+  const qtyLabels = { tooManyDecimals: t("quantity.tooManyDecimals"), invalid: t("quantity.invalid") };
+  const cellLabel = (column: string, row: DongNhap) =>
+    t("lines.grid.cell", { column, row: row.sku.trim() || String(row.key) });
+
+  const gridLabels: EditableGridLabels = {
+    caption: t("lines.grid.caption"),
+    rowNumber: t("lines.grid.rowNumber"),
+    actions: t("lines.grid.actions"),
+    addRow: t("lines.grid.addRow"),
+    deleteRow: (rowNumber) => t("lines.grid.deleteRow", { row: rowNumber }),
+    cell: (columnLabel, rowLabel) => t("lines.grid.cell", { column: columnLabel, row: rowLabel }),
+    cellInvalid: t("lines.grid.cellInvalid"),
+    totalRow: t("lines.grid.totalRow"),
+    minRowsHint: (minRows) => t("lines.grid.minRowsHint", { min: minRows }),
+    loading: t("lines.grid.loading"),
+    error: t("lines.grid.error"),
+    retry: t("lines.grid.retry"),
+  };
+
+  const columns: EditableGridColumn<DongNhap>[] = [
+    {
+      key: "sku",
+      header: t("lines.columns.sku"),
+      width: 150,
+      renderCell: (row) => (
+        <div>
+          <Input
+            className="ui-editable-grid__input"
+            value={row.sku}
+            onChange={(e) => capNhatDong(row.key, { sku: e.target.value })}
+            placeholder={t("lines.skuPlaceholder")}
+            maxLength={64}
+            aria-label={cellLabel(t("lines.columns.sku"), row)}
+          />
+          {row.tenSanPham ? (
+            <div className="text-[11px] mt-1" style={{ color: "var(--text-muted)" }}>
+              {row.tenSanPham}
+            </div>
+          ) : null}
+        </div>
+      ),
+    },
+    {
+      key: "quantity",
+      header: t("lines.columns.quantity"),
+      numeric: true,
+      width: 110,
+      renderCell: (row) => (
+        <QuantityInput
+          value={row.quantity.trim().length > 0 ? row.quantity.trim() : null}
+          onValueChange={(raw) => capNhatDong(row.key, { quantity: raw ?? "" })}
+          className="ui-editable-grid__input"
+          aria-label={cellLabel(t("lines.columns.quantity"), row)}
+          labels={qtyLabels}
+        />
+      ),
+    },
+    {
+      key: "unitPrice",
+      header: t("lines.columns.unitPrice"),
+      numeric: true,
+      width: 120,
+      renderCell: (row) => (
+        <MoneyInput
+          value={row.unitPrice.trim().length > 0 ? row.unitPrice.trim() : null}
+          onValueChange={(raw) => capNhatDong(row.key, { unitPrice: raw ?? "" })}
+          className="ui-editable-grid__input"
+          placeholder="—"
+          aria-label={cellLabel(t("lines.columns.unitPrice"), row)}
+          labels={moneyLabels}
+        />
+      ),
+    },
+    {
+      key: "vatPercent",
+      header: t("lines.columns.vatPercent"),
+      type: "number",
+      width: 90,
+    },
+    {
+      key: "thanhTien",
+      header: t("lines.columns.amount"),
+      numeric: true,
+      width: 120,
+      readOnly: true,
+      formatCell: (_value, row) =>
+        amount(
+          thanhTienDong(
+            soTuChuoi(row.quantity) || 0,
+            row.unitPrice.trim().length > 0 ? soTuChuoi(row.unitPrice) : null,
+          ),
+        ),
+    },
+    {
+      key: "imeiSerials",
+      header: t("lines.columns.serial"),
+      width: 180,
+    },
+  ];
+
   if (warehouses.length === 0) {
     return (
-      <div className="nh-card p-5 text-[13px]">
-        <div className="font-semibold mb-1">Chưa có kho nào</div>
-        <p style={{ color: "var(--text-muted)" }}>
-          Phiếu kho phải gắn với một kho đang hoạt động. Tạo kho trước (API <code>POST /api/app/warehouse</code>),
-          rồi quay lại màn này.
-        </p>
-      </div>
+      <EmptyState
+        title={t("empty.title")}
+        description={t("empty.description", { api: "POST /api/app/warehouse" })}
+      />
     );
   }
 
-  return (
-    <div className="grid grid-cols-[minmax(0,1fr)_320px] gap-3 items-start">
-      {/* ── Cột trái: thông tin phiếu + dòng hàng ─────────────────────────────────────────────── */}
-      <div className="space-y-3">
-        <div className="nh-card p-4 space-y-3">
-          <div className="flex items-baseline justify-between">
-            <h2 className="text-[15px] font-semibold">Thông tin phiếu</h2>
-            <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-              Lưu ⇒ phiếu ở trạng thái <b>Nháp</b> (chưa đổi tồn kho)
-            </span>
-          </div>
+  const info = (
+    <Card as="section">
+      <div className="flex items-baseline justify-between">
+        <h2 className="text-[15px] font-semibold">{t("info.title")}</h2>
+        <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+          {t("info.draftHint")}
+        </span>
+      </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block col-span-2">
-              <span className="text-[12px] font-medium">Kiểu giao dịch</span>
-              <select
-                className="nh-input mt-1"
-                value={kindKey}
-                onChange={(e) => doiKieuGiaoDich(e.target.value)}
-              >
-                {BILL_KINDS.map((k) => (
-                  <option key={k.key} value={k.key}>
-                    {k.label}
-                    {k.mode !== null ? ` · ${modeLabelByValue(k.mode)}` : ""}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="block">
-              <span className="text-[12px] font-medium">Số phiếu</span>
-              <input
-                className="nh-input mt-1"
-                value={number}
-                onChange={(e) => {
-                  setNumberDaSua(true);
-                  setNumber(e.target.value);
-                }}
-                maxLength={64}
-                required
-              />
-            </label>
-
-            <label className="block">
-              <span className="text-[12px] font-medium">Ngày phiếu</span>
-              <input className="nh-input mt-1" type="date" value={ngay} onChange={(e) => setNgay(e.target.value)} />
-            </label>
-
-            <label className="block">
-              <span className="text-[12px] font-medium">{kind.needsTargetWarehouse ? "Kho nguồn" : "Kho"}</span>
-              <select className="nh-input mt-1" value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)}>
-                <option value="">— chọn kho —</option>
-                {warehouses.map((k) => (
-                  <option key={k.id} value={k.id} disabled={!k.isActive}>
-                    {k.code} — {k.name}
-                    {k.isActive ? "" : " (ngừng dùng)"}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            {kind.needsTargetWarehouse ? (
-              <label className="block">
-                <span className="text-[12px] font-medium">Kho đích</span>
-                <select
-                  className="nh-input mt-1"
-                  value={toWarehouseId}
-                  onChange={(e) => setToWarehouseId(e.target.value)}
-                >
-                  <option value="">— chọn kho đích —</option>
-                  {warehouses.map((k) => (
-                    <option key={k.id} value={k.id} disabled={!k.isActive}>
-                      {k.code} — {k.name}
-                      {k.isActive ? "" : " (ngừng dùng)"}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : (
-              <label className="block">
-                <span className="text-[12px] font-medium">
-                  Đối tượng{kind.counterpartyType === null ? " (không áp dụng)" : ""}
-                </span>
-                <input
-                  className="nh-input mt-1"
-                  value={
-                    kind.counterpartyType === null
-                      ? "—"
-                      : kind.counterpartyType === 2
-                        ? "Nhà cung cấp"
-                        : kind.counterpartyType === 1
-                          ? "Khách hàng"
-                          : "Khác"
-                  }
-                  readOnly
-                  disabled
-                />
-              </label>
-            )}
-
-            <label className="block col-span-2">
-              <span className="text-[12px] font-medium">Ghi chú</span>
-              <input
-                className="nh-input mt-1"
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                maxLength={2048}
-                placeholder="VD: nhập lô hàng tháng 11…"
-              />
-            </label>
-          </div>
-
-          {kind.hint && (
-            <p className="text-[11px] px-3 py-2 rounded" style={{ background: "var(--bg-subtle)", color: "var(--text-muted)" }}>
-              {kind.hint}
-            </p>
-          )}
+      <div className="grid grid-cols-2 gap-3 mt-3">
+        <div className="col-span-2">
+          <FormField label={t("info.kind")}>
+            <select className="nh-input" value={kindKey} onChange={(e) => doiKieuGiaoDich(e.target.value)}>
+              {BILL_KINDS.map((k) => (
+                <option key={k.key} value={k.key}>
+                  {k.label}
+                  {k.mode !== null ? ` · ${modeLabelByValue(k.mode)}` : ""}
+                </option>
+              ))}
+            </select>
+          </FormField>
         </div>
 
-        {/* ── Dòng hàng ─────────────────────────────────────────────────────────────────────── */}
-        <div className="nh-card p-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-[15px] font-semibold">Hàng hoá ({dong.length} dòng)</h2>
-            <button type="button" className="nh-btn" onClick={() => setDong((ds) => [...ds, dongRong()])}>
-              + Thêm dòng
-            </button>
-          </div>
+        <FormField label={t("info.number")}>
+          <Input
+            value={number}
+            onChange={(e) => {
+              setNumberDaSua(true);
+              setNumber(e.target.value);
+            }}
+            maxLength={64}
+          />
+        </FormField>
 
-          <ProductPicker onPick={chonSanPham} />
+        <FormField label={t("info.date")}>
+          <Input type="date" value={ngay} onChange={(e) => setNgay(e.target.value)} />
+        </FormField>
 
-          <div className="overflow-auto">
-            <table className="nh-table">
-              <thead>
-                <tr>
-                  <th className="w-[150px]">SKU</th>
-                  <th className="w-[110px] text-right">Số lượng</th>
-                  <th className="w-[120px] text-right">Đơn giá</th>
-                  <th className="w-[90px] text-right">VAT %</th>
-                  <th className="w-[120px] text-right">Thành tiền</th>
-                  <th className="w-[180px]">Serial / IMEI</th>
-                  <th className="w-[44px]"></th>
-                </tr>
-              </thead>
-              <tbody>
-                {dong.map((d) => (
-                  <tr key={d.key}>
-                    <td>
-                      <input
-                        className="nh-input"
-                        value={d.sku}
-                        onChange={(e) => capNhatDong(d.key, { sku: e.target.value })}
-                        placeholder="SKU"
-                        maxLength={64}
-                      />
-                      {d.tenSanPham && (
-                        <div className="text-[11px] mt-1" style={{ color: "var(--text-muted)" }}>
-                          {d.tenSanPham}
-                        </div>
-                      )}
-                    </td>
-                    <td>
-                      <input
-                        className="nh-input text-right tabular"
-                        value={d.quantity}
-                        inputMode="decimal"
-                        onChange={(e) => capNhatDong(d.key, { quantity: e.target.value })}
-                        placeholder="1"
-                      />
-                    </td>
-                    <td>
-                      <input
-                        className="nh-input text-right tabular"
-                        value={d.unitPrice}
-                        inputMode="decimal"
-                        onChange={(e) => capNhatDong(d.key, { unitPrice: e.target.value })}
-                        placeholder="—"
-                      />
-                    </td>
-                    <td>
-                      <input
-                        className="nh-input text-right tabular"
-                        value={d.vatPercent}
-                        inputMode="decimal"
-                        onChange={(e) => capNhatDong(d.key, { vatPercent: e.target.value })}
-                        placeholder="—"
-                      />
-                    </td>
-                    <td className="text-right tabular text-[13px]">
-                      {/* 📌 Số **dự phóng**; sau khi lưu, số chính thức là `amount` do API trả. */}
-                      {amount(
-                        thanhTienDong(
-                          soTuChuoi(d.quantity) || 0,
-                          d.unitPrice.trim().length > 0 ? soTuChuoi(d.unitPrice) : null,
-                        ),
-                      )}
-                    </td>
-                    <td>
-                      <input
-                        className="nh-input"
-                        value={d.imeiSerials}
-                        onChange={(e) => capNhatDong(d.key, { imeiSerials: e.target.value })}
-                        placeholder="phân tách bằng dấu phẩy"
-                        maxLength={4000}
-                      />
-                    </td>
-                    <td className="text-center">
-                      <button
-                        type="button"
-                        className="text-[12px]"
-                        style={{ color: "var(--danger)" }}
-                        onClick={() => setDong((ds) => (ds.length === 1 ? [dongRong()] : ds.filter((x) => x.key !== d.key)))}
-                        title="Xoá dòng"
-                      >
-                        ✕
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        <FormField label={kind.needsTargetWarehouse ? t("info.warehouseSource") : t("info.warehouse")}>
+          <select className="nh-input" value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)}>
+            <option value="">{t("info.warehousePlaceholder")}</option>
+            {warehouses.map((k) => (
+              <option key={k.id} value={k.id} disabled={!k.isActive}>
+                {k.code} — {k.name}
+                {k.isActive ? "" : ` ${t("info.warehouseInactive")}`}
+              </option>
+            ))}
+          </select>
+        </FormField>
 
-          <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-            Số lượng nhận tới <b>3 số lẻ</b>; tiền làm tròn <b>2 số lẻ</b> theo <b>từng dòng</b> rồi mới cộng (D-37).
-            Nếu khai Serial/IMEI thì <b>số serial phải bằng số lượng</b> (nếu không API trả{" "}
-            <code>eCommerce:Inventory:0029</code>).
-          </p>
+        {kind.needsTargetWarehouse ? (
+          <FormField label={t("info.warehouseTarget")}>
+            <select className="nh-input" value={toWarehouseId} onChange={(e) => setToWarehouseId(e.target.value)}>
+              <option value="">{t("info.warehouseTargetPlaceholder")}</option>
+              {warehouses.map((k) => (
+                <option key={k.id} value={k.id} disabled={!k.isActive}>
+                  {k.code} — {k.name}
+                  {k.isActive ? "" : ` ${t("info.warehouseInactive")}`}
+                </option>
+              ))}
+            </select>
+          </FormField>
+        ) : (
+          <FormField
+            label={
+              kind.counterpartyType === null
+                ? `${t("info.party")}${t("info.partyNotApplicable")}`
+                : t("info.party")
+            }
+          >
+            <Input
+              value={
+                kind.counterpartyType === null
+                  ? "—"
+                  : kind.counterpartyType === 2
+                    ? t("info.partySupplier")
+                    : kind.counterpartyType === 1
+                      ? t("info.partyCustomer")
+                      : t("info.partyOther")
+              }
+              readOnly
+              disabled
+            />
+          </FormField>
+        )}
+
+        <div className="col-span-2">
+          <FormField label={t("info.note")}>
+            <Input
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              maxLength={2048}
+              placeholder={t("info.notePlaceholder")}
+            />
+          </FormField>
         </div>
       </div>
 
-      {/* ── Cột phải: tóm tắt + Lưu ───────────────────────────────────────────────────────────── */}
-      <aside className="nh-card p-4 space-y-3 sticky top-0">
-        <h2 className="text-[15px] font-semibold">Tóm tắt</h2>
-
-        <dl className="text-[13px] space-y-2">
-          <div className="flex justify-between gap-2">
-            <dt style={{ color: "var(--text-muted)" }}>Kiểu</dt>
-            <dd className="text-right font-medium">{kind.label}</dd>
-          </div>
-          <div className="flex justify-between gap-2">
-            <dt style={{ color: "var(--text-muted)" }}>Chiều</dt>
-            <dd className="text-right">
-              {kind.direction ? DIRECTION_LABEL[kind.direction] : "Không chiều (kiểm kê)"}
-            </dd>
-          </div>
-          <div className="flex justify-between gap-2">
-            <dt style={{ color: "var(--text-muted)" }}>Dòng hợp lệ</dt>
-            <dd className="text-right tabular">
-              {int(soDongHopLe)} / {int(dong.length)}
-            </dd>
-          </div>
-          <div className="flex justify-between gap-2">
-            <dt style={{ color: "var(--text-muted)" }}>Tổng số lượng</dt>
-            <dd className="text-right tabular font-semibold">{qty(tongSoLuong)}</dd>
-          </div>
-        </dl>
-
-        <div className="border-t pt-3" style={{ borderColor: "var(--border)" }}>
-          <label className="block">
-            <span className="text-[12px] font-medium">Chiết khấu (đ)</span>
-            <input
-              className="nh-input mt-1 text-right tabular"
-              value={chietKhau}
-              inputMode="decimal"
-              onChange={(e) => setChietKhau(e.target.value)}
-              placeholder="0"
-            />
-          </label>
-
-          <label className="block mt-2">
-            <span className="text-[12px] font-medium">Đã trả (đ)</span>
-            <input
-              className="nh-input mt-1 text-right tabular"
-              value={daTra}
-              inputMode="decimal"
-              onChange={(e) => setDaTra(e.target.value)}
-              placeholder="—"
-            />
-          </label>
-        </div>
-
-        <dl className="text-[13px] space-y-2 border-t pt-3" style={{ borderColor: "var(--border)" }}>
-          <div className="flex justify-between gap-2">
-            <dt style={{ color: "var(--text-muted)" }}>Tổng tiền hàng</dt>
-            <dd className="text-right tabular">{amount(tien.tienHang)}</dd>
-          </div>
-          <div className="flex justify-between gap-2">
-            <dt style={{ color: "var(--text-muted)" }}>VAT</dt>
-            <dd className="text-right tabular">{amount(tien.vat)}</dd>
-          </div>
-          <div className="flex justify-between gap-2">
-            <dt style={{ color: "var(--text-muted)" }}>Thanh toán</dt>
-            <dd className="text-right tabular font-semibold">{amount(tien.thanhToan)}</dd>
-          </div>
-        </dl>
-
-        <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-          Số <b>dự phóng</b> trước khi lưu (server tính lại bằng cùng công thức). Dòng <b>chưa khai giá</b> ⇒
-          tổng hiện <b>—</b> chứ không phải 0; VAT chỉ cộng khi dòng có %VAT và đơn giá (D-37).
+      {kind.hint ? (
+        <p className="text-[11px] px-3 py-2 rounded mt-3" style={{ background: "var(--bg-subtle)", color: "var(--text-muted)" }}>
+          {kind.hint}
         </p>
+      ) : null}
+    </Card>
+  );
 
-        {loi && (
-          <div className="text-[12px] px-3 py-2 rounded" style={{ background: "#fef2f2", color: "var(--danger)" }}>
+  const lines = (
+    <div className="space-y-3">
+      <h2 className="text-[15px] font-semibold">{t("lines.title", { count: dong.length })}</h2>
+
+      <ProductPicker onPick={chonSanPham} />
+
+      <EditableGrid<DongNhap>
+        rows={dong}
+        columns={columns}
+        labels={gridLabels}
+        lineKey={(row) => String(row.key)}
+        rowLabel={(row) => row.sku.trim() || String(row.key)}
+        minRows={1}
+        onChange={(rowKey, columnKey, rawValue) => {
+          const keySo = Number(rowKey);
+          if (columnKey === "vatPercent") capNhatDong(keySo, { vatPercent: rawValue });
+          else if (columnKey === "imeiSerials") capNhatDong(keySo, { imeiSerials: rawValue });
+        }}
+        onAddRow={() => setDong((ds) => [...ds, dongRong()])}
+        onDeleteRow={(rowKey) => setDong((ds) => ds.filter((d) => String(d.key) !== rowKey))}
+      />
+
+      <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+        {t("lines.hint")}
+      </p>
+    </div>
+  );
+
+  const rail = (
+    <Card>
+      <h2 className="text-[15px] font-semibold">{t("summary.title")}</h2>
+
+      <dl className="text-[13px] space-y-2 mt-3">
+        <div className="flex justify-between gap-2">
+          <dt style={{ color: "var(--text-muted)" }}>{t("summary.kind")}</dt>
+          <dd className="text-right font-medium">{kind.label}</dd>
+        </div>
+        <div className="flex justify-between gap-2">
+          <dt style={{ color: "var(--text-muted)" }}>{t("summary.direction")}</dt>
+          <dd className="text-right">
+            {kind.direction ? DIRECTION_LABEL[kind.direction] : t("summary.noDirection")}
+          </dd>
+        </div>
+        <div className="flex justify-between gap-2">
+          <dt style={{ color: "var(--text-muted)" }}>{t("summary.validLines")}</dt>
+          <dd className="text-right tabular">
+            {int(soDongHopLe)} / {int(dong.length)}
+          </dd>
+        </div>
+        <div className="flex justify-between gap-2">
+          <dt style={{ color: "var(--text-muted)" }}>{t("summary.totalQuantity")}</dt>
+          <dd className="text-right tabular font-semibold">{qty(tongSoLuong)}</dd>
+        </div>
+      </dl>
+
+      <div className="border-t pt-3 mt-3 space-y-2" style={{ borderColor: "var(--border)" }}>
+        <FormField label={t("summary.discount")}>
+          <MoneyInput
+            value={chietKhau.trim().length > 0 ? chietKhau : null}
+            onValueChange={(raw) => setChietKhau(raw ?? "")}
+            className="text-right tabular"
+            placeholder={t("summary.discountPlaceholder")}
+            labels={moneyLabels}
+          />
+        </FormField>
+
+        <FormField label={t("summary.paid")}>
+          <MoneyInput
+            value={daTra.trim().length > 0 ? daTra : null}
+            onValueChange={(raw) => setDaTra(raw ?? "")}
+            className="text-right tabular"
+            placeholder={t("summary.paidPlaceholder")}
+            labels={moneyLabels}
+          />
+        </FormField>
+      </div>
+
+      <dl className="text-[13px] space-y-2 border-t pt-3 mt-3" style={{ borderColor: "var(--border)" }}>
+        <div className="flex justify-between gap-2">
+          <dt style={{ color: "var(--text-muted)" }}>{t("summary.merchandise")}</dt>
+          <dd className="text-right tabular">{amount(tien.tienHang)}</dd>
+        </div>
+        <div className="flex justify-between gap-2">
+          <dt style={{ color: "var(--text-muted)" }}>{t("summary.vat")}</dt>
+          <dd className="text-right tabular">{amount(tien.vat)}</dd>
+        </div>
+        <div className="flex justify-between gap-2">
+          <dt style={{ color: "var(--text-muted)" }}>{t("summary.payment")}</dt>
+          <dd className="text-right tabular font-semibold">{amount(tien.thanhToan)}</dd>
+        </div>
+      </dl>
+
+      <p className="text-[11px] mt-3" style={{ color: "var(--text-muted)" }}>
+        {t("summary.note")}
+      </p>
+
+      {loi ? (
+        <div className="mt-3">
+          <Alert tone="danger">
             <div>{loi.text}</div>
-            {loi.code && (
+            {loi.code ? (
               <div className="mt-0.5 tabular" style={{ fontSize: 11 }}>
-                mã: <code>{loi.code}</code>
+                {t("summary.errorCode", { code: loi.code })}
               </div>
-            )}
+            ) : null}
+          </Alert>
+        </div>
+      ) : null}
+
+      <Button
+        type="button"
+        variant="primary"
+        className="w-full justify-center mt-3"
+        disabled={dangGui}
+        onClick={gui}
+      >
+        {dangGui ? t("summary.saving") : t("summary.save")}
+      </Button>
+
+      <Link href={`/${business}/inventory/bill`} className="nh-btn w-full justify-center mt-2">
+        {t("summary.cancel")}
+      </Link>
+    </Card>
+  );
+
+  return (
+    <div data-testid="bill-form">
+      <DetailLayout
+        main={
+          <div className="space-y-3">
+            {info}
+            {lines}
           </div>
-        )}
-
-        <button type="button" className="nh-btn nh-btn-primary w-full justify-center" disabled={dangGui} onClick={gui}>
-          {dangGui ? "Đang lưu…" : "Lưu phiếu (Nháp)"}
-        </button>
-
-        <Link href={`/${business}/inventory/bill`} className="nh-btn w-full justify-center">
-          Huỷ
-        </Link>
-      </aside>
+        }
+        rail={rail}
+      />
     </div>
   );
 }

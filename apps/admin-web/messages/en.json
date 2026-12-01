@@ -124,6 +124,114 @@
         "deleteTitle": "Delete filter?",
         "deleteDescription": "The filter “{name}” will be removed from this device."
       }
+    },
+    "inventoryBillNew": {
+      "page": {
+        "breadcrumbList": "Stock Documents",
+        "breadcrumbCurrent": "New Document",
+        "heading": "New stock document"
+      },
+      "loadError": {
+        "title": "Could not load warehouses",
+        "description": "Check the API host and the eCommerce.Inventory permission, then try again.",
+        "retry": "Retry"
+      },
+      "empty": {
+        "title": "No warehouses yet",
+        "description": "A stock document must belong to an active warehouse. Create a warehouse first (API {api}), then come back to this screen."
+      },
+      "info": {
+        "title": "Document information",
+        "draftHint": "Save ⇒ the document stays Draft (stock unchanged)",
+        "kind": "Transaction type",
+        "number": "Document number",
+        "date": "Document date",
+        "warehouseSource": "Source warehouse",
+        "warehouse": "Warehouse",
+        "warehouseTarget": "Destination warehouse",
+        "warehousePlaceholder": "— select warehouse —",
+        "warehouseTargetPlaceholder": "— select destination warehouse —",
+        "warehouseInactive": "(inactive)",
+        "party": "Party",
+        "partyNotApplicable": " (not applicable)",
+        "partySupplier": "Supplier",
+        "partyCustomer": "Customer",
+        "partyOther": "Other",
+        "note": "Note",
+        "notePlaceholder": "e.g. November stock receipt…"
+      },
+      "picker": {
+        "aria": "Search products",
+        "placeholder": "Search products (name / code / SKU)…",
+        "clear": "Clear product",
+        "empty": "No product with a matching SKU",
+        "loading": "Searching…",
+        "error": "Could not reach the API"
+      },
+      "lines": {
+        "title": "Items ({count} rows)",
+        "hint": "Quantities accept up to 3 decimals; money rounds to 2 decimals per row before summing (D-37). When Serial/IMEI is filled, the serial count must equal the quantity (otherwise the API returns eCommerce:Inventory:0029).",
+        "skuPlaceholder": "SKU",
+        "serialPlaceholder": "comma separated",
+        "columns": {
+          "sku": "SKU",
+          "quantity": "Quantity",
+          "unitPrice": "Unit price",
+          "vatPercent": "VAT %",
+          "amount": "Amount",
+          "serial": "Serial / IMEI"
+        },
+        "grid": {
+          "caption": "Stock document item lines",
+          "rowNumber": "Row",
+          "actions": "Actions",
+          "addRow": "+ Add row",
+          "deleteRow": "Delete row {row}",
+          "cell": "{column} row {row}",
+          "cellInvalid": "Invalid value",
+          "totalRow": "Total",
+          "minRowsHint": "At least {min} row required",
+          "loading": "Loading…",
+          "error": "Could not load the item lines",
+          "retry": "Retry"
+        }
+      },
+      "summary": {
+        "title": "Summary",
+        "kind": "Type",
+        "direction": "Direction",
+        "noDirection": "No direction (stocktake)",
+        "validLines": "Valid rows",
+        "totalQuantity": "Total quantity",
+        "discount": "Discount (VND)",
+        "discountPlaceholder": "0",
+        "paid": "Paid (VND)",
+        "paidPlaceholder": "—",
+        "merchandise": "Merchandise total",
+        "vat": "VAT",
+        "payment": "Payment",
+        "note": "Projected numbers before saving (the server recalculates with the same formula). Rows without a price show — instead of 0; VAT is added only when a row has both %VAT and a unit price (D-37).",
+        "errorCode": "code: {code}",
+        "save": "Save document (Draft)",
+        "saving": "Saving…",
+        "cancel": "Cancel"
+      },
+      "validation": {
+        "chooseWarehouse": "Select a warehouse before saving the document.",
+        "chooseTarget": "A transfer needs a destination warehouse.",
+        "targetSame": "The destination warehouse must differ from the source (same-warehouse transfers are blocked).",
+        "needLine": "At least one row with an SKU is required.",
+        "quantityMin": "Row “{sku}”: quantity must be ≥ 1 (the API accepts up to 3 decimals, e.g. 1,5).",
+        "proxyError": "Could not send the request to the BFF (/api/proxy)."
+      },
+      "money": {
+        "invalidInteger": "Only whole numbers (VND)",
+        "tooLarge": "Amount is too large"
+      },
+      "quantity": {
+        "tooManyDecimals": "At most 3 decimal places",
+        "invalid": "Invalid quantity"
+      }
     }
   },
   "shell": {

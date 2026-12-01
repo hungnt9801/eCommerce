@@ -124,6 +124,114 @@
         "deleteTitle": "Xoá bộ lọc?",
         "deleteDescription": "Bộ lọc «{name}» sẽ bị xoá khỏi máy này."
       }
+    },
+    "inventoryBillNew": {
+      "page": {
+        "breadcrumbList": "Phiếu kho",
+        "breadcrumbCurrent": "Tạo phiếu",
+        "heading": "Tạo phiếu kho"
+      },
+      "loadError": {
+        "title": "Không tải được danh sách kho",
+        "description": "Kiểm tra API host và quyền eCommerce.Inventory rồi thử lại.",
+        "retry": "Thử lại"
+      },
+      "empty": {
+        "title": "Chưa có kho nào",
+        "description": "Phiếu kho phải gắn với một kho đang hoạt động. Tạo kho trước (API {api}), rồi quay lại màn này."
+      },
+      "info": {
+        "title": "Thông tin phiếu",
+        "draftHint": "Lưu ⇒ phiếu ở trạng thái Nháp (chưa đổi tồn kho)",
+        "kind": "Kiểu giao dịch",
+        "number": "Số phiếu",
+        "date": "Ngày phiếu",
+        "warehouseSource": "Kho nguồn",
+        "warehouse": "Kho",
+        "warehouseTarget": "Kho đích",
+        "warehousePlaceholder": "— chọn kho —",
+        "warehouseTargetPlaceholder": "— chọn kho đích —",
+        "warehouseInactive": "(ngừng dùng)",
+        "party": "Đối tượng",
+        "partyNotApplicable": " (không áp dụng)",
+        "partySupplier": "Nhà cung cấp",
+        "partyCustomer": "Khách hàng",
+        "partyOther": "Khác",
+        "note": "Ghi chú",
+        "notePlaceholder": "VD: nhập lô hàng tháng 11…"
+      },
+      "picker": {
+        "aria": "Tìm sản phẩm",
+        "placeholder": "Tìm sản phẩm (tên / mã / SKU)…",
+        "clear": "Bỏ chọn sản phẩm",
+        "empty": "Không thấy sản phẩm có SKU khớp",
+        "loading": "Đang tìm…",
+        "error": "Không gọi được API"
+      },
+      "lines": {
+        "title": "Hàng hoá ({count} dòng)",
+        "hint": "Số lượng nhận tới 3 số lẻ; tiền làm tròn 2 số lẻ theo từng dòng rồi mới cộng (D-37). Nếu khai Serial/IMEI thì số serial phải bằng số lượng (nếu không API trả eCommerce:Inventory:0029).",
+        "skuPlaceholder": "SKU",
+        "serialPlaceholder": "phân tách bằng dấu phẩy",
+        "columns": {
+          "sku": "SKU",
+          "quantity": "Số lượng",
+          "unitPrice": "Đơn giá",
+          "vatPercent": "VAT %",
+          "amount": "Thành tiền",
+          "serial": "Serial / IMEI"
+        },
+        "grid": {
+          "caption": "Các dòng hàng của phiếu",
+          "rowNumber": "Dòng",
+          "actions": "Thao tác",
+          "addRow": "+ Thêm dòng",
+          "deleteRow": "Xoá dòng {row}",
+          "cell": "{column} dòng {row}",
+          "cellInvalid": "Giá trị không hợp lệ",
+          "totalRow": "Tổng",
+          "minRowsHint": "Cần ít nhất {min} dòng",
+          "loading": "Đang tải…",
+          "error": "Không tải được dòng hàng",
+          "retry": "Thử lại"
+        }
+      },
+      "summary": {
+        "title": "Tóm tắt",
+        "kind": "Kiểu",
+        "direction": "Chiều",
+        "noDirection": "Không chiều (kiểm kê)",
+        "validLines": "Dòng hợp lệ",
+        "totalQuantity": "Tổng số lượng",
+        "discount": "Chiết khấu (đ)",
+        "discountPlaceholder": "0",
+        "paid": "Đã trả (đ)",
+        "paidPlaceholder": "—",
+        "merchandise": "Tổng tiền hàng",
+        "vat": "VAT",
+        "payment": "Thanh toán",
+        "note": "Số dự phóng trước khi lưu (server tính lại bằng cùng công thức). Dòng chưa khai giá ⇒ tổng hiện — chứ không phải 0; VAT chỉ cộng khi dòng có %VAT và đơn giá (D-37).",
+        "errorCode": "mã: {code}",
+        "save": "Lưu phiếu (Nháp)",
+        "saving": "Đang lưu…",
+        "cancel": "Huỷ"
+      },
+      "validation": {
+        "chooseWarehouse": "Chọn kho trước khi lưu phiếu.",
+        "chooseTarget": "Chuyển kho phải chọn kho đích.",
+        "targetSame": "Kho đích phải KHÁC kho nguồn (chuyển kho cùng kho bị chặn).",
+        "needLine": "Cần ít nhất một dòng có SKU.",
+        "quantityMin": "Dòng “{sku}”: số lượng phải ≥ 1 (API nhận tối đa 3 số lẻ, ví dụ 1,5).",
+        "proxyError": "Không gửi được yêu cầu tới BFF (/api/proxy)."
+      },
+      "money": {
+        "invalidInteger": "Chỉ nhập số nguyên (VND)",
+        "tooLarge": "Số tiền quá lớn"
+      },
+      "quantity": {
+        "tooManyDecimals": "Tối đa 3 chữ số thập phân",
+        "invalid": "Số lượng không hợp lệ"
+      }
     }
   },
   "shell": {
