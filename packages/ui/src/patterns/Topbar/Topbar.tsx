@@ -69,6 +69,8 @@ export const Topbar = forwardRef<HTMLElement, TopbarProps>(function Topbar(
   { brand, businessSwitcher, search, userMenu, labels, className, ...rest },
   ref
 ) {
+  const searchHotkey = search?.hotkey ?? ["Ctrl", "K"];
+
   return (
     <header ref={ref} className={cn("ui-topbar", className)} {...rest}>
       <div className="ui-topbar__left">
@@ -88,7 +90,13 @@ export const Topbar = forwardRef<HTMLElement, TopbarProps>(function Topbar(
         <button
           type="button"
           className="ui-topbar__search"
-          aria-label={search.label}
+          /*
+            WCAG 2.5.3 (`label-content-name-mismatch`): the visible text is the
+            label **plus** the rendered hotkey chip ("Ctrl + K"), so the
+            accessible name must contain both. The chip itself is decorative;
+            `aria-keyshortcuts` still exposes the real shortcut to AT.
+          */
+          aria-label={`${search.label} ${searchHotkey.join(" + ")}`}
           aria-keyshortcuts={search.shortcut ?? "Control+K"}
           onClick={search.onOpen}
         >
@@ -96,10 +104,7 @@ export const Topbar = forwardRef<HTMLElement, TopbarProps>(function Topbar(
             <SearchIcon />
           </span>
           <span className="ui-topbar__search-label">{search.label}</span>
-          <Kbd
-            keys={search.hotkey ?? ["Ctrl", "K"]}
-            className="ui-topbar__search-kbd"
-          />
+          <Kbd keys={searchHotkey} className="ui-topbar__search-kbd" />
         </button>
       ) : null}
 

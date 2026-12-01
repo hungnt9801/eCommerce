@@ -37,6 +37,14 @@
   border-radius: var(--radius-full);
 }
 
+/*
+ * Initials are generated content so they stay visually identical but are not
+ * part of the trigger's rendered text (WCAG 2.5.3, `label-content-name-mismatch`).
+ */
+.ui-user-menu__avatar::before {
+  content: attr(data-initials);
+}
+
 .ui-user-menu__name {
   overflow: hidden;
   font-size: var(--font-size-sm);

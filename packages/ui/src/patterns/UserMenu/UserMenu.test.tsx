@@ -17,6 +17,10 @@ const labels: UserMenuLabels = {
   dark: "Tối",
 };
 
+// WCAG 2.5.3: the trigger's visible text is the user's name, so the accessible
+// name must contain it (label composed from `labels.aria` + `name`).
+const triggerName = `${labels.aria}: Nguyễn Văn A`;
+
 function renderMenu(overrides: Partial<UserMenuProps> = {}) {
   return render(
     <UserMenu
@@ -42,17 +46,34 @@ describe("UserMenu", () => {
     const user = userEvent.setup();
     const { unmount } = renderMenu({ avatarText: undefined });
 
-    const trigger = screen.getByRole("button", { name: labels.aria });
+    const trigger = screen.getByRole("button", { name: triggerName });
     expect(trigger.getAttribute("aria-haspopup")).toBe("menu");
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
-    expect(trigger.textContent).toContain("?");
+    // Initials are generated content (`data-initials`), not a text node — see
+    // the avatar fix for WCAG 2.5.3; the fallback glyph is “?”.
+    const avatar = trigger.querySelector(".ui-user-menu__avatar");
+    expect(avatar?.getAttribute("data-initials")).toBe("?");
+    expect(avatar?.getAttribute("aria-hidden")).toBe("true");
     expect(trigger.textContent).toContain("Nguyễn Văn A");
+    // Label-in-name invariant: all visible text (the user name) must appear in
+    // the accessible name, and the initials must not leak into visible text.
+    const visible = (trigger.textContent ?? "").replace(/\s/g, "");
+    const name = (trigger.getAttribute("aria-label") ?? "").replace(/\s/g, "");
+    expect(visible).toBe("NguyễnVănA");
+    expect(name).toContain(visible);
 
     await user.click(trigger);
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
     expect(await screen.findByRole("menu")).toBeTruthy();
 
     unmount();
+  });
+
+  it("falls back to the plain label as accessible name when no name is given", () => {
+    renderMenu({ name: undefined });
+
+    const trigger = screen.getByRole("button", { name: labels.aria });
+    expect(trigger.getAttribute("aria-label")).toBe(labels.aria);
   });
 
   it("closed menu occupies no menu pixels", () => {
@@ -65,7 +86,7 @@ describe("UserMenu", () => {
     const user = userEvent.setup();
     renderMenu();
 
-    await user.click(screen.getByRole("button", { name: labels.aria }));
+    await user.click(screen.getByRole("button", { name: triggerName }));
     await screen.findByRole("menu");
 
     expect(screen.getByText(labels.density)).toBeTruthy();
@@ -100,7 +121,7 @@ describe("UserMenu", () => {
     const onDensityChange = vi.fn();
     renderMenu({ onDensityChange });
 
-    await user.click(screen.getByRole("button", { name: labels.aria }));
+    await user.click(screen.getByRole("button", { name: triggerName }));
     await screen.findByRole("menu");
 
     await user.click(screen.getByRole("menuitemradio", { name: "Compact" }));
@@ -114,7 +135,7 @@ describe("UserMenu", () => {
     const onThemeChange = vi.fn();
     renderMenu({ themeEnabled: false, onThemeChange });
 
-    await user.click(screen.getByRole("button", { name: labels.aria }));
+    await user.click(screen.getByRole("button", { name: triggerName }));
     await screen.findByRole("menu");
 
     await user.click(screen.getByRole("menuitemradio", { name: "Tối" }));
@@ -128,7 +149,7 @@ describe("UserMenu", () => {
     const onThemeChange = vi.fn();
     renderMenu({ themeEnabled: true, onThemeChange });
 
-    await user.click(screen.getByRole("button", { name: labels.aria }));
+    await user.click(screen.getByRole("button", { name: triggerName }));
     await screen.findByRole("menu");
 
     await user.click(screen.getByRole("menuitemradio", { name: "Tối" }));
@@ -141,7 +162,7 @@ describe("UserMenu", () => {
     const user = userEvent.setup();
     renderMenu({ languageSlot: <span>VI / EN</span> });
 
-    await user.click(screen.getByRole("button", { name: labels.aria }));
+    await user.click(screen.getByRole("button", { name: triggerName }));
     await screen.findByRole("menu");
 
     expect(screen.getByText(labels.language)).toBeTruthy();
@@ -171,7 +192,7 @@ describe("UserMenu", () => {
         </div>
       );
 
-      await user.click(screen.getByRole("button", { name: labels.aria }));
+      await user.click(screen.getByRole("button", { name: triggerName }));
       const menu = await screen.findByRole("menu");
       expect(await axe(menu)).toHaveNoViolations();
       view.unmount();

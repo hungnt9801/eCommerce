@@ -147,11 +147,24 @@ export function UserMenu({
             variant="ghost"
             size="sm"
             className="ui-user-menu__trigger ui-btn"
-            aria-label={labels.aria}
+            /*
+              WCAG 2.5.3: the visible text is the user's name, so the
+              accessible name must contain it. `labels.aria` alone (“Menu
+              người dùng”) does not.
+            */
+            aria-label={name ? `${labels.aria}: ${name}` : labels.aria}
           >
-            <span className="ui-user-menu__avatar" aria-hidden="true">
-              {avatarText ?? "?"}
-            </span>
+            {/*
+              Initials are rendered as generated content (`data-initials`), not
+              a text node: a text node would concatenate with the user name in
+              the trigger's visible text ("NANguyễn Văn A") and break WCAG 2.5.3
+              even when the accessible name contains the name.
+            */}
+            <span
+              className="ui-user-menu__avatar"
+              aria-hidden="true"
+              data-initials={avatarText ?? "?"}
+            />
             {name ? <span className="ui-user-menu__name">{name}</span> : null}
             <span className="ui-user-menu__caret" aria-hidden="true">
               <CaretIcon />

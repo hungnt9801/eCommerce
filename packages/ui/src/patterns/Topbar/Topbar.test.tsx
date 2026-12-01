@@ -33,11 +33,17 @@ describe("Topbar", () => {
     expect(container.querySelector(".ui-topbar__right")?.textContent).toBe("NV");
   });
 
-  it("search trigger has the label as accessible name, Kbd default and shortcut", () => {
+  it("search trigger name contains the visible label and rendered hotkey", () => {
     const { container } = renderTopbar();
 
-    const button = screen.getByRole("button", { name: "Tìm kiếm…" });
+    // WCAG 2.5.3: the visible text is “Tìm kiếm…” + “Ctrl + K”, so the
+    // accessible name must contain the hotkey too; `aria-keyshortcuts` still
+    // exposes the real key binding.
+    const button = screen.getByRole("button", {
+      name: "Tìm kiếm… Ctrl + K",
+    });
     expect(button.getAttribute("type")).toBe("button");
+    expect(button.getAttribute("aria-label")).toBe("Tìm kiếm… Ctrl + K");
     expect(button.getAttribute("aria-keyshortcuts")).toBe("Control+K");
 
     // Kbd renders both keys plus the “+” separator.
@@ -45,6 +51,13 @@ describe("Topbar", () => {
     expect(kbd).not.toBeNull();
     expect(kbd?.textContent?.replace(/\s/g, "")).toBe("Ctrl+K");
     expect(container.querySelector(".ui-topbar__search-icon svg")).not.toBeNull();
+
+    // Label-in-name invariant (the rule axe enforces on real routes): every
+    // visible character must appear in the accessible name.
+    const visible = (button.textContent ?? "").replace(/\s/g, "");
+    const name = (button.getAttribute("aria-label") ?? "").replace(/\s/g, "");
+    expect(visible.length).toBeGreaterThan(0);
+    expect(name).toContain(visible);
   });
 
   it("search trigger calls onOpen and honours custom hotkey/shortcut", async () => {
@@ -61,8 +74,9 @@ describe("Topbar", () => {
       />
     );
 
-    const button = screen.getByRole("button", { name: "Tìm kiếm" });
+    const button = screen.getByRole("button", { name: "Tìm kiếm ⌘ + K" });
     expect(button.getAttribute("aria-keyshortcuts")).toBe("Meta+K");
+    expect(button.getAttribute("aria-label")).toBe("Tìm kiếm ⌘ + K");
     expect(button.textContent?.replace(/\s/g, "")).toContain("⌘+K");
 
     await user.click(button);
