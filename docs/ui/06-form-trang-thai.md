@@ -414,7 +414,9 @@ Hiện trạng: `apps/admin-web/app/globals.css` (`.nh-*`), các form đã đọ
 #### 3.2.2 `FormItem`
 
 - **Giải phẫu:** `useController({ control, name })` (hoặc `useFormState` cho lỗi) → render `FormField` primitive (`04` §3.2.9) với
-  `label`, `hint`, `error`, `required`; `children` là **hàm** nhận `field` để bên gọi gắn vào control cụ thể:
+  `label`, `hint`, `error`, `required`; `children` là **hàm** nhận `field` để bên gọi gắn vào control cụ thể. Component gọi
+  `useFormContext()` **phải** nằm trong `FormProvider` (nhánh (b) đã bọc sẵn), nên nhánh (b) render các `FormItem` qua **component con**
+  đọc `control` từ context:
   ```tsx
   <FormItem name="unitPrice" label={t("unitPrice")} control={form.control} required>
     {(field) => (
@@ -1107,39 +1109,50 @@ const schema = z.object({
   quantity: z.string().refine((v) => v === "" || /^\d+(\.\d{1,3})?$/.test(v), t("form.tooManyDecimals")),
 });
 
+// Nhánh (b): `FormItem` bắt buộc `control` (BR-37) ⇒ các ô nằm trong component con
+// đọc `control` qua `useFormContext()`; component này phải render bên trong `FormProvider`.
+function ProductFields() {
+  const { control } = useFormContext<z.input<typeof schema>>();
+  return (
+    <>
+      <FormItem name="code" label={t("product.code")} control={control} required>
+        {(field) => <Input {...field} />}
+      </FormItem>
+      <FormItem name="unitPrice" label={t("product.unitPrice")} control={control}>
+        {(field) => (
+          <MoneyInput
+            value={field.value}
+            onValueChange={(v) => field.onChange(v)}
+            onBlur={field.onBlur}
+            name={field.name}
+            id={field.id}
+            invalid={field["aria-invalid"]}
+            ref={field.ref}
+            locale={locale}
+          />
+        )}
+      </FormItem>
+      <FormItem name="quantity" label={t("product.quantity")} control={control}>
+        {(field) => (
+          <QuantityInput
+            value={field.value}
+            onValueChange={(v) => field.onChange(v)}
+            onBlur={field.onBlur}
+            name={field.name}
+            id={field.id}
+            invalid={field["aria-invalid"]}
+            ref={field.ref}
+            locale={locale}
+            unitLabel="kg"
+          />
+        )}
+      </FormItem>
+    </>
+  );
+}
+
 <Form schema={schema} defaultValues={{ code: "", unitPrice: "", quantity: "" }} onValid={luu} labels={formLabels}>
-  <FormItem name="code" label={t("product.code")} required>
-    {(field) => <Input {...field} />}
-  </FormItem>
-  <FormItem name="unitPrice" label={t("product.unitPrice")}>
-    {(field) => (
-      <MoneyInput
-        value={field.value}
-        onValueChange={(v) => field.onChange(v)}
-        onBlur={field.onBlur}
-        name={field.name}
-        id={field.id}
-        invalid={field["aria-invalid"]}
-        ref={field.ref}
-        locale={locale}
-      />
-    )}
-  </FormItem>
-  <FormItem name="quantity" label={t("product.quantity")}>
-    {(field) => (
-      <QuantityInput
-        value={field.value}
-        onValueChange={(v) => field.onChange(v)}
-        onBlur={field.onBlur}
-        name={field.name}
-        id={field.id}
-        invalid={field["aria-invalid"]}
-        ref={field.ref}
-        locale={locale}
-        unitLabel="kg"
-      />
-    )}
-  </FormItem>
+  <ProductFields />
 </Form>
 ```
 
