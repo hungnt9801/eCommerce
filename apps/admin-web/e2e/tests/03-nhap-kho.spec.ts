@@ -35,8 +35,12 @@ test.describe("③ Nhập kho", () => {
     // text các `<option>`**, và `exact: true` không bao giờ khớp. Địa chỉ đúng là **ARIA name** của combobox.
     await page.getByRole("combobox", { name: "Kho", exact: true }).selectOption(kho.id);
 
+    // D-367: ProductPicker nay là `Combobox` (cmdk trong Popover) — MỞ trigger trước (tên truy cập =
+    // `common.inventoryBillNew.picker.aria`), gõ trong popover (ô tìm), rồi chọn kết quả `role="option"`
+    // (kết quả không còn là `button`). Giữ nguyên mọi kiểm phía dưới.
+    await page.getByRole("button", { name: "Tìm sản phẩm" }).click();
     await page.getByPlaceholder("Tìm sản phẩm (tên / mã / SKU)…").fill(sp.sku);
-    await page.getByRole("button", { name: new RegExp(sp.name) }).first().click();
+    await page.getByRole("option", { name: new RegExp(sp.name) }).first().click();
 
     const dongHang = page.locator("tbody tr").filter({ hasText: sp.name }).first();
     const oNhap = dongHang.locator("input");

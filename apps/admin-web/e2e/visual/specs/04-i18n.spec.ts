@@ -149,7 +149,7 @@ test.describe("en", () => {
     // BR-02 + BR-01: lang đổi theo cookie, route KHÔNG đổi.
     await expect(page.locator("html")).toHaveAttribute("lang", LOCALE_EN);
     // Nội dung THẬT tiếng Anh (dashboard.title + dashboard.revenue7d).
-    await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Overview", level: 1 })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Revenue (7 Days)" })).toBeVisible();
     // Nhãn KPI (dashboard.card.*) + menu (menu.item.*) — nằm trong vùng bị mask ảnh nhưng vẫn kiểm được ở DOM,
     // bảo đảm ca không "rỗng" ở phần KPI/menu (ảnh chỉ che GIÁ TRỊ, không che việc chuỗi đã dịch đúng).

@@ -36,7 +36,7 @@ const CAS: Ca[] = [
     ten: "#3 dashboard — 4 KPI + biểu đồ 7 ngày",
     url: duong(""),
     kiem: async (page) => {
-      await expect(page.getByRole("heading", { name: "Tổng quan" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Tổng quan", level: 1 })).toBeVisible();
       await expect(page.getByRole("heading", { name: "Doanh thu 7 ngày" })).toBeVisible();
     },
     // KPI + biểu đồ + mốc ngày phụ thuộc dữ liệu/read-model: che GIÁ TRỊ, giữ nhãn + khung thẻ.
@@ -134,7 +134,7 @@ const CAS: Ca[] = [
     ten: "#16 customer/list — DS khách + 5 tab",
     url: duong("/customer/list"),
     kiem: async (page) => {
-      await expect(page.getByRole("heading", { name: "Khách hàng" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Khách hàng", level: 1 })).toBeVisible();
     },
   },
   {
@@ -179,7 +179,7 @@ const CAS: Ca[] = [
     ten: "#21 promotion — DS khuyến mãi",
     url: duong("/promotion"),
     kiem: async (page) => {
-      await expect(page.getByRole("heading", { name: "Khuyến mãi" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Khuyến mãi", level: 1 })).toBeVisible();
     },
     // D-338 (đo 2 lượt): bảng `nh-table` auto-layout — bề rộng cột co theo nội dung `tbody` (DB dev trôi)
     // ⇒ nhãn header dịch. `maskChung` chỉ che `tbody`; mask `thead`. Gỡ khi DB tất định (`U42-4`/`U51-4`).

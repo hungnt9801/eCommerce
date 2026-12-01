@@ -18,7 +18,7 @@ export async function dangNhap(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Đăng nhập" }).click();
 
   await expect(page).toHaveURL(new RegExp(`/${BUSINESS}$`), { timeout: 30_000 });
-  await expect(page.getByRole("heading", { name: "Tổng quan" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tổng quan", level: 1 })).toBeVisible();
 }
 
 /** Hôm nay theo **giờ kinh doanh Việt Nam** (`D-47` ④) — cùng công thức `todayVn()` của app. */

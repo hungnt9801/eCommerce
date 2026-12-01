@@ -25,7 +25,7 @@ test.describe("① Đăng nhập", () => {
     await page.getByRole("button", { name: "Đăng nhập" }).click();
 
     await expect(page).toHaveURL(new RegExp(`/${BUSINESS}$`));
-    await expect(page.getByRole("heading", { name: "Tổng quan" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Tổng quan", level: 1 })).toBeVisible();
 
     for (const nhan of ["Doanh thu hôm nay", "Hoá đơn bán lẻ", "Đơn hàng", "Tồn khả dụng"]) {
       // 📌 `.first()`: cùng chữ này còn ở **menu trái** ("Hoá đơn bán lẻ", "Đơn hàng", "Tồn kho") — tìm

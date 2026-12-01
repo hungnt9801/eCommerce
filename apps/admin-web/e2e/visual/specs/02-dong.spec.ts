@@ -98,7 +98,7 @@ test("#10 inventory/bill/[id] — chi tiết phiếu kho (đã ghi sổ)", async
       // (giữ chrome/nút ngoài các vùng này) — F-02 P2 chấp nhận.
       page.locator("main .flex.items-center.gap-2").first(),
       page.locator("main .flex.items-center.gap-3").first(),
-      page.locator("main .nh-card"),
+      page.locator("main .ui-card"),
       page.locator("main table"),
       page.locator("main section", { hasText: "Tồn kho hiện tại" }),
       ...maskChuoi(page, [phieu.number, `PN-${fixture.runId}`, `${fixture.warehouse.code} — ${fixture.warehouse.name}`]),
