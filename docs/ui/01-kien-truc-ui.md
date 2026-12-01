@@ -87,7 +87,7 @@ domain → pattern → primitive → token
 |---|---|---|---|---|---|
 | **T0 Token** | biến màu ngữ nghĩa, thang chữ, khoảng cách 4px, bo góc, bóng, z-index, chuyển động; `[data-theme=dark]`, `[data-density=compact]` | — (CSS thuần) | import React; chứa từ nghiệp vụ; hex **ngoài** tệp token | `app/globals.css:8-29` (`:root`); `:40` `font-size:14px` | `packages/ui/src/tokens/*.css`, xuất qua `@ecommerce/ui/tokens.css` |
 | **T1 Primitive** | hạt cơ bản có a11y: Button, Input, Select, Combobox, Checkbox, Switch, Badge, Tabs, Tooltip, Popover, DropdownMenu, Dialog, AlertDialog, Drawer, Toast, Skeleton, Spinner, DatePicker | T0 + `react` + Radix + `cmdk` (Combobox) | biết nghiệp vụ ("Đơn hàng", "Tồn"), gọi API, import `@/lib/*` hay `schema.d.ts`, tự đặt màu hex | `.nh-btn` (`app/globals.css:45-62`), `.nh-input` (`:74-88`), hình dạng badge (`components/inventory/Badges.tsx:35-66`) | `packages/ui/src/primitives/` (WP-44) |
-| **T2 Pattern** | cấu trúc ghép được: DataTable, FilterBar, PageTabs, Pagination, BulkActionBar, ColumnChooser, FormField/MoneyInput/QuantityInput, EmptyState/ErrorState, AppShell khung, Chart | T0 + T1 + lib headless (TanStack…) | gọi API; đọc cookie/token; **đọc URL** (`searchParams`/`nuqs`); **truy cập storage ngoài adapter app truyền** (§13.3); nhãn nghiệp vụ **cứng** (nhận `labels`/`messages` qua props); tự định nghĩa màu | `BillTable` (`components/inventory/BillTable.tsx:57`), `BalancesTable` (`BalancesTable.tsx:14`), `TemplateTable` (`TemplateTable.tsx:24`), `StackedBarChart` (`StackedBarChart.tsx:26`) | `packages/ui/src/patterns/` (WP-45/46/47/49) |
+| **T2 Pattern** | cấu trúc ghép được: DataTable, FilterBar, PageTabs, Pagination, BulkActionBar, ColumnChooser, FormField/MoneyInput/QuantityInput, EmptyState/ErrorState, AppShell khung, Chart | T0 + T1 + lib headless (TanStack, `react-hook-form`…) | gọi API; đọc cookie/token; **đọc URL** (`searchParams`/`nuqs`); **truy cập storage ngoài adapter app truyền** (§13.3); nhãn nghiệp vụ **cứng** (nhận `labels`/`messages` qua props); tự định nghĩa màu; **giữ schema/zod nghiệp vụ** (nhận `schema`/`form` qua props — §14.1) | `BillTable` (`components/inventory/BillTable.tsx:57`), `BalancesTable` (`BalancesTable.tsx:14`), `TemplateTable` (`TemplateTable.tsx:24`), `StackedBarChart` (`StackedBarChart.tsx:26`) | `packages/ui/src/patterns/` (WP-45/46/47/49) |
 | **T3 Domain** | ghép theo nghiệp vụ: `OrderStatusBadge` (5 tông màu), `ProductPicker` (gọi API tìm SP), `PosTerminal`, `BillForm`, `PermissionMatrix`, các form khách/khuyến mại | tất cả tầng trên + `@/lib/*`, `schema.d.ts`, server action | được `packages/ui` import ngược; đặt hex; tự viết lại primitive/pattern đã có | `OrderStatusBadge.tsx:16`, `PosTerminal.tsx:49`, `BillForm.tsx:69` | **ở lại** `apps/admin-web/components/**` (xem AQ4) |
 
 ### 3.3 Ở lại `apps/admin-web` vs lên `packages/ui`
@@ -203,6 +203,7 @@ khác nhau **có chủ đích**: app test logic thuần, gói test tương tác 
 | 7 | `apps/admin-web` định nghĩa lại primitive/pattern đã có trong gói | ❌ | `.nh-btn`/`.nh-input` là **lớp tương thích**, không phải nơi thêm biến thể mới |
 | 8 | `schema.d.ts` | **chỉ đọc** | Sinh bằng `pnpm gen:api`; PR của FE **không** được đổi (`nextjs-admin-rules` F2) |
 | 9 | BFF / token | ❌ trong gói | Chỉ `apps/admin-web/lib/api.ts:32-49` gọi `auth()` + Bearer; gói không đọc cookie/`localStorage` token |
+| 10 | `apps/admin-web/lib/schemas/**` → `packages/ui` | ❌ | Schema Zod thuộc **app** (§14.1); gói chỉ nhận `schema`/`form` qua props, không import `@/lib/schemas` |
 
 ### 5.2 `use client` và server component
 
@@ -564,9 +565,9 @@ Nguyên tắc: mỗi WP chỉ đổi **lớp trình bày**; màn chưa tới lư
 | `nuqs` | **`2.10.3`** (đề xuất) — `D-329` ghi "**chờ `U45-1`**"; `decider` chốt bằng `D-xx` của `U45-1`; nếu chốt, **cài ở `WP-47`** (§13.7) | state lọc/tab/page trên URL | T2 (app dùng) | chưa | ~6 KB (ước lượng) | `searchParams` + `<form method=get>` như hiện tại |
 | `next-intl` | **`4.16.2`** — đã ghi ở `D-329` (đo 28/11/2026); N129 đo lại khớp; peer `next ^12–^16` + `react ^19` khớp `next 15.5.28` / `react 19.3.1` (§10.1) | i18n `vi`/`en`, **không** tiền tố URL (cookie `NEXT_LOCALE`, §6.4) | nền | chưa cài (`apps/admin-web/package.json:14-22` không có) | ~12 KB (client ~4 KB, `D-329`) | gỡ provider + `i18n/request.ts` + wrapper `next.config.ts`, quay lại chuỗi hằng (như hiện tại) |
 | `dayjs` | **`1.11.23`** — đã ghi ở `D-329`; N129 đo lại: unpacked **~666 KB** | tính khoảng ngày/giờ phía client | lib | chưa cài | gzip runtime ~3 KB + locale ~1 KB | `Intl`/`Date` như hiện tại; **chưa cần ở WP-43** (0 bên dùng — mọi hiển thị qua `Intl`) ⇒ `decider` quyết hoãn (UI-43-AQ3; `D-347` AQ3=(a): hoãn ở WP-43) |
-| `react-hook-form` | cần xác minh (npm view) | form lớn | T2 | chưa | ~9 KB (ước lượng) | `useState` + `zod` thuần (như hiện tại) |
-| `zod` | cần xác minh (npm view) | validate dùng chung client/server action | lib | chưa | ~13 KB (ước lượng) | validate tay từng form |
-| `@hookform/resolvers` | cần xác minh (npm view) | cầu nối Zod ↔ RHF | T2 | chưa | ~1 KB | gọi `schema.safeParse` trong `onSubmit` |
+| `react-hook-form` | **`7.92.0`** — đã ghi ở `D-329`; cài ở `U46-2` (`packages/ui/package.json`) | form headless (`Form`/`FormItem`), `useController` gắn lỗi field | T2 | chưa | ~9–12 KB (`D-329`, ước lượng) | `useState` + controlled như hiện trạng (§14.2) |
+| `zod` | **`4.6.7`** — đã ghi ở `D-329`; khai ở `packages/ui/package.json` (`U46-2`); **schema nghiệp vụ ở app** `lib/schemas/**` (§14.1) | schema dùng chung client + server action (validate hai lần, cùng **một** tệp) | lib | chưa | ~13–15 KB (`D-329`, ước lượng) | validate tay từng form |
+| `@hookform/resolvers` | **`7.0.9`** — đã ghi ở `D-329`; cài ở `U46-2` | cầu nối Zod ↔ RHF (`zodResolver`) | T2 | chưa | ~1–2 KB (`D-329`, ước lượng) | gọi `schema.safeParse` trong `onSubmit` |
 | `cmdk` | cần xác minh (npm view) | Combobox/CommandPalette Ctrl+K | T1/T2 | chưa | ~7 KB (ước lượng) | `ProductPicker` hiện tại (thiếu role listbox — A-12) |
 | `sonner` | cần xác minh (npm view) | Toast | T1 | chưa | ~5 KB (ước lượng) | khối `role=alert` tự viết (như hiện tại) |
 | `react-day-picker` | cần xác minh (npm view) | DatePicker/khoảng ngày | T1 | chưa | ~10 KB (ước lượng) | `<input type="date">` |
@@ -641,6 +642,10 @@ DOCREV `DOC-OK` (`ui-pipeline` §1.4), trừ câu đụng cam kết ảnh/biên 
 
 `UI-45-AQ1…AQ3` là câu **của `U45-1`** (N144); AQ3 là đúng dòng `D-xx` mà `D-329` đã hẹn ("`nuqs 2.10.3` — chờ `U45-1`").
 Ai giải (app hay gói) ở AQ1/AQ2 **không** chặn `U45-2`: `ds` dựng pattern theo hợp đồng ở §13.3/§13.7 mà không cần biết kết quả.
+
+`UI-46-AQ1/AQ3/AQ4` (của [06-form-trang-thai.md](06-form-trang-thai.md) §8) do **§14** chốt: (a) schema ở app · (a)+(c) gói giữ hàm chuẩn
+hoá lỗi **thuần**, app nối HTTP/server action · (a) `parseFile`/`validateRows` do app cấp. `UI-46-AQ2` (dấu tiền `vi`) **vẫn mở**: `D-347` Q1
+giữ dấu chấm; đổi sang dấu phẩy là quyết định **ảnh** của người ⇒ `decider`/người chốt, không tự làm ở `WP-46`.
 
 Ghi chú: Q4 (đếm `lib/menu.ts`) và Q5 (cao tab/nút chưa đo) của `00-kiem-ke.md` §8 **không** chạm ranh giới — đã có khuyến nghị
 trong tệp đó, không lặp ở đây.
@@ -866,3 +871,213 @@ storage?: UiStorage;         // bỏ trống ⇒ window.localStorage khi chạy 
 `#6` còn hiệu lực, xử lý ở `WP-47`.
 
 Ghi chú: `UI-45-Q1/Q2/Q3/Q6` của `05` §8 vẫn mở — mục này **dùng** đề xuất (a)/(a)/(a)/nạp-động của chúng và **không** lặp câu.
+
+---
+
+## §14. Luồng dữ liệu form/trạng thái — `WP-46` (bổ sung N149)
+
+> **Phạm vi.** [06-form-trang-thai.md](06-form-trang-thai.md) sở hữu **hình dạng + hợp đồng hiển thị** của 22 thành phần form/trạng thái
+> (38 BR); §8 của tệp đó giao `arch` các câu `UI-46-AQ1/AQ3/AQ4`. Mục này chốt *schema ở đâu · RHF ở đâu · state submit đi qua đâu ·
+> gói nào được biết gì · đường lùi*; **không** chốt bản ghim gói (`D-329` đã ghim 3 gói; `decider` không ghim lại) và **không** chốt
+> dấu tiền `vi` (`UI-46-AQ2` — việc ảnh của người). Mọi số gzip là **ước lượng `D-329`, chưa đo trên route** — ghi rõ "ước lượng".
+> Dẫn chứng là code **đang có** (đo 01/12/2026); `WP-46` **0 tệp `apps/admin-web`** (BR-34), nên các hợp đồng dưới đây có hiệu lực
+> từ `WP-47` — trừ phần dựng trong `packages/ui` ở `U46-2`/`U46-2b`.
+
+### 14.1 Schema Zod ở đâu — `UI-46-AQ1`
+
+| Phương án | Đánh giá | Kết luận |
+|---|---|---|
+| (a) **`apps/admin-web/lib/schemas/**`** — mỗi module một tệp; client wrapper **và** server action import **cùng** tệp | 0 gói mới; server action sống cùng app nên re-validate được; `packages/ui` vẫn 0 nghiệp vụ | **CHỌN** |
+| (b) `packages/contracts` mới | Chỉ đáng khi có **bên dùng ngoài app** (app thứ hai, BE/Node dùng chung) **hoặc** xuất bản cho đối tác — hiện **0** bên; thêm gói + `exports` + build + `pnpm-lock` | **Hoãn**; mở bằng `D-xx` riêng khi có bên gọi thật |
+| (c) `packages/ui` | Schema là **nghiệp vụ** (trường, quy tắc, message key) ⇒ phá T2 (§3.2 "nhãn nghiệp vụ cứng" bị cấm) | **Loại** |
+
+**Chủ sở hữu và thời điểm:**
+
+| Việc | Chủ | Ở đâu / khi nào |
+|---|---|---|
+| Schema nghiệp vụ (shape trường, ràng buộc, message key) | **app** | `apps/admin-web/lib/schemas/<module>.ts` — **tạo ở `WP-47`** (màn đầu tiên chuyển form), **không** ở `WP-46` (BR-34) |
+| Re-validate ở server action | **app** | cùng tệp schema; **không** chép sang `packages/ui` |
+| Component nhận schema | **`packages/ui`** | `Form` nhận `schema?: z.ZodType<T>` hoặc `form?: UseFormReturn<T>` qua **props**; `FormItem` nhận `control` |
+| Khai báo gói | **`packages/ui/package.json`** | `zod 4.6.7` + `react-hook-form 7.92.0` + `@hookform/resolvers 7.0.9` (3 dòng, đúng BR-38); app khai `zod` ở `WP-47` khi bắt đầu import schema |
+| Schema mẫu cho story/test `WP-46` | **`packages/ui`** | khai **inline** trong `*.stories.tsx`/`*.test.tsx` của pattern (story/test được chứa chuỗi Việt — 06 §3.1); **không** export, **không** là schema nghiệp vụ |
+
+**Hệ quả cho `U46-2b`:** gói **chỉ nhận `schema` qua props**, không biết đường dẫn tệp schema, không import `@/lib/schemas` (§5.1 hàng 10).
+`Form` gắn `zodResolver(schema)`; nếu caller truyền `form` (Wizard — 06 BR-28) thì resolver do app cấu hình trong `useForm`. Một schema
+được dùng **hai lần** (client + server) bằng **cùng import** — không có bản sao thứ hai (rủi ro R17 §14.8).
+
+### 14.2 RHF ở đâu — gói T2 dùng trực tiếp, ô nhập vẫn controlled
+
+**Chốt (a): `packages/ui` T2 dùng `react-hook-form` trực tiếp**, không phải pattern thuần controlled.
+
+- `Form` bọc `FormProvider` + `<form noValidate onSubmit={handleSubmit(onValid, onInvalid)}>`; `FormItem` dùng `useController({ control, name })`
+  rồi render-prop `field` xuống control — đúng API 06 §3.2.2/§6.1. `Form`/`FormItem` bắt đầu `"use client"` (hook) — §5.2.
+- **Vì sao (a), không (b) pattern chỉ controlled:** (b) buộc **mỗi** form app tự map `ControllerRenderProps` (`ref`, `onBlur`, `aria-invalid`,
+  `aria-describedby`, `id`) và tự nối `formState.errors` — chính là phần dễ sai a11y/lỗi server nhất, lặp ở `WP-47…WP-50`; RHF là **lib
+  headless** cùng loại TanStack đã được phép ở §3.2, không kéo UI/không đọc URL/không gọi API. 06 §6.1 đã chốt chữ ký `form`/`control`.
+- **Ranh giới trong gói:** chỉ module `patterns/Form/**` import RHF/`@hookform/resolvers/zod`; `MoneyInput`/`QuantityInput`/`Input`… vẫn
+  **controlled** (`value`/`onValueChange`), không import RHF ⇒ dùng được ngoài form (POS, `EditableGrid`).
+- **Pattern KHÔNG được** (đúng §5.1 #3/#4 + 06 §6.6): gọi API/`fetch`; đọc URL (`searchParams`/`nuqs`/`next/navigation`); đặt server action
+  hay `"use server"`; nhãn nghiệp vụ cứng (nhận `labels` — `D-353`); import `@/lib/schemas`, `@ecommerce/api-client`, `next-intl`; tự
+  quyết `mode`/`reValidateMode` ngoài mặc định 06 §3.2.1 (`onSubmit`/`onChange`).
+- **Test:** Vitest `environment: "jsdom"` + Testing Library/user-event + `jest-axe` (sáng/tối) — §4.5; `U46-3` chạy axe.
+- **Bundle:** `import { Form }` kéo RHF + resolver (~10–14 KB ước lượng `D-329`) **chỉ vào route có form**. Barrel hiện là named export theo
+  module (`packages/ui/src/index.ts:1-20`) + `sideEffects: ["**/*.css"]` (`packages/ui/package.json:6-8`) ⇒ phải kiểm tree-shake ở `WP-47`.
+  Nếu đo thấy barrel kéo RHF vào route không dùng form: bật `experimental.optimizePackageImports: ["@ecommerce/ui"]` trong
+  `apps/admin-web/next.config.ts` (cạnh `transpilePackages: ["@ecommerce/ui"]` ở `:11`) — **chỉ đổi cấu hình**, 1 dòng, lùi bằng xoá dòng.
+  **Không** mở subpath export `@ecommerce/ui/forms` ở `WP-46` (bề mặt công khai mới ⇒ cần `D-xx`).
+
+### 14.3 Hợp đồng server action — state submit đi qua đâu
+
+**Kiểu kết quả (app định nghĩa, gói chỉ đọc qua props):**
+
+```ts
+// app (T3) — hợp đồng server action; KHÔNG đặt trong packages/ui vì có "use server"/HTTP
+type FormActionResult =
+  | { ok: true }
+  | {
+      ok: false;
+      fieldErrors?: Record<string, string>; // khoá = `name` của FormItem (vd "unitPrice", "lines.0.quantity")
+      message?: string;                     // lỗi chung, KHÔNG thuộc field
+      code?: string | null;                 // mã ổn định để tra cứu (eCommerce:…)
+    };
+```
+
+**Luồng một chiều (client → action → field):**
+
+1. App client wrapper giữ `useForm({ resolver: zodResolver(schema), mode: "onSubmit", reValidateMode: "onChange" })` (hoặc `Form` tự tạo từ
+   `schema` + `defaultValues`). Giá trị **đang gõ** ở client; **không** có bản sao state ở gói.
+2. Client validate **cùng schema**; fail ⇒ focus ô đầu (06 BR-08), **không** gọi server (fail-fast UX, không phải hàng rào an ninh).
+3. `onValid(values)` → app chuyển giá trị sang body API (`MoneyInput` raw `string` → số/chuỗi thập phân theo hợp đồng API; ngày theo
+   `D-347`; **không** gửi chuỗi có dấu nhóm) rồi `await action(body)`.
+4. Server action (`"use server"`, đặt trong `apps/admin-web/app/**` — từ `WP-47`) `schema.safeParse` **lại**; fail ⇒ trả
+   `{ ok:false, fieldErrors }` từ `issues[].path.join(".")`, **không** ghi; pass ⇒ gọi BFF/API server-side (`lib/api.ts:32-49`) và map lỗi
+   bằng adapter §14.4.
+5. Client nhận kết quả: mỗi `fieldErrors[name]` ⇒ `applyFieldErrors(form, …)` = `form.setError(name, { type:"server", message })`;
+   `message`/`code` (không thuộc field) ⇒ `FormErrorSummary` + `useApiErrorToast`; **không** đưa lỗi field vào Toast (06 §3.2.1);
+   focus ô lỗi đầu (BR-08). Khoá không khớp `name` ⇒ `formErrors` + tóm tắt, **không** nuốt (A6).
+6. Thành công ⇒ app điều hướng/`router.refresh()`/đóng hộp; form reset theo màn. `isSubmitting` chặn gửi lặp (06 BR-10); hàng rào ghi
+   cuối vẫn là idempotency của API (D4) — form **không** tự chế idempotency key.
+7. Action **không ném** exception cho lỗi validate/nghiệp vụ dự kiến (trả `ok:false`); chỉ ném lỗi hạ tầng. Thiếu dữ liệu mà vẫn báo
+   thành công = fail-closed bị phá (A6).
+
+**Hiện trạng (đo 01/12/2026):** chưa có server action nào **gọi API ghi** (`fetch`/BFF/server action ghi dữ liệu nghiệp vụ). Ba server action
+đang có đều không ghi dữ liệu nghiệp vụ: `app/login/page.tsx:16-35` (đăng nhập; form ở `:60`), `components/shell/Topbar.tsx:19-24`
+(`signOut`, `"use server"` ở `:21`), `lib/theme-actions.ts:1` (`setDensityAction`/`setThemeAction` — cookie + `revalidatePath`).
+Các form nghiệp vụ đang `useState` + `fetch` tới BFF proxy: `components/customer/CareForm.tsx:22-64` (`:45`), `SegmentForm.tsx:28-69`
+(`:50`), `promotion/PromotionForm.tsx:24-93` (`:69`), `inventory/BillForm.tsx:69,217,232`, `notification/TemplateForm.tsx:22,49,56`,
+`notification/TemplateVersionEditor.tsx:39,97,104,131,141`. `WP-46` **không** chuyển các tệp này (BR-34); hợp đồng trên là đích của
+`WP-47`, đổi theo **từng màn** — màn chưa chuyển giữ nguyên `fetch` + `docLoiApi`.
+
+### 14.4 Adapter lỗi field — `UI-46-AQ3`
+
+**Chữ ký phần thuần (gói):**
+
+```ts
+// packages/ui/src/lib/api-failure.ts — THUẦN: không fetch, không @/, không schema.d.ts
+type UiApiFailure = {
+  status: number;
+  code: string | null;
+  message: string;                      // lỗi chung (không thuộc field)
+  fieldErrors: Record<string, string>;  // khoá đã chuẩn hoá (point/camel)
+  formErrors: string[];                 // không khớp field nào — KHÔNG nuốt
+};
+function normalizeApiFailure(body: unknown, status: number): UiApiFailure;
+function applyFieldErrors<T>(
+  form: UseFormReturn<T>,
+  failure: UiApiFailure,
+  options?: { fieldMap?: Record<string, string> }, // vd { Code: "code" }
+): void;
+```
+
+| Phần | Ở đâu | Được làm | **Không** |
+|---|---|---|---|
+| Chuẩn hoá **thuần** (không HTTP) | **`packages/ui/src/lib/api-failure.ts`** | `normalizeApiFailure(body, status): UiApiFailure`; `applyFieldErrors(form, failure, { fieldMap? })`; chuẩn hoá khoá field (`Lines[0].Quantity` → `lines.0.quantity`), Pascal→camel từng đoạn | `fetch`, đọc `Response`, `@/`, `schema.d.ts`, `next-intl` |
+| Nối HTTP / server action | **`apps/admin-web/lib/api-error.ts:64`** (`docLoiApi`) + `lib/api.ts:32-49` + wrapper client hiện có | đọc body (kể cả text) → gọi hàm thuần → trả `{ fieldErrors, message, code }` | tự viết **parser thứ hai**; đổi 48 bên gọi trong `WP-46` (đo: `docLoiApi` có 48 caller) |
+| BE | **0 đổi trong `WP-46`** | — | nhận Host đã trả `problem+json` khi chưa có |
+
+**Thứ tự đọc (chép đúng 06 §3.2.4, không trộn):** (1) `body.details` **mảng** `{field,message}` → field; (2) `body.error.validationErrors[].members[i]`
+→ field; (3) `body.errors` object → field; (4) `body.error.message`/`body.message`/`body.title`/`body.error.details` → `message` chung;
+(5) không khớp → `formErrors` (hiện trong tóm tắt, **không** nuốt). `code` lấy `body.error.code` rồi `body.code`.
+
+**Hiện trạng thật (không nhận sai):** `api-error.ts:13-26` khai envelope ABP `{error:{code,message,details,validationErrors:[{message,members}]}}`;
+`:43-46` **gộp** `validationErrors[].message` và **bỏ `members`** ⇒ chưa gắn được lỗi field. `problem+json details[].field` của
+`04-web-admin-nextjs.md` §7 là **hợp đồng đích**, chưa phải dữ liệu đang chạy. Vì vậy `WP-46` dựng **hàm thuần + test fixture cả 3 envelope** trong `packages/ui`;
+**không** sửa `docLoiApi` (48 bên gọi) và **không** đổi BE. Ở `WP-47`, khi chuyển form: `docLoiApi` **uỷ thác** cho `normalizeApiFailure`
+(hoặc trả thêm `fieldErrors`) — **một nguồn**, không giữ hai parser.
+
+**Đường lùi khi BE chuyển sang `problem+json`:** nhánh (1) đã ưu tiên sẵn; nếu BE đổi tên khoá `details`/`field`, sửa **một** hàm trong gói +
+fixture, không đổi component/API; nhánh ABP/ASP.NET tự thành no-op khi body không còn trường đó. Không cần cờ tính năng vì quyết định theo
+**body**, không theo môi trường. Bảo mật: không hiện `detail`/`traceId`/stack; message API hiện nguyên văn, `code` cỡ nhỏ để tra cứu.
+
+### 14.5 `ImportWizard` parse ở đâu — `UI-46-AQ4`
+
+**Chốt (a): parse/validate do app/BFF/BE cấp; gói chỉ trình bày.** `parseFile`, `validateRows`, `onCommit`, `downloadTemplate`,
+`downloadErrors` là **callback qua props** (06 §6.4). Gói đọc `file.name`/`size`/`type` để hiển thị, **không** đọc/parse nội dung tệp,
+không ghi DB, không tự sinh CSV lỗi (06 §3.5.3 cuối).
+
+- (b) thêm `papaparse`/`xlsx` vào gói: **không làm ở `WP-46`** — cần `D-xx` riêng + đo gzip + đường lùi + rủi ro bundle, và sẽ phá
+  BR-38 ("`git diff packages/ui/package.json` chỉ thêm đúng 3 dòng"). Parser đặt **sau** biên BFF/BE cũng đúng `rec-003` all-or-nothing.
+- (c) parse hoàn toàn ở BE là **biến thể của (a)**: app gửi `File` lên BFF, `parseFile` trả shape đã parse; gói **0 đổi**.
+- All-or-nothing do caller quyết (`allOrNothing` mặc định `true`); gói chỉ **disable** `Tiếp` khi còn lỗi dòng.
+- `FileUpload.upload` cũng là callback app cấp (06 §6.4); gói **không** mang uploader (D-329 không có gói upload).
+
+### 14.6 Ngân sách bundle — ràng buộc `D-361`
+
+| Gói | Bản | Gzip ước lượng (`D-329`) | Vào chunk nào |
+|---|---|---|---|
+| `react-hook-form` | `7.92.0` | ~9–12 KB | route import `Form`/`FormItem` |
+| `zod` | `4.6.7` | ~13–15 KB | route import `Form` (qua resolver/schema) hoặc import schema app (`WP-47`) |
+| `@hookform/resolvers` | `7.0.9` | ~1–2 KB | route import `Form` |
+| **Tổng** | — | **~23–29 KB** | **chỉ route có form**, không vào layout/chunk dùng chung |
+
+- **Đơn vị đo của `D-361` (không đổi):** ngưỡng **204 800 byte**/route danh sách; `Do` = tổng byte **gzip mức 9** của **mọi** tệp `.js`
+  thuộc "First Load JS" (chunk route + layout tổ tiên + chunk dùng chung, đọc `app-build-manifest.json` + `build-manifest.json`), không
+  lấy riêng cột `Size`; CI Linux fail-closed, Windows bỏ qua có cảnh báo. 5 route danh sách đã đo **261–265 KB** là **nợ có chủ `WP-47`**.
+- **`WP-46` không đổi route nào** (BR-34/BR-35) ⇒ baseline `D-361` **không được xấu đi**; 23–29 KB chỉ xuất hiện từ `WP-47` ở route
+  **có form** (`/new`, `/sua/[id]` nằm ngoài danh sách 9 khoá của cổng) — route danh sách **không** import form kit.
+- **Cách giữ:** (1) named export theo module + `sideEffects` chỉ CSS; (2) không re-export `ImportWizard`/`TemplateEditor` từ module bị
+  list dùng; (3) không thêm parser/date/rich-text (14.5, 06 §6.6); (4) đo: `pnpm --filter @ecommerce/admin-web build` +
+  `tools/kiem-ngan-sach-bundle.ps1` (`D-361`) **không xấu đi**; (5) Storybook: chunk `ImportWizard`/`TemplateEditor` chỉ tải ở story của
+  chúng (cùng cách đo §13.5 #2).
+- Vượt ngưỡng mà không có `D-xx` ⇒ **đỏ** (`ui-pipeline` D8). Nới ngưỡng/nới `NganSachByte` phải có `D-xx` (`D-361`).
+- Đường lùi: xoá dòng `optimizePackageImports` (§14.2) hoặc gỡ `Form` khỏi route vi phạm — **không** đổi hợp đồng component.
+
+### 14.7 Phụ thuộc & đường lùi
+
+| Gói | Bản | Nguồn | Khai ở | Dùng ở | Đường lùi |
+|---|---|---|---|---|---|
+| `react-hook-form` | **`7.92.0`** | `D-329` | `packages/ui/package.json` (`U46-2`) | `patterns/Form/**` | bỏ `Form`/`FormItem`, app quay lại `useState` + controlled (hiện trạng `CareForm.tsx:22-64`) |
+| `zod` | **`4.6.7`** | `D-329` | `packages/ui/package.json` (`U46-2`); app khai ở `WP-47` khi có `lib/schemas/**` | schema app + `Form` (kiểu/resolver) | validate tay từng form (như hiện trạng) |
+| `@hookform/resolvers` | **`7.0.9`** | `D-329` | `packages/ui/package.json` (`U46-2`) | `Form` | `schema.safeParse` trong `onSubmit` — không cần resolver |
+
+- **Điều kiện trước `pnpm add` (`U46-2`):** ORCH chạy `npm view <pkg> version` **một lần** xác nhận `7.92.0`/`4.6.7`/`7.0.9` tồn tại và
+  khớp peer `react 19.3.1` / `next 15.5.28`; lệch ⇒ `D-xx` (vai `arch` không chạy `npm view`). `D-329` ghi bản do ORCH tra 28/11/2026.
+- **0 gói khác:** parser tệp, thư viện soạn thảo, kéo-thả, uploader, date library — **không** ở `WP-46` (06 §1.3/§6.6); mỗi nhu cầu mở
+  `D-xx` riêng. `@tanstack/react-query` vẫn hoãn (`D-329` AQ6).
+- **0 migration · 0 đổi schema DB · 0 đổi API.** Toàn bộ nằm trong `packages/ui` (WP-46) ⇒ bỏ = xoá tệp + 3 dòng `package.json` + hoàn
+  `pnpm-lock.yaml`; app chưa import nên **không ai bị ảnh hưởng** cho tới `WP-47`. Mỗi WP revert theo nhánh xếp chồng (§11).
+
+### 14.8 Rủi ro riêng (nối tiếp §11)
+
+| # | Rủi ro | Dấu hiệu | Giảm thiểu | Đường lùi |
+|---|---|---|---|---|
+| R17 | Schema client/server lệch (chép hai nơi) | client xanh, server trả lỗi field lạ; hoặc ngược | **một** tệp `lib/schemas/**` được cả hai import (14.1); server re-validate là hàng rào | gộp về một tệp; xoá bản sao |
+| R18 | RHF/Zod lọt vào chunk trang danh sách | `First Load JS` route danh sách tăng sau `U46-2` | module hoá + đo build/`D-361`; `optimizePackageImports` nếu cần | xoá dòng cấu hình / bỏ import |
+| R19 | Khoá lỗi server không khớp `name` RHF | lỗi hiện chung thay vì dưới ô | chuẩn hoá khoá + `fieldMap`; không khớp ⇒ `formErrors` (không nuốt) | thêm `fieldMap` theo màn |
+| R20 | Host trả lỗi nghiệp vụ **HTTP 403** (không 400) | adapter chỉ xét 400 ⇒ mất `code` | đọc **body** bất kể status (như `docLoiApi` hiện tại); fixture 403 trong test | nhánh theo body, không theo status |
+| R21 | Gửi lặp ghi hai lần (mạng chậm/bấm đúp) | 2 bản ghi | `isSubmitting` + idempotency API (D4) | khoá nút theo `formState`; không tự chế key |
+| R22 | `package.json` gói thêm quá 3 dòng (parser/tiện ích) | BR-38 đỏ | review diff `packages/ui/package.json` | parser mở `D-xx` riêng (14.5) |
+
+### 14.9 Lệch phát hiện trong `06-form-trang-thai.md` — chuyển `ux`/ORCH, **arch không sửa `06`**
+
+| # | Chỗ | Vấn đề (lúc phát hiện) | Đề nghị | Trạng thái |
+|---|---|---|---|---|
+| 1 | 06 §1.4 BR-37 (`:307`) vs §6.1 (`:929-930`) | BR-37 ghi "Bắt buộc ở kiểu TS … `Form["schema"]`", nhưng §6.1 nói **một trong** `form`/`schema` — không thể vừa "một trong" vừa "schema bắt buộc" | `arch` đọc là **union có phân biệt**: `form` **hoặc** (`schema` + `defaultValues`); ca type-âm là `<Form />` **thiếu cả hai**. `ux`/ORCH sửa câu BR-37 cho khớp | **Đã đóng** (`ux` vá N149, docrev vòng 1 — BR-37 đã theo union) |
+| 2 | 06 §3.2.2 (`:414-415`) vs §6.1 (`:942`) | §3.2.2 nói `field` gồm thêm `id`, `aria-describedby`, `aria-invalid`; §6.1 gõ kiểu render-prop là `ControllerRenderProps` (không có 3 khoá đó) | `arch` chốt tên `FormItemField = ControllerRenderProps & { id; "aria-describedby"; "aria-invalid" }` dùng ở cả hai; `ux` ghi tên kiểu vào §6.1 | **Đã đóng** (`ux` vá N149 — §6.1 đã có `FormItemField`) |
+| 3 | 06 §1.4 BR-34 (`:299-301`) | Câu mở "WP-46 chỉ thêm tệp trong `packages/ui`" nhưng danh sách cấm **không** nhắc `apps/admin-web/lib/**` ⇒ dễ lách bằng cách sửa `docLoiApi` trong `WP-46` | `arch` đọc BR-34 là **0 tệp `apps/admin-web` (gồm `lib/**`)**; việc sửa `docLoiApi` thuộc `WP-47` (§14.4). `ux`/ORCH thêm `lib/**` vào câu cho rõ | **Đã đóng** (`ux` vá N149 — BR-34 đã ghi `apps/admin-web/lib/**`) |
+
+`#1–#3` **đã đóng** trong bản vá `ux` (N149, docrev vòng 1); giữ dòng để tra lịch sử — **không** áp lại. Vòng docrev 2 **không** cần báo lại.
+
+Ghi chú: `UI-46-AQ1/AQ3/AQ4` **đã chốt ở §14.1/§14.4/§14.5**; `UI-46-AQ2` (dấu tiền `vi`) **không** thuộc `arch` — vẫn mở cho
+`decider`/người (`D-347` Q1 giữ dấu chấm; đổi dấu phẩy ⇒ re-baseline mọi ảnh `vi` có tiền).
+

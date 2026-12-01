@@ -41,7 +41,7 @@ Trạng thái: **✅ có** (đã dựng `WP-44`) · **🗓 lịch** (đã có tr
 | **ExportButton** (CSV BOM `;` / Excel) | P-08, `acc-001` | ➕ (P-08 ghi WP-45) | gộp `U45-1`/`U45-2b` |
 | **Timeline / ActivityLog** | lịch trình đơn (`sal-003`), trạng thái vận đơn (`shp-002`), lịch sử sửa SP, hàng đợi thông báo (A-01), audit | ➕ | gộp `U45-1`/`U45-2b` |
 | **TreeView / TreeSelect** (bàn phím mũi tên, mở/gập, chọn 1/nhiều) | cây danh mục (`cat-002`), cây điều kiện KM (`pro-002`, thay khung của `TreeBuilder`), phạm vi kho | ➕ | gộp `U45-1`/`U45-2b` |
-| FormField, MoneyInput, QuantityInput, BarcodeInput, PhoneInput, DateRange, SelectAsync, EmptyState, ErrorState, Skeleton theo trang, ConfirmDialog, ApiError → Toast | mọi form | 🗓 | `U46-1`, `U46-2` |
+| FormField, **Form**, **FormItem** (bọc FormField), **FormErrorSummary**, **applyFieldErrors**, MoneyInput, QuantityInput, BarcodeInput, PhoneInput, DateRange, SelectAsync, EmptyState, ErrorState, Skeleton theo trang, ConfirmDialog, ApiError → Toast | mọi form | 🗓 | `U46-1`, `U46-2` |
 | **FileUpload / Dropzone + ImageGallery** (xem trước, đổi thứ tự bằng nút/phím, ảnh đại diện, lỗi cỡ/định dạng) | ảnh SP/biến thể (`cat-003`), chứng từ đính kèm | ➕ | gộp `U46-1`/`U46-2b` |
 | **ImportWizard** (tải tệp → ghép cột → xem trước + lỗi từng dòng → xác nhận → kết quả) | đối soát COD Excel (`rec-003`), nhập SP/IMEI, mã địa chỉ (`addr-002`) | ➕ | gộp `U46-1`/`U46-2b` |
 | **Wizard** (form nhiều bước dùng Steps, giữ dữ liệu giữa bước) | kết nối sàn (`chn-001`), ký 2 bước (`sign-001`), phát hành HĐĐT | ➕ | gộp `U46-1`/`U46-2b` |
