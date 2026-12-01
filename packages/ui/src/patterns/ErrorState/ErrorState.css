@@ -1,0 +1,59 @@
+/* ErrorState — role="alert" block with code + retry (06 BR-17/BR-20). Tokens only. */
+
+.ui-error-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  padding: var(--space-6);
+  font-family: var(--font);
+  color: var(--text);
+  background: var(--danger-soft);
+  border: 1px solid var(--danger-border-soft);
+  border-radius: var(--radius);
+}
+
+.ui-error-state__title {
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  line-height: var(--leading-normal);
+  color: var(--danger-on-soft);
+}
+
+.ui-error-state__description {
+  margin: 0;
+  font-size: var(--font-size-base);
+  line-height: var(--leading-normal);
+  color: var(--text);
+}
+
+.ui-error-state__code {
+  margin: 0;
+  font-size: var(--font-size-2xs);
+  line-height: var(--leading-tight);
+  color: var(--text-muted-strong);
+}
+
+.ui-error-state__details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-sm);
+  line-height: var(--leading-tight);
+  color: var(--text);
+}
+
+.ui-error-state__detail::before {
+  content: "•";
+  margin-right: var(--space-1);
+  color: var(--text-muted-strong);
+}
+
+.ui-error-state__action {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}

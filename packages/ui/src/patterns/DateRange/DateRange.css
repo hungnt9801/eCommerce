@@ -1,0 +1,65 @@
+/* DateRange — DatePicker (range) + clear + optional presets (06 BR-15). Tokens only. */
+
+.ui-date-range {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  font-family: var(--font);
+}
+
+.ui-date-range__field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.ui-date-range__picker {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ui-date-range[aria-invalid="true"] .ui-datepicker__trigger {
+  border-color: var(--danger);
+}
+
+.ui-date-range__presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.ui-date-range__preset {
+  height: var(--control-h);
+  padding: 0 var(--space-3);
+  font-family: var(--font);
+  font-size: var(--font-size-sm);
+  line-height: var(--leading-tight);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.ui-date-range__preset:hover:not(:disabled) {
+  background: var(--surface-alt);
+}
+
+.ui-date-range__preset:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 1px;
+}
+
+.ui-date-range__preset:disabled {
+  color: var(--text-disabled);
+  cursor: not-allowed;
+}
+
+.ui-date-range__error {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  line-height: var(--leading-tight);
+  color: var(--danger-on-soft);
+}

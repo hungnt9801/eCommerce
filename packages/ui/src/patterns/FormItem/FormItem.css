@@ -1,0 +1,10 @@
+/* FormItem wrapper — layout only (06 §3.2.2). Tokens only. */
+
+.ui-form-item {
+  display: block;
+  min-width: 0;
+}
+
+.ui-form-item[data-disabled="true"] {
+  cursor: not-allowed;
+}

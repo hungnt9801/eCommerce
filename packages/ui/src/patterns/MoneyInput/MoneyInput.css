@@ -1,0 +1,21 @@
+/* MoneyInput — right-aligned integer VND field (06 BR-11/BR-24). Tokens only. */
+
+.ui-money-input {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  font-family: var(--font);
+}
+
+.ui-money-input__control {
+  text-align: right;
+  font-variant-numeric: var(--font-variant-numeric);
+}
+
+.ui-money-input__error {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  line-height: var(--leading-tight);
+  color: var(--danger-on-soft);
+}

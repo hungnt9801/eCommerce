@@ -1,0 +1,27 @@
+/* useApiErrorToast — message + 11px code line inside an error toast (06 BR-20). Tokens only. */
+
+.ui-api-error-toast {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-family: var(--font);
+}
+
+.ui-api-error-toast__title {
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  color: var(--text);
+}
+
+.ui-api-error-toast__message {
+  font-size: var(--font-size-base);
+  line-height: var(--leading-normal);
+  color: var(--text);
+}
+
+.ui-api-error-toast__code {
+  font-size: var(--font-size-2xs);
+  line-height: var(--leading-tight);
+  color: var(--text-muted-strong);
+}
