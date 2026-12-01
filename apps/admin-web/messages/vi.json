@@ -232,6 +232,145 @@
         "tooManyDecimals": "Tối đa 3 chữ số thập phân",
         "invalid": "Số lượng không hợp lệ"
       }
+    },
+    "inventoryBillDetail": {
+      "page": {
+        "breadcrumbList": "Phiếu kho",
+        "breadcrumbCurrent": "Chi tiết",
+        "breadcrumbAria": "Đường dẫn",
+        "back": "Quay lại"
+      },
+      "loadError": {
+        "title": "Không mở được phiếu",
+        "unknown": "không xác định",
+        "description": "{reason} — kiểm tra phiếu còn tồn tại và quyền eCommerce.Inventory.",
+        "back": "Về danh sách"
+      },
+      "direction": {
+        "none": "Không chiều"
+      },
+      "status": {
+        "draft": "Phiếu Nháp — chưa có bút toán nào. Bấm Ghi sổ để đổi tồn kho.",
+        "posted": "Đã ghi sổ — tồn kho bên dưới là số SAU khi ghi sổ.",
+        "cancelled": "Đã huỷ — không ảnh hưởng tồn kho."
+      },
+      "info": {
+        "title": "Thông tin phiếu",
+        "type": "Loại phiếu",
+        "mode": "Kiểu phiếu (mode)",
+        "warehouse": "Kho",
+        "targetWarehouse": "Kho đích",
+        "date": "Ngày phiếu",
+        "counterparty": "Đối tượng",
+        "source": "Nguồn (refType/refId)",
+        "idempotency": "Khoá chống trùng",
+        "discount": "Chiết khấu",
+        "paid": "Đã trả",
+        "notePrefix": "Ghi chú: "
+      },
+      "money": {
+        "total": "Tổng tiền hàng",
+        "vat": "VAT",
+        "payment": "Thanh toán",
+        "missingPrice": "Phiếu có dòng chưa khai đơn giá ⇒ tổng tiền = — (không phải 0). Xem D-37."
+      },
+      "rail": {
+        "title": "Thao tác",
+        "note": "Phiếu đã ghi sổ không sửa/xoá được (sổ cái append-only). Sai thì tạo phiếu ĐẢO."
+      },
+      "balances": {
+        "title": "Tồn kho hiện tại của các SKU trong phiếu",
+        "source": "Nguồn: GET /api/v1/stock/balances — 4 chiều Đang chuyển / Đặt trước / Chờ nhập / BH giữ chưa có nghiệp vụ sinh (WP-05/POS) nên luôn 0.",
+        "empty": "Chưa có dòng tồn kho nào cho các SKU này (phiếu chưa ghi sổ?)."
+      },
+      "lines": {
+        "caption": "Các dòng hàng của phiếu",
+        "empty": "Phiếu không có dòng nào.",
+        "noStock": "chưa có dòng tồn",
+        "columns": {
+          "sku": "SKU",
+          "quantity": "Số lượng",
+          "unitPrice": "Đơn giá",
+          "vat": "VAT %",
+          "amount": "Thành tiền",
+          "serial": "Serial / IMEI",
+          "stock": "Tồn tại kho phiếu"
+        }
+      },
+      "table": {
+        "loading": "Đang tải…",
+        "emptyFiltered": "Không có dòng nào khớp bộ lọc",
+        "error": "Không tải được dữ liệu",
+        "retry": "Thử lại",
+        "selectRow": "Chọn dòng {rowName}",
+        "selectAllPage": "Chọn tất cả dòng trên trang",
+        "selectAllMatching": "Chọn tất cả {count} dòng",
+        "clearSelection": "Bỏ chọn",
+        "sortAsc": "Sắp xếp tăng dần theo {column}",
+        "sortDesc": "Sắp xếp giảm dần theo {column}",
+        "sortNone": "Bỏ sắp xếp theo {column}",
+        "groupCount": "{count} dòng",
+        "totalRow": "Tổng",
+        "clearFilters": "Xoá lọc"
+      }
+    },
+    "stockBalances": {
+      "caption": "Bảng tồn kho",
+      "loading": "Đang tải…",
+      "empty": "Chưa có dòng tồn kho nào.",
+      "emptyFiltered": "Không có dòng tồn kho nào khớp bộ lọc",
+      "error": "Không tải được dòng tồn kho",
+      "retry": "Thử lại",
+      "selectRow": "Chọn dòng {rowName}",
+      "selectAllPage": "Chọn tất cả dòng trên trang",
+      "selectAllMatching": "Chọn tất cả {count} dòng",
+      "clearSelection": "Bỏ chọn",
+      "sortAsc": "Sắp xếp tăng dần theo {column}",
+      "sortDesc": "Sắp xếp giảm dần theo {column}",
+      "sortNone": "Bỏ sắp xếp theo {column}",
+      "groupCount": "{count} dòng",
+      "totalRow": "Tổng",
+      "clearFilters": "Xoá lọc",
+      "columns": {
+        "warehouse": "Kho",
+        "sku": "SKU",
+        "onReservedAvailable": "Tồn / Giữ / Bán",
+        "inWarehouse": "Trong kho",
+        "transferring": "Đang chuyển",
+        "shipping": "Đang giao",
+        "holding": "Tạm giữ",
+        "damaged": "Lỗi",
+        "warranty": "Bảo hành",
+        "warrantyHolding": "BH giữ",
+        "preOrder": "Đặt trước",
+        "waitingInbound": "Chờ nhập",
+        "available": "Có thể bán"
+      },
+      "titles": {
+        "inWarehouse": "Tồn trong kho = Tồn − Đang chuyển",
+        "transferring": "Đang chuyển kho (chưa có nghiệp vụ sinh — WP-05)",
+        "shipping": "Đang giao (đã rời kho)",
+        "holding": "Tạm giữ (còn trong kho, không bán được)",
+        "damaged": "Hàng lỗi",
+        "warranty": "Đang bảo hành (đã rời kho)",
+        "warrantyHolding": "Tạm giữ linh kiện bảo hành (chưa có nghiệp vụ sinh)",
+        "preOrder": "Đặt trước (chưa có nghiệp vụ sinh)",
+        "waitingInbound": "Chờ nhập (chưa có nghiệp vụ sinh)",
+        "available": "Có thể bán = Tồn − Giữ − Chuyển − Tạm giữ − Lỗi"
+      }
+    },
+    "billActions": {
+      "post": "Ghi sổ phiếu",
+      "posting": "Đang ghi sổ…",
+      "cancel": "Huỷ phiếu",
+      "cancelling": "Đang huỷ…",
+      "postedOk": "Đã ghi sổ — {count} bút toán sổ cái. Tồn kho bên dưới vừa cập nhật.",
+      "cancelledOk": "Đã huỷ phiếu (phiếu Nháp không ảnh hưởng tồn kho).",
+      "proxyError": "Không gọi được BFF (/api/proxy). Kiểm tra Next đang chạy.",
+      "postedOnly": "Phiếu đã ghi sổ — sổ cái append-only, muốn đảo phải tạo phiếu ĐẢO.",
+      "cancelledOnly": "Phiếu đã huỷ — không ghi sổ được nữa.",
+      "repostBlocked": "Ghi sổ lần hai bị chặn ở API (<code>eCommerce:Inventory:0010</code>) và tồn kho không đổi.",
+      "codeLabel": "mã:"
     }
   },
   "shell": {

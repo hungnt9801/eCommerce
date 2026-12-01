@@ -232,6 +232,145 @@
         "tooManyDecimals": "At most 3 decimal places",
         "invalid": "Invalid quantity"
       }
+    },
+    "inventoryBillDetail": {
+      "page": {
+        "breadcrumbList": "Inventory bills",
+        "breadcrumbCurrent": "Detail",
+        "breadcrumbAria": "Breadcrumb",
+        "back": "Back"
+      },
+      "loadError": {
+        "title": "Could not open the bill",
+        "unknown": "unknown",
+        "description": "{reason} — check that the bill still exists and you have the eCommerce.Inventory permission.",
+        "back": "Back to list"
+      },
+      "direction": {
+        "none": "No direction"
+      },
+      "status": {
+        "draft": "Draft bill — no ledger entries yet. Click Post to change stock.",
+        "posted": "Posted — the stock below is the value AFTER posting.",
+        "cancelled": "Cancelled — does not affect stock."
+      },
+      "info": {
+        "title": "Bill information",
+        "type": "Bill type",
+        "mode": "Bill mode",
+        "warehouse": "Warehouse",
+        "targetWarehouse": "Target warehouse",
+        "date": "Bill date",
+        "counterparty": "Counterparty",
+        "source": "Source (refType/refId)",
+        "idempotency": "Idempotency key",
+        "discount": "Discount",
+        "paid": "Paid",
+        "notePrefix": "Note: "
+      },
+      "money": {
+        "total": "Goods total",
+        "vat": "VAT",
+        "payment": "Payment",
+        "missingPrice": "The bill has a line without a unit price ⇒ total = — (not 0). See D-37."
+      },
+      "rail": {
+        "title": "Actions",
+        "note": "Posted bills cannot be edited or deleted (append-only ledger). If wrong, create a REVERSAL bill."
+      },
+      "balances": {
+        "title": "Current stock of the SKUs in this bill",
+        "source": "Source: GET /api/v1/stock/balances — the four dimensions Transferring / Pre-order / Waiting inbound / Warranty hold have no business flow yet (WP-05/POS), so they are always 0.",
+        "empty": "No stock rows for these SKUs yet (bill not posted?)."
+      },
+      "lines": {
+        "caption": "Bill lines",
+        "empty": "This bill has no lines.",
+        "noStock": "no stock row",
+        "columns": {
+          "sku": "SKU",
+          "quantity": "Quantity",
+          "unitPrice": "Unit price",
+          "vat": "VAT %",
+          "amount": "Amount",
+          "serial": "Serial / IMEI",
+          "stock": "Stock at bill warehouse"
+        }
+      },
+      "table": {
+        "loading": "Loading…",
+        "emptyFiltered": "No lines match the filter",
+        "error": "Could not load data",
+        "retry": "Retry",
+        "selectRow": "Select row {rowName}",
+        "selectAllPage": "Select all rows on this page",
+        "selectAllMatching": "Select all {count} rows",
+        "clearSelection": "Clear selection",
+        "sortAsc": "Sort ascending by {column}",
+        "sortDesc": "Sort descending by {column}",
+        "sortNone": "Clear sorting by {column}",
+        "groupCount": "{count} rows",
+        "totalRow": "Total",
+        "clearFilters": "Clear filters"
+      }
+    },
+    "stockBalances": {
+      "caption": "Stock balances",
+      "loading": "Loading…",
+      "empty": "No stock rows yet.",
+      "emptyFiltered": "No stock rows match the filter",
+      "error": "Could not load stock rows",
+      "retry": "Retry",
+      "selectRow": "Select row {rowName}",
+      "selectAllPage": "Select all rows on this page",
+      "selectAllMatching": "Select all {count} rows",
+      "clearSelection": "Clear selection",
+      "sortAsc": "Sort ascending by {column}",
+      "sortDesc": "Sort descending by {column}",
+      "sortNone": "Clear sorting by {column}",
+      "groupCount": "{count} rows",
+      "totalRow": "Total",
+      "clearFilters": "Clear filters",
+      "columns": {
+        "warehouse": "Warehouse",
+        "sku": "SKU",
+        "onReservedAvailable": "On hand / Reserved / Sellable",
+        "inWarehouse": "In warehouse",
+        "transferring": "Transferring",
+        "shipping": "Shipping",
+        "holding": "Holding",
+        "damaged": "Damaged",
+        "warranty": "Warranty",
+        "warrantyHolding": "Warranty hold",
+        "preOrder": "Pre-order",
+        "waitingInbound": "Waiting inbound",
+        "available": "Sellable"
+      },
+      "titles": {
+        "inWarehouse": "In warehouse = On hand − Transferring",
+        "transferring": "Transferring between warehouses (no business flow yet — WP-05)",
+        "shipping": "Shipping (already left the warehouse)",
+        "holding": "Holding (still in the warehouse, not sellable)",
+        "damaged": "Damaged goods",
+        "warranty": "Under warranty (already left the warehouse)",
+        "warrantyHolding": "Warranty parts hold (no business flow yet)",
+        "preOrder": "Pre-order (no business flow yet)",
+        "waitingInbound": "Waiting inbound (no business flow yet)",
+        "available": "Sellable = On hand − Reserved − Transferring − Holding − Damaged"
+      }
+    },
+    "billActions": {
+      "post": "Post bill",
+      "posting": "Posting…",
+      "cancel": "Cancel bill",
+      "cancelling": "Cancelling…",
+      "postedOk": "Posted — {count} ledger entries. The stock below has just been updated.",
+      "cancelledOk": "Bill cancelled (a draft bill does not affect stock).",
+      "proxyError": "Could not reach the BFF (/api/proxy). Check that Next is running.",
+      "postedOnly": "The bill is posted — the ledger is append-only; create a REVERSAL bill to correct it.",
+      "cancelledOnly": "The bill is cancelled — it can no longer be posted.",
+      "repostBlocked": "Posting twice is blocked by the API (<code>eCommerce:Inventory:0010</code>) and stock does not change.",
+      "codeLabel": "code:"
     }
   },
   "shell": {
