@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Can } from "@ecommerce/ui";
 import { getGrantedPermissions } from "@/lib/api";
 import { QUYEN } from "@/lib/notification";
 import { TemplateForm } from "@/components/notification/TemplateForm";
@@ -14,7 +15,6 @@ export default async function NewNotificationTemplatePage({
 }) {
   const { business } = await params;
   const granted = await getGrantedPermissions([QUYEN.templatesManage]);
-  const coQuyenTao = granted.has(QUYEN.templatesManage);
 
   return (
     <div className="space-y-3">
@@ -25,14 +25,18 @@ export default async function NewNotificationTemplatePage({
         </Link>
       </div>
 
-      {coQuyenTao ? (
+      <Can
+        permission={QUYEN.templatesManage}
+        granted={granted}
+        fallback={
+          <div className="nh-card p-4 text-[13px]" style={{ color: "var(--danger)" }}>
+            Bạn không có quyền <span className="font-mono">Notification.Templates.Manage</span> để tạo mẫu
+            thông báo.
+          </div>
+        }
+      >
         <TemplateForm business={business} />
-      ) : (
-        <div className="nh-card p-4 text-[13px]" style={{ color: "var(--danger)" }}>
-          Bạn không có quyền <span className="font-mono">Notification.Templates.Manage</span> để tạo mẫu
-          thông báo.
-        </div>
-      )}
+      </Can>
     </div>
   );
 }

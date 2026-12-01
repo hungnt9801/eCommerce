@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
+import { Can } from "@ecommerce/ui";
 import { ApiError, apiGet, getGrantedPermissions } from "@/lib/api";
 import {
   type PromotionListItemDto,
@@ -49,7 +50,6 @@ export default async function PromotionListPage({
     }),
   ]);
 
-  const coQuyenTao = granted.has(QUYEN.manage);
   const tongTrang = Math.max(1, Math.ceil(ketQua.trang.total / PAGE_SIZE));
 
   const link = (sua: Record<string, string | number>): string => {
@@ -65,15 +65,19 @@ export default async function PromotionListPage({
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="text-[20px] font-semibold">Khuyến mãi</h1>
-        {coQuyenTao ? (
+        <Can
+          permission={QUYEN.manage}
+          granted={granted}
+          fallback={
+            <span className="ml-auto text-[12px]" style={{ color: "var(--text-muted)" }}>
+              Cần quyền <span className="font-mono">Promotions.Manage</span> để tạo khuyến mãi.
+            </span>
+          }
+        >
           <Link className="nh-btn nh-btn-primary ml-auto" href={`/${business}/promotion/new`}>
             + Tạo khuyến mãi
           </Link>
-        ) : (
-          <span className="ml-auto text-[12px]" style={{ color: "var(--text-muted)" }}>
-            Cần quyền <span className="font-mono">Promotions.Manage</span> để tạo khuyến mãi.
-          </span>
-        )}
+        </Can>
       </div>
 
       {/* Bộ lọc SERVER-SIDE */}

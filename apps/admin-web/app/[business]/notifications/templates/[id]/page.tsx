@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Can } from "@ecommerce/ui";
 import { ApiError, apiGet, getGrantedPermissions } from "@/lib/api";
 import {
   type NotificationTemplateDto,
@@ -28,8 +29,6 @@ export default async function NotificationTemplateEditorPage({
     getGrantedPermissions([QUYEN.templatesPublish]),
     taiMot(id),
   ]);
-
-  const coQuyenPublish = granted.has(QUYEN.templatesPublish);
 
   return (
     <div className="space-y-3">
@@ -65,11 +64,25 @@ export default async function NotificationTemplateEditorPage({
             <b>{ketQua.template.code}</b> — {ketQua.template.name}{" "}
             <span style={{ color: "var(--text-muted)" }}>({nhanKenh(ketQua.template.channelKind)})</span>
           </div>
-          <TemplateVersionEditor
-            business={business}
-            template={ketQua.template}
-            coQuyenPublish={coQuyenPublish}
-          />
+          {/* `Can` chọn đúng nhánh quyền; `fallback` giữ nguyên trình soạn ở chế độ chỉ-đọc
+              (0 đổi hiển thị). Server vẫn kiểm quyền khi publish. */}
+          <Can
+            permission={QUYEN.templatesPublish}
+            granted={granted}
+            fallback={
+              <TemplateVersionEditor
+                business={business}
+                template={ketQua.template}
+                coQuyenPublish={false}
+              />
+            }
+          >
+            <TemplateVersionEditor
+              business={business}
+              template={ketQua.template}
+              coQuyenPublish
+            />
+          </Can>
         </>
       )}
     </div>

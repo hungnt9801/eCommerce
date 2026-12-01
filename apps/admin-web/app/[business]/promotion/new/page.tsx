@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Can } from "@ecommerce/ui";
 import { getGrantedPermissions } from "@/lib/api";
 import { QUYEN } from "@/lib/promotion";
 import { PromotionForm } from "@/components/promotion/PromotionForm";
@@ -10,7 +11,6 @@ import { PromotionForm } from "@/components/promotion/PromotionForm";
 export default async function NewPromotionPage({ params }: { params: Promise<{ business: string }> }) {
   const { business } = await params;
   const granted = await getGrantedPermissions([QUYEN.manage]);
-  const coQuyenTao = granted.has(QUYEN.manage);
 
   return (
     <div className="space-y-3">
@@ -21,13 +21,17 @@ export default async function NewPromotionPage({ params }: { params: Promise<{ b
         </Link>
       </div>
 
-      {coQuyenTao ? (
+      <Can
+        permission={QUYEN.manage}
+        granted={granted}
+        fallback={
+          <div className="nh-card p-4 text-[13px]" style={{ color: "var(--danger)" }}>
+            Bạn không có quyền <span className="font-mono">Promotions.Manage</span> để tạo khuyến mãi.
+          </div>
+        }
+      >
         <PromotionForm business={business} />
-      ) : (
-        <div className="nh-card p-4 text-[13px]" style={{ color: "var(--danger)" }}>
-          Bạn không có quyền <span className="font-mono">Promotions.Manage</span> để tạo khuyến mãi.
-        </div>
-      )}
+      </Can>
     </div>
   );
 }

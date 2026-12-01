@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Can } from "@ecommerce/ui";
 import { ApiError, apiGet, apiGetSafe, getGrantedPermissions } from "@/lib/api";
 import {
   type MeResult,
@@ -37,7 +38,6 @@ export default async function NotificationBatchesPage({
     taiTemplates(),
   ]);
 
-  const coQuyenTao = granted.has(QUYEN.batchesCreate);
   const coQuyenDuyet = granted.has(QUYEN.batchesApprove);
   const currentUserId = me.userId ?? null;
 
@@ -65,17 +65,23 @@ export default async function NotificationBatchesPage({
             Thử lại
           </Link>
         </div>
-      ) : coQuyenTao ? (
-        <BatchForm
-          business={business}
-          templates={templates.items}
-          total={templates.total}
-          currentUserId={currentUserId}
-        />
       ) : (
-        <div className="nh-card p-3 text-[12px]" style={{ color: "var(--text-muted)" }}>
-          Cần quyền <span className="font-mono">Notification.Batches.Create</span> để tạo lô gửi.
-        </div>
+        <Can
+          permission={QUYEN.batchesCreate}
+          granted={granted}
+          fallback={
+            <div className="nh-card p-3 text-[12px]" style={{ color: "var(--text-muted)" }}>
+              Cần quyền <span className="font-mono">Notification.Batches.Create</span> để tạo lô gửi.
+            </div>
+          }
+        >
+          <BatchForm
+            business={business}
+            templates={templates.items}
+            total={templates.total}
+            currentUserId={currentUserId}
+          />
+        </Can>
       )}
 
       <BatchApprove business={business} coQuyenDuyet={coQuyenDuyet} initialBatchId={batchId} />

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Can } from "@ecommerce/ui";
 import { ApiError, apiGet, getGrantedPermissions } from "@/lib/api";
 import {
   type PromotionDetailDto,
@@ -32,7 +33,6 @@ export default async function PromotionDetailPage({
     taiCatalog(),
   ]);
 
-  const coQuyenManage = granted.has(QUYEN.manage);
   const coQuyenDuyet = granted.has(QUYEN.approve);
 
   const loiTai = chiTiet.loi || catalog.loi;
@@ -126,13 +126,29 @@ export default async function PromotionDetailPage({
             </span>
           </div>
 
-          <TreeBuilder
-            business={business}
-            promotion={detail}
-            catalog={catalog.catalog ?? []}
-            coQuyenManage={coQuyenManage}
-            coQuyenDuyet={coQuyenDuyet}
-          />
+          {/* `Can` chọn đúng nhánh quyền; `fallback` giữ nguyên cây chỉ-đọc mà `TreeBuilder` vẫn hiện
+              khi thiếu `Promotions.Manage` (0 đổi hiển thị). Server vẫn kiểm quyền khi lưu/duyệt. */}
+          <Can
+            permission={QUYEN.manage}
+            granted={granted}
+            fallback={
+              <TreeBuilder
+                business={business}
+                promotion={detail}
+                catalog={catalog.catalog ?? []}
+                coQuyenManage={false}
+                coQuyenDuyet={coQuyenDuyet}
+              />
+            }
+          >
+            <TreeBuilder
+              business={business}
+              promotion={detail}
+              catalog={catalog.catalog ?? []}
+              coQuyenManage
+              coQuyenDuyet={coQuyenDuyet}
+            />
+          </Can>
         </>
       )}
     </div>

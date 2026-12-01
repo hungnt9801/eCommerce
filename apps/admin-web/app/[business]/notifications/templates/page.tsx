@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Can } from "@ecommerce/ui";
 import { ApiError, apiGet, getGrantedPermissions } from "@/lib/api";
 import {
   type NotificationTemplateDto,
@@ -31,22 +32,25 @@ export default async function NotificationTemplatesPage({
     taiDanhSach(),
   ]);
 
-  const coQuyenTao = granted.has(QUYEN.templatesManage);
   const coQuyenPublish = granted.has(QUYEN.templatesPublish);
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="text-[20px] font-semibold">Mẫu thông báo</h1>
-        {coQuyenTao ? (
+        <Can
+          permission={QUYEN.templatesManage}
+          granted={granted}
+          fallback={
+            <span className="ml-auto text-[12px]" style={{ color: "var(--text-muted)" }}>
+              Cần quyền <span className="font-mono">Notification.Templates.Manage</span> để tạo mẫu.
+            </span>
+          }
+        >
           <Link className="nh-btn nh-btn-primary ml-auto" href={`/${business}/notifications/templates/new`}>
             + Tạo mẫu
           </Link>
-        ) : (
-          <span className="ml-auto text-[12px]" style={{ color: "var(--text-muted)" }}>
-            Cần quyền <span className="font-mono">Notification.Templates.Manage</span> để tạo mẫu.
-          </span>
-        )}
+        </Can>
       </div>
 
       {ketQua.loi ? (
