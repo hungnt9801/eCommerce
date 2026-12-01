@@ -126,11 +126,12 @@ Storybook + 6 màn kho sáng/tối/compact, vi/en, đối chiếu Nhanh; ghi `do
 
 ## 7. Trạng thái nhánh
 
-- `feat/ui-wp47-thi-diem` @ `e1dd4d3` — commit phiên: `fdae2e2` (`docs(ops)`: `UI-47-deploy.md`) · `e1dd4d3` (`test(ui)`: `D-370` mask `#20` + 1 PNG + testplan + `07` BR-12).
-  Commit đóng phiên (tệp này + `07` §13 + deploy doc §5 + registry) tạo ngay sau khi ghi handover.
-- **Đã push** `origin/feat/ui-wp47-thi-diem`; **FF `tich-hop/ui`** sau commit đóng phiên (chỉ fast-forward; bị từ chối ⇒ `PH dodang`, không force/merge).
+- `feat/ui-wp47-thi-diem` @ **`c7c9ca6`** — commit phiên: `fdae2e2` (`docs(ops)`: `UI-47-deploy.md`) · `e1dd4d3` (`test(ui)`: `D-370` mask `#20` + 1 PNG + testplan + `07` BR-12) ·
+  `c7c9ca6` (`docs(nhanh)`: đóng phiên — tệp này + `07` §13 + deploy doc §5 + registry).
+- **Đã push** `origin/feat/ui-wp47-thi-diem`: `043a48d..c7c9ca6` (exit 0).
+- **Đã FF `tich-hop/ui`**: `d944f22..c7c9ca6` (exit 0; fast-forward thuần, **không** force/merge). Cả hai ref hiện = `c7c9ca67e69fba39d5f72f09be7fbdc6e5762ee5`.
 - **Không** mở PR riêng (PR xếp chồng mở cuối chuỗi); **không** merge `main` (`D-358` ③).
-- Worktree đo `D:/Projects/Tools/eCommerce-n160` + nhánh tạm `feat/ui-wp47-gate-n160` **đã xoá** sau khi FF (tệp khoá có thể cần dọn sau).
+- Worktree đo `D:/Projects/Tools/eCommerce-n160` + nhánh tạm `feat/ui-wp47-gate-n160` **đã xoá** sau khi FF.
 
 ---
 
