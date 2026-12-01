@@ -148,3 +148,55 @@ script tự `git status` xác nhận tệp đích về nguyên trạng sau mỗi
   story 1 serious ⇒ **giữ 🟡, chuyển `a11y`/`ds`** (không hạ ngưỡng, không bịa "0 serious").
 - **Tệp QA vòng 2:** `?? apps/admin-web/e2e/visual/specs-story/axe-shell.spec.ts` · `M docs/tests/UI-47-testplan.md` ·
   `.run/axe-summary.json`, `.run/axe-story-shell-summary.json`, `.run/hep-summary.json` (gitignored). **0 PNG đổi**. **Delta U47-4 = aria-only** (A-01: `aria-label` Topbar/UserMenu + initials qua `data-initials`/CSS, pixel-identical) + test + `level:1` (`D-368`/`D-369`); **0 đổi hành vi/API/pixel**; phần mã shell chính đã xong ở `U47-2`/`U47-3`.
+
+## 8. Cập nhật N160 — `U47-5`: mask `#20 report/inventory` (`D-370`, TẠM CHỐT)
+
+**Thay đổi (test-only, đúng 1 dòng):** `apps/admin-web/e2e/visual/specs/01-tinh.spec.ts:175` — thêm
+`page.locator("main .ui-stat-card__value")` vào mảng `mask` của ca `#20`; giữ nguyên `main input[type="date"]` +
+`main form b`. **Không** sửa `support/manhinh.ts`, **không** mask toàn cục, **không** đổi
+`maxDiffPixelRatio 0.001`/`fullPage:false`/danh sách ca, **không** sửa sản phẩm.
+
+**Rebuild FE:** `pnpm --dir apps/admin-web build` → compile/static xong, dừng ở **EPERM `.next/standalone`**
+(`D-335`, Windows, đúng dự kiến); `apps/admin-web/.next/BUILD_ID` **tồn tại** (mới, 02/12/2026 00:25).
+
+**Rebaseline (đúng 1 ảnh):** `pnpm exec playwright test -c e2e/visual/playwright.visual.config.ts
+--update-snapshots -g "#20 report/inventory"` ⇒ **1 passed (56.3s)**;
+`git status --porcelain apps/admin-web/e2e/visual/__screenshots__/` = **đúng 1**
+`M apps/admin-web/e2e/visual/__screenshots__/20-report-inventory.png`.
+
+**Đo cặp ảnh đỏ N160 trước rebaseline (artifact N160):** Playwright báo **2144 px (ratio 0.01)**.
+Đếm lại bằng đúng thuật toán pixelmatch của Playwright (threshold 0.2, khử AA) trên cặp expected/actual:
+**2144 px**, phân bố:
+
+| Vùng | px đếm | Nguyên nhân |
+|---|---|---|
+| 4 ô giá trị `ui-stat-card__value` | **395** | **1.866 / 1.866 / 196·200 / 0 → 1.939 / 1.939 / 215·219** (DB dev tăng mỗi lượt) |
+| hàng lọc phải (`Xem`/`Lưu bộ lọc`/`Ngày chụp`) | **1024** | cả nhóm dịch trái ~3 px do bề rộng chuỗi `<b>` (ngày chụp) đổi — mask che **chữ**, không khoá **bề rộng** |
+| header bảng (`Số SKU`/`Tồn`/`Khả dụng`) | **725** | cột auto-layout dịch ~2 px do bề rộng `tbody` (đã mask) đổi |
+
+⇒ Pixel khác **không chỉ** nằm trong 4 bbox giá trị: **1749/2144 px** ở hàng lọc + header bảng. Mask `#20`
+chỉ ẩn 395 px giá trị; phần còn lại là hiệu ứng layout của mask bbox (ghi nhận để `decider`/ORCH quyết —
+**không** tự nới mask).
+
+**Chuỗi đo bắt buộc `D-370` ①(4) — số đo thật phiên N160:**
+
+| Lượt | Lệnh | Kết quả |
+|---|---|---|
+| 1. visual sạch (không `--update`) | `pnpm exec playwright test -c e2e/visual/playwright.visual.config.ts` | **58 passed / 1 failed (4.1m)** — **`#20` PASSED** (2.8s); `#7 order/manage/[id]` **1338 px** (> 1296 = 0.001 × 1440 × 900) |
+| 2. E2E (xen giữa) | `pwsh -File tools/e2e.ps1` | **exit 0 · 8/8 passed (1.3m)** |
+| 3. visual sạch (không `--update`) | `pnpm exec playwright test -c e2e/visual/playwright.visual.config.ts` | **exit 0 · 59/59 passed (3.9m)** — **`#20` PASSED** (3.2s) sau khi DB đã đổi |
+
+- **`#7` KHÔNG phải hồi quy từ `U47-5`:** lệch nằm ở **bề rộng mask** `main h1` (441 → 418 px) và số đơn
+  trong breadcrumb (232 → 219 px) — số đơn `E2E-DH-<runId>-<nhan>` ngẫu nhiên mỗi lượt ⇒ bbox mask đổi
+  (cùng lớp **F-02/F-03**). Chạy riêng `-g "#7 order/manage"` ⇒ **1 passed (39.3s)** ⇒ **không tất định**.
+  **Không** nới mask/ngưỡng, **không** rebaseline `#7`.
+- **Kết luận `#20`:** 2 lượt sạch (1 lượt E2E xen giữa) đều **`#20` xanh** — mask `main .ui-stat-card__value`
+  ổn định khi DB đổi.
+- **Cổng "cả 2 lượt 59/59" CHƯA đạt tuyệt đối:** lượt 1 = **58/59** do `#7` (ngoài `#20`, không tất định) ⇒
+  **báo `blocked`/ORCH** theo `D-370` ⑥; **không** tự chữa bằng rebaseline ảnh trần/mask rộng hơn.
+- **Nợ F-03** (DB/fixture tất định + mask bbox theo bề rộng chữ) → **`U42-4`/`U51-4`**.
+- **Chưa chạy:** `pwsh -File tools/kiem-tat-ca.ps1 -DayDu` (bước ORCH). **Không chạy negative control** —
+  `D-370` chỉ đổi mask + rebaseline, **không đổi ca test**.
+- **Tệp QA thay đổi:** `M apps/admin-web/e2e/visual/specs/01-tinh.spec.ts` (1 dòng) ·
+  `M apps/admin-web/e2e/visual/__screenshots__/20-report-inventory.png` (1 ảnh) · `M docs/tests/UI-47-testplan.md`.
+  **0** tệp sản phẩm · **0** `support/manhinh.ts` · **0** config/ngưỡng.

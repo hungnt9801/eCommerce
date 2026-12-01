@@ -187,6 +187,7 @@ chỉ có nghĩa **sau khi** `U47-2`/`U47-3` dựng xong (thư mục chưa có �
   26 route §7.1 + `en-03-dashboard` (`U3` sở hữu ảnh chuẩn); (ii) **tệp test MỚI additive** trong `e2e/visual` — `05-hep.spec.ts` (BR-17)
   và `axe-shell.spec.ts` (BR-14/A-05); (iii) **mask** `02-dong.spec.ts` ca `#10` `main .nh-card` → `.ui-card` (thẻ chuyển `Card`/`.ui-card`;
   nợ `#3` handover `U47-3`). Vẫn **không** xoá/đổi tên selector §4.6/Phụ lục B; `dangNhap` giữ 6 site `level: 1` (`D-368`/`D-369`).
+  **Bổ sung (`D-370` — R-6 iv):** hunk thứ 4 của `apps/admin-web/e2e/visual/specs/01-tinh.spec.ts` là mask ca `#20` — `page.locator("main .ui-stat-card__value")` (che 4 giá trị `StatCard` phụ thuộc dữ liệu DB dev); `__screenshots__` cho phép sinh lại **đúng** `20-report-inventory.png`; phần còn lại của BR-12 giữ nguyên.
 - **BR-13 (i18n).** Mọi chuỗi mới qua `next-intl`: khoá `shell.*` (hoặc `common.*`); `vi` là **bản gốc**; `en` phủ **100%** khoá; parity
   vi/en = 0; khoá **ASCII**, không dấu. Chuỗi `vi` **đang hiện** (vd "Đăng xuất", "Mật độ", "Comfortable") giữ **nguyên văn** (BR-09 của
   `03-i18n.md`); nhãn Shell mới dịch theo bảng `03` §5.1. Kiểm: `pnpm --filter @ecommerce/admin-web run check:i18n` exit 0; `vi` các route

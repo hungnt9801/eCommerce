@@ -172,7 +172,7 @@ const CAS: Ca[] = [
       await expect(page.getByRole("heading", { name: "Tồn kho" })).toBeVisible();
       await expect(page.getByText("Ngày chụp (để trống = mới nhất)")).toBeVisible();
     },
-    mask: (page) => [page.locator('main input[type="date"]'), page.locator("main form b")],
+    mask: (page) => [page.locator('main input[type="date"]'), page.locator("main form b"), page.locator("main .ui-stat-card__value")],
   },
   {
     slug: "21-promotion",
