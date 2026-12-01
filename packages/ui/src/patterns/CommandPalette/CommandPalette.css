@@ -1,0 +1,198 @@
+/* CommandPalette — Dialog shell + cmdk body, tokens only (BR-02/BR-20).
+ *
+ * 40px input row / 36px result row / min(560px, 92vw) width /
+ * min(60vh, 480px) height are pinned by `07` §3.4; `02` §3.6 has no
+ * `--palette-*` token yet, so they live here as named constants (same
+ * precedent as the 52/256/64px shell measures, BR-03/BR-07).
+ */
+
+.ui-dialog.ui-command-palette__dialog {
+  --cp-input-h: 40px;
+  --cp-item-h: 36px;
+
+  width: min(560px, 92vw);
+  max-width: min(560px, 92vw);
+  max-height: min(60vh, 480px);
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* Title stays in the DOM for `aria-labelledby`; the corner close button is
+ * the only visible header element. */
+.ui-command-palette__dialog .ui-dialog__header {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  z-index: 1;
+}
+
+.ui-command-palette__dialog .ui-dialog__heading {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.ui-command-palette__dialog .ui-dialog__body {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ui-command-palette {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  width: 100%;
+  color: var(--text);
+}
+
+.ui-command-palette__command {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.ui-command-palette__input {
+  flex: none;
+  height: var(--cp-input-h);
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0 calc(var(--space-3) + var(--space-8)) 0 var(--space-3);
+  font-family: var(--font);
+  font-size: var(--font-size-base);
+  line-height: var(--leading-normal);
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  outline: none;
+  appearance: none;
+}
+
+.ui-command-palette__input::placeholder {
+  color: var(--text-muted-strong);
+  opacity: 1;
+}
+
+.ui-command-palette__input:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: -2px;
+}
+
+.ui-command-palette__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: var(--space-1) 0;
+  margin: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.ui-command-palette__group-inner {
+  display: flex;
+  flex-direction: column;
+}
+
+.ui-command-palette__group-heading {
+  padding: var(--space-2) var(--space-3) var(--space-1);
+  font-family: var(--font);
+  font-size: var(--font-size-2xs);
+  font-weight: var(--fw-semibold);
+  line-height: var(--leading-tight);
+  color: var(--text-muted-strong);
+}
+
+.ui-command-palette__item {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--cp-item-h);
+  box-sizing: border-box;
+  padding: 0 var(--space-3);
+  font-family: var(--font);
+  font-size: var(--font-size-base);
+  line-height: var(--leading-tight);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  user-select: none;
+}
+
+.ui-command-palette__item[data-selected="true"] {
+  color: var(--primary-on-soft);
+  background: var(--primary-soft);
+}
+
+.ui-command-palette__item[aria-disabled="true"] {
+  color: var(--text-disabled);
+  background: transparent;
+  cursor: default;
+}
+
+.ui-command-palette__item-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-5);
+  height: var(--space-5);
+  color: var(--text-muted-strong);
+}
+
+.ui-command-palette__item[data-selected="true"] .ui-command-palette__item-icon {
+  color: inherit;
+}
+
+.ui-command-palette__item-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-command-palette__empty {
+  padding: var(--space-4) var(--space-3);
+  font-family: var(--font);
+  font-size: var(--font-size-base);
+  line-height: var(--leading-normal);
+  color: var(--text-muted-strong);
+  text-align: center;
+}
+
+.ui-command-palette__footer {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  font-family: var(--font);
+  font-size: var(--font-size-xs);
+  line-height: var(--leading-tight);
+  color: var(--text-muted-strong);
+  border-top: 1px solid var(--border);
+}
+
+.ui-command-palette__hint {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-command-palette__keys {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+}

@@ -294,6 +294,13 @@ export {
   type BusinessSwitcherProps,
 } from "./patterns/BusinessSwitcher/BusinessSwitcher";
 export {
+  CommandPalette,
+  type CommandPaletteGroup,
+  type CommandPaletteItem,
+  type CommandPaletteLabels,
+  type CommandPaletteProps,
+} from "./patterns/CommandPalette/CommandPalette";
+export {
   UserMenu,
   type UserMenuLabels,
   type UserMenuProps,
