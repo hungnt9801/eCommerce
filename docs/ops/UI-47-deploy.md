@@ -6,7 +6,8 @@
 > **chỉ** Storybook), `D-361` (ngân sách bundle theo baseline đóng băng `NganSachByte`), `D-365` (chốt `UI-47-Q1…Q6`: **0 gói mới**
 > theo `D-329`; ảnh theo `07` §7; `DropdownMenu` thêm `RadioItem`/`RadioGroup` additive), `D-366` (`inventory/bill/new` giữ
 > `FormField` thay `Form`+`FormItem`; `apps/admin-web` **không** thêm `react-hook-form`), `D-367` (`ProductPicker` chuyển ruột sang
-> `Combobox`; `qa` cập nhật selector E2E), `D-368`/`D-369` (E2E trùng heading "Tổng quan" ⇒ chỉ thêm `level: 1`, **test-only**).
+> `Combobox`; `qa` cập nhật selector E2E), `D-368`/`D-369` (E2E trùng heading "Tổng quan" ⇒ chỉ thêm `level: 1`, **test-only**),
+> `D-370` (mask ca `#20 report/inventory` + sinh lại đúng 1 PNG; **test-only**).
 > Nợ nền: `D-334` (checker testplan), `D-335` (`next build` EPERM Windows), `D-339` (đo cổng trên worktree sạch).
 > Đặc tả: [`docs/ui/07-shell-thi-diem.md`](../ui/07-shell-thi-diem.md) (**22 BR**; §7 danh sách ảnh; §8 đánh giá thí điểm) ·
 > kiến trúc: [`docs/ui/01-kien-truc-ui.md`](../ui/01-kien-truc-ui.md) §15 (ranh giới shell T2/T3, hợp đồng props, luồng dữ liệu).
@@ -15,15 +16,19 @@
 
 - **Nhánh/PR:** `feat/ui-wp47-thi-diem` → `tich-hop/ui` (chuỗi `ui-1`, `D-327` ④). `U47-5` **fast-forward** nhánh WP lên `tich-hop/ui`
   khi G6 `-DayDu` xanh. **Không** mở PR riêng (PR xếp chồng mở cuối chuỗi). **Không** merge `main` — việc người (`D-358` ③).
-- **WP-47 THUẦN FE + test + tài liệu:** **115 tệp, +10 521 / −1 876** dòng so với đỉnh `origin/tich-hop/ui` trước WP-47 (`d944f22`);
-  **23 commit** từ `d944f22` tới `043a48d`.
+- **WP-47 THUẦN FE + test + tài liệu:** **116 tệp, +10 730 / −1 877** dòng so với đỉnh `origin/tich-hop/ui` trước WP-47 (`d944f22`);
+  **25 commit** từ `d944f22` tới `e1dd4d3`.
 
   | Nhóm | Số tệp | Nội dung |
   |---|---:|---|
-  | `apps/admin-web/**` | 65 | **32** `e2e/visual` (27 PNG baseline + spec/ảnh chuẩn; **test-only**, `D-368`/`D-369`) · **14** `app/[business]` (layout + 6 màn kho + các trang dùng shell) · **7** `components/inventory` · **1** `components/report` · **4** `components/shell` · **2** `e2e/tests` (`D-367`) · **1** `e2e/support` (`D-368`) · `lib/auth-actions.ts` · `messages/{vi,en}.json` · `test/ui47-shell.test.ts` |
+  | `apps/admin-web/**` | 65 | **32** `e2e/visual` (27 PNG baseline + spec/ảnh chuẩn; **test-only**, `D-368`/`D-369`/`D-370`) · **14** `app/[business]` (layout + 6 màn kho + các trang dùng shell) · **7** `components/inventory` · **1** `components/report` · **4** `components/shell` · **2** `e2e/tests` (`D-367`) · **1** `e2e/support` (`D-368`) · `lib/auth-actions.ts` · `messages/{vi,en}.json` · `test/ui47-shell.test.ts` |
   | `packages/ui/**` | 32 | **28** `src/patterns` (8 thành phần shell §15.1 + colocate `.css`/`.stories.tsx`/`.test.tsx`) · **3** `src/primitives` (`DropdownMenu` thêm `RadioItem`/`RadioGroup` — additive, `D-365`) · `src/index.ts` |
-  | `docs/**` | 17 | đặc tả `07` (§3.9, §4.6, §7.1/§7.4, §8), `01` §15, DOCREV/a11y/review, testplan `UI-47-testplan.md`, handover `N154`–`N159`, registry |
+  | `docs/**` | 18 | đặc tả `07` (§3.9, §4.6, §7.1/§7.4, §8; `D-370` BR-12), `01` §15, DOCREV/a11y/review, testplan `UI-47-testplan.md`, handover `N154`–`N159`, `D-370`, tệp này, registry |
   | `agents/state/**` | 1 | registry phiên (ORCH) |
+
+- **`D-370` (test/tài liệu, 0 sản phẩm):** 1 dòng spec mask ca `#20` (`apps/admin-web/e2e/visual/specs/01-tinh.spec.ts`) + sinh lại
+  **1** PNG (`apps/admin-web/e2e/visual/__screenshots__/20-report-inventory.png`) + testplan + 1 dòng `07` BR-12 — **test-only**,
+  0 đổi mã sản phẩm.
 
 - **0 tệp `.cs` · 0 migration · 0 schema DB · 0 chạm DB.** `DbMigrator` **không có gì để áp**; **không** cần `pg_dump`; **không**
   có chủ migration nào bị chạm (`ef-migration-postgres` M2/M9 không kích hoạt).
@@ -67,15 +72,15 @@
 
 | Thay đổi | Đường lùi (lệnh cụ thể) | Ghi chú |
 |---|---|---|
-| **(a) Toàn bộ WP-47** (65 `apps/admin-web` + 32 `packages/ui` + 17 `docs` + registry + tệp này) | `git revert` các commit `N160` (`U47-5`) **và** 23 commit WP-47 (mới→cũ): `043a48d a83abc7 673ae5a a72627a bdb692b 9a0fd87 602cf64 56086e6 30ab929 2f94b5e 69fdc6b 44716e9 ae4a392 4da327c 55a9af0 a95f18c 22aef11 fb00565 e493158 ea776fd ce6c0cf 33d70f3 6027434`; hoặc trên nhánh WP **chưa FF**: `git checkout d944f22 -- packages/ui apps/admin-web docs/ui docs/reviews docs/tests docs/nhanh docs/agents agents/state` rồi commit. | Đỉnh `origin/tich-hop/ui` **trước** WP-47 = **`d944f22`**. `git revert` là đường đầy đủ (xoá cả tệp mới `docs/nhanh/handover-n154..n159`, `docs/tests/UI-47-testplan.md`, tệp này); `git checkout` chỉ phục hồi tệp đã có ở `d944f22`, để lại tệp mới. App/gói trở về trước WP-47. **0** migration/0 dữ liệu/0 API. |
+| **(a) Toàn bộ WP-47** (65 `apps/admin-web` + 32 `packages/ui` + 18 `docs` + registry + tệp này) | `git revert` các commit `N160` (`U47-5`: `fdae2e2`, `e1dd4d3`) **và** 23 commit WP-47 (mới→cũ): `043a48d a83abc7 673ae5a a72627a bdb692b 9a0fd87 602cf64 56086e6 30ab929 2f94b5e 69fdc6b 44716e9 ae4a392 4da327c 55a9af0 a95f18c 22aef11 fb00565 e493158 ea776fd ce6c0cf 33d70f3 6027434`; hoặc trên nhánh WP **chưa FF**: `git checkout d944f22 -- packages/ui apps/admin-web docs/ui docs/reviews docs/tests docs/nhanh docs/agents agents/state` rồi commit. | Đỉnh `origin/tich-hop/ui` **trước** WP-47 = **`d944f22`**. `git revert` là đường đầy đủ (xoá cả tệp mới `docs/nhanh/handover-n154..n159`, `docs/tests/UI-47-testplan.md`, tệp này); `git checkout` chỉ phục hồi tệp đã có ở `d944f22`, để lại tệp mới. App/gói trở về trước WP-47. **0** migration/0 dữ liệu/0 API. |
 | **(b) Chỉ commit `U47-5`** (phiên `N160`: tệp này + 1 dòng `07` §13 + handover `N160` + registry) | `git revert <commit U47-5>` — xoá `docs/ops/UI-47-deploy.md`, dòng `U47-5` trong [`docs/nhanh/07-ke-hoach-trien-khai.md`](../nhanh/07-ke-hoach-trien-khai.md) §13, handover `N160`, cập nhật registry. | Không chạm mã/tệp cổng ⇒ `-DayDu` vẫn xanh. Nếu `07`/handover đã có dòng phiên sau, revert có thể xung đột ⇒ resolve tay, **không** xoá dòng người khác. **0** dữ liệu. |
 | **(c) Dữ liệu** | **Không cần** | 0 migration, 0 `UPDATE`/`DELETE`, 0 chạm DB; **không** cần `pg_dump`. Không revert migration (không có migration). |
-| **(d) Lớp visual test-only (27 ảnh baseline + spec/E2E phụ trợ)** | Ảnh: `git checkout -- apps/admin-web/e2e/visual/__screenshots__`. Hoàn tác cả lớp: `git revert` các commit chạm `apps/admin-web/e2e/visual` + `apps/admin-web/e2e/tests` + `apps/admin-web/e2e/support` (`D-367` selector, `D-368`/`D-369` `level: 1`, mask `#8` theo recipe `D-364`). | **Test-only**: 27 PNG baseline (26 route + `en-03-dashboard`), **0** route đổi do sản phẩm. Ảnh + spec/mask phải lùi **cùng nhau** (revert rời ảnh mà giữ mask ⇒ so ảnh lệch). **0** dữ liệu/0 migration. |
+| **(d) Lớp visual test-only (27 ảnh baseline + spec/E2E phụ trợ)** | Ảnh: `git checkout -- apps/admin-web/e2e/visual/__screenshots__`. Riêng `#20` (`D-370`): `git checkout -- apps/admin-web/e2e/visual/specs/01-tinh.spec.ts apps/admin-web/e2e/visual/__screenshots__/20-report-inventory.png`. Hoàn tác cả lớp: `git revert` các commit chạm `apps/admin-web/e2e/visual` + `apps/admin-web/e2e/tests` + `apps/admin-web/e2e/support` (`D-367` selector, `D-368`/`D-369` `level: 1`, mask `#8` recipe `D-364`, mask `#20` recipe `D-370`). | **Test-only**: 27 PNG baseline (26 route + `en-03-dashboard`), **0** route đổi do sản phẩm. `20-report-inventory.png` sinh lại theo `D-370` (mask `main .ui-stat-card__value` ca `#20`; 4 giá trị `StatCard` phụ thuộc DB dev) — vẫn **27 PNG**. Ảnh + spec/mask phải lùi **cùng nhau** (revert rời ảnh mà giữ mask ⇒ so ảnh lệch). **0** dữ liệu/0 migration. |
 
 - **Sau khi đã FF vào `tich-hop/ui`:** **không** `git reset --hard`/`push --force` trên nhánh dùng chung — dùng `git revert`
   (đường lùi (a)); lịch sử nhánh tích hợp là của mọi luồng `ui-1`.
 - `docs/nhanh/decisions.md` là **sổ append-only** — lùi code **không** xoá/đổi dòng `D-344`/`D-346`/`D-361`/`D-365`/`D-366`/
-  `D-367`/`D-368`/`D-369` đã ghi; đổi chính sách ⇒ ghi dòng quyết định **mới**.
+  `D-367`/`D-368`/`D-369`/`D-370` đã ghi; đổi chính sách ⇒ ghi dòng quyết định **mới**.
 - **Cổng ngân sách (`D-361` ⑦ — áp nguyên trạng cho UI-47):** WP-47 **không** đổi route và **không** sửa
   `tools/ngan-sach-bundle-baseline.ps1` ⇒ baseline giữ `NguongByte = 204800`, 5 route `DangKy` nguyên vẹn. Bước bundle chạy ở **cổng
   mặc định**; trên **Linux fail-closed** (`.next` thiếu/cũ ⇒ exit 2; vượt ngưỡng/`NganSachByte` ⇒ exit 1); trên **Windows** in
@@ -84,8 +89,9 @@
 
 ## 5. Cổng (số đo)
 
-> Số dưới đây **đã đo** trong phiên `N159` (U3). Nguồn: [`docs/nhanh/handover-n159.md`](../nhanh/handover-n159.md) §1 và
-> [`docs/ui/07-shell-thi-diem.md`](../ui/07-shell-thi-diem.md) §8; G6 `N160` do ORCH chạy **sau** khi viết tệp này. Không bịa số.
+> Số dưới đây **đã đo**. Nguồn: [`docs/nhanh/handover-n159.md`](../nhanh/handover-n159.md) §1 (U3),
+> [`docs/ui/07-shell-thi-diem.md`](../ui/07-shell-thi-diem.md) §8, và G6 `N160` do ORCH chạy trên worktree sạch
+> (`artifacts/n160/n160-g6-run5.log`). Không bịa số.
 
 | Lệnh | Kết quả | Nguồn |
 |---|---|---|
@@ -107,9 +113,16 @@
 | `node --test .claude/hooks/test/hooks.test.mjs` | `exit 0` · **49/49** | N159 §1.1 |
 | `pwsh -File tools/test-cong-kiem.ps1` | `exit 0` · **63/63** | N159 §1.8 |
 | `pwsh -File tools/kiem-tat-ca.ps1` (cổng nhẹ, worktree sạch `a83abc7`) | `exit 0` · **15/15 bước · 536,8 s** | N159 §1.8 |
-| **G6 `pwsh -File tools/kiem-tat-ca.ps1 -DayDu` (N160)** | **⏳ ORCH đo sau khi viết tệp — điền tại N160** | ORCH `N160` |
+| **G6 `pwsh -File tools/kiem-tat-ca.ps1 -DayDu` (N160)** | `exit 0` · **26/26 bước · 1.451,7 s** | ORCH — log `artifacts/n160/n160-g6-run5.log` |
+| **`D-370` — rebaseline `#20` (N160)** | sinh lại **đúng 1 PNG** (`20-report-inventory.png`, 1 passed); harness sạch lượt 1 **58/59** — `#20` PASS, 1 đỏ `#7 order/manage/[id]` **flake có sẵn** 1 338 px > 1 296 do số đơn ngẫu nhiên mỗi lượt (chạy riêng `#7` 1 passed; **không** phải hồi quy `U47-5`); E2E **8/8** xen giữa; harness sạch lượt 2 **59/59** (DB đã đổi); G6 cuối **59/59** | ORCH `N160` — log `artifacts/n160/…` |
 
-- **DoD trước push/FF:** G6 `-DayDu` `exit 0` — **chưa đo tại thời điểm viết**; ORCH điền số vào đúng dòng G6 ở trên trước khi FF.
+- **G6 `N160` chi tiết:** build 0 error/9 warning · unit **2691/2691** · integration **171/171** · mermaid **214/0** · doc-gate XANH ·
+  FE typecheck 0 + Vitest **63/63** · lint 0e/12w · contrast **14/14 + 28/28** · Storybook OK · i18n **509=509** · bundle **BỎ QUA**
+  (Windows, `D-335`) · gen:api **0 drift** · DB **25/25** · test-cổng **63/63** · E2E HTML + Playwright **8/8** (79,4 s) · so ảnh
+  **59/59** (4,0 phút).
+
+- **DoD trước push/FF:** G6 `-DayDu` `exit 0` — **đã đạt** (G6 `N160`: **26/26 · 1.451,7 s**, log
+  `artifacts/n160/n160-g6-run5.log`).
 - **WP-47 đổi khung 26 route nhưng không thêm chunk riêng cho route** ⇒ ngân sách bundle theo `D-361` không xấu đi; 5 route `DangKy`
   vẫn là nợ `WP-47`, `BR-29` vẫn 🟡 tới khi `DangKy` rỗng.
 - **`BR-08`** p95 Windows (cổng hiệu năng DataTable) vẫn 🟡 — đo Linux trong `-DayDu`; **không** nới `16,7 ms`.
@@ -125,6 +138,8 @@
   nợ **có sẵn có chủ** — gọi `ds`/`ux` (a11y Radix `--multi` thuộc `ds`/`rev`); **không** hạ chuẩn; đổi token phải có `D-xx` + đo ảnh.
 - **Playwright visual / axe / story đỏ:** `qa`/`rev` xác định ảnh đổi **thật** hay hồi quy; re-baseline **chỉ** ảnh trong
   [`07`](../ui/07-shell-thi-diem.md) §7, kèm lý do + người duyệt; **không** nới ngưỡng `0.001`/xa ảnh.
+- **`#7 order/manage/[id]` đỏ flake (số đơn ngẫu nhiên mỗi lượt):** `qa` đo lại / `rev` xác định flake hay hồi quy; **không** nới
+  ngưỡng, **không** mask không có `D-xx`; nợ dữ liệu nền F-03 chủ `U42-4`/`U51-4`.
 - **`check-agent-artifact -Kind testplan` exit 1 (`D-334`):** **người** sửa regex checker; bằng chứng thay thế = kiểm tay
   [`docs/tests/UI-47-testplan.md`](../tests/UI-47-testplan.md) **22/22 BR**.
 - **`BR-29` (ngân sách bundle) / `BR-08` (p95 DataTable) đỏ:** `qa`/chủ `WP-47`/`ops` — route vượt ngưỡng chưa `DangKy` ⇒ **`ops`**
@@ -150,4 +165,5 @@
 | 11 | `bill/new` nhánh lỗi tải kho **chưa phủ E2E** | `qa` | P3; lượt sau, không hạ kiểm |
 | 12 | `#8 inventory/bill` trôi theo dữ liệu DB (`InvStockDocuments` tích luỹ) — nợ có sẵn **F-03** | `qa`/`U42-4`/`U51-4` | Đã áp mask `main table thead` + recipe `D-364`; CI **DB trống** vẫn có thể đỏ `#8`; **không** tắt bước so ảnh, **không** nới `0.001` |
 | 13 | `OAUTH_CLIENT_SECRET` fallback hard-code `apps/admin-web/lib/config.ts` (server-only) | `ops` | Có sẵn **ngoài diff** WP-47; ghi nhận, không sửa trong WP này |
-| 14 | Diff WP-47 **115 tệp, +10 521 / −1 876** > K-04 | ORCH | Đúng hàng WP-47 chuỗi `ui-1`; PR xếp chồng mở cuối chuỗi |
+| 14 | Diff WP-47 **116 tệp, +10 730 / −1 877** > K-04 | ORCH | Đúng hàng WP-47 chuỗi `ui-1`; PR xếp chồng mở cuối chuỗi |
+| 15 | `D-370`/F-03: 4 giá trị `StatCard` `report/inventory` phụ thuộc DB dev (mask `main .ui-stat-card__value` ca `#20` đã che) | `U42-4`/`U51-4` | Fix bền = DB tất định; khi đó **gỡ mask + re-baseline `#20`**; **không** reset DB trong phiên, không nới `0.001` |
