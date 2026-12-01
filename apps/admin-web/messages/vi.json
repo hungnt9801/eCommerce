@@ -15,6 +15,43 @@
     "logout": "Đăng xuất",
     "expandMenu": "Mở rộng menu",
     "collapseMenu": "Thu gọn menu",
+    "businessSwitcher": {
+      "aria": "Chọn doanh nghiệp"
+    },
+    "search": {
+      "placeholder": "Tìm kiếm…",
+      "aria": "Mở tìm kiếm (Ctrl K)"
+    },
+    "commandPalette": {
+      "title": "Tìm kiếm & lệnh",
+      "empty": "Không có kết quả",
+      "close": "Đóng",
+      "group": {
+        "navigation": "Điều hướng",
+        "display": "Hiển thị"
+      },
+      "hint": "↑↓ di chuyển · Enter chọn · Esc đóng"
+    },
+    "userMenu": {
+      "aria": "Menu người dùng",
+      "density": "Mật độ",
+      "theme": "Giao diện",
+      "themeDisabled": "Áp dụng từ WP-51",
+      "language": "Ngôn ngữ"
+    },
+    "density": {
+      "comfortable": "Comfortable",
+      "compact": "Compact"
+    },
+    "theme": {
+      "light": "Sáng",
+      "dark": "Tối"
+    },
+    "skipToContent": "Bỏ qua tới nội dung",
+    "sidebar": {
+      "nav": "Điều hướng chính",
+      "empty": "Không có mục nào được phép"
+    },
     "footer": "UI theo Nhanh.vn · v0.1"
   },
   "menu": {

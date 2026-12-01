@@ -15,6 +15,43 @@
     "logout": "Sign Out",
     "expandMenu": "Expand menu",
     "collapseMenu": "Collapse menu",
+    "businessSwitcher": {
+      "aria": "Switch business"
+    },
+    "search": {
+      "placeholder": "Search…",
+      "aria": "Open search (Ctrl K)"
+    },
+    "commandPalette": {
+      "title": "Search & commands",
+      "empty": "No results",
+      "close": "Close",
+      "group": {
+        "navigation": "Navigation",
+        "display": "Display"
+      },
+      "hint": "↑↓ to move · Enter to select · Esc to close"
+    },
+    "userMenu": {
+      "aria": "User menu",
+      "density": "Density",
+      "theme": "Theme",
+      "themeDisabled": "Available from WP-51",
+      "language": "Language"
+    },
+    "density": {
+      "comfortable": "Comfortable",
+      "compact": "Compact"
+    },
+    "theme": {
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "skipToContent": "Skip to content",
+    "sidebar": {
+      "nav": "Main navigation",
+      "empty": "No permitted items"
+    },
     "footer": "Nhanh.vn-style UI · v0.1"
   },
   "menu": {
