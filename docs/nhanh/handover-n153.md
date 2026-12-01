@@ -129,7 +129,7 @@ dữ liệu thử như mọi lượt `-DayDu`; **không** xoá/sửa dữ liệu
 
 **Trạng thái phiên: XONG `U46-4` (WP-46) → mở `U47-1` (WP-47).**
 
-- `U47-1` là hàng **`ui`**, bước **U1 thiết kế**: `ux` viết `docs/ui/07-shell-thi-diem.md` (shell Topbar 52px · BusinessSwitcher ·
+- `U47-1` là hàng **`ui`**, bước **U1 thiết kế**: `ux` viết đặc tả shell + màn kho (tệp mới trong `docs/ui/`; shell Topbar 52px · BusinessSwitcher ·
   CommandPalette `Ctrl+K` · Sidebar 2 cấp ~256px + bản đồ chuyển màn kho `inventory/bill`, `bill/new`, `bill/[id]`, `bill/print`,
   `product/inventory`, `report/inventory`; bổ sung `PermissionGate` `<Can>` (P-14) + skip-link `<main>` (A-18)); `arch` cập nhật
   `docs/ui/01-kien-truc-ui.md`; `docrev` kiểm; `decider` chốt câu mở. Điều kiện: probe Code WP-47 XANH.
