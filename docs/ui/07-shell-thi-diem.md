@@ -166,12 +166,27 @@ chỉ có nghĩa **sau khi** `U47-2`/`U47-3` dựng xong (thư mục chưa có �
   BASE=origin/tich-hop/ui   # nhánh tích hợp chỉ có ở remote; fail nếu `git rev-parse --verify "$BASE"` đỏ
   git rev-parse --verify "$BASE" >/dev/null || { echo "thiếu $BASE"; exit 1; }
   git diff --diff-filter=DR --name-only "$BASE"...HEAD -- 'apps/admin-web/app' | wc -l   # 0 (không xoá/đổi tên route)
-  git diff --exit-code "$BASE"...HEAD -- apps/admin-web/e2e/support
+  git diff --exit-code "$BASE"...HEAD -- apps/admin-web/e2e/support ':(exclude)apps/admin-web/e2e/support/ui.ts'
   ```
   **Ngoại lệ hẹp (`D-367`):** lệnh `git diff --exit-code "$BASE"...HEAD -- apps/admin-web/e2e/tests` được phép **chỉ** với đúng tệp/hai
   dòng `ProductPicker` trong `apps/admin-web/e2e/tests/03-nhap-kho.spec.ts` (mở `Combobox` trigger → `getByPlaceholder` trong popover →
-  `getByRole("option", …)`); `apps/admin-web/e2e/support` **vẫn** `--exit-code`; 8 luồng E2E vẫn phải **xanh**; **không** bỏ/đổi tên bất kỳ
-  selector §4.6/Phụ lục B; thêm `data-testid` mới vẫn được (`D-367` ⑥).
+  `getByRole("option", …)`); `apps/admin-web/e2e/support` **vẫn** `--exit-code` ngoài ngoại lệ `ui.ts:21` (`D-368`); `apps/admin-web/e2e/tests`
+  ngoài D-367 + `01-dang-nhap.spec.ts:28` (`D-369`) **vẫn** rỗng; 8 luồng E2E vẫn phải **xanh**; **không** bỏ/đổi tên bất kỳ selector
+  §4.6/Phụ lục B; thêm `data-testid` mới vẫn được (`D-367` ⑥).
+  **Ngoại lệ hẹp test-only (`D-368`+`D-369`):** cho phép sửa **đúng 6 site**, mỗi site **chỉ thêm `level: 1`** (giữ nguyên tên heading;
+  **0** đổi sản phẩm): `apps/admin-web/e2e/support/ui.ts:21` · `apps/admin-web/e2e/tests/01-dang-nhap.spec.ts:28` ·
+  `apps/admin-web/e2e/visual/specs/01-tinh.spec.ts:39,137,182` · `apps/admin-web/e2e/visual/specs/04-i18n.spec.ts:152`. Lý do: nhãn nhóm
+  Sidebar render `<h3>` (Accordion `04b` BR-35) trùng tên `<h1>` trang ⇒ `level: 1` **chặt hơn**, không nới selector. Phần còn lại **vẫn**
+  rỗng: `e2e/support` ngoài `ui.ts` · `e2e/tests` ngoài D-367 (`03-nhap-kho.spec.ts` 2 dòng `ProductPicker`) + `01-dang-nhap.spec.ts` ·
+  `e2e/visual` ngoài 4 site trên; giữ bảo vệ dòng `ui.ts:11-12,20` và selector §4.6/Phụ lục B. Cổng:
+  `git diff --exit-code "$BASE"...HEAD -- apps/admin-web/e2e/support ':(exclude)apps/admin-web/e2e/support/ui.ts'` phải **rỗng**;
+  `git diff --exit-code "$BASE"...HEAD -- apps/admin-web/e2e/visual ':(exclude)apps/admin-web/e2e/visual/specs/01-tinh.spec.ts' ':(exclude)apps/admin-web/e2e/visual/specs/04-i18n.spec.ts'` phải **rỗng**;
+  mỗi tệp được phép (`ui.ts`, `01-dang-nhap.spec.ts`, `01-tinh.spec.ts`, `04-i18n.spec.ts`) `git diff -U0` chỉ có dòng `+` mang `level: 1`,
+  **0** dòng `-`.
+  **R-6 (`D-369` ⑥ — phạm vi):** ngoại lệ `D-369` áp cho việc **sửa/xoá selector hiện có**, **không** chặn: (i) **cập nhật baseline ảnh**
+  26 route §7.1 + `en-03-dashboard` (`U3` sở hữu ảnh chuẩn); (ii) **tệp test MỚI additive** trong `e2e/visual` — `05-hep.spec.ts` (BR-17)
+  và `axe-shell.spec.ts` (BR-14/A-05); (iii) **mask** `02-dong.spec.ts` ca `#10` `main .nh-card` → `.ui-card` (thẻ chuyển `Card`/`.ui-card`;
+  nợ `#3` handover `U47-3`). Vẫn **không** xoá/đổi tên selector §4.6/Phụ lục B; `dangNhap` giữ 6 site `level: 1` (`D-368`/`D-369`).
 - **BR-13 (i18n).** Mọi chuỗi mới qua `next-intl`: khoá `shell.*` (hoặc `common.*`); `vi` là **bản gốc**; `en` phủ **100%** khoá; parity
   vi/en = 0; khoá **ASCII**, không dấu. Chuỗi `vi` **đang hiện** (vd "Đăng xuất", "Mật độ", "Comfortable") giữ **nguyên văn** (BR-09 của
   `03-i18n.md`); nhãn Shell mới dịch theo bảng `03` §5.1. Kiểm: `pnpm --filter @ecommerce/admin-web run check:i18n` exit 0; `vi` các route
@@ -661,6 +676,8 @@ Vì vậy **26** ảnh route sáng dưới đây khác ảnh chuẩn **chỉ ở
 - **`/login` và `/` (redirect):** **không** dùng shell `[business]` ⇒ **0 ảnh** đổi.
 - **Yêu cầu đo:** phần `<main>` (nội dung) của 20 route còn lại phải **0 px** so với ảnh chuẩn (diff vùng nội dung = 0; mọi khác biệt phải
   nằm trong dải topbar/sidebar). Nếu nội dung xê dịch (do đổi 52px/padding) ⇒ **lỗi**, không phải thay đổi được chấp nhận.
+- **`en-03-dashboard.png`:** bản `en` của **cùng route** `/{business}` (dashboard), baseline đã có từ `04-i18n`; shell đổi vùng khung,
+  `<main>` **0 px** ⇒ đổi **cùng lý do** §7.1, **không** phải nguồn khác biệt mới (không tăng số route, chỉ thêm bản locale `en`).
 - **Câu hỏi phạm vi** (nếu ORCH/người muốn ngoài 6 màn **0 px tuyệt đối** cả shell): xem §1.5 Q6 — (b) là bỏ affordance mới, cần `D-xx`.
 
 ### 7.2 Thân 6 màn thí điểm — mục tiêu **0 px** + ngoại lệ được phép
@@ -697,14 +714,63 @@ Các pattern T2 được dựng để tái tạo `.nh-*` (cùng token). Khác bi
 
 - **Dải công tắc Topbar** (`ThemeDensityControls`): đã gỡ ở `D-346` trước baseline hiện tại ⇒ **0 px**; **không** dùng làm lý do đổi ảnh.
 - Theme/mật độ: nằm trong `UserMenu`, **đóng mặc định** ⇒ không chiếm pixel khi đóng.
-- `vi` các nhãn cũ giữ nguyên văn (BR-13) ⇒ chuỗi không phải nguồn khác biệt; chuỗi `en` chỉ có trong story (không baseline route `en`).
+- `vi` các nhãn cũ giữ nguyên văn (BR-13) ⇒ chuỗi không phải nguồn khác biệt; baseline route `en` **duy nhất** là `en-03-dashboard`
+  (`04-i18n`, cùng route dashboard, chỉ khác locale) — không phải nguồn khác biệt mới, đổi cùng lý do khung shell §7.1.
 
 ---
 
-## §8. Đánh giá thí điểm (điền ở `U47-4`)
+## §8. Đánh giá thí điểm (`U47-4`)
 
-> **Để trống — `ux` điền sau `U47-4`.** Không điền ở `U47-1`.
+> Số đo **máy của phiên N159** (không suy đoán). Nguồn: cổng `qa`/`a11y`/`rev` + Playwright/axe/i18n.
 
-- (chỗ dành cho: độ giống Nhanh đo được theo số đo `nhanh/01` §2.2/§4.1 — topbar 52px, sidebar 256/64, mật độ, tab, bảng; các lệch còn lại và lý do.)
-- (chỗ dành cho: API pattern cần sửa trước `WP-48` — prop/`labels`/hành vi nào lộ ra khi ghép 6 màn thật; đề xuất sửa `05`/`06` hay `07`.)
-- (chỗ dành cho: kết quả `qa`/`a11y`/`rev`, nợ còn lại, quyết định có mở `WP-48`.)
+### 8.1 Cổng (đo phiên)
+
+| Nhóm | Kết quả |
+|---|---|
+| E2E `tools/e2e.ps1` | **8/8** |
+| Visual Playwright | **59/59**, **0 PNG đổi** ở vòng 2; **27 baseline route** = đúng **26 route §7.1** + `en-03-dashboard` |
+| Thân `<main>` | 20 route ngoài thí điểm **0 px** (best `dx=dy=0`); 6 màn thí điểm chỉ lệch ngoại lệ §7.2; `#11` bản in `main > 32` = **0** |
+| Unit `@ecommerce/ui` / `admin-web` | **804/804** · **63/63** |
+| i18n | **509 = 509** |
+| `gen:api` | **0 drift** (`schema.d.ts` không đổi) |
+| `contrast` | **14/14** sáng · **28/28** tối |
+| Hooks | **49/49** |
+
+### 8.2 a11y (`UI-47-a11y.md` — PASS, P1=0)
+
+- `label-content-name-mismatch` route: serious **26 → 0** sau vá **A-01** (aria-only: `Topbar` `aria-label` chứa hotkey, `UserMenu`
+  `aria-label` chứa tên).
+- Story shell (7 pattern × light/dark/compact): **6/7 = 0** serious/critical. `BusinessSwitcher(--multi)` 1 serious/theme =
+  `aria-hidden-focus` — **nợ có sẵn** (khớp UI-44 A-09, Radix modal; 1 DN chưa dùng ⇒ **không** phải hồi quy `WP-47`).
+
+### 8.3 rev (`UI-47-review.md` — PASS, P1=0)
+
+- D1–D8 **ĐẠT** (D8 env-skip `D-335`, CI Linux fail-closed); **0** hex/rgb; **0** gói mới; `schema.d.ts` **0** diff; token **không** rò client.
+
+### 8.4 Độ giống Nhanh (đo)
+
+- Topbar **52px** (BR-03), Sidebar **256/64** (BR-07), mật độ/tab/bảng theo `nhanh/01` §2.2 / `nhanh/04` §4.1.
+- Lệch còn lại + lý do: **nợ token** (color-contrast — §8.5) và `aria-hidden-focus` Radix (menu nhiều DN).
+
+### 8.5 Nợ còn lại (có chủ)
+
+| Nợ | Số đo | Chủ |
+|---|---|---|
+| color-contrast | **24 viol/946 node** trên `inventory/bill` + `product/inventory` | nợ token `UI-41` (`ds`/`ux`) |
+| scrollable-region-focusable | **2** (DataTable) | `ds` |
+| critical `label` | **2 viol/110 node** ở `settings/staff` + `pos/bill` — **ngoài 6 màn** | `fe`/`WP-48` |
+| aria-hidden-focus `BusinessSwitcher` | 1 serious/theme (menu nhiều DN) | `ds`/`rev` |
+
+### 8.6 API pattern cần sửa trước `WP-48`
+
+- **`FormField`** thay `Form`+`FormItem` (`D-366`, **0 gói mới**; app **không** có `react-hook-form`, gói **không** re-export `useForm`) —
+  §3.9 hàng 2 đã ghi. Đề xuất: giữ `07` làm chuẩn; nếu `05`/`06` còn ví dụ `Form`+`FormItem` cho màn kiểu này thì sửa `06` §6 cùng lúc.
+- **`ProductPicker` = `Combobox`** (`D-367`): ô tìm nằm trong popover, kết quả `role="option"`; E2E cập nhật selector (2 dòng
+  `03-nhap-kho.spec.ts`).
+- **Lộ ra khi ghép 6 màn:** `FormField` (nhãn/ARIA/hint/error) đủ cho `BillForm`; `EditableGrid` gánh lưới dòng hàng route 2 (**không**
+  `DataTable`); `DataTable` gánh route 1/3/5/6; `DetailLayout` giữ rail 320. Đề xuất: ghi các ràng buộc này vào `06` (form) / `05` (bảng)
+  trước `WP-48`; **không** đổi API gói ở `07`.
+
+### 8.7 Kết luận
+
+- `U47-4` **đạt DoD U3**. Mở `WP-48` **sau** khi `U47-5` G6 `-DayDu` **xanh** + `U47-n` người duyệt thẩm mỹ; **không trước**.
