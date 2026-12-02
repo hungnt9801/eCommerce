@@ -1695,6 +1695,11 @@
     },
     "pos": {
       "title": "In-store checkout",
+      "noWarehouse": {
+        "title": "No active warehouse",
+        "hint": "POS needs a warehouse/counter (stock and cash reconciliation). Create one first.",
+        "inventoryLink": "View stock"
+      },
       "counter": "Counter: <b>{warehouse}</b>",
       "loading": "Opening counter…",
       "currency": "₫",
@@ -1839,6 +1844,7 @@
         "tableError": "Could not load invoices.",
         "empty": "No invoices match the filters.",
         "error": "{message} — check the <code>eCommerce.Pos</code> permission.",
+        "networkError": "Could not reach the API",
         "void": "Void",
         "columns": {
           "number": "Number",

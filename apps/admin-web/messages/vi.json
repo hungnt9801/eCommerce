@@ -1695,6 +1695,11 @@
     },
     "pos": {
       "title": "Bán lẻ tại quầy",
+      "noWarehouse": {
+        "title": "Chưa có KHO đang hoạt động",
+        "hint": "POS phải gắn một kho/quầy (trừ tồn kho + đối chiếu tiền mặt theo ca). Tạo kho trước rồi quay lại.",
+        "inventoryLink": "Xem tồn kho"
+      },
       "counter": "Quầy: <b>{warehouse}</b>",
       "loading": "Đang mở quầy…",
       "currency": "đ",
@@ -1839,6 +1844,7 @@
         "tableError": "Không tải được danh sách hoá đơn.",
         "empty": "Chưa có hoá đơn nào khớp bộ lọc.",
         "error": "{message} — kiểm tra quyền <code>eCommerce.Pos</code>.",
+        "networkError": "không gọi được API",
         "void": "Huỷ",
         "columns": {
           "number": "Số HĐ",

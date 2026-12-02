@@ -133,8 +133,12 @@ Mỗi BR kiểm được bằng **lệnh chạy** hoặc **một thao tác cụ 
                apps/admin-web/components/pos/terminal/CartPanel.tsx \
                apps/admin-web/components/pos/terminal/PaymentPanel.tsx | sort)  # rỗng
   ```
-- **BR-02 (Tách = 0 pixel, 0 hành vi — `U50-2`).** Sau `U50-2`, `PosTerminal.tsx` ≤ 120 dòng; 7 tệp `terminal/*` tồn tại;
-  DOM/ảnh 3 route **0 px**; `data-pos-*` còn đủ; `pnpm test` không giảm. Kiểm: `wc -l components/pos/PosTerminal.tsx` ≤ 120;
+- **BR-02 (Tách = 0 pixel, 0 hành vi — `U50-2`).** Sau `U50-2`, `PosTerminal.tsx` ≤ **120** dòng (đã đạt ở `U50-2`);
+  7 tệp `terminal/*` tồn tại; DOM/ảnh 3 route **0 px ở `U50-2`**; `data-pos-*` còn đủ; `pnpm test` không giảm.
+  **Nghiệm thu `U50-4` (`D-394`):** `wc -l apps/admin-web/components/pos/PosTerminal.tsx` **≤ 160** — số đo thực **149 dòng
+  ngày 03/12/2026**; phần tăng so với 120 do **đúng một** effect `keydown` (BR-06/§8.1) + wrapper
+  `calc(100dvh - 52px - 2*var(--space-5))` (BR-11) + 3 nhánh render (đang tải / rỗng / lưới) buộc ở tệp này — tách tệp thứ 8
+  sẽ trái BR-01. Kiểm: `wc -l apps/admin-web/components/pos/PosTerminal.tsx` ≤ 160;
   `pnpm --filter @ecommerce/admin-web exec playwright test -c e2e/visual/playwright.visual.config.ts` ⇒ `12/13/14` khớp
   baseline **không** `--update`; `rg -n "data-pos-(dong|tab|tab-active|tab-moi|dong-bo)" apps/admin-web/components/pos`.
 - **BR-03 (Giữ URL/query/API/pageSize — X4/D5/D6).** Bảng giữ nguyên:

@@ -79,7 +79,7 @@ export default async function PosBillListPage({
     );
     trang = toPage<RetailBillDto>(raw);
   } catch (e) {
-    loi = e instanceof ApiError ? `${e.status} · ${e.code ?? e.message}` : "không gọi được API";
+    loi = e instanceof ApiError ? `${e.status} · ${e.code ?? e.message}` : t("list.networkError");
   }
 
   const kho = await apiGetSafe<WarehouseDto[]>("/api/app/warehouse", []);

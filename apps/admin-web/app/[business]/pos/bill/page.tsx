@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 import { apiGetSafe } from "@/lib/api";
 import type { CashSessionDto } from "@/lib/pos";
 import type { WarehouseDto } from "@/lib/stock";
@@ -24,6 +25,7 @@ export default async function PosPage({
 }) {
   const { business } = await params;
   const sp = await searchParams;
+  const t = await getTranslations("common.pos");
 
   const khoChon = typeof sp.warehouseId === "string" ? sp.warehouseId : null;
 
@@ -35,14 +37,12 @@ export default async function PosPage({
   if (!kho) {
     return (
       <div className="space-y-3">
-        <h1 className="text-[20px] font-semibold">Bán lẻ tại quầy</h1>
+        <h1 className="text-[20px] font-semibold">{t("title")}</h1>
         <div className="nh-card p-6 space-y-2 text-[13px]">
-          <div className="font-medium">Chưa có KHO đang hoạt động</div>
-          <p style={{ color: "var(--text-muted)" }}>
-            POS phải gắn một kho/quầy (trừ tồn kho + đối chiếu tiền mặt theo ca). Tạo kho trước rồi quay lại.
-          </p>
+          <div className="font-medium">{t("noWarehouse.title")}</div>
+          <p style={{ color: "var(--text-muted)" }}>{t("noWarehouse.hint")}</p>
           <Link className="nh-btn inline-flex" href={`/${business}/product/inventory`}>
-            Xem tồn kho
+            {t("noWarehouse.inventoryLink")}
           </Link>
         </div>
       </div>
