@@ -19,6 +19,8 @@ type Ca = {
   url: string | null;
   kiem: (page: Page) => Promise<void>;
   mask?: (page: Page) => Locator[];
+  /** CSS HẸP thêm trước khi chụp (chỉ ca cần chuẩn hoá bề rộng — `D-386`). */
+  style?: string;
 };
 
 const CAS: Ca[] = [
@@ -40,11 +42,16 @@ const CAS: Ca[] = [
       await expect(page.getByRole("heading", { name: "Doanh thu 7 ngày" })).toBeVisible();
     },
     // KPI + biểu đồ + mốc ngày phụ thuộc dữ liệu/read-model: che GIÁ TRỊ, giữ nhãn + khung thẻ.
+    // D-386 (`U49-5`): dòng mô tả đầu trang VÀ câu tổng hợp 7 ngày là **nút văn bản GHÉP** ngày+tiền
+    // ⇒ `maskChung`/`maskNgay` chỉ khớp nguyên nút nên KHÔNG che; mask đúng 3 node (không mask h1/h2/nhãn).
     mask: (page) => [
       page.locator("main .grid.grid-cols-4"),
       page.locator('main svg[role="img"]'),
       page.locator("main p b"),
       page.getByText(/^tổng .* chứng từ$|^chưa tổng hợp$/),
+      page.locator("main .ui-page-header__description"),
+      page.locator("#dashboard-revenue-chart-summary"),
+      page.locator(".ui-card:has(#dashboard-revenue-chart) > div:first-child > span"),
     ],
   },
   {
@@ -167,7 +174,14 @@ const CAS: Ca[] = [
       // D-338 (đo 2 lượt): bảng tổng hợp auto-layout — bề rộng cột co theo nội dung `tbody` (DB dev trôi)
       // ⇒ nhãn header dịch (diff 1710 px). `maskChung` chỉ che `tbody`; mask `thead`.
       page.locator("main table thead"),
+      // D-385 (`U49-5`): 4 ô KPI `StatCard` + câu tổng hợp dưới tiêu đề biểu đồ do `money()` sinh.
+      page.locator("main .ui-stat-card__value"),
+      page.locator("#report-revenue-chart-summary"),
     ],
+    // D-386 (`U49-5`): `<input type="date">` rộng theo **glyph ngày đang hiển thị** (Chrome đo được
+    // 153 px vs 152 px giữa 2 giá trị) ⇒ hàng lọc lệch ~1 px khi sang ngày. Chuẩn hoá HẸP bề rộng ô ngày
+    // (chỉ trang #19, không mask nhãn/khung); gỡ khi có DB/đồng hồ tất định (`U42-4`/`U51-4`).
+    style: 'main form input[type="date"]{width:153px}',
   },
   {
     slug: "20-report-inventory",
@@ -254,6 +268,9 @@ for (const ca of CAS) {
 
     await page.goto(ca.url);
     await ca.kiem(page);
+    if (ca.style) {
+      await page.addStyleTag({ content: ca.style });
+    }
     await chup(page, `${ca.slug}.png`, [...maskChung(page), ...(ca.mask?.(page) ?? [])]);
   });
 }

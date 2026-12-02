@@ -147,12 +147,23 @@ test("#15 print/bill/[id] — in hoá đơn bán lẻ (khổ 380px)", async ({ p
 
   await expect(page.getByText("HOÁ ĐƠN BÁN LẺ", { exact: true })).toBeVisible();
 
+  // D-385 (`U49-5`): chuẩn hoá HẸP chiều cao `PrintMeta` — chỉ trang `#15`.
+  await page.addStyleTag({
+    content:
+      "main .ui-print-template__meta .ui-print-template__meta-value{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+  });
+
   await chup(
     page,
     "15-print-bill.png",
     mask(page, [
-      // `tenKho()` in ra "<mã kho> — <tên kho>" (mang runId) dưới số hoá đơn.
-      ...maskChuoi(page, [`${fixture.warehouse.code} — ${fixture.warehouse.name}`]),
+      // `tenKho()` in ra "<mã kho> — <tên kho>" (mang runId) + số hoá đơn mới mỗi lượt.
+      ...maskChuoi(page, [
+        `${fixture.warehouse.code} — ${fixture.warehouse.name}`,
+        hoaDon.number,
+      ]),
+      // Giờ in (`creationTime`) — `Meta` item ĐẦU.
+      page.locator(".ui-print-template__meta .ui-print-template__meta-value").first(),
     ]),
   );
 });

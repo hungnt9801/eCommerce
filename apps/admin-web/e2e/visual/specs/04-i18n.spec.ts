@@ -50,6 +50,11 @@ function maskKpiEn(page: Page): Locator[] {
     page.locator('main svg[role="img"]'),
     page.locator("main p b"),
     page.getByText(/^total .* documents?$|^not aggregated$/),
+    // D-386 (`U49-5`): dòng mô tả + câu tổng hợp 7 ngày là nút văn bản GHÉP ngày+tiền ⇒ mask đúng 3 node
+    // (cùng bố cục với `#3` trong `01-tinh.spec.ts`), không mask h1/h2/nhãn/KPI grid.
+    page.locator("main .ui-page-header__description"),
+    page.locator("#dashboard-revenue-chart-summary"),
+    page.locator(".ui-card:has(#dashboard-revenue-chart) > div:first-child > span"),
   ];
 }
 

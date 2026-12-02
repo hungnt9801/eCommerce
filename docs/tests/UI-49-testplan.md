@@ -191,8 +191,52 @@ git status --porcelain apps/admin-web/e2e/visual/__screenshots__/   # rỗng —
   `02-login.png`, `en-02-login.png`, `03-dashboard.png`, `en-03-dashboard.png`, `04-product-item.png`,
   `06-order-manage.png`, `07-order-detail.png`, `11-inventory-bill-print.png`, `15-print-bill.png`,
   `19-report-revenue.png`.
-- **Không thêm mask mới.** Ảnh 0 px (`05-product-inventory`, `08-inventory-bill`,
-  `09-inventory-bill-new`, `20-report-inventory`) **khớp baseline HEAD đã commit** (không sinh M cho chúng).
+- **Mask dữ liệu `#15`/`#19` (`D-385`, `U49-5`)** — recipe mask HẸP `09` §7.4, cùng tiền lệ
+  `D-338`/`D-364`/`D-370` (chỉ che **giá trị biến động**, không che bố cục/nhãn):
+  - `#15 print/bill/[id]` (`e2e/visual/specs/02-dong.spec.ts`): mask số hoá đơn (`hoaDon.number`), chuỗi
+    `"<mã kho> — <tên kho>"` (mang `runId`), và **giá trị Meta item ĐẦU** (giờ in) bằng
+    `page.locator(".ui-print-template__meta .ui-print-template__meta-value").first()`; kèm `addStyleTag`
+    `white-space:nowrap;overflow:hidden;text-overflow:ellipsis` trên `.ui-print-template__meta-value` để
+    chiều cao `PrintMeta` tất định (giờ in/fixture mới mỗi lượt làm `Meta` wrap đổi chiều cao ⇒ 18 932 px).
+    Locator thật: `packages/ui/src/patterns/PrintTemplate/PrintTemplate.tsx:114-121`.
+  - `#19 report/revenue` (`e2e/visual/specs/01-tinh.spec.ts`): thêm `main .ui-stat-card__value` (4 KPI) và
+    `#report-revenue-chart-summary` (câu tổng hợp do `money()` sinh). Locator thật:
+    `packages/ui/src/patterns/StatCard/StatCard.tsx:215` (`span.ui-stat-card__value`),
+    `packages/ui/src/patterns/Chart/Chart.tsx:63,135` (`<p id="{id}-summary">`, route truyền
+    `id="report-revenue-chart"`).
+  - **2 PNG rebaseline (đúng):** `15-print-bill.png`, `19-report-revenue.png`; `git status --porcelain
+    apps/admin-web/e2e/visual/__screenshots__/` = **đúng 2 PNG M**, **0 `story-*`**, **0 ảnh ngoài danh sách**.
+  - **0 px:** `05-product-inventory.png`, `20-report-inventory.png` + 17 ảnh route còn lại (`08`–`10`, `12`–`14`,
+    `16`–`18`, `21`–`28`); không thêm `en-*` khác (`D-344`).
+- **Mở rộng `D-386` (`U49-5`, 03/12) — mask nút văn bản GHÉP ngày+tiền + chuẩn hoá bề rộng ô ngày**
+  (cùng recipe HẸP `09` §7.4 / `D-338`/`D-364`/`D-370`, **test-only**):
+  - `#3 dashboard` (`01-tinh.spec.ts`) + `en-03-dashboard` (`04-i18n.spec.ts` → `maskKpiEn`): dòng mô tả đầu
+    trang và câu tổng hợp 7 ngày là **một nút văn bản ghép** ngày+tiền nên `maskChung`/`maskNgay`
+    (regex `^\d{2}/\d{2}/\d{4}…$` khớp **nguyên nút**) KHÔNG che. Mask đúng 3 node:
+    `main .ui-page-header__description` (`PageHeader.tsx:72`, `businessDay` = "Ngày kinh doanh <b>…</b> ·
+    mốc tổng hợp <b>…</b>"), `#dashboard-revenue-chart-summary` (`Chart.tsx:63,135`, `<p id="{id}-summary">`
+    câu `2026-11-26..12-02: <tiền> …`), và `.ui-card:has(#dashboard-revenue-chart) > div:first-child > span`
+    (span `revenue7dSummary` "tổng … · N chứng từ" trong `Card` chứa chart — `page.tsx:153-160`).
+    **Không** mask `h1`/`h2`/nhãn thẻ/`Card`/`main .grid.grid-cols-4`; giữ các mask hiện có.
+  - `#19 report/revenue` (`01-tinh.spec.ts`): giữ mask `D-385` (`main .ui-stat-card__value`,
+    `#report-revenue-chart-summary`); lệch còn lại là **bề rộng** ô `<input type="date">` — Chrome cho
+    width theo **glyph ngày đang hiển thị** (đo 2 giá trị hôm nay: **153 px vs 152 px**) ⇒ hàng lọc lệch
+    ~1 px khi sang ngày. Thêm `addStyleTag` HẸP **chỉ trang #19**:
+    `main form input[type="date"]{width:153px}` (không mask nhãn/khung, không chạm `support/manhinh.ts`).
+  - **Rebaseline ĐÚNG 3 PNG:** `03-dashboard.png`, `en-03-dashboard.png`, `19-report-revenue.png`;
+    **giữ nguyên** `15-print-bill.png` (artifact `D-385`, không sinh lại thay đổi). Tổng
+    `git status --porcelain apps/admin-web/e2e/visual/__screenshots__/` = **đúng 4 PNG M** (2 của `D-385`
+    + 2 mới, `19` tái sinh), **0 `story-*`**, 0 ảnh ngoài danh sách; cả 4 đều nằm trong **10 ảnh §7.1**.
+  - **Lý do:** baseline **ngày-phụ thuộc** — lỗi harness có sẵn (`maskNgay` regex khớp nguyên nút không phủ
+    nút ghép; `input[type=date]` width theo glyph), không phải hồi quy `WP-49`; baseline N169 chụp cùng ngày
+    nên chưa lộ. Recipe `09` §7.4 cho phép mask hẹp khi ảnh trôi do dữ liệu.
+  - **Bằng chứng px (so HEAD ↔ ảnh mới, ngưỡng >8/255):** `#3` diff **28 778 px**, chỉ **2 px** ngoài vùng
+    mask (biên trái span `revenue7dSummary`, x=1229, y=274–275); `en-03` **28 114 px**, **2 px** biên
+    (x=1217). Toàn bộ còn lại nằm trong rectangle magenta của mask (desc 276–727×104–123; summary
+    293–1402×297–316; span 1230–1402×268–285). `#19`: tái tạo baseline "trước D-386" (bỏ style) ↔ ảnh mới
+    = **0 px** hôm nay ⇒ chuẩn hoá chỉ khoá bề rộng, không đổi hình hiện tại.
+  - **Đo harness sạch 2 lượt cùng ngày 03/12:** lượt A **62/62** (exit 0, 3.6m, không `--update`) →
+    `tools/e2e.ps1` **8/8** (exit 0, 58.1s) → lượt B **62/62** (exit 0, 3.7m). `-DayDu` do ORCH chạy.
 - **Hồi quy cascade đã vá ở `f36b147` (không phải đổi hình):** `.ui-filterbar` và `.ui-card--flush`
   cùng specificity, thắng nhau theo **thứ tự chunk CSS**; UI-49 thêm CSS mới làm đảo thứ tự ⇒ 3 route
   `FilterBar` (0 px) bị bật padding 12 px. `f36b147` thêm `.ui-app-shell .ui-filterbar{padding:0}` (0,2,0)
@@ -249,7 +293,10 @@ git status --porcelain apps/admin-web/e2e/visual/__screenshots__/   # rỗng —
    QA không sửa mã sản phẩm.
 10. **Nợ DB tất định `D-361`/`D-370` (chưa mở lại):** ảnh phụ thuộc dữ liệu (badge đếm, bảng auto-layout)
     đã được chuẩn hoá **hẹp** theo recipe `D-338`/`D-364`/`D-370` như §4; khi có DB tất định
-    (`U42-4`/`U51-4`) gỡ các rule chuẩn hoá. Không mask toàn cục, không đổi ngưỡng.
+    (`U42-4`/`U51-4`) gỡ các rule chuẩn hoá. Không mask toàn cục, không đổi ngưỡng. **Gỡ luôn mask dữ liệu
+    `#15`/`#19` (`D-385`, `U49-5`) và mask nút ghép `#3`/`en-03` (`D-386`: `main .ui-page-header__description`,
+    `#dashboard-revenue-chart-summary`, span `revenue7dSummary`) cùng chuẩn hoá bề rộng ô ngày `#19`
+    (`main form input[type="date"]{width:153px}`) khi ảnh đã tất định.**
 11. **MỚI (2b-2) — no-JS hiển thị skeleton của `app/[business]/loading.tsx` (chủ `fe`/`rev`):** đo BR-17
     thấy nội dung in **có** trong HTML server (2 ca xanh khi kiểm `toBeAttached` + `content()`), nhưng lần
     tải đầu với JS tắt vẫn hiện skeleton vì `[business]/loading.tsx` bọc **mọi** route con và Next chỉ thay
