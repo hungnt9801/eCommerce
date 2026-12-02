@@ -1868,13 +1868,33 @@
       },
       "return": {
         "title": "Trả hàng",
+        "breadcrumbSell": "Bán hàng",
         "find": "Tìm hoá đơn gốc (số hoá đơn)",
         "search": "Tìm",
         "pick": "Chọn hoá đơn ({count})",
+        "selectPlaceholder": "— chọn —",
         "notFound": "Không thấy hoá đơn nào khớp số hoá đơn.",
+        "findError": "Tìm hoá đơn lỗi {code}: {message}",
+        "openError": "Mở hoá đơn lỗi {code}: {message}",
+        "network": "Không gọi được API (mất mạng?).",
+        "noLines": "Chưa chọn dòng nào để trả (SL > 0).",
+        "saveError": "Tạo phiếu trả lỗi {code}: {message}",
         "fee": "Phí trả hàng",
         "refundMethod": "Phương thức hoàn tiền",
         "note": "Ghi chú",
+        "notePlaceholder": "Lý do trả / tình trạng hàng…",
+        "summary": {
+          "invoice": "Hoá đơn"
+        },
+        "columns": {
+          "product": "Sản phẩm",
+          "purchased": "Đã mua",
+          "returned": "Đã trả",
+          "returnable": "Trả được",
+          "unitPrice": "Đơn giá",
+          "quantity": "SL trả",
+          "amount": "Tiền trả"
+        },
         "goods": "Tiền hàng trả",
         "debtFirst": "Trừ công nợ TRƯỚC",
         "refund": "Hoàn tiền khách",

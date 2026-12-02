@@ -1868,13 +1868,33 @@
       },
       "return": {
         "title": "Returns",
+        "breadcrumbSell": "Sell",
         "find": "Find the original invoice",
         "search": "Find",
         "pick": "Choose invoice ({count})",
+        "selectPlaceholder": "— select —",
         "notFound": "No invoice matches that number.",
+        "findError": "Find invoice failed {code}: {message}",
+        "openError": "Open invoice failed {code}: {message}",
+        "network": "Could not reach the API (offline?).",
+        "noLines": "No return lines selected (qty > 0).",
+        "saveError": "Create return failed {code}: {message}",
         "fee": "Return fee",
         "refundMethod": "Refund method",
         "note": "Note",
+        "notePlaceholder": "Return reason / item condition…",
+        "summary": {
+          "invoice": "Invoice"
+        },
+        "columns": {
+          "product": "Product",
+          "purchased": "Purchased",
+          "returned": "Returned",
+          "returnable": "Returnable",
+          "unitPrice": "Unit price",
+          "quantity": "Return qty",
+          "amount": "Return amount"
+        },
         "goods": "Returned goods",
         "debtFirst": "Deduct debt first",
         "refund": "Refund to customer",
