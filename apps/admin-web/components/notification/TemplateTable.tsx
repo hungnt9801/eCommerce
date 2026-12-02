@@ -47,6 +47,7 @@ export function TemplateTable({
 }) {
   const t = useTranslations("common.notifications.templates");
   const tc = useTranslations("common.dataTable");
+  const te = useTranslations("common.notifications.enums");
   const router = useRouter();
 
   const [kenh, setKenh] = useState("");
@@ -118,7 +119,7 @@ export function TemplateTable({
       key: "channel",
       header: t("table.columns.channel"),
       width: 110,
-      cell: (row) => nhanKenh(row.channelKind),
+      cell: (row) => nhanKenh(row.channelKind, te),
     },
     {
       key: "language",
@@ -130,7 +131,7 @@ export function TemplateTable({
       key: "purpose",
       header: t("table.columns.purpose"),
       width: 150,
-      cell: (row) => nhanMucDich(row.purpose),
+      cell: (row) => nhanMucDich(row.purpose, te),
     },
     {
       key: "status",
@@ -138,7 +139,7 @@ export function TemplateTable({
       width: 140,
       cell: (row) => (
         <Badge tone={row.status === 1 ? "success" : row.status === 0 ? "warning" : "neutral"}>
-          {nhanTrangThaiTemplate(row.status)}
+          {nhanTrangThaiTemplate(row.status, te)}
         </Badge>
       ),
     },
@@ -192,9 +193,9 @@ export function TemplateTable({
               onChange={(event) => setKenh(event.target.value)}
             >
               <option value="">{t("list.filterAll")}</option>
-              <option value="0">{nhanKenh(0)}</option>
-              <option value="1">{nhanKenh(1)}</option>
-              <option value="2">{nhanKenh(2)}</option>
+              <option value="0">{nhanKenh(0, te)}</option>
+              <option value="1">{nhanKenh(1, te)}</option>
+              <option value="2">{nhanKenh(2, te)}</option>
             </select>
           </label>
 
@@ -208,9 +209,9 @@ export function TemplateTable({
               onChange={(event) => setMucDich(event.target.value)}
             >
               <option value="">{t("list.filterAll")}</option>
-              <option value="0">{nhanMucDich(0)}</option>
-              <option value="1">{nhanMucDich(1)}</option>
-              <option value="2">{nhanMucDich(2)}</option>
+              <option value="0">{nhanMucDich(0, te)}</option>
+              <option value="1">{nhanMucDich(1, te)}</option>
+              <option value="2">{nhanMucDich(2, te)}</option>
             </select>
           </label>
 
@@ -224,9 +225,9 @@ export function TemplateTable({
               onChange={(event) => setTrangThai(event.target.value)}
             >
               <option value="">{t("list.filterAll")}</option>
-              <option value="0">{nhanTrangThaiTemplate(0)}</option>
-              <option value="1">{nhanTrangThaiTemplate(1)}</option>
-              <option value="2">{nhanTrangThaiTemplate(2)}</option>
+              <option value="0">{nhanTrangThaiTemplate(0, te)}</option>
+              <option value="1">{nhanTrangThaiTemplate(1, te)}</option>
+              <option value="2">{nhanTrangThaiTemplate(2, te)}</option>
             </select>
           </label>
 

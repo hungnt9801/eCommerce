@@ -30,6 +30,7 @@ export default async function NotificationTemplateEditorPage({
   const { business, id } = await params;
   const t = await getTranslations("common.notifications.templates");
   const tPage = await getTranslations("common.pageHeader");
+  const te = await getTranslations("common.notifications.enums");
 
   const [granted, ketQua] = await Promise.all([
     getGrantedPermissions([QUYEN.templatesPublish]),
@@ -68,7 +69,7 @@ export default async function NotificationTemplateEditorPage({
           <div className="text-[13px]">
             <b>{ketQua.template.code}</b> — {ketQua.template.name}{" "}
             <span style={{ color: "var(--text-muted-strong)" }}>
-              ({nhanKenh(ketQua.template.channelKind)})
+              ({nhanKenh(ketQua.template.channelKind, te)})
             </span>
           </div>
           {/* `Can` chọn nhánh quyền; fallback giữ trình soạn chỉ-đọc. */}

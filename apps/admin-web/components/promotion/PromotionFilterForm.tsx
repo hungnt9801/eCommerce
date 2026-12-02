@@ -29,6 +29,7 @@ export function PromotionFilterForm({
   resetHref: string;
 }) {
   const t = useTranslations("common.promotions.list");
+  const te = useTranslations("common.promotions.enums");
 
   return (
     <Card as="section">
@@ -39,12 +40,12 @@ export function PromotionFilterForm({
           </span>
           <select className="ui-input mt-0.5 w-[150px]" name="status" defaultValue={status}>
             <option value="">{t("filterAll")}</option>
-            <option value="0">{nhanTrangThai(0)}</option>
-            <option value="1">{nhanTrangThai(1)}</option>
-            <option value="2">{nhanTrangThai(2)}</option>
-            <option value="3">{nhanTrangThai(3)}</option>
-            <option value="4">{nhanTrangThai(4)}</option>
-            <option value="5">{nhanTrangThai(5)}</option>
+            <option value="0">{nhanTrangThai(0, te)}</option>
+            <option value="1">{nhanTrangThai(1, te)}</option>
+            <option value="2">{nhanTrangThai(2, te)}</option>
+            <option value="3">{nhanTrangThai(3, te)}</option>
+            <option value="4">{nhanTrangThai(4, te)}</option>
+            <option value="5">{nhanTrangThai(5, te)}</option>
           </select>
         </label>
 
@@ -54,9 +55,9 @@ export function PromotionFilterForm({
           </span>
           <select className="ui-input mt-0.5 w-[190px]" name="kind" defaultValue={kind}>
             <option value="">{t("filterAll")}</option>
-            <option value="0">{nhanLoai(0)}</option>
-            <option value="1">{nhanLoai(1)}</option>
-            <option value="2">{nhanLoai(2)}</option>
+            <option value="0">{nhanLoai(0, te)}</option>
+            <option value="1">{nhanLoai(1, te)}</option>
+            <option value="2">{nhanLoai(2, te)}</option>
           </select>
         </label>
 

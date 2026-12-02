@@ -15,6 +15,7 @@ import {
 
 import { dateOnly, int, money, qty } from "@/lib/format";
 import {
+  type NhanI18n,
   type PromotionListItemDto,
   nhanKieuGiam,
   nhanLoai,
@@ -30,14 +31,14 @@ function trangThaiTone(status: number | undefined): NonNullable<BadgeProps["tone
   return "neutral";
 }
 
-function moTaGiam(row: PromotionListItemDto): string {
+function moTaGiam(row: PromotionListItemDto, te: NhanI18n): string {
   if (row.discountKind === 0) {
-    return `${nhanKieuGiam(row.discountKind)} ${qty(row.discountValue)}%`;
+    return `${nhanKieuGiam(row.discountKind, te)} ${qty(row.discountValue)}%`;
   }
   if (row.discountKind === 1) {
-    return `${nhanKieuGiam(row.discountKind)} ${money(row.discountValue)}`;
+    return `${nhanKieuGiam(row.discountKind, te)} ${money(row.discountValue)}`;
   }
-  return nhanKieuGiam(row.discountKind);
+  return nhanKieuGiam(row.discountKind, te);
 }
 
 /**
@@ -67,6 +68,7 @@ export function PromotionListTable({
   const router = useRouter();
   const t = useTranslations("common.promotions.list");
   const tc = useTranslations("common.dataTable");
+  const te = useTranslations("common.promotions.enums");
   const tp = useTranslations("common.inventoryBill.pagination");
 
   const appliedCount = [status, kind].filter(Boolean).length;
@@ -129,19 +131,21 @@ export function PromotionListTable({
       key: "kind",
       header: t("table.columns.kind"),
       width: 150,
-      cell: (row) => nhanLoai(row.kind),
+      cell: (row) => nhanLoai(row.kind, te),
     },
     {
       key: "discountKind",
       header: t("table.columns.discountKind"),
       width: 140,
-      cell: (row) => moTaGiam(row),
+      cell: (row) => moTaGiam(row, te),
     },
     {
       key: "status",
       header: t("table.columns.status"),
       width: 120,
-      cell: (row) => <Badge tone={trangThaiTone(row.status)}>{nhanTrangThai(row.status)}</Badge>,
+      cell: (row) => (
+        <Badge tone={trangThaiTone(row.status)}>{nhanTrangThai(row.status, te)}</Badge>
+      ),
     },
     {
       key: "used",

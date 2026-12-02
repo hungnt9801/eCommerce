@@ -37,6 +37,7 @@ import {
  */
 export function TemplateForm({ business }: { business: string }) {
   const t = useTranslations("common.notifications.templates");
+  const te = useTranslations("common.notifications.enums");
   const router = useRouter();
   const [dangGui, setDangGui] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
@@ -126,9 +127,9 @@ export function TemplateForm({ business }: { business: string }) {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="0">{nhanKenh(0)}</SelectItem>
-                <SelectItem value="1">{nhanKenh(1)}</SelectItem>
-                <SelectItem value="2">{nhanKenh(2)}</SelectItem>
+                <SelectItem value="0">{nhanKenh(0, te)}</SelectItem>
+                <SelectItem value="1">{nhanKenh(1, te)}</SelectItem>
+                <SelectItem value="2">{nhanKenh(2, te)}</SelectItem>
               </SelectContent>
             </Select>
           </FormField>
@@ -149,9 +150,9 @@ export function TemplateForm({ business }: { business: string }) {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="0">{nhanMucDich(0)}</SelectItem>
-                <SelectItem value="1">{nhanMucDich(1)}</SelectItem>
-                <SelectItem value="2">{nhanMucDich(2)}</SelectItem>
+                <SelectItem value="0">{nhanMucDich(0, te)}</SelectItem>
+                <SelectItem value="1">{nhanMucDich(1, te)}</SelectItem>
+                <SelectItem value="2">{nhanMucDich(2, te)}</SelectItem>
               </SelectContent>
             </Select>
           </FormField>

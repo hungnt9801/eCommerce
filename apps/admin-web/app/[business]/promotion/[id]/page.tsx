@@ -14,6 +14,7 @@ import {
 
 import { ApiError, apiGet, getGrantedPermissions } from "@/lib/api";
 import {
+  type NhanI18n,
   type PromotionDetailDto,
   type PromotionRuleCatalogItemDto,
   QUYEN,
@@ -41,6 +42,7 @@ export default async function PromotionDetailPage({
   const t = await getTranslations("common.promotions.detail");
   const tPage = await getTranslations("common.pageHeader");
   const tCommon = await getTranslations("common");
+  const te = await getTranslations("common.promotions.enums");
 
   const [granted, chiTiet, catalog] = await Promise.all([
     getGrantedPermissions([QUYEN.manage, QUYEN.approve]),
@@ -98,10 +100,10 @@ export default async function PromotionDetailPage({
               <DescriptionItem term={t("fields.code")}>
                 <span className="font-mono">{detail.code}</span>
               </DescriptionItem>
-              <DescriptionItem term={t("fields.kind")}>{nhanLoai(detail.kind)}</DescriptionItem>
-              <DescriptionItem term={t("fields.discountKind")}>{moTaGiam(detail)}</DescriptionItem>
+              <DescriptionItem term={t("fields.kind")}>{nhanLoai(detail.kind, te)}</DescriptionItem>
+              <DescriptionItem term={t("fields.discountKind")}>{moTaGiam(detail, te)}</DescriptionItem>
               <DescriptionItem term={t("fields.status")}>
-                {nhanTrangThai(detail.status)}
+                {nhanTrangThai(detail.status, te)}
               </DescriptionItem>
               <DescriptionItem term={t("fields.minOrderAmount")}>
                 {detail.minOrderAmount == null
@@ -159,10 +161,10 @@ export default async function PromotionDetailPage({
   );
 }
 
-function moTaGiam(p: PromotionDetailDto): string {
-  if (p.discountKind === 0) return `${nhanKieuGiam(p.discountKind)} ${qty(p.discountValue)}%`;
-  if (p.discountKind === 1) return `${nhanKieuGiam(p.discountKind)} ${money(p.discountValue)}`;
-  return nhanKieuGiam(p.discountKind);
+function moTaGiam(p: PromotionDetailDto, te: NhanI18n): string {
+  if (p.discountKind === 0) return `${nhanKieuGiam(p.discountKind, te)} ${qty(p.discountValue)}%`;
+  if (p.discountKind === 1) return `${nhanKieuGiam(p.discountKind, te)} ${money(p.discountValue)}`;
+  return nhanKieuGiam(p.discountKind, te);
 }
 
 async function taiChiTiet(id: string): Promise<{

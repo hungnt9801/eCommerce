@@ -28,6 +28,51 @@
       "clearFilters": "Clear filters"
     },
     "notifications": {
+      "loading": "Loading…",
+      "enums": {
+        "channel": { "0": "Email", "1": "SMS", "2": "Zalo OA" },
+        "purpose": { "0": "Transaction", "1": "Marketing", "2": "Operational alert" },
+        "templateStatus": { "0": "Draft", "1": "Published", "2": "Archived" },
+        "bodyFormat": { "0": "Text", "1": "HTML" },
+        "queueStatus": {
+          "0": "New",
+          "1": "Pending approval",
+          "2": "Queued",
+          "3": "Handing off",
+          "4": "Handed off",
+          "5": "Cancelled",
+          "6": "Expired",
+          "7": "Error"
+        },
+        "event": {
+          "0": "Queued",
+          "1": "Ready to send",
+          "2": "Sending",
+          "3": "Handed off",
+          "4": "Lease expired",
+          "5": "Failed",
+          "6": "Expired",
+          "7": "Cancelled",
+          "8": "Deduplicated",
+          "9": "Resend",
+          "10": "Batch approved",
+          "11": "Pending approval",
+          "12": "Scheduled resend"
+        },
+        "batchStatus": {
+          "0": "Pending approval",
+          "1": "Approved",
+          "2": "Cancelled",
+          "3": "Handed off"
+        },
+        "placeholderKind": {
+          "0": "Text",
+          "1": "Money",
+          "2": "Date/time",
+          "3": "Number",
+          "4": "Link"
+        }
+      },
       "templates": {
         "list": {
           "title": "Notification templates",
@@ -249,6 +294,24 @@
       }
     },
     "promotions": {
+      "loading": "Loading…",
+      "enums": {
+        "kind": { "0": "Discount code", "1": "Automatic promotion", "2": "Flash Sale" },
+        "status": {
+          "0": "Draft",
+          "1": "Approved",
+          "2": "Running",
+          "3": "Paused",
+          "4": "Expired",
+          "5": "Cancelled"
+        },
+        "discountKind": {
+          "0": "Percentage",
+          "1": "Fixed amount",
+          "2": "Free shipping"
+        },
+        "groupType": { "0": "AND", "1": "OR" }
+      },
       "list": {
         "title": "Promotions",
         "create": "+ New promotion",

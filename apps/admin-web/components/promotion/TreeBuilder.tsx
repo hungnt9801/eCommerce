@@ -60,6 +60,7 @@ export function TreeBuilder({
   coQuyenDuyet: boolean;
 }) {
   const t = useTranslations("common.promotions.tree");
+  const te = useTranslations("common.promotions.enums");
   const router = useRouter();
   const id = promotion.id ?? "";
 
@@ -281,7 +282,7 @@ export function TreeBuilder({
       }
       const p = (await res.json()) as PromotionDto;
       if (p.status != null) setStatus(p.status);
-      setThongBao(t("statusChanged", { status: nhanTrangThai(p.status) }));
+      setThongBao(t("statusChanged", { status: nhanTrangThai(p.status, te) }));
       router.refresh();
     } catch {
       setLoi(t("network"));
@@ -327,13 +328,13 @@ export function TreeBuilder({
         <div
           key={node.id}
           role="group"
-          aria-label={`${t("conditions")} ${nhanNhom(kieu)}`}
+          aria-label={`${t("conditions")} ${nhanNhom(kieu, te)}`}
           className="border rounded p-2 my-1"
           style={{ ...pad, borderColor: "var(--border)" }}
         >
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone={kieu === 1 ? "primary" : "success"}>
-              {t("groupLabel", { kind: nhanNhom(kieu) })}
+              {t("groupLabel", { kind: nhanNhom(kieu, te) })}
             </Badge>
             <div className="flex items-center gap-1">
               <span className="text-[11px]" style={{ color: "var(--text-muted-strong)" }}>
@@ -488,7 +489,7 @@ export function TreeBuilder({
             {promotion.code} — {promotion.name}
           </span>
           <Badge tone={status === 1 || status === 2 ? "success" : status === 0 ? "warning" : "neutral"}>
-            {t("status")}: <b>{nhanTrangThai(status)}</b>
+            {t("status")}: <b>{nhanTrangThai(status, te)}</b>
           </Badge>
 
           <div className="ml-auto flex items-center gap-2">

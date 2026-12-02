@@ -28,6 +28,51 @@
       "clearFilters": "Xoá lọc"
     },
     "notifications": {
+      "loading": "Đang tải…",
+      "enums": {
+        "channel": { "0": "Email", "1": "SMS", "2": "Zalo OA" },
+        "purpose": { "0": "Giao dịch", "1": "Marketing", "2": "Cảnh báo vận hành" },
+        "templateStatus": { "0": "Nháp", "1": "Đã publish", "2": "Lưu trữ" },
+        "bodyFormat": { "0": "Văn bản (Text)", "1": "HTML" },
+        "queueStatus": {
+          "0": "Mới",
+          "1": "Chờ duyệt",
+          "2": "Chờ gửi",
+          "3": "Đang bàn giao",
+          "4": "Đã bàn giao",
+          "5": "Đã huỷ",
+          "6": "Hết hạn",
+          "7": "Lỗi"
+        },
+        "event": {
+          "0": "Xếp hàng",
+          "1": "Sẵn sàng gửi",
+          "2": "Đang gửi",
+          "3": "Đã bàn giao",
+          "4": "Hết hạn thuê",
+          "5": "Thất bại",
+          "6": "Hết hạn",
+          "7": "Đã huỷ",
+          "8": "Bị khử trùng",
+          "9": "Gửi lại",
+          "10": "Lô được duyệt",
+          "11": "Chờ duyệt",
+          "12": "Hẹn gửi lại"
+        },
+        "batchStatus": {
+          "0": "Chờ duyệt",
+          "1": "Đã duyệt",
+          "2": "Đã huỷ",
+          "3": "Đã bàn giao"
+        },
+        "placeholderKind": {
+          "0": "Văn bản",
+          "1": "Tiền",
+          "2": "Ngày giờ",
+          "3": "Số",
+          "4": "Liên kết"
+        }
+      },
       "templates": {
         "list": {
           "title": "Mẫu thông báo",
@@ -249,6 +294,24 @@
       }
     },
     "promotions": {
+      "loading": "Đang tải…",
+      "enums": {
+        "kind": { "0": "Mã giảm giá", "1": "Khuyến mãi tự động", "2": "Flash Sale" },
+        "status": {
+          "0": "Nháp",
+          "1": "Đã duyệt",
+          "2": "Đang chạy",
+          "3": "Tạm dừng",
+          "4": "Hết hạn",
+          "5": "Đã huỷ"
+        },
+        "discountKind": {
+          "0": "Phần trăm",
+          "1": "Số tiền cố định",
+          "2": "Miễn phí vận chuyển"
+        },
+        "groupType": { "0": "AND", "1": "OR" }
+      },
       "list": {
         "title": "Khuyến mãi",
         "create": "+ Tạo khuyến mãi",

@@ -64,6 +64,7 @@ export function QueueTable({
 }) {
   const t = useTranslations("common.notifications.queue");
   const tc = useTranslations("common.dataTable");
+  const te = useTranslations("common.notifications.enums");
   const router = useRouter();
 
   const [moId, setMoId] = useState<string | null>(null);
@@ -174,7 +175,7 @@ export function QueueTable({
       key: "channel",
       header: t("table.columns.channel"),
       width: 100,
-      cell: (row) => nhanKenh(row.channelKind),
+      cell: (row) => nhanKenh(row.channelKind, te),
     },
     {
       key: "source",
@@ -191,7 +192,9 @@ export function QueueTable({
       key: "status",
       header: t("table.columns.status"),
       width: 140,
-      cell: (row) => <Badge tone={statusTone(row.status)}>{nhanTrangThaiHangDoi(row.status)}</Badge>,
+      cell: (row) => (
+        <Badge tone={statusTone(row.status)}>{nhanTrangThaiHangDoi(row.status, te)}</Badge>
+      ),
     },
     {
       key: "scheduled",
@@ -234,14 +237,14 @@ export function QueueTable({
     const timeline: TimelineItem[] = (ds ?? []).map((event) => ({
       id: event.id ?? `${id}-${event.occurredAtUtc}`,
       time: event.occurredAtUtc ?? "",
-      title: nhanLoaiSuKien(event.eventType),
+      title: nhanLoaiSuKien(event.eventType, te),
       tone: eventTone(event.eventType),
       description: (
         <span className="text-[11px]">
           {event.fromStatus != null || event.toStatus != null ? (
             <>
-              {event.fromStatus != null ? nhanTrangThaiHangDoi(event.fromStatus) : "—"}{" "}
-              → {event.toStatus != null ? nhanTrangThaiHangDoi(event.toStatus) : "—"}
+              {event.fromStatus != null ? nhanTrangThaiHangDoi(event.fromStatus, te) : "—"}{" "}
+              → {event.toStatus != null ? nhanTrangThaiHangDoi(event.toStatus, te) : "—"}
             </>
           ) : null}
           {event.errorCode ? (

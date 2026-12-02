@@ -63,6 +63,25 @@ export const QUYEN = {
 
 // ── Nhãn enum ──────────────────────────────────────────────────────────────────────────────────────
 
+/**
+ * Bộ dịch tối thiểu cho nhãn enum — `useTranslations(...)` / `getTranslations(...)` đều thoả.
+ * Không truyền `t` ⇒ hàm rơi về nhãn tiếng Việt cũ (test lib không đổi).
+ */
+export type NhanI18n = { (key: string): string; has?: (key: string) => boolean };
+
+/**
+ * Nhãn enum qua i18n (§5.1.1, BR-22): ưu tiên bản dịch đã namespace khi `t.has(key)`,
+ * ngược lại rơi về nhãn `vi` hiện có rồi tới số thô.
+ */
+function nhanEnum(
+  t: NhanI18n | undefined,
+  key: string,
+  fallback: string | undefined,
+  value: number,
+): string {
+  return (t?.has?.(key) ? t(key) : undefined) ?? fallback ?? `${value}`;
+}
+
 const KIND_LABEL: Record<number, string> = {
   0: "Mã giảm giá",
   1: "Khuyến mãi tự động",
@@ -70,8 +89,8 @@ const KIND_LABEL: Record<number, string> = {
 };
 
 /** Nhãn loại khuyến mãi. `FlashSale` (2) vẫn hiện khi đã có dữ liệu cũ, chỉ **ẩn ở form tạo**. */
-export function nhanLoai(k?: number | null): string {
-  return k == null ? "—" : KIND_LABEL[k] ?? `${k}`;
+export function nhanLoai(k?: number | null, t?: NhanI18n): string {
+  return k == null ? "—" : nhanEnum(t, `kind.${k}`, KIND_LABEL[k], k);
 }
 
 const STATUS_LABEL: Record<number, string> = {
@@ -84,8 +103,8 @@ const STATUS_LABEL: Record<number, string> = {
 };
 
 /** Nhãn trạng thái khuyến mãi. */
-export function nhanTrangThai(s?: number | null): string {
-  return s == null ? "—" : STATUS_LABEL[s] ?? `${s}`;
+export function nhanTrangThai(s?: number | null, t?: NhanI18n): string {
+  return s == null ? "—" : nhanEnum(t, `status.${s}`, STATUS_LABEL[s], s);
 }
 
 const DISCOUNT_KIND_LABEL: Record<number, string> = {
@@ -95,15 +114,15 @@ const DISCOUNT_KIND_LABEL: Record<number, string> = {
 };
 
 /** Nhãn kiểu giảm giá. */
-export function nhanKieuGiam(d?: number | null): string {
-  return d == null ? "—" : DISCOUNT_KIND_LABEL[d] ?? `${d}`;
+export function nhanKieuGiam(d?: number | null, t?: NhanI18n): string {
+  return d == null ? "—" : nhanEnum(t, `discountKind.${d}`, DISCOUNT_KIND_LABEL[d], d);
 }
 
 const GROUP_TYPE_LABEL: Record<number, string> = { 0: "AND", 1: "OR" };
 
 /** Nhãn kiểu nhóm cây điều kiện (AND/OR). */
-export function nhanNhom(g?: number | null): string {
-  return g == null ? "—" : GROUP_TYPE_LABEL[g] ?? `${g}`;
+export function nhanNhom(g?: number | null, t?: NhanI18n): string {
+  return g == null ? "—" : nhanEnum(t, `groupType.${g}`, GROUP_TYPE_LABEL[g], g);
 }
 
 // ── Rule catalog: nhãn + cờ COD + seed ──────────────────────────────────────────────────────────────

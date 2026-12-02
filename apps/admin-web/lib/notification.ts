@@ -68,11 +68,30 @@ export const QUYEN = {
 
 // ── Nhãn enum ──────────────────────────────────────────────────────────────────────────────────────
 
+/**
+ * Bộ dịch tối thiểu cho nhãn enum — `useTranslations(...)` / `getTranslations(...)` đều thoả.
+ * Không truyền `t` ⇒ hàm rơi về nhãn tiếng Việt cũ (test lib không đổi).
+ */
+export type NhanI18n = { (key: string): string; has?: (key: string) => boolean };
+
+/**
+ * Nhãn enum qua i18n (§5.1.1, BR-22): ưu tiên bản dịch đã namespace khi `t.has(key)`,
+ * ngược lại rơi về nhãn `vi` hiện có rồi tới số thô.
+ */
+function nhanEnum(
+  t: NhanI18n | undefined,
+  key: string,
+  fallback: string | undefined,
+  value: number,
+): string {
+  return (t?.has?.(key) ? t(key) : undefined) ?? fallback ?? `${value}`;
+}
+
 const CHANNEL_LABEL: Record<number, string> = { 0: "Email", 1: "SMS", 2: "Zalo OA" };
 
 /** Nhãn kênh gửi. */
-export function nhanKenh(k?: number | null): string {
-  return k == null ? "—" : CHANNEL_LABEL[k] ?? `${k}`;
+export function nhanKenh(k?: number | null, t?: NhanI18n): string {
+  return k == null ? "—" : nhanEnum(t, `channel.${k}`, CHANNEL_LABEL[k], k);
 }
 
 const PURPOSE_LABEL: Record<number, string> = {
@@ -82,8 +101,8 @@ const PURPOSE_LABEL: Record<number, string> = {
 };
 
 /** Nhãn mục đích template. */
-export function nhanMucDich(p?: number | null): string {
-  return p == null ? "—" : PURPOSE_LABEL[p] ?? `${p}`;
+export function nhanMucDich(p?: number | null, t?: NhanI18n): string {
+  return p == null ? "—" : nhanEnum(t, `purpose.${p}`, PURPOSE_LABEL[p], p);
 }
 
 const TEMPLATE_STATUS_LABEL: Record<number, string> = {
@@ -93,15 +112,15 @@ const TEMPLATE_STATUS_LABEL: Record<number, string> = {
 };
 
 /** Nhãn trạng thái template. 🚨 `Archived` vẫn phải hiển thị (tin cũ còn ghim version) — không ẩn. */
-export function nhanTrangThaiTemplate(s?: number | null): string {
-  return s == null ? "—" : TEMPLATE_STATUS_LABEL[s] ?? `${s}`;
+export function nhanTrangThaiTemplate(s?: number | null, t?: NhanI18n): string {
+  return s == null ? "—" : nhanEnum(t, `templateStatus.${s}`, TEMPLATE_STATUS_LABEL[s], s);
 }
 
 const BODY_FORMAT_LABEL: Record<number, string> = { 0: "Văn bản (Text)", 1: "HTML" };
 
 /** Nhãn định dạng thân tin. GĐ3 chỉ `Text` (`D-199`). */
-export function nhanBodyFormat(f?: number | null): string {
-  return f == null ? "—" : BODY_FORMAT_LABEL[f] ?? `${f}`;
+export function nhanBodyFormat(f?: number | null, t?: NhanI18n): string {
+  return f == null ? "—" : nhanEnum(t, `bodyFormat.${f}`, BODY_FORMAT_LABEL[f], f);
 }
 
 const QUEUE_STATUS_LABEL: Record<number, string> = {
@@ -116,8 +135,8 @@ const QUEUE_STATUS_LABEL: Record<number, string> = {
 };
 
 /** Nhãn trạng thái mục hàng đợi. */
-export function nhanTrangThaiHangDoi(s?: number | null): string {
-  return s == null ? "—" : QUEUE_STATUS_LABEL[s] ?? `${s}`;
+export function nhanTrangThaiHangDoi(s?: number | null, t?: NhanI18n): string {
+  return s == null ? "—" : nhanEnum(t, `queueStatus.${s}`, QUEUE_STATUS_LABEL[s], s);
 }
 
 const QUEUE_EVENT_LABEL: Record<number, string> = {
@@ -137,8 +156,8 @@ const QUEUE_EVENT_LABEL: Record<number, string> = {
 };
 
 /** Nhãn loại sự kiện trong sổ append-only. */
-export function nhanLoaiSuKien(e?: number | null): string {
-  return e == null ? "—" : QUEUE_EVENT_LABEL[e] ?? `${e}`;
+export function nhanLoaiSuKien(e?: number | null, t?: NhanI18n): string {
+  return e == null ? "—" : nhanEnum(t, `event.${e}`, QUEUE_EVENT_LABEL[e], e);
 }
 
 const BATCH_STATUS_LABEL: Record<number, string> = {
@@ -149,8 +168,8 @@ const BATCH_STATUS_LABEL: Record<number, string> = {
 };
 
 /** Nhãn trạng thái lô gửi. */
-export function nhanTrangThaiLo(s?: number | null): string {
-  return s == null ? "—" : BATCH_STATUS_LABEL[s] ?? `${s}`;
+export function nhanTrangThaiLo(s?: number | null, t?: NhanI18n): string {
+  return s == null ? "—" : nhanEnum(t, `batchStatus.${s}`, BATCH_STATUS_LABEL[s], s);
 }
 
 const PLACEHOLDER_KIND_LABEL: Record<number, string> = {
@@ -162,8 +181,8 @@ const PLACEHOLDER_KIND_LABEL: Record<number, string> = {
 };
 
 /** Nhãn kiểu placeholder. */
-export function nhanKieuPlaceholder(k?: number | null): string {
-  return k == null ? "—" : PLACEHOLDER_KIND_LABEL[k] ?? `${k}`;
+export function nhanKieuPlaceholder(k?: number | null, t?: NhanI18n): string {
+  return k == null ? "—" : nhanEnum(t, `placeholderKind.${k}`, PLACEHOLDER_KIND_LABEL[k], k);
 }
 
 // ── Nhãn lỗi `eCommerce:Notification:00xx` ──────────────────────────────────────────────────────────

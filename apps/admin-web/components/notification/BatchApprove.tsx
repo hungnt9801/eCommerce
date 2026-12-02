@@ -36,6 +36,7 @@ export function BatchApprove({
   initialBatchId: string;
 }) {
   const t = useTranslations("common.notifications.batches");
+  const te = useTranslations("common.notifications.enums");
   const [batchId, setBatchId] = useState(initialBatchId);
   const [hienXacNhan, setHienXacNhan] = useState(false);
   const [dangGui, setDangGui] = useState(false);
@@ -136,7 +137,7 @@ export function BatchApprove({
         <Alert tone="success">
           {t("approved", {
             code: ketQua.code ?? "",
-            status: nhanTrangThaiLo(ketQua.status),
+            status: nhanTrangThaiLo(ketQua.status, te),
           })}
         </Alert>
       ) : null}

@@ -54,6 +54,7 @@ export function TemplateVersionEditor({
   coQuyenPublish: boolean;
 }) {
   const t = useTranslations("common.notifications.templates");
+  const te = useTranslations("common.notifications.enums");
   const router = useRouter();
   const templateId = template.id ?? "";
 
@@ -183,13 +184,13 @@ export function TemplateVersionEditor({
     <div className="space-y-3">
       <Card as="section">
         <DescriptionList columns={3}>
-          <DescriptionItem term={t("edit.channel")}>{nhanKenh(template.channelKind)}</DescriptionItem>
+          <DescriptionItem term={t("edit.channel")}>{nhanKenh(template.channelKind, te)}</DescriptionItem>
           <DescriptionItem term={t("edit.language")}>{template.locale ?? "—"}</DescriptionItem>
-          <DescriptionItem term={t("edit.purpose")}>{nhanMucDich(template.purpose)}</DescriptionItem>
+          <DescriptionItem term={t("edit.purpose")}>{nhanMucDich(template.purpose, te)}</DescriptionItem>
           <DescriptionItem term={t("edit.status")}>
-            {nhanTrangThaiTemplate(template.status)}
+            {nhanTrangThaiTemplate(template.status, te)}
           </DescriptionItem>
-          <DescriptionItem term={t("edit.format")}>{nhanBodyFormat(0)}</DescriptionItem>
+          <DescriptionItem term={t("edit.format")}>{nhanBodyFormat(0, te)}</DescriptionItem>
           <DescriptionItem term={t("edit.version")}>
             {template.currentPublishedVersionId ? (
               <span className="font-mono">
@@ -252,7 +253,7 @@ export function TemplateVersionEditor({
             >
               <span className="font-mono">{`{{${p.name}}}`}</span>
               <span className="ml-1" style={{ color: "var(--text-muted-strong)" }}>
-                · {nhanKieuPlaceholder(p.kind)}
+                · {nhanKieuPlaceholder(p.kind, te)}
               </span>
             </Button>
           ))}

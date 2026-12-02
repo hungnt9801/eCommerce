@@ -54,6 +54,7 @@ export function BatchForm({
   currentUserId: string | null;
 }) {
   const t = useTranslations("common.notifications.batches");
+  const te = useTranslations("common.notifications.enums");
   const locale = useLocale();
 
   const marketing = useMemo(() => locTemplateTheoMucDich(templates, 1), [templates]);
@@ -253,7 +254,7 @@ export function BatchForm({
           <Alert tone="success">
             {t("created", {
               code: ketQua.code ?? "",
-              status: nhanTrangThaiLo(ketQua.status),
+              status: nhanTrangThaiLo(ketQua.status, te),
               total: ketQua.totalItems ?? 0,
             })}
           </Alert>
