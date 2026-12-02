@@ -210,11 +210,14 @@ Mỗi BR kiểm được bằng **lệnh chạy** hoặc **một thao tác cụ 
   ```
 - **BR-06 (`order/manage` — danh sách đơn).** `PageHeader` + `PageTabs` (14 tab, `CountBadge`, `aria-current="page"` —
   vá A-09) + **`OrderFilterForm` wrapper** (form GET; `tab,q,type,source,warehouseId,from,to`; `Xoá lọc` khi có ≥1 lọc)
-  + `DataTable` chế độ **`grouped`** (nhóm theo ngày, `scope="rowgroup"`, `aria-rowcount` — vá A-16) + `Pagination`
+  + `DataTable` chế độ **`grouped`** (nhóm theo ngày; mỗi `<tbody>` nhóm có `th[scope="rowgroup"]` + nhãn đếm nhóm đọc được
+  — vá A-16; `aria-rowcount`/`aria-rowindex` cho `grouped` **hoãn** theo `D-383` — nợ A-16, chủ WP `packages/ui` kế tiếp /
+  `U51-4`, `U49-4` không coi thiếu là P1) + `Pagination`
   (`pageSize=20`, `[20]`, biên `disabled` thật — vá A-08). Giữ nhãn tab theo `tab.key` (14 key API), fallback `tab.label`;
   giữ liên kết `order/manage/{id}` ở cột số đơn (không biến `<tr>` thành vùng bấm). Cột giữ: Số đơn · Loại/Nguồn ·
   Trạng thái · Thanh toán · Tiền hàng · COD · Vận đơn · Dòng. Kiểm: route render 3 trạng thái; `tbody tr` vẫn lọc theo
-  text; `rg -n 'aria-disabled' "apps/admin-web/app/[business]/order/manage"` = 0; `axe` 0.
+  text; DOM `grouped` có `th[scope="rowgroup"]` cho mỗi nhóm + nhãn đếm nhóm; `rg -n 'aria-disabled'
+  "apps/admin-web/app/[business]/order/manage"` = 0; `axe` 0 (không bắt `aria-rowcount` — `D-383`).
 - **BR-07 (`order/manage/[id]` — chi tiết đơn).** `PageHeader` (số đơn + badge) + `PageTabs` (`?tab=`, 3 tab động:
   `info`, `lines`, `history`; `history` chỉ hiện khi đã gửi HVC hoặc có lịch sử) + `DetailLayout` (`1fr 320px`) +
   `DescriptionList` (khối thông tin, 2 cột) + `DataTable` cho dòng hàng (wrapper `OrderLinesTable`) + `Timeline`
