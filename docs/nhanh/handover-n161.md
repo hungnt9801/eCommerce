@@ -109,7 +109,7 @@
 ## 7. Trạng thái nhánh
 
 - `feat/ui-wp48-chuyen-dot-1` cắt từ `origin/tich-hop/ui` @ `db01ce8`.
-- Commit phiên: nội dung đặc tả/review/decision/inbox/07 §13/handover (SHA ghi ở `PH done` evidence và câu trả lời cuối); commit ghi chú SHA sau đó.
+- Commit nội dung phiên: **`38d22ca`** (`docs(ui): N161 - WP-48 U48-1 spec chuyen dot 1 + D-371`; 9 tệp, +1375/−8); commit ghi chú SHA là commit kế tiếp trên nhánh (đỉnh nhánh ghi ở câu trả lời cuối).
 - **Đã push** `origin/feat/ui-wp48-chuyen-dot-1` — **chưa** FF `tich-hop/ui` (chỉ hàng `dong-wp` `U48-5` mới đẩy fast-forward).
 - **Không** mở PR riêng (PR xếp chồng mở cuối chuỗi); **không** merge `main` (`D-358` ③).
 
