@@ -7,7 +7,7 @@
   "nhanhGoc": "tich-hop/gd3",
   "refs": "D-327",
   "ghiChu": "Chuỗi nền tảng UI (D-327): mỗi WP một nhánh cắt từ đỉnh tich-hop/ui; hàng loai=ui chạy theo .claude/skills/ui-pipeline; dong-wp đẩy fast-forward vào tich-hop/ui (M3); PR xếp chồng mở một lần cuối chuỗi (WP đầu → tich-hop/gd3).",
-  "capNhat": "2026-12-02T12:35:13+07:00",
+  "capNhat": "2026-12-02T13:29:07+07:00",
   "rows": [
     {
       "id": "U41-1",
@@ -1004,15 +1004,17 @@
       "dependsOn": [
         "U48-4"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N165"
+      ],
       "nhanh": "feat/ui-wp48-chuyen-dot-1",
       "buoc": "F6–G6",
-      "evidence": null,
+      "evidence": "G6 kiem-tat-ca -DayDu exit 0 26/26 1029.6s (build 0e/9w; unit 2691; integration 171; DB 25/25; test-cong 63/63; E2E 8/8; visual 59/59, 27/27 anh khop); UI-48-deploy.md 7 muc + duong lui; 07 §13 1 dong; push e5c2195; FF tich-hop/ui db01ce8..e5c2195; 0 D-xx; 0 migration",
       "ghiChu": null,
-      "handover": null,
-      "batDau": null,
-      "xongLuc": null
+      "handover": "docs/nhanh/handover-n165.md",
+      "batDau": "2026-12-02T12:39:04+07:00",
+      "xongLuc": "2026-12-02T13:29:07+07:00"
     },
     {
       "id": "U49-1",
