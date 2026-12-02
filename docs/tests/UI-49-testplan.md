@@ -22,8 +22,9 @@
 
 ## 1. Phủ BR
 
-- **Tổng BR: 30** · có ≥ 1 bằng chứng trong testplan: **30** · ✅ đo đạt trực tiếp lượt này: **7** · 🟡 còn điểm
-  chờ lượt 2 hoặc nợ có chủ: **23**.
+- **Tổng BR: 30** · có ≥ 1 bằng chứng trong testplan: **30** · ✅ đo đạt trực tiếp: **10** · 🟡 còn điểm chờ
+  hoặc nợ có chủ: **20** (sau lượt 2b-2: BR-17 và BR-30 chuyển ✅; BR-25/BR-27 giữ 🟡 vì chưa có ca phím /
+  chưa đo được bundle trên Windows).
 - **Lưu ý `D-334`:** SRS dùng heading `## §1.` nên `check-agent-artifact.ps1 -Kind testplan -Srs docs/ui/09-chuyen-dot-2.md`
   **không đọc được** §1 và báo `SRS khong co BR o §1` ⇒ **exit 1** dù testplan phủ đủ. **ORCH kiểm tay 30/30**;
   QA **không** sửa SRS/checker.
@@ -48,7 +49,7 @@
 | **BR-14** (A-17 + nguồn `id` `D-382`) | `BR-14/BR-15` **1 ca**: `Chart.tsx` dùng `resolveChartId(id, dataTestId)`, `aria-describedby={summaryId}`, `<details>` + `<ChartTable>`; `chart-types.ts` đúng thứ tự `id → data-testid → "chart"`; ca cụ thể `chart-summary/x-summary/doanhThu-summary` có ở `packages/ui/src/patterns/Chart/Chart.test.tsx` (không lặp). **axe duplicate-id ⇒ lượt 2** | Vitest tĩnh + gói UI | 🟡 |
 | **BR-15** (`Chart` 3 trạng thái) | `BR-14/BR-15` **1 ca**: nhánh `data.length === 0` dùng `labels.empty`, **không** `role="alert"`; nhánh `loading` có `aria-busy="true"`; ca empty/loading cụ thể đã có ở `Chart.test.tsx`. **Story/axe ⇒ lượt 2** | Vitest tĩnh + gói UI | 🟡 |
 | **BR-16** (`PrintPreview`/`PrintTemplate`) | `BR-03` static 2 route in; `BR-18` static khe; route bill `width="receipt"`, kho `width="a4"`, `data-testid="print-bill/bill-print"`. **Đủ khối + so ảnh + axe 0 ⇒ lượt 2** | Vitest tĩnh + lượt 2 | 🟡 |
-| **BR-17** (in không phụ thuộc JS) | `BR-17` **1 ca**: 3 thư mục pattern sau bỏ comment **0** `useEffect/window./document./canvas`, 0 `"use client"`. **Playwright `javaScriptEnabled:false` 2 route in ⇒ lượt 2 (qa-2) đo** | Vitest tĩnh + lượt 2 | 🟡 |
+| **BR-17** (in không phụ thuộc JS) | `BR-17` **1 ca tĩnh**: 3 thư mục pattern sau bỏ comment **0** `useEffect/window./document./canvas`, 0 `"use client"`. **`06-br17-br30.spec.ts` 2 ca Playwright `javaScriptEnabled:false`**: `print/bill/[id]` + `inventory/bill/print?ids=` — HTML server-render chứa **số chứng từ + tổng tiền + dòng hàng** (kiểm `toBeAttached` + `page.content()`); nút In render nhưng không cần chạy. Visual suite **62/62, exit 0**. ⚠️ Xem §5 mục 11: `[business]/loading.tsx` khiến lần tải đầu không-JS hiện skeleton dù nội dung đã có trong HTML | Vitest tĩnh + Playwright no-JS | ✅ |
 | **BR-18** (Barcode/QR chờ `D-xx`) | `BR-18` **1 ca**: `PrintTemplate` có `barcodeSlot?: ReactNode`/`qrSlot?: ReactNode`; 2 route in **không** truyền slot; 2 `package.json` 0 `bwip\|qrcode\|qr-code` | Vitest tĩnh | ✅ |
 | **BR-19** (`/login`) | `BR-19` **2 ca**: `"use server"` + `async function login` + 2 `redirect` (`missing`, `invalid&next=`) + `action={login}` + 0 hex; form giữ `type=email/password`, `autoComplete`, `required`, `defaultValue="admin@abp.io"`, render `error="missing"` ra `role="alert"`. **axe sáng ⇒ lượt 2** | Vitest tĩnh + render | 🟡 |
 | **BR-20** (`/{business}` trang chủ) | `BR-24` **4 ca hành vi** (sentinel/empty/0) + `DashboardStats` `size="lg"` static; **3 trạng thái + ảnh `03`/`en-03` + axe 0 ⇒ lượt 2 (qa-2) đo** | Vitest hành vi + lượt 2 | 🟡 |
@@ -56,22 +57,24 @@
 | **BR-22** (i18n) | `BR-22` **2 ca**: `vi` = `en` (**1481 = 1481**), 6 namespace, khoá ASCII; 0 chuỗi Việt ngoài comment **trừ 2 fallback cũ** `"không gọi được API"` (`order/manage/page.tsx:140`, `[id]/page.tsx:67`, có từ N5/N6). `check:i18n` exit 0. **Nợ BR-22 ghi §5 (chủ `fe`)** | Vitest + script | 🟡 |
 | **BR-23** (token + AA) | `BR-02/BR-13/BR-23` **4 ca**: 12 tệp 0 hex/rgb; pattern/CSS 0 hex/rgb; `Chart` chỉ token. **`contrast` + axe 2 theme = 0 serious/critical ⇒ lượt 2 (qa-2/a11y) đo** | Vitest tĩnh + lượt 2 | 🟡 |
 | **BR-24** (3 trạng thái; `null` vs `0`) | `BR-24/D-381` **4 ca hành vi** gọi thẳng RSC `DashboardPage`: `kpi=null ⇒ ErrorState` (không `DashboardStats`); `doanhThu7Ngay=null ⇒ ErrorState`; empty (`ngayTongHopMoiNhat=null`) ⇒ **không** `ErrorState`, 4 KPI `common.notAvailable`; `0` hợp lệ ⇒ cả 4 KPI `"0"` (không `—`). **axe 0 ⇒ lượt 2** | Vitest hành vi | 🟡 |
-| **BR-25** (bàn phím & focus) | Static: `OrderActions` `aria-expanded`/`aria-controls`; `Chart` `<details>` + `ChartTable`; SVG không `tabIndex` (ca có ở `Chart.test.tsx`). **Ma trận phím Vitest + axe ⇒ lượt 2 (qa-2/a11y) đo** | Vitest tĩnh + lượt 2 | 🟡 |
+| **BR-25** (bàn phím & focus) | Static: `OrderActions` `aria-expanded`/`aria-controls`; `Chart` `<details>` + `ChartTable`; SVG không `tabIndex` (ca có ở `Chart.test.tsx`). **Chưa có ma trận phím Playwright** (không thêm ca bàn phím ở lượt 2b-2) ⇒ giữ 🟡, chủ `a11y`/lượt sau | Vitest tĩnh | 🟡 |
 | **BR-26** (màn hẹp 1024) | **Playwright 1280/1024 + đo `scrollWidth <= clientWidth` ⇒ lượt 2 (qa-2) đo** | lượt 2 | 🟡 |
-| **BR-27** (ngân sách bundle `D-361`) | Manifest 0 đổi (BR-02). **`pnpm build` + `kiem-ngan-sach-bundle.ps1` ⇒ lượt 2; lưu ý `D-335` EPERM `.next/standalone` trên Windows** | lượt 2 | 🟡 |
+| **BR-27** (ngân sách bundle `D-361`) | Manifest 0 đổi (BR-02). Đo `N169` (2b-2): `pwsh -File tools/kiem-ngan-sach-bundle.ps1` → **exit 0** nhưng trên Windows script in **`BO QUA DO (Windows, D-335 EPERM .next/standalone)`** — **không có số đo**. `.next` hiện có `BUILD_ID=-7M_3vypFwIsfg4Ptnvud`; đo thật fail-closed ở **CI Linux** (`D-361 (5)`). **Không bịa số** ⇒ giữ 🟡, chủ `ops`/CI | script (Windows skip) | 🟡 |
 | **BR-28** (10 ảnh route + 13 story) | 13 story §7.2 baseline ở `f9dd42e`, lượt này 0 đổi. Rebaseline **10/10** PNG route §7.1; clean ×2 **59/59 · 59/59**; `git status` đúng 10 PNG M, 0 `story-*`; 0 px `#5/#8/#9/#20` khớp baseline HEAD sau vá cascade `f36b147` | test-only + visual | ✅ |
 | **BR-29** (0 đổi nghiệp vụ/API) | `BR-29` **1 ca**: `schema.d.ts` còn `pageSize?: number`; orders giữ `pageSize: PAGE_SIZE`/`pageSize={PAGE_SIZE}`; `git status --porcelain packages/api-client/src/schema.d.ts` = 0; Vitest **86 → 121** (không giảm). **E2E 8/8 ⇒ lượt 2** | Vitest + git | 🟡 |
-| **BR-30** (reduced motion & a11y phụ) | Static: `Chart`/`Sparkline` 0 animation trong mã; SVG không `tabIndex`. **Playwright `prefers-reduced-motion` + axe story/2 route in ⇒ lượt 2 (qa-2/a11y) đo** | Vitest tĩnh + lượt 2 | 🟡 |
+| **BR-30** (reduced motion & a11y phụ) | Static: `Chart`/`Sparkline` 0 animation trong mã; SVG không `tabIndex`. **`06-br17-br30.spec.ts` 1 ca Playwright**: `emulateMedia({ reducedMotion: "reduce" })` trên `/report/revenue` ⇒ `matchMedia` = true, `.ui-chart` + SVG con có `animation-name: none`, `transition-duration` ≤ 0.01ms (đo thật `1e-05s` do luật toàn cục `tokens.css`). Visual **62/62, exit 0** | Playwright reduced-motion | ✅ |
 
 ## 2. Số ca theo tầng (K-06)
 
-| Tầng | Trước | Sau (đo `N169`, lượt 2b-1) | Ghi chú |
+| Tầng | Trước | Sau (đo `N169`, lượt 2b-1 + 2b-2) | Ghi chú |
 |---|---|---|---|
 | Domain / Application / API `200·401·403` | 0 | 0 | không áp dụng (UI thuần, 0 endpoint mới) |
 | **Vitest admin-web** | **86** (8 tệp) | **121/121** (9 tệp), exit 0 | +35 ca `test/ui49-chuyen-dot-2.test.ts` |
 | **Vitest `packages/ui`** | — | **867/867** (99 tệp), exit 0 | đo lại `N169` sau hồi quy cascade `f36b147` |
 | **E2E Playwright** (8 luồng) | 8/8 (N168) | **8/8, exit 0** | `pwsh -File tools/e2e.ps1`; `06-doi-trang-thai-don` flaky 1 lần, chạy lại xanh |
-| **Visual route** (bộ 26 + story) | 54/54 (UI-41) | **59/59 · 59/59** (clean ×2) | 10 route §7.1 + 13 story §7.2; 0 px ngoài danh sách |
+| **Visual route** (bộ đầy đủ) | **59/59** (2b-1) | **62/62, exit 0** (2b-2; +3 ca) | 59 ca cũ + 2 no-JS + 1 reduced-motion; **0 failed**, 0 `--update` |
+| **Playwright no-JS** (BR-17) | — | **2/2, exit 0** | `06-br17-br30.spec.ts` · `javaScriptEnabled:false` · 2 route in |
+| **Playwright reduced-motion** (BR-30) | — | **1/1, exit 0** | `/report/revenue` · `.ui-chart` + SVG con |
 | **Axe** (27 route) | — | **27/27 route quét**, 0 bỏ qua | tổng `critical 1 · serious 13 · moderate 4 · minor 5` (1 critical ở `12-pos-bill`, ngoài WP-49) |
 | **Màn hẹp** (BR-26) | — | **4/4 @1024** (12/12 cả 1280/1024/768) | `scrollWidth == clientWidth` (và `bodyScrollWidth`) |
 
@@ -103,18 +106,47 @@ pnpm --filter @ecommerce/ui test               # exit 0 · 867/867
 git status --porcelain apps/admin-web/e2e/visual/__screenshots__/   # đúng 10 PNG M, 0 story-*
 ```
 
+### 3.2 Lượt 2b-2 — `N169`, BR-17/BR-27/BR-30 + negative control (02/12/2026)
+
+```bash
+# BR-17 + BR-30 — spec mới trong bộ visual chung (không --update, không so ảnh)
+pnpm --filter @ecommerce/admin-web exec playwright test -c e2e/visual/playwright.visual.config.ts -g "BR-17|BR-30"   # 4 passed (gồm 05-hep trùng tên), exit 0
+pnpm --filter @ecommerce/admin-web exec playwright test -c e2e/visual/playwright.visual.config.ts                    # 62 passed, 0 failed, exit 0  [2b-1: 59/59]
+git status --porcelain apps/admin-web/e2e/visual/__screenshots__/   # rỗng — lượt này KHÔNG đụng ảnh
+
+# BR-27 — ngân sách bundle (D-361/D-335)
+pwsh -File tools/kiem-ngan-sach-bundle.ps1          # exit 0 · Windows in "BO QUA DO (D-335 EPERM .next/standalone)" ⇒ KHÔNG có số đo; đo thật ở CI Linux
+cat apps/admin-web/.next/BUILD_ID                   # -7M_3vypFwIsfg4Ptnvud (build hiện có, không build lại)
+
+# Negative control thật (3 ca, test đích admin-web vitest)
+pwsh -File tools/agents/negative-control.ps1 -File "apps/admin-web/app/[business]/page.tsx" -Find "if (kpi === null || doanhThu7Ngay === null) {" -Replace "if (false) {" -TestCommand "pnpm --filter @ecommerce/admin-web test" -Testplan docs/tests/UI-49-testplan.md -Id NC-UI49-1   # exit 0 (đỏ→xanh)
+pwsh -File tools/agents/negative-control.ps1 -File "apps/admin-web/components/order/OrderStatusBadge.tsx" -Find 'success: "success"' -Replace 'success: "danger"' -TestCommand "pnpm --filter @ecommerce/admin-web test" -Testplan docs/tests/UI-49-testplan.md -Id NC-UI49-2   # exit 0 (đỏ→xanh)
+pwsh -File tools/agents/negative-control.ps1 -File "apps/admin-web/lib/report.ts" -Find 'return `\uFEFF${lines.join("\r\n")}\r\n`;' -Replace 'return `${lines.join("\r\n")}\r\n`;' -TestCommand "pnpm --filter @ecommerce/admin-web test" -Testplan docs/tests/UI-49-testplan.md -Id NC-UI49-3   # exit 0 (đỏ→xanh)
+git status --porcelain -- apps/admin-web/app apps/admin-web/components apps/admin-web/lib packages/ui/src   # rỗng — mã sản phẩm nguyên trạng
+```
+
+> 📌 **BR-17 — ghi nhận trung thực:** với JS tắt, nội dung in **có trong HTML server** (khẳng định
+> `toBeAttached` + `page.content()` chứa số chứng từ, tổng tiền, dòng hàng). Tuy nhiên lần tải đầu hiển thị
+> skeleton của `app/[business]/loading.tsx` (Next chỉ thay bằng nội dung qua inline script) — trái câu
+> "không skeleton trước khi in" của §3.12. Nội dung in **không** phụ thuộc JS, nhưng trải nghiệm no-JS cần
+> `fe`/`rev` xem (nợ §5 mục 11); QA **không** sửa mã sản phẩm.
+
 ## Negative control
 
-> **Kế hoạch** cho `qa-2` (lượt 1 **chưa chạy** — không bịa `exit`). Công cụ: `tools/agents/negative-control.ps1`
-> trên tệp nguồn **đã commit**; test đích `pnpm --filter @ecommerce/admin-web test` (cho NC-1/NC-2) hoặc
-> `pnpm --filter @ecommerce/ui test` (NC-3). Mỗi dòng phải **đỏ** khi đột biến, **xanh** sau khôi phục, và
-> `git diff` xác nhận tệp về nguyên trạng.
+> **Đã chạy thật** bằng `tools/agents/negative-control.ps1` trên 3 tệp nguồn **đã commit** (kiểm
+> `git status --porcelain <tệp>` = rỗng trước mỗi lần). Test đích `pnpm --filter @ecommerce/admin-web test`
+> cho cả 3 ca; mỗi ca **đỏ** khi đột biến → khôi phục **xanh** → script kiểm lại `git status` và ghi dòng
+> bằng chứng dưới đây. Sau cả 3 lần, `git status --porcelain` xác nhận **0 tệp mã sản phẩm bị đổi**.
+>
+> 📌 **NC-UI49-3 — vị trí BOM:** BOM U+FEFF nằm trong `buildCsv` ở `apps/admin-web/lib/report.ts:89`
+> (không phải `ExportCsvButton.tsx` — tệp đó chỉ gọi `buildCsv(headers, rows)`). Đột biến nhắm đúng nơi BOM
+> được sinh; ca BR-12 `buildCsv bắt đầu BOM` đỏ như kỳ vọng.
 
-| Ngày | Mã | Tệp:dòng (dự kiến) | Đột biến (thật) | Lệnh test | Bằng chứng |
+| Ngày | Mã | Tệp:dòng | Đột biến (thật) | Lệnh test | Bằng chứng |
 |---|---|---|---|---|---|
-| lượt 2 | NC-UI49-1 | `apps/admin-web/app/[business]/page.tsx:73` | Đổi `if (kpi === null \|\| doanhThu7Ngay === null)` → `if (false)` (bỏ sentinel lỗi, D-381/BR-24) | `pnpm --filter @ecommerce/admin-web test` | **lượt 2 (qa-2) chạy đo** — kỳ vọng đỏ rồi xanh |
-| lượt 2 | NC-UI49-2 | `apps/admin-web/components/order/OrderStatusBadge.tsx` | Đổi `success: "success"` → `"danger"` trong `BADGE_TONE` (BR-09) | `pnpm --filter @ecommerce/admin-web test` | **lượt 2 (qa-2) chạy đo** — kỳ vọng đỏ rồi xanh |
-| lượt 2 | NC-UI49-3 | `packages/ui/src/patterns/Chart/chart-types.ts:45-49` | Đảo thứ tự phân giải `id` ↔ `data-testid` trong `resolveChartId` (D-382/BR-14) | `pnpm --filter @ecommerce/ui test` | **lượt 2 (qa-2) chạy đo** — kỳ vọng đỏ rồi xanh |
+| 2026-12-02 | NC-UI49-1 | apps/admin-web/app/[business]/page.tsx:73 | Bo sentinel D-381 (kpi/doanhThu null) thanh if (false) - BR-24 phai do | pnpm --filter @ecommerce/admin-web test | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-02 | NC-UI49-2 | apps/admin-web/components/order/OrderStatusBadge.tsx:10 | Doi tone success -> danger trong BADGE_TONE - BR-09 phai do | pnpm --filter @ecommerce/admin-web test | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-02 | NC-UI49-3 | apps/admin-web/lib/report.ts:89 | Bo BOM uFEFF khoi buildCsv - BR-12 phai do | pnpm --filter @ecommerce/admin-web test | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 
 ## 4. Ảnh (BR-28 · §7)
 
@@ -150,8 +182,9 @@ git status --porcelain apps/admin-web/e2e/visual/__screenshots__/   # đúng 10 
 ## 5. Chưa phủ / nợ (không tự sửa — chuyển ORCH)
 
 1. **`D-334` (nợ đã biết) — checker không đọc `## §1.` của SRS.** `check-agent-artifact.ps1 -Kind testplan`
-   **exit 1** (`SRS khong co BR o §1`), đồng thời mục Negative control lượt 1 chưa có `exit` thật (đúng
-   chỉ đạo: chưa chạy thì không bịa). Testplan phủ **30/30**; **ORCH kiểm tay**; chủ sửa regex checker: người.
+   **exit 1** (`SRS khong co BR o §1`) dù testplan phủ **30/30** và mục Negative control nay đã có **3 dòng
+   bằng chứng thật** (exit đỏ→xanh). **ORCH kiểm tay**; chủ sửa regex checker: người. QA không sửa
+   SRS/checker.
 2. **BR-22 — 2 chuỗi Việt còn lại ngoài i18n (pre-existing, chủ `fe`):**
    `apps/admin-web/app/[business]/order/manage/page.tsx:140` và `.../[id]/page.tsx:67` dùng fallback
    `"không gọi được API"` (xuất hiện từ N5/N6, **không** do `U49-2`). Câu này vào `ErrorState.description/code`
@@ -159,10 +192,13 @@ git status --porcelain apps/admin-web/e2e/visual/__screenshots__/   # đúng 10 
    Đề nghị `fe` chuyển sang khoá `common.*` ở vòng vá sau.
 3. **A11y tương phản chưa đo trên nền đặc:** §3.13 còn `--warning-on-soft`/`--info-on-soft` ghi "🔶 chưa đo;
    `a11y` đo `U49-4`". Không tự hạ chuẩn; chuyển `a11y`/`qa-2`.
-4. **BR-25/26/27/28/30 hoãn lượt 2:** ma trận phím, màn hẹp 1024, bundle `D-361`, rebaseline ảnh, reduced
-   motion/axe — cần Playwright/build thật.
-5. **`D-335` (kế thừa `UI-48`):** `pnpm build` trên Windows có thể dừng ở `EPERM .next/standalone`; nếu vậy
-   BR-27 đo ở CI Linux fail-closed, **không** tắt `standalone`.
+4. **BR-25 (bàn phím) vẫn 🟡:** chưa có ma trận phím Playwright (Tab/Enter/Escape trên `OrderActions`,
+   `<details>` của `Chart`); chủ `a11y`/lượt sau. BR-26 (màn hẹp) đã đo **12/12**; BR-28 (ảnh) ✅;
+   BR-30 (reduced motion) ✅ lượt 2b-2. BR-27 chờ `D-335`/CI Linux.
+5. **`D-335` (kế thừa `UI-48`) — đã tái xác nhận ở 2b-2:** `pwsh -File tools/kiem-ngan-sach-bundle.ps1`
+   trên Windows in **`BO QUA DO`** + exit 0, **không đo** (EPERM `.next/standalone` sau compile). `.next`
+   hiện có `BUILD_ID=-7M_3vypFwIsfg4Ptnvud`. BR-27 phải đo fail-closed ở **CI Linux**; **không** tắt
+   `standalone`, **không** bịa số.
 6. **Story harness lượt 1 mới đăng ký, chưa chạy:** `qa-2` phải xác nhận 13 id có trong
    `packages/ui/storybook-static/index.json` và `goc` render thật trước khi so ảnh; slug phải khớp
    `story-pat-*` §7.2.
@@ -177,3 +213,21 @@ git status --porcelain apps/admin-web/e2e/visual/__screenshots__/   # đúng 10 
 10. **Nợ DB tất định `D-361`/`D-370` (chưa mở lại):** ảnh phụ thuộc dữ liệu (badge đếm, bảng auto-layout)
     đã được chuẩn hoá **hẹp** theo recipe `D-338`/`D-364`/`D-370` như §4; khi có DB tất định
     (`U42-4`/`U51-4`) gỡ các rule chuẩn hoá. Không mask toàn cục, không đổi ngưỡng.
+11. **MỚI (2b-2) — no-JS hiển thị skeleton của `app/[business]/loading.tsx` (chủ `fe`/`rev`):** đo BR-17
+    thấy nội dung in **có** trong HTML server (2 ca xanh khi kiểm `toBeAttached` + `content()`), nhưng lần
+    tải đầu với JS tắt vẫn hiện skeleton vì `[business]/loading.tsx` bọc **mọi** route con và Next chỉ thay
+    bằng nội dung qua inline script. Trái §3.12 *"`print/bill/[id]`/`inventory/bill/print`: trang in
+    server-rendered; **không skeleton trước khi in**"*. Đề nghị `fe`/`rev` tách route in khỏi ngữ cảnh
+    `loading.tsx` (route group/segment riêng); QA **không** sửa mã sản phẩm.
+12. **MỚI (2b-2) — vị trí BOM CSV (chủ `testplan`/`rev`, không phải lỗi):** BOM U+FEFF được sinh trong
+    `buildCsv` ở `apps/admin-web/lib/report.ts:89`, **không** nằm trong `ExportCsvButton.tsx` (adapter chỉ
+    gọi `buildCsv(headers, rows)`). NC-UI49-3 nhắm đúng nơi BOM sinh và làm ca BR-12 đỏ → xanh.
+13. **Nhãn enum trên bản in (chủ `fe`):** `PrintTemplate`/route in hiện dùng nhãn suy từ `lib/stock`/
+    `lib/pos` (thiên `vi`); nhánh locale `en` của các nhãn enum (`STATUS_LABEL`/`TYPE_LABEL`/`PAYMENT_LABEL`…)
+    chưa được kiểm riêng — không đổi hình §7, nhưng cần xác nhận khi mở i18n bản in.
+14. **`StackedBarChart` summary hardcode `toLocaleString("vi-VN")` (chủ `rev`):** ảnh hưởng phụ đề A-17 khi
+    locale `en`; không đổi hình. Đã ghi ở handover `N168`; QA không sửa mã.
+15. **`PrintTemplate.Lines` không mang `.nh-table` (chủ `ds`/`qa`):** bảng in dùng `.ui-print-template__table`
+    riêng; rule `.nh-table tbody td {height:auto}` của `globals.css` không áp lên bảng in. Ảnh #8/#9/#11/#15
+    0 px khớp baseline ⇒ chưa cần vá; nếu #8/#9 lệch chiều cao dòng khi in thì vá `PrintTemplate` + rebaseline
+    đúng ảnh liên quan.
