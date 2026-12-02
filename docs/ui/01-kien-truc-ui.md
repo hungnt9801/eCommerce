@@ -11,6 +11,10 @@
 - **Cập nhật:** N154 (01/12/2026) — vai `arch`, hàng **`U47-1`**, nhánh `feat/ui-wp47-thi-diem`: thêm **§15** (luồng dữ liệu shell +
   ánh xạ 6 màn kho cho `WP-47`: ranh giới 8 thành phần shell, hợp đồng props/slot, nơi giữ auth/`MENU`/quyền/cookie, phụ thuộc &
   đường lùi, rủi ro riêng). Ratify hướng §3.3 cho shell; **0 tệp code đổi**, không sửa [07-shell-thi-diem.md](07-shell-thi-diem.md).
+- **Cập nhật:** N171 (03/12/2026) — vai `arch`, hàng **`U50-1`**, nhánh `feat/ui-wp50-pos`: thêm **§17** (tách `PosTerminal`
+  1134 dòng cho `WP-50`: 7 tệp `terminal/*` + hook, sở hữu state/luồng IndexedDB, ranh giới T3/T2, 2 prop additive
+  `EditableGrid`, phân tích Q2 toàn màn hình, rủi ro `R38…R45`, lệch phát hiện). 0 tệp code đổi; **không** sửa
+  [10-pos.md](10-pos.md).
 - **Nguồn:** `D-327` (hướng thẩm mỹ + chuỗi `ui-1`, người chốt 28/11/2026) · `D-328` (cổng vào `probe-cong-tai-lieu.ps1`) ·
   [00-kiem-ke.md](00-kiem-ke.md) (kiểm kê 28 route / 32 component / 15 pattern) · số đo Nhanh
   [01-khao-sat-nhanh-vn.md](../nhanh/01-khao-sat-nhanh-vn.md) §2 · stack [04-web-admin-nextjs.md](../nhanh/04-web-admin-nextjs.md) §1–§3 §9–§10 ·
@@ -1403,4 +1407,279 @@ Theo 09 §1.2–§1.3, §3; URL/tham số thuộc app, pattern **controlled**. C
 
 `#1` **đã đóng ở `D-382`** (09 đã vá theo docreview vòng 1); `#2–#4` là cách `arch` đọc tài liệu (không cần sửa để dựng).
 Mục này **không** sửa [09-chuyen-dot-2.md](09-chuyen-dot-2.md) — `arch` chỉ báo.
+
+---
+
+## §17. Tách `PosTerminal` — `WP-50` (bổ sung N171)
+
+> **Phạm vi.** [10-pos.md](10-pos.md) sở hữu **hình dạng + số đo + BR + danh sách ảnh** của 3 màn POS (§1.2, §1.4,
+> §3.2–§3.4, §4.1, §7, §8.1). Mục này chốt phần `arch` phải quyết để `fe` (`U50-2`) và `ds`/`fe` (`U50-3`) không quyết lại:
+> **ranh giới 7 tệp tách · sở hữu state · cửa ghi IndexedDB · ranh giới T3/T2 · hợp đồng additive `EditableGrid` · phương án
+> toàn màn hình `UI-50-Q2` · rủi ro · lệch phát hiện**. **Không** lặp đặc tả thị giác, **không** đổi số đo/ảnh/BR, **không**
+> viết code. Dẫn chứng là code **đang có**, đo 03/12/2026 (đỉnh `7bc0182`, nhánh `feat/ui-wp50-pos`). Phiên N171: **0 tệp
+> code đổi**. Hợp đồng đã chốt liên quan: `D-354` (`Tabs` cao `calc(var(--control-h) + 2px)` = 38/34) · `D-359`
+> (`PageTabs` là link, **không** `role=tab`) · `D-365` (shell `WP-47`) · `D-371` (hoãn Drawer `<1024`) · `D-384`–`D-386`
+> (phạm vi tệp/mask ảnh theo ngày) · `D-327`/`D-329` (0 gói mới) · **`D-387`** (3 chế độ quét `scan/search/quantity` — dựng
+> `U50-3`) · **`D-388`** (giữ shell, POS lấp đầy `main`) · **`D-389`** (dải tab dùng `Tabs` mặc định **38** comfortable,
+> không override 34; ảnh `12` rebaseline 1 lần ở `U50-3`) · **`D-390`** (đúng 2 prop additive `rowProps`/`showRowNumber`,
+> không prop thứ 3; giỏ rỗng do app render cạnh grid) · **`D-391`** (`Ctrl+Enter` = Lưu, `Ctrl+Shift+Enter` = Lưu + in; giữ
+> một effect `keydown`, không tệp thứ 8). Đã vá theo `docs/reviews/UI-50-docreview.md` vòng 1.
+
+### 17.1 Mục tiêu & phạm vi
+
+1. **`U50-2` = tách cơ học.** `PosTerminal.tsx` (**1134** dòng) → **đúng 7 tệp** dưới
+   `apps/admin-web/components/pos/terminal/` + `PosTerminal.tsx` còn **≤ 120 dòng** (ghép khối + gọi hook). Điều kiện:
+   **0 pixel, 0 hành vi**; ảnh `12-pos-bill.png` **không** đổi; `pnpm test` không giảm.
+2. **`U50-3` mới đổi trình bày/hành vi.** Mọi vá a11y (A-02/A-03/A-05/A-07/A-12/A-15), `Tabs`, `EditableGrid`,
+   `ToggleGroup`, i18n, single-flight F9/F10 (BR-06) và 3 chế độ quét (BR-07) thuộc `U50-3`, **không** làm ở `U50-2` dù
+   [10-pos.md](10-pos.md) §1.4/§4.1 mô tả chúng ở đích cuối (xem §17.7 #5).
+3. **Bất biến giữ nguyên ở cả 2 bước:** URL/query, endpoint/`pageSize`, `Idempotency-Key = clientBillId`, khoá IndexedDB
+   `posBills`/`posOutbox`, selector `data-pos-dong`, `data-pos-tab`, `data-pos-tab-active`, `data-pos-tab-moi`,
+   `data-pos-dong-bo`, `div.nh-card`, `tr[data-pos-dong]`, heading `Bán lẻ tại quầy`, `Quầy:` (`01` §9.1; 10-pos §4.5).
+
+**Hiện trạng đo được (03/12/2026) — mốc cắt chính xác:**
+
+| Vùng | Dòng (`components/pos/PosTerminal.tsx`) | Ghi chú |
+|---|---|---|
+| Props + state | `:49-75` | `tabs/activeId` 60-61; `session` 62; `q/ketQuaTim/dangTim` 63-65; `chuKhach/khachTim` 66-67; `outbox/thongBao/loiHeThong` 68-70; `moKetCa/tienBanGiao/chiPhiKhac/tienDauCa/dangMoCa` 71-75 |
+| Ref | `:77-81` | `oTim/oTim` 77, `oKhach` 78, `oChietKhau` 79, `oTienMat` 80, `hopTim` 81 |
+| Dẫn xuất | `:83-84`, `:600` | `tab`, `tong = tinhTam(tab)`, `conNo` |
+| Khôi phục IndexedDB | `:87-122` | đọc `docTabs`/`docOutbox`, sắp theo `taoLuc` 105 |
+| Thao tác tab | `:124-168` | `capNhat` 124-136, `themTab` 138-144, `dongTab` 146-168 |
+| Tìm SP/quét | `:171-227` + `:229-259` | debounce 250 ms, ưu tiên barcode 184, `themDong` |
+| Sửa giỏ | `:261-280` | `suaDong`, `xoaDong` |
+| Tìm khách | `:283-315` | debounce 300 ms |
+| Thanh toán | `:318-349` | thêm/sửa/xoá dòng |
+| Lưu + offline + đồng bộ | `:352-492` | `luu` 352-425, `luuOffline` 427-447, `dongBo` 449-492 |
+| Ca thu ngân | `:495-544` | `moCa` 495-517, `ketCa` 519-544 |
+| Phím tắt | `:547-585` | **một** `window` keydown; F1–F10 |
+| Bấm ra ngoài | `:588-598` | đóng gợi ý SP + khách |
+| Khối giao diện | `:602-649`, `:652-710`, `:713-753`, `:761-815`, `:817-908`, `:913-1117` | đầu trang · ca · tab · tìm · giỏ · thanh toán |
+| `Row` cục bộ | `:1125-1134` | chỉ dùng trong thẻ tổng tiền (`:967-968,1016-1018`) |
+
+### 17.2 Bảng tệp đích ↔ nguồn
+
+**Đúng 7 tệp mới** (không hơn, không kém — BR-01 liệt kê đích danh). Cột "Nhận" là hợp đồng props `arch` chốt; "Sở hữu" là
+state/hàm **chỉ** tệp đó được giữ.
+
+| # | Tệp đích | Dòng nguồn | Nhận (props/hook input) | Trách nhiệm · sở hữu |
+|---|---|---|---|---|
+| 1 | `terminal/usePosTabs.ts` | `:60-61,68-70,87-168,351-492` | `{ business, warehouseId, sessionId, onTabCreated? }` | state `tabs/activeId/outbox/thongBao/loiHeThong` **+ `dangTai`**; `capNhat`/`themTab`/`dongTab`; khôi phục IndexedDB; `luu`/`luuOffline`/`dongBo`; trả `tabs, activeId, setActiveId, outbox, thongBao, loiHeThong, setThongBao, setLoiHeThong, dangTai, capNhat, themTab, dongTab, luu, dongBo`. **0 DOM**, **0** `next/link` |
+| 2 | `terminal/PosHeader.tsx` | `:602-649` | `{ business, warehouseName, session, outboxCount, onSync, onToggleCashBar, thongBao, loiHeThong }` | `h1` "Bán lẻ tại quầy"; dòng `Quầy: …` (giữ `<span>` cho mask ảnh); nút `Đồng bộ n` (`data-pos-dong-bo`); nút `Mở ca/Kết ca`; 2 link DS/Trả hàng; **2 dải** thông báo `thongBao`/`loiHeThong` (`:639-649`). **Thuần** (0 state) |
+| 3 | `terminal/CashSessionBar.tsx` | `:652-710` + `:495-544` | `{ session, moKetCa, warehouseId, onSessionChange, onDismiss, onNotice, onError }` | sở hữu `tienDauCa/tienBanGiao/chiPhiKhac/dangMoCa` + `moCa`/`ketCa`; **giữ `div.nh-card`** trên container (BR-04); 0 đổi endpoint ca. `warehouseId` **bắt buộc** cho `POST /api/proxy/v1/pos/sessions/open` (`:498-502` — hook không giữ session) |
+| 4 | `terminal/InvoiceTabs.tsx` | `:713-753` | `{ tabs, activeId, onSelect, onClose, onNew }` | dải tab + nút `+ HĐ mới`; **giữ** `data-pos-tab`, `data-pos-tab-active`, `data-pos-tab-moi`; `×` có `aria-label` |
+| 5 | `terminal/ProductSearchPanel.tsx` | `:761-815` + `:171-227,229-259` | `{ tab, capNhat, inputRef }` | sở hữu `q/ketQuaTim/dangTim` + `hopTim` + effect tìm; `themDong` (trùng SKU ⇒ SL+1, `:233-240`); xoá ô + focus lại sau khi thêm; `inputRef` do root cấp (F3/F1). `U50-3` thêm `ToggleGroup` 3 chế độ `scan/search/quantity` (`D-387`) — **không** đổi payload/API |
+| 6 | `terminal/CartPanel.tsx` | `:817-908` | `{ tab, capNhat }` | bảng giỏ + 3 ô SL/Đơn giá/CK + dải gợi ý phím; **giữ** `tr[data-pos-dong]`, độ rộng ô `80/110/90`, câu "Chưa có món nào…" (app render **cạnh** grid, không thêm `emptyMessage` — `D-390`/§17.4) |
+| 7 | `terminal/PaymentPanel.tsx` | `:913-1117` + `:283-315,318-349` | `{ tab, tong, capNhat, refs: { oKhach, oChietKhau, oTienMat }, onSave }` | khối khách + tổng tiền + thanh toán + `Lưu (F9)`/`Lưu + in (F10)`; sở hữu `chuKhach/khachTim`; giữ `Row` **cục bộ** (`:1125-1134`); `capNhat` để ghi khách/chiết khấu/điểm/tiền khách đưa/hạn/thanh toán vào tab đang mở |
+
+**Bảng props trên là khép kín (vá docrev P3 #19):** mọi khối nhận đủ prop cần dùng, không khối nào tự thêm prop khi dựng.
+`PosHeader`/`InvoiceTabs` không cần `capNhat` (chỉ hiển thị + phát sự kiện); `ProductSearchPanel`/`CartPanel`/`PaymentPanel` nhận
+`tab` + `capNhat` để định nghĩa handler tại chỗ; `CashSessionBar` nhận `warehouseId` cho `POST /sessions/open`. Hai ghi chú đích
+`U50-3`: (i) dải tab thay `div` 34px bằng `Tabs` **mặc định 38 comfortable / 34 compact**, **không** override 34 tại call site,
+ảnh `12-pos-bill.png` rebaseline **đúng một lần** ở `U50-3` (`D-389`); (ii) `ProductSearchPanel` thêm `ToggleGroup` 3 chế độ
+(`scan` mặc định / `search` / `quantity`) theo `D-387`, chỉ đổi UI/thêm dòng — **0** đổi payload/API/`pageSize`.
+
+**Quyết định `arch`: `Row` ở lại trong `PaymentPanel.tsx`, KHÔNG tạo `terminal/TotalsRow.tsx`.** `10-pos` §1.2 **đã chốt** đúng
+phương án này (Row trong `PaymentPanel`; vế "hoặc `TotalsRow.tsx`" của vòng 1 đã bị `ux` xoá) và tệp thứ 8 sẽ trượt đúng danh
+sách 7 tệp của BR-01/§1.2 (xem §17.7 #1). `Row` chỉ dùng trong thẻ tổng tiền của rail nên ở lại là đúng ranh giới.
+
+**Hợp đồng hook — chi tiết `arch` chốt:**
+
+- `usePosTabs` **nhận `sessionId`** (`session?.id ?? null`) thay vì đọc session: `luu` cần `cashSessionId` khi đóng payload
+  (`thanhPayload(tab, warehouseId, session?.id ?? null)` — `:361`, `lib/pos.ts:302`). Hook **không** giữ state `session`.
+- `themTab` hiện focus ô tìm (`:143`). Sau tách: hook gọi `onTabCreated?.()` **sau** `setActiveId`; root truyền
+  `() => inputRef.current?.focus()` — giữ đúng thứ tự "state trước, focus sau" (`:138-144`), không đưa DOM vào hook.
+- `luu`/`dongBo` giữ nguyên `fetch`, `Idempotency-Key`, `window.open` (`:366-370,416-418,460-464`); hook nhận `business`,
+  `warehouseId` để không hard-code.
+- `luuOffline` **private** trong hook (không trả ra) — chỉ `luu`/`dongBo` dùng.
+- `setThongBao`/`setLoiHeThong` trả ra để `CashSessionBar`/`PosHeader` ghi thông báo (thay `setState` trực tiếp ở `:511,513,538,542`).
+
+### 17.3 Sở hữu state & luồng dữ liệu
+
+**Luồng một chiều (server → root → khối, và IndexedDB một cửa):**
+
+```
+(1) RSC page                         (2) POS root (client)                 (3) khối trình bày
+app/[business]/pos/bill/page.tsx     components/pos/PosTerminal.tsx        components/pos/terminal/*
+┌───────────────────────────┐  props ┌───────────────────────────┐        ┌────────────────────────┐
+│ apiGetSafe /api/app/…     │───────►│ usePosTabs({business,…})  │───────►│ PosHeader              │
+│ apiGetSafe sessions/…     │        │  tabs/activeId/outbox     │        │ CashSessionBar         │
+│ warehouseId (query)       │        │  thongBao/loiHeThong      │        │ InvoiceTabs            │
+└───────────────────────────┘        │ state: session, moKetCa   │        │ ProductSearchPanel     │
+                                     │ refs: oTim/oKhach/oChietKhau/oTienMat  │ CartPanel        │
+                                     │ 1 effect keydown F1–F10   │        │ PaymentPanel (Row)     │
+                                     └──────────┬────────────────┘        └────────────────────────┘
+                                                │ docTabs/luuTab/xoaTab/docOutbox/dayVaoOutbox/xoaOutbox
+                                                ▼
+                                     apps/admin-web/lib/pos.ts  (§215-293 — CỬA DUY NHẤT của IndexedDB)
+```
+
+**Bảng sở hữu state:**
+
+| State / hàm | Nguồn | Chủ sau tách | Luật |
+|---|---|---|---|
+| `tabs`, `activeId` | `:60-61` | `usePosTabs` | Tab là **dữ liệu hoá đơn**; F5 khôi phục theo `taoLuc` (`:105`), không sắp theo `clientBillId` |
+| `outbox` | `:68` | `usePosTabs` | Chỉ `luuOffline`/`dongBo` đổi; khoá theo `clientBillId` |
+| `thongBao`, `loiHeThong` | `:69-70` | `usePosTabs` | Trả setter; khối không tự giữ bản sao |
+| `dangTai` | **mới** (trạng thái đọc IndexedDB) | `usePosTabs` | `useState(true)`, đặt `false` trong `finally` của effect khôi phục (`:87-122`). **Vì sao không suy** từ `tabs.length === 0 && !activeId`: khi IndexedDB **ném** (`:112-116`) `tabs` vẫn rỗng ⇒ suy sẽ **kẹt loading mãi**; state tường minh đắt hơn 2 dòng nhưng đúng. `U50-2` **không** render khối loading (giữ DOM hiện tại — 0 pixel); `U50-3` mới dùng cho `aria-busy` + "Đang mở quầy…" (`10-pos` §3.7) |
+| `session` | `:62` → `:510,536` | **Root** | Truyền xuống `PosHeader` (hiển thị) + `CashSessionBar` (`onSessionChange`) + hook (`sessionId`). **Không** đặt trong `CashSessionBar` vì header + payload đều cần |
+| `moKetCa` | `:71` | **Root** | Nút ở `PosHeader` mở/đóng khối `CashSessionBar` |
+| `tienDauCa/tienBanGiao/chiPhiKhac/dangMoCa` | `:72-75` | `CashSessionBar` | Form + 2 thao tác ca đi cùng khối; 0 đổi API |
+| `q/ketQuaTim/dangTim` | `:63-65` | `ProductSearchPanel` | **Cục bộ** ⇒ gõ ô tìm **không** re-render giỏ/thanh toán |
+| `hopTim` | `:81` | `ProductSearchPanel` | Xử lý bấm-ra-ngoài **của chính khối** (mousedown) |
+| `chuKhach/khachTim` | `:66-67` | `PaymentPanel` | Cục bộ; bấm ra ngoài xử lý trong khối |
+| `oTim/oKhach/oChietKhau/oTienMat` | `:77-80` | **Root** | Cấp xuống qua prop `inputRef`/`refs`; **chỉ** effect phím tắt được focus |
+| `tab`, `tong`, `conNo` | `:83-84,600` | **Root** | `tong = tinhTam(tab)`; `conNo = tong.conNo > 0`; khối nhận số đã tính, **không** gọi `tinhTam` |
+| `capNhat` | `:124-136` | `usePosTabs` | Mọi ghi vào tab đi qua đây ⇒ mỗi lần ghi gọi `luuTab` bất đồng bộ (`:131`). Khối được nhận `capNhat` + `tab` và định nghĩa handler tại chỗ (`suaDong`/`xoaDong`/thanh toán) — vẫn T3, **không** import hàm IndexedDB |
+
+**IndexedDB — một cửa:** chỉ `usePosTabs.ts` import `docTabs/luuTab/xoaTab/docOutbox/dayVaoOutbox/xoaOutbox`
+(`lib/pos.ts:284-293`). 6 khối còn lại **0** import các hàm này; `lib/pos.ts:227,251,261,272` vẫn là nơi duy nhất mở/ghi DB.
+Hệ quả kiểm được: `rg -n "docTabs|luuTab|xoaTab|docOutbox|dayVaoOutbox|xoaOutbox" apps/admin-web/components/pos` sau tách chỉ
+ra **1** tệp (`terminal/usePosTabs.ts`) + `PosTerminal.tsx` **0**.
+
+**Focus & phím tắt — đặt ở đâu:**
+
+- **Đúng một** listener `window.addEventListener("keydown", …)` ở root (`:547-585`, giữ nguyên nội dung + `preventDefault`).
+  Không khối nào tự gắn `keydown` toàn cục; phím cục bộ trong ô (Enter chọn gợi ý `:768-773`, Enter thêm tiền mặt `:1090-1096`)
+  ở lại trong khối vì gắn trên `<input>`, không phải `window`.
+- **`Ctrl+Enter` / `Ctrl+Shift+Enter` (`D-391`, làm ở `U50-3`):** cùng effect trên xử lý thêm `Ctrl+Enter` = `luu(false)`,
+  `Ctrl+Shift+Enter` = `luu(true)`; guard chỉ nhận `Enter` khi `ctrlKey && !altKey && !metaKey` (Shift **được phép** cho bản in),
+  mọi tổ hợp `Ctrl/Alt/Meta` khác **bỏ qua**; `preventDefault` như F9/F10; áp single-flight `saving` của BR-06. **Không** tạo
+  `usePosShortcuts.ts` hay tệp thứ 8; `U50-2` giữ **đúng 7** `case` F1–F10 hiện có (0 hành vi).
+- **4 ref focus ở root**, truyền xuống: F1/F3 → `inputRef` của `ProductSearchPanel`; F4/F6/F8 → `refs` của `PaymentPanel`.
+  Không dùng `document.querySelector` và không truyền callback ref ngược lên (tránh vòng đời phụ thuộc thứ tự render).
+- **Bấm ra ngoài:** tách thành 2 effect cục bộ (`ProductSearchPanel` đóng `ketQuaTim`; `PaymentPanel` đóng `khachTim`). Hành vi
+  tương đương `:588-598` (mousedown ngoài container ⇒ đóng danh sách); đây là **thay đổi cấu trúc**, không phải thay đổi hành vi
+  người dùng thấy.
+
+**Re-render (đề xuất — chưa đo):** đưa `q/ketQuaTim/dangTim` vào `ProductSearchPanel` là biện pháp chính (gõ ô tìm chỉ render
+lại khối tìm). Kèm **đề xuất** bọc `React.memo` cho `CartPanel`/`InvoiceTabs`/`PosHeader` với callback ổn định (`useCallback`
+ở hook/root); **không** đổi DOM/attribute, nên ảnh `12/13/14` vẫn phải 0 px. Nếu `memo` làm ảnh đổi ⇒ bỏ `memo`, không debug
+CSS. Không đo số lần render ở `U50-2` (không có harness) — nếu `U50-4` cần, `qa` thêm ca đếm render.
+
+### 17.4 Ranh giới tầng & hợp đồng additive
+
+| Thành phần | Tầng | Vị trí | Luật bắt buộc |
+|---|---|---|---|
+| 7 tệp `terminal/*` (+ `PosTerminal.tsx`) | **T3 domain** (`01` §3.2; AQ4) | `apps/admin-web/components/pos/terminal/` | Chỉ **được** import `@ecommerce/ui` entry, `@/lib/pos`, `@/lib/format`, `@/lib/api-error`; **cấm** bị `packages/ui` import ngược (§5.1 #3); **cấm** hex (tới `WP-51` vẫn kiểm bằng `rg`); **cấm** gọi `indexedDB` trực tiếp |
+| `Templates/POS` | **T2 pattern** | `packages/ui/src/templates/` + story `stories/Templates/POS.stories.tsx` | **0** `fetch`, **0** `indexedDB`, **0** `next-intl`/`next/link`, **0** hex; nhận `state/mode/narrow/invoices/rows/totals/labels` (10-pos §6.1); dữ liệu giả tất định |
+| `EditableGrid` (+2 prop) | **T2** | `packages/ui/src/patterns/EditableGrid/` | Additive; mặc định **y hệt** hiện tại |
+
+**Xác nhận `EditableGrid` chưa có 2 prop (đo 03/12/2026):** `EditableGridProps` (`EditableGrid.tsx:90-113`) **không** có
+`rowProps`/`showRowNumber`; `<TableRow>` chỉ nhận `key` + `className` (`:411`); cột STT `<TableHead>` cứng (`:384-386`) và ô số
+cứng (`:412-414`). `TableRow` forward `...rest` xuống `<tr>` (`primitives/Table/Table.tsx:117-130`) ⇒ cơ chế gắn `data-*` **đã có**,
+chỉ thiếu cửa prop.
+
+**Hợp đồng chốt cho `U50-3` (vẫn là **thêm**, không đổi mặc định):**
+
+| Prop | Kiểu chốt | Mặc định | Luật |
+|---|---|---|---|
+| `rowProps?` | `(row: Row, rowNumber: number) => React.HTMLAttributes<HTMLTableRowElement> & Record<string, string \| number \| undefined>` | — | Gắn lên **mọi** `<tr>` dữ liệu, **không** lên `<tfoot>`; `rowNumber` 1-based. **Lưu ý kiểu:** `HTMLAttributes` của React **không** khai `data-*`; dùng đúng chữ ký 10-pos §1.2 sẽ buộc caller `as` — mở rộng bằng `Record<string, …>` giữ được `data-pos-dong` mà không cần cast (xem §17.7 #4) |
+| `showRowNumber?` | `boolean` | `true` | `false` ⇒ bỏ **cả** `<TableHead>` STT và `<td>` số dòng; số dòng còn lại (dùng cho `rowProps`) **không** đổi (vẫn `rowIndex + 1`) |
+| Ảnh story cũ | — | — | Mặc định không truyền ⇒ DOM **y hệt** ⇒ `story-*` của `EditableGrid` **0 px**; test mới phải khẳng định "mặc định render y hệt" |
+
+**`D-390` xác nhận đúng hợp đồng trên và chặn prop thứ 3.** Chỉ **2** prop additive; **không** thêm `max`/`step`/`emptyMessage`.
+Hệ quả cho `U50-3`: (i) `ReturnForm` kẹp `toiDa` trong `onChange`/`invalid` (không cần `max`); (ii) **giỏ rỗng do app render**
+câu "Chưa có món nào — quét mã vạch hoặc gõ tên sản phẩm." **cạnh** `EditableGrid` (khối anh em trong `CartPanel`, hoặc
+`EmptyState` của app), **không** dựa vào pattern sinh câu rỗng — `EditableGrid` với `rows=[]` chỉ render `<thead>` + body trống.
+`rowProps` **được phép** trả `className` (spread xuống `<tr>`, `Table.tsx:117-130`); cấm kèm `rowProps` chỉ để đổi `key`
+(`key` vẫn lấy từ `lineKey`).
+
+### 17.5 Toàn màn hình — `UI-50-Q2` (**đã chốt (a) bởi `D-388`**)
+
+**Hiện trạng (đo 03/12/2026):**
+
+- `app/[business]/layout.tsx:38-48` bọc **mọi** route `/{business}/**` trong `ShellChrome`; `ShellChrome.tsx:119-196` render
+  `AppShell`; `AppShell.tsx:56-62` đặt nội dung trong `<main class="ui-app-shell__main">`.
+- `AppShell.css:3-11` shell `min-height:100vh` + flex column; `:18-24` body là grid `auto minmax(0,1fr)`; `:32-35` **`main` có
+  `padding: var(--space-5)`** và **không** đặt chiều cao/`overflow`. ⇒ nội dung dài thì **trang cuộn**; không có cơ chế "vùng giỏ
+  tự cuộn trong" sẵn.
+- **Không có** `app/[business]/pos/layout.tsx` (đo: `app/[business]/pos/` chỉ có `bill/` + `return/`). `layout.tsx:9`
+  `force-dynamic`; layout là **server component**, không đọc được pathname.
+- Topbar cao **52px** là hằng layout (`patterns/Topbar/Topbar.css:14`; `Topbar.tsx:13` ghi rõ **chưa có** token `--topbar-h`).
+
+**Hai phương án:**
+
+| # | Phương án | Việc phải làm | Hệ quả | Kết luận kỹ thuật |
+|---|---|---|---|---|
+| **A** | **Giữ shell, POS lấp đầy `main`** — **ĐÃ CHỐT `D-388`** | Ở `U50-3`: wrapper POS gốc đặt chiều cao `calc(100dvh - 52px - 2*var(--space-5))` (52px là hằng hình học được phép — §3.1; **không** thêm token), giỏ `overflow:auto`, `min-height:0` cho cột; dải tab/đầu trang dính trong vùng nội dung | **0** đổi route/URL/layout/điều hướng/**0** đổi `packages/ui` (nếu không cần); E2E/ảnh hưởng đúng 3 ảnh POS; BR-11 đo được (`scrollHeight <= clientHeight`); 2 cổng: nếu `var(--space-5)`/52px không đủ ⇒ cần `AppShell` prop additive | **Khả thi trong `WP-50`**, rủi ro thấp nhất. Điều kiện: đo BR-11 trên 1280×800; `main` vẫn giữ `<main>`/skip-link (a11y nguyên vẹn) |
+| **B** | **Bỏ shell cho POS** | Route group: chuyển **toàn bộ** route không-POS vào `app/[business]/(shell)/…` + POS vào `app/[business]/(full)/pos/…` với 2 layout khác nhau; hoặc đưa POS ra `app/pos/…` | Route group **không** thoát layout cha ⇒ phải di chuyển **mọi** `page.tsx` dưới `[business]` (~26 route) ⇒ diff lớn, xung đột với luồng song song, rủi ro merge; URL **giữ nguyên** nhưng đường dẫn tệp đổi; ảnh khung có thể đổi; POS phải tự dựng `<main>` + skip link; đảo `D-365` (shell `WP-47`) | **Không làm trong `WP-50`**. Cần `D-xx` + người duyệt + WP riêng; lợi ích người dùng chưa đo được, chi phí/ rủi ro cao |
+| **C** | Route group riêng **chỉ** cho POS | `app/[business]/pos/layout.tsx` render full-width | **Không** hoạt động: `layout.tsx` lồng **bên trong** `[business]/layout.tsx`, shell vẫn bọc ngoài; muốn thoát phải dùng (B) | Loại — không giải quyết được shell |
+
+**Kết luận — đã chốt `D-388` (a):** giữ shell `WP-47`, POS dùng **toàn bộ vùng nội dung** của `main`; **không** bỏ shell ở
+`WP-50`, **không** chạm `app/[business]/layout.tsx`. `U50-3` dựng wrapper + CSS (chiều cao/`overflow`/`min-height`) và đo BR-11
+ở 1280×800. Điều kiện lùi vẫn giữ: nếu BR-11 không đạt vì `main` padding/chiều cao, đường **rẻ nhất** là **thêm additive** một
+prop `AppShell` (`mainClassName?`/`padded?`, mặc định y hệt) với `D-xx` riêng của `ds` + `decider` — 1 prop, 1 dòng CSS, không
+đổi route, không đổi ảnh ngoài POS. Chỉ khi người yêu cầu **full-screen thật** (ẩn hẳn shell) mới mở WP riêng theo (B), kèm
+`D-xx` + biên bản (`D-388` ① (b)); phần phân tích (B)/(C) ở trên giữ làm hồ sơ.
+
+### 17.6 Rủi ro riêng — `R38…R45` (nối §11/§16.6)
+
+| # | Rủi ro | Dấu hiệu | Giảm thiểu | Đường lùi |
+|---|---|---|---|---|
+| **R38** | Tách khối làm **đổi DOM/selector** (thêm wrapper `div`, đổi thứ tự attribute, mất class) | ảnh `12/13/14` lệch ở `U50-2`; `rg` selector thiếu; Playwright `tr[data-pos-dong]` fail | Di chuyển **nguyên văn** JSX, không thêm wrapper, không "dọn" className; chạy visual **không** `--update`; so `outerHTML` vùng giỏ/tab bằng test tạm | `git revert` commit tách khối ⇒ về monolith |
+| **R39** | Hook/khối giữ **state sai** (mất `q`, đổi thứ tự tab, outbox mất) | F5 đổi thứ tự tab; gõ tìm xong giỏ mất; `Đồng bộ` không giảm | `usePosTabs` giữ đúng danh sách §17.3; `q` cục bộ nhưng **panel không unmount** khi đổi tab (giữ vị trí cây); test F5/outbox hiện có phải xanh | Revert tệp hook; trả state về `PosTerminal` |
+| **R40** | **Focus mất** khi tách (F1/F3/F4/F6/F8, focus lại sau khi thêm dòng) | Vitest `document.activeElement` sai; thu ngân gõ tiếp vào body | 4 ref ở root, truyền xuống; `onTabCreated` gọi **sau** `setActiveId`; giữ `inputRef` cho panel | Chuyển ref về root/khối tương ứng; revert |
+| **R41** | **Phím tắt gắn 2 nơi** (effect bị copy vào khối) ⇒ F9 chạy 2 lần / 2 POST | `rg 'addEventListener\\("keydown"'` trong `components/pos` > 1; Vitest F9 ra 2 `fetch` | **Đúng 1** effect ở root; rà `rg` trong định nghĩa xong; ca Vitest F9/F10 đếm `fetch` | Xoá listener thừa; revert khối |
+| **R42** | `EditableGrid` làm **mất `data-pos-dong`** (chỉ ở `U50-3`) | E2E `04-ban-le.spec.ts:58` fail; `tr[data-pos-dong]` = 0 | `rowProps` gắn lên `<tr>`; test mới "mặc định y hệt" + `rowProps` gắn mọi dòng; **không** đổi `TableRow` mặc định | Bỏ `rowProps` khỏi call site, quay lại bảng tay (revert `U50-3`) |
+| **R43** | **Bundle tăng** do tách tệp/memo/import mới | `kiem-ngan-sach-bundle.ps1` đỏ; `First Load JS` route POS tăng | Tách tệp **không** thêm gói; `memo` không kéo dependency; **0** gói mới (`D-329`) | Bỏ `memo`; revert; không nới ngưỡng |
+| **R44** | Ảnh `12/13/14` đổi ở **`U50-2`** | `git status` có `12/13/14` sau lượt visual; `maxDiffPixelRatio` > 0.001 | Chỉ di chuyển cơ học; chạy visual **không** `--update`; khác biệt **bất kỳ** ⇒ dừng, sửa tách (không rebaseline) | `git checkout -- apps/admin-web/e2e/visual/__screenshots__/12-pos-bill.png …`; revert commit |
+| **R45** | `PosTerminal.tsx` **vượt 120 dòng** ⇒ ép thêm tệp thứ 8 (trượt BR-01) | `wc -l` > 120; `git diff --diff-filter=A` có tệp ngoài 7 | Đẩy form + 2 thao tác ca xuống `CashSessionBar`; root chỉ giữ `session/moKetCa/refs/1 effect`; ước tính **120–150** dòng (đề xuất — chưa đo) | **Không** tự thêm tệp; nếu vẫn vượt ⇒ dừng, báo ORCH (xem §17.7 #2) |
+
+### 17.7 Lệch phát hiện (arch **KHÔNG** sửa `10-pos.md`)
+
+| # | Chỗ | Vấn đề | Đề nghị | Trạng thái |
+|---|---|---|---|---|
+| 1 | 10-pos §1.2 (bảng tách) | Vòng 1 từng cho phép `terminal/TotalsRow.tsx` bên cạnh "đúng 7 tệp"/BR-01; `10-pos` **đã** xoá vế đó và chốt Row trong `PaymentPanel` | `01` giữ **Row ở lại `PaymentPanel.tsx`** (đã chốt §17.2); không tạo `TotalsRow.tsx` | **Đóng** — docrev vòng 2 P3 #6 |
+| 2 | 10-pos §4.1 | Ghi "phím tắt … ở hook `usePosShortcuts` (sau `U50-2`)", nhưng §1.2/BR-01 chỉ cho **1 hook** `usePosTabs` + đúng 7 tệp ⇒ hook thứ 2 là tệp thứ 8 | `U50-2` giữ **một** effect `window` keydown **trong `PosTerminal.tsx`**; nếu `U50-3` cần đặt tên, dùng hàm cục bộ **trong cùng tệp** (không thêm tệp) hoặc mở `D-xx` sửa phạm vi tệp | **Đóng** — docrev P2 #2 + `D-391` (giữ một effect `keydown` trong `PosTerminal.tsx:547-585`) |
+| 3 | 10-pos §2 hàng "Dải tab hoá đơn" | Ghi "`D-354` (38) **không** áp (đó là `PageTabs`)", nhưng `D-354` chốt **`Tabs` T1** cao `calc(var(--control-h)+2px)` = 38/34 và `PageTabs` chỉ **dùng lại**; `U50-3` thay `div` 34px bằng `Tabs` sẽ mặc định **38** | `U50-3` dùng `Tabs` mặc định **38 comfortable / 34 compact**, **không** override 34; rebaseline `12-pos-bill.png` **đúng một lần** ở `U50-3`. `ux` sửa câu `D-354` trong `10-pos` | **Đóng** — `D-389` |
+| 4 | 10-pos §1.2/§6.4 (Q4) | Chữ ký `rowProps` là `HTMLAttributes<HTMLTableRowElement>` — TypeScript **không** cho key `data-*` trên kiểu này ⇒ caller phải `as`, dễ mất an toàn kiểu | Mở rộng kiểu như §17.4 (`& Record<string, string \| number \| undefined>`); `ds` làm ở `U50-3` | **Đóng** — `D-390` (đúng chữ ký §17.4) |
+| 5 | 10-pos BR-06/BR-15–BR-18 vs §8.1 | BR-06 đòi F9/F10 **bỏ qua khi tab `saving`** (hành vi mới), trong khi §8.1 yêu cầu `U50-2` **0 hành vi** | `U50-2`: giữ **nguyên** hành vi hiện tại (không thêm guard single-flight); BR-06/BR-15–18 chỉ làm ở `U50-3`; test ở `U50-4` | **Đóng** — docrev P3 #21 + `D-391` ① (single-flight ở `U50-3`) |
+| 6 | docrev P3 #18 (vòng 1) → P2 #1 (vòng 2) — §3.7 `10-pos` | "Đang mở quầy…"/`aria-busy` khi đọc IndexedDB nhưng hook chưa có cờ loading (vòng 1) | Hai tài liệu **đã khớp**: hook sở hữu `dangTai` tường minh (`useState(true)`, `false` trong `finally`) ở §17.2/§17.3; `10-pos` §1.2/§3.7/§8.1/§8.4 đã theo. `U50-2` không render khối loading (0 pixel), `U50-3` mới dùng | **Đóng** — docrev vòng 2 P2 #1 |
+| 7 | docrev P3 #19 — §17.2 | `PaymentPanel` thiếu `capNhat`; `CashSessionBar` thiếu `warehouseId` cho `POST /sessions/open` | Đã thêm vào bảng props; rà khép kín 5 khối còn lại (§17.2 note "Bảng props trên là khép kín") | **Đóng** — §17.2 |
+| 8 | docrev P3 #23 — §3.2 `10-pos` | Nguồn `PosHeader` vòng 1 ghi `:602-637`, thiếu 2 dải thông báo `:639-649` | `01` §17.1/§17.2 ghi `:602-649`; `10-pos` §3.2 **đã** sửa cùng số dòng | **Đóng** — docrev vòng 2 P3 #7 |
+
+### 17.8 Bàn giao `U50-2` — thứ tự tách an toàn & điều kiện xanh
+
+**Thứ tự (mỗi bước 1 commit, revert được độc lập):**
+
+1. **Hook trước:** tạo `terminal/usePosTabs.ts`, chuyển state/effect/hàm §17.2 #1; `PosTerminal.tsx` gọi hook nhưng **giữ
+   nguyên** JSX. Chạy `pnpm --filter @ecommerce/admin-web typecheck` + `test` + visual ⇒ ảnh **0 px**.
+2. **Khối không phụ thuộc:** `PosHeader`, `CashSessionBar` (kèm form + `moCa`/`ketCa`), `InvoiceTabs` — chỉ props, không state
+   chéo. Visual lại **0 px**.
+3. **Khối có state cục bộ:** `ProductSearchPanel` (mang `q/ketQuaTim/dangTim` + effect + bấm-ra-ngoài; `inputRef` từ root),
+   `CartPanel` (thuần props), `PaymentPanel` (mang khách + `Row`).
+4. **Rút gọn root:** xoá import/state chết, giữ `session/moKetCa/4 ref/1 effect keydown`; `wc -l components/pos/PosTerminal.tsx`
+   ≤ 120; `rg` đủ selector.
+5. **Chốt:** `pnpm lint` · `pnpm typecheck` · `pnpm test` · visual **không** `--update` · E2E POS 8 luồng.
+
+**Phân kỳ bắt buộc (0 hành vi ở `U50-2`):** `U50-2` **không** render khối `dangTai` ("Đang mở quầy…"), **không** thêm
+`Ctrl+Enter`/`Ctrl+Shift+Enter`, **không** đổi dải tab `div` 34px, **không** thêm `ToggleGroup`. `U50-3` mới làm: `Tabs` mặc định
+**38 comfortable** + rebaseline `12-pos-bill.png` đúng 1 lần (`D-389`), `Ctrl+Enter`=Lưu/`Ctrl+Shift+Enter`=Lưu+in + single-flight
+`D-391`, 3 chế độ quét `D-387`, `aria-busy` + câu loading (`10-pos` §3.7).
+
+**Điều kiện xanh (bắt buộc, đo bằng lệnh):**
+
+- **0 pixel:** `pnpm --filter @ecommerce/admin-web exec playwright test -c e2e/visual/playwright.visual.config.ts` ⇒ `12-pos-bill.png`,
+  `13-pos-bill-list.png`, `14-pos-return.png` khớp baseline **không** `--update`; `git status --porcelain apps/admin-web/e2e/visual/__screenshots__/`
+  **rỗng**.
+- **0 hành vi:** `pnpm --filter @ecommerce/admin-web test` **không giảm** — mốc đang dùng: **≥ 121** ca (số đo `D-384` ⑥ (ii),
+  N169); E2E 8 luồng xanh (`tools/kiem-tat-ca.ps1 -DayDu`).
+- **Đúng phạm vi:** `git diff --diff-filter=A --name-only "$BASE"...HEAD -- apps/admin-web | rg -v '\.(test|spec)\.'` = đúng 7
+  tệp `terminal/*` (đồng bộ BR-01 mới của `10-pos`; test/spec của chính 7 khối **được phép** thêm — nếu không lọc, `U50-2`
+  buộc thêm test sẽ đỏ oan);
+  `wc -l PosTerminal.tsx` ≤ 120; `rg -n "data-pos-(dong|tab|tab-active|tab-moi|dong-bo)|nh-card" apps/admin-web/components/pos`
+  đủ mọi selector ở §17.1 #3; `rg -n 'addEventListener\("keydown"' apps/admin-web/components/pos` = **1**.
+- **Một cửa IndexedDB:** `rg -n "docTabs|luuTab|xoaTab|docOutbox|dayVaoOutbox|xoaOutbox" apps/admin-web/components/pos` chỉ ra
+  `terminal/usePosTabs.ts`.
+- **0 gói / 0 API:** `git diff --exit-code "$BASE"...HEAD -- apps/admin-web/package.json packages/ui/package.json pnpm-lock.yaml
+  packages/api-client/schema.d.ts`; `pnpm gen:api` rồi `git diff --exit-code packages/api-client/schema.d.ts`.
+- **Không chạm:** `packages/ui/**`, `app/[business]/layout.tsx`, `app/[business]/pos/**/page.tsx`, `lib/pos.ts`, `e2e/**`.
+
+**Đường lùi:** `U50-2` chỉ đổi cấu trúc tệp trong `apps/admin-web/components/pos/**`, không chạm DB/schema/API/ảnh ⇒ `git revert`
+từng commit (hook → khối) đưa về monolith; ảnh không cần sinh lại vì baseline chưa từng đổi.
+
+Mục này **không** sửa [10-pos.md](10-pos.md) — `arch` chỉ báo. `UI-50-Q2` **đã chốt** `D-388` (a): giữ shell, POS lấp đầy `main`;
+`UI-50-Q1` chốt `D-387`; Q3/Q4/Q5 chốt `D-389`/`D-390`/`D-391`. Các mục lệch §17.7 đã đánh dấu trạng thái đóng theo docrev vòng 1
++ các `D-387…D-391`.
 

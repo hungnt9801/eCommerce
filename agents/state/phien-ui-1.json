@@ -7,7 +7,7 @@
   "nhanhGoc": "tich-hop/gd3",
   "refs": "D-327",
   "ghiChu": "Chuỗi nền tảng UI (D-327): mỗi WP một nhánh cắt từ đỉnh tich-hop/ui; hàng loai=ui chạy theo .claude/skills/ui-pipeline; dong-wp đẩy fast-forward vào tich-hop/ui (M3); PR xếp chồng mở một lần cuối chuỗi (WP đầu → tich-hop/gd3).",
-  "capNhat": "2026-12-03T00:59:43+07:00",
+  "capNhat": "2026-12-03T01:51:08+07:00",
   "rows": [
     {
       "id": "U41-1",
@@ -1136,15 +1136,17 @@
       "dependsOn": [
         "U49-5"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N171"
+      ],
       "nhanh": "feat/ui-wp50-pos",
       "buoc": "U1 thiết kế",
-      "evidence": null,
+      "evidence": "docreview DAT DOC-OK (0 P1/P2/P3); decision DAT D-387..D-391 (5/5); link PASS 460/1391/2931; mermaid 214/0; hooks 49/49; probe WP-50 XANH; 0 tep code; D-387..D-391; nen 7bc0182, commit dong phien ke tiep",
       "ghiChu": null,
-      "handover": null,
-      "batDau": null,
-      "xongLuc": null
+      "handover": "docs/nhanh/handover-n171.md",
+      "batDau": "2026-12-03T01:05:12+07:00",
+      "xongLuc": "2026-12-03T01:51:08+07:00"
     },
     {
       "id": "U50-2",
@@ -1171,8 +1173,8 @@
       "dot": "WP-50",
       "loai": "ui",
       "ma": [],
-      "noiDung": "Chuyển POS bán lẻ + trả hàng (`ReturnForm`) + danh sách hoá đơn (`VoidBillButton`) sang design system",
-      "vai": "fe",
+      "noiDung": "Dựng `Templates/POS` + 2 prop additive `EditableGrid` (`ds`) rồi chuyển POS bán lẻ + trả hàng (`ReturnForm`) + danh sách hoá đơn (`VoidBillButton`) sang design system (`fe`)",
+      "vai": "ds · fe",
       "dependsOn": [
         "U50-2"
       ],
