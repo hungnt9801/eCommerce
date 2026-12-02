@@ -59,19 +59,21 @@
 | **BR-25** (bàn phím & focus) | Static: `OrderActions` `aria-expanded`/`aria-controls`; `Chart` `<details>` + `ChartTable`; SVG không `tabIndex` (ca có ở `Chart.test.tsx`). **Ma trận phím Vitest + axe ⇒ lượt 2 (qa-2/a11y) đo** | Vitest tĩnh + lượt 2 | 🟡 |
 | **BR-26** (màn hẹp 1024) | **Playwright 1280/1024 + đo `scrollWidth <= clientWidth` ⇒ lượt 2 (qa-2) đo** | lượt 2 | 🟡 |
 | **BR-27** (ngân sách bundle `D-361`) | Manifest 0 đổi (BR-02). **`pnpm build` + `kiem-ngan-sach-bundle.ps1` ⇒ lượt 2; lưu ý `D-335` EPERM `.next/standalone` trên Windows** | lượt 2 | 🟡 |
-| **BR-28** (10 ảnh route + 13 story) | 13 story §7.2 đã thêm vào `STORIES` harness (đúng id + `goc`); 0 ảnh story cũ đổi. **Rebaseline 10 PNG route + sinh 13 baseline story, 0 px ngoài danh sách ⇒ lượt 2 (qa-2) đo** | test-only + lượt 2 | 🟡 |
+| **BR-28** (10 ảnh route + 13 story) | 13 story §7.2 baseline ở `f9dd42e`, lượt này 0 đổi. Rebaseline **10/10** PNG route §7.1; clean ×2 **59/59 · 59/59**; `git status` đúng 10 PNG M, 0 `story-*`; 0 px `#5/#8/#9/#20` khớp baseline HEAD sau vá cascade `f36b147` | test-only + visual | ✅ |
 | **BR-29** (0 đổi nghiệp vụ/API) | `BR-29` **1 ca**: `schema.d.ts` còn `pageSize?: number`; orders giữ `pageSize: PAGE_SIZE`/`pageSize={PAGE_SIZE}`; `git status --porcelain packages/api-client/src/schema.d.ts` = 0; Vitest **86 → 121** (không giảm). **E2E 8/8 ⇒ lượt 2** | Vitest + git | 🟡 |
 | **BR-30** (reduced motion & a11y phụ) | Static: `Chart`/`Sparkline` 0 animation trong mã; SVG không `tabIndex`. **Playwright `prefers-reduced-motion` + axe story/2 route in ⇒ lượt 2 (qa-2/a11y) đo** | Vitest tĩnh + lượt 2 | 🟡 |
 
 ## 2. Số ca theo tầng (K-06)
 
-| Tầng | Trước | Sau | Ghi chú |
+| Tầng | Trước | Sau (đo `N169`, lượt 2b-1) | Ghi chú |
 |---|---|---|---|
 | Domain / Application / API `200·401·403` | 0 | 0 | không áp dụng (UI thuần, 0 endpoint mới) |
-| **Vitest admin-web** | **86** (8 tệp) | **121** (9 tệp) | +35 ca `test/ui49-chuyen-dot-2.test.ts` |
-| **E2E Playwright** (8 luồng) | 8/8 (N168) | chưa chạy lượt 1 | `pwsh -File tools/e2e.ps1` ⇒ lượt 2 |
-| **Visual route** (bộ 26 + story) | — | chưa chạy lượt 1 | 10 route + 13 story §7 ⇒ lượt 2 |
-| **Axe** (route + story 2 theme) | — | chưa chạy lượt 1 | `UI-49-a11y` + `qa-2` ⇒ lượt 2 |
+| **Vitest admin-web** | **86** (8 tệp) | **121/121** (9 tệp), exit 0 | +35 ca `test/ui49-chuyen-dot-2.test.ts` |
+| **Vitest `packages/ui`** | — | **867/867** (99 tệp), exit 0 | đo lại `N169` sau hồi quy cascade `f36b147` |
+| **E2E Playwright** (8 luồng) | 8/8 (N168) | **8/8, exit 0** | `pwsh -File tools/e2e.ps1`; `06-doi-trang-thai-don` flaky 1 lần, chạy lại xanh |
+| **Visual route** (bộ 26 + story) | 54/54 (UI-41) | **59/59 · 59/59** (clean ×2) | 10 route §7.1 + 13 story §7.2; 0 px ngoài danh sách |
+| **Axe** (27 route) | — | **27/27 route quét**, 0 bỏ qua | tổng `critical 1 · serious 13 · moderate 4 · minor 5` (1 critical ở `12-pos-bill`, ngoài WP-49) |
+| **Màn hẹp** (BR-26) | — | **4/4 @1024** (12/12 cả 1280/1024/768) | `scrollWidth == clientWidth` (và `bodyScrollWidth`) |
 
 ## 3. Cổng (đo phiên này, `N169`, 02/12/2026)
 
@@ -84,6 +86,21 @@ git diff --stat origin/tich-hop/ui...HEAD -- apps/admin-web/package.json package
 git status --porcelain packages/api-client/src/schema.d.ts                                                                    # rỗng
 git status --porcelain -- apps/admin-web/test apps/admin-web/e2e/visual/specs-story/patterns.spec.ts docs/tests              # đúng 3 tệp QA (1 M harness + 1 ?? test + 1 ?? testplan)
 pwsh -File tools/agents/check-agent-artifact.ps1 -Kind testplan -Path docs/tests/UI-49-testplan.md -Srs docs/ui/09-chuyen-dot-2.md  # exit 1 — nợ D-334 (heading "## §1."), ORCH kiểm tay 30/30
+```
+
+### 3.1 Lượt 2b-1 — `N169`, sau khi vá hồi quy cascade `f36b147` (02/12/2026)
+
+```bash
+pnpm --filter @ecommerce/admin-web build     # exit 1 — EPERM .next/standalone (D-335, Windows); compile + ghi .next xong
+                                              #   BUILD_ID = -7M_3vypFwIsfg4Ptnvud (18:36 02/12); CSS chứa .ui-app-shell .ui-filterbar{padding:0}
+pwsh -File tools/e2e.ps1                      # exit 0 · 8/8 (lần 1: 06-doi-trang-thai-don flaky; lần 2 xanh)
+# rebaseline đúng 10 ảnh §7.1 tại trạng thái DB sau E2E:
+pnpm --filter @ecommerce/admin-web exec playwright test -c e2e/visual/playwright.visual.config.ts --update-snapshots -g "#(2|3|4|6|7|11|15|19) |en · E[12]"   # 10/10
+pnpm --filter @ecommerce/admin-web exec playwright test -c e2e/visual/playwright.visual.config.ts   # clean1 59/59 (exit 0)
+pnpm --filter @ecommerce/admin-web exec playwright test -c e2e/visual/playwright.visual.config.ts   # clean2 59/59 (exit 0)
+pnpm --filter @ecommerce/admin-web test        # exit 0 · 121/121
+pnpm --filter @ecommerce/ui test               # exit 0 · 867/867
+git status --porcelain apps/admin-web/e2e/visual/__screenshots__/   # đúng 10 PNG M, 0 story-*
 ```
 
 ## Negative control
@@ -107,14 +124,28 @@ pwsh -File tools/agents/check-agent-artifact.ps1 -Kind testplan -Path docs/tests
   `19-report-revenue.png`.
 - **0 px:** `05-product-inventory.png`, `20-report-inventory.png` + 17 ảnh route còn lại (`08`–`10`, `12`–`14`,
   `16`–`18`, `21`–`28`); không thêm `en-*` khác (`D-344`).
-- **13 ảnh story MỚI** (§7.2) — đã đăng ký đúng id + `goc` trong
-  `apps/admin-web/e2e/visual/specs-story/patterns.spec.ts` (lượt 1, **chưa chụp**):
+- **13 ảnh story MỚI** (§7.2) — baseline đã sinh ở commit `f9dd42e`, lượt này **0 đổi**:
   - `patterns-chart--bar|line|ratio|sparkline|empty` → `story-pat-patterns-chart-*.png`
   - `templates-dashboard--default|loading|empty|error` → `story-pat-templates-dashboard-*.png`
   - `templates-baocao--default|loading|empty|error` → `story-pat-templates-baocao-*.png`
 - **0 ảnh story cũ đổi**, đặc biệt `story-pat-patterns-statcard-sparkline.png` (Q5/`D-380`),
   `story-pat-patterns-datatable-*`, `story-pat-patterns-pagination-*`, `story-pat-patterns-exportbutton-default`.
-- Chụp/so ảnh thật, pixel-proof và axe ⇒ **lượt 2 (`qa-2`)**.
+- **Đo `N169` (lượt 2b-1):** rebaseline 10/10 `--update-snapshots`; clean ×2 **59/59 · 59/59** (exit 0).
+  `git status --porcelain apps/admin-web/e2e/visual/__screenshots__/` = **đúng 10 PNG M**, **0 `story-*`**:
+  `02-login.png`, `en-02-login.png`, `03-dashboard.png`, `en-03-dashboard.png`, `04-product-item.png`,
+  `06-order-manage.png`, `07-order-detail.png`, `11-inventory-bill-print.png`, `15-print-bill.png`,
+  `19-report-revenue.png`.
+- **Không thêm mask mới.** Ảnh 0 px (`05-product-inventory`, `08-inventory-bill`,
+  `09-inventory-bill-new`, `20-report-inventory`) **khớp baseline HEAD đã commit** (không sinh M cho chúng).
+- **Hồi quy cascade đã vá ở `f36b147` (không phải đổi hình):** `.ui-filterbar` và `.ui-card--flush`
+  cùng specificity, thắng nhau theo **thứ tự chunk CSS**; UI-49 thêm CSS mới làm đảo thứ tự ⇒ 3 route
+  `FilterBar` (0 px) bị bật padding 12 px. `f36b147` thêm `.ui-app-shell .ui-filterbar{padding:0}` (0,2,0)
+  + scope `.ui-editable-grid`, ổn định theo ngữ cảnh shell. Vì vậy 0 px trở lại đúng baseline.
+- **Chuẩn hoá harness (không che nội dung)** trong `apps/admin-web/e2e/visual/support/manhinh.ts`
+  (`D-338` mở rộng): (a) `.ui-page-tabs__list:has(> li:nth-child(14)) .ui-count-badge` cố định
+  `min-width:2.5rem` cho **#6** (bộ đếm 14 tab tăng mỗi lượt ⇒ nhãn dịch); (b) bảng in **7 cột** (#11)
+  `th:first-child{width:40px}` + `th:nth-child(2){width:100%}` để cột số/tổng không phụ thuộc text SKU
+  trong `tbody` đã mask. Cả hai **không mask** hàng tab/nội dung; đã rebaseline #6/#11 tương ứng.
 
 ## 5. Chưa phủ / nợ (không tự sửa — chuyển ORCH)
 
@@ -137,3 +168,12 @@ pwsh -File tools/agents/check-agent-artifact.ps1 -Kind testplan -Path docs/tests
    `story-pat-*` §7.2.
 7. **`D-376` / `D-381` / `D-382` / `D-383`** là TẠM CHỐT đã ghim ở §1.5 — testplan chỉ chứng minh hành vi,
    không mở lại quyết định.
+8. **`05-in.spec.ts` sửa test-only `đ`→`₫`** (E2E luồng ⑤): U49-3 `PrintTemplate` in ký hiệu chuẩn VND `₫`
+   cho tổng; `docs/ui/09` §5.3 ghi *"Tiền tổng `1.470.000 ₫` — `₫` chỉ ở tổng"*. Test vẫn khẳng định **đúng
+   số tiền từ chứng từ** (`soVn(hoaDon.total) ₫`), không nới ngưỡng/nội dung.
+9. **Nợ flaky E2E `06-doi-trang-thai-don`:** 2/3 lần đầu đỏ ở bước chờ nhãn `Chờ/Đang xác nhận` sau
+   `router.refresh()` (toast "Đã chuyển…" đã hiện nhưng badge server-render chưa cập nhật trong 15 s);
+   chạy lại xanh. Chuyển `fe`/`rev` xem cơ chế refresh; QA không sửa mã sản phẩm.
+10. **Nợ DB tất định `D-361`/`D-370` (chưa mở lại):** ảnh phụ thuộc dữ liệu (badge đếm, bảng auto-layout)
+    đã được chuẩn hoá **hẹp** theo recipe `D-338`/`D-364`/`D-370` như §4; khi có DB tất định
+    (`U42-4`/`U51-4`) gỡ các rule chuẩn hoá. Không mask toàn cục, không đổi ngưỡng.

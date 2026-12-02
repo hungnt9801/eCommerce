@@ -137,7 +137,18 @@ export async function chup(page: Page, ten: string, mask: Locator[]): Promise<vo
       // KHÔNG chặn dịch layout. Ép `min-width` + `text-align:center` ⇒ bounding box badge tất định; vẫn giữ phủ so ảnh
       // cho nhãn/active-tab/màu (KHÔNG mask cả hàng tab). Điều kiện gỡ: có DB tất định (`U42-4`/`U51-4`) hoặc `PageTabs`
       // badge bề rộng cố định (`U45-2`, chuyển màn `U48-3`). Header bảng vẫn drift ⇒ mask `thead` **theo route** trong spec.
-      "main a span.rounded-full{display:inline-block;min-width:2.5rem;text-align:center}",
+      "main a span.rounded-full{display:inline-block;min-width:2.5rem;text-align:center}" +
+      // 🧩 `U49-4` (#11 phiếu kho in): bảng `PrintTemplate` auto-layout lấy bề rộng cột theo text SKU
+      // (mang runId) trong `tbody` ĐÃ mask nhưng vẫn tham gia tính cột ⇒ cột số/tổng dịch ~1 px mỗi lượt
+      // ⇒ ảnh đỏ giả (D-338 cùng cơ chế). Ép cột `#` cố định + cột SKU nhận phần dư ⇒ các cột số tất định;
+      // KHÔNG mask nội dung. Chỉ áp bảng 7 cột (phiếu kho); bảng hoá đơn 4 cột (#15) không đổi.
+      "main .ui-print-template__table:has(th:nth-child(7)) th:first-child{width:40px}" +
+      "main .ui-print-template__table:has(th:nth-child(7)) th:nth-child(2){width:100%}" +
+      // 🧩 `U49-4` (#6 order/manage): 14 tab `PageTabs` mang badge đếm; bộ đếm tăng mỗi lượt (E2E +
+      // fixture `02-dong`/`03-axe`) ⇒ số chữ số đổi ⇒ nhãn tab dịch ⇒ ảnh đỏ giả. D-338 chỉ phủ badge
+      // `.rounded-full` (markup cũ). Ép bề rộng badge của danh sách **14 tab** (chỉ #6) ⇒ tất định;
+      // KHÔNG mask hàng tab (vẫn so nhãn/active/màu). Badge 1–4 chữ số nằm gọn 2.5rem.
+      "main .ui-page-tabs__list:has(> li:nth-child(14)) .ui-count-badge{display:inline-block;min-width:2.5rem;text-align:center;overflow:hidden}",
   });
 
   await expect(page).toHaveScreenshot(ten, {
