@@ -1254,6 +1254,129 @@
       "cancelledOnly": "The bill is cancelled — it can no longer be posted.",
       "repostBlocked": "Posting twice is blocked by the API (<code>eCommerce:Inventory:0010</code>) and stock does not change.",
       "codeLabel": "code:"
+    },
+    "orders": {
+      "tabs": {
+        "all": "All",
+        "canXuLy": "Needs action",
+        "pending": "New",
+        "pendingConfirm": "Pending confirmation",
+        "confirmed": "Confirmed",
+        "outOfStock": "Out of stock / Switched",
+        "packing": "Packing",
+        "awaitingPickup": "Awaiting pickup",
+        "shipping": "Shipping",
+        "delivered": "Delivered",
+        "failed": "Failed",
+        "returning": "Returning",
+        "returned": "Returned",
+        "cancelled": "Cancelled"
+      },
+      "list": {
+        "title": "Orders",
+        "description": "18 Nhanh-style statuses · 4 status axes · the <b>Needs action</b> tab is the staff work queue.",
+        "total": "{shown}/{total}",
+        "empty": "No orders match the filters",
+        "emptyFiltered": "No orders match the current filters.",
+        "emptyHint": "Orders from websites/marketplaces or manual entries appear here. New orders start in <b>New</b> and live under <b>Needs action</b>.",
+        "loadError": "Could not load orders (code {code}).",
+        "groupDay": "{date} · <b>{count}</b> orders",
+        "noWarehouse": "no warehouse assigned",
+        "tabsNav": "Order status",
+        "filters": {
+          "search": "Search",
+          "searchPlaceholder": "Order number / tracking number",
+          "type": "Order type",
+          "source": "Source",
+          "warehouse": "Warehouse",
+          "from": "From date",
+          "to": "To date",
+          "all": "All",
+          "submit": "Filter",
+          "reset": "Clear filters"
+        },
+        "table": {
+          "caption": "Order list",
+          "empty": "No orders match the filters",
+          "emptyFiltered": "No orders match the current filters.",
+          "error": "Could not load orders.",
+          "columns": {
+            "number": "Order #",
+            "typeSource": "Type · Source",
+            "status": "Status",
+            "payment": "Payment",
+            "grandTotal": "Goods total",
+            "cod": "COD",
+            "tracking": "Tracking",
+            "lines": "Lines"
+          }
+        },
+        "pagination": {
+          "range": "{from}–{to} / {total}",
+          "pageOf": "Page {page}/{pageCount}",
+          "pageSize": "Rows",
+          "prev": "Previous",
+          "next": "Next"
+        }
+      },
+      "enums": {
+        "type": {
+          "1": "Home delivery",
+          "2": "In-store purchase",
+          "3": "Pre-order",
+          "5": "Gift exchange",
+          "10": "Quote request",
+          "12": "Product exchange",
+          "14": "Customer return",
+          "15": "Warehouse transfer",
+          "16": "Partial return",
+          "17": "Lost-goods compensation"
+        },
+        "source": {
+          "1": "Admin",
+          "2": "Website",
+          "10": "API",
+          "20": "Facebook",
+          "21": "Instagram",
+          "41": "Lazada",
+          "42": "Shopee",
+          "43": "Sendo",
+          "45": "Tiki",
+          "48": "TikTok Shop",
+          "49": "Zalo OA",
+          "50": "Shopee chat",
+          "51": "Lazada chat",
+          "52": "Zalo personal"
+        },
+        "fulfillment": {
+          "0": "New",
+          "1": "Confirmed",
+          "2": "Packing",
+          "3": "Awaiting pickup",
+          "4": "Shipping",
+          "5": "Delivered",
+          "6": "Failed",
+          "7": "Returning",
+          "8": "Returned",
+          "9": "Pending confirmation",
+          "10": "Confirming",
+          "11": "Out of stock",
+          "12": "Warehouse switched",
+          "13": "Packed",
+          "14": "Customer cancelled",
+          "15": "System cancelled",
+          "16": "Carrier cancelled",
+          "17": "Return confirmed"
+        },
+        "payment": {
+          "0": "Unpaid",
+          "1": "Pending payment",
+          "2": "Paid",
+          "3": "Partially refunded",
+          "4": "Refunded",
+          "5": "Payment failed"
+        }
+      }
     }
   },
   "shell": {

@@ -1254,6 +1254,129 @@
       "cancelledOnly": "Phiếu đã huỷ — không ghi sổ được nữa.",
       "repostBlocked": "Ghi sổ lần hai bị chặn ở API (<code>eCommerce:Inventory:0010</code>) và tồn kho không đổi.",
       "codeLabel": "mã:"
+    },
+    "orders": {
+      "tabs": {
+        "all": "Tất cả",
+        "canXuLy": "Cần xử lý",
+        "pending": "Mới",
+        "pendingConfirm": "Chờ/Đang xác nhận",
+        "confirmed": "Đã xác nhận",
+        "outOfStock": "Hết hàng / Đổi kho",
+        "packing": "Đóng gói",
+        "awaitingPickup": "Chờ thu gom",
+        "shipping": "Đang chuyển",
+        "delivered": "Thành công",
+        "failed": "Thất bại",
+        "returning": "Đang hoàn",
+        "returned": "Đã hoàn",
+        "cancelled": "Đã huỷ"
+      },
+      "list": {
+        "title": "Đơn hàng",
+        "description": "18 trạng thái kiểu Nhanh · 4 trục trạng thái · tab <b>Cần xử lý</b> là hàng đợi việc thật của nhân viên.",
+        "total": "{shown}/{total}",
+        "empty": "Chưa có đơn nào khớp bộ lọc",
+        "emptyFiltered": "Không có đơn nào khớp bộ lọc hiện tại.",
+        "emptyHint": "Đơn phát sinh từ website/sàn hoặc tạo tay sẽ xuất hiện ở đây. Đơn mới ở trạng thái <b>Mới</b> và nằm trong tab <b>Cần xử lý</b>.",
+        "loadError": "Không tải được danh sách đơn (mã {code}).",
+        "groupDay": "{date} · <b>{count}</b> đơn",
+        "noWarehouse": "chưa gán kho",
+        "tabsNav": "Trạng thái đơn hàng",
+        "filters": {
+          "search": "Tìm",
+          "searchPlaceholder": "Số đơn / mã vận đơn",
+          "type": "Loại đơn",
+          "source": "Nguồn",
+          "warehouse": "Kho",
+          "from": "Từ ngày",
+          "to": "Đến ngày",
+          "all": "Tất cả",
+          "submit": "Lọc",
+          "reset": "Xoá lọc"
+        },
+        "table": {
+          "caption": "Danh sách đơn hàng",
+          "empty": "Chưa có đơn nào khớp bộ lọc",
+          "emptyFiltered": "Không có đơn nào khớp bộ lọc hiện tại.",
+          "error": "Không tải được danh sách đơn.",
+          "columns": {
+            "number": "Số đơn",
+            "typeSource": "Loại · Nguồn",
+            "status": "Trạng thái",
+            "payment": "Thanh toán",
+            "grandTotal": "Tiền hàng",
+            "cod": "COD",
+            "tracking": "Vận đơn",
+            "lines": "Dòng"
+          }
+        },
+        "pagination": {
+          "range": "{from}–{to} / {total}",
+          "pageOf": "Trang {page}/{pageCount}",
+          "pageSize": "Số dòng",
+          "prev": "Trước",
+          "next": "Sau"
+        }
+      },
+      "enums": {
+        "type": {
+          "1": "Giao hàng tận nhà",
+          "2": "Mua tại quầy",
+          "3": "Đặt trước",
+          "5": "Đổi quà",
+          "10": "Xin báo giá",
+          "12": "Đổi sản phẩm",
+          "14": "Khách trả lại hàng",
+          "15": "Hàng chuyển kho",
+          "16": "Đơn hoàn một phần",
+          "17": "Đền bù mất hàng"
+        },
+        "source": {
+          "1": "Admin",
+          "2": "Website",
+          "10": "API",
+          "20": "Facebook",
+          "21": "Instagram",
+          "41": "Lazada",
+          "42": "Shopee",
+          "43": "Sendo",
+          "45": "Tiki",
+          "48": "TikTok Shop",
+          "49": "Zalo OA",
+          "50": "Shopee chat",
+          "51": "Lazada chat",
+          "52": "Zalo cá nhân"
+        },
+        "fulfillment": {
+          "0": "Mới",
+          "1": "Đã xác nhận",
+          "2": "Đang đóng gói",
+          "3": "Chờ thu gom",
+          "4": "Đang chuyển",
+          "5": "Thành công",
+          "6": "Thất bại",
+          "7": "Đang hoàn",
+          "8": "Đã hoàn",
+          "9": "Chờ xác nhận",
+          "10": "Đang xác nhận",
+          "11": "Hết hàng",
+          "12": "Đổi kho hàng",
+          "13": "Đã đóng gói",
+          "14": "Khách huỷ",
+          "15": "Hệ thống huỷ",
+          "16": "HVC huỷ",
+          "17": "Xác nhận hoàn"
+        },
+        "payment": {
+          "0": "Chưa trả",
+          "1": "Chờ thanh toán",
+          "2": "Đã trả",
+          "3": "Hoàn một phần",
+          "4": "Đã hoàn tiền",
+          "5": "Thanh toán lỗi"
+        }
+      }
     }
   },
   "shell": {
