@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Alert, Badge, Button } from "@ecommerce/ui";
 import { money } from "@/lib/format";
 import type { CashSessionDto } from "@/lib/pos";
 
@@ -24,54 +26,62 @@ export function PosHeader({
   thongBao: string | null;
   loiHeThong: string | null;
 }) {
+  const t = useTranslations("common.pos");
+
   return (
     <>
       {/* ── ĐẦU TRANG: quầy + ca + đồng bộ ─────────────────────────────────────────────────────── */}
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-[20px] font-semibold">Bán lẻ tại quầy</h1>
+        <h1 className="text-[20px] font-semibold">{t("title")}</h1>
 
         <span className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-          Quầy: <b>{warehouseName}</b>
+          {t.rich("counter", {
+            warehouse: warehouseName,
+            b: (chunks) => <b>{chunks}</b>,
+          })}
           {session ? (
             <>
-              {" · "}Ca <b>{session.number}</b> · mở {money(session.openingCash)} đ · {session.billCount ?? 0} hoá đơn
+              {" · "}
+              {t.rich("session.line", {
+                number: session.number ?? "",
+                openingCash: money(session.openingCash),
+                billCount: session.billCount ?? 0,
+                b: (chunks) => <b>{chunks}</b>,
+              })}
             </>
           ) : (
-            " · CHƯA MỞ CA"
+            <>
+              {" · "}
+              <Badge tone="warning" size="sm">
+                {t("session.none")}
+              </Badge>
+            </>
           )}
         </span>
 
         <div className="ml-auto flex items-center gap-2">
           {outboxCount > 0 && (
-            <button type="button" className="nh-btn" onClick={() => void onSync()} data-pos-dong-bo="1">
-              Đồng bộ {outboxCount} hoá đơn chờ
-            </button>
+            <Button type="button" variant="secondary" onClick={() => void onSync()} data-pos-dong-bo="1">
+              {t("sync", { count: outboxCount })}
+            </Button>
           )}
 
-          <button type="button" className="nh-btn" onClick={onToggleCashBar}>
-            {session ? "Kết ca" : "Mở ca"}
-          </button>
+          <Button type="button" variant="secondary" onClick={onToggleCashBar}>
+            {session ? t("session.close") : t("session.open")}
+          </Button>
 
-          <Link className="nh-btn" href={`/${business}/pos/bill/list`}>
-            DS hoá đơn
-          </Link>
-          <Link className="nh-btn" href={`/${business}/pos/return`}>
-            Trả hàng
-          </Link>
+          <Button asChild variant="secondary">
+            <Link href={`/${business}/pos/bill/list`}>{t("link.list")}</Link>
+          </Button>
+          <Button asChild variant="secondary">
+            <Link href={`/${business}/pos/return`}>{t("link.return")}</Link>
+          </Button>
         </div>
       </div>
 
-      {thongBao && (
-        <div className="nh-card p-2 text-[12px]" style={{ background: "#eff6ff", color: "#1e40af" }}>
-          {thongBao}
-        </div>
-      )}
+      {thongBao && <Alert tone="info">{thongBao}</Alert>}
 
-      {loiHeThong && (
-        <div className="nh-card p-2 text-[12px]" style={{ background: "#fef2f2", color: "var(--danger)" }}>
-          {loiHeThong}
-        </div>
-      )}
+      {loiHeThong && <Alert tone="danger">{loiHeThong}</Alert>}
     </>
   );
 }

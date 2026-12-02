@@ -1,8 +1,14 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { Badge, Button, IconButton, Tabs, TabsContent, TabsList, TabsTrigger } from "@ecommerce/ui";
 import type { TabHoaDon } from "@/lib/pos";
 
-/** Dải tab hoá đơn + nút `+ HĐ mới` — giữ `data-pos-tab`, `data-pos-tab-active`, `data-pos-tab-moi`. */
+/**
+ * Dải tab hoá đơn + nút `+ HĐ mới` (A-02, `D-389`).
+ * `Tabs` mặc định 38 comfortable / 34 compact — **không** override chiều cao tại call site.
+ * Giữ `data-pos-tab`, `data-pos-tab-active` trên trigger và `data-pos-tab-moi` trên nút mới.
+ */
 export function InvoiceTabs({
   tabs,
   activeId,
@@ -16,47 +22,65 @@ export function InvoiceTabs({
   onClose: (clientBillId: string) => void;
   onNew: () => void;
 }) {
+  const t = useTranslations("common.pos");
+
   return (
     <div className="flex items-center gap-1 flex-wrap border-b" style={{ borderColor: "var(--border)" }}>
-      {tabs.map((t, i) => {
-        const dangChon = t.clientBillId === activeId;
+      <Tabs value={activeId ?? ""} onValueChange={onSelect} className="min-w-0">
+        <TabsList className="flex-wrap" aria-label={t("tabs.label")}>
+          {tabs.map((tab, i) => {
+            const dangChon = tab.clientBillId === activeId;
+            const soTab = i + 1;
 
-        return (
-          <div
-            key={t.clientBillId}
-            data-pos-tab={i}
-            data-pos-tab-active={dangChon ? "1" : "0"}
-            className="flex items-center gap-1 px-2 h-[34px] text-[12px] cursor-pointer"
-            style={{
-              background: dangChon ? "var(--bg-surface)" : "transparent",
-              borderBottom: dangChon ? "2px solid var(--primary)" : "2px solid transparent",
-              marginBottom: -1,
-            }}
-            onClick={() => onSelect(t.clientBillId)}
-          >
-            <span style={{ fontWeight: dangChon ? 600 : 400 }}>
-              HĐ {i + 1}
-              {t.trangThai === "offline" ? " ⏳" : ""}
-              {t.trangThai === "error" ? " ⚠" : ""}
-            </span>
-            <button
-              type="button"
-              aria-label="Đóng tab"
-              onClick={(e) => {
-                e.stopPropagation();
-                onClose(t.clientBillId);
-              }}
-              style={{ color: "var(--text-muted)" }}
-            >
-              ×
-            </button>
-          </div>
-        );
-      })}
+            return (
+              <div key={tab.clientBillId} className="flex items-center gap-1">
+                <TabsTrigger
+                  value={tab.clientBillId}
+                  data-pos-tab={i}
+                  data-pos-tab-active={dangChon ? "1" : "0"}
+                >
+                  <span>{t("tabs.item", { number: soTab })}</span>
+                  {tab.trangThai === "offline" && (
+                    <Badge tone="warning" size="sm">
+                      <span aria-hidden="true">⏳</span> {t("tabs.offline")}
+                    </Badge>
+                  )}
+                  {tab.trangThai === "error" && (
+                    <Badge tone="danger" size="sm">
+                      <span aria-hidden="true">⚠</span> {t("tabs.error")}
+                    </Badge>
+                  )}
+                </TabsTrigger>
 
-      <button type="button" className="px-2 h-[34px] text-[12px]" onClick={onNew} title="F1" data-pos-tab-moi="1">
-        + HĐ mới (F1)
-      </button>
+                <IconButton
+                  size="xs"
+                  variant="ghost"
+                  aria-label={t("tabs.close", { number: soTab })}
+                  onClick={() => onClose(tab.clientBillId)}
+                >
+                  ×
+                </IconButton>
+              </div>
+            );
+          })}
+        </TabsList>
+
+        {/* Panel rỗng ẩn cho MỖI tab ⇒ `aria-controls` của mọi trigger có đích thật (axe). */}
+        {tabs.map((tab) => (
+          <TabsContent key={tab.clientBillId} value={tab.clientBillId} forceMount className="hidden" />
+        ))}
+      </Tabs>
+
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        onClick={onNew}
+        title="F1"
+        data-pos-tab-moi="1"
+      >
+        {t("tabs.new")}
+      </Button>
     </div>
   );
 }

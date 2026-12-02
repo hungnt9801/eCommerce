@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { useTranslations } from "next-intl";
+import { Button, FormField, Input } from "@ecommerce/ui";
 import { docLoiApi } from "@/lib/api-error";
 import { money } from "@/lib/format";
 import type { CashSessionDto } from "@/lib/pos";
@@ -23,6 +25,7 @@ export function CashSessionBar({
   onNotice: (message: string) => void;
   onError: (message: string) => void;
 }) {
+  const t = useTranslations("common.pos");
   const [tienBanGiao, setTienBanGiao] = useState(0);
   const [chiPhiKhac, setChiPhiKhac] = useState(0);
   const [tienDauCa, setTienDauCa] = useState(0);
@@ -39,18 +42,18 @@ export function CashSessionBar({
 
       if (!res.ok) {
         const failure = docLoiApi(await res.json().catch(() => null), res.status);
-        onError(`Mở ca lỗi ${failure.code ?? res.status}: ${failure.message}`);
+        onError(failure.code ? `${failure.code} — ${failure.message}` : failure.message);
         return;
       }
 
       onSessionChange((await res.json()) as CashSessionDto);
-      onNotice(`Đã MỞ CA với tiền đầu ca ${money(tienDauCa)} đ.`);
+      onNotice(t("session.opened", { amount: money(tienDauCa) }));
     } catch {
-      onError("Không gọi được API mở ca (mất mạng?).");
+      onError(t("error.bff"));
     } finally {
       setDangMoCa(false);
     }
-  }, [onError, onNotice, onSessionChange, tienDauCa, warehouseId]);
+  }, [onError, onNotice, onSessionChange, t, tienDauCa, warehouseId]);
 
   const ketCa = useCallback(async () => {
     if (!session?.id) return;
@@ -64,7 +67,7 @@ export function CashSessionBar({
 
       if (!res.ok) {
         const failure = docLoiApi(await res.json().catch(() => null), res.status);
-        onError(`Kết ca lỗi ${failure.code ?? res.status}: ${failure.message}`);
+        onError(failure.code ? `${failure.code} — ${failure.message}` : failure.message);
         return;
       }
 
@@ -72,12 +75,16 @@ export function CashSessionBar({
       onSessionChange(da);
       onDismiss();
       onNotice(
-        `ĐÃ KẾT CA ${da.number} · tiền cuối ca ${money(da.expectedCash)} đ · chênh lệch ${money(da.variance)} đ.`,
+        t("session.closed", {
+          number: da.number ?? "",
+          cash: money(da.expectedCash),
+          variance: money(da.variance),
+        }),
       );
     } catch {
-      onError("Không gọi được API kết ca (mất mạng?).");
+      onError(t("error.bff"));
     }
-  }, [chiPhiKhac, onDismiss, onError, onNotice, onSessionChange, session?.id, tienBanGiao]);
+  }, [chiPhiKhac, onDismiss, onError, onNotice, onSessionChange, session?.id, t, tienBanGiao]);
 
   if (!moKetCa && session) return null;
 
@@ -86,56 +93,59 @@ export function CashSessionBar({
       {!session ? (
         <>
           <div className="text-[13px] font-medium">
-            Chưa mở ca ⇒ <b>không bán được</b> (tiền mặt phải có ca để đối chiếu khi kết ca).
+            {t.rich("session.needTitle", { b: (chunks) => <b>{chunks}</b> })}
           </div>
-          <label className="text-[12px]">
-            <div style={{ color: "var(--text-muted)" }}>Tiền đầu ca</div>
-            <input
-              className="nh-input tabular"
+          <FormField label={t("session.openingCash")} className="w-40">
+            <Input
               type="number"
               min={0}
+              className="tabular"
               value={tienDauCa}
               onChange={(e) => setTienDauCa(Number(e.target.value))}
-              style={{ width: 160 }}
             />
-          </label>
-          <button type="button" className="nh-btn" disabled={dangMoCa} onClick={() => void moCa()}>
-            {dangMoCa ? "Đang mở…" : "Mở ca"}
-          </button>
+          </FormField>
+          <Button
+            type="button"
+            variant="primary"
+            loading={dangMoCa}
+            labels={{ loading: t("session.opening") }}
+            onClick={() => void moCa()}
+          >
+            {t("session.open")}
+          </Button>
         </>
       ) : (
         <>
           <div className="text-[13px] font-medium">
-            Kết ca {session.number} — nhập <b>tiền bàn giao thực tế</b> (đếm két).
+            {t.rich("session.closeTitle", {
+              number: session.number ?? "",
+              b: (chunks) => <b>{chunks}</b>,
+            })}
           </div>
-          <label className="text-[12px]">
-            <div style={{ color: "var(--text-muted)" }}>Tiền bàn giao</div>
-            <input
-              className="nh-input tabular"
+          <FormField label={t("session.handover")} className="w-40">
+            <Input
               type="number"
               min={0}
+              className="tabular"
               value={tienBanGiao}
               onChange={(e) => setTienBanGiao(Number(e.target.value))}
-              style={{ width: 160 }}
             />
-          </label>
-          <label className="text-[12px]">
-            <div style={{ color: "var(--text-muted)" }}>Chi phí khác (tiền mặt)</div>
-            <input
-              className="nh-input tabular"
+          </FormField>
+          <FormField label={t("session.otherExpense")} className="w-[150px]">
+            <Input
               type="number"
               min={0}
+              className="tabular"
               value={chiPhiKhac}
               onChange={(e) => setChiPhiKhac(Number(e.target.value))}
-              style={{ width: 150 }}
             />
-          </label>
-          <button type="button" className="nh-btn" onClick={() => void ketCa()}>
-            Kết ca (không quay ngược được)
-          </button>
-          <button type="button" className="nh-btn" onClick={onDismiss}>
-            Đóng
-          </button>
+          </FormField>
+          <Button type="button" variant="primary" onClick={() => void ketCa()}>
+            {t("session.closeConfirm")}
+          </Button>
+          <Button type="button" variant="secondary" onClick={onDismiss}>
+            {t("session.dismiss")}
+          </Button>
         </>
       )}
     </div>

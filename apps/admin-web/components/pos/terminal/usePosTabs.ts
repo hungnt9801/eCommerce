@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { docLoiApi } from "@/lib/api-error";
-import { money } from "@/lib/format";
 import {
   type CreateRetailBillResultDto,
   type OutboxItem,
@@ -26,12 +26,17 @@ type ThamSo = {
 
 /** State + thao tác tab/outbox của POS — **cửa duy nhất** đọc/ghi IndexedDB qua `lib/pos`. */
 export function usePosTabs({ business, warehouseId, sessionId, onTabCreated }: ThamSo) {
+  const t = useTranslations("common.pos");
+  const msgIdbUnavailable = t("offline.idbUnavailable");
   const [tabs, setTabs] = useState<TabHoaDon[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [outbox, setOutbox] = useState<OutboxItem[]>([]);
   const [thongBao, setThongBao] = useState<string | null>(null);
   const [loiHeThong, setLoiHeThong] = useState<string | null>(null);
   const [dangTai, setDangTai] = useState(true);
+
+  /** 🔒 Single-flight theo `clientBillId`: 2 keydown liên tiếp chỉ phát **1** POST. */
+  const dangLuu = useRef<Set<string>>(new Set());
 
   const tab = tabs.find((t) => t.clientBillId === activeId) ?? null;
 
@@ -62,9 +67,7 @@ export function usePosTabs({ business, warehouseId, sessionId, onTabCreated }: T
 
         setOutbox(cho);
       } catch (e) {
-        setLoiHeThong(
-          e instanceof Error ? e.message : "Không đọc được IndexedDB ⇒ tab hoá đơn KHÔNG được lưu trên máy.",
-        );
+        setLoiHeThong(e instanceof Error ? e.message : msgIdbUnavailable);
       } finally {
         setDangTai(false);
       }
@@ -73,7 +76,7 @@ export function usePosTabs({ business, warehouseId, sessionId, onTabCreated }: T
     return () => {
       huy = true;
     };
-  }, []);
+  }, [msgIdbUnavailable]);
 
   const capNhat = useCallback((id: string, sua: (t: TabHoaDon) => TabHoaDon) => {
     setTabs((cu) => {
@@ -82,12 +85,12 @@ export function usePosTabs({ business, warehouseId, sessionId, onTabCreated }: T
 
       if (daSua) {
         // 📌 Lưu bất đồng bộ: lỗi ghi IndexedDB KHÔNG được làm sập màn bán hàng (đang có khách chờ).
-        void luuTab(daSua).catch(() => setLoiHeThong("Không ghi được IndexedDB ⇒ tab có thể mất khi F5."));
+        void luuTab(daSua).catch(() => setLoiHeThong(t("offline.tabsWriteFailed")));
       }
 
       return moi;
     });
-  }, []);
+  }, [t]);
 
   const themTab = useCallback(() => {
     const moi = tabMoi();
@@ -128,19 +131,17 @@ export function usePosTabs({ business, warehouseId, sessionId, onTabCreated }: T
       try {
         await dayVaoOutbox(item);
         setOutbox((cu) => [...cu.filter((x) => x.clientBillId !== clientBillId), item]);
-        setThongBao(
-          "MẤT MẠNG — hoá đơn đã lưu trên MÁY và xếp hàng đồng bộ. Bấm “Đồng bộ” khi có mạng (không tạo trùng).",
-        );
+        setThongBao(t("offline.saved"));
         dongTab(clientBillId);
       } catch {
-        capNhat(clientBillId, (t) => ({
-          ...t,
+        capNhat(clientBillId, (t2) => ({
+          ...t2,
           trangThai: "error",
-          loi: "KHÔNG lưu được vào IndexedDB ⇒ hoá đơn CHƯA được ghi ở đâu cả. Báo quản lý NGAY.",
+          loi: t("offline.writeFailed"),
         }));
       }
     },
-    [capNhat, dongTab],
+    [capNhat, dongTab, t],
   );
 
   // ── LƯU (F9) / LƯU + IN (F10) ────────────────────────────────────────────────────────────────
@@ -148,14 +149,18 @@ export function usePosTabs({ business, warehouseId, sessionId, onTabCreated }: T
     async (inAn: boolean) => {
       if (!tab) return;
 
+      // 🔒 Single-flight: tab đang lưu (hoặc vừa bấm 2 lần liên tiếp) ⇒ không phát POST thứ hai.
+      if (tab.trangThai === "saving" || dangLuu.current.has(tab.clientBillId)) return;
+
       if (tab.lines.length === 0) {
-        setThongBao("Hoá đơn CHƯA có dòng hàng — quét mã hoặc tìm sản phẩm trước (F3).");
+        setThongBao(t("error.emptyBill"));
         return;
       }
 
       const payload = thanhPayload({ ...tab, trangThai: "saving" }, warehouseId, sessionId);
 
-      capNhat(tab.clientBillId, (t) => ({ ...t, trangThai: "saving", loi: null }));
+      dangLuu.current.add(tab.clientBillId);
+      capNhat(tab.clientBillId, (t2) => ({ ...t2, trangThai: "saving", loi: null }));
 
       try {
         const res = await fetch("/api/proxy/v1/pos/bills", {
@@ -168,8 +173,8 @@ export function usePosTabs({ business, warehouseId, sessionId, onTabCreated }: T
           const body = await res.json().catch(() => null);
           const failure = docLoiApi(body, res.status);
 
-          capNhat(tab.clientBillId, (t) => ({
-            ...t,
+          capNhat(tab.clientBillId, (t2) => ({
+            ...t2,
             trangThai: "error",
             loi: failure.code ? `${failure.code} — ${failure.message}` : failure.message,
           }));
@@ -187,8 +192,8 @@ export function usePosTabs({ business, warehouseId, sessionId, onTabCreated }: T
             return;
           }
 
-          capNhat(tab.clientBillId, (t) => ({
-            ...t,
+          capNhat(tab.clientBillId, (t2) => ({
+            ...t2,
             trangThai: "error",
             loi: failure.code ? `${failure.code} — ${failure.message}` : failure.message,
           }));
@@ -197,13 +202,12 @@ export function usePosTabs({ business, warehouseId, sessionId, onTabCreated }: T
         }
 
         const ketQua = (await res.json()) as CreateRetailBillResultDto;
-        const soHoaDon = ketQua.bill?.number ?? "(không có số)";
+        const soHoaDon = ketQua.bill?.number ?? t("billNumberUnknown");
 
         setThongBao(
           ketQua.alreadyExisted
-            ? `Hoá đơn ${soHoaDon} ĐÃ được lưu trước đó (gửi lại) — không tạo hoá đơn thứ hai.`
-            : `Đã lưu hoá đơn ${soHoaDon} · phải trả ${money(ketQua.bill?.totalPayment ?? 0)} đ` +
-                (Number(ketQua.bill?.debtAmount ?? 0) > 0 ? ` · còn nợ ${money(ketQua.bill?.debtAmount)} đ` : ""),
+            ? t("billsSavedAgain", { number: soHoaDon })
+            : t("billsSaved", { number: soHoaDon }),
         );
 
         dongTab(tab.clientBillId);
@@ -214,14 +218,16 @@ export function usePosTabs({ business, warehouseId, sessionId, onTabCreated }: T
       } catch {
         // 🚨 MẤT MẠNG: `fetch` ném `TypeError` ⇒ lưu máy, KHÔNG báo "lỗi hệ thống" (thu ngân sẽ tưởng mất bill).
         await luuOffline(payload, tab.clientBillId);
+      } finally {
+        dangLuu.current.delete(tab.clientBillId);
       }
     },
-    [business, capNhat, dongTab, luuOffline, sessionId, tab, warehouseId],
+    [business, capNhat, dongTab, luuOffline, sessionId, t, tab, warehouseId],
   );
 
   const dongBo = useCallback(async () => {
     if (outbox.length === 0) {
-      setThongBao("Không có hoá đơn nào đang chờ đồng bộ.");
+      setThongBao(t("offline.none"));
       return;
     }
 
@@ -254,15 +260,15 @@ export function usePosTabs({ business, warehouseId, sessionId, onTabCreated }: T
         }
 
         thatBai++;
-        setLoiHeThong(`Hoá đơn ${item.clientBillId.slice(0, 8)}… lỗi ${failure.code ?? res.status}: ${failure.message}`);
+        setLoiHeThong(`${item.clientBillId.slice(0, 8)}… ${failure.code ?? res.status}: ${failure.message}`);
       } catch {
         thatBai++;
       }
     }
 
     setOutbox(await docOutbox().catch(() => []));
-    setThongBao(`Đồng bộ xong: ${thanhCong} thành công · ${thatBai} còn chờ (mất mạng lại).`);
-  }, [outbox]);
+    setThongBao(t("offline.done", { ok: thanhCong, fail: thatBai }));
+  }, [outbox, t]);
 
   return {
     tabs,

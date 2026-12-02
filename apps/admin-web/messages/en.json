@@ -1692,6 +1692,162 @@
           "error": "Could not load"
         }
       }
+    },
+    "pos": {
+      "title": "In-store checkout",
+      "counter": "Counter: <b>{warehouse}</b>",
+      "loading": "Opening counter…",
+      "sync": "Sync {count} pending invoices",
+      "link": {
+        "list": "Invoice list",
+        "return": "Return"
+      },
+      "billsSaved": "Saved invoice {number}",
+      "billsSavedAgain": "Invoice {number} was already saved (retry) — no duplicate created.",
+      "billNumberUnknown": "(no number)",
+      "session": {
+        "line": "Session <b>{number}</b> · opened {openingCash} đ · {billCount} invoices",
+        "none": "NO SESSION",
+        "open": "Open session",
+        "close": "Close session",
+        "needTitle": "No session ⇒ <b>cannot sell</b> (cash needs a session for reconciliation).",
+        "openingCash": "Opening cash",
+        "opening": "Opening…",
+        "closeTitle": "Close session {number} — enter the <b>actual handover cash</b>.",
+        "handover": "Handover cash",
+        "otherExpense": "Other cash expense",
+        "closeConfirm": "Close session (irreversible)",
+        "dismiss": "Dismiss",
+        "opened": "Session opened with {amount} đ.",
+        "closed": "Session {number} closed · cash {cash} đ · variance {variance} đ."
+      },
+      "tabs": {
+        "label": "Open invoices",
+        "item": "Bill {number}",
+        "close": "Close bill {number}",
+        "new": "+ New bill (F1)",
+        "empty": "No open bill — press <b>F1</b>.",
+        "offline": "Pending sync",
+        "error": "Save error"
+      },
+      "search": {
+        "placeholder": "Scan a barcode or type name/code/SKU (F3)…",
+        "label": "Find or scan a product",
+        "mode": "Input mode",
+        "modeScan": "Scan",
+        "modeSearch": "Search",
+        "modeQuantity": "Scan by qty",
+        "loading": "Searching…",
+        "noResult": "No product matches “{q}”.",
+        "barcode": "Barcode {code}",
+        "noPrice": "NO PRICE"
+      },
+      "cart": {
+        "product": "Product",
+        "quantity": "Qty",
+        "unitPrice": "Unit price",
+        "lineDiscount": "Line disc.",
+        "amount": "Amount",
+        "empty": "No items yet — scan a barcode or type a product name.",
+        "delete": "Delete {sku}"
+      },
+      "shortcuts": {
+        "hint": "<b>F1</b> new bill · <b>F3</b> find product · <b>F4</b> customer · <b>F6</b> bill discount · <b>F8</b> cash · <b>F9</b> save · <b>F10</b> save + print. Scan twice = qty 2."
+      },
+      "customer": {
+        "title": "Customer (F4)",
+        "placeholder": "Name / phone / email…",
+        "chosen": "Selected: <b>{name}</b> {clear}",
+        "clear": "clear",
+        "walkIn": "Walk-in (customer required for credit)."
+      },
+      "totals": {
+        "goods": "Subtotal",
+        "vat": "VAT",
+        "discount": "Bill discount (F6)",
+        "points": "Points ({rate}đ/point)",
+        "due": "Amount due",
+        "given": "Customer paid",
+        "paid": "Paid",
+        "change": "Change",
+        "debt": "Outstanding",
+        "dueDate": "Due date (required for credit)"
+      },
+      "payment": {
+        "title": "Payment ({count} methods)",
+        "method": "Payment method, row {n}",
+        "amount": "Amount, row {n}",
+        "add": "Add {method} for the remaining amount",
+        "cashInput": "F8: cash received (Enter = add)",
+        "delete": "Delete payment row {n}",
+        "cash": "Cash",
+        "bankTransfer": "Bank transfer",
+        "card": "Card",
+        "points": "Points",
+        "installment": "Installment",
+        "other": "Other"
+      },
+      "status": {
+        "completed": "Completed",
+        "voided": "Voided"
+      },
+      "save": "Save (F9)",
+      "savePrint": "Save + print (F10)",
+      "idempotency": "Idempotency key: {key}…",
+      "discount": {
+        "lineLocked": "Line discounts exist — clear them before a bill discount.",
+        "billLocked": "A bill discount exists — clear it before line discounts."
+      },
+      "offline": {
+        "saved": "OFFLINE — the invoice is saved locally and queued. Press “Sync” when online (no duplicates).",
+        "writeFailed": "Could not write IndexedDB ⇒ the invoice is saved nowhere. Tell a manager NOW.",
+        "tabsWriteFailed": "Could not write IndexedDB ⇒ open tabs may be lost on F5.",
+        "idbUnavailable": "Could not read IndexedDB ⇒ bills are not persisted locally.",
+        "none": "No invoices waiting to sync.",
+        "done": "Sync done: {ok} succeeded · {fail} still pending."
+      },
+      "list": {
+        "title": "Retail invoices",
+        "total": "{count} invoices",
+        "search": "Find invoice number",
+        "warehouse": "Warehouse",
+        "status": "Status",
+        "empty": "No invoices match the filters.",
+        "error": "{message} — check the <code>eCommerce.Pos</code> permission.",
+        "void": "Void"
+      },
+      "void": {
+        "title": "Void invoice {number}",
+        "reason": "Void reason (required)",
+        "confirm": "Confirm void",
+        "dismiss": "Dismiss",
+        "done": "Voiding…",
+        "locked": "voided / session closed"
+      },
+      "return": {
+        "title": "Returns",
+        "find": "Find the original invoice",
+        "search": "Find",
+        "pick": "Choose invoice ({count})",
+        "notFound": "No invoice matches that number.",
+        "fee": "Return fee",
+        "refundMethod": "Refund method",
+        "note": "Note",
+        "goods": "Returned goods",
+        "debtFirst": "Deduct debt first",
+        "refund": "Refund to customer",
+        "save": "Save return",
+        "saving": "Saving…",
+        "saved": "Return {number} created · goods {goods} đ · debt reduced {debt} đ · refund {refund} đ ({method}).",
+        "serverWins": "Amounts are computed by the server (goods − fee ⇒ debt ⇒ refund). If they differ, the server is correct."
+      },
+      "error": {
+        "noWarehouseTitle": "No active warehouse",
+        "noWarehouseBody": "POS needs a warehouse/counter (stock and cash reconciliation). Create one first.",
+        "noWarehouseLink": "View stock",
+        "emptyBill": "The bill has no lines — scan or find a product first (F3).",
+        "bff": "Could not reach the BFF (/api/proxy). Check that Next is running."
+      }
     }
   },
   "shell": {

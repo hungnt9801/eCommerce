@@ -1692,6 +1692,162 @@
           "error": "Không tải được"
         }
       }
+    },
+    "pos": {
+      "title": "Bán lẻ tại quầy",
+      "counter": "Quầy: <b>{warehouse}</b>",
+      "loading": "Đang mở quầy…",
+      "sync": "Đồng bộ {count} hoá đơn chờ",
+      "link": {
+        "list": "DS hoá đơn",
+        "return": "Trả hàng"
+      },
+      "billsSaved": "Đã lưu hoá đơn {number}",
+      "billsSavedAgain": "Hoá đơn {number} ĐÃ được lưu trước đó (gửi lại) — không tạo hoá đơn thứ hai.",
+      "billNumberUnknown": "(không có số)",
+      "session": {
+        "line": "Ca <b>{number}</b> · mở {openingCash} đ · {billCount} hoá đơn",
+        "none": "CHƯA MỞ CA",
+        "open": "Mở ca",
+        "close": "Kết ca",
+        "needTitle": "Chưa mở ca ⇒ <b>không bán được</b> (tiền mặt phải có ca để đối chiếu khi kết ca).",
+        "openingCash": "Tiền đầu ca",
+        "opening": "Đang mở…",
+        "closeTitle": "Kết ca {number} — nhập <b>tiền bàn giao thực tế</b> (đếm két).",
+        "handover": "Tiền bàn giao",
+        "otherExpense": "Chi phí khác (tiền mặt)",
+        "closeConfirm": "Kết ca (không quay ngược được)",
+        "dismiss": "Đóng",
+        "opened": "Đã MỞ CA với tiền đầu ca {amount} đ.",
+        "closed": "ĐÃ KẾT CA {number} · tiền cuối ca {cash} đ · chênh lệch {variance} đ."
+      },
+      "tabs": {
+        "label": "Hoá đơn đang mở",
+        "item": "HĐ {number}",
+        "close": "Đóng tab HĐ {number}",
+        "new": "+ HĐ mới (F1)",
+        "empty": "Chưa có tab hoá đơn — bấm <b>F1</b> để mở.",
+        "offline": "Chờ đồng bộ",
+        "error": "Lỗi lưu"
+      },
+      "search": {
+        "placeholder": "Quét mã vạch hoặc gõ tên/mã/SKU (F3)…",
+        "label": "Tìm hoặc quét sản phẩm",
+        "mode": "Chế độ nhập",
+        "modeScan": "Quét mã",
+        "modeSearch": "Tìm tên/mã",
+        "modeQuantity": "Quét theo SL",
+        "loading": "Đang tìm…",
+        "noResult": "Không thấy sản phẩm có SKU khớp “{q}”.",
+        "barcode": "Barcode {code}",
+        "noPrice": "CHƯA có giá"
+      },
+      "cart": {
+        "product": "Sản phẩm",
+        "quantity": "SL",
+        "unitPrice": "Đơn giá",
+        "lineDiscount": "CK dòng",
+        "amount": "Thành tiền",
+        "empty": "Chưa có món nào — quét mã vạch hoặc gõ tên sản phẩm.",
+        "delete": "Xoá {sku}"
+      },
+      "shortcuts": {
+        "hint": "<b>F1</b> hoá đơn mới · <b>F3</b> tìm SP · <b>F4</b> khách hàng · <b>F6</b> chiết khấu tổng · <b>F8</b> tiền mặt · <b>F9</b> lưu · <b>F10</b> lưu + in. Quét 2 lần = SL 2."
+      },
+      "customer": {
+        "title": "Khách hàng (F4)",
+        "placeholder": "Tên / SĐT / email…",
+        "chosen": "Đã chọn: <b>{name}</b> {clear}",
+        "clear": "bỏ",
+        "walkIn": "Khách vãng lai (bắt buộc chọn khách nếu ghi nợ)."
+      },
+      "totals": {
+        "goods": "Tiền hàng",
+        "vat": "VAT",
+        "discount": "Chiết khấu tổng (F6)",
+        "points": "Điểm tiêu ({rate}đ/điểm)",
+        "due": "Phải trả",
+        "given": "Tiền khách đưa",
+        "paid": "Đã thu",
+        "change": "Tiền thối",
+        "debt": "Còn nợ",
+        "dueDate": "Hạn thanh toán (bắt buộc khi ghi nợ)"
+      },
+      "payment": {
+        "title": "Thanh toán ({count} phương thức)",
+        "method": "Phương thức thanh toán dòng {n}",
+        "amount": "Số tiền dòng {n}",
+        "add": "Thêm {method} với số còn lại",
+        "cashInput": "F8: số tiền mặt khách đưa (Enter = thêm)",
+        "delete": "Xoá dòng thanh toán {n}",
+        "cash": "Tiền mặt",
+        "bankTransfer": "Chuyển khoản",
+        "card": "Quẹt thẻ",
+        "points": "Tiêu điểm",
+        "installment": "Trả góp",
+        "other": "Khác"
+      },
+      "status": {
+        "completed": "Đã bán",
+        "voided": "Đã huỷ"
+      },
+      "save": "Lưu (F9)",
+      "savePrint": "Lưu + in (F10)",
+      "idempotency": "Khoá chống trùng: {key}…",
+      "discount": {
+        "lineLocked": "Đã có chiết khấu dòng — xoá CK dòng trước khi nhập chiết khấu tổng.",
+        "billLocked": "Đã có chiết khấu tổng — xoá CK tổng trước khi nhập chiết khấu dòng."
+      },
+      "offline": {
+        "saved": "MẤT MẠNG — hoá đơn đã lưu trên MÁY và xếp hàng đồng bộ. Bấm “Đồng bộ” khi có mạng (không tạo trùng).",
+        "writeFailed": "KHÔNG lưu được vào IndexedDB ⇒ hoá đơn CHƯA được ghi ở đâu cả. Báo quản lý NGAY.",
+        "tabsWriteFailed": "Không ghi được IndexedDB ⇒ tab có thể mất khi F5.",
+        "idbUnavailable": "Không đọc được IndexedDB ⇒ tab hoá đơn KHÔNG được lưu trên máy.",
+        "none": "Không có hoá đơn nào đang chờ đồng bộ.",
+        "done": "Đồng bộ xong: {ok} thành công · {fail} còn chờ (mất mạng lại)."
+      },
+      "list": {
+        "title": "Hoá đơn bán lẻ",
+        "total": "{count} hoá đơn",
+        "search": "Tìm số hoá đơn",
+        "warehouse": "Kho",
+        "status": "Trạng thái",
+        "empty": "Chưa có hoá đơn nào khớp bộ lọc.",
+        "error": "{message} — kiểm tra quyền <code>eCommerce.Pos</code>.",
+        "void": "Huỷ"
+      },
+      "void": {
+        "title": "Huỷ hoá đơn {number}",
+        "reason": "Lý do huỷ (bắt buộc)",
+        "confirm": "Xác nhận huỷ",
+        "dismiss": "Thôi",
+        "done": "Đang huỷ…",
+        "locked": "đã huỷ / ca đã kết"
+      },
+      "return": {
+        "title": "Trả hàng",
+        "find": "Tìm hoá đơn gốc (số hoá đơn)",
+        "search": "Tìm",
+        "pick": "Chọn hoá đơn ({count})",
+        "notFound": "Không thấy hoá đơn nào khớp số hoá đơn.",
+        "fee": "Phí trả hàng",
+        "refundMethod": "Phương thức hoàn tiền",
+        "note": "Ghi chú",
+        "goods": "Tiền hàng trả",
+        "debtFirst": "Trừ công nợ TRƯỚC",
+        "refund": "Hoàn tiền khách",
+        "save": "Lưu phiếu trả",
+        "saving": "Đang lưu…",
+        "saved": "Đã tạo phiếu trả {number} · hàng trả {goods} đ · giảm nợ {debt} đ · hoàn tiền {refund} đ ({method}).",
+        "serverWins": "Số tiền LƯU do server tính (hàng trả − phí ⇒ trừ nợ ⇒ hoàn tiền). Nếu lệch với ước tính trên, kết quả server là số đúng."
+      },
+      "error": {
+        "noWarehouseTitle": "Chưa có KHO đang hoạt động",
+        "noWarehouseBody": "POS phải gắn một kho/quầy (trừ tồn kho + đối chiếu tiền mặt theo ca). Tạo kho trước rồi quay lại.",
+        "noWarehouseLink": "Xem tồn kho",
+        "emptyBill": "Hoá đơn CHƯA có dòng hàng — quét mã hoặc tìm sản phẩm trước (F3).",
+        "bff": "Không gọi được BFF (/api/proxy). Kiểm tra Next đang chạy."
+      }
     }
   },
   "shell": {
