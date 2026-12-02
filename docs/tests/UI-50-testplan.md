@@ -105,6 +105,8 @@ pwsh -File tools/agents/check-agent-artifact.ps1 -Kind testplan -Path docs/tests
 | 2026-12-03 | NC-UI50-1 | apps/admin-web/components/pos/terminal/InvoiceTabs.tsx:70 | Bo forceMount khoi TabsContent - BR-15 phai do | pnpm --filter @ecommerce/admin-web exec vitest run test/ui50-pos.test.ts | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-03 | NC-UI50-2 | apps/admin-web/components/pos/PosTerminal.tsx:66 | Bo guard metaKey khoi phim tat - BR-06 phai do | pnpm --filter @ecommerce/admin-web exec vitest run test/ui50-pos.test.ts | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-03 | NC-UI50-3 | apps/admin-web/components/pos/terminal/CartPanel.tsx:89 | Bo khoa CK dong khi co CK tong - BR-13 phai do | pnpm --filter @ecommerce/admin-web exec vitest run test/ui50-pos.test.ts | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-03 | NC-4 | apps/admin-web/components/pos/PosTerminal.tsx:1 | them 15 dong => 164 > 160 | pnpm --filter @ecommerce/admin-web exec vitest run test/ui50-pos.test.ts | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-03 | NC-5 | apps/admin-web/app/[business]/pos/bill/page.tsx:28 | doi namespace i18n => BR-19 do | pnpm --filter @ecommerce/admin-web exec vitest run test/ui50-pos.test.ts | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 
 - **Đã chạy thật 3 ca**, cả 3 **đỏ → khôi phục xanh**; sau mỗi lần script kiểm `git status` tệp đích = rỗng.
   Xác nhận cuối phiên: `git status --porcelain -- apps/admin-web/components apps/admin-web/app packages/ui` = **rỗng**
