@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { Alert, Button, Card, CardTitle, PageHeader } from "@ecommerce/ui";
+import { Alert, Button, Card, CardTitle, ErrorState, PageHeader } from "@ecommerce/ui";
 
 import { apiGetSafe } from "@/lib/api";
 import {
@@ -39,15 +39,24 @@ export default async function StaffSettingsPage({ params }: { params: Promise<{ 
   const tCommon = await getTranslations("common");
 
   const [nhanVien, cuaHang, phongBan, phamVi, maTran, cuaToi] = await Promise.all([
-    apiGetSafe<StaffDto[]>("/api/v1/settings/staff", []),
-    apiGetSafe<StoreDto[]>("/api/v1/settings/stores", []),
-    apiGetSafe<DepartmentDto[]>("/api/v1/settings/departments", []),
-    apiGetSafe<RoleDataScopeDto[]>("/api/v1/settings/data-scopes", []),
-    apiGetSafe<PermissionMatrixDto>("/api/v1/settings/permissions", { groups: [], roles: [], grantedByRole: {} }),
+    apiGetSafe<StaffDto[] | null>("/api/v1/settings/staff", null),
+    apiGetSafe<StoreDto[] | null>("/api/v1/settings/stores", null),
+    apiGetSafe<DepartmentDto[] | null>("/api/v1/settings/departments", null),
+    apiGetSafe<RoleDataScopeDto[] | null>("/api/v1/settings/data-scopes", null),
+    apiGetSafe<PermissionMatrixDto | null>("/api/v1/settings/permissions", null),
     apiGetSafe<PhamViCuaToiDto | null>("/api/v1/settings/data-scopes/me", null),
   ]);
 
-  const roles = maTran.roles ?? [];
+  // `null` là **sentinel lỗi** cho 5 nguồn bắt buộc (`D-372`); `cuaToi = null` chỉ là
+  // "không có phạm vi riêng" nên **không** tính lỗi.
+  const loi = [nhanVien, cuaHang, phongBan, phamVi, maTran].some((x) => x === null);
+
+  const nv = nhanVien ?? [];
+  const ch = cuaHang ?? [];
+  const pb = phongBan ?? [];
+  const pv = phamVi ?? [];
+  const mt = maTran ?? { groups: [], roles: [], grantedByRole: {} };
+  const roles = mt.roles ?? [];
 
   const dash = tCommon("notAvailable");
   const scopeLabel = (scope: string | null | undefined): string => {
@@ -82,25 +91,36 @@ export default async function StaffSettingsPage({ params }: { params: Promise<{ 
         </Alert>
       ) : null}
 
-      <StaffForm stores={cuaHang} departments={phongBan} roles={roles} />
-
-      <Card as="section">
-        <CardTitle as="h2">{t("table.caption")}</CardTitle>
-        <StaffListTable rows={nhanVien} />
-      </Card>
-
-      <Card as="section">
-        <CardTitle as="h2">{t("scopeTitle")}</CardTitle>
+      {loi ? (
         <div className="space-y-2">
-          <ScopeSelect roles={roles} macDinh={roles.find((r) => r.toLowerCase() === "admin") ?? roles[0]} />
-          <RoleScopeTable roles={roles} phamVi={phamVi} />
-          <p className="text-[11px]" style={{ color: "var(--text-muted-strong)" }}>
-            {t("scope.note")}
-          </p>
+          <ErrorState title={t("table.error")} description={t("network")} />
+          <Button asChild variant="secondary">
+            <Link href={`/${business}/settings/staff`}>{tCommon("retry")}</Link>
+          </Button>
         </div>
-      </Card>
+      ) : (
+        <>
+          <StaffForm stores={ch} departments={pb} roles={roles} />
 
-      <PermissionMatrix matrix={maTran} />
+          <Card as="section">
+            <CardTitle as="h2">{t("table.caption")}</CardTitle>
+            <StaffListTable rows={nv} />
+          </Card>
+
+          <Card as="section">
+            <CardTitle as="h2">{t("scopeTitle")}</CardTitle>
+            <div className="space-y-2">
+              <ScopeSelect roles={roles} macDinh={roles.find((r) => r.toLowerCase() === "admin") ?? roles[0]} />
+              <RoleScopeTable roles={roles} phamVi={pv} />
+              <p className="text-[11px]" style={{ color: "var(--text-muted-strong)" }}>
+                {t("scope.note")}
+              </p>
+            </div>
+          </Card>
+
+          <PermissionMatrix matrix={mt} />
+        </>
+      )}
     </div>
   );
 }

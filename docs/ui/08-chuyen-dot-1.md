@@ -160,8 +160,12 @@ Mỗi BR kiểm được bằng **lệnh chạy** hoặc **một thao tác cụ 
   | `settings/staff` | (không có) |
   **Cỡ trang (D-371 Q3):** giữ `customer/list=30`, `promotion`+`queue=50`, `templates`+`batches=200`; truyền `pageSize` +
   `pageSizeOptions` theo màn; templates/batches **không** render `Pagination`; **không** dùng `parseTableState` (chưa tồn tại).
-  Kiểm: `git diff -U0 origin/tich-hop/ui...HEAD -- apps/admin-web/app apps/admin-web/components` **không** có dòng `-` đổi chuỗi
-  query/`fetch(`/`apiGet(`/`apiGetSafe(`/`href=`/`pageSize`; 8 luồng E2E **xanh**; `pnpm gen:api` rồi
+  Kiểm: `git diff -U0 origin/tich-hop/ui...HEAD -- apps/admin-web/app apps/admin-web/components` **không** có dòng `-` đổi
+  **đường dẫn/chuỗi query/tên tham số/`fetch(`/`apiGet(`/`href=`/`pageSize`/endpoint/payload**. **Ngoại lệ hẹp (`D-372`):**
+  **cho phép** cặp dòng `-`/`+` chỉ đổi **đối số fallback** (đối số thứ 2) của `apiGetSafe(...)` sang `null` làm sentinel lỗi;
+  mẫu nhận diện để QA không đỏ oan — trên cặp dòng đó, chuỗi đường dẫn (đối số thứ 1) và mọi thứ còn lại **giữ nguyên**, chỉ
+  giá trị fallback đổi thành `null` (vd `apiGetSafe<T>(path, [])` → `apiGetSafe<T | null>(path, null)`); dòng `-` đổi bất kỳ
+  thành phần nào **khác** fallback ⇒ vẫn **đỏ**. 8 luồng E2E **xanh**; `pnpm gen:api` rồi
   `git diff --exit-code packages/api-client/schema.d.ts`.
 - **BR-04 (`notifications/templates` — danh sách mẫu).** Thân màn dùng `PageHeader` + **`FilterForm` local trong `TemplateTable.tsx`** (`mode="controlled"`, lọc **client** qua state, không đổi URL)
   + `DataTable` (trong `TemplateTable` đã client) + `EmptyState`/`ErrorState`. Giữ nút `+ Tạo mẫu` (chỉ hiện khi `Notification.Templates.Manage`, qua `<Can>`), tải
@@ -220,7 +224,10 @@ Mỗi BR kiểm được bằng **lệnh chạy** hoặc **một thao tác cụ 
   Kiểm: Vitest parse + lỗi `role=alert`; `axe` 0.
 - **BR-17 (`settings/staff` — trang).** `PageHeader` + `Card` + `DataTable` cho danh sách nhân viên (`settings/staff/page.tsx:60-103`) +
   `ScopeSelect` + bảng phạm vi vai trò + `PermissionMatrix`. Giữ 6 lời gọi `apiGetSafe` (`:30-37`), khối "phạm vi hiệu lực của bạn", empty state,
-  link `Khách hàng`. Kiểm: route render 6 khối; empty nhân viên hiện hướng dẫn; `axe` 0.
+  link `Khách hàng`. **Fallback `null` của 5 nguồn bắt buộc** (`nhanVien`, `cuaHang`, `phongBan`, `phamVi`, `maTran`) là **sentinel lỗi** ⇒
+  `ErrorState` + nút "Thử lại" (`<Button asChild><Link>`, sibling; khoá `common.retry`), **không** thay bằng empty; `cuaToi` giữ `null` nhưng
+  null **hợp lệ** (không có phạm vi riêng) — `D-372`. Kiểm: route render 6 khối; mock 500 cho một nguồn bắt buộc ⇒ `ErrorState` + "Thử lại",
+  **không** render bảng rỗng; `nhanVien = []` ⇒ hướng dẫn, **0** `role="alert"`; `axe` 0.
 - **BR-18 (`PermissionMatrix`).** Bảng dùng `Table` primitive (`<table>`/`<th scope>`), cột đầu sticky, dòng nhóm `<th scope="rowgroup">`/`colSpan`.
   **Mỗi checkbox có tên truy cập** qua `aria-label` (vd `common.staff.matrix.cell(permission, role)` với `permission` = `p.displayName`);
   dòng ghi chú thừa hưởng giữ. Giữ optimistic update +
@@ -496,6 +503,10 @@ error = `ErrorState` + `Thử lại`. **Dark/compact:** token tự đúng; bản
 
 - **Giữ:** 6 lời gọi `apiGetSafe` (`page.tsx:30-37`), `scopeLabel`, optimistic rollback ma trận, `PUT /settings/permissions`,
   `PUT /settings/data-scopes`, `router.refresh()`.
+- **Sentinel lỗi (`D-372`):** vẫn đúng **6** lời gọi `apiGetSafe`; fallback `null` của **5 nguồn bắt buộc** (`nhanVien`, `cuaHang`, `phongBan`,
+  `phamVi`, `maTran`) là sentinel lỗi ⇒ render `ErrorState` + nút "Thử lại" (`<Button asChild><Link>` sibling, vì RSC không truyền được
+  `onRetry` hàm) và ẩn 4 khối dữ liệu; **không** thay bằng empty. Sau guard dùng `?? []` để TS hết `null`. `cuaToi` `null` **hợp lệ**
+  (không có phạm vi riêng) ⇒ không tính là lỗi.
 - **A-13 + critical label:** mỗi checkbox `aria-label` = `common.staff.matrix.cell(permission, role)` (truyền `permission` = `p.displayName`); dòng nhóm `<th scope="rowgroup">`;
   cột quyền sticky `--surface`; lỗi `role="alert"`.
 - **Empty:** chưa có nhân viên → hướng dẫn "thêm ở form phía trên"; ma trận rỗng có `EmptyState`.
@@ -531,6 +542,10 @@ error = `ErrorState` + `Thử lại`. **Dark/compact:** token tự đúng; bản
 
 > `customer/list`, `customer/[id]`, `settings/staff` **chưa** có `loading.tsx`; `U48-3` thêm `loading.tsx` dùng `PageSkeleton`
 > (`variant` theo bảng). Không đổi dữ liệu/URL. `templates`, `queue`, `batches`, `promotion` đã có `loading.tsx` — thay nội dung bằng `PageSkeleton`.
+>
+> **Sentinel lỗi (`D-372`, không đổi bảng trên):** `settings/staff` giữ 6 `apiGetSafe`, fallback `null` của 5 nguồn bắt buộc là lỗi
+> ⇒ `ErrorState` + `<Link>` sibling "Thử lại"; `customer/list` bỏ `try/catch` bọc `apiGetSafe` (dead code) và dùng cùng sentinel `null`
+> (fallback `null` ⇒ `ErrorState`); `customer/[id]` đã đúng mẫu. Empty (dữ liệu rỗng) vẫn `EmptyState`, **không** `role="alert"`.
 
 ### 3.15 Tương phản (AA — số lấy từ [`05`](05-bang-loc.md) §3.15 / [`02`](02-token.md) §3.10)
 

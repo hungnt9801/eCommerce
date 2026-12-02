@@ -9,14 +9,13 @@ import {
   type PageTabsRenderProps,
 } from "@ecommerce/ui";
 
-import { ApiError, apiGetSafe } from "@/lib/api";
+import { apiGetSafe } from "@/lib/api";
 import { money } from "@/lib/format";
 import {
   toPage,
   type CustomerDto,
   type CustomerLevelDto,
   type CustomerTabCountsDto,
-  type Page,
 } from "@/lib/customer";
 import { CustomerFilterForm } from "@/components/customer/CustomerFilterForm";
 import { CustomerListTable } from "@/components/customer/CustomerListTable";
@@ -77,18 +76,13 @@ export default async function CustomerListPage({
   const qsTab = new URLSearchParams(qs);
   qsTab.set("tab", boLoc.tab);
 
-  let loi: string | null = null;
-  let trang: Page<CustomerDto> = { items: [], total: 0 };
-
-  try {
-    const raw = await apiGetSafe<Parameters<typeof toPage<CustomerDto>>[0]>(
-      `/api/v1/customers?${qsTab.toString()}`,
-      null,
-    );
-    trang = toPage<CustomerDto>(raw);
-  } catch (e) {
-    loi = e instanceof ApiError ? `${e.status} · ${e.code ?? e.message}` : t("network");
-  }
+  // `null` là **sentinel lỗi** (`D-372`): `apiGetSafe` nuốt lỗi nên `try/catch` cũ là dead code.
+  const raw = await apiGetSafe<Parameters<typeof toPage<CustomerDto>>[0]>(
+    `/api/v1/customers?${qsTab.toString()}`,
+    null,
+  );
+  const loi = raw === null;
+  const trang = toPage<CustomerDto>(raw);
 
   const dem = await apiGetSafe<CustomerTabCountsDto>("/api/v1/customers/tabs", {
     total: 0,
@@ -171,7 +165,7 @@ export default async function CustomerListPage({
 
       {loi ? (
         <div className="space-y-2">
-          <ErrorState title={t("loadError")} description={loi} />
+          <ErrorState title={t("loadError")} description={t("network")} />
           <Button asChild variant="secondary">
             <Link href={link({ page: boLoc.page })}>{tCommon("retry")}</Link>
           </Button>
