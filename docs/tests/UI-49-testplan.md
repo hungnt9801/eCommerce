@@ -34,7 +34,7 @@
 | BR (SRS §1.4) | Bằng chứng THẬT (tệp · ca · lệnh) | Tầng | Trạng thái |
 |---|---|---|---|
 | **BR-01** (đúng 8 route + 4 component + 12 wrapper + 5 loading; 0 route xoá) | `test/ui49-chuyen-dot-2.test.ts` nhóm `BR-01` **3 ca** (8 route · 4 component · 12 wrapper + 5 `loading.tsx`); `git diff --diff-filter=DR origin/tich-hop/ui...HEAD -- apps/admin-web/app` = 0 | Vitest tĩnh + git | ✅ |
-| **BR-02** (ranh giới tầng; 0 gói) | `BR-02/BR-13/BR-23` **4 ca** (12 tệp 0 hex/rgb; pattern/CSS 0 hex/rgb; 0 import `recharts\|chart.js\|echarts\|d3-\|bwip\|qrcode` trong `packages/ui/src` + 2 `package.json`). `git diff origin/tich-hop/ui...HEAD -- apps/admin-web/package.json packages/ui/package.json pnpm-lock.yaml packages/api-client/src/schema.d.ts` = **0 tệp** | Vitest + git | ✅ |
+| **BR-02** (ranh giới tầng; 0 gói) | `BR-02/BR-13/BR-23` **4 ca** (12 tệp 0 hex/rgb; pattern/CSS 0 hex/rgb; 0 import `recharts\|chart.js\|echarts\|d3-\|bwip\|qrcode` trong `packages/ui/src` + 2 `package.json`). **Lệnh BR-02 đã amend (`D-384`, SRS §1.4) — đo `N169`:** `git diff --name-only origin/tich-hop/ui...HEAD -- packages/ui \| grep -vE <5 thư mục + showcase/stories/index + 6 tệp ngoại lệ>` → **rỗng (0 tệp ngoài danh sách)**; 26 tệp `packages/ui` đổi gồm đúng **6 tệp ngoại lệ `D-384`** (`StatCard.tsx`+`StatCard.test.tsx`, `FilterBar.css`, `EditableGrid.css`, `templates/{Dashboard,BaoCao}.test.tsx`). `git diff --exit-code ... -- apps/admin-web/package.json packages/ui/package.json pnpm-lock.yaml packages/api-client/src/schema.d.ts` = **0** (exit 0); `rg` import thư viện chart/barcode = **0** | Vitest + git | ✅ |
 | **BR-03** (giữ URL/tham số/API/`pageSize`) | `BR-03` **6 ca**: order `PAGE_SIZE=20` + 8 tham số + 2 endpoint; detail `?tab=` + `maxResultCount=50`; product `q,status,page` + `pageSize=20`; revenue `tu,den,nguon,theoThang` + 2 endpoint; 2 route in giữ endpoint + `TOI_DA_PHIEU=20`; login `next` + dashboard 2 read-model | Vitest tĩnh | ✅ |
 | **BR-04** (giữ selector + 7 `data-testid` mới) | `BR-04` **2 ca**: đủ `order-list/order-detail/product-list/report-revenue/print-bill/dashboard/login-form`; giữ `bill-print`, `input[name=username\|password\|next]`. **8 luồng E2E xanh ⇒ lượt 2 (qa-2) đo** | Vitest + E2E lượt 2 | 🟡 |
 | **BR-05** (ranh giới RSC/client) | `BR-05` **3 ca**: `Chart/PrintPreview/PrintTemplate` 0 `"use client"`; 5 page server 0 `<DataTable\|<Pagination\|<ExportButton\|<StatCard`; 12 wrapper đều `"use client"`; `pnpm typecheck` exit 0 | Vitest + tsc | ✅ |
@@ -282,3 +282,10 @@ git status --porcelain apps/admin-web/e2e/visual/__screenshots__/   # rỗng —
       cho `<summary>` của `ChartTable`. (Không suy rộng từ 4/4.)
     - **BR-25 vẫn 🟡:** ma trận phím Playwright đầy đủ chưa có; `aria-expanded` của `OrderActions` đã có
       hành vi đúng ở mã sau `c41904b` nhưng chưa có ca bấm phím.
+17. **`D-384` (TẠM CHỐT) — ngoại lệ phạm vi tệp BR-02 CHỈ cho `WP-49`, chờ người xem lại:**
+    6 tệp `packages/ui` ngoài danh sách hẹp được chấp nhận một lần (`StatCard.tsx`+test — A-01;
+    `FilterBar.css`+`EditableGrid.css` — ổn định cascade 0 px; `templates/{Dashboard,BaoCao}.test.tsx` —
+    test story mẫu trang). Lệnh BR-02 **đã amend** trong SRS §1.4/§8 in **0 tệp ngoài danh sách** (đã trừ
+    đúng 6 tệp); `D-384` ⑥: tệp thứ 7 ngoài danh sách ⇒ **đỏ**. Ngoại lệ **không lập tiền lệ**: WP
+    `packages/ui` sau quay lại danh sách hẹp (5 thư mục + `src/index.ts`) trừ khi có `D-xx` mới.
+    **Người xem lại trước release / merge `tich-hop/ui` → `main`**; QA chỉ ghi nhận, không mở rộng thêm.

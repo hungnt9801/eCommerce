@@ -170,9 +170,17 @@ Mỗi BR kiểm được bằng **lệnh chạy** hoặc **một thao tác cụ 
   `BASE=origin/tich-hop/ui` (đợt 1 dùng cùng quy ước). Tệp mới ngoài danh sách wrapper/loading ⇒ **đỏ**.
 - **BR-02 (Ranh giới tầng; 0 gói mới).** `packages/ui` **chỉ** được thêm/sửa các tệp của 5 thư mục mới (`Chart`,
   `PrintPreview`, `PrintTemplate`, `Barcode`, `QrCode`) + `src/index.ts` re-export; **không** sửa API 8 pattern đã đóng.
-  `package.json`, `pnpm-lock.yaml`, `packages/api-client/src/schema.d.ts` **0 diff**. Kiểm:
+  `package.json`, `pnpm-lock.yaml`, `packages/api-client/src/schema.d.ts` **0 diff**.
+  **Ngoại lệ `D-384` — CHỈ `WP-49`, không lập tiền lệ:** `D-384` (TẠM CHỐT, N169) cho phép **đúng 6 tệp** của WP-49
+  ngoài danh sách hẹp: (i) `packages/ui/src/patterns/StatCard/StatCard.tsx` + `StatCard.test.tsx` — vá a11y A-01
+  (bỏ `aria-label` **tự sinh**; giữ prop `ariaLabel?` **vốn có** ⇒ **0 đổi API công khai**);
+  (ii) `packages/ui/src/patterns/FilterBar/FilterBar.css` + `patterns/EditableGrid/EditableGrid.css` — ổn định cascade,
+  giữ ảnh route **0 px**; (iii) `packages/ui/src/templates/Dashboard.test.tsx` + `BaoCao.test.tsx` — test cho story
+  `stories/Templates/`. Ngoại lệ **additive**, 0 đổi tiền/trạng thái/migration, 0 gói mới. WP `packages/ui` **sau** quay
+  lại danh sách hẹp 5 thư mục + `src/index.ts` **trừ khi có `D-xx` mới**; tệp thứ 7 ngoài danh sách đã amend ⇒ **đỏ**
+  (`D-384` ⑥). Kiểm:
   ```bash
-  git diff --name-only "$BASE"...HEAD -- packages/ui | grep -vE '^packages/ui/src/(patterns/(Chart|PrintPreview|PrintTemplate)|primitives/(Barcode|QrCode))/|^packages/ui/src/showcase/|^packages/ui/stories/|^packages/ui/src/index\.ts$' ; # rỗng
+  git diff --name-only "$BASE"...HEAD -- packages/ui | grep -vE '^packages/ui/src/(patterns/(Chart|PrintPreview|PrintTemplate)|primitives/(Barcode|QrCode))/|^packages/ui/src/showcase/|^packages/ui/stories/|^packages/ui/src/index\.ts$|^packages/ui/src/patterns/StatCard/StatCard(\.test)?\.tsx$|^packages/ui/src/patterns/FilterBar/FilterBar\.css$|^packages/ui/src/patterns/EditableGrid/EditableGrid\.css$|^packages/ui/src/templates/(Dashboard|BaoCao)\.test\.tsx$' ; # rỗng (0 tệp ngoài danh sách; 6 tệp D-384 đã loại)
   git diff --exit-code "$BASE"...HEAD -- apps/admin-web/package.json packages/ui/package.json pnpm-lock.yaml packages/api-client/src/schema.d.ts
   rg -n "recharts|chart\.js|echarts|d3-|bwip|qrcode" packages/ui/src apps/admin-web/package.json packages/ui/package.json   # 0
   ```
@@ -1113,6 +1121,11 @@ Mỗi dòng là yêu cầu `user-event` (Vitest) hoặc Playwright; `a11y` chạ
   Thêm export ở `src/index.ts`; test Vitest + axe; build-storybook xanh.
 - **`U49-2` (`fe`)**: chuyển 8 màn + 4 component theo §3; thêm wrapper §1.2 + 5 `loading.tsx`; giữ BR-03/BR-04;
   `StackedBarChart` thành adapter mỏng trên `Chart`; `ExportCsvButton` adapter trên `ExportButton`.
+- **Ngoại lệ phạm vi tệp `D-384` (CHỈ `WP-49`, một lần):** 6 tệp `packages/ui` ngoài danh sách hẹp —
+  `patterns/StatCard/StatCard.tsx` + `StatCard.test.tsx` (a11y A-01; prop `ariaLabel?` vốn có, 0 đổi API công khai),
+  `patterns/FilterBar/FilterBar.css` + `patterns/EditableGrid/EditableGrid.css` (ổn định cascade, giữ ảnh 0 px),
+  `templates/Dashboard.test.tsx` + `BaoCao.test.tsx` (test story `stories/Templates/`). Chi tiết + lệnh kiểm ở §1.4
+  BR-02; WP `packages/ui` sau quay lại danh sách hẹp trừ khi có `D-xx` mới.
 - **Thứ tự:** `U49-3` trước (pattern có mặt) → `U49-2` (dùng pattern). Nếu `fe` chạy song song, chỉ đụng app, không
   sửa `packages/ui`.
 - Mọi hàng giữ BR-02/03/04/05/22/23/24/29; câu mở **đã chốt** ở §1.5 (`D-376`–`D-382`): `Barcode`/`QrCode` không dựng
