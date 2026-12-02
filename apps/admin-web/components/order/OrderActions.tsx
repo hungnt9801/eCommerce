@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
@@ -67,9 +67,26 @@ export function OrderActions({
   const [dangChay, setDangChay] = useState<string | null>(null);
   const [ketQua, setKetQua] = useState<KetQua | null>(null);
   const [hienHuy, setHienHuy] = useState(false);
+  const triggerHuyRef = useRef<HTMLButtonElement>(null);
+  const panelHuyRef = useRef<HTMLDivElement>(null);
+  const daMoPanelHuy = useRef(false);
   const [aiHuy, setAiHuy] = useState<FulfillmentStatus>(14);
   const [lyDo, setLyDo] = useState<OrderReasonCode | "">(1);
   const [ghiChu, setGhiChu] = useState("");
+
+  // BR-08/§4.1: disclosure giữ trigger luôn hiện. Mở ⇒ đưa focus vào phần tử đầu panel
+  // để trình đọc màn hình đọc đúng ngữ cảnh; đóng ⇒ trả focus về trigger (không rơi khỏi control).
+  useEffect(() => {
+    if (hienHuy) {
+      const dauTien = panelHuyRef.current?.querySelector<HTMLElement>(
+        "button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])",
+      );
+      (dauTien ?? panelHuyRef.current)?.focus();
+    } else if (daMoPanelHuy.current) {
+      triggerHuyRef.current?.focus();
+    }
+    daMoPanelHuy.current = hienHuy;
+  }, [hienHuy]);
 
   const buoc = sortTransitions(allowedTransitions);
 
@@ -200,116 +217,123 @@ export function OrderActions({
           <p className="text-[12px]" style={{ color: "var(--text-muted)" }}>
             {t.rich("cannotCancel", { b: (chunks) => <b>{chunks}</b> })}
           </p>
-        ) : !hienHuy ? (
-          <Button
-            type="button"
-            variant="secondary"
-            aria-expanded={hienHuy}
-            aria-controls="order-cancel-panel"
-            onClick={() => setHienHuy(true)}
-            disabled={dangChay !== null}
-          >
-            {t("cancel")}
-          </Button>
         ) : (
-          <div
-            id="order-cancel-panel"
-            role="group"
-            aria-labelledby="order-cancel-title"
-            className="space-y-2"
-          >
-            <h3 id="order-cancel-title" className="text-[12px] font-semibold">
-              {t("cancelPanelTitle")}
-            </h3>
+          <>
+            <Button
+              ref={triggerHuyRef}
+              type="button"
+              variant="secondary"
+              aria-expanded={hienHuy}
+              aria-controls="order-cancel-panel"
+              onClick={() => setHienHuy((dangMo) => !dangMo)}
+              disabled={dangChay !== null}
+            >
+              {t("cancel")}
+            </Button>
 
-            <div className="grid grid-cols-2 gap-2">
-              <FormField label={t("cancelBy")} htmlFor="order-cancel-by">
-                <Select
-                  value={String(aiHuy)}
-                  onValueChange={(value) => setAiHuy(Number(value) as FulfillmentStatus)}
-                >
-                  <SelectTrigger id="order-cancel-by" className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {CANCEL_OPTIONS.map((o) => (
-                      <SelectItem key={o.value} value={String(o.value)}>
-                        {te(`fulfillment.${o.value}`)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </FormField>
-
-              <FormField label={t("cancelReason")} htmlFor="order-cancel-reason">
-                <Select
-                  value={lyDo === "" ? "none" : String(lyDo)}
-                  onValueChange={(value) =>
-                    setLyDo(value === "none" ? "" : (Number(value) as OrderReasonCode))
-                  }
-                >
-                  <SelectTrigger id="order-cancel-reason" className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">{t("cancelNone")}</SelectItem>
-                    {REASON_OPTIONS.map((o) => (
-                      <SelectItem key={o.value} value={String(o.value)}>
-                        {te(`reason.${o.value}`)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </FormField>
-            </div>
-
-            <FormField label={t("cancelNote")} htmlFor="order-cancel-note">
-              <Input
-                id="order-cancel-note"
-                value={ghiChu}
-                onChange={(e) => setGhiChu(e.target.value)}
-                className="w-full"
-              />
-            </FormField>
-
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant="danger"
-                disabled={dangChay !== null}
-                loading={dangChay === "cancel"}
-                labels={{ loading: t("cancelling") }}
-                onClick={() =>
-                  goi(
-                    `/v1/orders/${orderId}/cancel`,
-                    {
-                      cancelledBy: aiHuy,
-                      expectedVersion: closureVersion,
-                      reasonCode: "HuyTheoTrangThai",
-                      businessReason: lyDo === "" ? null : lyDo,
-                      reasonText: ghiChu || null,
-                    },
-                    "cancel",
-                    t("cancel"),
-                  )
-                }
+            {hienHuy && (
+              <div
+                ref={panelHuyRef}
+                id="order-cancel-panel"
+                role="group"
+                aria-labelledby="order-cancel-title"
+                tabIndex={-1}
+                className="space-y-2 mt-2"
               >
-                {t("cancelConfirm")}
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => setHienHuy(false)}
-                disabled={dangChay !== null}
-              >
-                {t("cancelDismiss")}
-              </Button>
-            </div>
+                <h3 id="order-cancel-title" className="text-[12px] font-semibold">
+                  {t("cancelPanelTitle")}
+                </h3>
 
-            <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-              {t.rich("cancelHint", { b: (chunks) => <b>{chunks}</b> })}
-            </p>
-          </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <FormField label={t("cancelBy")} htmlFor="order-cancel-by">
+                    <Select
+                      value={String(aiHuy)}
+                      onValueChange={(value) => setAiHuy(Number(value) as FulfillmentStatus)}
+                    >
+                      <SelectTrigger id="order-cancel-by" className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {CANCEL_OPTIONS.map((o) => (
+                          <SelectItem key={o.value} value={String(o.value)}>
+                            {te(`fulfillment.${o.value}`)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </FormField>
+
+                  <FormField label={t("cancelReason")} htmlFor="order-cancel-reason">
+                    <Select
+                      value={lyDo === "" ? "none" : String(lyDo)}
+                      onValueChange={(value) =>
+                        setLyDo(value === "none" ? "" : (Number(value) as OrderReasonCode))
+                      }
+                    >
+                      <SelectTrigger id="order-cancel-reason" className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">{t("cancelNone")}</SelectItem>
+                        {REASON_OPTIONS.map((o) => (
+                          <SelectItem key={o.value} value={String(o.value)}>
+                            {te(`reason.${o.value}`)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </FormField>
+                </div>
+
+                <FormField label={t("cancelNote")} htmlFor="order-cancel-note">
+                  <Input
+                    id="order-cancel-note"
+                    value={ghiChu}
+                    onChange={(e) => setGhiChu(e.target.value)}
+                    className="w-full"
+                  />
+                </FormField>
+
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="danger"
+                    disabled={dangChay !== null}
+                    loading={dangChay === "cancel"}
+                    labels={{ loading: t("cancelling") }}
+                    onClick={() =>
+                      goi(
+                        `/v1/orders/${orderId}/cancel`,
+                        {
+                          cancelledBy: aiHuy,
+                          expectedVersion: closureVersion,
+                          reasonCode: "HuyTheoTrangThai",
+                          businessReason: lyDo === "" ? null : lyDo,
+                          reasonText: ghiChu || null,
+                        },
+                        "cancel",
+                        t("cancel"),
+                      )
+                    }
+                  >
+                    {t("cancelConfirm")}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => setHienHuy(false)}
+                    disabled={dangChay !== null}
+                  >
+                    {t("cancelDismiss")}
+                  </Button>
+                </div>
+
+                <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+                  {t.rich("cancelHint", { b: (chunks) => <b>{chunks}</b> })}
+                </p>
+              </div>
+            )}
+          </>
         )}
       </div>
 

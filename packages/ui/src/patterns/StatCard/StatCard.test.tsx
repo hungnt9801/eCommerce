@@ -36,6 +36,46 @@ describe("StatCard", () => {
     expect(link.classList.contains("ui-stat-card--link")).toBe(true);
   });
 
+  it("takes the link name from the visible text and never synthesises aria-label", () => {
+    render(
+      <StatCard
+        label="Doanh thu"
+        value="1.470.000"
+        unit="₫"
+        delta={{ value: 12.5, direction: "up" }}
+        href="/reports/revenue"
+        labels={labels}
+      />
+    );
+    const link = screen.getByRole("link", {
+      name: (name) =>
+        name.includes("Doanh thu") &&
+        name.includes("1.470.000") &&
+        name.includes("₫") &&
+        name.includes("+12,5%") &&
+        name.includes("tăng"),
+    });
+    // WCAG 2.5.3: no aria-label that could omit visible unit/delta text.
+    expect(link.getAttribute("aria-label")).toBeNull();
+  });
+
+  it("keeps an explicit ariaLabel override for the link form", () => {
+    render(
+      <StatCard
+        label="Doanh thu"
+        value="1.470.000"
+        href="/reports/revenue"
+        ariaLabel="Doanh thu 1.470.000 đồng"
+        labels={labels}
+      />
+    );
+    expect(
+      screen
+        .getByRole("link", { name: "Doanh thu 1.470.000 đồng" })
+        .getAttribute("aria-label")
+    ).toBe("Doanh thu 1.470.000 đồng");
+  });
+
   it("renders the delta with an arrow, a sign and a word", () => {
     const { rerender } = render(
       <StatCard

@@ -151,11 +151,11 @@ export default async function OrderDetailPage({
         }
         actions={
           <div className="text-right">
-            <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
+            <div className="text-[12px]" style={{ color: "var(--text-muted-strong)" }}>
               {t("grandTotalLabel")}
             </div>
             <div className="text-[20px] font-semibold tabular">{money(don.grandTotal)}</div>
-            <div className="text-[11px] tabular" style={{ color: "var(--text-muted)" }}>
+            <div className="text-[11px] tabular" style={{ color: "var(--text-muted-strong)" }}>
               {t("cod", { amount: money(don.codAmount) })}
             </div>
           </div>

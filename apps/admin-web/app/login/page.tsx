@@ -49,7 +49,7 @@ export default async function LoginPage({
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-6">
+    <main className="min-h-screen flex items-center justify-center p-6">
       <div className="w-full max-w-[380px]">
         <div className="mb-6 text-center">
           <h1 className="text-[22px] font-semibold">
@@ -72,6 +72,6 @@ export default async function LoginPage({
           </Link>
         </p>
       </div>
-    </div>
+    </main>
   );
 }

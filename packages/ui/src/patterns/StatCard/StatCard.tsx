@@ -57,18 +57,16 @@ export interface StatCardProps
   sparkline?: StatCardSparkline;
   loading?: boolean;
   error?: boolean;
-  /** Accessible name override for the link form. */
+  /**
+   * Accessible name for the link form. When omitted the name comes from the
+   * rendered content (label, value, unit and delta), so it always contains the
+   * visible text (WCAG 2.5.3 — `label-content-name-mismatch`).
+   */
   ariaLabel?: string;
   labels: StatCardLabels;
 }
 
 const DASH = "—";
-
-function textOf(node: ReactNode): string | null {
-  if (typeof node === "string") return node;
-  if (typeof node === "number") return String(node);
-  return null;
-}
 
 function SparklineMark({
   points,
@@ -191,14 +189,6 @@ export const StatCard = forwardRef<HTMLElement, StatCardProps>(
     },
     ref
   ) {
-    const valueText = textOf(value);
-    const labelText = textOf(label);
-    const accessibleName =
-      ariaLabel ??
-      (href && labelText !== null && valueText !== null
-        ? `${labelText} ${valueText}`
-        : undefined);
-
     const direction = delta?.direction ?? "flat";
     const tone =
       direction === "up" ? "success" : direction === "down" ? "danger" : "flat";
@@ -213,7 +203,7 @@ export const StatCard = forwardRef<HTMLElement, StatCardProps>(
 
     const body = (
       <div className="ui-stat-card__body">
-        <span className="ui-stat-card__label">{label}</span>
+        <span className="ui-stat-card__label">{label}</span>{" "}
         <span className="ui-stat-card__value-row">
           {loading ? (
             <Skeleton
@@ -227,7 +217,10 @@ export const StatCard = forwardRef<HTMLElement, StatCardProps>(
             </span>
           )}
           {unit !== undefined ? (
-            <span className="ui-stat-card__unit">{unit}</span>
+            <>
+              {" "}
+              <span className="ui-stat-card__unit">{unit}</span>
+            </>
           ) : null}
         </span>
         {error ? (
@@ -274,7 +267,7 @@ export const StatCard = forwardRef<HTMLElement, StatCardProps>(
             "ui-card ui-stat-card ui-stat-card--link",
             className
           )}
-          aria-label={accessibleName}
+          aria-label={ariaLabel}
           {...shared}
           {...rest}
         >
