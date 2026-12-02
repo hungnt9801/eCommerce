@@ -377,6 +377,30 @@ export {
   type ChartTone,
 } from "./patterns/Chart/chart-types";
 export {
+  PrintPreview,
+  type PrintPreviewLabels,
+  type PrintPreviewProps,
+  type PrintPreviewWidth,
+} from "./patterns/PrintPreview/PrintPreview";
+export {
+  PrintTemplate,
+  type PrintFooterProps,
+  type PrintHeaderProps,
+  type PrintLineAlign,
+  type PrintLineColumn,
+  type PrintLineRow,
+  type PrintLinesLabels,
+  type PrintLinesProps,
+  type PrintMetaItem,
+  type PrintMetaProps,
+  type PrintNoteProps,
+  type PrintSignaturesProps,
+  type PrintTemplateProps,
+  type PrintTemplateWidth,
+  type PrintTotalRow,
+  type PrintTotalsProps,
+} from "./patterns/PrintTemplate/PrintTemplate";
+export {
   ExportButton,
   type ExportButtonColumn,
   type ExportButtonLabels,
