@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Button, FormField, Input } from "@ecommerce/ui";
+import { Button, FormField, Input, Label } from "@ecommerce/ui";
 import { docLoiApi } from "@/lib/api-error";
 import { money } from "@/lib/format";
 import type { CashSessionDto } from "@/lib/pos";
@@ -95,7 +95,9 @@ export function CashSessionBar({
           <div className="text-[13px] font-medium">
             {t.rich("session.needTitle", { b: (chunks) => <b>{chunks}</b> })}
           </div>
-          <FormField label={t("session.openingCash")} className="w-40">
+          {/* 🔒 Label bọc trực tiếp input (implicit label) — giữ E2E `label:has-text("Tiền đầu ca") input`. */}
+          <Label className="flex-col items-start gap-1 w-40 text-[12px]">
+            {t("session.openingCash")}
             <Input
               type="number"
               min={0}
@@ -103,7 +105,7 @@ export function CashSessionBar({
               value={tienDauCa}
               onChange={(e) => setTienDauCa(Number(e.target.value))}
             />
-          </FormField>
+          </Label>
           <Button
             type="button"
             variant="primary"

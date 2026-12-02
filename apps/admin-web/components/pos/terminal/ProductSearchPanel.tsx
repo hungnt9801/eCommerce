@@ -236,25 +236,25 @@ export function ProductSearchPanel({
                     aria-selected={i === chiSoChon}
                     tabIndex={-1}
                     onMouseEnter={() => setChiSoChon(i)}
-                    onClick={() => themDong(sp, soLuongThem)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        themDong(sp, soLuongThem);
-                      }
-                    }}
-                    className={`w-full cursor-pointer text-left px-3 py-2 border-b border-[var(--border)] last:border-b-0 ${
+                    className={`border-b border-[var(--border)] last:border-b-0 ${
                       i === chiSoChon ? "bg-[var(--surface-row-hover)]" : ""
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="text-[13px] font-medium">{sp.name}</span>
-                      <span className="text-[12px] tabular text-[var(--text-muted)]">{sp.sku}</span>
-                    </div>
-                    <div className="text-[11px] tabular text-[var(--text-muted)]">
-                      {sp.barcode ? `${t("search.barcode", { code: sp.barcode })} · ` : ""}
-                      {sp.price === null ? t("search.noPrice") : money(sp.price)}
-                    </div>
+                    {/* E2E `04-ban-le.spec.ts` chọn theo `getByRole("button", { name: /tên SP/ })`. */}
+                    <button
+                      type="button"
+                      onClick={() => themDong(sp, soLuongThem)}
+                      className="w-full text-left px-3 py-2"
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-[13px] font-medium">{sp.name}</span>
+                        <span className="text-[12px] tabular text-[var(--text-muted)]">{sp.sku}</span>
+                      </div>
+                      <div className="text-[11px] tabular text-[var(--text-muted)]">
+                        {sp.barcode ? `${t("search.barcode", { code: sp.barcode })} · ` : ""}
+                        {sp.price === null ? t("search.noPrice") : money(sp.price)}
+                      </div>
+                    </button>
                   </div>
                 ))}
               </div>
