@@ -1808,6 +1808,17 @@
     },
     "revenue7d": "Revenue (7 Days)",
     "revenue7dSummary": "{count, plural, one{total {total} · # document} other{total {total} · # documents}}",
+    "loading": "Loading dashboard…",
+    "loadErrorTitle": "Could not load dashboard figures",
+    "loadErrorDescription": "The KPI or 7-day revenue call failed. Check your connection and try again.",
+    "statCard": {
+      "comparePeriod": "vs previous period",
+      "up": "up",
+      "down": "down",
+      "flat": "flat",
+      "sparklineAlt": "Trend over {days} days",
+      "error": "Could not load"
+    },
     "flowTitle": "Vertical slice is working",
     "flow": {
       "login": "Sign in via OpenIddict → token stays on the server (httpOnly cookie).",

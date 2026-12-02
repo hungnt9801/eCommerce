@@ -1808,6 +1808,17 @@
     },
     "revenue7d": "Doanh thu 7 ngày",
     "revenue7dSummary": "{count, plural, other{tổng {total} · # chứng từ}}",
+    "loading": "Đang tải trang chủ…",
+    "loadErrorTitle": "Không tải được số liệu trang chủ",
+    "loadErrorDescription": "Lời gọi KPI hoặc doanh thu 7 ngày thất bại. Kiểm tra kết nối rồi thử lại.",
+    "statCard": {
+      "comparePeriod": "so kỳ trước",
+      "up": "tăng",
+      "down": "giảm",
+      "flat": "không đổi",
+      "sparklineAlt": "Xu hướng {days} ngày",
+      "error": "Không tải được"
+    },
     "flowTitle": "Đường dọc đã chạy được",
     "flow": {
       "login": "Đăng nhập qua OpenIddict → token chỉ nằm ở server (cookie httpOnly).",

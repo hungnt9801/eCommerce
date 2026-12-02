@@ -1,13 +1,22 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { getLocale, getTranslations } from "next-intl/server";
+import { Button, Card, ErrorState, PageHeader } from "@ecommerce/ui";
 import { apiGetSafe } from "@/lib/api";
 import { int, money, qty, todayVn } from "@/lib/format";
-import { lastDays, revenueQuery, type BaoCaoDoanhThuDto, type DiemDoanhThuDto, type TongQuanDashboardDto } from "@/lib/report";
+import {
+  lastDays,
+  revenueQuery,
+  type BaoCaoDoanhThuDto,
+  type DiemDoanhThuDto,
+  type TongQuanDashboardDto,
+} from "@/lib/report";
 import { StackedBarChart, type BarDiem } from "@/components/report/StackedBarChart";
+import { DashboardStats, type DashboardStatItem } from "@/components/dashboard/DashboardStats";
 
 /**
- * **Dashboard** (`/{business}`) — **4 KPI** của `WP-08` (`07 §WP-08`, `04 §5` màn #3).
+ * **Dashboard** (`/{business}`) — **4 KPI** của `WP-08` (`07 §WP-08`, `04 §5` màn #3),
+ * chuyển lớp trình bày ở `UI-49` §3.10 (`docs/ui/09-chuyen-dot-2.md`).
  *
  * 🚨 **HAI LUẬT:**
  * 1. **Số đọc từ read-model** (`/api/v1/reports/dashboard`), không đếm lại từ danh sách: trang chủ mở thường
@@ -16,6 +25,11 @@ import { StackedBarChart, type BarDiem } from "@/components/report/StackedBarCha
  *    hợp"*. `0 đồng` nghĩa là **hôm nay không bán được** — hai chuyện khác nhau và người quản lý ra quyết
  *    định khác nhau.
  *
+ * 🚨 **D-381:** 2 fallback `apiGetSafe` đổi sang `null` làm sentinel; `kpi === null || doanhThu7Ngay === null`
+ *    ⇒ `ErrorState` + "Thử lại" (`<Link>` sibling) **vô điều kiện**, ẩn 4 thẻ + chart. `daTongHop=false` /
+ *    `ngayTongHopMoiNhat=null` **vẫn là empty** (`—` + "chưa tổng hợp"), **không** `role=alert`, **không**
+ *    `ErrorState`.
+ *
  * i18n (`docs/ui/03-i18n.md` §6): mọi chuỗi qua `dashboard.*`; số/tiền/ngày truyền `locale`
  * (`const locale = await getLocale()`), `vi` giữ nguyên văn từng chữ ⇒ ảnh `vi` 0 pixel.
  */
@@ -23,37 +37,55 @@ export default async function DashboardPage({ params }: { params: Promise<{ busi
   const { business } = await params;
   const locale = await getLocale();
   const t = await getTranslations("dashboard");
+  const tc = await getTranslations("common");
 
   const homNay = todayVn();
   const bayNgay = lastDays(7, homNay);
 
-  const kpi = await apiGetSafe<TongQuanDashboardDto>("/api/v1/reports/dashboard", {
-    ngay: homNay,
-    doanhThuHomNay: 0,
-    doanhThuBanLeHomNay: 0,
-    doanhThuDonHangHomNay: 0,
-    soHoaDonBanLeHomNay: 0,
-    soDonHangHomNay: 0,
-    tongKhaDung: 0,
-    soSkuSapHet: 0,
-    ngayTonKhoMoiNhat: null,
-    ngayTongHopMoiNhat: null,
-    dinhNghiaTien: null,
-  });
+  // D-381: `null` là sentinel lỗi — KHÔNG fallback về số 0.
+  const kpi = await apiGetSafe<TongQuanDashboardDto | null>("/api/v1/reports/dashboard", null);
+  const doanhThu7Ngay = await apiGetSafe<BaoCaoDoanhThuDto | null>(
+    `/api/v1/reports/revenue?${revenueQuery(bayNgay)}`,
+    null
+  );
 
-  const doanhThu7Ngay = await apiGetSafe<BaoCaoDoanhThuDto>(`/api/v1/reports/revenue?${revenueQuery(bayNgay)}`, {
-    tuNgay: bayNgay.tu,
-    denNgay: bayNgay.den,
-    tongDoanhThu: 0,
-    doanhThuBanLe: 0,
-    doanhThuDonHang: 0,
-    tongTienVat: 0,
-    tongSoChungTu: 0,
-    daTongHop: false,
-    ngayTongHopMoiNhat: null,
-    dinhNghiaTien: null,
-    diem: [],
-  });
+  const header = (
+    <PageHeader
+      title={t("title")}
+      description={
+        kpi
+          ? t.rich("businessDay", {
+              date: kpi.ngay ?? homNay,
+              snapshot: kpi.ngayTongHopMoiNhat ?? t("snapshotNotRun"),
+              b: (chunks) => <b>{chunks}</b>,
+            })
+          : undefined
+      }
+      labels={{ breadcrumb: tc("pageHeader.breadcrumb"), back: tc("pageHeader.back") }}
+      actions={
+        <Button asChild variant="secondary">
+          <Link href={`/${business}/report/revenue`}>{t("revenueReportLink")}</Link>
+        </Button>
+      }
+    />
+  );
+
+  if (kpi === null || doanhThu7Ngay === null) {
+    return (
+      <div data-testid="dashboard" className="space-y-4">
+        {header}
+        <div className="space-y-2">
+          <ErrorState
+            title={t("loadErrorTitle")}
+            description={t("loadErrorDescription")}
+          />
+          <Button asChild variant="secondary">
+            <Link href={`/${business}`}>{tc("retry")}</Link>
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   const coSoLieuDoanhThu = kpi.ngayTongHopMoiNhat !== null && kpi.ngayTongHopMoiNhat !== undefined;
   const coAnhTonKho = kpi.ngayTonKhoMoiNhat !== null && kpi.ngayTonKhoMoiNhat !== undefined;
@@ -66,37 +98,37 @@ export default async function DashboardPage({ params }: { params: Promise<{ busi
     bTen: t("chart.orders"),
   }));
 
-  const cards = [
+  const statItems: DashboardStatItem[] = [
     {
+      key: "revenue",
       label: t("card.revenueToday"),
-      value: coSoLieuDoanhThu ? money(kpi.doanhThuHomNay, locale) : "—",
-      hint: coSoLieuDoanhThu
-        ? t("card.revenueHint", {
-            retail: money(kpi.doanhThuBanLeHomNay, locale),
-            order: money(kpi.doanhThuDonHangHomNay, locale),
-          })
-        : t("card.notAggregated"),
+      value: coSoLieuDoanhThu ? money(kpi.doanhThuHomNay, locale) : tc("notAvailable"),
       href: `/${business}/report/revenue`,
     },
     {
+      key: "invoices",
       label: t("card.retailInvoices"),
-      value: coSoLieuDoanhThu ? int(kpi.soHoaDonBanLeHomNay, locale) : "—",
-      hint: coSoLieuDoanhThu ? t("card.invoicesHint") : t("card.notAggregated"),
+      value: coSoLieuDoanhThu ? int(kpi.soHoaDonBanLeHomNay, locale) : tc("notAvailable"),
       href: `/${business}/pos/bill/list`,
     },
     {
+      key: "orders",
       label: t("card.orders"),
-      value: coSoLieuDoanhThu ? int(kpi.soDonHangHomNay, locale) : "—",
-      hint: coSoLieuDoanhThu ? t("card.ordersHint") : t("card.notAggregated"),
+      value: coSoLieuDoanhThu ? int(kpi.soDonHangHomNay, locale) : tc("notAvailable"),
       href: `/${business}/order/manage`,
     },
     {
+      key: "stock",
       label: t("card.availableStock"),
-      value: coAnhTonKho ? qty(kpi.tongKhaDung, locale) : "—",
-      hint: coAnhTonKho ? t("card.lowStockHint", { count: kpi.soSkuSapHet ?? 0 }) : t("card.stockNotCaptured"),
+      value: coAnhTonKho ? qty(kpi.tongKhaDung, locale) : tc("notAvailable"),
       href: `/${business}/report/inventory`,
     },
   ];
+
+  const emptyHints = [
+    !coSoLieuDoanhThu ? t("card.notAggregated") : null,
+    !coAnhTonKho ? t("card.stockNotCaptured") : null,
+  ].filter((hint): hint is string => hint !== null);
 
   const richTags = {
     b: (chunks: ReactNode) => <b>{chunks}</b>,
@@ -104,41 +136,21 @@ export default async function DashboardPage({ params }: { params: Promise<{ busi
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-baseline justify-between">
-        <div>
-          <h1 className="text-[20px] font-semibold">{t("title")}</h1>
-          <p className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-            {t.rich("businessDay", {
-              date: kpi.ngay ?? homNay,
-              snapshot: kpi.ngayTongHopMoiNhat ?? t("snapshotNotRun"),
-              b: (chunks) => <b>{chunks}</b>,
-            })}
-          </p>
-        </div>
-        <Link href={`/${business}/report/revenue`} className="nh-btn">
-          {t("revenueReportLink")}
-        </Link>
-      </div>
+    <div data-testid="dashboard" className="space-y-4">
+      {header}
 
-      <div className="grid grid-cols-4 gap-3">
-        {cards.map((card) => (
-          <Link key={card.label} href={card.href} className="nh-card p-4 hover:shadow-sm">
-            <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-              {card.label}
-            </div>
-            <div className="text-[26px] font-semibold tabular mt-1">{card.value}</div>
-            <div className="text-[11px] mt-1" style={{ color: "var(--text-muted)" }}>
-              {card.hint}
-            </div>
-          </Link>
-        ))}
-      </div>
+      <DashboardStats items={statItems} />
 
-      <div className="nh-card p-4">
+      {emptyHints.length > 0 ? (
+        <p className="text-[11px]" style={{ color: "var(--text-muted-strong)" }}>
+          {emptyHints.join(" · ")}
+        </p>
+      ) : null}
+
+      <Card>
         <div className="flex items-center justify-between mb-2">
           <h2 className="text-[15px] font-semibold">{t("revenue7d")}</h2>
-          <span className="text-[12px]" style={{ color: "var(--text-muted)" }}>
+          <span className="text-[12px]" style={{ color: "var(--text-muted-strong)" }}>
             {doanhThu7Ngay.daTongHop
               ? t("revenue7dSummary", {
                   count: doanhThu7Ngay.tongSoChungTu ?? 0,
@@ -147,19 +159,24 @@ export default async function DashboardPage({ params }: { params: Promise<{ busi
               : t("card.notAggregated")}
           </span>
         </div>
-        <StackedBarChart points={barDiem} aMau="var(--primary)" bMau="#94a3b8" />
-      </div>
+        <StackedBarChart
+          points={barDiem}
+          aMau="var(--action-primary)"
+          bMau="var(--link-text)"
+          id="dashboard-revenue-chart"
+        />
+      </Card>
 
-      <div className="nh-card p-5">
+      <Card>
         <h2 className="text-[15px] font-semibold mb-2">{t("flowTitle")}</h2>
-        <ul className="text-[13px] space-y-1 list-disc pl-5" style={{ color: "var(--text-muted)" }}>
+        <ul className="text-[13px] space-y-1 list-disc pl-5" style={{ color: "var(--text-muted-strong)" }}>
           <li>{t.rich("flow.login", richTags)}</li>
           <li>{t.rich("flow.permissions", richTags)}</li>
           <li>{t.rich("flow.data", richTags)}</li>
           <li>{t.rich("flow.readModel", richTags)}</li>
           <li>{t.rich("flow.warning", richTags)}</li>
         </ul>
-      </div>
+      </Card>
     </div>
   );
 }
