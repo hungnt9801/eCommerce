@@ -130,6 +130,21 @@ const STORIES: Story[] = [
   { id: "templates-chitiet--phieu-kho", goc: ".ui-detail-layout" },
   { id: "templates-chitiet--loading", goc: ".ui-detail-layout" },
   { id: "templates-chitiet--error", goc: ".ui-detail-layout" },
+  // ── UI-49 §7.2 — 13 story MỚI (`Patterns/Chart` 5 + `Templates/Dashboard` 4 + `Templates/BaoCao` 4) ──
+  //    Chỉ THÊM baseline; 0 ảnh story cũ đổi (Q5/D-380).
+  { id: "patterns-chart--bar", goc: ".ui-chart__bar" },
+  { id: "patterns-chart--line", goc: ".ui-chart__line" },
+  { id: "patterns-chart--ratio", goc: ".ui-chart__svg" },
+  { id: "patterns-chart--sparkline", goc: ".ui-chart__sparkline" },
+  { id: "patterns-chart--empty", goc: ".ui-chart--empty" },
+  { id: "templates-dashboard--default", goc: "main .ui-stat-card" },
+  { id: "templates-dashboard--loading", goc: "main .ui-chart--loading" },
+  { id: "templates-dashboard--empty", goc: "main .ui-chart--empty" },
+  { id: "templates-dashboard--error", goc: "main .ui-error-state" },
+  { id: "templates-baocao--default", goc: "main .ui-datatable" },
+  { id: "templates-baocao--loading", goc: "main .ui-chart--loading" },
+  { id: "templates-baocao--empty", goc: "main .ui-chart--empty" },
+  { id: "templates-baocao--error", goc: "main .ui-error-state" },
 ];
 
 /** Quy ước tên ảnh: `story-pat-<id thay "--" bằng "-">.png` (ASCII, khác `story-prim-*`). */
