@@ -18,16 +18,24 @@
   height: var(--row-h);
 }
 
+/*
+ * The grid composes Table primitives, whose `.ui-table__th`/`.ui-table__td`
+ * rules are (0,1,0) too. Those rules set `color`, `text-align` and `padding`,
+ * so the grid's own overrides must win by specificity — not by whichever CSS
+ * chunk happens to load last (bundle order flipped in UI-49). All selectors
+ * below are scoped under `.ui-editable-grid` (0,2,0).
+ */
+
 /* Row number: 40px, secondary text (structure §3.9). */
-.ui-editable-grid__index,
-.ui-editable-grid__index-head {
+.ui-editable-grid .ui-editable-grid__index,
+.ui-editable-grid .ui-editable-grid__index-head {
   width: 40px;
   min-width: 40px;
   color: var(--text-muted-strong);
   text-align: center;
 }
 
-.ui-editable-grid__cell {
+.ui-editable-grid .ui-editable-grid__cell {
   padding-top: var(--space-1);
   padding-bottom: var(--space-1);
 }
@@ -59,8 +67,8 @@
   color: var(--danger-on-soft);
 }
 
-.ui-editable-grid__actions-head,
-.ui-editable-grid__actions {
+.ui-editable-grid .ui-editable-grid__actions,
+.ui-editable-grid .ui-editable-grid__actions-head {
   width: 40px;
   min-width: 40px;
   text-align: right;

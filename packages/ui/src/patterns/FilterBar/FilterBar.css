@@ -4,6 +4,20 @@
   padding: var(--space-3);
 }
 
+/*
+ * Inside the app shell the bar is rendered directly in a flush Card and the
+ * migrated screens' approved baseline (UI-45..UI-49, 0 px) has **no inner
+ * inset** — the card border itself frames the row. `.ui-filterbar` (0,1,0) and
+ * `.ui-card--flush` (0,1,0) have the same specificity, so their winner used to
+ * depend on CSS bundle order (changed by UI-49's new stylesheets). Scope the
+ * flush value to the shell context with (0,2,0): deterministic regardless of
+ * chunk order, and Storybook's standalone FilterBar stories (no `.ui-app-shell`)
+ * keep their 12px baseline untouched.
+ */
+.ui-app-shell .ui-filterbar {
+  padding: 0;
+}
+
 .ui-filterbar__form {
   display: flex;
   flex-wrap: wrap;
