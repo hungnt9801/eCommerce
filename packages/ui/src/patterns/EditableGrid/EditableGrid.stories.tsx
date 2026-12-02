@@ -140,3 +140,27 @@ export const Invalid: Story = {
   name: "Invalid",
   render: () => <InteractiveGrid invalid />,
 };
+
+/**
+ * Additive props (`D-390`): no row-number column, and every data row carries
+ * caller attributes (`data-pos-dong`) plus an extra class. The `<tfoot>` row
+ * deliberately stays free of them.
+ */
+export const CustomRows: Story = {
+  name: "CustomRows",
+  render: () => (
+    <EditableGrid<Line>
+      rows={ROWS}
+      columns={columns}
+      labels={labels}
+      lineKey={(row) => row.id}
+      rowLabel={(row) => row.name}
+      showRowNumber={false}
+      rowProps={(row) => ({
+        "data-pos-dong": row.id,
+        className: "pos-line",
+      })}
+      totals={{ price: priceTotal(ROWS) }}
+    />
+  ),
+};

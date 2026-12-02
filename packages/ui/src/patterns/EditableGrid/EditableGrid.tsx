@@ -102,6 +102,18 @@ export interface EditableGridProps<Row>
   rowLabel?: (row: Row, rowNumber: number) => string;
   /** Minimum rows; the delete control disables at this size. */
   minRows?: number;
+  /**
+   * Attributes spread onto **every** data `<tr>` (never the `<tfoot>` row).
+   * `rowNumber` is 1-based and does not change when `showRowNumber` is off.
+   * The row `key` always comes from `lineKey`; do not pass `key` here.
+   */
+  rowProps?: (
+    row: Row,
+    rowNumber: number
+  ) => HTMLAttributes<HTMLTableRowElement> &
+    Record<string, string | number | undefined>;
+  /** Render the 1-based row-number column (default `true`). */
+  showRowNumber?: boolean;
   /** Caller-computed totals keyed by column; only rendered, never calculated. */
   totals?: Record<string, ReactNode>;
   readOnly?: boolean;
@@ -261,6 +273,8 @@ function EditableGridInner<Row>({
   onDeleteRow,
   rowLabel,
   minRows = 1,
+  rowProps,
+  showRowNumber = true,
   totals,
   readOnly = false,
   enterCreatesRow = true,
@@ -326,7 +340,8 @@ function EditableGridInner<Row>({
   };
 
   const showActions = onDeleteRow !== undefined && !readOnly;
-  const totalColumns = 1 + columns.length + (showActions ? 1 : 0);
+  const totalColumns =
+    (showRowNumber ? 1 : 0) + columns.length + (showActions ? 1 : 0);
   const showFooterRow = totals !== undefined && rows.length > 0;
 
   return (
@@ -381,9 +396,11 @@ function EditableGridInner<Row>({
               <TableCaption visuallyHidden>{labels.caption}</TableCaption>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="ui-editable-grid__index-head">
-                    {labels.rowNumber}
-                  </TableHead>
+                  {showRowNumber ? (
+                    <TableHead className="ui-editable-grid__index-head">
+                      {labels.rowNumber}
+                    </TableHead>
+                  ) : null}
                   {columns.map((column) => (
                     <TableHead
                       key={column.key}
@@ -405,13 +422,26 @@ function EditableGridInner<Row>({
               <TableBody>
                 {rows.map((row, rowIndex) => {
                   const rowKey = lineKey(row);
-                  const name =
-                    rowLabel?.(row, rowIndex + 1) ?? String(rowIndex + 1);
+                  const rowNumber = rowIndex + 1;
+                  const name = rowLabel?.(row, rowNumber) ?? String(rowNumber);
+                  const rowAttrs: HTMLAttributes<HTMLTableRowElement> &
+                    Record<string, string | number | undefined> =
+                    rowProps?.(row, rowNumber) ?? {};
+                  const { className: rowClassName, ...rowRest } = rowAttrs;
                   return (
-                    <TableRow key={rowKey} className="ui-editable-grid__row">
-                      <TableCell className="ui-editable-grid__index">
-                        {rowIndex + 1}
-                      </TableCell>
+                    <TableRow
+                      {...rowRest}
+                      key={rowKey}
+                      className={cn(
+                        "ui-editable-grid__row",
+                        rowClassName
+                      )}
+                    >
+                      {showRowNumber ? (
+                        <TableCell className="ui-editable-grid__index">
+                          {rowNumber}
+                        </TableCell>
+                      ) : null}
                       {columns.map((column) => {
                         const numeric = isNumericColumn(column);
                         const errorId = `${gridId}-${rowIndex}-${column.key}-error`;
@@ -493,9 +523,11 @@ function EditableGridInner<Row>({
               {showFooterRow ? (
                 <TableFooter>
                   <TableRow>
-                    <TableCell className="ui-editable-grid__index">
-                      {labels.totalRow}
-                    </TableCell>
+                    {showRowNumber ? (
+                      <TableCell className="ui-editable-grid__index">
+                        {labels.totalRow}
+                      </TableCell>
+                    ) : null}
                     {columns.map((column) => (
                       <TableCell
                         key={column.key}

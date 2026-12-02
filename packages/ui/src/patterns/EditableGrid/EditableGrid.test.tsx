@@ -232,6 +232,60 @@ describe("EditableGrid", () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
+  it("renders the row-number column by default with no caller row attributes", () => {
+    const { container } = renderGrid();
+
+    expect(
+      screen.getByRole("columnheader", { name: "STT" })
+    ).not.toBeNull();
+    expect(container.querySelectorAll("tbody tr")).toHaveLength(3);
+    expect(container.querySelector("[data-pos-dong]")).toBeNull();
+  });
+
+  it("drops the row-number column but still passes 1-based numbers to rowProps", () => {
+    const rowProps = vi.fn((row: Line, rowNumber: number) => ({
+      "data-row": `${row.id}:${rowNumber}`,
+    }));
+    const { container } = renderGrid({ showRowNumber: false, rowProps });
+
+    expect(screen.queryByRole("columnheader", { name: "STT" })).toBeNull();
+    const rows = Array.from(container.querySelectorAll("tbody tr"));
+    expect(rows).toHaveLength(3);
+    rows.forEach((row) => {
+      expect(row.querySelectorAll("td")).toHaveLength(columns.length);
+    });
+    expect(rowProps.mock.calls.map(([, rowNumber]) => rowNumber)).toEqual([
+      1, 2, 3,
+    ]);
+  });
+
+  it("spreads rowProps on every data row (class merged) and never on tfoot", () => {
+    const { container } = renderGrid({
+      totals: { price: "1.188.000" },
+      onDeleteRow: vi.fn(),
+      rowProps: (row) => ({
+        "data-pos-dong": row.id,
+        className: "pos-line",
+      }),
+    });
+
+    const rows = Array.from(container.querySelectorAll("tbody tr"));
+    expect(rows.map((row) => row.getAttribute("data-pos-dong"))).toEqual([
+      "line-1",
+      "line-2",
+      "line-3",
+    ]);
+    rows.forEach((row) => {
+      expect(row.classList.contains("ui-editable-grid__row")).toBe(true);
+      expect(row.classList.contains("pos-line")).toBe(true);
+    });
+
+    const footer = container.querySelector("tfoot tr");
+    expect(footer).not.toBeNull();
+    expect(footer?.hasAttribute("data-pos-dong")).toBe(false);
+    expect(footer?.classList.contains("pos-line")).toBe(false);
+  });
+
   it("has no axe violations in the light and dark themes", async () => {
     const { container } = render(
       <div>
