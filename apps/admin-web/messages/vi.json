@@ -1319,6 +1319,95 @@
           "next": "Sau"
         }
       },
+      "detail": {
+        "tabsNav": "Tab chi tiết đơn",
+        "title": "Chi tiết đơn",
+        "back": "← Đơn hàng",
+        "backToList": "Về danh sách",
+        "tabInfo": "Thông tin",
+        "tabLines": "Sản phẩm ({count})",
+        "tabHistory": "Lịch trình",
+        "notFound": "Không mở được đơn",
+        "notFoundHint": "Kiểm tra đơn còn tồn tại và quyền eCommerce.Orders.",
+        "linesEmpty": "Đơn chưa có dòng hàng.",
+        "historyEmpty": "Chưa có lần chuyển trạng thái nào — đơn mới tạo thì chưa có lịch trình.",
+        "createdAt": "tạo lúc {date}",
+        "grandTotalLabel": "Tổng tiền hàng",
+        "cod": "COD {amount}",
+        "lastStep": "Đơn đã ở bước cuối — chỉ còn đường TRẢ HÀNG (nếu khách trả) hoặc đóng hồ sơ.",
+        "weightGram": "{value} g",
+        "externalOrderId": " · mã sàn {id}",
+        "fields": {
+          "status": "Trạng thái thực hiện",
+          "label": "Nhãn hiển thị",
+          "payment": "Thanh toán",
+          "return": "Trả hàng",
+          "channel": "Kênh",
+          "warehouse": "Kho xuất",
+          "carrier": "Hãng vận chuyển",
+          "tracking": "Mã vận đơn",
+          "weight": "Khối lượng",
+          "reason": "Lý do",
+          "subtotal": "Tiền hàng",
+          "discount": "Chiết khấu",
+          "vat": "VAT",
+          "shipping": "Phí ship",
+          "shippingCustomer": "Ship báo khách",
+          "shippingActual": "Ship thực tế",
+          "note": "Ghi chú",
+          "records": "bản ghi: thực hiện {f} · thanh toán {p} · đối soát {r} · kết thúc {c} · dòng {row}"
+        },
+        "lines": {
+          "caption": "Dòng hàng của đơn",
+          "product": "SP {id}",
+          "error": "Không hiển thị được dòng hàng.",
+          "columns": {
+            "sku": "SKU",
+            "quantity": "SL",
+            "returned": "Đã trả",
+            "unitPrice": "Đơn giá",
+            "discount": "Giảm",
+            "vat": "VAT",
+            "lineTotal": "Thành tiền"
+          }
+        },
+        "timeline": {
+          "loadMore": "Tải thêm",
+          "error": "Không tải được lịch trình.",
+          "tone": {
+            "info": "Thông tin",
+            "success": "Thành công",
+            "warning": "Cảnh báo",
+            "danger": "Lỗi"
+          }
+        }
+      },
+      "actions": {
+        "title": "Xử lý đơn",
+        "version": "bản ghi thực hiện: {version}",
+        "noStep": "Không còn bước chuyển trạng thái nào từ trạng thái hiện tại (đơn đã kết thúc vòng đời).",
+        "transitioning": "Đang chuyển…",
+        "hint": "Danh sách nút lấy từ <b>bảng chuyển trạng thái của domain</b> ⇒ không có nút nào dẫn tới lỗi <code>eCommerce:Order:0001</code>. Bước <b>Đã xác nhận</b> chốt giữ chỗ (xuất kho); bước <b>Đã hoàn</b> nhập lại kho.",
+        "cancel": "Huỷ đơn…",
+        "cancelPanelTitle": "Huỷ đơn",
+        "cancelBy": "Ai huỷ",
+        "cancelReason": "Lý do (24 lý do Nhanh)",
+        "cancelNone": "— không nêu —",
+        "cancelNote": "Ghi chú (tuỳ chọn)",
+        "cancelConfirm": "Xác nhận huỷ",
+        "cancelDismiss": "Thôi",
+        "cancelHint": "Huỷ sẽ <b>nhả giữ chỗ ngay</b> (hàng bán được cho người khác) và ghi <b>2 dòng lịch sử</b>: ai huỷ + đơn đóng.",
+        "cancelling": "Đang huỷ…",
+        "cancelled": "Đơn đã huỷ — trạng thái <b>hấp thụ</b>: không chuyển tiếp được. Muốn bán lại phải tạo đơn mới.",
+        "cannotCancel": "Hàng đã rời kho ⇒ <b>không huỷ được</b>: phải TRẢ HÀNG (chứng từ nhập), không xoá bút toán sổ cái.",
+        "stockChot": "Đã chốt {count} lượt giữ chỗ (xuất kho).",
+        "stockHoan": "Đã nhập lại kho {count} dòng hàng hoàn.",
+        "done": "Đã chuyển sang \"{status}\".{stock}",
+        "bffError": "Không gọi được BFF (/api/proxy). Kiểm tra Next đang chạy.",
+        "codeLabel": "mã:",
+        "reasonConfirmed": "Xác nhận đơn — chốt giữ chỗ và xuất kho.",
+        "reasonReturned": "Nhận hàng hoàn — nhập lại kho."
+      },
       "enums": {
         "type": {
           "1": "Giao hàng tận nhà",
@@ -1375,6 +1464,41 @@
           "3": "Hoàn một phần",
           "4": "Đã hoàn tiền",
           "5": "Thanh toán lỗi"
+        },
+        "return": {
+          "0": "Không trả",
+          "1": "Yêu cầu trả",
+          "2": "Đã duyệt trả",
+          "3": "Từ chối trả",
+          "4": "Đã trả",
+          "5": "Đã huỷ",
+          "6": "Trả một phần"
+        },
+        "reason": {
+          "1": "Đặt nhầm",
+          "2": "Phí ship cao",
+          "3": "Không muốn chuyển khoản",
+          "4": "Đơn trùng",
+          "5": "Không gọi được khách",
+          "6": "Hết hàng",
+          "8": "Chờ chuyển khoản",
+          "9": "Khách không thích",
+          "10": "Không hài lòng NV vận chuyển",
+          "11": "Giao chậm",
+          "12": "Đã mua tại cửa hàng",
+          "14": "Sai địa chỉ",
+          "16": "Không muốn mua nữa",
+          "18": "Lý do khác",
+          "19": "Không liên hệ được người gửi",
+          "20": "Người gửi không bán online/ngoại tỉnh",
+          "22": "Không bàn giao cho HVC",
+          "23": "HVC lấy hàng muộn",
+          "24": "Sai địa chỉ kho lấy",
+          "25": "HVC làm mất hàng",
+          "26": "Người gửi tự vận chuyển",
+          "29": "Người gửi không xử lý đơn",
+          "30": "Sai giá",
+          "35": "Khách đi vắng"
         }
       }
     }

@@ -1319,6 +1319,95 @@
           "next": "Next"
         }
       },
+      "detail": {
+        "tabsNav": "Order details tabs",
+        "title": "Order details",
+        "back": "← Orders",
+        "backToList": "Back to list",
+        "tabInfo": "Info",
+        "tabLines": "Items ({count})",
+        "tabHistory": "Timeline",
+        "notFound": "Could not open the order",
+        "notFoundHint": "Check that the order exists and that you have the eCommerce.Orders permission.",
+        "linesEmpty": "The order has no lines.",
+        "historyEmpty": "No status changes yet — a new order has no timeline.",
+        "createdAt": "created {date}",
+        "grandTotalLabel": "Goods total",
+        "cod": "COD {amount}",
+        "lastStep": "The order is at its final step — only RETURN (if the customer returns) or close the file remain.",
+        "weightGram": "{value} g",
+        "externalOrderId": " · marketplace #{id}",
+        "fields": {
+          "status": "Fulfillment status",
+          "label": "Display label",
+          "payment": "Payment",
+          "return": "Return",
+          "channel": "Channel",
+          "warehouse": "Source warehouse",
+          "carrier": "Carrier",
+          "tracking": "Tracking number",
+          "weight": "Weight",
+          "reason": "Reason",
+          "subtotal": "Subtotal",
+          "discount": "Discount",
+          "vat": "VAT",
+          "shipping": "Shipping",
+          "shippingCustomer": "Shipping quoted",
+          "shippingActual": "Shipping actual",
+          "note": "Note",
+          "records": "records: fulfillment {f} · payment {p} · reconciliation {r} · closure {c} · row {row}"
+        },
+        "lines": {
+          "caption": "Order lines",
+          "product": "Product {id}",
+          "error": "Could not display the order lines.",
+          "columns": {
+            "sku": "SKU",
+            "quantity": "Qty",
+            "returned": "Returned",
+            "unitPrice": "Unit price",
+            "discount": "Discount",
+            "vat": "VAT",
+            "lineTotal": "Line total"
+          }
+        },
+        "timeline": {
+          "loadMore": "Load more",
+          "error": "Could not load the timeline.",
+          "tone": {
+            "info": "Info",
+            "success": "Success",
+            "warning": "Warning",
+            "danger": "Error"
+          }
+        }
+      },
+      "actions": {
+        "title": "Process order",
+        "version": "fulfillment record: {version}",
+        "noStep": "No further transitions from the current status (lifecycle finished).",
+        "transitioning": "Transitioning…",
+        "hint": "The buttons come from the domain <b>transition table</b> ⇒ no button leads to error <code>eCommerce:Order:0001</code>. <b>Confirmed</b> reserves stock (stock out); <b>Returned</b> puts stock back.",
+        "cancel": "Cancel order…",
+        "cancelPanelTitle": "Cancel order",
+        "cancelBy": "Cancelled by",
+        "cancelReason": "Reason (24 Nhanh reasons)",
+        "cancelNone": "— none —",
+        "cancelNote": "Note (optional)",
+        "cancelConfirm": "Confirm cancellation",
+        "cancelDismiss": "Dismiss",
+        "cancelHint": "Cancelling <b>releases the reservation immediately</b> (the goods become sellable) and writes <b>2 history rows</b>: who cancelled + order closed.",
+        "cancelling": "Cancelling…",
+        "cancelled": "The order is cancelled — a <b>terminal</b> status: no further transitions. To sell again, create a new order.",
+        "cannotCancel": "Goods have left the warehouse ⇒ <b>cannot cancel</b>: use RETURN (a stock-in document), do not delete ledger entries.",
+        "stockChot": "Reserved {count} holds (stock out).",
+        "stockHoan": "Returned {count} lines to stock.",
+        "done": "Moved to \"{status}\".{stock}",
+        "bffError": "Could not reach the BFF (/api/proxy). Check that Next is running.",
+        "codeLabel": "code:",
+        "reasonConfirmed": "Confirm the order — reserve stock and ship.",
+        "reasonReturned": "Receive the return — put stock back."
+      },
       "enums": {
         "type": {
           "1": "Home delivery",
@@ -1375,6 +1464,41 @@
           "3": "Partially refunded",
           "4": "Refunded",
           "5": "Payment failed"
+        },
+        "return": {
+          "0": "Not returned",
+          "1": "Return requested",
+          "2": "Return approved",
+          "3": "Return rejected",
+          "4": "Returned",
+          "5": "Cancelled",
+          "6": "Partially returned"
+        },
+        "reason": {
+          "1": "Ordered by mistake",
+          "2": "High shipping fee",
+          "3": "Does not want to transfer",
+          "4": "Duplicate order",
+          "5": "Cannot reach customer",
+          "6": "Out of stock",
+          "8": "Awaiting transfer",
+          "9": "Customer dislikes it",
+          "10": "Unhappy with carrier",
+          "11": "Late delivery",
+          "12": "Bought in store",
+          "14": "Wrong address",
+          "16": "No longer wants to buy",
+          "18": "Other reason",
+          "19": "Cannot reach sender",
+          "20": "Sender does not sell online/outside province",
+          "22": "Carrier refused handover",
+          "23": "Carrier picked up late",
+          "24": "Wrong pickup warehouse address",
+          "25": "Carrier lost goods",
+          "26": "Sender self-delivers",
+          "29": "Sender did not process the order",
+          "30": "Wrong price",
+          "35": "Customer away"
         }
       }
     }
