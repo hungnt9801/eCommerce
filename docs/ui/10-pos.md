@@ -202,7 +202,9 @@ Mỗi BR kiểm được bằng **lệnh chạy** hoặc **một thao tác cụ 
   34 compact** theo `D-354`; `packages/ui/src/primitives/Tabs/Tabs.tsx:10-66`,
   Radix giữ `role=tab`, `aria-selected`, `aria-controls`, `←/→/Home/End`); tab hiện tại `aria-selected=true`; nút đóng là
   `IconButton` **riêng** (không lồng trong trigger) có `aria-label="Đóng tab HĐ {n}"`; `data-pos-tab` + `data-pos-tab-active`
-  đặt trên **trigger**. `TabsContent` chỉ render panel đang chọn (giữ nội dung tab khác trong state, không unmount dữ liệu).
+  đặt trên **trigger**. Mỗi `TabsTrigger` có `TabsContent` panel **rỗng** `forceMount className="hidden"` để `aria-controls`
+  trỏ tới phần tử có thật; nội dung thật của **mọi** tab vẫn nằm trong state/không unmount dữ liệu; **không** đưa nội dung
+  thật vào `TabsContent`.
   Kiểm: axe 0; Vitest `getByRole("tab")` + `ArrowRight` đổi tab; `rg -n 'role="tab"' apps/admin-web/components/pos` = 0
   (không tự khai). **Chỉ ở `U50-3`.**
 - **BR-16 (A-05 — ô giỏ có nhãn).** `EditableGrid` với `labels.cell(cột, dòng)` (`EditableGrid.tsx:196`), `rowLabel` = tên SP
@@ -339,7 +341,7 @@ cuộn** ở 1280×800 (`D-388`; 52px là hằng hình học, không thêm token
 | Phần | Hiện tại (`list/page.tsx`) | Đích |
 |---|---|---|
 | Header | `:88-102` `h1` "Hoá đơn bán lẻ" + `{n} hoá đơn` + 2 link | `PageHeader` (description = tổng) + `Button` secondary |
-| Lọc | `:105-135` form GET 3 ô + `Lọc` | `FilterBar` adapter (GET `q,warehouseId,status`; giữ `from/to/page` ẩn) — **không** menu lưu bộ lọc |
+| Lọc | `:105-135` form GET 3 ô + `Lọc` | **Form GET mỏng** (`Card` + `FormField` + `Input`/`<select>` + `Button`), `method="get"` + `action=/{business}/pos/bill/list`, đúng **3 ô** `q`/`warehouseId`/`status` (giữ `from`/`to` ẩn, `page` về 1) — **không** dùng `FilterBar` (nó luôn render menu "lưu bộ lọc" `FilterBar.tsx:320-322,370-382` và `onSubmit` luôn `preventDefault` `:239-242` ⇒ trái "GET round-trip + không menu lưu") |
 | Bảng | `:143-233` 12 cột, `text-[12px]`, tiền `tabular`, icon thanh toán | `DataTable` (wrapper client nếu cần) + `Badge` trạng thái; nhãn cột 13px; **giữ cột + icon** |
 | Rỗng/lỗi | `:137-141,162-168` | `ErrorState` + mã (`eCommerce.Pos`) / `EmptyState` "Chưa có hoá đơn nào khớp bộ lọc" |
 | Thao tác | `In` (link tab mới) + `VoidBillButton` | `Link` + `Button` ghost mở `AlertDialog` (BR-17) |
@@ -486,6 +488,8 @@ trong cùng tệp nếu cần tên — **không** thêm hook/tệp thứ 8); **b
 |---|---|---|
 | `common.pos.title` | Bán lẻ tại quầy | In-store checkout |
 | `common.pos.counter` | Quầy: <b>{warehouse}</b> | Counter: <b>{warehouse}</b> |
+| `common.pos.loading` | Đang mở quầy… | Opening counter… |
+| `common.pos.currency` | đ | ₫ |
 | `common.pos.session.line` | Ca <b>{number}</b> · mở {openingCash} đ · {billCount} hoá đơn | Session <b>{number}</b> · opened {openingCash} đ · {billCount} invoices |
 | `common.pos.session.none` | CHƯA MỞ CA | NO SESSION |
 | `common.pos.sync` | Đồng bộ {count} hoá đơn chờ | Sync {count} pending invoices |
@@ -495,6 +499,7 @@ trong cùng tệp nếu cần tên — **không** thêm hook/tệp thứ 8); **b
 | `common.pos.link.return` | Trả hàng | Return |
 | `common.pos.billsSaved` | Đã lưu hoá đơn {number} | Saved invoice {number} |
 | `common.pos.billsSavedAgain` | Hoá đơn {number} ĐÃ được lưu trước đó (gửi lại) — không tạo hoá đơn thứ hai. | Invoice {number} was already saved (retry) — no duplicate created. |
+| `common.pos.billNumberUnknown` | (không có số) | (no number) |
 
 **Ca thu ngân**
 
@@ -546,6 +551,23 @@ trong cùng tệp nếu cần tên — **không** thêm hook/tệp thứ 8); **b
 | `common.pos.cart.delete` | Xoá {sku} | Delete {sku} |
 | `common.pos.shortcuts.hint` | <b>F1</b> hoá đơn mới · <b>F3</b> tìm SP · <b>F4</b> khách hàng · <b>F6</b> chiết khấu tổng · <b>F8</b> tiền mặt · <b>F9</b> lưu · <b>F10</b> lưu + in. Quét 2 lần = SL 2. | <b>F1</b> new bill · <b>F3</b> find product · <b>F4</b> customer · <b>F6</b> bill discount · <b>F8</b> cash · <b>F9</b> save · <b>F10</b> save + print. Scan twice = qty 2. |
 
+**Lưới giỏ — nhãn `EditableGrid` (`cart.grid.*`, đủ 12 khoá)**
+
+| Khoá | `vi` | `en` |
+|---|---|---|
+| `common.pos.cart.grid.caption` | Các dòng hàng trong giỏ | Cart item lines |
+| `common.pos.cart.grid.rowNumber` | Dòng | Row |
+| `common.pos.cart.grid.actions` | Thao tác | Actions |
+| `common.pos.cart.grid.addRow` | + Thêm dòng | + Add row |
+| `common.pos.cart.grid.deleteRow` | Xoá dòng {row} | Delete row {row} |
+| `common.pos.cart.grid.cell` | {column} dòng {row} | {column} row {row} |
+| `common.pos.cart.grid.cellInvalid` | Giá trị không hợp lệ | Invalid value |
+| `common.pos.cart.grid.totalRow` | Tổng | Total |
+| `common.pos.cart.grid.minRowsHint` | Cần ít nhất {min} dòng | At least {min} row required |
+| `common.pos.cart.grid.loading` | Đang tải… | Loading… |
+| `common.pos.cart.grid.error` | Không tải được dòng hàng | Could not load the cart lines |
+| `common.pos.cart.grid.retry` | Thử lại | Retry |
+
 **Khách + thanh toán**
 
 | Khoá | `vi` | `en` |
@@ -596,6 +618,7 @@ trong cùng tệp nếu cần tên — **không** thêm hook/tệp thứ 8); **b
 |---|---|---|
 | `common.pos.offline.saved` | MẤT MẠNG — hoá đơn đã lưu trên MÁY và xếp hàng đồng bộ. Bấm “Đồng bộ” khi có mạng (không tạo trùng). | OFFLINE — the invoice is saved locally and queued. Press “Sync” when online (no duplicates). |
 | `common.pos.offline.writeFailed` | KHÔNG lưu được vào IndexedDB ⇒ hoá đơn CHƯA được ghi ở đâu cả. Báo quản lý NGAY. | Could not write IndexedDB ⇒ the invoice is saved nowhere. Tell a manager NOW. |
+| `common.pos.offline.tabsWriteFailed` | Không ghi được IndexedDB ⇒ tab có thể mất khi F5. | Could not write IndexedDB ⇒ open tabs may be lost on F5. |
 | `common.pos.offline.idbUnavailable` | Không đọc được IndexedDB ⇒ tab hoá đơn KHÔNG được lưu trên máy. | Could not read IndexedDB ⇒ bills are not persisted locally. |
 | `common.pos.offline.none` | Không có hoá đơn nào đang chờ đồng bộ. | No invoices waiting to sync. |
 | `common.pos.offline.done` | Đồng bộ xong: {ok} thành công · {fail} còn chờ (mất mạng lại). | Sync done: {ok} succeeded · {fail} still pending. |
@@ -611,21 +634,62 @@ trong cùng tệp nếu cần tên — **không** thêm hook/tệp thứ 8); **b
 | `common.pos.list.status` | Trạng thái | Status |
 | `common.pos.list.empty` | Chưa có hoá đơn nào khớp bộ lọc. | No invoices match the filters. |
 | `common.pos.list.error` | {message} — kiểm tra quyền <code>eCommerce.Pos</code>. | {message} — check the <code>eCommerce.Pos</code> permission. |
+| `common.pos.list.all` | Tất cả | All |
+| `common.pos.list.filter` | Lọc | Filter |
+| `common.pos.list.print` | In | Print |
+| `common.pos.list.viewPos` | Bán hàng (POS) | Sell (POS) |
+| `common.pos.list.page` | Trang {page} / {total} | Page {page} / {total} |
+| `common.pos.list.prev` | ← Trước | ← Previous |
+| `common.pos.list.next` | Sau → | Next → |
+| `common.pos.list.range` | {from}–{to} / {total} | {from}–{to} / {total} |
+| `common.pos.list.pageSize` | Số dòng | Rows per page |
+| `common.pos.list.tableError` | Không tải được danh sách hoá đơn. | Could not load invoices. |
+| `common.pos.list.columns.number` | Số HĐ | Number |
+| `common.pos.list.columns.time` | Thời gian | Time |
+| `common.pos.list.columns.warehouse` | Kho | Warehouse |
+| `common.pos.list.columns.products` | Sản phẩm | Products |
+| `common.pos.list.columns.subtotal` | Tiền hàng | Subtotal |
+| `common.pos.list.columns.discount` | Chiết khấu | Discount |
+| `common.pos.list.columns.total` | Phải trả | Amount due |
+| `common.pos.list.columns.paid` | Đã thu | Paid |
+| `common.pos.list.columns.debt` | Còn nợ | Outstanding |
+| `common.pos.list.columns.payment` | Thanh toán | Payment |
+| `common.pos.list.columns.status` | Trạng thái | Status |
+| `common.pos.list.columns.actions` | Thao tác | Actions |
 | `common.pos.list.void` | Huỷ | Void |
 | `common.pos.void.title` | Huỷ hoá đơn {number} | Void invoice {number} |
+| `common.pos.void.description` | Huỷ hoá đơn sẽ đảo tồn kho và đảo doanh thu. Thao tác không quay ngược được. | Voiding an invoice reverses stock and revenue. This cannot be undone. |
 | `common.pos.void.reason` | Lý do huỷ (bắt buộc) | Void reason (required) |
+| `common.pos.void.reasonNeeded` | Huỷ hoá đơn phải nêu LÝ DO. | A void reason is required. |
 | `common.pos.void.confirm` | Xác nhận huỷ | Confirm void |
 | `common.pos.void.dismiss` | Thôi | Dismiss |
 | `common.pos.void.done` | Đang huỷ… | Voiding… |
+| `common.pos.void.networkError` | Không gọi được API (mất mạng?). | Could not reach the API (offline?). |
 | `common.pos.void.locked` | đã huỷ / ca đã kết | voided / session closed |
 | `common.pos.return.title` | Trả hàng | Returns |
+| `common.pos.return.breadcrumbSell` | Bán hàng | Sell |
 | `common.pos.return.find` | Tìm hoá đơn gốc (số hoá đơn) | Find the original invoice |
 | `common.pos.return.search` | Tìm | Find |
 | `common.pos.return.pick` | Chọn hoá đơn ({count}) | Choose invoice ({count}) |
+| `common.pos.return.selectPlaceholder` | — chọn — | — select — |
 | `common.pos.return.notFound` | Không thấy hoá đơn nào khớp số hoá đơn. | No invoice matches that number. |
+| `common.pos.return.findError` | Tìm hoá đơn lỗi {code}: {message} | Find invoice failed {code}: {message} |
+| `common.pos.return.openError` | Mở hoá đơn lỗi {code}: {message} | Open invoice failed {code}: {message} |
+| `common.pos.return.network` | Không gọi được API (mất mạng?). | Could not reach the API (offline?). |
+| `common.pos.return.noLines` | Chưa chọn dòng nào để trả (SL > 0). | No return lines selected (qty > 0). |
+| `common.pos.return.saveError` | Tạo phiếu trả lỗi {code}: {message} | Create return failed {code}: {message} |
 | `common.pos.return.fee` | Phí trả hàng | Return fee |
 | `common.pos.return.refundMethod` | Phương thức hoàn tiền | Refund method |
 | `common.pos.return.note` | Ghi chú | Note |
+| `common.pos.return.notePlaceholder` | Lý do trả / tình trạng hàng… | Return reason / item condition… |
+| `common.pos.return.summary.invoice` | Hoá đơn | Invoice |
+| `common.pos.return.columns.product` | Sản phẩm | Product |
+| `common.pos.return.columns.purchased` | Đã mua | Purchased |
+| `common.pos.return.columns.returned` | Đã trả | Returned |
+| `common.pos.return.columns.returnable` | Trả được | Returnable |
+| `common.pos.return.columns.unitPrice` | Đơn giá | Unit price |
+| `common.pos.return.columns.quantity` | SL trả | Return qty |
+| `common.pos.return.columns.amount` | Tiền trả | Return amount |
 | `common.pos.return.goods` | Tiền hàng trả | Returned goods |
 | `common.pos.return.debtFirst` | Trừ công nợ TRƯỚC | Deduct debt first |
 | `common.pos.return.refund` | Hoàn tiền khách | Refund to customer |
@@ -746,11 +810,13 @@ Dùng cho **giỏ POS** và **dòng trả**:
 | Prop | Kiểu | Mặc định | Lý do |
 |---|---|---|---|
 | `rowProps?` | `(row: Row, rowNumber: number) => React.HTMLAttributes<HTMLTableRowElement> & Record<string, string \| number \| undefined>` | — | gắn `data-pos-dong={sku}` (và `className` nếu cần) lên **mọi** `<tr>` dữ liệu; `rowNumber` **1-based**; **không** gắn `<tfoot>`; hiện `:411` chỉ có `key`/`className` |
-| `showRowNumber?` | `boolean` | `true` | giỏ POS không có cột STT như Nhanh; `false` ⇒ bỏ **cả** `<th>` STT và `<td>` số dòng; số dòng trong `rowProps` **không** đổi |
+| `showRowNumber?` | `boolean` | `true` | giỏ POS không có cột STT như Nhanh; `false` ⇒ bỏ **cả** `<th>` STT, `<td>` số dòng **và ô nhãn trong `tfoot`** (giữ ô đó thì `tfoot` thừa 1 ô ⇒ lệch cột); số dòng trong `rowProps` **không** đổi; mặc định `true` giữ nguyên 100% |
 
 - Test bắt buộc: mặc định render **y hệt** hiện tại (ảnh story `Default`/`ReadOnly`/`Invalid` cũ **0 px**); `showRowNumber={false}`
   bỏ đúng 1 cột; `rowProps` gắn thuộc tính (kể cả `className`) lên mọi `<tr>` dữ liệu, không lên `tfoot`; caller dùng
   `data-pos-dong` **không** cần `as`.
+- **Bất biến:** khi `showRowNumber={false}`, **số ô mỗi hàng `header`/`body`/`tfoot` bằng nhau** — bỏ ô nhãn `tfoot`
+  **cùng lúc** với `<th>`/`<td>`; không thêm prop thứ 3 (`D-390` giữ nguyên).
 - **Giỏ rỗng:** `EditableGrid` **không** có `emptyMessage`/`labels.empty` (`D-390`: không thêm prop thứ 3) ⇒ **app** render câu
   "Chưa có món nào…" **cạnh** grid khi `rows.length === 0` (BR-21, giữ `02-dong.spec.ts:37`).
 - **Không** hỗ trợ (hiện tại): virtual hoá > 200 dòng; `role="grid"`; tính tổng/VAT/chiết khấu; nhãn cột tự sinh;
@@ -768,7 +834,8 @@ Dùng cho **giỏ POS** và **dòng trả**:
 | `AlertDialog` | huỷ hoá đơn | focus trap, Esc, trả focus (vá A-07) |
 | `Badge` | trạng thái ca/HĐ | tone token |
 | `EmptyState` / `ErrorState` | DS, trả hàng | `ErrorState` cấp trang không `onRetry`; dùng `<Link>` sibling |
-| `DataTable` / `Pagination` / `FilterBar` | `pos/bill/list` | `Pagination` `pageSize=30`, `pageSizeOptions=[30]` |
+| `DataTable` / `Pagination` | `pos/bill/list` | Bảng + phân trang: `Pagination` `pageSize=30`, `pageSizeOptions=[30]` |
+| Form GET mỏng (`Card` + `FormField` + `Input`/`<select>` + `Button`) | lọc `pos/bill/list` | `method="get"` + `action` route, 3 ô `q`/`warehouseId`/`status`, `from`/`to` ẩn; **không** `FilterBar` (luôn có menu lưu bộ lọc + `preventDefault`; xem §3.3) |
 | `DescriptionList` | tóm tắt HĐ trả | `columns={3}` (kiểu chỉ 1/2/3; 4 mục tự xuống dòng) |
 | `Breadcrumb` | `pos/return` | 2 mục |
 | `Combobox` (nếu có) | tìm SP/HĐ | `Combobox` phải phát `role=listbox/option` (A-12) |
@@ -795,7 +862,7 @@ Dùng cho **giỏ POS** và **dòng trả**:
 | # | Slug (`apps/admin-web/e2e/visual/__screenshots__/`) | Route | Lý do |
 |---|---|---|---|
 | 1 | `12-pos-bill.png` | `pos/bill` | `Tabs` ngữ nghĩa (A-02) **cao 38 comfortable** (`D-389`; rebaseline **đúng 1 lần**), `EditableGrid` giỏ + nhãn ô (A-05), `ToggleGroup` chế độ quét, `Kbd`, `Card` bóng, nút primary, nhãn thanh toán (A-03), rail 340 giữ |
-| 2 | `13-pos-bill-list.png` | `pos/bill/list` | `PageHeader`/`FilterBar`/`DataTable`/`Pagination`, nhãn cột 13px, `Badge` trạng thái, dialog huỷ thay prompt (A-07) |
+| 2 | `13-pos-bill-list.png` | `pos/bill/list` | `PageHeader`/form GET mỏng (`q,warehouseId,status`)/`DataTable`/`Pagination`, nhãn cột 13px, `Badge` trạng thái, dialog huỷ thay prompt (A-07) |
 | 3 | `14-pos-return.png` | `pos/return` | `Breadcrumb` + `FormField` + `DescriptionList` + `EditableGrid` dòng trả + `Alert` + `Card` bóng |
 
 **0 px (không được đổi):** 24 ảnh route còn lại của bộ 27 (`02`–`11`, `15`–`28`, `en-*`) — đặc biệt `15-print-bill.png`

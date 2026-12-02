@@ -1565,18 +1565,18 @@ CSS. Không đo số lần render ở `U50-2` (không có harness) — nếu `U5
 | `Templates/POS` | **T2 pattern** | `packages/ui/src/templates/` + story `stories/Templates/POS.stories.tsx` | **0** `fetch`, **0** `indexedDB`, **0** `next-intl`/`next/link`, **0** hex; nhận `state/mode/narrow/invoices/rows/totals/labels` (10-pos §6.1); dữ liệu giả tất định |
 | `EditableGrid` (+2 prop) | **T2** | `packages/ui/src/patterns/EditableGrid/` | Additive; mặc định **y hệt** hiện tại |
 
-**Xác nhận `EditableGrid` chưa có 2 prop (đo 03/12/2026):** `EditableGridProps` (`EditableGrid.tsx:90-113`) **không** có
-`rowProps`/`showRowNumber`; `<TableRow>` chỉ nhận `key` + `className` (`:411`); cột STT `<TableHead>` cứng (`:384-386`) và ô số
-cứng (`:412-414`). `TableRow` forward `...rest` xuống `<tr>` (`primitives/Table/Table.tsx:117-130`) ⇒ cơ chế gắn `data-*` **đã có**,
-chỉ thiếu cửa prop.
+**Trạng thái sau `U50-3` (đối chiếu code đã dựng):** `EditableGridProps` (`EditableGrid.tsx:90-125`) có **đúng 2** prop additive
+`rowProps` (`:110-114`) và `showRowNumber` (`:116`); `showRowNumber` điều khiển `<TableHead>` STT (`:399-403`), `<td>` số dòng
+(`:440-444`) **và** ô nhãn `tfoot` (`:526-530`). `<TableRow>` dữ liệu spread `...rowRest` xuống `<tr>` (`:432-439`); `TableRow`
+forward `...rest` xuống `<tr>` (`primitives/Table/Table.tsx:117-130`).
 
 **Hợp đồng chốt cho `U50-3` (vẫn là **thêm**, không đổi mặc định):**
 
 | Prop | Kiểu chốt | Mặc định | Luật |
 |---|---|---|---|
 | `rowProps?` | `(row: Row, rowNumber: number) => React.HTMLAttributes<HTMLTableRowElement> & Record<string, string \| number \| undefined>` | — | Gắn lên **mọi** `<tr>` dữ liệu, **không** lên `<tfoot>`; `rowNumber` 1-based. **Lưu ý kiểu:** `HTMLAttributes` của React **không** khai `data-*`; dùng đúng chữ ký 10-pos §1.2 sẽ buộc caller `as` — mở rộng bằng `Record<string, …>` giữ được `data-pos-dong` mà không cần cast (xem §17.7 #4) |
-| `showRowNumber?` | `boolean` | `true` | `false` ⇒ bỏ **cả** `<TableHead>` STT và `<td>` số dòng; số dòng còn lại (dùng cho `rowProps`) **không** đổi (vẫn `rowIndex + 1`) |
-| Ảnh story cũ | — | — | Mặc định không truyền ⇒ DOM **y hệt** ⇒ `story-*` của `EditableGrid` **0 px**; test mới phải khẳng định "mặc định render y hệt" |
+| `showRowNumber?` | `boolean` | `true` | `false` ⇒ bỏ **cả** `<TableHead>` STT (`:399-403`), `<td>` số dòng (`:440-444`) **và ô nhãn `tfoot`** (`:526-530`); **bất biến: số ô mỗi hàng header/body/tfoot bằng nhau** (giữ ô `tfoot` là thừa 1 ô ⇒ lệch cột); số dòng còn lại (dùng cho `rowProps`) **không** đổi (vẫn `rowIndex + 1`) |
+| Ảnh story cũ | — | — | Mặc định không truyền (hoặc `showRowNumber={true}`) ⇒ DOM **y hệt**, giữ nguyên 100% ⇒ `story-*` của `EditableGrid` **0 px**; test mới phải khẳng định "mặc định render y hệt" |
 
 **`D-390` xác nhận đúng hợp đồng trên và chặn prop thứ 3.** Chỉ **2** prop additive; **không** thêm `max`/`step`/`emptyMessage`.
 Hệ quả cho `U50-3`: (i) `ReturnForm` kẹp `toiDa` trong `onChange`/`invalid` (không cần `max`); (ii) **giỏ rỗng do app render**
