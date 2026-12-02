@@ -152,6 +152,12 @@ export function PaymentPanel({
               setChuKhach(e.target.value);
               capNhat(tab.clientBillId, (t0) => ({ ...t0, customerId: null, customerName: null }));
             }}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                e.preventDefault();
+                setKhachTim([]);
+              }
+            }}
           />
         </Label>
 
@@ -340,6 +346,7 @@ export function PaymentPanel({
           className="w-full"
           placeholder={t("payment.cashInput")}
           aria-label={t("payment.cashInput")}
+          aria-keyshortcuts="F8"
           type="number"
           min={0}
           onKeyDown={(e) => {
@@ -363,6 +370,7 @@ export function PaymentPanel({
             variant="primary"
             className="flex-1"
             title="F9"
+            aria-keyshortcuts="F9 Control+Enter"
             loading={dangLuu}
             disabled={dangLuu}
             onClick={() => onSave(false)}
@@ -374,6 +382,7 @@ export function PaymentPanel({
             variant="secondary"
             className="flex-1"
             title="F10"
+            aria-keyshortcuts="F10 Control+Shift+Enter"
             loading={dangLuu}
             disabled={dangLuu}
             onClick={() => onSave(true)}

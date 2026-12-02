@@ -102,11 +102,11 @@ export function CartPanel({
   return (
     <>
       {tab.lines.length === 0 && (
-        <p className="px-3 py-6 text-center text-[12px] text-[var(--text-muted)]">{t("cart.empty")}</p>
+        <p className="px-3 py-6 text-center text-[12px] text-[var(--text-muted-strong)]">{t("cart.empty")}</p>
       )}
 
       {coCkBill && (
-        <p className="px-3 pb-2 text-[11px] text-[var(--text-muted)]">{t("discount.billLocked")}</p>
+        <p className="px-3 pb-2 text-[11px] text-[var(--text-muted-strong)]">{t("discount.billLocked")}</p>
       )}
 
       <EditableGrid<DongDraft>

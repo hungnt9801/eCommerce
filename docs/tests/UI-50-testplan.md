@@ -25,8 +25,8 @@
 
 ## 1. Phủ BR
 
-- **Tổng BR: 24** · có ≥ 1 ca trong testplan: **24** · 🟢 đo đạt: **7** (BR-01, BR-03, BR-04, BR-10, BR-11, BR-12, BR-22) ·
-  🔴 đo KHÔNG đạt: **0** · 🟡 còn điểm ảnh/axe/DB: **17** (BR-23 giữ 🟡 vì #18/#27 DB drift).
+- **Tổng BR: 24** · có ≥ 1 ca trong testplan: **24** · 🟢 đo đạt: **9** (BR-01, 03, 04, 10, 11, 12, 15, 20, 22) ·
+  🔴 đo KHÔNG đạt: **0** · 🟡 còn điểm ảnh/axe/DB: **15** (BR-23 giữ 🟡 vì #18/#27 DB drift).
 - **Lưu ý `D-334`:** `check-agent-artifact.ps1 -Kind testplan -Srs docs/ui/10-pos.md` **đỏ** vì SRS đánh BR
   kiểu `- **BR-01 (Phạm vi).**` nên regex `**BR-NN**` của checker không khớp (UI-49 cũng đỏ y vậy). Bù bằng
   bằng chứng tay: 24 nhãn BR trong tệp này (xem §3). **Không** giả exit 0.
@@ -48,12 +48,12 @@
 | **BR-12** (đa phương thức + ghi công nợ) | `BR-12` **1 ca**: `tinhTam` thật — thừa 470.000/nợ 0 và thừa 0/nợ 20.000 (loại trừ) · `conNo ⇒ FormField hạn thanh toán` · `payments[]` thêm dòng. Ca `tinhTam` cũ: `test/pos.test.ts` 6 ca (giữ nguyên) | Vitest hành vi | 🟢 |
 | **BR-13** (CK chỉ 1 trong 2) | `BR-13` **1 ca**: `coCkDong = lines.some(discountAmount>0)` ⇒ `disabled={coCkDong}` + `discount.lineLocked`; `coCkBill = discountAmount>0` ⇒ `readOnly: coCkBill` + `discount.billLocked`. **Playwright nhập cả hai ⇒ lượt 2** | Vitest tĩnh + lượt 2 | 🟡 |
 | **BR-14** (offline outbox idempotent) | `BR-14` **1 ca**: `dayVaoOutbox`/`xoaOutbox`, nhánh `status>=500`, `Idempotency-Key = clientBillId`, `eCommerce:Pos:0026` ⇒ xoá. **Playwright offline ⇒ badge `Đồng bộ 1` ⇒ lượt 2** | Vitest tĩnh + lượt 2 | 🟡 |
-| **BR-15** (A-02 — tab ngữ nghĩa `tab`) | `BR-15` **2 ca**: `Tabs/TabsList/TabsTrigger` + `forceMount className="hidden"` + `data-pos-tab(-active)` trên trigger + 0 `role="tab"` tự khai · **SSR**: 3 trigger `role="tab"`, mọi `aria-controls` trỏ tới `id` có thật, đúng 1 active. **ArrowRight/axe ⇒ lượt 2** | Vitest + SSR | 🟡 |
+| **BR-15** (A-02 — tab ngữ nghĩa `tab`) | `BR-15` **2 ca**: `Tabs/TabsList/TabsTrigger` + `forceMount className="hidden"` + `data-pos-tab(-active)` trên trigger + 0 `role="tab"` tự khai · **SSR**: 3 trigger `role="tab"`, mọi `aria-controls` trỏ tới `id` có thật, đúng 1 active. **Vòng 3:** axe route `12-pos-bill` = **0/0/0/0** (A-01 vá: `IconButton` ngoài `tablist`); `ArrowRight` có ca `Tabs.test.tsx` (a11y) | Vitest + SSR + axe | 🟢 |
 | **BR-16** (A-05 — ô giỏ có nhãn) | `BR-16` **1 ca**: `labels.cell(cột, dòng)`, `rowLabel`, `quantity/money`, `enterCreatesRow=false`, `minRows=0`, `rowProps data-pos-dong`, giỏ rỗng do app. Ca pattern thật (nhãn/`tfoot`/rowProps) ở `packages/ui/src/patterns/EditableGrid/EditableGrid.test.tsx` (đã có). **axe ⇒ lượt 2** | Vitest tĩnh + gói UI | 🟡 |
-| **BR-17** (A-03 + A-07 — nhãn thanh toán, dialog huỷ) | `BR-17` **1 ca**: `window.prompt` = **0**; `AlertDialog` + `Textarea` `aria-label` lý do + `role="alert"` + `if (dangGui) return` + ẩn khi `daHuy||caDaKet`; nhãn `payment.method/amount`, `htmlFor` chiết khấu. **Focus trap/Esc/trả focus ⇒ lượt 2** | Vitest tĩnh + lượt 2 | 🟡 |
+| **BR-17** (A-03 + A-07 — nhãn thanh toán, dialog huỷ) | `BR-17` **1 ca**: `window.prompt` = **0**; `AlertDialog` + `Textarea` `aria-label` lý do + `role="alert"` + `if (dangGui) return` + ẩn khi `daHuy||caDaKet`; nhãn `payment.method/amount`, `htmlFor` chiết khấu. **Vòng 3:** A-03 `aria-keyshortcuts` F8/F9/F10, A-04 `Escape` đóng gợi ý khách; **focus trap/Esc/trả focus** có ca `AlertDialog.test.tsx` (a11y), chưa có Playwright riêng | Vitest tĩnh + a11y | 🟡 |
 | **BR-18** (Esc/Tab/mũi tên/focus) | `BR-18` **1 ca**: `EditableGrid` Enter/ArrowUp/ArrowDown/Escape + **0** `role="grid"` (sau bỏ comment); ca bấm phím thật có ở `EditableGrid.test.tsx` (gói UI); `Tabs` dùng Radix (`activationMode`). **Ma trận phím Playwright ⇒ lượt 2/a11y** | Vitest tĩnh + gói UI | 🟡 |
 | **BR-19** (i18n) | `BR-19` **3 ca** (`D-394`): `vi = en` (**1661 = 1661**), 6 namespace, **180** khoá `common.pos.*` · **3 route** + 3 component + 7 khối qua `common.pos.*` · **0 ký tự Việt ngoài comment** trong 3 route + 3 component (không ngoại lệ) · `noWarehouse.title/hint/inventoryLink` + `list.networkError` có ở **cả** `vi` và `en`. `check:i18n`/`axe` ⇒ lượt 2 | Vitest tĩnh | 🟡 |
-| **BR-20** (token + AA, không hex) | `BR-20` **1 ca**: **0** hex/rgb trong 6 tệp phạm vi + 7 tệp terminal (sau bỏ comment). **`contrast` + axe sáng/tối ⇒ lượt 2/a11y** | Vitest tĩnh + lượt 2 | 🟡 |
+| **BR-20** (token + AA, không hex) | `BR-20` **1 ca**: **0** hex/rgb trong 6 tệp phạm vi + 7 tệp terminal (sau bỏ comment). **Vòng 3:** axe route `12/13/14` = **0/0/0/0**; A-02 đổi `--text-muted-strong` (7,06 trên `--surface-app`, đo ở `UI-50-a11y.md` §5) ⇒ hết 4 node `color-contrast`. `pnpm contrast` không chạy trong vai QA | Vitest + axe | 🟢 |
 | **BR-21** (ba trạng thái — X3) | `BR-21` **2 ca**: chưa kho (`Chưa có KHO…`) / chưa mở ca (`session.needTitle`) / giỏ rỗng / `tab.loi` + `loiHeThong` (`role="alert"`) / đang khôi phục · list `EmptyState` ≠ `ErrorState`, return notFound info + success `role="status"`. **axe/route ⇒ lượt 2** | Vitest tĩnh + lượt 2 | 🟡 |
 | **BR-22** (màn hẹp) | `BR-22` **1 ca** tĩnh (grid `grid-cols-1` mặc định → `xl:grid-cols-[…340px]`, 0 `Drawer`, story `Narrow`). **Đo 2c:** viewport 1024 `gridTemplateColumns = "728px"` = **1 cột**, `railDuoiMain = true` (D-395 `lg:`→`xl:`), `scrollWidth = clientWidth = 1024`, 0 Drawer ⇒ **đạt** | Vitest + Playwright đo | 🟢 |
 | **BR-23** (ảnh đúng §7) | `BR-23` **1 ca** tĩnh (§7.1 đúng 3 slug + §7.2 đúng 4 id) · **đo 2a:** 3 ảnh route `12/13/14` **đã cập nhật đúng + xanh**; 4 ảnh story mới xanh, story full **386 passed**; **22/24 ảnh route còn lại xanh**. ⚠️ **#18/#27 đỏ do mask-bbox DB drift** (không thuộc UI-50, không update) ⇒ chưa claim 24/24; chờ DB tất định `D-361`/`D-370` | Vitest tĩnh + visual thật | 🟡 |
@@ -61,17 +61,18 @@
 
 ## 2. Số ca theo tầng (K-06)
 
-| Tầng | Trước | Sau (đo `N174`: lượt 1 + 2a + 2b + 2c) | Ghi chú |
+| Tầng | Trước | Sau (đo `N174`: lượt 1 + 2a + 2b + 2c + vòng 3) | Ghi chú |
 |---|---|---|---|
 | Domain / Application / API `200·401·403` | 0 | 0 | không áp dụng (UI thuần, 0 endpoint/DTO/migration) |
 | **Vitest admin-web** | **121** (9 tệp) | **162/162** (10 tệp), exit 0 | +41 ca `test/ui50-pos.test.ts` (thêm ca ShellChrome `fillViewport`) |
 | **Vitest `packages/ui`** | 890/890 (100 tệp, `N173`) | **D-395 thêm ca `AppShell`** (không chạy lại ở đây) | `AppShell.test.tsx` ds đã có ca `fillViewport` + axe |
-| **E2E Playwright** (8 luồng) | 8/8 (`N173`) | **7 passed / 1 failed** (lần chạy cuối) | ①②③④⑤⑦⑧ xanh (sửa selector D5); ⑥ flaky có sẵn — 1/3 lần 2c xanh |
-| **Visual route** (3 ảnh §7.1) | — | ✅ **12/13/14 xanh, KHÔNG update lại**; 63 passed / 2 failed | #18/#27 đỏ do DB drift (ngoài UI-50, không update) |
-| **Story visual** (4 ảnh §7.2) | — | ✅ `-g templates-pos` **8 passed** (4 ảnh + 4 axe) | ảnh không đổi; full 386/386 đo 2a |
-| **Axe** (story 2 theme) | — | ✅ 4 story POS serious/critical **0** | chạy kèm `-g templates-pos` |
+| **E2E Playwright** (8 luồng) | 8/8 (`N173`) | **7 passed / 1 failed** (vòng 3) | ①②③④⑤⑦⑧ xanh; ⑥ flaky có sẵn (badge) |
+| **Visual route** (3 ảnh §7.1) | — | ✅ **12/13/14 xanh, KHÔNG update**; 63 passed / 2 failed | #18/#27 đỏ do DB drift (ngoài UI-50, không update) |
+| **Story visual** (4 ảnh §7.2) | — | ✅ `-g templates-pos` **8 passed** (4 ảnh + 4 axe) | ảnh không đổi (story không dùng InvoiceTabs/token app) |
+| **Axe route POS** (vòng 3) | 2b: `12` **1 critical + 1 serious** | ✅ `12/13/14` = **0/0/0/0** mọi mức | A-01 `aria-required-children`, A-02 `color-contrast` đã vá |
+| **Axe story** (2 theme) | — | ✅ 4 story POS **0/0/0/0** | chạy kèm `-g templates-pos` |
 | **Màn hẹp 1024** (BR-22) | — | ✅ **1 cột** (`728px`), rail dưới main | không tràn ngang, 0 Drawer |
-| **BR-10 p95** (20 lần warm) | — | ✅ **p95 = 14,9 ms** (min 12,2 · median 14,05 · max 15,7) · 0 gọi mạng | `pos-do-luong-BR-10.json` |
+| **BR-10 p95** (20 lần warm) | — | ✅ **p95 = 14,7 ms** (min 8,1 · median 14,1 · max 15,4) · 0 gọi mạng | `pos-do-luong-BR-10.json` |
 | **BR-11 1280×800** | — | ✅ `scrollHeight = clientHeight = 800`, body 800 | D-395 `fillViewport`; root 708/overflow hidden |
 
 ## 3. Cổng đã đo phiên này (`N174`, 03/12/2026)
@@ -138,6 +139,31 @@ pnpm e2e                                                          # exit 1 · 7 
   (D-395 `fillViewport`); root 708/`overflow:hidden`; giỏ `auto`/`min-height:0`; tab ngoài vùng cuộn.
 - **BR-22 (đạt):** 1024 `gridTemplateColumns = "728px"` = **1 cột**, `railDuoiMain = true`, 0 Drawer,
   `scrollWidth = clientWidth = 1024`.
+
+### 3.3 Vòng 3 — vá a11y P1/P2 (`A-01`…`A-04`, `N174`, 03/12/2026)
+
+```bash
+cd apps/admin-web && pnpm build                                   # exit 1 — CHỈ EPERM .next/standalone (D-335)
+#   sau "✓ Compiled successfully in 25.5s" + static 4/4 · BUILD_ID = I6cYW71EcrPWmPRAHF4ck (mtime 05:45:45)
+pnpm exec playwright test -c e2e/visual/playwright.visual.config.ts -g "axe · (12-pos-bill|13-pos-bill-list|14-pos-return)"
+#   exit 0 · 3 passed · 12/13/14 = critical 0 · serious 0 · moderate 0 · minor 0
+pnpm exec playwright test -c e2e/visual/playwright.visual.config.ts            # exit 1 · 63 passed / 2 failed (#18/#27)
+#   12/13/14 XANH; 12 KHÔNG đổi quá ngưỡng 0.001 ⇒ không cần rebaseline (routeVisualPos = pass)
+pnpm exec playwright test -c e2e/visual/playwright.story.config.ts -g "templates-pos"   # exit 0 · 8 passed
+pnpm exec playwright test -c e2e/visual/playwright.visual.config.ts -g "UI-50 POS do luong"   # exit 0 · 3 passed
+pnpm e2e                                                          # exit 1 · 7 passed / 1 failed (⑥ flaky)
+```
+
+- **A-01 (P1) vá:** `InvoiceTabs` đặt `TabsTrigger` trực tiếp trong `TabsList` (`display:contents`) và đưa
+  `IconButton` đóng tab **ra ngoài** `role="tablist"` (giữ `aria-label="Đóng tab HĐ {n}"`, `order` xen kẽ) ⇒
+  axe `aria-required-children` **0**.
+- **A-02 (P1) vá:** `PosHeader.tsx:37`, `CartPanel.tsx:105,109` đổi `--text-muted` → **`--text-muted-strong`**
+  (7,06 trên `--surface-app`) ⇒ axe `color-contrast` **0**; ảnh 12 vẫn xanh (lệch dưới ngưỡng 0.001).
+- **A-03 (P2) vá:** `PaymentPanel` thêm `aria-keyshortcuts` `F8` · `F9 Control+Enter` · `F10 Control+Shift+Enter`.
+- **A-04 (P2) vá:** ô khách có `onKeyDown` `Escape` đóng gợi ý + giữ focus.
+- **Đo lại vòng 3:** BR-10 p95 **14,7 ms** (min 8,1 · median 14,1 · max 15,4 · 0 gọi mạng); BR-11
+  `scrollHeight = clientHeight = 800`, body 800; BR-22 1024 một cột `"728px"`, rail dưới main, 0 Drawer.
+- **E2E:** ④⑤⑦ xanh; ⑥ flaky có sẵn (badge `Chờ/Đang xác nhận`), xem §5 #13.
 
 ## Negative control
 
@@ -254,8 +280,14 @@ git status --porcelain -- apps/admin-web/e2e/visual/__screenshots__
 12. **ĐÃ VÁ (2c) — BR-22 đạt nhờ `D-395` (`lg:`→`xl:`).** Đo lại 1024: `gridTemplateColumns = "728px"` =
     **1 cột**, `railDuoiMain = true`, 0 Drawer, không tràn ngang.
 13. **CÒN LẠI — E2E ⑥ `06-doi-trang-thai-don` flaky có sẵn** (N169/N172): toast chuyển trạng thái hiện nhưng
-    badge server-render `Chờ/Đang xác nhận` không cập nhật trong 15 s. 2c: 1/3 lần toàn bộ xanh; 2 lần còn
-    lại đỏ đúng bước badge (không phải do UI-50). Chạy lẻ để retry **không hợp lệ** — `globalSetup` xoá
+    badge server-render `Chờ/Đang xác nhận` không cập nhật trong 15 s. 2c: 1/3 lần toàn bộ xanh; **vòng 3:
+    đỏ lại đúng bước badge** (không phải do UI-50). Chạy lẻ để retry **không hợp lệ** — `globalSetup` xoá
     `state.json` ⇒ "Thiếu sanPham"; muốn retry phải chạy cả bộ. Chủ `fe`/`rev` xem cơ chế `router.refresh()`.
 14. **CÒN LẠI — `#18/#27` visual đỏ do DB drift** (mask `tbody` cao hơn baseline; `D-361`/`D-370`), không
     thuộc UI-50; **không** update ẩn. Chờ DB tất định (`U42-4`/`U51-4`) hoặc người quyết rebaseline.
+15. **ĐÃ VÁ (vòng 3) — a11y P1/P2 `A-01`…`A-04` (chủ `fe`, 4 tệp `terminal/*`):** A-01 `InvoiceTabs`
+    (`TabsTrigger` trực tiếp trong `TabsList` `display:contents`, `IconButton` đóng tab ra **ngoài** tablist);
+    A-02 `--text-muted` → `--text-muted-strong` (`PosHeader:37`, `CartPanel:105,109`); A-03
+    `aria-keyshortcuts` F8/F9/F10 (`PaymentPanel`); A-04 `Escape` đóng gợi ý khách. Đo lại: axe `12/13/14`
+    **0/0/0/0**, story POS 8 lượt **0/0/0/0**. Ca `Templates/POS` không chứa nút đóng tab nên story không bắt
+    được A-01 (A-08 là nợ bằng chứng của `a11y`, không chặn).

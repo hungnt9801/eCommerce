@@ -34,7 +34,7 @@ export function PosHeader({
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-[20px] font-semibold">{t("title")}</h1>
 
-        <span className="text-[12px]" style={{ color: "var(--text-muted)" }}>
+        <span className="text-[12px]" style={{ color: "var(--text-muted-strong)" }}>
           {t.rich("counter", {
             warehouse: warehouseName,
             b: (chunks) => <b>{chunks}</b>,
