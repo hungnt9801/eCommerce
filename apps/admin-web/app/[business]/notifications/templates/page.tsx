@@ -1,24 +1,22 @@
 import Link from "next/link";
-import { Can } from "@ecommerce/ui";
+import { getTranslations } from "next-intl/server";
+import { Button, Can, PageHeader } from "@ecommerce/ui";
+
 import { ApiError, apiGet, getGrantedPermissions } from "@/lib/api";
-import {
-  type NotificationTemplateDto,
-  QUYEN,
-  toPage,
-} from "@/lib/notification";
+import { type NotificationTemplateDto, QUYEN, toPage } from "@/lib/notification";
 import { TemplateTable } from "@/components/notification/TemplateTable";
 
 /**
- * **DANH SÁCH MẪU THÔNG BÁO** (`/{business}/notifications/templates`) — `NOT-001` / `WP-22` (SRS §10).
+ * **DANH SÁCH MẪU THÔNG BÁO** (`/{business}/notifications/templates`) — `NOT-001`.
  *
- * Server Component gọi `/api/v1/notifications/templates` (kèm cookie qua BFF server-side), render HTML;
- * phần lọc theo kênh/mục đích/trạng thái giao cho client (`TemplateTable`) vì dữ liệu một tenant nhỏ và
- * SRS **cấm** ẩn bản ghi `Archived`.
+ * Server Component tải một trang `pageSize=200` (trần paging); lọc theo
+ * kênh/mục đích/trạng thái ở client (`TemplateTable`). Ba trạng thái:
+ * loading (`loading.tsx`) · empty (hướng dẫn tạo, không phải lỗi) · error
+ * (`DataTable` + `Thử lại`).
  *
- * Ba trạng thái: **loading** (`loading.tsx` skeleton) · **empty** (hướng dẫn tạo, KHÔNG phải lỗi) ·
- * **error** (thông điệp + thử lại). Template chưa publish ⇒ **cảnh báo cấu hình** (không phải rỗng).
+ * 🔒 D5/D6: URL/lời gọi API/`pageSize`/`<Can>` giữ nguyên; chỉ đổi trình bày.
  */
-const PAGE_SIZE = 200; // trần `NotificationApiPaging.PageSizeToiDa`; vượt ⇒ cảnh báo thiếu trang ở client.
+const PAGE_SIZE = 200;
 
 export default async function NotificationTemplatesPage({
   params,
@@ -26,6 +24,8 @@ export default async function NotificationTemplatesPage({
   params: Promise<{ business: string }>;
 }) {
   const { business } = await params;
+  const t = await getTranslations("common.notifications.templates");
+  const tPage = await getTranslations("common.pageHeader");
 
   const [granted, ketQua] = await Promise.all([
     getGrantedPermissions([QUYEN.templatesManage, QUYEN.templatesPublish]),
@@ -35,42 +35,34 @@ export default async function NotificationTemplatesPage({
   const coQuyenPublish = granted.has(QUYEN.templatesPublish);
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <h1 className="text-[20px] font-semibold">Mẫu thông báo</h1>
-        <Can
-          permission={QUYEN.templatesManage}
-          granted={granted}
-          fallback={
-            <span className="ml-auto text-[12px]" style={{ color: "var(--text-muted)" }}>
-              Cần quyền <span className="font-mono">Notification.Templates.Manage</span> để tạo mẫu.
-            </span>
-          }
-        >
-          <Link className="nh-btn nh-btn-primary ml-auto" href={`/${business}/notifications/templates/new`}>
-            + Tạo mẫu
-          </Link>
-        </Can>
-      </div>
+    <div className="space-y-3" data-testid="notif-templates">
+      <PageHeader
+        title={t("list.title")}
+        labels={{ breadcrumb: tPage("breadcrumb"), back: tPage("back") }}
+        actions={
+          <Can
+            permission={QUYEN.templatesManage}
+            granted={granted}
+            fallback={
+              <span className="text-[12px]" style={{ color: "var(--text-muted-strong)" }}>
+                {t("list.manageDenied")}
+              </span>
+            }
+          >
+            <Button asChild variant="primary">
+              <Link href={`/${business}/notifications/templates/new`}>{t("list.create")}</Link>
+            </Button>
+          </Can>
+        }
+      />
 
-      {ketQua.loi ? (
-        <div className="nh-card p-4 text-[13px] space-y-2" style={{ color: "var(--danger)" }}>
-          <div>Không tải được danh sách mẫu thông báo{ketQua.ma ? ` (mã ${ketQua.ma})` : ""}.</div>
-          <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-            {ketQua.thongDiep}
-          </div>
-          <Link className="nh-btn" href={`/${business}/notifications/templates`}>
-            Thử lại
-          </Link>
-        </div>
-      ) : (
-        <TemplateTable
-          business={business}
-          items={ketQua.trang.items}
-          total={ketQua.trang.total}
-          coQuyenPublish={coQuyenPublish}
-        />
-      )}
+      <TemplateTable
+        business={business}
+        items={ketQua.trang.items}
+        total={ketQua.trang.total}
+        coQuyenPublish={coQuyenPublish}
+        error={ketQua.loi ? ketQua.thongDiep : null}
+      />
     </div>
   );
 }
@@ -91,7 +83,6 @@ async function taiDanhSach(): Promise<{
 
     return { trang: toPage(raw), loi: false, ma: null, thongDiep: "" };
   } catch (e) {
-    // 📌 Hiện **mã lỗi** (`eCommerce:Notification:…`), không chỉ "403" — xem `lib/api-error.ts`.
     const ma = e instanceof ApiError ? e.code : null;
     const thongDiep =
       e instanceof ApiError

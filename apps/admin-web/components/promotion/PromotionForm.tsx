@@ -2,24 +2,42 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
+import {
+  Alert,
+  Button,
+  Card,
+  FormField,
+  Input,
+  MoneyInput,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@ecommerce/ui";
+
 import { docLoiApi } from "@/lib/api-error";
 import { type CreatePromotionDto, moTaLoiPromotion } from "@/lib/promotion";
 
 /**
- * **TẠO KHUYẾN MÃI** — `PRO-002` / `W24-3` (SRS §10.1 `CreateAsync`).
+ * **TẠO KHUYẾN MÃI** — `PRO-002` (`CreateAsync`).
  *
- * 🚨 **Ẩn `Kind = FlashSale`** (`D-156`) và **`DiscountKind = FreeShipping`** (`D-158`): BE trả validation
- * `400` cho hai lựa chọn này ở v1 ⇒ form **không** cho chọn (vẫn để BE làm cửa chặn thật).
+ * Ẩn `Kind = FlashSale` (`D-156`) và `DiscountKind = FreeShipping` (`D-158`).
+ * Chống bấm lặp bằng `Button loading` + single-flight. Tiền nhập qua
+ * `MoneyInput` (hiển thị `vi` dấu chấm — `D-347`, phát raw).
  *
- * 🚨 **Chống bấm lặp**: nút "Tạo khuyến mãi" `disabled` khi đang gửi (single-flight). Endpoint tạo **không**
- * nhận `IdempotencyKey` (khác lô gửi) ⇒ khoá nút + `disabled` là tầng chống nhân đôi.
- *
- * 📌 Lỗi hiện **theo mã** (câu tiếng Việt), **không** dán mã `eCommerce:Promotion:00xx` thô.
+ * 🔒 D5/D6: giữ validate client, payload `POST /api/v1/promotion` và
+ * `router.push` sang chi tiết.
  */
 export function PromotionForm({ business }: { business: string }) {
+  const t = useTranslations("common.promotions.create");
   const router = useRouter();
+  const locale = useLocale();
   const [dangGui, setDangGui] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
+  const [maxDiscountAmount, setMaxDiscountAmount] = useState<string | null>(null);
+  const [minOrderAmount, setMinOrderAmount] = useState<string | null>(null);
 
   async function tao(form: FormData) {
     if (dangGui) return;
@@ -30,15 +48,15 @@ export function PromotionForm({ business }: { business: string }) {
     const endsAtLocal = str(form, "endsAtLocal");
 
     if (!code || !name) {
-      setLoi("Mã và tên khuyến mãi là bắt buộc.");
+      setLoi(t("codeNameRequired"));
       return;
     }
     if (!startsAtLocal) {
-      setLoi("Cần chọn thời điểm bắt đầu.");
+      setLoi(t("startRequired"));
       return;
     }
     if (endsAtLocal && new Date(endsAtLocal) <= new Date(startsAtLocal)) {
-      setLoi("Thời điểm kết thúc phải sau thời điểm bắt đầu.");
+      setLoi(t("endBeforeStart"));
       return;
     }
 
@@ -58,8 +76,8 @@ export function PromotionForm({ business }: { business: string }) {
       // 0 Phần trăm · 1 Số tiền cố định (KHÔNG có FreeShipping — D-158).
       discountKind: Number(str(form, "discountKind") || "1") as CreatePromotionDto["discountKind"],
       discountValue: Number(str(form, "discountValue") || "0"),
-      maxDiscountAmount: numOrNull(str(form, "maxDiscountAmount")),
-      minOrderAmount: numOrNull(str(form, "minOrderAmount")),
+      maxDiscountAmount: numOrNull(maxDiscountAmount),
+      minOrderAmount: numOrNull(minOrderAmount),
       currency: (str(form, "currency") || "VND").toUpperCase(),
       maxUsageTotal: intOrNull(str(form, "maxUsageTotal")),
       maxUsagePerCustomer: intOrNull(str(form, "maxUsagePerCustomer")),
@@ -80,193 +98,212 @@ export function PromotionForm({ business }: { business: string }) {
 
       const created = (await res.json()) as { id?: string };
       if (!created?.id) {
-        setLoi("API không trả id khuyến mãi vừa tạo — kiểm tra hợp đồng OpenAPI.");
+        setLoi(t("noId"));
         return;
       }
 
       router.push(`/${business}/promotion/${created.id}`);
     } catch {
-      setLoi("Không gọi được API (mất mạng?).");
+      setLoi(t("network"));
     } finally {
       setDangGui(false);
     }
   }
 
   return (
-    <form className="nh-card p-3 space-y-3 max-w-[860px]" action={(fd) => void tao(fd)}>
-      <div className="text-[13px] font-semibold">Thông tin khuyến mãi</div>
+    <Card as="section" className="max-w-[860px]">
+      <form className="space-y-3" action={(fd) => void tao(fd)}>
+        <h2 className="text-[13px] font-semibold">{t("section")}</h2>
 
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="text-[12px]">
-          <div style={{ color: "var(--text-muted)" }}>Mã khuyến mãi *</div>
-          <input
-            className="nh-input mt-0.5 font-mono"
-            name="code"
-            required
-            maxLength={64}
-            placeholder="vd: SALE-T11"
-            style={{ width: 200 }}
-          />
-        </label>
+        <div className="flex flex-wrap items-end gap-3">
+          <FormField label={t("code")} htmlFor="promotion-code" required>
+            <Input
+              id="promotion-code"
+              name="code"
+              required
+              maxLength={64}
+              placeholder={t("codePlaceholder")}
+              className="w-[200px] font-mono"
+            />
+          </FormField>
 
-        <label className="text-[12px]">
-          <div style={{ color: "var(--text-muted)" }}>Tên hiển thị *</div>
-          <input
-            className="nh-input mt-0.5"
-            name="name"
-            required
-            maxLength={256}
-            placeholder="vd: Giảm 10% đơn từ 500k"
-            style={{ width: 320 }}
-          />
-        </label>
-      </div>
-
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="text-[12px]">
-          <div style={{ color: "var(--text-muted)" }}>Loại</div>
-          <select className="nh-input mt-0.5" name="kind" defaultValue="1" style={{ width: 200 }}>
-            <option value="0">Mã giảm giá (Voucher)</option>
-            <option value="1">Khuyến mãi tự động</option>
-          </select>
-        </label>
-
-        <label className="text-[12px]">
-          <div style={{ color: "var(--text-muted)" }}>Kiểu giảm</div>
-          <select className="nh-input mt-0.5" name="discountKind" defaultValue="1" style={{ width: 180 }}>
-            <option value="0">Phần trăm</option>
-            <option value="1">Số tiền cố định</option>
-          </select>
-        </label>
-
-        <label className="text-[12px]">
-          <div style={{ color: "var(--text-muted)" }}>Giá trị giảm *</div>
-          <input
-            className="nh-input mt-0.5"
-            name="discountValue"
-            type="number"
-            min={0}
-            step="0.01"
-            required
-            defaultValue={0}
-            style={{ width: 160 }}
-          />
-        </label>
-
-        <label className="text-[12px]">
-          <div style={{ color: "var(--text-muted)" }}>Tiền tệ</div>
-          <input className="nh-input mt-0.5 font-mono" name="currency" defaultValue="VND" maxLength={3} style={{ width: 90 }} />
-        </label>
-      </div>
-
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="text-[12px]">
-          <div style={{ color: "var(--text-muted)" }}>Giảm tối đa (tuỳ chọn)</div>
-          <input
-            className="nh-input mt-0.5"
-            name="maxDiscountAmount"
-            type="number"
-            min={0}
-            step="0.01"
-            placeholder="không giới hạn"
-            style={{ width: 180 }}
-          />
-        </label>
-
-        <label className="text-[12px]">
-          <div style={{ color: "var(--text-muted)" }}>Đơn tối thiểu (tuỳ chọn)</div>
-          <input
-            className="nh-input mt-0.5"
-            name="minOrderAmount"
-            type="number"
-            min={0}
-            step="0.01"
-            placeholder="không yêu cầu"
-            style={{ width: 180 }}
-          />
-        </label>
-
-        <label className="text-[12px]">
-          <div style={{ color: "var(--text-muted)" }}>Thứ tự ưu tiên</div>
-          <input className="nh-input mt-0.5" name="priority" type="number" step="1" defaultValue={0} style={{ width: 120 }} />
-        </label>
-
-        <label className="text-[12px]">
-          <div style={{ color: "var(--text-muted)" }}>Phạm vi kênh (tuỳ chọn)</div>
-          <input
-            className="nh-input mt-0.5"
-            name="channelScope"
-            maxLength={64}
-            placeholder="vd: web"
-            style={{ width: 160 }}
-          />
-        </label>
-      </div>
-
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="text-[12px]">
-          <div style={{ color: "var(--text-muted)" }}>Bắt đầu *</div>
-          <input className="nh-input mt-0.5" name="startsAtLocal" type="datetime-local" required style={{ width: 210 }} />
-        </label>
-
-        <label className="text-[12px]">
-          <div style={{ color: "var(--text-muted)" }}>Kết thúc (tuỳ chọn)</div>
-          <input className="nh-input mt-0.5" name="endsAtLocal" type="datetime-local" style={{ width: 210 }} />
-        </label>
-
-        <label className="text-[12px]">
-          <div style={{ color: "var(--text-muted)" }}>Trần tổng lượt (tuỳ chọn)</div>
-          <input
-            className="nh-input mt-0.5"
-            name="maxUsageTotal"
-            type="number"
-            min={1}
-            step="1"
-            placeholder="không giới hạn"
-            style={{ width: 170 }}
-          />
-        </label>
-
-        <label className="text-[12px]">
-          <div style={{ color: "var(--text-muted)" }}>Trần lượt/khách (tuỳ chọn)</div>
-          <input
-            className="nh-input mt-0.5"
-            name="maxUsagePerCustomer"
-            type="number"
-            min={1}
-            step="1"
-            placeholder="không giới hạn"
-            style={{ width: 170 }}
-          />
-        </label>
-
-        <label className="text-[12px] flex items-center gap-1.5 self-end pb-1.5">
-          <input type="checkbox" name="isCumulative" />
-          <span>Cộng dồn với khuyến mãi khác</span>
-        </label>
-      </div>
-
-      <div className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-        📌 Giai đoạn này <b>ẩn</b> loại <b>Flash Sale</b> (<code>D-156</code>) và kiểu <b>Miễn phí vận chuyển</b>{" "}
-        (<code>D-158</code>): BE trả lỗi kiểm tra nếu chọn. Các trường giá trị/giới hạn chỉ đặt được lúc tạo
-        (<code>D-150</code> — chưa có đường sửa ở v1).
-      </div>
-
-      {loi && (
-        <div className="text-[12px]" style={{ color: "var(--danger)" }}>
-          {loi}
+          <FormField label={t("name")} htmlFor="promotion-name" required>
+            <Input
+              id="promotion-name"
+              name="name"
+              required
+              maxLength={256}
+              placeholder={t("namePlaceholder")}
+              className="w-[320px]"
+            />
+          </FormField>
         </div>
-      )}
 
-      <div className="flex items-center gap-2">
-        <button className="nh-btn nh-btn-primary" type="submit" disabled={dangGui}>
-          {dangGui ? "Đang tạo…" : "Tạo khuyến mãi"}
-        </button>
-        <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-          Khuyến mãi tạo ra ở trạng thái <b>Nháp</b> — dựng cây điều kiện rồi mới duyệt được.
-        </span>
-      </div>
-    </form>
+        <div className="flex flex-wrap items-end gap-3">
+          <FormField label={t("kind")} htmlFor="promotion-kind">
+            <Select name="kind" defaultValue="1">
+              <SelectTrigger id="promotion-kind" className="w-[200px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="0">{t("kindVoucher")}</SelectItem>
+                <SelectItem value="1">{t("kindDiscount")}</SelectItem>
+              </SelectContent>
+            </Select>
+          </FormField>
+
+          <FormField label={t("discountKind")} htmlFor="promotion-discount-kind">
+            <Select name="discountKind" defaultValue="1">
+              <SelectTrigger id="promotion-discount-kind" className="w-[180px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="0">{t("discountPercent")}</SelectItem>
+                <SelectItem value="1">{t("discountFixed")}</SelectItem>
+              </SelectContent>
+            </Select>
+          </FormField>
+
+          <FormField label={t("discountValue")} htmlFor="promotion-discount-value" required>
+            <Input
+              id="promotion-discount-value"
+              name="discountValue"
+              type="number"
+              min={0}
+              step="0.01"
+              required
+              defaultValue={0}
+              className="w-[160px]"
+            />
+          </FormField>
+
+          <FormField label={t("currency")} htmlFor="promotion-currency">
+            <Input
+              id="promotion-currency"
+              name="currency"
+              defaultValue="VND"
+              maxLength={3}
+              className="w-[90px] font-mono"
+            />
+          </FormField>
+        </div>
+
+        <div className="flex flex-wrap items-end gap-3">
+          <FormField label={t("maxDiscountAmount")} htmlFor="promotion-max-discount">
+            <MoneyInput
+              id="promotion-max-discount"
+              value={maxDiscountAmount}
+              onValueChange={setMaxDiscountAmount}
+              locale={locale}
+              min={0}
+              className="w-[180px]"
+            />
+          </FormField>
+
+          <FormField label={t("minOrderAmount")} htmlFor="promotion-min-order">
+            <MoneyInput
+              id="promotion-min-order"
+              value={minOrderAmount}
+              onValueChange={setMinOrderAmount}
+              locale={locale}
+              min={0}
+              className="w-[180px]"
+            />
+          </FormField>
+
+          <FormField label={t("priority")} htmlFor="promotion-priority">
+            <Input
+              id="promotion-priority"
+              name="priority"
+              type="number"
+              step="1"
+              defaultValue={0}
+              className="w-[120px]"
+            />
+          </FormField>
+
+          <FormField label={t("channelScope")} htmlFor="promotion-channel-scope">
+            <Input
+              id="promotion-channel-scope"
+              name="channelScope"
+              maxLength={64}
+              placeholder={t("channelScopePlaceholder")}
+              className="w-[160px]"
+            />
+          </FormField>
+        </div>
+
+        <div className="flex flex-wrap items-end gap-3">
+          <FormField label={t("startsAt")} htmlFor="promotion-starts-at" required>
+            <Input
+              id="promotion-starts-at"
+              name="startsAtLocal"
+              type="datetime-local"
+              required
+              className="w-[210px]"
+            />
+          </FormField>
+
+          <FormField label={t("endsAt")} htmlFor="promotion-ends-at">
+            <Input
+              id="promotion-ends-at"
+              name="endsAtLocal"
+              type="datetime-local"
+              className="w-[210px]"
+            />
+          </FormField>
+
+          <FormField label={t("maxUsageTotal")} htmlFor="promotion-max-usage-total">
+            <Input
+              id="promotion-max-usage-total"
+              name="maxUsageTotal"
+              type="number"
+              min={1}
+              step="1"
+              placeholder={t("maxDiscountPlaceholder")}
+              className="w-[170px]"
+            />
+          </FormField>
+
+          <FormField label={t("maxUsagePerCustomer")} htmlFor="promotion-max-usage-customer">
+            <Input
+              id="promotion-max-usage-customer"
+              name="maxUsagePerCustomer"
+              type="number"
+              min={1}
+              step="1"
+              placeholder={t("maxDiscountPlaceholder")}
+              className="w-[170px]"
+            />
+          </FormField>
+
+          <label className="flex items-center gap-1.5 self-end pb-1.5 text-[12px]">
+            <input type="checkbox" name="isCumulative" />
+            <span>{t("cumulative")}</span>
+          </label>
+        </div>
+
+        <p className="text-[11px]" style={{ color: "var(--text-muted-strong)" }}>
+          {t("note")}
+        </p>
+
+        {loi ? <Alert tone="danger">{loi}</Alert> : null}
+
+        <div className="flex items-center gap-2">
+          <Button
+            type="submit"
+            variant="primary"
+            loading={dangGui}
+            labels={{ loading: t("submitting") }}
+          >
+            {t("submit")}
+          </Button>
+          <span className="text-[11px]" style={{ color: "var(--text-muted-strong)" }}>
+            {t("noteAfter")}
+          </span>
+        </div>
+      </form>
+    </Card>
   );
 }
 
@@ -280,8 +317,8 @@ function nullable(s: string): string | null {
   return t === "" ? null : t;
 }
 
-function numOrNull(s: string): number | null {
-  const t = s.trim();
+function numOrNull(s: string | null): number | null {
+  const t = (s ?? "").trim();
   if (t === "") return null;
   const n = Number(t);
   return Number.isFinite(n) ? n : null;

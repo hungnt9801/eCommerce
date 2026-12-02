@@ -1,5 +1,17 @@
 import Link from "next/link";
-import { Can } from "@ecommerce/ui";
+import { getTranslations } from "next-intl/server";
+import {
+  Alert,
+  Button,
+  Can,
+  Card,
+  DescriptionItem,
+  DescriptionList,
+  EmptyState,
+  ErrorState,
+  PageHeader,
+} from "@ecommerce/ui";
+
 import { ApiError, apiGet, getGrantedPermissions } from "@/lib/api";
 import {
   type PromotionDetailDto,
@@ -13,12 +25,12 @@ import { dateTime, int, money, qty } from "@/lib/format";
 import { TreeBuilder } from "@/components/promotion/TreeBuilder";
 
 /**
- * **CHI TIẾT + DỰNG CÂY KHUYẾN MÃI** (`/{business}/promotion/{id}`) — `PRO-002` / `W24-3` (SRS §10.1).
+ * **CHI TIẾT + DỰNG CÂY KHUYẾN MÃI** (`/{business}/promotion/{id}`) — `PRO-002`.
  *
- * 🚨 **Trần cây (`Limits`) là nguồn DUY NHẤT** cho đồng hồ giới hạn (`D-288`). Tải chi tiết lỗi — hoặc
- * API **thiếu** `Limits` — ⇒ màn ở trạng thái **error**, **KHÔNG** cho sửa cây, **KHÔNG** fallback hằng số.
+ * 🚨 Trần cây (`Limits`) là nguồn **duy nhất** cho đồng hồ giới hạn (`D-288`):
+ * tải lỗi hoặc thiếu `Limits` ⇒ không cho sửa, không fallback hằng số.
  *
- * Ba trạng thái: **loading** (`loading.tsx`) · **empty** (cây rỗng — hướng dẫn thêm gốc) · **error** (thử lại).
+ * Lỗi cấp trang ⇒ `ErrorState` không `onRetry` + `<Link>` sibling.
  */
 export default async function PromotionDetailPage({
   params,
@@ -26,6 +38,9 @@ export default async function PromotionDetailPage({
   params: Promise<{ business: string; id: string }>;
 }) {
   const { business, id } = await params;
+  const t = await getTranslations("common.promotions.detail");
+  const tPage = await getTranslations("common.pageHeader");
+  const tCommon = await getTranslations("common");
 
   const [granted, chiTiet, catalog] = await Promise.all([
     getGrantedPermissions([QUYEN.manage, QUYEN.approve]),
@@ -40,94 +55,83 @@ export default async function PromotionDetailPage({
   const detail = chiTiet.detail;
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <h1 className="text-[20px] font-semibold">Chi tiết khuyến mãi</h1>
-        <Link className="nh-btn ml-auto" href={`/${business}/promotion`}>
-          ← Danh sách khuyến mãi
-        </Link>
-      </div>
+    <div className="space-y-3" data-testid="promo-detail">
+      <PageHeader
+        title={t("title")}
+        backHref={`/${business}/promotion`}
+        labels={{ breadcrumb: tPage("breadcrumb"), back: t("back") }}
+      />
 
       {loiTai ? (
-        <div className="nh-card p-4 text-[13px] space-y-2" style={{ color: "var(--danger)" }}>
-          <div>Không tải được chi tiết khuyến mãi hoặc danh mục điều kiện.</div>
-          <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-            {thongDiepLoi}
-          </div>
-          <Link className="nh-btn" href={`/${business}/promotion/${id}`}>
-            Thử lại
-          </Link>
+        <div className="space-y-2">
+          <ErrorState title={t("loadError")} description={thongDiepLoi} />
+          <Button asChild variant="secondary">
+            <Link href={`/${business}/promotion/${id}`}>{t("retry")}</Link>
+          </Button>
         </div>
       ) : !detail ? (
-        <div className="nh-card p-4 text-[13px] space-y-2" style={{ color: "var(--text-muted)" }}>
-          <div>
-            Không tìm thấy khuyến mãi <span className="font-mono">{id}</span> (có thể đã xoá hoặc id sai).
-          </div>
-          <Link className="nh-btn" href={`/${business}/promotion`}>
-            Về danh sách
-          </Link>
-        </div>
+        <EmptyState
+          title={t("notFound", { id })}
+          action={
+            <Button asChild variant="secondary">
+              <Link href={`/${business}/promotion`}>{t("backList")}</Link>
+            </Button>
+          }
+        />
       ) : !detail.limits ? (
-        // 🚨 D-288: thiếu Limits ⇒ KHÔNG dựng đồng hồ, KHÔNG cho sửa cây, KHÔNG fallback hằng số.
-        <div className="nh-card p-4 text-[13px] space-y-2" style={{ color: "var(--danger)" }}>
-          <div>API không trả trần cây (<span className="font-mono">Limits</span>).</div>
-          <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-            Không thể dựng đồng hồ giới hạn an toàn (không có fallback hằng số — <code>D-288</code>). Báo BE
-            kiểm <span className="font-mono">GetAsync</span>.
-          </div>
-          <Link className="nh-btn" href={`/${business}/promotion`}>
-            Về danh sách
-          </Link>
-        </div>
+        // 🚨 D-288: thiếu Limits ⇒ không dựng đồng hồ, không cho sửa cây.
+        <Alert
+          tone="danger"
+          title={t("missingLimits")}
+          actions={
+            <Button asChild variant="secondary">
+              <Link href={`/${business}/promotion`}>{t("backList")}</Link>
+            </Button>
+          }
+        >
+          {t("missingLimitsHint")}
+        </Alert>
       ) : (
         <>
-          {/* Thông tin khuyến mãi */}
-          <div className="nh-card p-3 text-[12px] grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-1">
-            <span>
-              <span style={{ color: "var(--text-muted)" }}>Mã:</span>{" "}
-              <b className="font-mono">{detail.code}</b>
-            </span>
-            <span>
-              <span style={{ color: "var(--text-muted)" }}>Loại:</span> {nhanLoai(detail.kind)}
-            </span>
-            <span>
-              <span style={{ color: "var(--text-muted)" }}>Kiểu giảm:</span> {moTaGiam(detail)}
-            </span>
-            <span>
-              <span style={{ color: "var(--text-muted)" }}>Trạng thái:</span> {nhanTrangThai(detail.status)}
-            </span>
-            <span>
-              <span style={{ color: "var(--text-muted)" }}>Đơn tối thiểu:</span>{" "}
-              {detail.minOrderAmount == null ? "—" : money(detail.minOrderAmount)}
-            </span>
-            <span>
-              <span style={{ color: "var(--text-muted)" }}>Giảm tối đa:</span>{" "}
-              {detail.maxDiscountAmount == null ? "—" : money(detail.maxDiscountAmount)}
-            </span>
-            <span>
-              <span style={{ color: "var(--text-muted)" }}>Đã dùng:</span> {int(detail.usedCount)}
-            </span>
-            <span>
-              <span style={{ color: "var(--text-muted)" }}>Trần lượt:</span>{" "}
-              {detail.maxUsageTotal == null ? "Không giới hạn" : int(detail.maxUsageTotal)}
-            </span>
-            <span>
-              <span style={{ color: "var(--text-muted)" }}>Bắt đầu:</span> {dateTime(detail.startsAtUtc)}
-            </span>
-            <span>
-              <span style={{ color: "var(--text-muted)" }}>Kết thúc:</span> {dateTime(detail.endsAtUtc)}
-            </span>
-            <span>
-              <span style={{ color: "var(--text-muted)" }}>Cộng dồn:</span>{" "}
-              {detail.isCumulative ? "Có" : "Không"}
-            </span>
-            <span>
-              <span style={{ color: "var(--text-muted)" }}>Tree version:</span> {int(detail.treeVersion)}
-            </span>
-          </div>
+          <Card as="section">
+            <DescriptionList columns={2}>
+              <DescriptionItem term={t("fields.code")}>
+                <span className="font-mono">{detail.code}</span>
+              </DescriptionItem>
+              <DescriptionItem term={t("fields.kind")}>{nhanLoai(detail.kind)}</DescriptionItem>
+              <DescriptionItem term={t("fields.discountKind")}>{moTaGiam(detail)}</DescriptionItem>
+              <DescriptionItem term={t("fields.status")}>
+                {nhanTrangThai(detail.status)}
+              </DescriptionItem>
+              <DescriptionItem term={t("fields.minOrderAmount")}>
+                {detail.minOrderAmount == null
+                  ? tCommon("notAvailable")
+                  : money(detail.minOrderAmount)}
+              </DescriptionItem>
+              <DescriptionItem term={t("fields.maxDiscountAmount")}>
+                {detail.maxDiscountAmount == null
+                  ? tCommon("notAvailable")
+                  : money(detail.maxDiscountAmount)}
+              </DescriptionItem>
+              <DescriptionItem term={t("fields.usedCount")}>{int(detail.usedCount)}</DescriptionItem>
+              <DescriptionItem term={t("fields.maxUsageTotal")}>
+                {detail.maxUsageTotal == null ? t("unlimited") : int(detail.maxUsageTotal)}
+              </DescriptionItem>
+              <DescriptionItem term={t("fields.startsAt")}>
+                {detail.startsAtUtc ? dateTime(detail.startsAtUtc) : tCommon("notAvailable")}
+              </DescriptionItem>
+              <DescriptionItem term={t("fields.endsAt")}>
+                {detail.endsAtUtc ? dateTime(detail.endsAtUtc) : tCommon("notAvailable")}
+              </DescriptionItem>
+              <DescriptionItem term={t("fields.cumulative")}>
+                {detail.isCumulative ? t("yes") : t("no")}
+              </DescriptionItem>
+              <DescriptionItem term={t("fields.treeVersion")}>
+                {int(detail.treeVersion)}
+              </DescriptionItem>
+            </DescriptionList>
+          </Card>
 
-          {/* `Can` chọn đúng nhánh quyền; `fallback` giữ nguyên cây chỉ-đọc mà `TreeBuilder` vẫn hiện
-              khi thiếu `Promotions.Manage` (0 đổi hiển thị). Server vẫn kiểm quyền khi lưu/duyệt. */}
           <Can
             permission={QUYEN.manage}
             granted={granted}

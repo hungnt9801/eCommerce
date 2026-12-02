@@ -2,233 +2,274 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  DataTable,
+  type DataTableColumn,
+  type DataTableLabels,
+} from "@ecommerce/ui";
+
 import {
   type NotificationTemplateDto,
   canhBaoThieuTrang,
   nhanKenh,
   nhanMucDich,
   nhanTrangThaiTemplate,
-  templateChuaPublish,
 } from "@/lib/notification";
 
 /**
- * **BẢNG MẪU THÔNG BÁO + LỌC PHÍA CLIENT** — `NOT-001` / `WP-22`.
+ * **BẢNG MẪU THÔNG BÁO + LỌC PHÍA CLIENT** — `NOT-001`.
  *
- * Vì sao lọc ở client: `GetTemplatesAsync` trả **toàn bộ theo trang** và SRS §10 **CẤM** ẩn bản ghi
- * `Archived`; số template của một tenant nhỏ (chục–trăm), nên lọc tại chỗ nhanh hơn round-trip. Khi vượt
- * một trang (tải tối đa 200) ta **cảnh báo** phần chưa tải thay vì lặng lẽ đếm thiếu.
+ * Lọc **client** (`FilterForm` biến thể `mode="controlled"`, không đổi URL);
+ * danh sách tải một trang `pageSize=200`. Giữ cảnh báo thiếu trang và luôn hiện
+ * `Archived` (tin cũ còn ghim version đã publish).
  *
- * 🚨 `Archived` **luôn** có mặt ở lựa chọn "Tất cả" — bộ lọc trạng thái là tuỳ chọn của người dùng, không
- * phải mặc định hệ thống ẩn đi (tin cũ còn ghim version đã publish).
+ * 🔒 D5/D6: chỉ đổi lớp trình bày; `pageSize`, lời gọi API, luồng mở chi tiết
+ * (chỉ qua link `Soạn version`/`Xem`) giữ nguyên.
  */
 export function TemplateTable({
   business,
   items,
   total,
   coQuyenPublish,
+  error,
 }: {
   business: string;
   items: NotificationTemplateDto[];
   total: number;
   coQuyenPublish: boolean;
+  error: string | null;
 }) {
+  const t = useTranslations("common.notifications.templates");
+  const tc = useTranslations("common.dataTable");
+  const router = useRouter();
+
   const [kenh, setKenh] = useState("");
   const [mucDich, setMucDich] = useState("");
   const [trangThai, setTrangThai] = useState("");
+  const [daAp, setDaAp] = useState({ kenh: "", mucDich: "", trangThai: "" });
 
   const daLoc = useMemo(
     () =>
-      items.filter((t) => {
-        if (kenh !== "" && String(t.channelKind ?? "") !== kenh) return false;
-        if (mucDich !== "" && String(t.purpose ?? "") !== mucDich) return false;
-        if (trangThai !== "" && String(t.status ?? "") !== trangThai) return false;
+      items.filter((row) => {
+        if (daAp.kenh !== "" && String(row.channelKind ?? "") !== daAp.kenh) return false;
+        if (daAp.mucDich !== "" && String(row.purpose ?? "") !== daAp.mucDich) return false;
+        if (daAp.trangThai !== "" && String(row.status ?? "") !== daAp.trangThai) return false;
         return true;
       }),
-    [items, kenh, mucDich, trangThai],
+    [items, daAp],
   );
 
   const thieuTrang = canhBaoThieuTrang(total, items.length);
-  const coLoc = kenh !== "" || mucDich !== "" || trangThai !== "";
+  const coLoc = daAp.kenh !== "" || daAp.mucDich !== "" || daAp.trangThai !== "";
+
+  function apDung(): void {
+    setDaAp({ kenh, mucDich, trangThai });
+  }
+
+  function xoaLoc(): void {
+    setKenh("");
+    setMucDich("");
+    setTrangThai("");
+    setDaAp({ kenh: "", mucDich: "", trangThai: "" });
+  }
+
+  const dataTableLabels: DataTableLabels = {
+    caption: t("table.caption"),
+    loading: tc("loading"),
+    empty: t("table.empty"),
+    emptyFiltered: t("table.emptyFiltered"),
+    error: t("table.error"),
+    retry: tc("retry"),
+    selectRow: (rowName) => tc("selectRow", { rowName }),
+    selectAllPage: tc("selectAllPage"),
+    selectAllMatching: (count) => tc("selectAllMatching", { count: String(count) }),
+    clearSelection: tc("clearSelection"),
+    sortAsc: (column) => tc("sortAsc", { column }),
+    sortDesc: (column) => tc("sortDesc", { column }),
+    sortNone: (column) => tc("sortNone", { column }),
+    groupCount: (count) => tc("groupCount", { count: String(count) }),
+    totalRow: tc("totalRow"),
+    clearFilters: tc("clearFilters"),
+  };
+
+  const columns: DataTableColumn<NotificationTemplateDto>[] = [
+    {
+      key: "code",
+      header: t("table.columns.code"),
+      width: 150,
+      cell: (row) => (
+        <span className="font-mono text-[12px]" style={{ color: "var(--primary)" }}>
+          {row.code}
+        </span>
+      ),
+    },
+    {
+      key: "name",
+      header: t("table.columns.name"),
+      cell: (row) => <span className="font-medium">{row.name}</span>,
+    },
+    {
+      key: "channel",
+      header: t("table.columns.channel"),
+      width: 110,
+      cell: (row) => nhanKenh(row.channelKind),
+    },
+    {
+      key: "language",
+      header: t("table.columns.language"),
+      width: 90,
+      cell: (row) => row.locale ?? "—",
+    },
+    {
+      key: "purpose",
+      header: t("table.columns.purpose"),
+      width: 150,
+      cell: (row) => nhanMucDich(row.purpose),
+    },
+    {
+      key: "status",
+      header: t("table.columns.status"),
+      width: 140,
+      cell: (row) => (
+        <Badge tone={row.status === 1 ? "success" : row.status === 0 ? "warning" : "neutral"}>
+          {nhanTrangThaiTemplate(row.status)}
+        </Badge>
+      ),
+    },
+    {
+      key: "version",
+      header: t("table.columns.version"),
+      width: 150,
+      cell: (row) =>
+        row.currentPublishedVersionId ? (
+          <span className="font-mono text-[11px]" style={{ color: "var(--text-muted-strong)" }}>
+            {row.currentPublishedVersionId.slice(0, 8)}…
+          </span>
+        ) : (
+          <span className="text-[11px]" style={{ color: "var(--warning-on-soft)" }}>
+            {t("table.notPublished")}
+          </span>
+        ),
+    },
+    {
+      key: "action",
+      header: t("table.columns.action"),
+      width: 130,
+      hideable: false,
+      cell: (row) => {
+        const archived = row.status === 2;
+        const nhan = archived ? t("list.view") : coQuyenPublish ? t("list.edit") : t("list.view");
+        return (
+          <Link
+            className="ui-btn ui-btn--sm"
+            href={`/${business}/notifications/templates/${row.id}`}
+            title={coQuyenPublish ? t("list.editTitle") : t("list.viewTitle")}
+          >
+            {nhan}
+          </Link>
+        );
+      },
+    },
+  ];
 
   return (
     <div className="space-y-3">
-      {/* Bộ lọc client */}
-      <div className="nh-card p-3 flex flex-wrap items-center gap-2">
-        <label className="text-[12px]">
-          <div style={{ color: "var(--text-muted)" }}>Kênh</div>
-          <select
-            className="nh-input mt-0.5"
-            value={kenh}
-            onChange={(e) => setKenh(e.target.value)}
-            style={{ width: 130 }}
-          >
-            <option value="">Tất cả</option>
-            <option value="0">Email</option>
-            <option value="1">SMS</option>
-            <option value="2">Zalo OA</option>
-          </select>
-        </label>
+      <Card as="section">
+        <div className="flex flex-wrap items-end gap-2">
+          <label className="block">
+            <span className="text-[11px]" style={{ color: "var(--text-muted-strong)" }}>
+              {t("list.filterChannel")}
+            </span>
+            <select
+              className="ui-input mt-0.5 w-[130px]"
+              value={kenh}
+              onChange={(event) => setKenh(event.target.value)}
+            >
+              <option value="">{t("list.filterAll")}</option>
+              <option value="0">{nhanKenh(0)}</option>
+              <option value="1">{nhanKenh(1)}</option>
+              <option value="2">{nhanKenh(2)}</option>
+            </select>
+          </label>
 
-        <label className="text-[12px]">
-          <div style={{ color: "var(--text-muted)" }}>Mục đích</div>
-          <select
-            className="nh-input mt-0.5"
-            value={mucDich}
-            onChange={(e) => setMucDich(e.target.value)}
-            style={{ width: 170 }}
-          >
-            <option value="">Tất cả</option>
-            <option value="0">Giao dịch</option>
-            <option value="1">Marketing</option>
-            <option value="2">Cảnh báo vận hành</option>
-          </select>
-        </label>
+          <label className="block">
+            <span className="text-[11px]" style={{ color: "var(--text-muted-strong)" }}>
+              {t("list.filterPurpose")}
+            </span>
+            <select
+              className="ui-input mt-0.5 w-[170px]"
+              value={mucDich}
+              onChange={(event) => setMucDich(event.target.value)}
+            >
+              <option value="">{t("list.filterAll")}</option>
+              <option value="0">{nhanMucDich(0)}</option>
+              <option value="1">{nhanMucDich(1)}</option>
+              <option value="2">{nhanMucDich(2)}</option>
+            </select>
+          </label>
 
-        <label className="text-[12px]">
-          <div style={{ color: "var(--text-muted)" }}>Trạng thái</div>
-          <select
-            className="nh-input mt-0.5"
-            value={trangThai}
-            onChange={(e) => setTrangThai(e.target.value)}
-            style={{ width: 140 }}
-          >
-            <option value="">Tất cả</option>
-            <option value="0">Nháp</option>
-            <option value="1">Đã publish</option>
-            <option value="2">Lưu trữ</option>
-          </select>
-        </label>
+          <label className="block">
+            <span className="text-[11px]" style={{ color: "var(--text-muted-strong)" }}>
+              {t("list.filterStatus")}
+            </span>
+            <select
+              className="ui-input mt-0.5 w-[140px]"
+              value={trangThai}
+              onChange={(event) => setTrangThai(event.target.value)}
+            >
+              <option value="">{t("list.filterAll")}</option>
+              <option value="0">{nhanTrangThaiTemplate(0)}</option>
+              <option value="1">{nhanTrangThaiTemplate(1)}</option>
+              <option value="2">{nhanTrangThaiTemplate(2)}</option>
+            </select>
+          </label>
 
-        {coLoc && (
-          <button
-            type="button"
-            className="nh-btn self-end"
-            onClick={() => {
-              setKenh("");
-              setMucDich("");
-              setTrangThai("");
-            }}
-          >
-            Xoá lọc
-          </button>
-        )}
+          <Button type="button" variant="primary" onClick={apDung}>
+            {t("list.submit")}
+          </Button>
+          {coLoc || kenh || mucDich || trangThai ? (
+            <Button type="button" variant="ghost" onClick={xoaLoc}>
+              {tc("clearFilters")}
+            </Button>
+          ) : null}
 
-        <div className="ml-auto text-[12px]" style={{ color: "var(--text-muted)" }}>
-          Hiển thị {daLoc.length} / {items.length} đã tải
+          <div className="ml-auto text-[12px]" style={{ color: "var(--text-muted-strong)" }}>
+            {t("list.showing", { shown: daLoc.length, loaded: items.length })}
+          </div>
         </div>
-      </div>
+      </Card>
 
-      {thieuTrang && (
-        <div
-          className="nh-card p-3 text-[12px]"
-          style={{ color: "var(--warning)", borderColor: "var(--warning)" }}
-        >
-          ⚠️ Đang hiển thị {items.length}/{total} mẫu — còn {total - items.length} mẫu chưa tải. Bộ lọc và số
-          đếm ở trên chỉ tính phần đã tải.
-        </div>
-      )}
+      {thieuTrang ? (
+        <Alert tone="warning">
+          {t("list.truncated", {
+            shown: items.length,
+            total,
+            remaining: total - items.length,
+          })}
+        </Alert>
+      ) : null}
 
-      <div className="nh-card overflow-auto">
-        <table className="nh-table">
-          <thead>
-            <tr>
-              <th className="w-[150px]">Mã</th>
-              <th>Tên</th>
-              <th className="w-[110px]">Kênh</th>
-              <th className="w-[90px]">Ngôn ngữ</th>
-              <th className="w-[150px]">Mục đích</th>
-              <th className="w-[140px]">Trạng thái</th>
-              <th className="w-[150px]">Version đang dùng</th>
-              <th className="w-[130px]"></th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.length === 0 && (
-              <tr>
-                <td colSpan={8} className="text-center py-10" style={{ color: "var(--text-muted)" }}>
-                  Chưa có mẫu thông báo nào. Tạo mẫu đầu tiên ở nút “Tạo mẫu” phía trên.
-                </td>
-              </tr>
-            )}
+      <DataTable<NotificationTemplateDto>
+        rows={daLoc}
+        columns={columns}
+        rowKey={(row) => row.id ?? ""}
+        labels={dataTableLabels}
+        loading={false}
+        error={error ?? undefined}
+        onRetry={() => router.refresh()}
+        emptyVariant={coLoc ? "emptyFiltered" : "empty"}
+        onClearFilters={xoaLoc}
+      />
 
-            {items.length > 0 && daLoc.length === 0 && (
-              <tr>
-                <td colSpan={8} className="text-center py-10" style={{ color: "var(--text-muted)" }}>
-                  Không có mẫu nào khớp bộ lọc hiện tại.
-                </td>
-              </tr>
-            )}
-
-            {daLoc.map((t) => {
-              const chuaPublish = templateChuaPublish(t);
-              const archived = t.status === 2;
-
-              return (
-                <tr key={t.id}>
-                  <td className="font-mono text-[12px]" style={{ color: "var(--primary)" }}>
-                    {t.code}
-                  </td>
-                  <td className="font-medium">{t.name}</td>
-                  <td>{nhanKenh(t.channelKind)}</td>
-                  <td>{t.locale ?? "—"}</td>
-                  <td>{nhanMucDich(t.purpose)}</td>
-                  <td>
-                    <span
-                      className="text-[11px] px-2 py-0.5 rounded-full"
-                      style={{
-                        background:
-                          t.status === 1
-                            ? "#ecfdf5"
-                            : t.status === 0
-                              ? "#fff7ed"
-                              : "var(--bg-subtle)",
-                        color:
-                          t.status === 1
-                            ? "var(--success)"
-                            : t.status === 0
-                              ? "var(--warning)"
-                              : "var(--text-muted)",
-                      }}
-                    >
-                      {nhanTrangThaiTemplate(t.status)}
-                    </span>
-                  </td>
-                  <td>
-                    {t.currentPublishedVersionId ? (
-                      <span className="font-mono text-[11px]" style={{ color: "var(--text-muted)" }}>
-                        {t.currentPublishedVersionId.slice(0, 8)}…
-                      </span>
-                    ) : (
-                      <span className="text-[11px]" style={{ color: "var(--warning)" }}>
-                        — chưa publish
-                      </span>
-                    )}
-                  </td>
-                  <td>
-                    <Link
-                      className="nh-btn"
-                      href={`/${business}/notifications/templates/${t.id}`}
-                      title={
-                        coQuyenPublish
-                          ? "Soạn và publish version mới"
-                          : "Chỉ xem — cần quyền Templates.Publish để publish"
-                      }
-                    >
-                      {archived ? "Xem" : coQuyenPublish ? "Soạn version" : "Xem"}
-                    </Link>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-
-      <div className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-        📌 Mẫu <b>chưa publish</b> (cột Version đang dùng = “—” ) là <b>lỗi cấu hình</b>, không phải “chưa có dữ
-        liệu”: tin sẽ bị BE từ chối bằng mã <span className="font-mono">0012</span> cho tới khi publish một
-        version. “Lưu trữ” vẫn hiển thị vì tin cũ còn ghim version đã publish.
-      </div>
+      <p className="text-[11px]" style={{ color: "var(--text-muted-strong)" }}>
+        {t("table.note")}
+      </p>
     </div>
   );
 }

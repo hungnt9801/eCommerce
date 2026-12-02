@@ -1,4 +1,6 @@
-import Link from "next/link";
+import { getTranslations } from "next-intl/server";
+import { PageHeader } from "@ecommerce/ui";
+
 import { ApiError, apiGet } from "@/lib/api";
 import { vnDateToUtcIso } from "@/lib/format";
 import {
@@ -6,19 +8,18 @@ import {
   taoQueueQueryString,
   toPage,
 } from "@/lib/notification";
+import { QueueFilterForm } from "@/components/notifications/QueueFilterForm";
+import { QueuePager } from "@/components/notifications/QueuePager";
 import { QueueTable } from "@/components/notification/QueueTable";
 
 /**
- * **HÀNG ĐỢI THÔNG BÁO** (`/{business}/notifications/queue`) — `NOT-001` / `WP-22` (SRS §10).
+ * **HÀNG ĐỢI THÔNG BÁO** (`/{business}/notifications/queue`) — `NOT-001`.
  *
- * 🔑 **Lọc ở SERVER** qua `GET /api/v1/notifications/queue` (`Status`, `ChannelKind`, `TuNgayUtc`,
- * `DenNgayUtc`) — bảng hàng đợi một tenant có thể lên hàng chục nghìn dòng, tải hết rồi lọc ở client là
- * **đứng máy** (và "lọc ở client" là **không lọc**: DevTools vẫn thấy dữ liệu).
+ * Lọc **server-side** (`Status`, `ChannelKind`, `TuNgayUtc`, `DenNgayUtc`),
+ * cỡ trang **50** (`D-371` Q3). Che PII (`D-191`). Ba trạng thái: loading
+ * (`loading.tsx`) · empty (hướng dẫn) · error (`Thử lại`).
  *
- * 🚨 **CHE người nhận (`D-191`)**: chỉ hiển thị `recipientMasked`.
- *
- * Ba trạng thái: **loading** (`loading.tsx`) · **empty** (hướng dẫn, KHÔNG phải lỗi) · **error** (thử lại).
- * `lastErrorCode = 0012` ⇒ khối **hướng dẫn publish** (lỗi cấu hình) trong panel chi tiết, không phải "rỗng".
+ * 🔒 D5/D6: tên tham số/URL/lời gọi API/`PageSize=50` giữ nguyên.
  */
 const PAGE_SIZE = 50;
 
@@ -31,6 +32,8 @@ export default async function NotificationQueuePage({
 }) {
   const { business } = await params;
   const sp = await searchParams;
+  const t = await getTranslations("common.notifications.queue");
+  const tPage = await getTranslations("common.pageHeader");
 
   const mot = (k: string): string => (typeof sp[k] === "string" ? (sp[k] as string) : "");
 
@@ -43,7 +46,7 @@ export default async function NotificationQueuePage({
   const loc = {
     status: status === "" ? null : Number(status),
     channelKind: channel === "" ? null : Number(channel),
-    // Ngày người dùng chọn là **giờ VN** ⇒ đổi sang UTC trước khi gửi (nếu không, mốc 00:30 bị lọt).
+    // Ngày người dùng chọn là **giờ VN** ⇒ đổi sang UTC trước khi gửi.
     tuNgayUtc: from ? vnDateToUtcIso(from) : null,
     denNgayUtc: to ? vnDateToUtcIso(to, true) : null,
     page,
@@ -70,105 +73,42 @@ export default async function NotificationQueuePage({
         : "không gọi được API (mất mạng hoặc host chưa chạy?)";
   }
 
-  const tongTrang = Math.max(1, Math.ceil(trang.total / PAGE_SIZE));
-
-  const link = (sua: Record<string, string | number>): string => {
-    const q = new URLSearchParams();
-    const gop = { status, channel, from, to, page: String(page), ...sua };
-    if (gop.status) q.set("status", String(gop.status));
-    if (gop.channel) q.set("channel", String(gop.channel));
-    if (gop.from) q.set("from", String(gop.from));
-    if (gop.to) q.set("to", String(gop.to));
-    q.set("page", String(gop.page));
-    return `/${business}/notifications/queue?${q.toString()}`;
-  };
+  const appliedCount = [status, channel, from, to].filter(Boolean).length;
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <h1 className="text-[20px] font-semibold">Hàng đợi thông báo</h1>
-        <div className="ml-auto text-[12px]" style={{ color: "var(--text-muted)" }}>
-          Tổng: <b className="tabular">{trang.total}</b> tin
-        </div>
-      </div>
+    <div className="space-y-3" data-testid="notif-queue">
+      <PageHeader
+        title={t("title")}
+        description={t("total", { total: trang.total })}
+        labels={{ breadcrumb: tPage("breadcrumb"), back: tPage("back") }}
+      />
 
-      {/* Bộ lọc SERVER-SIDE */}
-      <form className="nh-card p-3 flex flex-wrap items-end gap-2" action={`/${business}/notifications/queue`} method="get">
-        <label className="text-[12px]">
-          <div style={{ color: "var(--text-muted)" }}>Trạng thái</div>
-          <select className="nh-input mt-0.5" name="status" defaultValue={status} style={{ width: 150 }}>
-            <option value="">Tất cả</option>
-            <option value="0">Mới</option>
-            <option value="1">Chờ duyệt</option>
-            <option value="2">Chờ gửi</option>
-            <option value="3">Đang bàn giao</option>
-            <option value="4">Đã bàn giao</option>
-            <option value="5">Đã huỷ</option>
-            <option value="6">Hết hạn</option>
-            <option value="7">Lỗi</option>
-          </select>
-        </label>
+      <QueueFilterForm
+        action={`/${business}/notifications/queue`}
+        status={status}
+        channel={channel}
+        from={from}
+        to={to}
+        appliedCount={appliedCount}
+        resetHref={`/${business}/notifications/queue`}
+      />
 
-        <label className="text-[12px]">
-          <div style={{ color: "var(--text-muted)" }}>Kênh</div>
-          <select className="nh-input mt-0.5" name="channel" defaultValue={channel} style={{ width: 130 }}>
-            <option value="">Tất cả</option>
-            <option value="0">Email</option>
-            <option value="1">SMS</option>
-            <option value="2">Zalo OA</option>
-          </select>
-        </label>
+      <QueueTable items={trang.items} error={loi} />
 
-        <label className="text-[12px]">
-          <div style={{ color: "var(--text-muted)" }}>Từ ngày</div>
-          <input type="date" className="nh-input mt-0.5" name="from" defaultValue={from} />
-        </label>
+      <QueuePager
+        business={business}
+        page={page}
+        total={trang.total}
+        pageSize={PAGE_SIZE}
+        status={status}
+        channel={channel}
+        from={from}
+        to={to}
+      />
 
-        <label className="text-[12px]">
-          <div style={{ color: "var(--text-muted)" }}>Đến ngày</div>
-          <input type="date" className="nh-input mt-0.5" name="to" defaultValue={to} />
-        </label>
-
-        <button type="submit" className="nh-btn nh-btn-primary">
-          Lọc
-        </button>
-        <Link className="nh-btn" href={`/${business}/notifications/queue`}>
-          Xoá lọc
-        </Link>
-      </form>
-
-      {loi ? (
-        <div className="nh-card p-4 text-[13px] space-y-2" style={{ color: "var(--danger)" }}>
-          <div>Không tải được hàng đợi thông báo.</div>
-          <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-            {loi}
-          </div>
-          <Link className="nh-btn" href={`/${business}/notifications/queue`}>
-            Thử lại
-          </Link>
-        </div>
-      ) : (
-        <QueueTable items={trang.items} />
-      )}
-
-      {tongTrang > 1 && (
-        <div className="flex items-center justify-end gap-2 text-[13px]">
-          <Link className="nh-btn" aria-disabled={page <= 1} href={link({ page: page - 1 })}>
-            Trước
-          </Link>
-          <span className="tabular">
-            {page} / {tongTrang}
-          </span>
-          <Link className="nh-btn" aria-disabled={page >= tongTrang} href={link({ page: page + 1 })}>
-            Sau
-          </Link>
-        </div>
-      )}
-
-      <div className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-        📌 Bấm vào một dòng để xem <b>nội dung đã dựng (đã che PII)</b> + <b>dòng thời gian</b> sự kiện.
-        Người nhận luôn hiển thị ở dạng <b>đã che</b> (<code>D-191</code>).
-      </div>
+      <p className="text-[11px]" style={{ color: "var(--text-muted-strong)" }}>
+        {t("note")}
+      </p>
     </div>
   );
 }

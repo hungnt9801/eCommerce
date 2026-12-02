@@ -2,24 +2,41 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import {
+  Alert,
+  Button,
+  Card,
+  FormField,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@ecommerce/ui";
+
 import { docLoiApi } from "@/lib/api-error";
 import {
   type CreateTemplateDto,
   type NotificationTemplateDto,
   moTaLoiThongBao,
+  nhanKenh,
+  nhanMucDich,
 } from "@/lib/notification";
 
 /**
- * **SOẠN MẪU THÔNG BÁO MỚI** — `NOT-001` / `WP-22` (SRS §10, `CreateAsync`).
+ * **SOẠN MẪU THÔNG BÁO MỚI** — `NOT-001` (`CreateAsync`).
  *
- * 🚨 **Định dạng thân tin chỉ `Text`**: GĐ3 BE **NÉM `0020`** nếu `BodyFormat = Html` (`D-199`) ⇒ form
- * không cho chọn HTML (hiện khoá + ghi lý do). `BodyFormat` gửi số `0` (Text) — số là hợp đồng dữ liệu.
+ * Form dùng `FormField` (`D-366`), không `react-hook-form`. `BodyFormat` chỉ
+ * `Text` (0) — BE ném `0020` nếu HTML (`D-199`). Chống bấm lặp bằng
+ * `Button loading` + single-flight.
  *
- * 🚨 **Chống bấm lặp**: nút "Tạo mẫu" `disabled` khi đang gửi (single-flight). Endpoint tạo template **không**
- * nhận `IdempotencyKey` (khác endpoint lô) nên tầng bảo vệ là khoá nút + `disabled`, đủ để không tạo 2 mẫu
- * trùng do bấm đúp; nếu cần chống trùng mạnh hơn phải bổ sung hợp đồng BE (ghi `docDeviation`).
+ * 🔒 D5/D6: giữ nguyên `POST /api/v1/notifications/templates`, payload và
+ * `router.push` sang màn soạn; chỉ đổi lớp trình bày.
  */
 export function TemplateForm({ business }: { business: string }) {
+  const t = useTranslations("common.notifications.templates");
   const router = useRouter();
   const [dangGui, setDangGui] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
@@ -40,7 +57,7 @@ export function TemplateForm({ business }: { business: string }) {
     };
 
     if (!body.code || !body.name) {
-      setLoi("Mã và tên mẫu là bắt buộc.");
+      setLoi(t("create.required"));
       setDangGui(false);
       return;
     }
@@ -61,98 +78,115 @@ export function TemplateForm({ business }: { business: string }) {
 
       const created = (await res.json()) as NotificationTemplateDto;
       if (!created?.id) {
-        setLoi("API không trả id mẫu vừa tạo — kiểm tra hợp đồng OpenAPI.");
+        setLoi(t("create.noId"));
         return;
       }
 
-      // Sang màn soạn version để publish — mẫu mới ở trạng thái Nháp, CHƯA publish.
       router.push(`/${business}/notifications/templates/${created.id}`);
     } catch {
-      setLoi("Không gọi được API (mất mạng?).");
+      setLoi(t("create.network"));
     } finally {
       setDangGui(false);
     }
   }
 
   return (
-    <form className="nh-card p-3 space-y-3 max-w-[720px]" action={(fd) => void tao(fd)}>
-      <div className="text-[13px] font-semibold">Thông tin mẫu</div>
+    <Card as="section" className="max-w-[720px]">
+      <form className="space-y-3" action={(fd) => void tao(fd)}>
+        <h2 className="text-[13px] font-semibold">{t("create.section")}</h2>
 
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="text-[12px]">
-          <div style={{ color: "var(--text-muted)" }}>Mã mẫu *</div>
-          <input
-            className="nh-input mt-0.5"
-            name="code"
-            required
-            maxLength={64}
-            placeholder="vd: order-confirmation"
-            style={{ width: 220 }}
-          />
-        </label>
+        <div className="flex flex-wrap items-end gap-3">
+          <FormField label={t("create.code")} htmlFor="template-code" required>
+            <Input
+              id="template-code"
+              name="code"
+              required
+              maxLength={64}
+              placeholder={t("create.codePlaceholder")}
+              className="w-[220px]"
+            />
+          </FormField>
 
-        <label className="text-[12px]">
-          <div style={{ color: "var(--text-muted)" }}>Tên hiển thị *</div>
-          <input
-            className="nh-input mt-0.5"
-            name="name"
-            required
-            maxLength={256}
-            placeholder="vd: Xác nhận đơn hàng"
-            style={{ width: 260 }}
-          />
-        </label>
-      </div>
-
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="text-[12px]">
-          <div style={{ color: "var(--text-muted)" }}>Kênh</div>
-          <select className="nh-input mt-0.5" name="channelKind" defaultValue="0" style={{ width: 150 }}>
-            <option value="0">Email</option>
-            <option value="1">SMS</option>
-            <option value="2">Zalo OA</option>
-          </select>
-        </label>
-
-        <label className="text-[12px]">
-          <div style={{ color: "var(--text-muted)" }}>Ngôn ngữ</div>
-          <input className="nh-input mt-0.5" name="locale" defaultValue="vi" maxLength={8} style={{ width: 90 }} />
-        </label>
-
-        <label className="text-[12px]">
-          <div style={{ color: "var(--text-muted)" }}>Mục đích</div>
-          <select className="nh-input mt-0.5" name="purpose" defaultValue="0" style={{ width: 190 }}>
-            <option value="0">Giao dịch</option>
-            <option value="1">Marketing</option>
-            <option value="2">Cảnh báo vận hành</option>
-          </select>
-        </label>
-
-        <label className="text-[12px]">
-          <div style={{ color: "var(--text-muted)" }}>Định dạng thân tin</div>
-          <input className="nh-input mt-0.5" value="Văn bản (Text)" readOnly disabled style={{ width: 160 }} />
-        </label>
-      </div>
-
-      <div className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-        📌 GĐ3 chỉ hỗ trợ <b>Văn bản (Text)</b>; HTML bị BE từ chối bằng mã{" "}
-        <span className="font-mono">0020</span> (<code>D-199</code>).
-      </div>
-
-      {loi && (
-        <div className="text-[12px]" style={{ color: "var(--danger)" }}>
-          {loi}
+          <FormField label={t("create.name")} htmlFor="template-name" required>
+            <Input
+              id="template-name"
+              name="name"
+              required
+              maxLength={256}
+              placeholder={t("create.namePlaceholder")}
+              className="w-[260px]"
+            />
+          </FormField>
         </div>
-      )}
 
-      <div className="flex items-center gap-2">
-        <button className="nh-btn nh-btn-primary" type="submit" disabled={dangGui}>
-          {dangGui ? "Đang tạo…" : "Tạo mẫu"}
-        </button>
-        <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-          Mẫu tạo ra ở trạng thái <b>Nháp</b> — cần publish một version trước khi gửi.
-        </span>
-      </div>
-    </form>
+        <div className="flex flex-wrap items-end gap-3">
+          <FormField label={t("create.channel")} htmlFor="template-channel">
+            <Select name="channelKind" defaultValue="0">
+              <SelectTrigger id="template-channel" className="w-[150px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="0">{nhanKenh(0)}</SelectItem>
+                <SelectItem value="1">{nhanKenh(1)}</SelectItem>
+                <SelectItem value="2">{nhanKenh(2)}</SelectItem>
+              </SelectContent>
+            </Select>
+          </FormField>
+
+          <FormField label={t("create.locale")} htmlFor="template-locale">
+            <Input
+              id="template-locale"
+              name="locale"
+              defaultValue="vi"
+              maxLength={8}
+              className="w-[90px]"
+            />
+          </FormField>
+
+          <FormField label={t("create.purpose")} htmlFor="template-purpose">
+            <Select name="purpose" defaultValue="0">
+              <SelectTrigger id="template-purpose" className="w-[190px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="0">{nhanMucDich(0)}</SelectItem>
+                <SelectItem value="1">{nhanMucDich(1)}</SelectItem>
+                <SelectItem value="2">{nhanMucDich(2)}</SelectItem>
+              </SelectContent>
+            </Select>
+          </FormField>
+
+          <FormField label={t("create.bodyFormat")} htmlFor="template-body-format">
+            <Input
+              id="template-body-format"
+              value={t("create.bodyFormatValue")}
+              readOnly
+              disabled
+              className="w-[160px]"
+            />
+          </FormField>
+        </div>
+
+        <p className="text-[11px]" style={{ color: "var(--text-muted-strong)" }}>
+          {t("create.textOnly")}
+        </p>
+
+        {loi ? <Alert tone="danger">{loi}</Alert> : null}
+
+        <div className="flex items-center gap-2">
+          <Button
+            type="submit"
+            variant="primary"
+            loading={dangGui}
+            labels={{ loading: t("create.submitting") }}
+          >
+            {t("create.submit")}
+          </Button>
+          <span className="text-[11px]" style={{ color: "var(--text-muted-strong)" }}>
+            {t("create.note")}
+          </span>
+        </div>
+      </form>
+    </Card>
   );
 }

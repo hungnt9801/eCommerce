@@ -2,6 +2,19 @@
 
 import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import {
+  Alert,
+  AlertDialog,
+  Button,
+  Card,
+  DescriptionItem,
+  DescriptionList,
+  FormField,
+  Input,
+  Textarea,
+} from "@ecommerce/ui";
+
 import { docLoiApi } from "@/lib/api-error";
 import {
   type NotificationTemplateDto,
@@ -11,6 +24,7 @@ import {
   moTaLoiThongBao,
   nhanBodyFormat,
   nhanKenh,
+  nhanKieuPlaceholder,
   nhanMucDich,
   nhanTrangThaiTemplate,
   placeholdersSuDung,
@@ -20,24 +34,18 @@ import {
 type Truong = "subject" | "body";
 
 /**
- * **SOẠN & PUBLISH VERSION** — `NOT-001` / `WP-22` (SRS §10, `PublishVersionAsync` + `PreviewAsync`).
+ * **SOẠN & PUBLISH VERSION** — `NOT-001` (`PublishVersionAsync` + `PreviewAsync`).
  *
- * 🚨 **Placeholder chèn từ whitelist** (chống `0015`): người dùng bấm nút để chèn `{{Ten}}`; gõ tay một tên
- * ngoài danh mục (hoặc `{{` chưa đóng) ⇒ **chặn publish** và báo lý do. Whitelist gửi kèm = **đúng** các
- * placeholder đã dùng (`placeholdersSuDung`) ⇒ body không bao giờ tham chiếu placeholder ngoài whitelist.
+ * Vá A-06: hộp thoại xác nhận dùng `AlertDialog` (focus trap, `Esc`=Huỷ, trả
+ * focus về trigger, không đóng khi click overlay). `AlertDialog` không có prop
+ * `loading` (`D-371` Q4) ⇒ caller tự giữ **single-flight** bằng ref + giữ hộp
+ * mở khi lỗi.
  *
- * 🚨 **`D-199`**: xem trước render bằng `<pre>{text}</pre>` (React ghi `textContent`) — **CẤM**
- * `dangerouslySetInnerHTML`. Nhãn rõ “Đây là bản xem trước — chưa gửi”.
- *
- * 🚨 **Bất biến sau publish**: hộp thoại xác nhận nêu rõ “sau khi publish, nội dung này không sửa được; muốn
- * đổi phải tạo version mới” (`PhienBanBatBien` = `0016`).
- *
- * ⚠️ **`docDeviation`:** API **không** có endpoint đọc version hiện tại ⇒ editor mở **trống** (không prefill).
- * `Preview` render **version đã publish gần nhất** (không phải bản nháp đang sửa) vì `PreviewAsync` cần
- * `templateVersionId`/`currentPublishedVersionId`. Template chưa publish ⇒ không xem trước được (báo rõ).
+ * 🔒 D5/D6: giữ `POST .../preview` và `POST .../versions` (khoá `placeholders`
+ * = `placeholdersSuDung(subject, body)`), chặn xem trước khi chưa publish và
+ * fallback chỉ-đọc khi thiếu quyền.
  */
 export function TemplateVersionEditor({
-  business,
   template,
   coQuyenPublish,
 }: {
@@ -45,6 +53,7 @@ export function TemplateVersionEditor({
   template: NotificationTemplateDto;
   coQuyenPublish: boolean;
 }) {
+  const t = useTranslations("common.notifications.templates");
   const router = useRouter();
   const templateId = template.id ?? "";
 
@@ -64,6 +73,7 @@ export function TemplateVersionEditor({
   const [dangPublish, setDangPublish] = useState(false);
   const [loiPublish, setLoiPublish] = useState<string | null>(null);
   const [daPublish, setDaPublish] = useState<number | null>(null);
+  const sendingRef = useRef(false);
 
   const chuaPublish = templateChuaPublish(template);
   const kiemTra = useMemo(() => kiemTraNoiDung(subject, body), [subject, body]);
@@ -71,6 +81,7 @@ export function TemplateVersionEditor({
 
   const biChan = kiemTra.ngoaiWhitelist.length > 0 || kiemTra.ngoacNhonMo;
   const rong = subject.trim() === "" && body.trim() === "";
+  const ngoaiDanhMuc = kiemTra.ngoaiWhitelist.map((ten) => `{{${ten}}}`).join(", ");
 
   function chenPlaceholder(ten: string) {
     const doan = `{{${ten}}}`;
@@ -108,14 +119,15 @@ export function TemplateVersionEditor({
 
       setPreview((await res.json()) as PreviewResultDto);
     } catch {
-      setLoiPreview("Không gọi được API (mất mạng?).");
+      setLoiPreview(t("edit.network"));
     } finally {
       setDangPreview(false);
     }
   }
 
   async function publish() {
-    if (dangPublish || biChan) return;
+    if (sendingRef.current || biChan) return;
+    sendingRef.current = true;
     setDangPublish(true);
     setLoiPublish(null);
 
@@ -139,291 +151,264 @@ export function TemplateVersionEditor({
 
       if (!res.ok) {
         const failure = docLoiApi(await res.json().catch(() => null), res.status);
-        setLoiPublish(moTaLoiThongBao(failure.code) ?? (failure.code ? `${failure.code} — ${failure.message}` : failure.message));
+        setLoiPublish(
+          moTaLoiThongBao(failure.code) ??
+            (failure.code ? `${failure.code} — ${failure.message}` : failure.message),
+        );
         return;
       }
 
       const version = (await res.json()) as { version?: number };
       setDaPublish(version?.version ?? null);
       setHienXacNhan(false);
-      // Cập nhật `currentPublishedVersionId` cho khối meta + mở khoá nút "Xem trước".
       router.refresh();
     } catch {
-      setLoiPublish("Không gọi được API (mất mạng?).");
+      setLoiPublish(t("edit.network"));
     } finally {
       setDangPublish(false);
+      sendingRef.current = false;
     }
+  }
+
+  function onDialogOpenChange(open: boolean) {
+    if (!open) {
+      if (sendingRef.current) return;
+      setHienXacNhan(false);
+      return;
+    }
+    setHienXacNhan(true);
   }
 
   return (
     <div className="space-y-3">
-      {/* Meta template */}
-      <div className="nh-card p-3 text-[12px] flex flex-wrap gap-x-6 gap-y-1">
-        <span>
-          <span style={{ color: "var(--text-muted)" }}>Kênh:</span> {nhanKenh(template.channelKind)}
-        </span>
-        <span>
-          <span style={{ color: "var(--text-muted)" }}>Ngôn ngữ:</span> {template.locale ?? "—"}
-        </span>
-        <span>
-          <span style={{ color: "var(--text-muted)" }}>Mục đích:</span> {nhanMucDich(template.purpose)}
-        </span>
-        <span>
-          <span style={{ color: "var(--text-muted)" }}>Trạng thái:</span> {nhanTrangThaiTemplate(template.status)}
-        </span>
-        <span>
-          <span style={{ color: "var(--text-muted)" }}>Định dạng:</span> {nhanBodyFormat(0)}
-        </span>
-        <span>
-          <span style={{ color: "var(--text-muted)" }}>Version đang dùng:</span>{" "}
-          {template.currentPublishedVersionId ? (
-            <span className="font-mono">{template.currentPublishedVersionId.slice(0, 8)}…</span>
-          ) : (
-            <b style={{ color: "var(--warning)" }}>— chưa publish</b>
-          )}
-        </span>
-      </div>
+      <Card as="section">
+        <DescriptionList columns={3}>
+          <DescriptionItem term={t("edit.channel")}>{nhanKenh(template.channelKind)}</DescriptionItem>
+          <DescriptionItem term={t("edit.language")}>{template.locale ?? "—"}</DescriptionItem>
+          <DescriptionItem term={t("edit.purpose")}>{nhanMucDich(template.purpose)}</DescriptionItem>
+          <DescriptionItem term={t("edit.status")}>
+            {nhanTrangThaiTemplate(template.status)}
+          </DescriptionItem>
+          <DescriptionItem term={t("edit.format")}>{nhanBodyFormat(0)}</DescriptionItem>
+          <DescriptionItem term={t("edit.version")}>
+            {template.currentPublishedVersionId ? (
+              <span className="font-mono">
+                {template.currentPublishedVersionId.slice(0, 8)}…
+              </span>
+            ) : (
+              <b style={{ color: "var(--warning-on-soft)" }}>{t("edit.notPublished")}</b>
+            )}
+          </DescriptionItem>
+        </DescriptionList>
+      </Card>
 
-      {chuaPublish && (
-        <div
-          className="nh-card p-3 text-[12px]"
-          style={{ color: "var(--warning)", borderColor: "var(--warning)" }}
-        >
-          ⚠️ Mẫu này <b>chưa có version Published</b> — đây là <b>lỗi cấu hình</b> (tin sẽ bị từ chối bằng mã{" "}
-          <span className="font-mono">0012</span>). Soạn nội dung và bấm <b>Publish version</b> để khắc phục.
-          Chưa publish thì <b>không xem trước được</b> (renderer cần một version đã lưu).
-        </div>
-      )}
+      {chuaPublish ? <Alert tone="warning">{t("edit.chuaPublishWarn")}</Alert> : null}
 
-      {/* Soạn nội dung */}
-      <div className="nh-card p-3 space-y-2">
-        <div className="text-[13px] font-semibold">Nội dung version mới</div>
+      <Card as="section" className="space-y-2">
+        <h3 className="text-[13px] font-semibold">{t("edit.section")}</h3>
 
-        <label className="text-[12px] block">
-          <div style={{ color: "var(--text-muted)" }}>Tiêu đề (Subject)</div>
-          <input
+        <FormField label={t("edit.subject")} htmlFor="template-subject">
+          <Input
             ref={subjectRef}
-            className="nh-input mt-0.5 w-full"
+            id="template-subject"
             value={subject}
             maxLength={512}
             onFocus={() => setTruongDangChon("subject")}
-            onChange={(e) => setSubject(e.target.value)}
-            placeholder="vd: Xác nhận đơn {{MaDon}}"
+            onChange={(event) => setSubject(event.target.value)}
+            placeholder={t("edit.subjectPlaceholder")}
+            className="w-full"
           />
-        </label>
+        </FormField>
 
-        <label className="text-[12px] block">
-          <div style={{ color: "var(--text-muted)" }}>Nội dung (BodyText)</div>
-          <textarea
+        <FormField label={t("edit.body")} htmlFor="template-body">
+          <Textarea
             ref={bodyRef}
-            className="nh-input mt-0.5 w-full"
+            id="template-body"
             rows={8}
             value={body}
             onFocus={() => setTruongDangChon("body")}
-            onChange={(e) => setBody(e.target.value)}
-            placeholder="Gõ nội dung, chèn placeholder bằng nút bên dưới…"
-            style={{ fontFamily: "inherit", resize: "vertical" }}
+            onChange={(event) => setBody(event.target.value)}
+            placeholder={t("edit.bodyPlaceholder")}
+            className="w-full"
           />
-        </label>
+        </FormField>
 
-        {/* Bảng placeholder whitelist */}
-        <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-          Chèn placeholder vào <b>{truongDangChon === "subject" ? "tiêu đề" : "nội dung"}</b> (bấm vào ô trước
-          để chọn nơi chèn):
+        <div className="text-[12px]" style={{ color: "var(--text-muted-strong)" }}>
+          {t("edit.insertLabel")}{" "}
+          <b>
+            {truongDangChon === "subject" ? t("edit.insertIntoSubject") : t("edit.insertIntoBody")}
+          </b>{" "}
+          ({t("edit.insertHint")}):
         </div>
         <div className="flex flex-wrap gap-1.5">
           {PLACEHOLDER_WHITELIST.map((p) => (
-            <button
+            <Button
               key={p.name}
               type="button"
-              className="nh-btn text-[12px]"
+              variant="secondary"
+              size="sm"
               onClick={() => chenPlaceholder(p.name ?? "")}
-              title={`Chèn {{${p.name}}}`}
+              title={`{{${p.name}}}`}
             >
               <span className="font-mono">{`{{${p.name}}}`}</span>
-              <span className="ml-1" style={{ color: "var(--text-muted)" }}>
-                · {kieuLabel(p.kind)}
+              <span className="ml-1" style={{ color: "var(--text-muted-strong)" }}>
+                · {nhanKieuPlaceholder(p.kind)}
               </span>
-            </button>
+            </Button>
           ))}
         </div>
 
-        {biChan && (
-          <div className="text-[12px]" style={{ color: "var(--danger)" }}>
-            ⛔ Không thể publish:{" "}
-            {kiemTra.ngoaiWhitelist.length > 0 && (
-              <>placeholder ngoài danh mục: {kiemTra.ngoaiWhitelist.map((x) => `{{${x}}}`).join(", ")}. </>
-            )}
-            {kiemTra.ngoacNhonMo && <>có dấu <span className="font-mono">{"{{"}</span> chưa đóng. </>}
-            Hãy chèn placeholder từ danh sách thay vì gõ tay (chống mã <span className="font-mono">0015</span>).
-          </div>
-        )}
-      </div>
+        {biChan ? (
+          <Alert tone="danger">
+            <b>{t("edit.blockedTitle")}</b>{" "}
+            {kiemTra.ngoaiWhitelist.length > 0 ? (
+              <>{t("edit.blockedOutside", { list: ngoaiDanhMuc })} </>
+            ) : null}
+            {kiemTra.ngoacNhonMo ? (
+              <>
+                {t("edit.blockedOpenBefore")} <span className="font-mono">{"{{"}</span>{" "}
+                {t("edit.blockedOpenAfter")}{" "}
+              </>
+            ) : null}
+            {t("edit.blockedHint")}
+          </Alert>
+        ) : null}
+      </Card>
 
-      {/* Dữ liệu mẫu để xem trước */}
-      <div className="nh-card p-3 space-y-2">
-        <div className="text-[13px] font-semibold">Dữ liệu mẫu (chỉ để xem trước — KHÔNG gửi, KHÔNG ghi DB)</div>
+      <Card as="section" className="space-y-2">
+        <h3 className="text-[13px] font-semibold">{t("edit.sampleTitle")}</h3>
         {dungPlaceholder.length === 0 ? (
-          <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-            Chèn placeholder vào nội dung để có ô nhập dữ liệu mẫu.
-          </div>
+          <p className="text-[12px]" style={{ color: "var(--text-muted-strong)" }}>
+            {t("edit.sampleHint")}
+          </p>
         ) : (
           <div className="flex flex-wrap gap-2">
             {dungPlaceholder.map((ten) => (
-              <label key={ten} className="text-[12px]">
-                <div className="font-mono" style={{ color: "var(--text-muted)" }}>{`{{${ten}}}`}</div>
-                <input
-                  className="nh-input mt-0.5"
+              <FormField key={ten} label={`{{${ten}}}`} htmlFor={`sample-${ten}`}>
+                <Input
+                  id={`sample-${ten}`}
                   value={sampleData[ten] ?? ""}
-                  onChange={(e) => setSampleData((cu) => ({ ...cu, [ten]: e.target.value }))}
-                  style={{ width: 160 }}
+                  onChange={(event) =>
+                    setSampleData((cu) => ({ ...cu, [ten]: event.target.value }))
+                  }
+                  className="w-[160px]"
                 />
-              </label>
+              </FormField>
             ))}
           </div>
         )}
 
         <div className="flex items-center gap-2">
-          <button
+          <Button
             type="button"
-            className="nh-btn"
+            variant="secondary"
             onClick={() => void xemTruoc()}
             disabled={dangPreview || chuaPublish}
-            title={chuaPublish ? "Chưa publish nên chưa xem trước được" : "Render version đã publish gần nhất"}
+            loading={dangPreview}
+            labels={{ loading: t("edit.previewing") }}
+            title={chuaPublish ? t("edit.previewDisabled") : t("edit.previewHint")}
           >
-            {dangPreview ? "Đang render…" : "Xem trước"}
-          </button>
-          <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-            Render <b>version đã publish gần nhất</b> (không phải bản nháp đang sửa).
+            {t("edit.preview")}
+          </Button>
+          <span className="text-[11px]" style={{ color: "var(--text-muted-strong)" }}>
+            {t("edit.previewHint")}
           </span>
         </div>
 
-        {loiPreview && (
-          <div className="text-[12px]" style={{ color: "var(--danger)" }}>
-            {loiPreview}
-          </div>
-        )}
+        {loiPreview ? <Alert tone="danger">{loiPreview}</Alert> : null}
 
-        {preview && (
+        {preview ? (
           <div className="space-y-1 border-t pt-2" style={{ borderColor: "var(--border)" }}>
-            <div
-              className="text-[11px] font-semibold px-2 py-1 rounded"
-              style={{ background: "var(--bg-subtle)", color: "var(--text-muted)" }}
-            >
-              Đây là bản xem trước — chưa gửi
+            <div className="text-[11px] font-semibold" style={{ color: "var(--text-muted-strong)" }}>
+              {t("edit.previewBanner")}
             </div>
-            <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-              Tiêu đề:
+            <div className="text-[12px]" style={{ color: "var(--text-muted-strong)" }}>
+              {t("edit.previewSubject")}
             </div>
             <div className="text-[13px] font-medium">{preview.subject || "—"}</div>
-            <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-              Nội dung:
+            <div className="text-[12px]" style={{ color: "var(--text-muted-strong)" }}>
+              {t("edit.previewBody")}
             </div>
             {/* 🚨 textContent, KHÔNG dangerouslySetInnerHTML (D-199) */}
             <pre
-              className="nh-card p-3 text-[13px]"
+              className="ui-card text-[13px]"
               style={{ whiteSpace: "pre-wrap", wordBreak: "break-word", margin: 0 }}
             >
               {preview.body || "—"}
             </pre>
-            {preview.bodyFingerprint && (
-              <div className="text-[10px] font-mono" style={{ color: "var(--text-muted)" }}>
-                fingerprint: {preview.bodyFingerprint.slice(0, 16)}…
+            {preview.bodyFingerprint ? (
+              <div className="text-[10px] font-mono" style={{ color: "var(--text-muted-strong)" }}>
+                {t("edit.fingerprint")} {preview.bodyFingerprint.slice(0, 16)}…
               </div>
-            )}
+            ) : null}
           </div>
-        )}
-      </div>
+        ) : null}
+      </Card>
 
-      {/* Publish */}
-      <div className="nh-card p-3 space-y-2">
-        <div className="text-[13px] font-semibold">Publish version</div>
-        <div className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-          Sau khi publish, nội dung này <b>không sửa được</b>; muốn đổi phải tạo version mới.
-        </div>
+      <Card as="section" className="space-y-2">
+        <h3 className="text-[13px] font-semibold">{t("edit.publish")}</h3>
+        <p className="text-[11px]" style={{ color: "var(--text-muted-strong)" }}>
+          {t("edit.publishHint")}
+        </p>
 
-        {daPublish != null && (
-          <div className="text-[12px]" style={{ color: "var(--success)" }}>
-            Đã publish version <b>{daPublish}</b>.
-          </div>
-        )}
+        {daPublish != null ? (
+          <Alert tone="success">{t("edit.published", { version: daPublish })}</Alert>
+        ) : null}
 
-        {loiPublish && (
-          <div className="text-[12px]" style={{ color: "var(--danger)" }}>
-            {loiPublish}
-          </div>
-        )}
+        {loiPublish ? <Alert tone="danger">{loiPublish}</Alert> : null}
 
         <div className="flex items-center gap-2">
-          <button
+          <Button
             type="button"
-            className="nh-btn nh-btn-primary"
+            variant="primary"
             onClick={() => setHienXacNhan(true)}
             disabled={!coQuyenPublish || dangPublish || biChan || rong}
             title={
               !coQuyenPublish
-                ? "Cần quyền Notification.Templates.Publish"
+                ? t("edit.publishDisabled")
                 : biChan
-                  ? "Sửa lỗi placeholder trước khi publish"
+                  ? t("edit.publishBlocked")
                   : rong
-                    ? "Nhập tiêu đề hoặc nội dung trước"
-                    : "Publish version mới"
+                    ? t("edit.publishEmpty")
+                    : t("edit.publishTitle")
             }
           >
-            Publish version
-          </button>
-          {!coQuyenPublish && (
-            <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-              Cần quyền <span className="font-mono">Notification.Templates.Publish</span>.
+            {t("edit.publish")}
+          </Button>
+          {!coQuyenPublish ? (
+            <span className="text-[11px]" style={{ color: "var(--text-muted-strong)" }}>
+              {t("edit.publishDisabled")}
             </span>
-          )}
+          ) : null}
         </div>
-      </div>
+      </Card>
 
-      {/* Hộp thoại xác nhận bất biến */}
-      {hienXacNhan && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style={{ background: "rgba(0,0,0,0.35)" }}
-        >
-          <div className="nh-card p-4 max-w-[520px] w-full space-y-3">
-            <div className="text-[15px] font-semibold">Xác nhận publish version</div>
-            <div className="text-[13px]">
-              Sau khi publish, nội dung này <b>không sửa được</b>; muốn đổi phải tạo version mới.
-            </div>
-            <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-              Placeholder gửi kèm:{" "}
-              {placeholdersSuDung(subject, body)
-                .map((p) => `{{${p.name}}}`)
-                .join(", ") || "không có"}
-            </div>
-            <div className="flex items-center justify-end gap-2">
-              <button
-                type="button"
-                className="nh-btn"
-                onClick={() => setHienXacNhan(false)}
-                disabled={dangPublish}
-              >
-                Huỷ
-              </button>
-              <button
-                type="button"
-                className="nh-btn nh-btn-primary"
-                onClick={() => void publish()}
-                disabled={dangPublish || biChan}
-              >
-                {dangPublish ? "Đang publish…" : "Xác nhận publish"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <AlertDialog
+        open={hienXacNhan}
+        onOpenChange={onDialogOpenChange}
+        title={t("edit.confirmTitle")}
+        description={
+          <>
+            {t("edit.confirmDesc")}{" "}
+            <span style={{ color: "var(--text-muted-strong)" }}>
+              {t("edit.confirmPlaceholders", {
+                list:
+                  placeholdersSuDung(subject, body)
+                    .map((p) => `{{${p.name}}}`)
+                    .join(", ") || t("edit.confirmNoPlaceholders"),
+              })}
+            </span>
+          </>
+        }
+        labels={{ confirm: t("edit.confirm"), cancel: t("edit.cancel") }}
+        onConfirm={() => void publish()}
+      >
+        {loiPublish ? <Alert tone="danger">{loiPublish}</Alert> : null}
+      </AlertDialog>
 
-      <div className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-        📌 Mẫu: <b>{template.code}</b>
-      </div>
+      <p className="text-[11px]" style={{ color: "var(--text-muted-strong)" }}>
+        {t("edit.footer", { code: template.code ?? "" })}
+      </p>
     </div>
   );
 }
@@ -444,19 +429,4 @@ function rutAll(subject: string, body: string): string[] {
     }
   }
   return out;
-}
-
-function kieuLabel(kind: number | undefined): string {
-  switch (kind) {
-    case 1:
-      return "Tiền";
-    case 2:
-      return "Ngày giờ";
-    case 3:
-      return "Số";
-    case 4:
-      return "Liên kết";
-    default:
-      return "Văn bản";
-  }
 }

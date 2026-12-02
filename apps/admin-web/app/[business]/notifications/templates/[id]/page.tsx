@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { Can } from "@ecommerce/ui";
+import { getTranslations } from "next-intl/server";
+import { Button, Can, EmptyState, ErrorState, PageHeader } from "@ecommerce/ui";
+
 import { ApiError, apiGet, getGrantedPermissions } from "@/lib/api";
 import {
   type NotificationTemplateDto,
@@ -10,11 +12,13 @@ import {
 import { TemplateVersionEditor } from "@/components/notification/TemplateVersionEditor";
 
 /**
- * **SOẠN VERSION CHO MỘT MẪU** (`/{business}/notifications/templates/{id}`) — `NOT-001` / `WP-22`.
+ * **SOẠN VERSION CHO MỘT MẪU** (`/{business}/notifications/templates/{id}`) — `NOT-001`.
  *
- * ⚠️ **`docDeviation`:** chưa có endpoint `GET /templates/{id}` (hợp đồng `/api/v1` chỉ có list + create +
- * publish + archive + preview). Trang lấy mẫu bằng cách tải danh sách (pageSize = trần 200) rồi **tìm theo id**.
- * Nếu BE thêm endpoint đọc một mẫu, đổi sang gọi trực tiếp.
+ * ⚠️ **`docDeviation` (giữ nguyên):** chưa có `GET /templates/{id}` — trang tải
+ * danh sách `pageSize=200` rồi tìm theo id.
+ *
+ * Lỗi cấp trang ⇒ `ErrorState` **không** `onRetry` + `<Link>` sibling
+ * (`docs/ui/08-chuyen-dot-1.md` §3.1). Chưa thấy ⇒ `EmptyState`.
  */
 const PAGE_SIZE = 200;
 
@@ -24,6 +28,8 @@ export default async function NotificationTemplateEditorPage({
   params: Promise<{ business: string; id: string }>;
 }) {
   const { business, id } = await params;
+  const t = await getTranslations("common.notifications.templates");
+  const tPage = await getTranslations("common.pageHeader");
 
   const [granted, ketQua] = await Promise.all([
     getGrantedPermissions([QUYEN.templatesPublish]),
@@ -31,41 +37,41 @@ export default async function NotificationTemplateEditorPage({
   ]);
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <h1 className="text-[20px] font-semibold">Soạn version mẫu</h1>
-        <Link className="nh-btn ml-auto" href={`/${business}/notifications/templates`}>
-          ← Danh sách mẫu
-        </Link>
-      </div>
+    <div className="space-y-3" data-testid="notif-template-detail">
+      <PageHeader
+        title={t("edit.title")}
+        backHref={`/${business}/notifications/templates`}
+        labels={{ breadcrumb: tPage("breadcrumb"), back: t("edit.back") }}
+      />
 
       {ketQua.loi ? (
-        <div className="nh-card p-4 text-[13px] space-y-2" style={{ color: "var(--danger)" }}>
-          <div>Không tải được mẫu thông báo{ketQua.ma ? ` (mã ${ketQua.ma})` : ""}.</div>
-          <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-            {ketQua.thongDiep}
-          </div>
-          <Link className="nh-btn" href={`/${business}/notifications/templates`}>
-            Về danh sách
-          </Link>
+        <div className="space-y-2">
+          <ErrorState
+            title={t("edit.loadError", { code: ketQua.ma ? ` (${ketQua.ma})` : "" })}
+            description={ketQua.thongDiep}
+          />
+          <Button asChild variant="secondary">
+            <Link href={`/${business}/notifications/templates`}>{t("edit.back")}</Link>
+          </Button>
         </div>
       ) : !ketQua.template ? (
-        <div className="nh-card p-4 text-[13px] space-y-2" style={{ color: "var(--text-muted)" }}>
-          <div>
-            Không tìm thấy mẫu <span className="font-mono">{id}</span> (có thể đã lưu trữ hoặc id sai).
-          </div>
-          <Link className="nh-btn" href={`/${business}/notifications/templates`}>
-            Về danh sách
-          </Link>
-        </div>
+        <EmptyState
+          title={t("edit.notFound", { id })}
+          action={
+            <Button asChild variant="secondary">
+              <Link href={`/${business}/notifications/templates`}>{t("edit.back")}</Link>
+            </Button>
+          }
+        />
       ) : (
         <>
           <div className="text-[13px]">
             <b>{ketQua.template.code}</b> — {ketQua.template.name}{" "}
-            <span style={{ color: "var(--text-muted)" }}>({nhanKenh(ketQua.template.channelKind)})</span>
+            <span style={{ color: "var(--text-muted-strong)" }}>
+              ({nhanKenh(ketQua.template.channelKind)})
+            </span>
           </div>
-          {/* `Can` chọn đúng nhánh quyền; `fallback` giữ nguyên trình soạn ở chế độ chỉ-đọc
-              (0 đổi hiển thị). Server vẫn kiểm quyền khi publish. */}
+          {/* `Can` chọn nhánh quyền; fallback giữ trình soạn chỉ-đọc. */}
           <Can
             permission={QUYEN.templatesPublish}
             granted={granted}
@@ -104,7 +110,7 @@ async function taiMot(id: string): Promise<{
     }>(`/api/v1/notifications/templates?page=1&pageSize=${PAGE_SIZE}`);
 
     const trang = toPage(raw);
-    const template = trang.items.find((t) => t.id === id) ?? null;
+    const template = trang.items.find((row) => row.id === id) ?? null;
     return { template, loi: false, ma: null, thongDiep: "" };
   } catch (e) {
     const ma = e instanceof ApiError ? e.code : null;

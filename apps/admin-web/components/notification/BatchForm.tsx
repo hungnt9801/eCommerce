@@ -1,6 +1,21 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import {
+  Alert,
+  Button,
+  Card,
+  FormField,
+  Input,
+  QuantityInput,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@ecommerce/ui";
+
 import { docLoiApi } from "@/lib/api-error";
 import {
   type NotificationBatchDto,
@@ -16,18 +31,16 @@ import {
   TOTAL_ITEMS_MIN,
 } from "@/lib/notification";
 
+const KHONG_CHON = "__none__";
+
 /**
- * **TẠO LÔ GỬI** — `NOT-001` / `WP-22` (SRS §10, `CreateBatchAsync`).
+ * **TẠO LÔ GỬI** — `NOT-001` (`CreateBatchAsync`).
  *
- * 🚨 **Chỉ template `Marketing`** (`D-198`, `D-268`): lọc **phía client** từ danh sách template tải sẵn
- * (`purpose === Marketing`); template khác **không** có trong ô chọn. Template chưa `currentPublishedVersionId`
- * ⇒ **chặn tạo lô** + hướng dẫn publish (lỗi cấu hình, không phải "rỗng").
+ * Chỉ template `Marketing` (`D-198`); template chưa publish chặn tạo lô. Chống
+ * trùng: `IdempotencyKey` sinh một lần, giữ nguyên khi bấm lại; `Button loading`
+ * + single-flight. Người tạo không tự duyệt.
  *
- * 🚨 **Chống trùng** (`D-33`): `IdempotencyKey` sinh **ở client** (`crypto.randomUUID`), **giữ nguyên** khi bấm
- * lại ⇒ bấm 2 lần không tạo 2 lô. Nút `disabled` khi đang gửi (single-flight).
- *
- * 🚨 **Người tạo không tự duyệt** (`D-198`): sau khi tạo, `duocDuyetLo(batch, currentUserId)` = `false` ⇒
- * **không** hiện nút duyệt, chỉ hiện **liên kết chia sẻ** để người khác duyệt.
+ * 🔒 D5/D6: giữ payload, idempotency, `correlationId` và `shareUrl`.
  */
 export function BatchForm({
   business,
@@ -40,7 +53,9 @@ export function BatchForm({
   total: number;
   currentUserId: string | null;
 }) {
-  // D-268: chỉ Marketing; cảnh báo khi còn trang chưa tải.
+  const t = useTranslations("common.notifications.batches");
+  const locale = useLocale();
+
   const marketing = useMemo(() => locTemplateTheoMucDich(templates, 1), [templates]);
   const thieuTrang = canhBaoThieuTrang(total, templates.length);
 
@@ -56,7 +71,7 @@ export function BatchForm({
   const [shareUrl, setShareUrl] = useState<string | null>(null);
   const [daSaoChep, setDaSaoChep] = useState(false);
 
-  const daChon = marketing.find((t) => t.id === templateId) ?? null;
+  const daChon = marketing.find((row) => row.id === templateId) ?? null;
   const chuaPublish = daChon ? templateChuaPublish(daChon) : false;
   const soLuong = Number(totalItems);
   const soLuongHopLe = hopLeTotalItems(soLuong);
@@ -69,27 +84,26 @@ export function BatchForm({
     setDaSaoChep(false);
 
     if (!daChon || !daChon.id) {
-      setLoi("Chọn một template Marketing đã publish.");
+      setLoi(t("pickTemplate"));
       return;
     }
     if (chuaPublish) {
-      setLoi("Template chưa publish — hãy publish một version trước khi tạo lô (lỗi cấu hình 0012).");
+      setLoi(t("templateNotPublished"));
       return;
     }
     if (!soLuongHopLe) {
-      setLoi(`Số người nhận phải là số nguyên trong khoảng ${TOTAL_ITEMS_MIN}..${TOTAL_ITEMS_MAX}.`);
+      setLoi(t("badTotal", { min: TOTAL_ITEMS_MIN, max: TOTAL_ITEMS_MAX }));
       return;
     }
     if (!code.trim()) {
-      setLoi("Mã lô là bắt buộc.");
+      setLoi(t("codeRequired"));
       return;
     }
 
-    // IdempotencyKey: sinh 1 lần, GIỮ NGUYÊN khi bấm lại (retry) — không tạo lô trùng.
+    // IdempotencyKey: sinh 1 lần, GIỮ NGUYÊN khi bấm lại (retry).
     if (!idemKeyRef.current) {
       idemKeyRef.current = crypto.randomUUID();
     }
-    // correlationId: nếu người dùng chưa nhập, sinh và LƯU lại để lần bấm sau payload y hệt.
     let corr = correlationId.trim();
     if (!corr) {
       corr = crypto.randomUUID();
@@ -113,7 +127,10 @@ export function BatchForm({
 
       if (!res.ok) {
         const failure = docLoiApi(await res.json().catch(() => null), res.status);
-        setLoi(moTaLoiThongBao(failure.code) ?? (failure.code ? `${failure.code} — ${failure.message}` : failure.message));
+        setLoi(
+          moTaLoiThongBao(failure.code) ??
+            (failure.code ? `${failure.code} — ${failure.message}` : failure.message),
+        );
         return;
       }
 
@@ -122,10 +139,9 @@ export function BatchForm({
       if (batch?.id) {
         setShareUrl(`${window.location.origin}/${business}/notifications/batches?batchId=${batch.id}`);
       }
-      // Lô mới tạo xong ⇒ đổi khoá cho lần tạo kế tiếp (lần này đã "tiêu" khoá).
       idemKeyRef.current = "";
     } catch {
-      setLoi("Không gọi được API (mất mạng?).");
+      setLoi(t("network"));
     } finally {
       setDangGui(false);
     }
@@ -134,134 +150,136 @@ export function BatchForm({
   const taoLaNguoiTao = ketQua ? !duocDuyetLo(ketQua, currentUserId) : false;
 
   return (
-    <div className="nh-card p-3 space-y-3">
-      <div className="text-[13px] font-semibold">Tạo lô gửi (chỉ Marketing)</div>
+    <Card as="section" className="space-y-3">
+      <h2 className="text-[13px] font-semibold">{t("createSection")}</h2>
 
-      {thieuTrang && (
-        <div className="text-[12px]" style={{ color: "var(--warning)" }}>
-          ⚠️ Đang có {templates.length}/{total} template — còn {total - templates.length} chưa tải. Ô chọn chỉ
-          gồm template đã tải.
-        </div>
-      )}
+      {thieuTrang ? (
+        <Alert tone="warning">
+          {t("truncated", {
+            loaded: templates.length,
+            total,
+            remaining: total - templates.length,
+          })}
+        </Alert>
+      ) : null}
 
       {marketing.length === 0 ? (
-        <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-          Chưa có template <b>Marketing</b> nào. Vào màn <b>Mẫu thông báo</b> tạo/publish một template mục đích
-          Marketing trước — template khác mục đích không dùng được cho lô gửi (D-198).
-        </div>
+        <Alert tone="warning">{t("noMarketingTemplate")}</Alert>
       ) : (
         <div className="flex flex-wrap items-end gap-3">
-          <label className="text-[12px]">
-            <div style={{ color: "var(--text-muted)" }}>Mã lô *</div>
-            <input
-              className="nh-input mt-0.5"
+          <FormField label={t("code")} htmlFor="batch-code" required>
+            <Input
+              id="batch-code"
               value={code}
-              onChange={(e) => setCode(e.target.value)}
+              onChange={(event) => setCode(event.target.value)}
               maxLength={64}
-              placeholder="vd: promo-2026-11"
-              style={{ width: 200 }}
+              placeholder={t("codePlaceholder")}
+              className="w-[200px]"
             />
-          </label>
+          </FormField>
 
-          <label className="text-[12px]">
-            <div style={{ color: "var(--text-muted)" }}>Template (Marketing) *</div>
-            <select
-              className="nh-input mt-0.5"
-              value={templateId}
-              onChange={(e) => setTemplateId(e.target.value)}
-              style={{ width: 260 }}
+          <FormField label={t("template")} htmlFor="batch-template" required>
+            <Select
+              value={templateId || KHONG_CHON}
+              onValueChange={(value) => setTemplateId(value === KHONG_CHON ? "" : value)}
             >
-              <option value="">— chọn template —</option>
-              {marketing.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.code} — {t.name}
-                  {templateChuaPublish(t) ? " (chưa publish)" : ""}
-                </option>
-              ))}
-            </select>
-          </label>
+              <SelectTrigger id="batch-template" className="w-[260px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={KHONG_CHON}>{t("templatePlaceholder")}</SelectItem>
+                {marketing.map((row) => (
+                  <SelectItem key={row.id} value={row.id ?? ""}>
+                    {row.code} — {row.name}
+                    {templateChuaPublish(row) ? ` ${t("templateNotPublishedSuffix")}` : ""}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FormField>
 
-          <label className="text-[12px]">
-            <div style={{ color: "var(--text-muted)" }}>Số người nhận *</div>
-            <input
-              className="nh-input mt-0.5"
-              type="number"
+          <FormField label={t("totalItems")} htmlFor="batch-total" required>
+            <QuantityInput
+              id="batch-total"
+              value={totalItems || null}
+              onValueChange={(raw) => setTotalItems(raw ?? "")}
+              locale={locale}
               min={TOTAL_ITEMS_MIN}
               max={TOTAL_ITEMS_MAX}
-              value={totalItems}
-              onChange={(e) => setTotalItems(e.target.value)}
-              style={{ width: 140 }}
+              className="w-[140px]"
             />
-          </label>
+          </FormField>
 
-          <label className="text-[12px]">
-            <div style={{ color: "var(--text-muted)" }}>CorrelationId (tuỳ chọn)</div>
-            <input
-              className="nh-input mt-0.5 font-mono"
+          <FormField label={t("correlationId")} htmlFor="batch-correlation">
+            <Input
+              id="batch-correlation"
               value={correlationId}
-              onChange={(e) => setCorrelationId(e.target.value)}
-              placeholder="tự sinh nếu bỏ trống"
-              style={{ width: 260 }}
+              onChange={(event) => setCorrelationId(event.target.value)}
+              placeholder={t("correlationPlaceholder")}
+              className="w-[260px] font-mono"
             />
-          </label>
+          </FormField>
         </div>
       )}
 
-      {daChon && chuaPublish && (
-        <div className="text-[12px]" style={{ color: "var(--warning)" }}>
-          ⚠️ Template <b>{daChon.code}</b> chưa có version publish. Số tin sẽ bị từ chối với mã{" "}
-          <span className="font-mono">0012</span> — vào màn <b>Mẫu thông báo</b> publish trước.
-        </div>
-      )}
+      {daChon && chuaPublish ? (
+        <Alert tone="warning">
+          {t("templateNotPublishedWarn", { code: daChon.code ?? "" })}
+        </Alert>
+      ) : null}
 
-      {loi && (
-        <div className="text-[12px]" style={{ color: "var(--danger)" }}>
-          {loi}
-        </div>
-      )}
+      {loi ? <Alert tone="danger">{loi}</Alert> : null}
 
-      {marketing.length > 0 && (
+      {marketing.length > 0 ? (
         <div className="flex items-center gap-2">
-          <button
+          <Button
             type="button"
-            className="nh-btn nh-btn-primary"
+            variant="primary"
             onClick={() => void tao()}
             disabled={dangGui || !daChon || chuaPublish || !soLuongHopLe || !code.trim()}
+            loading={dangGui}
+            labels={{ loading: t("creating") }}
           >
-            {dangGui ? "Đang tạo…" : "Tạo lô"}
-          </button>
-          <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-            Lô tạo ra ở trạng thái <b>Chờ duyệt</b>; phải do <b>người khác</b> duyệt mới gửi.
+            {t("create")}
+          </Button>
+          <span className="text-[11px]" style={{ color: "var(--text-muted-strong)" }}>
+            {t("createNote")}
           </span>
         </div>
-      )}
+      ) : null}
 
-      {ketQua && (
+      {ketQua ? (
         <div className="border-t pt-2 space-y-1" style={{ borderColor: "var(--border)" }}>
-          <div className="text-[12px]" style={{ color: "var(--success)" }}>
-            Đã tạo lô <b>{ketQua.code}</b> — trạng thái: <b>{nhanTrangThaiLo(ketQua.status)}</b> · số người nhận:{" "}
-            {ketQua.totalItems ?? 0}
-          </div>
+          <Alert tone="success">
+            {t("created", {
+              code: ketQua.code ?? "",
+              status: nhanTrangThaiLo(ketQua.status),
+              total: ketQua.totalItems ?? 0,
+            })}
+          </Alert>
 
           {taoLaNguoiTao ? (
-            <div className="text-[12px]" style={{ color: "var(--warning)" }}>
-              🚨 Bạn là <b>người tạo lô</b> — bạn <b>không</b> được tự duyệt. Hãy gửi liên kết dưới cho người khác
-              duyệt.
-            </div>
+            <Alert tone="warning">{t("creatorCannotApprove")}</Alert>
           ) : (
-            <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-              Dùng thẻ “Duyệt lô” bên dưới để duyệt.
-            </div>
+            <p className="text-[12px]" style={{ color: "var(--text-muted-strong)" }}>
+              {t("useApproveCard")}
+            </p>
           )}
 
-          {shareUrl && (
+          {shareUrl ? (
             <div className="space-y-1">
-              <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>Liên kết chia sẻ (cho người duyệt):</div>
+              <div className="text-[12px]" style={{ color: "var(--text-muted-strong)" }}>
+                {t("shareLink")}
+              </div>
               <div className="flex items-center gap-2">
-                <input className="nh-input font-mono text-[12px]" value={shareUrl} readOnly style={{ width: 520 }} />
-                <button
+                <Input
+                  className="w-[520px] font-mono text-[12px]"
+                  value={shareUrl}
+                  readOnly
+                />
+                <Button
                   type="button"
-                  className="nh-btn"
+                  variant="secondary"
                   onClick={async () => {
                     try {
                       await navigator.clipboard.writeText(shareUrl);
@@ -271,13 +289,13 @@ export function BatchForm({
                     }
                   }}
                 >
-                  {daSaoChep ? "Đã chép" : "Sao chép"}
-                </button>
+                  {daSaoChep ? t("copied") : t("copy")}
+                </Button>
               </div>
             </div>
-          )}
+          ) : null}
         </div>
-      )}
-    </div>
+      ) : null}
+    </Card>
   );
 }

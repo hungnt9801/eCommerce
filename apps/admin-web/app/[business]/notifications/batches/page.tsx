@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { Can } from "@ecommerce/ui";
+import { getTranslations } from "next-intl/server";
+import { Alert, Button, Can, ErrorState, PageHeader } from "@ecommerce/ui";
+
 import { ApiError, apiGet, apiGetSafe, getGrantedPermissions } from "@/lib/api";
 import {
   type MeResult,
@@ -11,13 +13,13 @@ import { BatchForm } from "@/components/notification/BatchForm";
 import { BatchApprove } from "@/components/notification/BatchApprove";
 
 /**
- * **LÔ GỬI** (`/{business}/notifications/batches`) — `NOT-001` / `WP-22` (SRS §10).
+ * **LÔ GỬI** (`/{business}/notifications/batches`) — `NOT-001`.
  *
- * 🔐 Tạo lô cần `Notification.Batches.Create`; duyệt lô cần `Notification.Batches.Approve` (tách nhiệm vụ,
- * `D-198`). Server vẫn là cửa chặn; ẩn nút chỉ là trải nghiệm.
+ * Tạo lô cần `Notification.Batches.Create`; duyệt lô cần
+ * `Notification.Batches.Approve` (tách nhiệm vụ, `D-198`). `currentUserId` lấy
+ * từ `/system/me` để UI biết người tạo không tự duyệt.
  *
- * 📌 `currentUserId` lấy từ `GET /api/v1/system/me` để biết **người tạo không tự duyệt** (client ẩn nút duyệt
- * của lô vừa tạo). Link chia sẻ `?batchId=<id>` cho người khác mở trang này và duyệt.
+ * 🔒 D5/D6: giữ 3 lời gọi API, `?batchId=`, `<Can>` và hành vi; chỉ đổi trình bày.
  */
 const PAGE_SIZE = 200;
 
@@ -30,6 +32,9 @@ export default async function NotificationBatchesPage({
 }) {
   const { business } = await params;
   const sp = await searchParams;
+  const t = await getTranslations("common.notifications.batches");
+  const tPage = await getTranslations("common.pageHeader");
+  const tCommon = await getTranslations("common");
   const batchId = typeof sp.batchId === "string" ? sp.batchId : "";
 
   const [granted, me, templates] = await Promise.all([
@@ -42,38 +47,34 @@ export default async function NotificationBatchesPage({
   const currentUserId = me.userId ?? null;
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <h1 className="text-[20px] font-semibold">Lô gửi thông báo</h1>
-        <Link className="nh-btn ml-auto" href={`/${business}/notifications/queue`}>
-          Hàng đợi
-        </Link>
-      </div>
+    <div className="space-y-3" data-testid="notif-batches">
+      <PageHeader
+        title={t("title")}
+        labels={{ breadcrumb: tPage("breadcrumb"), back: tPage("back") }}
+        actions={
+          <Button asChild variant="secondary">
+            <Link href={`/${business}/notifications/queue`}>{t("queue")}</Link>
+          </Button>
+        }
+      />
 
-      <div className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-        📌 Lô gửi chỉ dành cho tin <b>Marketing</b> (<code>D-198</code>). Người tạo lô <b>không</b> được tự
-        duyệt — cần <b>người khác</b> duyệt để gửi ra người thật.
-      </div>
+      <Alert tone="info">{t("note")}</Alert>
 
       {templates.loi ? (
-        <div className="nh-card p-4 text-[13px] space-y-2" style={{ color: "var(--danger)" }}>
-          <div>Không tải được danh sách template{templates.ma ? ` (mã ${templates.ma})` : ""}.</div>
-          <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-            {templates.thongDiep}
-          </div>
-          <Link className="nh-btn" href={`/${business}/notifications/batches`}>
-            Thử lại
-          </Link>
+        <div className="space-y-2">
+          <ErrorState
+            title={t("loadTemplatesError", { code: templates.ma ? ` (${templates.ma})` : "" })}
+            description={templates.thongDiep}
+          />
+          <Button asChild variant="secondary">
+            <Link href={`/${business}/notifications/batches`}>{tCommon("retry")}</Link>
+          </Button>
         </div>
       ) : (
         <Can
           permission={QUYEN.batchesCreate}
           granted={granted}
-          fallback={
-            <div className="nh-card p-3 text-[12px]" style={{ color: "var(--text-muted)" }}>
-              Cần quyền <span className="font-mono">Notification.Batches.Create</span> để tạo lô gửi.
-            </div>
-          }
+          fallback={<Alert tone="info">{t("createDenied")}</Alert>}
         >
           <BatchForm
             business={business}
