@@ -107,7 +107,12 @@ const CAS: Ca[] = [
       await expect(page.getByRole("heading", { name: "Tạo phiếu kho" })).toBeVisible();
     },
     // `<select>` hiển thị giá trị đang chọn: kho đầu tiên có thể là kho fixture (mang runId).
-    mask: (page) => [page.locator("main select"), page.locator('main input[type="date"]')],
+    // D-373: `Số phiếu` sinh theo ngày ở server (`PN-YYYYMMDD-n`) — mask ô NHẬP (không mask text).
+    mask: (page) => [
+      page.locator("main select"),
+      page.locator('main input[type="date"]'),
+      page.getByLabel("Số phiếu"),
+    ],
   },
   {
     slug: "13-pos-bill-list",
@@ -229,7 +234,11 @@ const CAS: Ca[] = [
       await expect(page.getByRole("heading", { name: "Lô gửi thông báo" })).toBeVisible();
     },
     // Dropdown mẫu hiển thị mẫu đầu tiên — có thể là mẫu fixture (mang runId).
-    mask: (page) => [page.locator("main select")],
+    // D-373: cảnh báo mốc 200 template (`batches.truncated`, vi.json:273) chỉ hiện khi DB vượt 200.
+    mask: (page) => [
+      page.locator("main select"),
+      page.getByText(/^Đang có \d+\/\d+ template/),
+    ],
   },
 ];
 

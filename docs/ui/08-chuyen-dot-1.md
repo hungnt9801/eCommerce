@@ -273,6 +273,10 @@ Mỗi BR kiểm được bằng **lệnh chạy** hoặc **một thao tác cụ 
 - **BR-28 (Ảnh dự kiến đổi).** Đúng **11** ảnh route ở §7; **15** route còn lại trong bộ 26 route `07` §7.1 **0 px**; **0** ảnh story đổi.
   Mọi khác biệt ngoài danh sách ⇒ `qa` coi **đỏ**. Kiểm: `pnpm --filter @ecommerce/admin-web exec playwright test -c e2e/visual/playwright.visual.config.ts`
   (script `test:visual` **không** tồn tại; `package.json` chỉ có `e2e`) — chỉ 11 PNG được cập nhật.
+  **Ngoại lệ hẹp (`D-374`/`D-375`):** `09-inventory-bill-new.png` (`inventory/bill/new`; **ngoài** 11 ảnh §7.1) được sinh lại **chỉ** để áp
+  mask `getByLabel("Số phiếu")` (số phiếu tự sinh đổi mỗi ngày) — bằng chứng A/B cùng build ngoài bbox ô = 0 px + `git diff HEAD` mã sản phẩm
+  route `inventory` + `packages/ui` = 0; **không** thêm 09 vào danh sách 11 ảnh §7.1, **không** đổi số BR (giữ 29), **không** đổi 11 ảnh.
+  Gỡ mask + ảnh này khi `U42-4`/`U51-4` làm DB/fixture tất định; chi tiết §7.4.
 - **BR-29 (Không đổi nghiệp vụ/API).** Giữ idempotency (lô gửi), optimistic rollback (ma trận quyền), che PII (`D-191`), single-flight,
   validate client và mã lỗi; `schema.d.ts` 0 diff; 8 luồng E2E xanh; số ca test **không giảm**. Kiểm:
   `git diff --exit-code packages/api-client/schema.d.ts`; `tools/e2e.ps1` 8/8; `pnpm test` không giảm.
@@ -1132,6 +1136,12 @@ const AUTO = "__auto__";
 
 - Chỉ `qa`/`U48-4` sinh lại **đúng 11** PNG §7.1 sau khi `U48-2`/`U48-3` xanh.
 - Khác biệt thân màn **ngoài** 11 mục (kể cả do `.nh-card` còn sót) ⇒ **đỏ**; sửa mã, không rebaseline.
+- **Ngoại lệ hẹp (`D-373`/`D-374`/`D-375`, 02/12/2026, phiên N164/hàng `U48-4`):** `09-inventory-bill-new.png`
+  (`inventory/bill/new`; **ngoài** 11 ảnh §7.1) **được sinh lại chỉ để áp mask** `getByLabel("Số phiếu")` — `Số phiếu` tự sinh = ngày + sequence
+  nên đổi mỗi ngày. Bằng chứng bắt buộc (ghi ở `docs/tests/UI-48-testplan.md` §4/§5 + handover): **A/B cùng build/lượt ngoài bbox ô = 0 px**;
+  `git diff HEAD` mã sản phẩm route `inventory` + `packages/ui` = **0**; số **vs HEAD** `OUTSIDE=11.023 px` nằm ở **bảng "Hàng hoá"**
+  (auto-layout co theo `tbody`; lớp F-02/F-03, chủ `U42-4`/`U51-4`) — **không phải** thay đổi giao diện của `WP-48`. Gỡ mask + ảnh này khi
+  `U42-4`/`U51-4` làm DB/fixture tất định (`D-374`/`D-375`).
 
 ---
 

@@ -171,7 +171,9 @@ export async function taoFixture(): Promise<Fixture> {
   // ⑥ Mẫu thông báo (Text — `D-199`).
   try {
     const mau = await goi<{ id: string; code: string; name: string }>("POST", "/api/v1/notifications/templates", {
-      code: `QA-${runId}-${nhan}`,
+      // D-374: mã mẫu sắp **đầu** danh sách (code `0A-` < `QA-`) để route chi tiết tìm được trong 200 bản ghi
+      // đầu khi DB dev tích luỹ > 200 mẫu; cùng độ dài với `QA-`, không đổi chỗ khác.
+      code: `0A-${runId}-${nhan}`,
       name: `Mẫu QA ${runId}`,
       channelKind: 0, // Email
       locale: "vi",

@@ -176,7 +176,8 @@ test("#17 customer/[id] — chi tiết khách (5 tab)", async ({ page }) => {
     mask(page, [
       // Khách là fixture mới mỗi lượt: tên/SĐT/ngày tạo/điểm… biến động. Che dòng tiêu đề + thẻ thông tin.
       page.locator("main .flex.flex-wrap.items-center.gap-2").first(),
-      page.locator("main .nh-card"),
+      // UI-48: thân màn đã chuyển sang `Card` primitive (`ui-card`); `.nh-card` cũ không còn ⇒ mask trượt.
+      page.locator("main .ui-card"),
       page.locator("main h1"),
       ...maskChuoi(page, [khach.name, khach.phone]),
     ]),
@@ -201,7 +202,8 @@ test("#23 promotion/[id] — chi tiết khuyến mãi", async ({ page }) => {
     "23-promotion-detail.png",
     mask(page, [
       // Thẻ thông tin (mã/ngày bắt đầu–kết thúc/trần lượt) là dữ liệu fixture mỗi lượt.
-      page.locator("main .nh-card").first(),
+      // UI-48: `Card` primitive render `.ui-card` (không còn `.nh-card`) ⇒ mask cũ trượt, sửa lại selector.
+      page.locator("main .ui-card").first(),
       ...maskChuoi(page, [km.code, km.name]),
     ]),
   );
@@ -218,6 +220,8 @@ test("#26 notifications/templates/[id] — soạn version mẫu", async ({ page 
   await dangNhap(page);
   await page.goto(duong(`/notifications/templates/${mau.id}`));
 
+  // D-374: khẳng định **mã fixture** hiển thị (không phải trang "Không tìm thấy mẫu").
+  await expect(page.getByText(mau.code).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Soạn version mẫu" })).toBeVisible();
 
   await chup(page, "26-template-detail.png", mask(page, maskChuoi(page, [mau.code, mau.name])));
