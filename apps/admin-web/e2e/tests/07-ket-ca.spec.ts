@@ -33,7 +33,9 @@ test.describe("⑦ Kết ca", () => {
     await page.getByRole("button", { name: "Kết ca", exact: true }).click();
     await expect(page.getByText(new RegExp(`Kết ca ${ca.number}`))).toBeVisible();
 
-    await page.locator("label").filter({ hasText: "Tiền bàn giao" }).locator("input").fill(String(tienMat));
+    // D5/UI-50: khối kết ca dùng `FormField` (label liên kết qua `htmlFor`, KHÔNG bọc input) ⇒
+    // dùng tên truy cập thay cho `label > input` cũ.
+    await page.getByRole("spinbutton", { name: "Tiền bàn giao", exact: true }).fill(String(tienMat));
     await page.getByRole("button", { name: /Kết ca \(không quay ngược được\)/ }).click();
 
     const thongBao = page.getByText(new RegExp(`ĐÃ KẾT CA ${ca.number}`));

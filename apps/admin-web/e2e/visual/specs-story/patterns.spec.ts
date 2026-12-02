@@ -145,6 +145,12 @@ const STORIES: Story[] = [
   { id: "templates-baocao--loading", goc: "main .ui-chart--loading" },
   { id: "templates-baocao--empty", goc: "main .ui-chart--empty" },
   { id: "templates-baocao--error", goc: "main .ui-error-state" },
+  // ── UI-50 §7.2 — 4 story MỚI `Templates/POS` (`D-392`/`D-394`) ──
+  //    Chỉ THÊM baseline; `--narrow` chạy test/axe, KHÔNG thêm ảnh (tránh phụ thuộc viewport).
+  { id: "templates-pos--default", goc: "main tr[data-pos-dong]" },
+  { id: "templates-pos--loading", goc: "main .ui-editable-grid__scroll[aria-busy=\"true\"]" },
+  { id: "templates-pos--empty", goc: "main .ui-editable-grid" },
+  { id: "templates-pos--error", goc: "main [role=\"alert\"]" },
 ];
 
 /** Quy ước tên ảnh: `story-pat-<id thay "--" bằng "-">.png` (ASCII, khác `story-prim-*`). */

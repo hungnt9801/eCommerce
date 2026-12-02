@@ -88,7 +88,7 @@ export function PosTerminal({
 
   return (
     <div
-      className="flex flex-col gap-3 overflow-auto lg:overflow-hidden"
+      className="flex flex-col gap-3 overflow-auto xl:overflow-hidden"
       style={{ height: "calc(100dvh - 52px - 2*var(--space-5))" }}
     >
       <PosHeader
@@ -123,7 +123,7 @@ export function PosTerminal({
           {t.rich("tabs.empty", { b: (chunks) => <b>{chunks}</b> })}
         </div>
       ) : (
-        <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-auto lg:grid-cols-[minmax(0,1fr)_340px] lg:overflow-hidden">
+        <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-auto xl:grid-cols-[minmax(0,1fr)_340px] xl:overflow-hidden">
           {/* ── CỘT TRÁI: tìm sản phẩm + dòng hàng (main trước rail để xuống dòng đúng thứ tự) ─── */}
           <div className="flex min-h-0 flex-col gap-3">
             <ProductSearchPanel tab={tab} capNhat={capNhat} inputRef={oTim} />

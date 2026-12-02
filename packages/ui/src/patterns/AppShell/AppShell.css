@@ -34,6 +34,27 @@
   padding: var(--space-5);
 }
 
+/*
+ * Opt-in `fillViewport` (UI-50, BR-11): clamp the shell to one viewport so a
+ * long sidebar cannot stretch the page. The root rules above stay untouched;
+ * only routes that pass the prop (the POS terminal) see these declarations.
+ */
+.ui-app-shell--fill {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ui-app-shell--fill .ui-app-shell__body {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ui-app-shell--fill .ui-app-shell__main {
+  min-height: 0;
+  overflow: hidden;
+}
+
 /* Focus is moved here by the skip link; the landmark must not paint a ring. */
 .ui-app-shell__main:focus,
 .ui-app-shell__main:focus-visible {

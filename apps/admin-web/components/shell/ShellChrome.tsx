@@ -74,6 +74,10 @@ export function ShellChrome({
     pathname === href ||
     (itemHref !== DASHBOARD_HREF && pathname.startsWith(`${href}/`));
 
+  // Chỉ POS terminal (`/{business}/pos/bill`) lấp đầy khung nhìn; route khác
+  // (kể cả `/pos/bill/list`) giữ cuộn trang như cũ (UI-50, BR-11).
+  const fillViewport = pathname === `/${business}/pos/bill`;
+
   const groups = menu.map((group) => ({
     id: group.groupKey,
     label: tMenu(`group.${group.groupKey}`),
@@ -117,6 +121,7 @@ export function ShellChrome({
   return (
     <>
       <AppShell
+        fillViewport={fillViewport}
         asideLabel={tShell("sidebar.nav")}
         skipLink={{ label: tShell("skipToContent") }}
         topbar={

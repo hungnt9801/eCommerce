@@ -1613,6 +1613,20 @@ prop `AppShell` (`mainClassName?`/`padded?`, mặc định y hệt) với `D-xx`
 đổi route, không đổi ảnh ngoài POS. Chỉ khi người yêu cầu **full-screen thật** (ẩn hẳn shell) mới mở WP riêng theo (B), kèm
 `D-xx` + biên bản (`D-388` ① (b)); phần phân tích (B)/(C) ở trên giữ làm hồ sơ.
 
+**Điều kiện lùi đã kích hoạt — prop additive `fillViewport` (BR-11, `U50-4`, duyệt phiên N174):** `D-388` (a) **giữ nguyên**;
+đo ở `1280×800` cho thấy `scrollHeight 1020 > 800` và `main` cao `968px` vì sidebar kéo `body`, trong khi wrapper POS vẫn đúng
+`708px` (`PosTerminal.tsx:92` ⇒ `calc(100dvh - 52px - 2*var(--space-5))`). Vì vậy chốt **đúng một** prop additive cho `AppShell`:
+
+| Hợp đồng | Chữ ký / giá trị | Luật |
+|---|---|---|
+| `AppShell` | `fillViewport?: boolean`, mặc định `false` | Chỉ `true` mới thêm class `ui-app-shell--fill` (`AppShell.tsx:48` — `cn("ui-app-shell", className)`); `false` ⇒ DOM/CSS **y hệt** hiện tại ⇒ **0** ảnh route/story cũ đổi |
+| CSS khi bật | shell: `height:100dvh; min-height:0; overflow:hidden`; `.ui-app-shell__body` **và** `.ui-app-shell__main`: `min-height:0; overflow:hidden` | Sidebar nav giữ `overflow-y:auto` (`Sidebar.css:30`); `main` vẫn là `<main id={mainId} tabIndex={-1}>` + skip-link (`AppShell.tsx:49-62`) ⇒ **a11y nguyên vẹn** |
+| Phạm vi bật | **chỉ** route terminal `/{business}/pos/bill` | **Không** bật cho `pos/bill/list` hay route khác; `ShellChrome` đã có `usePathname` (`ShellChrome.tsx:63`) nên quyết theo `pathname` — **không** đổi route/URL |
+
+- **Không** đụng `EditableGrid`: nó vẫn **đúng 2 prop** `rowProps`/`showRowNumber` (`D-390`); `fillViewport` là prop của `AppShell`.
+- **Đường lùi:** bỏ `fillViewport` ở call site (mặc định `false`) hoặc xoá class `ui-app-shell--fill` + 3 nhóm CSS ⇒ về đúng hiện trạng;
+  không ảnh hưởng route/ảnh cũ.
+
 ### 17.6 Rủi ro riêng — `R38…R45` (nối §11/§16.6)
 
 | # | Rủi ro | Dấu hiệu | Giảm thiểu | Đường lùi |

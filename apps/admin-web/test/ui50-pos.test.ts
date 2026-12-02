@@ -366,7 +366,7 @@ describe("BR-11 — lấp đầy vùng nội dung shell (D-388)", () => {
   it("wrapper đúng công thức + cột giỏ cuộn trong; giữ shell (0 layout riêng)", () => {
     const src = doc(COMPONENTS[0]);
     expect(src).toContain('"calc(100dvh - 52px - 2*var(--space-5))"');
-    expect(src).toContain("lg:overflow-hidden");
+    expect(src).toContain("xl:overflow-hidden");
     expect(src).toContain("min-h-0");
     expect(src).toContain("overflow-auto");
     expect(tonTai("apps/admin-web/app/[business]/pos/layout.tsx")).toBe(false);
@@ -374,20 +374,32 @@ describe("BR-11 — lấp đầy vùng nội dung shell (D-388)", () => {
 
   it("giỏ rộng 340px; cột trái trước rail trong DOM (màn hẹp 1 cột)", () => {
     const src = doc(COMPONENTS[0]);
-    expect(src).toContain("lg:grid-cols-[minmax(0,1fr)_340px]");
+    expect(src).toContain("xl:grid-cols-[minmax(0,1fr)_340px]");
     expect(src).toContain("grid-cols-1");
     const iMain = src.indexOf("<ProductSearchPanel");
     const iRail = src.indexOf("<PaymentPanel");
     expect(iMain).toBeGreaterThan(-1);
     expect(iRail).toBeGreaterThan(iMain);
   });
+
+  it("ShellChrome chỉ bật fillViewport cho /{business}/pos/bill — không pos/bill/list (D-395)", () => {
+    const shell = doc("apps/admin-web/components/shell/ShellChrome.tsx");
+    expect(shell).toContain("const fillViewport = pathname === `/${business}/pos/bill`;");
+    expect(shell).toContain("fillViewport={fillViewport}");
+    // AppShell mặc định `false` (ca chi tiết đã ở gói ui) — ở đây khoá hợp đồng call site/default.
+    const appShell = doc("packages/ui/src/patterns/AppShell/AppShell.tsx");
+    expect(appShell).toContain("fillViewport = false");
+    expect(appShell).toContain('fillViewport && "ui-app-shell--fill"');
+  });
 });
 
 describe("BR-22 — màn hẹp 1024 không vỡ (static; đo ở lượt 2)", () => {
-  it("grid POS chuyển 1 cột, không Drawer <1024 (D-371)", () => {
+  it("grid POS chuyển 1 cột ở 1024, không Drawer <1024 (D-371)", () => {
     const src = doc(COMPONENTS[0]);
     expect(src).toContain("grid-cols-1");
-    expect(src).toContain("lg:grid-cols-[minmax(0,1fr)_340px]");
+    // 1024 < `xl` (1280) ⇒ vẫn 1 cột; 2 cột chỉ từ xl (D-395).
+    expect(src).toContain("xl:grid-cols-[minmax(0,1fr)_340px]");
+    expect(src).not.toContain("lg:grid-cols-[minmax(0,1fr)_340px]");
     // <1024 không dựng Drawer: không import/không dùng Drawer trong phạm vi POS.
     const all = POS_ALL.map(doc).join("\n");
     expect(all).not.toContain("Drawer");

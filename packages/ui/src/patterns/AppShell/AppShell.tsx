@@ -32,6 +32,13 @@ export interface AppShellProps {
   mainId?: string;
   /** Accessible name of the `<aside>` landmark. */
   asideLabel?: string;
+  /**
+   * Clamp the shell to exactly one viewport (`100dvh`) so the content region
+   * scrolls internally instead of the page. Default `false` keeps the current
+   * `min-height: 100vh` page-scroll behaviour and identical DOM/CSS
+   * (`UI-50`, BR-11 — opt-in for the POS terminal only).
+   */
+  fillViewport?: boolean;
   className?: string;
 }
 
@@ -42,10 +49,17 @@ export function AppShell({
   skipLink,
   mainId = "main",
   asideLabel,
+  fillViewport = false,
   className,
 }: AppShellProps) {
   return (
-    <div className={cn("ui-app-shell", className)}>
+    <div
+      className={cn(
+        "ui-app-shell",
+        fillViewport && "ui-app-shell--fill",
+        className
+      )}
+    >
       <a
         className="ui-app-shell__skip-link"
         href={skipLink.href ?? `#${mainId}`}

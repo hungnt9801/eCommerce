@@ -57,7 +57,13 @@ test.describe("④ Bán lẻ", () => {
 
     const dongHang = page.locator(`tr[data-pos-dong="${sp.sku}"]`);
     await expect(dongHang).toBeVisible();
-    await dongHang.locator('input[type="number"]').first().fill(String(soLuong)); // 0 = SL
+    // D5/UI-50 BR-16: `EditableGrid` render ô số là `<input inputMode="decimal">` (KHÔNG `type="number"`);
+    // nhãn chương trình là `labels.cell` = "SL dòng <tên SP>". Dùng nhãn ngữ nghĩa, fallback `inputmode`.
+    const oSoLuong = dongHang
+      .getByLabel(/^SL dòng/)
+      .or(dongHang.locator('input[inputmode="decimal"]'))
+      .first();
+    await oSoLuong.fill(String(soLuong)); // 0 = SL
 
     // ── THANH TOÁN TIỀN MẶT (bấm nút, không gõ tay số còn lại) ──────────────────────────────────────
     await page.getByRole("button", { name: /Tiền mặt/ }).click();

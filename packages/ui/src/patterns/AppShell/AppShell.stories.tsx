@@ -68,9 +68,10 @@ const textStyle: CSSProperties = {
   fontSize: "var(--font-size-base)",
 };
 
-function DemoShell() {
+function DemoShell({ fillViewport }: { fillViewport?: boolean }) {
   return (
     <AppShell
+      fillViewport={fillViewport}
       skipLink={{ label: "Bỏ qua tới nội dung" }}
       asideLabel="Điều hướng"
       topbar={
@@ -129,4 +130,15 @@ export const SkipLinkFocused: Story = {
     link?.focus();
   },
   render: () => <DemoShell />,
+};
+
+/**
+ * `fillViewport` clamps the shell to one viewport (`100dvh`) so the main
+ * region scrolls instead of the page (UI-50, BR-11). No baseline image —
+ * this variant only documents the opt-in state.
+ */
+export const FillViewport: Story = {
+  name: "Lấp đầy khung nhìn",
+  args: { fillViewport: true },
+  render: (args) => <DemoShell fillViewport={args.fillViewport} />,
 };
