@@ -7,7 +7,7 @@
   "nhanhGoc": "tich-hop/gd3",
   "refs": "D-327",
   "ghiChu": "Chuỗi nền tảng UI (D-327): mỗi WP một nhánh cắt từ đỉnh tich-hop/ui; hàng loai=ui chạy theo .claude/skills/ui-pipeline; dong-wp đẩy fast-forward vào tich-hop/ui (M3); PR xếp chồng mở một lần cuối chuỗi (WP đầu → tich-hop/gd3).",
-  "capNhat": "2026-12-02T15:03:14+07:00",
+  "capNhat": "2026-12-02T16:40:49+07:00",
   "rows": [
     {
       "id": "U41-1",
@@ -1070,15 +1070,17 @@
       "dependsOn": [
         "U49-2"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N168"
+      ],
       "nhanh": "feat/ui-wp49-chuyen-dot-2",
       "buoc": "U2 dựng",
-      "evidence": null,
+      "evidence": "ds 3 batch (Chart/RatioChart/Sparkline/ChartTable; PrintPreview/PrintTemplate; Templates Dashboard/BaoCao) UI test 867/99; fe 3 batch (report/revenue, 2 route in, login, dashboard) 12 wrapper + 5 loading; admin test 86/86; i18n 1481=1481; gen:api 0 diff; kiem-tat-ca exit 0 15/15 359.9s worktree 5897e76; 0 D-xx; 0 migration; SHA 5897e76",
       "ghiChu": null,
-      "handover": null,
-      "batDau": null,
-      "xongLuc": null
+      "handover": "docs/nhanh/handover-n168.md",
+      "batDau": "2026-12-02T15:05:26+07:00",
+      "xongLuc": "2026-12-02T16:40:49+07:00"
     },
     {
       "id": "U49-4",
