@@ -93,13 +93,14 @@
 ## 5. Cổng (số đo)
 
 > Số dưới đây **đã đo**. Nguồn: [`docs/nhanh/handover-n164.md`](../nhanh/handover-n164.md) §1.1/§1.2/§1.5 (worktree sạch tại
-> `dec4045`) và G6 `N165`. Không bịa số; chỗ chưa đo ghi rõ **chờ đo**.
+> `dec4045`) và G6 `N165` trên worktree sạch `D:/Projects/Tools/eCommerce-n165` tại commit `6e5ef4e` (log
+> `artifacts/n165/n165-g6-run2.log`). Không bịa số.
 
 | Lệnh | Kết quả | Nguồn |
 |---|---|---|
 | `dotnet build eCommerce.slnx --no-incremental` | `exit 0` · **0 error · 9 warning** (có sẵn, ngoài phạm vi; WP-48: 0 `.cs`) | N164 §1.1 |
 | `dotnet test test/eCommerce.Tests --no-build` | `exit 0` · **2691/2691** | N164 §1.1 |
-| `dotnet test test/eCommerce.IntegrationTests` | chạy trong cổng sạch **15/15** (worktree sạch `dec4045`); **chờ đo** lại ở G6 `-DayDu` | N164 §1.5 |
+| `dotnet test test/eCommerce.IntegrationTests` | `exit 0` · **171/171** | G6 `N165` |
 | `pnpm --filter @ecommerce/admin-web test` | `exit 0` · **86/86** (8 tệp; 63 → +23) | N164 §1.2 |
 | `pnpm lint` · `pnpm typecheck` | `exit 0` · lint **0 error / 5 warning** có sẵn · typecheck **0** | N164 §1.2 |
 | `pnpm --filter @ecommerce/admin-web check:i18n` | `exit 0` · vi **1110** = en **1110** (6 namespace) | N164 §1.2 |
@@ -117,9 +118,18 @@
 | `npm --prefix tools run check:mermaid` | `exit 0` · **214** khối · 0 lỗi | N164 §1.5 |
 | `node --test .claude/hooks/test/hooks.test.mjs` | `exit 0` · **49/49** | N164 §1.1 |
 | `pwsh -File tools/kiem-tat-ca.ps1` (cổng nhẹ, worktree sạch `dec4045`) | `exit 0` · **15/15 bước · 354,5 s** | N164 §1.5 |
-| **G6 `pwsh -File tools/kiem-tat-ca.ps1 -DayDu` (N165)** | **chờ ORCH chạy sau khi commit tệp này — sẽ điền số thật** | ORCH `N165` |
+| **G6 `pwsh -File tools/kiem-tat-ca.ps1 -DayDu` (N165)** | `exit 0` · **26/26 bước · 1 029,6 s** (~17 ph 10 s) trên worktree sạch `6e5ef4e` | ORCH `N165` — log `artifacts/n165/n165-g6-run2.log` |
 
-- **DoD trước push/FF:** G6 `-DayDu` `exit 0` (gồm E2E 8/8 + so ảnh 59/59) — **chưa đo ở thời điểm viết tệp**; ORCH điền số thật sau.
+- **G6 `N165` chi tiết:** build 0 error/9 warning · unit **2691/2691** · integration **171/171** · mermaid **214/0** · doc-gate WP-48
+  **XANH** · FE typecheck 0 + Vitest bước 7 exit 0 · lint **0 error / 5 warning** · contrast sáng PASS + tối **28/28** · Storybook OK ·
+  i18n **1110=1110** · bundle **BỎ QUA** (Windows, `D-335`) · `gen:api` **schema.d.ts không đổi** · DB **25/25** · test-cổng **63/63** ·
+  E2E HTML **167/167** + Playwright **8/8** (58,7 s) · so ảnh **59/59** (3,4 ph) — **27/27 ảnh chuẩn khớp, 0 ảnh ngoài danh sách dự
+  kiến đổi** + 27 ca axe.
+- **Trung thực 2 lượt G6:** lượt 1 (`n165-g6-run1.log`) dừng ở bước 25 vì worktree chưa có `.next/BUILD_ID`; đã chạy `pnpm build`
+  (compile xong, ghi `BUILD_ID`, kết thúc EPERM `.next/standalone` đúng `D-335`) rồi chạy lại **toàn bộ** lượt 2 xanh — **không**
+  tắt/nới bước nào.
+- **DoD trước push/FF:** G6 `-DayDu` `exit 0` — **đã đạt** (G6 `N165`: **26/26 · 1 029,6 s**, log
+  `artifacts/n165/n165-g6-run2.log`, worktree `6e5ef4e`).
 - **WP-48 đổi thân 11 route nhưng không thêm chunk riêng màn** ⇒ ngân sách bundle không xấu đi; nợ `BR-29`/`BR-08` và F-02/F-03 (§7)
   không đóng trong WP này.
 
