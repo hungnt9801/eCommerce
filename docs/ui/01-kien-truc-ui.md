@@ -1262,3 +1262,145 @@ trong `packages/ui/src/patterns/**` — `WP-47` không dựng pattern mới ngo�
 `#4–#7` là **chốt của `arch`** (không cần `ux` sửa để dựng được); `#1–#3` cần `decider`/`ux` (xem `openQuestions`). Mục này **không**
 sửa [07-shell-thi-diem.md](07-shell-thi-diem.md) — `arch` chỉ báo.
 
+---
+
+## §16. Biểu đồ + in + mẫu trang — `WP-49` (bổ sung N166)
+
+> **Phạm vi.** [09-chuyen-dot-2.md](09-chuyen-dot-2.md) sở hữu **hình dạng + số đo + BR + danh sách ảnh** của 8 màn đợt 2
+> (§1.2, §3, §6, §7). Mục này chốt phần `arch` phải quyết để `ds` (`U49-3`) và `fe` (`U49-2`) không quyết lại: **cái gì lên T2
+> `packages/ui` · cái gì ở lại app · hợp đồng props · luồng RSC/in-không-JS · phụ thuộc & đường lùi**. **Không** lặp đặc tả thị
+> giác, **không** đổi số đo pixel/ảnh (thuộc `09` + `qa`), **không** viết code. Dẫn chứng là code **đang có**, đo 02/12/2026.
+> Hợp đồng đã chốt: `D-376` (0 gói mã vạch/QR, chỉ khe) · `D-377` (SVG thuần server-render + A-17) · `D-378` (in CSS
+> `@media print`, không JS) · `D-379` (login/dashboard chỉ đổi lớp trình bày) · `D-380` (chỉ additive) · `D-381` (dashboard
+> `null` sentinel ⇒ `ErrorState`, empty ≠ error) · `D-382` (`Chart` nhận `id?: string` additive cho `aria-describedby`).
+
+### 16.1 Ranh giới gói — cái gì lên `patterns/**`, cái gì ở lại app
+
+Tiếp đúng §3.2/§3.3 và §13.6. Đo 02/12/2026: `packages/ui/src/patterns/` **chưa có** `Chart/`, `PrintPreview/`, `PrintTemplate/`
+(lệnh `ls packages/ui/src/patterns` chỉ ra các pattern của WP-44…47). `StatCard` ở `packages/ui/src/index.ts:347` và `ExportButton`
+ở `packages/ui/src/index.ts:355` — **giữ nguyên**, không sửa (`D-380`).
+
+| Thành phần | Nơi đặt | Loại | Bên gọi thật / vì sao |
+|---|---|---|---|
+| `Chart`, `RatioChart`, `Sparkline`, `ChartTable` | **T2** `packages/ui/src/patterns/Chart/` | **RSC-safe** (0 hook, 0 `"use client"` cho 4 tệp; `ChartTable` là **server**: gọi `formatValue` phía server rồi chỉ truyền **chuỗi** cho `Table` client — `D-377`, 09 §6.4) | `report/revenue` (`app/.../report/revenue/page.tsx:30`) + dashboard (`app/[business]/page.tsx:30-56`) + story mẫu trang. SVG thuần 0 KB JS client |
+| `PrintPreview` | **T2** `patterns/PrintPreview/` | **RSC-safe**, 0 `useEffect`/`window` | 2 route in: `print/bill/[id]/page.tsx:22-44`, `inventory/bill/print/page.tsx:86-104` |
+| `PrintTemplate` (+ `Header`/`Meta`/`Lines`/`Totals`/`Signatures`/`Note`/`Footer`) | **T2** `patterns/PrintTemplate/` | **RSC-safe**, 0 `useEffect`/`window` | cùng 2 route in |
+| `StackedBarChart` | **ở lại** `apps/admin-web/components/report/StackedBarChart.tsx:26` — **adapter mỏng** trên `Chart` | T3 (app) | 2 bên gọi: `app/[business]/page.tsx:61` + `report/revenue/page.tsx`; giữ props cũ `{points, aMau, bMau}` để call site không đổi |
+| `ExportCsvButton` | **ở lại** `apps/admin-web/components/report/ExportCsvButton.tsx:13` — **adapter mỏng** trên `ExportButton` | T3 (app, `"use client"`) | `buildCsv` + `Blob` + click DOM (`ExportCsvButton.tsx:24-36`) là việc trình duyệt/app; gói chỉ nhận `columns`/`rows`/`filename` |
+| Hàm format (`money`/`int`/`qty`/`dateTime`) | **ở lại** `apps/admin-web/lib/format.ts:96,101,123` (re-export từ gói, §3.3) | app | `formatValue` đi qua props dạng **hàm** — chỉ hợp lệ khi `Chart` được render **trực tiếp trong RSC**, không qua wrapper client |
+| Nhãn `next-intl`, dữ liệu gọi API, URL/`?ids=`, `window.print()` | **ở lại** app | app | §5.1 #3/#4/#9, §13.6; `PrintButton.tsx:10-20` là client duy nhất được gọi `window.print()` |
+
+**Luật cứng cho `patterns/{Chart,PrintPreview,PrintTemplate}/**`:**
+- **0** chuỗi nghiệp vụ/tiếng Việt (nhận `labels`), **0** `next-intl`, **0** `next/link`/`next/navigation`, **0** `fetch`/`@ecommerce/api-client`/`schema.d.ts`, **0** `"use client"` (§13.6, BR-02/BR-05).
+- **0** hex/rgba: màu chỉ qua `tone` → token; nếu adapter cần giữ 2 màu cũ thì **app** ánh xạ `aMau`/`bMau` → `tone` (`D-377` ⑥ đỏ khi `rg` hex trong `patterns/Chart`).
+- Dữ liệu + hàm format đi qua **props serializable/hàm server-side**; pattern **không** giữ state, **không** đọc URL/storage.
+
+### 16.2 Hợp đồng `Chart` + a11y A-17
+
+Chữ ký tối thiểu là **hợp đồng đã chốt ở `D-377`** (không thêm prop bắt buộc ngoài danh sách):
+
+| Prop | Kiểu | Bắt buộc | Luật `arch` |
+|---|---|---|---|
+| `kind` | `"bar" \| "line"` | có | `bar` xếp chồng mặc định |
+| `data` | `{ label: string; values: Record<string, number> }[]` | có | giữ thứ tự API |
+| `series` | `{ key; name; tone; stack? }[]` | có | `tone` ∈ 7 token; **không** nhận mã màu |
+| `labels` | `{ imgAlt; showTable; tableCaption; columnLabel; columnTotal; empty; loading }` | có | app dịch từ `next-intl` |
+| `summary` | `string` | **có** | mô tả tổng cho A-17; app dựng từ dữ liệu |
+| `formatValue?` | `(n: number) => string` | không | mặc định `String(n)`; app truyền `money`/`int` (`lib/format.ts:101`) |
+| `height?`/`width?` | `number` | không | 220 / 720 (viewBox) |
+| `yFromZero?` | `boolean` | không | **luôn `true`** ở 8 màn (giữ luật chuẩn hoá từ 0 của `StackedBarChart.tsx:35-38`) |
+| `loading?` | `boolean` | không | skeleton + `aria-busy`; **khác** empty (BR-15) |
+| `alternativeTableId?` | `string` | không | trỏ bảng DOM có sẵn (report/revenue) thay `ChartTable` |
+| `id?` | `string` | không | **additive `D-382`** cho `aria-describedby`; xem lưu ý dưới |
+| `data-testid?` | `string` | không | `...rest` |
+
+**Luồng một chiều (RSC → SVG):**
+
+```
+(1) RSC page (server)                      (2) gói T2 (server component)
+┌───────────────────────────────┐          ┌──────────────────────────────────────┐
+│ apiGetSafe → DTO              │  props   │ Chart(kind,data,series,summary,…)     │
+│ map DTO → data/series/summary │─────────►│ ChartTable (trong <details>)          │
+│ labels = getTranslations(...) │  (hàm)   │ → <svg role="img" aria-describedby>   │
+└───────────────────────────────┘          └──────────────────────────────────────┘
+```
+
+- **A-17 bắt buộc:** SVG `role="img"` + `aria-label={labels.imgAlt}` + `aria-describedby="{id}-summary"`; `<p id="{id}-summary">` **luôn hiển thị**; `<details><summary>{labels.showTable}</summary>` chứa `ChartTable` (hoặc `alternativeTableId`); **không** `aria-hidden` lên bảng thay thế, **không** `tabIndex` cho SVG (`D-377` ⑥).
+- **`id` sinh thế nào trong RSC — Đã chốt `D-382` (`UI-49-AQ1`).** `Chart` nhận `id?: string` **additive** (không bắt buộc, không đổi bộ prop bắt buộc của `D-377`). Thứ tự phân giải: `id` prop nếu có → `data-testid` nếu có và **khác rỗng** → hằng `"chart"`; component **không** dùng `useId` (RSC không có hook này) và **không** dùng UUID/counter module-level (không an toàn giữa request). Render `<p id="{id}-summary">` + `aria-describedby="{id}-summary"`. Route/khối có **> 1** `Chart` **phải** truyền `id` duy nhất, kể cả khi mỗi biểu đồ đã có `data-testid` khác nhau. Lùi = đổi 1 dòng phân giải (về `id ?? "chart"`).
+- **Hàm đi qua props chỉ trong RSC.** `formatValue` là hàm ⇒ `Chart` **phải** được render trực tiếp trong trang server (như `StackedBarChart` hiện tại ở `app/[business]/page.tsx:61`), **không** bọc trong client wrapper kiểu `DashboardStats`; nếu cần tương tác thì đó là pattern khác, ngoài `WP-49`.
+- **Cấm:** hex/rgba trong component, lib chart (Recharts/Chart.js/visx/d3-*), canvas, animation, `role="tab"`/`role="grid"` giả (`D-377`, 09 §6.9).
+
+### 16.3 Luồng in không phụ thuộc JS
+
+- **`PrintPreview`** = khung giấy (`width: "receipt" | "a4" | number`; `receipt` = **380px** giữ hiện tại; phiếu kho dùng **`a4` cố định** 210×297mm — `D-378`, 09 §3.8) + `actions` toolbar mang `print:hidden`. Thuần markup: **0** `useEffect`, **0** `window`, **0** tự gọi in (`D-378`).
+- **`PrintTemplate`** = `Header` (tiêu đề giữa, `compact` cho bill) · `Meta` (cặp nhãn–giá trị) · `Lines` (bảng dòng, số căn phải/`tabular`) · `Totals` (dòng `strong` = PHẢI TRẢ) · `Signatures` (3 ô ký) · `Note`/`Footer`; khe `barcodeSlot?`/`qrSlot?` **mặc định không render** (`D-376`).
+- **2 route in giữ nguyên URL/selector dữ liệu:** `print/bill/[id]` (server `apiGetSafe` — `page.tsx:22`; khung `maxWidth: 380` — `:44`; `data-testid`/toolbar `print:hidden` theo `09` §3.7) và `inventory/bill/print` (`data-testid="bill-print"` + toolbar `print:hidden` + `breakAfter: page` — `page.tsx:86-104`; `?ids=` ≤ 20 giữ nguyên). Nội dung vẫn **server-render** ⇒ mở với JS tắt vẫn thấy số/tổng/dòng hàng (`D-378` ⑥).
+- **`window.print()` chỉ ở `PrintButton` client** (`components/inventory/PrintButton.tsx:10-20`, tự in sau 400 ms, `[]` một lần). `fe` có thể bọc `PrintToolbar` (client, app) chứa `PrintButton`; `PrintPreview` **không** biết nút này.
+- **CSS in bổ sung ở đâu:** khối `@media print` hiện có `apps/admin-web/app/globals.css:112-130` (ẩn `aside/header`, `main` không cuộn, `.nh-card` bỏ viền). `U49-3`/`U49-2` **chỉ thêm** các rule của pattern (`.ui-print-preview`, `.ui-print-preview__toolbar { display:none }`, bỏ bóng/viền khung) **trong cùng khối `@media print`**, không sửa rule cũ, không dùng selector trần mới (`header`/`aside` đã bị ẩn toàn cục).
+- **Không** PDF server-side, **không** endpoint mới, **không** iframe, **không** canvas (trái `D-36`/`D-378`).
+
+### 16.4 Ánh xạ màn đợt 2 → pattern (giữ selector/URL)
+
+Theo 09 §1.2–§1.3, §3; URL/tham số thuộc app, pattern **controlled**. Cột "Wrapper client cần thêm" **chỉ nêu tên** — `fe` dựng ở `U49-2`; ngoài danh sách này **không** thêm wrapper/`loading.tsx` (BR-01).
+
+| # | Route (giữ nguyên) | Trang hiện tại (server) | Pattern dùng lại + mới | Wrapper client cần thêm |
+|---|---|---|---|---|
+| 1 | `/{business}/order/manage` | `order/manage/page.tsx:49` (`async`) | `PageHeader`, `PageTabs` (14 tab), `DataTable` (`grouped`), `Pagination`, `EmptyState`/`ErrorState` | `OrderFilterForm`, `OrderListTable` |
+| 2 | `.../order/manage/[id]` | `.../[id]/page.tsx:27` (`async`) | `PageHeader`, `DetailLayout`, `DescriptionList`, `DataTable`, `Timeline`, `Badge`; `OrderActions` **giữ T3 client**, `OrderStatusBadge` **giữ server** | `OrderLinesTable` |
+| 3 | `.../product/item` | `product/item/page.tsx:38` (`async`) | `PageHeader`, `PageTabs`, `DataTable`, `Pagination`, `Card` | `ProductFilterForm`, `ProductListTable` |
+| 4 | `.../report/revenue` | `report/revenue/page.tsx:30` (`async`) | `StatCard`×4 (**không** sửa, chỉ render **trong `RevenueStats`**), `Chart` (thay ruột `StackedBarChart` adapter), `ExportButton` (qua `ExportCsvButton` adapter), `DataTable`, `Card` | `RevenueFilterForm`, `RevenueTable`, `RevenueExport`, `RevenueStats` (4 `StatCard` KPI; page **không** render `<StatCard>`) |
+| 5 | `.../print/bill/[id]` | `print/bill/[id]/page.tsx:22` (`async`) | **mới** `PrintPreview` + `PrintTemplate` (`width="receipt"`); `PrintButton` giữ | `PrintToolbar` |
+| 6 | `.../inventory/bill/print` | `inventory/bill/print/page.tsx:86-104` (`async`) | **mới** `PrintPreview` + `PrintTemplate` (`a4`/`break-after: page`); giữ `?ids=` ≤ 20 | `PrintToolbar` |
+| 7 | `/login` | `login/page.tsx:37-49` (`async`) | `Card`, `FormField`, `Input`, `Button`, `Alert` — **giữ** server action `login` (`:16-35`), `signIn`, redirect, `name`/`type`/`autoComplete` | `LoginForm` (chỉ khi cần `useState` lỗi client) |
+| 8 | `/{business}` (dashboard) | `app/[business]/page.tsx:30-56` (`async`) | `PageHeader`, `StatCard`×4, `Chart` 7 ngày, `Card`; **`ErrorState`** khi 2 `apiGetSafe` trả `null` (`D-381`) | `DashboardStats` |
+| — | `.../product/inventory`, `.../report/inventory` | đã chuyển `WP-47` | **không đụng** — chỉ kiểm 0 px (§7.1) | — |
+
+- `ChartTable` là **server**: `formatValue` gọi phía server → tạo `string[][]` → `Table` client chỉ nhận **chuỗi**; không truyền hàm qua biên client (09 §6.4).
+- `Pagination` nằm **trong** `OrderListTable`/`ProductListTable` (client) — page server không tự render phân trang; wrapper giữ `page`/`total`/`pageSize=20` và dựng link từ URL.
+- **Đúng 5 `loading.tsx` mới** (không hơn, không kém): `app/[business]/order/manage/loading.tsx`, `app/[business]/order/manage/[id]/loading.tsx`, `app/[business]/product/item/loading.tsx`, `app/[business]/report/revenue/loading.tsx`, `app/[business]/loading.tsx` → `PageSkeleton` (`variant` list/detail). Ngoài 5 tệp này và **12 wrapper** ở cột cuối, `fe` **không** tạo tệp mới nào (BR-01).
+- Giữ **đúng** 2 lời gọi `apiGetSafe` dashboard (`page.tsx:30,44`), `href` 4 thẻ, `?ids=`, `pageSize=20`, tên tham số bộ lọc (`D-379`, BR-03/BR-04).
+- `StackedBarChart` → `Chart`: adapter giữ tên/props cũ, **không** truyền hex vào gói; `ExportCsvButton` → `ExportButton`: adapter giữ `fileName/headers/rows/label`.
+- `Chart`/`PrintPreview`/`PrintTemplate` render **trong page server**; wrapper client **chỉ** giữ state lọc/bảng — **không** bọc `Chart` (hàm `formatValue` không qua biên client).
+
+### 16.5 Phụ thuộc & đường lùi
+
+| Hạng mục | Kết luận | Nguồn |
+|---|---|---|
+| Gói npm mới | **0** — không chart lib, không mã vạch/QR; `packages/ui/package.json`, `apps/admin-web/package.json`, `pnpm-lock.yaml` **0 diff** | `D-376`, `D-377` |
+| Migration / schema / API | **0** — không bảng/cột/endpoint/payload; `schema.d.ts` **0 đổi** | `D-378`–`D-381`; 09 §1.3 |
+| Ngân sách `D-361` | SVG server-render ⇒ **0 KB JS client** cho `Chart`/`RatioChart`/`Sparkline`/`PrintPreview`/`PrintTemplate`; `ChartTable` dùng `Table` client nhưng tĩnh, phải đo `First Load JS` ở `U49-4` | §8, `D-377` |
+| API công khai cũ | **0 đổi** — chỉ **thêm** 3 thư mục + export `src/index.ts`; `StatCard`/`DataTable`/`PageHeader`/`PageTabs`/`Pagination`/`ExportButton`/`EmptyState`/`ErrorState` giữ nguyên | `D-380` |
+| Tệp mới ở app | **đúng 12 wrapper client + 5 `loading.tsx`** (§16.4); ngoài danh sách ⇒ đỏ | 09 §1.2/§7.1, BR-01 |
+
+**Thứ tự chuyển an toàn + đường lùi (0 backend, 0 dữ liệu):**
+1. `U49-3` dựng 3 thư mục + export + story; **chưa** đụng app ⇒ lùi = revert commit thêm thư mục/export (1 commit).
+2. `U49-2` đổi `StackedBarChart`/`ExportCsvButton` thành adapter **trước** khi chuyển màn nào dùng chúng; nếu adapter lỗi ⇒ trả ruột 2 tệp về bản cũ (call site vẫn giữ props cũ) hoặc `git checkout` 2 tệp.
+3. Chuyển từng màn theo hàng `U49-2`: mỗi màn một commit xếp chồng ⇒ `git revert` theo hàng, route quay về `.nh-*`/component cũ.
+4. CSS in: xoá các rule `.ui-print-preview*` vừa thêm trong `globals.css:112-130` ⇒ 2 route in về `div.nh-card` cũ; **không** sửa rule `@media print` sẵn có.
+5. Dashboard `D-381`: lùi = trả 2 fallback về object 0 như `page.tsx:30-56` hiện tại + bỏ nhánh `ErrorState` (1 commit).
+6. Login `D-379`: `git checkout` `app/login/page.tsx` + xoá `components/login/LoginForm.tsx` nếu mới thêm — luồng auth không đổi nên 0 rủi ro phiên.
+
+### 16.6 Rủi ro riêng (nối §11) + lệch phát hiện
+
+| # | Rủi ro | Dấu hiệu | Giảm thiểu | Đường lùi |
+|---|---|---|---|---|
+| R31 | `Chart` bị render trong client wrapper ⇒ hàm `formatValue` qua biên RSC/client (lỗi serialize) | build/route đỏ khi truyền hàm; hoặc phải thêm `"use client"` vào `Chart` (BR-05 đỏ) | Render `Chart` trực tiếp trong page server; wrapper chỉ bọc bảng/lọc (§16.2) | bỏ wrapper, render `Chart` trong page |
+| R32 | Trùng `id` `aria-describedby` khi 1 route có nhiều biểu đồ | axe "duplicate id"; `summary` mô tả sai biểu đồ | Truyền `id` duy nhất cho mỗi `Chart` (§16.2, `D-382`) | đổi default `id` |
+| R33 | Hex lọt vào `patterns/Chart` qua adapter `aMau`/`bMau` | `rg` hex trong `packages/ui/src/patterns/Chart` ≠ 0 (`D-377` ⑥) | Adapter ánh xạ 2 màu → `tone`; story/axe kiểm | sửa adapter, không sửa pattern |
+| R34 | Toolbar in bị in ra giấy hoặc nội dung in bị ẩn khi JS tắt | ảnh in có nút In; mở JS tắt thiếu số/tổng | `print:hidden` trên `actions`; 2 route server-render; Playwright `javaScriptEnabled:false` (`D-378` ⑥) | thêm `print:hidden`/bỏ `actions` |
+| R35 | Rule `.ui-print-preview*` trong `@media print` ảnh hưởng route in `WP-47`/POS | ảnh 0 px (`05`/`20`, `08`–`14`) đổi | Class riêng theo pattern, không đụng selector cũ; ảnh ngoài §7.1 ⇒ đỏ | xoá rule vừa thêm |
+| R36 | `Chart`/`Table` kéo JS vào chunk route danh sách, vượt `D-361` | `First Load JS` tăng ở `report/revenue`/dashboard | SVG 0 JS; `ChartTable` tĩnh; đo `kiem-ngan-sach-bundle.ps1` ở `U49-4` | nạp động `ChartTable` hoặc bỏ `<details>` (không nới ngưỡng) |
+| R37 | `StackedBarChart`/`ExportCsvButton` bị xoá trước khi adapter chuyển xong | `rg` 0 kết quả ở call site cũ; route đỏ | Chỉ sửa **ruột** 2 tệp, giữ tên/props; xoá sau khi `U49-4` xanh | `git checkout` 2 tệp |
+
+**Lệch phát hiện (arch KHÔNG sửa `09`):**
+
+| # | Chỗ | Vấn đề | Đề nghị | Trạng thái |
+|---|---|---|---|---|
+| 1 | 09 §6.1 `aria-describedby="{id}-summary"` | Không nói `id` sinh ở đâu; `Chart` là server component nên **không** dùng `useId` | **Đã chốt — `D-382` (a):** `Chart` nhận `id?: string` additive; phân giải `id` → `data-testid` (khác rỗng) → `"chart"`; route/khối >1 `Chart` phải truyền `id` duy nhất; render `<p id="{id}-summary">` + `aria-describedby`; 09 đã vá theo docreview vòng 1 | **Đóng** (`D-382`) |
+| 2 | 01 §3.3 hàng `StackedBarChart` ghi "**Lên** T2 (Chart)" | D-380 chốt `Chart` lên T2 **nhưng** `StackedBarChart` **ở lại** app làm adapter | Không mâu thuẫn: T2 nhận **năng lực** `Chart`, app giữ **tên cũ** để 0 đổi call site; mục này giải thích. Không sửa §3.3 | **Đóng** (arch đọc) |
+| 3 | 09 §1.2 ghi `Barcode`/`QrCode` "chỉ khi có `D-xx`" | `D-376` = (a) **0 gói**, nên `U49-3` **không** dựng 2 primitive này, chỉ khe slot | `ds` bỏ hẳn `Barcode`/`QrCode` khỏi `U49-3`; 09 §6.7 giữ làm "chờ `D-xx`" | **Đóng** (theo `D-376`) |
+| 4 | 09 §6.6 `PrintTemplate.Note`/`Footer` + `barcodeSlot`/`qrSlot` | Không có trong bảng §1.2 thành phần mới | Là subcomponent/khe **additive**, `ds` dựng cùng `PrintTemplate`; không phải hạng mục rời | **Đóng** (arch đọc) |
+
+`#1` **đã đóng ở `D-382`** (09 đã vá theo docreview vòng 1); `#2–#4` là cách `arch` đọc tài liệu (không cần sửa để dựng).
+Mục này **không** sửa [09-chuyen-dot-2.md](09-chuyen-dot-2.md) — `arch` chỉ báo.
+
