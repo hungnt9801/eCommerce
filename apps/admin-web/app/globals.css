@@ -127,4 +127,9 @@ body {
   .nh-table tbody td {
     height: auto;
   }
+  /* `PrintTemplate.Header` render `<header>`: rule ẩn shell `header` ở trên không được
+     ẩn tiêu đề bản in. Selector lớp thắng selector thẻ dù cả hai `!important`. */
+  .ui-print-template__header {
+    display: block !important;
+  }
 }
