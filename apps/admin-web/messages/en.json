@@ -1501,6 +1501,54 @@
           "35": "Customer away"
         }
       }
+    },
+    "products": {
+      "list": {
+        "title": "Products",
+        "all": "All",
+        "published": "On sale",
+        "draft": "Draft",
+        "unpublished": "Stopped",
+        "search": "Name, product code, SKU…",
+        "empty": "No products yet.",
+        "emptyFiltered": "No products match the current filters.",
+        "loadError": "Could not load products (code {code}).",
+        "total": "{shown}/{total}",
+        "submit": "Filter",
+        "reset": "Clear filters",
+        "tabsNav": "Product status",
+        "pagination": {
+          "range": "{from}–{to} / {total}",
+          "pageOf": "Page {page}/{pageCount}",
+          "pageSize": "Rows",
+          "prev": "Previous",
+          "next": "Next"
+        }
+      },
+      "table": {
+        "caption": "Product list",
+        "empty": "No products yet.",
+        "emptyFiltered": "No products match the current filters.",
+        "error": "Could not load products.",
+        "columns": {
+          "id": "ID",
+          "code": "Code",
+          "name": "Name",
+          "sku": "SKU",
+          "price": "Price",
+          "variants": "Variants",
+          "status": "Status",
+          "created": "Created"
+        }
+      },
+      "enums": {
+        "status": {
+          "draft": "Draft",
+          "published": "On sale",
+          "unpublished": "Stopped",
+          "archived": "Archived"
+        }
+      }
     }
   },
   "shell": {

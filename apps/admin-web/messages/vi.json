@@ -1501,6 +1501,54 @@
           "35": "Khách đi vắng"
         }
       }
+    },
+    "products": {
+      "list": {
+        "title": "Sản phẩm",
+        "all": "Tất cả",
+        "published": "Đang bán",
+        "draft": "Mới",
+        "unpublished": "Ngừng bán",
+        "search": "Tên, mã sản phẩm, SKU…",
+        "empty": "Chưa có sản phẩm.",
+        "emptyFiltered": "Không có sản phẩm nào khớp bộ lọc hiện tại.",
+        "loadError": "Không tải được danh sách (mã {code}).",
+        "total": "{shown}/{total}",
+        "submit": "Lọc",
+        "reset": "Xoá lọc",
+        "tabsNav": "Trạng thái sản phẩm",
+        "pagination": {
+          "range": "{from}–{to} / {total}",
+          "pageOf": "Trang {page}/{pageCount}",
+          "pageSize": "Số dòng",
+          "prev": "Trước",
+          "next": "Sau"
+        }
+      },
+      "table": {
+        "caption": "Danh sách sản phẩm",
+        "empty": "Chưa có sản phẩm.",
+        "emptyFiltered": "Không có sản phẩm nào khớp bộ lọc hiện tại.",
+        "error": "Không tải được danh sách sản phẩm.",
+        "columns": {
+          "id": "ID",
+          "code": "Mã",
+          "name": "Tên",
+          "sku": "SKU",
+          "price": "Giá bán",
+          "variants": "Biến thể",
+          "status": "Trạng thái",
+          "created": "Ngày tạo"
+        }
+      },
+      "enums": {
+        "status": {
+          "draft": "Mới",
+          "published": "Đang bán",
+          "unpublished": "Ngừng bán",
+          "archived": "Lưu trữ"
+        }
+      }
     }
   },
   "shell": {
