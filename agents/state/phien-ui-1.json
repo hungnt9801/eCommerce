@@ -7,7 +7,7 @@
   "nhanhGoc": "tich-hop/gd3",
   "refs": "D-327",
   "ghiChu": "Chuỗi nền tảng UI (D-327): mỗi WP một nhánh cắt từ đỉnh tich-hop/ui; hàng loai=ui chạy theo .claude/skills/ui-pipeline; dong-wp đẩy fast-forward vào tich-hop/ui (M3); PR xếp chồng mở một lần cuối chuỗi (WP đầu → tich-hop/gd3).",
-  "capNhat": "2026-12-02T01:13:09+07:00",
+  "capNhat": "2026-12-02T07:22:06+07:00",
   "rows": [
     {
       "id": "U41-1",
@@ -896,15 +896,15 @@
       "dependsOn": [
         "U47-5"
       ],
-      "status": "chua",
+      "status": "xong",
       "phien": [],
       "nhanh": "feat/ui-wp47-thi-diem",
       "buoc": "Người xem thẩm mỹ",
-      "evidence": null,
+      "evidence": "docs/bien-ban-duyet-ui-1-thi-diem-2026-12-02.md: DUYET (nguoi ky)",
       "ghiChu": null,
       "handover": null,
       "batDau": null,
-      "xongLuc": null
+      "xongLuc": "2026-12-02T07:22:06+07:00"
     },
     {
       "id": "U48-1",
