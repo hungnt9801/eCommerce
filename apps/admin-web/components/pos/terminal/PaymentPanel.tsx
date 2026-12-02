@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { useTranslations } from "next-intl";
+import { Alert, Button, Card, FormField, Input, Label } from "@ecommerce/ui";
 import { money } from "@/lib/format";
 import {
   PAYMENT_OPTIONS,
@@ -12,6 +14,16 @@ import {
 } from "@/lib/pos";
 
 type Khach = { id: string; name: string };
+
+/** Nhãn phương thức thanh toán: `value` (hợp đồng dữ liệu) → khoá i18n `common.pos.payment.*`. */
+const KHOA_PHUONG_THUC: Record<number, string> = {
+  1: "payment.cash",
+  2: "payment.bankTransfer",
+  3: "payment.card",
+  4: "payment.points",
+  5: "payment.installment",
+  20: "payment.other",
+};
 
 /** Khối khách + tổng tiền + thanh toán + Lưu/Lưu+in; `Row` cục bộ ở lại tệp này. */
 export function PaymentPanel({
@@ -31,10 +43,11 @@ export function PaymentPanel({
   };
   onSave: (inAn: boolean) => void;
 }) {
+  const t = useTranslations("common.pos");
   const { oKhach, oChietKhau, oTienMat } = refs;
   const [chuKhach, setChuKhach] = useState("");
   const [khachTim, setKhachTim] = useState<Khach[]>([]);
-  const hopKhach = useRef<HTMLDivElement | null>(null);
+  const hopKhach = useRef<HTMLElement | null>(null);
 
   // ── Khách hàng (bắt buộc khi ghi nợ) ───────────────────────────────────────────────────────────
   useEffect(() => {
@@ -88,9 +101,9 @@ export function PaymentPanel({
     (method: RetailPaymentMethod, amount: number) => {
       if (!tab) return;
 
-      capNhat(tab.clientBillId, (t) => ({
-        ...t,
-        payments: [...t.payments, { method, amount }],
+      capNhat(tab.clientBillId, (t0) => ({
+        ...t0,
+        payments: [...t0.payments, { method, amount }],
       }));
     },
     [capNhat, tab],
@@ -100,9 +113,9 @@ export function PaymentPanel({
     (chiSo: number, sua: (p: ThanhToanDraft) => ThanhToanDraft) => {
       if (!tab) return;
 
-      capNhat(tab.clientBillId, (t) => ({
-        ...t,
-        payments: t.payments.map((p, i) => (i === chiSo ? sua(p) : p)),
+      capNhat(tab.clientBillId, (t0) => ({
+        ...t0,
+        payments: t0.payments.map((p, i) => (i === chiSo ? sua(p) : p)),
       }));
     },
     [capNhat, tab],
@@ -112,38 +125,45 @@ export function PaymentPanel({
     (chiSo: number) => {
       if (!tab) return;
 
-      capNhat(tab.clientBillId, (t) => ({ ...t, payments: t.payments.filter((_, i) => i !== chiSo) }));
+      capNhat(tab.clientBillId, (t0) => ({ ...t0, payments: t0.payments.filter((_, i) => i !== chiSo) }));
     },
     [capNhat, tab],
   );
 
   const conNo = tong.conNo > 0;
+  const dangLuu = tab.trangThai === "saving";
+  // BR-13: đã có chiết khấu DÒNG ⇒ khoá ô chiết khấu TỔNG + giải thích (chỉ 1 trong 2).
+  const coCkDong = tab.lines.some((d) => d.discountAmount > 0);
+  const donVi = t("currency");
+
+  const nhanPhuongThuc = (value: number) => t(KHOA_PHUONG_THUC[value] ?? "payment.other");
 
   return (
     <>
-      <div ref={hopKhach} className="nh-card p-3 space-y-2">
-        <div className="text-[12px] font-medium">Khách hàng (F4)</div>
-        <input
-          ref={oKhach}
-          className="nh-input w-full"
-          placeholder="Tên / SĐT / email…"
-          value={tab.customerName ?? chuKhach}
-          onChange={(e) => {
-            setChuKhach(e.target.value);
-            capNhat(tab.clientBillId, (t) => ({ ...t, customerId: null, customerName: null }));
-          }}
-        />
+      <Card ref={hopKhach} className="space-y-2">
+        <Label className="block text-[12px] font-medium">
+          <span className="mb-1 block">{t("customer.title")}</span>
+          <Input
+            ref={oKhach}
+            className="w-full"
+            placeholder={t("customer.placeholder")}
+            value={tab.customerName ?? chuKhach}
+            onChange={(e) => {
+              setChuKhach(e.target.value);
+              capNhat(tab.clientBillId, (t0) => ({ ...t0, customerId: null, customerName: null }));
+            }}
+          />
+        </Label>
 
         {khachTim.length > 0 && (
-          <div className="nh-card max-h-[160px] overflow-auto">
+          <Card padding="none" className="max-h-[160px] overflow-auto">
             {khachTim.map((k) => (
               <button
                 key={k.id}
                 type="button"
-                className="w-full text-left px-2 py-1.5 text-[12px] hover:bg-[#f8fafc] border-b last:border-b-0"
-                style={{ borderColor: "var(--border)" }}
+                className="w-full text-left px-2 py-1.5 text-[12px] hover:bg-[var(--surface-row-hover)] border-b border-[var(--border)] last:border-b-0"
                 onClick={() => {
-                  capNhat(tab.clientBillId, (t) => ({ ...t, customerId: k.id, customerName: k.name }));
+                  capNhat(tab.clientBillId, (t0) => ({ ...t0, customerId: k.id, customerName: k.name }));
                   setKhachTim([]);
                   setChuKhach("");
                 }}
@@ -151,101 +171,121 @@ export function PaymentPanel({
                 {k.name}
               </button>
             ))}
-          </div>
+          </Card>
         )}
 
-        <div className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+        <div className="text-[11px] text-[var(--text-muted)]">
           {tab.customerId ? (
-            <>
-              Đã chọn: <b>{tab.customerName}</b>{" "}
-              <button
-                type="button"
-                className="underline"
-                onClick={() => capNhat(tab.clientBillId, (t) => ({ ...t, customerId: null, customerName: null }))}
-              >
-                bỏ
-              </button>
-            </>
+            t.rich("customer.chosen", {
+              b: (chunks) => <b>{chunks}</b>,
+              name: tab.customerName ?? "",
+              clear: () => (
+                <button
+                  type="button"
+                  className="underline"
+                  onClick={() =>
+                    capNhat(tab.clientBillId, (t0) => ({ ...t0, customerId: null, customerName: null }))
+                  }
+                >
+                  {t("customer.clear")}
+                </button>
+              ),
+            })
           ) : (
-            "Khách vãng lai (bắt buộc chọn khách nếu ghi nợ)."
+            t("customer.walkIn")
           )}
         </div>
-      </div>
+      </Card>
 
-      <div className="nh-card p-3 space-y-2 text-[12px]">
-        <Row nhan="Tiền hàng" giaTri={`${money(tong.tienHang)} đ`} />
-        <Row nhan="VAT" giaTri={`${money(tong.tienVat)} đ`} />
+      <Card className="space-y-2 text-[12px]">
+        <Row nhan={t("totals.goods")} giaTri={`${money(tong.tienHang)} ${donVi}`} />
+        <Row nhan={t("totals.vat")} giaTri={`${money(tong.tienVat)} ${donVi}`} />
 
         <div className="flex items-center justify-between gap-2">
-          <span style={{ color: "var(--text-muted)" }}>Chiết khấu tổng (F6)</span>
-          <input
+          <Label htmlFor="pos-chiet-khau-tong" className="text-[var(--text-muted)]">
+            {t("totals.discount")}
+          </Label>
+          <Input
+            id="pos-chiet-khau-tong"
             ref={oChietKhau}
-            className="nh-input tabular text-right"
+            className="tabular text-right"
             type="number"
             min={0}
+            disabled={coCkDong}
             value={tab.discountAmount}
-            onChange={(e) => capNhat(tab.clientBillId, (t) => ({ ...t, discountAmount: Number(e.target.value) }))}
+            onChange={(e) =>
+              capNhat(tab.clientBillId, (t0) => ({ ...t0, discountAmount: Number(e.target.value) }))
+            }
             style={{ width: 120 }}
           />
         </div>
+        {coCkDong && (
+          <p className="text-[11px] text-[var(--text-muted)]">{t("discount.lineLocked")}</p>
+        )}
 
         <div className="flex items-center justify-between gap-2">
-          <span style={{ color: "var(--text-muted)" }}>Điểm tiêu ({TY_LE_DIEM}đ/điểm)</span>
-          <input
-            className="nh-input tabular text-right"
+          <Label htmlFor="pos-diem-tieu" className="text-[var(--text-muted)]">
+            {t("totals.points", { rate: TY_LE_DIEM })}
+          </Label>
+          <Input
+            id="pos-diem-tieu"
+            className="tabular text-right"
             type="number"
             min={0}
             value={tab.pointsUsed}
-            onChange={(e) => capNhat(tab.clientBillId, (t) => ({ ...t, pointsUsed: Number(e.target.value) }))}
-            style={{ width: 120 }}
-          />
-        </div>
-
-        <div className="border-t pt-2 flex items-center justify-between" style={{ borderColor: "var(--border)" }}>
-          <b>Phải trả</b>
-          <b className="tabular text-[18px]">{money(tong.phaiTra)} đ</b>
-        </div>
-
-        <div className="flex items-center justify-between gap-2">
-          <span style={{ color: "var(--text-muted)" }}>Tiền khách đưa</span>
-          <input
-            className="nh-input tabular text-right"
-            type="number"
-            min={0}
-            value={tab.customerGivenAmount}
             onChange={(e) =>
-              capNhat(tab.clientBillId, (t) => ({ ...t, customerGivenAmount: Number(e.target.value) }))
+              capNhat(tab.clientBillId, (t0) => ({ ...t0, pointsUsed: Number(e.target.value) }))
             }
             style={{ width: 120 }}
           />
         </div>
 
-        <Row nhan="Đã thu" giaTri={`${money(tong.daTra)} đ`} />
-        {tong.tienThua > 0 && <Row nhan="Tiền thối" giaTri={`${money(tong.tienThua)} đ`} manh />}
-        {conNo && <Row nhan="Còn nợ" giaTri={`${money(tong.conNo)} đ`} manh />}
+        <div className="border-t border-[var(--border)] pt-2 flex items-center justify-between">
+          <b>{t("totals.due")}</b>
+          <b className="tabular text-[18px]">{`${money(tong.phaiTra)} ${donVi}`}</b>
+        </div>
+
+        <div className="flex items-center justify-between gap-2">
+          <Label htmlFor="pos-tien-khach-dua" className="text-[var(--text-muted)]">
+            {t("totals.given")}
+          </Label>
+          <Input
+            id="pos-tien-khach-dua"
+            className="tabular text-right"
+            type="number"
+            min={0}
+            value={tab.customerGivenAmount}
+            onChange={(e) =>
+              capNhat(tab.clientBillId, (t0) => ({ ...t0, customerGivenAmount: Number(e.target.value) }))
+            }
+            style={{ width: 120 }}
+          />
+        </div>
+
+        <Row nhan={t("totals.paid")} giaTri={`${money(tong.daTra)} ${donVi}`} />
+        {tong.tienThua > 0 && <Row nhan={t("totals.change")} giaTri={`${money(tong.tienThua)} ${donVi}`} manh />}
+        {conNo && <Row nhan={t("totals.debt")} giaTri={`${money(tong.conNo)} ${donVi}`} manh />}
 
         {conNo && (
-          <label className="block">
-            <div className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-              Hạn thanh toán (bắt buộc khi ghi nợ)
-            </div>
-            <input
-              className="nh-input w-full"
+          <FormField label={t("totals.dueDate")}>
+            <Input
+              className="w-full"
               type="date"
               value={tab.dueDate ?? ""}
-              onChange={(e) => capNhat(tab.clientBillId, (t) => ({ ...t, dueDate: e.target.value || null }))}
+              onChange={(e) => capNhat(tab.clientBillId, (t0) => ({ ...t0, dueDate: e.target.value || null }))}
             />
-          </label>
+          </FormField>
         )}
-      </div>
+      </Card>
 
-      <div className="nh-card p-3 space-y-2">
-        <div className="text-[12px] font-medium">Thanh toán ({tab.payments.length} phương thức)</div>
+      <Card className="space-y-2">
+        <div className="text-[12px] font-medium">{t("payment.title", { count: tab.payments.length })}</div>
 
         {tab.payments.map((p, i) => (
           <div key={i} className="flex items-center gap-1">
             <select
               className="nh-input"
+              aria-label={t("payment.method", { n: i + 1 })}
               value={p.method}
               onChange={(e) =>
                 suaThanhToan(i, (x) => ({ ...x, method: Number(e.target.value) as RetailPaymentMethod }))
@@ -254,13 +294,14 @@ export function PaymentPanel({
             >
               {PAYMENT_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>
-                  {o.icon} {o.label}
+                  {o.icon} {nhanPhuongThuc(o.value)}
                 </option>
               ))}
             </select>
 
-            <input
-              className="nh-input tabular text-right"
+            <Input
+              className="tabular text-right"
+              aria-label={t("payment.amount", { n: i + 1 })}
               type="number"
               min={0}
               value={p.amount}
@@ -268,7 +309,12 @@ export function PaymentPanel({
               style={{ width: 110 }}
             />
 
-            <button type="button" onClick={() => xoaThanhToan(i)} style={{ color: "var(--danger)" }}>
+            <button
+              type="button"
+              className="text-[var(--danger)]"
+              aria-label={t("payment.delete", { n: i + 1 })}
+              onClick={() => xoaThanhToan(i)}
+            >
               ✕
             </button>
           </div>
@@ -276,22 +322,24 @@ export function PaymentPanel({
 
         <div className="flex flex-wrap gap-1">
           {PAYMENT_OPTIONS.filter((o) => o.value !== 4).map((o) => (
-            <button
+            <Button
               key={o.value}
               type="button"
-              className="nh-btn"
+              variant="secondary"
+              size="sm"
+              title={t("payment.add", { method: nhanPhuongThuc(o.value) })}
               onClick={() => themThanhToan(o.value, Math.max(0, tong.phaiTra - tong.daTra))}
-              title={`Thêm ${o.label} với số còn lại`}
             >
-              {o.icon} {o.label}
-            </button>
+              {o.icon} {nhanPhuongThuc(o.value)}
+            </Button>
           ))}
         </div>
 
-        <input
+        <Input
           ref={oTienMat}
-          className="nh-input w-full"
-          placeholder="F8: số tiền mặt khách đưa (Enter = thêm)"
+          className="w-full"
+          placeholder={t("payment.cashInput")}
+          aria-label={t("payment.cashInput")}
           type="number"
           min={0}
           onKeyDown={(e) => {
@@ -304,24 +352,40 @@ export function PaymentPanel({
         />
 
         {tab.loi && (
-          <div className="text-[11px]" style={{ color: "var(--danger)" }}>
+          <Alert tone="danger" role="alert">
             {tab.loi}
-          </div>
+          </Alert>
         )}
 
         <div className="flex gap-2 pt-1">
-          <button type="button" className="nh-btn flex-1" onClick={() => void onSave(false)} title="F9">
-            Lưu (F9)
-          </button>
-          <button type="button" className="nh-btn flex-1" onClick={() => void onSave(true)} title="F10">
-            Lưu + in (F10)
-          </button>
+          <Button
+            type="button"
+            variant="primary"
+            className="flex-1"
+            title="F9"
+            loading={dangLuu}
+            disabled={dangLuu}
+            onClick={() => onSave(false)}
+          >
+            {t("save")}
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            className="flex-1"
+            title="F10"
+            loading={dangLuu}
+            disabled={dangLuu}
+            onClick={() => onSave(true)}
+          >
+            {t("savePrint")}
+          </Button>
         </div>
 
-        <div className="text-[10px]" style={{ color: "var(--text-muted)" }}>
-          Khoá chống trùng: <code>{tab.clientBillId.slice(0, 8)}…</code>
+        <div className="text-[10px] text-[var(--text-muted)]">
+          {t("idempotency", { key: tab.clientBillId.slice(0, 8) })}
         </div>
-      </div>
+      </Card>
     </>
   );
 }
@@ -329,10 +393,8 @@ export function PaymentPanel({
 function Row({ nhan, giaTri, manh }: { nhan: string; giaTri: string; manh?: boolean }) {
   return (
     <div className="flex items-center justify-between">
-      <span style={{ color: "var(--text-muted)" }}>{nhan}</span>
-      <span className="tabular" style={{ fontWeight: manh ? 600 : 400 }}>
-        {giaTri}
-      </span>
+      <span className="text-[var(--text-muted)]">{nhan}</span>
+      <span className={manh ? "tabular font-semibold" : "tabular"}>{giaTri}</span>
     </div>
   );
 }

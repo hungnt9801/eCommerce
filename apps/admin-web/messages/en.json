@@ -1697,6 +1697,7 @@
       "title": "In-store checkout",
       "counter": "Counter: <b>{warehouse}</b>",
       "loading": "Opening counter…",
+      "currency": "₫",
       "sync": "Sync {count} pending invoices",
       "link": {
         "list": "Invoice list",

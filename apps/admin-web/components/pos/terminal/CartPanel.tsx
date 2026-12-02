@@ -52,6 +52,9 @@ export function CartPanel({
     [suaDong],
   );
 
+  // BR-13: đã có chiết khấu TỔNG ⇒ khoá ô CK dòng (chỉ 1 trong 2).
+  const coCkBill = tab.discountAmount > 0;
+
   const gridLabels: EditableGridLabels = {
     caption: tg("caption"),
     rowNumber: tg("rowNumber"),
@@ -83,7 +86,7 @@ export function CartPanel({
     },
     { key: "quantity", header: t("cart.quantity"), type: "quantity", width: 80 },
     { key: "unitPrice", header: t("cart.unitPrice"), type: "money", width: 110 },
-    { key: "discountAmount", header: t("cart.lineDiscount"), type: "money", width: 90 },
+    { key: "discountAmount", header: t("cart.lineDiscount"), type: "money", width: 90, readOnly: coCkBill },
     {
       key: "amount",
       header: t("cart.amount"),
@@ -100,6 +103,10 @@ export function CartPanel({
     <>
       {tab.lines.length === 0 && (
         <p className="px-3 py-6 text-center text-[12px] text-[var(--text-muted)]">{t("cart.empty")}</p>
+      )}
+
+      {coCkBill && (
+        <p className="px-3 pb-2 text-[11px] text-[var(--text-muted)]">{t("discount.billLocked")}</p>
       )}
 
       <EditableGrid<DongDraft>

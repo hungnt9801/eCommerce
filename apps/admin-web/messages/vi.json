@@ -1697,6 +1697,7 @@
       "title": "Bán lẻ tại quầy",
       "counter": "Quầy: <b>{warehouse}</b>",
       "loading": "Đang mở quầy…",
+      "currency": "đ",
       "sync": "Đồng bộ {count} hoá đơn chờ",
       "link": {
         "list": "DS hoá đơn",
