@@ -60,19 +60,20 @@
 | **BR-25** (bàn phím & focus) | Static: `OrderActions` `aria-expanded`/`aria-controls`; `Chart` `<details>` + `ChartTable`; SVG không `tabIndex` (ca có ở `Chart.test.tsx`). **Chưa có ma trận phím Playwright** (không thêm ca bàn phím ở lượt 2b-2) ⇒ giữ 🟡, chủ `a11y`/lượt sau | Vitest tĩnh | 🟡 |
 | **BR-26** (màn hẹp 1024) | **Playwright 1280/1024 + đo `scrollWidth <= clientWidth` ⇒ lượt 2 (qa-2) đo** | lượt 2 | 🟡 |
 | **BR-27** (ngân sách bundle `D-361`) | Manifest 0 đổi (BR-02). Đo `N169` (2b-2): `pwsh -File tools/kiem-ngan-sach-bundle.ps1` → **exit 0** nhưng trên Windows script in **`BO QUA DO (Windows, D-335 EPERM .next/standalone)`** — **không có số đo**. `.next` hiện có `BUILD_ID=-7M_3vypFwIsfg4Ptnvud`; đo thật fail-closed ở **CI Linux** (`D-361 (5)`). **Không bịa số** ⇒ giữ 🟡, chủ `ops`/CI | script (Windows skip) | 🟡 |
-| **BR-28** (10 ảnh route + 13 story) | 13 story §7.2 baseline ở `f9dd42e`, lượt này 0 đổi. Rebaseline **10/10** PNG route §7.1; clean ×2 **59/59 · 59/59**; `git status` đúng 10 PNG M, 0 `story-*`; 0 px `#5/#8/#9/#20` khớp baseline HEAD sau vá cascade `f36b147` | test-only + visual | ✅ |
+| **BR-28** (10 ảnh route + 13 story) | 13 story §7.2 baseline ở `f9dd42e`, lượt này 0 đổi. Rebaseline **10/10** PNG route §7.1 ở 2b-1; clean ×2 **59/59 · 59/59**. Chốt sau `c41904b`: rebaseline `-g` **10/10** nhưng **0 PNG M** (A-02 dưới ngưỡng 0.001), clean ×2 **62/62 · 62/62**, story **378/378**; `git status __screenshots__/` rỗng, 0 `story-*`; 0 px `#5/#8/#9/#20` khớp baseline HEAD sau vá cascade `f36b147` | test-only + visual | ✅ |
 | **BR-29** (0 đổi nghiệp vụ/API) | `BR-29` **1 ca**: `schema.d.ts` còn `pageSize?: number`; orders giữ `pageSize: PAGE_SIZE`/`pageSize={PAGE_SIZE}`; `git status --porcelain packages/api-client/src/schema.d.ts` = 0; Vitest **86 → 121** (không giảm). **E2E 8/8 ⇒ lượt 2** | Vitest + git | 🟡 |
 | **BR-30** (reduced motion & a11y phụ) | Static: `Chart`/`Sparkline` 0 animation trong mã; SVG không `tabIndex`. **`06-br17-br30.spec.ts` 1 ca Playwright**: `emulateMedia({ reducedMotion: "reduce" })` trên `/report/revenue` ⇒ `matchMedia` = true, `.ui-chart` + SVG con có `animation-name: none`, `transition-duration` ≤ 0.01ms (đo thật `1e-05s` do luật toàn cục `tokens.css`). Visual **62/62, exit 0** | Playwright reduced-motion | ✅ |
 
 ## 2. Số ca theo tầng (K-06)
 
-| Tầng | Trước | Sau (đo `N169`, lượt 2b-1 + 2b-2) | Ghi chú |
+| Tầng | Trước | Sau (đo `N169`, lượt 2b-1 + 2b-2 + chốt sau `c41904b`) | Ghi chú |
 |---|---|---|---|
 | Domain / Application / API `200·401·403` | 0 | 0 | không áp dụng (UI thuần, 0 endpoint mới) |
 | **Vitest admin-web** | **86** (8 tệp) | **121/121** (9 tệp), exit 0 | +35 ca `test/ui49-chuyen-dot-2.test.ts` |
 | **Vitest `packages/ui`** | — | **867/867** (99 tệp), exit 0 | đo lại `N169` sau hồi quy cascade `f36b147` |
-| **E2E Playwright** (8 luồng) | 8/8 (N168) | **8/8, exit 0** | `pwsh -File tools/e2e.ps1`; `06-doi-trang-thai-don` flaky 1 lần, chạy lại xanh |
-| **Visual route** (bộ đầy đủ) | **59/59** (2b-1) | **62/62, exit 0** (2b-2; +3 ca) | 59 ca cũ + 2 no-JS + 1 reduced-motion; **0 failed**, 0 `--update` |
+| **E2E Playwright** (8 luồng) | 8/8 (N168) | **8/8, exit 0** | chốt sau `c41904b` (build `mBvJd5mBME7y-6YKUz-WL`); không cần retry flaky |
+| **Visual route** (bộ đầy đủ) | **59/59** (2b-1) | **62/62 · 62/62** (clean ×2, exit 0) | 59 ca cũ + 2 no-JS + 1 reduced-motion; **0 failed**, không `--update` |
+| **Story visual + axe** (bộ đầy đủ) | — | **378/378, exit 0** | `playwright.story.config.ts`, không `--update`; 13 story §7.2 serious/critical **0** |
 | **Playwright no-JS** (BR-17) | — | **2/2, exit 0** | `06-br17-br30.spec.ts` · `javaScriptEnabled:false` · 2 route in |
 | **Playwright reduced-motion** (BR-30) | — | **1/1, exit 0** | `/report/revenue` · `.ui-chart` + SVG con |
 | **Axe** (27 route) | — | **27/27 route quét**, 0 bỏ qua | tổng `critical 1 · serious 13 · moderate 4 · minor 5` (1 critical ở `12-pos-bill`, ngoài WP-49) |
@@ -131,6 +132,29 @@ git status --porcelain -- apps/admin-web/app apps/admin-web/components apps/admi
 > "không skeleton trước khi in" của §3.12. Nội dung in **không** phụ thuộc JS, nhưng trải nghiệm no-JS cần
 > `fe`/`rev` xem (nợ §5 mục 11); QA **không** sửa mã sản phẩm.
 
+### 3.3 Chốt sau vá a11y P1 `c41904b` — `N169` (02/12/2026)
+
+```bash
+pnpm --filter @ecommerce/admin-web build     # exit 1 — EPERM .next/standalone (D-335, Windows); compile + static gen xong
+                                              #   BUILD_ID = mBvJd5mBME7y-6YKUz-WL (sau c41904b)
+pwsh -File tools/e2e.ps1                      # exit 0 · 8/8 (1.0m), KHÔNG cần retry flaky
+pnpm --filter @ecommerce/admin-web exec playwright test -c e2e/visual/playwright.visual.config.ts --update-snapshots -g "#(2|3|4|6|7|11|15|19) |en · E[12]"   # 10/10, exit 0
+pnpm --filter @ecommerce/admin-web exec playwright test -c e2e/visual/playwright.visual.config.ts   # clean1 62/62 (exit 0)
+pnpm --filter @ecommerce/admin-web exec playwright test -c e2e/visual/playwright.visual.config.ts   # clean2 62/62 (exit 0)
+pnpm --filter @ecommerce/admin-web exec playwright test -c e2e/visual/playwright.story.config.ts    # 378/378 (exit 0, 20.1m, không --update)
+git status --porcelain apps/admin-web/e2e/visual/__screenshots__/   # rỗng — 0 PNG M, 0 story-*
+```
+
+- **Axe story sau vá A-01 (`c41904b`):** `axe-story-patterns-summary.json` (`taoLuc 2026-12-02T13:40Z`, 118 lượt
+  = 59 story × 2 theme) — tổng `critical 0 · serious 0 · moderate 230` (moderate chỉ là rule **harness**
+  `landmark-one-main`/`page-has-heading-one`/`region` của iframe Storybook). **13 story §7.2 × 2 theme = 26 lượt:
+  serious/critical = 0**, đặc biệt `templates-dashboard--default|loading` trước là 4 serious nay **0/0**;
+  `duplicate-id = 0` trên cả 118 lượt.
+- **Rebaseline 10 ảnh §7.1:** chạy `--update-snapshots` 10/10 nhưng **0 PNG đổi** — sai lệch màu A-02
+  (`--text-muted` → `--text-muted-strong` ở 2 dòng header `order/manage/[id]`) nằm **dưới** ngưỡng
+  `maxDiffPixelRatio 0.001`, nên Playwright không ghi lại ảnh. `git status __screenshots__/` = **rỗng**
+  (0 ảnh ngoài danh sách, 0 `story-*`). Không bịa danh sách 10 PNG "M".
+
 ## Negative control
 
 > **Đã chạy thật** bằng `tools/agents/negative-control.ps1` trên 3 tệp nguồn **đã commit** (kiểm
@@ -178,6 +202,16 @@ git status --porcelain -- apps/admin-web/app apps/admin-web/components apps/admi
   `min-width:2.5rem` cho **#6** (bộ đếm 14 tab tăng mỗi lượt ⇒ nhãn dịch); (b) bảng in **7 cột** (#11)
   `th:first-child{width:40px}` + `th:nth-child(2){width:100%}` để cột số/tổng không phụ thuộc text SKU
   trong `tbody` đã mask. Cả hai **không mask** hàng tab/nội dung; đã rebaseline #6/#11 tương ứng.
+- **Vá a11y P1 tại `c41904b` (chốt 2b-3):**
+  - **A-01** — `StatCard` **bỏ `aria-label` tự sinh** (tên lấy từ nội dung hiển thị) ⇒
+    `templates-dashboard--default|loading` 4 serious → **0** (2 theme); `03-dashboard` route serious → **0**.
+  - **A-02** — `order/manage/[id]` 2 dòng `--text-muted` → `--text-muted-strong` (7.06:1) ⇒ `#7` đổi màu nhẹ.
+    Lượt 2b-3 chạy rebaseline `-g` đúng 10 ảnh §7.1 → **10/10 exit 0**, nhưng **0 PNG đổi** vì lệch màu nằm
+    dưới `maxDiffPixelRatio 0.001`; `git status __screenshots__/` **rỗng** (0 ngoài danh sách, 0 `story-*`).
+  - **A-03** (`OrderActions` trigger luôn render + `aria-expanded`) và **A-04** (`/login` bọc `<main>`) P2
+    cùng vá tại `c41904b`; không đổi hình.
+  - Clean route sau rebaseline: **62/62 · 62/62**; story **378/378** — 13 story §7.2 serious/critical **0**,
+    `duplicate-id` **0**.
 
 ## 5. Chưa phủ / nợ (không tự sửa — chuyển ORCH)
 
@@ -190,18 +224,20 @@ git status --porcelain -- apps/admin-web/app apps/admin-web/components apps/admi
    `"không gọi được API"` (xuất hiện từ N5/N6, **không** do `U49-2`). Câu này vào `ErrorState.description/code`
    nên người dùng thấy. QA **không** sửa mã sản phẩm; test cho phép đúng 2 literal này và ghi 🟡 BR-22.
    Đề nghị `fe` chuyển sang khoá `common.*` ở vòng vá sau.
-3. **A11y tương phản chưa đo trên nền đặc:** §3.13 còn `--warning-on-soft`/`--info-on-soft` ghi "🔶 chưa đo;
-   `a11y` đo `U49-4`". Không tự hạ chuẩn; chuyển `a11y`/`qa-2`.
+3. **A11y tương phản nền đặc — ĐÃ đo (không còn nợ):** `a11y` (`docs/reviews/UI-49-a11y.md` §5) tính từ
+   hex token theo WCAG 2.1: `--warning-on-soft`/`--surface` = **7.09:1** sáng · **10.14:1** tối;
+   `--info-on-soft`/`--surface` = **8.72:1** · **10.09:1** — đạt ngưỡng chữ 4.5. Hai dòng 🔶 của §3.13
+   chuyển ✓; A-02 (`--text-muted` 4.43) đã vá tại `c41904b`.
 4. **BR-25 (bàn phím) vẫn 🟡:** chưa có ma trận phím Playwright (Tab/Enter/Escape trên `OrderActions`,
    `<details>` của `Chart`); chủ `a11y`/lượt sau. BR-26 (màn hẹp) đã đo **12/12**; BR-28 (ảnh) ✅;
    BR-30 (reduced motion) ✅ lượt 2b-2. BR-27 chờ `D-335`/CI Linux.
-5. **`D-335` (kế thừa `UI-48`) — đã tái xác nhận ở 2b-2:** `pwsh -File tools/kiem-ngan-sach-bundle.ps1`
-   trên Windows in **`BO QUA DO`** + exit 0, **không đo** (EPERM `.next/standalone` sau compile). `.next`
-   hiện có `BUILD_ID=-7M_3vypFwIsfg4Ptnvud`. BR-27 phải đo fail-closed ở **CI Linux**; **không** tắt
-   `standalone`, **không** bịa số.
-6. **Story harness lượt 1 mới đăng ký, chưa chạy:** `qa-2` phải xác nhận 13 id có trong
-   `packages/ui/storybook-static/index.json` và `goc` render thật trước khi so ảnh; slug phải khớp
-   `story-pat-*` §7.2.
+5. **`D-335` (kế thừa `UI-48`) — tái xác nhận ở bước chốt `c41904b`:** `pnpm build` exit 1 ở
+   **EPERM `.next/standalone`** (compile + static gen xong); `BUILD_ID = mBvJd5mBME7y-6YKUz-WL`.
+   `pwsh -File tools/kiem-ngan-sach-bundle.ps1` trên Windows in **`BO QUA DO`** + exit 0, **không đo**.
+   BR-27 phải đo fail-closed ở **CI Linux**; **không** tắt `standalone`, **không** bịa số.
+6. **Story harness — ĐÃ chạy đủ (chốt `c41904b`):** `playwright.story.config.ts` → **378/378 exit 0**
+   (20.1m, không `--update`); 13 id §7.2 render thật; `axe-story-patterns-summary.json` serious/critical
+   **0** ở 13 story (kể cả 2 Dashboard), `duplicate-id` **0**.
 7. **`D-376` / `D-381` / `D-382` / `D-383`** là TẠM CHỐT đã ghim ở §1.5 — testplan chỉ chứng minh hành vi,
    không mở lại quyết định.
 8. **`05-in.spec.ts` sửa test-only `đ`→`₫`** (E2E luồng ⑤): U49-3 `PrintTemplate` in ký hiệu chuẩn VND `₫`
@@ -209,7 +245,8 @@ git status --porcelain -- apps/admin-web/app apps/admin-web/components apps/admi
    số tiền từ chứng từ** (`soVn(hoaDon.total) ₫`), không nới ngưỡng/nội dung.
 9. **Nợ flaky E2E `06-doi-trang-thai-don`:** 2/3 lần đầu đỏ ở bước chờ nhãn `Chờ/Đang xác nhận` sau
    `router.refresh()` (toast "Đã chuyển…" đã hiện nhưng badge server-render chưa cập nhật trong 15 s);
-   chạy lại xanh. Chuyển `fe`/`rev` xem cơ chế refresh; QA không sửa mã sản phẩm.
+   chạy lại xanh. **Lần chốt sau `c41904b`: 8/8, không cần retry.** Chuyển `fe`/`rev` xem cơ chế refresh;
+   QA không sửa mã sản phẩm.
 10. **Nợ DB tất định `D-361`/`D-370` (chưa mở lại):** ảnh phụ thuộc dữ liệu (badge đếm, bảng auto-layout)
     đã được chuẩn hoá **hẹp** theo recipe `D-338`/`D-364`/`D-370` như §4; khi có DB tất định
     (`U42-4`/`U51-4`) gỡ các rule chuẩn hoá. Không mask toàn cục, không đổi ngưỡng.
@@ -231,3 +268,17 @@ git status --porcelain -- apps/admin-web/app apps/admin-web/components apps/admi
     riêng; rule `.nh-table tbody td {height:auto}` của `globals.css` không áp lên bảng in. Ảnh #8/#9/#11/#15
     0 px khớp baseline ⇒ chưa cần vá; nếu #8/#9 lệch chiều cao dòng khi in thì vá `PrintTemplate` + rebaseline
     đúng ảnh liên quan.
+16. **Nợ a11y P2/P3 còn lại sau `c41904b` (nguồn `docs/reviews/UI-49-a11y.md` §7):** A-01 (StatCard
+    `aria-label`), A-02 (`--text-muted` order detail), A-03 (`OrderActions` trigger/`aria-expanded`),
+    A-04 (`/login` `<main>`) **đã vá tại `c41904b`** — đo lại: 2 Dashboard story 0/0, `03-dashboard` 0
+    serious, axe story 13 story serious 0. **Còn nợ:**
+    - **A-05 (P3, `qa`)** — 5 story `Patterns/Chart` có moderate `landmark-one-main`/`page-has-heading-one`/
+      `region` do **harness iframe Storybook**, không phải lỗi pattern; đề nghị harness thêm `<main>`/`h1`
+      (hiện 5 lượt moderate, 0 serious).
+    - **A-06 (P3, `ux`)** — `PrintToolbar` tự bật hộp thoại in sau 400 ms khi mở trang (giữ theo BR-16);
+      cân nhắc bỏ tự in hoặc chỉ in khi bấm.
+    - **A-07 (P3, `qa`)** — `hep-summary.json` mới có 4 route; 7 route phạm vi `WP-49` (login, order
+      list/detail, product item, report revenue, 2 route in) chưa có số hẹp; chưa có ca phím `Enter/Space`
+      cho `<summary>` của `ChartTable`. (Không suy rộng từ 4/4.)
+    - **BR-25 vẫn 🟡:** ma trận phím Playwright đầy đủ chưa có; `aria-expanded` của `OrderActions` đã có
+      hành vi đúng ở mã sau `c41904b` nhưng chưa có ca bấm phím.
