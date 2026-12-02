@@ -2,8 +2,25 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import {
+  Alert,
+  Button,
+  Card,
+  CardTitle,
+  FormField,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@ecommerce/ui";
+
 import { docLoiApi } from "@/lib/api-error";
 import type { DepartmentDto, StoreDto } from "@/lib/customer";
+
+const NONE = "__none__";
 
 /**
  * **THÊM NHÂN VIÊN** — `WP-07`, quyền `eCommerce.Settings.Manage`.
@@ -12,6 +29,9 @@ import type { DepartmentDto, StoreDto } from "@/lib/customer";
  * là **khoá của phạm vi dữ liệu**. 📌 Form này **không** tạo tài khoản ABP (việc của màn Identity) — nhân
  * viên chưa có tài khoản vẫn lưu được (`identityUserId = null`), và khi đó phạm vi dữ liệu áp cho họ
  * **chưa có tác dụng** (không đăng nhập được).
+ *
+ * 🔒 D5/D6 (UI-48): giữ `name` ô, payload và single-flight; chỉ đổi lớp trình bày sang `Card` +
+ * `FormField` + primitive. Mục rỗng dùng sentinel (Radix coi `value=""` là chưa chọn) rồi map về `null`.
  */
 export function StaffForm({
   stores,
@@ -23,22 +43,31 @@ export function StaffForm({
   roles: string[];
 }) {
   const router = useRouter();
+  const t = useTranslations("common.staff");
+  const tCommon = useTranslations("common");
   const [dangGui, setDangGui] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
   const [thanhCong, setThanhCong] = useState(false);
 
   async function luu(form: FormData) {
+    if (dangGui) return;
+
     setDangGui(true);
     setLoi(null);
     setThanhCong(false);
+
+    const chon = (ten: string): string => {
+      const giaTri = (form.get(ten) as string) || "";
+      return giaTri === NONE ? "" : giaTri;
+    };
 
     const body = {
       code: ((form.get("code") as string) || "").trim(),
       name: ((form.get("name") as string) || "").trim(),
       identityUserId: null,
-      storeId: (form.get("storeId") as string) || null,
-      departmentId: (form.get("departmentId") as string) || null,
-      roleName: (form.get("roleName") as string) || null,
+      storeId: chon("storeId") || null,
+      departmentId: chon("departmentId") || null,
+      roleName: chon("roleName") || null,
       phone: null,
       note: null,
       isActive: true,
@@ -60,78 +89,87 @@ export function StaffForm({
       setThanhCong(true);
       router.refresh();
     } catch {
-      setLoi("Không gọi được API (mất mạng?).");
+      setLoi(t("network"));
     } finally {
       setDangGui(false);
     }
   }
 
   return (
-    <form className="nh-card p-3 space-y-2" action={(fd) => void luu(fd)}>
-      <div className="text-[13px] font-semibold">Thêm nhân viên</div>
+    <Card as="section">
+      <form className="space-y-3" action={(fd) => void luu(fd)}>
+        <CardTitle as="h2">{t("addTitle")}</CardTitle>
 
-      <div className="flex flex-wrap items-end gap-2">
-        <label className="text-[12px]">
-          <div style={{ color: "var(--text-muted)" }}>Mã NV</div>
-          <input className="nh-input mt-0.5" name="code" style={{ width: 120 }} required />
-        </label>
+        <div className="flex flex-wrap items-end gap-2">
+          <FormField label={t("code")} htmlFor="staff-code" required>
+            <Input id="staff-code" className="w-[120px]" name="code" required />
+          </FormField>
 
-        <label className="text-[12px]">
-          <div style={{ color: "var(--text-muted)" }}>Tên</div>
-          <input className="nh-input mt-0.5" name="name" style={{ width: 200 }} required />
-        </label>
+          <FormField label={t("name")} htmlFor="staff-name" required>
+            <Input id="staff-name" className="w-[200px]" name="name" required />
+          </FormField>
 
-        <label className="text-[12px]">
-          <div style={{ color: "var(--text-muted)" }}>Vai trò (khoá phạm vi)</div>
-          <select className="nh-input mt-0.5" name="roleName" defaultValue="" style={{ width: 160 }}>
-            <option value="">— chưa gán —</option>
-            {roles.map((r) => (
-              <option key={r} value={r}>
-                {r}
-              </option>
-            ))}
-          </select>
-        </label>
+          <FormField label={t("role")} htmlFor="staff-role">
+            <Select name="roleName" defaultValue={NONE} disabled={dangGui}>
+              <SelectTrigger id="staff-role" className="w-[180px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NONE}>{t("roleUnassigned")}</SelectItem>
+                {roles.map((r) => (
+                  <SelectItem key={r} value={r}>
+                    {r}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FormField>
 
-        <label className="text-[12px]">
-          <div style={{ color: "var(--text-muted)" }}>Cửa hàng</div>
-          <select className="nh-input mt-0.5" name="storeId" defaultValue="" style={{ width: 180 }}>
-            <option value="">—</option>
-            {stores.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.code} — {s.name}
-              </option>
-            ))}
-          </select>
-        </label>
+          <FormField label={t("store")} htmlFor="staff-store">
+            <Select name="storeId" defaultValue={NONE} disabled={dangGui}>
+              <SelectTrigger id="staff-store" className="w-[180px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NONE}>{tCommon("notAvailable")}</SelectItem>
+                {stores.map((s) => (
+                  <SelectItem key={s.id} value={s.id}>
+                    {s.code} — {s.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FormField>
 
-        <label className="text-[12px]">
-          <div style={{ color: "var(--text-muted)" }}>Phòng ban</div>
-          <select className="nh-input mt-0.5" name="departmentId" defaultValue="" style={{ width: 180 }}>
-            <option value="">—</option>
-            {departments.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.code} — {d.name}
-              </option>
-            ))}
-          </select>
-        </label>
+          <FormField label={t("department")} htmlFor="staff-department">
+            <Select name="departmentId" defaultValue={NONE} disabled={dangGui}>
+              <SelectTrigger id="staff-department" className="w-[180px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NONE}>{tCommon("notAvailable")}</SelectItem>
+                {departments.map((d) => (
+                  <SelectItem key={d.id} value={d.id}>
+                    {d.code} — {d.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FormField>
 
-        <button className="nh-btn" type="submit" disabled={dangGui}>
-          {dangGui ? "Đang lưu…" : "Thêm"}
-        </button>
-      </div>
-
-      {loi && (
-        <div className="text-[12px]" style={{ color: "var(--danger)" }}>
-          {loi}
+          <Button
+            type="submit"
+            variant="primary"
+            loading={dangGui}
+            labels={{ loading: t("adding") }}
+          >
+            {t("add")}
+          </Button>
         </div>
-      )}
-      {thanhCong && (
-        <div className="text-[12px]" style={{ color: "var(--brand)" }}>
-          Đã thêm nhân viên.
-        </div>
-      )}
-    </form>
+
+        {loi ? <Alert tone="danger">{loi}</Alert> : null}
+        {thanhCong ? <Alert tone="success">{t("added")}</Alert> : null}
+      </form>
+    </Card>
   );
 }

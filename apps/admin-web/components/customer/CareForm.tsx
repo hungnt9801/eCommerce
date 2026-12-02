@@ -2,6 +2,21 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import {
+  Alert,
+  Button,
+  Card,
+  FormField,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Textarea,
+} from "@ecommerce/ui";
+
 import { docLoiApi } from "@/lib/api-error";
 import { CARE_TYPE_OPTIONS } from "@/lib/customer";
 
@@ -12,14 +27,20 @@ import { CARE_TYPE_OPTIONS } from "@/lib/customer";
  * ghi thêm một dòng mới — lịch sử vẫn đọc được **cả hai**.
  * 🔑 `OccurredAtUtc` cho phép nhập **lùi ngày** (nhập lại cuộc gọi hôm qua) — nếu server lấy `now` thì mọi
  * lần nhập bù đều rơi vào hôm nay và báo cáo *"chăm sóc tuần này"* sai.
+ *
+ * 🔒 D5/D6 (UI-48): giữ `POST /customers/{id}/care`, payload và chuyển UTC như cũ; chỉ đổi trình bày.
+ * A-10: lỗi `role="alert"`, thành công `role="status"` (do `Alert` đảm bảo).
  */
 export function CareForm({ customerId }: { customerId: string }) {
+  const t = useTranslations("common.customers.care");
+  const tCare = useTranslations("common.customers.enums.care");
   const router = useRouter();
   const [dangGui, setDangGui] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
   const [thanhCong, setThanhCong] = useState(false);
 
   async function luu(form: FormData) {
+    if (dangGui) return;
     setDangGui(true);
     setLoi(null);
     setThanhCong(false);
@@ -36,7 +57,7 @@ export function CareForm({ customerId }: { customerId: string }) {
     };
 
     if (body.content.length === 0) {
-      setLoi("Một lần chăm sóc phải có NỘI DUNG.");
+      setLoi(t("contentRequired"));
       setDangGui(false);
       return;
     }
@@ -57,59 +78,58 @@ export function CareForm({ customerId }: { customerId: string }) {
       setThanhCong(true);
       router.refresh();
     } catch {
-      setLoi("Không gọi được API (mất mạng?).");
+      setLoi(t("network"));
     } finally {
       setDangGui(false);
     }
   }
 
   return (
-    <form className="nh-card p-3 space-y-2" action={(fd) => void luu(fd)}>
-      <div className="text-[13px] font-semibold">Ghi lần chăm sóc</div>
+    <Card as="section">
+      <form className="space-y-3" action={(fd) => void luu(fd)}>
+        <h2 className="text-[13px] font-semibold">{t("title")}</h2>
 
-      <div className="flex flex-wrap items-end gap-2">
-        <label className="text-[12px]">
-          <div style={{ color: "var(--text-muted)" }}>Hình thức</div>
-          <select className="nh-input mt-0.5" name="type" defaultValue="0">
-            {CARE_TYPE_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="flex flex-wrap items-end gap-3">
+          <FormField label={t("type")} htmlFor="customer-care-type">
+            <Select name="type" defaultValue="0">
+              <SelectTrigger id="customer-care-type" className="w-[160px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {CARE_TYPE_OPTIONS.map((o) => (
+                  <SelectItem key={o.value} value={String(o.value)}>
+                    {tCare(o.name.toLowerCase())}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FormField>
 
-        <label className="text-[12px]">
-          <div style={{ color: "var(--text-muted)" }}>Ngày (trống = hôm nay)</div>
-          <input className="nh-input mt-0.5" type="date" name="occurredAt" />
-        </label>
+          <FormField label={t("date")} htmlFor="customer-care-date">
+            <Input id="customer-care-date" type="date" name="occurredAt" className="w-[180px]" />
+          </FormField>
 
-        <label className="text-[12px]">
-          <div style={{ color: "var(--text-muted)" }}>Hẹn theo dõi</div>
-          <input className="nh-input mt-0.5" type="date" name="nextFollowUp" />
-        </label>
-      </div>
-
-      <label className="text-[12px] block">
-        <div style={{ color: "var(--text-muted)" }}>Nội dung (bắt buộc)</div>
-        <textarea className="nh-input mt-0.5" name="content" rows={2} style={{ width: "100%" }} />
-      </label>
-
-      <button className="nh-btn" type="submit" disabled={dangGui}>
-        {dangGui ? "Đang lưu…" : "Ghi chăm sóc"}
-      </button>
-
-      {loi && (
-        <div className="text-[12px]" style={{ color: "var(--danger)" }}>
-          {loi}
+          <FormField label={t("followUp")} htmlFor="customer-care-follow-up">
+            <Input id="customer-care-follow-up" type="date" name="nextFollowUp" className="w-[180px]" />
+          </FormField>
         </div>
-      )}
 
-      {thanhCong && (
-        <div className="text-[12px]" style={{ color: "var(--brand)" }}>
-          Đã ghi.
-        </div>
-      )}
-    </form>
+        <FormField label={t("content")} htmlFor="customer-care-content" required>
+          <Textarea id="customer-care-content" name="content" rows={2} />
+        </FormField>
+
+        <Button
+          type="submit"
+          variant="primary"
+          loading={dangGui}
+          labels={{ loading: t("saving") }}
+        >
+          {t("submit")}
+        </Button>
+
+        {loi ? <Alert tone="danger">{loi}</Alert> : null}
+        {thanhCong ? <Alert tone="success">{t("saved")}</Alert> : null}
+      </form>
+    </Card>
   );
 }

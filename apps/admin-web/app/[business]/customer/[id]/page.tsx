@@ -1,22 +1,38 @@
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
+import {
+  Alert,
+  Button,
+  Card,
+  DescriptionItem,
+  DescriptionList,
+  ErrorState,
+  PageHeader,
+  PageTabs,
+  type PageTabsItem,
+  type PageTabsRenderProps,
+} from "@ecommerce/ui";
+
 import { ApiError, apiGetSafe } from "@/lib/api";
-import { amount, dateOnly, dateTime, money } from "@/lib/format";
+import { amount, dateOnly, dateTime, int, money } from "@/lib/format";
 import {
   CUSTOMER_DETAIL_TABS,
-  careLabel,
-  customerTypeLabel,
   detailTab,
   toPage,
   type CustomerCareDto,
   type CustomerDetailDto,
   type CustomerLevelDto,
   type DoiChieuSoDuDto,
-  type Page,
 } from "@/lib/customer";
 import type { OrderListItemDto } from "@/lib/order";
 import type { RetailBillDto } from "@/lib/pos";
 import { SegmentForm } from "@/components/customer/SegmentForm";
 import { CareForm } from "@/components/customer/CareForm";
+import {
+  CustomerDebtTable,
+  CustomerInvoicesTable,
+  CustomerOrdersTable,
+} from "@/components/customer/CustomerTabTables";
 
 const PAGE_SIZE = 20;
 
@@ -29,6 +45,9 @@ const PAGE_SIZE = 20;
  * đại lượng với tổng hoá đơn − tổng trả hàng. Nếu FE tự cộng từ danh sách thì có **hai định nghĩa** và
  * chúng lệch ngay khi có phiếu trả/huỷ (`XC-003` F2). 📌 Tab *"Công nợ"* còn hiện **cờ đối chiếu**
  * (`TienTichLuyKhop`/`CongNoKhop`) để người vận hành thấy ngay khi dữ liệu lệch.
+ *
+ * 🔒 D5/D6 (UI-48): giữ 5 tab `?tab=`, cảnh báo vượt hạn mức, payload/parse 2 form và UTC conversion;
+ * chỉ đổi lớp trình bày sang pattern/primitive `@ecommerce/ui`.
  */
 export default async function CustomerDetailPage({
   params,
@@ -39,6 +58,11 @@ export default async function CustomerDetailPage({
 }) {
   const { business, id } = await params;
   const sp = await searchParams;
+  const t = await getTranslations("common.customers.detail");
+  const tTabs = await getTranslations("common.customers.detailTabs");
+  const tType = await getTranslations("common.customers.enums.type");
+  const tPage = await getTranslations("common.pageHeader");
+  const tCommon = await getTranslations("common");
 
   const tab = detailTab(typeof sp.tab === "string" ? sp.tab : null);
 
@@ -49,83 +73,127 @@ export default async function CustomerDetailPage({
     khach = await apiGetSafe<CustomerDetailDto | null>(`/api/v1/customers/${id}`, null);
 
     if (khach === null) {
-      loi = "Không tải được hồ sơ khách (404 hoặc API lỗi).";
+      loi = t("loadError");
     }
   } catch (e) {
-    loi = e instanceof ApiError ? `${e.status} · ${e.code ?? e.message}` : "không gọi được API";
+    loi = e instanceof ApiError ? `${e.status} · ${e.code ?? e.message}` : t("network");
   }
 
   if (!khach) {
     return (
-      <div className="space-y-3">
-        <Link className="nh-btn" href={`/${business}/customer/list`}>
-          ← DS khách
-        </Link>
-        <div className="nh-card p-3 text-[13px]" style={{ color: "var(--danger)" }}>
-          {loi ?? "Không có dữ liệu."}
-        </div>
+      <div className="space-y-2">
+        <ErrorState title={t("loadError")} description={loi ?? t("noData")} />
+        <Button asChild variant="secondary">
+          <Link href={`/${business}/customer/list`}>{t("back")}</Link>
+        </Button>
       </div>
     );
   }
 
   const caps = await apiGetSafe<CustomerLevelDto[]>("/api/v1/customer-levels", []);
 
+  const nhanLoai = (value: string | null | undefined): string => {
+    switch (value) {
+      case "Retail":
+        return tType("retail");
+      case "Wholesale":
+        return tType("wholesale");
+      case "Agency":
+        return tType("agency");
+      default:
+        return value ?? tCommon("notAvailable");
+    }
+  };
+
+  const moTa = [
+    nhanLoai(khach.type),
+    khach.levelName ? t("levelSuffix", { level: khach.levelName }) : t("noLevel"),
+    khach.identityUserId ? "" : t("guest"),
+    `${t("points")} ${amount(khach.points)}`,
+    `${t("accumulated")} ${money(khach.accumulatedAmount)}`,
+    `${t("debt")} ${money(khach.debtBalance)}${
+      khach.debtLimit > 0 ? t("debtLimitSuffix", { amount: money(khach.debtLimit) }) : t("noDebtLimitSuffix")
+    }`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  const nhanTab = (key: string): string => {
+    switch (key) {
+      case "don-hang":
+        return tTabs("donHang");
+      case "hoa-don":
+        return tTabs("hoaDon");
+      case "cong-no":
+        return tTabs("congNo");
+      case "cham-soc":
+        return tTabs("chamSoc");
+      default:
+        return tTabs("tongQuan");
+    }
+  };
+
+  const tabs: PageTabsItem[] = CUSTOMER_DETAIL_TABS.map((tabItem) => ({
+    value: tabItem.key,
+    label: nhanTab(tabItem.key),
+    href: `/${business}/customer/${khach.id}?tab=${tabItem.key}`,
+  }));
+
+  const renderTabLink = (_item: PageTabsItem, props: PageTabsRenderProps) => (
+    <Link
+      href={props.href}
+      className={props.className}
+      aria-current={props["aria-current"]}
+      aria-disabled={props["aria-disabled"]}
+    >
+      {props.children}
+    </Link>
+  );
+
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <Link className="nh-btn" href={`/${business}/customer/list`}>
-          ← DS khách
-        </Link>
-        <h1 className="text-[20px] font-semibold">{khach.name}</h1>
-        <span className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-          {customerTypeLabel(khach.type)}
-          {khach.levelName ? ` · cấp ${khach.levelName}` : " · chưa đạt cấp"}
-          {khach.identityUserId ? "" : " · khách vãng lai"}
-        </span>
+    <div className="space-y-3" data-testid="customer-detail">
+      <PageHeader
+        title={khach.name}
+        description={moTa}
+        backHref={`/${business}/customer/list`}
+        labels={{ breadcrumb: tPage("breadcrumb"), back: t("back") }}
+      />
 
-        <span className="ml-auto text-[12px]">
-          Điểm <b>{amount(khach.points)}</b> · Tích luỹ <b>{money(khach.accumulatedAmount)}</b> · Dư nợ{" "}
-          <b style={{ color: khach.debtBalance > 0 ? "var(--danger)" : undefined }}>{money(khach.debtBalance)}</b>
-          {khach.debtLimit > 0 ? ` / hạn mức ${money(khach.debtLimit)}` : " (không đặt hạn mức)"}
-        </span>
-      </div>
+      {khach.vuotHanMucNo ? <Alert tone="danger">{t("overLimit")}</Alert> : null}
 
-      {khach.vuotHanMucNo && (
-        <div className="nh-card p-2 text-[12px]" style={{ color: "var(--danger)" }}>
-          ⚠️ Khách đang <b>vượt hạn mức nợ</b> — lần bán tiếp theo có ghi nợ sẽ bị server từ chối
-          (`Customers:0019`).
-        </div>
-      )}
-
-      <div className="flex flex-wrap gap-1">
-        {CUSTOMER_DETAIL_TABS.map((t) => (
-          <Link
-            key={t.key}
-            className="nh-btn"
-            href={`/${business}/customer/${khach.id}?tab=${t.key}`}
-            style={
-              tab === t.key
-                ? { background: "var(--brand)", color: "#fff", borderColor: "var(--brand)" }
-                : undefined
-            }
-          >
-            {t.label}
-          </Link>
-        ))}
-      </div>
+      <PageTabs
+        items={tabs}
+        value={tab}
+        renderLink={renderTabLink}
+        labels={{ nav: tTabs("nav") }}
+      />
 
       {tab === "tong-quan" && (
         <div className="space-y-3">
-          <div className="nh-card p-3 grid grid-cols-2 md:grid-cols-4 gap-3 text-[13px]">
-            <O nhan="Điện thoại" gt={khach.phone} />
-            <O nhan="Email" gt={khach.email} />
-            <O nhan="Mã số thuế" gt={khach.taxCode} />
-            <O nhan="Ngày sinh" gt={khach.birthday ? dateOnly(khach.birthday) : null} />
-            <O nhan="Ngày tạo" gt={dateTime(khach.creationTime)} />
-            <O nhan="Số đơn online" gt={String(khach.soDonHang)} />
-            <O nhan="Số hoá đơn bán lẻ" gt={String(khach.soHoaDonBanLe)} />
-            <O nhan="Tổng bán lẻ" gt={money(khach.tongBanLe)} />
-          </div>
+          <Card as="section">
+            <DescriptionList columns={3}>
+              <DescriptionItem term={t("fields.phone")}>
+                {khach.phone ?? tCommon("notAvailable")}
+              </DescriptionItem>
+              <DescriptionItem term={t("fields.email")}>
+                {khach.email ?? tCommon("notAvailable")}
+              </DescriptionItem>
+              <DescriptionItem term={t("fields.taxCode")}>
+                {khach.taxCode ?? tCommon("notAvailable")}
+              </DescriptionItem>
+              <DescriptionItem term={t("fields.birthday")}>
+                {khach.birthday ? dateOnly(khach.birthday) : tCommon("notAvailable")}
+              </DescriptionItem>
+              <DescriptionItem term={t("fields.created")}>
+                {dateTime(khach.creationTime)}
+              </DescriptionItem>
+              <DescriptionItem term={t("fields.onlineOrders")}>{int(khach.soDonHang)}</DescriptionItem>
+              <DescriptionItem term={t("fields.retailInvoices")}>
+                {int(khach.soHoaDonBanLe)}
+              </DescriptionItem>
+              <DescriptionItem term={t("fields.retailTotal")}>{money(khach.tongBanLe)}</DescriptionItem>
+            </DescriptionList>
+          </Card>
 
           <SegmentForm khach={khach} caps={caps} />
         </div>
@@ -147,17 +215,6 @@ export default async function CustomerDetailPage({
   );
 }
 
-function O({ nhan, gt }: { nhan: string; gt: string | null | undefined }) {
-  return (
-    <div>
-      <div className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-        {nhan}
-      </div>
-      <div>{gt ?? "—"}</div>
-    </div>
-  );
-}
-
 async function TabDonHang({ business, customerId }: { business: string; customerId: string }) {
   const qs = new URLSearchParams({ customerId, pageSize: String(PAGE_SIZE), page: "1" });
 
@@ -167,48 +224,7 @@ async function TabDonHang({ business, customerId }: { business: string; customer
   );
   const trang = toPage<OrderListItemDto>(raw);
 
-  return (
-    <div className="nh-card overflow-x-auto">
-      <table className="w-full text-[13px]">
-        <thead>
-          <tr className="text-left" style={{ color: "var(--text-muted)" }}>
-            <th className="p-2">Số đơn</th>
-            <th className="p-2">Kênh</th>
-            <th className="p-2">Nhãn trạng thái</th>
-            <th className="p-2 text-right">Tổng tiền</th>
-            <th className="p-2">Tạo</th>
-            <th className="p-2" />
-          </tr>
-        </thead>
-        <tbody>
-          {trang.items.length === 0 && (
-            <tr>
-              <td className="p-3" colSpan={6} style={{ color: "var(--text-muted)" }}>
-                Khách chưa có đơn online.
-              </td>
-            </tr>
-          )}
-          {trang.items.map((d) => (
-            <tr key={d.id} className="border-t" style={{ borderColor: "var(--border)" }}>
-              <td className="p-2 font-mono text-[11px]">{d.number}</td>
-              <td className="p-2">{d.channelCode}</td>
-              <td className="p-2">{d.statusLabel}</td>
-              <td className="p-2 text-right">{money(d.grandTotal)}</td>
-              <td className="p-2">{dateOnly(d.creationTime)}</td>
-              <td className="p-2">
-                <Link className="underline" href={`/${business}/order/manage/${d.id}`}>
-                  Mở
-                </Link>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <div className="p-2 text-[11px]" style={{ color: "var(--text-muted)" }}>
-        Tổng {money(trang.total)} đơn — tab này dùng **cùng** bộ lọc/phân trang với DS đơn nên số khớp.
-      </div>
-    </div>
-  );
+  return <CustomerOrdersTable business={business} rows={trang.items} total={trang.total} />;
 }
 
 async function TabHoaDon({ business, customerId }: { business: string; customerId: string }) {
@@ -220,148 +236,83 @@ async function TabHoaDon({ business, customerId }: { business: string; customerI
   );
   const trang = toPage<RetailBillDto>(raw);
 
-  return (
-    <div className="nh-card overflow-x-auto">
-      <table className="w-full text-[13px]">
-        <thead>
-          <tr className="text-left" style={{ color: "var(--text-muted)" }}>
-            <th className="p-2">Số hoá đơn</th>
-            <th className="p-2">Trạng thái</th>
-            <th className="p-2 text-right">Phải trả</th>
-            <th className="p-2 text-right">Đã trả</th>
-            <th className="p-2 text-right">Còn nợ</th>
-            <th className="p-2 text-right">Điểm</th>
-            <th className="p-2">Tạo</th>
-            <th className="p-2" />
-          </tr>
-        </thead>
-        <tbody>
-          {trang.items.length === 0 && (
-            <tr>
-              <td className="p-3" colSpan={8} style={{ color: "var(--text-muted)" }}>
-                Khách chưa có hoá đơn bán lẻ.
-              </td>
-            </tr>
-          )}
-          {trang.items.map((h) => (
-            <tr key={h.id} className="border-t" style={{ borderColor: "var(--border)" }}>
-              <td className="p-2 font-mono text-[11px]">{h.number}</td>
-              <td className="p-2">{h.status === "Voided" ? "Đã huỷ" : "Đã bán"}</td>
-              <td className="p-2 text-right">{money(h.totalPayment)}</td>
-              <td className="p-2 text-right">{money(h.paidAmount)}</td>
-              <td className="p-2 text-right">{money(h.debtAmount)}</td>
-              <td className="p-2 text-right">
-                +{amount(h.pointsEarned)} / −{amount(h.pointsUsed)}
-              </td>
-              <td className="p-2">{dateOnly(h.creationTime)}</td>
-              <td className="p-2">
-                <Link className="underline" href={`/${business}/print/bill/${h.id}`}>
-                  In
-                </Link>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <div className="p-2 text-[11px]" style={{ color: "var(--text-muted)" }}>
-        Tổng {money(trang.total)} hoá đơn.
-      </div>
-    </div>
-  );
+  return <CustomerInvoicesTable business={business} rows={trang.items} total={trang.total} />;
 }
 
 async function TabCongNo({ khach }: { khach: CustomerDetailDto }) {
+  const t = await getTranslations("common.customers.detail");
+  const tCommon = await getTranslations("common");
+
   const doiChieu = await apiGetSafe<DoiChieuSoDuDto | null>(`/api/v1/customers/${khach.id}/balance`, null);
   const congNo = khach.congNo ?? [];
+  const khop = Boolean(doiChieu?.congNoKhop && doiChieu?.tienTichLuyKhop);
 
   return (
     <div className="space-y-3">
-      <div className="nh-card p-3 text-[13px] grid grid-cols-2 md:grid-cols-4 gap-3">
-        <O nhan="Dư nợ (sổ khách)" gt={money(khach.debtBalance)} />
-        <O nhan="Hạn mức nợ" gt={khach.debtLimit > 0 ? money(khach.debtLimit) : "không đặt"} />
-        <O nhan="Tổng nợ trên hoá đơn" gt={doiChieu ? money(doiChieu.tongNoHoaDon) : null} />
-        <O nhan="Nợ quá hạn" gt={khach.coNoQuaHan ? "CÓ" : "không"} />
-      </div>
+      <Card as="section">
+        <DescriptionList columns={3}>
+          <DescriptionItem term={t("debtFields.debtBook")}>{money(khach.debtBalance)}</DescriptionItem>
+          <DescriptionItem term={t("debtFields.debtLimit")}>
+            {khach.debtLimit > 0 ? money(khach.debtLimit) : t("debtFields.notSet")}
+          </DescriptionItem>
+          <DescriptionItem term={t("debtFields.invoiceDebt")}>
+            {doiChieu ? money(doiChieu.tongNoHoaDon) : tCommon("notAvailable")}
+          </DescriptionItem>
+          <DescriptionItem term={t("debtFields.overdueDebt")}>
+            {khach.coNoQuaHan ? t("debtFields.yes") : t("debtFields.no")}
+          </DescriptionItem>
+        </DescriptionList>
+      </Card>
 
-      {doiChieu && (
-        <div
-          className="nh-card p-2 text-[12px]"
-          style={{ color: doiChieu.congNoKhop && doiChieu.tienTichLuyKhop ? "var(--brand)" : "var(--danger)" }}
-        >
-          Đối chiếu sổ: {doiChieu.congNoKhop ? "công nợ KHỚP" : "công nợ LỆCH"} ·{" "}
-          {doiChieu.tienTichLuyKhop ? "tiền tích luỹ KHỚP" : "tiền tích luỹ LỆCH"} · Σ hoá đơn{" "}
-          {money(doiChieu.tongHoaDon)} − Σ trả hàng {money(doiChieu.tongTraHang)}.
-        </div>
-      )}
+      {doiChieu ? (
+        <Alert tone={khop ? "success" : "danger"}>
+          {t("reconcile", {
+            debt: t(doiChieu.congNoKhop ? "reconcileDebtMatch" : "reconcileDebtMismatch"),
+            accumulated: t(doiChieu.tienTichLuyKhop ? "reconcileAccumMatch" : "reconcileAccumMismatch"),
+            invoices: money(doiChieu.tongHoaDon),
+            returns: money(doiChieu.tongTraHang),
+          })}
+        </Alert>
+      ) : null}
 
-      <div className="nh-card overflow-x-auto">
-        <table className="w-full text-[13px]">
-          <thead>
-            <tr className="text-left" style={{ color: "var(--text-muted)" }}>
-              <th className="p-2">Số hoá đơn</th>
-              <th className="p-2 text-right">Phải trả</th>
-              <th className="p-2 text-right">Đã trả</th>
-              <th className="p-2 text-right">Còn nợ</th>
-              <th className="p-2">Hạn thanh toán</th>
-              <th className="p-2">Quá hạn</th>
-              <th className="p-2">Tạo</th>
-            </tr>
-          </thead>
-          <tbody>
-            {congNo.length === 0 && (
-              <tr>
-                <td className="p-3" colSpan={7} style={{ color: "var(--text-muted)" }}>
-                  Không còn khoản nợ nào.
-                </td>
-              </tr>
-            )}
-            {congNo.map((n) => (
-              <tr key={n.billId} className="border-t" style={{ borderColor: "var(--border)" }}>
-                <td className="p-2 font-mono text-[11px]">{n.number}</td>
-                <td className="p-2 text-right">{money(n.totalPayment)}</td>
-                <td className="p-2 text-right">{money(n.paidAmount)}</td>
-                <td className="p-2 text-right" style={{ color: "var(--danger)" }}>
-                  {money(n.debtAmount)}
-                </td>
-                <td className="p-2">{n.dueDateUtc ? dateOnly(n.dueDateUtc) : "—"}</td>
-                <td className="p-2">{n.quaHan ? "CÓ" : "—"}</td>
-                <td className="p-2">{dateOnly(n.creationTime)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <CustomerDebtTable rows={congNo} />
     </div>
   );
 }
 
 async function TabChamSoc({ customerId }: { customerId: string }) {
+  const t = await getTranslations("common.customers.care");
+  const tCare = await getTranslations("common.customers.enums.care");
+  const tCommon = await getTranslations("common");
+
   const ds = await apiGetSafe<CustomerCareDto[]>(`/api/v1/customers/${customerId}/care`, []);
 
   return (
-    <div className="nh-card p-3 text-[13px]">
-      <div className="font-semibold mb-2">Lịch sử chăm sóc ({ds.length})</div>
+    <Card as="section">
+      <h2 className="mb-2 text-[13px] font-semibold">
+        {t("history", { count: String(ds.length) })}
+      </h2>
 
-      {ds.length === 0 && (
-        <div style={{ color: "var(--text-muted)" }}>Chưa có lần chăm sóc nào.</div>
+      {ds.length === 0 ? (
+        <p style={{ color: "var(--text-muted-strong)" }}>{t("historyEmpty")}</p>
+      ) : (
+        <ul className="space-y-2">
+          {ds.map((c) => (
+            <li key={c.id} className="border-t pt-2" style={{ borderColor: "var(--border)" }}>
+              <div className="flex flex-wrap gap-2">
+                <b>{c.type ? tCare(c.type.toLowerCase()) : tCommon("notAvailable")}</b>
+                <span style={{ color: "var(--text-muted-strong)" }}>{dateTime(c.occurredAtUtc)}</span>
+                {c.nextFollowUpAtUtc ? (
+                  <span className="text-[11px]" style={{ color: "var(--link-text)" }}>
+                    {t("followUpAt", { date: dateOnly(c.nextFollowUpAtUtc) })}
+                  </span>
+                ) : null}
+              </div>
+              <div>{c.content}</div>
+            </li>
+          ))}
+        </ul>
       )}
-
-      <ul className="space-y-2">
-        {ds.map((c) => (
-          <li key={c.id} className="border-t pt-2" style={{ borderColor: "var(--border)" }}>
-            <div className="flex flex-wrap gap-2">
-              <b>{careLabel(c.type)}</b>
-              <span style={{ color: "var(--text-muted)" }}>{dateTime(c.occurredAtUtc)}</span>
-              {c.nextFollowUpAtUtc && (
-                <span className="text-[11px]" style={{ color: "var(--brand)" }}>
-                  hẹn lại {dateOnly(c.nextFollowUpAtUtc)}
-                </span>
-              )}
-            </div>
-            <div>{c.content}</div>
-          </li>
-        ))}
-      </ul>
-    </div>
+    </Card>
   );
 }

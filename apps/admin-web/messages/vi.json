@@ -459,6 +459,270 @@
         "saveTitle": "Lưu cây điều kiện"
       }
     },
+    "customers": {
+      "list": {
+        "title": "Khách hàng",
+        "profiles": "{total} hồ sơ",
+        "staffLink": "Nhân viên & quyền",
+        "searchLabel": "Tìm tên / SĐT / email / MST",
+        "type": "Loại",
+        "level": "Cấp khách",
+        "onlyDebt": "Chỉ khách còn nợ",
+        "filterAll": "Tất cả",
+        "submit": "Lọc",
+        "reset": "Xoá lọc",
+        "empty": "Không có khách nào khớp bộ lọc.",
+        "loadError": "Không tải được danh sách khách hàng.",
+        "network": "không gọi được API",
+        "noDebtLimit": "không đặt",
+        "tabs": {
+          "nav": "Phân khúc khách hàng",
+          "all": "Tất cả",
+          "retail": "Khách lẻ",
+          "wholesale": "Khách buôn",
+          "agency": "Đại lý",
+          "debt": "Còn nợ"
+        },
+        "table": {
+          "caption": "Danh sách khách hàng",
+          "empty": "Không có khách nào khớp bộ lọc.",
+          "emptyFiltered": "Không có khách nào khớp bộ lọc.",
+          "error": "Không tải được danh sách khách hàng.",
+          "columns": {
+            "id": "Mã",
+            "name": "Khách",
+            "contact": "Liên hệ",
+            "type": "Loại",
+            "level": "Cấp",
+            "points": "Điểm",
+            "accumulated": "Tiền tích luỹ",
+            "debt": "Dư nợ",
+            "debtLimit": "Hạn mức nợ",
+            "created": "Tạo"
+          },
+          "overLimit": "vượt hạn mức"
+        }
+      },
+      "detail": {
+        "back": "← DS khách",
+        "points": "Điểm",
+        "accumulated": "Tích luỹ",
+        "debt": "Dư nợ",
+        "overLimit": "Khách đang vượt hạn mức nợ — lần bán tiếp theo có ghi nợ sẽ bị server từ chối (`Customers:0019`).",
+        "levelSuffix": "cấp {level}",
+        "noLevel": "chưa đạt cấp",
+        "guest": "khách vãng lai",
+        "debtLimitSuffix": " / hạn mức {amount}",
+        "noDebtLimitSuffix": " (không đặt hạn mức)",
+        "loadError": "Không tải được hồ sơ khách (404 hoặc API lỗi).",
+        "network": "không gọi được API",
+        "noData": "Không có dữ liệu.",
+        "fields": {
+          "phone": "Điện thoại",
+          "email": "Email",
+          "taxCode": "Mã số thuế",
+          "birthday": "Ngày sinh",
+          "created": "Ngày tạo",
+          "onlineOrders": "Số đơn online",
+          "retailInvoices": "Số hoá đơn bán lẻ",
+          "retailTotal": "Tổng bán lẻ"
+        },
+        "debtFields": {
+          "debtBook": "Dư nợ (sổ khách)",
+          "debtLimit": "Hạn mức nợ",
+          "invoiceDebt": "Tổng nợ trên hoá đơn",
+          "overdueDebt": "Nợ quá hạn",
+          "yes": "CÓ",
+          "no": "không",
+          "notSet": "không đặt"
+        },
+        "reconcile": "Đối chiếu sổ: {debt} · {accumulated} · Σ hoá đơn {invoices} − Σ trả hàng {returns}.",
+        "reconcileDebtMatch": "công nợ KHỚP",
+        "reconcileDebtMismatch": "công nợ LỆCH",
+        "reconcileAccumMatch": "tiền tích luỹ KHỚP",
+        "reconcileAccumMismatch": "tiền tích luỹ LỆCH"
+      },
+      "detailTabs": {
+        "nav": "Tab chi tiết khách",
+        "tongQuan": "Tổng quan",
+        "donHang": "Đơn hàng",
+        "hoaDon": "Hoá đơn bán lẻ",
+        "congNo": "Công nợ",
+        "chamSoc": "Chăm sóc"
+      },
+      "ordersTable": {
+        "caption": "Đơn hàng của khách",
+        "empty": "Khách chưa có đơn online.",
+        "emptyFiltered": "Khách chưa có đơn online.",
+        "error": "Không tải được đơn hàng của khách.",
+        "note": "Tổng {total} đơn — tab này dùng **cùng** bộ lọc/phân trang với DS đơn nên số khớp.",
+        "columns": {
+          "number": "Số đơn",
+          "channel": "Kênh",
+          "status": "Nhãn trạng thái",
+          "total": "Tổng tiền",
+          "created": "Tạo",
+          "action": "",
+          "open": "Mở"
+        }
+      },
+      "invoicesTable": {
+        "caption": "Hoá đơn bán lẻ của khách",
+        "empty": "Khách chưa có hoá đơn bán lẻ.",
+        "emptyFiltered": "Khách chưa có hoá đơn bán lẻ.",
+        "error": "Không tải được hoá đơn bán lẻ của khách.",
+        "note": "Tổng {total} hoá đơn.",
+        "status": {
+          "voided": "Đã huỷ",
+          "sold": "Đã bán"
+        },
+        "columns": {
+          "number": "Số hoá đơn",
+          "status": "Trạng thái",
+          "totalPayment": "Phải trả",
+          "paid": "Đã trả",
+          "debt": "Còn nợ",
+          "points": "Điểm",
+          "created": "Tạo",
+          "action": "",
+          "print": "In"
+        }
+      },
+      "debtTable": {
+        "caption": "Công nợ của khách",
+        "empty": "Không còn khoản nợ nào.",
+        "emptyFiltered": "Không còn khoản nợ nào.",
+        "error": "Không tải được công nợ của khách.",
+        "columns": {
+          "number": "Số hoá đơn",
+          "totalPayment": "Phải trả",
+          "paid": "Đã trả",
+          "debt": "Còn nợ",
+          "dueDate": "Hạn thanh toán",
+          "overdue": "Quá hạn",
+          "created": "Tạo"
+        },
+        "overdueYes": "CÓ"
+      },
+      "care": {
+        "title": "Ghi lần chăm sóc",
+        "type": "Hình thức",
+        "date": "Ngày (trống = hôm nay)",
+        "content": "Nội dung (bắt buộc)",
+        "followUp": "Hẹn theo dõi",
+        "submit": "Ghi chăm sóc",
+        "saving": "Đang lưu…",
+        "saved": "Đã ghi.",
+        "contentRequired": "Một lần chăm sóc phải có NỘI DUNG.",
+        "network": "Không gọi được API (mất mạng?).",
+        "history": "Lịch sử chăm sóc ({count})",
+        "historyEmpty": "Chưa có lần chăm sóc nào.",
+        "followUpAt": "hẹn lại {date}"
+      },
+      "segment": {
+        "title": "Phân khách",
+        "type": "Loại khách",
+        "level": "Cấp (trống = tự xếp theo ngưỡng)",
+        "debtLimit": "Hạn mức nợ (0 = không đặt)",
+        "taxCode": "Mã số thuế",
+        "birthday": "Ngày sinh",
+        "submit": "Lưu phân khách",
+        "saving": "Đang lưu…",
+        "saved": "Đã lưu.",
+        "auto": "— tự động —",
+        "levelOption": "{name} (≥ {min})",
+        "network": "Không gọi được API (mất mạng?).",
+        "note": "Điểm · tiền tích luỹ · dư nợ **không sửa được ở đây**: chúng là số dư của sổ bán/trả/huỷ — sửa tay là mất dấu chứng từ."
+      },
+      "enums": {
+        "type": {
+          "retail": "Khách lẻ",
+          "wholesale": "Khách buôn",
+          "agency": "Đại lý"
+        },
+        "care": {
+          "call": "Gọi điện",
+          "message": "Nhắn tin",
+          "email": "Email",
+          "meeting": "Gặp trực tiếp",
+          "other": "Khác"
+        }
+      }
+    },
+    "staff": {
+      "title": "Nhân viên & quyền",
+      "customersLink": "Khách hàng",
+      "myScope": "Phạm vi dữ liệu hiệu lực của bạn",
+      "addTitle": "Thêm nhân viên",
+      "code": "Mã NV",
+      "name": "Tên",
+      "role": "Vai trò (khoá phạm vi)",
+      "store": "Cửa hàng",
+      "department": "Phòng ban",
+      "add": "Thêm",
+      "adding": "Đang lưu…",
+      "added": "Đã thêm nhân viên.",
+      "network": "Không gọi được API (mất mạng?).",
+      "empty": "Chưa có nhân viên nào — thêm ở form phía trên (mã NV + tên + vai trò).",
+      "roleUnassigned": "— chưa gán —",
+      "accountUnassigned": "chưa cấp",
+      "activeYes": "có",
+      "activeNo": "nghỉ",
+      "scopeTitle": "Phạm vi dữ liệu theo vai trò",
+      "matrixTitle": "Ma trận quyền",
+      "table": {
+        "caption": "Danh sách nhân viên",
+        "empty": "Chưa có nhân viên nào — thêm ở form phía trên (mã NV + tên + vai trò).",
+        "emptyFiltered": "Chưa có nhân viên nào — thêm ở form phía trên (mã NV + tên + vai trò).",
+        "error": "Không tải được danh sách nhân viên.",
+        "columns": {
+          "code": "Mã",
+          "name": "Tên",
+          "account": "Tài khoản",
+          "store": "Cửa hàng",
+          "department": "Phòng ban",
+          "role": "Vai trò",
+          "scope": "Phạm vi dữ liệu",
+          "active": "Hoạt động"
+        }
+      },
+      "scope": {
+        "role": "Vai trò",
+        "scope": "Phạm vi dữ liệu",
+        "meaning": "Nghĩa",
+        "submit": "Lưu phạm vi",
+        "saving": "Đang lưu…",
+        "roleRequired": "Chọn vai trò trước.",
+        "defaultAll": "Tất cả (chưa cấu hình)",
+        "systemDefault": "Mặc định của hệ thống",
+        "network": "Không gọi được API (mất mạng?).",
+        "note": "📌 Đổi phạm vi có hiệu lực ở **lần gọi API kế tiếp** (BE đọc từ DB, không từ token). Phạm vi Store cần nhân viên thuộc một cửa hàng **đã gắn kho** — thiếu kho thì danh sách sẽ **rỗng** (cố ý, không nới thành Tất cả).",
+        "options": {
+          "all": "Tất cả",
+          "store": "Của cửa hàng",
+          "own": "Chỉ của tôi"
+        },
+        "notes": {
+          "all": "Thấy dữ liệu của cả doanh nghiệp",
+          "store": "Chỉ dữ liệu thuộc kho của cửa hàng mình",
+          "own": "Chỉ bản ghi do chính mình tạo"
+        },
+        "table": {
+          "caption": "Phạm vi dữ liệu theo vai trò",
+          "empty": "Chưa có vai trò nào.",
+          "emptyFiltered": "Chưa có vai trò nào.",
+          "error": "Không tải được phạm vi dữ liệu."
+        }
+      },
+      "matrix": {
+        "permission": "Quyền",
+        "cell": "Cấp quyền {permission} cho vai trò {role}",
+        "inheritedNote": "Ô vuông = quyền được cấp trực tiếp cho vai trò. ABP còn cho thừa hưởng từ vai trò cha — ô trống không luôn có nghĩa “không có quyền”.",
+        "readOnly": "(đọc)",
+        "empty": "Chưa có quyền nào để hiển thị.",
+        "network": "Không gọi được API (mất mạng?)."
+      }
+    },
     "inventoryBill": {
       "page": {
         "title": "Phiếu kho",

@@ -459,6 +459,270 @@
         "saveTitle": "Save condition tree"
       }
     },
+    "customers": {
+      "list": {
+        "title": "Customers",
+        "profiles": "{total} profiles",
+        "staffLink": "Staff & permissions",
+        "searchLabel": "Search name / phone / email / tax ID",
+        "type": "Type",
+        "level": "Customer level",
+        "onlyDebt": "Only customers with debt",
+        "filterAll": "All",
+        "submit": "Filter",
+        "reset": "Clear filters",
+        "empty": "No customers match the filters.",
+        "loadError": "Could not load the customer list.",
+        "network": "could not reach the API",
+        "noDebtLimit": "not set",
+        "tabs": {
+          "nav": "Customer segments",
+          "all": "All",
+          "retail": "Retail",
+          "wholesale": "Wholesale",
+          "agency": "Agency",
+          "debt": "In debt"
+        },
+        "table": {
+          "caption": "Customer list",
+          "empty": "No customers match the filters.",
+          "emptyFiltered": "No customers match the filters.",
+          "error": "Could not load the customer list.",
+          "columns": {
+            "id": "Code",
+            "name": "Customer",
+            "contact": "Contact",
+            "type": "Type",
+            "level": "Level",
+            "points": "Points",
+            "accumulated": "Accumulated",
+            "debt": "Receivable",
+            "debtLimit": "Debt limit",
+            "created": "Created"
+          },
+          "overLimit": "over limit"
+        }
+      },
+      "detail": {
+        "back": "← Customer list",
+        "points": "Points",
+        "accumulated": "Accumulated",
+        "debt": "Receivable",
+        "overLimit": "The customer is over the debt limit — the next credit sale will be rejected by the server (`Customers:0019`).",
+        "levelSuffix": "level {level}",
+        "noLevel": "no level yet",
+        "guest": "guest",
+        "debtLimitSuffix": " / limit {amount}",
+        "noDebtLimitSuffix": " (no limit set)",
+        "loadError": "Could not load the customer profile (404 or API error).",
+        "network": "could not reach the API",
+        "noData": "No data.",
+        "fields": {
+          "phone": "Phone",
+          "email": "Email",
+          "taxCode": "Tax ID",
+          "birthday": "Birthday",
+          "created": "Created at",
+          "onlineOrders": "Online orders",
+          "retailInvoices": "Retail invoices",
+          "retailTotal": "Retail total"
+        },
+        "debtFields": {
+          "debtBook": "Receivable (customer ledger)",
+          "debtLimit": "Debt limit",
+          "invoiceDebt": "Invoice receivables",
+          "overdueDebt": "Overdue debt",
+          "yes": "YES",
+          "no": "no",
+          "notSet": "not set"
+        },
+        "reconcile": "Ledger check: {debt} · {accumulated} · Σ invoices {invoices} − Σ returns {returns}.",
+        "reconcileDebtMatch": "receivables MATCH",
+        "reconcileDebtMismatch": "receivables DIFFER",
+        "reconcileAccumMatch": "accumulated MATCHES",
+        "reconcileAccumMismatch": "accumulated DIFFERS"
+      },
+      "detailTabs": {
+        "nav": "Customer detail tabs",
+        "tongQuan": "Overview",
+        "donHang": "Orders",
+        "hoaDon": "Retail invoices",
+        "congNo": "Receivables",
+        "chamSoc": "Care"
+      },
+      "ordersTable": {
+        "caption": "Customer orders",
+        "empty": "The customer has no online orders.",
+        "emptyFiltered": "The customer has no online orders.",
+        "error": "Could not load the customer's orders.",
+        "note": "Total {total} orders — this tab uses the **same** filters and paging as the order list, so the counts match.",
+        "columns": {
+          "number": "Order no.",
+          "channel": "Channel",
+          "status": "Status label",
+          "total": "Grand total",
+          "created": "Created",
+          "action": "",
+          "open": "Open"
+        }
+      },
+      "invoicesTable": {
+        "caption": "Customer retail invoices",
+        "empty": "The customer has no retail invoices.",
+        "emptyFiltered": "The customer has no retail invoices.",
+        "error": "Could not load the customer's retail invoices.",
+        "note": "Total {total} invoices.",
+        "status": {
+          "voided": "Voided",
+          "sold": "Sold"
+        },
+        "columns": {
+          "number": "Invoice no.",
+          "status": "Status",
+          "totalPayment": "Amount due",
+          "paid": "Paid",
+          "debt": "Remaining",
+          "points": "Points",
+          "created": "Created",
+          "action": "",
+          "print": "Print"
+        }
+      },
+      "debtTable": {
+        "caption": "Customer receivables",
+        "empty": "No outstanding debt.",
+        "emptyFiltered": "No outstanding debt.",
+        "error": "Could not load the customer's receivables.",
+        "columns": {
+          "number": "Invoice no.",
+          "totalPayment": "Amount due",
+          "paid": "Paid",
+          "debt": "Remaining",
+          "dueDate": "Due date",
+          "overdue": "Overdue",
+          "created": "Created"
+        },
+        "overdueYes": "YES"
+      },
+      "care": {
+        "title": "Log a care activity",
+        "type": "Type",
+        "date": "Date (empty = today)",
+        "content": "Content (required)",
+        "followUp": "Next follow-up",
+        "submit": "Log care",
+        "saving": "Saving…",
+        "saved": "Logged.",
+        "contentRequired": "A care entry must have CONTENT.",
+        "network": "Could not reach the API (offline?).",
+        "history": "Care history ({count})",
+        "historyEmpty": "No care activities yet.",
+        "followUpAt": "follow-up on {date}"
+      },
+      "segment": {
+        "title": "Customer segment",
+        "type": "Customer type",
+        "level": "Level (empty = automatic)",
+        "debtLimit": "Debt limit (0 = none)",
+        "taxCode": "Tax ID",
+        "birthday": "Birthday",
+        "submit": "Save segment",
+        "saving": "Saving…",
+        "saved": "Saved.",
+        "auto": "— automatic —",
+        "levelOption": "{name} (≥ {min})",
+        "network": "Could not reach the API (offline?).",
+        "note": "Points · accumulated · receivable **cannot be edited here**: they are ledger balances from sales/returns/voids — editing them loses the document trail."
+      },
+      "enums": {
+        "type": {
+          "retail": "Retail",
+          "wholesale": "Wholesale",
+          "agency": "Agency"
+        },
+        "care": {
+          "call": "Call",
+          "message": "Message",
+          "email": "Email",
+          "meeting": "In person",
+          "other": "Other"
+        }
+      }
+    },
+    "staff": {
+      "title": "Staff & permissions",
+      "customersLink": "Customers",
+      "myScope": "Your effective data scope",
+      "addTitle": "Add staff",
+      "code": "Staff code",
+      "name": "Name",
+      "role": "Role (scope key)",
+      "store": "Store",
+      "department": "Department",
+      "add": "Add",
+      "adding": "Saving…",
+      "added": "Staff member added.",
+      "network": "Could not reach the API (offline?).",
+      "empty": "No staff yet — add one in the form above (staff code + name + role).",
+      "roleUnassigned": "— unassigned —",
+      "accountUnassigned": "not assigned",
+      "activeYes": "yes",
+      "activeNo": "inactive",
+      "scopeTitle": "Data scope by role",
+      "matrixTitle": "Permission matrix",
+      "table": {
+        "caption": "Staff list",
+        "empty": "No staff yet — add one in the form above (staff code + name + role).",
+        "emptyFiltered": "No staff yet — add one in the form above (staff code + name + role).",
+        "error": "Could not load the staff list.",
+        "columns": {
+          "code": "Code",
+          "name": "Name",
+          "account": "Account",
+          "store": "Store",
+          "department": "Department",
+          "role": "Role",
+          "scope": "Data scope",
+          "active": "Active"
+        }
+      },
+      "scope": {
+        "role": "Role",
+        "scope": "Data scope",
+        "meaning": "Meaning",
+        "submit": "Save scope",
+        "saving": "Saving…",
+        "roleRequired": "Choose a role first.",
+        "defaultAll": "All (not configured)",
+        "systemDefault": "System default",
+        "network": "Could not reach the API (offline?).",
+        "note": "📌 Scope changes take effect on the next API call (the API reads it from the DB, not the token). The Store scope requires the staff member to belong to a store with a warehouse — without one the list is empty (on purpose, not widened to All).",
+        "options": {
+          "all": "All",
+          "store": "Store only",
+          "own": "My records only"
+        },
+        "notes": {
+          "all": "See data for the whole business",
+          "store": "Only data in your store's warehouse",
+          "own": "Only records you created yourself"
+        },
+        "table": {
+          "caption": "Data scope by role",
+          "empty": "No roles yet.",
+          "emptyFiltered": "No roles yet.",
+          "error": "Could not load data scopes."
+        }
+      },
+      "matrix": {
+        "permission": "Permission",
+        "cell": "Grant {permission} to role {role}",
+        "inheritedNote": "A checked box grants the permission directly to the role. ABP also inherits from parent roles — an empty box does not always mean no permission.",
+        "readOnly": "(read)",
+        "empty": "No permissions to show yet.",
+        "network": "Could not reach the API (offline?)."
+      }
+    },
     "inventoryBill": {
       "page": {
         "title": "Stock Documents",
