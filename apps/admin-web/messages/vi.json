@@ -1549,6 +1549,89 @@
           "archived": "Lưu trữ"
         }
       }
+    },
+    "chart": {
+      "imgAlt": "Biểu đồ {name}",
+      "revenueAlt": "Biểu đồ doanh thu",
+      "showTable": "Xem bảng số liệu",
+      "tableCaption": "Số liệu của biểu đồ",
+      "columnLabel": "Nhóm",
+      "columnTotal": "Tổng",
+      "empty": "Chưa có dữ liệu để vẽ biểu đồ.",
+      "loading": "Đang tải biểu đồ…",
+      "series": {
+        "primary": "Bán lẻ",
+        "secondary": "Đơn hàng"
+      }
+    },
+    "reports": {
+      "revenue": {
+        "title": "Doanh thu",
+        "description": "Từ số liệu <b>đã tổng hợp</b>. Hoá đơn đã huỷ và đơn đã huỷ <b>không</b> được tính.",
+        "from": "Từ ngày",
+        "to": "Đến ngày",
+        "source": "Nguồn",
+        "both": "Cả hai",
+        "pos": "Bán lẻ",
+        "orders": "Đơn hàng",
+        "groupByMonth": "Gom theo tháng",
+        "view": "Xem",
+        "default30": "Mặc định 30 ngày",
+        "snapshot": "Mốc đã tổng hợp: <b>{date}</b>",
+        "notAggregatedTitle": "Chưa tổng hợp cho kỳ này",
+        "notAggregatedBody": "Đây <b>không phải</b> \"0 đồng\": job tổng hợp chạy mỗi 15 phút, hoặc người có quyền <code>eCommerce.Reports.Aggregate</code> gọi <code>POST /api/v1/reports/aggregate</code>.",
+        "kpi": {
+          "total": "Tổng doanh thu",
+          "retail": "Bán lẻ (POS)",
+          "orders": "Đơn hàng",
+          "documents": "Số chứng từ"
+        },
+        "chartTitle": "Biểu đồ doanh thu",
+        "chartSummary": "Tổng doanh thu {total} (bán lẻ {retail}, đơn hàng {orders}).",
+        "table": {
+          "caption": "Bảng doanh thu theo kỳ",
+          "period": "Kỳ",
+          "retail": "Bán lẻ",
+          "orders": "Đơn hàng",
+          "total": "Tổng doanh thu",
+          "vat": "VAT",
+          "documents": "Số chứng từ",
+          "empty": "Kỳ này không có chứng từ nào.",
+          "notAggregated": "Chưa tổng hợp — chưa có số liệu để hiện.",
+          "error": "Không tải được bảng doanh thu."
+        },
+        "ordersTitle": "Đơn hàng trong kỳ",
+        "ordersSummary": "{count} đơn · {cancelled} huỷ · giá trị {value}",
+        "ordersEmpty": "Không có đơn hàng nào trong kỳ.",
+        "ordersTable": {
+          "caption": "Đơn hàng theo trạng thái",
+          "status": "Trạng thái thực hiện",
+          "count": "Số đơn",
+          "value": "Giá trị"
+        },
+        "moneyDefinition": "Định nghĩa tiền",
+        "moneyDefinitionFallback": "Doanh thu = Σ thành tiền dòng (chưa VAT) − chiết khấu chứng từ.",
+        "moneyDefinitionNote": "📌 Ngày kinh doanh tính theo <b>giờ Việt Nam (UTC+7)</b>: chứng từ phát sinh sau <b>17:00 UTC</b> thuộc ngày hôm sau. Vì vậy số của một ngày có thể khác báo cáo xuất theo giờ UTC.",
+        "permission": "Quyền đang dùng: <code>eCommerce.Reports</code> ({sources})",
+        "loadErrorTitle": "Không tải được báo cáo",
+        "loadErrorDescription": "Mã lỗi: {code}. Kiểm tra API host ở cổng 54275 và quyền eCommerce.Reports.",
+        "apiUnavailable": "không gọi được API",
+        "export": "Xuất CSV",
+        "exporting": "Đang xuất…",
+        "exportEmpty": "Không có dòng để xuất",
+        "exportScopeHint": "Chỉ xuất {count} dòng đang tải",
+        "exportError": "Không xuất được tệp",
+        "linkInventory": "Báo cáo tồn kho →",
+        "loading": "Đang tải báo cáo doanh thu…",
+        "statCard": {
+          "comparePeriod": "so kỳ trước",
+          "up": "tăng",
+          "down": "giảm",
+          "flat": "không đổi",
+          "sparklineAlt": "Xu hướng {days} ngày",
+          "error": "Không tải được"
+        }
+      }
     }
   },
   "shell": {

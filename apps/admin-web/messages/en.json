@@ -1549,6 +1549,89 @@
           "archived": "Archived"
         }
       }
+    },
+    "chart": {
+      "imgAlt": "{name} chart",
+      "revenueAlt": "Revenue chart",
+      "showTable": "Show data table",
+      "tableCaption": "Chart data",
+      "columnLabel": "Group",
+      "columnTotal": "Total",
+      "empty": "No data to plot.",
+      "loading": "Loading chart…",
+      "series": {
+        "primary": "Retail",
+        "secondary": "Orders"
+      }
+    },
+    "reports": {
+      "revenue": {
+        "title": "Revenue",
+        "description": "From <b>aggregated</b> data. Cancelled invoices and cancelled orders are <b>not</b> counted.",
+        "from": "From date",
+        "to": "To date",
+        "source": "Source",
+        "both": "Both",
+        "pos": "Retail",
+        "orders": "Orders",
+        "groupByMonth": "Group by month",
+        "view": "View",
+        "default30": "Default 30 days",
+        "snapshot": "Aggregated through: <b>{date}</b>",
+        "notAggregatedTitle": "Not aggregated for this period",
+        "notAggregatedBody": "This is <b>not</b> \"0\": the aggregation job runs every 15 minutes, or a user with the <code>eCommerce.Reports.Aggregate</code> permission calls <code>POST /api/v1/reports/aggregate</code>.",
+        "kpi": {
+          "total": "Total revenue",
+          "retail": "Retail (POS)",
+          "orders": "Orders",
+          "documents": "Documents"
+        },
+        "chartTitle": "Revenue chart",
+        "chartSummary": "Total revenue {total} (retail {retail}, orders {orders}).",
+        "table": {
+          "caption": "Revenue by period",
+          "period": "Period",
+          "retail": "Retail",
+          "orders": "Orders",
+          "total": "Total revenue",
+          "vat": "VAT",
+          "documents": "Documents",
+          "empty": "No documents in this period.",
+          "notAggregated": "Not aggregated — no data to show.",
+          "error": "Could not load the revenue table."
+        },
+        "ordersTitle": "Orders in period",
+        "ordersSummary": "{count} orders · {cancelled} cancelled · value {value}",
+        "ordersEmpty": "No orders in this period.",
+        "ordersTable": {
+          "caption": "Orders by status",
+          "status": "Fulfillment status",
+          "count": "Orders",
+          "value": "Value"
+        },
+        "moneyDefinition": "Money definition",
+        "moneyDefinitionFallback": "Revenue = Σ line amounts (excl. VAT) − document discount.",
+        "moneyDefinitionNote": "📌 Business day uses <b>Vietnam time (UTC+7)</b>: documents created after <b>17:00 UTC</b> belong to the next day. A day's figure can therefore differ from a UTC-cutoff export.",
+        "permission": "Current permission: <code>eCommerce.Reports</code> ({sources})",
+        "loadErrorTitle": "Could not load the report",
+        "loadErrorDescription": "Error code: {code}. Check the API host on port 54275 and the eCommerce.Reports permission.",
+        "apiUnavailable": "could not reach the API",
+        "export": "Export CSV",
+        "exporting": "Exporting…",
+        "exportEmpty": "No rows to export",
+        "exportScopeHint": "Only exporting the {count} loaded rows",
+        "exportError": "Could not export the file",
+        "linkInventory": "Inventory report →",
+        "loading": "Loading revenue report…",
+        "statCard": {
+          "comparePeriod": "vs previous period",
+          "up": "up",
+          "down": "down",
+          "flat": "flat",
+          "sparklineAlt": "Trend over {days} days",
+          "error": "Could not load"
+        }
+      }
     }
   },
   "shell": {
