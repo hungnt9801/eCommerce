@@ -7,7 +7,7 @@
   "nhanhGoc": "tich-hop/gd3",
   "refs": "D-327",
   "ghiChu": "Chuỗi nền tảng UI (D-327): mỗi WP một nhánh cắt từ đỉnh tich-hop/ui; hàng loai=ui chạy theo .claude/skills/ui-pipeline; dong-wp đẩy fast-forward vào tich-hop/ui (M3); PR xếp chồng mở một lần cuối chuỗi (WP đầu → tich-hop/gd3).",
-  "capNhat": "2026-12-02T07:22:06+07:00",
+  "capNhat": "2026-12-02T08:19:34+07:00",
   "rows": [
     {
       "id": "U41-1",
@@ -916,15 +916,17 @@
       "dependsOn": [
         "U47-n"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N161"
+      ],
       "nhanh": "feat/ui-wp48-chuyen-dot-1",
       "buoc": "U1 thiết kế",
-      "evidence": null,
+      "evidence": "U1 XONG: docs/ui/08-chuyen-dot-1.md 1138 dong 29 BR; docreview 2 vong P1=0 (vong2 DOC-CHANGES P2=11, da ap 11 P2 + 5 P3 hau kiem); D-371 DAT; link PASS 438/1310/2728; mermaid 214/0; hooks 49/49; probe WP-48 XANH; 0 tep code; nhanh feat/ui-wp48-chuyen-dot-1",
       "ghiChu": null,
-      "handover": null,
-      "batDau": null,
-      "xongLuc": null
+      "handover": "docs/nhanh/handover-n161.md",
+      "batDau": "2026-12-02T07:25:05+07:00",
+      "xongLuc": "2026-12-02T08:19:34+07:00"
     },
     {
       "id": "U48-2",
