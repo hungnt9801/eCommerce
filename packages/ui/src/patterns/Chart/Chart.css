@@ -1,0 +1,200 @@
+/* Chart patterns (UI-49, BR-13/BR-14/BR-15/BR-30): semantic tokens only. */
+
+.ui-chart {
+  display: block;
+  color: var(--text);
+  font-family: var(--font);
+}
+
+.ui-chart__summary-text {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-sm);
+  line-height: var(--leading-normal);
+  color: var(--text-muted-strong);
+}
+
+.ui-chart__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.ui-chart__grid {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.ui-chart__axis-text {
+  fill: var(--text-muted-strong);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: var(--font-variant-numeric);
+}
+
+.ui-chart__bar {
+  fill: currentColor;
+}
+
+.ui-chart__line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ui-chart__track {
+  fill: var(--surface-alt);
+}
+
+.ui-chart__donut-segment {
+  stroke: currentColor;
+}
+
+.ui-chart__center-label {
+  fill: var(--text-muted-strong);
+  font-size: var(--font-size-sm);
+}
+
+.ui-chart__center-value {
+  fill: var(--text);
+  font-size: var(--font-size-xl);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: var(--font-variant-numeric);
+}
+
+/* Tone map (BR-13): every series gets a token, never a raw colour. */
+.ui-chart__tone--primary {
+  color: var(--action-primary);
+}
+
+.ui-chart__tone--secondary {
+  color: var(--link-text);
+}
+
+.ui-chart__tone--tertiary {
+  color: var(--text-muted-strong);
+}
+
+.ui-chart__tone--success {
+  color: var(--success);
+}
+
+.ui-chart__tone--warning {
+  color: var(--warning-on-soft);
+}
+
+.ui-chart__tone--danger {
+  color: var(--danger);
+}
+
+.ui-chart__tone--info {
+  color: var(--info-on-soft);
+}
+
+.ui-chart__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-sm);
+  color: var(--text-muted-strong);
+}
+
+.ui-chart__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.ui-chart__swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-full);
+  background: currentColor;
+}
+
+.ui-chart__details {
+  margin-top: var(--space-2);
+}
+
+.ui-chart__details-summary {
+  display: inline-flex;
+  align-items: center;
+  font-size: var(--font-size-sm);
+  color: var(--link-text);
+  cursor: pointer;
+}
+
+.ui-chart__details-summary:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+.ui-chart__table {
+  margin-top: var(--space-2);
+}
+
+.ui-chart__alt {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-sm);
+}
+
+.ui-chart__alt-link {
+  color: var(--link-text);
+}
+
+.ui-chart__alt-link:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+.ui-chart__empty {
+  margin: 0;
+  padding: var(--space-8) var(--space-4);
+  font-size: var(--font-size-sm);
+  color: var(--text-muted-strong);
+  text-align: center;
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+}
+
+.ui-chart__frame {
+  display: block;
+}
+
+.ui-chart__sparkline {
+  display: block;
+}
+
+.ui-chart__sparkline-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ui-chart__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* BR-30: charts never animate; keep reduced-motion explicit too. */
+@media (prefers-reduced-motion: reduce) {
+  .ui-chart,
+  .ui-chart * {
+    animation: none;
+    transition: none;
+  }
+}

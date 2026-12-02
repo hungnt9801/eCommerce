@@ -352,6 +352,31 @@ export {
   type StatCardSparkline,
 } from "./patterns/StatCard/StatCard";
 export {
+  Chart,
+  type ChartProps,
+} from "./patterns/Chart/Chart";
+export {
+  ChartTable,
+  type ChartTableLabels,
+  type ChartTableProps,
+} from "./patterns/Chart/ChartTable";
+export {
+  RatioChart,
+  type RatioChartItem,
+  type RatioChartProps,
+} from "./patterns/Chart/RatioChart";
+export {
+  Sparkline,
+  type SparklineLabels,
+  type SparklineProps,
+} from "./patterns/Chart/Sparkline";
+export {
+  type ChartLabels,
+  type ChartRow,
+  type ChartSeries,
+  type ChartTone,
+} from "./patterns/Chart/chart-types";
+export {
   ExportButton,
   type ExportButtonColumn,
   type ExportButtonLabels,
