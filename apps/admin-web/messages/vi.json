@@ -1749,7 +1749,21 @@
         "lineDiscount": "CK dòng",
         "amount": "Thành tiền",
         "empty": "Chưa có món nào — quét mã vạch hoặc gõ tên sản phẩm.",
-        "delete": "Xoá {sku}"
+        "delete": "Xoá {sku}",
+        "grid": {
+          "caption": "Các dòng hàng trong giỏ",
+          "rowNumber": "Dòng",
+          "actions": "Thao tác",
+          "addRow": "+ Thêm dòng",
+          "deleteRow": "Xoá dòng {row}",
+          "cell": "{column} dòng {row}",
+          "cellInvalid": "Giá trị không hợp lệ",
+          "totalRow": "Tổng",
+          "minRowsHint": "Cần ít nhất {min} dòng",
+          "loading": "Đang tải…",
+          "error": "Không tải được dòng hàng",
+          "retry": "Thử lại"
+        }
       },
       "shortcuts": {
         "hint": "<b>F1</b> hoá đơn mới · <b>F3</b> tìm SP · <b>F4</b> khách hàng · <b>F6</b> chiết khấu tổng · <b>F8</b> tiền mặt · <b>F9</b> lưu · <b>F10</b> lưu + in. Quét 2 lần = SL 2."

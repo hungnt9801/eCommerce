@@ -1749,7 +1749,21 @@
         "lineDiscount": "Line disc.",
         "amount": "Amount",
         "empty": "No items yet — scan a barcode or type a product name.",
-        "delete": "Delete {sku}"
+        "delete": "Delete {sku}",
+        "grid": {
+          "caption": "Cart item lines",
+          "rowNumber": "Row",
+          "actions": "Actions",
+          "addRow": "+ Add row",
+          "deleteRow": "Delete row {row}",
+          "cell": "{column} row {row}",
+          "cellInvalid": "Invalid value",
+          "totalRow": "Total",
+          "minRowsHint": "At least {min} row required",
+          "loading": "Loading…",
+          "error": "Could not load the cart lines",
+          "retry": "Retry"
+        }
       },
       "shortcuts": {
         "hint": "<b>F1</b> new bill · <b>F3</b> find product · <b>F4</b> customer · <b>F6</b> bill discount · <b>F8</b> cash · <b>F9</b> save · <b>F10</b> save + print. Scan twice = qty 2."

@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type RefObject } from "react";
+import { useTranslations } from "next-intl";
+import { Input, Kbd, ToggleGroup, ToggleGroupItem } from "@ecommerce/ui";
 import { money } from "@/lib/format";
 import type { DongDraft, TabHoaDon } from "@/lib/pos";
 
@@ -10,6 +12,9 @@ type SanPham = {
   price: number | null;
   barcode?: string | null;
 };
+
+/** 3 chế độ quét — định nghĩa tạm của `D-387` (BR-07); không đổi payload/API/`pageSize`. */
+type CheDoTim = "scan" | "search" | "quantity";
 
 /** Ô tìm/quét + danh sách gợi ý — sở hữu `q/ketQuaTim/dangTim`, thêm dòng vào tab đang mở. */
 export function ProductSearchPanel({
@@ -21,10 +26,23 @@ export function ProductSearchPanel({
   capNhat: (id: string, sua: (t: TabHoaDon) => TabHoaDon) => void;
   inputRef: RefObject<HTMLInputElement | null>;
 }) {
+  const t = useTranslations("common.pos");
   const [q, setQ] = useState("");
   const [ketQuaTim, setKetQuaTim] = useState<SanPham[]>([]);
   const [dangTim, setDangTim] = useState(false);
+  const [cheDo, setCheDo] = useState<CheDoTim>("scan");
+  const [soLuong, setSoLuong] = useState(1);
+  const [dangMo, setDangMo] = useState(true);
+  const [chiSoChon, setChiSoChon] = useState(0);
   const hopTim = useRef<HTMLDivElement | null>(null);
+  const listId = useId();
+
+  const moDanhSach = dangMo && q.trim().length >= 2;
+
+  // Bàn phím ↑/↓ di chuyển `option`; đổi kết quả ⇒ quay về mục đầu.
+  useEffect(() => {
+    setChiSoChon(0);
+  }, [ketQuaTim]);
 
   // ── Tìm sản phẩm / quét mã vạch ────────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -38,9 +56,10 @@ export function ProductSearchPanel({
     const hen = setTimeout(async () => {
       setDangTim(true);
       try {
-        // 📌 Ưu tiên **tra mã vạch** khi chuỗi trông như mã (không dấu cách, ≥ 6 ký tự): barcode là
-        // thứ máy quét gửi vào; tra theo `q` trước sẽ ra danh sách rồi bắt thu ngân bấm chọn — chậm hơn.
-        if (/^[0-9A-Za-z._-]{6,}$/.test(tu)) {
+        // 📌 Chế độ `search` bỏ nhánh barcode; `scan`/`quantity` ưu tiên **tra mã vạch** khi chuỗi
+        // trông như mã (không dấu cách, ≥ 6 ký tự): barcode là thứ máy quét gửi vào; tra theo `q`
+        // trước sẽ ra danh sách rồi bắt thu ngân bấm chọn — chậm hơn.
+        if (cheDo !== "search" && /^[0-9A-Za-z._-]{6,}$/.test(tu)) {
           const tra = await fetch(`/api/proxy/v1/products/lookup?barcode=${encodeURIComponent(tu)}`);
 
           if (tra.ok) {
@@ -83,13 +102,14 @@ export function ProductSearchPanel({
     }, 250);
 
     return () => clearTimeout(hen);
-  }, [q]);
+  }, [q, cheDo]);
 
   // Bấm ra ngoài khối này thì đóng danh sách gợi ý.
   useEffect(() => {
     function xuLy(e: MouseEvent) {
       if (hopTim.current && !hopTim.current.contains(e.target as Node)) {
         setKetQuaTim([]);
+        setDangMo(false);
       }
     }
 
@@ -98,92 +118,176 @@ export function ProductSearchPanel({
   }, []);
 
   const themDong = useCallback(
-    (sp: SanPham) => {
+    (sp: SanPham, soLuongThem = 1) => {
       if (!tab) return;
 
-      capNhat(tab.clientBillId, (t) => {
-        const cu = t.lines.findIndex((d) => d.sku === sp.sku);
+      const sl = soLuongThem > 0 ? soLuongThem : 1;
+
+      capNhat(tab.clientBillId, (t0) => {
+        const cu = t0.lines.findIndex((d) => d.sku === sp.sku);
 
         if (cu >= 0) {
-          // 📌 "Quét 2 lần = SL 2" — đúng Nhanh; thu ngân không phải sửa cột SL cho món thường.
-          const lines = t.lines.map((d, i) => (i === cu ? { ...d, quantity: d.quantity + 1 } : d));
-          return { ...t, lines };
+          // 📌 "Quét 2 lần = SL 2" — đúng Nhanh; chế độ `quantity` cộng đúng SL đã nhập.
+          const lines = t0.lines.map((d, i) => (i === cu ? { ...d, quantity: d.quantity + sl } : d));
+          return { ...t0, lines };
         }
 
         const dong: DongDraft = {
           sku: sp.sku,
           productName: sp.name,
-          quantity: 1,
+          quantity: sl,
           unitPrice: sp.price ?? 0,
           discountAmount: 0,
           vatPercent: null,
         };
 
-        return { ...t, lines: [...t.lines, dong] };
+        return { ...t0, lines: [...t0.lines, dong] };
       });
 
       setQ("");
       setKetQuaTim([]);
+      setDangMo(false);
+      if (cheDo === "quantity") setSoLuong(1);
       inputRef.current?.focus();
     },
-    [capNhat, inputRef, tab],
+    [capNhat, cheDo, inputRef, tab],
   );
 
+  const soLuongThem = cheDo === "quantity" ? soLuong : 1;
+
   return (
-    <div ref={hopTim} className="relative">
-      <input
-        ref={inputRef}
-        className="nh-input w-full"
-        placeholder="Quét mã vạch hoặc gõ tên/mã/SKU (F3)…"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && ketQuaTim.length > 0) {
-            e.preventDefault();
-            themDong(ketQuaTim[0]);
+    <div ref={hopTim} className="flex flex-wrap items-center gap-2">
+      <div className="relative min-w-0 flex-1">
+        <Input
+          ref={inputRef}
+          className="w-full pr-12"
+          placeholder={t("search.placeholder")}
+          value={q}
+          role="combobox"
+          aria-label={t("search.label")}
+          aria-autocomplete="list"
+          aria-expanded={moDanhSach}
+          aria-controls={ketQuaTim.length > 0 ? listId : undefined}
+          aria-activedescendant={
+            moDanhSach && ketQuaTim.length > 0 && chiSoChon < ketQuaTim.length
+              ? `${listId}-${chiSoChon}`
+              : undefined
           }
-        }}
-      />
+          aria-keyshortcuts="F3"
+          autoComplete="off"
+          spellCheck={false}
+          onChange={(e) => {
+            setQ(e.target.value);
+            setDangMo(true);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              if (moDanhSach) {
+                e.preventDefault();
+                setDangMo(false);
+              }
+              inputRef.current?.focus();
+              return;
+            }
 
-      {q.trim().length >= 2 && (
-        <div
-          className="absolute z-20 left-0 right-0 mt-1 nh-card shadow-lg max-h-[280px] overflow-auto"
-          style={{ background: "var(--bg-surface)" }}
-        >
-          {dangTim && (
-            <div className="px-3 py-2 text-[12px]" style={{ color: "var(--text-muted)" }}>
-              Đang tìm…
-            </div>
-          )}
+            if (!moDanhSach || ketQuaTim.length === 0) return;
 
-          {!dangTim && ketQuaTim.length === 0 && (
-            <div className="px-3 py-2 text-[12px]" style={{ color: "var(--text-muted)" }}>
-              Không thấy sản phẩm có SKU khớp “{q.trim()}”.
-            </div>
-          )}
+            if (e.key === "ArrowDown") {
+              e.preventDefault();
+              setChiSoChon((i) => Math.min(i + 1, ketQuaTim.length - 1));
+              return;
+            }
 
-          {ketQuaTim.map((sp) => (
-            <button
-              key={sp.sku}
-              type="button"
-              onClick={() => themDong(sp)}
-              className="w-full text-left px-3 py-2 hover:bg-[#f8fafc] border-b last:border-b-0"
-              style={{ borderColor: "var(--border)" }}
-            >
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-[13px] font-medium">{sp.name}</span>
-                <span className="text-[12px] tabular" style={{ color: "var(--text-muted)" }}>
-                  {sp.sku}
-                </span>
+            if (e.key === "ArrowUp") {
+              e.preventDefault();
+              setChiSoChon((i) => Math.max(i - 1, 0));
+              return;
+            }
+
+            if (e.key === "Enter") {
+              e.preventDefault();
+              themDong(ketQuaTim[chiSoChon] ?? ketQuaTim[0], soLuongThem);
+            }
+          }}
+        />
+        <span className="pointer-events-none absolute inset-y-0 right-2 flex items-center" aria-hidden="true">
+          <Kbd>F3</Kbd>
+        </span>
+
+        {moDanhSach && (
+          <div className="absolute z-20 left-0 right-0 mt-1 nh-card shadow-lg max-h-[280px] overflow-auto">
+            {dangTim && (
+              <div className="px-3 py-2 text-[12px] text-[var(--text-muted)]">{t("search.loading")}</div>
+            )}
+
+            {!dangTim && ketQuaTim.length === 0 && (
+              <div className="px-3 py-2 text-[12px] text-[var(--text-muted)]">
+                {t("search.noResult", { q: q.trim() })}
               </div>
-              <div className="text-[11px] tabular" style={{ color: "var(--text-muted)" }}>
-                {sp.barcode ? `Barcode ${sp.barcode} · ` : ""}
-                {sp.price === null ? "CHƯA có giá" : `${money(sp.price)} đ`}
+            )}
+
+            {ketQuaTim.length > 0 && (
+              <div id={listId} role="listbox" aria-label={t("search.label")}>
+                {ketQuaTim.map((sp, i) => (
+                  <div
+                    key={sp.sku}
+                    id={`${listId}-${i}`}
+                    role="option"
+                    aria-selected={i === chiSoChon}
+                    tabIndex={-1}
+                    onMouseEnter={() => setChiSoChon(i)}
+                    onClick={() => themDong(sp, soLuongThem)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        themDong(sp, soLuongThem);
+                      }
+                    }}
+                    className={`w-full cursor-pointer text-left px-3 py-2 border-b border-[var(--border)] last:border-b-0 ${
+                      i === chiSoChon ? "bg-[var(--surface-row-hover)]" : ""
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-[13px] font-medium">{sp.name}</span>
+                      <span className="text-[12px] tabular text-[var(--text-muted)]">{sp.sku}</span>
+                    </div>
+                    <div className="text-[11px] tabular text-[var(--text-muted)]">
+                      {sp.barcode ? `${t("search.barcode", { code: sp.barcode })} · ` : ""}
+                      {sp.price === null ? t("search.noPrice") : money(sp.price)}
+                    </div>
+                  </div>
+                ))}
               </div>
-            </button>
-          ))}
-        </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {cheDo === "quantity" && (
+        <Input
+          type="number"
+          min={0.001}
+          step="0.001"
+          className="w-20 tabular text-right"
+          aria-label={t("cart.quantity")}
+          value={Number.isFinite(soLuong) ? soLuong : 1}
+          onChange={(e) => setSoLuong(Number(e.target.value))}
+        />
       )}
+
+      <ToggleGroup
+        type="single"
+        value={cheDo}
+        onValueChange={(v) => {
+          if (v) setCheDo(v as CheDoTim);
+        }}
+        aria-label={t("search.mode")}
+        size="sm"
+      >
+        <ToggleGroupItem value="scan">{t("search.modeScan")}</ToggleGroupItem>
+        <ToggleGroupItem value="search">{t("search.modeSearch")}</ToggleGroupItem>
+        <ToggleGroupItem value="quantity">{t("search.modeQuantity")}</ToggleGroupItem>
+      </ToggleGroup>
     </div>
   );
 }

@@ -1,10 +1,12 @@
 "use client";
 
 import { useCallback } from "react";
+import { useTranslations } from "next-intl";
+import { EditableGrid, Kbd, type EditableGridColumn, type EditableGridLabels } from "@ecommerce/ui";
 import { money } from "@/lib/format";
 import type { DongDraft, TabHoaDon } from "@/lib/pos";
 
-/** Bảng giỏ + 3 ô SL/Đơn giá/CK + dải gợi ý phím — giữ `tr[data-pos-dong]`. */
+/** Bảng giỏ (`EditableGrid`) + 3 ô SL/Đơn giá/CK + dải gợi ý phím — giữ `tr[data-pos-dong]`. */
 export function CartPanel({
   tab,
   capNhat,
@@ -12,13 +14,17 @@ export function CartPanel({
   tab: TabHoaDon;
   capNhat: (id: string, sua: (t: TabHoaDon) => TabHoaDon) => void;
 }) {
+  const t = useTranslations("common.pos");
+  // Nhãn khung lưới dùng bộ khoá riêng `common.pos.cart.grid.*`.
+  const tg = useTranslations("common.pos.cart.grid");
+
   const suaDong = useCallback(
     (sku: string, sua: (d: DongDraft) => DongDraft) => {
       if (!tab) return;
 
-      capNhat(tab.clientBillId, (t) => ({
-        ...t,
-        lines: t.lines.map((d) => (d.sku === sku ? sua(d) : d)),
+      capNhat(tab.clientBillId, (t0) => ({
+        ...t0,
+        lines: t0.lines.map((d) => (d.sku === sku ? sua(d) : d)),
       }));
     },
     [capNhat, tab],
@@ -28,104 +34,91 @@ export function CartPanel({
     (sku: string) => {
       if (!tab) return;
 
-      capNhat(tab.clientBillId, (t) => ({ ...t, lines: t.lines.filter((d) => d.sku !== sku) }));
+      capNhat(tab.clientBillId, (t0) => ({ ...t0, lines: t0.lines.filter((d) => d.sku !== sku) }));
     },
     [capNhat, tab],
   );
 
+  // `EditableGrid` phát **chuỗi thô**; rỗng ⇒ 0 (giữ hành vi cũ).
+  const suaCot = useCallback(
+    (rowKey: string, col: string, raw: string) => {
+      const so = Number(raw);
+      if (Number.isNaN(so)) return;
+
+      if (col === "quantity") suaDong(rowKey, (d) => ({ ...d, quantity: so }));
+      else if (col === "unitPrice") suaDong(rowKey, (d) => ({ ...d, unitPrice: so }));
+      else if (col === "discountAmount") suaDong(rowKey, (d) => ({ ...d, discountAmount: so }));
+    },
+    [suaDong],
+  );
+
+  const gridLabels: EditableGridLabels = {
+    caption: tg("caption"),
+    rowNumber: tg("rowNumber"),
+    actions: tg("actions"),
+    addRow: tg("addRow"),
+    deleteRow: (rowNumber) => tg("deleteRow", { row: rowNumber }),
+    cell: (columnLabel, rowLabel) => tg("cell", { column: columnLabel, row: rowLabel }),
+    cellInvalid: tg("cellInvalid"),
+    totalRow: tg("totalRow"),
+    minRowsHint: (minRows) => tg("minRowsHint", { min: minRows }),
+    loading: tg("loading"),
+    error: tg("error"),
+    retry: tg("retry"),
+  };
+
+  const columns: EditableGridColumn<DongDraft>[] = [
+    {
+      key: "product",
+      header: t("cart.product"),
+      type: "custom",
+      renderCell: (d) => (
+        <span className="flex flex-col">
+          <span className="font-medium">{d.productName ?? d.sku}</span>
+          <span className="text-[10px] text-[var(--text-muted)]">
+            <code>{d.sku}</code>
+          </span>
+        </span>
+      ),
+    },
+    { key: "quantity", header: t("cart.quantity"), type: "quantity", width: 80 },
+    { key: "unitPrice", header: t("cart.unitPrice"), type: "money", width: 110 },
+    { key: "discountAmount", header: t("cart.lineDiscount"), type: "money", width: 90 },
+    {
+      key: "amount",
+      header: t("cart.amount"),
+      type: "custom",
+      numeric: true,
+      readOnly: true,
+      formatCell: (_value, d) => money(d.quantity * d.unitPrice - d.discountAmount),
+    },
+  ];
+
+  const tongTien = tab.lines.reduce((s, d) => s + d.quantity * d.unitPrice - d.discountAmount, 0);
+
   return (
     <>
-      <div className="nh-card overflow-x-auto">
-        <table className="w-full text-[12px]">
-          <thead>
-            <tr style={{ color: "var(--text-muted)" }}>
-              <th className="text-left px-3 py-2 font-medium">Sản phẩm</th>
-              <th className="text-right px-2 py-2 font-medium" style={{ width: 90 }}>
-                SL
-              </th>
-              <th className="text-right px-2 py-2 font-medium">Đơn giá</th>
-              <th className="text-right px-2 py-2 font-medium">CK dòng</th>
-              <th className="text-right px-2 py-2 font-medium">Thành tiền</th>
-              <th className="px-2 py-2" />
-            </tr>
-          </thead>
-          <tbody>
-            {tab.lines.length === 0 && (
-              <tr>
-                <td colSpan={6} className="px-3 py-6 text-center" style={{ color: "var(--text-muted)" }}>
-                  Chưa có món nào — quét mã vạch hoặc gõ tên sản phẩm.
-                </td>
-              </tr>
-            )}
+      {tab.lines.length === 0 && (
+        <p className="px-3 py-6 text-center text-[12px] text-[var(--text-muted)]">{t("cart.empty")}</p>
+      )}
 
-            {tab.lines.map((d) => (
-              <tr
-                key={d.sku}
-                data-pos-dong={d.sku}
-                className="border-t"
-                style={{ borderColor: "var(--border)" }}
-              >
-                <td className="px-3 py-2">
-                  <div className="font-medium">{d.productName ?? d.sku}</div>
-                  <div className="text-[10px]" style={{ color: "var(--text-muted)" }}>
-                    <code>{d.sku}</code>
-                  </div>
-                </td>
-                <td className="px-2 py-2 text-right">
-                  <input
-                    className="nh-input tabular text-right"
-                    type="number"
-                    min={0.001}
-                    step="0.001"
-                    value={d.quantity}
-                    onChange={(e) => suaDong(d.sku, (x) => ({ ...x, quantity: Number(e.target.value) }))}
-                    style={{ width: 80 }}
-                  />
-                </td>
-                <td className="px-2 py-2 text-right">
-                  <input
-                    className="nh-input tabular text-right"
-                    type="number"
-                    min={0}
-                    value={d.unitPrice}
-                    onChange={(e) => suaDong(d.sku, (x) => ({ ...x, unitPrice: Number(e.target.value) }))}
-                    style={{ width: 110 }}
-                  />
-                </td>
-                <td className="px-2 py-2 text-right">
-                  <input
-                    className="nh-input tabular text-right"
-                    type="number"
-                    min={0}
-                    value={d.discountAmount}
-                    onChange={(e) =>
-                      suaDong(d.sku, (x) => ({ ...x, discountAmount: Number(e.target.value) }))
-                    }
-                    style={{ width: 90 }}
-                  />
-                </td>
-                <td className="px-2 py-2 text-right tabular font-medium">
-                  {money(d.quantity * d.unitPrice - d.discountAmount)}
-                </td>
-                <td className="px-2 py-2 text-right">
-                  <button
-                    type="button"
-                    aria-label={`Xoá ${d.sku}`}
-                    onClick={() => xoaDong(d.sku)}
-                    style={{ color: "var(--danger)" }}
-                  >
-                    ✕
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <EditableGrid<DongDraft>
+        rows={tab.lines}
+        columns={columns}
+        labels={gridLabels}
+        lineKey={(d) => d.sku}
+        rowLabel={(d) => d.productName ?? d.sku}
+        enterCreatesRow={false}
+        minRows={0}
+        showRowNumber={false}
+        totals={{ amount: money(tongTien) }}
+        onChange={suaCot}
+        onDeleteRow={xoaDong}
+        rowProps={(d) => ({ "data-pos-dong": d.sku })}
+      />
 
-      <div className="nh-card p-3 text-[11px]" style={{ color: "var(--text-muted)" }}>
-        <b>F1</b> hoá đơn mới · <b>F3</b> tìm SP · <b>F4</b> khách hàng · <b>F6</b> chiết khấu tổng ·{' '}
-        <b>F8</b> tiền mặt · <b>F9</b> lưu · <b>F10</b> lưu + in. Quét 2 lần = SL 2.
+      <div className="nh-card p-3 text-[11px] text-[var(--text-muted)]">
+        {t.rich("shortcuts.hint", { b: (chunks) => <Kbd>{chunks}</Kbd> })}
       </div>
     </>
   );
