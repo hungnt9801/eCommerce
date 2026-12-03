@@ -7,7 +7,7 @@
   "nhanhGoc": "tich-hop/gd3",
   "refs": "D-327",
   "ghiChu": "Chuỗi nền tảng UI (D-327): mỗi WP một nhánh cắt từ đỉnh tich-hop/ui; hàng loai=ui chạy theo .claude/skills/ui-pipeline; dong-wp đẩy fast-forward vào tich-hop/ui (M3); PR xếp chồng mở một lần cuối chuỗi (WP đầu → tich-hop/gd3).",
-  "capNhat": "2026-12-03T07:54:00+07:00",
+  "capNhat": "2026-12-03T07:58:51+07:00",
   "rows": [
     {
       "id": "U41-1",
@@ -1246,14 +1246,16 @@
       "dependsOn": [
         "U50-5"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "dang-lam",
+      "phien": [
+        "N176"
+      ],
       "nhanh": "feat/ui-wp51-quan-tri",
       "buoc": "U1 thiết kế",
       "evidence": null,
       "ghiChu": null,
       "handover": null,
-      "batDau": null,
+      "batDau": "2026-12-03T07:58:51+07:00",
       "xongLuc": null
     },
     {
@@ -1281,8 +1283,8 @@
       "dot": "WP-51",
       "loai": "ui",
       "ma": [],
-      "noiDung": "Audit toàn bộ: 37 route × (sáng/tối) × (vi/en) axe 0 P1; so ảnh; E2E + Playwright đầy đủ; rev",
-      "vai": "qa · a11y · rev",
+      "noiDung": "Audit toàn bộ: 27 route thật (28 page.tsx - 1 redirect; 37 là số kế hoạch) × (sáng/tối) × (vi/en) axe 0 P1; so ảnh; E2E + Playwright đầy đủ; rev",
+      "vai": "qa · a11y · rev · fe",
       "dependsOn": [
         "U51-2"
       ],
@@ -1291,7 +1293,7 @@
       "nhanh": "feat/ui-wp51-quan-tri",
       "buoc": "U3 kiểm",
       "evidence": null,
-      "ghiChu": null,
+      "ghiChu": "fe: nạp @ecommerce/ui/theme.css vào globals.css + flip DARK_THEME_ENABLED; migrate selector .nh-card (D-397, D-401)",
       "handover": null,
       "batDau": null,
       "xongLuc": null

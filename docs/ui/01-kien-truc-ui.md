@@ -15,6 +15,12 @@
   1134 dòng cho `WP-50`: 7 tệp `terminal/*` + hook, sở hữu state/luồng IndexedDB, ranh giới T3/T2, 2 prop additive
   `EditableGrid`, phân tích Q2 toàn màn hình, rủi ro `R38…R45`, lệch phát hiện). 0 tệp code đổi; **không** sửa
   [10-pos.md](10-pos.md).
+- **Cập nhật:** N176 (03/12/2026) — vai `arch`, hàng **`U51-1`**, nhánh `feat/ui-wp51-quan-tri`: thêm **§18** (quản trị UI:
+  luật ESLint mức lỗi + thứ tự bật để `pnpm lint` xanh, gỡ `.nh-*`, audit toàn bộ, bản vá CI, rủi ro/đường lùi). Đo lại và
+  sửa **chỉ** các câu đã sai/lỗi thời: §2 (script `lint` đã có từ `U41-2`), §4.2 (`transpilePackages` đã bật), §5.3 (ESLint
+  đã dựng; chốt mức lỗi `U51-2`), §7.3 (xác nhận 27 ảnh route thật), §9.2 (còn 39 tham chiếu `.nh-*` / 19 tệp), §10.1
+  (sửa `file:dòng` `package.json` + `next-auth` ghim chính xác). 0 tệp code đổi; **không** sửa
+  [04-web-admin-nextjs.md](../nhanh/04-web-admin-nextjs.md) (đề xuất ở `docs/inbox/UI-51-de-xuat-04`).
 - **Nguồn:** `D-327` (hướng thẩm mỹ + chuỗi `ui-1`, người chốt 28/11/2026) · `D-328` (cổng vào `probe-cong-tai-lieu.ps1`) ·
   [00-kiem-ke.md](00-kiem-ke.md) (kiểm kê 28 route / 32 component / 15 pattern) · số đo Nhanh
   [01-khao-sat-nhanh-vn.md](../nhanh/01-khao-sat-nhanh-vn.md) §2 · stack [04-web-admin-nextjs.md](../nhanh/04-web-admin-nextjs.md) §1–§3 §9–§10 ·
@@ -24,8 +30,9 @@
 - ⚠️ **Chưa duyệt bởi người; dùng cho U1.** Không phải đặc tả dựng component — số đo/trạng thái từng primitive thuộc `04-primitive.md`
   (`U44-1`). Bảng gói ở §10 là **ĐỀ XUẤT**, không phải quyết định; chỉ `D-xx` của `decider` mới ràng buộc.
 
-Cách đọc: mọi `file:dòng` dưới đây đã được `Read`/`codegraph_explore` trên cây làm việc ngày 28/11/2026 (đỉnh `99e922e`).
-Số **chưa kiểm** được ghi rõ là "chưa kiểm", không suy đoán.
+Cách đọc: `file:dòng` §1–§17 đã được `Read`/`codegraph_explore` trên cây làm việc ngày 28/11/2026 (đỉnh `99e922e`);
+**N176 (03/12/2026) đo lại** các mục bị sửa (§2, §4.2, §5.3, §7.3, §9.2, §10.1) và toàn bộ §18 trên nhánh
+`feat/ui-wp51-quan-tri`. Số **chưa kiểm** được ghi rõ là "chưa kiểm", không suy đoán.
 
 ---
 
@@ -37,7 +44,7 @@ Số **chưa kiểm** được ghi rõ là "chưa kiểm", không suy đoán.
 pattern lặp mà **0 component dùng chung** cho bảng/lọc/tab/phân trang ([00-kiem-ke.md](00-kiem-ke.md) §4 P-01…P-15).
 Hệ quả đo được:
 
-- Cùng một khái niệm "bảng danh sách" có **2 bộ số đo** (`.nh-table` 14px/52px so với bảng tự chế 12px) — `app/globals.css:91-115`
+- Cùng một khái niệm "bảng danh sách" có **2 bộ số đo** (`.nh-table` 14px/52px so với bảng tự chế 12px) — `app/globals.css:71-95`
   so với `app/[business]/order/manage/page.tsx:298`.
 - 15 pattern lặp ⇒ mỗi lần sửa hành vi (ví dụ phân trang vô hiệu đúng cách) phải sửa **8 nơi**, và đã có nơi làm sai (A-08).
 - Không có token tầng ngữ nghĩa ⇒ màu hex rải trong component (≥ 20 chỗ, M-16) và **token dùng mà không khai** (`--brand`,
@@ -72,7 +79,7 @@ Tóm tắt từ [00-kiem-ke.md](00-kiem-ke.md); chi tiết và `file:dòng` đ�
 | **15 pattern lặp** | bảng P-01…P-15: 11 thanh lọc, 8 phân trang, 12 khối lỗi, 7 cổng quyền, 6 skeleton | T2 phải gom thành pattern có props; mỗi pattern cần **≥ 2 bên gọi thật** trước khi dựng |
 | **Nợ a11y 19 mục** | §6 `00-kiem-ke.md` có **22 dòng** A-01…A-22: **19 mục nợ** (A-01…A-19, P2/P3) và 3 dòng không phải nợ (A-20 "0 ảnh", A-21/A-22 tốt); 2 hộp thoại tự viết thiếu focus trap (`components/notification/BatchApprove.tsx:123-124`, `TemplateVersionEditor.tsx:386-387`); `window.prompt` (`components/pos/VoidBillButton.tsx:38`) | Dialog/AlertDialog **phải** lên từ Radix ở T1, không "tự viết lại" |
 | **Shell dính server action** | `Topbar` là server component chứa `"use server"` (`components/shell/Topbar.tsx:16-24`); `Sidebar` là client (`Sidebar.tsx:1`) | Shell không thể bê nguyên vào gói: pattern chỉ nhận **slot** (`sidebar`/`topbar`/`children`) |
-| **Không có script `lint`** | `apps/admin-web/package.json:5-12` không có `lint`; nhưng gốc `package.json:7` gọi `pnpm --filter @ecommerce/admin-web lint` | Tiền đề "luật import kiểm bằng ESLint" (§5) **chưa tồn tại** — `U41-2` phải dựng, đó là lý do WP-41 là "nền" |
+| ~~**Không có script `lint`**~~ → **đã có (từ `U41-2`)** | `apps/admin-web/package.json:11` = `eslint .`; `packages/ui/package.json:18` = `eslint src --max-warnings=0`; gốc `package.json:7` = `pnpm -r --if-present lint` | Tiền đề ESLint (§5) **đã tồn tại**. Nợ còn lại: app dùng `toWarn()` nên **0 error / 9 460 warn** (đo N174); đóng nợ ở `U51-2` (§5.3, §18) |
 | **Chuỗi tiếng Việt nằm trong component** | nhãn/menu/thông điệp rải khắp `app/**` + `lib/menu.ts` | i18n (`WP-43`) phải đặt ranh giới: **gói không chứa chuỗi nghiệp vụ**, nhận `messages`/`labels` qua props |
 
 ---
@@ -93,7 +100,7 @@ domain → pattern → primitive → token
 | Tầng | Trách nhiệm | Được phụ thuộc | **KHÔNG** được | Ví dụ hiện tại | Gói / vị trí |
 |---|---|---|---|---|---|
 | **T0 Token** | biến màu ngữ nghĩa, thang chữ, khoảng cách 4px, bo góc, bóng, z-index, chuyển động; `[data-theme=dark]`, `[data-density=compact]` | — (CSS thuần) | import React; chứa từ nghiệp vụ; hex **ngoài** tệp token | `app/globals.css:8-29` (`:root`); `:40` `font-size:14px` | `packages/ui/src/tokens/*.css`, xuất qua `@ecommerce/ui/tokens.css` |
-| **T1 Primitive** | hạt cơ bản có a11y: Button, Input, Select, Combobox, Checkbox, Switch, Badge, Tabs, Tooltip, Popover, DropdownMenu, Dialog, AlertDialog, Drawer, Toast, Skeleton, Spinner, DatePicker | T0 + `react` + Radix + `cmdk` (Combobox) | biết nghiệp vụ ("Đơn hàng", "Tồn"), gọi API, import `@/lib/*` hay `schema.d.ts`, tự đặt màu hex | `.nh-btn` (`app/globals.css:45-62`), `.nh-input` (`:74-88`), hình dạng badge (`components/inventory/Badges.tsx:35-66`) | `packages/ui/src/primitives/` (WP-44) |
+| **T1 Primitive** | hạt cơ bản có a11y: Button, Input, Select, Combobox, Checkbox, Switch, Badge, Tabs, Tooltip, Popover, DropdownMenu, Dialog, AlertDialog, Drawer, Toast, Skeleton, Spinner, DatePicker | T0 + `react` + Radix + `cmdk` (Combobox) | biết nghiệp vụ ("Đơn hàng", "Tồn"), gọi API, import `@/lib/*` hay `schema.d.ts`, tự đặt màu hex | `.nh-btn` (`app/globals.css:25-51`), `.nh-input` (`:54-69`), hình dạng badge (`components/inventory/Badges.tsx:35-66`) | `packages/ui/src/primitives/` (WP-44) |
 | **T2 Pattern** | cấu trúc ghép được: DataTable, FilterBar, PageTabs, Pagination, BulkActionBar, ColumnChooser, FormField/MoneyInput/QuantityInput, EmptyState/ErrorState, AppShell khung, Chart | T0 + T1 + lib headless (TanStack, `react-hook-form`…) | gọi API; đọc cookie/token; **đọc URL** (`searchParams`/`nuqs`); **truy cập storage ngoài adapter app truyền** (§13.3); nhãn nghiệp vụ **cứng** (nhận `labels`/`messages` qua props); tự định nghĩa màu; **giữ schema/zod nghiệp vụ** (nhận `schema`/`form` qua props — §14.1) | `BillTable` (`components/inventory/BillTable.tsx:57`), `BalancesTable` (`BalancesTable.tsx:14`), `TemplateTable` (`TemplateTable.tsx:24`), `StackedBarChart` (`StackedBarChart.tsx:26`) | `packages/ui/src/patterns/` (WP-45/46/47/49) |
 | **T3 Domain** | ghép theo nghiệp vụ: `OrderStatusBadge` (5 tông màu), `ProductPicker` (gọi API tìm SP), `PosTerminal`, `BillForm`, `PermissionMatrix`, các form khách/khuyến mại | tất cả tầng trên + `@/lib/*`, `schema.d.ts`, server action | được `packages/ui` import ngược; đặt hex; tự viết lại primitive/pattern đã có | `OrderStatusBadge.tsx:16`, `PosTerminal.tsx:49`, `BillForm.tsx:69` | **ở lại** `apps/admin-web/components/**` (xem AQ4) |
 
@@ -144,9 +151,11 @@ packages/ui/
 | Khuyến nghị | **A** — đúng quy mô một app, một gói, một người dùng (monorepo nội bộ) | Dùng khi cần phát hành ngoài (không có nhu cầu) |
 | Đường lùi | Chuyển sang B: thêm `build` + `exports` trỏ `dist`, giữ nguyên `src` — **không đổi API công khai**, chỉ đổi `package.json` | — |
 
-**Bắt buộc kèm A:** `apps/admin-web/next.config.ts:3-20` thêm `transpilePackages: ["@ecommerce/ui"]`, và `apps/admin-web/Dockerfile:27-36`
-thêm `COPY packages/ui/package.json packages/ui/package.json` (tầng cache) + `COPY packages/ui packages/ui` (mã nguồn) — thiếu bước này
-job `docker-build` đỏ vì `pnpm install --frozen-lockfile` không thấy gói. `.dockerignore:12` đã loại `**/node_modules` nên không cần sửa.
+**Bắt buộc kèm A — đã áp dụng (đo N176):** `apps/admin-web/next.config.ts:11` đã có `transpilePackages: ["@ecommerce/ui"]`, và
+`apps/admin-web/Dockerfile:29` đã có `COPY packages/ui/package.json packages/ui/package.json` (tầng cache) + `:37`
+`COPY packages/ui packages/ui` (mã nguồn) — thiếu bước này job `docker-build` đỏ vì `pnpm install --frozen-lockfile` không thấy gói.
+`.dockerignore:12` đã loại `**/node_modules` nên không cần sửa. (Số dòng gốc `next.config.ts:3-20`/`Dockerfile:27-36` là mốc 28/11;
+tệp đã dài thêm, `file:dòng` đúng nay là `:11`, `:29`, `:37`.)
 
 ### 4.3 Exports map và peer deps
 
@@ -221,22 +230,36 @@ khác nhau **có chủ đích**: app test logic thuần, gói test tương tác 
 - **State danh sách (tab/trang/sort/bộ lọc) không lọt vào gói**: URL thuộc app, pattern là controlled component — chi tiết §13.1.
 - App layout hiện `force-dynamic` (`app/[business]/layout.tsx:9`) ⇒ slot shell render server-safe, không thêm JS client ngoài `Sidebar`.
 
-### 5.3 Luật ESLint (dự kiến WP-51, dựng nền ở `U41-2`)
+### 5.3 Luật ESLint (đã dựng ở `U41-2`; chốt **mức lỗi** ở `U51-2` — chi tiết §18.2)
 
-| Luật | Kiểm cái gì | Giai đoạn |
-|---|---|---|
-| `no-restricted-imports` | cấm `@ecommerce/ui/src/*`, cấm `@/` từ `packages/ui`, cấm `@ecommerce/api-client` trong gói | `U41-2` (mức cảnh báo) → `WP-51` (mức lỗi) |
-| `jsx-a11y` | nhãn form, `role`, `alt` | `U41-2` |
-| `react-hooks` | dependency array | `U41-2` |
-| cấm hex/rgb trong component | chỉ cho trong `src/tokens/*.css` | `WP-51` |
-| `next/no-html-link-for-pages`… | theo preset Next | `U41-2` |
+| Luật | Kiểm cái gì | Hiện tại (N176) | Đích `U51-2` |
+|---|---|---|---|
+| `no-restricted-imports` | cấm `@ecommerce/ui/src/*`; gói cấm `@/`, `@ecommerce/api-client`, `next-intl` | app `warn`; gói `error` (0 vi phạm) | app **`error`** (0 vi phạm) |
+| `jsx-a11y` | nhãn form, `role`, `alt` | `warn` | giữ `warn` (nợ a11y chưa đóng — §18.2) |
+| `react-hooks` | dependency array | `warn` | giữ `warn` |
+| cấm `<button>/<input>/<select>` thô | JSX thô trong `apps/admin-web/app|components` | chưa có | **`error`** + miễn trừ §18.2 |
+| cấm hex/rgb/hsl literal | chỉ cho trong `src/tokens/*.css`; `style` chỉ `var(--…)` | chưa có | **`error`** |
+| `next/no-html-link-for-pages`… | preset Next | `warn`/`off` | theo preset |
 
-⚠️ **Hiện trạng:** `apps/admin-web/package.json:5-12` **không có** script `lint`, nên `pnpm --filter @ecommerce/admin-web lint`
-(gốc `package.json:7`) đỏ ngay hôm nay. `U41-2` phải thêm `lint` + ESLint flat config cho **cả** `apps/admin-web` và `packages/ui`.
-**Trước khi có ESLint** (`WP-41…50`), kiểm tạm bằng: `pnpm typecheck` + `grep -R "@ecommerce/ui/src/" apps packages` (0 kết quả) +
-`grep -REn "#[0-9a-fA-F]{3,8}" packages/ui/src --include=*.tsx --include=*.css` rồi **loại trừ** `src/tokens/` (kỳ vọng 0 dòng). Ba lệnh này ghi vào testplan của từng WP.
-**Hiệu chuẩn lệnh hex (đã đo 28/11/2026):** trên `apps/admin-web/components` mẫu **không** dấu cách sau hex (`#[0-9a-fA-F]{3,8}`) ra **26 dòng** hex thật;
-mẫu có dấu cách (`…#[0-9a-fA-F]{3,8} …`) ra **0 dòng** ⇒ lệnh có dấu cách là **no-op**, không dùng. Cách kiểm: chạy đúng hai lệnh trên cùng thư mục và so số dòng.
+**Hiện trạng (đo N176):** `apps/admin-web/package.json:11` = `eslint .` (không `--max-warnings`); `packages/ui/package.json:18` =
+`eslint src --max-warnings=0`. `apps/admin-web/eslint.config.mjs:20-32` có `toWarn()` hạ **mọi** luật về `warn`, áp ở `:85` ⇒
+admin-web **0 error / 9 460 warn** (đo N174). `packages/ui/eslint.config.mjs:41-63` đã đặt `no-restricted-imports` mức `error`.
+**Không** nâng toàn bộ `toWarn` lên `error` ở `U51-2` (9 460 cảnh báo a11y/hooks sẽ thành đỏ); chỉ nâng các luật mới ở §18.2.
+
+**Đếm vi phạm hiện tại (đo 03/12/2026 bằng `rg` — shell vai `arch` chỉ đọc, không chạy `eslint`):**
+- `<button>` **10** · `<input>` **13** (7 `type="hidden"`, 2 `type="checkbox"`, 4 còn lại) · `<select>` **23** (JSX thật; thêm 1 dòng
+  chú thích `.ui-input` ở `components/order/OrderFilterForm.tsx:17`). Tổng **46** JSX thô / **19** tệp.
+- hex literal: **4** dòng, đều ở `components/inventory/Badges.tsx:38,40,65,66`.
+- deep import `@ecommerce/ui/src`: **0** (cả `apps` và `packages`).
+
+Lệnh đếm (dùng lại ở `U51-2` + testplan):
+```
+rg -o '<button|<input|<select' apps/admin-web/app apps/admin-web/components --glob '*.tsx' --glob '!**/*.test.*' | wc -l
+rg -n '#[0-9a-fA-F]{3,8}' apps/admin-web/app apps/admin-web/components --glob '*.tsx' | wc -l
+rg -n '@ecommerce/ui/src' apps packages --glob '!node_modules/**' | wc -l
+```
+Hex trên `components` ngày 28/11 ra **26** dòng, nay còn **4** — hex đã được thay dần ở `WP-42…50`. Mẫu có dấu cách
+(`…#[0-9a-fA-F]{3,8} …`) vẫn là **no-op** (0 dòng), không dùng.
 
 ---
 
@@ -457,6 +480,9 @@ Nguồn: `app/layout.tsx:24-39` · `lib/theme.ts:14-19` · `middleware.ts:8-32` 
   `redirect` ⇒ **27 route chụp được** ([00-kiem-ke.md](00-kiem-ke.md) §2.1, §2.4).
 - **Đề xuất:** ảnh chuẩn = **27** (chụp được), ghi chú chênh 37 là số **kế hoạch** (gồm route chưa dựng). Đây chính là `UI-41-Q1`
   của `ux`; `decider` xác nhận ở AQ1 §12. Không sửa số trong bảng phiên.
+- **Xác nhận N176 (03/12/2026):** `find apps/admin-web/app -name page.tsx | wc -l` = **28**; bộ
+  `apps/admin-web/e2e/visual/__screenshots__/` có **27** ảnh route đánh số `02`–`28`, thêm `en-02`/`en-03` và các ảnh story
+  (tổng 236 PNG — không phải 236 route). Chênh 37 là số **kế hoạch** ([00-kiem-ke.md](00-kiem-ke.md) §2.4 dòng "Route | 37 | **28**").
 - **Ai được cập nhật ảnh:** chỉ ảnh nằm trong mục "Danh sách ảnh dự kiến đổi" của đặc tả WP đang chạy (`ui-pipeline` §3.1). Ngoài danh
   sách ⇒ **đỏ**, dừng, báo ORCH. `ds`/`fe` **không** bao giờ commit ảnh chuẩn.
 - WP-41: `expectedSnapshotChanges` = **[]** (`00-kiem-ke.md` §7) — `U41-3` chỉ **tạo** bộ ảnh nền từ giao diện hiện tại.
@@ -474,7 +500,8 @@ Nguồn: `app/layout.tsx:24-39` · `lib/theme.ts:14-19` · `middleware.ts:8-32` 
 **Cách đo (2 mức, đều phải ghi rõ nguồn số):**
 
 1. **Mức cổng (rẻ):** `pnpm --filter @ecommerce/admin-web build` (CI đã chạy ở `.github/workflows/ci.yml:126-135`) in bảng route
-   kèm `Size`/`First Load JS`. Script `tools/kiem-ngan-sach-bundle.ps1` **do `ops` tạo ở `U45-4`** (vùng ghi `ops`; hiện **chưa có**) đọc output đã lưu,
+   kèm `Size`/`First Load JS`. Script `tools/kiem-ngan-sach-bundle.ps1` **do `ops` tạo ở `U45-4`** (vùng ghi `ops`; **đã có**,
+   `D-361`, đo N176 = 21 981 B) đọc output đã lưu,
    đối chiếu danh sách route trang danh sách (product/item, inventory/bill, order/manage, customer/list, pos/bill/list, promotion, notifications/*) với ngưỡng.
    ⚠️ Cổng link `tools/kiem-link-tai-lieu.ps1:142` **chỉ đối chiếu đường dẫn `.md`** ⇒ tệp `.ps1` **không** được cổng tài liệu bảo vệ; tên tệp phải khớp hàng `U45-4`.
    ⚠️ Phải xác nhận **một lần** đơn vị Next in ra là KB đã gzip và ghi vào testplan — nếu không, ngưỡng 200 KB vô nghĩa.
@@ -504,12 +531,26 @@ kiểm `First Load JS` sau mỗi WP chuyển màn (`WP-47` trở đi) — đây 
 
 | Lớp cũ | Hiện tại | Token đích | Thay bằng | WP xoá lớp cũ |
 |---|---|---|---|---|
-| `.nh-btn` | `height:36px`, `padding:0 14px`, `radius 8px`, viền `--border` (`app/globals.css:45-61`) | `--control-h`, `--radius`, `--border`, `--bg-surface`, `--text` | `Button` (variant `outline`/`ghost`, 3 cỡ 36/32/30 theo số đo đang có) | WP-51 |
-| `.nh-btn-primary` | nền `--success` `#059669` (`:63-67`) | `--action-primary`/`--action-primary-hover` | `Button variant="primary"` — **vẫn xanh lá** (nghịch lý `01` §2.1) | WP-51 |
-| `.nh-input` | `height:36px`, focus ring `0 0 0 3px rgb(12 131 255/.12)` (`:73-88`) | `--control-h`, `--focus-ring`, `--border` | `Input` (+ trạng thái `disabled`/lỗi — hiện **thiếu**, M-21) | WP-51 |
-| `.nh-table` | header 36px/600, ô 14px, `padding:8px 20px`, `height:52px` (`:91-115`) | `--table-header-h`, `--cell-py`, `--cell-px`, `--row-h` | `Table` (T1) + `DataTable` (T2) | WP-51 |
-| `.nh-card` | nền trắng, viền 1px, radius 8 (`:118-122`) | `--bg-surface`, `--border`, `--radius` | `Card` | WP-51 |
-| `.tabular` | `font-variant-numeric: tabular-nums` (`:124-126`) | utility Tailwind `tabular-nums` | giữ nguyên (không phải design token) | — |
+| `.nh-btn` | `height:36px`, `padding:0 14px`, `radius 8px`, viền `--border`, nền `--surface` (`app/globals.css:25-51`) | `--control-h`, `--radius`, `--border`, `--surface`, `--text` | `Button variant="secondary"` (padding 12px — §18.3) | WP-51 |
+| `.nh-btn-primary` | nền `--action-primary` **#047857** (`app/globals.css:43-51`; `packages/ui/src/tokens/tokens.css:44`, `D-356`) | `--action-primary`/`--action-primary-hover` | `Button variant="primary"` — xanh lá **đậm** theo `D-356` | WP-51 |
+| `.nh-input` | `height:36px`, padding `0 10px`, viền `--border`, focus `0 0 0 3px rgb(12 131 255/.12)` (`app/globals.css:54-69`) | `--control-h`, `--focus-ring`, `--border` | `Input` (padding 12px, viền `--border-strong` — §18.3) | WP-51 |
+| `.nh-table` | header 36px/600, ô 14px, `padding:8px 20px`, `height:52px` (`app/globals.css:71-95`) | `--table-header-h`, `--cell-py`, `--cell-px`, `--row-h` | `Table` (T1) + `DataTable` (T2) | WP-51 |
+| `.nh-card` | nền `--bg-surface`, viền 1px, radius 8, **không padding/bóng** (`app/globals.css:98-102`) | `--bg-surface`, `--border`, `--radius` | `Card` (padding 16px + `--shadow-sm` — §18.3) | WP-51 |
+| `.tabular` | `font-variant-numeric: tabular-nums` (`app/globals.css:104-106`) | utility Tailwind `tabular-nums` | giữ nguyên (không phải design token) | — |
+
+**Kiểm kê N176 (đo 03/12/2026) — còn bao nhiêu `.nh-*`:** **39** tham chiếu lớp trong **19** tệp `app|components`
+(ngoài `globals.css`; không tính test/e2e):
+
+| Lớp | Tham chiếu (app) | Tệp | Ghi chú |
+|---|---|---|---|
+| `.nh-btn` / `.nh-btn-primary` | **18** (5 primary) | 12 | nhiều chỗ là `<Link className="nh-btn">` ⇒ `Button asChild` hoặc `buttonVariants` |
+| `.nh-input` | **13** | 6 | cả `<input>` lẫn `<select>` native (dùng `className`) |
+| `.nh-card` | **8** | 6 | **bị giữ bởi selector**: `e2e/tests/04-ban-le.spec.ts:41` dùng `div.nh-card`; `test/ui50-pos.test.ts:238` assert còn `nh-card` |
+| `.nh-table` | **0** | 0 | CSS còn (`globals.css:71-95`) nhưng **không** còn chỗ dùng ⇒ xoá an toàn (ngoài 2 comment ở `e2e/visual/specs/01-tinh.spec.ts:71,215`) |
+
+Định nghĩa CSS (đo N176): `app/globals.css:25-51` (btn) · `:54-69` (input) · `:71-95` (table) · `:98-102` (card) ·
+`:104-106` (tabular). Lưu ý `:118-122` là rule trong `@media print` (**không** phải `.nh-card`). Hướng xoá + miễn trừ:
+§18.3. **`.nh-card` không thể xoá ở `U51-2`** khi chưa xử lý selector — xem `UI-51-AQ1` (§18.8).
 
 ### 9.3 Bảng giai đoạn
 
@@ -542,20 +583,29 @@ Nguyên tắc: mỗi WP chỉ đổi **lớp trình bày**; màn chưa tới lư
 > (`next-intl 4.16.2` · `dayjs 1.11.23`). Bản ghim **đã có ở `D-329`** — `decider` ở `U43-1` chỉ **xác nhận/thu hẹp** (vd hoãn `dayjs`
 > — AQ3) và ghi `D-xx` cho các câu **khác** (Q1 dấu tiền, Q3/AQ4 ngày `en`, AQ1 format, AQ2 metadata), **không** ghim lại 2 gói.
 > Số đo `npm view` N129 do ORCH cung cấp; shell vai `arch` bị hook chặn `npm view`.
+>
+> **Cập nhật N176 (WP-51, đo 03/12/2026):** §10.1 sửa `file:dòng` theo `apps/admin-web/package.json` hiện tại (tệp dài thêm):
+> `@phosphor-icons` `:18`, `next` `:19`, `next-auth` `:20`, `next-intl` `:21`, `react` `:22`, `react-dom` `:23`. Sửa câu
+> "`next-auth` beta **trôi**" — thực tế đã **ghim chính xác** `5.0.0-beta.32` (không dấu `^`). §10.2 là **số đo 28/11/2026**:
+> nhiều gói "chưa cài" nay **đã cài** (`packages/ui/package.json`: `radix-ui 1.8.1`, `class-variance-authority`, `clsx`,
+> `tailwind-merge`, `@tanstack/react-table 9.3.1`, `@tanstack/react-virtual`, `react-hook-form`, `zod`, `@hookform/resolvers`,
+> `cmdk`, `sonner`, `react-day-picker`, Storybook, Testing Library, `jsdom`, `jest-axe`; `apps/admin-web`: `next-intl 4.16.2`) —
+> đọc cột "Đã có?" là **lịch sử**. Vẫn **chưa cài**: `@tanstack/react-query`, `nuqs`, `dayjs`. Bảng gói + chênh lệch `04` §1:
+> `docs/inbox/UI-51-de-xuat-04` (N176).
 
-### 10.1 Gói đang cài (đo được) — phải chuyển sang ghim chính xác ở `U41-2`
+### 10.1 Gói đang cài (đo được) — đo N176: `apps/admin-web` còn dải `^`, `packages/ui` peer ghim chính xác
 
 | Gói | Bản ghim đề xuất | Đang khai trong `package.json` | Dùng cho | Tầng | Đã có? | Gzip ước tính | Đường lùi |
 |---|---|---|---|---|---|---|---|
-| `next` | `15.5.28` | `^15.5.0` (`apps/admin-web/package.json:16`) | framework, App Router, RSC | nền | có | không tính (server) | revert `next.config.ts` + lockfile |
-| `react` | `19.3.1` | `^19.0.0` (`:18`) | runtime UI | nền | có | ~2–3 KB | cùng lockfile |
-| `react-dom` | `19.3.1` | `^19.0.0` (`:19`) | render client | nền | có | ~45 KB (client, ước lượng thô) | cùng lockfile |
-| `next-auth` | **`5.0.0-beta.32`** | **`beta`** (`:17`) — **trôi**, vi phạm "ghim chính xác" | OIDC/OpenIddict, BFF token | nền | có | 0 (chỉ server) | hạ về bản cũ hơn 1 minor; **ngoại lệ beta có `D-xx`** |
-| `@phosphor-icons/react` | `2.1.10` | `^2.1.7` (`:15`) | icon (giống Nhanh) | T1 | có | ~1–3 KB mỗi icon dùng (tree-shake) | bỏ icon ⇒ chữ; không thêm `lucide` |
-| `tailwindcss` / `@tailwindcss/postcss` | `4.3.3` | `^4.1.0` | utility + `@source` | T0/build | có | 0 JS; CSS đầu ra ước lượng 20–35 KB | giữ v4; không về v3 (v4 đã dùng) |
-| `typescript` | `5.9.3` | `^5.7.3` | type | dev | có | 0 | — |
-| `vitest` | `3.2.7` | `^3.2.7` | test đơn vị | dev | có | 0 | — |
-| `@playwright/test` | `1.64.1` | `^1.64.1` | E2E + so ảnh | dev | có | 0 | — |
+| `next` | `15.5.28` | `^15.5.0` (`apps/admin-web/package.json:19`); peer gói `15.5.28` (`packages/ui/package.json:63`) | framework, App Router, RSC | nền | có | không tính (server) | revert `next.config.ts` + lockfile |
+| `react` | `19.3.1` | `^19.0.0` (`:22`); peer gói `19.3.1` (`packages/ui/package.json:64`) | runtime UI | nền | có | ~2–3 KB | cùng lockfile |
+| `react-dom` | `19.3.1` | `^19.0.0` (`:23`); peer gói `19.3.1` (`packages/ui/package.json:65`) | render client | nền | có | ~45 KB (client, ước lượng thô) | cùng lockfile |
+| `next-auth` | **`5.0.0-beta.32`** | `5.0.0-beta.32` (`:20`) — **ghim chính xác** (không dấu `^`); vẫn là **beta** | OIDC/OpenIddict, BFF token | nền | có | 0 (chỉ server) | hạ về bản cũ hơn 1 minor; **ngoại lệ beta có `D-xx`** |
+| `@phosphor-icons/react` | `2.1.10` | `^2.1.7` (`:18`) | icon (giống Nhanh) | T1 | có | ~1–3 KB mỗi icon dùng (tree-shake) | bỏ icon ⇒ chữ; không thêm `lucide` |
+| `tailwindcss` / `@tailwindcss/postcss` | `4.3.3` | `^4.1.0` (`:36` / `:29`) | utility + `@source` | T0/build | có | 0 JS; CSS đầu ra ước lượng 20–35 KB | giữ v4; không về v3 (v4 đã dùng) |
+| `typescript` | `5.9.3` | `^5.7.3` (`:37`) | type | dev | có | 0 | — |
+| `vitest` | `3.2.7` | `^3.2.7` (`:39`) | test đơn vị | dev | có | 0 | — |
+| `@playwright/test` | `1.64.1` | `^1.64.1` (`:28`) | E2E + so ảnh | dev | có | 0 | — |
 
 ### 10.2 Gói mới đề xuất (chưa cài) — `decider` chốt
 
@@ -570,7 +620,7 @@ Nguyên tắc: mỗi WP chỉ đổi **lớp trình bày**; màn chưa tới lư
 | `@tanstack/react-virtual` | **`3.14.28`** — đã ghi ở `D-329`; cài ở `U45-2`; **nạp động** (§13.5) | ảo hoá ≥ 200 dòng (60 fps) | T2 | chưa | ~4–6 KB (ước lượng `D-329`) | import tĩnh / ngưỡng trang 50 dòng như hiện tại |
 | `@tanstack/react-query` | **đề xuất HOÃN** (xem AQ6) | cache phía client, invalidate | T2/domain | chưa | ~13 KB (ước lượng) | không thêm = 0 KB |
 | `nuqs` | **`2.10.3`** (đề xuất) — `D-329` ghi "**chờ `U45-1`**"; `decider` chốt bằng `D-xx` của `U45-1`; nếu chốt, **cài ở `WP-47`** (§13.7) | state lọc/tab/page trên URL | T2 (app dùng) | chưa | ~6 KB (ước lượng) | `searchParams` + `<form method=get>` như hiện tại |
-| `next-intl` | **`4.16.2`** — đã ghi ở `D-329` (đo 28/11/2026); N129 đo lại khớp; peer `next ^12–^16` + `react ^19` khớp `next 15.5.28` / `react 19.3.1` (§10.1) | i18n `vi`/`en`, **không** tiền tố URL (cookie `NEXT_LOCALE`, §6.4) | nền | chưa cài (`apps/admin-web/package.json:14-22` không có) | ~12 KB (client ~4 KB, `D-329`) | gỡ provider + `i18n/request.ts` + wrapper `next.config.ts`, quay lại chuỗi hằng (như hiện tại) |
+| `next-intl` | **`4.16.2`** — đã ghi ở `D-329` (đo 28/11/2026); N129 đo lại khớp; peer `next ^12–^16` + `react ^19` khớp `next 15.5.28` / `react 19.3.1` (§10.1) | i18n `vi`/`en`, **không** tiền tố URL (cookie `NEXT_LOCALE`, §6.4) | nền | **đã cài** `4.16.2` (`apps/admin-web/package.json:21`; đo N176) | ~12 KB (client ~4 KB, `D-329`) | gỡ provider + `i18n/request.ts` + wrapper `next.config.ts`, quay lại chuỗi hằng (như hiện tại) |
 | `dayjs` | **`1.11.23`** — đã ghi ở `D-329`; N129 đo lại: unpacked **~666 KB** | tính khoảng ngày/giờ phía client | lib | chưa cài | gzip runtime ~3 KB + locale ~1 KB | `Intl`/`Date` như hiện tại; **chưa cần ở WP-43** (0 bên dùng — mọi hiển thị qua `Intl`) ⇒ `decider` quyết hoãn (UI-43-AQ3; `D-347` AQ3=(a): hoãn ở WP-43) |
 | `react-hook-form` | **`7.92.0`** — đã ghi ở `D-329`; cài ở `U46-2` (`packages/ui/package.json`) | form headless (`Form`/`FormItem`), `useController` gắn lỗi field | T2 | chưa | ~9–12 KB (`D-329`, ước lượng) | `useState` + controlled như hiện trạng (§14.2) |
 | `zod` | **`4.6.7`** — đã ghi ở `D-329`; khai ở `packages/ui/package.json` (`U46-2`); **schema nghiệp vụ ở app** `lib/schemas/**` (§14.1) | schema dùng chung client + server action (validate hai lần, cùng **một** tệp) | lib | chưa | ~13–15 KB (`D-329`, ước lượng) | validate tay từng form |
@@ -1696,4 +1746,185 @@ từng commit (hook → khối) đưa về monolith; ảnh không cần sinh l�
 Mục này **không** sửa [10-pos.md](10-pos.md) — `arch` chỉ báo. `UI-50-Q2` **đã chốt** `D-388` (a): giữ shell, POS lấp đầy `main`;
 `UI-50-Q1` chốt `D-387`; Q3/Q4/Q5 chốt `D-389`/`D-390`/`D-391`. Các mục lệch §17.7 đã đánh dấu trạng thái đóng theo docrev vòng 1
 + các `D-387…D-391`.
+
+---
+
+## §18. Quản trị UI — `WP-51` (bổ sung N176)
+
+> **Phạm vi.** `WP-51` là hàng cuối chuỗi `ui-1`: bật luật ESLint **mức lỗi**, gỡ lớp tương thích `.nh-*`, audit toàn bộ, viết
+> tài liệu đóng góp, và chuẩn bị bản vá CI cho **người** áp. Mục này chốt phần `arch` phải quyết để `ds` (`U51-2`),
+> `qa`/`a11y`/`rev` (`U51-3`), `ops` + ORCH (`U51-4`) và người (`U51-n`) không quyết lại: **ranh giới luật, thứ tự bật để
+> `pnpm lint` xanh, kiểm kê `.nh-*`, miễn trừ hợp lệ, audit, bản vá CI, rủi ro/đường lùi**. **Không** lặp đặc tả thị giác,
+> **không** đổi số đo/ảnh/BR, **không** viết code. Dẫn chứng đo 03/12/2026 trên nhánh `feat/ui-wp51-quan-tri` (cắt từ
+> `origin/tich-hop/ui`, cây sạch tại `2bc865b`). Phiên N176: **0 tệp code đổi**. Hàng liên quan:
+> [bang-phien-ui-1.md](../agents/bang-phien-ui-1.md) dòng `U51-1…U51-n`.
+
+### 18.1 Đầu vào đo được & phân vai
+
+| Hạng mục | Số đo N176 | Nguồn / lệnh |
+|---|---|---|
+| Route trang | **28** `page.tsx` (27 chụp được sau `app/page.tsx` chỉ `redirect`) | `find apps/admin-web/app -name page.tsx` → 28; §7.3 |
+| Ảnh route | **27** PNG đánh số `02`–`28` (+ `en-02`/`en-03`, ảnh story) | `apps/admin-web/e2e/visual/__screenshots__` |
+| Lint admin-web | **0 error / 9 460 warning** | N174 handover; `apps/admin-web/eslint.config.mjs:20-32,85` |
+| Lint gói `@ecommerce/ui` | **0** (đã `--max-warnings=0`) | `packages/ui/package.json:18` |
+| `.nh-*` trong app code | **39** tham chiếu / **19** tệp | §9.2 |
+| hex literal trong app code | **4** dòng | `components/inventory/Badges.tsx:38,40,65,66` |
+| deep import `@ecommerce/ui/src` | **0** | `rg -n '@ecommerce/ui/src' apps packages` |
+| Primitive / pattern trong gói | 36 primitive · 43 pattern | `ls packages/ui/src/primitives`, `ls packages/ui/src/patterns` |
+
+**Phân vai (không chồng vùng ghi):** `ds` = `U51-2` (ESLint + gỡ `.nh-*` + báo cáo bundle) · `qa`/`a11y`/`rev` = `U51-3`
+(audit, axe, so ảnh, E2E, review) · `ops` + ORCH = `U51-4` (bản vá CI + `-DayDu` + `07` §13) · **người** = `U51-n` (áp CI,
+sửa [04](../nhanh/04-web-admin-nextjs.md) §1 theo `docs/inbox/UI-51-de-xuat-04`, ký biên bản, merge `tich-hop/ui` → `main`).
+Tài liệu đóng góp ở `docs/ui/` (tệp README: cách thêm component, checklist review UI) do vai **`ux`** viết song song ở `U51-1`;
+mục này chỉ **tham chiếu**, không chép.
+
+### 18.2 ESLint mức lỗi — `U51-2`
+
+**Hiện trạng (đo).** `apps/admin-web/eslint.config.mjs` gom mọi luật vào `allRules` rồi `toWarn(allRules)` ở `:85`; `toWarn`
+(`:20-32`) đổi mọi mức về `warn` (trừ `off`), comment ghi "nâng `error` ở `WP-51`". `pnpm lint` = `eslint .`
+(`apps/admin-web/package.json:11`), **không** `--max-warnings` ⇒ hiện `exit 0` dù 9 460 cảnh báo. `packages/ui` đã ở mức
+`error` (`packages/ui/eslint.config.mjs:41-63`) và `--max-warnings=0` (`package.json:18`).
+
+**Luật chốt cho `U51-2`:**
+
+| # | Luật | Phạm vi | Mức đích | Miễn trừ (bắt buộc nêu) | Vi phạm hiện tại |
+|---|---|---|---|---|---|
+| L1 | cấm `<button>` thô | `apps/admin-web/app/**`, `components/**` | `error` | không | **10** |
+| L2 | cấm `<input>` thô | như trên | `error` | `type="hidden"` (plumbing form GET/server action); native `type="checkbox"` trong `<form method="get">` | **13** (7 hidden, 2 checkbox) |
+| L3 | cấm `<select>` thô | như trên | `error` | `<select>` **trong `<form method="get">`** (giữ lọc không-JS); select controlled ngoài GET ⇒ `Select` primitive | **23** |
+| L4 | cấm màu literal `#hex`/`rgb(`/`rgba(`/`hsl(` | `apps/admin-web/app/**`, `components/**` | `error` | `className`/`style` dùng `var(--…)` **được phép** (không phải màu literal) | **4** |
+| L5 | `no-restricted-imports` deep import `@ecommerce/ui/src/**` | app + gói | app nâng `warn` → `error` | không | **0** |
+| L6 | `no-restricted-imports` gói (`@/`, api-client, next-intl, deep) | `packages/ui` | giữ `error` | — | **0** |
+
+**Vì sao miễn trừ L2/L3:** các filter form đang là `<form method="get">` với `name` + `defaultValue` (ví dụ
+`components/inventory/StockBalancesView.tsx:140` `name="warehouseId"`, `components/order/OrderFilterForm.tsx:64` `name="type"`).
+`Input` primitive là `<input>` thuần (server-render được, giữ `name`/`type`) nên **thay được** input GET; nhưng `Select` primitive
+là Radix (client) nên **không** giữ được lọc no-JS ⇒ native `<select className="ui-input">` được miễn trừ (**đã chốt (a) — `D-400`**). Select controlled cần
+đổi sang `Select` (**7**): `components/inventory/BillForm.tsx:391,418,431` + `components/pos/terminal/PaymentPanel.tsx:292` +
+`components/notification/TemplateTable.tsx:190,206,222` (3 vị trí sau là `value`+`onChange`, không có `<form>` bao ngoài).
+
+**Thứ tự bật để `pnpm lint` vẫn xanh (bắt buộc, mỗi bước 1 commit):**
+1. Thêm L1–L5 ở mức **`warn`** + đếm **vi phạm ESLint** (không đếm raw) để đối chiếu bảng trên. `pnpm lint` vẫn `0 error`.
+2. Sửa hex `Badges.tsx:38,40,65,66` → `var(--success-soft)`/`var(--danger-soft)`/`var(--warning-soft)`; thay `<button>` (10) bằng
+   `Button`/`IconButton`; thay `<input>` cần đổi (4 input thường + 1 checkbox ngoài GET) bằng `Input`/`Checkbox`; thay **7** select
+   controlled bằng `Select`.
+3. **Chỉ khi số vi phạm ESLint của L1–L5 = 0** (miễn trừ đã mã hoá trong cấu hình): nâng L1–L5 lên **`error`**. `pnpm lint` phải `0 error`.
+4. Chạy visual **không** `--update`. **Không** giả định "0 ảnh": hình học `.nh-*` ≠ primitive (§18.3) ⇒ chỉ 0 ảnh **khi đã bù class**
+   (phương án (i)); nếu chọn (ii) thì ảnh đổi nằm trong danh sách `U51-3` + `D-xx`. **Đã chốt (i) — `D-401`.** E2E 8 luồng xanh.
+5. **Không** nâng `jsx-a11y`/`react-hooks` (9 460 cảnh báo) lên `error` ở WP này — nợ a11y để đợt sau (`UI-51-AQ2`). **Đã chốt (a) — `D-398`.**
+
+**Số raw kỳ vọng sau bước 2 (đây là miễn trừ hợp lệ, KHÔNG phải vi phạm):** `<button>` **0** · hex **0** · `<input>` **8**
+(7 `type="hidden"` + 1 checkbox trong GET) · `<select>` **16** trong `<form method="get">` (23 − 7 controlled đã đổi). Cổng đúng là
+**số vi phạm ESLint = 0**, không phải `rg` raw = 0.
+
+**Điều kiện xanh (đo bằng lệnh):**
+```
+pnpm --filter @ecommerce/admin-web exec eslint . -f json   # L1–L5: 0 vi phạm (miễn trừ đã mã hoá)
+rg -o '<button' apps/admin-web/app apps/admin-web/components --glob '*.tsx' --glob '!**/*.test.*' | wc -l     # 0 (không miễn trừ)
+rg -n '#[0-9a-fA-F]{3,8}' apps/admin-web/app apps/admin-web/components --glob '*.tsx' | wc -l                # 0
+pnpm --filter @ecommerce/admin-web lint   # exit 0, 0 error
+pnpm --filter @ecommerce/ui lint          # exit 0 (max-warnings=0)
+```
+**Đường lùi:** luật là cấu hình, không chạm DB/API; `git revert` commit ESLint đưa về `warn`. Gỡ `.nh-*` lùi bằng
+`git revert` commit tương ứng (§18.3).
+
+### 18.3 Gỡ `.nh-*` — `U51-2` (`.nh-card` có thể tới `U51-3` theo `AQ1(a)`/`D-397`)
+
+Kiểm kê đầy đủ ở §9.2 (39 ref / 19 tệp). Ánh xạ + **hình học thực tế** (đo N176 — `.nh-*` **không** cùng số đo với primitive):
+
+| Lớp | Thay bằng | Hình học thực tế (N176) | Ghi chú |
+|---|---|---|---|
+| `.nh-btn` / `.nh-btn-primary` | `Button` (`variant="secondary"`/`"primary"`, `size="md"`); `<Link className="nh-btn">` ⇒ `Button asChild` + `Link` | `.nh-btn` padding `0 14px`, nền `--surface` ⇒ khớp **`Button secondary`** (không phải `outline`); `Button` md padding `0 var(--space-3)` = **12px** | 18 ref / 12 tệp; nhiều là link |
+| `.nh-input` | `Input` (giữ `type`/`name`); `<select className="nh-input">` controlled ⇒ `Select` | `.nh-input` padding `0 10px`, viền `--border`; `Input` padding **12px**, viền `--border-strong` ⇒ lệch hình học | 13 ref / **6** tệp |
+| `.nh-card` | `Card` | `.nh-card` **không** padding/bóng; `Card` padding `--space-4` (16px) + `--shadow-sm`. Token nền/viền hai bên **bằng nhau** (`--surface`/`--border` ≡ `--surface-card`/`--border-card`) ⇒ khác **hình học**, không khác token | 8 ref / 6 tệp; **bị giữ bởi selector** |
+| `.nh-table` | `Table`/`DataTable` (đã dùng) | — | **0 ref**; xoá CSS `globals.css:71-95` an toàn |
+| `.tabular` | giữ (utility `tabular-nums`) | — | không phải design token |
+
+**Ràng buộc selector (quan trọng):** `e2e/tests/04-ban-le.spec.ts:41` dùng `div.nh-card` để tìm ca POS; `test/ui50-pos.test.ts:230-241`
+assert chuỗi `nh-card` còn trong `components/pos`. Vì `arch` **không** sửa `e2e/**`/`test/**` (vùng `qa`), `U51-2` **không thể**
+xoá `.nh-card` khỏi `components/pos` khi chưa có bước của `qa`. Phương án: **(a)** giữ `.nh-card` như alias tương thích trên đúng
+các container POS ở `U51-2` (chỉ xoá `.nh-btn/.nh-input/.nh-table`), `qa` migrate `div.nh-card` → `data-testid`/`.ui-card` ở
+`U51-3` rồi mới xoá **toàn bộ** `.nh-card`; **(b)** giữ tới `U51-n`. Khuyến nghị **(a)** — `UI-51-AQ1` (§18.8). **Đã chốt (a) — `D-397`.**
+
+**Điều kiện 0 pixel — chỉ đạt khi đã bù hình học.** Vì số đo lệch (bảng trên), đổi class trần sẽ đổi ảnh nhiều route. Hai phương án
+(chọn một — `UI-51-AQ5` §18.8): **(i)** thêm class bù ở bước chuyển (`px-[14px]`/bỏ padding `Card`/`border` phù hợp) để giữ đúng
+pixel ⇒ visual **0 ảnh**; **(ii)** chấp nhận đổi ảnh, đưa route vào `expectedSnapshotChanges` của `U51-3` + `D-xx`. **Đã chốt (i) — `D-401`.**
+Bắt buộc `playwright test -c e2e/visual/playwright.visual.config.ts` **không** `--update` và
+`git status --porcelain apps/admin-web/e2e/visual/__screenshots__/` **rỗng** — rỗng **chỉ đúng khi** chọn (i). Không được tin
+"cùng token/số đo".
+
+### 18.4 Audit toàn bộ — `U51-3`
+
+- **Phạm vi route:** **27** route chụp được (28 `page.tsx` − 1 redirect). **37** là số **kế hoạch** Nhanh cần chuyển, không phải
+  số route đã dựng ([00-kiem-ke.md](00-kiem-ke.md) §2.4). Audit **không** được đỏ vì chênh 37/27; ghi rõ "27/37, 10 route chưa dựng".
+- **Ma trận:** 27 route × {sáng, tối} × {`vi`, `en`} × axe (0 P1); cộng Storybook (primitive/pattern) axe.
+- **Cơ chế theme tối (bắt buộc trước khi audit tối):** `app/globals.css:1-3` hiện chỉ `@import "@ecommerce/ui/tokens.css"`,
+  **chưa** nạp `theme.css` (chỉ Storybook nạp). `U51-3` phải, **sau khi** `.nh-card` đã migrate theo `AQ1(a)`/`D-397`: (1) thêm
+  `@import "@ecommerce/ui/theme.css"` vào `globals.css`; (2) flip `DARK_THEME_ENABLED` (`packages/ui/src/lib/theme.ts:17`, hiện
+  `false`). Thiếu bước này, bật cờ vẫn ra giao diện sáng ⇒ axe/ảnh tối vô nghĩa. **Ai làm:** bước nạp `theme.css` + flip cờ do
+  **`fe`** (hoặc `ds` cho `packages/ui/**`) thực hiện; `qa` chỉ audit/so ảnh — `qa` không ghi được `app/globals.css` hay
+  `packages/ui/src/lib/theme.ts` theo `.claude/scopes.json`. Không làm ở `U51-2`.
+- **Nhánh `AQ1(b)` (giữ `.nh-card` tới `U51-n`):** audit tối `U51-3` vẫn chạy được cho phần còn lại (`.nh-btn/.nh-input/.nh-table`
+  đã gỡ); `.nh-card` là **ngoại lệ ghi nợ**, không chặn audit. Nếu decider chọn khác (hoãn audit tối) thì ghi `D-xx` — mục này
+  **không** tự chốt thay decider. **Đã chốt (a) — `D-397`**; nhánh (b) chỉ còn là hồ sơ.
+- **So ảnh:** bộ 27 route + `en-*` + story; chỉ ảnh trong danh sách `expectedSnapshotChanges` của `U51-3` được rebaseline.
+- **E2E/Playwright:** 8 luồng + visual + story; `pnpm --filter @ecommerce/admin-web e2e`.
+- **Rev:** `rev` PASS P1=0; a11y PASS P1=0 (P2/P3 ghi nợ).
+- **Điều kiện xanh:** `pwsh -File tools/kiem-tat-ca.ps1 -DayDu` exit 0; axe 0 P1; E2E xanh; visual khớp baseline.
+
+### 18.5 Bản vá CI — `U51-4` (cho NGƯỜI áp)
+
+`ops` soạn tệp `docs/ops/UI-51-ci-patch` (đuôi .md) mô tả **đề xuất** thêm vào `.github/workflows/ci.yml` — **không** sửa
+`ci.yml` (vùng của ORCH/người). Nội dung tối thiểu:
+
+| Bước | Lệnh | Chặn khi |
+|---|---|---|
+| lint | `pnpm -r --if-present lint` | error > 0 (app) · warning > 0 (gói) |
+| storybook | `pnpm --filter @ecommerce/ui build-storybook` | build lỗi |
+| so ảnh | `pnpm --filter @ecommerce/admin-web exec playwright test -c e2e/visual/playwright.visual.config.ts` | ảnh lệch |
+| axe | project axe trong visual (`apps/admin-web/e2e/visual/specs/03-axe.spec.ts`) | vi phạm P1 |
+| bundle | `tools/kiem-ngan-sach-bundle.ps1` (`D-361`) + `next build` | vượt ngưỡng §8 |
+
+Hiện `ci.yml` chỉ có `cong-15-buoc`, `openapi-drift`, `e2e-playwright` (đo N176) — bản vá bổ sung các job trên. **Đường lùi:**
+người áp revert commit `ci.yml`; `ops` giữ tệp patch làm bản ghi. `U51-n` cập nhật `docs/ops/UI-51-deploy` (đuôi .md) có đường lùi
+trước khi merge `tich-hop/ui` → `main`.
+
+### 18.6 Rủi ro riêng — `R46…R52` (nối §11/§17.6)
+
+| # | Rủi ro | Dấu hiệu | Giảm thiểu | Đường lùi |
+|---|---|---|---|---|
+| R46 | Bật L1–L5 `error` khi còn vi phạm ⇒ `pnpm lint` đỏ | lint exit 1 | Bật `warn` trước, chỉ nâng `error` khi **số vi phạm ESLint = 0** (miễn trừ đã mã hoá; §18.2) | revert commit ESLint |
+| R47 | Gỡ `.nh-card` làm đỏ E2E/test qa | `04-ban-le.spec.ts:41` fail; `ui50-pos.test.ts` fail | Giữ `.nh-card` alias tới khi qa migrate (`UI-51-AQ1`) | hoàn class `.nh-card` |
+| R48 | Đổi native `<select>` trong GET form ⇒ mất lọc no-JS | form GET không đổi URL khi tắt JS | Miễn trừ L3 cho `<select>` trong `<form method="get">` | trả native `<select className="ui-input">` |
+| R49 | `.nh-card` → `Card` đổi **hình học** (padding `--space-4` 16px + `--shadow-sm`), không đổi token nền/viền ⇒ ảnh lệch | visual diff > 0.001 | Bù class hình học hoặc đưa ảnh vào danh sách `U51-3` (`UI-51-AQ5`); token nền/viền hai bên **bằng nhau** | trả `.nh-card`; không rebaseline |
+| R50 | Audit 37/27 sai kỳ vọng | testplan đỏ vì "thiếu 10 route" | Ghi rõ 27 route thật; 37 là kế hoạch ([00-kiem-ke.md](00-kiem-ke.md) §2.4) | sửa testplan |
+| R51 | Bản vá CI bị áp khi chưa xanh | job mới đỏ trên `tich-hop/ui` | Chỉ áp sau `U51-4` `-DayDu` exit 0; người áp | revert `ci.yml` |
+| R52 | `next-auth` beta vỡ khi nâng `next` (giữ từ R5) | type/runtime auth lỗi | ghim `5.0.0-beta.32`; nâng chỉ khi `D-xx` | hạ `next`/`next-auth` |
+
+**Đường lùi tổng:** chuỗi vẫn trên `tich-hop/ui` chưa vào `main`; `WP-51` chỉ đổi cấu hình + lớp trình bày, **không** migration/schema/API.
+Mỗi bước là commit riêng ⇒ revert theo bước. Không đổi `pnpm-lock.yaml` trừ khi có `D-xx` (hiện 0 gói mới).
+
+### 18.7 Điều kiện xanh tổng (máy kiểm)
+
+- `pnpm -r --if-present lint` → app `0 error`, gói `0 warning`.
+- `pnpm --filter @ecommerce/admin-web typecheck` · `test` (không giảm) · `e2e` (8 luồng).
+- `playwright test -c e2e/visual/playwright.visual.config.ts` **không** `--update`; `git status` ảnh rỗng (chỉ khi đã bù hình học — §18.3).
+- **Theme tối (trước ma trận tối):** `app/globals.css` đã `@import "@ecommerce/ui/theme.css"` + `DARK_THEME_ENABLED = true`
+  (`packages/ui/src/lib/theme.ts:17`), làm **sau** khi `.nh-card` migrate theo `AQ1(a)` — **đã chốt (a) — `D-397`**. Nếu `AQ1(b)`: vẫn
+  audit tối cho phần còn lại với `.nh-card` ghi nợ, hoặc hoãn theo `D-xx` — nhánh (b) chỉ còn là hồ sơ, không tự chốt thay decider.
+- `pwsh -File tools/kiem-tat-ca.ps1 -DayDu` exit 0.
+- `pwsh -File tools/kiem-link-tai-lieu.ps1` PASS; `npm --prefix tools run check:mermaid` 0 lỗi.
+
+### 18.8 Câu hỏi mở (chuyển `decider`/người — chi tiết ở khối JSON trả về)
+
+| # | Câu hỏi | Lựa chọn (chốt) | Khuyến nghị | Trạng thái (M2) | Cần |
+|---|---|---|---|---|---|
+| `UI-51-AQ1` | `.nh-card` bị `qa` giữ bằng selector `div.nh-card` — xoá thế nào? | (a) **giữ alias `.nh-card` ở `U51-2`, `qa` migrate selector ở `U51-3` rồi xoá**; (b) giữ tới `U51-n` | **(a)** — không phá E2E/test qa; `U51-2` vẫn xoá `.nh-btn/.nh-input/.nh-table` | **TẠM CHỐT (DEC) — `D-397`** · chốt **(a)** | DEC |
+| `UI-51-AQ2` | Có nâng `jsx-a11y`/`react-hooks` lên `error` ở `U51-2` không? | (a) **không, giữ `warn`**; (b) nâng hết | **(a)** — 9 460 cảnh báo sẽ thành đỏ; a11y là đợt riêng | **TẠM CHỐT (DEC) — `D-398`** · chốt **(a)** | DEC |
+| `UI-51-AQ3` | [04](../nhanh/04-web-admin-nextjs.md) §1 lệch thực tế (`react-query`/`nuqs`/`Recharts`/`Tiptap`/`dayjs`/`shadcn`, table v8→9, `next-auth` beta): sửa tài liệu hay cài gói? | (a) **sửa `04` theo thực tế**; (b) cài gói cho khớp | **(a)** — 0 bên dùng; cài gói là 0 bên gọi + tăng bundle | **TẠM CHỐT (DEC) — `D-399`** · chốt **(a)**; **người xác nhận ở `U51-n`** | người |
+| `UI-51-AQ4` | Native `<select>` trong `<form method="get">` có được miễn trừ L3? | (a) **có, `className="ui-input"`**; (b) cấm, đổi sang `Select` | **(a)** — giữ lọc no-JS; `Select` là Radix client | **TẠM CHỐT (DEC) — `D-400`** · chốt **(a)** | DEC |
+| `UI-51-AQ5` | `.nh-*` → primitive **lệch hình học** (padding/viền/bóng, §18.3) — xử lý ảnh ở `U51-2` thế nào? | (i) **thêm class bù giữ đúng pixel**; (ii) chấp nhận đổi ảnh, đưa route vào `U51-3` + `D-xx` | **(i)** — giữ cam kết "0 pixel" của `U51-2`; đổi ảnh là quyết định thị giác của người | **TẠM CHỐT (DEC) — `D-401`** · chốt **(i)** | DEC |
+
+Cả 5 là **TẠM CHỐT** của `decider` (`reviewBefore = release`): **chưa phải người ký — xem lại trước release** (đúng `M2`). Riêng
+`UI-51-AQ3` vẫn cần **người** xác nhận khi sửa `04` §1 ở `U51-n`; `arch` **không** tự sửa `04`.
 
