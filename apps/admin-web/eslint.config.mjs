@@ -4,6 +4,7 @@ import nextPlugin from "@next/eslint-plugin-next";
 import jsxA11y from "eslint-plugin-jsx-a11y";
 import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
+import localRules from "./eslint-rules/no-raw-ui.mjs";
 
 /** Tệp TypeScript cần parser của `typescript-eslint`. */
 const TS_FILES = ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"];
@@ -83,6 +84,20 @@ export default tseslint.config(
       "react-hooks": reactHooks,
     },
     rules: toWarn(allRules),
+  },
+  {
+    /**
+     * `U51-2` giai đoạn A (`docs/ui/01-kien-truc-ui.md` §18.2) — L1–L4 ở mức
+     * `warn` để **đếm vi phạm ESLint** (miễn trừ form GET/`type` đã mã hoá trong
+     * rule) trước khi nâng `error`. Chỉ áp `app/**` + `components/**` (`*.tsx`);
+     * KHÔNG áp `e2e/**`, `test/**`. Đặt SAU `toWarn(allRules)` để không bị hạ.
+     */
+    files: ["app/**/*.tsx", "components/**/*.tsx"],
+    plugins: { local: localRules },
+    rules: {
+      "local/no-raw-ui-elements": "warn",
+      "local/no-color-literals": "warn",
+    },
   },
   {
     files: TS_FILES,
