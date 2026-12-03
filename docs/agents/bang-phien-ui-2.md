@@ -1,0 +1,40 @@
+# Bảng phiên chạy — chuỗi nền tảng UI số 2 (`ui-2`)
+
+> Tiếp nối [chuỗi `ui-1`](bang-phien-ui-1.md) (đã đóng 03/12/2026 — [biên bản](../bien-ban-dong-chuoi-ui-1-2026-12-03.md)). Mục tiêu: **CI Linux xanh**
+> cho phần UI (ảnh chuẩn so ảnh sinh trên Linux, áp bản vá [`UI-51-ci-patch.md`](../ops/UI-51-ci-patch.md)) rồi **merge `main` bằng PR xếp chồng theo WP**.
+> Quyết định: **`D-404`** (người, 03/12/2026). Một WP: **WP-52** ([07 §WP-15+](../nhanh/07-ke-hoach-trien-khai.md)), nhánh `feat/ui-wp52-ci-linux`, tích hợp `tich-hop/ui`.
+> Dây chuyền: [`.claude/skills/ui-pipeline/SKILL.md`](../../.claude/skills/ui-pipeline/SKILL.md) trong `/chay-phien-code`.
+> Nguồn sự thật: `agents/state/phien-ui-2.json`; bảng §3 **sinh bằng script** (`phien.ps1 -Chuoi ui-2 sync`), không sửa tay.
+
+## 0. Chạy tự động
+
+```powershell
+pwsh -File tools/agents/chay-tu-dong.ps1 -Chuoi ui-2 -ChiTiet -KhongKiemCI
+```
+
+`-KhongKiemCI` theo `D-404` ⑤ (`tich-hop/ui` chưa có lần `ci` xanh). Dừng ở hàng 👤 `U52-n1` (người áp CI) và `U52-n2` (người ký GĐ3 + merge `main`).
+Hàng 👤 xong: `pwsh -File tools/agents/phien.ps1 -Chuoi ui-2 done -Id <hàng> -Evidence "<tệp biên bản>"` rồi chạy lại lệnh trên.
+
+## 1. Luật của chuỗi
+
+- Giữ nguyên luật `ui-1` §2 (tuần tự, so ảnh là hợp đồng, đỏ ⇒ không commit phần đỏ, không migration, không đổi `schema.d.ts`).
+- **Không** nới `maxDiffPixelRatio`, **không** bỏ ca, **không** `continue-on-error` để CI xanh; ảnh chỉ sinh lại theo danh sách của `U52-1`.
+- Agent **không** sửa `.github/workflows/ci.yml`, **không** đổi branch protection, **không** merge `main` (`CLAUDE.md` §5).
+
+## 2. Việc của người
+
+1. Sau `U52-4`: áp bản vá CI (hàng `U52-n1`).
+2. Sau `U52-n1`: ký biên bản người cho mã GĐ3 còn tạm duyệt, mở PR xếp chồng, tự merge (hàng `U52-n2`).
+
+## 3. Bảng
+
+<!-- BANG-PHIEN:BAT-DAU -->
+| # | Đợt | Nội dung | Vai | Phụ thuộc | Prompt để dán | Phiên | Trạng thái | Bằng chứng / ghi chú |
+|---|---|---|---|---|---|---|---|---|
+| `U52-1` | WP-52 | Đặc tả docs/ui/11-ci-linux.md: (1) cách sinh **ảnh chuẩn so ảnh trên Linux** cho 27 route + ảnh story (container Linux ghim đúng bản `@playwright/test` của repo hoặc job `workflow_dispatch` tạm — nêu cả hai, đo thời gian/rủi ro font), quy ước ảnh theo nền tảng (`D-331`), danh sách ảnh dự kiến đổi = toàn bộ bộ Windows; (2) chọn dạng bản vá CI theo `docs/ops/UI-51-ci-patch.md` §3 (job `ui-cong` hay chỉ bước 11b trong `cong-15-buoc`), ngưỡng axe P1 = 0; (3) kế hoạch **PR xếp chồng** `tich-hop/ui` → `main` theo WP (thứ tự, nhánh nguồn mang `wp-NN` để cổng tài liệu suy được WP, base từng PR, phụ thuộc biên bản người ký GĐ3 cho `MergeMain`); decider ghi `D-xx` cho (1)(2)(3) | arch · docrev · decider | — | `/chay-phien-code chuoi=ui-2 U52-1` | — | ⬜ Chưa bắt đầu |  |
+| `U52-2` | WP-52 | ops · qa dựng theo `U52-1`: script/khối lệnh sinh ảnh chuẩn Linux (không nới `maxDiffPixelRatio`, không bỏ ca), sinh lại **chỉ** ảnh trong danh sách của `U52-1`, so ảnh trên Linux xanh; ghi cách chạy lại vào docs/ops/UI-52-deploy.md; 0 đổi mã sản phẩm | ops · qa | U52-1 | `/chay-phien-code chuoi=ui-2 U52-2` | — | ⬜ Chưa bắt đầu |  |
+| `U52-3` | WP-52 | qa · a11y · rev: testplan phủ BR của docs/ui/11-ci-linux.md; so ảnh Linux 0 lệch ngoài danh sách; axe `axe-summary.json` critical = 0; negative control (đổi 1 pixel token ⇒ đỏ); rev PASS P1=0 | qa · a11y · rev | U52-2 | `/chay-phien-code chuoi=ui-2 U52-3` | — | ⬜ Chưa bắt đầu |  |
+| `U52-4` | WP-52 | F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu`; docs/ops/UI-52-deploy.md có đường lùi (khôi phục bộ ảnh Windows); `07` §13 một dòng ⇒ đẩy fast-forward vào `tich-hop/ui` | ops · ORCH | U52-3 | `/chay-phien-code chuoi=ui-2 U52-4` | — | ⬜ Chưa bắt đầu |  |
+| `U52-n1` | WP-52 | **Người** áp bản vá CI vào `.github/workflows/ci.yml` theo dạng `U52-1` chọn (một commit riêng, không gộp việc khác), xác nhận required check trên GitHub (không tự đổi branch protection), chạy thử một PR `feat/ui-wp52-ci-linux` → `tich-hop/ui` để CI Linux xanh; ghi `docs/bien-ban-duyet-ui-2-ci-<ngày>.md` | người | U52-4 | — (việc của người) | — | 👤 Chờ người |  |
+| `U52-n2` | WP-52 | **Người** ký biên bản `docs/bien-ban-duyet-gd3-*-<ngày>.md` cho các mã GĐ3 còn tạm duyệt (`pwsh -File tools/probe-cong-tai-lieu.ps1 -CheDo MergeMain` xanh), mở các PR xếp chồng theo kế hoạch `U52-1` (3), tự merge `main` (`D-115` ⑤, `D-404` ②); ký biên bản đóng chuỗi `ui-2` | người | U52-n1 | — (việc của người) | — | 👤 Chờ người |  |
+<!-- BANG-PHIEN:KET-THUC -->

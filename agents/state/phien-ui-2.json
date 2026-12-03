@@ -1,0 +1,131 @@
+{
+  "version": 1,
+  "wp": "Nền tảng UI Web Admin — chuỗi 2 (CI Linux + merge main)",
+  "chuoi": "ui-2",
+  "skill": "chay-phien-code",
+  "nhanhTichHop": "tich-hop/ui",
+  "nhanhGoc": "tich-hop/gd3",
+  "refs": "D-404",
+  "ghiChu": "Chuỗi ui-2 (D-404): tiếp nối ui-1 đã đóng 03/12/2026; WP-52 cắt từ đỉnh tich-hop/ui; hàng loai=ui theo .claude/skills/ui-pipeline; dong-wp FF tich-hop/ui; merge main = PR xếp chồng theo WP do người mở và merge.",
+  "capNhat": "2026-12-03T20:10:00+07:00",
+  "rows": [
+    {
+      "id": "U52-1",
+      "dot": "WP-52",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "Đặc tả docs/ui/11-ci-linux.md: (1) cách sinh **ảnh chuẩn so ảnh trên Linux** cho 27 route + ảnh story (container Linux ghim đúng bản `@playwright/test` của repo hoặc job `workflow_dispatch` tạm — nêu cả hai, đo thời gian/rủi ro font), quy ước ảnh theo nền tảng (`D-331`), danh sách ảnh dự kiến đổi = toàn bộ bộ Windows; (2) chọn dạng bản vá CI theo `docs/ops/UI-51-ci-patch.md` §3 (job `ui-cong` hay chỉ bước 11b trong `cong-15-buoc`), ngưỡng axe P1 = 0; (3) kế hoạch **PR xếp chồng** `tich-hop/ui` → `main` theo WP (thứ tự, nhánh nguồn mang `wp-NN` để cổng tài liệu suy được WP, base từng PR, phụ thuộc biên bản người ký GĐ3 cho `MergeMain`); decider ghi `D-xx` cho (1)(2)(3)",
+      "vai": "arch · docrev · decider",
+      "dependsOn": [],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/ui-wp52-ci-linux",
+      "buoc": "U1 thiết kế",
+      "evidence": null,
+      "ghiChu": null,
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "U52-2",
+      "dot": "WP-52",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "ops · qa dựng theo `U52-1`: script/khối lệnh sinh ảnh chuẩn Linux (không nới `maxDiffPixelRatio`, không bỏ ca), sinh lại **chỉ** ảnh trong danh sách của `U52-1`, so ảnh trên Linux xanh; ghi cách chạy lại vào docs/ops/UI-52-deploy.md; 0 đổi mã sản phẩm",
+      "vai": "ops · qa",
+      "dependsOn": [
+        "U52-1"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/ui-wp52-ci-linux",
+      "buoc": "U2 dựng",
+      "evidence": null,
+      "ghiChu": null,
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "U52-3",
+      "dot": "WP-52",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "qa · a11y · rev: testplan phủ BR của docs/ui/11-ci-linux.md; so ảnh Linux 0 lệch ngoài danh sách; axe `axe-summary.json` critical = 0; negative control (đổi 1 pixel token ⇒ đỏ); rev PASS P1=0",
+      "vai": "qa · a11y · rev",
+      "dependsOn": [
+        "U52-2"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/ui-wp52-ci-linux",
+      "buoc": "U3 kiểm",
+      "evidence": null,
+      "ghiChu": null,
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "U52-4",
+      "dot": "WP-52",
+      "loai": "dong-wp",
+      "ma": [],
+      "noiDung": "F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu`; docs/ops/UI-52-deploy.md có đường lùi (khôi phục bộ ảnh Windows); `07` §13 một dòng ⇒ đẩy fast-forward vào `tich-hop/ui`",
+      "vai": "ops · ORCH",
+      "dependsOn": [
+        "U52-3"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/ui-wp52-ci-linux",
+      "buoc": "F6–G6",
+      "evidence": null,
+      "ghiChu": null,
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "U52-n1",
+      "dot": "WP-52",
+      "loai": "nguoi",
+      "ma": [],
+      "noiDung": "**Người** áp bản vá CI vào `.github/workflows/ci.yml` theo dạng `U52-1` chọn (một commit riêng, không gộp việc khác), xác nhận required check trên GitHub (không tự đổi branch protection), chạy thử một PR `feat/ui-wp52-ci-linux` → `tich-hop/ui` để CI Linux xanh; ghi `docs/bien-ban-duyet-ui-2-ci-<ngày>.md`",
+      "vai": "người",
+      "dependsOn": [
+        "U52-4"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/ui-wp52-ci-linux",
+      "buoc": "Người áp CI",
+      "evidence": null,
+      "ghiChu": null,
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "U52-n2",
+      "dot": "WP-52",
+      "loai": "nguoi",
+      "ma": [],
+      "noiDung": "**Người** ký biên bản `docs/bien-ban-duyet-gd3-*-<ngày>.md` cho các mã GĐ3 còn tạm duyệt (`pwsh -File tools/probe-cong-tai-lieu.ps1 -CheDo MergeMain` xanh), mở các PR xếp chồng theo kế hoạch `U52-1` (3), tự merge `main` (`D-115` ⑤, `D-404` ②); ký biên bản đóng chuỗi `ui-2`",
+      "vai": "người",
+      "dependsOn": [
+        "U52-n1"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/ui-wp52-ci-linux",
+      "buoc": "Người merge main",
+      "evidence": null,
+      "ghiChu": null,
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    }
+  ]
+}

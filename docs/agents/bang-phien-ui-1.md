@@ -5,6 +5,7 @@
 > Quyết định: **`D-327`** (người, 28/11/2026) — giữ giao diện **giống Nhanh.vn** · catalog **Storybook** · **UX do agent** ·
 > kế hoạch riêng bắt đầu ngay · theme tối + i18n **làm ngay**.
 > Dây chuyền: [`.claude/skills/ui-pipeline/SKILL.md`](../../.claude/skills/ui-pipeline/SKILL.md) (hàng `loai = ui`) trong `/chay-phien-code`.
+> **ĐÃ ĐÓNG 03/12/2026** — [biên bản](../bien-ban-dong-chuoi-ui-1-2026-12-03.md), `D-404`; bản vá CI + merge `main` chuyển sang [chuỗi `ui-2`](bang-phien-ui-2.md).
 > Nguồn sự thật: `agents/state/phien-ui-1.json`; bảng §4 **sinh bằng script** (`phien.ps1 -Chuoi ui-1 sync`), không sửa tay.
 
 ## 0. Chạy tự động
@@ -135,7 +136,7 @@ Trong lúc chạy: hàng 👤 xong thì dán `/chay-phien-code chuoi=ui-1 U44-n 
 | `U51-2` | WP-51 | ESLint mức lỗi: cấm `<button>/<input>/<select>` thô và mã màu hex/`style` có màu trong `apps/admin-web`; gỡ lớp `.nh-*` + CSS cũ; gỡ gói thừa; báo cáo bundle | ds | U51-1 | `/chay-phien-code chuoi=ui-1 U51-2` | N177 | ✅ Hoàn thành | kiem-tat-ca worktree sach exit0 15/15 375.7s test-cong 63/63 DB 25/25; admin lint 0e/1w; typecheck 0; test 162/162; UI 893/893; gen:api 0 drift 82/82; i18n 1661=1661; contrast 28/28+14/14; storybook OK; L1-L5=0; nh-btn/input/table=0 nh-card=8; D-397..D-401; commits 5365784,d6fc7a9,58590d7 · `docs/nhanh/handover-n177.md` |
 | `U51-3` | WP-51 | Audit toàn bộ: 27 route thật (28 page.tsx - 1 redirect; 37 là số kế hoạch) × (sáng/tối) × (vi/en) axe 0 P1; so ảnh; E2E + Playwright đầy đủ; rev | qa · a11y · rev · fe | U51-2 | `/chay-phien-code chuoi=ui-1 U51-3` | N178 | ✅ Hoàn thành | worktree gate 15/15 - test-cong 63/63 - DB 25/25 - gen:api 0 drift; visual 64/65 (#8 DB drift 425->801, no rebaseline); matrix 108/108 0 critical, no new P1 dark/en; E2E 8/8; admin 162/162; UI 893/893; lint 0e/1w; i18n 1661=1661; a11y PASS P1=0; rev PASS P1=0; NC-UI51-1/2 red->green; D-402; commits 87cf117,14ef20d,a5d262e,59c5323 · `docs/nhanh/handover-n178.md` |
 | `U51-4` | WP-51 | F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu` (ops soạn bản vá CI docs/ops/UI-51-ci-patch.md: lint, storybook, so ảnh, axe, bundle — **không** sửa `ci.yml`); docs/ops/UI-51-deploy.md có đường lùi; `07` §13 một dòng ⇒ đẩy fast-forward vào `tich-hop/ui` | ops · ORCH | U51-3 | `/chay-phien-code chuoi=ui-1 U51-4` | N179 | ✅ Hoàn thành | G6 -DayDu exit 0 26/26 1202s @7631962; D-403 test-only 1 PNG; UI-51-ci-patch.md + UI-51-deploy.md; visual 92/92; FF tich-hop/ui · `docs/nhanh/handover-n179.md` |
-| `U51-n` | WP-51 | **Người** áp bản vá CI vào `.github/workflows/ci.yml`, sửa `04` §1 theo đề xuất, ký biên bản đóng chuỗi; merge `tich-hop/ui` → `main` theo `D-115` ⑤ | người | U51-4 | — (việc của người) | — | 👤 Chờ người |  |
+| `U51-n` | WP-51 | **Người** áp bản vá CI vào `.github/workflows/ci.yml`, sửa `04` §1 theo đề xuất, ký biên bản đóng chuỗi; merge `tich-hop/ui` → `main` theo `D-115` ⑤ | người | U51-4 | — (việc của người) | — | ✅ Hoàn thành | docs/bien-ban-dong-chuoi-ui-1-2026-12-03.md: DONG CHUOI (nguoi ky); 04 §1 sua theo UI-51 Q1-Q3 (a); ban va CI + merge main hoan sang ui-2 (D-404) |
 <!-- BANG-PHIEN:KET-THUC -->
 
 ## 5. Bộ khởi tạo chuỗi (đã thêm cùng `D-327`)

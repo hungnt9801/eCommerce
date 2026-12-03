@@ -7,7 +7,7 @@
   "nhanhGoc": "tich-hop/gd3",
   "refs": "D-327",
   "ghiChu": "Chuỗi nền tảng UI (D-327): mỗi WP một nhánh cắt từ đỉnh tich-hop/ui; hàng loai=ui chạy theo .claude/skills/ui-pipeline; dong-wp đẩy fast-forward vào tich-hop/ui (M3); PR xếp chồng mở một lần cuối chuỗi (WP đầu → tich-hop/gd3).",
-  "capNhat": "2026-12-03T13:00:58+07:00",
+  "capNhat": "2026-12-03T20:10:00+07:00",
   "rows": [
     {
       "id": "U41-1",
@@ -1334,15 +1334,15 @@
       "dependsOn": [
         "U51-4"
       ],
-      "status": "chua",
+      "status": "xong",
       "phien": [],
       "nhanh": "feat/ui-wp51-quan-tri",
       "buoc": "Người đóng chuỗi",
-      "evidence": null,
+      "evidence": "docs/bien-ban-dong-chuoi-ui-1-2026-12-03.md: DONG CHUOI (nguoi ky); 04 §1 sua theo UI-51 Q1-Q3 (a); ban va CI + merge main hoan sang ui-2 (D-404)",
       "ghiChu": null,
       "handover": null,
       "batDau": null,
-      "xongLuc": null
+      "xongLuc": "2026-12-03T20:10:00+07:00"
     }
   ]
 }
