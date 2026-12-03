@@ -104,7 +104,15 @@ const CAS: Ca[] = [
       await expect(page.getByRole("link", { name: "+ Tạo phiếu" })).toBeVisible();
     },
     // D-364: bảng auto-layout co theo nội dung tbody (InvStockDocuments tích luỹ trên DB dev) ⇒ mask thead như #4/#6.
-    mask: (page) => [page.locator("main table thead")],
+    // D-403 (`U51-4`): badge đếm `PageTabs` render markup MỚI `.ui-count-badge`/`.ui-page-tabs__count` — `maskChung`
+    // chỉ khớp markup CŨ `(n)`/`.tabular` nên CHỮ SỐ badge lộ ra ⇒ đỏ giả (chuẩn 425/0/425/0 vs DB dev 815/1/814/0).
+    // Đo: `main .ui-count-badge` khớp ĐÚNG 4 node (toàn bộ badge `PageTabs` của #8; không có badge khác) ⇒ che CHỈ
+    // chữ số badge, KHÔNG mask cả hàng tab (vẫn so nhãn/active/màu). Gỡ khi DB tất định (`U42-4`/seed `U51-n`).
+    mask: (page) => [page.locator("main table thead"), page.locator("main .ui-count-badge")],
+    // D-403: bề rộng badge CỐ ĐỊNH 40 px (2.5rem) ⇒ bbox mask tất định khi số chữ số đổi (1→4+). Đo với style:
+    // computed width = 40 px cho count 1/2/3/4 chữ số; `overflow:hidden` che phần dư. Chỉ áp ca #8, KHÔNG sửa
+    // `support/manhinh.ts`. Gỡ cùng điều kiện mask (DB tất định hoặc `PageTabs`/`CountBadge` cố định bề rộng trong `packages/ui`).
+    style: "main .ui-page-tabs__count{display:inline-block;width:2.5rem;text-align:center;overflow:hidden}",
   },
   {
     slug: "09-inventory-bill-new",

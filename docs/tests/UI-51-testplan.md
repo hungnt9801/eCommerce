@@ -24,8 +24,9 @@
 
 ## 1. Phủ BR
 
-- **Tổng BR viết tay: 8** · có ≥ 1 bằng chứng: **8** · 🟢 đo đạt: **7** (BR-51-01, 03, 04, 06, 07, 08 + 02 phần `.nh-*`) ·
-  🟡 còn nợ có chủ: **2** (BR-51-02 vì #8 DB drift; BR-51-05 vì #8).
+- **Tổng BR viết tay: 8** · có ≥ 1 bằng chứng: **8** · 🟢 đo đạt: **8** (D-403 `U51-4`: #8 xanh nhờ mask
+  `main .ui-count-badge` + style bề rộng cố định 40 px; 2 lượt harness sạch **92/92**) ·
+  🟡 còn nợ có chủ: **0** — bước cổng cuối `tools/kiem-tat-ca.ps1 -DayDu` do ORCH chạy (`D-403` ④/⑤).
 - **`D-334`:** checker testplan **không áp dụng** cho SRS này (SRS không có mã BR ở §1) — output thật ở §3. QA **không**
   sửa SRS/checker, **không** giả exit 0.
 - **Negative control:** tiêu đề + dòng "Bằng chứng (ORCH append):" ở mục **Negative control** (ORCH chạy
@@ -34,24 +35,24 @@
 | BR (viết tay từ §18) | Bằng chứng THẬT (tệp · lệnh · số đo) | Tầng | Trạng thái |
 |---|---|---|---|
 | **BR-51-01** — L1–L5 ESLint mức `error`, 0 vi phạm; `pnpm lint` 0 error | `apps/admin-web/eslint.config.mjs` L1–L5 ở `error` (nâng `U51-2`, `D-398` giữ `jsx-a11y`/`react-hooks` ở `warn`); `pnpm lint` **exit 0 · 0 error / 1 warning** có sẵn (`e2e/tests/08-xuat-csv.spec.ts:3` `no-unused-vars`); `pnpm typecheck` **exit 0** | Cổng tĩnh (ESLint/tsc) | 🟢 |
-| **BR-51-02** — `.nh-*`/`.nh-card` = 0 trong `app`/`components`; 8 ref migrate `Card` giữ 0 pixel | `grep -rn 'nh-card\|nh-btn\|nh-input\|nh-table' apps/admin-web/app apps/admin-web/components --include='*.tsx'` = **0** ref (đo lại `N178`); `docs/reviews/UI-51-a11y.md` §4: **8** chỗ `Card` thay `div.nh-card` (POS 5 · print 1 · pos/bill 1 · bill/print 1); visual 5 ảnh (#5/#9/#19/#20/#24) **0 px** nhờ `D-402(a)` | grep tĩnh + visual | 🟡 (tụt #8 DB drift) |
+| **BR-51-02** — `.nh-*`/`.nh-card` = 0 trong `app`/`components`; 8 ref migrate `Card` giữ 0 pixel | `grep -rn 'nh-card\|nh-btn\|nh-input\|nh-table' apps/admin-web/app apps/admin-web/components --include='*.tsx'` = **0** ref (đo lại `N178`); `docs/reviews/UI-51-a11y.md` §4: **8** chỗ `Card` thay `div.nh-card` (POS 5 · print 1 · pos/bill 1 · bill/print 1); visual 5 ảnh (#5/#9/#19/#20/#24) **0 px** nhờ `D-402(a)`; **`N179`/`D-403`**: 2 lượt harness sạch **92/92** (0 failed), #8 xanh ⇒ không còn ảnh nào đỏ ngoài dự kiến | grep tĩnh + visual | 🟢 |
 | **BR-51-03** — theme tối áp app-wide (cookie `nh-theme=dark` ⇒ `data-theme="dark"`); 108/108 lượt đúng | `packages/ui/src/lib/theme.ts:17` `DARK_THEME_ENABLED = true`; `apps/admin-web/app/globals.css:3` `@import "@ecommerce/ui/theme.css"`; `axe-matrix-summary.json` (`taoLuc 2026-12-03T03:45:56Z`): harness `data-theme`/`html[lang]` **đúng 108/108** | Ma trận axe (harness) | 🟢 |
 | **BR-51-04** — 27 route × {sáng,tối} × {vi,en} axe: **0 critical**; không P1 mới ở dark/en | `axe-matrix-summary.json`: **27/27 route · 108/108 lượt · 0 bỏ qua**; light-vi = light-en = **0 critical · 8 serious · 2 moderate · 4 minor**; dark-vi = dark-en = **0 critical · 2 serious · 2 moderate · 4 minor**; tổng `critical=0 · serious=20 · moderate=8 · minor=16`, `p1=20` (toàn bộ kế thừa). `docs/reviews/UI-51-a11y.md` VERDICT **PASS · P1=0** | Axe ma trận | 🟢 |
-| **BR-51-05** — so ảnh 27 route: khác biệt ngoài danh sách dự kiến = 0 (trừ #8 DB drift, ghi nợ) | Visual **không** `--update` (`.next` mới): **64 passed / 1 failed**; 5 ảnh #5/#9/#19/#20/#24 **0 px** (`D-402(a)`); #9 xanh sau mask `main .ui-select__trigger`; **#8 `inventory/bill` đỏ 3 142 px do DB drift** (tab đếm `Tất cả 425→801`, `Nháp 0→1`, `Đã ghi sổ 425→800`); `git status --porcelain apps/admin-web/e2e/visual/__screenshots__/` **rỗng** (không rebaseline) | Visual | 🟡 (nợ #8) |
+| **BR-51-05** — so ảnh 27 route: khác biệt ngoài danh sách dự kiến = 0 | **`N179`/`D-403`**: 2 lượt harness sạch (không `--update`) = **92 passed / 0 failed** (6,9m · 6,7m); **#8 xanh** (mask `main .ui-count-badge` khớp đúng **4** node + style bề rộng **40 px**); DB drift Posted **824→825→835** nhưng #8 vẫn xanh; `git status --porcelain apps/admin-web/e2e/visual/__screenshots__/` = **đúng 1** tệp `08-inventory-bill.png` (sinh lại `--update-snapshots -g "#8 inventory/bill"`); 5 ảnh #5/#9/#19/#20/#24 vẫn 0 px. (Số `N178` cũ: 64 passed/1 failed do #8 DB drift — nay hết.) | Visual | 🟢 |
 | **BR-51-06** — E2E 8 luồng xanh; `data-testid`/URL/query giữ (`D5`), selector POS mới `pos-cash-session` | Root E2E config **8/8 passed** (lần đầu ⑥ flaky có sẵn); `e2e/tests/04-ban-le.spec.ts:41` dùng `[data-testid="pos-cash-session"]` (`D-397`); `e2e/tests/03-nhap-kho.spec.ts:34-42` đổi `<select>` → Radix `role="combobox"` tên "Kho" (`D5`); URL/query/API giữ nguyên (chỉ đổi selector) | E2E Playwright | 🟢 |
 | **BR-51-07** — i18n 1661=1661 · `gen:api` 0 drift · 0 gói · 0 `.cs`/migration | `check:i18n` = **1661 = 1661** (`messages/vi.json` = `messages/en.json`, đo lại `N178`); `gen:api` **82/82 path**, `schema.d.ts` 0 drift; `git diff` nhánh **0** tệp `.cs`/migration; `pnpm-lock.yaml` **0 gói mới** (`D-399`) | Cổng i18n/OpenAPI/gói | 🟢 |
 | **BR-51-08** — a11y PASS P1=0 · rev PASS P1=0 | `docs/reviews/UI-51-a11y.md` **VERDICT: PASS · P1=0** (P2=4 nợ có sẵn, P3=4); `docs/reviews/UI-51-review.md` **VERDICT: PASS · P1=0** (P3=6, không P1; `check-agent-artifact.ps1 -Kind review` = DAT) | Review tài liệu | 🟢 |
 
 ## 2. Số ca theo tầng (K-06)
 
-| Tầng | Trước | Sau (đo `N178`, 03/12/2026) | Ghi chú |
+| Tầng | Trước | Sau (đo `N178`; visual cập nhật `N179`) | Ghi chú |
 |---|---|---|---|
 | Domain / Application / API `200·401·403` | 0 | 0 | không áp dụng (UI thuần, 0 endpoint/DTO/migration) |
 | **Vitest admin-web** | 162/162 (10 tệp, `N177`) | **162/162** (10 tệp), **exit 0** | 0 ca mới; phiên kiểm không sửa Vitest |
 | **Vitest `packages/ui`** | 890/890 (100 tệp, `N173`) | **893/893** (100 tệp), **exit 0** | +3 ca `theme.test.ts` (theme tối) |
 | **E2E Playwright** (8 luồng) | 8/8 (`N177`) | **8/8 passed** | `03-nhap-kho` dùng Radix combobox; ⑥ flaky có sẵn ở lần 1 |
 | **Axe ma trận** (27 route) | — | **27/27 route · 108/108 lượt · 0 bỏ qua · 0 critical** | light/dark × vi/en |
-| **Visual route** (không `--update`) | 63 passed / 2 failed (`N174`) | **64 passed / 1 failed** | #8 DB drift (nợ `D-364`/`D-396`), 5 ảnh `D-402` về 0 px |
+| **Visual route** (không `--update`) | 63 passed / 2 failed (`N174`) | **92/92 passed** (`N179`, D-403) | full config = **92** ca (gồm axe/matrix/i18n), 2 lượt sạch 0 failed; #8 xanh; chỉ 1 PNG đổi |
 | **Lint / typecheck** | 0 error (`N177`) | **lint exit 0 (0 error, 1 warning có sẵn)** · **typecheck exit 0** | `L1–L5 = error`; `jsx-a11y`/`react-hooks` = `warn` (`D-398`) |
 
 ## 3. Cổng đã đo phiên này (`N178`, 03/12/2026)
@@ -102,6 +103,29 @@ git status --porcelain apps/admin-web/e2e/visual/__screenshots__/   # rỗng (kh
   **không** rebaseline, **không** sửa `packages/ui`. 5 ảnh về **0 px**; **#8** còn đỏ do **DB drift** (tab đếm thay đổi),
   cùng lớp `D-364`/`D-396` — **không** thuộc UI-51, ghi nợ.
 
+### 3.2b So ảnh `#8 inventory/bill` — `D-403` (`U51-4`, `N179`, 03/12/2026)
+
+```bash
+cd apps/admin-web && pnpm exec playwright test -c e2e/visual/playwright.visual.config.ts
+# Lượt 1: 92 passed / 0 failed (6,9m) — KHÔNG --update
+# Xen giữa: pnpm exec playwright test -c playwright.config.ts -g "② Tạo sản phẩm|③ Nhập kho"
+#            → 2 passed (30,1s); ③ tạo PN-20261203-5297 đã ghi sổ; InvStockDocuments Posted 824→825
+# Lượt 2: 92 passed / 0 failed (6,7m) — KHÔNG --update; #8 xanh dù DB Posted 825→835
+git status --porcelain apps/admin-web/e2e/visual/__screenshots__/
+# M apps/admin-web/e2e/visual/__screenshots__/08-inventory-bill.png   ← ĐÚNG 1 tệp (235 ảnh còn lại 0 đổi)
+```
+
+- **Phép đo badge (`D-403` ①):** `page.locator("main .ui-count-badge")` khớp **đúng 4** node (text `815/1/814/0`),
+  cả 4 đều có class `ui-count-badge ui-page-tabs__count`; **không** có badge khác ⇒ không phải thu hẹp locator.
+- **Bề rộng sau `style` (`D-403` ②):** computed width + `getBoundingClientRect().width` = **40 px** cho count
+  **1/2/3/4** chữ số (font `2xs`, `width:2.5rem` + `overflow:hidden`) ⇒ bbox mask tất định khi số chữ số đổi.
+  Không nới bề rộng (đo đủ 40 px, không cần).
+- **Ảnh dự kiến đổi (đúng 1):** `08-inventory-bill.png` (sinh lại `--update-snapshots -g "#8 inventory/bill"`).
+  26 ảnh route còn lại (27 − #8) + ảnh story **0 đổi** — 2 lượt harness không `--update` đều xanh, `git status` chỉ 1 tệp.
+- **Che GIÁ TRỊ badge biến động, KHÔNG che bố cục:** mask chỉ tô chữ số badge `PageTabs`; giữ `main table thead`
+  (`D-364`) và toàn bộ nhãn/active/màu của tab. Gỡ mask + style khi DB tất định (`U42-4` hoặc seed ở `U51-n`) hoặc
+  khi `PageTabs`/`CountBadge` cố định bề rộng trong `packages/ui`.
+
 ### 3.3 Checker testplan — `D-334` (không áp dụng)
 
 ```bash
@@ -124,6 +148,7 @@ pwsh -File tools/agents/check-agent-artifact.ps1 -Kind testplan \
 |---|---|---|---|---|---|
 | 2026-12-03 | NC-UI51-1 | apps/admin-web/e2e/visual/specs/07-matrix.spec.ts:117 | bo assert data-theme cua harness ma tran | pnpm -C apps/admin-web exec playwright test -c e2e/visual/playwright.visual.config.ts -g "matrix . 02-login" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-03 | NC-UI51-2 | packages/ui/src/lib/theme.test.ts:10 | dao ky vong co DARK_THEME_ENABLED | pnpm -C packages/ui exec vitest run src/lib/theme.test.ts | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-03 | NC-UI51-4 (`D-403`, thủ công) | apps/admin-web/e2e/visual/specs/01-tinh.spec.ts:111,115 | bỏ mask `main .ui-count-badge` + `style` của #8 (revert `D-403`) | `pnpm -C apps/admin-web exec playwright test -c e2e/visual/playwright.visual.config.ts -g "#8 inventory/bill"` | **exit 1** (đỏ **3 634 px**, ratio 0.01) -> `cp` khôi phục -> **exit 0** (xanh) |
 
 > **Kế hoạch:** `ORCH` chạy `tools/agents/negative-control.ps1` trên tệp sản phẩm **đã commit** (script từ chối tệp còn
 > thay đổi chưa commit), đột biến **thật** ⇒ test đích **PHẢI đỏ** (`exit != 0`) → khôi phục ⇒ **PHẢI xanh** (`exit 0`);
@@ -141,9 +166,11 @@ Bằng chứng (ORCH append):
 
 ## 4. Nợ / rủi ro (không tự sửa — chuyển ORCH)
 
-1. **`#8 inventory/bill` đỏ 3 142 px do DB drift** (tab đếm `Tất cả 425→801`, `Nháp 0→1`, `Đã ghi sổ 425→800`; ảnh
-   `__screenshots__/` không đổi — `git status` rỗng). Cùng lớp `D-364`/`D-396` (mask bbox `tbody` theo dữ liệu dev).
-   **Không** rebaseline; chờ DB tất định (`U42-4`/`U51-4`) hoặc người quyết rebaseline có kiểm soát.
+1. **`#8 inventory/bill` DB drift — ĐÃ XỬ LÝ bằng `D-403` (`U51-4`, `N179`).** Badge đếm `PageTabs` (`.ui-count-badge`,
+   markup MỚI) lộ chữ số vì `maskChung` chỉ khớp markup CŨ `(n)`/`.tabular`; nay mask theo ca (`main .ui-count-badge`,
+   đúng 4 node) + style bề rộng cố định 40 px ⇒ ảnh xanh qua 2 lượt harness sạch (92/92) dù DB Posted 824→825→835.
+   Chỉ sinh lại **1** PNG (`08-inventory-bill.png`). **Che GIÁ TRỊ badge biến động, không che bố cục.** Gỡ mask + style
+   khi DB tất định (`U42-4` hoặc seed ở `U51-n`) hoặc khi `PageTabs`/`CountBadge` cố định bề rộng trong `packages/ui`.
 2. **P2 axe kế thừa** (không do WP-51): `color-contrast` sáng 6 route (`--primary` 3,68 · `--text-muted`/nền app 4,43 ·
    badge 2,36–3,58) — nợ `UI-41 F-03`/`UI-47 A-02`/`UI-48 A-02`; `scrollable-region-focusable` `05`/`10` — nợ
    `UI-41 F-04`; `heading-order` `23`/`26` — nợ `UI-48 A-03`. Chủ `ds`/`ux`/`fe`, không hạ ngưỡng AA.
@@ -171,3 +198,7 @@ Bằng chứng (ORCH append):
   ảnh rỗng.
 - **`D-402`** — (`U51-3`, `N178`) 6 ảnh đỏ là drift `U51-2` chưa từng so ảnh; chốt (a) sửa hình học phía app về 0 pixel,
   không rebaseline, không sửa `packages/ui`. Bằng chứng: visual 64/1; #8 còn đỏ do DB drift (ngoài phạm vi).
+- **`D-403`** — (`U51-4`, `N179`) #8 đỏ do badge `PageTabs` markup MỚI ngoài selector `maskChung`; chốt mask theo ca
+  `main .ui-count-badge` (khớp đúng 4 node) + style `main .ui-page-tabs__count` bề rộng **40 px** + sinh lại **đúng 1** PNG;
+  không đổi `maxDiffPixelRatio`/bỏ ca/mask hàng tab. Bằng chứng: 2 lượt harness 92/92 · #8 xanh qua DB drift · `git status`
+  ảnh đúng 1 tệp. Bước `-DayDu` cuối do ORCH chạy.
