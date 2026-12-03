@@ -7,7 +7,7 @@
   "nhanhGoc": "tich-hop/gd3",
   "refs": "D-327",
   "ghiChu": "Chuỗi nền tảng UI (D-327): mỗi WP một nhánh cắt từ đỉnh tich-hop/ui; hàng loai=ui chạy theo .claude/skills/ui-pipeline; dong-wp đẩy fast-forward vào tich-hop/ui (M3); PR xếp chồng mở một lần cuối chuỗi (WP đầu → tich-hop/gd3).",
-  "capNhat": "2026-12-03T09:35:25+07:00",
+  "capNhat": "2026-12-03T11:43:15+07:00",
   "rows": [
     {
       "id": "U41-1",
@@ -1290,17 +1290,17 @@
       "dependsOn": [
         "U51-2"
       ],
-      "status": "dang-lam",
+      "status": "xong",
       "phien": [
         "N178"
       ],
       "nhanh": "feat/ui-wp51-quan-tri",
       "buoc": "U3 kiểm",
-      "evidence": null,
-      "ghiChu": "fe: nạp @ecommerce/ui/theme.css vào globals.css + flip DARK_THEME_ENABLED; migrate selector .nh-card (D-397, D-401)",
-      "handover": null,
+      "evidence": "worktree gate 15/15 - test-cong 63/63 - DB 25/25 - gen:api 0 drift; visual 64/65 (#8 DB drift 425->801, no rebaseline); matrix 108/108 0 critical, no new P1 dark/en; E2E 8/8; admin 162/162; UI 893/893; lint 0e/1w; i18n 1661=1661; a11y PASS P1=0; rev PASS P1=0; NC-UI51-1/2 red->green; D-402; commits 87cf117,14ef20d,a5d262e,59c5323",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n178.md",
       "batDau": "2026-12-03T09:35:25+07:00",
-      "xongLuc": null
+      "xongLuc": "2026-12-03T11:43:15+07:00"
     },
     {
       "id": "U51-4",
