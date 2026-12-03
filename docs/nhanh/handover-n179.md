@@ -104,6 +104,6 @@
 | `decider` | 1 | 0 | 0 | `D-403` + hàng đợi; checker `-Kind decision` **DAT** |
 | `qa` | 1 | 0 | 1 thiếu khối JSON cuối (hook cảnh báo, không chặn) | `e2e/visual/**`, `docs/tests/**` đúng scope; NC-UI51-4 đỏ→xanh |
 | `ops` | 2 (1 + SendMessage) | 0 | 0 | `docs/ops/**` đúng scope; tạo 2 tệp + điền G6 |
-| ORCH | baseline 6 + G6 + FF | 0 | 0 | Gate đúng = worktree `D:/Projects/Tools/eCommerce-n179` (giữ lại để tái lập; remove sau) |
+| ORCH | baseline 6 + G6 + FF | 0 | 0 | Gate đúng = worktree `D:/Projects/Tools/eCommerce-n179` (**đã xoá sau khi đo**) |
 
 **0 lần chặn dừng vai thực; 0 ghi lọt vùng thực.** Build/test .NET chạy tuần tự (N69).
