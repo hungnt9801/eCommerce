@@ -7,7 +7,7 @@
   "nhanhGoc": "tich-hop/gd3",
   "refs": "D-327",
   "ghiChu": "Chuỗi nền tảng UI (D-327): mỗi WP một nhánh cắt từ đỉnh tich-hop/ui; hàng loai=ui chạy theo .claude/skills/ui-pipeline; dong-wp đẩy fast-forward vào tich-hop/ui (M3); PR xếp chồng mở một lần cuối chuỗi (WP đầu → tich-hop/gd3).",
-  "capNhat": "2026-12-03T08:36:36+07:00",
+  "capNhat": "2026-12-03T09:33:46+07:00",
   "rows": [
     {
       "id": "U41-1",
@@ -1268,17 +1268,17 @@
       "dependsOn": [
         "U51-1"
       ],
-      "status": "dang-lam",
+      "status": "xong",
       "phien": [
         "N177"
       ],
       "nhanh": "feat/ui-wp51-quan-tri",
       "buoc": "U2 dựng",
-      "evidence": null,
+      "evidence": "kiem-tat-ca worktree sach exit0 15/15 375.7s test-cong 63/63 DB 25/25; admin lint 0e/1w; typecheck 0; test 162/162; UI 893/893; gen:api 0 drift 82/82; i18n 1661=1661; contrast 28/28+14/14; storybook OK; L1-L5=0; nh-btn/input/table=0 nh-card=8; D-397..D-401; commits 5365784,d6fc7a9,58590d7",
       "ghiChu": null,
-      "handover": null,
+      "handover": "docs/nhanh/handover-n177.md",
       "batDau": "2026-12-03T08:36:36+07:00",
-      "xongLuc": null
+      "xongLuc": "2026-12-03T09:33:46+07:00"
     },
     {
       "id": "U51-3",
