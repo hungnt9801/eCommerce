@@ -2,16 +2,16 @@ import { describe, expect, it } from "vitest";
 import { DARK_THEME_ENABLED, resolveDensity, resolveTheme } from "./theme";
 
 /**
- * `D-344` P2-#1 + `D-345` + BR-17: cờ tối TẮT mặc định ⇒ app luôn `light`
- * dù cookie `nh-theme=dark`. Mật độ là thật.
+ * `D-344` P2-#1 + `D-345` + BR-17: cờ tối BẬT từ WP-51 (U51-3) ⇒ cookie
+ * `nh-theme=dark` cho `dark`; cookie khác/không có vẫn `light`. Mật độ là thật.
  */
-describe("resolveTheme (cờ tối mặc định TẮT)", () => {
-  it("hằng DARK_THEME_ENABLED = false", () => {
-    expect(DARK_THEME_ENABLED).toBe(false);
+describe("resolveTheme (cờ tối BẬT từ WP-51)", () => {
+  it("hằng DARK_THEME_ENABLED = true", () => {
+    expect(DARK_THEME_ENABLED).toBe(true);
   });
 
-  it("cookie 'dark' vẫn resolve 'light' khi cờ tắt", () => {
-    expect(resolveTheme("dark")).toBe("light");
+  it("cookie 'dark' ⇒ 'dark'", () => {
+    expect(resolveTheme("dark")).toBe("dark");
   });
 
   it("cookie 'light' ⇒ 'light'", () => {
@@ -23,12 +23,12 @@ describe("resolveTheme (cờ tối mặc định TẮT)", () => {
     expect(resolveTheme(null)).toBe("light");
   });
 
-  it("khi cờ tắt, 'dark' và giá trị lạ đều thành 'light'", () => {
+  it("giá trị lạ ⇒ 'light'; tắt cờ thì 'dark' vẫn thành 'light'", () => {
     expect(resolveTheme("weird")).toBe("light");
-    expect(resolveTheme("", false)).toBe("light");
+    expect(resolveTheme("dark", false)).toBe("light");
   });
 
-  it("ánh xạ đúng khi cờ bật (đường lùi WP-51)", () => {
+  it("ánh xạ đúng khi cờ bật", () => {
     expect(resolveTheme("dark", true)).toBe("dark");
     expect(resolveTheme("light", true)).toBe("light");
     expect(resolveTheme(undefined, true)).toBe("light");

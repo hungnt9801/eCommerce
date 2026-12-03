@@ -197,7 +197,7 @@ export function TemplateTable({
               {t("list.filterChannel")}
             </span>
             <Select value={kenh || ALL} onValueChange={(value) => setKenh(value === ALL ? "" : value)}>
-              <SelectTrigger className="mt-0.5" style={{ width: 130 }}>
+              <SelectTrigger className="mt-0.5" style={{ width: 99, display: "block" }}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -214,7 +214,7 @@ export function TemplateTable({
               {t("list.filterPurpose")}
             </span>
             <Select value={mucDich || ALL} onValueChange={(value) => setMucDich(value === ALL ? "" : value)}>
-              <SelectTrigger className="mt-0.5" style={{ width: 170 }}>
+              <SelectTrigger className="mt-0.5" style={{ width: 175, display: "block" }}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -231,7 +231,7 @@ export function TemplateTable({
               {t("list.filterStatus")}
             </span>
             <Select value={trangThai || ALL} onValueChange={(value) => setTrangThai(value === ALL ? "" : value)}>
-              <SelectTrigger className="mt-0.5" style={{ width: 140 }}>
+              <SelectTrigger className="mt-0.5" style={{ width: 116, display: "block" }}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

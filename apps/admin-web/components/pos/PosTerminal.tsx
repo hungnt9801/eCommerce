@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { Card } from "@ecommerce/ui";
 import { tinhTam, type CashSessionDto } from "@/lib/pos";
 import { CartPanel } from "./terminal/CartPanel";
 import { CashSessionBar } from "./terminal/CashSessionBar";
@@ -115,13 +116,13 @@ export function PosTerminal({
       <InvoiceTabs tabs={tabs} activeId={activeId} onSelect={setActiveId} onClose={dongTab} onNew={themTab} />
 
       {dangTai ? (
-        <div aria-busy="true" className="nh-card p-6 text-[13px]">
+        <Card padding="none" aria-busy="true" className="p-6! shadow-none! text-[13px]">
           {t("loading")}
-        </div>
+        </Card>
       ) : !tab || !tong ? (
-        <div className="nh-card p-6 text-[13px]">
+        <Card padding="none" className="p-6! shadow-none! text-[13px]">
           {t.rich("tabs.empty", { b: (chunks) => <b>{chunks}</b> })}
-        </div>
+        </Card>
       ) : (
         <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-auto xl:grid-cols-[minmax(0,1fr)_340px] xl:overflow-hidden">
           {/* ── CỘT TRÁI: tìm sản phẩm + dòng hàng (main trước rail để xuống dòng đúng thứ tự) ─── */}

@@ -296,7 +296,7 @@ export function InventoryReportView({
             type="date"
             name="ngay"
             defaultValue={ngay}
-            style={{ paddingInline: "10px", borderColor: "var(--border)" }}
+            style={{ paddingInline: "10px", borderColor: "var(--border)", display: "inline-block", borderRadius: "var(--radius)" }}
           />
         </label>
       </FilterBar>

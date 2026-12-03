@@ -33,7 +33,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // ThemeProvider server-side: `data-theme`/`data-density` có ngay trong HTML đầu
-  // (BR-13; `01` §6.1). Cờ tối TẮT tới WP-51 ⇒ `theme` luôn `"light"` (D-344/D-345, BR-17).
+  // (BR-13; `01` §6.1). Cờ tối BẬT từ WP-51 ⇒ `theme` theo cookie `nh-theme` (D-344/D-345, BR-17).
   // Locale KHÔNG đi qua `getThemeState`/`ThemeProvider` — đọc riêng từ `NEXT_LOCALE`
   // (`i18n/request.ts`), hai việc độc lập (`01` §6.4.3).
   const { theme, density } = await getThemeState();

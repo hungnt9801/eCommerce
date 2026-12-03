@@ -130,7 +130,7 @@ export function StockBalancesView({
             name="sku"
             defaultValue={sku}
             placeholder={t("filter.skuPlaceholder")}
-            style={{ width: 260, paddingInline: "10px", borderColor: "var(--border)" }}
+            style={{ width: 260, paddingInline: "10px", borderColor: "var(--border)", display: "inline-block", borderRadius: "var(--radius)" }}
           />
         </label>
 
@@ -142,7 +142,7 @@ export function StockBalancesView({
             className="ui-input mt-0.5"
             name="warehouseId"
             defaultValue={warehouseId}
-            style={{ width: 220, paddingInline: "10px", borderColor: "var(--border)" }}
+            style={{ width: 220, paddingInline: "10px", borderColor: "var(--border)", display: "inline-block", borderRadius: "var(--radius)" }}
           >
             <option value="">{t("filter.all")}</option>
             {warehouses.map((kho) => (

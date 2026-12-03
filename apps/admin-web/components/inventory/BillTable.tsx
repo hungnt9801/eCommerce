@@ -529,7 +529,7 @@ export function BillTable({
             className="ui-input mt-0.5"
             name="direction"
             defaultValue={filters.direction}
-            style={{ width: 120, paddingInline: "10px", borderColor: "var(--border)" }}
+            style={{ width: 120, paddingInline: "10px", borderColor: "var(--border)", display: "inline-block", borderRadius: "var(--radius)" }}
           >
             <option value="">{t("filter.all")}</option>
             <option value="In">{t("filter.in")}</option>
@@ -545,7 +545,7 @@ export function BillTable({
             className="ui-input mt-0.5"
             name="mode"
             defaultValue={filters.mode}
-            style={{ width: 190, paddingInline: "10px", borderColor: "var(--border)" }}
+            style={{ width: 190, paddingInline: "10px", borderColor: "var(--border)", display: "inline-block", borderRadius: "var(--radius)" }}
           >
             <option value="">{t("filter.all")}</option>
             {MODE_OPTIONS.map((mode) => (
@@ -564,7 +564,7 @@ export function BillTable({
             className="ui-input mt-0.5"
             name="warehouseId"
             defaultValue={filters.warehouseId}
-            style={{ width: 200, paddingInline: "10px", borderColor: "var(--border)" }}
+            style={{ width: 200, paddingInline: "10px", borderColor: "var(--border)", display: "inline-block", borderRadius: "var(--radius)" }}
           >
             <option value="">{t("filter.all")}</option>
             {warehouses.map((warehouse) => (
@@ -584,7 +584,7 @@ export function BillTable({
             type="date"
             name="from"
             defaultValue={filters.from}
-            style={{ width: 150, paddingInline: "10px", borderColor: "var(--border)" }}
+            style={{ width: 150, paddingInline: "10px", borderColor: "var(--border)", display: "inline-block", borderRadius: "var(--radius)" }}
           />
         </label>
 
@@ -597,7 +597,7 @@ export function BillTable({
             type="date"
             name="to"
             defaultValue={filters.to}
-            style={{ width: 150, paddingInline: "10px", borderColor: "var(--border)" }}
+            style={{ width: 150, paddingInline: "10px", borderColor: "var(--border)", display: "inline-block", borderRadius: "var(--radius)" }}
           />
         </label>
       </FilterBar>

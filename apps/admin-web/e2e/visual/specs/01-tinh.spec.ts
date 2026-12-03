@@ -117,6 +117,9 @@ const CAS: Ca[] = [
     // D-373: `Số phiếu` sinh theo ngày ở server (`PN-YYYYMMDD-n`) — mask ô NHẬP (không mask text).
     mask: (page) => [
       page.locator("main select"),
+      // U51-2: 2 `<select>` ở BillForm đổi sang Radix Select (render `<button class="ui-select__trigger">`) ⇒ mask cũ
+      // `main select` không còn khớp; che thêm trigger để vùng chọn kho (giá trị fixture mang runId) không lộ.
+      page.locator("main .ui-select__trigger"),
       page.locator('main input[type="date"]'),
       page.getByLabel("Số phiếu"),
     ],

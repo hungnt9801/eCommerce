@@ -1,11 +1,13 @@
 @import "tailwindcss";
 @import "@ecommerce/ui/tokens.css";
+@import "@ecommerce/ui/theme.css";
 @source "../../../packages/ui/src";
 
 /* ─────────────────────────────────────────────────────────────────────────────
-   Lớp tương thích `.nh-*` — viết lại TRÊN token (T0 ở `packages/ui/src/tokens`).
-   Giữ GIÁ TRỊ literal y hệt `globals.css` cũ ⇒ theme sáng 0 pixel (BR-03/BR-14).
-   `.nh-*` light-only tới WP-51 (`D-344` P2-#1); app không phát `data-theme="dark"`.
+   Nền toàn cục + in phiếu. Lớp tương thích `.nh-*` đã gỡ HẾT (`D-397`/`D-401`):
+   nút/ô nhập/bảng ở `U51-2`, thẻ ở `U51-3`. Màu/font/bo góc đi qua token
+   (T0 ở `packages/ui/src/tokens`); theme tối BẬT từ `U51-3` (`nh-theme=dark` ⇒
+   `data-theme="dark"`).
    ───────────────────────────────────────────────────────────────────────────── */
 
 html,
@@ -21,16 +23,8 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* ── Nút / ô nhập / bảng: gỡ ở `U51-2` (`D-397`/`D-401`) — app dùng primitive
-   `Button`/`Input`/`Select` của `@ecommerce/ui`. Chỉ giữ `.nh-card` làm alias
-   tương thích cho container POS tới `U51-3` (`qa` migrate selector). ───────── */
-
-/* ── Thẻ ─────────────────────────────────────────────────────────────────── */
-.nh-card {
-  background: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-}
+/* ── Nút / ô nhập / bảng: gỡ ở `U51-2`; thẻ: gỡ ở `U51-3` (`D-397`/`D-401`).
+   App dùng primitive `Button`/`Input`/`Select`/`Card` của `@ecommerce/ui`. ──── */
 
 .tabular {
   font-variant-numeric: tabular-nums;
@@ -52,7 +46,7 @@ body {
     padding: 0 !important;
     overflow: visible !important;
   }
-  .nh-card {
+  .ui-card {
     border: none;
   }
   /* `PrintTemplate.Header` render `<header>`: rule ẩn shell `header` ở trên không được

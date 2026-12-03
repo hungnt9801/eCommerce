@@ -5,7 +5,7 @@
  * - **BR-01/BR-02** — đúng 3 route + 3 component + 7 tệp `components/pos/terminal/*` + mẫu `Templates/POS`;
  *   `terminal/` **không** có tệp lạ; `PosTerminal` chỉ ghép 7 khối + **≤ 160 dòng** (`D-394`; 149 đo 03/12/2026).
  * - **BR-03/BR-04** — giữ endpoint/query/`PAGE_SIZE=30`/`pageSize=8`/`maxResultCount=20|6`, giữ `data-pos-*`,
- *   `div.nh-card` và các chuỗi E2E trong `messages/vi.json`.
+ *   `data-testid="pos-cash-session"` (selector E2E của khối ca) và các chuỗi E2E trong `messages/vi.json`.
  * - **BR-05/BR-06** — F1–F10, `Ctrl+Enter`/`Ctrl+Shift+Enter`, guard `!altKey && !metaKey`, chống bấm lặp.
  * - **BR-07/BR-08** — 3 chế độ `scan/search/quantity`, quét trùng cộng SL.
  * - **BR-09/BR-10/BR-14** — IndexedDB `posBills` sắp theo `taoLuc`, mở tab không chờ IDB, outbox idempotent.
@@ -227,7 +227,7 @@ describe("BR-03 — giữ URL/query/API/pageSize", () => {
 });
 
 describe("BR-04 — giữ selector E2E + chuỗi E2E", () => {
-  it("đủ 5 `data-pos-*` + `div.nh-card` trong components/pos", () => {
+  it("đủ 5 `data-pos-*` + `pos-cash-session` trong components/pos", () => {
     const all = POS_ALL.map(doc).join("\n");
     for (const sel of [
       "data-pos-dong",
@@ -235,7 +235,7 @@ describe("BR-04 — giữ selector E2E + chuỗi E2E", () => {
       "data-pos-tab-active",
       "data-pos-tab-moi",
       "data-pos-dong-bo",
-      "nh-card",
+      'data-testid="pos-cash-session"',
     ]) {
       expect(all, `mất selector ${sel}`).toContain(sel);
     }

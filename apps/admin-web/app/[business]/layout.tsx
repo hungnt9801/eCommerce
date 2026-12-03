@@ -32,7 +32,7 @@ export default async function AdminLayout({
   })).filter((group) => group.items.length > 0);
 
   // Mật độ đọc cookie `nh-density` ở server để `ShellChrome` hiển thị đúng trạng
-  // thái trong menu người dùng (theme tối vẫn TẮT tới WP-51 — `D-344`).
+  // thái trong menu người dùng (theme tối BẬT từ WP-51 — `D-344`, `D-397`).
   const { density } = await getThemeState();
 
   return (

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type RefObject } from "react";
 import { useTranslations } from "next-intl";
-import { Button, Input, Kbd, ToggleGroup, ToggleGroupItem } from "@ecommerce/ui";
+import { Button, Card, Input, Kbd, ToggleGroup, ToggleGroupItem } from "@ecommerce/ui";
 import { money } from "@/lib/format";
 import type { DongDraft, TabHoaDon } from "@/lib/pos";
 
@@ -215,7 +215,7 @@ export function ProductSearchPanel({
         </span>
 
         {moDanhSach && (
-          <div className="absolute z-20 left-0 right-0 mt-1 nh-card shadow-lg max-h-[280px] overflow-auto">
+          <Card padding="none" className="absolute z-20 left-0 right-0 mt-1 shadow-lg! max-h-[280px] overflow-auto">
             {dangTim && (
               <div className="px-3 py-2 text-[12px] text-[var(--text-muted)]">{t("search.loading")}</div>
             )}
@@ -269,7 +269,7 @@ export function ProductSearchPanel({
                 ))}
               </div>
             )}
-          </div>
+          </Card>
         )}
       </div>
 

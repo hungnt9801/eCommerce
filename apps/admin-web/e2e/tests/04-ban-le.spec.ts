@@ -38,8 +38,7 @@ test.describe("④ Bán lẻ", () => {
     await oTienDauCa.fill(String(tienDauCa));
 
     await page
-      .locator("div.nh-card")
-      .filter({ hasText: "Chưa mở ca" })
+      .locator('[data-testid="pos-cash-session"]')
       .getByRole("button", { name: "Mở ca" })
       .click();
 

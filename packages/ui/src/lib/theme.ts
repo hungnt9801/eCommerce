@@ -1,10 +1,10 @@
 /**
  * Resolve chuỗi cookie → theme/density (hàm thuần, **không** import `next`).
  *
- * 🔒 `D-344` P2-#1 + `D-345` + BR-17: theme tối CHỈ áp `packages/ui`; `.nh-*`
- *    light-only tới WP-51. Vì vậy `DARK_THEME_ENABLED` **mặc định TẮT** — app
- *    luôn phát `data-theme="light"` dù cookie `nh-theme=dark`. Bật = 1 dòng ở
- *    WP-51 (đổi hằng thành `true`) và chỉ khi đã gỡ `.nh-*`.
+ * 🔒 `D-344` P2-#1 + `D-345` + BR-17: theme tối app-wide BẬT từ WP-51 (U51-3),
+ *    sau khi đã gỡ hết `.nh-*` (`D-397`/`D-401`) và nạp `theme.css`. Cookie
+ *    `nh-theme=dark` ⇒ `data-theme="dark"`; cookie khác/không có ⇒ `"light"`.
+ *    Cờ tắt (hoặc `darkEnabled=false`) vẫn là đường lùi về `light`.
  *
  * Tách khỏi `apps/admin-web/lib/theme.ts` (phần đọc `cookies()` của Next) để
  * test thuần trong `packages/ui` không phải kéo runtime Next.
@@ -13,14 +13,14 @@
 export type Theme = "light" | "dark";
 export type Density = "comfortable" | "compact";
 
-/** Cờ tối app-wide. `false` tới WP-51 (`D-344` P2-#1, BR-17). */
-export const DARK_THEME_ENABLED = false;
+/** Cờ tối app-wide. BẬT từ WP-51 (`D-344` P2-#1, BR-17). */
+export const DARK_THEME_ENABLED = true;
 
 /**
  * Chuỗi cookie `nh-theme` → theme áp cho `<html>`.
  *
  * @param cookieValue giá trị cookie `nh-theme` (có thể không có).
- * @param darkEnabled cờ tối; mặc định lấy hằng `DARK_THEME_ENABLED` (false).
+ * @param darkEnabled cờ tối; mặc định lấy hằng `DARK_THEME_ENABLED` (true).
  * @returns `"light"` khi cờ tắt; ngược lại `"dark"` nếu cookie đúng `"dark"`.
  */
 export function resolveTheme(

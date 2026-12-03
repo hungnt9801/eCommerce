@@ -58,7 +58,7 @@ export function RevenueFilterForm({
             className="ui-input mt-0.5"
             name="nguon"
             defaultValue={nguon}
-            style={{ paddingInline: "10px", borderColor: "var(--border)" }}
+            style={{ paddingInline: "10px", borderColor: "var(--border)", display: "inline-block" }}
           >
             <option value="">{t("both")}</option>
             <option value="pos">{t("pos")}</option>

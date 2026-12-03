@@ -2,7 +2,7 @@
 
 import { useCallback } from "react";
 import { useTranslations } from "next-intl";
-import { EditableGrid, Kbd, type EditableGridColumn, type EditableGridLabels } from "@ecommerce/ui";
+import { Card, EditableGrid, Kbd, type EditableGridColumn, type EditableGridLabels } from "@ecommerce/ui";
 import { money } from "@/lib/format";
 import type { DongDraft, TabHoaDon } from "@/lib/pos";
 
@@ -124,9 +124,9 @@ export function CartPanel({
         rowProps={(d) => ({ "data-pos-dong": d.sku })}
       />
 
-      <div className="nh-card p-3 text-[11px] text-[var(--text-muted)]">
+      <Card padding="none" className="p-3! shadow-none! text-[11px] text-[var(--text-muted)]">
         {t.rich("shortcuts.hint", { b: (chunks) => <Kbd>{chunks}</Kbd> })}
-      </div>
+      </Card>
     </>
   );
 }

@@ -2,12 +2,12 @@
 
 import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Button, FormField, Input, Label } from "@ecommerce/ui";
+import { Button, Card, FormField, Input, Label } from "@ecommerce/ui";
 import { docLoiApi } from "@/lib/api-error";
 import { money } from "@/lib/format";
 import type { CashSessionDto } from "@/lib/pos";
 
-/** Khối mở ca / kết ca — sở hữu form + 2 thao tác ca; `div.nh-card` giữ trên container. */
+/** Khối mở ca / kết ca — sở hữu form + 2 thao tác ca; `Card` giữ trên container. */
 export function CashSessionBar({
   session,
   moKetCa,
@@ -89,7 +89,11 @@ export function CashSessionBar({
   if (!moKetCa && session) return null;
 
   return (
-    <div className="nh-card p-3 flex flex-wrap items-end gap-3">
+    <Card
+      padding="none"
+      data-testid="pos-cash-session"
+      className="p-3! shadow-none! flex flex-wrap items-end gap-3"
+    >
       {!session ? (
         <>
           <div className="text-[13px] font-medium">
@@ -150,6 +154,6 @@ export function CashSessionBar({
           </Button>
         </>
       )}
-    </div>
+    </Card>
   );
 }

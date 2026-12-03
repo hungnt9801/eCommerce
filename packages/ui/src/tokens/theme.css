@@ -4,8 +4,9 @@
  * CHỈ ghi đè token ngữ nghĩa; KHÔNG khai hex mới (trỏ `var(--nh-*)`). Ngoại lệ
  * duy nhất: `rgb(...)` cho `--focus-ring` (đặc tả §3.6–§3.9, BR-01).
  *
- * 🔒 Chỉ áp cho `packages/ui`; `apps/admin-web` KHÔNG bật cờ tối app-wide tới
- *    WP-51 (`D-344` P2-#1, BR-17). Cờ `DARK_THEME_ENABLED` mặc định TẮT.
+ * 🔒 `apps/admin-web` nạp tệp này (`@import "@ecommerce/ui/theme.css"`) và BẬT
+ *    cờ tối app-wide từ WP-51/U51-3 (`D-344` P2-#1, BR-17): cookie
+ *    `nh-theme=dark` ⇒ `<html data-theme="dark">`. Cờ `DARK_THEME_ENABLED` = true.
  */
 [data-theme="dark"] {
   /* Bề mặt */

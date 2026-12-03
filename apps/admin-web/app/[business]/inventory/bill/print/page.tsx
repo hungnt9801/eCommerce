@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import {
   Button,
+  Card,
   PrintPreview,
   PrintTemplate,
   type PrintLineColumn,
@@ -83,7 +84,11 @@ export default async function PrintBillsPage({
 
   if (banIn.length === 0) {
     return (
-      <div className="nh-card p-6 space-y-2 max-w-[640px]" data-testid="bill-print">
+      <Card
+        padding="none"
+        className="p-6! shadow-none! space-y-2 max-w-[640px]"
+        data-testid="bill-print"
+      >
         <div className="text-[15px] font-semibold">{t("print.emptyTitle")}</div>
         <p className="text-[13px]" style={{ color: "var(--text-muted)" }}>
           {t.rich("print.emptyBody", {
@@ -94,7 +99,7 @@ export default async function PrintBillsPage({
         <Button asChild variant="secondary" style={{ paddingInline: "14px" }}>
           <Link href={`/${business}/inventory/bill`}>{t("print.backToList")}</Link>
         </Button>
-      </div>
+      </Card>
     );
   }
 
