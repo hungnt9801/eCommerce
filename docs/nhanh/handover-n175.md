@@ -84,7 +84,7 @@ Chạy `/chay-phien-code chuoi=ui-1` — hàng kế `U51-1` (WP-51, U1 thiết k
 
 - `feat/ui-wp50-pos` — **17 commit** trên `7bc0182`; commit cuối `0e81d4b` (`D-396` chuẩn hoá ảnh `#18`/`#27`, test-only). Commit đóng phiên N175 (tệp này + `07` + `docs/ops/UI-50-deploy.md` + registry) nằm **sau** `0e81d4b`.
 - **Diff `7bc0182..0e81d4b`:** **55 tệp, +7 159 / −1 508** · 0 `.cs` · 0 migration · 0 lockfile/schema/package · 0 gói · 0 env.
-- **Push:** `feat/ui-wp50-pos` `9391a9a..184129a`. **FF `feat/ui-wp50-pos` → `tich-hop/ui`:** `7bc0182..184129a` (`git push origin feat/ui-wp50-pos:tich-hop/ui`, chỉ fast-forward, không force). Cả hai nhánh origin cùng trỏ `184129a`. **Không** merge `main`, **không** mở PR.
+- **Push:** `feat/ui-wp50-pos` `9391a9a..184129a`. **FF `feat/ui-wp50-pos` → `tich-hop/ui`:** `7bc0182..184129a` (`git push origin feat/ui-wp50-pos:tich-hop/ui`, chỉ fast-forward, không force). Commit đóng phiên + commit ghi chú FF đưa **cả hai nhánh** lên cùng đỉnh hiện tại. **Không** merge `main`, **không** mở PR.
 - Worktree đo `D:/Projects/Tools/eCommerce-n175` (nhánh tạm `gate/n175-wp50`) — dọn sau khi FF (`git worktree remove --force`, `branch -D gate/n175-wp50`).
 
 ---
