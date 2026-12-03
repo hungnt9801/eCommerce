@@ -87,16 +87,36 @@ export default tseslint.config(
   },
   {
     /**
-     * `U51-2` giai đoạn A (`docs/ui/01-kien-truc-ui.md` §18.2) — L1–L4 ở mức
-     * `warn` để **đếm vi phạm ESLint** (miễn trừ form GET/`type` đã mã hoá trong
-     * rule) trước khi nâng `error`. Chỉ áp `app/**` + `components/**` (`*.tsx`);
+     * `U51-2` giai đoạn C (`docs/ui/01-kien-truc-ui.md` §18.2) — L1–L4 ở mức
+     * `error`. Số vi phạm ESLint đã về 0 sau giai đoạn B (miễn trừ form GET/
+     * `type` mã hoá trong rule). Chỉ áp `app/**` + `components/**` (`*.tsx`);
      * KHÔNG áp `e2e/**`, `test/**`. Đặt SAU `toWarn(allRules)` để không bị hạ.
      */
     files: ["app/**/*.tsx", "components/**/*.tsx"],
     plugins: { local: localRules },
     rules: {
-      "local/no-raw-ui-elements": "warn",
-      "local/no-color-literals": "warn",
+      "local/no-raw-ui-elements": "error",
+      "local/no-color-literals": "error",
+    },
+  },
+  {
+    /**
+     * L5 giai đoạn C — nâng `no-restricted-imports` (deep import `@ecommerce/ui/src/**`)
+     * lên `error`. `toWarn(allRules)` đang hạ luật này về `warn`, nên đặt lại SAU
+     * khối đó. Chỉ luật này lên `error`; `jsx-a11y`/`react-hooks` giữ `warn` (`D-398`).
+     */
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: [UI_DEEP_IMPORT],
+              message: "Cấm deep import; dùng entry @ecommerce/ui.",
+            },
+          ],
+        },
+      ],
     },
   },
   {
