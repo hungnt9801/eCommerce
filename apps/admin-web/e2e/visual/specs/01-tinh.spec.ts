@@ -155,7 +155,19 @@ const CAS: Ca[] = [
     url: duong("/settings/staff"),
     kiem: async (page) => {
       await expect(page.getByRole("heading", { name: "Nhân viên & quyền" })).toBeVisible();
+      // D-396: selector chuẩn hoá phải khớp **đúng 1** bảng trên DOM — bảng nhân viên 8 cột
+      // (ma trận quyền = 1 + số role; bảng phạm vi = 3 cột). Khớp ≠1 ⇒ dừng, không đoán selector mới.
+      await expect(
+        page.locator("main table:has(th:nth-child(8))"),
+        "D-396: selector 8 cột phải khớp đúng 1 bảng (bảng nhân viên)",
+      ).toHaveCount(1);
     },
+    // D-396 (`U50-5`): mask `tbody` của `maskChung` có CHIỀU CAO = f(số dòng dữ liệu dev) ⇒ ảnh đỏ
+    // khi staff 1→N. Chuẩn hoá hình học vùng dữ liệu: ẩn dòng thứ 2 trở đi + ô empty cao đúng `--row-h`
+    // (52 px) ⇒ `tbody` luôn cao 1 dòng. Chỉ áp bảng nhân viên 8 cột (không chạm ma trận/phạm vi).
+    style:
+      "main table:has(th:nth-child(8)) tbody tr:nth-child(n+2){display:none}" +
+      "main table:has(th:nth-child(8)) .ui-datatable__empty{padding:0;height:var(--row-h);vertical-align:middle}",
   },
   {
     slug: "19-report-revenue",
@@ -239,6 +251,11 @@ const CAS: Ca[] = [
     kiem: async (page) => {
       await expect(page.getByRole("heading", { name: "Hàng đợi thông báo" })).toBeVisible();
     },
+    // D-396 (`U50-5`): mask `tbody` cao = f(số dòng) ⇒ đỏ khi hàng đợi 1→0 (ô empty cao hơn 1 dòng).
+    // Trang chỉ 1 bảng; ẩn dòng thứ 2 trở đi + ô empty cao đúng `--row-h` (52 px) ⇒ `tbody` 1 dòng.
+    style:
+      "main table tbody tr:nth-child(n+2){display:none}" +
+      "main .ui-datatable__empty{padding:0;height:var(--row-h);vertical-align:middle}",
   },
   {
     slug: "28-notifications-batches",
