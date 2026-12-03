@@ -7,7 +7,7 @@
   "nhanhGoc": "tich-hop/gd3",
   "refs": "D-404",
   "ghiChu": "Chuỗi ui-2 (D-404): tiếp nối ui-1 đã đóng 03/12/2026; WP-52 cắt từ đỉnh tich-hop/ui; hàng loai=ui theo .claude/skills/ui-pipeline; dong-wp FF tich-hop/ui; merge main = PR xếp chồng theo WP do người mở và merge.",
-  "capNhat": "2026-12-03T20:38:37+07:00",
+  "capNhat": "2026-12-03T20:59:28+07:00",
   "rows": [
     {
       "id": "U52-1",
@@ -17,17 +17,18 @@
       "noiDung": "Đặc tả docs/ui/11-ci-linux.md: (1) cách sinh **ảnh chuẩn so ảnh trên Linux** cho 27 route + ảnh story (container Linux ghim đúng bản `@playwright/test` của repo hoặc job `workflow_dispatch` tạm — nêu cả hai, đo thời gian/rủi ro font), quy ước ảnh theo nền tảng (`D-331`), danh sách ảnh dự kiến đổi = toàn bộ bộ Windows; (2) chọn dạng bản vá CI theo `docs/ops/UI-51-ci-patch.md` §3 (job `ui-cong` hay chỉ bước 11b trong `cong-15-buoc`), ngưỡng axe P1 = 0; (3) kế hoạch **PR xếp chồng** `tich-hop/ui` → `main` theo WP (thứ tự, nhánh nguồn mang `wp-NN` để cổng tài liệu suy được WP, base từng PR, phụ thuộc biên bản người ký GĐ3 cho `MergeMain`); decider ghi `D-xx` cho (1)(2)(3)",
       "vai": "arch · docrev · decider",
       "dependsOn": [],
-      "status": "do-dang",
+      "status": "xong",
       "phien": [
-        "N180"
+        "N180",
+        "N181"
       ],
       "nhanh": "feat/ui-wp52-ci-linux",
       "buoc": "U1 thiết kế",
-      "evidence": null,
-      "ghiChu": "U52-1 U1 thiet ke: DOCREV vong 2 con 3 P1 (backport bo WP-44v; axe-matrix chi co tu WP-51; truong tong.tongDem.critical) - qua tran 2 vong (ui-pipeline 1.3); da co dac ta 795 dong + D-405 + docreview; phien sau sua 3 P1 + P2/P3 roi docrev DOC-OK",
-      "handover": "docs/nhanh/handover-n180.md",
-      "batDau": "2026-12-03T19:53:52+07:00",
-      "xongLuc": null
+      "evidence": "DOCREV vong 3 DOC-OK 0 P1/2 P2/2 P3; check-agent-artifact docreview + decision D-405/D-406 DAT exit 0; kiem-link PASS 486/1519/3187; mermaid 214/0; hooks 49/49; 0 tep code; D-406 TAM CHOT (reviewBefore U52-n1/U52-n2/merge main/release); base f486072",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n181.md",
+      "batDau": "2026-12-03T20:41:54+07:00",
+      "xongLuc": "2026-12-03T20:59:28+07:00"
     },
     {
       "id": "U52-2",

@@ -1,17 +1,20 @@
 # Đặc tả UI-52 — ảnh chuẩn so ảnh trên Linux · dạng bản vá CI · PR xếp chồng `tich-hop/ui` → `main`
 
-> Phiên `N180` · chuỗi `ui-2` · WP-52 · hàng `U52-1` (U1 thiết kế) · nhánh `feat/ui-wp52-ci-linux` · 03/12/2026.
+> Phiên `N181` · chuỗi `ui-2` · WP-52 · hàng `U52-1` (U1 thiết kế) · nhánh `feat/ui-wp52-ci-linux` · 03/12/2026.
 > Quyết định liên quan: `D-404` ①–⑤ (đóng `ui-1`, mở `ui-2`, **hoãn** bản vá CI, đường merge = PR xếp chồng theo WP) ·
 > `D-331` (sinh ảnh Windows trước, **tái sinh trên Linux** khi cổng visual vào) · `D-403` (mask badge `#8`, test-only) ·
 > `D-327` (chuỗi nền tảng UI) · `D-361` (ngân sách bundle) · `D-335`/`D-339` (nợ môi trường Windows) ·
 > `D-115` ⑤ (merge `main` là việc **người**) · `D-216` (tiền lệ PR xếp chồng) ·
-> **`D-405` ①/②/③** (chốt 3 câu: container `v1.64.1-noble`; chỉ bước `11b`; 13 PR + backport ảnh thác nước).
+> **`D-405` ①/②/③** (chốt 3 câu: container `v1.64.1-noble`; chỉ bước `11b`; 13 PR + backport ảnh thác nước) ·
+> **`D-406` ①/②/③** (hiệu chỉnh `D-405` ②③ theo DOCREV vòng 2: matrix chỉ bắt buộc khi `07-matrix.spec.ts` có mặt;
+> alias WP-44v tiến một commit ảnh + BR-12 kiểm tổ tiên; danh sách mã GĐ3 = hợp 3 nguồn).
 > Nguồn: [`docs/ops/UI-51-ci-patch.md`](../ops/UI-51-ci-patch.md) §0–§7 ·
 > [`docs/ui/01-kien-truc-ui.md`](01-kien-truc-ui.md) §7.2/§7.3/§8/§18.5–§18.7 ·
 > [`docs/agents/bang-phien-ui-2.md`](../agents/bang-phien-ui-2.md) · code `apps/admin-web/e2e/visual/**`,
 > `.github/workflows/**`, `tools/**`.
 >
-> **Trạng thái:** ba câu (1)(2)(3) **đã chốt tại `D-405` ①/②/③**; đặc tả này thực thi D-405, không mở lại câu nào.
+> **Trạng thái:** ba câu (1)(2)(3) **đã chốt tại `D-405` ①/②/③**; `D-406` hiệu chỉnh đúng 3 điểm của ②③ (matrix theo
+> nhánh, alias/BR-12, c1 hợp ba nguồn). Đặc tả này thực thi `D-405` + `D-406`, không mở lại câu nào.
 > Không mục nào ở đây sửa `ci.yml`, branch protection hay `main`.
 > **DoD U1:** `check-agent-artifact -Kind docreview` (`ui-pipeline` §1); `check-feature-doc` là mẫu cho tài liệu
 > **feature**, không áp cho đặc tả CI/merge này.
@@ -24,8 +27,9 @@
 
 1. **Một bộ ảnh chuẩn so ảnh sinh trên Linux** cho **236 PNG** hiện có (27 route + 2 `en-*` + 207 `story-*`), tái sinh
    đúng tại chỗ, **không** hậu tố nền tảng (`D-331`). Bộ Windows hiện tại là **danh sách ảnh dự kiến đổi duy nhất**.
-2. **Dạng bản vá CI đã chốt tại `D-405` ②** — chỉ thêm bước `11b` trong `cong-15-buoc`, ngưỡng `critical = 0` **và**
-   `soRouteBoQua = 0` cho **cả** `axe-summary.json` **và** `axe-matrix-summary.json`; thiếu tệp ⇒ `exit 2`.
+2. **Dạng bản vá CI đã chốt tại `D-405` ② / `D-406` ①** — chỉ thêm bước `11b` trong `cong-15-buoc`, ngưỡng
+   `critical = 0` **và** `soRouteBoQua = 0` cho `axe-summary.json` (**luôn**) và `axe-matrix-summary.json` (**chỉ khi**
+   `07-matrix.spec.ts` có trong cây); thiếu tệp bắt buộc ⇒ `exit 2`.
 3. **Kế hoạch PR xếp chồng** `tich-hop/ui` → `main` theo **13 PR** (WP-41…WP-52, gồm WP-44v), nhánh nguồn mang `wp-NN`
    để cổng tài liệu suy được WP, base từng PR theo bảng §3.3; **backport ảnh Linux vào cây từng nhánh WP** theo thác
    nước dưới→trên; merge **bottom-up + retarget base**; biên bản người ký GĐ3 là **cổng riêng** (`D-405` ③, `D-115` ⑤),
@@ -82,35 +86,51 @@
 - **BR-07** — **0 lệch sau khi sinh**: sau lượt sinh, `git status --porcelain apps/admin-web/e2e/visual/__screenshots__/`
   = **đúng 236 dòng `M`** (không `A`/`D`/tệp lạ); **commit 236 PNG (một commit ảnh-only)** rồi chạy 2 lượt sạch liên tiếp
   cho route + 2 lượt cho story đều `exit 0`; sau lượt 2, `git status --porcelain …/__screenshots__/` **rỗng**.
-  **Kiểm:** mốc `236 M` + tập đường dẫn khớp manifest (§5.3) + hai log + lệnh `git status` rỗng. Trên nhánh WP trung gian,
+  **Kiểm:** mốc `236 M` + tập đường dẫn khớp **danh sách 236 đường dẫn** (§7; manifest SHA-256 sinh **sau** lượt 2, §5.3)
+  + hai log + lệnh `git status` rỗng. Trên nhánh WP trung gian,
   thay `236` bằng **|C(n)|** (tập ảnh đang track của nhánh, §3.3.3).
 - **BR-08** — **Danh sách ảnh dự kiến đổi = đúng 236 PNG của `f486072` (`origin/tich-hop/ui`)** (§7). Ở mốc sinh trên
-  `feat/ui-wp52-ci-linux`, `git status` chỉ có **`M`**, không `A`/`D`; **tập đường dẫn** phải **bằng** manifest 236 dòng.
+  `feat/ui-wp52-ci-linux`, `git status` chỉ có **`M`**, không `A`/`D`; **tập đường dẫn** phải **bằng** danh sách 236
+  đường dẫn (§7) — so lúc sinh, **không phải** manifest hash (§5.3, sinh sau lượt 2).
   Trên nhánh WP trung gian, áp theo **tập ảnh đang track C(n)**: không thêm đường dẫn mới, không xoá đường dẫn cũ; tái
-  sinh cục bộ phải ⊆ C(n). **Kiểm:** so tập `git status --porcelain` với manifest (không dùng "diff rỗng" ở mốc sinh);
-  một tệp ngoài danh sách hoặc tệp mới ⇒ **đỏ**.
-- **BR-09** — **Axe P1 = 0** (`D-405` ②): **cả** `apps/admin-web/e2e/visual/.run/axe-summary.json` **và**
-  `axe-matrix-summary.json` có `tong.dem.critical = 0` **và** `tong.soRouteBoQua = 0`; thiếu **một** tệp ⇒ `exit 2`
-  (fail-closed); `critical > 0` hoặc `soRouteBoQua > 0` ⇒ `exit 1`. **Kiểm:** đọc cả hai JSON + in số; không có
-  "chỉ cần một tệp".
-- **BR-10** — **Bản vá CI đúng `D-405` ②**: `git diff ci.yml` **chỉ** thêm **một step `11b`** ngay sau step 10 của
-  `cong-15-buoc` (`if: always()`, `shell: pwsh`, đọc cả hai JSON, `exit 2` khi thiếu, `exit 1` khi vi phạm); **không**
+  sinh cục bộ phải ⊆ C(n). **Kiểm:** so tập `git status --porcelain` với **danh sách 236 đường dẫn** (§7; không dùng
+  "diff rỗng" ở mốc sinh); một tệp ngoài danh sách hoặc tệp mới ⇒ **đỏ**.
+- **BR-09** — **Axe P1 = 0** (`D-405` ②, `D-406` ①): `apps/admin-web/e2e/visual/.run/axe-summary.json` **luôn** bắt buộc —
+  `tong.dem.critical = 0` **và** `tong.soRouteBoQua = 0`; thiếu tệp ⇒ `exit 2` (fail-closed); `critical > 0` hoặc
+  `soRouteBoQua > 0` ⇒ `exit 1`. `axe-matrix-summary.json` **chỉ bắt buộc khi**
+  `apps/admin-web/e2e/visual/specs/07-matrix.spec.ts` **tồn tại trong cây checkout** — khi có: `tong.tongDem.critical = 0`
+  **và** `tong.soRouteBoQua = 0` (**đúng tên trường `tong.tongDem`, không phải `tong.dem`**), thiếu tệp ⇒ `exit 2`, vi phạm
+  ⇒ `exit 1`; khi spec **vắng** (WP < 51 — hợp đồng matrix chưa tồn tại ở WP đó) ⇒ **bỏ qua có ghi log**, không phải nới
+  cổng. Từ WP-51 trở đi bắt buộc đủ **hai** tệp. **Kiểm:** đọc `axe-summary.json` (luôn) + `axe-matrix-summary.json` (khi
+  spec có mặt) + in số; `U52-n2` xác nhận spec vắng ở wp41…wp50 bằng
+  `git ls-tree -r origin/<nhánh> -- apps/admin-web/e2e/visual/specs/07-matrix.spec.ts`; nếu spec có sớm hơn thì quy tắc tự
+  áp (matrix bắt buộc từ nhánh đó).
+- **BR-10** — **Bản vá CI đúng `D-405` ② + `D-406` ①**: `git diff ci.yml` **chỉ** thêm **một step `11b`** ngay sau step
+  10 của `cong-15-buoc` (`if: always()`, `shell: pwsh`, đọc `axe-summary.json` **luôn** và `axe-matrix-summary.json`
+  **chỉ khi** `07-matrix.spec.ts` có trong cây checkout, `exit 2` khi thiếu tệp bắt buộc, `exit 1` khi vi phạm); **không**
   `continue-on-error`, không thêm job, không đổi tên/required check, **một commit riêng** do người áp.
   **Kiểm:** `git diff` trên `ci.yml` đúng một step + `git log` một commit.
 - **BR-11** — **Kế hoạch PR đủ 13 PR** theo thứ tự WP-41 → WP-52 (gồm WP-44v), head/base đúng bảng §3.3; **không** có PR
   gộp `tich-hop/ui` → `main`. **Kiểm:** **trước** merge, `git log --oneline origin/main..origin/<head-n>` = đúng số commit
   riêng đã khai; **sau** merge, `git merge-base --is-ancestor origin/<head-n> origin/main` = `0`, rồi kiểm head kế tiếp.
-- **BR-12** — **Nhánh nguồn suy được WP**: mỗi head khớp regex `(?i)(?:^|[-_/])wp[-_]?(\d{1,2})(?:[-_/]|$)` và trả đúng số;
-  `feat/ui-wp44v-tham-my` trả **`null`** (không khớp regex), nên WP-44v dùng **nhánh alias**
-  `feat/ui-wp44-tham-my` trỏ **cùng commit** `befcc92` và trả **`44`**; nhánh cũ **không** bị đổi tên/force-push.
-  **Kiểm:** chạy `probe-cong-tai-lieu.ps1` trên từng nhánh hoặc đối chiếu regex; so SHA 2 nhánh.
-- **BR-13** — **Biên bản người ký GĐ3 là cổng riêng, không dựa `MergeMain`** (`D-405` ③): `MergeMain` trả `0` **trước**
-  khối kiểm ký khi `07` ghi "Không có tài liệu feature" (`probe:458-466`, CA13) ⇒ **xanh không phải bằng chứng ký GĐ3**.
-  Trước khi merge **bất kỳ** PR nào vào `main`, cổng người/máy ở U52-n2 phải: (c1) liệt kê mã GĐ3 trong
-  `git log --format=%B e481094..9828de0`, (c2) mỗi mã có dòng `Đã duyệt` + `Người ký` khác rỗng trong
-  `docs/bien-ban-duyet-gd3-*-<ngày>.md`, (c3) chỉ merge PR-1 khi **mọi** mã đạt; ghi rõ `cong-tai-lieu` hiện tại
-  **không** làm việc đó (bổ sung vào probe là nợ có chủ `ops`, việc riêng, không chặn U52). Agent **không** merge `main`.
-  **Kiểm:** danh sách mã + biên bản + log; dùng `MergeMain` xanh làm bằng chứng ký ⇒ **đỏ**.
+- **BR-12** — **Nhánh nguồn suy được WP** (`D-406` ②): mỗi head khớp regex `(?i)(?:^|[-_/])wp[-_]?(\d{1,2})(?:[-_/]|$)` và
+  trả đúng số; `feat/ui-wp44v-tham-my` trả **`null`** (không khớp regex), nên WP-44v dùng **nhánh alias**
+  `feat/ui-wp44-tham-my`: alias **khởi tạo** tại `befcc92`, sau backport thác nước tiến thêm **một commit ảnh-only
+  `C(44v)`** (§3.3.3-A); alias trả **`44`**; nhánh `feat/ui-wp44v-tham-my` **giữ nguyên `befcc92`** làm bằng chứng;
+  `befcc92` là **tổ tiên** của alias; **không** đổi tên/force-push/xoá nhánh cũ.
+  **Kiểm:** `probe-cong-tai-lieu.ps1` trên từng nhánh hoặc đối chiếu regex;
+  `git merge-base --is-ancestor befcc92 feat/ui-wp44-tham-my` = `0` (**không** so SHA hai nhánh bằng nhau).
+- **BR-13** — **Biên bản người ký GĐ3 là cổng riêng, không dựa `MergeMain`** (`D-405` ③, `D-406` ③): `MergeMain` trả `0`
+  **trước** khối kiểm ký khi `07` ghi "Không có tài liệu feature" (`probe:458-466`, CA13) ⇒ **xanh không phải bằng chứng
+  ký GĐ3**. Trước khi merge **bất kỳ** PR nào vào `main`, cổng người/máy ở U52-n2 phải: (c1) chạy
+  `git log --format=%B e481094..9828de0 | grep -oE '\b[A-Z]{2,4}-[0-9]{3}\b' | sort -u` để **gợi ý** mã GĐ3; (c1') danh
+  sách mã GĐ3 **chốt = hợp ba nguồn**: (i) mã ở c1, (ii) mã của các WP < 41 trong `07` mục `### WP-15+`, (iii) mã trong
+  `docs/bien-ban-tam-duyet-gd3-*` — mục đích chống **âm tính giả** (mã không ghi trong commit message vẫn phải có chữ ký);
+  danh sách chốt lấy từ **(ii)+(iii)**, c1 **chỉ là gợi ý**; (c2) mỗi mã có dòng `Đã duyệt` + `Người ký` khác rỗng trong
+  `docs/bien-ban-duyet-gd3-*-<ngày>.md`; (c3) chỉ merge PR-1 khi **mọi** mã đạt; thiếu ⇒ **không merge**; ghi rõ
+  `cong-tai-lieu` hiện tại **không** làm việc đó (bổ sung vào probe là nợ có chủ `ops`, việc riêng, không chặn U52).
+  Agent **không** merge `main`. **Kiểm:** danh sách mã (hợp ba nguồn) + biên bản + log; dùng `MergeMain` xanh làm bằng
+  chứng ký ⇒ **đỏ**; bỏ qua mã chỉ vì không có trong commit message ⇒ **đỏ**.
 - **BR-14** — **Đường lùi đo được**: khôi phục bộ Windows bằng
   `git checkout f486072 -- apps/admin-web/e2e/visual/__screenshots__`; gỡ workflow tạm (nếu dùng) bằng xoá tệp + commit;
   lùi `ci.yml` bằng `git revert` **một** commit; ghi cả ba vào tệp `UI-52-deploy.md` (thư mục `docs/ops/`).
@@ -137,7 +157,7 @@
 | Harness route | kế thừa root config; `webServer` bật Host DLL + `next start`; `workers: 1` | `playwright.visual.config.ts:24-80`; root `playwright.config.ts:62-89` |
 | Harness story | **không** kế thừa root; `webServer` = `node support/storybook-server.mjs`, cổng **6106** | `playwright.story.config.ts:22-78`; `support/storybook-server.mjs:18-19` |
 | Phép đo cố định | `maxDiffPixelRatio 0.001`, `1440×900`, `dsf 1`, `vi-VN`, `Asia/Ho_Chi_Minh` (2 config); `animations: disabled`, `caret: hide`, `fullPage: false` (`manhinh.ts:154-164`) | 2 config; `support/manhinh.ts:154-164` |
-| Số ca route | **92 ca config visual** (27 route + 27 axe + i18n/hẹp/br17/pos + 2 ca matrix 108 lượt; G6 `N179`, 6,8 phút, 0 failed) | `handover-n179` §1 |
+| Số ca config visual | **92 ca config visual** (27 route + 27 axe + i18n/hẹp/br17/pos + 2 ca matrix 108 lượt; G6 `N179`, 6,8 phút, 0 failed) | `handover-n179` §1 |
 | Số ca story | **386 passed** (UI-50, 13,6 phút) / 378 (UI-49, 20,1 phút) — **cần đo `--list` ở U52-2** | `UI-50-testplan` §4; `UI-49-testplan` §3 |
 | Story trong `-DayDu` | **KHÔNG** chạy; chỉ chạy tay bằng `-c e2e/visual/playwright.story.config.ts` | `kiem-tat-ca.ps1` không có tham chiếu `specs-story`; `UI-42-deploy` §3/§5 |
 | `-DayDu` | **26/26 bước · 1 202 s** (G6 `N179`, worktree sạch) | `handover-n179` §1 |
@@ -408,7 +428,7 @@ hưởng ràng buộc đó.
 | | (A) Job `ui-cong` — loại | (B) Chỉ bước `11b` trong `cong-15-buoc` — **ĐÃ CHỌN** |
 |---|---|---|
 | Vị trí | Job mới cuối `jobs:`; `name: ui-cong`; `runs-on: ubuntu-latest`; `timeout-minutes: 50` | Step mới **sau step 10** (gate `-DayDu`), trước step 11 (link) |
-| Nội dung | Lặp install/build/migrate/Next/storybook/visual + step 11b + bundle + artifact | Đọc **cả** `axe-summary.json` **và** `axe-matrix-summary.json`: `tong.dem.critical = 0`, `tong.soRouteBoQua = 0`; `if: always()`; thiếu tệp ⇒ `exit 2`; vi phạm ⇒ `exit 1` |
+| Nội dung | Lặp install/build/**lint**/migrate/Next/storybook/visual + step 11b + bundle + artifact | Đọc `axe-summary.json` (**luôn**: `tong.dem.critical = 0`, `tong.soRouteBoQua = 0`) + `axe-matrix-summary.json` (**khi `07-matrix.spec.ts` có trong cây**: `tong.tongDem.critical = 0`, `tong.soRouteBoQua = 0`); `if: always()`; thiếu tệp bắt buộc ⇒ `exit 2`; vi phạm ⇒ `exit 1` |
 | Thời gian thêm/PR | **+25–35 phút** (ước tính bản vá §3) | **~giây** (visual đã chạy trong `-DayDu`) |
 | Tín hiệu | Job riêng, số tách khỏi `gate.log`; đỏ độc lập | Nằm trong job 15 bước; số in trong log step 11b |
 | Required check | Chỉ người bật trên GitHub (`O2`: hiện **đúng 2** required; **không** tự đổi) | Không đổi tên/required của `cong-15-buoc` |
@@ -416,9 +436,11 @@ hưởng ràng buộc đó.
 | Đường lùi | `git revert` commit `ci.yml` | `git revert` commit `ci.yml` |
 
 - Bản vá **không** `continue-on-error`, **không** bỏ/nới bước; fail-closed khi thiếu báo cáo (`UI-51-ci-patch` §3).
-- Bước `11b` phải chặn **cả** `soRouteBoQua > 0` (P3-3): 03-axe `test.skip` khi fixture thiếu có thể thu hẹp audit trong
-  im lặng (`UI-51-ci-patch` §5 #6). Vì `-DayDu` chạy **toàn bộ** config visual (gồm `07-matrix.spec.ts`), step **bắt buộc**
-  đọc **cả hai** tệp; thiếu tệp nào cũng `exit 2`.
+- Bước `11b` phải chặn `soRouteBoQua > 0` (P3-3): 03-axe `test.skip` khi fixture thiếu có thể thu hẹp audit trong im lặng
+  (`UI-51-ci-patch` §5 #6). `axe-summary.json` **luôn** bắt buộc; `axe-matrix-summary.json` **chỉ** khi
+  `07-matrix.spec.ts` có trong cây checkout (`D-406` ①) — với `-DayDu` trên nhánh WP < 51, spec vắng nên bước `11b` ghi
+  log bỏ qua phần matrix, vẫn fail-closed trên `axe-summary.json`; từ WP-51 trở đi bắt buộc đủ hai tệp (đúng trường
+  `tong.tongDem.critical`, **không** phải `tong.dem`).
 - **Phạm vi "CI Linux xanh" theo `D-405` ②:** toàn bộ config visual (27 route + axe + i18n/hẹp/br17/pos + `07-matrix` 108
   lượt); **207 ảnh story là cổng tay có bằng chứng**, không phải required check.
 - Bundle vẫn là bước `4b-6` của `-DayDu` (`kiem-tat-ca.ps1:448-464`), Linux fail-closed (`D-361`); bản vá không đổi ngưỡng.
@@ -439,18 +461,20 @@ hưởng ràng buộc đó.
 
 | # | Điều kiện | Hệ quả | Xử lý |
 |---|---|---|---|
-| 1 | Ảnh chuẩn Windows | Lần Linux đầu có thể đỏ dù mã đúng | Chính WP-52 sinh lại Linux **trước** khi áp; trước đó job là advisory, không required |
+| 1 | Ảnh chuẩn Windows | Lần Linux đầu có thể đỏ dù mã đúng | Chính WP-52 sinh lại Linux **trước** khi áp; với (B), visual nằm trong **required** `cong-15-buoc` (2 required check theo `O2`), **không** advisory — vì vậy phải backport ảnh trước khi mở PR (§3.3.3-A); chỉ (A) `ui-cong` mới là job riêng/advisory |
 | 2 | `D-403` mask badge `#8` | Ảnh `08-inventory-bill.png` đã sinh lại 1 lần | Không đổi ngưỡng/bỏ ca/mask cả hàng tab; gỡ khi DB tất định |
 | 3 | `D-335` EPERM `.next/standalone` trên Windows | Máy dev `pnpm build` có thể `exit 1` sau compile | CI Linux xanh; không tắt `standalone` |
 | 4 | `D-339` launcher gitignored | **Chỉ đúng (A)** job `ui-cong` (không gọi `kiem-tat-ca`); (B) nằm trong `cong-15-buoc` đã chạy `-DayDu` trên worktree sạch nên không áp | Đo trên worktree sạch; không xoá launcher |
 | 5 | `D-334` checker testplan | Nếu thêm `check-agent-artifact -Kind testplan` vào job ⇒ đỏ oan | **Không** thêm bước đó vào bản vá |
-| 6 | `07-matrix.spec.ts` skip khi thiếu fixture | Audit thu hẹp im lặng | Bước 11b chặn `soRouteBoQua > 0` |
+| 6 | `07-matrix.spec.ts` skip khi thiếu fixture | Audit thu hẹp im lặng | Bước 11b chặn `soRouteBoQua > 0`; khi spec có mặt, đọc `axe-matrix-summary.json` (`tong.tongDem.critical`, `tong.soRouteBoQua`) |
 | 7 | `pnpm-lock.yaml` | Thiếu `--frozen-lockfile` ⇒ pnpm tự sửa | Luôn `pnpm install --frozen-lockfile` trước mọi bước FE |
 | 8 | `#8` DB drift | Badge `425` chuẩn vs `525/801` DB dev | Không reset DB trong job; seed tất định là nợ `U42-4`/`U51-n` |
 
-**Đã chốt — `D-405` ②: chọn (B) chỉ bước `11b`** — rẻ, không nhân đôi 20+ phút × 13 PR, và biến "axe 0 P1" thành hợp
-đồng ngay trong cổng thật. Bước `11b` đọc **cả** `axe-summary.json` **và** `axe-matrix-summary.json`; thiếu tệp nào cũng
-`exit 2`; `critical > 0` hoặc `soRouteBoQua > 0` ⇒ `exit 1`.
+**Đã chốt — `D-405` ② chọn (B) chỉ bước `11b`; `D-406` ① hiệu chỉnh phạm vi tệp** — rẻ, không nhân đôi 20+ phút × 13 PR,
+và biến "axe 0 P1" thành hợp đồng ngay trong cổng thật. Bước `11b` **luôn** đọc `axe-summary.json`
+(`tong.dem.critical`, `tong.soRouteBoQua`); đọc `axe-matrix-summary.json` (`tong.tongDem.critical`,
+`tong.soRouteBoQua`) **khi `07-matrix.spec.ts` có trong cây**; thiếu tệp bắt buộc ⇒ `exit 2`; `critical > 0` hoặc
+`soRouteBoQua > 0` ⇒ `exit 1`; spec vắng (WP < 51) ⇒ bỏ qua phần matrix **có ghi log**.
 
 **Phạm vi "CI Linux xanh" (`D-405` ②):** **toàn bộ config visual** (27 route + axe + i18n/hẹp/br17/pos + `07-matrix` 108
 lượt); **207 ảnh story** là **cổng tay có bằng chứng** ở U52-2/U52-3, không phải required check. Không được tuyên bố
@@ -477,7 +501,7 @@ lượt); **207 ảnh story** là **cổng tay có bằng chứng** ở U52-2/U5
 | 2 | WP-42 | `feat/ui-wp42-token` | `7e0fbdb` | `feat/ui-wp41-nen` | 28 | 15 + **1 commit ảnh + 1 merge** |
 | 3 | WP-43 | `feat/ui-wp43-i18n` | `98ae6cc` | `feat/ui-wp42-token` | 38 | 10 + **1 commit ảnh + 1 merge** |
 | 4 | WP-44 | `feat/ui-wp44-primitive` | `6d392e9` | `feat/ui-wp43-i18n` | 53 | 15 + **1 commit ảnh + 1 merge** |
-| 5 | WP-44v | `feat/ui-wp44-tham-my` (**alias**) | `befcc92` | `feat/ui-wp44-primitive` | 70 | 17 + **1 commit ảnh + 1 merge** |
+| 5 | WP-44v | `feat/ui-wp44-tham-my` (**alias**) | `befcc92` (**khởi tạo**) | `feat/ui-wp44-primitive` | 70 | 17 + **1 commit ảnh C(44v) + 1 merge** (alias tiến sau backport) |
 | 6 | WP-45 | `feat/ui-wp45-bang-loc` | `8b649bf` | `feat/ui-wp44-tham-my` | 93 | 23 + **1 commit ảnh + 1 merge** |
 | 7 | WP-46 | `feat/ui-wp46-form` | `d944f22` | `feat/ui-wp45-bang-loc` | 109 | 16 + **1 commit ảnh + 1 merge** |
 | 8 | WP-47 | `feat/ui-wp47-thi-diem` | `9aacd06` | `feat/ui-wp46-form` | 137 | 28 + **1 commit ảnh + 1 merge** |
@@ -492,8 +516,10 @@ lượt); **207 ảnh story** là **cổng tay có bằng chứng** ở U52-2/U5
   **PR-1** là ngoại lệ: base `main` nên diff gồm **136 commit `gd3`** + 13 WP-41 = **149** (đo `N180`) + 1 commit ảnh.
 - **Tập ảnh mỗi nhánh:** C(n) = `git ls-files apps/admin-web/e2e/visual/__screenshots__` tại tip nhánh n; **có thể < 236** vì
   story sinh dần từ WP-42; BR-08 áp theo C(n), không áp 236 cho nhánh trung gian.
-- **WP-44v alias:** `git branch feat/ui-wp44-tham-my befcc92` rồi push; **không** đổi tên/force-push
-  `feat/ui-wp44v-tham-my` (giữ làm bằng chứng). Hai nhánh trỏ **cùng commit**; `Suy-WpTuChuoi` trả **`null`** cho
+- **WP-44v alias:** `git branch feat/ui-wp44-tham-my befcc92` rồi push; **không** đổi tên/force-push/xoá
+  `feat/ui-wp44v-tham-my` (giữ làm bằng chứng). Alias **khởi tạo** tại `befcc92`, sau backport thác nước tiến thêm **một
+  commit ảnh-only `C(44v)`** (§3.3.3-A); nhánh `feat/ui-wp44v-tham-my` **giữ nguyên `befcc92`**; `befcc92` là **tổ tiên**
+  của alias (kiểm bằng `git merge-base --is-ancestor`, BR-12). `Suy-WpTuChuoi` trả **`null`** cho
   `feat/ui-wp44v-tham-my` và **`44`** cho alias; `07` hàng WP-44 "Không có tài liệu feature" ⇒ cổng xanh. **Không** gộp
   WP-44 và WP-44v thành một PR (mất lịch sử thẩm mỹ).
 - **WP-52** base là `feat/ui-wp51-quan-tri` (đang = `f486072` = `origin/tich-hop/ui`); không mở PR gộp `tich-hop/ui` → `main`.
@@ -502,20 +528,34 @@ lượt); **207 ảnh story** là **cổng tay có bằng chứng** ở U52-2/U5
 
 **A. Backport ảnh Linux vào cây từng nhánh WP (trước khi mở/merge PR)** — `D-405` ③ (i), P1 #1:
 
-1. **(b1)** Trên `feat/ui-wp52-ci-linux`: commit **236 PNG** (một commit ảnh-only) sau lượt sinh + 2 lượt sạch (BR-07).
-2. **(b2)** Với **n = 41…51**, tăng dần:
+1. **(b1)** Trên `feat/ui-wp52-ci-linux`: làm đúng thứ tự BR-07/§4.1 6b–9 — **sinh** 236 PNG → kiểm mốc **`236 M`** + so
+   **tập đường dẫn** (§7) → **commit 236 PNG (một commit ảnh-only)** → chạy **2 lượt sạch** (không `--update`) route + story
+   → `git status` ảnh **rỗng** (commit **trước** 2 lượt sạch, không đặt commit sau).
+2. **(b2)** Với **n = 41…51**, tăng dần; **chèn chặng 44v giữa n = 44 và n = 45** (gạch đầu dòng cuối):
    - xác định **tập ảnh đang track C(n)** tại tip nhánh n (`git ls-files …/__screenshots__`); C(n) **có thể < 236** vì story
      sinh dần từ WP-42;
    - copy đè từ `wp52` các đường dẫn **trùng** (không thêm đường dẫn mới);
-   - chạy visual + story; **tái sinh cục bộ** (`--update-snapshots` giới hạn đúng ca/tệp lệch hoặc thiếu do mã WP tip đó);
-     commit **đúng C(n)** — không thêm đường dẫn mới, không xoá đường dẫn cũ; BR-08 áp theo C(n);
+   - chạy visual + story; **tái sinh cục bộ** (`--update-snapshots` giới hạn đúng ca/tệp lệch do mã WP tip đó). "Thiếu"
+     nghĩa là đường dẫn **đã có trong C(n)** nhưng lệch/không khớp; test có đường dẫn **chưa có trong C(n)** ⇒ **đỏ, dừng**
+     — **không** `--update` để sinh đường dẫn mới (BR-08);
+   - commit **đúng C(n)** — không thêm đường dẫn mới, không xoá đường dẫn cũ; BR-08 áp theo C(n);
    - chạy **2 lượt sạch** (không `--update`) + `git status` ảnh **rỗng**.
+   - **(b2b — chặng 44v, giữa n = 44 và n = 45)** chuỗi thật `wp44 → alias(44v) → wp45`: trước hết merge **`wp44 →
+     alias`** (`--no-ff`) để alias nhận commit ảnh của cha; **rồi** tái sinh cục bộ trên **alias** `feat/ui-wp44-tham-my`
+     (như b2) và **commit `C(44v)`** (tập ảnh đang track của alias); **rồi** merge **`alias → wp45`** (`--no-ff`).
+     `feat/ui-wp44v-tham-my` **giữ nguyên `befcc92`** làm bằng chứng; alias tiến khỏi `befcc92` đúng **một** commit ảnh +
+     một merge (nhận `wp44`).
 3. **(b3)** Trước khi sang nhánh kế, **merge `wp(n)` vào `wp(n+1)`** bằng `git merge --no-ff` (không rebase/force-push) để
-   commit ảnh của cha là **tổ tiên** của con; nếu không, retarget PR sẽ xung đột đúng các tệp ảnh.
-4. **(b4)** Lặp tới `wp51`, rồi **merge `wp51` vào `wp52`** (`--no-ff`); `wp52` đã có ảnh, kiểm byte khớp `C51`; PR-13 chỉ
-   còn docs/CI.
-5. **Hệ quả:** PR-1 **+1 commit ảnh**; PR-2…12 **+1 ảnh +1 merge**; PR-13 **+1 merge (0 ảnh mới)**. Chứng minh bằng 2 log
-   lượt sạch/nhánh + `git status` rỗng + tập tái sinh **⊆ C(n)**.
+   commit ảnh của cha là **tổ tiên** của con; nếu không, retarget PR sẽ xung đột đúng các tệp ảnh. **Quy ước xung đột khi
+   `git merge --no-ff` cha→con:** xung đột **trong** `apps/admin-web/e2e/visual/__screenshots__/` ⇒ lấy **ours** (nhánh
+   con) để giữ giao diện WP con, rồi b2 tái sinh cục bộ; xung đột **ngoài** thư mục đó ⇒ **dừng, báo ORCH** (không tự
+   resolve).
+4. **(b4)** Lặp tới `wp51`, rồi **merge `wp51` vào `wp52`** (`--no-ff`); `wp52` đã có ảnh, kiểm byte khớp `C51`; nếu byte
+   **không khớp** ⇒ **dừng, không merge (PR-13)**, đo lại nguồn dữ liệu (cùng DB sạch `ecommerce_u52`) trước khi tiếp;
+   PR-13 chỉ còn docs/CI.
+5. **Hệ quả:** PR-1 **+1 commit ảnh**; **PR-2…12 +1 ảnh +1 merge** (gồm **PR-5 WP-44v**: alias khởi tạo tại `befcc92` rồi
+   tiến thêm `C(44v)`); PR-13 **+1 merge (0 ảnh mới)**. Chứng minh bằng 2 log lượt sạch/nhánh + `git status` rỗng + tập
+   tái sinh **⊆ C(n)**.
 
 **B. Mở và merge PR bottom-up**
 
@@ -534,10 +574,14 @@ lượt); **207 ảnh story** là **cổng tay có bằng chứng** ở U52-2/U5
 - `MergeMain` trả `0` **trước** khối kiểm ký khi `07` ghi "Không có tài liệu feature" (`probe:458-466`, CA13) ⇒ **xanh
   không phải bằng chứng ký GĐ3**. Cổng riêng ở U52-n2:
   - (c1) `git log --format=%B e481094..9828de0 | grep -oE '\b[A-Z]{2,4}-[0-9]{3}\b' | sort -u` (bỏ dương tính giả) để
-    liệt kê mã GĐ3 trong PR-1;
+    **gợi ý** mã GĐ3 trong PR-1 — **không** phải danh sách chốt;
+  - (c1') danh sách mã GĐ3 **chốt = hợp ba nguồn**: (i) mã ở c1, (ii) mã của các WP < 41 trong `07` mục `### WP-15+`,
+    (iii) mã trong `docs/bien-ban-tam-duyet-gd3-*`; danh sách chốt lấy từ **(ii)+(iii)**, c1 chỉ là gợi ý — mục đích chống
+    **âm tính giả**: mã GĐ3 không xuất hiện trong commit message vẫn phải có chữ ký, nếu chỉ quét `%B` thì cổng ký có thể
+    **xanh thiếu**;
   - (c2) mỗi mã phải có dòng `Đã duyệt` + `Người ký` khác rỗng trong `docs/bien-ban-duyet-gd3-*-<ngày>.md`;
-  - (c3) chỉ merge PR-1 khi **mọi** mã đạt; ghi rõ trong biên bản/deploy doc rằng `cong-tai-lieu` hiện tại **không** làm
-    việc đó (bổ sung vào probe là nợ có chủ `ops`, việc riêng, không chặn U52).
+  - (c3) chỉ merge PR-1 khi **mọi** mã đạt; thiếu ⇒ **không merge PR-1**; ghi rõ trong biên bản/deploy doc rằng
+    `cong-tai-lieu` hiện tại **không** làm việc đó (bổ sung vào probe là nợ có chủ `ops`, việc riêng, không chặn U52).
 - **PR-1 mang 136 commit GĐ3** là hệ quả topology (`main` ⊂ `gd3` ⊂ `wp41`); không tách PR `tich-hop/gd3` → `main` được vì
   nhánh không mang `wp-NN` mà diff đụng mã nguồn ⇒ `Kiem-KhongSuyDuocWp` trả **`1`** (diff chạm mã nguồn) hoặc **`2`**
   (không xác định diff), chỉ `0` khi diff chỉ tài liệu (`probe:420-438`). Ghi rõ trong mô tả PR-1.
@@ -571,7 +615,9 @@ lượt); **207 ảnh story** là **cổng tay có bằng chứng** ở U52-2/U5
 5. pnpm --filter @ecommerce/ui build-storybook
 6. LƯỢT SINH: route --update-snapshots → story --update-snapshots   (DUY NHẤT)
 6b. KIỂM MỐC: git status --porcelain __screenshots__/ = đúng 236 dòng `M` (không A/D/tệp lạ)
-    → so TẬP ĐƯỜNG DẪN với manifest 236 dòng (BR-08) → COMMIT 236 PNG (một commit ảnh-only)
+    → so TẬP ĐƯỜNG DẪN với DANH SÁCH 236 đường dẫn (§7; git ls-tree -r f486072 --
+      apps/admin-web/e2e/visual/__screenshots__) — KHÔNG phải manifest hash (manifest SHA-256
+      sinh SAU lượt sạch 2 để phục vụ BR-15) → COMMIT 236 PNG (một commit ảnh-only)
 7. LƯỢT SẠCH 1: route (không --update) → story (không --update)
 8. LƯỢT SẠCH 2: route (không --update) → story (không --update)
 9. git status --porcelain apps/admin-web/e2e/visual/__screenshots__/   (sau lượt 2 phải RỖNG)
@@ -625,8 +671,8 @@ liệu/thời gian ⇒ **dừng**, tìm mask hẹp (chỉ khi có `D-xx`), khôn
 | Ảnh story | `pnpm --filter @ecommerce/admin-web exec playwright test -c e2e/visual/playwright.story.config.ts` | `playwright.story.config.ts`; `UI-50-testplan` §4 |
 | Tái sinh (một lượt) | thêm `--update-snapshots` vào **hai** lệnh trên | BR-06 |
 | Ảnh chuẩn | `apps/admin-web/e2e/visual/__screenshots__/` | 2 config |
-| Báo cáo axe route | `apps/admin-web/e2e/visual/.run/axe-summary.json` | `03-axe.spec.ts:35` |
-| Báo cáo axe matrix | `apps/admin-web/e2e/visual/.run/axe-matrix-summary.json` | `UI-51-ci-patch` §3 |
+| Báo cáo axe route | `apps/admin-web/e2e/visual/.run/axe-summary.json` — trường `tong.dem.critical` | `03-axe.spec.ts:35` |
+| Báo cáo axe matrix | `apps/admin-web/e2e/visual/.run/axe-matrix-summary.json` — trường `tong.tongDem.critical` | `UI-51-ci-patch` §3; `07-matrix.spec.ts:280-286` |
 | Báo cáo axe story | `apps/admin-web/e2e/visual/.run/axe-story-*-summary.json` | `.run/` hiện có |
 | Cổng đầy đủ | `pwsh -File tools/kiem-tat-ca.ps1 -DayDu` | `ci.yml:207` |
 | Bundle | `pwsh -File tools/kiem-ngan-sach-bundle.ps1` | `kiem-tat-ca.ps1:456` |
@@ -639,17 +685,27 @@ liệu/thời gian ⇒ **dừng**, tìm mask hẹp (chỉ khi có `D-xx`), khôn
 
 | Tình huống | Thông điệp / mã | Xử lý |
 |---|---|---|
-| Thiếu `axe-summary.json` **hoặc** `axe-matrix-summary.json` | `KHONG THAY … — harness axe khong chay, khong ket luan xanh` · `exit 2` | Chạy lại visual; không bỏ bước |
-| `critical > 0` hoặc `soRouteBoQua > 0` (một trong hai tệp) | `DO: co N vi pham P1 (critical)` / `DO: N route bi bo qua` · `exit 1` | Sửa a11y/fixture hoặc ghi nợ có `D-xx`; không nới ngưỡng |
+| Thiếu `axe-summary.json` (**luôn** bắt buộc) | `KHONG THAY … — harness axe khong chay, khong ket luan xanh` · `exit 2` | Chạy lại visual; không bỏ bước |
+| `07-matrix.spec.ts` **có mặt** mà thiếu `axe-matrix-summary.json` | `KHONG THAY … — harness matrix khong chay` · `exit 2` | Chạy lại config visual; không bỏ bước |
+| `07-matrix.spec.ts` **vắng** (WP < 51) nên không có `axe-matrix-summary.json` | log `… 07-matrix.spec.ts vang — bo qua matrix …`; vẫn fail-closed trên `axe-summary.json` | **Không** phải lỗi (hợp đồng matrix chưa tồn tại); từ WP-51 trở đi bắt buộc đủ hai tệp |
+| `critical > 0` hoặc `soRouteBoQua > 0` | `DO: co N vi pham P1 (critical)` / `DO: N route bi bo qua` · `exit 1` (route: `tong.dem.critical`; matrix: `tong.tongDem.critical`; **cả hai**: `tong.soRouteBoQua`) | Sửa a11y/fixture hoặc ghi nợ có `D-xx`; không nới ngưỡng |
 | Ảnh lệch ngoài danh sách | Playwright `toHaveScreenshot` fail + `git status` tệp lạ | Dừng, báo ORCH; không `--update` |
 | Thiếu `.next/BUILD_ID` / Host DLL | `Thieu: …` · `exit 2` | Build đúng SHA; không chế BUILD_ID |
 | Thiếu `storybook-static` | `THIẾU build tĩnh … — chạy build-storybook trước` (`storybook-server.mjs:42-45`) | Build storybook |
 | Sai phiên bản Playwright | log `Version` ≠ `1.64.1` | Dùng đúng lockfile/image; không tự nâng |
 | `git status` ảnh sau lượt 2 ≠ rỗng | danh sách tệp | Ảnh còn phụ thuộc dữ liệu/thời gian ⇒ dừng, tìm mask hẹp |
 
+**Yêu cầu chuyển tiếp `UI-52-testplan` (U52-3):** testplan **phải** có ca **negative control** "matrix có 1 `critical` ⇒
+`exit 1`" (đọc đúng `tong.tongDem.critical`), cùng ca "thiếu `axe-summary.json` ⇒ `exit 2`" và ca "spec vắng ⇒ bỏ qua
+matrix có ghi log". Tệp `UI-52-testplan.md` (thư mục `docs/tests/`) **chưa tồn tại** ở `U52-1` — đây là **yêu cầu**,
+`qa` dựng ở `U52-3` và chứng minh bằng `tools/agents/negative-control.ps1` (đỏ → xanh).
+
 ### 5.3 Bằng chứng cần lưu
 
-1. **Manifest 236 dòng** `sha256sum` của mọi PNG (đường dẫn tương đối + hash), sinh sau lượt sạch 2.
+1. **Manifest 236 dòng** `sha256sum` của mọi PNG (đường dẫn tương đối + hash), sinh **sau** lượt sạch 2 để phục vụ
+   BR-15. Lưu ý: bước **6b** so với **danh sách 236 đường dẫn** (§7 /
+   `git ls-tree -r f486072 -- apps/admin-web/e2e/visual/__screenshots__`), **không phải** manifest hash — ở 6b manifest
+   chưa tồn tại.
 2. **Đếm:** 236 tổng · 29 non-story · 207 story; `git ls-files` khớp.
 3. **Phiên bản:** `node -v`, `pnpm -v`, `dotnet --version`,
    `pnpm --filter @ecommerce/admin-web exec playwright --version`, digest image + `fc-match` (container), log tái sinh cục
@@ -769,9 +825,10 @@ Manifest §5.3 phải liệt kê đủ **207** dòng; không dùng danh sách �
 ### Q2 — Dạng bản vá CI và ngưỡng axe → **chốt (B)**, `D-405` ②
 
 - **Chốt (B):** chỉ thêm **một step `11b`** ngay sau step 10 (`-DayDu`) trong `cong-15-buoc`; `if: always()`,
-  `shell: pwsh`; đọc **cả** `axe-summary.json` **và** `axe-matrix-summary.json`; `critical = 0` **và**
-  `soRouteBoQua = 0`; thiếu tệp nào cũng `exit 2`, vi phạm `exit 1`. Không `continue-on-error`, không thêm job, không đổi
-  tên/required check; người áp ở `U52-n1`, **một commit riêng**.
+  `shell: pwsh`; **luôn** đọc `axe-summary.json` (`tong.dem.critical = 0`, `tong.soRouteBoQua = 0`) và đọc
+  `axe-matrix-summary.json` (`tong.tongDem.critical = 0`, `tong.soRouteBoQua = 0`) **khi `07-matrix.spec.ts` có trong
+  cây** (`D-406` ①); thiếu tệp bắt buộc ⇒ `exit 2`, vi phạm ⇒ `exit 1`; spec vắng ⇒ bỏ qua matrix **có ghi log**. Không
+  `continue-on-error`, không thêm job, không đổi tên/required check; người áp ở `U52-n1`, **một commit riêng**.
 - **Phạm vi CI xanh:** toàn bộ config visual (27 route + axe + i18n/hẹp/br17/pos + `07-matrix` 108 lượt); **207 ảnh story**
   là cổng tay có bằng chứng, không phải required check.
 - **P1:** cổng CI dùng **`critical`-only**; `U52-3 a11y` giữ **critical + serious** — 8 `serious` sáng là **nợ kế thừa**,
@@ -780,7 +837,8 @@ Manifest §5.3 phải liệt kê đủ **207** dòng; không dùng danh sách �
 
 ### Q3 — PR xếp chồng → **chốt (i)**, `D-405` ③
 
-- **Chốt (i):** 13 PR theo bảng §3.3.2 + alias `feat/ui-wp44-tham-my` tại `befcc92` + **backport ảnh Linux vào cây từng
+- **Chốt (i):** 13 PR theo bảng §3.3.2 + alias `feat/ui-wp44-tham-my` **khởi tạo** tại `befcc92` (sau backport tiến thêm
+  một commit ảnh `C(44v)`; `feat/ui-wp44v-tham-my` giữ `befcc92`) + **backport ảnh Linux vào cây từng
   nhánh WP** theo thác nước dưới→trên (`merge --no-ff` cha vào con, không rebase/force-push), rồi merge bottom-up +
   retarget base về `main`; người mở/merge PR, agent không mở/merge PR base `main`.
 - **Hệ quả:** PR-1 +1 commit ảnh; PR-2…12 +1 ảnh +1 merge; PR-13 +1 merge (0 ảnh mới); mỗi nhánh giữ đúng tập ảnh đang
