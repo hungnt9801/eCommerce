@@ -129,6 +129,7 @@ required-check name** nếu sau này người bật.
         shell: pwsh
         run: |
           # 03-axe ghi bao cao nhung KHONG fail theo vi pham ⇒ buoc nay bien "0 P1" thanh hop dong.
+          # LUON doc axe-summary.json (fail-closed): thieu ⇒ exit 2, critical/boQua ≠ 0 ⇒ exit 1.
           $tep = 'apps/admin-web/e2e/visual/.run/axe-summary.json'
           if (-not (Test-Path $tep)) {
             Write-Output "KHONG THAY $tep — harness axe khong chay, khong ket luan xanh."
@@ -149,8 +150,32 @@ required-check name** nếu sau này người bật.
             exit 1
           }
           Write-Output 'PASS: 0 P1, 0 route bo qua (03-axe).'
-          # 📌 Neu chay ca `07-matrix.spec.ts`, kiem rieng `axe-matrix-summary.json`
-          #    (truong `tong.soRouteBoQua`) de chan P3-3 o ma tran 108 luot.
+
+          # Matrix axe CHI bat buoc khi 07-matrix.spec.ts co mat trong cay checkout (D-406 (1)).
+          $specMatrix = 'apps/admin-web/e2e/visual/specs/07-matrix.spec.ts'
+          if (-not (Test-Path $specMatrix)) {
+            Write-Output '07-matrix.spec.ts vang — bo qua matrix (axe-summary.json van fail-closed).'
+            exit 0
+          }
+          $tepMatrix = 'apps/admin-web/e2e/visual/.run/axe-matrix-summary.json'
+          if (-not (Test-Path $tepMatrix)) {
+            Write-Output "KHONG THAY $tepMatrix — 07-matrix co mat ma khong sinh bao cao, khong ket luan xanh."
+            exit 2
+          }
+          # Truong DUNG cua matrix la tong.tongDem.critical (KHONG phai tong.dem).
+          $baoMatrix = Get-Content $tepMatrix -Raw -Encoding utf8 | ConvertFrom-Json
+          $criticalMatrix = [int]$baoMatrix.tong.tongDem.critical
+          $boQuaMatrix = [int]$baoMatrix.tong.soRouteBoQua
+          Write-Output ("Axe matrix: critical={0} · boQua={1}" -f $criticalMatrix, $boQuaMatrix)
+          if ($criticalMatrix -ne 0) {
+            Write-Output "DO: co $criticalMatrix vi pham P1 (critical) o matrix. Khong noi nguong."
+            exit 1
+          }
+          if ($boQuaMatrix -ne 0) {
+            Write-Output "DO: $boQuaMatrix route bi bo qua o 07-matrix — pham vi audit khong day du."
+            exit 1
+          }
+          Write-Output 'PASS: 0 P1, 0 route bo qua (07-matrix).'
 
       - name: '12. Ngan sach bundle (< 200 KB gzip moi route danh sach)'
         shell: pwsh
@@ -175,8 +200,11 @@ required-check name** nếu sau này người bật.
   03-axe.spec.ts`. Chạy **toàn bộ** config hiện còn gồm `04-i18n`, `05-hep`, `06-*` và **`07-matrix.spec.ts`**
   (108 lượt audit) ⇒ thời gian dài hơn; chọn một cách và ghi rõ trong commit `ci.yml`.
 - **Bước 11b:** `if: always()` để vẫn đọc được báo cáo khi bước 11 đỏ; bản thân job vẫn đỏ vì bước 11. `exit 2` khi thiếu
-  báo cáo là **fail-closed** (không có số ≠ xanh). Chặn `soRouteBoQua > 0` của `03-axe`; nếu chạy cả `07-matrix.spec.ts`
-  thì kiểm thêm `axe-matrix-summary.json` (trường `tong.soRouteBoQua`) theo khuyến nghị P3-3.
+  báo cáo là **fail-closed** (không có số ≠ xanh). **Luôn** đọc `axe-summary.json`: `tong.dem.critical -ne 0` hoặc
+  `tong.soRouteBoQua -ne 0` ⇒ `exit 1`. **Matrix (`D-406` ①):** chỉ bắt buộc khi `07-matrix.spec.ts` **có mặt** trong cây
+  checkout; khi có, thiếu `axe-matrix-summary.json` ⇒ `exit 2`, đọc đúng `tong.tongDem.critical` (không phải `tong.dem`) +
+  `tong.soRouteBoQua`, vi phạm ⇒ `exit 1`; khi vắng (WP < 51) ghi log `07-matrix.spec.ts vang — bo qua matrix` và vẫn
+  fail-closed trên `axe-summary.json`. Từ WP-51 trở đi bắt buộc đủ hai tệp.
 - **Bước 12:** cần `.next` vừa sinh ở bước 7; chạy trên Linux là chế độ **fail-closed** (`D-361`).
 - **Thời gian ước tính:** ~**25–35 phút** (install/build/migrate ~8–10, storybook ~2, visual 27 ảnh + 27 axe ~5–7,
   nếu gồm `07-matrix` 108 lượt +~8–10, bundle/lint ~1). `timeout-minutes: 50` để không cắt oan.
