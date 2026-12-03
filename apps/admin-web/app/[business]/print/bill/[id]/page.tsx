@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import {
   Alert,
+  Button,
   PrintPreview,
   PrintTemplate,
   type PrintLineRow,
@@ -48,9 +49,9 @@ export default async function PrintBillPage({
             code: (chunks) => <code>{chunks}</code>,
           })}
         </p>
-        <Link className="nh-btn inline-flex" href={`/${business}/pos/bill/list`}>
-          {t("print.backToList")}
-        </Link>
+        <Button asChild variant="secondary" style={{ paddingInline: "14px" }}>
+          <Link href={`/${business}/pos/bill/list`}>{t("print.backToList")}</Link>
+        </Button>
       </div>
     );
   }

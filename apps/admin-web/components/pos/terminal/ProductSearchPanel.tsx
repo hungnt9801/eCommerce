@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type RefObject } from "react";
 import { useTranslations } from "next-intl";
-import { Input, Kbd, ToggleGroup, ToggleGroupItem } from "@ecommerce/ui";
+import { Button, Input, Kbd, ToggleGroup, ToggleGroupItem } from "@ecommerce/ui";
 import { money } from "@/lib/format";
 import type { DongDraft, TabHoaDon } from "@/lib/pos";
 
@@ -241,10 +241,20 @@ export function ProductSearchPanel({
                     }`}
                   >
                     {/* E2E `04-ban-le.spec.ts` chọn theo `getByRole("button", { name: /tên SP/ })`. */}
-                    <button
+                    <Button
                       type="button"
+                      variant="ghost"
                       onClick={() => themDong(sp, soLuongThem)}
                       className="w-full text-left px-3 py-2"
+                      style={{
+                        height: "auto",
+                        padding: "8px 12px",
+                        flexDirection: "column",
+                        alignItems: "stretch",
+                        justifyContent: "flex-start",
+                        gap: 0,
+                        whiteSpace: "normal",
+                      }}
                     >
                       <div className="flex items-center justify-between gap-3">
                         <span className="text-[13px] font-medium">{sp.name}</span>
@@ -254,7 +264,7 @@ export function ProductSearchPanel({
                         {sp.barcode ? `${t("search.barcode", { code: sp.barcode })} · ` : ""}
                         {sp.price === null ? t("search.noPrice") : money(sp.price)}
                       </div>
-                    </button>
+                    </Button>
                   </div>
                 ))}
               </div>

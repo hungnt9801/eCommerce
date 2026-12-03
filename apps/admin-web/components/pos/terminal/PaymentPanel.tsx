@@ -2,7 +2,20 @@
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { useTranslations } from "next-intl";
-import { Alert, Button, Card, FormField, Input, Label } from "@ecommerce/ui";
+import {
+  Alert,
+  Button,
+  Card,
+  FormField,
+  IconButton,
+  Input,
+  Label,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@ecommerce/ui";
 import { money } from "@/lib/format";
 import {
   PAYMENT_OPTIONS,
@@ -164,10 +177,12 @@ export function PaymentPanel({
         {khachTim.length > 0 && (
           <Card padding="none" className="max-h-[160px] overflow-auto">
             {khachTim.map((k) => (
-              <button
+              <Button
                 key={k.id}
                 type="button"
+                variant="ghost"
                 className="w-full text-left px-2 py-1.5 text-[12px] hover:bg-[var(--surface-row-hover)] border-b border-[var(--border)] last:border-b-0"
+                style={{ height: "auto", padding: "6px 8px", justifyContent: "flex-start", whiteSpace: "normal" }}
                 onClick={() => {
                   capNhat(tab.clientBillId, (t0) => ({ ...t0, customerId: k.id, customerName: k.name }));
                   setKhachTim([]);
@@ -175,7 +190,7 @@ export function PaymentPanel({
                 }}
               >
                 {k.name}
-              </button>
+              </Button>
             ))}
           </Card>
         )}
@@ -186,15 +201,16 @@ export function PaymentPanel({
               b: (chunks) => <b>{chunks}</b>,
               name: tab.customerName ?? "",
               clear: () => (
-                <button
+                <Button
                   type="button"
+                  variant="link"
                   className="underline"
                   onClick={() =>
                     capNhat(tab.clientBillId, (t0) => ({ ...t0, customerId: null, customerName: null }))
                   }
                 >
                   {t("customer.clear")}
-                </button>
+                </Button>
               ),
             })
           ) : (
@@ -289,21 +305,26 @@ export function PaymentPanel({
 
         {tab.payments.map((p, i) => (
           <div key={i} className="flex items-center gap-1">
-            <select
-              className="nh-input"
-              aria-label={t("payment.method", { n: i + 1 })}
-              value={p.method}
-              onChange={(e) =>
-                suaThanhToan(i, (x) => ({ ...x, method: Number(e.target.value) as RetailPaymentMethod }))
+            <Select
+              value={String(p.method)}
+              onValueChange={(value) =>
+                suaThanhToan(i, (x) => ({ ...x, method: Number(value) as RetailPaymentMethod }))
               }
-              style={{ width: 130 }}
             >
-              {PAYMENT_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.icon} {nhanPhuongThuc(o.value)}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger
+                aria-label={t("payment.method", { n: i + 1 })}
+                style={{ width: 130, paddingInline: "10px", borderColor: "var(--border)" }}
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {PAYMENT_OPTIONS.map((o) => (
+                  <SelectItem key={o.value} value={String(o.value)}>
+                    {o.icon} {nhanPhuongThuc(o.value)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
 
             <Input
               className="tabular text-right"
@@ -315,14 +336,16 @@ export function PaymentPanel({
               style={{ width: 110 }}
             />
 
-            <button
+            <IconButton
               type="button"
-              className="text-[var(--danger)]"
+              variant="ghost"
               aria-label={t("payment.delete", { n: i + 1 })}
               onClick={() => xoaThanhToan(i)}
+              className="text-[var(--danger)]"
+              style={{ color: "var(--danger)" }}
             >
               ✕
-            </button>
+            </IconButton>
           </div>
         ))}
 

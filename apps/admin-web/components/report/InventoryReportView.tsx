@@ -5,11 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
+  Button,
   Card,
   DataTable,
   ErrorState,
   ExportButton,
   FilterBar,
+  Input,
   PageHeader,
   StatCard,
   type DataTableColumn,
@@ -260,9 +262,9 @@ export function InventoryReportView({
               labels={exportLabels}
               onExport={() => taiCsv(fileNameKho, cotKho, csvKho)}
             />
-            <Link href={`/${business}/report/revenue`} className="nh-btn">
-              {t("page.revenueLink")}
-            </Link>
+            <Button asChild variant="secondary" style={{ paddingInline: "14px" }}>
+              <Link href={`/${business}/report/revenue`}>{t("page.revenueLink")}</Link>
+            </Button>
           </>
         }
       />
@@ -289,7 +291,13 @@ export function InventoryReportView({
           <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>
             {t("filter.date")}
           </span>
-          <input className="nh-input mt-0.5" type="date" name="ngay" defaultValue={ngay} />
+          <Input
+            className="mt-0.5"
+            type="date"
+            name="ngay"
+            defaultValue={ngay}
+            style={{ paddingInline: "10px", borderColor: "var(--border)" }}
+          />
         </label>
       </FilterBar>
 

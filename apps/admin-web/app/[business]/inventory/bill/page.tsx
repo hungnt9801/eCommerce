@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import {
+  Button,
   PageHeader,
   PageTabs,
   type PageTabsItem,
@@ -188,9 +189,9 @@ export default async function StockBillListPage({
         description={t("page.description")}
         labels={{ breadcrumb: t("page.breadcrumb"), back: t("page.back") }}
         actions={
-          <Link href={`/${business}/inventory/bill/new`} className="nh-btn nh-btn-primary">
-            {t("page.create")}
-          </Link>
+          <Button asChild variant="primary" style={{ paddingInline: "14px" }}>
+            <Link href={`/${business}/inventory/bill/new`}>{t("page.create")}</Link>
+          </Button>
         }
       />
 

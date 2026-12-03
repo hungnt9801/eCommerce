@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import {
   Alert,
   Badge,
+  Button,
   Card,
   DescriptionItem,
   DescriptionList,
@@ -98,9 +99,9 @@ export default async function StockBillDetailPage({
           description={t("loadError.description", { reason: loi ?? t("loadError.unknown") })}
         />
 
-        <Link href={`/${business}/inventory/bill`} className="nh-btn inline-flex">
-          {t("loadError.back")}
-        </Link>
+        <Button asChild variant="secondary" style={{ paddingInline: "14px" }}>
+          <Link href={`/${business}/inventory/bill`}>{t("loadError.back")}</Link>
+        </Button>
       </div>
     );
   }

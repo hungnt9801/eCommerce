@@ -21,78 +21,9 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* ── Nút ─────────────────────────────────────────────────────────────────── */
-.nh-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: var(--control-h);
-  padding: 0 14px;
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
-  font-size: var(--font-size-base);
-  font-weight: var(--fw-medium);
-  cursor: pointer;
-  white-space: nowrap;
-}
-.nh-btn:hover {
-  background: var(--bg-subtle);
-}
-.nh-btn-primary {
-  background: var(--action-primary);
-  border-color: var(--action-primary);
-  color: var(--action-primary-fg);
-}
-.nh-btn-primary:hover {
-  background: var(--action-primary-hover);
-  border-color: var(--action-primary-hover);
-}
-
-/* ── Ô nhập ──────────────────────────────────────────────────────────────── */
-.nh-input {
-  height: var(--control-h);
-  width: 100%;
-  padding: 0 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  font-size: var(--font-size-base);
-  color: var(--text);
-  outline: none;
-}
-.nh-input:focus {
-  border-color: var(--focus-ring-color);
-  box-shadow: var(--focus-ring);
-}
-
-/* ── Bảng dày (mật độ Nhanh: header 36px, ô 8/20px) ──────────────────────── */
-.nh-table {
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-  font-size: var(--font-size-base);
-}
-.nh-table thead th {
-  height: var(--table-header-h);
-  padding: 0 var(--table-cell-px);
-  text-align: left;
-  font-weight: var(--fw-semibold);
-  color: var(--text);
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
-  white-space: nowrap;
-}
-.nh-table tbody td {
-  height: var(--row-h);
-  padding: var(--table-cell-py) var(--table-cell-px);
-  border-bottom: 1px solid var(--border);
-  vertical-align: middle;
-}
-.nh-table tbody tr:hover {
-  background: var(--surface-row-hover);
-}
+/* ── Nút / ô nhập / bảng: gỡ ở `U51-2` (`D-397`/`D-401`) — app dùng primitive
+   `Button`/`Input`/`Select` của `@ecommerce/ui`. Chỉ giữ `.nh-card` làm alias
+   tương thích cho container POS tới `U51-3` (`qa` migrate selector). ───────── */
 
 /* ── Thẻ ─────────────────────────────────────────────────────────────────── */
 .nh-card {
@@ -123,9 +54,6 @@ body {
   }
   .nh-card {
     border: none;
-  }
-  .nh-table tbody td {
-    height: auto;
   }
   /* `PrintTemplate.Header` render `<header>`: rule ẩn shell `header` ở trên không được
      ẩn tiêu đề bản in. Selector lớp thắng selector thẻ dù cả hai `!important`. */

@@ -7,6 +7,7 @@ import {
   Alert,
   Button,
   Card,
+  Checkbox,
   FormField,
   Input,
   MoneyInput,
@@ -277,10 +278,10 @@ export function PromotionForm({ business }: { business: string }) {
             />
           </FormField>
 
-          <label className="flex items-center gap-1.5 self-end pb-1.5 text-[12px]">
-            <input type="checkbox" name="isCumulative" />
+          <span className="flex items-center gap-1.5 self-end pb-1.5 text-[12px]">
+            <Checkbox name="isCumulative" value="on" aria-label={t("cumulative")} />
             <span>{t("cumulative")}</span>
-          </label>
+          </span>
         </div>
 
         <p className="text-[11px]" style={{ color: "var(--text-muted-strong)" }}>

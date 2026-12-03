@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import {
   ErrorState,
   FilterBar,
+  Input,
   Pagination,
   type FilterBarLabels,
   type PaginationLabels,
@@ -124,12 +125,12 @@ export function StockBalancesView({
           <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>
             {t("filter.sku")}
           </span>
-          <input
-            className="nh-input mt-0.5"
+          <Input
+            className="mt-0.5"
             name="sku"
             defaultValue={sku}
             placeholder={t("filter.skuPlaceholder")}
-            style={{ width: 260 }}
+            style={{ width: 260, paddingInline: "10px", borderColor: "var(--border)" }}
           />
         </label>
 
@@ -138,10 +139,10 @@ export function StockBalancesView({
             {t("filter.warehouse")}
           </span>
           <select
-            className="nh-input mt-0.5"
+            className="ui-input mt-0.5"
             name="warehouseId"
             defaultValue={warehouseId}
-            style={{ width: 220 }}
+            style={{ width: 220, paddingInline: "10px", borderColor: "var(--border)" }}
           >
             <option value="">{t("filter.all")}</option>
             {warehouses.map((kho) => (

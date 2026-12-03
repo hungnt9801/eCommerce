@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { ErrorState } from "@ecommerce/ui";
+import { Button, ErrorState } from "@ecommerce/ui";
 import { ApiError, apiGet } from "@/lib/api";
 import { todayVn } from "@/lib/format";
 import { BILL_KINDS, findKind, suggestNumber, type WarehouseDto } from "@/lib/stock";
@@ -71,9 +71,9 @@ export default async function NewStockBillPage({
             description={t("loadError.description")}
             code={failureCode ?? undefined}
           />
-          <Link href={retryHref} className="nh-btn">
-            {t("loadError.retry")}
-          </Link>
+          <Button asChild variant="secondary" style={{ paddingInline: "14px" }}>
+            <Link href={retryHref}>{t("loadError.retry")}</Link>
+          </Button>
         </div>
       ) : (
         <BillForm

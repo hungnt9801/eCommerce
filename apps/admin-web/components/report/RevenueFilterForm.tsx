@@ -54,7 +54,12 @@ export function RevenueFilterForm({
           <span className="text-[11px]" style={{ color: "var(--text-muted-strong)" }}>
             {t("source")}
           </span>
-          <select className="nh-input mt-0.5" name="nguon" defaultValue={nguon}>
+          <select
+            className="ui-input mt-0.5"
+            name="nguon"
+            defaultValue={nguon}
+            style={{ paddingInline: "10px", borderColor: "var(--border)" }}
+          >
             <option value="">{t("both")}</option>
             <option value="pos">{t("pos")}</option>
             <option value="order">{t("orders")}</option>

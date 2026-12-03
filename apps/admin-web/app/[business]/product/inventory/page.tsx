@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { Card, PageHeader } from "@ecommerce/ui";
+import { Button, Card, PageHeader } from "@ecommerce/ui";
 
 import { ApiError, apiGet, apiGetSafe } from "@/lib/api";
 import {
@@ -90,9 +90,9 @@ export default async function StockBalancePage({
         description={t.rich("page.description", richTags)}
         labels={{ breadcrumb: t("page.breadcrumb"), back: t("page.back") }}
         actions={
-          <Link href={`/${business}/inventory/bill/new`} className="nh-btn nh-btn-primary">
-            {t("page.create")}
-          </Link>
+          <Button asChild variant="primary" style={{ paddingInline: "14px" }}>
+            <Link href={`/${business}/inventory/bill/new`}>{t("page.create")}</Link>
+          </Button>
         }
       />
 

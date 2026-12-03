@@ -10,6 +10,11 @@ import {
   Button,
   Card,
   DataTable,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   type DataTableColumn,
   type DataTableLabels,
 } from "@ecommerce/ui";
@@ -32,6 +37,10 @@ import {
  * 🔒 D5/D6: chỉ đổi lớp trình bày; `pageSize`, lời gọi API, luồng mở chi tiết
  * (chỉ qua link `Soạn version`/`Xem`) giữ nguyên.
  */
+
+/** Sentinel cho "Tất cả" — `SelectItem` của Radix không nhận `value=""`. */
+const ALL = "__all__";
+
 export function TemplateTable({
   business,
   items,
@@ -187,48 +196,51 @@ export function TemplateTable({
             <span className="text-[11px]" style={{ color: "var(--text-muted-strong)" }}>
               {t("list.filterChannel")}
             </span>
-            <select
-              className="ui-input mt-0.5 w-[130px]"
-              value={kenh}
-              onChange={(event) => setKenh(event.target.value)}
-            >
-              <option value="">{t("list.filterAll")}</option>
-              <option value="0">{nhanKenh(0, te)}</option>
-              <option value="1">{nhanKenh(1, te)}</option>
-              <option value="2">{nhanKenh(2, te)}</option>
-            </select>
+            <Select value={kenh || ALL} onValueChange={(value) => setKenh(value === ALL ? "" : value)}>
+              <SelectTrigger className="mt-0.5" style={{ width: 130 }}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>{t("list.filterAll")}</SelectItem>
+                <SelectItem value="0">{nhanKenh(0, te)}</SelectItem>
+                <SelectItem value="1">{nhanKenh(1, te)}</SelectItem>
+                <SelectItem value="2">{nhanKenh(2, te)}</SelectItem>
+              </SelectContent>
+            </Select>
           </label>
 
           <label className="block">
             <span className="text-[11px]" style={{ color: "var(--text-muted-strong)" }}>
               {t("list.filterPurpose")}
             </span>
-            <select
-              className="ui-input mt-0.5 w-[170px]"
-              value={mucDich}
-              onChange={(event) => setMucDich(event.target.value)}
-            >
-              <option value="">{t("list.filterAll")}</option>
-              <option value="0">{nhanMucDich(0, te)}</option>
-              <option value="1">{nhanMucDich(1, te)}</option>
-              <option value="2">{nhanMucDich(2, te)}</option>
-            </select>
+            <Select value={mucDich || ALL} onValueChange={(value) => setMucDich(value === ALL ? "" : value)}>
+              <SelectTrigger className="mt-0.5" style={{ width: 170 }}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>{t("list.filterAll")}</SelectItem>
+                <SelectItem value="0">{nhanMucDich(0, te)}</SelectItem>
+                <SelectItem value="1">{nhanMucDich(1, te)}</SelectItem>
+                <SelectItem value="2">{nhanMucDich(2, te)}</SelectItem>
+              </SelectContent>
+            </Select>
           </label>
 
           <label className="block">
             <span className="text-[11px]" style={{ color: "var(--text-muted-strong)" }}>
               {t("list.filterStatus")}
             </span>
-            <select
-              className="ui-input mt-0.5 w-[140px]"
-              value={trangThai}
-              onChange={(event) => setTrangThai(event.target.value)}
-            >
-              <option value="">{t("list.filterAll")}</option>
-              <option value="0">{nhanTrangThaiTemplate(0, te)}</option>
-              <option value="1">{nhanTrangThaiTemplate(1, te)}</option>
-              <option value="2">{nhanTrangThaiTemplate(2, te)}</option>
-            </select>
+            <Select value={trangThai || ALL} onValueChange={(value) => setTrangThai(value === ALL ? "" : value)}>
+              <SelectTrigger className="mt-0.5" style={{ width: 140 }}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>{t("list.filterAll")}</SelectItem>
+                <SelectItem value="0">{nhanTrangThaiTemplate(0, te)}</SelectItem>
+                <SelectItem value="1">{nhanTrangThaiTemplate(1, te)}</SelectItem>
+                <SelectItem value="2">{nhanTrangThaiTemplate(2, te)}</SelectItem>
+              </SelectContent>
+            </Select>
           </label>
 
           <Button type="button" variant="primary" onClick={apDung}>

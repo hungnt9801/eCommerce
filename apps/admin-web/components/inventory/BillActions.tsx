@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Alert } from "@ecommerce/ui";
+import { Alert, Button } from "@ecommerce/ui";
 import { docLoiApi } from "@/lib/api-error";
 
 type KetQua = { ok: boolean; text: string; code?: string | null };
@@ -87,22 +87,24 @@ export function BillActions({
       <div className="flex items-center gap-2">
         {status === "Draft" ? (
           <>
-            <button
+            <Button
               type="button"
-              className="nh-btn nh-btn-primary"
+              variant="primary"
+              style={{ paddingInline: "14px" }}
               disabled={dangChay !== null}
               onClick={() => goi("post")}
             >
               {dangChay === "post" ? t("posting") : t("post")}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className="nh-btn"
+              variant="secondary"
+              style={{ paddingInline: "14px" }}
               disabled={dangChay !== null}
               onClick={() => goi("cancel")}
             >
               {dangChay === "cancel" ? t("cancelling") : t("cancel")}
-            </button>
+            </Button>
           </>
         ) : (
           <span className="text-[12px]" style={{ color: "var(--text-muted)" }}>

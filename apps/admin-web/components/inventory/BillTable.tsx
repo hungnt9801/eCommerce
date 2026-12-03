@@ -10,6 +10,7 @@ import {
   DataTable,
   ExportButton,
   FilterBar,
+  Input,
   Pagination,
   type BulkAction,
   type BulkActionBarLabels,
@@ -525,10 +526,10 @@ export function BillTable({
             {t("filter.direction")}
           </span>
           <select
-            className="nh-input mt-0.5"
+            className="ui-input mt-0.5"
             name="direction"
             defaultValue={filters.direction}
-            style={{ width: 120 }}
+            style={{ width: 120, paddingInline: "10px", borderColor: "var(--border)" }}
           >
             <option value="">{t("filter.all")}</option>
             <option value="In">{t("filter.in")}</option>
@@ -541,10 +542,10 @@ export function BillTable({
             {t("filter.mode")}
           </span>
           <select
-            className="nh-input mt-0.5"
+            className="ui-input mt-0.5"
             name="mode"
             defaultValue={filters.mode}
-            style={{ width: 190 }}
+            style={{ width: 190, paddingInline: "10px", borderColor: "var(--border)" }}
           >
             <option value="">{t("filter.all")}</option>
             {MODE_OPTIONS.map((mode) => (
@@ -560,10 +561,10 @@ export function BillTable({
             {t("filter.warehouse")}
           </span>
           <select
-            className="nh-input mt-0.5"
+            className="ui-input mt-0.5"
             name="warehouseId"
             defaultValue={filters.warehouseId}
-            style={{ width: 200 }}
+            style={{ width: 200, paddingInline: "10px", borderColor: "var(--border)" }}
           >
             <option value="">{t("filter.all")}</option>
             {warehouses.map((warehouse) => (
@@ -578,12 +579,12 @@ export function BillTable({
           <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>
             {t("filter.from")}
           </span>
-          <input
-            className="nh-input mt-0.5"
+          <Input
+            className="mt-0.5"
             type="date"
             name="from"
             defaultValue={filters.from}
-            style={{ width: 150 }}
+            style={{ width: 150, paddingInline: "10px", borderColor: "var(--border)" }}
           />
         </label>
 
@@ -591,12 +592,12 @@ export function BillTable({
           <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>
             {t("filter.to")}
           </span>
-          <input
-            className="nh-input mt-0.5"
+          <Input
+            className="mt-0.5"
             type="date"
             name="to"
             defaultValue={filters.to}
-            style={{ width: 150 }}
+            style={{ width: 150, paddingInline: "10px", borderColor: "var(--border)" }}
           />
         </label>
       </FilterBar>
@@ -630,9 +631,9 @@ export function BillTable({
         emptyVariant={activeFilter ? "emptyFiltered" : "empty"}
         onClearFilters={() => startTransition(() => router.push(`/${business}/inventory/bill`))}
         emptyAction={
-          <Link href={`/${business}/inventory/bill/new`} className="nh-btn nh-btn-primary">
-            {t("page.create")}
-          </Link>
+          <Button asChild variant="primary" style={{ paddingInline: "14px" }}>
+            <Link href={`/${business}/inventory/bill/new`}>{t("page.create")}</Link>
+          </Button>
         }
         caption={t("table.caption")}
       />

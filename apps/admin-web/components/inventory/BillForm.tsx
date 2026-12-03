@@ -15,6 +15,11 @@ import {
   Input,
   MoneyInput,
   QuantityInput,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   type EditableGridColumn,
   type EditableGridLabels,
 } from "@ecommerce/ui";
@@ -34,6 +39,9 @@ import {
   type WarehouseDto,
 } from "@/lib/stock";
 import { ProductPicker, type PickedProduct } from "./ProductPicker";
+
+/** Sentinels cho `Select` Radix: item không được `value=""` (spec Radix). */
+const NONE = "__none__";
 
 type DongNhap = {
   key: number;
@@ -387,15 +395,20 @@ export function BillForm({
 
       <div className="grid grid-cols-2 gap-3 mt-3">
         <div className="col-span-2">
-          <FormField label={t("info.kind")}>
-            <select className="nh-input" value={kindKey} onChange={(e) => doiKieuGiaoDich(e.target.value)}>
-              {BILL_KINDS.map((k) => (
-                <option key={k.key} value={k.key}>
-                  {k.label}
-                  {k.mode !== null ? ` · ${modeLabelByValue(k.mode)}` : ""}
-                </option>
-              ))}
-            </select>
+          <FormField label={t("info.kind")} htmlFor="bill-kind">
+            <Select value={kindKey} onValueChange={(value) => doiKieuGiaoDich(value)}>
+              <SelectTrigger id="bill-kind" style={{ paddingInline: "10px", borderColor: "var(--border)" }}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {BILL_KINDS.map((k) => (
+                  <SelectItem key={k.key} value={k.key}>
+                    {k.label}
+                    {k.mode !== null ? ` · ${modeLabelByValue(k.mode)}` : ""}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </FormField>
         </div>
 
@@ -414,29 +427,51 @@ export function BillForm({
           <Input type="date" value={ngay} onChange={(e) => setNgay(e.target.value)} />
         </FormField>
 
-        <FormField label={kind.needsTargetWarehouse ? t("info.warehouseSource") : t("info.warehouse")}>
-          <select className="nh-input" value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)}>
-            <option value="">{t("info.warehousePlaceholder")}</option>
-            {warehouses.map((k) => (
-              <option key={k.id} value={k.id} disabled={!k.isActive}>
-                {k.code} — {k.name}
-                {k.isActive ? "" : ` ${t("info.warehouseInactive")}`}
-              </option>
-            ))}
-          </select>
+        <FormField
+          label={kind.needsTargetWarehouse ? t("info.warehouseSource") : t("info.warehouse")}
+          htmlFor="bill-warehouse"
+        >
+          <Select
+            value={warehouseId || NONE}
+            onValueChange={(value) => setWarehouseId(value === NONE ? "" : value)}
+          >
+            <SelectTrigger id="bill-warehouse" style={{ paddingInline: "10px", borderColor: "var(--border)" }}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={NONE}>{t("info.warehousePlaceholder")}</SelectItem>
+              {warehouses.map((k) => (
+                <SelectItem key={k.id} value={k.id ?? ""} disabled={!k.isActive}>
+                  {k.code} — {k.name}
+                  {k.isActive ? "" : ` ${t("info.warehouseInactive")}`}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </FormField>
 
         {kind.needsTargetWarehouse ? (
-          <FormField label={t("info.warehouseTarget")}>
-            <select className="nh-input" value={toWarehouseId} onChange={(e) => setToWarehouseId(e.target.value)}>
-              <option value="">{t("info.warehouseTargetPlaceholder")}</option>
-              {warehouses.map((k) => (
-                <option key={k.id} value={k.id} disabled={!k.isActive}>
-                  {k.code} — {k.name}
-                  {k.isActive ? "" : ` ${t("info.warehouseInactive")}`}
-                </option>
-              ))}
-            </select>
+          <FormField label={t("info.warehouseTarget")} htmlFor="bill-warehouse-target">
+            <Select
+              value={toWarehouseId || NONE}
+              onValueChange={(value) => setToWarehouseId(value === NONE ? "" : value)}
+            >
+              <SelectTrigger
+                id="bill-warehouse-target"
+                style={{ paddingInline: "10px", borderColor: "var(--border)" }}
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NONE}>{t("info.warehouseTargetPlaceholder")}</SelectItem>
+                {warehouses.map((k) => (
+                  <SelectItem key={k.id} value={k.id ?? ""} disabled={!k.isActive}>
+                    {k.code} — {k.name}
+                    {k.isActive ? "" : ` ${t("info.warehouseInactive")}`}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </FormField>
         ) : (
           <FormField
@@ -601,9 +636,11 @@ export function BillForm({
         {dangGui ? t("summary.saving") : t("summary.save")}
       </Button>
 
-      <Link href={`/${business}/inventory/bill`} className="nh-btn w-full justify-center mt-2">
-        {t("summary.cancel")}
-      </Link>
+      <Button asChild variant="secondary" style={{ paddingInline: "14px" }}>
+        <Link href={`/${business}/inventory/bill`} className="w-full justify-center mt-2">
+          {t("summary.cancel")}
+        </Link>
+      </Button>
     </Card>
   );
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
-import type { Density } from "@ecommerce/ui";
+import { Button, type Density } from "@ecommerce/ui";
 import { setDensityAction } from "@/lib/theme-actions";
 
 const NHAN_MAT_DO: Record<Density, string> = {
@@ -32,9 +32,10 @@ export function ThemeDensityControls({ density }: { density: Density }) {
       <div role="group" aria-label="Mật độ hiển thị" className="flex items-center gap-1">
         <span className="text-[11px] opacity-70">Mật độ</span>
         {(Object.keys(NHAN_MAT_DO) as Density[]).map((m) => (
-          <button
+          <Button
             key={m}
             type="button"
+            variant="ghost"
             aria-pressed={density === m}
             disabled={pending}
             onClick={() => chonMatDo(m)}
@@ -45,7 +46,7 @@ export function ThemeDensityControls({ density }: { density: Density }) {
             }`}
           >
             {NHAN_MAT_DO[m]}
-          </button>
+          </Button>
         ))}
       </div>
 
@@ -57,22 +58,24 @@ export function ThemeDensityControls({ density }: { density: Density }) {
         className="flex items-center gap-1"
       >
         <span className="text-[11px] opacity-70">Giao diện</span>
-        <button
+        <Button
           type="button"
+          variant="ghost"
           aria-pressed={true}
           disabled
           className="text-[11px] px-2 py-1 rounded border border-white/60 bg-white/15 font-semibold opacity-50 cursor-not-allowed"
         >
           Sáng
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
+          variant="ghost"
           aria-pressed={false}
           disabled
           className="text-[11px] px-2 py-1 rounded border border-white/20 opacity-50 cursor-not-allowed"
         >
           Tối
-        </button>
+        </Button>
       </div>
     </div>
   );

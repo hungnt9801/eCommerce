@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { Button } from "@ecommerce/ui";
 import { apiGetSafe } from "@/lib/api";
 import type { CashSessionDto } from "@/lib/pos";
 import type { WarehouseDto } from "@/lib/stock";
@@ -41,9 +42,9 @@ export default async function PosPage({
         <div className="nh-card p-6 space-y-2 text-[13px]">
           <div className="font-medium">{t("noWarehouse.title")}</div>
           <p style={{ color: "var(--text-muted)" }}>{t("noWarehouse.hint")}</p>
-          <Link className="nh-btn inline-flex" href={`/${business}/product/inventory`}>
-            {t("noWarehouse.inventoryLink")}
-          </Link>
+          <Button asChild variant="secondary" style={{ paddingInline: "14px" }}>
+            <Link href={`/${business}/product/inventory`}>{t("noWarehouse.inventoryLink")}</Link>
+          </Button>
         </div>
       </div>
     );
