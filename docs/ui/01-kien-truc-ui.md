@@ -21,6 +21,10 @@
   đã dựng; chốt mức lỗi `U51-2`), §7.3 (xác nhận 27 ảnh route thật), §9.2 (còn 39 tham chiếu `.nh-*` / 19 tệp), §10.1
   (sửa `file:dòng` `package.json` + `next-auth` ghim chính xác). 0 tệp code đổi; **không** sửa
   [04-web-admin-nextjs.md](../nhanh/04-web-admin-nextjs.md) (đề xuất ở `docs/inbox/UI-51-de-xuat-04`).
+- **Cập nhật:** N180 (03/12/2026) — vai `arch`, hàng **`U52-1`**, nhánh `feat/ui-wp52-ci-linux`: cập nhật **§7.2** (hiện trạng
+  harness/ảnh: config riêng kế thừa root, bộ ảnh Windows `D-331` → tái sinh 236 PNG Linux ở `WP-52`), **§7.3** (xác nhận 236 PNG
+  + danh sách ảnh ở [11-ci-linux.md](11-ci-linux.md) §7), **§18.5** (dạng bản vá CI + ngưỡng axe chờ `D-xx` §3.2) và **R51**
+  (áp ở `U52-4` theo `D-404` ③). 0 tệp code đổi; **không** sửa [11-ci-linux.md](11-ci-linux.md).
 - **Nguồn:** `D-327` (hướng thẩm mỹ + chuỗi `ui-1`, người chốt 28/11/2026) · `D-328` (cổng vào `probe-cong-tai-lieu.ps1`) ·
   [00-kiem-ke.md](00-kiem-ke.md) (kiểm kê 28 route / 32 component / 15 pattern) · số đo Nhanh
   [01-khao-sat-nhanh-vn.md](../nhanh/01-khao-sat-nhanh-vn.md) §2 · stack [04-web-admin-nextjs.md](../nhanh/04-web-admin-nextjs.md) §1–§3 §9–§10 ·
@@ -469,10 +473,14 @@ Nguồn: `app/layout.tsx:24-39` · `lib/theme.ts:14-19` · `middleware.ts:8-32` 
 - **Dùng lại phần khởi động của `apps/admin-web/e2e`, không dùng lại bộ test**: `playwright.config.ts:62-89` đã có `webServer`
   (Host + `next start`) và `globalSetup` đăng nhập; route `force-dynamic` (`app/[business]/layout.tsx:9`) **bắt buộc** Host + DB sống ⇒
   harness riêng không có server sẽ không chụp được.
-- Đề xuất: thêm **project** `visual` trong `apps/admin-web/playwright.config.ts` với `testDir: "./e2e-visual"`, `testMatch` riêng, bật
-  bằng env `NH_VISUAL=1` ⇒ 8 luồng `e2e/tests/**` **không đổi**; `apps/admin-web/e2e/support/**` dùng chung (`dangNhap`, `duong`).
-- Ảnh chuẩn commit tại `apps/admin-web/e2e-visual/__screenshots__/`; **sinh ảnh chỉ trên CI Linux** (cùng image Playwright) — font
-  render khác giữa Windows/Linux là nguồn "flaky ảnh" kinh điển; chạy local chỉ để xem, không cập nhật ảnh.
+- **Hiện thực (đo N180):** config riêng `apps/admin-web/e2e/visual/playwright.visual.config.ts:3,26-31` **kế thừa** root config
+  (`...cauHinhGoc`) và chỉ override phần so ảnh — root `playwright.config.ts` **không bị sửa**; `testDir: "./specs"`; 8 luồng
+  `e2e/tests/**` **không đổi**; `apps/admin-web/e2e/support/**` dùng chung (`dangNhap`, `duong`).
+- Ảnh chuẩn commit tại `apps/admin-web/e2e/visual/__screenshots__/` (`snapshotPathTemplate` ở
+  `playwright.visual.config.ts:42`); **bộ ảnh hiện có sinh trên Windows** (`D-331`, `U41-3`) và **WP-52/U52-2 tái sinh toàn bộ
+  236 PNG trên Linux** theo [11-ci-linux.md](11-ci-linux.md) §3.1/§7 — font render khác giữa Windows/Linux là nguồn "flaky ảnh"
+  kinh điển; tên tệp **không** hậu tố nền tảng (một bộ dùng chung, nền tảng ghi ở manifest bằng chứng); chạy local chỉ để xem,
+  không cập nhật ảnh.
 
 ### 7.3 Ảnh chuẩn: 27 hay 37
 
@@ -483,6 +491,9 @@ Nguồn: `app/layout.tsx:24-39` · `lib/theme.ts:14-19` · `middleware.ts:8-32` 
 - **Xác nhận N176 (03/12/2026):** `find apps/admin-web/app -name page.tsx | wc -l` = **28**; bộ
   `apps/admin-web/e2e/visual/__screenshots__/` có **27** ảnh route đánh số `02`–`28`, thêm `en-02`/`en-03` và các ảnh story
   (tổng 236 PNG — không phải 236 route). Chênh 37 là số **kế hoạch** ([00-kiem-ke.md](00-kiem-ke.md) §2.4 dòng "Route | 37 | **28**").
+- **Xác nhận N180 (03/12/2026):** bộ ảnh chuẩn = **236 PNG** = **27** route (`02`–`28`) + **2** `en-02`/`en-03` + **207**
+  `story-*.png`. Danh sách ảnh dự kiến đổi của `WP-52` (toàn bộ 236, tái sinh Linux) ở
+  [11-ci-linux.md](11-ci-linux.md) §7; ảnh ngoài danh sách ⇒ **đỏ**.
 - **Ai được cập nhật ảnh:** chỉ ảnh nằm trong mục "Danh sách ảnh dự kiến đổi" của đặc tả WP đang chạy (`ui-pipeline` §3.1). Ngoài danh
   sách ⇒ **đỏ**, dừng, báo ORCH. `ds`/`fe` **không** bao giờ commit ảnh chuẩn.
 - WP-41: `expectedSnapshotChanges` = **[]** (`00-kiem-ke.md` §7) — `U41-3` chỉ **tạo** bộ ảnh nền từ giao diện hiện tại.
@@ -1882,12 +1893,17 @@ Bắt buộc `playwright test -c e2e/visual/playwright.visual.config.ts` **khôn
 | lint | `pnpm -r --if-present lint` | error > 0 (app) · warning > 0 (gói) |
 | storybook | `pnpm --filter @ecommerce/ui build-storybook` | build lỗi |
 | so ảnh | `pnpm --filter @ecommerce/admin-web exec playwright test -c e2e/visual/playwright.visual.config.ts` | ảnh lệch |
-| axe | project axe trong visual (`apps/admin-web/e2e/visual/specs/03-axe.spec.ts`) | vi phạm P1 |
+| axe | bước khẳng định trên `axe-summary.json` (`03-axe.spec.ts` nằm trong project `visual`; **không** có project tên `axe`) | `critical > 0` · `soRouteBoQua > 0` |
 | bundle | `tools/kiem-ngan-sach-bundle.ps1` (`D-361`) + `next build` | vượt ngưỡng §8 |
 
 Hiện `ci.yml` chỉ có `cong-15-buoc`, `openapi-drift`, `e2e-playwright` (đo N176) — bản vá bổ sung các job trên. **Đường lùi:**
 người áp revert commit `ci.yml`; `ops` giữ tệp patch làm bản ghi. `U51-n` cập nhật `docs/ops/UI-51-deploy` (đuôi .md) có đường lùi
-trước khi merge `tich-hop/ui` → `main`.
+trước khi mở PR xếp chồng theo WP (`D-404` ②).
+
+- **Cập nhật N180 (03/12/2026):** dạng bản vá cuối cùng — job `ui-cong` **hay** chỉ bước `11b` trong `cong-15-buoc` — cùng
+  ngưỡng axe **`critical = 0` + `soRouteBoQua = 0`**, chờ `decider` ghi `D-xx`; so sánh hai dạng và nơi chốt ở
+  [11-ci-linux.md](11-ci-linux.md) §3.2. Bản vá **bị hoãn** sang `WP-52` (`D-404` ③); merge `main` theo **PR xếp chồng từng WP**
+  (`D-404` ②), không một PR gộp `tich-hop/ui` → `main`.
 
 ### 18.6 Rủi ro riêng — `R46…R52` (nối §11/§17.6)
 
@@ -1898,7 +1914,7 @@ trước khi merge `tich-hop/ui` → `main`.
 | R48 | Đổi native `<select>` trong GET form ⇒ mất lọc no-JS | form GET không đổi URL khi tắt JS | Miễn trừ L3 cho `<select>` trong `<form method="get">` | trả native `<select className="ui-input">` |
 | R49 | `.nh-card` → `Card` đổi **hình học** (padding `--space-4` 16px + `--shadow-sm`), không đổi token nền/viền ⇒ ảnh lệch | visual diff > 0.001 | Bù class hình học hoặc đưa ảnh vào danh sách `U51-3` (`UI-51-AQ5`); token nền/viền hai bên **bằng nhau** | trả `.nh-card`; không rebaseline |
 | R50 | Audit 37/27 sai kỳ vọng | testplan đỏ vì "thiếu 10 route" | Ghi rõ 27 route thật; 37 là kế hoạch ([00-kiem-ke.md](00-kiem-ke.md) §2.4) | sửa testplan |
-| R51 | Bản vá CI bị áp khi chưa xanh | job mới đỏ trên `tich-hop/ui` | Chỉ áp sau `U51-4` `-DayDu` exit 0; người áp | revert `ci.yml` |
+| R51 | Bản vá CI bị áp khi chưa xanh | job mới đỏ trên `tich-hop/ui` | Chỉ áp ở **WP-52** sau `U52-4` `-DayDu` exit 0 (`D-404` ③); người áp | revert `ci.yml` |
 | R52 | `next-auth` beta vỡ khi nâng `next` (giữ từ R5) | type/runtime auth lỗi | ghim `5.0.0-beta.32`; nâng chỉ khi `D-xx` | hạ `next`/`next-auth` |
 
 **Đường lùi tổng:** chuỗi vẫn trên `tich-hop/ui` chưa vào `main`; `WP-51` chỉ đổi cấu hình + lớp trình bày, **không** migration/schema/API.
