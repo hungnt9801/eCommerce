@@ -35,7 +35,7 @@
    **commit 236 PNG (một commit ảnh-only)**.
 5. `-Phase kiem-route` + `-Phase kiem-story` **2 lượt sạch liên tiếp** (không `--update`), `git status` ảnh **rỗng**;
    manifest SHA-256 236 dòng + `axe-summary.json` + `axe-matrix-summary.json`.
-6. `docs/ops/UI-52-deploy.md`: cách chạy lại + số đo (phiên bản, digest, `fc-match`, 3 log, manifest), đường lùi
+6. Tệp triển khai `UI-52-deploy.md` (thư mục `docs/ops/`, **tạo ở U52-2**): cách chạy lại + số đo (phiên bản, digest, `fc-match`, 3 log, manifest), đường lùi
    (`git checkout f486072 -- apps/admin-web/e2e/visual/__screenshots__`), ghi rõ **story là cổng tay** (không required check).
 
 **Chưa chạm mã sản phẩm** (đúng `CLAUDE.md` §4 / `D-331`): tệp sửa dở chỉ là `tools/sinh-anh-linux.*`,
