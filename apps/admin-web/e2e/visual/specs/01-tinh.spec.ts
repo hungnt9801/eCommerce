@@ -146,6 +146,8 @@ const CAS: Ca[] = [
     // D-338 (đo 2 lượt: --update → E2E → clean): bảng hoá đơn auto-layout, bề rộng cột co theo nội dung
     // `tbody` (DB dev trôi) ⇒ nhãn header dịch (diff 2267 px). `maskChung` chỉ che `tbody`; mask `thead`.
     mask: (page) => [page.locator("main table thead")],
+    // D-409: select lọc kho lấy bề rộng max-content của option dài nhất (mang runId) vì `.ui-input{width:100%}` lấn `w-[200px]`; ép 200px để bbox tất định (test-only; nợ CSS sản phẩm).
+    style: "main form select[name='warehouseId']{width:200px!important}",
   },
   {
     slug: "14-pos-return",

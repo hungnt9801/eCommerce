@@ -7,7 +7,7 @@
   "nhanhGoc": "tich-hop/gd3",
   "refs": "D-404, D-407",
   "ghiChu": "Chuỗi ui-2 (D-404): tiếp nối ui-1 đã đóng 03/12/2026; WP-52 cắt từ đỉnh tich-hop/ui; hàng loai=ui theo .claude/skills/ui-pipeline; dong-wp FF tich-hop/ui; merge main = PR xếp chồng theo WP do người mở và merge.",
-  "capNhat": "2026-12-04T09:20:37+07:00",
+  "capNhat": "2026-12-04T10:47:26+07:00",
   "rows": [
     {
       "id": "U52-1",
@@ -40,18 +40,19 @@
       "dependsOn": [
         "U52-1"
       ],
-      "status": "do-dang",
+      "status": "xong",
       "phien": [
         "N182",
-        "N183"
+        "N183",
+        "N184"
       ],
       "nhanh": "feat/ui-wp52-ci-linux",
       "buoc": "U2 dựng",
-      "evidence": null,
-      "ghiChu": "Sinh anh xong (163/236 doi byte, story 386/386); 2 luot kiem sach chua dat: bo visual khong tat dinh tren DB sach (#5 da D-408; #13 lech 12px/1619px do khoi loc; can quyet huong tat dinh hoa)",
-      "handover": "docs/nhanh/handover-n183.md",
-      "batDau": "2026-12-04T07:17:03+07:00",
-      "xongLuc": null
+      "evidence": "D-409; route 92/92 x2 exit0 (6.6/6.7m); story 386/386 x2 exit0 (13.5/13.6m); git status __screenshots__ 1 M (#13), 235 byte-identical; axe critical 0/soRouteBoQua 0; light gate 62/63 Y1 env (57/57 khi an 3 launcher); 0 product code, 0 migration",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n184.md",
+      "batDau": "2026-12-04T09:21:53+07:00",
+      "xongLuc": "2026-12-04T10:47:26+07:00"
     },
     {
       "id": "U52-3",

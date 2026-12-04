@@ -1,23 +1,25 @@
-# Triển khai WP-52 — sinh 236 ảnh chuẩn Linux (chuỗi `ui-2`, phiên N183, 04/12/2026)
+# Triển khai WP-52 — sinh 236 ảnh chuẩn Linux (chuỗi `ui-2`, phiên N183 sinh + N184 `D-409`, 04/12/2026)
 
-> Phiên `N183`, nhánh `feat/ui-wp52-ci-linux`, chuỗi `ui-2`, WP-52 hàng `U52-2` (sinh ảnh Linux + commit).
+> Phiên `N183` (sinh ảnh) + `N184` (`D-409`, bằng chứng 2 lượt sạch), nhánh `feat/ui-wp52-ci-linux`, chuỗi `ui-2`,
+> WP-52 hàng `U52-2` (sinh ảnh Linux + commit).
 > Căn cứ: `D-405` ①(a) (sinh bằng container `mcr.microsoft.com/playwright:v1.64.1-noble` trên Linux engine máy dev)
 > và `D-405` ② (hợp đồng UI = 27 route + axe + matrix; **207 ảnh story là cổng tay có bằng chứng**, không phải
 > required check). Đặc tả: [`docs/ui/11-ci-linux.md`](../ui/11-ci-linux.md) · hàng chuỗi:
 > [`docs/agents/bang-phien-ui-2.md`](../agents/bang-phien-ui-2.md) · khuôn hình thức:
 > [`docs/ops/UI-51-ci-patch.md`](UI-51-ci-patch.md) · quyết định: [`docs/nhanh/decisions.md`](../nhanh/decisions.md)
-> (`D-405`, `D-408`). Đây là **hàng `U52-2`**: sinh ảnh + commit ảnh; **không** sửa `ci.yml`, **không** đổi mã sản phẩm.
+> (`D-405`, `D-408`, `D-409`). Đây là **hàng `U52-2`**: sinh ảnh + commit ảnh; **không** sửa `ci.yml`, **không** đổi mã sản phẩm.
 
 ## 0. Cảnh báo phạm vi — đọc trước
 
 - **Chỉ sinh lại ảnh chuẩn** trong `apps/admin-web/e2e/visual/__screenshots__/`, không hậu tố nền tảng (`D-331`).
-  **0 dòng mã sản phẩm** bị đổi; thay đổi duy nhất ngoài ảnh là `D-408` (một dòng `mask` test-only ở ca `#5`, dưới đây).
+  **0 dòng mã sản phẩm** bị đổi; thay đổi duy nhất ngoài ảnh là **hai hunk test-only**: `D-408` (một dòng `mask` ở ca
+  `#5`) và `D-409` (một dòng `style` ép bề rộng `<select>` ở ca `#13`, dưới đây).
 - Bộ 236 ảnh là **ảnh chuẩn dùng chung**; sinh một lần trên Linux này để lần chạy CI Linux đầu tiên ở `U52-n1`
   là **phép thử chấp nhận**, không phải lượt sinh.
 - **Story (207 ảnh) không vào CI** — là **cổng tay có bằng chứng** (`D-405` ②). Bản vá `ci.yml` (step `11b`) là việc
   **người** ở `U52-n1`; tệp này **không** chứa và **không** áp bản vá đó.
-- **CHẶN CÒN MỞ** (xem §5): **2 lượt kiểm sạch liên tiếp CHƯA đạt** trên DB sạch; bộ visual chưa tất định theo trạng thái
-  DB. Không được ghi "xanh" cho hàng này khi chưa có quyết định hướng.
+- **CHẶN ĐÃ GỠ bằng `D-409`** (xem §5): N183 chưa đạt 2 lượt sạch; `N184` xử lý `#13` bằng `D-409` và đo lại
+  **2 lượt route + 2 lượt story sạch liên tiếp ĐẠT**.
 
 ## 1. Mục đích + phạm vi
 
@@ -93,22 +95,56 @@
    (cùng hình thức các ca `#4/#6/#8/#13/#19/#21/#24`), sinh lại **duy nhất** `05-product-inventory.png`. Không đổi
    `support/manhinh.ts`, không nới ngưỡng, không bỏ ca.
 
-## 5. CHẶN CÒN MỞ — 2 lượt sạch liên tiếp CHƯA đạt (không giấu)
+## 5. CHẶN ĐÃ GỠ — 2 lượt sạch liên tiếp route + 2 lượt story ĐẠT (`D-409`, N184)
 
-Trên DB sạch `ecommerce_u52`, **hai lượt kiểm sạch liên tiếp (không `--update`) chưa cùng xanh**. Số đo:
+N183 ghi `#13 pos/bill/list` đỏ trên DB sạch. Nguyên nhân gốc đã xác định và xử lý bằng `D-409` (phiên `N184`, cùng
+nhánh/chuỗi): `<select name="warehouseId">` lấy bề rộng **`max-content` của option dài nhất** (`QA-<runId>-<8hex> — Kho QA …`
+mang `runId` 17 chữ số mới mỗi lượt, Inter không tabular) vì `.ui-input{width:100%}` **lấn** utility `w-[200px]` trong
+flex; bề rộng đổi theo glyph ⇒ khối lọc (`Trạng thái` + `Lọc`) dịch ngang ~12 px.
 
-| Lượt | Trạng thái DB | Kết quả |
+- **Cơ chế sửa:** thêm **một** dòng `style: "main form select[name='warehouseId']{width:200px!important}"` **test-only** ở ca
+  `#13` (qua cửa có sẵn `Ca.style`, áp trước `chup`), ép bề rộng select ⇒ bounding box tất định; tái sinh **hẹp** đúng
+  `13-pos-bill-list.png` (không lượt `--update` toàn bộ, xem §5.1). Không đổi `maxDiffPixelRatio 0.001`, không bỏ/skip ca,
+  không sửa `support/manhinh.ts`, **0 dòng mã sản phẩm**.
+
+Số đo `N184` (trên DB chuẩn `ecommerce_u52`; giữa hai lượt route reset DB + `FLUSHALL` + chạy lại 8 luồng E2E ⇒ `runId` mới):
+
+| Lượt | Chuẩn bị trước lượt | Kết quả |
 |---|---|---|
-| Sạch (trước `D-408`) | reset DB chuẩn | **91/92** — chỉ `#5` đỏ |
-| Sạch (sau `D-408`) | reset DB chuẩn | **91/92** — `#13 pos/bill/list` đỏ **1 619 px (ratio 0.01)** |
-| DB tích luỹ fixture lượt trước | 22 phiếu > `PAGE_SIZE 20` | `#5/#6/#8/#13` lệch lớn (**33–49 %** pixel) do **chiều cao bảng** đổi |
+| Route sạch #1 | `FLUSHALL` + drop/create DB + `DbMigrator` (144 bảng) + E2E **8/8** (53,2 s) | **92 passed (6,6 phút)**, exit 0 |
+| Route sạch #2 | `FLUSHALL` + drop/create DB + `DbMigrator` (144 bảng) + E2E **8/8** (52,3 s) | **92 passed (6,7 phút)**, exit 0 |
+| Story sạch #1 | (story không cần DB) | **386 passed (13,5 phút)**, exit 0 |
+| Story sạch #2 | (story không cần DB) | **386 passed (13,6 phút)**, exit 0 |
 
-- `#13`: khối lọc (`Trạng thái` + nút `Lọc`) **dịch ngang 12 px** giữa hai lượt; nghi khác biệt trạng thái tải/dữ liệu
-  của thanh lọc — **chưa kết luận**.
-- Nguyên nhân gốc: bộ visual **chưa tất định theo trạng thái DB** — fixture được tạo mới mỗi lượt và `runId` **17 chữ số**
-  đổi mỗi lượt.
-- **Cần người/`decider` quyết định hướng**: thêm wait/fixed-width/mask cho vùng dao động, hay chấp nhận phép thử `U52-n1`
-  trên CI (`D-405` ①(a): lần CI Linux đầu tiên là phép thử chấp nhận). **Không** tự nới ngưỡng, không bỏ ca để xanh.
+- **Kết luận: 2 lượt sạch liên tiếp route + 2 lượt story ĐẠT** — hết phụ thuộc glyph/trạng thái DB ở `#13`.
+- **Ghi trung thực:** lần E2E đầu của lượt route #1 (`e2e-n184-r1.log`) đỏ 5 ca do **trạng thái cũ** (`03-nhap-kho` không
+  điều hướng sau lưu dù server đã tạo chứng từ `PN-20261204-5154`); sau reset đầy đủ (`e2e-n184-r1b.log`) **8 passed 53,2 s**
+  — lần thử đỏ đó **bị loại**, không dùng làm số đo.
+- Sau `-CheDo CopyRa`, `git status --porcelain -- apps/admin-web/e2e/visual/__screenshots__/` = **đúng 1 dòng ` M` cho
+  `13-pos-bill-list.png`** (thay đổi `D-409` có từ trước); **235 ảnh còn lại byte-identical** qua 4 lượt (không `A`/`D`/tệp lạ).
+- Axe (lượt route cuối): route `tong.dem.critical = 0`, `soRouteBoQua = 0`; matrix `tong.tongDem.critical = 0`,
+  `soRouteBoQua = 0`, `soLuotBoQua = 0`. `serious = 20` (matrix) là **nợ kế thừa** `D-405` ②, không phải P1 của `U52-2`.
+- **Story (386) là cổng tay có bằng chứng** (`D-405` ②), **không** vào CI/không phải required check.
+- Log từng lượt (gitignored): `artifacts/agents/sinh-anh-linux/run/N184-route-round{1,2}.log`,
+  `N184-story-round{1,2}.log` (+ `e2e-n184-r1b.log`, `e2e-n184-r2.log`).
+- **Nợ CSS sản phẩm (có chủ, WP UI sau):** `.ui-input{width:100%}` lấn `w-[200px]`/`w-[150px]` của `<select>` trong flex.
+  Khi CSS cố định bề rộng `<select>` (hoặc `packages/ui`) ⇒ **gỡ** dòng `style` của `D-409` + sinh lại đúng `#13` (§5.1).
+
+### 5.1 Sinh lại hẹp một ảnh theo D-409
+
+Dùng khi phải tái sinh **đúng một** ảnh (ví dụ sau khi gỡ `D-409` hoặc chỉnh ca `#13`). **KHÔNG** chạy
+`-CheDo Chay -Phase sinh` cho việc này — lượt `sinh` sẽ `--update` **toàn bộ** 92 route + 386 story.
+
+1. Sinh lại hẹp, giới hạn đúng ca `#13` (trong container chuẩn `u52-sinh-anh`):
+```bash
+docker exec u52-sinh-anh bash -lc 'cd /work && CI=true pnpm --filter @ecommerce/admin-web exec playwright test -c e2e/visual/playwright.visual.config.ts --update-snapshots -g "13 pos/bill/list"'
+```
+2. Kéo đúng **một** PNG ra host:
+```bash
+docker cp u52-sinh-anh:/work/apps/admin-web/e2e/visual/__screenshots__/13-pos-bill-list.png apps/admin-web/e2e/visual/__screenshots__/13-pos-bill-list.png
+```
+Kiểm: `git status --porcelain -- apps/admin-web/e2e/visual/__screenshots__/` phải **đúng 1 ` M`**; rồi chạy **2 lượt kiểm
+sạch** route (không `--update`) để xác nhận tất định.
 
 ## 6. Đường lùi
 
@@ -120,6 +156,9 @@ Trên DB sạch `ecommerce_u52`, **hai lượt kiểm sạch liên tiếp (khôn
 - **`D-408`**: lùi bằng cách xoá **đúng một dòng** `mask: (page) => [page.locator("main table thead")]` (+ comment)
   trong ca `#5` của `apps/admin-web/e2e/visual/specs/01-tinh.spec.ts`, rồi sinh lại `05-product-inventory.png`
   trong môi trường Linux chuẩn. `git revert` commit `D-408` (test-only) nếu cần.
+- **`D-409`**: xoá **đúng một dòng** `style: "main form select[name='warehouseId']{width:200px!important}"` (+ comment)
+  trong ca `#13` của `apps/admin-web/e2e/visual/specs/01-tinh.spec.ts`, sinh lại **đúng một** `13-pos-bill-list.png`
+  theo §5.1, trả BR-05 về câu "một hunk"; `git revert` commit `D-409` (test-only) nếu cần. 0 DB · 0 migration.
 - **Commit ảnh**: `git revert` đúng commit ảnh (một commit ảnh-only, không gộp việc khác); không `force-push`.
 
 ## 7. Ghi rõ ranh giới việc
@@ -137,6 +176,7 @@ Trên DB sạch `ecommerce_u52`, **hai lượt kiểm sạch liên tiếp (khôn
 - Hàng chuỗi: [`docs/agents/bang-phien-ui-2.md`](../agents/bang-phien-ui-2.md) — `U52-2`/`U52-n1`.
 - Khuôn hình thức: [`docs/ops/UI-51-ci-patch.md`](UI-51-ci-patch.md) · [`docs/ops/UI-51-deploy.md`](UI-51-deploy.md).
 - Quyết định: [`docs/nhanh/decisions.md`](../nhanh/decisions.md) — `D-405` (①(a) sinh Linux, ② story là cổng tay),
-  `D-408` (mask `thead` ca `#5`), `D-331` (một bộ ảnh, không hậu tố nền tảng), `D-338`/`D-364` (recipe mask hẹp).
+  `D-408` (mask `thead` ca `#5`), `D-409` (`style` ép bề rộng `<select>` ca `#13`, 2 lượt sạch N184), `D-331`
+  (một bộ ảnh, không hậu tố nền tảng), `D-338`/`D-364` (recipe mask hẹp).
 - Công cụ: `tools/sinh-anh-linux.ps1` (các chế độ `ChuanBi`/`Chay`/`CopyRa`/`Don`) · `tools/kiem-tat-ca.ps1 -DayDu`
   (thứ tự E2E trước visual).
