@@ -79,7 +79,7 @@
 ## 7. Trạng thái nhánh
 
 - Nhánh `feat/ui-wp52-ci-linux`; đỉnh trước phiên `0dff1c2`.
-- Commit của phiên: **(a)** `fix(ui): N189 - WP-52 U52-b3 bo padding trung .ui-datatable__empty (D-413)` (CSS + 4 PNG story + docs) — SHA điền sau commit; **chưa** đưa vào `tich-hop/ui`; **chưa** có PR (PR gộp mở ở `U52-n2` theo `D-407`).
+- Commit của phiên: **(a)** `e585ff5` — `fix(ui): N189 - WP-52 U52-b3 bo padding trung .ui-datatable__empty (D-413)` (CSS + 4 PNG story) · **(b)** `6c714af` — `docs(ui): N189 - WP-52 U52-b3 testplan/review D-413 handover` (tài liệu + state + `07` §13). **Chưa** đưa vào `tich-hop/ui`; **chưa** có PR (PR gộp mở ở `U52-n2` theo `D-407`).
 - **Đã push** nhánh WP sau commit (nếu push lỗi, ghi ở câu trả lời cuối).
 
 **Hàng rào agent**
