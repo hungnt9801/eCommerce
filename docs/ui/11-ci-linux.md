@@ -483,6 +483,8 @@ lượt); **207 ảnh story** là **cổng tay có bằng chứng** ở U52-2/U5
 
 ### 3.3 (3) Kế hoạch PR xếp chồng `tich-hop/ui` → `main`
 
+> ⚠️ **Đã thay bởi `D-407` (người, 03/12/2026):** merge `main` bằng **một PR gộp** sau khi người ký GĐ3; **không** mở 13 PR xếp chồng, **không** backport ảnh. Mục này giữ làm bản ghi.
+
 #### 3.3.1 Tiền đề
 
 1. **Ảnh Linux phải có trong cây của TỪNG nhánh WP**, không chỉ ở `feat/ui-wp52-ci-linux`: làm **backport thác nước**
