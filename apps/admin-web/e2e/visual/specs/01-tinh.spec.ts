@@ -80,6 +80,10 @@ const CAS: Ca[] = [
     kiem: async (page) => {
       await expect(page.getByRole("heading", { name: "Tồn kho" })).toBeVisible();
     },
+    // D-408 (`U52-2`): bảng tồn auto-layout — bề rộng cột co theo nội dung `tbody` (dòng tồn mang `runId` mới
+    // mỗi lượt) ⇒ nhãn `thead` dịch ngang (đo N183: 2 445 px, ratio 0.01 > 0.001). `maskChung` chỉ che `tbody`; mask `thead`.
+    // Cùng recipe `D-338` đã áp cho #4/#6/#13/#19; gỡ khi DB tất định (`U42-4`/`U51-n`).
+    mask: (page) => [page.locator("main table thead")],
   },
   {
     slug: "06-order-manage",
