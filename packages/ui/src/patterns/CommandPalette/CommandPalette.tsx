@@ -4,25 +4,27 @@ import {
   Suspense,
   lazy,
   useEffect,
+  useState,
   type ReactNode,
 } from "react";
 
-import { Dialog } from "../../primitives/Dialog/Dialog";
 import "./CommandPalette.css";
 
 /**
- * Command palette pattern (`UI-47`, `07` §3.4/§6.4, BR-05). The eager shell is
- * the `Dialog` (Radix owns the focus trap, `Esc`, focus return, `role="dialog"`
- * and `aria-modal`) plus the global `Ctrl/Cmd+K` hotkey. Only the result body
- * (`cmdk`) is code-split through `React.lazy` so the native trigger and hotkey
- * stay in the first chunk (BR-16, `01` §15.4/R28).
+ * Command palette pattern (`UI-47`, `07` §3.4/§6.4, BR-05). The eager shell
+ * keeps only the global `Ctrl/Cmd+K` hotkey, the props contract and
+ * `handleSelect`; the `Dialog` presentation (Radix focus trap, `Esc`, focus
+ * return, `role="dialog"`/`aria-modal`) and the `cmdk` body load through
+ * `React.lazy` (`D-412` ①(2) / BR-07). The trigger and `Kbd` chips live in the
+ * eager `Topbar`, so the first chunk keeps the native open path (BR-16,
+ * `01` §15.4/R28).
  *
  * Presentational only: the app supplies groups already filtered by permission,
  * handles `onSelect` (navigation) and passes every label. The package never
  * imports `next/*`, never calls an API and holds zero strings.
  */
 
-const CommandPaletteBody = lazy(() => import("./CommandPaletteBody"));
+const CommandPaletteDialog = lazy(() => import("./CommandPaletteDialog"));
 
 export interface CommandPaletteItem {
   id: string;
@@ -81,6 +83,11 @@ export function CommandPalette({
   labels,
 }: CommandPaletteProps) {
   const hotkeyKey = (hotkey[hotkey.length - 1] ?? "K").toLowerCase();
+  const [daNap, setDaNap] = useState(false);
+
+  useEffect(() => {
+    if (open) setDaNap(true);
+  }, [open]);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -103,23 +110,17 @@ export function CommandPalette({
     onOpenChange(false);
   }
 
+  if (!daNap) return null;
+
   return (
-    <Dialog
-      open={open}
-      onOpenChange={onOpenChange}
-      title={labels.title}
-      labels={{ close: labels.close }}
-      className="ui-command-palette__dialog"
-    >
-      <div className="ui-command-palette">
-        <Suspense fallback={null}>
-          <CommandPaletteBody
-            groups={groups}
-            labels={labels}
-            onSelect={handleSelect}
-          />
-        </Suspense>
-      </div>
-    </Dialog>
+    <Suspense fallback={null}>
+      <CommandPaletteDialog
+        open={open}
+        onOpenChange={onOpenChange}
+        groups={groups}
+        labels={labels}
+        onSelect={handleSelect}
+      />
+    </Suspense>
   );
 }
