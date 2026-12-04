@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { Button, Card } from "@ecommerce/ui";
+import { Button } from "@ecommerce/ui/primitives/Button";
+import { Card } from "@ecommerce/ui/primitives/Card";
 
 import { nhanLoai, nhanTrangThai } from "@/lib/promotion";
 

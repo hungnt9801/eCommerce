@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { resolveDensity, resolveTheme, type Density, type Theme } from "@ecommerce/ui";
+import { resolveDensity, resolveTheme, type Density, type Theme } from "@ecommerce/ui/lib/theme";
 
 /**
  * ThemeProvider **server-side** — đọc cookie `nh-theme`/`nh-density` ngay trong

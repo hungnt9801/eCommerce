@@ -1,5 +1,5 @@
 import { forwardRef, type ComponentPropsWithoutRef } from "react";
-import { Avatar as RadixAvatar } from "radix-ui";
+import * as RadixAvatar from "radix-ui/avatar";
 
 import { cn } from "../../lib/cn";
 import "./Avatar.css";

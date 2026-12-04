@@ -1,7 +1,7 @@
 "use client";
 
 import { forwardRef, type ComponentPropsWithoutRef } from "react";
-import { Tabs as RadixTabs } from "radix-ui";
+import * as RadixTabs from "radix-ui/tabs";
 
 import { cn } from "../../lib/cn";
 import { CountBadge } from "../Badge/Badge";

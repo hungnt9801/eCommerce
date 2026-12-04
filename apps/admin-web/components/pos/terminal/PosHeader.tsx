@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { Alert, Badge, Button } from "@ecommerce/ui";
+import { Alert } from "@ecommerce/ui/primitives/Alert";
+import { Badge } from "@ecommerce/ui/primitives/Badge";
+import { Button } from "@ecommerce/ui/primitives/Button";
 import { money } from "@/lib/format";
 import type { CashSessionDto } from "@/lib/pos";
 

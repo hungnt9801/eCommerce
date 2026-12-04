@@ -3,18 +3,12 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import {
-  Alert,
-  Badge,
-  Button,
-  Card,
-  EmptyState,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@ecommerce/ui";
+import { Alert } from "@ecommerce/ui/primitives/Alert";
+import { Badge } from "@ecommerce/ui/primitives/Badge";
+import { Button } from "@ecommerce/ui/primitives/Button";
+import { Card } from "@ecommerce/ui/primitives/Card";
+import { EmptyState } from "@ecommerce/ui/patterns/EmptyState";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ecommerce/ui/primitives/Select";
 
 import { docLoiApi } from "@/lib/api-error";
 import {

@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server";
-import { PageSkeleton } from "@ecommerce/ui";
+import { PageSkeleton } from "@ecommerce/ui/patterns/PageSkeleton";
 
 /**
  * **Skeleton khi tải Trang chủ** — trạng thái `loading` (BR-24/X3).

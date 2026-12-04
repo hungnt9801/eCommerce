@@ -2,20 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { useTranslations } from "next-intl";
-import {
-  Alert,
-  Button,
-  Card,
-  FormField,
-  IconButton,
-  Input,
-  Label,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@ecommerce/ui";
+import { Alert } from "@ecommerce/ui/primitives/Alert";
+import { Button } from "@ecommerce/ui/primitives/Button";
+import { Card } from "@ecommerce/ui/primitives/Card";
+import { FormField, Label } from "@ecommerce/ui/primitives/Label";
+import { IconButton } from "@ecommerce/ui/primitives/IconButton";
+import { Input } from "@ecommerce/ui/primitives/Input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ecommerce/ui/primitives/Select";
 import { money } from "@/lib/format";
 import {
   PAYMENT_OPTIONS,

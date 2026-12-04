@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Card } from "@ecommerce/ui";
+import { Card } from "@ecommerce/ui/primitives/Card";
 import { tinhTam, type CashSessionDto } from "@/lib/pos";
 import { CartPanel } from "./terminal/CartPanel";
 import { CashSessionBar } from "./terminal/CashSessionBar";

@@ -3,14 +3,10 @@
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import {
-  ErrorState,
-  FilterBar,
-  Input,
-  Pagination,
-  type FilterBarLabels,
-  type PaginationLabels,
-} from "@ecommerce/ui";
+import { ErrorState } from "@ecommerce/ui/patterns/ErrorState";
+import { FilterBar, type FilterBarLabels } from "@ecommerce/ui/patterns/FilterBar";
+import { Input } from "@ecommerce/ui/primitives/Input";
+import { Pagination, type PaginationLabels } from "@ecommerce/ui/patterns/Pagination";
 
 import { int } from "@/lib/format";
 import type { Balance } from "@/lib/stock";

@@ -3,18 +3,11 @@
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import {
-  Alert,
-  Badge,
-  DataTable,
-  IconButton,
-  Timeline,
-  type DataTableColumn,
-  type DataTableLabels,
-  type TimelineItem,
-  type TimelineLabels,
-  type TimelineTone,
-} from "@ecommerce/ui";
+import { Alert } from "@ecommerce/ui/primitives/Alert";
+import { Badge } from "@ecommerce/ui/primitives/Badge";
+import { DataTable, type DataTableColumn, type DataTableLabels } from "@ecommerce/ui/patterns/DataTable";
+import { IconButton } from "@ecommerce/ui/primitives/IconButton";
+import { Timeline, type TimelineItem, type TimelineLabels, type TimelineTone } from "@ecommerce/ui/patterns/Timeline";
 
 import { docLoiApi } from "@/lib/api-error";
 import {

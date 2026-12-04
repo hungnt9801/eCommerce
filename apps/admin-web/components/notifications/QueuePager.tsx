@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Pagination, type PaginationLabels } from "@ecommerce/ui";
+import { Pagination, type PaginationLabels } from "@ecommerce/ui/patterns/Pagination";
 
 /**
  * **Phân trang hàng đợi** — `Pagination` với cỡ trang **cố định 50**

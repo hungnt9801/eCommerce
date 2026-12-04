@@ -1,7 +1,7 @@
 "use client";
 
 import { forwardRef, type ComponentPropsWithoutRef } from "react";
-import { Switch as RadixSwitch } from "radix-ui";
+import * as RadixSwitch from "radix-ui/switch";
 
 import { cn } from "../../lib/cn";
 import "./Switch.css";

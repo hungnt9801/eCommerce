@@ -1,7 +1,7 @@
 "use client";
 
 import { forwardRef, type ComponentPropsWithoutRef } from "react";
-import { Collapsible as RadixCollapsible } from "radix-ui";
+import * as RadixCollapsible from "radix-ui/collapsible";
 
 import { cn } from "../../lib/cn";
 import "./Accordion.css";

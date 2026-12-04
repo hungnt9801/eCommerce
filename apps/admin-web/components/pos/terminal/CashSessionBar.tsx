@@ -2,7 +2,10 @@
 
 import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Button, Card, FormField, Input, Label } from "@ecommerce/ui";
+import { Button } from "@ecommerce/ui/primitives/Button";
+import { Card } from "@ecommerce/ui/primitives/Card";
+import { FormField, Label } from "@ecommerce/ui/primitives/Label";
+import { Input } from "@ecommerce/ui/primitives/Input";
 import { docLoiApi } from "@/lib/api-error";
 import { money } from "@/lib/format";
 import type { CashSessionDto } from "@/lib/pos";

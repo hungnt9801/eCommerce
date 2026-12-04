@@ -5,7 +5,7 @@ import {
   type ComponentPropsWithoutRef,
   type ReactNode,
 } from "react";
-import { Tooltip as RadixTooltip } from "radix-ui";
+import * as RadixTooltip from "radix-ui/tooltip";
 
 import { cn } from "../../lib/cn";
 import "./Tooltip.css";

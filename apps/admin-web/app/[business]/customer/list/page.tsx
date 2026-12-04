@@ -1,13 +1,9 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import {
-  Button,
-  ErrorState,
-  PageHeader,
-  PageTabs,
-  type PageTabsItem,
-  type PageTabsRenderProps,
-} from "@ecommerce/ui";
+import { Button } from "@ecommerce/ui/primitives/Button";
+import { ErrorState } from "@ecommerce/ui/patterns/ErrorState";
+import { PageHeader } from "@ecommerce/ui/patterns/PageHeader";
+import { PageTabs, type PageTabsItem, type PageTabsRenderProps } from "@ecommerce/ui/patterns/PageTabs";
 
 import { apiGetSafe } from "@/lib/api";
 import { money } from "@/lib/format";

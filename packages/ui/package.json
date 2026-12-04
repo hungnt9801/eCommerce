@@ -8,6 +8,16 @@
   ],
   "exports": {
     ".": "./src/index.ts",
+    "./primitives/*": "./src/primitives/*/index.ts",
+    "./patterns/*": "./src/patterns/*/index.ts",
+    "./lib/*": "./src/lib/*.ts",
+    "./primitives/Accordion/collapsible": "./src/primitives/Accordion/Collapsible.tsx",
+    "./patterns/Chart/chart": "./src/patterns/Chart/Chart.tsx",
+    "./patterns/Chart/chart-table": "./src/patterns/Chart/ChartTable.tsx",
+    "./patterns/Chart/ratio-chart": "./src/patterns/Chart/RatioChart.tsx",
+    "./patterns/Chart/sparkline": "./src/patterns/Chart/Sparkline.tsx",
+    "./patterns/TreeView/tree-select": "./src/patterns/TreeView/TreeSelect.tsx",
+    "./patterns/ExportButton/csv": "./src/patterns/ExportButton/csv.ts",
     "./tokens.css": "./src/tokens/tokens.css",
     "./theme.css": "./src/tokens/theme.css"
   },

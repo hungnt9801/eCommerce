@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Alert, Button } from "@ecommerce/ui";
+import { Alert } from "@ecommerce/ui/primitives/Alert";
+import { Button } from "@ecommerce/ui/primitives/Button";
 import { docLoiApi } from "@/lib/api-error";
 
 type KetQua = { ok: boolean; text: string; code?: string | null };

@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { ExportButton, type ExportButtonColumn } from "@ecommerce/ui";
+import { ExportButton, type ExportButtonColumn } from "@ecommerce/ui/patterns/ExportButton";
 
 import { buildCsv } from "@/lib/report";
 

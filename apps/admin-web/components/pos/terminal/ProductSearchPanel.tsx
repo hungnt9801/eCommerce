@@ -2,7 +2,11 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type RefObject } from "react";
 import { useTranslations } from "next-intl";
-import { Button, Card, Input, Kbd, ToggleGroup, ToggleGroupItem } from "@ecommerce/ui";
+import { Button } from "@ecommerce/ui/primitives/Button";
+import { Card } from "@ecommerce/ui/primitives/Card";
+import { Input } from "@ecommerce/ui/primitives/Input";
+import { Kbd } from "@ecommerce/ui/primitives/Kbd";
+import { ToggleGroup, ToggleGroupItem } from "@ecommerce/ui/primitives/ToggleGroup";
 import { money } from "@/lib/format";
 import type { DongDraft, TabHoaDon } from "@/lib/pos";
 

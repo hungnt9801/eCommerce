@@ -114,6 +114,11 @@ export default tseslint.config(
               group: [UI_DEEP_IMPORT],
               message: "Cấm deep import; dùng entry @ecommerce/ui.",
             },
+            {
+              regex: "^@ecommerce/ui$",
+              message:
+                "Cấm import barrel @ecommerce/ui; dùng entry con @ecommerce/ui/{primitives|patterns|lib}/....",
+            },
           ],
         },
       ],

@@ -6,7 +6,7 @@ import {
   type ComponentPropsWithoutRef,
   type ReactNode,
 } from "react";
-import { DropdownMenu as RadixDropdownMenu } from "radix-ui";
+import * as RadixDropdownMenu from "radix-ui/dropdown-menu";
 
 import { cn } from "../../lib/cn";
 import { Separator } from "../Separator/Separator";

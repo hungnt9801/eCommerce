@@ -3,14 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import {
-  Badge,
-  DataTable,
-  Pagination,
-  type DataTableColumn,
-  type DataTableLabels,
-  type PaginationLabels,
-} from "@ecommerce/ui";
+import { Badge } from "@ecommerce/ui/primitives/Badge";
+import { DataTable, type DataTableColumn, type DataTableLabels } from "@ecommerce/ui/patterns/DataTable";
+import { Pagination, type PaginationLabels } from "@ecommerce/ui/patterns/Pagination";
 
 import { amount, dateOnly, money } from "@/lib/format";
 import type { CustomerDto, CustomerLevelDto } from "@/lib/customer";

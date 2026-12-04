@@ -1,15 +1,9 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import {
-  Card,
-  DataTable,
-  Timeline,
-  type DataTableColumn,
-  type DataTableLabels,
-  type TimelineItem,
-  type TimelineLabels,
-} from "@ecommerce/ui";
+import { Card } from "@ecommerce/ui/primitives/Card";
+import { DataTable, type DataTableColumn, type DataTableLabels } from "@ecommerce/ui/patterns/DataTable";
+import { Timeline, type TimelineItem, type TimelineLabels } from "@ecommerce/ui/patterns/Timeline";
 
 import { int, money } from "@/lib/format";
 import type { OrderLineItemDto, OrderStatusHistoryDto } from "@/lib/order";

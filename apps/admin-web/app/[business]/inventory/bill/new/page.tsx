@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { Button, ErrorState } from "@ecommerce/ui";
+import { Button } from "@ecommerce/ui/primitives/Button";
+import { ErrorState } from "@ecommerce/ui/patterns/ErrorState";
 import { ApiError, apiGet } from "@/lib/api";
 import { todayVn } from "@/lib/format";
 import { BILL_KINDS, findKind, suggestNumber, type WarehouseDto } from "@/lib/stock";

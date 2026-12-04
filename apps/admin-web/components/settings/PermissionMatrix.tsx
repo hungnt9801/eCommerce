@@ -2,21 +2,11 @@
 
 import { Fragment, useState } from "react";
 import { useTranslations } from "next-intl";
-import {
-  Alert,
-  Card,
-  CardTitle,
-  Checkbox,
-  EmptyState,
-  Table,
-  TableBody,
-  TableCaption,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@ecommerce/ui";
+import { Alert } from "@ecommerce/ui/primitives/Alert";
+import { Card, CardTitle } from "@ecommerce/ui/primitives/Card";
+import { Checkbox } from "@ecommerce/ui/primitives/Checkbox";
+import { EmptyState } from "@ecommerce/ui/patterns/EmptyState";
+import { Table, TableBody, TableCaption, TableCell, TableContainer, TableHead, TableHeader, TableRow } from "@ecommerce/ui/primitives/Table";
 
 import { docLoiApi } from "@/lib/api-error";
 import type { PermissionMatrixDto } from "@/lib/customer";

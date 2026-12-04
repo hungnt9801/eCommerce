@@ -1,17 +1,12 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import {
-  Alert,
-  Button,
-  Card,
-  DescriptionItem,
-  DescriptionList,
-  ErrorState,
-  PageHeader,
-  PageTabs,
-  type PageTabsItem,
-  type PageTabsRenderProps,
-} from "@ecommerce/ui";
+import { Alert } from "@ecommerce/ui/primitives/Alert";
+import { Button } from "@ecommerce/ui/primitives/Button";
+import { Card } from "@ecommerce/ui/primitives/Card";
+import { DescriptionItem, DescriptionList } from "@ecommerce/ui/primitives/DescriptionList";
+import { ErrorState } from "@ecommerce/ui/patterns/ErrorState";
+import { PageHeader } from "@ecommerce/ui/patterns/PageHeader";
+import { PageTabs, type PageTabsItem, type PageTabsRenderProps } from "@ecommerce/ui/patterns/PageTabs";
 
 import { ApiError, apiGetSafe } from "@/lib/api";
 import { amount, dateOnly, dateTime, int, money } from "@/lib/format";

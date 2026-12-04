@@ -2,7 +2,9 @@
 
 import { useCallback } from "react";
 import { useTranslations } from "next-intl";
-import { Card, EditableGrid, Kbd, type EditableGridColumn, type EditableGridLabels } from "@ecommerce/ui";
+import { Card } from "@ecommerce/ui/primitives/Card";
+import { EditableGrid, type EditableGridColumn, type EditableGridLabels } from "@ecommerce/ui/patterns/EditableGrid";
+import { Kbd } from "@ecommerce/ui/primitives/Kbd";
 import { money } from "@/lib/format";
 import type { DongDraft, TabHoaDon } from "@/lib/pos";
 

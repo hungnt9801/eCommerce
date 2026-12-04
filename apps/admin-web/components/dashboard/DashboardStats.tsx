@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { StatCard, type StatCardLabels } from "@ecommerce/ui";
+import { StatCard, type StatCardLabels } from "@ecommerce/ui/patterns/StatCard";
 
 /**
  * **4 ô KPI của Trang chủ** (`UI-49` §3.10, BR-05/BR-20) — wrapper `"use client"`

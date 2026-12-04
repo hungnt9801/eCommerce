@@ -4,25 +4,14 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import {
-  BulkActionBar,
-  Button,
-  DataTable,
-  ExportButton,
-  FilterBar,
-  Input,
-  Pagination,
-  type BulkAction,
-  type BulkActionBarLabels,
-  type BulkActionBarResult,
-  type ColumnChooserLabels,
-  type DataTableColumn,
-  type DataTableLabels,
-  type ExportButtonColumn,
-  type ExportButtonLabels,
-  type FilterBarLabels,
-  type PaginationLabels,
-} from "@ecommerce/ui";
+import { BulkActionBar, type BulkAction, type BulkActionBarLabels, type BulkActionBarResult } from "@ecommerce/ui/patterns/BulkActionBar";
+import { Button } from "@ecommerce/ui/primitives/Button";
+import { DataTable, type DataTableColumn, type DataTableLabels } from "@ecommerce/ui/patterns/DataTable";
+import { ExportButton, type ExportButtonColumn, type ExportButtonLabels } from "@ecommerce/ui/patterns/ExportButton";
+import { FilterBar, type FilterBarLabels } from "@ecommerce/ui/patterns/FilterBar";
+import { Input } from "@ecommerce/ui/primitives/Input";
+import { Pagination, type PaginationLabels } from "@ecommerce/ui/patterns/Pagination";
+import { type ColumnChooserLabels } from "@ecommerce/ui/patterns/ColumnChooser";
 
 import { docLoiApi } from "@/lib/api-error";
 import { amount, dateTime } from "@/lib/format";

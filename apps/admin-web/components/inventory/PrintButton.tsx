@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { Button } from "@ecommerce/ui";
+import { Button } from "@ecommerce/ui/primitives/Button";
 
 /**
  * Tự bật hộp thoại in sau khi trang in render xong (Nhanh: `Lưu và in (F10)` / `In các phiếu XNK đã chọn`).

@@ -4,23 +4,15 @@ import { useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import {
-  Button,
-  Card,
-  DataTable,
-  ErrorState,
-  ExportButton,
-  FilterBar,
-  Input,
-  PageHeader,
-  StatCard,
-  type DataTableColumn,
-  type DataTableLabels,
-  type ExportButtonColumn,
-  type ExportButtonLabels,
-  type FilterBarLabels,
-  type StatCardLabels,
-} from "@ecommerce/ui";
+import { Button } from "@ecommerce/ui/primitives/Button";
+import { Card } from "@ecommerce/ui/primitives/Card";
+import { DataTable, type DataTableColumn, type DataTableLabels } from "@ecommerce/ui/patterns/DataTable";
+import { ErrorState } from "@ecommerce/ui/patterns/ErrorState";
+import { ExportButton, type ExportButtonColumn, type ExportButtonLabels } from "@ecommerce/ui/patterns/ExportButton";
+import { FilterBar, type FilterBarLabels } from "@ecommerce/ui/patterns/FilterBar";
+import { Input } from "@ecommerce/ui/primitives/Input";
+import { PageHeader } from "@ecommerce/ui/patterns/PageHeader";
+import { StatCard, type StatCardLabels } from "@ecommerce/ui/patterns/StatCard";
 
 import { amount, int, qty } from "@/lib/format";
 import {

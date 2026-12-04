@@ -1,5 +1,7 @@
 import { getTranslations } from "next-intl/server";
-import { Alert, Can, PageHeader } from "@ecommerce/ui";
+import { Alert } from "@ecommerce/ui/primitives/Alert";
+import { Can } from "@ecommerce/ui/patterns/PermissionGate";
+import { PageHeader } from "@ecommerce/ui/patterns/PageHeader";
 
 import { getGrantedPermissions } from "@/lib/api";
 import { QUYEN } from "@/lib/notification";

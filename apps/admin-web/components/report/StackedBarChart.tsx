@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server";
-import { Chart, type ChartLabels, type ChartRow, type ChartSeries } from "@ecommerce/ui";
+import { Chart, type ChartLabels, type ChartRow, type ChartSeries } from "@ecommerce/ui/patterns/Chart";
 
 /**
  * **Adapter mỏng trên `Chart`** (`UI-49` §1.1, BR-01/BR-13/BR-14) cho Dashboard.

@@ -1,14 +1,10 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import {
-  Button,
-  EmptyState,
-  ErrorState,
-  PageHeader,
-  PageTabs,
-  type PageTabsItem,
-  type PageTabsRenderProps,
-} from "@ecommerce/ui";
+import { Button } from "@ecommerce/ui/primitives/Button";
+import { EmptyState } from "@ecommerce/ui/patterns/EmptyState";
+import { ErrorState } from "@ecommerce/ui/patterns/ErrorState";
+import { PageHeader } from "@ecommerce/ui/patterns/PageHeader";
+import { PageTabs, type PageTabsItem, type PageTabsRenderProps } from "@ecommerce/ui/patterns/PageTabs";
 
 import { ApiError, apiGet } from "@/lib/api";
 import { ProductFilterForm } from "@/components/product/ProductFilterForm";

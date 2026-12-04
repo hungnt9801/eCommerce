@@ -1,7 +1,7 @@
 "use client";
 
 import { forwardRef, type ComponentPropsWithoutRef } from "react";
-import { Select as RadixSelect } from "radix-ui";
+import * as RadixSelect from "radix-ui/select";
 
 import { cn } from "../../lib/cn";
 import "./Select.css";

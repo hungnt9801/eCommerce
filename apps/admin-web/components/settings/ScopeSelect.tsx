@@ -3,16 +3,10 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import {
-  Alert,
-  Button,
-  FormField,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@ecommerce/ui";
+import { Alert } from "@ecommerce/ui/primitives/Alert";
+import { Button } from "@ecommerce/ui/primitives/Button";
+import { FormField } from "@ecommerce/ui/primitives/Label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ecommerce/ui/primitives/Select";
 
 import { docLoiApi } from "@/lib/api-error";
 import { SCOPE_OPTIONS } from "@/lib/customer";

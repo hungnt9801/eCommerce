@@ -8,7 +8,7 @@
  * `vnDateToUtcIso`/`todayVn` **giữ tại app**: biên ngày `+07:00` là bất biến nghiệp
  * vụ, không thuộc gói trình bày.
  */
-import { TIME_ZONE, amount, dateOnly, dateTime, int, money, qty } from "@ecommerce/ui";
+import { TIME_ZONE, amount, dateOnly, dateTime, int, money, qty } from "@ecommerce/ui/lib/format";
 
 export { TIME_ZONE, amount, dateOnly, dateTime, int, money, qty };
 

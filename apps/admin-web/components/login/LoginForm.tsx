@@ -1,7 +1,11 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Alert, Button, Card, FormField, Input } from "@ecommerce/ui";
+import { Alert } from "@ecommerce/ui/primitives/Alert";
+import { Button } from "@ecommerce/ui/primitives/Button";
+import { Card } from "@ecommerce/ui/primitives/Card";
+import { FormField } from "@ecommerce/ui/primitives/Label";
+import { Input } from "@ecommerce/ui/primitives/Input";
 
 /**
  * **Form đăng nhập** (`UI-49` §3.9, BR-19) — wrapper `"use client"` quanh primitive

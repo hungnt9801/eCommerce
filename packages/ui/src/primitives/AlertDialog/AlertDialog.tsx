@@ -5,7 +5,7 @@ import {
   type ComponentPropsWithoutRef,
   type ReactNode,
 } from "react";
-import { AlertDialog as RadixAlertDialog } from "radix-ui";
+import * as RadixAlertDialog from "radix-ui/alert-dialog";
 
 import { cn } from "../../lib/cn";
 import { Button } from "../Button/Button";

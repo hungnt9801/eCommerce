@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server";
-import { PageSkeleton } from "@ecommerce/ui";
+import { PageSkeleton } from "@ecommerce/ui/patterns/PageSkeleton";
 
 /**
  * **Skeleton khi tải danh sách khuyến mãi** — trạng thái `loading` (F3/F6, `nextjs-admin-rules`).

@@ -1,11 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import {
-  DataTable,
-  type DataTableColumn,
-  type DataTableLabels,
-} from "@ecommerce/ui";
+import { DataTable, type DataTableColumn, type DataTableLabels } from "@ecommerce/ui/patterns/DataTable";
 
 import type { RoleDataScopeDto, StaffDto } from "@/lib/customer";
 

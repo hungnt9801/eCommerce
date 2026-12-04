@@ -58,6 +58,12 @@ export default tseslint.config(
               group: [UI_DEEP_IMPORT],
               message: "Cấm deep import; đi qua entry @ecommerce/ui.",
             },
+            {
+              // `group` của ESLint dùng ignore-glob nên "radix-ui" khớp cả
+              // "radix-ui/<primitive>"; regex neo hai đầu mới là khớp CHÍNH XÁC.
+              regex: "^radix-ui$",
+              message: "Cấm index meta radix-ui; dùng radix-ui/<primitive>.",
+            },
           ],
         },
       ],

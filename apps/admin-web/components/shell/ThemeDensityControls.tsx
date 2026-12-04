@@ -1,7 +1,8 @@
 "use client";
 
 import { useTransition } from "react";
-import { Button, type Density } from "@ecommerce/ui";
+import { Button } from "@ecommerce/ui/primitives/Button";
+import { type Density } from "@ecommerce/ui/lib/theme";
 import { setDensityAction } from "@/lib/theme-actions";
 
 const NHAN_MAT_DO: Record<Density, string> = {

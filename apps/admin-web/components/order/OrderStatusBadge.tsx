@@ -1,4 +1,4 @@
-import { Badge, type BadgeProps } from "@ecommerce/ui";
+import { Badge, type BadgeProps } from "@ecommerce/ui/primitives/Badge";
 
 import { fulfillmentLabel, toneOf, type BadgeTone } from "@/lib/order";
 

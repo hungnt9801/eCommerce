@@ -5,7 +5,7 @@ import {
   type AnchorHTMLAttributes,
   type ReactNode,
 } from "react";
-import { Slot } from "radix-ui";
+import * as Slot from "radix-ui/slot";
 
 import { cn } from "../../lib/cn";
 import "./Link.css";

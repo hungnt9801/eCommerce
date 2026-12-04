@@ -5,7 +5,7 @@ import {
   type ComponentPropsWithoutRef,
   type ReactNode,
 } from "react";
-import { ToggleGroup as RadixToggleGroup } from "radix-ui";
+import * as RadixToggleGroup from "radix-ui/toggle-group";
 
 import { cn } from "../../lib/cn";
 import "./ToggleGroup.css";

@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { Button, Card, Checkbox, Input } from "@ecommerce/ui";
+import { Button } from "@ecommerce/ui/primitives/Button";
+import { Card } from "@ecommerce/ui/primitives/Card";
+import { Checkbox } from "@ecommerce/ui/primitives/Checkbox";
+import { Input } from "@ecommerce/ui/primitives/Input";
 
 /**
  * **Bộ lọc Báo cáo doanh thu** (`UI-49` §3.6, BR-03/BR-05) — wrapper `"use client"`.

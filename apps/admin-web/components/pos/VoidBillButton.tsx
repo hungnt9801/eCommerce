@@ -4,17 +4,12 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import {
-  AlertDialog,
-  Badge,
-  Button,
-  DataTable,
-  Pagination,
-  Textarea,
-  type DataTableColumn,
-  type DataTableLabels,
-  type PaginationLabels,
-} from "@ecommerce/ui";
+import { AlertDialog } from "@ecommerce/ui/primitives/AlertDialog";
+import { Badge } from "@ecommerce/ui/primitives/Badge";
+import { Button } from "@ecommerce/ui/primitives/Button";
+import { DataTable, type DataTableColumn, type DataTableLabels } from "@ecommerce/ui/patterns/DataTable";
+import { Pagination, type PaginationLabels } from "@ecommerce/ui/patterns/Pagination";
+import { Textarea } from "@ecommerce/ui/primitives/Textarea";
 
 import { docLoiApi } from "@/lib/api-error";
 import { dateTime, money } from "@/lib/format";

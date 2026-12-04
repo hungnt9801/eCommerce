@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Combobox, type ComboboxItem } from "@ecommerce/ui";
+import { Combobox, type ComboboxItem } from "@ecommerce/ui/primitives/Combobox";
 import type { components } from "@ecommerce/api-client/schema";
 import { money } from "@/lib/format";
 

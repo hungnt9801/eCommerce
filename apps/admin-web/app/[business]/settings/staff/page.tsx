@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { Alert, Button, Card, CardTitle, ErrorState, PageHeader } from "@ecommerce/ui";
+import { Alert } from "@ecommerce/ui/primitives/Alert";
+import { Button } from "@ecommerce/ui/primitives/Button";
+import { Card, CardTitle } from "@ecommerce/ui/primitives/Card";
+import { ErrorState } from "@ecommerce/ui/patterns/ErrorState";
+import { PageHeader } from "@ecommerce/ui/patterns/PageHeader";
 
 import { apiGetSafe } from "@/lib/api";
 import {

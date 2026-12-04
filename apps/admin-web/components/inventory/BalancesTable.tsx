@@ -1,11 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import {
-  DataTable,
-  type DataTableColumn,
-  type DataTableLabels,
-} from "@ecommerce/ui";
+import { DataTable, type DataTableColumn, type DataTableLabels } from "@ecommerce/ui/patterns/DataTable";
 
 import { amount, qty } from "@/lib/format";
 import type { Balance, BillLine } from "@/lib/stock";

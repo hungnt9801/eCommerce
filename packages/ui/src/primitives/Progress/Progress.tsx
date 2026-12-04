@@ -5,7 +5,7 @@ import {
   useId,
   type HTMLAttributes,
 } from "react";
-import { Progress as RadixProgress } from "radix-ui";
+import * as RadixProgress from "radix-ui/progress";
 
 import { cn } from "../../lib/cn";
 import "./Progress.css";

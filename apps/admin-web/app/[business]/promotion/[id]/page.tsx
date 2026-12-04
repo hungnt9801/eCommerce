@@ -1,16 +1,13 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import {
-  Alert,
-  Button,
-  Can,
-  Card,
-  DescriptionItem,
-  DescriptionList,
-  EmptyState,
-  ErrorState,
-  PageHeader,
-} from "@ecommerce/ui";
+import { Alert } from "@ecommerce/ui/primitives/Alert";
+import { Button } from "@ecommerce/ui/primitives/Button";
+import { Can } from "@ecommerce/ui/patterns/PermissionGate";
+import { Card } from "@ecommerce/ui/primitives/Card";
+import { DescriptionItem, DescriptionList } from "@ecommerce/ui/primitives/DescriptionList";
+import { EmptyState } from "@ecommerce/ui/patterns/EmptyState";
+import { ErrorState } from "@ecommerce/ui/patterns/ErrorState";
+import { PageHeader } from "@ecommerce/ui/patterns/PageHeader";
 
 import { ApiError, apiGet, getGrantedPermissions } from "@/lib/api";
 import {

@@ -5,7 +5,7 @@ import {
   type ComponentPropsWithoutRef,
   type ReactNode,
 } from "react";
-import { Popover as RadixPopover } from "radix-ui";
+import * as RadixPopover from "radix-ui/popover";
 
 import { cn } from "../../lib/cn";
 import "./Popover.css";

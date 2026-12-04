@@ -1,13 +1,9 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import {
-  Alert,
-  Button,
-  PrintPreview,
-  PrintTemplate,
-  type PrintLineRow,
-  type PrintTotalRow,
-} from "@ecommerce/ui";
+import { Alert } from "@ecommerce/ui/primitives/Alert";
+import { Button } from "@ecommerce/ui/primitives/Button";
+import { PrintPreview } from "@ecommerce/ui/patterns/PrintPreview";
+import { PrintTemplate, type PrintLineRow, type PrintTotalRow } from "@ecommerce/ui/patterns/PrintTemplate";
 
 import { apiGetSafe } from "@/lib/api";
 import { dateTime, money, qty } from "@/lib/format";

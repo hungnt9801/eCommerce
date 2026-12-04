@@ -713,6 +713,9 @@ describe("BR-24 — 0 gói mới + không import lạ", () => {
       for (const m of src.matchAll(/from\s+"([^"]+)"/g)) {
         const spec = m[1];
         if (spec.startsWith(".") || spec.startsWith("@/")) continue;
+        // D-412 ①(5): app dùng entry con của CÙNG gói @ecommerce/ui (<pkg>/primitives|patterns|lib/...).
+        // Vẫn là "0 gói mới" — không mở cho gói khác (@ecommerce/ui-other/x vẫn đỏ).
+        if (spec === "@ecommerce/ui" || spec.startsWith("@ecommerce/ui/")) continue;
         expect(choPhep.has(spec), `${f} import lạ: ${spec}`).toBe(true);
       }
     }

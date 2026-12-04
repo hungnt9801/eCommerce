@@ -1,7 +1,7 @@
 "use client";
 
 import { forwardRef, type ComponentPropsWithoutRef } from "react";
-import { RadioGroup as RadixRadioGroup } from "radix-ui";
+import * as RadixRadioGroup from "radix-ui/radio-group";
 
 import { cn } from "../../lib/cn";
 import "./Radio.css";

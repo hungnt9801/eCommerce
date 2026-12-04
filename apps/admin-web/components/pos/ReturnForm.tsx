@@ -3,23 +3,14 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import {
-  Alert,
-  Button,
-  Card,
-  DescriptionItem,
-  DescriptionList,
-  EditableGrid,
-  FormField,
-  Input,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  type EditableGridColumn,
-  type EditableGridLabels,
-} from "@ecommerce/ui";
+import { Alert } from "@ecommerce/ui/primitives/Alert";
+import { Button } from "@ecommerce/ui/primitives/Button";
+import { Card } from "@ecommerce/ui/primitives/Card";
+import { DescriptionItem, DescriptionList } from "@ecommerce/ui/primitives/DescriptionList";
+import { EditableGrid, type EditableGridColumn, type EditableGridLabels } from "@ecommerce/ui/patterns/EditableGrid";
+import { FormField } from "@ecommerce/ui/primitives/Label";
+import { Input } from "@ecommerce/ui/primitives/Input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ecommerce/ui/primitives/Select";
 import { docLoiApi } from "@/lib/api-error";
 import { money, qty } from "@/lib/format";
 import {

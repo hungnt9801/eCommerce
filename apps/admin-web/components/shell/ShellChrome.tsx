@@ -4,16 +4,14 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
-import {
-  AppShell,
-  BusinessSwitcher,
-  Button,
-  CommandPalette,
-  Sidebar,
-  Topbar,
-  UserMenu,
-  type Density,
-} from "@ecommerce/ui";
+import { AppShell } from "@ecommerce/ui/patterns/AppShell";
+import { BusinessSwitcher } from "@ecommerce/ui/patterns/BusinessSwitcher";
+import { Button } from "@ecommerce/ui/primitives/Button";
+import { CommandPalette } from "@ecommerce/ui/patterns/CommandPalette";
+import { Sidebar } from "@ecommerce/ui/patterns/Sidebar";
+import { Topbar } from "@ecommerce/ui/patterns/Topbar";
+import { UserMenu } from "@ecommerce/ui/patterns/UserMenu";
+import { type Density } from "@ecommerce/ui/lib/theme";
 
 import type { MenuGroupDef } from "@/lib/menu";
 import { APP_NAME } from "@/lib/public-config";

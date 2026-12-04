@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server";
-import { PageHeader } from "@ecommerce/ui";
+import { PageHeader } from "@ecommerce/ui/patterns/PageHeader";
 
 import { ApiError, apiGet } from "@/lib/api";
 import { vnDateToUtcIso } from "@/lib/format";

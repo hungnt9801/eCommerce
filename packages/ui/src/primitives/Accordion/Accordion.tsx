@@ -5,7 +5,7 @@ import {
   type ComponentPropsWithoutRef,
   type ReactNode,
 } from "react";
-import { Accordion as RadixAccordion } from "radix-ui";
+import * as RadixAccordion from "radix-ui/accordion";
 
 import { cn } from "../../lib/cn";
 import "./Accordion.css";

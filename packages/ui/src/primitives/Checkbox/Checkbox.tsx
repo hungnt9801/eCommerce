@@ -1,7 +1,7 @@
 "use client";
 
 import { forwardRef, type ComponentPropsWithoutRef } from "react";
-import { Checkbox as RadixCheckbox } from "radix-ui";
+import * as RadixCheckbox from "radix-ui/checkbox";
 
 import { cn } from "../../lib/cn";
 import "./Checkbox.css";

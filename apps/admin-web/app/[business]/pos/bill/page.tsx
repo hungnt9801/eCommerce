@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { Button, Card } from "@ecommerce/ui";
+import { Button } from "@ecommerce/ui/primitives/Button";
+import { Card } from "@ecommerce/ui/primitives/Card";
 import { apiGetSafe } from "@/lib/api";
 import type { CashSessionDto } from "@/lib/pos";
 import type { WarehouseDto } from "@/lib/stock";

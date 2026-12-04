@@ -2,11 +2,7 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import {
-  DataTable,
-  type DataTableColumn,
-  type DataTableLabels,
-} from "@ecommerce/ui";
+import { DataTable, type DataTableColumn, type DataTableLabels } from "@ecommerce/ui/patterns/DataTable";
 
 import { amount, dateOnly, money } from "@/lib/format";
 import type { CustomerDetailDto } from "@/lib/customer";

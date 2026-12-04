@@ -1,14 +1,12 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import {
-  Button,
-  Card,
-  EmptyState,
-  ErrorState,
-  FormField,
-  Input,
-  PageHeader,
-} from "@ecommerce/ui";
+import { Button } from "@ecommerce/ui/primitives/Button";
+import { Card } from "@ecommerce/ui/primitives/Card";
+import { EmptyState } from "@ecommerce/ui/patterns/EmptyState";
+import { ErrorState } from "@ecommerce/ui/patterns/ErrorState";
+import { FormField } from "@ecommerce/ui/primitives/Label";
+import { Input } from "@ecommerce/ui/primitives/Input";
+import { PageHeader } from "@ecommerce/ui/patterns/PageHeader";
 
 import { ApiError, apiGetSafe } from "@/lib/api";
 import { money } from "@/lib/format";

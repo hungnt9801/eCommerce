@@ -1,5 +1,5 @@
 import { forwardRef, type ComponentPropsWithoutRef } from "react";
-import { Separator as RadixSeparator } from "radix-ui";
+import * as RadixSeparator from "radix-ui/separator";
 
 import { cn } from "../../lib/cn";
 import "./Separator.css";

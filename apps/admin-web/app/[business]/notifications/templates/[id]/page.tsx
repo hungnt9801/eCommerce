@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { Button, Can, EmptyState, ErrorState, PageHeader } from "@ecommerce/ui";
+import { Button } from "@ecommerce/ui/primitives/Button";
+import { Can } from "@ecommerce/ui/patterns/PermissionGate";
+import { EmptyState } from "@ecommerce/ui/patterns/EmptyState";
+import { ErrorState } from "@ecommerce/ui/patterns/ErrorState";
+import { PageHeader } from "@ecommerce/ui/patterns/PageHeader";
 
 import { ApiError, apiGet, getGrantedPermissions } from "@/lib/api";
 import {

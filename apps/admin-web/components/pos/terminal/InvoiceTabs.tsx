@@ -1,7 +1,10 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Badge, Button, IconButton, Tabs, TabsContent, TabsList, TabsTrigger } from "@ecommerce/ui";
+import { Badge } from "@ecommerce/ui/primitives/Badge";
+import { Button } from "@ecommerce/ui/primitives/Button";
+import { IconButton } from "@ecommerce/ui/primitives/IconButton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@ecommerce/ui/primitives/Tabs";
 import type { TabHoaDon } from "@/lib/pos";
 
 /**

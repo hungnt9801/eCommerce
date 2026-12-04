@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useTranslations } from "next-intl";
-import { Button } from "@ecommerce/ui";
+import { Button } from "@ecommerce/ui/primitives/Button";
 
 /**
  * Toolbar của 2 route in (`UI-49` §3.7/§3.8, BR-16/BR-25) — wrapper `"use client"`

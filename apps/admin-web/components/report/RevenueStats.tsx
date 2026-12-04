@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { StatCard, type StatCardLabels } from "@ecommerce/ui";
+import { StatCard, type StatCardLabels } from "@ecommerce/ui/patterns/StatCard";
 
 import { int, money } from "@/lib/format";
 import type { BaoCaoDoanhThuDto } from "@/lib/report";

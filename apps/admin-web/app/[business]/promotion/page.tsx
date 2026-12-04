@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { Button, Can, PageHeader } from "@ecommerce/ui";
+import { Button } from "@ecommerce/ui/primitives/Button";
+import { Can } from "@ecommerce/ui/patterns/PermissionGate";
+import { PageHeader } from "@ecommerce/ui/patterns/PageHeader";
 
 import { ApiError, apiGet, getGrantedPermissions } from "@/lib/api";
 import {
