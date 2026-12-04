@@ -36,6 +36,8 @@ Tệp này chỉ đường: mỗi việc tra **một** tệp, không đọc cả
 | [08-chuyen-dot-1.md](08-chuyen-dot-1.md) | Chuyển màn đợt 1: Thông báo · Khuyến mại · Khách hàng · Nhân viên | Chuyển các màn nhóm 1 sang primitive/pattern | `Draft` |
 | [09-chuyen-dot-2.md](09-chuyen-dot-2.md) | Chuyển màn đợt 2: Đơn hàng · Sản phẩm · Báo cáo · In · Đăng nhập · Trang chủ | Chuyển các màn nhóm 2 | `Draft` |
 | [10-pos.md](10-pos.md) | POS: bán lẻ tại quầy, DS hoá đơn bán lẻ, trả hàng, `Templates/POS` | Chuyển/tách `PosTerminal` | `Draft` |
+| [11-ci-linux.md](11-ci-linux.md) | Ảnh chuẩn so trên Linux (236 PNG), bản vá CI `11b`, PR xếp chồng `tich-hop/ui` → `main` (WP-52) | Sinh/kiểm ảnh Linux, áp bản vá CI, kế hoạch merge | `Draft` |
+| [12-bundle.md](12-bundle.md) | Tối ưu ngân sách bundle 9 route danh sách (< 200 KiB First Load JS, Linux): `exports` con, Radix subpath, lazy có điều kiện (WP-52) | Tách barrel/Radix, nhảy ngưỡng bundle, đo lại trên Linux | `Draft` |
 
 Nguồn ngoài bộ `docs/ui`:
 

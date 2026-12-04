@@ -331,8 +331,11 @@ Nguồn Nhanh: [`01`](../nhanh/01-khao-sat-nhanh-vn.md) §2.2 (khung nhìn), §3
   "Hiển thị" = mở khoá mật độ/theme. **Không** tìm dữ liệu ở v1 (§1.5 Q3).
 - Trạng thái: loading (chưa cần — lệnh tĩnh), empty (`labels.empty` "Không có kết quả"), error (không áp dụng; lỗi điều hướng do app
   xử lý bằng `ErrorState` của màn đích). **Font/measure** theo token; tối/sáng đúng.
-- **Nạp động:** thân kết quả (`cmdk` + list) tách `CommandPaletteBody.tsx` và nạp `React.lazy(() => import("./CommandPaletteBody"))`
-  + `Suspense`; **hotkey + trigger eager**. **Không** export body từ `src/index.ts` (re-export tĩnh sẽ kéo body vào barrel/mất tách chunk).
+- **Nạp động (theo `D-412` ①(2), chi tiết ở [12-bundle.md](12-bundle.md) §4.1):** **eager** = listener `Ctrl/Cmd+K` + nút tìm kiếm
+  trong `Topbar` + `Kbd` (hotkey phản hồi ngay, không phụ thuộc mạng); **lazy** = `Dialog` (Radix giữ focus trap, `role="dialog"`,
+  `aria-modal`, `Esc`, trả focus) + thân kết quả (`cmdk` + list, `CommandPaletteBody.tsx` nạp qua `React.lazy`/`next/dynamic`),
+  nạp lần đầu khi mở. `BR-05`/`BR-16`/`BR-18` **không đổi**; nếu ca a11y/hotkey hoặc ảnh đổi ⇒ bỏ lazy `Dialog` (Dialog eager,
+  body lazy), không hỏi lại. **Không** export body từ `src/index.ts` (re-export tĩnh sẽ kéo body vào barrel/mất tách chunk).
   Chỉ bỏ lazy **sau khi** `tools/kiem-ngan-sach-bundle.ps1` chứng minh không vượt ngưỡng (`01` §15.4/R28).
 
 ### 3.5 `UserMenu`

@@ -525,6 +525,27 @@ có `D-xx` cho phép ⇒ **đỏ** (`ui-pipeline` D8).
 **Rủi ro cụ thể:** barrel `@ecommerce/ui` kéo cả Radix nếu bundler không tree-shake ⇒ bắt buộc `"sideEffects": ["**/*.css"]` (§4.3) và
 kiểm `First Load JS` sau mỗi WP chuyển màn (`WP-47` trở đi) — đây là lúc ngân sách thật sự bị thử.
 
+### 8.1 Luật ranh giới gói sau `WP-52` — cấm import barrel trong app
+
+> Hiệu lực từ `U52-b2` (`D-411`, `D-361`). Mục này **thay** bullet "Cấm deep import … mọi thứ đi qua `src/index.ts`"
+> của §4.3 và **thay** hàng 1–2 bảng §5.1 đối với `apps/admin-web`; phần còn lại của §4.3/§5.1 giữ nguyên.
+
+| # | Luật | Dấu hiệu vi phạm |
+|---|---|---|
+| B1 | `apps/admin-web/**` **CẤM** `import … from "@ecommerce/ui"` (entry gốc). Chỉ dùng **entry con** đã khai trong `exports` của `packages/ui/package.json`. | `grep -rn 'from "@ecommerce/ui"' apps/admin-web/app apps/admin-web/components` còn kết quả |
+| B2 | Entry con đặt theo tầng: `@ecommerce/ui/primitives/<ten>`, `@ecommerce/ui/patterns/<ten>`, `@ecommerce/ui/lib/<ten>`. Không deep-import đường dẫn nội bộ kiểu `@ecommerce/ui/src/...`. | import trỏ `src/` hoặc `primitives/Button/Button` |
+| B3 | Trong `packages/ui/src`, primitive Radix **CẤM** import từ index meta `radix-ui`; dùng `radix-ui/<primitive>` (subpath có sẵn). Index meta dùng `import * as` ⇒ kéo toàn bộ Radix. | `grep -rn 'from "radix-ui"' packages/ui/src` còn kết quả |
+| B4 | `sideEffects: ["**/*.css"]` **giữ nguyên** — CSS là side effect thật. Không đổi `false`; không coi nó là cơ chế tree-shake. | diff `packages/ui/package.json` đổi `sideEffects` |
+| B5 | Vi phạm B1–B3 là **đỏ** khi review; ESLint `no-restricted-imports` (pattern khớp **chính xác** `@ecommerce/ui` và `radix-ui`, không khớp entry con) bật ở `U52-b2`. | lint xanh nhưng grep còn vi phạm |
+
+**Vì sao:** barrel re-export 582 dòng (`packages/ui/src/index.ts`) + mỗi component `import "./X.css"` khiến webpack
+coi module là có side effect ⇒ re-export không dùng vẫn nằm trong First Load; cộng với index `radix-ui` (`import * as`)
+làm toàn bộ Radix vào mọi route. Đo N187: hai barrel chiếm **186,5 KB / 58,8%** First Load của 9 route danh sách
+(317–322 KB > 200 KB). Luật B1–B3 buộc module không dùng **không vào graph**, thay vì trông chờ tree-shake.
+Chi tiết phương án, ước lượng KB từng route, rủi ro và cách đo lại: bản phân tích `docs/inbox/UI-52-bundle-analysis.md`
+và đặc tả đích `12-bundle` trong thư mục docs/ui (do `ux` viết). Ngưỡng 200 KB và cơ chế cổng giữ nguyên theo `D-361`/`D-411`;
+không nâng ngưỡng, không re-baseline.
+
 ---
 
 ## §9. Chuyển dần, giữ selector / URL / tham số
