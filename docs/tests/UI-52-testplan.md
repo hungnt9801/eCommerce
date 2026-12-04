@@ -3,7 +3,10 @@
 - **SRS (hợp đồng DUY NHẤT):** `docs/ui/11-ci-linux.md` §1.4 (BR-01…BR-15), §3.1 (cách sinh ảnh Linux),
   §4.1 (runbook U52-2), §5.3 (bằng chứng cần lưu), §7 (danh sách 236 ảnh). SRS là tài liệu **kiến trúc/triển khai**,
   §1.4 **có** mã `BR-` nên checker testplan đối chiếu được (khác `UI-51`/`D-334`).
-- **Nhánh:** `feat/ui-wp52-ci-linux` · **Phiên:** `N185` · **hàng:** `U52-3` (`loai=ui`, chuỗi `ui-2`,
+- **SRS thứ hai (hàng `U52-b3`, N189):** `docs/ui/12-bundle.md` §1.4 (**`BUNDLE-BR-01…12`**), §3.6 (bảng trước/sau),
+  §7 (**route/CI 0 ảnh**; **story 4 ảnh empty** re-baseline `D-413`). Bằng chứng của đặc tả bundle ghi dưới nhãn
+  **`BUNDLE-BR-xx`** ở **§6** để không trùng dải `BR-01…BR-15` của `11-ci-linux.md` (§1).
+- **Nhánh:** `feat/ui-wp52-ci-linux` · **Phiên:** `N185` (§1–§5, hàng `U52-3`) + **`N189` (§6, hàng `U52-b3`)** · **hàng:** `U52-3` (`loai=ui`, chuỗi `ui-2`,
   `docs/agents/bang-phien-ui-2.md`) gồm `qa` (tệp này) · `a11y` (`docs/reviews/UI-52-a11y.md` — **VERDICT: PASS · P1=0**)
   · `rev` (báo cáo `UI-52-review.md`, cùng hàng `U52-3` — chưa có ở thời điểm QA viết tệp này).
 - **Quyết định áp:** `D-405` ① (sinh 236 ảnh bằng container Linux ghim `playwright 1.64.1`; lần CI Linux đầu ở `U52-n1`
@@ -11,15 +14,20 @@
   không phải required check) · `D-406` ① (đọc `axe-matrix-summary.json` đúng trường `tong.tongDem`) · `D-407`
   (merge `main` bằng **một PR gộp** `tich-hop/ui` → `main` sau khi người ký GĐ3 — thay `D-405` ③/`D-406` (2)(3)) ·
   `D-408` (mask `main table thead` ca `#5`, test-only) · `D-409` (style ép bề rộng `<select name="warehouseId">`
-  ca `#13`, test-only).
+  ca `#13`, test-only) · `D-413` (giữ vá bỏ `padding` trùng của `.ui-datatable__empty`; re-baseline **hẹp 4 ảnh story empty**,
+  route/CI **0 ảnh**).
 - **Phạm vi tầng (K-06):** WP **hạ tầng CI + ảnh chuẩn**, **0** domain rule, **0** app service, **0** endpoint/DTO mới,
   **0** migration, **0** dòng mã sản phẩm. Tầng Domain/Application/API `200·401·403` **không áp dụng**. Tầng đo phiên này:
   visual route (92 ca) · visual story (386 ca) · axe route (27 route) · axe matrix (108 lượt = 27 × {sáng,tối} × {vi,en})
   · E2E Playwright (8 luồng) · cổng tài liệu + negative control.
-- **Nguồn số đo (ghi trung thực):** các lượt visual/axe/E2E do **ORCH chạy** trong `N185`; QA **chỉ đọc log/artefact**
-  (`artifacts/agents/sinh-anh-linux/run/N185-*`, `axe-summary.json`, `axe-matrix-summary.json`, `e2e-n185*.log`,
+- **Nguồn số đo (ghi trung thực):** các lượt visual/axe/E2E do **ORCH chạy** trong `N185` và **`N189`**; QA **chỉ đọc
+  log/artefact** (`artifacts/agents/sinh-anh-linux/run/N185-*`, `artifacts/agents/n189/…`, `/work/.logs/n189d-*` trong
+  container `u52-sinh-anh`, `axe-summary.json`, `axe-matrix-summary.json`, `e2e-n185*.log`,
   `artifacts/agents/u52/manifest-sha256.txt`) và chạy lại **các lệnh nhẹ** (`git status`, `git diff`, đếm tệp, phiên bản).
   Không có dòng nào dưới đây nhận QA đã chạy Playwright/axe nặng.
+- **Số đo story CUỐI (sau `D-413`):** bằng chứng story cũ (lượt 386/386 dùng `packages/ui/storybook-static` build **trước**
+  khi mã `U52-b2` vào `/work`) **không hợp lệ** và đã được thay bằng: **build lại storybook từ mã cuối** (bỏ barrel + vá CSS)
+  → **2 lượt story sạch liên tiếp `386/386` (14,7m và 13,7m), exit 0** sau re-baseline hẹp **4 ảnh story empty** (`D-413`).
 
 ## 1. Phủ BR
 
@@ -34,9 +42,9 @@
 |---|---|---|---|---|
 | **BR-01** | Bộ ảnh Linux đủ **236 PNG** = 29 non-story (27 route + `en-02`, `en-03`) + 207 `story-*`; không thiếu/thừa | **QA đếm lại N185:** `find apps/admin-web/e2e/visual/__screenshots__ -name '*.png' \| wc -l` = **236**; `git ls-files … \| grep -c '\.png$'` = **236**; `artifacts/agents/u52/manifest-sha256.txt` = **236 dòng**, trong đó `grep -c 'story-'` = **207** (⇒ 29 non-story). Ảnh sinh/commit ở `N183`/`N184` (deploy doc §3.1) | Ảnh chuẩn (đếm) | 🟢 |
 | **BR-02** | Mọi ảnh sinh/kiểm bằng **Linux + `@playwright/test` đúng 1.64.1** | Image `ecommerce-sinh-anh-linux:u52` (`sha256:0d0045e2…`) trên nền `mcr.microsoft.com/playwright:v1.64.1-noble` (`sha256:2f05f8a7…`); `fc-match` = `wqy-zenhei.ttc` (deploy doc §2). **QA chạy:** `pnpm --filter @ecommerce/admin-web exec playwright --version` = **1.64.1**. Log các lượt N185 đều chạy trong container `/work`; không PNG nào ngoài bộ Linux sau `f486072` (BR-08) | Môi trường đo | 🟢 |
-| **BR-03** | Ảnh **story** cũng sinh/kiểm trên Linux; 207 `story-*.png`; bộ story **2 lượt sạch** exit 0; nếu không vào CI phải ghi "cổng tay" | **N184:** story sạch #1 **386 passed (13,5m)** exit 0, #2 **386 passed (13,6m)** exit 0 (deploy doc §5). **N185:** `N185-story-round1.log` kết **`386 passed (13.6m)`**, `N185-story-round1.exit` = **`0`**; `--list` = **386** (ORCH đo cùng phiên). Story **không vào CI** — ghi rõ "cổng tay có bằng chứng" tại `docs/ops/UI-52-deploy.md` §7 (`D-405` ②) | Story visual | 🟢 |
+| **BR-03** | Ảnh **story** cũng sinh/kiểm trên Linux; 207 `story-*.png`; bộ story **2 lượt sạch** exit 0; nếu không vào CI phải ghi "cổng tay" | **Số đo CUỐI (sau `D-413`, N189):** **build lại storybook từ mã cuối** (bỏ barrel `U52-b2` + vá CSS) — log `n189d-storybook-build.log` kết `Storybook build completed successfully`; `--update` hẹp **4 ảnh story empty** — log `n189d-story-update.log` = **8 passed (23.9s)** (chỉ 4 tệp `story-pat-*` được `re-generated, writing actual`); rồi **2 lượt sạch liên tiếp** `/work/.logs/n189d-story-r1.log` = **386 passed (14.7m) exit 0**, `n189d-story-r2.log` = **386 passed (13.7m) exit 0**. Lượt story cũ ở N184/N185 (13,5–13,6m) dùng storybook build **trước** `U52-b2` ⇒ **không dùng làm bằng chứng cuối**. Story **không vào CI** — ghi rõ "cổng tay có bằng chứng" tại `docs/ops/UI-52-deploy.md` §7 (`D-405` ②) | Story visual | 🟢 |
 | **BR-04** | **Không đổi phép đo**: diff 2 config + `support/manhinh.ts` so `f486072` **rỗng**; §6.3 giữ nguyên | **QA chạy N185:** `git diff --stat f486072 -- apps/admin-web/e2e/visual/playwright.visual.config.ts apps/admin-web/e2e/visual/playwright.story.config.ts apps/admin-web/e2e/visual/support/manhinh.ts` = **rỗng**. Đọc file: `VIEWPORT {1440,900}` (`playwright.visual.config.ts:24`), `maxDiffPixelRatio: 0.001` (`:52`), `locale vi-VN`, `timezoneId Asia/Ho_Chi_Minh`, `deviceScaleFactor: 1` — không đổi | Cấu hình visual | 🟢 |
-| **BR-05** | Không bỏ ca/không nới ngưỡng: config visual **92** ca, story **386**; không `test.skip`/`fixme`; `maxDiffPixelRatio 0.001`; `specs/**` chỉ đúng **2 hunk** `#5`/`#13` | **N185:** route `--list` = **92** (log `N184-qa-list.log:94`; ORCH đo lại N185 = 92), `92 passed (6.6m)`; story `--list` = **386**, `386 passed (13.6m)`. **QA chạy:** `git diff --stat f486072 -- …/specs …/specs-story` = `01-tinh.spec.ts` **1 tệp +6 dòng**; `git diff … \| grep -c "test.skip\|fixme"` = **0**; `maxDiffPixelRatio 0.001` còn nguyên. 2 hunk đúng `D-408` (`#5` mask `thead`) + `D-409` (`#13` style `<select>`) | Visual config | 🟢 |
+| **BR-05** | Không bỏ ca/không nới ngưỡng: config visual **92** ca, story **386**; không `test.skip`/`fixme`; `maxDiffPixelRatio 0.001`; `specs/**` chỉ đúng **2 hunk** `#5`/`#13` | **N185:** route `--list` = **92** (log `N184-qa-list.log:94`; ORCH đo lại N185 = 92), `92 passed (6.6m)`; story `--list` = **386** (số lịch sử N185; số cuối sau `D-413` ở §6.3). **QA chạy:** `git diff --stat f486072 -- …/specs …/specs-story` = `01-tinh.spec.ts` **1 tệp +6 dòng**; `git diff … \| grep -c "test.skip\|fixme"` = **0**; `maxDiffPixelRatio 0.001` còn nguyên. 2 hunk đúng `D-408` (`#5` mask `thead`) + `D-409` (`#13` style `<select>`) | Visual config | 🟢 |
 | **BR-06** | `--update-snapshots` chỉ một lượt sinh của U52-2, giới hạn thư mục ảnh; mọi lượt kiểm sau **không** `--update` | Lượt sinh đầy đủ **duy nhất** ở `N183` (`-CheDo Chay -Phase sinh`, deploy doc §3). `N184` sinh lại **hẹp đúng 1 ảnh** `13-pos-bill-list.png` theo `D-409` (deploy doc §5.1; **không** `--update` toàn bộ). **N185:** `N185-route-round1.log`/`N185-story-round1.log` là lượt **sạch, không `--update`** (`92 passed`/`386 passed`, exit 0) | Runbook visual | 🟢 |
 | **BR-07** | Sau sinh: `git status` = **đúng 236 `M`**, commit ảnh-only, 2 lượt sạch route + 2 lượt story exit 0; sau lượt 2 `git status` **rỗng** | **N184:** mốc **236 `M`** trước commit, commit ảnh-only, 4 lượt sạch (route #1/#2 92×2, story #1/#2 386×2) exit 0 (deploy doc §5). **QA chạy N185:** `git status --porcelain -- apps/admin-web/e2e/visual/__screenshots__/` = **0 dòng**; N185 route/story exit 0 ⇒ không phát sinh ảnh đổi | Visual + git | 🟢 |
 | **BR-08** | Danh sách ảnh dự kiến đổi = **đúng 236 PNG của `f486072`**; chỉ `M`, không `A`/`D`; tập đường dẫn = danh sách §7 | **QA chạy N185:** `git diff --name-status f486072 -- …/__screenshots__` = **163 `M`**, **0 `A`/`D`** (73 ảnh byte-identical, đúng §7.3); tập track = **236** = manifest **236** dòng; **0 tệp ngoài danh sách**. Ở mốc sinh (`N184`) `git status` có **236 `M`** (deploy doc §3.1/§5) | Ảnh chuẩn | 🟢 |
@@ -60,16 +68,21 @@
 | API `200·401·403` | 0 | 0 | không áp dụng (0 endpoint/DTO) |
 | Migration / schema | 0 | 0 | 0 `.cs`, 0 migration (QA chạy `git diff --stat f486072 -- packages apps/admin-web/app apps/admin-web/components apps/admin-web/lib src test shared` = **rỗng**) |
 | **Visual route** (config visual) | 92 | **92 ca · 92 passed (6.6m) · exit 0** | `N185-route-round1.log`; `--list` = **92**; N184 có thêm 2 lượt 92/92 |
-| **Visual story** | 386 | **386 ca · 386 passed (13.6m) · exit 0** | `N185-story-round1.log`; `--list` = **386**; N184 có thêm 2 lượt 386/386 |
+| **Visual story** | 386 | **386 ca · 2 lượt sạch 386/386 (14,7m · 13,7m) · exit 0 sau `D-413`** | `/work/.logs/n189d-story-r1.log`, `n189d-story-r2.log`; `--list` = **386**; N184/N185 là số lịch sử (storybook cũ), thay bằng §6.3 |
 | **E2E Playwright** (8 luồng) | 8 | **8/8 passed (53.4s) · exit 0** | lượt 2 trên DB sạch mới; lượt 1 **7/8** do ca ⑥ flaky có sẵn — ghi ở §3.4/§4 |
 | **Axe route** | 27 route | **27 route · critical 0 · soRouteBoQua 0** | `axe-summary.json` |
 | **Axe matrix** | 108 lượt | **108 lượt · critical 0 · soRouteBoQua 0 · soLuotBoQua 0** | `axe-matrix-summary.json`, trường `tong.tongDem` |
-| **Negative control** | — | **1 ca: đỏ (exit 1) → xanh (exit 0)** | `NC-UI52-1`, mục `## Negative control` |
+| **Negative control** | — | **2 ca: đỏ (exit 1) → xanh (exit 0)** | `NC-UI52-1` + `NC-UI52-2`, mục `## Negative control` |
 
 - **0 ca mới, 0 test bị nới:** phiên QA **không** sửa test/spec/ngưỡng. Bằng chứng: `git diff f486072 -- …/specs`
   chỉ **+6 dòng** (2 hunk `D-408`/`D-409` test-only, có từ U52-2); **0** dòng `test.skip`/`fixme` mới;
   `maxDiffPixelRatio 0.001` giữ nguyên; **0** dòng mã sản phẩm đổi.
 - **Số ca không giảm:** route 92→92; story 386→386; E2E 8→8.
+- **N189 (`U52-b3`, hàng bundle):** số ca đo trên container Linux ghi ở **§6.3** — bundle **9/9** · route **92/92** ·
+  story **2 lượt sạch 386/386 (14,7m/13,7m)** · E2E **8/8** · axe route **27** · axe matrix **108** · Vitest `packages/ui`
+  **893/893**. Story cuối chạy sau **build lại storybook** + re-baseline hẹp **4 ảnh story empty** (`D-413`).
+  **Không ca nào bị nới/bỏ**: không `test.skip`/`fixme` mới, **không `--update` toàn bộ** (duy nhất một lượt `--update` hẹp
+  4 ảnh story theo `D-413`), `maxDiffPixelRatio 0.001` giữ nguyên.
 
 ## 3. Cổng đã đo phiên `N185` (04/12/2026)
 
@@ -100,6 +113,8 @@
 ```
 
 - Story là **cổng tay có bằng chứng** (`D-405` ②), không phải required check; đã ghi tại `UI-52-deploy.md` §7.
+- **Lưu ý lịch sử:** lượt `N185` trên chạy **trước** `U52-b2` (N188) và dùng storybook build thời điểm đó; **không** dùng làm
+  bằng chứng cuối cho mã hiện tại. Số đo cuối (build lại storybook + 2 lượt 386/386 sau `D-413`) ở **§6.3**.
 
 ### 3.3 Axe route + matrix
 
@@ -138,6 +153,9 @@ Lượt 2 — DB sạch mới ecommerce_u52_n185b (log e2e-n185-r2.log):
 - `NC-UI52-1`: đột biến **1 pixel viewport** `900 → 901` tại `apps/admin-web/e2e/visual/playwright.visual.config.ts:24`
   ⇒ ca `#3 dashboard` **lệch kích thước ảnh ⇒ đỏ** (exit 1) → khôi phục → **xanh** (exit 0), `KET QUA: DAT`.
   Chi tiết dòng bằng chứng ở mục `## Negative control`.
+- `NC-UI52-2` (hàng `U52-b3`, N189): hồi quy **thứ tự CSS empty-state** → **#20** đỏ do CSS (new 332850 vs old 294022 px), **#16/#21**
+  đỏ do dữ liệu/ảnh chuẩn (54707/415651 px **y hệt** old/new) → `ds` bỏ padding + DB sạch → **92/92 xanh**;
+  chi tiết ở mục `## Negative control` và §6.4 mục 5–6.
 
 ### 3.6 QA kiểm lại bằng lệnh nhẹ (chạy thật trong phiên này)
 
@@ -212,6 +230,7 @@ node tools/check-mermaid.mjs .               # Tổng: 214 khối mermaid · l�
 | Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
 |---|---|---|---|---|---|
 | 2026-12-04 | NC-UI52-1 | apps/admin-web/e2e/visual/playwright.visual.config.ts:24 | doi 1 pixel viewport 900->901 (phep do BR-04) => anh lech kich thuoc => do | pwsh -File artifacts/agents/nc-ui52-run.ps1 | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-05 | NC-UI52-2 | packages/ui/src/patterns/DataTable/DataTable.css:170 (`.ui-datatable__empty { padding: var(--space-8) var(--space-4) }`) | thu tu nap CSS sau bo barrel (U52-b2): padding `space-8` (32px) thang `.ui-table__td` (8px) => o bang rong cao **97px** vs **49px** baseline (anh huong tat dinh ca #20) | container `u52-sinh-anh`, cung DB: `n189-old-visual3.log` (ma cu `7bd290d`) vs `n189-new-visual3b.log` (ma moi) | #16 = **54707px** va #21 = **415651px** Y HET old/new (du lieu/anh chuan, KHONG do U52-b2); #20 old **294022** -> new **332850** px (+38828, tat dinh, do thu tu CSS) => exit 1 (do) -> `ds` bo padding -> DB sach `n189d` route **92/92** exit 0 (xanh) |
 
 - **Công cụ:** `tools/agents/negative-control.ps1` (ORCH chạy) trên tệp **đã commit**; lệnh test hẹp chạy ca `#3 dashboard`
   trong container `u52-sinh-anh` (copy `playwright.visual.config.ts` đã đột biến vào `/work`), runner
@@ -221,8 +240,31 @@ node tools/check-mermaid.mjs .               # Tổng: 214 khối mermaid · l�
 - **Kết quả:** **exit 1 (đỏ) → khôi phục → exit 0 (xanh)**, `KET QUA: DAT`; ngày `2026-12-04`, mã `NC-UI52-1`.
 - **Khôi phục:** sau khi chạy, `git status`/`git diff` xác nhận `playwright.visual.config.ts` về nguyên trạng (không còn
   dòng `901`); §3.6 đọc lại config cho `1440×900`.
-- **Vì sao không có negative control thứ 2:** WP-52 **không** có nhóm luật tiền/tồn/trạng thái/quyền/idempotency
-  (0 domain/app-service/endpoint); nhóm "phép đo ảnh" là nhóm quan trọng duy nhất của WP. Không dựng ca giả để đủ số.
+- **NC-UI52-2 — hồi quy thứ tự CSS empty-state (N189, hàng `U52-b3`):**
+  - **Nhóm luật phủ:** phép đo ảnh + giữ baseline DOM (BUNDLE-BR-09) — `.ui-datatable__empty` là `TableCell` đồng thời mang
+    `.ui-table__td`; khi bỏ barrel đổi **thứ tự nạp CSS**, khai báo `padding: var(--space-8)` (32px) **thắng** padding ô bảng
+    (8px) ⇒ ô rỗng cao **97 px** thay vì **49 px** baseline. Ảnh hưởng **tất định** là ca **#20 `report/inventory`**; #16/#21
+    đỏ vì **dữ liệu/ảnh chuẩn**, không do U52-b2 (xem đối chứng dưới).
+  - **Đỏ (mã mới):** `visual-fail/.last-run.json` và `visual-fail2/.last-run.json` = `status: failed`, **3 failed**;
+    `n189-visual-retry3.log` và `n189-new-visual3b.log` đều **3 failed** (#16/#20/#21), trong đó **#20 lệch 332850 px** ⇒ **exit 1**.
+  - **Đối chứng mã cũ `7bd290d` cùng DB (`n189-old-visual3.log`):** **cả 3 ca #16/#20/#21 đều đỏ trước khi vá**;
+    **#16 = 54707 px** và **#21 = 415651 px** — **Y HỆT** giữa mã cũ và mã mới ⇒ do **dữ liệu/ảnh chuẩn**, **không** do U52-b2;
+    **#20: mã cũ 294022 px vs mã mới 332850 px (+38828 px, tất định)** ⇒ **do thứ tự CSS** của U52-b2. (`n189-old-visual20b.log`
+    chỉ còn #20 khi chạy riêng — củng cố #20 là ca do CSS.)
+  - **Xanh (khôi phục):** `ds` bỏ khai báo `padding` khỏi `.ui-datatable__empty` (`DataTable.css:170`) ⇒ DB sạch mới
+    `ecommerce_u52_n189d`: `n189d-visual-route.log` = **92 passed (8.1m) · exit 0**, **không** `--update`; tại lượt route đó
+    `git status __screenshots__` rỗng (sau re-baseline story `D-413` chỉ còn đúng 4 `M` story — §6.3).
+  - **Kết quả:** **exit 1 (đỏ) → khôi phục → exit 0 (xanh)**; ngày `2026-12-05`, mã `NC-UI52-2`. Bằng chứng: `artifacts/agents/n189/`
+    (`visual-fail/`, `visual-fail2/`, `visual-old/`, `host-norm.txt`/`container-norm.txt`, log nêu trên).
+  - **Khôi phục chứng minh:** `git diff` chỉ còn fix **bỏ padding** (không còn `padding: var(--space-8)` trong `.ui-datatable__empty`);
+    thay đổi này đang ở **cây làm việc** (`git status` = ` M packages/ui/src/patterns/DataTable/DataTable.css`) — ORCH phải commit
+    cùng WP (§6.4 mục 6).
+  - **`D-413` không phải "re-baseline cho xanh":** sản phẩm/route giữ **49 px**, **0 px lệch** so baseline `7bd290d` (padding ô
+    `8/20` px của `.ui-table__td`); baseline story cũ (~80 px, `--space-8`) là **outlier do Vite**, không phải chuẩn sản phẩm.
+    `D-413` chỉ cho re-baseline **hẹp 4 ảnh story empty** (cổng tay `D-405` ②) để đưa story về đúng trạng thái sản phẩm —
+    **không** đụng ảnh route/CI, **không** đổi `maxDiffPixelRatio`/ngưỡng (xem §6.3/§6.4 mục 5).
+- **Số negative control:** WP-52 **không** có nhóm luật tiền/tồn/trạng thái/quyền/idempotency (0 domain/app-service/endpoint);
+  2 ca hiện có phủ hai nhóm **phép đo ảnh** (NC-UI52-1: viewport; NC-UI52-2: thứ tự CSS/DOM). Không dựng ca giả để đủ số.
 
 ## 5. Quyết định áp (đã ghim — testplan chỉ chứng minh, không mở lại)
 
@@ -235,11 +277,183 @@ node tools/check-mermaid.mjs .               # Tổng: 214 khối mermaid · l�
 - **`D-408`** — mask `main table thead` ca `#5` (test-only). Bằng chứng: diff `specs/01-tinh.spec.ts` đúng 2 hunk.
 - **`D-409`** — style `main form select[name='warehouseId']{width:200px!important}` ca `#13` (test-only). Bằng chứng:
   cùng diff trên; 2 lượt sạch N184 + N185 92/386.
+- **`D-413`** — (A) giữ vá bỏ khai báo `padding` trùng của `.ui-datatable__empty` (sản phẩm/route **49 px**, đúng baseline
+  `7bd290d`) + **re-baseline hẹp đúng 4 ảnh story empty** (cổng tay `D-405` ②, `--update` một lượt có `-g`), **route/CI
+  0 ảnh**; không đổi `maxDiffPixelRatio`/ngưỡng/bundle. Bằng chứng: §6.2 (BUNDLE-BR-09), §6.3, mục `## Negative control`.
+
+## 6. Hàng `U52-b3` (N189, 05/12/2026) — đối chiếu `docs/ui/12-bundle.md` §1.4
+
+> **Nhãn:** mọi bằng chứng của đặc tả bundle ghi dưới **`BUNDLE-BR-xx`** (đúng §1.4 của `12-bundle.md`) để không trùng dải
+> `BR-01…BR-15` của `11-ci-linux.md` (§1). **Nguồn số đo:** ORCH chạy trong container Linux `u52-sinh-anh`; QA **chỉ đọc
+> log/artefact** (`artifacts/agents/n189/…`, `/work/.logs/n189d-*`) và chạy lệnh nhẹ (`grep`, `git diff`, `wc`, `eslint`).
+> Không dòng nào dưới đây nhận QA đã chạy lại Playwright/axe/dotnet nặng.
+> **Story hợp lệ:** lượt story trước đó dùng `packages/ui/storybook-static` build **trước** khi mã `U52-b2` vào `/work` ⇒
+> **không hợp lệ**. Đã **build lại storybook từ mã cuối** (bỏ barrel + vá CSS), **re-baseline hẹp 4 ảnh story empty** theo
+> `D-413` (cổng tay `D-405` ②), rồi chạy **2 lượt sạch liên tiếp 386/386**. Route/CI **0 ảnh** đổi.
+
+### 6.1 Môi trường đo + DB + thời lượng
+
+| Hạng mục | Giá trị |
+|---|---|
+| Container | Linux Ubuntu 24.04 · image `ecommerce-sinh-anh-linux:u52` · playwright **1.64.1** · node **v24.16.0** · pnpm **10.22.0** |
+| DB / Redis | DB sạch mới **`ecommerce_u52_n189d`** + Redis **db12** |
+| Thứ tự chạy | E2E → visual route → visual story; bundle: `pnpm --filter @ecommerce/admin-web build` **ngay trước** cổng ngân sách (`.next` không cũ) |
+| Thời lượng | route **8.1m** · story **2 lượt sạch: 14.7m + 13.7m** (sau `D-413`) · E2E **1.8m** |
+| Log gốc | `artifacts/agents/n189/container-logs/n189d-{bundle,visual-route,e2e}.log`; story: `/work/.logs/n189d-storybook-build.log`, `n189d-story-update.log`, `n189d-story-r1.log`, `n189d-story-r2.log` |
+
+### 6.2 Phủ BR (`BUNDLE-BR-01…12`)
+
+| Mã | Nội dung ngắn | Bằng chứng THẬT (tệp · lệnh · số đo) | Trạng thái |
+|---|---|---|---|
+| **BUNDLE-BR-01** | 9/9 route danh sách < **204800 B** First Load JS, đo trên **Linux** sau `U52-b2`/`b3` | `n189d-bundle.log` (exit 0, **không** in `BỎ QUA ĐO`): 9 dòng cột `B` = product/item **183866** · inventory/bill **200006** · order/manage **185738** · customer/list **184200** · pos/bill/list **188867** · promotion **185487** · notifications/queue **187847** · notifications/batches **173211** · notifications/templates **185148** — **9/9 ≤ 204800**; max `inventory/bill` còn **4794 B**. `.next` build ngay trước (`n189-next-build.log`). Bảng 9 dòng ở §6.2.1 | 🟢 |
+| **BUNDLE-BR-02** | Không nới phép đo: `NguongByte` **204800**, `DanhSach` **9 khoá**, không thêm/nâng `NganSachByte`/`DangKy`; không `continue-on-error`/`test.skip`/`--update-snapshots` | QA đọc `tools/ngan-sach-bundle-baseline.ps1`: `NguongByte = 204800` (dòng 20), `DanhSach` 9 khoá (dòng 23), `DangKy` 5 khoá **không đổi**. QA chạy: `git status --porcelain -- tools/ngan-sach-bundle-baseline.ps1 .github/workflows/ci.yml` = **rỗng**; `grep -c 'update-snapshots\|--update' n189d-visual-route.log` = **0**; `git status --porcelain -- apps/admin-web/e2e` **chỉ có 4 PNG story** re-baseline `D-413`, **0 tệp `.ts`/`.spec`** (không thêm skip/fixme) | 🟢 |
+| **BUNDLE-BR-03** | 0 gói mới, 0 analyzer; `package.json` chỉ thêm `exports`; `pnpm-lock.yaml` **0 đổi** | QA chạy: `git status --porcelain -- pnpm-lock.yaml package.json apps/admin-web/package.json` = **rỗng**; `git diff 7bd290d..HEAD -- packages/ui/package.json` chỉ **+10 dòng `exports`** (5 khoá glob + 6 entry con), **0** dòng `dependencies`/`devDependencies`/`sideEffects`; `grep -rn '@next/bundle-analyzer' --include=package.json --exclude-dir=node_modules .` = **0**; script module một lần `kiem-module-firstload.mjs` **không thêm dependency** | 🟢 |
+| **BUNDLE-BR-04** | 0 barrel `@ecommerce/ui`, 0 `from "radix-ui"`; dùng entry con + `radix-ui/<primitive>`; ESLint `error` | QA chạy: `grep -rn 'from "@ecommerce/ui"' apps/admin-web --include='*.ts' --include='*.tsx' --exclude-dir=node_modules` = **0**; `grep -rn 'from "radix-ui"' packages/ui/src` = **0**; `grep -rln 'from "radix-ui/' packages/ui/src \| wc -l` = **21**; `grep -rn '@ecommerce/ui/src/' apps packages --include='*.ts' --include='*.tsx'` = **0**; `eslint.config.mjs` đặt `no-restricted-imports: ["error", … regex ^@ecommerce/ui$ …]`; **`pnpm --filter @ecommerce/admin-web lint` exit 0** (0 error · 1 warning có sẵn `e2e/tests/08-xuat-csv.spec.ts` unused var) | 🟢 |
+| **BUNDLE-BR-05** | Giữ `sideEffects` + entry gốc; chỉ **thêm** khoá `exports` | QA chạy: `node -e "console.log(require('./packages/ui/package.json').sideEffects)"` → `[ '**/*.css' ]`; diff `7bd290d..HEAD` `packages/ui/package.json` **không** có dòng `-` cho `sideEffects`/`"."`/`./tokens.css`/`./theme.css` (chỉ `+` khoá mới) | 🟢 |
+| **BUNDLE-BR-06** | 7 gói form/overlay + 8 primitive chết = **0** trong First Load 9 route | Script một lần `artifacts/agents/n189/kiem-module-firstload.mjs` (không thêm dependency): **24 tệp First Load**; 7 gói (`react-hook-form`,`zod`,`@hookform/resolvers`,`sonner`,`react-day-picker`,`date-fns`,`cmdk`) = **0**; 8 primitive (`NavigationMenu`,`ScrollArea`,`Slider`,`HoverCard`,`OneTimePasswordField`,`PasswordToggleField`,`Toolbar`,`AspectRatio` — loại trừ `preserveAspectRatio`) = **0** (`n189d-dead-primitive.txt` = `DEAD_PRIMITIVES_ZERO`); dấu vết `data-sonner-toaster`/`invalid_type`/`rdp-`/`cmdk-`/`shouldUnregister`/`criteriaMode`/`zodResolver`/`Invalid time value` = **0** trong First Load; `cmdk-` chỉ ở **1 chunk lazy** (`n189d-module-trace.json` `chunkTraceCounts={"cmdk-":1}`). Script đã dùng **regex** cho `AspectRatio` (loại `preserveAspectRatio`) ⇒ `n189d-module-trace.json` mới: `ok=true`, **24 tệp First Load**, mọi route `hits={}`; `n189d-dead-primitive.txt` = `DEAD_PRIMITIVES_ZERO`. Không tuyên bố 0 khi chưa đo | 🟢 |
+| **BUNDLE-BR-07** | `CommandPalette`: hotkey/trigger/`Kbd` **eager**, `Dialog` + body `cmdk` **lazy**; hotkey phản hồi ngay; mở lại không nạp lại | Code: `packages/ui/src/patterns/CommandPalette/CommandPalette.tsx:27` `const CommandPaletteDialog = lazy(() => import("./CommandPaletteDialog"))`; `CommandPaletteDialog.tsx` chứa Radix `Dialog` + body `cmdk` (một chunk, không nest lazy thứ hai); shell eager import ở `apps/admin-web/components/shell/ShellChrome.tsx:10`. Bằng chứng bundle: `cmdk-` **0** trong First Load, chỉ **1 chunk lazy** (§6.2 BR-06) — đúng kỳ vọng `D-412` ①(2) ≈ **1,7 KiB** rời First Load (khung palette **222 B** vẫn eager). Test focus/Esc/hotkey xem `CommandPalette.test.tsx` (nạp lazy, không ở chunk đầu); route/story exit 0 | 🟢 |
+| **BUNDLE-BR-08** | Lazy `ColumnChooser` **có điều kiện** — chỉ thử sau khi (A)+(B) xanh và đã đo | **Không áp dụng** (đúng điều kiện): 9/9 đã đạt **sau A/B/D** nên **không** cần đòn lazy `ColumnChooser`. Code xác nhận `ColumnChooser` vẫn **eager** (`DataTable.tsx:27` import tĩnh; không `lazy(() => import("…/ColumnChooser"))`). Vì không bật lazy ⇒ không phát sinh rủi ro 1 px; route **92/92** xanh không `--update` (§6.3). Ghi rõ để không nhận nhầm "đã lazy" | 🟢 (không kích hoạt) |
+| **BUNDLE-BR-09** | 0 lệch ảnh Linux, 0 đổi hợp đồng; E2E 8/8 | Route **92/92 passed (8.1m) exit 0**, không `--update`; story **2 lượt sạch 386/386 (14.7m · 13.7m) exit 0** sau **build lại storybook từ mã cuối** + re-baseline hẹp **đúng 4 ảnh story empty** (`D-413`): `story-pat-patterns-datatable-empty-filtered.png`, `story-pat-templates-crud-danhsach-empty.png`, `story-pat-templates-crud-danhsach-empty-filtered.png`, `story-pat-templates-baocao-empty.png` — **0 ảnh route** (tệp không tiền tố `story-`); `story-pat-patterns-datatable-empty.png` **không đỏ, không đổi**; `git status --porcelain …/__screenshots__/` = **đúng 4 dòng ` M` story**, 0 `A`/`D`/tệp lạ; **236/236 md5 khớp** host ⇔ container (`diff host-norm.txt container-norm.txt` = **rỗng**); `git diff --exit-code packages/api-client/src/schema.d.ts` **exit 0**; đếm `data-testid` app **48 → 48** (`git grep -h data-testid -- apps/admin-web ':!apps/admin-web/e2e'`, không giảm); E2E **8/8 passed (1.8m) exit 0**; axe `soRouteBoQua=0` | 🟢 |
+| **BUNDLE-BR-10** | p95 DataTable không hồi quy; ngưỡng giữ **16,7 ms** | **Chưa kết luận.** Số **DataTable** thật ở `n189d-story-clean.log`: `patterns-datatable--rows-1000 · p95=18.40ms median=16.70ms max=51.50ms frames=121 · pass=false`; `templates-crud-danhsach--rows-1000 · p95=29.50ms median=17.40ms max=33.30ms frames=110 · pass=false`; `[perf-patterns] tatCaDat=false`. **Cảnh báo:** con số **16,30 ms** trong `n189d-visual-route.log` là **`[UI-50 BR-10]` POS** ("mở tab HĐ mới", ngưỡng 100 ms) — **không phải DataTable**, không dùng. Đo trong container Docker Desktop **chỉ tham khảo** (`D-410` ①(2)); số **thẩm quyền** là p95 CI Linux `U52-n1`, **chưa đo** ⇒ không đổi ngưỡng/bỏ bước | 👤 (chưa kết luận — chờ CI Linux) |
+| **BUNDLE-BR-11** | Đường dừng: chỉ kích hoạt nếu còn route > 204800 sau **mọi** đòn | **Không kích hoạt** — 9/9 đạt, `max = inventory/bill 200006 B ≤ 204800` (§6.2.1). Không route nào vượt sau đòn A/B/D; không cần `PH blocked`, không ngoại lệ/nới ngưỡng/re-baseline | 🟢 (không kích hoạt) |
+| **BUNDLE-BR-12** | Số Linux thẩm quyền + báo cáo trung thực: bảng byte trước/sau + môi trường + run id; "9/9 đạt" chỉ khi BR-01 xanh bằng số Linux | Bảng trước/sau 9 dòng ở §6.2.2: **trước** = CI Linux run **47340026603** (U52-b1, PR #24), **sau** = container Linux `u52-sinh-anh` N189 (`n189d-bundle.log`). Ước tính §3.6 là **7/9** (queue ~200,4 KiB, bill ~202,6 KiB); số đo thực là **9/9** và **thấp hơn cả cận dưới** khoảng tin cậy §3.6 ở nhiều route ⇒ "9/9 đạt" được nói **chỉ vì** BR-01 xanh bằng số Linux. **Re-baseline 4 ảnh story `D-413` là lớp story (cổng tay), không đổi byte bundle**: 9/9 vẫn là số Linux container N189, không lấy số ước tính thay số đo. **Thiếu:** tên chunk đầy đủ từng route (trace chỉ ghi chunk trúng dấu vết/primitive) + **run id CI** cho lượt N189 (đo container, không phải CI) | 🟡 |
+
+**Kết luận §6.2:** 12/12 `BUNDLE-BR` có **≥ 1 bằng chứng thật**; **10 🟢** (BR-01…09, 11 — BR-08/11 ghi "không kích hoạt"),
+**1 👤** (BR-10 **chưa kết luận** — p95 story 18,40/29,50 ms trong container không thẩm quyền, chờ CI Linux), **1 🟡** (BR-12
+thiếu tên chunk từng route + run id CI). Không BR nào bỏ trống.
+
+#### 6.2.1 Bảng byte 9 route — `BUNDLE-BR-01`
+
+| # | Route | First Load JS (B) | KiB | KB(1000) | Ngân sách | Còn lại (B) |
+|---:|---|---:|---:|---:|---|---:|
+| 1 | `product/item` | 183866 | 179.6 | 183.9 | 200 KB (D-361) | 20934 |
+| 2 | `inventory/bill` | 200006 | 195.3 | 200.0 | 200 KB (D-361) | **4794** (sát ngưỡng) |
+| 3 | `order/manage` | 185738 | 181.4 | 185.7 | DangKy 267264 B | 19062 |
+| 4 | `customer/list` | 184200 | 179.9 | 184.2 | DangKy 267264 B | 20600 |
+| 5 | `pos/bill/list` | 188867 | 184.4 | 188.9 | DangKy 269312 B | 15933 |
+| 6 | `promotion` | 185487 | 181.1 | 185.5 | DangKy 267264 B | 19313 |
+| 7 | `notifications/queue` | 187847 | 183.4 | 187.8 | DangKy 272384 B | 16953 |
+| 8 | `notifications/batches` | 173211 | 169.2 | 173.2 | 200 KB (D-361) | 31589 |
+| 9 | `notifications/templates` | 185148 | 180.8 | 185.1 | 200 KB (D-361) | 19652 |
+
+- **Đọc cột `B` (không chỉ exit 0):** exit 0 của script **chưa đủ** (5 route còn `DangKy` 267–272 KB nên script có thể xanh dù
+  route > 204800). Cả 9 giá trị cột `B` đều **≤ 204800**; max `inventory/bill = 200006` còn **4794 B**.
+
+#### 6.2.2 Trước/sau 9 route — `BUNDLE-BR-12`
+
+| Route | Trước — CI run 47340026603 (B) | Sau — N189 container Linux (B) | Giảm (B) |
+|---|---:|---:|---:|
+| `product/item` | 317494 | 183866 | 133628 |
+| `inventory/bill` | 322489 | 200006 | 122483 |
+| `order/manage` | 319382 | 185738 | 133644 |
+| `customer/list` | 317936 | 184200 | 133736 |
+| `pos/bill/list` | 319993 | 188867 | 131126 |
+| `promotion` | 319591 | 185487 | 134104 |
+| `notifications/queue` | 321385 | 187847 | 133538 |
+| `notifications/batches` | 320905 | 173211 | 147694 |
+| `notifications/templates` | 319916 | 185148 | 134768 |
+
+- **Trung thực:** ước tính §3.6 dự kiến **7/9** (queue ~200,4 KiB, bill ~202,6 KiB **trên** ngưỡng) với khoảng tin cậy **bất đối
+  xứng ≈ −5/+8 KiB**; số đo thực là **9/9** và **thấp hơn cận dưới** khoảng §3.6 ở nhiều route (ví dụ `product/item` 179,6 KiB
+  so khoảng 191–204; `inventory/bill` 195,3 KiB so 198–211). Vì vậy "9/9 đạt" chỉ được nói **sau** khi BR-01 xanh bằng số Linux,
+  **không** lấy số ước tính thay số đo.
+- **Thiếu (giữ 🟡):** bảng trên không kèm **tên chunk** đầy đủ từng route (byte lấy từ manifest; trace chỉ liệt kê chunk trúng
+  dấu vết/primitive) và lượt N189 **không có run id CI** (đo container). Khi CI Linux `U52-n1` chạy bước bundle, bổ sung tên
+  chunk + run id là đủ.
+
+### 6.3 Số ca N189 theo tầng
+
+| Tầng | Số ca | Kết quả N189 | Nguồn |
+|---|---:|---|---|
+| Bundle ngân sách | 9 route | **9/9 ≤ 204800 B** | `n189d-bundle.log` |
+| Visual route | 92 | **92/92 passed (8.1m) · exit 0** · không `--update` | `n189d-visual-route.log` |
+| Visual story | 386 | **2 lượt sạch 386/386 · 14.7m và 13.7m · exit 0** (sau re-baseline `D-413`) | `/work/.logs/n189d-story-r1.log`, `n189d-story-r2.log`; build lại `n189d-storybook-build.log`; update hẹp `n189d-story-update.log` |
+| E2E Playwright | 8 | **8/8 passed (1.8m) · exit 0** | `n189d-e2e.log` |
+| Axe route | 27 route | critical **0** · `soRouteQuet=27` · `soRouteBoQua=0` | `n189d-visual-route.log` |
+| Axe matrix | 108 lượt | critical **0** · `soLuot=108` · `soRouteBoQua=0` · `soLuotBoQua=0` · serious **20** (nợ kế thừa) | `n189d-visual-route.log` |
+| Vitest UI (`packages/ui`) | 100 tệp / 893 ca | **893 passed** | `ui-test.log` |
+| Negative control | 2 ca (NC-UI52-1, NC-UI52-2) | đỏ (exit 1) → xanh (exit 0) | `## Negative control` |
+
+- **Không ca nào bị nới/bỏ:** route 92→92; story 386→386; E2E 8→8; không `test.skip`/`fixme` mới; **không `--update` toàn bộ**
+  (duy nhất **một** lượt `--update` **hẹp đúng 4 ảnh story** theo `D-413`); `maxDiffPixelRatio 0.001` giữ nguyên. Thay đổi mã
+  sản phẩm duy nhất trong hàng này là **bỏ khai báo `padding`** của `.ui-datatable__empty` (fix CSS khôi phục baseline 49 px do
+  hồi quy thứ tự CSS — xem NC-UI52-2 và §6.4 mục 6), **không** đổi `data-testid`/URL/API/`schema.d.ts` (BR-09).
+- **Vì sao phải build lại storybook + re-baseline 4 ảnh story (`D-413`):** lượt story 386/386 trước đó dùng
+  `packages/ui/storybook-static` build **trước** khi mã `U52-b2` vào `/work` ⇒ **không phản ánh mã cuối**. Build lại
+  storybook từ mã cuối (bỏ barrel + vá CSS) rồi chạy: phát hiện **4 ảnh story empty** lệch (1 647–4 895 px, ratio 0.01) —
+  baseline story cũ do **Vite** dùng `padding: var(--space-8)` (~80 px), còn sản phẩm/route **Next** dùng padding ô
+  `8/20` px ⇒ ô empty **49 px**. `D-413` ①(2) cho phép **một** lượt `--update` **hẹp đúng 4 ca** (log
+  `n189d-story-update.log` = 8 passed/23.9s, chỉ 4 tệp `story-pat-*` `re-generated, writing actual`); ảnh thứ 5
+  `story-pat-patterns-datatable-empty.png` **không đỏ, không đổi**. Đây **không phải** "re-baseline cho xanh" — sản phẩm/route
+  **0 px lệch** so baseline `7bd290d`; chỉ baseline story Vite (outlier) được đưa về đúng trạng thái sản phẩm.
+- **Sau re-baseline:** 2 lượt story sạch (không `--update`, không DB) đều **386/386** (14.7m, 13.7m), exit 0;
+  `git status --porcelain …/__screenshots__/` = **đúng 4 `M` story, 0 ảnh route**; md5 **236/236** khớp host ⇔ container.
+
+### 6.4 Nợ / rủi ro (N189 — không tự sửa, chuyển ORCH / chủ sở hữu)
+
+1. **Story là cổng tay (`D-405` ②).** 386 ca story **không** vào CI; muốn vào CI phải có `D-xx` mới. Bằng chứng cuối là
+   **build lại storybook từ mã cuối + 2 lượt sạch 386/386** sau `D-413` (§6.3). Không tuyên bố "toàn bộ 236 PNG được CI
+   Linux kiểm".
+2. **Axe `serious=20` là nợ kế thừa (P2), không phải P1.** Matrix: light-vi **8**, light-en **8**, dark-vi **2**, dark-en **2**;
+   route critical **0**, `soRouteBoQua=0`, `soLuotBoQua=0`. Gốc `color-contrast`/`scrollable-region-focusable`; chủ `ds`/`ux`/`fe`,
+   giữ ngưỡng AA. Không dùng "bundle xanh" thay kết luận a11y.
+3. **`CostEngineService` không resolve `ICostFeedLookup` — lỗi có sẵn**, không do `U52-b2`: đã ghi ở `artifacts/demo/BAO-CAO-DEMO.md`
+   (`D-325`); chủ `be`/`ops`, **không chặn** WP UI.
+4. **p95 DataTable chưa kết luận** (BR-10 👤): story ghi `patterns-datatable--rows-1000 p95=18.40 ms` (median 16.70, `pass=false`) và
+   `templates-crud-danhsach--rows-1000 p95=29.50 ms` (`pass=false`), `tatCaDat=false` (log `n189d-story-clean.log`); đo trong
+   container Docker Desktop **không thẩm quyền** (`D-410` ①(2)). Con số **16,30 ms** là **`[UI-50 BR-10]` POS** (mở tab HĐ,
+   ngưỡng 100 ms) — **không phải DataTable**. Số thẩm quyền chờ CI Linux `U52-n1`; không đổi ngưỡng/bỏ bước.
+5. **Re-baseline 4 ảnh story empty (`D-413`) — không phải "re-baseline cho xanh".** Sản phẩm/route dùng padding ô
+   `.ui-table__td` `8/20` px (`Table.css:35-36`) ⇒ ô empty **49 px**, **0 px lệch** so baseline route `7bd290d`; baseline
+   story cũ (Vite, `padding: var(--space-8)` ~80 px) là **outlier** so sản phẩm. `ds` bỏ khai báo `padding` trùng của
+   `.ui-datatable__empty` (`DataTable.css:170-173`) để chỉ còn một nguồn padding; `D-413` ①(2) cho phép **một** lượt
+   `--update` **hẹp 4 ca** story (cổng tay `D-405` ②), **0 ảnh route**, **không** đổi `maxDiffPixelRatio`/ngưỡng. Đối chứng
+   mã cũ `7bd290d` **cùng DB** (`n189-old-visual3.log`): #16/#21 diff **y hệt** old/new ⇒ do dữ liệu/ảnh chuẩn; #20 old
+   **294022** → new **332850 px** (+38828, tất định) ⇒ do thứ tự CSS. Sau vá, route DB sạch `ecommerce_u52_n189d` =
+   **92/92**, không `--update`.
+6. **Thay đổi chưa commit của hàng này ở cây làm việc:** (i) fix CSS `.ui-datatable__empty` bỏ `padding: var(--space-8)`
+   (`git status` = ` M packages/ui/src/patterns/DataTable/DataTable.css`) — ORCH **phải commit cùng WP**; nếu không, 92/92
+   trên host/CI sẽ đỏ lại (hồi quy 97 px vs 49 px); (ii) **đúng 4 PNG story empty** re-baseline `D-413`
+   (`git status` = 4 ` M` dưới `__screenshots__/`, tên ở §6.2 BUNDLE-BR-09) — commit **PNG-only**, **một** commit, đúng 4 tệp;
+   **không** ảnh route. Đường lùi: `git revert` commit ảnh story (PNG-only) + thêm lại dòng `padding` nếu muốn trả CSS
+   (`D-413` ④).
+7. **`kiem-tat-ca.log` bước [4] IntegrationTests đỏ do môi trường Docker/Testcontainers** (171 fail, `ResourceReaperException:
+   Initialization has been cancelled`) trong container; unit `eCommerce.Tests` **2691/2691 xanh**. Không phải hồi quy WP-52;
+   **không** tắt/nới cổng — ghi số thật, chuyển `ops`/`be` khi chạy `-DayDu` trên máy có Docker.
+8. **Module trace đã hết dương tính giả:** script `kiem-module-firstload.mjs` dùng **regex** cho `AspectRatio` (loại
+   `preserveAspectRatio`) ⇒ `n189d-module-trace.json` mới: `ok=true`, **24 tệp First Load**, mọi route `hits={}`,
+   `chunkTraceCounts={"cmdk-":1}`; `n189d-dead-primitive.txt` = `DEAD_PRIMITIVES_ZERO` (BR-06). Không còn bullet `ok:false` cũ.
+9. **Giới hạn vai:** QA không sửa mã/test/spec/ngưỡng; không chạy lại Playwright/axe/dotnet nặng; `rev`/`a11y` giữ verdict riêng.
 
 ## Checker
 
 ```bash
+# 1) Testplan vs SRS CI Linux (BR-01…BR-15) — chạy lại N189, kết quả THẬT:
 pwsh -File tools/agents/check-agent-artifact.ps1 -Kind testplan \
   -Path docs/tests/UI-52-testplan.md -Srs docs/ui/11-ci-linux.md
-# → exit 0 (kết quả thật ở §3.7)
+# Kiem artifact [testplan]: docs/tests/UI-52-testplan.md
+# INFO BR trong SRS=15 · chua co trong testplan=0
+# KET QUA: DAT
+# EXIT11=0
+
+# 2) Testplan vs SRS bundle (`BUNDLE-BR-01…12`, hàng U52-b3) — kết quả THẬT:
+pwsh -File tools/agents/check-agent-artifact.ps1 -Kind testplan \
+  -Path docs/tests/UI-52-testplan.md -Srs docs/ui/12-bundle.md
+# Kiem artifact [testplan]: docs/tests/UI-52-testplan.md
+# INFO BR trong SRS=12 · chua co trong testplan=0
+# KET QUA: DAT
+# EXIT12=0
+
+# 3) Cổng tài liệu — kết quả THẬT:
+pwsh -File tools/kiem-link-tai-lieu.ps1
+# Cong kiem LINK TAI LIEU - goc: D:\Projects\Tools\eCommerce
+# Tep .md duoc quet: 520
+# Link markdown da kiem : 1555
+# Duong dan backtick    : 3345
+# PASS - 0 tham chieu chet.
+# LINK_EXIT=0
 ```
+
+- Console Git Bash hiển thị dấu `·` thành `�` do mã hoá; nội dung dòng không đổi.
+- **Lint bổ sung cho `BUNDLE-BR-04`** (QA chạy thật): `pnpm --filter @ecommerce/admin-web lint` → **exit 0**
+  (`✖ 1 problem (0 errors, 1 warning)` — warning có sẵn `08-xuat-csv.spec.ts` unused var).

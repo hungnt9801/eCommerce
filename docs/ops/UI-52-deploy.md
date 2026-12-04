@@ -130,9 +130,9 @@ Số đo `N184` (trên DB chuẩn `ecommerce_u52`; giữa hai lượt route rese
 - **Nợ CSS sản phẩm (có chủ, WP UI sau):** `.ui-input{width:100%}` lấn `w-[200px]`/`w-[150px]` của `<select>` trong flex.
   Khi CSS cố định bề rộng `<select>` (hoặc `packages/ui`) ⇒ **gỡ** dòng `style` của `D-409` + sinh lại đúng `#13` (§5.1).
 
-### 5.1 Sinh lại hẹp một ảnh theo D-409
+### 5.1 Sinh lại hẹp — D-409 (một ảnh route) và D-413 (4 ảnh story empty)
 
-Dùng khi phải tái sinh **đúng một** ảnh (ví dụ sau khi gỡ `D-409` hoặc chỉnh ca `#13`). **KHÔNG** chạy
+**D-409 — tái sinh đúng một ảnh route `#13`.** Dùng khi phải tái sinh **đúng một** ảnh (ví dụ sau khi gỡ `D-409` hoặc chỉnh ca `#13`). **KHÔNG** chạy
 `-CheDo Chay -Phase sinh` cho việc này — lượt `sinh` sẽ `--update` **toàn bộ** 92 route + 386 story.
 
 1. Sinh lại hẹp, giới hạn đúng ca `#13` (trong container chuẩn `u52-sinh-anh`):
@@ -145,6 +145,53 @@ docker cp u52-sinh-anh:/work/apps/admin-web/e2e/visual/__screenshots__/13-pos-bi
 ```
 Kiểm: `git status --porcelain -- apps/admin-web/e2e/visual/__screenshots__/` phải **đúng 1 ` M`**; rồi chạy **2 lượt kiểm
 sạch** route (không `--update`) để xác nhận tất định.
+
+**D-413 — re-baseline hẹp 4 ảnh story empty (cổng tay `D-405` ②, không vào CI).** Dùng **một lần** sau `U52-b2`.
+Lý do: thứ tự CSS Vite (Storybook) khác Next nên khai báo `padding` trùng của `.ui-datatable__empty` thắng ở Vite
+⇒ ảnh story empty cũ (~80 px) **lệch sản phẩm**; `D-413` ①(1) bỏ khai báo trùng, `.ui-table__td` (`Table.css`,
+`padding: var(--table-cell-py) var(--table-cell-px)` = 8/20 px) là **nguồn padding duy nhất** ⇒ route giữ **49 px**
+đúng baseline `7bd290d`. Chỉ ảnh story empty phải re-baseline, **0 ảnh route** đổi. Tập ảnh (đo N189, đúng tiền tố
+`story-`):
+
+- `story-pat-patterns-datatable-empty-filtered.png`
+- `story-pat-templates-crud-danhsach-empty.png`
+- `story-pat-templates-crud-danhsach-empty-filtered.png`
+- `story-pat-templates-baocao-empty.png`
+
+Ca `story-pat-patterns-datatable-empty` (cùng `renderTable({ rows: [] })`, cùng cell `.ui-datatable__empty`) đã kiểm —
+**không** đỏ, **không** nằm trong commit.
+
+1. **Một** lượt `--update-snapshots` **giới hạn đúng ca**, config **story** (trong container chuẩn `u52-sinh-anh`):
+```bash
+docker exec u52-sinh-anh bash -lc 'cd /work && CI=true pnpm --filter @ecommerce/admin-web exec playwright test -c e2e/visual/playwright.story.config.ts --update-snapshots -g "patterns-datatable--empty-filtered|templates-crud-danhsach--empty|templates-baocao--empty"'
+```
+   **Cấm** `--update` trên `playwright.visual.config.ts` (route) và **cấm** `--update` toàn bộ (không `-g`); **cấm**
+   đổi `maxDiffPixelRatio 0.001` hay bất kỳ ngưỡng nào (`D-413` ⑥(3)(5)).
+2. Kéo **đúng 4** PNG ra host (không kéo ảnh khác):
+```bash
+docker cp u52-sinh-anh:/work/apps/admin-web/e2e/visual/__screenshots__/story-pat-patterns-datatable-empty-filtered.png apps/admin-web/e2e/visual/__screenshots__/story-pat-patterns-datatable-empty-filtered.png
+docker cp u52-sinh-anh:/work/apps/admin-web/e2e/visual/__screenshots__/story-pat-templates-crud-danhsach-empty.png apps/admin-web/e2e/visual/__screenshots__/story-pat-templates-crud-danhsach-empty.png
+docker cp u52-sinh-anh:/work/apps/admin-web/e2e/visual/__screenshots__/story-pat-templates-crud-danhsach-empty-filtered.png apps/admin-web/e2e/visual/__screenshots__/story-pat-templates-crud-danhsach-empty-filtered.png
+docker cp u52-sinh-anh:/work/apps/admin-web/e2e/visual/__screenshots__/story-pat-templates-baocao-empty.png apps/admin-web/e2e/visual/__screenshots__/story-pat-templates-baocao-empty.png
+```
+3. **Bằng chứng bắt buộc** (thiếu ⇒ `blocked`, không tuyên bố xong — `D-413` ⑥(7)):
+   - `git status --porcelain -- apps/admin-web/e2e/visual/__screenshots__/` = **đúng 4 dòng ` M`** đúng 4 tệp trên;
+     **0** ảnh route (tệp không tiền tố `story-`), **0** `A`/`D`/tệp lạ.
+   - **2 lượt story sạch** liên tiếp (không `--update`, không cần DB) đều **386/386**:
+```bash
+docker exec u52-sinh-anh bash -lc 'cd /work && CI=true pnpm --filter @ecommerce/admin-web exec playwright test -c e2e/visual/playwright.story.config.ts'
+```
+   - **Route 92/92** (một lượt, không `--update`; chuẩn bị DB sạch như §3 — `FLUSHALL` + drop/create + `DbMigrator` + E2E 8/8):
+```bash
+docker exec u52-sinh-anh bash -lc 'cd /work && CI=true pnpm --filter @ecommerce/admin-web exec playwright test -c e2e/visual/playwright.visual.config.ts'
+```
+   - Sau lượt 2, `git status` ảnh **rỗng**; commit **PNG-only**, **một** commit, đúng 4 tệp.
+   - Cặp expected/actual từng ảnh phải chứng minh khác biệt **chỉ** là padding dọc ô empty (~24 px); lệch chrome/nhãn/
+     màu/hình học ⇒ **dừng, báo `blocked`**, không `--update` ảnh đó (`D-413` ①(2)/⑥(4)). Số đo + cặp ảnh ghi ở
+     `docs/tests/UI-52-testplan.md`.
+- **Đường lùi `D-413`:** `git revert` **đúng commit ảnh story N189** (PNG-only, 4 tệp) — trả 4 ảnh story empty về mốc
+  cũ; nếu muốn trả cả khai báo CSS, thêm lại `padding: var(--space-8) var(--space-4);` vào `.ui-datatable__empty`.
+  **Không** đụng ảnh route/bundle; 0 DB · 0 migration · 0 gói.
 
 ## 6. Đường lùi
 

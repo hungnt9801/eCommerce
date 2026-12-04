@@ -4,14 +4,18 @@
 > Quyết định: **`D-412`** ①(1)–(5) (chốt `AQ1`–`AQ3`; **không** analyzer/dev-dependency; luật `B1–B5` của `01` §8.1 hiệu lực
 > từ `U52-b2`) · **`D-411`** ③④ (ba hàng `U52-b1…b3` trước `U52-4`; vẫn vượt ⇒ dừng, hỏi người) · **`D-361`** ①
 > (cổng 200 KiB baseline đóng băng; chỉ siết tự do, nới phải có `D-xx`) · **`D-410`** ⑥(3)(4) (không nâng ngưỡng/re-baseline;
-> G6 chỉ Linux) · `D-327` (hướng thẩm mỹ cố định) · `D-329` (0 gói mới).
+> G6 chỉ Linux) · **`D-413`** ① (giữ vá cell-padding: sản phẩm/route **49 px**, 0 px lệch; re-baseline **hẹp 4 ảnh story empty**,
+> cổng tay `D-405` ②; route/CI **0 ảnh**; phạm vi hoá `D-412` ⑥(3)(4) cho đúng lớp này) · `D-327` (hướng thẩm mỹ cố định) ·
+> `D-329` (0 gói mới).
 > Nguồn số đo: [bản phân tích bundle](../inbox/UI-52-bundle-analysis.md) (`arch`, N187) · số CI Linux thẩm quyền run
 > `47340026603` (`D-411` ②) · `artifacts/agents/n187-bundle-modules.json`.
 > Nguồn luật: [01-kien-truc-ui.md](01-kien-truc-ui.md) §8/§8.1 · [07-shell-thi-diem.md](07-shell-thi-diem.md) BR-05/BR-16/BR-18 ·
 > [11-ci-linux.md](11-ci-linux.md) BR-04/BR-05.
 >
-> **Trạng thái:** `Draft` (`U52-b1`). Tệp này **0 dòng code**; `U52-b2` (`ds`/`fe`) thi công, `U52-b3` (`qa`/`a11y`/`rev`) đo và
-> phủ từng `BR-NN`. Không mục nào ở đây nâng ngưỡng, re-baseline, sửa `ci.yml`, `package.json`, `pnpm-lock.yaml` hay merge `main`.
+> **Trạng thái:** `Draft` (`U52-b1`; cập nhật `N189`/`U52-b3` theo `D-413` ở §1.1/§1.3/BR-09/§7/§9). Tệp này **0 dòng code**;
+> `U52-b2` (`ds`/`fe`) thi công, `U52-b3` (`qa`/`a11y`/`rev`) đo và phủ từng `BR-NN`. Không mục nào ở đây nâng ngưỡng,
+> re-baseline **bundle/route**, sửa `ci.yml`, `package.json`, `pnpm-lock.yaml` hay merge `main`; ngoại lệ duy nhất là re-baseline
+> **hẹp 4 ảnh story empty** theo `D-413` ①(2) (cổng tay, không vào CI).
 
 ---
 
@@ -25,8 +29,9 @@
 2. Tối ưu bằng ba đòn đảo ngược được, đúng thứ tự chi phí: (A) `exports` con cho `@ecommerce/ui` + cấm import barrel
    trong app; (B) import Radix theo subpath `radix-ui/<primitive>`; (D) `next/dynamic` **chỉ** cho thứ không cần first paint
    (`D-412` ①; bản phân tích §4.1–§4.4). (C) là **giữ nguyên** `sideEffects` — không phải một thay đổi (xem §3.5).
-3. **0 pixel giao diện thay đổi, 0 ảnh chuẩn đổi, 0 đổi `data-testid`/URL/tham số/hành vi/API/DB/`schema.d.ts`**
-   (D5/D6, `D-412` ①(5)).
+3. **0 pixel giao diện sản phẩm thay đổi; ảnh chuẩn: route/CI = 0 ảnh đổi, story = đúng tập ảnh empty của `D-413`;
+   0 đổi `data-testid`/URL/tham số/hành vi/API/DB/`schema.d.ts`** (D5/D6, `D-412` ①(5), `D-413` ①). Sản phẩm (Next) giữ **đúng**
+   baseline route `7bd290d`: ô empty **49 px** vì `.ui-table__td` (`padding` 8/20) là nguồn padding **duy nhất** (`D-413` ①(1)).
 4. Báo cáo **trung thực**: ước tính trung tâm của bản phân tích là **7/9 route đạt**; `notifications/queue` ~200,4 KiB và
    `inventory/bill` ~202,6 KiB sát/trên ngưỡng. Không tuyên bố 9/9 khi chưa có số đo Linux `U52-b3` (`D-412` ⑥(5)).
 
@@ -43,16 +48,21 @@
     **36** tệp dùng qua `@/lib/format`, trong đó **7/9** route danh sách ⇒ barrel lọt vào First Load dù grep `app`+`components`
     xanh). Đây là phần của đòn (A), không phải việc phụ.
   - ESLint của app + gói — bật `no-restricted-imports` khớp **chính xác** (`D-412` ①(2)(5), `01` §8.1 B5).
-- Đo/kiểm ở `U52-b3`: số Linux 9 route, so ảnh 0 lệch, a11y/focus, p95 DataTable, E2E 8/8, `-DayDu`.
+- Đo/kiểm ở `U52-b3`: số Linux 9 route, **ảnh route 0 lệch** (story: 4 ảnh empty theo `D-413`), a11y/focus, p95 DataTable,
+  E2E 8/8, `-DayDu`.
 
 ### 1.3 Ngoài phạm vi
 
-- **Không** nâng `NguongByte` 204800/`NganSachByte`, **không** thêm `DangKy`, **không** re-baseline, **không** bỏ route khỏi
-  `DanhSach`, **không** `continue-on-error`/`test.skip`/`--update-snapshots` để xanh (`D-361`, `D-410` ⑥(3)(4), `D-412` ⑥).
+- **Không** nâng `NguongByte` 204800/`NganSachByte`, **không** thêm `DangKy`, **không** re-baseline **bundle/route**,
+  **không** bỏ route khỏi `DanhSach`, **không** `continue-on-error`/`test.skip`/`--update-snapshots` **toàn bộ** để xanh
+  (`D-361`, `D-410` ⑥(3)(4), `D-412` ⑥). **Ngoại lệ duy nhất:** **một** lượt `--update-snapshots` **giới hạn đúng 4 ca story
+  empty** (config `playwright.story.config.ts`; **không** route, **không** `playwright.visual.config.ts`) theo `D-413` ①(2);
+  ảnh route **92/92** không `--update`.
 - **Không** thêm dependency/analyzer; `package.json`/`pnpm-lock.yaml` **0 đổi** ngoài hunk `exports` (`D-412` ①(1)).
 - **Không** đơn giản hoá shell (thay Radix `Tooltip`/`Accordion`, −4,3 KB) — đổi BR-07/BR-18, việc của người (`D-412` ①(4)).
 - **Không** sửa `.github/workflows/ci.yml`, branch protection, `docs/nhanh/**`, `docs/features/**`, `ci.yml` (`D-412` ⑥(6)).
-- **Không** đổi API, DB, migration, `schema.d.ts`, chuỗi hiển thị, token, mật độ, kích thước, màu.
+- **Không** đổi API, DB, migration, `schema.d.ts`, chuỗi hiển thị, token, mật độ, kích thước, màu **của sản phẩm** (ô empty của
+  route giữ **49 px**, `D-413` ①(1)).
 
 ### 1.4 Tiêu chí chấp nhận (BR)
 
@@ -69,10 +79,11 @@
   script có thể xanh dù route > 200 KiB — phải đối
   chiếu cột `B`.
 - **BR-02** — **Không nới phép đo**: `NguongByte` giữ **204800**; không tăng `NganSachByte` nào; không thêm `DangKy`;
-  `DanhSach` giữ **9 khoá**; không có `continue-on-error`/`test.skip`/`--update-snapshots` trong lượt kiểm. **Kiểm:**
+  `DanhSach` giữ **9 khoá**; không có `continue-on-error`/`test.skip`/`--update-snapshots` trong **lượt kiểm** (lượt
+  re-baseline story **một lần** theo `D-413` ①(2) là lượt riêng, ghi chứng cứ riêng). **Kiểm:**
   `git diff tools/ngan-sach-bundle-baseline.ps1` không có dòng `NguongByte`/`NganSachByte`/`DanhSach` bị nâng/thêm/xoá
   (hạ/xoá `DangKy` là việc của `ops`, tự do theo `D-361` ①(1) — ghi số sau khi đo);
-  `git diff <mốc trước U52-b2> -- .github/workflows/ci.yml` rỗng; log lượt kiểm không chứa `--update-snapshots`;
+  `git diff <mốc trước U52-b2> -- .github/workflows/ci.yml` rỗng; log **2 lượt kiểm sạch** không chứa `--update-snapshots`;
   `grep -rn 'test\.skip\|test\.fixme' apps/admin-web/e2e` không tăng so mốc.
 - **BR-03** — **0 gói mới, 0 analyzer**: không thêm `@next/bundle-analyzer` hay dependency/devDependency nào; `package.json`
   (gốc, app, gói) chỉ đổi đúng hunk `exports` của `packages/ui`; `pnpm-lock.yaml` **0 đổi**. **Kiểm:**
@@ -122,17 +133,21 @@
   **rỗng**, BR-04 của `05` (không ẩn hết cột, `Esc`/focus trả trigger) còn test. **1 px lệch ở bất kỳ ca ⇒ bỏ đòn lazy ngay**,
   giữ entry con + `ColumnChooser` eager (chấp nhận +2,75 KB), không `--update`, không hỏi lại. **Kiểm:** log 92/92 + `git status`
   rỗng + test bàn phím; nếu bỏ lazy: diff chỉ còn thay đổi import, ghi lý do vào testplan dưới `BUNDLE-BR-08`.
-- **BR-09** — **0 lệch ảnh Linux, 0 đổi hợp đồng**: danh sách ảnh dự kiến đổi = **RỖNG** (§7); 92/92 ca visual pass không
-  `--update`, `git status __screenshots__/` rỗng; **0** đổi `data-testid`/selector/URL/tham số query/thứ tự luồng; **0** đổi API,
-  server action, DB, `schema.d.ts`; E2E 8/8 xanh. **Kiểm:** 2 lượt sạch `-DayDu` Linux + `git status` rỗng; `git diff --exit-code
-  packages/api-client/src/schema.d.ts`; `git diff apps/admin-web/e2e` rỗng; đếm `data-testid` trước/sau không giảm.
+- **BR-09** — **Route/CI 0 lệch ảnh, story đúng tập `D-413`, 0 đổi hợp đồng**: ảnh **route/CI** dự kiến đổi = **RỖNG** (§7);
+  92/92 ca visual **route** pass không `--update`, không PNG **route** (`M`/`A`/`D`) trong `__screenshots__/`; **story**: đúng
+  **4 ảnh empty** của `D-413` ①(2) (+ ảnh thứ 5 **chỉ khi** `qa` chứng minh diff chỉ là padding dọc — §7), 2 lượt story sạch
+  **386/386** không `--update`; **0** đổi `data-testid`/selector/URL/tham số query/thứ tự luồng; **0** đổi API, server action,
+  DB, `schema.d.ts`; E2E 8/8 xanh. **Kiểm:** 2 lượt sạch `-DayDu` Linux + `git status` ảnh **rỗng sau** commit ảnh story;
+  `git diff --exit-code packages/api-client/src/schema.d.ts`; `git diff apps/admin-web/e2e` chỉ còn PNG story trong danh sách;
+  đếm `data-testid` trước/sau không giảm.
 - **BR-10** — **p95 DataTable không hồi quy**: ngưỡng giữ **16,7 ms**; nếu CI Linux đỏ ở bước perf thì sửa trong `U52-b2`
   (`D-411` ④), **không** đổi ngưỡng/bỏ bước. **Kiểm:** log perf CI Linux ghi p95 2 lượt ≤ 16,7 ms; số trung thực ghi vào testplan
   dưới `BUNDLE-BR-10` (kể cả "chưa kết luận" nếu đo trong Docker Desktop — `D-410` ①(2)).
 - **BR-11** — **Đường dừng**: sau `U52-b3` (số Linux + 2 lượt sạch + ảnh) nếu còn route > 204800 B sau **mọi** đòn đảo ngược
   được (A/B/D, lazy `ColumnChooser`/`Select`/`Timeline`, lazy logic `ExportButton`/`BulkActionBar` nếu giữ DOM trigger) ⇒
   **dừng**, `U52-4` = **`PH blocked`**, ghi số thật từng route + đòn đã áp, **trình người** ngoại lệ **có thời hạn** (mở merge
-  `main`, **chặn release**). Không tự cho ngoại lệ, không nâng ngưỡng, không re-baseline, không đổi shell (`D-412` ①(4) ⑥(5)).
+  `main`, **chặn release**). Không tự cho ngoại lệ, không nâng ngưỡng, không re-baseline **bundle/route**, không đổi shell
+  (`D-412` ①(4) ⑥(5)).
   **Kiểm:** bảng số + danh sách đòn + trạng thái `PH blocked` trong handover; không có `D-xx`/commit nới ngưỡng.
 - **BR-12** — **Số đo có thẩm quyền + báo cáo trung thực**: mọi tuyên bố đạt/không đạt dùng số **Linux** (`U52-b3` hoặc CI), không
   dùng số Windows (script bỏ đo trên Windows — `D-361` ①(5)); bảng trước/sau ghi **byte** từng route + tên chunk, kèm khoảng
@@ -151,8 +166,9 @@
   First Load JS (byte) và 0 lệch ảnh.
 - Hướng thẩm mỹ giữ nguyên `D-327` (nút chính xanh lá, topbar `#252B36`, Inter 14px, Phosphor). Không chép asset/HTML/CSS/JS
   của Nhanh (`nextjs-admin-rules` U4) — hàng này không chạm tài nguyên nào.
-- Hệ quả kiểm được: ảnh chuẩn Linux 92/92 phải **giống hệt** trước tối ưu (BR-09); mọi lệch 1 px là lỗi, không phải "khác
-  biệt thẩm mỹ".
+- Hệ quả kiểm được: ảnh chuẩn **route** Linux 92/92 phải **giống hệt** trước tối ưu (BR-09); mọi lệch 1 px ở **route** là lỗi,
+  không phải "khác biệt thẩm mỹ". Ảnh **story** empty: re-baseline hẹp **4 ảnh** theo `D-413` — khác biệt **chỉ** padding dọc ô
+  empty (story cũ ~80 px → đúng 49 px của sản phẩm), route/CI không đổi.
 
 ---
 
@@ -272,7 +288,8 @@ liệu. **Số thật và cách đo lại:** build Linux + `tools/kiem-ngan-sach
 ### 3.7 Cái không làm (đã chốt)
 
 - Không đơn giản hoá shell (Radix `Tooltip`/`Accordion` → native, −4,3 KB) dù nó đưa 9/9 đạt: đổi BR-07/BR-18 ⇒ `D-412` ①(4).
-- Không nâng ngưỡng, không re-baseline, không bỏ route khỏi `DanhSach`, không thêm `DangKy`, không thêm gói/đổi thư viện bảng.
+- Không nâng ngưỡng, không re-baseline **bundle/route**, không bỏ route khỏi `DanhSach`, không thêm `DangKy`, không thêm
+  gói/đổi thư viện bảng. (Re-baseline **story** hẹp theo `D-413` ①(2) — chỉ ảnh empty, cổng tay, không vào CI.)
 - Không lazy hotkey/palette toàn bộ: trái BR-16 và làm hotkey trễ phụ thuộc mạng (`D-412` ②).
 
 ---
@@ -355,7 +372,8 @@ pwsh -File tools/kiem-ngan-sach-bundle.ps1
   `pnpm --filter @ecommerce/admin-web run check:i18n` · `pnpm gen:api` rồi
   `git diff --exit-code packages/api-client/src/schema.d.ts`.
 - **`U52-b3`**: `pwsh -File tools/kiem-tat-ca.ps1 -DayDu` trong Linux, **2 lượt sạch**; p95 DataTable (ngưỡng 16,7 ms);
-  E2E 8/8; `git status --porcelain apps/admin-web/e2e/visual/__screenshots__/` rỗng.
+  E2E 8/8; `git status --porcelain apps/admin-web/e2e/visual/__screenshots__/` **rỗng sau khi commit** ảnh story — trước commit
+  chỉ đúng các `M` ảnh `story-` trong §7, không ảnh route (`D-413` ①(4): 2 lượt story **386/386**, route **92/92**).
 
 ---
 
@@ -394,14 +412,42 @@ pwsh -File tools/kiem-ngan-sach-bundle.ps1
 
 ## 7. Danh sách ảnh dự kiến đổi
 
-**`[]` — RỖNG.**
+**Tách hai lớp — kết luận khác nhau:**
 
-Không ảnh chuẩn nào (`apps/admin-web/e2e/visual/__screenshots__/`, 236 PNG tại N187) được phép đổi. Lazy chỉ tác động **sau
-tương tác**, không đổi DOM first paint; ảnh chuẩn chụp trạng thái đóng/chưa mở.
+| Lớp | Ảnh dự kiến đổi | Căn cứ |
+|---|---|---|
+| **Route/CI** (`__screenshots__/` **không** tiền tố `story-`) | **0 ảnh** — 92/92 pass, không `--update`, không `M`/`A`/`D` | `D-413` ①(1)(4) ⑥(1); BR-09 |
+| **Story** (cổng tay `D-405` ②, **không** vào CI) | **4 ảnh** empty dưới đây (+ ảnh thứ 5 **có điều kiện**) | `D-413` ①(2) |
 
-**Điều kiện dừng:** nếu bất kỳ ảnh nào lệch (kể cả 1 px) ở 92/92 ca Linux ⇒ **không** `--update`, **không** commit ảnh; bỏ đòn
-lazy gây lệch (BR-08, `D-412` ①(3)(4)) và giữ entry con. `git status --porcelain .../__screenshots__/` phải rỗng sau mọi lượt
-kiểm.
+**4 ảnh story đổi** (đo `N189`, container Linux `u52-sinh-anh`, config `e2e/visual/playwright.story.config.ts`):
+
+1. `story-pat-patterns-datatable-empty-filtered.png`
+2. `story-pat-templates-crud-danhsach-empty.png`
+3. `story-pat-templates-crud-danhsach-empty-filtered.png`
+4. `story-pat-templates-baocao-empty.png`
+
+**Ảnh thứ 5 — có điều kiện:** `story-pat-patterns-datatable-empty.png` (cùng `renderTable({ rows: [] })`, cùng cell
+`.ui-datatable__empty`) **chỉ** đổi nếu `qa` đo đỏ **và** cặp expected/actual chứng minh khác biệt **chỉ** là padding dọc ô
+empty; khi đó nằm trong **cùng** commit (`D-413` ①(2)). Không đỏ ⇒ **không** đổi.
+
+**Vì sao (và vì sao chỉ 4):** baseline story cũ chụp bằng **Vite** với padding `--space-8` (ô empty ~80 px) — **outlier** so với
+sản phẩm **Next** dùng padding ô `8/20` px (`--table-cell-py`/`--table-cell-px`, `Table.css:35-36`) ⇒ ô empty **49 px**, đúng
+baseline route `7bd290d`. `U52-b2` đổi thứ tự CSS làm khai báo `padding` **trùng** của `.ui-datatable__empty`
+(`DataTable.css:170-173`) thắng ⇒ Next 97 px; `D-413` ①(1) bỏ khai báo trùng (giữ `ds` vá) ⇒ sản phẩm/route về **49 px**,
+**0 px lệch sản phẩm**. Vì vậy chỉ **4 ảnh story** phải re-baseline **một lần** về đúng trạng thái sản phẩm.
+
+**Điều kiện thực thi (thiếu một điều ⇒ đỏ, `D-413` ⑥):**
+
+- **Chỉ 4 ảnh** (+ ảnh thứ 5 có điều kiện); **không** ảnh route, **không** `A`/`D`/tệp lạ. Sau lượt,
+  `git status --porcelain apps/admin-web/e2e/visual/__screenshots__/` = **đúng các `M` ảnh `story-`** trong danh sách.
+- **Một** lượt `--update-snapshots` **giới hạn đúng ca**, container Linux `u52-sinh-anh`, config `playwright.story.config.ts`,
+  `-g` hẹp (`D-413` ①(2)); **không** `--update` toàn bộ, **không** chạy `playwright.visual.config.ts` (route) (`D-413` ⑥(3)).
+- Mỗi ảnh có **cặp expected/actual** chứng minh khác biệt **chỉ** padding dọc ô empty (route 49 px vs story cũ ~80 px). Diff
+  khác chrome/nhãn/màu/hình học ⇒ **dừng, `blocked`**, **không** `--update` ảnh đó (`D-413` ①(2)(4), `D-408` ①(4)).
+- **Không** đổi `maxDiffPixelRatio 0.001`, ngưỡng ảnh, `NguongByte`/`NganSachByte`, `11-ci-linux.md` BR-04/BR-05.
+- Sau commit: **2 lượt story sạch liên tiếp** (không `--update`, không DB) đều **386/386**; **route 92/92** (một lượt, không
+  `--update`); `git status` ảnh **rỗng** sau lượt 2 (`D-413` ①(4) ⑥(6)).
+- **Đường lùi:** `git revert` commit ảnh story (**PNG-only**, 4–5 tệp) — **không** đụng ảnh route/bundle (`D-413` ④).
 
 ---
 
@@ -410,6 +456,7 @@ kiểm.
 | Nguồn | Dùng cho |
 |---|---|
 | `D-412` (N187) | Chốt `AQ1`–`AQ3`; không analyzer; lazy `Dialog`; điều kiện lazy `ColumnChooser`; ngoại lệ có thời hạn; luật `B1–B5`; các cổng đỏ ⑥ |
+| `D-413` ① (N189) | Phạm vi ảnh: route/CI **0 ảnh**; story re-baseline **hẹp** 4 ảnh empty (cổng tay); giữ cell-padding sản phẩm 49 px; điều kiện/cổng đỏ ⑥ |
 | `D-411` ③④ | Chuỗi `U52-b1 → b2 → b3` trước `U52-4`; vẫn vượt ⇒ dừng, hỏi người; p95 đỏ ⇒ gộp vào `b2` |
 | `D-361` ①(1)(4)(5)(6) | Ngưỡng 200 KiB/204800 B, cách đo gzip-9 từ manifest, Windows bỏ đo, cấm nới/re-baseline |
 | `D-410` ①(2) ⑥(3)(4) | Linux là môi trường cổng; p95 Docker Desktop "chưa kết luận"; cấm nâng ngưỡng/tắt bước |
@@ -431,14 +478,15 @@ kiểm.
 | R3 | Thứ tự CSS khi component lazy | Token/theme ở root layout; so ảnh + kiểm 4 trạng thái (mở/đóng/loading/empty) |
 | R4 | Storybook/test vỡ vì `exports` con | Storybook/test dùng đường tương đối; chỉ app đổi. Chạy `pnpm --filter @ecommerce/ui test` + `build-storybook` |
 | R5 | Đổi `data-testid`/URL/tham số/hành vi | Cấm trong `U52-b2`; E2E 8/8 + so ảnh phải xanh (BR-09) |
-| R6 | Ảnh Linux lệch do lazy | Danh sách ảnh dự kiến đổi **RỖNG**; lệch ⇒ **dừng**, bỏ đòn lazy, không `--update` |
+| R6 | Ảnh **route** Linux lệch do lazy | Danh sách ảnh **route/CI** dự kiến đổi **RỖNG**; lệch ⇒ **dừng**, bỏ đòn lazy, không `--update` (BR-08, `D-412` ①(3)(4)). Story: đúng 4 ảnh empty của `D-413`; lệch ngoài tập hoặc khác ngoài padding dọc ⇒ **dừng**, báo `blocked` |
 | R7 | Lazy `ColumnChooser`/`Select` đổi DOM first paint | 1 px lệch ⇒ bỏ lazy, giữ entry con, chấp nhận +2,75/+7,33 KiB và đo lại |
-| R8 | Vẫn vượt sau tối ưu | `D-412` ①(4): dừng, `U52-4` = `PH blocked`, trình người ngoại lệ có thời hạn; **không** nâng ngưỡng/re-baseline/đổi shell |
+| R8 | Vẫn vượt sau tối ưu | `D-412` ①(4): dừng, `U52-4` = `PH blocked`, trình người ngoại lệ có thời hạn; **không** nâng ngưỡng/re-baseline **bundle/route**/đổi shell |
 | R9 | Hotkey trễ do lazy cả palette | Wrapper hotkey/trigger/`Kbd` eager (BR-07); lazy **chỉ** `Dialog`+body |
 
 **Đường lùi tổng:** `git revert` commit `U52-b2`/`U52-b3` theo hàng, hoặc `git checkout <commit trước U52-b2> --
 packages/ui/package.json packages/ui/src apps/admin-web`; tắt từng đòn bằng một thay đổi (bỏ `dynamic()`, bỏ entry con, trả
-`radix-ui/<primitive>` → `radix-ui`). Baseline ảnh **không đổi** nên **không** sinh lại ảnh. 0 DB · 0 migration · 0 gói ·
+`radix-ui/<primitive>` → `radix-ui`). Baseline ảnh **route** **không đổi** nên **không** sinh lại ảnh route; ảnh **story** được
+re-baseline **một lần** theo `D-413` (lùi: `git revert` commit PNG-only của ảnh story). 0 DB · 0 migration · 0 gói ·
 0 `schema.d.ts`.
 
 ---
