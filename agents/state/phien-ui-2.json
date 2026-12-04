@@ -7,7 +7,7 @@
   "nhanhGoc": "tich-hop/gd3",
   "refs": "D-404, D-407, D-411",
   "ghiChu": "Chuỗi ui-2 (D-404): tiếp nối ui-1 đã đóng 03/12/2026; WP-52 cắt từ đỉnh tich-hop/ui; hàng loai=ui theo .claude/skills/ui-pipeline; dong-wp FF tich-hop/ui; merge main = PR xếp chồng theo WP do người mở và merge.",
-  "capNhat": "2026-12-04T20:15:00+07:00",
+  "capNhat": "2026-12-04T20:30:00+07:00",
   "rows": [
     {
       "id": "U52-1",
@@ -81,7 +81,7 @@
       "dot": "WP-52",
       "loai": "ui",
       "ma": [],
-      "noiDung": "Phân tích nợ ngân sách bundle (`D-411`, `D-361`): 9/9 route danh sách 317–322 KB > 200 KB. Dùng **số CI Linux** của PR thử (`D-411` ②) + bundle analyzer (decider ghi `D-xx` nếu thêm devDependency) chỉ ra module nào nạp vào trang danh sách mà không dùng (dự kiến: form kit RHF/Zod, overlay/DatePicker/Combobox, TanStack virtual, primitive nạp nguyên khối qua `index.ts`); đặc tả cách tách (`next/dynamic`, import đường dẫn con, `sideEffects`) + số KB dự kiến giảm từng route, viết vào docs/ui/12-bundle.md; docrev DOC-OK",
+      "noiDung": "Phân tích nợ ngân sách bundle (`D-411`, `D-361`): 9/9 route danh sách 317–322 KB > 200 KB. Dùng **số CI Linux** của PR thử (`D-411` ②) + bundle analyzer (decider ghi `D-xx` nếu thêm devDependency) chỉ ra module nào nạp vào trang danh sách mà không dùng (dự kiến: form kit RHF/Zod, overlay/DatePicker/Combobox, TanStack virtual, primitive nạp nguyên khối qua `index.ts`); đặc tả cách tách (`next/dynamic`, import đường dẫn con, `sideEffects`) + số KB dự kiến giảm từng route, viết vào docs/ui/12-bundle.md; docrev DOC-OK — **Số CI Linux thẩm quyền (run 47340026603, PR #24, commit thử fe05c8f, bước [12] `-DayDu`):** product/item 317494 B · inventory/bill 322489 · order/manage 319382 · customer/list 317936 · pos/bill/list 319993 · promotion 319591 · notifications/queue 321385 · notifications/batches 320905 · notifications/templates 319916 (ngưỡng 204800 B). 9 route chênh nhau ≤ 5 KB ⇒ phần **dùng chung** (framework + layout/shell + `@ecommerce/ui` nạp qua `index.ts`) chiếm gần hết; 5 route có `DangKy` từ WP-45 (261–266 KiB) ⇒ **hồi quy khoảng 50 KB sau WP-45** (nghi shell WP-47: CommandPalette `cmdk`, menu, Accordion). Cổng dừng ở bước 12 ⇒ p95 DataTable và so ảnh Linux trên CI **chưa đo**; E2E 8/8 xanh; bước 11b exit 2 vì chưa tới visual (đúng thiết kế). Log: artifacts/ci/47340026603/ (gitignored, chỉ có trên máy dev).",
       "vai": "arch · ux · docrev · decider",
       "dependsOn": [
         "U52-3"
