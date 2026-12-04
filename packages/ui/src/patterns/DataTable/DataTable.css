@@ -164,8 +164,10 @@ thead .ui-datatable__pin-right {
   height: var(--row-h);
 }
 
+/* Ô empty là một TableCell đồng thời mang class `ui-table__td`; padding lấy từ ô
+   bảng (8px/20px). Bỏ padding riêng vì U52-b2 đổi thứ tự nạp CSS làm khai báo này
+   thắng, khiến ảnh chuẩn lệch (49px -> 97px). Giữ baseline 49 px (N189/U52-b3, D-413 ①). */
 .ui-datatable__empty {
-  padding: var(--space-8) var(--space-4);
   color: var(--text-muted-strong);
   text-align: center;
 }
