@@ -7,7 +7,7 @@
   "nhanhGoc": "tich-hop/gd3",
   "refs": "D-404, D-407, D-411",
   "ghiChu": "Chuỗi ui-2 (D-404): tiếp nối ui-1 đã đóng 03/12/2026; WP-52 cắt từ đỉnh tich-hop/ui; hàng loai=ui theo .claude/skills/ui-pipeline; dong-wp FF tich-hop/ui; merge main = PR xếp chồng theo WP do người mở và merge.",
-  "capNhat": "2026-12-05T03:13:20+07:00",
+  "capNhat": "2026-12-05T05:11:31+07:00",
   "rows": [
     {
       "id": "U52-1",
@@ -152,16 +152,17 @@
       "dependsOn": [
         "U52-b3"
       ],
-      "status": "chua",
+      "status": "bi-chan",
       "phien": [
-        "N186"
+        "N186",
+        "N190"
       ],
       "nhanh": "feat/ui-wp52-ci-linux",
       "buoc": "F6–G6",
       "evidence": null,
-      "ghiChu": "Mở lại sau U52-b3 (D-411); G6 chạy trong Linux (D-410)",
+      "ghiChu": "G6 -DayDu Linux: buoc 1-15 XANH, buoc 16 p95 17,10/18,20 ms > 16,7 (container khong tham quyen, D-410); E2E 8/8 + visual 92/92 chay tay; cho CI Linux U52-n1 (nguoi, 2 luot) lay so tham quyen; khong FF tich-hop/ui",
       "handover": null,
-      "batDau": "2026-12-04T11:44:19+07:00",
+      "batDau": "2026-12-05T03:14:45+07:00",
       "xongLuc": null
     },
     {

@@ -279,3 +279,108 @@ Môi trường: Ubuntu 24.04, image `ecommerce-sinh-anh-linux:u52`, DB sạch ri
 - **Đường lùi phần này**: `git revert` dòng `D-410`; chạy lại G6 trên Windows sau khi khôi phục bộ ảnh Windows
   (`git checkout f486072 -- apps/admin-web/e2e/visual/__screenshots__`) hoặc trên CI Linux. **0** dòng mã · **0** DB ·
   **0** migration.
+
+## 10. G6 N190 — đo trong container Linux (`D-410`)
+
+> Phiên `N190`, chuỗi `ui-2`, hàng `U52-4` (**F6 OPS + G6**), nhánh `feat/ui-wp52-ci-linux`. Mã đo = `bab11f0`
+> (HEAD nhánh WP). Mục này **chỉ ghi số đo + điều kiện tái lập + đường lùi**; **không** đổi ngưỡng, **không** sửa
+> `.github/workflows/ci.yml`, **không** đụng mã sản phẩm, **không** tuyên bố G6 xanh. §9 (N186) giữ nguyên làm lịch sử.
+> Bằng chứng (gitignored, không commit): `artifacts/agents/n190-g6h.log` (exit 1), `n190-test-cong.log`,
+> `n190-fe-perf-datatable.log`, `n190-e2e.log` (8/8), `n190-visual.log` (92/92), `n190-axe-summary.json`,
+> `n190-axe-matrix-summary.json`.
+
+### 10.1 Môi trường đo (`N190`)
+
+| Thành phần | Giá trị đo `N190` |
+|---|---|
+| Container / image | `u52-sinh-anh` / `ecommerce-sinh-anh-linux:u52` |
+| Bản phân phối | Ubuntu `24.04` |
+| .NET | `10.0.400` |
+| Node | `v24.16.0` |
+| pnpm | `10.22.0` |
+| DB sạch riêng | `ecommerce_u52_n190` — **144 bảng** sau `DbMigrator` |
+| Redis | db**12** (`redis-cli -n 12 FLUSHDB` trước lượt) |
+| Mã nguồn `/work` | `git -c core.autocrlf=false -c core.eol=lf archive HEAD` — **LF**, khớp blob/CI |
+| `.next` / storybook | `.next` build từ đúng mã `bab11f0`; storybook do chính cổng build lại |
+
+### 10.2 Số đo `pwsh -File tools/kiem-tat-ca.ps1 -DayDu` trong container
+
+Lượt cổng chạy trong container `u52-sinh-anh`: bước **1–15 xanh**, bước **16 đỏ**, **exit 1**.
+
+| Bước | Kết quả đo `N190` |
+|---|---|
+| 1 — dọn | xanh |
+| 2 — build | `dotnet build eCommerce.slnx --no-incremental /nodeReuse:false` exit 0, **0 lỗi**, **162,5 s** (9 warning có sẵn, **không** mới) |
+| 3 — unit | **2691/2691** (9,9 s) |
+| 4 — integration | **171/171** (24,3 s) — PostgreSQL Testcontainers thật |
+| 5 — mermaid | **214 khối / 0 lỗi** |
+| 6 — cổng tài liệu WP-52 | **xanh** (07 ghi "Không có tài liệu feature") |
+| 7 — FE typecheck + Vitest | xanh |
+| 8 — lint | xanh |
+| 9 — contrast | xanh |
+| 10 — build-storybook | xanh |
+| 11 — i18n | **1661 = 1661** |
+| 12 — ngân sách bundle | **9/9 < 204 800 B** (xem bảng dưới) |
+| 13 — gen:api | **0 diff** |
+| 14 — bất biến DB | **25/25** |
+| 15 — test-cổng | **63/63** |
+| 16 — p95 DataTable (2 story) | **ĐỎ** — xem §10.3 ⇒ **exit 1** |
+
+- Bundle route (byte, ngưỡng **204 800 B**): `product/item` **183 868** · `inventory/bill` **200 008** ·
+  `order/manage` **185 740** · `customer/list` **184 202** · `pos/bill/list` **188 869** · `promotion` **185 489** ·
+  `notifications/queue` **187 849** · `notifications/batches` **173 213** · `notifications/templates` **185 150**.
+
+### 10.3 Bước 16 đỏ — p95 DataTable (chưa kết luận)
+
+| Story | p95 | median | max | frame |
+|---|---|---|---|---|
+| `patterns-datatable--rows-1000` | **17,10 ms** | 16,70 | 19,70 | 122 |
+| `templates-crud-danhsach--rows-1000` | **18,20 ms** | 16,70 | 24,70 | 121 |
+
+- Ngưỡng **16,7 ms**: cả hai p95 vượt ⇒ cổng **exit 1** và dừng.
+- Theo **`D-410` ①(2)**: số p95 trong **Docker Desktop không có thẩm quyền** (CPU chia sẻ) ⇒ ghi
+  **"chưa kết luận, chờ CI Linux `U52-n1`"**. **Không** đổi ngưỡng `16,7 ms`, **không** bỏ/tắt bước, **không**
+  `continue-on-error` để xanh.
+
+### 10.4 E2E + visual chạy tay sau lượt cổng
+
+Do bước 16 dừng cổng, bước **17 (E2E)** và **18 (visual)** **không chạy trong lượt cổng**; ORCH chạy tay ngay sau
+trên **cùng DB mới reset**, đúng thứ tự tài liệu (**E2E trước visual**):
+
+| Bước | Kết quả đo `N190` |
+|---|---|
+| 17 — E2E `tools/e2e.ps1` | **8/8 passed (1,2 m)** |
+| 18 — visual route `playwright.visual.config.ts` | **92/92 passed (6,8 m)**, **không `--update`** |
+| axe route / matrix | route + matrix `critical = 0`, `soRouteBoQua = 0`; matrix `serious = 20` là **nợ kế thừa** `D-405` ② |
+
+### 10.5 Điều kiện môi trường bắt buộc đã dùng (để tái lập)
+
+Đây là **thích ứng Docker-in-Docker**, **không** nới cổng, **không** bỏ test nào; ghi rõ để lượt sau tái lập đúng:
+
+1. Giải nén mã bằng `git -c core.autocrlf=false -c core.eol=lf archive HEAD` (máy dev có `core.autocrlf=true` ⇒ archive
+   mặc định ra CRLF; CRLF làm `gen:api` báo drift giả và `test-cong-kiem` ca **B2** không khớp). Trước khi build:
+   `dotnet build-server shutdown` + xoá `src/eCommerce.Web/obj|bin` (Razor từng báo **RZ1021 giả** khi cache/CRLF cũ).
+2. `TESTCONTAINERS_RYUK_DISABLED=true` và `TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal` (Ryuk không bind được
+   socket Docker Desktop từ trong container; cổng công bố chỉ tới được qua `host.docker.internal`). Integration vẫn chạy
+   **thật** trên PostgreSQL Testcontainers, **171/171**.
+3. Copy `tools/node_modules` (jsdom, mermaid) vào `/work/tools` — image không có sẵn; thiếu thì bước mermaid
+   `ERR_MODULE_NOT_FOUND`.
+4. `MSBUILDDISABLENODEREUSE=1` + `UseSharedCompilation=false` khi chạy cổng (ổn định build Razor trong container;
+   **không** đổi kết quả kiểm).
+5. Reset trước lượt: drop/create DB `ecommerce_u52_n190` + `DbMigrator` (**144 bảng**) + `redis-cli -n 12 FLUSHDB`.
+
+### 10.6 Kết luận trung thực
+
+- **G6 CHƯA XANH** — chỉ đỏ ở **bước 16 p95** (số container **không thẩm quyền** theo `D-410` ①(2)); bước 1–15 xanh.
+- `U52-4` = **`PH blocked`**; **KHÔNG** fast-forward `tich-hop/ui` (`M3`, `D-410` ⑥(5)).
+- Phép thử **thẩm quyền** là **CI Linux `U52-n1`** (hàng **người**, **2 lượt**): đây mới là số dùng để kết luận
+  bundle + p95 + visual trên `ubuntu-latest`. E2E **8/8** và visual **92/92** là số đo **đạt** trong container.
+
+### 10.7 Đường lùi (xác nhận §6 vẫn đúng, bổ sung)
+
+- **Ảnh**: `git checkout f486072 -- apps/admin-web/e2e/visual/__screenshots__` (trả tập 236 ảnh về mốc trước chuỗi).
+- **Image/container**: `-CheDo Don` dọn container, rồi `docker rmi ecommerce-sinh-anh-linux:u52` (và `u52-build` nếu còn).
+- **DB `ecommerce_u52_n190`**: chỉ chứa fixture, **không** có dữ liệu thật ⇒ drop được.
+- **Trong `N190`: 0 dòng mã sản phẩm · 0 migration · 0 gói · 0 thay đổi `ci.yml` · 0 ảnh baseline đổi.**
+- **Không** đụng DB dev/production, **không** `DROP DATABASE` ngoài DB fixture, **không** `FLUSHALL` toàn cục
+  (chỉ `FLUSHDB` **db12**).
