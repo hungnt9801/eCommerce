@@ -160,6 +160,12 @@ sạch** route (không `--update`) để xác nhận tất định.
   trong ca `#13` của `apps/admin-web/e2e/visual/specs/01-tinh.spec.ts`, sinh lại **đúng một** `13-pos-bill-list.png`
   theo §5.1, trả BR-05 về câu "một hunk"; `git revert` commit `D-409` (test-only) nếu cần. 0 DB · 0 migration.
 - **Commit ảnh**: `git revert` đúng commit ảnh (một commit ảnh-only, không gộp việc khác); không `force-push`.
+- **`ci.yml` (BR-14)**: lùi bằng `git revert` **đúng một** commit áp bản vá `ci.yml` (step `11b`, việc người ở `U52-n1`).
+  Không sửa tay ngược, không `force-push`; `ops` không đụng `.github/workflows/ci.yml` trong WP-52.
+- **Workflow tạm (BR-14)**: **không dùng** — `D-405` ① chọn (a) (container Linux trên máy dev), nên **không có tệp
+  workflow tạm nào** phải gỡ. Nếu sau này dùng cách (b) thì gỡ bằng xoá tệp + **một** commit riêng.
+- **Branch protection**: **không** đổi tên/required check, **không** đổi branch protection, **không** `force-push`.
+  Ba đường lùi trên (ảnh · image/DB · `ci.yml`/workflow tạm) là toàn bộ phạm vi BR-14.
 
 ## 7. Ghi rõ ranh giới việc
 
@@ -180,3 +186,49 @@ sạch** route (không `--update`) để xác nhận tất định.
   (một bộ ảnh, không hậu tố nền tảng), `D-338`/`D-364` (recipe mask hẹp).
 - Công cụ: `tools/sinh-anh-linux.ps1` (các chế độ `ChuanBi`/`Chay`/`CopyRa`/`Don`) · `tools/kiem-tat-ca.ps1 -DayDu`
   (thứ tự E2E trước visual).
+
+## 9. G6 N186 — đo trong container Linux (`D-410`)
+
+> Phiên `N186`, hàng `U52-4` (G6, nhánh `feat/ui-wp52-ci-linux`). **F6 ops**: xác nhận đường lùi BR-14 + ghi số đo
+> G6 trung thực. Bằng chứng: `artifacts/agents/n186-g6/` và `artifacts/agents/n186-e2e-manual.log` (gitignored).
+
+### 9.1 Môi trường cổng đầy đủ từ WP-52 là **Linux** (`D-410`)
+
+- Sau khi bộ ảnh chuẩn chuyển sang Linux (`D-331`/`D-405` ①), `kiem-tat-ca.ps1 -DayDu` chỉ **hợp lệ** trong Linux:
+  container đúng image sinh ảnh (`ecommerce-sinh-anh-linux:u52` / `u52-sinh-anh`, Ubuntu 24.04) **hoặc** CI
+  `ubuntu-latest` ở `U52-n1`.
+- **Windows không còn là cổng đầy đủ**: đo N186 chạy riêng `01-tinh.spec.ts` trên Windows → **19/19 failed**, ca tĩnh
+  `/login` lệch **3318 px (ratio 0.01)** do font/rasterization (không phải dữ liệu); Windows còn **bỏ qua** bước bundle
+  (`D-361` ①(5)) và perf (`D-360` ②/`D-335`) nên là cổng **yếu hơn**. Log: `artifacts/agents/n186-visual-win-probe.log`.
+
+### 9.2 Số đo N186 trong container `u52-sinh-anh`
+
+Môi trường: Ubuntu 24.04, image `ecommerce-sinh-anh-linux:u52`, DB sạch riêng `ecommerce_u52_n186`, Redis db15.
+
+| Bước | Kết quả đo | Nguồn |
+|---|---|---|
+| 1–11 (dọn · build · unit · integration · mermaid · cổng tài liệu · typecheck · lint · contrast · storybook · i18n) | **xanh**: unit **2691**, integration **171**, mermaid **214 khối/0 lỗi**, FE typecheck **0 lỗi**, Vitest **162**, i18n **1661 = 1661** | `g6c-committed-baseline.log` |
+| 12 — ngân sách bundle | **ĐỎ 9/9 route 317–322 KB > 200 KB**; **5 route vượt baseline đăng ký 261–272 KB** (`order/manage`, `customer/list`, `pos/bill/list`, `promotion`, `notifications/queue`) ⇒ **G6 chưa xanh** | `g6c-committed-baseline.log` |
+| 12–15 — với baseline **tạm chỉ trong bản sao container** | **xanh** (bundle + gen:api + bất biến DB + test cổng kiểm) | `fe-bundle-diag.log` |
+| 16 — p95 DataTable (2 story) | **p95 28,20 / 17,90 ms** (median 16,70 / 16,60; ngưỡng 16,7) — container Docker Desktop chia CPU ⇒ **chưa kết luận**, chờ CI Linux `U52-n1` | `fe-perf-datatable.log` |
+| 17 — E2E Playwright (chạy tay) | **8/8 xanh (52,2 s)** | `n186-e2e-manual.log` |
+| 18 — so ảnh 27 route + matrix (chạy tay) | **92/92 passed (6,7 m)**; axe matrix `critical = 0`, `soRouteBoQua = 0` | `visual-linux.log` |
+
+- **Kết luận trung thực:** G6 **chưa xanh** — bước bundle đỏ trên baseline đã commit; p95 **chưa kết luận** (số đo
+  container không thẩm quyền). E2E **8/8** và visual **92/92** là số đo **đạt** trong container.
+
+### 9.3 Không làm gì để "cho xanh"
+
+- **Không** đổi ngưỡng `200 KB` / `16,7 ms` / `maxDiffPixelRatio 0.001`, không bỏ/tắt bước, không `continue-on-error`.
+- **Không** ghi baseline bundle Linux (317–322 KB) vào repo — chỉ là **số đo trong container**; `D-361` ①(6): lệch
+  **> 16 KiB/route** so số Windows đã commit ⇒ **dừng, báo ORCH**, không tự sửa cho xanh.
+- **Không** sửa `.github/workflows/ci.yml` (bản vá step `11b` là việc người ở `U52-n1`).
+
+### 9.4 Trạng thái + câu chuyển người
+
+- `U52-4` = **`PH blocked`**; **không** fast-forward `tich-hop/ui` khi G6 chưa xanh (`M3`/`D-410` ⑥(5)).
+- Câu chuyển người: **(a)** hướng xử lý bundle sau khi có số CI Linux; **(b)** xác nhận `D-410`; **(c)** chạy
+  `U52-n1` để lấy số thẩm quyền (bundle + p95 + visual trên `ubuntu-latest`).
+- **Đường lùi phần này**: `git revert` dòng `D-410`; chạy lại G6 trên Windows sau khi khôi phục bộ ảnh Windows
+  (`git checkout f486072 -- apps/admin-web/e2e/visual/__screenshots__`) hoặc trên CI Linux. **0** dòng mã · **0** DB ·
+  **0** migration.
