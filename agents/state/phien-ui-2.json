@@ -5,9 +5,9 @@
   "skill": "chay-phien-code",
   "nhanhTichHop": "tich-hop/ui",
   "nhanhGoc": "tich-hop/gd3",
-  "refs": "D-404, D-407",
+  "refs": "D-404, D-407, D-411",
   "ghiChu": "Chuỗi ui-2 (D-404): tiếp nối ui-1 đã đóng 03/12/2026; WP-52 cắt từ đỉnh tich-hop/ui; hàng loai=ui theo .claude/skills/ui-pipeline; dong-wp FF tich-hop/ui; merge main = PR xếp chồng theo WP do người mở và merge.",
-  "capNhat": "2026-12-04T12:42:17+07:00",
+  "capNhat": "2026-12-04T20:15:00+07:00",
   "rows": [
     {
       "id": "U52-1",
@@ -77,6 +77,66 @@
       "xongLuc": "2026-12-04T11:43:10+07:00"
     },
     {
+      "id": "U52-b1",
+      "dot": "WP-52",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "Phân tích nợ ngân sách bundle (`D-411`, `D-361`): 9/9 route danh sách 317–322 KB > 200 KB. Dùng **số CI Linux** của PR thử (`D-411` ②) + bundle analyzer (decider ghi `D-xx` nếu thêm devDependency) chỉ ra module nào nạp vào trang danh sách mà không dùng (dự kiến: form kit RHF/Zod, overlay/DatePicker/Combobox, TanStack virtual, primitive nạp nguyên khối qua `index.ts`); đặc tả cách tách (`next/dynamic`, import đường dẫn con, `sideEffects`) + số KB dự kiến giảm từng route, viết vào docs/ui/12-bundle.md; docrev DOC-OK",
+      "vai": "arch · ux · docrev · decider",
+      "dependsOn": [
+        "U52-3"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/ui-wp52-ci-linux",
+      "buoc": "U1 thiết kế",
+      "evidence": null,
+      "ghiChu": "D-411",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "U52-b2",
+      "dot": "WP-52",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "ds · fe dựng theo `U52-b1`: tách code để mọi route danh sách < 200 KB gzip, **không** đổi giao diện/hành vi (0 lệch so ảnh Linux), giữ `data-testid`/URL; nếu p95 DataTable trên CI đỏ thì sửa cùng hàng này; test + axe",
+      "vai": "ds · fe",
+      "dependsOn": [
+        "U52-b1"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/ui-wp52-ci-linux",
+      "buoc": "U2 dựng",
+      "evidence": null,
+      "ghiChu": "D-411",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "U52-b3",
+      "dot": "WP-52",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "qa · rev: đo `kiem-ngan-sach-bundle.ps1` **trong container Linux** (9/9 route < 200 KB), so ảnh route + story Linux 0 lệch, E2E 8/8, review PASS P1=0; vẫn > 200 KB ⇒ `PH blocked` + câu ngoại lệ cho người (`D-411` ④)",
+      "vai": "qa · rev",
+      "dependsOn": [
+        "U52-b2"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/ui-wp52-ci-linux",
+      "buoc": "U3 kiểm",
+      "evidence": null,
+      "ghiChu": "D-411",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
       "id": "U52-4",
       "dot": "WP-52",
       "loai": "dong-wp",
@@ -84,16 +144,16 @@
       "noiDung": "F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu`; docs/ops/UI-52-deploy.md có đường lùi (khôi phục bộ ảnh Windows); `07` §13 một dòng ⇒ đẩy fast-forward vào `tich-hop/ui`",
       "vai": "ops · ORCH",
       "dependsOn": [
-        "U52-3"
+        "U52-b3"
       ],
-      "status": "bi-chan",
+      "status": "chua",
       "phien": [
         "N186"
       ],
       "nhanh": "feat/ui-wp52-ci-linux",
       "buoc": "F6–G6",
       "evidence": null,
-      "ghiChu": "G6 -DayDu chua xanh: Windows visual 19/19 do (D-410); container Linux buoc 12 bundle do 9/9 route 317-322 KB > 200 KB; buoc 16 p95 28.20/17.90 > 16.7 chua ket luan (cho CI Linux); khong FF tich-hop/ui; cho nguoi: huong xu ly bundle, xac nhan D-410, chay U52-n1",
+      "ghiChu": "Mở lại sau U52-b3 (D-411); G6 chạy trong Linux (D-410)",
       "handover": null,
       "batDau": "2026-12-04T11:44:19+07:00",
       "xongLuc": null
