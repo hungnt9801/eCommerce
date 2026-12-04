@@ -64,7 +64,7 @@
 ## 7. Trạng thái nhánh
 
 - Nhánh `feat/ui-wp52-ci-linux`; đỉnh trước phiên `bab11f0`.
-- Commit của phiên: **(a)** `docs(ui): N190 - WP-52 U52-4 deploy G6 Linux + handover` (deploy §10 + handover + `07` §13 + state). **Chưa** đưa vào `tich-hop/ui` (G6 chưa xanh — `D-410` ⑥(5)); **chưa** có PR (PR gộp mở ở `U52-n2` theo `D-407`).
+- Commit của phiên: **(a)** `966a35a` — `docs(ui): N190 - WP-52 U52-4 G6 Linux do p95 + handover` (deploy §10 + handover + `07` §13 + state). **Chưa** đưa vào `tich-hop/ui` (G6 chưa xanh — `D-410` ⑥(5)); **chưa** có PR (PR gộp mở ở `U52-n2` theo `D-407`).
 - **Đã push** nhánh WP sau commit (nếu push lỗi, ghi ở câu trả lời cuối).
 
 **Hàng rào agent**
