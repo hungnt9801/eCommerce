@@ -7,7 +7,7 @@
   "nhanhGoc": "tich-hop/gd3",
   "refs": "D-404, D-407",
   "ghiChu": "Chuỗi ui-2 (D-404): tiếp nối ui-1 đã đóng 03/12/2026; WP-52 cắt từ đỉnh tich-hop/ui; hàng loai=ui theo .claude/skills/ui-pipeline; dong-wp FF tich-hop/ui; merge main = PR xếp chồng theo WP do người mở và merge.",
-  "capNhat": "2026-12-04T07:30:00+07:00",
+  "capNhat": "2026-12-04T09:20:37+07:00",
   "rows": [
     {
       "id": "U52-1",
@@ -40,16 +40,17 @@
       "dependsOn": [
         "U52-1"
       ],
-      "status": "bi-chan",
+      "status": "do-dang",
       "phien": [
-        "N182"
+        "N182",
+        "N183"
       ],
       "nhanh": "feat/ui-wp52-ci-linux",
       "buoc": "U2 dựng",
       "evidence": null,
-      "ghiChu": "Moi truong Docker khong dung duoc image Linux: BuildKit treo giai nen .NET SDK (2 lan, IO=0), Resource Saver pause container, docker commit treo 2 lan, host free 0.6GB, OOM-kill container du an khac. Can nguoi xu ly tai nguyen Docker roi mo lai U52-2 tu handover-n182 §2.",
-      "handover": null,
-      "batDau": "2026-12-03T21:01:33+07:00",
+      "ghiChu": "Sinh anh xong (163/236 doi byte, story 386/386); 2 luot kiem sach chua dat: bo visual khong tat dinh tren DB sach (#5 da D-408; #13 lech 12px/1619px do khoi loc; can quyet huong tat dinh hoa)",
+      "handover": "docs/nhanh/handover-n183.md",
+      "batDau": "2026-12-04T07:17:03+07:00",
       "xongLuc": null
     },
     {

@@ -136,17 +136,20 @@ function Get-TrangThaiContainer {
 
 switch ($CheDo) {
     'Dung' {
-        Invoke-Docker build -t $Image -f $Dockerfile (Split-Path $Dockerfile)
+        # Invoke-Docker la advanced function (co ValueFromRemainingArguments) nen PowerShell tu them common
+        # parameter; co ngan trung tien to common parameter bi nuot (vi du `-d` -> `-Debug`, `-v` -> `-Verbose`)
+        # va mat khoi lenh docker. Vay trong moi lenh Invoke-Docker luon dung co dai (--tag/--file/--detach/...).
+        Invoke-Docker build --tag $Image --file $Dockerfile (Split-Path $Dockerfile)
     }
 
     'ChuanBi' {
         # 1) image
         $co = (& docker images --format '{{.Repository}}:{{.Tag}}' | Where-Object { $_ -eq $Image })
-        if (-not $co) { Invoke-Docker build -t $Image -f $Dockerfile (Split-Path $Dockerfile) }
+        if (-not $co) { Invoke-Docker build --tag $Image --file $Dockerfile (Split-Path $Dockerfile) }
 
         # 2) DB sach rieng
-        Invoke-Docker exec $PgContainer psql -U $PgUser -d postgres -c "DROP DATABASE IF EXISTS $Database"
-        Invoke-Docker exec $PgContainer psql -U $PgUser -d postgres -c "CREATE DATABASE $Database"
+        Invoke-Docker exec $PgContainer psql --username $PgUser --dbname postgres -c "DROP DATABASE IF EXISTS $Database"
+        Invoke-Docker exec $PgContainer psql --username $PgUser --dbname postgres -c "CREATE DATABASE $Database"
 
         # 3) container moi
         & docker rm -f $Container 2>$null | Out-Null
@@ -162,9 +165,9 @@ switch ($CheDo) {
             "E2E_BUSINESS=230222"
             "ASPNETCORE_ENVIRONMENT=Development"
         ) | Set-Content -Path $envFile -Encoding utf8NoBOM
-        Invoke-Docker run -d --name $Container `
+        Invoke-Docker run --detach --name $Container `
             --add-host host.docker.internal:host-gateway `
-            -v /var/run/docker.sock:/var/run/docker.sock `
+            --volume /var/run/docker.sock:/var/run/docker.sock `
             --env-file $envFile `
             $Image
 
@@ -178,8 +181,8 @@ switch ($CheDo) {
         if ($LASTEXITCODE -ne 0) { throw 'git archive loi' }
         Invoke-Docker cp $tar "${Container}:/tmp/src.tar"
         Invoke-Docker exec $Container tar -xf /tmp/src.tar -C /work
-        Invoke-Docker exec $Container rm -f /tmp/src.tar
-        Invoke-Docker exec $Container mkdir -p /work/.logs
+        Invoke-Docker exec $Container rm --force /tmp/src.tar
+        Invoke-Docker exec $Container mkdir --parents /work/.logs
         Invoke-Docker cp $RunSh "${Container}:/work/run.sh"
         Invoke-Docker exec $Container chmod +x /work/run.sh
         Write-Output "OK: chuan bi xong (image=$Image, container=$Container, db=$Database)"
@@ -188,7 +191,7 @@ switch ($CheDo) {
     'Chay' {
         if (-not $Phase) { throw 'Can -Phase (env|prepare|sinh|kiem-route|kiem-story|list)' }
         $inner = "bash /work/run.sh $Phase > /work/.logs/$Phase.log 2>&1; echo `$? > /work/.logs/$Phase.exit"
-        Invoke-Docker exec -d $Container bash -lc $inner
+        Invoke-Docker exec --detach $Container bash -lc $inner
         Write-Output "OK: da chay phase '$Phase' (detached). Poll: -CheDo TrangThai -Phase $Phase"
     }
 

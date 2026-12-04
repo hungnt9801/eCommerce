@@ -79,7 +79,9 @@
 - **BR-05** — **Không bỏ ca, không nới ngưỡng**: số ca config visual = **92** (đo `N179`: 27 route + 27 axe + i18n/hẹp/
   br17/pos + 2 ca matrix 108 lượt), số ca story = số `--list` ghi ở U52-2 (tham chiếu **386** ở `UI-50`), không thêm
   `test.skip`/`fixme`; `maxDiffPixelRatio` vẫn `0.001`.
-  **Kiểm:** `playwright test --list` trước/sau khớp; `git diff` trên `specs/**`, `specs-story/**` rỗng.
+  **Kiểm:** `playwright test --list` trước/sau khớp (**92** ca, không đổi); `git diff f486072 -- apps/admin-web/e2e/visual/specs/**`
+  = **rỗng TRỪ đúng một hunk** ở `specs/01-tinh.spec.ts` ca `#5` thêm `mask: (page) => [page.locator("main table thead")]`
+  (`D-408`); `specs-story/**` vẫn rỗng; **hunk thứ hai** hoặc ca khác trong `specs/**` ⇒ **đỏ**.
 - **BR-06** — `--update-snapshots` **chỉ dùng đúng một lượt sinh ảnh Linux** của U52-2, giới hạn thư mục
   `__screenshots__`; mọi lượt kiểm sau (2 lượt sạch U52-3 + CI) **không** `--update`. **Kiểm:** lệnh trong log có/không
   `--update-snapshots`; lần sinh ghi rõ run id; lần kiểm không có cờ này.
@@ -239,7 +241,10 @@ renderer Linux, không do thiết kế).
 - **Không `--update` ở lượt kiểm**: sau khi sinh, chạy lại **2 lượt sạch** không `--update`; `git status` ảnh rỗng.
 - **Giữ nguyên phép đo** §6.3. Không thêm `--workers`, không đổi viewport/dsf/locale/tz.
 - **Không sửa test/spec** để ảnh khớp; nếu ảnh lệch do dữ liệu, áp recipe mask **hẹp** đã có (`D-337`/`D-338`/`D-364`/
-  `D-385`/`D-386`/`D-403`) **chỉ khi** có `D-xx`/phạm vi; ngoài ra ⇒ đỏ, dừng.
+  `D-385`/`D-386`/`D-403`/`D-408`) **chỉ khi** có `D-xx`/phạm vi; ngoài ra ⇒ đỏ, dừng. Riêng `D-408`: **ca `#5`
+  (`product/inventory`)** thêm mask `main table thead` trong `specs/01-tinh.spec.ts` — lượt sinh 92/92, nhưng lượt kiểm
+  sạch trên DB chuẩn 91/92: ca `#5` lệch **2445 px (ratio 0.01 = 0,19%)** > `0.001` do `thead` dịch khi bảng auto-layout
+  co theo `tbody` chứa `runId` mới mỗi lượt (`maskChung` chỉ che `tbody`); gỡ mask khi có DB tất định (`U42-4`/`U51-n`).
 
 #### 3.1.2 Phương án (a) — container Linux ghim đúng bản Playwright — **ĐÃ CHỌN (`D-405` ①)**
 
@@ -637,7 +642,7 @@ liệu/thời gian ⇒ **dừng**, tìm mask hẹp (chỉ khi có `D-xx`), khôn
 - `git status` có tệp ngoài **C(n)** (nhánh đích: 236) — hoặc tệp mới, hoặc `.png` lạ ⇒ **đỏ**: dừng, không commit ảnh
   đó, báo ORCH kèm `git status`, ảnh expected/actual và tên ca.
 - Ảnh lệch do **dữ liệu** (ngày, số đếm, `runId`) ⇒ áp recipe mask **hẹp** đã có (`D-337`/`D-338`/`D-364`/`D-385`/`D-386`/
-  `D-403`) **test-only**, ghi testplan; không mask toàn cục, không đổi ngưỡng.
+  `D-403`/`D-408`) **test-only**, ghi testplan; không mask toàn cục, không đổi ngưỡng.
 - Ảnh lệch do **giao diện thật** ⇒ đặc tả WP phải có ảnh đó trong danh sách + `D-xx`; ngoài ra **đỏ**.
 - Không bao giờ “sửa” bằng `--update` toàn bộ hoặc `test.skip`.
 
