@@ -16,7 +16,26 @@ export type DonSeed = { id: string; number: string };
 
 export function gieoDonHang(sku: string, runId: string, soLuong = 1, donGia = 15000): DonSeed {
   const id = crypto.randomUUID();
-  const number = `E2E-DH-${runId}`;
+
+  // 🔑 **Hậu tố DUY NHẤT mỗi lần gọi.** Playwright retry gọi lại hàm này trong **cùng lượt** với cùng
+  // `runId`, nhưng test cần một **đơn MỚI** (trạng thái `Mới`, lịch sử `totalCount = 1`) — không dùng lại đơn
+  // đã chuyển trạng thái. Nếu chỉ dùng `runId`, lần retry vi phạm **HAI** unique index của `OrdOrders`:
+  //   • `IX_OrdOrders_TenantId_Number` (`TenantId, Number`)
+  //   • `IX_OrdOrders_TenantId_CheckoutIdempotencyKey` (`TenantId, CheckoutIdempotencyKey`, filter `IS NOT NULL`)
+  // (`modules/Sales/eCommerce.Sales.EntityFrameworkCore/SalesDbContextModelCreatingExtensions.cs:28-31,40`).
+  // Hậu tố dùng chung cho **cả** `Number` và `CheckoutIdempotencyKey` vì hai khoá phải duy nhất cùng lúc.
+  // `Number` ≤ 64 ký tự và chỉ chữ/số/gạch (test dùng `new RegExp(don.number)`);
+  // `CheckoutIdempotencyKey` ≤ 128 ký tự.
+  const duyNhat = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
+  const number = `E2E-DH-${runId}-${duyNhat}`;
+  const checkoutIdempotencyKey = `e2e-${runId}-${duyNhat}`;
+
+  if (number.length > 64 || checkoutIdempotencyKey.length > 128) {
+    throw new Error(
+      `Seed đơn hàng: khoá vượt độ dài cột (Number ${number.length}/64, ` +
+        `CheckoutIdempotencyKey ${checkoutIdempotencyKey.length}/128).`,
+    );
+  }
 
   // ⚠️ `OrdOrderLines` là `FullAuditedEntity` — **KHÔNG** có `ExtraProperties`/`ConcurrencyStamp`
   // (khác `OrdOrders`). Thêm hai cột đó ⇒ insert đỏ và đơn không có dòng (`Order:0011`).
@@ -28,7 +47,7 @@ insert into "OrdOrders" ("Id","TenantId","Number","ChannelCode","CustomerId","St
  "Source","Type","WarehouseId","CodAmount","WeightGram")
 values
  ('${id}',null,'${number}','web',null,0,0,'VND',${donGia * soLuong},0,0,0,${donGia * soLuong},
-  'E2E WP-09 (seed SQL — xem handover-n10 §2)','{}','e2e-${runId}',now(),false,'e2e-${runId}',0,0,0,false,0,1,0,0,0,1,1,null,null,null);
+  'E2E WP-09 (seed SQL — xem handover-n10 §2)','{}','${checkoutIdempotencyKey}',now(),false,'${checkoutIdempotencyKey}',0,0,0,false,0,1,0,0,0,1,1,null,null,null);
 
 insert into "OrdOrderLines" ("Id","TenantId","OrderId","Sku","Quantity","UnitPrice","DiscountAmount","TaxAmount",
  "ReturnedQuantity","CreationTime","IsDeleted")

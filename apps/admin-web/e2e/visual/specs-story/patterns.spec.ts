@@ -556,7 +556,7 @@ for (const width of [1280, 1440] as const) {
   });
 }
 
-// ─────────────── ③d BR-08 perf 60 fps — rAF trên Playwright Chromium headless (D-360 ②) ───────────────
+// ─────────────── ③d BR-08 perf 60 fps — rAF trên Playwright Chromium headless (D-414) ───────────────
 type PerfKq = {
   id: string;
   browser: string;
@@ -574,10 +574,14 @@ type PerfKq = {
 };
 
 const perfResults: PerfKq[] = [];
+// D-414 (người chốt 05/12/2026): BR-08 đổi sang **median ≤ 16,7 ms VÀ max ≤ 25 ms**.
+// p95 vẫn đo/in để theo dõi nhưng **không chặn** (p95 vượt 16,7 ms do lượng tử nhịp màn hình).
+const NGUONG_MEDIAN_MS = 16.7;
+const NGUONG_MAX_MS = 25;
 const NGUONG_P95_MS = 16.7;
 
 for (const id of VIRTUAL_IDS) {
-  test(`perf · 60fps rAF ≥2s · ${id} (BR-08/D-360)`, async ({ page, browser }) => {
+  test(`perf · 60fps rAF ≥2s · ${id} (BR-08/D-414)`, async ({ page, browser }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await moStory(page, id, "light", "comfortable", storyById(id).goc);
 
@@ -634,7 +638,7 @@ for (const id of VIRTUAL_IDS) {
     expect(kq.frames, "BR-08: phải đo được frame sau warm-up").toBeGreaterThan(30);
     expect(kq.durationMs, "BR-08: cửa sổ đo ≥ 2000 ms").toBeGreaterThanOrEqual(2000);
 
-    const pass = kq.p95 <= NGUONG_P95_MS;
+    const pass = kq.median <= NGUONG_MEDIAN_MS && kq.max <= NGUONG_MAX_MS;
     perfResults.push({
       id,
       browser: browser.browserType().name(),
@@ -821,13 +825,15 @@ test.afterAll(() => {
     console.log(`[pixel-patterns] ghi ${TEP_PIXEL} · ${JSON.stringify(doPixel)}`);
   }
 
-  // perf BR-08 (p95 ≤ 16,7 ms — D-360 ②).
+  // perf BR-08 (median ≤ 16,7 ms VÀ max ≤ 25 ms — D-414; p95 chỉ theo dõi, không chặn).
   if (perfResults.length > 0) {
     const baoCaoPerf = {
       taoLuc: new Date().toISOString(),
-      nguongP95Ms: NGUONG_P95_MS,
+      nguongMedianMs: NGUONG_MEDIAN_MS,
+      nguongMaxMs: NGUONG_MAX_MS,
+      nguongP95Ms: NGUONG_P95_MS, // theo dõi, không quyết định (D-414)
       phamVi:
-        "Playwright Chromium headless, viewport 1440×900 (config story), cuộn `.ui-datatable__scroll` liên tục ≥ 2 s sau warm-up 30 frame (D-360 ②)",
+        "Playwright Chromium headless, viewport 1440×900 (config story), cuộn `.ui-datatable__scroll` liên tục ≥ 2 s sau warm-up 30 frame (D-414; tiêu chí median/max, p95 theo dõi)",
       stories: perfResults,
       tatCaDat: perfResults.every((r) => r.pass),
     };
