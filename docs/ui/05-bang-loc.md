@@ -134,7 +134,8 @@ Mỗi BR kiểm được bằng **lệnh chạy** hoặc **một thao tác cụ 
 - **BR-08 (Virtual ≥ 200).** Bật ảo hoá khi `rows.length >= virtualThreshold` (mặc định **200**, đề xuất — §8 Q2) **hoặc** khi
   caller bật `virtual`; `rowHeight` đọc `--row-h`. Giữ `<table>` thật: `aria-rowcount` = số dòng + header, `aria-rowindex`
   1-based trên mỗi dòng render; dòng đệm là `<tr aria-hidden="true">`. Header sticky vẫn dính. 1000 dòng cuộn **60 fps**
-  (đo Playwright `requestAnimationFrame` ở `U45-3`; ngưỡng: p95 frame ≤ 16,7 ms). Chọn/sort/ẩn cột hoạt động trên dòng ảo.
+  (đo Playwright `requestAnimationFrame` ở `U45-3`; ngưỡng `D-414`: **median** frame ≤ 16,7 ms **và** **max** ≤ 25 ms — p95 vẫn in
+  để theo dõi nhưng **không** chặn). Chọn/sort/ẩn cột hoạt động trên dòng ảo.
   Kiểm: story `1000Rows`; Playwright đo; `axe` 0.
 - **BR-09 (Ba trạng thái, rỗng ≠ lỗi).** `loading`: skeleton 5 dòng (mặc định) + `aria-busy="true"` trên container +
   `role="status"` đọc `labels.loading`; skeleton `aria-hidden`. `empty` (0 dòng, không lọc) khác `emptyFiltered` (0 dòng do lọc —

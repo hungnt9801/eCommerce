@@ -9,6 +9,8 @@
 - **Nhánh:** `feat/ui-wp52-ci-linux` · **Phiên:** `N185` (§1–§5, hàng `U52-3`) + **`N189` (§6, hàng `U52-b3`)** · **hàng:** `U52-3` (`loai=ui`, chuỗi `ui-2`,
   `docs/agents/bang-phien-ui-2.md`) gồm `qa` (tệp này) · `a11y` (`docs/reviews/UI-52-a11y.md` — **VERDICT: PASS · P1=0**)
   · `rev` (báo cáo `UI-52-review.md`, cùng hàng `U52-3` — chưa có ở thời điểm QA viết tệp này).
+- **Phiên `N191` (§7, hàng `U52-b4`):** `D-414` đổi `BR-08` perf sang **median ≤ 16,7 ms VÀ max ≤ 25 ms** (p95 theo dõi,
+  không chặn) + E2E ⑥ + seed E2E chạy lại được. QA chỉ sửa harness perf + seed; `fe` vá `OrderActions.tsx`.
 - **Quyết định áp:** `D-405` ① (sinh 236 ảnh bằng container Linux ghim `playwright 1.64.1`; lần CI Linux đầu ở `U52-n1`
   là phép thử chấp nhận) · `D-405` ② (CI kiểm toàn bộ config visual; **207 ảnh story là cổng tay có bằng chứng**,
   không phải required check) · `D-406` ① (đọc `axe-matrix-summary.json` đúng trường `tong.tongDem`) · `D-407`
@@ -265,6 +267,10 @@ node tools/check-mermaid.mjs .               # Tổng: 214 khối mermaid · l�
     **không** đụng ảnh route/CI, **không** đổi `maxDiffPixelRatio`/ngưỡng (xem §6.3/§6.4 mục 5).
 - **Số negative control:** WP-52 **không** có nhóm luật tiền/tồn/trạng thái/quyền/idempotency (0 domain/app-service/endpoint);
   2 ca hiện có phủ hai nhóm **phép đo ảnh** (NC-UI52-1: viewport; NC-UI52-2: thứ tự CSS/DOM). Không dựng ca giả để đủ số.
+- **NC-UI52-3 (N191, hàng `U52-b4`) — tiêu chí perf `D-414`:** bộ ca `P1–P7` của `tools/test-cong-kiem.ps1` (nhóm
+  `kiem-hieu-nang-datatable.ps1`) là **negative control** cho chính cổng `BR-08` perf: max 26,0 ms ⇒ **exit 1** (P2),
+  median 16,8 ms ⇒ **exit 1** (P3), `tatCaDat=false` ⇒ **exit 1** (P5); median/max đạt ⇒ **exit 0** (P1/P4/P6); thiếu tệp
+  ⇒ **exit 2** (P7). Lệnh thật: `pwsh -NoProfile -File tools/test-cong-kiem.ps1 -ChiKiemMoc` → P1–P7 PASS 7/7; chi tiết §7.2.
 
 ## 5. Quyết định áp (đã ghim — testplan chỉ chứng minh, không mở lại)
 
@@ -424,6 +430,96 @@ thiếu tên chunk từng route + run id CI). Không BR nào bỏ trống.
    `preserveAspectRatio`) ⇒ `n189d-module-trace.json` mới: `ok=true`, **24 tệp First Load**, mọi route `hits={}`,
    `chunkTraceCounts={"cmdk-":1}`; `n189d-dead-primitive.txt` = `DEAD_PRIMITIVES_ZERO` (BR-06). Không còn bullet `ok:false` cũ.
 9. **Giới hạn vai:** QA không sửa mã/test/spec/ngưỡng; không chạy lại Playwright/axe/dotnet nặng; `rev`/`a11y` giữ verdict riêng.
+
+## 7. Hàng `U52-b4` (N191, 05/12/2026) — `D-414`: perf median/max, E2E ⑥, seed chạy lại được
+
+> **Phạm vi:** chỉ harness/đo (`apps/admin-web/e2e/visual/specs-story/patterns.spec.ts` phần perf) và seed E2E
+> (`apps/admin-web/e2e/support/don-hang.ts`). **Không** đổi tệp ảnh/visual nào, **không** nới hạn chờ/ngưỡng nào khác.
+> **Mã trùng:** `BR-08` ở đây là **perf DataTable của `docs/ui/05-bang-loc.md`** (sửa bởi `D-414`), **khác** `BR-08`
+> "danh sách ảnh" của `docs/ui/11-ci-linux.md` §1 — cùng số, khác đặc tả, ghi rõ để không lẫn khi đối chiếu.
+
+### 7.1 `BR-08` perf — tiêu chí `D-414`
+
+**Căn cứ (người chốt `D-414` ①):** CI Linux `ubuntu-latest` run **`47436595759`** (PR #24, bước 16 `-DayDu`):
+
+| Story | p95 | median | max |
+|---|---:|---:|---:|
+| `patterns-datatable--rows-1000` | 17,20 ms | **16,70 ms** | **22,70 ms** |
+| `templates-crud-danhsach--rows-1000` | 18,70 ms | **16,60 ms** | **21,20 ms** |
+
+- **Tiêu chí mới:** mỗi story **median ≤ 16,7 ms** **VÀ** **max ≤ 25 ms** (không khung nào trễ quá 1,5 khung 60 fps).
+  p95 **vẫn in** để theo dõi nhưng **không chặn**; khung > 25 ms = giật thật ⇒ vẫn đỏ. Số khung tối thiểu, kịch bản
+  cuộn, 1000 dòng, viewport giữ nguyên.
+- **Harness đã sửa (`patterns.spec.ts`, QA):**
+  - `pass = kq.median <= 16.7 && kq.max <= 25` (thay `pass = kq.p95 <= 16.7`).
+  - Báo cáo `perf-story-patterns-summary.json` giữ `p95`, thêm `nguongMedianMs: 16.7`, `nguongMaxMs: 25`, vẫn giữ
+    `nguongP95Ms` (theo dõi); `tatCaDat = perfResults.every(r => r.pass)`.
+  - Log `[perf]` in `median`/`max`/`p95` + `pass`. Giữ warm-up 30 frame, cửa sổ ≥ 2000 ms, `frames > 30`, viewport
+    1440×900, `VIRTUAL_IDS` 2 story — **không** nới/bỏ ca. Đổi tiêu đề/comment perf `D-360` → `D-414`.
+- **Khớp bước 16:** `tools/kiem-hieu-nang-datatable.ps1` (`D-414`, `ops`) đọc đúng tệp trên, tự đánh giá median/max
+  từng story và vẫn đòi `tatCaDat === true`; harness giờ sinh đúng cờ đó nên hai đầu không còn lệch.
+- **Số Linux thẩm quyền cho run N191:** **ORCH điền** (QA không chạy Playwright/CI).
+
+### 7.2 Negative control cho tiêu chí perf — `P1–P7` (đỏ → xanh)
+
+`ops` thêm nhóm `P1–P7` trong `tools/test-cong-kiem.ps1` (mục "NHOM 1c-3") dùng `-ChiDocBaoCao` để kiểm **logic**
+cổng bằng JSON tất định, chạy được cả Windows. **QA đã chạy thật:**
+
+```bash
+pwsh -NoProfile -File tools/test-cong-kiem.ps1 -ChiKiemMoc
+# nhóm "kiem-hieu-nang-datatable.ps1 - BR-08 median <= 16,7 + max <= 25 (D-414)": P1–P7 PASS 7/7
+# tổng script 63/64 — ca Y1 đỏ do môi trường Windows (đã ghi §4 mục 4), KHÔNG liên quan D-414
+```
+
+| Ca | Kịch bản | Exit khẳng định (đã chạy) |
+|---|---|---:|
+| P1 | median 16,6/16,7 · max 24,9/25,0 | **exit 0** (xanh) |
+| P2 | một story max 26,0 (dù `tatCaDat=true`) | **exit 1** (đỏ) |
+| P3 | một story median 16,8 | **exit 1** (đỏ) |
+| P4 | p95 18,7 nhưng median/max đạt | **exit 0** (p95 không còn chặn) |
+| P5 | `tatCaDat=false` dù mọi story đạt | **exit 1** (fail-closed) |
+| P6 | `-NguongMaxMs 30` ⇒ story max 26,0 đạt | **exit 0** (ngưỡng tham số hoá thật) |
+| P7 | `-ChiDocBaoCao` thiếu tệp | **exit 2** (lỗi cấu hình, khác exit 1) |
+
+- **Đỏ → xanh:** P2/P3/P5 (đỏ, exit 1) chứng minh cổng **bắt được** median/max vượt và mất nhất quán; P1/P4/P6 (xanh,
+  exit 0) chứng minh cổng **không luôn đỏ** và p95 đã ngừng chặn. P7 tách lỗi cấu hình (exit 2) khỏi "không đạt" (exit 1).
+- **Không nới ngưỡng:** 16,7 / 25 ms là hợp đồng `D-414`; P6 chỉ chứng minh tham số hoạt động, mặc định vẫn 25.
+
+### 7.3 E2E ⑥ `06-doi-trang-thai-don` — nguyên nhân gốc + seed chạy lại được
+
+Hai lỗi **tách biệt** (đừng gộp):
+
+1. **Sản phẩm — `router.refresh()` đôi khi không commit** (React issue **37805**, transition không commit). Toast
+   "Đã chuyển sang ..." hiện nhưng nhãn "Chờ/Đang xác nhận" không cập nhật trong 15 s; `net::ERR_ABORTED` trong log
+   là **red herring** (request bị huỷ do điều hướng, không phải lỗi mạng). Trace CI: `artifacts/ci/47436595759/...`.
+   Workaround ở `OrderActions.tsx` (**`fe`** vá, QA **không** sửa tệp đó): 2 tick 1 s/2,5 s để buộc commit trước khi assert.
+2. **Seed — retry gọi lại cùng `runId`** ⇒ `number = E2E-DH-${runId}` và `CheckoutIdempotencyKey = e2e-${runId}` trùng,
+   vi phạm **hai** unique index (`TenantId, Number`) và (`TenantId, CheckoutIdempotencyKey`, filter `IS NOT NULL`)
+   tại `modules/Sales/eCommerce.Sales.EntityFrameworkCore/SalesDbContextModelCreatingExtensions.cs:28-31,40`.
+   - **Sửa (`e2e/support/don-hang.ts`):** hậu tố duy nhất mỗi lần gọi `${Date.now()}-${crypto.randomUUID().slice(0,8)}`,
+     dùng cho **cả** `Number` và `CheckoutIdempotencyKey`; giữ tiền tố `E2E-DH-`; `Number` ≤ 64 ký tự và chỉ chữ/số/gạch
+     (test dùng `new RegExp(don.number)`); `CheckoutIdempotencyKey` ≤ 128; có guard độ dài.
+   - **Không** `ON CONFLICT DO UPDATE` — retry phải tạo **đơn MỚI** (test cần trạng thái `Mới` và lịch sử `totalCount = 1`);
+     không đổi dòng đơn/tiền/trạng thái.
+3. **Không nới:** giữ hạn chờ 15 s, không bỏ ca, không `test.skip`/`fixme`, không đổi dữ liệu khẳng định.
+
+**Bằng chứng Linux (ORCH điền số — QA không chạy Playwright nặng):**
+
+- E2E: **8/8 × 2 lượt** exit 0 — ORCH điền số/log run.
+- Visual route: **92/92** exit 0 — ORCH điền số/log run.
+
+### 7.4 Cổng nhẹ QA đã chạy thật (N191)
+
+```bash
+pnpm --filter @ecommerce/admin-web lint        # exit 0 · 0 error · 1 warning có sẵn (08-xuat-csv.spec.ts)
+pnpm --filter @ecommerce/admin-web typecheck   # exit 0
+pnpm --filter @ecommerce/admin-web test        # exit 0 · 10 tệp · 162 ca passed
+pwsh -NoProfile -File tools/test-cong-kiem.ps1 -ChiKiemMoc  # P1–P7 PASS 7/7 (tổng 63/64; Y1 đỏ môi trường)
+git diff --exit-code packages/api-client/src/schema.d.ts     # exit 0 (không đổi DTO)
+```
+
+- **Không thêm/bớt ca Vitest:** 10 tệp / 162 ca — harness perf là E2E nên không vào Vitest; con số không đổi.
+- **Không đổi ảnh:** `git status --porcelain -- apps/admin-web/e2e/visual/__screenshots__/` rỗng.
 
 ## Checker
 

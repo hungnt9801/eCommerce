@@ -140,8 +140,10 @@
   DB, `schema.d.ts`; E2E 8/8 xanh. **Kiểm:** 2 lượt sạch `-DayDu` Linux + `git status` ảnh **rỗng sau** commit ảnh story;
   `git diff --exit-code packages/api-client/src/schema.d.ts`; `git diff apps/admin-web/e2e` chỉ còn PNG story trong danh sách;
   đếm `data-testid` trước/sau không giảm.
-- **BR-10** — **p95 DataTable không hồi quy**: ngưỡng giữ **16,7 ms**; nếu CI Linux đỏ ở bước perf thì sửa trong `U52-b2`
-  (`D-411` ④), **không** đổi ngưỡng/bỏ bước. **Kiểm:** log perf CI Linux ghi p95 2 lượt ≤ 16,7 ms; số trung thực ghi vào testplan
+- **BR-10** — **Hiệu năng DataTable không hồi quy (tiêu chí `D-414`)**: ngưỡng cổng **median frame ≤ 16,7 ms và max ≤ 25 ms**
+  trên mỗi story perf (giữ nguyên số dòng 1000, kịch bản cuộn, viewport); **p95** vẫn in để theo dõi xu hướng nhưng **không**
+  chặn; nếu CI Linux đỏ ở bước perf thì sửa trong `U52-b2` (`D-411` ④), **không** đổi ngưỡng/bỏ bước. **Kiểm:** log perf CI
+  Linux ghi median ≤ 16,7 ms **và** max ≤ 25 ms (kèm p95 để theo dõi) 2 lượt; số trung thực ghi vào testplan
   dưới `BUNDLE-BR-10` (kể cả "chưa kết luận" nếu đo trong Docker Desktop — `D-410` ①(2)).
 - **BR-11** — **Đường dừng**: sau `U52-b3` (số Linux + 2 lượt sạch + ảnh) nếu còn route > 204800 B sau **mọi** đòn đảo ngược
   được (A/B/D, lazy `ColumnChooser`/`Select`/`Timeline`, lazy logic `ExportButton`/`BulkActionBar` nếu giữ DOM trigger) ⇒
@@ -371,7 +373,8 @@ pwsh -File tools/kiem-ngan-sach-bundle.ps1
   `pnpm --filter @ecommerce/ui test` · `pnpm --filter @ecommerce/ui build-storybook` ·
   `pnpm --filter @ecommerce/admin-web run check:i18n` · `pnpm gen:api` rồi
   `git diff --exit-code packages/api-client/src/schema.d.ts`.
-- **`U52-b3`**: `pwsh -File tools/kiem-tat-ca.ps1 -DayDu` trong Linux, **2 lượt sạch**; p95 DataTable (ngưỡng 16,7 ms);
+- **`U52-b3`**: `pwsh -File tools/kiem-tat-ca.ps1 -DayDu` trong Linux, **2 lượt sạch**; DataTable **median ≤ 16,7 ms và
+  max ≤ 25 ms** (p95 in để theo dõi, không chặn — `D-414`);
   E2E 8/8; `git status --porcelain apps/admin-web/e2e/visual/__screenshots__/` **rỗng sau khi commit** ảnh story — trước commit
   chỉ đúng các `M` ảnh `story-` trong §7, không ảnh route (`D-413` ①(4): 2 lượt story **386/386**, route **92/92**).
 
@@ -457,7 +460,7 @@ baseline route `7bd290d`. `U52-b2` đổi thứ tự CSS làm khai báo `padding
 |---|---|
 | `D-412` (N187) | Chốt `AQ1`–`AQ3`; không analyzer; lazy `Dialog`; điều kiện lazy `ColumnChooser`; ngoại lệ có thời hạn; luật `B1–B5`; các cổng đỏ ⑥ |
 | `D-413` ① (N189) | Phạm vi ảnh: route/CI **0 ảnh**; story re-baseline **hẹp** 4 ảnh empty (cổng tay); giữ cell-padding sản phẩm 49 px; điều kiện/cổng đỏ ⑥ |
-| `D-411` ③④ | Chuỗi `U52-b1 → b2 → b3` trước `U52-4`; vẫn vượt ⇒ dừng, hỏi người; p95 đỏ ⇒ gộp vào `b2` |
+| `D-411` ③④ | Chuỗi `U52-b1 → b2 → b3` trước `U52-4`; vẫn vượt ⇒ dừng, hỏi người; p95 đỏ ⇒ gộp vào `b2` (tiêu chí p95 đã được `D-414` thay bằng median/max) |
 | `D-361` ①(1)(4)(5)(6) | Ngưỡng 200 KiB/204800 B, cách đo gzip-9 từ manifest, Windows bỏ đo, cấm nới/re-baseline |
 | `D-410` ①(2) ⑥(3)(4) | Linux là môi trường cổng; p95 Docker Desktop "chưa kết luận"; cấm nâng ngưỡng/tắt bước |
 | [`../inbox/UI-52-bundle-analysis.md`](../inbox/UI-52-bundle-analysis.md) | Số CI, phân bổ chunk/module, phương án A–F, ước lượng, rủi ro, `AQ1`–`AQ3` |
