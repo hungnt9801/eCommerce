@@ -19,14 +19,17 @@
 | Tái sinh hẹp | Chỉ **`11-inventory-bill-print.png`** + **`20-report-inventory.png`**; `07-order-detail.png` tái sinh **byte-identical** (không đổi). `git status __screenshots__/` = **đúng 2 `M`**, tổng **236** PNG. **Không** `--update` toàn bộ, không đổi `maxDiffPixelRatio`/BR/`ci.yml`. | `--update-snapshots -g` hẹp + `docker cp` |
 | Xác minh route | Lượt **#5 92/92** · **#6 92/92** (code cuối, reset DB + E2E 8/8 mỗi lượt); 6 ca trọng tâm (#7/#11/#12/#19/#20/#23) **6/6 pass** với app-scope. | `/work/.logs/n195-round{5,6}-*.log`, `n195-t6c.log` |
 | Story | Rebuild `storybook-static` (token hoàn nguyên): **3 failed / 387 passed** — chỉ 3 ảnh token story (`story-semantics-light/dark`, `story-typescale`), nhất quán cả 2 lượt; **không do thay đổi** (token trả về bản HEAD; nghi font `@fontsource/inter` sau rebuild). | `/work/.logs/n195-story{1,2}.log` |
+| **CI sau vá** (run `47535959246`, commit `b0db3e4`) | Tới được **bước 27**: **1 failed · 91 passed (4,8 m)** — chỉ **`#20 report/inventory` 1740 px** (cả 2 lượt); **`#19`/`#7`/`#11`/`#23` XANH**. #20 còn lệch (mask `thead`/bảng "Mặt hàng sắp hết" theo dữ liệu CI) — chưa xong. | `gh run view 47535959246`; `artifacts/agents/n195-ci-final/.../visual.log` |
 | Quyết định | **`D-419`** (TẠM CHỐT DEC, M2): phân lớp + cách sửa + phạm vi tái sinh; `check-agent-artifact.ps1 -Kind decision` **exit 0**; hàng đợi có dòng. | `docs/nhanh/decisions.md` |
 | Phạm vi git | **0** migration · **0** gói/`schema.d.ts` · **0** `ci.yml`; 2 PNG route; 0 ảnh story đổi. | `git status` |
 
 ## 2. Chưa xong / cắt giữa
 
-- **CI chưa có lượt tới bước 27.** Hai lượt chẩn đoán (rerun `47511943658`) đỏ ở probe
-  `[21] Don san` (C10/C13/C14) và `[22] Outbox` — **trước** bước 27, không liên quan bản vá;
-  run `47505661081` trước đó xanh các bước này ⇒ **flake hạ tầng runner mới** (Ubuntu resolute).
+- **CI bước 27 còn `#20` đỏ.** Run `47535959246` (`b0db3e4`) tới được bước 27: **1 failed/91 passed**,
+  chỉ `#20 report/inventory` **1740 px** (cả 2 lượt); `#19/#7/#11/#23` đã xanh. Hai lượt chẩn đoán trước
+  (rerun `47511943658`) đỏ ở probe `[21] Don san`/`[22] Outbox` — flake hạ tầng runner (Ubuntu resolute),
+  run này đã qua. Cần chẩn đoán tiếp #20 trên **dữ liệu CI** (nghi mask `thead`/bảng "Mặt hàng sắp hết"
+  lệch theo số dòng; local 92/92 vì dữ liệu khớp baseline).
 - **Story 386/386 chưa đạt** trên `storybook-static` rebuild: 3 ảnh token story đỏ (nhất quán,
   token đã hoàn nguyên). Cần xác định do rebuild/font `@fontsource/inter` (không phải thay đổi N195).
 - **`U52-4` vẫn `PH blocked`**; `tich-hop/ui` chưa FF. Hàng người `U52-n1`/`U52-n2` vẫn chờ.
@@ -56,7 +59,10 @@ Redis **db13** chỉ cache của lượt đo.
 
 **Trạng thái phiên: DỞ DANG `U52-b6` — bản vá + route 92/92 xong; còn CI bước 27 + story 386/386.**
 
-- Chạy lại CI tới bước 27 (rerun/push) khi runner hết flake probe; nếu bước 27 xanh ⇒ mở lại `U52-4` (G6 + FF `tich-hop/ui`).
+- **Sửa `#20 report/inventory` còn 1740 px trên CI** (`47535959246`): lấy cặp expected/actual/diff từ
+  một lượt CI có instrumentation (đã revert) hoặc tái lập container + DejaVu; nghi mask `thead`/vị trí
+  bảng "Mặt hàng sắp hết" lệch theo số dòng dữ liệu E2E. Sửa xong ⇒ chạy lại CI tới bước 27 xanh,
+  rồi mở lại `U52-4` (G6 + FF `tich-hop/ui`).
 - Xác định 3 ảnh token story đỏ sau rebuild storybook-static (nghi `@fontsource/inter` không nạp/subset vi) — **không** đổi baseline nếu không chứng minh lớp C.
 - Không nới `0.001`/các ngưỡng; không `--update` toàn bộ; không sửa `ci.yml`.
 
