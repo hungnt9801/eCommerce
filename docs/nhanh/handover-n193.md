@@ -81,6 +81,7 @@ DB dev/production.
 - Nhánh `feat/ui-wp52-ci-linux`; đỉnh trước phiên `fda2748`; commit **`537ae63`**
   (`test(ui): N193 - WP-52 U52-b5 3-lane perf gate + Nfr001 seed isolation`) — **11 tệp, +651/−185**.
 - Đã **push** nhánh WP: **có** (`fda2748..537ae63`).
+- Commit đóng phiên (handover + `07` §13 + state): **`909c425`**.
 - **Chưa** đưa vào `tich-hop/ui` (G6 chưa xanh — `D-410` ⑥(5)); **chưa** có PR (PR gộp mở ở `U52-n2`, `D-407`).
 - **Đường lùi**: `git revert 537ae63` trả BR-08 về một lượt/story (`D-414`) và seed cũ; **0** DB · **0** migration
   · **0** gói · **0** ảnh baseline đổi.
