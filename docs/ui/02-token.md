@@ -6,6 +6,7 @@
 - **Nguồn:** `D-327` (hướng thẩm mỹ + chuỗi `ui-1`, người chốt 28/11/2026) · `D-329` (bảng gói + `AQ3/AQ8/AQ9`, DEC 28/11/2026) ·
   **`D-344`** (TẠM CHỐT N125: chốt `Q1–Q5` + 2 mục P2 docrev; xác nhận `AQ3/AQ8/AQ9`) ·
   **`D-356`** (người chốt `D-344` Q1=(b) 29/11/2026 — `--action-primary` sáng `#047857`; DEC ghim `@fontsource/inter@5.3.0` cho Storybook) ·
+  **`D-416`** (DEC 05/12/2026 — lớp C: **app** ghim fallback glyph ở `apps/admin-web/app/globals.css` khối `body`; **token dùng chung giữ nguyên**) ·
   biên bản [duyệt `U44-n`](../bien-ban-duyet-ui-1-primitive-2026-11-29.md) S1–S7 (29/11/2026) ·
   số đo Nhanh [01-khao-sat-nhanh-vn.md](../nhanh/01-khao-sat-nhanh-vn.md) §2.1–§2.2 · stack [04-web-admin-nextjs.md](../nhanh/04-web-admin-nextjs.md) §3 ·
   kiến trúc [01-kien-truc-ui.md](01-kien-truc-ui.md) §3 §6 §7 §12 · kiểm kê [00-kiem-ke.md](00-kiem-ke.md) §5 (M-09/M-13/M-14/M-15/M-16/M-17/M-18) §6 (A-14) ·
@@ -73,7 +74,7 @@ Số **chưa đo** được ghi rõ là "chưa đo".
 - **BR-03** **Tương thích `.nh-*`.** **20 token legacy** đang chạy (`--primary`, `--primary-hover`, `--success`, `--success-hover`, `--secondary`, `--info`,
   `--warning`, `--danger`, `--bg-app`, `--bg-surface`, `--bg-subtle`, `--text`, `--text-muted`, `--border`, `--sidebar-bg`, `--sidebar-text`, `--topbar-bg`,
   `--topbar-text`, `--radius`, `--font`) vẫn **phải khai** và `.nh-*` vẫn dùng **đúng tên cũ**. Giá trị giữ **literal y hệt** bảng §2 **trừ đúng các token
-  S2/S3 đã được người duyệt** (`--text`, `--text-muted`, `--border`, `--bg-app`, `--bg-subtle`, `--sidebar-bg`; `--font` chỉ đổi cách khai fallback, app 0 px) —
+  S2/S3 đã được người duyệt** (`--text`, `--text-muted`, `--border`, `--bg-app`, `--bg-subtle`, `--sidebar-bg`; `--font` **giữ nguyên** — app ghim fallback ở `globals.css` khối `body`, §3.4 / `D-416` lớp C) —
   biên bản `U44-n` §1–§2, `D-356`. Mọi token legacy **khác** (`--primary*`, `--success*`, `--warning`, `--danger`, `--info`, `--secondary`, `--bg-surface`,
   `--sidebar-text`, `--topbar-*`, `--radius`) **không đổi**; cộng body `font-size:14px` ⇒ theme sáng **0 pixel ngoài danh sách §7**.
   (`--primary-active`/`--success-active` **không** thuộc nhóm này — là M-14 **mới**, xem §3.3.)
@@ -141,7 +142,7 @@ Nguồn Nhanh: `01` §2.1 (`--primary:#0C83FF`, `--success:#059669`…) và `04`
 | Ô bảng | `--table-cell-padding-y:.75rem` = **12px**, `-x:1.25rem` = 20px | `padding: var(--table-cell-py) var(--table-cell-px)` (`:87-89`) | `--table-cell-py:8px`, `--table-cell-px:20px` | **M-09** — giữ **8px** theo `AQ9`; cố ý khác Nhanh (xem dưới) |
 | Cao dòng bảng | 48–56px (`04` §3.1) | `height: var(--row-h)` (`:87-88`) | `--row-h:52px` (comfortable) / `40px` (compact) | 0 đổi; thêm compact |
 | Cao ô nhập / nút | — (chưa đo) | `.nh-btn` `height: var(--control-h)` (`:29`), `.nh-input` (`:55`) | `--control-h:36px` / `32px` | 0 đổi; thêm compact |
-| Font | Inter, body **14px** | body `font-family`/`font-size` (`globals.css:19-20`); `--font` ở `packages/ui/src/tokens/tokens.css` | `--font: var(--font-inter, "Inter"), system-ui, …`; `--font-size-base:14px` | **S1** (`D-356`): app 0 px (`layout.tsx:2,18`); Storybook nạp `@fontsource/inter@5.3.0` |
+| Font | Inter, body **14px** | body `font-family`/`font-size` (`globals.css:19-20`); `--font` ở `packages/ui/src/tokens/tokens.css` | `--font: var(--font-inter, "Inter"), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif` (**token gốc — KHÔNG đổi**); `--font-size-base:14px`; **app** ghim fallback glyph tại `apps/admin-web/app/globals.css` khối `body` | **S1** (`D-356`): app 0 px (`layout.tsx:2,14-19`); Storybook nạp `@fontsource/inter@5.3.0` (không có subset vietnamese). **`N195`/`U52-b6` (`D-416` lớp C):** fallback glyph ngoài subset Inter ghim ở **app** (`globals.css` `body`): `"Noto Color Emoji"` đứng **trước** giữ emoji **màu** (đưa thẳng Liberation/FreeSans lên đầu làm icon emoji POS đổi đơn sắc), `"Liberation Sans"` phủ `← → ≥` (U+2190/2192/2265), `"FreeSans"` phủ `⇒ ⚠` (U+21D2/26A0) ⇒ tất định ở CI (Ubuntu) và image sinh ảnh 24.04; **token dùng chung giữ nguyên** để Storybook **0 đổi ảnh** (thứ tự family: `D-419` (b)(1)) |
 | `--brand` | — | **dùng mà chưa khai** (`customer/list:126`…) | `--brand = var(--primary)` = `#0C83FF` | **M-15** (vá) |
 | `--surface` | — | **dùng mà chưa khai** (`PermissionMatrix:94`) | `--surface = var(--nh-white)` | **M-15** (vá) |
 | `--surface-alt` | — | **dùng mà chưa khai** (`PermissionMatrix:111`) | `--surface-alt = var(--nh-slate-100)` (`#F1F5F9`) | **M-15** (vá); **S3 đổi** |
@@ -315,6 +316,10 @@ Nút chính: trắng/`#047857` **5.48**, trắng/`#065F46` **7.68**, trắng/`#0
 ### 3.4 Thang chữ (Inter, gốc 14px) — BR-06
 
 ```css
+/* Token dùng chung GIỮ NGUYÊN (N195): KHÔNG đặt fallback glyph ngoài subset Inter ở token — nếu đặt,
+   Storybook (dựa `@fontsource/inter`, không có subset vietnamese) sẽ đổi ảnh. App ghim fallback riêng tại
+   `apps/admin-web/app/globals.css` khối `body` (`D-416` lớp C) — xem đoạn "Font — app vs Storybook" dưới. */
+
 :root {
   --font: var(--font-inter, "Inter"), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-variant-numeric: tabular-nums;  /* S5 — tiền/số lượng/mã (utility `.tabular` sẵn có: globals.css:104-106) */
@@ -335,10 +340,18 @@ Nút chính: trắng/`#047857` **5.48**, trắng/`#065F46` **7.68**, trắng/`#0
 `letter-spacing: var(--tracking-tight)` (S5); tab `14/500` (active gạch chân 2px `--link`); số KPI/chữ số `24–26/600` +
 `font-variant-numeric: var(--font-variant-numeric)` (S5; khớp `04` §3.2). **Thang cỡ chữ giữ nguyên** (`11/12/13/14/16/18/20/24/26`) — S5 không đổi cỡ.
 
-**Font — app vs Storybook (S1, `D-356`).** App có `--font-inter` do `next/font` (`apps/admin-web/app/layout.tsx:2,18`) ⇒ `var(--font-inter, "Inter")`
+**Font — app vs Storybook (S1, `D-356`).** App có `--font-inter` do `next/font` (`apps/admin-web/app/layout.tsx:14-19`) ⇒ `var(--font-inter, "Inter")`
 resolve bằng biến ⇒ **0 px** font. Storybook **không** chạy `next/font` ⇒ `--font-inter` rỗng, rơi vào fallback **`"Inter"`**;
 gói tự host **`@fontsource/inter@5.3.0`** (devDependency `packages/ui`, **chỉ** `packages/ui/.storybook/preview.tsx` nạp đúng 4 weight
 `400/500/600/700`; **không** dùng `@fontsource-variable/inter`, **không** thêm weight ngoài 4 — `D-356` (b)).
+
+**Fallback glyph ngoài subset Inter — ghim ở APP, không ở token (N195, `D-416` lớp C).** `@fontsource/inter` (Storybook) **không có**
+subset `vietnamese`; nhét fallback dài vào `--font` của token dùng chung sẽ làm Storybook đổi ảnh. Vì vậy **token giữ nguyên**
+(`--font: var(--font-inter, "Inter"), system-ui, …`) và **app** ghim fallback trong khối `body` của `apps/admin-web/app/globals.css`:
+`--font: var(--font-inter, "Inter"), "Noto Color Emoji", "Liberation Sans", "FreeSans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;`
+— `"Noto Color Emoji"` đứng **trước** giữ emoji **màu** (đưa thẳng Liberation/FreeSans lên đầu làm icon emoji POS đổi đơn sắc);
+`"Liberation Sans"` phủ `← → ≥` (U+2190/2192/2265), `"FreeSans"` phủ `⇒ ⚠` (U+21D2/26A0); cả hai có ở CI (Ubuntu) và image sinh ảnh 24.04
+⇒ font tất định và **ảnh story 0 đổi** (danh sách family + thứ tự: `D-419` (b)(1)).
 
 ### 3.5 Khoảng cách 4px — BR-07
 
@@ -548,7 +561,7 @@ Negative control: đặt `<html data-theme="dark">` app-wide (hoặc `ThemeProvi
 | `--row-h` / `--control-h` | `52px` / `36px` (compact 40/32) | (không đổi) | cao dòng bảng / cao điều khiển |
 | `--table-header-h` / `--table-cell-py` / `--table-cell-px` | `36px` / `8px` / `20px` | (không đổi) | `.nh-table`/DataTable |
 | `--space-*` | bội 4 (`4…48`) | (không đổi) | padding/gap tuyệt đối |
-| `--font` / `--font-size-*` / `--leading-*` / `--fw-*` | `var(--font-inter, "Inter"), …` (S1); 11…26 | (không đổi) | chữ toàn app; Storybook nạp `@fontsource/inter@5.3.0` |
+| `--font` / `--font-size-*` / `--leading-*` / `--fw-*` | `var(--font-inter, "Inter"), system-ui, …` (token gốc, S1); 11…26 | (không đổi) | chữ toàn app; **app** ghim fallback glyph ở `globals.css` khối `body` (`D-416` lớp C); Storybook nạp `@fontsource/inter@5.3.0` |
 | `--font-variant-numeric` / `--tracking-tight` | `tabular-nums` / `-0.01em` (S5) | (không đổi) | tiền/số/mã; tiêu đề trang 600 |
 | `--shadow-sm/md/overlay` · `--z-*` · `--motion-*`/`--ease-*` | (xem §3.7–3.9) | (không đổi) | thẻ, popover, dialog; lớp phủ; chuyển động |
 
@@ -577,7 +590,8 @@ Negative control: đặt `<html data-theme="dark">` app-wide (hoặc `ThemeProvi
 4. **Định nghĩa lại token/biến thể màu ở `apps/admin-web`** (`.nh-*` chỉ là lớp tương thích trên token, không thêm biến thể).
 5. **Phụ thuộc JS để áp theme/density** — cấm (BR-13).
 6. **Đổi giá trị legacy** trong `WP-42` — cấm (BR-03); đổi là quyết định thị giác `U44-n` + `D-xx`. **Ngoại lệ đã duyệt ở `U44-v1`:**
-   đúng danh sách S2/S3 (`--text`, `--text-muted`, `--border`, `--bg-app`, `--bg-subtle`, `--sidebar-bg`; `--font` khai fallback) theo biên bản `U44-n` + `D-356`.
+   đúng danh sách S2/S3 (`--text`, `--text-muted`, `--border`, `--bg-app`, `--bg-subtle`, `--sidebar-bg`) theo biên bản `U44-n` + `D-356`.
+   `--font` **không** đổi giá trị trong token: fallback glyph ngoài subset Inter ghim ở **app** (`apps/admin-web/app/globals.css` khối `body`) — `D-416` lớp C.
 7. **Thêm gói** chỉ để làm token/theme — cấm (token là CSS thuần). **Ngoại lệ duy nhất:** `@fontsource/inter@5.3.0` (devDependency `packages/ui`, **chỉ** Storybook — `D-356` (b)).
 
 ## §7. Danh sách ảnh dự kiến đổi
@@ -668,6 +682,6 @@ Chú giải lý do:
   Cặp mới `--warning-soft-2` tối `#FDE047` trên `#422006` = **11.06** (vòng 2, N125); đối chứng `--nh-amber-300 #FCD34D` trên `--nh-amber-950 #4A2B12` = 8.85 (khớp số cũ ⇒ công thức đúng).
 - **Vòng 2 (N125) áp `D-344`:** Q1=(a)/Q2=(b)/Q3=(a)/Q4=(a)/Q5=(a); P2-#1 dark-scoping (§4.2, BR-17); P2-#2 thêm `--nh-yellow-300 #FDE047` + `--nh-yellow-950 #422006` + hàng §3.10. Sửa 5 P3 docrev (số dòng `globals.css` +1, "9 điểm", tách M-14, BR-01 lệnh chạy được, `--border-strong` thuộc `WP-44`).
 - **Chưa xác minh:** peer `vite` của `@storybook/nextjs-vite 10.6.9` (thuộc `U42-2`, `D-329` đường lùi `react-vite`); số hex chính xác phải thay ở `M-16` (thuộc `WP-44/51`, ngoài phạm vi token).
-- **N138 (`U44-v1`) áp biên bản `U44-n` S1–S5 + `D-356`:** S1 `--font` fallback + `@fontsource/inter@5.3.0`; S2 `--action-primary` `#047857`; S3 họ slate
+- **N138 (`U44-v1`) áp biên bản `U44-n` S1–S5 + `D-356`:** S1 `--font` + `@fontsource/inter@5.3.0` (**N195**/`U52-b6`, `D-416` lớp C: fallback glyph ghim ở `apps/admin-web/app/globals.css` khối `body`, **token giữ nguyên**; thứ tự family `D-419` (b)(1)); S2 `--action-primary` `#047857`; S3 họ slate
   (`--nh-slate-75/100`, `--surface-card`, `--border-card`, `--text`, `--border`, `--border-strong`); S4 `--<tone>-border-soft`; S5 `--font-variant-numeric`/`--tracking-tight`.
   **Mọi tỉ lệ S2/S3/S4 đo lại bằng `awk` (công thức WCAG 2.1) trên cây ngày 29/11/2026**, 3 chữ số thập phân — không suy đoán.

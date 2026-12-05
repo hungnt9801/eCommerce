@@ -7,7 +7,7 @@
   "nhanhGoc": "tich-hop/gd3",
   "refs": "D-404, D-407, D-411, D-414, D-415, D-416, D-417, D-418",
   "ghiChu": "Chuỗi ui-2 (D-404): tiếp nối ui-1 đã đóng 03/12/2026; WP-52 cắt từ đỉnh tich-hop/ui; hàng loai=ui theo .claude/skills/ui-pipeline; dong-wp FF tich-hop/ui; merge main = PR xếp chồng theo WP do người mở và merge.",
-  "capNhat": "2026-12-05T17:42:20+07:00",
+  "capNhat": "2026-12-05T22:22:35+07:00",
   "rows": [
     {
       "id": "U52-1",
@@ -196,15 +196,15 @@
       "dependsOn": [
         "U52-b5"
       ],
-      "status": "dang-lam",
+      "status": "do-dang",
       "phien": [
         "N195"
       ],
       "nhanh": "feat/ui-wp52-ci-linux",
       "buoc": "U2 dựng",
       "evidence": null,
-      "ghiChu": "D-416 (DEC, N194): mở trước U52-4; CI run 47505661081 bước 27 4 failed + 1 flaky; container chuẩn 92/92",
-      "handover": null,
+      "ghiChu": "CI runner flake o probe [21] donsan/[22] outbox truoc buoc 27; story rebuild 3 anh token do (token da hoan nguyen, khong do thay doi); route 92/92 x2, 2 PNG tai sinh",
+      "handover": "docs/nhanh/handover-n195.md",
       "batDau": "2026-12-05T17:42:20+07:00",
       "xongLuc": null
     },

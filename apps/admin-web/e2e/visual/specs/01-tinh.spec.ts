@@ -220,7 +220,14 @@ const CAS: Ca[] = [
       await expect(page.getByRole("heading", { name: "Tồn kho" })).toBeVisible();
       await expect(page.getByText("Ngày chụp (để trống = mới nhất)")).toBeVisible();
     },
-    mask: (page) => [page.locator('main input[type="date"]'), page.locator("main form b"), page.locator("main .ui-stat-card__value")],
+    // D-338 (N195): bảng tồn auto-layout — bề rộng cột co theo nội dung `tbody` (DB dev trôi)
+    // ⇒ nhãn header dịch. `maskChung` chỉ che `tbody`; mask `thead`. Gỡ khi DB tất định.
+    mask: (page) => [
+      page.locator('main input[type="date"]'),
+      page.locator("main form b"),
+      page.locator("main .ui-stat-card__value"),
+      page.locator("main table thead"),
+    ],
   },
   {
     slug: "21-promotion",

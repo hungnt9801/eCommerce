@@ -208,6 +208,12 @@ test("#23 promotion/[id] — chi tiết khuyến mãi", async ({ page }) => {
 
   await expect(page.getByRole("heading", { name: "Chi tiết khuyến mãi" })).toBeVisible();
 
+  // D-416 lop B, N195: pin width span code—name de badge tat dinh
+  await page.addStyleTag({
+    content:
+      'main [data-testid="promo-tree"] .flex.flex-wrap.items-center.gap-2 > span:first-child{display:inline-block;width:450px;white-space:nowrap;overflow:hidden}',
+  });
+
   await chup(
     page,
     "23-promotion-detail.png",

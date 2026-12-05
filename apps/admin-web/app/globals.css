@@ -16,6 +16,11 @@ body {
 }
 
 body {
+  /* D-416 lop C (N195): ghim fallback glyph NGOAI subset Inter cho APP (token dung chung giu nguyen;
+     Storybook dung @fontsource/inter khong co vietnamese nen khong doi). "Noto Color Emoji" dung truoc
+     giu emoji mau; Liberation Sans phu U+2190/2192/2265; FreeSans phu U+21D2/26A0 - ca hai co o CI va
+     image sinh anh. */
+  --font: var(--font-inter, "Inter"), "Noto Color Emoji", "Liberation Sans", "FreeSans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   background: var(--bg-app);
   color: var(--text);
   font-family: var(--font);

@@ -176,7 +176,7 @@
 | .NET SDK | **10.0.400** theo `global.json` | `ci.yml:84` |
 | PostgreSQL / Redis | `postgres:17-alpine` / `redis:7-alpine`; dev cổng ngoài **5433/6380**, CI mặc định **5432/6379** | `docker-compose.yml:15-47`; đo `N180` |
 | Biến DB/Redis | `ConnectionStrings__Default`, `Redis__Configuration` | đo `N180` |
-| Font | `next/font/google` tự host Inter, `subsets: latin, vietnamese`, weight 300–700, `variable: --font-inter`; fallback `system-ui/Segoe UI/Roboto` | `apps/admin-web/app/layout.tsx:14-19` |
+| Font | `next/font/google` tự host Inter, `subsets: latin, vietnamese`, weight 300–700, `variable: --font-inter`; **token dùng chung không đổi** (`--font: var(--font-inter, "Inter"), system-ui, …`); **app** ghim fallback **family list** thuần CSS tại `apps/admin-web/app/globals.css` khối `body`: `Inter → "Noto Color Emoji" → "Liberation Sans" → "FreeSans" → system-ui/…` — `"Noto Color Emoji"` đứng **trước** để emoji giữ **màu**; `"Liberation Sans"` phủ `← → ≥` (U+2190/2192/2265), `"FreeSans"` phủ `⇒ ⚠` (U+21D2/26A0) (glyph ngoài subset Inter) ⇒ font tất định ở **cả** CI (Ubuntu) và image sinh ảnh 24.04; token gốc để Storybook (`@fontsource/inter`, không có subset vietnamese) **không đổi ảnh** (`D-416` lớp C, `U52-b6`/N195) | `apps/admin-web/app/layout.tsx:14-19`; `apps/admin-web/app/globals.css:18-23`; `packages/ui/src/tokens/tokens.css:123` |
 | Rủi ro font Windows ↔ Linux | **hinting/rasterization**, không phải thiếu font (Inter tự host) | đo `N180` |
 
 ### 2.3 Hiện trạng `ci.yml` (3 job) và khoảng trống bản vá
