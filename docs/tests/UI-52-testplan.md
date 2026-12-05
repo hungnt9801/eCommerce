@@ -454,6 +454,9 @@ thiếu tên chunk từng route + run id CI). Không BR nào bỏ trống.
   - `pass = kq.median <= 16.7 && kq.max <= 25` (thay `pass = kq.p95 <= 16.7`).
   - Báo cáo `perf-story-patterns-summary.json` giữ `p95`, thêm `nguongMedianMs: 16.7`, `nguongMaxMs: 25`, vẫn giữ
     `nguongP95Ms` (theo dõi); `tatCaDat = perfResults.every(r => r.pass)`.
+  - `pass` tính từ **cùng giá trị đã làm tròn 2 chữ số** ghi vào báo cáo (`median`/`max` đã `toFixed(2)`), **không** tính
+    từ giá trị thô — tránh trường hợp thô `16,7001 ms` cho `pass=false` trong khi JSON ghi `16,70 ms` khiến công cụ đọc
+    in `[dat]` mà `tatCaDat=false`. Ngưỡng 16,7 / 25 ms **không đổi**, chỉ bỏ sai lệch làm tròn 0,0001 ms.
   - Log `[perf]` in `median`/`max`/`p95` + `pass`. Giữ warm-up 30 frame, cửa sổ ≥ 2000 ms, `frames > 30`, viewport
     1440×900, `VIRTUAL_IDS` 2 story — **không** nới/bỏ ca. Đổi tiêu đề/comment perf `D-360` → `D-414`.
 - **Khớp bước 16:** `tools/kiem-hieu-nang-datatable.ps1` (`D-414`, `ops`) đọc đúng tệp trên, tự đánh giá median/max
@@ -498,7 +501,10 @@ Hai lỗi **tách biệt** (đừng gộp):
    tại `modules/Sales/eCommerce.Sales.EntityFrameworkCore/SalesDbContextModelCreatingExtensions.cs:28-31,40`.
    - **Sửa (`e2e/support/don-hang.ts`):** hậu tố duy nhất mỗi lần gọi `${Date.now()}-${crypto.randomUUID().slice(0,8)}`,
      dùng cho **cả** `Number` và `CheckoutIdempotencyKey`; giữ tiền tố `E2E-DH-`; `Number` ≤ 64 ký tự và chỉ chữ/số/gạch
-     (test dùng `new RegExp(don.number)`); `CheckoutIdempotencyKey` ≤ 128; có guard độ dài.
+     (test dùng `new RegExp(don.number)`); `CheckoutIdempotencyKey` ≤ 128; guard độ dài.
+   - **`ConcurrencyStamp` chỉ `varchar(40)`** (không phải 128): dùng chuỗi ngắn riêng `e2e-${duyNhat}` (~26 ký tự),
+     **không** dùng chung khoá checkout 44 ký tự. Guard mới: `Number` ≤ 64 · `ConcurrencyStamp` ≤ 40 ·
+     `CheckoutIdempotencyKey` ≤ 128 (báo lỗi rõ). Bài học: đừng thay **cả hai** chỗ `e2e-${runId}` cũ bằng cùng một khoá.
    - **Không** `ON CONFLICT DO UPDATE` — retry phải tạo **đơn MỚI** (test cần trạng thái `Mới` và lịch sử `totalCount = 1`);
      không đổi dòng đơn/tiền/trạng thái.
 3. **Không nới:** giữ hạn chờ 15 s, không bỏ ca, không `test.skip`/`fixme`, không đổi dữ liệu khẳng định.

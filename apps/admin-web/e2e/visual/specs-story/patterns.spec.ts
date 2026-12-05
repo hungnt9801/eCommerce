@@ -638,7 +638,12 @@ for (const id of VIRTUAL_IDS) {
     expect(kq.frames, "BR-08: phải đo được frame sau warm-up").toBeGreaterThan(30);
     expect(kq.durationMs, "BR-08: cửa sổ đo ≥ 2000 ms").toBeGreaterThanOrEqual(2000);
 
-    const pass = kq.median <= NGUONG_MEDIAN_MS && kq.max <= NGUONG_MAX_MS;
+    // D-414: tính `pass` từ **đúng giá trị đã làm tròn** sẽ ghi vào báo cáo, để `stories[].median/max`,
+    // `pass` và `tatCaDat` nhất quán với công cụ đọc JSON (`kiem-hieu-nang-datatable.ps1`). Chênh 0,0001 ms
+    // do làm tròn không được biến một story đạt thành `pass=false` (ngưỡng 16,7/25 vẫn nguyên).
+    const median = Number(kq.median.toFixed(2));
+    const max = Number(kq.max.toFixed(2));
+    const pass = median <= NGUONG_MEDIAN_MS && max <= NGUONG_MAX_MS;
     perfResults.push({
       id,
       browser: browser.browserType().name(),
@@ -648,14 +653,14 @@ for (const id of VIRTUAL_IDS) {
       frames: kq.frames,
       durationMs: Math.round(kq.durationMs),
       p95: Number(kq.p95.toFixed(2)),
-      median: Number(kq.median.toFixed(2)),
-      max: Number(kq.max.toFixed(2)),
+      median,
+      max,
       scrollHeight: kq.scrollHeight,
       clientHeight: kq.clientHeight,
       pass,
     });
     console.log(
-      `[perf] ${id} · p95=${kq.p95.toFixed(2)}ms median=${kq.median.toFixed(2)}ms max=${kq.max.toFixed(2)}ms frames=${kq.frames} · pass=${pass}`,
+      `[perf] ${id} · p95=${kq.p95.toFixed(2)}ms median=${median.toFixed(2)}ms max=${max.toFixed(2)}ms frames=${kq.frames} · pass=${pass}`,
     );
   });
 }
