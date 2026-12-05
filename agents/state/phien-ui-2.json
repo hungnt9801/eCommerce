@@ -7,7 +7,7 @@
   "nhanhGoc": "tich-hop/gd3",
   "refs": "D-404, D-407, D-411, D-414, D-415, D-416, D-417, D-418",
   "ghiChu": "Chuỗi ui-2 (D-404): tiếp nối ui-1 đã đóng 03/12/2026; WP-52 cắt từ đỉnh tich-hop/ui; hàng loai=ui theo .claude/skills/ui-pipeline; dong-wp FF tich-hop/ui; merge main = PR xếp chồng theo WP do người mở và merge.",
-  "capNhat": "2026-12-06T00:43:11+07:00",
+  "capNhat": "2026-12-06T01:21:58+07:00",
   "rows": [
     {
       "id": "U52-1",
@@ -219,20 +219,21 @@
       "dependsOn": [
         "U52-b6"
       ],
-      "status": "chua",
+      "status": "xong",
       "phien": [
         "N186",
         "N190",
         "N192",
-        "N194"
+        "N194",
+        "N197"
       ],
       "nhanh": "feat/ui-wp52-ci-linux",
       "buoc": "F6–G6",
-      "evidence": null,
-      "ghiChu": "U52-b6 xong (CI 47546869970 xanh, D-420) - mo lai U52-4",
-      "handover": null,
-      "batDau": "2026-12-05T16:43:45+07:00",
-      "xongLuc": null
+      "evidence": "CI run 47546869970 (head e520810, ubuntu-latest): job cong-15-buoc attempt 1 -DayDu 27/27 buoc, 685 s; b16 2 story 3/3 (D-415); b26 E2E 8/8; b27 92 passed (4.2m) + 27/27 anh + 27 axe; Evidence.json Passed/27/runAttempt=1; job e2e-playwright rieng attempt 1 red 403 Inventory:0003 -> attempt 2 8/8 = no flake co chu; D-421; F6 deploy 15 + 07 13; 0 code/0 PNG/0 DB/0 migration; link PASS 538 tep/1559 link; hooks 49/49; SHA faeab1e",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n197.md",
+      "batDau": "2026-12-06T01:07:11+07:00",
+      "xongLuc": "2026-12-06T01:21:58+07:00"
     },
     {
       "id": "U52-n1",
