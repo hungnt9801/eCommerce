@@ -21,7 +21,11 @@ test.describe("⑥ Đổi trạng thái đơn", () => {
     const sp = batBuoc("sanPham", "② tạo sản phẩm");
     const runId = batBuoc("runId", "global-setup");
 
-    const don = gieoDonHang(sp.sku, runId);
+    // 🔒 Số đơn phải **24 ký tự** như baseline ảnh #6 (`E2E-DH-` 7 + `runId` 17). Playwright retry chạy lại
+    // test ⇒ cần `runId` **17 ký tự MỚI** mỗi lần (11 ký tự đầu của runId + 6 hex) để không trùng
+    // `IX_OrdOrders_TenantId_Number` / `IX_OrdOrders_TenantId_CheckoutIdempotencyKey`.
+    const runIdDon = `${runId.slice(0, 11)}${crypto.randomUUID().replace(/-/g, "").slice(0, 6)}`;
+    const don = gieoDonHang(sp.sku, runIdDon);
     ghiTrangThai({ donHang: don });
 
     await page.goto(`/${BUSINESS}/order/manage/${don.id}`);

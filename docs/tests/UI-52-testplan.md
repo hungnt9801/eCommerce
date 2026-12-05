@@ -499,17 +499,21 @@ Hai lỗi **tách biệt** (đừng gộp):
 2. **Seed — retry gọi lại cùng `runId`** ⇒ `number = E2E-DH-${runId}` và `CheckoutIdempotencyKey = e2e-${runId}` trùng,
    vi phạm **hai** unique index (`TenantId, Number`) và (`TenantId, CheckoutIdempotencyKey`, filter `IS NOT NULL`)
    tại `modules/Sales/eCommerce.Sales.EntityFrameworkCore/SalesDbContextModelCreatingExtensions.cs:28-31,40`.
-   - **Sửa (`e2e/support/don-hang.ts`):** hậu tố duy nhất mỗi lần gọi `crypto.randomUUID().replace(/-/g,"").slice(0,8)`
-     (**8 hex**, bỏ `Date.now()`), dùng cho **cả** `Number` và `CheckoutIdempotencyKey`; giữ tiền tố `E2E-DH-`;
-     `Number` ≤ 64 ký tự và chỉ chữ/số/gạch (test dùng `new RegExp(don.number)`); `CheckoutIdempotencyKey` ≤ 128; guard độ dài.
-   - **Giữ đúng 33 ký tự như baseline (`fixtures.ts` + `don-hang.ts`):** fixture visual truyền `runId` **trần** (17)
-     thay vì `${runId}-${nhan}` (26); `gieoDonHang` tự thêm `-` + 8 hex ⇒ `E2E-DH-<17>-<8hex>` = **33 ký tự**.
-     Hậu tố `Date.now()` (22 ký tự) từng làm fixture **56** / E2E 06 **47** ⇒ h1/list row xuống dòng, ảnh
-     **#6 order/manage (43 315 px, ratio 0,04)** và **#7 order/manage/[id] (10 140 px, ratio 0,01)** đỏ. Bài học:
-     **độ dài số đơn ảnh hưởng layout visual**; `maskChuoi` chỉ che **chuỗi**, không che chiều cao/wrap — giữ 33 như baseline.
-   - **`ConcurrencyStamp` chỉ `varchar(40)`** (không phải 128): dùng chuỗi ngắn riêng `e2e-${duyNhat}` (~11 ký tự),
-     **không** dùng chung khoá checkout. Guard mới: `Number` ≤ 64 · `ConcurrencyStamp` ≤ 40 ·
-     `CheckoutIdempotencyKey` ≤ 128 (báo lỗi rõ). Bài học: đừng thay **cả hai** chỗ `e2e-${runId}` cũ bằng cùng một khoá.
+   - **Sửa (`e2e/support/don-hang.ts`):** **bỏ hậu tố nội bộ**, trả lại đúng công thức theo `runId` caller truyền —
+     `number = E2E-DH-${runId}`, `checkoutIdempotencyKey = e2e-${runId}`, `concurrencyStamp = e2e-${runId}`.
+     Guard: `Number` ≤ 64 (chỉ chữ/số/gạch — test dùng `new RegExp(don.number)`) · `ConcurrencyStamp` ≤ 40 ·
+     `CheckoutIdempotencyKey` ≤ 128. **Tính duy nhất do caller** (hai mục dưới).
+   - **Độ dài số đơn khớp baseline theo từng ca** (`maskChuoi` chỉ che **chuỗi**, KHÔNG che chiều cao/wrap):
+     - **E2E ⑥** (`06-doi-trang-thai-don.spec.ts`): `runIdDon = runId.slice(0,11) + 6 hex` (**17 ký tự**, mới mỗi lần
+       chạy/retry) ⇒ `number` = **24** = baseline #6 (list); retry không trùng `IX_OrdOrders_TenantId_Number` /
+       `CheckoutIdempotencyKey`.
+     - **Fixture visual** (`visual/support/fixtures.ts`): `gieoDonHang(sku, `${runId}-${nhan}`)` (26; `nhan` 8 hex random
+       mỗi `taoFixture()`) ⇒ `number` = **33** = baseline #7 (chi tiết).
+     - Số đo: bản thêm hậu tố `Date.now()` từng làm E2E 06 **47** / fixture **56**; bỏ hậu tố nhưng để E2E 06 **33** thì
+       #6 vẫn lệch **21 935 px (ratio 0,02)** do pagination dịch ~18 px. Nay E2E 06 = **24**, fixture = **33**. Bài học:
+       **độ dài số đơn ảnh hưởng layout visual** — giữ đúng 24/33 như baseline.
+   - **`ConcurrencyStamp` chỉ `varchar(40)`:** `e2e-${runId}` = 4+17=**21** (E2E ⑥) hoặc 4+26=**30** (fixture) — đều ≤40;
+     guard ba cột vẫn bật. Bài học: **không** đổi cả hai chỗ `e2e-${runId}` cũ sang khoá checkout dài hơn 40.
    - **Không** `ON CONFLICT DO UPDATE` — retry phải tạo **đơn MỚI** (test cần trạng thái `Mới` và lịch sử `totalCount = 1`);
      không đổi dòng đơn/tiền/trạng thái.
 3. **Không nới:** giữ hạn chờ 15 s, không bỏ ca, không `test.skip`/`fixme`, không đổi dữ liệu khẳng định.
