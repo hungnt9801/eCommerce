@@ -531,3 +531,79 @@ Bước **1–15 XANH**, bước **16 ĐỎ**, **exit 1**.
 - **DB `ecommerce_u52_n192`** + Redis **db10**: chỉ fixture/cache của lượt đo, **không** dữ liệu thật ⇒ drop/flush được.
 - **Mã N191/N192** (nếu cần): `git revert` theo nhóm commit `feat`/`test`/`chore`/`docs`; **0** DB · **0** migration ·
   **0** gói · **0** ảnh baseline đổi.
+
+## 13. N193 — D-415: mỗi story 3 lượt, đạt ≥ 2/3
+
+> Phiên `N193`, hàng `U52-b5`, nhánh `feat/ui-wp52-ci-linux`, chuỗi `ui-2`. `ops` chỉ sửa
+> `tools/kiem-hieu-nang-datatable.ps1`, `tools/test-cong-kiem.ps1`, chú thích bước 16 của `tools/kiem-tat-ca.ps1`
+> và mục này; **không** sửa `apps/admin-web/**`, `test/**`, `docs/ui/**`, `docs/tests/**`, **không** đổi lệnh/ngưỡng
+> của cổng. `D-415` (người chốt, 05/12/2026) thay quy tắc `BR-08` của `D-414` (**một lượt/story**) bằng **3 lượt độc
+> lập/story, story ĐẠT khi ≥ 2/3 lượt đạt**.
+
+### 13.1 Tiêu chí (không đổi ngưỡng)
+
+- Mỗi story `1000Rows` chạy **đúng 3 lượt độc lập**; mỗi lượt xét **median ≤ 16,7 ms VÀ max ≤ 25 ms**.
+- Story **ĐẠT** khi **≥ 2/3 lượt đạt**. Thiếu/thừa lượt ⇒ **KHÔNG ĐẠT** (fail-closed).
+- **16,7 ms / 25 ms KHÔNG đổi**; **p95 vẫn in** (median, max, p95, frames) nhưng **không chặn**.
+- Cổng tổng chỉ ĐẠT khi: mọi story ĐẠT, ≥ 2 story phân biệt, `tatCaDat === true`, Playwright exit 0.
+- Lý do: một lượt đơn lẻ có thể dính spike scheduler/GC (Docker Desktop từng đo max 219,20 ms — §12.4); 3 lượt +
+  quy tắc ≥ 2/3 vẫn bắt được giật thật (2/3 lượt vượt là ĐỎ) mà không phải nới bất kỳ ngưỡng nào.
+
+### 13.2 Thay đổi harness + công cụ
+
+- **Harness (`qa`, không thuộc `ops`)** — `apps/admin-web/e2e/visual/specs-story/patterns.spec.ts` sinh
+  `perf-story-patterns-summary.json` dạng **mảng phẳng 2 story × 3 lượt**:
+  `{ taoLuc, nguongMedianMs:16.7, nguongMaxMs:25, nguongP95Ms:16.7, soLanMoiStory:3, soLanDatToiThieu:2,
+  stories:[{id, lan, median, max, p95, frames, …, pass} × 6], tatCaDat:bool }`.
+- **Công cụ (`ops`)** — `tools/kiem-hieu-nang-datatable.ps1`:
+  - `DanhGia-BaoCaoPerf` **nhóm `stories` theo `id`** (giữ thứ tự xuất hiện), mỗi story phải **đúng 3 lượt**
+    (thiếu/thừa ⇒ exit 1, in `CAN DUNG 3 luot`).
+  - In **đủ 3 lượt/story** (median, max, p95, frames, `dat`/`VUOT`; dùng `lan` nếu có, không thì 1..3), rồi dòng
+    `=> x/3 luot dat [DAT|VUOT]`; dòng kết luận ghi rõ quy tắc ≥ 2/3 (`D-415`).
+  - Giữ nguyên exit 2 (môi trường/cấu hình), `-ChiDocBaoCao`, `-TepBaoCao`, `-NguongMedianMs`, `-NguongMaxMs`,
+    `-SoStoryToiThieu`; SYNOPSIS/DESCRIPTION cập nhật `D-415`. **Không** nới ngưỡng.
+- `tools/kiem-tat-ca.ps1`: **chỉ chú thích** bước 16 thêm `D-415`; **không** đổi lệnh/ngưỡng/thứ tự bước.
+- `tools/test-cong-kiem.ps1` nhóm `1c-3`: dựng lại P1–P10 trên JSON tạm đúng shape (3 lượt/story).
+
+### 13.3 Kết quả THẬT của nhóm `1c-3` (N193, Windows, `-ChiKiemMoc`)
+
+Lệnh: `pwsh -File tools/test-cong-kiem.ps1 -ChiKiemMoc` → **nhóm `1c-3` 10/10 ĐẠT**.
+
+| Ca | Dữ liệu (một story đích) | Kỳ vọng | Exit thật |
+|---|---|---|---|
+| P1 | 2 story × 3/3 lượt đạt (median 16,6/16,7 · max 24,9/25,0) | 0 | **0** |
+| P2 | 3/3 lượt max 26,0 (cả 3 lượt vượt) | 1 | **1** |
+| P3 | 2/3 lượt max 26,0 (chỉ 1 lượt đạt) | 1 | **1** |
+| P4 | 1/3 lượt max 26,0 (2 lượt đạt) | 0 (quy tắc D-415) | **0** |
+| P5 | 2/3 lượt median 16,8 (max đạt) | 1 (median chặn) | **1** |
+| P6 | p95 18,7 cả 3 lượt, median/max đạt | 0 (p95 không chặn) | **0** |
+| P7 | `tatCaDat=false` dù mọi lượt đạt | 1 (fail-closed) | **1** |
+| P8 | `-NguongMaxMs 30`, max 26,0 cả 3 lượt | 0 (tham số hoạt động) | **0** |
+| P9 | `-ChiDocBaoCao` thiếu tệp | 2 | **2** |
+| P10 | story chỉ có 2 lượt (thiếu 1) | 1 (fail-closed) | **1** |
+
+Kiểm trực tiếp công cụ (tệp JSON tạm, không chạm báo cáo thật):
+
+- tệp **6 lượt** (2 story × 3, đều đạt) → `-ChiDocBaoCao -TepBaoCao <tep>` **exit 0**, in đủ 3 lượt/story +
+  `=> 3/3 luot dat [DAT]`.
+- tệp **2 lượt** (một story thiếu 1 lượt) → **exit 1**, in `=> 2/3 luot dat [VUOT]` +
+  `CAN DUNG 3 luot doc lap (D-415)`.
+
+Tổng `test-cong-kiem -ChiKiemMoc`: **66/67 ĐẠT, 1 HỎNG** — ca đỏ duy nhất là **Y1** (`nen-tang.ps1`: hai launcher
+`tools/ecommerce-run-chung.ps1`, `tools/ecommerce-start.ps1` nằm trong `.git/info/exclude`, chỉ có trên máy dev, dùng
+API chỉ-Windows). Đây là **điều kiện máy local**, **không** phải hồi quy của `N193`; **không** sửa Y1, **không** đổi
+cổng để xanh. Trên cây sạch (CI/bản clone) Y1 không thấy hai tệp đó.
+
+### 13.4 Không làm gì để "cho xanh"
+
+- **Không** đổi `16,7`/`25`, không đổi `maxDiffPixelRatio`, không bỏ/tắt bước, không `continue-on-error`.
+- **Không** nới `SoStoryToiThieu`; thiếu lượt là **ĐỎ** (P10 chứng minh).
+- **Không** sửa `.github/workflows/ci.yml` / branch protection; perf vẫn chỉ đo trên CI Linux (`D-335`/`D-410`).
+
+### 13.5 Đường lùi
+
+- `git revert` **đúng commit** đổi quy tắc 3 lượt (`tools/kiem-hieu-nang-datatable.ps1`, `tools/test-cong-kiem.ps1`,
+  chú thích `tools/kiem-tat-ca.ps1`, mục §13 này) — trả `BR-08` về **một lượt/story của `D-414`**
+  (median ≤ 16,7 + max ≤ 25); `qa` revert sửa harness tương ứng (`stories` phẳng 6 phần tử → 2 phần tử).
+- **0** DB · **0** migration · **0** gói · **0** ảnh baseline · **không** đổi `ci.yml` / branch protection.
+- Khi hỏng: báo `ORCH` chuỗi `ui-2` và người chốt `D-415` (không tự nới ngưỡng, không tắt bước).

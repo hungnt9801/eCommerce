@@ -556,9 +556,11 @@ for (const width of [1280, 1440] as const) {
   });
 }
 
-// ─────────────── ③d BR-08 perf 60 fps — rAF trên Playwright Chromium headless (D-414) ───────────────
+// ─────────────── ③d BR-08 perf 60 fps — rAF trên Playwright Chromium headless (D-414/D-415) ───────────────
 type PerfKq = {
   id: string;
+  /** Lượt đo (1..3) của story — D-415: mỗi story chạy 3 lượt ĐỘC LẬP. */
+  lan: number;
   browser: string;
   browserVersion: string;
   viewport: string;
@@ -579,90 +581,100 @@ const perfResults: PerfKq[] = [];
 const NGUONG_MEDIAN_MS = 16.7;
 const NGUONG_MAX_MS = 25;
 const NGUONG_P95_MS = 16.7;
+// D-415 (người chốt 05/12/2026): MỖI story chạy **3 LƯỢT ĐỘC LẬP**; story ĐẠT khi **≥ 2/3 lượt** đạt.
+// Thiếu lượt ⇒ `tatCaDat = false` (fail-closed), không được coi là đạt. Ngưỡng 16,7/25 ms giữ nguyên.
+const SO_LAN_MOI_STORY = 3;
+const SO_LAN_DAT_TOI_THIEU = 2;
 
 for (const id of VIRTUAL_IDS) {
-  test(`perf · 60fps rAF ≥2s · ${id} (BR-08/D-414)`, async ({ page, browser }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await moStory(page, id, "light", "comfortable", storyById(id).goc);
+  for (let lan = 1; lan <= SO_LAN_MOI_STORY; lan += 1) {
+    test(`perf · 60fps rAF ≥2s · ${id} · lượt ${lan}/${SO_LAN_MOI_STORY} (BR-08/D-414/D-415)`, async ({
+      page,
+      browser,
+    }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await moStory(page, id, "light", "comfortable", storyById(id).goc);
 
-    const kq = await page.evaluate(async () => {
-      const el = document.querySelector(".ui-datatable__scroll");
-      if (!(el instanceof HTMLElement)) {
-        throw new Error("BR-08 perf: không thấy .ui-datatable__scroll");
-      }
-      const warmup = 30;
-      const measureMs = 2000;
-      const maxScroll = Math.max(1, el.scrollHeight - el.clientHeight);
-      const step = Math.max(1, Math.round(maxScroll / 120));
-      const ts: number[] = [];
-      let warm = 0;
-      let measureStart = 0;
-      await new Promise<void>((resolve) => {
-        const tick = () => {
-          const t = performance.now();
-          if (warm < warmup) {
-            warm += 1;
-          } else {
-            if (measureStart === 0) measureStart = t;
-            ts.push(t);
-          }
-          el.scrollTop = (el.scrollTop + step) % maxScroll;
-          if (measureStart > 0 && t - measureStart >= measureMs) resolve();
-          else requestAnimationFrame(tick);
+      const kq = await page.evaluate(async () => {
+        const el = document.querySelector(".ui-datatable__scroll");
+        if (!(el instanceof HTMLElement)) {
+          throw new Error("BR-08 perf: không thấy .ui-datatable__scroll");
+        }
+        const warmup = 30;
+        const measureMs = 2000;
+        const maxScroll = Math.max(1, el.scrollHeight - el.clientHeight);
+        const step = Math.max(1, Math.round(maxScroll / 120));
+        const ts: number[] = [];
+        let warm = 0;
+        let measureStart = 0;
+        await new Promise<void>((resolve) => {
+          const tick = () => {
+            const t = performance.now();
+            if (warm < warmup) {
+              warm += 1;
+            } else {
+              if (measureStart === 0) measureStart = t;
+              ts.push(t);
+            }
+            el.scrollTop = (el.scrollTop + step) % maxScroll;
+            if (measureStart > 0 && t - measureStart >= measureMs) resolve();
+            else requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        });
+        const deltas: number[] = [];
+        for (let i = 1; i < ts.length; i += 1) deltas.push(ts[i] - ts[i - 1]);
+        const sorted = [...deltas].sort((a, b) => a - b);
+        const pct = (p: number) =>
+          sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil(p * sorted.length) - 1))] ?? 0;
+        const median =
+          sorted.length === 0
+            ? 0
+            : sorted.length % 2 === 1
+              ? sorted[(sorted.length - 1) / 2]
+              : (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2;
+        return {
+          warmup,
+          frames: ts.length,
+          durationMs: ts.length > 1 ? ts[ts.length - 1] - ts[0] : 0,
+          p95: pct(0.95),
+          median,
+          max: sorted[sorted.length - 1] ?? 0,
+          scrollHeight: el.scrollHeight,
+          clientHeight: el.clientHeight,
         };
-        requestAnimationFrame(tick);
       });
-      const deltas: number[] = [];
-      for (let i = 1; i < ts.length; i += 1) deltas.push(ts[i] - ts[i - 1]);
-      const sorted = [...deltas].sort((a, b) => a - b);
-      const pct = (p: number) =>
-        sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil(p * sorted.length) - 1))] ?? 0;
-      const median =
-        sorted.length === 0
-          ? 0
-          : sorted.length % 2 === 1
-            ? sorted[(sorted.length - 1) / 2]
-            : (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2;
-      return {
-        warmup,
-        frames: ts.length,
-        durationMs: ts.length > 1 ? ts[ts.length - 1] - ts[0] : 0,
-        p95: pct(0.95),
+
+      expect(kq.frames, "BR-08: phải đo được frame sau warm-up").toBeGreaterThan(30);
+      expect(kq.durationMs, "BR-08: cửa sổ đo ≥ 2000 ms").toBeGreaterThanOrEqual(2000);
+
+      // D-414: tính `pass` từ **đúng giá trị đã làm tròn** sẽ ghi vào báo cáo, để `stories[].median/max`,
+      // `pass` và `tatCaDat` nhất quán với công cụ đọc JSON (`kiem-hieu-nang-datatable.ps1`). Chênh 0,0001 ms
+      // do làm tròn không được biến một story đạt thành `pass=false` (ngưỡng 16,7/25 vẫn nguyên).
+      const median = Number(kq.median.toFixed(2));
+      const max = Number(kq.max.toFixed(2));
+      const pass = median <= NGUONG_MEDIAN_MS && max <= NGUONG_MAX_MS;
+      perfResults.push({
+        id,
+        lan,
+        browser: browser.browserType().name(),
+        browserVersion: browser.version(),
+        viewport: "1440x900",
+        warmup: kq.warmup,
+        frames: kq.frames,
+        durationMs: Math.round(kq.durationMs),
+        p95: Number(kq.p95.toFixed(2)),
         median,
-        max: sorted[sorted.length - 1] ?? 0,
-        scrollHeight: el.scrollHeight,
-        clientHeight: el.clientHeight,
-      };
+        max,
+        scrollHeight: kq.scrollHeight,
+        clientHeight: kq.clientHeight,
+        pass,
+      });
+      console.log(
+        `[perf] ${id} · lượt ${lan}/${SO_LAN_MOI_STORY} · p95=${kq.p95.toFixed(2)}ms median=${median.toFixed(2)}ms max=${max.toFixed(2)}ms frames=${kq.frames} · pass=${pass}`,
+      );
     });
-
-    expect(kq.frames, "BR-08: phải đo được frame sau warm-up").toBeGreaterThan(30);
-    expect(kq.durationMs, "BR-08: cửa sổ đo ≥ 2000 ms").toBeGreaterThanOrEqual(2000);
-
-    // D-414: tính `pass` từ **đúng giá trị đã làm tròn** sẽ ghi vào báo cáo, để `stories[].median/max`,
-    // `pass` và `tatCaDat` nhất quán với công cụ đọc JSON (`kiem-hieu-nang-datatable.ps1`). Chênh 0,0001 ms
-    // do làm tròn không được biến một story đạt thành `pass=false` (ngưỡng 16,7/25 vẫn nguyên).
-    const median = Number(kq.median.toFixed(2));
-    const max = Number(kq.max.toFixed(2));
-    const pass = median <= NGUONG_MEDIAN_MS && max <= NGUONG_MAX_MS;
-    perfResults.push({
-      id,
-      browser: browser.browserType().name(),
-      browserVersion: browser.version(),
-      viewport: "1440x900",
-      warmup: kq.warmup,
-      frames: kq.frames,
-      durationMs: Math.round(kq.durationMs),
-      p95: Number(kq.p95.toFixed(2)),
-      median,
-      max,
-      scrollHeight: kq.scrollHeight,
-      clientHeight: kq.clientHeight,
-      pass,
-    });
-    console.log(
-      `[perf] ${id} · p95=${kq.p95.toFixed(2)}ms median=${median.toFixed(2)}ms max=${max.toFixed(2)}ms frames=${kq.frames} · pass=${pass}`,
-    );
-  });
+  }
 }
 
 // ─────────────── ③e BR-29 ngân sách chunk Storybook + lazy chunk không nạp ở 20Rows ───────────────
@@ -830,20 +842,38 @@ test.afterAll(() => {
     console.log(`[pixel-patterns] ghi ${TEP_PIXEL} · ${JSON.stringify(doPixel)}`);
   }
 
-  // perf BR-08 (median ≤ 16,7 ms VÀ max ≤ 25 ms — D-414; p95 chỉ theo dõi, không chặn).
+  // perf BR-08 (median ≤ 16,7 ms VÀ max ≤ 25 ms — D-414; p95 chỉ theo dõi, không chặn;
+  // D-415: mỗi story 3 lượt độc lập, đạt khi ≥ 2/3 lượt đạt).
   if (perfResults.length > 0) {
+    const soLanTheoStory = new Map<string, number>();
+    const soLanDatTheoStory = new Map<string, number>();
+    for (const r of perfResults) {
+      soLanTheoStory.set(r.id, (soLanTheoStory.get(r.id) ?? 0) + 1);
+      if (r.pass) {
+        soLanDatTheoStory.set(r.id, (soLanDatTheoStory.get(r.id) ?? 0) + 1);
+      }
+    }
+    // D-415 fail-closed: MỖI story phải có ĐÚNG 3 lượt và ≥ 2 lượt đạt; thiếu lượt ⇒ false.
+    const tatCaDat = VIRTUAL_IDS.every(
+      (id) =>
+        (soLanTheoStory.get(id) ?? 0) === SO_LAN_MOI_STORY &&
+        (soLanDatTheoStory.get(id) ?? 0) >= SO_LAN_DAT_TOI_THIEU,
+    );
+
     const baoCaoPerf = {
       taoLuc: new Date().toISOString(),
       nguongMedianMs: NGUONG_MEDIAN_MS,
       nguongMaxMs: NGUONG_MAX_MS,
       nguongP95Ms: NGUONG_P95_MS, // theo dõi, không quyết định (D-414)
+      soLanMoiStory: SO_LAN_MOI_STORY,
+      soLanDatToiThieu: SO_LAN_DAT_TOI_THIEU,
       phamVi:
-        "Playwright Chromium headless, viewport 1440×900 (config story), cuộn `.ui-datatable__scroll` liên tục ≥ 2 s sau warm-up 30 frame (D-414; tiêu chí median/max, p95 theo dõi)",
+        "Playwright Chromium headless, viewport 1440×900 (config story), cuộn `.ui-datatable__scroll` liên tục ≥ 2 s sau warm-up 30 frame; MỖI story 3 lượt độc lập, đạt khi ≥ 2/3 lượt thỏa median ≤ 16,7 ms VÀ max ≤ 25 ms (D-414/D-415; p95 theo dõi, không chặn)",
       stories: perfResults,
-      tatCaDat: perfResults.every((r) => r.pass),
+      tatCaDat,
     };
     fs.writeFileSync(TEP_PERF, `${JSON.stringify(baoCaoPerf, null, 2)}\n`, "utf8");
-    console.log(`[perf-patterns] ghi ${TEP_PERF} · tatCaDat=${baoCaoPerf.tatCaDat}`);
+    console.log(`[perf-patterns] ghi ${TEP_PERF} · tatCaDat=${tatCaDat}`);
   }
 
   // ngân sách chunk BR-29 (D-360 ③).

@@ -133,9 +133,11 @@ Mỗi BR kiểm được bằng **lệnh chạy** hoặc **một thao tác cụ 
   hành vi theo mật độ. Kiểm: Playwright đo `boundingBox().height` dòng = 52/40; `getComputedStyle(padding)` ô = 8px/20px cả hai.
 - **BR-08 (Virtual ≥ 200).** Bật ảo hoá khi `rows.length >= virtualThreshold` (mặc định **200**, đề xuất — §8 Q2) **hoặc** khi
   caller bật `virtual`; `rowHeight` đọc `--row-h`. Giữ `<table>` thật: `aria-rowcount` = số dòng + header, `aria-rowindex`
-  1-based trên mỗi dòng render; dòng đệm là `<tr aria-hidden="true">`. Header sticky vẫn dính. 1000 dòng cuộn **60 fps**
-  (đo Playwright `requestAnimationFrame` ở `U45-3`; ngưỡng `D-414`: **median** frame ≤ 16,7 ms **và** **max** ≤ 25 ms — p95 vẫn in
-  để theo dõi nhưng **không** chặn). Chọn/sort/ẩn cột hoạt động trên dòng ảo.
+  1-based trên mỗi dòng render; dòng đệm là `<tr aria-hidden="true">`. Header sticky vẫn dính. Story `1000Rows` chạy **3 lượt
+  độc lập** (cùng kịch bản 1000 dòng, cùng viewport); **mỗi lượt** đo Playwright `requestAnimationFrame` (`U45-3`) xét
+  **median** frame ≤ 16,7 ms **và** **max** ≤ 25 ms (`D-414`); story **đạt** khi **≥ 2/3 lượt đạt** (`D-415`), in đủ
+  median/max/p95 của cả 3 lượt — p95 để theo dõi nhưng **không** chặn; ngưỡng 16,7/25 **không** đổi. Chọn/sort/ẩn cột
+  hoạt động trên dòng ảo.
   Kiểm: story `1000Rows`; Playwright đo; `axe` 0.
 - **BR-09 (Ba trạng thái, rỗng ≠ lỗi).** `loading`: skeleton 5 dòng (mặc định) + `aria-busy="true"` trên container +
   `role="status"` đọc `labels.loading`; skeleton `aria-hidden`. `empty` (0 dòng, không lọc) khác `emptyFiltered` (0 dòng do lọc —

@@ -536,6 +536,103 @@ git diff --exit-code packages/api-client/src/schema.d.ts     # exit 0 (không đ
 - **Không thêm/bớt ca Vitest:** 10 tệp / 162 ca — harness perf là E2E nên không vào Vitest; con số không đổi.
 - **Không đổi ảnh:** `git status --porcelain -- apps/admin-web/e2e/visual/__screenshots__/` rỗng.
 
+## 8. Hàng `U52-b5` (N193, 05/12/2026) — `D-415`: 3 lượt/story + seed Nfr001
+
+> **Phạm vi:** chỉ harness đo `BR-08` perf (`apps/admin-web/e2e/visual/specs-story/patterns.spec.ts`) và seed
+> `test/eCommerce.IntegrationTests/Nfr001AddressP95Tests.cs`. **Không** đổi tệp ảnh/visual, **không** đổi ngưỡng.
+> **Mã trùng:** `BR-08` ở đây là **perf DataTable của `docs/ui/05-bang-loc.md`** (sửa tiếp bởi `D-415`), **khác**
+> `BR-08` "danh sách ảnh" của `docs/ui/11-ci-linux.md` §1 — cùng số, khác đặc tả.
+
+### 8.1 Tiêu chí mới — `D-415` (người chốt 05/12/2026)
+
+- **MỖI story `1000Rows` chạy 3 LƯỢT ĐỘC LẬP** (`lan = 1..3`), mỗi lượt đo lại từ đầu (mở story, warm-up 30
+  frame, cửa sổ đo ≥ 2000 ms, cuộn `.ui-datatable__scroll`, viewport 1440×900).
+- **Mỗi lượt** xét **median ≤ 16,7 ms VÀ max ≤ 25 ms**; **story ĐẠT khi ≥ 2/3 lượt đạt**.
+- **In đủ số cả 3 lượt** (median, max, p95) vào log `[perf]` và vào báo cáo JSON.
+- **p95 vẫn in nhưng KHÔNG chặn** (giữ `D-414`); **16,7 / 25 ms giữ nguyên — KHÔNG nới**.
+- **Fail-closed:** thiếu lượt (không đúng 3) ⇒ `tatCaDat = false`, không được coi là đạt.
+
+### 8.2 Thay đổi harness (`patterns.spec.ts`)
+
+- Vòng lặp perf: mỗi `id ∈ VIRTUAL_IDS` sinh **3 test riêng** (`lan = 1..3`); tiêu đề ghi rõ `lượt <lan>/3`;
+  trường `lan: number` thêm vào `PerfKq` và mỗi phần tử `perfResults`.
+- `pass` mỗi lượt = `median ≤ 16.7 && max ≤ 25`, tính trên **giá trị ĐÃ làm tròn 2 chữ số** (giữ nguyên `D-414`).
+- `afterAll` giữ tệp `perf-story-patterns-summary.json` và trường cũ; **THÊM** `soLanMoiStory: 3`,
+  `soLanDatToiThieu: 2`; `stories` là **mảng phẳng 6 phần tử** (2 story × 3 lượt), mỗi phần tử có
+  `id, lan, median, max, p95, frames, … , pass`. Chuỗi `phamVi` ghi rõ 3 lượt/story, đạt khi ≥ 2/3 (`D-415`).
+- `tatCaDat = true` **chỉ khi** `VIRTUAL_IDS.every(id => sốLượt(id) === 3 && sốLượtPass(id) >= 2)`;
+  thiếu lượt ⇒ `false`.
+- **Không** đổi `playwright.story.config.ts` (`workers: 1`, `fullyParallel: false` ⇒ 6 test perf chạy tuần tự),
+  không đổi ngưỡng, không đổi tên tệp report.
+- **Hợp đồng JSON** (ops đọc đúng dạng này):
+  `{ "taoLuc", "nguongMedianMs": 16.7, "nguongMaxMs": 25, "nguongP95Ms": 16.7, "soLanMoiStory": 3, "soLanDatToiThieu": 2, "stories": [ {id, lan, median, max, p95, frames, …, pass} × 6 ], "tatCaDat": bool }`.
+
+### 8.3 Seed Nfr001 (`Nfr001AddressP95Tests.cs`) — tự chạy lại được / cô lập
+
+- **Nguyên nhân 23505:** mã cũ dùng 201 mã 5 ký tự random trong không gian `16^5` ⇒ xác suất tự đụng ~2%/lượt
+  (cộng mã random của test khác cùng fixture DB). CI run `47481875211` attempt 1 đỏ `23505` trên
+  `IX_AddrAdministrativeUnits_TenantId_SchemaVersion_Level_Code`.
+- **Sửa seed (D-415):**
+  - Sinh **một tiền tố 3 ký tự hex** mỗi lượt (từ `Guid`), **KIỂM TRA** chưa dùng bằng
+    `select count(*) from "AddrAdministrativeUnits" where "TenantId" is null and "SchemaVersion" = 2 and "Level" = 2 and "Code" like $1`
+    (`$1 = tiền tố + "%"`); đã dùng thì sinh lại, tối đa **20 lần**, vẫn đụng ⇒ **ném lỗi rõ** (`InvalidOperationException`).
+  - **200 xã:** `Code = tiền tố + 2 ký tự hex của chỉ số 0..199` (`X2` ⇒ `00..C7`, **200 mã phân biệt tuyệt đối**).
+    **Tỉnh:** `Code = tiền tố + "FF"` (không trùng 200 xã).
+  - Ghi lại **mọi `Id` đã chèn**; trong `finally` **xoá đúng các `Id` đó** (`where "Id" = any($1::uuid[])`),
+    **kể cả khi Assert đỏ** ⇒ lượt sau sạch (đã chạy thật, xem §8.4).
+- **Giữ nguyên:** câu SQL đo, 10 lượt khởi động + 100 lượt đo, khẳng định **p95 < 100 ms**, số ca, tên class/ca.
+  **Không nới 100 ms, không bỏ ca**, không sửa mã sản phẩm.
+
+### 8.4 Số đo THẬT (ORCH chạy trong N193)
+
+```bash
+dotnet build eCommerce.slnx --no-incremental            # 0 error / 9 warning (9 warning là CŨ, không có warning mới)
+dotnet test test/eCommerce.Tests --no-build             # 2691/2691 passed (12 s)
+dotnet test test/eCommerce.IntegrationTests --no-build  # lượt 1: 171/171 passed (3 s)
+dotnet test test/eCommerce.IntegrationTests --no-build  # lượt 2: 171/171 passed (3 s) — toàn bộ suite, KHÔNG filter
+pnpm --filter @ecommerce/admin-web typecheck            # exit 0
+pnpm --filter @ecommerce/admin-web lint                 # 0 error · 1 warning CŨ (e2e/tests/08-xuat-csv.spec.ts, ngoài diff)
+```
+
+- **Nfr001 (`D-415`) — đường đo filter (2 lượt liền, cả hai 1/1 pass):** lượt 2 in
+  `NFR-001 NGUỘI (DB thật, 200 xã × 100 lượt): p95 = 1.433 ms · max = 4.894 ms` (≪ 100 ms).
+  Sau đó ORCH chạy **toàn bộ `eCommerce.IntegrationTests` KHÔNG filter, 2 lượt liền: 171/171 mỗi lượt (3 s/lượt)**
+  ⇒ seed mới **không còn 23505**, chạy lại được trên cùng fixture DB.
+- `finally` xoá theo `Id` chạy ở mọi lượt mà **không lỗi** ⇒ đường dọn sạch đã được chạy thật.
+- Playwright `--list` (story config): đúng **6 test perf** (`lượt 1/3`, `2/3`, `3/3` × 2 story).
+- Tài liệu: `pwsh -File tools/kiem-link-tai-lieu.ps1` **PASS** (524 tệp · 1559 link · 3386 backtick);
+  `node tools/check-mermaid.mjs .` **214 khối / 0 lỗi**. Không nới ngưỡng nào.
+
+### 8.5 Negative control perf — `P1–P10` ĐÃ CHẠY (ops dựng, ORCH chạy)
+
+`D-415` thay mô hình `D-414` (`P1–P7`, mỗi story 1 lượt) bằng mô hình **3 lượt/story, ≥ 2/3**. `ops` đã dựng lại
+`P1–P10` trong `tools/kiem-hieu-nang-datatable.ps1` / `tools/test-cong-kiem.ps1`; **ORCH đã chạy thật** — nhóm
+`1c-3` **10/10 ĐẠT**, exit thật ghi ở bảng dưới:
+
+| Ca | Kịch bản | Exit kỳ vọng | Exit THẬT |
+|---|---|---:|---:|
+| **P1** | Cả 3 lượt đạt (median/max trong ngưỡng) | 0 | **0** |
+| **P2** | **3/3 lượt vượt** ngưỡng | 1 | **1** |
+| **P3** | **2/3 lượt vượt** (chỉ 1 lượt đạt < 2) | 1 | **1** |
+| **P4** | **1/3 lượt vượt** (2/3 đạt ⇒ story ĐẠT) | 0 | **0** |
+| **P5** | median một lượt vượt 16,7 (max đạt) | 1 | **1** |
+| **P6** | p95 vượt nhưng median/max đạt | 0 | **0** |
+| **P7** | `tatCaDat=false` dù các lượt có vẻ đạt | 1 | **1** |
+| **P8** | Tham số ngưỡng (`-NguongMaxMs`) hoạt động thật | 0 | **0** |
+| **P9** | `-ChiDocBaoCao` thiếu tệp | 2 | **2** |
+| **P10** | **Thiếu lượt** (story chỉ có 1–2 phần tử) | 1 | **1** |
+
+- **Đỏ (negative control, đỏ→xanh khi quy tắc đúng):** **P2/P3/P5/P7/P10** exit **1** — cổng bắt được 3/3 vượt,
+  2/3 vượt, median vượt, mất nhất quán `tatCaDat`, và thiếu lượt (fail-closed). **P9** exit **2** tách lỗi cấu hình
+  khỏi "không đạt".
+- **Xanh (chứng minh cổng không luôn đỏ):** **P1** exit 0; **P4** exit 0 chứng minh quy tắc **≥ 2/3** (1/3 lượt vượt
+  vẫn ĐẠT); **P6** exit 0 chứng minh **p95 không chặn**; **P8** exit 0 chứng minh tham số ngưỡng hoạt động.
+- **Tổng script:** `pwsh -NoProfile -File tools/test-cong-kiem.ps1 -ChiKiemMoc` → **66/67 ĐẠT**; 1 HỎNG duy nhất là
+  **Y1** — 2 launcher gitignored `ecommerce-run-chung.ps1`/`ecommerce-start.ps1` chỉ có trên máy dev (nợ local đã
+  biết, **không do N193**).
+- **Không nới ngưỡng:** 16,7 / 25 ms (perf) và 100 ms (Nfr001) là hợp đồng; P8 chỉ chứng minh tham số hoạt động,
+  mặc định vẫn 25 ms. Không dựng ca giả để đủ số.
+
 ## Checker
 
 ```bash
