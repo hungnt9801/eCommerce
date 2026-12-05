@@ -7,7 +7,7 @@
   "nhanhGoc": "tich-hop/gd3",
   "refs": "D-404, D-407, D-411, D-414, D-415",
   "ghiChu": "Chuỗi ui-2 (D-404): tiếp nối ui-1 đã đóng 03/12/2026; WP-52 cắt từ đỉnh tich-hop/ui; hàng loai=ui theo .claude/skills/ui-pipeline; dong-wp FF tich-hop/ui; merge main = PR xếp chồng theo WP do người mở và merge.",
-  "capNhat": "2026-12-05T16:04:48+07:00",
+  "capNhat": "2026-12-05T16:42:31+07:00",
   "rows": [
     {
       "id": "U52-1",
@@ -174,17 +174,17 @@
       "dependsOn": [
         "U52-b4"
       ],
-      "status": "dang-lam",
+      "status": "xong",
       "phien": [
         "N193"
       ],
       "nhanh": "feat/ui-wp52-ci-linux",
       "buoc": "U2 dựng",
-      "evidence": null,
-      "ghiChu": "D-415",
-      "handover": null,
+      "evidence": "build 0e/9w; unit 2691; integration 171/171 x2; P1-P10 10/10; test-cong 66/67 (chi Y1 local); typecheck 0; lint 0e/1w cu; link PASS 524/1559/3393; mermaid 214/0; hooks 49/49; rev PASS P1=0 P2=0 P3=5; D-415; SHA 537ae63",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n193.md",
       "batDau": "2026-12-05T16:04:48+07:00",
-      "xongLuc": null
+      "xongLuc": "2026-12-05T16:42:31+07:00"
     },
     {
       "id": "U52-4",
