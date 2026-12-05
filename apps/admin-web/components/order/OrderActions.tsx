@@ -68,6 +68,38 @@ export function OrderActions({
   const [lyDo, setLyDo] = useState<OrderReasonCode | "">(1);
   const [ghiChu, setGhiChu] = useState("");
 
+  // ⚠️ WORKAROUND — React issue 37805: "Transition never commits (RootSuspendedWithDelay)".
+  //    Triệu chứng: sau một mutation, `router.refresh()` phát request RSC đã về 200 `text/x-component`
+  //    nhưng transition KHÔNG commit — DOM đứng yên vô hạn (trace CI `47436595759`: từ 20,15 s đến 35 s
+  //    không đổi, server không lỗi). `net::ERR_ABORTED` trên request RSC là red herring: nó xuất hiện ở
+  //    cả lượt commit lẫn lượt kẹt.
+  //    Vì sao cần tick MUỘN: state update ngay sau `router.refresh()` (chính là `setDangChay(null)` ở
+  //    `finally`) chạy trước khi payload RSC về và render suspend, nên KHÔNG cứu được. Workaround reporter
+  //    xác nhận là "bất kỳ state update lành tính nào trong lúc navigation còn pending sẽ cứu nó" — nên
+  //    hẹn giờ ~1 s và ~2,5 s để phát một re-render đúng lúc transition còn treo.
+  //    Giá trị `nhipRefresh` không được đọc; chỉ dùng để kích hoạt re-render. Xoá state/2 timer này khi
+  //    React issue 37805 được vá ở bản Next/React dùng trong repo.
+  const [, setNhipRefresh] = useState(0);
+  const henGioRefresh = useRef<ReturnType<typeof setTimeout>[]>([]);
+
+  // Dọn timer khi unmount để không setState sau unmount.
+  useEffect(
+    () => () => {
+      for (const id of henGioRefresh.current) clearTimeout(id);
+      henGioRefresh.current = [];
+    },
+    [],
+  );
+
+  /** Hẹn 2 nhịp re-render lành tính trong lúc transition `router.refresh()` còn pending (React issue 37805). */
+  function nhipChoRefreshCommit() {
+    for (const id of henGioRefresh.current) clearTimeout(id);
+    henGioRefresh.current = [
+      setTimeout(() => setNhipRefresh((n) => n + 1), 1000),
+      setTimeout(() => setNhipRefresh((n) => n + 1), 2500),
+    ];
+  }
+
   // BR-08/§4.1: disclosure giữ trigger luôn hiện. Mở ⇒ đưa focus vào phần tử đầu panel
   // để trình đọc màn hình đọc đúng ngữ cảnh; đóng ⇒ trả focus về trigger (không rơi khỏi control).
   useEffect(() => {
@@ -129,6 +161,7 @@ export function OrderActions({
 
       setHienHuy(false);
       router.refresh();
+      nhipChoRefreshCommit(); // React issue 37805 — xem chú thích ở khai báo state `setNhipRefresh`.
     } catch {
       setKetQua({ ok: false, text: t("bffError") });
     } finally {
