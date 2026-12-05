@@ -49,6 +49,10 @@
 - Image dựng **một lần**; các lượt sinh/kiểm đều chạy trong cùng image để phép đo tái lập.
 - Container làm việc: `u52-sinh-anh`; DB sạch riêng: `ecommerce_u52`; mount `/var/run/docker.sock` cho
   `e2e/support/psql.ts`.
+- **Font khi tái hiện runner CI (đo `N196`):** khi cài `fonts-dejavu-core` trong container để giả font runner CI, phải gỡ **cả gói phụ thuộc tự động
+  `fonts-dejavu-mono`** (`apt-get remove -y fonts-dejavu-mono`) rồi chạy `fc-cache -f` **trước** khi chạy cổng story; nếu không, `fc-match monospace` đổi sang DejaVu Sans Mono
+  ⇒ 3 ảnh story token (`story-semantics-light`, `story-semantics-dark`, `story-typescale`) đỏ **103 896 / 93 177 / 20 306 px** (line box của `<code>` label dùng generic `monospace`).
+  Trả font về như image gốc ⇒ story **390 passed (15,5 phút)**, exit 0, **không** `--update`, không đổi baseline; cổng route không bị ảnh hưởng (font app ghim trong `apps/admin-web/app/globals.css`).
 
 ## 3. Quy trình tái lập (đã chạy thật, theo thứ tự)
 

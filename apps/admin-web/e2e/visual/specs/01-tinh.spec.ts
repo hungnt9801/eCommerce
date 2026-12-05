@@ -222,10 +222,13 @@ const CAS: Ca[] = [
     },
     // D-338 (N195): bảng tồn auto-layout — bề rộng cột co theo nội dung `tbody` (DB dev trôi)
     // ⇒ nhãn header dịch. `maskChung` chỉ che `tbody`; mask `thead`. Gỡ khi DB tất định.
+    // D-420 (N196): mask CẢ HÀNG value (`__value-row`, flex block-level, rộng cố định theo card) thay vì
+    // `.ui-stat-card__value` — bbox span value rộng theo SỐ CHỮ SỐ của giá trị (baseline "—" 15 px vs CI có
+    // dữ liệu số 46 px ⇒ lệch 1740 px). KHÔNG đổi ngưỡng; gỡ khi DB/đồng hồ tất định (`U42-4`/`U51-4`).
     mask: (page) => [
       page.locator('main input[type="date"]'),
       page.locator("main form b"),
-      page.locator("main .ui-stat-card__value"),
+      page.locator("main .ui-stat-card__value-row"),
       page.locator("main table thead"),
     ],
   },
