@@ -186,3 +186,70 @@ nạp** quyết định ai thắng.
   che nợ CSS `<select>`) · F-7 (P3, a11y ghi chú marker cũ).
 - **Trung thực:** story là cổng tay; axe serious là nợ kế thừa; ca E2E ⑥ flaky có sẵn (lượt 1 = 7/8); `D-409` là override
   test-only có điều kiện gỡ; CI Linux lần đầu `U52-n1` là phép thử chấp nhận.
+
+---
+
+## N191 / U52-b4 — review (D-414)
+
+- **Phiên:** `N191` · **hàng:** `U52-b4` · **chuỗi:** `ui-2` · **nhánh:** `feat/ui-wp52-ci-linux` · **base** `9864236` · **head** `HEAD` (`dc90bb4`).
+- **Diff (cây sạch):** `git diff 9864236..HEAD` = **14 tệp, +492 / −68** (delta **560** dòng, trừ migration **0** — trong K-04 ~600).
+  Không có PNG/ảnh baseline, không `modules/**`, `src/**`, `schema.d.ts`, `pnpm-lock.yaml`, `ci.yml`, `e2e/visual/__screenshots__/**`.
+- **Quyết định áp:** **`D-414`** (người chốt, 05/12/2026) — đổi `BR-08` từ *p95 ≤ 16,7 ms* sang **median ≤ 16,7 ms VÀ max ≤ 25 ms**;
+  p95 in để theo dõi, **không chặn**; thêm `U52-b4` (tiêu chí + E2E ⑥ + seed chạy lại được). Căn cứ CI Linux run `47436595759`.
+  `D-410` ①(2): số Docker Desktop **không thẩm quyền** cho perf; `D-335`: Windows bỏ đo.
+- **Tài liệu (hợp đồng):** `docs/ui/05-bang-loc.md` BR-08 · `docs/ui/12-bundle.md` BR-10/§8 · `docs/tests/UI-52-testplan.md` §7 ·
+  `docs/ops/UI-52-deploy.md` §11; `.claude/skills/nextjs-admin-rules` F5.
+
+### Phạm vi tệp (đúng vùng vai)
+
+| Vai | Tệp | Ghi chú |
+|---|---|---|
+| `fe` | `apps/admin-web/components/order/OrderActions.tsx` (+33) | workaround React issue 37805 |
+| `qa` | `e2e/visual/specs-story/patterns.spec.ts`, `e2e/support/don-hang.ts`, `e2e/tests/06-doi-trang-thai-don.spec.ts`, `e2e/visual/support/fixtures.ts`, `docs/tests/UI-52-testplan.md` | median/max + seed uniquifier |
+| `ops` | `tools/kiem-hieu-nang-datatable.ps1`, `tools/kiem-tat-ca.ps1`, `tools/test-cong-kiem.ps1`, `docs/ops/UI-52-deploy.md` | cổng + P1–P7 |
+| `ux` | `docs/ui/05-bang-loc.md`, `docs/ui/12-bundle.md` | BR-08/BR-10 |
+| ORCH | `agents/state/phien-ui-2.json`, `docs/agents/bang-phien-ui-2.md` | state/handover |
+
+### Đã kiểm (theo yêu cầu)
+
+| Nhóm | Kết quả | Bằng chứng |
+|---|---|---|
+| **D-414 · harness** | **ĐẠT** | `patterns.spec.ts:579-581` `NGUONG_MEDIAN_MS=16.7`/`NGUONG_MAX_MS=25`; `:644-646` `pass = median<=16.7 && max<=25` tính từ **cùng giá trị đã `toFixed(2)`** ghi báo cáo; `:662-663` log in cả p95 nhưng **p95 không quyết định**; `:830-845` báo cáo có `nguongMedianMs`/`nguongMaxMs`/`nguongP95Ms` (p95 theo dõi) + `tatCaDat = perfResults.every(r => r.pass)`. |
+| **D-414 · công cụ** | **ĐẠT** | `kiem-hieu-nang-datatable.ps1:51-99` hàm thuần `DanhGia-BaoCaoPerf` dùng **chung** cho đường chạy thật + `-ChiDocBaoCao`; `$dat = !NaN(median) && !NaN(max) && median<=NguongMedianMs && max<=NguongMaxMs` (fail-closed khi thiếu field); vẫn đòi `tatCaDat===true` (nhất quán, fail-closed); `:35-36` mặc định 16,7/25. `kiem-tat-ca.ps1` gọi **không** truyền ngưỡng khác. |
+| **Không nới/bỏ bước** | **ĐẠT** | Kịch bản giữ nguyên: viewport `1440×900` (`:585`), warm-up 30 frame, cửa sổ ≥ 2000 ms, cuộn `.ui-datatable__scroll`, `frames>30`, `VIRTUAL_IDS` = 2 story `1000Rows` (`:397-400`). Không `test.skip/fixme/only` mới; `expect` timeout `15_000` trong `playwright.config.ts:34` **không đổi**. |
+| **Negative control P1–P7** | **ĐẠT (đọc)** | `test-cong-kiem.ps1:521-629` nhóm "1c-3": P1 16,6/16,7·24,9/25,0⇒0; **P2 max 26⇒1**; **P3 median 16,8⇒1**; **P4 p95 18,7+median/max đạt⇒0**; P5 `tatCaDat=false`⇒1; P6 `-NguongMaxMs 30`⇒0; P7 thiếu tệp⇒2. Testplan §7.2 ghi đã chạy `-ChiKiemMoc` = P1–P7 PASS 7/7 (đỏ→xanh). |
+| **E2E ⑥ workaround** | **ĐẠT** | `OrderActions.tsx:71-101` comment nêu triệu chứng/trace + React issue 37805; 2 timer 1 s/2,5 s kích re-render lành tính; `useEffect` cleanup xoá timer khi unmount; chỉ gọi ở nhánh `res.ok` sau `router.refresh()` (`:163-164`). **Không** đổi toast/endpoint/payload/single-flight `dangChay`/`data-testid`/URL. |
+| **E2E ⑥ spec** | **ĐẠT** | `06-doi-trang-thai-don.spec.ts` chỉ thêm `runIdDon = runId.slice(0,11)+6hex` (17); **không** nới wait 15 s, không skip/fixme; vẫn khẳng định qua API `fulfillmentStatus=9` + `history totalCount=1` (`:44-56`). |
+| **Seed duy nhất + độ dài cột** | **ĐẠT** | `don-hang.ts:32-46`: `number=E2E-DH-${runId}`, `checkoutIdempotencyKey=concurrencyStamp=e2e-${runId}`, guard Number≤64 / ConcurrencyStamp≤40 / CheckoutIdempotencyKey≤128. Đối chiếu thật: `Number` `HasMaxLength(64)` (`SalesDbContextModelCreatingExtensions.cs:18`), `CheckoutIdempotencyKey` `HasMaxLength(128)` (`:23`), `ConcurrencyStamp` `character varying(40)` (migration `20261009070214_Initial.cs`). E2E ⑥ `number`=7+17=**24**; fixture `runId-nhan`=26 ⇒ `number`=**33** (`fixtures.ts:76,94`). Retry đổi 6 hex/8 hex ⇒ không trùng **hai** unique index `IX_OrdOrders_TenantId_Number` (`:40`) và `IX_OrdOrders_TenantId_CheckoutIdempotencyKey` (`:28-31`). |
+| **Bất biến/bảo mật** | **ĐẠT** | 0 đụng `modules/**`, `src/**`, `schema.d.ts`, `pnpm-lock.yaml`, ảnh baseline, `.github/**`; 0 gói/0 migration; token vẫn server-side (workaround chỉ thêm state/timer client). |
+| **Tài liệu khớp code** | **ĐẠT** | BR-08 (05-bang-loc) và BR-10 (12-bundle) mô tả đúng median/max + p95 theo dõi; deploy §11.1–§11.5 khớp lệnh/tham số/đường lùi; testplan §7 khớp harness + seed + P1–P7. |
+
+### Bằng chứng đã đo (đọc — không chạy lại nặng)
+
+- Container Linux `u52-sinh-anh`: gate 1–15 xanh; **bước 16 trên máy rảnh exit 0** (median 16,70/16,60 · max 23,60/21,00 · p95 17,20/18,50 ⇒ median/max đạt, p95 không chặn đúng D-414).
+- E2E **8/8 hai lượt liền** (fresh DB mỗi lượt, exit 0); visual route **92/92**, **236/236 PNG byte-identical** (0 lệch, không `--update`); seed-retry diagnostic **1 passed**.
+- **CI Linux run `47436595759` là số thẩm quyền:** `patterns-datatable--rows-1000` p95 17,20 · median 16,70 · max 22,70; `templates-crud-danhsach--rows-1000` p95 18,70 · median 16,60 · max 21,20 ⇒ **median ≤ 16,7 và max ≤ 25** đạt.
+- **Trung thực:** lượt `-DayDu` trên Docker Desktop từng có outlier **max 169,7/34,9 ms** (máy bận) ⇒ cổng sẽ đỏ. D-410 nói perf container **không thẩm quyền**; **không** coi là xanh, **không** nới ngưỡng. Chỉ số CI Linux (máy rảnh) và container rảnh được dùng.
+- **Đối chứng duy nhất tôi chạy trong vai:** `git diff --exit-code 9864236..HEAD -- pnpm-lock.yaml` = **exit 0**; `git status --porcelain apps/admin-web/e2e/visual/__screenshots__/` **rỗng**; `git diff --name-only ... modules src packages/api-client/schema.d.ts .github e2e/visual/__screenshots__` **rỗng**. Không chạy lại Playwright/axe/perf (theo phạm vi vai).
+
+### Phát hiện (P1 = 0)
+
+| # | Mức | Vị trí | Vấn đề | Bằng chứng | Đề nghị |
+|---|---|---|---|---|---|
+| **N191-P2-1** | **P2** | `patterns.spec.ts:646` · `kiem-hieu-nang-datatable.ps1:76-77` | Cổng `max ≤ 25` dựa trên **một khung dài nhất** ⇒ rất nhạy nhiễu máy (một GC/scheduler spike là đỏ dù median hoàn hảo). Bằng chứng: lượt Docker Desktop bận có max 169,7/34,9 ms (median vẫn đạt) ⇒ cổng đỏ. | Bảng "Bằng chứng đã đo" trên; D-414 ② chấp nhận tiêu chí max = "giật thật". | **Không** nới ngưỡng. Luôn lấy **CI Linux máy rảnh** làm thẩm quyền (D-410); nếu CI flaky, ghi nhận 2 lượt + mở câu hỏi cho người, **không** dùng số máy bận để merge. |
+| **N191-P3-1** | **P3** | `OrderActions.tsx:95-101,164` | Workaround hẹn 2 re-render ở 1 s/2,5 s **mỗi lần** mutation thành công, kể cả khi transition commit bình thường ⇒ 2 re-render thừa (vô hại) sau mỗi thao tác. | Code + comment "xoá state/2 timer khi React issue 37805 được vá". | Giữ (đã có điều kiện gỡ); khi nâng Next/React kiểm lại và gỡ. |
+| **N191-P3-2** | **P3** | `docs/tests/UI-52-testplan.md` §6.2 (dòng `BUNDLE-BR-10`) | Bản lịch sử N189 vẫn ghi "ngưỡng giữ **16,7 ms**" (p95), dù §7 đã thay bằng median/max; người đọc nhanh có thể tưởng còn hiệu lực. | Dòng §6.2 vs §7.1 (D-414). | Thêm câu trỏ "đã bị §7/D-414 thay" ở §6.2 để khỏi đọc nhầm; **không** sửa số lịch sử. |
+| **N191-P3-3** | **P3** | `agents/state/phien-ui-2.json:10` | `capNhat` **lùi thời gian** 07:40 → 07:26:13 (cùng ngày) — ngược thứ tự thời gian của state. | `git diff 9864236..HEAD -- agents/state/phien-ui-2.json`. | ORCH kiểm lại giá trị `capNhat`/`batDau`; không ảnh hưởng mã. |
+
+`graph: mcp__gitnexus__context OrderActions (file_path=apps/admin-web/components/order/OrderActions.tsx)` → symbol `Function:...OrderActions` (32–287), incoming **duy nhất** `OrderDetailPage` (`app/[business]/order/manage/[id]/page.tsx`); outgoing `goi` + `sortTransitions` ⇒ workaround chỉ chạy trong component này, blast radius gói gọn màn chi tiết đơn. `graph: mcp__codegraph__codegraph_explore "OrderActions nhipChoRefreshCommit router.refresh setNhipRefresh useEffect useRef"` → flow `OrderActions → goi → nhipChoRefreshCommit`, 1 caller cho `nhipChoRefreshCommit`, không có test trong 3 hop ⇒ không đổi hợp đồng ngoài.
+
+### Kết luận N191 / U52-b4
+
+- **D-414 đúng ở cả hai đầu** (harness + công cụ): median≤16,7 **và** max≤25, p95 chỉ in; `tatCaDat` nhất quán; **không** nới 16,7/25, không bỏ bước, không đổi kịch bản cuộn/1000 dòng/viewport/warm-up. **P1–P7** là negative control thật (max 26⇒1, median 16,8⇒1, p95 18,7⇒0, thiếu tệp⇒2).
+- **E2E ⑥:** workaround React 37805 có chứng cứ trace + comment + dọn timer, **không** đổi toast/endpoint/payload/single-flight/data-testid/URL; spec **không** nới 15 s, không `skip/fixme`, vẫn kiểm qua API `fulfillmentStatus=9` + `history totalCount=1`.
+- **Seed:** bỏ hậu tố nội bộ, `number`/`CheckoutIdempotencyKey`/`ConcurrencyStamp` suy từ `runId` caller; guard độ dài khớp cột thật (**64/128/40**); E2E 24, fixture 33; retry không trùng hai unique index.
+- **Bất biến/bảo mật:** 0 đụng `modules/**`, `src/**`, schema, lock, `ci.yml`, ảnh baseline; 0 gói/migration; token server-side. **Docs khớp code**.
+- **K-04:** 560 dòng (trừ migration 0) — trong ngưỡng ~600.
+- **P1 = 0**; còn **1 P2** (N191-P2-1: max đơn khung nhạy nhiễu máy — không chặn, đã có quy ước thẩm quyền CI Linux) + **3 P3** (workaround re-render thừa, trỏ lịch sử testplan, state timestamp). Không chạm tiền/tồn/quyền/idempotency ⇒ không chặn merge.
+
+**VERDICT: PASS**
