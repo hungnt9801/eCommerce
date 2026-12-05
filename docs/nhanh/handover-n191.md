@@ -76,8 +76,8 @@ Redis **db12** đã `FLUSHDB` trước mỗi lượt. Không đụng DB dev/prod
 
 ## 7. Trạng thái nhánh
 
-- Nhánh `feat/ui-wp52-ci-linux`; đỉnh trước phiên `9864236`; **8 commit N191** (`809dba9` → `dc90bb4`) + commit
-  review/testplan/handover sau đó. Đã **push** nhánh WP (sau commit cuối).
+- Nhánh `feat/ui-wp52-ci-linux`; đỉnh trước phiên `9864236`; **8 commit N191** (`809dba9` → `dc90bb4`) +
+  `71376c1` (review/testplan/handover) + `d41c3d9` (registry `U52-b4` xong) + commit điền SHA này. Đã **push** nhánh WP.
 - **Chưa** đưa vào `tich-hop/ui` (G6 thuộc `U52-4`; `D-410` ⑥(5)); **chưa** có PR (PR gộp mở ở `U52-n2` theo `D-407`).
 - **Đường lùi**: revert các commit N191 theo nhóm (`feat` workaround / `test` harness+seed / `chore` tools / `docs`);
   0 DB · 0 migration · 0 gói · 0 ảnh baseline đổi.
