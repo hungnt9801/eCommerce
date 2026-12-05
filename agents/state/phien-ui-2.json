@@ -5,9 +5,9 @@
   "skill": "chay-phien-code",
   "nhanhTichHop": "tich-hop/ui",
   "nhanhGoc": "tich-hop/gd3",
-  "refs": "D-404, D-407, D-411",
+  "refs": "D-404, D-407, D-411, D-414",
   "ghiChu": "Chuỗi ui-2 (D-404): tiếp nối ui-1 đã đóng 03/12/2026; WP-52 cắt từ đỉnh tich-hop/ui; hàng loai=ui theo .claude/skills/ui-pipeline; dong-wp FF tich-hop/ui; merge main = PR xếp chồng theo WP do người mở và merge.",
-  "capNhat": "2026-12-05T05:11:31+07:00",
+  "capNhat": "2026-12-05T07:40:00+07:00",
   "rows": [
     {
       "id": "U52-1",
@@ -143,6 +143,26 @@
       "xongLuc": "2026-12-05T03:13:20+07:00"
     },
     {
+      "id": "U52-b4",
+      "dot": "WP-52",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "qa · fe · ops · rev theo `D-414`: (1) sửa BR-08 của docs/ui/05-bang-loc.md + công cụ đo bước 16 `tools/kiem-tat-ca.ps1` sang **median ≤ 16,7 ms và max ≤ 25 ms** (p95 chỉ in, không chặn) + ca test của công cụ, negative control (khung 26 ms ⇒ đỏ, median 16,8 ms ⇒ đỏ); (2) E2E ca ⑥ `06-doi-trang-thai-don.spec.ts` đỏ trên CI run 47436595759 (nhãn \"Chờ/Đang xác nhận\" không hiện trong 15 s): tìm nguyên nhân thật từ ảnh lỗi trong artifacts/ci/47436595759/, sửa sản phẩm nếu là lỗi (nghi `next/dynamic` của `U52-b2`), **không** nới hạn chờ, **không** bỏ ca; (3) seed E2E chạy lại được (trùng `IX_OrdOrders_TenantId_Number` khi retry); E2E 8/8 hai lượt liền trong container Linux; so ảnh route Linux 0 lệch; rev PASS P1=0",
+      "vai": "qa · fe · ops · rev",
+      "dependsOn": [
+        "U52-b3"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/ui-wp52-ci-linux",
+      "buoc": "U2 dựng",
+      "evidence": null,
+      "ghiChu": "D-414",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
       "id": "U52-4",
       "dot": "WP-52",
       "loai": "dong-wp",
@@ -150,9 +170,9 @@
       "noiDung": "F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu`; docs/ops/UI-52-deploy.md có đường lùi (khôi phục bộ ảnh Windows); `07` §13 một dòng ⇒ đẩy fast-forward vào `tich-hop/ui`",
       "vai": "ops · ORCH",
       "dependsOn": [
-        "U52-b3"
+        "U52-b4"
       ],
-      "status": "bi-chan",
+      "status": "chua",
       "phien": [
         "N186",
         "N190"
@@ -160,7 +180,7 @@
       "nhanh": "feat/ui-wp52-ci-linux",
       "buoc": "F6–G6",
       "evidence": null,
-      "ghiChu": "G6 -DayDu Linux: buoc 1-15 XANH, buoc 16 p95 17,10/18,20 ms > 16,7 (container khong tham quyen, D-410); E2E 8/8 + visual 92/92 chay tay; cho CI Linux U52-n1 (nguoi, 2 luot) lay so tham quyen; khong FF tich-hop/ui",
+      "ghiChu": "Mở lại sau U52-b4 (D-414); G6 trong Linux (D-410); bước 16 theo tiêu chí D-414",
       "handover": null,
       "batDau": "2026-12-05T03:14:45+07:00",
       "xongLuc": null
