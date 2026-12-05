@@ -499,11 +499,16 @@ Hai lỗi **tách biệt** (đừng gộp):
 2. **Seed — retry gọi lại cùng `runId`** ⇒ `number = E2E-DH-${runId}` và `CheckoutIdempotencyKey = e2e-${runId}` trùng,
    vi phạm **hai** unique index (`TenantId, Number`) và (`TenantId, CheckoutIdempotencyKey`, filter `IS NOT NULL`)
    tại `modules/Sales/eCommerce.Sales.EntityFrameworkCore/SalesDbContextModelCreatingExtensions.cs:28-31,40`.
-   - **Sửa (`e2e/support/don-hang.ts`):** hậu tố duy nhất mỗi lần gọi `${Date.now()}-${crypto.randomUUID().slice(0,8)}`,
-     dùng cho **cả** `Number` và `CheckoutIdempotencyKey`; giữ tiền tố `E2E-DH-`; `Number` ≤ 64 ký tự và chỉ chữ/số/gạch
-     (test dùng `new RegExp(don.number)`); `CheckoutIdempotencyKey` ≤ 128; guard độ dài.
-   - **`ConcurrencyStamp` chỉ `varchar(40)`** (không phải 128): dùng chuỗi ngắn riêng `e2e-${duyNhat}` (~26 ký tự),
-     **không** dùng chung khoá checkout 44 ký tự. Guard mới: `Number` ≤ 64 · `ConcurrencyStamp` ≤ 40 ·
+   - **Sửa (`e2e/support/don-hang.ts`):** hậu tố duy nhất mỗi lần gọi `crypto.randomUUID().replace(/-/g,"").slice(0,8)`
+     (**8 hex**, bỏ `Date.now()`), dùng cho **cả** `Number` và `CheckoutIdempotencyKey`; giữ tiền tố `E2E-DH-`;
+     `Number` ≤ 64 ký tự và chỉ chữ/số/gạch (test dùng `new RegExp(don.number)`); `CheckoutIdempotencyKey` ≤ 128; guard độ dài.
+   - **Giữ đúng 33 ký tự như baseline (`fixtures.ts` + `don-hang.ts`):** fixture visual truyền `runId` **trần** (17)
+     thay vì `${runId}-${nhan}` (26); `gieoDonHang` tự thêm `-` + 8 hex ⇒ `E2E-DH-<17>-<8hex>` = **33 ký tự**.
+     Hậu tố `Date.now()` (22 ký tự) từng làm fixture **56** / E2E 06 **47** ⇒ h1/list row xuống dòng, ảnh
+     **#6 order/manage (43 315 px, ratio 0,04)** và **#7 order/manage/[id] (10 140 px, ratio 0,01)** đỏ. Bài học:
+     **độ dài số đơn ảnh hưởng layout visual**; `maskChuoi` chỉ che **chuỗi**, không che chiều cao/wrap — giữ 33 như baseline.
+   - **`ConcurrencyStamp` chỉ `varchar(40)`** (không phải 128): dùng chuỗi ngắn riêng `e2e-${duyNhat}` (~11 ký tự),
+     **không** dùng chung khoá checkout. Guard mới: `Number` ≤ 64 · `ConcurrencyStamp` ≤ 40 ·
      `CheckoutIdempotencyKey` ≤ 128 (báo lỗi rõ). Bài học: đừng thay **cả hai** chỗ `e2e-${runId}` cũ bằng cùng một khoá.
    - **Không** `ON CONFLICT DO UPDATE` — retry phải tạo **đơn MỚI** (test cần trạng thái `Mới` và lịch sử `totalCount = 1`);
      không đổi dòng đơn/tiền/trạng thái.

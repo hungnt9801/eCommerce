@@ -88,8 +88,11 @@ export async function taoFixture(): Promise<Fixture> {
   } as const;
 
   // ① Đơn hàng — ngoại lệ SQL DUY NHẤT của `D-49` (đơn chưa có API tạo dùng được).
+  // 📌 Truyền `runId` **trần** (không `-${nhan}`): `gieoDonHang` tự thêm hậu tố 8 hex ⇒ số đơn
+  // `E2E-DH-<17>-<8hex>` = **33 ký tự** đúng baseline. Độ dài số đơn ảnh hưởng layout h1/list row
+  // (mask chỉ che chuỗi, không che wrap) — thêm 22 ký tự từng làm #6/#7 lệch ảnh.
   try {
-    fixture.order = gieoDonHang(sku, `${runId}-${nhan}`);
+    fixture.order = gieoDonHang(sku, runId);
   } catch (e) {
     ghiLoi(fixture.loi, "07-order-detail", e);
   }

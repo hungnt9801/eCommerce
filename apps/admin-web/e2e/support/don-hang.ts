@@ -23,11 +23,12 @@ export function gieoDonHang(sku: string, runId: string, soLuong = 1, donGia = 15
   //   • `IX_OrdOrders_TenantId_Number` (`TenantId, Number`)
   //   • `IX_OrdOrders_TenantId_CheckoutIdempotencyKey` (`TenantId, CheckoutIdempotencyKey`, filter `IS NOT NULL`)
   // (`modules/Sales/eCommerce.Sales.EntityFrameworkCore/SalesDbContextModelCreatingExtensions.cs:28-31,40`).
-  // Hậu tố dùng chung cho **cả** `Number` và `CheckoutIdempotencyKey` vì hai khoá phải duy nhất cùng lúc.
-  // `Number` ≤ 64 ký tự và chỉ chữ/số/gạch (test dùng `new RegExp(don.number)`);
-  // `CheckoutIdempotencyKey` ≤ 128 ký tự. ⚠️ `ConcurrencyStamp` chỉ **varchar(40)** — dùng chuỗi ngắn riêng
-  // (`e2e-${duyNhat}` ~26 ký tự), **không** dùng chung khoá checkout 44 ký tự (từng gây `value too long`).
-  const duyNhat = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
+  // Hậu tố **8 hex** (không dùng `Date.now()`): số đơn của fixture visual phải giữ **đúng 33 ký tự** như
+  // baseline (`E2E-DH-` 7 + `runId` 17 + `-` + 8 = 33) vì độ dài ảnh hưởng xuống dòng h1/list row — `maskChuoi`
+  // chỉ che **chuỗi**, không che chiều cao/wrap. Caller fixture truyền `runId` trần (17); E2E ⑥ cũng vậy.
+  // Hậu tố dùng chung cho `Number`/`CheckoutIdempotencyKey`; `ConcurrencyStamp` chỉ varchar(40) nên dùng bản ngắn.
+  // `Number` ≤ 64 và chỉ chữ/số/gạch (test dùng `new RegExp(don.number)`); `CheckoutIdempotencyKey` ≤ 128.
+  const duyNhat = crypto.randomUUID().replace(/-/g, "").slice(0, 8);
   const number = `E2E-DH-${runId}-${duyNhat}`;
   const checkoutIdempotencyKey = `e2e-${runId}-${duyNhat}`;
   const concurrencyStamp = `e2e-${duyNhat}`;
