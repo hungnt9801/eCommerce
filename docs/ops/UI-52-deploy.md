@@ -607,3 +607,66 @@ cổng để xanh. Trên cây sạch (CI/bản clone) Y1 không thấy hai tệp
   (median ≤ 16,7 + max ≤ 25); `qa` revert sửa harness tương ứng (`stories` phẳng 6 phần tử → 2 phần tử).
 - **0** DB · **0** migration · **0** gói · **0** ảnh baseline · **không** đổi `ci.yml` / branch protection.
 - Khi hỏng: báo `ORCH` chuỗi `ui-2` và người chốt `D-415` (không tự nới ngưỡng, không tắt bước).
+
+## 14. N194 — G6 container (bước 16 nhiễu) vs CI thẩm quyền (bước 27 đỏ); mở `U52-b6` (`D-416`–`D-418`)
+
+> Phiên `N194`, hàng `U52-4` (**F6 OPS + G6**), nhánh `feat/ui-wp52-ci-linux`, chuỗi `ui-2`. Mã = HEAD
+> `4f5309b` (đã có `D-415`). Mục này **chỉ ghi số đo + đường lùi**; **không** đổi ngưỡng, **không** sửa
+> `.github/workflows/ci.yml`, **không** đụng mã sản phẩm, **không** tuyên bố G6 xanh. §9–§13 giữ nguyên lịch sử.
+
+### 14.1 G6 trong container Linux (`u52-sinh-anh`)
+
+Môi trường: Ubuntu 24.04 · image `ecommerce-sinh-anh-linux:u52` · .NET `10.0.400` · Node `v24.16.0` ·
+pnpm `10.22.0` · DB mới `ecommerce_u52_n194` (**144 bảng / 66 migration**) · Redis **db10** (trống trước lượt) ·
+`/work` = `git -c core.autocrlf=false -c core.eol=lf archive HEAD` (LF) · `.next` build ngay trước cổng
+(`pnpm build` exit 0, `BUILD_ID` 09:54Z).
+
+| Bước | Kết quả đo `N194` |
+|---|---|
+| 1–15 | **XANH**: build 0 lỗi/9 warning (214,3 s) · unit **2691** (17,8 s) · integration **171** · mermaid **214/0** · cổng tài liệu WP-52 xanh · FE typecheck/Vitest/lint/contrast/storybook · i18n **1661=1661** · bundle **9/9 < 204 800 B** · gen:api **0 diff** · DB **25/25** · test-cổng xanh (239,3 s) |
+| 16 — p95 DataTable (2 story × 3 lượt) | **ĐỎ, exit 1** — `patterns`: lượt đạt 1/3 (max 160,60 · 44,40 · 23,40; median 16,70 cả 3) · `crud-danhsach`: 0/3 (max 26,30 · 26,10 · 25,10; median 16,70/16,60/16,70). Host lúc chạy: 20 GB RAM còn ~2,3 GB, CPU load 20 %, nhiều trình duyệt của người dùng ⇒ **nhiễu Docker Desktop, không thẩm quyền** (`D-410` ①(2)) |
+
+- Cổng dừng ở bước 16 (exit 1) nên bước 17/18 **không chạy trong lượt cổng**.
+
+### 14.2 CI Linux `ubuntu-latest` — phép thử thẩm quyền
+
+Run **`47505661081`** (PR #24, commit `4f5309b`; artifact `bang-chung-…` đã tải về `artifacts/agents/n194-ci-evidence/`):
+
+| Bước | Kết quả đo |
+|---|---|
+| 1–26 | **XANH** (E2E 8/8 trong 32,8 s) |
+| 16 — DataTable 3 lượt (D-415) | **XANH 3/3 CẢ 2 STORY**: `patterns` median 16,70/16,70/16,60 · max 21,80/19,70/22,00; `crud-danhsach` median 16,70/16,70/16,70 · max 22,90/23,90/23,20; p95 17,20–18,00 (chỉ theo dõi) |
+| 12 — bundle | 9/9 < 204 800 B |
+| 27 — so ảnh route | **ĐỎ: 4 failed · 1 flaky · 87 passed (4,6 m)**. `#19 report/revenue` **1416 px** (ratio 0,01, cả 2 lượt) · `#20 report/inventory` **3650 px** · `#7 order/manage/[id]` **3479 px** · `#11 inventory/bill/print` **2113 px**; `#23 promotion/[id]` **flaky** (đỏ lượt 1, qua retry). **Số px y hệt qua retry ⇒ tất định**, không phải flake ngẫu nhiên |
+
+Log: `artifacts/agents/n194-ci-failed.log` (các bước đỏ) và `artifacts/agents/n194-ci-evidence/tools/_tam-kiem/visual.log` (chi tiết 4 ảnh).
+
+### 14.3 Tái hiện trong container chuẩn — **không** tái hiện
+
+Cùng mã `4f5309b`, DB sạch mới (`drop/create` + `DbMigrator` + `FLUSHDB` db10) + `tools/e2e.ps1` **8/8** rồi mới so ảnh:
+`playwright test -c e2e/visual/playwright.visual.config.ts` → **92/92 passed (8,2 m), exit 0** (log
+`/work/.logs/n194-repro-visual.log`). Ảnh chuẩn 236 PNG sinh trong chính image này (`D-405` ①(a)); N184/N191 đã
+92/92 nhiều lượt trên 05/12. ⇒ Lệch 4 ảnh **chỉ xuất hiện trên runner CI**, chưa phải lỗi sản phẩm đã chứng minh.
+
+### 14.4 Kết luận trung thực + việc kế
+
+- **G6 CHƯA XANH**: container đỏ bước 16 vì nhiễu máy (không thẩm quyền); CI đỏ bước 27 (thẩm quyền).
+- Theo **`D-417`**: bước 16 CI 3/3 là bằng chứng **đạt BR-08 "do CI cung cấp"**, nhưng **không** làm G6 xanh —
+  G6 chỉ xanh khi **một** lượt `-DayDu` trọn trên CI có **mọi** bước exit 0 (gồm bước 27).
+- Theo **`D-416`**: mở **`U52-b6`** (`qa · ops · rev`) chẩn đoán 4 ảnh tất định + 1 flaky bằng cặp
+  expected/actual/diff + `fc-list`/phiên bản hai bên; phân lớp (A) lỗi sản phẩm · (B) trôi dữ liệu/bề rộng ⇒
+  mask/CSS hẹp `D-338`/`D-386`/`D-408`/`D-409` · (C) khác biệt renderer đã chứng minh ⇒ đóng khe bằng cấu hình
+  repo + sinh lại **hẹp đúng** ảnh lớp C. `U52-4.dependsOn → U52-b6`; thứ tự `U52-b6 → U52-4 → U52-n1 → U52-n2`.
+- Theo **`D-418`**: **cấm** mọi mẹo môi trường để "G6 exit 0" (lặp container chọn lượt, bỏ bước 16, `--update`,
+  retry che flaky, ghép lượt, nới ngưỡng).
+- `U52-4` = **`PH blocked`**; **KHÔNG** fast-forward `tich-hop/ui` (`M3`/`D-410` ⑥(5)).
+- **Trong `N194`: 0 dòng mã sản phẩm · 0 migration · 0 gói · 0 thay đổi `ci.yml` · 0 ảnh baseline đổi.**
+
+### 14.5 Đường lùi
+
+- **Ảnh**: `git checkout f486072 -- apps/admin-web/e2e/visual/__screenshots__` (trả tập 236 ảnh về mốc trước chuỗi).
+- **Image/container**: `pwsh -File tools/sinh-anh-linux.ps1 -CheDo Don`, rồi `docker rmi ecommerce-sinh-anh-linux:u52`.
+- **DB `ecommerce_u52_n194`** + Redis **db10**: chỉ fixture/cache của lượt đo, không dữ liệu thật ⇒ drop/flush được.
+- **Quyết định**: `git revert` đúng commit docs `D-416`–`D-418`; xoá hàng `U52-b6` khỏi
+  `agents/state/phien-ui-2.json` + `pwsh -File tools/agents/phien.ps1 -Chuoi ui-2 sync`; trả `U52-4.dependsOn = ["U52-b5"]`.
+- **0** DB · **0** migration · **0** gói · **0** ảnh baseline · không đổi `ci.yml`/branch protection.

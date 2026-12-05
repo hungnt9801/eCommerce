@@ -5,9 +5,9 @@
   "skill": "chay-phien-code",
   "nhanhTichHop": "tich-hop/ui",
   "nhanhGoc": "tich-hop/gd3",
-  "refs": "D-404, D-407, D-411, D-414, D-415",
+  "refs": "D-404, D-407, D-411, D-414, D-415, D-416, D-417, D-418",
   "ghiChu": "Chuỗi ui-2 (D-404): tiếp nối ui-1 đã đóng 03/12/2026; WP-52 cắt từ đỉnh tich-hop/ui; hàng loai=ui theo .claude/skills/ui-pipeline; dong-wp FF tich-hop/ui; merge main = PR xếp chồng theo WP do người mở và merge.",
-  "capNhat": "2026-12-05T16:42:31+07:00",
+  "capNhat": "2026-12-05T17:37:59+07:00",
   "rows": [
     {
       "id": "U52-1",
@@ -187,6 +187,26 @@
       "xongLuc": "2026-12-05T16:42:31+07:00"
     },
     {
+      "id": "U52-b6",
+      "dot": "WP-52",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "qa · ops · rev — theo `D-416`: chẩn đoán 4 ảnh lệch tất định trên CI `ubuntu-latest` (#19 report/revenue 1416 px · #20 report/inventory 3650 · #7 order/manage/[id] 3479 · #11 inventory/bill/print 2113) + 1 flaky (#23 promotion/[id]) bằng cặp expected/actual/diff + `fc-list`/phiên bản hai bên; phân loại từng ảnh: (A) lỗi sản phẩm ⇒ sửa sản phẩm + test, không đụng ảnh; (B) trôi dữ liệu/bề rộng ⇒ mask/CSS hẹp theo recipe `D-338`/`D-386`/`D-408`/`D-409`; (C) khác biệt renderer đã chứng minh ⇒ đóng khe bằng cấu hình repo + sinh lại **hẹp đúng** ảnh lớp C (một commit PNG-only, 236 PNG, 2 lượt route 92/92 + story 386/386 không `--update`, 1 lượt CI bước 27 xanh). Không nới `0.001`/BR-04/05/08, không `--update` toàn bộ, không bỏ ca, không sửa `ci.yml`/branch protection; nếu nguyên nhân ngoài repo ⇒ `PH blocked` + trình người",
+      "vai": "qa · ops · rev",
+      "dependsOn": [
+        "U52-b5"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/ui-wp52-ci-linux",
+      "buoc": "U2 dựng",
+      "evidence": null,
+      "ghiChu": "D-416 (DEC, N194): mở trước U52-4; CI run 47505661081 bước 27 4 failed + 1 flaky; container chuẩn 92/92",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
       "id": "U52-4",
       "dot": "WP-52",
       "loai": "dong-wp",
@@ -194,20 +214,21 @@
       "noiDung": "F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu`; docs/ops/UI-52-deploy.md có đường lùi (khôi phục bộ ảnh Windows); `07` §13 một dòng ⇒ đẩy fast-forward vào `tich-hop/ui`",
       "vai": "ops · ORCH",
       "dependsOn": [
-        "U52-b5"
+        "U52-b6"
       ],
-      "status": "chua",
+      "status": "bi-chan",
       "phien": [
         "N186",
         "N190",
-        "N192"
+        "N192",
+        "N194"
       ],
       "nhanh": "feat/ui-wp52-ci-linux",
       "buoc": "F6–G6",
       "evidence": null,
-      "ghiChu": "Mở lại sau U52-b5 (D-415); G6 trong Linux (D-410); CI PR #24 là thẩm quyền",
+      "ghiChu": "CI buoc 27 (so anh route) do 4 anh tat dinh + 1 flaky (run 47505661081, commit 4f5309b); buoc 16 CI 3/3 dat (D-417); cho U52-b6 (D-416) - khong fast-forward tich-hop/ui (D-410 6(5)); handover docs/nhanh/handover-n194.md",
       "handover": null,
-      "batDau": "2026-12-05T11:31:14+07:00",
+      "batDau": "2026-12-05T16:43:45+07:00",
       "xongLuc": null
     },
     {
