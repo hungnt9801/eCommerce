@@ -7,7 +7,7 @@
   "nhanhGoc": "tich-hop/gd3",
   "refs": "D-404, D-407, D-411, D-414",
   "ghiChu": "Chuỗi ui-2 (D-404): tiếp nối ui-1 đã đóng 03/12/2026; WP-52 cắt từ đỉnh tich-hop/ui; hàng loai=ui theo .claude/skills/ui-pipeline; dong-wp FF tich-hop/ui; merge main = PR xếp chồng theo WP do người mở và merge.",
-  "capNhat": "2026-12-05T11:31:14+07:00",
+  "capNhat": "2026-12-05T12:03:10+07:00",
   "rows": [
     {
       "id": "U52-1",
@@ -174,7 +174,7 @@
       "dependsOn": [
         "U52-b4"
       ],
-      "status": "dang-lam",
+      "status": "bi-chan",
       "phien": [
         "N186",
         "N190",
@@ -183,7 +183,7 @@
       "nhanh": "feat/ui-wp52-ci-linux",
       "buoc": "F6–G6",
       "evidence": null,
-      "ghiChu": "Mở lại sau U52-b4 (D-414); G6 trong Linux (D-410); bước 16 theo tiêu chí D-414",
+      "ghiChu": "G6 container: buoc 1-15 xanh, buoc 16 do max spike 27,70-219,20 ms tren Docker Desktop khi host ban (D-410 (2): so container khong tham quyen); cho CI Linux U52-n1 (2 luot); KHONG FF tich-hop/ui. Handover docs/nhanh/handover-n192.md",
       "handover": null,
       "batDau": "2026-12-05T11:31:14+07:00",
       "xongLuc": null
