@@ -384,3 +384,55 @@ trên **cùng DB mới reset**, đúng thứ tự tài liệu (**E2E trước vi
 - **Trong `N190`: 0 dòng mã sản phẩm · 0 migration · 0 gói · 0 thay đổi `ci.yml` · 0 ảnh baseline đổi.**
 - **Không** đụng DB dev/production, **không** `DROP DATABASE` ngoài DB fixture, **không** `FLUSHALL` toàn cục
   (chỉ `FLUSHDB` **db12**).
+
+## 11. N191 — BR-08 đổi sang median/max (`D-414`)
+
+> Phiên `N191`, hàng `U52-b4`, nhánh `feat/ui-wp52-ci-linux`, chuỗi `ui-2`. `ops` chỉ sửa `tools/*.ps1` +
+> mục này; **không** sửa `.github/workflows/**`, **không** đụng `apps/admin-web/**`, **không** commit.
+> `D-414` (người chốt, 05/12/2026) thay tiêu chí `BR-08` cũ *"p95 ≤ 16,7 ms"* (`D-360` ②).
+
+### 11.1 Tiêu chí mới
+
+- Mỗi story `1000Rows` phải có **median ≤ 16,7 ms** **và** **max ≤ 25 ms**.
+- **p95 vẫn in** trong dòng kết quả để theo dõi nhưng **KHÔNG** quyết định đỏ/xanh.
+- Giữ nguyên: số frame tối thiểu (harness bắt `frames > 30` và cửa sổ đo ≥ 2000 ms), kịch bản cuộn
+  `.ui-datatable__scroll` liên tục, 1000 dòng, viewport 1440×900, `tatCaDat === true` và ≥ 2 story.
+- Ngưỡng tham số hoá: `-NguongMedianMs` (mặc định **16,7**) · `-NguongMaxMs` (mặc định **25**).
+  **Không** nới ngưỡng để cho xanh.
+
+### 11.2 Vì sao
+
+CI Linux run `47436595759` đo:
+
+| Story | p95 | median | max |
+|---|---|---|---|
+| `patterns-datatable--rows-1000` | 17,20 ms | **16,70 ms** | 22,70 ms |
+| `templates-crud-danhsach--rows-1000` | 18,70 ms | **16,60 ms** | 21,20 ms |
+
+Median = đúng một khung 60 fps; p95 vượt 16,7 ms do lượng tử nhịp màn hình, **không phải giật nhìn thấy**.
+Khung > 25 ms mới là giật thật ⇒ `D-414` chuyển cổng sang median/max.
+
+### 11.3 Lệnh kiểm
+
+- **CI Linux (thật)** — bước 16 của `pwsh -File tools/kiem-tat-ca.ps1 -DayDu` (chỉ chạy Linux):
+  `pwsh -File tools/kiem-hieu-nang-datatable.ps1` — đọc `apps/admin-web/e2e/visual/.run/perf-story-patterns-summary.json`
+  do harness Playwright sinh (kiểm mtime + chạy `pnpm exec playwright test -c e2e/visual/playwright.story.config.ts
+  --grep 'perf.*60fps'`).
+- **Tất định (Windows/Linux, không cần Playwright/storybook)**:
+  `pwsh -File tools/kiem-hieu-nang-datatable.ps1 -ChiDocBaoCao -TepBaoCao <tep.json>` — đọc đúng tệp chỉ định,
+  đánh giá y hệt, exit 0/1; exit 2 = thiếu tệp/cấu hình.
+- **Test của cổng**: `pwsh -File tools/test-cong-kiem.ps1 -ChiKiemMoc` — nhóm `P1`–`P7` (`D-414`) gồm negative
+  control bắt buộc (max 26,0 ⇒ 1; median 16,8 ⇒ 1; p95 18,7 + median/max đạt ⇒ 0).
+
+### 11.4 Phụ thuộc harness (không thuộc `ops`)
+
+`tatCaDat`/`pass` do `apps/admin-web/e2e/visual/specs-story/patterns.spec.ts` sinh; `qa` sửa
+`pass = median <= 16.7 && max <= 25` trong lượt của họ. Cổng PowerShell **vẫn tự** đánh giá median/max từng story
+(theo `stories[]`), `tatCaDat === true` chỉ là kiểm nhất quán fail-closed — không phụ thuộc mù vào cờ do harness sinh.
+
+### 11.5 Đường lùi
+
+- `git revert` **đúng commit** đổi tiêu chí (`tools/kiem-hieu-nang-datatable.ps1`, `tools/kiem-tat-ca.ps1`,
+  `tools/test-cong-kiem.ps1`, mục §11 này) — trả `BR-08` về `p95 ≤ 16,7 ms` cũ; `qa` revert sửa harness tương ứng.
+- **0** DB · **0** migration · **0** gói · **0** ảnh baseline · **không** đổi `ci.yml` / branch protection.
+- Khi hỏng: báo `ORCH` chuỗi `ui-2` và người chốt `D-414` (không tự nới ngưỡng, không tắt bước).

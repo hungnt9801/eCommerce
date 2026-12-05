@@ -26,10 +26,11 @@
     📌 Nua **nang** cua drift (controller → `openapi.v1.json`, can Host dang chay) o `tools/kiem-openapi-drift.ps1`
     + job CI `openapi-drift`; dat o day se bien cong 40s thanh 3 phut moi lan chay.
 
-    🆕 **`U45-4` (`WP-45`, `D-361`/`D-360`) — CONG NGAN SACH BUNDLE + HIEU NANG:**
+    🆕 **`U45-4` (`WP-45`, `D-361`/`D-414`) — CONG NGAN SACH BUNDLE + HIEU NANG:**
       • **mac dinh:** `tools/kiem-ngan-sach-bundle.ps1` — `< 200 KB gzip/trang danh sach` (baseline dong bang
         co `D-xx`; Linux fail-closed, Windows in `BO QUA DO` + exit 0 vi `D-335`);
-      • **`-DayDu` va CHI Linux:** `tools/kiem-hieu-nang-datatable.ps1` — `BR-08` p95 <= 16,7 ms (`D-360` (2)).
+      • **`-DayDu` va CHI Linux:** `tools/kiem-hieu-nang-datatable.ps1` — `BR-08` **median <= 16,7 ms VA max <= 25 ms**
+        (`D-414`; p95 chi de theo doi, khong chan).
 
     ══════════════════════════════════════════════════════════════════════════════════════════════════
     🔒 **HAI QUY TAC DO CHINH SCRIPT NAY THI HANH (khong phai loi khuyen):**
@@ -564,15 +565,15 @@ Buoc 'Test cho chinh cac cong kiem chung (khong phu thuoc MAY MAN)' {
 
 # ── BUOC 8 (tuy chon): E2E CO PHIEN ────────────────────────────────────────────────────────
 if ($DayDu -and -not $BoQuaE2E) {
-    # ── BUOC 7b: HIEU NANG DataTable 60 fps (`BR-08`, `D-360` (2)) — CHI LINUX ───────────────
-    # 🔒 Windows KHONG do (D-335 + D-360 (2): do tren CI Linux). Dòng `── [BO QUA]` chi xuat
+    # ── BUOC 7b: HIEU NANG DataTable 60 fps (`BR-08`, `D-414`) — median <= 16,7 ms + max <= 25 ms, CHI LINUX ──
+    # 🔒 Windows KHONG do (D-335 + D-414: do tren CI Linux). Dòng `── [BO QUA]` chi xuat
     #    hien tren Windows; tren CI Linux TUYET DOI khong (ci-khang-dinh A3 se do).
     if ($script:LaWindows) {
         Write-Output ''
-        Write-Output '── [BO QUA] hieu nang DataTable 60fps (CI Linux — D-360 ②/D-335)'
+        Write-Output '── [BO QUA] hieu nang DataTable 60fps (CI Linux — D-414/D-335)'
     }
     else {
-        Buoc 'Web Admin: hieu nang DataTable 60fps (BR-08 - D-360)' {
+        Buoc 'Web Admin: hieu nang DataTable 60fps (BR-08 - D-414: median+max)' {
             $h = ChayLenh 'pwsh' @('-NoProfile', '-File', (Join-Path $PSScriptRoot 'kiem-hieu-nang-datatable.ps1')) 'fe-perf-datatable.log'
 
             Get-Content $h.Log | Select-Object -Last 20 | ForEach-Object { "   $_" }

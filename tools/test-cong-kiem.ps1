@@ -411,7 +411,7 @@ if (-not $ChiKiemDb) {
         'fe-storybook.log'     = 'buoc build Storybook (@ecommerce/ui — chuoi ui-1)'
         'fe-i18n.log'          = 'buoc kiem thieu khoa i18n (check:i18n — chuoi ui-1)'
         'kiem-ngan-sach-bundle.ps1' = 'buoc ngan sach bundle trang danh sach (D-361)'
-        'kiem-hieu-nang-datatable.ps1' = 'buoc hieu nang DataTable 60fps (BR-08 — D-360)'
+        'kiem-hieu-nang-datatable.ps1' = 'buoc hieu nang DataTable 60fps (BR-08 — D-414: median+max)'
         'e2e/visual/playwright.visual.config.ts' = 'buoc so anh 27 route (UI-41 visual harness)'
     }
 
@@ -513,6 +513,112 @@ if (-not $ChiKiemDb) {
             finally {
                 KhoiPhucTep -TayTiem $t -NeoDaTiem 'NguongByte = 0'
             }
+        }
+    }
+}
+
+# ══════════════════════════════════════════════════════════════════════════════════════════════
+# NHOM 1c-3 — `kiem-hieu-nang-datatable.ps1 -ChiDocBaoCao` (`D-414`)
+#
+# 🔑 VI SAO CO NHOM NAY: `D-414` doi tieu chi `BR-08` tu *"p95 <= 16,7 ms"* sang *"median <= 16,7 ms VA
+# max <= 25 ms"*. Mot cong moi/sua ma **chi chay tren CI Linux** thi khong ai kiem o may dev — 📌 va mot
+# cong **luon do/khong bao gio do** thi nguoi ta bo qua. `-ChiDocBaoCao` cho phep kiem **logic** bang JSON
+# tam, khong can Playwright/storybook/Linux ⇒ ca DO va ca XANH deu **tat dinh**, chay ca tren Windows.
+#
+# 🔒 Negative control bat buoc: (b) mot story max 26,0 ms va (c) mot story median 16,8 ms phai DO; va
+# (d) p95 cao nhung median/max dat phai XANH — chung minh p95 **khong con chan**.
+# ══════════════════════════════════════════════════════════════════════════════════════════════════
+if (-not $ChiKiemDb) {
+    $scriptPerf = Join-Path $PSScriptRoot 'kiem-hieu-nang-datatable.ps1'
+
+    <#
+        🔒 **TAO JSON TAM trong `_tam-test`** (KHONG ghi vao `apps/admin-web/e2e/visual/.run/` — do la
+        thu muc bao cao that cua harness, ghi vao se lam ca chay sau doc phai du lieu gia).
+    #>
+    function Tao-StoryPerf {
+        param([string]$Id, [double]$Median, [double]$Max, [double]$P95 = 16.7)
+        return [pscustomobject]@{ id = $Id; frames = 121; p95 = $P95; median = $Median; max = $Max }
+    }
+
+    function Tao-BaoCaoPerf {
+        param([object[]]$Story, [bool]$TatCaDat = $true)
+
+        $bao = [ordered]@{
+            taoLuc   = '2026-12-05T00:00:00.000Z'
+            stories  = @($Story)
+            tatCaDat = $TatCaDat
+        }
+
+        $p = Join-Path $thuMucTam ('perf-' + [Guid]::NewGuid().ToString('N') + '.json')
+        [IO.File]::WriteAllText($p, (($bao | ConvertTo-Json -Depth 5) + "`n"), [Text.UTF8Encoding]::new($false))
+        return $p
+    }
+
+    Describe 'kiem-hieu-nang-datatable.ps1 — BR-08 median <= 16,7 + max <= 25 (D-414)' {
+
+        It 'P1) median 16,6/16,7 · max 24,9/25,0 ⇒ exit 0 (🛡️ chong cong LUON DO)' {
+            $tep = Tao-BaoCaoPerf -Story @(
+                (Tao-StoryPerf 'patterns-datatable--rows-1000' 16.6 24.9),
+                (Tao-StoryPerf 'templates-crud-danhsach--rows-1000' 16.7 25.0)
+            )
+            $k = ChayScript $scriptPerf @('-ChiDocBaoCao', '-TepBaoCao', $tep)
+            BangNhau $k.Ma 0 ("2 story dat median/max phai exit 0 — log: {0}" -f (Get-Content $k.Log -Raw))
+        }
+
+        It 'P2) mot story max 26,0 ⇒ exit 1 (khung > 25 ms = giat that; 🛡️ chieu DO)' {
+            # 📌 Co y khai `tatCaDat = true`: chung minh cong TU bat max vuot tu `stories`, KHONG dua vao
+            #    co `tatCaDat` do harness sinh (dang la co phu thuoc mong manh trong giai doan chuyen tiep).
+            $tep = Tao-BaoCaoPerf -TatCaDat $true -Story @(
+                (Tao-StoryPerf 'patterns-datatable--rows-1000' 16.6 26.0),
+                (Tao-StoryPerf 'templates-crud-danhsach--rows-1000' 16.6 21.2)
+            )
+            $k = ChayScript $scriptPerf @('-ChiDocBaoCao', '-TepBaoCao', $tep)
+            BangNhau $k.Ma 1 'Mot story max 26,0 phai exit 1'
+            KhangDinh ((Get-Content $k.Log -Raw) -match 'max') 'Log phai nhac toi max'
+        }
+
+        It 'P3) mot story median 16,8 ⇒ exit 1 (median vuot 16,7; 🛡️ chieu DO)' {
+            $tep = Tao-BaoCaoPerf -TatCaDat $true -Story @(
+                (Tao-StoryPerf 'patterns-datatable--rows-1000' 16.6 24.9),
+                (Tao-StoryPerf 'templates-crud-danhsach--rows-1000' 16.8 21.2)
+            )
+            $k = ChayScript $scriptPerf @('-ChiDocBaoCao', '-TepBaoCao', $tep)
+            BangNhau $k.Ma 1 'Mot story median 16,8 phai exit 1'
+            KhangDinh ((Get-Content $k.Log -Raw) -match 'median') 'Log phai nhac toi median'
+        }
+
+        It 'P4) p95 18,7 nhung median/max dat ⇒ exit 0 (p95 KHONG con chan — D-414)' {
+            # 🔒 Ca nay la **bang chung nguoc cua tieu chi cu**: neu ai do vo tinh khoi phuc cong p95 thi
+            #    no se DO ⇒ khong the quay lai "p95 <= 16,7" ma khong ai thay.
+            $tep = Tao-BaoCaoPerf -TatCaDat $true -Story @(
+                (Tao-StoryPerf 'patterns-datatable--rows-1000' 16.6 24.9 18.7),
+                (Tao-StoryPerf 'templates-crud-danhsach--rows-1000' 16.6 21.2 18.7)
+            )
+            $k = ChayScript $scriptPerf @('-ChiDocBaoCao', '-TepBaoCao', $tep)
+            BangNhau $k.Ma 0 ("p95 18,7 khong duoc chan — log: {0}" -f (Get-Content $k.Log -Raw))
+        }
+
+        It 'P5) tatCaDat = false du moi story dat ⇒ exit 1 (giu kiem nhat quan fail-closed)' {
+            $tep = Tao-BaoCaoPerf -TatCaDat $false -Story @(
+                (Tao-StoryPerf 'patterns-datatable--rows-1000' 16.6 24.9),
+                (Tao-StoryPerf 'templates-crud-danhsach--rows-1000' 16.6 21.2)
+            )
+            $k = ChayScript $scriptPerf @('-ChiDocBaoCao', '-TepBaoCao', $tep)
+            BangNhau $k.Ma 1 'tatCaDat = false phai exit 1'
+        }
+
+        It 'P6) -NguongMaxMs 30 ⇒ story max 26,0 dat ⇒ exit 0 (nguong THAT SU duoc tham so hoa)' {
+            $tep = Tao-BaoCaoPerf -Story @(
+                (Tao-StoryPerf 'patterns-datatable--rows-1000' 16.6 26.0),
+                (Tao-StoryPerf 'templates-crud-danhsach--rows-1000' 16.6 21.2)
+            )
+            $k = ChayScript $scriptPerf @('-ChiDocBaoCao', '-TepBaoCao', $tep, '-NguongMaxMs', '30')
+            BangNhau $k.Ma 0 'NguongMaxMs = 30 phai nhan max 26,0'
+        }
+
+        It 'P7) -ChiDocBaoCao thieu tep ⇒ exit 2 (loi cau hinh, KHAC exit 1 "khong dat")' {
+            $k = ChayScript $scriptPerf @('-ChiDocBaoCao', '-TepBaoCao', (Join-Path $thuMucTam 'khong-co-perf.json'))
+            BangNhau $k.Ma 2 'Thieu tep chi dinh phai exit 2'
         }
     }
 }
