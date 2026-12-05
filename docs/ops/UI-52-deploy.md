@@ -436,3 +436,98 @@ Khung > 25 ms mới là giật thật ⇒ `D-414` chuyển cổng sang median/ma
   `tools/test-cong-kiem.ps1`, mục §11 này) — trả `BR-08` về `p95 ≤ 16,7 ms` cũ; `qa` revert sửa harness tương ứng.
 - **0** DB · **0** migration · **0** gói · **0** ảnh baseline · **không** đổi `ci.yml` / branch protection.
 - Khi hỏng: báo `ORCH` chuỗi `ui-2` và người chốt `D-414` (không tự nới ngưỡng, không tắt bước).
+
+## 12. N192 — G6 trong container Linux: bước 1–15 xanh, bước 16 đỏ do nhiễu máy (`D-410` ①(2))
+
+> Phiên `N192`, hàng `U52-4` (**F6 OPS + G6**), nhánh `feat/ui-wp52-ci-linux`, chuỗi `ui-2`. Mã nguồn = HEAD
+> `030d683` (mã code khớp `dc90bb4`; N191–N192 chỉ thêm tài liệu/registry). Mục này **chỉ ghi số đo + điều kiện
+> tái lập + đường lùi**; **không** đổi ngưỡng, **không** sửa `.github/workflows/ci.yml`, **không** đụng mã sản
+> phẩm, **không** tuyên bố G6 xanh. §9 (N186), §10 (N190), §11 (N191) giữ nguyên làm lịch sử.
+
+### 12.1 Môi trường đo (`N192`)
+
+| Thành phần | Giá trị đo `N192` |
+|---|---|
+| Container / image | `u52-sinh-anh` / `ecommerce-sinh-anh-linux:u52` |
+| Bản phân phối | Ubuntu `24.04` |
+| .NET / Node / pnpm / pwsh | `10.0.400` / `v24.16.0` / `10.22.0` / PowerShell `7.4.6` |
+| DB sạch riêng | `ecommerce_u52_n192` — **144 bảng**, **66** migration sau `DbMigrator` (không xoá DB nào) |
+| Redis | **db10** (đo `DBSIZE = 0` trước lượt; **không** `FLUSHDB`/`FLUSHALL` DB có dữ liệu) |
+| Mã nguồn `/work` | `git -c core.autocrlf=false -c core.eol=lf archive HEAD` — **LF** |
+| Biến môi trường | `GITHUB_HEAD_REF=feat/ui-wp52-ci-linux` · `TESTCONTAINERS_RYUK_DISABLED=true` · `TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal` · `MSBUILDDISABLENODEREUSE=1` · `UseSharedCompilation=false` |
+| `tools/node_modules` | có (copy từ máy dev theo §10.5) |
+
+### 12.2 Điều kiện bắt buộc trước cổng — `.next` phải build NGAY trước cổng
+
+Lượt 1 (`04:39–04:43`) dừng ở **bước 12** với `exit 2`: `.next` cũ hơn mã nguồn vừa đồng bộ (`mtime(BUILD_ID) <
+mtime mới nhất của app/components/lib, packages/ui/src, pnpm-lock.yaml`) — đúng `D-361` ①(5). Đã chạy lại
+`pnpm build` trong container (`exit 0`, `BUILD_ID` mới `04:44Z`) rồi chạy lại cổng. **Không** sửa cổng, **không**
+bỏ bước; đây là điều kiện tái lập, không phải nới ngưỡng.
+
+### 12.3 Số đo lượt cổng đầy đủ (`04:45:30–04:55:49`)
+
+Bước **1–15 XANH**, bước **16 ĐỎ**, **exit 1**.
+
+| Bước | Kết quả đo `N192` |
+|---|---|
+| 1 — dọn | xanh |
+| 2 — build | `dotnet build ... --no-incremental /nodeReuse:false` exit 0, **0 lỗi**, **169,5 s** (9 warning có sẵn) |
+| 3 — unit | **2691/2691** (10,6 s) |
+| 4 — integration | **171/171** (22,8 s) — PostgreSQL Testcontainers thật |
+| 5 — mermaid | **214 khối / 0 lỗi** |
+| 6 — cổng tài liệu WP-52 | **XANH** (`07` ghi "Không có tài liệu feature") |
+| 7 — FE typecheck + Vitest | typecheck **0 lỗi** |
+| 8 — lint | **0 error / 1 warning** |
+| 9 — contrast | theme tối **28/28**; 5 WARN theme sáng là nợ `D-344` Q1 |
+| 10 — build-storybook | xanh (20,3 s) |
+| 11 — i18n | **1661 = 1661** |
+| 12 — ngân sách bundle | **9/9 < 204 800 B** (max `inventory/bill` **200 007 B**) |
+| 13 — gen:api | **0 diff** |
+| 14 — bất biến DB | **25/25** |
+| 15 — test-cổng | **xanh** (344,4 s; 63/63) |
+| 16 — p95 DataTable (2 story) | **ĐỎ** — xem §12.4 ⇒ **exit 1** |
+
+- Bundle route (byte, ngưỡng **204 800 B**): `product/item` **183 867** · `inventory/bill` **200 007** ·
+  `order/manage` **185 739** · `customer/list` **184 201** · `pos/bill/list` **188 868** · `promotion` **185 488** ·
+  `notifications/queue` **187 848** · `notifications/batches` **173 212** · `notifications/templates` **185 149**.
+
+### 12.4 Bước 16 đỏ — max spike trên Docker Desktop (không kết luận)
+
+| Lượt | Story | median | max | p95 | frame | Kết luận |
+|---|---|---|---|---|---|---|
+| Cổng lượt 2 | `patterns-datatable--rows-1000` | 16,70 | **32,90** | 17,20 | 122 | **VƯỢT** |
+| Cổng lượt 2 | `templates-crud-danhsach--rows-1000` | 16,70 | 21,40 | 18,70 | 122 | đạt |
+| Perf riêng #1 | `patterns-datatable--rows-1000` | 16,70 | 21,30 | 17,40 | 122 | đạt |
+| Perf riêng #1 | `templates-crud-danhsach--rows-1000` | 16,70 | **32,60** | 19,60 | 120 | **VƯỢT** |
+| Perf riêng #2 | `patterns-datatable--rows-1000` | 16,70 | **31,20** | 18,40 | 121 | **VƯỢT** |
+| Perf riêng #2 | `templates-crud-danhsach--rows-1000` | 16,70 | **27,70** | 19,80 | 121 | **VƯỢT** |
+| Perf riêng #3 | `patterns-datatable--rows-1000` | 16,70 | **219,20** | 18,70 | 109 | **VƯỢT** |
+| Perf riêng #3 | `templates-crud-danhsach--rows-1000` | 16,75 | **33,50** | 29,70 | 115 | **VƯỢT** |
+| Perf riêng #4 | `patterns-datatable--rows-1000` | 17,20 | **54,60** | 32,20 | 105 | **VƯỢT** |
+| Perf riêng #4 | `templates-crud-danhsach--rows-1000` | **32,30** | **47,20** | 46,00 | 62 | **VƯỢT** |
+
+- Median đạt **16,70 ms** ở đa số lượt; các khung **> 25 ms** (tới **219,20 ms**) là **spike scheduler/GC** của
+  Docker Desktop khi máy host bận (đo host: 4 vCPU chia sẻ, nhiều trình duyệt của người dùng, RAM trống ~2 GB).
+  Đây **chưa** phải kết luận về sản phẩm: `D-410` ①(2) quy ước **số container Docker Desktop không thẩm quyền**
+  cho hiệu năng; **số thẩm quyền là CI Linux `ubuntu-latest` máy rảnh ở `U52-n1` (2 lượt)**.
+- **Không** nới `16,7`/`25`, **không** bỏ/tắt bước, **không** `continue-on-error`, **không** đổi kịch bản/1000 dòng/viewport.
+- E2E và visual **không chạy trong lượt cổng** (cổng dừng ở bước 16). Ở **cùng mã code** (`dc90bb4`), N191 đã đo
+  E2E **8/8 × 2 lượt** trên DB sạch và visual route **92/92** + **236/236 PNG byte-identical**; N192 không tuyên bố
+  lại các số đó là của mình.
+
+### 12.5 Kết luận trung thực
+
+- **G6 CHƯA XANH trong container**: bước 1–15 xanh, bước 16 đỏ do nhiễu máy.
+- `U52-4` = **`PH blocked`**; **KHÔNG** fast-forward `tich-hop/ui` (`M3`, `D-410` ⑥(5)).
+- **Phép thử thẩm quyền** là **CI Linux `U52-n1`** (hàng **người**, **2 lượt**).
+- **Trong `N192`: 0 dòng mã sản phẩm · 0 migration · 0 gói · 0 thay đổi `ci.yml` · 0 ảnh baseline đổi.**
+- **Không** đụng DB dev/production; **không** `DROP DATABASE`; **không** `FLUSHALL`; DB `ecommerce_u52_n192`
+  chỉ chứa fixture (144 bảng, 0 dữ liệu thật) ⇒ drop được khi cần.
+
+### 12.6 Đường lùi (xác nhận §6/§10.7/§11.5 vẫn đúng)
+
+- **Ảnh**: `git checkout f486072 -- apps/admin-web/e2e/visual/__screenshots__` (trả tập 236 ảnh về mốc trước chuỗi).
+- **Image/container**: `pwsh -File tools/sinh-anh-linux.ps1 -CheDo Don`, rồi `docker rmi ecommerce-sinh-anh-linux:u52`.
+- **DB `ecommerce_u52_n192`** + Redis **db10**: chỉ fixture/cache của lượt đo, **không** dữ liệu thật ⇒ drop/flush được.
+- **Mã N191/N192** (nếu cần): `git revert` theo nhóm commit `feat`/`test`/`chore`/`docs`; **0** DB · **0** migration ·
+  **0** gói · **0** ảnh baseline đổi.
