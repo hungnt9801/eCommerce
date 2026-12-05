@@ -5,9 +5,9 @@
   "skill": "chay-phien-code",
   "nhanhTichHop": "tich-hop/ui",
   "nhanhGoc": "tich-hop/gd3",
-  "refs": "D-404, D-407, D-411, D-414",
+  "refs": "D-404, D-407, D-411, D-414, D-415",
   "ghiChu": "Chuỗi ui-2 (D-404): tiếp nối ui-1 đã đóng 03/12/2026; WP-52 cắt từ đỉnh tich-hop/ui; hàng loai=ui theo .claude/skills/ui-pipeline; dong-wp FF tich-hop/ui; merge main = PR xếp chồng theo WP do người mở và merge.",
-  "capNhat": "2026-12-05T12:03:10+07:00",
+  "capNhat": "2026-12-05T16:15:00+07:00",
   "rows": [
     {
       "id": "U52-1",
@@ -165,6 +165,26 @@
       "xongLuc": "2026-12-05T11:29:21+07:00"
     },
     {
+      "id": "U52-b5",
+      "dot": "WP-52",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "qa · ops · be · rev theo `D-415`: (1) bước 16 `tools/kiem-tat-ca.ps1` + công cụ đo DataTable: mỗi story **3 lượt**, mỗi lượt median ≤ 16,7 ms và max ≤ 25 ms, đạt khi ≥ 2/3 lượt đạt, in số cả 3 lượt; sửa BR-08 của docs/ui/05-bang-loc.md; ca test của công cụ + negative control (3/3 vượt ⇒ đỏ, 2/3 vượt ⇒ đỏ, 1/3 vượt ⇒ đạt); (2) `Nfr001AddressP95Tests`: seed chạy lại được/cô lập (đỏ `23505` ở CI run 47481875211 attempt 1), không nới 100 ms, không bỏ ca; integration 171/171 hai lượt liền; rev PASS P1=0",
+      "vai": "qa · ops · be · rev",
+      "dependsOn": [
+        "U52-b4"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/ui-wp52-ci-linux",
+      "buoc": "U2 dựng",
+      "evidence": null,
+      "ghiChu": "D-415",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
       "id": "U52-4",
       "dot": "WP-52",
       "loai": "dong-wp",
@@ -172,9 +192,9 @@
       "noiDung": "F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu`; docs/ops/UI-52-deploy.md có đường lùi (khôi phục bộ ảnh Windows); `07` §13 một dòng ⇒ đẩy fast-forward vào `tich-hop/ui`",
       "vai": "ops · ORCH",
       "dependsOn": [
-        "U52-b4"
+        "U52-b5"
       ],
-      "status": "bi-chan",
+      "status": "chua",
       "phien": [
         "N186",
         "N190",
@@ -183,7 +203,7 @@
       "nhanh": "feat/ui-wp52-ci-linux",
       "buoc": "F6–G6",
       "evidence": null,
-      "ghiChu": "G6 container: buoc 1-15 xanh, buoc 16 do max spike 27,70-219,20 ms tren Docker Desktop khi host ban (D-410 (2): so container khong tham quyen); cho CI Linux U52-n1 (2 luot); KHONG FF tich-hop/ui. Handover docs/nhanh/handover-n192.md",
+      "ghiChu": "Mở lại sau U52-b5 (D-415); G6 trong Linux (D-410); CI PR #24 là thẩm quyền",
       "handover": null,
       "batDau": "2026-12-05T11:31:14+07:00",
       "xongLuc": null
