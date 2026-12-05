@@ -78,9 +78,9 @@ fast-forward `tich-hop/ui`; chưa xanh thì giữ `PH blocked`. Kết thúc bằ
 ## 7. Trạng thái nhánh
 
 - Nhánh `feat/ui-wp52-ci-linux`; đỉnh trước phiên `030d683`; **3 tệp tài liệu** của `N192`
-  (`docs/ops/UI-52-deploy.md` §12 · `docs/nhanh/07-ke-hoach-trien-khai.md` §13 · `docs/nhanh/handover-n192.md`).
-  Commit SHA N192: **sẽ điền sau commit** (khuôn N191 dí SHA bằng commit riêng).
-- Đã **push** nhánh WP: **có** (sau commit).
+  (`docs/ops/UI-52-deploy.md` §12 · `docs/nhanh/07-ke-hoach-trien-khai.md` §13 · `docs/nhanh/handover-n192.md`)
+  trong commit `47c81f5`; commit **điền SHA này** là commit kế trên cùng nhánh.
+- Đã **push** nhánh WP: **có** (`47c81f5`).
 - **Chưa** đưa vào `tich-hop/ui` (G6 chưa xanh — `D-410` ⑥(5)); **chưa** có PR (PR gộp mở ở `U52-n2`, `D-407`).
 - **Đường lùi**: `git revert` các commit docs N192; **0** DB · **0** migration · **0** gói · **0** ảnh baseline đổi.
 
