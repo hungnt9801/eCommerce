@@ -674,3 +674,89 @@ Cùng mã `4f5309b`, DB sạch mới (`drop/create` + `DbMigrator` + `FLUSHDB` d
 - **Quyết định**: `git revert` đúng commit docs `D-416`–`D-418`; xoá hàng `U52-b6` khỏi
   `agents/state/phien-ui-2.json` + `pwsh -File tools/agents/phien.ps1 -Chuoi ui-2 sync`; trả `U52-4.dependsOn = ["U52-b5"]`.
 - **0** DB · **0** migration · **0** gói · **0** ảnh baseline · không đổi `ci.yml`/branch protection.
+
+## 15. N197 — G6 XANH trên CI Linux thật (run 47546869970, `-DayDu` 27/27)
+
+> Phiên `N197`, hàng `U52-4` (F6 OPS + G6), nhánh `feat/ui-wp52-ci-linux`, chuỗi `ui-2`. Mục này **chỉ ghi số đo
+> của lượt CI đã chạy + xác nhận đường lùi**; **không** đổi ngưỡng, **không** sửa `.github/workflows/ci.yml`,
+> **không** đụng mã sản phẩm hay ảnh baseline. §0–§14 giữ nguyên lịch sử.
+
+### 15.1 Môi trường + run/commit/ref
+
+- Run **`47546869970`** (PR #24, `feat/ui-wp52-ci-linux` → `tich-hop/ui`), event `pull_request`,
+  runner **Linux `ubuntu-latest`**, .NET **`10.0.404`**, Node **`v24.22.3`**, `pwsh` 7.
+- Head **`e520810a134aad357457fb321587bd5dfc1aac32`** · ref **`refs/pull/24/merge`** — bản CI checkout là merge
+  commit **`613edc95031f0b239400ee812b00d8cb1de5131d`** (giá trị `commitSha` trong `Evidence.json`, cũng là hậu tố
+  tên artifact `bang-chung-613edc9…`).
+- Run chạy **2 attempt**: attempt 1 `17:16:32–17:31:52Z`, attempt 2 `17:33:44–17:38:24Z`; kết luận cuối của run
+  là `success`. Attempt 2 **chỉ chạy lại job `e2e-playwright`**; hai job còn lại giữ kết quả và mốc giờ của attempt 1.
+
+### 15.2 Ba job
+
+| Job | Attempt chạy | Giờ UTC | Kết quả |
+|---|---|---|---|
+| `cong-15-buoc` | 1 | 17:16:34–17:31:51 | **success** — `-DayDu` **27/27 bước**, tổng **685 s** |
+| `openapi-drift` | 1 | 17:16:34–17:19:15 | **success** |
+| `e2e-playwright` | 1 | 17:16:34–17:22:13 | **failure** — `5 failed · 3 passed`: SETUP `POST /api/app/warehouse` → **HTTP 403** `eCommerce:Inventory:0003` (marker `E2E-20261205172045147-Q`), kéo đỏ luồng ③④⑤⑦⑧ |
+| `e2e-playwright` (chạy lại) | 2 | 17:33:46–17:38:24 | **success** — **8/8 luồng (42,0 s)** trên **đúng** head `e520810` |
+
+- Trạng thái cuối của run: **3/3 job `success`** (e2e-playwright xanh ở attempt 2).
+- Cùng 8 luồng đó **đã xanh trong chính job `cong-15-buoc`** của attempt 1 (bước 26: `8 passed (30.6s)`); job
+  `e2e-playwright` là job **riêng**, chạy song song, DB riêng, nên lỗi 403 ở đây **không** làm lượt `-DayDu` đỏ.
+- Nguyên nhân gốc của 403 `Inventory:0003` trong E2E SETUP **chưa chẩn đoán** trong `N197`; ghi lại cho `rev`/`ORCH`,
+  **không** kết luận là lỗi sản phẩm.
+
+### 15.3 Số đo `-DayDu` (job `cong-15-buoc`, attempt 1)
+
+Nguồn: `artifacts/agents/n196-ci/final/Evidence.json` + `artifacts/agents/n196-ci/final/gate.log` (gitignored, tải từ
+artifact `bang-chung-613edc9…` của chính run này).
+
+| Bước / nhóm | Kết quả đo |
+|---|---|
+| Tổng | `════ TAT CA PHEP KIEM DAT (685s) ════` · `TONG SO BUOC DAT: 27` |
+| 2 — build | 0 lỗi · mốc nhị phân 134 tệp đều đổi (36,8 s) |
+| 3 — unit | **2691/2691** (7,5 s) |
+| 4 — integration | **171/171** (10,4 s) |
+| 5 — mermaid | **214 khối · 0 lỗi** (3,7 s) |
+| 14 — bất biến DB | **25/25 DAT · 0 HỎNG** (4,6 s) |
+| 15 — test cổng | **73/73 DAT · 0 HỎNG** (84,9 s) |
+| 16 — DataTable 3 lượt (`D-415`) | `patterns`: median 16,70/16,70/16,60 · max 22,10/20,90/19,30 → **3/3**; `crud-danhsach`: median 16,70/16,60/16,65 · max 20,00/22,60/23,40 → **3/3**; p95 17,0–18,1 chỉ theo dõi (23,7 s) |
+| 17 — E2E có phiên đăng nhập | **167/167 ca DAT** (44,3 s) |
+| 18/19/20/21 — probe HTTP | địa chỉ **17/17** · khách hàng **26/26** · thanh toán **30/30** · đơn sàn **49/49** |
+| 26 — Playwright 8 luồng | **8/8** (30,6 s) |
+| 27 — so ảnh route + axe | **92 passed (4,2 m)** · **27/27 ảnh chuẩn khớp** (0 khác ngoài danh sách dự kiến) · **27 ca axe** (255 s) |
+
+### 15.4 Kết luận trung thực
+
+- **G6 XANH** theo đúng định nghĩa `D-410` ①(3) + `D-417` ①(2)(3): **một** lượt `-DayDu` trọn trong môi trường
+  thẩm quyền (CI Linux `ubuntu-latest`) với **mọi** bước exit 0, gồm bước 16 (đạt `D-415`) và bước 27
+  (đạt `D-416`/`D-420`: 27/27 ảnh khớp, 0 khác ngoài danh sách dự kiến). Đó là job `cong-15-buoc` attempt 1;
+  `Evidence.json` ghi `verdict: Passed`, `soBuocDat: 27`, `runId: 47546869970`, `runAttempt: 1`.
+- **Không** dùng số p95/DataTable của container Docker Desktop cho kết luận (`D-410` ①(2)); số container vẫn là
+  **"không thẩm quyền / không kết luận"**.
+- **Không** nới ngưỡng nào (`16,7`/`25` ms, `204 800` B, `maxDiffPixelRatio 0.001`); **không** bỏ/tắt bước;
+  **không** `continue-on-error`; **không** `--update` ảnh.
+- **Trong `N197`: 0 sửa `ci.yml` · 0 dòng mã sản phẩm · 0 ảnh baseline · 0 DB · 0 migration · 0 gói.**
+- Ghi để người đọc tự đánh giá: job `e2e-playwright` **riêng** đỏ ở attempt 1 rồi xanh khi chạy lại ở attempt 2
+  trên **cùng** head `e520810` (§15.2). Lượt `-DayDu` 27/27 **không** phụ thuộc job này nên **không** phải
+  "ghép lượt" theo `D-418` ①(d); nhưng vì 403 chưa được chẩn đoán, **không** tuyên bố job E2E đã ổn định —
+  chuyển `rev`/`ORCH`.
+
+### 15.5 Đường lùi (xác nhận §6 vẫn đúng)
+
+- **Ảnh**: `git checkout f486072 -- apps/admin-web/e2e/visual/__screenshots__` — trả đúng **tập 236 ảnh** về mốc
+  trước chuỗi (`f486072` = "đóng chuỗi ui-1 + mở chuỗi ui-2").
+- **`D-420`**: `git revert e520810` — hoàn hunk mask `main .ui-stat-card__value-row` trong
+  `apps/admin-web/e2e/visual/specs/01-tinh.spec.ts` + **1 PNG** `20-report-inventory.png` (commit này còn mang
+  phần docs/tools của `N196`); sau revert chạy lại bước 27 trên Linux để xác nhận.
+- **Image/container**: `pwsh -File tools/sinh-anh-linux.ps1 -CheDo Don`, rồi
+  `docker rmi ecommerce-sinh-anh-linux:u52`.
+- **DB fixture `ecommerce_u52_n*`** (n192/n194/…): chỉ chứa fixture của lượt đo, **không** dữ liệu thật ⇒ drop được.
+- **0** DB · **0** migration · **0** gói · **0** thay đổi `ci.yml`/branch protection.
+
+### 15.6 Nguồn
+
+- CI run **`47546869970`** — `gh run view` / REST API cho attempt 1, attempt 2 và từng job.
+- `artifacts/agents/n196-ci/final/Evidence.json` · `artifacts/agents/n196-ci/final/gate.log` (gitignored — bằng chứng
+  của chính run này).
+- `docs/nhanh/decisions.md` `D-410` ①(2)(3) · `D-415` · `D-417` ①(2)(3) · `D-418` ①(d) · `D-420`.
