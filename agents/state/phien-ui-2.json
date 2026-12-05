@@ -7,7 +7,7 @@
   "nhanhGoc": "tich-hop/gd3",
   "refs": "D-404, D-407, D-411, D-414, D-415, D-416, D-417, D-418",
   "ghiChu": "Chuỗi ui-2 (D-404): tiếp nối ui-1 đã đóng 03/12/2026; WP-52 cắt từ đỉnh tich-hop/ui; hàng loai=ui theo .claude/skills/ui-pipeline; dong-wp FF tich-hop/ui; merge main = PR xếp chồng theo WP do người mở và merge.",
-  "capNhat": "2026-12-05T22:48:29+07:00",
+  "capNhat": "2026-12-06T00:43:11+07:00",
   "rows": [
     {
       "id": "U52-1",
@@ -196,18 +196,18 @@
       "dependsOn": [
         "U52-b5"
       ],
-      "status": "dang-lam",
+      "status": "xong",
       "phien": [
         "N195",
         "N196"
       ],
       "nhanh": "feat/ui-wp52-ci-linux",
       "buoc": "U2 dựng",
-      "evidence": null,
-      "ghiChu": "CI runner flake o probe [21] donsan/[22] outbox truoc buoc 27; story rebuild 3 anh token do (token da hoan nguyen, khong do thay doi); route 92/92 x2, 2 PNG tai sinh",
-      "handover": "docs/nhanh/handover-n195.md",
+      "evidence": "CI run 47546869970 (e520810) 3/3 job success; gate 27/27 buoc, buoc 27: 92 passed (4.2m), 27/27 anh chuan khop + 27 axe; story 390/390 (15.5m) exit 0 sau go fonts-dejavu-mono; route container 92/92 (7.6m) + luot 2 91 passed/1 flaky #7 (retry pass); 236 PNG, 1 M; rev PASS P1=0; D-420; SHA e520810",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n196.md",
       "batDau": "2026-12-05T22:48:29+07:00",
-      "xongLuc": null
+      "xongLuc": "2026-12-06T00:42:36+07:00"
     },
     {
       "id": "U52-4",
@@ -219,7 +219,7 @@
       "dependsOn": [
         "U52-b6"
       ],
-      "status": "bi-chan",
+      "status": "chua",
       "phien": [
         "N186",
         "N190",
@@ -229,7 +229,7 @@
       "nhanh": "feat/ui-wp52-ci-linux",
       "buoc": "F6–G6",
       "evidence": null,
-      "ghiChu": "CI buoc 27 (so anh route) do 4 anh tat dinh + 1 flaky (run 47505661081, commit 4f5309b); buoc 16 CI 3/3 dat (D-417); cho U52-b6 (D-416) - khong fast-forward tich-hop/ui (D-410 6(5)); handover docs/nhanh/handover-n194.md",
+      "ghiChu": "U52-b6 xong (CI 47546869970 xanh, D-420) - mo lai U52-4",
       "handover": null,
       "batDau": "2026-12-05T16:43:45+07:00",
       "xongLuc": null
