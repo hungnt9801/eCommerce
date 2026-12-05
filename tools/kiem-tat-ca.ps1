@@ -857,6 +857,65 @@ if ($DayDu -and -not $BoQuaE2E) {
             Select-Object -First 40 | ForEach-Object { "   $($_.Trim())" }
 
         if ($v.Ma -ne 0) {
+            # N195 TAM THOI - chan doan U52-b6, se revert. Chi ghi them log, KHONG doi ket qua cong.
+        try {
+            $dongMt = [System.Collections.Generic.List[string]]::new()
+            $dongMt.Add("UTC: $([DateTime]::UtcNow.ToString('o'))")
+            $dongMt.Add("OS: $([System.Runtime.InteropServices.RuntimeInformation]::OSDescription)")
+            $dongMt.Add("TZ: $env:TZ")
+            $dongMt.Add("LANG: $env:LANG")
+            $dongMt.Add("LC_ALL: $env:LC_ALL")
+            if (Get-Command node -ErrorAction SilentlyContinue) {
+                $dongMt.Add("node: $((& node --version 2>&1 | Out-String).Trim())")
+            } else { $dongMt.Add('node: (khong co)') }
+            if (Get-Command pnpm -ErrorAction SilentlyContinue) {
+                $dongMt.Add("pnpm: $((& pnpm --version 2>&1 | Out-String).Trim())")
+                Push-Location $goc
+                try {
+                    $dongMt.Add("playwright: $((& pnpm --filter '@ecommerce/admin-web' exec playwright --version 2>&1 | Out-String).Trim())")
+                } finally { Pop-Location }
+            } else { $dongMt.Add('pnpm: (khong co)') }
+            if (Get-Command fc-match -ErrorAction SilentlyContinue) {
+                foreach ($ten in @('Inter', 'sans-serif', 'serif', 'monospace', 'emoji')) {
+                    $dongMt.Add("fc-match ${ten}: $((& fc-match $ten 2>&1 | Out-String).Trim())")
+                }
+            }
+            if (Get-Command fc-list -ErrorAction SilentlyContinue) {
+                $dongMt.Add('fc-list : family (unique):')
+                (& fc-list ':' 'family' 2>&1) | Sort-Object -Unique | ForEach-Object { $dongMt.Add("  $_") }
+                foreach ($cs in @('2192', '21d2')) {
+                    $dongMt.Add("fc-list ':charset=$cs' family (unique):")
+                    (& fc-list ":charset=$cs" 'family' 2>&1) | Sort-Object -Unique | ForEach-Object { $dongMt.Add("  $_") }
+                }
+            }
+            $tepMt = Join-Path $thuMucTam 'visual-moi-truong.log'
+            [IO.File]::WriteAllLines($tepMt, $dongMt, [System.Text.UTF8Encoding]::new($false))
+            Write-Output "   [N195] moi truong font -> $tepMt"
+        } catch {
+            Write-Output "   [N195] loi ghi visual-moi-truong.log: $($_.Exception.Message)"
+        }
+
+        try {
+            $gocKq = Join-Path $goc 'apps/admin-web/e2e/visual/.run/test-results'
+            $dongAnh = [System.Collections.Generic.List[string]]::new()
+            $soAnh = 0
+            if (Test-Path -LiteralPath $gocKq) {
+                foreach ($f in (Get-ChildItem -LiteralPath $gocKq -Recurse -File -ErrorAction SilentlyContinue |
+                        Where-Object { $_.Name -match '-(actual|diff|expected)\.png$' })) {
+                    $tuongDoi = ([IO.Path]::GetRelativePath($goc, $f.FullName)).Replace('\', '/')
+                    $bytes = [IO.File]::ReadAllBytes($f.FullName)
+                    $dongAnh.Add("===FILE $tuongDoi $($bytes.Length)===")
+                    $dongAnh.Add([Convert]::ToBase64String($bytes))
+                    $soAnh++
+                }
+            }
+            $tepAnh = Join-Path $thuMucTam 'visual-anh.log'
+            [IO.File]::WriteAllLines($tepAnh, $dongAnh, [System.Text.UTF8Encoding]::new($false))
+            Write-Output "   [N195] da dump $soAnh tep anh (actual/diff/expected) -> $tepAnh"
+        } catch {
+            Write-Output "   [N195] loi ghi visual-anh.log: $($_.Exception.Message)"
+        }
+
             Get-Content $v.Log | Select-String 'Error:|failed|✘|×' | Select-Object -First 16 |
                 ForEach-Object { "   $($_.Line.Trim())" }
             throw "SO ANH UI-41 DO (exit $($v.Ma)) — xem log: $($v.Log). Doi chieu 'danh sach anh du kien doi' cua dac ta TRUOC khi cap nhat anh chuan."
