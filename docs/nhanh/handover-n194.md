@@ -81,7 +81,8 @@ không dữ liệu thật) ⇒ drop được; Redis db10 chỉ cache của lư�
 
 - Nhánh `feat/ui-wp52-ci-linux`; đỉnh trước phiên **`4f5309b`**; **chưa** fast-forward `tich-hop/ui`
   (`origin/tich-hop/ui` = `f486072`; HEAD là con của nó, FF khả thi nhưng bị chặn bởi G6 đỏ).
-- Commit đóng phiên (handover + registry + `07` §13 + deploy §14 + `D-416`–`D-418`): **`<điền sau khi commit>`**.
+- Commit đóng phiên (handover + registry + `07` §13 + deploy §14 + `D-416`–`D-418`): **`6f1d24b`**
+  (7 tệp, +198/−8).
 - Đã **push** nhánh WP: **có** (sau commit đóng phiên).
 - **Không** mở PR; PR gộp mở ở `U52-n2` (`D-407`). **Không** đưa vào `tich-hop/ui` (`D-410` ⑥(5)).
 - **Đường lùi**: `git revert` commit docs của N194 + xoá hàng `U52-b6` khỏi `agents/state/phien-ui-2.json`
