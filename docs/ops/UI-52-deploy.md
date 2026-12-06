@@ -760,3 +760,92 @@ artifact `bang-chung-613edc9…` của chính run này).
 - `artifacts/agents/n196-ci/final/Evidence.json` · `artifacts/agents/n196-ci/final/gate.log` (gitignored — bằng chứng
   của chính run này).
 - `docs/nhanh/decisions.md` `D-410` ①(2)(3) · `D-415` · `D-417` ①(2)(3) · `D-418` ①(d) · `D-420`.
+
+## 16. N199 — U52-b8: E2E 8/8 hai lượt liền trên DB sạch + Redis sạch trong container Linux (`D-423`)
+
+> Phiên `N199`, hàng `U52-b8` (chuỗi `ui-2`), nhánh `feat/ui-wp52-ci-linux`, HEAD `b3173b7`. Mục này **chỉ ghi
+> bằng chứng DoD** của `D-423`: **hai lượt E2E liền** trên DB `ecommerce_u52` + Redis sạch trong container
+> `u52-sinh-anh`; **không** đổi ngưỡng/retry, **không** bỏ ca, **không** `--update`, **không** sửa
+> `.github/workflows/ci.yml`, **không** sửa mã sản phẩm/test. §0–§15 giữ nguyên lịch sử.
+
+### 16.1 Môi trường đo
+
+| Thành phần | Giá trị đo `N199` |
+|---|---|
+| Image | `ecommerce-sinh-anh-linux:u52`, id `sha256:0d0045e23f87…`, **5,10 GB** — đúng image của §2 |
+| Container | `u52-sinh-anh`, **tạo lại từ đầu** bằng `-CheDo ChuanBi` (container cũ đã bẩn ⇒ `docker rm -f`) |
+| OS | Ubuntu `24.04.5 LTS`; `uname` → `Linux 6.18.40.1-microsoft-standard-WSL2 x86_64` |
+| Node / pnpm | `node v24.16.0` / `pnpm 10.22.0` |
+| .NET / Playwright | `dotnet 10.0.400` / `1.64.1` |
+| `pwsh` (host) | `7.7.0` |
+| DB | `ecommerce_u52` (fixture, PostgreSQL 17 trong `ecommerce-postgres`); **144 bảng** sau `DbMigrator` |
+| Redis | `ecommerce-redis` (6380) — `FLUSHALL` trước **mỗi** lượt |
+| Mã nguồn | `git archive HEAD` tại `b3173b7` (gồm `8427685`) |
+
+- **Ghi trung thực về `ChuanBi`:** bước `-CheDo ChuanBi` tạo container + DB mới OK, nhưng container tạo lại **không có
+  `/work`** (di sản image commit tay, §4 #2); script `ChuanBi` chỉ `mkdir` `/work/.logs` **sau** khi `tar -xf` nên
+  bước giải nén dừng với `tar: /work: Cannot open: No such file or directory` (exit 2). Xử lý tại chỗ, đúng nội dung
+  script: `docker exec u52-sinh-anh mkdir -p /work` → `tar -xf /tmp/src.tar -C /work` → `rm /tmp/src.tar` →
+  `mkdir -p /work/.logs` → copy `run.sh` → `chmod +x`; sau đó chạy `-CheDo Chay -Phase prepare` bình thường.
+  **Không** sửa `tools/sinh-anh-linux.ps1` trong phiên này (sửa script = việc riêng có ca `test-cong-kiem`).
+- `-CheDo Chay -Phase prepare` → **exit 0**, **33 phút 43 giây** (04:59:49Z → 05:33:32Z), gồm
+  `pnpm install --frozen-lockfile` · `dotnet build` · `DbMigrator` (**144 bảng**) · `pnpm build` (Next) ·
+  `build-storybook`. DB `ecommerce_u52` kiểm lại bằng `information_schema.tables` = **144**.
+
+### 16.2 Hai lượt E2E trên DB sạch + Redis sạch
+
+Chuẩn bị **giống hệt nhau** trước mỗi lượt (đúng §3 bước 3 + §5): `docker exec ecommerce-redis redis-cli FLUSHALL`
++ drop/create DB `ecommerce_u52` + `DbMigrator` (`cd /work/src/eCommerce.DbMigrator && dotnet run --no-build -c Debug`,
+**144 bảng**). Lệnh E2E mỗi lượt:
+
+```bash
+docker exec u52-sinh-anh bash -lc 'cd /work && CI=true pnpm --filter @ecommerce/admin-web e2e'
+```
+
+| Lượt | Chuẩn bị trước lượt | Kết quả | Thời lượng |
+|---|---|---|---|
+| #1 | `FLUSHALL` + DB mới (vừa `DbMigrator` của `prepare`) | **8 passed**, exit 0; `03-nhap-kho` ✓ (14,3 s) | **3,4 m** (đồng hồ 3 m 27 s, gồm khởi động `webServer`) |
+| #2 | `FLUSHALL` + drop/create DB + `DbMigrator` (144 bảng) | **8 passed**, exit 0; `03-nhap-kho` ✓ (11,5 s) | **1,3 m** (đồng hồ 1 m 21 s) |
+
+- Cả 8 luồng `①…⑧` xanh **cả hai** lượt (`✓ 1…8`).
+- `grep -c "Inventory:0003"` trên **cả hai** log = **0**.
+- **Không** có dòng `retry`/`flaky`; `retries: 1` của CI **không** được dùng để che lỗi (không ca nào chạy lại).
+- Log từng lượt (gitignored): `artifacts/agents/n199-e2e-r1.log` · `artifacts/agents/n199-e2e-r2.log`.
+- **Ghi trung thực:** vì DB được drop/create mỗi lượt, `taoKho` đi **nhánh tạo mới** (server log: `Đã tạo kho
+  E2E-20261206053445334-Q` / `E2E-20261206053924643-Q`) — nhánh idempotent `403 Inventory:0003` **không** được
+  kích hoạt ở hai lượt này (đã có unit test riêng trong commit `b3173b7`). Hai lượt đo chứng minh **8/8 tất định
+  trên DB sạch**, đúng phạm vi `D-423` ⑥(1).
+
+### 16.3 Nguyên nhân thật + phạm vi `D-423`
+
+- **Nguyên nhân (đo được):** lưu phiếu xong URL đứng ở `/bill/new` — lỗi **reconciler của React canary nhúng trong
+  Next `15.5.28`** (`facebook/react#35821`, sửa ở `#36134`; Next 15.5.x **không** có bản sửa). `POST` trả **201** có
+  `id`; RSC của URL đích trả **200** nhưng transition không commit ⇒ pathname không đổi (kẹt ≥ 15 s).
+- **Sửa sản phẩm (`8427685`):** thêm `apps/admin-web/lib/navigation.ts` với
+  `dieuHuongSauKhiTao(router, href, { timeoutMs: 3000 })` — SPA `router.push` bình thường; **chỉ**
+  `window.location.assign(href)` sau **3 000 ms** nếu pathname vẫn **chưa** đổi (lưới an toàn; đã đổi thì no-op,
+  không cướp điều hướng). Áp cho **3** form tạo mới: `BillForm`, `PromotionForm`, `TemplateForm`.
+- **Sửa harness:** `taoKho` (`e2e/support/api.ts`) coi **đúng** `403` + code `eCommerce:Inventory:0003` là "đã tạo":
+  `GET /api/app/warehouse`, khớp `code` **chính xác**, trả kho đó; không thấy/403 khác ⇒ **ném lại** lỗi gốc.
+- **Không** nâng Next trong WP · **không** bỏ `loading.tsx` (14 tệp) · **không** tăng `retries`/`expect.timeout`
+  (`15 000`)/`timeout` (`60 000`) · **không** `--update` · **0** thay đổi `.github/workflows/ci.yml`.
+
+### 16.4 Đường lùi
+
+- **Mã:** `git revert 8427685 b3173b7` — hoặc `git checkout <sha-trước> -- apps/admin-web/lib/navigation.ts
+  apps/admin-web/components/inventory/BillForm.tsx apps/admin-web/components/promotion/PromotionForm.tsx
+  apps/admin-web/components/notification/TemplateForm.tsx apps/admin-web/e2e/support/api.ts apps/admin-web/test/`
+  (helper + unit test). Gỡ helper khỏi 3 form vẫn giữ `taoKho` idempotent (harness tốt độc lập); sau revert chạy
+  lại **2 lượt** 8/8 trong container để xác nhận.
+- **Container/image:** `pwsh -File tools/sinh-anh-linux.ps1 -CheDo Don`, rồi
+  `docker rmi ecommerce-sinh-anh-linux:u52` (và `u52-build` nếu còn).
+- **DB fixture `ecommerce_u52`:** chỉ chứa fixture của lượt đo, **không** có dữ liệu thật ⇒ `DROP DATABASE` được;
+  **không** chạm DB dev/production.
+- **Trong `N199`: 0** thay đổi `ci.yml` · **0** DB ngoài fixture · **0** migration mới · **0** gói · **0** ảnh
+  baseline. Không đổi branch protection, không `force-push`, không merge `main`.
+
+### 16.5 Nguồn
+
+- `docs/nhanh/decisions.md` `D-423` (① nguyên nhân + ② phạm vi vai · `fe`/`qa`/`ops`/`rev`).
+- Log lượt đo: `artifacts/agents/n199-e2e-r1.log` · `artifacts/agents/n199-e2e-r2.log` (gitignored).
+- `apps/admin-web/lib/navigation.ts` · `apps/admin-web/e2e/support/api.ts` · commit `8427685`/`b3173b7`.
