@@ -1,0 +1,59 @@
+/* Radio / RadioGroup primitive — 18x18 circle, tokens only (BR-05/BR-06). */
+
+.ui-radio-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-family: var(--font);
+}
+
+.ui-radio {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  margin: 0;
+  box-sizing: border-box;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.ui-radio:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+.ui-radio[data-state="checked"] {
+  border-color: var(--action-primary);
+}
+
+.ui-radio__indicator {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--action-primary);
+}
+
+.ui-radio[data-state="unchecked"] .ui-radio__indicator {
+  display: none;
+}
+
+.ui-radio:disabled {
+  cursor: not-allowed;
+  background: var(--surface-alt);
+  border-color: var(--border);
+}
+
+.ui-radio:disabled .ui-radio__indicator {
+  background: var(--text-disabled);
+}
+
+.ui-radio--invalid {
+  border-color: var(--danger);
+}

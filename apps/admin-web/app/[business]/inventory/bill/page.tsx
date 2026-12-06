@@ -1,9 +1,12 @@
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
+import { Button } from "@ecommerce/ui/primitives/Button";
+import { PageHeader } from "@ecommerce/ui/patterns/PageHeader";
+import { PageTabs, type PageTabsItem, type PageTabsRenderProps } from "@ecommerce/ui/patterns/PageTabs";
+
 import { ApiError, apiGet, apiGetSafe } from "@/lib/api";
 import {
   DIRECTION_VALUE,
-  MODE_OPTIONS,
-  STATUS_LABEL,
   STATUS_VALUE,
   billQueryString,
   toBill,
@@ -13,19 +16,11 @@ import {
   type StockDocumentMode,
   type WarehouseDto,
 } from "@/lib/stock";
-import { BillTable, type BillRow } from "@/components/inventory/BillTable";
-import { SavedFilters } from "@/components/inventory/SavedFilters";
+import { BillTable, type BillFilters, type BillRow, type WarehouseOption } from "@/components/inventory/BillTable";
 
 const PAGE_SIZE = 20;
 
-type BoLoc = {
-  direction: string;
-  mode: string;
-  status: string;
-  warehouseId: string;
-  from: string;
-  to: string;
-};
+type BoLoc = BillFilters;
 
 type TrangPhieu = { items?: StockDocumentDto[] | null; total?: number; page?: number; pageSize?: number };
 
@@ -36,12 +31,15 @@ function soNguyen(value: string | undefined): number | undefined {
 }
 
 /**
- * **Màn #7 — DS phiếu kho** (`/{business}/inventory/bill`).
+ * **Màn #7 — DS phiếu kho** (`/{business}/inventory/bill`) — thân màn dùng pattern T2
+ * (`docs/ui/07-shell-thi-diem.md` §3.9 hàng 1, BR-11/BR-12/BR-15/BR-20):
+ * `PageHeader` + `PageTabs` (badge) + `FilterBar` + `DataTable` + `BulkActionBar` +
+ * `ColumnChooser` + `ExportButton` + `Pagination`.
  *
- * ✅ Nhanh pattern: **tab có badge số** (Nháp / Đã ghi sổ / Đã huỷ) + **bộ lọc 2 tầng** (tab là tầng 1,
- *    các ô lọc là tầng 2) + bảng dày.
- * ✅ Lọc **ở server** (`GET /api/v1/stock/bills?direction=&status=&mode=&warehouseId=&fromUtc=&toUtc=`) —
- *    bảng 20.000 phiếu không thể tải hết rồi lọc ở client (`04 §5`).
+ * 🔒 D5/D6: URL/tham số (`direction, mode, status, warehouseId, from, to, page`;
+ *    in `?ids=a,b`), `data-testid` cũ và lời gọi API **giữ nguyên**; chỉ đổi lớp
+ *    trình bày. Lọc vẫn **ở server** (`GET /api/v1/stock/bills?…`).
+ * 🔒 Chuỗi qua `next-intl` (`common.inventoryBill`); `vi` giữ nguyên văn.
  */
 export default async function StockBillListPage({
   params,
@@ -52,6 +50,7 @@ export default async function StockBillListPage({
 }) {
   const { business } = await params;
   const sp = await searchParams;
+  const t = await getTranslations("common.inventoryBill");
 
   const mot = (key: string): string => {
     const giaTri = sp[key];
@@ -133,6 +132,12 @@ export default async function StockBillListPage({
     };
   });
 
+  const warehouses: WarehouseOption[] = khoRaw.map((kho) => ({
+    id: kho.id ?? "",
+    code: kho.code ?? "",
+    name: kho.name ?? "",
+  }));
+
   // 🔗 Giữ nguyên bộ lọc khi đổi tab / trang.
   const href = (thayDoi: Partial<BoLoc & { page: number }>): string => {
     const q = new URLSearchParams();
@@ -150,166 +155,59 @@ export default async function StockBillListPage({
     return `/${business}/inventory/bill${chuoi ? `?${chuoi}` : ""}`;
   };
 
-  const tongTrang = Math.max(1, Math.ceil(ds.total / PAGE_SIZE));
-
-  const tabs = [
-    { key: "", label: "Tất cả", value: ds.total },
-    { key: "Draft", label: STATUS_LABEL.Draft, value: demDraft.total ?? 0 },
-    { key: "Posted", label: STATUS_LABEL.Posted, value: demPosted.total ?? 0 },
-    { key: "Cancelled", label: STATUS_LABEL.Cancelled, value: demCancelled.total ?? 0 },
+  const tabs: PageTabsItem[] = [
+    { value: "", label: t("tabs.all"), count: ds.total, href: href({ status: "", page: 1 }) },
+    { value: "Draft", label: t("tabs.draft"), count: demDraft.total ?? 0, href: href({ status: "Draft", page: 1 }) },
+    { value: "Posted", label: t("tabs.posted"), count: demPosted.total ?? 0, href: href({ status: "Posted", page: 1 }) },
+    {
+      value: "Cancelled",
+      label: t("tabs.cancelled"),
+      count: demCancelled.total ?? 0,
+      href: href({ status: "Cancelled", page: 1 }),
+    },
   ];
 
+  const renderTabLink = (_item: PageTabsItem, props: PageTabsRenderProps) => (
+    <Link
+      href={props.href}
+      className={props.className}
+      aria-current={props["aria-current"]}
+      aria-disabled={props["aria-disabled"]}
+    >
+      {props.children}
+    </Link>
+  );
+
   return (
-    <div className="space-y-3">
-      <div className="flex items-baseline justify-between">
-        <div>
-          <h1 className="text-[20px] font-semibold">Phiếu kho</h1>
-          <p className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-            Nhập / xuất / chuyển kho / kiểm kho — phiếu chỉ đổi tồn kho <b>sau khi ghi sổ</b>.
-          </p>
-        </div>
-        <Link href={`/${business}/inventory/bill/new`} className="nh-btn nh-btn-primary">
-          + Tạo phiếu
-        </Link>
-      </div>
+    <div className="space-y-3" data-testid="bill-list">
+      <PageHeader
+        title={t("page.title")}
+        description={t("page.description")}
+        labels={{ breadcrumb: t("page.breadcrumb"), back: t("page.back") }}
+        actions={
+          <Button asChild variant="primary" style={{ paddingInline: "14px" }}>
+            <Link href={`/${business}/inventory/bill/new`}>{t("page.create")}</Link>
+          </Button>
+        }
+      />
 
-      {/* Tab có badge — tầng lọc thứ nhất */}
-      <div className="flex items-center gap-1 border-b" style={{ borderColor: "var(--border)" }}>
-        {tabs.map((tab) => {
-          const active = boLoc.status === tab.key;
-          return (
-            <Link
-              key={tab.key || "all"}
-              href={href({ status: tab.key, page: 1 })}
-              className="px-3 h-[38px] flex items-center text-[13px] gap-1.5"
-              style={{
-                color: active ? "var(--primary)" : "var(--text)",
-                fontWeight: active ? 600 : 400,
-                borderBottom: active ? "2px solid var(--primary)" : "2px solid transparent",
-                marginBottom: -1,
-              }}
-            >
-              {tab.label}
-              <span
-                className="text-[11px] px-1.5 rounded-full tabular"
-                style={{
-                  background: active ? "var(--primary)" : "var(--bg-subtle)",
-                  color: active ? "#fff" : "var(--text-muted)",
-                }}
-              >
-                {tab.value}
-              </span>
-            </Link>
-          );
-        })}
-      </div>
+      <PageTabs
+        items={tabs}
+        value={boLoc.status}
+        renderLink={renderTabLink}
+        labels={{ nav: t("tabs.nav") }}
+      />
 
-      {/* Bộ lọc — tầng lọc thứ hai (server-side) */}
-      <form className="nh-card p-3 flex flex-wrap items-end gap-2" action={`/${business}/inventory/bill`}>
-        {boLoc.status && <input type="hidden" name="status" value={boLoc.status} />}
-
-        <label className="block">
-          <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-            Loại
-          </span>
-          <select className="nh-input mt-0.5" name="direction" defaultValue={boLoc.direction} style={{ width: 120 }}>
-            <option value="">Tất cả</option>
-            <option value="In">Nhập</option>
-            <option value="Out">Xuất</option>
-          </select>
-        </label>
-
-        <label className="block">
-          <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-            Kiểu
-          </span>
-          <select className="nh-input mt-0.5" name="mode" defaultValue={boLoc.mode} style={{ width: 190 }}>
-            <option value="">Tất cả</option>
-            {MODE_OPTIONS.map((m) => (
-              <option key={m.value} value={String(m.value)}>
-                {m.label}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="block">
-          <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-            Kho hàng
-          </span>
-          <select className="nh-input mt-0.5" name="warehouseId" defaultValue={boLoc.warehouseId} style={{ width: 200 }}>
-            <option value="">Tất cả</option>
-            {khoRaw.map((k) => (
-              <option key={k.id} value={k.id}>
-                {k.code} — {k.name}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="block">
-          <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-            Từ ngày
-          </span>
-          <input className="nh-input mt-0.5" type="date" name="from" defaultValue={boLoc.from} style={{ width: 150 }} />
-        </label>
-
-        <label className="block">
-          <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-            Đến ngày
-          </span>
-          <input className="nh-input mt-0.5" type="date" name="to" defaultValue={boLoc.to} style={{ width: 150 }} />
-        </label>
-
-        <button type="submit" className="nh-btn nh-btn-primary">
-          Lọc
-        </button>
-        <Link href={`/${business}/inventory/bill`} className="nh-btn">
-          Xoá lọc
-        </Link>
-
-        <div className="ml-auto text-[12px]" style={{ color: "var(--text-muted)" }}>
-          {ds.total === 0 ? "0" : `${(page - 1) * PAGE_SIZE + 1}–${Math.min(page * PAGE_SIZE, ds.total)}`} / {ds.total}
-        </div>
-      </form>
-
-      {/* Bộ lọc đã lưu (P0: localStorage) — Nhanh có nút `Lưu bộ lọc` cùng vị trí này */}
-      <SavedFilters />
-
-      {loi && (
-        <div className="nh-card p-4 text-[13px]" style={{ color: "var(--danger)" }}>
-          Không tải được danh sách phiếu (mã {loi}). Kiểm tra API host ở cổng 54275 và quyền{" "}
-          <code>eCommerce.Inventory</code>.
-        </div>
-      )}
-
-      {!loi && ds.items.length === 0 && (
-        <div className="nh-card p-8 text-center space-y-2">
-          <div className="text-[14px] font-medium">Chưa có phiếu kho nào khớp bộ lọc</div>
-          <p className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-            Tạo phiếu nhập đầu tiên để bắt đầu theo dõi tồn kho — phiếu ở trạng thái <b>Nháp</b>, tồn kho chỉ đổi
-            khi bấm <b>Ghi sổ</b>.
-          </p>
-          <Link href={`/${business}/inventory/bill/new`} className="nh-btn nh-btn-primary inline-flex">
-            + Tạo phiếu
-          </Link>
-        </div>
-      )}
-
-      {ds.items.length > 0 && <BillTable rows={rows} business={business} />}
-      {tongTrang > 1 && (
-        <div className="flex items-center justify-end gap-2 text-[13px]">
-          <Link className="nh-btn" aria-disabled={page <= 1} href={href({ page: page - 1 })}>
-            Trước
-          </Link>
-          <span className="tabular">
-            {page} / {tongTrang}
-          </span>
-          <Link className="nh-btn" aria-disabled={page >= tongTrang} href={href({ page: page + 1 })}>
-            Sau
-          </Link>
-        </div>
-      )}
+      <BillTable
+        business={business}
+        rows={rows}
+        warehouses={warehouses}
+        filters={boLoc}
+        page={page}
+        total={ds.total}
+        pageSize={PAGE_SIZE}
+        error={loi}
+      />
     </div>
   );
 }

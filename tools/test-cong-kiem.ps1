@@ -406,6 +406,13 @@ if (-not $ChiKiemDb) {
         'probe-outbox.ps1'     = 'buoc ⑭ outbox (process chet sau commit)'
         'probe-outbox-2instance.ps1'      = 'buoc ⑮ outbox 2 instance'
         'probe-giu-cho-2instance.ps1'     = 'buoc ⑯ giu cho 2 instance (cong #2: 2 instance kho)'
+        'fe-lint.log'          = 'buoc FE lint (pnpm lint — chuoi ui-1)'
+        'fe-contrast.log'      = 'buoc tuong phan token (D-344 Q1 — WARN sang la no, khong do)'
+        'fe-storybook.log'     = 'buoc build Storybook (@ecommerce/ui — chuoi ui-1)'
+        'fe-i18n.log'          = 'buoc kiem thieu khoa i18n (check:i18n — chuoi ui-1)'
+        'kiem-ngan-sach-bundle.ps1' = 'buoc ngan sach bundle trang danh sach (D-361)'
+        'kiem-hieu-nang-datatable.ps1' = 'buoc hieu nang DataTable 60fps (BR-08 — D-414: median+max)'
+        'e2e/visual/playwright.visual.config.ts' = 'buoc so anh 27 route (UI-41 visual harness)'
     }
 
     <#
@@ -461,6 +468,241 @@ if (-not $ChiKiemDb) {
 
             BangNhau $thieu.Count 1 'Xoa dung mot buoc thi phai bao thieu dung mot buoc'
             BangNhau $thieu[0] 'probe-don-san.ps1' 'Phai bao thieu DUNG buoc vua bi xoa'
+        }
+    }
+
+    # ══════════════════════════════════════════════════════════════════════════════════════════
+    # NHOM 1c-2 — `kiem-ngan-sach-bundle.ps1 -TuKiem` (`D-361` (7))
+    #
+    # 🔑 VI SAO CO NHOM NAY: baseline ngân sách bundle là **hợp đồng** (`D-361`): thiếu một khoá
+    # `DanhSach` ⇒ route đó **im lặng** ra khỏi phạm vi đo (đúng cái `D-361` (2)(iii) chống).
+    # Nếu `-TuKiem` không có ca ĐỎ thì "schema hợp lệ" chỉ là lời nói.
+    # ══════════════════════════════════════════════════════════════════════════════════════════
+    . (Join-Path $PSScriptRoot 'ham-tiem.ps1')
+
+    $scriptNganSach = Join-Path $PSScriptRoot 'kiem-ngan-sach-bundle.ps1'
+    $tepBaselineNganSach = Join-Path $PSScriptRoot 'ngan-sach-bundle-baseline.ps1'
+
+    Describe 'kiem-ngan-sach-bundle.ps1 — schema baseline dong bang (D-361 (7))' {
+
+        It 'B1) baseline that + -TuKiem ⇒ exit 0' {
+            $k = ChayScript $scriptNganSach @('-TuKiem')
+            BangNhau $k.Ma 0 "Baseline that phai DAT — log: $(Get-Content $k.Log -Raw)"
+        }
+
+        It 'B2) DanhSach THIEU mot khoa ⇒ exit 2 (chong thu hep lang le)' {
+            # 🔒 Khoi cu phai DUY NHAT: `'notifications/templates'` chi nam trong DanhSach (khong o
+            # DangKy — route nay < 200 KB). TiemVaoTep NEM neu khoi khop 0 hoac > 1 lan.
+            $khoiCu = "        'notifications/templates'`n"
+            $t = TiemVaoTep -DuongDan $tepBaselineNganSach -KhoiCu $khoiCu -KhoiMoi ''
+            try {
+                $k = ChayScript $scriptNganSach @('-TuKiem')
+                BangNhau $k.Ma 2 'DanhSach thieu khoa phai la schema hong (exit 2)'
+            }
+            finally {
+                # 🚨 Khang dinh khoi phuc THAT SU (khong de lai thay doi tren tep that).
+                KhoiPhucTep -TayTiem $t
+            }
+        }
+
+        It 'B3) NguongByte = 0 ⇒ exit 2 (nguong phai la so nguyen duong)' {
+            $t = TiemVaoTep -DuongDan $tepBaselineNganSach -KhoiCu 'NguongByte = 204800' -KhoiMoi 'NguongByte = 0' -NeoXacNhan 'NguongByte = 0'
+            try {
+                BangNhau (ChayScript $scriptNganSach @('-TuKiem')).Ma 2 'NguongByte = 0 phai la schema hong'
+            }
+            finally {
+                KhoiPhucTep -TayTiem $t -NeoDaTiem 'NguongByte = 0'
+            }
+        }
+    }
+}
+
+# ══════════════════════════════════════════════════════════════════════════════════════════════
+# NHOM 1c-3 — `kiem-hieu-nang-datatable.ps1 -ChiDocBaoCao` (`D-414`, `D-415`)
+#
+# 🔑 VI SAO CO NHOM NAY: `D-414` doi tieu chi `BR-08` tu *"p95 <= 16,7 ms"* sang *"median <= 16,7 ms VA
+# max <= 25 ms"*; `D-415` doi sang **3 luot doc lap/story, story dat khi >= 2/3 luot dat**. Mot cong
+# moi/sua ma **chi chay tren CI Linux** thi khong ai kiem o may dev — 📌 va mot cong **luon do/khong bao
+# gio do** thi nguoi ta bo qua. `-ChiDocBaoCao` cho phep kiem **logic** bang JSON tam, khong can
+# Playwright/storybook/Linux ⇒ ca DO va ca XANH deu **tat dinh**, chay ca tren Windows.
+#
+# 🔒 Negative control bat buoc: (P2) 3/3 luot max 26,0 va (P3) 2/3 luot max 26,0 phai DO; (P4) 1/3 luot
+# vuot van DAT; (P5) 2/3 luot median 16,8 phai DO; (P6) p95 cao nhung median/max dat phai XANH;
+# (P10) thieu luot phai DO (fail-closed) — chung minh quy tac >= 2/3 va p95 **khong chan**.
+# ══════════════════════════════════════════════════════════════════════════════════════════════════
+if (-not $ChiKiemDb) {
+    $scriptPerf = Join-Path $PSScriptRoot 'kiem-hieu-nang-datatable.ps1'
+
+    <#
+        🔒 **TAO JSON TAM trong `_tam-test`** (KHONG ghi vao `apps/admin-web/e2e/visual/.run/` — do la
+        thu muc bao cao that cua harness, ghi vao se lam ca chay sau doc phai du lieu gia).
+        📌 Hop dong `D-415`: `stories` la mang PHANG 2 story x 3 luot, moi luot co `id` + `lan`.
+    #>
+    function Tao-LuotPerf {
+        param(
+            [string]$Id,
+            [int]$Lan,
+            [double]$Median,
+            [double]$Max,
+            [double]$P95 = 16.7
+        )
+        $pass = ($Median -le 16.7) -and ($Max -le 25)
+        return [pscustomobject]@{
+            id             = $Id
+            lan            = $Lan
+            browser        = 'chromium'
+            browserVersion = '141.0'
+            viewport       = '1440x900'
+            warmup         = 30
+            frames         = 121
+            durationMs     = 2200
+            p95            = $P95
+            median         = $Median
+            max            = $Max
+            scrollHeight   = 0
+            clientHeight   = 0
+            pass           = $pass
+        }
+    }
+
+    # 3 luot cung so do (dung cho ca don gian: ca 3 luot dat hoac ca 3 luot vuot).
+    function Tao-Story3 {
+        param([string]$Id, [double]$Median, [double]$Max, [double]$P95 = 16.7)
+        $luot = @()
+        for ($lan = 1; $lan -le 3; $lan++) {
+            $luot += (Tao-LuotPerf -Id $Id -Lan $lan -Median $Median -Max $Max -P95 $P95)
+        }
+        return $luot
+    }
+
+    # N luot voi mang gia tri rieng (dung cho ca 1/3, 2/3, thieu luot).
+    function Tao-StoryTheo {
+        param([string]$Id, [double[]]$Median, [double[]]$Max, [double]$P95 = 16.7)
+        $luot = @()
+        for ($i = 0; $i -lt $Median.Count; $i++) {
+            $luot += (Tao-LuotPerf -Id $Id -Lan ($i + 1) -Median $Median[$i] -Max $Max[$i] -P95 $P95)
+        }
+        return $luot
+    }
+
+    function Tao-BaoCaoPerf {
+        param([object[]]$Story, [bool]$TatCaDat = $true)
+
+        # 📌 Mang PHANG: 2 story x 3 luot (dung hop dong `perf-story-patterns-summary.json`, D-415).
+        $phang = @()
+        foreach ($s in $Story) { $phang += @($s) }
+
+        $bao = [ordered]@{
+            taoLuc           = '2026-12-05T00:00:00.000Z'
+            nguongMedianMs   = 16.7
+            nguongMaxMs      = 25
+            nguongP95Ms      = 16.7
+            soLanMoiStory    = 3
+            soLanDatToiThieu = 2
+            stories          = $phang
+            tatCaDat         = $TatCaDat
+        }
+
+        $p = Join-Path $thuMucTam ('perf-' + [Guid]::NewGuid().ToString('N') + '.json')
+        [IO.File]::WriteAllText($p, (($bao | ConvertTo-Json -Depth 5) + "`n"), [Text.UTF8Encoding]::new($false))
+        return $p
+    }
+
+    Describe 'kiem-hieu-nang-datatable.ps1 — BR-08 3 luot/story, dat >=2/3 (D-415)' {
+
+        It 'P1) ca 2 story 3/3 luot dat ⇒ exit 0 (🛡️ chong cong LUON DO)' {
+            $tep = Tao-BaoCaoPerf -Story @(
+                (Tao-Story3 'patterns-datatable--rows-1000' 16.6 24.9),
+                (Tao-Story3 'templates-crud-danhsach--rows-1000' 16.7 25.0)
+            )
+            $k = ChayScript $scriptPerf @('-ChiDocBaoCao', '-TepBaoCao', $tep)
+            BangNhau $k.Ma 0 ("2 story 3/3 luot dat phai exit 0 — log: {0}" -f (Get-Content $k.Log -Raw))
+        }
+
+        It 'P2) mot story 3/3 luot max 26,0 ⇒ exit 1 (ca 3 luot vuot ⇒ do)' {
+            # 📌 Co y khai `tatCaDat = true`: chung minh cong TU bat max vuot tu `stories`, KHONG dua vao
+            #    co `tatCaDat` do harness sinh (dang la co phu thuoc mong manh trong giai doan chuyen tiep).
+            $tep = Tao-BaoCaoPerf -TatCaDat $true -Story @(
+                (Tao-Story3 'patterns-datatable--rows-1000' 16.6 26.0),
+                (Tao-Story3 'templates-crud-danhsach--rows-1000' 16.6 21.2)
+            )
+            $k = ChayScript $scriptPerf @('-ChiDocBaoCao', '-TepBaoCao', $tep)
+            BangNhau $k.Ma 1 'Story 3/3 luot max 26,0 phai exit 1'
+            KhangDinh ((Get-Content $k.Log -Raw) -match 'VUOT') 'Log phai nhac toi VUOT'
+        }
+
+        It 'P3) mot story 2/3 luot max 26,0 (chi 1 luot dat) ⇒ exit 1 (2/3 vuot ⇒ do)' {
+            $tep = Tao-BaoCaoPerf -TatCaDat $true -Story @(
+                (Tao-StoryTheo 'patterns-datatable--rows-1000' -Median 16.6, 16.6, 16.6 -Max 26.0, 26.0, 21.0),
+                (Tao-Story3 'templates-crud-danhsach--rows-1000' 16.6 21.2)
+            )
+            $k = ChayScript $scriptPerf @('-ChiDocBaoCao', '-TepBaoCao', $tep)
+            BangNhau $k.Ma 1 'Story 2/3 luot vuot max phai exit 1'
+            KhangDinh ((Get-Content $k.Log -Raw) -match '1/3 luot dat') 'Log phai noi ro 1/3 luot dat'
+        }
+
+        It 'P4) mot story 1/3 luot max 26,0 (2 luot dat) ⇒ exit 0 (D-415: 1/3 vuot van DAT)' {
+            # 🔒 Ca nay la bang chung cua QUY TAC >= 2/3: khong duoc quay lai "mot luot vuot la do".
+            $tep = Tao-BaoCaoPerf -TatCaDat $true -Story @(
+                (Tao-StoryTheo 'patterns-datatable--rows-1000' -Median 16.6, 16.6, 16.6 -Max 26.0, 21.0, 21.0),
+                (Tao-Story3 'templates-crud-danhsach--rows-1000' 16.6 21.2)
+            )
+            $k = ChayScript $scriptPerf @('-ChiDocBaoCao', '-TepBaoCao', $tep)
+            BangNhau $k.Ma 0 ("Story 2/3 luot dat van phai exit 0 — log: {0}" -f (Get-Content $k.Log -Raw))
+        }
+
+        It 'P5) mot story 2/3 luot median 16,8 ⇒ exit 1 (median chan)' {
+            $tep = Tao-BaoCaoPerf -TatCaDat $true -Story @(
+                (Tao-StoryTheo 'patterns-datatable--rows-1000' -Median 16.8, 16.8, 16.6 -Max 21.2, 21.2, 21.2),
+                (Tao-Story3 'templates-crud-danhsach--rows-1000' 16.6 21.2)
+            )
+            $k = ChayScript $scriptPerf @('-ChiDocBaoCao', '-TepBaoCao', $tep)
+            BangNhau $k.Ma 1 'Story 2/3 luot median 16,8 phai exit 1'
+            KhangDinh ((Get-Content $k.Log -Raw) -match 'median') 'Log phai nhac toi median'
+        }
+
+        It 'P6) p95 18,7 ca 3 luot nhung median/max dat ⇒ exit 0 (p95 KHONG chan — D-414)' {
+            # 🔒 Ca nay la **bang chung nguoc cua tieu chi cu**: neu ai do vo tinh khoi phuc cong p95 thi
+            #    no se DO ⇒ khong the quay lai "p95 <= 16,7" ma khong ai thay.
+            $tep = Tao-BaoCaoPerf -TatCaDat $true -Story @(
+                (Tao-Story3 'patterns-datatable--rows-1000' 16.6 24.9 18.7),
+                (Tao-Story3 'templates-crud-danhsach--rows-1000' 16.6 21.2 18.7)
+            )
+            $k = ChayScript $scriptPerf @('-ChiDocBaoCao', '-TepBaoCao', $tep)
+            BangNhau $k.Ma 0 ("p95 18,7 khong duoc chan — log: {0}" -f (Get-Content $k.Log -Raw))
+        }
+
+        It 'P7) tatCaDat = false du moi luot dat ⇒ exit 1 (fail-closed)' {
+            $tep = Tao-BaoCaoPerf -TatCaDat $false -Story @(
+                (Tao-Story3 'patterns-datatable--rows-1000' 16.6 24.9),
+                (Tao-Story3 'templates-crud-danhsach--rows-1000' 16.6 21.2)
+            )
+            $k = ChayScript $scriptPerf @('-ChiDocBaoCao', '-TepBaoCao', $tep)
+            BangNhau $k.Ma 1 'tatCaDat = false phai exit 1'
+        }
+
+        It 'P8) -NguongMaxMs 30 voi max 26,0 ca 3 luot ⇒ exit 0 (tham so hoat dong; mac dinh van 25)' {
+            $tep = Tao-BaoCaoPerf -Story @(
+                (Tao-Story3 'patterns-datatable--rows-1000' 16.6 26.0),
+                (Tao-Story3 'templates-crud-danhsach--rows-1000' 16.6 21.2)
+            )
+            $k = ChayScript $scriptPerf @('-ChiDocBaoCao', '-TepBaoCao', $tep, '-NguongMaxMs', '30')
+            BangNhau $k.Ma 0 'NguongMaxMs = 30 phai nhan max 26,0'
+        }
+
+        It 'P9) -ChiDocBaoCao thieu tep ⇒ exit 2 (loi cau hinh, KHAC exit 1 "khong dat")' {
+            $k = ChayScript $scriptPerf @('-ChiDocBaoCao', '-TepBaoCao', (Join-Path $thuMucTam 'khong-co-perf.json'))
+            BangNhau $k.Ma 2 'Thieu tep chi dinh phai exit 2'
+        }
+
+        It 'P10) story chi co 2 luot (thieu 1) ⇒ exit 1 (fail-closed, can dung 3 luot)' {
+            $tep = Tao-BaoCaoPerf -TatCaDat $true -Story @(
+                (Tao-StoryTheo 'patterns-datatable--rows-1000' -Median 16.6, 16.6 -Max 21.2, 21.2),
+                (Tao-Story3 'templates-crud-danhsach--rows-1000' 16.6 21.2)
+            )
+            $k = ChayScript $scriptPerf @('-ChiDocBaoCao', '-TepBaoCao', $tep)
+            BangNhau $k.Ma 1 'Story thieu luot phai exit 1'
+            KhangDinh ((Get-Content $k.Log -Raw) -match 'CAN DUNG 3 luot') 'Log phai nhac "CAN DUNG 3 luot"'
         }
     }
 }
@@ -1042,10 +1284,16 @@ if (-not $ChiKiemDb) {
             KhangDinh (@(Tim-ViPhamChanDoanC10 -Ma $boChoDlq).Count -gt 0) 'Bo dieu kien cho DLQ ma phep quet KHONG bao ⇒ phep quet vo nghia.'
         }
 
-        It 'Y9) Cong tai lieu: -TuKiem DAT va repo THAT xanh o CA HAI che do (D-211, D-212)' {
+        It 'Y9) Cong tai lieu: -TuKiem DAT va repo THAT xanh o CA HAI che do (D-211, D-212, D-217)' {
             # 🚨 `D-211` ① (`N69`/WP-15): QA so huu LOGIC (`tools/probe-cong-tai-lieu.ps1`), OPS so huu
             #    **DAU DAY** — ca nay chong "cong rong": `-TuKiem` phai tu DAT (fixture cua chinh probe),
             #    va probe phai XANH tren **repo that** (khong chi tren fixture).
+            # 🚨 `D-217` ④ + `D-318` ①(8) (`N112`/WP-17): probe nay doc bien ban NGUOI GĐ1
+            #    (`docs/bien-ban-duyet-gd1-*.md`, dong `Hinh thuc: DUYET` + bang cot `Ma`) lam nguon DAT
+            #    cho **CA HAI** che do `Code` va `MergeMain`; tep guong tam thoi
+            #    `docs/bien-ban-tam-duyet-gd3-guong-q5-*.md` **da bi xoa**. Vi vay ca nay chay tren repo
+            #    that de chung minh "do oan da het" nho bien ban GD1, VA van con mot ca am (`SHP-001`)
+            #    chung minh cong KHONG bi noi.
             # 📌 `exit 2` = KHONG XAC DINH DUOC (fail-closed) ⇒ ca nay DO. 📌 `Y9` la lop thu ba cua
             #    `D-211` ①: (1) `-TuKiem` moi lan cong chay · (2) `Y9` (ca nay) · (3) negative-control cua QA.
             $tepProbe = Join-Path $PSScriptRoot 'probe-cong-tai-lieu.ps1'
@@ -1055,16 +1303,148 @@ if (-not $ChiKiemDb) {
             KhangDinh ($tuKiem.Ma -eq 0) ("-TuKiem phai exit 0 nhung do duoc {0}. Log:`n{1}" -f $tuKiem.Ma, (Get-Content $tuKiem.Log -Raw))
 
             # 📌 Chay `Code` tren repo that, de `-WP auto` tu suy (GITHUB_HEAD_REF → GITHUB_REF_NAME → ten nhanh).
-            $cheDoCode = ChayScript $tepProbe @('-CheDo', 'Code')
-            KhangDinh ($cheDoCode.Ma -eq 0) ("-CheDo Code tren repo that phai exit 0 nhung do duoc {0} (2 = KHONG XAC DINH DUOC = DO). Log:`n{1}" -f $cheDoCode.Ma, (Get-Content $cheDoCode.Log -Raw))
+            #    Truoc `D-217` ④ ca nay DO OAN (Code = 1 vi `PRC-001` chua duoc thay); nay bien ban GD1 la
+            #    nguon ky NGUOI nen phai XANH.
+            # 🔑 `D-422` ②: tren CI PR GOP (`tich-hop/*` -> `main`, checkout ref tach roi) probe `Code`
+            #    KHONG suy duoc WP tu ten nhanh tich hop; `Kiem-KhongSuyDuocWp` thay diff tu merge-base cham
+            #    ma nguon ⇒ exit 1 (dung cai run PR #25). Khi do phai GHIM `-WP WP-52` (khong ma tai lieu)
+            #    de ca nay van kiem `Code` tren repo THAT; auto-suy WP van duoc kiem tren nhanh feat (nhanh khac).
+            $headRefY9 = [string]$env:GITHUB_HEAD_REF
+            $nhanhY9 = @(& git -C $goc branch --show-current 2>$null)
+            $maNhanhY9 = $LASTEXITCODE
+            $nhanhHienTaiY9 = if ($maNhanhY9 -eq 0 -and $nhanhY9.Count -gt 0) { ([string]$nhanhY9[0]).Trim() } else { '' }
+            $laPrGopY9 = (($env:GITHUB_BASE_REF -eq 'main') -and ($headRefY9 -cmatch '^tich-hop/')) -or
+                ([string]::IsNullOrWhiteSpace($headRefY9) -and ($nhanhHienTaiY9 -cmatch '^tich-hop/'))
+
+            if ($laPrGopY9) {
+                $cheDoCode = ChayScript $tepProbe @('-CheDo', 'Code', '-WP', 'WP-52')
+            }
+            else {
+                $cheDoCode = ChayScript $tepProbe @('-CheDo', 'Code')
+            }
+            KhangDinh ($cheDoCode.Ma -eq 0) ("-CheDo Code tren repo that phai exit 0 nhung do duoc {0} (2 = KHONG XAC DINH DUOC = DO; 1 = do oan chua duoc bien ban GD1 phu — xem D-217 ④). Log:`n{1}" -f $cheDoCode.Ma, (Get-Content $cheDoCode.Log -Raw))
+
+            # 📌 `D-217` ④: `MergeMain` ghim `-WP WP-17` PHAI XANH vi bien ban GD1 la nguon ky NGUOI
+            #    (truoc sua = 1). Che do nay chi chay tren workflow `pull_request` base `main` (`D-212` (ii)).
+            $cheDoMerge = ChayScript $tepProbe @('-CheDo', 'MergeMain', '-WP', 'WP-17')
+            KhangDinh ($cheDoMerge.Ma -eq 0) ("-CheDo MergeMain (WP-17, co trong bien ban GD1) tren repo that phai exit 0 nhung do duoc {0}. Log:`n{1}" -f $cheDoMerge.Ma, (Get-Content $cheDoMerge.Log -Raw))
+
+            # 📌 `D-217` ④: `PRC-002` (WP-16) chung minh viec XOA tep guong KHONG lam do — GD1 phu ca
+            #    `Code` va `MergeMain` (truoc sua ca hai deu = 0 vi tep guong; nay = 0 nho GD1).
+            $codeWp16 = ChayScript $tepProbe @('-CheDo', 'Code', '-WP', 'WP-16')
+            KhangDinh ($codeWp16.Ma -eq 0) ("-CheDo Code -WP WP-16 (PRC-002, GD1 phu) phai exit 0 nhung do duoc {0}. Log:`n{1}" -f $codeWp16.Ma, (Get-Content $codeWp16.Log -Raw))
+
+            $mergeWp16 = ChayScript $tepProbe @('-CheDo', 'MergeMain', '-WP', 'WP-16')
+            KhangDinh ($mergeWp16.Ma -eq 0) ("-CheDo MergeMain -WP WP-16 (PRC-002, GD1 ky NGUOI) phai exit 0 nhung do duoc {0}. Log:`n{1}" -f $mergeWp16.Ma, (Get-Content $mergeWp16.Log -Raw))
 
             # 📌 `MergeMain` ghim `-WP WP-15`: che do nay chi chay tren workflow `pull_request` base `main`
             #    (`D-212` (ii)); o cong cuc bo, WP khac co ma thi MergeMain DO **dung y** cho toi khi co chu
-            #    ky NGUOI — ghim WP-15 de `Y9` khong bien `kiem-tat-ca.ps1` thanh cong luon DO cho moi WP.
-            $cheDoMerge = ChayScript $tepProbe @('-CheDo', 'MergeMain', '-WP', 'WP-15')
-            KhangDinh ($cheDoMerge.Ma -eq 0) ("-CheDo MergeMain (WP-15, khong ma) tren repo that phai exit 0 nhung do duoc {0}. Log:`n{1}" -f $cheDoMerge.Ma, (Get-Content $cheDoMerge.Log -Raw))
+            #    ky NGUOI — ghim WP-15 (khong ma trong bien ban GD1) de `Y9` khong bien `kiem-tat-ca.ps1`
+            #    thanh cong luon DO cho moi WP.
+            $cheDoMergeWp15 = ChayScript $tepProbe @('-CheDo', 'MergeMain', '-WP', 'WP-15')
+            KhangDinh ($cheDoMergeWp15.Ma -eq 0) ("-CheDo MergeMain (WP-15, khong ma) tren repo that phai exit 0 nhung do duoc {0}. Log:`n{1}" -f $cheDoMergeWp15.Ma, (Get-Content $cheDoMergeWp15.Log -Raw))
 
-            Write-Output ("   -TuKiem exit {0} · Code exit {1} · MergeMain (WP-15) exit {2}" -f $tuKiem.Ma, $cheDoCode.Ma, $cheDoMerge.Ma)
+            # 🛡️ CA AM ("cong van chat", chong noi kiem): `SHP-001` (WP-20) KHONG co trong bien ban nao
+            #    ⇒ `MergeMain` PHAI exit 1. Neu do duoc 0 thi cong da bi NOI ⇒ ca nay DO (`D-217` ④).
+            $mergeWp20 = ChayScript $tepProbe @('-CheDo', 'MergeMain', '-WP', 'WP-20')
+            KhangDinh ($mergeWp20.Ma -ne 0) ("-CheDo MergeMain -WP WP-20 (SHP-001, KHONG co trong bien ban nao) phai exit 1 (cong van chat) nhung do duoc {0} ⇒ CONG DA BI NOI (D-217 ④). Log:`n{1}" -f $mergeWp20.Ma, (Get-Content $mergeWp20.Log -Raw))
+            KhangDinh ($mergeWp20.Ma -eq 1) ("-CheDo MergeMain -WP WP-20 phai exit 1 (khong co chu ky NGUOI) nhung do duoc {0} (2 = KHONG XAC DINH DUOC). Log:`n{1}" -f $mergeWp20.Ma, (Get-Content $mergeWp20.Log -Raw))
+
+            Write-Output ("   -TuKiem exit {0} · Code exit {1} · MergeMain WP-17 exit {2} · Code WP-16 exit {3} · MergeMain WP-16 exit {4} · MergeMain WP-15 exit {5} · MergeMain WP-20 exit {6} (mong doi 1)" -f $tuKiem.Ma, $cheDoCode.Ma, $cheDoMerge.Ma, $codeWp16.Ma, $mergeWp16.Ma, $cheDoMergeWp15.Ma, $mergeWp20.Ma)
+        }
+
+        It 'Y10) PR gop: -CheDo Auto trong ngu canh tich-hop/* -> main chay MergeMain tung WP (D-422 (2))' {
+            # 🚨 `D-422` ②: PR gop `tich-hop/ui` → `main` (#25) tung DO o buoc [6] vi `Code` khong suy
+            #    duoc WP tu nhanh tich hop. Ca nay chay thu DUNG ngu canh do tren repo THAT: probe `Auto`
+            #    phai chon `PrGop` va chay `MergeMain` cho dung 20 WP `xong` hien co.
+            # 🔒 Khoi phuc env trong `finally`: neu khong, cac ca sau (va tien trinh cha) bi nhieu ngu canh.
+            $tepProbe = Join-Path $PSScriptRoot 'probe-cong-tai-lieu.ps1'
+            $baseCu = $env:GITHUB_BASE_REF
+            $headCu = $env:GITHUB_HEAD_REF
+
+            try {
+                $env:GITHUB_BASE_REF = 'main'
+                $env:GITHUB_HEAD_REF = 'tich-hop/ui'
+                $k = ChayScript $tepProbe @('-CheDo', 'Auto')
+            }
+            finally {
+                if ($null -eq $baseCu) { Remove-Item Env:GITHUB_BASE_REF -ErrorAction SilentlyContinue } else { $env:GITHUB_BASE_REF = $baseCu }
+                if ($null -eq $headCu) { Remove-Item Env:GITHUB_HEAD_REF -ErrorAction SilentlyContinue } else { $env:GITHUB_HEAD_REF = $headCu }
+            }
+
+            $noiDung = Get-Content $k.Log -Raw
+            KhangDinh ($k.Ma -eq 0) ("PR gop (base=main, head=tich-hop/ui) phai exit 0 nhung do duoc {0}. Log:`n{1}" -f $k.Ma, $noiDung)
+            KhangDinh ($noiDung -match 'Auto .*PR GOP') "Probe KHONG chon PrGop ('Auto ... PR GOP') — bang chung D-422 ②. Log:`n$noiDung"
+
+            $dat = @([regex]::Matches($noiDung, 'WP-(\d+): DAT \(exit 0\)') |
+                    ForEach-Object { [int]$_.Groups[1].Value } | Sort-Object -Unique)
+            $mongDoi = @(16, 17, 18, 22, 23, 24, 25, 26, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52)
+
+            KhangDinh ($dat.Count -eq 20) ("Phai co dung 20 dong 'WP-<n>: DAT (exit 0)' nhung dem duoc {0}: {1}. Log:`n{2}" -f $dat.Count, ($dat -join ','), $noiDung)
+            KhangDinh ((($dat -join ',') -eq ($mongDoi -join ','))) ("Tap WP DAT KHONG dung D-422 ② (16,17,18,22-26,41-52). Thuc te: {0}. Log:`n{1}" -f ($dat -join ','), $noiDung)
+            KhangDinh (-not ($noiDung -match 'WP-\d+: DO \(exit')) "Co WP DO trong PR gop. Log:`n$noiDung"
+            KhangDinh (-not ($noiDung -match 'KHONG XAC DINH')) "Co WP KHONG XAC DINH trong PR gop. Log:`n$noiDung"
+            KhangDinh ($noiDung -match 'TONG: 20/20 WP DAT') "Thieu dong 'TONG: 20/20 WP DAT'. Log:`n$noiDung"
+
+            Write-Output ("   20 WP DAT: {0} · exit {1}" -f ($dat -join ','), $k.Ma)
+        }
+
+        It 'Y11) Auto ngoai ngu canh -> Code; PrGop tuong minh ngoai ngu canh -> exit 1 (D-422 (2))' {
+            # 🚨 Chieu nguoc: `Auto` chi duoc chuyen `PrGop` trong ngu canh `tich-hop/*` -> `main`. Ngoai
+            #    ngu canh phai giu `Code` cu; con `PrGop` TUONG MINH ngoai ngu canh phai exit 1 (KHONG duoc
+            #    coi la "khong ap dung" — `D-212` (i): khong duoc dung 0/2 thay cho "khong xac dinh").
+            # 📌 Dat env `main`/`feat/x` thay vi xoa han: TAT DINH tren moi nhanh (ke ca khi cong duoc chay
+            #    tu `tich-hop/ui` — luc do fallback `git branch --show-current` se bien ca thanh "trong ngu canh").
+            $tepProbe = Join-Path $PSScriptRoot 'probe-cong-tai-lieu.ps1'
+            $baseCu = $env:GITHUB_BASE_REF
+            $headCu = $env:GITHUB_HEAD_REF
+
+            try {
+                $env:GITHUB_BASE_REF = 'main'
+                $env:GITHUB_HEAD_REF = 'feat/x'
+                $auto = ChayScript $tepProbe @('-CheDo', 'Auto')
+                $gop = ChayScript $tepProbe @('-CheDo', 'PrGop')
+            }
+            finally {
+                if ($null -eq $baseCu) { Remove-Item Env:GITHUB_BASE_REF -ErrorAction SilentlyContinue } else { $env:GITHUB_BASE_REF = $baseCu }
+                if ($null -eq $headCu) { Remove-Item Env:GITHUB_HEAD_REF -ErrorAction SilentlyContinue } else { $env:GITHUB_HEAD_REF = $headCu }
+            }
+
+            $logAuto = Get-Content $auto.Log -Raw
+            $logGop = Get-Content $gop.Log -Raw
+
+            # 📌 KHONG khang dinh exit cua `Code` o day: tren CI PR gop (ref tach roi) `Code` khong suy duoc
+            #    WP va diff cham ma nguon ⇒ exit 1 la DUNG ngu canh, khong phai dieu ca nay kiem. Cai ca nay
+            #    kiem la `Auto` CHON dung nhanh (`Code`) — exit phu thuoc ngu canh repo.
+            KhangDinh ($logAuto -match 'Auto .*Code \(hanh vi cu\)') "Auto ngoai ngu canh KHONG chon Code ('Auto ... Code (hanh vi cu)'). Log:`n$logAuto"
+            KhangDinh (-not ($logAuto -match 'PR GOP')) "Auto ngoai ngu canh LAI chon PrGop. Log:`n$logAuto"
+
+            BangNhau $gop.Ma 1 'PrGop tuong minh ngoai ngu canh'
+            KhangDinh ($logGop -match 'LOI: PrGop chi dung cho PR tu nhanh tich-hop') "PrGop ngoai ngu canh phai bao LOI ro rang. Log:`n$logGop"
+
+            Write-Output ("   Auto (main/feat/x) exit {0} (KHONG khang dinh — phu thuoc ngu canh repo) · PrGop (main/feat/x) exit {1} (mong doi 1)" -f $auto.Ma, $gop.Ma)
+        }
+
+        It 'Y12) Chot tinh: buoc 4a cua kiem-tat-ca.ps1 goi probe voi -CheDo Auto (chan hoi quy D-422 (2))' {
+            # 🚨 Chong hoi quy: neu ai do doi lai buoc [6] ve `-CheDo Code`, CI PR gop `tich-hop/*` -> `main`
+            #    lai DO y nhu run 47594970393. Ca nay doc TINH tep cong, khong chay cong.
+            $tepCong = Join-Path $PSScriptRoot 'kiem-tat-ca.ps1'
+            KhangDinh (Test-Path $tepCong) ("KHONG thay {0} ⇒ ca kiem vo nghia." -f $tepCong)
+
+            $noiDung = [IO.File]::ReadAllText($tepCong, [Text.Encoding]::UTF8)
+            $dau4a = $noiDung.IndexOf("Buoc 'Cong tai lieu: WP dang code co duyet khong'")
+            $dau4b = $noiDung.IndexOf("Buoc 'FE: typecheck + unit test (Vitest)'", $dau4a)
+
+            KhangDinh ($dau4a -ge 0) 'Khong tim thay buoc 4a (Cong tai lieu) trong kiem-tat-ca.ps1.'
+            KhangDinh ($dau4b -gt $dau4a) 'Khong tim thay moc ket thuc buoc 4a (Buoc FE typecheck) trong kiem-tat-ca.ps1.'
+
+            $khoi4a = $noiDung.Substring($dau4a, $dau4b - $dau4a)
+
+            KhangDinh ($khoi4a.Contains("'-CheDo', 'Auto'")) "Buoc 4a KHONG goi probe voi '-CheDo', 'Auto' ⇒ CI PR gop se DO lai (D-422 ②)."
+            KhangDinh (-not $khoi4a.Contains("'-CheDo', 'Code'")) "Buoc 4a VAN con '-CheDo', 'Code' ⇒ chua chuyen sang Auto (D-422 ②)."
+            KhangDinh ($khoi4a.Contains('D-422')) 'Comment buoc 4a thieu neo D-422 (ly do PR gop).'
+
+            Write-Output "   buoc 4a: -CheDo Auto (khong con Code) · comment co neo D-422"
         }
     }
 }

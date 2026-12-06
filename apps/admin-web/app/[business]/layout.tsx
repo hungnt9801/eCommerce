@@ -2,8 +2,8 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { getGrantedPermissions } from "@/lib/api";
 import { MENU, MENU_PERMISSIONS } from "@/lib/menu";
-import { Sidebar } from "@/components/shell/Sidebar";
-import { Topbar } from "@/components/shell/Topbar";
+import { getThemeState } from "@/lib/theme";
+import { ShellChrome } from "@/components/shell/ShellChrome";
 
 // Mọi trang dưới `/{business}` phụ thuộc session + dữ liệu sống ⇒ không render tĩnh lúc build.
 export const dynamic = "force-dynamic";
@@ -31,13 +31,19 @@ export default async function AdminLayout({
     items: group.items.filter((item) => !item.permission || granted.has(item.permission)),
   })).filter((group) => group.items.length > 0);
 
+  // Mật độ đọc cookie `nh-density` ở server để `ShellChrome` hiển thị đúng trạng
+  // thái trong menu người dùng (theme tối BẬT từ WP-51 — `D-344`, `D-397`).
+  const { density } = await getThemeState();
+
   return (
-    <div className="flex h-screen overflow-hidden">
-      <Sidebar business={business} menu={menu} />
-      <div className="flex-1 flex flex-col min-w-0">
-        <Topbar business={business} userName={session.user?.name} />
-        <main className="flex-1 overflow-auto p-5">{children}</main>
-      </div>
-    </div>
+    <ShellChrome
+      business={business}
+      businessName={business}
+      userName={session.user?.name ?? undefined}
+      density={density}
+      menu={menu}
+    >
+      {children}
+    </ShellChrome>
   );
 }

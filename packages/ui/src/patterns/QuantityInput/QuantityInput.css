@@ -1,0 +1,41 @@
+/* QuantityInput — right-aligned decimal field with optional unit (06 BR-12). */
+
+.ui-quantity-input {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  font-family: var(--font);
+}
+
+.ui-quantity-input__field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.ui-quantity-input__field .ui-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ui-quantity-input__control {
+  text-align: right;
+  font-variant-numeric: var(--font-variant-numeric);
+}
+
+.ui-quantity-input__unit {
+  flex: none;
+  font-size: var(--font-size-sm);
+  line-height: var(--leading-tight);
+  color: var(--text-muted-strong);
+  white-space: nowrap;
+}
+
+.ui-quantity-input__error {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  line-height: var(--leading-tight);
+  color: var(--danger-on-soft);
+}

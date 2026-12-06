@@ -1,0 +1,2064 @@
+{
+  "common": {
+    "notAvailable": "—",
+    "loading": "Loading…",
+    "empty": "No data",
+    "error": "Something went wrong",
+    "retry": "Retry",
+    "meta": {
+      "title": "{appName} Admin",
+      "description": "Multi-channel sales management — Nhanh.vn-style UI"
+    },
+    "pageHeader": {
+      "breadcrumb": "Breadcrumb",
+      "back": "Back"
+    },
+    "dataTable": {
+      "loading": "Loading…",
+      "retry": "Retry",
+      "selectRow": "Select row {rowName}",
+      "selectAllPage": "Select all on page",
+      "selectAllMatching": "Select all {count} rows",
+      "clearSelection": "Clear selection",
+      "sortAsc": "Sort ascending by {column}",
+      "sortDesc": "Sort descending by {column}",
+      "sortNone": "Clear sort by {column}",
+      "groupCount": "{count} rows",
+      "totalRow": "Total",
+      "clearFilters": "Clear filters"
+    },
+    "notifications": {
+      "loading": "Loading…",
+      "enums": {
+        "channel": { "0": "Email", "1": "SMS", "2": "Zalo OA" },
+        "purpose": { "0": "Transaction", "1": "Marketing", "2": "Operational alert" },
+        "templateStatus": { "0": "Draft", "1": "Published", "2": "Archived" },
+        "bodyFormat": { "0": "Text", "1": "HTML" },
+        "queueStatus": {
+          "0": "New",
+          "1": "Pending approval",
+          "2": "Queued",
+          "3": "Handing off",
+          "4": "Handed off",
+          "5": "Cancelled",
+          "6": "Expired",
+          "7": "Error"
+        },
+        "event": {
+          "0": "Queued",
+          "1": "Ready to send",
+          "2": "Sending",
+          "3": "Handed off",
+          "4": "Lease expired",
+          "5": "Failed",
+          "6": "Expired",
+          "7": "Cancelled",
+          "8": "Deduplicated",
+          "9": "Resend",
+          "10": "Batch approved",
+          "11": "Pending approval",
+          "12": "Scheduled resend"
+        },
+        "batchStatus": {
+          "0": "Pending approval",
+          "1": "Approved",
+          "2": "Cancelled",
+          "3": "Handed off"
+        },
+        "placeholderKind": {
+          "0": "Text",
+          "1": "Money",
+          "2": "Date/time",
+          "3": "Number",
+          "4": "Link"
+        }
+      },
+      "templates": {
+        "list": {
+          "title": "Notification templates",
+          "create": "+ New template",
+          "manageDenied": "You need Notification.Templates.Manage to create templates.",
+          "loadError": "Could not load notification templates.",
+          "filterChannel": "Channel",
+          "filterPurpose": "Purpose",
+          "filterStatus": "Status",
+          "filterAll": "All",
+          "submit": "Filter",
+          "empty": "No notification templates yet. Create the first one with “New template” above.",
+          "emptyFiltered": "No templates match the current filters.",
+          "truncated": "Showing {shown}/{total} templates — {remaining} not loaded. Filters and counts apply to loaded rows only.",
+          "showing": "Showing {shown} / {loaded} loaded",
+          "columnLanguage": "Language",
+          "edit": "Edit version",
+          "view": "View",
+          "editTitle": "Compose and publish a new version",
+          "viewTitle": "View only — needs Templates.Publish to publish"
+        },
+        "table": {
+          "caption": "Notification template list",
+          "empty": "No notification templates yet. Create the first one with “New template” above.",
+          "emptyFiltered": "No templates match the current filters.",
+          "error": "Could not load notification templates.",
+          "columns": {
+            "code": "Code",
+            "name": "Name",
+            "channel": "Channel",
+            "language": "Language",
+            "purpose": "Purpose",
+            "status": "Status",
+            "version": "Current version",
+            "action": ""
+          },
+          "notPublished": "— not published",
+          "note": "📌 Unpublished templates (Current version = “—”) are a configuration error, not “no data”: the API rejects with code 0012 until a version is published. “Archived” stays visible because old messages still pin a published version."
+        },
+        "create": {
+          "title": "New notification template",
+          "back": "← Template list",
+          "denied": "You do not have Notification.Templates.Manage to create templates.",
+          "section": "Template details",
+          "code": "Template code",
+          "codePlaceholder": "order-confirmation",
+          "name": "Display name",
+          "namePlaceholder": "Order confirmation",
+          "channel": "Channel",
+          "locale": "Locale",
+          "purpose": "Purpose",
+          "bodyFormat": "Body format",
+          "bodyFormatValue": "Text",
+          "textOnly": "Stage 3 supports Text only; HTML is rejected by the API with code 0020 (D-199).",
+          "submit": "Create template",
+          "submitting": "Creating…",
+          "note": "The template is created as a Draft — publish a version before sending.",
+          "required": "Template code and name are required.",
+          "noId": "The API did not return the new template id — check the OpenAPI contract.",
+          "network": "Could not reach the API (offline?)."
+        },
+        "edit": {
+          "title": "Edit template version",
+          "back": "← Template list",
+          "notFound": "Template {id} not found (archived or bad id).",
+          "loadError": "Could not load the notification template{code}.",
+          "channel": "Channel",
+          "language": "Language",
+          "purpose": "Purpose",
+          "status": "Status",
+          "format": "Format",
+          "version": "Current version",
+          "notPublished": "— not published",
+          "chuaPublishWarn": "This template has no Published version — a configuration error (messages will be rejected with code 0012). Write the content and choose Publish version to fix it. Preview is unavailable until it is published (the renderer needs a stored version).",
+          "section": "New version content",
+          "subject": "Subject",
+          "subjectPlaceholder": "e.g. Order confirmation",
+          "body": "Body (BodyText)",
+          "bodyPlaceholder": "Type the content, insert placeholders with the buttons below…",
+          "insertLabel": "Insert placeholder into",
+          "insertIntoSubject": "subject",
+          "insertIntoBody": "body",
+          "insertHint": "focus a field first to choose where to insert",
+          "blockedTitle": "Cannot publish:",
+          "blockedOutside": "placeholders outside the catalogue: {list}.",
+          "blockedOpenBefore": "an unclosed",
+          "blockedOpenAfter": "marker.",
+          "blockedHint": "Insert placeholders from the list instead of typing them (prevents code 0015).",
+          "sampleTitle": "Sample data (preview only — not sent, not stored)",
+          "sampleHint": "Insert placeholders into the content to get sample data fields.",
+          "preview": "Preview",
+          "previewing": "Rendering…",
+          "previewHint": "Renders the latest published version (not the draft being edited).",
+          "previewDisabled": "Not published yet, so preview is unavailable",
+          "previewBanner": "This is a preview — not sent",
+          "previewSubject": "Subject:",
+          "previewBody": "Body:",
+          "fingerprint": "fingerprint:",
+          "publish": "Publish version",
+          "publishing": "Publishing…",
+          "publishHint": "After publishing, this content is immutable; create a new version to change it.",
+          "published": "Published version {version}.",
+          "publishDisabled": "Needs Notification.Templates.Publish",
+          "publishBlocked": "Fix placeholder errors before publishing",
+          "publishEmpty": "Enter a subject or body first",
+          "publishTitle": "Publish a new version",
+          "confirmTitle": "Confirm publishing",
+          "confirmDesc": "After publishing, this content is immutable; create a new version to change it.",
+          "confirm": "Publish",
+          "cancel": "Cancel",
+          "confirmPlaceholders": "Placeholders sent: {list}",
+          "confirmNoPlaceholders": "none",
+          "network": "Could not reach the API (offline?).",
+          "footer": "Template: {code}"
+        }
+      },
+      "queue": {
+        "title": "Notification queue",
+        "total": "Total: {total} messages",
+        "filterStatus": "Status",
+        "filterChannel": "Channel",
+        "filterFrom": "From date",
+        "filterTo": "To date",
+        "filterAll": "All",
+        "submit": "Filter",
+        "reset": "Clear filters",
+        "empty": "No messages in the queue yet. New messages (orders, operational alerts…) will appear here.",
+        "note": "📌 Open a row to see the rendered content (PII masked) and the event timeline. Recipients are always masked (D-191).",
+        "expandRow": "Show details for message {id}",
+        "timeline": "Event timeline",
+        "error": "Could not load the notification queue.",
+        "table": {
+          "caption": "Notification queue list",
+          "empty": "No messages in the queue yet. New messages (orders, operational alerts…) will appear here.",
+          "emptyFiltered": "No messages match the current filters.",
+          "error": "Could not load the notification queue.",
+          "columns": {
+            "expand": "",
+            "recipient": "Recipient (masked)",
+            "channel": "Channel",
+            "source": "Item / event",
+            "status": "Status",
+            "scheduled": "Scheduled (VN)",
+            "attempts": "Attempts",
+            "lastError": "Last error"
+          }
+        },
+        "details": {
+          "renderedTitle": "Rendered content (PII masked):",
+          "noSubject": "(no subject)",
+          "noBody": "(no content)",
+          "timelineReadonly": "Timeline (read-only)",
+          "loadingEvents": "Loading events…",
+          "noEvents": "No events yet.",
+          "network": "Could not reach the API (offline?).",
+          "statusChange": "{from} → {to}",
+          "correlation": "item correlationId: {id}"
+        },
+        "timeline": {
+          "empty": "No events yet.",
+          "loadMore": "Load more",
+          "retry": "Retry",
+          "error": "Could not load the events.",
+          "loading": "Loading events…",
+          "tone": {
+            "info": "Info",
+            "success": "Success",
+            "warning": "Warning",
+            "danger": "Error"
+          }
+        }
+      },
+      "batches": {
+        "title": "Notification batches",
+        "queue": "Queue",
+        "note": "📌 Batches are for marketing messages only (D-198). Creators cannot approve their own batch — another person must approve before sending.",
+        "createDenied": "You need Notification.Batches.Create to create batches.",
+        "loadTemplatesError": "Could not load templates{code}.",
+        "retry": "Retry",
+        "createSection": "Create batch (marketing only)",
+        "code": "Batch code",
+        "codePlaceholder": "promo-2026-11",
+        "template": "Template (Marketing)",
+        "templatePlaceholder": "— choose a template —",
+        "totalItems": "Recipient count",
+        "correlationId": "CorrelationId (optional)",
+        "correlationPlaceholder": "generated if empty",
+        "create": "Create batch",
+        "creating": "Creating…",
+        "createNote": "The batch is created as Pending approval; another person must approve before sending.",
+        "pickTemplate": "Choose a published marketing template.",
+        "templateNotPublished": "The template is not published — publish a version before creating a batch (configuration error 0012).",
+        "templateNotPublishedWarn": "Template {code} has no published version. Messages will be rejected with code 0012 — publish it on the Templates screen first.",
+        "templateNotPublishedSuffix": "(not published)",
+        "badTotal": "Recipient count must be an integer between {min}..{max}.",
+        "codeRequired": "Batch code is required.",
+        "noMarketingTemplate": "No marketing templates yet. Go to Notification templates to create/publish a marketing-purpose template first — other purposes cannot be used for batches (D-198).",
+        "truncated": "Currently {loaded}/{total} templates — {remaining} not loaded. The selector only includes loaded templates.",
+        "created": "Created batch {code} — status: {status} · recipients: {total}.",
+        "creatorCannotApprove": "You created this batch — you cannot approve it yourself. Share the link below with someone else.",
+        "useApproveCard": "Use the “Approve batch” card below.",
+        "shareLink": "Share link (for the approver):",
+        "copy": "Copy",
+        "copied": "Copied",
+        "network": "Could not reach the API (offline?).",
+        "approveDenied": "You need Notification.Batches.Approve to approve batches.",
+        "approveSection": "Approve batch",
+        "approveId": "Batch ID",
+        "approveIdPlaceholder": "paste the batch id shared by the creator",
+        "approveAction": "Approve batch",
+        "approving": "Approving…",
+        "approveIdEmpty": "Enter or paste the batch id to approve.",
+        "approved": "Approved batch {code} — status: {status}.",
+        "confirmTitle": "Confirm batch approval",
+        "confirmDesc": "Approving the batch sends messages to real recipients. All “Pending approval” items will move to “Queued”.",
+        "confirm": "Send to real recipients",
+        "cancel": "Cancel",
+        "confirmNote": "Creators cannot approve their own batch (the API returns code 0011)."
+      }
+    },
+    "promotions": {
+      "loading": "Loading…",
+      "enums": {
+        "kind": { "0": "Discount code", "1": "Automatic promotion", "2": "Flash Sale" },
+        "status": {
+          "0": "Draft",
+          "1": "Approved",
+          "2": "Running",
+          "3": "Paused",
+          "4": "Expired",
+          "5": "Cancelled"
+        },
+        "discountKind": {
+          "0": "Percentage",
+          "1": "Fixed amount",
+          "2": "Free shipping"
+        },
+        "groupType": { "0": "AND", "1": "OR" }
+      },
+      "list": {
+        "title": "Promotions",
+        "create": "+ New promotion",
+        "manageDenied": "You need Promotions.Manage to create promotions.",
+        "total": "Total: {total} promotions",
+        "filterStatus": "Status",
+        "filterKind": "Kind",
+        "filterAll": "All",
+        "submit": "Filter",
+        "reset": "Clear filters",
+        "empty": "No promotions match the filters. Choose “New promotion” to start.",
+        "loadError": "Could not load promotions.",
+        "detail": "Details",
+        "table": {
+          "caption": "Promotion list",
+          "empty": "No promotions match the filters. Choose “New promotion” to start.",
+          "emptyFiltered": "No promotions match the current filters.",
+          "error": "Could not load promotions.",
+          "columns": {
+            "code": "Code",
+            "name": "Name",
+            "kind": "Kind",
+            "discountKind": "Discount type",
+            "status": "Status",
+            "used": "Used",
+            "maxUsage": "Usage cap",
+            "startsAt": "Starts",
+            "action": ""
+          },
+          "unlimited": "Unlimited"
+        }
+      },
+      "create": {
+        "title": "New promotion",
+        "back": "← Promotion list",
+        "denied": "You do not have Promotions.Manage to create promotions.",
+        "section": "Promotion details",
+        "code": "Promotion code",
+        "codePlaceholder": "SALE-T11",
+        "name": "Display name",
+        "namePlaceholder": "10% off orders from 500k",
+        "kind": "Kind",
+        "kindVoucher": "Voucher code",
+        "kindDiscount": "Automatic promotion",
+        "discountKind": "Discount type",
+        "discountPercent": "Percentage",
+        "discountFixed": "Fixed amount",
+        "discountValue": "Discount value",
+        "currency": "Currency",
+        "maxDiscountAmount": "Maximum discount (optional)",
+        "maxDiscountPlaceholder": "unlimited",
+        "minOrderAmount": "Minimum order (optional)",
+        "minOrderPlaceholder": "not required",
+        "priority": "Priority",
+        "channelScope": "Channel scope (optional)",
+        "channelScopePlaceholder": "e.g. web",
+        "startsAt": "Starts",
+        "endsAt": "Ends (optional)",
+        "maxUsageTotal": "Total usage cap (optional)",
+        "maxUsagePerCustomer": "Usage cap per customer (optional)",
+        "cumulative": "Stack with other promotions",
+        "note": "📌 This stage hides Flash Sale (D-156) and Free shipping (D-158): the API returns a validation error if chosen. Value/limit fields can only be set on creation (D-150 — no edit path in v1).",
+        "submit": "Create promotion",
+        "submitting": "Creating…",
+        "noteAfter": "The promotion is created as a Draft — build the condition tree before approving.",
+        "codeNameRequired": "Promotion code and name are required.",
+        "startRequired": "Choose a start time.",
+        "endBeforeStart": "The end time must be after the start time.",
+        "noId": "The API did not return the new promotion id — check the OpenAPI contract.",
+        "network": "Could not reach the API (offline?)."
+      },
+      "detail": {
+        "title": "Promotion details",
+        "back": "← Promotion list",
+        "notFound": "Promotion {id} not found (deleted or bad id).",
+        "missingLimits": "The API did not return tree limits (Limits).",
+        "missingLimitsHint": "Cannot build a safe limit meter (no constant fallback — D-288). Ask the backend to check GetAsync.",
+        "loadError": "Could not load the promotion or rule catalogue.",
+        "retry": "Retry",
+        "backList": "Back to list",
+        "format": "Format",
+        "unlimited": "Unlimited",
+        "yes": "Yes",
+        "no": "No",
+        "fields": {
+          "code": "Code",
+          "kind": "Kind",
+          "discountKind": "Discount type",
+          "status": "Status",
+          "minOrderAmount": "Minimum order",
+          "maxDiscountAmount": "Maximum discount",
+          "usedCount": "Used",
+          "maxUsageTotal": "Usage cap",
+          "startsAt": "Starts",
+          "endsAt": "Ends",
+          "cumulative": "Stacking",
+          "treeVersion": "Tree version"
+        }
+      },
+      "tree": {
+        "status": "Status",
+        "approve": "Approve",
+        "approving": "Approving…",
+        "limits": "Tree limit counters",
+        "nodes": "Conditions",
+        "depth": "Depth",
+        "leaves": "Leaves",
+        "combinations": "Declared combinations",
+        "conditions": "Condition tree",
+        "empty": "The tree has no conditions. Choose “Add root group” to start (each tree needs exactly one root).",
+        "addRoot": "+ Add root group",
+        "addGroup": "+ Child group",
+        "addLeaf": "+ Condition",
+        "deleteNode": "Delete condition/group",
+        "groupKind": "Group kind",
+        "condition": "Condition",
+        "save": "Save tree",
+        "saving": "Saving…",
+        "official": "Official counters updated.",
+        "estimated": "Counters are client-side estimates.",
+        "groupLabel": "GROUP {kind}",
+        "emptyGroup": "Empty group — add a child group or condition.",
+        "missingLabel": "missing label",
+        "costsNote": "📌 Cost configuration warnings do not lock the Save button (D-289).",
+        "limitsOfficialNote": "(official counters from the server after saving)",
+        "limitsWarning": "The tree is nearing the combination cap — split it into smaller promotions.",
+        "ruleNote": "📌 The 4 v1 conditions (MinOrderAmount, ChannelScope, CustomerGroup, FirstOrderOnly) take parameters from the promotion/customer context — leaves have no separate parameter form (D-287).",
+        "draftOnlyNote": "The tree is editable only while the promotion is a Draft (D-159). To change it, create a new promotion.",
+        "approveDenied": "You need Promotions.Approve to approve promotions.",
+        "approveTitle": "Approve the tree (Draft → Approved). A bad tree shows an error code.",
+        "cannotSave": "Cannot save: {reason}",
+        "cancel": "Cancel",
+        "activate": "Activate",
+        "pause": "Pause",
+        "resume": "Resume",
+        "reasonDraftOnly": "The tree is editable only while the promotion is a Draft.",
+        "reasonNoManage": "You need Promotions.Manage to save the tree.",
+        "reasonNoNodes": "The tree has no conditions — add a root group.",
+        "reasonNotOneRoot": "The tree must have exactly ONE root node.",
+        "savedOk": "Saved the tree — {nodeCount} conditions, depth {depth}, {leafCount} leaves, {declaredCost} declared combinations.",
+        "approvedOk": "Promotion approved — an approved tree is immutable; create a new promotion to change it.",
+        "statusChanged": "Status changed to “{status}”.",
+        "invalidStatusTarget": "You can only switch to Paused / Active / Cancelled.",
+        "network": "Could not reach the API (offline?).",
+        "saveTitle": "Save condition tree"
+      }
+    },
+    "customers": {
+      "list": {
+        "title": "Customers",
+        "profiles": "{total} profiles",
+        "staffLink": "Staff & permissions",
+        "searchLabel": "Search name / phone / email / tax ID",
+        "type": "Type",
+        "level": "Customer level",
+        "onlyDebt": "Only customers with debt",
+        "filterAll": "All",
+        "submit": "Filter",
+        "reset": "Clear filters",
+        "empty": "No customers match the filters.",
+        "loadError": "Could not load the customer list.",
+        "network": "could not reach the API",
+        "noDebtLimit": "not set",
+        "tabs": {
+          "nav": "Customer segments",
+          "all": "All",
+          "retail": "Retail",
+          "wholesale": "Wholesale",
+          "agency": "Agency",
+          "debt": "In debt"
+        },
+        "table": {
+          "caption": "Customer list",
+          "empty": "No customers match the filters.",
+          "emptyFiltered": "No customers match the filters.",
+          "error": "Could not load the customer list.",
+          "columns": {
+            "id": "Code",
+            "name": "Customer",
+            "contact": "Contact",
+            "type": "Type",
+            "level": "Level",
+            "points": "Points",
+            "accumulated": "Accumulated",
+            "debt": "Receivable",
+            "debtLimit": "Debt limit",
+            "created": "Created"
+          },
+          "overLimit": "over limit"
+        }
+      },
+      "detail": {
+        "back": "← Customer list",
+        "points": "Points",
+        "accumulated": "Accumulated",
+        "debt": "Receivable",
+        "overLimit": "The customer is over the debt limit — the next credit sale will be rejected by the server (`Customers:0019`).",
+        "levelSuffix": "level {level}",
+        "noLevel": "no level yet",
+        "guest": "guest",
+        "debtLimitSuffix": " / limit {amount}",
+        "noDebtLimitSuffix": " (no limit set)",
+        "loadError": "Could not load the customer profile (404 or API error).",
+        "network": "could not reach the API",
+        "noData": "No data.",
+        "fields": {
+          "phone": "Phone",
+          "email": "Email",
+          "taxCode": "Tax ID",
+          "birthday": "Birthday",
+          "created": "Created at",
+          "onlineOrders": "Online orders",
+          "retailInvoices": "Retail invoices",
+          "retailTotal": "Retail total"
+        },
+        "debtFields": {
+          "debtBook": "Receivable (customer ledger)",
+          "debtLimit": "Debt limit",
+          "invoiceDebt": "Invoice receivables",
+          "overdueDebt": "Overdue debt",
+          "yes": "YES",
+          "no": "no",
+          "notSet": "not set"
+        },
+        "reconcile": "Ledger check: {debt} · {accumulated} · Σ invoices {invoices} − Σ returns {returns}.",
+        "reconcileDebtMatch": "receivables MATCH",
+        "reconcileDebtMismatch": "receivables DIFFER",
+        "reconcileAccumMatch": "accumulated MATCHES",
+        "reconcileAccumMismatch": "accumulated DIFFERS"
+      },
+      "detailTabs": {
+        "nav": "Customer detail tabs",
+        "tongQuan": "Overview",
+        "donHang": "Orders",
+        "hoaDon": "Retail invoices",
+        "congNo": "Receivables",
+        "chamSoc": "Care"
+      },
+      "ordersTable": {
+        "caption": "Customer orders",
+        "empty": "The customer has no online orders.",
+        "emptyFiltered": "The customer has no online orders.",
+        "error": "Could not load the customer's orders.",
+        "note": "Total {total} orders — this tab uses the **same** filters and paging as the order list, so the counts match.",
+        "columns": {
+          "number": "Order no.",
+          "channel": "Channel",
+          "status": "Status label",
+          "total": "Grand total",
+          "created": "Created",
+          "action": "",
+          "open": "Open"
+        }
+      },
+      "invoicesTable": {
+        "caption": "Customer retail invoices",
+        "empty": "The customer has no retail invoices.",
+        "emptyFiltered": "The customer has no retail invoices.",
+        "error": "Could not load the customer's retail invoices.",
+        "note": "Total {total} invoices.",
+        "status": {
+          "voided": "Voided",
+          "sold": "Sold"
+        },
+        "columns": {
+          "number": "Invoice no.",
+          "status": "Status",
+          "totalPayment": "Amount due",
+          "paid": "Paid",
+          "debt": "Remaining",
+          "points": "Points",
+          "created": "Created",
+          "action": "",
+          "print": "Print"
+        }
+      },
+      "debtTable": {
+        "caption": "Customer receivables",
+        "empty": "No outstanding debt.",
+        "emptyFiltered": "No outstanding debt.",
+        "error": "Could not load the customer's receivables.",
+        "columns": {
+          "number": "Invoice no.",
+          "totalPayment": "Amount due",
+          "paid": "Paid",
+          "debt": "Remaining",
+          "dueDate": "Due date",
+          "overdue": "Overdue",
+          "created": "Created"
+        },
+        "overdueYes": "YES"
+      },
+      "care": {
+        "title": "Log a care activity",
+        "type": "Type",
+        "date": "Date (empty = today)",
+        "content": "Content (required)",
+        "followUp": "Next follow-up",
+        "submit": "Log care",
+        "saving": "Saving…",
+        "saved": "Logged.",
+        "contentRequired": "A care entry must have CONTENT.",
+        "network": "Could not reach the API (offline?).",
+        "history": "Care history ({count})",
+        "historyEmpty": "No care activities yet.",
+        "followUpAt": "follow-up on {date}"
+      },
+      "segment": {
+        "title": "Customer segment",
+        "type": "Customer type",
+        "level": "Level (empty = automatic)",
+        "debtLimit": "Debt limit (0 = none)",
+        "taxCode": "Tax ID",
+        "birthday": "Birthday",
+        "submit": "Save segment",
+        "saving": "Saving…",
+        "saved": "Saved.",
+        "auto": "— automatic —",
+        "levelOption": "{name} (≥ {min})",
+        "network": "Could not reach the API (offline?).",
+        "note": "Points · accumulated · receivable **cannot be edited here**: they are ledger balances from sales/returns/voids — editing them loses the document trail."
+      },
+      "enums": {
+        "type": {
+          "retail": "Retail",
+          "wholesale": "Wholesale",
+          "agency": "Agency"
+        },
+        "care": {
+          "call": "Call",
+          "message": "Message",
+          "email": "Email",
+          "meeting": "In person",
+          "other": "Other"
+        }
+      }
+    },
+    "staff": {
+      "title": "Staff & permissions",
+      "customersLink": "Customers",
+      "myScope": "Your effective data scope",
+      "addTitle": "Add staff",
+      "code": "Staff code",
+      "name": "Name",
+      "role": "Role (scope key)",
+      "store": "Store",
+      "department": "Department",
+      "add": "Add",
+      "adding": "Saving…",
+      "added": "Staff member added.",
+      "network": "Could not reach the API (offline?).",
+      "empty": "No staff yet — add one in the form above (staff code + name + role).",
+      "roleUnassigned": "— unassigned —",
+      "accountUnassigned": "not assigned",
+      "activeYes": "yes",
+      "activeNo": "inactive",
+      "scopeTitle": "Data scope by role",
+      "matrixTitle": "Permission matrix",
+      "table": {
+        "caption": "Staff list",
+        "empty": "No staff yet — add one in the form above (staff code + name + role).",
+        "emptyFiltered": "No staff yet — add one in the form above (staff code + name + role).",
+        "error": "Could not load the staff list.",
+        "columns": {
+          "code": "Code",
+          "name": "Name",
+          "account": "Account",
+          "store": "Store",
+          "department": "Department",
+          "role": "Role",
+          "scope": "Data scope",
+          "active": "Active"
+        }
+      },
+      "scope": {
+        "role": "Role",
+        "scope": "Data scope",
+        "meaning": "Meaning",
+        "submit": "Save scope",
+        "saving": "Saving…",
+        "roleRequired": "Choose a role first.",
+        "defaultAll": "All (not configured)",
+        "systemDefault": "System default",
+        "network": "Could not reach the API (offline?).",
+        "note": "📌 Scope changes take effect on the next API call (the API reads it from the DB, not the token). The Store scope requires the staff member to belong to a store with a warehouse — without one the list is empty (on purpose, not widened to All).",
+        "options": {
+          "all": "All",
+          "store": "Store only",
+          "own": "My records only"
+        },
+        "notes": {
+          "all": "See data for the whole business",
+          "store": "Only data in your store's warehouse",
+          "own": "Only records you created yourself"
+        },
+        "table": {
+          "caption": "Data scope by role",
+          "empty": "No roles yet.",
+          "emptyFiltered": "No roles yet.",
+          "error": "Could not load data scopes."
+        }
+      },
+      "matrix": {
+        "permission": "Permission",
+        "cell": "Grant {permission} to role {role}",
+        "inheritedNote": "A checked box grants the permission directly to the role. ABP also inherits from parent roles — an empty box does not always mean no permission.",
+        "readOnly": "(read)",
+        "empty": "No permissions to show yet.",
+        "network": "Could not reach the API (offline?)."
+      }
+    },
+    "inventoryBill": {
+      "page": {
+        "title": "Stock Documents",
+        "description": "In / out / transfer / stocktake — stock only changes after posting.",
+        "create": "+ New Document",
+        "breadcrumb": "Breadcrumb",
+        "back": "Back"
+      },
+      "tabs": {
+        "nav": "Document Status",
+        "all": "All",
+        "draft": "Draft",
+        "posted": "Posted",
+        "cancelled": "Cancelled"
+      },
+      "filter": {
+        "direction": "Type",
+        "mode": "Mode",
+        "warehouse": "Warehouse",
+        "from": "From Date",
+        "to": "To Date",
+        "all": "All",
+        "in": "In",
+        "out": "Out"
+      },
+      "table": {
+        "caption": "Stock Document List",
+        "loading": "Loading…",
+        "empty": "No stock documents yet",
+        "emptyFiltered": "No stock documents match the filters",
+        "error": "Could not load the document list",
+        "retry": "Retry",
+        "selectRow": "Select document {rowName}",
+        "selectAllPage": "Select all documents on this page",
+        "selectAllMatching": "Select all {count} documents",
+        "clearSelection": "Clear selection",
+        "sortAsc": "Sort ascending by {column}",
+        "sortDesc": "Sort descending by {column}",
+        "sortNone": "Remove sort on {column}",
+        "groupCount": "{count} rows",
+        "totalRow": "Total",
+        "clearFilters": "Clear filters",
+        "view": "View",
+        "noDirection": "No direction",
+        "columns": {
+          "number": "Document No.",
+          "date": "Date",
+          "direction": "In/Out",
+          "mode": "Mode",
+          "type": "Reference",
+          "warehouse": "Warehouse",
+          "lines": "Lines",
+          "amount": "Total Amount",
+          "status": "Status"
+        }
+      },
+      "bulk": {
+        "selected": "{count} selected",
+        "region": "Bulk Actions",
+        "clear": "Clear",
+        "running": "Running…",
+        "success": "{count} succeeded",
+        "skipped": "{count} skipped",
+        "failed": "{count} failed",
+        "actionsMenu": "Actions",
+        "post": "Post Selected Documents",
+        "cancel": "Cancel Selected Documents",
+        "postedOk": "posted ({count} entries)",
+        "cancelledOk": "cancelled",
+        "proxyError": "could not reach the BFF (/api/proxy)",
+        "skipNotDraft": "Skipped {count} documents not in Draft status"
+      },
+      "toolbar": {
+        "print": "Print Documents",
+        "export": "Export CSV",
+        "exporting": "Exporting…",
+        "exportEmpty": "No rows to export",
+        "exportScopeHint": "Only the {count} loaded rows are exported",
+        "exportError": "Could not export the file"
+      },
+      "columns": {
+        "title": "Choose Columns",
+        "reset": "Restore Defaults",
+        "search": "Search columns",
+        "pinnedHint": "Pinned columns cannot be hidden."
+      },
+      "pagination": {
+        "range": "{from}–{to} of {total}",
+        "pageOf": "Page {page}/{pageCount}",
+        "pageSize": "Rows",
+        "prev": "Previous",
+        "next": "Next"
+      },
+      "filterBar": {
+        "submit": "Filter",
+        "reset": "Clear filters",
+        "savedTitle": "Saved Filters",
+        "saveCurrent": "Save current filters",
+        "savedHeading": "Saved filters",
+        "applySaved": "Apply “{name}”",
+        "deleteSaved": "Delete “{name}”",
+        "appliedCount": "{count} conditions",
+        "dialogTitle": "Save Filters",
+        "dialogDescription": "Name this filter to reuse it later.",
+        "nameLabel": "Filter name",
+        "namePlaceholder": "e.g. Low stock",
+        "confirm": "Save",
+        "cancel": "Cancel",
+        "close": "Close",
+        "storageNote": "Filters are saved on this device only.",
+        "overwriteTitle": "Overwrite filter?",
+        "overwriteDescription": "A filter named “{name}” already exists. Overwrite it with the current filters?",
+        "deleteTitle": "Delete filter?",
+        "deleteDescription": "The filter “{name}” will be removed from this device."
+      }
+    },
+    "inventoryBillNew": {
+      "page": {
+        "breadcrumbList": "Stock Documents",
+        "breadcrumbCurrent": "New Document",
+        "heading": "New stock document"
+      },
+      "loadError": {
+        "title": "Could not load warehouses",
+        "description": "Check the API host and the eCommerce.Inventory permission, then try again.",
+        "retry": "Retry"
+      },
+      "empty": {
+        "title": "No warehouses yet",
+        "description": "A stock document must belong to an active warehouse. Create a warehouse first (API {api}), then come back to this screen."
+      },
+      "info": {
+        "title": "Document information",
+        "draftHint": "Save ⇒ the document stays Draft (stock unchanged)",
+        "kind": "Transaction type",
+        "number": "Document number",
+        "date": "Document date",
+        "warehouseSource": "Source warehouse",
+        "warehouse": "Warehouse",
+        "warehouseTarget": "Destination warehouse",
+        "warehousePlaceholder": "— select warehouse —",
+        "warehouseTargetPlaceholder": "— select destination warehouse —",
+        "warehouseInactive": "(inactive)",
+        "party": "Party",
+        "partyNotApplicable": " (not applicable)",
+        "partySupplier": "Supplier",
+        "partyCustomer": "Customer",
+        "partyOther": "Other",
+        "note": "Note",
+        "notePlaceholder": "e.g. November stock receipt…"
+      },
+      "picker": {
+        "aria": "Search products",
+        "placeholder": "Search products (name / code / SKU)…",
+        "clear": "Clear product",
+        "empty": "No product with a matching SKU",
+        "loading": "Searching…",
+        "error": "Could not reach the API"
+      },
+      "lines": {
+        "title": "Items ({count} rows)",
+        "hint": "Quantities accept up to 3 decimals; money rounds to 2 decimals per row before summing (D-37). When Serial/IMEI is filled, the serial count must equal the quantity (otherwise the API returns eCommerce:Inventory:0029).",
+        "skuPlaceholder": "SKU",
+        "serialPlaceholder": "comma separated",
+        "columns": {
+          "sku": "SKU",
+          "quantity": "Quantity",
+          "unitPrice": "Unit price",
+          "vatPercent": "VAT %",
+          "amount": "Amount",
+          "serial": "Serial / IMEI"
+        },
+        "grid": {
+          "caption": "Stock document item lines",
+          "rowNumber": "Row",
+          "actions": "Actions",
+          "addRow": "+ Add row",
+          "deleteRow": "Delete row {row}",
+          "cell": "{column} row {row}",
+          "cellInvalid": "Invalid value",
+          "totalRow": "Total",
+          "minRowsHint": "At least {min} row required",
+          "loading": "Loading…",
+          "error": "Could not load the item lines",
+          "retry": "Retry"
+        }
+      },
+      "summary": {
+        "title": "Summary",
+        "kind": "Type",
+        "direction": "Direction",
+        "noDirection": "No direction (stocktake)",
+        "validLines": "Valid rows",
+        "totalQuantity": "Total quantity",
+        "discount": "Discount (VND)",
+        "discountPlaceholder": "0",
+        "paid": "Paid (VND)",
+        "paidPlaceholder": "—",
+        "merchandise": "Merchandise total",
+        "vat": "VAT",
+        "payment": "Payment",
+        "note": "Projected numbers before saving (the server recalculates with the same formula). Rows without a price show — instead of 0; VAT is added only when a row has both %VAT and a unit price (D-37).",
+        "errorCode": "code: {code}",
+        "save": "Save document (Draft)",
+        "saving": "Saving…",
+        "cancel": "Cancel"
+      },
+      "validation": {
+        "chooseWarehouse": "Select a warehouse before saving the document.",
+        "chooseTarget": "A transfer needs a destination warehouse.",
+        "targetSame": "The destination warehouse must differ from the source (same-warehouse transfers are blocked).",
+        "needLine": "At least one row with an SKU is required.",
+        "quantityMin": "Row “{sku}”: quantity must be ≥ 1 (the API accepts up to 3 decimals, e.g. 1,5).",
+        "proxyError": "Could not send the request to the BFF (/api/proxy)."
+      },
+      "money": {
+        "invalidInteger": "Only whole numbers (VND)",
+        "tooLarge": "Amount is too large"
+      },
+      "quantity": {
+        "tooManyDecimals": "At most 3 decimal places",
+        "invalid": "Invalid quantity"
+      }
+    },
+    "inventoryBillDetail": {
+      "page": {
+        "breadcrumbList": "Inventory bills",
+        "breadcrumbCurrent": "Detail",
+        "breadcrumbAria": "Breadcrumb",
+        "back": "Back"
+      },
+      "loadError": {
+        "title": "Could not open the bill",
+        "unknown": "unknown",
+        "description": "{reason} — check that the bill still exists and you have the eCommerce.Inventory permission.",
+        "back": "Back to list"
+      },
+      "direction": {
+        "none": "No direction"
+      },
+      "status": {
+        "draft": "Draft bill — no ledger entries yet. Click Post to change stock.",
+        "posted": "Posted — the stock below is the value AFTER posting.",
+        "cancelled": "Cancelled — does not affect stock."
+      },
+      "info": {
+        "title": "Bill information",
+        "type": "Bill type",
+        "mode": "Bill mode",
+        "warehouse": "Warehouse",
+        "targetWarehouse": "Target warehouse",
+        "date": "Bill date",
+        "counterparty": "Counterparty",
+        "source": "Source (refType/refId)",
+        "idempotency": "Idempotency key",
+        "discount": "Discount",
+        "paid": "Paid",
+        "notePrefix": "Note: "
+      },
+      "money": {
+        "total": "Goods total",
+        "vat": "VAT",
+        "payment": "Payment",
+        "missingPrice": "The bill has a line without a unit price ⇒ total = — (not 0). See D-37."
+      },
+      "rail": {
+        "title": "Actions",
+        "note": "Posted bills cannot be edited or deleted (append-only ledger). If wrong, create a REVERSAL bill."
+      },
+      "balances": {
+        "title": "Current stock of the SKUs in this bill",
+        "source": "Source: GET /api/v1/stock/balances — the four dimensions Transferring / Pre-order / Waiting inbound / Warranty hold have no business flow yet (WP-05/POS), so they are always 0.",
+        "empty": "No stock rows for these SKUs yet (bill not posted?)."
+      },
+      "lines": {
+        "caption": "Bill lines",
+        "empty": "This bill has no lines.",
+        "noStock": "no stock row",
+        "columns": {
+          "sku": "SKU",
+          "quantity": "Quantity",
+          "unitPrice": "Unit price",
+          "vat": "VAT %",
+          "amount": "Amount",
+          "serial": "Serial / IMEI",
+          "stock": "Stock at bill warehouse"
+        }
+      },
+      "table": {
+        "loading": "Loading…",
+        "emptyFiltered": "No lines match the filter",
+        "error": "Could not load data",
+        "retry": "Retry",
+        "selectRow": "Select row {rowName}",
+        "selectAllPage": "Select all rows on this page",
+        "selectAllMatching": "Select all {count} rows",
+        "clearSelection": "Clear selection",
+        "sortAsc": "Sort ascending by {column}",
+        "sortDesc": "Sort descending by {column}",
+        "sortNone": "Clear sorting by {column}",
+        "groupCount": "{count} rows",
+        "totalRow": "Total",
+        "clearFilters": "Clear filters"
+      }
+    },
+    "stockBalances": {
+      "caption": "Stock balances",
+      "loading": "Loading…",
+      "empty": "No stock rows yet.",
+      "emptyFiltered": "No stock rows match the filter",
+      "error": "Could not load stock rows",
+      "retry": "Retry",
+      "selectRow": "Select row {rowName}",
+      "selectAllPage": "Select all rows on this page",
+      "selectAllMatching": "Select all {count} rows",
+      "clearSelection": "Clear selection",
+      "sortAsc": "Sort ascending by {column}",
+      "sortDesc": "Sort descending by {column}",
+      "sortNone": "Clear sorting by {column}",
+      "groupCount": "{count} rows",
+      "totalRow": "Total",
+      "clearFilters": "Clear filters",
+      "columns": {
+        "warehouse": "Warehouse",
+        "sku": "SKU",
+        "onReservedAvailable": "On hand / Reserved / Sellable",
+        "inWarehouse": "In warehouse",
+        "transferring": "Transferring",
+        "shipping": "Shipping",
+        "holding": "Holding",
+        "damaged": "Damaged",
+        "warranty": "Warranty",
+        "warrantyHolding": "Warranty hold",
+        "preOrder": "Pre-order",
+        "waitingInbound": "Waiting inbound",
+        "available": "Sellable"
+      },
+      "titles": {
+        "inWarehouse": "In warehouse = On hand − Transferring",
+        "transferring": "Transferring between warehouses (no business flow yet — WP-05)",
+        "shipping": "Shipping (already left the warehouse)",
+        "holding": "Holding (still in the warehouse, not sellable)",
+        "damaged": "Damaged goods",
+        "warranty": "Under warranty (already left the warehouse)",
+        "warrantyHolding": "Warranty parts hold (no business flow yet)",
+        "preOrder": "Pre-order (no business flow yet)",
+        "waitingInbound": "Waiting inbound (no business flow yet)",
+        "available": "Sellable = On hand − Reserved − Transferring − Holding − Damaged"
+      }
+    },
+    "stockBalancesView": {
+      "page": {
+        "title": "Inventory",
+        "description": "9 inventory dimensions per <b>warehouse – SKU</b> pair. Stock only changes when a stock document is <b>posted</b>.",
+        "create": "+ New Document",
+        "breadcrumb": "Breadcrumb",
+        "back": "Back"
+      },
+      "filter": {
+        "sku": "SKU",
+        "warehouse": "Warehouse",
+        "all": "All",
+        "skuPlaceholder": "e.g. WP04-SKU-123456"
+      },
+      "result": "{count} rows",
+      "loading": "Loading…",
+      "loadError": {
+        "title": "Could not load inventory (code {code})",
+        "description": "Check the API host on port 54275 and the <code>eCommerce.Inventory</code> permission.",
+        "retry": "Retry"
+      },
+      "empty": {
+        "filtered": "No stock rows match the filter.",
+        "none": "No stock yet — create an inbound document and post it to start."
+      },
+      "guide": {
+        "title": "Reading the 9 dimensions",
+        "formula": "<b>On hand</b> = all goods in the warehouse. <b>In warehouse</b> = On hand − Transferring. <b>Sellable</b> = On hand − Reserved − Transferring − Holding − Damaged.",
+        "directions": "Directions <b>that left the warehouse</b> (Shipping, Warranty) <b>reduce on hand</b>; directions <b>still in the warehouse but unsellable</b> (Holding, Damaged, Transferring) only reduce <b>Sellable</b>.",
+        "notImplemented": "⚠️ <b>Transferring · Pre-order · Waiting inbound · Warranty hold</b> have no business flow yet (WP-05/POS) so stay 0 — the columns exist so reporting needs no schema change when wired, <b>not</b> as proof they are tracked."
+      },
+      "filterBar": {
+        "submit": "Filter",
+        "reset": "Clear filters",
+        "savedTitle": "Saved Filters",
+        "saveCurrent": "Save current filters",
+        "savedHeading": "Saved filters",
+        "applySaved": "Apply “{name}”",
+        "deleteSaved": "Delete “{name}”",
+        "appliedCount": "{count} conditions",
+        "dialogTitle": "Save Filters",
+        "dialogDescription": "Name this filter to reuse it later.",
+        "nameLabel": "Filter name",
+        "namePlaceholder": "e.g. Low stock",
+        "confirm": "Save",
+        "cancel": "Cancel",
+        "close": "Close",
+        "storageNote": "Filters are saved on this device only.",
+        "overwriteTitle": "Overwrite filter?",
+        "overwriteDescription": "A filter named “{name}” already exists. Overwrite it with the current filters?",
+        "deleteTitle": "Delete filter?",
+        "deleteDescription": "The filter “{name}” will be removed from this device."
+      },
+      "pagination": {
+        "range": "{from}–{to} of {total}",
+        "pageOf": "Page {page}/{pageCount}",
+        "pageSize": "Rows",
+        "prev": "Previous",
+        "next": "Next"
+      }
+    },
+    "inventoryReport": {
+      "page": {
+        "title": "Inventory",
+        "description": "The <b>latest</b> snapshot written by the aggregation job — <b>not</b> the stock of a past date.",
+        "revenueLink": "Revenue report →",
+        "breadcrumb": "Breadcrumb",
+        "back": "Back"
+      },
+      "filter": {
+        "date": "Snapshot date (empty = latest)",
+        "submit": "View",
+        "reset": "Latest"
+      },
+      "capturedOn": "Snapshot: <b>{date}</b>",
+      "noCapture": "not captured",
+      "loading": "Loading…",
+      "notCaptured": {
+        "title": "No inventory snapshot captured yet",
+        "description": "the aggregation job will capture it on its next run (every 15 minutes), or run it manually: <code>POST /api/v1/reports/aggregate</code> with the <code>eCommerce.Reports.Aggregate</code> permission.",
+        "note": "This is <b>not</b> \"zero stock\": without a snapshot the stock is unknown."
+      },
+      "kpi": {
+        "onHand": "On hand",
+        "available": "Sellable",
+        "counts": "Warehouses · SKUs",
+        "lowStock": "Low-stock items"
+      },
+      "tables": {
+        "warehouseCaption": "Stock by warehouse",
+        "warehouseEmpty": "No inventory snapshot yet.",
+        "lowStockTitle": "Low-stock items",
+        "lowStockCaption": "Low-stock items",
+        "lowStockEmpty": "No items below the threshold.",
+        "columns": {
+          "warehouse": "Warehouse",
+          "skuCount": "SKUs",
+          "onHand": "On hand",
+          "available": "Sellable",
+          "holding": "Holding",
+          "sku": "SKU"
+        }
+      },
+      "note": {
+        "title": "How to read",
+        "definition": "<b>On hand</b> = all goods in the warehouse. <b>Sellable</b> = On hand − Holding − Transferring − Reserved − Damaged (formula <code>D-27</code>, computed on the server — the UI never subtracts).",
+        "threshold": "The \"low stock\" threshold comes from <code>Reporting:NguongSapHet</code> (default 5) and shows only the <b>20</b> lowest items — the full list is in the CSV or the <b>Inventory</b> screen.",
+        "holdingFooter": "{amount} held in the totals above."
+      },
+      "loadError": {
+        "title": "Could not load the inventory report (code {code})",
+        "description": "Check the API host on port 54275 and the <code>eCommerce.Reports</code> permission.",
+        "retry": "Retry"
+      },
+      "export": {
+        "label": "Export CSV",
+        "exporting": "Exporting…",
+        "empty": "No rows to export",
+        "scopeHint": "Only {count} loaded rows are exported",
+        "error": "Could not export the file"
+      },
+      "table": {
+        "loading": "Loading…",
+        "empty": "No data",
+        "emptyFiltered": "No rows match the filter",
+        "error": "Could not load data",
+        "retry": "Retry",
+        "selectRow": "Select row {rowName}",
+        "selectAllPage": "Select all rows on this page",
+        "selectAllMatching": "Select all {count} rows",
+        "clearSelection": "Clear selection",
+        "sortAsc": "Sort ascending by {column}",
+        "sortDesc": "Sort descending by {column}",
+        "sortNone": "Clear sorting by {column}",
+        "groupCount": "{count} rows",
+        "totalRow": "Total",
+        "clearFilters": "Clear filters"
+      },
+      "statCard": {
+        "comparePeriod": "vs previous period",
+        "up": "up",
+        "down": "down",
+        "flat": "flat",
+        "sparklineAlt": "Trend over {days} days",
+        "error": "Could not load"
+      },
+      "filterBar": {
+        "submit": "View",
+        "reset": "Latest",
+        "savedTitle": "Saved Filters",
+        "saveCurrent": "Save current filters",
+        "savedHeading": "Saved filters",
+        "applySaved": "Apply “{name}”",
+        "deleteSaved": "Delete “{name}”",
+        "appliedCount": "{count} conditions",
+        "dialogTitle": "Save Filters",
+        "dialogDescription": "Name this filter to reuse it later.",
+        "nameLabel": "Filter name",
+        "namePlaceholder": "e.g. Snapshot date",
+        "confirm": "Save",
+        "cancel": "Cancel",
+        "close": "Close",
+        "storageNote": "Filters are saved on this device only.",
+        "overwriteTitle": "Overwrite filter?",
+        "overwriteDescription": "A filter named “{name}” already exists. Overwrite it with the current filters?",
+        "deleteTitle": "Delete filter?",
+        "deleteDescription": "The filter “{name}” will be removed from this device."
+      }
+    },
+    "billActions": {
+      "post": "Post bill",
+      "posting": "Posting…",
+      "cancel": "Cancel bill",
+      "cancelling": "Cancelling…",
+      "postedOk": "Posted — {count} ledger entries. The stock below has just been updated.",
+      "cancelledOk": "Bill cancelled (a draft bill does not affect stock).",
+      "proxyError": "Could not reach the BFF (/api/proxy). Check that Next is running.",
+      "postedOnly": "The bill is posted — the ledger is append-only; create a REVERSAL bill to correct it.",
+      "cancelledOnly": "The bill is cancelled — it can no longer be posted.",
+      "repostBlocked": "Posting twice is blocked by the API (<code>eCommerce:Inventory:0010</code>) and stock does not change.",
+      "codeLabel": "code:"
+    },
+    "orders": {
+      "tabs": {
+        "all": "All",
+        "canXuLy": "Needs action",
+        "pending": "New",
+        "pendingConfirm": "Pending confirmation",
+        "confirmed": "Confirmed",
+        "outOfStock": "Out of stock / Switched",
+        "packing": "Packing",
+        "awaitingPickup": "Awaiting pickup",
+        "shipping": "Shipping",
+        "delivered": "Delivered",
+        "failed": "Failed",
+        "returning": "Returning",
+        "returned": "Returned",
+        "cancelled": "Cancelled"
+      },
+      "list": {
+        "title": "Orders",
+        "description": "18 Nhanh-style statuses · 4 status axes · the <b>Needs action</b> tab is the staff work queue.",
+        "total": "{shown}/{total}",
+        "empty": "No orders match the filters",
+        "emptyFiltered": "No orders match the current filters.",
+        "emptyHint": "Orders from websites/marketplaces or manual entries appear here. New orders start in <b>New</b> and live under <b>Needs action</b>.",
+        "loadError": "Could not load orders (code {code}).",
+        "groupDay": "{date} · <b>{count}</b> orders",
+        "noWarehouse": "no warehouse assigned",
+        "tabsNav": "Order status",
+        "filters": {
+          "search": "Search",
+          "searchPlaceholder": "Order number / tracking number",
+          "type": "Order type",
+          "source": "Source",
+          "warehouse": "Warehouse",
+          "from": "From date",
+          "to": "To date",
+          "all": "All",
+          "submit": "Filter",
+          "reset": "Clear filters"
+        },
+        "table": {
+          "caption": "Order list",
+          "empty": "No orders match the filters",
+          "emptyFiltered": "No orders match the current filters.",
+          "error": "Could not load orders.",
+          "columns": {
+            "number": "Order #",
+            "typeSource": "Type · Source",
+            "status": "Status",
+            "payment": "Payment",
+            "grandTotal": "Goods total",
+            "cod": "COD",
+            "tracking": "Tracking",
+            "lines": "Lines"
+          }
+        },
+        "pagination": {
+          "range": "{from}–{to} / {total}",
+          "pageOf": "Page {page}/{pageCount}",
+          "pageSize": "Rows",
+          "prev": "Previous",
+          "next": "Next"
+        }
+      },
+      "detail": {
+        "tabsNav": "Order details tabs",
+        "title": "Order details",
+        "back": "← Orders",
+        "backToList": "Back to list",
+        "tabInfo": "Info",
+        "tabLines": "Items ({count})",
+        "tabHistory": "Timeline",
+        "notFound": "Could not open the order",
+        "notFoundHint": "Check that the order exists and that you have the eCommerce.Orders permission.",
+        "linesEmpty": "The order has no lines.",
+        "historyEmpty": "No status changes yet — a new order has no timeline.",
+        "createdAt": "created {date}",
+        "grandTotalLabel": "Goods total",
+        "cod": "COD {amount}",
+        "lastStep": "The order is at its final step — only RETURN (if the customer returns) or close the file remain.",
+        "weightGram": "{value} g",
+        "externalOrderId": " · marketplace #{id}",
+        "fields": {
+          "status": "Fulfillment status",
+          "label": "Display label",
+          "payment": "Payment",
+          "return": "Return",
+          "channel": "Channel",
+          "warehouse": "Source warehouse",
+          "carrier": "Carrier",
+          "tracking": "Tracking number",
+          "weight": "Weight",
+          "reason": "Reason",
+          "subtotal": "Subtotal",
+          "discount": "Discount",
+          "vat": "VAT",
+          "shipping": "Shipping",
+          "shippingCustomer": "Shipping quoted",
+          "shippingActual": "Shipping actual",
+          "note": "Note",
+          "records": "records: fulfillment {f} · payment {p} · reconciliation {r} · closure {c} · row {row}"
+        },
+        "lines": {
+          "caption": "Order lines",
+          "product": "Product {id}",
+          "error": "Could not display the order lines.",
+          "columns": {
+            "sku": "SKU",
+            "quantity": "Qty",
+            "returned": "Returned",
+            "unitPrice": "Unit price",
+            "discount": "Discount",
+            "vat": "VAT",
+            "lineTotal": "Line total"
+          }
+        },
+        "timeline": {
+          "loadMore": "Load more",
+          "error": "Could not load the timeline.",
+          "tone": {
+            "info": "Info",
+            "success": "Success",
+            "warning": "Warning",
+            "danger": "Error"
+          }
+        }
+      },
+      "actions": {
+        "title": "Process order",
+        "version": "fulfillment record: {version}",
+        "noStep": "No further transitions from the current status (lifecycle finished).",
+        "transitioning": "Transitioning…",
+        "hint": "The buttons come from the domain <b>transition table</b> ⇒ no button leads to error <code>eCommerce:Order:0001</code>. <b>Confirmed</b> reserves stock (stock out); <b>Returned</b> puts stock back.",
+        "cancel": "Cancel order…",
+        "cancelPanelTitle": "Cancel order",
+        "cancelBy": "Cancelled by",
+        "cancelReason": "Reason (24 Nhanh reasons)",
+        "cancelNone": "— none —",
+        "cancelNote": "Note (optional)",
+        "cancelConfirm": "Confirm cancellation",
+        "cancelDismiss": "Dismiss",
+        "cancelHint": "Cancelling <b>releases the reservation immediately</b> (the goods become sellable) and writes <b>2 history rows</b>: who cancelled + order closed.",
+        "cancelling": "Cancelling…",
+        "cancelled": "The order is cancelled — a <b>terminal</b> status: no further transitions. To sell again, create a new order.",
+        "cannotCancel": "Goods have left the warehouse ⇒ <b>cannot cancel</b>: use RETURN (a stock-in document), do not delete ledger entries.",
+        "stockChot": "Reserved {count} holds (stock out).",
+        "stockHoan": "Returned {count} lines to stock.",
+        "done": "Moved to \"{status}\".{stock}",
+        "bffError": "Could not reach the BFF (/api/proxy). Check that Next is running.",
+        "codeLabel": "code:",
+        "reasonConfirmed": "Confirm the order — reserve stock and ship.",
+        "reasonReturned": "Receive the return — put stock back."
+      },
+      "enums": {
+        "type": {
+          "1": "Home delivery",
+          "2": "In-store purchase",
+          "3": "Pre-order",
+          "5": "Gift exchange",
+          "10": "Quote request",
+          "12": "Product exchange",
+          "14": "Customer return",
+          "15": "Warehouse transfer",
+          "16": "Partial return",
+          "17": "Lost-goods compensation"
+        },
+        "source": {
+          "1": "Admin",
+          "2": "Website",
+          "10": "API",
+          "20": "Facebook",
+          "21": "Instagram",
+          "41": "Lazada",
+          "42": "Shopee",
+          "43": "Sendo",
+          "45": "Tiki",
+          "48": "TikTok Shop",
+          "49": "Zalo OA",
+          "50": "Shopee chat",
+          "51": "Lazada chat",
+          "52": "Zalo personal"
+        },
+        "fulfillment": {
+          "0": "New",
+          "1": "Confirmed",
+          "2": "Packing",
+          "3": "Awaiting pickup",
+          "4": "Shipping",
+          "5": "Delivered",
+          "6": "Failed",
+          "7": "Returning",
+          "8": "Returned",
+          "9": "Pending confirmation",
+          "10": "Confirming",
+          "11": "Out of stock",
+          "12": "Warehouse switched",
+          "13": "Packed",
+          "14": "Customer cancelled",
+          "15": "System cancelled",
+          "16": "Carrier cancelled",
+          "17": "Return confirmed"
+        },
+        "payment": {
+          "0": "Unpaid",
+          "1": "Pending payment",
+          "2": "Paid",
+          "3": "Partially refunded",
+          "4": "Refunded",
+          "5": "Payment failed"
+        },
+        "return": {
+          "0": "Not returned",
+          "1": "Return requested",
+          "2": "Return approved",
+          "3": "Return rejected",
+          "4": "Returned",
+          "5": "Cancelled",
+          "6": "Partially returned"
+        },
+        "reason": {
+          "1": "Ordered by mistake",
+          "2": "High shipping fee",
+          "3": "Does not want to transfer",
+          "4": "Duplicate order",
+          "5": "Cannot reach customer",
+          "6": "Out of stock",
+          "8": "Awaiting transfer",
+          "9": "Customer dislikes it",
+          "10": "Unhappy with carrier",
+          "11": "Late delivery",
+          "12": "Bought in store",
+          "14": "Wrong address",
+          "16": "No longer wants to buy",
+          "18": "Other reason",
+          "19": "Cannot reach sender",
+          "20": "Sender does not sell online/outside province",
+          "22": "Carrier refused handover",
+          "23": "Carrier picked up late",
+          "24": "Wrong pickup warehouse address",
+          "25": "Carrier lost goods",
+          "26": "Sender self-delivers",
+          "29": "Sender did not process the order",
+          "30": "Wrong price",
+          "35": "Customer away"
+        }
+      }
+    },
+    "products": {
+      "list": {
+        "title": "Products",
+        "all": "All",
+        "published": "On sale",
+        "draft": "Draft",
+        "unpublished": "Stopped",
+        "search": "Name, product code, SKU…",
+        "empty": "No products yet.",
+        "emptyFiltered": "No products match the current filters.",
+        "loadError": "Could not load products (code {code}).",
+        "total": "{shown}/{total}",
+        "submit": "Filter",
+        "reset": "Clear filters",
+        "tabsNav": "Product status",
+        "pagination": {
+          "range": "{from}–{to} / {total}",
+          "pageOf": "Page {page}/{pageCount}",
+          "pageSize": "Rows",
+          "prev": "Previous",
+          "next": "Next"
+        }
+      },
+      "table": {
+        "caption": "Product list",
+        "empty": "No products yet.",
+        "emptyFiltered": "No products match the current filters.",
+        "error": "Could not load products.",
+        "columns": {
+          "id": "ID",
+          "code": "Code",
+          "name": "Name",
+          "sku": "SKU",
+          "price": "Price",
+          "variants": "Variants",
+          "status": "Status",
+          "created": "Created"
+        }
+      },
+      "enums": {
+        "status": {
+          "draft": "Draft",
+          "published": "On sale",
+          "unpublished": "Stopped",
+          "archived": "Archived"
+        }
+      }
+    },
+    "chart": {
+      "imgAlt": "{name} chart",
+      "revenueAlt": "Revenue chart",
+      "showTable": "Show data table",
+      "tableCaption": "Chart data",
+      "columnLabel": "Group",
+      "columnTotal": "Total",
+      "empty": "No data to plot.",
+      "loading": "Loading chart…",
+      "series": {
+        "primary": "Retail",
+        "secondary": "Orders"
+      }
+    },
+    "print": {
+      "toolbar": "Print toolbar",
+      "print": "Print",
+      "close": "Close",
+      "billTitle": "RETAIL INVOICE",
+      "stockTitle": "{type} SLIP",
+      "number": "No.",
+      "date": "Date",
+      "warehouse": "Warehouse",
+      "draft": "DRAFT (not posted)",
+      "posted": "Posted",
+      "voided": "Voided",
+      "total": "Total",
+      "grandTotal": "AMOUNT DUE",
+      "thanks": "Thank you — see you again!",
+      "signatures": "Prepared by / Delivered by / Storekeeper",
+      "voidedBanner": "*** VOIDED ***",
+      "signaturePreparer": "Prepared by",
+      "signatureDeliverer": "Delivered by",
+      "signatureStorekeeper": "Storekeeper",
+      "notFoundTitle": "Could not open the invoice",
+      "notFoundBody": "The invoice does not exist or you lack the <code>eCommerce.Pos</code> permission.",
+      "backToList": "Back to list",
+      "columns": {
+        "index": "#",
+        "name": "Name",
+        "sku": "SKU",
+        "qty": "Qty",
+        "quantity": "Quantity",
+        "price": "Price",
+        "unitPrice": "Unit price",
+        "vatPercent": "VAT %",
+        "lineTotal": "Amount",
+        "amount": "Amount",
+        "imeiSerials": "Serial / IMEI"
+      },
+      "lineDiscount": "Disc. {amount} ₫",
+      "subtotal": "Subtotal",
+      "lineDiscountTotal": "Line discount",
+      "invoiceDiscountTotal": "Invoice discount",
+      "vat": "VAT",
+      "pointsUsed": "Points used ({qty})",
+      "changeAmount": "Change",
+      "debtAmount": "Outstanding",
+      "debtDue": "{amount} (due {date})",
+      "note": "Note",
+      "noLines": "No items.",
+      "emptyTitle": "No slips to print",
+      "emptyBody": "Select at least one slip in the list and press <b>Print Documents</b>, or check the <code>eCommerce.Inventory</code> permission.",
+      "headerMeta": "No.: {number} · Date {date} · {status}",
+      "direction": "Direction",
+      "toWarehouse": "Destination warehouse",
+      "mode": "Mode",
+      "counterparty": "Counterparty",
+      "noDirection": "No direction (stocktake)",
+      "unknownType": "WAREHOUSE",
+      "vatTotal": "VAT",
+      "paymentTotal": "Payment",
+      "stockFooter": "Amounts are rounded to 2 decimals per line before summing (D-37); a line <b>without a price</b> makes the total show <b>—</b>. Unit price is the price <b>at document creation</b>. Configurable print templates are P0 #18 (later WP)."
+    },
+    "reports": {
+      "revenue": {
+        "title": "Revenue",
+        "description": "From <b>aggregated</b> data. Cancelled invoices and cancelled orders are <b>not</b> counted.",
+        "from": "From date",
+        "to": "To date",
+        "source": "Source",
+        "both": "Both",
+        "pos": "Retail",
+        "orders": "Orders",
+        "groupByMonth": "Group by month",
+        "view": "View",
+        "default30": "Default 30 days",
+        "snapshot": "Aggregated through: <b>{date}</b>",
+        "notAggregatedTitle": "Not aggregated for this period",
+        "notAggregatedBody": "This is <b>not</b> \"0\": the aggregation job runs every 15 minutes, or a user with the <code>eCommerce.Reports.Aggregate</code> permission calls <code>POST /api/v1/reports/aggregate</code>.",
+        "kpi": {
+          "total": "Total revenue",
+          "retail": "Retail (POS)",
+          "orders": "Orders",
+          "documents": "Documents"
+        },
+        "chartTitle": "Revenue chart",
+        "chartSummary": "Total revenue {total} (retail {retail}, orders {orders}).",
+        "table": {
+          "caption": "Revenue by period",
+          "period": "Period",
+          "retail": "Retail",
+          "orders": "Orders",
+          "total": "Total revenue",
+          "vat": "VAT",
+          "documents": "Documents",
+          "empty": "No documents in this period.",
+          "notAggregated": "Not aggregated — no data to show.",
+          "error": "Could not load the revenue table."
+        },
+        "ordersTitle": "Orders in period",
+        "ordersSummary": "{count} orders · {cancelled} cancelled · value {value}",
+        "ordersEmpty": "No orders in this period.",
+        "ordersTable": {
+          "caption": "Orders by status",
+          "status": "Fulfillment status",
+          "count": "Orders",
+          "value": "Value"
+        },
+        "moneyDefinition": "Money definition",
+        "moneyDefinitionFallback": "Revenue = Σ line amounts (excl. VAT) − document discount.",
+        "moneyDefinitionNote": "📌 Business day uses <b>Vietnam time (UTC+7)</b>: documents created after <b>17:00 UTC</b> belong to the next day. A day's figure can therefore differ from a UTC-cutoff export.",
+        "permission": "Current permission: <code>eCommerce.Reports</code> ({sources})",
+        "loadErrorTitle": "Could not load the report",
+        "loadErrorDescription": "Error code: {code}. Check the API host on port 54275 and the eCommerce.Reports permission.",
+        "apiUnavailable": "could not reach the API",
+        "export": "Export CSV",
+        "exporting": "Exporting…",
+        "exportEmpty": "No rows to export",
+        "exportScopeHint": "Only exporting the {count} loaded rows",
+        "exportError": "Could not export the file",
+        "linkInventory": "Inventory report →",
+        "loading": "Loading revenue report…",
+        "statCard": {
+          "comparePeriod": "vs previous period",
+          "up": "up",
+          "down": "down",
+          "flat": "flat",
+          "sparklineAlt": "Trend over {days} days",
+          "error": "Could not load"
+        }
+      }
+    },
+    "pos": {
+      "title": "In-store checkout",
+      "noWarehouse": {
+        "title": "No active warehouse",
+        "hint": "POS needs a warehouse/counter (stock and cash reconciliation). Create one first.",
+        "inventoryLink": "View stock"
+      },
+      "counter": "Counter: <b>{warehouse}</b>",
+      "loading": "Opening counter…",
+      "currency": "₫",
+      "sync": "Sync {count} pending invoices",
+      "link": {
+        "list": "Invoice list",
+        "return": "Return"
+      },
+      "billsSaved": "Saved invoice {number}",
+      "billsSavedAgain": "Invoice {number} was already saved (retry) — no duplicate created.",
+      "billNumberUnknown": "(no number)",
+      "session": {
+        "line": "Session <b>{number}</b> · opened {openingCash} đ · {billCount} invoices",
+        "none": "NO SESSION",
+        "open": "Open session",
+        "close": "Close session",
+        "needTitle": "No session ⇒ <b>cannot sell</b> (cash needs a session for reconciliation).",
+        "openingCash": "Opening cash",
+        "opening": "Opening…",
+        "closeTitle": "Close session {number} — enter the <b>actual handover cash</b>.",
+        "handover": "Handover cash",
+        "otherExpense": "Other cash expense",
+        "closeConfirm": "Close session (irreversible)",
+        "dismiss": "Dismiss",
+        "opened": "Session opened with {amount} đ.",
+        "closed": "Session {number} closed · cash {cash} đ · variance {variance} đ."
+      },
+      "tabs": {
+        "label": "Open invoices",
+        "item": "Bill {number}",
+        "close": "Close bill {number}",
+        "new": "+ New bill (F1)",
+        "empty": "No open bill — press <b>F1</b>.",
+        "offline": "Pending sync",
+        "error": "Save error"
+      },
+      "search": {
+        "placeholder": "Scan a barcode or type name/code/SKU (F3)…",
+        "label": "Find or scan a product",
+        "mode": "Input mode",
+        "modeScan": "Scan",
+        "modeSearch": "Search",
+        "modeQuantity": "Scan by qty",
+        "loading": "Searching…",
+        "noResult": "No product matches “{q}”.",
+        "barcode": "Barcode {code}",
+        "noPrice": "NO PRICE"
+      },
+      "cart": {
+        "product": "Product",
+        "quantity": "Qty",
+        "unitPrice": "Unit price",
+        "lineDiscount": "Line disc.",
+        "amount": "Amount",
+        "empty": "No items yet — scan a barcode or type a product name.",
+        "delete": "Delete {sku}",
+        "grid": {
+          "caption": "Cart item lines",
+          "rowNumber": "Row",
+          "actions": "Actions",
+          "addRow": "+ Add row",
+          "deleteRow": "Delete row {row}",
+          "cell": "{column} row {row}",
+          "cellInvalid": "Invalid value",
+          "totalRow": "Total",
+          "minRowsHint": "At least {min} row required",
+          "loading": "Loading…",
+          "error": "Could not load the cart lines",
+          "retry": "Retry"
+        }
+      },
+      "shortcuts": {
+        "hint": "<b>F1</b> new bill · <b>F3</b> find product · <b>F4</b> customer · <b>F6</b> bill discount · <b>F8</b> cash · <b>F9</b> save · <b>F10</b> save + print. Scan twice = qty 2."
+      },
+      "customer": {
+        "title": "Customer (F4)",
+        "placeholder": "Name / phone / email…",
+        "chosen": "Selected: <b>{name}</b> {clear}",
+        "clear": "clear",
+        "walkIn": "Walk-in (customer required for credit)."
+      },
+      "totals": {
+        "goods": "Subtotal",
+        "vat": "VAT",
+        "discount": "Bill discount (F6)",
+        "points": "Points ({rate}đ/point)",
+        "due": "Amount due",
+        "given": "Customer paid",
+        "paid": "Paid",
+        "change": "Change",
+        "debt": "Outstanding",
+        "dueDate": "Due date (required for credit)"
+      },
+      "payment": {
+        "title": "Payment ({count} methods)",
+        "method": "Payment method, row {n}",
+        "amount": "Amount, row {n}",
+        "add": "Add {method} for the remaining amount",
+        "cashInput": "F8: cash received (Enter = add)",
+        "delete": "Delete payment row {n}",
+        "cash": "Cash",
+        "bankTransfer": "Bank transfer",
+        "card": "Card",
+        "points": "Points",
+        "installment": "Installment",
+        "other": "Other"
+      },
+      "status": {
+        "completed": "Completed",
+        "voided": "Voided"
+      },
+      "save": "Save (F9)",
+      "savePrint": "Save + print (F10)",
+      "idempotency": "Idempotency key: {key}…",
+      "discount": {
+        "lineLocked": "Line discounts exist — clear them before a bill discount.",
+        "billLocked": "A bill discount exists — clear it before line discounts."
+      },
+      "offline": {
+        "saved": "OFFLINE — the invoice is saved locally and queued. Press “Sync” when online (no duplicates).",
+        "writeFailed": "Could not write IndexedDB ⇒ the invoice is saved nowhere. Tell a manager NOW.",
+        "tabsWriteFailed": "Could not write IndexedDB ⇒ open tabs may be lost on F5.",
+        "idbUnavailable": "Could not read IndexedDB ⇒ bills are not persisted locally.",
+        "none": "No invoices waiting to sync.",
+        "done": "Sync done: {ok} succeeded · {fail} still pending."
+      },
+      "list": {
+        "title": "Retail invoices",
+        "total": "{count} invoices",
+        "search": "Find invoice number",
+        "warehouse": "Warehouse",
+        "status": "Status",
+        "all": "All",
+        "filter": "Filter",
+        "print": "Print",
+        "viewPos": "Sell (POS)",
+        "page": "Page {page} / {total}",
+        "prev": "← Previous",
+        "next": "Next →",
+        "range": "{from}–{to} / {total}",
+        "pageSize": "Rows per page",
+        "tableError": "Could not load invoices.",
+        "empty": "No invoices match the filters.",
+        "error": "{message} — check the <code>eCommerce.Pos</code> permission.",
+        "networkError": "Could not reach the API",
+        "void": "Void",
+        "columns": {
+          "number": "Number",
+          "time": "Time",
+          "warehouse": "Warehouse",
+          "products": "Products",
+          "subtotal": "Subtotal",
+          "discount": "Discount",
+          "total": "Amount due",
+          "paid": "Paid",
+          "debt": "Outstanding",
+          "payment": "Payment",
+          "status": "Status",
+          "actions": "Actions"
+        }
+      },
+      "void": {
+        "title": "Void invoice {number}",
+        "description": "Voiding an invoice reverses stock and revenue. This cannot be undone.",
+        "reason": "Void reason (required)",
+        "reasonNeeded": "A void reason is required.",
+        "confirm": "Confirm void",
+        "dismiss": "Dismiss",
+        "done": "Voiding…",
+        "networkError": "Could not reach the API (offline?).",
+        "locked": "voided / session closed"
+      },
+      "return": {
+        "title": "Returns",
+        "breadcrumbSell": "Sell",
+        "find": "Find the original invoice",
+        "search": "Find",
+        "pick": "Choose invoice ({count})",
+        "selectPlaceholder": "— select —",
+        "notFound": "No invoice matches that number.",
+        "findError": "Find invoice failed {code}: {message}",
+        "openError": "Open invoice failed {code}: {message}",
+        "network": "Could not reach the API (offline?).",
+        "noLines": "No return lines selected (qty > 0).",
+        "saveError": "Create return failed {code}: {message}",
+        "fee": "Return fee",
+        "refundMethod": "Refund method",
+        "note": "Note",
+        "notePlaceholder": "Return reason / item condition…",
+        "summary": {
+          "invoice": "Invoice"
+        },
+        "columns": {
+          "product": "Product",
+          "purchased": "Purchased",
+          "returned": "Returned",
+          "returnable": "Returnable",
+          "unitPrice": "Unit price",
+          "quantity": "Return qty",
+          "amount": "Return amount"
+        },
+        "goods": "Returned goods",
+        "debtFirst": "Deduct debt first",
+        "refund": "Refund to customer",
+        "save": "Save return",
+        "saving": "Saving…",
+        "saved": "Return {number} created · goods {goods} đ · debt reduced {debt} đ · refund {refund} đ ({method}).",
+        "serverWins": "Amounts are computed by the server (goods − fee ⇒ debt ⇒ refund). If they differ, the server is correct."
+      },
+      "error": {
+        "noWarehouseTitle": "No active warehouse",
+        "noWarehouseBody": "POS needs a warehouse/counter (stock and cash reconciliation). Create one first.",
+        "noWarehouseLink": "View stock",
+        "emptyBill": "The bill has no lines — scan or find a product first (F3).",
+        "bff": "Could not reach the BFF (/api/proxy). Check that Next is running."
+      }
+    }
+  },
+  "shell": {
+    "businessLabel": "Business",
+    "logout": "Sign Out",
+    "expandMenu": "Expand menu",
+    "collapseMenu": "Collapse menu",
+    "businessSwitcher": {
+      "aria": "Switch business"
+    },
+    "search": {
+      "placeholder": "Search…",
+      "aria": "Open search (Ctrl K)"
+    },
+    "commandPalette": {
+      "title": "Search & commands",
+      "empty": "No results",
+      "close": "Close",
+      "group": {
+        "navigation": "Navigation",
+        "display": "Display"
+      },
+      "hint": "↑↓ to move · Enter to select · Esc to close"
+    },
+    "userMenu": {
+      "aria": "User menu",
+      "density": "Density",
+      "theme": "Theme",
+      "themeDisabled": "Available from WP-51",
+      "language": "Language"
+    },
+    "density": {
+      "comfortable": "Comfortable",
+      "compact": "Compact"
+    },
+    "theme": {
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "skipToContent": "Skip to content",
+    "sidebar": {
+      "nav": "Main navigation",
+      "empty": "No permitted items"
+    },
+    "footer": "Nhanh.vn-style UI · v0.1"
+  },
+  "menu": {
+    "group": {
+      "overview": "Overview",
+      "goods": "Goods",
+      "inventory": "Inventory",
+      "sales": "Sales",
+      "promotion": "Promotions",
+      "customer": "Customers",
+      "report": "Reports",
+      "notification": "Notifications"
+    },
+    "item": {
+      "dashboard": "Dashboard",
+      "products": "Products",
+      "brand": "Brands",
+      "category": "Categories",
+      "inventory": "Inventory",
+      "stockInOut": "Stock In/Out",
+      "stockCount": "Stocktake",
+      "stockTransfer": "Stock Transfer",
+      "pos": "Retail (POS)",
+      "orders": "Orders",
+      "returns": "Returns",
+      "retailInvoices": "Retail Invoices",
+      "promotions": "Promotions",
+      "customers": "Customers",
+      "staff": "Staff & Permissions",
+      "revenue": "Revenue",
+      "reportInventory": "Inventory",
+      "notifTemplates": "Notification Templates",
+      "notifQueue": "Send Queue",
+      "notifBatches": "Send Batches"
+    },
+    "note": {
+      "comingSoon": "coming soon",
+      "notBuilt": "not built"
+    }
+  },
+  "auth": {
+    "title": "{appName} Admin",
+    "subtitle": "Multi-channel sales management",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign In",
+    "error": {
+      "missing": "Enter both email and password.",
+      "invalid": "Incorrect email or password (or the account must change password on first login)."
+    },
+    "devHint": "Dev: <code>admin@abp.io</code> / <code>1q2w3E*</code>",
+    "gotoBusiness": "Go straight to business {business}"
+  },
+  "dashboard": {
+    "title": "Overview",
+    "businessDay": "Business day <b>{date}</b> (Vietnam time) · snapshot at <b>{snapshot}</b>",
+    "snapshotNotRun": "not run yet",
+    "revenueReportLink": "Revenue report →",
+    "card": {
+      "revenueToday": "Revenue Today",
+      "retailInvoices": "Retail Invoices",
+      "orders": "Orders",
+      "availableStock": "Available Stock",
+      "revenueHint": "retail {retail} · orders {order}",
+      "notAggregated": "not aggregated",
+      "invoicesHint": "invoices today",
+      "ordersHint": "orders today",
+      "lowStockHint": "{count, plural, one{# low-stock item} other{# low-stock items}}",
+      "stockNotCaptured": "stock snapshot not captured"
+    },
+    "revenue7d": "Revenue (7 Days)",
+    "revenue7dSummary": "{count, plural, one{total {total} · # document} other{total {total} · # documents}}",
+    "loading": "Loading dashboard…",
+    "loadErrorTitle": "Could not load dashboard figures",
+    "loadErrorDescription": "The KPI or 7-day revenue call failed. Check your connection and try again.",
+    "statCard": {
+      "comparePeriod": "vs previous period",
+      "up": "up",
+      "down": "down",
+      "flat": "flat",
+      "sparklineAlt": "Trend over {days} days",
+      "error": "Could not load"
+    },
+    "flowTitle": "Vertical slice is working",
+    "flow": {
+      "login": "Sign in via OpenIddict → token stays on the server (httpOnly cookie).",
+      "permissions": "Menu filtered by permissions <b>queried from the server</b> (`/api/v1/system/permissions`), never reads the token.",
+      "data": "Goods · inventory · orders · POS · customers read the real API (`/api/v1/*`).",
+      "readModel": "Reports read the <b>read-model</b> (`Rpt*`) written by an aggregation job every 15 minutes; run it manually with <code>POST /api/v1/reports/aggregate</code>.",
+      "warning": "⚠️ Reports do <b>not</b> subtract returns and do <b>not</b> apply data scope yet (`handover-n9` §2)."
+    },
+    "chart": {
+      "retail": "Retail",
+      "orders": "Orders"
+    }
+  },
+  "format": {
+    "currency": "₫",
+    "itemsOne": "{count} item",
+    "itemsOther": "{count} items"
+  }
+}

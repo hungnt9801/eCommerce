@@ -33,7 +33,8 @@ test.describe("⑤ In hoá đơn", () => {
     await expect(khungIn).toBeVisible();
     await expect(khungIn).toContainText(hoaDon.number);
     await expect(khungIn).toContainText("PHẢI TRẢ");
-    await expect(khungIn).toContainText(`${soVn(hoaDon.total)} đ`);
+    // U49-3 `PrintTemplate` in ký hiệu chuẩn VND `₫` (trước đây `đ`) — vẫn khẳng định ĐÚNG số tiền từ chứng từ.
+    await expect(khungIn).toContainText(`${soVn(hoaDon.total)} ₫`);
 
     // ③ `PrintButton` tự gọi `window.print()` một lần sau ~400 ms.
     await expect

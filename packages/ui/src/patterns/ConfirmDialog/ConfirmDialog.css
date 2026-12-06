@@ -1,0 +1,20 @@
+/* ConfirmDialog — AlertDialog shell + typed-text field and inline error (06 BR-19). Tokens only. */
+
+.ui-confirm-dialog__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.ui-confirm-dialog__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.ui-confirm-dialog__mismatch {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  line-height: var(--leading-tight);
+  color: var(--danger-on-soft);
+}

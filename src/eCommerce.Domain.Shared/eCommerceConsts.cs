@@ -344,6 +344,57 @@ public static class eCommerceConsts
 
             /// <summary>Chạy tổng hợp / backfill read-model (quyền **ghi**, tách riêng).</summary>
             public const string Aggregate = Default + ".Aggregate";
+
+            // 🆕 `WP-26` (`D-270`) — 4 quyền hẹp dưới `Reports.Default`, chỉ cấp role `admin` cấp tenant.
+            // 🔒 Mỗi quyền ứng với một thao tác ảnh hưởng số liệu **đã chốt** — không gộp vào `Default`.
+
+            /// <summary>Rebuild / chạy tiếp một lượt tổng hợp (ghi read-model theo khoảng).</summary>
+            public const string Rebuild = Default + ".Rebuild";
+
+            /// <summary>Chốt kỳ kế toán (khoá số liệu đã phát hành).</summary>
+            public const string PeriodClose = Default + ".PeriodClose";
+
+            /// <summary>Mở lại kỳ đã chốt (mở đường ghi lại khoảng đã chốt — cần lý do ≥ 20 ký tự).</summary>
+            public const string PeriodReopen = Default + ".PeriodReopen";
+
+            /// <summary>Chạy đối chiếu nguồn ↔ read-model (lộ lệch, KHÔNG sửa số).</summary>
+            public const string Reconcile = Default + ".Reconcile";
+        }
+
+        /// <summary>
+        /// 🆕 **KHUYẾN MÃI** (`PRO-002` §7 / `D-270` mẫu quyền hẹp) — khai **CẢ HAI NƠI** (hằng số này +
+        /// `eCommercePermissionDefinitionProvider`): thiếu một nơi ⇒ `403` cho MỌI người kể cả `admin`.
+        /// 🛡️ Lưới an toàn: `BatBienPhanQuyenTests`.
+        /// 🔒 `Approve` tách khỏi `Manage` (`D-150`): người dựng cây **không** tự duyệt (`SetStatusAsync → Approved`
+        /// ⇒ `0006`). `Import` tách riêng vì import bảng chi phí rule.
+        /// </summary>
+        public static class Promotions
+        {
+            /// <summary>Quyền gốc (nhóm) của module khuyến mãi.</summary>
+            public const string Default = GroupName + ".Promotions";
+
+            /// <summary>Xem + đánh giá + kiểm mã + đọc sổ lượt (không side effect).</summary>
+            public const string View = Default + ".View";
+
+            /// <summary>Tạo · lưu cây · đổi trạng thái thủ công (KHÔNG được tự duyệt).</summary>
+            public const string Manage = Default + ".Manage";
+
+            /// <summary>Duyệt cây (`Draft → Approved`) — tách người dựng ≠ người duyệt.</summary>
+            public const string Approve = Default + ".Approve";
+
+            /// <summary>Import bảng chi phí rule (`Import:{tenantId}:{sha256}`).</summary>
+            public const string Import = Default + ".Import";
+
+            // ── 3 quyền hẹp của `PRO-001` (`W25-2`, `D-299`) — rủi ro tiền, tách khỏi `.Manage` (`CR-10`). ──
+
+            /// <summary>Sinh lô mã (`GenerateAsync`).</summary>
+            public const string VoucherGenerate = Default + ".Voucher.Generate";
+
+            /// <summary>Phát hành/thu hồi mã (`IssueAsync`/`RevokeAsync`).</summary>
+            public const string VoucherPublish = Default + ".Voucher.Publish";
+
+            /// <summary>Ngoại lệ duy nhất `BR-18`: đổi `MaxUsage` (`OverrideLimitAsync`).</summary>
+            public const string VoucherOverrideLimit = Default + ".Voucher.OverrideLimit";
         }
 
         /// <summary>
@@ -373,6 +424,43 @@ public static class eCommerceConsts
 
             /// <summary>Xác minh địa chỉ (bắt buộc căn cứ) — tách khỏi `Manage`.</summary>
             public const string Verify = Default + ".Verify";
+
+            /// <summary>
+            /// 🆕 `WP-18` (`D-238`) — **NẠP DANH MỤC ĐVHC** (`ImportDatasetAsync`). Side **`Host`**.
+            /// 🔒 Không dùng lại `Manage` của `ADDR-004` (nghĩa là "sửa `Address` dùng chung"): người được
+            /// sửa địa chỉ dùng chung **không** đương nhiên được thay danh mục địa lý toàn hệ thống.
+            /// 📌 Khai **cả hai nơi** (hằng số + `eCommercePermissionDefinitionProvider`).
+            /// </summary>
+            public const string CatalogImport = Default + ".Catalog.Import";
+
+            /// <summary>
+            /// 🆕 `WP-18` (`ADDR-002`, `D-85`) — **XÁC MINH ánh xạ mã địa chỉ hãng** (`XacMinhAsync`).
+            /// Side **`Host`** (`D-92` ④): ánh xạ là dữ liệu **dùng chung ở host** (`TenantId = NULL`);
+            /// xác minh một ánh xạ **mở khoá vận đơn cho cả hệ thống** ⇒ không giao cho người dùng tenant.
+            /// 🔒 Không tái dùng `Addresses.Verify` (xác minh **địa chỉ của khách** ≠ xác minh ánh xạ mã hãng).
+            /// 📌 Khai **cả hai nơi** (hằng số + `eCommercePermissionDefinitionProvider`) — thiếu một nơi
+            /// ⇒ `403` cho **mọi** người kể cả `admin` (`XC-004` D2).
+            /// </summary>
+            public const string CarrierMappingVerify = Default + ".CarrierMapping.Verify";
+        }
+
+        /// <summary>
+        /// 🆕 `WP-22` (`NOT-001`) — quyền của miền **thông báo**. Tiền tố tên `eCommerce.Notification.*`
+        /// (`D-197` ⑥). 🔒 `Reports.View` **KHÔNG** khai: endpoint `reports/summary` đã **hoãn** (`D-255`) —
+        /// quyền không có endpoint là hợp đồng chết. **9** quyền dùng thật, khai **một chỗ** ở đây và
+        /// định nghĩa ở `eCommercePermissionDefinitionProvider` (thiếu một nơi ⇒ `403` cho mọi người).
+        /// </summary>
+        public static class Notifications
+        {
+            public const string TemplatesView = GroupName + ".Notification.Templates.View";
+            public const string TemplatesManage = GroupName + ".Notification.Templates.Manage";
+            public const string TemplatesPublish = GroupName + ".Notification.Templates.Publish";
+            public const string QueueCreate = GroupName + ".Notification.Queue.Create";
+            public const string QueueView = GroupName + ".Notification.Queue.View";
+            public const string QueueCancel = GroupName + ".Notification.Queue.Cancel";
+            public const string QueueRetry = GroupName + ".Notification.Queue.Retry";
+            public const string BatchesCreate = GroupName + ".Notification.Batches.Create";
+            public const string BatchesApprove = GroupName + ".Notification.Batches.Approve";
         }
     }
 

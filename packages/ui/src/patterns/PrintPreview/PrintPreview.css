@@ -1,0 +1,51 @@
+/* PrintPreview (UI-49, BR-16/BR-17): paper frame + toolbar hidden while printing. */
+
+.ui-print-preview {
+  display: block;
+  color: var(--text);
+  font-family: var(--font);
+}
+
+.ui-print-preview__toolbar {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.ui-print-preview__paper {
+  margin: 0 auto;
+  padding: var(--space-4);
+  box-sizing: border-box;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
+}
+
+/* Bill keeps the measured 380px width (receipt paper, §3.7). */
+.ui-print-preview[data-width="receipt"] .ui-print-preview__paper {
+  width: 380px;
+  max-width: 100%;
+}
+
+/* Warehouse slip prints on A4 (210×297mm, §3.8). */
+.ui-print-preview[data-width="a4"] .ui-print-preview__paper {
+  width: 210mm;
+  min-height: 297mm;
+  padding: 12mm;
+}
+
+@media print {
+  .ui-print-preview__toolbar {
+    display: none !important;
+  }
+
+  .ui-print-preview__paper {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}

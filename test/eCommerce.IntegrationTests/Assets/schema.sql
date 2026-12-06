@@ -4065,3 +4065,720 @@ VALUES ('20261104033300_Wp08_BaoCao_Reporting', '10.0.11');
 
 COMMIT;
 
+START TRANSACTION;
+CREATE TABLE "AddrCatalogSyncRuns" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "SchemaVersion" integer NOT NULL,
+    "Trigger" integer NOT NULL,
+    "SourceName" character varying(512),
+    "SourceHash" character varying(64),
+    "StartedAtUtc" timestamp with time zone NOT NULL,
+    "ImportedAtUtc" timestamp with time zone NOT NULL,
+    "ImportedBy" character varying(128) NOT NULL,
+    "Outcome" integer NOT NULL,
+    "ErrorCode" character varying(64),
+    "ErrorType" character varying(256),
+    "SoThemMoi" integer NOT NULL,
+    "SoDoiTen" integer NOT NULL,
+    "SoMoLai" integer NOT NULL,
+    "SoDong" integer NOT NULL,
+    "ExtraProperties" text NOT NULL,
+    "ConcurrencyStamp" character varying(40) NOT NULL,
+    "CreationTime" timestamp with time zone NOT NULL,
+    "CreatorId" uuid,
+    CONSTRAINT "PK_AddrCatalogSyncRuns" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_AddrCatalogSyncRuns_Outcome" CHECK ("Outcome" in (0, 1, 2)),
+    CONSTRAINT "CK_AddrCatalogSyncRuns_SchemaVersion" CHECK ("SchemaVersion" in (1, 2)),
+    CONSTRAINT "CK_AddrCatalogSyncRuns_SourceHashHex" CHECK ("SourceHash" IS NULL OR "SourceHash" ~ '^[0-9a-f]{64}$')
+);
+
+CREATE INDEX "IX_AddrCatalogSyncRuns_TenantId_SchemaVersion_ImportedAtUtc" ON "AddrCatalogSyncRuns" ("TenantId", "SchemaVersion", "ImportedAtUtc");
+
+CREATE INDEX "IX_AddrCatalogSyncRuns_TenantId_SchemaVersion_Outcome_ImportedAtUtc" ON "AddrCatalogSyncRuns" ("TenantId", "SchemaVersion", "Outcome", "ImportedAtUtc");
+
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261125191757_Add_Addr001_CatalogSyncRuns', '10.0.11');
+
+COMMIT;
+
+START TRANSACTION;
+CREATE TABLE "AddrCarrierSyncRuns" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "CarrierCode" character varying(32) NOT NULL,
+    "Source" character varying(512),
+    "SourceHash" character varying(64),
+    "StartedAtUtc" timestamp with time zone NOT NULL,
+    "FinishedAtUtc" timestamp with time zone NOT NULL,
+    "TriggeredBy" character varying(128) NOT NULL,
+    "Outcome" integer NOT NULL,
+    "ErrorCode" character varying(64),
+    "ErrorType" character varying(256),
+    "SoMaNhan" integer NOT NULL,
+    "SoCapNhatTen" integer NOT NULL,
+    "SoDanhDauNghiNgo" integer NOT NULL,
+    "SoCanNguoiAnhXa" integer NOT NULL,
+    "MauCanNguoiAnhXa" text[],
+    "ExtraProperties" text NOT NULL,
+    "ConcurrencyStamp" character varying(40) NOT NULL,
+    "CreationTime" timestamp with time zone NOT NULL,
+    "CreatorId" uuid,
+    CONSTRAINT "PK_AddrCarrierSyncRuns" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_AddrCarrierSyncRuns_Outcome" CHECK ("Outcome" in (0, 1, 2))
+);
+
+CREATE TABLE "AddrCarrierSyncRunUnmappedCodes" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "SyncRunId" uuid NOT NULL,
+    "CarrierCode" character varying(32) NOT NULL,
+    "CarrierLevel" character varying(32) NOT NULL,
+    "CarrierAddressCode" character varying(64) NOT NULL,
+    "CarrierAddressName" character varying(256) NOT NULL,
+    "ExtraProperties" text NOT NULL,
+    "ConcurrencyStamp" character varying(40) NOT NULL,
+    "CreationTime" timestamp with time zone NOT NULL,
+    "CreatorId" uuid,
+    CONSTRAINT "PK_AddrCarrierSyncRunUnmappedCodes" PRIMARY KEY ("Id"),
+    CONSTRAINT "FK_AddrCarrierSyncRunUnmappedCodes_AddrCarrierSyncRuns_SyncRun~" FOREIGN KEY ("SyncRunId") REFERENCES "AddrCarrierSyncRuns" ("Id") ON DELETE RESTRICT
+);
+
+CREATE INDEX "IX_AddrCarrierSyncRuns_Tenant_Carrier_Outcome_FinishedAt" ON "AddrCarrierSyncRuns" ("TenantId", "CarrierCode", "Outcome", "FinishedAtUtc");
+
+CREATE INDEX "IX_AddrCarrierSyncRuns_Tenant_Carrier_StartedAt" ON "AddrCarrierSyncRuns" ("TenantId", "CarrierCode", "StartedAtUtc");
+
+CREATE INDEX "IX_AddrCarrierSyncRunUnmappedCodes_Sync_Level_Code" ON "AddrCarrierSyncRunUnmappedCodes" ("SyncRunId", "CarrierLevel", "CarrierAddressCode");
+
+CREATE UNIQUE INDEX "UX_AddrCarrierSyncRunUnmappedCodes_Tenant_SyncRun_Code" ON "AddrCarrierSyncRunUnmappedCodes" ("TenantId", "SyncRunId", "CarrierAddressCode") NULLS NOT DISTINCT;
+
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261125193330_Add_Addr002_CarrierSyncRuns', '10.0.11');
+
+COMMIT;
+
+START TRANSACTION;
+CREATE TABLE "NotificationTemplates" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "Code" character varying(64) NOT NULL,
+    "Name" character varying(256) NOT NULL,
+    "ChannelKind" integer NOT NULL,
+    "Locale" character varying(8) NOT NULL,
+    "Purpose" integer NOT NULL,
+    "CoalesceWindowSeconds" integer NOT NULL,
+    "DefaultExpiresAfterSeconds" integer,
+    "Status" integer NOT NULL,
+    "CurrentPublishedVersionId" uuid,
+    "IsSystem" boolean NOT NULL,
+    "ExtraProperties" text NOT NULL,
+    "ConcurrencyStamp" character varying(40) NOT NULL,
+    "CreationTime" timestamp with time zone NOT NULL,
+    "CreatorId" uuid,
+    "LastModificationTime" timestamp with time zone,
+    "LastModifierId" uuid,
+    "IsDeleted" boolean NOT NULL DEFAULT FALSE,
+    "DeleterId" uuid,
+    "DeletionTime" timestamp with time zone,
+    CONSTRAINT "PK_NotificationTemplates" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_NotificationTemplates_ChannelKind" CHECK ("ChannelKind" in (0, 1, 2)),
+    CONSTRAINT "CK_NotificationTemplates_ChiMarketingKhuTrung" CHECK ("Purpose" = 1 OR "CoalesceWindowSeconds" = 0),
+    CONSTRAINT "CK_NotificationTemplates_CoalesceWindow" CHECK ("CoalesceWindowSeconds" >= 0),
+    CONSTRAINT "CK_NotificationTemplates_Purpose" CHECK ("Purpose" in (0, 1, 2))
+);
+
+CREATE TABLE "NotificationTemplateVersions" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "TemplateId" uuid NOT NULL,
+    "Version" integer NOT NULL,
+    "Subject" character varying(512),
+    "BodyText" text NOT NULL,
+    "BodyFormat" integer NOT NULL,
+    "Placeholders" jsonb NOT NULL,
+    "ContentHash" character(64) NOT NULL,
+    "PublishedAtUtc" timestamp with time zone NOT NULL,
+    "PublishedByUserId" uuid,
+    "CreationTime" timestamp with time zone NOT NULL,
+    "CreatorId" uuid,
+    CONSTRAINT "PK_NotificationTemplateVersions" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_NotificationTemplateVersions_BodyFormat" CHECK ("BodyFormat" in (0, 1)),
+    CONSTRAINT "CK_NotificationTemplateVersions_Version" CHECK ("Version" >= 1),
+    CONSTRAINT "FK_NotificationTemplateVersions_NotificationTemplates_Template~" FOREIGN KEY ("TemplateId") REFERENCES "NotificationTemplates" ("Id") ON DELETE RESTRICT
+);
+
+CREATE TABLE "NotificationBatches" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "Code" character varying(64) NOT NULL,
+    "TemplateId" uuid NOT NULL,
+    "TemplateVersionId" uuid NOT NULL,
+    "IdempotencyKey" character varying(256) NOT NULL,
+    "Status" integer NOT NULL,
+    "TotalItems" integer NOT NULL,
+    "CreatedByUserId" uuid,
+    "ApprovedByUserId" uuid,
+    "ApprovedAtUtc" timestamp with time zone,
+    "CorrelationId" character varying(64) NOT NULL,
+    "ExtraProperties" text NOT NULL,
+    "ConcurrencyStamp" character varying(40) NOT NULL,
+    "CreationTime" timestamp with time zone NOT NULL,
+    "CreatorId" uuid,
+    "LastModificationTime" timestamp with time zone,
+    "LastModifierId" uuid,
+    "IsDeleted" boolean NOT NULL DEFAULT FALSE,
+    "DeleterId" uuid,
+    "DeletionTime" timestamp with time zone,
+    CONSTRAINT "PK_NotificationBatches" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_NotificationBatches_CoNguoiDuyet" CHECK ("ApprovedAtUtc" IS NULL OR "ApprovedByUserId" IS NOT NULL),
+    CONSTRAINT "CK_NotificationBatches_Status" CHECK ("Status" in (0, 1, 2, 3)),
+    CONSTRAINT "CK_NotificationBatches_TotalItems" CHECK ("TotalItems" >= 0),
+    CONSTRAINT "FK_NotificationBatches_NotificationTemplateVersions_TemplateVe~" FOREIGN KEY ("TemplateVersionId") REFERENCES "NotificationTemplateVersions" ("Id") ON DELETE RESTRICT,
+    CONSTRAINT "FK_NotificationBatches_NotificationTemplates_TemplateId" FOREIGN KEY ("TemplateId") REFERENCES "NotificationTemplates" ("Id") ON DELETE RESTRICT
+);
+
+CREATE TABLE "NotificationQueueItems" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "IdempotencyKey" character varying(256) NOT NULL,
+    "RootItemId" uuid,
+    "BatchId" uuid,
+    "SourceEventType" character varying(256),
+    "SourceAggregateId" character varying(128),
+    "ChannelKind" integer NOT NULL,
+    "TemplateId" uuid NOT NULL,
+    "TemplateVersionId" uuid NOT NULL,
+    "RecipientEncrypted" text NOT NULL,
+    "RecipientHash" character(64) NOT NULL,
+    "RenderedSubject" character varying(512),
+    "RenderedBodyMasked" text,
+    "ContentFingerprint" character(64) NOT NULL,
+    "CoalesceBucketStartUtc" timestamp with time zone,
+    "Priority" integer NOT NULL,
+    "Status" integer NOT NULL,
+    "AttemptCount" integer NOT NULL,
+    "ScheduledAtUtc" timestamp with time zone NOT NULL,
+    "ExpiresAtUtc" timestamp with time zone,
+    "DispatchLeaseExpiresAtUtc" timestamp with time zone,
+    "DispatchedAtUtc" timestamp with time zone,
+    "LastErrorCode" character varying(64),
+    "LastReasonMasked" character varying(512),
+    "CorrelationId" character varying(64) NOT NULL,
+    "ExtraProperties" text NOT NULL,
+    "ConcurrencyStamp" character varying(40) NOT NULL,
+    "CreationTime" timestamp with time zone NOT NULL,
+    "CreatorId" uuid,
+    "LastModificationTime" timestamp with time zone,
+    "LastModifierId" uuid,
+    "IsDeleted" boolean NOT NULL DEFAULT FALSE,
+    "DeleterId" uuid,
+    "DeletionTime" timestamp with time zone,
+    CONSTRAINT "PK_NotificationQueueItems" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_NotificationQueueItems_AttemptCount" CHECK ("AttemptCount" >= 0),
+    CONSTRAINT "CK_NotificationQueueItems_ChannelKind" CHECK ("ChannelKind" in (0, 1, 2)),
+    CONSTRAINT "CK_NotificationQueueItems_HanSauLich" CHECK ("ExpiresAtUtc" IS NULL OR "ExpiresAtUtc" > "ScheduledAtUtc"),
+    CONSTRAINT "CK_NotificationQueueItems_Priority" CHECK ("Priority" in (0, 1, 2, 3)),
+    CONSTRAINT "CK_NotificationQueueItems_Status" CHECK ("Status" in (0, 1, 2, 3, 4, 5, 6, 7)),
+    CONSTRAINT "FK_NotificationQueueItems_NotificationBatches_BatchId" FOREIGN KEY ("BatchId") REFERENCES "NotificationBatches" ("Id") ON DELETE RESTRICT,
+    CONSTRAINT "FK_NotificationQueueItems_NotificationTemplateVersions_Templat~" FOREIGN KEY ("TemplateVersionId") REFERENCES "NotificationTemplateVersions" ("Id") ON DELETE RESTRICT,
+    CONSTRAINT "FK_NotificationQueueItems_NotificationTemplates_TemplateId" FOREIGN KEY ("TemplateId") REFERENCES "NotificationTemplates" ("Id") ON DELETE RESTRICT
+);
+
+CREATE TABLE "NotificationQueueEvents" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "QueueItemId" uuid NOT NULL,
+    "EventType" integer NOT NULL,
+    "FromStatus" integer,
+    "ToStatus" integer,
+    "ReasonMasked" character varying(512),
+    "ErrorCode" character varying(64),
+    "CorrelationId" character varying(64) NOT NULL,
+    "ActorUserId" uuid,
+    "OccurredAtUtc" timestamp with time zone NOT NULL,
+    "CreationTime" timestamp with time zone NOT NULL,
+    "CreatorId" uuid,
+    CONSTRAINT "PK_NotificationQueueEvents" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_NotificationQueueEvents_EventType" CHECK ("EventType" in (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)),
+    CONSTRAINT "CK_NotificationQueueEvents_FromStatus" CHECK (("EventType" = 0 AND "FromStatus" IS NULL) OR ("EventType" <> 0 AND "FromStatus" IS NOT NULL)),
+    CONSTRAINT "FK_NotificationQueueEvents_NotificationQueueItems_QueueItemId" FOREIGN KEY ("QueueItemId") REFERENCES "NotificationQueueItems" ("Id") ON DELETE RESTRICT
+);
+
+CREATE INDEX "IX_NotificationBatches_TemplateId" ON "NotificationBatches" ("TemplateId");
+
+CREATE INDEX "IX_NotificationBatches_TemplateVersionId" ON "NotificationBatches" ("TemplateVersionId");
+
+CREATE INDEX "IX_NotificationBatches_Tenant_Status_CreationTime" ON "NotificationBatches" ("TenantId", "Status", "CreationTime");
+
+CREATE INDEX "IX_NotificationQueueEvents_QueueItemId" ON "NotificationQueueEvents" ("QueueItemId");
+
+CREATE INDEX "IX_NotificationQueueEvents_Tenant_Item_Time" ON "NotificationQueueEvents" ("TenantId", "QueueItemId", "OccurredAtUtc");
+
+CREATE INDEX "IX_NotificationQueueEvents_Tenant_Type_Time" ON "NotificationQueueEvents" ("TenantId", "EventType", "OccurredAtUtc");
+
+CREATE INDEX "IX_NotificationQueueItems_BatchId" ON "NotificationQueueItems" ("BatchId");
+
+CREATE INDEX "IX_NotificationQueueItems_TemplateId" ON "NotificationQueueItems" ("TemplateId");
+
+CREATE INDEX "IX_NotificationQueueItems_TemplateVersionId" ON "NotificationQueueItems" ("TemplateVersionId");
+
+CREATE INDEX "IX_NotificationQueueItems_Tenant_Batch" ON "NotificationQueueItems" ("TenantId", "BatchId");
+
+CREATE INDEX "IX_NotificationQueueItems_Tenant_Source" ON "NotificationQueueItems" ("TenantId", "SourceEventType", "SourceAggregateId");
+
+CREATE INDEX "IX_NotificationQueueItems_Tenant_Status_Lease" ON "NotificationQueueItems" ("TenantId", "Status", "DispatchLeaseExpiresAtUtc");
+
+CREATE INDEX "IX_NotificationQueueItems_Tenant_Status_Scheduled" ON "NotificationQueueItems" ("TenantId", "Status", "ScheduledAtUtc") WHERE "Status" IN (0, 1, 2);
+
+CREATE INDEX "IX_NotificationTemplates_Tenant_Status_Channel" ON "NotificationTemplates" ("TenantId", "Status", "ChannelKind");
+
+CREATE INDEX "IX_NotificationTemplateVersions_Template_Version" ON "NotificationTemplateVersions" ("TemplateId", "Version" DESC);
+
+CREATE UNIQUE INDEX "IX_NotificationTemplates_Tenant_Code_Channel_Locale"
+    ON "NotificationTemplates" ("TenantId", "Code", "ChannelKind", "Locale") NULLS NOT DISTINCT;
+
+CREATE UNIQUE INDEX "IX_NotificationTemplateVersions_Tenant_Template_Version"
+    ON "NotificationTemplateVersions" ("TenantId", "TemplateId", "Version") NULLS NOT DISTINCT;
+
+CREATE UNIQUE INDEX "IX_NotificationTemplateVersions_Tenant_Template_Hash"
+    ON "NotificationTemplateVersions" ("TenantId", "TemplateId", "ContentHash") NULLS NOT DISTINCT;
+
+CREATE UNIQUE INDEX "IX_NotificationBatches_Tenant_IdempotencyKey"
+    ON "NotificationBatches" ("TenantId", "IdempotencyKey") NULLS NOT DISTINCT;
+
+CREATE UNIQUE INDEX "IX_NotificationBatches_Tenant_Code"
+    ON "NotificationBatches" ("TenantId", "Code") NULLS NOT DISTINCT;
+
+CREATE UNIQUE INDEX "IX_NotificationQueueItems_Tenant_IdempotencyKey"
+    ON "NotificationQueueItems" ("TenantId", "IdempotencyKey") NULLS NOT DISTINCT;
+
+CREATE UNIQUE INDEX "IX_NotificationQueueItems_Tenant_Recipient_Fingerprint_Bucket"
+    ON "NotificationQueueItems" ("TenantId", "RecipientHash", "ChannelKind", "ContentFingerprint", "CoalesceBucketStartUtc")
+    NULLS NOT DISTINCT
+    WHERE "CoalesceBucketStartUtc" IS NOT NULL;
+
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261126132231_Added_Notification_Template_Queue', '10.0.11');
+
+COMMIT;
+
+START TRANSACTION;
+CREATE TABLE "RepConsistencyChecks" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "FactDate" date NOT NULL,
+    "Projection" smallint NOT NULL,
+    "MismatchKind" smallint NOT NULL,
+    "FactKey" character varying(128) NOT NULL,
+    "ExpectedValue" numeric(18,4),
+    "ActualValue" numeric(18,4),
+    "Delta" numeric(18,4),
+    "AutoCorrected" boolean NOT NULL,
+    "DetectedByRunId" uuid,
+    "DetectedAtUtc" timestamp with time zone NOT NULL,
+    "ResolvedAtUtc" timestamp with time zone,
+    "ResolvedBy" uuid,
+    "CreationTime" timestamp with time zone NOT NULL,
+    "CreatorId" uuid,
+    CONSTRAINT "PK_RepConsistencyChecks" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_RepConsistencyChecks_Delta_Khop" CHECK (("Delta" IS NULL) = ("ExpectedValue" IS NULL OR "ActualValue" IS NULL)),
+    CONSTRAINT "CK_RepConsistencyChecks_FactKey_KhongRong" CHECK (length(btrim("FactKey")) > 0),
+    CONSTRAINT "CK_RepConsistencyChecks_MismatchKind_HopLe" CHECK ("MismatchKind" IN (0, 1, 2, 3, 4)),
+    CONSTRAINT "CK_RepConsistencyChecks_Projection_HopLe" CHECK ("Projection" IN (0, 1))
+);
+
+CREATE TABLE "RepPeriodCloses" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "FromDate" date NOT NULL,
+    "ToDate" date NOT NULL,
+    "Status" smallint NOT NULL,
+    "SnapshotHash" character(64),
+    "CloseReason" character varying(512) NOT NULL,
+    "ClosedBy" uuid,
+    "ClosedAtUtc" timestamp with time zone,
+    "ReopenedBy" uuid,
+    "ReopenReason" character varying(512),
+    "ReopenedAtUtc" timestamp with time zone,
+    "IdempotencyKey" character varying(256) NOT NULL,
+    "CreationTime" timestamp with time zone NOT NULL,
+    "CreatorId" uuid,
+    CONSTRAINT "PK_RepPeriodCloses" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_RepPeriodCloses_CloseReason_ToiThieu" CHECK (length(btrim("CloseReason")) >= 10),
+    CONSTRAINT "CK_RepPeriodCloses_DaChot_DuChungTu" CHECK ("Status" <> 2 OR ("SnapshotHash" IS NOT NULL AND "ClosedBy" IS NOT NULL AND "ClosedAtUtc" IS NOT NULL)),
+    CONSTRAINT "CK_RepPeriodCloses_Khoang_HopLe" CHECK ("ToDate" >= "FromDate"),
+    CONSTRAINT "CK_RepPeriodCloses_ReopenReason_ToiThieu" CHECK ("ReopenReason" IS NULL OR length(btrim("ReopenReason")) >= 20),
+    CONSTRAINT "CK_RepPeriodCloses_Status_HopLe" CHECK ("Status" IN (0, 1, 2, 3))
+);
+
+CREATE TABLE "RepRunLogs" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "JobName" character varying(64) NOT NULL,
+    "Projection" smallint NOT NULL,
+    "Status" smallint NOT NULL,
+    "FromDate" date NOT NULL,
+    "ToDate" date NOT NULL,
+    "WindowsTotal" integer NOT NULL,
+    "WindowsDone" integer NOT NULL,
+    "CheckpointDate" date,
+    "RowsWritten" bigint NOT NULL,
+    "Reason" character varying(512) NOT NULL,
+    "RequestedBy" uuid,
+    "StartedAtUtc" timestamp with time zone,
+    "FinishedAtUtc" timestamp with time zone,
+    "HostName" character varying(128),
+    "CorrelationId" character varying(64),
+    "LastErrorCode" character varying(64),
+    "IdempotencyKey" character varying(256) NOT NULL,
+    "CreationTime" timestamp with time zone NOT NULL,
+    "CreatorId" uuid,
+    CONSTRAINT "PK_RepRunLogs" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_RepRunLogs_Checkpoint_Khoang" CHECK ("CheckpointDate" IS NULL OR ("CheckpointDate" >= "FromDate" AND "CheckpointDate" <= "ToDate")),
+    CONSTRAINT "CK_RepRunLogs_JobName_HopLe" CHECK ("JobName" IN ('Rebuild', 'Reconcile', 'Aggregate')),
+    CONSTRAINT "CK_RepRunLogs_Khoang_HopLe" CHECK ("ToDate" >= "FromDate"),
+    CONSTRAINT "CK_RepRunLogs_Projection_HopLe" CHECK ("Projection" IN (0, 1)),
+    CONSTRAINT "CK_RepRunLogs_Reason_ToiThieu" CHECK (length(btrim("Reason")) >= 10),
+    CONSTRAINT "CK_RepRunLogs_RowsWritten_KhongAm" CHECK ("RowsWritten" >= 0),
+    CONSTRAINT "CK_RepRunLogs_Status_HopLe" CHECK ("Status" IN (0, 1, 2, 3, 4, 5)),
+    CONSTRAINT "CK_RepRunLogs_Windows_KhongAm" CHECK ("WindowsTotal" >= 0 AND "WindowsDone" >= 0 AND "WindowsDone" <= "WindowsTotal")
+);
+
+CREATE INDEX "IX_RepConsistencyChecks_TenantId_ChuaXuLy" ON "RepConsistencyChecks" ("TenantId", "ResolvedAtUtc");
+
+CREATE INDEX "IX_RepConsistencyChecks_TenantId_Ngay" ON "RepConsistencyChecks" ("TenantId", "FactDate");
+
+CREATE INDEX "IX_RepPeriodCloses_TenantId_TrangThai" ON "RepPeriodCloses" ("TenantId", "Status");
+
+CREATE INDEX "IX_RepRunLogs_TenantId_ThoiDiem" ON "RepRunLogs" ("TenantId", "CreationTime");
+
+CREATE UNIQUE INDEX "IX_RepRunLogs_TenantId_KhoaIdempotency" ON "RepRunLogs" ("TenantId", "IdempotencyKey") NULLS NOT DISTINCT WHERE "RequestedBy" IS NOT NULL;
+
+CREATE UNIQUE INDEX "UX_RepRunLogs_TenantId_Job_Projection_DangChay" ON "RepRunLogs" ("TenantId", "JobName", "Projection") NULLS NOT DISTINCT WHERE "Status" IN (0, 1);
+
+CREATE UNIQUE INDEX "UX_RepConsistencyChecks_DangMo" ON "RepConsistencyChecks" ("TenantId", "Projection", "FactDate", "MismatchKind", "FactKey") NULLS NOT DISTINCT WHERE "ResolvedAtUtc" IS NULL;
+
+CREATE UNIQUE INDEX "IX_RepPeriodCloses_TenantId_KhoaIdempotency" ON "RepPeriodCloses" ("TenantId", "IdempotencyKey") NULLS NOT DISTINCT;
+
+CREATE EXTENSION IF NOT EXISTS btree_gist;
+
+ALTER TABLE "RepPeriodCloses"
+    ADD CONSTRAINT "EX_RepPeriodCloses_KyDaChot_KhongChong"
+    EXCLUDE USING gist (
+        (COALESCE("TenantId", '00000000-0000-0000-0000-000000000000'::uuid)) WITH =,
+        (CASE WHEN "Status" = 2 THEN '00000000-0000-0000-0000-000000000000'::uuid
+              ELSE "Id" END) WITH =,
+        daterange("FromDate", "ToDate", '[]') WITH &&
+    );
+
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261126181842_Wp26_VanHanh_BaoCao', '10.0.11');
+
+COMMIT;
+
+START TRANSACTION;
+CREATE TABLE "ProPromotionRuleCosts" (
+    "Id" character varying(128) NOT NULL,
+    "CostKind" character varying(16) NOT NULL,
+    "DeclaredCostFactor" integer NOT NULL,
+    "RequiresVerifiedCod" boolean NOT NULL,
+    "RetiredAtUtc" timestamp with time zone,
+    CONSTRAINT "PK_ProPromotionRuleCosts" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_ProPromotionRuleCosts_DeclaredCostFactor" CHECK ("DeclaredCostFactor" >= 1)
+);
+
+CREATE TABLE "ProPromotions" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "Code" character varying(64) NOT NULL,
+    "Name" character varying(256) NOT NULL,
+    "Kind" character varying(32) NOT NULL,
+    "Status" character varying(32) NOT NULL,
+    "IsCumulative" boolean NOT NULL,
+    "Priority" integer NOT NULL,
+    "ChannelScope" character varying(64),
+    "StartsAtUtc" timestamp with time zone NOT NULL,
+    "EndsAtUtc" timestamp with time zone,
+    "TreeVersion" integer NOT NULL,
+    "MaxUsageTotal" integer,
+    "UsedCount" integer NOT NULL,
+    "ReservedCount" integer NOT NULL,
+    "MaxUsagePerCustomer" integer,
+    "DiscountKind" character varying(16) NOT NULL,
+    "DiscountValue" numeric(18,4) NOT NULL,
+    "MaxDiscountAmount" numeric(18,4),
+    "MinOrderAmount" numeric(18,4),
+    "Currency" character(3) NOT NULL,
+    "RowVersion" bytea,
+    "ExtraProperties" text NOT NULL,
+    "ConcurrencyStamp" character varying(40) NOT NULL,
+    "CreationTime" timestamp with time zone NOT NULL,
+    "CreatorId" uuid,
+    "LastModificationTime" timestamp with time zone,
+    "LastModifierId" uuid,
+    "IsDeleted" boolean NOT NULL DEFAULT FALSE,
+    "DeleterId" uuid,
+    "DeletionTime" timestamp with time zone,
+    CONSTRAINT "PK_ProPromotions" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_ProPromotions_Currency" CHECK ("Currency" ~ '^[A-Z]{3}$'),
+    CONSTRAINT "CK_ProPromotions_DiscountKind_NotFreeShipping" CHECK ("DiscountKind" <> 'FreeShipping'),
+    CONSTRAINT "CK_ProPromotions_DiscountValue" CHECK ("DiscountValue" >= 0),
+    CONSTRAINT "CK_ProPromotions_Kind_NotFlashSale" CHECK ("Kind" <> 'FlashSale'),
+    CONSTRAINT "CK_ProPromotions_Percentage" CHECK ("DiscountKind" <> 'Percentage' OR ("DiscountValue" <= 100 AND "MaxDiscountAmount" IS NOT NULL)),
+    CONSTRAINT "CK_ProPromotions_Usage" CHECK ("UsedCount" >= 0 AND "ReservedCount" >= 0 AND ("MaxUsageTotal" IS NULL OR "UsedCount" + "ReservedCount" <= "MaxUsageTotal")),
+    CONSTRAINT "CK_ProPromotions_Window" CHECK ("EndsAtUtc" IS NULL OR "EndsAtUtc" > "StartsAtUtc")
+);
+
+CREATE TABLE "ProFlashSaleSlots" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "PromotionId" uuid NOT NULL,
+    "Sku" character varying(64) NOT NULL,
+    "SalePrice" numeric(18,4) NOT NULL,
+    "Currency" character(3) NOT NULL,
+    "QuantityLimit" numeric(18,3) NOT NULL,
+    "SoldCount" numeric(18,3) NOT NULL,
+    CONSTRAINT "PK_ProFlashSaleSlots" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_ProFlashSaleSlots_Slot" CHECK ("SalePrice" >= 0 AND "SoldCount" >= 0 AND "SoldCount" <= "QuantityLimit"),
+    CONSTRAINT "FK_ProFlashSaleSlots_ProPromotions_PromotionId" FOREIGN KEY ("PromotionId") REFERENCES "ProPromotions" ("Id") ON DELETE RESTRICT
+);
+
+CREATE TABLE "ProPromotionConditions" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "PromotionId" uuid NOT NULL,
+    "ParentId" uuid,
+    "IsGroup" boolean NOT NULL,
+    "InteractionType" character varying(8),
+    "RuleSystemName" character varying(128),
+    "ConfigJson" jsonb,
+    "SortOrder" integer NOT NULL,
+    "Depth" integer NOT NULL,
+    CONSTRAINT "PK_ProPromotionConditions" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_ProPromotionConditions_Depth" CHECK ("Depth" BETWEEN 1 AND 8),
+    CONSTRAINT "CK_ProPromotionConditions_InteractionType" CHECK (NOT "IsGroup" OR "InteractionType" IN ('And','Or')),
+    CONSTRAINT "CK_ProPromotionConditions_NodeLai" CHECK (("IsGroup" AND "InteractionType" IS NOT NULL AND "RuleSystemName" IS NULL) OR (NOT "IsGroup" AND "InteractionType" IS NULL AND "RuleSystemName" IS NOT NULL)),
+    CONSTRAINT "CK_ProPromotionConditions_ParentKhacId" CHECK ("ParentId" IS NULL OR "ParentId" <> "Id"),
+    CONSTRAINT "CK_ProPromotionConditions_SortOrder" CHECK ("SortOrder" >= 0),
+    CONSTRAINT "FK_ProPromotionConditions_ProPromotionConditions_ParentId" FOREIGN KEY ("ParentId") REFERENCES "ProPromotionConditions" ("Id") ON DELETE RESTRICT,
+    CONSTRAINT "FK_ProPromotionConditions_ProPromotions_PromotionId" FOREIGN KEY ("PromotionId") REFERENCES "ProPromotions" ("Id") ON DELETE CASCADE
+);
+
+CREATE TABLE "ProPromotionMappings" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "PromotionId" uuid NOT NULL,
+    "TargetType" character varying(16) NOT NULL,
+    "TargetId" uuid NOT NULL,
+    "Mode" character varying(16) NOT NULL,
+    CONSTRAINT "PK_ProPromotionMappings" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_ProPromotionMappings_TargetType" CHECK ("TargetType" NOT IN ('Sku','Category','Brand')),
+    CONSTRAINT "FK_ProPromotionMappings_ProPromotions_PromotionId" FOREIGN KEY ("PromotionId") REFERENCES "ProPromotions" ("Id") ON DELETE RESTRICT
+);
+
+CREATE TABLE "ProVoucherCodes" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "PromotionId" uuid NOT NULL,
+    "Code" character varying(64) NOT NULL,
+    "MaxUsage" integer NOT NULL,
+    "UsedCount" integer NOT NULL,
+    "ReservedCount" integer NOT NULL,
+    "Status" character varying(16) NOT NULL,
+    "RowVersion" bytea,
+    CONSTRAINT "PK_ProVoucherCodes" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_ProVoucherCodes_Usage" CHECK ("UsedCount" >= 0 AND "ReservedCount" >= 0 AND "UsedCount" + "ReservedCount" <= "MaxUsage"),
+    CONSTRAINT "FK_ProVoucherCodes_ProPromotions_PromotionId" FOREIGN KEY ("PromotionId") REFERENCES "ProPromotions" ("Id") ON DELETE RESTRICT
+);
+
+CREATE TABLE "ProPromotionRedemptions" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "PromotionId" uuid NOT NULL,
+    "VoucherCodeId" uuid,
+    "OrderId" uuid,
+    "Status" integer NOT NULL,
+    "ExpiresAtUtc" timestamp with time zone,
+    "UsageSequence" integer NOT NULL,
+    "ReasonCode" character varying(32),
+    "CustomerId" uuid,
+    "AppliedAtUtc" timestamp with time zone,
+    "ReleasedAtUtc" timestamp with time zone,
+    "ReversedAtUtc" timestamp with time zone,
+    "IdempotencyKey" character varying(256) NOT NULL,
+    "DiscountAmount" numeric(18,4) NOT NULL,
+    "Currency" character(3) NOT NULL,
+    "BreakdownJson" jsonb NOT NULL,
+    "TreeVersion" integer NOT NULL,
+    "EvaluatedAtUtc" timestamp with time zone NOT NULL,
+    CONSTRAINT "PK_ProPromotionRedemptions" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_ProPromotionRedemptions_AppliedAt" CHECK ("Status" <> 1 OR "AppliedAtUtc" IS NOT NULL),
+    CONSTRAINT "CK_ProPromotionRedemptions_Currency" CHECK ("Currency" ~ '^[A-Z]{3}$'),
+    CONSTRAINT "CK_ProPromotionRedemptions_DiscountAmount" CHECK ("DiscountAmount" >= 0),
+    CONSTRAINT "CK_ProPromotionRedemptions_ReasonCode" CHECK ("Status" NOT IN (2, 3) OR "ReasonCode" IS NOT NULL),
+    CONSTRAINT "CK_ProPromotionRedemptions_ReleasedAt" CHECK ("Status" <> 2 OR "ReleasedAtUtc" IS NOT NULL),
+    CONSTRAINT "CK_ProPromotionRedemptions_ReservedExpires" CHECK ("Status" <> 0 OR "ExpiresAtUtc" IS NOT NULL),
+    CONSTRAINT "CK_ProPromotionRedemptions_ReversedAt" CHECK ("Status" <> 3 OR "ReversedAtUtc" IS NOT NULL),
+    CONSTRAINT "CK_ProPromotionRedemptions_UsageSequence" CHECK ("UsageSequence" >= 1),
+    CONSTRAINT "FK_ProPromotionRedemptions_ProPromotions_PromotionId" FOREIGN KEY ("PromotionId") REFERENCES "ProPromotions" ("Id") ON DELETE RESTRICT,
+    CONSTRAINT "FK_ProPromotionRedemptions_ProVoucherCodes_VoucherCodeId" FOREIGN KEY ("VoucherCodeId") REFERENCES "ProVoucherCodes" ("Id") ON DELETE RESTRICT
+);
+
+CREATE INDEX "IX_ProFlashSaleSlots_PromotionId" ON "ProFlashSaleSlots" ("PromotionId");
+
+CREATE INDEX "IX_ProFlashSaleSlots_TenantId_PromotionId" ON "ProFlashSaleSlots" ("TenantId", "PromotionId");
+
+CREATE UNIQUE INDEX "IX_ProPromotionConditions_MotGoc" ON "ProPromotionConditions" ("TenantId", "PromotionId") WHERE "ParentId" IS NULL;
+
+CREATE INDEX "IX_ProPromotionConditions_ParentId" ON "ProPromotionConditions" ("ParentId");
+
+CREATE INDEX "IX_ProPromotionConditions_PromotionId" ON "ProPromotionConditions" ("PromotionId");
+
+CREATE UNIQUE INDEX "IX_ProPromotionConditions_Tenant_Promotion_Parent_Sort" ON "ProPromotionConditions" ("TenantId", "PromotionId", "ParentId", "SortOrder");
+
+CREATE INDEX "IX_ProPromotionMappings_PromotionId" ON "ProPromotionMappings" ("PromotionId");
+
+CREATE INDEX "IX_ProPromotionMappings_TenantId_PromotionId" ON "ProPromotionMappings" ("TenantId", "PromotionId");
+
+CREATE INDEX "IX_ProPromotionRedemptions_PromotionId" ON "ProPromotionRedemptions" ("PromotionId");
+
+CREATE UNIQUE INDEX "IX_ProPromotionRedemptions_TenantId_IdempotencyKey" ON "ProPromotionRedemptions" ("TenantId", "IdempotencyKey");
+
+CREATE UNIQUE INDEX "IX_ProPromotionRedemptions_TenantId_OrderId_Voucher" ON "ProPromotionRedemptions" ("TenantId", "OrderId") WHERE "OrderId" IS NOT NULL AND "VoucherCodeId" IS NOT NULL;
+
+CREATE UNIQUE INDEX "IX_ProPromotionRedemptions_TenantId_PromotionId_OrderId_TuDong" ON "ProPromotionRedemptions" ("TenantId", "PromotionId", "OrderId") WHERE "OrderId" IS NOT NULL AND "VoucherCodeId" IS NULL;
+
+CREATE INDEX "IX_ProPromotionRedemptions_TenantId_Status_ExpiresAtUtc" ON "ProPromotionRedemptions" ("TenantId", "Status", "ExpiresAtUtc");
+
+CREATE INDEX "IX_ProPromotionRedemptions_VoucherCodeId" ON "ProPromotionRedemptions" ("VoucherCodeId");
+
+CREATE UNIQUE INDEX "IX_ProPromRedemptions_Tenant_Prom_Cust_Seq" ON "ProPromotionRedemptions" ("TenantId", "PromotionId", "CustomerId", "UsageSequence") WHERE "CustomerId" IS NOT NULL AND "Status" <> 2;
+
+CREATE UNIQUE INDEX "IX_ProPromRedemptions_Tenant_Prom_Order_Voucher" ON "ProPromotionRedemptions" ("TenantId", "PromotionId", "OrderId", "VoucherCodeId") WHERE "VoucherCodeId" IS NOT NULL AND "OrderId" IS NOT NULL;
+
+CREATE UNIQUE INDEX "IX_ProPromotions_TenantId_Code" ON "ProPromotions" ("TenantId", "Code");
+
+CREATE INDEX "IX_ProPromotions_TenantId_Status_StartsAtUtc_EndsAtUtc" ON "ProPromotions" ("TenantId", "Status", "StartsAtUtc", "EndsAtUtc");
+
+CREATE INDEX "IX_ProVoucherCodes_PromotionId" ON "ProVoucherCodes" ("PromotionId");
+
+CREATE UNIQUE INDEX "IX_ProVoucherCodes_TenantId_Code" ON "ProVoucherCodes" ("TenantId", "Code");
+
+DROP INDEX IF EXISTS "IX_ProPromotions_TenantId_Code";
+CREATE UNIQUE INDEX "IX_ProPromotions_TenantId_Code"
+    ON "ProPromotions" ("TenantId", "Code") NULLS NOT DISTINCT;
+
+DROP INDEX IF EXISTS "IX_ProPromotionConditions_Tenant_Promotion_Parent_Sort";
+CREATE UNIQUE INDEX "IX_ProPromotionConditions_Tenant_Promotion_Parent_Sort"
+    ON "ProPromotionConditions" ("TenantId", "PromotionId", "ParentId", "SortOrder") NULLS NOT DISTINCT;
+
+DROP INDEX IF EXISTS "IX_ProPromotionConditions_MotGoc";
+CREATE UNIQUE INDEX "IX_ProPromotionConditions_MotGoc"
+    ON "ProPromotionConditions" ("TenantId", "PromotionId")
+    NULLS NOT DISTINCT
+    WHERE "ParentId" IS NULL;
+
+DROP INDEX IF EXISTS "IX_ProVoucherCodes_TenantId_Code";
+CREATE UNIQUE INDEX "IX_ProVoucherCodes_TenantId_Code"
+    ON "ProVoucherCodes" ("TenantId", "Code") NULLS NOT DISTINCT;
+
+DROP INDEX IF EXISTS "IX_ProPromotionRedemptions_TenantId_IdempotencyKey";
+CREATE UNIQUE INDEX "IX_ProPromotionRedemptions_TenantId_IdempotencyKey"
+    ON "ProPromotionRedemptions" ("TenantId", "IdempotencyKey") NULLS NOT DISTINCT;
+
+DROP INDEX IF EXISTS "IX_ProPromRedemptions_Tenant_Prom_Order_Voucher";
+CREATE UNIQUE INDEX "IX_ProPromRedemptions_Tenant_Prom_Order_Voucher"
+    ON "ProPromotionRedemptions" ("TenantId", "PromotionId", "OrderId", "VoucherCodeId")
+    NULLS NOT DISTINCT
+    WHERE "VoucherCodeId" IS NOT NULL AND "OrderId" IS NOT NULL;
+
+DROP INDEX IF EXISTS "IX_ProPromRedemptions_Tenant_Prom_Cust_Seq";
+CREATE UNIQUE INDEX "IX_ProPromRedemptions_Tenant_Prom_Cust_Seq"
+    ON "ProPromotionRedemptions" ("TenantId", "PromotionId", "CustomerId", "UsageSequence")
+    NULLS NOT DISTINCT
+    WHERE "CustomerId" IS NOT NULL AND "Status" <> 2;
+
+DROP INDEX IF EXISTS "IX_ProPromotionRedemptions_TenantId_OrderId_Voucher";
+CREATE UNIQUE INDEX "IX_ProPromotionRedemptions_TenantId_OrderId_Voucher"
+    ON "ProPromotionRedemptions" ("TenantId", "OrderId")
+    NULLS NOT DISTINCT
+    WHERE "OrderId" IS NOT NULL AND "VoucherCodeId" IS NOT NULL;
+
+DROP INDEX IF EXISTS "IX_ProPromotionRedemptions_TenantId_PromotionId_OrderId_TuDong";
+CREATE UNIQUE INDEX "IX_ProPromotionRedemptions_TenantId_PromotionId_OrderId_TuDong"
+    ON "ProPromotionRedemptions" ("TenantId", "PromotionId", "OrderId")
+    NULLS NOT DISTINCT
+    WHERE "OrderId" IS NOT NULL AND "VoucherCodeId" IS NULL;
+
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261126224627_Add_Promotion_Module', '10.0.11');
+
+COMMIT;
+
+START TRANSACTION;
+ALTER TABLE "ProVoucherCodes" ADD CONSTRAINT "CK_ProVoucherCodes_Status" CHECK ("Status" IN ('Generated','Issued','Revoked'));
+
+ALTER TABLE "ProPromotionRedemptions" ADD CONSTRAINT "CK_ProPromotionRedemptions_Status" CHECK ("Status" BETWEEN 0 AND 3);
+
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261127153549_Add_Voucher_Status_Check', '10.0.11');
+
+COMMIT;
+
+START TRANSACTION;
+ALTER TABLE "PrcCostPrices" ADD "ComputedAtUtc" timestamp with time zone;
+
+ALTER TABLE "PrcCostPrices" ADD "IdempotencyKey" character varying(128);
+
+ALTER TABLE "PrcCostPrices" ADD "NguonTinh" integer;
+
+ALTER TABLE "PrcCostPrices" ADD "RunId" uuid;
+
+CREATE TABLE "PrcCostEngineRuns" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "RunKey" character varying(128) NOT NULL,
+    "FromDate" date NOT NULL,
+    "ToDate" date NOT NULL,
+    "Trigger" character varying(64) NOT NULL,
+    "TrangThai" integer NOT NULL,
+    "Attempt" integer NOT NULL,
+    "StartedAtUtc" timestamp with time zone NOT NULL,
+    "FinishedAtUtc" timestamp with time zone,
+    "RowsUpserted" integer NOT NULL,
+    "RowsSkippedApproved" integer NOT NULL,
+    "RowsFlaggedMissing" integer NOT NULL,
+    "ErrorMessage" character varying(2048),
+    "ExtraProperties" text NOT NULL,
+    "ConcurrencyStamp" character varying(40) NOT NULL,
+    "CreationTime" timestamp with time zone NOT NULL,
+    "CreatorId" uuid,
+    "LastModificationTime" timestamp with time zone,
+    "LastModifierId" uuid,
+    "IsDeleted" boolean NOT NULL DEFAULT FALSE,
+    "DeleterId" uuid,
+    "DeletionTime" timestamp with time zone,
+    CONSTRAINT "PK_PrcCostEngineRuns" PRIMARY KEY ("Id")
+);
+
+CREATE UNIQUE INDEX "IX_PrcCostPrices_TenantId_IdempotencyKey" ON "PrcCostPrices" ("TenantId", "IdempotencyKey") WHERE "IdempotencyKey" IS NOT NULL;
+
+CREATE UNIQUE INDEX "IX_PrcCostEngineRuns_TenantId_RunKey" ON "PrcCostEngineRuns" ("TenantId", "RunKey");
+
+CREATE INDEX "IX_PrcCostEngineRuns_TenantId_StartedAtUtc" ON "PrcCostEngineRuns" ("TenantId", "StartedAtUtc");
+
+DROP INDEX IF EXISTS "IX_PrcCostEngineRuns_TenantId_RunKey";
+CREATE UNIQUE INDEX "IX_PrcCostEngineRuns_TenantId_RunKey"
+    ON "PrcCostEngineRuns" ("TenantId", "RunKey") NULLS NOT DISTINCT;
+
+DROP INDEX IF EXISTS "IX_PrcCostPrices_TenantId_IdempotencyKey";
+CREATE UNIQUE INDEX "IX_PrcCostPrices_TenantId_IdempotencyKey"
+    ON "PrcCostPrices" ("TenantId", "IdempotencyKey")
+    NULLS NOT DISTINCT
+    WHERE "IdempotencyKey" IS NOT NULL;
+
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261128052137_Added_Pricing_CostEngine', '10.0.11');
+
+COMMIT;
+

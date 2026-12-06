@@ -1,0 +1,50 @@
+/* Switch primitive — 36x20 track, tokens only (BR-02/BR-06). */
+
+.ui-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  width: 36px;
+  height: 20px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--border-strong);
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-standard);
+}
+
+.ui-switch:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+.ui-switch[data-state="checked"] {
+  background: var(--action-primary);
+}
+
+.ui-switch__thumb {
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  transform: translateX(2px);
+  transition: transform var(--motion-fast) var(--ease-standard);
+}
+
+.ui-switch[data-state="checked"] .ui-switch__thumb {
+  transform: translateX(18px);
+}
+
+.ui-switch:disabled {
+  cursor: not-allowed;
+  background: var(--surface-alt);
+}
+
+.ui-switch:disabled .ui-switch__thumb {
+  background: var(--text-disabled);
+}

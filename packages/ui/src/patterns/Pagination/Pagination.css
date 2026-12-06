@@ -1,0 +1,51 @@
+/* Pagination — controlled page bar (BR-10). Tokens only (D2). */
+
+.ui-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-h);
+  font-family: var(--font);
+  font-size: var(--font-size-xs);
+  color: var(--text-muted-strong);
+}
+
+.ui-pagination__summary {
+  margin: 0;
+  color: var(--text-muted-strong);
+  font-variant-numeric: var(--font-variant-numeric);
+}
+
+.ui-pagination__controls {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.ui-pagination__page {
+  margin: 0;
+  color: var(--text-muted-strong);
+}
+
+.ui-pagination__size {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.ui-pagination__size-label {
+  font-size: var(--font-size-sm);
+  color: var(--text-muted-strong);
+  white-space: nowrap;
+}
+
+.ui-pagination__select {
+  width: auto;
+  min-width: 64px;
+}
+
+.ui-pagination[data-disabled] {
+  color: var(--text-disabled);
+}

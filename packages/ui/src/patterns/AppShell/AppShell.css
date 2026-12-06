@@ -1,0 +1,98 @@
+/* AppShell — full-width topbar, sidebar below it, main beside it (07 §3.1). */
+
+.ui-app-shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--surface-app);
+  color: var(--text);
+  font-family: var(--font);
+}
+
+.ui-app-shell__topbar {
+  flex: none;
+  width: 100%;
+}
+
+.ui-app-shell__body {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: stretch;
+  min-height: 0;
+}
+
+.ui-app-shell__sidebar {
+  min-width: 0;
+  background: var(--surface-sidebar);
+  color: var(--sidebar-text);
+}
+
+.ui-app-shell__main {
+  min-width: 0;
+  padding: var(--space-5);
+}
+
+/*
+ * Opt-in `fillViewport` (UI-50, BR-11): clamp the shell to one viewport so a
+ * long sidebar cannot stretch the page. The root rules above stay untouched;
+ * only routes that pass the prop (the POS terminal) see these declarations.
+ */
+.ui-app-shell--fill {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ui-app-shell--fill .ui-app-shell__body {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ui-app-shell--fill .ui-app-shell__main {
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Focus is moved here by the skip link; the landmark must not paint a ring. */
+.ui-app-shell__main:focus,
+.ui-app-shell__main:focus-visible {
+  outline: none;
+}
+
+/*
+ * Skip link: out of flow while hidden (zero layout shift), revealed at the
+ * top-left on keyboard focus (07 §3.8, BR-10).
+ */
+.ui-app-shell__skip-link {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: var(--z-toast);
+  display: inline-block;
+  padding: var(--space-2) var(--space-3);
+  box-sizing: border-box;
+  font-family: var(--font);
+  font-size: var(--font-size-base);
+  font-weight: var(--fw-medium);
+  line-height: var(--leading-tight);
+  color: var(--action-primary-fg);
+  text-decoration: none;
+  background: var(--action-primary);
+  border-radius: var(--radius-sm);
+  transform: translateY(-150%);
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+
+.ui-app-shell__skip-link:focus-visible {
+  transform: translateY(0);
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-app-shell__skip-link {
+    transition: none;
+  }
+}

@@ -2228,6 +2228,258 @@ namespace eCommerce.Migrations
                         });
                 });
 
+            modelBuilder.Entity("eCommerce.Address.Carrier.CarrierAddressSyncRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CarrierCode")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("ConcurrencyStamp");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("CreationTime");
+
+                    b.Property<Guid?>("CreatorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("CreatorId");
+
+                    b.Property<string>("ErrorCode")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("ErrorType")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("ExtraProperties")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("ExtraProperties");
+
+                    b.Property<DateTime>("FinishedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.PrimitiveCollection<string[]>("MauCanNguoiAnhXa")
+                        .HasColumnType("text[]");
+
+                    b.Property<int>("Outcome")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SoCanNguoiAnhXa")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SoCapNhatTen")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SoDanhDauNghiNgo")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SoMaNhan")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Source")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<string>("SourceHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime>("StartedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("TenantId");
+
+                    b.Property<string>("TriggeredBy")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "CarrierCode", "StartedAtUtc")
+                        .HasDatabaseName("IX_AddrCarrierSyncRuns_Tenant_Carrier_StartedAt");
+
+                    b.HasIndex("TenantId", "CarrierCode", "Outcome", "FinishedAtUtc")
+                        .HasDatabaseName("IX_AddrCarrierSyncRuns_Tenant_Carrier_Outcome_FinishedAt");
+
+                    b.ToTable("AddrCarrierSyncRuns", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_AddrCarrierSyncRuns_Outcome", "\"Outcome\" in (0, 1, 2)");
+                        });
+                });
+
+            modelBuilder.Entity("eCommerce.Address.Carrier.CarrierAddressSyncRunUnmappedCode", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CarrierAddressCode")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("CarrierAddressName")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("CarrierCode")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("CarrierLevel")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("ConcurrencyStamp");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("CreationTime");
+
+                    b.Property<Guid?>("CreatorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("CreatorId");
+
+                    b.Property<string>("ExtraProperties")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("ExtraProperties");
+
+                    b.Property<Guid>("SyncRunId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("TenantId");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SyncRunId", "CarrierLevel", "CarrierAddressCode")
+                        .HasDatabaseName("IX_AddrCarrierSyncRunUnmappedCodes_Sync_Level_Code");
+
+                    b.HasIndex("TenantId", "SyncRunId", "CarrierAddressCode")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AddrCarrierSyncRunUnmappedCodes_Tenant_SyncRun_Code");
+
+                    b.ToTable("AddrCarrierSyncRunUnmappedCodes", (string)null);
+                });
+
+            modelBuilder.Entity("eCommerce.Address.CatalogSyncRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("ConcurrencyStamp");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("CreationTime");
+
+                    b.Property<Guid?>("CreatorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("CreatorId");
+
+                    b.Property<string>("ErrorCode")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("ErrorType")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("ExtraProperties")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("ExtraProperties");
+
+                    b.Property<DateTime>("ImportedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ImportedBy")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<int>("Outcome")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SchemaVersion")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SoDoiTen")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SoDong")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SoMoLai")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SoThemMoi")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("SourceHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("SourceName")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<DateTime>("StartedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("TenantId");
+
+                    b.Property<int>("Trigger")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "SchemaVersion", "ImportedAtUtc")
+                        .HasDatabaseName("IX_AddrCatalogSyncRuns_TenantId_SchemaVersion_ImportedAtUtc");
+
+                    b.HasIndex("TenantId", "SchemaVersion", "Outcome", "ImportedAtUtc")
+                        .HasDatabaseName("IX_AddrCatalogSyncRuns_TenantId_SchemaVersion_Outcome_ImportedAtUtc");
+
+                    b.ToTable("AddrCatalogSyncRuns", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_AddrCatalogSyncRuns_Outcome", "\"Outcome\" in (0, 1, 2)");
+
+                            t.HasCheckConstraint("CK_AddrCatalogSyncRuns_SchemaVersion", "\"SchemaVersion\" in (1, 2)");
+
+                            t.HasCheckConstraint("CK_AddrCatalogSyncRuns_SourceHashHex", "\"SourceHash\" IS NULL OR \"SourceHash\" ~ '^[0-9a-f]{64}$'");
+                        });
+                });
+
             modelBuilder.Entity("eCommerce.Catalog.Brand", b =>
                 {
                     b.Property<Guid>("Id")
@@ -6347,6 +6599,562 @@ namespace eCommerce.Migrations
                         });
                 });
 
+            modelBuilder.Entity("eCommerce.Notification.NotificationBatch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ApprovedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ApprovedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("ConcurrencyStamp");
+
+                    b.Property<string>("CorrelationId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("CreationTime");
+
+                    b.Property<Guid?>("CreatorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("CreatorId");
+
+                    b.Property<Guid?>("DeleterId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("DeleterId");
+
+                    b.Property<DateTime?>("DeletionTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("DeletionTime");
+
+                    b.Property<string>("ExtraProperties")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("ExtraProperties");
+
+                    b.Property<string>("IdempotencyKey")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("IsDeleted");
+
+                    b.Property<DateTime?>("LastModificationTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("LastModificationTime");
+
+                    b.Property<Guid?>("LastModifierId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("LastModifierId");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TemplateId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TemplateVersionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("TenantId");
+
+                    b.Property<int>("TotalItems")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TemplateId");
+
+                    b.HasIndex("TemplateVersionId");
+
+                    b.HasIndex("TenantId", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("IX_NotificationBatches_Tenant_Code");
+
+                    b.HasIndex("TenantId", "IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("IX_NotificationBatches_Tenant_IdempotencyKey");
+
+                    b.HasIndex("TenantId", "Status", "CreationTime")
+                        .HasDatabaseName("IX_NotificationBatches_Tenant_Status_CreationTime");
+
+                    b.ToTable("NotificationBatches", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_NotificationBatches_CoNguoiDuyet", "\"ApprovedAtUtc\" IS NULL OR \"ApprovedByUserId\" IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_NotificationBatches_Status", "\"Status\" in (0, 1, 2, 3)");
+
+                            t.HasCheckConstraint("CK_NotificationBatches_TotalItems", "\"TotalItems\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("eCommerce.Notification.NotificationQueueEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ActorUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CorrelationId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("CreationTime");
+
+                    b.Property<Guid?>("CreatorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("CreatorId");
+
+                    b.Property<string>("ErrorCode")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<int>("EventType")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("FromStatus")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("QueueItemId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ReasonMasked")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("TenantId");
+
+                    b.Property<int?>("ToStatus")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("QueueItemId");
+
+                    b.HasIndex("TenantId", "EventType", "OccurredAtUtc")
+                        .HasDatabaseName("IX_NotificationQueueEvents_Tenant_Type_Time");
+
+                    b.HasIndex("TenantId", "QueueItemId", "OccurredAtUtc")
+                        .HasDatabaseName("IX_NotificationQueueEvents_Tenant_Item_Time");
+
+                    b.ToTable("NotificationQueueEvents", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_NotificationQueueEvents_EventType", "\"EventType\" in (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)");
+
+                            t.HasCheckConstraint("CK_NotificationQueueEvents_FromStatus", "(\"EventType\" = 0 AND \"FromStatus\" IS NULL) OR (\"EventType\" <> 0 AND \"FromStatus\" IS NOT NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("eCommerce.Notification.NotificationQueueItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("BatchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("ChannelKind")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("CoalesceBucketStartUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("ConcurrencyStamp");
+
+                    b.Property<string>("ContentFingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .IsFixedLength();
+
+                    b.Property<string>("CorrelationId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("CreationTime");
+
+                    b.Property<Guid?>("CreatorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("CreatorId");
+
+                    b.Property<Guid?>("DeleterId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("DeleterId");
+
+                    b.Property<DateTime?>("DeletionTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("DeletionTime");
+
+                    b.Property<DateTime?>("DispatchLeaseExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DispatchedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ExtraProperties")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("ExtraProperties");
+
+                    b.Property<string>("IdempotencyKey")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("IsDeleted");
+
+                    b.Property<string>("LastErrorCode")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime?>("LastModificationTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("LastModificationTime");
+
+                    b.Property<Guid?>("LastModifierId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("LastModifierId");
+
+                    b.Property<string>("LastReasonMasked")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<int>("Priority")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("RecipientEncrypted")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("RecipientHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .IsFixedLength();
+
+                    b.Property<string>("RenderedBodyMasked")
+                        .HasColumnType("text");
+
+                    b.Property<string>("RenderedSubject")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<Guid?>("RootItemId")
+                        .HasColumnType("uuid");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<DateTime>("ScheduledAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("SourceAggregateId")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("SourceEventType")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TemplateId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TemplateVersionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("TenantId");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BatchId");
+
+                    b.HasIndex("TemplateId");
+
+                    b.HasIndex("TemplateVersionId");
+
+                    b.HasIndex("TenantId", "BatchId")
+                        .HasDatabaseName("IX_NotificationQueueItems_Tenant_Batch");
+
+                    b.HasIndex("TenantId", "IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("IX_NotificationQueueItems_Tenant_IdempotencyKey");
+
+                    b.HasIndex("TenantId", "SourceEventType", "SourceAggregateId")
+                        .HasDatabaseName("IX_NotificationQueueItems_Tenant_Source");
+
+                    b.HasIndex("TenantId", "Status", "DispatchLeaseExpiresAtUtc")
+                        .HasDatabaseName("IX_NotificationQueueItems_Tenant_Status_Lease");
+
+                    b.HasIndex("TenantId", "Status", "ScheduledAtUtc")
+                        .HasDatabaseName("IX_NotificationQueueItems_Tenant_Status_Scheduled")
+                        .HasFilter("\"Status\" IN (0, 1, 2)");
+
+                    b.HasIndex("TenantId", "RecipientHash", "ChannelKind", "ContentFingerprint", "CoalesceBucketStartUtc")
+                        .IsUnique()
+                        .HasDatabaseName("IX_NotificationQueueItems_Tenant_Recipient_Fingerprint_Bucket")
+                        .HasFilter("\"CoalesceBucketStartUtc\" IS NOT NULL");
+
+                    b.ToTable("NotificationQueueItems", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_NotificationQueueItems_AttemptCount", "\"AttemptCount\" >= 0");
+
+                            t.HasCheckConstraint("CK_NotificationQueueItems_ChannelKind", "\"ChannelKind\" in (0, 1, 2)");
+
+                            t.HasCheckConstraint("CK_NotificationQueueItems_HanSauLich", "\"ExpiresAtUtc\" IS NULL OR \"ExpiresAtUtc\" > \"ScheduledAtUtc\"");
+
+                            t.HasCheckConstraint("CK_NotificationQueueItems_Priority", "\"Priority\" in (0, 1, 2, 3)");
+
+                            t.HasCheckConstraint("CK_NotificationQueueItems_Status", "\"Status\" in (0, 1, 2, 3, 4, 5, 6, 7)");
+                        });
+                });
+
+            modelBuilder.Entity("eCommerce.Notification.NotificationTemplate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("ChannelKind")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CoalesceWindowSeconds")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("ConcurrencyStamp");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("CreationTime");
+
+                    b.Property<Guid?>("CreatorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("CreatorId");
+
+                    b.Property<Guid?>("CurrentPublishedVersionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("DefaultExpiresAfterSeconds")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("DeleterId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("DeleterId");
+
+                    b.Property<DateTime?>("DeletionTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("DeletionTime");
+
+                    b.Property<string>("ExtraProperties")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("ExtraProperties");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("IsDeleted");
+
+                    b.Property<bool>("IsSystem")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("LastModificationTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("LastModificationTime");
+
+                    b.Property<Guid?>("LastModifierId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("LastModifierId");
+
+                    b.Property<string>("Locale")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<int>("Purpose")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("TenantId");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Status", "ChannelKind")
+                        .HasDatabaseName("IX_NotificationTemplates_Tenant_Status_Channel");
+
+                    b.HasIndex("TenantId", "Code", "ChannelKind", "Locale")
+                        .IsUnique()
+                        .HasDatabaseName("IX_NotificationTemplates_Tenant_Code_Channel_Locale");
+
+                    b.ToTable("NotificationTemplates", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_NotificationTemplates_ChannelKind", "\"ChannelKind\" in (0, 1, 2)");
+
+                            t.HasCheckConstraint("CK_NotificationTemplates_ChiMarketingKhuTrung", "\"Purpose\" = 1 OR \"CoalesceWindowSeconds\" = 0");
+
+                            t.HasCheckConstraint("CK_NotificationTemplates_CoalesceWindow", "\"CoalesceWindowSeconds\" >= 0");
+
+                            t.HasCheckConstraint("CK_NotificationTemplates_Purpose", "\"Purpose\" in (0, 1, 2)");
+                        });
+                });
+
+            modelBuilder.Entity("eCommerce.Notification.NotificationTemplateVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("BodyFormat")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("BodyText")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ContentHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .IsFixedLength();
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("CreationTime");
+
+                    b.Property<Guid?>("CreatorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("CreatorId");
+
+                    b.Property<string>("PlaceholdersJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("Placeholders");
+
+                    b.Property<DateTime>("PublishedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("PublishedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<string>("Subject")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<Guid>("TemplateId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("TenantId");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TemplateId", "Version")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("IX_NotificationTemplateVersions_Template_Version");
+
+                    b.HasIndex("TenantId", "TemplateId", "ContentHash")
+                        .IsUnique()
+                        .HasDatabaseName("IX_NotificationTemplateVersions_Tenant_Template_Hash");
+
+                    b.HasIndex("TenantId", "TemplateId", "Version")
+                        .IsUnique()
+                        .HasDatabaseName("IX_NotificationTemplateVersions_Tenant_Template_Version");
+
+                    b.ToTable("NotificationTemplateVersions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_NotificationTemplateVersions_BodyFormat", "\"BodyFormat\" in (0, 1)");
+
+                            t.HasCheckConstraint("CK_NotificationTemplateVersions_Version", "\"Version\" >= 1");
+                        });
+                });
+
             modelBuilder.Entity("eCommerce.Orders.MarketplaceEventLog", b =>
                 {
                     b.Property<Guid>("Id")
@@ -8336,6 +9144,110 @@ namespace eCommerce.Migrations
                     b.ToTable("PrcChannelPrices", (string)null);
                 });
 
+            modelBuilder.Entity("eCommerce.Pricing.CostEngineRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Attempt")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("ConcurrencyStamp");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("CreationTime");
+
+                    b.Property<Guid?>("CreatorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("CreatorId");
+
+                    b.Property<Guid?>("DeleterId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("DeleterId");
+
+                    b.Property<DateTime?>("DeletionTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("DeletionTime");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
+                    b.Property<string>("ExtraProperties")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("ExtraProperties");
+
+                    b.Property<DateTime?>("FinishedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("FromDate")
+                        .HasColumnType("date");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("IsDeleted");
+
+                    b.Property<DateTime?>("LastModificationTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("LastModificationTime");
+
+                    b.Property<Guid?>("LastModifierId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("LastModifierId");
+
+                    b.Property<int>("RowsFlaggedMissing")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("RowsSkippedApproved")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("RowsUpserted")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("RunKey")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<DateTime>("StartedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("TenantId");
+
+                    b.Property<DateOnly>("ToDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("TrangThai")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Trigger")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "RunKey")
+                        .IsUnique()
+                        .HasDatabaseName("IX_PrcCostEngineRuns_TenantId_RunKey");
+
+                    b.HasIndex("TenantId", "StartedAtUtc")
+                        .HasDatabaseName("IX_PrcCostEngineRuns_TenantId_StartedAtUtc");
+
+                    b.ToTable("PrcCostEngineRuns", (string)null);
+                });
+
             modelBuilder.Entity("eCommerce.Pricing.CostPrice", b =>
                 {
                     b.Property<Guid>("Id")
@@ -8350,6 +9262,9 @@ namespace eCommerce.Migrations
 
                     b.Property<Guid?>("ApprovedBy")
                         .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ComputedAtUtc")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
@@ -8390,6 +9305,10 @@ namespace eCommerce.Migrations
                         .HasColumnType("text")
                         .HasColumnName("ExtraProperties");
 
+                    b.Property<string>("IdempotencyKey")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
                     b.Property<bool>("IsDeleted")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
@@ -8404,6 +9323,12 @@ namespace eCommerce.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("LastModifierId");
 
+                    b.Property<int?>("NguonTinh")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("RunId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Sku")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -8414,6 +9339,11 @@ namespace eCommerce.Migrations
                         .HasColumnName("TenantId");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("IX_PrcCostPrices_TenantId_IdempotencyKey")
+                        .HasFilter("\"IdempotencyKey\" IS NOT NULL");
 
                     b.HasIndex("TenantId", "Sku", "EffectiveFrom")
                         .IsUnique()
@@ -8906,6 +9836,516 @@ namespace eCommerce.Migrations
                     b.ToTable("PrcTierPriceSets", (string)null);
                 });
 
+            modelBuilder.Entity("eCommerce.Promotions.FlashSaleSlot", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character(3)")
+                        .IsFixedLength();
+
+                    b.Property<Guid>("PromotionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("QuantityLimit")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)");
+
+                    b.Property<decimal>("SalePrice")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<string>("Sku")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<decimal>("SoldCount")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("TenantId");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PromotionId");
+
+                    b.HasIndex("TenantId", "PromotionId")
+                        .HasDatabaseName("IX_ProFlashSaleSlots_TenantId_PromotionId");
+
+                    b.ToTable("ProFlashSaleSlots", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ProFlashSaleSlots_Slot", "\"SalePrice\" >= 0 AND \"SoldCount\" >= 0 AND \"SoldCount\" <= \"QuantityLimit\"");
+                        });
+                });
+
+            modelBuilder.Entity("eCommerce.Promotions.Promotion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ChannelScope")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("ConcurrencyStamp");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("CreationTime");
+
+                    b.Property<Guid?>("CreatorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("CreatorId");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character(3)")
+                        .IsFixedLength();
+
+                    b.Property<Guid?>("DeleterId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("DeleterId");
+
+                    b.Property<DateTime?>("DeletionTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("DeletionTime");
+
+                    b.Property<string>("DiscountKind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<decimal>("DiscountValue")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<DateTime?>("EndsAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ExtraProperties")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("ExtraProperties");
+
+                    b.Property<bool>("IsCumulative")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("IsDeleted");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTime?>("LastModificationTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("LastModificationTime");
+
+                    b.Property<Guid?>("LastModifierId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("LastModifierId");
+
+                    b.Property<decimal?>("MaxDiscountAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<int?>("MaxUsagePerCustomer")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("MaxUsageTotal")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("MinOrderAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<int>("Priority")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ReservedCount")
+                        .HasColumnType("integer");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("bytea");
+
+                    b.Property<DateTime>("StartsAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("TenantId");
+
+                    b.Property<int>("TreeVersion")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("UsedCount")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("IX_ProPromotions_TenantId_Code");
+
+                    b.HasIndex("TenantId", "Status", "StartsAtUtc", "EndsAtUtc")
+                        .HasDatabaseName("IX_ProPromotions_TenantId_Status_StartsAtUtc_EndsAtUtc");
+
+                    b.ToTable("ProPromotions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ProPromotions_Currency", "\"Currency\" ~ '^[A-Z]{3}$'");
+
+                            t.HasCheckConstraint("CK_ProPromotions_DiscountKind_NotFreeShipping", "\"DiscountKind\" <> 'FreeShipping'");
+
+                            t.HasCheckConstraint("CK_ProPromotions_DiscountValue", "\"DiscountValue\" >= 0");
+
+                            t.HasCheckConstraint("CK_ProPromotions_Kind_NotFlashSale", "\"Kind\" <> 'FlashSale'");
+
+                            t.HasCheckConstraint("CK_ProPromotions_Percentage", "\"DiscountKind\" <> 'Percentage' OR (\"DiscountValue\" <= 100 AND \"MaxDiscountAmount\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_ProPromotions_Usage", "\"UsedCount\" >= 0 AND \"ReservedCount\" >= 0 AND (\"MaxUsageTotal\" IS NULL OR \"UsedCount\" + \"ReservedCount\" <= \"MaxUsageTotal\")");
+
+                            t.HasCheckConstraint("CK_ProPromotions_Window", "\"EndsAtUtc\" IS NULL OR \"EndsAtUtc\" > \"StartsAtUtc\"");
+                        });
+                });
+
+            modelBuilder.Entity("eCommerce.Promotions.PromotionCondition", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ConfigJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<int>("Depth")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("InteractionType")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.Property<bool>("IsGroup")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid?>("ParentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PromotionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("RuleSystemName")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("TenantId");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ParentId");
+
+                    b.HasIndex("PromotionId");
+
+                    b.HasIndex("TenantId", "PromotionId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_ProPromotionConditions_MotGoc")
+                        .HasFilter("\"ParentId\" IS NULL");
+
+                    b.HasIndex("TenantId", "PromotionId", "ParentId", "SortOrder")
+                        .IsUnique()
+                        .HasDatabaseName("IX_ProPromotionConditions_Tenant_Promotion_Parent_Sort");
+
+                    b.ToTable("ProPromotionConditions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ProPromotionConditions_Depth", "\"Depth\" BETWEEN 1 AND 8");
+
+                            t.HasCheckConstraint("CK_ProPromotionConditions_InteractionType", "NOT \"IsGroup\" OR \"InteractionType\" IN ('And','Or')");
+
+                            t.HasCheckConstraint("CK_ProPromotionConditions_NodeLai", "(\"IsGroup\" AND \"InteractionType\" IS NOT NULL AND \"RuleSystemName\" IS NULL) OR (NOT \"IsGroup\" AND \"InteractionType\" IS NULL AND \"RuleSystemName\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_ProPromotionConditions_ParentKhacId", "\"ParentId\" IS NULL OR \"ParentId\" <> \"Id\"");
+
+                            t.HasCheckConstraint("CK_ProPromotionConditions_SortOrder", "\"SortOrder\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("eCommerce.Promotions.PromotionMapping", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Mode")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid>("PromotionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TargetId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("TargetType")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("TenantId");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PromotionId");
+
+                    b.HasIndex("TenantId", "PromotionId")
+                        .HasDatabaseName("IX_ProPromotionMappings_TenantId_PromotionId");
+
+                    b.ToTable("ProPromotionMappings", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ProPromotionMappings_TargetType", "\"TargetType\" NOT IN ('Sku','Category','Brand')");
+                        });
+                });
+
+            modelBuilder.Entity("eCommerce.Promotions.PromotionRedemption", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("AppliedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("BreakdownJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character(3)")
+                        .IsFixedLength();
+
+                    b.Property<Guid?>("CustomerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("DiscountAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<DateTime>("EvaluatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("IdempotencyKey")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<Guid?>("OrderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PromotionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ReasonCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTime?>("ReleasedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ReversedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("TenantId");
+
+                    b.Property<int>("TreeVersion")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("UsageSequence")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("VoucherCodeId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PromotionId");
+
+                    b.HasIndex("VoucherCodeId");
+
+                    b.HasIndex("TenantId", "IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("IX_ProPromotionRedemptions_TenantId_IdempotencyKey");
+
+                    b.HasIndex("TenantId", "OrderId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_ProPromotionRedemptions_TenantId_OrderId_Voucher")
+                        .HasFilter("\"OrderId\" IS NOT NULL AND \"VoucherCodeId\" IS NOT NULL");
+
+                    b.HasIndex("TenantId", "PromotionId", "OrderId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_ProPromotionRedemptions_TenantId_PromotionId_OrderId_TuDong")
+                        .HasFilter("\"OrderId\" IS NOT NULL AND \"VoucherCodeId\" IS NULL");
+
+                    b.HasIndex("TenantId", "Status", "ExpiresAtUtc")
+                        .HasDatabaseName("IX_ProPromotionRedemptions_TenantId_Status_ExpiresAtUtc");
+
+                    b.HasIndex("TenantId", "PromotionId", "CustomerId", "UsageSequence")
+                        .IsUnique()
+                        .HasDatabaseName("IX_ProPromRedemptions_Tenant_Prom_Cust_Seq")
+                        .HasFilter("\"CustomerId\" IS NOT NULL AND \"Status\" <> 2");
+
+                    b.HasIndex("TenantId", "PromotionId", "OrderId", "VoucherCodeId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_ProPromRedemptions_Tenant_Prom_Order_Voucher")
+                        .HasFilter("\"VoucherCodeId\" IS NOT NULL AND \"OrderId\" IS NOT NULL");
+
+                    b.ToTable("ProPromotionRedemptions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ProPromotionRedemptions_AppliedAt", "\"Status\" <> 1 OR \"AppliedAtUtc\" IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_ProPromotionRedemptions_Currency", "\"Currency\" ~ '^[A-Z]{3}$'");
+
+                            t.HasCheckConstraint("CK_ProPromotionRedemptions_DiscountAmount", "\"DiscountAmount\" >= 0");
+
+                            t.HasCheckConstraint("CK_ProPromotionRedemptions_ReasonCode", "\"Status\" NOT IN (2, 3) OR \"ReasonCode\" IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_ProPromotionRedemptions_ReleasedAt", "\"Status\" <> 2 OR \"ReleasedAtUtc\" IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_ProPromotionRedemptions_ReservedExpires", "\"Status\" <> 0 OR \"ExpiresAtUtc\" IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_ProPromotionRedemptions_ReversedAt", "\"Status\" <> 3 OR \"ReversedAtUtc\" IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_ProPromotionRedemptions_Status", "\"Status\" BETWEEN 0 AND 3");
+
+                            t.HasCheckConstraint("CK_ProPromotionRedemptions_UsageSequence", "\"UsageSequence\" >= 1");
+                        });
+                });
+
+            modelBuilder.Entity("eCommerce.Promotions.PromotionRuleCost", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("CostKind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<int>("DeclaredCostFactor")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("RequiresVerifiedCod")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("RetiredAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ProPromotionRuleCosts", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ProPromotionRuleCosts_DeclaredCostFactor", "\"DeclaredCostFactor\" >= 1");
+                        });
+                });
+
+            modelBuilder.Entity("eCommerce.Promotions.VoucherCode", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<int>("MaxUsage")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("PromotionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("ReservedCount")
+                        .HasColumnType("integer");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("TenantId");
+
+                    b.Property<int>("UsedCount")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PromotionId");
+
+                    b.HasIndex("TenantId", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("IX_ProVoucherCodes_TenantId_Code");
+
+                    b.ToTable("ProVoucherCodes", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ProVoucherCodes_Status", "\"Status\" IN ('Generated','Issued','Revoked')");
+
+                            t.HasCheckConstraint("CK_ProVoucherCodes_Usage", "\"UsedCount\" >= 0 AND \"ReservedCount\" >= 0 AND \"UsedCount\" + \"ReservedCount\" <= \"MaxUsage\"");
+                        });
+                });
+
             modelBuilder.Entity("eCommerce.Reconciliation.PaymentDiscrepancy", b =>
                 {
                     b.Property<Guid>("Id")
@@ -9276,6 +10716,262 @@ namespace eCommerce.Migrations
                         .HasDatabaseName("IX_RecPayRuns_TenantId_Status_Started");
 
                     b.ToTable("RecPaymentReconciliationRuns", (string)null);
+                });
+
+            modelBuilder.Entity("eCommerce.Reporting.RepConsistencyCheck", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("ActualValue")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<bool>("AutoCorrected")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("CreationTime");
+
+                    b.Property<Guid?>("CreatorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("CreatorId");
+
+                    b.Property<decimal?>("Delta")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<DateTime>("DetectedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DetectedByRunId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("ExpectedValue")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<DateOnly>("FactDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("FactKey")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<short>("MismatchKind")
+                        .HasColumnType("smallint");
+
+                    b.Property<short>("Projection")
+                        .HasColumnType("smallint");
+
+                    b.Property<DateTime?>("ResolvedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ResolvedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("TenantId");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "FactDate")
+                        .HasDatabaseName("IX_RepConsistencyChecks_TenantId_Ngay");
+
+                    b.HasIndex("TenantId", "ResolvedAtUtc")
+                        .HasDatabaseName("IX_RepConsistencyChecks_TenantId_ChuaXuLy");
+
+                    b.ToTable("RepConsistencyChecks", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RepConsistencyChecks_Delta_Khop", "(\"Delta\" IS NULL) = (\"ExpectedValue\" IS NULL OR \"ActualValue\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_RepConsistencyChecks_FactKey_KhongRong", "length(btrim(\"FactKey\")) > 0");
+
+                            t.HasCheckConstraint("CK_RepConsistencyChecks_MismatchKind_HopLe", "\"MismatchKind\" IN (0, 1, 2, 3, 4)");
+
+                            t.HasCheckConstraint("CK_RepConsistencyChecks_Projection_HopLe", "\"Projection\" IN (0, 1)");
+                        });
+                });
+
+            modelBuilder.Entity("eCommerce.Reporting.RepPeriodClose", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CloseReason")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<DateTime?>("ClosedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ClosedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("CreationTime");
+
+                    b.Property<Guid?>("CreatorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("CreatorId");
+
+                    b.Property<DateOnly>("FromDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("IdempotencyKey")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("ReopenReason")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<DateTime?>("ReopenedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ReopenedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("SnapshotHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .IsFixedLength();
+
+                    b.Property<short>("Status")
+                        .HasColumnType("smallint");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("TenantId");
+
+                    b.Property<DateOnly>("ToDate")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Status")
+                        .HasDatabaseName("IX_RepPeriodCloses_TenantId_TrangThai");
+
+                    b.ToTable("RepPeriodCloses", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RepPeriodCloses_CloseReason_ToiThieu", "length(btrim(\"CloseReason\")) >= 10");
+
+                            t.HasCheckConstraint("CK_RepPeriodCloses_DaChot_DuChungTu", "\"Status\" <> 2 OR (\"SnapshotHash\" IS NOT NULL AND \"ClosedBy\" IS NOT NULL AND \"ClosedAtUtc\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_RepPeriodCloses_Khoang_HopLe", "\"ToDate\" >= \"FromDate\"");
+
+                            t.HasCheckConstraint("CK_RepPeriodCloses_ReopenReason_ToiThieu", "\"ReopenReason\" IS NULL OR length(btrim(\"ReopenReason\")) >= 20");
+
+                            t.HasCheckConstraint("CK_RepPeriodCloses_Status_HopLe", "\"Status\" IN (0, 1, 2, 3)");
+                        });
+                });
+
+            modelBuilder.Entity("eCommerce.Reporting.RepRunLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("CheckpointDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("CorrelationId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("CreationTime");
+
+                    b.Property<Guid?>("CreatorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("CreatorId");
+
+                    b.Property<DateTime?>("FinishedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("FromDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("HostName")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("IdempotencyKey")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("JobName")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("LastErrorCode")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<short>("Projection")
+                        .HasColumnType("smallint");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<Guid?>("RequestedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("RowsWritten")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("StartedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<short>("Status")
+                        .HasColumnType("smallint");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("TenantId");
+
+                    b.Property<DateOnly>("ToDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("WindowsDone")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("WindowsTotal")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "CreationTime")
+                        .HasDatabaseName("IX_RepRunLogs_TenantId_ThoiDiem");
+
+                    b.ToTable("RepRunLogs", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RepRunLogs_Checkpoint_Khoang", "\"CheckpointDate\" IS NULL OR (\"CheckpointDate\" >= \"FromDate\" AND \"CheckpointDate\" <= \"ToDate\")");
+
+                            t.HasCheckConstraint("CK_RepRunLogs_JobName_HopLe", "\"JobName\" IN ('Rebuild', 'Reconcile', 'Aggregate')");
+
+                            t.HasCheckConstraint("CK_RepRunLogs_Khoang_HopLe", "\"ToDate\" >= \"FromDate\"");
+
+                            t.HasCheckConstraint("CK_RepRunLogs_Projection_HopLe", "\"Projection\" IN (0, 1)");
+
+                            t.HasCheckConstraint("CK_RepRunLogs_Reason_ToiThieu", "length(btrim(\"Reason\")) >= 10");
+
+                            t.HasCheckConstraint("CK_RepRunLogs_RowsWritten_KhongAm", "\"RowsWritten\" >= 0");
+
+                            t.HasCheckConstraint("CK_RepRunLogs_Status_HopLe", "\"Status\" IN (0, 1, 2, 3, 4, 5)");
+
+                            t.HasCheckConstraint("CK_RepRunLogs_Windows_KhongAm", "\"WindowsTotal\" >= 0 AND \"WindowsDone\" >= 0 AND \"WindowsDone\" <= \"WindowsTotal\"");
+                        });
                 });
 
             modelBuilder.Entity("eCommerce.Reporting.RptAggDailySales", b =>
@@ -10340,6 +12036,15 @@ namespace eCommerce.Migrations
                         .HasForeignKey("AuthorizationId");
                 });
 
+            modelBuilder.Entity("eCommerce.Address.Carrier.CarrierAddressSyncRunUnmappedCode", b =>
+                {
+                    b.HasOne("eCommerce.Address.Carrier.CarrierAddressSyncRun", null)
+                        .WithMany()
+                        .HasForeignKey("SyncRunId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("eCommerce.Catalog.CatalogAttributeValue", b =>
                 {
                     b.HasOne("eCommerce.Catalog.CatalogAttribute", null)
@@ -10552,6 +12257,59 @@ namespace eCommerce.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("eCommerce.Notification.NotificationBatch", b =>
+                {
+                    b.HasOne("eCommerce.Notification.NotificationTemplate", null)
+                        .WithMany()
+                        .HasForeignKey("TemplateId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("eCommerce.Notification.NotificationTemplateVersion", null)
+                        .WithMany()
+                        .HasForeignKey("TemplateVersionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("eCommerce.Notification.NotificationQueueEvent", b =>
+                {
+                    b.HasOne("eCommerce.Notification.NotificationQueueItem", null)
+                        .WithMany()
+                        .HasForeignKey("QueueItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("eCommerce.Notification.NotificationQueueItem", b =>
+                {
+                    b.HasOne("eCommerce.Notification.NotificationBatch", null)
+                        .WithMany()
+                        .HasForeignKey("BatchId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("eCommerce.Notification.NotificationTemplate", null)
+                        .WithMany()
+                        .HasForeignKey("TemplateId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("eCommerce.Notification.NotificationTemplateVersion", null)
+                        .WithMany()
+                        .HasForeignKey("TemplateVersionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("eCommerce.Notification.NotificationTemplateVersion", b =>
+                {
+                    b.HasOne("eCommerce.Notification.NotificationTemplate", null)
+                        .WithMany()
+                        .HasForeignKey("TemplateId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("eCommerce.Orders.OrderLine", b =>
                 {
                     b.HasOne("eCommerce.Orders.Order", null)
@@ -10629,6 +12387,61 @@ namespace eCommerce.Migrations
                     b.HasOne("eCommerce.Pricing.TierPriceSet", null)
                         .WithMany()
                         .HasForeignKey("TierPriceSetId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("eCommerce.Promotions.FlashSaleSlot", b =>
+                {
+                    b.HasOne("eCommerce.Promotions.Promotion", null)
+                        .WithMany()
+                        .HasForeignKey("PromotionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("eCommerce.Promotions.PromotionCondition", b =>
+                {
+                    b.HasOne("eCommerce.Promotions.PromotionCondition", null)
+                        .WithMany()
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("eCommerce.Promotions.Promotion", null)
+                        .WithMany()
+                        .HasForeignKey("PromotionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("eCommerce.Promotions.PromotionMapping", b =>
+                {
+                    b.HasOne("eCommerce.Promotions.Promotion", null)
+                        .WithMany()
+                        .HasForeignKey("PromotionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("eCommerce.Promotions.PromotionRedemption", b =>
+                {
+                    b.HasOne("eCommerce.Promotions.Promotion", null)
+                        .WithMany()
+                        .HasForeignKey("PromotionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("eCommerce.Promotions.VoucherCode", null)
+                        .WithMany()
+                        .HasForeignKey("VoucherCodeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("eCommerce.Promotions.VoucherCode", b =>
+                {
+                    b.HasOne("eCommerce.Promotions.Promotion", null)
+                        .WithMany()
+                        .HasForeignKey("PromotionId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

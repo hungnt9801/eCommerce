@@ -3,12 +3,16 @@ using eCommerce.Application.Contracts.Inventory;
 using eCommerce.Application.Sales;
 using eCommerce.Customers;
 using eCommerce.Inventory;
+using eCommerce.Orders;
 using eCommerce.Pricing;
 using eCommerce.Pricing.Dtos;
+using eCommerce.Promotions.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Logging;
 using Volo.Abp;
 using Volo.Abp.Application.Services;
+using Volo.Abp.DependencyInjection;
+using Volo.Abp.Settings;
 
 namespace eCommerce.Application.Checkout;
 
@@ -46,18 +50,45 @@ public class CheckoutAppService : ApplicationService, ICheckoutAppService
     /// **vẫn đặt được hàng** ở đường thật.</summary>
     private readonly ICustomerDirectory _thuMucKhach;
 
+    /// <summary>🆕 `PRO-002` D6 — engine khuyến mãi **in-process** (nguồn giảm giá cấp đơn DUY NHẤT).</summary>
+    private readonly IPromotionEngine _khuyenMai;
+
+    /// <summary>🆕 `PRO-002` — đọc cờ `Promotions:Enabled` (cờ tắt ⇒ KHÔNG gọi engine, `DiscountTotal = 0`).</summary>
+    private readonly ISettingProvider _settings;
+
+    /// <summary>
+    /// 🆕 `PRO-001` `D-298` — đường ghi lượt voucher. Resolve **lười** qua `LazyServiceProvider` để không đổi
+    /// chữ ký ctor (test dựng `CheckoutAppService` với tham số `null!` vẫn chạy cho nhánh auto).
+    /// </summary>
+    private IVoucherRedemptionService VoucherRedemption
+        => LazyServiceProvider.LazyGetRequiredService<IVoucherRedemptionService>();
+
     public CheckoutAppService(
         IPriceCalculationAppService tinhGia,
         IStockReservationAppService giuCho,
-        ICustomerDirectory thuMucKhach)
+        ICustomerDirectory thuMucKhach,
+        IPromotionEngine khuyenMai,
+        ISettingProvider settings)
     {
         _tinhGia = tinhGia;
         _giuCho = giuCho;
         _thuMucKhach = thuMucKhach;
+        _khuyenMai = khuyenMai;
+        _settings = settings;
     }
 
     public async Task<KetQuaCheckoutDto> TinhVaGiuChoAsync(CheckoutInput input)
     {
+        // ── 🚨 `PRO-002` D6 / `D-143` (2): `OrderDiscount` do CLIENT gửi PHẢI = 0 ─────────────────────
+        // 🔑 `DiscountTotal` của đơn **chỉ** đến từ engine khuyến mãi. Nhận giảm giá tay từ client là
+        // **nguồn giảm giá thứ hai** ⇒ `TinhTienDon` phân bổ sai ⇒ thuế/doanh thu sai IMP LẶNG.
+        // 📌 Kiểm **TRƯỚC MỌI tác dụng phụ** (giữ chỗ/tính tiền) ⇒ lỗi ⇒ **0 đơn, 0 lượt giữ chỗ**.
+        if (input.OrderDiscount != 0m)
+        {
+            throw new BusinessException(SalesErrorCodes.KhongNhanGiamGiaNhapTay)
+                .WithData("lyDo", "OrderDiscount phải do engine khuyến mãi tính — client gửi ≠ 0 bị từ chối.");
+        }
+
         // ── ⓪ CỔNG KHÁCH BỊ CHẶN — TRƯỚC MỌI TÁC DỤNG PHỤ (`CUS-001` §28) ─────────────────────────
         // 🔑 **VÌ SAO LÀ BƯỚC ĐẦU TIÊN, KHÔNG PHẢI BƯỚC SAU `ThuKetQuaCuAsync`:** bước ① có thể **trả lại**
         // một kết quả cũ ⇒ nếu đặt cổng sau nó, khách vừa bị chặn mà **vẫn nhận được** *"đã giữ chỗ"* của lần
@@ -102,21 +133,96 @@ public class CheckoutAppService : ApplicationService, ICheckoutAppService
         // ── ② TÍNH TIỀN (pipeline Pricing; hàm này GHI SỔ GIẢI TRÌNH) ────────────────────────────────
         var at = input.At ?? Clock.Now;
 
+        // 🆕 `PRO-002` D6 — giảm giá cấp đơn **chỉ** đến từ engine (nếu bật cờ). Engine CHỈ ĐỌC.
+        var giamGiaKhuyenMai = 0m;
+        Guid? voucherRedemptionId = null;
+        decimal? voucherDiscount = null;
+        DateTime? voucherExpiresAtUtc = null;
+        string? voucherReasonCode = null;
+        var batKhuyenMai = !string.Equals(
+            (await _settings.GetOrNullAsync(PromotionContractConsts.EnabledSettingName))?.Trim(),
+            "false",
+            StringComparison.OrdinalIgnoreCase);
+
+        // Dựng dòng giỏ MỘT LẦN cho cả lượt dò giá lẫn lượt tính chính thức (cùng cửa `TinhGioAsync`).
+        var itemTinhGia = input.Items.Select(x => new DongGioInput
+        {
+            Sku = x.Sku,
+            Quantity = x.Quantity,
+            TaxRate = x.TaxRate,
+            ListPrice = x.ListPrice
+        }).ToList();
+
+        if (batKhuyenMai)
+        {
+            // `D-291` ② P2 #2 — `Subtotal` (== `tongTruocGiam`) và `Currency` PHẢI lấy từ **pipeline giá**;
+            // KHÔNG `Sum(ListPrice × Quantity)` (ListPrice chỉ là giá niêm yết fallback) và KHÔNG hard-code
+            // `"VND"` (đơn ngoại tệ sẽ lệch `Money` — `XC-001`). Lượt DÒ dùng cờ additive
+            // `KhongGhiSoGiaiTrinh = true` ⇒ KHÔNG ghi sổ giải trình (lượt tính chính thức bên dưới mới ghi,
+            // `ADR-13` giữ).
+            var kqGia = await _tinhGia.TinhGioAsync(new TinhGioInput
+            {
+                ChannelCode = input.ChannelCode,
+                ChannelShopId = input.ChannelShopId,
+                OrderDiscount = 0m,
+                OrderFee = input.OrderFee,
+                At = at,
+                IdempotencyKey = khoa,
+                KhongGhiSoGiaiTrinh = true,
+                Items = itemTinhGia
+            });
+
+            if (!string.IsNullOrWhiteSpace(input.VoucherCode))
+            {
+                // 🆕 `PRO-001` `D-298` ①(1) — CÓ mã ⇒ `ReserveAsync` **thay** `EvaluateAsync` (KHÔNG gọi cả hai).
+                // `Subtotal`/`Currency` lấy từ pipeline giá (D-291 ② P2 #2). TTL = (TtlPhut ?? 15) × 60 ⇒ mặc định 900 s.
+                var quote = await VoucherRedemption.ReserveAsync(new ReserveVoucherDto(
+                    VoucherCode: input.VoucherCode.Trim(),
+                    CheckoutSessionId: khoa,
+                    CustomerId: input.CustomerId,
+                    ChannelCode: input.ChannelCode,
+                    Lines: input.Items
+                        .Select(x => new PromotionCartLine(x.Sku, x.Quantity, x.ListPrice ?? 0m))
+                        .ToList(),
+                    Subtotal: kqGia.Subtotal,
+                    Currency: kqGia.CurrencyCode,
+                    TtlSeconds: (input.TtlPhut ?? 15) * 60));
+
+                giamGiaKhuyenMai = quote.DiscountTotal;
+                voucherRedemptionId = quote.RedemptionId;
+                voucherDiscount = quote.DiscountTotal;
+                voucherExpiresAtUtc = quote.ExpiresAtUtc;
+                voucherReasonCode = quote.ReasonCode?.ToString();
+            }
+            else
+            {
+                var kqKhuyenMai = await _khuyenMai.EvaluateAsync(new PromotionEvaluationRequest(
+                    CheckoutSessionId: Guid.Empty, // engine KHÔNG dùng; khoá idempotency thuộc bước ghi của Sales
+                    Lines: input.Items
+                        .Select(x => new PromotionCartLine(x.Sku, x.Quantity, x.ListPrice ?? 0m))
+                        .ToList(),
+                    ChannelCode: input.ChannelCode,
+                    Currency: kqGia.CurrencyCode,
+                    Subtotal: kqGia.Subtotal,
+                    CustomerId: input.CustomerId,
+                    CustomerGroupId: null, // Q26 fail-closed: Sales chưa nạp nhóm khách
+                    IsFirstOrder: null,     // Q26 fail-closed
+                    VoucherCode: null,
+                    Mode: PromotionApplyMode.AutoApply));
+
+                giamGiaKhuyenMai = kqKhuyenMai.Applied ? kqKhuyenMai.DiscountTotal : 0m;
+            }
+        }
+
         var tien = await _tinhGia.TinhGioAsync(new TinhGioInput
         {
             ChannelCode = input.ChannelCode,
             ChannelShopId = input.ChannelShopId,
-            OrderDiscount = input.OrderDiscount,
+            OrderDiscount = giamGiaKhuyenMai,
             OrderFee = input.OrderFee,
             At = at,
             IdempotencyKey = khoa,
-            Items = input.Items.Select(x => new DongGioInput
-            {
-                Sku = x.Sku,
-                Quantity = x.Quantity,
-                TaxRate = x.TaxRate,
-                ListPrice = x.ListPrice
-            }).ToList()
+            Items = itemTinhGia
         });
 
         // ── ③ GIỮ CHỖ TỪNG DÒNG (cùng transaction) ─────────────────────────────────────────────────
@@ -152,7 +258,11 @@ public class CheckoutAppService : ApplicationService, ICheckoutAppService
             Tien = tien,
             ReservationIds = idGiuCho,
             ExpiresAtUtc = hetHanSomNhat,
-            LaKetQuaDaCo = false
+            LaKetQuaDaCo = false,
+            VoucherRedemptionId = voucherRedemptionId,
+            VoucherDiscountTotal = voucherDiscount,
+            VoucherExpiresAtUtc = voucherExpiresAtUtc,
+            VoucherReasonCode = voucherReasonCode
         };
     }
 

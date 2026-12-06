@@ -64,6 +64,11 @@ public class eCommercePermissionDefinitionProvider : PermissionDefinitionProvide
         // triệu chứng là `403` trần, không trỏ tới chỗ sai (`XC-004` D2/E3).
         pricing.AddChild(eCommerce.Pricing.PricingPermissions.CostPriceView);
 
+        // 🆕 `W17-2` (`PRC-001-arch` §3.2) — **ĐƯỜNG GHI + DUYỆT GIÁ VỐN**. Chỉ khai khi có method dùng
+        // (`§20.3 #4`); `Manage` = tạo/sửa + chạy động cơ, `Approve` = duyệt (giữ 2 bước — Q4 còn `Open`).
+        pricing.AddChild(eCommerce.Pricing.PricingPermissions.CostPriceManage);
+        pricing.AddChild(eCommerce.Pricing.PricingPermissions.CostPriceApprove);
+
         // ---- Kho ----
         var inventory = group.AddPermission(eCommerceConsts.Permissions.Inventory.Default);
         inventory.AddChild(eCommerceConsts.Permissions.Inventory.Adjust);
@@ -169,6 +174,16 @@ public class eCommercePermissionDefinitionProvider : PermissionDefinitionProvide
         addresses.AddChild(eCommerceConsts.Permissions.Addresses.Manage);
         addresses.AddChild(eCommerceConsts.Permissions.Addresses.ManageBook);
         addresses.AddChild(eCommerceConsts.Permissions.Addresses.Verify);
+        // 🆕 `WP-18` (`D-238`): nạp danh mục ĐVHC — side **Host** (chỉ host admin sửa dữ liệu hệ thống,
+        // `XC-004` Q7). `AddChild(string)` trả `PermissionDefinition`; đặt side qua thuộc tính.
+        addresses.AddChild(eCommerceConsts.Permissions.Addresses.CatalogImport).MultiTenancySide =
+            Volo.Abp.MultiTenancy.MultiTenancySides.Host;
+
+        // 🆕 `WP-18` (`ADDR-002`, `D-85`) — xác minh ánh xạ mã địa chỉ hãng (`XacMinhAsync`), side **Host**
+        // (`D-92` ④): ánh xạ là dữ liệu dùng chung ở host (`TenantId = NULL`). 🔒 Tách khỏi `Addresses.Verify`
+        // (xác minh địa chỉ của khách) — xác minh ánh xạ **mở khoá vận đơn cho cả hệ thống**.
+        addresses.AddChild(eCommerceConsts.Permissions.Addresses.CarrierMappingVerify).MultiTenancySide =
+            Volo.Abp.MultiTenancy.MultiTenancySides.Host;
 
         // ---- Cấu hình tổ chức (`WP-07`) ----
         // 🚨 BẮT BUỘC khai ở CẢ HAI NƠI (hằng số `eCommerceConsts.Permissions.Settings` + ở đây): thiếu một
@@ -185,5 +200,39 @@ public class eCommercePermissionDefinitionProvider : PermissionDefinitionProvide
         // một khoảng sai có thể **xoá** số liệu của kỳ khác — thao tác ghi phải có quyền riêng.
         var reports = group.AddPermission(eCommerceConsts.Permissions.Reports.Default);
         reports.AddChild(eCommerceConsts.Permissions.Reports.Aggregate);
+
+        // 🆕 `WP-26` (`D-270`) — 4 quyền hẹp là CON của `Reports.Default`; thiếu một định nghĩa ⇒ `403` cho
+        // MỌI người kể cả `admin` (`XC-004` D2, `BatBienPhanQuyenTests.TC02b` khoá hai chiều).
+        reports.AddChild(eCommerceConsts.Permissions.Reports.Rebuild);
+        reports.AddChild(eCommerceConsts.Permissions.Reports.PeriodClose);
+        reports.AddChild(eCommerceConsts.Permissions.Reports.PeriodReopen);
+        reports.AddChild(eCommerceConsts.Permissions.Reports.Reconcile);
+
+        // 🆕 `WP-24` (`PRO-002`) — KHUYẾN MÃI. 🚨 BẮT BUỘC khai ở CẢ HAI NƠI (hằng số + ở đây): thiếu một nơi
+        // ⇒ `403` cho MỌI người kể cả `admin` (`XC-004` D2/E3). 🛡️ `BatBienPhanQuyenTests.TC02b`.
+        // 🔒 `Approve` tách khỏi `Manage`; `Import` tách riêng (import bảng chi phí rule).
+        var promotions = group.AddPermission(eCommerceConsts.Permissions.Promotions.Default);
+        promotions.AddChild(eCommerceConsts.Permissions.Promotions.View);
+        promotions.AddChild(eCommerceConsts.Permissions.Promotions.Manage);
+        promotions.AddChild(eCommerceConsts.Permissions.Promotions.Approve);
+        promotions.AddChild(eCommerceConsts.Permissions.Promotions.Import);
+        promotions.AddChild(eCommerceConsts.Permissions.Promotions.VoucherGenerate);
+        promotions.AddChild(eCommerceConsts.Permissions.Promotions.VoucherPublish);
+        promotions.AddChild(eCommerceConsts.Permissions.Promotions.VoucherOverrideLimit);
+
+        // ---- Thông báo (`WP-22` / `NOT-001`) ----
+        // 🚨 BẮT BUỘC khai ở CẢ HAI NƠI (hằng số `eCommerceConsts.Permissions.Notifications` + ở đây):
+        // thiếu một nơi ⇒ `403` cho MỌI người kể cả `admin` (`XC-004` D2/E3). 🛡️ `BatBienPhanQuyenTests.TC02b`.
+        // 📌 9 quyền LÁ, thêm TRỰC TIẾP vào group (tên có dấu chấm là quy ước, không cần node cha).
+        // 🔒 `Reports.View` **KHÔNG** có: endpoint `reports/summary` đã hoãn (`D-255`).
+        group.AddPermission(eCommerceConsts.Permissions.Notifications.TemplatesView);
+        group.AddPermission(eCommerceConsts.Permissions.Notifications.TemplatesManage);
+        group.AddPermission(eCommerceConsts.Permissions.Notifications.TemplatesPublish);
+        group.AddPermission(eCommerceConsts.Permissions.Notifications.QueueCreate);
+        group.AddPermission(eCommerceConsts.Permissions.Notifications.QueueView);
+        group.AddPermission(eCommerceConsts.Permissions.Notifications.QueueCancel);
+        group.AddPermission(eCommerceConsts.Permissions.Notifications.QueueRetry);
+        group.AddPermission(eCommerceConsts.Permissions.Notifications.BatchesCreate);
+        group.AddPermission(eCommerceConsts.Permissions.Notifications.BatchesApprove);
     }
 }

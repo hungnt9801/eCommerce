@@ -1,0 +1,117 @@
+/*
+ * Topbar — full-width dark strip, tokens only (`07` §3.2, BR-03/BR-14).
+ *
+ * The 52px height and the search width `clamp(240px, 32vw, 480px)` are layout
+ * constants the spec pins; `02` §3.6 has no token for them yet (`07` BR-03).
+ * Colour/type/spacing/radius all read semantic tokens.
+ */
+
+.ui-topbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  height: 52px;
+  padding: 0 var(--space-4);
+  box-sizing: border-box;
+  font-family: var(--font);
+  font-size: var(--font-size-base);
+  line-height: var(--leading-normal);
+  color: var(--topbar-text);
+  background: var(--surface-topbar);
+}
+
+.ui-topbar__left {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.ui-topbar__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+}
+
+.ui-topbar__business {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.ui-topbar__business-label {
+  overflow: hidden;
+  font-size: var(--font-size-sm);
+  opacity: 0.7;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-topbar__right {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/*
+ * Search trigger: a lighter panel on the dark bar. Derived from tokens with
+ * `color-mix` so no raw colour literal enters the package (BR-14).
+ */
+.ui-topbar__search {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 0 1 auto;
+  width: clamp(240px, 32vw, 480px);
+  max-width: 100%;
+  height: 32px;
+  padding: 0 var(--space-3);
+  box-sizing: border-box;
+  font-family: var(--font);
+  font-size: var(--font-size-base);
+  line-height: var(--leading-tight);
+  color: var(--topbar-text);
+  background: color-mix(in srgb, var(--topbar-text) 12%, var(--surface-topbar));
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.ui-topbar__search:hover {
+  background: color-mix(in srgb, var(--topbar-text) 20%, var(--surface-topbar));
+}
+
+.ui-topbar__search:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+.ui-topbar__search-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.ui-topbar__search-label {
+  flex: 1;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  opacity: 0.85;
+  white-space: nowrap;
+}
+
+.ui-topbar__search-kbd {
+  flex: none;
+}

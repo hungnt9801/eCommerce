@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { Button } from "@ecommerce/ui/primitives/Button";
 
 /**
  * Tự bật hộp thoại in sau khi trang in render xong (Nhanh: `Lưu và in (F10)` / `In các phiếu XNK đã chọn`).
@@ -14,9 +15,15 @@ export function PrintButton() {
   }, []);
 
   return (
-    <button type="button" className="nh-btn nh-btn-primary print:hidden" onClick={() => window.print()}>
+    <Button
+      type="button"
+      variant="primary"
+      className="print:hidden"
+      style={{ paddingInline: "14px" }}
+      onClick={() => window.print()}
+    >
       In
-    </button>
+    </Button>
   );
 }
 

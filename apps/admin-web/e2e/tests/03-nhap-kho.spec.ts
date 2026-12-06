@@ -31,12 +31,27 @@ test.describe("③ Nhập kho", () => {
     await page.goto(`/${BUSINESS}/inventory/bill/new`);
     await expect(page.getByRole("heading", { name: "Tạo phiếu kho" })).toBeVisible();
 
-    // 📌 `getByLabel("Kho")` KHÔNG dùng được ở đây: `<label>` bọc cả `<select>` ⇒ text của label gồm **toàn bộ
-    // text các `<option>`**, và `exact: true` không bao giờ khớp. Địa chỉ đúng là **ARIA name** của combobox.
-    await page.getByRole("combobox", { name: "Kho", exact: true }).selectOption(kho.id);
+    // 📌 `U51-2` (D5) đã đổi ô kho từ `<select>` sang Radix `Select`: trigger là `<button role="combobox">`
+    // (`id="bill-warehouse"` gắn với `<label>Kho</label>`), lựa chọn là `role="option"` trong popover.
+    // `selectOption()` chỉ áp cho `<select>` gốc ⇒ phải MỞ trigger rồi chọn option. Nhãn option trong
+    // `BillForm.tsx` là `{k.code} — {k.name}` (gạch ngang em dash).
+    //
+    // ⚠️ Danh sách kho tích luỹ qua mọi lượt chạy (hàng trăm mục) ⇒ click theo toạ độ có thể rơi ngoài
+    // khung nhìn ("element is outside of the viewport"). Dùng đường bàn phím của Radix: focus đúng option
+    // rồi `Enter` (option có tabindex=-1, keydown `Enter` = chọn) — vẫn là thao tác người dùng thật.
+    const chonKho = page.getByRole("combobox", { name: "Kho", exact: true });
+    await chonKho.click();
+    const oKho = page.getByRole("option", { name: `${kho.code} — ${kho.name}`, exact: true });
+    await oKho.focus();
+    await page.keyboard.press("Enter");
+    await expect(chonKho).toContainText(`${kho.code} — ${kho.name}`);
 
+    // D-367: ProductPicker nay là `Combobox` (cmdk trong Popover) — MỞ trigger trước (tên truy cập =
+    // `common.inventoryBillNew.picker.aria`), gõ trong popover (ô tìm), rồi chọn kết quả `role="option"`
+    // (kết quả không còn là `button`). Giữ nguyên mọi kiểm phía dưới.
+    await page.getByRole("button", { name: "Tìm sản phẩm" }).click();
     await page.getByPlaceholder("Tìm sản phẩm (tên / mã / SKU)…").fill(sp.sku);
-    await page.getByRole("button", { name: new RegExp(sp.name) }).first().click();
+    await page.getByRole("option", { name: new RegExp(sp.name) }).first().click();
 
     const dongHang = page.locator("tbody tr").filter({ hasText: sp.name }).first();
     const oNhap = dongHang.locator("input");

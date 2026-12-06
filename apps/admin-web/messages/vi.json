@@ -1,0 +1,2064 @@
+{
+  "common": {
+    "notAvailable": "—",
+    "loading": "Đang tải…",
+    "empty": "Chưa có dữ liệu",
+    "error": "Có lỗi xảy ra",
+    "retry": "Thử lại",
+    "meta": {
+      "title": "{appName} Admin",
+      "description": "Quản trị bán hàng đa kênh — UI theo Nhanh.vn"
+    },
+    "pageHeader": {
+      "breadcrumb": "Đường dẫn",
+      "back": "Quay lại"
+    },
+    "dataTable": {
+      "loading": "Đang tải…",
+      "retry": "Thử lại",
+      "selectRow": "Chọn dòng {rowName}",
+      "selectAllPage": "Chọn tất cả trên trang",
+      "selectAllMatching": "Chọn tất cả {count} dòng",
+      "clearSelection": "Bỏ chọn",
+      "sortAsc": "Sắp xếp tăng dần theo {column}",
+      "sortDesc": "Sắp xếp giảm dần theo {column}",
+      "sortNone": "Bỏ sắp xếp theo {column}",
+      "groupCount": "{count} dòng",
+      "totalRow": "Tổng",
+      "clearFilters": "Xoá lọc"
+    },
+    "notifications": {
+      "loading": "Đang tải…",
+      "enums": {
+        "channel": { "0": "Email", "1": "SMS", "2": "Zalo OA" },
+        "purpose": { "0": "Giao dịch", "1": "Marketing", "2": "Cảnh báo vận hành" },
+        "templateStatus": { "0": "Nháp", "1": "Đã publish", "2": "Lưu trữ" },
+        "bodyFormat": { "0": "Văn bản (Text)", "1": "HTML" },
+        "queueStatus": {
+          "0": "Mới",
+          "1": "Chờ duyệt",
+          "2": "Chờ gửi",
+          "3": "Đang bàn giao",
+          "4": "Đã bàn giao",
+          "5": "Đã huỷ",
+          "6": "Hết hạn",
+          "7": "Lỗi"
+        },
+        "event": {
+          "0": "Xếp hàng",
+          "1": "Sẵn sàng gửi",
+          "2": "Đang gửi",
+          "3": "Đã bàn giao",
+          "4": "Hết hạn thuê",
+          "5": "Thất bại",
+          "6": "Hết hạn",
+          "7": "Đã huỷ",
+          "8": "Bị khử trùng",
+          "9": "Gửi lại",
+          "10": "Lô được duyệt",
+          "11": "Chờ duyệt",
+          "12": "Hẹn gửi lại"
+        },
+        "batchStatus": {
+          "0": "Chờ duyệt",
+          "1": "Đã duyệt",
+          "2": "Đã huỷ",
+          "3": "Đã bàn giao"
+        },
+        "placeholderKind": {
+          "0": "Văn bản",
+          "1": "Tiền",
+          "2": "Ngày giờ",
+          "3": "Số",
+          "4": "Liên kết"
+        }
+      },
+      "templates": {
+        "list": {
+          "title": "Mẫu thông báo",
+          "create": "+ Tạo mẫu",
+          "manageDenied": "Cần quyền Notification.Templates.Manage để tạo mẫu.",
+          "loadError": "Không tải được danh sách mẫu thông báo.",
+          "filterChannel": "Kênh",
+          "filterPurpose": "Mục đích",
+          "filterStatus": "Trạng thái",
+          "filterAll": "Tất cả",
+          "submit": "Lọc",
+          "empty": "Chưa có mẫu thông báo nào. Tạo mẫu đầu tiên ở nút “Tạo mẫu” phía trên.",
+          "emptyFiltered": "Không có mẫu nào khớp bộ lọc hiện tại.",
+          "truncated": "Đang hiển thị {shown}/{total} mẫu — còn {remaining} mẫu chưa tải. Bộ lọc và số đếm ở trên chỉ tính phần đã tải.",
+          "showing": "Hiển thị {shown} / {loaded} đã tải",
+          "columnLanguage": "Ngôn ngữ",
+          "edit": "Soạn version",
+          "view": "Xem",
+          "editTitle": "Soạn và publish version mới",
+          "viewTitle": "Chỉ xem — cần quyền Templates.Publish để publish"
+        },
+        "table": {
+          "caption": "Danh sách mẫu thông báo",
+          "empty": "Chưa có mẫu thông báo nào. Tạo mẫu đầu tiên ở nút “Tạo mẫu” phía trên.",
+          "emptyFiltered": "Không có mẫu nào khớp bộ lọc hiện tại.",
+          "error": "Không tải được danh sách mẫu thông báo.",
+          "columns": {
+            "code": "Mã",
+            "name": "Tên",
+            "channel": "Kênh",
+            "language": "Ngôn ngữ",
+            "purpose": "Mục đích",
+            "status": "Trạng thái",
+            "version": "Version đang dùng",
+            "action": ""
+          },
+          "notPublished": "— chưa publish",
+          "note": "📌 Mẫu chưa publish (cột Version đang dùng = “—” ) là lỗi cấu hình, không phải “chưa có dữ liệu”: tin sẽ bị BE từ chối bằng mã 0012 cho tới khi publish một version. “Lưu trữ” vẫn hiển thị vì tin cũ còn ghim version đã publish."
+        },
+        "create": {
+          "title": "Tạo mẫu thông báo",
+          "back": "← Danh sách mẫu",
+          "denied": "Bạn không có quyền Notification.Templates.Manage để tạo mẫu thông báo.",
+          "section": "Thông tin mẫu",
+          "code": "Mã mẫu",
+          "codePlaceholder": "order-confirmation",
+          "name": "Tên hiển thị",
+          "namePlaceholder": "Xác nhận đơn hàng",
+          "channel": "Kênh",
+          "locale": "Ngôn ngữ",
+          "purpose": "Mục đích",
+          "bodyFormat": "Định dạng thân tin",
+          "bodyFormatValue": "Văn bản (Text)",
+          "textOnly": "GĐ3 chỉ hỗ trợ Văn bản (Text); HTML bị BE từ chối bằng mã 0020 (D-199).",
+          "submit": "Tạo mẫu",
+          "submitting": "Đang tạo…",
+          "note": "Mẫu tạo ra ở trạng thái Nháp — cần publish một version trước khi gửi.",
+          "required": "Mã và tên mẫu là bắt buộc.",
+          "noId": "API không trả id mẫu vừa tạo — kiểm tra hợp đồng OpenAPI.",
+          "network": "Không gọi được API (mất mạng?)."
+        },
+        "edit": {
+          "title": "Soạn version mẫu",
+          "back": "← Danh sách mẫu",
+          "notFound": "Không tìm thấy mẫu {id} (có thể đã lưu trữ hoặc id sai).",
+          "loadError": "Không tải được mẫu thông báo{code}.",
+          "channel": "Kênh",
+          "language": "Ngôn ngữ",
+          "purpose": "Mục đích",
+          "status": "Trạng thái",
+          "format": "Định dạng",
+          "version": "Version đang dùng",
+          "notPublished": "— chưa publish",
+          "chuaPublishWarn": "Mẫu này chưa có version Published — đây là lỗi cấu hình (tin sẽ bị từ chối bằng mã 0012). Soạn nội dung và bấm Publish version để khắc phục. Chưa publish thì không xem trước được (renderer cần một version đã lưu).",
+          "section": "Nội dung version mới",
+          "subject": "Tiêu đề (Subject)",
+          "subjectPlaceholder": "vd: Xác nhận đơn",
+          "body": "Nội dung (BodyText)",
+          "bodyPlaceholder": "Gõ nội dung, chèn placeholder bằng nút bên dưới…",
+          "insertLabel": "Chèn placeholder vào",
+          "insertIntoSubject": "tiêu đề",
+          "insertIntoBody": "nội dung",
+          "insertHint": "bấm vào ô trước để chọn nơi chèn",
+          "blockedTitle": "Không thể publish:",
+          "blockedOutside": "placeholder ngoài danh mục: {list}.",
+          "blockedOpenBefore": "có dấu",
+          "blockedOpenAfter": "chưa đóng.",
+          "blockedHint": "Hãy chèn placeholder từ danh sách thay vì gõ tay (chống mã 0015).",
+          "sampleTitle": "Dữ liệu mẫu (chỉ để xem trước — KHÔNG gửi, KHÔNG ghi DB)",
+          "sampleHint": "Chèn placeholder vào nội dung để có ô nhập dữ liệu mẫu.",
+          "preview": "Xem trước",
+          "previewing": "Đang render…",
+          "previewHint": "Render version đã publish gần nhất (không phải bản nháp đang sửa).",
+          "previewDisabled": "Chưa publish nên chưa xem trước được",
+          "previewBanner": "Đây là bản xem trước — chưa gửi",
+          "previewSubject": "Tiêu đề:",
+          "previewBody": "Nội dung:",
+          "fingerprint": "fingerprint:",
+          "publish": "Publish version",
+          "publishing": "Đang publish…",
+          "publishHint": "Sau khi publish, nội dung này không sửa được; muốn đổi phải tạo version mới.",
+          "published": "Đã publish version {version}.",
+          "publishDisabled": "Cần quyền Notification.Templates.Publish",
+          "publishBlocked": "Sửa lỗi placeholder trước khi publish",
+          "publishEmpty": "Nhập tiêu đề hoặc nội dung trước",
+          "publishTitle": "Publish version mới",
+          "confirmTitle": "Xác nhận publish version",
+          "confirmDesc": "Sau khi publish, nội dung này không sửa được; muốn đổi phải tạo version mới.",
+          "confirm": "Xác nhận publish",
+          "cancel": "Huỷ",
+          "confirmPlaceholders": "Placeholder gửi kèm: {list}",
+          "confirmNoPlaceholders": "không có",
+          "network": "Không gọi được API (mất mạng?).",
+          "footer": "Mẫu: {code}"
+        }
+      },
+      "queue": {
+        "title": "Hàng đợi thông báo",
+        "total": "Tổng: {total} tin",
+        "filterStatus": "Trạng thái",
+        "filterChannel": "Kênh",
+        "filterFrom": "Từ ngày",
+        "filterTo": "Đến ngày",
+        "filterAll": "Tất cả",
+        "submit": "Lọc",
+        "reset": "Xoá lọc",
+        "empty": "Chưa có tin nào trong hàng đợi. Tin mới (đơn hàng, cảnh báo vận hành…) sẽ xuất hiện ở đây.",
+        "note": "📌 Bấm vào một dòng để xem nội dung đã dựng (đã che PII) + dòng thời gian sự kiện. Người nhận luôn hiển thị ở dạng đã che (D-191).",
+        "expandRow": "Xem chi tiết tin {id}",
+        "timeline": "Dòng thời gian sự kiện",
+        "error": "Không tải được hàng đợi thông báo.",
+        "table": {
+          "caption": "Danh sách tin trong hàng đợi",
+          "empty": "Chưa có tin nào trong hàng đợi. Tin mới (đơn hàng, cảnh báo vận hành…) sẽ xuất hiện ở đây.",
+          "emptyFiltered": "Không có tin nào khớp bộ lọc hiện tại.",
+          "error": "Không tải được hàng đợi thông báo.",
+          "columns": {
+            "expand": "",
+            "recipient": "Người nhận (đã che)",
+            "channel": "Kênh",
+            "source": "Mục / sự kiện",
+            "status": "Trạng thái",
+            "scheduled": "Lên lịch (VN)",
+            "attempts": "Lần thử",
+            "lastError": "Lỗi gần nhất"
+          }
+        },
+        "details": {
+          "renderedTitle": "Nội dung đã dựng (đã che PII):",
+          "noSubject": "(không có tiêu đề)",
+          "noBody": "(không có nội dung)",
+          "timelineReadonly": "Dòng thời gian (chỉ đọc)",
+          "loadingEvents": "Đang tải sự kiện…",
+          "noEvents": "Chưa có sự kiện nào.",
+          "network": "Không gọi được API (mất mạng?).",
+          "statusChange": "{from} → {to}",
+          "correlation": "correlationId mục: {id}"
+        },
+        "timeline": {
+          "empty": "Chưa có sự kiện nào.",
+          "loadMore": "Tải thêm",
+          "retry": "Thử lại",
+          "error": "Không tải được sự kiện.",
+          "loading": "Đang tải sự kiện…",
+          "tone": {
+            "info": "Thông tin",
+            "success": "Thành công",
+            "warning": "Cảnh báo",
+            "danger": "Lỗi"
+          }
+        }
+      },
+      "batches": {
+        "title": "Lô gửi thông báo",
+        "queue": "Hàng đợi",
+        "note": "📌 Lô gửi chỉ dành cho tin Marketing (D-198). Người tạo lô không được tự duyệt — cần người khác duyệt để gửi ra người thật.",
+        "createDenied": "Cần quyền Notification.Batches.Create để tạo lô gửi.",
+        "loadTemplatesError": "Không tải được danh sách template{code}.",
+        "retry": "Thử lại",
+        "createSection": "Tạo lô gửi (chỉ Marketing)",
+        "code": "Mã lô",
+        "codePlaceholder": "promo-2026-11",
+        "template": "Template (Marketing)",
+        "templatePlaceholder": "— chọn template —",
+        "totalItems": "Số người nhận",
+        "correlationId": "CorrelationId (tuỳ chọn)",
+        "correlationPlaceholder": "tự sinh nếu bỏ trống",
+        "create": "Tạo lô",
+        "creating": "Đang tạo…",
+        "createNote": "Lô tạo ra ở trạng thái Chờ duyệt; phải do người khác duyệt mới gửi.",
+        "pickTemplate": "Chọn một template Marketing đã publish.",
+        "templateNotPublished": "Template chưa publish — hãy publish một version trước khi tạo lô (lỗi cấu hình 0012).",
+        "templateNotPublishedWarn": "Template {code} chưa có version publish. Số tin sẽ bị từ chối với mã 0012 — vào màn Mẫu thông báo publish trước.",
+        "templateNotPublishedSuffix": "(chưa publish)",
+        "badTotal": "Số người nhận phải là số nguyên trong khoảng {min}..{max}.",
+        "codeRequired": "Mã lô là bắt buộc.",
+        "noMarketingTemplate": "Chưa có template Marketing nào. Vào màn Mẫu thông báo tạo/publish một template mục đích Marketing trước — template khác mục đích không dùng được cho lô gửi (D-198).",
+        "truncated": "Đang có {loaded}/{total} template — còn {remaining} chưa tải. Ô chọn chỉ gồm template đã tải.",
+        "created": "Đã tạo lô {code} — trạng thái: {status} · số người nhận: {total}.",
+        "creatorCannotApprove": "Bạn là người tạo lô — bạn không được tự duyệt. Hãy gửi liên kết dưới cho người khác duyệt.",
+        "useApproveCard": "Dùng thẻ “Duyệt lô” bên dưới để duyệt.",
+        "shareLink": "Liên kết chia sẻ (cho người duyệt):",
+        "copy": "Sao chép",
+        "copied": "Đã chép",
+        "network": "Không gọi được API (mất mạng?).",
+        "approveDenied": "Cần quyền Notification.Batches.Approve để duyệt lô gửi.",
+        "approveSection": "Duyệt lô",
+        "approveId": "Mã lô (batchId)",
+        "approveIdPlaceholder": "dán id lô do người tạo chia sẻ",
+        "approveAction": "Duyệt lô",
+        "approving": "Đang duyệt…",
+        "approveIdEmpty": "Nhập hoặc dán mã lô (batchId) cần duyệt.",
+        "approved": "Đã duyệt lô {code} — trạng thái: {status}.",
+        "confirmTitle": "Xác nhận duyệt lô",
+        "confirmDesc": "Duyệt lô sẽ gửi tin ra người thật. Mọi mục “Chờ duyệt” của lô sẽ chuyển sang “Chờ gửi”.",
+        "confirm": "Xác nhận gửi ra người thật",
+        "cancel": "Huỷ",
+        "confirmNote": "Người tạo lô không được tự duyệt (BE trả mã 0011)."
+      }
+    },
+    "promotions": {
+      "loading": "Đang tải…",
+      "enums": {
+        "kind": { "0": "Mã giảm giá", "1": "Khuyến mãi tự động", "2": "Flash Sale" },
+        "status": {
+          "0": "Nháp",
+          "1": "Đã duyệt",
+          "2": "Đang chạy",
+          "3": "Tạm dừng",
+          "4": "Hết hạn",
+          "5": "Đã huỷ"
+        },
+        "discountKind": {
+          "0": "Phần trăm",
+          "1": "Số tiền cố định",
+          "2": "Miễn phí vận chuyển"
+        },
+        "groupType": { "0": "AND", "1": "OR" }
+      },
+      "list": {
+        "title": "Khuyến mãi",
+        "create": "+ Tạo khuyến mãi",
+        "manageDenied": "Cần quyền Promotions.Manage để tạo khuyến mãi.",
+        "total": "Tổng: {total} khuyến mãi",
+        "filterStatus": "Trạng thái",
+        "filterKind": "Loại",
+        "filterAll": "Tất cả",
+        "submit": "Lọc",
+        "reset": "Xoá lọc",
+        "empty": "Chưa có khuyến mãi nào khớp bộ lọc. Bấm “Tạo khuyến mãi” để bắt đầu.",
+        "loadError": "Không tải được danh sách khuyến mãi.",
+        "detail": "Chi tiết",
+        "table": {
+          "caption": "Danh sách khuyến mãi",
+          "empty": "Chưa có khuyến mãi nào khớp bộ lọc. Bấm “Tạo khuyến mãi” để bắt đầu.",
+          "emptyFiltered": "Không có khuyến mãi nào khớp bộ lọc hiện tại.",
+          "error": "Không tải được danh sách khuyến mãi.",
+          "columns": {
+            "code": "Mã",
+            "name": "Tên",
+            "kind": "Loại",
+            "discountKind": "Kiểu giảm",
+            "status": "Trạng thái",
+            "used": "Đã dùng",
+            "maxUsage": "Trần lượt",
+            "startsAt": "Bắt đầu",
+            "action": ""
+          },
+          "unlimited": "Không giới hạn"
+        }
+      },
+      "create": {
+        "title": "Tạo khuyến mãi",
+        "back": "← Danh sách khuyến mãi",
+        "denied": "Bạn không có quyền Promotions.Manage để tạo khuyến mãi.",
+        "section": "Thông tin khuyến mãi",
+        "code": "Mã khuyến mãi",
+        "codePlaceholder": "SALE-T11",
+        "name": "Tên hiển thị",
+        "namePlaceholder": "Giảm 10% đơn từ 500k",
+        "kind": "Loại",
+        "kindVoucher": "Mã giảm giá (Voucher)",
+        "kindDiscount": "Khuyến mãi tự động",
+        "discountKind": "Kiểu giảm",
+        "discountPercent": "Phần trăm",
+        "discountFixed": "Số tiền cố định",
+        "discountValue": "Giá trị giảm",
+        "currency": "Tiền tệ",
+        "maxDiscountAmount": "Giảm tối đa (tuỳ chọn)",
+        "maxDiscountPlaceholder": "không giới hạn",
+        "minOrderAmount": "Đơn tối thiểu (tuỳ chọn)",
+        "minOrderPlaceholder": "không yêu cầu",
+        "priority": "Thứ tự ưu tiên",
+        "channelScope": "Phạm vi kênh (tuỳ chọn)",
+        "channelScopePlaceholder": "vd: web",
+        "startsAt": "Bắt đầu",
+        "endsAt": "Kết thúc (tuỳ chọn)",
+        "maxUsageTotal": "Trần tổng lượt (tuỳ chọn)",
+        "maxUsagePerCustomer": "Trần lượt/khách (tuỳ chọn)",
+        "cumulative": "Cộng dồn với khuyến mãi khác",
+        "note": "📌 Giai đoạn này ẩn loại Flash Sale (D-156) và kiểu Miễn phí vận chuyển (D-158): BE trả lỗi kiểm tra nếu chọn. Các trường giá trị/giới hạn chỉ đặt được lúc tạo (D-150 — chưa có đường sửa ở v1).",
+        "submit": "Tạo khuyến mãi",
+        "submitting": "Đang tạo…",
+        "noteAfter": "Khuyến mãi tạo ra ở trạng thái Nháp — dựng cây điều kiện rồi mới duyệt được.",
+        "codeNameRequired": "Mã và tên khuyến mãi là bắt buộc.",
+        "startRequired": "Cần chọn thời điểm bắt đầu.",
+        "endBeforeStart": "Thời điểm kết thúc phải sau thời điểm bắt đầu.",
+        "noId": "API không trả id khuyến mãi vừa tạo — kiểm tra hợp đồng OpenAPI.",
+        "network": "Không gọi được API (mất mạng?)."
+      },
+      "detail": {
+        "title": "Chi tiết khuyến mãi",
+        "back": "← Danh sách khuyến mãi",
+        "notFound": "Không tìm thấy khuyến mãi {id} (có thể đã xoá hoặc id sai).",
+        "missingLimits": "API không trả trần cây (Limits).",
+        "missingLimitsHint": "Không thể dựng đồng hồ giới hạn an toàn (không có fallback hằng số — D-288). Báo BE kiểm GetAsync.",
+        "loadError": "Không tải được chi tiết khuyến mãi hoặc danh mục điều kiện.",
+        "retry": "Thử lại",
+        "backList": "Về danh sách",
+        "format": "Định dạng",
+        "unlimited": "Không giới hạn",
+        "yes": "Có",
+        "no": "Không",
+        "fields": {
+          "code": "Mã",
+          "kind": "Loại",
+          "discountKind": "Kiểu giảm",
+          "status": "Trạng thái",
+          "minOrderAmount": "Đơn tối thiểu",
+          "maxDiscountAmount": "Giảm tối đa",
+          "usedCount": "Đã dùng",
+          "maxUsageTotal": "Trần lượt",
+          "startsAt": "Bắt đầu",
+          "endsAt": "Kết thúc",
+          "cumulative": "Cộng dồn",
+          "treeVersion": "Tree version"
+        }
+      },
+      "tree": {
+        "status": "Trạng thái",
+        "approve": "Duyệt",
+        "approving": "Đang duyệt…",
+        "limits": "Đồng hồ giới hạn cây",
+        "nodes": "Điều kiện",
+        "depth": "Độ sâu",
+        "leaves": "Lá",
+        "combinations": "Tổ hợp khai báo",
+        "conditions": "Cây điều kiện",
+        "empty": "Cây chưa có điều kiện. Bấm “Thêm nhóm gốc” để bắt đầu (mỗi cây cần đúng một gốc).",
+        "addRoot": "+ Thêm nhóm gốc",
+        "addGroup": "+ Nhóm con",
+        "addLeaf": "+ Điều kiện",
+        "deleteNode": "Xoá điều kiện/ nhóm",
+        "groupKind": "Kiểu nhóm",
+        "condition": "Điều kiện",
+        "save": "Lưu cây",
+        "saving": "Đang lưu…",
+        "official": "Số đo chính thức đã cập nhật.",
+        "estimated": "Số đo đang là ước tính phía client.",
+        "groupLabel": "NHÓM {kind}",
+        "emptyGroup": "Nhóm rỗng — thêm nhóm con hoặc điều kiện.",
+        "missingLabel": "thiếu nhãn",
+        "costsNote": "📌 Cảnh báo cấu hình chi phí không khoá nút Lưu (D-289).",
+        "limitsOfficialNote": "(số chính thức từ server sau lần lưu)",
+        "limitsWarning": "Cây sắp chạm trần tổ hợp — nên tách thành nhiều khuyến mãi nhỏ hơn.",
+        "ruleNote": "📌 4 điều kiện v1 (MinOrderAmount, ChannelScope, CustomerGroup, FirstOrderOnly) lấy tham số từ khuyến mãi/ngữ cảnh khách — lá không có form tham số riêng (D-287).",
+        "draftOnlyNote": "Cây chỉ sửa được khi khuyến mãi ở Nháp (D-159). Muốn đổi cây ⇒ tạo khuyến mãi mới.",
+        "approveDenied": "Cần quyền Promotions.Approve để duyệt khuyến mãi.",
+        "approveTitle": "Duyệt cây (Draft → Approved). Cây sai ⇒ hiện lỗi theo mã.",
+        "cannotSave": "Không lưu được: {reason}",
+        "cancel": "Huỷ",
+        "activate": "Kích hoạt",
+        "pause": "Tạm dừng",
+        "resume": "Tiếp tục",
+        "reasonDraftOnly": "Chỉ sửa được cây khi khuyến mãi ở trạng thái Nháp (Draft).",
+        "reasonNoManage": "Cần quyền Promotions.Manage để lưu cây.",
+        "reasonNoNodes": "Cây chưa có điều kiện — thêm nhóm gốc.",
+        "reasonNotOneRoot": "Cây phải có đúng MỘT node gốc.",
+        "savedOk": "Đã lưu cây — {nodeCount} điều kiện, độ sâu {depth}, {leafCount} lá, {declaredCost} tổ hợp khai báo.",
+        "approvedOk": "Đã duyệt khuyến mãi — cây đã duyệt là BẤT BIẾN; muốn đổi phải tạo khuyến mãi mới.",
+        "statusChanged": "Đã chuyển trạng thái sang «{status}».",
+        "invalidStatusTarget": "Chỉ chuyển sang Tạm dừng / Đang chạy / Đã huỷ.",
+        "network": "Không gọi được API (mất mạng?).",
+        "saveTitle": "Lưu cây điều kiện"
+      }
+    },
+    "customers": {
+      "list": {
+        "title": "Khách hàng",
+        "profiles": "{total} hồ sơ",
+        "staffLink": "Nhân viên & quyền",
+        "searchLabel": "Tìm tên / SĐT / email / MST",
+        "type": "Loại",
+        "level": "Cấp khách",
+        "onlyDebt": "Chỉ khách còn nợ",
+        "filterAll": "Tất cả",
+        "submit": "Lọc",
+        "reset": "Xoá lọc",
+        "empty": "Không có khách nào khớp bộ lọc.",
+        "loadError": "Không tải được danh sách khách hàng.",
+        "network": "không gọi được API",
+        "noDebtLimit": "không đặt",
+        "tabs": {
+          "nav": "Phân khúc khách hàng",
+          "all": "Tất cả",
+          "retail": "Khách lẻ",
+          "wholesale": "Khách buôn",
+          "agency": "Đại lý",
+          "debt": "Còn nợ"
+        },
+        "table": {
+          "caption": "Danh sách khách hàng",
+          "empty": "Không có khách nào khớp bộ lọc.",
+          "emptyFiltered": "Không có khách nào khớp bộ lọc.",
+          "error": "Không tải được danh sách khách hàng.",
+          "columns": {
+            "id": "Mã",
+            "name": "Khách",
+            "contact": "Liên hệ",
+            "type": "Loại",
+            "level": "Cấp",
+            "points": "Điểm",
+            "accumulated": "Tiền tích luỹ",
+            "debt": "Dư nợ",
+            "debtLimit": "Hạn mức nợ",
+            "created": "Tạo"
+          },
+          "overLimit": "vượt hạn mức"
+        }
+      },
+      "detail": {
+        "back": "← DS khách",
+        "points": "Điểm",
+        "accumulated": "Tích luỹ",
+        "debt": "Dư nợ",
+        "overLimit": "Khách đang vượt hạn mức nợ — lần bán tiếp theo có ghi nợ sẽ bị server từ chối (`Customers:0019`).",
+        "levelSuffix": "cấp {level}",
+        "noLevel": "chưa đạt cấp",
+        "guest": "khách vãng lai",
+        "debtLimitSuffix": " / hạn mức {amount}",
+        "noDebtLimitSuffix": " (không đặt hạn mức)",
+        "loadError": "Không tải được hồ sơ khách (404 hoặc API lỗi).",
+        "network": "không gọi được API",
+        "noData": "Không có dữ liệu.",
+        "fields": {
+          "phone": "Điện thoại",
+          "email": "Email",
+          "taxCode": "Mã số thuế",
+          "birthday": "Ngày sinh",
+          "created": "Ngày tạo",
+          "onlineOrders": "Số đơn online",
+          "retailInvoices": "Số hoá đơn bán lẻ",
+          "retailTotal": "Tổng bán lẻ"
+        },
+        "debtFields": {
+          "debtBook": "Dư nợ (sổ khách)",
+          "debtLimit": "Hạn mức nợ",
+          "invoiceDebt": "Tổng nợ trên hoá đơn",
+          "overdueDebt": "Nợ quá hạn",
+          "yes": "CÓ",
+          "no": "không",
+          "notSet": "không đặt"
+        },
+        "reconcile": "Đối chiếu sổ: {debt} · {accumulated} · Σ hoá đơn {invoices} − Σ trả hàng {returns}.",
+        "reconcileDebtMatch": "công nợ KHỚP",
+        "reconcileDebtMismatch": "công nợ LỆCH",
+        "reconcileAccumMatch": "tiền tích luỹ KHỚP",
+        "reconcileAccumMismatch": "tiền tích luỹ LỆCH"
+      },
+      "detailTabs": {
+        "nav": "Tab chi tiết khách",
+        "tongQuan": "Tổng quan",
+        "donHang": "Đơn hàng",
+        "hoaDon": "Hoá đơn bán lẻ",
+        "congNo": "Công nợ",
+        "chamSoc": "Chăm sóc"
+      },
+      "ordersTable": {
+        "caption": "Đơn hàng của khách",
+        "empty": "Khách chưa có đơn online.",
+        "emptyFiltered": "Khách chưa có đơn online.",
+        "error": "Không tải được đơn hàng của khách.",
+        "note": "Tổng {total} đơn — tab này dùng **cùng** bộ lọc/phân trang với DS đơn nên số khớp.",
+        "columns": {
+          "number": "Số đơn",
+          "channel": "Kênh",
+          "status": "Nhãn trạng thái",
+          "total": "Tổng tiền",
+          "created": "Tạo",
+          "action": "",
+          "open": "Mở"
+        }
+      },
+      "invoicesTable": {
+        "caption": "Hoá đơn bán lẻ của khách",
+        "empty": "Khách chưa có hoá đơn bán lẻ.",
+        "emptyFiltered": "Khách chưa có hoá đơn bán lẻ.",
+        "error": "Không tải được hoá đơn bán lẻ của khách.",
+        "note": "Tổng {total} hoá đơn.",
+        "status": {
+          "voided": "Đã huỷ",
+          "sold": "Đã bán"
+        },
+        "columns": {
+          "number": "Số hoá đơn",
+          "status": "Trạng thái",
+          "totalPayment": "Phải trả",
+          "paid": "Đã trả",
+          "debt": "Còn nợ",
+          "points": "Điểm",
+          "created": "Tạo",
+          "action": "",
+          "print": "In"
+        }
+      },
+      "debtTable": {
+        "caption": "Công nợ của khách",
+        "empty": "Không còn khoản nợ nào.",
+        "emptyFiltered": "Không còn khoản nợ nào.",
+        "error": "Không tải được công nợ của khách.",
+        "columns": {
+          "number": "Số hoá đơn",
+          "totalPayment": "Phải trả",
+          "paid": "Đã trả",
+          "debt": "Còn nợ",
+          "dueDate": "Hạn thanh toán",
+          "overdue": "Quá hạn",
+          "created": "Tạo"
+        },
+        "overdueYes": "CÓ"
+      },
+      "care": {
+        "title": "Ghi lần chăm sóc",
+        "type": "Hình thức",
+        "date": "Ngày (trống = hôm nay)",
+        "content": "Nội dung (bắt buộc)",
+        "followUp": "Hẹn theo dõi",
+        "submit": "Ghi chăm sóc",
+        "saving": "Đang lưu…",
+        "saved": "Đã ghi.",
+        "contentRequired": "Một lần chăm sóc phải có NỘI DUNG.",
+        "network": "Không gọi được API (mất mạng?).",
+        "history": "Lịch sử chăm sóc ({count})",
+        "historyEmpty": "Chưa có lần chăm sóc nào.",
+        "followUpAt": "hẹn lại {date}"
+      },
+      "segment": {
+        "title": "Phân khách",
+        "type": "Loại khách",
+        "level": "Cấp (trống = tự xếp theo ngưỡng)",
+        "debtLimit": "Hạn mức nợ (0 = không đặt)",
+        "taxCode": "Mã số thuế",
+        "birthday": "Ngày sinh",
+        "submit": "Lưu phân khách",
+        "saving": "Đang lưu…",
+        "saved": "Đã lưu.",
+        "auto": "— tự động —",
+        "levelOption": "{name} (≥ {min})",
+        "network": "Không gọi được API (mất mạng?).",
+        "note": "Điểm · tiền tích luỹ · dư nợ **không sửa được ở đây**: chúng là số dư của sổ bán/trả/huỷ — sửa tay là mất dấu chứng từ."
+      },
+      "enums": {
+        "type": {
+          "retail": "Khách lẻ",
+          "wholesale": "Khách buôn",
+          "agency": "Đại lý"
+        },
+        "care": {
+          "call": "Gọi điện",
+          "message": "Nhắn tin",
+          "email": "Email",
+          "meeting": "Gặp trực tiếp",
+          "other": "Khác"
+        }
+      }
+    },
+    "staff": {
+      "title": "Nhân viên & quyền",
+      "customersLink": "Khách hàng",
+      "myScope": "Phạm vi dữ liệu hiệu lực của bạn",
+      "addTitle": "Thêm nhân viên",
+      "code": "Mã NV",
+      "name": "Tên",
+      "role": "Vai trò (khoá phạm vi)",
+      "store": "Cửa hàng",
+      "department": "Phòng ban",
+      "add": "Thêm",
+      "adding": "Đang lưu…",
+      "added": "Đã thêm nhân viên.",
+      "network": "Không gọi được API (mất mạng?).",
+      "empty": "Chưa có nhân viên nào — thêm ở form phía trên (mã NV + tên + vai trò).",
+      "roleUnassigned": "— chưa gán —",
+      "accountUnassigned": "chưa cấp",
+      "activeYes": "có",
+      "activeNo": "nghỉ",
+      "scopeTitle": "Phạm vi dữ liệu theo vai trò",
+      "matrixTitle": "Ma trận quyền",
+      "table": {
+        "caption": "Danh sách nhân viên",
+        "empty": "Chưa có nhân viên nào — thêm ở form phía trên (mã NV + tên + vai trò).",
+        "emptyFiltered": "Chưa có nhân viên nào — thêm ở form phía trên (mã NV + tên + vai trò).",
+        "error": "Không tải được danh sách nhân viên.",
+        "columns": {
+          "code": "Mã",
+          "name": "Tên",
+          "account": "Tài khoản",
+          "store": "Cửa hàng",
+          "department": "Phòng ban",
+          "role": "Vai trò",
+          "scope": "Phạm vi dữ liệu",
+          "active": "Hoạt động"
+        }
+      },
+      "scope": {
+        "role": "Vai trò",
+        "scope": "Phạm vi dữ liệu",
+        "meaning": "Nghĩa",
+        "submit": "Lưu phạm vi",
+        "saving": "Đang lưu…",
+        "roleRequired": "Chọn vai trò trước.",
+        "defaultAll": "Tất cả (chưa cấu hình)",
+        "systemDefault": "Mặc định của hệ thống",
+        "network": "Không gọi được API (mất mạng?).",
+        "note": "📌 Đổi phạm vi có hiệu lực ở **lần gọi API kế tiếp** (BE đọc từ DB, không từ token). Phạm vi Store cần nhân viên thuộc một cửa hàng **đã gắn kho** — thiếu kho thì danh sách sẽ **rỗng** (cố ý, không nới thành Tất cả).",
+        "options": {
+          "all": "Tất cả",
+          "store": "Của cửa hàng",
+          "own": "Chỉ của tôi"
+        },
+        "notes": {
+          "all": "Thấy dữ liệu của cả doanh nghiệp",
+          "store": "Chỉ dữ liệu thuộc kho của cửa hàng mình",
+          "own": "Chỉ bản ghi do chính mình tạo"
+        },
+        "table": {
+          "caption": "Phạm vi dữ liệu theo vai trò",
+          "empty": "Chưa có vai trò nào.",
+          "emptyFiltered": "Chưa có vai trò nào.",
+          "error": "Không tải được phạm vi dữ liệu."
+        }
+      },
+      "matrix": {
+        "permission": "Quyền",
+        "cell": "Cấp quyền {permission} cho vai trò {role}",
+        "inheritedNote": "Ô vuông = quyền được cấp trực tiếp cho vai trò. ABP còn cho thừa hưởng từ vai trò cha — ô trống không luôn có nghĩa “không có quyền”.",
+        "readOnly": "(đọc)",
+        "empty": "Chưa có quyền nào để hiển thị.",
+        "network": "Không gọi được API (mất mạng?)."
+      }
+    },
+    "inventoryBill": {
+      "page": {
+        "title": "Phiếu kho",
+        "description": "Nhập / xuất / chuyển kho / kiểm kho — phiếu chỉ đổi tồn kho sau khi ghi sổ.",
+        "create": "+ Tạo phiếu",
+        "breadcrumb": "Đường dẫn",
+        "back": "Quay lại"
+      },
+      "tabs": {
+        "nav": "Trạng thái phiếu",
+        "all": "Tất cả",
+        "draft": "Nháp",
+        "posted": "Đã ghi sổ",
+        "cancelled": "Đã huỷ"
+      },
+      "filter": {
+        "direction": "Loại",
+        "mode": "Kiểu",
+        "warehouse": "Kho hàng",
+        "from": "Từ ngày",
+        "to": "Đến ngày",
+        "all": "Tất cả",
+        "in": "Nhập",
+        "out": "Xuất"
+      },
+      "table": {
+        "caption": "Danh sách phiếu kho",
+        "loading": "Đang tải…",
+        "empty": "Chưa có phiếu kho nào",
+        "emptyFiltered": "Không có phiếu kho nào khớp bộ lọc",
+        "error": "Không tải được danh sách phiếu",
+        "retry": "Thử lại",
+        "selectRow": "Chọn phiếu {rowName}",
+        "selectAllPage": "Chọn tất cả phiếu trên trang",
+        "selectAllMatching": "Chọn tất cả {count} phiếu",
+        "clearSelection": "Bỏ chọn",
+        "sortAsc": "Sắp xếp tăng dần theo {column}",
+        "sortDesc": "Sắp xếp giảm dần theo {column}",
+        "sortNone": "Bỏ sắp xếp theo {column}",
+        "groupCount": "{count} dòng",
+        "totalRow": "Tổng",
+        "clearFilters": "Xoá lọc",
+        "view": "Xem",
+        "noDirection": "Không chiều",
+        "columns": {
+          "number": "Số phiếu",
+          "date": "Ngày",
+          "direction": "Nhập/Xuất",
+          "mode": "Kiểu",
+          "type": "Chứng từ",
+          "warehouse": "Kho hàng",
+          "lines": "Dòng",
+          "amount": "Tổng tiền",
+          "status": "Trạng thái"
+        }
+      },
+      "bulk": {
+        "selected": "Đã chọn {count} phiếu",
+        "region": "Thao tác hàng loạt",
+        "clear": "Bỏ chọn",
+        "running": "Đang chạy…",
+        "success": "{count} thành công",
+        "skipped": "{count} bỏ qua",
+        "failed": "{count} lỗi",
+        "actionsMenu": "Thao tác",
+        "post": "Ghi sổ phiếu đã chọn",
+        "cancel": "Huỷ phiếu đã chọn",
+        "postedOk": "đã ghi sổ ({count} bút toán)",
+        "cancelledOk": "đã huỷ",
+        "proxyError": "không gọi được BFF (/api/proxy)",
+        "skipNotDraft": "Bỏ qua {count} phiếu không ở trạng thái Nháp"
+      },
+      "toolbar": {
+        "print": "In phiếu",
+        "export": "Xuất CSV",
+        "exporting": "Đang xuất…",
+        "exportEmpty": "Không có dòng để xuất",
+        "exportScopeHint": "Chỉ xuất {count} dòng đang tải",
+        "exportError": "Không xuất được tệp"
+      },
+      "columns": {
+        "title": "Chọn cột",
+        "reset": "Khôi phục mặc định",
+        "search": "Tìm cột",
+        "pinnedHint": "Cột đã ghim không thể ẩn."
+      },
+      "pagination": {
+        "range": "{from}–{to} / {total}",
+        "pageOf": "Trang {page}/{pageCount}",
+        "pageSize": "Số dòng",
+        "prev": "Trước",
+        "next": "Sau"
+      },
+      "filterBar": {
+        "submit": "Lọc",
+        "reset": "Xoá lọc",
+        "savedTitle": "Lưu bộ lọc",
+        "saveCurrent": "Lưu bộ lọc hiện tại",
+        "savedHeading": "Bộ lọc đã lưu",
+        "applySaved": "Áp dụng «{name}»",
+        "deleteSaved": "Xoá «{name}»",
+        "appliedCount": "{count} điều kiện",
+        "dialogTitle": "Lưu bộ lọc",
+        "dialogDescription": "Đặt tên để dùng lại bộ lọc này lần sau.",
+        "nameLabel": "Tên bộ lọc",
+        "namePlaceholder": "Ví dụ: Hàng sắp hết",
+        "confirm": "Lưu",
+        "cancel": "Huỷ",
+        "close": "Đóng",
+        "storageNote": "Bộ lọc chỉ lưu trên máy này.",
+        "overwriteTitle": "Ghi đè bộ lọc?",
+        "overwriteDescription": "Đã có bộ lọc «{name}». Ghi đè bằng bộ lọc hiện tại?",
+        "deleteTitle": "Xoá bộ lọc?",
+        "deleteDescription": "Bộ lọc «{name}» sẽ bị xoá khỏi máy này."
+      }
+    },
+    "inventoryBillNew": {
+      "page": {
+        "breadcrumbList": "Phiếu kho",
+        "breadcrumbCurrent": "Tạo phiếu",
+        "heading": "Tạo phiếu kho"
+      },
+      "loadError": {
+        "title": "Không tải được danh sách kho",
+        "description": "Kiểm tra API host và quyền eCommerce.Inventory rồi thử lại.",
+        "retry": "Thử lại"
+      },
+      "empty": {
+        "title": "Chưa có kho nào",
+        "description": "Phiếu kho phải gắn với một kho đang hoạt động. Tạo kho trước (API {api}), rồi quay lại màn này."
+      },
+      "info": {
+        "title": "Thông tin phiếu",
+        "draftHint": "Lưu ⇒ phiếu ở trạng thái Nháp (chưa đổi tồn kho)",
+        "kind": "Kiểu giao dịch",
+        "number": "Số phiếu",
+        "date": "Ngày phiếu",
+        "warehouseSource": "Kho nguồn",
+        "warehouse": "Kho",
+        "warehouseTarget": "Kho đích",
+        "warehousePlaceholder": "— chọn kho —",
+        "warehouseTargetPlaceholder": "— chọn kho đích —",
+        "warehouseInactive": "(ngừng dùng)",
+        "party": "Đối tượng",
+        "partyNotApplicable": " (không áp dụng)",
+        "partySupplier": "Nhà cung cấp",
+        "partyCustomer": "Khách hàng",
+        "partyOther": "Khác",
+        "note": "Ghi chú",
+        "notePlaceholder": "VD: nhập lô hàng tháng 11…"
+      },
+      "picker": {
+        "aria": "Tìm sản phẩm",
+        "placeholder": "Tìm sản phẩm (tên / mã / SKU)…",
+        "clear": "Bỏ chọn sản phẩm",
+        "empty": "Không thấy sản phẩm có SKU khớp",
+        "loading": "Đang tìm…",
+        "error": "Không gọi được API"
+      },
+      "lines": {
+        "title": "Hàng hoá ({count} dòng)",
+        "hint": "Số lượng nhận tới 3 số lẻ; tiền làm tròn 2 số lẻ theo từng dòng rồi mới cộng (D-37). Nếu khai Serial/IMEI thì số serial phải bằng số lượng (nếu không API trả eCommerce:Inventory:0029).",
+        "skuPlaceholder": "SKU",
+        "serialPlaceholder": "phân tách bằng dấu phẩy",
+        "columns": {
+          "sku": "SKU",
+          "quantity": "Số lượng",
+          "unitPrice": "Đơn giá",
+          "vatPercent": "VAT %",
+          "amount": "Thành tiền",
+          "serial": "Serial / IMEI"
+        },
+        "grid": {
+          "caption": "Các dòng hàng của phiếu",
+          "rowNumber": "Dòng",
+          "actions": "Thao tác",
+          "addRow": "+ Thêm dòng",
+          "deleteRow": "Xoá dòng {row}",
+          "cell": "{column} dòng {row}",
+          "cellInvalid": "Giá trị không hợp lệ",
+          "totalRow": "Tổng",
+          "minRowsHint": "Cần ít nhất {min} dòng",
+          "loading": "Đang tải…",
+          "error": "Không tải được dòng hàng",
+          "retry": "Thử lại"
+        }
+      },
+      "summary": {
+        "title": "Tóm tắt",
+        "kind": "Kiểu",
+        "direction": "Chiều",
+        "noDirection": "Không chiều (kiểm kê)",
+        "validLines": "Dòng hợp lệ",
+        "totalQuantity": "Tổng số lượng",
+        "discount": "Chiết khấu (đ)",
+        "discountPlaceholder": "0",
+        "paid": "Đã trả (đ)",
+        "paidPlaceholder": "—",
+        "merchandise": "Tổng tiền hàng",
+        "vat": "VAT",
+        "payment": "Thanh toán",
+        "note": "Số dự phóng trước khi lưu (server tính lại bằng cùng công thức). Dòng chưa khai giá ⇒ tổng hiện — chứ không phải 0; VAT chỉ cộng khi dòng có %VAT và đơn giá (D-37).",
+        "errorCode": "mã: {code}",
+        "save": "Lưu phiếu (Nháp)",
+        "saving": "Đang lưu…",
+        "cancel": "Huỷ"
+      },
+      "validation": {
+        "chooseWarehouse": "Chọn kho trước khi lưu phiếu.",
+        "chooseTarget": "Chuyển kho phải chọn kho đích.",
+        "targetSame": "Kho đích phải KHÁC kho nguồn (chuyển kho cùng kho bị chặn).",
+        "needLine": "Cần ít nhất một dòng có SKU.",
+        "quantityMin": "Dòng “{sku}”: số lượng phải ≥ 1 (API nhận tối đa 3 số lẻ, ví dụ 1,5).",
+        "proxyError": "Không gửi được yêu cầu tới BFF (/api/proxy)."
+      },
+      "money": {
+        "invalidInteger": "Chỉ nhập số nguyên (VND)",
+        "tooLarge": "Số tiền quá lớn"
+      },
+      "quantity": {
+        "tooManyDecimals": "Tối đa 3 chữ số thập phân",
+        "invalid": "Số lượng không hợp lệ"
+      }
+    },
+    "inventoryBillDetail": {
+      "page": {
+        "breadcrumbList": "Phiếu kho",
+        "breadcrumbCurrent": "Chi tiết",
+        "breadcrumbAria": "Đường dẫn",
+        "back": "Quay lại"
+      },
+      "loadError": {
+        "title": "Không mở được phiếu",
+        "unknown": "không xác định",
+        "description": "{reason} — kiểm tra phiếu còn tồn tại và quyền eCommerce.Inventory.",
+        "back": "Về danh sách"
+      },
+      "direction": {
+        "none": "Không chiều"
+      },
+      "status": {
+        "draft": "Phiếu Nháp — chưa có bút toán nào. Bấm Ghi sổ để đổi tồn kho.",
+        "posted": "Đã ghi sổ — tồn kho bên dưới là số SAU khi ghi sổ.",
+        "cancelled": "Đã huỷ — không ảnh hưởng tồn kho."
+      },
+      "info": {
+        "title": "Thông tin phiếu",
+        "type": "Loại phiếu",
+        "mode": "Kiểu phiếu (mode)",
+        "warehouse": "Kho",
+        "targetWarehouse": "Kho đích",
+        "date": "Ngày phiếu",
+        "counterparty": "Đối tượng",
+        "source": "Nguồn (refType/refId)",
+        "idempotency": "Khoá chống trùng",
+        "discount": "Chiết khấu",
+        "paid": "Đã trả",
+        "notePrefix": "Ghi chú: "
+      },
+      "money": {
+        "total": "Tổng tiền hàng",
+        "vat": "VAT",
+        "payment": "Thanh toán",
+        "missingPrice": "Phiếu có dòng chưa khai đơn giá ⇒ tổng tiền = — (không phải 0). Xem D-37."
+      },
+      "rail": {
+        "title": "Thao tác",
+        "note": "Phiếu đã ghi sổ không sửa/xoá được (sổ cái append-only). Sai thì tạo phiếu ĐẢO."
+      },
+      "balances": {
+        "title": "Tồn kho hiện tại của các SKU trong phiếu",
+        "source": "Nguồn: GET /api/v1/stock/balances — 4 chiều Đang chuyển / Đặt trước / Chờ nhập / BH giữ chưa có nghiệp vụ sinh (WP-05/POS) nên luôn 0.",
+        "empty": "Chưa có dòng tồn kho nào cho các SKU này (phiếu chưa ghi sổ?)."
+      },
+      "lines": {
+        "caption": "Các dòng hàng của phiếu",
+        "empty": "Phiếu không có dòng nào.",
+        "noStock": "chưa có dòng tồn",
+        "columns": {
+          "sku": "SKU",
+          "quantity": "Số lượng",
+          "unitPrice": "Đơn giá",
+          "vat": "VAT %",
+          "amount": "Thành tiền",
+          "serial": "Serial / IMEI",
+          "stock": "Tồn tại kho phiếu"
+        }
+      },
+      "table": {
+        "loading": "Đang tải…",
+        "emptyFiltered": "Không có dòng nào khớp bộ lọc",
+        "error": "Không tải được dữ liệu",
+        "retry": "Thử lại",
+        "selectRow": "Chọn dòng {rowName}",
+        "selectAllPage": "Chọn tất cả dòng trên trang",
+        "selectAllMatching": "Chọn tất cả {count} dòng",
+        "clearSelection": "Bỏ chọn",
+        "sortAsc": "Sắp xếp tăng dần theo {column}",
+        "sortDesc": "Sắp xếp giảm dần theo {column}",
+        "sortNone": "Bỏ sắp xếp theo {column}",
+        "groupCount": "{count} dòng",
+        "totalRow": "Tổng",
+        "clearFilters": "Xoá lọc"
+      }
+    },
+    "stockBalances": {
+      "caption": "Bảng tồn kho",
+      "loading": "Đang tải…",
+      "empty": "Chưa có dòng tồn kho nào.",
+      "emptyFiltered": "Không có dòng tồn kho nào khớp bộ lọc",
+      "error": "Không tải được dòng tồn kho",
+      "retry": "Thử lại",
+      "selectRow": "Chọn dòng {rowName}",
+      "selectAllPage": "Chọn tất cả dòng trên trang",
+      "selectAllMatching": "Chọn tất cả {count} dòng",
+      "clearSelection": "Bỏ chọn",
+      "sortAsc": "Sắp xếp tăng dần theo {column}",
+      "sortDesc": "Sắp xếp giảm dần theo {column}",
+      "sortNone": "Bỏ sắp xếp theo {column}",
+      "groupCount": "{count} dòng",
+      "totalRow": "Tổng",
+      "clearFilters": "Xoá lọc",
+      "columns": {
+        "warehouse": "Kho",
+        "sku": "SKU",
+        "onReservedAvailable": "Tồn / Giữ / Bán",
+        "inWarehouse": "Trong kho",
+        "transferring": "Đang chuyển",
+        "shipping": "Đang giao",
+        "holding": "Tạm giữ",
+        "damaged": "Lỗi",
+        "warranty": "Bảo hành",
+        "warrantyHolding": "BH giữ",
+        "preOrder": "Đặt trước",
+        "waitingInbound": "Chờ nhập",
+        "available": "Có thể bán"
+      },
+      "titles": {
+        "inWarehouse": "Tồn trong kho = Tồn − Đang chuyển",
+        "transferring": "Đang chuyển kho (chưa có nghiệp vụ sinh — WP-05)",
+        "shipping": "Đang giao (đã rời kho)",
+        "holding": "Tạm giữ (còn trong kho, không bán được)",
+        "damaged": "Hàng lỗi",
+        "warranty": "Đang bảo hành (đã rời kho)",
+        "warrantyHolding": "Tạm giữ linh kiện bảo hành (chưa có nghiệp vụ sinh)",
+        "preOrder": "Đặt trước (chưa có nghiệp vụ sinh)",
+        "waitingInbound": "Chờ nhập (chưa có nghiệp vụ sinh)",
+        "available": "Có thể bán = Tồn − Giữ − Chuyển − Tạm giữ − Lỗi"
+      }
+    },
+    "stockBalancesView": {
+      "page": {
+        "title": "Tồn kho",
+        "description": "9 chiều tồn theo cặp <b>kho – SKU</b>. Tồn chỉ đổi khi phiếu kho được <b>ghi sổ</b>.",
+        "create": "+ Tạo phiếu",
+        "breadcrumb": "Đường dẫn",
+        "back": "Quay lại"
+      },
+      "filter": {
+        "sku": "SKU",
+        "warehouse": "Kho",
+        "all": "Tất cả",
+        "skuPlaceholder": "VD: WP04-SKU-123456"
+      },
+      "result": "{count} dòng",
+      "loading": "Đang tải…",
+      "loadError": {
+        "title": "Không tải được tồn kho (mã {code})",
+        "description": "Kiểm tra API host ở cổng 54275 và quyền <code>eCommerce.Inventory</code>.",
+        "retry": "Thử lại"
+      },
+      "empty": {
+        "filtered": "Không có dòng tồn kho nào khớp bộ lọc.",
+        "none": "Chưa có tồn kho — tạo phiếu nhập và bấm Ghi sổ để bắt đầu."
+      },
+      "guide": {
+        "title": "Đọc đúng 9 chiều",
+        "formula": "<b>Tồn</b> = tổng hàng thuộc kho. <b>Trong kho</b> = Tồn − Đang chuyển. <b>Có thể bán</b> = Tồn − Giữ − Đang chuyển − Tạm giữ − Lỗi.",
+        "directions": "Chiều <b>đã rời kho</b> (Đang giao, Bảo hành) làm <b>Tồn giảm</b>; chiều <b>còn trong kho nhưng không bán được</b> (Tạm giữ, Lỗi, Đang chuyển) chỉ bị trừ khỏi <b>Có thể bán</b>.",
+        "notImplemented": "⚠️ <b>Đang chuyển · Đặt trước · Chờ nhập · BH giữ</b> chưa có nghiệp vụ sinh (WP-05/POS) nên luôn 0 — cột có đó để báo cáo không phải sửa schema khi nối, <b>không</b> phải bằng chứng \"đã theo dõi\"."
+      },
+      "filterBar": {
+        "submit": "Lọc",
+        "reset": "Xoá lọc",
+        "savedTitle": "Lưu bộ lọc",
+        "saveCurrent": "Lưu bộ lọc hiện tại",
+        "savedHeading": "Bộ lọc đã lưu",
+        "applySaved": "Áp dụng «{name}»",
+        "deleteSaved": "Xoá «{name}»",
+        "appliedCount": "{count} điều kiện",
+        "dialogTitle": "Lưu bộ lọc",
+        "dialogDescription": "Đặt tên để dùng lại bộ lọc này lần sau.",
+        "nameLabel": "Tên bộ lọc",
+        "namePlaceholder": "Ví dụ: Hàng sắp hết",
+        "confirm": "Lưu",
+        "cancel": "Huỷ",
+        "close": "Đóng",
+        "storageNote": "Bộ lọc chỉ lưu trên máy này.",
+        "overwriteTitle": "Ghi đè bộ lọc?",
+        "overwriteDescription": "Đã có bộ lọc «{name}». Ghi đè bằng bộ lọc hiện tại?",
+        "deleteTitle": "Xoá bộ lọc?",
+        "deleteDescription": "Bộ lọc «{name}» sẽ bị xoá khỏi máy này."
+      },
+      "pagination": {
+        "range": "{from}–{to} / {total}",
+        "pageOf": "Trang {page}/{pageCount}",
+        "pageSize": "Số dòng",
+        "prev": "Trước",
+        "next": "Sau"
+      }
+    },
+    "inventoryReport": {
+      "page": {
+        "title": "Tồn kho",
+        "description": "Ảnh chụp <b>mới nhất</b> do job tổng hợp ghi — <b>không</b> phải tồn của ngày trong quá khứ.",
+        "revenueLink": "Báo cáo doanh thu →",
+        "breadcrumb": "Đường dẫn",
+        "back": "Quay lại"
+      },
+      "filter": {
+        "date": "Ngày chụp (để trống = mới nhất)",
+        "submit": "Xem",
+        "reset": "Mới nhất"
+      },
+      "capturedOn": "Ngày chụp: <b>{date}</b>",
+      "noCapture": "chưa có",
+      "loading": "Đang tải…",
+      "notCaptured": {
+        "title": "Chưa chụp ảnh tồn kho lần nào",
+        "description": "job tổng hợp sẽ chụp ở lượt chạy kế tiếp (mỗi 15 phút), hoặc chạy tay: <code>POST /api/v1/reports/aggregate</code> với quyền <code>eCommerce.Reports.Aggregate</code>.",
+        "note": "Đây <b>không phải</b> \"tồn bằng 0\": chưa có ảnh thì chưa biết tồn."
+      },
+      "kpi": {
+        "onHand": "Tồn (OnHand)",
+        "available": "Khả dụng",
+        "counts": "Số kho · số SKU",
+        "lowStock": "Mặt hàng sắp hết"
+      },
+      "tables": {
+        "warehouseCaption": "Tồn theo kho",
+        "warehouseEmpty": "Chưa có ảnh tồn kho.",
+        "lowStockTitle": "Mặt hàng sắp hết",
+        "lowStockCaption": "Mặt hàng sắp hết",
+        "lowStockEmpty": "Không có mặt hàng nào dưới ngưỡng.",
+        "columns": {
+          "warehouse": "Kho",
+          "skuCount": "Số SKU",
+          "onHand": "Tồn",
+          "available": "Khả dụng",
+          "holding": "Tạm giữ",
+          "sku": "SKU"
+        }
+      },
+      "note": {
+        "title": "Cách đọc",
+        "definition": "<b>Tồn</b> = tổng hàng thuộc kho. <b>Khả dụng</b> = Tồn − Tạm giữ − Đang chuyển − Giữ chỗ − Lỗi (công thức <code>D-27</code>, tính ở server — UI không tự trừ).",
+        "threshold": "Ngưỡng \"sắp hết\" lấy từ cấu hình <code>Reporting:NguongSapHet</code> (mặc định 5) và chỉ hiện <b>20</b> mặt hàng thấp nhất — danh sách đầy đủ có trong CSV hoặc màn <b>Tồn kho</b>.",
+        "holdingFooter": "{amount} đang tạm giữ trong tổng số trên."
+      },
+      "loadError": {
+        "title": "Không tải được báo cáo tồn kho (mã {code})",
+        "description": "Kiểm tra API host ở cổng 54275 và quyền <code>eCommerce.Reports</code>.",
+        "retry": "Thử lại"
+      },
+      "export": {
+        "label": "Xuất CSV",
+        "exporting": "Đang xuất…",
+        "empty": "Không có dòng để xuất",
+        "scopeHint": "Chỉ xuất {count} dòng đang tải",
+        "error": "Không xuất được tệp"
+      },
+      "table": {
+        "loading": "Đang tải…",
+        "empty": "Chưa có dữ liệu",
+        "emptyFiltered": "Không có dòng khớp bộ lọc",
+        "error": "Không tải được dữ liệu",
+        "retry": "Thử lại",
+        "selectRow": "Chọn dòng {rowName}",
+        "selectAllPage": "Chọn tất cả dòng trên trang",
+        "selectAllMatching": "Chọn tất cả {count} dòng",
+        "clearSelection": "Bỏ chọn",
+        "sortAsc": "Sắp xếp tăng dần theo {column}",
+        "sortDesc": "Sắp xếp giảm dần theo {column}",
+        "sortNone": "Bỏ sắp xếp theo {column}",
+        "groupCount": "{count} dòng",
+        "totalRow": "Tổng",
+        "clearFilters": "Xoá lọc"
+      },
+      "statCard": {
+        "comparePeriod": "so kỳ trước",
+        "up": "tăng",
+        "down": "giảm",
+        "flat": "không đổi",
+        "sparklineAlt": "Xu hướng {days} ngày",
+        "error": "Không tải được"
+      },
+      "filterBar": {
+        "submit": "Xem",
+        "reset": "Mới nhất",
+        "savedTitle": "Lưu bộ lọc",
+        "saveCurrent": "Lưu bộ lọc hiện tại",
+        "savedHeading": "Bộ lọc đã lưu",
+        "applySaved": "Áp dụng «{name}»",
+        "deleteSaved": "Xoá «{name}»",
+        "appliedCount": "{count} điều kiện",
+        "dialogTitle": "Lưu bộ lọc",
+        "dialogDescription": "Đặt tên để dùng lại bộ lọc này lần sau.",
+        "nameLabel": "Tên bộ lọc",
+        "namePlaceholder": "Ví dụ: Ngày chụp",
+        "confirm": "Lưu",
+        "cancel": "Huỷ",
+        "close": "Đóng",
+        "storageNote": "Bộ lọc chỉ lưu trên máy này.",
+        "overwriteTitle": "Ghi đè bộ lọc?",
+        "overwriteDescription": "Đã có bộ lọc «{name}». Ghi đè bằng bộ lọc hiện tại?",
+        "deleteTitle": "Xoá bộ lọc?",
+        "deleteDescription": "Bộ lọc «{name}» sẽ bị xoá khỏi máy này."
+      }
+    },
+    "billActions": {
+      "post": "Ghi sổ phiếu",
+      "posting": "Đang ghi sổ…",
+      "cancel": "Huỷ phiếu",
+      "cancelling": "Đang huỷ…",
+      "postedOk": "Đã ghi sổ — {count} bút toán sổ cái. Tồn kho bên dưới vừa cập nhật.",
+      "cancelledOk": "Đã huỷ phiếu (phiếu Nháp không ảnh hưởng tồn kho).",
+      "proxyError": "Không gọi được BFF (/api/proxy). Kiểm tra Next đang chạy.",
+      "postedOnly": "Phiếu đã ghi sổ — sổ cái append-only, muốn đảo phải tạo phiếu ĐẢO.",
+      "cancelledOnly": "Phiếu đã huỷ — không ghi sổ được nữa.",
+      "repostBlocked": "Ghi sổ lần hai bị chặn ở API (<code>eCommerce:Inventory:0010</code>) và tồn kho không đổi.",
+      "codeLabel": "mã:"
+    },
+    "orders": {
+      "tabs": {
+        "all": "Tất cả",
+        "canXuLy": "Cần xử lý",
+        "pending": "Mới",
+        "pendingConfirm": "Chờ/Đang xác nhận",
+        "confirmed": "Đã xác nhận",
+        "outOfStock": "Hết hàng / Đổi kho",
+        "packing": "Đóng gói",
+        "awaitingPickup": "Chờ thu gom",
+        "shipping": "Đang chuyển",
+        "delivered": "Thành công",
+        "failed": "Thất bại",
+        "returning": "Đang hoàn",
+        "returned": "Đã hoàn",
+        "cancelled": "Đã huỷ"
+      },
+      "list": {
+        "title": "Đơn hàng",
+        "description": "18 trạng thái kiểu Nhanh · 4 trục trạng thái · tab <b>Cần xử lý</b> là hàng đợi việc thật của nhân viên.",
+        "total": "{shown}/{total}",
+        "empty": "Chưa có đơn nào khớp bộ lọc",
+        "emptyFiltered": "Không có đơn nào khớp bộ lọc hiện tại.",
+        "emptyHint": "Đơn phát sinh từ website/sàn hoặc tạo tay sẽ xuất hiện ở đây. Đơn mới ở trạng thái <b>Mới</b> và nằm trong tab <b>Cần xử lý</b>.",
+        "loadError": "Không tải được danh sách đơn (mã {code}).",
+        "groupDay": "{date} · <b>{count}</b> đơn",
+        "noWarehouse": "chưa gán kho",
+        "tabsNav": "Trạng thái đơn hàng",
+        "filters": {
+          "search": "Tìm",
+          "searchPlaceholder": "Số đơn / mã vận đơn",
+          "type": "Loại đơn",
+          "source": "Nguồn",
+          "warehouse": "Kho",
+          "from": "Từ ngày",
+          "to": "Đến ngày",
+          "all": "Tất cả",
+          "submit": "Lọc",
+          "reset": "Xoá lọc"
+        },
+        "table": {
+          "caption": "Danh sách đơn hàng",
+          "empty": "Chưa có đơn nào khớp bộ lọc",
+          "emptyFiltered": "Không có đơn nào khớp bộ lọc hiện tại.",
+          "error": "Không tải được danh sách đơn.",
+          "columns": {
+            "number": "Số đơn",
+            "typeSource": "Loại · Nguồn",
+            "status": "Trạng thái",
+            "payment": "Thanh toán",
+            "grandTotal": "Tiền hàng",
+            "cod": "COD",
+            "tracking": "Vận đơn",
+            "lines": "Dòng"
+          }
+        },
+        "pagination": {
+          "range": "{from}–{to} / {total}",
+          "pageOf": "Trang {page}/{pageCount}",
+          "pageSize": "Số dòng",
+          "prev": "Trước",
+          "next": "Sau"
+        }
+      },
+      "detail": {
+        "tabsNav": "Tab chi tiết đơn",
+        "title": "Chi tiết đơn",
+        "back": "← Đơn hàng",
+        "backToList": "Về danh sách",
+        "tabInfo": "Thông tin",
+        "tabLines": "Sản phẩm ({count})",
+        "tabHistory": "Lịch trình",
+        "notFound": "Không mở được đơn",
+        "notFoundHint": "Kiểm tra đơn còn tồn tại và quyền eCommerce.Orders.",
+        "linesEmpty": "Đơn chưa có dòng hàng.",
+        "historyEmpty": "Chưa có lần chuyển trạng thái nào — đơn mới tạo thì chưa có lịch trình.",
+        "createdAt": "tạo lúc {date}",
+        "grandTotalLabel": "Tổng tiền hàng",
+        "cod": "COD {amount}",
+        "lastStep": "Đơn đã ở bước cuối — chỉ còn đường TRẢ HÀNG (nếu khách trả) hoặc đóng hồ sơ.",
+        "weightGram": "{value} g",
+        "externalOrderId": " · mã sàn {id}",
+        "fields": {
+          "status": "Trạng thái thực hiện",
+          "label": "Nhãn hiển thị",
+          "payment": "Thanh toán",
+          "return": "Trả hàng",
+          "channel": "Kênh",
+          "warehouse": "Kho xuất",
+          "carrier": "Hãng vận chuyển",
+          "tracking": "Mã vận đơn",
+          "weight": "Khối lượng",
+          "reason": "Lý do",
+          "subtotal": "Tiền hàng",
+          "discount": "Chiết khấu",
+          "vat": "VAT",
+          "shipping": "Phí ship",
+          "shippingCustomer": "Ship báo khách",
+          "shippingActual": "Ship thực tế",
+          "note": "Ghi chú",
+          "records": "bản ghi: thực hiện {f} · thanh toán {p} · đối soát {r} · kết thúc {c} · dòng {row}"
+        },
+        "lines": {
+          "caption": "Dòng hàng của đơn",
+          "product": "SP {id}",
+          "error": "Không hiển thị được dòng hàng.",
+          "columns": {
+            "sku": "SKU",
+            "quantity": "SL",
+            "returned": "Đã trả",
+            "unitPrice": "Đơn giá",
+            "discount": "Giảm",
+            "vat": "VAT",
+            "lineTotal": "Thành tiền"
+          }
+        },
+        "timeline": {
+          "loadMore": "Tải thêm",
+          "error": "Không tải được lịch trình.",
+          "tone": {
+            "info": "Thông tin",
+            "success": "Thành công",
+            "warning": "Cảnh báo",
+            "danger": "Lỗi"
+          }
+        }
+      },
+      "actions": {
+        "title": "Xử lý đơn",
+        "version": "bản ghi thực hiện: {version}",
+        "noStep": "Không còn bước chuyển trạng thái nào từ trạng thái hiện tại (đơn đã kết thúc vòng đời).",
+        "transitioning": "Đang chuyển…",
+        "hint": "Danh sách nút lấy từ <b>bảng chuyển trạng thái của domain</b> ⇒ không có nút nào dẫn tới lỗi <code>eCommerce:Order:0001</code>. Bước <b>Đã xác nhận</b> chốt giữ chỗ (xuất kho); bước <b>Đã hoàn</b> nhập lại kho.",
+        "cancel": "Huỷ đơn…",
+        "cancelPanelTitle": "Huỷ đơn",
+        "cancelBy": "Ai huỷ",
+        "cancelReason": "Lý do (24 lý do Nhanh)",
+        "cancelNone": "— không nêu —",
+        "cancelNote": "Ghi chú (tuỳ chọn)",
+        "cancelConfirm": "Xác nhận huỷ",
+        "cancelDismiss": "Thôi",
+        "cancelHint": "Huỷ sẽ <b>nhả giữ chỗ ngay</b> (hàng bán được cho người khác) và ghi <b>2 dòng lịch sử</b>: ai huỷ + đơn đóng.",
+        "cancelling": "Đang huỷ…",
+        "cancelled": "Đơn đã huỷ — trạng thái <b>hấp thụ</b>: không chuyển tiếp được. Muốn bán lại phải tạo đơn mới.",
+        "cannotCancel": "Hàng đã rời kho ⇒ <b>không huỷ được</b>: phải TRẢ HÀNG (chứng từ nhập), không xoá bút toán sổ cái.",
+        "stockChot": "Đã chốt {count} lượt giữ chỗ (xuất kho).",
+        "stockHoan": "Đã nhập lại kho {count} dòng hàng hoàn.",
+        "done": "Đã chuyển sang \"{status}\".{stock}",
+        "bffError": "Không gọi được BFF (/api/proxy). Kiểm tra Next đang chạy.",
+        "codeLabel": "mã:",
+        "reasonConfirmed": "Xác nhận đơn — chốt giữ chỗ và xuất kho.",
+        "reasonReturned": "Nhận hàng hoàn — nhập lại kho."
+      },
+      "enums": {
+        "type": {
+          "1": "Giao hàng tận nhà",
+          "2": "Mua tại quầy",
+          "3": "Đặt trước",
+          "5": "Đổi quà",
+          "10": "Xin báo giá",
+          "12": "Đổi sản phẩm",
+          "14": "Khách trả lại hàng",
+          "15": "Hàng chuyển kho",
+          "16": "Đơn hoàn một phần",
+          "17": "Đền bù mất hàng"
+        },
+        "source": {
+          "1": "Admin",
+          "2": "Website",
+          "10": "API",
+          "20": "Facebook",
+          "21": "Instagram",
+          "41": "Lazada",
+          "42": "Shopee",
+          "43": "Sendo",
+          "45": "Tiki",
+          "48": "TikTok Shop",
+          "49": "Zalo OA",
+          "50": "Shopee chat",
+          "51": "Lazada chat",
+          "52": "Zalo cá nhân"
+        },
+        "fulfillment": {
+          "0": "Mới",
+          "1": "Đã xác nhận",
+          "2": "Đang đóng gói",
+          "3": "Chờ thu gom",
+          "4": "Đang chuyển",
+          "5": "Thành công",
+          "6": "Thất bại",
+          "7": "Đang hoàn",
+          "8": "Đã hoàn",
+          "9": "Chờ xác nhận",
+          "10": "Đang xác nhận",
+          "11": "Hết hàng",
+          "12": "Đổi kho hàng",
+          "13": "Đã đóng gói",
+          "14": "Khách huỷ",
+          "15": "Hệ thống huỷ",
+          "16": "HVC huỷ",
+          "17": "Xác nhận hoàn"
+        },
+        "payment": {
+          "0": "Chưa trả",
+          "1": "Chờ thanh toán",
+          "2": "Đã trả",
+          "3": "Hoàn một phần",
+          "4": "Đã hoàn tiền",
+          "5": "Thanh toán lỗi"
+        },
+        "return": {
+          "0": "Không trả",
+          "1": "Yêu cầu trả",
+          "2": "Đã duyệt trả",
+          "3": "Từ chối trả",
+          "4": "Đã trả",
+          "5": "Đã huỷ",
+          "6": "Trả một phần"
+        },
+        "reason": {
+          "1": "Đặt nhầm",
+          "2": "Phí ship cao",
+          "3": "Không muốn chuyển khoản",
+          "4": "Đơn trùng",
+          "5": "Không gọi được khách",
+          "6": "Hết hàng",
+          "8": "Chờ chuyển khoản",
+          "9": "Khách không thích",
+          "10": "Không hài lòng NV vận chuyển",
+          "11": "Giao chậm",
+          "12": "Đã mua tại cửa hàng",
+          "14": "Sai địa chỉ",
+          "16": "Không muốn mua nữa",
+          "18": "Lý do khác",
+          "19": "Không liên hệ được người gửi",
+          "20": "Người gửi không bán online/ngoại tỉnh",
+          "22": "Không bàn giao cho HVC",
+          "23": "HVC lấy hàng muộn",
+          "24": "Sai địa chỉ kho lấy",
+          "25": "HVC làm mất hàng",
+          "26": "Người gửi tự vận chuyển",
+          "29": "Người gửi không xử lý đơn",
+          "30": "Sai giá",
+          "35": "Khách đi vắng"
+        }
+      }
+    },
+    "products": {
+      "list": {
+        "title": "Sản phẩm",
+        "all": "Tất cả",
+        "published": "Đang bán",
+        "draft": "Mới",
+        "unpublished": "Ngừng bán",
+        "search": "Tên, mã sản phẩm, SKU…",
+        "empty": "Chưa có sản phẩm.",
+        "emptyFiltered": "Không có sản phẩm nào khớp bộ lọc hiện tại.",
+        "loadError": "Không tải được danh sách (mã {code}).",
+        "total": "{shown}/{total}",
+        "submit": "Lọc",
+        "reset": "Xoá lọc",
+        "tabsNav": "Trạng thái sản phẩm",
+        "pagination": {
+          "range": "{from}–{to} / {total}",
+          "pageOf": "Trang {page}/{pageCount}",
+          "pageSize": "Số dòng",
+          "prev": "Trước",
+          "next": "Sau"
+        }
+      },
+      "table": {
+        "caption": "Danh sách sản phẩm",
+        "empty": "Chưa có sản phẩm.",
+        "emptyFiltered": "Không có sản phẩm nào khớp bộ lọc hiện tại.",
+        "error": "Không tải được danh sách sản phẩm.",
+        "columns": {
+          "id": "ID",
+          "code": "Mã",
+          "name": "Tên",
+          "sku": "SKU",
+          "price": "Giá bán",
+          "variants": "Biến thể",
+          "status": "Trạng thái",
+          "created": "Ngày tạo"
+        }
+      },
+      "enums": {
+        "status": {
+          "draft": "Mới",
+          "published": "Đang bán",
+          "unpublished": "Ngừng bán",
+          "archived": "Lưu trữ"
+        }
+      }
+    },
+    "chart": {
+      "imgAlt": "Biểu đồ {name}",
+      "revenueAlt": "Biểu đồ doanh thu",
+      "showTable": "Xem bảng số liệu",
+      "tableCaption": "Số liệu của biểu đồ",
+      "columnLabel": "Nhóm",
+      "columnTotal": "Tổng",
+      "empty": "Chưa có dữ liệu để vẽ biểu đồ.",
+      "loading": "Đang tải biểu đồ…",
+      "series": {
+        "primary": "Bán lẻ",
+        "secondary": "Đơn hàng"
+      }
+    },
+    "print": {
+      "toolbar": "Thanh công cụ in",
+      "print": "In",
+      "close": "Đóng",
+      "billTitle": "HOÁ ĐƠN BÁN LẺ",
+      "stockTitle": "PHIẾU {type}",
+      "number": "Số",
+      "date": "Ngày",
+      "warehouse": "Kho",
+      "draft": "NHÁP (chưa ghi sổ)",
+      "posted": "Đã ghi sổ",
+      "voided": "Đã huỷ",
+      "total": "Tổng",
+      "grandTotal": "PHẢI TRẢ",
+      "thanks": "Cảm ơn quý khách — hẹn gặp lại!",
+      "signatures": "Người lập phiếu / Người giao hàng / Thủ kho",
+      "voidedBanner": "*** ĐÃ HUỶ ***",
+      "signaturePreparer": "Người lập phiếu",
+      "signatureDeliverer": "Người giao hàng",
+      "signatureStorekeeper": "Thủ kho",
+      "notFoundTitle": "Không mở được hoá đơn",
+      "notFoundBody": "Hoá đơn không tồn tại hoặc bạn không có quyền <code>eCommerce.Pos</code>.",
+      "backToList": "Về danh sách",
+      "columns": {
+        "index": "#",
+        "name": "Tên",
+        "sku": "SKU",
+        "qty": "SL",
+        "quantity": "Số lượng",
+        "price": "Giá",
+        "unitPrice": "Đơn giá",
+        "vatPercent": "VAT %",
+        "lineTotal": "T.Tiền",
+        "amount": "Thành tiền",
+        "imeiSerials": "Serial / IMEI"
+      },
+      "lineDiscount": "CK {amount} đ",
+      "subtotal": "Tiền hàng",
+      "lineDiscountTotal": "Chiết khấu dòng",
+      "invoiceDiscountTotal": "Chiết khấu HĐ",
+      "vat": "VAT",
+      "pointsUsed": "Tiêu điểm ({qty})",
+      "changeAmount": "Tiền thối",
+      "debtAmount": "Còn nợ",
+      "debtDue": "{amount} (hạn {date})",
+      "note": "Ghi chú",
+      "noLines": "Chưa có dòng hàng.",
+      "emptyTitle": "Không có phiếu nào để in",
+      "emptyBody": "Chọn ít nhất một phiếu ở DS phiếu rồi bấm <b>In phiếu</b>, hoặc kiểm tra lại quyền <code>eCommerce.Inventory</code>.",
+      "headerMeta": "Số: {number} · Ngày {date} · {status}",
+      "direction": "Chiều",
+      "toWarehouse": "Kho đích",
+      "mode": "Kiểu",
+      "counterparty": "Đối tượng",
+      "noDirection": "Không chiều (kiểm kê)",
+      "unknownType": "KHO",
+      "vatTotal": "VAT",
+      "paymentTotal": "Thanh toán",
+      "stockFooter": "Tiền làm tròn 2 số lẻ theo từng dòng rồi mới cộng (D-37); dòng <b>chưa khai giá</b> ⇒ tổng hiện <b>—</b>. Đơn giá là giá <b>ghi tại thời điểm lập phiếu</b>. Mẫu in cấu hình được thuộc P0 #18 (WP sau)."
+    },
+    "reports": {
+      "revenue": {
+        "title": "Doanh thu",
+        "description": "Từ số liệu <b>đã tổng hợp</b>. Hoá đơn đã huỷ và đơn đã huỷ <b>không</b> được tính.",
+        "from": "Từ ngày",
+        "to": "Đến ngày",
+        "source": "Nguồn",
+        "both": "Cả hai",
+        "pos": "Bán lẻ",
+        "orders": "Đơn hàng",
+        "groupByMonth": "Gom theo tháng",
+        "view": "Xem",
+        "default30": "Mặc định 30 ngày",
+        "snapshot": "Mốc đã tổng hợp: <b>{date}</b>",
+        "notAggregatedTitle": "Chưa tổng hợp cho kỳ này",
+        "notAggregatedBody": "Đây <b>không phải</b> \"0 đồng\": job tổng hợp chạy mỗi 15 phút, hoặc người có quyền <code>eCommerce.Reports.Aggregate</code> gọi <code>POST /api/v1/reports/aggregate</code>.",
+        "kpi": {
+          "total": "Tổng doanh thu",
+          "retail": "Bán lẻ (POS)",
+          "orders": "Đơn hàng",
+          "documents": "Số chứng từ"
+        },
+        "chartTitle": "Biểu đồ doanh thu",
+        "chartSummary": "Tổng doanh thu {total} (bán lẻ {retail}, đơn hàng {orders}).",
+        "table": {
+          "caption": "Bảng doanh thu theo kỳ",
+          "period": "Kỳ",
+          "retail": "Bán lẻ",
+          "orders": "Đơn hàng",
+          "total": "Tổng doanh thu",
+          "vat": "VAT",
+          "documents": "Số chứng từ",
+          "empty": "Kỳ này không có chứng từ nào.",
+          "notAggregated": "Chưa tổng hợp — chưa có số liệu để hiện.",
+          "error": "Không tải được bảng doanh thu."
+        },
+        "ordersTitle": "Đơn hàng trong kỳ",
+        "ordersSummary": "{count} đơn · {cancelled} huỷ · giá trị {value}",
+        "ordersEmpty": "Không có đơn hàng nào trong kỳ.",
+        "ordersTable": {
+          "caption": "Đơn hàng theo trạng thái",
+          "status": "Trạng thái thực hiện",
+          "count": "Số đơn",
+          "value": "Giá trị"
+        },
+        "moneyDefinition": "Định nghĩa tiền",
+        "moneyDefinitionFallback": "Doanh thu = Σ thành tiền dòng (chưa VAT) − chiết khấu chứng từ.",
+        "moneyDefinitionNote": "📌 Ngày kinh doanh tính theo <b>giờ Việt Nam (UTC+7)</b>: chứng từ phát sinh sau <b>17:00 UTC</b> thuộc ngày hôm sau. Vì vậy số của một ngày có thể khác báo cáo xuất theo giờ UTC.",
+        "permission": "Quyền đang dùng: <code>eCommerce.Reports</code> ({sources})",
+        "loadErrorTitle": "Không tải được báo cáo",
+        "loadErrorDescription": "Mã lỗi: {code}. Kiểm tra API host ở cổng 54275 và quyền eCommerce.Reports.",
+        "apiUnavailable": "không gọi được API",
+        "export": "Xuất CSV",
+        "exporting": "Đang xuất…",
+        "exportEmpty": "Không có dòng để xuất",
+        "exportScopeHint": "Chỉ xuất {count} dòng đang tải",
+        "exportError": "Không xuất được tệp",
+        "linkInventory": "Báo cáo tồn kho →",
+        "loading": "Đang tải báo cáo doanh thu…",
+        "statCard": {
+          "comparePeriod": "so kỳ trước",
+          "up": "tăng",
+          "down": "giảm",
+          "flat": "không đổi",
+          "sparklineAlt": "Xu hướng {days} ngày",
+          "error": "Không tải được"
+        }
+      }
+    },
+    "pos": {
+      "title": "Bán lẻ tại quầy",
+      "noWarehouse": {
+        "title": "Chưa có KHO đang hoạt động",
+        "hint": "POS phải gắn một kho/quầy (trừ tồn kho + đối chiếu tiền mặt theo ca). Tạo kho trước rồi quay lại.",
+        "inventoryLink": "Xem tồn kho"
+      },
+      "counter": "Quầy: <b>{warehouse}</b>",
+      "loading": "Đang mở quầy…",
+      "currency": "đ",
+      "sync": "Đồng bộ {count} hoá đơn chờ",
+      "link": {
+        "list": "DS hoá đơn",
+        "return": "Trả hàng"
+      },
+      "billsSaved": "Đã lưu hoá đơn {number}",
+      "billsSavedAgain": "Hoá đơn {number} ĐÃ được lưu trước đó (gửi lại) — không tạo hoá đơn thứ hai.",
+      "billNumberUnknown": "(không có số)",
+      "session": {
+        "line": "Ca <b>{number}</b> · mở {openingCash} đ · {billCount} hoá đơn",
+        "none": "CHƯA MỞ CA",
+        "open": "Mở ca",
+        "close": "Kết ca",
+        "needTitle": "Chưa mở ca ⇒ <b>không bán được</b> (tiền mặt phải có ca để đối chiếu khi kết ca).",
+        "openingCash": "Tiền đầu ca",
+        "opening": "Đang mở…",
+        "closeTitle": "Kết ca {number} — nhập <b>tiền bàn giao thực tế</b> (đếm két).",
+        "handover": "Tiền bàn giao",
+        "otherExpense": "Chi phí khác (tiền mặt)",
+        "closeConfirm": "Kết ca (không quay ngược được)",
+        "dismiss": "Đóng",
+        "opened": "Đã MỞ CA với tiền đầu ca {amount} đ.",
+        "closed": "ĐÃ KẾT CA {number} · tiền cuối ca {cash} đ · chênh lệch {variance} đ."
+      },
+      "tabs": {
+        "label": "Hoá đơn đang mở",
+        "item": "HĐ {number}",
+        "close": "Đóng tab HĐ {number}",
+        "new": "+ HĐ mới (F1)",
+        "empty": "Chưa có tab hoá đơn — bấm <b>F1</b> để mở.",
+        "offline": "Chờ đồng bộ",
+        "error": "Lỗi lưu"
+      },
+      "search": {
+        "placeholder": "Quét mã vạch hoặc gõ tên/mã/SKU (F3)…",
+        "label": "Tìm hoặc quét sản phẩm",
+        "mode": "Chế độ nhập",
+        "modeScan": "Quét mã",
+        "modeSearch": "Tìm tên/mã",
+        "modeQuantity": "Quét theo SL",
+        "loading": "Đang tìm…",
+        "noResult": "Không thấy sản phẩm có SKU khớp “{q}”.",
+        "barcode": "Barcode {code}",
+        "noPrice": "CHƯA có giá"
+      },
+      "cart": {
+        "product": "Sản phẩm",
+        "quantity": "SL",
+        "unitPrice": "Đơn giá",
+        "lineDiscount": "CK dòng",
+        "amount": "Thành tiền",
+        "empty": "Chưa có món nào — quét mã vạch hoặc gõ tên sản phẩm.",
+        "delete": "Xoá {sku}",
+        "grid": {
+          "caption": "Các dòng hàng trong giỏ",
+          "rowNumber": "Dòng",
+          "actions": "Thao tác",
+          "addRow": "+ Thêm dòng",
+          "deleteRow": "Xoá dòng {row}",
+          "cell": "{column} dòng {row}",
+          "cellInvalid": "Giá trị không hợp lệ",
+          "totalRow": "Tổng",
+          "minRowsHint": "Cần ít nhất {min} dòng",
+          "loading": "Đang tải…",
+          "error": "Không tải được dòng hàng",
+          "retry": "Thử lại"
+        }
+      },
+      "shortcuts": {
+        "hint": "<b>F1</b> hoá đơn mới · <b>F3</b> tìm SP · <b>F4</b> khách hàng · <b>F6</b> chiết khấu tổng · <b>F8</b> tiền mặt · <b>F9</b> lưu · <b>F10</b> lưu + in. Quét 2 lần = SL 2."
+      },
+      "customer": {
+        "title": "Khách hàng (F4)",
+        "placeholder": "Tên / SĐT / email…",
+        "chosen": "Đã chọn: <b>{name}</b> {clear}",
+        "clear": "bỏ",
+        "walkIn": "Khách vãng lai (bắt buộc chọn khách nếu ghi nợ)."
+      },
+      "totals": {
+        "goods": "Tiền hàng",
+        "vat": "VAT",
+        "discount": "Chiết khấu tổng (F6)",
+        "points": "Điểm tiêu ({rate}đ/điểm)",
+        "due": "Phải trả",
+        "given": "Tiền khách đưa",
+        "paid": "Đã thu",
+        "change": "Tiền thối",
+        "debt": "Còn nợ",
+        "dueDate": "Hạn thanh toán (bắt buộc khi ghi nợ)"
+      },
+      "payment": {
+        "title": "Thanh toán ({count} phương thức)",
+        "method": "Phương thức thanh toán dòng {n}",
+        "amount": "Số tiền dòng {n}",
+        "add": "Thêm {method} với số còn lại",
+        "cashInput": "F8: số tiền mặt khách đưa (Enter = thêm)",
+        "delete": "Xoá dòng thanh toán {n}",
+        "cash": "Tiền mặt",
+        "bankTransfer": "Chuyển khoản",
+        "card": "Quẹt thẻ",
+        "points": "Tiêu điểm",
+        "installment": "Trả góp",
+        "other": "Khác"
+      },
+      "status": {
+        "completed": "Đã bán",
+        "voided": "Đã huỷ"
+      },
+      "save": "Lưu (F9)",
+      "savePrint": "Lưu + in (F10)",
+      "idempotency": "Khoá chống trùng: {key}…",
+      "discount": {
+        "lineLocked": "Đã có chiết khấu dòng — xoá CK dòng trước khi nhập chiết khấu tổng.",
+        "billLocked": "Đã có chiết khấu tổng — xoá CK tổng trước khi nhập chiết khấu dòng."
+      },
+      "offline": {
+        "saved": "MẤT MẠNG — hoá đơn đã lưu trên MÁY và xếp hàng đồng bộ. Bấm “Đồng bộ” khi có mạng (không tạo trùng).",
+        "writeFailed": "KHÔNG lưu được vào IndexedDB ⇒ hoá đơn CHƯA được ghi ở đâu cả. Báo quản lý NGAY.",
+        "tabsWriteFailed": "Không ghi được IndexedDB ⇒ tab có thể mất khi F5.",
+        "idbUnavailable": "Không đọc được IndexedDB ⇒ tab hoá đơn KHÔNG được lưu trên máy.",
+        "none": "Không có hoá đơn nào đang chờ đồng bộ.",
+        "done": "Đồng bộ xong: {ok} thành công · {fail} còn chờ (mất mạng lại)."
+      },
+      "list": {
+        "title": "Hoá đơn bán lẻ",
+        "total": "{count} hoá đơn",
+        "search": "Tìm số hoá đơn",
+        "warehouse": "Kho",
+        "status": "Trạng thái",
+        "all": "Tất cả",
+        "filter": "Lọc",
+        "print": "In",
+        "viewPos": "Bán hàng (POS)",
+        "page": "Trang {page} / {total}",
+        "prev": "← Trước",
+        "next": "Sau →",
+        "range": "{from}–{to} / {total}",
+        "pageSize": "Số dòng",
+        "tableError": "Không tải được danh sách hoá đơn.",
+        "empty": "Chưa có hoá đơn nào khớp bộ lọc.",
+        "error": "{message} — kiểm tra quyền <code>eCommerce.Pos</code>.",
+        "networkError": "không gọi được API",
+        "void": "Huỷ",
+        "columns": {
+          "number": "Số HĐ",
+          "time": "Thời gian",
+          "warehouse": "Kho",
+          "products": "Sản phẩm",
+          "subtotal": "Tiền hàng",
+          "discount": "Chiết khấu",
+          "total": "Phải trả",
+          "paid": "Đã thu",
+          "debt": "Còn nợ",
+          "payment": "Thanh toán",
+          "status": "Trạng thái",
+          "actions": "Thao tác"
+        }
+      },
+      "void": {
+        "title": "Huỷ hoá đơn {number}",
+        "description": "Huỷ hoá đơn sẽ đảo tồn kho và đảo doanh thu. Thao tác không quay ngược được.",
+        "reason": "Lý do huỷ (bắt buộc)",
+        "reasonNeeded": "Huỷ hoá đơn phải nêu LÝ DO.",
+        "confirm": "Xác nhận huỷ",
+        "dismiss": "Thôi",
+        "done": "Đang huỷ…",
+        "networkError": "Không gọi được API (mất mạng?).",
+        "locked": "đã huỷ / ca đã kết"
+      },
+      "return": {
+        "title": "Trả hàng",
+        "breadcrumbSell": "Bán hàng",
+        "find": "Tìm hoá đơn gốc (số hoá đơn)",
+        "search": "Tìm",
+        "pick": "Chọn hoá đơn ({count})",
+        "selectPlaceholder": "— chọn —",
+        "notFound": "Không thấy hoá đơn nào khớp số hoá đơn.",
+        "findError": "Tìm hoá đơn lỗi {code}: {message}",
+        "openError": "Mở hoá đơn lỗi {code}: {message}",
+        "network": "Không gọi được API (mất mạng?).",
+        "noLines": "Chưa chọn dòng nào để trả (SL > 0).",
+        "saveError": "Tạo phiếu trả lỗi {code}: {message}",
+        "fee": "Phí trả hàng",
+        "refundMethod": "Phương thức hoàn tiền",
+        "note": "Ghi chú",
+        "notePlaceholder": "Lý do trả / tình trạng hàng…",
+        "summary": {
+          "invoice": "Hoá đơn"
+        },
+        "columns": {
+          "product": "Sản phẩm",
+          "purchased": "Đã mua",
+          "returned": "Đã trả",
+          "returnable": "Trả được",
+          "unitPrice": "Đơn giá",
+          "quantity": "SL trả",
+          "amount": "Tiền trả"
+        },
+        "goods": "Tiền hàng trả",
+        "debtFirst": "Trừ công nợ TRƯỚC",
+        "refund": "Hoàn tiền khách",
+        "save": "Lưu phiếu trả",
+        "saving": "Đang lưu…",
+        "saved": "Đã tạo phiếu trả {number} · hàng trả {goods} đ · giảm nợ {debt} đ · hoàn tiền {refund} đ ({method}).",
+        "serverWins": "Số tiền LƯU do server tính (hàng trả − phí ⇒ trừ nợ ⇒ hoàn tiền). Nếu lệch với ước tính trên, kết quả server là số đúng."
+      },
+      "error": {
+        "noWarehouseTitle": "Chưa có KHO đang hoạt động",
+        "noWarehouseBody": "POS phải gắn một kho/quầy (trừ tồn kho + đối chiếu tiền mặt theo ca). Tạo kho trước rồi quay lại.",
+        "noWarehouseLink": "Xem tồn kho",
+        "emptyBill": "Hoá đơn CHƯA có dòng hàng — quét mã hoặc tìm sản phẩm trước (F3).",
+        "bff": "Không gọi được BFF (/api/proxy). Kiểm tra Next đang chạy."
+      }
+    }
+  },
+  "shell": {
+    "businessLabel": "Doanh nghiệp",
+    "logout": "Đăng xuất",
+    "expandMenu": "Mở rộng menu",
+    "collapseMenu": "Thu gọn menu",
+    "businessSwitcher": {
+      "aria": "Chọn doanh nghiệp"
+    },
+    "search": {
+      "placeholder": "Tìm kiếm…",
+      "aria": "Mở tìm kiếm (Ctrl K)"
+    },
+    "commandPalette": {
+      "title": "Tìm kiếm & lệnh",
+      "empty": "Không có kết quả",
+      "close": "Đóng",
+      "group": {
+        "navigation": "Điều hướng",
+        "display": "Hiển thị"
+      },
+      "hint": "↑↓ di chuyển · Enter chọn · Esc đóng"
+    },
+    "userMenu": {
+      "aria": "Menu người dùng",
+      "density": "Mật độ",
+      "theme": "Giao diện",
+      "themeDisabled": "Áp dụng từ WP-51",
+      "language": "Ngôn ngữ"
+    },
+    "density": {
+      "comfortable": "Comfortable",
+      "compact": "Compact"
+    },
+    "theme": {
+      "light": "Sáng",
+      "dark": "Tối"
+    },
+    "skipToContent": "Bỏ qua tới nội dung",
+    "sidebar": {
+      "nav": "Điều hướng chính",
+      "empty": "Không có mục nào được phép"
+    },
+    "footer": "UI theo Nhanh.vn · v0.1"
+  },
+  "menu": {
+    "group": {
+      "overview": "Tổng quan",
+      "goods": "Hàng hóa",
+      "inventory": "Kho",
+      "sales": "Bán hàng",
+      "promotion": "Khuyến mãi",
+      "customer": "Khách hàng",
+      "report": "Báo cáo",
+      "notification": "Thông báo"
+    },
+    "item": {
+      "dashboard": "Dashboard",
+      "products": "Sản phẩm",
+      "brand": "Thương hiệu",
+      "category": "Danh mục",
+      "inventory": "Tồn kho",
+      "stockInOut": "Xuất nhập kho",
+      "stockCount": "Kiểm kho",
+      "stockTransfer": "Chuyển kho",
+      "pos": "Bán lẻ (POS)",
+      "orders": "Đơn hàng",
+      "returns": "Trả hàng",
+      "retailInvoices": "Hoá đơn bán lẻ",
+      "promotions": "Khuyến mãi",
+      "customers": "Khách hàng",
+      "staff": "Nhân viên & quyền",
+      "revenue": "Doanh thu",
+      "reportInventory": "Tồn kho",
+      "notifTemplates": "Mẫu thông báo",
+      "notifQueue": "Hàng đợi gửi",
+      "notifBatches": "Lô gửi"
+    },
+    "note": {
+      "comingSoon": "sắp có",
+      "notBuilt": "chưa làm"
+    }
+  },
+  "auth": {
+    "title": "{appName} Admin",
+    "subtitle": "Quản trị bán hàng đa kênh",
+    "email": "Email",
+    "password": "Mật khẩu",
+    "submit": "Đăng nhập",
+    "error": {
+      "missing": "Nhập đủ email và mật khẩu.",
+      "invalid": "Sai email hoặc mật khẩu (hoặc tài khoản buộc đổi mật khẩu lần đầu)."
+    },
+    "devHint": "Dev: <code>admin@abp.io</code> / <code>1q2w3E*</code>",
+    "gotoBusiness": "Vào thẳng doanh nghiệp {business}"
+  },
+  "dashboard": {
+    "title": "Tổng quan",
+    "businessDay": "Ngày kinh doanh <b>{date}</b> (giờ Việt Nam) · mốc tổng hợp <b>{snapshot}</b>",
+    "snapshotNotRun": "chưa chạy",
+    "revenueReportLink": "Báo cáo doanh thu →",
+    "card": {
+      "revenueToday": "Doanh thu hôm nay",
+      "retailInvoices": "Hoá đơn bán lẻ",
+      "orders": "Đơn hàng",
+      "availableStock": "Tồn khả dụng",
+      "revenueHint": "bán lẻ {retail} · đơn {order}",
+      "notAggregated": "chưa tổng hợp",
+      "invoicesHint": "hoá đơn hôm nay",
+      "ordersHint": "đơn hôm nay",
+      "lowStockHint": "{count, plural, other{# mặt hàng sắp hết}}",
+      "stockNotCaptured": "chưa chụp ảnh tồn"
+    },
+    "revenue7d": "Doanh thu 7 ngày",
+    "revenue7dSummary": "{count, plural, other{tổng {total} · # chứng từ}}",
+    "loading": "Đang tải trang chủ…",
+    "loadErrorTitle": "Không tải được số liệu trang chủ",
+    "loadErrorDescription": "Lời gọi KPI hoặc doanh thu 7 ngày thất bại. Kiểm tra kết nối rồi thử lại.",
+    "statCard": {
+      "comparePeriod": "so kỳ trước",
+      "up": "tăng",
+      "down": "giảm",
+      "flat": "không đổi",
+      "sparklineAlt": "Xu hướng {days} ngày",
+      "error": "Không tải được"
+    },
+    "flowTitle": "Đường dọc đã chạy được",
+    "flow": {
+      "login": "Đăng nhập qua OpenIddict → token chỉ nằm ở server (cookie httpOnly).",
+      "permissions": "Menu lọc theo quyền <b>hỏi server</b> (`/api/v1/system/permissions`), không đọc token.",
+      "data": "Hàng hoá · kho · đơn · POS · khách đọc API thật (`/api/v1/*`).",
+      "readModel": "Báo cáo đọc <b>read-model</b> (`Rpt*`) do job tổng hợp ghi mỗi 15 phút; chạy tay bằng <code>POST /api/v1/reports/aggregate</code>.",
+      "warning": "⚠️ Báo cáo <b>chưa</b> trừ hàng trả lại và <b>chưa</b> áp phạm vi dữ liệu (`handover-n9` §2)."
+    },
+    "chart": {
+      "retail": "Bán lẻ",
+      "orders": "Đơn hàng"
+    }
+  },
+  "format": {
+    "currency": "₫",
+    "itemsOne": "{count} mặt hàng",
+    "itemsOther": "{count} mặt hàng"
+  }
+}

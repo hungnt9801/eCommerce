@@ -1,0 +1,56 @@
+/*
+ * BusinessSwitcher — static label or ghost button + radio menu (`07` §3.3).
+ * Tokens only (BR-14). The trigger overrides the ghost Button colour so it reads
+ * on the dark topbar (white text) instead of `--text`.
+ */
+
+.ui-business-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.ui-business-switcher__label {
+  flex: none;
+  font-size: var(--font-size-sm);
+  line-height: var(--leading-tight);
+  opacity: 0.7;
+  white-space: nowrap;
+}
+
+.ui-business-switcher__name {
+  overflow: hidden;
+  font-size: var(--font-size-base);
+  font-weight: var(--fw-semibold);
+  line-height: var(--leading-tight);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Higher specificity than `.ui-btn--ghost` so the override wins regardless of
+ * stylesheet order. Keeps the topbar text colour and a translucent hover. */
+.ui-business-switcher__trigger.ui-btn {
+  height: 32px;
+  padding: 0 var(--space-2);
+  color: var(--topbar-text);
+}
+
+.ui-business-switcher__trigger.ui-btn:hover:not(:disabled):not([aria-disabled="true"]) {
+  background: color-mix(in srgb, var(--topbar-text) 16%, var(--surface-topbar));
+}
+
+.ui-business-switcher__trigger.ui-btn:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+.ui-business-switcher__caret {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  opacity: 0.85;
+}

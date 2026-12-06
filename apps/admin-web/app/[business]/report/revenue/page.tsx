@@ -1,31 +1,37 @@
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
+import { Alert } from "@ecommerce/ui/primitives/Alert";
+import { Button } from "@ecommerce/ui/primitives/Button";
+import { Card } from "@ecommerce/ui/primitives/Card";
+import { Chart, type ChartLabels, type ChartRow, type ChartSeries } from "@ecommerce/ui/patterns/Chart";
+import { ErrorState } from "@ecommerce/ui/patterns/ErrorState";
+import { PageHeader } from "@ecommerce/ui/patterns/PageHeader";
 import { ApiError, apiGet, apiGetSafe } from "@/lib/api";
-import { amount, int, money, todayVn } from "@/lib/format";
+import { amount, money, todayVn } from "@/lib/format";
 import {
   csvFileName,
   lastDays,
-  NGUON_LABEL,
+  NGUON_VALUE,
   rangeQuery,
   revenueQuery,
   type BaoCaoDoanhThuDto,
   type DiemDoanhThuDto,
   type NguonBaoCao,
   type TongQuanDonHangDto,
-  NGUON_VALUE,
 } from "@/lib/report";
-import { ExportCsvButton } from "@/components/report/ExportCsvButton";
-import { StackedBarChart, type BarDiem } from "@/components/report/StackedBarChart";
-
-/** Cột của bảng VÀ của CSV là **cùng một biến** — CSV không thể lệch bảng. */
-const COT = ["Kỳ", "Bán lẻ", "Đơn hàng", "Tổng doanh thu", "VAT", "Số chứng từ"] as const;
+import { RevenueExport } from "@/components/report/RevenueExport";
+import { RevenueFilterForm } from "@/components/report/RevenueFilterForm";
+import { RevenueOrderTable, RevenueTable } from "@/components/report/RevenueTable";
+import { RevenueStats } from "@/components/report/RevenueStats";
 
 /**
- * **Báo cáo doanh thu** (`/{business}/report/revenue`) — `WP-08` (`04 §5`, `07 §WP-08`).
+ * **Báo cáo doanh thu** (`/{business}/report/revenue`) — `WP-08`, chuyển lớp trình bày ở
+ * `UI-49` §3.6 (`docs/ui/09-chuyen-dot-2.md`).
  *
- * 📌 Đọc `GET /api/v1/reports/revenue` — **read-model** (`RptAggDailySales`), không đọc chứng từ sống:
- * con số của kỳ đã chốt **không đổi** khi ai đó sửa chứng từ hôm nay.
- * 🚨 `daTongHop = false` ⇒ hiện *"chưa tổng hợp"* (kèm mốc mới nhất + nút chạy), **KHÔNG** hiện `0 đồng`:
- * *"0"* là một sự thật (không bán được), *"chưa tổng hợp"* là **chưa biết**.
+ * 📌 Đọc `GET /api/v1/reports/revenue` — **read-model** (`RptAggDailySales`), không đọc chứng từ sống.
+ * 🚨 `daTongHop = false` ⇒ `Alert tone="info"` *"chưa tổng hợp"* (kể cả “không phải 0 đồng”), **KHÔNG**
+ *    hiện `0 đồng` và **không** phải error. Lỗi tải ⇒ `ErrorState` + "Thử lại".
+ * 🔒 D5/D6: giữ `?tu,den,nguon,theoThang`, **đúng 2** lời gọi API, cột CSV/bảng, `csvFileName` và `—`/`0`.
  */
 export default async function RevenueReportPage({
   params,
@@ -36,6 +42,7 @@ export default async function RevenueReportPage({
 }) {
   const { business } = await params;
   const sp = await searchParams;
+  const t = await getTranslations("common");
 
   const mot = (key: string): string => {
     const giaTri = sp[key];
@@ -65,7 +72,7 @@ export default async function RevenueReportPage({
         ? e.code
           ? `${e.status} · ${e.code}`
           : `${e.status} · ${e.message}`
-        : "không gọi được API";
+        : t("reports.revenue.apiUnavailable");
   }
 
   const don = await apiGetSafe<TongQuanDonHangDto>(`/api/v1/reports/orders/summary?${rangeQuery(ky)}`, {
@@ -79,20 +86,17 @@ export default async function RevenueReportPage({
 
   const diem: DiemDoanhThuDto[] = bc?.diem ?? [];
   const daTongHop = bc?.daTongHop === true;
+  const theoTrangThai = don.theoTrangThai ?? [];
 
-  // 📌 API trả `theoTrangThai` có thể `null` (DTO `List<>` khởi tạo nhưng serializer không bảo đảm) ⇒ chuẩn hoá
-  // MỘT chỗ thay vì rải `?? []` khắp JSX.
-  const theoTrangThaiCuaDon = () => don.theoTrangThai ?? [];
-
-  const barDiem: BarDiem[] = diem.map((d) => ({
-    label: d.nhan ?? "",
-    a: d.doanhThuBanLe ?? 0,
-    b: d.doanhThuDonHang ?? 0,
-    aTen: "Bán lẻ",
-    bTen: "Đơn hàng",
-  }));
-
-  // CSV lấy đúng dòng đang hiện (cùng mảng `diem`), số **không** format để máy tính đọc được.
+  // CSV: cột của bảng và của CSV là **cùng một nguồn nhãn**; số thô, không dấu phân cách nghìn.
+  const cot = [
+    t("reports.revenue.table.period"),
+    t("reports.revenue.table.retail"),
+    t("reports.revenue.table.orders"),
+    t("reports.revenue.table.total"),
+    t("reports.revenue.table.vat"),
+    t("reports.revenue.table.documents"),
+  ];
   const csvRows = diem.map((d) => [
     d.nhan ?? "",
     String(d.doanhThuBanLe ?? 0),
@@ -102,211 +106,137 @@ export default async function RevenueReportPage({
     String(d.soChungTu ?? 0),
   ]);
 
+  const chartData: ChartRow[] = diem.map((d) => ({
+    label: d.nhan ?? "",
+    values: { retail: d.doanhThuBanLe ?? 0, orders: d.doanhThuDonHang ?? 0 },
+  }));
+  const series: ChartSeries[] = [
+    { key: "retail", name: t("chart.series.primary"), tone: "primary" },
+    { key: "orders", name: t("chart.series.secondary"), tone: "secondary" },
+  ];
+  const chartLabels: ChartLabels = {
+    imgAlt: t("chart.imgAlt", { name: t("reports.revenue.title") }),
+    showTable: t("chart.showTable"),
+    tableCaption: t("chart.tableCaption"),
+    columnLabel: t("chart.columnLabel"),
+    columnTotal: t("chart.columnTotal"),
+    empty: t("chart.empty"),
+    loading: t("chart.loading"),
+  };
+  const tongBanLe = diem.reduce((sum, d) => sum + (d.doanhThuBanLe ?? 0), 0);
+  const tongDonHang = diem.reduce((sum, d) => sum + (d.doanhThuDonHang ?? 0), 0);
+  const summary =
+    diem.length === 0
+      ? t("chart.empty")
+      : t("reports.revenue.chartSummary", {
+          total: money(tongBanLe + tongDonHang),
+          retail: money(tongBanLe),
+          orders: money(tongDonHang),
+        });
+
+  // "Thử lại" là điều hướng server (ErrorState không nhận `onRetry` từ page server).
+  const retryQuery = new URLSearchParams();
+  retryQuery.set("tu", tu);
+  retryQuery.set("den", den);
+  if (nguonKhoa) retryQuery.set("nguon", nguonKhoa);
+  if (theoThang) retryQuery.set("theoThang", "true");
+  const retryHref = `/${business}/report/revenue?${retryQuery.toString()}`;
+
   return (
-    <div className="space-y-4">
-      <div className="flex items-baseline justify-between">
-        <div>
-          <h1 className="text-[20px] font-semibold">Doanh thu</h1>
-          <p className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-            Từ số liệu <b>đã tổng hợp</b>. Hoá đơn đã huỷ và đơn đã huỷ <b>không</b> được tính.
-          </p>
+    <div data-testid="report-revenue" className="space-y-4">
+      <PageHeader
+        title={t("reports.revenue.title")}
+        description={t.rich("reports.revenue.description", {
+          b: (chunks) => <b>{chunks}</b>,
+        })}
+        labels={{ breadcrumb: t("pageHeader.breadcrumb"), back: t("pageHeader.back") }}
+        actions={
+          <>
+            <RevenueExport fileName={csvFileName("doanh-thu", ky)} headers={cot} rows={csvRows} />
+            <Button asChild variant="secondary">
+              <Link href={`/${business}/report/inventory`}>{t("reports.revenue.linkInventory")}</Link>
+            </Button>
+          </>
+        }
+      />
+
+      <RevenueFilterForm
+        business={business}
+        tu={tu}
+        den={den}
+        nguon={nguonKhoa}
+        theoThang={theoThang}
+        snapshot={bc?.ngayTongHopMoiNhat ?? t("notAvailable")}
+      />
+
+      {loi ? (
+        <div className="space-y-2">
+          <ErrorState
+            title={t("reports.revenue.loadErrorTitle")}
+            description={t("reports.revenue.loadErrorDescription", { code: loi })}
+          />
+          <Button asChild variant="secondary">
+            <Link href={retryHref}>{t("retry")}</Link>
+          </Button>
         </div>
-        <div className="flex items-center gap-2">
-          <ExportCsvButton fileName={csvFileName("doanh-thu", ky)} headers={[...COT]} rows={csvRows} />
-          <Link href={`/${business}/report/inventory`} className="nh-btn">
-            Báo cáo tồn kho →
-          </Link>
-        </div>
-      </div>
+      ) : (
+        <>
+          {!daTongHop ? (
+            <Alert tone="info" title={t("reports.revenue.notAggregatedTitle")}>
+              {t.rich("reports.revenue.notAggregatedBody", {
+                b: (chunks) => <b>{chunks}</b>,
+                code: (chunks) => <code>{chunks}</code>,
+              })}
+            </Alert>
+          ) : null}
 
-      <form className="nh-card p-3 flex flex-wrap items-end gap-3" action={`/${business}/report/revenue`}>
-        <label className="block">
-          <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-            Từ ngày
-          </span>
-          <input className="nh-input mt-0.5" type="date" name="tu" defaultValue={tu} />
-        </label>
+          <RevenueStats data={bc} daTongHop={daTongHop} />
 
-        <label className="block">
-          <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-            Đến ngày
-          </span>
-          <input className="nh-input mt-0.5" type="date" name="den" defaultValue={den} />
-        </label>
+          <Card>
+            <div className="flex items-center justify-between mb-2">
+              <h2 className="text-[15px] font-semibold">{t("reports.revenue.chartTitle")}</h2>
+            </div>
+            <Chart
+              id="report-revenue-chart"
+              kind="bar"
+              data={chartData}
+              series={series}
+              summary={summary}
+              labels={chartLabels}
+              formatValue={(value) => amount(value)}
+              alternativeTableId="revenue-table"
+            />
+          </Card>
 
-        <label className="block">
-          <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-            Nguồn
-          </span>
-          <select className="nh-input mt-0.5" name="nguon" defaultValue={nguonKhoa}>
-            <option value="">Cả hai</option>
-            <option value="pos">Bán lẻ</option>
-            <option value="order">Đơn hàng</option>
-          </select>
-        </label>
+          <RevenueTable rows={diem} daTongHop={daTongHop} />
 
-        <label className="flex items-center gap-1 text-[12px] pb-1">
-          <input type="checkbox" name="theoThang" value="true" defaultChecked={theoThang} />
-          Gom theo tháng
-        </label>
+          <Card className="space-y-1 text-[12px]" style={{ color: "var(--text-muted-strong)" }}>
+            <div className="font-medium" style={{ color: "var(--text)" }}>
+              {t("reports.revenue.moneyDefinition")}
+            </div>
+            <div>{bc?.dinhNghiaTien ?? t("reports.revenue.moneyDefinitionFallback")}</div>
+            <div>
+              {t.rich("reports.revenue.moneyDefinitionNote", {
+                b: (chunks) => <b>{chunks}</b>,
+              })}
+            </div>
+          </Card>
 
-        <button type="submit" className="nh-btn nh-btn-primary">
-          Xem
-        </button>
-        <Link href={`/${business}/report/revenue`} className="nh-btn">
-          Mặc định 30 ngày
-        </Link>
+          <RevenueOrderTable
+            rows={theoTrangThai}
+            tongDon={don.tongDon}
+            soDonHuy={don.soDonHuy}
+            giaTriDon={don.giaTriDon}
+          />
 
-        <span className="ml-auto text-[12px]" style={{ color: "var(--text-muted)" }}>
-          Mốc đã tổng hợp: <b>{bc?.ngayTongHopMoiNhat ?? "—"}</b>
-        </span>
-      </form>
-
-      {loi && (
-        <div className="nh-card p-4 text-[13px]" style={{ color: "var(--danger)" }}>
-          Không tải được báo cáo (mã {loi}). Kiểm tra API host ở cổng 54275 và quyền{" "}
-          <code>eCommerce.Reports</code>.
-        </div>
+          <div className="text-[12px]" style={{ color: "var(--text-muted-strong)" }}>
+            {t.rich("reports.revenue.permission", {
+              code: (chunks) => <code>{chunks}</code>,
+              sources: `${t("reports.revenue.pos")} · ${t("reports.revenue.orders")}`,
+            })}
+          </div>
+        </>
       )}
-
-      {!loi && !daTongHop && (
-        <div className="nh-card p-4 text-[13px]">
-          <b>Chưa tổng hợp cho kỳ này</b> — chưa có lượt tổng hợp nào ghi số liệu (mốc đã tổng hợp:{" "}
-          <b>{bc?.ngayTongHopMoiNhat ?? "chưa chạy lần nào"}</b>).
-          <div className="text-[12px] mt-1" style={{ color: "var(--text-muted)" }}>
-            Đây <b>không phải</b> &quot;0 đồng&quot;: job tổng hợp chạy mỗi 15 phút, hoặc người có quyền{" "}
-            <code>eCommerce.Reports.Aggregate</code> gọi <code>POST /api/v1/reports/aggregate</code>.
-          </div>
-        </div>
-      )}
-
-      <div className="grid grid-cols-4 gap-3">
-        <div className="nh-card p-4">
-          <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-            Tổng doanh thu
-          </div>
-          <div className="text-[24px] font-semibold tabular mt-1">{daTongHop ? money(bc?.tongDoanhThu) : "—"}</div>
-        </div>
-        <div className="nh-card p-4">
-          <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-            Bán lẻ (POS)
-          </div>
-          <div className="text-[24px] font-semibold tabular mt-1">
-            {daTongHop ? money(bc?.doanhThuBanLe) : "—"}
-          </div>
-        </div>
-        <div className="nh-card p-4">
-          <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-            Đơn hàng
-          </div>
-          <div className="text-[24px] font-semibold tabular mt-1">
-            {daTongHop ? money(bc?.doanhThuDonHang) : "—"}
-          </div>
-        </div>
-        <div className="nh-card p-4">
-          <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-            Số chứng từ
-          </div>
-          <div className="text-[24px] font-semibold tabular mt-1">{daTongHop ? int(bc?.tongSoChungTu) : "—"}</div>
-        </div>
-      </div>
-
-      <div className="nh-card p-4">
-        <div className="flex items-center justify-between mb-2">
-          <h2 className="text-[15px] font-semibold">Biểu đồ doanh thu</h2>
-          <div className="flex items-center gap-3 text-[12px]" style={{ color: "var(--text-muted)" }}>
-            <span className="inline-flex items-center gap-1">
-              <span style={{ width: 10, height: 10, background: "var(--primary)", display: "inline-block" }} /> Bán lẻ
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span style={{ width: 10, height: 10, background: "#94a3b8", display: "inline-block" }} /> Đơn hàng
-            </span>
-          </div>
-        </div>
-        <StackedBarChart points={barDiem} aMau="var(--primary)" bMau="#94a3b8" />
-      </div>
-
-      <div className="nh-card overflow-hidden">
-        <table className="nh-table w-full">
-          <thead>
-            <tr>
-              {COT.map((c) => (
-                <th key={c}>{c}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {diem.length === 0 && (
-              <tr>
-                <td colSpan={COT.length} className="text-center py-6" style={{ color: "var(--text-muted)" }}>
-                  {daTongHop ? "Kỳ này không có chứng từ nào." : "Chưa tổng hợp — chưa có số liệu để hiện."}
-                </td>
-              </tr>
-            )}
-            {diem.map((d) => (
-              <tr key={d.nhan}>
-                <td>{d.nhan}</td>
-                <td className="tabular text-right">{amount(d.doanhThuBanLe)}</td>
-                <td className="tabular text-right">{amount(d.doanhThuDonHang)}</td>
-                <td className="tabular text-right font-medium">{amount(d.tongDoanhThu)}</td>
-                <td className="tabular text-right">{amount(d.tienVat)}</td>
-                <td className="tabular text-right">{int(d.soChungTu)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <div className="nh-card p-4 space-y-1 text-[12px]" style={{ color: "var(--text-muted)" }}>
-        <div className="font-medium" style={{ color: "var(--text)" }}>
-          Định nghĩa tiền
-        </div>
-        <div>{bc?.dinhNghiaTien ?? "Doanh thu = Σ thành tiền dòng (chưa VAT) − chiết khấu chứng từ."}</div>
-        <div>
-          📌 Ngày kinh doanh tính theo <b>giờ Việt Nam (UTC+7)</b>: chứng từ phát sinh sau <b>17:00 UTC</b> thuộc
-          ngày hôm sau. Vì vậy số của một ngày có thể khác báo cáo xuất theo giờ UTC.
-        </div>
-      </div>
-
-      <div className="nh-card p-4">
-        <div className="flex items-baseline justify-between mb-2">
-          <h2 className="text-[15px] font-semibold">Đơn hàng trong kỳ</h2>
-          <span className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-            {int(don.tongDon)} đơn · {int(don.soDonHuy)} huỷ · giá trị {money(don.giaTriDon)}
-          </span>
-        </div>
-
-        {theoTrangThaiCuaDon().length === 0 ? (
-          <div className="text-[13px]" style={{ color: "var(--text-muted)" }}>
-            Không có đơn hàng nào trong kỳ.
-          </div>
-        ) : (
-          <table className="nh-table w-full">
-            <thead>
-              <tr>
-                <th>Trạng thái thực hiện</th>
-                <th className="text-right">Số đơn</th>
-                <th className="text-right">Giá trị</th>
-              </tr>
-            </thead>
-            <tbody>
-              {theoTrangThaiCuaDon().map((t) => (
-                <tr key={t.trangThai}>
-                  <td>{t.trangThai}</td>
-                  <td className="tabular text-right">{int(t.soDon)}</td>
-                  <td className="tabular text-right">{amount(t.giaTriDon)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
-
-      <div className="text-[12px] flex gap-3" style={{ color: "var(--text-muted)" }}>
-        <span>
-          Quyền đang dùng: <code>eCommerce.Reports</code> ({NGUON_LABEL.BanLe} · {NGUON_LABEL.DonHang})
-        </span>
-      </div>
     </div>
   );
 }

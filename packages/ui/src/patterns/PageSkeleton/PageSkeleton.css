@@ -1,0 +1,98 @@
+/* PageSkeleton — role="status" loading block per page shape (06 BR-18). Tokens only. */
+
+.ui-page-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  font-family: var(--font);
+}
+
+.ui-page-skeleton__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ui-page-skeleton__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.ui-page-skeleton__table-head {
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+
+.ui-page-skeleton__rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.ui-page-skeleton__split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--space-12);
+  gap: var(--space-6);
+}
+
+.ui-page-skeleton--detail .ui-page-skeleton__split {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+
+.ui-page-skeleton__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.ui-page-skeleton__rail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ui-page-skeleton__form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.ui-page-skeleton__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.ui-page-skeleton__kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+/* Layout collapse at 1024px (§4.3): two columns fall back to one. */
+@media (max-width: 1024px) {
+  .ui-page-skeleton__split,
+  .ui-page-skeleton__form,
+  .ui-page-skeleton__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ui-page-skeleton__kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Reduced motion: freeze the placeholder even without the Skeleton stylesheet. */
+.ui-page-skeleton[data-motion="static"] .ui-skeleton {
+  animation: none;
+  background-image: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-page-skeleton .ui-skeleton {
+    animation: none;
+    background-image: none;
+  }
+}

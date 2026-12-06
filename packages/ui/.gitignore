@@ -1,0 +1,2 @@
+# Storybook build output (sinh bởi `pnpm --filter @ecommerce/ui build-storybook`)
+storybook-static/

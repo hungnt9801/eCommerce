@@ -1,0 +1,198 @@
+/* PrintTemplate (UI-49, BR-16/BR-17/BR-23): semantic print document. Tokens only. */
+
+.ui-print-template {
+  display: block;
+  color: var(--text);
+  font-family: var(--font);
+  font-size: var(--font-size-base);
+  line-height: var(--leading-normal);
+}
+
+/* A4 warehouse slip starts a new page (D-378, §3.8). */
+.ui-print-template[data-width="a4"] {
+  break-after: page;
+  page-break-after: always;
+}
+
+.ui-print-template__header {
+  margin-bottom: var(--space-3);
+  text-align: center;
+}
+
+.ui-print-template__title {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  font-weight: var(--fw-bold);
+  line-height: var(--leading-relaxed);
+}
+
+.ui-print-template__header--compact .ui-print-template__title {
+  font-size: var(--font-size-lg);
+  font-weight: var(--fw-semibold);
+}
+
+.ui-print-template__subtitle {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-sm);
+  color: var(--text-muted-strong);
+}
+
+/* Meta: label/value grid, 2 or 3 columns (§6.6). */
+.ui-print-template__meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-1) var(--space-4);
+  margin: 0 0 var(--space-3);
+}
+
+.ui-print-template__meta[data-columns="3"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.ui-print-template__meta-row {
+  display: flex;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.ui-print-template__meta-label {
+  flex: none;
+  color: var(--text-muted-strong);
+}
+
+.ui-print-template__meta-value {
+  margin: 0;
+  min-width: 0;
+  color: var(--text);
+}
+
+/* Line table. */
+.ui-print-template__lines {
+  margin-bottom: var(--space-3);
+  overflow-x: auto;
+}
+
+.ui-print-template__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+}
+
+.ui-print-template__caption {
+  padding-bottom: var(--space-1);
+  text-align: left;
+  font-size: var(--font-size-sm);
+  font-weight: var(--fw-medium);
+  color: var(--text-muted-strong);
+}
+
+.ui-print-template__table th,
+.ui-print-template__table td {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.ui-print-template__table th {
+  background: var(--surface-alt);
+  font-weight: var(--fw-semibold);
+  color: var(--text-muted-strong);
+}
+
+.ui-print-template__table [data-align="right"] {
+  text-align: right;
+  font-variant-numeric: var(--font-variant-numeric);
+}
+
+.ui-print-template__table [data-align="center"] {
+  text-align: center;
+}
+
+.ui-print-template__table tfoot td {
+  font-weight: var(--fw-semibold);
+  border-bottom-width: 2px;
+}
+
+.ui-print-template__empty {
+  text-align: center !important;
+  color: var(--text-muted-strong);
+}
+
+/* Totals. */
+.ui-print-template__totals {
+  margin: 0 0 var(--space-4);
+}
+
+.ui-print-template__total {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-1) 0;
+}
+
+.ui-print-template__total-label {
+  color: var(--text-muted-strong);
+}
+
+.ui-print-template__total-value {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: var(--font-variant-numeric);
+}
+
+/* Amount due: 13px/600 (§6.6, §3.7). */
+.ui-print-template__total--strong {
+  margin-top: var(--space-1);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}
+
+.ui-print-template__total--strong .ui-print-template__total-label,
+.ui-print-template__total--strong .ui-print-template__total-value {
+  font-size: var(--font-size-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+}
+
+/* Signatures: 3 boxes, 64px tall signature area. */
+.ui-print-template__signatures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: var(--space-6) 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+}
+
+.ui-print-template__signature-space {
+  display: block;
+  height: 64px;
+}
+
+.ui-print-template__signature-role {
+  font-size: var(--font-size-sm);
+  color: var(--text-muted-strong);
+}
+
+.ui-print-template__note {
+  margin-top: var(--space-3);
+  font-size: var(--font-size-sm);
+  color: var(--text-muted-strong);
+}
+
+.ui-print-template__footer {
+  margin-top: var(--space-3);
+  font-size: var(--font-size-sm);
+  text-align: center;
+  color: var(--text-muted-strong);
+}
+
+/* Reserved code slots (D-376): empty unless the caller passes a slot. */
+.ui-print-template__codes {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}

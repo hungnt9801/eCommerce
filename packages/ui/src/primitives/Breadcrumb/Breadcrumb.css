@@ -1,0 +1,61 @@
+/* Breadcrumb — nav + ol (BR-33). Tokens only (BR-02/BR-03). */
+
+.ui-breadcrumb {
+  font-family: var(--font);
+  font-size: var(--font-size-sm);
+  color: var(--text-muted-strong);
+}
+
+.ui-breadcrumb__list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ui-breadcrumb__item {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+}
+
+.ui-breadcrumb__link,
+.ui-breadcrumb__current,
+.ui-breadcrumb__text {
+  display: inline-block;
+  max-width: 24ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
+.ui-breadcrumb__link {
+  color: var(--link-text);
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+}
+
+.ui-breadcrumb__link:hover {
+  color: var(--link-hover);
+  text-decoration: underline;
+}
+
+.ui-breadcrumb__link:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+.ui-breadcrumb__current {
+  color: var(--text-muted-strong);
+  font-weight: var(--fw-medium);
+}
+
+.ui-breadcrumb__sep,
+.ui-breadcrumb__ellipsis {
+  color: var(--text-muted);
+  user-select: none;
+}

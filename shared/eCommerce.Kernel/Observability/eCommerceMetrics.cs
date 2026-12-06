@@ -35,8 +35,7 @@ public static class eCommerceMetricNames
     // ---- Nghiệp vụ thuế (XC-006) ----
     public const string TaxUnclassifiedSkus = "tax_unclassified_skus";
 
-    // ---- Nghiệp vụ ĐƠN HÀNG (`SAL-003` NFR-012, 24/10/2026) ----
-    /// <summary>
+    // ---- Nghiệp vụ ĐƠN HÀNG (`SAL-003` NFR-012, 24/10/2026) ----    /// <summary>
     /// **SỐ LẦN CHUYỂN TRẠNG THÁI ĐƠN** — nhãn `axis`/`from`/`to` (giá trị **hữu hạn**: 4 trục × ~10 giá trị).
     ///
     /// 🔑 **VÌ SAO PHẢI CÓ:** `SAL-003` NFR-012 yêu cầu *"mọi chuyển trạng thái có metric"*. 📌 Không có nó thì
@@ -44,6 +43,20 @@ public static class eCommerceMetricNames
     /// không vẽ được biểu đồ. 🚨 **CẤM** gắn nhãn `orderId` (`XC-005` BR-009 — cardinality cao).
     /// </summary>
     public const string SalesOrderTransitionTotal = "sales_order_transition_total";
+
+    // ---- Nghiệp vụ ĐỊA CHỈ / danh mục ĐVHC (`ADDR-001` NFR-008/009, WP-18) ----
+    /// <summary>
+    /// Số lượt nạp danh mục ĐVHC — nhãn <c>trigger</c> (`job`/`import`) và <c>outcome</c>
+    /// (`applied`/`blocked`/`error`/`skipped`). Cardinality ≤ 8 (`D-78` §5.1).
+    /// 🚨 **CẤM** gắn nhãn mã lỗi/tỉnh (`XC-005` BR-009).
+    /// </summary>
+    public const string AddressCatalogSyncTotal = "address_catalog_sync_total";
+
+    /// <summary>Số lần đọc cache danh mục **trúng** — chỉ để chẩn đoán cache có tác dụng (NFR-008).</summary>
+    public const string AddressCatalogCacheHitsTotal = "address_catalog_cache_hits_total";
+
+    /// <summary>Số lần đọc cache danh mục **trượt** — đi kèm ca trúng để suy ra tỉ lệ.</summary>
+    public const string AddressCatalogCacheMissesTotal = "address_catalog_cache_misses_total";
 
     // ---- Nghiệp vụ THANH TOÁN / đối soát (`REC-001` mục 7, 17/10/2026) ----
     /// <summary>
@@ -77,9 +90,71 @@ public static class eCommerceMetricNames
     // ---- Tự quan sát ----
     public const string LoggingFailuresTotal = "logging_failures_total";
 
+    // ---- Nghiệp vụ THÔNG BÁO (`NOT-001`, WP-22) ----
+    /// <summary>Số tin được xếp hàng — nhãn `channel` (`email`/`sms`/`zalo_oa`).</summary>
+    public const string NotificationQueuedTotal = "notification_queued_total";
+
+    /// <summary>Số tin đã bàn giao — nhãn `channel`, `result` (`accepted`/`already_sent`).</summary>
+    public const string NotificationDispatchedTotal = "notification_dispatched_total";
+
+    /// <summary>Số tin lỗi/hết hạn — nhãn `channel`, `reason` (mã lỗi hữu hạn).</summary>
+    public const string NotificationQueueFailedTotal = "notification_queue_failed_total";
+
+    /// <summary>Số lần render thất bại — nhãn `reason` (mã lỗi).</summary>
+    public const string NotificationRenderFailedTotal = "notification_render_failed_total";
+
+    /// <summary>Tồn đọng hàng đợi (`ChoGui`) — gauge, không nhãn.</summary>
+    public const string NotificationQueueBacklog = "notification_queue_backlog";
+
+    /// <summary>Số lần lease bàn giao hết hạn được khôi phục — không nhãn.</summary>
+    public const string NotificationDispatchLeaseExpiredTotal = "notification_dispatch_lease_expired_total";
+
+    /// <summary>Số tin bị khử trùng cửa sổ — nhãn `channel`.</summary>
+    public const string NotificationWindowSuppressedTotal = "notification_window_suppressed_total";
+
+    // ---- Read-model BÁO CÁO (`REP-001` / `WP-26`) ----
+    /// <summary>Tuổi dữ liệu tổng hợp (`now − LastRunAtUtc`) — Gauge, nhãn `projection` (NFR-003).</summary>
+    public const string ReportingWatermarkLagSeconds = "reporting_watermark_lag_seconds";
+
+    /// <summary>Số lần cửa sổ lỗi / đối chiếu phát hiện lệch — nhãn `projection`, `reason`.</summary>
+    public const string ReportingProjectionFailedTotal = "reporting_projection_failed_total";
+
+    /// <summary>Số dòng **đã ghi** (thay thế) mỗi cửa sổ — nhãn `projection`.</summary>
+    public const string ReportingRowsWrittenTotal = "reporting_rows_written_total";
+
+    /// <summary>Số lần chạm thay thế (mỗi cửa sổ ghi lại) — nhãn `projection`.</summary>
+    public const string ReportingReplaceConflictTotal = "reporting_replace_conflict_total";
+
+    // ---- KHUYẾN MÃI (`PRO-002` §8 — 9 metric = 6 của PRO-002 + 3 của PRO-001) ----
+    /// <summary>Độ trễ một lượt đánh giá — Histogram, nhãn `kind`.</summary>
+    public const string PromotionEvalDurationSeconds = "promotion_eval_duration_seconds";
+
+    /// <summary>Vượt ngân sách chạy — Counter, nhãn `kind`.</summary>
+    public const string PromotionEvalBudgetExceededTotal = "promotion_eval_budget_exceeded_total";
+
+    /// <summary>Candidate bị loại — Counter, nhãn `kind`, `reason` (12 giá trị enum).</summary>
+    public const string PromotionConditionRejectedTotal = "promotion_condition_rejected_total";
+
+    /// <summary>Khuyến mãi được áp (sau commit) — Counter, nhãn `kind`, `channel`.</summary>
+    public const string PromotionAppliedTotal = "promotion_applied_total";
+
+    /// <summary>Chạm trần lượt — Counter, nhãn `kind`.</summary>
+    public const string PromotionUsageLimitHitTotal = "promotion_usage_limit_hit_total";
+
+    /// <summary>Cắt candidate vượt `MaxCandidatesPerCart` — Counter, nhãn `kind`.</summary>
+    public const string PromotionCandidatesTruncatedTotal = "promotion_candidates_truncated_total";
+
+    /// <summary>Giữ lượt voucher (`PRO-001`) — Counter, nhãn `kind`, `result`.</summary>
+    public const string PromotionVoucherReservedTotal = "promotion_voucher_reserved_total";
+
+    /// <summary>Nhả lượt voucher (`PRO-001`) — Counter, nhãn `reason`.</summary>
+    public const string PromotionVoucherReleasedTotal = "promotion_voucher_released_total";
+
+    /// <summary>Lượt giữ voucher hết TTL (`PRO-001`) — Counter, nhãn `kind`.</summary>
+    public const string PromotionVoucherReservationExpiredTotal = "promotion_voucher_reservation_expired_total";
+
     /// <summary>Toàn bộ tên metric — nguồn sự thật duy nhất cho test `TC-06`.</summary>
-    public static readonly IReadOnlyList<string> All =
-    [
+    public static readonly IReadOnlyList<string> All =    [
         MessagingOutboxPending,
         MessagingInboxFailedTotal,
         MessagingDlqSize,
@@ -103,7 +178,34 @@ public static class eCommerceMetricNames
         PaymentReconChangedTotal,
         LoggingFailuresTotal,
         // 🆕 `SAL-003` NFR-012 (24/10/2026)
-        SalesOrderTransitionTotal
+        SalesOrderTransitionTotal,
+        // 🆕 `WP-18` — `ADDR-001` NFR-008/009 (26/11/2026)
+        AddressCatalogSyncTotal,
+        AddressCatalogCacheHitsTotal,
+        AddressCatalogCacheMissesTotal,
+        // 🆕 `WP-22` — `NOT-001` (26/11/2026): 7 metric thông báo → 19→26.
+        NotificationQueuedTotal,
+        NotificationDispatchedTotal,
+        NotificationQueueFailedTotal,
+        NotificationRenderFailedTotal,
+        NotificationQueueBacklog,
+        NotificationDispatchLeaseExpiredTotal,
+        NotificationWindowSuppressedTotal,
+        // 🆕 `REP-001` / `WP-26` (27/11/2026): 4 metric read-model → 26→30.
+        ReportingWatermarkLagSeconds,
+        ReportingProjectionFailedTotal,
+        ReportingRowsWrittenTotal,
+        ReportingReplaceConflictTotal,
+        // 🆕 `PRO-002` (`WP-24`) — 9 metric khuyến mãi.
+        PromotionEvalDurationSeconds,
+        PromotionEvalBudgetExceededTotal,
+        PromotionConditionRejectedTotal,
+        PromotionAppliedTotal,
+        PromotionUsageLimitHitTotal,
+        PromotionCandidatesTruncatedTotal,
+        PromotionVoucherReservedTotal,
+        PromotionVoucherReleasedTotal,
+        PromotionVoucherReservationExpiredTotal
     ];
 
     /// <summary>
@@ -150,7 +252,33 @@ public static class eCommerceMetricNames
             [PaymentReconUnresolved] = nameof(eCommerceMetrics.SetPaymentReconUnresolved),
             [PaymentReconChangedTotal] = nameof(eCommerceMetrics.PaymentReconChanged),
             [LoggingFailuresTotal] = nameof(eCommerceMetrics.LoggingFailures),
-            [SalesOrderTransitionTotal] = nameof(eCommerceMetrics.SalesOrderTransition)
+            [SalesOrderTransitionTotal] = nameof(eCommerceMetrics.SalesOrderTransition),
+            [AddressCatalogSyncTotal] = nameof(eCommerceMetrics.AddressCatalogSync),
+            [AddressCatalogCacheHitsTotal] = nameof(eCommerceMetrics.AddressCatalogCacheHits),
+            [AddressCatalogCacheMissesTotal] = nameof(eCommerceMetrics.AddressCatalogCacheMisses),
+            // 🆕 `WP-22` (`NOT-001`)
+            [NotificationQueuedTotal] = nameof(eCommerceMetrics.NotificationQueued),
+            [NotificationDispatchedTotal] = nameof(eCommerceMetrics.NotificationDispatched),
+            [NotificationQueueFailedTotal] = nameof(eCommerceMetrics.NotificationQueueFailed),
+            [NotificationRenderFailedTotal] = nameof(eCommerceMetrics.NotificationRenderFailed),
+            [NotificationQueueBacklog] = nameof(eCommerceMetrics.SetNotificationQueueBacklog),
+            [NotificationDispatchLeaseExpiredTotal] = nameof(eCommerceMetrics.NotificationDispatchLeaseExpired),
+            [NotificationWindowSuppressedTotal] = nameof(eCommerceMetrics.NotificationWindowSuppressed),
+            // 🆕 `REP-001` / `WP-26`
+            [ReportingWatermarkLagSeconds] = nameof(eCommerceMetrics.SetReportingWatermarkLagSeconds),
+            [ReportingProjectionFailedTotal] = nameof(eCommerceMetrics.ReportingProjectionFailed),
+            [ReportingRowsWrittenTotal] = nameof(eCommerceMetrics.ReportingRowsWritten),
+            [ReportingReplaceConflictTotal] = nameof(eCommerceMetrics.ReportingReplaceConflict),
+            // 🆕 `PRO-002` (`WP-24`)
+            [PromotionEvalDurationSeconds] = nameof(eCommerceMetrics.PromotionEvalDurationSeconds),
+            [PromotionEvalBudgetExceededTotal] = nameof(eCommerceMetrics.PromotionEvalBudgetExceeded),
+            [PromotionConditionRejectedTotal] = nameof(eCommerceMetrics.PromotionConditionRejected),
+            [PromotionAppliedTotal] = nameof(eCommerceMetrics.PromotionApplied),
+            [PromotionUsageLimitHitTotal] = nameof(eCommerceMetrics.PromotionUsageLimitHit),
+            [PromotionCandidatesTruncatedTotal] = nameof(eCommerceMetrics.PromotionCandidatesTruncated),
+            [PromotionVoucherReservedTotal] = nameof(eCommerceMetrics.PromotionVoucherReserved),
+            [PromotionVoucherReleasedTotal] = nameof(eCommerceMetrics.PromotionVoucherReleased),
+            [PromotionVoucherReservationExpiredTotal] = nameof(eCommerceMetrics.PromotionVoucherReservationExpired)
         };
 
     /// <summary>
@@ -177,6 +305,14 @@ public static class eCommerceMetricNames
             // (`XC-005` §19.3/§20.3).
             // 🔒 KHÔNG được thêm lại tên nào vào đây để làm test xanh — `MetricEmitterTests` kiểm **hai chiều**
             // và sẽ ĐỎ nếu khai "chưa có" trong khi mã đã có lời gọi.
+            //
+            // 🆕 `PRO-002` (`WP-24`) — 3 metric GIỮ/NHẢ LƯỢT VOUCHER thuộc đường ghi của **`PRO-001`**.
+            // ✅ `W25-2` (N101): cả 3 **ĐÃ CÓ ĐIỂM PHÁT** ⇒ đã gỡ khỏi danh sách nợ:
+            //    `promotion_voucher_reserved_total` (ReserveAsync) · `promotion_voucher_released_total`
+            //    (ReleaseAsync + job) · `promotion_voucher_reservation_expired_total` (job `voucher-expiry`, `D-306`).
+            // `promotion_applied_total` phát **sau commit** ở `Sales` khi TẠO ĐƠN (`SAL-001`); WP-24 chỉ giữ chỗ,
+            // chưa tạo `Order` ⇒ chưa có điểm phát thật. Đóng khi `Sales` tạo đơn + áp khuyến mãi.
+            [PromotionAppliedTotal] = "Sales chưa tạo Order ở WP-24 (SAL-001) — chưa có mốc 'sau commit'."
         };
 }
 
@@ -209,16 +345,27 @@ public static class eCommerceMetricTags
     /// <summary>`SAL-003` NFR-012 — trạng thái **sau** (số enum của trục; hữu hạn).</summary>
     public const string ToStatus = "to";
 
+    /// <summary>`ADDR-001` — đường nạp danh mục: `job` / `import` (hữu hạn).</summary>
+    public const string Trigger = "trigger";
+
+    /// <summary>`ADDR-001` — kết cục lượt nạp: `applied` / `blocked` / `error` / `skipped` (hữu hạn).</summary>
+    public const string Outcome = "outcome";
+
+    /// <summary>`REP-001` / `WP-26` — phép chiếu read-model: `ban-hang` / `ton-kho` (hữu hạn).</summary>
+    public const string Projection = "projection";
+
     public static readonly IReadOnlyList<string> Allowed =
     [
         Channel, Provider, EventName, Status, Reason, Kind, Module, Result, Method, Route,
-        Axis, FromStatus, ToStatus
+        Axis, FromStatus, ToStatus, Trigger, Outcome, Projection
     ];
 
     /// <summary>Nhãn **BỊ CẤM** vì cardinality cao — test `TC-07` chặn nếu chúng lọt vào danh sách cho phép.</summary>
     public static readonly IReadOnlyList<string> Forbidden =
     [
-        "orderId", "orderNumber", "sku", "userId", "correlationId", "email", "phone", "lockKey"
+        "orderId", "orderNumber", "sku", "userId", "correlationId", "email", "phone", "lockKey",
+        // 🆕 `PRO-002` §8 — nhãn định danh cardinality cao, chỉ dùng ở log.
+        "promotionId", "voucherCode", "customerId"
     ];
 }
 
@@ -266,8 +413,48 @@ public sealed class eCommerceMetrics : ISingletonDependency
     /// <summary>`SAL-003` NFR-012 — số lần chuyển trạng thái đơn, nhãn `axis`/`from`/`to`.</summary>
     public Counter<long> SalesOrderTransition { get; }
 
+    /// <summary>`ADDR-001` NFR-008 — số lượt nạp danh mục ĐVHC, nhãn `trigger`/`outcome`.</summary>
+    public Counter<long> AddressCatalogSync { get; }
+
+    /// <summary>`ADDR-001` NFR-008 — số lần cache danh mục **trúng** (chẩn đoán cache có tác dụng).</summary>
+    public Counter<long> AddressCatalogCacheHits { get; }
+
+    /// <summary>`ADDR-001` NFR-008 — số lần cache danh mục **trượt**.</summary>
+    public Counter<long> AddressCatalogCacheMisses { get; }
+
+    // ---- Nghiệp vụ THÔNG BÁO (`NOT-001`) ----
+    public Counter<long> NotificationQueued { get; }
+    public Counter<long> NotificationDispatched { get; }
+    public Counter<long> NotificationQueueFailed { get; }
+    public Counter<long> NotificationRenderFailed { get; }
+    public Counter<long> NotificationDispatchLeaseExpired { get; }
+    public Counter<long> NotificationWindowSuppressed { get; }
+
+    // ---- Read-model BÁO CÁO (`REP-001` / `WP-26`) ----
+    /// <summary>Cửa sổ lỗi / đối chiếu phát hiện lệch — nhãn `projection`, `reason`.</summary>
+    public Counter<long> ReportingProjectionFailed { get; }
+
+    /// <summary>Số dòng đã ghi (thay thế) mỗi cửa sổ — nhãn `projection`.</summary>
+    public Counter<long> ReportingRowsWritten { get; }
+
+    /// <summary>Số lần chạm thay thế (mỗi cửa sổ ghi lại) — nhãn `projection`.</summary>
+    public Counter<long> ReportingReplaceConflict { get; }
+
+    // ---- KHUYẾN MÃI (`PRO-002`) ----
+    public Counter<long> PromotionEvalBudgetExceeded { get; }
+    public Counter<long> PromotionConditionRejected { get; }
+    public Counter<long> PromotionApplied { get; }
+    public Counter<long> PromotionUsageLimitHit { get; }
+    public Counter<long> PromotionCandidatesTruncated { get; }
+    public Counter<long> PromotionVoucherReserved { get; }
+    public Counter<long> PromotionVoucherReleased { get; }
+    public Counter<long> PromotionVoucherReservationExpired { get; }
+
     // ---- Histogram ----
     public Histogram<double> HttpRequestDurationSeconds { get; }
+
+    /// <summary>`PRO-002` — độ trễ một lượt đánh giá khuyến mãi, nhãn `kind`.</summary>
+    public Histogram<double> PromotionEvalDurationSeconds { get; }
 
     // ---- Gauge (giá trị do nơi phát cập nhật) ----
     private long _messagingOutboxPending;
@@ -277,6 +464,13 @@ public sealed class eCommerceMetrics : ISingletonDependency
 
     /// <summary>`REC-001` mục 7 — số giao dịch đối soát **cổng không xác nhận được** ở lượt gần nhất.</summary>
     private long _paymentReconUnresolved;
+
+    /// <summary>`NOT-001` — tồn đọng hàng đợi (`ChoGui`) ở lượt gần nhất.</summary>
+    private long _notificationQueueBacklog;
+
+    /// <summary>`WP-26` — tuổi dữ liệu (giây) theo `projection`; Gauge đa nhãn cập nhật qua dictionary.</summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, long> _reportingWatermarkLag =
+        new(StringComparer.Ordinal);
 
     public void SetMessagingOutboxPending(long value) => Interlocked.Exchange(ref _messagingOutboxPending, value);
     public void SetMessagingDlqSize(long value) => Interlocked.Exchange(ref _messagingDlqSize, value);
@@ -291,6 +485,16 @@ public sealed class eCommerceMetrics : ISingletonDependency
 
     /// <summary>Ghi số cặp `(kho, SKU)` đang LỆCH khi đối soát kho (`INV-001` ADR-10).</summary>
     public void SetInventoryReconMismatchSkus(long value) => Interlocked.Exchange(ref _inventoryReconMismatchSkus, value);
+
+    /// <summary>`NOT-001` — ghi tồn đọng hàng đợi (`ChoGui`).</summary>
+    public void SetNotificationQueueBacklog(long value) => Interlocked.Exchange(ref _notificationQueueBacklog, value);
+
+    /// <summary>
+    /// `WP-26` — ghi tuổi dữ liệu (giây) cho một `projection` (`ban-hang`/`ton-kho`). Gauge đa nhãn: mỗi
+    /// giá trị là một chuỗi thời gian riêng, tập nhãn **hữu hạn** (2 giá trị) — không vi phạm `XC-005` BR-009.
+    /// </summary>
+    public void SetReportingWatermarkLagSeconds(long value, string projection)
+        => _reportingWatermarkLag[projection] = value;
 
     public eCommerceMetrics()
         : this(new Meter(MeterName, MeterVersion))
@@ -325,8 +529,59 @@ public sealed class eCommerceMetrics : ISingletonDependency
             unit: "{transition}",
             description: "Số lần chuyển trạng thái đơn (SAL-003 NFR-012) — nhãn axis/from/to, CẤM orderId.");
 
+        AddressCatalogSync = _meter.CreateCounter<long>(eCommerceMetricNames.AddressCatalogSyncTotal,
+            unit: "{run}",
+            description: "Số lượt nạp danh mục ĐVHC (ADDR-001) — nhãn trigger/outcome, CẤM mã/tỉnh.");
+        AddressCatalogCacheHits = _meter.CreateCounter<long>(eCommerceMetricNames.AddressCatalogCacheHitsTotal,
+            unit: "{hit}", description: "Số lần cache danh mục ĐVHC trúng (ADDR-001).");
+        AddressCatalogCacheMisses = _meter.CreateCounter<long>(eCommerceMetricNames.AddressCatalogCacheMissesTotal,
+            unit: "{miss}", description: "Số lần cache danh mục ĐVHC trượt (ADDR-001).");
+
+        // 🆕 `NOT-001` (WP-22)
+        NotificationQueued = _meter.CreateCounter<long>(eCommerceMetricNames.NotificationQueuedTotal,
+            unit: "{item}", description: "Số tin được xếp hàng (NOT-001) — nhãn channel, CẤM email/phone.");
+        NotificationDispatched = _meter.CreateCounter<long>(eCommerceMetricNames.NotificationDispatchedTotal,
+            unit: "{item}", description: "Số tin đã bàn giao (NOT-001) — nhãn channel/result.");
+        NotificationQueueFailed = _meter.CreateCounter<long>(eCommerceMetricNames.NotificationQueueFailedTotal,
+            unit: "{item}", description: "Số tin lỗi/hết hạn (NOT-001) — nhãn channel/reason.");
+        NotificationRenderFailed = _meter.CreateCounter<long>(eCommerceMetricNames.NotificationRenderFailedTotal,
+            unit: "{failure}", description: "Số lần render mẫu tin thất bại (NOT-001) — nhãn reason.");
+        NotificationDispatchLeaseExpired = _meter.CreateCounter<long>(eCommerceMetricNames.NotificationDispatchLeaseExpiredTotal,
+            unit: "{occurrence}", description: "Số lần lease bàn giao hết hạn được khôi phục (NOT-001).");
+        NotificationWindowSuppressed = _meter.CreateCounter<long>(eCommerceMetricNames.NotificationWindowSuppressedTotal,
+            unit: "{item}", description: "Số tin bị khử trùng cửa sổ (NOT-001) — nhãn channel.");
+
+        // 🆕 `REP-001` / `WP-26`
+        ReportingProjectionFailed = _meter.CreateCounter<long>(eCommerceMetricNames.ReportingProjectionFailedTotal,
+            unit: "{failure}",
+            description: "Cửa sổ tổng hợp lỗi / đối chiếu phát hiện lệch (REP-001) — nhãn projection, reason.");
+        ReportingRowsWritten = _meter.CreateCounter<long>(eCommerceMetricNames.ReportingRowsWrittenTotal,
+            unit: "{row}", description: "Số dòng đã ghi (thay thế) mỗi cửa sổ (REP-001) — nhãn projection.");
+        ReportingReplaceConflict = _meter.CreateCounter<long>(eCommerceMetricNames.ReportingReplaceConflictTotal,
+            unit: "{replace}", description: "Số lần chạm thay thế mỗi cửa sổ (REP-001) — nhãn projection.");
+
+        // 🆕 `PRO-002` (`WP-24`) — 9 metric khuyến mãi.
+        PromotionEvalBudgetExceeded = _meter.CreateCounter<long>(eCommerceMetricNames.PromotionEvalBudgetExceededTotal,
+            unit: "{eval}", description: "Số lượt đánh giá vượt ngân sách chạy (PRO-002) — nhãn kind.");
+        PromotionConditionRejected = _meter.CreateCounter<long>(eCommerceMetricNames.PromotionConditionRejectedTotal,
+            unit: "{candidate}", description: "Số candidate bị loại (PRO-002) — nhãn kind, reason (hữu hạn).");
+        PromotionApplied = _meter.CreateCounter<long>(eCommerceMetricNames.PromotionAppliedTotal,
+            unit: "{order}", description: "Số lượt khuyến mãi được áp (PRO-002) — nhãn kind, channel.");
+        PromotionUsageLimitHit = _meter.CreateCounter<long>(eCommerceMetricNames.PromotionUsageLimitHitTotal,
+            unit: "{candidate}", description: "Số candidate chạm trần lượt (PRO-002) — nhãn kind.");
+        PromotionCandidatesTruncated = _meter.CreateCounter<long>(eCommerceMetricNames.PromotionCandidatesTruncatedTotal,
+            unit: "{candidate}", description: "Số candidate bị cắt do MaxCandidatesPerCart (PRO-002) — nhãn kind.");
+        PromotionVoucherReserved = _meter.CreateCounter<long>(eCommerceMetricNames.PromotionVoucherReservedTotal,
+            unit: "{reservation}", description: "Số lượt giữ voucher (PRO-001) — nhãn kind, result.");
+        PromotionVoucherReleased = _meter.CreateCounter<long>(eCommerceMetricNames.PromotionVoucherReleasedTotal,
+            unit: "{reservation}", description: "Số lượt nhả voucher (PRO-001) — nhãn reason.");
+        PromotionVoucherReservationExpired = _meter.CreateCounter<long>(eCommerceMetricNames.PromotionVoucherReservationExpiredTotal,
+            unit: "{reservation}", description: "Số lượt giữ voucher hết TTL (PRO-001) — nhãn kind.");
+
         HttpRequestDurationSeconds = _meter.CreateHistogram<double>(eCommerceMetricNames.HttpRequestDurationSeconds,
             unit: "s", description: "Độ trễ xử lý request HTTP.");
+        PromotionEvalDurationSeconds = _meter.CreateHistogram<double>(eCommerceMetricNames.PromotionEvalDurationSeconds,
+            unit: "s", description: "Độ trễ một lượt đánh giá khuyến mãi (PRO-002) — nhãn kind.");
 
         _meter.CreateObservableGauge(eCommerceMetricNames.MessagingOutboxPending,
             () => Interlocked.Read(ref _messagingOutboxPending),
@@ -357,5 +612,16 @@ public sealed class eCommerceMetrics : ISingletonDependency
             unit: "{transaction}",
             description: "Số giao dịch đối soát CỔNG KHÔNG XÁC NHẬN ĐƯỢC. Bằng số giao dịch cần đối soát " +
                 "nghĩa là lượt quét KHÔNG mang lại thông tin (cấu hình sai / cổng chết) — KHÔNG PHẢI 'khoẻ' (REC-001).");
+
+        _meter.CreateObservableGauge(eCommerceMetricNames.NotificationQueueBacklog,
+            () => Interlocked.Read(ref _notificationQueueBacklog),
+            unit: "{item}", description: "Số tin tồn đọng ở trạng thái ChoGui (NOT-001).");
+
+        // 🆕 `REP-001` / `WP-26` — Gauge đa nhãn theo `projection` (tập hữu hạn: ban-hang/ton-kho).
+        _meter.CreateObservableGauge(eCommerceMetricNames.ReportingWatermarkLagSeconds,
+            () => _reportingWatermarkLag.Select(kv => new Measurement<long>(
+                kv.Value,
+                new KeyValuePair<string, object?>(eCommerceMetricTags.Projection, kv.Key))),
+            unit: "s", description: "Tuổi dữ liệu tổng hợp (now − LastRunAtUtc) theo projection (REP-001 NFR-003).");
     }
 }

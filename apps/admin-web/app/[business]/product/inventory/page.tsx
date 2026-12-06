@@ -1,6 +1,11 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
+import { Button } from "@ecommerce/ui/primitives/Button";
+import { Card } from "@ecommerce/ui/primitives/Card";
+import { PageHeader } from "@ecommerce/ui/patterns/PageHeader";
+
 import { ApiError, apiGet, apiGetSafe } from "@/lib/api";
-import { int } from "@/lib/format";
 import {
   balanceQueryString,
   toBalance,
@@ -8,7 +13,7 @@ import {
   type StockBalanceDto,
   type WarehouseDto,
 } from "@/lib/stock";
-import { BalancesTable } from "@/components/inventory/BalancesTable";
+import { StockBalancesView, type WarehouseOption } from "@/components/inventory/StockBalancesView";
 
 const PAGE_SIZE = 50;
 
@@ -19,6 +24,12 @@ const PAGE_SIZE = 50;
  * UI không tự tính lại (`D-27`), chỉ hiển thị.
  * 📌 Lọc theo **SKU** và **kho** ở server: bảng tồn có thể lớn hơn nhiều so với số sản phẩm
  * (mỗi cặp kho–SKU là một dòng).
+ *
+ * 📌 `WP-47`/`U47-3` (`docs/ui/07-shell-thi-diem.md` §3.9 hàng 5, BR-11/BR-12/BR-15/BR-20):
+ * thân màn dùng `PageHeader` + `FilterBar` + `DataTable` (balances, qua `BalancesTable`) + `Pagination`.
+ * 🔒 D5/D6: giữ tham số `sku, warehouseId, page`, `tbody tr` lọc theo text và **mọi** lời gọi API;
+ *    chỉ đổi lớp trình bày. Thêm `data-testid="stock-balances"`. Chuỗi qua `next-intl`
+ *    (`common.stockBalancesView`); `vi` giữ nguyên văn (0 pixel ngoài §7.2).
  */
 export default async function StockBalancePage({
   params,
@@ -29,6 +40,7 @@ export default async function StockBalancePage({
 }) {
   const { business } = await params;
   const sp = await searchParams;
+  const t = await getTranslations("common.stockBalancesView");
 
   const mot = (key: string): string => {
     const giaTri = sp[key];
@@ -62,118 +74,50 @@ export default async function StockBalancePage({
 
   const trang = toPage<StockBalanceDto>(dsRaw);
   const dong = trang.items.map(toBalance);
-  const tongTrang = Math.max(1, Math.ceil(trang.total / PAGE_SIZE));
 
-  const href = (pageMoi: number): string => {
-    const q = new URLSearchParams();
-    if (sku) q.set("sku", sku);
-    if (warehouseId) q.set("warehouseId", warehouseId);
-    if (pageMoi > 1) q.set("page", String(pageMoi));
-    const chuoi = q.toString();
-    return `/${business}/product/inventory${chuoi ? `?${chuoi}` : ""}`;
+  const warehouses: WarehouseOption[] = khoRaw.map((kho) => ({
+    id: kho.id ?? "",
+    code: kho.code ?? "",
+    name: kho.name ?? "",
+  }));
+
+  const richTags = {
+    b: (chunks: ReactNode) => <b>{chunks}</b>,
   };
 
   return (
     <div className="space-y-3">
-      <div className="flex items-baseline justify-between">
-        <div>
-          <h1 className="text-[20px] font-semibold">Tồn kho</h1>
-          <p className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-            9 chiều tồn theo cặp <b>kho – SKU</b>. Tồn chỉ đổi khi phiếu kho được <b>ghi sổ</b>.
-          </p>
-        </div>
-        <Link href={`/${business}/inventory/bill/new`} className="nh-btn nh-btn-primary">
-          + Tạo phiếu
-        </Link>
-      </div>
-
-      <form className="nh-card p-3 flex flex-wrap items-end gap-2" action={`/${business}/product/inventory`}>
-        <label className="block">
-          <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-            SKU
-          </span>
-          <input
-            className="nh-input mt-0.5"
-            name="sku"
-            defaultValue={sku}
-            placeholder="VD: WP04-SKU-123456"
-            style={{ width: 260 }}
-          />
-        </label>
-
-        <label className="block">
-          <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-            Kho
-          </span>
-          <select className="nh-input mt-0.5" name="warehouseId" defaultValue={warehouseId} style={{ width: 220 }}>
-            <option value="">Tất cả</option>
-            {khoRaw.map((k) => (
-              <option key={k.id} value={k.id}>
-                {k.code} — {k.name}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <button type="submit" className="nh-btn nh-btn-primary">
-          Lọc
-        </button>
-        <Link href={`/${business}/product/inventory`} className="nh-btn">
-          Xoá lọc
-        </Link>
-
-        <div className="ml-auto text-[12px]" style={{ color: "var(--text-muted)" }}>
-          {int(trang.total)} dòng
-        </div>
-      </form>
-
-      {loi && (
-        <div className="nh-card p-4 text-[13px]" style={{ color: "var(--danger)" }}>
-          Không tải được tồn kho (mã {loi}). Kiểm tra API host ở cổng 54275 và quyền{" "}
-          <code>eCommerce.Inventory</code>.
-        </div>
-      )}
-
-      <BalancesTable
-        rows={dong}
-        emptyText={
-          sku || warehouseId
-            ? "Không có dòng tồn kho nào khớp bộ lọc."
-            : "Chưa có tồn kho — tạo phiếu nhập và bấm Ghi sổ để bắt đầu."
+      <PageHeader
+        title={t("page.title")}
+        description={t.rich("page.description", richTags)}
+        labels={{ breadcrumb: t("page.breadcrumb"), back: t("page.back") }}
+        actions={
+          <Button asChild variant="primary" style={{ paddingInline: "14px" }}>
+            <Link href={`/${business}/inventory/bill/new`}>{t("page.create")}</Link>
+          </Button>
         }
       />
 
-      {tongTrang > 1 && (
-        <div className="flex items-center justify-end gap-2 text-[13px]">
-          <Link className="nh-btn" aria-disabled={page <= 1} href={href(page - 1)}>
-            Trước
-          </Link>
-          <span className="tabular">
-            {page} / {tongTrang}
-          </span>
-          <Link className="nh-btn" aria-disabled={page >= tongTrang} href={href(page + 1)}>
-            Sau
-          </Link>
-        </div>
-      )}
+      <StockBalancesView
+        business={business}
+        rows={dong}
+        warehouses={warehouses}
+        sku={sku}
+        warehouseId={warehouseId}
+        page={page}
+        pageSize={PAGE_SIZE}
+        total={trang.total}
+        error={loi}
+      />
 
-      <div className="nh-card p-4 text-[12px] space-y-1" style={{ color: "var(--text-muted)" }}>
+      <Card className="p-4 text-[12px] space-y-1" style={{ color: "var(--text-muted)" }}>
         <div className="font-medium" style={{ color: "var(--text)" }}>
-          Đọc đúng 9 chiều
+          {t("guide.title")}
         </div>
-        <div>
-          <b>Tồn</b> = tổng hàng thuộc kho. <b>Trong kho</b> = Tồn − Đang chuyển.{" "}
-          <b>Có thể bán</b> = Tồn − Giữ − Đang chuyển − Tạm giữ − Lỗi.
-        </div>
-        <div>
-          Chiều <b>đã rời kho</b> (Đang giao, Bảo hành) làm <b>Tồn giảm</b>; chiều <b>còn trong kho nhưng không bán
-          được</b> (Tạm giữ, Lỗi, Đang chuyển) chỉ bị trừ khỏi <b>Có thể bán</b>.
-        </div>
-        <div>
-          ⚠️ <b>Đang chuyển · Đặt trước · Chờ nhập · BH giữ</b> chưa có nghiệp vụ sinh (WP-05/POS) nên luôn 0 — cột
-          có đó để báo cáo không phải sửa schema khi nối, <b>không</b> phải bằng chứng "đã theo dõi".
-        </div>
-      </div>
+        <div>{t.rich("guide.formula", richTags)}</div>
+        <div>{t.rich("guide.directions", richTags)}</div>
+        <div>{t.rich("guide.notImplemented", richTags)}</div>
+      </Card>
     </div>
   );
 }

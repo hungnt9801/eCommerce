@@ -1,0 +1,204 @@
+/* TreeView / TreeSelect (BR-22). Tokens only (D2). */
+
+.ui-tree-view {
+  min-width: 0;
+  font-family: var(--font);
+  font-size: var(--font-size-base);
+  color: var(--text);
+}
+
+.ui-tree,
+.ui-tree__group {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ui-tree__item {
+  outline: none;
+}
+
+.ui-tree__item:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: -2px;
+}
+
+.ui-tree__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--control-h);
+  padding-inline-end: var(--space-2);
+  border-radius: var(--radius-sm);
+  box-sizing: border-box;
+}
+
+.ui-tree__item:hover > .ui-tree__row {
+  background: var(--surface-row-hover);
+}
+
+.ui-tree__item--selected > .ui-tree__row {
+  background: var(--primary-soft);
+  color: var(--text);
+}
+
+.ui-tree__item--disabled {
+  color: var(--text-muted-strong);
+  cursor: not-allowed;
+}
+
+.ui-tree__chevron {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  color: var(--text-muted-strong);
+  border-radius: var(--radius-sm);
+}
+
+.ui-tree__chevron--empty {
+  visibility: hidden;
+}
+
+.ui-tree__chevron-icon {
+  color: currentColor;
+}
+
+.ui-tree__chevron-icon--open {
+  transform: rotate(90deg);
+}
+
+.ui-tree__box {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--action-primary-fg);
+}
+
+.ui-tree__box[data-checked="true"] {
+  background: var(--action-primary);
+  border-color: var(--action-primary);
+}
+
+.ui-tree__label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-base);
+  line-height: var(--leading-normal);
+}
+
+.ui-tree-view__status {
+  display: block;
+  margin-bottom: var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--text-muted-strong);
+}
+
+.ui-tree-view__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ui-tree-view__empty {
+  margin: 0;
+  padding: var(--space-4);
+  font-size: var(--font-size-sm);
+  color: var(--text-muted-strong);
+  text-align: center;
+  background: var(--surface-alt);
+  border-radius: var(--radius);
+}
+
+.ui-tree-view__error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--danger-soft);
+  border: 1px solid var(--danger-border-soft);
+  border-radius: var(--radius);
+}
+
+.ui-tree-view__error-text {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--danger-on-soft);
+}
+
+/* ── TreeSelect ─────────────────────────────────────────────────────────── */
+
+.ui-tree-select {
+  display: inline-flex;
+  flex: none;
+}
+
+.ui-tree-select__trigger {
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 220px;
+  max-width: 360px;
+  font-weight: var(--fw-regular);
+}
+
+.ui-tree-select__trigger-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: start;
+}
+
+.ui-tree-select__trigger[data-placeholder="true"] .ui-tree-select__trigger-text {
+  color: var(--text-muted-strong);
+}
+
+.ui-tree-select__chevron {
+  flex: none;
+  color: var(--text-muted-strong);
+}
+
+.ui-tree-select__panel {
+  display: flex;
+  flex-direction: column;
+  width: 300px;
+  max-width: min(300px, calc(100vw - var(--space-8)));
+  font-family: var(--font);
+  font-size: var(--font-size-base);
+  color: var(--text);
+}
+
+.ui-tree-select__search {
+  width: 100%;
+  margin-bottom: var(--space-2);
+}
+
+.ui-tree-select__body {
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.ui-tree-select__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}

@@ -2,11 +2,19 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { Alert } from "@ecommerce/ui/primitives/Alert";
+import { Button } from "@ecommerce/ui/primitives/Button";
+import { Card } from "@ecommerce/ui/primitives/Card";
+import { DescriptionItem, DescriptionList } from "@ecommerce/ui/primitives/DescriptionList";
+import { EditableGrid, type EditableGridColumn, type EditableGridLabels } from "@ecommerce/ui/patterns/EditableGrid";
+import { FormField } from "@ecommerce/ui/primitives/Label";
+import { Input } from "@ecommerce/ui/primitives/Input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ecommerce/ui/primitives/Select";
 import { docLoiApi } from "@/lib/api-error";
 import { money, qty } from "@/lib/format";
 import {
   PAYMENT_OPTIONS,
-  paymentLabel,
   type RetailBillDto,
   type RetailPaymentMethod,
   type RetailReturnDto,
@@ -14,21 +22,66 @@ import {
 
 type DongTra = { sku: string; quantity: number; toiDa: number; donGia: number };
 
+/** Dòng hiển thị cho `EditableGrid`: ghép dòng hoá đơn gốc + số lượng đang trả. */
+type DongTraHienThi = {
+  sku: string;
+  productName: string | null;
+  purchased: number;
+  returned: number;
+  returnable: number;
+  quantity: number;
+  unitPrice: number;
+};
+
+/** `value` (hợp đồng dữ liệu) → khoá i18n `common.pos.payment.*`. */
+const KHOA_PHUONG_THUC: Record<number, string> = {
+  1: "payment.cash",
+  2: "payment.bankTransfer",
+  3: "payment.card",
+  4: "payment.points",
+  5: "payment.installment",
+  20: "payment.other",
+};
+
+/** Tên enum trả về của DTO → số hợp đồng (`RetailPaymentMethod`). */
+function soPhuongThuc(ten: string | null | undefined): number {
+  switch (ten) {
+    case "Cash":
+      return 1;
+    case "BankTransfer":
+      return 2;
+    case "Card":
+      return 3;
+    case "Points":
+      return 4;
+    case "Installment":
+      return 5;
+    default:
+      return 20;
+  }
+}
+
 /**
  * **Màn #14 — Trả hàng** (`04 §5` màn #14 · `nhanh-pos-module-map.md` §5.4).
  *
  * 🚨 **LUẬT TIỀN ĐƯỢC SERVER QUYẾT ĐỊNH** (`RetailReturn.TinhTien`): `hàng trả − phí` ⇒ **trừ công nợ trước**
  * ⇒ còn lại mới hoàn tiền. UI **hiện** ước tính để thu ngân nói trước với khách, nhưng số **lưu** là số
- * server trả về — hai bên lệch thì hiện số server (và nêu rõ ở dòng "Kết quả").
+ * server trả về — hai bên lệch thì hiện số server (và nêu rõ ở dòng Kết quả).
  *
  * 📌 **P0 chỉ trả TỪ HOÁ ĐƠN** (`D-42`): trả không hoá đơn không đảo được công nợ (không biết trả cho hoá đơn
  * nào) ⇒ ghi ở `handover-n7` §5.
+ *
+ * 🔒 D6: endpoint/query/`maxResultCount=20`, payload, công thức ước tính, clamp `toiDa`, `router.refresh()`
+ *    giữ nguyên; chỉ đổi lớp trình bày + i18n (`common.pos.*`).
  */
 export function ReturnForm({ business }: { business: string }) {
   const router = useRouter();
+  const t = useTranslations("common.pos");
+  const tg = useTranslations("common.pos.cart.grid");
 
   const [tuKhoa, setTuKhoa] = useState("");
   const [dsHoaDon, setDsHoaDon] = useState<RetailBillDto[]>([]);
+  const [chonId, setChonId] = useState("");
   const [hoaDon, setHoaDon] = useState<RetailBillDto | null>(null);
   const [dongTra, setDongTra] = useState<DongTra[]>([]);
   const [phi, setPhi] = useState(0);
@@ -36,44 +89,52 @@ export function ReturnForm({ business }: { business: string }) {
   const [ghiChu, setGhiChu] = useState("");
   const [dangGui, setDangGui] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
+  const [khongThay, setKhongThay] = useState(false);
   const [ketQua, setKetQua] = useState<RetailReturnDto | null>(null);
+
+  // Nhãn phương thức: số hợp đồng → `common.pos.payment.*` (giữ `PAYMENT_OPTIONS` làm nguồn icon).
+  const nhanPhuongThuc = (value: number) => t(KHOA_PHUONG_THUC[value] ?? "payment.other");
+  const nhanTheoChuoi = (ten: string | null | undefined) => nhanPhuongThuc(soPhuongThuc(ten));
 
   async function timHoaDon() {
     setLoi(null);
     setKetQua(null);
+    setKhongThay(false);
 
     try {
       const res = await fetch(`/api/proxy/v1/pos/bills?q=${encodeURIComponent(tuKhoa.trim())}&maxResultCount=20`);
 
       if (!res.ok) {
         const failure = docLoiApi(await res.json().catch(() => null), res.status);
-        setLoi(`Tìm hoá đơn lỗi ${failure.code ?? res.status}: ${failure.message}`);
+        setLoi(t("return.findError", { code: failure.code ?? res.status, message: failure.message }));
         return;
       }
 
       const body = (await res.json()) as { items?: RetailBillDto[] | null };
       setDsHoaDon(body.items ?? []);
       setHoaDon(null);
+      setChonId("");
       setDongTra([]);
 
       if ((body.items ?? []).length === 0) {
-        setLoi("Không thấy hoá đơn nào khớp số hoá đơn.");
+        setKhongThay(true);
       }
     } catch {
-      setLoi("Không gọi được API (mất mạng?).");
+      setLoi(t("return.network"));
     }
   }
 
   async function chonHoaDon(id: string) {
     setLoi(null);
     setKetQua(null);
+    setKhongThay(false);
 
     try {
       const res = await fetch(`/api/proxy/v1/pos/bills/${id}`);
 
       if (!res.ok) {
         const failure = docLoiApi(await res.json().catch(() => null), res.status);
-        setLoi(`Mở hoá đơn lỗi ${failure.code ?? res.status}: ${failure.message}`);
+        setLoi(t("return.openError", { code: failure.code ?? res.status, message: failure.message }));
         return;
       }
 
@@ -90,7 +151,7 @@ export function ReturnForm({ business }: { business: string }) {
         })),
       );
     } catch {
-      setLoi("Không gọi được API (mất mạng?).");
+      setLoi(t("return.network"));
     }
   }
 
@@ -106,7 +167,7 @@ export function ReturnForm({ business }: { business: string }) {
     const lines = dongTra.filter((d) => d.quantity > 0).map((d) => ({ sku: d.sku, quantity: d.quantity }));
 
     if (lines.length === 0) {
-      setLoi("Chưa chọn dòng nào để trả (SL > 0).");
+      setLoi(t("return.noLines"));
       return;
     }
 
@@ -128,7 +189,7 @@ export function ReturnForm({ business }: { business: string }) {
 
       if (!res.ok) {
         const failure = docLoiApi(await res.json().catch(() => null), res.status);
-        setLoi(`Tạo phiếu trả lỗi ${failure.code ?? res.status}: ${failure.message}`);
+        setLoi(t("return.saveError", { code: failure.code ?? res.status, message: failure.message }));
         return;
       }
 
@@ -137,19 +198,120 @@ export function ReturnForm({ business }: { business: string }) {
       setDongTra((cu) => cu.map((d) => ({ ...d, quantity: 0 })));
       router.refresh();
     } catch {
-      setLoi("Không gọi được API (mất mạng?).");
+      setLoi(t("return.network"));
     } finally {
       setDangGui(false);
     }
   }
 
+  const dongHienThi: DongTraHienThi[] = (hoaDon?.lines ?? []).map((d) => {
+    const dong = dongTra.find((x) => x.sku === d.sku);
+
+    return {
+      sku: d.sku ?? "",
+      productName: d.productName ?? null,
+      purchased: Number(d.quantity ?? 0),
+      returned: Number(d.returnedQuantity ?? 0),
+      returnable: dong?.toiDa ?? 0,
+      quantity: dong?.quantity ?? 0,
+      unitPrice: Number(d.unitPrice ?? 0),
+    };
+  });
+
+  // `EditableGrid` phát **chuỗi thô**; clamp `toiDa` trong `onChange` (D-390: không có prop `max`).
+  function suaCot(rowKey: string, col: string, raw: string) {
+    if (col !== "quantity") return;
+
+    const so = Number(raw);
+    const gt = Number.isFinite(so) ? so : 0;
+
+    setDongTra((cu) =>
+      cu.map((x) => (x.sku === rowKey ? { ...x, quantity: Math.max(0, Math.min(gt, x.toiDa)) } : x)),
+    );
+  }
+
+  const gridLabels: EditableGridLabels = {
+    caption: tg("caption"),
+    rowNumber: tg("rowNumber"),
+    actions: tg("actions"),
+    addRow: tg("addRow"),
+    deleteRow: (rowNumber) => tg("deleteRow", { row: rowNumber }),
+    cell: (columnLabel, rowLabel) => tg("cell", { column: columnLabel, row: rowLabel }),
+    cellInvalid: tg("cellInvalid"),
+    totalRow: tg("totalRow"),
+    minRowsHint: (minRows) => tg("minRowsHint", { min: minRows }),
+    loading: tg("loading"),
+    error: tg("error"),
+    retry: tg("retry"),
+  };
+
+  const columns: EditableGridColumn<DongTraHienThi>[] = [
+    {
+      key: "product",
+      header: t("return.columns.product"),
+      type: "custom",
+      renderCell: (d) => (
+        <span className="flex flex-col">
+          <span className="font-medium">{d.productName ?? d.sku}</span>
+          <span className="text-[10px] text-[var(--text-muted)]">
+            <code>{d.sku}</code>
+          </span>
+        </span>
+      ),
+    },
+    {
+      key: "purchased",
+      header: t("return.columns.purchased"),
+      numeric: true,
+      readOnly: true,
+      formatCell: (_value, d) => qty(d.purchased),
+    },
+    {
+      key: "returned",
+      header: t("return.columns.returned"),
+      numeric: true,
+      readOnly: true,
+      formatCell: (_value, d) => qty(d.returned),
+    },
+    {
+      key: "returnable",
+      header: t("return.columns.returnable"),
+      numeric: true,
+      readOnly: true,
+      formatCell: (_value, d) => qty(d.returnable),
+    },
+    {
+      key: "unitPrice",
+      header: t("return.columns.unitPrice"),
+      type: "money",
+      readOnly: true,
+      formatCell: (_value, d) => money(d.unitPrice),
+    },
+    {
+      key: "quantity",
+      header: t("return.columns.quantity"),
+      type: "quantity",
+      width: 90,
+      invalid: (value, d) => Number(value) > d.returnable,
+      formatCell: (value, d) => String(Math.max(0, Math.min(Number(value) || 0, d.returnable))),
+    },
+    {
+      key: "amount",
+      header: t("return.columns.amount"),
+      type: "custom",
+      numeric: true,
+      readOnly: true,
+      formatCell: (_value, d) => money(d.quantity * d.unitPrice),
+    },
+  ];
+
+  const donVi = t("currency");
+
   return (
-    <div className="space-y-3">
-      <div className="nh-card p-3 flex flex-wrap items-end gap-2">
-        <label className="text-[12px]">
-          <div style={{ color: "var(--text-muted)" }}>Tìm hoá đơn gốc (số hoá đơn)</div>
-          <input
-            className="nh-input mt-0.5"
+    <div className="space-y-3" data-testid="pos-return-form" data-business={business}>
+      <Card className="flex flex-wrap items-end gap-2 text-[12px]">
+        <FormField label={t("return.find")} className="w-[260px]">
+          <Input
             value={tuKhoa}
             onChange={(e) => setTuKhoa(e.target.value)}
             onKeyDown={(e) => {
@@ -159,173 +321,158 @@ export function ReturnForm({ business }: { business: string }) {
               }
             }}
             placeholder="POS-20261104-0001"
-            style={{ width: 260 }}
           />
-        </label>
+        </FormField>
 
-        <button type="button" className="nh-btn" onClick={() => void timHoaDon()}>
-          Tìm
-        </button>
+        <Button type="button" variant="secondary" onClick={() => void timHoaDon()}>
+          {t("return.search")}
+        </Button>
 
         {dsHoaDon.length > 0 && (
-          <label className="text-[12px]">
-            <div style={{ color: "var(--text-muted)" }}>Chọn hoá đơn ({dsHoaDon.length})</div>
-            <select
-              className="nh-input mt-0.5"
-              defaultValue=""
-              onChange={(e) => {
-                if (e.target.value) void chonHoaDon(e.target.value);
+          <FormField
+            label={t("return.pick", { count: dsHoaDon.length })}
+            htmlFor="pos-return-bill"
+            className="w-[320px]"
+          >
+            <Select
+              value={chonId}
+              onValueChange={(id) => {
+                setChonId(id);
+                void chonHoaDon(id);
               }}
-              style={{ width: 300 }}
             >
-              <option value="">— chọn —</option>
-              {dsHoaDon.map((h) => (
-                <option key={h.id} value={h.id}>
-                  {h.number} · {money(h.totalPayment)} đ · {h.status === "Voided" ? "ĐÃ HUỶ" : "đã bán"}
-                </option>
-              ))}
-            </select>
-          </label>
+              <SelectTrigger id="pos-return-bill" className="w-full">
+                <SelectValue placeholder={t("return.selectPlaceholder")} />
+              </SelectTrigger>
+              <SelectContent>
+                {dsHoaDon.map((h) =>
+                  h.id ? (
+                    <SelectItem key={h.id} value={h.id}>
+                      {h.number} · {money(h.totalPayment)} {donVi} ·{" "}
+                      {h.status === "Voided" ? t("status.voided") : t("status.completed")}
+                    </SelectItem>
+                  ) : null,
+                )}
+              </SelectContent>
+            </Select>
+          </FormField>
         )}
-      </div>
+      </Card>
 
       {loi && (
-        <div className="nh-card p-3 text-[12px]" style={{ color: "var(--danger)" }}>
+        <Alert tone="danger" role="alert">
           {loi}
-        </div>
+        </Alert>
       )}
 
+      {khongThay && <Alert tone="info">{t("return.notFound")}</Alert>}
+
       {ketQua && (
-        <div className="nh-card p-3 text-[12px]" style={{ background: "#ecfdf5", color: "#065f46" }}>
-          Đã tạo phiếu trả <b>{ketQua.number}</b> · hàng trả {money(ketQua.goodsAmount)} đ · giảm nợ{" "}
-          {money(ketQua.debtReductionAmount)} đ · hoàn tiền {money(ketQua.refundAmount)} đ (
-          {paymentLabel(ketQua.refundMethod)}).
-        </div>
+        <Alert tone="success" role="status">
+          {t.rich("return.saved", {
+            number: ketQua.number ?? "",
+            goods: money(ketQua.goodsAmount ?? 0),
+            debt: money(ketQua.debtReductionAmount ?? 0),
+            refund: money(ketQua.refundAmount ?? 0),
+            method: nhanTheoChuoi(ketQua.refundMethod),
+            b: (chunks) => <b>{chunks}</b>,
+          })}
+        </Alert>
       )}
 
       {hoaDon && (
         <>
-          <div className="nh-card p-4 text-[12px] grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <O nhan="Hoá đơn">{hoaDon.number}</O>
-            <O nhan="Phải trả">{money(hoaDon.totalPayment)} đ</O>
-            <O nhan="Đã thu">{money(hoaDon.paidAmount)} đ</O>
-            <O nhan="Còn nợ">
-              <span style={{ color: conNo > 0 ? "var(--danger)" : "inherit" }}>{money(conNo)} đ</span>
-            </O>
-          </div>
+          <Card className="text-[12px]">
+            <DescriptionList columns={3}>
+              <DescriptionItem term={t("return.summary.invoice")}>{hoaDon.number}</DescriptionItem>
+              <DescriptionItem term={t("totals.due")} numeric>
+                {money(hoaDon.totalPayment)} {donVi}
+              </DescriptionItem>
+              <DescriptionItem term={t("totals.paid")} numeric>
+                {money(hoaDon.paidAmount)} {donVi}
+              </DescriptionItem>
+              <DescriptionItem term={t("totals.debt")} numeric>
+                <span className={conNo > 0 ? "text-[var(--danger)]" : undefined}>
+                  {money(conNo)} {donVi}
+                </span>
+              </DescriptionItem>
+            </DescriptionList>
+          </Card>
 
-          <div className="nh-card overflow-x-auto">
-            <table className="w-full text-[12px]">
-              <thead>
-                <tr style={{ color: "var(--text-muted)" }}>
-                  <th className="text-left px-3 py-2 font-medium">Sản phẩm</th>
-                  <th className="text-right px-2 py-2 font-medium">Đã mua</th>
-                  <th className="text-right px-2 py-2 font-medium">Đã trả</th>
-                  <th className="text-right px-2 py-2 font-medium">Trả được</th>
-                  <th className="text-right px-2 py-2 font-medium">Đơn giá</th>
-                  <th className="text-right px-2 py-2 font-medium">SL trả</th>
-                  <th className="text-right px-2 py-2 font-medium">Tiền trả</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(hoaDon.lines ?? []).map((d) => {
-                  const dong = dongTra.find((x) => x.sku === d.sku);
-
-                  return (
-                    <tr key={d.id} className="border-t" style={{ borderColor: "var(--border)" }}>
-                      <td className="px-3 py-2">
-                        <div className="font-medium">{d.productName ?? d.sku}</div>
-                        <code className="text-[10px]">{d.sku}</code>
-                      </td>
-                      <td className="px-2 py-2 text-right tabular">{qty(d.quantity)}</td>
-                      <td className="px-2 py-2 text-right tabular">{qty(d.returnedQuantity)}</td>
-                      <td className="px-2 py-2 text-right tabular">{qty(dong?.toiDa ?? 0)}</td>
-                      <td className="px-2 py-2 text-right tabular">{money(d.unitPrice)}</td>
-                      <td className="px-2 py-2 text-right">
-                        <input
-                          className="nh-input tabular text-right"
-                          type="number"
-                          min={0}
-                          max={dong?.toiDa ?? 0}
-                          step="0.001"
-                          value={dong?.quantity ?? 0}
-                          disabled={(dong?.toiDa ?? 0) <= 0}
-                          onChange={(e) => {
-                            const gt = Math.min(Number(e.target.value), dong?.toiDa ?? 0);
-                            setDongTra((cu) =>
-                              cu.map((x) => (x.sku === d.sku ? { ...x, quantity: Math.max(0, gt) } : x)),
-                            );
-                          }}
-                          style={{ width: 90 }}
-                        />
-                      </td>
-                      <td className="px-2 py-2 text-right tabular">
-                        {money((dong?.quantity ?? 0) * Number(d.unitPrice ?? 0))}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <EditableGrid<DongTraHienThi>
+            rows={dongHienThi}
+            columns={columns}
+            labels={gridLabels}
+            lineKey={(d) => d.sku}
+            rowLabel={(d) => d.productName ?? d.sku}
+            minRows={0}
+            showRowNumber={false}
+            enterCreatesRow={false}
+            totals={{ amount: money(tienHangTra) }}
+            onChange={suaCot}
+          />
 
           <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-3">
-            <div className="nh-card p-3 space-y-2 text-[12px]">
-              <label className="block">
-                <div style={{ color: "var(--text-muted)" }}>Phí trả hàng</div>
-                <input
-                  className="nh-input tabular"
+            <Card className="space-y-2 text-[12px]">
+              <FormField label={t("return.fee")}>
+                <Input
+                  className="tabular"
                   type="number"
                   min={0}
                   value={phi}
                   onChange={(e) => setPhi(Number(e.target.value))}
                   style={{ width: 160 }}
                 />
-              </label>
+              </FormField>
 
-              <label className="block">
-                <div style={{ color: "var(--text-muted)" }}>Phương thức hoàn tiền</div>
-                <select
-                  className="nh-input"
-                  value={phuongThuc}
-                  onChange={(e) => setPhuongThuc(Number(e.target.value) as RetailPaymentMethod)}
-                  style={{ width: 220 }}
+              <FormField label={t("return.refundMethod")} htmlFor="pos-return-method">
+                <Select
+                  value={String(phuongThuc)}
+                  onValueChange={(value) => setPhuongThuc(Number(value) as RetailPaymentMethod)}
                 >
-                  {PAYMENT_OPTIONS.filter((o) => o.value !== 4).map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.icon} {o.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  <SelectTrigger id="pos-return-method" className="w-[220px]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {PAYMENT_OPTIONS.filter((o) => o.value !== 4).map((o) => (
+                      <SelectItem key={o.value} value={String(o.value)}>
+                        {o.icon} {nhanPhuongThuc(o.value)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </FormField>
 
-              <label className="block">
-                <div style={{ color: "var(--text-muted)" }}>Ghi chú</div>
-                <input
-                  className="nh-input w-full"
+              <FormField label={t("return.note")}>
+                <Input
+                  className="w-full"
                   value={ghiChu}
                   onChange={(e) => setGhiChu(e.target.value)}
-                  placeholder="Lý do trả / tình trạng hàng…"
+                  placeholder={t("return.notePlaceholder")}
                 />
-              </label>
-            </div>
+              </FormField>
+            </Card>
 
-            <div className="nh-card p-3 space-y-2 text-[12px]">
-              <Row nhan="Tiền hàng trả" gt={`${money(tienHangTra)} đ`} />
-              <Row nhan="Phí trả hàng" gt={`−${money(phi)} đ`} />
-              <Row nhan="Trừ công nợ TRƯỚC" gt={`${money(giamNo)} đ`} manh />
+            <Card className="space-y-2 text-[12px]">
+              <Row nhan={t("return.goods")} gt={`${money(tienHangTra)} ${donVi}`} />
+              <Row nhan={t("return.fee")} gt={`−${money(phi)} ${donVi}`} />
+              <Row nhan={t("return.debtFirst")} gt={`${money(giamNo)} ${donVi}`} manh />
               <div className="border-t pt-2" style={{ borderColor: "var(--border)" }} />
-              <Row nhan="Hoàn tiền khách" gt={`${money(hoanTien)} đ`} manh />
+              <Row nhan={t("return.refund")} gt={`${money(hoanTien)} ${donVi}`} manh />
 
-              <button type="button" className="nh-btn w-full" disabled={dangGui} onClick={() => void gui()}>
-                {dangGui ? "Đang lưu…" : "Lưu phiếu trả"}
-              </button>
+              <Button
+                type="button"
+                variant="primary"
+                className="w-full"
+                loading={dangGui}
+                disabled={dangGui}
+                onClick={() => void gui()}
+              >
+                {dangGui ? t("return.saving") : t("return.save")}
+              </Button>
 
-              <div className="text-[10px]" style={{ color: "var(--text-muted)" }}>
-                Số tiền LƯU do server tính (hàng trả − phí ⇒ trừ nợ ⇒ hoàn tiền). Nếu lệch với ước tính trên,
-                kết quả server là số đúng.
-              </div>
-            </div>
+              <div className="text-[10px] text-[var(--text-muted)]">{t("return.serverWins")}</div>
+            </Card>
           </div>
         </>
       )}
@@ -340,17 +487,6 @@ function Row({ nhan, gt, manh }: { nhan: string; gt: string; manh?: boolean }) {
       <span className="tabular" style={{ fontWeight: manh ? 600 : 400 }}>
         {gt}
       </span>
-    </div>
-  );
-}
-
-function O({ nhan, children }: { nhan: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <div className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-        {nhan}
-      </div>
-      <div className="tabular">{children}</div>
     </div>
   );
 }

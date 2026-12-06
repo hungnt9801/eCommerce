@@ -156,3 +156,117 @@ CK_RptFactInventorySnapshots_Chieu_KhongAm|WP-08: một chiều tồn âm — do
 CK_RptAggDailySales_Tien_KhongAm|WP-08: doanh thu/số đếm âm — domain đã ném; CHECK cho ghi tắt
 CK_RptAggDailySales_Nguon_HopLe|WP-08: nguồn ngoài {0,1} — domain đã ném; CHECK chặn SQL tay
 CK_RptWatermarks_SoDong_KhongAm|WP-08: số dòng mốc âm — domain đã ném; CHECK cho ghi tắt
+# ── WP-18 (`ADDR-001`/`ADDR-002`, `W18-2` migration · surface khi `schema.sql` được sinh lại ở `W18-4`) ──
+# 📌 Đây là ràng buộc **toàn vẹn sổ lô nạp** + **chống trùng mã chưa ánh xạ**, KHÔNG phải ca nghiệp vụ client
+#    cần mã riêng: mọi lượt nạp đã được domain/hàng rào kiểm TRƯỚC khi chạm DB (`CatalogSyncRun.Ghi`,
+#    `AdministrativeSchemaVersion.TheoSo`, `AdministrativeUnitSynchronizer`), và worker ghi trong MỘT UoW.
+#    `23505`/`23514` ở đây nghĩa là **ghi tắt/lượt chồng** — lỗi vận hành, đọc bằng `psql` (`D-241`).
+CK_AddrCatalogSyncRuns_Outcome|ADDR-001 (D-78): Outcome ∈ {0,1,2} — `CatalogSyncRun.Ghi` kiểm `Enum.IsDefined` + số đếm không âm trước khi ghi; CHECK là hàng rào cuối cho SQL tay
+CK_AddrCatalogSyncRuns_SchemaVersion|ADDR-001 (D-78): SchemaVersion ∈ {1,2} — `AdministrativeSchemaVersion.TheoSo` ném `0005` TRƯỚC khi ghi; CHECK chặn SQL tay (không phải ca client cần mã)
+CK_AddrCatalogSyncRuns_SourceHashHex|ADDR-001 (§5.3, D-78): SourceHash là SHA-256 hex thường 64 — `CatalogSyncRun.Ghi` kiểm định dạng; CHECK chặn SQL tay, không phải ca client cần mã
+CK_AddrCarrierSyncRuns_Outcome|ADDR-002 (D-78): Outcome ∈ {0,1,2} — entity dòng lô kiểm `Enum.IsDefined`; CHECK là hàng rào cuối cho ghi tắt
+UX_AddrCarrierSyncRunUnmappedCodes_Tenant_SyncRun_Code|ADDR-002 (D-234): *một mã hãng ⇒ một dòng / lượt* — worker ghi trong MỘT UoW; trùng là race/ghi tắt, không phải ca cần mã riêng; unique vẫn phải `NULLS NOT DISTINCT` (chống nhân đôi danh sách "cần người ánh xạ" khi `TenantId = NULL`)
+
+# ── WP-22 (`NOT-001`, `W22-2`) — TEMPLATE + HÀNG ĐỢI THÔNG BÁO (`Notification*`) ──
+# 📌 Các CHECK dưới đây là **hàng rào cuối cho đường ghi tắt** (SQL tay/import). Mọi đường ghi thật đi qua
+#    hàm entity và đã NÉM mã riêng TRƯỚC khi chạm DB (`0011` chuyển trạng thái, `0013` thiếu trường,
+#    `0016` version bất biến, `0020` BodyFormat Html). `23514` chỉ xảy ra khi ai đó sửa DB trực tiếp —
+#    không phải ca nghiệp vụ client cần phân biệt.
+CK_NotificationTemplates_ChannelKind|NOT-001: ChannelKind ∈ {0,1,2} — enum chỉ 3 giá trị + `NotificationTemplate.TaoMoi` ném 0013 cho mã/định dạng sai; CHECK chặn SQL tay
+CK_NotificationTemplates_Purpose|NOT-001: Purpose ∈ {0,1,2} — enum + `TaoMoi` kiểm; CHECK chặn SQL tay
+CK_NotificationTemplates_CoalesceWindow|NOT-001: CoalesceWindowSeconds >= 0 — `TaoMoi` ném 0013 khi âm; CHECK chặn SQL tay
+CK_NotificationTemplates_ChiMarketingKhuTrung|NOT-001: chỉ Marketing mới bật khử trùng (ADR-12) — app service đặt cửa sổ = 0 cho mọi Purpose khác; CHECK là hàng rào cuối (bật cửa sổ cho tin giao dịch = nuốt tin thật)
+CK_NotificationTemplateVersions_Version|NOT-001: Version >= 1 — `TaoMoi` ném 0013; CHECK chặn SQL tay
+CK_NotificationTemplateVersions_BodyFormat|NOT-001: BodyFormat ∈ {0,1} — `TaoMoi` ném 0020 nếu khác Text (D-199); CHECK chặn SQL tay
+CK_NotificationBatches_TotalItems|NOT-001: TotalItems >= 0 — `TaoMoi` ném 0013; CHECK chặn SQL tay
+CK_NotificationBatches_Status|NOT-001: Status ∈ {0,1,2,3} — enum + `Duyet`/`Huy` ném 0011 khi sai; CHECK chặn SQL tay
+CK_NotificationBatches_CoNguoiDuyet|NOT-001: ApprovedAtUtc ⇒ ApprovedByUserId — `Duyet` gán cả hai cùng lúc; CHECK chặn SQL tay
+CK_NotificationQueueItems_ChannelKind|NOT-001: ChannelKind ∈ {0,1,2} — enum; CHECK chặn SQL tay
+CK_NotificationQueueItems_Priority|NOT-001: Priority ∈ {0,1,2,3} — `TaoMoi` ném 0013; CHECK chặn SQL tay
+CK_NotificationQueueItems_AttemptCount|NOT-001: AttemptCount >= 0 — chỉ tăng qua `HoanLaiChoGui`; CHECK chặn SQL tay
+CK_NotificationQueueItems_Status|NOT-001: Status ∈ {0..7} — máy trạng thái 15 hàng NÉM 0011 khi sai; CHECK chặn SQL tay
+CK_NotificationQueueItems_HanSauLich|NOT-001: ExpiresAtUtc IS NULL hoặc sau ScheduledAtUtc — `TaoMoi` ném 0013; CHECK chặn SQL tay
+CK_NotificationQueueEvents_EventType|NOT-001: EventType ∈ {0..12} — enum; CHECK chặn SQL tay
+CK_NotificationQueueEvents_FromStatus|NOT-001: Enqueued ⇒ FromStatus NULL, event khác ⇒ NOT NULL — `NotificationQueueEvent.TaoMoi` nhận transition đã đúng; CHECK chặn SQL tay
+# 📌 Unique index chống gửi trùng: appender BẮT 23505 và MAP tại chỗ — cùng khoá cùng payload ⇒ `AlreadyQueued`,
+#    payload khác ⇒ 0010, bị khử trùng cửa sổ ⇒ 0019. Không cần dòng `ViPhamRangBuocDb` toàn cục vì exception
+#    KHÔNG thoát ra handler chung. Unique vẫn phải `NULLS NOT DISTINCT` (migration viết tay) — thiếu là gửi trùng IM LẶNG khi `TenantId = NULL`.
+IX_NotificationTemplates_Tenant_Code_Channel_Locale|NOT-001: *(tenant, mã, kênh, locale) duy nhất* — `CreateAsync` không kiểm trùng, DB chặn (23505 ⇒ 400) — lỗi thao tác, không cần mã riêng; unique phải NULLS NOT DISTINCT
+IX_NotificationTemplateVersions_Tenant_Template_Version|NOT-001: *(tenant, template, version) duy nhất* — app service tính số kế tiếp trong khoá phân tán; trùng là race/ghi tắt; unique phải NULLS NOT DISTINCT
+IX_NotificationTemplateVersions_Tenant_Template_Hash|NOT-001: *(tenant, template, ContentHash) duy nhất* — chống publish lại y hệt nội dung; trùng là race/ghi tắt; unique phải NULLS NOT DISTINCT
+IX_NotificationBatches_Tenant_IdempotencyKey|NOT-001: *khoá idempotency của lô duy nhất* — trùng là double-click/race; unique phải NULLS NOT DISTINCT
+IX_NotificationBatches_Tenant_Code|NOT-001: *mã lô duy nhất* — trùng là ghi tắt; unique phải NULLS NOT DISTINCT
+IX_NotificationQueueItems_Tenant_IdempotencyKey|NOT-001: *hàng rào chống gửi trùng (BR-002)* — appender bắt 23505 ⇒ AlreadyQueued/0010; unique phải NULLS NOT DISTINCT (mất NND ⇒ gửi hai lần khi TenantId=NULL)
+IX_NotificationQueueItems_Tenant_Recipient_Fingerprint_Bucket|NOT-001: *khử trùng cửa sổ marketing (ADR-12)* — appender pre-check + bắt 23505 ⇒ 0019; partial index (bucket NULL ra ngoài); unique phải NULLS NOT DISTINCT
+
+# ── WP-26 (`REP-001`, W26-2) — VẬN HÀNH GĐ3: `RepRunLogs` · `RepConsistencyChecks` · `RepPeriodCloses` ──
+# 📌 Các ràng buộc dưới đây là HÀNG RÀO CUỐI cho đường ghi tắt (SQL tay / race). Mọi đường ghi thật đi qua
+#    domain ĐÃ NÉM mã riêng TRƯỚC khi chạm DB (`0015` chuyển trạng thái, `0016` thiếu lý do, `0014` còn lệch),
+#    nên `23505`/`23514` ở đây nghĩa là ghi tắt hoặc hai lượt chồng — lỗi VẬN HÀNH, không phải ca client cần
+#    phân biệt bằng mã riêng. Unique vẫn PHẢI `NULLS NOT DISTINCT` (migration viết tay).
+CK_RepRunLogs_JobName_HopLe|WP-26: JobName ∈ {Rebuild,Reconcile,Aggregate} — `RepRunLog` kiểm trước khi tạo; CHECK chặn SQL tay
+CK_RepRunLogs_Projection_HopLe|WP-26: projection ∈ {0,1} — `Enum.IsDefined` ở constructor; CHECK chặn SQL tay
+CK_RepRunLogs_Status_HopLe|WP-26: status ∈ {0..5} — máy trạng thái NÉM 0015; CHECK chặn SQL tay
+CK_RepRunLogs_Khoang_HopLe|WP-26: ToDate >= FromDate — constructor/`KhoangChot` kiểm trước; CHECK cho ghi tắt
+CK_RepRunLogs_Windows_KhongAm|WP-26: WindowsDone <= WindowsTotal, không âm — `GhiCuaSo`/`HoanTat` kiểm; CHECK là hàng rào cuối
+CK_RepRunLogs_Checkpoint_Khoang|WP-26: checkpoint trong [FromDate,ToDate] — `GhiCuaSo` kiểm; CHECK cho ghi tắt
+CK_RepRunLogs_RowsWritten_KhongAm|WP-26: RowsWritten >= 0 — `GhiCuaSo` kiểm soDong >= 0; CHECK cho ghi tắt
+CK_RepRunLogs_Reason_ToiThieu|WP-26: Reason >= 10 ký tự — domain ném 0016 + hằng lý do hệ thống >= 10; CHECK là hàng rào cuối
+IX_RepRunLogs_TenantId_KhoaIdempotency|WP-26: dòng rebuild người dùng gọi lại cùng khoảng+lý do ⇒ 1 dòng — app service tiền kiểm trả `AlreadyRequested`; trùng chỉ do race ⇒ lỗi vận hành, không cần mã riêng; unique partial `WHERE RequestedBy IS NOT NULL` + NULLS NOT DISTINCT
+UX_RepRunLogs_TenantId_Job_Projection_DangChay|WP-26: một lần chạy HOẠT ĐỘNG /(job,projection) — khoá phân tán + worker tiền kiểm; trùng là race/ghi tắt; unique partial `WHERE Status IN (0,1)` + NULLS NOT DISTINCT
+CK_RepConsistencyChecks_Projection_HopLe|WP-26: projection ∈ {0,1} — `GhiNhan` kiểm; CHECK chặn SQL tay
+CK_RepConsistencyChecks_MismatchKind_HopLe|WP-26: kind ∈ {0..4} — `GhiNhan` kiểm; CHECK chặn SQL tay
+CK_RepConsistencyChecks_FactKey_KhongRong|WP-26: FactKey không rỗng — `GhiNhan` kiểm + độ dài 128; CHECK chặn SQL tay
+CK_RepConsistencyChecks_Delta_Khop|WP-26: Delta NULL ⇔ một vế NULL — `GhiNhan` tính Delta đúng; CHECK chặn SQL tay
+UX_RepConsistencyChecks_DangMo|WP-26: chống trùng dòng lệch ĐANG MỞ khi đối chiếu lặp — app service bỏ qua khoá đã có; trùng là race/ghi tắt; unique partial `WHERE ResolvedAtUtc IS NULL` + NULLS NOT DISTINCT
+CK_RepPeriodCloses_Status_HopLe|WP-26: status ∈ {0..3} — máy trạng thái NÉM 0015; CHECK chặn SQL tay
+CK_RepPeriodCloses_Khoang_HopLe|WP-26: ToDate >= FromDate — `KhoangChot.Kiem` kiểm trước; CHECK cho ghi tắt
+CK_RepPeriodCloses_CloseReason_ToiThieu|WP-26: CloseReason >= 10 — domain ném 0016; CHECK là hàng rào cuối
+CK_RepPeriodCloses_DaChot_DuChungTu|WP-26: DaChot ⇒ SnapshotHash+ClosedBy+ClosedAtUtc — `Chot` gán đồng thời; CHECK chặn "nửa chốt" do ghi tắt
+CK_RepPeriodCloses_ReopenReason_ToiThieu|WP-26: ReopenReason NULL hoặc >= 20 — `MoLai` ném 0016; CHECK là hàng rào cuối
+IX_RepPeriodCloses_TenantId_KhoaIdempotency|WP-26: chốt kỳ idempotent theo (tenant,from,to) — app service tiền kiểm trả `AlreadyClosed`; trùng chỉ do race ⇒ lỗi vận hành; unique đầy đủ + NULLS NOT DISTINCT
+
+# ── PRO-002 (`W24-4`) — MODULE KHUYẾN MÃI: 7 bảng `Pro*` (migration `Add_Promotion_Module`) ──
+# 📌 Các ràng buộc dưới đây là HÀNG RÀO CUỐI cho đường ghi tắt (SQL tay / race). Mọi đường ghi thật đi qua
+#    domain `Promotion*` / validator cây, đã NÉM `eCommerce:Promotion:0001..0010` TRƯỚC khi chạm DB, nên
+#    `23505`/`23514` ở đây nghĩa là ghi tắt hoặc hai lượt chồng — lỗi VẬN HÀNH, không phải ca nghiệp vụ
+#    client cần phân biệt. 🔒 Unique PHẢI `NULLS NOT DISTINCT` (migration viết tay) — thiếu là cộng dồn
+#    lượt / hai gốc cây IM LẶNG khi `TenantId = NULL` (`TC-33`, `TC-43`).
+IX_ProPromotions_TenantId_Code|PRO-002: *mã khuyến mãi duy nhất trong tenant* — `CreateAsync` chưa trả mã riêng cho ca trùng; trùng là thao tác/ghi tắt; unique phải NULLS NOT DISTINCT
+IX_ProVoucherCodes_TenantId_Code|PRO-002: *mã voucher duy nhất trong tenant* — trùng là thao tác/ghi tắt; unique phải NULLS NOT DISTINCT
+IX_ProPromotionConditions_Tenant_Promotion_Parent_Sort|PRO-002: *(tenant, promotion, parent, sort) duy nhất* — `SaveTreeAsync` xoá cũ-thêm mới trong một UoW; trùng chỉ do race/ghi tắt; unique phải NULLS NOT DISTINCT
+IX_ProPromotionConditions_MotGoc|PRO-002 (`D-159`): *đúng MỘT gốc / cây* — validator NÉM `0004` trước khi ghi; `23505` chỉ khi hai `SaveTreeAsync` đồng thời ghép cây (ánh xạ `0004` theo tên constraint ở tầng app), nên không cần dòng `ViPhamRangBuocDb` toàn cục; unique partial `WHERE "ParentId" IS NULL` + NULLS NOT DISTINCT
+IX_ProPromotionRedemptions_TenantId_IdempotencyKey|PRO-002: *khoá idempotency bước ghi lượt* — trùng là retry/double-click; app bắt 23505 trước khi lộ ra client; unique phải NULLS NOT DISTINCT
+IX_ProPromRedemptions_Tenant_Prom_Order_Voucher|PRO-002 (`D-151`): *một đơn dùng một mã tối đa một lượt* — trùng là race/ghi tắt; app bắt 23505 rollback cả đơn; unique partial + NULLS NOT DISTINCT
+IX_ProPromRedemptions_Tenant_Prom_Cust_Seq|PRO-002 (`D-157`): *trần lượt theo khách* — số thứ tự còn hiệu lực; lượt Released (2) nhả số; trùng là race/ghi tắt; unique partial + NULLS NOT DISTINCT
+IX_ProPromotionRedemptions_TenantId_OrderId_Voucher|PRO-002 (`D-157`): *một đơn tối đa một lượt voucher* — trùng là race/ghi tắt; unique partial + NULLS NOT DISTINCT
+IX_ProPromotionRedemptions_TenantId_PromotionId_OrderId_TuDong|PRO-002 (`D-157`): *một khuyến mãi tự động tối đa một lượt/đơn* — trùng là race/ghi tắt; unique partial + NULLS NOT DISTINCT
+CK_ProPromotions_Kind_NotFlashSale|PRO-002 (`D-156`): FlashSale bị chặn fail-closed — `Promotion.TaoMoi` ném `AbpValidationException` (400) trước khi chạm DB; CHECK là hàng rào cuối cho ghi tắt
+CK_ProPromotions_DiscountKind_NotFreeShipping|PRO-002 (`D-158`): FreeShipping bị chặn fail-closed — `TaoMoi` ném 400 trước khi chạm DB; CHECK là hàng rào cuối
+CK_ProPromotions_DiscountValue|PRO-002: DiscountValue >= 0 — `TaoMoi` ném 400; CHECK chặn SQL tay
+CK_ProPromotions_Percentage|PRO-002: Percentage <= 100 và BẮT BUỘC có MaxDiscountAmount — `TaoMoi` ném 400; CHECK chặn SQL tay
+CK_ProPromotions_Currency|PRO-002: Currency ISO-4217 chữ HOA — `TaoMoi` kiểm regex; CHECK chặn SQL tay
+CK_ProPromotions_Window|PRO-002: EndsAtUtc > StartsAtUtc — `TaoMoi` ném 400; CHECK chặn SQL tay
+CK_ProPromotions_Usage|PRO-002 (`CR-11`): UsedCount+ReservedCount <= MaxUsageTotal — entity chỉ tăng qua cửa tiêu lượt; CHECK chặn vượt trần ở DB
+CK_ProVoucherCodes_Usage|PRO-002 (`D-151`, ADR-09): UsedCount+ReservedCount <= MaxUsage — chặn vượt lượt kể cả khi code sai; app bắt 23505; CHECK là hàng rào cuối cho ghi tắt
+CK_ProPromotionConditions_NodeLai|PRO-002 (`BR-01`): node nhóm có InteractionType + RuleSystemName NULL, node lá ngược lại — validator NÉM `0001..0003` trước khi ghi; CHECK là hàng rào cuối
+CK_ProPromotionConditions_InteractionType|PRO-002: InteractionType ∈ {And,Or} khi IsGroup — validator kiểm; CHECK chặn SQL tay
+CK_ProPromotionConditions_ParentKhacId|PRO-002 (`BR-02`): ParentId <> Id — validator NÉM `0003` chu trình trước khi ghi; CHECK là hàng rào cuối
+CK_ProPromotionConditions_Depth|PRO-002 (`BR-05`, ADR-03): Depth ∈ [1,8] — validator + setting MaxDepth <= 8 kiểm trước; CHECK là trần cứng ở DB
+CK_ProPromotionConditions_SortOrder|PRO-002: SortOrder >= 0 — validator kiểm; CHECK chặn SQL tay
+CK_ProPromotionMappings_TargetType|PRO-002 (`D-152`): v1 chỉ Channel/Shipping — chặn 'Sku'/'Category'/'Brand' (chưa có giảm theo dòng); app không có đường ghi mapping; CHECK là hàng rào cuối
+CK_ProPromotionRedemptions_UsageSequence|PRO-002: UsageSequence >= 1 — entity factory đặt; CHECK chặn SQL tay
+CK_ProPromotionRedemptions_Currency|PRO-002: Currency ISO-4217 — factory kiểm; CHECK chặn SQL tay
+CK_ProPromotionRedemptions_DiscountAmount|PRO-002 (`BR-12`): DiscountAmount >= 0 — factory/Money; CHECK chặn SQL tay
+CK_ProPromotionRedemptions_ReservedExpires|PRO-002: Reserved ⇒ ExpiresAtUtc — máy trạng thái đặt; CHECK chặn "nửa lượt giữ" do ghi tắt
+CK_ProPromotionRedemptions_AppliedAt|PRO-002: Applied ⇒ AppliedAtUtc — máy trạng thái đặt; CHECK chặn ghi tắt
+CK_ProPromotionRedemptions_ReleasedAt|PRO-002: Released ⇒ ReleasedAtUtc — máy trạng thái đặt; CHECK chặn ghi tắt
+CK_ProPromotionRedemptions_ReversedAt|PRO-002: Reversed ⇒ ReversedAtUtc — máy trạng thái đặt; CHECK chặn ghi tắt
+CK_ProPromotionRedemptions_ReasonCode|PRO-002: Released/Reversed ⇒ ReasonCode — máy trạng thái đặt; CHECK chặn ghi tắt
+CK_ProFlashSaleSlots_Slot|PRO-002 (CR-P2 chưa mở): bảng FlashSale dựng trước nhưng chưa có đường ghi (Kind=FlashSale bị chặn); CHECK là hàng rào cuối cho ghi tắt
+CK_ProPromotionRuleCosts_DeclaredCostFactor|PRO-002 (`D-154`): DeclaredCostFactor >= 1 — seeder chỉ ghi từ code catalog; CHECK bảo vệ bảng toàn cục khỏi ghi tắt
+CK_ProVoucherCodes_Status|PRO-002 (`W25`): Status ∈ {Generated,Issued,Revoked} — máy trạng thái voucher đặt; CHECK chặn SQL tay ghi trạng thái lạ (không có mã nghiệp vụ riêng)
+CK_ProPromotionRedemptions_Status|PRO-002 (`W25`): Status ∈ [0,3] — máy trạng thái lượt đặt; CHECK chặn giá trị lạ do ghi tắt
+IX_PrcCostEngineRuns_TenantId_RunKey|PRC-001 (`W17-2`, `K06-08`): *một lượt chạy cho một (tenant, RunKey)* — app tiền kiểm bảng run và NÉM `eCommerce:Lock:0001` khi `DangChay`; unique `NULLS NOT DISTINCT` là hàng rào cuối cho hai request đồng thời (race ⇒ 23505), không có mã riêng
+IX_PrcCostPrices_TenantId_IdempotencyKey|PRC-001 (`W17-2`, `BR-012`): *một khoá ghi thủ công ⇒ một dòng* — app pre-check trả dòng cũ; unique filtered `NULLS NOT DISTINCT` là hàng rào cuối cho retry đồng thời (không có mã riêng; 23505 = trùng khoá)
+

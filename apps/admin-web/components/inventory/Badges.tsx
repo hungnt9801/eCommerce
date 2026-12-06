@@ -35,9 +35,9 @@ export function StockBadge({
 export function StatusBadge({ status }: { status: string }) {
   const kieu =
     status === "Posted"
-      ? { background: "#ecfdf5", color: "var(--success)" }
+      ? { background: "var(--success-soft)", color: "var(--success)" }
       : status === "Cancelled"
-        ? { background: "#fef2f2", color: "var(--danger)" }
+        ? { background: "var(--danger-soft)", color: "var(--danger)" }
         : { background: "var(--bg-subtle)", color: "var(--text-muted)" };
 
   return (
@@ -62,8 +62,8 @@ export function DirectionBadge({ direction }: { direction: string | null }) {
       className="text-[11px] px-2 py-0.5 rounded-full whitespace-nowrap"
       style={
         direction === "In"
-          ? { background: "#ecfdf5", color: "var(--success)" }
-          : { background: "#fff7ed", color: "var(--warning)" }
+          ? { background: "var(--success-soft)", color: "var(--success)" }
+          : { background: "var(--warning-soft)", color: "var(--warning)" }
       }
     >
       {DIRECTION_LABEL[direction] ?? direction}

@@ -459,6 +459,363 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notifications/batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.Notification.CreateBatchDto"];
+                    "text/json": components["schemas"]["eCommerce.Notification.CreateBatchDto"];
+                    "application/*+json": components["schemas"]["eCommerce.Notification.CreateBatchDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Notification.NotificationBatchDto"];
+                        "application/json": components["schemas"]["eCommerce.Notification.NotificationBatchDto"];
+                        "text/json": components["schemas"]["eCommerce.Notification.NotificationBatchDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/batches/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Notification.NotificationBatchDto"];
+                        "application/json": components["schemas"]["eCommerce.Notification.NotificationBatchDto"];
+                        "text/json": components["schemas"]["eCommerce.Notification.NotificationBatchDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    Status?: components["schemas"]["eCommerce.Notification.NotificationQueueStatus"];
+                    ChannelKind?: components["schemas"]["eCommerce.Notification.ChannelKind"];
+                    TuNgayUtc?: string;
+                    DenNgayUtc?: string;
+                    Page?: number;
+                    PageSize?: number;
+                    Sort?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Notification.NotificationQueueItemDto, eCommerce.Notification.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "application/json": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Notification.NotificationQueueItemDto, eCommerce.Notification.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "text/json": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Notification.NotificationQueueItemDto, eCommerce.Notification.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/queue/{id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Notification.NotificationQueueEventDto"][];
+                        "application/json": components["schemas"]["eCommerce.Notification.NotificationQueueEventDto"][];
+                        "text/json": components["schemas"]["eCommerce.Notification.NotificationQueueEventDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    Page?: number;
+                    PageSize?: number;
+                    Sort?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Notification.NotificationTemplateDto, eCommerce.Notification.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "application/json": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Notification.NotificationTemplateDto, eCommerce.Notification.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "text/json": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Notification.NotificationTemplateDto, eCommerce.Notification.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.Notification.CreateTemplateDto"];
+                    "text/json": components["schemas"]["eCommerce.Notification.CreateTemplateDto"];
+                    "application/*+json": components["schemas"]["eCommerce.Notification.CreateTemplateDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Notification.NotificationTemplateDto"];
+                        "application/json": components["schemas"]["eCommerce.Notification.NotificationTemplateDto"];
+                        "text/json": components["schemas"]["eCommerce.Notification.NotificationTemplateDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/templates/{id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.Notification.PublishTemplateVersionDto"];
+                    "text/json": components["schemas"]["eCommerce.Notification.PublishTemplateVersionDto"];
+                    "application/*+json": components["schemas"]["eCommerce.Notification.PublishTemplateVersionDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Notification.NotificationTemplateVersionDto"];
+                        "application/json": components["schemas"]["eCommerce.Notification.NotificationTemplateVersionDto"];
+                        "text/json": components["schemas"]["eCommerce.Notification.NotificationTemplateVersionDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/templates/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/templates/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.Notification.PreviewTemplateDto"];
+                    "text/json": components["schemas"]["eCommerce.Notification.PreviewTemplateDto"];
+                    "application/*+json": components["schemas"]["eCommerce.Notification.PreviewTemplateDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Notification.PreviewResultDto"];
+                        "application/json": components["schemas"]["eCommerce.Notification.PreviewResultDto"];
+                        "text/json": components["schemas"]["eCommerce.Notification.PreviewResultDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orders": {
         parameters: {
             query?: never;
@@ -1355,6 +1712,281 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/promotion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    Status?: components["schemas"]["eCommerce.Promotions.PromotionStatus"];
+                    Kind?: components["schemas"]["eCommerce.Promotions.PromotionKind"];
+                    Page?: number;
+                    PageSize?: number;
+                    Sort?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Promotions.Contracts.PromotionListItemDto, eCommerce.Promotions.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "application/json": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Promotions.Contracts.PromotionListItemDto, eCommerce.Promotions.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "text/json": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Promotions.Contracts.PromotionListItemDto, eCommerce.Promotions.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.Promotions.Contracts.CreatePromotionDto"];
+                    "text/json": components["schemas"]["eCommerce.Promotions.Contracts.CreatePromotionDto"];
+                    "application/*+json": components["schemas"]["eCommerce.Promotions.Contracts.CreatePromotionDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Promotions.Contracts.PromotionDto"];
+                        "application/json": components["schemas"]["eCommerce.Promotions.Contracts.PromotionDto"];
+                        "text/json": components["schemas"]["eCommerce.Promotions.Contracts.PromotionDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/promotion/rule-catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Promotions.Contracts.PromotionRuleCatalogItemDto"][];
+                        "application/json": components["schemas"]["eCommerce.Promotions.Contracts.PromotionRuleCatalogItemDto"][];
+                        "text/json": components["schemas"]["eCommerce.Promotions.Contracts.PromotionRuleCatalogItemDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/promotion/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Promotions.Contracts.PromotionDetailDto"];
+                        "application/json": components["schemas"]["eCommerce.Promotions.Contracts.PromotionDetailDto"];
+                        "text/json": components["schemas"]["eCommerce.Promotions.Contracts.PromotionDetailDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/promotion/{id}/save-tree": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.Promotions.Contracts.PromotionTreeInput"];
+                    "text/json": components["schemas"]["eCommerce.Promotions.Contracts.PromotionTreeInput"];
+                    "application/*+json": components["schemas"]["eCommerce.Promotions.Contracts.PromotionTreeInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Promotions.Contracts.PromotionTreeValidationResultDto"];
+                        "application/json": components["schemas"]["eCommerce.Promotions.Contracts.PromotionTreeValidationResultDto"];
+                        "text/json": components["schemas"]["eCommerce.Promotions.Contracts.PromotionTreeValidationResultDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/promotion/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Promotions.Contracts.PromotionDto"];
+                        "application/json": components["schemas"]["eCommerce.Promotions.Contracts.PromotionDto"];
+                        "text/json": components["schemas"]["eCommerce.Promotions.Contracts.PromotionDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/promotion/{id}/set-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.Promotions.Contracts.SetPromotionStatusInput"];
+                    "text/json": components["schemas"]["eCommerce.Promotions.Contracts.SetPromotionStatusInput"];
+                    "application/*+json": components["schemas"]["eCommerce.Promotions.Contracts.SetPromotionStatusInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Promotions.Contracts.PromotionDto"];
+                        "application/json": components["schemas"]["eCommerce.Promotions.Contracts.PromotionDto"];
+                        "text/json": components["schemas"]["eCommerce.Promotions.Contracts.PromotionDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/revenue": {
         parameters: {
             query?: never;
@@ -1550,6 +2182,424 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/rebuild": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.Reporting.StartRebuildInput"];
+                    "text/json": components["schemas"]["eCommerce.Reporting.StartRebuildInput"];
+                    "application/*+json": components["schemas"]["eCommerce.Reporting.StartRebuildInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Reporting.LanChayDto"];
+                        "application/json": components["schemas"]["eCommerce.Reporting.LanChayDto"];
+                        "text/json": components["schemas"]["eCommerce.Reporting.LanChayDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/rebuild/{runId}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    runId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Reporting.LanChayDto"];
+                        "application/json": components["schemas"]["eCommerce.Reporting.LanChayDto"];
+                        "text/json": components["schemas"]["eCommerce.Reporting.LanChayDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/rebuild/{runId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    runId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Reporting.LanChayDto"];
+                        "application/json": components["schemas"]["eCommerce.Reporting.LanChayDto"];
+                        "text/json": components["schemas"]["eCommerce.Reporting.LanChayDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/rebuilds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    SkipCount?: number;
+                    MaxResultCount?: number;
+                    Projection?: components["schemas"]["eCommerce.Reporting.RepProjection"];
+                    Status?: components["schemas"]["eCommerce.Reporting.RepRunStatus"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Reporting.LanChayPageDto"];
+                        "application/json": components["schemas"]["eCommerce.Reporting.LanChayPageDto"];
+                        "text/json": components["schemas"]["eCommerce.Reporting.LanChayPageDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/period-close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.Reporting.ClosePeriodInput"];
+                    "text/json": components["schemas"]["eCommerce.Reporting.ClosePeriodInput"];
+                    "application/*+json": components["schemas"]["eCommerce.Reporting.ClosePeriodInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Reporting.KyChotDto"];
+                        "application/json": components["schemas"]["eCommerce.Reporting.KyChotDto"];
+                        "text/json": components["schemas"]["eCommerce.Reporting.KyChotDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/period-close/{id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.Reporting.ReopenPeriodInput"];
+                    "text/json": components["schemas"]["eCommerce.Reporting.ReopenPeriodInput"];
+                    "application/*+json": components["schemas"]["eCommerce.Reporting.ReopenPeriodInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Reporting.KyChotDto"];
+                        "application/json": components["schemas"]["eCommerce.Reporting.KyChotDto"];
+                        "text/json": components["schemas"]["eCommerce.Reporting.KyChotDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/period-close/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Reporting.KyChotDto"];
+                        "application/json": components["schemas"]["eCommerce.Reporting.KyChotDto"];
+                        "text/json": components["schemas"]["eCommerce.Reporting.KyChotDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/period-closes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    SkipCount?: number;
+                    MaxResultCount?: number;
+                    Status?: components["schemas"]["eCommerce.Reporting.RepPeriodStatus"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Reporting.KyChotPageDto"];
+                        "application/json": components["schemas"]["eCommerce.Reporting.KyChotPageDto"];
+                        "text/json": components["schemas"]["eCommerce.Reporting.KyChotPageDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/reconciliation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.Reporting.RunReconciliationInput"];
+                    "text/json": components["schemas"]["eCommerce.Reporting.RunReconciliationInput"];
+                    "application/*+json": components["schemas"]["eCommerce.Reporting.RunReconciliationInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Reporting.KetQuaDoiChieuDto"];
+                        "application/json": components["schemas"]["eCommerce.Reporting.KetQuaDoiChieuDto"];
+                        "text/json": components["schemas"]["eCommerce.Reporting.KetQuaDoiChieuDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/consistency-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    SkipCount?: number;
+                    MaxResultCount?: number;
+                    Projection?: components["schemas"]["eCommerce.Reporting.RepProjection"];
+                    FromDate?: string;
+                    ToDate?: string;
+                    DaXuLy?: boolean;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Reporting.LechSoPageDto"];
+                        "application/json": components["schemas"]["eCommerce.Reporting.LechSoPageDto"];
+                        "text/json": components["schemas"]["eCommerce.Reporting.LechSoPageDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2432,6 +3482,306 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/voucher": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    PromotionId?: string;
+                    Status?: components["schemas"]["eCommerce.Promotions.VoucherCodeStatus"];
+                    Code?: string;
+                    Page?: number;
+                    PageSize?: number;
+                    Sort?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Promotions.Contracts.VoucherDto, eCommerce.Promotions.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "application/json": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Promotions.Contracts.VoucherDto, eCommerce.Promotions.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "text/json": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Promotions.Contracts.VoucherDto, eCommerce.Promotions.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/voucher/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Promotions.Contracts.VoucherDetailDto"];
+                        "application/json": components["schemas"]["eCommerce.Promotions.Contracts.VoucherDetailDto"];
+                        "text/json": components["schemas"]["eCommerce.Promotions.Contracts.VoucherDetailDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/voucher/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.Promotions.Contracts.GenerateVouchersDto"];
+                    "text/json": components["schemas"]["eCommerce.Promotions.Contracts.GenerateVouchersDto"];
+                    "application/*+json": components["schemas"]["eCommerce.Promotions.Contracts.GenerateVouchersDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Promotions.Contracts.GeneratedVouchersDto"];
+                        "application/json": components["schemas"]["eCommerce.Promotions.Contracts.GeneratedVouchersDto"];
+                        "text/json": components["schemas"]["eCommerce.Promotions.Contracts.GeneratedVouchersDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/voucher/{id}/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Promotions.Contracts.VoucherDto"];
+                        "application/json": components["schemas"]["eCommerce.Promotions.Contracts.VoucherDto"];
+                        "text/json": components["schemas"]["eCommerce.Promotions.Contracts.VoucherDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/voucher/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.HttpApi.Controllers.VoucherReasonInput"];
+                    "text/json": components["schemas"]["eCommerce.HttpApi.Controllers.VoucherReasonInput"];
+                    "application/*+json": components["schemas"]["eCommerce.HttpApi.Controllers.VoucherReasonInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Promotions.Contracts.VoucherDto"];
+                        "application/json": components["schemas"]["eCommerce.Promotions.Contracts.VoucherDto"];
+                        "text/json": components["schemas"]["eCommerce.Promotions.Contracts.VoucherDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/voucher/{id}/override-limit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.HttpApi.Controllers.VoucherOverrideLimitInput"];
+                    "text/json": components["schemas"]["eCommerce.HttpApi.Controllers.VoucherOverrideLimitInput"];
+                    "application/*+json": components["schemas"]["eCommerce.HttpApi.Controllers.VoucherOverrideLimitInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Promotions.Contracts.VoucherDto"];
+                        "application/json": components["schemas"]["eCommerce.Promotions.Contracts.VoucherDto"];
+                        "text/json": components["schemas"]["eCommerce.Promotions.Contracts.VoucherDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/voucher/redemptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    OrderId?: string;
+                    Status?: components["schemas"]["eCommerce.Promotions.PromotionRedemptionStatus"];
+                    CustomerId?: string;
+                    PromotionId?: string;
+                    Page?: number;
+                    PageSize?: number;
+                    Sort?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Promotions.Contracts.RedemptionDto, eCommerce.Promotions.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "application/json": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Promotions.Contracts.RedemptionDto, eCommerce.Promotions.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "text/json": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Promotions.Contracts.RedemptionDto, eCommerce.Promotions.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2529,6 +3879,31 @@ export interface components {
         };
         "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.Messaging.DlqDto, eCommerce.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
             items?: components["schemas"]["eCommerce.Messaging.DlqDto"][] | null;
+            /** Format: int64 */
+            totalCount?: number;
+        };
+        "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.Notification.NotificationQueueItemDto, eCommerce.Notification.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["eCommerce.Notification.NotificationQueueItemDto"][] | null;
+            /** Format: int64 */
+            totalCount?: number;
+        };
+        "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.Notification.NotificationTemplateDto, eCommerce.Notification.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["eCommerce.Notification.NotificationTemplateDto"][] | null;
+            /** Format: int64 */
+            totalCount?: number;
+        };
+        "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.Promotions.Contracts.PromotionListItemDto, eCommerce.Promotions.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["eCommerce.Promotions.Contracts.PromotionListItemDto"][] | null;
+            /** Format: int64 */
+            totalCount?: number;
+        };
+        "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.Promotions.Contracts.RedemptionDto, eCommerce.Promotions.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["eCommerce.Promotions.Contracts.RedemptionDto"][] | null;
+            /** Format: int64 */
+            totalCount?: number;
+        };
+        "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.Promotions.Contracts.VoucherDto, eCommerce.Promotions.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["eCommerce.Promotions.Contracts.VoucherDto"][] | null;
             /** Format: int64 */
             totalCount?: number;
         };
@@ -2989,6 +4364,43 @@ export interface components {
             parentCode?: string | null;
             isActive?: boolean;
         };
+        "eCommerce.Address.Carrier.AdministrativeUnitContractDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: int32 */
+            schemaVersion?: number;
+            /** Format: int32 */
+            level?: number;
+            code?: string | null;
+            name?: string | null;
+            parentCode?: string | null;
+            isActive?: boolean;
+        };
+        "eCommerce.Address.Carrier.CarrierAddressCodeResultDto": {
+            mapping?: components["schemas"]["eCommerce.Address.Carrier.CarrierAddressMappingContractDto"];
+            unit?: components["schemas"]["eCommerce.Address.Carrier.AdministrativeUnitContractDto"];
+        };
+        "eCommerce.Address.Carrier.CarrierAddressMappingContractDto": {
+            /** Format: uuid */
+            id?: string;
+            carrierCode?: string | null;
+            carrierLevel?: string | null;
+            carrierAddressCode?: string | null;
+            carrierAddressName?: string | null;
+            /** Format: uuid */
+            ourAdministrativeUnitId?: string;
+            /** Format: int32 */
+            matchMethod?: number;
+            /** Format: int32 */
+            status?: number;
+            /** Format: date-time */
+            syncedAtUtc?: string;
+        };
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "eCommerce.Address.Carrier.CarrierAddressSyncOutcome": 0 | 1 | 2;
         /**
          * Format: int32
          * @enum {integer}
@@ -3004,6 +4416,11 @@ export interface components {
          * @enum {integer}
          */
         "eCommerce.Address.Carrier.LoaiSaiLech": 0 | 1 | 2;
+        "eCommerce.Address.Carrier.ResolveCarrierAddressCodeRequest": {
+            carrierCode?: string | null;
+            /** Format: uuid */
+            ourAdministrativeUnitId?: string;
+        };
         "eCommerce.Address.CarrierAddressMappingDto": {
             /** Format: uuid */
             id?: string;
@@ -3018,6 +4435,40 @@ export interface components {
             /** Format: date-time */
             syncedAtUtc?: string;
         };
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "eCommerce.Address.CatalogSyncOutcome": 0 | 1 | 2;
+        "eCommerce.Address.CatalogSyncRunDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: int32 */
+            schemaVersion?: number;
+            trigger?: components["schemas"]["eCommerce.Address.CatalogSyncTrigger"];
+            sourceName?: string | null;
+            sourceHash?: string | null;
+            /** Format: date-time */
+            startedAtUtc?: string;
+            /** Format: date-time */
+            importedAtUtc?: string;
+            importedBy?: string | null;
+            outcome?: components["schemas"]["eCommerce.Address.CatalogSyncOutcome"];
+            errorCode?: string | null;
+            /** Format: int32 */
+            soThemMoi?: number;
+            /** Format: int32 */
+            soDoiTen?: number;
+            /** Format: int32 */
+            soMoLai?: number;
+            /** Format: int32 */
+            soDong?: number;
+        };
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "eCommerce.Address.CatalogSyncTrigger": 0 | 1;
         "eCommerce.Address.ChuanHoaInput": {
             /** Format: int32 */
             schemaVersion?: number;
@@ -3078,6 +4529,18 @@ export interface components {
             normalizedAtUtc?: string | null;
             coDungDuoc?: boolean;
         };
+        "eCommerce.Address.ImportDatasetInput": {
+            /** Format: int32 */
+            schemaVersion?: number;
+            sourceName?: string | null;
+            rows?: components["schemas"]["eCommerce.Address.ImportUnitRow"][] | null;
+        };
+        "eCommerce.Address.ImportUnitRow": {
+            level?: components["schemas"]["eCommerce.Address.AdministrativeLevel"];
+            code?: string | null;
+            name?: string | null;
+            parentCode?: string | null;
+        };
         "eCommerce.Address.KetQuaTraMaHangDto": {
             anhXa?: components["schemas"]["eCommerce.Address.CarrierAddressMappingDto"];
             donVi?: components["schemas"]["eCommerce.Address.AdministrativeUnitDto"];
@@ -3118,6 +4581,21 @@ export interface components {
             carrierCode?: string | null;
             carrierAddressCode?: string | null;
         };
+        "eCommerce.Address.UnmappedCarrierCodeDto": {
+            carrierLevel?: string | null;
+            carrierAddressCode?: string | null;
+            carrierAddressName?: string | null;
+        };
+        "eCommerce.Address.UnmappedCodesResultDto": {
+            items?: components["schemas"]["eCommerce.Address.UnmappedCarrierCodeDto"][] | null;
+            /** Format: int32 */
+            totalCount?: number;
+            /** Format: uuid */
+            syncRunId?: string | null;
+            /** Format: date-time */
+            finishedAtUtc?: string | null;
+            latestRunOutcome?: components["schemas"]["eCommerce.Address.Carrier.CarrierAddressSyncOutcome"];
+        };
         "eCommerce.Address.XacMinhDiaChiRequest": {
             /** Format: int32 */
             schemaVersion?: number;
@@ -3144,6 +4622,7 @@ export interface components {
             orderDiscount?: number;
             /** Format: double */
             orderFee?: number;
+            voucherCode?: string | null;
             /** Format: int32 */
             ttlPhut?: number | null;
             idempotencyKey: string;
@@ -3165,6 +4644,13 @@ export interface components {
             /** Format: date-time */
             expiresAtUtc?: string;
             laKetQuaDaCo?: boolean;
+            /** Format: uuid */
+            voucherRedemptionId?: string | null;
+            /** Format: double */
+            voucherDiscountTotal?: number | null;
+            /** Format: date-time */
+            voucherExpiresAtUtc?: string | null;
+            voucherReasonCode?: string | null;
         };
         "eCommerce.Application.Contracts.Inventory.ChinhSachHanMucDto": {
             donVi?: string | null;
@@ -3983,6 +5469,9 @@ export interface components {
             /** Format: uuid */
             customerId?: string | null;
             note?: string | null;
+            /** Format: uuid */
+            voucherRedemptionId?: string | null;
+            voucherCode?: string | null;
         };
         "eCommerce.Application.Contracts.Sales.TraHangInput": {
             /** Format: uuid */
@@ -4984,6 +6473,14 @@ export interface components {
             serverTimeUtc?: string;
             authenticated?: boolean;
         };
+        "eCommerce.HttpApi.Controllers.VoucherOverrideLimitInput": {
+            /** Format: int32 */
+            newMaxUsage?: number;
+            reason?: string | null;
+        };
+        "eCommerce.HttpApi.Controllers.VoucherReasonInput": {
+            reason?: string | null;
+        };
         "eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Application.Contracts.Inventory.StockBalanceDto, eCommerce.Inventory.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
             items?: components["schemas"]["eCommerce.Application.Contracts.Inventory.StockBalanceDto"][] | null;
             /** Format: int64 */
@@ -5013,6 +6510,51 @@ export interface components {
         };
         "eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.HttpApi.Dtos.ProductListItemDto, eCommerce.HttpApi, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
             items?: components["schemas"]["eCommerce.HttpApi.Dtos.ProductListItemDto"][] | null;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+        };
+        "eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Notification.NotificationQueueItemDto, eCommerce.Notification.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["eCommerce.Notification.NotificationQueueItemDto"][] | null;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+        };
+        "eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Notification.NotificationTemplateDto, eCommerce.Notification.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["eCommerce.Notification.NotificationTemplateDto"][] | null;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+        };
+        "eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Promotions.Contracts.PromotionListItemDto, eCommerce.Promotions.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["eCommerce.Promotions.Contracts.PromotionListItemDto"][] | null;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+        };
+        "eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Promotions.Contracts.RedemptionDto, eCommerce.Promotions.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["eCommerce.Promotions.Contracts.RedemptionDto"][] | null;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+        };
+        "eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Promotions.Contracts.VoucherDto, eCommerce.Promotions.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["eCommerce.Promotions.Contracts.VoucherDto"][] | null;
             /** Format: int64 */
             total?: number;
             /** Format: int32 */
@@ -5349,6 +6891,228 @@ export interface components {
                 [key: string]: number;
             } | null;
         };
+        "eCommerce.Notification.CancelQueueItemRequest": {
+            lyDo?: string | null;
+        };
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "eCommerce.Notification.ChannelKind": 0 | 1 | 2;
+        "eCommerce.Notification.CreateBatchDto": {
+            code?: string | null;
+            /** Format: uuid */
+            templateId?: string;
+            /** Format: uuid */
+            templateVersionId?: string;
+            idempotencyKey?: string | null;
+            /** Format: int32 */
+            totalItems?: number;
+            correlationId?: string | null;
+        };
+        "eCommerce.Notification.CreateTemplateDto": {
+            code?: string | null;
+            name?: string | null;
+            channelKind?: components["schemas"]["eCommerce.Notification.ChannelKind"];
+            locale?: string | null;
+            purpose?: components["schemas"]["eCommerce.Notification.NotificationPurpose"];
+            bodyFormat?: components["schemas"]["eCommerce.Notification.NotificationBodyFormat"];
+        };
+        "eCommerce.Notification.EnqueueResult": {
+            /** Format: uuid */
+            queueItemId?: string;
+            alreadyQueued?: boolean;
+            status?: string | null;
+            errorCode?: string | null;
+        };
+        "eCommerce.Notification.NotificationBatchDto": {
+            /** Format: uuid */
+            id?: string;
+            code?: string | null;
+            /** Format: uuid */
+            templateId?: string;
+            /** Format: uuid */
+            templateVersionId?: string;
+            status?: components["schemas"]["eCommerce.Notification.NotificationBatchStatus"];
+            /** Format: int32 */
+            totalItems?: number;
+            /** Format: uuid */
+            createdByUserId?: string | null;
+            /** Format: uuid */
+            approvedByUserId?: string | null;
+            /** Format: date-time */
+            approvedAtUtc?: string | null;
+            correlationId?: string | null;
+        };
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "eCommerce.Notification.NotificationBatchStatus": 0 | 1 | 2 | 3;
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "eCommerce.Notification.NotificationBodyFormat": 0 | 1;
+        "eCommerce.Notification.NotificationPlaceholderDto": {
+            name?: string | null;
+            kind?: components["schemas"]["eCommerce.Notification.NotificationPlaceholderKind"];
+            required?: boolean;
+        };
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "eCommerce.Notification.NotificationPlaceholderKind": 0 | 1 | 2 | 3 | 4;
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "eCommerce.Notification.NotificationPurpose": 0 | 1 | 2;
+        "eCommerce.Notification.NotificationQueueEventDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            queueItemId?: string;
+            eventType?: components["schemas"]["eCommerce.Notification.NotificationQueueEventType"];
+            fromStatus?: components["schemas"]["eCommerce.Notification.NotificationQueueStatus"];
+            toStatus?: components["schemas"]["eCommerce.Notification.NotificationQueueStatus"];
+            reasonMasked?: string | null;
+            errorCode?: string | null;
+            correlationId?: string | null;
+            /** Format: uuid */
+            actorUserId?: string | null;
+            /** Format: date-time */
+            occurredAtUtc?: string;
+        };
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "eCommerce.Notification.NotificationQueueEventType": 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
+        "eCommerce.Notification.NotificationQueueItemDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            tenantId?: string | null;
+            idempotencyKey?: string | null;
+            /** Format: uuid */
+            rootItemId?: string | null;
+            /** Format: uuid */
+            batchId?: string | null;
+            sourceEventType?: string | null;
+            sourceAggregateId?: string | null;
+            channelKind?: components["schemas"]["eCommerce.Notification.ChannelKind"];
+            /** Format: uuid */
+            templateId?: string;
+            /** Format: uuid */
+            templateVersionId?: string;
+            recipientMasked?: string | null;
+            renderedSubject?: string | null;
+            renderedBodyMasked?: string | null;
+            /** Format: int32 */
+            priority?: number;
+            status?: components["schemas"]["eCommerce.Notification.NotificationQueueStatus"];
+            /** Format: int32 */
+            attemptCount?: number;
+            /** Format: date-time */
+            scheduledAtUtc?: string;
+            /** Format: date-time */
+            expiresAtUtc?: string | null;
+            /** Format: date-time */
+            dispatchedAtUtc?: string | null;
+            lastErrorCode?: string | null;
+            lastReasonMasked?: string | null;
+            correlationId?: string | null;
+        };
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "eCommerce.Notification.NotificationQueueStatus": 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
+        "eCommerce.Notification.NotificationTemplateDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            tenantId?: string | null;
+            code?: string | null;
+            name?: string | null;
+            channelKind?: components["schemas"]["eCommerce.Notification.ChannelKind"];
+            locale?: string | null;
+            purpose?: components["schemas"]["eCommerce.Notification.NotificationPurpose"];
+            /** Format: int32 */
+            coalesceWindowSeconds?: number;
+            /** Format: int32 */
+            defaultExpiresAfterSeconds?: number | null;
+            status?: components["schemas"]["eCommerce.Notification.NotificationTemplateStatus"];
+            /** Format: uuid */
+            currentPublishedVersionId?: string | null;
+            isSystem?: boolean;
+        };
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "eCommerce.Notification.NotificationTemplateStatus": 0 | 1 | 2;
+        "eCommerce.Notification.NotificationTemplateVersionDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            templateId?: string;
+            /** Format: int32 */
+            version?: number;
+            subject?: string | null;
+            bodyText?: string | null;
+            bodyFormat?: components["schemas"]["eCommerce.Notification.NotificationBodyFormat"];
+            placeholders?: components["schemas"]["eCommerce.Notification.NotificationPlaceholderDto"][] | null;
+            contentHash?: string | null;
+            /** Format: date-time */
+            publishedAtUtc?: string;
+            /** Format: uuid */
+            publishedByUserId?: string | null;
+        };
+        "eCommerce.Notification.PreviewResultDto": {
+            subject?: string | null;
+            body?: string | null;
+            bodyFingerprint?: string | null;
+        };
+        "eCommerce.Notification.PreviewTemplateDto": {
+            /** Format: uuid */
+            templateId?: string;
+            /** Format: uuid */
+            templateVersionId?: string | null;
+            sampleData?: {
+                [key: string]: string;
+            } | null;
+        };
+        "eCommerce.Notification.PublishTemplateVersionDto": {
+            /** Format: uuid */
+            templateId?: string;
+            subject?: string | null;
+            bodyText?: string | null;
+            placeholders?: components["schemas"]["eCommerce.Notification.NotificationPlaceholderDto"][] | null;
+            bodyFormat?: components["schemas"]["eCommerce.Notification.NotificationBodyFormat"];
+        };
+        "eCommerce.Notification.SendManualRequest": {
+            idempotencyKey?: string | null;
+            templateCode?: string | null;
+            channelKind?: components["schemas"]["eCommerce.Notification.ChannelKind"];
+            locale?: string | null;
+            recipient?: string | null;
+            data?: {
+                [key: string]: string;
+            } | null;
+            /** Format: int32 */
+            priority?: number;
+            /** Format: date-time */
+            scheduledAtUtc?: string;
+            /** Format: date-time */
+            expiresAtUtc?: string | null;
+            /** Format: uuid */
+            batchId?: string | null;
+            sourceAggregateId?: string | null;
+            correlationId?: string | null;
+        };
         /**
          * Format: int32
          * @enum {integer}
@@ -5542,6 +7306,30 @@ export interface components {
             lineTotal?: number;
             allCandidates?: components["schemas"]["eCommerce.Pricing.Dtos.ResolvedPriceCandidateDto"][] | null;
         };
+        "eCommerce.Pricing.Dtos.CostEngineRunDto": {
+            /** Format: uuid */
+            id?: string;
+            runKey?: string | null;
+            /** Format: date */
+            fromDate?: string;
+            /** Format: date */
+            toDate?: string;
+            trigger?: string | null;
+            trangThai?: string | null;
+            /** Format: int32 */
+            attempt?: number;
+            /** Format: date-time */
+            startedAtUtc?: string;
+            /** Format: date-time */
+            finishedAtUtc?: string | null;
+            /** Format: int32 */
+            rowsUpserted?: number;
+            /** Format: int32 */
+            rowsSkippedApproved?: number;
+            /** Format: int32 */
+            rowsFlaggedMissing?: number;
+            errorMessage?: string | null;
+        };
         "eCommerce.Pricing.Dtos.CostPriceDto": {
             /** Format: uuid */
             id?: string;
@@ -5558,6 +7346,17 @@ export interface components {
             /** Format: date-time */
             approvedAtUtc?: string | null;
             daDuyet?: boolean;
+        };
+        "eCommerce.Pricing.Dtos.CreateCostPriceDto": {
+            sku: string;
+            /** Format: double */
+            amountValue?: number;
+            currencyCode: string;
+            /** Format: date */
+            effectiveFrom?: string;
+            /** Format: date */
+            effectiveTo?: string | null;
+            idempotencyKey: string;
         };
         "eCommerce.Pricing.Dtos.CreatePriceListDto": {
             code: string;
@@ -5746,6 +7545,7 @@ export interface components {
             /** Format: date-time */
             at?: string | null;
             idempotencyKey: string;
+            khongGhiSoGiaiTrinh?: boolean;
         };
         /**
          * Format: int32
@@ -5762,6 +7562,408 @@ export interface components {
          * @enum {integer}
          */
         "eCommerce.ProductType": 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
+        "eCommerce.Promotions.Contracts.CreatePromotionDto": {
+            code?: string | null;
+            name?: string | null;
+            kind?: components["schemas"]["eCommerce.Promotions.PromotionKind"];
+            isCumulative?: boolean;
+            /** Format: int32 */
+            priority?: number;
+            channelScope?: string | null;
+            /** Format: date-time */
+            startsAtUtc?: string;
+            /** Format: date-time */
+            endsAtUtc?: string | null;
+            discountKind?: components["schemas"]["eCommerce.Promotions.PromotionDiscountKind"];
+            /** Format: double */
+            discountValue?: number;
+            /** Format: double */
+            maxDiscountAmount?: number | null;
+            /** Format: double */
+            minOrderAmount?: number | null;
+            currency?: string | null;
+            /** Format: int32 */
+            maxUsageTotal?: number | null;
+            /** Format: int32 */
+            maxUsagePerCustomer?: number | null;
+        };
+        "eCommerce.Promotions.Contracts.GenerateVouchersDto": {
+            /** Format: uuid */
+            promotionId?: string;
+            prefix?: string | null;
+            /** Format: int32 */
+            length?: number;
+            /** Format: int32 */
+            quantity?: number;
+            /** Format: int32 */
+            maxUsage?: number;
+        };
+        "eCommerce.Promotions.Contracts.GeneratedVouchersDto": {
+            /** Format: uuid */
+            promotionId?: string;
+            codes?: string[] | null;
+            /** Format: int32 */
+            count?: number;
+        };
+        "eCommerce.Promotions.Contracts.ImportResultDto": {
+            /** Format: int32 */
+            capNhat?: number;
+            /** Format: int32 */
+            boQua?: number;
+            alreadyImported?: boolean;
+        };
+        "eCommerce.Promotions.Contracts.ImportRuleCostsInput": {
+            fileContent?: string | null;
+        };
+        "eCommerce.Promotions.Contracts.PromotionBreakdownItem": {
+            /** Format: uuid */
+            promotionId?: string;
+            /** Format: uuid */
+            nodeId?: string | null;
+            satisfied?: boolean;
+            rejectionReason?: components["schemas"]["eCommerce.Promotions.Contracts.PromotionRejectionReason"];
+            source?: string | null;
+        };
+        "eCommerce.Promotions.Contracts.PromotionCartLine": {
+            sku?: string | null;
+            /** Format: double */
+            quantity?: number;
+            /** Format: double */
+            unitPrice?: number;
+            productGroup?: string | null;
+        };
+        "eCommerce.Promotions.Contracts.PromotionDetailDto": {
+            /** Format: uuid */
+            id?: string;
+            code?: string | null;
+            name?: string | null;
+            kind?: components["schemas"]["eCommerce.Promotions.PromotionKind"];
+            status?: components["schemas"]["eCommerce.Promotions.PromotionStatus"];
+            isCumulative?: boolean;
+            /** Format: int32 */
+            priority?: number;
+            channelScope?: string | null;
+            /** Format: date-time */
+            startsAtUtc?: string;
+            /** Format: date-time */
+            endsAtUtc?: string | null;
+            /** Format: int32 */
+            treeVersion?: number;
+            /** Format: int32 */
+            maxUsageTotal?: number | null;
+            /** Format: int32 */
+            usedCount?: number;
+            /** Format: int32 */
+            reservedCount?: number;
+            /** Format: int32 */
+            maxUsagePerCustomer?: number | null;
+            discountKind?: components["schemas"]["eCommerce.Promotions.PromotionDiscountKind"];
+            /** Format: double */
+            discountValue?: number;
+            /** Format: double */
+            maxDiscountAmount?: number | null;
+            /** Format: double */
+            minOrderAmount?: number | null;
+            currency?: string | null;
+            nodes?: components["schemas"]["eCommerce.Promotions.Contracts.PromotionTreeNodeDto"][] | null;
+            limits?: components["schemas"]["eCommerce.Promotions.Contracts.PromotionTreeLimitsDto"];
+        };
+        "eCommerce.Promotions.Contracts.PromotionDto": {
+            /** Format: uuid */
+            id?: string;
+            code?: string | null;
+            name?: string | null;
+            kind?: components["schemas"]["eCommerce.Promotions.PromotionKind"];
+            status?: components["schemas"]["eCommerce.Promotions.PromotionStatus"];
+            isCumulative?: boolean;
+            /** Format: int32 */
+            priority?: number;
+            channelScope?: string | null;
+            /** Format: date-time */
+            startsAtUtc?: string;
+            /** Format: date-time */
+            endsAtUtc?: string | null;
+            /** Format: int32 */
+            treeVersion?: number;
+            /** Format: int32 */
+            maxUsageTotal?: number | null;
+            /** Format: int32 */
+            usedCount?: number;
+            /** Format: int32 */
+            reservedCount?: number;
+            /** Format: int32 */
+            maxUsagePerCustomer?: number | null;
+            discountKind?: components["schemas"]["eCommerce.Promotions.PromotionDiscountKind"];
+            /** Format: double */
+            discountValue?: number;
+            /** Format: double */
+            maxDiscountAmount?: number | null;
+            /** Format: double */
+            minOrderAmount?: number | null;
+            currency?: string | null;
+        };
+        "eCommerce.Promotions.Contracts.PromotionEvaluateInput": {
+            /** Format: uuid */
+            checkoutSessionId?: string;
+            lines?: components["schemas"]["eCommerce.Promotions.Contracts.PromotionCartLine"][] | null;
+            channelCode?: string | null;
+            currency?: string | null;
+            /** Format: double */
+            subtotal?: number;
+            /** Format: uuid */
+            customerId?: string | null;
+            /** Format: uuid */
+            customerGroupId?: string | null;
+            isFirstOrder?: boolean | null;
+            voucherCode?: string | null;
+        };
+        "eCommerce.Promotions.Contracts.PromotionEvaluationResultDto": {
+            applied?: boolean;
+            /** Format: double */
+            discountTotal?: number;
+            currency?: string | null;
+            breakdown?: components["schemas"]["eCommerce.Promotions.Contracts.PromotionBreakdownItem"][] | null;
+            rejectionReason?: components["schemas"]["eCommerce.Promotions.Contracts.PromotionRejectionReason"];
+            /** Format: int32 */
+            leafVisits?: number;
+            /** Format: int32 */
+            comparisons?: number;
+        };
+        "eCommerce.Promotions.Contracts.PromotionListItemDto": {
+            /** Format: uuid */
+            id?: string;
+            code?: string | null;
+            name?: string | null;
+            kind?: components["schemas"]["eCommerce.Promotions.PromotionKind"];
+            status?: components["schemas"]["eCommerce.Promotions.PromotionStatus"];
+            isCumulative?: boolean;
+            /** Format: int32 */
+            priority?: number;
+            channelScope?: string | null;
+            /** Format: date-time */
+            startsAtUtc?: string;
+            /** Format: date-time */
+            endsAtUtc?: string | null;
+            /** Format: int32 */
+            treeVersion?: number;
+            /** Format: int32 */
+            maxUsageTotal?: number | null;
+            /** Format: int32 */
+            usedCount?: number;
+            /** Format: int32 */
+            reservedCount?: number;
+            /** Format: int32 */
+            maxUsagePerCustomer?: number | null;
+            discountKind?: components["schemas"]["eCommerce.Promotions.PromotionDiscountKind"];
+            /** Format: double */
+            discountValue?: number;
+            /** Format: double */
+            maxDiscountAmount?: number | null;
+            /** Format: double */
+            minOrderAmount?: number | null;
+            currency?: string | null;
+        };
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "eCommerce.Promotions.Contracts.PromotionRejectionReason": 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
+        "eCommerce.Promotions.Contracts.PromotionRuleCatalogItemDto": {
+            systemName?: string | null;
+            label?: string | null;
+            requiresVerifiedCod?: boolean;
+            /** Format: int32 */
+            declaredCostFactor?: number;
+            /** Format: date-time */
+            retiredAtUtc?: string | null;
+            isSeeded?: boolean;
+        };
+        "eCommerce.Promotions.Contracts.PromotionTreeInput": {
+            nodes?: components["schemas"]["eCommerce.Promotions.Contracts.PromotionTreeNodeInput"][] | null;
+        };
+        "eCommerce.Promotions.Contracts.PromotionTreeLimitsDto": {
+            /** Format: int32 */
+            maxNodes?: number;
+            /** Format: int32 */
+            maxDepth?: number;
+            /** Format: int32 */
+            maxLeaves?: number;
+            /** Format: int32 */
+            maxDeclaredCombinations?: number;
+        };
+        "eCommerce.Promotions.Contracts.PromotionTreeNodeDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            parentId?: string | null;
+            isGroup?: boolean;
+            interactionType?: components["schemas"]["eCommerce.Promotions.PromotionConditionGroupType"];
+            ruleSystemName?: string | null;
+            configJson?: string | null;
+            /** Format: int32 */
+            sortOrder?: number;
+            /** Format: int32 */
+            depth?: number;
+        };
+        "eCommerce.Promotions.Contracts.PromotionTreeNodeInput": {
+            /** Format: uuid */
+            id?: string | null;
+            /** Format: uuid */
+            parentId?: string | null;
+            isGroup?: boolean;
+            interactionType?: components["schemas"]["eCommerce.Promotions.PromotionConditionGroupType"];
+            ruleSystemName?: string | null;
+            configJson?: string | null;
+            /** Format: int32 */
+            sortOrder?: number;
+            /** Format: int32 */
+            depth?: number;
+        };
+        "eCommerce.Promotions.Contracts.PromotionTreeValidationResultDto": {
+            /** Format: int32 */
+            nodeCount?: number;
+            /** Format: int32 */
+            depth?: number;
+            /** Format: int32 */
+            leafCount?: number;
+            /** Format: int32 */
+            declaredCost?: number;
+            /** Format: int32 */
+            maxDeclaredCombinations?: number;
+            alreadySaved?: boolean;
+            viPham?: string[] | null;
+        };
+        "eCommerce.Promotions.Contracts.RedemptionDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            promotionId?: string;
+            /** Format: uuid */
+            voucherCodeId?: string | null;
+            /** Format: uuid */
+            orderId?: string | null;
+            status?: components["schemas"]["eCommerce.Promotions.PromotionRedemptionStatus"];
+            /** Format: int32 */
+            usageSequence?: number;
+            reasonCode?: string | null;
+            /** Format: uuid */
+            customerId?: string | null;
+            /** Format: double */
+            discountAmount?: number;
+            currency?: string | null;
+            /** Format: int32 */
+            treeVersion?: number;
+            /** Format: date-time */
+            evaluatedAtUtc?: string;
+            /** Format: date-time */
+            expiresAtUtc?: string | null;
+        };
+        "eCommerce.Promotions.Contracts.SetPromotionStatusInput": {
+            status?: components["schemas"]["eCommerce.Promotions.PromotionStatus"];
+        };
+        "eCommerce.Promotions.Contracts.ValidateVoucherInput": {
+            code?: string | null;
+            /** Format: uuid */
+            checkoutSessionId?: string;
+            lines?: components["schemas"]["eCommerce.Promotions.Contracts.PromotionCartLine"][] | null;
+            channelCode?: string | null;
+            currency?: string | null;
+            /** Format: double */
+            subtotal?: number;
+            /** Format: uuid */
+            customerId?: string | null;
+            /** Format: uuid */
+            customerGroupId?: string | null;
+            isFirstOrder?: boolean | null;
+        };
+        "eCommerce.Promotions.Contracts.VoucherDetailDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            promotionId?: string;
+            code?: string | null;
+            /** Format: int32 */
+            maxUsage?: number;
+            /** Format: int32 */
+            usedCount?: number;
+            /** Format: int32 */
+            reservedCount?: number;
+            status?: components["schemas"]["eCommerce.Promotions.VoucherCodeStatus"];
+            /** Format: int32 */
+            remainingUses?: number;
+            isExpired?: boolean;
+            isExhausted?: boolean;
+            currency?: string | null;
+            /** Format: date-time */
+            startsAtUtc?: string | null;
+            /** Format: date-time */
+            endsAtUtc?: string | null;
+            /** Format: int32 */
+            maxUsagePerCustomer?: number | null;
+            promotionCode?: string | null;
+        };
+        "eCommerce.Promotions.Contracts.VoucherDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            promotionId?: string;
+            code?: string | null;
+            /** Format: int32 */
+            maxUsage?: number;
+            /** Format: int32 */
+            usedCount?: number;
+            /** Format: int32 */
+            reservedCount?: number;
+            status?: components["schemas"]["eCommerce.Promotions.VoucherCodeStatus"];
+            /** Format: int32 */
+            remainingUses?: number;
+            isExpired?: boolean;
+            isExhausted?: boolean;
+            currency?: string | null;
+            /** Format: date-time */
+            startsAtUtc?: string | null;
+            /** Format: date-time */
+            endsAtUtc?: string | null;
+        };
+        "eCommerce.Promotions.Contracts.VoucherValidationDto": {
+            isValid?: boolean;
+            /** Format: uuid */
+            promotionId?: string | null;
+            /** Format: double */
+            discountTotal?: number;
+            currency?: string | null;
+            rejectionReason?: components["schemas"]["eCommerce.Promotions.Contracts.PromotionRejectionReason"];
+        };
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "eCommerce.Promotions.PromotionConditionGroupType": 0 | 1;
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "eCommerce.Promotions.PromotionDiscountKind": 0 | 1 | 2;
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "eCommerce.Promotions.PromotionKind": 0 | 1 | 2;
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "eCommerce.Promotions.PromotionRedemptionStatus": 0 | 1 | 2 | 3;
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "eCommerce.Promotions.PromotionStatus": 0 | 1 | 2 | 3 | 4 | 5;
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "eCommerce.Promotions.VoucherCodeStatus": 0 | 1 | 2;
         "eCommerce.Reconciliation.Dtos.PaymentDiscrepancyDto": {
             /** Format: uuid */
             id?: string;
@@ -5883,6 +8085,13 @@ export interface components {
             denNgay?: string | null;
             ghiAnhTonKho?: boolean;
         };
+        "eCommerce.Reporting.ClosePeriodInput": {
+            /** Format: date */
+            fromDate?: string;
+            /** Format: date */
+            toDate?: string;
+            reason?: string | null;
+        };
         "eCommerce.Reporting.DiemDoanhThuDto": {
             nhan?: string | null;
             /** Format: date */
@@ -5913,6 +8122,14 @@ export interface components {
             /** Format: double */
             tamGiu?: number;
         };
+        "eCommerce.Reporting.KetQuaDoiChieuDto": {
+            /** Format: int32 */
+            soNgayDaSo?: number;
+            /** Format: int32 */
+            soDongLech?: number;
+            /** Format: int32 */
+            soDongLechMoi?: number;
+        };
         "eCommerce.Reporting.KetQuaTongHopDto": {
             /** Format: date */
             tuNgay?: string;
@@ -5933,6 +8150,91 @@ export interface components {
             mocDonHang?: string | null;
             /** Format: date */
             mocTonKho?: string | null;
+        };
+        "eCommerce.Reporting.KyChotDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: date */
+            fromDate?: string;
+            /** Format: date */
+            toDate?: string;
+            status?: components["schemas"]["eCommerce.Reporting.RepPeriodStatus"];
+            snapshotHash?: string | null;
+            /** Format: uuid */
+            closedBy?: string | null;
+            /** Format: date-time */
+            closedAtUtc?: string | null;
+            closeReason?: string | null;
+            /** Format: uuid */
+            reopenedBy?: string | null;
+            reopenReason?: string | null;
+            /** Format: date-time */
+            reopenedAtUtc?: string | null;
+            alreadyClosed?: boolean;
+        };
+        "eCommerce.Reporting.KyChotPageDto": {
+            /** Format: int64 */
+            totalCount?: number;
+            items?: components["schemas"]["eCommerce.Reporting.KyChotDto"][] | null;
+        };
+        "eCommerce.Reporting.LanChayDto": {
+            /** Format: uuid */
+            id?: string;
+            jobName?: string | null;
+            projection?: components["schemas"]["eCommerce.Reporting.RepProjection"];
+            status?: components["schemas"]["eCommerce.Reporting.RepRunStatus"];
+            /** Format: date */
+            fromDate?: string;
+            /** Format: date */
+            toDate?: string;
+            /** Format: int32 */
+            windowsTotal?: number;
+            /** Format: int32 */
+            windowsDone?: number;
+            /** Format: date */
+            checkpointDate?: string | null;
+            /** Format: int64 */
+            rowsWritten?: number;
+            reason?: string | null;
+            /** Format: uuid */
+            requestedBy?: string | null;
+            /** Format: date-time */
+            startedAtUtc?: string | null;
+            /** Format: date-time */
+            finishedAtUtc?: string | null;
+            hostName?: string | null;
+            lastErrorCode?: string | null;
+            alreadyRequested?: boolean;
+        };
+        "eCommerce.Reporting.LanChayPageDto": {
+            /** Format: int64 */
+            totalCount?: number;
+            items?: components["schemas"]["eCommerce.Reporting.LanChayDto"][] | null;
+        };
+        "eCommerce.Reporting.LechSoDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: date */
+            factDate?: string;
+            projection?: components["schemas"]["eCommerce.Reporting.RepProjection"];
+            mismatchKind?: components["schemas"]["eCommerce.Reporting.RepMismatchKind"];
+            factKey?: string | null;
+            /** Format: double */
+            expectedValue?: number | null;
+            /** Format: double */
+            actualValue?: number | null;
+            /** Format: double */
+            delta?: number | null;
+            autoCorrected?: boolean;
+            /** Format: date-time */
+            detectedAtUtc?: string;
+            /** Format: date-time */
+            resolvedAtUtc?: string | null;
+        };
+        "eCommerce.Reporting.LechSoPageDto": {
+            /** Format: int64 */
+            totalCount?: number;
+            items?: components["schemas"]["eCommerce.Reporting.LechSoDto"][] | null;
         };
         "eCommerce.Reporting.MatHangSapHetDto": {
             /** Format: uuid */
@@ -5955,6 +8257,46 @@ export interface components {
             soDon?: number;
             /** Format: double */
             giaTriDon?: number;
+        };
+        "eCommerce.Reporting.ReopenPeriodInput": {
+            /** Format: uuid */
+            periodId?: string;
+            reason?: string | null;
+        };
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "eCommerce.Reporting.RepMismatchKind": 0 | 1 | 2 | 3 | 4;
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "eCommerce.Reporting.RepPeriodStatus": 0 | 1 | 2 | 3;
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "eCommerce.Reporting.RepProjection": 0 | 1;
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "eCommerce.Reporting.RepRunStatus": 0 | 1 | 2 | 3 | 4 | 5;
+        "eCommerce.Reporting.RunReconciliationInput": {
+            /** Format: date */
+            fromDate?: string;
+            /** Format: date */
+            toDate?: string;
+            projection?: components["schemas"]["eCommerce.Reporting.RepProjection"];
+        };
+        "eCommerce.Reporting.StartRebuildInput": {
+            /** Format: date */
+            fromDate?: string;
+            /** Format: date */
+            toDate?: string;
+            projection?: components["schemas"]["eCommerce.Reporting.RepProjection"];
+            reason?: string | null;
         };
         "eCommerce.Reporting.TongQuanDashboardDto": {
             /** Format: date */

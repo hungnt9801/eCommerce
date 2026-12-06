@@ -171,10 +171,10 @@ public class PostgreSqlSchemaTests
         //      vốn cho một SKU trong một kỳ** (`PRC-001` §5.2/BR-008). Mất `NULLS NOT DISTINCT` ⇒ khi
         //      `TenantId = NULL` (đang chạy 1 tenant) hai dòng cùng `(Sku, EffectiveFrom)` LỌT ⇒ câu hỏi *"giá
         //      vốn của SKU này ngày X là bao nhiêu"* có **hai đáp án** ⇒ lãi gộp **không tất định**, và
-        //      📌 **không có lỗi nào** để lần ra. ⚠️ Bốn index `NULLS NOT DISTINCT` trước đó của module Pricing
+        //      📌 **không có lỗi nào** để lần ra. ✅ Bốn index `NULLS NOT DISTINCT` của module Pricing
         //      (`PrcPriceLists`/`PrcPriceListItems`/`PrcChannelPrices`/`PrcPriceCalculationRecords`) nằm trong
-        //      migration `Pricing_PriceList_And_ChannelPrice`/`Prc002_PriceCalculationRecords` — 📌 chúng **chưa**
-        //      có tên trong danh sách đích danh dưới đây (nợ của `PRC-001` §15.2, ghi ở `PRC-001` §16).
+        //      migration `Pricing_PriceList_And_ChannelPrice`/`Prc002_PriceCalculationRecords` — **đã đóng ở WP-16**:
+        //      nay có tên **đích danh** trong danh sách dưới đây (nợ cũ của `PRC-001` §15.2/§16).
         //    → **64** (29/10/2026, `Xc002_DlqReplay` — **không** thêm unique index; con số giữ nguyên)
         //    → **72** (02/11/2026, `Wp03_Catalog_NhanhModel` — **+8** index của mô hình hàng hóa Nhanh:
         //    → **73** (02/11/2026, `Wp03_Catalog_Backfill_OrderLineProductId` — **+1**: bảng đối chiếu
@@ -205,7 +205,32 @@ public class PostgreSqlSchemaTests
         //      🔑 Thiếu NND thì với `TenantId = NULL` (đang chạy 1 tenant) index MẤT TÁC DỤNG IM LẶNG ⇒ chạy lại
         //      job tổng hợp (hoặc hai lượt chồng nhau) ghi **hai dòng cho một dòng chứng từ** ⇒ **doanh thu nhân
         //      đôi** — đúng ca DoD `WP-08` (*"job chạy lại 2 lần không nhân đôi dữ liệu"*) sinh ra để chặn.
-        Assert.Equal(93L, await DemAsync(
+        //    → **94** (26/11/2026, `Wp18_DiaChi` — **+1** index: `UX_AddrCarrierSyncRunUnmappedCodes_Tenant_
+        //      SyncRun_Code` của `ADDR-002` (migration `Add_Addr002_CarrierSyncRuns`). Khoá *(tenant, lượt, mã
+        //      hãng)* chống ghi trùng **một mã chưa ánh xạ** trong **một lượt** đồng bộ. Thiếu NND thì khi
+        //      `TenantId = NULL` (đang chạy 1 tenant) index mất tác dụng ⇒ cùng một mã lạ xuất hiện HAI dòng
+        //      ⇒ màn vận hành nhân đôi danh sách "cần người ánh xạ" và đếm `SoCanNguoiAnhXa` lệch. 📌 Hai
+        //      index còn lại của 2 bảng lô (`AddrCatalogSyncRuns`/`AddrCarrierSyncRuns`) **không** unique ⇒
+        //      **không** làm tăng con số này.
+        //    → **101** (26/11/2026, `Wp22_Notification_Template_Queue` — **+7** unique index của `NOT-001`,
+        //      TẤT CẢ viết tay `NULLS NOT DISTINCT`: `IX_NotificationTemplates_Tenant_Code_Channel_Locale`,
+        //      `IX_NotificationTemplateVersions_Tenant_Template_Version`, `IX_NotificationTemplateVersions_Tenant_Template_Hash`,
+        //      `IX_NotificationBatches_Tenant_IdempotencyKey`, `IX_NotificationBatches_Tenant_Code`,
+        //      `IX_NotificationQueueItems_Tenant_IdempotencyKey` (hàng rào chống gửi trùng ở DB — mất NND thì
+        //      `TenantId = NULL` bị nhân bản IM LẶNG ⇒ gửi hai lần), và
+        //      `IX_NotificationQueueItems_Tenant_Recipient_Fingerprint_Bucket` (partial, khử trùng cửa sổ).
+        //    → **114** (27/11/2026, `Add_Promotion_Module` — **+9** index `NULLS NOT DISTINCT` của **7** bảng
+        //      `Pro*` (`PRO-002`, `W24-4`): `ProPromotions`/`ProVoucherCodes` (mã duy nhất trong tenant),
+        //      `ProPromotionConditions` (thứ tự node + **một gốc** theo `PromotionId`), `ProPromotionRedemptions`
+        //      (khoá idempotency + **4** index chống trùng theo đơn/khách — `D-151`/`D-157`). 📌 Tất cả viết tay
+        //      **SQL thô** trong migration vì EF **không** sinh được `NULLS NOT DISTINCT` kèm bộ lọc).
+        //    → **116** (28/11/2026, `W17-2` migration `Added_Pricing_CostEngine` — **+2** index của động cơ
+        //      giá vốn, viết tay `NULLS NOT DISTINCT` vì EF không sinh được:
+        //      `IX_PrcCostEngineRuns_TenantId_RunKey` (*một lượt chạy cho một `RunKey`* — mất NND thì khi
+        //      `TenantId = NULL` hai lượt cùng khoảng chạy CHỒNG ⇒ giá vốn bị tính hai lần, không lỗi nào) và
+        //      `IX_PrcCostPrices_TenantId_IdempotencyKey` (partial — *một khoá ghi thủ công ⇒ một dòng*; mất
+        //      NND thì retry tạo dòng giá vốn thứ hai ⇒ lãi gộp có hai nguồn cho cùng một kỳ).
+        Assert.Equal(116L, await DemAsync(
             "select count(*) from pg_indexes where schemaname = 'public' and indexdef like '%NULLS NOT DISTINCT%'"));
 
         // Kiểm tra ĐÍCH DANH để thông báo lỗi có ý nghĩa (tên index dài có thể bị PostgreSQL cắt ⇒ so theo tiền tố).
@@ -322,10 +347,10 @@ public class PostgreSqlSchemaTests
             "IX_OrdReturns_TenantId_IdempotencyKey",
             "IX_OrdReturnLines_TenantId_ReturnId_OrderLineId",
             "IX_OrdReturnHistory_TenantId_ReturnId_Axis_VersionAfter",
-            // ⚠️ NỢ ĐÃ GHI (`PRC-001` §15.2): BỐN index `NULLS NOT DISTINCT` của module Pricing
-            // (`PrcPriceLists`, `PrcPriceListItems`, `PrcChannelPrices`, `PrcPriceCalculationRecords`) hiện chỉ
-            // được đếm qua **TỔNG**, chưa có tên ở đây ⇒ nếu một cái mất mệnh đề mà một cái khác thêm vào thì
-            // tổng không đổi và test **không** bắt được. 📌 Ghi nhận thay vì im lặng (xem `PRC-001` §16).
+            // ✅ ĐÃ ĐÓNG Ở WP-16 (`PRC-002` `-arch` §6.4): BỐN index `NULLS NOT DISTINCT` của module Pricing
+            // (`PrcPriceLists`, `PrcPriceListItems`, `PrcChannelPrices`, `PrcPriceCalculationRecords`) trước đây
+            // chỉ được đếm qua **TỔNG**; nay có tên **đích danh** ở cuối danh sách ⇒ nếu một cái mất mệnh đề mà
+            // một cái khác thêm vào thì tổng không đổi nhưng danh sách đích danh vẫn bắt được (nợ `PRC-001` §16).
             // 🆕 WP-03 (02/11/2026) — **8 index của mô hình hàng hóa Nhanh** (`03 §3.1`, D-07):
             //   • `..._TenantId_Barcode`: barcode duy nhất toàn tenant ⇒ quét mã ở POS không bán **sai món**;
             //   • `..._ProductId_Name`: một ĐVT một dòng giá (không có hai giá cho "thùng");
@@ -389,6 +414,66 @@ public class PostgreSqlSchemaTests
             "IX_RptDimProducts_TenantId_Sku",
             "IX_RptDimStores_TenantId_Kho",
             "IX_RptDimStaffs_TenantId_NhanVien",
+            // 🆕 WP-16 (`PRC-002` `-arch` §6.4) — **BỐN index `NULLS NOT DISTINCT` của Pricing** nay được kiểm
+            // ĐÍCH DANH (trước chỉ đếm tổng). Mất mệnh đề ở đây (khi `TenantId = NULL` — đang chạy 1 tenant) thì:
+            //   • `PrcPriceLists (Code, EffectiveFrom)`: hai bảng giá cùng mã cùng ngày hiệu lực LỌT ⇒ chọn giá
+            //     không tất định;
+            //   • `PrcPriceListItems (PriceListId, Sku)`: một SKU hai dòng giá trong một bảng ⇒ bán sai giá;
+            //   • `PrcChannelPrices (Kenh, Shop, Sku, MinQty)`: hai giá kênh/shop/bậc cho một SKU ⇒ giá không xác định;
+            //   • `PrcPriceCalculationRecords (IdempotencyKey)`: gọi lại một lần tính giá **ghi hai sổ** ⇒ đối soát lệch.
+            "IX_PrcPriceLists_TenantId_Code_EffectiveFrom",
+            "IX_PrcPriceListItems_TenantId_PriceListId_Sku",
+            "IX_PrcChannelPrices_TenantId_Kenh_Shop_Sku_MinQty",
+            "IX_PrcPriceCalculationRecords_TenantId_IdempotencyKey",
+            // 🆕 `WP-18` (`ADDR-002`, `D-234`) — **mã chưa ánh xạ** của một lượt đồng bộ: *một mã hãng ⇒ một dòng
+            // trong một lượt*. Mất `NULLS NOT DISTINCT` thì khi `TenantId = NULL` (đang chạy 1 tenant) index mất
+            // tác dụng ⇒ cùng một mã lạ ghi HAI dòng ⇒ danh sách "cần người ánh xạ" (`MauCanNguoiAnhXa`) và số đếm
+            // `SoCanNguoiAnhXa` trong dòng lô SAI. ⚠️ Đây là **unique index** đặt tên tường minh `UX_` (không phải
+            // `IX_`) vì viết bằng SQL thô trong migration `Add_Addr002_CarrierSyncRuns` (EF không sinh NND kèm tên).
+            "UX_AddrCarrierSyncRunUnmappedCodes_Tenant_SyncRun_Code",
+            // 🆕 `WP-22` (`NOT-001`, `W22-2`) — **7 unique index** của module Notification (§5.6 ARCH). Đây là
+            // **hàng rào thật** chống gửi trùng (BR-002/BR-013) và khử trùng cửa sổ (ADR-12). Mất
+            // `NULLS NOT DISTINCT` thì khi `TenantId = NULL` (đang chạy 1 tenant) index MẤT TÁC DỤNG IM LẶNG
+            // ⇒ hai mục cùng khoá idempotency ⇒ khách nhận HAI tin (tốn tiền thật, mất uy tín).
+            "IX_NotificationTemplates_Tenant_Code_Channel_Locale",
+            "IX_NotificationTemplateVersions_Tenant_Template_Version",
+            "IX_NotificationTemplateVersions_Tenant_Template_Hash",
+            "IX_NotificationBatches_Tenant_IdempotencyKey",
+            "IX_NotificationBatches_Tenant_Code",
+            "IX_NotificationQueueItems_Tenant_IdempotencyKey",
+            "IX_NotificationQueueItems_Tenant_Recipient_Fingerprint_Bucket",
+                    // 🆕 `WP-26` — 4 index NND của vận hành GĐ3.
+            "IX_RepRunLogs_TenantId_KhoaIdempotency",
+            "UX_RepRunLogs_TenantId_Job_Projection_DangChay",
+            "UX_RepConsistencyChecks_DangMo",
+            "IX_RepPeriodCloses_TenantId_KhoaIdempotency",
+            // 🆕 `PRO-002` (`W24-4`) — **9 index `NULLS NOT DISTINCT` của 7 bảng `Pro*`** (migration
+            // `Add_Promotion_Module`, tất cả viết tay SQL thô). Mất NND thì khi `TenantId = NULL` (đang chạy
+            // 1 tenant) các hàng rào chống trùng mất tác dụng IM LẶNG:
+            //   • `ProPromotions (Code)` / `ProVoucherCodes (Code)`: hai khuyến mãi/mã cùng mã ⇒ chọn nhầm;
+            //   • `ProPromotionConditions (SortOrder)` + **một gốc** (`ParentId IS NULL`): duyệt cây không
+            //     tất định / hai gốc ⇒ `SaveTreeAsync`/`ApproveAsync` sai;
+            //   • `ProPromotionRedemptions`: khoá idempotency + 4 partial (một đơn một voucher, một tự động/đơn,
+            //     trần lượt theo khách, chống dùng cùng mã hai lần) ⇒ **cộng dồn `UsedCount` im lặng**
+            //     (`TC-33`, `TC-43`).
+            "IX_ProPromotions_TenantId_Code",
+            "IX_ProVoucherCodes_TenantId_Code",
+            "IX_ProPromotionConditions_Tenant_Promotion_Parent_Sort",
+            "IX_ProPromotionConditions_MotGoc",
+            "IX_ProPromotionRedemptions_TenantId_IdempotencyKey",
+            "IX_ProPromRedemptions_Tenant_Prom_Order_Voucher",
+            "IX_ProPromRedemptions_Tenant_Prom_Cust_Seq",
+            "IX_ProPromotionRedemptions_TenantId_OrderId_Voucher",
+            "IX_ProPromotionRedemptions_TenantId_PromotionId_OrderId_TuDong",
+            // 🆕 `W17-2` (28/11/2026, migration `Added_Pricing_CostEngine`) — **2 index của động cơ giá vốn**
+            // (`PRC-001` §5.6, `D-324` ②), viết tay SQL thô:
+            //   • `PrcCostEngineRuns (RunKey)`: *một lượt chạy cho một `(tenant, RunKey)`* — mất NND ⇒ khi
+            //     `TenantId = NULL` (đang chạy 1 tenant) hai lượt cùng khoảng/trigger LỌT ⇒ động cơ tính CHỒNG,
+            //     `PrcCostPrices` bị ghi đua và run log không còn là hàng rào idempotency (`K06-08`);
+            //   • `PrcCostPrices (IdempotencyKey)` (partial `IS NOT NULL`): *một khoá đường ghi thủ công ⇒ một
+            //     dòng* — mất NND ⇒ retry tạo HAI dòng giá vốn cho cùng kỳ ⇒ lãi gộp có hai nguồn, không lỗi nào.
+            "IX_PrcCostEngineRuns_TenantId_RunKey",
+            "IX_PrcCostPrices_TenantId_IdempotencyKey",
         ];
 
         foreach (var ten in phaiCo)

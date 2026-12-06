@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216",
   "ghiChu": "Phương án B (D-216): mỗi WP một nhánh cắt từ đỉnh tich-hop/gd3; dong-wp đẩy fast-forward vào tich-hop/gd3 (M3, D-114); PR xếp chồng mở một lần cuối chuỗi.",
-  "capNhat": null,
+  "capNhat": "2026-11-28T15:36:58+07:00",
   "rows": [
     {
       "id": "W16-1",
@@ -19,13 +19,17 @@
       "noiDung": "F0–F2b: đọc SRS theo mục, ARCH khi chạm ≥ 2 module / schema / contract; G1/G2 theo M2 (PRC-001/002 đã duyệt Q5; câu mới ⇒ decider)",
       "vai": "ORCH · arch · docrev · decider",
       "dependsOn": [],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N71"
+      ],
       "nhanh": "feat/gd3-wp16-bang-gia",
       "buoc": "F0–F2b",
-      "evidence": null,
+      "evidence": "DOCREV DOC-OK 0 P1/0 P2 + check-agent-artifact docreview DAT + kiem-link PASS 235 tep/930 link + probe Code WP-16 exit 0 (D-217 mirror) + D-217..D-224 + commit 028d20d",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n71.md",
+      "batDau": "2026-11-25T21:58:38+07:00",
+      "xongLuc": "2026-11-25T22:33:19+07:00"
     },
     {
       "id": "W16-2",
@@ -39,13 +43,17 @@
       "dependsOn": [
         "W16-1"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N72"
+      ],
       "nhanh": "feat/gd3-wp16-bang-gia",
       "buoc": "F3 BE",
-      "evidence": null,
+      "evidence": "F3 BE 4 hang muc PRC-002; build 0 error/9 warning; unit 1999/1999 (+33); kiem-tat-ca exit 0 (10/10, 331.8s); kiem-link PASS 237 tep/931 link; DOCREV DOC-OK P1=0; 0 migration; D-225..D-228; commit 100db0a",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n72.md",
+      "batDau": "2026-11-25T22:42:43+07:00",
+      "xongLuc": "2026-11-25T23:37:26+07:00"
     },
     {
       "id": "W16-3",
@@ -59,13 +67,17 @@
       "dependsOn": [
         "W16-2"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N73"
+      ],
       "nhanh": "feat/gd3-wp16-bang-gia",
       "buoc": "F3 FE",
-      "evidence": null,
+      "evidence": "F3 FE WP khong co FE (SRS 10 -> WEB-001); admin-web 23 route khong Pricing/tier-price; grep ma FE 0 hit; W16-2 khong doi DTO => schema.d.ts khong doi; kiem-tat-ca exit 0 (10/10, 290.5s); build 0 error/9 warning; unit 1999/1999; integration 96/96; FE typecheck 0 loi; Vitest 25/25; gen:api schema.d.ts khong doi; DB 25/25; test cong 60/60; kiem-link PASS 238 tep/932 link; hooks 49/49; 0 .cs/0 migration",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n73.md",
+      "batDau": "2026-11-25T23:38:15+07:00",
+      "xongLuc": "2026-11-25T23:45:19+07:00"
     },
     {
       "id": "W16-4",
@@ -79,13 +91,17 @@
       "dependsOn": [
         "W16-3"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N74"
+      ],
       "nhanh": "feat/gd3-wp16-bang-gia",
       "buoc": "F4–F5",
-      "evidence": null,
+      "evidence": "F4 QA: testplan 21/21 BR, +22 test (2021/2021), NC 4/4 do->xanh, check testplan DAT; F5 REV PASS P1=0; kiem-tat-ca 10/10 287.4s (build 0 err/9 warn, integration 96/96); D-229, D-230; commit 798cca9",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n74.md",
+      "batDau": "2026-11-25T23:47:14+07:00",
+      "xongLuc": "2026-11-26T00:35:52+07:00"
     },
     {
       "id": "W16-5",
@@ -99,13 +115,17 @@
       "dependsOn": [
         "W16-4"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N75"
+      ],
       "nhanh": "feat/gd3-wp16-bang-gia",
       "buoc": "F6–G6",
-      "evidence": null,
+      "evidence": "F6 ops: docs/ops/PRC-002-deploy.md (rollback config 3 khoa Pricing:* + revert 100db0a; 0 migration/khong pg_dump); G6 kiem-tat-ca -DayDu exit 0 (20/20, 744.3s); G4 DAT (BR 21/21); G5 DAT (PASS P1=0); pricing test 144/144; doc-gate probe WP-16 XANH; push fast-forward feat/gd3-wp16-bang-gia -> tich-hop/gd3 (base e481094); closing SHA in final answer",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n75.md",
+      "batDau": "2026-11-26T00:37:10+07:00",
+      "xongLuc": "2026-11-26T00:55:58+07:00"
     },
     {
       "id": "W18-0",
@@ -120,13 +140,17 @@
       "dependsOn": [
         "W16-5"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N76"
+      ],
       "nhanh": "feat/gd3-wp18-dia-chi",
       "buoc": "D-141: đóng 2 P2 mỗi tài liệu",
-      "evidence": null,
+      "evidence": "N76: DOCREV quick-check v0.5 -> ADDR-001 DOC-OK 0P1/0P2/19P3; ADDR-002 DOC-OK 0P1/0P2/2P3 (K1 P2 fixed v0.6 + recheck); check-agent-artifact docreview DAT x2; probe -CheDo Code -WP WP-18 exit 0 (was 1); probe -TuKiem 10/10; test-cong-kiem 54/54; NC-N76-1 exit1->exit0; kiem-link PASS; mermaid 213/0; D-231 TAM CHOT; SHA f9d7161,b319ee4,1fca19d",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n76.md",
+      "batDau": "2026-11-26T00:58:16+07:00",
+      "xongLuc": "2026-11-26T01:20:52+07:00"
     },
     {
       "id": "W18-1",
@@ -141,13 +165,17 @@
       "dependsOn": [
         "W18-0"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N77"
+      ],
       "nhanh": "feat/gd3-wp18-dia-chi",
       "buoc": "F0–F2b",
-      "evidence": null,
+      "evidence": "ARCH 2 docs (ADDR-001 475d, ADDR-002 482d); DOCREV v1 DOC-CHANGES -> v2 DOC-OK (ADDR-001 0P1/0P2/6P3; ADDR-002 0P1/1P2/16P3); D-232..D-243; probe -CheDo Code -WP WP-18 exit 0; check-agent-artifact docreview DAT x2; -Kind decision DAT; kiem-link PASS 250 tep/946 link/1504 backtick; mermaid 213/0; hooks 49/49; build 0 error/9 warning + unit 2021/2021 unchanged (0 .cs, 0 migration)",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n77.md",
+      "batDau": "2026-11-26T01:21:43+07:00",
+      "xongLuc": "2026-11-26T02:02:51+07:00"
     },
     {
       "id": "W18-2",
@@ -162,13 +190,17 @@
       "dependsOn": [
         "W18-1"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N78"
+      ],
       "nhanh": "feat/gd3-wp18-dia-chi",
       "buoc": "F3 BE",
-      "evidence": null,
+      "evidence": "kiem-tat-ca exit 0 (10/10, 304.3s); build 0 error/9 warning; unit 2089/2089 (+68); integration 96/96; NC-N78-1/2 do->xanh; check-feature-doc DAT x2; kiem-link PASS; migration Add_Addr001/Add_Addr002 applied sau pg_dump 197121B; D-243; commit 0b2ea6f",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n78.md",
+      "batDau": "2026-11-26T02:03:39+07:00",
+      "xongLuc": "2026-11-26T03:11:02+07:00"
     },
     {
       "id": "W18-3",
@@ -183,13 +215,17 @@
       "dependsOn": [
         "W18-2"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N79"
+      ],
       "nhanh": "feat/gd3-wp18-dia-chi",
       "buoc": "F3 FE",
-      "evidence": null,
+      "evidence": "probe -CheDo Code -WP WP-18 exit 0; pnpm gen:api 51/51 + schema.d.ts khong doi (0 path address); fe verdict KHONG_CO_FE_CONTRACT (0 Address controller, 0 admin-web address route, BFF chi /api/v1); kiem-tat-ca exit 0 (10/10, 279.6s); unit 2089/2089; check-agent-artifact -Kind decision DAT (116 dong, D-244..D-247); kiem-link PASS (948 link/1523 backtick); mermaid 213/0; hooks 49/49; done kem ly do tu SRS (ADDR-002 §10 -> WEB-001, §6.2 ABP /api/app, arch §7.1 khong co ca UI); 0 .cs/0 test/0 migration",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n79.md",
+      "batDau": "2026-11-26T03:12:14+07:00",
+      "xongLuc": "2026-11-26T03:27:20+07:00"
     },
     {
       "id": "W18-4",
@@ -204,13 +240,17 @@
       "dependsOn": [
         "W18-3"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N80"
+      ],
       "nhanh": "feat/gd3-wp18-dia-chi",
       "buoc": "F4–F5",
-      "evidence": null,
+      "evidence": "F4 QA: testplan 14/14 + 16/16 BR DAT x2; unit 2166/2166 (+77); integration 106/106 (+10); schema.sql regen + PostgreSqlSchemaTests 93->94; 11 NC do->xanh; probe 10/10 (P2 D-233 404+0501); NFR-001 p95 1.353ms/<0.01ms; 28 P3 arch closed; D-248..D-251; F5 REV PASS P1=0 x2; kiem-tat-ca 10/10 305.2s; commit 540ccd2",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n80.md",
+      "batDau": "2026-11-26T03:28:25+07:00",
+      "xongLuc": "2026-11-26T05:02:56+07:00"
     },
     {
       "id": "W18-5",
@@ -225,13 +265,17 @@
       "dependsOn": [
         "W18-4"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N81"
+      ],
       "nhanh": "feat/gd3-wp18-dia-chi",
       "buoc": "F6–G6",
-      "evidence": null,
+      "evidence": "kiem-tat-ca -DayDu exit0 20/20 708.8s; build 0err/9warn; unit 2170/2170 (+4); integration 106/106; NC-9..11/NC-6 do->xanh; testplan DAT x2; deploy docs ADDR-001/002 6 muc + rollback; D-252; push FF tich-hop/gd3",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n81.md",
+      "batDau": "2026-11-26T05:04:17+07:00",
+      "xongLuc": "2026-11-26T05:42:56+07:00"
     },
     {
       "id": "W22-0",
@@ -245,13 +289,17 @@
       "dependsOn": [
         "W18-5"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N82"
+      ],
       "nhanh": "feat/gd3-wp22-thong-bao",
       "buoc": "D-208: P2 #24, #26",
-      "evidence": null,
+      "evidence": "check-feature-doc -WP14 exit0 16/16 25/25 12-Open; docreview exit0 DOC-OK P1=0 P2=0 (vong4 dong P2 #24/#26, P3 #25 dong kem); decision exit0 D-253; probe Code WP-22 exit0; kiem-link PASS 951 link 1602 path; mermaid 213/0; hooks 49/49; commit 2bc9478",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n82.md",
+      "batDau": "2026-11-26T05:44:37+07:00",
+      "xongLuc": "2026-11-26T05:56:23+07:00"
     },
     {
       "id": "W22-1",
@@ -265,13 +313,17 @@
       "dependsOn": [
         "W22-0"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N83"
+      ],
       "nhanh": "feat/gd3-wp22-thong-bao",
       "buoc": "F0–F2b",
-      "evidence": null,
+      "evidence": "ARCH NOT-001-arch.md 686d + DOCREV vong2 DOC-OK 0P1/0P2/1P3 + check-agent-artifact docreview DAT + decision DAT D-254..D-266 + probe Code WP-22 exit0 + kiem-link PASS 956 link/1624 backtick + mermaid 213/0 + hooks 49/49 + baseline build 0err/9warn unit 2170/2170 + 0 migration + commit dong phien",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n83.md",
+      "batDau": "2026-11-26T05:57:30+07:00",
+      "xongLuc": "2026-11-26T06:23:08+07:00"
     },
     {
       "id": "W22-2",
@@ -285,13 +337,17 @@
       "dependsOn": [
         "W22-1"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N84"
+      ],
       "nhanh": "feat/gd3-wp22-thong-bao",
       "buoc": "F3 BE",
-      "evidence": null,
+      "evidence": "build 0err/9warn; unit 2251/2251 (+81); integration 106/106; kiem-tat-ca 10/10 383.6s; NC-N84-1 do->xanh; check-feature-doc DAT 16/16 25/25; docreview DAT P1=0/P2=0; decision DAT D-267; migration Added_Notification_Template_Queue 5 bang + 7 NND + seed 3 sau pg_dump 457042B; kiem-link PASS 266 tep/957 link; mermaid 213/0; hooks 49/49; commit 7f23726; D-267",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n84.md",
+      "batDau": "2026-11-26T19:41:55+07:00",
+      "xongLuc": "2026-11-26T21:38:55+07:00"
     },
     {
       "id": "W22-3",
@@ -305,13 +361,17 @@
       "dependsOn": [
         "W22-2"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N85"
+      ],
       "nhanh": "feat/gd3-wp22-thong-bao",
       "buoc": "F3 FE",
-      "evidence": null,
+      "evidence": "be 3 controller 9 op /api/v1 swagger 8 path/9 op + 401; fe 5 man; spec:snapshot 51->59 path, schema.d.ts +710 0 drift; typecheck 0; vitest 45/45 (+20); kiem-tat-ca 10/10 387.4s; NC-N85-1 do->xanh; docrev DOC-OK P1=0/P2=0; D-268; SHA bcd82e0",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n85.md",
+      "batDau": "2026-11-26T21:40:34+07:00",
+      "xongLuc": "2026-11-26T22:52:37+07:00"
     },
     {
       "id": "W22-4",
@@ -325,13 +385,17 @@
       "dependsOn": [
         "W22-3"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N86"
+      ],
       "nhanh": "feat/gd3-wp22-thong-bao",
       "buoc": "F4–F5",
-      "evidence": null,
+      "evidence": "testplan NOT-001 25/25 BR (check-agent-artifact DAT) · unit 2283/2283 · integration 110/110 · build 0 error/9 warning · kiem-tat-ca 10/10 345.2s · NC-1/4/5/8 do->xanh · docrev DOC-OK P1=P2=P3=0 · rev PASS P1=0 · D-269 · SHA 93ea079",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n86.md",
+      "batDau": "2026-11-26T22:53:46+07:00",
+      "xongLuc": "2026-11-27T00:01:10+07:00"
     },
     {
       "id": "W22-5",
@@ -345,13 +409,17 @@
       "dependsOn": [
         "W22-4"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N87"
+      ],
       "nhanh": "feat/gd3-wp22-thong-bao",
       "buoc": "F6–G6",
-      "evidence": null,
+      "evidence": "F6 ops docs/ops/NOT-001-deploy.md (7 muc + duong lui); G6 kiem-tat-ca -DayDu exit0 20/20 745.7s; build 0 error; unit 2283/2283; integration 110/110; kiem-link PASS; push FF tich-hop/gd3; commit c728a46",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n87.md",
+      "batDau": "2026-11-27T00:02:33+07:00",
+      "xongLuc": "2026-11-27T00:18:57+07:00"
     },
     {
       "id": "W26-1",
@@ -365,13 +433,17 @@
       "dependsOn": [
         "W22-5"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N88"
+      ],
       "nhanh": "feat/gd3-wp26-read-model",
       "buoc": "F0–F2b",
-      "evidence": null,
+      "evidence": "F2b DOCREV DOC-OK 0P1/0P2 (check-agent-artifact exit 0); probe WP-26 XANH; kiem-link PASS 962/1683; kiem-tat-ca 10/10 326.7s; D-270..D-274; push b1fa9ce",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n88.md",
+      "batDau": "2026-11-27T00:21:38+07:00",
+      "xongLuc": "2026-11-27T00:57:41+07:00"
     },
     {
       "id": "W26-2",
@@ -385,13 +457,17 @@
       "dependsOn": [
         "W26-1"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N89"
+      ],
       "nhanh": "feat/gd3-wp26-read-model",
       "buoc": "F3 BE",
-      "evidence": null,
+      "evidence": "F3 BE: build 0 error/9 warning; unit 2342/2342 (+59); integration 122/122; kiem-tat-ca 10/10 342.5s; check-feature-doc DAT 16/16 17/17; NC-N89-1/2 do->xanh; migration Wp26_VanHanh_BaoCao applied sau pg_dump 497829B; D-275; push 7b82b53",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n89.md",
+      "batDau": "2026-11-27T00:59:02+07:00",
+      "xongLuc": "2026-11-27T02:10:54+07:00"
     },
     {
       "id": "W26-3",
@@ -405,13 +481,17 @@
       "dependsOn": [
         "W26-2"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N90"
+      ],
       "nhanh": "feat/gd3-wp26-read-model",
       "buoc": "F3 FE",
-      "evidence": null,
+      "evidence": "probe -CheDo Code -WP WP-26 exit 0; kiem-tat-ca 10/10 DAT 373.4s (build 0 error/9 warn, unit 2342/2342, integration 122/122, FE typecheck 0 loi, Vitest 45/45, gen:api khong doi schema.d.ts, DB 25/25, test cong 60/60); D-276 (WP khong co phan FE: SRS §10 gan UI cho WEB-*); 0 .cs, 0 migration",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n90.md",
+      "batDau": "2026-11-27T02:12:24+07:00",
+      "xongLuc": "2026-11-27T02:42:35+07:00"
     },
     {
       "id": "W26-4",
@@ -425,13 +505,17 @@
       "dependsOn": [
         "W26-3"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N91"
+      ],
       "nhanh": "feat/gd3-wp26-read-model",
       "buoc": "F4–F5",
-      "evidence": null,
+      "evidence": "F4 G4 DAT (testplan 14/15 BR, +34 unit 2342->2376, +17 int 122->139, NC 4/4 do->xanh); F5 G5 DAT (PASS, P1=0) sau va P1 cong 0011 duong ghi; kiem-tat-ca 10/10 564.6s; khong D-xx moi; HEAD 57cf660",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n91.md",
+      "batDau": "2026-11-27T02:44:15+07:00",
+      "xongLuc": "2026-11-27T04:03:48+07:00"
     },
     {
       "id": "W26-5",
@@ -445,13 +529,17 @@
       "dependsOn": [
         "W26-4"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N92"
+      ],
       "nhanh": "feat/gd3-wp26-read-model",
       "buoc": "F6–G6",
-      "evidence": null,
+      "evidence": "G6 kiem-tat-ca.ps1 -DayDu exit 0 20/20 buoc 1448s; ops doc docs/ops/REP-001-deploy.md 236 dong co duong lui; link PASS; G4 DAT G5 PASS P1=0; push ff tich-hop/gd3",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n92.md",
+      "batDau": "2026-11-27T04:04:50+07:00",
+      "xongLuc": "2026-11-27T04:38:20+07:00"
     },
     {
       "id": "W24-1",
@@ -465,13 +553,17 @@
       "dependsOn": [
         "W26-5"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N93"
+      ],
       "nhanh": "feat/gd3-wp24-dieu-kien-km",
       "buoc": "F0–F2b",
-      "evidence": null,
+      "evidence": "F0-F2b: arch PRO-002-arch.md v0.3 DOCREV DOC-OK vong 3 P1=0/P2=0 (check-agent-artifact DAT) · kiem-link PASS 969 link/1719 backtick · mermaid 214/0 · build 0 error/9 warning · unit 2376/2376 · probe-cong-tai-lieu Code WP-24 exit 0 · D-277..D-282 · nhanh feat/gd3-wp24-dieu-kien-km",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n93.md",
+      "batDau": "2026-11-27T04:40:19+07:00",
+      "xongLuc": "2026-11-27T05:13:28+07:00"
     },
     {
       "id": "W24-2",
@@ -485,13 +577,17 @@
       "dependsOn": [
         "W24-1"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N94"
+      ],
       "nhanh": "feat/gd3-wp24-dieu-kien-km",
       "buoc": "F3 BE",
-      "evidence": null,
+      "evidence": "G3 kiem-tat-ca exit0 10/10 1244.5s; build 0e/9w; unit 2419/2419 (+43); integration 139/139; DB 25/25; migration 20261126224627 applied (pg_dump 523700B); D-283 D-284; SHA 0ebc110",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n94.md",
+      "batDau": "2026-11-27T05:14:44+07:00",
+      "xongLuc": "2026-11-27T06:56:22+07:00"
     },
     {
       "id": "W24-3",
@@ -505,13 +601,17 @@
       "dependsOn": [
         "W24-2"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N95"
+      ],
       "nhanh": "feat/gd3-wp24-dieu-kien-km",
       "buoc": "F3 FE",
-      "evidence": null,
+      "evidence": "G3 kiem-tat-ca 10/10 366.5s (build 0err/9warn, unit 2419/2419, integration 139/139, FE typecheck 0, Vitest 60/60 +15, gen:api drift 0); FE 3 man + schema 59->75 additive; NC-N95-1 do->xanh; docrev DOC-OK P1=0/P2=0; D-285..D-290; SHA bc7670d 66deae3 26a3a11",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n95.md",
+      "batDau": "2026-11-27T06:57:28+07:00",
+      "xongLuc": "2026-11-27T08:22:54+07:00"
     },
     {
       "id": "W24-4",
@@ -520,18 +620,23 @@
       "ma": [
         "PRO-002"
       ],
-      "noiDung": "F4 QA (mọi BR- có test + negative control đỏ→xanh) → F5 REV (`VERDICT: PASS`, P1 = 0)",
-      "vai": "qa · rev",
+      "noiDung": "F4 QA (mọi BR- có test + negative control đỏ→xanh) → F5 REV (`VERDICT: PASS`, P1 = 0); REV vòng 1 CHANGES P1=1 ⇒ vá (be) → test (qa) → REV vòng 2 (`D-291`)",
+      "vai": "be · qa · rev",
       "dependsOn": [
         "W24-3"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N96",
+        "N97"
+      ],
       "nhanh": "feat/gd3-wp24-dieu-kien-km",
       "buoc": "F4–F5",
-      "evidence": null,
+      "evidence": "F5 REV vong 2 PASS P1=0 (P2=1 owner PRO-001 map 01xx, P3=5); F4 testplan DAT 20/0; +29 unit 2432->2461; integration 156/156; 7 NC do->xanh; probe 401x3 + 200 rule-catalog 4 ten + 200 approve + 400 0001 + 409 0006 (403 CHUA DO); kiem-tat-ca 10/10 346.0s; D-291 D-292; SHA 48d9732 3d52d51 e602e92 48eda1d",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n97.md",
+      "batDau": "2026-11-27T09:08:03+07:00",
+      "xongLuc": "2026-11-27T11:00:22+07:00"
     },
     {
       "id": "W24-5",
@@ -540,18 +645,22 @@
       "ma": [
         "PRO-002"
       ],
-      "noiDung": "F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu` ⇒ đẩy fast-forward vào `tich-hop/gd3`; `07` §13",
-      "vai": "ops · ORCH",
+      "noiDung": "F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu` ⇒ đẩy fast-forward vào `tich-hop/gd3`; `07` §13. D-293: G6 đỏ lần 1 (GET /DatHang 500 — Web thiếu PromotionsApplicationModule) ⇒ be vá wiring + qa test cấu trúc + ba 1 dòng ARCH rồi chạy lại G6",
+      "vai": "ops · ORCH · be · qa · ba",
       "dependsOn": [
         "W24-4"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N98"
+      ],
       "nhanh": "feat/gd3-wp24-dieu-kien-km",
       "buoc": "F6–G6",
-      "evidence": null,
+      "evidence": "G6 kiem-tat-ca -DayDu exit 0 (20/20, ~840.6s): unit 2477/2477, integration 156/156, E2E 167/167, Playwright 8/8, DB 25/25, test cong 60/60; build 0 error/9 warning; D-293/D-294; deploy doc docs/ops/PRO-002-deploy.md co duong lui; push FF tich-hop/gd3 84157a1..6645b19",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n98.md",
+      "batDau": "2026-11-27T19:10:27+07:00",
+      "xongLuc": "2026-11-27T20:54:49+07:00"
     },
     {
       "id": "W25-0",
@@ -565,13 +674,17 @@
       "dependsOn": [
         "W24-5"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N99"
+      ],
       "nhanh": "feat/gd3-wp25-voucher",
       "buoc": "D-169: P2 #20",
-      "evidence": null,
+      "evidence": "DOCREV DOC-OK vong 5 (0 P1, P2 #29, P3 #30); probe -CheDo Code -WP WP-25 XANH exit 0; check-agent-artifact docreview DAT; check-feature-doc -WP14 exit 0; kiem-link PASS (990 link/1797 backtick); P2 #20 dong; D-295 + D-296; handover docs/nhanh/handover-n99.md",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n99.md",
+      "batDau": "2026-11-27T20:55:45+07:00",
+      "xongLuc": "2026-11-27T21:22:21+07:00"
     },
     {
       "id": "W25-1",
@@ -585,13 +698,17 @@
       "dependsOn": [
         "W25-0"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N100"
+      ],
       "nhanh": "feat/gd3-wp25-voucher",
       "buoc": "F0–F2b",
-      "evidence": null,
+      "evidence": "F0-F2b: arch PRO-001-arch.md v0.3 DOCREV DOC-OK vong 2 P1=0/P2=0 (check-agent-artifact DAT) · D-297..D-302 · kiem-link PASS 299 tep/996 link · mermaid 214/0 · build 0 err/9 warn · unit 2477/2477 · hooks 49/49 · probe Code WP-25 exit 0 · bien ban §4 G2 · nhanh feat/gd3-wp25-voucher",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n100.md",
+      "batDau": "2026-11-27T21:23:26+07:00",
+      "xongLuc": "2026-11-27T21:57:55+07:00"
     },
     {
       "id": "W25-2",
@@ -605,13 +722,17 @@
       "dependsOn": [
         "W25-1"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N101"
+      ],
       "nhanh": "feat/gd3-wp25-voucher",
       "buoc": "F3 BE",
-      "evidence": null,
+      "evidence": "build 0 err/9 warn (0 new); unit 2593/2593 (+116); kiem-tat-ca exit 0 10/10; docrev DOC-OK P1=0 rounds 3-4; D-303..D-306; migration Add_Voucher_Status_Check EF-generated NOT applied (pg_dump 576910B, auto-mode denied - human applies); SHA 6f9766d",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n101.md",
+      "batDau": "2026-11-27T21:59:09+07:00",
+      "xongLuc": "2026-11-28T00:03:28+07:00"
     },
     {
       "id": "W25-3",
@@ -625,13 +746,17 @@
       "dependsOn": [
         "W25-2"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N102"
+      ],
       "nhanh": "feat/gd3-wp25-voucher",
       "buoc": "F3 FE",
-      "evidence": null,
+      "evidence": "F3 FE: D-307 KHONG_CO_FE_DONE_LY_DO 0 dong code man (SRS §10:743 -> WEB-001; DoD hang); D-308 fe spec:snapshot 75->82 path (+7 /api/v1/voucher), schema.d.ts +417/0, semantic removed=0 changed=0, gen:api drift 0; kiem-tat-ca 10/10 430.8s: build 0err/9warn, unit 2593/2593, integration 156/156, FE typecheck+vitest 60/60, DB 25/25, test cong 60/60; FE build EPERM K-05 + lint no-script N70 (env debt); check-agent-artifact decision DAT; SHA 24e408a 11613ad",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n102.md",
+      "batDau": "2026-11-28T00:04:52+07:00",
+      "xongLuc": "2026-11-28T00:29:42+07:00"
     },
     {
       "id": "W25-4",
@@ -645,13 +770,17 @@
       "dependsOn": [
         "W25-3"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N103"
+      ],
       "nhanh": "feat/gd3-wp25-voucher",
       "buoc": "F4–F5",
-      "evidence": null,
+      "evidence": "F4 QA+REV: testplan DAT 26/26 BR; NC-1/2/3b do->xanh; probe 6/6 (401x3,200,403,200); unit 2619/2619 (+26); integration 162/162 (+6); build 0 err/9 warn; kiem-tat-ca 10/10 297.1s; REV PASS P1=0 (vong 2); D-309 D-310 D-311; HEAD e18d341",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n103.md",
+      "batDau": "2026-11-28T00:31:16+07:00",
+      "xongLuc": "2026-11-28T01:56:02+07:00"
     },
     {
       "id": "W25-5",
@@ -665,13 +794,17 @@
       "dependsOn": [
         "W25-4"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N104"
+      ],
       "nhanh": "feat/gd3-wp25-voucher",
       "buoc": "F6–G6",
-      "evidence": null,
+      "evidence": "G6 kiem-tat-ca -DayDu exit 0 20/20 723.3s; docs/ops/PRO-001-deploy.md 326 dong co duong lui; 07 §13 1 dong; FF tich-hop/gd3; REV vong2 PASS P1=0",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n104.md",
+      "batDau": "2026-11-28T01:57:36+07:00",
+      "xongLuc": "2026-11-28T02:40:44+07:00"
     },
     {
       "id": "W23-0",
@@ -685,13 +818,17 @@
       "dependsOn": [
         "W25-5"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N105"
+      ],
       "nhanh": "feat/gd3-wp23-kenh-gui",
       "buoc": "D-208: P2 #1 + P3",
-      "evidence": null,
+      "evidence": "D-208(7) da dat: BA sua 3 dong (:76->:84; su-giam) | docrev vong4 DOC-OK 0 P1 1 P2(moi) | check-feature-doc WP14 exit0 16/16 24/24 | check-agent-artifact docreview+decision exit0 | probe -CheDo Code -WP WP-23 XANH | kiem-link PASS | mermaid 214/0 | hooks 49/49 | D-312 TAM_CHOT + bien-ban Ket luan DEC=Tam duyet | commit docs(nhanh) dong phien (SHA=git log -1)",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n105.md",
+      "batDau": "2026-11-28T02:42:50+07:00",
+      "xongLuc": "2026-11-28T02:55:36+07:00"
     },
     {
       "id": "W23-1",
@@ -705,13 +842,17 @@
       "dependsOn": [
         "W23-0"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N106"
+      ],
       "nhanh": "feat/gd3-wp23-kenh-gui",
       "buoc": "F0–F2b",
-      "evidence": null,
+      "evidence": "F0-F2b: NOT-002-arch.md 702 dong DOC-OK 0 P1/0 P2/0 P3 (check-agent-artifact docreview DAT) + decision DAT 117 dong + probe Code WP-23 XANH + kiem-link PASS 310/1017/1889 + mermaid 214/0 + hooks 49/49 + D-313/314/315 + commit git log -1",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n106.md",
+      "batDau": "2026-11-28T02:56:26+07:00",
+      "xongLuc": "2026-11-28T03:24:49+07:00"
     },
     {
       "id": "W23-2",
@@ -725,13 +866,17 @@
       "dependsOn": [
         "W23-1"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N107"
+      ],
       "nhanh": "feat/gd3-wp23-kenh-gui",
       "buoc": "F3 BE",
-      "evidence": null,
+      "evidence": "build 0e/9w; unit 2649/2649 (+30); kiem-tat-ca 10/10 exit 0 (346.9s); NC-1 do->xanh; docreview DOC-OK 0/0; link PASS; 0 migration/0 table/0 endpoint; commits 99434d7,6cd8128",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n107.md",
+      "batDau": "2026-11-28T03:26:21+07:00",
+      "xongLuc": "2026-11-28T04:17:27+07:00"
     },
     {
       "id": "W23-3",
@@ -745,13 +890,17 @@
       "dependsOn": [
         "W23-2"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N108"
+      ],
       "nhanh": "feat/gd3-wp23-kenh-gui",
       "buoc": "F3 FE",
-      "evidence": null,
+      "evidence": "F3 FE NOT-002: WP-23 khong co phan FE - SRS 6.2:568 0 endpoint, 11:786 0 migration/0 bang/0 endpoint, ARCH 12:542-547 '0 thay doi apps/admin-web, 0 diff schema.d.ts'; D-316 (TAM CHOT DEC) done-kem-ly-do, 0 dong code FE; probe Code WP-23 exit 0; kiem-tat-ca exit 0 10/10 294.3s (build 0e/9w, unit 2649/2649, integration 162/162, FE Vitest 60/60, gen:api drift 0, DB 25/25, test cong 60/60); check-agent-artifact decision DAT; handover docs/nhanh/handover-n108.md",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n108.md",
+      "batDau": "2026-11-28T04:18:19+07:00",
+      "xongLuc": "2026-11-28T04:28:59+07:00"
     },
     {
       "id": "W23-4",
@@ -765,13 +914,17 @@
       "dependsOn": [
         "W23-3"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N109"
+      ],
       "nhanh": "feat/gd3-wp23-kenh-gui",
       "buoc": "F4–F5",
-      "evidence": null,
+      "evidence": "build 0e/9w; unit 2650/2650 (+1); -DayDu exit 0 20/20 888.2s; G4 DAT 24/24 BR; G5 DAT PASS P1=0; NC 6/6 do->xanh; 0 migration/0 FE; D-317; kiem-link PASS",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n109.md",
+      "batDau": "2026-11-28T04:29:54+07:00",
+      "xongLuc": "2026-11-28T05:12:31+07:00"
     },
     {
       "id": "W23-5",
@@ -785,13 +938,66 @@
       "dependsOn": [
         "W23-4"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N110"
+      ],
       "nhanh": "feat/gd3-wp23-kenh-gui",
       "buoc": "F6–G6",
-      "evidence": null,
+      "evidence": "F6 OPS: docs/ops/NOT-002-deploy.md (172 dong, duong lui 8 SHA that); G6 -DayDu exit 0 - 20/20 - 882.5s; baseline N110 build 0err/9warn, unit 2650/2650, link PASS, hooks 49/49; 0 migration/0 pg_dump/0 .cs; push FF tich-hop/gd3 sau commit",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n110.md",
+      "batDau": "2026-11-28T05:13:36+07:00",
+      "xongLuc": "2026-11-28T05:37:15+07:00"
+    },
+    {
+      "id": "U-17",
+      "dot": "WP-17",
+      "loai": "thao-luan",
+      "ma": [
+        "PRC-001",
+        "REP-003"
+      ],
+      "noiDung": "**Phiên uỷ quyền WP-17** (chủ dự án ngồi cùng ~30–60 phút): decider soạn câu hỏi + tiêu chí duyệt thay **G1** (sửa `rep-003` §0/Q11, `prc-001`, `inv-001`) và **G2** (ARCH giá vốn); người trả lời ⇒ `D-xx` ĐÃ CHỐT (người) mở rộng M2 cho WP-17 có điều kiện ⇒ `phien.ps1 uyquyen` `W17-0n`, `W17-1n`",
+      "vai": "ORCH · decider · chủ dự án ngồi cùng",
+      "dependsOn": [
+        "W23-5"
+      ],
+      "status": "xong",
+      "phien": [
+        "N111"
+      ],
+      "nhanh": "feat/gd3-wp17-gia-von",
+      "buoc": "phiên uỷ quyền WP-17",
+      "evidence": "D-318: 9 cau C1-C9 DA CHOT (nguoi, U-17); D-177/181/186/195 -> DA CHOT (noi dung khong doi); ho so 2.1 +1 dong ngoai le; W17-1n (G2) -> decider; W17-0n nguoi ky REP-003 tai W17-0; check-decision DAT, kiem-link PASS, PH check OK",
+      "ghiChu": null,
+      "handover": null,
+      "batDau": "2026-11-28T07:20:11+07:00",
+      "xongLuc": "2026-11-28T07:37:15+07:00"
+    },
+    {
+      "id": "W17-q",
+      "dot": "WP-17",
+      "loai": "code",
+      "ma": [
+        "PRC-001"
+      ],
+      "noiDung": "Nợ `D-217` ④ (QA): `tools/probe-cong-tai-lieu.ps1` đọc biên bản người GĐ1 (`docs/bien-ban-duyet-gd1-*.md`, `Hình thức: DUYỆT` + cột `Mã`) làm nguồn ĐẠT cho `Code` và `MergeMain` + ca `-TuKiem` mới + ca ngược (mã không có trong biên bản nào ⇒ ĐỎ) + `Y9`; **cùng commit xoá** `docs/bien-ban-tam-duyet-gd3-guong-q5-2026-11-25` (đã xoá ở `ba36bee`)",
+      "vai": "qa",
+      "dependsOn": [
+        "U-17"
+      ],
+      "status": "xong",
+      "phien": [
+        "N112"
+      ],
+      "nhanh": "feat/gd3-wp17-gia-von",
+      "buoc": "F4 QA — nợ D-217 ④",
+      "evidence": "probe -TuKiem 15/15 exit 0; Code WP-17 1->0; MergeMain WP-17 1->0; WP-16 0/0; Code WP-18/20/21 0; MergeMain WP-20/21 1 (cong chat); test-cong-kiem 54/54 (full 60/60); kiem-tat-ca 10/10 368.3s; NC-N112-1 exit 1->0; kiem-link PASS 318 tep/1029 link/1936 backtick; D-217 (4) trong D-318 (8); ba36bee",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n112.md",
+      "batDau": "2026-11-28T07:42:13+07:00",
+      "xongLuc": "2026-11-28T08:14:48+07:00"
     },
     {
       "id": "W17-0",
@@ -805,15 +1011,19 @@
       "noiDung": "Cổng tài liệu `D-186` ⑥: BA sửa `prc-001` §15.1/§20.4 + `inv-001` §0 + `rep-003` §0/Q11 **cùng nhánh** → DOCREV kiểm nhanh (REP-003 đỏ cứng ⇒ không tạm duyệt)",
       "vai": "ba · docrev",
       "dependsOn": [
-        "W23-5"
+        "W17-q"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N113"
+      ],
       "nhanh": "feat/gd3-wp17-gia-von",
       "buoc": "D-186 ⑥",
-      "evidence": null,
+      "evidence": "DOCREV PRC-001/INV-001 DOC-OK 0 P1/0 P2 + check-agent-artifact exit 0; probe Code WP-17 XANH; kiem-tat-ca 10/10 314s; kiem-link PASS 322/1039/1953; mermaid 214/0; hooks 49/49; D-319; bien-ban-tam-duyet-gd3-wp17-2026-11-28",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n113.md",
+      "batDau": "2026-11-28T08:16:15+07:00",
+      "xongLuc": "2026-11-28T08:50:00+07:00"
     },
     {
       "id": "W17-0n",
@@ -825,13 +1035,14 @@
       "dependsOn": [
         "W17-0"
       ],
-      "status": "chua",
+      "status": "xong",
       "phien": [],
       "nhanh": "feat/gd3-wp17-gia-von",
       "buoc": "G1 người",
-      "evidence": null,
+      "evidence": "docs/bien-ban-duyet-gd3-wp17-2026-11-28.md: REP-003 Da duyet (D-318 C3, doi chieu W17-0 N113 khop)",
       "ghiChu": null,
-      "handover": null
+      "handover": null,
+      "xongLuc": "2026-11-28T10:51:25+07:00"
     },
     {
       "id": "W17-1",
@@ -845,31 +1056,39 @@
       "dependsOn": [
         "W17-0n"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N114"
+      ],
       "nhanh": "feat/gd3-wp17-gia-von",
       "buoc": "F0–F2b",
-      "evidence": null,
+      "evidence": "ARCH PRC-001-arch.md 557 dong; DOCREV DOC-OK P1=0 P2=0 vong 3 (check-agent-artifact exit 0); kiem-link PASS; probe Code WP-17 XANH; 0 .cs; SHA f2534b4",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n114.md",
+      "batDau": "2026-11-28T10:57:38+07:00",
+      "xongLuc": "2026-11-28T11:29:30+07:00"
     },
     {
       "id": "W17-1n",
       "dot": "WP-17",
-      "loai": "nguoi",
+      "loai": "duyet-dec",
       "ma": [],
       "noiDung": "**Người duyệt G2** thiết kế ARCH giá vốn (danh sách đỏ §4.3 — decider không tạm duyệt)",
-      "vai": "người",
+      "vai": "ORCH · decider (uỷ quyền D-318)",
       "dependsOn": [
         "W17-1"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N115"
+      ],
       "nhanh": "feat/gd3-wp17-gia-von",
       "buoc": "G2 người",
-      "evidence": null,
+      "evidence": "decider TAM DUYET G2 (D-320): C4 7/7 DAT, C5 7/8 ((vi) -> dieu kien cung W17-4); bien-ban G2 dong PRC-001 (ARCH); check-agent-artifact decision exit 0, docreview exit 0 DOC-OK P1=0/P2=0; probe Code WP-17 XANH; kiem-link PASS 1046 link/1988 backtick; kiem-tat-ca 10/10 377.2s (unit 2650/2650); 0 .cs/0 migration; SHA 8b2d300",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n115.md",
+      "batDau": "2026-11-28T11:31:01+07:00",
+      "xongLuc": "2026-11-28T11:46:28+07:00"
     },
     {
       "id": "W17-2",
@@ -883,13 +1102,17 @@
       "dependsOn": [
         "W17-1n"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N116"
+      ],
       "nhanh": "feat/gd3-wp17-gia-von",
       "buoc": "F3 BE",
-      "evidence": null,
+      "evidence": "kiem-tat-ca exit 0 10/10 352.9s (build 0E/9W, unit 2650/2650, integ 162/162, DB 25/25, gate 60/60, drift 0); probe Code WP-17 XANH; docreview DOC-OK P1=0/P2=0; migration 20261128052137_Added_Pricing_CostEngine applied after pg_dump 634674B; D-321/322/323/324; SHA 54ab64b",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n116.md",
+      "batDau": "2026-11-28T11:47:49+07:00",
+      "xongLuc": "2026-11-28T13:25:00+07:00"
     },
     {
       "id": "W17-3",
@@ -903,13 +1126,17 @@
       "dependsOn": [
         "W17-2"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N117"
+      ],
       "nhanh": "feat/gd3-wp17-gia-von",
       "buoc": "F3 FE",
-      "evidence": null,
+      "evidence": "fe N117: kiem-tat-ca 10/10 354.8s (build 0E/9W, unit 2650/2650, integration 162/162, FE Vitest 60/60, genapi drift 0, DB 25/25, test cong 60/60); kiem-openapi-drift lan 2 exit0 drift0; probe Code WP-17 XANH; KHONG co man FE (ARCH §1.1 / SRS §10 WEB-001); khong D-xx; ae200fd",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n117.md",
+      "batDau": "2026-11-28T13:26:26+07:00",
+      "xongLuc": "2026-11-28T13:51:04+07:00"
     },
     {
       "id": "W17-4",
@@ -923,13 +1150,17 @@
       "dependsOn": [
         "W17-3"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N118"
+      ],
       "nhanh": "feat/gd3-wp17-gia-von",
       "buoc": "F4–F5",
-      "evidence": null,
+      "evidence": "F4 QA+G4 DAT testplan BR 14/14 unit 2691/2691 integration 171/171; F5 REV vong2 PASS P1=0; NC 6/6 DAT; kiem-tat-ca 10/10 340.3s; D-325 D-326; commits f2e3337 84d4aa9 ac4af17 e56dee2; kiem-link PASS",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n118.md",
+      "batDau": "2026-11-28T13:52:26+07:00",
+      "xongLuc": "2026-11-28T15:12:26+07:00"
     },
     {
       "id": "W17-5",
@@ -943,13 +1174,17 @@
       "dependsOn": [
         "W17-4"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N119"
+      ],
       "nhanh": "feat/gd3-wp17-gia-von",
       "buoc": "F6–G6",
-      "evidence": null,
+      "evidence": "G6 kiem-tat-ca -DayDu exit 0 20/20 840.9s; G6 buoc 6 cong tai lieu XANH; ops PRC-001-deploy.md 194 dong co duong lui; 07 13 mot dong; FF tich-hop/gd3",
       "ghiChu": null,
-      "handover": null
+      "handover": "docs/nhanh/handover-n119.md",
+      "batDau": "2026-11-28T15:13:55+07:00",
+      "xongLuc": "2026-11-28T15:36:58+07:00"
     }
   ]
 }

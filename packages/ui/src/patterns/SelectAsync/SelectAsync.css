@@ -1,0 +1,66 @@
+/* SelectAsync — Combobox + request lifecycle + retry row (06 BR-16). Tokens only. */
+
+.ui-select-async {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  font-family: var(--font);
+}
+
+.ui-select-async__option {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.ui-select-async__option-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-select-async__option-desc {
+  overflow: hidden;
+  font-size: var(--font-size-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted-strong);
+}
+
+.ui-select-async__error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  font-size: var(--font-size-xs);
+  line-height: var(--leading-tight);
+  color: var(--danger-on-soft);
+}
+
+.ui-select-async__error-text {
+  min-width: 0;
+}
+
+.ui-select-async__retry {
+  flex: none;
+  height: var(--control-h);
+  padding: 0 var(--space-2);
+  font-family: var(--font);
+  font-size: var(--font-size-xs);
+  color: var(--link-text);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.ui-select-async__retry:hover {
+  background: var(--surface-alt);
+}
+
+.ui-select-async__retry:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 1px;
+}

@@ -26,6 +26,12 @@
     📌 Nua **nang** cua drift (controller → `openapi.v1.json`, can Host dang chay) o `tools/kiem-openapi-drift.ps1`
     + job CI `openapi-drift`; dat o day se bien cong 40s thanh 3 phut moi lan chay.
 
+    🆕 **`U45-4` (`WP-45`, `D-361`/`D-414`) — CONG NGAN SACH BUNDLE + HIEU NANG:**
+      • **mac dinh:** `tools/kiem-ngan-sach-bundle.ps1` — `< 200 KB gzip/trang danh sach` (baseline dong bang
+        co `D-xx`; Linux fail-closed, Windows in `BO QUA DO` + exit 0 vi `D-335`);
+      • **`-DayDu` va CHI Linux:** `tools/kiem-hieu-nang-datatable.ps1` — `BR-08` **median <= 16,7 ms VA max <= 25 ms**,
+        moi story **3 luot doc lap**, story DAT khi **>= 2/3 luot dat** (`D-414`/`D-415`; p95 chi de theo doi, khong chan).
+
     ══════════════════════════════════════════════════════════════════════════════════════════════════
     🔒 **HAI QUY TAC DO CHINH SCRIPT NAY THI HANH (khong phai loi khuyen):**
 
@@ -275,15 +281,27 @@ Buoc 'Tai lieu: kiem khoi mermaid' {
 # ── BUOC 4a: CONG TAI LIEU — WP dang code phai co tai lieu DAT (`D-211`, `D-212` (ii)) ──────
 Buoc 'Cong tai lieu: WP dang code co duyet khong' {
     # 🚨 VI SAO CO BUOC NAY (`D-209` ⑥, `D-211` ①): "ma nao *chua* ma co WP dang code ⇒ DO" la mot
-    #    **DoD** cua `D-209` nhung chua co cong may. 📌 Chi chay che do `Code` — `MergeMain` (doi chu ky
-    #    **NGUOI**) nam o `.github/workflows/cong-tai-lieu.yml` tren `pull_request` base `main`
-    #    (`D-212` (ii)); nhet `MergeMain` vao day se chan ca `push`/`schedule` va lam cong cuc bo DO
-    #    cho moi WP co ma (dung y cho CI, sai cho vong lap phat trien).
+    #    **DoD** cua `D-209` nhung chua co cong may. 📌 Chay che do `Auto` (`D-422` ②):
+    #      · PR GOP `tich-hop/*` → `main` (CI: `GITHUB_BASE_REF`/`GITHUB_HEAD_REF`; local: ten nhanh git)
+    #        ⇒ probe chon `PrGop`: lan luot chay `MergeMain` cho MOI WP co hang `status=xong` trong
+    #        `agents/state/phien-*.json`; mot WP do ⇒ do, danh sach rong ⇒ do (fail-closed).
+    #      · Moi nhanh khac (push `main`, `schedule`, nhanh feat) ⇒ giu NGUYEN hanh vi `Code` cu.
+    #    🔒 Khong nhet `MergeMain` vo dieu kien vao day: no doi chu ky **NGUOI** va se lam cong cuc bo
+    #    DO cho moi WP co ma tren nhanh khong tich hop. `D-422` ② dat no sau `Auto` de chi kich hoat
+    #    dung ngu canh PR gop.
     $c = ChayLenh 'pwsh' @('-NoProfile', '-File', (Join-Path $PSScriptRoot 'probe-cong-tai-lieu.ps1'),
-        '-CheDo', 'Code') 'cong-tai-lieu.log'
+        '-CheDo', 'Auto') 'cong-tai-lieu.log'
 
     # 📌 In **ly do** (WP nao, ma nao, ket qua) — khong chi mot dong "XANH" suong.
-    Get-Content $c.Log | Select-Object -Last 4 | ForEach-Object { "   $_" }
+    # `D-422` ②: che do `PrGop` chen ~20 dong `WP-<n>: DAT` truoc `TONG`/`KET QUA` ⇒ `Last 4` khong con
+    # thay dong `Che do thuc`; in rieng dong do (KHONG che `KET QUA` nam trong 4 dong cuoi).
+    $dongLog = @(Get-Content $c.Log)
+    $cuoiLog = @($dongLog | Select-Object -Last 4)
+    $cheDoThuc = @($dongLog | Where-Object { $_ -match 'Che do thuc\s*=' })
+    if ($cheDoThuc.Count -gt 0 -and -not ($cuoiLog -match 'Che do thuc\s*=')) {
+        Write-Output ("   {0}" -f $cheDoThuc[0])
+    }
+    $cuoiLog | ForEach-Object { "   $_" }
 
     # 🔒 `exit 2` = KHONG XAC DINH DUOC (khong suy duoc WP / khong anh xa duoc ma) ⇒ **DO** (fail-closed).
     #    📌 Khong duoc coi ma 2 la "khong ap dung": do la che do ma `D-212` (i) cam coi la xanh.
@@ -326,6 +344,135 @@ Buoc 'FE: typecheck + unit test (Vitest)' {
     }
     finally {
         Pop-Location
+    }
+}
+
+# ── BUOC 4b-2: FE — LINT (`D-327`, `U41-2`) ─────────────────────────────────────────────────
+Buoc 'FE: lint (pnpm lint)' {
+    # 🔑 **VI SAO CO BUOC NAY (`D-327`, `U41-2` — chuoi `ui-1`):** tu `U41-2`, repo co **mot** cong lint
+    # goc: `pnpm lint` = `pnpm -r --if-present lint`, phu **ca** `apps/admin-web` (`eslint .`) lan
+    # `packages/ui` (`eslint src --max-warnings=0`). 📌 Truoc do typecheck **khong** bat duoc rule
+    # `jsx-a11y` / `react-hooks` / thu tu import ⇒ mot rule moi co the **bi tat** ma cong van xanh.
+    # 🔒 Chay o **GOC repo** (khong phai trong `apps/admin-web`) de `-r` quet **moi** goi workspace.
+    Push-Location $goc
+    try {
+        $l = ChayLenh 'pnpm' @('run', 'lint') 'fe-lint.log'
+    }
+    finally {
+        Pop-Location
+    }
+
+    # 📌 In **dong tong ket** (error/warning) neu bat duoc — de nguoi doc thay con so THAT, khong "OK" suong.
+    $tong = Select-String -Path $l.Log -Pattern '\d+ problems? \(' | Select-Object -First 1
+    if ($tong) { Write-Output ("   {0}" -f $tong.Line.Trim()) }
+
+    if ($l.Ma -ne 0) {
+        Select-String -Path $l.Log -Pattern 'error|warning|problem' | Select-Object -First 12 |
+            ForEach-Object { "   $($_.Line.Trim())" }
+        throw "LINT FE DO (exit $($l.Ma)) — xem $($l.Log)"
+    }
+}
+
+# ── BUOC 4b-3: FE — TUONG PHAN TOKEN (`WP-42`, `D-344`; chuoi `ui-1`) ─────────────────────
+Buoc 'FE: tuong phan token (check-contrast)' {
+    # 🔑 **VI SAO CO BUOC NAY (`WP-42`, `D-344` — chuoi `ui-1`):** token la hop dong cua CA HAI theme.
+    #    Mot cap mau trat AA (chu < 4.5:1) la loi nguoi dung NHIN THAY, nhung axe tren route sang **khong**
+    #    bat duoc theme toi (app luon phat `data-theme="light"`, `DARK_THEME_ENABLED=false` — BR-17).
+    #    ⇒ `check-contrast.mjs` tinh WCAG cho **28 cap toi** thang tu `tokens.css`/`theme.css`.
+    #    📌 DoD `U2` cua `.claude/skills/ui-pipeline/SKILL.md` §2 liet ke phep kiem nay canh lint/typecheck.
+    # 🔒 `exit 0` khi theme toi dat **28/28 cap AA**.
+    # ⚠️ **5 WARN cua theme SANG (E1-E5) la NO DA BIET `D-344` Q1 — KHONG lam do cong, va script van `exit 0`.**
+    #    📌 Dung "sua" bang cach doi WARN thanh loi: no lam do moi lan chay ma khong them thong tin gi (noi
+    #    dung no da ghi o testplan/a11y). Cho `ds` tra het no o hang sau (`U44-n`).
+    # 🔒 `node` khong co tren PATH ⇒ `ChayLenh` tra ma loi va `throw` ngay (fail-closed) — KHONG bo qua.
+    Push-Location $goc
+    try {
+        $c = ChayLenh 'node' @('packages/ui/scripts/check-contrast.mjs') 'fe-contrast.log'
+    }
+    finally {
+        Pop-Location
+    }
+
+    # 📌 In dong tong ket (`AA: 28/28`) + cac WARN cua theme sang — de nguoi doc thay con so THAT, khong "OK" suong.
+    Get-Content $c.Log | Select-String -Pattern 'WARN|AA: \d+/\d+' | ForEach-Object { "   $($_.Line.Trim())" }
+
+    if ($c.Ma -ne 0) {
+        Get-Content $c.Log | Select-String -Pattern 'FAIL|Error|thieu' | Select-Object -First 12 |
+            ForEach-Object { "   $($_.Line.Trim())" }
+        throw "TUONG PHAN TOKEN DO (exit $($c.Ma)) — xem $($c.Log)"
+    }
+}
+
+# ── BUOC 4b-4: FE — BUILD STORYBOOK (`WP-42`, `D-329`; chuoi `ui-1`) ──────────────────────
+Buoc 'FE: build Storybook (build-storybook)' {
+    # 🔑 **VI SAO CO BUOC NAY (`WP-42`, `D-329`/`D-345`):** Storybook la noi **DUY NHAT** chung minh token o
+    #    theme toi + mat do compact (app khong render toi duoc toi `WP-51` — BR-17). 📌 `storybook build` la
+    #    phep kiem bien dich story + addon: no do khi story thieu import, config vite sai, hay addon a11y/
+    #    themes bi go — va `U42-3` dua tren `storybook-static/` de so anh story (10/10 x2).
+    # 📌 Dau ra `packages/ui/storybook-static/` da nam trong `packages/ui/.gitignore` (dong 2) ⇒ khong lam ban
+    #    `git status`; neu bi commit nham thi do la artefact build, xoa duoc.
+    Push-Location $goc
+    try {
+        $s = ChayLenh 'pnpm' @('--filter', '@ecommerce/ui', 'build-storybook') 'fe-storybook.log'
+    }
+    finally {
+        Pop-Location
+    }
+
+    Get-Content $s.Log | Select-String -Pattern 'built in|Output directory|error' | Select-Object -First 6 |
+        ForEach-Object { "   $($_.Line.Trim())" }
+
+    if ($s.Ma -ne 0) {
+        Get-Content $s.Log | Select-Object -Last 12 | ForEach-Object { "   $_" }
+        throw "BUILD STORYBOOK DO (exit $($s.Ma)) — xem $($s.Log)"
+    }
+}
+
+# ── BUOC 4b-5: FE — KHOA i18n `vi` = `en` (`WP-43`, `D-347`; chuoi `ui-1`) ─────────────────
+Buoc 'FE: i18n keys (check:i18n)' {
+    # 🔑 **VI SAO CO BUOC NAY (`WP-43`, `D-347` — chuoi `ui-1`):** mot khoa thieu trong `en.json` la MOT CHU
+    #    CHUA DICH ma nguoi dung **NHIN THAY**; mot khoa chi co o `en` ma thieu o `vi` la **duong lui hong**
+    #    (`vi` la ban goc — `D-347`). 📌 `BR-03`/`BR-04`/`BR-10` cua `docs/ui/03-i18n.md` doi tap khoa
+    #    `vi` == `en` (khac biet = 0), khoa ASCII dung 6 namespace; DoD `ui-pipeline` §2 ghi *"kiem thieu
+    #    khoa i18n exit 0 (tu `WP-43`)"* ⇒ phai nam trong **cong MAC DINH** (khong chi `-DayDu`).
+    # 🔒 Vi sao `fe-lint`/typecheck KHONG bat duoc: `vi.json` va `en.json` la HAI tep doc lap — `eslint`/`tsc`
+    #    khong doi chieu tap khoa giua chung. `check-i18n.mjs` lam dung viec do (thuan Node, 0 phu thuoc).
+    # 📌 `exit 0` khi `vi 78 keys = en 78 keys`; `exit 1` khi lech (in danh sach khoa thieu).
+    # 🔒 `node`/`pnpm` khong co tren PATH ⇒ `ChayLenh` tra ma loi va `throw` ngay (fail-closed) — KHONG bo qua.
+    Push-Location $goc
+    try {
+        $c = ChayLenh 'pnpm' @('--filter', '@ecommerce/admin-web', 'run', 'check:i18n') 'fe-i18n.log'
+    }
+    finally {
+        Pop-Location
+    }
+
+    # 📌 In dong tong ket (`vi 78 keys = en 78 keys`) neu bat duoc — de nguoi doc thay con so THAT, khong "OK" suong.
+    Get-Content $c.Log | Select-String -Pattern 'check:i18n OK|check:i18n FAILED' |
+        ForEach-Object { "   $($_.Line.Trim())" }
+
+    if ($c.Ma -ne 0) {
+        Get-Content $c.Log | Select-Object -Last 12 | ForEach-Object { "   $_" }
+        throw "CHECK i18n DO (exit $($c.Ma)) — xem $($c.Log)"
+    }
+}
+
+# ── BUOC 4b-6: FE — NGAN SACH BUNDLE TRANG DANH SACH (`D-361`; chuoi `ui-1`) ──────────────
+Buoc 'FE: ngan sach bundle trang danh sach (< 200 KB gzip — D-361)' {
+    # 🔑 **VI SAO CO BUOC NAY (`D-361`, WP-45/U45-4):** `< 200 KB gzip/trang danh sach` la
+    #    `BR-29`/`01` §8. Cong `tools/kiem-ngan-sach-bundle.ps1` do `ops` tao o `U45-4`:
+    #    do gzip muc 9 cua "First Load JS" tung route (app-build-manifest + build-manifest),
+    #    doi chieu baseline DONG BANG co `D-xx` (`tools/ngan-sach-bundle-baseline.ps1`).
+    # 📌 CI Linux (`ci.yml`) chay `pnpm build` NGAY TRUOC `-DayDu` => `.next` moi; Linux
+    #    fail-closed (`.next` thieu/cu => exit 2). Windows (`D-335` EPERM `.next/standalone`)
+    #    => script in `BO QUA DO` + exit 0 (buoc VAN hoan tat, ci-khang-dinh A5 khong lech).
+    $b = ChayLenh 'pwsh' @('-NoProfile', '-File', (Join-Path $PSScriptRoot 'kiem-ngan-sach-bundle.ps1')) 'fe-bundle.log'
+
+    # 📌 In bang so do (B + KiB + KB(1000)) — de nguoi doc thay con so THAT, khong "OK" suong.
+    Get-Content $b.Log | Select-Object -Last 24 | ForEach-Object { "   $_" }
+
+    if ($b.Ma -ne 0) {
+        throw "NGAN SACH BUNDLE DO (exit $($b.Ma)) — xem $($b.Log)"
     }
 }
 
@@ -430,6 +577,25 @@ Buoc 'Test cho chinh cac cong kiem chung (khong phu thuoc MAY MAN)' {
 
 # ── BUOC 8 (tuy chon): E2E CO PHIEN ────────────────────────────────────────────────────────
 if ($DayDu -and -not $BoQuaE2E) {
+    # ── BUOC 7b: HIEU NANG DataTable 60 fps (`BR-08`, `D-414`, `D-415`) — moi story 3 luot, dat >= 2/3; CHI LINUX ──
+    # 🔒 Windows KHONG do (D-335 + D-414: do tren CI Linux). Dòng `── [BO QUA]` chi xuat
+    #    hien tren Windows; tren CI Linux TUYET DOI khong (ci-khang-dinh A3 se do).
+    if ($script:LaWindows) {
+        Write-Output ''
+        Write-Output '── [BO QUA] hieu nang DataTable 60fps (CI Linux — D-414/D-335)'
+    }
+    else {
+        Buoc 'Web Admin: hieu nang DataTable 60fps (BR-08 - D-414: median+max)' {
+            $h = ChayLenh 'pwsh' @('-NoProfile', '-File', (Join-Path $PSScriptRoot 'kiem-hieu-nang-datatable.ps1')) 'fe-perf-datatable.log'
+
+            Get-Content $h.Log | Select-Object -Last 20 | ForEach-Object { "   $_" }
+
+            if ($h.Ma -ne 0) {
+                throw "HIEU NANG DATATABLE DO (exit $($h.Ma)) — xem $($h.Log)"
+            }
+        }
+    }
+
     Buoc 'E2E co phien dang nhap (web-001 §97 — HTML THAT)' {
         # 🔑 **BUOC NAY LA NO LON NHAT CON LAI — VA NO KHONG CON LA SCRIPT TAY.**
         #
@@ -677,6 +843,38 @@ if ($DayDu -and -not $BoQuaE2E) {
         }
 
         Write-Output '   ✅ 8/8 luong E2E: dang nhap · tao SP · nhap kho · ban le · in · doi trang thai · ket ca · CSV.'
+    }
+
+    # ── BUOC 18: WEB ADMIN — SO ANH 27 ROUTE (`UI-41`, `D-331`, `D-332`) ──────────────────────
+    Buoc 'Web Admin: so anh 27 route (UI-41 visual harness)' {
+        # 🔑 **VI SAO PHAI LA BUOC CUA CONG (khong phai "luc nao ranh thi chay"):** `D-331`/`D-332` chot
+        # *"so anh la hop dong"* — tu `WP-42` tro di moi WP so voi **27 anh chuan** route; mot thay doi
+        # bo cuc/mau loi **khong** nam trong "danh sach anh du kien doi" cua dac ta la DO.
+        # 📌 Harness **KE THUA** `playwright.config.ts` goc (bat Host DLL + `next start` cong 3000,
+        # `reuseExistingServer`), giu **27 anh chuan + 27 ca axe** (`D-331`, `D-332`); can Host DLL +
+        # `.next/BUILD_ID` — dieu kien da bat o `tools/e2e.ps1`.
+        # ⚠️ Chay **CUOI CUNG** (sau buoc E2E Playwright): buoc tren da giet + tat server cong 3000 ⇒
+        # harness tu bat server cua no (`reuseExistingServer` thay cong trong, khong tranh ai).
+        Push-Location $goc
+        try {
+            $v = ChayLenh 'pnpm' @('--filter', '@ecommerce/admin-web', 'exec', 'playwright', 'test',
+                '-c', 'e2e/visual/playwright.visual.config.ts') 'visual.log'
+        }
+        finally {
+            Pop-Location
+        }
+
+        # 📌 In **dong ket qua** tung ca (passed/failed) — de nguoi doc thay con so THAT, khong "OK" suong.
+        Get-Content $v.Log | Where-Object { $_ -match 'passed|failed|✘|×|Error:' } |
+            Select-Object -First 40 | ForEach-Object { "   $($_.Trim())" }
+
+        if ($v.Ma -ne 0) {
+            Get-Content $v.Log | Select-String 'Error:|failed|✘|×' | Select-Object -First 16 |
+                ForEach-Object { "   $($_.Line.Trim())" }
+            throw "SO ANH UI-41 DO (exit $($v.Ma)) — xem log: $($v.Log). Doi chieu 'danh sach anh du kien doi' cua dac ta TRUOC khi cap nhat anh chuan."
+        }
+
+        Write-Output '   ✅ 27/27 anh chuan khop (0 khac ngoai danh sach du kien doi) + 27 ca axe.'
     }
 }
 elseif (-not $BoQuaE2E -and -not $DayDu) {

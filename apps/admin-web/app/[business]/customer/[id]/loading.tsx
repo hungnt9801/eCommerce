@@ -1,0 +1,11 @@
+import { getTranslations } from "next-intl/server";
+import { PageSkeleton } from "@ecommerce/ui/patterns/PageSkeleton";
+
+/**
+ * **Skeleton khi tải hồ sơ khách** — trạng thái `loading` (F3/F6, BR-24).
+ * Không phải empty, không phải error: chỉ là "đang tải".
+ */
+export default async function Loading() {
+  const t = await getTranslations("common");
+  return <PageSkeleton variant="detail" label={t("loading")} />;
+}

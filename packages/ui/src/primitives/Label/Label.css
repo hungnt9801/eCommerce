@@ -1,0 +1,37 @@
+/* Label + FormField primitive — typography/color tokens only (BR-02/BR-03). */
+
+.ui-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-family: var(--font);
+  font-size: var(--font-size-sm);
+  font-weight: var(--fw-semibold);
+  line-height: var(--leading-tight);
+  color: var(--text);
+}
+
+.ui-label__required {
+  color: var(--danger-on-soft);
+}
+
+.ui-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-family: var(--font);
+}
+
+.ui-form-field__hint {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  line-height: var(--leading-tight);
+  color: var(--text-muted-strong);
+}
+
+.ui-form-field__error {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  line-height: var(--leading-tight);
+  color: var(--danger-on-soft);
+}

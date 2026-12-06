@@ -1,9 +1,18 @@
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
+import { Button } from "@ecommerce/ui/primitives/Button";
+import { Card } from "@ecommerce/ui/primitives/Card";
+import { EmptyState } from "@ecommerce/ui/patterns/EmptyState";
+import { ErrorState } from "@ecommerce/ui/patterns/ErrorState";
+import { FormField } from "@ecommerce/ui/primitives/Label";
+import { Input } from "@ecommerce/ui/primitives/Input";
+import { PageHeader } from "@ecommerce/ui/patterns/PageHeader";
+
 import { ApiError, apiGetSafe } from "@/lib/api";
-import { dateTime, money } from "@/lib/format";
-import { BILL_STATUS_LABEL, paymentIcon, toPage, type RetailBillDto, type Page } from "@/lib/pos";
+import { money } from "@/lib/format";
+import { toPage, type RetailBillDto, type Page } from "@/lib/pos";
 import type { WarehouseDto } from "@/lib/stock";
-import { VoidBillButton } from "@/components/pos/VoidBillButton";
+import { PosBillListTable, type PosBillWarehouse } from "@/components/pos/VoidBillButton";
 
 const PAGE_SIZE = 30;
 
@@ -23,6 +32,10 @@ type LocState = {
  * "hiện đúng icon tiền mặt/chuyển khoản/quẹt thẻ/điểm" là **AC** của màn #13) · Ghi chú.
  * 🔑 **Lọc server-side** (`GET /api/v1/pos/bills?q=&warehouseId=&status=&fromUtc=&toUtc=`) — bảng hoá đơn
  * một quầy/năm có thể lên hàng chục nghìn dòng, tải hết rồi lọc ở client là **đứng máy**.
+ *
+ * 🔒 `UI-50` (`D5`/`D6`): giữ URL/tham số (`q,warehouseId,status,from,to,page`), `skipCount`,
+ *    `maxResultCount=30`, lời gọi API và luồng nghiệp vụ; chỉ đổi lớp trình bày sang pattern `@ecommerce/ui`.
+ *    Trạng thái rỗng ≠ lỗi (`EmptyState` không `role="alert"`, `ErrorState` có).
  */
 export default async function PosBillListPage({
   params,
@@ -33,6 +46,8 @@ export default async function PosBillListPage({
 }) {
   const { business } = await params;
   const sp = await searchParams;
+  const t = await getTranslations("common.pos");
+  const tPage = await getTranslations("common.pageHeader");
 
   const mot = (ten: string): string => (typeof sp[ten] === "string" ? (sp[ten] as string) : "");
 
@@ -62,200 +77,103 @@ export default async function PosBillListPage({
     );
     trang = toPage<RetailBillDto>(raw);
   } catch (e) {
-    loi = e instanceof ApiError ? `${e.status} · ${e.code ?? e.message}` : "không gọi được API";
+    loi = e instanceof ApiError ? `${e.status} · ${e.code ?? e.message}` : t("list.networkError");
   }
 
   const kho = await apiGetSafe<WarehouseDto[]>("/api/app/warehouse", []);
-  const khoTheoId = new Map(kho.map((k) => [k.id, k]));
 
-  const tongTrang = Math.max(1, Math.ceil(trang.total / PAGE_SIZE));
-
-  const link = (sua: Partial<LocState>): string => {
-    const gop = { ...boLoc, ...sua };
-    const q = new URLSearchParams();
-    if (gop.q) q.set("q", gop.q);
-    if (gop.warehouseId) q.set("warehouseId", gop.warehouseId);
-    if (gop.status) q.set("status", gop.status);
-    if (gop.from) q.set("from", gop.from);
-    if (gop.to) q.set("to", gop.to);
-    q.set("page", String(gop.page));
-
-    return `/${business}/pos/bill/list?${q.toString()}`;
-  };
+  // Mã + tên kho do **server** giải (bảng là client component: không đẩy cả danh sách kho xuống bundle).
+  const warehouses: PosBillWarehouse[] = kho.map((k) => ({
+    id: k.id ?? "",
+    code: k.code ?? "",
+    name: k.name ?? "",
+  }));
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <h1 className="text-[20px] font-semibold">Hoá đơn bán lẻ</h1>
-        <span className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-          {money(trang.total)} hoá đơn
-        </span>
+      <PageHeader
+        title={t("list.title")}
+        description={t("list.total", { count: money(trang.total) })}
+        labels={{ breadcrumb: tPage("breadcrumb"), back: tPage("back") }}
+        actions={
+          <>
+            <Button asChild variant="secondary">
+              <Link href={`/${business}/pos/bill`}>{t("list.viewPos")}</Link>
+            </Button>
+            <Button asChild variant="secondary">
+              <Link href={`/${business}/pos/return`}>{t("link.return")}</Link>
+            </Button>
+          </>
+        }
+      />
 
-        <div className="ml-auto flex gap-2">
-          <Link className="nh-btn" href={`/${business}/pos/bill`}>
-            Bán hàng (POS)
-          </Link>
-          <Link className="nh-btn" href={`/${business}/pos/return`}>
-            Trả hàng
-          </Link>
-        </div>
-      </div>
+      {/* Lọc server-side — giữ trên URL để F5 / chia sẻ link không mất bộ lọc; không menu lưu bộ lọc. */}
+      <Card as="section">
+        <form className="flex flex-wrap items-end gap-2" action={`/${business}/pos/bill/list`} method="get">
+          {boLoc.from ? <input type="hidden" name="from" value={boLoc.from} /> : null}
+          {boLoc.to ? <input type="hidden" name="to" value={boLoc.to} /> : null}
 
-      {/* Lọc server-side — giữ trên URL để F5 / chia sẻ link không mất bộ lọc */}
-      <form className="nh-card p-3 flex flex-wrap items-end gap-2" action={`/${business}/pos/bill/list`}>
-        <label className="text-[12px]">
-          <div style={{ color: "var(--text-muted)" }}>Tìm số hoá đơn</div>
-          <input className="nh-input mt-0.5" name="q" defaultValue={boLoc.q} style={{ width: 200 }} />
-        </label>
+          <FormField label={t("list.search")} htmlFor="pos-bill-q">
+            <Input id="pos-bill-q" name="q" defaultValue={boLoc.q} className="w-[200px]" />
+          </FormField>
 
-        <label className="text-[12px]">
-          <div style={{ color: "var(--text-muted)" }}>Kho</div>
-          <select className="nh-input mt-0.5" name="warehouseId" defaultValue={boLoc.warehouseId} style={{ width: 200 }}>
-            <option value="">Tất cả</option>
-            {kho.map((k) => (
-              <option key={k.id} value={k.id}>
-                {k.code} — {k.name}
-              </option>
-            ))}
-          </select>
-        </label>
+          <FormField label={t("list.warehouse")} htmlFor="pos-bill-warehouse">
+            <select
+              id="pos-bill-warehouse"
+              className="ui-input w-[200px]"
+              name="warehouseId"
+              defaultValue={boLoc.warehouseId}
+            >
+              <option value="">{t("list.all")}</option>
+              {warehouses.map((k) => (
+                <option key={k.id} value={k.id}>
+                  {k.code} — {k.name}
+                </option>
+              ))}
+            </select>
+          </FormField>
 
-        <label className="text-[12px]">
-          <div style={{ color: "var(--text-muted)" }}>Trạng thái</div>
-          <select className="nh-input mt-0.5" name="status" defaultValue={boLoc.status} style={{ width: 150 }}>
-            <option value="">Tất cả</option>
-            <option value="Completed">Đã bán</option>
-            <option value="Voided">Đã huỷ</option>
-          </select>
-        </label>
+          <FormField label={t("list.status")} htmlFor="pos-bill-status">
+            <select
+              id="pos-bill-status"
+              className="ui-input w-[150px]"
+              name="status"
+              defaultValue={boLoc.status}
+            >
+              <option value="">{t("list.all")}</option>
+              <option value="Completed">{t("status.completed")}</option>
+              <option value="Voided">{t("status.voided")}</option>
+            </select>
+          </FormField>
 
-        <button className="nh-btn" type="submit">
-          Lọc
-        </button>
-      </form>
+          <div className="self-end pb-1.5">
+            <Button type="submit" variant="primary">
+              {t("list.filter")}
+            </Button>
+          </div>
+        </form>
+      </Card>
 
-      {loi && (
-        <div className="nh-card p-4 text-[13px]" style={{ color: "var(--danger)" }}>
-          {loi} — kiểm tra quyền <code>eCommerce.Pos</code>.
-        </div>
+      {loi ? (
+        <ErrorState
+          title={t.rich("list.error", {
+            message: loi,
+            code: (chunks) => <code>{chunks}</code>,
+          })}
+        />
+      ) : trang.items.length === 0 ? (
+        <EmptyState title={t("list.empty")} />
+      ) : (
+        <PosBillListTable
+          business={business}
+          rows={trang.items}
+          warehouses={warehouses}
+          filters={boLoc}
+          page={boLoc.page}
+          total={trang.total}
+          pageSize={PAGE_SIZE}
+        />
       )}
-
-      <div className="nh-card overflow-x-auto">
-        <table className="w-full text-[12px]">
-          <thead>
-            <tr style={{ color: "var(--text-muted)" }}>
-              <th className="text-left px-3 py-2 font-medium">Số HĐ</th>
-              <th className="text-left px-2 py-2 font-medium">Thời gian</th>
-              <th className="text-left px-2 py-2 font-medium">Kho</th>
-              <th className="text-left px-2 py-2 font-medium">Sản phẩm</th>
-              <th className="text-right px-2 py-2 font-medium">Tiền hàng</th>
-              <th className="text-right px-2 py-2 font-medium">Chiết khấu</th>
-              <th className="text-right px-2 py-2 font-medium">Phải trả</th>
-              <th className="text-right px-2 py-2 font-medium">Đã thu</th>
-              <th className="text-right px-2 py-2 font-medium">Còn nợ</th>
-              <th className="px-2 py-2 font-medium">Thanh toán</th>
-              <th className="px-2 py-2 font-medium">Trạng thái</th>
-              <th className="px-2 py-2 font-medium">Thao tác</th>
-            </tr>
-          </thead>
-          <tbody>
-            {trang.items.length === 0 && (
-              <tr>
-                <td colSpan={12} className="px-3 py-6 text-center" style={{ color: "var(--text-muted)" }}>
-                  Chưa có hoá đơn nào khớp bộ lọc.
-                </td>
-              </tr>
-            )}
-
-            {trang.items.map((hoaDon) => {
-              const k = khoTheoId.get(hoaDon.warehouseId ?? "");
-
-              return (
-                <tr key={hoaDon.id} className="border-t" style={{ borderColor: "var(--border)" }}>
-                  <td className="px-3 py-2">
-                    <code>{hoaDon.number}</code>
-                  </td>
-                  <td className="px-2 py-2 tabular">{dateTime(hoaDon.creationTime)}</td>
-                  <td className="px-2 py-2">{k ? k.code : (hoaDon.warehouseId ?? "").slice(0, 8)}</td>
-                  <td className="px-2 py-2">
-                    {(hoaDon.lines ?? []).length === 0
-                      ? "—"
-                      : (hoaDon.lines ?? [])
-                          .slice(0, 2)
-                          .map((d) => `${d.productName ?? d.sku} ×${d.quantity}`)
-                          .join(" · ") + ((hoaDon.lines ?? []).length > 2 ? "…" : "")}
-                  </td>
-                  <td className="px-2 py-2 text-right tabular">{money(hoaDon.subtotal)}</td>
-                  <td className="px-2 py-2 text-right tabular" style={{ color: "var(--danger)" }}>
-                    {money((hoaDon.lineDiscountTotal ?? 0) + (hoaDon.discountTotal ?? 0))}
-                  </td>
-                  <td className="px-2 py-2 text-right tabular font-medium">{money(hoaDon.totalPayment)}</td>
-                  <td className="px-2 py-2 text-right tabular">{money(hoaDon.paidAmount)}</td>
-                  <td
-                    className="px-2 py-2 text-right tabular"
-                    style={{ color: Number(hoaDon.debtAmount ?? 0) > 0 ? "var(--danger)" : "inherit" }}
-                  >
-                    {money(hoaDon.debtAmount)}
-                  </td>
-                  <td className="px-2 py-2">
-                    {(hoaDon.paymentMethods ?? []).map((m) => (
-                      <span key={m} title={m}>
-                        {paymentIcon(m)}{" "}
-                      </span>
-                    ))}
-                  </td>
-                  <td className="px-2 py-2">
-                    {BILL_STATUS_LABEL[hoaDon.status ?? ""] ?? hoaDon.status}
-                    {hoaDon.voidReason ? (
-                      <div className="text-[10px]" style={{ color: "var(--text-muted)" }}>
-                        {hoaDon.voidReason}
-                      </div>
-                    ) : null}
-                  </td>
-                  <td className="px-2 py-2">
-                    <div className="flex items-center gap-2">
-                      <Link className="underline" href={`/${business}/print/bill/${hoaDon.id}`} target="_blank">
-                        In
-                      </Link>
-                      <VoidBillButton
-                        billId={hoaDon.id ?? ""}
-                        billNumber={hoaDon.number ?? ""}
-                        daHuy={hoaDon.status === "Voided"}
-                        caDaKet={hoaDon.cashSessionClosed ?? false}
-                      />
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-
-      <div className="flex items-center gap-2 text-[12px]">
-        <Link
-          className="nh-btn"
-          aria-disabled={boLoc.page <= 1}
-          href={link({ page: Math.max(1, boLoc.page - 1) })}
-          style={{ pointerEvents: boLoc.page <= 1 ? "none" : "auto", opacity: boLoc.page <= 1 ? 0.5 : 1 }}
-        >
-          ← Trước
-        </Link>
-        <span className="tabular" style={{ color: "var(--text-muted)" }}>
-          Trang {boLoc.page} / {tongTrang}
-        </span>
-        <Link
-          className="nh-btn"
-          aria-disabled={boLoc.page >= tongTrang}
-          href={link({ page: Math.min(tongTrang, boLoc.page + 1) })}
-          style={{
-            pointerEvents: boLoc.page >= tongTrang ? "none" : "auto",
-            opacity: boLoc.page >= tongTrang ? 0.5 : 1,
-          }}
-        >
-          Sau →
-        </Link>
-      </div>
     </div>
   );
 }

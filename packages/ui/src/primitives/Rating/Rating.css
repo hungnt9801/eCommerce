@@ -1,0 +1,97 @@
+/* Rating — five inline stars, RadioGroup when selectable (BR-02/BR-03/BR-40). */
+
+.ui-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-family: var(--font);
+  line-height: var(--leading-tight);
+}
+
+/* Star box: 16px (sm) / 20px (md) — component size, not layout spacing. */
+.ui-rating__star {
+  display: inline-flex;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--border-strong);
+}
+
+.ui-rating--md .ui-rating__star {
+  width: 20px;
+  height: 20px;
+}
+
+.ui-rating__star-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Empty star: --border-strong outline (≥3:1 both themes, §3.2). */
+.ui-rating__star-empty {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+/* Filled star: --warning-on-soft — a value indicator, not decoration. */
+.ui-rating__star-filled {
+  display: none;
+  fill: var(--warning-on-soft);
+}
+
+.ui-rating__star[data-fill="full"] .ui-rating__star-empty {
+  display: none;
+}
+
+.ui-rating__star[data-fill="full"] .ui-rating__star-filled,
+.ui-rating__star[data-fill="half"] .ui-rating__star-filled {
+  display: block;
+}
+
+/* Half star (read-only only): clip the amber fill to the left half. */
+.ui-rating__star[data-fill="half"] .ui-rating__star-filled {
+  clip-path: inset(0 50% 0 0);
+}
+
+/* Select mode: one radio item per star, no chrome of its own. */
+.ui-rating__item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  margin: 0;
+  box-sizing: border-box;
+  border: 0;
+  background: none;
+  color: var(--border-strong);
+  cursor: pointer;
+}
+
+.ui-rating--md .ui-rating__item {
+  width: 20px;
+  height: 20px;
+}
+
+.ui-rating__item:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* Hover preview: the hovered star and every star before it fill in. */
+.ui-rating__item:hover .ui-rating__star-empty,
+.ui-rating__item:has(~ .ui-rating__item:hover) .ui-rating__star-empty {
+  display: none;
+}
+
+.ui-rating__item:hover .ui-rating__star-filled,
+.ui-rating__item:has(~ .ui-rating__item:hover) .ui-rating__star-filled {
+  display: block;
+  clip-path: none;
+}

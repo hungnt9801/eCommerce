@@ -2,8 +2,16 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { Alert } from "@ecommerce/ui/primitives/Alert";
+import { Button } from "@ecommerce/ui/primitives/Button";
+import { FormField } from "@ecommerce/ui/primitives/Label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ecommerce/ui/primitives/Select";
+
 import { docLoiApi } from "@/lib/api-error";
 import { SCOPE_OPTIONS } from "@/lib/customer";
+
+const NONE = "__none__";
 
 /**
  * **CHỌN PHẠM VI DỮ LIỆU cho một VAI TRÒ** — `WP-07`, quyền `eCommerce.Settings.Manage`.
@@ -11,6 +19,9 @@ import { SCOPE_OPTIONS } from "@/lib/customer";
  * 🚨 Đây là thao tác **phân quyền**, không phải sửa hồ sơ: đổi xong, lần gọi API **kế tiếp** của người
  * thuộc vai trò đó đã bị lọc theo phạm vi mới (BE đọc phạm vi từ DB, **không** từ token — xem `RoleDataScope`).
  * 📌 Nhãn chọn nói **hệ quả** (*"Chỉ dữ liệu của tôi"*) chứ không phải tên enum.
+ *
+ * 🔒 D5/D6 (UI-48): giữ `PUT /settings/data-scopes`, `SCOPE_OPTIONS`, disable khi gửi và `router.refresh()`;
+ * chỉ đổi lớp trình bày. Mục rỗng dùng sentinel (Radix coi `value=""` là chưa chọn).
  */
 export function ScopeSelect({
   roles,
@@ -22,6 +33,10 @@ export function ScopeSelect({
   macDinh?: string;
 }) {
   const router = useRouter();
+  const t = useTranslations("common.staff.scope");
+  const tOpt = useTranslations("common.staff.scope.options");
+  const tNote = useTranslations("common.staff.scope.notes");
+  const tCommon = useTranslations("common");
   const [dangGui, setDangGui] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
 
@@ -29,8 +44,10 @@ export function ScopeSelect({
   const [phamVi, setPhamVi] = useState<number>(0);
 
   async function luu() {
+    if (dangGui) return;
+
     if (!vaiTro) {
-      setLoi("Chọn vai trò trước.");
+      setLoi(t("roleRequired"));
       return;
     }
 
@@ -52,7 +69,7 @@ export function ScopeSelect({
 
       router.refresh();
     } catch {
-      setLoi("Không gọi được API (mất mạng?).");
+      setLoi(t("network"));
     } finally {
       setDangGui(false);
     }
@@ -60,49 +77,59 @@ export function ScopeSelect({
 
   return (
     <div className="flex flex-wrap items-end gap-2">
-      <label className="text-[12px]">
-        <div style={{ color: "var(--text-muted)" }}>Vai trò</div>
-        <select
-          className="nh-input mt-0.5"
-          value={vaiTro}
-          onChange={(e) => setVaiTro(e.target.value)}
+      <FormField label={t("role")} htmlFor="staff-scope-role">
+        <Select
+          value={vaiTro || NONE}
+          onValueChange={(value) => setVaiTro(value === NONE ? "" : value)}
           disabled={dangGui}
-          style={{ width: 180 }}
         >
-          {roles.map((r) => (
-            <option key={r} value={r}>
-              {r}
-            </option>
-          ))}
-        </select>
-      </label>
+          <SelectTrigger id="staff-scope-role" className="w-[180px]">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {roles.length === 0 ? (
+              <SelectItem value={NONE}>{tCommon("notAvailable")}</SelectItem>
+            ) : null}
+            {roles.map((r) => (
+              <SelectItem key={r} value={r}>
+                {r}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </FormField>
 
-      <label className="text-[12px]">
-        <div style={{ color: "var(--text-muted)" }}>Phạm vi dữ liệu</div>
-        <select
-          className="nh-input mt-0.5"
-          value={phamVi}
-          onChange={(e) => setPhamVi(Number(e.target.value))}
+      <FormField label={t("scope")} htmlFor="staff-scope-value">
+        <Select
+          value={String(phamVi)}
+          onValueChange={(value) => setPhamVi(Number(value))}
           disabled={dangGui}
-          style={{ width: 260 }}
         >
-          {SCOPE_OPTIONS.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label} — {o.note}
-            </option>
-          ))}
-        </select>
-      </label>
+          <SelectTrigger id="staff-scope-value" className="w-[260px]">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {SCOPE_OPTIONS.map((o) => (
+              <SelectItem key={o.value} value={String(o.value)}>
+                {tOpt(o.name.toLowerCase())} — {tNote(o.name.toLowerCase())}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </FormField>
 
-      <button className="nh-btn" type="button" disabled={dangGui} onClick={() => void luu()}>
-        {dangGui ? "Đang lưu…" : "Lưu phạm vi"}
-      </button>
+      <Button
+        type="button"
+        variant="primary"
+        disabled={dangGui}
+        loading={dangGui}
+        labels={{ loading: t("saving") }}
+        onClick={() => void luu()}
+      >
+        {t("submit")}
+      </Button>
 
-      {loi && (
-        <span className="text-[12px]" style={{ color: "var(--danger)" }}>
-          {loi}
-        </span>
-      )}
+      {loi ? <Alert tone="danger">{loi}</Alert> : null}
     </div>
   );
 }

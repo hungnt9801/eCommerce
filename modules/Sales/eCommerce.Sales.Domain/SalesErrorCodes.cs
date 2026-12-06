@@ -18,6 +18,19 @@ public static class SalesErrorCodes
     /// 📌 Mã riêng vì người dùng cần chỉ dẫn *"xem lại số lượng đã trả"*, không phải *"phiếu sai định dạng"*.
     /// </summary>
     public const string TraVuotSoDaMua = eCommerceConsts.ErrorCodes.TraVuotSoDaMua;
+
+    /// <summary>
+    /// 🆕 **`PRO-002` D6** — client gửi `CheckoutInput.OrderDiscount ≠ 0` ⇒ **NÉM** (`D-143` (2)).
+    /// 📌 `DiscountTotal` của đơn **chỉ** đến từ engine khuyến mãi; nhận giảm giá tay từ client là **nguồn
+    /// giảm giá thứ hai** ⇒ sai thuế/doanh thu. HTTP `400` (map ở Host).
+    /// </summary>
+    public const string KhongNhanGiamGiaNhapTay = "eCommerce:Sales:0004";
+
+    /// <summary>
+    /// 🆕 **`PRO-001` `D-298`** — tạo đơn có `VoucherRedemptionId` nhưng **sổ giải trình không có giảm từ mã**
+    /// ⇒ **NÉM** (400). 📌 Cấm tạo đơn **mất giảm im lặng** (`BR-06` chốt chặn thứ hai).
+    /// </summary>
+    public const string VoucherKhongCoGiam = "eCommerce:Sales:0005";
 }
 
 

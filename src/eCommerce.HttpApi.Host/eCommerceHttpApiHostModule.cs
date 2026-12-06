@@ -78,6 +78,11 @@ namespace eCommerce;
     // trong đồ thị module ⇒ ABP không quét app service ⇒ **không tạo endpoint** ⇒ API trả **404 body rỗng**
     // dù build/test **xanh** (bài học C8/C16, đã trả giá).
     typeof(Customers.CustomersApplicationModule),
+    // 🆕 `WP-22` (`NOT-001`) — module THÔNG BÁO. Thiếu dòng này ⇒ assembly Application không nằm trong
+    // đồ thị module ⇒ API 404 body rỗng (bài học C8/C16).
+    typeof(global::eCommerce.Notification.NotificationApplicationModule),
+    // 🆕 `WP-24` (`PRO-002`) — module KHUYẾN MÃI. Thiếu dòng này ⇒ API 404 body rỗng (bài học C8/C16).
+    typeof(global::eCommerce.Promotions.PromotionsApplicationModule),
     // 🆕 `D-13`/`D-14` — tầng API **tường minh** `/api/v1/**` cho Web Admin Next.js.
     // ⚠️ Thiếu dòng này thì controller v1 **KHÔNG** được nạp (không có lỗi biên dịch) — cùng họ lỗi C8/C16.
     typeof(eCommerceHttpApiModule)
@@ -168,6 +173,15 @@ public class eCommerceHttpApiHostModule : AbpModule
         // 📌 BaseUrl đọc từ cấu hình `TaxAuthority:BaseUrl`; hiện chưa có endpoint thật của CQT nên
         // để giá trị mặc định và GHI RÕ là chưa kiểm chứng được.
         // Nguồn danh mục ĐVHC chính thức (ADDR-001). BaseUrl đọc từ cấu hình để đổi môi trường.
+        //
+        // 🚨 `D-78` (BR-010) — GUARD KHỞI ĐỘNG: gọi **TRỰC TIẾP trong thân ConfigureServices**, TRƯỚC
+        //    `AddHttpClient`. CẤM đặt trong lambda `http => { … }`: lambda chỉ chạy khi typed client được
+        //    resolve lần đầu ⇒ host không dùng client sẽ KHÔNG chạy guard (đúng lỗi im lặng D-78 cảnh báo).
+        eCommerce.Address.AddressSyncGuard.KiemTra(
+            configuration.GetValue("Address:Sync:Enabled", defaultValue: false),
+            configuration["Address:Sync:BaseUrl"],
+            configuration["ASPNETCORE_ENVIRONMENT"]);
+
         context.Services.AddHttpClient<eCommerce.Address.ProvincesOpenApiSource>(http =>
         {
             var baseUrl = configuration["Address:Sync:BaseUrl"];
@@ -312,6 +326,33 @@ public class eCommerceHttpApiHostModule : AbpModule
             options.Map(eCommerce.Address.AddressErrorCodes.ThieuCanCuXacMinh, System.Net.HttpStatusCode.BadRequest);        // 0106
             options.Map(eCommerce.Address.AddressErrorCodes.ConLienKetHieuLuc, System.Net.HttpStatusCode.Conflict);          // 0107
 
+            // ── NẠP DANH MỤC ĐVHC (`ADDR-001` `D-240`, `WP-18`) ────────────────────────────────
+            // 🔑 Trước WP-18 các mã `06xx` chỉ đi qua job (log). Khi có `ImportDatasetAsync`, chúng ĐI RA HTTP;
+            // không map ⇒ ABP trả `403` ⇒ người dùng đi XIN QUYỀN trong khi lỗi thật là "file thiếu tỉnh".
+            // 📌 8 dòng theo `D-240`; `0009` KHÔNG map (không reachable qua HTTP — `ApDung` luôn truyền căn cứ);
+            // `eCommerce:Lock:0001` → `409` đã map ở khối hạ tầng chung bên dưới.
+            options.Map(eCommerce.Address.AddressErrorCodes.MaKhongHopLe, System.Net.HttpStatusCode.BadRequest);                    // 0002
+            options.Map(eCommerce.Address.AddressErrorCodes.HuyenKhongThuocTinh, System.Net.HttpStatusCode.BadRequest);              // 0007
+            options.Map(eCommerce.Address.AddressErrorCodes.NguonDoiDonViCapTren, System.Net.HttpStatusCode.Conflict);               // 0008
+            options.Map(eCommerce.Address.Sync.AdministrativeSyncErrorCodes.DanhMucRong, System.Net.HttpStatusCode.Conflict);       // 0601
+            options.Map(eCommerce.Address.Sync.AdministrativeSyncErrorCodes.DanhMucQuaIt, System.Net.HttpStatusCode.Conflict);      // 0602
+            options.Map(eCommerce.Address.Sync.AdministrativeSyncErrorCodes.ThieuCapBatBuoc, System.Net.HttpStatusCode.Conflict);   // 0603
+            options.Map(eCommerce.Address.Sync.AdministrativeSyncErrorCodes.DongHangLoatVuotNguong, System.Net.HttpStatusCode.Conflict); // 0604
+            options.Map(eCommerce.Address.Sync.AdministrativeSyncErrorCodes.DanhMucSaiDinhDang, System.Net.HttpStatusCode.BadRequest); // 0605
+
+            // ── MÃ HÃNG — `ADDR-002` (`D-233`, `WP-18`) ────────────────────────────────────────
+            // 🔑 Trước WP-18 **0** mã `05xx` được map ⇒ mọi lỗi ADDR-002 trả **`403`** (client đọc thành
+            // "không có quyền"). Map đúng **6** mã reachable qua HTTP: `ResolveCarrierAddressCodeAsync`
+            // (method công khai ⇒ ABP sinh route) + `TraMaHangAsync`. **KHÔNG** map `0506`/`0507`/`0508`/
+            // `0509` — job-only ở WP-18 (chưa có đường HTTP gọi `LapKeHoach`) ⇒ thêm dòng khi mở đường đó.
+            // 📌 Mã vẫn là nguồn sự thật (`D6`); HTTP chỉ phân loại "thử lại được" / "phải sửa dữ liệu".
+            options.Map(eCommerce.Address.Carrier.CarrierAddressErrorCodes.KhongTimThayMaHang, System.Net.HttpStatusCode.NotFound);              // 0501
+            options.Map(eCommerce.Address.Carrier.CarrierAddressErrorCodes.MaChuaXacMinh, System.Net.HttpStatusCode.Conflict);                 // 0502
+            options.Map(eCommerce.Address.Carrier.CarrierAddressErrorCodes.AnhXaTrungLap, System.Net.HttpStatusCode.Conflict);                 // 0503
+            options.Map(eCommerce.Address.Carrier.CarrierAddressErrorCodes.DonViDichDaDong, System.Net.HttpStatusCode.Conflict);               // 0504
+            options.Map(eCommerce.Address.Carrier.CarrierAddressErrorCodes.ThieuThongTinBatBuoc, System.Net.HttpStatusCode.BadRequest);        // 0505
+            options.Map(eCommerce.Address.Carrier.CarrierAddressErrorCodes.AnhXaNguocKhongDuyNhat, System.Net.HttpStatusCode.Conflict);        // 0510
+
             // ── SỔ ĐỊA CHỈ (`ADDR-004` phần B) ──────────────────────────────────────────────────
             options.Map(eCommerce.Customers.CustomerErrorCodes.LienKetDiaChiDaTonTai, System.Net.HttpStatusCode.Conflict);     // 0010
             options.Map(eCommerce.Customers.CustomerErrorCodes.KhongTimThayLienKet, System.Net.HttpStatusCode.NotFound);       // 0011
@@ -372,9 +413,79 @@ public class eCommerceHttpApiHostModule : AbpModule
             options.Map(eCommerce.Reporting.ReportingErrorCodes.DongTrung, System.Net.HttpStatusCode.Conflict);            // 0008
             options.Map(eCommerce.Reporting.ReportingErrorCodes.ChungTuKhongCoDong, System.Net.HttpStatusCode.Conflict);   // 0009
 
+            // 🆕 `WP-26` — VẬN HÀNH GĐ3 (dải `0010–0017`). Thiếu map ⇒ 403 thay vì 404/409/400.
+            options.Map(eCommerce.Reporting.ReportingErrorCodes.LanChayKhongTonTai, System.Net.HttpStatusCode.NotFound);          // 0010
+            options.Map(eCommerce.Reporting.ReportingErrorCodes.KyDaChot, System.Net.HttpStatusCode.Conflict);                    // 0011
+            options.Map(eCommerce.Reporting.ReportingErrorCodes.KyChongLan, System.Net.HttpStatusCode.Conflict);                  // 0012
+            options.Map(eCommerce.Reporting.ReportingErrorCodes.KhongHoTroRebuild, System.Net.HttpStatusCode.BadRequest);         // 0013
+            options.Map(eCommerce.Reporting.ReportingErrorCodes.ConLechChuaXuLy, System.Net.HttpStatusCode.Conflict);             // 0014
+            options.Map(eCommerce.Reporting.ReportingErrorCodes.ChuyenTrangThaiKhongHopLe, System.Net.HttpStatusCode.Conflict);   // 0015
+            options.Map(eCommerce.Reporting.ReportingErrorCodes.ThieuLyDo, System.Net.HttpStatusCode.BadRequest);                 // 0016
+            options.Map(eCommerce.Reporting.ReportingErrorCodes.CheckpointKhongCo, System.Net.HttpStatusCode.Conflict);            // 0017
+
+            // ── 🆕 `WP-22` — THÔNG BÁO (`NOT-001`, dải `0010–0020`) ─────────────────────────────
+            // 🔑 Không map ⇒ ABP trả `403` cho mọi `BusinessException` ⇒ client đọc thành *"không có quyền"*
+            // trong khi lỗi thật là *"template chưa publish"* / *"trùng khoá"* / *"thiếu trường"*. Mã lỗi vẫn
+            // là nguồn sự thật (`D6`); HTTP chỉ phân loại "thử lại được" / "phải sửa dữ liệu".
+            options.Map(eCommerce.Notification.NotificationErrorCodes.KhoaXungDot, System.Net.HttpStatusCode.Conflict);                  // 0010
+            options.Map(eCommerce.Notification.NotificationErrorCodes.ChuyenTrangThaiKhongHopLe, System.Net.HttpStatusCode.Conflict);      // 0011
+            options.Map(eCommerce.Notification.NotificationErrorCodes.TemplateChuaSanSang, System.Net.HttpStatusCode.BadRequest);          // 0012
+            options.Map(eCommerce.Notification.NotificationErrorCodes.ThieuTruongBatBuoc, System.Net.HttpStatusCode.BadRequest);           // 0013
+            options.Map(eCommerce.Notification.NotificationErrorCodes.DaBanGiaoRoi, System.Net.HttpStatusCode.Conflict);                   // 0014
+            options.Map(eCommerce.Notification.NotificationErrorCodes.PlaceholderNgoaiWhitelist, System.Net.HttpStatusCode.BadRequest);     // 0015
+            options.Map(eCommerce.Notification.NotificationErrorCodes.PhienBanBatBien, System.Net.HttpStatusCode.Conflict);                // 0016
+            options.Map(eCommerce.Notification.NotificationErrorCodes.KhongTimThay, System.Net.HttpStatusCode.NotFound);                    // 0017
+            options.Map(eCommerce.Notification.NotificationErrorCodes.LoChuaDuyet, System.Net.HttpStatusCode.Conflict);                    // 0018
+            options.Map(eCommerce.Notification.NotificationErrorCodes.BiKhudupCuaSo, System.Net.HttpStatusCode.Conflict);                  // 0019
+            options.Map(eCommerce.Notification.NotificationErrorCodes.BodyFormatKhongHoTro, System.Net.HttpStatusCode.BadRequest);         // 0020
+
+            // ── 🆕 `WP-23` — KÊNH GỬI `NOT-002` (dải `0001–0009`) ────────────────────────────────
+            // `0003` = kênh chưa sẵn sàng (fail-closed TRƯỚC mọi lời gọi mạng) ⇒ **503** (không phải 403).
+            options.Map(eCommerce.Notification.NotificationErrorCodes.KenhGuiChuaSanSang, System.Net.HttpStatusCode.ServiceUnavailable); // 0003
+
             // ── Hạ tầng chung ──────────────────────────────────────────────────────────────────
             // Không giành được khoá phân tán ⇒ **409** (client thử lại được) — `ADDR-004` §12 ghi rõ.
             options.Map(eCommerceConsts.ErrorCodes.KhongGianhDuocKhoa, System.Net.HttpStatusCode.Conflict);
+
+            // ── 🆕 `WP-24` — KHUYẾN MÃI (`PRO-002` §4.4, 13 mã) ───────────────────────────────
+            // 🔑 Không map ⇒ ABP trả `403` cho `BusinessException` ⇒ client đọc thành *"không có quyền"* trong khi
+            // lỗi thật là *"cây quá lớn"* / *"hết lượt"* / *"sai trạng thái"*. Mã vẫn là nguồn sự thật (`D6`).
+            options.Map(eCommerce.Promotions.PromotionErrorCodes.TreeTooLarge, System.Net.HttpStatusCode.BadRequest);            // 0001
+            options.Map(eCommerce.Promotions.PromotionErrorCodes.CombinationExplosion, System.Net.HttpStatusCode.BadRequest);     // 0002
+            options.Map(eCommerce.Promotions.PromotionErrorCodes.ConditionCycleDetected, System.Net.HttpStatusCode.BadRequest);  // 0003
+            options.Map(eCommerce.Promotions.PromotionErrorCodes.InvalidConditionNode, System.Net.HttpStatusCode.BadRequest);     // 0004
+            options.Map(eCommerce.Promotions.PromotionErrorCodes.EvaluationBudgetExceeded, System.Net.HttpStatusCode.UnprocessableEntity); // 0005
+            options.Map(eCommerce.Promotions.PromotionErrorCodes.InvalidStatusTransition, System.Net.HttpStatusCode.Conflict);     // 0006
+            options.Map(eCommerce.Promotions.PromotionErrorCodes.UsageLimitExceeded, System.Net.HttpStatusCode.Conflict);         // 0007
+            options.Map(eCommerce.Promotions.PromotionErrorCodes.UnverifiedCodCondition, System.Net.HttpStatusCode.UnprocessableEntity); // 0008
+            options.Map(eCommerce.Promotions.PromotionErrorCodes.DiscountExceedsOrder, System.Net.HttpStatusCode.BadRequest);     // 0009
+            options.Map(eCommerce.Promotions.PromotionErrorCodes.RuleNotRegistered, System.Net.HttpStatusCode.BadRequest);        // 0010
+            // 🆕 `PRO-001` (`W25-2`, `D-299`/`§7.6`) — map đủ `0101…0119` TRỪ `0109`/`0113` (giữ số, không đường ném).
+            // Thiếu map ⇒ `BusinessException` rơi về 403, che lỗi thật (`0104`/`0119` hiện "không có quyền").
+            options.Map(eCommerce.Promotions.PromotionErrorCodes.VoucherNotFound, System.Net.HttpStatusCode.NotFound);            // 0101
+            options.Map(eCommerce.Promotions.PromotionErrorCodes.VoucherOutOfWindow, System.Net.HttpStatusCode.BadRequest);        // 0102
+            options.Map(eCommerce.Promotions.PromotionErrorCodes.VoucherRevoked, System.Net.HttpStatusCode.Conflict);              // 0103
+            options.Map(eCommerce.Promotions.PromotionErrorCodes.CustomerUsageLimitExceeded, System.Net.HttpStatusCode.Conflict);  // 0104
+            options.Map(eCommerce.Promotions.PromotionErrorCodes.RedemptionNotReserved, System.Net.HttpStatusCode.Conflict);       // 0105
+            options.Map(eCommerce.Promotions.PromotionErrorCodes.VoucherImmutable, System.Net.HttpStatusCode.Conflict);            // 0106
+            options.Map(eCommerce.Promotions.PromotionErrorCodes.VoucherCodeInvalid, System.Net.HttpStatusCode.BadRequest);        // 0107
+            options.Map(eCommerce.Promotions.PromotionErrorCodes.BatchSizeExceeded, System.Net.HttpStatusCode.BadRequest);         // 0108
+            options.Map(eCommerce.Promotions.PromotionErrorCodes.VoucherChannelNotAllowed, System.Net.HttpStatusCode.BadRequest);  // 0110
+            options.Map(eCommerce.Promotions.PromotionErrorCodes.RedemptionSumMismatch, System.Net.HttpStatusCode.InternalServerError); // 0111
+            options.Map(eCommerce.Promotions.PromotionErrorCodes.MissingTenantContext, System.Net.HttpStatusCode.BadRequest);      // 0112
+            options.Map(eCommerce.Promotions.PromotionErrorCodes.PromotionNotApproved, System.Net.HttpStatusCode.Conflict);        // 0114
+            options.Map(eCommerce.Promotions.PromotionErrorCodes.SecondVoucherOnOrder, System.Net.HttpStatusCode.Conflict);        // 0115
+            options.Map(eCommerce.Promotions.PromotionErrorCodes.OverrideLimitTooLow, System.Net.HttpStatusCode.Conflict);         // 0116
+            options.Map(eCommerce.Promotions.PromotionErrorCodes.ReservationReleasedReplay, System.Net.HttpStatusCode.Conflict);   // 0117
+            options.Map(eCommerce.Promotions.PromotionErrorCodes.CustomerRequiredForVoucher, System.Net.HttpStatusCode.BadRequest);// 0118
+            options.Map(eCommerce.Promotions.PromotionErrorCodes.PromotionUsageLimitExceeded, System.Net.HttpStatusCode.Conflict); // 0119
+            options.Map(eCommerce.Kernel.Money.MoneyErrorCodes.CurrencyMismatch, System.Net.HttpStatusCode.BadRequest);           // Money 0001
+            options.Map(eCommerce.Messaging.MessagingErrorCodes.PayloadConflict, System.Net.HttpStatusCode.Conflict);             // Messaging 0001
+            options.Map(eCommerce.Messaging.MessagingErrorCodes.DangXuLy, System.Net.HttpStatusCode.Conflict);                    // Messaging 0002
+            // `PRO-002` D6 — client gửi OrderDiscount ≠ 0 (Sales).
+            options.Map(eCommerce.Orders.SalesErrorCodes.KhongNhanGiamGiaNhapTay, System.Net.HttpStatusCode.BadRequest);           // Sales 0004
+            // `PRO-001` `D-298` — tạo đơn có `VoucherRedemptionId` nhưng sổ giải trình không có giảm từ mã.
+            options.Map(eCommerce.Orders.SalesErrorCodes.VoucherKhongCoGiam, System.Net.HttpStatusCode.BadRequest);                // Sales 0005
         });
 
         Configure<AbpAspNetCoreMvcOptions>(options =>

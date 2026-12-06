@@ -1,0 +1,1348 @@
+{
+  "version": 1,
+  "wp": "Nền tảng UI Web Admin — chuỗi 1",
+  "chuoi": "ui-1",
+  "skill": "chay-phien-code",
+  "nhanhTichHop": "tich-hop/ui",
+  "nhanhGoc": "tich-hop/gd3",
+  "refs": "D-327",
+  "ghiChu": "Chuỗi nền tảng UI (D-327): mỗi WP một nhánh cắt từ đỉnh tich-hop/ui; hàng loai=ui chạy theo .claude/skills/ui-pipeline; dong-wp đẩy fast-forward vào tich-hop/ui (M3); PR xếp chồng mở một lần cuối chuỗi (WP đầu → tich-hop/gd3).",
+  "capNhat": "2026-12-03T20:10:00+07:00",
+  "rows": [
+    {
+      "id": "U41-1",
+      "dot": "WP-41",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "Kiểm kê + kiến trúc: ux docs/ui/00-kiem-ke.md (37 route, 47 component, pattern lặp, lệch số đo Nhanh, nợ a11y thấy được); arch docs/ui/01-kien-truc-ui.md (4 tầng token → primitive → pattern → domain, gói `packages/ui`, quy tắc import, theme/mật độ/i18n, Storybook + so ảnh chạy ở đâu, ngân sách bundle, chuyển dần giữ `data-testid`); decider TẠM CHỐT danh sách gói + bản ghim (ngoại lệ `next-auth` beta, biểu đồ SVG thay Recharts)",
+      "vai": "ux · arch · docrev · decider",
+      "dependsOn": [],
+      "status": "xong",
+      "phien": [
+        "N120"
+      ],
+      "nhanh": "feat/ui-wp41-nen",
+      "buoc": "U1 thiết kế",
+      "evidence": "N120: docs/ui/00 312d + 01 482d; DOCREV DOC-OK P1=0/P2=0 (check-agent-artifact exit 0); decision exit 0; link PASS 345 tep/1074 link; probe WP-41 exit 0 (-TuKiem 19/19); D-328 (probe gate) + D-329 (36 pins + AQ1..AQ9); handover-n120.md",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n120.md",
+      "batDau": "2026-11-28T21:23:43+07:00",
+      "xongLuc": "2026-11-28T22:31:39+07:00"
+    },
+    {
+      "id": "U41-2",
+      "dot": "WP-41",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "Khung `packages/ui` (`@ecommerce/ui`: build/typecheck/test) + Tailwind `@source`; ESLint flat config (next, react-hooks, jsx-a11y) cho admin-web + `packages/ui`, `pnpm lint` chạy được; Vitest + Testing Library + axe; `next/font` thay `@import` Google Fonts; ghim `next-auth` chính xác. **0 thay đổi giao diện**",
+      "vai": "ds",
+      "dependsOn": [
+        "U41-1"
+      ],
+      "status": "xong",
+      "phien": [
+        "N121"
+      ],
+      "nhanh": "feat/ui-wp41-nen",
+      "buoc": "U2 dựng",
+      "evidence": "UI tc0 test4/4 lint0; app tc0 lint0(12w) test60/60; root lint0; gen:api diff0; deep0 hex0; mermaid214/0; links PASS; pnpm build compiled OK (standalone EPERM env); dotnet blocked host PID22404 (env); D-330",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n121.md",
+      "batDau": "2026-11-28T22:33:54+07:00",
+      "xongLuc": "2026-11-28T23:59:33+07:00"
+    },
+    {
+      "id": "U41-3",
+      "dot": "WP-41",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "qa: harness so ảnh Playwright + **ảnh chuẩn 37 route** (giao diện hiện tại) — mọi WP sau so với bộ này; a11y: báo cáo nền `UI-41-a11y.md` (axe 37 route, đếm theo mức — chỉ chặn P1 do WP-41 gây ra); rev PASS P1=0",
+      "vai": "qa · a11y · rev",
+      "dependsOn": [
+        "U41-2"
+      ],
+      "status": "xong",
+      "phien": [
+        "N122"
+      ],
+      "nhanh": "feat/ui-wp41-nen",
+      "buoc": "U3 kiểm",
+      "evidence": "qa: e2e/visual 27 route + 27 PNG (styled) + testplan BR9/9 + NC exit1->0; a11y UI-41-a11y PASS P1-do-WP41=0 (axe27=43 viol critical2/serious27 nen); rev UI-41-review PASS P1=0 (v1 P1 no-CSS -> v2 CSS guard fix); ORCH visual 54/54 2.2m; typecheck0 test60/60 lint0e12w; check-agent-artifact review x2 DAT decision DAT testplan KHONG-DAT chi SRS heading D-334; dotnet env-blocked D-335; D-331..D-336; SHA 67c26d6 8c7ec22 6fd7aad",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n122.md",
+      "batDau": "2026-11-29T00:08:43+07:00",
+      "xongLuc": "2026-11-29T02:03:53+07:00"
+    },
+    {
+      "id": "U41-4",
+      "dot": "WP-41",
+      "loai": "dong-wp",
+      "ma": [],
+      "noiDung": "F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu` (ops thêm bước `pnpm lint` + so ảnh vào `tools/kiem-tat-ca.ps1`); docs/ops/UI-41-deploy.md có đường lùi; `07` §13 một dòng ⇒ đẩy fast-forward vào `tich-hop/ui`",
+      "vai": "ops · ORCH",
+      "dependsOn": [
+        "U41-3"
+      ],
+      "status": "xong",
+      "phien": [
+        "N123",
+        "N124"
+      ],
+      "nhanh": "feat/ui-wp41-nen",
+      "buoc": "F6–G6",
+      "evidence": "G6 -DayDu exit 0 22/22 1050.4s @605bc6a; unit 2691; integration 171; test-cong 60/60 Y1; DB 25/25; E2E 8/8; visual 54/54; D-340..D-343; FF tich-hop/ui",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n124.md",
+      "batDau": "2026-11-29T06:37:21+07:00",
+      "xongLuc": "2026-11-29T08:31:49+07:00"
+    },
+    {
+      "id": "U42-1",
+      "dot": "WP-42",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "Đặc tả token v2 docs/ui/02-token.md: tầng gốc (số đo Nhanh `01` §2.1) → tầng ngữ nghĩa (hành động, link, bề mặt, chữ, viền, trạng thái); thang chữ, khoảng cách 4px, bo góc, bóng, z-index, chuyển động; **theme tối** (bảng ánh xạ, tương phản AA); **mật độ** comfortable/compact (dòng bảng 52/40px, input 36/32px); decider ghim Storybook + addon",
+      "vai": "ux · docrev · decider",
+      "dependsOn": [
+        "U41-4"
+      ],
+      "status": "xong",
+      "phien": [
+        "N125"
+      ],
+      "nhanh": "feat/ui-wp42-token",
+      "buoc": "U1 thiết kế",
+      "evidence": "probe Code WP-42 XANH; docreview DAT DOC-OK P1=0/P2=0; decision D-344 DAT; kiem-link PASS 356 tep/1084 link/2179 backtick; mermaid 214/0; hooks 49/49; 0 tep code; D-344; nhanh feat/ui-wp42-token",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n125.md",
+      "batDau": "2026-11-29T08:33:45+07:00",
+      "xongLuc": "2026-11-29T09:05:15+07:00"
+    },
+    {
+      "id": "U42-2",
+      "dot": "WP-42",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "`packages/ui` token (`@theme` + `[data-theme=dark]` + `[data-density=compact]`), ThemeProvider (cookie, render phía server, không nháy), công tắc theme/mật độ ở Topbar; ánh xạ lớp `.nh-*` cũ sang token (theme sáng **không đổi**); Storybook (addon a11y, công tắc theme/mật độ/ngôn ngữ) + story trang token; script kiểm tương phản",
+      "vai": "ds",
+      "dependsOn": [
+        "U42-1"
+      ],
+      "status": "xong",
+      "phien": [
+        "N126"
+      ],
+      "nhanh": "feat/ui-wp42-token",
+      "buoc": "U2 dựng",
+      "evidence": "U2 dung XONG: lint0/12w; typecheck0; ui test 71/71(+67); admin 60/60; build-storybook exit0; contrast 27/27 AA toi exit0; gen:api 0 diff; BR-01 0/0 BR-15 0 BR-17 0; pnpm build compiled OK 14s (standalone EPERM env); kiem-tat-ca buoc [0]-[10] xanh (dotnet build 0 loi/141.5s, unit, integration, mermaid, DB 25/25), [11] 59/60 do 2 tep local gitignored (an -> 60/60 DAT exit0); D-345; handover-n126.md",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n126.md",
+      "batDau": "2026-11-29T09:08:11+07:00",
+      "xongLuc": "2026-11-29T09:52:21+07:00"
+    },
+    {
+      "id": "U42-3",
+      "dot": "WP-42",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "qa: so ảnh 37 route theme sáng **0 khác** so với ảnh chuẩn WP-41 + bộ ảnh tối/compact mới + ảnh story; a11y: tương phản cả 2 theme; rev",
+      "vai": "qa · a11y · rev",
+      "dependsOn": [
+        "U42-2"
+      ],
+      "status": "xong",
+      "phien": [
+        "N127"
+      ],
+      "nhanh": "feat/ui-wp42-token",
+      "buoc": "U3 kiểm",
+      "evidence": "U3 XONG: route visual 54/54 (0 px ngoai #16/#17 M-15; #18 duoi nguong; 5 route #3/#8/#9/#23/#24 ve 0 sau D-346); cap nhat dung 2 anh M-15 + 5 anh story; story 10/10 x2; E2E 8/8; NC-1/NC-2 do->xanh; axe route 43 parity UI-41; axe story 18 (dark serious 0); contrast 28/28; ui 72/72; a11y PASS P1=0; rev PASS P1=0; docreview v3 DOC-OK; testplan 17/17 BR (checker KHONG-DAT chi D-334); kiem-tat-ca exit0 11/11 347.4s (an 2 tep local Y1->60/60 roi hoan lai); D-346; SHA 6e4591d; handover-n127.md",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n127.md",
+      "batDau": "2026-11-29T09:54:14+07:00",
+      "xongLuc": "2026-11-29T11:17:58+07:00"
+    },
+    {
+      "id": "U42-4",
+      "dot": "WP-42",
+      "loai": "dong-wp",
+      "ma": [],
+      "noiDung": "F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu` (ops thêm `build-storybook` + kiểm tương phản vào `kiem-tat-ca.ps1`); docs/ops/UI-42-deploy.md có đường lùi; `07` §13 một dòng ⇒ đẩy fast-forward vào `tich-hop/ui`",
+      "vai": "ops · ORCH",
+      "dependsOn": [
+        "U42-3"
+      ],
+      "status": "xong",
+      "phien": [
+        "N128"
+      ],
+      "nhanh": "feat/ui-wp42-token",
+      "buoc": "F6–G6",
+      "evidence": "-DayDu exit 0 · 24/24 · 937,5s; 2 buoc cong contrast+storybook; test-cong 54/54; link PASS; deploy doc co duong lui; SHA 81c79c8; 0 D-xx moi",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n128.md",
+      "batDau": "2026-11-29T11:20:34+07:00",
+      "xongLuc": "2026-11-29T12:01:31+07:00"
+    },
+    {
+      "id": "U43-1",
+      "dot": "WP-43",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "ux bảng thuật ngữ vi/en docs/ui/03-i18n.md (kho, bán, tiền, trạng thái) + quy ước định dạng theo locale (tiền luôn VND); arch: `next-intl` **không** tiền tố locale trên URL (cookie) để giữ route `/[business]/…` và E2E; decider ghim `next-intl`, `dayjs`",
+      "vai": "ux · arch · docrev · decider",
+      "dependsOn": [
+        "U42-4"
+      ],
+      "status": "xong",
+      "phien": [
+        "N129"
+      ],
+      "nhanh": "feat/ui-wp43-i18n",
+      "buoc": "U1 thiết kế",
+      "evidence": "docreview DAT (DOC-OK P1=0/P2=0); decision D-347 DAT; kiem-link PASS 366/1095/2254; mermaid 214/0; hooks 49/49; 0 code; commit 1bd9f2f",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n129.md",
+      "batDau": "2026-11-29T12:03:30+07:00",
+      "xongLuc": "2026-11-29T12:37:56+07:00"
+    },
+    {
+      "id": "U43-2",
+      "dot": "WP-43",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "ds: `next-intl` + `messages/{vi,en}.json` + công tắc ngôn ngữ + script kiểm thiếu khoá; `lib/format.ts` theo locale; fe: chuyển chuỗi shell, menu (`lib/menu.ts`), đăng nhập, trang chủ",
+      "vai": "ds · fe",
+      "dependsOn": [
+        "U43-1"
+      ],
+      "status": "xong",
+      "phien": [
+        "N130"
+      ],
+      "nhanh": "feat/ui-wp43-i18n",
+      "buoc": "U2 dựng",
+      "evidence": "check:i18n 78=78; ui 81/81; admin 60/60; lint 0err/12warn; typecheck 0; contrast 28/28; storybook OK; gen:api 0 diff; kiem-tat-ca 13/13 358.7s; E2E 8/8; NC-U43-2-1 DAT; build EPERM env only; SHA db7923e",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n130.md",
+      "batDau": "2026-11-29T12:38:44+07:00",
+      "xongLuc": "2026-11-29T13:24:08+07:00"
+    },
+    {
+      "id": "U43-3",
+      "dot": "WP-43",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "`lang` đúng theo ngôn ngữ, thiếu khoá = 0, E2E (vi) xanh, so ảnh vi 0 khác ngoài danh sách; bộ ảnh en mới",
+      "vai": "qa · a11y · rev",
+      "dependsOn": [
+        "U43-2"
+      ],
+      "status": "xong",
+      "phien": [
+        "N131"
+      ],
+      "nhanh": "feat/ui-wp43-i18n",
+      "buoc": "U3 kiểm",
+      "evidence": "testplan 14/14 BR; NC 3 do->xanh (NC-U43-2-1/3-1/3-2); review+a11y DAT PASS P1=0; testplan checker KHONG-DAT chi D-334; kiem-tat-ca 13/13 497.5s; visual 58/58 (vi 0 change, 2 en new); E2E 8/8; kiem-link PASS; SHA 379a356+1569a23",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n131.md",
+      "batDau": "2026-11-29T13:25:11+07:00",
+      "xongLuc": "2026-11-29T14:08:04+07:00"
+    },
+    {
+      "id": "U43-4",
+      "dot": "WP-43",
+      "loai": "dong-wp",
+      "ma": [],
+      "noiDung": "F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu` (ops thêm kiểm thiếu khoá i18n vào `kiem-tat-ca.ps1`); docs/ops/UI-43-deploy.md có đường lùi; `07` §13 một dòng ⇒ đẩy fast-forward vào `tich-hop/ui`",
+      "vai": "ops · ORCH",
+      "dependsOn": [
+        "U43-3"
+      ],
+      "status": "xong",
+      "phien": [
+        "N132"
+      ],
+      "nhanh": "feat/ui-wp43-i18n",
+      "buoc": "F6–G6",
+      "evidence": "G6 kiem-tat-ca.ps1 -DayDu exit 0 25/25 1196.7s; check:i18n 78=78; test-cong 53/54 (Y1 env); kiem-link PASS; commits 942d6c4+3f916f3",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n132.md",
+      "batDau": "2026-11-29T14:09:40+07:00",
+      "xongLuc": "2026-11-29T14:52:12+07:00"
+    },
+    {
+      "id": "U44-1",
+      "dot": "WP-44",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "Đặc tả docs/ui/04-primitive.md ~24 primitive: Button (chính xanh lá, phụ, viền, ghost, nguy hiểm, link; 3 cỡ; loading), IconButton, Input, Textarea, Select, Combobox, Checkbox, Radio, Switch, Label/FormField, Badge, Avatar, Separator, Skeleton, Spinner, Tabs (badge số), Tooltip, Popover, DropdownMenu, Dialog, AlertDialog, Drawer, Toast, DatePicker; decider ghim Radix/shadcn, `cmdk`, `sonner`, `react-day-picker`",
+      "vai": "ux · docrev · decider",
+      "dependsOn": [
+        "U43-4"
+      ],
+      "status": "xong",
+      "phien": [
+        "N133"
+      ],
+      "nhanh": "feat/ui-wp44-primitive",
+      "buoc": "U1 thiết kế",
+      "evidence": "docs/ui/04-primitive.md 766 dong 24 BR; docreview DAT DOC-OK P1=0 P2=0; decision DAT D-348..D-354; kiem-link PASS 1124 link; mermaid 214/0; 0 tep code; commit c39d9c2",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n133.md",
+      "batDau": "2026-11-29T14:53:46+07:00",
+      "xongLuc": "2026-11-29T15:29:14+07:00"
+    },
+    {
+      "id": "U44-2",
+      "dot": "WP-44",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "Nhóm nhập liệu + hiển thị (Button … Spinner, Tabs) — mỗi cái: story sáng/tối/compact + test + axe",
+      "vai": "ds",
+      "dependsOn": [
+        "U44-1"
+      ],
+      "status": "xong",
+      "phien": [
+        "N134"
+      ],
+      "nhanh": "feat/ui-wp44-primitive",
+      "buoc": "U2 dựng",
+      "evidence": "UI 163/163 (+82); admin 60/60; lint 0e/12w; typecheck 0; storybook 0; gen:api 0 diff; i18n 78=78; contrast 28/28 dark; BR-02/03/15/20 grep 0; kiem-tat-ca exit 0 14/14 503.6s; kiem-link PASS; D-348..D-354; pnpm build EPERM standalone = env debt D-335",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n134.md",
+      "batDau": "2026-11-29T15:30:20+07:00",
+      "xongLuc": "2026-11-29T16:42:12+07:00"
+    },
+    {
+      "id": "U44-3",
+      "dot": "WP-44",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "Nhóm lớp phủ (Tooltip, Popover, DropdownMenu, Dialog, AlertDialog, Drawer, Toast, Combobox, DatePicker) — focus trap, Esc, trả focus; story + test + axe",
+      "vai": "ds",
+      "dependsOn": [
+        "U44-2"
+      ],
+      "status": "xong",
+      "phien": [
+        "N135"
+      ],
+      "nhanh": "feat/ui-wp44-primitive",
+      "buoc": "U2 dựng",
+      "evidence": "U2 dung XONG: 9 overlays + cmdk 1.1.1/sonner 2.0.8/react-day-picker 10.0.2 (D-349); ui test 228/228 (+65), admin 60/60; lint 0e/12w; typecheck 0; storybook exit0 24 story; gen:api 0 diff; i18n 78=78; contrast 28/28; BR-02/03/15/20/23 grep 0; tokens diff empty; kiem-tat-ca exit0 14/14 409.7s (unit 2691/integ 171/DB 25/test-cong 60); build EPERM standalone only (D-335 env); kiem-link PASS; no new D-xx; SHA 9ab98bc+35e1724+604ce74",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n135.md",
+      "batDau": "2026-11-29T16:44:49+07:00",
+      "xongLuc": "2026-11-29T17:42:14+07:00"
+    },
+    {
+      "id": "U44-4",
+      "dot": "WP-44",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "Testplan phủ mọi BR của `04-primitive`; bàn phím từng primitive; so ảnh story; rev",
+      "vai": "qa · a11y · rev",
+      "dependsOn": [
+        "U44-3"
+      ],
+      "status": "xong",
+      "phien": [
+        "N136"
+      ],
+      "nhanh": "feat/ui-wp44-primitive",
+      "buoc": "U3 kiểm",
+      "evidence": "testplan 24/24 BR; NC 3/3 exit1->0; a11y PASS P1=0; rev PASS P1=0; story Playwright 90/90; vitest 228/228; kiem-tat-ca 14/14 594s; check review+a11y DAT; testplan checker only D-334; 42 story PNG 0 route change; D-355; SHA 5515183+107cda9",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n136.md",
+      "batDau": "2026-11-29T17:43:25+07:00",
+      "xongLuc": "2026-11-29T19:13:57+07:00"
+    },
+    {
+      "id": "U44-5",
+      "dot": "WP-44",
+      "loai": "dong-wp",
+      "ma": [],
+      "noiDung": "F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu`; docs/ops/UI-44-deploy.md có đường lùi; `07` §13 một dòng ⇒ đẩy fast-forward vào `tich-hop/ui`",
+      "vai": "ops · ORCH",
+      "dependsOn": [
+        "U44-4"
+      ],
+      "status": "xong",
+      "phien": [
+        "N137"
+      ],
+      "nhanh": "feat/ui-wp44-primitive",
+      "buoc": "F6–G6",
+      "evidence": "pwsh -File tools/kiem-tat-ca.ps1 -DayDu: 25/25 buoc 1283s, log TAT CA PHEP KIEM DAT + TONG SO BUOC DAT 25 (exit 0); review/a11y PASS P1=0; testplan 24/24 BR; probe Code WP-44 exit 0; kiem-link PASS; docs/ops/UI-44-deploy.md duong lui 4 nhanh; FF tich-hop/ui",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n137.md",
+      "batDau": "2026-11-29T19:15:05+07:00",
+      "xongLuc": "2026-11-29T19:43:24+07:00"
+    },
+    {
+      "id": "U44-n",
+      "dot": "WP-44",
+      "loai": "nguoi",
+      "ma": [],
+      "noiDung": "**Người xem trước primitive** (~10 phút): `git switch tich-hop/ui; git pull; pnpm install; pnpm --filter @ecommerce/ui storybook` — xem ~24 primitive ở sáng/tối/compact, đối chiếu cảm giác Nhanh; ghi `docs/bien-ban-duyet-ui-1-primitive-<ngày>.md` (`Hình thức: DUYỆT` hoặc danh sách cần sửa — có sửa ⇒ ORCH thêm hàng vá trước WP-45)",
+      "vai": "người",
+      "dependsOn": [
+        "U44-5"
+      ],
+      "status": "xong",
+      "phien": [],
+      "nhanh": "feat/ui-wp44-primitive",
+      "buoc": "Người xem trước",
+      "evidence": "docs/bien-ban-duyet-ui-1-primitive-2026-11-29.md: CẦN SỬA S1–S7 ⇒ hàng vá U44-v1…U44-vn",
+      "ghiChu": null,
+      "handover": null,
+      "batDau": null,
+      "xongLuc": "2026-11-29T21:05:00+07:00"
+    },
+    {
+      "id": "U44-v1",
+      "dot": "WP-44",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "Vá thẩm mỹ primitive theo `docs/bien-ban-duyet-ui-1-primitive-2026-11-29.md` S1–S7: ux sửa docs/ui/02-token.md (font dự phòng, trung tính slate, `--surface-card`/`--border-card`, viền badge, tabular-nums, `--action-primary` #047857) + docs/ui/04-primitive.md (BR mới: icon Button, badge chấm/viền, hover/focus Input, story Showcase S6, nền canvas S7) + **danh sách ảnh dự kiến đổi** (42 story + route do `.nh-*` dùng `--action-primary`/`--border`/`--surface-app`); decider ghi `D-xx` **người chốt** `D-344` Q1=(b) và ghim gói font Inter tự host cho Storybook",
+      "vai": "ux · docrev · decider",
+      "dependsOn": [
+        "U44-n"
+      ],
+      "status": "xong",
+      "phien": [
+        "N138"
+      ],
+      "nhanh": "feat/ui-wp44v-tham-my",
+      "buoc": "U1 thiết kế",
+      "evidence": "docreview DAT DOC-OK P1=0/P2=0; D-356 DAT; probe XANH; kiem-link PASS 386tep/1150link; mermaid 214/0; hooks 49/49; 0 tep code; 02 673d/18BR; 04 817d/28BR; S1-S7 + D-356",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n138.md",
+      "batDau": "2026-11-29T21:04:59+07:00",
+      "xongLuc": "2026-11-29T21:40:26+07:00"
+    },
+    {
+      "id": "U44-k1",
+      "dot": "WP-44",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "Đối chiếu + vá đặc tả `docs/ui/04b-primitive-bo-sung.md` (12 primitive bổ sung: Table, Card, Alert, Breadcrumb, Progress, Accordion/Collapsible, ToggleGroup, Kbd, Steps, DescriptionList, Rating, Link; BR-29…BR-40) với `docs/ui/04-primitive.md` + `docs/ui/02-token.md` sau N138: ux bổ sung whitelist token `04` §3.1 (`--table-header-h`, `--table-cell-py/px`, `--<tone>-border-soft`, `--font-variant-numeric`, `--tracking-tight`), kiểm số đo Nhanh §2, a11y §4–§5; docrev DOC-OK (docs/reviews/UI-44b-docreview.md); decider trả lời `04b` §8 (dự kiến 0 gói mới — `radix-ui 1.8.1`)",
+      "vai": "ux · docrev · decider",
+      "dependsOn": [
+        "U44-v1"
+      ],
+      "status": "xong",
+      "phien": [
+        "N139"
+      ],
+      "nhanh": "feat/ui-wp44v-tham-my",
+      "buoc": "U1 thiết kế",
+      "evidence": "docreview DAT DOC-OK P1=0/P2=2; D-357 DAT; probe WP-44 XANH; kiem-link PASS 1176 link 2399 backtick; mermaid 214/0; hooks 49/49; 0 tep code; ux->docs/ui 04/04b/00b; docrev->UI-44b-docreview.md; D-357; SHA sau commit",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n139.md",
+      "batDau": "2026-11-29T22:04:45+07:00",
+      "xongLuc": "2026-11-29T22:37:04+07:00"
+    },
+    {
+      "id": "U44-v2",
+      "dot": "WP-44",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "ds dựng phần vá theo `docs/ui/02-token.md` + `docs/ui/04-primitive.md` (N138, `D-356`): **S1** `--font: var(--font-inter, \"Inter\"), …` + devDependency `@fontsource/inter@5.3.0` (4 weight 400/500/600/700) import trong `.storybook/preview.tsx` + nền `body` CSS thuần (BR-25); **S2** `--action-primary` `#047857`/hover `#065F46`/active `#064E3B`, `--success` giữ `#059669`; **S3** `--nh-slate-75/100`, `--surface-app #F5F7FA`, `--surface-alt #F1F5F9`, `--text #0F172A`, `--text-muted*`, `--border #E2E8F0`, `--border-strong #64748B`, `--surface-card`/`--border-card` (sáng + tối); chữ muted trên nền app/nhạt dùng `--text-muted-strong` (`02` E2); **S4** 7 token `--<tone>-border-soft`, Badge `size` 20/22 + `dot` + viền, Button `iconStart`/`iconEnd` 16px gap 6px, Input/Select/Combobox hover/focus (BR-26); **S5** `--font-variant-numeric`, `--tracking-tight`; **S6** 3 story `src/showcase/` `Showcase/DanhSachDonHang|FormPhieu|HopThoai` (BR-27); **S7** khung canvas story (BR-28). Test Vitest + axe mỗi thay đổi; `pnpm --filter @ecommerce/ui contrast` AA cả sáng; `tokens.test.ts` xanh; hex mới chỉ trong khối `@primitive`",
+      "vai": "ds",
+      "dependsOn": [
+        "U44-k1"
+      ],
+      "status": "xong",
+      "phien": [
+        "N140"
+      ],
+      "nhanh": "feat/ui-wp44v-tham-my",
+      "buoc": "U2 dựng",
+      "evidence": "UI test 245/245 (+17); admin 60/60; lint/typecheck 0; storybook exit0; contrast 28/28 toi + 14/14 sang; gen:api 0 diff; i18n 78=78; kiem-tat-ca exit0 14/14 527.6s; build EPERM env D-335; 0 D-xx",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n140.md",
+      "batDau": "2026-11-29T22:38:39+07:00",
+      "xongLuc": "2026-11-30T00:24:51+07:00"
+    },
+    {
+      "id": "U44-k2",
+      "dot": "WP-44",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "ds dựng 12 primitive theo `docs/ui/04b-primitive-bo-sung.md` (BR-29…BR-40, đã qua `U44-k1`): Table, Card, Alert, Breadcrumb, Progress, Accordion/Collapsible, ToggleGroup, Kbd, Steps, DescriptionList, Rating, Link trong `packages/ui/src/primitives/` + export `src/index.ts` (BR-23 = 36) + story `Default`/`AllStates` sáng/tối/compact + test Vitest (vai trò ARIA, bàn phím §4, prop bắt buộc `tsc` âm) + axe; `Showcase/DanhSachDonHang` chuyển sang `Table`/`Card`/`Breadcrumb`/`Link`; 0 hex ngoài token, 0 chuỗi nghiệp vụ, 0 gói mới (trừ khi `D-xx` ở `U44-k1`)",
+      "vai": "ds",
+      "dependsOn": [
+        "U44-v2"
+      ],
+      "status": "xong",
+      "phien": [
+        "N141"
+      ],
+      "nhanh": "feat/ui-wp44v-tham-my",
+      "buoc": "U2 dựng",
+      "evidence": "ui test 328/328 (+83); lint 0e/12w; typecheck 0; root test 60/60; storybook 0; gen:api 0 diff; i18n 78=78; contrast dark 28/28 + light 14/14; BR-29 36 story/36 test; 0 hex/nh; 0 goi moi; kiem-tat-ca 14/14 486.5s (GITHUB_HEAD_REF=wp44); build EPERM env D-335; SHA 3be4234+f8a60e9+8af47a6",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n141.md",
+      "batDau": "2026-11-30T00:26:21+07:00",
+      "xongLuc": "2026-11-30T01:47:27+07:00"
+    },
+    {
+      "id": "U44-vn",
+      "dot": "WP-44",
+      "loai": "nguoi",
+      "ma": [],
+      "noiDung": "**Người duyệt Storybook mới** (~15 phút, TRƯỚC khi qa chụp ảnh chuẩn): `git fetch; git switch feat/ui-wp44v-tham-my; git pull; pnpm install; pnpm --filter @ecommerce/ui storybook` → xem `Showcase/*` + 36 primitive ở sáng/tối/compact (chữ Inter, nút `#047857`, nền `#F5F7FA`, badge viền + chấm, 12 primitive mới); ghi `docs/bien-ban-duyet-ui-1-primitive-v2-<ngày>.md` (`Hình thức: DUYỆT` hoặc danh sách cần sửa — có sửa ⇒ ORCH thêm hàng vá **trước** `U44-v3`); xong dán `/chay-phien-code chuoi=ui-1 U44-vn đã duyệt, biên bản ở <tệp>`",
+      "vai": "người",
+      "dependsOn": [
+        "U44-k2"
+      ],
+      "status": "xong",
+      "phien": [],
+      "nhanh": "feat/ui-wp44v-tham-my",
+      "buoc": "Người duyệt Storybook mới",
+      "evidence": "docs/bien-ban-duyet-ui-1-primitive-v2-2026-11-30.md: DUYỆT (người ký); D-358 merge sớm tich-hop/ui → main sau U44-v4",
+      "ghiChu": "Chủ dự án yêu cầu dừng duyệt NGAY sau khi dựng Storybook (trước qa/so ảnh) — 29/11/2026",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": "2026-11-30T17:35:00+07:00"
+    },
+    {
+      "id": "U44-v3",
+      "dot": "WP-44",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "qa · a11y · rev cho phần vá + 12 primitive, SAU khi người duyệt `U44-vn`: testplan phủ `04` BR-25…BR-28 + `04b` BR-29…BR-40 (+ BR-01/BR-23 = 36); Playwright `fontFamily` bắt đầu bằng Inter trên mọi story (negative control bỏ import fontsource ⇒ đỏ); chụp lại ảnh **chỉ** theo danh sách `02` §7 (29 route) + `04` §7.2 (42 story + 5 token đổi, 3 Showcase mới) + `04b` §7 (12 story mới) — ngoài danh sách ⇒ đỏ; a11y: axe + tương phản sáng/tối, xác nhận không còn `--text-muted` trên `--surface-app` (4.43, `02` E2); bàn phím 12 primitive mới (`04b` §4); rev PASS P1=0",
+      "vai": "qa · a11y · rev",
+      "dependsOn": [
+        "U44-vn"
+      ],
+      "status": "xong",
+      "phien": [
+        "N142"
+      ],
+      "nhanh": "feat/ui-wp44v-tham-my",
+      "buoc": "U3 kiểm",
+      "evidence": "gate 14/14 1168s; story 143/143 + route 58/58; Vitest 328; a11y/rev PASS P1=0; testplan 40/40 BR; NC-U44-4 do->xanh; D-334 checker debt",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n142.md",
+      "batDau": "2026-11-30T18:09:00+07:00",
+      "xongLuc": "2026-11-30T20:13:43+07:00"
+    },
+    {
+      "id": "U44-v4",
+      "dot": "WP-44",
+      "loai": "dong-wp",
+      "ma": [],
+      "noiDung": "F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu`; docs/ops/UI-44v-deploy.md có đường lùi (gỡ `@fontsource/inter`, hoàn token S2/S3 về giá trị N137, gỡ 12 primitive mới); `07` §13 một dòng ⇒ đẩy fast-forward vào `tich-hop/ui`",
+      "vai": "ops · ORCH",
+      "dependsOn": [
+        "U44-v3"
+      ],
+      "status": "xong",
+      "phien": [
+        "N143"
+      ],
+      "nhanh": "feat/ui-wp44v-tham-my",
+      "buoc": "F6–G6",
+      "evidence": "G6 -DayDu exit 0 25/25 1387.1s; unit 2691/2691; integration 171/171; DB 25/25; test-cong 60/60; E2E 8/8; visual 58/58; UI 328/328; F6 UI-44v-deploy.md (136 dong) + 07 13; kiem-link PASS; ap D-355/356/357/358; FF tich-hop/ui",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n143.md",
+      "batDau": "2026-11-30T20:17:10+07:00",
+      "xongLuc": "2026-11-30T22:05:46+07:00"
+    },
+    {
+      "id": "U45-1",
+      "dot": "WP-45",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "Đặc tả docs/ui/05-bang-loc.md: DataTable (sort, chọn dòng, ẩn/hiện + nhớ cột, cột cố định, dòng tổng, mật độ, virtual ≥ 200 dòng, 3 trạng thái), Pagination kiểu Nhanh (20/50/100), FilterBar (ô pill, select, khoảng ngày, Lọc, Lưu bộ lọc), PageHeader + PageTabs có badge, BulkActionBar, ColumnChooser; arch: state trên URL (`nuqs`) + Server Component; decider ghim TanStack Table, `@tanstack/react-virtual`, `nuqs` — **Bổ sung (`docs/ui/00b-danh-muc-thanh-phan.md`):** DataTable chế độ `grouped` (A-16), **EditableGrid/LineItems** (phiếu kho, kiểm kho, giỏ POS, repeater ĐVT, combo, IMEI/lô; ô có nhãn A-04/A-05), **DetailLayout** (P-12), **StatCard** (P-11), **ExportButton** (P-08), **Timeline/ActivityLog**, **TreeView/TreeSelect** — dựng trên primitive `Table`/`Card`/`DescriptionList` của `04b`; mẫu trang `Templates/CRUD/DanhSach` + `Templates/ChiTiet` (§1.3)",
+      "vai": "ux · arch · docrev · decider",
+      "dependsOn": [
+        "U44-v4"
+      ],
+      "status": "xong",
+      "phien": [
+        "N144"
+      ],
+      "nhanh": "feat/ui-wp45-bang-loc",
+      "buoc": "U1 thiết kế",
+      "evidence": "U1: probe WP-45 XANH; check-agent-artifact docreview DAT (P1=0/P2=2); decision DAT (127 dong; D-359 DAT); kiem-link PASS (1205 link/2458 backtick); mermaid 214/0; hooks 49/49; 0 code/0 .cs/0 migration; D-359; nhanh feat/ui-wp45-bang-loc",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n144.md",
+      "batDau": "2026-11-30T23:06:36+07:00",
+      "xongLuc": "2026-11-30T23:43:42+07:00"
+    },
+    {
+      "id": "U45-2",
+      "dot": "WP-45",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "Dựng các pattern dữ liệu trong `packages/ui` + story với dữ liệu giả 20 / 1000 dòng + test + axe",
+      "vai": "ds",
+      "dependsOn": [
+        "U45-1"
+      ],
+      "status": "xong",
+      "phien": [
+        "N145"
+      ],
+      "nhanh": "feat/ui-wp45-bang-loc",
+      "buoc": "U2 dựng",
+      "evidence": "kiem-tat-ca 14/14 exit0 399.5s tren worktree sach 771c994; ui test 392/392 (+64); admin 60/60; lint 0 err/12 warn; typecheck 0; storybook OK; gen:api 0 drift; i18n 78=78; contrast 28/28 toi + 14/14 sang; BR-25/26/27/32 grep 0; pnpm build EPERM D-335 nen; ap D-329/D-359; sha 771c994",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n145.md",
+      "batDau": "2026-12-01T00:23:48+07:00",
+      "xongLuc": "2026-12-01T02:08:34+07:00"
+    },
+    {
+      "id": "U45-2b",
+      "dot": "WP-45",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "ds dựng phần bổ sung của `U45-1`: DataTable `grouped`, EditableGrid/LineItems, DetailLayout, StatCard, ExportButton, Timeline/ActivityLog, TreeView/TreeSelect + story `Templates/CRUD/DanhSach` (20/1000 dòng; tải/rỗng/lỗi) và `Templates/ChiTiet` + test + axe",
+      "vai": "ds",
+      "dependsOn": [
+        "U45-2"
+      ],
+      "status": "xong",
+      "phien": [
+        "N146"
+      ],
+      "nhanh": "feat/ui-wp45-bang-loc",
+      "buoc": "U2 dựng",
+      "evidence": "ui test 487/487 (58 tep, +95); typecheck 0; lint 0e/12w; build-storybook 0 (2 template); gen:api 0 drift; i18n 78=78; contrast 28/28+14/14; kiem-tat-ca exit 0 14/14 432.9s (worktree sach @0627cb9); kiem-link PASS; BR greps 0; commits 35227fd/fd129ac/f80fc68/0627cb9; decider 10 cau TIEN_LE (khong D)",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n146.md",
+      "batDau": "2026-12-01T02:10:20+07:00",
+      "xongLuc": "2026-12-01T03:48:27+07:00"
+    },
+    {
+      "id": "U45-3",
+      "dot": "WP-45",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "Đo 1000 dòng cuộn 60 fps + ngân sách bundle trang danh sách < 200 KB gzip; a11y vai trò bảng/sort; rev — **Bổ sung:** phủ cả pattern của `U45-2b` (bàn phím EditableGrid/TreeView, vai trò bảng nhóm)",
+      "vai": "qa · a11y · rev",
+      "dependsOn": [
+        "U45-2b"
+      ],
+      "status": "xong",
+      "phien": [
+        "N147"
+      ],
+      "nhanh": "feat/ui-wp45-bang-loc",
+      "buoc": "U3 kiểm",
+      "evidence": "U3 kiem 46 story §7: Playwright 103/103, axe 92 luot 0 serious/critical, NC 4/4 do->xanh, a11y PASS P1=0, rev PASS P1=0; BR-08 p95 17.8/19.1ms >16.7 (no U45-4 CI Linux); kiem-tat-ca exit 0 14/14 441.2s @523340f; D-360",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n147.md",
+      "batDau": "2026-12-01T03:49:21+07:00",
+      "xongLuc": "2026-12-01T05:27:12+07:00"
+    },
+    {
+      "id": "U45-4",
+      "dot": "WP-45",
+      "loai": "dong-wp",
+      "ma": [],
+      "noiDung": "F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu` (ops thêm kiểm ngân sách bundle vào `kiem-tat-ca.ps1`); docs/ops/UI-45-deploy.md có đường lùi; `07` §13 một dòng ⇒ đẩy fast-forward vào `tich-hop/ui`",
+      "vai": "ops · ORCH",
+      "dependsOn": [
+        "U45-3"
+      ],
+      "status": "xong",
+      "phien": [
+        "N148"
+      ],
+      "nhanh": "feat/ui-wp45-bang-loc",
+      "buoc": "F6–G6",
+      "evidence": "G6 kiem-tat-ca.ps1 -DayDu exit 0 26/26 1308.6s; tools bundle gate -TuKiem 0, perf gate CI Linux, test-cong 63/63; D-361; handover-n148.md; SHA 96956ae+e54baf2",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n148.md",
+      "batDau": "2026-12-01T05:28:20+07:00",
+      "xongLuc": "2026-12-01T06:35:30+07:00"
+    },
+    {
+      "id": "U46-1",
+      "dot": "WP-46",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "Đặc tả docs/ui/06-form-trang-thai.md: RHF + Zod (schema dùng chung client/server action), FormField + lỗi field từ `problem+json details[].field`, MoneyInput (số nguyên, hiển thị `150,000`), QuantityInput (3 lẻ), BarcodeInput (quét + Enter), PhoneInput, DateRange, SelectAsync (gọi BFF); EmptyState, ErrorState (thử lại), Skeleton theo trang, ConfirmDialog, `ApiError` → Toast; decider ghim `react-hook-form`, `zod`, `@hookform/resolvers` — **Bổ sung (`docs/ui/00b-danh-muc-thanh-phan.md`):** **FileUpload/Dropzone + ImageGallery** (`cat-003`), **ImportWizard** (`rec-003`, nhập SP/IMEI; dùng `Steps`/`Progress` của `04b`), **Wizard** nhiều bước (`chn-001`, `sign-001`, HĐĐT), **CascadeSelect** (địa chỉ 2 cấp `addr-001/003/004`, dữ liệu qua props), **TemplateEditor** biến `{{…}}` + xem trước (`not-001`, mẫu in) — thư viện soạn thảo/kéo thả chỉ khi decider ghim `D-xx`, không thì bản không thư viện; mẫu trang `Templates/CRUD/Tao`, `Sua`, `Xoa`, `Templates/NhapExcel`, `Templates/CaiDat` (§1.3)",
+      "vai": "ux · docrev · decider",
+      "dependsOn": [
+        "U45-4"
+      ],
+      "status": "xong",
+      "phien": [
+        "N149"
+      ],
+      "nhanh": "feat/ui-wp46-form",
+      "buoc": "U1 thiết kế",
+      "evidence": "probe XANH; docreview DAT DOC-OK P1=0 P2=0; decision DAT D-362; link PASS 411/1232/2553; mermaid 214/0; hooks 49/49; 06 spec 1251 dong 38 BR; 01 sec14 +223; 0 tep code; SHA c57a375 cc1a732",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n149.md",
+      "batDau": "2026-12-01T06:36:37+07:00",
+      "xongLuc": "2026-12-01T07:15:29+07:00"
+    },
+    {
+      "id": "U46-2",
+      "dot": "WP-46",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "Dựng form kit + trạng thái trong `packages/ui` + story + test (MoneyInput, QuantityInput bắt buộc ca biên) + axe",
+      "vai": "ds",
+      "dependsOn": [
+        "U46-1"
+      ],
+      "status": "xong",
+      "phien": [
+        "N150"
+      ],
+      "nhanh": "feat/ui-wp46-form",
+      "buoc": "U2 dựng",
+      "evidence": "UI test 624/624 (+134, 490->624); lint 0 err/12 warn co san; typecheck 0; storybook 0; contrast 0; i18n 78=78; gen:api 0 diff; kiem-tat-ca worktree sach 15/15 exit 0 (checkout chinh Y1 D-339); D-363; 399a2bd/dad893f",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n150.md",
+      "batDau": "2026-12-01T07:16:33+07:00",
+      "xongLuc": "2026-12-01T09:19:55+07:00"
+    },
+    {
+      "id": "U46-2b",
+      "dot": "WP-46",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "ds dựng phần bổ sung của `U46-1`: FileUpload/ImageGallery, ImportWizard, Wizard, CascadeSelect, TemplateEditor + story `Templates/CRUD/Tao`, `Templates/CRUD/Sua`, `Templates/CRUD/Xoa`, `Templates/NhapExcel`, `Templates/CaiDat` + test (lỗi từng dòng ImportWizard, giữ dữ liệu giữa bước Wizard) + axe",
+      "vai": "ds",
+      "dependsOn": [
+        "U46-2"
+      ],
+      "status": "xong",
+      "phien": [
+        "N151"
+      ],
+      "nhanh": "feat/ui-wp46-form",
+      "buoc": "U2 dựng",
+      "evidence": "U2 6 pattern + 5 templates; typecheck/lint 0; UI test 749 (+125); build-storybook 0; contrast 14/14+28/28; i18n 78=78; gen:api 0 diff; kiem-tat-ca 15/15 (worktree 3c68342); commits 864afaf ff5ace6 95b7b42 3c68342",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n151.md",
+      "batDau": "2026-12-01T09:21:02+07:00",
+      "xongLuc": "2026-12-01T11:14:17+07:00"
+    },
+    {
+      "id": "U46-3",
+      "dot": "WP-46",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "Testplan form (validate 2 lớp, chống bấm lặp, lỗi field), a11y nhãn/aria-describedby, rev — **Bổ sung:** phủ cả pattern của `U46-2b`",
+      "vai": "qa · a11y · rev",
+      "dependsOn": [
+        "U46-2b"
+      ],
+      "status": "xong",
+      "phien": [
+        "N152"
+      ],
+      "nhanh": "feat/ui-wp46-form",
+      "buoc": "U3 kiểm",
+      "evidence": "U46-3: testplan 38/38 BR; 82 anh story; axe 164 luot serious 0/critical 0 sau va P1 (A-01..A-03); review+a11y PASS P1=0; NC-U46-1..4 do->xanh; vitest 749/749 + qa 29/29; kiem-tat-ca 15/15 432.5s (worktree 84dc666); checker testplan exit1 chi D-334; SHA 84dc666",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n152.md",
+      "batDau": "2026-12-01T11:15:17+07:00",
+      "xongLuc": "2026-12-01T13:12:13+07:00"
+    },
+    {
+      "id": "U46-4",
+      "dot": "WP-46",
+      "loai": "dong-wp",
+      "ma": [],
+      "noiDung": "F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu`; docs/ops/UI-46-deploy.md có đường lùi; `07` §13 một dòng ⇒ đẩy fast-forward vào `tich-hop/ui`",
+      "vai": "ops · ORCH",
+      "dependsOn": [
+        "U46-3"
+      ],
+      "status": "xong",
+      "phien": [
+        "N153"
+      ],
+      "nhanh": "feat/ui-wp46-form",
+      "buoc": "F6–G6",
+      "evidence": "G6 -DayDu exit 0 26/26 1134.8s (unit 2691/integration 171/DB 25-25/test-cong 63-63/E2E 8-8/visual 58 passed); D-364 mask thead #8 + 1 PNG test-only; docs/ops/UI-46-deploy.md; link PASS 1241/2607; mermaid 214/0; hooks 49/49; FF tich-hop/ui 8b649bf..7f84fa0; commit 7f84fa0",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n153.md",
+      "batDau": "2026-12-01T13:14:31+07:00",
+      "xongLuc": "2026-12-01T14:59:10+07:00"
+    },
+    {
+      "id": "U47-1",
+      "dot": "WP-47",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "Đặc tả docs/ui/07-shell-thi-diem.md: shell (Topbar 52px, BusinessSwitcher, tìm kiếm + CommandPalette Ctrl+K, menu người dùng có theme/ngôn ngữ/mật độ; Sidebar 2 cấp ~256px thu gọn) + bản đồ chuyển màn kho (`inventory/bill`, `bill/new`, `bill/[id]`, `bill/print`, `product/inventory`, `report/inventory`) sang pattern — **Bổ sung (`docs/ui/00b-danh-muc-thanh-phan.md`):** **PermissionGate** `<Can>` (P-14, 7 nơi) + skip-link tới `<main>` (A-18); Sidebar dùng `Accordion`/`Collapsible`, CommandPalette hiện `Kbd` (`04b`)",
+      "vai": "ux · docrev · decider",
+      "dependsOn": [
+        "U46-4"
+      ],
+      "status": "xong",
+      "phien": [
+        "N154"
+      ],
+      "nhanh": "feat/ui-wp47-thi-diem",
+      "buoc": "U1 thiết kế",
+      "evidence": "U1 thiet ke: 07-shell-thi-diem.md (696 dong, 22 BR) DOC-OK P1=0; 01 §15 +181; docrev 2 vong (DOC-CHANGES P1=1 -> DOC-OK); D-365 TAM CHOT 8 ruling; check-agent-artifact docreview exit 0, decision D-365 exit 0; kiem-link PASS 1271/2644; mermaid 214/0; hooks 49/49; 0 tep code; commit 6027434",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n154.md",
+      "batDau": "2026-12-01T15:01:51+07:00",
+      "xongLuc": "2026-12-01T15:37:22+07:00"
+    },
+    {
+      "id": "U47-2",
+      "dot": "WP-47",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "Chuyển shell (Topbar, Sidebar, CommandPalette) sang `@ecommerce/ui`; giữ `data-testid`/URL",
+      "vai": "fe",
+      "dependsOn": [
+        "U47-1"
+      ],
+      "status": "xong",
+      "phien": [
+        "N155"
+      ],
+      "nhanh": "feat/ui-wp47-thi-diem",
+      "buoc": "U2 dựng",
+      "evidence": "U2 dung: 7 shell patterns + DropdownMenu radio (packages/ui test 91/803, +54); app wiring + Can 7 spots; lint/typecheck/test/i18n 99=99/contrast 28-28/storybook/gen-api 0; kiem-tat-ca worktree sach 15/15 exit 0 (407.5s); build EPERM standalone = env D-335; SHA a95f18c",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n155.md",
+      "batDau": "2026-12-01T15:38:29+07:00",
+      "xongLuc": "2026-12-01T17:36:41+07:00"
+    },
+    {
+      "id": "U47-3",
+      "dot": "WP-47",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "Chuyển màn kho: thay `BillTable`, `BillForm`, `BalancesTable`, `SavedFilters`, `ProductPicker` bằng pattern; chuỗi qua `next-intl`; 0 đổi API/hành vi",
+      "vai": "fe",
+      "dependsOn": [
+        "U47-2"
+      ],
+      "status": "xong",
+      "phien": [
+        "N156",
+        "N157",
+        "N158"
+      ],
+      "nhanh": "feat/ui-wp47-thi-diem",
+      "buoc": "U2 dựng",
+      "evidence": "U2 DoD dong: kiem-tat-ca.ps1 exit 0 15/15 518.4s tren worktree sach 56086e6 (unit 2691/integration 171/DB 25-25/test-cong 63-63/lint 0e-10w/i18n 509=509/gen-api 0 drift); ui 91/803, admin 60/60; ADMIN|t qua DbMigrator sau pg_dump 2189279B + kiem-db 25/25; D-366/D-367; ma N156 4da327c ae4a392 44716e9 2f94b5e 69fdc6b",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n158.md",
+      "batDau": "2026-12-01T19:29:43+07:00",
+      "xongLuc": "2026-12-01T20:22:49+07:00"
+    },
+    {
+      "id": "U47-4",
+      "dot": "WP-47",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "QA/A11Y/REV như mọi WP + ux ghi **đánh giá thí điểm** (độ giống Nhanh theo số đo, API component cần sửa) vào docs/ui/07-shell-thi-diem.md §8",
+      "vai": "qa · a11y · rev · ux",
+      "dependsOn": [
+        "U47-3"
+      ],
+      "status": "xong",
+      "phien": [
+        "N159"
+      ],
+      "nhanh": "feat/ui-wp47-thi-diem",
+      "buoc": "U3 kiểm",
+      "evidence": "U47-4 U3: testplan 22/22 BR (checker exit1 chi D-334, ORCH kiem tay); a11y+rev PASS P1=0 (checkers exit0); NC-UI47-1/2 do->xanh; E2E 8/8; visual 59/59 (27 baseline=26 route 7.1 + en-03, 0 PNG doi vong2); ui 804/804, admin 63/63; i18n 509=509; gen:api 0; kiem-tat-ca 15/15 536.8s worktree sach a83abc7; link PASS 430/1274/2675; D-368 D-369 TAM CHOT; SHA bdb692b a72627a 673ae5a a83abc7",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n159.md",
+      "batDau": "2026-12-01T20:25:17+07:00",
+      "xongLuc": "2026-12-01T22:59:23+07:00"
+    },
+    {
+      "id": "U47-5",
+      "dot": "WP-47",
+      "loai": "dong-wp",
+      "ma": [],
+      "noiDung": "F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu`; docs/ops/UI-47-deploy.md có đường lùi; `07` §13 một dòng ⇒ đẩy fast-forward vào `tich-hop/ui`",
+      "vai": "ops · ORCH",
+      "dependsOn": [
+        "U47-4"
+      ],
+      "status": "xong",
+      "phien": [
+        "N160"
+      ],
+      "nhanh": "feat/ui-wp47-thi-diem",
+      "buoc": "F6–G6",
+      "evidence": "G6 -DayDu exit 0 26/26 1451.7s worktree e1dd4d3 log artifacts/n160/n160-g6-run5.log; UI-47-deploy.md 7 muc co duong lui; 07 SS13 mot dong; D-370; commit fdae2e2 e1dd4d3; push+FF tich-hop/ui",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n160.md",
+      "batDau": "2026-12-01T23:03:01+07:00",
+      "xongLuc": "2026-12-02T01:13:09+07:00"
+    },
+    {
+      "id": "U47-n",
+      "dot": "WP-47",
+      "loai": "nguoi",
+      "ma": [],
+      "noiDung": "**Người xem thẩm mỹ** (~20 phút): mở Storybook + màn kho (sáng/tối/compact, vi/en), đối chiếu Nhanh; ghi `docs/bien-ban-duyet-ui-1-thi-diem-<ngày>.md` (`Hình thức: DUYỆT` hoặc danh sách cần sửa — có sửa ⇒ ORCH thêm hàng vá trước WP-48)",
+      "vai": "người",
+      "dependsOn": [
+        "U47-5"
+      ],
+      "status": "xong",
+      "phien": [],
+      "nhanh": "feat/ui-wp47-thi-diem",
+      "buoc": "Người xem thẩm mỹ",
+      "evidence": "docs/bien-ban-duyet-ui-1-thi-diem-2026-12-02.md: DUYET (nguoi ky)",
+      "ghiChu": null,
+      "handover": null,
+      "batDau": null,
+      "xongLuc": "2026-12-02T07:22:06+07:00"
+    },
+    {
+      "id": "U48-1",
+      "dot": "WP-48",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "Bản đồ chuyển màn đợt 1 docs/ui/08-chuyen-dot-1.md (màn → pattern, chuỗi cần dịch, ảnh dự kiến đổi): Thông báo (5 màn), Khuyến mại (3 màn), Khách hàng (2 màn), Nhân viên",
+      "vai": "ux · docrev · decider",
+      "dependsOn": [
+        "U47-n"
+      ],
+      "status": "xong",
+      "phien": [
+        "N161"
+      ],
+      "nhanh": "feat/ui-wp48-chuyen-dot-1",
+      "buoc": "U1 thiết kế",
+      "evidence": "U1 XONG: docs/ui/08-chuyen-dot-1.md 1138 dong 29 BR; docreview 2 vong P1=0 (vong2 DOC-CHANGES P2=11, da ap 11 P2 + 5 P3 hau kiem); D-371 DAT; link PASS 438/1310/2728; mermaid 214/0; hooks 49/49; probe WP-48 XANH; 0 tep code; nhanh feat/ui-wp48-chuyen-dot-1",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n161.md",
+      "batDau": "2026-12-02T07:25:05+07:00",
+      "xongLuc": "2026-12-02T08:19:34+07:00"
+    },
+    {
+      "id": "U48-2",
+      "dot": "WP-48",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "Chuyển Thông báo (templates, templates/new, templates/[id], queue, batches — 2 hộp thoại tự viết → Dialog) + Khuyến mại (list, new, [id], `TreeBuilder`)",
+      "vai": "fe",
+      "dependsOn": [
+        "U48-1"
+      ],
+      "status": "xong",
+      "phien": [
+        "N162"
+      ],
+      "nhanh": "feat/ui-wp48-chuyen-dot-1",
+      "buoc": "U2 dựng",
+      "evidence": "U2: 8 route + 4 wrapper + 2 AlertDialog + TreeBuilder; lint 0 / typecheck 0 / admin 63/63 / i18n 904=904 / contrast 14+28 / storybook OK / gen:api 0 drift / kiem-tat-ca worktree sach 48183e9 exit 0 15/15 416.4s; 0 goi/0 migration/0 schema; commit d5c626e+48183e9; push origin; D-371",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n162.md",
+      "batDau": "2026-12-02T08:21:08+07:00",
+      "xongLuc": "2026-12-02T09:24:02+07:00"
+    },
+    {
+      "id": "U48-3",
+      "dot": "WP-48",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "Chuyển Khách hàng (list, [id], `CareForm`, `SegmentForm`) + Nhân viên (`settings/staff`, `PermissionMatrix`, `ScopeSelect`)",
+      "vai": "fe",
+      "dependsOn": [
+        "U48-2"
+      ],
+      "status": "xong",
+      "phien": [
+        "N163"
+      ],
+      "nhanh": "feat/ui-wp48-chuyen-dot-1",
+      "buoc": "U2 dựng",
+      "evidence": "kiem-tat-ca 15/15 exit 0 360.4s @f40e490; lint 0err/5warn; typecheck 0; FE test 63/63; i18n vi=1110 en=1110; 0 drift schema; D-372; handover-n163",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n163.md",
+      "batDau": "2026-12-02T09:25:08+07:00",
+      "xongLuc": "2026-12-02T10:20:35+07:00"
+    },
+    {
+      "id": "U48-4",
+      "dot": "WP-48",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "Testplan đợt 1, so ảnh, E2E đầy đủ, a11y, rev",
+      "vai": "qa · a11y · rev",
+      "dependsOn": [
+        "U48-3"
+      ],
+      "status": "xong",
+      "phien": [
+        "N164"
+      ],
+      "nhanh": "feat/ui-wp48-chuyen-dot-1",
+      "buoc": "U3 kiểm",
+      "evidence": "testplan 29/29 BR (checker exit 1 D-334, ORCH kiem tay); admin 86/86 (63->86); E2E 8/8; visual 59/59 x2, 12 PNG (11 §7.1 + 09, D-374/375); axe 16/17/18 0/0/0/0 label=0 (BR-20 dong); a11y PASS P1=0; rev PASS P1=0; NC-UI48-1/2 do->xanh; kiem-tat-ca 15/15 354.5s @dec4045; D-373/374/375",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n164.md",
+      "batDau": "2026-12-02T10:21:51+07:00",
+      "xongLuc": "2026-12-02T12:35:13+07:00"
+    },
+    {
+      "id": "U48-5",
+      "dot": "WP-48",
+      "loai": "dong-wp",
+      "ma": [],
+      "noiDung": "F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu`; docs/ops/UI-48-deploy.md có đường lùi; `07` §13 một dòng ⇒ đẩy fast-forward vào `tich-hop/ui`",
+      "vai": "ops · ORCH",
+      "dependsOn": [
+        "U48-4"
+      ],
+      "status": "xong",
+      "phien": [
+        "N165"
+      ],
+      "nhanh": "feat/ui-wp48-chuyen-dot-1",
+      "buoc": "F6–G6",
+      "evidence": "G6 kiem-tat-ca -DayDu exit 0 26/26 1029.6s (build 0e/9w; unit 2691; integration 171; DB 25/25; test-cong 63/63; E2E 8/8; visual 59/59, 27/27 anh khop); UI-48-deploy.md 7 muc + duong lui; 07 §13 1 dong; push e5c2195; FF tich-hop/ui db01ce8..e5c2195; 0 D-xx; 0 migration",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n165.md",
+      "batDau": "2026-12-02T12:39:04+07:00",
+      "xongLuc": "2026-12-02T13:29:07+07:00"
+    },
+    {
+      "id": "U49-1",
+      "dot": "WP-49",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "Bản đồ chuyển màn đợt 2 docs/ui/09-chuyen-dot-2.md: Đơn hàng, Sản phẩm, Báo cáo, In, Đăng nhập, Trang chủ; arch: biểu đồ SVG (`StackedBarChart`) thành primitive Chart dùng token trong `packages/ui`; CSS in không phụ thuộc JS — **Bổ sung (`docs/ui/00b-danh-muc-thanh-phan.md`):** Chart thêm **LineChart, Donut/thanh tỉ lệ, Sparkline** + bảng thay thế a11y (A-17); **PrintPreview + PrintTemplate + Barcode/QR** (tem mã vạch, QR chuyển khoản) — thư viện mã vạch/QR chỉ khi decider ghim `D-xx`; mẫu trang `Templates/Dashboard`, `Templates/BaoCao`",
+      "vai": "ux · arch · docrev · decider",
+      "dependsOn": [
+        "U48-5"
+      ],
+      "status": "xong",
+      "phien": [
+        "N166"
+      ],
+      "nhanh": "feat/ui-wp49-chuyen-dot-2",
+      "buoc": "U1 thiết kế",
+      "evidence": "docreview DAT DOC-OK vong2 P1=0/P2=0; decision DAT 134 dong; link PASS 449/1349/2825; mermaid 214/0; hooks 49/49; 0 tep code; D-376..D-382; 09 1125 dong 30 BR; 01 muc 16 142 dong; 0 migration",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n166.md",
+      "batDau": "2026-12-02T13:32:05+07:00",
+      "xongLuc": "2026-12-02T14:12:54+07:00"
+    },
+    {
+      "id": "U49-2",
+      "dot": "WP-49",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "Chuyển Đơn hàng (manage, [id], `OrderActions`, `OrderStatusBadge`) + Sản phẩm (item, inventory)",
+      "vai": "fe",
+      "dependsOn": [
+        "U49-1"
+      ],
+      "status": "xong",
+      "phien": [
+        "N167"
+      ],
+      "nhanh": "feat/ui-wp49-chuyen-dot-2",
+      "buoc": "U2 dựng",
+      "evidence": "typecheck 0; lint 0err/5warn cu; test 86 pass; i18n 1349=1349; gen:api 0 diff; storybook exit 0; kiem-tat-ca exit 0 (15/15, test cong 63/63, DB 25/25); build EPERM D-335; D-383; SHA d4c87cb",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n167.md",
+      "batDau": "2026-12-02T14:14:38+07:00",
+      "xongLuc": "2026-12-02T15:03:14+07:00"
+    },
+    {
+      "id": "U49-3",
+      "dot": "WP-49",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "ds: Chart primitive; fe: Báo cáo (revenue, inventory, `ExportCsvButton`) + In (`print/bill/[id]`, `inventory/bill/print`) + Đăng nhập + Trang chủ `[business]` — **Bổ sung (`docs/ui/00b-danh-muc-thanh-phan.md`):** ds dựng LineChart/Donut/Sparkline, PrintPreview/PrintTemplate/Barcode-QR + story `Templates/Dashboard`, `Templates/BaoCao`",
+      "vai": "ds · fe",
+      "dependsOn": [
+        "U49-2"
+      ],
+      "status": "xong",
+      "phien": [
+        "N168"
+      ],
+      "nhanh": "feat/ui-wp49-chuyen-dot-2",
+      "buoc": "U2 dựng",
+      "evidence": "ds 3 batch (Chart/RatioChart/Sparkline/ChartTable; PrintPreview/PrintTemplate; Templates Dashboard/BaoCao) UI test 867/99; fe 3 batch (report/revenue, 2 route in, login, dashboard) 12 wrapper + 5 loading; admin test 86/86; i18n 1481=1481; gen:api 0 diff; kiem-tat-ca exit 0 15/15 359.9s worktree 5897e76; 0 D-xx; 0 migration; SHA 5897e76",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n168.md",
+      "batDau": "2026-12-02T15:05:26+07:00",
+      "xongLuc": "2026-12-02T16:40:49+07:00"
+    },
+    {
+      "id": "U49-4",
+      "dot": "WP-49",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "Testplan đợt 2, so ảnh (cả bản in), E2E đầy đủ, a11y, rev",
+      "vai": "qa · a11y · rev",
+      "dependsOn": [
+        "U49-3"
+      ],
+      "status": "xong",
+      "phien": [
+        "N169"
+      ],
+      "nhanh": "feat/ui-wp49-chuyen-dot-2",
+      "buoc": "U3 kiểm",
+      "evidence": "testplan 30BR/35ca; admin 121/121; UI 869/869; visual route 62/62x2; story 378/378; E2E 8/8; NC 3/3 do->xanh; a11y PASS P1=0; rev PASS P1=0; kiem-tat-ca 15/15 551.0s worktree sach; D-384; 509528b",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n169.md",
+      "batDau": "2026-12-02T16:42:46+07:00",
+      "xongLuc": "2026-12-02T22:07:10+07:00"
+    },
+    {
+      "id": "U49-5",
+      "dot": "WP-49",
+      "loai": "dong-wp",
+      "ma": [],
+      "noiDung": "F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu`; docs/ops/UI-49-deploy.md có đường lùi; `07` §13 một dòng ⇒ đẩy fast-forward vào `tich-hop/ui`",
+      "vai": "ops · ORCH",
+      "dependsOn": [
+        "U49-4"
+      ],
+      "status": "xong",
+      "phien": [
+        "N170"
+      ],
+      "nhanh": "feat/ui-wp49-chuyen-dot-2",
+      "buoc": "F6–G6",
+      "evidence": "U49-5 dong WP-49: G6 -DayDu exit 0 26/26 1111.6s worktree sach 3ba02e8 (unit 2691, integration 171, DB 25/25, test-cong 63/63, E2E 8/8, anh 62/62); D-385 D-386 mask dong 4 PNG §7.1; deploy UI-49 7 muc 4 duong lui; FF tich-hop/ui; 3ba02e8",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n170.md",
+      "batDau": "2026-12-02T22:09:33+07:00",
+      "xongLuc": "2026-12-03T00:59:43+07:00"
+    },
+    {
+      "id": "U50-1",
+      "dot": "WP-50",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "Đặc tả POS docs/ui/10-pos.md (phím tắt, quét mã, nhiều tab hoá đơn, mở tab < 100 ms, toàn màn hình) + arch tách `PosTerminal` (1134 dòng) thành khối giỏ / tìm SP / khách / thanh toán / phím tắt — **Bổ sung (`docs/ui/00b-danh-muc-thanh-phan.md`):** mẫu trang `Templates/POS` (tab hoá đơn + tìm/quét + EditableGrid giỏ + rail thanh toán + `Kbd` + `ToggleGroup` chế độ quét) làm khung cho `U50-3`",
+      "vai": "ux · arch · docrev · decider",
+      "dependsOn": [
+        "U49-5"
+      ],
+      "status": "xong",
+      "phien": [
+        "N171"
+      ],
+      "nhanh": "feat/ui-wp50-pos",
+      "buoc": "U1 thiết kế",
+      "evidence": "docreview DAT DOC-OK (0 P1/P2/P3); decision DAT D-387..D-391 (5/5); link PASS 460/1391/2931; mermaid 214/0; hooks 49/49; probe WP-50 XANH; 0 tep code; D-387..D-391; nen 7bc0182, commit dong phien ke tiep",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n171.md",
+      "batDau": "2026-12-03T01:05:12+07:00",
+      "xongLuc": "2026-12-03T01:51:08+07:00"
+    },
+    {
+      "id": "U50-2",
+      "dot": "WP-50",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "Tách `PosTerminal` theo arch **không đổi giao diện/hành vi** (0 khác ảnh, E2E bán lẻ xanh)",
+      "vai": "fe",
+      "dependsOn": [
+        "U50-1"
+      ],
+      "status": "xong",
+      "phien": [
+        "N172"
+      ],
+      "nhanh": "feat/ui-wp50-pos",
+      "buoc": "U2 dựng",
+      "evidence": "U50-2 tach PosTerminal 1134->114 dong, 7 tep terminal; visual 3/3 (12/13/14, 0 px); pnpm test 121/9; lint 0err/4warn; typecheck 0; gen:api khong doi; i18n 1481=1481; storybook exit 0; E2E luong 04 xanh (8/8 chan boi flake 06 co san); build exit1 EPERM D-335; kiem-tat-ca 62/63 Y1 co san; handover docs/nhanh/handover-n172.md",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n172.md",
+      "batDau": "2026-12-03T01:52:00+07:00",
+      "xongLuc": "2026-12-03T02:23:45+07:00"
+    },
+    {
+      "id": "U50-3",
+      "dot": "WP-50",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "Dựng `Templates/POS` + 2 prop additive `EditableGrid` (`ds`) rồi chuyển POS bán lẻ + trả hàng (`ReturnForm`) + danh sách hoá đơn (`VoidBillButton`) sang design system (`fe`)",
+      "vai": "ds · fe",
+      "dependsOn": [
+        "U50-2"
+      ],
+      "status": "xong",
+      "phien": [
+        "N173"
+      ],
+      "nhanh": "feat/ui-wp50-pos",
+      "buoc": "U2 dựng",
+      "evidence": "U50-3 ds+fe xong; ui 890/890 (+21); admin test 121/9; lint 0err/9460warn; typecheck 0; i18n 1657=1657; gen:api 82/82 0diff; contrast 14/14+28/28; storybook exit0; build exit1 EPERM D-335; kiem-tat-ca 62/63 Y1 co san; D-392; SHA ac069ed",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n173.md",
+      "batDau": "2026-12-03T02:24:44+07:00",
+      "xongLuc": "2026-12-03T04:01:12+07:00"
+    },
+    {
+      "id": "U50-4",
+      "dot": "WP-50",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "E2E bán lẻ/trả hàng, đo mở tab < 100 ms, bàn phím toàn luồng POS, so ảnh, rev",
+      "vai": "qa · a11y · rev",
+      "dependsOn": [
+        "U50-3"
+      ],
+      "status": "xong",
+      "phien": [
+        "N174"
+      ],
+      "nhanh": "feat/ui-wp50-pos",
+      "buoc": "U3 kiểm",
+      "evidence": "qa testplan 24/24 BR + 41 ca + 5 NC do->xanh; a11y PASS P1=0; rev PASS P1=0; axe 12/13/14 + story POS 0/0/0/0; BR-10 p95 14.7ms; BR-11 1280x800 scrollHeight=800; BR-22 1024 1 cot; visual 12/13/14 + 4 story (2 anh #18/#27 DB drift co san); E2E 7/8 (06 flaky co san); admin test 162/162; UI test 893/893; kiem-tat-ca 62/63 Y1 co san; D-393 D-394 D-395; SHA fa812ac",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n174.md",
+      "batDau": "2026-12-03T04:02:15+07:00",
+      "xongLuc": "2026-12-03T06:12:41+07:00"
+    },
+    {
+      "id": "U50-5",
+      "dot": "WP-50",
+      "loai": "dong-wp",
+      "ma": [],
+      "noiDung": "F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu`; docs/ops/UI-50-deploy.md có đường lùi; `07` §13 một dòng ⇒ đẩy fast-forward vào `tich-hop/ui`",
+      "vai": "ops · ORCH",
+      "dependsOn": [
+        "U50-4"
+      ],
+      "status": "xong",
+      "phien": [
+        "N175"
+      ],
+      "nhanh": "feat/ui-wp50-pos",
+      "buoc": "F6–G6",
+      "evidence": "G6 -DayDu exit 0 26/26 1093.4s tai 0e81d4b (worktree n175, log g6-n175-run3.log); D-396 test-only DAT; docs/ops/UI-50-deploy.md; link PASS 1408/3002; hooks 49/49; handover n175",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n175.md",
+      "batDau": "2026-12-03T06:14:23+07:00",
+      "xongLuc": "2026-12-03T07:54:00+07:00"
+    },
+    {
+      "id": "U51-1",
+      "dot": "WP-51",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "docs/ui/README.md (cách dùng, thêm component mới, checklist review UI) + arch cập nhật `01-kien-truc-ui.md` theo thực tế; đề xuất sửa `docs/nhanh/04-web-admin-nextjs.md` §1 vào docs/inbox/UI-51-de-xuat-04.md cho người",
+      "vai": "ux · arch · docrev",
+      "dependsOn": [
+        "U50-5"
+      ],
+      "status": "xong",
+      "phien": [
+        "N176"
+      ],
+      "nhanh": "feat/ui-wp51-quan-tri",
+      "buoc": "U1 thiết kế",
+      "evidence": "docreview DAT DOC-OK 0P1/0P2; decision D-397..D-401 5/5 DAT; link PASS 472 tep 1456 link 3039 backtick; mermaid 214/0; hooks 49/49; PH check OK; 0 code files; SHA 9723df3",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n176.md",
+      "batDau": "2026-12-03T07:58:51+07:00",
+      "xongLuc": "2026-12-03T08:35:35+07:00"
+    },
+    {
+      "id": "U51-2",
+      "dot": "WP-51",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "ESLint mức lỗi: cấm `<button>/<input>/<select>` thô và mã màu hex/`style` có màu trong `apps/admin-web`; gỡ lớp `.nh-*` + CSS cũ; gỡ gói thừa; báo cáo bundle",
+      "vai": "ds",
+      "dependsOn": [
+        "U51-1"
+      ],
+      "status": "xong",
+      "phien": [
+        "N177"
+      ],
+      "nhanh": "feat/ui-wp51-quan-tri",
+      "buoc": "U2 dựng",
+      "evidence": "kiem-tat-ca worktree sach exit0 15/15 375.7s test-cong 63/63 DB 25/25; admin lint 0e/1w; typecheck 0; test 162/162; UI 893/893; gen:api 0 drift 82/82; i18n 1661=1661; contrast 28/28+14/14; storybook OK; L1-L5=0; nh-btn/input/table=0 nh-card=8; D-397..D-401; commits 5365784,d6fc7a9,58590d7",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n177.md",
+      "batDau": "2026-12-03T08:36:36+07:00",
+      "xongLuc": "2026-12-03T09:33:46+07:00"
+    },
+    {
+      "id": "U51-3",
+      "dot": "WP-51",
+      "loai": "ui",
+      "ma": [],
+      "noiDung": "Audit toàn bộ: 27 route thật (28 page.tsx - 1 redirect; 37 là số kế hoạch) × (sáng/tối) × (vi/en) axe 0 P1; so ảnh; E2E + Playwright đầy đủ; rev",
+      "vai": "qa · a11y · rev · fe",
+      "dependsOn": [
+        "U51-2"
+      ],
+      "status": "xong",
+      "phien": [
+        "N178"
+      ],
+      "nhanh": "feat/ui-wp51-quan-tri",
+      "buoc": "U3 kiểm",
+      "evidence": "worktree gate 15/15 - test-cong 63/63 - DB 25/25 - gen:api 0 drift; visual 64/65 (#8 DB drift 425->801, no rebaseline); matrix 108/108 0 critical, no new P1 dark/en; E2E 8/8; admin 162/162; UI 893/893; lint 0e/1w; i18n 1661=1661; a11y PASS P1=0; rev PASS P1=0; NC-UI51-1/2 red->green; D-402; commits 87cf117,14ef20d,a5d262e,59c5323",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n178.md",
+      "batDau": "2026-12-03T09:35:25+07:00",
+      "xongLuc": "2026-12-03T11:43:15+07:00"
+    },
+    {
+      "id": "U51-4",
+      "dot": "WP-51",
+      "loai": "dong-wp",
+      "ma": [],
+      "noiDung": "F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu` (ops soạn bản vá CI docs/ops/UI-51-ci-patch.md: lint, storybook, so ảnh, axe, bundle — **không** sửa `ci.yml`); docs/ops/UI-51-deploy.md có đường lùi; `07` §13 một dòng ⇒ đẩy fast-forward vào `tich-hop/ui`",
+      "vai": "ops · ORCH",
+      "dependsOn": [
+        "U51-3"
+      ],
+      "status": "xong",
+      "phien": [
+        "N179"
+      ],
+      "nhanh": "feat/ui-wp51-quan-tri",
+      "buoc": "F6–G6",
+      "evidence": "G6 -DayDu exit 0 26/26 1202s @7631962; D-403 test-only 1 PNG; UI-51-ci-patch.md + UI-51-deploy.md; visual 92/92; FF tich-hop/ui",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n179.md",
+      "batDau": "2026-12-03T11:47:25+07:00",
+      "xongLuc": "2026-12-03T13:00:58+07:00"
+    },
+    {
+      "id": "U51-n",
+      "dot": "WP-51",
+      "loai": "nguoi",
+      "ma": [],
+      "noiDung": "**Người** áp bản vá CI vào `.github/workflows/ci.yml`, sửa `04` §1 theo đề xuất, ký biên bản đóng chuỗi; merge `tich-hop/ui` → `main` theo `D-115` ⑤",
+      "vai": "người",
+      "dependsOn": [
+        "U51-4"
+      ],
+      "status": "xong",
+      "phien": [],
+      "nhanh": "feat/ui-wp51-quan-tri",
+      "buoc": "Người đóng chuỗi",
+      "evidence": "docs/bien-ban-dong-chuoi-ui-1-2026-12-03.md: DONG CHUOI (nguoi ky); 04 §1 sua theo UI-51 Q1-Q3 (a); ban va CI + merge main hoan sang ui-2 (D-404)",
+      "ghiChu": null,
+      "handover": null,
+      "batDau": null,
+      "xongLuc": "2026-12-03T20:10:00+07:00"
+    }
+  ]
+}

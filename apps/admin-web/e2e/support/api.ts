@@ -41,12 +41,16 @@ export async function layToken(): Promise<string> {
   return tokenCache;
 }
 
-async function goi<T>(
+/**
+ * Như `goi()` nhưng **KHÔNG ném**: trả nguyên `Response` + body thô để người gọi tự xử lý
+ * một mã lỗi cụ thể (vd `taoKho` — `D-423` ③).
+ */
+async function goiKemLoi(
   method: string,
   duongDan: string,
   body?: unknown,
   headers: Record<string, string> = {},
-): Promise<T> {
+): Promise<{ res: Response; raw: string }> {
   const res = await fetch(`${API}${duongDan}`, {
     method,
     headers: {
@@ -57,7 +61,16 @@ async function goi<T>(
     body: body === undefined ? undefined : JSON.stringify(body),
   });
 
-  const raw = await res.text();
+  return { res, raw: await res.text() };
+}
+
+async function goi<T>(
+  method: string,
+  duongDan: string,
+  body?: unknown,
+  headers: Record<string, string> = {},
+): Promise<T> {
+  const { res, raw } = await goiKemLoi(method, duongDan, body, headers);
 
   if (!res.ok) {
     throw new Error(`SETUP ${method} ${duongDan} → HTTP ${res.status}: ${raw.slice(0, 500)}`);
@@ -88,9 +101,59 @@ export async function choApi(soGiay = 180): Promise<void> {
 
 export type KhoDto = { id: string; code: string; name: string };
 
-/** `POST /api/app/warehouse` — quầy/kho. Mỗi lượt chạy một kho riêng ⇒ không đụng dữ liệu cũ. */
-export function taoKho(code: string, name: string): Promise<KhoDto> {
-  return goi<KhoDto>("POST", "/api/app/warehouse", { code, name });
+/** Mã lỗi nghiệp vụ ABP khi tạo kho trùng mã (`InventoryErrorCodes.MaKhoDaTonTai`). */
+export const MA_KHO_DA_TON_TAI = "eCommerce:Inventory:0003";
+
+/** Đọc `error.code` của một lời gọi lỗi ABP — `undefined` khi body không đúng khuôn `{ error: { code } }`. */
+export function maLoiAbp(raw: string): string | undefined {
+  try {
+    const body = JSON.parse(raw) as { error?: { code?: unknown } } | null;
+    const code = body?.error?.code;
+    return typeof code === "string" ? code : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * `true` **CHỈ khi** HTTP `403` **và** `error.code` **khớp chính xác** "kho đã tồn tại".
+ *
+ * 🚨 Đây là lằn ranh của `D-423` ⑥(5): 403 khác (thiếu quyền, hết phiên…) **không** được nuốt; body không
+ * phải JSON ABP ⇒ cũng không phải "đã tồn tại". Kiểm `===` cả status lẫn code, không `includes`.
+ */
+export function laLoiMaKhoDaTonTai(status: number, raw: string): boolean {
+  return status === 403 && maLoiAbp(raw) === MA_KHO_DA_TON_TAI;
+}
+
+/** Tìm kho theo `code` **khớp chính xác** (không tiền tố/`includes`) — `undefined` khi không có. */
+export function timKhoTheoMa<T extends { code: string }>(ds: readonly T[], code: string): T | undefined {
+  return ds.find((x) => x.code === code);
+}
+
+/**
+ * `POST /api/app/warehouse` — quầy/kho. Mỗi lượt chạy một kho riêng ⇒ không đụng dữ liệu cũ.
+ *
+ * 📌 **IDEMPOTENT KHI TRÙNG MÃ (`D-423` ③):** lượt retry/seed cũ có thể đã tạo đúng kho này ⇒ ABP trả
+ * **`403`** + `error.code = "eCommerce:Inventory:0003"`. Đó **không** phải lỗi thật: tra `GET
+ * /api/app/warehouse`, lấy kho có `code` **khớp chính xác** rồi dùng lại. Không thấy kho khớp / lỗi khác /
+ * 403 khác / body không phải mã trên ⇒ **ném lại lỗi gốc** (không nuốt, không coi thiếu kho là thành công).
+ */
+export async function taoKho(code: string, name: string): Promise<KhoDto> {
+  const { res, raw } = await goiKemLoi("POST", "/api/app/warehouse", { code, name });
+
+  if (res.ok) {
+    return (raw.length === 0 ? null : JSON.parse(raw)) as KhoDto;
+  }
+
+  if (laLoiMaKhoDaTonTai(res.status, raw)) {
+    const ds = await goi<KhoDto[]>("GET", "/api/app/warehouse");
+    const kho = timKhoTheoMa(ds ?? [], code);
+
+    if (kho) return kho;
+  }
+
+  // Giữ NGUYÊN định dạng thông điệp của `goi()` để log E2E đọc như trước.
+  throw new Error(`SETUP POST /api/app/warehouse → HTTP ${res.status}: ${raw.slice(0, 500)}`);
 }
 
 /**

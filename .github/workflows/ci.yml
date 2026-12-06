@@ -210,6 +210,59 @@ jobs:
           Get-Content gate.log -Tail 60
           exit $ma
 
+      - name: '11b. Axe - P1 (critical) PHAI bang 0'
+        if: always()
+        shell: pwsh
+        run: |
+          # 03-axe ghi bao cao nhung KHONG fail theo vi pham ⇒ buoc nay bien "0 P1" thanh hop dong.
+          # LUON doc axe-summary.json (fail-closed): thieu ⇒ exit 2, critical/boQua ≠ 0 ⇒ exit 1.
+          $tep = 'apps/admin-web/e2e/visual/.run/axe-summary.json'
+          if (-not (Test-Path $tep)) {
+            Write-Output "KHONG THAY $tep — harness axe khong chay, khong ket luan xanh."
+            exit 2
+          }
+          $bao = Get-Content $tep -Raw -Encoding utf8 | ConvertFrom-Json
+          $critical = [int]$bao.tong.dem.critical
+          $boQua = [int]$bao.tong.soRouteBoQua
+          Write-Output ("Axe: critical={0} · serious={1} · boQua={2} · route={3}" -f `
+            $critical, [int]$bao.tong.dem.serious, $boQua, [int]$bao.tong.soRouteQuet)
+          if ($critical -ne 0) {
+            Write-Output "DO: co $critical vi pham P1 (critical). Khong noi nguong."
+            exit 1
+          }
+          # P3-3: 03-axe khong duoc thieu route trong im lang.
+          if ($boQua -ne 0) {
+            Write-Output "DO: $boQua route bi bo qua o 03-axe — pham vi audit khong day du."
+            exit 1
+          }
+          Write-Output 'PASS: 0 P1, 0 route bo qua (03-axe).'
+
+          # Matrix axe CHI bat buoc khi 07-matrix.spec.ts co mat trong cay checkout (D-406 (1)).
+          $specMatrix = 'apps/admin-web/e2e/visual/specs/07-matrix.spec.ts'
+          if (-not (Test-Path $specMatrix)) {
+            Write-Output '07-matrix.spec.ts vang — bo qua matrix (axe-summary.json van fail-closed).'
+            exit 0
+          }
+          $tepMatrix = 'apps/admin-web/e2e/visual/.run/axe-matrix-summary.json'
+          if (-not (Test-Path $tepMatrix)) {
+            Write-Output "KHONG THAY $tepMatrix — 07-matrix co mat ma khong sinh bao cao, khong ket luan xanh."
+            exit 2
+          }
+          # Truong DUNG cua matrix la tong.tongDem.critical (KHONG phai tong.dem).
+          $baoMatrix = Get-Content $tepMatrix -Raw -Encoding utf8 | ConvertFrom-Json
+          $criticalMatrix = [int]$baoMatrix.tong.tongDem.critical
+          $boQuaMatrix = [int]$baoMatrix.tong.soRouteBoQua
+          Write-Output ("Axe matrix: critical={0} · boQua={1}" -f $criticalMatrix, $boQuaMatrix)
+          if ($criticalMatrix -ne 0) {
+            Write-Output "DO: co $criticalMatrix vi pham P1 (critical) o matrix. Khong noi nguong."
+            exit 1
+          }
+          if ($boQuaMatrix -ne 0) {
+            Write-Output "DO: $boQuaMatrix route bi bo qua o 07-matrix — pham vi audit khong day du."
+            exit 1
+          }
+          Write-Output 'PASS: 0 P1, 0 route bo qua (07-matrix).'
+
       - name: '11. CONG 13 - tham chieu tai lieu (buoc (9) cua XC-007, chua noi vao script tren)'
         shell: pwsh
         run: |

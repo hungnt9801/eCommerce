@@ -1,11 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { Alert } from "@ecommerce/ui/primitives/Alert";
+import { Button } from "@ecommerce/ui/primitives/Button";
+import { Card } from "@ecommerce/ui/primitives/Card";
+import { FormField } from "@ecommerce/ui/primitives/Label";
+import { Input } from "@ecommerce/ui/primitives/Input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ecommerce/ui/primitives/Select";
+
 import { docLoiApi } from "@/lib/api-error";
 import {
   CANCEL_OPTIONS,
-  FULFILLMENT_LABEL,
   REASON_OPTIONS,
   sortTransitions,
   type FulfillmentStatus,
@@ -28,6 +35,10 @@ type KetQua = { ok: boolean; text: string; code?: string | null; canhBao?: strin
  *
  * 📌 Kết quả trả về nói rõ **tác động kho** (`stockEffect`/`stockAffectedLines`): *"đã chốt 2 lượt giữ chỗ"* —
  * đây là câu trả lời cho *"tồn kho có đổi không"* mà không phải mở màn kho.
+ *
+ * 🔒 `UI-49`/`U49-2` (`09-chuyen-dot-2.md` §3.4, BR-08): **chỉ đổi lớp trình bày** sang `Card`/`Button`/
+ *    `FormField`/`Select`/`Input`/`Alert` + token; giữ nguyên `goi()` + 2 endpoint, payload, single-flight
+ *    `dangChay`, `sortTransitions`, `canCancel`/`isCancelled`.
  */
 export function OrderActions({
   orderId,
@@ -45,17 +56,68 @@ export function OrderActions({
   isCancelled: boolean;
 }) {
   const router = useRouter();
+  const t = useTranslations("common.orders.actions");
+  const te = useTranslations("common.orders.enums");
   const [dangChay, setDangChay] = useState<string | null>(null);
   const [ketQua, setKetQua] = useState<KetQua | null>(null);
   const [hienHuy, setHienHuy] = useState(false);
+  const triggerHuyRef = useRef<HTMLButtonElement>(null);
+  const panelHuyRef = useRef<HTMLDivElement>(null);
+  const daMoPanelHuy = useRef(false);
   const [aiHuy, setAiHuy] = useState<FulfillmentStatus>(14);
   const [lyDo, setLyDo] = useState<OrderReasonCode | "">(1);
   const [ghiChu, setGhiChu] = useState("");
 
+  // ⚠️ WORKAROUND — React issue 37805: "Transition never commits (RootSuspendedWithDelay)".
+  //    Triệu chứng: sau một mutation, `router.refresh()` phát request RSC đã về 200 `text/x-component`
+  //    nhưng transition KHÔNG commit — DOM đứng yên vô hạn (trace CI `47436595759`: từ 20,15 s đến 35 s
+  //    không đổi, server không lỗi). `net::ERR_ABORTED` trên request RSC là red herring: nó xuất hiện ở
+  //    cả lượt commit lẫn lượt kẹt.
+  //    Vì sao cần tick MUỘN: state update ngay sau `router.refresh()` (chính là `setDangChay(null)` ở
+  //    `finally`) chạy trước khi payload RSC về và render suspend, nên KHÔNG cứu được. Workaround reporter
+  //    xác nhận là "bất kỳ state update lành tính nào trong lúc navigation còn pending sẽ cứu nó" — nên
+  //    hẹn giờ ~1 s và ~2,5 s để phát một re-render đúng lúc transition còn treo.
+  //    Giá trị `nhipRefresh` không được đọc; chỉ dùng để kích hoạt re-render. Xoá state/2 timer này khi
+  //    React issue 37805 được vá ở bản Next/React dùng trong repo.
+  const [, setNhipRefresh] = useState(0);
+  const henGioRefresh = useRef<ReturnType<typeof setTimeout>[]>([]);
+
+  // Dọn timer khi unmount để không setState sau unmount.
+  useEffect(
+    () => () => {
+      for (const id of henGioRefresh.current) clearTimeout(id);
+      henGioRefresh.current = [];
+    },
+    [],
+  );
+
+  /** Hẹn 2 nhịp re-render lành tính trong lúc transition `router.refresh()` còn pending (React issue 37805). */
+  function nhipChoRefreshCommit() {
+    for (const id of henGioRefresh.current) clearTimeout(id);
+    henGioRefresh.current = [
+      setTimeout(() => setNhipRefresh((n) => n + 1), 1000),
+      setTimeout(() => setNhipRefresh((n) => n + 1), 2500),
+    ];
+  }
+
+  // BR-08/§4.1: disclosure giữ trigger luôn hiện. Mở ⇒ đưa focus vào phần tử đầu panel
+  // để trình đọc màn hình đọc đúng ngữ cảnh; đóng ⇒ trả focus về trigger (không rơi khỏi control).
+  useEffect(() => {
+    if (hienHuy) {
+      const dauTien = panelHuyRef.current?.querySelector<HTMLElement>(
+        "button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])",
+      );
+      (dauTien ?? panelHuyRef.current)?.focus();
+    } else if (daMoPanelHuy.current) {
+      triggerHuyRef.current?.focus();
+    }
+    daMoPanelHuy.current = hienHuy;
+  }, [hienHuy]);
+
   const buoc = sortTransitions(allowedTransitions);
 
-  async function goi(path: string, body: unknown, nhan: string) {
-    setDangChay(nhan);
+  async function goi(path: string, body: unknown, key: string, fallbackLabel: string) {
+    setDangChay(key);
     setKetQua(null);
 
     try {
@@ -80,24 +142,28 @@ export function OrderActions({
       }
 
       const kq = du as OrderStatusDto | null;
-      const nhanMoi = kq ? (FULFILLMENT_LABEL[kq.fulfillmentStatus ?? -1] ?? "") : "";
+      const nhanMoi =
+        kq && kq.fulfillmentStatus !== null && kq.fulfillmentStatus !== undefined
+          ? te(`fulfillment.${kq.fulfillmentStatus}`)
+          : fallbackLabel;
       const kho =
         kq && kq.stockEffect === "ChotGiuCho"
-          ? ` Đã chốt ${kq.stockAffectedLines ?? 0} lượt giữ chỗ (xuất kho).`
+          ? ` ${t("stockChot", { count: String(kq.stockAffectedLines ?? 0) })}`
           : kq && kq.stockEffect === "NhapHangHoan"
-            ? ` Đã nhập lại kho ${kq.stockAffectedLines ?? 0} dòng hàng hoàn.`
+            ? ` ${t("stockHoan", { count: String(kq.stockAffectedLines ?? 0) })}`
             : "";
 
       setKetQua({
         ok: true,
-        text: `Đã chuyển sang "${nhanMoi || nhan}".${kho}`,
+        text: t("done", { status: nhanMoi || fallbackLabel, stock: kho }),
         canhBao: kq?.warning ?? null,
       });
 
       setHienHuy(false);
       router.refresh();
+      nhipChoRefreshCommit(); // React issue 37805 — xem chú thích ở khai báo state `setNhipRefresh`.
     } catch {
-      setKetQua({ ok: false, text: "Không gọi được BFF (/api/proxy). Kiểm tra Next đang chạy." });
+      setKetQua({ ok: false, text: t("bffError") });
     } finally {
       setDangChay(null);
     }
@@ -105,38 +171,40 @@ export function OrderActions({
 
   if (isCancelled) {
     return (
-      <div className="nh-card p-3 text-[12px]" style={{ color: "var(--text-muted)" }}>
-        Đơn đã huỷ — trạng thái <b>hấp thụ</b>: không chuyển tiếp được. Muốn bán lại phải tạo đơn mới.
-      </div>
+      <Alert tone="danger">
+        {t.rich("cancelled", { b: (chunks) => <b>{chunks}</b> })}
+      </Alert>
     );
   }
 
   return (
-    <div className="nh-card p-3 space-y-3">
+    <Card className="space-y-3">
       <div className="flex items-center justify-between">
-        <div className="text-[13px] font-semibold">Xử lý đơn</div>
+        <h2 className="text-[13px] font-semibold">{t("title")}</h2>
         <span className="text-[11px] tabular" style={{ color: "var(--text-muted)" }}>
-          bản ghi thực hiện: {fulfillmentVersion}
+          {t("version", { version: String(fulfillmentVersion) })}
         </span>
       </div>
 
       {buoc.length === 0 ? (
         <p className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-          Không còn bước chuyển trạng thái nào từ trạng thái hiện tại (đơn đã kết thúc vòng đời).
+          {t("noStep")}
         </p>
       ) : (
         <div className="flex flex-wrap gap-2">
           {buoc.map((den) => {
-            const nhan = FULFILLMENT_LABEL[den] ?? String(den);
+            const nhan = te(`fulfillment.${den}`);
             const laXuatKho = den === 1; // `Confirmed` ⇒ chốt giữ chỗ ⇒ xuất kho
             const laNhapKho = den === 8; // `Returned` ⇒ nhập hàng hoàn
 
             return (
-              <button
+              <Button
                 key={den}
                 type="button"
-                className={laXuatKho ? "nh-btn nh-btn-primary" : "nh-btn"}
+                variant={laXuatKho ? "primary" : "secondary"}
                 disabled={dangChay !== null}
+                loading={dangChay === String(den)}
+                labels={{ loading: t("transitioning") }}
                 onClick={() =>
                   goi(
                     `/v1/orders/${orderId}/transitions`,
@@ -144,19 +212,19 @@ export function OrderActions({
                       toStatus: den,
                       expectedVersion: fulfillmentVersion,
                       reasonCode: `Chuyen_${den}`,
-                      reasonText:
-                        laXuatKho
-                          ? "Xác nhận đơn — chốt giữ chỗ và xuất kho."
-                          : laNhapKho
-                            ? "Nhận hàng hoàn — nhập lại kho."
-                            : null,
+                      reasonText: laXuatKho
+                        ? t("reasonConfirmed")
+                        : laNhapKho
+                          ? t("reasonReturned")
+                          : null,
                     },
+                    String(den),
                     nhan,
                   )
                 }
               >
-                {dangChay === nhan ? "Đang chuyển…" : `→ ${nhan}`}
-              </button>
+                {`→ ${nhan}`}
+              </Button>
             );
           })}
         </div>
@@ -164,125 +232,154 @@ export function OrderActions({
 
       {buoc.length > 0 && (
         <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-          Danh sách nút lấy từ <b>bảng chuyển trạng thái của domain</b> ⇒ không có nút nào dẫn tới lỗi{" "}
-          <code>eCommerce:Order:0001</code>. Bước <b>Đã xác nhận</b> chốt giữ chỗ (xuất kho); bước{" "}
-          <b>Đã hoàn</b> nhập lại kho.
+          {t.rich("hint", {
+            b: (chunks) => <b>{chunks}</b>,
+            code: (chunks) => <code>{chunks}</code>,
+          })}
         </p>
       )}
 
       <div className="border-t pt-3" style={{ borderColor: "var(--border)" }}>
         {!canCancel ? (
           <p className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-            Hàng đã rời kho ⇒ <b>không huỷ được</b>: phải TRẢ HÀNG (chứng từ nhập), không xoá bút toán sổ cái.
+            {t.rich("cannotCancel", { b: (chunks) => <b>{chunks}</b> })}
           </p>
-        ) : !hienHuy ? (
-          <button type="button" className="nh-btn" onClick={() => setHienHuy(true)} disabled={dangChay !== null}>
-            Huỷ đơn…
-          </button>
         ) : (
-          <div className="space-y-2">
-            <div className="grid grid-cols-2 gap-2">
-              <label className="block">
-                <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-                  Ai huỷ
-                </span>
-                <select
-                  className="nh-input mt-0.5 w-full"
-                  value={aiHuy}
-                  onChange={(e) => setAiHuy(Number(e.target.value) as FulfillmentStatus)}
-                >
-                  {CANCEL_OPTIONS.map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+          <>
+            <Button
+              ref={triggerHuyRef}
+              type="button"
+              variant="secondary"
+              aria-expanded={hienHuy}
+              aria-controls="order-cancel-panel"
+              onClick={() => setHienHuy((dangMo) => !dangMo)}
+              disabled={dangChay !== null}
+            >
+              {t("cancel")}
+            </Button>
 
-              <label className="block">
-                <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-                  Lý do (24 lý do Nhanh)
-                </span>
-                <select
-                  className="nh-input mt-0.5 w-full"
-                  value={lyDo}
-                  onChange={(e) => setLyDo(e.target.value === "" ? "" : (Number(e.target.value) as OrderReasonCode))}
-                >
-                  <option value="">— không nêu —</option>
-                  {REASON_OPTIONS.map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-
-            <input
-              className="nh-input w-full"
-              placeholder="Ghi chú (tuỳ chọn)"
-              value={ghiChu}
-              onChange={(e) => setGhiChu(e.target.value)}
-            />
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                className="nh-btn"
-                style={{ color: "var(--danger)" }}
-                disabled={dangChay !== null}
-                onClick={() =>
-                  goi(
-                    `/v1/orders/${orderId}/cancel`,
-                    {
-                      cancelledBy: aiHuy,
-                      expectedVersion: closureVersion,
-                      reasonCode: "HuyTheoTrangThai",
-                      businessReason: lyDo === "" ? null : lyDo,
-                      reasonText: ghiChu || null,
-                    },
-                    "Huỷ",
-                  )
-                }
+            {hienHuy && (
+              <div
+                ref={panelHuyRef}
+                id="order-cancel-panel"
+                role="group"
+                aria-labelledby="order-cancel-title"
+                tabIndex={-1}
+                className="space-y-2 mt-2"
               >
-                {dangChay === "Huỷ" ? "Đang huỷ…" : "Xác nhận huỷ"}
-              </button>
-              <button type="button" className="nh-btn" onClick={() => setHienHuy(false)} disabled={dangChay !== null}>
-                Thôi
-              </button>
-            </div>
+                <h3 id="order-cancel-title" className="text-[12px] font-semibold">
+                  {t("cancelPanelTitle")}
+                </h3>
 
-            <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-              Huỷ sẽ <b>nhả giữ chỗ ngay</b> (hàng bán được cho người khác) và ghi <b>2 dòng lịch sử</b>:
-              ai huỷ + đơn đóng.
-            </p>
-          </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <FormField label={t("cancelBy")} htmlFor="order-cancel-by">
+                    <Select
+                      value={String(aiHuy)}
+                      onValueChange={(value) => setAiHuy(Number(value) as FulfillmentStatus)}
+                    >
+                      <SelectTrigger id="order-cancel-by" className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {CANCEL_OPTIONS.map((o) => (
+                          <SelectItem key={o.value} value={String(o.value)}>
+                            {te(`fulfillment.${o.value}`)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </FormField>
+
+                  <FormField label={t("cancelReason")} htmlFor="order-cancel-reason">
+                    <Select
+                      value={lyDo === "" ? "none" : String(lyDo)}
+                      onValueChange={(value) =>
+                        setLyDo(value === "none" ? "" : (Number(value) as OrderReasonCode))
+                      }
+                    >
+                      <SelectTrigger id="order-cancel-reason" className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">{t("cancelNone")}</SelectItem>
+                        {REASON_OPTIONS.map((o) => (
+                          <SelectItem key={o.value} value={String(o.value)}>
+                            {te(`reason.${o.value}`)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </FormField>
+                </div>
+
+                <FormField label={t("cancelNote")} htmlFor="order-cancel-note">
+                  <Input
+                    id="order-cancel-note"
+                    value={ghiChu}
+                    onChange={(e) => setGhiChu(e.target.value)}
+                    className="w-full"
+                  />
+                </FormField>
+
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="danger"
+                    disabled={dangChay !== null}
+                    loading={dangChay === "cancel"}
+                    labels={{ loading: t("cancelling") }}
+                    onClick={() =>
+                      goi(
+                        `/v1/orders/${orderId}/cancel`,
+                        {
+                          cancelledBy: aiHuy,
+                          expectedVersion: closureVersion,
+                          reasonCode: "HuyTheoTrangThai",
+                          businessReason: lyDo === "" ? null : lyDo,
+                          reasonText: ghiChu || null,
+                        },
+                        "cancel",
+                        t("cancel"),
+                      )
+                    }
+                  >
+                    {t("cancelConfirm")}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => setHienHuy(false)}
+                    disabled={dangChay !== null}
+                  >
+                    {t("cancelDismiss")}
+                  </Button>
+                </div>
+
+                <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+                  {t.rich("cancelHint", { b: (chunks) => <b>{chunks}</b> })}
+                </p>
+              </div>
+            )}
+          </>
         )}
       </div>
 
       {ketQua && (
-        <div
-          className="text-[12px] px-3 py-2 rounded space-y-1"
-          style={
-            ketQua.ok
-              ? { background: "#ecfdf5", color: "var(--success)" }
-              : { background: "#fef2f2", color: "var(--danger)" }
-          }
-        >
+        <Alert tone={ketQua.ok ? "success" : "danger"}>
           <div>{ketQua.text}</div>
           {ketQua.canhBao && (
-            <div className="text-[11px]" style={{ color: "#b45309" }}>
+            <div className="text-[11px]" style={{ color: "var(--warning-on-soft)" }}>
               ⚠ {ketQua.canhBao}
             </div>
           )}
           {ketQua.code && (
             <div className="tabular text-[11px]">
-              mã: <code>{ketQua.code}</code>
+              {t("codeLabel")} <code>{ketQua.code}</code>
             </div>
           )}
-        </div>
+        </Alert>
       )}
-    </div>
+    </Card>
   );
 }
 

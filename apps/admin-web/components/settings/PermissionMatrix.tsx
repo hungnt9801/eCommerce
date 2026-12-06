@@ -1,6 +1,13 @@
 "use client";
 
 import { Fragment, useState } from "react";
+import { useTranslations } from "next-intl";
+import { Alert } from "@ecommerce/ui/primitives/Alert";
+import { Card, CardTitle } from "@ecommerce/ui/primitives/Card";
+import { Checkbox } from "@ecommerce/ui/primitives/Checkbox";
+import { EmptyState } from "@ecommerce/ui/patterns/EmptyState";
+import { Table, TableBody, TableCaption, TableCell, TableContainer, TableHead, TableHeader, TableRow } from "@ecommerce/ui/primitives/Table";
+
 import { docLoiApi } from "@/lib/api-error";
 import type { PermissionMatrixDto } from "@/lib/customer";
 
@@ -14,8 +21,12 @@ import type { PermissionMatrixDto } from "@/lib/customer";
  * 🔑 **Ô vuông = grant TRỰC TIẾP cho role**. ABP còn cho **thừa hưởng** từ vai trò cha — 📌 nên ô trống
  * **không** luôn có nghĩa "không có quyền"; dòng ghi chú dưới bảng nói rõ điều đó để người vận hành
  * không kết luận sai.
+ *
+ * 🔒 UI-48 (BR-18, A-13, `critical label`): mọi checkbox dùng primitive `Checkbox` có `aria-label`
+ * `common.staff.matrix.cell(permission, role)`; không còn ô checkbox tự viết.
  */
 export function PermissionMatrix({ matrix }: { matrix: PermissionMatrixDto }) {
+  const t = useTranslations("common.staff");
   const [granted, setGranted] = useState<Record<string, Set<string>>>(() => {
     const m: Record<string, Set<string>> = {};
     for (const role of matrix.roles ?? []) {
@@ -70,7 +81,7 @@ export function PermissionMatrix({ matrix }: { matrix: PermissionMatrixDto }) {
         return moi;
       });
     } catch {
-      setLoi("Không gọi được API (mất mạng?).");
+      setLoi(t("matrix.network"));
       setGranted((cu) => ({ ...cu, [role]: truoc }));
     } finally {
       setDangGui(null);
@@ -78,83 +89,104 @@ export function PermissionMatrix({ matrix }: { matrix: PermissionMatrixDto }) {
   }
 
   const roles = matrix.roles ?? [];
+  const groups = matrix.groups ?? [];
 
   return (
-    <div className="space-y-2">
-      {loi && (
-        <div className="nh-card p-2 text-[12px]" style={{ color: "var(--danger)" }}>
-          {loi}
-        </div>
-      )}
+    <Card as="section" data-testid="staff-matrix">
+      <CardTitle as="h2">{t("matrixTitle")}</CardTitle>
 
-      <div className="nh-card overflow-x-auto">
-        <table className="w-full text-[12px]">
-          <thead>
-            <tr className="text-left" style={{ color: "var(--text-muted)" }}>
-              <th className="p-2 sticky left-0" style={{ background: "var(--surface)" }}>
-                Quyền
-              </th>
-              {roles.map((r) => (
-                <th key={r} className="p-2 text-center">
-                  {r}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {(matrix.groups ?? []).map((g) => (
-              <Fragment key={`g-${g.name}`}>
-                <tr className="border-t" style={{ borderColor: "var(--border)" }}>
-                  <td
-                    className="p-2 font-semibold"
-                    colSpan={1 + roles.length}
-                    style={{ background: "var(--surface-alt, transparent)" }}
-                  >
-                    {g.name}
-                  </td>
-                </tr>
-                {(g.permissions ?? []).map((p) => {
-                  // 📌 Chuẩn hoá **một chỗ** (spec OpenAPI để mọi prop tham chiếu là nullable).
-                  const tenQuyen = p.name ?? "";
+      <div className="space-y-2">
+        {loi ? <Alert tone="danger">{loi}</Alert> : null}
 
-                  return (
-                    <tr key={tenQuyen} className="border-t" style={{ borderColor: "var(--border)" }}>
-                      <td className="p-2" style={{ paddingLeft: p.parentName ? 24 : 8 }}>
-                        <span title={tenQuyen}>{p.displayName}</span>
-                        {p.laQuyenDoc && (
-                          <span className="ml-1 text-[10px]" style={{ color: "var(--text-muted)" }}>
-                            (đọc)
-                          </span>
-                        )}
-                      </td>
-                      {roles.map((r) => {
-                        const dang = (granted[r] ?? new Set<string>()).has(tenQuyen);
-                        const khoa = `${r}::${tenQuyen}`;
+        {groups.length === 0 ? (
+          <EmptyState size="sm" title={t("matrix.empty")} />
+        ) : (
+          <>
+            <TableContainer>
+              <Table>
+                <TableCaption visuallyHidden>{t("matrixTitle")}</TableCaption>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead
+                      className="sticky left-0"
+                      style={{ background: "var(--surface)" }}
+                    >
+                      {t("matrix.permission")}
+                    </TableHead>
+                    {roles.map((r) => (
+                      <TableHead key={r} className="text-center">
+                        {r}
+                      </TableHead>
+                    ))}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {groups.map((g) => (
+                    <Fragment key={`g-${g.name}`}>
+                      <TableRow>
+                        <TableHead
+                          scope="rowgroup"
+                          colSpan={1 + roles.length}
+                          style={{ background: "var(--surface-alt)" }}
+                        >
+                          {g.name}
+                        </TableHead>
+                      </TableRow>
+                      {(g.permissions ?? []).map((p) => {
+                        // 📌 Chuẩn hoá **một chỗ** (spec OpenAPI để mọi prop tham chiếu là nullable).
+                        const tenQuyen = p.name ?? "";
+                        const nhanQuyen = p.displayName ?? tenQuyen;
 
                         return (
-                          <td key={khoa} className="p-2 text-center">
-                            <input
-                              type="checkbox"
-                              checked={dang}
-                              disabled={dangGui === khoa}
-                              onChange={(e) => void doi(r, tenQuyen, e.target.checked)}
-                            />
-                          </td>
+                          <TableRow key={tenQuyen}>
+                            <TableCell
+                              style={{ paddingLeft: p.parentName ? 24 : undefined }}
+                            >
+                              <span title={tenQuyen}>{nhanQuyen}</span>
+                              {p.laQuyenDoc ? (
+                                <span
+                                  className="ml-1 text-[10px]"
+                                  style={{ color: "var(--text-muted-strong)" }}
+                                >
+                                  {t("matrix.readOnly")}
+                                </span>
+                              ) : null}
+                            </TableCell>
+                            {roles.map((r) => {
+                              const dang = (granted[r] ?? new Set<string>()).has(tenQuyen);
+                              const khoa = `${r}::${tenQuyen}`;
+
+                              return (
+                                <TableCell key={khoa} className="text-center">
+                                  <Checkbox
+                                    checked={dang}
+                                    disabled={dangGui === khoa}
+                                    aria-label={t("matrix.cell", {
+                                      permission: nhanQuyen,
+                                      role: r,
+                                    })}
+                                    onCheckedChange={(value) =>
+                                      void doi(r, tenQuyen, value === true)
+                                    }
+                                  />
+                                </TableCell>
+                              );
+                            })}
+                          </TableRow>
                         );
                       })}
-                    </tr>
-                  );
-                })}
-              </Fragment>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                    </Fragment>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
 
-      <div className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-        Ô vuông = quyền được cấp <b>trực tiếp</b> cho vai trò. ABP còn cho <b>thừa hưởng</b> từ vai trò cha —
-        ô trống không luôn có nghĩa &quot;không có quyền&quot;.
+            <p className="text-[11px]" style={{ color: "var(--text-muted-strong)" }}>
+              {t("matrix.inheritedNote")}
+            </p>
+          </>
+        )}
       </div>
-    </div>
+    </Card>
   );
 }

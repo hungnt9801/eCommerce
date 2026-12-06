@@ -1,7 +1,14 @@
 import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
+
+// next-intl v4 nạp `./i18n/request.ts` qua plugin (đường mặc định). Plugin cần thiết
+// để gắn alias `next-intl/config`; không có nó `getLocale()`/`getMessages()` không chạy.
+const withNextIntl = createNextIntlPlugin();
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Gói UI xuất source TS ⇒ Next phải transpile (`docs/ui/01-kien-truc-ui.md` §4.2).
+  transpilePackages: ["@ecommerce/ui"],
   // Cho phép build trong monorepo pnpm
   outputFileTracingRoot: undefined,
 
@@ -17,4 +24,4 @@ const nextConfig: NextConfig = {
   output: "standalone",
 };
 
-export default nextConfig;
+export default withNextIntl(nextConfig);

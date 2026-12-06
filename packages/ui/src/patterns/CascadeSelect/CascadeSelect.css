@@ -1,0 +1,76 @@
+/* CascadeSelect — one row of dependent selects (06 §3.5.5). Tokens only. */
+
+.ui-cascade-select {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  min-width: 0;
+  font-family: var(--font);
+  color: var(--text);
+}
+
+.ui-cascade-select__level {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.ui-cascade-select__control {
+  min-width: 0;
+}
+
+.ui-cascade-select__trigger {
+  width: 100%;
+}
+
+.ui-cascade-select__status {
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-sm);
+  line-height: var(--leading-normal);
+  color: var(--text-muted-strong);
+}
+
+.ui-cascade-select__error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  font-size: var(--font-size-xs);
+  line-height: var(--leading-tight);
+  color: var(--danger-on-soft);
+}
+
+.ui-cascade-select__error-text {
+  min-width: 0;
+}
+
+.ui-cascade-select__retry {
+  flex: none;
+  height: var(--control-h);
+  padding: 0 var(--space-2);
+  font-family: var(--font);
+  font-size: var(--font-size-xs);
+  color: var(--link-text);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.ui-cascade-select__retry:hover {
+  background: var(--surface-alt);
+}
+
+.ui-cascade-select__retry:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 1px;
+}
+
+@media (max-width: 1024px) {
+  .ui-cascade-select {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+  }
+}

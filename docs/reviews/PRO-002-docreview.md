@@ -1,74 +1,48 @@
-# Doc review — PRO-002 Cây điều kiện AND/OR & engine khuyến mãi
+# Doc review — PRO-002 «Cây điều kiện & engine khuyến mãi» (kiểm nhanh v0.18, vòng 2)
 
 **VERDICT: DOC-OK**
 
 | | |
 |---|---|
-| Tài liệu | `docs/features/promotions/pro-002-cay-dieu-kien-engine-khuyen-mai.md` (v0.9, 1245 dòng) |
-| Ngày · vòng | 23/11/2026 · vòng 4 (kiểm nhanh — `docs/nhanh/handover-n49.md` §2) |
+| Tài liệu | `docs/features/promotions/pro-002-cay-dieu-kien-engine-khuyen-mai.md` (v0.18, 1.396 dòng) |
+| Ngày · vòng | 27/11/2026 · vòng 2 (kiểm nhanh phần sửa v0.17/v0.18 theo `D-292`; không phải doc-gate đầy đủ) |
 | Người kiểm | agent `docrev` (ngữ cảnh sạch) |
-| Đã đọc | đoạn 1–135, 133–257, 460–495, 496–655, 657–775, 852–1245; `decisions.md:177` (D-163); `pro-001-voucher-coupon.md:461-470` (delta §6.1); code `Enums.cs:121-130`, `CheckoutAppService.cs:32`, `CustomerDtos.cs:27,109` |
-| Máy | `check-feature-doc.ps1 -WP14` → exit 0 (16/16 heading, 20/20 BR có test, mục Đối chiếu Nhanh dòng 1217, 14 câu `Open`) · `kiem-link-tai-lieu.ps1` → exit 0 (180 tệp `.md`, 801 link, 1075 đường dẫn backtick, 0 chết) · `check:mermaid` → exit 0 (211 khối, 0 lỗi) |
-
-Tóm tắt vòng 4 (kiểm nhanh, **không** đọc lại toàn văn): cả **4 phát hiện vòng 3** — #1 (P1) và #2/#3/#4 (P2) — **đã đóng**. Không có P1/P2 **mới** ở các mục BA vừa đổi. Còn **2 P3**: một số liệu trong nhật ký thay đổi (§15.4 `v0.9` ghi "54" test case, thực tế **55**) và trích dẫn số dòng **cũ** còn sót trong delta `pro-001` (dòng 467/469 — ngoài vế vòng 4 yêu cầu soát, dòng 468 thì đã khớp `D-163`).
+| Đã đọc | vòng 1: các mục ghi ở "Giới hạn lượt kiểm". Vòng 2: đọc lại đúng 3 P2 + 4 P3 (dòng 102–103, 188, 247–254, 601–602, 700, 943, 1054, 1069–1073, 1175, 1297–1298, 1344, 1361, 1395–1396) + đọc lại `PromotionEngine.DanhGiaCandidateAsync` toàn bộ |
+| Máy | `check-feature-doc.ps1 -Path … -WP14` → exit 0 · **DAT** (16/16 heading, 20/20 BR có test §14, mục đối chiếu Nhanh dòng 1302) · `check-agent-artifact.ps1 -Kind docreview` → exit 0 |
+| Đồ thị | `graph: codegraph_explore "DanhGiaCandidateAsync PromotionTreeEvaluator DanhGia CustomerRequired MaxUsagePerCustomer"` → `DanhGiaCandidateAsync` (`PromotionEngine.cs:280`) gọi `PromotionTreeEvaluator.DanhGia` tại `:342`, khối kiểm lượt ở `:368-421`; nhánh `CustomerRequired` chỉ khi `!isVoucherSource` (`:396-400`). Xác nhận thứ tự **cây trước, lượt sau** đúng `D-292`. |
 
 ## Đã kiểm
 
 | Nhóm | Cách kiểm | Kết quả |
 |---|---|---|
-| D1 tự mâu thuẫn | Grep `candidate tự động`/`Kind = 'Voucher'`/`Kind = 'Discount'` toàn tài liệu: §4.2 bước 2 (:244), A2 (1) (:103), §5.2 `Kind` (:382), §6.1 quy tắc 8 (:580) đều nói **cùng một** luật (Voucher chỉ vào qua mã). Grep `kỳ giờ`/`theo kỳ`: chỉ còn các câu "**bỏ** khoá theo kỳ" (:15,:682,:743,:771,:993,:1213) — **không** chỗ nào còn yêu cầu khoá theo kỳ giờ. Grep `0001`/`0002`/`0004`/`0010` + "nguồn": §3.3 (:191), §6.1 (:580), §12 (:862) cùng nói "NÉM ở **mọi** nguồn" | 0 phát hiện |
-| D2 chéo tài liệu / code / D-xx | Đọc `decisions.md:177` (D-163), đối chiếu §6.1 quy tắc 11 (:583) — khớp từng vế (đếm cả đơn huỷ/trả, đơn đang xét không tính, không "đơn nháp", `CustomerId NULL ⇒ null`, dùng chung `PRO-001`/`PRO-002`). Delta `pro-001:468` khớp `D-163`. §14.4 DoR tick `Q27 — D-163` (:1137). Code: `Enums.cs:121-130` đúng **7** `OrderStatus` (`Pending…Returned`, không `Draft`); `CheckoutAppService.cs:32` "**Chưa tạo đơn hàng**"; `CustomerDtos.cs:27` = `CustomerGroupId`, `:109` = `ICustomerDirectory` (nguồn `Sales` nạp) | 0 phát hiện (1 P3 delta — xem #2) |
-| D3 cơ chế thực thi | Bốn đường vừa sửa, tìm "cái gì đỏ khi sai": (a) candidate tự động `Kind='Discount'` ⇒ `TC-67` (i) request không mã ⇒ `DiscountTotal=0` + 0 redemption, (ii) có mã ⇒ xuất hiện **đúng một** lần; (b) job không khoá-theo-kỳ ⇒ `TC-50` (viii) `StartsAtUtc` giữa hai lần chạy ⇒ lần sau kích hoạt; (c) lỗi cấu hình NÉM mọi nguồn ⇒ `TC-68` seeder/test **ĐỎ**; (d) "đơn đầu" ⇒ `TC-69` (i)–(vii) + `TC-66` (ii) | 0 phát hiện |
-| D4 SQL chạy được | Grep ```` ```sql ````/```` ```powershell ````/```` ```bash ````: **không có** khối rào nào. Biểu thức `CHECK`/unique partial §5.3 (:464-485) và `UPDATE … WHERE còn lượt` (Basic Flow 7, §8.2 #1) **chưa chạy**: `which psql docker` ⇒ **không có** trên máy kiểm | 0 phát hiện (chưa chạy) |
-| D5 test/probe/tệp có thật | Mọi `TC-xx` được trích ở vòng 4 (`TC-50`, `TC-66`…`TC-69`) đều có hàng ở §14.1; đếm `grep -c '^| \*\*TC-'` = **55** hàng (§14.1). Code refs của vòng 4 mở đúng dòng: `Enums.cs:121-130`, `CheckoutAppService.cs:32`, `CustomerDtos.cs:27,109` | 0 phát hiện |
-| D6 nhãn tin cậy | `Q27` `Closed — D-163` (:1174) có `D-xx`; §6.3 route gắn 🔶 chưa đo (:623); DoD đếm **55** khớp §14.1 (:1100). Nhật ký `v0.9` ghi "**54**" test case (:1213) ⇒ lệch số | 1 phát hiện (#1, P3) |
-| D7 14 quy tắc + đối chiếu Nhanh | `design-doc-guidelines.md` §5 #1–#14: Mermaid 211 khối 0 lỗi (3 sơ đồ `:138,:203,:263`), không `;`/`<...>`. Mục "Đối chiếu mô hình Nhanh" (:1217) đủ heading, có **23** hàng `D-xx` + câu "không lệch" cho `D-07/D-08/D-17/D-27/D-45/D-47/D-48/D-03/D-06/D-70`, có hàng `D-163` (:1239) khớp thân §6.1 quy tắc 11 | 0 phát hiện |
+| D1 tự mâu thuẫn | grep "TRƯỚC cây/trước bước 5/sau bước 6", "latent/không lộ", "không xảy ra ca này"; đối chiếu A1 ↔ §3.3 ↔ §4.2 ↔ §6.1 q8 ↔ §12 ↔ blockquote | Không còn câu cũ. A1 (v) dòng 103, §4.2 bước 5–7 + blockquote dòng 253, §6.1 q8 dòng 601, §12 dòng 943, Basic Flow dòng 102 đều nói **cây trước, hết lượt sau** (`D-292`) — nhất quán nội bộ và khớp code. 0 phát hiện |
+| D2 chéo tài liệu / code / D-xx | đọc lại `PromotionEngine.DanhGiaCandidateAsync` (`:280-429`) + `PromotionVoucherOutcome` (`PromotionEngineContracts.cs:46-68`) + `PromotionAppService.ValidateVoucherAsync` (`:337-385`) + `PromotionDiscountCalculator.cs:45-52` + `PromotionErrorCodes.cs:47,50,53`; đối chiếu `D-292`, `D-291`, `D-144`, `D-147`, `D-161`, `D-162`, `D-17` | Thứ tự code **đã đảo** đúng `D-292` ①(1): guard trạng thái `:296-301` → guard tĩnh `:308` → khung/kênh/`MinOrderAmount` `:310-331` → **cây** `:342` → ngân sách `:346-360` → `!Satisfied ⇒ ConditionFalse` `:362-366` → **hết lượt** `:368-421`; voucher cây `false` không ném, voucher cây `true` vẫn ném `0007`/`0119`/`0104`. Trích dẫn dòng trong SRS (`:342`, `:368`, `:392-401`, `:368-421`) **đúng**. 0 phát hiện |
+| D3 cơ chế thực thi | đọc `TC-72`…`TC-76` §14.1 + DoD §14.3 + "Chưa làm" dòng 1395 | 5 luật vá có **đúng 1 TC/luật**, mỗi TC ghi kỳ vọng + "gỡ guard/đột biến ⇒ ĐỎ"; DoD `57 → 62`; "Chưa làm" ghi rõ `qa` bổ sung (`D-291` ⑥). 0 phát hiện |
+| D4 SQL chạy được | grep khối ```; `git status` | Không có khối `sql`; lượt vá 0 migration ⇒ không có gì để chạy/không có DDL mâu thuẫn |
+| D5 test/probe/tệp có thật | `ls test/eCommerce.Tests/Promotions/`; kiểm các tên tệp SRS nhắc | `PromotionV1SurfaceTests.cs`/`PromotionRuleCatalogTests.cs`/`PromotionGetLimitsTests.cs` có thật; dòng 1361 đã ghi đúng "đã có từ N96". Không có tên test nào bị khẳng định sai |
+| D6 nhãn tin cậy | đọc blockquote §6.4 dòng 700 + "Vá REV vòng 1" + changelog v0.17/v0.18 | `0101` ghi **reachable hôm nay** qua `/api/app` → chưa map Host ⇒ `403` (không phải 404) — đúng thực tế (Host đăng ký conventional controller cho mọi `eCommerce*.Application`, `eCommerceHttpApiHostModule.cs:494-506`). Không còn nhãn "latent". Không tuyên bố đã chạy test cho lượt vá |
+| D7 14 quy tắc + đối chiếu Nhanh | `design-doc-guidelines.md` §5 #1–#14; mục đối chiếu Nhanh | 16 mục + mục đối chiếu Nhanh có thật; `check-feature-doc` DAT; dòng Mermaid sửa không `;`/không `<...>`. `check:mermaid` chưa chạy (hook vai chặn `npm`). 0 phát hiện mới |
 
 ## Phát hiện
 
 | # | Mức | Vị trí | Vấn đề | Đề nghị |
 |---|---|---|---|---|
-| 1 | P3 | §15.4 nhật ký `v0.9` (dòng 1213) | Ghi "DoD **54** test case", nhưng §14.3 (:1100) và §14.1 (§14.1 có **55** hàng: `TC-01…TC-51` + `TC-66…TC-69`) là **55**. Số liệu nhật ký lệch 1, không ảnh hưởng hành vi. | Sửa `54` → `55`. |
-| 2 | P3 | delta `pro-001-voucher-coupon.md` §6.1 dòng 467, 469 (ngoài vế vòng 4 yêu cầu soát — dòng 468 đã khớp `D-163`) | Dòng 467/469 còn trích số dòng **cũ** của `pro-002`: `pro-002:164`, `:513`, `:186`, `:550` (:467) và `pro-002:101` (:469) — nay ở `:169`, `:588`, `:191`, `:633`, `:105`. Trích theo số dòng sẽ vỡ ở lần sửa sau. | Đổi sang **tên mục** (`pro-002` §3.2, §6.2, §6.4, BR-08) thay cho số dòng. |
+| 1 | P3 | "Đối chiếu mô hình Nhanh (23/11/2026)" dòng 1302–1320 | `D-292` ③ ghi "bảng đối chiếu thêm/sửa hàng `D-292`" nhưng bảng **không có** hàng `D-292` (bảng chỉ liệt kê `D-07`…`D-163` của mô hình Nhanh). Nội dung `D-292` đã nằm đủ ở §3.3/§4.2/blockquote/changelog nên **không ảnh hưởng hành vi**. | Hoặc thêm 1 hàng `D-292` vào bảng, hoặc ghi chú trong `D-292` rằng bảng Nhanh không áp dụng cho quyết định nội bộ này. Không chặn. |
 
-## Không kiểm được
+## Vòng trước
 
-- D4: không có khối ```` ```sql ````. Các biểu thức `CHECK`, unique partial `NULLS NOT DISTINCT … WHERE …` ở §5.3 (:464-485) và `UPDATE … WHERE` ở Basic Flow 7 / §8.2 **chưa chạy** — máy kiểm không có `psql` lẫn `docker` (`which psql docker` ⇒ không tìm thấy).
-- Route §6.3 theo quy ước ABP: tài liệu đã tự gắn 🔶 chưa đo (chưa có code `Promotions` để chạy swagger).
-- Vòng 4 là **kiểm nhanh**: KHÔNG đọc lại toàn văn. Các mục **ngoài phạm vi** vòng 4 (§5.1/§5.2, §9–§11, §10) không rà lại; kết luận vòng 3 về các mục đó vẫn giữ (đã đóng ở vòng 3).
-- Delta `pro-001` dòng 467/469 (trích số dòng cũ) là **P3 ngoài phạm vi** vòng kiểm nhanh (vòng 4 chỉ yêu cầu soát dòng 468) — ghi ở bảng Phát hiện #2 để không mất dấu.
-
-## Vòng trước (vòng 3 — 4 phát hiện bắt buộc + 5 P3)
-
-<!-- Cột 2 KHÔNG phải "Mức": check-agent-artifact.ps1 đếm P1/P2 theo cột 2 của mọi bảng. Mức lúc đó để ở cột 3. -->
-
-| # (v3) | Trạng thái | Mức lúc đó | Bằng chứng đóng (vòng 4) |
+| # vòng 1 | Trạng thái | Mức lúc đó | Ghi chú đóng |
 |---|---|---|---|
-| 1 | đã đóng | P1 | §4.2 bước 2 (:244) — tự động = `Kind = 'Discount'`, `Voucher` chỉ qua `VoucherCode`, khử trùng theo `PromotionId`; A2 (1) (:103); §6.1 quy tắc 8 (:580); §5.2 `Kind` (:382); `TC-67` (:996) |
-| 2 | đã đóng | P2 | §7.2 #5 (:682), §8.2 #5 (:743), bảng khoá (:771), `TC-50` (viii) (:993) — bỏ khoá idempotency **theo kỳ giờ**, job vẫn kích hoạt `StartsAtUtc` giữa hai lần chạy |
-| 3 | đã đóng | P2 | §6.1 quy tắc 8 (:580) + §3.3 `LoiCauHinh` (:191) — `0001/0002/0004/0010` **NÉM ở mọi nguồn** (`D-154` (5)); §12 (:862) hàng rào trước deploy; `TC-68` (:997); `Q28` (:1175) mở, không chặn |
-| 4 | đã đóng | P2 | `PromotionEvaluationRequest.CustomerGroupId`/`IsFirstOrder` có nguồn (:519-520); `PromotionRuleContext` định nghĩa (:558-559, "Định nghĩa context" :567); quy tắc 10/11 (:582-583); `Q27` `Closed — D-163` (:1174); `TC-69` (:998) |
-| 5 | đã đóng | P3 | §14.3 nay ghi **55** test case (:1100) + giải thích dải `TC-52`…`TC-65` thuộc `PRO-001` |
-| 6 | đã đóng | P3 | Basic Flow 1 (:102) + §4.2 bước 1 (:243) không còn "`Now` từ `Sales`"; engine lấy `IClock` một lần (§6.1 quy tắc 2 :574) |
-| 7 | đã đóng | P3 | §0 :61 viết lại: phạm vi quầy `RetailBill` rõ ràng; khuyến mãi tự động cho `web`/`Sales` **trong** phạm vi |
-| 8 | đã đóng | P3 | §6.1 quy tắc 4 (:576) kiểm `Mode` **hai chiều** (`VoucherCode ≠ null ⇔ Mode = CustomerRequested`) |
-| 9 | còn (ngoài phạm vi) | P3 | delta `pro-001` :467,:469 vẫn trích số dòng cũ của `pro-002` — đã chép lên bảng "Phát hiện" **#2** |
+| 1 | đã đóng | P2 | §6.4 dòng 700: bỏ "latent/không lộ"; ghi `0101` reachable qua `/api/app` → `403` hiện tại, `PRO-001` map **trước khi có client** (đúng như đề nghị) |
+| 2 | đã đóng | P2 | `DanhGiaCandidateAsync` đảo về **cây trước, hết lượt sau** (`:342` trước `:368-421`, xác nhận bằng `Read` + graph); SRS A1 (v)/§3.3/§4.2/bước 6–7/§6.1 q8/§12/`TC-43` (ix)/`TC-66` (iv) hoàn nguyên theo `D-292`; voucher cây `false` không ném, cây `true` vẫn ném — khớp code |
+| 3 | đã đóng | P2 | Thêm `TC-72`…`TC-76` (mỗi luật 1 TC, có ca đột biến ĐỎ), DoD `57 → 62`, "Chưa làm" dòng 1395 ghi `qa` bổ sung `D-291` ⑥ |
+| 4 | đã đóng | P3 | Dòng 1344 thêm "(as-built N94; **N97 sửa additive** `Pricing` — `KhongGhiSoGiaiTrinh`)"; khớp `PriceCalculationDtos.cs:39-45` + `PriceCalculationAppService.cs:251-253` |
+| 5 | đã đóng | P3 | Dòng 1361 ghi 3 tệp test **đã có** từ N96 F4 |
+| 6 | đã đóng | P3 | Con trỏ `Subtotal` đổi sang `PriceCalculationAppService.cs:240` (dòng 525, 602, A2 (2a)); BR-11 dùng `TinhTienDon.cs:173` |
+| 7 | đã đóng | P3 | Dòng 102 + 943: "đường voucher **ghi** không xảy ra ca này (0118 trước engine); đường **chỉ đọc** cho qua candidate voucher vãng lai (`PromotionEngine.cs:392-401`) ⇒ `IsValid` có thể `true`, chỉ đọc, không mất lượt" — đúng code |
 
-## Vòng trước (chỉ vòng 2)
+## Giới hạn lượt kiểm
 
-<!-- Cột 2 KHÔNG phải "Mức": check-agent-artifact.ps1 đếm P1/P2 theo cột 2 của mọi bảng. Phát hiện còn mở phải chép lại vào bảng "Phát hiện". -->
-
-| # vòng 2 | Trạng thái | Mức lúc đó |
-|---|---|---|
-| 1 | đã đóng — `D-160` đã áp: A2 (2a)/(5), BR-11, §4.2 bước 7, enum `= 10`, `Subtotal` ở request (:517) + quy tắc 9, §12 :865, §13 "12 giá trị `0…11`", Q22/Q23 `Closed`, DoR :1123, `TC-48`/`TC-49`, hàng đối chiếu :1220 | P2 |
-| 2 | đã đóng — candidate tự động hết lượt ⇒ bỏ qua + `UsageLimitHit`, không ném: Basic Flow 6, §3.3 :188, §4.1 :229, §4.2 :248, §12 :868, `TC-51` | P2 |
-| 3 | đã đóng — quy tắc 8 (:575) chế độ theo nguồn candidate. BR-07, §7.4 #4, §12 :857/:872 viết theo đó. Có `TC-07` (c) | P2 |
-| 4 | đã đóng — `UsageSequence` của dòng tự động ở Basic Flow 7, `TC-43` (iv)–(vi); vãng lai theo `D-161` | P2 |
-| 5 | đã đóng — `promotion-expiry` kiêm kích hoạt: §7.2 #5, §8.2 #5, UC-06, §3.2 :171, `TC-50` (khoá theo kỳ giờ sinh vấn đề mới ⇒ #2 vòng này) | P2 |
-| 6 | đã đóng — khoá lưu cây có `TreeVersion` (:673, :762), `TC-28` (f) | P2 |
-| 7 | đã đóng — route `POST /api/app/promotion` (:608) | P3 |
-| 8 | đã đóng — route theo quy ước ABP + 🔶 chưa đo (:609-617) | P3 |
-| 9 | đã đóng — `TC-13` (a)–(d) là mã khách nhập, (a) đổi `Percentage` 100 % | P3 |
-| 10 | đã đóng — §10.2 :813 lấy từ `EvaluateAsync` | P3 |
-| 11 | đã đóng — dòng trống trước `**Idempotency key**` (:754) | P3 |
-| 12 | đã đóng — record `PromotionBreakdownItem` (:525-530) | P3 |
+- Vòng 2 chỉ kiểm **đúng 7 phát hiện vòng 1** + phần thân bị chúng chạm; **không** khảo sát lại toàn văn. Các mục không đọc lại toàn văn ở vòng 1: header 1–19, §6.3 phần 612–640, §7 (702–765), §8 (765–855), §9, §11 (898–918), §13 (964–1004), §14.1–14.2 (1004–1155) — **chưa khẳng định bằng 0** mâu thuẫn mới ở đó.
+- D4: không có khối `sql` ⇒ không chạy; không kết nối PostgreSQL (0 migration).
+- Chưa chạy `dotnet build`/`dotnet test`/`pnpm`/`check:mermaid` (vai chỉ đọc bị hook chặn). Kết luận code là **đọc mã**, không phải exit code; test `TC-72`…`TC-76` **chưa tồn tại** (chủ `qa`, đã ghi trong SRS dòng 1395).

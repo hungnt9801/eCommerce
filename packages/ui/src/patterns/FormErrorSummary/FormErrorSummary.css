@@ -1,0 +1,42 @@
+/* FormErrorSummary — alert list of focusable field links (06 BR-08). Tokens only. */
+
+.ui-form-error-summary__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ui-form-error-summary__link {
+  display: inline;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  font-family: var(--font);
+  font-size: var(--font-size-base);
+  line-height: var(--leading-normal);
+  /* On `--danger-soft` the link text uses the alert's danger-on-soft (7.60:1
+     light / 7.37:1 dark, `06` §3.7); `--link-text` only reached 4.48:1. The
+     underline (not colour) marks it as a control, so hover keeps the same
+     contrast-safe colour. */
+  color: var(--danger-on-soft);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.ui-form-error-summary__link:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+.ui-form-error-summary__more {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-xs);
+  line-height: var(--leading-tight);
+  color: var(--text-muted-strong);
+}

@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { Alert } from "@ecommerce/ui/primitives/Alert";
+import { Button } from "@ecommerce/ui/primitives/Button";
 import { docLoiApi } from "@/lib/api-error";
 
 type KetQua = { ok: boolean; text: string; code?: string | null };
@@ -14,6 +17,10 @@ type KetQua = { ok: boolean; text: string; code?: string | null };
  * 2. **Ghi sổ lần hai bị chặn** (`eCommerce:Inventory:0010`) — nút biến mất khi `Posted`;
  *    nếu tab khác đã ghi sổ trước, lời gọi này trả **403 + mã** và UI hiện **mã**, không hiện "lỗi 403".
  * 3. **Phiếu đã ghi sổ không huỷ được** (`0013`) — chỉ tạo phiếu đảo.
+ *
+ * 🔒 `WP-47`/`U47-3` (`docs/ui/07-shell-thi-diem.md` §3.9): **0 đổi API/hành vi** — cùng lời gọi
+ *    `/api/proxy/v1/stock/bills/{id}/{post|cancel}`, cùng điều kiện `Draft`, cùng mã lỗi; chỉ đổi lớp trình
+ *    bày (kết quả dùng `Alert` token hoá, chuỗi qua `next-intl` `common.billActions`).
  */
 export function BillActions({
   billId,
@@ -25,6 +32,7 @@ export function BillActions({
   /** Đích quay về sau khi huỷ; bỏ trống ⇒ ở lại trang chi tiết và làm mới. */
   onDoneHref?: string;
 }) {
+  const t = useTranslations("common.billActions");
   const router = useRouter();
   const [dangChay, setDangChay] = useState<"post" | "cancel" | null>(null);
   const [ketQua, setKetQua] = useState<KetQua | null>(null);
@@ -56,15 +64,12 @@ export function BillActions({
             ? Number((body as { postedEntries?: number }).postedEntries ?? 0)
             : 0;
 
-        setKetQua({
-          ok: true,
-          text: `Đã ghi sổ — ${soButToan} bút toán sổ cái. Tồn kho bên dưới vừa cập nhật.`,
-        });
+        setKetQua({ ok: true, text: t("postedOk", { count: String(soButToan) }) });
         router.refresh();
         return;
       }
 
-      setKetQua({ ok: true, text: "Đã huỷ phiếu (phiếu Nháp không ảnh hưởng tồn kho)." });
+      setKetQua({ ok: true, text: t("cancelledOk") });
 
       if (onDoneHref) {
         router.push(onDoneHref);
@@ -72,7 +77,7 @@ export function BillActions({
         router.refresh();
       }
     } catch {
-      setKetQua({ ok: false, text: "Không gọi được BFF (/api/proxy). Kiểm tra Next đang chạy." });
+      setKetQua({ ok: false, text: t("proxyError") });
     } finally {
       setDangChay(null);
     }
@@ -83,54 +88,47 @@ export function BillActions({
       <div className="flex items-center gap-2">
         {status === "Draft" ? (
           <>
-            <button
+            <Button
               type="button"
-              className="nh-btn nh-btn-primary"
+              variant="primary"
+              style={{ paddingInline: "14px" }}
               disabled={dangChay !== null}
               onClick={() => goi("post")}
             >
-              {dangChay === "post" ? "Đang ghi sổ…" : "Ghi sổ phiếu"}
-            </button>
-            <button
+              {dangChay === "post" ? t("posting") : t("post")}
+            </Button>
+            <Button
               type="button"
-              className="nh-btn"
+              variant="secondary"
+              style={{ paddingInline: "14px" }}
               disabled={dangChay !== null}
               onClick={() => goi("cancel")}
             >
-              {dangChay === "cancel" ? "Đang huỷ…" : "Huỷ phiếu"}
-            </button>
+              {dangChay === "cancel" ? t("cancelling") : t("cancel")}
+            </Button>
           </>
         ) : (
           <span className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-            {status === "Posted"
-              ? "Phiếu đã ghi sổ — sổ cái append-only, muốn đảo phải tạo phiếu ĐẢO."
-              : "Phiếu đã huỷ — không ghi sổ được nữa."}
+            {status === "Posted" ? t("postedOnly") : t("cancelledOnly")}
           </span>
         )}
       </div>
 
       {status === "Draft" && (
         <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-          Ghi sổ lần hai bị chặn ở API (<code>eCommerce:Inventory:0010</code>) và tồn kho không đổi.
+          {t.rich("repostBlocked", { code: (chunks) => <code>{chunks}</code> })}
         </p>
       )}
 
       {ketQua && (
-        <div
-          className="text-[12px] px-3 py-2 rounded"
-          style={
-            ketQua.ok
-              ? { background: "#ecfdf5", color: "var(--success)" }
-              : { background: "#fef2f2", color: "var(--danger)" }
-          }
-        >
+        <Alert tone={ketQua.ok ? "success" : "danger"}>
           <div>{ketQua.text}</div>
           {ketQua.code && (
             <div className="mt-0.5 tabular" style={{ fontSize: 11 }}>
-              mã: <code>{ketQua.code}</code>
+              {t("codeLabel")} <code>{ketQua.code}</code>
             </div>
           )}
-        </div>
+        </Alert>
       )}
     </div>
   );

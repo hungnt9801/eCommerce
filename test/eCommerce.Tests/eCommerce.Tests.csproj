@@ -31,6 +31,10 @@
     <!-- 🔑 `ADDR-004` phần B (`S2`): hợp đồng của miền địa chỉ (DTO snapshot + ETO) và entity sổ địa chỉ
          của khách — cần cho test bất biến của sổ + test `TC-18` (ETO không chứa PII). -->
     <ProjectReference Include="..\..\modules\Address\eCommerce.Address.Application.Contracts\eCommerce.Address.Application.Contracts.csproj" />
+    <!-- 🆕 `W18-4` (`N80`, F4 QA): test tầng APP SERVICE của `ADDR-001` — `AdministrativeUnitAppService`
+         (`ImportDatasetAsync`, TC-21(f)/TC-24(e)) + `AddressCatalogCache` (`D-242`, TC-14). Dựng bằng `new` +
+         fake in-memory (Repo/UoW/Lock/Cache/Bus/Clock), KHÔNG host ABP, KHÔNG PostgreSQL — khuôn `D-229`. -->
+    <ProjectReference Include="..\..\modules\Address\eCommerce.Address.Application\eCommerce.Address.Application.csproj" />
     <ProjectReference Include="..\..\modules\Customers\eCommerce.Customers.Domain\eCommerce.Customers.Domain.csproj" />
     <ProjectReference Include="..\..\modules\EInvoice\eCommerce.EInvoice.Domain\eCommerce.EInvoice.Domain.csproj" />
     <ProjectReference Include="..\..\modules\EInvoice\eCommerce.EInvoice.Application\eCommerce.EInvoice.Application.csproj" />
@@ -50,10 +54,33 @@
     <ProjectReference Include="..\..\modules\PaymentHub\eCommerce.PaymentHub.Application\eCommerce.PaymentHub.Application.csproj" />
     <ProjectReference Include="..\..\modules\Tax\eCommerce.Tax.Domain\eCommerce.Tax.Domain.csproj" />
     <ProjectReference Include="..\..\modules\Pricing\eCommerce.Pricing.Domain\eCommerce.Pricing.Domain.csproj" />
+    <!-- 🆕 `D-229` (`W16-4`): test tầng APP SERVICE của `PRC-002` — dựng `PriceCalculationAppService` /
+         `TierPriceSetAppService` bằng `new` + repo in-memory (`Pricing/HaTang/RepoGia`) + `ISettingProvider` giả,
+         KHÔNG host ABP, KHÔNG Sqlite/EF thật. Khuôn: `ChannelHub.Application` (fake cổng + `null!` cho phụ thuộc
+         không dùng) và `IRepository` giả đã có ở `Messaging/DeadLetterPhatLaiTests.cs`. -->
+    <ProjectReference Include="..\..\modules\Pricing\eCommerce.Pricing.Application\eCommerce.Pricing.Application.csproj" />
     <!-- 🆕 `WP-08` — test **lõi báo cáo** dựng chứng từ THẬT (`RetailBill`, `Order`) rồi so tổng báo cáo với
          tổng tính độc lập từ chứng từ (DoD `WP-08`). Cần tầng Application của `Reporting` (hàm ánh xạ) và
          `eCommerce.HttpApi` (hợp đồng route/quyền của controller `/api/v1/reports`). -->
     <ProjectReference Include="..\..\modules\Reporting\eCommerce.Reporting.Application\eCommerce.Reporting.Application.csproj" />
+    <!-- 🆕 `W22-2` (`NOT-001`, phiên `N84`): test ĐƠN VỊ cho module `Notification` — máy trạng thái 15 hàng,
+         renderer thuần (`TC-04`/`TC-43`), version bất biến (`TC-07`/`TC-08`), appender (`TC-01`/`TC-03`) và
+         quét quy ước bằng reflection (`TC-12/17/20/21/22/40/41/44`). Tầng app dựng bằng `new` + repo in-memory
+         (khuôn `D-229`, `Pricing/HaTang/RepoGia`), KHÔNG host ABP, KHÔNG PostgreSQL. -->
+    <ProjectReference Include="..\..\modules\Notification\eCommerce.Notification.Domain\eCommerce.Notification.Domain.csproj" />
+    <ProjectReference Include="..\..\modules\Notification\eCommerce.Notification.Application.Contracts\eCommerce.Notification.Application.Contracts.csproj" />
+    <ProjectReference Include="..\..\modules\Notification\eCommerce.Notification.Application\eCommerce.Notification.Application.csproj" />
+    <!-- 🆕 `PRO-002` (`W24-2`, phiên `N94`): HỢP NHẤT 43 test của module `Promotions` (do `be` đặt ở project
+         ngoài chuẩn `modules/Promotions/eCommerce.Promotions.Tests`) vào project test chuẩn để cổng
+         `tools/kiem-tat-ca.ps1` chạy được. Tầng domain/engine/rules/validator + surface (allowlist DTO, `[Authorize]`,
+         `DbSet` hợp nhất) + guard D6 (`CheckoutAppService` giữ `OrderDiscount = 0`). Dựng bằng `new` + fake
+         (đồng hồ/setting/data source), KHÔNG host ABP, KHÔNG PostgreSQL — khuôn `D-229`. -->
+    <ProjectReference Include="..\..\modules\Promotions\eCommerce.Promotions.Domain\eCommerce.Promotions.Domain.csproj" />
+    <ProjectReference Include="..\..\modules\Promotions\eCommerce.Promotions.Application.Contracts\eCommerce.Promotions.Application.Contracts.csproj" />
+    <ProjectReference Include="..\..\modules\Promotions\eCommerce.Promotions.Application\eCommerce.Promotions.Application.csproj" />
+    <!-- `PromotionCheckoutGuardTests` (D6): dựng `CheckoutAppService` để khẳng định `OrderDiscount ≠ 0` NÉM
+         TRƯỚC mọi tác dụng phụ. -->
+    <ProjectReference Include="..\..\modules\Sales\eCommerce.Sales.Application\eCommerce.Sales.Application.csproj" />
     <ProjectReference Include="..\..\src\eCommerce.HttpApi\eCommerce.HttpApi.csproj" />
   </ItemGroup>
 

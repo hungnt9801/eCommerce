@@ -10,23 +10,23 @@
 
 | Lớp | Chọn | Vì sao |
 |---|---|---|
-| Framework | **Next.js (App Router) + React 19 + TypeScript strict** | RSC giảm JS, routing lồng nhau hợp sidebar 2 cấp |
+| Framework | **Next.js 15.5.x (App Router) + React 19.3.x + TypeScript strict** — `apps/admin-web` khai dải `^`, `packages/ui` peer ghim chính xác (`next 15.5.28`/`react 19.3.1`); nguồn sự thật là `package.json` (UI-51 Q3) | RSC giảm JS, routing lồng nhau hợp sidebar 2 cấp |
 | Style | **Tailwind CSS v4** + CSS variables | Chép token Nhanh thành biến, không hard-code |
-| Component | **shadcn/ui (Radix)** + bổ sung tự viết | Có accessibility, không khoá style; tự viết bảng vì shadcn không có DataTable |
-| Bảng | **TanStack Table v8** (headless) | Bảng 20 cột, ẩn/hiện cột, sticky, group, virtual |
-| Data | **TanStack Query v5** + fetch của server | Cache, retry, invalidate sau mutation |
-| Form | **React Hook Form + Zod** | Form sản phẩm/hóa đơn rất lớn, cần validate theo schema dùng lại ở server |
-| URL state | **nuqs** | Bộ lọc/tab/phân trang nằm trên URL (chia sẻ được, back/forward đúng) |
+| Component | **Radix** (`radix-ui 1.8.1`) + primitive tự viết trên token + `cva` trong `packages/ui`; **không** dùng CLI shadcn | Có accessibility, không khoá style; 36 primitive + pattern (`docs/ui/04-primitive.md`, `04b`, `05`, `06`) |
+| Bảng | **TanStack Table v9** (`@tanstack/react-table 9.3.1`, headless, trong `packages/ui`) | Bảng 20 cột, ẩn/hiện cột, sticky, group, virtual |
+| Data | **Server fetch + server action** (BFF); **chưa dùng** TanStack Query (hoãn — `UI-41-AQ6`) | RSC tải dữ liệu ở server; thêm cache client khi có nhu cầu đo được |
+| Form | **React Hook Form + Zod** — nằm trong `packages/ui` (`react-hook-form 7.92.0`, `zod 4.6.7`, `@hookform/resolvers 7.0.9`); app nhận qua pattern form | Form sản phẩm/hóa đơn rất lớn, cần validate theo schema dùng lại ở server |
+| URL state | **`searchParams` + `<form method="get">`**; **chưa dùng** nuqs | Bộ lọc/tab/phân trang nằm trên URL (chia sẻ được, back/forward đúng) |
 | i18n | **next-intl** | `vi` mặc định, `en` mở đường |
-| Ngày/số | **dayjs** + `Intl.NumberFormat('vi-VN')` | Nhanh hiển thị `150,000`, `18/11` |
-| Chart | **Recharts** | Dashboard/báo cáo |
-| Editor | **Tiptap** | Mô tả sản phẩm (Nhanh dùng HugeRTE) |
+| Ngày/số | **`Intl`** (`packages/ui/src/lib/format.ts`, theo locale — `D-347`); **không** dùng dayjs | Nhanh hiển thị `150,000`, `18/11` |
+| Chart | **SVG thuần** qua pattern `Chart` của `packages/ui`; **không** Recharts (`docs/ui/01-kien-truc-ui.md` §10.3) | Dashboard/báo cáo |
+| Editor | **Chưa dùng** thư viện soạn thảo; mô tả sản phẩm dùng `textarea`/`TemplateEditor` không thư viện | Thêm thư viện chỉ khi có `D-xx` ghim bản (Nhanh dùng HugeRTE) |
 | Icon | **@phosphor-icons/react** | Cùng bộ icon với Nhanh → nhìn quen ngay |
 | Type API | **openapi-typescript + openapi-fetch** | Sinh từ `/swagger/v1/swagger.json`, không chép tay |
-| Auth | **Auth.js v5** (OIDC với OpenIddict) | Authorization Code + PKCE, token chỉ ở server |
-| Test | **Vitest + Testing Library + Playwright** | Unit cho logic bảng/form, E2E cho 6 luồng tiền |
+| Auth | **Auth.js v5** (`next-auth 5.0.0-beta.32`, ghim chính xác) — OIDC với OpenIddict | Authorization Code + PKCE, token chỉ ở server |
+| Test | **Vitest + Testing Library + Playwright** | Unit cho logic bảng/form, E2E **8 luồng** (`apps/admin-web/e2e/tests/01…08`) |
 
-> 📌 Pin phiên bản tại lúc khởi tạo; **không** dùng bản beta cho ba gói: `next`, `auth.js`, `tanstack/query`.
+> 📌 Ghim phiên bản chính xác; **không** dùng bản beta cho `next`. **Ngoại lệ có chủ đích:** `next-auth 5.0.0-beta.32` (Auth.js v5 chưa có bản không-beta; ghim theo `D-329`). Sửa §1 theo đo thực tế ở `docs/inbox/UI-51-de-xuat-04.md` (`U51-n`, 03/12/2026).
 
 ---
 
@@ -346,8 +346,8 @@ Access token hết hạn → refresh trong route handler (single-flight lock) �
 | POS mở tab mới | < 100ms | state local, không gọi API |
 | In hoá đơn | < 800ms | route in riêng, không JS |
 
-Chất lượng: ESLint + `tsc --noEmit` + Vitest (logic bảng/form) + Playwright 6 luồng:
-đăng nhập · tạo SP · nhập kho · bán lẻ · đổi trạng thái đơn · xuất báo cáo.
+Chất lượng: ESLint + `tsc --noEmit` + Vitest (logic bảng/form) + Playwright 8 luồng:
+đăng nhập · tạo SP · nhập kho · bán lẻ · in · đổi trạng thái đơn · kết ca · xuất CSV báo cáo (`apps/admin-web/e2e/tests/01…08`).
 
 ---
 

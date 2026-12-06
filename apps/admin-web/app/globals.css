@@ -1,32 +1,14 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap");
 @import "tailwindcss";
+@import "@ecommerce/ui/tokens.css";
+@import "@ecommerce/ui/theme.css";
+@source "../../../packages/ui/src";
 
 /* ─────────────────────────────────────────────────────────────────────────────
-   Design tokens — chép từ Nhanh.vn (đo trực tiếp, xem docs/nhanh/01 §2.1)
-   Quy ước: nền xám #E2E6ED, card trắng, nút chính XANH LÁ #059669.
+   Nền toàn cục + in phiếu. Lớp tương thích `.nh-*` đã gỡ HẾT (`D-397`/`D-401`):
+   nút/ô nhập/bảng ở `U51-2`, thẻ ở `U51-3`. Màu/font/bo góc đi qua token
+   (T0 ở `packages/ui/src/tokens`); theme tối BẬT từ `U51-3` (`nh-theme=dark` ⇒
+   `data-theme="dark"`).
    ───────────────────────────────────────────────────────────────────────────── */
-:root {
-  --primary: #0c83ff;
-  --primary-hover: #0b76e6;
-  --success: #059669;
-  --success-hover: #05875f;
-  --secondary: #247297;
-  --info: #049aad;
-  --warning: #f58646;
-  --danger: #ef4444;
-  --bg-app: #e2e6ed;
-  --bg-surface: #ffffff;
-  --bg-subtle: #f3f4f6;
-  --text: #1f2937;
-  --text-muted: #6b7280;
-  --border: #dee2e6;
-  --sidebar-bg: #f3f4f6;
-  --sidebar-text: #252b36;
-  --topbar-bg: #252b36;
-  --topbar-text: #ffffff;
-  --radius: 8px;
-  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-}
 
 html,
 body {
@@ -34,92 +16,20 @@ body {
 }
 
 body {
+  /* D-416 lop C (N195): ghim fallback glyph NGOAI subset Inter cho APP (token dung chung giu nguyen;
+     Storybook dung @fontsource/inter khong co vietnamese nen khong doi). "Noto Color Emoji" dung truoc
+     giu emoji mau; Liberation Sans phu U+2190/2192/2265; FreeSans phu U+21D2/26A0 - ca hai co o CI va
+     image sinh anh. */
+  --font: var(--font-inter, "Inter"), "Noto Color Emoji", "Liberation Sans", "FreeSans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   background: var(--bg-app);
   color: var(--text);
   font-family: var(--font);
-  font-size: 14px;
+  font-size: var(--font-size-base);
   -webkit-font-smoothing: antialiased;
 }
 
-/* ── Nút ─────────────────────────────────────────────────────────────────── */
-.nh-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 14px;
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
-  background: #fff;
-  color: var(--text);
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.nh-btn:hover {
-  background: var(--bg-subtle);
-}
-.nh-btn-primary {
-  background: var(--success);
-  border-color: var(--success);
-  color: #fff;
-}
-.nh-btn-primary:hover {
-  background: var(--success-hover);
-  border-color: var(--success-hover);
-}
-
-/* ── Ô nhập ──────────────────────────────────────────────────────────────── */
-.nh-input {
-  height: 36px;
-  width: 100%;
-  padding: 0 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: #fff;
-  font-size: 14px;
-  color: var(--text);
-  outline: none;
-}
-.nh-input:focus {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgb(12 131 255 / 0.12);
-}
-
-/* ── Bảng dày (mật độ Nhanh: header 36px, ô 12/20px) ─────────────────────── */
-.nh-table {
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-  font-size: 14px;
-}
-.nh-table thead th {
-  height: 36px;
-  padding: 0 20px;
-  text-align: left;
-  font-weight: 600;
-  color: var(--text);
-  background: #fff;
-  border-bottom: 1px solid var(--border);
-  white-space: nowrap;
-}
-.nh-table tbody td {
-  height: 52px;
-  padding: 8px 20px;
-  border-bottom: 1px solid var(--border);
-  vertical-align: middle;
-}
-.nh-table tbody tr:hover {
-  background: #f8fafc;
-}
-
-/* ── Thẻ ─────────────────────────────────────────────────────────────────── */
-.nh-card {
-  background: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-}
+/* ── Nút / ô nhập / bảng: gỡ ở `U51-2`; thẻ: gỡ ở `U51-3` (`D-397`/`D-401`).
+   App dùng primitive `Button`/`Input`/`Select`/`Card` của `@ecommerce/ui`. ──── */
 
 .tabular {
   font-variant-numeric: tabular-nums;
@@ -141,10 +51,12 @@ body {
     padding: 0 !important;
     overflow: visible !important;
   }
-  .nh-card {
+  .ui-card {
     border: none;
   }
-  .nh-table tbody td {
-    height: auto;
+  /* `PrintTemplate.Header` render `<header>`: rule ẩn shell `header` ở trên không được
+     ẩn tiêu đề bản in. Selector lớp thắng selector thẻ dù cả hai `!important`. */
+  .ui-print-template__header {
+    display: block !important;
   }
 }

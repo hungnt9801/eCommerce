@@ -59,6 +59,24 @@ public class eCommerceDbContext : AbpDbContext<eCommerceDbContext>, IHasEventOut
     public DbSet<eCommerce.Reconciliation.PaymentDiscrepancy> PaymentDiscrepancies { get; set; } = default!;
     public DbSet<Catalog.ProductVariant> ProductVariants { get; set; } = default!;
 
+    // ── 🆕 `WP-22` (`NOT-001`) — THÔNG BÁO: template + hàng đợi + sổ sự kiện ─────────────────────────
+    public DbSet<global::eCommerce.Notification.NotificationTemplate> NotificationTemplates { get; set; } = default!;
+    public DbSet<global::eCommerce.Notification.NotificationTemplateVersion> NotificationTemplateVersions { get; set; } = default!;
+    public DbSet<global::eCommerce.Notification.NotificationBatch> NotificationBatches { get; set; } = default!;
+    public DbSet<global::eCommerce.Notification.NotificationQueueItem> NotificationQueueItems { get; set; } = default!;
+    public DbSet<global::eCommerce.Notification.NotificationQueueEvent> NotificationQueueEvents { get; set; } = default!;
+
+    // ── 🆕 `PRO-002` (`WP-24`) — KHUYẾN MÃI: 7 bảng `Pro*` ────────────────────────────────────────
+    // 🚨 THIẾU `DbSet` ⇒ `IRepository<T>` KHÔNG được đăng ký (lỗi chỉ-lộ-khi-chạy ⇒ HTTP 500).
+    // 🛡️ Lưới an toàn: `DbSetRegistrationTests` (quét đích danh 7 entity).
+    public DbSet<global::eCommerce.Promotions.Promotion> Promotions { get; set; } = default!;
+    public DbSet<global::eCommerce.Promotions.PromotionCondition> PromotionConditions { get; set; } = default!;
+    public DbSet<global::eCommerce.Promotions.PromotionRuleCost> PromotionRuleCosts { get; set; } = default!;
+    public DbSet<global::eCommerce.Promotions.VoucherCode> VoucherCodes { get; set; } = default!;
+    public DbSet<global::eCommerce.Promotions.PromotionMapping> PromotionMappings { get; set; } = default!;
+    public DbSet<global::eCommerce.Promotions.FlashSaleSlot> FlashSaleSlots { get; set; } = default!;
+    public DbSet<global::eCommerce.Promotions.PromotionRedemption> PromotionRedemptions { get; set; } = default!;
+
     // ── WP-03 (02/11/2026) — mô hình hàng hóa theo Nhanh (`03 §3.1`, D-07) ──────────────────────
     // 🚨 Mỗi dòng là một entity THẬT trong model ⇒ thiếu `DbSet` là DI nổ (HTTP 500) dù build xanh —
     // lưới an toàn: `DbSetRegistrationTests`.
@@ -126,6 +144,13 @@ public class eCommerceDbContext : AbpDbContext<eCommerceDbContext>, IHasEventOut
     /// mở màn hình giá vốn — lưới an toàn: `DbSetRegistrationTests`.
     /// </summary>
     public DbSet<Pricing.CostPrice> CostPrices { get; set; } = default!;
+
+    /// <summary>
+    /// 🆕 `W17-2` — **NHẬT KÝ LƯỢT CHẠY ĐỘNG CƠ GIÁ VỐN** (`PRC-001-arch` §4.1 S1, bảng `PrcCostEngineRuns`).
+    /// 📌 Thiếu `DbSet` ⇒ ABP không đăng ký `IRepository&lt;CostEngineRun, Guid&gt;` ⇒ `CostEngineService` không
+    /// resolve được (lỗi Phase 0). Lưới an toàn: `DbSetRegistrationTests`.
+    /// </summary>
+    public DbSet<Pricing.CostEngineRun> CostEngineRuns { get; set; } = default!;
 
     // PRC-002 — **bậc thang giá**: bảng RIÊNG vì `PriceListItem` duy nhất theo `(TenantId, PriceListId, Sku)`
     // (`PRC-001` BR-008) ⇒ **không chứa được nhiều bậc** cho cùng một SKU (`PRC-002` ADR-01).
@@ -273,6 +298,13 @@ public class eCommerceDbContext : AbpDbContext<eCommerceDbContext>, IHasEventOut
 
     public DbSet<Reporting.RptWatermark> ReportWatermarks { get; set; } = default!;
 
+    // 🆕 `WP-26` — 3 bảng VẬN HÀNH GĐ3. 🚨 THIẾU `DbSet` ⇒ `IRepository<T>` không đăng ký ⇒ DI nổ (HTTP 500).
+    public DbSet<Reporting.RepRunLog> ReportRunLogs { get; set; } = default!;
+
+    public DbSet<Reporting.RepConsistencyCheck> ReportConsistencyChecks { get; set; } = default!;
+
+    public DbSet<Reporting.RepPeriodClose> ReportPeriodCloses { get; set; } = default!;
+
     // ---- ChannelHub (module) ----
     // 🚨 VÌ SAO PHẢI KHAI BÁO DbSet Ở ĐÂY:
     // AddDefaultRepositories(includeAllEntities: true) chỉ tạo IRepository<T> cho entity
@@ -314,8 +346,19 @@ public class eCommerceDbContext : AbpDbContext<eCommerceDbContext>, IHasEventOut
     // ── Address (ADDR-001): danh mục đơn vị hành chính theo PHIÊN BẢN schema ──
     public DbSet<Address.AdministrativeUnit> AdministrativeUnits { get; set; } = default!;
 
+    // ── Address (ADDR-001 / WP-18): SỔ LÔ NẠP DANH MỤC — append-only (`D-78`, BR-009) ──
+    // 🚨 Thiếu DbSet ⇒ `IRepository<CatalogSyncRun, Guid>` KHÔNG được đăng ký (lỗi chỉ lộ lúc chạy).
+    public DbSet<Address.CatalogSyncRun> CatalogSyncRuns { get; set; } = default!;
+
     // ── Address (ADDR-002): ánh xạ mã địa chỉ theo hãng vận chuyển ──
     public DbSet<Address.Carrier.CarrierAddressMapping> CarrierAddressMappings { get; set; } = default!;
+
+    // ── Address (ADDR-002 / WP-18): SỔ LÔ ĐỒNG BỘ MÃ ĐỊA CHỈ HÃNG — append-only (`D-83`/`D-90`) ──
+    // 🚨 Thiếu DbSet ⇒ `IRepository<CarrierAddressSyncRun, Guid>` KHÔNG được đăng ký (lỗi chỉ lộ lúc chạy).
+    public DbSet<Address.Carrier.CarrierAddressSyncRun> CarrierAddressSyncRuns { get; set; } = default!;
+
+    // ── Address (ADDR-002 / WP-18): MÃ HÃNG CHƯA ÁNH XẠ của một lượt (`D-88`) — bảng con append-only ──
+    public DbSet<Address.Carrier.CarrierAddressSyncRunUnmappedCode> CarrierAddressSyncRunUnmappedCodes { get; set; } = default!;
 
     // ── Address (ADDR-004): SỔ ĐỊA CHỈ — địa chỉ VẬT LÝ dùng chung trong tenant ──
     // 🚨 BẮT BUỘC có DbSet cho MỌI entity: ABP đăng ký `IRepository<T>` bằng cách **quét DbSet**,
@@ -352,6 +395,9 @@ public class eCommerceDbContext : AbpDbContext<eCommerceDbContext>, IHasEventOut
         Address.EntityFrameworkCore.AddressDbContextModelCreatingExtensions.ConfigureAddress(builder);
         EInvoice.EntityFrameworkCore.EInvoiceDbContextModelCreatingExtensions.ConfigureEInvoice(builder);
         Signing.EntityFrameworkCore.SigningDbContextModelCreatingExtensions.ConfigureSigning(builder);
+
+        // 🆕 `WP-22` (`NOT-001`) — thông báo: 5 bảng + index + CHECK. Gọi **MỘT LẦN** (`D-197`).
+        global::eCommerce.Notification.EntityFrameworkCore.NotificationDbContextModelCreatingExtensions.ConfigureNotification(builder);
 
         ConfigureCommerce(builder);
 
@@ -447,5 +493,7 @@ public class eCommerceDbContext : AbpDbContext<eCommerceDbContext>, IHasEventOut
         // 🆕 `WP-08` — REPORTING: read-model báo cáo (chiều + sự kiện + tổng hợp + mốc).
         global::eCommerce.Reporting.EntityFrameworkCore.ReportingDbContextModelCreatingExtensions.ConfigureReporting(builder);
 
+        // 🆕 `PRO-002` (`WP-24`) — KHUYẾN MÃI: cây điều kiện + engine (gọi MỘT LẦN).
+        global::eCommerce.Promotions.EntityFrameworkCore.PromotionsDbContextModelCreatingExtensions.ConfigurePromotions(builder);
     }
 }

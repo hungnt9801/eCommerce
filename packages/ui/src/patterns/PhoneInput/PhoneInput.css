@@ -1,0 +1,20 @@
+/* PhoneInput — raw tel field + inline validity message (06 BR-14). Tokens only. */
+
+.ui-phone-input {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  font-family: var(--font);
+}
+
+.ui-phone-input__control {
+  font-variant-numeric: var(--font-variant-numeric);
+}
+
+.ui-phone-input__error {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  line-height: var(--leading-tight);
+  color: var(--danger-on-soft);
+}

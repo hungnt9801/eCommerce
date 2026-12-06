@@ -79,9 +79,21 @@
     <Project Path="modules/Signing/eCommerce.Signing.Domain/eCommerce.Signing.Domain.csproj" />
     <Project Path="modules/Signing/eCommerce.Signing.EntityFrameworkCore/eCommerce.Signing.EntityFrameworkCore.csproj" />
   </Folder>
+  <Folder Name="/modules/Notification/">
+    <Project Path="modules/Notification/eCommerce.Notification.Application.Contracts/eCommerce.Notification.Application.Contracts.csproj" />
+    <Project Path="modules/Notification/eCommerce.Notification.Application/eCommerce.Notification.Application.csproj" />
+    <Project Path="modules/Notification/eCommerce.Notification.Domain/eCommerce.Notification.Domain.csproj" />
+    <Project Path="modules/Notification/eCommerce.Notification.EntityFrameworkCore/eCommerce.Notification.EntityFrameworkCore.csproj" />
+  </Folder>
   <Folder Name="/modules/Tax/">
     <Project Path="modules/Tax/eCommerce.Tax.Domain/eCommerce.Tax.Domain.csproj" />
     <Project Path="modules/Tax/eCommerce.Tax.EntityFrameworkCore/eCommerce.Tax.EntityFrameworkCore.csproj" />
+  </Folder>
+  <Folder Name="/modules/Promotions/">
+    <Project Path="modules/Promotions/eCommerce.Promotions.Application.Contracts/eCommerce.Promotions.Application.Contracts.csproj" />
+    <Project Path="modules/Promotions/eCommerce.Promotions.Application/eCommerce.Promotions.Application.csproj" />
+    <Project Path="modules/Promotions/eCommerce.Promotions.Domain/eCommerce.Promotions.Domain.csproj" />
+    <Project Path="modules/Promotions/eCommerce.Promotions.EntityFrameworkCore/eCommerce.Promotions.EntityFrameworkCore.csproj" />
   </Folder>
   <Folder Name="/shared/">
     <Project Path="shared/eCommerce.Kernel/eCommerce.Kernel.csproj" />

@@ -1,0 +1,93 @@
+/* BulkActionBar — appears only with a selection (BR-14). Tokens only (D2). */
+
+.ui-bulk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  font-family: var(--font);
+  font-size: var(--font-size-sm);
+  color: var(--text);
+}
+
+.ui-bulk-actions--sticky {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+}
+
+.ui-bulk-actions__selection {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.ui-bulk-actions__count {
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.ui-bulk-actions__actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ui-bulk-actions[aria-busy="true"] .ui-bulk-actions__actions {
+  opacity: 0.7;
+}
+
+.ui-bulk-actions__results {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+  min-width: 0;
+}
+
+.ui-bulk-actions__result-list {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Paired soft background + on-soft text keep each result AA in both themes. */
+.ui-bulk-actions__result {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+}
+
+.ui-bulk-actions__result--success {
+  background: var(--success-soft);
+  color: var(--success-on-soft);
+}
+
+.ui-bulk-actions__result--skipped {
+  background: var(--surface-alt);
+  color: var(--text-muted-strong);
+}
+
+.ui-bulk-actions__result--failed {
+  background: var(--danger-soft);
+  color: var(--danger-on-soft);
+}
+
+.ui-bulk-actions__details {
+  flex-basis: 100%;
+  font-size: var(--font-size-sm);
+  color: var(--text-muted-strong);
+}
