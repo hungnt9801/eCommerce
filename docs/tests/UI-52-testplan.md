@@ -233,6 +233,11 @@ node tools/check-mermaid.mjs .               # Tổng: 214 khối mermaid · l�
 |---|---|---|---|---|---|
 | 2026-12-04 | NC-UI52-1 | apps/admin-web/e2e/visual/playwright.visual.config.ts:24 | doi 1 pixel viewport 900->901 (phep do BR-04) => anh lech kich thuoc => do | pwsh -File artifacts/agents/nc-ui52-run.ps1 | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-05 | NC-UI52-2 | packages/ui/src/patterns/DataTable/DataTable.css:170 (`.ui-datatable__empty { padding: var(--space-8) var(--space-4) }`) | thu tu nap CSS sau bo barrel (U52-b2): padding `space-8` (32px) thang `.ui-table__td` (8px) => o bang rong cao **97px** vs **49px** baseline (anh huong tat dinh ca #20) | container `u52-sinh-anh`, cung DB: `n189-old-visual3.log` (ma cu `7bd290d`) vs `n189-new-visual3b.log` (ma moi) | #16 = **54707px** va #21 = **415651px** Y HET old/new (du lieu/anh chuan, KHONG do U52-b2); #20 old **294022** -> new **332850** px (+38828, tat dinh, do thu tu CSS) => exit 1 (do) -> `ds` bo padding -> DB sach `n189d` route **92/92** exit 0 (xanh) |
+| 2026-12-06 | NC-UI52-B7-1 | tools/probe-cong-tai-lieu.ps1:738 | empty WP list guard disabled => CA18 must red | pwsh -NoProfile -File tools/probe-cong-tai-lieu.ps1 -TuKiem | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-06 | NC-UI52-B7-2 | tools/probe-cong-tai-lieu.ps1:766 | one red WP ignored => CA17 must red | pwsh -NoProfile -File tools/probe-cong-tai-lieu.ps1 -TuKiem | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-06 | NC-UI52-B7-3 | tools/probe-cong-tai-lieu.ps1:579 | empty-signer guard disabled => CA26 must red | pwsh -NoProfile -File tools/probe-cong-tai-lieu.ps1 -TuKiem | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-06 | NC-UI52-B7-4 | tools/probe-cong-tai-lieu.ps1:633 | case-insensitive branch => CA19 Tich-Hop must red | pwsh -NoProfile -File tools/probe-cong-tai-lieu.ps1 -TuKiem | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-06 | NC-UI52-B7-5 | tools/probe-cong-tai-lieu.ps1:671 | malformed dot silently ignored => CA23 must red | pwsh -NoProfile -File tools/probe-cong-tai-lieu.ps1 -TuKiem | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 
 - **Công cụ:** `tools/agents/negative-control.ps1` (ORCH chạy) trên tệp **đã commit**; lệnh test hẹp chạy ca `#3 dashboard`
   trong container `u52-sinh-anh` (copy `playwright.visual.config.ts` đã đột biến vào `/work`), runner
