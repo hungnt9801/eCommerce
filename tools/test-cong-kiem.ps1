@@ -1305,7 +1305,23 @@ if (-not $ChiKiemDb) {
             # 📌 Chay `Code` tren repo that, de `-WP auto` tu suy (GITHUB_HEAD_REF → GITHUB_REF_NAME → ten nhanh).
             #    Truoc `D-217` ④ ca nay DO OAN (Code = 1 vi `PRC-001` chua duoc thay); nay bien ban GD1 la
             #    nguon ky NGUOI nen phai XANH.
-            $cheDoCode = ChayScript $tepProbe @('-CheDo', 'Code')
+            # 🔑 `D-422` ②: tren CI PR GOP (`tich-hop/*` -> `main`, checkout ref tach roi) probe `Code`
+            #    KHONG suy duoc WP tu ten nhanh tich hop; `Kiem-KhongSuyDuocWp` thay diff tu merge-base cham
+            #    ma nguon ⇒ exit 1 (dung cai run PR #25). Khi do phai GHIM `-WP WP-52` (khong ma tai lieu)
+            #    de ca nay van kiem `Code` tren repo THAT; auto-suy WP van duoc kiem tren nhanh feat (nhanh khac).
+            $headRefY9 = [string]$env:GITHUB_HEAD_REF
+            $nhanhY9 = @(& git -C $goc branch --show-current 2>$null)
+            $maNhanhY9 = $LASTEXITCODE
+            $nhanhHienTaiY9 = if ($maNhanhY9 -eq 0 -and $nhanhY9.Count -gt 0) { ([string]$nhanhY9[0]).Trim() } else { '' }
+            $laPrGopY9 = (($env:GITHUB_BASE_REF -eq 'main') -and ($headRefY9 -cmatch '^tich-hop/')) -or
+                ([string]::IsNullOrWhiteSpace($headRefY9) -and ($nhanhHienTaiY9 -cmatch '^tich-hop/'))
+
+            if ($laPrGopY9) {
+                $cheDoCode = ChayScript $tepProbe @('-CheDo', 'Code', '-WP', 'WP-52')
+            }
+            else {
+                $cheDoCode = ChayScript $tepProbe @('-CheDo', 'Code')
+            }
             KhangDinh ($cheDoCode.Ma -eq 0) ("-CheDo Code tren repo that phai exit 0 nhung do duoc {0} (2 = KHONG XAC DINH DUOC = DO; 1 = do oan chua duoc bien ban GD1 phu — xem D-217 ④). Log:`n{1}" -f $cheDoCode.Ma, (Get-Content $cheDoCode.Log -Raw))
 
             # 📌 `D-217` ④: `MergeMain` ghim `-WP WP-17` PHAI XANH vi bien ban GD1 la nguon ky NGUOI
@@ -1334,7 +1350,101 @@ if (-not $ChiKiemDb) {
             KhangDinh ($mergeWp20.Ma -ne 0) ("-CheDo MergeMain -WP WP-20 (SHP-001, KHONG co trong bien ban nao) phai exit 1 (cong van chat) nhung do duoc {0} ⇒ CONG DA BI NOI (D-217 ④). Log:`n{1}" -f $mergeWp20.Ma, (Get-Content $mergeWp20.Log -Raw))
             KhangDinh ($mergeWp20.Ma -eq 1) ("-CheDo MergeMain -WP WP-20 phai exit 1 (khong co chu ky NGUOI) nhung do duoc {0} (2 = KHONG XAC DINH DUOC). Log:`n{1}" -f $mergeWp20.Ma, (Get-Content $mergeWp20.Log -Raw))
 
-            Write-Output ("   -TuKiem exit {0} · Code auto exit {1} · MergeMain WP-17 exit {2} · Code WP-16 exit {3} · MergeMain WP-16 exit {4} · MergeMain WP-15 exit {5} · MergeMain WP-20 exit {6} (mong doi 1)" -f $tuKiem.Ma, $cheDoCode.Ma, $cheDoMerge.Ma, $codeWp16.Ma, $mergeWp16.Ma, $cheDoMergeWp15.Ma, $mergeWp20.Ma)
+            Write-Output ("   -TuKiem exit {0} · Code exit {1} · MergeMain WP-17 exit {2} · Code WP-16 exit {3} · MergeMain WP-16 exit {4} · MergeMain WP-15 exit {5} · MergeMain WP-20 exit {6} (mong doi 1)" -f $tuKiem.Ma, $cheDoCode.Ma, $cheDoMerge.Ma, $codeWp16.Ma, $mergeWp16.Ma, $cheDoMergeWp15.Ma, $mergeWp20.Ma)
+        }
+
+        It 'Y10) PR gop: -CheDo Auto trong ngu canh tich-hop/* -> main chay MergeMain tung WP (D-422 (2))' {
+            # 🚨 `D-422` ②: PR gop `tich-hop/ui` → `main` (#25) tung DO o buoc [6] vi `Code` khong suy
+            #    duoc WP tu nhanh tich hop. Ca nay chay thu DUNG ngu canh do tren repo THAT: probe `Auto`
+            #    phai chon `PrGop` va chay `MergeMain` cho dung 20 WP `xong` hien co.
+            # 🔒 Khoi phuc env trong `finally`: neu khong, cac ca sau (va tien trinh cha) bi nhieu ngu canh.
+            $tepProbe = Join-Path $PSScriptRoot 'probe-cong-tai-lieu.ps1'
+            $baseCu = $env:GITHUB_BASE_REF
+            $headCu = $env:GITHUB_HEAD_REF
+
+            try {
+                $env:GITHUB_BASE_REF = 'main'
+                $env:GITHUB_HEAD_REF = 'tich-hop/ui'
+                $k = ChayScript $tepProbe @('-CheDo', 'Auto')
+            }
+            finally {
+                if ($null -eq $baseCu) { Remove-Item Env:GITHUB_BASE_REF -ErrorAction SilentlyContinue } else { $env:GITHUB_BASE_REF = $baseCu }
+                if ($null -eq $headCu) { Remove-Item Env:GITHUB_HEAD_REF -ErrorAction SilentlyContinue } else { $env:GITHUB_HEAD_REF = $headCu }
+            }
+
+            $noiDung = Get-Content $k.Log -Raw
+            KhangDinh ($k.Ma -eq 0) ("PR gop (base=main, head=tich-hop/ui) phai exit 0 nhung do duoc {0}. Log:`n{1}" -f $k.Ma, $noiDung)
+            KhangDinh ($noiDung -match 'Auto .*PR GOP') "Probe KHONG chon PrGop ('Auto ... PR GOP') — bang chung D-422 ②. Log:`n$noiDung"
+
+            $dat = @([regex]::Matches($noiDung, 'WP-(\d+): DAT \(exit 0\)') |
+                    ForEach-Object { [int]$_.Groups[1].Value } | Sort-Object -Unique)
+            $mongDoi = @(16, 17, 18, 22, 23, 24, 25, 26, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52)
+
+            KhangDinh ($dat.Count -eq 20) ("Phai co dung 20 dong 'WP-<n>: DAT (exit 0)' nhung dem duoc {0}: {1}. Log:`n{2}" -f $dat.Count, ($dat -join ','), $noiDung)
+            KhangDinh ((($dat -join ',') -eq ($mongDoi -join ','))) ("Tap WP DAT KHONG dung D-422 ② (16,17,18,22-26,41-52). Thuc te: {0}. Log:`n{1}" -f ($dat -join ','), $noiDung)
+            KhangDinh (-not ($noiDung -match 'WP-\d+: DO \(exit')) "Co WP DO trong PR gop. Log:`n$noiDung"
+            KhangDinh (-not ($noiDung -match 'KHONG XAC DINH')) "Co WP KHONG XAC DINH trong PR gop. Log:`n$noiDung"
+            KhangDinh ($noiDung -match 'TONG: 20/20 WP DAT') "Thieu dong 'TONG: 20/20 WP DAT'. Log:`n$noiDung"
+
+            Write-Output ("   20 WP DAT: {0} · exit {1}" -f ($dat -join ','), $k.Ma)
+        }
+
+        It 'Y11) Auto ngoai ngu canh -> Code; PrGop tuong minh ngoai ngu canh -> exit 1 (D-422 (2))' {
+            # 🚨 Chieu nguoc: `Auto` chi duoc chuyen `PrGop` trong ngu canh `tich-hop/*` -> `main`. Ngoai
+            #    ngu canh phai giu `Code` cu; con `PrGop` TUONG MINH ngoai ngu canh phai exit 1 (KHONG duoc
+            #    coi la "khong ap dung" — `D-212` (i): khong duoc dung 0/2 thay cho "khong xac dinh").
+            # 📌 Dat env `main`/`feat/x` thay vi xoa han: TAT DINH tren moi nhanh (ke ca khi cong duoc chay
+            #    tu `tich-hop/ui` — luc do fallback `git branch --show-current` se bien ca thanh "trong ngu canh").
+            $tepProbe = Join-Path $PSScriptRoot 'probe-cong-tai-lieu.ps1'
+            $baseCu = $env:GITHUB_BASE_REF
+            $headCu = $env:GITHUB_HEAD_REF
+
+            try {
+                $env:GITHUB_BASE_REF = 'main'
+                $env:GITHUB_HEAD_REF = 'feat/x'
+                $auto = ChayScript $tepProbe @('-CheDo', 'Auto')
+                $gop = ChayScript $tepProbe @('-CheDo', 'PrGop')
+            }
+            finally {
+                if ($null -eq $baseCu) { Remove-Item Env:GITHUB_BASE_REF -ErrorAction SilentlyContinue } else { $env:GITHUB_BASE_REF = $baseCu }
+                if ($null -eq $headCu) { Remove-Item Env:GITHUB_HEAD_REF -ErrorAction SilentlyContinue } else { $env:GITHUB_HEAD_REF = $headCu }
+            }
+
+            $logAuto = Get-Content $auto.Log -Raw
+            $logGop = Get-Content $gop.Log -Raw
+
+            # 📌 KHONG khang dinh exit cua `Code` o day: tren CI PR gop (ref tach roi) `Code` khong suy duoc
+            #    WP va diff cham ma nguon ⇒ exit 1 la DUNG ngu canh, khong phai dieu ca nay kiem. Cai ca nay
+            #    kiem la `Auto` CHON dung nhanh (`Code`) — exit phu thuoc ngu canh repo.
+            KhangDinh ($logAuto -match 'Auto .*Code \(hanh vi cu\)') "Auto ngoai ngu canh KHONG chon Code ('Auto ... Code (hanh vi cu)'). Log:`n$logAuto"
+            KhangDinh (-not ($logAuto -match 'PR GOP')) "Auto ngoai ngu canh LAI chon PrGop. Log:`n$logAuto"
+
+            BangNhau $gop.Ma 1 'PrGop tuong minh ngoai ngu canh'
+            KhangDinh ($logGop -match 'LOI: PrGop chi dung cho PR tu nhanh tich-hop') "PrGop ngoai ngu canh phai bao LOI ro rang. Log:`n$logGop"
+
+            Write-Output ("   Auto (main/feat/x) exit {0} (KHONG khang dinh — phu thuoc ngu canh repo) · PrGop (main/feat/x) exit {1} (mong doi 1)" -f $auto.Ma, $gop.Ma)
+        }
+
+        It 'Y12) Chot tinh: buoc 4a cua kiem-tat-ca.ps1 goi probe voi -CheDo Auto (chan hoi quy D-422 (2))' {
+            # 🚨 Chong hoi quy: neu ai do doi lai buoc [6] ve `-CheDo Code`, CI PR gop `tich-hop/*` -> `main`
+            #    lai DO y nhu run 47594970393. Ca nay doc TINH tep cong, khong chay cong.
+            $tepCong = Join-Path $PSScriptRoot 'kiem-tat-ca.ps1'
+            KhangDinh (Test-Path $tepCong) ("KHONG thay {0} ⇒ ca kiem vo nghia." -f $tepCong)
+
+            $noiDung = [IO.File]::ReadAllText($tepCong, [Text.Encoding]::UTF8)
+            $dau4a = $noiDung.IndexOf("Buoc 'Cong tai lieu: WP dang code co duyet khong'")
+            $dau4b = $noiDung.IndexOf("Buoc 'FE: typecheck + unit test (Vitest)'", $dau4a)
+
+            KhangDinh ($dau4a -ge 0) 'Khong tim thay buoc 4a (Cong tai lieu) trong kiem-tat-ca.ps1.'
+            KhangDinh ($dau4b -gt $dau4a) 'Khong tim thay moc ket thuc buoc 4a (Buoc FE typecheck) trong kiem-tat-ca.ps1.'
+
+            $khoi4a = $noiDung.Substring($dau4a, $dau4b - $dau4a)
+
+            KhangDinh ($khoi4a.Contains("'-CheDo', 'Auto'")) "Buoc 4a KHONG goi probe voi '-CheDo', 'Auto' ⇒ CI PR gop se DO lai (D-422 ②)."
+            KhangDinh (-not $khoi4a.Contains("'-CheDo', 'Code'")) "Buoc 4a VAN con '-CheDo', 'Code' ⇒ chua chuyen sang Auto (D-422 ②)."
+            KhangDinh ($khoi4a.Contains('D-422')) 'Comment buoc 4a thieu neo D-422 (ly do PR gop).'
+
+            Write-Output "   buoc 4a: -CheDo Auto (khong con Code) · comment co neo D-422"
         }
     }
 }

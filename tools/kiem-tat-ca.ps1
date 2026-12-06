@@ -281,15 +281,27 @@ Buoc 'Tai lieu: kiem khoi mermaid' {
 # ── BUOC 4a: CONG TAI LIEU — WP dang code phai co tai lieu DAT (`D-211`, `D-212` (ii)) ──────
 Buoc 'Cong tai lieu: WP dang code co duyet khong' {
     # 🚨 VI SAO CO BUOC NAY (`D-209` ⑥, `D-211` ①): "ma nao *chua* ma co WP dang code ⇒ DO" la mot
-    #    **DoD** cua `D-209` nhung chua co cong may. 📌 Chi chay che do `Code` — `MergeMain` (doi chu ky
-    #    **NGUOI**) nam o `.github/workflows/cong-tai-lieu.yml` tren `pull_request` base `main`
-    #    (`D-212` (ii)); nhet `MergeMain` vao day se chan ca `push`/`schedule` va lam cong cuc bo DO
-    #    cho moi WP co ma (dung y cho CI, sai cho vong lap phat trien).
+    #    **DoD** cua `D-209` nhung chua co cong may. 📌 Chay che do `Auto` (`D-422` ②):
+    #      · PR GOP `tich-hop/*` → `main` (CI: `GITHUB_BASE_REF`/`GITHUB_HEAD_REF`; local: ten nhanh git)
+    #        ⇒ probe chon `PrGop`: lan luot chay `MergeMain` cho MOI WP co hang `status=xong` trong
+    #        `agents/state/phien-*.json`; mot WP do ⇒ do, danh sach rong ⇒ do (fail-closed).
+    #      · Moi nhanh khac (push `main`, `schedule`, nhanh feat) ⇒ giu NGUYEN hanh vi `Code` cu.
+    #    🔒 Khong nhet `MergeMain` vo dieu kien vao day: no doi chu ky **NGUOI** va se lam cong cuc bo
+    #    DO cho moi WP co ma tren nhanh khong tich hop. `D-422` ② dat no sau `Auto` de chi kich hoat
+    #    dung ngu canh PR gop.
     $c = ChayLenh 'pwsh' @('-NoProfile', '-File', (Join-Path $PSScriptRoot 'probe-cong-tai-lieu.ps1'),
-        '-CheDo', 'Code') 'cong-tai-lieu.log'
+        '-CheDo', 'Auto') 'cong-tai-lieu.log'
 
     # 📌 In **ly do** (WP nao, ma nao, ket qua) — khong chi mot dong "XANH" suong.
-    Get-Content $c.Log | Select-Object -Last 4 | ForEach-Object { "   $_" }
+    # `D-422` ②: che do `PrGop` chen ~20 dong `WP-<n>: DAT` truoc `TONG`/`KET QUA` ⇒ `Last 4` khong con
+    # thay dong `Che do thuc`; in rieng dong do (KHONG che `KET QUA` nam trong 4 dong cuoi).
+    $dongLog = @(Get-Content $c.Log)
+    $cuoiLog = @($dongLog | Select-Object -Last 4)
+    $cheDoThuc = @($dongLog | Where-Object { $_ -match 'Che do thuc\s*=' })
+    if ($cheDoThuc.Count -gt 0 -and -not ($cuoiLog -match 'Che do thuc\s*=')) {
+        Write-Output ("   {0}" -f $cheDoThuc[0])
+    }
+    $cuoiLog | ForEach-Object { "   $_" }
 
     # 🔒 `exit 2` = KHONG XAC DINH DUOC (khong suy duoc WP / khong anh xa duoc ma) ⇒ **DO** (fail-closed).
     #    📌 Khong duoc coi ma 2 la "khong ap dung": do la che do ma `D-212` (i) cam coi la xanh.

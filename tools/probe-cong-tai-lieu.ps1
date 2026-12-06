@@ -1,17 +1,23 @@
 <#
 .SYNOPSIS
-    CONG TAI LIEU — chan code mot WP GD3 khi tai lieu cua no CHUA dat (2 che do `Code` / `MergeMain`).
+    CONG TAI LIEU — chan code mot WP GD3 khi tai lieu cua no CHUA dat (`Auto` / `Code` / `MergeMain` / `PrGop`).
 
 .DESCRIPTION
     🚨 **VI SAO CO PROBE NAY (`D-209` ⑥, `D-211`, `D-212`):**
     `D-209` ⑥ giao **QA** "ca quet muc nay voi 3 bien ban (ma nao 'chua' ma co WP dang code ⇒ DO)" va
     **OPS** "dung cong". Cong cu "merge `main` khi bien ban chua ky ⇒ do" (`D-115` ⑤) **chua co**; probe nay
-    la **MOT** nguon logic duy nhat, hai che do:
+    la **MOT** nguon logic duy nhat, cac che do:
 
       · `Code`      — chay trong `kiem-tat-ca.ps1` (OPS dau day): chan **CODE** mot WP khi tai lieu chua dat.
       · `MergeMain` — chay o workflow `pull_request` base `main` (OPS dau day): chan **MERGE** khi chua co
                       bien ban **NGUOI KY** (`D-115` ⑤). 📌 KHONG nhet vao `kiem-tat-ca.ps1` vi cong do chay
                       ca tren `push`/`schedule` va PR vao `tich-hop/*` — noi chua can chu ky nguoi.
+      · `PrGop`     — PR GOP `tich-hop/*` → `main` (`D-422` ②): nhanh nguon la nhanh tich hop (khong mang
+                      `wp-NN`) nen KHONG suy duoc mot WP. Che do nay lay **danh sach WP** tu
+                      `agents/state/phien-*.json` (tap `dot` cua moi hang `status = xong`), roi chay
+                      `MergeMain` cho **tung** WP: **1 WP do ⇒ do**, danh sach rong ⇒ do.
+      · `Auto`      — (mac dinh) ngữ cảnh PR gop (dich `main` + nguon `^tich-hop/`) ⇒ `PrGop`; nguoc lai
+                      ⇒ hanh vi `Code` cu.
 
     ══════════════════════════════════════════════════════════════════════════════════════════════════
     🔑 **MA THOAT (fail-closed — "khong xac dinh duoc" KHONG phai xanh):**
@@ -46,21 +52,36 @@
       · `docs/features/README.md` §2 chi in **CANH BAO** khi lech — **KHONG** doi mau.
 
     ══════════════════════════════════════════════════════════════════════════════════════════════════
-    🔑 **`-TuKiem` (`D-211` ①, `D-217` ④):** dung fixture trong thu muc tam (`Lay-DuongDanTam`, khuon
-    `XC-007`), >= 12 ca (ma `Chưa` + WP dang code ⇒ `1` · tam duyet ⇒ `0` o Code / `1` o MergeMain · WP-15
+    🔑 **PR GOP (`D-422` ②):** `Test-LaPrGop` = dich `main` (bo tien to `refs/heads/`) VA nguon `^tich-hop/`
+    (CI: `GITHUB_BASE_REF`/`GITHUB_HEAD_REF`; **thuần local: ca hai ref rong ⇒ nhanh git
+    `git branch --show-current` la `tich-hop/*` duoc coi la PR gop vao `main`**). `Lay-DanhSachWpXong` doc
+    moi `agents/state/phien-*.json`, lay `rows[].dot` cua hang `status = 'xong'`, CHI nhan `^WP-(\d{1,3})$`
+    (bo `A`/`B`/`C`/`U`/`-`), dedupe + sap theo so; loi doc/parse ⇒ danh sach RONG; `dot` giong WP nhung sai
+    dinh dang (`wp-52`, `"WP-52 "`) ⇒ `Loi` + RONG (fail-closed, khong bo qua im lang). `Kiem-CongPrGop`
+    chay `MergeMain` tung WP va tong hop: co bat ky `1` ⇒ `1`; khong co `1` ma co `2` ⇒ `2`; con lai `0`.
+    Danh sach rong hoac `Loi` ⇒ `1`. `-CheDo PrGop` tuong minh ngoai ngu canh (hoac `-WP` khac `auto`) ⇒
+    exit `1` (KHONG coi la "khong ap dung"). Nhanh khac `^tich-hop/` giu nguyen hanh vi cu.
+
+    ══════════════════════════════════════════════════════════════════════════════════════════════════
+    🔑 **`-TuKiem` (`D-211` ①, `D-217` ④, `D-422` ②):** dung fixture trong thu muc tam (`Lay-DuongDanTam`,
+    khuon `XC-007`), >= 46 ca (ma `Chưa` + WP dang code ⇒ `1` · tam duyet ⇒ `0` o Code / `1` o MergeMain · WP-15
     khong ma ⇒ `0` o CA HAI · khong suy duoc WP + co tep ma nguon ⇒ `1` · khong suy duoc WP + chi tai lieu
     ⇒ `0` · co bien ban nguoi ky (`Đã duyệt` + `Nguoi ky`) ⇒ MergeMain `0` · ma 4 chu cai (`ADDR-002`)
     tam duyet ⇒ Code `0` · bien ban KHONG co ma do ⇒ Code `1` · **GD1 co ma ⇒ `0` o Code VA MergeMain ·
     GD1 thieu ma ⇒ `1` o CA HAI · GD1 KHONG co `Hình thức: DUYỆT` ⇒ khong tinh la nguon ⇒ `1` ·
     **`D-328`: WP-41 co hang `07` ⇒ `0` o CA HAI (khong con tran cung `>34`) · WP-49 khong co hang ⇒ `2` ·
-    WP-14 < san 15 ⇒ `2`**). Moi ca
+    WP-14 < san 15 ⇒ `2`** · **`D-422` ②: danh sach WP tu fixture state bo `A/B/C/U/-`, dedupe + sap · PR gop
+    toan xanh ⇒ `0` · 1 WP do ⇒ `1` · danh sach rong ⇒ `1` · `Test-LaPrGop` (base main/head tich-hop, bo
+    `refs/heads/`, phan biet hoa-thuong, thuần local theo ten nhanh, fallback ten nhanh) · `Giai-CheDo` PrGop ngoai ngu canh ⇒ `1`, Auto trong ngu canh ⇒
+    `PrGop`, Auto ngoai ⇒ `Code` · state hong ⇒ danh sach rong · `dot` meo (`wp-52`) ⇒ `Loi` + DO, `dot`
+    chuan (`WP-52`) van nhan**). Moi ca
     in `DAT/DO` + ma thoat ky vong. Cuoi `-TuKiem`: moi ca DAT ⇒ `exit 0`, nguoc lai `exit 1`.
 
     📌 **WP-15 XANH o CA HAI che do** vi hang WP-15 co tap ma rong + cau `Không có tài liệu feature`
     (`D-212` (iii)). Probe nay **khong** cham DB, **khong** chay Host — chi doc tep.
 
 .PARAMETER CheDo
-    `Code` (mac dinh) hoac `MergeMain`.
+    `Auto` (mac dinh — PR gop `tich-hop/*` ⇒ `PrGop`, nguoc lai ⇒ `Code`) · `Code` · `MergeMain` · `PrGop`.
 
 .PARAMETER WP
     `WP-xx` / `xx` / `auto` (mac dinh `auto`).
@@ -76,10 +97,14 @@
 
 .EXAMPLE
     pwsh -File tools\probe-cong-tai-lieu.ps1 -CheDo Code -WP WP-15
+
+.EXAMPLE
+    # PR gop `tich-hop/ui` -> `main` (CI tu dat GITHUB_BASE_REF/GITHUB_HEAD_REF)
+    pwsh -File tools\probe-cong-tai-lieu.ps1 -CheDo Auto
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('Code', 'MergeMain')][string]$CheDo = 'Code',
+    [ValidateSet('Auto', 'Code', 'MergeMain', 'PrGop')][string]$CheDo = 'Auto',
     [string]$WP = 'auto',
     [string]$Goc = '',
     [switch]$TuKiem
@@ -565,8 +590,189 @@ function Kiem-Cong {
     return [pscustomobject]@{ Ma = 0; ChiTiet = (@($thongTin) + @("moi ma cua WP-$WpSo co bien ban nguoi ky 'Đã duyệt' + 'Người ký' hoac bien ban GD1")) }
 }
 
+<# Ten nhanh git hien tai (chuoi rong neu khong doc duoc). Doc raw TRUOC roi moi lay phan tu dau
+   (`Select-Object -First 1` lam `$LASTEXITCODE` khong duoc dat — xem `Suy-Wp`). #>
+function Lay-NhanhHienTai {
+    param([string]$GocRepo)
+
+    try {
+        $nhanhDong = @(& git -C $GocRepo branch --show-current 2>$null)
+        $maGit = $LASTEXITCODE
+
+        if ($maGit -eq 0 -and $nhanhDong.Count -gt 0) { return ([string]$nhanhDong[0]).Trim() }
+    }
+    catch { }
+
+    return ''
+}
+
+<# HAM THUAN (`D-422` ②): co phai ngu canh PR GOP (dich `main`, nguon `^tich-hop/`) khong.
+   Tham so hoa toan bo (KHONG doc env) de test duoc. `-HeadRef` rong ⇒ dung `-NhanhHienTai`.
+   · CI (`BaseRef`/`HeadRef` co gia tri): base phai `main`, head `^tich-hop/`.
+   · Thuần local (CA HAI ref deu rong): quy uoc chuoi `D-422` ② "local: ten nhanh" ⇒ nhanh
+     `tich-hop/*` duoc coi la PR gop vao `main`.
+   🔒 Khop PHAN BIET hoa-thuong (`-ceq`/`-cmatch`): `Main` / `Tich-Hop/` KHONG tinh la PR gop. #>
+function Test-LaPrGop {
+    param([string]$BaseRef, [string]$HeadRef, [string]$NhanhHienTai)
+
+    $dich = ([string]$BaseRef).Trim()
+    $nguon = ([string]$HeadRef).Trim()
+
+    # 🔑 Thuần local: ca hai ref rong (khong phai CI) ⇒ dat rong, nguon = ten nhanh git.
+    if ([string]::IsNullOrWhiteSpace($dich) -and [string]::IsNullOrWhiteSpace($nguon)) {
+        return (([string]$NhanhHienTai).Trim() -cmatch '^tich-hop/')
+    }
+
+    if ($dich -cmatch '^refs/heads/') { $dich = $dich.Substring('refs/heads/'.Length) }
+    if ($dich -cne 'main') { return $false }
+
+    if ([string]::IsNullOrWhiteSpace($nguon)) { $nguon = ([string]$NhanhHienTai).Trim() }
+    if ($nguon -cmatch '^refs/heads/') { $nguon = $nguon.Substring('refs/heads/'.Length) }
+
+    return ($nguon -cmatch '^tich-hop/')
+}
+
+<# Doc moi `agents/state/phien-*.json`: lay `rows[].dot` cua hang `status = 'xong'`, CHI nhan
+   `^WP-(\d{1,3})$` (bo `A`/`B`/`C`/`U`/`-`), dedupe + sap theo so. Loi doc/parse ⇒ RONG (fail-closed).
+   🔒 `dot` "giong WP" nhung sai dinh dang (`wp-52`, `"WP-52 "`) ⇒ tra `Loi` + RONG (khong bo qua im lang).
+   Tra { DanhSach = mang so; So = so phan tu; Loi = thong diep loi hoac '' }. #>
+function Lay-DanhSachWpXong {
+    param([string]$GocRepo)
+
+    $rong = [pscustomobject]@{ DanhSach = @(); So = 0; Loi = '' }
+
+    try {
+        $thuMuc = Join-Path $GocRepo 'agents/state'
+
+        if (-not (Test-Path $thuMuc)) { return $rong }
+
+        $cacTep = @(Get-ChildItem -Path $thuMuc -Filter 'phien-*.json' -File -ErrorAction Stop)
+        $tap = New-Object 'System.Collections.Generic.SortedSet[int]'
+
+        foreach ($f in $cacTep) {
+            $chu = [IO.File]::ReadAllText($f.FullName, [Text.Encoding]::UTF8)
+            $du = $chu | ConvertFrom-Json -ErrorAction Stop
+
+            if ($null -eq $du.rows) { continue }
+
+            foreach ($hang in @($du.rows)) {
+                if ($null -eq $hang) { continue }
+                if ([string]$hang.status -ne 'xong') { continue }
+
+                $dot = [string]$hang.dot
+
+                if ([regex]::IsMatch($dot, '^WP-\d{1,3}$')) {
+                    [void]$tap.Add([int]([regex]::Match($dot, '\d{1,3}').Value))
+                    continue
+                }
+
+                # 🔒 Fail-closed: dot trong giong WP nhung sai dinh dang ⇒ KHONG duoc bo qua im lang.
+                if ($dot.Trim() -match '(?i)wp') {
+                    return [pscustomobject]@{
+                        DanhSach = @()
+                        So       = 0
+                        Loi      = ("dot '{0}' khong dung dinh dang WP-<so> (tep {1})" -f $dot.Trim(), $f.Name)
+                    }
+                }
+
+                # Gia tri rac hop le (`A`/`B`/`C`/`U`/`-`, khong chua `wp`) ⇒ bo qua binh thuong.
+            }
+        }
+
+        return [pscustomobject]@{ DanhSach = @($tap); So = $tap.Count; Loi = '' }
+    }
+    catch {
+        return [pscustomobject]@{ DanhSach = @(); So = 0; Loi = ("khong doc/parse duoc agents/state/phien-*.json: {0}" -f $_.Exception.Message) }
+    }
+}
+
+<# Chon che do thuc thi (HAM THUAN). `PrGop` tuong minh ngoai ngu canh / kem `-WP` khac auto ⇒ Ma = 1
+   (KHONG coi la "khong ap dung"). `Auto` chi chuyen PrGop khi `-WP auto` VA dung ngu canh PR gop;
+   nguoc lai ⇒ `Code` (hanh vi cu). Tra { CheDo; Ma; ThongDiep }. #>
+function Giai-CheDo {
+    param([string]$CheDoYeuCau, [string]$WpYeuCau, [bool]$LaPrGop)
+
+    if ($CheDoYeuCau -eq 'PrGop') {
+        if ($WpYeuCau -ne 'auto') {
+            return [pscustomobject]@{ CheDo = ''; Ma = 1; ThongDiep = ("PrGop chi dung voi -WP auto (nhan duoc -WP {0})" -f $WpYeuCau) }
+        }
+
+        if (-not $LaPrGop) {
+            return [pscustomobject]@{ CheDo = ''; Ma = 1; ThongDiep = 'PrGop chi dung cho PR tu nhanh tich-hop/* vao main (base=main, head=tich-hop/*)' }
+        }
+
+        return [pscustomobject]@{ CheDo = 'PrGop'; Ma = 0; ThongDiep = 'PR GOP (danh sach WP tu agents/state)' }
+    }
+
+    if ($CheDoYeuCau -eq 'Auto') {
+        if ($WpYeuCau -eq 'auto' -and $LaPrGop) {
+            return [pscustomobject]@{ CheDo = 'PrGop'; Ma = 0; ThongDiep = 'Auto ⇒ PR GOP (danh sach WP tu agents/state)' }
+        }
+
+        return [pscustomobject]@{ CheDo = 'Code'; Ma = 0; ThongDiep = 'Auto ⇒ Code (hanh vi cu)' }
+    }
+
+    return [pscustomobject]@{ CheDo = $CheDoYeuCau; Ma = 0; ThongDiep = $CheDoYeuCau }
+}
+
+<#
+    PR GOP (`D-422` ②): lay danh sach WP `xong` tu repo, chay `MergeMain` tung WP.
+    Danh sach rong ⇒ Ma = 1. Tong hop: co bat ky 1 ⇒ 1; khong co 1 ma co 2 ⇒ 2; con lai 0.
+    Tra { Ma; ChiTiet; DanhSach; SoDat }.
+#>
+function Kiem-CongPrGop {
+    param([string]$GocRepo)
+
+    $ds = Lay-DanhSachWpXong -GocRepo $GocRepo
+
+    # 🔒 Danh sach khong hop le (dot meo / parse loi) ⇒ DO, in ly do — khong coi la "rong" binh thuong.
+    if (-not [string]::IsNullOrWhiteSpace($ds.Loi)) {
+        return [pscustomobject]@{
+            Ma       = 1
+            ChiTiet  = @(("DANH SACH WP KHONG HOP LE: {0}" -f $ds.Loi), 'DANH SACH WP RONG/KHONG HOP LE ⇒ DO (D-422 2)')
+            DanhSach = @()
+            SoDat    = 0
+        }
+    }
+
+    if ($ds.So -eq 0) {
+        return [pscustomobject]@{
+            Ma       = 1
+            ChiTiet  = @('DANH SACH WP RONG (khong co hang status=xong trong agents/state/phien-*.json) ⇒ DO')
+            DanhSach = @()
+            SoDat    = 0
+        }
+    }
+
+    $chiTiet = @()
+    $coViPham = $false
+    $coKhongXacDinh = $false
+    $soDat = 0
+
+    foreach ($n in $ds.DanhSach) {
+        $kq = Kiem-Cong -GocRepo $GocRepo -CheDoCong 'MergeMain' -WpSo $n
+
+        $nhan = if ($kq.Ma -eq 0) { 'DAT' } elseif ($kq.Ma -eq 1) { 'DO' } else { 'KHONG XAC DINH' }
+
+        $chiTiet += ("WP-{0}: {1} (exit {2})" -f $n, $nhan, $kq.Ma)
+
+        foreach ($d in @($kq.ChiTiet)) { $chiTiet += ("    WP-{0} · {1}" -f $n, $d) }
+
+        if ($kq.Ma -eq 0) { $soDat++ }
+        elseif ($kq.Ma -eq 1) { $coViPham = $true }
+        else { $coKhongXacDinh = $true }
+    }
+
+    $ma = if ($coViPham) { 1 } elseif ($coKhongXacDinh) { 2 } else { 0 }
+    $nhanTong = if ($ma -eq 0) { 'XANH' } elseif ($ma -eq 1) { 'VI PHAM' } else { 'KHONG XAC DINH DUOC' }
+
+    $chiTiet += ("TONG: {0}/{1} WP DAT ⇒ {2} (exit {3})" -f $soDat, $ds.So, $nhanTong, $ma)
+
+    return [pscustomobject]@{ Ma = $ma; ChiTiet = $chiTiet; DanhSach = @($ds.DanhSach); SoDat = $soDat }
+}
+
 # ══════════════════════════════════════════════════════════════════════════════════════════════════
-# TU KIEM (`-TuKiem`) — fixture trong thu muc tam, >= 8 ca
+# TU KIEM (`-TuKiem`) — fixture trong thu muc tam, >= 46 ca
 # ══════════════════════════════════════════════════════════════════════════════════════════════════
 
 function Ghi-Fixture07 {
@@ -593,6 +799,80 @@ function Ghi-Fixture07 {
     [IO.File]::WriteAllText((Join-Path $thuMuc '07-ke-hoach-trien-khai.md'), $s, [Text.UTF8Encoding]::new($false))
 }
 
+<# Fixture `agents/state/phien-*.json` (`D-422` ②): tron hang `xong` (co/khong ma WP), hang KHONG `xong`,
+   gia tri rac `A`/`B`/`C`/`U`/`-` va `dot` null ⇒ `Lay-DanhSachWpXong` phai loc con dung 16,17,18. #>
+function Ghi-FixtureState {
+    param([string]$GocTam)
+
+    $thuMuc = Join-Path $GocTam 'agents/state'
+    New-Item -ItemType Directory -Force -Path $thuMuc | Out-Null
+
+    $s = @'
+{
+  "version": 1,
+  "rows": [
+    { "id": "T1", "dot": "WP-16", "status": "xong" },
+    { "id": "T2", "dot": "WP-16", "status": "xong" },
+    { "id": "T3", "dot": "WP-18", "status": "xong" },
+    { "id": "T4", "dot": "WP-17", "status": "xong" },
+    { "id": "T5", "dot": "A", "status": "xong" },
+    { "id": "T6", "dot": "B", "status": "xong" },
+    { "id": "T7", "dot": "C", "status": "xong" },
+    { "id": "T8", "dot": "U", "status": "xong" },
+    { "id": "T9", "dot": "-", "status": "xong" },
+    { "id": "T10", "dot": "WP-19", "status": "dang-lam" },
+    { "id": "T11", "dot": null, "status": "xong" }
+  ]
+}
+'@
+
+    [IO.File]::WriteAllText((Join-Path $thuMuc 'phien-fixture.json'), $s, [Text.UTF8Encoding]::new($false))
+}
+
+<# Ghi fixture state chi gom cac WP cho truoc (de thu tong hop exit `2`). #>
+function Ghi-FixtureStateWp {
+    param([string]$GocTam, [int[]]$Wp)
+
+    $thuMuc = Join-Path $GocTam 'agents/state'
+    New-Item -ItemType Directory -Force -Path $thuMuc | Out-Null
+
+    $du = [ordered]@{
+        version = 1
+        rows    = @($Wp | ForEach-Object { [ordered]@{ dot = ("WP-{0}" -f $_); status = 'xong' } })
+    }
+
+    $s = $du | ConvertTo-Json -Depth 5
+
+    [IO.File]::WriteAllText((Join-Path $thuMuc 'phien-fixture.json'), $s, [Text.UTF8Encoding]::new($false))
+}
+
+<# Ghi fixture state voi mot gia tri `dot` tuy y (de thu `dot` meo / hop le). #>
+function Ghi-FixtureStateDot {
+    param([string]$GocTam, [string]$Dot)
+
+    $thuMuc = Join-Path $GocTam 'agents/state'
+    New-Item -ItemType Directory -Force -Path $thuMuc | Out-Null
+
+    $du = [ordered]@{
+        version = 1
+        rows    = @([ordered]@{ dot = $Dot; status = 'xong' })
+    }
+
+    $s = $du | ConvertTo-Json -Depth 5
+
+    [IO.File]::WriteAllText((Join-Path $thuMuc 'phien-fixture.json'), $s, [Text.UTF8Encoding]::new($false))
+}
+
+<# Ghi fixture state JSON hong (thieu dong) ⇒ `Lay-DanhSachWpXong` phai tra RONG (fail-closed). #>
+function Ghi-FixtureStateHong {
+    param([string]$GocRepo)
+
+    $thuMuc = Join-Path $GocRepo 'agents/state'
+    New-Item -ItemType Directory -Force -Path $thuMuc | Out-Null
+
+    [IO.File]::WriteAllText((Join-Path $thuMuc 'phien-fixture.json'), '{ "rows": [ { "dot": ', [Text.UTF8Encoding]::new($false))
+}
+
 function Ghi-FixtureTamDuyet {
     param([string]$GocTam, [string]$KetLuan, [string]$Ma = 'PRC-002')
 
@@ -613,18 +893,26 @@ function Ghi-FixtureTamDuyet {
 }
 
 function Ghi-FixtureNguoiKy {
-    param([string]$GocTam)
+    param([string]$GocTam, [string[]]$Ma = @('PRC-002'))
 
     $thuMuc = Join-Path $GocTam 'docs'
     New-Item -ItemType Directory -Force -Path $thuMuc | Out-Null
 
-    $s = @'
+    $hang = @()
+    $i = 1
+
+    foreach ($m in $Ma) {
+        $hang += ("| {0} | {1} | fixture | Đã duyệt | Nguyễn Văn A |" -f $i, $m)
+        $i++
+    }
+
+    $s = @"
 # Fixture bien ban NGUOI KY (chi de tu kiem probe)
 
 | # | MÃ | Tài liệu | Kết luận | Người ký |
 |---|---|---|---|---|
-| 1 | PRC-002 | fixture | Đã duyệt | Nguyễn Văn A |
-'@
+$($hang -join "`n")
+"@
 
     [IO.File]::WriteAllText((Join-Path $thuMuc 'bien-ban-duyet-gd3-tukiem-2026-11-24.md'), $s, [Text.UTF8Encoding]::new($false))
 }
@@ -756,6 +1044,71 @@ function Invoke-TuKiem {
         # Ca 14 (nguoc / fail-closed, `D-328`) — KHONG co hang trong fixture ⇒ 2 (WP-49); so < 15 ⇒ 2 (WP-14).
         Ca 'CA14 WP-49 KHONG co hang 07 ⇒ KHONG XAC DINH DUOC' 2 ((Kiem-Cong -GocRepo $gocTam -CheDoCong 'Code' -WpSo 49).Ma)
         Ca 'CA14 WP-14 < san 15 ⇒ KHONG XAC DINH DUOC' 2 ((Kiem-Cong -GocRepo $gocTam -CheDoCong 'Code' -WpSo 14).Ma)
+
+        # ── Cac ca PR GOP (`D-422` ②) — fixture state + bien ban nguoi ky nhieu ma. ──
+        Ghi-FixtureState -GocTam $gocTam
+
+        # Ca 15 — danh sach WP `xong` loc `A/B/C/U/-` + `dot` null, bo hang khong `xong`, dedupe, sap theo so.
+        $ds = Lay-DanhSachWpXong -GocRepo $gocTam
+        Ca 'CA15 danh sach WP xong = 16,17,18 (loc rac, dedupe, sap)' 1 $(if (($ds.DanhSach -join ',') -eq '16,17,18') { 1 } else { 0 })
+        Ca 'CA15 so WP xong = 3' 3 $ds.So
+
+        # Ca 16 — PR gop toan xanh: 3/3 WP (16/17/18) co bien ban nguoi ky ⇒ XANH (0).
+        Ghi-FixtureNguoiKy -GocTam $gocTam -Ma @('PRC-002', 'PRC-001', 'ADDR-002')
+        $kqGop = Kiem-CongPrGop -GocRepo $gocTam
+        Ca 'CA16 PR gop toan xanh (3/3 WP DAT) ⇒ XANH' 0 $kqGop.Ma
+        Ca 'CA16 so WP DAT = 3' 3 $kqGop.SoDat
+
+        # Ca 17 — 1/N WP do: thieu chu ky ADDR-002 ⇒ WP-18 do ⇒ DO (1), SoDat 2.
+        Ghi-FixtureNguoiKy -GocTam $gocTam -Ma @('PRC-002', 'PRC-001')
+        $kqGop = Kiem-CongPrGop -GocRepo $gocTam
+        Ca 'CA17 1/N WP do (thieu ADDR-002) ⇒ DO' 1 $kqGop.Ma
+        Ca 'CA17 so WP DAT = 2' 2 $kqGop.SoDat
+
+        # Ca 18 — danh sach WP rong ⇒ DO (1).
+        $gocRong = Join-Path $gocTam 'rong'
+        New-Item -ItemType Directory -Force -Path $gocRong | Out-Null
+        $kqGop = Kiem-CongPrGop -GocRepo $gocRong
+        Ca 'CA18 danh sach WP rong ⇒ DO' 1 $kqGop.Ma
+
+        # Ca 19 — `Test-LaPrGop` (ham thuan): dich main, nguon `^tich-hop/`, bo `refs/heads/`, fallback
+        # ten nhanh git khi thieu `-HeadRef`.
+        Ca 'CA19 base main + head tich-hop/ui ⇒ true' 1 $(if (Test-LaPrGop -BaseRef 'main' -HeadRef 'tich-hop/ui' -NhanhHienTai '') { 1 } else { 0 })
+        Ca 'CA19 bo refs/heads/ (base + head) ⇒ true' 1 $(if (Test-LaPrGop -BaseRef 'refs/heads/main' -HeadRef 'refs/heads/tich-hop/ui' -NhanhHienTai '') { 1 } else { 0 })
+        Ca 'CA19 head feat/x KHONG phai tich-hop/ ⇒ false' 0 $(if (Test-LaPrGop -BaseRef 'main' -HeadRef 'feat/x' -NhanhHienTai '') { 1 } else { 0 })
+        Ca 'CA19 HeadRef rong ⇒ fallback ten nhanh tich-hop/ui ⇒ true' 1 $(if (Test-LaPrGop -BaseRef 'main' -HeadRef '' -NhanhHienTai 'tich-hop/ui') { 1 } else { 0 })
+        Ca 'CA19 base rong KHONG phai main ⇒ false' 0 $(if (Test-LaPrGop -BaseRef '' -HeadRef 'tich-hop/ui' -NhanhHienTai 'tich-hop/ui') { 1 } else { 0 })
+        Ca 'CA19 head Tich-Hop/ui (sai hoa-thuong) ⇒ false' 0 $(if (Test-LaPrGop -BaseRef 'main' -HeadRef 'Tich-Hop/ui' -NhanhHienTai '') { 1 } else { 0 })
+        Ca 'CA19 thuan local (base+head rong) + nhanh tich-hop/ui ⇒ true' 1 $(if (Test-LaPrGop -BaseRef '' -HeadRef '' -NhanhHienTai 'tich-hop/ui') { 1 } else { 0 })
+        Ca 'CA19 thuan local (base+head rong) + nhanh feat/x ⇒ false' 0 $(if (Test-LaPrGop -BaseRef '' -HeadRef '' -NhanhHienTai 'feat/x') { 1 } else { 0 })
+
+        # Ca 20 — `Giai-CheDo`: PrGop tuong minh ngoai ngu canh / kem -WP ⇒ VI PHAM; Auto phan nhanh.
+        Ca 'CA20 PrGop ngoai ngu canh ⇒ VI PHAM (1)' 1 (Giai-CheDo -CheDoYeuCau 'PrGop' -WpYeuCau 'auto' -LaPrGop $false).Ma
+        Ca 'CA20 PrGop kem -WP 52 ⇒ VI PHAM (1)' 1 (Giai-CheDo -CheDoYeuCau 'PrGop' -WpYeuCau '52' -LaPrGop $true).Ma
+        Ca 'CA20 Auto trong ngu canh ⇒ PrGop' 1 $(if ((Giai-CheDo -CheDoYeuCau 'Auto' -WpYeuCau 'auto' -LaPrGop $true).CheDo -eq 'PrGop') { 1 } else { 0 })
+        Ca 'CA20 Auto ngoai ngu canh ⇒ Code (hanh vi cu)' 1 $(if ((Giai-CheDo -CheDoYeuCau 'Auto' -WpYeuCau 'auto' -LaPrGop $false).CheDo -eq 'Code') { 1 } else { 0 })
+        Ca 'CA20 Auto trong ngu canh nhung -WP 52 ⇒ Code' 1 $(if ((Giai-CheDo -CheDoYeuCau 'Auto' -WpYeuCau '52' -LaPrGop $true).CheDo -eq 'Code') { 1 } else { 0 })
+
+        # Ca 21 — state JSON hong ⇒ danh sach rong (fail-closed).
+        Ghi-FixtureStateHong -GocRepo $gocRong
+        Ca 'CA21 state JSON hong ⇒ danh sach rong' 0 (Lay-DanhSachWpXong -GocRepo $gocRong).So
+
+        # Ca 22 — co WP khong xac dinh duoc (WP-49 khong co hang `07`) va KHONG co WP nao exit 1 ⇒ tong hop 2.
+        Ghi-FixtureStateWp -GocTam $gocTam -Wp @(49)
+        Ca 'CA22 WP khong xac dinh duoc (WP-49) ⇒ KHONG XAC DINH (2)' 2 (Kiem-CongPrGop -GocRepo $gocTam).Ma
+
+        # Ca 23 — `dot` meo (`wp-52`: giong WP nhung sai dinh dang) ⇒ Loi + danh sach rong ⇒ DO (fail-closed).
+        Ghi-FixtureStateDot -GocTam $gocTam -Dot 'wp-52'
+        $dsMeo = Lay-DanhSachWpXong -GocRepo $gocTam
+        Ca 'CA23 dot wp-52 ⇒ Loi non-empty' 1 $(if (-not [string]::IsNullOrWhiteSpace($dsMeo.Loi)) { 1 } else { 0 })
+        Ca 'CA23 dot wp-52 ⇒ danh sach rong' 0 $dsMeo.So
+        Ca 'CA23 dot wp-52 ⇒ Kiem-CongPrGop DO (1)' 1 (Kiem-CongPrGop -GocRepo $gocTam).Ma
+
+        # Ca 24 — `dot` hop le `WP-52` van duoc nhan (khong bi luat meo chan nham).
+        Ghi-FixtureStateDot -GocTam $gocTam -Dot 'WP-52'
+        $dsChuan = Lay-DanhSachWpXong -GocRepo $gocTam
+        Ca 'CA24 dot WP-52 hop le ⇒ nhan (So=1)' 1 $dsChuan.So
+        Ca 'CA24 dot WP-52 hop le ⇒ DanhSach = 52' 1 $(if (($dsChuan.DanhSach -join ',') -eq '52') { 1 } else { 0 })
     }
     finally {
         if (Test-Path $gocTam) { Remove-Item -Recurse -Force $gocTam -ErrorAction SilentlyContinue }
@@ -763,7 +1116,7 @@ function Invoke-TuKiem {
 
     Write-Host ("════ TU KIEM: {0}/{1} ca DAT ════" -f $script:soCaTuKiemDat, $script:soCaTuKiem)
 
-    if ($script:soCaTuKiem -ge 12 -and $script:soCaTuKiemDat -eq $script:soCaTuKiem) { return 0 }
+    if ($script:soCaTuKiem -ge 46 -and $script:soCaTuKiemDat -eq $script:soCaTuKiem) { return 0 }
 
     return 1
 }
@@ -781,6 +1134,32 @@ Write-Host ("   Goc     = {0}" -f $Goc)
 Write-Host ("   Che do  = {0}" -f $CheDo)
 Write-Host ("   WP      = {0}" -f $WP)
 
+# 🔑 `D-422` ②: ngu canh PR GOP = dich `main` VA nguon `^tich-hop/` (CI: env; local: ten nhanh git).
+$nhanhHienTai = ''
+if ([string]::IsNullOrWhiteSpace($env:GITHUB_HEAD_REF)) { $nhanhHienTai = Lay-NhanhHienTai -GocRepo $Goc }
+
+$laPrGop = Test-LaPrGop -BaseRef $env:GITHUB_BASE_REF -HeadRef $env:GITHUB_HEAD_REF -NhanhHienTai $nhanhHienTai
+
+$chon = Giai-CheDo -CheDoYeuCau $CheDo -WpYeuCau $WP -LaPrGop $laPrGop
+
+if ($chon.Ma -ne 0) {
+    Write-Host ("   LOI: {0}" -f $chon.ThongDiep)
+    Write-Host ("KET QUA: VI PHAM (exit {0})" -f $chon.Ma)
+
+    exit $chon.Ma
+}
+
+Write-Host ("   Che do thuc = {0}" -f $chon.ThongDiep)
+
+if ($chon.CheDo -eq 'PrGop') {
+    $kqGop = Kiem-CongPrGop -GocRepo $Goc
+
+    foreach ($d in $kqGop.ChiTiet) { Write-Host ("   · {0}" -f $d) }
+    Write-Host ("KET QUA: {0} (exit {1})" -f $(if ($kqGop.Ma -eq 0) { 'XANH' } elseif ($kqGop.Ma -eq 1) { 'VI PHAM' } else { 'KHONG XAC DINH DUOC' }), $kqGop.Ma)
+
+    exit $kqGop.Ma
+}
+
 $wpSo = Suy-Wp -WpTuyChon $WP -GocRepo $Goc
 
 if ($null -eq $wpSo) {
@@ -796,7 +1175,7 @@ if ($null -eq $wpSo) {
 
 # 🔑 `D-328`: KHONG con tran cung `>34` o day — "xac dinh duoc WP" do `Kiem-Cong`/`Lay-HangWp` quyet
 # (co hang `WP-xx` trong `07` §WP-15+ ⇒ xac dinh duoc; khong co hang ⇒ 2; san `< 15` giu trong `Kiem-Cong`).
-$kq = Kiem-Cong -GocRepo $Goc -CheDoCong $CheDo -WpSo $wpSo
+$kq = Kiem-Cong -GocRepo $Goc -CheDoCong $chon.CheDo -WpSo $wpSo
 
 Write-Host ("   WP      = WP-{0}" -f $wpSo)
 foreach ($d in $kq.ChiTiet) { Write-Host ("   · {0}" -f $d) }
