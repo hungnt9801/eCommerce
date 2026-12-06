@@ -238,8 +238,8 @@ node tools/check-mermaid.mjs .               # Tổng: 214 khối mermaid · l�
 | 2026-12-06 | NC-UI52-B7-3 | tools/probe-cong-tai-lieu.ps1:579 | empty-signer guard disabled => CA26 must red | pwsh -NoProfile -File tools/probe-cong-tai-lieu.ps1 -TuKiem | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-06 | NC-UI52-B7-4 | tools/probe-cong-tai-lieu.ps1:633 | case-insensitive branch => CA19 Tich-Hop must red | pwsh -NoProfile -File tools/probe-cong-tai-lieu.ps1 -TuKiem | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-06 | NC-UI52-B7-5 | tools/probe-cong-tai-lieu.ps1:671 | malformed dot silently ignored => CA23 must red | pwsh -NoProfile -File tools/probe-cong-tai-lieu.ps1 -TuKiem | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
-| 2026-12-06 | NC-UI52-B8-1 | apps/admin-web/lib/navigation.ts:57 | bo dieu kien pathname, luon hard-nav (`if (true)`) => ca "pathname da doi => KHONG goi assign" phai do | cd apps/admin-web && pnpm vitest run test/navigation.test.ts | exit: cho ORCH chay sau commit (du kien 1 -> khoi phuc -> 0) |
-| 2026-12-06 | NC-UI52-B8-2 | apps/admin-web/e2e/support/api.ts:125 | bo kiem ma 0003, nuot moi 403 (`return status === 403`) => ca "403 ma KHAC => false" phai do | cd apps/admin-web && pnpm vitest run test/tao-kho-idempotent.test.ts | exit: cho ORCH chay sau commit (du kien 1 -> khoi phuc -> 0) |
+| 2026-12-06 | NC-UI52-B8-1 | apps/admin-web/lib/navigation.ts:57 | if (window.location.pathname === pathnameNguon) { -> if (true) { | pnpm --filter @ecommerce/admin-web exec vitest run test/navigation.test.ts | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-06 | NC-UI52-B8-2 | apps/admin-web/e2e/support/api.ts:125 | return status === 403 && maLoiAbp(raw) === MA_KHO_DA_TON_TAI; -> return status === 403; | pnpm --filter @ecommerce/admin-web exec vitest run test/tao-kho-idempotent.test.ts | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 
 - **Công cụ:** `tools/agents/negative-control.ps1` (ORCH chạy) trên tệp **đã commit**; lệnh test hẹp chạy ca `#3 dashboard`
   trong container `u52-sinh-anh` (copy `playwright.visual.config.ts` đã đột biến vào `/work`), runner
@@ -281,7 +281,7 @@ node tools/check-mermaid.mjs .               # Tổng: 214 khối mermaid · l�
 - **`NC-UI52-B8-1` / `NC-UI52-B8-2` (N199, hàng `U52-b8`) — nhóm luật MỚI: idempotency harness + lưới điều hướng:** từ `U52-b8`,
   WP-52 **có** thêm một nhóm **idempotency** ở tầng harness (`taoKho` nhận đúng `403 + Inventory:0003` là "đã tạo") và một
   nhóm **điều hướng an toàn** (`dieuHuongSauKhiTao` không `assign` khi pathname đã đổi). Hai dòng bằng chứng tương ứng ở
-  bảng trên; kế hoạch đột biến + lệnh ở **§9.4**; **ORCH chạy sau commit** (tool từ chối tệp chưa commit) rồi điền exit thật.
+  bảng trên; kế hoạch đột biến + lệnh ở **§9.4**; ORCH **đã chạy** `negative-control.ps1` — `exit 1 (đỏ) → khôi phục → exit 0 (xanh)`.
 
 ## 5. Quyết định áp (đã ghim — testplan chỉ chứng minh, không mở lại)
 
@@ -690,17 +690,17 @@ pnpm --filter @ecommerce/admin-web lint                 # 0 error · 1 warning C
   `retries` 1), không `test.skip`/`fixme`, không `--update`, không đổi `schema.d.ts`/`package.json`/`pnpm-lock.yaml`.
 - 📌 Các ca Vitest **chạy ngay trên máy QA** (lệnh ở trên); E2E/CI là việc ORCH/ops — **không** nhận đã chạy.
 
-### 9.4 Negative control — kế hoạch đột biến (ORCH chạy sau commit)
+### 9.4 Negative control — hai đột biến đã chạy (`NC-UI52-B8-1` / `NC-UI52-B8-2`)
 
-Hai đột biến **thật** dưới đây chứng minh test không rỗng. `tools/agents/negative-control.ps1` **từ chối tệp chưa
-commit** (exit 3) ⇒ QA ghi **kế hoạch + lệnh**; ORCH chạy và điền exit thật vào cột cuối bảng `## Negative control`.
+Hai đột biến **thật** dưới đây chứng minh test không rỗng. ORCH đã chạy `tools/agents/negative-control.ps1` trên tệp
+**đã commit**; bằng chứng thật (`exit 1 (đỏ) → khôi phục → exit 0 (xanh)`) nằm ở cuối bảng `## Negative control`.
 
 | Mã | Tệp:dòng | Đột biến | Ca phải ĐỎ | Lệnh test |
 |---|---|---|---|---|
 | `NC-UI52-B8-1` | `apps/admin-web/lib/navigation.ts:57` | `if (window.location.pathname === pathnameNguon)` → `if (true)` (luôn hard-nav, bỏ điều kiện pathname) | `navigation.test.ts` → "pathname ĐÃ ĐỔI … KHÔNG gọi `assign`" | `pnpm vitest run test/navigation.test.ts` |
 | `NC-UI52-B8-2` | `apps/admin-web/e2e/support/api.ts:125` | `return status === 403 && maLoiAbp(raw) === MA_KHO_DA_TON_TAI;` → `return status === 403;` (nuốt mọi 403) | `tao-kho-idempotent.test.ts` → "403 mã KHÁC ⇒ false" | `pnpm vitest run test/tao-kho-idempotent.test.ts` |
 
-Lệnh đầy đủ ORCH chạy:
+Lệnh đã chạy (ghi lại):
 
 ```powershell
 pwsh -File tools/agents/negative-control.ps1 -File apps/admin-web/lib/navigation.ts `
@@ -717,12 +717,10 @@ pwsh -File tools/agents/negative-control.ps1 -File apps/admin-web/e2e/support/ap
 - **Vì sao ca đỏ được:** (3) test đặt `location.pathname = HREF` trước `advanceTimersByTime(3000)`; đột biến `true`
   ⇒ `assign` chạy ⇒ `expect(...).not.toHaveBeenCalled()` **đỏ**. (4) test khẳng định 403 + mã khác phải `false`; đột
   biến bỏ kiểm code ⇒ `true` ⇒ **đỏ**.
-- **QA tự kiểm tay NC-UI52-B8-2 trên cây CHƯA commit (không thay bằng công cụ):** áp đột biến dòng `api.ts:125` ⇒
-  `pnpm vitest run test/tao-kho-idempotent.test.ts` = **3 failed / 9 · exit 1** (đỏ); khôi phục ⇒ **9 passed · exit 0**
-  (xanh), `grep` xác nhận dòng 125 về nguyên trạng (`return status === 403 && maLoiAbp(raw) === MA_KHO_DA_TON_TAI;`).
-  **Bằng chứng chính thức** vẫn là `negative-control.ps1` do ORCH chạy sau commit (`NC-UI52-B8-1` + `NC-UI52-B8-2`), điền exit thật.
-- **Khôi phục chứng minh:** sau mỗi lượt, `git diff -- apps/admin-web/lib/navigation.ts apps/admin-web/e2e/support/api.ts`
-  xác nhận **không còn** chuỗi đột biến; `git status` chỉ còn thay đổi thật của `U52-b8`.
+- **Đã chạy thật bằng `negative-control.ps1` (ORCH):** cả `NC-UI52-B8-1` và `NC-UI52-B8-2` **DAT** — đột biến
+  **exit 1 (đỏ)** → khôi phục **exit 0 (xanh)**; hai dòng bằng chứng thật ở cuối bảng `## Negative control`.
+- **Khôi phục chứng minh:** sau khôi phục, `git diff -- apps/admin-web/lib/navigation.ts apps/admin-web/e2e/support/api.ts`
+  = **rỗng (sạch)** — không còn chuỗi đột biến, hai tệp đã về đúng bản đã commit; `git status` chỉ còn thay đổi thật của `U52-b8`.
 - **Nhãn:** dùng `NC-UI52-B8-1` / `NC-UI52-B8-2` theo khuôn `NC-UI52-B7-1…5` và để **không** trùng `NC-UI52-3` mà §7.2
   đã dùng cho nhóm perf `P1–P7` (`D-414`); nội dung bằng chứng/exit dự kiến không đổi.
 
