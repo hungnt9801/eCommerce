@@ -130,3 +130,60 @@ Y12 so khớp nguyên văn — #4), đều không chặn merge. **Negative contr
 chứng trong `docs/tests/UI-52-testplan.md`; `-TuKiem` 49/49. Không còn điều kiện chặn nào thuộc diff này.
 
 VERDICT: PASS
+
+---
+
+## U52-b8 (N199, D-423)
+
+- Nhánh `feat/ui-wp52-ci-linux` · phạm vi `git diff 6c3b255..HEAD`: **13 tệp / +499 −14** (dưới trần ~600) — 3 commit
+  `8427685` (helper + 3 form + harness + test + `D-423` + registry), `b3173b7` (bằng chứng NC trong testplan),
+  `1044c8d` (bằng chứng E2E trong deploy doc).
+- Hợp đồng: `D-423` (`docs/nhanh/decisions.md:451`) + `D-422` ③ + hàng `U52-b8` (`docs/agents/bang-phien-ui-2.md:46`);
+  vùng ghi `.claude/scopes.json` (`fe` → `apps/admin-web/lib|components`; `qa` → `e2e|test`; `rev` → `docs/reviews/*-review.md`).
+- REV **không chạy lại cổng nặng** (vai chỉ đọc, `guard-shell.mjs` chặn `pwsh`/`node`). Số đo thực thi dưới đây lấy từ
+  ORCH nhưng **đã đối chiếu tĩnh/log**: đếm ca, đọc log E2E thật, đọc nguyên văn helper + harness, kiểm caller bằng đồ thị.
+
+### Đã kiểm
+
+| Nhóm | Kết quả |
+|---|---|
+| A. Hợp đồng & đúng `D-423` | `dieuHuongSauKhiTao` (`lib/navigation.ts:38-61`) đúng mô tả: chụp `pathname` **nguồn** → `router.push(href)` → **một** `window.setTimeout`; callback **chỉ** `window.location.assign(href)` khi `window.location.pathname === pathnameNguon` (dòng `:57`); pathname đã đổi ⇒ no-op (không cướp điều hướng). `timeoutMs` mặc định **3 000** < `expect.timeout` **15 000** (`playwright.config.ts`); không đổi `timeout` 60 000/`retries` 1/không `--update`/không `skip`. Áp đúng **3** form (`BillForm.tsx:261`, `PromotionForm.tsx:101`, `TemplateForm.tsx:81`); đồ thị xác nhận đúng 3 call site sản phẩm, không còn `router.push` trực tiếp trong 3 form. Không có lệch hợp đồng cần `docDeviation`. |
+| B. Tiền, tồn kho, dữ liệu | N/A — 0 `.cs`, 0 migration, 0 gói; không chạm tiền/tồn. POST tạo phiếu/kho vẫn là một cửa server (không bịa trạng thái); hard-nav tải lại trang server-render. |
+| C. Bảo mật & multi-tenant | Không đổi quyền/tenant/secret/token. Không log/gửi bí mật; `href` là đường dẫn nội bộ dựng từ `id` server trả (bắt đầu bằng `/`); không gọi API production. Không đổi `schema.d.ts`, backend, `.github/workflows/ci.yml`, branch protection, `package.json`/`pnpm-lock.yaml` (diff chỉ 13 tệp nêu trên). |
+| D. Test & vận hành | **Số ca tăng 162 → 175** (tự đếm: `test/` 140 + `lib/notification` 20 + `lib/promotion` 15 = **175**; **12** tệp = 10 `test/` + 2 `lib/`, khớp testplan §9.3). `navigation.test.ts` 4 ca (SSR không `assign`; pathname nguồn ⇒ `assign` đúng 1 lần ở 3 000 ms; pathname đổi ⇒ không `assign`; `timeoutMs` 500 nổ ở 500 không ở 499). `tao-kho-idempotent.test.ts` 9 ca (đúng 403+0003; 403 mã khác; mã gần giống; 401/400/500; body không JSON; khớp `code` chính xác). Hai NC `NC-UI52-B8-1/2` có dòng thật `exit 1 (do) -> khoi phuc -> exit 0 (xanh)` (`docs/tests/UI-52-testplan.md:241-242`) và §9.4 nêu đúng dòng đột biến (`navigation.ts:57`, `api.ts:125`) — đã đối chiếu dòng hiện tại khớp. `taoKho` (`api.ts:141-156`) **chỉ** nhận `403` + `maLoiAbp(raw) === "eCommerce:Inventory:0003"`; 403 khác/mã khác/body lỗi/không thấy kho ⇒ **ném lại** lỗi gốc; `timKhoTheoMa` so `===` (không `includes`). `GET /api/app/warehouse` trả `List<WarehouseDto>` (mảng — `WarehouseAppService.GetListAsync`), nên cast `KhoDto[]` đúng; `BusinessException` của ABP ⇒ 403 (khớp trace CI). |
+
+**Đối chiếu bằng chứng ORCH (không nhận lời khai suông):**
+- Hai log tồn tại, đọc được: `artifacts/agents/n199-e2e-r1.log` **832 dòng**, `r2.log` **773 dòng**; mỗi log có **8** dòng `✓`
+  và kết thúc `8 passed (3.4m)` / `8 passed (1.3m)` — khớp §16.2. `03-nhap-kho` **14.3 s** / **11.5 s** — khớp bảng §16.2.
+- `grep "Inventory:0003"` cả hai log = **0**; không có dòng `retry`/`flaky` ⇒ không dùng `retries:1` để che lỗi.
+- `runId` trong log `20261206053445334` / `20261206053924643` khớp mã kho §16.2.
+- 14 `loading.tsx` (`find apps/admin-web/app -name loading.tsx` = 14) — khớp `D-423` ①(1).
+- `git status` sạch trước review; `git diff --stat` chỉ 13 tệp, không tệp cấm nào.
+
+### Phát hiện
+
+| # | Mức | File:dòng | Vấn đề | Đề nghị |
+|---|---|---|---|---|
+| 1 | P3 | `apps/admin-web/lib/navigation.ts:54-60` | Timer không lưu id/không `clearTimeout` (không có effect cleanup). Hệ quả hẹp: nếu người dùng rời đi rồi **quay lại đúng pathname nguồn** trong cửa sổ 3 s (vd bấm Back về `/…/new`), callback vẫn hard-nav ra trang chi tiết. Không phải lỗi mới của luồng chính (soft-nav commit ⇒ pathname khác ⇒ no-op). | Cân nhắc lưu timer id + `clearTimeout` khi unmount, hoặc kiểm thêm `window.location.href` nguồn (không chỉ pathname). Không chặn merge. |
+| 2 | P3 | `apps/admin-web/e2e/support/api.ts:141-156` | Nhánh idempotent của `taoKho` (403 → `GET` → khớp `code`) **không được chạy** trong 2 lượt E2E (DB drop/create mỗi lượt — §16.2 ghi trung thực) và không có test nào gọi `taoKho` (Vitest chỉ test hàm thuần). Nếu nối dây sai, hành vi xấu nhất = ném lại 403 như **trước** bản vá, không phải lỗi mới. | Thêm 1 ca E2E retry có dữ liệu cũ, hoặc tách phần "403 → tra kho" thành hàm nhận `Response` giả để unit-test. Ưu tiên thấp. |
+| 3 | P3 | `apps/admin-web/e2e/support/api.ts:150` | `timKhoTheoMa(ds, code)` so `code` **nguyên bản**, trong khi server `CreateAsync` lưu `input.Code.Trim()`. Caller hiện dựng mã không có khoảng trắng nên không kích hoạt; nếu sau này có, nhánh idempotent sẽ không khớp và ném lại 403. | So `code.trim()` ở điểm tra (hoặc trim ở đầu `taoKho`) và thêm ca tương ứng. |
+| 4 | P3 | `docs/agents/bang-phien-ui-2.md:46`, `agents/state/phien-ui-2.json` (hàng `U52-b8`) | Hàng vẫn ghi vai `qa · be · ops · rev` và `ghiChu: "D-422"`, chưa phản ánh `D-423` thay `be` bằng `fe` và là quyết định của hàng này. Chỉ là đồng bộ tài liệu, không ảnh hưởng mã. | Cập nhật cột vai/`ghiChu` sang `qa · fe · ops · rev` + `D-423` khi đóng hàng (hoặc để ORCH cập nhật lúc `done`). |
+| 5 | P3 | `BillForm.tsx:264-266`, `PromotionForm.tsx:104-105`, `TemplateForm.tsx:84-85` | `finally { setDangGui(false) }` chạy ngay sau khi gọi helper ⇒ trong cửa sổ 3 s (đúng lúc transition bị kẹt) nút Lưu bật lại, người dùng có thể submit lần hai. Đây là hành vi **có sẵn từ trước**; helper chỉ rút ngắn thời gian kẹt, không tạo lỗi mới. | Cân nhắc giữ `dangGui=true` đến khi `assign`/unmount (hoặc chuyển `setDangGui(false)` ra khỏi `finally` ở nhánh thành công). Không chặn merge. |
+| 6 | P3 | `apps/admin-web/components/inventory/BillActions.tsx:75` | Còn điểm `router.push` **sau mutation** (huỷ phiếu) ngoài 3 form — cùng lớp rủi ro reconciler. `D-423` cố ý giới hạn phạm vi 3 form tạo mới; không có bằng chứng luồng này kẹt. | Theo dõi ở `U52-n1`/WP sau; nếu gặp lại triệu chứng URL kẹt thì áp cùng helper. |
+
+- **P1 = 0 · P2 = 0 · P3 = 6.** Không có phát hiện nào chạm tiền/tồn/quyền/idempotency ở tầng **sản phẩm** theo nghĩa
+  chặn merge: lỗi duy nhất liên quan idempotency là **harness** và hướng hỏng của nó là "về hành vi cũ" (#2).
+- Ghi nhận nợ môi trường: `pnpm build` trên Windows exit 1 **chỉ** ở copy output `standalone` EPERM symlink
+  (`D-335`/`D-410`); compile/prerender xanh và **Linux container** (môi trường thẩm quyền) build xanh — không phải lỗi diff.
+
+graph: codegraph_explore "dieuHuongSauKhiTao" -> def `apps/admin-web/lib/navigation.ts:38-61`, đúng **3** call site sản phẩm (`BillForm.tsx:261`, `TemplateForm.tsx:81`, `PromotionForm.tsx:101`) + 4 site test; codegraph_explore "taoKho laLoiMaKhoDaTonTai maLoiAbp timKhoTheoMa goiKemLoi" -> flow `taoKho → laLoiMaKhoDaTonTai → maLoiAbp`, `taoKho` có 3 caller (`03-nhap-kho.spec.ts`, `visual/support/fixtures.ts`, `api.ts`); `gitnexus context "dieuHuongSauKhiTao"` -> không thấy (index trễ 489 commit) nên dùng codegraph + đọc nguyên văn.
+
+## Kết luận `U52-b8`
+
+`D-423` được hiện thực **đúng và tối thiểu**: helper chỉ hard-nav khi pathname **chưa** đổi (không cướp điều hướng),
+`timeoutMs` 3 000 < `expect.timeout` 15 000, áp đúng 3 form, không tăng retry/nới ngưỡng/bỏ ca; `taoKho` chỉ nuốt **đúng**
+`403 + eCommerce:Inventory:0003` và khớp `code` chính xác, mọi trường hợp khác ném lại. Số ca **162 → 175** (đếm khớp),
+2 negative control đỏ→xanh có dòng thật, bằng chứng E2E **8/8 hai lượt** đọc được từ log (3,4 m / 1,3 m; 0 `Inventory:0003`;
+không retry). Không đổi backend/`ci.yml`/lock/schema. **Không có P1/P2**; 6 ghi nhận P3 không chặn merge.
+
+VERDICT: PASS
