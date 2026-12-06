@@ -7,7 +7,7 @@
   "nhanhGoc": "tich-hop/gd3",
   "refs": "D-404, D-407, D-411, D-414, D-415, D-416, D-417, D-418, D-422",
   "ghiChu": "Chuỗi ui-2 (D-404): tiếp nối ui-1 đã đóng 03/12/2026; WP-52 cắt từ đỉnh tich-hop/ui; hàng loai=ui theo .claude/skills/ui-pipeline; dong-wp FF tich-hop/ui; merge main = PR xếp chồng theo WP do người mở và merge.",
-  "capNhat": "2026-12-06T10:35:37+07:00",
+  "capNhat": "2026-12-06T13:05:50+07:00",
   "rows": [
     {
       "id": "U52-1",
@@ -287,17 +287,17 @@
       "dependsOn": [
         "U52-b7"
       ],
-      "status": "dang-lam",
+      "status": "xong",
       "phien": [
         "N199"
       ],
       "nhanh": "feat/ui-wp52-ci-linux",
       "buoc": "U2 dựng",
-      "evidence": null,
-      "ghiChu": "D-422",
-      "handover": null,
+      "evidence": "E2E Linux container u52-sinh-anh DB+Redis sach moi luot: r1 8 passed (3.4m), r2 8 passed (1.3m), 0 Inventory:0003, khong retry; FE test 175/175 (+13), lint 0e/1w, typecheck 0, gen:api 0 diff; NC-UI52-B8-1/2 exit 1->0 DAT; decider D-423; rev PASS P1=0 P2=0 P3=6; gate nhẹ bước 1-14 xanh, bước 15 75/76 chi Y1 (D-339); link PASS 542 tep/1574 link/3432 backtick; commits 8427685 b3173b7 1044c8d 92b946c",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n199.md",
       "batDau": "2026-12-06T10:35:37+07:00",
-      "xongLuc": null
+      "xongLuc": "2026-12-06T13:05:50+07:00"
     },
     {
       "id": "U52-n2",
