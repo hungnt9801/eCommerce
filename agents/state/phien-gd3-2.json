@@ -1,0 +1,741 @@
+{
+  "version": 1,
+  "wp": "GĐ3 — chuỗi 2 (đợt 1: việc chạy được ngay)",
+  "chuoi": "gd3-2",
+  "skill": "chay-phien-code",
+  "nhanhTichHop": "tich-hop/gd3-2",
+  "nhanhGoc": "main",
+  "refs": "D-216, D-407, D-422, D-424",
+  "ghiChu": "Chuỗi gd3-2 (D-424): WP-53 → WP-19 → WP-31 → WP-20 → WP-21; mỗi WP một nhánh cắt từ đỉnh tich-hop/gd3-2; dong-wp FF vào tich-hop/gd3-2; đỏ cứng + SHP-004 sang gd3-3.",
+  "capNhat": "2026-12-06T17:30:00+07:00",
+  "rows": [
+    {
+      "id": "W53-0",
+      "dot": "WP-53",
+      "loai": "doc-gate",
+      "ma": [],
+      "noiDung": "Cổng tài liệu `D-424` ②: BA tìm tài liệu đang sở hữu màn đăng nhập, bổ sung đặc tả (a) seed **Development** không bật `ShouldChangePasswordOnNextLogin` cho tài khoản dev, production giữ hành vi ABP; (b) màn đổi mật khẩu lần đầu dùng `changePasswordToken` (luồng, lỗi, chính sách mật khẩu, không lộ token ra log/URL) + TC → DOCREV `DOC-OK`",
+      "vai": "ba · docrev",
+      "dependsOn": [],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp53-doi-mat-khau",
+      "buoc": "D-424 ②: đặc tả đăng nhập",
+      "evidence": null,
+      "ghiChu": "D-424",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W53-0n",
+      "dot": "WP-53",
+      "loai": "nguoi",
+      "ma": [],
+      "noiDung": "**Người duyệt** đặc tả đăng nhập của `W53-0` (xác thực thuộc danh sách đỏ — decider không tạm duyệt)",
+      "vai": "người",
+      "dependsOn": [
+        "W53-0"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp53-doi-mat-khau",
+      "buoc": "G1 người",
+      "evidence": null,
+      "ghiChu": "D-424",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W53-1",
+      "dot": "WP-53",
+      "loai": "code",
+      "ma": [],
+      "noiDung": "F0–F2b: đọc SRS theo mục, ARCH khi chạm ≥ 2 module / schema / contract; G1/G2 theo M2 (seed chỉ Development; token không vào log/URL)",
+      "vai": "ORCH · arch · docrev · decider",
+      "dependsOn": [
+        "W53-0n"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp53-doi-mat-khau",
+      "buoc": "F0–F2b",
+      "evidence": null,
+      "ghiChu": "D-424",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W53-2",
+      "dot": "WP-53",
+      "loai": "code",
+      "ma": [],
+      "noiDung": "F3 BE: domain + app service + endpoint + migration (expand-only, pg_dump trước khi áp) + test đơn vị",
+      "vai": "be",
+      "dependsOn": [
+        "W53-1"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp53-doi-mat-khau",
+      "buoc": "F3 BE",
+      "evidence": null,
+      "ghiChu": "D-424",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W53-3",
+      "dot": "WP-53",
+      "loai": "code",
+      "ma": [],
+      "noiDung": "F3 FE: màn Web Admin theo SRS (contract-first `schema.d.ts`); WP không có FE ⇒ done kèm lý do",
+      "vai": "fe",
+      "dependsOn": [
+        "W53-2"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp53-doi-mat-khau",
+      "buoc": "F3 FE",
+      "evidence": null,
+      "ghiChu": "D-424",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W53-4",
+      "dot": "WP-53",
+      "loai": "code",
+      "ma": [],
+      "noiDung": "F4 QA (mọi BR- có test + negative control đỏ→xanh) → F5 REV (`VERDICT: PASS`, P1 = 0)",
+      "vai": "qa · rev",
+      "dependsOn": [
+        "W53-3"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp53-doi-mat-khau",
+      "buoc": "F4–F5",
+      "evidence": null,
+      "ghiChu": "D-424",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W53-5",
+      "dot": "WP-53",
+      "loai": "dong-wp",
+      "ma": [],
+      "noiDung": "F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu` ⇒ đẩy fast-forward vào `tich-hop/gd3-2`; `07` §13",
+      "vai": "ops · ORCH",
+      "dependsOn": [
+        "W53-4"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp53-doi-mat-khau",
+      "buoc": "F6–G6",
+      "evidence": null,
+      "ghiChu": "D-424",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W19-0",
+      "dot": "WP-19",
+      "loai": "doc-gate",
+      "ma": [
+        "ADDR-003"
+      ],
+      "noiDung": "Cổng tài liệu `07` WP-19 (`D-107` ②): BA sửa P2 #1 (`NeedsReview`/`MappingSuperseded` chép `InputSnapshot` + `From*Code` từ dòng ledger gốc, thêm vế TC-38) + #2 (TC-36) → DOCREV `DOC-OK` → decider tạm duyệt (M2, dòng `D-xx` + biên bản tạm duyệt); PII `freeText` (R3-5) **ngoài** WP",
+      "vai": "ba · docrev · decider",
+      "dependsOn": [
+        "W53-5"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp19-chuan-hoa-dia-chi",
+      "buoc": "D-107 ②: P2 #1, #2",
+      "evidence": null,
+      "ghiChu": "D-424",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W19-1",
+      "dot": "WP-19",
+      "loai": "code",
+      "ma": [
+        "ADDR-003"
+      ],
+      "noiDung": "F0–F2b: đọc SRS theo mục, ARCH khi chạm ≥ 2 module / schema / contract; G1/G2 theo M2 (trừ PII `freeText`; `ADDR-003` Q2/D-93 nguồn file ĐVHC production chờ người)",
+      "vai": "ORCH · arch · docrev · decider",
+      "dependsOn": [
+        "W19-0"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp19-chuan-hoa-dia-chi",
+      "buoc": "F0–F2b",
+      "evidence": null,
+      "ghiChu": "D-424",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W19-2",
+      "dot": "WP-19",
+      "loai": "code",
+      "ma": [
+        "ADDR-003"
+      ],
+      "noiDung": "F3 BE: domain + app service + endpoint + migration (expand-only, pg_dump trước khi áp) + test đơn vị",
+      "vai": "be",
+      "dependsOn": [
+        "W19-1"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp19-chuan-hoa-dia-chi",
+      "buoc": "F3 BE",
+      "evidence": null,
+      "ghiChu": "D-424",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W19-3",
+      "dot": "WP-19",
+      "loai": "code",
+      "ma": [
+        "ADDR-003"
+      ],
+      "noiDung": "F3 FE: màn Web Admin theo SRS (contract-first `schema.d.ts`); WP không có FE ⇒ done kèm lý do",
+      "vai": "fe",
+      "dependsOn": [
+        "W19-2"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp19-chuan-hoa-dia-chi",
+      "buoc": "F3 FE",
+      "evidence": null,
+      "ghiChu": "D-424",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W19-4",
+      "dot": "WP-19",
+      "loai": "code",
+      "ma": [
+        "ADDR-003"
+      ],
+      "noiDung": "F4 QA (mọi BR- có test + negative control đỏ→xanh) → F5 REV (`VERDICT: PASS`, P1 = 0)",
+      "vai": "qa · rev",
+      "dependsOn": [
+        "W19-3"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp19-chuan-hoa-dia-chi",
+      "buoc": "F4–F5",
+      "evidence": null,
+      "ghiChu": "D-424",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W19-5",
+      "dot": "WP-19",
+      "loai": "dong-wp",
+      "ma": [
+        "ADDR-003"
+      ],
+      "noiDung": "F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu` ⇒ đẩy fast-forward vào `tich-hop/gd3-2`; `07` §13",
+      "vai": "ops · ORCH",
+      "dependsOn": [
+        "W19-4"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp19-chuan-hoa-dia-chi",
+      "buoc": "F6–G6",
+      "evidence": null,
+      "ghiChu": "D-424",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W31-0n",
+      "dot": "WP-31",
+      "loai": "nguoi",
+      "ma": [
+        "LOY-001"
+      ],
+      "noiDung": "**Người duyệt P13** (hồ sơ uỷ quyền): giá trị mẫu thận trọng — đổi trả 7 ngày; một tỉ lệ điểm chung; không hiện nợ điểm cho khách; điểm không hết hạn; cấu hình theo tenant; `reviewBefore = release` (`LOY-001-Q3/Q4/Q5`)",
+      "vai": "người",
+      "dependsOn": [],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp31-diem-thuong",
+      "buoc": "P13 người",
+      "evidence": null,
+      "ghiChu": "D-424",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W31-0",
+      "dot": "WP-31",
+      "loai": "doc-gate",
+      "ma": [
+        "LOY-001"
+      ],
+      "noiDung": "Cổng tài liệu `07` WP-31: BA sửa P1 chéo POS + 2 P2 của DOCREV vòng 3 (`doc-gate-2026-11-24.md`) + P2 §11 (unique `(TenantId, RetailBillId)`/`(TenantId, OrderId)`, `NULLS NOT DISTINCT`) → DOCREV `DOC-OK` → decider tạm duyệt (M2) **trước** `migrations add` bảng `Loy*`",
+      "vai": "ba · docrev · decider",
+      "dependsOn": [
+        "W19-5",
+        "W31-0n"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp31-diem-thuong",
+      "buoc": "07 WP-31: P1 POS + P2 + §11",
+      "evidence": null,
+      "ghiChu": "D-424",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W31-1",
+      "dot": "WP-31",
+      "loai": "code",
+      "ma": [
+        "LOY-001"
+      ],
+      "noiDung": "F0–F2b: đọc SRS theo mục, ARCH khi chạm ≥ 2 module / schema / contract; G1/G2 theo M2 (P13 đã duyệt; ngưỡng P1 trống = luôn cần duyệt)",
+      "vai": "ORCH · arch · docrev · decider",
+      "dependsOn": [
+        "W31-0"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp31-diem-thuong",
+      "buoc": "F0–F2b",
+      "evidence": null,
+      "ghiChu": "D-424",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W31-2",
+      "dot": "WP-31",
+      "loai": "code",
+      "ma": [
+        "LOY-001"
+      ],
+      "noiDung": "F3 BE: domain + app service + endpoint + migration (expand-only, pg_dump trước khi áp) + test đơn vị",
+      "vai": "be",
+      "dependsOn": [
+        "W31-1"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp31-diem-thuong",
+      "buoc": "F3 BE",
+      "evidence": null,
+      "ghiChu": "D-424",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W31-3",
+      "dot": "WP-31",
+      "loai": "code",
+      "ma": [
+        "LOY-001"
+      ],
+      "noiDung": "F3 FE: màn Web Admin theo SRS (contract-first `schema.d.ts`); WP không có FE ⇒ done kèm lý do",
+      "vai": "fe",
+      "dependsOn": [
+        "W31-2"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp31-diem-thuong",
+      "buoc": "F3 FE",
+      "evidence": null,
+      "ghiChu": "D-424",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W31-4",
+      "dot": "WP-31",
+      "loai": "code",
+      "ma": [
+        "LOY-001"
+      ],
+      "noiDung": "F4 QA (mọi BR- có test + negative control đỏ→xanh) → F5 REV (`VERDICT: PASS`, P1 = 0)",
+      "vai": "qa · rev",
+      "dependsOn": [
+        "W31-3"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp31-diem-thuong",
+      "buoc": "F4–F5",
+      "evidence": null,
+      "ghiChu": "D-424",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W31-5",
+      "dot": "WP-31",
+      "loai": "dong-wp",
+      "ma": [
+        "LOY-001"
+      ],
+      "noiDung": "F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu` ⇒ đẩy fast-forward vào `tich-hop/gd3-2`; `07` §13",
+      "vai": "ops · ORCH",
+      "dependsOn": [
+        "W31-4"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp31-diem-thuong",
+      "buoc": "F6–G6",
+      "evidence": null,
+      "ghiChu": "D-424",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W20-0",
+      "dot": "WP-20",
+      "loai": "doc-gate",
+      "ma": [
+        "SHP-001"
+      ],
+      "noiDung": "Cổng tài liệu `D-141` dòng `SHP-001`: BA sửa P2 #45 (khoá cache có phân cách) + #47 (một `IShipmentAppService`) + áp `D-129`/`D-130`/`D-131` vào §6.1/§7.3/§3.2/§4.1/§4.2/§12/§14, cùng nhánh sửa `SHP-004` P2 #1 → DOCREV kiểm nhanh `DOC-OK`",
+      "vai": "ba · docrev · decider",
+      "dependsOn": [
+        "W31-5"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp20-ghn",
+      "buoc": "D-141: P2 #45, #47 + D-129..131",
+      "evidence": null,
+      "ghiChu": "D-424",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W20-0n",
+      "dot": "WP-20",
+      "loai": "nguoi",
+      "ma": [
+        "SHP-001"
+      ],
+      "noiDung": "**Người** (R3-2): cấp tài khoản sandbox GHN + SĐT nhận OTP dưới dạng secret **ngoài repo**, hoặc ghi \"chưa có sandbox ⇒ code với `fake`/hợp đồng, phần gọi sandbox để sau\"; API production **cấm** (M5)",
+      "vai": "người",
+      "dependsOn": [],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp20-ghn",
+      "buoc": "R3-2 người",
+      "evidence": null,
+      "ghiChu": "D-424",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W20-1",
+      "dot": "WP-20",
+      "loai": "code",
+      "ma": [
+        "SHP-001"
+      ],
+      "noiDung": "F0–F2b: đọc SRS theo mục, ARCH khi chạm ≥ 2 module / schema / contract; G1/G2 theo M2 (module `ShippingHub` mới; production cấm; không có sandbox ⇒ chỉ `fake`)",
+      "vai": "ORCH · arch · docrev · decider",
+      "dependsOn": [
+        "W20-0",
+        "W20-0n"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp20-ghn",
+      "buoc": "F0–F2b",
+      "evidence": null,
+      "ghiChu": "D-424",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W20-2",
+      "dot": "WP-20",
+      "loai": "code",
+      "ma": [
+        "SHP-001"
+      ],
+      "noiDung": "F3 BE: domain + app service + endpoint + migration (expand-only, pg_dump trước khi áp) + test đơn vị",
+      "vai": "be",
+      "dependsOn": [
+        "W20-1"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp20-ghn",
+      "buoc": "F3 BE",
+      "evidence": null,
+      "ghiChu": "D-424",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W20-3",
+      "dot": "WP-20",
+      "loai": "code",
+      "ma": [
+        "SHP-001"
+      ],
+      "noiDung": "F3 FE: màn Web Admin theo SRS (contract-first `schema.d.ts`); WP không có FE ⇒ done kèm lý do",
+      "vai": "fe",
+      "dependsOn": [
+        "W20-2"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp20-ghn",
+      "buoc": "F3 FE",
+      "evidence": null,
+      "ghiChu": "D-424",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W20-4",
+      "dot": "WP-20",
+      "loai": "code",
+      "ma": [
+        "SHP-001"
+      ],
+      "noiDung": "F4 QA (mọi BR- có test + negative control đỏ→xanh) → F5 REV (`VERDICT: PASS`, P1 = 0)",
+      "vai": "qa · rev",
+      "dependsOn": [
+        "W20-3"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp20-ghn",
+      "buoc": "F4–F5",
+      "evidence": null,
+      "ghiChu": "D-424",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W20-5",
+      "dot": "WP-20",
+      "loai": "dong-wp",
+      "ma": [
+        "SHP-001"
+      ],
+      "noiDung": "F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu` ⇒ đẩy fast-forward vào `tich-hop/gd3-2`; `07` §13",
+      "vai": "ops · ORCH",
+      "dependsOn": [
+        "W20-4"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp20-ghn",
+      "buoc": "F6–G6",
+      "evidence": null,
+      "ghiChu": "D-424",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W21-0",
+      "dot": "WP-21",
+      "loai": "doc-gate",
+      "ma": [
+        "SHP-002"
+      ],
+      "noiDung": "Cổng tài liệu `D-141` dòng `SHP-002`: BA sửa P2 #1 (backfill `StatusSource = Pull` trái CHECK BR-004) + #2 (`23505` ⇒ không dùng lại UoW đã abort `25P02`) → DOCREV kiểm nhanh `DOC-OK`",
+      "vai": "ba · docrev · decider",
+      "dependsOn": [
+        "W20-5"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp21-webhook-van-don",
+      "buoc": "D-141: P2 #1, #2",
+      "evidence": null,
+      "ghiChu": "D-424",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W21-1",
+      "dot": "WP-21",
+      "loai": "code",
+      "ma": [
+        "SHP-002"
+      ],
+      "noiDung": "F0–F2b: đọc SRS theo mục, ARCH khi chạm ≥ 2 module / schema / contract; G1/G2 theo M2 (**không** mở controller `[AllowAnonymous]` tới khi người duyệt P10; P4 chặn release)",
+      "vai": "ORCH · arch · docrev · decider",
+      "dependsOn": [
+        "W21-0"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp21-webhook-van-don",
+      "buoc": "F0–F2b",
+      "evidence": null,
+      "ghiChu": "D-424",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W21-2",
+      "dot": "WP-21",
+      "loai": "code",
+      "ma": [
+        "SHP-002"
+      ],
+      "noiDung": "F3 BE: domain + app service + endpoint + migration (expand-only, pg_dump trước khi áp) + test đơn vị",
+      "vai": "be",
+      "dependsOn": [
+        "W21-1"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp21-webhook-van-don",
+      "buoc": "F3 BE",
+      "evidence": null,
+      "ghiChu": "D-424",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W21-3",
+      "dot": "WP-21",
+      "loai": "code",
+      "ma": [
+        "SHP-002"
+      ],
+      "noiDung": "F3 FE: màn Web Admin theo SRS (contract-first `schema.d.ts`); WP không có FE ⇒ done kèm lý do",
+      "vai": "fe",
+      "dependsOn": [
+        "W21-2"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp21-webhook-van-don",
+      "buoc": "F3 FE",
+      "evidence": null,
+      "ghiChu": "D-424",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W21-4",
+      "dot": "WP-21",
+      "loai": "code",
+      "ma": [
+        "SHP-002"
+      ],
+      "noiDung": "F4 QA (mọi BR- có test + negative control đỏ→xanh) → F5 REV (`VERDICT: PASS`, P1 = 0)",
+      "vai": "qa · rev",
+      "dependsOn": [
+        "W21-3"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp21-webhook-van-don",
+      "buoc": "F4–F5",
+      "evidence": null,
+      "ghiChu": "D-424",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W21-5",
+      "dot": "WP-21",
+      "loai": "dong-wp",
+      "ma": [
+        "SHP-002"
+      ],
+      "noiDung": "F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu` ⇒ đẩy fast-forward vào `tich-hop/gd3-2`; `07` §13",
+      "vai": "ops · ORCH",
+      "dependsOn": [
+        "W21-4"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp21-webhook-van-don",
+      "buoc": "F6–G6",
+      "evidence": null,
+      "ghiChu": "D-424",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "G2-n",
+      "dot": "WP-21",
+      "loai": "nguoi",
+      "ma": [],
+      "noiDung": "**Người**: duyệt P10 (rate limit + endpoint webhook ẩn danh `SHP-002`) hoặc để sang `gd3-3`; ký biên bản tạm duyệt → biên bản duyệt cho mã đã code; merge `main` theo khuôn `D-407`/`D-422` (một PR `tich-hop/gd3-2` → `main`, không admin); ký biên bản đóng chuỗi `gd3-2`",
+      "vai": "người",
+      "dependsOn": [
+        "W21-5"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "tich-hop/gd3-2",
+      "buoc": "Đóng chuỗi",
+      "evidence": null,
+      "ghiChu": "D-424",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    }
+  ]
+}
