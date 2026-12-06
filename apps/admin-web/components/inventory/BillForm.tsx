@@ -17,6 +17,7 @@ import { QuantityInput } from "@ecommerce/ui/patterns/QuantityInput";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ecommerce/ui/primitives/Select";
 import { docLoiApi } from "@/lib/api-error";
 import { amount, int, qty, vnDateToUtcIso } from "@/lib/format";
+import { dieuHuongSauKhiTao } from "@/lib/navigation";
 import {
   BILL_KINDS,
   DIRECTION_LABEL,
@@ -257,7 +258,7 @@ export function BillForm({
       const id =
         ketQua && typeof ketQua === "object" && "id" in ketQua ? String((ketQua as { id?: string }).id ?? "") : "";
 
-      router.push(`/${business}/inventory/bill/${id}`);
+      dieuHuongSauKhiTao(router, `/${business}/inventory/bill/${id}`);
     } catch {
       setLoi({ text: t("validation.proxyError"), code: null });
     } finally {

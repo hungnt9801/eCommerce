@@ -13,6 +13,7 @@ import { MoneyInput } from "@ecommerce/ui/patterns/MoneyInput";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ecommerce/ui/primitives/Select";
 
 import { docLoiApi } from "@/lib/api-error";
+import { dieuHuongSauKhiTao } from "@/lib/navigation";
 import { type CreatePromotionDto, moTaLoiPromotion } from "@/lib/promotion";
 
 /**
@@ -97,7 +98,7 @@ export function PromotionForm({ business }: { business: string }) {
         return;
       }
 
-      router.push(`/${business}/promotion/${created.id}`);
+      dieuHuongSauKhiTao(router, `/${business}/promotion/${created.id}`);
     } catch {
       setLoi(t("network"));
     } finally {

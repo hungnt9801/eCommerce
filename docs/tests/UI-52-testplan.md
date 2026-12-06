@@ -238,6 +238,8 @@ node tools/check-mermaid.mjs .               # Tổng: 214 khối mermaid · l�
 | 2026-12-06 | NC-UI52-B7-3 | tools/probe-cong-tai-lieu.ps1:579 | empty-signer guard disabled => CA26 must red | pwsh -NoProfile -File tools/probe-cong-tai-lieu.ps1 -TuKiem | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-06 | NC-UI52-B7-4 | tools/probe-cong-tai-lieu.ps1:633 | case-insensitive branch => CA19 Tich-Hop must red | pwsh -NoProfile -File tools/probe-cong-tai-lieu.ps1 -TuKiem | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-06 | NC-UI52-B7-5 | tools/probe-cong-tai-lieu.ps1:671 | malformed dot silently ignored => CA23 must red | pwsh -NoProfile -File tools/probe-cong-tai-lieu.ps1 -TuKiem | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-06 | NC-UI52-B8-1 | apps/admin-web/lib/navigation.ts:57 | bo dieu kien pathname, luon hard-nav (`if (true)`) => ca "pathname da doi => KHONG goi assign" phai do | cd apps/admin-web && pnpm vitest run test/navigation.test.ts | exit: cho ORCH chay sau commit (du kien 1 -> khoi phuc -> 0) |
+| 2026-12-06 | NC-UI52-B8-2 | apps/admin-web/e2e/support/api.ts:125 | bo kiem ma 0003, nuot moi 403 (`return status === 403`) => ca "403 ma KHAC => false" phai do | cd apps/admin-web && pnpm vitest run test/tao-kho-idempotent.test.ts | exit: cho ORCH chay sau commit (du kien 1 -> khoi phuc -> 0) |
 
 - **Công cụ:** `tools/agents/negative-control.ps1` (ORCH chạy) trên tệp **đã commit**; lệnh test hẹp chạy ca `#3 dashboard`
   trong container `u52-sinh-anh` (copy `playwright.visual.config.ts` đã đột biến vào `/work`), runner
@@ -276,6 +278,10 @@ node tools/check-mermaid.mjs .               # Tổng: 214 khối mermaid · l�
   `kiem-hieu-nang-datatable.ps1`) là **negative control** cho chính cổng `BR-08` perf: max 26,0 ms ⇒ **exit 1** (P2),
   median 16,8 ms ⇒ **exit 1** (P3), `tatCaDat=false` ⇒ **exit 1** (P5); median/max đạt ⇒ **exit 0** (P1/P4/P6); thiếu tệp
   ⇒ **exit 2** (P7). Lệnh thật: `pwsh -NoProfile -File tools/test-cong-kiem.ps1 -ChiKiemMoc` → P1–P7 PASS 7/7; chi tiết §7.2.
+- **`NC-UI52-B8-1` / `NC-UI52-B8-2` (N199, hàng `U52-b8`) — nhóm luật MỚI: idempotency harness + lưới điều hướng:** từ `U52-b8`,
+  WP-52 **có** thêm một nhóm **idempotency** ở tầng harness (`taoKho` nhận đúng `403 + Inventory:0003` là "đã tạo") và một
+  nhóm **điều hướng an toàn** (`dieuHuongSauKhiTao` không `assign` khi pathname đã đổi). Hai dòng bằng chứng tương ứng ở
+  bảng trên; kế hoạch đột biến + lệnh ở **§9.4**; **ORCH chạy sau commit** (tool từ chối tệp chưa commit) rồi điền exit thật.
 
 ## 5. Quyết định áp (đã ghim — testplan chỉ chứng minh, không mở lại)
 
@@ -637,6 +643,88 @@ pnpm --filter @ecommerce/admin-web lint                 # 0 error · 1 warning C
   biết, **không do N193**).
 - **Không nới ngưỡng:** 16,7 / 25 ms (perf) và 100 ms (Nfr001) là hợp đồng; P8 chỉ chứng minh tham số hoạt động,
   mặc định vẫn 25 ms. Không dựng ca giả để đủ số.
+
+## 9. Hàng `U52-b8` (N199, 06/12/2026) — `D-423`: lưới hard-nav + `taoKho` idempotent
+
+> **Phạm vi vai `qa`:** sửa **harness E2E** (`apps/admin-web/e2e/support/api.ts`), thêm **unit test** trong
+> `apps/admin-web/test/**`, và tệp này. **Không** sửa `apps/admin-web/lib/navigation.ts` (việc `fe`), 3 component
+> `BillForm`/`PromotionForm`/`TemplateForm`, `playwright.config.ts`, `.github/**`, backend, `package.json`/`pnpm-lock.yaml`.
+> **BR riêng:** §1.4 của `docs/ui/11-ci-linux.md` **không** có BR cho flake E2E; mục này là **hồi quy cho `D-423`**,
+> phục vụ **BR-05** (không bỏ ca/không nới ngưỡng) và `D-423` ⑥(4)(5) — không tự sinh BR mới.
+
+### 9.1 Nguyên nhân thật (đo được — `D-423` ①(1)(3))
+
+- **Tầng sản phẩm:** trace `03-nhap-kho` attempt 1 — `POST /api/proxy/v1/stock/bills` → **201** (body có `id`); client
+  gọi `router.push('/<business>/inventory/bill/<id>')`; request RSC trả **200** (chunk `[id]/page-*.js` cũng **200**)
+  nhưng **URL không đổi trong 15 s** — trang vẫn ở `/…/bill/new`.
+- **Gốc framework:** bundle Next `15.5.28` nhúng React `19.2.0-canary-0bdb9206-20250818`; app có **14** `loading.tsx`
+  (boundary `<Suspense>`) ⇒ khớp điều kiện lỗi reconciler "transition suspend trên Flight/RSC wakeable resolve đồng bộ
+  ⇒ mất ping, payload về mà không commit" (`facebook/react#35821`, sửa ở `#36134`; Next 15.5.x **chưa** có bản sửa).
+- **Triệu chứng retry (thứ phát):** lượt retry tạo lại kho cùng `code` (seed `E2E-${runId}-Q`) ⇒ ABP trả **403**
+  `eCommerce:Inventory:0003`; harness cũ **ném** ⇒ báo sai "403" thay vì "đã tồn tại".
+- **Nguồn:** `D-423` ①(1)(3)(4); CI run **`47594970393`** + **`47546869970` attempt 1**; trace `03-nhap-kho`;
+  `apps/admin-web/e2e/tests/03-nhap-kho.spec.ts:63-71`; `apps/admin-web/e2e/support/api.ts:91-94` (trước sửa);
+  `modules/Inventory/eCommerce.Inventory.Application/WarehouseAppService.cs:40` (`GetListAsync`), `:52` (`CreateAsync`);
+  `src/eCommerce.Domain.Shared/InventoryErrorCodes.cs:44` (`MaKhoDaTonTai`).
+
+### 9.2 Thay đổi của `qa` (không đụng mã sản phẩm)
+
+| Tệp | Thay đổi |
+|---|---|
+| `apps/admin-web/e2e/support/api.ts` | Tách `goiKemLoi()` (không ném) khỏi `goi()` (giữ nguyên hành vi cho lời gọi khác); thêm hàm thuần `maLoiAbp` · `laLoiMaKhoDaTonTai` · `timKhoTheoMa`; `taoKho` **chỉ** coi `403 + eCommerce:Inventory:0003` là "đã tạo" rồi `GET /api/app/warehouse` tìm `code` **khớp chính xác**. 403 khác / lỗi khác / không thấy kho ⇒ **NÉM lại lỗi gốc**. Chữ ký `taoKho(code, name): Promise<KhoDto>` giữ nguyên ⇒ `03-nhap-kho.spec.ts` không phải sửa. |
+| `apps/admin-web/test/navigation.test.ts` | 4 ca Vitest cho `dieuHuongSauKhiTao` (hàm của `fe`): SSR không `assign`; pathname nguồn ⇒ `assign` **đúng một lần** sau 3000 ms; pathname đã đổi ⇒ **không** `assign`; `timeoutMs` 500 nổ ở 500 chứ không ở 499. |
+| `apps/admin-web/test/tao-kho-idempotent.test.ts` | 9 ca Vitest cho logic nhận diện: đúng 403 + mã 0003; 403 mã khác; mã gần giống (không `includes`); status 401/400/500; body không phải JSON; `timKhoTheoMa` khớp chính xác/không có. |
+
+### 9.3 Số ca + lệnh chạy thật (QA chạy trên máy)
+
+| Tầng | Trước | Sau | Lệnh / kết quả THẬT |
+|---|---:|---:|---|
+| Vitest `apps/admin-web` | 162 ca / 10 tệp | **175 ca / 12 tệp** | `cd apps/admin-web && pnpm test` → **12 files / 175 tests passed · exit 0** |
+| Typecheck | exit 0 | exit 0 | `cd apps/admin-web && pnpm typecheck` → **exit 0** |
+| E2E Playwright | 8 luồng | 8 luồng (không đổi) | **ORCH chạy** trong container Linux, 2 lượt 8/8 (`D-423` ⑥(1)); QA không chạy Playwright nặng |
+
+- **Tăng ca, không giảm:** 162 → **175** (+13 = 4 navigation + 9 `taoKho`); 10 → **12** tệp.
+- **Chi tiết từng tệp (QA chạy thật):** `pnpm vitest run test/navigation.test.ts` → **4 passed · exit 0**;
+  `pnpm vitest run test/tao-kho-idempotent.test.ts` → **9 passed · exit 0**.
+- **Không nới ngưỡng / không bỏ ca:** không sửa `playwright.config.ts` (`timeout` 60 000, `expect.timeout` 15 000,
+  `retries` 1), không `test.skip`/`fixme`, không `--update`, không đổi `schema.d.ts`/`package.json`/`pnpm-lock.yaml`.
+- 📌 Các ca Vitest **chạy ngay trên máy QA** (lệnh ở trên); E2E/CI là việc ORCH/ops — **không** nhận đã chạy.
+
+### 9.4 Negative control — kế hoạch đột biến (ORCH chạy sau commit)
+
+Hai đột biến **thật** dưới đây chứng minh test không rỗng. `tools/agents/negative-control.ps1` **từ chối tệp chưa
+commit** (exit 3) ⇒ QA ghi **kế hoạch + lệnh**; ORCH chạy và điền exit thật vào cột cuối bảng `## Negative control`.
+
+| Mã | Tệp:dòng | Đột biến | Ca phải ĐỎ | Lệnh test |
+|---|---|---|---|---|
+| `NC-UI52-B8-1` | `apps/admin-web/lib/navigation.ts:57` | `if (window.location.pathname === pathnameNguon)` → `if (true)` (luôn hard-nav, bỏ điều kiện pathname) | `navigation.test.ts` → "pathname ĐÃ ĐỔI … KHÔNG gọi `assign`" | `pnpm vitest run test/navigation.test.ts` |
+| `NC-UI52-B8-2` | `apps/admin-web/e2e/support/api.ts:125` | `return status === 403 && maLoiAbp(raw) === MA_KHO_DA_TON_TAI;` → `return status === 403;` (nuốt mọi 403) | `tao-kho-idempotent.test.ts` → "403 mã KHÁC ⇒ false" | `pnpm vitest run test/tao-kho-idempotent.test.ts` |
+
+Lệnh đầy đủ ORCH chạy:
+
+```powershell
+pwsh -File tools/agents/negative-control.ps1 -File apps/admin-web/lib/navigation.ts `
+  -Find 'if (window.location.pathname === pathnameNguon) {' -Replace 'if (true) {' `
+  -TestCommand 'pnpm --filter @ecommerce/admin-web exec vitest run test/navigation.test.ts' `
+  -Testplan docs/tests/UI-52-testplan.md -Id NC-UI52-B8-1
+
+pwsh -File tools/agents/negative-control.ps1 -File apps/admin-web/e2e/support/api.ts `
+  -Find 'return status === 403 && maLoiAbp(raw) === MA_KHO_DA_TON_TAI;' -Replace 'return status === 403;' `
+  -TestCommand 'pnpm --filter @ecommerce/admin-web exec vitest run test/tao-kho-idempotent.test.ts' `
+  -Testplan docs/tests/UI-52-testplan.md -Id NC-UI52-B8-2
+```
+
+- **Vì sao ca đỏ được:** (3) test đặt `location.pathname = HREF` trước `advanceTimersByTime(3000)`; đột biến `true`
+  ⇒ `assign` chạy ⇒ `expect(...).not.toHaveBeenCalled()` **đỏ**. (4) test khẳng định 403 + mã khác phải `false`; đột
+  biến bỏ kiểm code ⇒ `true` ⇒ **đỏ**.
+- **QA tự kiểm tay NC-UI52-B8-2 trên cây CHƯA commit (không thay bằng công cụ):** áp đột biến dòng `api.ts:125` ⇒
+  `pnpm vitest run test/tao-kho-idempotent.test.ts` = **3 failed / 9 · exit 1** (đỏ); khôi phục ⇒ **9 passed · exit 0**
+  (xanh), `grep` xác nhận dòng 125 về nguyên trạng (`return status === 403 && maLoiAbp(raw) === MA_KHO_DA_TON_TAI;`).
+  **Bằng chứng chính thức** vẫn là `negative-control.ps1` do ORCH chạy sau commit (`NC-UI52-B8-1` + `NC-UI52-B8-2`), điền exit thật.
+- **Khôi phục chứng minh:** sau mỗi lượt, `git diff -- apps/admin-web/lib/navigation.ts apps/admin-web/e2e/support/api.ts`
+  xác nhận **không còn** chuỗi đột biến; `git status` chỉ còn thay đổi thật của `U52-b8`.
+- **Nhãn:** dùng `NC-UI52-B8-1` / `NC-UI52-B8-2` theo khuôn `NC-UI52-B7-1…5` và để **không** trùng `NC-UI52-3` mà §7.2
+  đã dùng cho nhóm perf `P1–P7` (`D-414`); nội dung bằng chứng/exit dự kiến không đổi.
 
 ## Checker
 

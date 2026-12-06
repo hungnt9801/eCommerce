@@ -11,6 +11,7 @@ import { Input } from "@ecommerce/ui/primitives/Input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ecommerce/ui/primitives/Select";
 
 import { docLoiApi } from "@/lib/api-error";
+import { dieuHuongSauKhiTao } from "@/lib/navigation";
 import {
   type CreateTemplateDto,
   type NotificationTemplateDto,
@@ -77,7 +78,7 @@ export function TemplateForm({ business }: { business: string }) {
         return;
       }
 
-      router.push(`/${business}/notifications/templates/${created.id}`);
+      dieuHuongSauKhiTao(router, `/${business}/notifications/templates/${created.id}`);
     } catch {
       setLoi(t("create.network"));
     } finally {
