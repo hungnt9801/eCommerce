@@ -64,7 +64,7 @@
 
     ══════════════════════════════════════════════════════════════════════════════════════════════════
     🔑 **`-TuKiem` (`D-211` ①, `D-217` ④, `D-422` ②):** dung fixture trong thu muc tam (`Lay-DuongDanTam`,
-    khuon `XC-007`), >= 46 ca (ma `Chưa` + WP dang code ⇒ `1` · tam duyet ⇒ `0` o Code / `1` o MergeMain · WP-15
+    khuon `XC-007`), >= 49 ca (ma `Chưa` + WP dang code ⇒ `1` · tam duyet ⇒ `0` o Code / `1` o MergeMain · WP-15
     khong ma ⇒ `0` o CA HAI · khong suy duoc WP + co tep ma nguon ⇒ `1` · khong suy duoc WP + chi tai lieu
     ⇒ `0` · co bien ban nguoi ky (`Đã duyệt` + `Nguoi ky`) ⇒ MergeMain `0` · ma 4 chu cai (`ADDR-002`)
     tam duyet ⇒ Code `0` · bien ban KHONG co ma do ⇒ Code `1` · **GD1 co ma ⇒ `0` o Code VA MergeMain ·
@@ -74,7 +74,8 @@
     toan xanh ⇒ `0` · 1 WP do ⇒ `1` · danh sach rong ⇒ `1` · `Test-LaPrGop` (base main/head tich-hop, bo
     `refs/heads/`, phan biet hoa-thuong, thuần local theo ten nhanh, fallback ten nhanh) · `Giai-CheDo` PrGop ngoai ngu canh ⇒ `1`, Auto trong ngu canh ⇒
     `PrGop`, Auto ngoai ⇒ `Code` · state hong ⇒ danh sach rong · `dot` meo (`wp-52`) ⇒ `Loi` + DO, `dot`
-    chuan (`WP-52`) van nhan**). Moi ca
+    chuan (`WP-52`) van nhan · **co dong bien ban nhung `Chưa` / thieu `Người ký` / ket luan sai ⇒ MergeMain
+    `1` (CA25–CA27)**). Moi ca
     in `DAT/DO` + ma thoat ky vong. Cuoi `-TuKiem`: moi ca DAT ⇒ `exit 0`, nguoc lai `exit 1`.
 
     📌 **WP-15 XANH o CA HAI che do** vi hang WP-15 co tap ma rong + cau `Không có tài liệu feature`
@@ -772,7 +773,7 @@ function Kiem-CongPrGop {
 }
 
 # ══════════════════════════════════════════════════════════════════════════════════════════════════
-# TU KIEM (`-TuKiem`) — fixture trong thu muc tam, >= 46 ca
+# TU KIEM (`-TuKiem`) — fixture trong thu muc tam, >= 49 ca
 # ══════════════════════════════════════════════════════════════════════════════════════════════════
 
 function Ghi-Fixture07 {
@@ -893,7 +894,7 @@ function Ghi-FixtureTamDuyet {
 }
 
 function Ghi-FixtureNguoiKy {
-    param([string]$GocTam, [string[]]$Ma = @('PRC-002'))
+    param([string]$GocTam, [string[]]$Ma = @('PRC-002'), [string]$KetLuan = 'Đã duyệt', [string]$NguoiKy = 'Nguyễn Văn A')
 
     $thuMuc = Join-Path $GocTam 'docs'
     New-Item -ItemType Directory -Force -Path $thuMuc | Out-Null
@@ -902,7 +903,7 @@ function Ghi-FixtureNguoiKy {
     $i = 1
 
     foreach ($m in $Ma) {
-        $hang += ("| {0} | {1} | fixture | Đã duyệt | Nguyễn Văn A |" -f $i, $m)
+        $hang += ("| {0} | {1} | fixture | {2} | {3} |" -f $i, $m, $KetLuan, $NguoiKy)
         $i++
     }
 
@@ -1109,6 +1110,18 @@ function Invoke-TuKiem {
         $dsChuan = Lay-DanhSachWpXong -GocRepo $gocTam
         Ca 'CA24 dot WP-52 hop le ⇒ nhan (So=1)' 1 $dsChuan.So
         Ca 'CA24 dot WP-52 hop le ⇒ DanhSach = 52' 1 $(if (($dsChuan.DanhSach -join ',') -eq '52') { 1 } else { 0 })
+
+        # Ca 25/26/27 — CO tep + CO dong cho ma nhung CHUA dat dieu kien ky ⇒ MergeMain DO (1).
+        # Chong lo hong "chi co ca khong tep / khong dong": dong co nhung `Chưa` hoac thieu `Người ký`
+        # van phai do (DoD "chua ky ⇒ do"; negative control `$_.KetLuan -eq` -> `$true -or ...` phai lam do).
+        Ghi-FixtureNguoiKy -GocTam $gocTam -Ma @('PRC-002') -KetLuan 'Chưa' -NguoiKy ''
+        Ca 'CA25 dong PRC-002 Chua + thieu nguoi ky ⇒ MergeMain DO' 1 ((Kiem-Cong -GocRepo $gocTam -CheDoCong 'MergeMain' -WpSo 16).Ma)
+
+        Ghi-FixtureNguoiKy -GocTam $gocTam -Ma @('PRC-002') -KetLuan 'Đã duyệt' -NguoiKy ''
+        Ca 'CA26 dong PRC-002 Da duyet + thieu nguoi ky ⇒ MergeMain DO' 1 ((Kiem-Cong -GocRepo $gocTam -CheDoCong 'MergeMain' -WpSo 16).Ma)
+
+        Ghi-FixtureNguoiKy -GocTam $gocTam -Ma @('PRC-002') -KetLuan 'Chưa' -NguoiKy 'Nguyễn Văn A'
+        Ca 'CA27 dong PRC-002 Chua + co nguoi ky ⇒ MergeMain DO' 1 ((Kiem-Cong -GocRepo $gocTam -CheDoCong 'MergeMain' -WpSo 16).Ma)
     }
     finally {
         if (Test-Path $gocTam) { Remove-Item -Recurse -Force $gocTam -ErrorAction SilentlyContinue }
@@ -1116,7 +1129,7 @@ function Invoke-TuKiem {
 
     Write-Host ("════ TU KIEM: {0}/{1} ca DAT ════" -f $script:soCaTuKiemDat, $script:soCaTuKiem)
 
-    if ($script:soCaTuKiem -ge 46 -and $script:soCaTuKiemDat -eq $script:soCaTuKiem) { return 0 }
+    if ($script:soCaTuKiem -ge 49 -and $script:soCaTuKiemDat -eq $script:soCaTuKiem) { return 0 }
 
     return 1
 }
