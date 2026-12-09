@@ -4,7 +4,7 @@
 
 .DESCRIPTION
     Moi vong: `phien.ps1 next` chon hang -> chay MOT phien Claude Code khong tuong tac:
-        claude -p "/chay-phien" --model sonnet --permission-mode auto --permission-prompts none --output-format json
+        claude -p "/chay-phien" --model claude-sonnet-5-5 --permission-mode auto --permission-prompts none --output-format json
     (moi phien mot ngu canh sach; skill /chay-phien tu mo phien, lam hang, dong phien, cap nhat bang, commit + push nhanh WP).
     Xong phien -> vong ke. Thiet ke: docs/agents/de-xuat-uy-quyen-va-chay-tu-dong.md §7 (phuong an B).
 
@@ -35,7 +35,7 @@
 [CmdletBinding()]
 param(
     [int]$ToiDa = 30,
-    [string]$Model = 'sonnet',
+    [string]$Model = 'claude-sonnet-5-5',
     [double]$GioToiDaMotPhien = 6,
     [string]$Root,
     [int]$ChoKhongRoGiay = 1800,     # het han muc ma khong doc duoc gio hoi

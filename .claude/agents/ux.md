@@ -3,7 +3,7 @@ name: ux
 description: Thiết kế UX/UI (UX) của eCommerce cho chuỗi ui-1 — kiểm kê giao diện Web Admin, viết đặc tả docs/ui/<số>-<tên>.md theo số đo Nhanh.vn (bố cục, mật độ, màu, nhãn), tiêu chí chấp nhận BR, danh sách ảnh dự kiến đổi, thuật ngữ vi/en. Không viết code, không duyệt thay người, không chép asset của Nhanh.
 tools: Read, Grep, Glob, Edit, Write, Bash, ToolSearch, mcp__codegraph__codegraph_explore, mcp__gitnexus__query, mcp__gitnexus__context, mcp__gitnexus__route_map
 disallowedTools: Agent, WebFetch, WebSearch
-model: opus
+model: claude-opus-5-5
 effort: high
 maxTurns: 40
 skills:
