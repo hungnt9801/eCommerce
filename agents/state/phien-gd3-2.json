@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-424",
   "ghiChu": "Chuỗi gd3-2 (D-424): WP-53 → WP-19 → WP-31 → WP-20 → WP-21; mỗi WP một nhánh cắt từ đỉnh tich-hop/gd3-2; dong-wp FF vào tich-hop/gd3-2; đỏ cứng + SHP-004 sang gd3-3.",
-  "capNhat": "2026-12-06T17:30:00+07:00",
+  "capNhat": "2026-12-10T03:54:07+07:00",
   "rows": [
     {
       "id": "W53-0",
@@ -17,15 +17,18 @@
       "noiDung": "Cổng tài liệu `D-424` ②: BA tìm tài liệu đang sở hữu màn đăng nhập, bổ sung đặc tả (a) seed **Development** không bật `ShouldChangePasswordOnNextLogin` cho tài khoản dev, production giữ hành vi ABP; (b) màn đổi mật khẩu lần đầu dùng `changePasswordToken` (luồng, lỗi, chính sách mật khẩu, không lộ token ra log/URL) + TC → DOCREV `DOC-OK`",
       "vai": "ba · docrev",
       "dependsOn": [],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N200",
+        "N201"
+      ],
       "nhanh": "feat/gd3-wp53-doi-mat-khau",
       "buoc": "D-424 ②: đặc tả đăng nhập",
-      "evidence": null,
-      "ghiChu": "D-424",
-      "handover": null,
-      "batDau": null,
-      "xongLuc": null
+      "evidence": "DOCREV vong 2 DOC-OK (0 P1/0 P2/10 P3), check-agent-artifact docreview exit 0, check-feature-doc DAT 16/16 muc 32/32 BR, kiem-link PASS, mermaid 215/0, probe-cong-tai-lieu -CheDo Code -WP WP-53 XANH; D-426..D-432 TAM CHOT",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n201.md",
+      "batDau": "2026-12-10T03:23:30+07:00",
+      "xongLuc": "2026-12-10T03:54:07+07:00"
     },
     {
       "id": "W53-0n",
