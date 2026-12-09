@@ -1,0 +1,68 @@
+# Bảng phiên chạy — chuỗi WP code GĐ3 số 2 (`gd3-2`)
+
+> Đợt 1 của các WP còn lại theo [07 §WP-15+](../nhanh/07-ke-hoach-trien-khai.md) (`D-424`): WP-53 (đổi mật khẩu lần đầu) → WP-19 `ADDR-003` →
+> WP-31 `LOY-001` → WP-20 `SHP-001` → WP-21 `SHP-002`. Mã đỏ cứng (`SHP-003`, `REC-003`, `SAL-006`, `REP-002`, `REP-003`, `ACC-001`) và
+> `SHP-004` để chuỗi `gd3-3`. Khuôn chạy: [chay-tu-dong-code.md](chay-tu-dong-code.md) (`D-216`, nhánh xếp chồng).
+> Nguồn sự thật: `agents/state/phien-gd3-2.json`; bảng §3 **sinh bằng script** (`phien.ps1 -Chuoi gd3-2 sync`), không sửa tay.
+
+## 0. Chạy tự động
+
+```powershell
+pwsh -File tools/agents/chay-tu-dong.ps1 -Chuoi gd3-2 -ChiTiet
+```
+
+Dừng khi: hết việc · tới hàng 👤 chưa xong · CI trên `tich-hop/gd3-2` đỏ · 2 phiên liền không tiến triển · tệp phanh `artifacts/agents/tu-dong/DUNG`.
+
+## 1. Việc của chủ dự án
+
+1. Tạo nhánh tích hợp từ `main`: `git fetch origin; git push origin origin/main:refs/heads/tich-hop/gd3-2`.
+2. Sau hàng `dong-wp` đầu tiên (`W53-5`): mở PR nháp `tich-hop/gd3-2` → `main` để CI chạy (cầu dao CI).
+3. Hàng 👤 làm trước được (bộ chạy không phải chờ): `W31-0n` (P13), `W20-0n` (sandbox GHN) — xong thì
+   `pwsh -File tools/agents/phien.ps1 -Chuoi gd3-2 done -Id <hàng> -Evidence "<quyết định>"`.
+4. Hàng `W53-0n`: đọc đặc tả đăng nhập BA vừa bổ sung, duyệt rồi `done` như trên.
+
+## 2. Luật của chuỗi
+
+Như chuỗi 1: tuần tự tuyệt đối, một chủ migration, `pg_dump` trước mọi lần áp, đỏ ⇒ không commit phần đỏ, cấm `--force`/`rebase`/`reset --hard`,
+không gọi API production (thanh toán, HĐĐT, SMS, hãng vận chuyển), không mở endpoint ẩn danh khi chưa có người duyệt P10.
+
+## 3. Bảng
+
+<!-- BANG-PHIEN:BAT-DAU -->
+| # | Đợt | Nội dung | Vai | Phụ thuộc | Prompt để dán | Phiên | Trạng thái | Bằng chứng / ghi chú |
+|---|---|---|---|---|---|---|---|---|
+| `W53-0` | WP-53 | Cổng tài liệu `D-424` ②: BA tìm tài liệu đang sở hữu màn đăng nhập, bổ sung đặc tả (a) seed **Development** không bật `ShouldChangePasswordOnNextLogin` cho tài khoản dev, production giữ hành vi ABP; (b) màn đổi mật khẩu lần đầu dùng `changePasswordToken` (luồng, lỗi, chính sách mật khẩu, không lộ token ra log/URL) + TC → DOCREV `DOC-OK` | ba · docrev | — | `/chay-phien-code chuoi=gd3-2 W53-0` | — | ⬜ Chưa bắt đầu | D-424 |
+| `W53-0n` | WP-53 | **Người duyệt** đặc tả đăng nhập của `W53-0` (xác thực thuộc danh sách đỏ — decider không tạm duyệt) | người | W53-0 | — (việc của người) | — | 👤 Chờ người | D-424 |
+| `W53-1` | WP-53 | F0–F2b: đọc SRS theo mục, ARCH khi chạm ≥ 2 module / schema / contract; G1/G2 theo M2 (seed chỉ Development; token không vào log/URL) | ORCH · arch · docrev · decider | W53-0n | `/chay-phien-code chuoi=gd3-2 W53-1` | — | ⬜ Chưa bắt đầu | D-424 |
+| `W53-2` | WP-53 | F3 BE: domain + app service + endpoint + migration (expand-only, pg_dump trước khi áp) + test đơn vị | be | W53-1 | `/chay-phien-code chuoi=gd3-2 W53-2` | — | ⬜ Chưa bắt đầu | D-424 |
+| `W53-3` | WP-53 | F3 FE: màn Web Admin theo SRS (contract-first `schema.d.ts`); WP không có FE ⇒ done kèm lý do | fe | W53-2 | `/chay-phien-code chuoi=gd3-2 W53-3` | — | ⬜ Chưa bắt đầu | D-424 |
+| `W53-4` | WP-53 | F4 QA (mọi BR- có test + negative control đỏ→xanh) → F5 REV (`VERDICT: PASS`, P1 = 0) | qa · rev | W53-3 | `/chay-phien-code chuoi=gd3-2 W53-4` | — | ⬜ Chưa bắt đầu | D-424 |
+| `W53-5` | WP-53 | F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu` ⇒ đẩy fast-forward vào `tich-hop/gd3-2`; `07` §13 | ops · ORCH | W53-4 | `/chay-phien-code chuoi=gd3-2 W53-5` | — | ⬜ Chưa bắt đầu | D-424 |
+| `W19-0` | WP-19 | Cổng tài liệu `07` WP-19 (`D-107` ②): BA sửa P2 #1 (`NeedsReview`/`MappingSuperseded` chép `InputSnapshot` + `From*Code` từ dòng ledger gốc, thêm vế TC-38) + #2 (TC-36) → DOCREV `DOC-OK` → decider tạm duyệt (M2, dòng `D-xx` + biên bản tạm duyệt); PII `freeText` (R3-5) **ngoài** WP | ba · docrev · decider | W53-5 | `/chay-phien-code chuoi=gd3-2 W19-0` | — | ⬜ Chưa bắt đầu | D-424 |
+| `W19-1` | WP-19 | F0–F2b: đọc SRS theo mục, ARCH khi chạm ≥ 2 module / schema / contract; G1/G2 theo M2 (trừ PII `freeText`; `ADDR-003` Q2/D-93 nguồn file ĐVHC production chờ người) | ORCH · arch · docrev · decider | W19-0 | `/chay-phien-code chuoi=gd3-2 W19-1` | — | ⬜ Chưa bắt đầu | D-424 |
+| `W19-2` | WP-19 | F3 BE: domain + app service + endpoint + migration (expand-only, pg_dump trước khi áp) + test đơn vị | be | W19-1 | `/chay-phien-code chuoi=gd3-2 W19-2` | — | ⬜ Chưa bắt đầu | D-424 |
+| `W19-3` | WP-19 | F3 FE: màn Web Admin theo SRS (contract-first `schema.d.ts`); WP không có FE ⇒ done kèm lý do | fe | W19-2 | `/chay-phien-code chuoi=gd3-2 W19-3` | — | ⬜ Chưa bắt đầu | D-424 |
+| `W19-4` | WP-19 | F4 QA (mọi BR- có test + negative control đỏ→xanh) → F5 REV (`VERDICT: PASS`, P1 = 0) | qa · rev | W19-3 | `/chay-phien-code chuoi=gd3-2 W19-4` | — | ⬜ Chưa bắt đầu | D-424 |
+| `W19-5` | WP-19 | F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu` ⇒ đẩy fast-forward vào `tich-hop/gd3-2`; `07` §13 | ops · ORCH | W19-4 | `/chay-phien-code chuoi=gd3-2 W19-5` | — | ⬜ Chưa bắt đầu | D-424 |
+| `W31-0n` | WP-31 | **Người duyệt P13** (hồ sơ uỷ quyền): giá trị mẫu thận trọng — đổi trả 7 ngày; một tỉ lệ điểm chung; không hiện nợ điểm cho khách; điểm không hết hạn; cấu hình theo tenant; `reviewBefore = release` (`LOY-001-Q3/Q4/Q5`) | người | — | — (việc của người) | — | 👤 Chờ người | D-424 |
+| `W31-0` | WP-31 | Cổng tài liệu `07` WP-31: BA sửa P1 chéo POS + 2 P2 của DOCREV vòng 3 (`doc-gate-2026-11-24.md`) + P2 §11 (unique `(TenantId, RetailBillId)`/`(TenantId, OrderId)`, `NULLS NOT DISTINCT`) → DOCREV `DOC-OK` → decider tạm duyệt (M2) **trước** `migrations add` bảng `Loy*` | ba · docrev · decider | W19-5, W31-0n | `/chay-phien-code chuoi=gd3-2 W31-0` | — | ⬜ Chưa bắt đầu | D-424 |
+| `W31-1` | WP-31 | F0–F2b: đọc SRS theo mục, ARCH khi chạm ≥ 2 module / schema / contract; G1/G2 theo M2 (P13 đã duyệt; ngưỡng P1 trống = luôn cần duyệt) | ORCH · arch · docrev · decider | W31-0 | `/chay-phien-code chuoi=gd3-2 W31-1` | — | ⬜ Chưa bắt đầu | D-424 |
+| `W31-2` | WP-31 | F3 BE: domain + app service + endpoint + migration (expand-only, pg_dump trước khi áp) + test đơn vị | be | W31-1 | `/chay-phien-code chuoi=gd3-2 W31-2` | — | ⬜ Chưa bắt đầu | D-424 |
+| `W31-3` | WP-31 | F3 FE: màn Web Admin theo SRS (contract-first `schema.d.ts`); WP không có FE ⇒ done kèm lý do | fe | W31-2 | `/chay-phien-code chuoi=gd3-2 W31-3` | — | ⬜ Chưa bắt đầu | D-424 |
+| `W31-4` | WP-31 | F4 QA (mọi BR- có test + negative control đỏ→xanh) → F5 REV (`VERDICT: PASS`, P1 = 0) | qa · rev | W31-3 | `/chay-phien-code chuoi=gd3-2 W31-4` | — | ⬜ Chưa bắt đầu | D-424 |
+| `W31-5` | WP-31 | F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu` ⇒ đẩy fast-forward vào `tich-hop/gd3-2`; `07` §13 | ops · ORCH | W31-4 | `/chay-phien-code chuoi=gd3-2 W31-5` | — | ⬜ Chưa bắt đầu | D-424 |
+| `W20-0` | WP-20 | Cổng tài liệu `D-141` dòng `SHP-001`: BA sửa P2 #45 (khoá cache có phân cách) + #47 (một `IShipmentAppService`) + áp `D-129`/`D-130`/`D-131` vào §6.1/§7.3/§3.2/§4.1/§4.2/§12/§14, cùng nhánh sửa `SHP-004` P2 #1 → DOCREV kiểm nhanh `DOC-OK` | ba · docrev · decider | W31-5 | `/chay-phien-code chuoi=gd3-2 W20-0` | — | ⬜ Chưa bắt đầu | D-424 |
+| `W20-0n` | WP-20 | **Người** (R3-2): cấp tài khoản sandbox GHN + SĐT nhận OTP dưới dạng secret **ngoài repo**, hoặc ghi "chưa có sandbox ⇒ code với `fake`/hợp đồng, phần gọi sandbox để sau"; API production **cấm** (M5) | người | — | — (việc của người) | — | 👤 Chờ người | D-424 |
+| `W20-1` | WP-20 | F0–F2b: đọc SRS theo mục, ARCH khi chạm ≥ 2 module / schema / contract; G1/G2 theo M2 (module `ShippingHub` mới; production cấm; không có sandbox ⇒ chỉ `fake`) | ORCH · arch · docrev · decider | W20-0, W20-0n | `/chay-phien-code chuoi=gd3-2 W20-1` | — | ⬜ Chưa bắt đầu | D-424 |
+| `W20-2` | WP-20 | F3 BE: domain + app service + endpoint + migration (expand-only, pg_dump trước khi áp) + test đơn vị | be | W20-1 | `/chay-phien-code chuoi=gd3-2 W20-2` | — | ⬜ Chưa bắt đầu | D-424 |
+| `W20-3` | WP-20 | F3 FE: màn Web Admin theo SRS (contract-first `schema.d.ts`); WP không có FE ⇒ done kèm lý do | fe | W20-2 | `/chay-phien-code chuoi=gd3-2 W20-3` | — | ⬜ Chưa bắt đầu | D-424 |
+| `W20-4` | WP-20 | F4 QA (mọi BR- có test + negative control đỏ→xanh) → F5 REV (`VERDICT: PASS`, P1 = 0) | qa · rev | W20-3 | `/chay-phien-code chuoi=gd3-2 W20-4` | — | ⬜ Chưa bắt đầu | D-424 |
+| `W20-5` | WP-20 | F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu` ⇒ đẩy fast-forward vào `tich-hop/gd3-2`; `07` §13 | ops · ORCH | W20-4 | `/chay-phien-code chuoi=gd3-2 W20-5` | — | ⬜ Chưa bắt đầu | D-424 |
+| `W21-0` | WP-21 | Cổng tài liệu `D-141` dòng `SHP-002`: BA sửa P2 #1 (backfill `StatusSource = Pull` trái CHECK BR-004) + #2 (`23505` ⇒ không dùng lại UoW đã abort `25P02`) → DOCREV kiểm nhanh `DOC-OK` | ba · docrev · decider | W20-5 | `/chay-phien-code chuoi=gd3-2 W21-0` | — | ⬜ Chưa bắt đầu | D-424 |
+| `W21-1` | WP-21 | F0–F2b: đọc SRS theo mục, ARCH khi chạm ≥ 2 module / schema / contract; G1/G2 theo M2 (**không** mở controller `[AllowAnonymous]` tới khi người duyệt P10; P4 chặn release) | ORCH · arch · docrev · decider | W21-0 | `/chay-phien-code chuoi=gd3-2 W21-1` | — | ⬜ Chưa bắt đầu | D-424 |
+| `W21-2` | WP-21 | F3 BE: domain + app service + endpoint + migration (expand-only, pg_dump trước khi áp) + test đơn vị | be | W21-1 | `/chay-phien-code chuoi=gd3-2 W21-2` | — | ⬜ Chưa bắt đầu | D-424 |
+| `W21-3` | WP-21 | F3 FE: màn Web Admin theo SRS (contract-first `schema.d.ts`); WP không có FE ⇒ done kèm lý do | fe | W21-2 | `/chay-phien-code chuoi=gd3-2 W21-3` | — | ⬜ Chưa bắt đầu | D-424 |
+| `W21-4` | WP-21 | F4 QA (mọi BR- có test + negative control đỏ→xanh) → F5 REV (`VERDICT: PASS`, P1 = 0) | qa · rev | W21-3 | `/chay-phien-code chuoi=gd3-2 W21-4` | — | ⬜ Chưa bắt đầu | D-424 |
+| `W21-5` | WP-21 | F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu` ⇒ đẩy fast-forward vào `tich-hop/gd3-2`; `07` §13 | ops · ORCH | W21-4 | `/chay-phien-code chuoi=gd3-2 W21-5` | — | ⬜ Chưa bắt đầu | D-424 |
+| `G2-n` | WP-21 | **Người**: duyệt P10 (rate limit + endpoint webhook ẩn danh `SHP-002`) hoặc để sang `gd3-3`; ký biên bản tạm duyệt → biên bản duyệt cho mã đã code; merge `main` theo khuôn `D-407`/`D-422` (một PR `tich-hop/gd3-2` → `main`, không admin); ký biên bản đóng chuỗi `gd3-2` | người | W21-5 | — (việc của người) | — | 👤 Chờ người | D-424 |
+<!-- BANG-PHIEN:KET-THUC -->
