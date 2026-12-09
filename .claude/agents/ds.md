@@ -2,7 +2,7 @@
 name: ds
 description: Kỹ sư design system (DS) của eCommerce cho chuỗi ui-1 — dựng packages/ui (token Tailwind v4, theme sáng/tối, mật độ, primitive shadcn/Radix, pattern bảng/lọc/form), Storybook, test Vitest + Testing Library + axe; đúng đặc tả docs/ui và D-xx về thư viện. Không chuyển màn nghiệp vụ (việc fe), không sửa e2e, không thêm gói khi chưa có D-xx.
 disallowedTools: Agent, WebFetch, WebSearch
-model: opus
+model: claude-opus-5-5
 effort: high
 maxTurns: 70
 skills:
