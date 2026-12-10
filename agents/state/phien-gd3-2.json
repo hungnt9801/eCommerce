@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-424",
   "ghiChu": "Chuỗi gd3-2 (D-424): WP-53 → WP-19 → WP-31 → WP-20 → WP-21; mỗi WP một nhánh cắt từ đỉnh tich-hop/gd3-2; dong-wp FF vào tich-hop/gd3-2; đỏ cứng + SHP-004 sang gd3-3.",
-  "capNhat": "2026-12-11T05:34:21+07:00",
+  "capNhat": "2026-12-11T05:35:25+07:00",
   "rows": [
     {
       "id": "W53-0",
@@ -151,16 +151,17 @@
       "dependsOn": [
         "W53-4"
       ],
-      "status": "do-dang",
+      "status": "dang-lam",
       "phien": [
-        "N209"
+        "N209",
+        "N210"
       ],
       "nhanh": "feat/gd3-wp53-doi-mat-khau",
       "buoc": "F6–G6",
       "evidence": null,
       "ghiChu": "G6 chua dat: CI run 48660648816 (head bdbd909) do dung ca S8-P10 o buoc 17; N210 sua phep do theo D-448 roi dispatch mot lan theo D-447",
       "handover": "docs/nhanh/handover-n209.md",
-      "batDau": "2026-12-11T04:27:14+07:00",
+      "batDau": "2026-12-11T05:35:25+07:00",
       "xongLuc": null
     },
     {
