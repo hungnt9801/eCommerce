@@ -20,19 +20,25 @@ export function LoginForm({
   action,
   next,
   error,
+  notice,
 }: {
   action: (formData: FormData) => Promise<void>;
   next: string;
   error?: string;
+  notice?: string;
 }) {
   const t = useTranslations("auth");
 
   const thongDiep =
     error === "missing"
       ? t("error.missing")
-      : error
-        ? t("error.invalid")
-        : null;
+      : error === "pwchange-expired"
+        ? t("error.pwchangeExpired")
+        : error === "pwchange-contact"
+          ? t("error.pwchangeContact")
+          : error
+            ? t("error.invalid")
+            : null;
 
   return (
     <Card>
@@ -58,6 +64,9 @@ export function LoginForm({
           />
         </FormField>
 
+        {notice === "password-changed" && !thongDiep ? (
+          <Alert tone="success">{t("noticePasswordChanged")}</Alert>
+        ) : null}
         {thongDiep ? <Alert tone="danger">{thongDiep}</Alert> : null}
 
         <Button type="submit" variant="primary" className="w-full justify-center">

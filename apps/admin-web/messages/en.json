@@ -2008,7 +2008,26 @@
     "submit": "Sign In",
     "error": {
       "missing": "Enter both email and password.",
-      "invalid": "Incorrect email or password (or the account must change password on first login)."
+      "invalid": "Incorrect email or password.",
+      "pwchangeExpired": "The password change session has expired. Please sign in again.",
+      "pwchangeContact": "This account must change its password. Please contact your administrator."
+    },
+    "noticePasswordChanged": "Password changed. Please sign in again.",
+    "changePassword": {
+      "title": "Change Password",
+      "current": "Current password",
+      "next": "New password",
+      "confirm": "Confirm new password",
+      "submit": "Change Password",
+      "submitting": "Changing password…",
+      "error": {
+        "missing": "Enter your current password and a new password.",
+        "mismatch": "The confirmation password does not match.",
+        "policy": "The new password does not meet the requirements:",
+        "unavailable": "The password could not be changed. Please try again later."
+      },
+      "notChanged": "Your password has not been changed. Please sign in again to retry.",
+      "relogin": "Sign in again"
     },
     "devHint": "Dev: <code>admin@abp.io</code> / <code>1q2w3E*</code>",
     "gotoBusiness": "Go straight to business {business}"

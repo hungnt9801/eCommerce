@@ -2008,7 +2008,26 @@
     "submit": "Đăng nhập",
     "error": {
       "missing": "Nhập đủ email và mật khẩu.",
-      "invalid": "Sai email hoặc mật khẩu (hoặc tài khoản buộc đổi mật khẩu lần đầu)."
+      "invalid": "Sai email hoặc mật khẩu.",
+      "pwchangeExpired": "Phiên đổi mật khẩu đã hết hạn. Vui lòng đăng nhập lại.",
+      "pwchangeContact": "Tài khoản cần đổi mật khẩu. Vui lòng liên hệ quản trị."
+    },
+    "noticePasswordChanged": "Đã đổi mật khẩu, vui lòng đăng nhập lại.",
+    "changePassword": {
+      "title": "Đổi mật khẩu",
+      "current": "Mật khẩu hiện tại",
+      "next": "Mật khẩu mới",
+      "confirm": "Nhập lại mật khẩu mới",
+      "submit": "Đổi mật khẩu",
+      "submitting": "Đang đổi mật khẩu…",
+      "error": {
+        "missing": "Nhập đủ mật khẩu hiện tại và mật khẩu mới.",
+        "mismatch": "Mật khẩu xác nhận không khớp.",
+        "policy": "Mật khẩu mới chưa đạt yêu cầu:",
+        "unavailable": "Chưa đổi được mật khẩu, vui lòng thử lại sau."
+      },
+      "notChanged": "Mật khẩu chưa được đổi. Vui lòng đăng nhập lại để thử lại.",
+      "relogin": "Đăng nhập lại"
     },
     "devHint": "Dev: <code>admin@abp.io</code> / <code>1q2w3E*</code>",
     "gotoBusiness": "Vào thẳng doanh nghiệp {business}"
