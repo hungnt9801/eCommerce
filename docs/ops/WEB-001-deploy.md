@@ -101,13 +101,14 @@ pwsh -File tools/kiem-db.ps1
 . tools/nen-tang.ps1; Dat-CoBuocDoiMatKhau -Bat $true
 ```
 
-**(2)** Cổng G6:
+**(2)** Cổng đầy đủ. G6 **chỉ hợp lệ trên Linux**: một lượt `ci.yml` qua `workflow_dispatch` trên nhánh WP (`D-410`, `D-447`).
+Lượt trên máy dev Windows chỉ **tham khảo**, không thay G6:
 
 ```powershell
 pwsh -File tools/kiem-tat-ca.ps1 -DayDu
 ```
 
-**(3)** Ngay sau G6, phải **exit 0** (bắt "probe quên bật lại cờ"):
+**(3)** Ngay sau lượt trên máy dev, phải **exit 0** (bắt "probe quên bật lại cờ"):
 
 ```powershell
 pwsh -File tools/kiem-db.ps1
@@ -128,15 +129,18 @@ script cổng.
 
 ## 7. Cổng
 
-**ORCH điền số đo sau khi chạy G6.**
+**G6 CHƯA ĐẠT.** G6 chỉ hợp lệ trên Linux (`D-410`, `D-447`); các số đo Windows dưới đây chỉ tham khảo, không thẩm quyền.
 
 | Bước | Lệnh | Kết quả |
 |---|---|---|
-| Cờ trước khi bật (§6 bước 1) | `pwsh -File tools/kiem-db.ps1` | ORCH điền số đo sau khi chạy G6 |
-| Bật cờ (§6 bước 1) | `Dat-CoBuocDoiMatKhau -Bat $true` | ORCH điền số đo sau khi chạy G6 |
-| Cổng đầy đủ (§6 bước 2) | `pwsh -File tools/kiem-tat-ca.ps1 -DayDu` | ORCH điền số đo sau khi chạy G6 |
-| `TC-23` hai lượt trên Windows (`D-446`) | trong log E2E của G6: `luot-1`, `luot-2` | ORCH điền số đo sau khi chạy G6 |
-| Hậu kiểm cờ (§6 bước 3) | `pwsh -File tools/kiem-db.ps1` | ORCH điền số đo sau khi chạy G6 |
-| CI Linux (PR nháp) | job `cong-15-buoc` | Chưa chạy — theo §5.2 |
+| Cờ trước khi bật (§6 bước 1) | `pwsh -File tools/kiem-db.ps1` | exit 0, `ADMIN\|true` |
+| Bật cờ (§6 bước 1) | `Dat-CoBuocDoiMatKhau -Bat $true` | exit 0 |
+| Cổng đầy đủ trên Windows, worktree sạch tại `723bfe9` (**tham khảo**) | `pwsh -File tools/kiem-tat-ca.ps1 -DayDu` | exit 1. Bước 1–25 xanh: unit 2719/2719, integration 195/195, Vitest 202/202, E2E 8 luồng + 19 ca + `TC-23`. Bước 26 so ảnh 29 failed / 63 passed (ảnh chuẩn Linux) |
+| `TC-23` hai lượt trên Windows (**tham khảo**) | trong log E2E của lượt Windows: `luot-1`, `luot-2` | `luot-1` 1 passed, `luot-2` 1 passed |
+| Hậu kiểm cờ (§6 bước 3) | `pwsh -File tools/kiem-db.ps1` | exit 0 |
+| CI Linux: run `48660648816`, `workflow_dispatch`, head `bdbd909` | `ci.yml` | `openapi-drift` success; `e2e-playwright` success; `cong-15-buoc` **FAILURE** ở bước 17 `kiem-e2e.ps1`, đúng ca `S8-P10`. Bước 1–16 xanh; bước 18 trở đi **chưa chạy** |
+
+- `TC-23` trong `cong-15-buoc` trên Linux **chưa đo**; kết quả job `e2e-playwright` riêng không thay số đo đó.
+- Việc tiếp: `D-448` (phiên N210).
 
 Dòng tổng kết "8/8 luong" của `tools/e2e.ps1` đã cũ; lấy số ca từ các dòng `passed` trong log.
