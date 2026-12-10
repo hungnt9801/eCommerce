@@ -3861,3 +3861,40 @@ Mọi dòng khớp thuộc **một** category: `OpenIddict.Server.OpenIddictServ
   Lượt nào > 0 ⇒ gọi lại DEC.
 - `qa`: ca Vitest `fetch` giả cho nhánh #4/#5 của bảng `D-440` (mô tả rỗng ⇒ `0020`; `invalid_client`/500/lỗi mạng ⇒ `0023`, log không body).
 - `TC-21`/`TC-22`: chờ QA.
+
+### 100.5 `D-439` ①(1) — **đã code**; đo lại §15.4 #7 — **0 khớp ở cả hai lượt** (phiên `N205`, 10/12/2026)
+
+**Code:** `src/eCommerce.Application/Observability/CheBiMatLog.cs` (mới, hàm thuần, dấu che `"[DA-CHE]"`, tiền tố tầng 2
+`[CHE-TOAN-BO]`) + `src/eCommerce.Application/Observability/DemLoiGhiLog.cs`. `src/eCommerce.HttpApi.Host` 0 dòng,
+`appsettings*.json` 0 khoá, 0 migration. Chi tiết thi công ngoài văn `D-439`:
+
+- Provider bên trong trả `IsEnabled = false` ⇒ không format, không quét, không chuyển tiếp (chạm nợ Q23 hướng (a)).
+- Khoá state **trùng tên** `ChangePasswordToken`/`NewPassword` (template `{NewPassword}`) ⇒ tầng 2.
+- Tầng 1 chỉ khớp khi sau giá trị là `,` `}` `]` hoặc hết chuỗi; dạng khác ⇒ tầng 2.
+- `formatter` hoặc `ToString()` của giá trị state ném ⇒ bỏ bản ghi, đếm `logging_failures_total`, dòng dự phòng không kèm thông điệp.
+- **Không** che: `exception` truyền kèm log (`D-439` ①(1) giữ nguyên) và scope (`BeginScope`).
+
+**Đo lại** trên Host thật `Development`, DB tạm `ecommerce_tam_n205_20261210142103` (đã `DROP`), Redis chỉ số 9 (138 khoá sau lượt 1,
+đã `FLUSHDB`), cổng `54399`, không biến `Logging__*`, tệp log đã đếm rồi xoá. Không lệnh nào trỏ vào DB `ecommerce`.
+
+| Số dòng khớp | Lượt 1 (10 lời gọi) | Lượt 2 (2 lời gọi) |
+|---|---|---|
+| token đổi mật khẩu | 0 | 0 |
+| mật khẩu mới | 0 | 0 |
+| mật khẩu hiện tại | 0 | 0 |
+| `access_token` / `refresh_token` | 0 | 0 |
+
+| Đối chứng giữ log (lần che theo tên) | Ngưỡng lượt 1 | Lượt 1 | Lượt 2 |
+|---|---|---|---|
+| 6142 `"changePasswordToken": "[DA-CHE]"` | ≥ 3 | 3 | 1 |
+| 6075 `"ChangePasswordToken": "[DA-CHE]"` | ≥ 6 | 8 | 1 |
+| 6075 `"NewPassword": "[DA-CHE]"` | ≥ 7 | 7 | 1 |
+| dòng tầng 2 / dòng `[LOGGING-FAILURE]` | đếm riêng | 0 / 0 | 0 / 0 |
+
+- Chuỗi lượt 1: buộc đổi (`400`) · không gửi `password` (`400 invalid_request`) · mật khẩu hiện tại sai · token sửa 1 ký tự · mật khẩu mới
+  yếu · thiếu `NewPassword` (cấp token mới) · token đã bị thay · đổi hợp lệ (`200`) · bật lại cờ, phát lại token đã dùng · buộc đổi lại.
+  748 dòng log (`info` 155, `warn` 26, `fail` 6). Chuỗi này gửi token ở 8 lời gọi (lần đo §100.3: 6).
+- Lượt 2: khoá đọc từ hai tệp `appsettings` trong `HOST_BIN` = `Default`, `Microsoft.AspNetCore`,
+  `Microsoft.EntityFrameworkCore.Database.Command`, `Volo.Abp`; truyền đúng 4 tham số `=Trace`. 19341 dòng (`trce` 80, `dbug` 3480);
+  "Request starting … /connect/token" 2 dòng (`400` buộc đổi, `200` đổi hợp lệ).
+- Còn lại: `qa` viết ca đơn vị `D-439` ①(2) (a)–(f) + đối chứng âm + ca "mọi `ILoggerProvider` của Host là `DemLoiGhiLogProvider`".
