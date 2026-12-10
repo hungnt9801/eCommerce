@@ -49,7 +49,7 @@ Trạng thái: **đủ** = có ca khẳng định luật; **một phần** = cò
 | `BR-WEB-001-023` (`BR-023`) | `E09` · `(a) bấm nhanh hai lần ⇒ nút khoá, đúng 1 request`, `(b) gửi lại cùng token sau khi đã đổi ⇒ 0020, mật khẩu giữ giá trị lần một` (`TC-26`) | E2E | đủ (`NC-8`, `NC-6`) |
 | `BR-WEB-001-024` (`BR-024`) | `E09` · `email không tồn tại và mật khẩu sai cho cùng kết quả; màn đổi mật khẩu không mở` (`TC-27`) | E2E | đủ (`NC-9`, `NC-10`) |
 
-- Tổng BR: **24** · đủ: **14** (002, 005, 006, 007, 008, 009, 011, 018–024) · một phần: **3** (001, 003, 004) · chưa có test: **7** (010, 012–017).
+- Tổng BR: **24** · đủ: **14** (002, 005, 006, 007, 008, 009, 011, 018–024) · một phần: **3** (001, 003, 004) · chưa có test: **7** (010, 012–017). Phần chưa phủ: nợ có chủ theo `D-444` (§6).
 
 ## 2. Số ca theo tầng (K-06)
 
@@ -139,7 +139,7 @@ Lý do đỏ đọc từ log:
 | Dòng tầng 2 `[CHE-TOAN-BO]` | 0 | 0 |
 | Cổng 3000/54275 sau lượt | trống | trống |
 
-**Linux: chưa đo** (cả cách chọn lượt lẫn dừng cây tiến trình).
+**Linux: chưa đo** (cả cách chọn lượt lẫn dừng cây tiến trình) — `D-446`.
 
 **Mẫu dấu vết hai lời gọi `/connect/token` đo được** (category `OpenIddict.Server.OpenIddictServerDispatcher`, bản ghi nhiều dòng):
 
@@ -177,3 +177,5 @@ pwsh -File tools/kiem-db.ps1                       # exit 0 · 25/25 · ADMIN|tr
 - `BR-WEB-001-001` đòi fallback policy `RequireAuthenticatedUser`; tìm trong `src/**/*.cs` không có kết quả. Có từ trước `WP-53`.
 - `TC-23` chưa đo trên Linux/CI.
 - `tools/e2e.ps1` còn in "8/8 luồng" trong khi bộ chính nay có 19 ca. Chủ `ops`.
+- `BR-WEB-001-010`, `012`–`017` và phần còn thiếu của `001`, `003`, `004` là **nợ có chủ theo `D-444`** (chặn release, không chặn `W53-5`);
+  fallback policy của `BR-WEB-001-001` xem thêm `D-445`.
