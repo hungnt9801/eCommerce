@@ -1356,37 +1356,83 @@ if (-not $ChiKiemDb) {
         It 'Y10) PR gop: -CheDo Auto trong ngu canh tich-hop/* -> main chay MergeMain tung WP (D-422 (2))' {
             # 🚨 `D-422` ②: PR gop `tich-hop/ui` → `main` (#25) tung DO o buoc [6] vi `Code` khong suy
             #    duoc WP tu nhanh tich hop. Ca nay chay thu DUNG ngu canh do tren repo THAT: probe `Auto`
-            #    phai chon `PrGop` va chay `MergeMain` cho dung 20 WP `xong` hien co.
+            #    phai chon `PrGop` va chay `MergeMain` cho DUNG tap WP cua moi hang `xong` hien co.
+            # 🔑 `D-442`: tap mong doi `E` tu tinh tu `agents/state/phien-*.json` (KHONG goi ham cua probe,
+            #    tranh tu khang dinh); 20 WP cu (`D-407`/`D-422` ②) la tap con bat buoc `DAT`; WP moi doi
+            #    chieu voi `-CheDo MergeMain` chay rieng.
             # 🔒 Khoi phuc env trong `finally`: neu khong, cac ca sau (va tien trinh cha) bi nhieu ngu canh.
             $tepProbe = Join-Path $PSScriptRoot 'probe-cong-tai-lieu.ps1'
+
+            # (1) E — doc/parse loi ⇒ NEM ⇒ ca DO.
+            $tapY10 = [System.Collections.Generic.SortedSet[int]]::new()
+            $tepStateY10 = @(Get-ChildItem -Path (Join-Path $goc 'agents/state') -Filter 'phien-*.json' -File -ErrorAction Stop)
+            KhangDinh ($tepStateY10.Count -gt 0) 'Y10(1): KHONG co agents/state/phien-*.json ⇒ ca kiem vo nghia.'
+
+            foreach ($f in $tepStateY10) {
+                $duY10 = [IO.File]::ReadAllText($f.FullName, [Text.Encoding]::UTF8) | ConvertFrom-Json -ErrorAction Stop
+
+                foreach ($hang in @($duY10.rows)) {
+                    if ($hang.status -ceq 'xong' -and ([string]$hang.dot) -cmatch '^WP-\d{1,3}$') {
+                        [void]$tapY10.Add([int](([string]$hang.dot).Substring(3)))
+                    }
+                }
+            }
+
+            $eY10 = @($tapY10)
+
             $baseCu = $env:GITHUB_BASE_REF
             $headCu = $env:GITHUB_HEAD_REF
 
             try {
                 $env:GITHUB_BASE_REF = 'main'
                 $env:GITHUB_HEAD_REF = 'tich-hop/ui'
-                $k = ChayScript $tepProbe @('-CheDo', 'Auto')
+                $gopY10 = ChayScript $tepProbe @('-CheDo', 'Auto')
             }
             finally {
                 if ($null -eq $baseCu) { Remove-Item Env:GITHUB_BASE_REF -ErrorAction SilentlyContinue } else { $env:GITHUB_BASE_REF = $baseCu }
                 if ($null -eq $headCu) { Remove-Item Env:GITHUB_HEAD_REF -ErrorAction SilentlyContinue } else { $env:GITHUB_HEAD_REF = $headCu }
             }
 
-            $noiDung = Get-Content $k.Log -Raw
-            KhangDinh ($k.Ma -eq 0) ("PR gop (base=main, head=tich-hop/ui) phai exit 0 nhung do duoc {0}. Log:`n{1}" -f $k.Ma, $noiDung)
-            KhangDinh ($noiDung -match 'Auto .*PR GOP') "Probe KHONG chon PrGop ('Auto ... PR GOP') — bang chung D-422 ②. Log:`n$noiDung"
+            $noiDung = Get-Content $gopY10.Log -Raw
 
-            $dat = @([regex]::Matches($noiDung, 'WP-(\d+): DAT \(exit 0\)') |
-                    ForEach-Object { [int]$_.Groups[1].Value } | Sort-Object -Unique)
-            $mongDoi = @(16, 17, 18, 22, 23, 24, 25, 26, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52)
+            # (2) Tap cu `L` phai nam trong `E`, va tung WP cua `L` phai `DAT`.
+            $lY10 = @(16, 17, 18, 22, 23, 24, 25, 26, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52)
+            $thieuE = @($lY10 | Where-Object { $eY10 -notcontains $_ })
+            KhangDinh ($thieuE.Count -eq 0) ("Y10(2): WP cu (D-422 ②) KHONG con trong tap tu state: {0}. E = {1}." -f ($thieuE -join ','), ($eY10 -join ','))
+            $thieuDat = @($lY10 | Where-Object { $noiDung -notmatch ('WP-{0}: DAT \(exit 0\)' -f $_) })
+            KhangDinh ($thieuDat.Count -eq 0) ("Y10(2): WP cu khong co dong 'DAT (exit 0)': {0}. Log:`n{1}" -f ($thieuDat -join ','), $noiDung)
 
-            KhangDinh ($dat.Count -eq 20) ("Phai co dung 20 dong 'WP-<n>: DAT (exit 0)' nhung dem duoc {0}: {1}. Log:`n{2}" -f $dat.Count, ($dat -join ','), $noiDung)
-            KhangDinh ((($dat -join ',') -eq ($mongDoi -join ','))) ("Tap WP DAT KHONG dung D-422 ② (16,17,18,22-26,41-52). Thuc te: {0}. Log:`n{1}" -f ($dat -join ','), $noiDung)
-            KhangDinh (-not ($noiDung -match 'WP-\d+: DO \(exit')) "Co WP DO trong PR gop. Log:`n$noiDung"
-            KhangDinh (-not ($noiDung -match 'KHONG XAC DINH')) "Co WP KHONG XAC DINH trong PR gop. Log:`n$noiDung"
-            KhangDinh ($noiDung -match 'TONG: 20/20 WP DAT') "Thieu dong 'TONG: 20/20 WP DAT'. Log:`n$noiDung"
+            # (3) Tap WP probe in ra == `E` tuyet doi (khong khu trung: dong lap cung la lech).
+            $dongY10 = @([regex]::Matches($noiDung, 'WP-(\d+): (DAT|DO|KHONG XAC DINH) \(exit'))
+            $pY10 = @($dongY10 | ForEach-Object { [int]$_.Groups[1].Value } | Sort-Object)
+            KhangDinh (($pY10 -join ',') -ceq ($eY10 -join ',')) ("Y10(3): tap WP probe in ra [{0}] KHAC tap tu state [{1}]. Log:`n{2}" -f ($pY10 -join ','), ($eY10 -join ','), $noiDung)
 
-            Write-Output ("   20 WP DAT: {0} · exit {1}" -f ($dat -join ','), $k.Ma)
+            # (4)
+            KhangDinh (-not ($noiDung -match 'KHONG XAC DINH')) "Y10(4): co WP KHONG XAC DINH trong PR gop. Log:`n$noiDung"
+
+            # (5) WP moi (E \ L): nhan trong log PR gop phai khop `MergeMain` chay rieng.
+            $nhanY10 = @{}
+            foreach ($m in $dongY10) { $nhanY10[[int]$m.Groups[1].Value] = $m.Groups[2].Value }
+
+            foreach ($n in @($eY10 | Where-Object { $lY10 -notcontains $_ })) {
+                $rieng = ChayScript $tepProbe @('-CheDo', 'MergeMain', '-WP', "WP-$n")
+                KhangDinh ($rieng.Ma -eq 0 -or $rieng.Ma -eq 1) ("Y10(5): MergeMain rieng WP-{0} phai exit 0 hoac 1 nhung do duoc {1}. Log:`n{2}" -f $n, $rieng.Ma, (Get-Content $rieng.Log -Raw))
+                $mongNhan = if ($rieng.Ma -eq 0) { 'DAT' } else { 'DO' }
+                KhangDinh ($nhanY10[$n] -ceq $mongNhan) ("Y10(5): WP-{0} PR gop in '{1}' nhung MergeMain rieng exit {2} (mong '{3}'). Log:`n{4}" -f $n, $nhanY10[$n], $rieng.Ma, $mongNhan, $noiDung)
+            }
+
+            # (6) Tong hop va exit tong. So TIEN TO (khong so ky tu mui ten — log console doi no).
+            $datY10 = @($eY10 | Where-Object { $nhanY10[$_] -ceq 'DAT' })
+            $doY10 = @($eY10 | Where-Object { $nhanY10[$_] -ceq 'DO' })
+            $tongY10 = 'TONG: {0}/{1} WP DAT' -f $datY10.Count, $eY10.Count
+            KhangDinh ($noiDung.Contains($tongY10)) ("Y10(6): thieu dong '{0}'. Log:`n{1}" -f $tongY10, $noiDung)
+            $maMongY10 = if ($doY10.Count -gt 0) { 1 } else { 0 }
+            KhangDinh ($gopY10.Ma -eq $maMongY10) ("Y10(6): PR gop phai exit {0} (so WP DO = {1}) nhung do duoc {2}. Log:`n{3}" -f $maMongY10, $doY10.Count, $gopY10.Ma, $noiDung)
+
+            # (7)
+            KhangDinh ($noiDung -match 'Auto .*PR GOP') "Y10(7): probe KHONG chon PrGop ('Auto ... PR GOP') — bang chung D-422 ②. Log:`n$noiDung"
+
+            Write-Output ("   |E| = {0} · DAT: {1} · DO: {2} · exit {3}" -f $eY10.Count, ($datY10 -join ','), ($doY10 -join ','), $gopY10.Ma)
         }
 
         It 'Y11) Auto ngoai ngu canh -> Code; PrGop tuong minh ngoai ngu canh -> exit 1 (D-422 (2))' {
