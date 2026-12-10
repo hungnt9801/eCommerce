@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-424",
   "ghiChu": "Chuỗi gd3-2 (D-424): WP-53 → WP-19 → WP-31 → WP-20 → WP-21; mỗi WP một nhánh cắt từ đỉnh tich-hop/gd3-2; dong-wp FF vào tich-hop/gd3-2; đỏ cứng + SHP-004 sang gd3-3.",
-  "capNhat": "2026-12-10T07:03:18+07:00",
+  "capNhat": "2026-12-10T09:03:09+07:00",
   "rows": [
     {
       "id": "W53-0",
@@ -60,15 +60,18 @@
       "dependsOn": [
         "W53-0n"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N202",
+        "N203"
+      ],
       "nhanh": "feat/gd3-wp53-doi-mat-khau",
       "buoc": "F0–F2b",
-      "evidence": null,
-      "ghiChu": "D-424",
-      "handover": null,
-      "batDau": null,
-      "xongLuc": null
+      "evidence": "F0-F2b: DOCREV vong 3 DOC-OK (0 P1/2 P2/4 P3) docreview exit 0, check-feature-doc DAT 32/32 BR, unit 2691/2691, kiem-link PASS, probe -CheDo Code -WP WP-53 exit 0, ARCH bo qua (0 schema/contract, D-428); D-433..D-435 TAM CHOT; v1.11 chua nguoi duyet; P2 #20/#21 xu o W53-2; kiem-tat-ca do buoc 14 (co ADMIN DB dev)",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n203.md",
+      "batDau": "2026-12-10T08:23:37+07:00",
+      "xongLuc": "2026-12-10T09:03:09+07:00"
     },
     {
       "id": "W53-2",
