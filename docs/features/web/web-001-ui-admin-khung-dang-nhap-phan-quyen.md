@@ -3742,3 +3742,73 @@ tôi bỏ khối `ulCon` nhưng **giữ nhánh `span`** ⇒ nhóm render thành 
 | `D-424` ② (a) | §11: cờ buộc đổi mật khẩu bật cho `admin@abp.io`, "không đổi" | §11 + **BR-019**: Development không bật cờ, môi trường khác giữ, guard fail-closed; `TC-21`/`TC-22` | As-built bật mọi môi trường: `src/eCommerce.DbMigrator/IdentityDataSeedContributor.cs:136-141`, đọc môi trường `:143`; đổi = kế hoạch WP-53 |
 | `D-424` ② (b) | §3 #3, §8.1 #8, **BR-011**, `TC-07`: "chặn ở tầng filter kiểm cờ", chưa có cơ chế token | §3 #3/#3a, §8.1 #8/#8a, **BR-011**, §10.4, **BR-020…024**, `TC-07`, `TC-23…27`, NFR-015 | BFF bỏ body lỗi: `apps/admin-web/lib/auth.ts:30-32` ⇒ lỗi chung `LoginForm.tsx:30-35`; màn đổi mật khẩu = kế hoạch WP-53 |
 | `D-12` | **BR-008** cấm `password` grant ở mọi môi trường | BR-008 thêm ngoại lệ tạm `D-430` (chỉ `lib/auth.ts`, cấm production, hết hạn khi bật PKCE / trước release); `TC-28a` + `TC-28b` (`it.fails`); Q13 đóng tạm | `apps/admin-web/lib/auth.ts:18-20`, `:57-64` dùng grant `password` |
+
+---
+
+## 100. TRẠNG THÁI TRIỂN KHAI — WP-53, hàng `W53-2` (F3 BE), phiên `N205` (10/12/2026)
+
+### 100.1 Seed theo BR-019 — **đã làm**
+
+`src/eCommerce.DbMigrator/IdentityDataSeedContributor.cs`: môi trường Development (trim, không phân biệt hoa thường — hàm
+`public static bool LaMoiTruongPhatTrien(string?)`) thì gỡ cờ nếu đang `true`, không ghi nếu đang `false`; mọi giá trị khác giữ
+hành vi cũ (bật cờ + `stderr`). Nguồn môi trường vẫn là khoá `ASPNETCORE_ENVIRONMENT` duy nhất. Không migration, không endpoint.
+Số dòng `:136-154` mà thân tài liệu đang dẫn đã lệch sau thay đổi.
+
+Chạy thử bằng `DbMigrator` thật trên DB tạm (không thay `TC-21`/`TC-22` — test do QA viết, **chưa có**):
+
+| Lượt | Giá trị biến | Cờ sau | `ConcurrencyStamp` | Cảnh báo `stderr` |
+|---|---|---|---|---|
+| 1 | không đặt, DB mới | `true` | — | có |
+| 2 | `Development` | `false` | đổi | không |
+| 3 | `" development "` | `false` | **không đổi** | không |
+| 4 | `Staging` | `true` | đổi | có |
+| 5 | `DEVELOPMENT` | `false` | đổi | không |
+| 6 | không đặt | `true` | đổi | có |
+
+`PasswordHash` và `SecurityStamp` không đổi qua cả 6 lượt. Câu hỏi §15.4 #9: `IConfiguration` của DbMigrator **đọc được** biến tiến trình.
+
+### 100.2 Đo §15.4 #7 — hình dạng giao thức (Host thật, ABP 10.7, DB tạm)
+
+| Lời gọi `POST /connect/token` (grant `password`) | HTTP | `error` / `error_description` |
+|---|---|---|
+| Cờ bật, mật khẩu đúng | `400` | `invalid_grant` / `ShouldChangePasswordOnNextLogin`; thêm `userId`, `changePasswordToken` (264 ký tự), `error_uri` |
+| Đổi hợp lệ: gửi thêm `ChangePasswordToken`, `NewPassword` (kèm `password` hiện tại) | `200` | `access_token`, `token_type`, `expires_in` = 3599, `refresh_token`; cờ về `false` |
+| Không gửi `password` | `400` | `invalid_request` / thiếu `username`/`password` ⇒ **bắt buộc** mật khẩu hiện tại |
+| Mật khẩu hiện tại sai | `400` | `invalid_grant` / `Invalid username or password!` |
+| Token bị sửa 1 ký tự · token đã bị token mới thay · token đã dùng | `400` | `invalid_grant` / `Invalid authenticator code!` |
+| Mật khẩu mới vi phạm chính sách | `400` | `invalid_grant` / mô tả của Identity, nối bằng `, ` |
+| Thiếu `NewPassword` | `400` | giống dòng đầu và **cấp token mới** (token cũ hết hiệu lực) |
+
+- Chỉ **token mới nhất** còn hiệu lực: cấp hai token liên tiếp thì token trước bị từ chối.
+- Dùng một lần: bật lại cờ rồi phát lại token đã dùng ⇒ bị từ chối.
+- Lời gọi đổi thất bại (mật khẩu sai, token sửa, vi phạm chính sách) **không** tiêu token: token đó vẫn đổi được sau đó.
+- **Hạn** của token: **chưa đo**.
+
+### 100.3 Đo log Host §15.4 #7 — **LƯỢT 1 và LƯỢT 2 đều > 0 khớp**
+
+DB tạm `ecommerce_tam_n205_202612101335` (đã `DROP`), Redis chỉ số 9 (đã xoá), cổng `54399`, Host `Development`, không biến `Logging__*`.
+Tệp log đã đếm rồi xoá. Cấu hình repo **không đổi**. DB `ecommerce`: cờ, `ConcurrencyStamp`, băm mật khẩu của `admin` trước = sau.
+
+Mọi dòng khớp thuộc **một** category: `OpenIddict.Server.OpenIddictServerDispatcher`, mức `info`, EventId `6075` (tham số request) và
+`6142` (phản hồi). Số dòng khớp:
+
+| Giá trị | EventId | Lượt 1 (10 lời gọi, gồm các ca lỗi §100.2) | Lượt 2 (đúng hai lời gọi: buộc đổi + đổi hợp lệ) |
+|---|---|---|---|
+| `changePasswordToken` (phản hồi) | 6142 | 3 | 1 |
+| `ChangePasswordToken` (request đổi) | 6075 | 6 | 1 |
+| `NewPassword` | 6075 | 7 | 1 |
+| mật khẩu hiện tại (`password`) | — | 0 | 0 |
+| `access_token`, `refresh_token` | — | 0 | 0 |
+
+- **Lượt 1** (không tham số): 567 dòng log (`info` 162, `warn` 27, `fail` 6).
+- **Lượt 2**: khoá đọc từ hai tệp `appsettings` trong `HOST_BIN` = `Default`, `Microsoft.AspNetCore`,
+  `Microsoft.EntityFrameworkCore.Database.Command`, `Volo.Abp`; truyền đúng 4 tham số `--Logging:LogLevel:«khoá»=Trace`.
+  11339 dòng (`trce` 44, `dbug` 1589). Dấu vết hai lời gọi: `info Microsoft.AspNetCore.Hosting.Diagnostics` EventId `1`
+  ("Request starting … /connect/token"), 2 dòng.
+- **Chẩn đoán bổ sung** (chỉ tham số dòng lệnh `--Logging:LogLevel:OpenIddict.Server=Warning`, mức còn lại như repo): **0** dòng khớp
+  cho token và cả hai mật khẩu; hai lời gọi vẫn `400` buộc đổi rồi `200`.
+
+### 100.4 Còn lại
+
+- ⛔ Lượt 1 > 0 khớp ⇒ theo §15.4 #7 **dừng code BFF**, chờ DEC chọn cách chặn. BE **chưa** sửa cấu hình Host.
+- `TC-21`/`TC-22`: chờ QA.
