@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-424",
   "ghiChu": "Chuỗi gd3-2 (D-424): WP-53 → WP-19 → WP-31 → WP-20 → WP-21; mỗi WP một nhánh cắt từ đỉnh tich-hop/gd3-2; dong-wp FF vào tich-hop/gd3-2; đỏ cứng + SHP-004 sang gd3-3.",
-  "capNhat": "2026-12-11T21:32:40+07:00",
+  "capNhat": "2026-12-11T22:38:21+07:00",
   "rows": [
     {
       "id": "W53-0",
@@ -251,17 +251,17 @@
       "dependsOn": [
         "W19-2"
       ],
-      "status": "dang-lam",
+      "status": "xong",
       "phien": [
         "N217"
       ],
       "nhanh": "feat/gd3-wp19-chuan-hoa-dia-chi",
       "buoc": "F3 FE",
-      "evidence": null,
-      "ghiChu": "D-424",
-      "handover": null,
+      "evidence": "kiem-tat-ca.ps1 exit 0 tai c74bc5e: unit 2904/2904, integration 356/356, FE vitest 221/221, DB 25/25, test cong 76/76; negative control D483-NC-1..3 + FE-NC-1..2 do-xanh; pnpm build do tren Windows (D-335); D-483, D-484 (DEC); SHA 68595b5",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n217.md",
       "batDau": "2026-12-11T20:16:32+07:00",
-      "xongLuc": null
+      "xongLuc": "2026-12-11T22:38:21+07:00"
     },
     {
       "id": "W19-4",
