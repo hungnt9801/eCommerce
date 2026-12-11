@@ -232,6 +232,18 @@ public class AddressReviewDto
     /// <summary>`CoChuoi` / `DaXoa` / `KhongCo` — chỉ ở DTO, không lưu (`D-453`).</summary>
     public string TrangThaiChuoiTuDo { get; set; } = default!;
 
+    /// <summary>
+    /// Tên trạng thái hiện hành của địa chỉ nguồn lúc dựng DTO; `null` khi không đọc được địa chỉ nguồn. Chỉ ở DTO,
+    /// không lưu (`D-483`).
+    /// </summary>
+    public string? TrangThaiDiaChiNguon { get; set; }
+
+    /// <summary>
+    /// `true` ⇔ xác nhận mà không gửi `streetLine` sẽ bị `0105` (địa chỉ nguồn thô, không có sẵn số nhà). Chỉ ở DTO
+    /// (`D-483`).
+    /// </summary>
+    public bool CanNhapSoNhaDuong { get; set; }
+
     public List<AddressCandidateDto> Candidates { get; set; } = [];
 
     public Guid? ResultAddressId { get; set; }

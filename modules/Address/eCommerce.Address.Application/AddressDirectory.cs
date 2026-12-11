@@ -190,6 +190,13 @@ public class AddressDirectory : IAddressDirectory, ITransientDependency
     }
 
     /// <summary>
+    /// Điều kiện `0105` của <see cref="GanKetQuaHaiCapAsync"/> — dùng chung với cờ `CanNhapSoNhaDuong` của hàng đợi
+    /// xác nhận để màn hình và guard không lệch nhau (`D-483`).
+    /// </summary>
+    internal static bool ThieuSoNhaKhiChuanHoaTaiCho(TrangThaiDiaChi? trangThai, string? soNhaHieuLuc)
+        => trangThai == TrangThaiDiaChi.ChuaChuanHoa && string.IsNullOrWhiteSpace(soNhaHieuLuc);
+
+    /// <summary>
     /// Đưa kết quả 2 cấp đã quyết vào sổ địa chỉ, **phân loại theo trạng thái** của địa chỉ nguồn
     /// (`ADDR-003-arch` §5.1 bước 8, §5.3): thô ⇒ chuẩn hoá tại chỗ; đã có mã, hoặc **chưa có địa chỉ nguồn**
     /// (`nguon = null`) ⇒ tạo/lấy `Address` 2 cấp, bản nguồn **giữ nguyên**; trạng thái khác ⇒ `0103`.
@@ -207,7 +214,7 @@ public class AddressDirectory : IAddressDirectory, ITransientDependency
         {
             case TrangThaiDiaChi.ChuaChuanHoa:
                 // Chuẩn hoá tại chỗ dựng lại chuỗi in chứng từ: thiếu số nhà là mất số nhà của khách (`D-469`).
-                if (string.IsNullOrWhiteSpace(soNhaDuong))
+                if (ThieuSoNhaKhiChuanHoaTaiCho(nguon.TrangThai, soNhaDuong))
                 {
                     throw new Volo.Abp.BusinessException(AddressErrorCodes.ThieuNoiDung)
                         .WithData("lyDo", "chuẩn hoá tại chỗ địa chỉ thô cần streetLine");

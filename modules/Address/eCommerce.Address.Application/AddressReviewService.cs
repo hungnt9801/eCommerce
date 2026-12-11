@@ -446,11 +446,14 @@ public class AddressReviewService : ITransientDependency
             ? await _soCai.GetListAsync(x => x.ReviewLedgerId != null && ids.Contains(x.ReviewLedgerId.Value))
             : [vuaQuyet];
         var theoReview = quyetDinh.ToDictionary(x => x.ReviewLedgerId!.Value);
+        var idNguon = reviews.Select(x => x.SourceEntityId).Distinct().ToList();
+        var diaChiNguon = (await _diaChi.GetListAsync(x => idNguon.Contains(x.Id))).ToDictionary(x => x.Id);
 
         return reviews.Select(x =>
         {
             var ketThuc = theoReview.GetValueOrDefault(x.Id);
             var banGhiChuoi = chuoi.GetValueOrDefault(x.SourceLedgerId ?? x.Id);
+            var nguon = diaChiNguon.GetValueOrDefault(x.SourceEntityId);
 
             if (banGhiChuoi is not null && !x.HasFreeText)
             {
@@ -478,6 +481,9 @@ public class AddressReviewService : ITransientDependency
                 RawText = banGhiChuoi?.RawText,
                 StreetLine = banGhiChuoi?.StreetLine,
                 TrangThaiChuoiTuDo = banGhiChuoi is not null ? "CoChuoi" : x.HasFreeText ? "DaXoa" : "KhongCo",
+                TrangThaiDiaChiNguon = nguon?.TrangThai.ToString(),
+                CanNhapSoNhaDuong = AddressDirectory.ThieuSoNhaKhiChuanHoaTaiCho(
+                    nguon?.TrangThai, banGhiChuoi?.StreetLine ?? nguon?.SoNhaDuong),
                 Candidates = [.. AddressCandidateJson.Doc(x.Candidates)],
                 ResultAddressId = ketThuc?.ResultAddressId
             };
