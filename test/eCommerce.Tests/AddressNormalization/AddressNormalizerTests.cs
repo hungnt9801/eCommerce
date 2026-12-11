@@ -17,7 +17,7 @@ namespace eCommerce.Tests.AddressNormalization;
 /// `ON CONFLICT`) cần PostgreSQL thật ⇒ nằm ở `eCommerce.IntegrationTests/AddressNormalizationTests.cs`;
 /// ở đây địa chỉ nguồn được gieo sẵn.
 /// </summary>
-public class AddressNormalizerTests
+public partial class AddressNormalizerTests
 {
     private sealed class GuidGia : IGuidGenerator
     {
@@ -401,7 +401,8 @@ public class AddressNormalizerTests
         var bo = new BoChuanHoa();
         bo.Map(DuLieu.Xa("00001", "20001"));
 
-        await bo.Sut.NormalizeAsync(DauVao(bo.GieoDiaChiTho().Id), AddressNormalizationMode.CreateReview);
+        await bo.Sut.NormalizeAsync(
+            DauVao(bo.GieoDiaChiTho().Id, street: "1 Phố QA"), AddressNormalizationMode.CreateReview);
         await bo.Sut.NormalizeAsync(
             DauVao(bo.GieoDiaChiTho().Id, xa: "00002"), AddressNormalizationMode.CreateReview);
         await NemAsync(bo, DauVao(xa: "99998"));

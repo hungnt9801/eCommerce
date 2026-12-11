@@ -82,6 +82,9 @@ public sealed class Wp53MoiTruongFixture : IAsyncLifetime
     public string ChuoiKetNoi(string db) =>
         new NpgsqlConnectionStringBuilder(_pg.GetConnectionString()) { Database = db }.ConnectionString;
 
+    /// <summary>Chuỗi kết nối Redis container — cho ca dựng DI của Host ngay trong tiến trình test.</summary>
+    public string ChuoiRedis => $"{_redis.Hostname}:{_redis.GetMappedPublicPort(6379)}";
+
     /// <summary>`redis-cli` trong container Redis mà Host đang dùng (giữ/nhả khoá phân tán từ ngoài tiến trình).</summary>
     public async Task<string> RedisCliAsync(params string[] thamSo)
     {

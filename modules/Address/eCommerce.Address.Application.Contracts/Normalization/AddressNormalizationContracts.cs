@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.Application.Services;
+using Volo.Abp.Auditing;
 
 namespace eCommerce.Address;
 
@@ -153,6 +154,8 @@ public interface IAddressNormalizationAppService : IApplicationService
 /// <summary>Body của `POST normalize` — **không** có `mode` (`D-98`); khoá nằm ở header `Idempotency-Key`.</summary>
 public class NormalizeAddressDto
 {
+    /// <summary>Chuỗi tự do — không vào `Parameters` của audit log (`D-467`).</summary>
+    [DisableAuditing]
     public string? RawText { get; set; }
 
     public string? LegacyProvinceCode { get; set; }
@@ -161,6 +164,7 @@ public class NormalizeAddressDto
 
     public string? LegacyWardCode { get; set; }
 
+    [DisableAuditing]
     public string? StreetLine { get; set; }
 
     [Required]
@@ -230,11 +234,15 @@ public class AddressReviewDto
     public Guid? ResultAddressId { get; set; }
 }
 
-/// <summary>`ChosenProvinceCode` bắt buộc khi xác nhận ứng viên cấp tỉnh (`D-458`).</summary>
+/// <summary>
+/// `ChosenProvinceCode` bắt buộc khi xác nhận ứng viên cấp tỉnh (`D-458`). `StreetLine` = số nhà, đường người xác
+/// nhận nhập; bắt buộc khi địa chỉ nguồn còn thô và đầu vào không có (`D-469`); không vào audit log (`D-467`).
+/// </summary>
 public sealed record ConfirmAddressReviewDto(
     Guid ReviewLedgerId,
     string ChosenWardCode,
-    string? ChosenProvinceCode);
+    string? ChosenProvinceCode,
+    [property: DisableAuditing] string? StreetLine = null);
 
 public class RejectAddressReviewDto
 {
@@ -261,7 +269,9 @@ public class ImportUnitMappingsDto
     [StringLength(64, MinimumLength = 64)]
     public string FileSha256 { get; set; } = default!;
 
+    /// <summary>Nội dung tệp — không vào `Parameters` của audit log; vết tệp là `FileSha256` (`D-475`).</summary>
     [Required]
+    [DisableAuditing]
     public string ContentBase64 { get; set; } = default!;
 }
 

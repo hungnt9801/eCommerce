@@ -17,12 +17,15 @@ using Volo.Abp.Uow;
 namespace eCommerce.Address;
 
 /// <summary>
-/// **Chuẩn hoá địa chỉ 3 cấp ↔ 2 cấp** (`ADDR-003` §6.2) — hiện có chuẩn hoá một địa chỉ (dữ liệu tenant) và
-/// 3 method của bảng ánh xạ (dữ liệu **host**, `D-92`). Khai `IAddressNormalizationAppService` khi đủ 8 method
-/// (còn 4 method review).
+/// **Chuẩn hoá địa chỉ 3 cấp ↔ 2 cấp** (`ADDR-003` §6.2): chuẩn hoá một địa chỉ + hàng đợi xác nhận (dữ liệu
+/// tenant) và bảng ánh xạ (dữ liệu **host**, `D-92`).
+/// <para>
+/// `[Authorize]` cấp class không đòi `Addresses.Default` (CSKH chỉ có `Normalization.Review`) ⇒ **mọi** method
+/// public **phải** khai quyền riêng (`D-471`).
+/// </para>
 /// </summary>
-[Authorize(eCommerceConsts.Permissions.Addresses.Default)]
-public class AddressNormalizationAppService : ApplicationService
+[Authorize]
+public class AddressNormalizationAppService : ApplicationService, IAddressNormalizationAppService
 {
     private readonly UnitMappingImporter _importer;
     private readonly IRepository<UnitMapping, Guid> _anhXa;
@@ -58,6 +61,8 @@ public class AddressNormalizationAppService : ApplicationService
         _guard = guard;
         _khoaHttp = khoaHttp;
     }
+
+    private AddressReviewService Review => LazyServiceProvider.LazyGetRequiredService<AddressReviewService>();
 
     /// <summary>
     /// **Chuẩn hoá một địa chỉ** qua HTTP (`ADDR-003-arch` §5.1) — luôn `CreateReview` (`D-98`). Header
@@ -106,6 +111,23 @@ public class AddressNormalizationAppService : ApplicationService
             ?? throw new InvalidOperationException("Kết quả chuẩn hoá đã lưu không đọc được.");
     }
 
+    [Authorize(eCommerceConsts.Permissions.Addresses.NormalizationReview)]
+    public Task<PagedResultDto<AddressReviewDto>> GetReviewQueueAsync(GetAddressReviewQueueInput input)
+        => Review.GetQueueAsync(input);
+
+    [Authorize(eCommerceConsts.Permissions.Addresses.NormalizationReview)]
+    public Task<IReadOnlyList<AddressCandidateDto>> GetCandidatesAsync(Guid reviewLedgerId)
+        => Review.GetCandidatesAsync(reviewLedgerId);
+
+    /// <remarks>Quyết định là `virtual`: audit log của host đi qua interceptor, method không `virtual` không có dòng.</remarks>
+    [Authorize(eCommerceConsts.Permissions.Addresses.NormalizationReview)]
+    public virtual Task<AddressReviewDto> ConfirmAsync(ConfirmAddressReviewDto input)
+        => Review.ConfirmAsync(input);
+
+    [Authorize(eCommerceConsts.Permissions.Addresses.NormalizationReview)]
+    public virtual Task<AddressReviewDto> RejectAsync(RejectAddressReviewDto input)
+        => Review.RejectAsync(input);
+
     /// <summary>
     /// **Nạp file ánh xạ** (`ADDR-003-arch` §5.4). Idempotent theo **nội dung** (`SourceHash`): trùng lô
     /// `Applied` + metadata khớp ⇒ trả lô cũ; metadata khác ⇒ `0307`; file sai ⇒ `0306`; đích không dùng được
@@ -113,7 +135,7 @@ public class AddressNormalizationAppService : ApplicationService
     /// ở UoW riêng và commit trước khi NÉM. Khoá giữ tới **sau** commit của UoW áp lô.
     /// </summary>
     [Authorize(eCommerceConsts.Permissions.Addresses.UnitMappingImport)]
-    public async Task<UnitMappingImportDto> ImportUnitMappingsAsync(ImportUnitMappingsDto input)
+    public virtual async Task<UnitMappingImportDto> ImportUnitMappingsAsync(ImportUnitMappingsDto input)
     {
         ArgumentNullException.ThrowIfNull(input);
 

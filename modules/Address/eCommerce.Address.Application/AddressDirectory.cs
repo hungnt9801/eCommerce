@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using System.Text.Json;
 using eCommerce.Address.Events;
 using Microsoft.EntityFrameworkCore;
@@ -205,6 +206,13 @@ public class AddressDirectory : IAddressDirectory, ITransientDependency
         switch (nguon?.TrangThai)
         {
             case TrangThaiDiaChi.ChuaChuanHoa:
+                // Chuẩn hoá tại chỗ dựng lại chuỗi in chứng từ: thiếu số nhà là mất số nhà của khách (`D-469`).
+                if (string.IsNullOrWhiteSpace(soNhaDuong))
+                {
+                    throw new Volo.Abp.BusinessException(AddressErrorCodes.ThieuNoiDung)
+                        .WithData("lyDo", "chuẩn hoá tại chỗ địa chỉ thô cần streetLine");
+                }
+
                 var daCo = await TimTheoHashAsync(
                     DiaChiCanonical.TinhHashDaChuanHoa(hienHanh, tinhCode, null, xaCode, soNhaDuong), ct);
 
@@ -376,7 +384,17 @@ public class AddressDirectory : IAddressDirectory, ITransientDependency
             return [];
         }
 
-        return await _donViRepository.GetListAsync(x => ma.Contains(x.Code));
+        return await DocDanhMucAsync(x => ma.Contains(x.Code), default);
+    }
+
+    /// <summary>Danh mục ĐVHC là dữ liệu **host** (`D-472`) ⇒ mọi lần đọc đi qua đây, tắt ngữ cảnh tenant.</summary>
+    private async Task<List<AdministrativeUnit>> DocDanhMucAsync(
+        Expression<Func<AdministrativeUnit, bool>> dieuKien, CancellationToken ct)
+    {
+        using (_tenantHienTai.Change(null))
+        {
+            return await _donViRepository.GetListAsync(dieuKien, cancellationToken: ct);
+        }
     }
 
     private async Task<DiaChiSnapshotDto> ChuyenSnapshotAsync(Address diaChi, CancellationToken ct)
@@ -389,8 +407,7 @@ public class AddressDirectory : IAddressDirectory, ITransientDependency
 
         var donVi = ma.Count == 0
             ? []
-            : await _donViRepository.GetListAsync(
-                x => ma.Contains(x.Code) && x.SchemaVersion == diaChi.SchemaVersion, cancellationToken: ct);
+            : await DocDanhMucAsync(x => ma.Contains(x.Code) && x.SchemaVersion == diaChi.SchemaVersion, ct);
 
         string? Ten(string? code) => code is null
             ? null

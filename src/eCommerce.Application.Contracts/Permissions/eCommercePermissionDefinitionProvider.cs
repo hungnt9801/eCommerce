@@ -193,6 +193,7 @@ public class eCommercePermissionDefinitionProvider : PermissionDefinitionProvide
         // Chuẩn hoá địa chỉ: dữ liệu tenant, giữ side mặc định (`Both`) — hệ đang chạy với `TenantId = NULL`,
         // side `Tenant` sẽ làm mọi người dùng hiện có nhận `403`.
         addresses.AddChild(eCommerceConsts.Permissions.Addresses.NormalizationExecute);
+        addresses.AddChild(eCommerceConsts.Permissions.Addresses.NormalizationReview);
 
         // ---- Cấu hình tổ chức (`WP-07`) ----
         // 🚨 BẮT BUỘC khai ở CẢ HAI NƠI (hằng số `eCommerceConsts.Permissions.Settings` + ở đây): thiếu một

@@ -50,21 +50,37 @@ public static class UnitMappingResolver
     {
         ArgumentNullException.ThrowIfNull(nhomTuCuThe);
 
-        for (var i = 0; i < nhomTuCuThe.Count; i++)
+        var i = ViTriNhomDuocChon(nhomTuCuThe);
+
+        if (i < 0)
         {
-            if (!nhomTuCuThe[i].Any(x => x.IsActive))
-            {
-                continue;
-            }
-
-            var ketQua = PhanGiaiMotBuoc(nhomTuCuThe[i], donViDich);
-
-            return i > 0 && ketQua.TuDong
-                ? ketQua with { LyDo = ReasonCode.NoMapping, DongTuDong = null }
-                : ketQua;
+            return new KetQuaPhanGiai(ReasonCode.NoMapping, null, [], null);
         }
 
-        return new KetQuaPhanGiai(ReasonCode.NoMapping, null, [], null);
+        var ketQua = PhanGiaiMotBuoc(nhomTuCuThe[i], donViDich);
+
+        return i > 0 && ketQua.TuDong
+            ? ketQua with { LyDo = ReasonCode.NoMapping, DongTuDong = null }
+            : ketQua;
+    }
+
+    /// <summary>
+    /// Vị trí nhóm cụ thể nhất còn dòng hiệu lực (`D-464`); `-1` = không nhóm nào. **Một** hàm cho cả lúc phân
+    /// giải lẫn lúc kiểm ánh xạ đã đổi khi xác nhận review.
+    /// </summary>
+    public static int ViTriNhomDuocChon(IReadOnlyList<IReadOnlyCollection<UnitMapping>> nhomTuCuThe)
+    {
+        ArgumentNullException.ThrowIfNull(nhomTuCuThe);
+
+        for (var i = 0; i < nhomTuCuThe.Count; i++)
+        {
+            if (nhomTuCuThe[i].Any(x => x.IsActive))
+            {
+                return i;
+            }
+        }
+
+        return -1;
     }
 
     /// <summary>

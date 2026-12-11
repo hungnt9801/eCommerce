@@ -21,7 +21,7 @@ namespace eCommerce.IntegrationTests;
 /// đúng đầu vào được đánh dấu (TC-26).
 /// </para>
 /// </summary>
-public sealed class ChuanHoaHostFixture : IAsyncLifetime
+public sealed partial class ChuanHoaHostFixture : IAsyncLifetime
 {
     public const long KhoaDua = 7001;
 
@@ -121,6 +121,7 @@ public sealed class ChuanHoaHostFixture : IAsyncLifetime
     public async Task DisposeAsync()
     {
         Admin?.Dispose();
+        await DongDiAsync();
 
         if (_host is not null)
         {
@@ -141,11 +142,11 @@ public sealed class ChuanHoaCollection : ICollectionFixture<ChuanHoaHostFixture>
 /// `TC-08`, `TC-26`, `TC-29`, `TC-34`, `TC-35`, `TC-36`, `TC-37` (+ BR-01/02/07/08/10/11/12/13/17, `D-464`).
 /// <para>
 /// Mã HTTP của `eCommerce:Address:xxxx` được map ở lát **S7** ⇒ ở đây khẳng định **mã lỗi** và "không phải 500".
-/// Vế `Confirm`/`Review-queue`/`ToThreeLevel` của `TC-36` thuộc S5/S6.
+/// Vế `Confirm`/`Review-queue` của `TC-36` ở `AddressReviewTests.cs` (S5); `ToThreeLevel` thuộc S6.
 /// </para>
 /// </summary>
 [Collection("chuanhoa")]
-public class AddressNormalizationTests(ChuanHoaHostFixture ha, ITestOutputHelper log)
+public partial class AddressNormalizationTests(ChuanHoaHostFixture ha, ITestOutputHelper log)
 {
     private const string DuongChuanHoa = "/api/app/address-normalization/normalize";
 

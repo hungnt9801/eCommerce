@@ -1,5 +1,4 @@
 using System.Data.Common;
-using System.Diagnostics;
 using System.Text.Json;
 using eCommerce.Kernel.Data;
 using Volo.Abp;
@@ -205,24 +204,8 @@ public class AddressNormalizer : IAddressNormalizer, ITransientDependency
         }
     }
 
-    /// <summary>Mã có trong đầu vào, xếp **cụ thể → rộng** (xã, huyện, tỉnh) — thứ tự tra nhóm của `D-464`.</summary>
     private static IEnumerable<(AdministrativeLevel Cap, string Ma)> CacMa(DauVao vao)
-    {
-        if (vao.MaXa is not null)
-        {
-            yield return (AdministrativeLevel.Xa, vao.MaXa);
-        }
-
-        if (vao.MaHuyen is not null)
-        {
-            yield return (AdministrativeLevel.QuanHuyen, vao.MaHuyen);
-        }
-
-        if (vao.MaTinh is not null)
-        {
-            yield return (AdministrativeLevel.Tinh, vao.MaTinh);
-        }
-    }
+        => AddressMappingGroups.CacMa(vao.MaXa, vao.MaHuyen, vao.MaTinh);
 
     /// <summary>
     /// Danh mục phải đã nạp (`0311`, BR-14) và mã cũ phải thuộc danh mục v1 (`0001`). Danh mục là dữ liệu host.
@@ -392,19 +375,9 @@ public class AddressNormalizer : IAddressNormalizer, ITransientDependency
                 return (UnitMappingResolver.PhanGiaiTheoTen(chuoi, tatCa), tatCa);
             }
 
-            var phienBanCu = AdministrativeSchemaVersion.V1.Version;
-            var maXa = vao.MaXa;
-            var maHuyen = vao.MaHuyen;
-            var maTinh = vao.MaTinh;
-
-            var dong = await _anhXa.GetListAsync(
-                x => x.IsActive
-                     && x.FromSchemaVersion == phienBanCu
-                     && x.ToSchemaVersion == hienHanh
-                     && ((x.FromLevel == AdministrativeLevel.Xa && x.FromCode == maXa)
-                         || (x.FromLevel == AdministrativeLevel.QuanHuyen && x.FromCode == maHuyen)
-                         || (x.FromLevel == AdministrativeLevel.Tinh && x.FromCode == maTinh)),
-                cancellationToken: ct);
+            var nhom = await AddressMappingGroups.DocAsync(
+                _anhXa, AdministrativeSchemaVersion.V1.Version, hienHanh, vao.MaXa, vao.MaHuyen, vao.MaTinh, ct);
+            var dong = nhom.SelectMany(x => x).ToList();
 
             var maDich = dong.Select(x => x.ToCode).Distinct(StringComparer.Ordinal).ToList();
 
@@ -412,10 +385,6 @@ public class AddressNormalizer : IAddressNormalizer, ITransientDependency
                 x => x.SchemaVersion == hienHanh
                      && (maDich.Contains(x.Code) || x.Level == AdministrativeLevel.Tinh),
                 cancellationToken: ct);
-
-            var nhom = CacMa(vao)
-                .Select(m => (IReadOnlyCollection<UnitMapping>)dong.Where(x => x.FromLevel == m.Cap).ToList())
-                .ToList();
 
             return (UnitMappingResolver.PhanGiai(nhom, donViDich), donViDich);
         }
@@ -511,9 +480,7 @@ public class AddressNormalizer : IAddressNormalizer, ITransientDependency
             MaGhiDuoc(vao.MaXa),
             Ten(donViCu, AdministrativeLevel.Xa, vao.MaXa));
 
-        var correlationId = Activity.Current?.Id is { Length: <= AddressNormalizationLedgerEntry.DoDaiCorrelationId } id
-            ? id
-            : _guid.Create().ToString("N");
+        var correlationId = AddressNormalizationNotices.CorrelationId(_guid);
 
         return new DauVaoSoCai(
             _tenant.Id,
@@ -556,42 +523,13 @@ public class AddressNormalizer : IAddressNormalizer, ITransientDependency
 
     private async Task PhatThanhCongAsync(AddressNormalizationLedgerEntry banGhi, Guid? nguonId, CancellationToken ct)
     {
-        var ketQuaId = banGhi.ResultAddressId!.Value;
-        var diaChi = await _diaChi.GetAsync(ketQuaId, cancellationToken: ct);
+        var diaChi = await _diaChi.GetAsync(banGhi.ResultAddressId!.Value, cancellationToken: ct);
 
-        await _bus.PublishAsync(
-            new AddressNormalizedEto
-            {
-                TenantId = banGhi.TenantId,
-                AggregateId = ketQuaId,
-                AggregateVersion = diaChi.ConcurrencyStamp,
-                SourceEntityType = banGhi.SourceEntityType,
-                SourceEntityId = banGhi.SourceEntityId,
-                ProvinceCode = banGhi.ToProvinceCode!,
-                WardCode = banGhi.ToWardCode!,
-                SchemaVersion = banGhi.ToSchemaVersion!.Value,
-                MappingImportId = banGhi.MappingImportId,
-                Method = banGhi.Method.ToString(),
-                OldAddressId = ketQuaId == nguonId ? null : nguonId,
-                NewAddressId = ketQuaId,
-                LedgerId = banGhi.Id
-            },
-            onUnitOfWorkComplete: true,
-            useOutbox: true);
+        await AddressNormalizationNotices.ThanhCongAsync(_bus, banGhi, diaChi, nguonId);
     }
 
     private Task PhatThatBaiAsync(AddressNormalizationLedgerEntry banGhi)
-        => _bus.PublishAsync(
-            new AddressNormalizationFailedEto
-            {
-                TenantId = banGhi.TenantId,
-                SourceEntityId = banGhi.SourceEntityId,
-                Outcome = banGhi.Outcome.ToString(),
-                ReasonCode = banGhi.ReasonCode?.ToString(),
-                LedgerId = banGhi.Id
-            },
-            onUnitOfWorkComplete: true,
-            useOutbox: true);
+        => AddressNormalizationNotices.ThatBaiAsync(_bus, banGhi);
 
     // ── Đọc sổ ──────────────────────────────────────────────────────────────────────────────────────
 
@@ -605,10 +543,20 @@ public class AddressNormalizer : IAddressNormalizer, ITransientDependency
             .ThenByDescending(x => x.Id)
             .FirstOrDefault();
 
-    /// <summary>Kết quả của một dòng đã ghi — 0 ghi, 0 sự kiện. `Strict` vẫn NÉM với dòng chờ xác nhận.</summary>
+    /// <summary>
+    /// Trạng thái **hiện hành** của một dòng đã ghi — 0 ghi, 0 sự kiện. Dòng chờ xác nhận đã được quyết thì trả
+    /// theo dòng quyết định, một bước (`D-473`). `Strict` vẫn NÉM khi chưa có địa chỉ chuẩn hoá.
+    /// </summary>
     private async Task<AddressNormalizationResult> DungTuSoAsync(
         AddressNormalizationLedgerEntry banGhi, AddressNormalizationMode mode, CancellationToken ct)
     {
+        var lyDoGoc = banGhi.ReasonCode;
+
+        if (banGhi.Outcome == LedgerOutcome.NeedsReview)
+        {
+            banGhi = await TimTheoKhoaAsync(AddressNormalizationKeys.ReviewDecision(banGhi.Id), ct) ?? banGhi;
+        }
+
         switch (banGhi.Outcome)
         {
             case LedgerOutcome.Normalized:
@@ -639,6 +587,21 @@ public class AddressNormalizer : IAddressNormalizer, ITransientDependency
                     banGhi.ToSchemaVersion,
                     banGhi.MappingImportId);
 
+            case LedgerOutcome.Unresolvable:
+                if (mode != AddressNormalizationMode.CreateReview)
+                {
+                    throw new BusinessException(AddressErrorCodes.KhongTuChuanHoaDuoc)
+                        .WithData("reasonCode", $"{lyDoGoc}");
+                }
+
+                return new AddressNormalizationResult(
+                    AddressNormalizationStatus.Unresolvable,
+                    null,
+                    [],
+                    null,
+                    banGhi.ToSchemaVersion,
+                    banGhi.MappingImportId);
+
             default:
                 throw new InvalidOperationException(
                     $"Khoá chuẩn hoá trỏ dòng sổ {banGhi.Id} có Outcome = {banGhi.Outcome}.");
@@ -646,7 +609,7 @@ public class AddressNormalizer : IAddressNormalizer, ITransientDependency
     }
 
     /// <summary>Va chạm với lượt ghi song song: unique hoặc concurrency — không phụ thuộc trực tiếp Npgsql.</summary>
-    private static bool LaDuaGhi(Exception ex)
+    internal static bool LaDuaGhi(Exception ex)
     {
         for (var e = (Exception?)ex; e is not null; e = e.InnerException)
         {

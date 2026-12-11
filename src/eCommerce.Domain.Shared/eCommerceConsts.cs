@@ -456,6 +456,9 @@ public static class eCommerceConsts
 
             /// <summary>🆕 `WP-19` (`ADDR-003`) — **chuẩn hoá một địa chỉ** (`NormalizeAsync`, dữ liệu tenant).</summary>
             public const string NormalizationExecute = Default + ".Normalization.Execute";
+
+            /// <summary>🆕 `WP-19` (`ADDR-003`) — **hàng đợi xác nhận**: xem, xác nhận, từ chối ca mơ hồ (CSKH, `D-99`).</summary>
+            public const string NormalizationReview = Default + ".Normalization.Review";
         }
 
         /// <summary>
