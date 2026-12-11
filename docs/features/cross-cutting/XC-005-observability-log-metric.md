@@ -225,6 +225,12 @@ graph LR
 | `promotion_voucher_reserved_total` | Counter | `kind`, `result` | **`PRO-001`**/`PRO-002` §13 | ⏳ `ChuaCoNoiPhat` — `PRO-001` `ReserveAsync`/`CommitAsync` (chưa có; `D-283`) |
 | `promotion_voucher_released_total` | Counter | `reason` | **`PRO-001`**/`PRO-002` §13 | ⏳ `ChuaCoNoiPhat` — `PRO-001` `ReleaseAsync` (chưa có; `D-283`) |
 | `promotion_voucher_reservation_expired_total` | Counter | `kind` | **`PRO-001`**/`PRO-002` §13 | ⏳ `ChuaCoNoiPhat` — `PRO-001` job hết TTL (chưa có; `D-283`) |
+| `address_catalog_sync_total` | Counter | `trigger` (`job`/`import`), `outcome` (`applied`/`blocked`/`error`/`skipped`) | **`ADDR-001`** NFR-008/009 (WP-18) | ✅ `AdministrativeUnitSyncWorker` + `AdministrativeUnitAppService` (`eCommerceMetrics.cs:53`) |
+| `address_catalog_cache_hits_total` | Counter | — | **`ADDR-001`** NFR-008 (WP-18) | ✅ `AddressCatalogCache` (`AddressCatalogCache.cs:92`) |
+| `address_catalog_cache_misses_total` | Counter | — | **`ADDR-001`** NFR-008 (WP-18) | ✅ `AddressCatalogCache` (`AddressCatalogCache.cs:96`) |
+| `address_renormalize_required_total` | Counter | — | **`ADDR-003`** §3.1 ⚠️/§11 (`D-103`) | ✅ `AddressRenormalizeJob` (`AddressRenormalizeJob.cs:387`, sau `CompleteAsync`) |
+
+> 📌 **`WP-18` (`ADDR-001`) + `WP-19` (`ADDR-003`, 11/12/2026):** 3 metric `address_catalog_*` (WP-18) đã có trong registry nhưng thiếu dòng ở bảng trên — bổ sung theo `D-479`; `WP-19` nâng registry **39 → 40** (`address_renormalize_required_total`, có điểm phát thật ⇒ **không** vào `ChuaCoNoiPhat`; số ghim `RepVanHanhTests` 39 → 40 là cập nhật hợp lệ, khuôn `D-283`). Bảng = **40** dòng = `eCommerceMetricNames.All`.
 
 > 📌 **`WP-26` (`REP-001`, 27/11/2026):** nâng registry **26 → 30** (4 metric `reporting_*`, nhãn `projection` ∈ `eCommerceMetricTags.Allowed`). Cả 4 có điểm phát thật (`ReportRebuildWorker`/`ReportAdminAppService`) nên **không** vào `ChuaCoNoiPhat`.
 
