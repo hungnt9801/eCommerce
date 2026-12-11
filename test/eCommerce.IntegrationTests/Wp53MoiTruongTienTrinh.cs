@@ -333,6 +333,15 @@ public sealed class HostThu : IAsyncDisposable
         }
     }
 
+    /// <summary>Toàn bộ log đã ghi của Host (cho ca khẳng định "không lọt chuỗi nào ra log").</summary>
+    public string ToanBo()
+    {
+        lock (_dauRa)
+        {
+            return _dauRa.ToString();
+        }
+    }
+
     public async Task ChoSanSangAsync(TimeSpan han)
     {
         var dongHo = Stopwatch.StartNew();

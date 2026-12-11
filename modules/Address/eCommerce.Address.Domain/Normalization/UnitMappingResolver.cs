@@ -4,7 +4,7 @@ namespace eCommerce.Address;
 
 /// <summary>
 /// Một ứng viên ở tầng domain. `Level` = 1 (cấp tỉnh, không có xã) hoặc 2 (cấp xã) — `D-461`/`D-462`.
-/// `MappingKind` = `null` khi ứng viên đến từ gợi ý theo tên (không có dòng ánh xạ).
+/// `MappingKind` = `LegalBasis` = `null` khi ứng viên đến từ gợi ý theo tên (không có dòng ánh xạ, `D-465`).
 /// </summary>
 public sealed record UngVienDiaChi(
     string ProvinceCode,
@@ -13,7 +13,7 @@ public sealed record UngVienDiaChi(
     string? WardName,
     MappingKind? MappingKind,
     string? CoverageNote,
-    string LegalBasis,
+    string? LegalBasis,
     int Level);
 
 /// <summary>Kết quả phân giải một địa chỉ cũ. `LyDo` = `null` ⇔ tự động được (`DongTuDong` khác `null`).</summary>

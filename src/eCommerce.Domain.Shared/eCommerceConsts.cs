@@ -453,6 +453,9 @@ public static class eCommerceConsts
             /// 🆕 `WP-19` (`ADDR-003`, `D-461`) — **xem** dòng ánh xạ và các lô đã nạp (chỉ đọc). Side **`Host`**.
             /// </summary>
             public const string MappingView = Default + ".Mapping.View";
+
+            /// <summary>🆕 `WP-19` (`ADDR-003`) — **chuẩn hoá một địa chỉ** (`NormalizeAsync`, dữ liệu tenant).</summary>
+            public const string NormalizationExecute = Default + ".Normalization.Execute";
         }
 
         /// <summary>

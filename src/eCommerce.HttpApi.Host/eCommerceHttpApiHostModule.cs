@@ -221,6 +221,11 @@ public class eCommerceHttpApiHostModule : AbpModule
         });
 
         context.Services.AddTransient<eCommerce.TaxAuthority.TaxAuthorityClient>();
+
+        // `ADDR-003` §6.3 — header `Idempotency-Key` của `POST normalize` (đè bản mặc định của module Address).
+        context.Services.AddHttpContextAccessor();
+        context.Services.AddTransient<
+            eCommerce.Address.IAddressIdempotencyKeyAccessor, eCommerce.Address.HttpAddressIdempotencyKeyAccessor>();
         // Connection string lấy từ appsettings.json (xem ConnectionStrings:Default).
         Configure<Volo.Abp.Data.AbpDbConnectionOptions>(options =>
         {

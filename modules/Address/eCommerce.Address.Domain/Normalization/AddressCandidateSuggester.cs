@@ -48,9 +48,9 @@ public static class AddressCandidateSuggester
         var ungVien = xaKhop.Count > 0
             ? xaKhop.Select(x => new UngVienDiaChi(
                 x.ParentCode!, tinhTheoMa[x.ParentCode!].Name, x.Code, x.Name,
-                null, null, x.LegalBasis ?? string.Empty, 2))
+                null, null, null, 2))
             : tinhKhop.Select(x => new UngVienDiaChi(
-                x.Code, x.Name, null, null, null, null, x.LegalBasis ?? string.Empty, 1));
+                x.Code, x.Name, null, null, null, null, null, 1));
 
         return UnitMappingResolver.SapXep(ungVien).Take(SoUngVienToiDa).ToList();
     }

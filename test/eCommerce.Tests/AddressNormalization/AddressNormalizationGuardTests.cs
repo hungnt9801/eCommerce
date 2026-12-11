@@ -103,12 +103,13 @@ public class AddressNormalizationGuardTests
 
         Assert.Equal(typeof(int), kieu.GetProperty("Level")!.PropertyType);
 
-        foreach (var ten in new[] { "WardCode", "WardName" })
+        // `D-465`: ứng viên gợi ý theo tên không có dòng ánh xạ ⇒ `MappingKind`/`LegalBasis` là `string?`.
+        foreach (var ten in new[] { "WardCode", "WardName", "MappingKind", "LegalBasis" })
         {
             Assert.Equal(NullabilityState.Nullable, ngu.Create(kieu.GetProperty(ten)!).ReadState);
         }
 
-        foreach (var ten in new[] { "ProvinceCode", "ProvinceName", "MappingKind", "LegalBasis" })
+        foreach (var ten in new[] { "ProvinceCode", "ProvinceName" })
         {
             Assert.Equal(NullabilityState.NotNull, ngu.Create(kieu.GetProperty(ten)!).ReadState);
         }
@@ -129,6 +130,27 @@ public class AddressNormalizationGuardTests
     public void TC48_dung_sai_bat_bien_thi_NEM(int level, string? ma, string? ten)
         => Assert.Throws<ArgumentException>(
             () => { _ = new AddressCandidateDto("01", "T", ma, ten, "Exact", null, "NQ", level); });
+
+    [Theory]
+    [InlineData(null, "NQ", null)]
+    [InlineData(null, null, "ghi chú")]
+    [InlineData("Exact", null, null)]
+    [InlineData("Exact", "  ", null)]
+    public void TC48_BR005_D465_anh_xa_va_can_cu_phai_di_cung_nhau(string? loai, string? canCu, string? ghiChu)
+        => Assert.Throws<ArgumentException>(
+            () => { _ = new AddressCandidateDto("01", "T", null, null, loai, ghiChu, canCu, 1); });
+
+    [Fact]
+    public void TC48_D465_ung_vien_goi_y_theo_ten_giu_khoa_mappingKind_legalBasis_null()
+    {
+        var tuyChon = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+        var json = JsonSerializer.Serialize(
+            new AddressCandidateDto("01", "T", null, null, null, null, null, 1), tuyChon);
+
+        Assert.Contains("\"mappingKind\":null", json);
+        Assert.Contains("\"legalBasis\":null", json);
+        Assert.Null(JsonSerializer.Deserialize<AddressCandidateDto>(json, tuyChon)!.LegalBasis);
+    }
 
     [Fact]
     public void TC48_jsonb_giu_khoa_wardCode_null_va_doc_lai_duoc()

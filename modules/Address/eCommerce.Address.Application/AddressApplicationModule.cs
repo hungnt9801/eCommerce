@@ -1,5 +1,6 @@
 using Volo.Abp.Application;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Volo.Abp;
 using Volo.Abp.BackgroundWorkers;
 using Volo.Abp.Modularity;
@@ -38,6 +39,9 @@ public class AddressApplicationModule : AbpModule
         // Ở đây chỉ nối interface về đúng lớp hiện thực.
         context.Services.AddTransient<Sync.IKhungDonViHanhChinhSource>(
             sp => sp.GetRequiredService<ProvincesOpenApiSource>());
+
+        // `ADDR-003`: mặc định không có header ⇒ chuẩn hoá qua app service NÉM; Host đăng ký đè bản đọc HTTP.
+        context.Services.TryAddTransient<IAddressIdempotencyKeyAccessor, KhongCoIdempotencyKey>();
     }
 
     /// <summary>

@@ -1,7 +1,9 @@
 using System.Text.Json;
+using eCommerce.Address.Events;
 using Microsoft.EntityFrameworkCore;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.Domain.Repositories;
+using Volo.Abp.EventBus.Distributed;
 using Volo.Abp.MultiTenancy;
 
 namespace eCommerce.Address;
@@ -27,17 +29,20 @@ public class AddressDirectory : IAddressDirectory, ITransientDependency
     private readonly IRepository<AdministrativeUnit, Guid> _donViRepository;
     private readonly ICurrentTenant _tenantHienTai;
     private readonly Volo.Abp.Users.ICurrentUser _nguoiDung;
+    private readonly IDistributedEventBus _eventBus;
 
     public AddressDirectory(
         IRepository<Address, Guid> diaChiRepository,
         IRepository<AdministrativeUnit, Guid> donViRepository,
         ICurrentTenant tenantHienTai,
-        Volo.Abp.Users.ICurrentUser nguoiDung)
+        Volo.Abp.Users.ICurrentUser nguoiDung,
+        IDistributedEventBus eventBus)
     {
         _diaChiRepository = diaChiRepository;
         _donViRepository = donViRepository;
         _tenantHienTai = tenantHienTai;
         _nguoiDung = nguoiDung;
+        _eventBus = eventBus;
     }
 
     public async Task<DiaChiSnapshotDto> TaoHoacLayAsync(TaoDiaChiInput input, CancellationToken ct = default)
@@ -151,8 +156,160 @@ public class AddressDirectory : IAddressDirectory, ITransientDependency
     }
 
     // ══════════════════════════════════════════════════════════════════════════════════════════════
+    // CỬA GHI CHUẨN HOÁ (`D-99`) — trên LỚP, không ở `IAddressDirectory`: không `[Authorize]`, quyền nằm ở
+    // bên gọi (`ChuanHoaLaiAsync` = `Addresses.Manage`; `ADDR-003` = quyền chuẩn hoá của nó / job).
+    // ══════════════════════════════════════════════════════════════════════════════════════════════
+
+    /// <summary>
+    /// Chuẩn hoá địa chỉ **thô** tại chỗ ⇒ `DaChuanHoa`. Chạy **MỘT lần** (`ADR-05`): gọi lần hai ⇒ `0102`.
+    /// Không thấy ⇒ `0101`; mã ĐVHC không hợp lệ ⇒ NÉM, 0 thay đổi. Phát đúng **một** `AddressChangedEto`.
+    /// </summary>
+    public async Task<DiaChiSnapshotDto> ApplyNormalizationAsync(
+        Guid addressId, ChuanHoaInput input, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        var diaChi = await _diaChiRepository.FindAsync(addressId, cancellationToken: ct)
+            ?? throw new Volo.Abp.BusinessException(AddressErrorCodes.KhongTimThayDiaChi)
+                .WithData("addressId", addressId);
+
+        var (tinh, huyen, xa, diaChiDayDu) = await KiemVaDungChuAsync(
+            input.SchemaVersion, input.TinhCode, input.HuyenCode, input.XaCode, input.SoNhaDuong);
+
+        // 🚨 Guard `0102` nằm TRONG entity (`ChuanHoa`) — không nuốt lỗi ở đây (quy ước #7).
+        diaChi.ChuanHoa(
+            AdministrativeSchemaVersion.TheoSo(input.SchemaVersion),
+            tinh, huyen, xa, input.SoNhaDuong, diaChiDayDu, DateTime.UtcNow);
+
+        await _diaChiRepository.UpdateAsync(diaChi, autoSave: true, cancellationToken: ct);
+
+        await PhatSuKienThayDoiAsync(diaChi);
+
+        return await ChuyenSnapshotAsync(diaChi, ct);
+    }
+
+    /// <summary>
+    /// Đưa kết quả 2 cấp đã quyết vào sổ địa chỉ, **phân loại theo trạng thái** của địa chỉ nguồn
+    /// (`ADDR-003-arch` §5.1 bước 8, §5.3): thô ⇒ chuẩn hoá tại chỗ; đã có mã, hoặc **chưa có địa chỉ nguồn**
+    /// (`nguon = null`) ⇒ tạo/lấy `Address` 2 cấp, bản nguồn **giữ nguyên**; trạng thái khác ⇒ `0103`.
+    /// <para>
+    /// Nguồn thô mà nội dung 2 cấp **đã tồn tại** ở bản ghi khác (`ADR-04`: một nội dung một bản ghi) ⇒ trả
+    /// bản ghi đó, bản thô không đổi — chuẩn hoá tại chỗ sẽ đụng unique `(TenantId, ContentHash)`.
+    /// </para>
+    /// </summary>
+    public async Task<DiaChiSnapshotDto> GanKetQuaHaiCapAsync(
+        Address? nguon, string tinhCode, string xaCode, string? soNhaDuong, CancellationToken ct = default)
+    {
+        var hienHanh = AdministrativeSchemaVersion.HienHanh.Version;
+
+        switch (nguon?.TrangThai)
+        {
+            case TrangThaiDiaChi.ChuaChuanHoa:
+                var daCo = await TimTheoHashAsync(
+                    DiaChiCanonical.TinhHashDaChuanHoa(hienHanh, tinhCode, null, xaCode, soNhaDuong), ct);
+
+                if (daCo is not null)
+                {
+                    return await ChuyenSnapshotAsync(daCo, ct);
+                }
+
+                return await ApplyNormalizationAsync(
+                    nguon!.Id,
+                    new ChuanHoaInput
+                    {
+                        SchemaVersion = hienHanh,
+                        TinhCode = tinhCode,
+                        XaCode = xaCode,
+                        SoNhaDuong = soNhaDuong
+                    },
+                    ct);
+
+            case null:
+            case TrangThaiDiaChi.DaChuanHoa:
+            case TrangThaiDiaChi.DaXacMinh:
+            case TrangThaiDiaChi.NghiNgo:
+                var (diaChi, vuaTao) = await TaoHoacLayVaBietAsync(
+                    new TaoDiaChiInput
+                    {
+                        SchemaVersion = hienHanh,
+                        TinhCode = tinhCode,
+                        XaCode = xaCode,
+                        SoNhaDuong = soNhaDuong,
+                        NguonTao = nguon?.NguonTao.ToString()
+                    },
+                    ct);
+
+                if (vuaTao)
+                {
+                    await PhatSuKienThayDoiAsync(
+                        await _diaChiRepository.GetAsync(diaChi.AddressId, cancellationToken: ct));
+                }
+
+                return diaChi;
+
+            default:
+                throw new Volo.Abp.BusinessException(AddressErrorCodes.ChuyenTrangThaiKhongHopLe)
+                    .WithData("id", nguon!.Id)
+                    .WithData("tu", nguon.TrangThai.ToString());
+        }
+    }
+
+    /// <summary>
+    /// Phát `AddressChangedEto` — 🚨 payload **KHÔNG** chứa chữ địa chỉ (`XC-002` **D11**): consumer cần nội
+    /// dung thì gọi `IAddressDirectory` (một nguồn sự thật).
+    /// </summary>
+    public async Task PhatSuKienThayDoiAsync(Address diaChi)
+    {
+        ArgumentNullException.ThrowIfNull(diaChi);
+
+        await _eventBus.PublishAsync(new AddressChangedEto
+        {
+            TenantId = _tenantHienTai.Id,
+            AddressId = diaChi.Id,
+            AggregateId = diaChi.Id,
+            AggregateVersion = diaChi.ConcurrencyStamp,
+            TrangThai = diaChi.TrangThai.ToString(),
+            SchemaVersion = diaChi.SchemaVersion,
+            TinhCode = diaChi.TinhCode,
+            HuyenCode = diaChi.HuyenCode,
+            XaCode = diaChi.XaCode,
+            CorrelationId = System.Diagnostics.Activity.Current?.Id
+        });
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════════════════════════
     // NỘI BỘ
     // ══════════════════════════════════════════════════════════════════════════════════════════════
+
+    private async Task<(string tinh, string? huyen, string xa, string diaChiDayDu)> KiemVaDungChuAsync(
+        int schemaVersion, string? tinhCode, string? huyenCode, string? xaCode, string? soNhaDuong)
+    {
+        if (string.IsNullOrWhiteSpace(tinhCode) || string.IsNullOrWhiteSpace(xaCode))
+        {
+            throw new Volo.Abp.BusinessException(AddressErrorCodes.ThieuNoiDung)
+                .WithData("lyDo", "Chuẩn hoá cần cả `tinhCode` và `xaCode`.");
+        }
+
+        var donVi = await LayDonViLienQuanAsync(tinhCode, xaCode, huyenCode);
+
+        var ketQua = schemaVersion == 1
+            ? AdministrativeUnitResolver.KiemTraBaCap(donVi, 1, tinhCode, huyenCode!, xaCode)
+            : AdministrativeUnitResolver.KiemTraHaiCap(donVi, schemaVersion, tinhCode, xaCode);
+
+        if (!ketQua.HopLe)
+        {
+            throw new Volo.Abp.BusinessException(ketQua.ErrorCode!)
+                .WithData("tinhCode", tinhCode)
+                .WithData("xaCode", xaCode)
+                .WithData("lyDo", ketQua.ThongDiep);
+        }
+
+        return (
+            tinhCode.Trim(),
+            string.IsNullOrWhiteSpace(huyenCode) ? null : huyenCode.Trim(),
+            xaCode.Trim(),
+            DungDiaChiDayDu(soNhaDuong, ketQua.Xa?.Name, ketQua.Huyen?.Name, ketQua.Tinh?.Name));
+    }
 
     /// <summary>
     /// Tìm theo `ContentHash`. 🔒 **KHÔNG** lọc `TenantId` bằng tay: `IMultiTenant` + bộ lọc của ABP đã

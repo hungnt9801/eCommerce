@@ -1,6 +1,8 @@
 using System.Data.Common;
+using System.Text.Json;
 using eCommerce.Kernel.Data;
 using eCommerce.Kernel.Locking;
+using eCommerce.Messaging.Idempotency;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Logging;
 using Volo.Abp;
@@ -15,8 +17,9 @@ using Volo.Abp.Uow;
 namespace eCommerce.Address;
 
 /// <summary>
-/// **Chuẩn hoá địa chỉ 3 cấp ↔ 2 cấp** (`ADDR-003` §6.2) — hiện mới có 3 method của bảng ánh xạ (dữ liệu
-/// **host**, `D-92`). Phần normalize/review khai `IAddressNormalizationAppService` khi đủ 8 method.
+/// **Chuẩn hoá địa chỉ 3 cấp ↔ 2 cấp** (`ADDR-003` §6.2) — hiện có chuẩn hoá một địa chỉ (dữ liệu tenant) và
+/// 3 method của bảng ánh xạ (dữ liệu **host**, `D-92`). Khai `IAddressNormalizationAppService` khi đủ 8 method
+/// (còn 4 method review).
 /// </summary>
 [Authorize(eCommerceConsts.Permissions.Addresses.Default)]
 public class AddressNormalizationAppService : ApplicationService
@@ -28,6 +31,9 @@ public class AddressNormalizationAppService : ApplicationService
     private readonly IAbpDistributedLock _khoa;
     private readonly IClock _clock;
     private readonly IDistributedEventBus _bus;
+    private readonly IAddressNormalizer _normalizer;
+    private readonly IIdempotencyGuard _guard;
+    private readonly IAddressIdempotencyKeyAccessor _khoaHttp;
 
     public AddressNormalizationAppService(
         UnitMappingImporter importer,
@@ -36,7 +42,10 @@ public class AddressNormalizationAppService : ApplicationService
         IUnitOfWorkManager uow,
         IAbpDistributedLock khoa,
         IClock clock,
-        IDistributedEventBus bus)
+        IDistributedEventBus bus,
+        IAddressNormalizer normalizer,
+        IIdempotencyGuard guard,
+        IAddressIdempotencyKeyAccessor khoaHttp)
     {
         _importer = importer;
         _anhXa = anhXa;
@@ -45,6 +54,56 @@ public class AddressNormalizationAppService : ApplicationService
         _khoa = khoa;
         _clock = clock;
         _bus = bus;
+        _normalizer = normalizer;
+        _guard = guard;
+        _khoaHttp = khoaHttp;
+    }
+
+    /// <summary>
+    /// **Chuẩn hoá một địa chỉ** qua HTTP (`ADDR-003-arch` §5.1) — luôn `CreateReview` (`D-98`). Header
+    /// `Idempotency-Key` bắt buộc: gửi lại cùng khoá + cùng nội dung ⇒ kết quả cũ; khác nội dung ⇒ lỗi.
+    /// <para>
+    /// UoW **không transaction**: bản ghi chống trùng commit ngay (lượt song song thấy "đang xử lý"); dữ liệu
+    /// địa chỉ + ledger + outbox đi trong transaction riêng của <see cref="IAddressNormalizer"/>.
+    /// </para>
+    /// </summary>
+    [Authorize(eCommerceConsts.Permissions.Addresses.NormalizationExecute)]
+    [UnitOfWork(isTransactional: false)]
+    public virtual async Task<AddressNormalizationResultDto> NormalizeAsync(NormalizeAddressDto input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        // Thiếu header ⇒ `IdempotencyKey.Cua` NÉM (khoá rỗng) — không tự sinh khoá thay client.
+        var khoa = IdempotencyKey.Cua("address:normalize", _khoaHttp.LayIdempotencyKey() ?? string.Empty);
+
+        var ketQua = await _guard.ThucThiAsync(
+            khoa,
+            JsonSerializer.Serialize(input),
+            async ct => JsonSerializer.Serialize(Chuyen(await _normalizer.NormalizeAsync(
+                new AddressInput(
+                    input.RawText,
+                    input.LegacyProvinceCode,
+                    input.LegacyDistrictCode,
+                    input.LegacyWardCode,
+                    input.StreetLine,
+                    khoa.Value,
+                    input.SourceEntityType,
+                    input.SourceEntityId),
+                AddressNormalizationMode.CreateReview,
+                ct))));
+
+        if (ketQua.LaLoi)
+        {
+            // Mã do guard trả (`D-455`: không tham chiếu hằng của Messaging ngoài namespace `Idempotency`).
+            throw string.IsNullOrEmpty(ketQua.ErrorCode)
+                ? new InvalidOperationException($"IIdempotencyGuard trả {ketQua.Kind} mà không có mã lỗi.")
+                : new BusinessException(ketQua.ErrorCode);
+        }
+
+        return JsonSerializer.Deserialize<AddressNormalizationResultDto>(
+                ketQua.Result
+                ?? throw new InvalidOperationException($"IIdempotencyGuard trả {ketQua.Kind} mà không có kết quả."))
+            ?? throw new InvalidOperationException("Kết quả chuẩn hoá đã lưu không đọc được.");
     }
 
     /// <summary>
@@ -326,6 +385,16 @@ public class AddressNormalizationAppService : ApplicationService
         SoDongThem = lo.SoDongThem,
         SoDongNgungHieuLuc = lo.SoDongNgungHieuLuc,
         SoDongKhongConHieuLuc = soDongKhongConHieuLuc
+    };
+
+    private static AddressNormalizationResultDto Chuyen(AddressNormalizationResult x) => new()
+    {
+        Status = x.Status.ToString(),
+        Normalized = x.Normalized,
+        Candidates = [.. x.Candidates],
+        ReasonCode = x.ReasonCode,
+        SchemaVersion = x.SchemaVersion,
+        MappingImportId = x.MappingImportId
     };
 
     private static AddressMappingDto Chuyen(UnitMapping x) => new()

@@ -48,7 +48,8 @@ public sealed record AddressInputSnapshot(
 
 /// <summary>
 /// Ứng viên 2 cấp (`D-461`, `D-462`): `Level = 1` ⇔ `WardCode`/`WardName` đều `null`;
-/// `Level = 2` ⇔ cả hai khác rỗng. Vi phạm ⇒ NÉM khi dựng (lỗi lập trình).
+/// `Level = 2` ⇔ cả hai khác rỗng. `MappingKind = null` ⇔ `LegalBasis = null` (ứng viên gợi ý theo tên, không
+/// có dòng ánh xạ ⇒ `CoverageNote` cũng `null`, `D-465`). Vi phạm ⇒ NÉM khi dựng (lỗi lập trình).
 /// </summary>
 public sealed record AddressCandidateDto
 {
@@ -57,9 +58,9 @@ public sealed record AddressCandidateDto
         string provinceName,
         string? wardCode,
         string? wardName,
-        string mappingKind,
+        string? mappingKind,
         string? coverageNote,
-        string legalBasis,
+        string? legalBasis,
         int level)
     {
         var hopLe = level switch
@@ -73,6 +74,15 @@ public sealed record AddressCandidateDto
         {
             throw new ArgumentException(
                 "Level = 1 thì không có xã (null); Level = 2 thì bắt buộc có mã và tên xã.", nameof(level));
+        }
+
+        if (mappingKind is null
+                ? legalBasis is not null || coverageNote is not null
+                : string.IsNullOrWhiteSpace(legalBasis))
+        {
+            throw new ArgumentException(
+                "Không có ánh xạ thì không có căn cứ/ghi chú (null); có ánh xạ thì bắt buộc có căn cứ.",
+                nameof(legalBasis));
         }
 
         ProvinceCode = provinceCode;
@@ -93,11 +103,11 @@ public sealed record AddressCandidateDto
 
     public string? WardName { get; }
 
-    public string MappingKind { get; }
+    public string? MappingKind { get; }
 
     public string? CoverageNote { get; }
 
-    public string LegalBasis { get; }
+    public string? LegalBasis { get; }
 
     public int Level { get; }
 }
