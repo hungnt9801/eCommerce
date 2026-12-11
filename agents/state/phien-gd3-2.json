@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-424, D-485",
   "ghiChu": "Chuỗi gd3-2 (D-424): WP-53 → WP-19 → WP-31 → WP-20 → WP-21; mỗi WP một nhánh cắt từ đỉnh tich-hop/gd3-2; dong-wp FF vào tich-hop/gd3-2; đỏ cứng + SHP-004 sang gd3-3.",
-  "capNhat": "2026-12-11T22:38:21+07:00",
+  "capNhat": "2026-12-11T23:09:17+07:00",
   "rows": [
     {
       "id": "W53-0",
@@ -275,14 +275,16 @@
       "dependsOn": [
         "W19-3"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "dang-lam",
+      "phien": [
+        "N218"
+      ],
       "nhanh": "feat/gd3-wp19-chuan-hoa-dia-chi",
       "buoc": "Vá CI",
       "evidence": null,
       "ghiChu": "D-485",
       "handover": null,
-      "batDau": null,
+      "batDau": "2026-12-11T23:09:17+07:00",
       "xongLuc": null
     },
     {

@@ -2143,7 +2143,6 @@
       "empty": "Không có kết quả",
       "close": "Đóng",
       "group": {
-      "address": "Địa chỉ",
         "navigation": "Điều hướng",
         "display": "Hiển thị"
       },
@@ -2180,7 +2179,8 @@
       "promotion": "Khuyến mãi",
       "customer": "Khách hàng",
       "report": "Báo cáo",
-      "notification": "Thông báo"
+      "notification": "Thông báo",
+      "address": "Địa chỉ"
     },
     "item": {
       "addressReview": "Xác nhận địa chỉ",

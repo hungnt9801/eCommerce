@@ -2143,7 +2143,6 @@
       "empty": "No results",
       "close": "Close",
       "group": {
-      "address": "Addresses",
         "navigation": "Navigation",
         "display": "Display"
       },
@@ -2180,7 +2179,8 @@
       "promotion": "Promotions",
       "customer": "Customers",
       "report": "Reports",
-      "notification": "Notifications"
+      "notification": "Notifications",
+      "address": "Addresses"
     },
     "item": {
       "addressReview": "Address review",

@@ -849,3 +849,19 @@ docker exec u52-sinh-anh bash -lc 'cd /work && CI=true pnpm --filter @ecommerce/
 - `docs/nhanh/decisions.md` `D-423` (① nguyên nhân + ② phạm vi vai · `fe`/`qa`/`ops`/`rev`).
 - Log lượt đo: `artifacts/agents/n199-e2e-r1.log` · `artifacts/agents/n199-e2e-r2.log` (gitignored).
 - `apps/admin-web/lib/navigation.ts` · `apps/admin-web/e2e/support/api.ts` · commit `8427685`/`b3173b7`.
+
+## 17. N218 — tái hiện đỏ `#7` (`D-485`) trong container `u52-sinh-anh`
+
+Chỉ ghi phần cần để tái lập; DB thử `ecommerce_u52`, Redis **db11** (`Redis__Configuration=host.docker.internal:6380,defaultDatabase=11`,
+chỉ `FLUSHDB` db11, không `FLUSHALL`).
+
+- **Dừng hết tiến trình cũ trước khi reset DB** (Host/`next-server`/`playwright` còn sống sau một lượt bị ngắt ⇒ mọi luồng E2E đỏ
+  `/login?error=invalid`).
+- `pnpm build` tải Inter từ Google (`next/font/google`); đã gặp 1 lần đỏ `Cannot read properties of null (reading '1')`, chạy lại thì xanh.
+- Số px của một ca: chạy với config tạm đặt `maxDiffPixelRatio: 0`, `updateSnapshots: "none"`, `retries: 0` (không ghi ảnh chuẩn).
+- `#7` đỏ do hai thứ cộng lại: (a) ảnh chuẩn `07-order-detail.png` (04/12) cũ hơn đổi font fallback `N195` (05/12) — mũi tên lệch cố định
+  **690 px**; (b) bề rộng mask `h1` theo glyph của số đơn `E2E-DH-<runId>-<8 hex>` (Inter: `1`, `f` hẹp ~5 px) — mỗi px thêm ~39 px lệch,
+  ngưỡng 1 296 px.
+- Đối chứng nhân quả: ghim số đơn trong **bản `/work`** (không phải repo) — `…-20261204083025475-3a9c4b7e` 690 px;
+  `…-20261211083025475-3a9c4b7e` 1 080 px; `…-20261204111125111-3a9c4b7e` 2 016 px; `…-20261204083025475-1f1f1f1f` 1 860 px.
+- Đường lùi: mục này chỉ là tài liệu (`git revert` commit tài liệu); không đổi cổng, ảnh chuẩn, `ci.yml`.
