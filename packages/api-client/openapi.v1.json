@@ -7663,6 +7663,13 @@
             "type": "string",
             "nullable": true
           },
+          "trangThaiDiaChiNguon": {
+            "type": "string",
+            "nullable": true
+          },
+          "canNhapSoNhaDuong": {
+            "type": "boolean"
+          },
           "candidates": {
             "type": "array",
             "items": {

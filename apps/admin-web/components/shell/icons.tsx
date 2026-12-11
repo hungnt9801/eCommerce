@@ -10,6 +10,8 @@ import {
   EnvelopeSimple,
   FileText,
   ListChecks,
+  MapPin,
+  MapTrifold,
   Package,
   PaperPlaneTilt,
   Percent,
@@ -52,4 +54,6 @@ export const SHELL_ICONS: Record<string, ReactNode> = {
   notifTemplates: <Bell size={20} aria-hidden />,
   notifQueue: <EnvelopeSimple size={20} aria-hidden />,
   notifBatches: <PaperPlaneTilt size={20} aria-hidden />,
+  addressReview: <MapPin size={20} aria-hidden />,
+  addressMapping: <MapTrifold size={20} aria-hidden />,
 };

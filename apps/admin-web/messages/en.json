@@ -1,5 +1,213 @@
 {
   "common": {
+    "addressReview": {
+      "title": "Address review",
+      "pendingCount": "{total} cases awaiting review",
+      "totalCount": "{total} cases in total",
+      "denied": "You do not have permission to review addresses.",
+      "loadError": "Could not load the review queue",
+      "network": "Could not reach the API (offline or server not running). Please retry.",
+      "filter": {
+        "status": "Status",
+        "reason": "Reason",
+        "from": "From date",
+        "to": "To date",
+        "sourceType": "Source type",
+        "all": "All",
+        "submit": "Filter",
+        "reset": "Clear filters"
+      },
+      "status": {
+        "Pending": "Pending",
+        "Confirmed": "Confirmed",
+        "Rejected": "Rejected",
+        "Expired": "Expired"
+      },
+      "reason": {
+        "NoMapping": "No mapping",
+        "MultipleCandidates": "Multiple candidates",
+        "PartialMapping": "Partial mapping",
+        "NameOnlyInput": "Name only",
+        "TargetClosed": "Target unit closed",
+        "MappingSuperseded": "Mapping superseded"
+      },
+      "table": {
+        "caption": "Address review queue",
+        "empty": "No cases awaiting review.",
+        "emptyFiltered": "No cases match the filters.",
+        "occurredAt": "Occurred",
+        "original": "Original address",
+        "source": "Source",
+        "reason": "Reason",
+        "status": "Status",
+        "deadline": "Deadline",
+        "action": "Action",
+        "open": "View",
+        "close": "Close"
+      },
+      "original": {
+        "title": "Original address (3 levels)",
+        "province": "Old province",
+        "district": "Old district",
+        "ward": "Old ward",
+        "streetLine": "House number, street",
+        "rawText": "Entered text",
+        "freeText": "Free text",
+        "freeTextDeleted": "free text has been deleted",
+        "freeTextNone": "the input had no free text"
+      },
+      "candidates": {
+        "title": "Candidates",
+        "loadError": "Could not load the candidates.",
+        "emptyTitle": "No valid mapping",
+        "emptyHint": "A direct mapping batch must be imported. This case can only be rejected.",
+        "partialTitle": "Partial mapping",
+        "partialWarning": "Read the coverage note carefully before confirming.",
+        "provinceLevel": "Whole province — choose the ward",
+        "noMapping": "suggested by name — no mapping yet",
+        "kind": {
+          "Exact": "Whole unit merged",
+          "Partial": "Partial",
+          "RenamedOnly": "Renamed only",
+          "Withdrawn": "Withdrawn"
+        },
+        "coverageNote": "Coverage",
+        "legalBasis": "Legal basis"
+      },
+      "ward": {
+        "label": "New ward",
+        "placeholder": "Choose a ward",
+        "search": "Search by name or code",
+        "noMatch": "No matching ward",
+        "clear": "Clear",
+        "empty": "This province has no ward to choose.",
+        "loadError": "Could not load the wards."
+      },
+      "street": {
+        "label": "House number, street",
+        "requiredHint": "Required: the source address has no house number or street.",
+        "hint": "The source address is not normalized yet; edit if needed."
+      },
+      "confirm": "Confirm",
+      "confirming": "Confirming…",
+      "confirmed": "Address confirmed.",
+      "reject": {
+        "open": "Reject",
+        "title": "Reject this case",
+        "description": "The address keeps its status. The reason is written to the ledger and cannot be deleted.",
+        "reason": "Rejection reason (no house number, name or phone)",
+        "submit": "Confirm rejection",
+        "submitting": "Rejecting…",
+        "cancel": "Cancel",
+        "close": "Close",
+        "done": "Case rejected."
+      },
+      "errors": {
+        "c0006": "The chosen administrative unit is no longer active.",
+        "c0103": "This case is already closed or was re-queued. The queue has been reloaded.",
+        "c0105": "Enter the house number and street before confirming (or reject).",
+        "c0308": "Someone else has handled this case. The queue has been reloaded.",
+        "c0309": "The chosen candidate or ward is not in the list for this case.",
+        "c0311": "The administrative unit catalog for this version has not been imported.",
+        "c0312": "The mapping for this case has changed. The queue has been reloaded."
+      }
+    },
+    "addressMapping": {
+      "title": "Mapping import",
+      "loadError": "Could not load mapping data",
+      "network": "Could not reach the API (offline or server not running). Please retry.",
+      "importDenied": "You do not have permission to import mapping files.",
+      "viewDenied": "You do not have permission to view administrative unit mappings.",
+      "import": {
+        "title": "Import a new file",
+        "sameFileNote": "Importing the same file does not add a new batch.",
+        "sourceName": "Source name",
+        "legalBasis": "Legal basis",
+        "effectiveFrom": "Effective date",
+        "file": "Mapping file",
+        "fileHint": "CSV file (UTF-8).",
+        "required": "Required.",
+        "tooLong": "At most {max} characters.",
+        "submit": "Import mapping file",
+        "reading": "Reading file…",
+        "readError": "Could not read the file to compute its SHA-256.",
+        "step1Title": "Step 1/2: Check the batch",
+        "step1Description": "Check the file name, legal basis and effective date before continuing.",
+        "step2Title": "Step 2/2: Confirm import",
+        "step2Description": "The new batch replaces the mapping groups declared in the file, and related addresses of every store will be re-queued.",
+        "sha256": "SHA-256",
+        "bytes": "{count} bytes",
+        "next": "Continue",
+        "back": "Back",
+        "cancel": "Cancel",
+        "close": "Close",
+        "confirm": "Confirm import",
+        "submitting": "Importing…",
+        "network": "The result is unknown because the connection dropped. Check the batch table before importing again."
+      },
+      "result": {
+        "done": "Batch \"{source}\" (imported at {at}):",
+        "inactiveRows": "{count} rows of this batch are no longer in effect (replaced or withdrawn by a later batch). Importing the same file again does not restore them.",
+        "soNhomMoi": "New groups",
+        "soNhomThayThe": "Replaced groups",
+        "soNhomGiuNguyen": "Unchanged groups",
+        "soDongThem": "Rows added",
+        "soDongNgungHieuLuc": "Rows deactivated",
+        "soDongKhongConHieuLuc": "Rows no longer in effect"
+      },
+      "imports": {
+        "caption": "Imported batches",
+        "empty": "No mapping batch has been imported yet.",
+        "sourceName": "Source name",
+        "legalBasis": "Legal basis",
+        "effectiveFrom": "Effective",
+        "importedAt": "Imported at",
+        "outcome": "Outcome",
+        "errorCode": "Error code",
+        "soDongThem": "Rows added",
+        "soDongNgungHieuLuc": "Deactivated",
+        "soDongKhongConHieuLuc": "Out of effect",
+        "outcomes": {
+          "Applied": "Applied",
+          "RejectedInvalidFile": "Rejected: invalid file",
+          "RejectedHashConflict": "Rejected: duplicate content"
+        }
+      },
+      "mappings": {
+        "caption": "Mapping lookup",
+        "empty": "No mapping rows yet.",
+        "emptyFiltered": "No mapping rows match the filters.",
+        "from": "Old unit",
+        "to": "New unit",
+        "kind": "Kind",
+        "coverageNote": "Coverage",
+        "legalBasis": "Legal basis",
+        "active": "In effect",
+        "yes": "Yes",
+        "no": "No",
+        "kinds": {
+          "Exact": "Whole unit merged",
+          "Partial": "Partial",
+          "RenamedOnly": "Renamed only",
+          "Withdrawn": "Withdrawn"
+        }
+      },
+      "filter": {
+        "fromSchemaVersion": "Old version",
+        "toSchemaVersion": "New version",
+        "fromLevel": "Old level",
+        "fromCode": "Old code",
+        "all": "All",
+        "includeInactive": "Include inactive rows",
+        "submit": "Filter",
+        "reset": "Clear filters"
+      },
+      "level": {
+        "l1": "Province",
+        "l2": "Ward",
+        "l3": "District"
+      }
+    },
     "notAvailable": "—",
     "loading": "Loading…",
     "empty": "No data",
@@ -1935,6 +2143,7 @@
       "empty": "No results",
       "close": "Close",
       "group": {
+      "address": "Addresses",
         "navigation": "Navigation",
         "display": "Display"
       },
@@ -1974,6 +2183,8 @@
       "notification": "Notifications"
     },
     "item": {
+      "addressReview": "Address review",
+      "addressMapping": "Mapping import",
       "dashboard": "Dashboard",
       "products": "Products",
       "brand": "Brands",

@@ -4767,6 +4767,8 @@ export interface components {
             rawText?: string | null;
             streetLine?: string | null;
             trangThaiChuoiTuDo?: string | null;
+            trangThaiDiaChiNguon?: string | null;
+            canNhapSoNhaDuong?: boolean;
             candidates?: components["schemas"]["eCommerce.Address.AddressCandidateDto"][] | null;
             /** Format: uuid */
             resultAddressId?: string | null;
