@@ -583,14 +583,15 @@ public class RepVanHanhTests
     }
 
     // ══════════════════════════════════════════════════════════════════════════════════════════════════
-    // 10. METRIC — All 39 + nhãn projection
+    // 10. METRIC — All 40 + nhãn projection
     // ══════════════════════════════════════════════════════════════════════════════════════════════════
 
     [Fact]
-    public void Metric_All_co_39_ten_va_4_ten_reporting()
+    public void Metric_All_co_40_ten_va_4_ten_reporting()
     {
-        Assert.Equal(39, eCommerceMetricNames.All.Count);
-        Assert.Equal(39, eCommerceMetricNames.All.Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(40, eCommerceMetricNames.All.Count);
+        Assert.Equal(40, eCommerceMetricNames.All.Distinct(StringComparer.Ordinal).Count());
+        Assert.Contains(eCommerceMetricNames.AddressRenormalizeRequiredTotal, eCommerceMetricNames.All);
 
         Assert.Contains(eCommerceMetricNames.ReportingWatermarkLagSeconds, eCommerceMetricNames.All);
         Assert.Contains(eCommerceMetricNames.ReportingProjectionFailedTotal, eCommerceMetricNames.All);

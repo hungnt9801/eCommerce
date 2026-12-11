@@ -27,6 +27,31 @@ internal static class AddressMappingGroups
         }
     }
 
+    /// <summary>
+    /// Tra ánh xạ một bước (`D-97`) cho bộ mã nguồn của phiên bản <paramref name="tuPhienBan"/> sang phiên bản
+    /// hiện hành — **một** cửa cho chuẩn hoá và soát lại. Bên gọi phải tắt ngữ cảnh tenant.
+    /// </summary>
+    public static async Task<(KetQuaPhanGiai PhanGiai, IReadOnlyList<AdministrativeUnit> DonViDich)> PhanGiaiAsync(
+        IRepository<UnitMapping, Guid> anhXa,
+        IRepository<AdministrativeUnit, Guid> donVi,
+        int tuPhienBan,
+        string? maXa,
+        string? maHuyen,
+        string? maTinh,
+        CancellationToken ct)
+    {
+        var hienHanh = AdministrativeSchemaVersion.HienHanh.Version;
+        var nhom = await DocAsync(anhXa, tuPhienBan, hienHanh, maXa, maHuyen, maTinh, ct);
+        var maDich = nhom.SelectMany(x => x).Select(x => x.ToCode).Distinct(StringComparer.Ordinal).ToList();
+
+        var donViDich = await donVi.GetListAsync(
+            x => x.SchemaVersion == hienHanh
+                 && (maDich.Contains(x.Code) || x.Level == AdministrativeLevel.Tinh),
+            cancellationToken: ct);
+
+        return (UnitMappingResolver.PhanGiai(nhom, donViDich), donViDich);
+    }
+
     /// <summary>Một truy vấn cho mọi nhóm đang hiệu lực; trả theo đúng thứ tự của <see cref="CacMa"/>.</summary>
     public static async Task<IReadOnlyList<IReadOnlyCollection<UnitMapping>>> DocAsync(
         IRepository<UnitMapping, Guid> anhXa,

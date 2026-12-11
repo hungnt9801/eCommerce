@@ -23,7 +23,7 @@ namespace eCommerce.Address;
 /// `Legacy*Code` là mã **3 cấp cũ** (schema v1). Soát lại địa chỉ đã 2 cấp là việc của job (`D-95` (f)).
 /// </para>
 /// </summary>
-public class AddressNormalizer : IAddressNormalizer, ITransientDependency
+public partial class AddressNormalizer : IAddressNormalizer, ITransientDependency
 {
     /// <summary>Mã sai dài hơn ngưỡng này không được chép vào ledger (không xoá được — BR-17).</summary>
     private const int DoDaiMaSaiToiDa = 16;
@@ -66,13 +66,33 @@ public class AddressNormalizer : IAddressNormalizer, ITransientDependency
         _guid = guid;
     }
 
-    public async Task<AddressNormalizationResult> NormalizeAsync(
+    public Task<AddressNormalizationResult> NormalizeAsync(
         AddressInput input, AddressNormalizationMode mode, CancellationToken ct = default)
+        => ChuanHoaAsync(input, mode, khoaRieng: null, ct);
+
+    /// <summary>
+    /// Như <see cref="NormalizeAsync"/> nhưng khoá sổ cái do **job lô** đặt (`Address:Batch:{batchId}:{addressId}`).
+    /// <para>
+    /// Đường riêng, `internal`: `AddressInput.IdempotencyKey` của đường HTTP là chuỗi client gửi, **không** được
+    /// phép trở thành khoá sổ cái.
+    /// </para>
+    /// </summary>
+    internal Task<AddressNormalizationResult> ChuanHoaTheoKhoaLoAsync(
+        AddressInput input, AddressNormalizationMode mode, string khoaLo, CancellationToken ct = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(khoaLo);
+
+        return ChuanHoaAsync(input, mode, khoaLo, ct);
+    }
+
+    private async Task<AddressNormalizationResult> ChuanHoaAsync(
+        AddressInput input, AddressNormalizationMode mode, string? khoaRieng, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(input);
 
         var vao = ChuanHoaDauVao(input);
-        var khoa = AddressNormalizationKeys.Normalize(_tenant.Id, input.SourceEntityId, vao.InputHash);
+        var khoa = khoaRieng
+            ?? AddressNormalizationKeys.Normalize(_tenant.Id, input.SourceEntityId, vao.InputHash);
         BusinessException loiDauVao;
 
         try
@@ -130,10 +150,6 @@ public class AddressNormalizer : IAddressNormalizer, ITransientDependency
 
         throw loiDauVao;
     }
-
-    /// <summary>2 cấp → 3 cấp thuộc lát **S6** (`ADDR-003-arch` §5.2) — chưa có, NÉM thay vì đoán.</summary>
-    public Task<DiaChiSnapshotDto> ToThreeLevelAsync(DiaChiSnapshotDto address, CancellationToken ct = default)
-        => throw new NotSupportedException("ADDR-003: ToThreeLevelAsync chưa được hiện thực (lát S6).");
 
     // ── Đầu vào ─────────────────────────────────────────────────────────────────────────────────────
 
@@ -375,18 +391,8 @@ public class AddressNormalizer : IAddressNormalizer, ITransientDependency
                 return (UnitMappingResolver.PhanGiaiTheoTen(chuoi, tatCa), tatCa);
             }
 
-            var nhom = await AddressMappingGroups.DocAsync(
-                _anhXa, AdministrativeSchemaVersion.V1.Version, hienHanh, vao.MaXa, vao.MaHuyen, vao.MaTinh, ct);
-            var dong = nhom.SelectMany(x => x).ToList();
-
-            var maDich = dong.Select(x => x.ToCode).Distinct(StringComparer.Ordinal).ToList();
-
-            var donViDich = await _donVi.GetListAsync(
-                x => x.SchemaVersion == hienHanh
-                     && (maDich.Contains(x.Code) || x.Level == AdministrativeLevel.Tinh),
-                cancellationToken: ct);
-
-            return (UnitMappingResolver.PhanGiai(nhom, donViDich), donViDich);
+            return await AddressMappingGroups.PhanGiaiAsync(
+                _anhXa, _donVi, AdministrativeSchemaVersion.V1.Version, vao.MaXa, vao.MaHuyen, vao.MaTinh, ct);
         }
     }
 

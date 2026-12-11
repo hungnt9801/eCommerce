@@ -71,6 +71,10 @@ public sealed partial class ChuanHoaHostFixture : IAsyncLifetime
             union all select 2, 2, '40001', 'Phuong Da Dong', '01', false
         ) x;
 
+        -- Cờ soát lại mặc định BẬT: tắt ở DB test để handler của Host không tự chạy giữa các ca.
+        insert into "AbpSettings" ("Id", "Name", "Value", "ProviderName", "ProviderKey")
+        values (gen_random_uuid(), 'Address.Normalization.RenormalizeJob.Enabled', 'false', 'G', null);
+
         create table qa_outbox_log (id bigserial primary key, event_name text not null, data text not null);
         create function qa_log_outbox() returns trigger language plpgsql as $f$
         begin
@@ -142,7 +146,7 @@ public sealed class ChuanHoaCollection : ICollectionFixture<ChuanHoaHostFixture>
 /// `TC-08`, `TC-26`, `TC-29`, `TC-34`, `TC-35`, `TC-36`, `TC-37` (+ BR-01/02/07/08/10/11/12/13/17, `D-464`).
 /// <para>
 /// Mã HTTP của `eCommerce:Address:xxxx` được map ở lát **S7** ⇒ ở đây khẳng định **mã lỗi** và "không phải 500".
-/// Vế `Confirm`/`Review-queue` của `TC-36` ở `AddressReviewTests.cs` (S5); `ToThreeLevel` thuộc S6.
+/// Vế `Confirm`/`Review-queue` của `TC-36` ở `AddressReviewTests.cs` (S5); `ToThreeLevel` ở `AddressRenormalizeTests.cs` (S6).
 /// </para>
 /// </summary>
 [Collection("chuanhoa")]

@@ -176,6 +176,11 @@ public class AddressNormalizationLedgerEntry : CreationAuditedAggregateRoot<Guid
     /// Dòng **soát lại** sau lô ánh xạ mới (§3.1 hàng 7): chép đầu vào của dòng gốc, trỏ dòng đầu (`D-453`).
     /// </summary>
     /// <param name="tuMaKetQua">Vế (2): `From*` lấy từ mã **kết quả** của dòng gốc; vế (1)/(3): từ `From*`.</param>
+    /// <param name="mappingImportId">Lô đang soát lại — dựng khoá `ReNormalize` (một dòng mỗi lô + địa chỉ).</param>
+    /// <param name="loSinhUngVien">
+    /// Lô của các dòng ánh xạ đã sinh `Candidates` khi khác lô đang soát (nhóm được tra thuộc lô khác);
+    /// bỏ trống = `mappingImportId`. Ghi vào `MappingImportId` vì guard xác nhận so cột này với nhóm hiệu lực.
+    /// </param>
     public static AddressNormalizationLedgerEntry GhiSoatLai(
         Guid id,
         AddressNormalizationLedgerEntry dongGoc,
@@ -185,7 +190,8 @@ public class AddressNormalizationLedgerEntry : CreationAuditedAggregateRoot<Guid
         string candidates,
         DateTime? reviewDeadlineUtc,
         DateTime occurredAtUtc,
-        string correlationId)
+        string correlationId,
+        Guid? loSinhUngVien = null)
     {
         ArgumentNullException.ThrowIfNull(dongGoc);
 
@@ -213,7 +219,7 @@ public class AddressNormalizationLedgerEntry : CreationAuditedAggregateRoot<Guid
             : LedgerMethod.Converted3To2;
         dong.ReasonCode = eCommerce.Address.ReasonCode.MappingSuperseded;
         dong.Candidates = NormalizationGuards.BatBuoc(candidates, nameof(candidates), int.MaxValue);
-        dong.MappingImportId = mappingImportId;
+        dong.MappingImportId = loSinhUngVien ?? mappingImportId;
         dong.ReviewDeadlineUtc = Utc(reviewDeadlineUtc);
         dong.FromSchemaVersion = tuPhienBan;
         dong.FromProvinceCode = tuMaKetQua ? dongGoc.ToProvinceCode : dongGoc.FromProvinceCode;

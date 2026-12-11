@@ -42,6 +42,10 @@ public class AddressApplicationModule : AbpModule
 
         // `ADDR-003`: mặc định không có header ⇒ chuẩn hoá qua app service NÉM; Host đăng ký đè bản đọc HTTP.
         context.Services.TryAddTransient<IAddressIdempotencyKeyAccessor, KhongCoIdempotencyKey>();
+
+        Configure<eCommerce.Address.AddressNormalizationOptions>(
+            context.Services.GetConfiguration()
+                .GetSection(eCommerce.Address.AddressNormalizationOptions.TenSection));
     }
 
     /// <summary>
@@ -53,5 +57,6 @@ public class AddressApplicationModule : AbpModule
     {
         await context.AddBackgroundWorkerAsync<AdministrativeUnitSyncWorker>();
         await context.AddBackgroundWorkerAsync<CarrierAddressSyncWorker>();
+        await context.AddBackgroundWorkerAsync<eCommerce.Address.AddressNormalizationWorker>();
     }
 }

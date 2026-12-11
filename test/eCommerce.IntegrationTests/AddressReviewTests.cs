@@ -24,8 +24,8 @@ public sealed partial class ChuanHoaHostFixture
 
     /// <summary>
     /// DI của Host thật **trong tiến trình test**, trỏ cùng DB/Redis (không khởi chạy, không worker). Dùng cho
-    /// việc HTTP không làm được: đổi ngữ cảnh tenant (Host chưa có middleware multi-tenant) và dựng dòng soát lại
-    /// khi job `S6` chưa có.
+    /// việc HTTP không làm được: đổi ngữ cảnh tenant (Host chưa có middleware multi-tenant), dựng dòng soát lại
+    /// bằng factory và gọi job nền.
     /// </summary>
     public async Task<IServiceProvider> DiAsync()
     {
@@ -69,8 +69,8 @@ public sealed partial class ChuanHoaHostFixture
 
 /// <summary>
 /// `ADDR-003` lát **S5** — hàng đợi xác nhận qua HTTP thật → PostgreSQL 17: `TC-15`, `TC-23`, `TC-36` (§10.1),
-/// `TC-43`, `TC-48` và các ca bắt buộc của `D-467`…`D-475`. Job soát lại (`S6`) chưa có ⇒ dòng soát lại được dựng
-/// bằng chính factory `GhiSoatLai` qua repository thật.
+/// `TC-43`, `TC-48` và các ca bắt buộc của `D-467`…`D-475`. Dòng soát lại ở đây dựng bằng chính factory `GhiSoatLai`
+/// qua repository thật; các ca chạy job thật ở `AddressRenormalizeTests.cs`.
 /// </summary>
 public partial class AddressNormalizationTests
 {

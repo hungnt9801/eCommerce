@@ -58,6 +58,12 @@ public static class eCommerceMetricNames
     /// <summary>Số lần đọc cache danh mục **trượt** — đi kèm ca trúng để suy ra tỉ lệ.</summary>
     public const string AddressCatalogCacheMissesTotal = "address_catalog_cache_misses_total";
 
+    /// <summary>
+    /// `ADDR-003` — số dòng `NeedsReview`/`MappingSuperseded` mà lượt soát lại sau lô ánh xạ mới ghi (`D-103`).
+    /// Không nhãn.
+    /// </summary>
+    public const string AddressRenormalizeRequiredTotal = "address_renormalize_required_total";
+
     // ---- Nghiệp vụ THANH TOÁN / đối soát (`REC-001` mục 7, 17/10/2026) ----
     /// <summary>
     /// 🚨 **SỐ GIAO DỊCH ĐỐI SOÁT MÀ CỔNG KHÔNG XÁC NHẬN ĐƯỢC** — `Pending`/lỗi hạ tầng/**cổng chưa cấu hình**.
@@ -183,6 +189,7 @@ public static class eCommerceMetricNames
         AddressCatalogSyncTotal,
         AddressCatalogCacheHitsTotal,
         AddressCatalogCacheMissesTotal,
+        AddressRenormalizeRequiredTotal,
         // 🆕 `WP-22` — `NOT-001` (26/11/2026): 7 metric thông báo → 19→26.
         NotificationQueuedTotal,
         NotificationDispatchedTotal,
@@ -256,6 +263,7 @@ public static class eCommerceMetricNames
             [AddressCatalogSyncTotal] = nameof(eCommerceMetrics.AddressCatalogSync),
             [AddressCatalogCacheHitsTotal] = nameof(eCommerceMetrics.AddressCatalogCacheHits),
             [AddressCatalogCacheMissesTotal] = nameof(eCommerceMetrics.AddressCatalogCacheMisses),
+            [AddressRenormalizeRequiredTotal] = nameof(eCommerceMetrics.AddressRenormalizeRequired),
             // 🆕 `WP-22` (`NOT-001`)
             [NotificationQueuedTotal] = nameof(eCommerceMetrics.NotificationQueued),
             [NotificationDispatchedTotal] = nameof(eCommerceMetrics.NotificationDispatched),
@@ -422,6 +430,9 @@ public sealed class eCommerceMetrics : ISingletonDependency
     /// <summary>`ADDR-001` NFR-008 — số lần cache danh mục **trượt**.</summary>
     public Counter<long> AddressCatalogCacheMisses { get; }
 
+    /// <summary>`ADDR-003` — số địa chỉ job soát lại đưa vào hàng đợi xác nhận.</summary>
+    public Counter<long> AddressRenormalizeRequired { get; }
+
     // ---- Nghiệp vụ THÔNG BÁO (`NOT-001`) ----
     public Counter<long> NotificationQueued { get; }
     public Counter<long> NotificationDispatched { get; }
@@ -536,6 +547,8 @@ public sealed class eCommerceMetrics : ISingletonDependency
             unit: "{hit}", description: "Số lần cache danh mục ĐVHC trúng (ADDR-001).");
         AddressCatalogCacheMisses = _meter.CreateCounter<long>(eCommerceMetricNames.AddressCatalogCacheMissesTotal,
             unit: "{miss}", description: "Số lần cache danh mục ĐVHC trượt (ADDR-001).");
+        AddressRenormalizeRequired = _meter.CreateCounter<long>(eCommerceMetricNames.AddressRenormalizeRequiredTotal,
+            unit: "{address}", description: "Số dòng cần xác nhận lại do lô ánh xạ mới (ADDR-003).");
 
         // 🆕 `NOT-001` (WP-22)
         NotificationQueued = _meter.CreateCounter<long>(eCommerceMetricNames.NotificationQueuedTotal,
