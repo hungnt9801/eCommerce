@@ -293,6 +293,8 @@ public class GetAddressMappingsDto : PagedAndSortedResultRequestDto
 {
     public int? FromSchemaVersion { get; set; }
 
+    public int? ToSchemaVersion { get; set; }
+
     public int? FromLevel { get; set; }
 
     public string? FromCode { get; set; }

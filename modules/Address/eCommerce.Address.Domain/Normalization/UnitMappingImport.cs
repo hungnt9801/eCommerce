@@ -15,6 +15,9 @@ public class UnitMappingImport : CreationAuditedAggregateRoot<Guid>, IMultiTenan
     public const int DoDaiImportedBy = 128;
     public const int DoDaiErrorCode = 64;
 
+    /// <summary>Tên unique partial `(TenantId, SourceHash) WHERE Outcome = Applied` — app service bắt `23505` theo tên.</summary>
+    public const string TenIndexUniqueLoDaAp = "UX_AddrUnitMappingImports_Tenant_SourceHash_Applied";
+
     public Guid? TenantId { get; private set; }
 
     public string SourceName { get; private set; } = default!;

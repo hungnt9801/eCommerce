@@ -74,7 +74,7 @@ public static class AddressDbContextModelCreatingExtensions
     /// <summary>
     /// UNIQUE `(TenantId, SourceHash)` **chỉ** trên lô `Applied` — migration viết SQL thô `NULLS NOT DISTINCT`.
     /// </summary>
-    public const string TenIndexUniqueLoAnhXaDaAp = "UX_AddrUnitMappingImports_Tenant_SourceHash_Applied";
+    public const string TenIndexUniqueLoAnhXaDaAp = UnitMappingImport.TenIndexUniqueLoDaAp;
 
     /// <summary>Một cặp (nguồn, đích) một dòng trong một lô — migration viết SQL thô `NULLS NOT DISTINCT`.</summary>
     public const string TenIndexUniqueAnhXaTrongLo = "UX_AddrUnitMappings_Tenant_Import_FromTo";

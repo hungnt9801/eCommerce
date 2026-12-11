@@ -82,6 +82,16 @@ public sealed class Wp53MoiTruongFixture : IAsyncLifetime
     public string ChuoiKetNoi(string db) =>
         new NpgsqlConnectionStringBuilder(_pg.GetConnectionString()) { Database = db }.ConnectionString;
 
+    /// <summary>`redis-cli` trong container Redis mà Host đang dùng (giữ/nhả khoá phân tán từ ngoài tiến trình).</summary>
+    public async Task<string> RedisCliAsync(params string[] thamSo)
+    {
+        var ketQua = await _redis.ExecAsync(["redis-cli", .. thamSo]);
+
+        return ketQua.ExitCode == 0
+            ? ketQua.Stdout.Trim()
+            : throw new InvalidOperationException($"redis-cli exit {ketQua.ExitCode}: {ketQua.Stderr}");
+    }
+
     // ── DbMigrator ─────────────────────────────────────────────────────────────────────────────
 
     public sealed record KetQuaChay(int MaThoat, string Stdout, string Stderr);
@@ -310,7 +320,11 @@ public sealed class HostThu : IAsyncDisposable
         }
     }
 
-    private string Duoi()
+    /// <summary>Địa chỉ gốc Host đang nghe.</summary>
+    public Uri DiaChi => _http.BaseAddress!;
+
+    /// <summary>Phần cuối log của Host (để thông điệp lỗi test đọc được).</summary>
+    public string Duoi()
     {
         lock (_dauRa)
         {
