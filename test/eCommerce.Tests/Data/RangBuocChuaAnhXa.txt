@@ -270,3 +270,33 @@ CK_ProPromotionRedemptions_Status|PRO-002 (`W25`): Status ∈ [0,3] — máy tr�
 IX_PrcCostEngineRuns_TenantId_RunKey|PRC-001 (`W17-2`, `K06-08`): *một lượt chạy cho một (tenant, RunKey)* — app tiền kiểm bảng run và NÉM `eCommerce:Lock:0001` khi `DangChay`; unique `NULLS NOT DISTINCT` là hàng rào cuối cho hai request đồng thời (race ⇒ 23505), không có mã riêng
 IX_PrcCostPrices_TenantId_IdempotencyKey|PRC-001 (`W17-2`, `BR-012`): *một khoá ghi thủ công ⇒ một dòng* — app pre-check trả dòng cũ; unique filtered `NULLS NOT DISTINCT` là hàng rào cuối cho retry đồng thời (không có mã riêng; 23505 = trùng khoá)
 
+# ── ADDR-003 (`WP-19`, `W19-2` S2) — CHUẨN HOÁ ĐỊA CHỈ: 4 bảng `Addr*` (migration `Add_Addr003_ChuanHoaDiaChi`) ──
+# 📌 Tại lát S2 CHƯA có đường ghi nào chạm 4 bảng này. Ba unique đầu có ca va chạm HỢP LỆ phải xử lý TẠI CHỖ khi
+#    đường ghi ra đời (S3/S4/S5, bắt `23505` theo TÊN ràng buộc ở tầng app — mã phụ thuộc NGỮ CẢNH nên một dòng
+#    ánh xạ toàn cục theo tên không đủ). Nếu lát đó chọn ánh xạ toàn cục thì phải chuyển dòng sang `ViPhamRangBuocDb`.
+UX_AddrNormLedger_Tenant_IdempotencyKey|ADDR-003 (BR-10): một index, nhiều nghĩa theo tiền tố khoá ⇒ không ánh xạ toàn cục; NỢ S4: normalize bắt 23505 đúng tên rồi trả dòng thắng (không mã lỗi, `ADDR-003-arch` §5.1 bước 10, TC-29/TC-37); NỢ S5: confirm/reject phải trả `eCommerce:Address:0308` (409, SRS §8.1 #1, TC-23); NỢ S6: job soát lại coi trùng khoá là đã làm (TC-46)
+UX_AddrUnitMappingImports_Tenant_SourceHash_Applied|ADDR-003 (BR-10): nạp lại cùng file — NỢ S3: đường nạp giành khoá `CatalogImport` + tiền kiểm theo `SourceHash` ⇒ trả lô cũ hoặc NÉM `eCommerce:Address:0307` (SRS §8.1 #2/#4); khi khoá mất tác dụng mà va 23505 thì S3 phải bắt đúng tên và trả cùng kết quả, không để lộ `eCommerce:Db:0001`
+UX_AddrUnitMappings_Tenant_Import_FromTo|ADDR-003: một cặp (nguồn, đích) một dòng trong một lô — file có dòng trùng phải bị S3 chặn bằng `eCommerce:Address:0306` TRƯỚC khi chạm DB (TC-32); 23505 ở đây là lỗi lập trình, không phải ca client cần mã
+UX_AddrUnitMappings_Tenant_FromTo_Active|ADDR-003 (`D-100` (3)): một cặp một dòng HIỆU LỰC — đường đúng tắt dòng cũ và lưu TRƯỚC khi chèn nên 23505 = lỗi lập trình, phải đỏ (SRS §5.1); không có mã nghiệp vụ
+UX_AddrNormInputTexts_Tenant_Ledger|ADDR-003 (BR-09, `D-105`): mỗi dòng sổ ≤ 1 bản ghi chuỗi tự do, ghi cùng UoW với dòng sổ (INSERT một lần); trùng chỉ do lỗi lập trình/ghi tắt
+CK_AddrUnitMappingImports_SourceHashHex|ADDR-003: SHA-256 hex thường 64 — `UnitMappingImport` kiểm định dạng và server tự tính hash; CHECK là hàng rào cuối cho ghi tắt
+CK_AddrUnitMappingImports_LegalBasis|ADDR-003 (BR-05): căn cứ pháp lý khác rỗng — entity ném trước khi chạm DB; CHECK chặn SQL tay (TC-11)
+CK_AddrUnitMappingImports_Outcome|ADDR-003: Outcome ∈ {0,1,2} — enum C#; CHECK chặn SQL tay
+CK_AddrUnitMappingImports_SoDem|ADDR-003: 5 số đếm của lô không âm — entity kiểm; CHECK chặn SQL tay
+CK_AddrUnitMappings_SchemaVersion|ADDR-003 (BR-02): From/ToSchemaVersion ∈ {1,2} — entity/parser kiểm trước (`0306`); CHECK chặn SQL tay
+CK_AddrUnitMappings_Level|ADDR-003: FromLevel ∈ {1,2,3}, ToLevel ∈ {1,2} — entity/parser kiểm trước; CHECK chặn SQL tay
+CK_AddrUnitMappings_FromCode|ADDR-003: độ dài + chữ số của mã nguồn theo cấp — entity/parser kiểm trước; CHECK chặn SQL tay
+CK_AddrUnitMappings_ToCode|ADDR-003: độ dài + chữ số của mã đích theo cấp — entity/parser kiểm trước; CHECK chặn SQL tay
+CK_AddrUnitMappings_MappingKind|ADDR-003 (`D-106` Q18): MappingKind ∈ {0,1,2}, `Withdrawn` không thành dòng — domain chặn; CHECK chặn SQL tay
+CK_AddrUnitMappings_CoverageNote|ADDR-003: `Partial` bắt buộc có CoverageNote — entity/parser kiểm trước (`0306`); CHECK chặn SQL tay
+CK_AddrUnitMappings_LegalBasis|ADDR-003 (BR-05, NFR-05): căn cứ pháp lý khác rỗng — entity/parser kiểm trước; CHECK chặn SQL tay (TC-11)
+CK_AddrUnitMappings_IsActiveSupersededBy|ADDR-003 (`D-100`): mọi lần tắt phải có vết lô — `UnitMapping.NgungHieuLuc` đặt cả hai cùng lúc (lần hai ném `0313`); CHECK chặn SQL tay
+CK_AddrNormalizationLedger_Outcome|ADDR-003 (`D-103`): Outcome ∈ {0..3}, `4` đã bỏ — enum + factory; CHECK chặn SQL tay
+CK_AddrNormalizationLedger_Method|ADDR-003: Method ∈ {0..5} — enum + factory; CHECK chặn SQL tay
+CK_AddrNormalizationLedger_ReasonCode|ADDR-003: ReasonCode chỉ có ở dòng `NeedsReview`, ∈ {0..5} — factory đặt; CHECK chặn SQL tay
+CK_AddrNormalizationLedger_SchemaVersion|ADDR-003 (BR-02): SchemaVersion NULL hoặc ∈ {1,2} — factory đặt; CHECK chặn SQL tay
+CK_AddrNormalizationLedger_SourceLedgerId|ADDR-003 (`D-453`): dòng soát lại/quyết định phải trỏ dòng đầu, dòng tự mang đầu vào không trỏ — factory đặt; vi phạm là lỗi lập trình
+CK_AddrNormalizationLedger_InputHashHex|ADDR-003: InputHash NULL hoặc SHA-256 hex — server tự tính; CHECK chặn SQL tay
+CK_AddrNormalizationLedger_RejectNote|ADDR-003 (`D-96` (4)): từ chối bắt buộc lý do — NỢ S5: DTO `[Required]` + kiểm `IsNullOrWhiteSpace` trả 400 trước khi chạm DB (`ADDR-003-arch` §5.3); CHECK là hàng rào cuối
+CK_AddrNormInputTexts_KhongRong|ADDR-003: không ghi dòng chuỗi rỗng — `AddressNormalizationInputText.TaoNeuCo` trả null; CHECK chỉ cắt dấu cách, là hàng rào cuối
+

@@ -366,6 +366,13 @@ public class eCommerceDbContext : AbpDbContext<eCommerceDbContext>, IHasEventOut
     //    Lưới an toàn: `test/eCommerce.Tests/EfCoreRegistration/DbSetRegistrationTests.cs`.
     public DbSet<Address.Address> Addresses { get; set; } = default!;
 
+    // ── Address (ADDR-003 / WP-19): chuẩn hoá địa chỉ — 2 bảng ánh xạ (host) + sổ cái và chuỗi tự do (tenant) ──
+    // 🚨 Thiếu DbSet ⇒ `IRepository<T>` KHÔNG được đăng ký (lỗi chỉ lộ lúc chạy).
+    public DbSet<Address.UnitMappingImport> UnitMappingImports { get; set; } = default!;
+    public DbSet<Address.UnitMapping> UnitMappings { get; set; } = default!;
+    public DbSet<Address.AddressNormalizationLedgerEntry> AddressNormalizationLedgerEntries { get; set; } = default!;
+    public DbSet<Address.AddressNormalizationInputText> AddressNormalizationInputTexts { get; set; } = default!;
+
     // ── Customers (ADDR-004 phần B): SỔ ĐỊA CHỈ CỦA KHÁCH — liên kết khách ↔ địa chỉ ──
     // 🔒 `AddressId` là **tham chiếu MỀM** (KHÔNG FK): `Address` thuộc module `Address` (`ADR-01`).
     public DbSet<Customers.CustomerAddressLink> CustomerAddressLinks { get; set; } = default!;
