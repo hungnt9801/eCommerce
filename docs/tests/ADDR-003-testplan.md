@@ -91,3 +91,81 @@ Ghi chú lát S7:
 
 - `S7-NC-7` chạy bằng `TC20_*` thì **vẫn xanh**: app service giữ `[Authorize]` hẹp riêng nên nới quyền ở controller không đổi hành vi HTTP. Đột biến đỏ ở test unit `AddressNormalizationV1SurfaceTests` (dòng bằng chứng ở bảng trên).
 - `S7-NC-9` lần đầu **vẫn xanh** (trang 2 chỉ thử với `pageSize=1`); đã thêm assert trang 2 với `pageSize=2` vào ca `D482_review_queue_*`, sau đó đỏ.
+
+## W19-v — chuẩn hoá chữ số ảnh `#7`/`#10`/`#19` (`D-485`, `D-486`; phiên N218) — DỪNG theo `D-486` ③ (đo ngoài dự đoán)
+
+Trạng thái: **DỪNG, chưa đạt tiêu chí xanh**. Đã thử sửa test-only đúng `D-486` ①(1)(2), đo (e1) ở chuỗi hẹp, thấy kết quả **ngoài dự đoán** ⇒ theo `D-486` ③ đã lùi toàn bộ tệp host về `56c5e80` (spec, fixtures, `07-order-detail.png`, sha256 `5fec1c59…a174` như cũ) và báo. Bản đã thử lưu ở `artifacts/agents/n218/qa/spec-da-thu.patch` + `07-order-detail.da-sinh-lai-76823569.png`. Không có dòng bằng chứng xanh nào cho `W19-v`; không có đột biến nào chạm mã sản phẩm.
+
+### Đã làm (đo trong container `u52-sinh-anh`, `/work` cập nhật tới `56c5e80` + `pnpm build` exit 0, E2E exit 0)
+
+| Bước | Lệnh / nguồn | Kết quả |
+|---|---|---|
+| Đo DOM | `artifacts/agents/n218/qa/dom.log` | `#7`: `main h1` = 1, `.ui-page-header__description` = 1 (cùng breadcrumb `.ui-breadcrumb__current` mang số đơn, rộng bị cắt 216 px); `#10`: `main h1` = 1; `#19`: `main form b` = 1 |
+| Sinh lại hẹp `07` | `--update-snapshots=all -g "#7 order/manage"` (`update-07.log`) | 1 passed; sha256 `5fec1c59…` → `76823569…737a`; `git status` ảnh đúng 1 ` M` (sau đó **đã lùi**) |
+| Đo thô cả `01-tinh`+`02-dong`+`04-i18n` ngưỡng 0 (bản sao config **chỉ trong `/work`**) | `sweep-raw-nguong0.log`, `do-tho-27-anh.log`, `sweep-bands.log` | 22/31 ca lệch ở ngưỡng 0 (xem dưới) |
+| (e1) chuỗi hẹp `20261111111111111`+`11111111`, ngưỡng 0, DB reset | `e1-hep.log`, `chay-e1.sh` | `#7` 556 px: breadcrumb `x555–574,y84–103` 400 px; h1/mô tả `x745–748` 156 px (**không** 0 px). `#10` **bị skip** (không dựng được phiếu trên DB reset không E2E) — chưa đo |
+| Đo ngẫu nhiên ×2 (cùng cấu hình, `nhan` 8 chữ số) | `rnd1.log`, `rnd2.log` | `#7` 234 px và 39 px; rộng mask h1 = 467 / 472 (baseline mới 473) |
+
+### Nguyên nhân phát hiện (đo bằng `zz-w*.spec.ts` chỉ trong `/work`, `w.log`, `w2.log`, `w3.log`)
+
+1. **`tabular-nums` không làm chữ số đều bề rộng ở h1 trong container**: bề rộng mỗi chữ số của h1 (font Inter, cỡ h1) = 12.8 px ở mọi chữ số **trừ `5` = 11.8 px và `7` = 13.8 px** (`w3.log`; tắt kerning không đổi) ⇒ bề rộng số đơn đổi `±(số chữ 7 − số chữ 5)` px theo lượt: mẫu 421.41 / 422.41 / 423.41 px (`w2.log`), mask h1 467–473 px ở `rnd1/rnd2/e1-hep`. Mỗi px lệch ≈ 39 px ảnh. Chuỗi cực trị `D-486` (toàn `1` và toàn `0`) **không** chứa `5`/`7` nên không lộ nguyên nhân này nhưng vẫn lệch so với baseline có chữ `5`/`7` ngẫu nhiên.
+2. **Breadcrumb** `.ui-breadcrumb__current` mang số đơn/số phiếu: không nằm trong phạm vi `style` của `D-486` ①(1)(b); chuỗi hẹp (toàn `1`) rộng 196 px so với 216 px bị cắt ⇒ 400 px lệch. Chữ số ngẫu nhiên ra 216 px (bị cắt) nên không lộ ở lượt thường.
+3. **Baseline `#10`/`#19` cũ phải sinh lại** (bbox mask đổi do `tabular-nums`/hậu tố chữ số): đo thô `#10` 1 140 px (`x620–649,y112–153`), `#19` 1 005 px (`x1221–1403,y207–221`) — cả hai gần ngưỡng 1 296.
+
+### Rà ảnh sinh trước N195 (đo thô ngưỡng 0, hôm nay; **chưa** phân loại tĩnh/theo ngày vì dừng sớm)
+
+Lệch nhỏ (<324 px): `#3` 187, `#22`/`#25`/`#26` 14–36 (mũi tên/breadcrumb `x277–288,y91–97`), `#11` 16, `#15` 100, `en · E2` 187. Lệch ≥ 324 px ngoài `#7`/`#10`/`#19` (**5 ứng viên > 3** ⇒ dừng theo `D-486` ①(2)): `#9` 316/711, `#12` 595/857, `#18` 402/801, `#17` 723/1 975, `#23` 578/1 518 (px báo cáo / px thô). Ảnh danh sách `#5`/`#6`/`#8`/`#13`/`#16`/`#21`/`#24` 54 k–356 k px do trạng thái dữ liệu (không tin).
+
+### Câu hỏi mở cho DEC
+
+Chuẩn hoá số đơn bằng `tabular-nums` **không đủ** (chữ `5`/`7`). Phương án đã nhận diện, chưa chọn: (a) hậu tố `nhan` chỉ gồm chữ số `{0,1,2,3,4,6,8,9}` **và** runId cố định chữ số `5`/`7` — runId là ngày giờ nên không điều khiển được; (b) `D-486` ② phương án (B) (ghim văn bản số đơn trước khi chụp) — `D-486` đã dành làm dự phòng; (c) `font-feature-settings`/`font-family` đơn cách cho h1 (`D-486` loại (C)); (d) mask thêm vùng (`D-485` cấm). Cần DEC chọn.
+
+### D-487 — làm tiếp (N218, sau câu trả lời của DEC)
+
+Mã test-only đã sửa (host): `support/manhinh.ts` thêm `ghimSo`/`ghimChuSo` (ghim `d` ⇒ `0` mọi text node + `toHaveCount(0)` chuỗi gốc + `toHaveCount(n)` chuỗi đã ghim + dòng "tạo lúc"); `02-dong.spec.ts` `#7` (`soCho: 2`, dòng "tạo lúc") và `#10` (`soCho: 3`) gọi `ghimChuSo` sau expect nội dung, trước `chup`, `maskChuoi` nhận chuỗi đã ghim; `fixtures.ts` `nhan` 8 chữ số; `01-tinh.spec.ts` `#19` `tnum` cho `main form b` + `toHaveCount(1)`. Không có `style` `tnum` ở `#7`/`#10`, không mask thêm, không nới `0.001`.
+
+Seed theo đường CI (`D-487` ①(6)): reset `ecommerce_u52` + Redis db11, `pnpm --filter @ecommerce/admin-web e2e` exit 0 (19+1+1 passed, `d487/e2e-seed.log`); `InvStockDocuments` = 2 (phiếu dựng được ⇒ `#10` không skip).
+
+| Ảnh | Lệnh (container, config thật, `--retries=0`) | Kết quả | sha256 trước → sau |
+|---|---|---|---|
+| `07-order-detail.png` | `--update-snapshots=all -g "#7 order/manage"` | 1 passed (`toHaveCount` 2 + dòng ngày đúng lần đầu) | `5fec1c59…a174` → `07c2d316…b92e` |
+| `10-inventory-bill-detail.png` | `--update-snapshots=all -g "#10 inventory/bill/\[id\]"` | 1 passed (`toHaveCount` 3) | `24498984…20eb6` → `16086cb8…12c3` |
+| `19-report-revenue.png` | `--update-snapshots=all -g "#19 report/revenue"` | 1 passed | `3d2a2d4f…4320` → `ef8324bb…94fc` |
+
+(Log: `artifacts/agents/n218/qa/d487/update-*.log`; sha256 đầy đủ ở các log đó.)
+
+#### D-487 ①(4) — bằng chứng đo (container `u52-sinh-anh`, PNG đã sinh lại; DB thử khôi phục từ bản mẫu `ecommerce_u52_snap` = `ecommerce_u52` sau E2E seed; vá **chỉ trong `/work`** bằng `artifacts/agents/n218/qa/va-work.js`; log `artifacts/agents/n218/qa/d487/`)
+
+| Phép đo | Lệnh | Kết quả |
+|---|---|---|
+| (a) bộ X: runId `20265555555555555`, nhan `55555555`, ngày DB `2026-12-01 01:11 +07` | `chay-x.sh X … nguong0 co '#7…\|#10…'` (config bản sao **ngưỡng 0**) | `#7` ✓ `#10` ✓ 2 passed, không có ảnh actual/diff ⇒ **0 px** toàn ảnh (gồm dải y80–160); `SELECT` xác nhận `OrdOrders`/`InvStockDocuments` = `2026-11-30 18:11+00` |
+| (a) bộ Y: runId `20267777777777777`, nhan `77777777`, ngày `2027-07-27 17:57 +07` | như trên | `#7` ✓ `#10` ✓ 2 passed ⇒ **0 px**; `SELECT` = `2027-07-27 10:57+00` |
+| (b) đối chứng âm: bỏ lời gọi `ghimChuSo` của `#7` (chỉ `/work`), bộ Y, ngưỡng 0 | `chay-x.sh Yneg … khong` | `#7` **failed 1 014 px** (`y112–131,x707–732` 520 px + `y136–154,x707–732` 494 px = mép h1/dòng mô tả, trong dải y80–160). `#10` skipped ở lượt này: worker khởi động lại sau ca đỏ, `beforeAll` dựng lại fixture cùng `runId`/`nhan` ⇒ trùng khoá (phép đo đối chứng âm chỉ cần `#7`; lượt xanh không skip) |
+| (b) khôi phục (lời gọi ghim trở lại), bộ Y, ngưỡng 0 | `chay-x.sh Ykhoiphuc … co` | `#7` ✓ `#10` ✓ ⇒ **0 px** |
+| (c) `#19`, watermark tổng hợp (`RptWatermarks` nguồn 0,1) ghim `2027-05-05` | `chay19.sh d19-0505 2027-05-05 nguong0` | ✓ passed ⇒ **0 px** (gồm `x1221–1403,y207–221`); `SELECT` sau lượt = `2027-05-05` |
+| (c) `#19` ghim `2027-07-27` | `chay19.sh d19-0727 2027-07-27 nguong0` | ✓ passed ⇒ **0 px**; `SELECT` sau lượt = `2027-07-27` ⇒ giữ `tnum` cho `#19` (điều kiện (4c) xanh, không đổi sang ghim) |
+
+Ghi chú: "passed ở ngưỡng 0" kéo theo "passed ở config thật" (ngưỡng 0 chặt hơn `0.001`); phép đo ngưỡng 0 dùng bản sao `probe7.config.ts` chỉ trong `/work`, không về host.
+
+| (e2) `#7`/`#10` config thật, chữ số ngẫu nhiên, ngày DB `2026-12-01 01:11` (`e2a`) và `2026-12-28 09:30` (`e2b`) | `chay-x.sh e2a/e2b - - <ngày> that co …` | cả hai: `#7` ✓ `#10` ✓ 2 passed |
+| (e2) `#19` config thật, watermark `2026-12-28` (`e2d19`) | `chay19.sh e2d19 2026-12-28 that` | ✓ passed; `SELECT` = `2026-12-28` |
+| (e2) `#19` watermark `2026-12-01` (`e2c19`) | `chay19.sh e2c19 2026-12-01 that` | ✓ passed nhưng **KHÔNG KẾT LUẬN**: `SELECT` sau lượt = `2026-12-12` (lượt tổng hợp `RunOnStart` của Host ghi đè mốc < hôm nay, như `D-449` ②); thay thế bằng `2027-05-05`/`2027-07-27`/`2026-12-28` ở trên |
+| (e3) ngày thật hôm nay, `--repeat-each=5` `#7`+`#10`+`#19`, config thật | `chay-x.sh e3 - - - that co '#7…\|#10…\|#19…' 5` | **15/15 passed**, 0 skip (`e3.log`) |
+
+#### D-487 ①(5) — phân loại 5 ứng viên bằng ảnh diff sẵn có (`artifacts/agents/n218/qa/sweep-out/`, `sweep-bands.log`, cắt phóng đại `qa/crops/`; KHÔNG chạy thêm lượt)
+
+| Ca | Vùng chênh (thô, ngưỡng 0) | Phân loại | Xử lý |
+|---|---|---|---|
+| `#9` | `y572–585,x1291–1393` (511) + `y169–177,x802–836` (200): mũi tên `⇒` ("giá ⇒ tổng hiện", "Lưu ⇒ phiếu") dịch/khác nét | **font fallback** (đổi N195) | ghi nợ, không sinh lại |
+| `#18` | `y157–170,x830–926` (801): mũi tên `⇒` ("… ⇒ mặc định All") | **font fallback** (đổi N195) | ghi nợ, không sinh lại |
+| `#17` | `y136–148,x652–887` (1 811): "Dư nợ **15.000** vs **120.000**" | **trạng thái dữ liệu** (công nợ khách fixture tích luỹ) | ghi nợ, không sinh lại |
+| `#12` | `y78–95,x1225–1249` (450): bề rộng mask `main span "Quầy:"` (chuỗi trộn tên kho mang runId/nhan **và** "Ca <số>"/"mở <tiền>"/"N hoá đơn" là dữ liệu) + `y829–836,x1191–1250` (407): đoạn GUID ngẫu nhiên không bị mask | **không phân loại được** thuần lớp ngày/runId (trộn dữ liệu) | **DỪNG ca này, báo DEC** (không áp ghim, không sinh lại) |
+| `#23` | `y519–540,x743–875` (1 482): huy hiệu "Trạng thái: Nháp" dịch ngang theo bề rộng mask bên trái (`maskChuoi([km.code, km.name])`); ca này **đã** có ghim `width:450px` cho span mã—tên (`D-416` lớp B, N195) | **không phân loại được**: mép mask theo `km.name` (`KM QA <runId>`) chưa chắc cùng lớp `D-485` khi đã có ghim bề rộng | **DỪNG ca này, báo DEC** |
+
+Tổng PNG đổi trong `W19-v` = 3 (`07`, `10`, `19`) ≤ 5. `#12`/`#23` chưa vào tập: DEC quyết (áp ghim chữ số + sinh lại, hay ghi nợ).
+
+#### D-487 ①(4)(d) — e4 cả project `visual` (đường CI: reset DB thử → E2E exit 0 [19+1+1 passed] → visual, `CI=true`, không `--update`, PNG đã sinh lại)
+
+`e4-visual.log`: **93 passed (6,7 phút)**, 0 failed, 0 skipped, 0 flaky; `#7`/`#10`/`#19` đều passed. (Số ca của project hiện là 93, không phải 92 như `D-486` ghi — chênh +1 do ca thêm ở nhánh; không có ca đỏ/skip.) Lượt e4 đầu tiên (trên bản mẫu DB đã cộng thêm fixture của các lượt sinh lại) đỏ 7 ảnh **danh sách** `#5`/`#6`/`#8`/`#13`/`#16`/`#21`/`#24` (54 k–356 k px — trạng thái dữ liệu, cùng số px với lượt đo thô); đó là DB lệch đường CI, **không** tính; lượt trên chuẩn CI ở trên xanh 93/93.
+
+Tệp đổi (test-only): `support/manhinh.ts`, `support/fixtures.ts`, `specs/02-dong.spec.ts`, `specs/01-tinh.spec.ts`; PNG sinh lại: `07-order-detail.png` `07c2d316…b92e`, `10-inventory-bill-detail.png` `16086cb8…12c3`, `19-report-revenue.png` `ef8324bb…94fc` (sha256 đầy đủ ở `d487/update-*.log`). `git status` ảnh = đúng 3 ` M`. Dọn: DB mẫu `ecommerce_u52_snap` đã xoá; `/work` về bản host.

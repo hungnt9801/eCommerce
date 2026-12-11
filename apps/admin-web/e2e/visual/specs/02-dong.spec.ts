@@ -12,7 +12,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { dangNhap, duong } from "../../support/ui";
 import { type Fixture, duongPos, taoFixture } from "../support/fixtures";
-import { chup, maskChung, maskChuoi } from "../support/manhinh";
+import { chup, ghimChuSo, maskChung, maskChuoi } from "../support/manhinh";
 
 let fixture: Fixture;
 
@@ -60,6 +60,11 @@ test("#7 order/manage/[id] — chi tiết đơn (seed D-49)", async ({ page }) =
 
   await expect(page.getByRole("heading", { name: new RegExp(don.number) })).toBeVisible();
 
+  // D-487 (thực thi D-485 ②): bề rộng mask số đơn `E2E-DH-<runId>-<8 số>` + dòng "tạo lúc" đổi theo glyph chữ số
+  // (`tabular-nums` không đủ ở cỡ h1: `5`/`7` lệch ±1 px) ⇒ ghim mọi chữ số ⇒ `0` (cùng độ dài) SAU khẳng định nội dung
+  // thật, TRƯỚC chụp. Chỗ mang số đơn đo N218: breadcrumb + h1 = 2 ⇒ `soCho: 2`; dòng "tạo lúc" = 1. Gỡ khi DB/đồng hồ tất định.
+  const [soDonGhim] = await ghimChuSo(page, [{ goc: don.number, soCho: 2 }], "tạo lúc");
+
   await chup(
     page,
     "07-order-detail.png",
@@ -69,7 +74,7 @@ test("#7 order/manage/[id] — chi tiết đơn (seed D-49)", async ({ page }) =
       page.locator("main p", { hasText: "tạo lúc" }),
       // `Kho xuất` hiện 8 ký tự đầu của GUID kho (ngẫu nhiên mỗi lượt).
       page.getByText(/^[0-9a-f]{8}$/),
-      ...maskChuoi(page, [don.number]),
+      ...maskChuoi(page, [soDonGhim]),
     ]),
   );
 });
@@ -88,6 +93,9 @@ test("#10 inventory/bill/[id] — chi tiết phiếu kho (đã ghi sổ)", async
   await expect(page.getByRole("heading", { name: new RegExp(phieu.number) })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Thông tin phiếu" })).toBeVisible();
 
+  // D-487: cùng cơ chế `#7` — ghim chữ số số phiếu `PN-<runId>-<8 số>` (breadcrumb + h1 + ô "Số phiếu" = 3 chỗ đo N218) ⇒ mask h1 tất định.
+  const [soPhieuGhim, tienToGhim] = await ghimChuSo(page, [{ goc: phieu.number, soCho: 3 }, { goc: `PN-${fixture.runId}` }]);
+
   await chup(
     page,
     "10-inventory-bill-detail.png",
@@ -101,7 +109,7 @@ test("#10 inventory/bill/[id] — chi tiết phiếu kho (đã ghi sổ)", async
       page.locator("main .ui-card"),
       page.locator("main table"),
       page.locator("main section", { hasText: "Tồn kho hiện tại" }),
-      ...maskChuoi(page, [phieu.number, `PN-${fixture.runId}`, `${fixture.warehouse.code} — ${fixture.warehouse.name}`]),
+      ...maskChuoi(page, [soPhieuGhim, tienToGhim, `${fixture.warehouse.code} — ${fixture.warehouse.name}`]),
     ]),
   );
 });

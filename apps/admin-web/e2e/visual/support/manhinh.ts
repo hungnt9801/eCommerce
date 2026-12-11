@@ -52,6 +52,67 @@ export function maskChuoi(page: Page, chuoi: Array<string | null | undefined>): 
     .map((s) => page.getByText(s));
 }
 
+/** Thay MỌI chữ số bằng `0` (cùng độ dài, cùng ký tự không phải số) — phép ghim của `ghimChuSo` (`D-487`). */
+export function ghimSo(s: string): string {
+  return s.replace(/\d/g, "0");
+}
+
+/**
+ * **GHIM CHỮ SỐ test-only** (`D-487`, thực thi `D-485` ②) — dùng cho `#7`/`#10`.
+ *
+ * Vì sao: bề rộng mask (bbox) của số đơn/số phiếu `E2E-DH-<runId 17 số>-<8 số>` + dòng "tạo lúc HH:mm dd/MM/yyyy" đổi theo
+ * GLYPH chữ số; `font-variant-numeric: tabular-nums` KHÔNG đủ ở cỡ h1 trong container Linux (đo N218: `5` = 11,8 px,
+ * `7` = 13,8 px, các chữ số còn lại 12,8 px; tắt kerning không đổi) ⇒ lệch ~39 px ảnh mỗi px bề rộng (ngưỡng 1 296 px).
+ * Ghim mọi chữ số ⇒ cùng một glyph `0` ⇒ bề rộng tất định, mà vẫn không ép `width`, không thêm mask, không nới ngưỡng.
+ *
+ * Cách làm: `page.evaluate` duyệt MỌI text node của `body` (breadcrumb, h1, dòng mô tả… đều được phủ mà không cần liệt kê
+ * selector), thay mọi lần xuất hiện của từng chuỗi gốc bằng chính chuỗi đó với `\d` ⇒ `0`; dòng chứa `dongNgay` thì `\d` ⇒ `0`.
+ * Gọi **sau** các `expect` nội dung thật, **trước** `chup`. **Fail-closed** (`toHaveCount`): chuỗi gốc phải còn 0 chỗ; chuỗi đã
+ * ghim phải đúng `soCho` chỗ (React vẽ lại làm mất ghim ⇒ đỏ, không im lặng). Trả về chuỗi đã ghim cho `maskChuoi`.
+ * Gỡ khi DB/đồng hồ tất định (`U42-4`/`U51-4`).
+ */
+export async function ghimChuSo(
+  page: Page,
+  muc: Array<{ goc: string; soCho?: number }>,
+  dongNgay?: string,
+): Promise<string[]> {
+  const gocs = muc.map((m) => m.goc);
+
+  await page.evaluate(
+    ({ gocs: g, dongNgay: ngay }) => {
+      const so0 = (s: string) => s.replace(/\d/g, "0");
+      const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      const nodes: Text[] = [];
+      while (tw.nextNode()) {
+        const n = tw.currentNode as Text;
+        const tag = n.parentElement?.tagName;
+        if (tag !== "SCRIPT" && tag !== "STYLE") nodes.push(n);
+      }
+      for (const n of nodes) {
+        let d = n.data;
+        for (const goc of g) d = d.split(goc).join(so0(goc));
+        if (ngay && d.includes(ngay)) d = so0(d);
+        if (d !== n.data) n.data = d;
+      }
+    },
+    { gocs, dongNgay },
+  );
+
+  for (const m of muc) {
+    await expect(page.getByText(m.goc), `ghim hụt: còn chuỗi gốc ${m.goc}`).toHaveCount(0);
+
+    if (m.soCho !== undefined) {
+      await expect(page.getByText(ghimSo(m.goc), { exact: false }), `ghim: số chỗ của ${ghimSo(m.goc)}`).toHaveCount(m.soCho);
+    }
+  }
+
+  if (dongNgay) {
+    await expect(page.getByText(new RegExp(`${dongNgay} [0:/\\s]+$`)), "ghim dòng ngày hụt").toHaveCount(1);
+  }
+
+  return gocs.map(ghimSo);
+}
+
 /**
  * **GUARD CSS — chống "ảnh trang trần"** (`UI-41` vòng 2, vá P1 do `rev` bắt).
  *
