@@ -179,3 +179,18 @@ pwsh -File tools/kiem-db.ps1                       # exit 0 · 25/25 · ADMIN|tr
 - `tools/e2e.ps1` còn in "8/8 luồng" trong khi bộ chính nay có 19 ca. Chủ `ops`.
 - `BR-WEB-001-010`, `012`–`017` và phần còn thiếu của `001`, `003`, `004` là **nợ có chủ theo `D-444`** (chặn release, không chặn `W53-5`);
   fallback policy của `BR-WEB-001-001` xem thêm `D-445`.
+
+## 7. Cổng so ảnh — hàng ảnh #20 `report/inventory` (N211, `D-450`/`D-451`)
+
+- **Nguyên nhân đỏ** (run `48666447484`, 1357 px): `<b>{ngayChup}</b>` ở nhóm phải hàng lọc rộng theo glyph của ngày (83 px so với 76 px)
+  nên nút "Xem" và hai nhãn bên cạnh dịch ngang. Cùng cơ chế `D-386`.
+- **Sửa (chỉ test):** `e2e/visual/specs/01-tinh.spec.ts`, ca `#20` — `style` `tabular-nums` cho đúng `main form b`, thêm
+  `toHaveCount(1)`, giữ 4 mask; sinh lại đúng một ảnh `20-report-inventory.png`
+  (sha256 `118e75977dfd7117215eb672ec5e0e8cc4335f2dd28d5ab807ef451b38602d6a`; mask ngày 88 px).
+- **Ba ngày xanh** (container `u52-sinh-anh`, DB thử `ecommerce_u52`, không `--update`, trên đúng ảnh trên): `2026-12-11`, `2026-12-25`,
+  `2027-02-28` đều `1 passed`, 0 px khác thô.
+- **Đối chứng âm** (bỏ dòng `style` chỉ trong bản của container, ngày `2026-12-11`): `1 failed`, **1746 px** (ngưỡng khoảng 1296 px), vùng
+  khác `x1065–1342`, `y160–195` (hàng lọc); khôi phục bản của container thì `1 passed`.
+- **Đối chứng thiếu lực, giữ lại theo `D-451` (5):** đối chứng ở `2027-02-28` vẫn `passed` (1051 px, vì ngày này rộng 86 px, chỉ lệch 2 px
+  so ảnh chuẩn 88 px) — log ở `artifacts/agents/n211-ve/qa-doi-chung-am.log` và `qa-doi-chung-am/dem-px.log`.
+- Log lượt này: `artifacts/agents/n211-ve/qa2/` (`artifacts/` không nằm trong git). Chưa đo trên CI.
