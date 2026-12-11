@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-424",
   "ghiChu": "Chuỗi gd3-2 (D-424): WP-53 → WP-19 → WP-31 → WP-20 → WP-21; mỗi WP một nhánh cắt từ đỉnh tich-hop/gd3-2; dong-wp FF vào tich-hop/gd3-2; đỏ cứng + SHP-004 sang gd3-3.",
-  "capNhat": "2026-12-11T06:16:15+07:00",
+  "capNhat": "2026-12-11T07:39:23+07:00",
   "rows": [
     {
       "id": "W53-0",
@@ -151,7 +151,7 @@
       "dependsOn": [
         "W53-4"
       ],
-      "status": "dang-lam",
+      "status": "xong",
       "phien": [
         "N209",
         "N210",
@@ -159,11 +159,11 @@
       ],
       "nhanh": "feat/gd3-wp53-doi-mat-khau",
       "buoc": "F6–G6",
-      "evidence": null,
-      "ghiChu": "G6 CI run 48666447484 (head d8ee717) do anh #20 report/inventory; N211 tai hien trong container + mask hep + sinh 1 PNG roi dispatch mot lan (D-449); S8-P10 da dat 3,6 s",
-      "handover": "docs/nhanh/handover-n210.md",
+      "evidence": "G6 CI run 48679069386 head 69fafde attempt 1: 3 job success, Evidence.json Passed 27/27; unit 2719/2719, integration 195/195, E2E 167/167, visual 92; D-447 D-450 D-451; FF tich-hop/gd3-2 = 526176f",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n211.md",
       "batDau": "2026-12-11T06:16:15+07:00",
-      "xongLuc": null
+      "xongLuc": "2026-12-11T07:39:23+07:00"
     },
     {
       "id": "W19-0",
