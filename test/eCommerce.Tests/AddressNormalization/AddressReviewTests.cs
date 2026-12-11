@@ -14,9 +14,10 @@ namespace eCommerce.Tests.AddressNormalization;
 /// </summary>
 public partial class AddressNormalizerTests
 {
-    private static AddressReviewService DungReview(BoChuanHoa bo)
+    private static AddressReviewService DungReview(
+        BoChuanHoa bo, RepoDiaChiGia<eCommerce.Address.Address>? diaChi = null)
         => new(
-            bo.SoCai, bo.Chuoi, bo.AnhXa, bo.DonVi, bo.DiaChi, bo.Directory, bo.Uow, bo.Bus, new TenantDiaChiGia(),
+            bo.SoCai, bo.Chuoi, bo.AnhXa, bo.DonVi, diaChi ?? bo.DiaChi, bo.Directory, bo.Uow, bo.Bus, new TenantDiaChiGia(),
             bo.NguoiDung, new DongHoDiaChiGia(new DateTime(2026, 12, 11, 9, 0, 0, DateTimeKind.Utc)), new GuidGia(),
             NullLogger<AddressReviewService>.Instance);
 
@@ -78,6 +79,50 @@ public partial class AddressNormalizerTests
         Assert.Equal((TrangThaiDiaChi.ChuaChuanHoa, chuCu), (nguon.TrangThai, nguon.DiaChiDayDu));
         Assert.Equal(0, bo.SoLanGhi);
         Assert.Empty(bo.Bus.DaPhat);
+    }
+
+    // ══ `D-483` — hai trường chỉ-đọc trên DTO hàng đợi ══
+
+    [Theory]
+    [InlineData("tho", null, "ChuaChuanHoa", true)]
+    [InlineData("tho", "5 Phố QA", "ChuaChuanHoa", false)]
+    [InlineData("da-chuan-hoa", null, "DaChuanHoa", false)]
+    [InlineData("khong-co", null, null, false)]
+    public async Task D483_BR001_DTO_tra_trang_thai_nguon_va_co_bat_buoc_so_nha(
+        string loaiNguon, string? street, string? trangThai, bool canNhap)
+    {
+        var bo = new BoChuanHoa();
+        var lo = Guid.NewGuid();
+        bo.Map(DuLieu.Xa("00001", "20001", lo: lo), DuLieu.Xa("00001", "20002", lo: lo));
+        var source = Guid.NewGuid();
+
+        var nguon = bo.GieoDiaChiTho(source);
+
+        await bo.Sut.NormalizeAsync(DauVao(source, street: street), AddressNormalizationMode.CreateReview);
+
+        if (loaiNguon == "da-chuan-hoa")
+        {
+            // Chuẩn hoá sau khi mở review, không số nhà: chỉ còn vế trạng thái giữ cờ `false`.
+            nguon.ChuanHoa(
+                AdministrativeSchemaVersion.HienHanh, "01", null, "20001", null, "P, T",
+                new DateTime(2026, 12, 11, 8, 30, 0, DateTimeKind.Utc));
+        }
+
+        // `khong-co`: dịch vụ hàng đợi không đọc được địa chỉ nguồn (đã xoá / ngoài tenant).
+        var review = DungReview(bo, loaiNguon == "khong-co" ? new() { UowManager = bo.Uow } : null);
+        var id = Assert.Single(bo.Dong).Id;
+
+        if (canNhap)
+        {
+            var loi = await Assert.ThrowsAsync<BusinessException>(
+                () => review.ConfirmAsync(new ConfirmAddressReviewDto(id, "20001", null)));
+            Assert.Equal(AddressErrorCodes.ThieuNoiDung, loi.Code);
+        }
+
+        // `Reject` không đụng địa chỉ nguồn ⇒ DTO của nó là cách đọc ngắn nhất.
+        var dto = await review.RejectAsync(new RejectAddressReviewDto { ReviewLedgerId = id, Reason = "qa" });
+
+        Assert.Equal((trangThai, canNhap), (dto.TrangThaiDiaChiNguon, dto.CanNhapSoNhaDuong));
     }
 
     // ══ Hàng rào hợp đồng (`D-468`, `D-470`, `D-471`, `D-475`) ══

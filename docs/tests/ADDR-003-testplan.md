@@ -32,12 +32,21 @@
 | BR-16, `D-481` | — | `AddressNormalizationHttpTests.cs` · `D481_*` | Integration |
 | BR-17, `D-467`, `D-475` (qua v1) | — | `AddressNormalizationHttpTests.cs` · `D467_D475_*` | Integration |
 
+## 2a. Test của `D-483` (ô "Số nhà, đường", hàng `W19-3`)
+
+| BR / quyết định | TC | Test (tệp · tên) | Tầng |
+|---|---|---|---|
+| BR-01, `D-469`, `D-483` | — | `AddressReviewTests.cs` (IntegrationTests) · `D483_BR001_*` (5 ca (i)–(v), 6 lượt chạy) | Integration |
+| BR-01, `D-483` | — | `AddressReviewTests.cs` (Tests) · `D483_BR001_DTO_*` (4 lượt) | Unit |
+
+Hàng `Pending` chỉ liệt kê nguồn `ChuaChuanHoa`/`NghiNgo` còn đọc được: ca nguồn `DaChuanHoa` và ca không đọc được nguồn đọc DTO từ phản hồi `confirm`/`reject`.
+
 ## 3. Số đo
 
-| Bộ | Trước S6 | Sau S6 | Sau S7 |
-|---|---|---|---|
-| `dotnet test test/eCommerce.Tests` | 2884 | 2895 | 2900 |
-| `dotnet test test/eCommerce.IntegrationTests` | 304 | 336 (2 lượt) | 350 (1 lượt, hai nửa: 95 + 255) |
+| Bộ | Trước S6 | Sau S6 | Sau S7 | Sau `D-483` |
+|---|---|---|---|---|
+| `dotnet test test/eCommerce.Tests` | 2884 | 2895 | 2900 | 2904 |
+| `dotnet test test/eCommerce.IntegrationTests` | 304 | 336 (2 lượt) | 350 (1 lượt, hai nửa: 95 + 255) | chỉ chạy nửa `AddressNormalizationTests`: 101 |
 
 ## Negative control
 
@@ -72,6 +81,9 @@
 | 2026-12-11 | S7-NC-10 | src/eCommerce.HttpApi/Controllers/AddressNormalizationController.cs:103 | D-482: controller bo qua includeInactive | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~D482_mappings | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-11 | S7-NC-11 | src/eCommerce.HttpApi/Controllers/AddressNormalizationController.cs:40 | D-482: controller bo qua sourceEntityType | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~D482_review_queue_v1 | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-11 | S7-NC-12 | modules/Address/eCommerce.Address.Application.Contracts/Normalization/AddressNormalizationContracts.cs:248 | D-467: so nha cua confirm vao audit log | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~D467_D475_BR017_qua_v1 | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-11 | D483-NC-1 | modules/Address/eCommerce.Address.Application/AddressDirectory.cs:197 | D-483: dao ve IsNullOrWhiteSpace trong ThieuSoNhaKhiChuanHoaTaiCho (unit) | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~D483\|FullyQualifiedName~D469" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-11 | D483-NC-2 | modules/Address/eCommerce.Address.Application/AddressDirectory.cs:197 | D-483: dao ve IsNullOrWhiteSpace trong ThieuSoNhaKhiChuanHoaTaiCho (integration D483 + D469) | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~D483\|FullyQualifiedName~D469" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-11 | D483-NC-3 | modules/Address/eCommerce.Address.Application/AddressDirectory.cs:197 | D-483: bo ve trang thai ChuaChuanHoa trong ham dung chung | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~D483" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 
 Ghi chú lát S7:
 

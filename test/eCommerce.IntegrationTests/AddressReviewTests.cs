@@ -933,4 +933,136 @@ public partial class AddressNormalizationTests
             Assert.Equal(tenant, await MotAsync<Guid>("""select "TenantId" from "AddrAddresses" where "Id" = $1""", id));
         }
     }
+
+    // ══ D-483 — trạng thái nguồn và cờ bắt buộc số nhà trên hàng đợi ═══════════
+
+    private static (string? TrangThai, bool CanNhap) CoD483(JsonElement dto)
+        => (dto.GetProperty("trangThaiDiaChiNguon").GetString(), dto.GetProperty("canNhapSoNhaDuong").GetBoolean());
+
+    /// <summary>Hai trường `D-483` đúng như chờ, và cờ `true` ⇔ xác nhận không gửi `streetLine` bị `0105`.</summary>
+    private async Task<(HttpStatusCode Status, JsonElement Body)> KhangDinhD483Async(
+        Guid review, string? trangThai, bool canNhap, string xa)
+    {
+        var dto = await TrongHangDoiAsync(review);
+        Assert.True(dto is not null, $"Review {review} không có trong hàng `Pending`.");
+        Assert.Equal((trangThai, canNhap), CoD483(dto!.Value));
+
+        var kq = await XacNhanAsync(review, xa);
+        var bi0105 = kq.Status != HttpStatusCode.OK && MaLoi(kq) == Loi0105;
+        Assert.True(canNhap == bi0105, $"canNhapSoNhaDuong={canNhap} nhưng HTTP {(int)kq.Status} {kq.Body}");
+
+        return kq;
+    }
+
+    [Fact]
+    public async Task D483_BR001_nguon_tho_khong_co_so_nha_NameOnlyInput_hoac_khong_chuoi_thi_bat_buoc_nhap()
+    {
+        var xa = XaMoi();
+        await MotAsync<long>(
+            $$"""
+            with x as (
+                update "AddrAdministrativeUnits" set "Name" = 'Phuong Ten Rieng ' || $1
+                where "SchemaVersion" = 2 and "Code" = $1 returning 1)
+            select count(*) from x
+            """,
+            xa);
+        var theoTen = await TaoDiaChiThoAsync();
+        var (reviewTen, kqTen) = await MoReviewAsync(
+            Than(theoTen, raw: $"so 5, phuong ten rieng {xa}, tinh moi"), theoTen);
+        Assert.Equal("NameOnlyInput", kqTen.GetProperty("reasonCode").GetString());
+
+        // Đầu vào không có chuỗi nào.
+        var (cu, _) = await AnhXaMoHoAsync();
+        var khongChuoi = await TaoDiaChiThoAsync();
+        var (reviewKhong, kqKhong) = await MoReviewAsync(Than(khongChuoi, cu), khongChuoi);
+        Assert.Equal(
+            "KhongCo",
+            (await TrongHangDoiAsync(reviewKhong))!.Value.GetProperty("trangThaiChuoiTuDo").GetString());
+
+        await KhangDinhD483Async(reviewTen, "ChuaChuanHoa", true, xa);
+        await KhangDinhD483Async(reviewKhong, "ChuaChuanHoa", true, MaUngVien(kqKhong)[0]);
+        Assert.Equal(0L, await DemQuyetDinhAsync(reviewTen) + await DemQuyetDinhAsync(reviewKhong));
+    }
+
+    [Fact]
+    public async Task D483_BR001_nguon_tho_chuoi_co_StreetLine_thi_khong_bat_buoc_va_xac_nhan_duoc()
+    {
+        var (source, review, _, _, chon) = await ReviewNguonThoAsync();
+        var street = (await TrongHangDoiAsync(review))!.Value.GetProperty("streetLine").GetString();
+        Assert.False(string.IsNullOrWhiteSpace(street));
+
+        Ok(await KhangDinhD483Async(review, "ChuaChuanHoa", false, chon));
+        Assert.Equal(street, await SoNhaAsync(source));
+    }
+
+    [Fact]
+    public async Task D483_BR001_nguon_tho_chuoi_da_xoa_thi_bat_buoc_nhap()
+    {
+        var (_, review, _, _, chon) = await ReviewNguonThoAsync();
+        Assert.Equal(1L, await MotAsync<long>(
+            """with x as (delete from "AddrNormalizationInputTexts" where "LedgerId" = $1 returning 1) select count(*) from x""",
+            review));
+
+        await KhangDinhD483Async(review, "ChuaChuanHoa", true, chon);
+        Assert.Equal(0L, await DemQuyetDinhAsync(review));
+    }
+
+    [Theory]
+    [InlineData("DaChuanHoa")]
+    [InlineData("NghiNgo")]
+    public async Task D483_BR001_nguon_da_co_ma_khong_co_so_nha_thi_khong_bat_buoc(string trangThai)
+    {
+        Guid source, review;
+        string chon;
+
+        if (trangThai == "DaChuanHoa")
+        {
+            // Địa chỉ thô được chuẩn hoá tại chỗ bằng lượt khác trong lúc review còn chờ.
+            (source, review, _, _, chon) = await ReviewNguonThoAsync();
+            var (cuKhac, _, _) = await AnhXaTuDongAsync();
+            await ChuanHoaOkAsync(Than(source, cuKhac, street: "3 pho " + Dau()));
+            await MotAsync<long>(
+                """with x as (delete from "AddrNormalizationInputTexts" where "LedgerId" = $1 returning 1) select count(*) from x""",
+                review);
+        }
+        else
+        {
+            // Mở review trên địa chỉ đã có mã ⇒ đường chuẩn hoá đánh `NghiNgo`.
+            var (cu, _) = await AnhXaMoHoAsync();
+            source = await TaoDiaChiBaCapAsync();
+            var (moi, kq) = await MoReviewAsync(Than(source, cu), source);
+            (review, chon) = (moi, MaUngVien(kq)[0]);
+        }
+
+        // Bỏ số nhà sẵn có: chỉ còn vế trạng thái giữ cờ `false`.
+        await MotAsync<long>(
+            """with x as (update "AddrAddresses" set "SoNhaDuong" = null where "Id" = $1 returning 1) select count(*) from x""",
+            source);
+
+        if (trangThai == "NghiNgo")
+        {
+            Ok(await KhangDinhD483Async(review, trangThai, false, chon));
+            return;
+        }
+
+        // Hàng `Pending` chỉ liệt kê nguồn thô / `NghiNgo` ⇒ đọc DTO từ phản hồi quyết định.
+        Assert.Null(await TrongHangDoiAsync(review));
+        Assert.Equal((trangThai, false), CoD483(Ok(await XacNhanAsync(review, chon))));
+    }
+
+    [Fact]
+    public async Task D483_BR001_khong_doc_duoc_dia_chi_nguon_thi_null_false_va_xac_nhan_0101()
+    {
+        var (source, review, _, _, chon) = await ReviewNguonThoAsync();
+        Assert.Equal(1L, await MotAsync<long>(
+            """with x as (delete from "AddrAddresses" where "Id" = $1 returning 1) select count(*) from x""",
+            source));
+
+        Assert.Null(await TrongHangDoiAsync(review));
+        Assert.Equal("eCommerce:Address:0101", MaLoi(await XacNhanAsync(review, chon)));
+        Assert.Equal(0L, await DemQuyetDinhAsync(review));
+
+        // Từ chối không cần địa chỉ nguồn ⇒ phản hồi của nó mang DTO.
+        Assert.Equal((null, false), CoD483(Ok(await TuChoiAsync(review))));
+    }
 }
