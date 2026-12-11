@@ -60,7 +60,7 @@ trước WP-53.
 | Seed Development | `77d3320` | `git revert --no-edit 77d3320` — xem dưới |
 
 - **Lùi cả tính năng**, mới trước cũ sau: `git revert --no-edit ea4a1ec ec7531e 726859b 1ec903f 77d3320`.
-- Xung đột chỉ nằm ở `docs/**` (mô phỏng bằng `git merge-tree` tại đỉnh `5744bea`; chưa diễn tập revert thật, chưa build/test sau lùi).
+- Xung đột chỉ nằm ở `docs/**` (mô phỏng lại bằng `git merge-tree` tại đỉnh `69fafde`; chưa diễn tập revert thật, chưa build/test sau lùi).
   Testplan (modify/delete): `git add docs/tests/WEB-001-testplan.md`. Đặc tả: `git checkout HEAD -- <tệp>`. Rồi `git revert --continue`.
 - **Chỉ lùi seed:** `git rm` hai tệp `test/eCommerce.IntegrationTests/Wp53SeedBuocDoiMatKhauTests.cs` và
   `test/eCommerce.IntegrationTests/Wp53LaMoiTruongPhatTrienTests.cs`, commit, rồi revert `77d3320`. Giữ `Wp53MoiTruongTienTrinh.cs`
@@ -69,6 +69,18 @@ trước WP-53.
   nên không phải làm gì.
 - Giữ `380ea2d` (bản vá lỗ hổng) và `8f9610c` (cổng `Y10`).
 - Lùi làm **số ca test giảm** ⇒ ghi lý do và cần người duyệt (`CLAUDE.md` §3).
+
+### 4.3 Commit test-only (không nằm trong lệnh lùi tính năng)
+
+Hai commit dưới chỉ sửa phép đo, không đổi bản triển khai. **Giữ nguyên** khi lùi tính năng; chỉ lùi khi chính phép đo bị sai.
+
+| Commit | Tệp | Cách lùi | Hệ quả khi lùi |
+|---|---|---|---|
+| `74245c8` (`D-450`, `D-451`) | `apps/admin-web/e2e/visual/specs/01-tinh.spec.ts`, ảnh chuẩn `20-report-inventory.png` | `git revert --no-edit 74245c8` (cả hai tệp cùng lúc) | Ảnh #20 lại phụ thuộc chữ số của ngày chụp ⇒ có thể đỏ trên CI |
+| `2522f77` (`D-448`) | `tools/kiem-e2e.ps1` | `git revert --no-edit 2522f77` | `S8-P10` về hạn khoảng 3 s, thấp hơn số đo CI 3,3 s ⇒ có thể đỏ |
+
+Mô phỏng `git merge-tree` tại đỉnh `69fafde`: revert hai commit này không xung đột (chưa diễn tập thật). Lùi một trong hai là đổi mã ⇒ số đo
+G6 ở §7 không còn áp dụng, phải đo lại bằng một lượt CI mới.
 
 ## 5. Lưu ý vận hành
 
@@ -81,13 +93,16 @@ bị buộc đổi không vào được. Đăng nhập thường vẫn chạy n�
 - Xử lý: đặt `admin-web` sau **HTTPS** (reverse proxy), hoặc chỉ mở bằng `http://localhost`.
 - Chưa đo trên môi trường triển khai thật.
 
-### 5.2 `TC-23` chưa đo trên Linux (`D-446`)
+### 5.2 `TC-23` đã đo trên Linux (`D-446`, `D-447`)
 
-- `TC-23` (token không lộ ra URL và log) mới đo trên Windows. Không chặn đóng `W53-5`.
-- Ở lần CI đầu của PR nháp `tich-hop/gd3-2` → `main` (người mở): job `cong-15-buoc` phải có `luot-1` 1 passed, `luot-2` 1 passed,
-  `pnpm e2e` exit 0; ghi run id vào handover, số đo vào `docs/tests/WEB-001-testplan.md` §3.
-- Chưa có số đo Linux xanh ⇒ **không** `dong-wp` kế tiếp (WP-19) và **không** merge `main`.
-- Đỏ thì sửa; **cấm** gỡ lượt khỏi script `e2e`, `test.skip` theo hệ điều hành, `continue-on-error`, tăng hạn chờ.
+- `TC-23` (token không lộ ra URL và log) đo trên Linux trong job `cong-15-buoc` của run `48679069386` (§7): `luot-1` 1 passed, `luot-2`
+  1 passed, `pnpm e2e` đạt. G6 và `TC-23` Linux lấy từ lượt `workflow_dispatch` này (`D-447`); Windows `-DayDu` chỉ tham khảo.
+- Điều kiện `D-446` trước `dong-wp` WP-19 coi là đạt khi mã đẩy vào `tich-hop/gd3-2` trùng head đã đo. Commit sau `69fafde` trước khi FF chỉ
+  được chạm `docs/**`, `agents/state/**`, `artifacts/agents/**`; chạm tệp khác ⇒ dispatch lại trên head mới (`D-447`).
+- Lần CI đầu của PR nháp `tich-hop/gd3-2` → `main` (người mở) vẫn phải đọc: đỏ ⇒ dừng chuỗi. Mã không đổi thì lượt đó không còn là điều
+  kiện mở khoá `dong-wp` WP-19.
+- Còn nợ: `qa` chép số đo Linux vào `docs/tests/WEB-001-testplan.md` §3 (muộn nhất trước merge `main`).
+- Về sau đỏ thì sửa; **cấm** gỡ lượt khỏi script `e2e`, `test.skip` theo hệ điều hành, `continue-on-error`, tăng hạn chờ.
 
 ## 6. Bốn bước `dong-wp` trên DB dev (`D-431`)
 
@@ -101,8 +116,8 @@ pwsh -File tools/kiem-db.ps1
 . tools/nen-tang.ps1; Dat-CoBuocDoiMatKhau -Bat $true
 ```
 
-**(2)** Cổng đầy đủ. G6 **chỉ hợp lệ trên Linux**: một lượt `ci.yml` qua `workflow_dispatch` trên nhánh WP (`D-410`, `D-447`).
-Lượt trên máy dev Windows chỉ **tham khảo**, không thay G6:
+**(2)** Cổng đầy đủ. G6 **chỉ hợp lệ trên Linux**: một lượt `ci.yml` qua `workflow_dispatch` trên nhánh WP (`D-410`, `D-447`); số đo
+`TC-23` Linux lấy từ cùng lượt đó. Lượt `-DayDu` trên máy dev Windows chỉ **tham khảo**, không thay G6:
 
 ```powershell
 pwsh -File tools/kiem-tat-ca.ps1 -DayDu
@@ -129,7 +144,33 @@ script cổng.
 
 ## 7. Cổng
 
-**G6 CHƯA ĐẠT.** G6 chỉ hợp lệ trên Linux (`D-410`, `D-447`); các số đo Windows dưới đây chỉ tham khảo, không thẩm quyền.
+**G6 ĐẠT (`D-447`).** G6 chỉ hợp lệ trên Linux (`D-410`, `D-447`).
+
+### 7.1 Lượt G6
+
+`ci.yml`, run `48679069386`, `workflow_dispatch`, attempt 1, head `69fafded0a33e8c23fc1a3b8d093517b16e28ff0`. Ba job success:
+`openapi-drift`, `e2e-playwright`, `cong-15-buoc`.
+
+| Mục (job `cong-15-buoc`) | Kết quả |
+|---|---|
+| `Evidence.json` | `verdict` `Passed`, `soBuocDat` 27 (đủ 27 bước, không bước nào bỏ qua; ngân sách bundle và hiệu năng đều chạy và đạt) |
+| Unit · integration | 2719 passed · 195 passed |
+| E2E HTML | 167/167 |
+| `S8-P10` · `S8-P14` | 3,3 s · 3,8 s (hạn 7 s) |
+| E2E Playwright | 8/8 luồng (19 ca passed, chưa kể `TC-23`) |
+| `TC-23` | `luot-1` 1 passed, `luot-2` 1 passed |
+| So ảnh | visual 92 passed, gồm 27/27 ảnh chuẩn và 27 ca axe |
+
+Bằng chứng (không commit): `artifacts/agents/n211-ci/bang-chung-69fafded0a33e8c23fc1a3b8d093517b16e28ff0/`.
+
+### 7.2 Hai lượt CI đỏ trước đó (không rerun, không dispatch lại cùng head)
+
+| Run | Head | Đỏ ở đâu | Xử lý |
+|---|---|---|---|
+| `48660648816` | `bdbd909` | Bước 17, `S8-P10` (hạn khoảng 3 s ngắn hơn đường outbox/inbox) | `D-448`: chờ tới 7 s theo hợp đồng `XC-002`, sửa `tools/kiem-e2e.ps1` |
+| `48666447484` | `d8ee717` | Bước 27, ảnh #20 `report/inventory` (1 357 px, ngưỡng 1 296 px) | `D-449` → `D-451`: bề rộng chữ số của ngày chụp; sửa test-only (`74245c8`) |
+
+### 7.3 Số đo trên máy dev Windows (tham khảo, không thẩm quyền)
 
 | Bước | Lệnh | Kết quả |
 |---|---|---|
@@ -138,9 +179,5 @@ script cổng.
 | Cổng đầy đủ trên Windows, worktree sạch tại `723bfe9` (**tham khảo**) | `pwsh -File tools/kiem-tat-ca.ps1 -DayDu` | exit 1. Bước 1–25 xanh: unit 2719/2719, integration 195/195, Vitest 202/202, E2E 8 luồng + 19 ca + `TC-23`. Bước 26 so ảnh 29 failed / 63 passed (ảnh chuẩn Linux) |
 | `TC-23` hai lượt trên Windows (**tham khảo**) | trong log E2E của lượt Windows: `luot-1`, `luot-2` | `luot-1` 1 passed, `luot-2` 1 passed |
 | Hậu kiểm cờ (§6 bước 3) | `pwsh -File tools/kiem-db.ps1` | exit 0 |
-| CI Linux: run `48660648816`, `workflow_dispatch`, head `bdbd909` | `ci.yml` | `openapi-drift` success; `e2e-playwright` success; `cong-15-buoc` **FAILURE** ở bước 17 `kiem-e2e.ps1`, đúng ca `S8-P10`. Bước 1–16 xanh; bước 18 trở đi **chưa chạy** |
 
-- `TC-23` trong `cong-15-buoc` trên Linux **chưa đo**; kết quả job `e2e-playwright` riêng không thay số đo đó.
-- Việc tiếp: `D-448` (phiên N210).
-
-Dòng tổng kết "8/8 luong" của `tools/e2e.ps1` đã cũ; lấy số ca từ các dòng `passed` trong log.
+Dòng tổng kết "8/8 luong" của `tools/e2e.ps1` liệt kê cố định, đã cũ; số ca lấy từ các dòng `passed` trong log.
