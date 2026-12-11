@@ -2,7 +2,7 @@
 
 - SRS: [`addr-003-chuan-hoa-dia-chi-3-cap-2-cap.md`](../features/address/addr-003-chuan-hoa-dia-chi-3-cap-2-cap.md)
 - Nhánh: `feat/gd3-wp19-chuan-hoa-dia-chi`
-- **Phạm vi hiện tại: lát S6** (job soát lại, job lô A4, 2 cấp → 3 cấp) **và S7** (mặt HTTP, `/api/v1`). Bảng phủ **đủ** mọi `BR-` của SRS chưa lập — thuộc hàng `W19-4`.
+- **Phạm vi hiện tại: lát S6** (job soát lại, job lô A4, 2 cấp → 3 cấp) **và S7** (mặt HTTP, `/api/v1`). Bảng phủ **đủ** `BR-01`..`BR-17` (mỗi BR một dòng, tên test thật) nay có ở mục **F4 — Bảng phủ BR** (hàng `W19-4`, phiên N219) cuối tệp.
 
 ## 1. Test của lát S6
 
@@ -86,6 +86,8 @@ Hàng `Pending` chỉ liệt kê nguồn `ChuaChuanHoa`/`NghiNgo` còn đọc đ
 | 2026-12-11 | D483-NC-3 | modules/Address/eCommerce.Address.Application/AddressDirectory.cs:197 | D-483: bo ve trang thai ChuaChuanHoa trong ham dung chung | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~D483" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-11 | FE-NC-1 | apps/admin-web/lib/address.ts:187 | FE W19-3: dao dieu kien bat buoc so nha (thieuSoNha) | pnpm -C apps/admin-web exec vitest run lib/address.test.ts | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-11 | FE-NC-2 | apps/admin-web/lib/address.ts:214 | FE W19-3: gui streetLine ca khi o khong hien (thanXacNhan) | pnpm -C apps/admin-web exec vitest run lib/address.test.ts | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-12 | F4-NC-1 | modules/Address/eCommerce.Address.EntityFrameworkCore/eCommerce.Address.EntityFrameworkCore.csproj:9 | BR-15: EFCore them ProjectReference toi src/eCommerce.Domain ngoai allowlist | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~TC27_BR015 | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-12 | F4-NC-2 | modules/Address/eCommerce.Address.Domain/AddressErrorCodes.cs:7 | BR-15/D-455: ma Address xuat hien token MessagingErrorCodes | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~TC27_BR015 | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 
 Ghi chú lát S7:
 
@@ -93,6 +95,8 @@ Ghi chú lát S7:
 - `S7-NC-9` lần đầu **vẫn xanh** (trang 2 chỉ thử với `pageSize=1`); đã thêm assert trang 2 với `pageSize=2` vào ca `D482_review_queue_*`, sau đó đỏ.
 
 ## W19-v — chuẩn hoá chữ số ảnh `#7`/`#10`/`#19` (`D-485`, `D-486`; phiên N218) — DỪNG theo `D-486` ③ (đo ngoài dự đoán)
+
+> **Trạng thái cuối cùng của W19-v: ĐÃ XONG** (`D-487`, `D-488`; review PASS ở [`docs/reviews/W19-v-review.md`](../reviews/W19-v-review.md)). Chữ "DỪNG" ở đầu mục chỉ là diễn biến giữa chừng của phiên N218 (đo ngoài dự đoán rồi được `D-487`/`D-488` giải quyết); bằng chứng cũ bên dưới giữ nguyên, không xoá.
 
 Trạng thái: **DỪNG, chưa đạt tiêu chí xanh**. Đã thử sửa test-only đúng `D-486` ①(1)(2), đo (e1) ở chuỗi hẹp, thấy kết quả **ngoài dự đoán** ⇒ theo `D-486` ③ đã lùi toàn bộ tệp host về `56c5e80` (spec, fixtures, `07-order-detail.png`, sha256 `5fec1c59…a174` như cũ) và báo. Bản đã thử lưu ở `artifacts/agents/n218/qa/spec-da-thu.patch` + `07-order-detail.da-sinh-lai-76823569.png`. Không có dòng bằng chứng xanh nào cho `W19-v`; không có đột biến nào chạm mã sản phẩm.
 
@@ -205,3 +209,47 @@ Seed theo đường CI (reset → E2E exit 0, 19+1+1 passed; bản mẫu `ecomme
 #### D-488 ①(2) — e4 (đường CI: reset DB thử → E2E exit 0 [19+1+1 passed] → cả project `visual`, `CI=true`, không `--update`; `d488/e4-visual.log`)
 
 **93 passed (6,9 phút)**, 0 failed, 0 skipped, 0 flaky; `#7`, `#10`, `#12`, `#19`, `#23` đều passed (không skip). `git status` ảnh (so với `d076acd`) = đúng 1 ` M` `12-pos-bill.png` (`0d137282…85d7`). `check-agent-artifact.ps1 -Kind testplan -Path docs/tests/ADDR-003-testplan.md -Srs docs/features/address/addr-003-chuan-hoa-dia-chi-3-cap-2-cap.md` ⇒ **exit 1** — lỗi **có sẵn từ trước** (cùng kết quả khi chạy trên bản testplan ở `HEAD`, trước mọi sửa của N218): "BR chưa có test: BR-05, BR-03, BR-02, BR-08, BR-15" (testplan không có dòng ánh xạ BR-02/03/05/08/15; bằng chứng test có sẵn trong mã cho BR-02 `AddressNormalizerTests` TC-02, BR-05 `TC48_BR005_*`, BR-08 TC-36; chưa thấy cho BR-03/BR-15) — ngoài phạm vi `W19-v`, cần chủ testplan ADDR-003 bổ sung ánh xạ.
+
+## F4 — Bảng phủ BR (W19-4, N219)
+
+Mỗi dòng dưới đây dùng tên test **thật**, đã grep tồn tại trong repo và đã **chạy xanh** (số đo ở mục "Phép đo"). "Unit" = `test/eCommerce.Tests`, "Integ" = `test/eCommerce.IntegrationTests` (ABP thật + PostgreSQL 17 + Redis, không stub "allow all").
+
+| BR | TC | Tệp test · tên test thật | Tầng | Trạng thái |
+|---|---|---|---|---|
+| BR-01 | TC-25 | `AddressNormalizerTests.cs` · `TC25_BR001_chuan_hoa_lan_hai_bi_0102_va_cot_dia_ly_khong_doi`; `AddressNormalizationTests.cs` · `TC25_BR001_nguon_3_cap_da_chuan_hoa_thi_tao_ban_moi_ban_cu_nguyen_ven` | Unit + Integ | xanh |
+| BR-02 | TC-02 | `AddressNormalizerTests.cs` · `TC02_BR002_moi_entity_mang_ma_DVHC_deu_co_SchemaVersion`, `TC02_BR002_moi_dong_so_cai_co_ma_deu_kem_phien_ban`; `PostgreSqlAddressNormalizationSchemaTests.cs` · `TC17_SchemaVersion_ngoai_1_2_bi_CHECK_chan` | Unit + Integ | xanh |
+| BR-03 | TC-03, TC-04 | `AddressNormalizationResolverTests.cs` · `TC03_sap_nhap_tinh_ung_vien_lay_ma_tinh_noi_dat_tru_so_va_khong_tu_dong`, `TC04_hai_don_vi_trung_ten_ket_qua_chi_phu_thuoc_MA` (tên test không mang chữ `BR03` nhưng assert đúng luật: hai đơn vị trùng tên, kết quả chỉ phụ thuộc MÃ) | Unit | xanh |
+| BR-04 | TC-09 | `AddressThreeLevelGuardTests.cs` · `TC09_BR004_ToThreeLevel_khong_co_duong_suy_huyen`, `TC09_BR004_phep_quet_doc_dung_luong_va_luong_van_NEM_0305_khi_khong_dung_mot_bo`; Integ `AddressRenormalizeTests.cs` · `D478_BR004_*` (NC-2) | Unit + Integ | xanh |
+| BR-05 | TC-11 | `PostgreSqlAddressNormalizationSchemaTests.cs` · `TC11_dong_anh_xa_LegalBasis_rong_bi_DB_tu_choi`, `TC11_lo_nap_LegalBasis_rong_bi_DB_tu_choi`; `AddressUnitMappingImportTests.cs` · `TC32_BR005_file_sai_bi_0306_va_ghi_lo_tu_choi_0_dong`; Unit `AddressNormalizationGuardTests.cs` · `TC48_BR005_D465_anh_xa_va_can_cu_phai_di_cung_nhau` | Integ + Unit | xanh |
+| BR-06 | TC-05, TC-06 | `AddressNormalizationResolverTests.cs` · `TC05_hai_dong_Partial_thi_PartialMapping_va_khong_tu_chon`, `TC06_khong_co_anh_xa_thi_NoMapping_khong_doan` | Unit | xanh |
+| BR-07 | TC-08 | `AddressNormalizationTests.cs` · `TC08_BR007_gui_lai_mot_dong_nguon_tho_va_nguon_co_ma_deu_vao_hang_doi_NghiNgo_khong_mo_lai`, `TC08_BR007_job_lo_A4_chi_chon_dia_chi_tho_chua_co_review_va_mac_dinh_tat` (NC-4, NC-5, NC-14) | Integ | xanh |
+| BR-08 | TC-10 | `AddressNormalizationGuardTests.cs` · `TC10_TC32_entity_khong_co_setter_cong_khai_va_chi_UnitMapping_co_mot_method_doi` (ledger: 0 setter công khai, 0 method công khai) | Unit | xanh |
+| BR-09 | TC-16, TC-17 | `AddressNormalizationSchemaGuardTests.cs` · `BR_ADDR_003_009_migration_tao_DUNG_NAM_unique_bang_SQL_tho_NULLS_NOT_DISTINCT`; `PostgreSqlAddressNormalizationSchemaTests.cs` · `TC16_so_cai_chan_trung_khoa_khi_TenantId_NULL_va_khi_co_tenant`, `TC17_unique_dung_bang_cot_bo_loc_va_NULLS_NOT_DISTINCT` | Unit + Integ | xanh |
+| BR-10 | TC-12, TC-29 | `AddressUnitMappingImportTests.cs` · `TC12_BR010_nap_cung_file_lan_hai_tra_lo_cu_va_0_dong_them`; `AddressNormalizationTests.cs` · `TC29_BR010_hai_header_khac_nhau_tuan_tu_chi_mot_dong_so`; Unit `AddressNormalizerTests.cs` · `BR010_gui_lai_cung_dau_vao_tra_dong_cu_va_Strict_van_nem_0302` (NC-1) | Integ + Unit | xanh |
+| BR-11 | TC-15, TC-07 | `AddressReviewTests.cs` (Integ) · `TC15_BR011_D474_quyet_lai_tuan_tu_thi_0103_va_khong_them_dong`; Unit `AddressNormalizerTests.cs` · `TC07_BR011_Strict_nem_0302_dung_ly_do_va_khong_ghi_gi` (NC-11) | Integ + Unit | xanh |
+| BR-12 | TC-26 | `AddressNormalizationTests.cs` · `TC26_BR012_loi_sau_khi_ghi_so_cai_truoc_commit_thi_khong_con_gi` (rollback: 0 địa chỉ, 0 ledger, 0 outbox) | Integ | xanh |
+| BR-13 | TC-22, TC-20 | Unit `AddressNormalizationV1SurfaceTests.cs` · `TC22_BR013_app_service_cua_Address_co_Authorize_cap_class_va_quyen_da_dinh_nghia`; Integ `AddressNormalizationHttpTests.cs` · `TC20_NFR010_BR013_ma_tran_401_403_200_moi_route_v1_va_app` | Unit + Integ | xanh |
+| BR-14 | TC-30, TC-14 | Unit `AddressNormalizationGuardTests.cs` · `TC30_khong_co_literal_ma_DVHC_trong_code_module`; `UnitMappingImportRulesTests.cs` · `TC14_BR014_khong_co_entity_hay_DbSet_Dataset_va_khong_co_trang_thai_Superseded`; Integ `AddressUnitMappingImportTests.cs` · `TC14_BR014_khoa_dong_bo_danh_muc_dang_bi_giu_thi_NEM_0_lo_0_dong` | Unit + Integ | xanh |
+| BR-15 | TC-27 | **MỚI (W19-4)** `AddressModuleKienTrucTests.cs` · `TC27_BR015_csproj_Address_khong_tham_chieu_src_ngoai_allowlist_Domain_Shared`, `TC27_BR015_ma_Address_khong_co_token_MessagingErrorCodes`; (vế Messaging của TC-27 có từ trước: `RanhGioi__Address_chi_Application_dung_Messaging_Idempotency`) — NC `F4-NC-1`, `F4-NC-2` | Unit (quét `.csproj`/`.cs`) | xanh |
+| BR-16 | TC-28 | Unit `AddressNormalizationEntityTests.cs` · `TC28_dich_dong_thi_cua_ghi_cuoi_nem_0006`; Integ `AddressUnitMappingImportTests.cs` · `BR016_dich_khong_dung_duoc_thi_0_dong_doi_va_dung_mot_lo_tu_choi` | Unit + Integ | xanh |
+| BR-17 | TC-36 | `AddressNormalizationTests.cs` · `TC36_BR017_chuoi_tu_do_chi_o_bang_rieng_va_xoa_khong_lam_hong_doc_lai`; Unit `AddressNormalizationGuardTests.cs` · `TC36_AddressInputSnapshot_dung_6_thuoc_tinh_khong_chuoi_tu_do` | Integ + Unit | xanh |
+
+Kết quả rà: **17/17 BR có ít nhất một test thật chạy xanh**. Chỉ `BR-15` (`TC-27`) thiếu phần quét `src/` và `MessagingErrorCodes` nên viết 2 test mới; `BR-03` đã có (`TC03`/`TC04`) chỉ thiếu mã BR trong tên (ghi ở dòng trên, không đổi tên test cũ để không phá lịch sử); `BR-02`/`BR-05`/`BR-08` đã có test thật như dòng trên. Các NC của test cũ (`NC-1`, `NC-2`, `NC-4`, `NC-5`, `NC-11`, `NC-14`) nằm ở bảng "Negative control"; các BR còn lại là test cũ của lát S1–S5 chưa có dòng NC riêng trong tệp này (không phải test mới của W19-4; không khẳng định thêm).
+
+### Test mới của W19-4 và negative control
+
+| Test mới | Luật | Đột biến (đỏ) | Bằng chứng |
+|---|---|---|---|
+| `TC27_BR015_csproj_Address_khong_tham_chieu_src_ngoai_allowlist_Domain_Shared` | `BR-15`/`TC-27`: 0 `ProjectReference` tới `src/` ngoài `src/eCommerce.Domain.Shared`; đối chứng: đúng 4 csproj và thấy tham chiếu allowlist ở `Address.Application` | thêm `ProjectReference` tới `src/eCommerce.Domain` vào `Address.EntityFrameworkCore.csproj` | `F4-NC-1`: log đỏ là `Assert.Equal() Failure` (`Expected src\\eCommerce.Domain.Shared…` / `Actual src\\eCommerce.Domain\\…`), **không** phải lỗi biên dịch |
+| `TC27_BR015_ma_Address_khong_co_token_MessagingErrorCodes` | `BR-15`/`D-455`: 0 token `MessagingErrorCodes` trong `modules/Address/**/*.cs` | chèn token vào `AddressErrorCodes.cs` (dạng chú thích — phép quét theo token chữ, không phân biệt chú thích) | `F4-NC-2` (chạy lại sau khi đổi sang `Assert.True` kèm message, tránh cảnh báo xUnit2029): log đỏ là lỗi assert với message `Mã Address có token MessagingErrorCodes ở: AddressErrorCodes.cs`, không phải lỗi biên dịch |
+
+Sau cả hai NC: `git diff -- modules` **rỗng** (mã sản phẩm nguyên trạng, script tự kiểm `git status`).
+
+### Phép đo
+
+| Bộ | Trước (baseline N218) | Sau | Exit |
+|---|---|---|---|
+| `dotnet test test/eCommerce.Tests` | 2904 | **2906** (+2 `TC27_BR015_*`) | 0 (0 fail) |
+| `dotnet test test/eCommerce.IntegrationTests --filter` 5 lớp: `AddressNormalizationTests`, `AddressNormalizationHttpTests`, `PostgreSqlAddressNormalizationSchemaTests`, `PostgreSqlAddressSyncTests`, `AddressUnitMappingImportTests` | 170 | 170 (không thêm test tầng Integ: 17 BR đều đã có) | 0 (0 fail, 5 phút 40 giây) |
+
+(`AddressNormalizationTests` là lớp `partial` gồm cả `AddressRenormalizeTests.cs` và `AddressReviewTests.cs`, nên một lượt chạy phủ cả hai tệp.) Số ca chỉ tăng. Probe HTTP thật và E2E: không thuộc phạm vi hàng này (đã có `TC20_*`/`D4xx_*` tầng Integ qua `WebApplicationFactory`).
