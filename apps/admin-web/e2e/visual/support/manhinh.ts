@@ -75,11 +75,13 @@ export async function ghimChuSo(
   page: Page,
   muc: Array<{ goc: string; soCho?: number }>,
   dongNgay?: string,
+  /** D-488: dòng mang số phụ thuộc thời điểm (vd `Ca POS-CA-<yyyymmdd>-<seq>` của `#12`): text node chứa `chua` ⇒ `d` ⇒ `0`; `mau` (đã ghim) phải đúng 1 chỗ. */
+  dongSo?: { chua: string; mau: RegExp },
 ): Promise<string[]> {
   const gocs = muc.map((m) => m.goc);
 
   await page.evaluate(
-    ({ gocs: g, dongNgay: ngay }) => {
+    ({ gocs: g, dongNgay: ngay, chua }) => {
       const so0 = (s: string) => s.replace(/\d/g, "0");
       const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       const nodes: Text[] = [];
@@ -92,10 +94,11 @@ export async function ghimChuSo(
         let d = n.data;
         for (const goc of g) d = d.split(goc).join(so0(goc));
         if (ngay && d.includes(ngay)) d = so0(d);
+        if (chua && d.includes(chua)) d = so0(d);
         if (d !== n.data) n.data = d;
       }
     },
-    { gocs, dongNgay },
+    { gocs, dongNgay, chua: dongSo?.chua },
   );
 
   for (const m of muc) {
@@ -108,6 +111,10 @@ export async function ghimChuSo(
 
   if (dongNgay) {
     await expect(page.getByText(new RegExp(`${dongNgay} [0:/\\s]+$`)), "ghim dòng ngày hụt").toHaveCount(1);
+  }
+
+  if (dongSo) {
+    await expect(page.getByText(dongSo.mau), "ghim dòng số hụt").toHaveCount(1);
   }
 
   return gocs.map(ghimSo);

@@ -169,3 +169,39 @@ Tổng PNG đổi trong `W19-v` = 3 (`07`, `10`, `19`) ≤ 5. `#12`/`#23` chưa 
 `e4-visual.log`: **93 passed (6,7 phút)**, 0 failed, 0 skipped, 0 flaky; `#7`/`#10`/`#19` đều passed. (Số ca của project hiện là 93, không phải 92 như `D-486` ghi — chênh +1 do ca thêm ở nhánh; không có ca đỏ/skip.) Lượt e4 đầu tiên (trên bản mẫu DB đã cộng thêm fixture của các lượt sinh lại) đỏ 7 ảnh **danh sách** `#5`/`#6`/`#8`/`#13`/`#16`/`#21`/`#24` (54 k–356 k px — trạng thái dữ liệu, cùng số px với lượt đo thô); đó là DB lệch đường CI, **không** tính; lượt trên chuẩn CI ở trên xanh 93/93.
 
 Tệp đổi (test-only): `support/manhinh.ts`, `support/fixtures.ts`, `specs/02-dong.spec.ts`, `specs/01-tinh.spec.ts`; PNG sinh lại: `07-order-detail.png` `07c2d316…b92e`, `10-inventory-bill-detail.png` `16086cb8…12c3`, `19-report-revenue.png` `ef8324bb…94fc` (sha256 đầy đủ ở `d487/update-*.log`). `git status` ảnh = đúng 3 ` M`. Dọn: DB mẫu `ecommerce_u52_snap` đã xoá; `/work` về bản host.
+
+### D-488 — `#12` + `#23` (N218, sau D-488)
+
+Mã test-only: `support/manhinh.ts` `ghimChuSo` thêm tham số `dongSo` (text node chứa `chua` ⇒ `\d` ⇒ `0`, `mau` đúng 1 chỗ); `02-dong.spec.ts` `#12`: ghim mã/tên kho (`soCho` 1 + 1, đo N218) + dòng `Ca POS-CA-<yyyymmdd>-<seq>` (cũng mang ngày), `maskChuoi` nhận chuỗi ghim, giữ mask `main span "Quầy:"` + `main select`; `#23`: ghim mã KM (`soCho` 2) + tên KM (`soCho` 1), giữ mask + `width:450px` D-416. `typecheck` exit 0.
+
+Seed theo đường CI (reset → E2E exit 0, 19+1+1 passed; bản mẫu `ecommerce_u52_snap` = DB sau E2E, chưa lượt sinh lại nào). Sinh lại hẹp (`--update-snapshots=all -g`, config thật, 1 passed mỗi ảnh; `git status` ảnh thêm đúng 2 ` M`):
+
+| Ảnh | sha256 trước → sau |
+|---|---|
+| `12-pos-bill.png` | `c01ed45e…b2b3` → `0d137282dbc35661ee4da7b6eede540e2bf80327df1e5334584754d5df2385d7` |
+| `23-promotion-detail.png` | `b6968949…d18a` → `00c78904dc085e1007fbd004b00cdac24bf548fd4e5593e16cba85e7718295ca` |
+
+#### D-488 ①(2) — bằng chứng đo `#12`/`#23` (bản mẫu DB = E2E seed; vá chỉ `/work`; log `artifacts/agents/n218/qa/d488/`)
+
+| Phép đo | Kết quả |
+|---|---|
+| `#12`+`#23` config thật, bộ X (runId `20265555555555555`/nhan `55555555`) — `Xreal` | 2 passed |
+| `#12`+`#23` config thật, bộ Y (`20267777777777777`/`77777777`) — `Yreal` | 2 passed |
+| `#12` ngưỡng 0 bộ X / Y (`X`, `Y`) | failed 374 / 379 px thô, **toàn bộ** ở hộp GUID `y829–836,x1191–1250`; **0 px** ở dải mép mask (`y78–95`) ⇒ đạt điều kiện "trừ GUID" |
+| `#12` đối chứng âm: bỏ lời gọi ghim, bộ Y, ngưỡng 0 (`neg12`) | **failed 1 506 px thô**, trong đó `y78–95,x1253–1314` = **1 116 px** ở dải mép mask (+ GUID 390) |
+| `#12` khôi phục lời gọi ghim, bộ Y (`rest12`) | chỉ còn GUID `y829–836` 393 px; **0 px** ở dải mép mask |
+| `#23` ngưỡng 0 bộ X / Y (`X23`, `Y23`) | passed (0 px) |
+| `#23` đối chứng âm: bỏ lời gọi ghim, bộ Y, ngưỡng 0 (`neg23`) | **VẪN PASSED (0 px)** ⇒ không đạt điều kiện D-488 ①(2) (đối chứng âm không đỏ) |
+
+**`#23` tự lùi theo D-488 ①(3)** (không gọi lại DEC, không thử bộ giá trị khác): khối ghim `#23` trong `02-dong.spec.ts` gỡ về nội dung `eb7f51b`; `23-promotion-detail.png` về `eb7f51b` (sha256 `b6968949…d18a`). Ghi nợ (xem dưới). `12-pos-bill.png` giữ bản sinh lại. Tổng PNG đổi trong `W19-v` = 4 (`07`, `10`, `19`, `12`).
+
+### Nợ ghi sổ (chủ `qa`, làm sau `W19-5`, phải xong trước merge `main`) — D-488 ①(4)
+
+1. **`#12`: hộp GUID ngẫu nhiên không mask** (`y829–836,x1191–1250`, ~370–390 px thô/lượt, đoạn `…: <8 hex>…` của id phiên/ca) — ngoài lớp ngày; ghim hex hay mask thêm cần quyết riêng (`D-485` cấm mask thêm trong `W19-v`). Hiện nằm trong ngưỡng 1 296 px.
+2. **`#9`, `#18`**: mũi tên `⇒` đổi nét (font fallback N195) — thô 711 / 801 px; **`#17`**: "Dư nợ" khách fixture tích luỹ (dữ liệu) — thô 1 975 px. Không sinh lại trong `W19-v`.
+3. **`#23` (lùi)**: đo thô 1 482 px (huy hiệu "Trạng thái" dịch theo mask `km.name`, `y519–540,x743–875`) chưa giải thích được bằng ghim chữ số: đối chứng âm (bỏ ghim, bộ Y) **không đỏ** ⇒ nguồn lệch khác lớp `runId`/`nhan` (ứng viên: độ rộng mask theo chuỗi không phải chữ số/dữ liệu; cần đo riêng). Đang passed ở ngưỡng thật.
+4. **e2 `#19`**: kết luận được ở `2026-12-28`, `2027-05-05`, `2027-07-27`; `2026-12-01` = "không kết luận (RunOnStart ghi đè mốc về 2026-12-12)" — không thử thêm ngày. Vẫn cần G6 ngày thật thứ hai ở `W19-5` (`D-486` ①(4)).
+
+#### D-488 ①(2) — e4 (đường CI: reset DB thử → E2E exit 0 [19+1+1 passed] → cả project `visual`, `CI=true`, không `--update`; `d488/e4-visual.log`)
+
+**93 passed (6,9 phút)**, 0 failed, 0 skipped, 0 flaky; `#7`, `#10`, `#12`, `#19`, `#23` đều passed (không skip). `git status` ảnh (so với `d076acd`) = đúng 1 ` M` `12-pos-bill.png` (`0d137282…85d7`). `check-agent-artifact.ps1 -Kind testplan -Path docs/tests/ADDR-003-testplan.md -Srs docs/features/address/addr-003-chuan-hoa-dia-chi-3-cap-2-cap.md` ⇒ **exit 1** — lỗi **có sẵn từ trước** (cùng kết quả khi chạy trên bản testplan ở `HEAD`, trước mọi sửa của N218): "BR chưa có test: BR-05, BR-03, BR-02, BR-08, BR-15" (testplan không có dòng ánh xạ BR-02/03/05/08/15; bằng chứng test có sẵn trong mã cho BR-02 `AddressNormalizerTests` TC-02, BR-05 `TC48_BR005_*`, BR-08 TC-36; chưa thấy cho BR-03/BR-15) — ngoài phạm vi `W19-v`, cần chủ testplan ADDR-003 bổ sung ánh xạ.

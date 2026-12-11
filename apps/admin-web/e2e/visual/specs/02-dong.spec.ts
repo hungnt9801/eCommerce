@@ -36,6 +36,16 @@ test("#12 pos/bill — quầy bán lẻ (kho fixture)", async ({ page }) => {
   await expect(page.getByRole("button", { name: /\+ HĐ mới/ })).toBeVisible();
   await expect(page.getByText("Chưa có món nào")).toBeVisible();
 
+  // D-488 (cùng lớp D-485, cơ chế D-487): bề rộng mask `main span "Quầy:"` đổi theo glyph chữ số của mã/tên kho fixture
+  // (`QA-<runId>-<8 số>` / `Kho QA <runId> <8 số>`, mỗi chỗ 1 theo đo N218) và của "Ca POS-CA-<yyyymmdd>-<seq>" ⇒ ghim chữ số ⇒ `0`.
+  // Giữ mask; KHÔNG xử lý hộp GUID ngẫu nhiên ở chân trang (ghi nợ D-488 ①(4)(a)). Gỡ khi DB/đồng hồ tất định.
+  const [maKhoGhim, tenKhoGhim] = await ghimChuSo(
+    page,
+    [{ goc: fixture.warehouse.code, soCho: 1 }, { goc: fixture.warehouse.name, soCho: 1 }],
+    undefined,
+    { chua: "POS-CA-", mau: /POS-CA-0+-0+/ },
+  );
+
   await chup(
     page,
     "12-pos-bill.png",
@@ -43,6 +53,7 @@ test("#12 pos/bill — quầy bán lẻ (kho fixture)", async ({ page }) => {
       // "Quầy: <kho fixture> · Ca <số ca> · mở <tiền> · N hoá đơn" — số ca/tên kho là dữ liệu lượt chạy.
       page.locator("main span", { hasText: "Quầy:" }),
       page.locator("main select"),
+      ...maskChuoi(page, [maKhoGhim, tenKhoGhim]),
     ]),
   );
 });
