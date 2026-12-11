@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-424, D-485",
   "ghiChu": "Chuỗi gd3-2 (D-424): WP-53 → WP-19 → WP-31 → WP-20 → WP-21; mỗi WP một nhánh cắt từ đỉnh tich-hop/gd3-2; dong-wp FF vào tich-hop/gd3-2; đỏ cứng + SHP-004 sang gd3-3.",
-  "capNhat": "2026-12-12T05:01:40+07:00",
+  "capNhat": "2026-12-12T06:08:41+07:00",
   "rows": [
     {
       "id": "W53-0",
@@ -392,15 +392,17 @@
       "dependsOn": [
         "W31-0"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N222"
+      ],
       "nhanh": "feat/gd3-wp31-diem-thuong",
       "buoc": "F0–F2b",
-      "evidence": null,
-      "ghiChu": "D-424",
-      "handover": null,
-      "batDau": null,
-      "xongLuc": null
+      "evidence": "DOCREV vong 7 DOC-OK 0P1/1P2/6P3 (check-agent-artifact docreview exit 0); check-feature-doc -WP14 exit 0 (16/16, 24/24 BR, 53 TC); probe -CheDo Code -WP WP-31 exit 0; kiem-link PASS; D-490..D-495 (decision exit 0); arch LOY-001-arch.md SHA bd42aa8",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n222.md",
+      "batDau": "2026-12-12T05:02:49+07:00",
+      "xongLuc": "2026-12-12T06:08:41+07:00"
     },
     {
       "id": "W31-2",
