@@ -140,6 +140,9 @@ public interface IAddressNormalizationAppService : IApplicationService
 
     Task<IReadOnlyList<AddressCandidateDto>> GetCandidatesAsync(Guid reviewLedgerId);
 
+    /// <summary>Xã chọn được khi xác nhận ứng viên cấp tỉnh (`D-458`, `D-482`).</summary>
+    Task<IReadOnlyList<ReviewWardDto>> GetReviewWardsAsync(string provinceCode);
+
     Task<AddressReviewDto> ConfirmAsync(ConfirmAddressReviewDto input);
 
     Task<AddressReviewDto> RejectAsync(RejectAddressReviewDto input);
@@ -351,6 +354,9 @@ public class AddressMappingDto
 
     public Guid? SupersededByImportId { get; set; }
 }
+
+/// <summary>Một xã chọn được cho review; `ParentCode` = mã tỉnh.</summary>
+public sealed record ReviewWardDto(string Code, string Name, string ParentCode);
 
 public class GetUnitMappingImportsInput : PagedAndSortedResultRequestDto
 {

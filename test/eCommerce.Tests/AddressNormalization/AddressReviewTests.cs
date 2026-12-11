@@ -90,6 +90,7 @@ public partial class AddressNormalizerTests
             ["NormalizeAsync"] = eCommerceConsts.Permissions.Addresses.NormalizationExecute,
             ["GetReviewQueueAsync"] = eCommerceConsts.Permissions.Addresses.NormalizationReview,
             ["GetCandidatesAsync"] = eCommerceConsts.Permissions.Addresses.NormalizationReview,
+            ["GetReviewWardsAsync"] = eCommerceConsts.Permissions.Addresses.NormalizationReview,
             ["ConfirmAsync"] = eCommerceConsts.Permissions.Addresses.NormalizationReview,
             ["RejectAsync"] = eCommerceConsts.Permissions.Addresses.NormalizationReview,
             ["ImportUnitMappingsAsync"] = eCommerceConsts.Permissions.Addresses.UnitMappingImport,

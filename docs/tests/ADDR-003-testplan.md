@@ -2,7 +2,7 @@
 
 - SRS: [`addr-003-chuan-hoa-dia-chi-3-cap-2-cap.md`](../features/address/addr-003-chuan-hoa-dia-chi-3-cap-2-cap.md)
 - Nhánh: `feat/gd3-wp19-chuan-hoa-dia-chi`
-- **Phạm vi hiện tại: chỉ lát S6** (job soát lại, job lô A4, 2 cấp → 3 cấp). Bảng phủ **đủ** mọi `BR-` của SRS chưa lập — thuộc hàng `W19-4`.
+- **Phạm vi hiện tại: lát S6** (job soát lại, job lô A4, 2 cấp → 3 cấp) **và S7** (mặt HTTP, `/api/v1`). Bảng phủ **đủ** mọi `BR-` của SRS chưa lập — thuộc hàng `W19-4`.
 
 ## 1. Test của lát S6
 
@@ -18,12 +18,26 @@
 | NFR-07 | TC-21, TC-51 | `AddressRenormalizeTests.cs` | Integration (2 tenant) |
 | `D-452`, `D-453`, `D-457`, `D-476`, `D-477` | TC-38 | `AddressRenormalizeTests.cs` | Integration |
 
-## 2. Số đo (lát S6)
+## 2. Test của lát S7
 
-| Bộ | Trước | Sau |
-|---|---|---|
-| `dotnet test test/eCommerce.Tests` | 2884 | 2895 |
-| `dotnet test test/eCommerce.IntegrationTests` | 304 | 336 (2 lượt) |
+| BR / quyết định | TC | Test (tệp · tên) | Tầng |
+|---|---|---|---|
+| BR-13, NFR-10, `D-482` | TC-20 | `AddressNormalizationHttpTests.cs` · `TC20_*` (8 route v1 + 9 route `/api/app`; `401`/`403`/`403` quyền khác/`200`) | Integration |
+| BR-13 | TC-22 | `AddressNormalizationV1SurfaceTests.cs` · `TC22_*` (cùng `BatBienPhanQuyenTests` `TC01`/`TC02`) | Unit |
+| `D-482` | — | `AddressNormalizationV1SurfaceTests.cs` · `D482_*`; `AddressReviewTests.cs` · `D471_*` | Unit |
+| `D-482` (bộ lọc, phân trang) | — | `AddressNormalizationHttpTests.cs` · `D482_*` | Integration |
+| BR-06, `D-458`, `D-482` (`review-wards`) | TC-48 | `AddressNormalizationHttpTests.cs` · `D458_D482_*` | Integration |
+| BR-09, BR-11, BR-14, `D-461` (mã `03xx` → status) | — | `AddressNormalizationHttpTests.cs` · `D461_*` (`0302`/`0305`/`0313` không có đường HTTP: chỉ kiểm bảng map) | Integration |
+| BR-10, `D-480` | — | `AddressNormalizationHttpTests.cs` · `D480_*` | Integration |
+| BR-16, `D-481` | — | `AddressNormalizationHttpTests.cs` · `D481_*` | Integration |
+| BR-17, `D-467`, `D-475` (qua v1) | — | `AddressNormalizationHttpTests.cs` · `D467_D475_*` | Integration |
+
+## 3. Số đo
+
+| Bộ | Trước S6 | Sau S6 | Sau S7 |
+|---|---|---|---|
+| `dotnet test test/eCommerce.Tests` | 2884 | 2895 | 2900 |
+| `dotnet test test/eCommerce.IntegrationTests` | 304 | 336 (2 lượt) | 350 (1 lượt, hai nửa: 95 + 255) |
 
 ## Negative control
 

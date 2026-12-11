@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Linq.Expressions;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Volo.Abp;
@@ -120,6 +121,37 @@ public class AddressReviewService : ITransientDependency
 
     public async Task<IReadOnlyList<AddressCandidateDto>> GetCandidatesAsync(Guid reviewLedgerId)
         => AddressCandidateJson.Doc((await DocDongCanXacNhanAsync(reviewLedgerId)).Candidates);
+
+    /// <summary>Xã của danh mục hiện hành mà <see cref="ConfirmAsync"/> nhận dưới ứng viên cấp tỉnh (`D-482`).</summary>
+    public async Task<IReadOnlyList<ReviewWardDto>> GetWardsAsync(string provinceCode)
+    {
+        if (string.IsNullOrWhiteSpace(provinceCode))
+        {
+            throw LoiNhap("Thiếu `provinceCode`.", nameof(provinceCode));
+        }
+
+        var maTinh = provinceCode.Trim();
+
+        using (_tenant.Change(null))
+        {
+            var xa = await _donVi.GetListAsync(XaChonDuoc(AdministrativeSchemaVersion.HienHanh.Version, maTinh));
+
+            return [.. xa
+                .OrderBy(x => x.Name, StringComparer.Ordinal)
+                .ThenBy(x => x.Code, StringComparer.Ordinal)
+                .Select(x => new ReviewWardDto(x.Code, x.Name, maTinh))];
+        }
+    }
+
+    /// <summary>
+    /// Điều kiện "xã người xác nhận được chọn" (`D-458`) — **một** nguồn cho danh sách chọn và cho guard của
+    /// <see cref="ConfirmAsync"/>.
+    /// </summary>
+    private static Expression<Func<AdministrativeUnit, bool>> XaChonDuoc(int phienBan, string maTinh)
+        => x => x.SchemaVersion == phienBan
+            && x.Level == AdministrativeLevel.Xa
+            && x.IsActive
+            && x.ParentCode == maTinh;
 
     // ── Quyết định ──────────────────────────────────────────────────────────────────────────────────
 
@@ -321,7 +353,7 @@ public class AddressReviewService : ITransientDependency
             // Xã do người chọn dưới ứng viên cấp tỉnh phải đang mở và đúng tỉnh. Ứng viên cấp xã đã đóng đi tiếp
             // để cửa ghi địa chỉ NÉM `0006`.
             if (xa is null || tinh is null
-                || (chon.Level == 1 && (!xa.IsActive || xa.ParentCode != maTinhDich)))
+                || (chon.Level == 1 && !XaChonDuoc(phienBan, maTinhDich).Compile()(xa)))
             {
                 throw NgoaiDanhSach(maTinh, maXa);
             }

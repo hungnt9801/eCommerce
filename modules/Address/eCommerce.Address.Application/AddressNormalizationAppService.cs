@@ -119,6 +119,10 @@ public class AddressNormalizationAppService : ApplicationService, IAddressNormal
     public Task<IReadOnlyList<AddressCandidateDto>> GetCandidatesAsync(Guid reviewLedgerId)
         => Review.GetCandidatesAsync(reviewLedgerId);
 
+    [Authorize(eCommerceConsts.Permissions.Addresses.NormalizationReview)]
+    public Task<IReadOnlyList<ReviewWardDto>> GetReviewWardsAsync(string provinceCode)
+        => Review.GetWardsAsync(provinceCode);
+
     /// <remarks>Quyết định là `virtual`: audit log của host đi qua interceptor, method không `virtual` không có dòng.</remarks>
     [Authorize(eCommerceConsts.Permissions.Addresses.NormalizationReview)]
     public virtual Task<AddressReviewDto> ConfirmAsync(ConfirmAddressReviewDto input)
