@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-424, D-485",
   "ghiChu": "Chuỗi gd3-2 (D-424): WP-53 → WP-19 → WP-31 → WP-20 → WP-21; mỗi WP một nhánh cắt từ đỉnh tich-hop/gd3-2; dong-wp FF vào tich-hop/gd3-2; đỏ cứng + SHP-004 sang gd3-3.",
-  "capNhat": "2026-12-12T04:45:58+07:00",
+  "capNhat": "2026-12-12T05:01:40+07:00",
   "rows": [
     {
       "id": "W53-0",
@@ -368,15 +368,17 @@
         "W19-5",
         "W31-0n"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N221"
+      ],
       "nhanh": "feat/gd3-wp31-diem-thuong",
       "buoc": "07 WP-31: P1 POS + P2 + §11",
-      "evidence": null,
-      "ghiChu": "D-424",
-      "handover": null,
-      "batDau": null,
-      "xongLuc": null
+      "evidence": "N221: BA dong P2 s11 (5 unique NULLS NOT DISTINCT) + 2 P3 · check-feature-doc -WP14 exit 0 (16/16, 24/24 BR) · DOCREV vong 5 DOC-OK 0 P1 0 P2 2 P3, check-agent-artifact docreview+decision exit 0 · D-489 TAM CHOT (M2, tam duyet co dieu kien) · probe-cong-tai-lieu -CheDo Code -WP WP-31 exit 0 (truoc do do) · kiem-link PASS 1600 link · mermaid 215 khoi 0 loi · hooks 49/49 · co so 3da19e7",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n221.md",
+      "batDau": "2026-12-12T04:47:22+07:00",
+      "xongLuc": "2026-12-12T05:01:40+07:00"
     },
     {
       "id": "W31-1",
