@@ -230,7 +230,10 @@ public class PostgreSqlSchemaTests
         //      `TenantId = NULL` hai lượt cùng khoảng chạy CHỒNG ⇒ giá vốn bị tính hai lần, không lỗi nào) và
         //      `IX_PrcCostPrices_TenantId_IdempotencyKey` (partial — *một khoá ghi thủ công ⇒ một dòng*; mất
         //      NND thì retry tạo dòng giá vốn thứ hai ⇒ lãi gộp có hai nguồn cho cùng một kỳ).
-        Assert.Equal(116L, await DemAsync(
+        //    → **121** (11/12/2026, `W19-2` migration `Add_Addr003_ChuanHoaDiaChi` — **+5** unique của chuẩn hoá
+        //      địa chỉ, viết tay `NULLS NOT DISTINCT`: sổ cái (khoá idempotency), lô ánh xạ (partial `Applied`),
+        //      dòng ánh xạ trong lô, dòng ánh xạ hiệu lực (partial `IsActive`), chuỗi tự do theo dòng sổ).
+        Assert.Equal(121L, await DemAsync(
             "select count(*) from pg_indexes where schemaname = 'public' and indexdef like '%NULLS NOT DISTINCT%'"));
 
         // Kiểm tra ĐÍCH DANH để thông báo lỗi có ý nghĩa (tên index dài có thể bị PostgreSQL cắt ⇒ so theo tiền tố).
@@ -474,6 +477,13 @@ public class PostgreSqlSchemaTests
             //     dòng* — mất NND ⇒ retry tạo HAI dòng giá vốn cho cùng kỳ ⇒ lãi gộp có hai nguồn, không lỗi nào.
             "IX_PrcCostEngineRuns_TenantId_RunKey",
             "IX_PrcCostPrices_TenantId_IdempotencyKey",
+            // 🆕 `W19-2` (`ADDR-003`, TC-17) — **5 unique** của chuẩn hoá địa chỉ. Mất `NULLS NOT DISTINCT` ⇒ khi
+            // `TenantId = NULL` thì một khoá ghi hai dòng sổ, một file áp hai lô, một đơn vị cũ có hai đích hiệu lực.
+            "UX_AddrNormLedger_Tenant_IdempotencyKey",
+            "UX_AddrUnitMappingImports_Tenant_SourceHash_Applied",
+            "UX_AddrUnitMappings_Tenant_Import_FromTo",
+            "UX_AddrUnitMappings_Tenant_FromTo_Active",
+            "UX_AddrNormInputTexts_Tenant_Ledger",
         ];
 
         foreach (var ten in phaiCo)

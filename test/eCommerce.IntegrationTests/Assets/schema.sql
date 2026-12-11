@@ -4782,3 +4782,153 @@ VALUES ('20261128052137_Added_Pricing_CostEngine', '10.0.11');
 
 COMMIT;
 
+START TRANSACTION;
+CREATE TABLE "AddrNormalizationInputTexts" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "LedgerId" uuid NOT NULL,
+    "RawText" character varying(512),
+    "StreetLine" character varying(256),
+    "CreatedAtUtc" timestamp with time zone NOT NULL,
+    CONSTRAINT "PK_AddrNormalizationInputTexts" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_AddrNormInputTexts_KhongRong" CHECK (("RawText" IS NULL OR btrim("RawText") <> '') AND ("StreetLine" IS NULL OR btrim("StreetLine") <> '') AND ("RawText" IS NOT NULL OR "StreetLine" IS NOT NULL))
+);
+
+CREATE TABLE "AddrNormalizationLedger" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "IdempotencyKey" character varying(256) NOT NULL,
+    "SourceEntityType" character varying(32) NOT NULL,
+    "SourceEntityId" uuid NOT NULL,
+    "InputSnapshot" jsonb NOT NULL,
+    "InputHash" character(64),
+    "Outcome" smallint NOT NULL,
+    "Method" smallint NOT NULL,
+    "FromSchemaVersion" smallint,
+    "ToSchemaVersion" smallint,
+    "MappingImportId" uuid,
+    "ReasonCode" smallint,
+    "Candidates" jsonb,
+    "ReviewDeadlineUtc" timestamp with time zone,
+    "ReviewLedgerId" uuid,
+    "SourceLedgerId" uuid,
+    "HasFreeText" boolean NOT NULL,
+    "ActorUserId" uuid,
+    "ResultAddressId" uuid,
+    "FromProvinceCode" character varying(5),
+    "FromDistrictCode" character varying(5),
+    "FromWardCode" character varying(5),
+    "ToProvinceCode" character varying(5),
+    "ToWardCode" character varying(5),
+    "OccurredAtUtc" timestamp with time zone NOT NULL,
+    "CorrelationId" character varying(128) NOT NULL,
+    "Note" character varying(2048),
+    "ExtraProperties" text NOT NULL,
+    "ConcurrencyStamp" character varying(40) NOT NULL,
+    "CreationTime" timestamp with time zone NOT NULL,
+    "CreatorId" uuid,
+    CONSTRAINT "PK_AddrNormalizationLedger" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_AddrNormalizationLedger_InputHashHex" CHECK ("InputHash" IS NULL OR "InputHash" ~ '^[0-9a-f]{64}$'),
+    CONSTRAINT "CK_AddrNormalizationLedger_Method" CHECK ("Method" in (0, 1, 2, 3, 4, 5)),
+    CONSTRAINT "CK_AddrNormalizationLedger_Outcome" CHECK ("Outcome" in (0, 1, 2, 3)),
+    CONSTRAINT "CK_AddrNormalizationLedger_ReasonCode" CHECK ("ReasonCode" IS NULL OR ("Outcome" = 1 AND "ReasonCode" in (0, 1, 2, 3, 4, 5))),
+    CONSTRAINT "CK_AddrNormalizationLedger_RejectNote" CHECK ("Method" <> 4 OR btrim(coalesce("Note", '')) <> ''),
+    CONSTRAINT "CK_AddrNormalizationLedger_SchemaVersion" CHECK (("FromSchemaVersion" IS NULL OR "FromSchemaVersion" in (1, 2)) AND ("ToSchemaVersion" IS NULL OR "ToSchemaVersion" in (1, 2))),
+    CONSTRAINT "CK_AddrNormalizationLedger_SourceLedgerId" CHECK (("SourceLedgerId" IS NULL) = ("ReviewLedgerId" IS NULL AND "ReasonCode" IS DISTINCT FROM 5))
+);
+
+CREATE TABLE "AddrUnitMappingImports" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "SourceName" character varying(128) NOT NULL,
+    "SourceHash" character(64) NOT NULL,
+    "LegalBasis" character varying(512) NOT NULL,
+    "EffectiveFrom" date NOT NULL,
+    "ImportedAtUtc" timestamp with time zone NOT NULL,
+    "ImportedBy" character varying(128) NOT NULL,
+    "Outcome" smallint NOT NULL,
+    "ErrorCode" character varying(64),
+    "SoNhomMoi" integer NOT NULL,
+    "SoNhomThayThe" integer NOT NULL,
+    "SoNhomGiuNguyen" integer NOT NULL,
+    "SoDongThem" integer NOT NULL,
+    "SoDongNgungHieuLuc" integer NOT NULL,
+    "ExtraProperties" text NOT NULL,
+    "ConcurrencyStamp" character varying(40) NOT NULL,
+    "CreationTime" timestamp with time zone NOT NULL,
+    "CreatorId" uuid,
+    CONSTRAINT "PK_AddrUnitMappingImports" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_AddrUnitMappingImports_LegalBasis" CHECK (btrim("LegalBasis") <> ''),
+    CONSTRAINT "CK_AddrUnitMappingImports_Outcome" CHECK ("Outcome" in (0, 1, 2)),
+    CONSTRAINT "CK_AddrUnitMappingImports_SoDem" CHECK ("SoNhomMoi" >= 0 AND "SoNhomThayThe" >= 0 AND "SoNhomGiuNguyen" >= 0 AND "SoDongThem" >= 0 AND "SoDongNgungHieuLuc" >= 0),
+    CONSTRAINT "CK_AddrUnitMappingImports_SourceHashHex" CHECK ("SourceHash" ~ '^[0-9a-f]{64}$')
+);
+
+CREATE TABLE "AddrUnitMappings" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "ImportId" uuid NOT NULL,
+    "FromSchemaVersion" smallint NOT NULL,
+    "ToSchemaVersion" smallint NOT NULL,
+    "FromLevel" smallint NOT NULL,
+    "ToLevel" smallint NOT NULL,
+    "FromCode" character varying(5) NOT NULL,
+    "ToCode" character varying(5) NOT NULL,
+    "MappingKind" smallint NOT NULL,
+    "CoverageNote" character varying(512),
+    "LegalBasis" character varying(512) NOT NULL,
+    "IsActive" boolean NOT NULL,
+    "SupersededByImportId" uuid,
+    CONSTRAINT "PK_AddrUnitMappings" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_AddrUnitMappings_CoverageNote" CHECK ("MappingKind" <> 1 OR btrim(coalesce("CoverageNote", '')) <> ''),
+    CONSTRAINT "CK_AddrUnitMappings_FromCode" CHECK (("FromLevel" = 1 AND "FromCode" ~ '^[0-9]{2}$') OR ("FromLevel" = 2 AND "FromCode" ~ '^[0-9]{5}$') OR ("FromLevel" = 3 AND "FromCode" ~ '^[0-9]{3}$')),
+    CONSTRAINT "CK_AddrUnitMappings_IsActiveSupersededBy" CHECK ("IsActive" = ("SupersededByImportId" IS NULL)),
+    CONSTRAINT "CK_AddrUnitMappings_LegalBasis" CHECK (btrim("LegalBasis") <> ''),
+    CONSTRAINT "CK_AddrUnitMappings_Level" CHECK ("FromLevel" in (1, 2, 3) AND "ToLevel" in (1, 2)),
+    CONSTRAINT "CK_AddrUnitMappings_MappingKind" CHECK ("MappingKind" in (0, 1, 2)),
+    CONSTRAINT "CK_AddrUnitMappings_SchemaVersion" CHECK ("FromSchemaVersion" in (1, 2) AND "ToSchemaVersion" in (1, 2)),
+    CONSTRAINT "CK_AddrUnitMappings_ToCode" CHECK (("ToLevel" = 1 AND "ToCode" ~ '^[0-9]{2}$') OR ("ToLevel" = 2 AND "ToCode" ~ '^[0-9]{5}$')),
+    CONSTRAINT "FK_AddrUnitMappings_AddrUnitMappingImports_ImportId" FOREIGN KEY ("ImportId") REFERENCES "AddrUnitMappingImports" ("Id") ON DELETE RESTRICT
+);
+
+CREATE INDEX "IX_AddrNormLedger_CXN_Huyen" ON "AddrNormalizationLedger" ("TenantId", "FromSchemaVersion", "FromDistrictCode") WHERE "Outcome" = 1;
+
+CREATE INDEX "IX_AddrNormLedger_CXN_Tinh" ON "AddrNormalizationLedger" ("TenantId", "FromSchemaVersion", "FromProvinceCode") WHERE "Outcome" = 1;
+
+CREATE INDEX "IX_AddrNormLedger_CXN_Xa" ON "AddrNormalizationLedger" ("TenantId", "FromSchemaVersion", "FromWardCode") WHERE "Outcome" = 1;
+
+CREATE INDEX "IX_AddrNormLedger_KQ_Tinh" ON "AddrNormalizationLedger" ("TenantId", "ToSchemaVersion", "ToProvinceCode") WHERE "Outcome" = 0;
+
+CREATE INDEX "IX_AddrNormLedger_KQ_Xa" ON "AddrNormalizationLedger" ("TenantId", "ToSchemaVersion", "ToWardCode") WHERE "Outcome" = 0;
+
+CREATE INDEX "IX_AddrNormLedger_Tenant_MappingImport" ON "AddrNormalizationLedger" ("TenantId", "MappingImportId") WHERE "Outcome" = 0;
+
+CREATE INDEX "IX_AddrNormLedger_Tenant_ResultAddress" ON "AddrNormalizationLedger" ("TenantId", "ResultAddressId") WHERE "ResultAddressId" IS NOT NULL;
+
+CREATE INDEX "IX_AddrNormLedger_Tenant_ReviewLedger" ON "AddrNormalizationLedger" ("TenantId", "ReviewLedgerId") WHERE "ReviewLedgerId" IS NOT NULL;
+
+CREATE INDEX "IX_AddrNormLedger_Tenant_Source_OccurredAt" ON "AddrNormalizationLedger" ("TenantId", "SourceEntityId", "OccurredAtUtc");
+
+CREATE INDEX "IX_AddrUnitMappingImports_ImportedAtUtc" ON "AddrUnitMappingImports" ("ImportedAtUtc");
+
+CREATE INDEX "IX_AddrUnitMappings_Group_Active" ON "AddrUnitMappings" ("FromSchemaVersion", "ToSchemaVersion", "FromLevel", "FromCode") WHERE "IsActive";
+
+CREATE INDEX "IX_AddrUnitMappings_ImportId" ON "AddrUnitMappings" ("ImportId");
+
+CREATE INDEX "IX_AddrUnitMappings_SupersededBy" ON "AddrUnitMappings" ("SupersededByImportId") WHERE "SupersededByImportId" IS NOT NULL;
+
+CREATE UNIQUE INDEX "UX_AddrUnitMappingImports_Tenant_SourceHash_Applied" ON "AddrUnitMappingImports" ("TenantId", "SourceHash") NULLS NOT DISTINCT WHERE "Outcome" = 0;
+
+CREATE UNIQUE INDEX "UX_AddrUnitMappings_Tenant_Import_FromTo" ON "AddrUnitMappings" ("TenantId", "ImportId", "FromSchemaVersion", "ToSchemaVersion", "FromLevel", "FromCode", "ToLevel", "ToCode") NULLS NOT DISTINCT;
+
+CREATE UNIQUE INDEX "UX_AddrUnitMappings_Tenant_FromTo_Active" ON "AddrUnitMappings" ("TenantId", "FromSchemaVersion", "ToSchemaVersion", "FromLevel", "FromCode", "ToLevel", "ToCode") NULLS NOT DISTINCT WHERE "IsActive";
+
+CREATE UNIQUE INDEX "UX_AddrNormLedger_Tenant_IdempotencyKey" ON "AddrNormalizationLedger" ("TenantId", "IdempotencyKey") NULLS NOT DISTINCT;
+
+CREATE UNIQUE INDEX "UX_AddrNormInputTexts_Tenant_Ledger" ON "AddrNormalizationInputTexts" ("TenantId", "LedgerId") NULLS NOT DISTINCT;
+
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261211032958_Add_Addr003_ChuanHoaDiaChi', '10.0.11');
+
+COMMIT;
+

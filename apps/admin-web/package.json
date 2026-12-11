@@ -10,7 +10,7 @@
     "test": "vitest run",
     "lint": "eslint .",
     "check:i18n": "node scripts/check-i18n.mjs",
-    "e2e": "playwright test"
+    "e2e": "playwright test && playwright test -c playwright.host-log.config.ts --project=luot-1 && playwright test -c playwright.host-log.config.ts --project=luot-2"
   },
   "dependencies": {
     "@ecommerce/api-client": "workspace:*",

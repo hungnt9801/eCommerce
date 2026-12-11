@@ -26,6 +26,9 @@
     <!-- 🆕 `WP-24` `W24-3` — controller `/api/v1/promotion/**` cần DTO + interface của module `Promotions`
          (chỉ `Application.Contracts` — không kéo `.Domain`/`.Application` vào project HTTP). `D-285` ①. -->
     <ProjectReference Include="..\..\modules\Promotions\eCommerce.Promotions.Application.Contracts\eCommerce.Promotions.Application.Contracts.csproj" />
+    <!-- `ADDR-003` — controller `/api/v1/address-normalization/**` cần DTO + interface của module `Address`
+         (chỉ `Application.Contracts`). `D-482`. -->
+    <ProjectReference Include="..\..\modules\Address\eCommerce.Address.Application.Contracts\eCommerce.Address.Application.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

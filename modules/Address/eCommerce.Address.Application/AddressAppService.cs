@@ -1,9 +1,7 @@
-using eCommerce.Address.Events;
 using Microsoft.AspNetCore.Authorization;
 using Volo.Abp;
 using Volo.Abp.Application.Services;
 using Volo.Abp.Domain.Repositories;
-using Volo.Abp.EventBus.Distributed;
 
 namespace eCommerce.Address;
 
@@ -23,19 +21,13 @@ public class AddressAppService : ApplicationService, IAddressAppService
 {
     private readonly AddressDirectory _directory;
     private readonly IRepository<Address, Guid> _diaChiRepository;
-    private readonly IRepository<AdministrativeUnit, Guid> _donViRepository;
-    private readonly IDistributedEventBus _eventBus;
 
     public AddressAppService(
         AddressDirectory directory,
-        IRepository<Address, Guid> diaChiRepository,
-        IRepository<AdministrativeUnit, Guid> donViRepository,
-        IDistributedEventBus eventBus)
+        IRepository<Address, Guid> diaChiRepository)
     {
         _directory = directory;
         _diaChiRepository = diaChiRepository;
-        _donViRepository = donViRepository;
-        _eventBus = eventBus;
     }
 
     /// <summary>
@@ -53,7 +45,7 @@ public class AddressAppService : ApplicationService, IAddressAppService
 
         if (vuaTao && thucThe is not null)
         {
-            await PhatSuKienThayDoiAsync(thucThe);
+            await _directory.PhatSuKienThayDoiAsync(thucThe);
         }
 
         return ChuyenDto(snapshot, thucThe);
@@ -82,22 +74,10 @@ public class AddressAppService : ApplicationService, IAddressAppService
     {
         ArgumentNullException.ThrowIfNull(input);
 
-        var diaChi = await _diaChiRepository.FindAsync(addressId)
-            ?? throw new BusinessException(AddressErrorCodes.KhongTimThayDiaChi).WithData("addressId", addressId);
+        // 🔒 **Một cửa ghi** (`D-99`): kiểm ĐVHC, guard `0102`, lưu và phát ETO nằm ở `AddressDirectory`.
+        var snapshot = await _directory.ApplyNormalizationAsync(addressId, input);
 
-        var (tinh, huyen, xa, diaChiDayDu) = await KiemVaDungChuAsync(
-            input.SchemaVersion, input.TinhCode, input.HuyenCode, input.XaCode, input.SoNhaDuong);
-
-        // 🚨 Guard `0102` nằm TRONG entity (`ChuanHoa`) — không nuốt lỗi ở đây (quy ước #7).
-        diaChi.ChuanHoa(
-            AdministrativeSchemaVersion.TheoSo(input.SchemaVersion),
-            tinh, huyen, xa, input.SoNhaDuong, diaChiDayDu, DateTime.UtcNow);
-
-        await _diaChiRepository.UpdateAsync(diaChi, autoSave: true);
-
-        await PhatSuKienThayDoiAsync(diaChi);
-
-        return ChuyenDto(await _directory.TimTheoIdAsync(addressId)!, diaChi);
+        return ChuyenDto(snapshot, await _diaChiRepository.FindAsync(addressId));
     }
 
     /// <summary>
@@ -115,7 +95,7 @@ public class AddressAppService : ApplicationService, IAddressAppService
 
         await _diaChiRepository.UpdateAsync(diaChi, autoSave: true);
 
-        await PhatSuKienThayDoiAsync(diaChi);
+        await _directory.PhatSuKienThayDoiAsync(diaChi);
 
         return ChuyenDto(await _directory.TimTheoIdAsync(addressId)!, diaChi);
     }
@@ -145,68 +125,6 @@ public class AddressAppService : ApplicationService, IAddressAppService
     // ══════════════════════════════════════════════════════════════════════════════════════════════
     // NỘI BỘ
     // ══════════════════════════════════════════════════════════════════════════════════════════════
-
-    private async Task<(string tinh, string? huyen, string xa, string diaChiDayDu)> KiemVaDungChuAsync(
-        int schemaVersion, string? tinhCode, string? huyenCode, string? xaCode, string? soNhaDuong)
-    {
-        if (string.IsNullOrWhiteSpace(tinhCode) || string.IsNullOrWhiteSpace(xaCode))
-        {
-            throw new BusinessException(AddressErrorCodes.ThieuNoiDung)
-                .WithData("lyDo", "Chuẩn hoá cần cả `tinhCode` và `xaCode`.");
-        }
-
-        var ma = new[] { tinhCode, xaCode, huyenCode }
-            .Where(x => !string.IsNullOrWhiteSpace(x))
-            .Select(x => x!.Trim())
-            .Distinct(StringComparer.Ordinal)
-            .ToList();
-
-        var donVi = await _donViRepository.GetListAsync(x => ma.Contains(x.Code));
-
-        var ketQua = schemaVersion == 1
-            ? AdministrativeUnitResolver.KiemTraBaCap(donVi, 1, tinhCode, huyenCode!, xaCode)
-            : AdministrativeUnitResolver.KiemTraHaiCap(donVi, schemaVersion, tinhCode, xaCode);
-
-        if (!ketQua.HopLe)
-        {
-            throw new BusinessException(ketQua.ErrorCode!)
-                .WithData("tinhCode", tinhCode)
-                .WithData("xaCode", xaCode)
-                .WithData("lyDo", ketQua.ThongDiep);
-        }
-
-        return (
-            tinhCode.Trim(),
-            string.IsNullOrWhiteSpace(huyenCode) ? null : huyenCode.Trim(),
-            xaCode.Trim(),
-            AddressDirectory.DungDiaChiDayDu(soNhaDuong, ketQua.Xa?.Name, ketQua.Huyen?.Name, ketQua.Tinh?.Name));
-    }
-
-    /// <summary>
-    /// Phát `AddressChangedEto` — 🚨 payload **KHÔNG** chứa chữ địa chỉ (`XC-002` **D11**): consumer cần nội
-    /// dung thì gọi `IAddressDirectory` (một nguồn sự thật).
-    /// 📌 Phát trong **cùng UoW** với thay đổi ⇒ hiện tại là event bus **in-process** (chưa có broker) —
-    /// chính là nợ `XC-002` đã ghi ở `CAT-001` **F8**; khi có broker thì bus đã hỗ trợ outbox.
-    /// </summary>
-    private async Task PhatSuKienThayDoiAsync(Address diaChi)
-    {
-        await _eventBus.PublishAsync(new AddressChangedEto
-        {
-            TenantId = CurrentTenant.Id,
-            AddressId = diaChi.Id,
-            AggregateId = diaChi.Id,
-            AggregateVersion = diaChi.ConcurrencyStamp,
-            TrangThai = diaChi.TrangThai.ToString(),
-            SchemaVersion = diaChi.SchemaVersion,
-            TinhCode = diaChi.TinhCode,
-            HuyenCode = diaChi.HuyenCode,
-            XaCode = diaChi.XaCode,
-            CorrelationId = LấyCorrelationId()
-        });
-    }
-
-    private string? LấyCorrelationId()
-        => System.Diagnostics.Activity.Current?.Id;
 
     /// <summary>
     /// Ghép DTO đầy đủ từ **snapshot** (đã có tên ĐVHC) + **entity** (các trường kỹ thuật).

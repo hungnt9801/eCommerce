@@ -1,9 +1,16 @@
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { signIn, auth } from "@/lib/auth";
+import { signIn, auth, PasswordChangeContactAdmin, PasswordChangeRequired } from "@/lib/auth";
 import { DEFAULT_BUSINESS } from "@/lib/config";
 import { APP_NAME } from "@/lib/public-config";
+import {
+  PWCHANGE_COOKIE,
+  PWCHANGE_PATH,
+  passwordChangeCookieOptions,
+  sealPasswordChange,
+} from "@/lib/password-change";
 import { LoginForm } from "@/components/login/LoginForm";
 
 function isRedirectError(error: unknown): boolean {
@@ -31,6 +38,15 @@ async function login(formData: FormData) {
     if (isRedirectError(error)) {
       throw error;
     }
+    // Phải đứng trước nhánh `invalid`. URL trơn: token chỉ đi bằng cookie JWE (BR-020).
+    if (error instanceof PasswordChangeRequired) {
+      const sealed = await sealPasswordChange(error.held);
+      (await cookies()).set(PWCHANGE_COOKIE, sealed, passwordChangeCookieOptions());
+      redirect(PWCHANGE_PATH);
+    }
+    if (error instanceof PasswordChangeContactAdmin) {
+      redirect("/login?error=pwchange-contact");
+    }
     redirect(`/login?error=invalid&next=${encodeURIComponent(next)}`);
   }
 }
@@ -38,7 +54,7 @@ async function login(formData: FormData) {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; next?: string }>;
+  searchParams: Promise<{ error?: string; next?: string; notice?: string }>;
 }) {
   const session = await auth();
   const sp = await searchParams;
@@ -64,6 +80,7 @@ export default async function LoginPage({
           action={login}
           next={sp.next ?? `/${DEFAULT_BUSINESS}`}
           error={sp.error}
+          notice={sp.notice}
         />
 
         <p className="text-center text-[11px] mt-4" style={{ color: "var(--text-muted-strong)" }}>

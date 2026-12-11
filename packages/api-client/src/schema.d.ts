@@ -1,4 +1,341 @@
 export interface paths {
+    "/api/v1/address-normalization/review-queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    Status?: string;
+                    ReasonCode?: string;
+                    TuNgayUtc?: string;
+                    DenNgayUtc?: string;
+                    SourceEntityType?: string;
+                    Page?: number;
+                    PageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Address.AddressReviewDto, eCommerce.Address.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "application/json": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Address.AddressReviewDto, eCommerce.Address.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "text/json": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Address.AddressReviewDto, eCommerce.Address.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/address-normalization/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    reviewLedgerId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Address.AddressCandidateDto"][];
+                        "application/json": components["schemas"]["eCommerce.Address.AddressCandidateDto"][];
+                        "text/json": components["schemas"]["eCommerce.Address.AddressCandidateDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/address-normalization/review-wards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    provinceCode?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Address.ReviewWardDto"][];
+                        "application/json": components["schemas"]["eCommerce.Address.ReviewWardDto"][];
+                        "text/json": components["schemas"]["eCommerce.Address.ReviewWardDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/address-normalization/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.Address.ConfirmAddressReviewDto"];
+                    "text/json": components["schemas"]["eCommerce.Address.ConfirmAddressReviewDto"];
+                    "application/*+json": components["schemas"]["eCommerce.Address.ConfirmAddressReviewDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Address.AddressReviewDto"];
+                        "application/json": components["schemas"]["eCommerce.Address.AddressReviewDto"];
+                        "text/json": components["schemas"]["eCommerce.Address.AddressReviewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/address-normalization/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.Address.RejectAddressReviewDto"];
+                    "text/json": components["schemas"]["eCommerce.Address.RejectAddressReviewDto"];
+                    "application/*+json": components["schemas"]["eCommerce.Address.RejectAddressReviewDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Address.AddressReviewDto"];
+                        "application/json": components["schemas"]["eCommerce.Address.AddressReviewDto"];
+                        "text/json": components["schemas"]["eCommerce.Address.AddressReviewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/address-normalization/import-unit-mappings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.Address.ImportUnitMappingsDto"];
+                    "text/json": components["schemas"]["eCommerce.Address.ImportUnitMappingsDto"];
+                    "application/*+json": components["schemas"]["eCommerce.Address.ImportUnitMappingsDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Address.UnitMappingImportDto"];
+                        "application/json": components["schemas"]["eCommerce.Address.UnitMappingImportDto"];
+                        "text/json": components["schemas"]["eCommerce.Address.UnitMappingImportDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/address-normalization/unit-mapping-imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    Page?: number;
+                    PageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Address.UnitMappingImportDto, eCommerce.Address.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "application/json": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Address.UnitMappingImportDto, eCommerce.Address.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "text/json": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Address.UnitMappingImportDto, eCommerce.Address.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/address-normalization/mappings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    FromSchemaVersion?: number;
+                    ToSchemaVersion?: number;
+                    FromLevel?: number;
+                    FromCode?: string;
+                    IncludeInactive?: boolean;
+                    Page?: number;
+                    PageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Address.AddressMappingDto, eCommerce.Address.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "application/json": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Address.AddressMappingDto, eCommerce.Address.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "text/json": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Address.AddressMappingDto, eCommerce.Address.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/customers": {
         parameters: {
             query?: never;
@@ -3787,6 +4124,21 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         "System.ValueTuple`2[[System.String, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]": Record<string, never>;
+        "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.Address.AddressMappingDto, eCommerce.Address.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["eCommerce.Address.AddressMappingDto"][] | null;
+            /** Format: int64 */
+            totalCount?: number;
+        };
+        "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.Address.AddressReviewDto, eCommerce.Address.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["eCommerce.Address.AddressReviewDto"][] | null;
+            /** Format: int64 */
+            totalCount?: number;
+        };
+        "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.Address.UnitMappingImportDto, eCommerce.Address.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["eCommerce.Address.UnitMappingImportDto"][] | null;
+            /** Format: int64 */
+            totalCount?: number;
+        };
         "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.Application.Contracts.Inventory.HanMucKenhDto, eCommerce.Inventory.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
             items?: components["schemas"]["eCommerce.Application.Contracts.Inventory.HanMucKenhDto"][] | null;
             /** Format: int64 */
@@ -4348,6 +4700,79 @@ export interface components {
             defaultFromAddress: string;
             defaultFromDisplayName: string;
         };
+        "eCommerce.Address.AddressCandidateDto": {
+            provinceCode?: string | null;
+            provinceName?: string | null;
+            wardCode?: string | null;
+            wardName?: string | null;
+            mappingKind?: string | null;
+            coverageNote?: string | null;
+            legalBasis?: string | null;
+            /** Format: int32 */
+            level?: number;
+        };
+        "eCommerce.Address.AddressInputSnapshot": {
+            legacyProvinceCode?: string | null;
+            legacyProvinceName?: string | null;
+            legacyDistrictCode?: string | null;
+            legacyDistrictName?: string | null;
+            legacyWardCode?: string | null;
+            legacyWardName?: string | null;
+        };
+        "eCommerce.Address.AddressMappingDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            importId?: string;
+            /** Format: int32 */
+            fromSchemaVersion?: number;
+            /** Format: int32 */
+            toSchemaVersion?: number;
+            /** Format: int32 */
+            fromLevel?: number;
+            /** Format: int32 */
+            toLevel?: number;
+            fromCode?: string | null;
+            toCode?: string | null;
+            mappingKind?: string | null;
+            coverageNote?: string | null;
+            legalBasis?: string | null;
+            isActive?: boolean;
+            /** Format: uuid */
+            supersededByImportId?: string | null;
+        };
+        "eCommerce.Address.AddressNormalizationResultDto": {
+            status?: string | null;
+            normalized?: components["schemas"]["eCommerce.Address.DiaChiSnapshotDto"];
+            candidates?: components["schemas"]["eCommerce.Address.AddressCandidateDto"][] | null;
+            reasonCode?: string | null;
+            /** Format: int32 */
+            schemaVersion?: number | null;
+            /** Format: uuid */
+            mappingImportId?: string | null;
+        };
+        "eCommerce.Address.AddressReviewDto": {
+            /** Format: uuid */
+            reviewLedgerId?: string;
+            sourceEntityType?: string | null;
+            /** Format: uuid */
+            sourceEntityId?: string;
+            status?: string | null;
+            reasonCode?: string | null;
+            /** Format: date-time */
+            occurredAtUtc?: string;
+            /** Format: date-time */
+            reviewDeadlineUtc?: string | null;
+            inputSnapshot?: components["schemas"]["eCommerce.Address.AddressInputSnapshot"];
+            rawText?: string | null;
+            streetLine?: string | null;
+            trangThaiChuoiTuDo?: string | null;
+            trangThaiDiaChiNguon?: string | null;
+            canNhapSoNhaDuong?: boolean;
+            candidates?: components["schemas"]["eCommerce.Address.AddressCandidateDto"][] | null;
+            /** Format: uuid */
+            resultAddressId?: string | null;
+        };
         /**
          * Format: int32
          * @enum {integer}
@@ -4477,6 +4902,13 @@ export interface components {
             huyenCode?: string | null;
             soNhaDuong?: string | null;
         };
+        "eCommerce.Address.ConfirmAddressReviewDto": {
+            /** Format: uuid */
+            reviewLedgerId?: string;
+            chosenWardCode?: string | null;
+            chosenProvinceCode?: string | null;
+            streetLine?: string | null;
+        };
         "eCommerce.Address.DiaChiChoDuyetDto": {
             /** Format: uuid */
             addressId?: string;
@@ -4535,6 +4967,14 @@ export interface components {
             sourceName?: string | null;
             rows?: components["schemas"]["eCommerce.Address.ImportUnitRow"][] | null;
         };
+        "eCommerce.Address.ImportUnitMappingsDto": {
+            sourceName: string;
+            legalBasis: string;
+            /** Format: date */
+            effectiveFrom?: string;
+            fileSha256: string;
+            contentBase64: string;
+        };
         "eCommerce.Address.ImportUnitRow": {
             level?: components["schemas"]["eCommerce.Address.AdministrativeLevel"];
             code?: string | null;
@@ -4550,11 +4990,31 @@ export interface components {
             schemaVersion?: number;
             donVi?: components["schemas"]["eCommerce.Address.AdministrativeUnitDto"];
         };
+        "eCommerce.Address.NormalizeAddressDto": {
+            rawText?: string | null;
+            legacyProvinceCode?: string | null;
+            legacyDistrictCode?: string | null;
+            legacyWardCode?: string | null;
+            streetLine?: string | null;
+            sourceEntityType: string;
+            /** Format: uuid */
+            sourceEntityId?: string;
+        };
         "eCommerce.Address.PhatHienSaiLechRequest": {
             carrierCode?: string | null;
             danhMucMoi?: {
                 [key: string]: string;
             } | null;
+        };
+        "eCommerce.Address.RejectAddressReviewDto": {
+            /** Format: uuid */
+            reviewLedgerId?: string;
+            reason: string;
+        };
+        "eCommerce.Address.ReviewWardDto": {
+            code?: string | null;
+            name?: string | null;
+            parentCode?: string | null;
         };
         "eCommerce.Address.SaiLechDto": {
             loai?: components["schemas"]["eCommerce.Address.Carrier.LoaiSaiLech"];
@@ -4580,6 +5040,32 @@ export interface components {
         "eCommerce.Address.TraMaHangRequest": {
             carrierCode?: string | null;
             carrierAddressCode?: string | null;
+        };
+        "eCommerce.Address.UnitMappingImportDto": {
+            /** Format: uuid */
+            id?: string;
+            sourceName?: string | null;
+            sourceHash?: string | null;
+            legalBasis?: string | null;
+            /** Format: date */
+            effectiveFrom?: string;
+            /** Format: date-time */
+            importedAtUtc?: string;
+            importedBy?: string | null;
+            outcome?: string | null;
+            errorCode?: string | null;
+            /** Format: int32 */
+            soNhomMoi?: number;
+            /** Format: int32 */
+            soNhomThayThe?: number;
+            /** Format: int32 */
+            soNhomGiuNguyen?: number;
+            /** Format: int32 */
+            soDongThem?: number;
+            /** Format: int32 */
+            soDongNgungHieuLuc?: number;
+            /** Format: int32 */
+            soDongKhongConHieuLuc?: number;
         };
         "eCommerce.Address.UnmappedCarrierCodeDto": {
             carrierLevel?: string | null;
@@ -6480,6 +6966,33 @@ export interface components {
         };
         "eCommerce.HttpApi.Controllers.VoucherReasonInput": {
             reason?: string | null;
+        };
+        "eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Address.AddressMappingDto, eCommerce.Address.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["eCommerce.Address.AddressMappingDto"][] | null;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+        };
+        "eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Address.AddressReviewDto, eCommerce.Address.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["eCommerce.Address.AddressReviewDto"][] | null;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+        };
+        "eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Address.UnitMappingImportDto, eCommerce.Address.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["eCommerce.Address.UnitMappingImportDto"][] | null;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
         };
         "eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Application.Contracts.Inventory.StockBalanceDto, eCommerce.Inventory.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
             items?: components["schemas"]["eCommerce.Application.Contracts.Inventory.StockBalanceDto"][] | null;

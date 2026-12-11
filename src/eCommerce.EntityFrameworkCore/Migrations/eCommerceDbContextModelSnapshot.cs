@@ -2030,6 +2030,222 @@ namespace eCommerce.Migrations
                         });
                 });
 
+            modelBuilder.Entity("eCommerce.Address.AddressNormalizationInputText", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("LedgerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("RawText")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<string>("StreetLine")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("TenantId");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "LedgerId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AddrNormInputTexts_Tenant_Ledger");
+
+                    b.ToTable("AddrNormalizationInputTexts", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_AddrNormInputTexts_KhongRong", "(\"RawText\" IS NULL OR btrim(\"RawText\") <> '') AND (\"StreetLine\" IS NULL OR btrim(\"StreetLine\") <> '') AND (\"RawText\" IS NOT NULL OR \"StreetLine\" IS NOT NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("eCommerce.Address.AddressNormalizationLedgerEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ActorUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Candidates")
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("ConcurrencyStamp");
+
+                    b.Property<string>("CorrelationId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("CreationTime");
+
+                    b.Property<Guid?>("CreatorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("CreatorId");
+
+                    b.Property<string>("ExtraProperties")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("ExtraProperties");
+
+                    b.Property<string>("FromDistrictCode")
+                        .HasMaxLength(5)
+                        .HasColumnType("character varying(5)");
+
+                    b.Property<string>("FromProvinceCode")
+                        .HasMaxLength(5)
+                        .HasColumnType("character varying(5)");
+
+                    b.Property<short?>("FromSchemaVersion")
+                        .HasColumnType("smallint");
+
+                    b.Property<string>("FromWardCode")
+                        .HasMaxLength(5)
+                        .HasColumnType("character varying(5)");
+
+                    b.Property<bool>("HasFreeText")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("IdempotencyKey")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("InputHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .IsFixedLength();
+
+                    b.Property<string>("InputSnapshot")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<Guid?>("MappingImportId")
+                        .HasColumnType("uuid");
+
+                    b.Property<short>("Method")
+                        .HasColumnType("smallint");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<short>("Outcome")
+                        .HasColumnType("smallint");
+
+                    b.Property<short?>("ReasonCode")
+                        .HasColumnType("smallint");
+
+                    b.Property<Guid?>("ResultAddressId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ReviewDeadlineUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ReviewLedgerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SourceEntityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("SourceEntityType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<Guid?>("SourceLedgerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("TenantId");
+
+                    b.Property<string>("ToProvinceCode")
+                        .HasMaxLength(5)
+                        .HasColumnType("character varying(5)");
+
+                    b.Property<short?>("ToSchemaVersion")
+                        .HasColumnType("smallint");
+
+                    b.Property<string>("ToWardCode")
+                        .HasMaxLength(5)
+                        .HasColumnType("character varying(5)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AddrNormLedger_Tenant_IdempotencyKey");
+
+                    b.HasIndex("TenantId", "MappingImportId")
+                        .HasDatabaseName("IX_AddrNormLedger_Tenant_MappingImport")
+                        .HasFilter("\"Outcome\" = 0");
+
+                    b.HasIndex("TenantId", "ResultAddressId")
+                        .HasDatabaseName("IX_AddrNormLedger_Tenant_ResultAddress")
+                        .HasFilter("\"ResultAddressId\" IS NOT NULL");
+
+                    b.HasIndex("TenantId", "ReviewLedgerId")
+                        .HasDatabaseName("IX_AddrNormLedger_Tenant_ReviewLedger")
+                        .HasFilter("\"ReviewLedgerId\" IS NOT NULL");
+
+                    b.HasIndex("TenantId", "FromSchemaVersion", "FromDistrictCode")
+                        .HasDatabaseName("IX_AddrNormLedger_CXN_Huyen")
+                        .HasFilter("\"Outcome\" = 1");
+
+                    b.HasIndex("TenantId", "FromSchemaVersion", "FromProvinceCode")
+                        .HasDatabaseName("IX_AddrNormLedger_CXN_Tinh")
+                        .HasFilter("\"Outcome\" = 1");
+
+                    b.HasIndex("TenantId", "FromSchemaVersion", "FromWardCode")
+                        .HasDatabaseName("IX_AddrNormLedger_CXN_Xa")
+                        .HasFilter("\"Outcome\" = 1");
+
+                    b.HasIndex("TenantId", "SourceEntityId", "OccurredAtUtc")
+                        .HasDatabaseName("IX_AddrNormLedger_Tenant_Source_OccurredAt");
+
+                    b.HasIndex("TenantId", "ToSchemaVersion", "ToProvinceCode")
+                        .HasDatabaseName("IX_AddrNormLedger_KQ_Tinh")
+                        .HasFilter("\"Outcome\" = 0");
+
+                    b.HasIndex("TenantId", "ToSchemaVersion", "ToWardCode")
+                        .HasDatabaseName("IX_AddrNormLedger_KQ_Xa")
+                        .HasFilter("\"Outcome\" = 0");
+
+                    b.ToTable("AddrNormalizationLedger", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_AddrNormalizationLedger_InputHashHex", "\"InputHash\" IS NULL OR \"InputHash\" ~ '^[0-9a-f]{64}$'");
+
+                            t.HasCheckConstraint("CK_AddrNormalizationLedger_Method", "\"Method\" in (0, 1, 2, 3, 4, 5)");
+
+                            t.HasCheckConstraint("CK_AddrNormalizationLedger_Outcome", "\"Outcome\" in (0, 1, 2, 3)");
+
+                            t.HasCheckConstraint("CK_AddrNormalizationLedger_ReasonCode", "\"ReasonCode\" IS NULL OR (\"Outcome\" = 1 AND \"ReasonCode\" in (0, 1, 2, 3, 4, 5))");
+
+                            t.HasCheckConstraint("CK_AddrNormalizationLedger_RejectNote", "\"Method\" <> 4 OR btrim(coalesce(\"Note\", '')) <> ''");
+
+                            t.HasCheckConstraint("CK_AddrNormalizationLedger_SchemaVersion", "(\"FromSchemaVersion\" IS NULL OR \"FromSchemaVersion\" in (1, 2)) AND (\"ToSchemaVersion\" IS NULL OR \"ToSchemaVersion\" in (1, 2))");
+
+                            t.HasCheckConstraint("CK_AddrNormalizationLedger_SourceLedgerId", "(\"SourceLedgerId\" IS NULL) = (\"ReviewLedgerId\" IS NULL AND \"ReasonCode\" IS DISTINCT FROM 5)");
+                        });
+                });
+
             modelBuilder.Entity("eCommerce.Address.AdministrativeUnit", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2477,6 +2693,194 @@ namespace eCommerce.Migrations
                             t.HasCheckConstraint("CK_AddrCatalogSyncRuns_SchemaVersion", "\"SchemaVersion\" in (1, 2)");
 
                             t.HasCheckConstraint("CK_AddrCatalogSyncRuns_SourceHashHex", "\"SourceHash\" IS NULL OR \"SourceHash\" ~ '^[0-9a-f]{64}$'");
+                        });
+                });
+
+            modelBuilder.Entity("eCommerce.Address.UnitMapping", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CoverageNote")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<string>("FromCode")
+                        .IsRequired()
+                        .HasMaxLength(5)
+                        .HasColumnType("character varying(5)");
+
+                    b.Property<short>("FromLevel")
+                        .HasColumnType("smallint");
+
+                    b.Property<short>("FromSchemaVersion")
+                        .HasColumnType("smallint");
+
+                    b.Property<Guid>("ImportId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("LegalBasis")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<short>("MappingKind")
+                        .HasColumnType("smallint");
+
+                    b.Property<Guid?>("SupersededByImportId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("TenantId");
+
+                    b.Property<string>("ToCode")
+                        .IsRequired()
+                        .HasMaxLength(5)
+                        .HasColumnType("character varying(5)");
+
+                    b.Property<short>("ToLevel")
+                        .HasColumnType("smallint");
+
+                    b.Property<short>("ToSchemaVersion")
+                        .HasColumnType("smallint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ImportId");
+
+                    b.HasIndex("SupersededByImportId")
+                        .HasDatabaseName("IX_AddrUnitMappings_SupersededBy")
+                        .HasFilter("\"SupersededByImportId\" IS NOT NULL");
+
+                    b.HasIndex("FromSchemaVersion", "ToSchemaVersion", "FromLevel", "FromCode")
+                        .HasDatabaseName("IX_AddrUnitMappings_Group_Active")
+                        .HasFilter("\"IsActive\"");
+
+                    b.HasIndex("TenantId", "ImportId", "FromSchemaVersion", "ToSchemaVersion", "FromLevel", "FromCode", "ToLevel", "ToCode")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AddrUnitMappings_Tenant_Import_FromTo");
+
+                    b.ToTable("AddrUnitMappings", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_AddrUnitMappings_CoverageNote", "\"MappingKind\" <> 1 OR btrim(coalesce(\"CoverageNote\", '')) <> ''");
+
+                            t.HasCheckConstraint("CK_AddrUnitMappings_FromCode", "(\"FromLevel\" = 1 AND \"FromCode\" ~ '^[0-9]{2}$') OR (\"FromLevel\" = 2 AND \"FromCode\" ~ '^[0-9]{5}$') OR (\"FromLevel\" = 3 AND \"FromCode\" ~ '^[0-9]{3}$')");
+
+                            t.HasCheckConstraint("CK_AddrUnitMappings_IsActiveSupersededBy", "\"IsActive\" = (\"SupersededByImportId\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_AddrUnitMappings_LegalBasis", "btrim(\"LegalBasis\") <> ''");
+
+                            t.HasCheckConstraint("CK_AddrUnitMappings_Level", "\"FromLevel\" in (1, 2, 3) AND \"ToLevel\" in (1, 2)");
+
+                            t.HasCheckConstraint("CK_AddrUnitMappings_MappingKind", "\"MappingKind\" in (0, 1, 2)");
+
+                            t.HasCheckConstraint("CK_AddrUnitMappings_SchemaVersion", "\"FromSchemaVersion\" in (1, 2) AND \"ToSchemaVersion\" in (1, 2)");
+
+                            t.HasCheckConstraint("CK_AddrUnitMappings_ToCode", "(\"ToLevel\" = 1 AND \"ToCode\" ~ '^[0-9]{2}$') OR (\"ToLevel\" = 2 AND \"ToCode\" ~ '^[0-9]{5}$')");
+                        });
+                });
+
+            modelBuilder.Entity("eCommerce.Address.UnitMappingImport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("ConcurrencyStamp");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("CreationTime");
+
+                    b.Property<Guid?>("CreatorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("CreatorId");
+
+                    b.Property<DateOnly>("EffectiveFrom")
+                        .HasColumnType("date");
+
+                    b.Property<string>("ErrorCode")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("ExtraProperties")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("ExtraProperties");
+
+                    b.Property<DateTime>("ImportedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ImportedBy")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("LegalBasis")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<short>("Outcome")
+                        .HasColumnType("smallint");
+
+                    b.Property<int>("SoDongNgungHieuLuc")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SoDongThem")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SoNhomGiuNguyen")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SoNhomMoi")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SoNhomThayThe")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("SourceHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .IsFixedLength();
+
+                    b.Property<string>("SourceName")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("TenantId");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ImportedAtUtc")
+                        .HasDatabaseName("IX_AddrUnitMappingImports_ImportedAtUtc");
+
+                    b.HasIndex("TenantId", "SourceHash")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AddrUnitMappingImports_Tenant_SourceHash_Applied")
+                        .HasFilter("\"Outcome\" = 0");
+
+                    b.ToTable("AddrUnitMappingImports", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_AddrUnitMappingImports_LegalBasis", "btrim(\"LegalBasis\") <> ''");
+
+                            t.HasCheckConstraint("CK_AddrUnitMappingImports_Outcome", "\"Outcome\" in (0, 1, 2)");
+
+                            t.HasCheckConstraint("CK_AddrUnitMappingImports_SoDem", "\"SoNhomMoi\" >= 0 AND \"SoNhomThayThe\" >= 0 AND \"SoNhomGiuNguyen\" >= 0 AND \"SoDongThem\" >= 0 AND \"SoDongNgungHieuLuc\" >= 0");
+
+                            t.HasCheckConstraint("CK_AddrUnitMappingImports_SourceHashHex", "\"SourceHash\" ~ '^[0-9a-f]{64}$'");
                         });
                 });
 
@@ -12041,6 +12445,15 @@ namespace eCommerce.Migrations
                     b.HasOne("eCommerce.Address.Carrier.CarrierAddressSyncRun", null)
                         .WithMany()
                         .HasForeignKey("SyncRunId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("eCommerce.Address.UnitMapping", b =>
+                {
+                    b.HasOne("eCommerce.Address.UnitMappingImport", null)
+                        .WithMany()
+                        .HasForeignKey("ImportId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

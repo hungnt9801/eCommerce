@@ -1,5 +1,213 @@
 {
   "common": {
+    "addressReview": {
+      "title": "Xác nhận địa chỉ",
+      "pendingCount": "{total} ca đang chờ xác nhận",
+      "totalCount": "Tổng {total} ca",
+      "denied": "Bạn không có quyền xác nhận địa chỉ.",
+      "loadError": "Không tải được hàng đợi xác nhận",
+      "network": "Không gọi được API (mất mạng hoặc máy chủ chưa chạy). Vui lòng thử lại.",
+      "filter": {
+        "status": "Trạng thái",
+        "reason": "Lý do",
+        "from": "Từ ngày",
+        "to": "Đến ngày",
+        "sourceType": "Loại nguồn",
+        "all": "Tất cả",
+        "submit": "Lọc",
+        "reset": "Xoá lọc"
+      },
+      "status": {
+        "Pending": "Chờ xác nhận",
+        "Confirmed": "Đã xác nhận",
+        "Rejected": "Đã từ chối",
+        "Expired": "Quá hạn"
+      },
+      "reason": {
+        "NoMapping": "Chưa có ánh xạ",
+        "MultipleCandidates": "Nhiều ứng viên",
+        "PartialMapping": "Ánh xạ một phần",
+        "NameOnlyInput": "Chỉ có tên",
+        "TargetClosed": "Đơn vị đích đã đóng",
+        "MappingSuperseded": "Ánh xạ đã được thay"
+      },
+      "table": {
+        "caption": "Hàng đợi xác nhận địa chỉ",
+        "empty": "Không có ca nào chờ xác nhận.",
+        "emptyFiltered": "Không có ca nào khớp bộ lọc.",
+        "occurredAt": "Thời điểm",
+        "original": "Địa chỉ gốc",
+        "source": "Nguồn",
+        "reason": "Lý do",
+        "status": "Trạng thái",
+        "deadline": "Hạn xử lý",
+        "action": "Thao tác",
+        "open": "Xem",
+        "close": "Đóng"
+      },
+      "original": {
+        "title": "Địa chỉ gốc (3 cấp)",
+        "province": "Tỉnh/Thành cũ",
+        "district": "Quận/Huyện cũ",
+        "ward": "Phường/Xã cũ",
+        "streetLine": "Số nhà, đường",
+        "rawText": "Chuỗi nhập",
+        "freeText": "Chuỗi tự do",
+        "freeTextDeleted": "chuỗi tự do đã bị xoá",
+        "freeTextNone": "đầu vào không có chuỗi tự do"
+      },
+      "candidates": {
+        "title": "Ứng viên",
+        "loadError": "Không tải được danh sách ứng viên.",
+        "emptyTitle": "Chưa có ánh xạ hợp lệ",
+        "emptyHint": "Cần nạp lô ánh xạ trực tiếp. Ca này chỉ có thể Từ chối.",
+        "partialTitle": "Ánh xạ một phần",
+        "partialWarning": "Đọc kỹ ghi chú phạm vi của ứng viên trước khi xác nhận.",
+        "provinceLevel": "Toàn tỉnh — CSKH chọn xã",
+        "noMapping": "gợi ý theo tên — chưa có ánh xạ",
+        "kind": {
+          "Exact": "Nhập nguyên đơn vị",
+          "Partial": "Một phần",
+          "RenamedOnly": "Chỉ đổi tên",
+          "Withdrawn": "Đã rút"
+        },
+        "coverageNote": "Phạm vi",
+        "legalBasis": "Căn cứ"
+      },
+      "ward": {
+        "label": "Phường/Xã mới",
+        "placeholder": "Chọn phường/xã",
+        "search": "Tìm theo tên hoặc mã",
+        "noMatch": "Không tìm thấy phường/xã",
+        "clear": "Bỏ chọn",
+        "empty": "Tỉnh này chưa có phường/xã nào để chọn.",
+        "loadError": "Không tải được danh sách phường/xã."
+      },
+      "street": {
+        "label": "Số nhà, đường",
+        "requiredHint": "Bắt buộc: địa chỉ nguồn chưa có số nhà, đường.",
+        "hint": "Địa chỉ nguồn chưa chuẩn hoá; sửa lại nếu cần."
+      },
+      "confirm": "Xác nhận",
+      "confirming": "Đang xác nhận…",
+      "confirmed": "Đã xác nhận địa chỉ.",
+      "reject": {
+        "open": "Từ chối",
+        "title": "Từ chối ca xác nhận",
+        "description": "Địa chỉ giữ nguyên trạng thái. Lý do được ghi vào sổ và không xoá được.",
+        "reason": "Lý do từ chối (không ghi số nhà/tên/SĐT)",
+        "submit": "Xác nhận từ chối",
+        "submitting": "Đang từ chối…",
+        "cancel": "Huỷ",
+        "close": "Đóng",
+        "done": "Đã từ chối ca xác nhận."
+      },
+      "errors": {
+        "c0006": "Đơn vị hành chính được chọn đã ngừng hiệu lực.",
+        "c0103": "Ca này đã kết thúc hoặc đã được soát lại. Hàng đợi đã được tải lại.",
+        "c0105": "Cần nhập số nhà, đường trước khi xác nhận (hoặc từ chối).",
+        "c0308": "Ca này đã được người khác xử lý. Hàng đợi đã được tải lại.",
+        "c0309": "Ứng viên hoặc phường/xã được chọn không thuộc danh sách của ca này.",
+        "c0311": "Chưa nạp danh mục đơn vị hành chính cho phiên bản này.",
+        "c0312": "Ánh xạ của ca này đã được cập nhật. Hàng đợi đã được tải lại."
+      }
+    },
+    "addressMapping": {
+      "title": "Nạp file ánh xạ",
+      "loadError": "Không tải được dữ liệu ánh xạ",
+      "network": "Không gọi được API (mất mạng hoặc máy chủ chưa chạy). Vui lòng thử lại.",
+      "importDenied": "Bạn không có quyền nạp file ánh xạ.",
+      "viewDenied": "Bạn không có quyền xem ánh xạ đơn vị hành chính.",
+      "import": {
+        "title": "Nạp file mới",
+        "sameFileNote": "Nạp cùng một file sẽ không thêm lô mới.",
+        "sourceName": "Tên nguồn",
+        "legalBasis": "Căn cứ pháp lý",
+        "effectiveFrom": "Ngày hiệu lực",
+        "file": "Tệp ánh xạ",
+        "fileHint": "Tệp CSV (UTF-8).",
+        "required": "Bắt buộc nhập.",
+        "tooLong": "Tối đa {max} ký tự.",
+        "submit": "Nạp file ánh xạ",
+        "reading": "Đang đọc tệp…",
+        "readError": "Không đọc được tệp để tính mã SHA-256.",
+        "step1Title": "Bước 1/2: Kiểm tra thông tin lô",
+        "step1Description": "Đối chiếu tên tệp, căn cứ và ngày hiệu lực trước khi tiếp tục.",
+        "step2Title": "Bước 2/2: Xác nhận nạp",
+        "step2Description": "Lô mới thay thế các nhóm ánh xạ khai báo trong file và địa chỉ liên quan của mọi cửa hàng sẽ được soát lại.",
+        "sha256": "SHA-256",
+        "bytes": "{count} byte",
+        "next": "Tiếp tục",
+        "back": "Quay lại",
+        "cancel": "Huỷ",
+        "close": "Đóng",
+        "confirm": "Xác nhận nạp",
+        "submitting": "Đang nạp…",
+        "network": "Không rõ kết quả do mất kết nối. Kiểm tra bảng lô trước khi nạp lại."
+      },
+      "result": {
+        "done": "Lô \"{source}\" (nạp lúc {at}):",
+        "inactiveRows": "{count} dòng của lô này không còn hiệu lực (đã bị lô sau thay hoặc rút). Nạp lại cùng file không khôi phục chúng.",
+        "soNhomMoi": "Nhóm mới",
+        "soNhomThayThe": "Nhóm thay thế",
+        "soNhomGiuNguyen": "Nhóm giữ nguyên",
+        "soDongThem": "Dòng thêm",
+        "soDongNgungHieuLuc": "Dòng ngưng hiệu lực",
+        "soDongKhongConHieuLuc": "Dòng không còn hiệu lực"
+      },
+      "imports": {
+        "caption": "Các lô đã nạp",
+        "empty": "Chưa nạp lô ánh xạ nào.",
+        "sourceName": "Tên nguồn",
+        "legalBasis": "Căn cứ",
+        "effectiveFrom": "Hiệu lực",
+        "importedAt": "Thời điểm nạp",
+        "outcome": "Kết quả",
+        "errorCode": "Mã lỗi",
+        "soDongThem": "Dòng thêm",
+        "soDongNgungHieuLuc": "Dòng ngưng",
+        "soDongKhongConHieuLuc": "Hết hiệu lực",
+        "outcomes": {
+          "Applied": "Đã áp dụng",
+          "RejectedInvalidFile": "Bị chặn: file lỗi",
+          "RejectedHashConflict": "Bị chặn: trùng nội dung"
+        }
+      },
+      "mappings": {
+        "caption": "Tra ánh xạ",
+        "empty": "Chưa có dòng ánh xạ nào.",
+        "emptyFiltered": "Không có dòng ánh xạ nào khớp bộ lọc.",
+        "from": "Đơn vị cũ",
+        "to": "Đơn vị mới",
+        "kind": "Loại",
+        "coverageNote": "Phạm vi",
+        "legalBasis": "Căn cứ",
+        "active": "Hiệu lực",
+        "yes": "Còn",
+        "no": "Ngưng",
+        "kinds": {
+          "Exact": "Nhập nguyên đơn vị",
+          "Partial": "Một phần",
+          "RenamedOnly": "Chỉ đổi tên",
+          "Withdrawn": "Đã rút"
+        }
+      },
+      "filter": {
+        "fromSchemaVersion": "Phiên bản cũ",
+        "toSchemaVersion": "Phiên bản mới",
+        "fromLevel": "Cấp cũ",
+        "fromCode": "Mã cũ",
+        "all": "Tất cả",
+        "includeInactive": "Gồm dòng đã ngưng",
+        "submit": "Lọc",
+        "reset": "Xoá lọc"
+      },
+      "level": {
+        "l1": "Tỉnh",
+        "l2": "Xã",
+        "l3": "Huyện"
+      }
+    },
     "notAvailable": "—",
     "loading": "Đang tải…",
     "empty": "Chưa có dữ liệu",
@@ -1971,9 +2179,12 @@
       "promotion": "Khuyến mãi",
       "customer": "Khách hàng",
       "report": "Báo cáo",
-      "notification": "Thông báo"
+      "notification": "Thông báo",
+      "address": "Địa chỉ"
     },
     "item": {
+      "addressReview": "Xác nhận địa chỉ",
+      "addressMapping": "Nạp file ánh xạ",
       "dashboard": "Dashboard",
       "products": "Sản phẩm",
       "brand": "Thương hiệu",
@@ -2008,7 +2219,26 @@
     "submit": "Đăng nhập",
     "error": {
       "missing": "Nhập đủ email và mật khẩu.",
-      "invalid": "Sai email hoặc mật khẩu (hoặc tài khoản buộc đổi mật khẩu lần đầu)."
+      "invalid": "Sai email hoặc mật khẩu.",
+      "pwchangeExpired": "Phiên đổi mật khẩu đã hết hạn. Vui lòng đăng nhập lại.",
+      "pwchangeContact": "Tài khoản cần đổi mật khẩu. Vui lòng liên hệ quản trị."
+    },
+    "noticePasswordChanged": "Đã đổi mật khẩu, vui lòng đăng nhập lại.",
+    "changePassword": {
+      "title": "Đổi mật khẩu",
+      "current": "Mật khẩu hiện tại",
+      "next": "Mật khẩu mới",
+      "confirm": "Nhập lại mật khẩu mới",
+      "submit": "Đổi mật khẩu",
+      "submitting": "Đang đổi mật khẩu…",
+      "error": {
+        "missing": "Nhập đủ mật khẩu hiện tại và mật khẩu mới.",
+        "mismatch": "Mật khẩu xác nhận không khớp.",
+        "policy": "Mật khẩu mới chưa đạt yêu cầu:",
+        "unavailable": "Chưa đổi được mật khẩu, vui lòng thử lại sau."
+      },
+      "notChanged": "Mật khẩu chưa được đổi. Vui lòng đăng nhập lại để thử lại.",
+      "relogin": "Đăng nhập lại"
     },
     "devHint": "Dev: <code>admin@abp.io</code> / <code>1q2w3E*</code>",
     "gotoBusiness": "Vào thẳng doanh nghiệp {business}"

@@ -121,6 +121,25 @@ export const MENU: MenuGroupDef[] = [
       },
     ],
   },
+  {
+    groupKey: "address",
+    items: [
+      // `ADDR-003` §10.1 — hàng đợi xác nhận (tenant).
+      {
+        labelKey: "addressReview",
+        href: "address/review",
+        permission: "eCommerce.Addresses.Normalization.Review",
+        enabled: true,
+      },
+      // `ADDR-003` §10.3 — quyền host: người dùng tenant không được cấp nên không thấy mục.
+      {
+        labelKey: "addressMapping",
+        href: "address/mapping",
+        permission: "eCommerce.Addresses.Mapping.View",
+        enabled: true,
+      },
+    ],
+  },
 ];
 
 /** Quyền cần hỏi server để dựng menu (gom 1 lần, không N+1). */

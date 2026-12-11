@@ -18,7 +18,7 @@ namespace eCommerce.Tests.AddressSync;
 ///     `SoSanhMaXaAsync` (trả DTO mang `SchemaVersion` cho mỗi dòng);
 ///   • **TC-12** (BR-007): danh tính ĐVHC bất biến — `Code/Level/SchemaVersion/ParentCode/Name` **không**
 ///     public setter; `DoiTen` bắt buộc tham số căn cứ (không default — `D-239`);
-///   • **TC-13** (BR-012): đủ **6** `DbSet` module `Address` trên DbContext hợp nhất;
+///   • **TC-13** (BR-012): đủ **10** `DbSet` module `Address` trên DbContext hợp nhất (4 mới của `ADDR-003`);
 ///   • **TC-18/TC-19** (BR-013/NFR-010): `ImportDatasetAsync` có permission riêng `Addresses.Catalog.Import`,
 ///     **không** `[AllowAnonymous]`, định nghĩa side `Host`;
 ///   • **TC-20** (NFR-009): 3 metric mới nằm trong `eCommerceMetricNames.All`;
@@ -86,7 +86,7 @@ public class AddressContractGuardTests
         Assert.False(canCu.HasDefaultValue, "`DoiTen` không được có giá trị mặc định cho căn cứ (D-239 ⇒ 0009).");
     }
 
-    // ── TC-13: đủ 6 DbSet module Address trên DbContext hợp nhất ────────────
+    // ── TC-13: đủ DbSet module Address trên DbContext hợp nhất (6 của ADDR-001/002/004 + 4 của ADDR-003) ──
 
     [Fact]
     public void TC13_du_SAU_DbSet_module_Address_tren_DbContext_hop_nhat()
@@ -103,7 +103,12 @@ public class AddressContractGuardTests
             "CarrierAddressMappings",
             "CarrierAddressSyncRuns",
             "CarrierAddressSyncRunUnmappedCodes",
-            "Addresses"
+            "Addresses",
+            // `ADDR-003` (`WP-19`) — 4 DbSet chuẩn hoá địa chỉ.
+            "UnitMappingImports",
+            "UnitMappings",
+            "AddressNormalizationLedgerEntries",
+            "AddressNormalizationInputTexts"
         ];
 
         foreach (var t in phaiCo)

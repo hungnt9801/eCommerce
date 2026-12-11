@@ -221,6 +221,11 @@ public class eCommerceHttpApiHostModule : AbpModule
         });
 
         context.Services.AddTransient<eCommerce.TaxAuthority.TaxAuthorityClient>();
+
+        // `ADDR-003` §6.3 — header `Idempotency-Key` của `POST normalize` (đè bản mặc định của module Address).
+        context.Services.AddHttpContextAccessor();
+        context.Services.AddTransient<
+            eCommerce.Address.IAddressIdempotencyKeyAccessor, eCommerce.Address.HttpAddressIdempotencyKeyAccessor>();
         // Connection string lấy từ appsettings.json (xem ConnectionStrings:Default).
         Configure<Volo.Abp.Data.AbpDbConnectionOptions>(options =>
         {
@@ -353,6 +358,19 @@ public class eCommerceHttpApiHostModule : AbpModule
             options.Map(eCommerce.Address.Carrier.CarrierAddressErrorCodes.ThieuThongTinBatBuoc, System.Net.HttpStatusCode.BadRequest);        // 0505
             options.Map(eCommerce.Address.Carrier.CarrierAddressErrorCodes.AnhXaNguocKhongDuyNhat, System.Net.HttpStatusCode.Conflict);        // 0510
 
+            // ── CHUẨN HOÁ ĐỊA CHỈ — `ADDR-003` §6.3 (`WP-19`) ───────────────────────────────────
+            // 📌 `0302`/`0305` hiện chỉ ném ở lời gọi in-process, `0313` là lỗi lập trình (map tường minh `500`,
+            // `D-461`) — vẫn map đủ dải để không mã nào rơi về `403` khi lọt ra HTTP.
+            options.Map(eCommerce.Address.AddressErrorCodes.KhongTuChuanHoaDuoc, System.Net.HttpStatusCode.UnprocessableEntity);          // 0302
+            options.Map(eCommerce.Address.AddressErrorCodes.KhongCoSnapshotBaCap, System.Net.HttpStatusCode.UnprocessableEntity);         // 0305
+            options.Map(eCommerce.Address.AddressErrorCodes.FileAnhXaKhongHopLe, System.Net.HttpStatusCode.BadRequest);                   // 0306
+            options.Map(eCommerce.Address.AddressErrorCodes.FileAnhXaTrungHashKhacMetadata, System.Net.HttpStatusCode.Conflict);          // 0307
+            options.Map(eCommerce.Address.AddressErrorCodes.ReviewDaDuocXuLy, System.Net.HttpStatusCode.Conflict);                        // 0308
+            options.Map(eCommerce.Address.AddressErrorCodes.UngVienNgoaiDanhSach, System.Net.HttpStatusCode.BadRequest);                  // 0309
+            options.Map(eCommerce.Address.AddressErrorCodes.DanhMucChuaNap, System.Net.HttpStatusCode.Conflict);                          // 0311
+            options.Map(eCommerce.Address.AddressErrorCodes.AnhXaDaThayDoiSauKhiMoReview, System.Net.HttpStatusCode.Conflict);            // 0312
+            options.Map(eCommerce.Address.AddressErrorCodes.DongAnhXaDaNgungHieuLuc, System.Net.HttpStatusCode.InternalServerError);      // 0313
+
             // ── SỔ ĐỊA CHỈ (`ADDR-004` phần B) ──────────────────────────────────────────────────
             options.Map(eCommerce.Customers.CustomerErrorCodes.LienKetDiaChiDaTonTai, System.Net.HttpStatusCode.Conflict);     // 0010
             options.Map(eCommerce.Customers.CustomerErrorCodes.KhongTimThayLienKet, System.Net.HttpStatusCode.NotFound);       // 0011
@@ -482,6 +500,7 @@ public class eCommerceHttpApiHostModule : AbpModule
             options.Map(eCommerce.Kernel.Money.MoneyErrorCodes.CurrencyMismatch, System.Net.HttpStatusCode.BadRequest);           // Money 0001
             options.Map(eCommerce.Messaging.MessagingErrorCodes.PayloadConflict, System.Net.HttpStatusCode.Conflict);             // Messaging 0001
             options.Map(eCommerce.Messaging.MessagingErrorCodes.DangXuLy, System.Net.HttpStatusCode.Conflict);                    // Messaging 0002
+            options.Map(eCommerce.Messaging.MessagingErrorCodes.KhoaKhongHopLe, System.Net.HttpStatusCode.BadRequest); // Messaging 0003
             // `PRO-002` D6 — client gửi OrderDiscount ≠ 0 (Sales).
             options.Map(eCommerce.Orders.SalesErrorCodes.KhongNhanGiamGiaNhapTay, System.Net.HttpStatusCode.BadRequest);           // Sales 0004
             // `PRO-001` `D-298` — tạo đơn có `VoucherRedemptionId` nhưng sổ giải trình không có giảm từ mã.

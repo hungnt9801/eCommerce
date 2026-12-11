@@ -2167,24 +2167,35 @@ select "Status"::text from "PayTransactions" where "MerchantReference" = '{0}';
                 ($sauIpn -eq '2') ("Status = " + $sauIpn)
 
             # 🚨 CAU NOI `Order.PaymentStatus` la **su kien**, khong phai cung transaction ⇒ 🔑 cho CO HAN
-            # (khong ngu mu): hoi DB toi da ~3s roi moi ket luan. 📌 Neu ket luan ngay thi ca nay DO **ngau nhien**
+            # (khong ngu mu): hoi DB moi 200 ms, han tinh theo DONG HO. 📌 Neu ket luan ngay thi ca nay DO **ngau nhien**
             # va do se la mot ca "flaky" — thu te hon mot ca do that.
             $sqlThanhToanDon = @'
 select "PaymentStatus"::text from "OrdOrders" where "Number" = '{0}';
 '@
 
+            # HAN CHO (D-448), DUNG CHUNG cho S8-P10 va S8-P14. Duong cau noi: `PaymentSucceededEto`/`PaymentFailedEto`
+            # -> outbox (`OutboxSender`) -> inbox -> `OrderPaymentStatusHandler`.
+            # Nguon: hop dong XC-002 = NFR-XC-002-001 (relay p95 <= 2 s) + NFR-XC-002-013 (inbox: enqueue -> handler
+            # xong p95 < 5 s) = 7 s. KHONG sua so nay khi hop dong khong doi.
+            $hanCauNoiThanhToanGiay = 7
+
             $thanhToanDon = ''
+            $datP10 = $false
+            $dongHoP10 = [System.Diagnostics.Stopwatch]::StartNew()
 
-            for ($i = 0; $i -lt 15; $i++) {
+            do {
                 $thanhToanDon = (@(Invoke-Psql -Sql ($sqlThanhToanDon -f 'WEB-K97E2E-P1')) -join '').Trim()
+                $datP10 = ($thanhToanDon -eq '2')
 
-                if ($thanhToanDon -eq '2') { break }
+                if ($datP10) { break }
 
                 Start-Sleep -Milliseconds 200
-            }
+            } while ($dongHoP10.Elapsed.TotalSeconds -lt $hanCauNoiThanhToanGiay)
+
+            $giayP10 = ('{0:0.0}' -f $dongHoP10.Elapsed.TotalSeconds).Replace('.', ',')
 
             Kq 'S8-P10 🚨 cầu nối: đơn => PaymentStatus = Paid (2) qua ETO' `
-                ($thanhToanDon -eq '2') ("PaymentStatus = " + $thanhToanDon)
+                $datP10 ("PaymentStatus = {0} sau {1} s (han {2} s)" -f $thanhToanDon, $giayP10, $hanCauNoiThanhToanGiay)
 
             # ── ③ CHIEU NGUOC QUAN TRONG NHAT: `vnp_ResponseCode=00` tren URL **KHONG** lam don thanh da tra ──
             # 🔑 Day la bat bien `PAY-001` D2. 📌 Neu trang tin query string thi bat ky ai go mot URL cung
@@ -2248,14 +2259,45 @@ select "PaymentStatus"::text from "OrdOrders" where "Number" = '{0}';
             # sau HTTP là **đọc trước khi event được phát** ⇒ `0 (Unpaid)` — đúng lỗi `S8-P14` gặp đầu tiên.
             # ✅ Cách đúng: **hỏi DB có hạn** như `S8-P10` (đã làm từ trước) — không ngủ mù, không nới điều kiện.
             $thanhToanDon2 = ''
-            for ($i = 0; $i -lt 25; $i++) {
+            $datP14 = $false
+            $dongHoP14 = [System.Diagnostics.Stopwatch]::StartNew()
+
+            do {
                 $thanhToanDon2 = (@(Invoke-Psql -Sql ($sqlThanhToanDon -f 'WEB-K97E2E-P2')) -join '').Trim()
-                if ($thanhToanDon2 -eq '5') { break }
+                $datP14 = ($thanhToanDon2 -eq '5')
+
+                if ($datP14) { break }
+
                 Start-Sleep -Milliseconds 200
-            }
+            } while ($dongHoP14.Elapsed.TotalSeconds -lt $hanCauNoiThanhToanGiay)
+
+            $giayP14 = ('{0:0.0}' -f $dongHoP14.Elapsed.TotalSeconds).Replace('.', ',')
 
             Kq 'S8-P14 cổng báo THẤT BẠI => đơn sang Failed (5), KHÔNG phải Paid (2)' `
-                ($thanhToanDon2 -eq '5') ("PaymentStatus = " + $thanhToanDon2 + " (mong doi 5 = Failed)")
+                $datP14 ("PaymentStatus = {0} sau {1} s (han {2} s, mong doi 5 = Failed)" -f $thanhToanDon2, $giayP14, $hanCauNoiThanhToanGiay)
+
+            # CHAN DOAN CHI THONG TIN (D-448): P10 khong dat => "den muon" hay "khong bao gio"? Khong goi `Kq`,
+            # khong doi mau ca nao; psql loi o day cung khong duoc lam dung cac ca phia sau.
+            if (-not $datP10) {
+                try {
+                    $docLaiP1 = (@(Invoke-Psql -Sql ($sqlThanhToanDon -f 'WEB-K97E2E-P1')) -join '').Trim()
+                    $giayDocLai = ('{0:0.0}' -f $dongHoP10.Elapsed.TotalSeconds).Replace('.', ',')
+
+                    # Outbox: ABP xoa dong sau khi phat ⇒ con dong nao la chua phat. Inbox: `Status` 0 = cho,
+                    # 1 = bo (Discarded), 2 = da xu ly.
+                    $outboxCon = (@(Invoke-Psql -Sql @'
+select count(*)::text from "AbpEventOutbox";
+'@) -join '').Trim()
+                    $inboxCon = (@(Invoke-Psql -Sql @'
+select count(*) filter (where "Status" = 0)::text || ' cho, ' || count(*) filter (where "Status" = 1)::text || ' bo' from "AbpEventInbox";
+'@) -join '').Trim()
+
+                    Write-Output ("   [S8-P10-CHAN-DOAN] don P1 doc lai sau {0} s: PaymentStatus = {1} ; AbpEventOutbox chua phat = {2} ; AbpEventInbox chua xu ly = {3}" -f $giayDocLai, $docLaiP1, $outboxCon, $inboxCon)
+                }
+                catch {
+                    Write-Output ("   [S8-P10-CHAN-DOAN] khong doc duoc: {0}" -f $_.Exception.Message)
+                }
+            }
         }
     }
 

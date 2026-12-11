@@ -120,8 +120,11 @@ public class eCommerceIdentityDataSeedContributor : IDataSeedContributor, ITrans
     /// ⚠️ Chỉ đổi hằng số `AdminPassword` của ta là **KHÔNG đủ**: ABP đã tạo user TRƯỚC với mật khẩu của nó,
     /// và `IdentityDataSeeder.SeedAsync` **chỉ tạo user nếu chưa có** ⇒ mật khẩu cũ **vẫn nguyên**.
     ///
-    /// CÁCH LÀM: bật cờ **buộc đổi mật khẩu ở lần đăng nhập đầu**; và khi **KHÔNG phải Development**
-    /// thì **in cảnh báo rõ** ra `stderr` để người triển khai biết phải xử lý trước khi mở cho khách.
+    /// CÁCH LÀM (`WEB-001` BR-019, `D-424` ②, `D-426`):
+    /// - môi trường **xác định là Development** (<see cref="LaMoiTruongPhatTrien"/>): **không** buộc đổi —
+    ///   cờ đang bật thì gỡ, đang tắt thì **không ghi**. Không đụng mật khẩu, `SecurityStamp` hay user khác.
+    /// - **mọi** giá trị khác, kể cả thiếu/rỗng (fail-closed): bật cờ **buộc đổi mật khẩu ở lần đăng nhập đầu**
+    ///   và **in cảnh báo rõ** ra `stderr` để người triển khai biết phải xử lý trước khi mở cho khách.
     /// </summary>
     private async Task BatBuocDoiMatKhauAsync()
     {
@@ -133,6 +136,22 @@ public class eCommerceIdentityDataSeedContributor : IDataSeedContributor, ITrans
             return;
         }
 
+        // Một nguồn môi trường DUY NHẤT (BR-019) — cấm thêm tên máy, chuỗi kết nối...
+        var moiTruong = _configuration["ASPNETCORE_ENVIRONMENT"] ?? "Production";
+
+        if (LaMoiTruongPhatTrien(moiTruong))
+        {
+            // Chỉ ghi khi thật sự đổi ⇒ chạy lại = 0 thay đổi (TC-21).
+            if (user.ShouldChangePasswordOnNextLogin)
+            {
+                user.SetShouldChangePasswordOnNextLogin(false);
+                await _identityUserRepository.UpdateAsync(user);
+                _logger.LogInformation("Development: đã GỠ cờ buộc đổi mật khẩu của '{AdminEmail}'.", AdminEmail);
+            }
+
+            return;
+        }
+
         if (!user.ShouldChangePasswordOnNextLogin)
         {
             user.SetShouldChangePasswordOnNextLogin(true);
@@ -140,17 +159,19 @@ public class eCommerceIdentityDataSeedContributor : IDataSeedContributor, ITrans
             _logger.LogInformation("Đã BẬT cờ buộc đổi mật khẩu ở lần đăng nhập đầu cho '{AdminEmail}'.", AdminEmail);
         }
 
-        var moiTruong = _configuration["ASPNETCORE_ENVIRONMENT"] ?? "Production";
-
-        if (!string.Equals(moiTruong, "Development", StringComparison.OrdinalIgnoreCase))
-        {
-            Console.Error.WriteLine(
-                "================================================================");
-            Console.Error.WriteLine($"⚠️  MÔI TRƯỜNG: {moiTruong} (KHÔNG phải Development)");
-            Console.Error.WriteLine($"⚠️  Tài khoản '{AdminEmail}' vẫn dùng MẬT KHẨU MẶC ĐỊNH ĐÃ BIẾT.");
-            Console.Error.WriteLine("⚠️  Đã bật cờ buộc đổi mật khẩu ở lần đăng nhập đầu —");
-            Console.Error.WriteLine("⚠️  NHƯNG phải bảo đảm tài khoản này đổi được mật khẩu TRƯỚC khi mở cho khách.");
-            Console.Error.WriteLine("================================================================");
-        }
+        Console.Error.WriteLine(
+            "================================================================");
+        Console.Error.WriteLine($"⚠️  MÔI TRƯỜNG: {moiTruong} (KHÔNG phải Development)");
+        Console.Error.WriteLine($"⚠️  Tài khoản '{AdminEmail}' vẫn dùng MẬT KHẨU MẶC ĐỊNH ĐÃ BIẾT.");
+        Console.Error.WriteLine("⚠️  Đã bật cờ buộc đổi mật khẩu ở lần đăng nhập đầu —");
+        Console.Error.WriteLine("⚠️  NHƯNG phải bảo đảm tài khoản này đổi được mật khẩu TRƯỚC khi mở cho khách.");
+        Console.Error.WriteLine("================================================================");
     }
+
+    /// <summary>
+    /// Quy tắc phân loại môi trường của BR-019: **chỉ** chuỗi `Development` (đã trim, không phân biệt
+    /// hoa thường) mới được coi là phát triển; thiếu/rỗng/lạ (`Dev`, `Staging`...) ⇒ coi là Production.
+    /// </summary>
+    public static bool LaMoiTruongPhatTrien(string? moiTruong) =>
+        string.Equals(moiTruong?.Trim(), "Development", StringComparison.OrdinalIgnoreCase);
 }

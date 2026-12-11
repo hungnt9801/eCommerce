@@ -75,4 +75,36 @@ public static class AddressErrorCodes
 
     /// <summary>Cố ẩn danh/xoá địa chỉ **còn liên kết hiệu lực** trong sổ của khách (`ADR-11`).</summary>
     public const string ConLienKetHieuLuc = "eCommerce:Address:0107";
+
+    // ══════════════════════════════════════════════════════════════════════════════════════════
+    // ADDR-003 — CHUẨN HOÁ 3 CẤP ↔ 2 CẤP. Dải **03xx**. `0301`, `0303` (bỏ, `D-95`), `0304`, `0310`
+    // ĐỂ TRỐNG, không tái dùng (`D-79`: không đánh số lại).
+    // ══════════════════════════════════════════════════════════════════════════════════════════
+
+    /// <summary>Chế độ `Strict` (chỉ in-process) gặp ca mà `CreateReview` sẽ trả `NeedsReview` (`D-98`).</summary>
+    public const string KhongTuChuanHoaDuoc = "eCommerce:Address:0302";
+
+    /// <summary>Yêu cầu 3 cấp nhưng 0 hoặc nhiều hơn 1 snapshot — **cấm** suy diễn huyện (BR-04).</summary>
+    public const string KhongCoSnapshotBaCap = "eCommerce:Address:0305";
+
+    /// <summary>File ánh xạ thiếu cột/sai định dạng/trùng dòng/`Withdrawn` lẫn dòng đích.</summary>
+    public const string FileAnhXaKhongHopLe = "eCommerce:Address:0306";
+
+    /// <summary>`SourceHash` trùng lô `Applied` nhưng metadata lô khác.</summary>
+    public const string FileAnhXaTrungHashKhacMetadata = "eCommerce:Address:0307";
+
+    /// <summary>Review đã có người khác quyết (khoá quyết định đã tồn tại).</summary>
+    public const string ReviewDaDuocXuLy = "eCommerce:Address:0308";
+
+    /// <summary>Ứng viên được chọn không thuộc `Candidates` của ca (`D-458`).</summary>
+    public const string UngVienNgoaiDanhSach = "eCommerce:Address:0309";
+
+    /// <summary>Danh mục của `SchemaVersion` cần dùng chưa được nạp — fail-closed.</summary>
+    public const string DanhMucChuaNap = "eCommerce:Address:0311";
+
+    /// <summary>Nhóm ánh xạ sinh ứng viên đã bị lô sau thay/rút sau khi mở review (`D-106` Q19, `D-461`).</summary>
+    public const string AnhXaDaThayDoiSauKhiMoReview = "eCommerce:Address:0312";
+
+    /// <summary>Ngưng hiệu lực một dòng ánh xạ lần thứ hai — lỗi lập trình, map HTTP 500 (`D-461`).</summary>
+    public const string DongAnhXaDaNgungHieuLuc = "eCommerce:Address:0313";
 }

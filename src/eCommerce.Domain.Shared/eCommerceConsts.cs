@@ -442,6 +442,23 @@ public static class eCommerceConsts
             /// ⇒ `403` cho **mọi** người kể cả `admin` (`XC-004` D2).
             /// </summary>
             public const string CarrierMappingVerify = Default + ".CarrierMapping.Verify";
+
+            /// <summary>
+            /// 🆕 `WP-19` (`ADDR-003`) — **nạp file ánh xạ ĐVHC cũ → mới** (`ImportUnitMappingsAsync`). Side
+            /// **`Host`**: ánh xạ là dữ liệu dùng chung ở host (`D-92`), đổi nó kéo theo soát lại địa chỉ mọi tenant.
+            /// </summary>
+            public const string UnitMappingImport = Default + ".UnitMapping.Import";
+
+            /// <summary>
+            /// 🆕 `WP-19` (`ADDR-003`, `D-461`) — **xem** dòng ánh xạ và các lô đã nạp (chỉ đọc). Side **`Host`**.
+            /// </summary>
+            public const string MappingView = Default + ".Mapping.View";
+
+            /// <summary>🆕 `WP-19` (`ADDR-003`) — **chuẩn hoá một địa chỉ** (`NormalizeAsync`, dữ liệu tenant).</summary>
+            public const string NormalizationExecute = Default + ".Normalization.Execute";
+
+            /// <summary>🆕 `WP-19` (`ADDR-003`) — **hàng đợi xác nhận**: xem, xác nhận, từ chối ca mơ hồ (CSKH, `D-99`).</summary>
+            public const string NormalizationReview = Default + ".Normalization.Review";
         }
 
         /// <summary>

@@ -185,6 +185,16 @@ public class eCommercePermissionDefinitionProvider : PermissionDefinitionProvide
         addresses.AddChild(eCommerceConsts.Permissions.Addresses.CarrierMappingVerify).MultiTenancySide =
             Volo.Abp.MultiTenancy.MultiTenancySides.Host;
 
+        // 🆕 `WP-19` (`ADDR-003`) — bảng ánh xạ ĐVHC cũ → mới là dữ liệu host (`D-92`) ⇒ cả hai side **Host**.
+        addresses.AddChild(eCommerceConsts.Permissions.Addresses.UnitMappingImport).MultiTenancySide =
+            Volo.Abp.MultiTenancy.MultiTenancySides.Host;
+        addresses.AddChild(eCommerceConsts.Permissions.Addresses.MappingView).MultiTenancySide =
+            Volo.Abp.MultiTenancy.MultiTenancySides.Host;
+        // Chuẩn hoá địa chỉ: dữ liệu tenant, giữ side mặc định (`Both`) — hệ đang chạy với `TenantId = NULL`,
+        // side `Tenant` sẽ làm mọi người dùng hiện có nhận `403`.
+        addresses.AddChild(eCommerceConsts.Permissions.Addresses.NormalizationExecute);
+        addresses.AddChild(eCommerceConsts.Permissions.Addresses.NormalizationReview);
+
         // ---- Cấu hình tổ chức (`WP-07`) ----
         // 🚨 BẮT BUỘC khai ở CẢ HAI NƠI (hằng số `eCommerceConsts.Permissions.Settings` + ở đây): thiếu một
         // nơi ⇒ `403` cho MỌI người kể cả `admin` (`XC-004` D2/E3). 🛡️ `BatBienPhanQuyenTests.TC02b`.

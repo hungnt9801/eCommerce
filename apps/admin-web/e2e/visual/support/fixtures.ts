@@ -11,7 +11,7 @@
  * 📌 `runId` do `e2e/global-setup.ts` sinh và ghi `e2e/.run/state.json` — **không** tự sinh lại ở đây
  * (mỗi worker là một tiến trình, hằng số nạp module sẽ khác globalSetup).
  */
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { API } from "../../support/env";
 import { layToken, nhapKho, taoKho } from "../../support/api";
 import { gieoDonHang } from "../../support/don-hang";
@@ -73,7 +73,9 @@ export async function taoFixture(): Promise<Fixture> {
   // 🔑 Hậu tố **mỗi lời gọi** — `02-dong` (ảnh) và `03-axe` (a11y) đều gọi `taoFixture()` trong CÙNG một
   // lượt Playwright, nên mã kho/SKU/phiếu/đơn/KM/mẫu phải khác nhau giữa hai lời gọi. Nếu chỉ dùng `runId`,
   // lời gọi thứ hai đỏ ngay ở `taoKho` (unique `(TenantId, Code)`).
-  const nhan = randomUUID().replace(/-/g, "").slice(0, 8);
+  // D-486: hậu tố CHỈ gồm chữ số thập phân (8 chữ số, giữ độ dài 8 ⇒ số đơn vẫn 33 ký tự, `PN-…` giữ độ dài): hex `a–f` làm
+  // bề rộng chuỗi ngẫu nhiên; chữ số thì `ghimChuSo` (`D-487`, `support/manhinh.ts`) đưa về cùng glyph `0`. 10^8 giá trị/lượt.
+  const nhan = randomInt(0, 1e8).toString().padStart(8, "0");
   const sku = `QA-${runId}-${nhan}`;
   const warehouse = await taoKho(`QA-${runId}-${nhan}`, `Kho QA ${runId} ${nhan}`);
   const fixture: Fixture = { runId, warehouse, sku, loi: {} };
@@ -88,8 +90,8 @@ export async function taoFixture(): Promise<Fixture> {
   } as const;
 
   // ① Đơn hàng — ngoại lệ SQL DUY NHẤT của `D-49` (đơn chưa có API tạo dùng được).
-  // 📌 Truyền `${runId}-${nhan}` (26) để `number` = `E2E-DH-<17>-<8hex>` = **33 ký tự** đúng baseline #7.
-  // `nhan` random 8 hex mỗi `taoFixture()` ⇒ nhiều lần gọi/retry không trùng `IX_OrdOrders_TenantId_Number`.
+  // 📌 Truyền `${runId}-${nhan}` (26) để `number` = `E2E-DH-<17>-<8 chữ số>` = **33 ký tự** đúng baseline #7.
+  // `nhan` random 8 chữ số mỗi `taoFixture()` ⇒ nhiều lần gọi/retry không trùng `IX_OrdOrders_TenantId_Number`.
   try {
     fixture.order = gieoDonHang(sku, `${runId}-${nhan}`);
   } catch (e) {
