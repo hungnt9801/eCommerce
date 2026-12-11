@@ -1,0 +1,48 @@
+# Testplan `ADDR-003` — 11/12/2026
+
+- SRS: [`addr-003-chuan-hoa-dia-chi-3-cap-2-cap.md`](../features/address/addr-003-chuan-hoa-dia-chi-3-cap-2-cap.md)
+- Nhánh: `feat/gd3-wp19-chuan-hoa-dia-chi`
+- **Phạm vi hiện tại: chỉ lát S6** (job soát lại, job lô A4, 2 cấp → 3 cấp). Bảng phủ **đủ** mọi `BR-` của SRS chưa lập — thuộc hàng `W19-4`.
+
+## 1. Test của lát S6
+
+| BR / quyết định | TC | Test (tệp) | Tầng |
+|---|---|---|---|
+| BR-04, NFR-04, `D-478` | TC-09 | `AddressThreeLevelGuardTests.cs`, `AddressRenormalizeTests.cs` (`D478_*`) | Unit + Integration |
+| BR-06 | TC-41, TC-45 | `AddressRenormalizeTests.cs` | Integration |
+| BR-07 | TC-08 (A4), TC-38, TC-44, TC-47, TC-50, TC-51 | `AddressRenormalizeTests.cs` | Integration |
+| BR-10 | TC-46, TC-50 | `AddressRenormalizeTests.cs` | Integration |
+| BR-11 | TC-43 | `AddressRenormalizeTests.cs` | Integration |
+| BR-12 | TC-38 | `AddressRenormalizeTests.cs` | Integration |
+| BR-17 | TC-36 | `AddressRenormalizeTests.cs` | Integration |
+| NFR-07 | TC-21, TC-51 | `AddressRenormalizeTests.cs` | Integration (2 tenant) |
+| `D-452`, `D-453`, `D-457`, `D-476`, `D-477` | TC-38 | `AddressRenormalizeTests.cs` | Integration |
+
+## 2. Số đo (lát S6)
+
+| Bộ | Trước | Sau |
+|---|---|---|
+| `dotnet test test/eCommerce.Tests` | 2884 | 2895 |
+| `dotnet test test/eCommerce.IntegrationTests` | 304 | 336 (2 lượt) |
+
+## Negative control
+
+| Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
+|---|---|---|---|---|---|
+| 2026-12-11 | NC-1 | modules/Address/eCommerce.Address.Application/AddressRenormalizeJob.cs:381 | D-476: ghi lo dang soat thay lo sinh ung vien | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~D476_quet_lai_lo_cu | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-11 | NC-2 | modules/Address/eCommerce.Address.Application/AddressNormalizer.ThreeLevel.cs:50 | D-478: tra nguyen snapshot ban v1 nguon | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~D478_BR004_ket_qua_giu | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-11 | NC-4 | modules/Address/eCommerce.Address.Application/AddressRenormalizeJob.cs:101 | D-457: them cua so 30 ngay cho luoi quet | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~TC50_BR007 | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-11 | NC-5 | modules/Address/eCommerce.Address.Application/AddressRenormalizeJob.cs:226 | D-460: danh sach tenant thanh [null] | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~TC51_BR007 | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-11 | NC-11 | modules/Address/eCommerce.Address.Domain/Normalization/AddressNormalizationLedgerEntry.cs:270 | TC-43: dong quyet dinh khong chep MappingImportId | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~TC43_BR011_xac_nhan_C | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-11 | NC-14 | modules/Address/eCommerce.Address.Application/AddressUnitMappingsImportedHandler.cs:35 | D-457: handler ETO khong goi job | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~D457_BR007_handler | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-11 | NC-7 | modules/Address/eCommerce.Address.Application/AddressNormalizer.ThreeLevel.cs:67 | 0305: chi chan khi khong co bo nao | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~D478_BR004_hai_bo | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-11 | NC-3 | modules/Address/eCommerce.Address.Application/AddressRenormalizeJob.cs:429 | D-452: sap DESC thanh ASC | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~TC38_D452_thay_ca_hai | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-11 | NC-6 | modules/Address/eCommerce.Address.Application/AddressBatchNormalizeJob.cs:128 | TC-08: job A4 bo loc dia chi da co NeedsReview | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~TC08_BR007_job_lo_A4 | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-11 | NC-8 | modules/Address/eCommerce.Address.Application/AddressRenormalizeJob.cs:529 | D-477: review dang cho luon coi la ket qua khac | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~D477_review_mo_sau_lo | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-11 | NC-9 | modules/Address/eCommerce.Address.Application/AddressRenormalizeJob.cs:520 | D-477: bo nhanh khac lo | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~D477_lo_thay_nhom | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-11 | NC-10 | modules/Address/eCommerce.Address.Domain/Normalization/AddressNormalizationLedgerEntry.cs:346 | D-453: con tro tro dong lien truoc thay vi dong dau | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~TC38_D453 | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-11 | NC-12 | modules/Address/eCommerce.Address.Application/AddressRenormalizeJob.cs:420 | D-111: dao uu tien ve (2) truoc ve (1) | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~TC46_BR010 | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-11 | NC-13 | modules/Address/eCommerce.Address.Application/AddressRenormalizeJob.cs:143 | A8: bo qua co tat job soat lai | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~D457_co_tat | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-11 | NC-15 | modules/Address/eCommerce.Address.Application/AddressNormalizationWorker.cs:35 | D-457: worker khong goi luoi quet | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~TC50_BR007 | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-11 | NC-16 | modules/Address/eCommerce.Address.Application/AddressRenormalizeJob.cs:204 | D-111: nhom bi rut van keo ma ket qua vao ve (2) | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~TC45_BR006 | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-11 | NC-17 | modules/Address/eCommerce.Address.Application/AddressNormalizer.ThreeLevel.cs:25 | TC-09: them tham chieu cap huyen vao luong 2 sang 3 cap | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~AddressThreeLevelGuardTests | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
