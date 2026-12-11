@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-424, D-485",
   "ghiChu": "Chuỗi gd3-2 (D-424): WP-53 → WP-19 → WP-31 → WP-20 → WP-21; mỗi WP một nhánh cắt từ đỉnh tich-hop/gd3-2; dong-wp FF vào tich-hop/gd3-2; đỏ cứng + SHP-004 sang gd3-3.",
-  "capNhat": "2026-12-12T02:48:27+07:00",
+  "capNhat": "2026-12-12T04:09:17+07:00",
   "rows": [
     {
       "id": "W53-0",
@@ -299,15 +299,17 @@
       "dependsOn": [
         "W19-v"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N219"
+      ],
       "nhanh": "feat/gd3-wp19-chuan-hoa-dia-chi",
       "buoc": "F4–F5",
-      "evidence": null,
-      "ghiChu": "D-424",
-      "handover": null,
-      "batDau": null,
-      "xongLuc": null
+      "evidence": "kiem-tat-ca.ps1 exit 0 tai 0ed7aaf (worktree sach, 15 buoc): unit 2906/2906, integration 356/356, kiem-db truoc/sau 0; build 0 error 8 warning; G4 testplan 17/17 BR exit 0, F4-NC-1/2 do->xanh; G5 rev PASS P1=0 P2=4 P3=14 (check-agent-artifact review exit 0); 0 D-xx moi",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n219.md",
+      "batDau": "2026-12-12T02:49:26+07:00",
+      "xongLuc": "2026-12-12T04:09:16+07:00"
     },
     {
       "id": "W19-5",
