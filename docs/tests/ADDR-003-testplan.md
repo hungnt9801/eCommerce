@@ -84,6 +84,8 @@ Hàng `Pending` chỉ liệt kê nguồn `ChuaChuanHoa`/`NghiNgo` còn đọc đ
 | 2026-12-11 | D483-NC-1 | modules/Address/eCommerce.Address.Application/AddressDirectory.cs:197 | D-483: dao ve IsNullOrWhiteSpace trong ThieuSoNhaKhiChuanHoaTaiCho (unit) | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~D483\|FullyQualifiedName~D469" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-11 | D483-NC-2 | modules/Address/eCommerce.Address.Application/AddressDirectory.cs:197 | D-483: dao ve IsNullOrWhiteSpace trong ThieuSoNhaKhiChuanHoaTaiCho (integration D483 + D469) | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~D483\|FullyQualifiedName~D469" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-11 | D483-NC-3 | modules/Address/eCommerce.Address.Application/AddressDirectory.cs:197 | D-483: bo ve trang thai ChuaChuanHoa trong ham dung chung | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~D483" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-11 | FE-NC-1 | apps/admin-web/lib/address.ts:187 | FE W19-3: dao dieu kien bat buoc so nha (thieuSoNha) | pnpm -C apps/admin-web exec vitest run lib/address.test.ts | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-11 | FE-NC-2 | apps/admin-web/lib/address.ts:214 | FE W19-3: gui streetLine ca khi o khong hien (thanXacNhan) | pnpm -C apps/admin-web exec vitest run lib/address.test.ts | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 
 Ghi chú lát S7:
 
