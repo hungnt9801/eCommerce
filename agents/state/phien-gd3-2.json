@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-424",
   "ghiChu": "Chuỗi gd3-2 (D-424): WP-53 → WP-19 → WP-31 → WP-20 → WP-21; mỗi WP một nhánh cắt từ đỉnh tich-hop/gd3-2; dong-wp FF vào tich-hop/gd3-2; đỏ cứng + SHP-004 sang gd3-3.",
-  "capNhat": "2026-12-11T20:16:32+07:00",
+  "capNhat": "2026-12-11T21:32:40+07:00",
   "rows": [
     {
       "id": "W53-0",
@@ -317,15 +317,15 @@
       "noiDung": "**Người duyệt P13** (hồ sơ uỷ quyền): giá trị mẫu thận trọng — đổi trả 7 ngày; một tỉ lệ điểm chung; không hiện nợ điểm cho khách; điểm không hết hạn; cấu hình theo tenant; `reviewBefore = release` (`LOY-001-Q3/Q4/Q5`)",
       "vai": "người",
       "dependsOn": [],
-      "status": "chua",
+      "status": "xong",
       "phien": [],
       "nhanh": "feat/gd3-wp31-diem-thuong",
       "buoc": "P13 người",
-      "evidence": null,
-      "ghiChu": "D-424",
+      "evidence": "Nguoi duyet P13 gia tri mau than trong (doi tra 7 ngay, 1 ti le diem, khong hien no diem, diem khong het han, theo tenant), 12/12/2026",
+      "ghiChu": null,
       "handover": null,
       "batDau": null,
-      "xongLuc": null
+      "xongLuc": "2026-12-11T21:32:39+07:00"
     },
     {
       "id": "W31-0",
@@ -492,15 +492,15 @@
       "noiDung": "**Người** (R3-2): cấp tài khoản sandbox GHN + SĐT nhận OTP dưới dạng secret **ngoài repo**, hoặc ghi \"chưa có sandbox ⇒ code với `fake`/hợp đồng, phần gọi sandbox để sau\"; API production **cấm** (M5)",
       "vai": "người",
       "dependsOn": [],
-      "status": "chua",
+      "status": "xong",
       "phien": [],
       "nhanh": "feat/gd3-wp20-ghn",
       "buoc": "R3-2 người",
-      "evidence": null,
-      "ghiChu": "D-424",
+      "evidence": "Chua co sandbox GHN: code voi fake/hop dong, sandbox de sau; production cam",
+      "ghiChu": null,
       "handover": null,
       "batDau": null,
-      "xongLuc": null
+      "xongLuc": "2026-12-11T21:32:40+07:00"
     },
     {
       "id": "W20-1",
