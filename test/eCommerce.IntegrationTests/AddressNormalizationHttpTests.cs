@@ -484,6 +484,7 @@ public partial class AddressNormalizationTests
     [Fact]
     public async Task D482_review_queue_v1_chuyen_du_bo_loc_va_phan_trang()
     {
+        var (_, dau, _, _, _) = await ReviewNguonThoAsync();
         var (_, cu, _, _, _) = await ReviewNguonThoAsync();
         var (_, moi, _, _, _) = await ReviewNguonThoAsync();
 
@@ -494,6 +495,10 @@ public partial class AddressNormalizationTests
         Assert.Equal([moi, cu], Cot(haiDau.Items, "reviewLedgerId"));
         Assert.Equal([cu], Cot(trangHai.Items, "reviewLedgerId"));
         Assert.Equal((tatCa.Total, 2, 1), (trangHai.Total, trangHai.Page, trangHai.PageSize));
+
+        // Cỡ trang > 1: số dòng bỏ qua phải là (trang - 1) × cỡ trang, không phải (trang - 1).
+        var haiSau = await TrangV1Async("review-queue?page=2&pageSize=2");
+        Assert.Equal(dau, Cot(haiSau.Items, "reviewLedgerId")[0]);
 
         var macDinh = await TrangV1Async("review-queue?page=0&pageSize=201");
         Assert.Equal((1, 50), (macDinh.Page, macDinh.PageSize));
