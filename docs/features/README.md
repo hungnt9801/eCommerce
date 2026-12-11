@@ -62,6 +62,9 @@ thì chưa có tài liệu nào được duyệt. Việc còn lại **không ph�
 > "Tạm duyệt" chỉ cho **code trên nhánh WP** khi điều kiện "trước WP code" của dòng đó đã đạt; merge `main` vẫn cần
 > biên bản **người ký** `docs/bien-ban-duyet-gd3-<đợt>-<ngày>.md`.
 
+> 🆕 **11/12/2026:** `ADDR-003` chuyển sang **tạm duyệt có điều kiện** ([`D-454`](../nhanh/decisions.md); đợt A thành **5/9**) —
+> chỉ phần **thiết kế**, **trừ** PII `freeText` (chặn release). Vẫn **chưa** có chữ ký người.
+
 ---
 
 ## 3. Phân bố theo giai đoạn

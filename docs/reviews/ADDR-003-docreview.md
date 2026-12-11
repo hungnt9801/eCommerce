@@ -5,137 +5,136 @@
 | | |
 |---|---|
 | Tài liệu | `docs/features/address/addr-003-chuan-hoa-dia-chi-3-cap-2-cap.md` |
-| Ngày · vòng | 19/11/2026 · vòng kiểm nhanh sau vòng 3 (sau 2 lượt BA áp `D-105`…`D-107` rồi `D-111`; cùng tệp) |
+| Ngày · vòng | 11/12/2026 · lượt kiểm nhanh thứ hai trong phiên N212 (WP-19). BA đã sửa theo P2 #1 và P3 #2–#5 của lượt trước; vẫn cùng tệp |
 | Người kiểm | agent `docrev` (ngữ cảnh sạch) |
-| Đã đọc | dòng 1–1100 (toàn văn; đọc theo đoạn 1-150, 150-260, 260-430, 429-628, 628-827, 827-966, 966-1100) + `decisions.md` dòng 111-125 (`D-97`…`D-111`, nguyên văn) + `Address.cs:248-289` |
-| Máy | `check-feature-doc.ps1 -WP14` → exit 0 (KET QUA: DAT; 16/16 heading, 17/17 BR có test, mục đối chiếu ở dòng 1074, 12 dòng `Open`, 0 TODO) · `npm --prefix tools run check:mermaid` → 212 khối, 0 lỗi |
+| Đã đọc | **Lượt này:** các dòng đã đổi giữa hai lượt, gồm 92 (A3), 178-180 (§3.1 hàng 5/6/7), 241 (§4.2 bước 5), 354 (§5.2 `ReviewLedgerId`), 431 (§6.1), 887 (TC-38), 989 (§14.4), 1062 (§15.4), 1082 (câu dẫn mục đối chiếu). Cách đọc: `sed -n` đọc nguyên dòng, `grep -o` lấy đoạn trong dòng dài 180/887. **Lượt trước trong N212:** toàn văn dòng 1–1108, cùng `decisions.md` dòng 121, 125, 480, 481 |
+| Máy | `check-feature-doc.ps1 -WP14` → exit 0 (KET QUA: DAT; mục đối chiếu ở dòng 1080, 12 dòng `Open`, 0 TODO) · `npm --prefix tools run check:mermaid` → 215 khối, 0 lỗi |
 
-Kết quả lượt này: **0 P1, 2 P2, 37 P3**. Verdict `DOC-OK` (0 P1, 2 P2 < 3).
+Kết quả lượt này: **0 P1, 0 P2, 37 P3**. Verdict `DOC-OK`.
 
-- **#1 (P2, đã biết)** là P2 của vòng 3. `D-107` chốt sửa trước WP-15 nên lượt này **không** tính là lỗi mới. `D-111` đã làm rõ được một phần: ở vế (2), `From*` lấy từ `To*` gốc, `InputSnapshot` chép từ dòng gốc. Phần còn lại vẫn mở, và vì vế (2) mới mà rộng thêm (xem #1).
-- **#2 (P2, mới):** `TC-36` là cổng chặn release của `D-105`, nhưng cách viết hiện nay khiến nó không bao giờ đỏ được.
-- **Đã đóng 1 P3 vòng 3:** #12 (review `NoMapping` gặp nhóm mới), nhờ vế (3) + `TC-44`.
-- **Còn một phần:** #7 vòng 3 (`DaXacMinh`), nay có Q23 nhưng mới phủ một phần.
-
-Các mâu thuẫn ORCH nhờ soát, kết quả từng mục:
-
-| Mục ORCH nhờ soát | Kết quả |
-|---|---|
-| Bảng `InputTexts` xoá được vs BR-08 | **không** mâu thuẫn. BR-08 chỉ áp cho ledger (363, 366); grep `freeText` chỉ còn ở dòng lịch sử (trừ #13 mới) |
-| `Withdrawn` vs CHECK `MappingKind` | **không** mâu thuẫn. `Withdrawn = 3` chỉ có trong file, CHECK `in (0,1,2)` (329, 404), có `TC-42` |
-| `D-111` vs `D-100` (6) / `D-97` (e) | thân giữ vế (1) đúng chữ `D-100` (6). Vế (2) thực hiện `D-97` (e). Có 3 chỗ hở mới: #5, #6, #7 |
-| BR có TC | 17/17 BR có TC (máy) |
-| Số đếm | khớp: 47 TC = TC-01…TC-47, 17 BR, 4 `DbSet` (971, 974, 775) |
-| SQL / index | không có khối `sql`; mô tả index/CHECK hợp lệ cú pháp PG 15+, **chưa chạy**. Có 2 chỗ hở: #8, #9 |
+- **Đóng P2 #1 (dòng quyết định review)**, cụ thể:
+  - Hàng 5 (178) và §5.2 `ReviewLedgerId` (354) nay ghi: dòng quyết định chép `InputSnapshot`, `FromSchemaVersion`/`From*Code`, `SourceLedgerId`/`HasFreeText` từ dòng `NeedsReview` mà nó kết thúc, với `InputHash = NULL`. Hàng 6 (179) ghi "nội dung chép như hàng 5".
+  - A3 (92) và §4.2 bước 5 (241) chỉ dùng đường "`Address` nguồn" khi `SchemaVersion = 1`.
+  - TC-38 (887) có thêm "vế sau xác nhận": `ToThreeLevelAsync(C)` phải trả `Legacy*` của X. Vế này đỏ nếu trả mã V2 (do đọc `From*` hoặc dùng B mà không kiểm `SchemaVersion`), và cũng đỏ nếu ra `0305`.
+- **Đóng P3 #2–#5:**
+  - #2: §6.1 (431) ghi "KHÔNG đọc `From*Code`".
+  - #3: vế (3) của hàng 7 ghi "**cũng** `ReasonCode = MappingSuperseded`" và viện dẫn CHECK.
+  - #4: §14.4 (989) có Q24 → `D-452`, Q25 → `D-453`.
+  - #5: câu dẫn (1082) có "`D-452`, `D-453` (11/12/2026) đọc nguyên văn".
+- **Một P3 mới (#1):** hàng 5 nay liệt kê các cột chép sang dòng quyết định, nhưng không có `MappingImportId`.
 
 ## Đã kiểm
 
 | Nhóm | Cách kiểm | Kết quả |
 |---|---|---|
-| D1 tự mâu thuẫn | **Chỉ kiểm các mục đã đổi** và mâu thuẫn chéo do chúng sinh ra. Grep `-o` cả tệp: `freeText\|FreeText\|InputTexts\|InputHash` (42 chỗ) — `freeText` chỉ còn ở §11 782 (hướng đã chọn), Q15 1014 (lịch sử) và mục đối chiếu 1089/1092. Grep `Withdrawn\|MappingKind in` (13 chỗ) — 280, 329, 404, 515, 599, 774, 805, 888 khớp nhau. Grep `chỉ quét\|Cũng quét\|chỉ địa chỉ có ledger` — chỉ còn trong câu hỏi Q22 (1022) và cột "cũ nói" (1095). Đã so: BR-17 (94) ↔ §5.2 345-377 ↔ §4.2 bước 4 (240) ↔ §10.1 (742) ↔ §12 (807) ↔ TC-36 (882). Hàng 5 guard `D-106` Q19 (178) ↔ §6.2 `ConfirmAsync` (512) ↔ §6.3 `03xx` (603) ↔ TC-43. Hàng 7 vế (1)–(3) (180) ↔ §7.2 (632) ↔ §11 (780) ↔ index (395-396) ↔ TC-41, TC-44…TC-47 ↔ Q23 | 5 phát hiện mới (#3, #4, #5, #6, #12) |
-| D2 chéo tài liệu / code / D-xx | Đọc nguyên văn `D-105`, `D-106`, `D-107`, `D-111`, rồi đi theo danh sách "BA sửa cùng PR" của từng dòng. `D-111` đủ cả: hàng 7, §11, §5.2 index, §7.2, TC-41 bỏ 🔶, TC-44…TC-47 khớp ⑥(2)…(5), Q22 đóng, Q23 = nợ N1, mục đối chiếu 1095. `D-106`: Q12/Q17/Q18/Q19 đóng (1016-1019), `MappingKind.Withdrawn` cuối dải, `03xx` của Q19. `D-105`: bảng riêng, `InputHash`, Q21. Code: `Address.cs:27` = 256 ✅, `:30` = 512 ✅, `:255-260` là guard `SoNhaDuong` (256), guard 512 ở `:282-286`. `ChannelAppService.cs:28` = `[Authorize]` (grep) | 2 phát hiện mới (#10, #13) |
-| D3 cơ chế thực thi | BR-17 "mất bản ghi không làm hỏng" ⇒ `TC-36`. Chỗ này **không đỏ được** (#2). `Withdrawn` không lưu ⇒ CHECK + `TC-42` ✅. "1 dòng mỗi (lô, địa chỉ)" ⇒ khoá §7.2 + `TC-46` ✅. Ưu tiên (1) > (2) ⇒ `TC-46` "đổi thứ tự quét" ✅. Unique `(TenantId, LedgerId)` có `NULLS NOT DISTINCT` nhưng `TC-17` không phủ (#8) | 2 phát hiện mới (#2, #8) |
-| D4 SQL chạy được | Rào code: `mermaid` (101, 158, 198), `csharp` (424, 897), `json` (531, 545, 570). **Không có khối `sql`/`powershell`/`bash`** (grep `` ^``` ``). Index partial `WHERE "Outcome" = 0/1`, unique `NULLS NOT DISTINCT (TenantId, LedgerId)`, CHECK `MappingKind in (0,1,2)`, CHECK `RawText/StreetLine` mới chỉ là mô tả, **chưa chạy**: máy không có `psql`, `docker`, `postgres` | 0 phát hiện (không có khối sql) |
-| D5 test/probe/tệp có thật | `Address.cs:27,30` khớp. `Address.cs:256-260` dẫn sai cho `RawText` (#10). `ChannelAppService.cs:28`: §1 (89) đúng, §6.2 (505) vẫn ghi `:27` (#26, còn). TC-39…TC-47 có trong §14.1; DoD "47 test case" khớp | 1 phát hiện mới (#10) |
-| D6 nhãn tin cậy | Q22 "✅ Closed — Đã chốt `D-111` (TẠM CHỐT)", khớp dòng 125. DoR (986) ghi trạng thái chốt đúng từng `D-xx`. Q21 và Q23 `⬜ Open`. Không có ✅ mới nào thiếu số đo | 0 phát hiện mới |
-| D7 14 quy tắc + đối chiếu Nhanh | #3 "guard sai thì làm gì": hàng 5 có `03xx` + `TC-43`. #5 index idempotency: `InputTexts` có unique, nhưng `TC-17` không đếm (#8). #9 đếm ≠ dòng hiển thị: review cũ bị thay vẫn tính là `Pending` (#4). Mermaid: 0 lỗi. Mục đối chiếu có hàng `D-105`, `D-106`, `D-107`, `D-111`; hàng `D-101` lỗi thời (#13) | 2 phát hiện mới (#4, #13) |
+| D1 tự mâu thuẫn | **Chỉ kiểm các dòng đã đổi** (13 hunk `git diff`; số dòng không đổi so với lượt trước) và mâu thuẫn chéo do chúng sinh ra. (a) Grep `dòng quyết định` (9 chỗ: 92, 178, 346, 354, 355, 404, 887×2, 1062). Hàng 5 ↔ §5.2 :346 (`InputHash` `NULL`) ↔ :354 ↔ :355 (`D-453`) ↔ CHECK :404 ↔ TC-38: khớp nhau. (b) A3 (92) ↔ §4.2 (241) ↔ §6.1 (431): cả ba ghi "`SchemaVersion = 1`" và "không đọc `From*Code`". (c) Vế (3) có `ReasonCode = 5` ⇒ khớp CHECK :404 (đã chạy thật ở lượt trước: `(sid,NULL,5)` hợp lệ). (d) Dòng quyết định có `From*` = mã V2 (vế (2)) và có thể làm dòng gốc vế (1) ở lô sau. Khi đó bước tra dùng `From*` = B, đúng nhóm. Nhưng `MappingImportId` của dòng quyết định không có trong danh sách chép (#1) | 1 phát hiện mới (#1) |
+| D2 chéo tài liệu / code / D-xx | `D-453` (1) chỉ quy định `SourceLedgerId`/`HasFreeText` cho dòng quyết định. Tài liệu chép thêm `InputSnapshot`/`From*`; phần này **mở rộng**, không trái `D-453`, `D-96` (3)/(6), `D-107` ② (ledger giữ mã/snapshot cũ; không thêm cột, enum hay mã lỗi). Điều kiện `SchemaVersion = 1` khớp chữ "v1" của `D-96` (6). graph: codegraph_explore "AddressDirectory TaoHoacLayAsync ContentHash CoDungDuoc AddrNormalizationLedger SourceLedgerId" (lượt trước, cùng phiên N212) ⇒ `AddressDirectory.cs:79-98` gộp theo `ContentHash` có `SchemaVersion`, nên B (v2) và X (v1) là hai bản ghi khác nhau. `AddrNormalizationLedger` chưa có trong mã ⇒ nhãn ⬜ đúng. Các dòng đã đổi không trích thêm `file:dòng` mới | 0 phát hiện mới |
+| D3 cơ chế thực thi | "Dòng quyết định chép nội dung" ⇒ TC-38 "vế sau xác nhận" kiểm `InputSnapshot`/`FromWardCode`/`SourceLedgerId`/`HasFreeText` + `InputHash = NULL` ✅. "Chỉ dùng `Address` nguồn khi `SchemaVersion = 1`" ⇒ TC-38 đỏ khi dùng B ✅. "Vế (3) `ReasonCode = 5`" ⇒ CHECK `23514` (to tiếng) ✅. `MappingImportId` của dòng quyết định không có gì ép (#1) | 1 phát hiện mới (#1, cùng mục với D1) |
+| D4 SQL chạy được | Không có khối `sql`/`powershell`/`bash` mới; các dòng đã đổi không thêm CHECK/index. Không cần chạy lại: CHECK `SourceLedgerId`, unique `(TenantId, LedgerId)` `NULLS NOT DISTINCT`, CHECK `Outcome`/`MappingKind`/chuỗi đã chạy ở lượt trước (3 lượt `psql` trong `BEGIN…ROLLBACK`, PG 17.12) | 0 phát hiện |
+| D5 test/probe/tệp có thật | Các dòng đã đổi không nhắc thêm test/probe/tệp nào. TC-38 vẫn là một TC (DoD "47 test case" giữ nguyên) | 0 phát hiện |
+| D6 nhãn tin cậy | §14.4 (989): "Q22 → `D-111`, Q24 → `D-452`, Q25 → `D-453` (TẠM CHỐT)" khớp cột trạng thái `decisions.md:480-481` | 0 phát hiện |
+| D7 14 quy tắc + đối chiếu Nhanh | #1 BR kiểm chứng được: vế TC-38 mới đỏ được (đối chứng nêu rõ hai cách sai) ✅. Câu dẫn mục đối chiếu (1082) đã đủ `D-452`/`D-453`. §15.4 (1062) ghi đủ các sửa sau docreview. Header (11) vẫn ghi `v0.1 — 13/10/2026` và đối chiếu 18/11 (#37, còn). Mermaid: 0 lỗi | 0 phát hiện mới |
 
 ## Phát hiện
 
 | # | Mức | Vị trí | Vấn đề | Đề nghị |
 |---|---|---|---|---|
-| 1 | P2 | §3.1 hàng 7 (180), §11 (780) ↔ ledger `InputSnapshot` NOT NULL (345), A3 / §4.2 bước 5 (92, 241), TC-38 (884) | *(vòng 3 #1, còn. `D-107`: sửa trước WP-15, **không** tính là lỗi mới.)* `D-111` mới chốt đầu vào cho vế (2): `From*` = `To*` gốc, `InputSnapshot` chép từ gốc. Vế (1)/(3) vẫn chưa nói `InputSnapshot`/`From*` của dòng mới lấy từ đâu. Vế (2) lại sinh hai vấn đề mới. **Thứ nhất**, cùng một dòng mà `From*` là mã V2 (B) còn `InputSnapshot` là `Legacy*` V1 gốc, trong khi A3/§4.2 bước 5 cho `ToThreeLevelAsync` đọc "`From*Code` + `InputSnapshot`" mà không nói cột nào thắng. **Thứ hai**, `TaoHoacLayAsync` có thể gom nhiều nguồn v1 vào cùng một `Address` v2, nên "dòng gốc" của vế (2) có thể có nhiều dòng với `InputSnapshot` khác nhau. TC-38 vẫn chưa có vế kiểm nội dung | Ghi ở hàng 7, cho cả ba vế: dòng mới chép `InputSnapshot` (+ `InputHash`) từ dòng `Normalized` đã sinh kết quả hiện tại. Nếu có nhiều dòng như vậy, ghi luật chọn (vd dòng mới nhất). Ghi ở A3: `ToThreeLevelAsync` **chỉ** đọc `InputSnapshot`, **không** đọc `From*` của dòng soát lại. Thêm vế vào TC-38 |
-| 2 | P2 | §14.1 TC-36 (882) ↔ BR-17 (94), §5.2 (377), §11 (782) "chặn release tới khi code + test (`TC-36`)" | `TC-36` xoá bản ghi `AddrNormalizationInputTexts` "SQL trong `BEGIN…ROLLBACK`" rồi mới gọi `ConfirmAsync`/`ToThreeLevelAsync`/`GetReviewQueueAsync`. App service chạy trên kết nối/UoW riêng. Với READ COMMITTED + MVCC, kết nối đó **vẫn đọc thấy** bản ghi vì lệnh xoá chưa commit. Đường tới lỗi: BE lỡ để `ConfirmAsync` hoặc §10.1 phụ thuộc bản ghi chuỗi, QA làm đúng như TC-36, test vẫn xanh, cổng release của `D-105` qua. Đến khi Q21 có đường xoá thật thì các luồng này NÉM/500. Khác với TC-38/TC-42: ở đó `INSERT` vi phạm CHECK và lỗi được đọc trong **cùng** phiên nên vẫn đúng | Đổi thành: xoá **có commit** trên DB test riêng của test (hoặc fixture không bao giờ ghi bản ghi chuỗi), rồi mới gọi 3 luồng. Thêm đối chứng: trước khi xoá, chuỗi đánh dấu có hiện ở §10.1 |
-| 3 | P3 | §10.1 cột trái (742) ↔ §3.1 hàng 7 (180), §5.2 `LedgerId` (372) | Chuỗi phố được tra "theo `LedgerId`" của dòng `NeedsReview`. Dòng soát lại do hàng 7 ghi có `LedgerId` mới và **không bao giờ** có bản ghi chuỗi (job không ghi). Vì vậy mọi review `MappingSuperseded` sẽ hiện *"chuỗi tự do đã bị xoá"*, mà thực ra chưa ai xoá | Tra chuỗi theo dòng ledger gốc (cùng nguồn với `InputSnapshot` ở #1). Tách hai nhãn "không có chuỗi" / "đã bị xoá" |
-| 4 | P3 | §3.1 hàng 7 vế (3) (180) ↔ hàng 6 (179), `D-96` (5), §6.2 `GetReviewQueueAsync` (510) | Vế (3) ghi dòng `NeedsReview` mới cho review đang `Pending`, nhưng dòng cũ không có dòng kết thúc. Theo `D-96` (5), dòng cũ **vẫn `Pending`**. Hệ quả: một địa chỉ có hai review `Pending`. `RejectAsync` trên `ReviewLedgerId` cũ qua guard hàng 6. "`TotalCount` = số review `Pending`" bị tính đôi nếu đếm theo dòng (§6.2 chỉ nói lấy "dòng mới nhất" khi liệt kê) | Định nghĩa: review `Pending` = dòng `NeedsReview` **mới nhất** của địa chỉ, chưa có dòng kết thúc. Gọi hàng 5/6 trên dòng không còn là mới nhất ⇒ NÉM (`03xx`/`0103`). Thêm vế này vào TC-43/TC-44 |
-| 5 | P3 | §3.1 hàng 7 vế (1) (180) ↔ vế (2) "`ResultAddressId ?? SourceEntityId`", khoá `Address:ReNormalize:{L}:{addressId}` (632), TC-46 (892) | Vế (2) ghi rõ địa chỉ là `ResultAddressId ?? SourceEntityId`, còn vế (1) chỉ nói "địa chỉ `DaChuanHoa` có ledger `MappingImportId`…". Với nguồn v1 X tự động ra `Address` v2 Y, nếu đọc vế (1) theo `SourceEntityId` thì X (v1) bị đánh dấu, còn Y (đang dùng) giữ `DaChuanHoa` với mã cũ. Hai vế cũng ra hai `addressId` khác nhau, nên luật "ưu tiên (1) > (2)" và kỳ vọng "1 dòng" của TC-46 không áp được | Ghi ở vế (1): địa chỉ = `ResultAddressId ?? SourceEntityId` của dòng ledger đó, giống vế (2) |
-| 6 | P3 | TC-47 (893); §3.1 hàng 7 vế (2) cấp tỉnh (180) ↔ `AddressCandidateDto` (471-474: `WardCode`/`WardName` không nullable), `ConfirmAsync(ChosenWardCode)` (512) | Nhóm cấp tỉnh B→C ra `Candidates = [C]`, tức chỉ có mã tỉnh. Ứng viên bắt buộc có xã, và `ConfirmAsync` nhận mã xã, nên CSKH chỉ còn **Từ chối** được. Tài liệu không nói ứng viên của nhóm cấp tỉnh lấy xã từ đâu (giữ `XaCode` hiện tại nếu xã thuộc C trong danh mục?) | Ghi luật ghép xã cho ứng viên cấp tỉnh. Sửa Expected của TC-47 thành ứng viên `(C, xã)` |
-| 7 | P3 | §5.2 index vế (3) (396) ↔ hàng 7 vế (3) "mã `From*` ở cấp `G.FromLevel`" (180), `FromLevel` `3→2` (327) | Index chỉ có `FromProvinceCode`/`FromWardCode`. Nhóm V1→V2 cấp huyện (`FromLevel = 3`) khớp theo `FromDistrictCode` thì không có index ⇒ job quét toàn bảng (chỉ chậm, không sai) | Thêm `FromDistrictCode` vào danh sách, hoặc ghi rõ cấp 3 không cần index |
-| 8 | P3 | §14.1 TC-17 (863), fixture (958-964) ↔ §5.2 unique `AddrNormalizationInputTexts` (402), §11 (774, 783) | Unique `NULLS NOT DISTINCT (TenantId, LedgerId)` mới không có trong danh sách của TC-17, nên migration EF tự sinh làm mất thuộc tính (rủi ro ở 783) mà không gì đỏ. TC-36 kiểm `23505` nhưng không nói chạy với `TenantId = NULL` | Thêm index này vào TC-17 (đếm theo tên + `NULLS NOT DISTINCT`), hoặc thêm ca `TenantId = NULL` vào TC-36 |
-| 9 | P3 | §5.2 CHECK `"RawText" IS NOT NULL OR "StreetLine" IS NOT NULL` (375, 403) ↔ `AddressInput.StreetLine` là `string` không nullable (457), `Address.cs:255` | CHECK cho qua chuỗi rỗng. Vì `StreetLine` luôn khác `NULL` nên CHECK luôn đúng, trái mục đích "không ghi dòng rỗng". `Address` thì chuẩn hoá chuỗi trắng thành `null` (`:255`) | Ghi rõ: chuỗi trắng được chuẩn hoá thành `NULL` trước khi ghi; cả hai `NULL` ⇒ không ghi bản ghi. CHECK dùng `btrim(…) <> ''` |
-| 10 | P3 | §5.2 `RawText` (373) | "vượt ⇒ NÉM như `Address` (`Address.cs:256-260`)": `:256-260` là guard `SoNhaDuong` (256). Guard độ dài 512 (`DiaChiDayDu`) ở `:282-286` (đã đọc) | Đổi thành `Address.cs:282-286` (dòng `StreetLine` dùng `:256-260`) |
-| 11 | P3 | §5.2 `InputHash` (346) ↔ §8.2 `inputHash` (697), Q21 (1021) | `InputHash` là SHA-256 **không muối** của đầu vào, có cả chuỗi tự do, và được giữ vĩnh viễn ở sổ cái. Sau khi xoá bảng chuỗi, ai có sẵn một chuỗi nghi ngờ vẫn kiểm được là khớp hay không. Không kết luận tuân thủ | Ghi điểm này vào Q21 (`nguoi`) để người quyết cùng cơ chế xoá |
-| 12 | P3 | §3.1 hàng 7 (180) ↔ Q23 (1023) | Q23 ghi "Ảnh hưởng: §3.1 hàng 7 (giới hạn của vế (2))", nhưng hàng 7 không trỏ Q23. Người đọc hàng 7 không biết vế (2) bỏ sót địa chỉ không có ledger và địa chỉ `DaXacMinh` | Thêm "giới hạn: Q23" vào hàng 7 |
-| 13 | P3 | Mục đối chiếu hàng `D-101` (1089) | Cột "Đã sửa thành" vẫn ghi "`freeText` duy nhất chứa PII", trái với thân hiện tại (`AddressInputSnapshot` không còn `freeText` — 466-469, `D-105`) | Thêm "(thay bởi `D-105`, hàng 1092)" |
-| 14 | P3 | §6.3 (588, 603) ↔ §5.2 `IsActive` (332) | §6.3 có hàng `03xx` cho Q19, nhưng mã NÉM của `NgungHieuLuc` (`D-100` (1), cũng "`03xx` cuối dải") không có hàng. Hai mã cùng "số kế tiếp khi code" | Thêm hàng cho mã `NgungHieuLuc`, hoặc ấn định số cho cả hai |
-| 15 | P3 | §3.1 hàng 7 cột Guard (180) ↔ cột Hành động (180) | *(vòng 3 #2, còn)* "resolver thấy **1** dòng ⇒ **tự động** tới C" trái với "kể cả khi tra mới ra đúng 1 đích: vẫn `NeedsReview`" | "lượt chuẩn hoá **mới** của mã A ⇒ tự động; địa chỉ đã `DaChuanHoa` ⇒ review (`D-103`)" |
-| 16 | P3 | §8 bảng đăng ký idempotency key (693-701) | *(vòng 3 #3, còn)* Thiếu khoá `…:{inputHash}:Invalid` (177) | Thêm hàng |
-| 17 | P3 | §6.2 `GetReviewQueueAsync` (510) ↔ §10.1 bộ lọc (741) | *(vòng 3 #4, còn)* Tập gốc `Address.TrangThai ∈ {ChuaChuanHoa, NghiNgo}` làm lọc `Confirmed` thiếu dòng | Tập gốc = dòng ledger `NeedsReview` mới nhất |
-| 18 | P3 | §10.2 nhãn trạng thái (755) | *(vòng 3 #5, còn)* "*đang chờ xác nhận*" vẫn hiện sau khi review đã kết thúc | Nhãn theo review `Pending` |
-| 19 | P3 | §3.1 hàng 4 (177) | *(vòng 3 #6, còn)* "suy lại từ input bằng kiểm định dạng thuần" không suy ra được `0001` | "NÉM lại mã của lượt kiểm hiện tại"; thêm vế `0001` vào TC-37 |
-| 20 | P3 | §3.1 hàng 7 vế (1) (180) ↔ Q23 (1023) | *(vòng 3 #7, còn một phần)* Q23 đã nói `DaXacMinh` ở vế (2). Vế (1) (địa chỉ `DaXacMinh` có ledger trỏ dòng bị thay) vẫn chưa nói có soát lại hay không | Mở rộng Q23 sang vế (1), hoặc ghi lý do bỏ |
-| 21 | P3 | §0 Phạm vi (40) | *(vòng 3 #8, còn)* "✅ Value object `Address` … snapshot 3 cấp cũ" | "entity `Address` (`ADDR-004`) + ledger giữ đầu vào 3 cấp" |
-| 22 | P3 | §15.2 F5 (1034); §15.3 giả định 2 (1044) | *(vòng 3 #9, còn)* `DatasetVersionId` **NOT NULL** | Đổi sang `SchemaVersion` |
-| 23 | P3 | §13 NFR-08 (835); §11 (775) | *(vòng 3 #10, còn)* "assembly `AddressHub`", `IRepository<AddrWard, Guid>` | `eCommerce.Address.*`; `IRepository<AddrNormalizationLedger, Guid>` |
-| 24 | P3 | §14.2 fixture TC-03 (940) | *(vòng 3 #11, còn)* `Assert.NotEqual("79", …)` ngược với chú thích | `Assert.Equal` |
-| 25 | P3 | §14.2 fixture TC-09 (923-926) | *(vòng 3 #13, còn)* `.Value with { LegacyDistrictCode… }` không có trên `DiaChiSnapshotDto` | Viết lại theo `D-96` (6) |
-| 26 | P3 | §6.2 `[Authorize]` (505) | *(vòng 3 #21, còn)* `ChannelAppService.cs:27`; thật ở `:28` (grep lượt này) | Sửa số dòng |
-| 27 | P3 | §15.2 F4 (1033) | *(vòng 3 #14, còn)* `src/eCommerce.Domain/Entities/Orders/Order.cs:10-52` không tồn tại | Đổi sang `modules/Sales/eCommerce.Sales.Domain/Order.cs:11` |
-| 28 | P3 | §14.3 DoD (971) | *(vòng 3 #15, còn)* "phủ hết … **10 NFR**" nhưng NFR-01/06/09 không có TC | Thêm TC hoặc ghi 🔶 benchmark chưa đo |
-| 29 | P3 | §5.2 CHECK (398); §8.1 #4 (660) | *(vòng 3 #16, còn)* `LegalBasis <> ''` cho qua chuỗi chỉ có khoảng trắng | `btrim("LegalBasis") <> ''` |
-| 30 | P3 | §8.2 #5 (676) | *(vòng 3 #17, còn)* "ghim id lô ánh xạ một lần ở đầu UoW" — sau `D-100` không còn "một lô hiện hành" | Đọc nhóm `IsActive` trong một truy vấn |
-| 31 | P3 | Mục đối chiếu hàng `D-96` (1084) | *(vòng 3 #18, còn)* "TC-09 sửa theo" nhưng fixture chưa sửa (#25) | Sửa fixture hoặc ghi "chỉ §14.1" |
-| 32 | P3 | §15.2 F7 (1036) | *(vòng 3 #19, còn)* bằng chứng còn `eCommerceHttpApiHostModule.cs:127`, `eCommerceConsts.cs:104` | Cập nhật `:222,237`; đo lại `LockKeys.InventorySku` |
-| 33 | P3 | §14.2 fixture TC-17 (958-964) | *(vòng 3 #20, còn)* "`AddrUnitMappingImports` đếm riêng" nhưng không có câu đếm; không kiểm `WHERE`; tên test `ledger_va_review` | Thêm câu đếm; đổi tên test (xem thêm #8) |
-| 34 | P3 | §13 NFR-06 (833); §1 NFR-06 (95), Post-Condition (90) | *(vòng 3 #22, còn)* "100 % / đúng một bản ghi" trái với `Strict` (0 dòng) và hàng 3 (nguồn `NghiNgo` không ghi) | Nêu hai ngoại lệ |
-| 35 | P3 | §3.1 sơ đồ (158-166) + bảng (174-182) | *(vòng 3 #23, còn)* Thiếu hàng cho nguồn đã có mã v1 có ánh xạ duy nhất ⇒ `TaoHoacLayAsync` v2; nhãn cạnh `DaChuanHoa → NghiNgo` chỉ nói ca hàng 7 | Thêm hàng + nhãn |
-| 36 | P3 | §6.2 `GetReviewQueueAsync` (510) | *(vòng 3 #24, còn)* Input `PagedAndSortedResultRequestDto` mà lọc `ReasonCode`/ngày/`Status` | DTO riêng |
-| 37 | P3 | §3.1 hàng 2/5 (175, 178); §12 (808) ↔ §7.1 (617) | *(vòng 3 #25, còn)* Hai ETO (`AddressChangedEto` + `AddressNormalizedEto`) cho một thay đổi | Ghi quan hệ hai ETO |
-| 38 | P3 | §6.3 thông điệp `0001` (593) | *(vòng 3 #26, còn một phần)* thông điệp vẫn dùng `{dataset}` | `{dataset}` ⇒ `{schemaVersion}` |
-| 39 | P3 | §15.4 (1054-1056); header (11) | *(vòng 3 #27, còn một phần)* Lịch sử nay có 2 dòng 19/11 nhưng thiếu dòng cho các sửa 18/11 (`D-92`…`D-103`); header vẫn ghi `v0.1` | Thêm dòng 18/11 |
+| 1 | P3 | §3.1 hàng 5 cột Hành động (178), §5.2 `ReviewLedgerId` (354) ↔ §5.2 `MappingImportId` (350), hàng 7 vế (1) (180) | Danh sách cột của dòng quyết định (`InputSnapshot`, `From*`, `SourceLedgerId`/`HasFreeText`) không có `MappingImportId`. Vế (1) của hàng 7 tìm địa chỉ qua `MappingImportId` của dòng ledger, còn vế (2) chỉ khớp theo mã kết quả = `FromCode` của nhóm. Hệ quả có thể xảy ra: địa chỉ C được xác nhận từ ứng viên của nhóm B→C; lô sau thay B→C bằng B→D; nếu dòng quyết định để `MappingImportId` rỗng thì C không vào vế (1) (và vế (2) cũng không khớp, vì C ≠ B). Nghĩa chung ở :350 ("id lô đã dùng để suy ra kết quả") đã ngầm trả lời câu này, nên hạ xuống P3 | Ghi ở hàng 5: `MappingImportId` của dòng quyết định = `ImportId` của dòng ánh xạ đã sinh ứng viên được chọn (`NULL` với `NameOnlyInput`). Thêm vế "lô sau thay nhóm của ứng viên đã xác nhận ⇒ job mở review" vào TC-43 hoặc TC-38 |
+| 2 | P3 | §3.1 hàng 7 vế (3) (180) ↔ hàng 6 (179), `D-96` (5), §6.2 `GetReviewQueueAsync` (513) | *(lượt trước #6, còn)* Dòng `NeedsReview` cũ không có dòng kết thúc, nên một địa chỉ có hai review `Pending`. `RejectAsync` trên `ReviewLedgerId` cũ vẫn qua guard hàng 6. `TotalCount` có thể bị đếm đôi | Review `Pending` = dòng `NeedsReview` **mới nhất** chưa có dòng kết thúc; quyết trên dòng cũ ⇒ NÉM. Thêm vế này vào TC-43/TC-44 |
+| 3 | P3 | §3.1 hàng 7 vế (1) (180) ↔ vế (2) "`ResultAddressId ?? SourceEntityId`", câu "Giới hạn" (180), TC-38 (i) (887) | *(lượt trước #7, còn một phần)* Địa chỉ của vế (1) mới chỉ được **ngầm** hiểu là `Address` v2 gộp. Định nghĩa vế (1) vẫn ghi "địa chỉ `DaChuanHoa` có ledger `MappingImportId`…" (grep lượt này) | Ghi ở vế (1): địa chỉ = `ResultAddressId ?? SourceEntityId` |
+| 4 | P3 | TC-47 (896); hàng 7 vế (2) cấp tỉnh (180) ↔ `AddressCandidateDto` (474-477), `ConfirmAsync(ChosenWardCode)` (515) | *(lượt trước #8, còn)* `Candidates = [C]` của nhóm cấp tỉnh không có xã | Ghi luật ghép xã; sửa Expected của TC-47 |
+| 5 | P3 | §5.2 index vế (3) (398) | *(lượt trước #9, còn)* Không có `FromDistrictCode` | Thêm cột, hoặc ghi rõ cấp 3 không cần index |
+| 6 | P3 | TC-17 (866), fixture (959-968) ↔ unique `AddrNormalizationInputTexts` (405) | *(lượt trước #10, còn)* Unique `(TenantId, LedgerId)` không nằm trong danh sách đếm của TC-17 | Thêm vào TC-17 hoặc thêm ca `TenantId = NULL` vào TC-36 |
+| 7 | P3 | §5.2 CHECK chuỗi (377, 406) ↔ `StreetLine` không nullable (460), `HasFreeText` (356) | *(lượt trước #11, còn; đã đo)* CHECK nhận `('', '')`, nên `HasFreeText` có thể luôn `true` | Chuỗi trắng ⇒ `NULL`; CHECK `btrim(…) <> ''` |
+| 8 | P3 | §5.2 `RawText` (375) | *(lượt trước #12, còn)* `Address.cs:256-260` dẫn sai; guard 512 ở `:282-286` | Sửa số dòng |
+| 9 | P3 | §5.2 `InputHash` (346) ↔ Q21 (1024) | *(lượt trước #13, còn)* SHA-256 không muối, giữ vĩnh viễn | Ghi vào Q21 |
+| 10 | P3 | §3.1 hàng 7 (180) ↔ Q23 (1026) | *(lượt trước #14, còn)* Hàng 7 không trỏ Q23 (grep dòng 180 lượt này: chỉ có Q22, Q24) | Thêm "giới hạn: Q23" |
+| 11 | P3 | Mục đối chiếu hàng `D-101` (1095) | *(lượt trước #15, còn)* "`freeText` duy nhất chứa PII" | Thêm "(thay bởi `D-105`)" |
+| 12 | P3 | §6.3 (591, 606) ↔ §5.2 `IsActive` (332) | *(lượt trước #16, còn)* Thiếu hàng mã NÉM của `NgungHieuLuc` | Thêm hàng hoặc ấn định số |
+| 13 | P3 | §3.1 hàng 7 cột Guard (180) | *(lượt trước #17, còn)* "resolver thấy **1** dòng ⇒ **tự động** tới C" vẫn còn (grep lượt này: 1 chỗ) | "lượt chuẩn hoá **mới** của mã A ⇒ tự động; địa chỉ đã `DaChuanHoa` ⇒ review" |
+| 14 | P3 | §8 bảng idempotency key (696-704) | *(lượt trước #18, còn)* Thiếu khoá `…:{inputHash}:Invalid` | Thêm hàng |
+| 15 | P3 | §6.2 `GetReviewQueueAsync` (513) ↔ §10.1 bộ lọc (744) | *(lượt trước #19, còn)* Tập gốc `TrangThai` làm lọc `Confirmed` thiếu dòng | Tập gốc = dòng `NeedsReview` mới nhất |
+| 16 | P3 | §10.2 nhãn trạng thái (758) | *(lượt trước #20, còn)* "đang chờ xác nhận" sau khi review đã kết thúc | Nhãn theo review `Pending` |
+| 17 | P3 | §3.1 hàng 4 (177) | *(lượt trước #21, còn)* Không suy ra được `0001` | "NÉM lại mã của lượt kiểm hiện tại"; vế TC-37 |
+| 18 | P3 | §3.1 hàng 7 vế (1) (180) ↔ Q23 (1026) | *(lượt trước #22, còn một phần)* `DaXacMinh` ở vế (1) | Mở rộng Q23 hoặc ghi lý do |
+| 19 | P3 | §0 Phạm vi (40) | *(lượt trước #23, còn)* "✅ Value object `Address`" | "entity `Address` + ledger giữ đầu vào 3 cấp" |
+| 20 | P3 | §15.2 F5 (1039); §15.3 giả định 2 (1049) | *(lượt trước #24, còn)* `DatasetVersionId` NOT NULL | Đổi sang `SchemaVersion` |
+| 21 | P3 | §13 NFR-08 (838); §11 (778) | *(lượt trước #25, còn)* "assembly `AddressHub`", `IRepository<AddrWard, Guid>` | `eCommerce.Address.*`; `IRepository<AddrNormalizationLedger, Guid>` |
+| 22 | P3 | §14.2 fixture TC-03 (943) | *(lượt trước #26, còn)* `Assert.NotEqual("79", …)` | `Assert.Equal` |
+| 23 | P3 | §14.2 fixture TC-09 (926-929) | *(lượt trước #27, còn)* `.Value with { LegacyDistrictCode… }` | Viết lại theo `D-96` (6) |
+| 24 | P3 | §6.2 `[Authorize]` (508) | *(lượt trước #28, còn)* `ChannelAppService.cs:27`; dòng thật là `:28` | Sửa số dòng |
+| 25 | P3 | §15.2 F4 (1038) | *(lượt trước #29, còn)* `src/eCommerce.Domain/Entities/Orders/Order.cs:10-52` không tồn tại | `modules/Sales/eCommerce.Sales.Domain/Order.cs:11` |
+| 26 | P3 | §14.3 DoD (974) | *(lượt trước #30, còn)* "10 NFR" nhưng NFR-01/06/09 không có TC | Thêm TC hoặc ghi 🔶 |
+| 27 | P3 | §5.2 CHECK (400); §8.1 #4 (663) | *(lượt trước #31, còn)* `LegalBasis <> ''` cho qua chuỗi trắng | `btrim("LegalBasis") <> ''` |
+| 28 | P3 | §8.2 #5 (679) | *(lượt trước #32, còn)* "ghim id lô ánh xạ một lần" | Đọc nhóm `IsActive` trong một truy vấn |
+| 29 | P3 | Mục đối chiếu hàng `D-96` (1090) | *(lượt trước #33, còn)* "TC-09 sửa theo" nhưng fixture chưa sửa (#23) | Sửa fixture hoặc ghi "chỉ §14.1" |
+| 30 | P3 | §15.2 F7 (1041) | *(lượt trước #34, còn)* `eCommerceHttpApiHostModule.cs:127`, `eCommerceConsts.cs:104` | Cập nhật `:222,237`; đo lại |
+| 31 | P3 | §14.2 fixture TC-17 (959-968) | *(lượt trước #35, còn)* Không có câu đếm `AddrUnitMappingImports`; tên test `ledger_va_review` | Thêm câu đếm; đổi tên (xem #6) |
+| 32 | P3 | §13 NFR-06 (836); §1 NFR-06 (95), Post-Condition (90) | *(lượt trước #36, còn)* "100 % / đúng một bản ghi" trái `Strict` và hàng 3 | Nêu hai ngoại lệ |
+| 33 | P3 | §3.1 sơ đồ (158-166) + bảng (174-182) | *(lượt trước #37, còn)* Thiếu hàng "nguồn có mã v1, ánh xạ duy nhất ⇒ v2" | Thêm hàng + nhãn |
+| 34 | P3 | §6.2 `GetReviewQueueAsync` (513) | *(lượt trước #38, còn)* Input `PagedAndSortedResultRequestDto` mà lọc `ReasonCode`/ngày/`Status` | DTO riêng |
+| 35 | P3 | §3.1 hàng 2/5 (175, 178); §12 (811) ↔ §7.1 (620) | *(lượt trước #39, còn)* Hai ETO cho một thay đổi | Ghi quan hệ hai ETO |
+| 36 | P3 | §6.3 thông điệp `0001` (596) | *(lượt trước #40, còn một phần)* `{dataset}` | `{schemaVersion}` |
+| 37 | P3 | §15.4 (1055-1062); header (11) | *(lượt trước #41, còn một phần)* Thiếu dòng 18/11 (`D-92`…`D-103`); header vẫn `v0.1 — 13/10/2026`, đối chiếu 18/11 | Thêm dòng 18/11; cập nhật header |
 
 ## Không kiểm được
 
-- D4: máy không có `psql`/`docker`/`postgres` (`which` → không có, không có `C:\Program Files\PostgreSQL`, `C:\Program Files\Docker`). Vì vậy **chưa chạy**:
-  - unique `NULLS NOT DISTINCT (TenantId, LedgerId)`;
-  - 2 index partial `WHERE "Outcome" = 0 / = 1`;
-  - CHECK `"MappingKind" in (0,1,2)`;
-  - CHECK `RawText/StreetLine`;
-  - CHECK `CK_AddrNormalizationLedger_Outcome`;
-  - câu SQL nhúng trong fixture TC-17.
+- D4: không có khối mới, nên không chạy lại. Lượt trước trong N212 đã chạy CHECK/unique trên bảng `TEMP`, trong `BEGIN…ROLLBACK`, với PG 17.12. Vẫn **chưa chạy**:
+  - 2 index partial với dữ liệu thật;
+  - câu SQL trong fixture TC-17.
+- Phạm vi lượt này: chỉ các dòng ORCH báo đã đổi và mâu thuẫn chéo do chúng sinh ra. Các dòng đó là:
+  - A3, §3.1 hàng 5/6/7, §4.2 bước 5, §5.2 `ReviewLedgerId`;
+  - §6.1, TC-38, §14.4, §15.4, câu dẫn mục đối chiếu.
 
-  Tài liệu không có khối `sql`/`powershell`/`bash`.
-- Kết luận MVCC ở #2 (phiên khác không thấy `DELETE` chưa commit) là hành vi chuẩn của PostgreSQL ở READ COMMITTED. Lượt này **chưa đo** vì không có DB.
-- Phạm vi lượt này: chỉ kiểm các mục ORCH báo đã đổi và mâu thuẫn chéo do chúng sinh ra. Các mục đó là:
-  - §1 BR-17; §3.1 hàng 5/7; §4.2; §5.1; §5.2; §6.1; §6.2; §6.3;
-  - §7.2; §10.1; §11; §12; §14.1 (TC-36, TC-39…TC-47); §14.3; §14.4;
-  - §15.1 (Q12/Q15/Q17/Q18/Q19/Q21-Q23); §15.4; mục đối chiếu.
+  P3 còn mở được chép lại. Lượt này chỉ dò lại #3, #10, #13 bằng grep dòng 180; các mục khác không kiểm lại nội dung (số dòng không đổi).
+- Ngoài phạm vi: `addr-004` §6.1, nguồn pháp lý §15.5/Q21 (không tra web).
 
-  Các P3 còn mở từ vòng 3 được chép lại, không kiểm lại từ đầu.
-- Ngoài phạm vi: ghi chú `D-99`/`D-107` ① ở `addr-004` §6.1 (làm ngoài vùng ghi vai `ba`). Nguồn pháp lý §15.5 và Q21: không tra web.
-
-## Vòng trước (chỉ vòng 3)
+## Vòng trước (lượt kiểm nhanh thứ nhất của N212, 11/12/2026)
 
 <!-- Cột 2 KHÔNG phải "Mức": check-agent-artifact.ps1 đếm P1/P2 theo cột 2 của mọi bảng. Phát hiện còn mở phải chép lại vào bảng "Phát hiện". -->
 
-Vòng 3 có 0 P1, 1 P2, 26 P3. Vòng 1 và vòng 2: mọi P1/P2 đã đóng ở vòng 2–3; các P3 còn mở đã chép qua vòng 3 và nay chép lên bảng trên.
+Lượt trước có 0 P1, 1 P2, 40 P3 (verdict `DOC-OK`). Lượt đó đã đóng P2 #1, #2 và P3 #3 của lượt kiểm 19/11/2026. Các vòng 1–3 và lượt 19/11: mọi P1/P2 đã đóng.
 
-| # vòng 3 | Trạng thái | Mức lúc đó |
+| # lượt trước | Trạng thái | Mức lúc đó |
 |---|---|---|
-| 1 | còn — `D-107`, sửa trước WP-15; `D-111` đóng được một phần (chép lên #1) | P2 |
-| 2 | còn (chép lên #15) | P3 |
-| 3 | còn (chép lên #16) | P3 |
-| 4 | còn (chép lên #17) | P3 |
-| 5 | còn (chép lên #18) | P3 |
-| 6 | còn (chép lên #19) | P3 |
-| 7 | còn một phần — Q23 phủ vế (2) (chép lên #20) | P3 |
-| 8 | còn (chép lên #21) | P3 |
-| 9 | còn (chép lên #22) | P3 |
-| 10 | còn (chép lên #23) | P3 |
-| 11 | còn (chép lên #24) | P3 |
-| 12 | **đã đóng** — vế (3) hàng 7 (`D-111`) + TC-44: review `NoMapping` gặp nhóm mới được mở lại | P3 |
-| 13 | còn (chép lên #25) | P3 |
-| 14 | còn (chép lên #27) | P3 |
-| 15 | còn (chép lên #28) | P3 |
-| 16 | còn (chép lên #29) | P3 |
-| 17 | còn (chép lên #30) | P3 |
-| 18 | còn (chép lên #31) | P3 |
-| 19 | còn (chép lên #32) | P3 |
-| 20 | còn (chép lên #33; thêm #8) | P3 |
-| 21 | còn (chép lên #26) | P3 |
-| 22 | còn (chép lên #34) | P3 |
-| 23 | còn (chép lên #35) | P3 |
-| 24 | còn (chép lên #36) | P3 |
-| 25 | còn (chép lên #37) | P3 |
-| 26 | còn một phần (chép lên #38) | P3 |
-| 27 | còn một phần — có dòng 19/11, thiếu dòng 18/11 (chép lên #39) | P3 |
+| 1 | **đã đóng**: dòng quyết định chép `InputSnapshot`/`From*`/`SourceLedgerId`/`HasFreeText` (hàng 5/6, §5.2 :354), A3/§4.2 chỉ dùng `Address` nguồn khi `SchemaVersion = 1`, TC-38 có "vế sau xác nhận". Phần sinh mới (`MappingImportId`) ghi thành #1 (P3) | P2 |
+| 2 | **đã đóng**: §6.1 :431 "KHÔNG đọc `From*Code`" | P3 |
+| 3 | **đã đóng**: vế (3) "cũng `ReasonCode = MappingSuperseded`" | P3 |
+| 4 | **đã đóng**: §14.4 :989 có Q24/Q25 | P3 |
+| 5 | **đã đóng**: câu dẫn :1082 có `D-452`/`D-453` (ngày ở header chuyển sang #37) | P3 |
+| 6 | còn (chép lên #2) | P3 |
+| 7 | còn một phần (chép lên #3) | P3 |
+| 8 | còn (chép lên #4) | P3 |
+| 9 | còn (chép lên #5) | P3 |
+| 10 | còn (chép lên #6) | P3 |
+| 11 | còn, đã đo (chép lên #7) | P3 |
+| 12 | còn (chép lên #8) | P3 |
+| 13 | còn (chép lên #9) | P3 |
+| 14 | còn (chép lên #10) | P3 |
+| 15 | còn (chép lên #11) | P3 |
+| 16 | còn (chép lên #12) | P3 |
+| 17 | còn (chép lên #13) | P3 |
+| 18 | còn (chép lên #14) | P3 |
+| 19 | còn (chép lên #15) | P3 |
+| 20 | còn (chép lên #16) | P3 |
+| 21 | còn (chép lên #17) | P3 |
+| 22 | còn một phần (chép lên #18) | P3 |
+| 23 | còn (chép lên #19) | P3 |
+| 24 | còn (chép lên #20) | P3 |
+| 25 | còn (chép lên #21) | P3 |
+| 26 | còn (chép lên #22) | P3 |
+| 27 | còn (chép lên #23) | P3 |
+| 28 | còn (chép lên #24) | P3 |
+| 29 | còn (chép lên #25) | P3 |
+| 30 | còn (chép lên #26) | P3 |
+| 31 | còn (chép lên #27) | P3 |
+| 32 | còn (chép lên #28) | P3 |
+| 33 | còn (chép lên #29) | P3 |
+| 34 | còn (chép lên #30) | P3 |
+| 35 | còn (chép lên #31) | P3 |
+| 36 | còn (chép lên #32) | P3 |
+| 37 | còn (chép lên #33) | P3 |
+| 38 | còn (chép lên #34) | P3 |
+| 39 | còn (chép lên #35) | P3 |
+| 40 | còn một phần (chép lên #36) | P3 |
+| 41 | còn một phần (chép lên #37) | P3 |
