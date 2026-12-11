@@ -5,7 +5,7 @@
   "skill": "chay-phien-code",
   "nhanhTichHop": "tich-hop/gd3-2",
   "nhanhGoc": "main",
-  "refs": "D-216, D-407, D-422, D-424",
+  "refs": "D-216, D-407, D-422, D-424, D-485",
   "ghiChu": "Chuỗi gd3-2 (D-424): WP-53 → WP-19 → WP-31 → WP-20 → WP-21; mỗi WP một nhánh cắt từ đỉnh tich-hop/gd3-2; dong-wp FF vào tich-hop/gd3-2; đỏ cứng + SHP-004 sang gd3-3.",
   "capNhat": "2026-12-11T22:38:21+07:00",
   "rows": [
@@ -264,6 +264,28 @@
       "xongLuc": "2026-12-11T22:38:21+07:00"
     },
     {
+      "id": "W19-v",
+      "dot": "WP-19",
+      "loai": "code",
+      "ma": [
+        "ADDR-003"
+      ],
+      "noiDung": "ops · qa · rev theo `D-485`: CI `tich-hop/gd3-2` run 48803445437 đỏ bước 27 ảnh `#7 order/manage/[id]` — tái hiện + diff trong container chuẩn; sửa theo khuôn `D-450` (chữ số đều bề rộng); rà mọi route trong 27 ảnh có chữ ngày/giờ, chạy so ảnh với ≥ 2 ngày hệ thống khác nhau đều xanh; sinh lại hẹp đúng ảnh đổi; không nới 0.001, không mask thêm, không `--update` toàn bộ, không sửa `ci.yml`; rev PASS P1=0",
+      "vai": "ops · qa · rev",
+      "dependsOn": [
+        "W19-3"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp19-chuan-hoa-dia-chi",
+      "buoc": "Vá CI",
+      "evidence": null,
+      "ghiChu": "D-485",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
       "id": "W19-4",
       "dot": "WP-19",
       "loai": "code",
@@ -273,7 +295,7 @@
       "noiDung": "F4 QA (mọi BR- có test + negative control đỏ→xanh) → F5 REV (`VERDICT: PASS`, P1 = 0)",
       "vai": "qa · rev",
       "dependsOn": [
-        "W19-3"
+        "W19-v"
       ],
       "status": "chua",
       "phien": [],
