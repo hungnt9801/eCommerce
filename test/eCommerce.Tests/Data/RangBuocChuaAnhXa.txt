@@ -312,9 +312,10 @@ CK_LoyRedemptions_Amount|LOY-001: Amount > 0 — LoyaltyRedemption.Begin ném 00
 CK_LoyRedemptions_MotNguon|LOY-001: một lô tiêu chỉ gắn OrderId HOẶC RetailBillId — LoyaltyRedemption.Begin ném ArgumentException trước; CHECK chặn SQL tay
 CK_LoyRedemptions_Status|LOY-001: Status ngoài {0..3} — máy trạng thái domain ném 0010; CHECK chặn SQL tay
 UX_LoyAccounts_TenantId_CustomerId|LOY-001: một tài khoản điểm/khách — tầng app (lát 2b) tìm-hoặc-tạo trong khoá phân tán và ánh xạ 0005; NULLS NOT DISTINCT kiểm ở PostgreSqlLoyaltySchemaTests
+UX_LoyAdjustmentRequests_TenantId_CustomerId_TicketId|LOY-001 (D-503 Q2/D-504): chống trùng ticket KHÔNG HẠN (guard chỉ che trong TTL) — LoyaltyAdjustmentWriter bắt 23505 THEO TÊN index: cùng nội dung ⇒ trả yêu cầu cũ, khác nội dung ⇒ Messaging:0001; NULLS NOT DISTINCT kiểm ở PostgreSqlSchemaTests
 UX_LoyConsumptions_RedemptionId_CreditLotId|LOY-001: một dòng tiêu/lô — LoyaltyLotAllocator tạo một phân bổ/lô; vi phạm là lỗi lập trình
 UX_LoyCreditLots_SourceLedgerEntryId|LOY-001 (§8.1 #4): một sự kiện cộng ⇒ đúng một lô — LoyaltyEarningFactory tạo cặp; vi phạm là lỗi lập trình
 UX_LoyLedgerEntries_Tenant_RefType_RefId_EntryType|LOY-001 (BR-008 lớp 2): lưới an toàn chống ghi điểm trùng — vi phạm ⇒ rollback fail-closed ở cổng (lát 2b), KHÔNG phải lỗi người dùng cần mã riêng
 UX_LoyRedemptions_TenantId_IdempotencyKey|LOY-001 (BR-012): trùng khoá ⇒ IIdempotencyGuard trả kết quả cũ ở tầng app (lát 2b); unique là lưới thứ hai
-UX_LoyRedemptions_TenantId_OrderId|LOY-001: một lô tiêu/đơn — app (lát 2b) kiểm trước khi tạo; unique là lưới thứ hai
+UX_LoyRedemptions_TenantId_OrderId|LOY-001 (D-503 Q1): một lô tiêu/đơn, MỌI trạng thái kể cả Voided — LoyaltyRedemptionWriter kiểm trước trong khoá Redeem và ném 0010; đua hai khách cùng orderId ⇒ bắt 23505 THEO TÊN index (LoyaltyViPhamRangBuoc.LaTrungTheoTen) ⇒ cùng 0010; unique là lưới thứ hai
 UX_LoyRedemptions_TenantId_RetailBillId|LOY-001: một lô tiêu/hoá đơn POS — app (lát 2b) kiểm trước khi tạo; unique là lưới thứ hai

@@ -238,7 +238,10 @@ public class PostgreSqlSchemaTests
         //      (chống ghi điểm trùng — BR-008 lớp 2), 3 index `LoyRedemptions` (khoá idempotency, một lô tiêu/đơn, một lô tiêu/hoá đơn POS).
         //      Mất NND thì `TenantId = NULL` (host) ⇒ cộng điểm hai lần cho một đơn IM LẶNG. 2 unique còn lại
         //      (`LoyConsumptions`, `LoyCreditLots`) KHÔNG NND — kiểm đích danh ở `PostgreSqlLoyaltySchemaTests`.)
-        Assert.Equal(126L, await DemAsync(
+        //    → **127** (12/12/2026, `W31-4` vòng sửa REV, `D-503` Q2, migration `Added_LoyAdjustmentRequests_Ticket_Unique` — **+1** unique `NULLS NOT DISTINCT`
+        //      `UX_LoyAdjustmentRequests_TenantId_CustomerId_TicketId` (chống trùng ticket điều chỉnh KHÔNG HẠN thời gian; chỉ `TenantId` có thể NULL ⇒ mất NND thì
+        //      host điều chỉnh điểm hai lần cho một phiếu IM LẶNG).
+        Assert.Equal(127L, await DemAsync(
             "select count(*) from pg_indexes where schemaname = 'public' and indexdef like '%NULLS NOT DISTINCT%'"));
 
         // Kiểm tra ĐÍCH DANH để thông báo lỗi có ý nghĩa (tên index dài có thể bị PostgreSQL cắt ⇒ so theo tiền tố).

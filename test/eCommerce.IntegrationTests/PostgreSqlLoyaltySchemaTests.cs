@@ -28,9 +28,13 @@ public class PostgreSqlLoyaltySchemaTests
 {
     private const string MigrationId = "20261212003706_Added_Loyalty_Points";
 
+    /// <summary>Migration thứ hai của WP-31 (`D-503` Q2) — chỉ thêm unique ticket điều chỉnh (expand-only).</summary>
+    private const string MigrationTicketId = "Added_LoyAdjustmentRequests_Ticket_Unique";
+
     private static readonly string[] BaBangUnique =
     {
         "UX_LoyAccounts_TenantId_CustomerId",
+        "UX_LoyAdjustmentRequests_TenantId_CustomerId_TicketId",
         "UX_LoyConsumptions_RedemptionId_CreditLotId",
         "UX_LoyCreditLots_SourceLedgerEntryId",
         "UX_LoyLedgerEntries_Tenant_RefType_RefId_EntryType",
@@ -118,9 +122,16 @@ public class PostgreSqlLoyaltySchemaTests
             bang);
     }
 
-    /// <summary>arch §4: đúng 7 unique index đích danh + 1 EXCLUDE `EX_LoyProgramRules_Tenant_Window` (D-497/BR-004).</summary>
+    /// <summary>`D-503` Q2: `schema.sql` (DB integration KHÔNG áp migration) phải có dòng lịch sử của migration thứ hai — thiếu ⇒ DB test thiếu index ticket.</summary>
     [Fact]
-    public async Task Co_dung_7_unique_va_1_exclude_dich_danh()
+    public async Task Migration_Added_LoyAdjustmentRequests_Ticket_Unique_co_trong_schema_va_lich_su()
+    {
+        Assert.Equal(1, await DemAsync("""select count(*) from "__EFMigrationsHistory" where "MigrationId" like $1""", "%_" + MigrationTicketId));
+    }
+
+    /// <summary>arch §4: đúng 8 unique index đích danh (7 + unique ticket của migration thứ hai, `D-503` Q2) + 1 EXCLUDE `EX_LoyProgramRules_Tenant_Window` (D-497/BR-004).</summary>
+    [Fact]
+    public async Task Co_dung_8_unique_va_1_exclude_dich_danh()
     {
         var unique = await DanhSachAsync("""
             select i.relname from pg_index x
@@ -139,13 +150,14 @@ public class PostgreSqlLoyaltySchemaTests
         Assert.Equal(new[] { "EX_LoyProgramRules_Tenant_Window" }, exclude);
     }
 
-    /// <summary>`NULLS NOT DISTINCT`: đúng 5 unique (Accounts, Ledger, 3 Redemptions) = true; Consumptions + CreditLots = false.</summary>
+    /// <summary>`NULLS NOT DISTINCT`: đúng 6 unique (Accounts, Ledger, 3 Redemptions, ticket điều chỉnh) = true; Consumptions + CreditLots = false.</summary>
     [Theory]
     [InlineData("UX_LoyAccounts_TenantId_CustomerId", true)]
     [InlineData("UX_LoyLedgerEntries_Tenant_RefType_RefId_EntryType", true)]
     [InlineData("UX_LoyRedemptions_TenantId_IdempotencyKey", true)]
     [InlineData("UX_LoyRedemptions_TenantId_OrderId", true)]
     [InlineData("UX_LoyRedemptions_TenantId_RetailBillId", true)]
+    [InlineData("UX_LoyAdjustmentRequests_TenantId_CustomerId_TicketId", true)]
     [InlineData("UX_LoyConsumptions_RedemptionId_CreditLotId", false)]
     [InlineData("UX_LoyCreditLots_SourceLedgerEntryId", false)]
     public async Task Unique_index_co_dung_NULLS_NOT_DISTINCT(string ten, bool mong)

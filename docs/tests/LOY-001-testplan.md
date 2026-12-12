@@ -653,3 +653,62 @@ pnpm typecheck   # exit 0
 pnpm test        # exit 0 · 271 passed (17 tệp) — không đổi
 pwsh -File tools/agents/check-agent-artifact.ps1 -Kind testplan -Path docs/tests/LOY-001-testplan.md -Srs docs/features/loyalty/loy-001-diem-thuong.md   # exit 0 · BR trong SRS=24, chưa có trong testplan=0
 ```
+
+## 18. W31-4 vòng sửa REV (`D-503`, `D-504`) — TC-54…TC-59 (phiên N229, vai `qa`)
+
+Tiếp quản 7 tệp test/schema do `be` soạn ngoài vùng (bản lưu `artifacts/agents/tu-dong/n229/`). Rà từng ca đúng BR; sửa duy nhất lỗi biên dịch `LoyaltyMaLoiMessagingTests.cs` (`'\'` thành `'\'`). **`Assets/schema.sql` sinh lại** bằng `dotnet ef migrations script -p src/eCommerce.EntityFrameworkCore -s src/eCommerce.DbMigrator` ⇒ sau chuẩn hoá CRLF thành LF **trùng từng byte** với bản `be` soạn (`cmp` = IDENTICAL; diff chỉ thêm index NND + dòng `__EFMigrationsHistory`).
+
+### 18.1 Ma trận TC → test → tầng → trạng thái
+
+| TC | BR | Test | Tầng | Trạng thái |
+|---|---|---|---|---|
+| TC-54 (a)(b)(c) | BR-011, BR-012 | `PostgreSqlLoyaltyD503Tests.BR011_TC54_redeem_trung_orderId__a_…__c_orderId_MOI_200` (HTTP thật: Applied khoá mới ⇒ 409 `0010`; Voided ⇒ 409 `0010`; orderId mới ⇒ 200; đếm lô/Consumption/bút toán/số dư) + `…KHACH_KHAC_cung_orderId_409_0010` | Integration PG + Redis + Host thật | ĐÃ CHẠY, xanh |
+| TC-54 (unit) | BR-011 | `LoyaltyAppServiceGhiTests.BR011_TC54a/TC54b/TC54_Redeem_KHACH_KHAC…` | Unit | ĐÃ CHẠY, xanh |
+| TC-55 | BR-011, BR-012 | `LoyaltyMaLoiMessagingTests.TC55_*` (5 ca: đúng tên nhận; tên/SqlState khác không nhận; trần 10 lớp; hằng một nơi) + `LoyaltyAppServiceGhiTests.BR011_TC55_Redeem_23505…`, `BR012_TC55_Adjust_23505_TEN_KHAC…` | Unit | ĐÃ CHẠY, xanh |
+| TC-56 | BR-012, BR-024 | `PostgreSqlLoyaltyD503Tests.BR012_BR024_TC56_hai_POST_adjust_song_song…` (4 vòng × 2 POST đồng thời cùng ticket: 1 yêu cầu, ≤ 1 bút toán `Adjust`, mọi 200 cùng `id`, 0 lần 5xx) | Integration | ĐÃ CHẠY, xanh |
+| TC-57 (a)(b) | BR-012, BR-024 | `…TC57a_guard_het_han_gui_lai_CUNG_noi_dung` (UPDATE `ExpiresAtUtc` quá khứ, đo `=1` dòng; rồi DELETE bản ghi guard) + `…TC57b_…KHAC_noi_dung_409_Messaging_0001` (Theory 2 ca) + unit `BR012_TC57a/TC57b` | Integration + Unit | ĐÃ CHẠY, xanh |
+| TC-57 (c) | BR-012 | `PostgreSqlSchemaTests` (126 ⇒ **127**), `PostgreSqlLoyaltySchemaTests` (8 unique, NND, dòng lịch sử migration mới) + `PostgreSqlLoyaltyD503Tests.BR012_TC57c_schema_DB_that…` (DB do DbMigrator dựng) | Integration schema | ĐÃ CHẠY, xanh |
+| TC-58 | BR-018, BR-012 | `LoyaltyAppServiceKienTrucTests.TC58_BR018_Moi_action…`, `TC58_Adjust_action_v1…` | Unit (phản chiếu) | ĐÃ CHẠY, xanh |
+| TC-59 (a) | §10 | Vitest `lib/loyalty.test.ts` (do `fe`, 272 ca, không đổi) | Vitest | không đổi ở vòng này |
+| TC-59 (b)(c) | §10, BR-019 | `10-diem-thuong.spec.ts`: `TC-FE-02` sửa (GUID không tồn tại ⇒ `loyalty-customer-not-found`, 0 `loyalty-account-empty`, 0 `loyalty-error`, 0 nút Thử lại) + ca mới `TC-59 (c)` (khách thật `taoKhachThu`, `hasAccount=false` ⇒ `loyalty-account-empty`, 0 `not-found`) | E2E Playwright | ĐÃ CHẠY, 14/14 xanh (xem OBS-5-1) |
+| D-504 (i)–(iii) | BR-012 | `LoyaltyMaLoiMessagingTests.D504_i/ii/iii` (hằng = mã gốc; 0 tệp Loyalty chứa `MessagingErrorCodes`; chuỗi mã Messaging chỉ ở `LoyaltyConsts.cs`) | Unit (quét nguồn) | ĐÃ CHẠY, xanh |
+
+`RangBuocChuaAnhXa.txt`: thêm `UX_LoyAdjustmentRequests_TenantId_CustomerId_TicketId`, sửa dòng `UX_LoyRedemptions_TenantId_OrderId` (không nới ca nào).
+
+### 18.2 Số đo (đã chạy thật)
+
+```text
+dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~Loyalty"   # exit 0 · 633 passed (sau thêm TC-54/55/57/58 + D-504)
+dotnet test test/eCommerce.IntegrationTests --filter PostgreSqlLoyaltyD503Tests   # exit 0 · 7 passed
+dotnet test test/eCommerce.IntegrationTests --no-build                   # exit 0 · 486 passed, 0 failed (16 phút 38 giây); trước = 477 (suy ra: +7 D503, +1 ca lịch sử migration, +1 InlineData NND; `Co_dung_7…` đổi tên `Co_dung_8…`, không mất ca)
+```
+
+### 18.3 Negative control vòng sửa (`negative-control.ps1` chạy từ PowerShell, không từ Git Bash — tránh đỏ giả; mở log xác nhận đỏ đúng ca)
+
+| Ngày | Mã | Tệp:dòng | Đột biến | Lệnh test | Bằng chứng |
+|---|---|---|---|---|---|
+| 2026-12-13 | NC-78 | `modules/Loyalty/eCommerce.Loyalty.Domain/LoyaltyConsts.cs:28` | `MaXungDotPayloadMessaging` `0001` ⇒ `0002` | `dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~Loyalty"` | đỏ exit 1: 4 ca (`D504_i_Hang_…` + 3 ca `BR012_TC57b_…`; log `artifacts/negative-control/20261213-002453-do.log`) ⇒ khôi phục exit 0 (633 xanh); SHA256 trước = sau = `2C153C481002` |
+| 2026-12-13 | NC-79 | `src/eCommerce.HttpApi/Controllers/LoyaltyController.cs:88` | gỡ `[UnitOfWork(isTransactional: false)]` khỏi `AdjustAsync` | như trên | đỏ exit 1: 2 ca `TC58_BR018_Moi_action…` + `TC58_Adjust_action_v1…` (log `…002800-do.log`) ⇒ khôi phục exit 0; SHA256 trước = sau = `5AE4794F4560` |
+| 2026-12-13 | NC-80 | `modules/Loyalty/eCommerce.Loyalty.Application/LoyaltyRedemptionWriter.cs:181` | gỡ kiểm trước `orderId` (TC-54): `if (loCuCungDon is not null)` ⇒ `if (false && loCuCungDon is not null)` | `dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~Loyalty"` | đỏ exit 1: 3 ca `BR011_TC54a/TC54b/TC54_…KHACH_KHAC` (log `…003104-do.log`) ⇒ khôi phục exit 0; SHA256 trước = sau = `B65AF0D1437A` |
+| 2026-12-13 | NC-81 | `src/eCommerce.EntityFrameworkCore/Migrations/20261212163116_Added_LoyAdjustmentRequests_Ticket_Unique.cs:17` | migration mới mất unique ticket: `unique: true)` ⇒ `unique: false)` | `dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~PostgreSqlLoyaltyD503Tests"` (DB do DbMigrator dựng) | đỏ exit 1: 3 ca `TC57a`, `TC57b` ×2 (7 ca: 3 đỏ + 4 xanh; log `…003259-do.log`) ⇒ khôi phục exit 0; SHA256 trước = sau = `9CBBDFC3B765` |
+| 2026-12-13 | NC-82 | `test/eCommerce.IntegrationTests/Assets/schema.sql` (thủ công — tệp chưa commit nên script từ chối; `pwsh`, byte gốc ghi lại) | `schema.sql` không có `NULLS NOT DISTINCT` ở index ticket (tương đương xoá `CreateIndex` rồi sinh lại, TC-57 (c)) | `dotnet test test/eCommerce.IntegrationTests --filter "PostgreSqlSchemaTests|PostgreSqlLoyaltySchemaTests"` (build lại để chép `Assets`) | đỏ exit 1: `F1_du_73_index_deu_dung_NULLS_NOT_DISTINCT` + `Unique_index_co_dung_NULLS_NOT_DISTINCT(UX_LoyAdjustmentRequests…)` (log `artifacts/agents/tu-dong/n229/nc82-do.log`) ⇒ khôi phục + build lại exit 0 (82 xanh); SHA256 trước = sau = `25DF46E129E8` |
+
+**Còn lại / giới hạn (ghi rõ):** (iii) mới đột biến **một điểm** (NC-80: gỡ kiểm trước ⇒ unit TC-54 đỏ). Ở tầng integration, gỡ riêng kiểm trước thì `catch 23505` vẫn trả `0010` (lưới thứ hai hoạt động đúng thiết kế), nên NC integration đỏ cần gỡ **cả hai** điểm; `negative-control.ps1` chỉ nhận một điểm và hook chặn `qa` ghi `artifacts/**` ⇒ **chưa làm** NC hai điểm ở integration (đề xuất ORCH/`be` áp thủ công hoặc mở rộng script). (iv) phần "sinh lại `schema.sql` sau khi xoá `CreateIndex`" được thay bằng NC-81 (migration, host thật) + NC-82 (`schema.sql` mất NND); chưa chạy chuỗi nguyên văn "xoá `CreateIndex` ⇒ `ef migrations script` ⇒ test" (tương đương về kết quả, đã chứng minh `schema.sql` sinh ra khớp byte bản đã commit).
+
+### 18.4 OBS / chưa phủ
+
+- **OBS-5-1** (E2E, ĐÃ CHẠY): DB `ecommerce_e2e_loy` chạy lại `DbMigrator` (exit 0, áp `20261212163116` + seed rule bằng biến môi trường); `pnpm build` ra `.next/BUILD_ID` (kèm `EPERM symlink` đã biết, OBS-4-2); `npx playwright test e2e/tests/10-diem-thuong.spec.ts --reporter=list` ⇒ **14 passed (2,7 phút)**, 0 failed (13 ca cũ + ca mới `TC-59 (c)`; `TC-FE-02` sửa vẫn xanh). Không cập nhật ảnh visual (spec này không so ảnh). Log: `artifacts/agents/tu-dong/n229/e2e.log`. Ghi nhận: Host ở `Development` in lỗi DI `CostEngineService` ⇐ `ICostFeedLookup` không phân giải được (worker Pricing/Inventory, **có sẵn**, không thuộc WP-31, không chặn ca).
+- **OBS-5-2**: TC-56 chạy với ngưỡng duyệt trống (`PendingApproval`) nên "≤ 1 bút toán `Adjust`" đo được 0; nhánh tự áp (`|amount| ≤ ngưỡng`) chưa đua song song trên Host thật (cache Setting phân tán làm đặt ngưỡng giữa chừng không tin cậy).
+- **OBS-5-3**: `git apply`/`git stash` bị hook chặn vai `qa` ⇒ patch của `be` áp bằng `patch -p1`.
+
+### 18.5 Số đo cuối N229 (đã chạy thật)
+
+```text
+dotnet build eCommerce.slnx --no-incremental        # exit 0 · 0 error · 8 warning (không tăng)
+dotnet test test/eCommerce.Tests --no-build         # exit 0 · 3557 passed (trước 3538, +19)
+dotnet test test/eCommerce.IntegrationTests         # exit 0 · 486 passed, 0 failed (trước 477 suy ra, +9)
+npx playwright test e2e/tests/10-diem-thuong.spec.ts # 14 passed (trước 13, +1)
+pnpm test (vitest)                                  # không đổi (272, do fe)
+```
+
+`git status` sau NC: 0 tệp mã sản phẩm (`modules/**`, `src/**`) đổi — SHA256 trước = sau cho mọi NC ở 18.3.

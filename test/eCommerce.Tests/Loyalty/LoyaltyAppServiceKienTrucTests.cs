@@ -11,6 +11,7 @@ using Volo.Abp.Application.Dtos;
 using Volo.Abp.Authorization.Permissions;
 using Volo.Abp.MultiTenancy;
 using Volo.Abp.Settings;
+using Volo.Abp.Uow;
 
 namespace eCommerce.Loyalty.Tests;
 
@@ -638,5 +639,51 @@ public class LoyaltyAppServiceKienTrucTests
 
         Assert.Matches(@"AdjustApprovalThreshold,\s*defaultValue:\s*null\)", ma);
         Assert.DoesNotMatch(@"AdjustApprovalThreshold[^;]*""\d", ma);
+    }
+
+    // ═══ TC-58 — UoW của action controller ↔ app service đồng bộ (`D-503` Q3) ═══════════════════════
+
+    /// <summary>`isTransactional` khai tường minh trên method (null ⇒ không khai).</summary>
+    private static bool? IsTransactionalKhaiBao(MethodInfo m)
+        => m.GetCustomAttribute<UnitOfWorkAttribute>(inherit: false)?.IsTransactional;
+
+    [Fact]
+    public void TC58_BR018_Moi_action_LoyaltyController_tro_method_AppService_isTransactional_false_thi_action_co_CUNG_thuoc_tinh()
+    {
+        var dichVu = MethodCongKhai(typeof(LoyaltyAppService)).ToDictionary(m => m.Name, StringComparer.Ordinal);
+        var action = typeof(LoyaltyController).GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+            .Where(m => m.GetCustomAttributes<HttpMethodAttribute>(inherit: false).Any())
+            .ToArray();
+        Assert.NotEmpty(action); // quét không rỗng
+
+        var daKiem = new List<string>();
+        var lech = new List<string>();
+        foreach (var a in action)
+        {
+            if (!dichVu.TryGetValue(a.Name, out var svc) || IsTransactionalKhaiBao(svc) != false)
+            {
+                continue;
+            }
+
+            daKiem.Add(a.Name);
+            if (IsTransactionalKhaiBao(a) != false)
+            {
+                lech.Add(a.Name);
+            }
+        }
+
+        // Chống xanh vô nghĩa: hôm nay đúng `AdjustAsync` là action v1 trỏ method có thuộc tính (`RedeemAsync` không mở ở v1).
+        Assert.Contains("AdjustAsync", daKiem);
+        Assert.Empty(lech);
+    }
+
+    [Fact]
+    public void TC58_Adjust_action_v1_va_app_service_deu_UnitOfWork_isTransactional_false()
+    {
+        var action = typeof(LoyaltyController).GetMethod(nameof(LoyaltyController.AdjustAsync))!;
+        var svc = typeof(LoyaltyAppService).GetMethod(nameof(LoyaltyAppService.AdjustAsync))!;
+
+        Assert.False(IsTransactionalKhaiBao(svc));
+        Assert.False(IsTransactionalKhaiBao(action));
     }
 }

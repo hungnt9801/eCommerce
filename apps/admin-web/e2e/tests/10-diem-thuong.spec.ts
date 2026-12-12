@@ -88,12 +88,31 @@ test.describe("⑩ Điểm thưởng — admin", () => {
     await expect(page.getByTestId("loyalty-error")).toHaveCount(0);
   });
 
-  test("TC-FE-02 · BR-019 · khách chưa có tài khoản điểm (Loyalty:0004) là trạng thái rỗng, KHÔNG phải lỗi", async ({ page }) => {
+  test("TC-FE-02 · BR-019 · TC-59 (b) · mã khách KHÔNG tồn tại (API trả Loyalty:0004) ⇒ 'không tìm thấy khách' (cảnh báo), KHÔNG rỗng, KHÔNG lỗi đỏ, KHÔNG nút Thử lại", async ({ page }) => {
     await dangNhap(page);
     await page.goto(duongLoy(`?tab=lookup&customerId=${KHACH_KHONG_CO_TK}`));
+    const canhBao = page.getByTestId("loyalty-customer-not-found");
+    await expect(canhBao).toBeVisible();
+    await expect(canhBao).toContainText("Không tìm thấy khách hàng với mã này");
+    // `0004` ≠ rỗng (D-503 Q4): không được hiện trạng thái "chưa có tài khoản — bình thường".
+    await expect(page.getByTestId("loyalty-account-empty")).toHaveCount(0);
+    await expect(page.getByText("Đây là bình thường, không phải lỗi", { exact: false })).toHaveCount(0);
+    // Không phải lỗi tải: không khối `loyalty-error`, không nút "Thử lại" (thử lại không đổi kết quả).
+    await expect(page.getByTestId("loyalty-error")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Thử lại" })).toHaveCount(0);
+    await expect(page.getByTestId("loyalty-account")).toHaveCount(0);
+  });
+
+  test("TC-59 (c) · BR-019 · khách CÓ THẬT chưa có tài khoản điểm (balance 200 hasAccount=false) ⇒ trạng thái rỗng bình thường, KHÔNG 'không tìm thấy'", async ({ page }) => {
+    const khachChuaCoTk = taoKhachThu(`${RUN}vo`); // dòng CusCustomers thật, 0 điều chỉnh ⇒ 0 tài khoản điểm
+    await dangNhap(page);
+    await page.goto(duongLoy(`?tab=lookup&customerId=${khachChuaCoTk}`));
     await expect(page.getByTestId("loyalty-account-empty")).toBeVisible();
     await expect(page.getByText("Đây là bình thường, không phải lỗi", { exact: false })).toBeVisible();
+    await expect(page.getByTestId("loyalty-customer-not-found")).toHaveCount(0);
     await expect(page.getByTestId("loyalty-error")).toHaveCount(0);
+    await expect(page.getByTestId("loyalty-account")).toHaveCount(0);
+    // Tab Tra cứu đọc API ở server (RSC) ⇒ không quan sát được ở trình duyệt; khẳng định bằng KẾT QUẢ HIỂN THỊ.
   });
 
   test("TC-FE-03 · GUID sai định dạng: lỗi tại chỗ trong form, không gọi API (không có thẻ tài khoản/lỗi)", async ({ page }) => {

@@ -441,6 +441,95 @@ public class LoyaltyAppServiceGhiTests
         Assert.Single(m.Nen.Redemptions.TatCa);
     }
 
+    // ═══ 1b. REDEEM trùng `orderId` (`D-503` Q1; `TC-54`, `TC-55`) ═════════════════════════════════════
+
+    /// <summary>Giả `PostgresException`: chỉ có hai thuộc tính mà `LoyaltyViPhamRangBuoc` đọc bằng reflection (Npgsql không được tham chiếu từ module).</summary>
+    private sealed class LoiPgGia(string sqlState, string? tenRangBuoc) : Exception("pg gia")
+    {
+        public string SqlState { get; } = sqlState;
+        public string? ConstraintName { get; } = tenRangBuoc;
+    }
+
+    [Fact]
+    public async Task BR011_TC54a_Redeem_cung_orderId_lo_cu_Applied_khoa_Idempotency_MOI_NEM_0010_from_Applied_0_ghi()
+    {
+        var m = new MoiTruongGhi();
+        var (k, _, lo) = m.KhachCoDiem(100m);
+        var order = Guid.NewGuid();
+        await m.Tieu.RedeemAsync(MoiTruongGhi.TieuDto(k.Id, 40m, order));
+        var truoc = (m.Nen.Redemptions.TongSoLanGhi, m.Nen.Entries.TongSoLanGhi, m.Nen.Consumptions.TongSoLanGhi, m.Nen.Khach.TongSoLanGhi);
+        m.Header.Gia = "khoa-moi";
+
+        var loi = await NemAsync(() => m.Tieu.RedeemAsync(MoiTruongGhi.TieuDto(k.Id, 40m, order)));
+
+        Assert.Equal(LoyaltyErrorCodes.InvalidRedemptionTransition, loi.Code);
+        Assert.Equal("Applied", loi.Data["from"]);
+        Assert.Equal("Applied", loi.Data["to"]);
+        Assert.Equal(order, loi.Data["orderId"]);
+        Assert.Equal(truoc, (m.Nen.Redemptions.TongSoLanGhi, m.Nen.Entries.TongSoLanGhi, m.Nen.Consumptions.TongSoLanGhi, m.Nen.Khach.TongSoLanGhi));
+        Assert.Single(m.Nen.Redemptions.TatCa);
+        Assert.Equal(60m, k.Points);
+        Assert.Equal(60m, lo.RemainingAmount);
+    }
+
+    [Fact]
+    public async Task BR011_TC54b_Redeem_lai_don_da_Voided_NEM_0010_from_Voided_con_orderId_MOI_thi_tieu_duoc()
+    {
+        var m = new MoiTruongGhi();
+        var (k, _, _) = m.KhachCoDiem(100m);
+        var order = Guid.NewGuid();
+        var lan1 = await m.Tieu.RedeemAsync(MoiTruongGhi.TieuDto(k.Id, 40m, order));
+        await m.Tieu.VoidAsync(lan1.Id, new VoidRedeemDto { Reason = "huy don" });
+        m.Header.Gia = "khoa-2";
+
+        var loi = await NemAsync(() => m.Tieu.RedeemAsync(MoiTruongGhi.TieuDto(k.Id, 40m, order)));
+
+        Assert.Equal(LoyaltyErrorCodes.InvalidRedemptionTransition, loi.Code);
+        Assert.Equal("Voided", loi.Data["from"]);
+        Assert.Equal(100m, k.Points); // 0 ghi mới
+
+        // (c) cùng khách, `orderId` MỚI ⇒ tiêu bình thường.
+        m.Header.Gia = "khoa-3";
+        var lan2 = await m.Tieu.RedeemAsync(MoiTruongGhi.TieuDto(k.Id, 40m, Guid.NewGuid()));
+        Assert.Equal("Applied", lan2.Status);
+        Assert.Equal(60m, k.Points);
+        Assert.Equal(2, m.Nen.Redemptions.TatCa.Count);
+    }
+
+    [Fact]
+    public async Task BR011_TC54_Redeem_KHACH_KHAC_cung_orderId_cung_NEM_0010_kiem_khong_loc_theo_khach()
+    {
+        var m = new MoiTruongGhi();
+        var (a, _, _) = m.KhachCoDiem(100m);
+        var (b, _, _) = m.KhachCoDiem(100m);
+        var order = Guid.NewGuid();
+        await m.Tieu.RedeemAsync(MoiTruongGhi.TieuDto(a.Id, 10m, order));
+        m.Header.Gia = "khoa-b";
+
+        var loi = await NemAsync(() => m.Tieu.RedeemAsync(MoiTruongGhi.TieuDto(b.Id, 10m, order)));
+
+        Assert.Equal(LoyaltyErrorCodes.InvalidRedemptionTransition, loi.Code);
+        Assert.Equal(100m, b.Points);
+    }
+
+    [Fact]
+    public async Task BR011_TC55_Redeem_23505_dung_ten_UX_OrderId_luc_SaveChanges_NEM_0010_ten_khac_thi_KHONG_bi_nuot_thanh_0010()
+    {
+        var m = new MoiTruongGhi();
+        var (k, _, _) = m.KhachCoDiem(100m);
+        m.Nen.Redemptions.TruocKhiChen = _ => throw new InvalidOperationException(
+            "save", new LoiPgGia("23505", LoyaltyConsts.IndexNames.UxRedemptionOrder));
+
+        var loi = await NemAsync(() => m.Tieu.RedeemAsync(MoiTruongGhi.TieuDto(k.Id, 10m)));
+
+        Assert.Equal(LoyaltyErrorCodes.InvalidRedemptionTransition, loi.Code);
+
+        // Tên index KHÁC (hoặc `SqlState` khác) ⇒ không phải lưới này ⇒ lỗi lạ lan nguyên instance, KHÔNG thành 0010.
+        m.Header.Gia = "khoa-khac";
+        m.Nen.Redemptions.TruocKhiChen = _ => throw new LoiPgGia("23505", "UX_LoyRedemptions_TenantId_IdempotencyKey");
+        await Assert.ThrowsAsync<LoiPgGia>(() => m.Tieu.RedeemAsync(MoiTruongGhi.TieuDto(k.Id, 10m)));
+    }
+
     // ═══ 2. VOID ═════════════════════════════════════════════════════════════════════════════════════
 
     [Fact]
@@ -934,5 +1023,60 @@ public class LoyaltyAppServiceGhiTests
         var macDinh = typeof(LoyaltyAppService).Assembly.GetType("eCommerce.Loyalty.KhongCoIdempotencyKey")!;
         var inst = (ILoyaltyIdempotencyKeyAccessor)Activator.CreateInstance(macDinh)!;
         Assert.Null(inst.LayIdempotencyKey()); // không có header ⇒ redeem NÉM 0006 (fail-closed)
+    }
+
+    // ═══ 3b. ADJUST trùng ticket — lưới DB không hạn (`D-503` Q2; `D-504`; `TC-55`, `TC-57`) ═══════════════
+
+    private (MoiTruongGhi M, Customer Khach, LoyaltyAdjustmentRequest Cu) AdjustDaCoYeuCauCu()
+    {
+        var m = new MoiTruongGhi();
+        var k = m.Nen.ThemKhach(10m);
+        var tk = m.Nen.ThemTaiKhoan(k.Id);
+        var cu = LoyaltyAdjustmentRequest.Create(Guid.NewGuid(), tk, 5m, "ly do", "TK-1", Guid.NewGuid(), null, Luc);
+        m.YeuCau.Them(cu);
+        // Guard "mất bản ghi" (hết hạn/xoá) ⇒ lõi chạy lại và `INSERT` đụng unique ticket không hạn.
+        m.YeuCau.TruocKhiChen = _ => throw new InvalidOperationException(
+            "save", new LoiPgGia("23505", LoyaltyConsts.IndexNames.UxAdjustmentTicket));
+        return (m, k, cu);
+    }
+
+    [Fact]
+    public async Task BR012_TC57a_Adjust_23505_unique_ticket_CUNG_noi_dung_tra_yeu_cau_CU_0_but_toan_moi()
+    {
+        var (m, k, cu) = AdjustDaCoYeuCauCu();
+
+        var kq = await m.DieuChinh.AdjustAsync(Dc(k.Id, 5m, "  ly do  ", "TK-1")); // Reason so sau Trim
+
+        Assert.Equal(cu.Id, kq.Id);
+        Assert.Single(m.YeuCau.TatCa);
+        Assert.Equal(0, m.YeuCau.SoLanChen);
+        Assert.Empty(m.Nen.Entries.TatCa);
+        Assert.Equal(10m, k.Points);
+    }
+
+    [Theory]
+    [InlineData("6", "ly do")]       // khác amount
+    [InlineData("5", "ly do khac")]  // khác reason
+    [InlineData("5", "Ly do")]       // Ordinal: khác hoa/thường
+    public async Task BR012_TC57b_Adjust_23505_unique_ticket_KHAC_noi_dung_NEM_Messaging_0001_tu_hang_Loyalty_0_ghi(string soTien, string lyDo)
+    {
+        var (m, k, _) = AdjustDaCoYeuCauCu();
+
+        var loi = await NemAsync(() => m.DieuChinh.AdjustAsync(
+            Dc(k.Id, decimal.Parse(soTien, System.Globalization.CultureInfo.InvariantCulture), lyDo, "TK-1")));
+
+        Assert.Equal(MessagingErrorCodes.PayloadConflict, loi.Code);
+        Assert.Equal(LoyaltyConsts.MaXungDotPayloadMessaging, loi.Code);
+        Assert.Single(m.YeuCau.TatCa);
+        Assert.Empty(m.Nen.Entries.TatCa);
+    }
+
+    [Fact]
+    public async Task BR012_TC55_Adjust_23505_TEN_KHAC_khong_bi_nuot_thanh_yeu_cau_cu()
+    {
+        var (m, k, _) = AdjustDaCoYeuCauCu();
+        m.YeuCau.TruocKhiChen = _ => throw new LoiPgGia("23505", "UX_LoyAccounts_TenantId_CustomerId");
+
+        await Assert.ThrowsAsync<LoiPgGia>(() => m.DieuChinh.AdjustAsync(Dc(k.Id, 5m, "ly do", "TK-1")));
     }
 }

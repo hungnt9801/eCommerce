@@ -5127,3 +5127,11 @@ VALUES ('20261212003706_Added_Loyalty_Points', '10.0.11');
 
 COMMIT;
 
+START TRANSACTION;
+CREATE UNIQUE INDEX "UX_LoyAdjustmentRequests_TenantId_CustomerId_TicketId" ON "LoyAdjustmentRequests" ("TenantId", "CustomerId", "TicketId") NULLS NOT DISTINCT;
+
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261212163116_Added_LoyAdjustmentRequests_Ticket_Unique', '10.0.11');
+
+COMMIT;
+
