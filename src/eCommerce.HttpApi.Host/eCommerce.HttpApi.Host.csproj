@@ -22,6 +22,8 @@
     <ProjectReference Include="..\..\modules\Notification\eCommerce.Notification.Application\eCommerce.Notification.Application.csproj" />
     <!-- 🆕 `WP-24` (`PRO-002`) — module khuyến mãi: nạp assembly Application để tạo endpoint (~conventional). -->
     <ProjectReference Include="..\..\modules\Promotions\eCommerce.Promotions.Application\eCommerce.Promotions.Application.csproj" />
+    <!-- 🆕 `WP-31` (`LOY-001`) — module điểm thưởng: nạp assembly Application (cổng `ILoyaltyEarnGateway` + DI). -->
+    <ProjectReference Include="..\..\modules\Loyalty\eCommerce.Loyalty.Application\eCommerce.Loyalty.Application.csproj" />
   </ItemGroup>
 
   <ItemGroup>

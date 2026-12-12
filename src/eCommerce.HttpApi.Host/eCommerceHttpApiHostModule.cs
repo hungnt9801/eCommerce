@@ -83,6 +83,8 @@ namespace eCommerce;
     typeof(global::eCommerce.Notification.NotificationApplicationModule),
     // 🆕 `WP-24` (`PRO-002`) — module KHUYẾN MÃI. Thiếu dòng này ⇒ API 404 body rỗng (bài học C8/C16).
     typeof(global::eCommerce.Promotions.PromotionsApplicationModule),
+    // 🆕 `WP-31` (`LOY-001`) — module ĐIỂM THƯỞNG. Thiếu dòng này ⇒ hiện thực `ILoyaltyEarnGateway` không được đăng ký (C8/C16).
+    typeof(global::eCommerce.Loyalty.LoyaltyApplicationModule),
     // 🆕 `D-13`/`D-14` — tầng API **tường minh** `/api/v1/**` cho Web Admin Next.js.
     // ⚠️ Thiếu dòng này thì controller v1 **KHÔNG** được nạp (không có lỗi biên dịch) — cùng họ lỗi C8/C16.
     typeof(eCommerceHttpApiModule)

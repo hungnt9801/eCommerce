@@ -5,12 +5,13 @@
     <AssemblyName>eCommerce.Loyalty.Application</AssemblyName>
   </PropertyGroup>
 
-  <!-- Lát 2a-1: khung. Hai ngoại lệ B2 có chủ (`D-490` (2): `Messaging.Domain` chỉ namespace
-       `eCommerce.Messaging.Idempotency`; `Sales.Application.Contracts` chỉ `IOrderExistenceProbe`) và
-       `Customers.Application.Contracts` sẽ thêm ở `W31-2b`/`2c` khi có mã dùng chúng — KHÔNG thêm sớm. -->
+  <!-- Lát 2b-2: thêm `Customers.Application.Contracts` (CHỈ Contracts — `ICustomerLedger`/`ICustomerDirectory`, không Customers.Domain/
+       Application; `LOY-001-arch` §2). Hai ngoại lệ B2 có chủ (`D-490` (2): `Messaging.Domain` chỉ namespace
+       `eCommerce.Messaging.Idempotency`; `Sales.Application.Contracts` chỉ `IOrderExistenceProbe`) thêm ở `W31-2c` khi có mã dùng — KHÔNG thêm sớm. -->
   <ItemGroup>
     <ProjectReference Include="..\eCommerce.Loyalty.Domain\eCommerce.Loyalty.Domain.csproj" />
     <ProjectReference Include="..\eCommerce.Loyalty.Application.Contracts\eCommerce.Loyalty.Application.Contracts.csproj" />
+    <ProjectReference Include="..\..\Customers\eCommerce.Customers.Application.Contracts\eCommerce.Customers.Application.Contracts.csproj" />
     <ProjectReference Include="..\..\..\shared\eCommerce.Kernel\eCommerce.Kernel.csproj" />
     <ProjectReference Include="..\..\..\src\eCommerce.Domain.Shared\eCommerce.Domain.Shared.csproj" />
   </ItemGroup>

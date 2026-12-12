@@ -1,9 +1,9 @@
-# Testplan `LOY-001` — 2026-12-12 (phiên N224, lát 2b-1)
+# Testplan `LOY-001` — 2026-12-12 (phiên N224, lát 2b-1 + 2b-2)
 
 - SRS: `docs/features/loyalty/loy-001-diem-thuong.md` (kiến trúc: `docs/features/loyalty/LOY-001-arch.md` §3.3)
 - Nhánh: `feat/gd3-wp31-diem-thuong`
 - Phạm vi tệp này: **lát 2b-1** (phía `Customers`: `ICustomerLedger` 2 method `…CoKetQuaAsync` + `ICustomerDirectory` trả đúng `Points`/trường WP-07).
-  Các lát khác của WP-31 (cổng `ILoyaltyEarnGateway` 2b-2, POS CR, integration PG/Redis) bổ sung mục riêng khi tới lượt.
+  **Lát 2b-2** (cổng `ILoyaltyEarnGateway` A1 + `LoyaltyAccountResolver` + `LoyaltyUowLockHolder`) ở **§6–§10** cuối tệp. Các lát khác của WP-31 (POS CR, A2/A3, HTTP, worker) bổ sung mục riêng khi tới lượt.
   Cột "Test" của hàng domain Loyalty (lát 2a) lập theo mã BR có trong tên/comment test (`grep` ngày 2026-12-12), không phải suy đoán.
 
 ## 1. Phủ BR
@@ -76,3 +76,92 @@ dotnet build test/eCommerce.Tests --no-dependencies                             
 
 - `CustomerAppService.GetChiTietAsync`/`ToDto` end-to-end không dựng được bằng unit (cần `Clock`/`AsyncExecutor` của host ABP + nhiều repo); hồi quy được khoá ở **hàm chép dùng chung** `CustomerDtoTuEntity.Chep` bằng reflection (kiểu `internal`, `Customers.Application` không có `InternalsVisibleTo` cho `eCommerce.Tests` — thêm cần sửa `modules/**`, ngoài vùng QA). Phủ end-to-end: integration test/probe WP-07 (`tools/probe-khach-hang.ps1`), chưa chạy ở lát này (không Docker/host).
 - Test reflection `Chep` phụ thuộc tên method/kiểu nội bộ: đổi tên ⇒ test ném `NullReferenceException`/`TypeLoad` (đỏ rõ ràng, không im lặng xanh). Nếu `be` thêm `InternalsVisibleTo`, nên đổi sang gọi trực tiếp.
+
+---
+
+# Lát 2b-2 — cổng A1 `ILoyaltyEarnGateway` (phiên N224, vai `qa`)
+
+Tệp test: `test/eCommerce.Tests/Loyalty/` — `LoyaltyEarnGatewayTests.cs` (viết tắt `G`, 54 ca), `LoyaltyUowLockHolderTests.cs` (`H`, 10), `LoyaltyAccountResolverTests.cs` (`R`, 13),
+`LoyaltyEarnGatewayKienTrucTests.cs` (`K`, 11), hạ tầng giả `HaTang/LoyaltyHaTangGia.cs` (repo in-memory + UoW có sự kiện thật + khoá đếm nhả; **sổ khách là `CustomerLedger`/`CustomerDirectory` THẬT** nên
+mã `Customers:0018/0019` và `Points` là của code thật). Tệp integration: `test/eCommerce.IntegrationTests/PostgreSqlLoyaltyCongTests.cs` (`I`, 7 ca: host ABP thật in-process + PostgreSQL 17 + Redis 7 **container
+Testcontainers** của `Wp53MoiTruongFixture`, DB sinh bằng `eCommerce.DbMigrator` thật; KHÔNG đụng DB/Redis dev cổng 5433/6380).
+
+## 6. Phủ BR của lát 2b-2 (BR → test → tầng)
+
+| BR | Test (tệp · tên rút gọn) | Tầng |
+|---|---|---|
+| BR-001 | `G` · `BR001_0003_DiemSuDung_am_hoac_3_chu_so…` (3 ca), `BR001_DiemSuDung_2_chu_so_thap_phan_la_hop_le` | Unit |
+| BR-003 | `G` · `BR003_vang_lai…`, `BR003_a_rule_EarningRate_0…` (ca (a)), `BR003_b_hoa_don_0_dong…` (ca (b)), `BR003_khach_chua_co_account…`, `BR003_khach_khong_ton_tai_NEM_0008…`, `BR003_Customers_0019…`, `BR003_vua_tieu_vua_tich…` (D-499 Q2), validate `0008`/`ArgumentOutOfRange`/null; `R` · `BR003_*` (5 ca); `I` · `A1_that__tao_account_luoi…`, `A1_that__rule_EarningRate_0…` | Unit + Integration (PG+Redis) |
+| BR-004 | `G` · `BR004_0014_so_khach_gia_lap_lech_Points…` (0014, 0 ghi); `I` · BalanceAfter 82,5 trên 3 bảng | Unit + Integration |
+| BR-005 | `G` · `BR005_0001_…` (lô hết hạn/Remaining=0 không tính), `BR005_BR006_tieu_dung_bang_so_du…` (biên), `BR005_Customers_0018…`, `BR005_Earn_only_khong_khoa_Redeem…`; `I` · `A1_that__hai_luot_tieu_cung_khach…` (không âm/không tiêu kép) | Unit + Integration |
+| BR-006 | `G` · `BR006_tieu_FIFO…`, `BR006_tieu_lo_hoa_nhau…`, `BR005_BR006_…` | Unit |
+| BR-007 | `G` · `BR003_BR007_Floor2…` (12345×0,0001=1,23), `BR007_Floor2_khong_lam_tron_len…`, `BR007_D499_bien_ngay…` (4 ca: 16:59:59Z⇒A, 17:00:00Z⇒B…), `BR007_D499_chi_co_rule_B…⇒0002` | Unit |
+| BR-011 | `G` · `BR011_0009_…` (Suspended/Closed × tích/tiêu = 4 ca; 0 ghi, 0 gọi sổ khách) | Unit |
+| BR-014 | `G` · `BR014_0005_AbpDbConcurrencyException…` (2 ca: trực tiếp + lồng), `BR014_loi_khac_khong_bi_boc…`, `BR014_BusinessException_khac…`, `BR014_khoa_Redeem_ban…`, `BR014_khoa_Account_ban…`; `H` · `BR014_TryAcquire_null…`; `R` · `BR014_*` (7 ca: 23505 đọc lại, SQL khác không nuốt, 0004, khoá bận); `I` · `Resolver_that__N_luong…23505_that…`, `A1_that__khoa_Redeem_dang_bi_giu…0005` | Unit + Integration |
+| BR-015 | `G` · `BR015_0002_khong_co_rule_hieu_luc…` (4 tình huống) | Unit |
+| BR-018 | `G` · `BR018_khoa_Redeem_giu_toi_het_UoW…`, `BR018_khoa_ca_Account_va_Redeem__UoW_that_bai…`; `H` · 8 ca nhả khoá (3 đường, 1 lần, lỗi nhả chỉ log, không UoW, đăng ký lỗi); `K` · 11 ca (không `IRemoteService`, `[RemoteService(IsEnabled=false)]` lớp+interface, Contracts không Domain, `Loyalty.Application` chỉ `Customers.Application.Contracts`); `I` · `…khoa_nha_sau_commit`, `…khoa_nha_sau_rollback`, `…luot_2_CHO_toi_khi_UoW_luot_1_commit` | Unit + reflection + Integration |
+| BR-019 | `G` · `BR019_log_cua_cong_khong_chua_Email_Phone_Ten_khach` (log của cổng; log của `Customers` ngoài phạm vi) | Unit |
+| BR-020 | `G` · `BR003_BR020_DiemTich_duong…ExpiresAtUtc = OccurredAtUtc + PointExpiryDays`, `BR020_rule_PointExpiryDays_null…` | Unit |
+| BR-002, 008, 009, 010, 012, 013, 016, 017, 021–024 | không thuộc cổng A1 (idempotency ở bên gọi, đảo/trả A2/A3/B2, HTTP, job) — chưa phủ ở lát này, có chủ ở lát sau (xem §5 phần trên) | — |
+
+Ghi chú `BR-008`: idempotency của A1 là trách nhiệm **bên gọi** (hoá đơn POS idempotent theo `ClientBillId`, `D-42`); cổng chỉ bảo đảm "một lời gọi sổ khách" (ca (a)(b) + `SoKhach.SoLanGoi == 1`).
+
+## 7. Số ca theo tầng (K-06) — lát 2b-2
+
+| Tầng | Trước | Sau | Ghi chú |
+|---|---|---|---|
+| Domain invariant | — | — | Lát 2b-2 không thêm luật domain mới (domain đã khoá ở lát 2a) |
+| Application (cổng + resolver + holder) | 0 | 77 (`G` 54 + `H` 10 + `R` 13) | happy (tích/tiêu/vừa tiêu vừa tích) · dữ liệu sai (0001, 0002, 0003, 0008, 0014, ArgumentOutOfRange) · trạng thái (0009) · đồng thời (0005). **Sai quyền: không áp dụng** — cổng nội bộ module, không `[Authorize]`, không endpoint; quyền kiểm ở app service gọi (`Pos.Sell`…), khoá bằng `K` |
+| Reflection/kiến trúc | 0 | 11 (`K`) | ranh giới module + không route HTTP |
+| API `/api/v1` 200/401/403 | — | — | Không thêm endpoint (cổng in-process); `K` khoá "không route". `tools/route-check.ps1` không chạy ở lát này (cần Host) |
+| Integration PG + Redis thật | 0 | 7 (7 xanh sau khi `be` sửa DEFECT-1) | xem §9 |
+| UI / OpenAPI | — | — | Không chạm UI/DTO HTTP |
+| `eCommerce.Tests` tổng | 3030 | **3118** | `dotnet test test/eCommerce.Tests` → exit 0, `Passed: 3118, Failed: 0` (+88: 85 + 3 ca hồi quy DEFECT-1) |
+
+## 8. Negative control — lát 2b-2
+
+`tools/agents/negative-control.ps1` **từ chối** (exit 3) vì `LoyaltyEarnGateway.cs`/`LoyaltyUowLockHolder.cs`/`LoyaltyAccountResolver.cs` còn **chưa commit** ⇒ chạy tay cùng quy trình (áp đột biến → test ĐỎ → ghi lại **byte gốc** → test XANH), khôi phục chứng minh bằng SHA256 trước = sau
+(`LoyaltyEarnGateway.cs 1BD82FDE9F56` · `LoyaltyUowLockHolder.cs D5C7D949051C` · `LoyaltyAccountResolver.cs 542521AE811C`; `git status` xác nhận 3 tệp vẫn `??` và hash cuối bằng hash đầu). Chạy bằng `pwsh` (không Git Bash). **Đã mở log đỏ:** `error CS` = 0 ở cả 17 lần; mọi ca đỏ là `Assert.*Failure` hoặc ngoại lệ đúng loại (INC-3: `PostgresException 23505` lan ra vì không còn bị bắt).
+Lệnh test: **U** = `dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~eCommerce.Loyalty.Tests.<lớp>"`; **I** = `dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~PostgreSqlLoyaltyCongTests&FullyQualifiedName!~DEFECT_1"`.
+
+| Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
+|---|---|---|---|---|---|
+| 2026-12-12 | NC-1 | modules/Loyalty/eCommerce.Loyalty.Application/LoyaltyEarnGateway.cs:201 | bo lech gio VN: `lucUtc.AddHours(LechGioVnSoVoiUtc)` -> `lucUtc.AddHours(0)` (D-499 Q1) | U lop `LoyaltyEarnGatewayTests` | exit 1 (do: 2 ca `BR007_D499_bien_ngay…` luc 17:00:00Z va 23:59:59Z) -> khoi phuc -> exit 0 (xanh, 51 ca) |
+| 2026-12-12 | NC-2 | LoyaltyEarnGateway.cs:171 | `Redeem.BalanceAfter` = so du chay `LamTron(diemTruoc - diemSuDung)` thay vi `diemSau` (D-499 Q2) | U lop `LoyaltyEarnGatewayTests` | exit 1 (do: `BR003_vua_tieu_vua_tich…82_5…`) -> khoi phuc -> exit 0 |
+| 2026-12-12 | NC-3 | LoyaltyEarnGateway.cs:148 | bo goi so khach khi `DiemTich <= 0`: `if (diemTich > 0m) await _soKhach…` | U lop `LoyaltyEarnGatewayTests` | exit 1 (do 8 ca: (a) rule rate 0, (b) hoa don 0 dong, FIFO chi tieu, 0018, 0,01 diem…) -> khoi phuc -> exit 0 |
+| 2026-12-12 | NC-4 | LoyaltyEarnGateway.cs:115 | bo guard `taiKhoan.EnsureCanTransact()` (0009 se bi ban tre sau khi da ghi so khach) | U lop `LoyaltyEarnGatewayTests` | exit 1 (do: `BR011_0009…` Suspended/Closed duong tich) -> khoi phuc -> exit 0 |
+| 2026-12-12 | NC-5 | LoyaltyEarnGateway.cs:92 | bo boc `AbpDbConcurrencyException` -> 0005: `when (LaXungDotDuLieu(ex))` -> `when (ex is null)` | U lop `LoyaltyEarnGatewayTests` | exit 1 (do: 2 ca `BR014_0005_AbpDbConcurrencyException…`) -> khoi phuc -> exit 0 |
+| 2026-12-12 | NC-6 | modules/Loyalty/eCommerce.Loyalty.Application/LoyaltyUowLockHolder.cs:86 | nha khoa **2 lan**: vo hieu `Interlocked.Exchange(ref _daNha, 1) != 0` | U lop `LoyaltyUowLockHolderTests` + `LoyaltyEarnGatewayTests` | exit 1 (do 6 ca: Failed/Completed + Disposed nha lan hai, nhieu khoa, 2 ca qua cong) -> khoi phuc -> exit 0 (61 ca) |
+| 2026-12-12 | NC-7 | LoyaltyUowLockHolder.cs:57 | nha khoa **0 lan** o duong commit: bo `uow.OnCompleted(giu.NhaAsync)` | U lop `LoyaltyUowLockHolderTests` + `LoyaltyEarnGatewayTests` | exit 1 (do 5 ca: nha o OnCompleted, dang ky nha, qua cong…) -> khoi phuc -> exit 0 |
+| 2026-12-12 | NC-8 | modules/Loyalty/eCommerce.Loyalty.Application/LoyaltyAccountResolver.cs:75 | khong nuot 23505: `when (LaViPhamDuyNhat(ex))` -> `when (ex is null)` | U lop `LoyaltyAccountResolverTests` | exit 1 (do 3 ca: 23505 doc lai x2, 0004) -> khoi phuc -> exit 0 (13 ca) |
+| 2026-12-12 | NC-9 | LoyaltyAccountResolver.cs:71 | UoW tao account `requiresNew: true` -> `false` | U lop `LoyaltyAccountResolverTests` | exit 1 (do: `BR003_chua_co_thi_khoa_Account…requiresNew…`) -> khoi phuc -> exit 0 |
+| 2026-12-12 | NC-10 | LoyaltyEarnGateway.cs:157 | bo `EnsureBalanceMatches` (guard 0014) | U lop `LoyaltyEarnGatewayTests` | exit 1 (do: `BR004_0014…`) -> khoi phuc -> exit 0 |
+| 2026-12-12 | NC-11 | LoyaltyEarnGateway.cs:188 | bo `uow.SaveChangesAsync()` (ghi mot lan trong try de bat xung dot) | U lop `LoyaltyEarnGatewayTests` | exit 1 (do 4 ca: ghi 1 lan, 0005 x3) -> khoi phuc -> exit 0 |
+| 2026-12-12 | NC-12 | LoyaltyEarnGateway.cs:217 | bo kiem 3 chu so thap phan cua `DiemSuDung` | U lop `LoyaltyEarnGatewayTests` | exit 1 (do: `0.001`, `1.234`) -> khoi phuc -> exit 0 |
+| 2026-12-12 | INC-1 | LoyaltyUowLockHolder.cs:54 | nha khoa NGAY khi cong tra ve (bo "giu toi het UoW"): them `await giu.NhaAsync()` | I (PG + Redis container) | exit 1 (do 3 ca: khoa Redis con sau commit/rollback, luot 2 khong cho) -> khoi phuc -> exit 0 (6 ca xanh) |
+| 2026-12-12 | INC-2 | LoyaltyAccountResolver.cs:71 | `requiresNew: true` -> `false` TREN PG THAT (23505 lam hong transaction cua chung tu) | I | exit 1 (do: `Resolver_that__N_luong…23505_that`, `…UoW_bo_khong_commit…`) -> khoi phuc -> exit 0 |
+| 2026-12-12 | INC-3 | LoyaltyAccountResolver.cs:75 | khong nuot 23505 THAT cua Npgsql | I | exit 1 (do: `Resolver_that__N_luong…`, `PostgresException 23505` lan ra) -> khoi phuc -> exit 0 |
+| 2026-12-12 | NC-13 | modules/Loyalty/eCommerce.Loyalty.Application/LoyaltyEarnGateway.cs:109-114 | dời khoá `Redeem` về SAU `TimTheoIdAsync` (bước 0 → sau `var diemTruoc = …`; hồi quy DEFECT-1) | U lớp `LoyaltyEarnGatewayTests` | exit 1 (do: 2 ca `BR014_DEFECT1_…` thu tu khoa/khach) -> khoi phuc -> exit 0 (54 ca xanh); sha256 16868941D6BA truoc = sau |
+| 2026-12-12 | INC-4 | LoyaltyEarnGateway.cs:109-114 | cung dot bien NC-13 tren PG + Redis that | `dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~PostgreSqlLoyaltyCongTests"` | exit 1 (do: `…hoi_quy_khoa_Redeem_truoc_khi_doc_khach`, luot 2 bi 0005) -> khoi phuc -> exit 0 (7/7 xanh); sha256 16868941D6BA truoc = sau |
+
+## 9. Phát hiện — DEFECT-1 (ĐÃ SỬA bởi `be`, có hồi quy)
+
+QA phát hiện: hai lượt tiêu hợp lệ cùng khách (30 + 30 ≤ 100 điểm), lượt 2 chờ khoá `Redeem` rồi bị `0005` oan (`AbpDbConcurrencyException` ở `CustomerLedger.cs:51`) vì `Customer` được nạp + theo dõi (`ICustomerDirectory.TimTheoIdAsync`) **trước** khi lấy khoá `Redeem` ⇒ `ConcurrencyStamp`/`Points` cũ. Hợp đồng arch §3.1 hàng A1 xếp "đọc `PointsTruoc`" **sau** khoá Redeem. Test đỏ ban đầu (DEFECT_1) đã đỏ trước khi sửa (exit 1).
+`be` sửa: khi `DiemSuDung > 0`, lấy khoá `Redeem` ngay đầu `GhiNhanAsync` (trước đọc khách/account/rule/lô); thứ tự khoá mới `Redeem` → `Account`. Hồi quy:
+- Unit (`G`): `BR014_DEFECT1_DiemSuDung_duong_thi_khoa_Redeem_duoc_xin_TRUOC_moi_lan_doc_khach_qua_directory`, `BR014_DEFECT1_khach_chua_co_account_va_tieu_thi_thu_tu_khoa_la_Redeem_roi_Account…` (nhật ký thứ tự `[khoa:Redeem, khach, khoa:Account]`), `BR014_DEFECT1_chi_tich_diem_khong_xin_khoa_Redeem…`.
+- Integration (`I`): `A1_that__hai_luot_tieu_hop_le_cung_khach__luot_2_phai_THANH_CONG_sau_khi_cho_khoa__hoi_quy_khoa_Redeem_truoc_khi_doc_khach` (đổi tên từ hậu tố `DEFECT_1`) — 7/7 xanh; negative control NC-13/INC-4 ở §8.
+
+Quan sát phụ (P3, không phải lỗi hợp đồng): `LoyaltyLotAllocator.AllocateRedeem` trừ `RemainingAmount` của lô **đang được theo dõi** trong bộ nhớ **trước** lời gọi sổ khách; nếu sổ khách ném (`0018`/`0019`) và bên gọi **nuốt** lỗi rồi `SaveChanges` trong cùng UoW thì lô bị trừ sẽ được ghi mà không có `Redeem`. Hợp đồng là "mọi lỗi NÉM ⇒ rollback chứng từ" nên bên gọi không được nuốt; ca `BR005_Customers_0018…` khoá "0 lần ghi (UpdateMany)".
+
+## 10. Cổng & chưa phủ — lát 2b-2
+
+```powershell
+dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~eCommerce.Loyalty.Tests"                 # exit 0 · 194 ca (gồm 106 ca Loyalty/Loy001 trước đó)
+dotnet test test/eCommerce.Tests                                                                      # exit 0 · 3118 ca (baseline 3030, +88)
+dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~PostgreSqlLoyaltyCongTests"  # exit 0 · 7/7 xanh
+dotnet build eCommerce.slnx --no-incremental                                                          # 0 error · 8 warning CS8604 CŨ ở Address/Sales (0 warning mới; 0 ở Loyalty/test)
+```
+
+- Chưa phủ (có chủ, lát sau): `tools/route-check.ps1` (không route `loyalty-earn-gateway`) cần Host chạy — `K` đã khoá bằng reflection; test reflection "mọi kiểu `IRemoteService` của `eCommerce.Pos.Application`" **không** thêm vì `eCommerce.Tests` không tham chiếu `Pos.Application` (arch §3.1 nêu cả Pos — thuộc CR POS lát sau; `Pos.Application` có sẵn `CustomerReturnGateway`/`PosStockGateway` kế thừa `ApplicationService` là nợ đã ghi, không sửa ở WP-31).
+- Khoá chống 2 process Redis thật (cùng khách, 2 tiến trình): lát này chỉ có **một process, hai UoW** trên Redis thật (đủ chứng minh khoá giữ tới commit); ca 2 instance (`TC-16`) thuộc lát worker/HTTP.
+- Ghi chú đột biến: ở `TimRuleAsync` vị từ `r.EffectiveTo > ngay` trong truy vấn **thừa** với `LoyaltyProgramRule.Resolve` (cùng lọc `IsEffectiveOn`) ⇒ đột biến đúng một trong hai chỗ không làm đỏ; đã chọn đột biến ở `AddHours` (NC-1) làm điểm đo.
