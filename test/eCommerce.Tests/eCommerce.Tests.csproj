@@ -82,6 +82,12 @@
     <ProjectReference Include="..\..\modules\Promotions\eCommerce.Promotions.Domain\eCommerce.Promotions.Domain.csproj" />
     <ProjectReference Include="..\..\modules\Promotions\eCommerce.Promotions.Application.Contracts\eCommerce.Promotions.Application.Contracts.csproj" />
     <ProjectReference Include="..\..\modules\Promotions\eCommerce.Promotions.Application\eCommerce.Promotions.Application.csproj" />
+    <!-- `LOY-001` (`W31-2a-1`, phiên `N223`): test ĐƠN VỊ thuần domain của module `Loyalty` — máy trạng thái (tài khoản/lô tiêu/
+         điều chỉnh), earn `Floor2`, tiêu FIFO, giảm lô `D-167`, thu hồi luỹ kế `D-165`, mã lỗi, khoá phân tán, quét kiểu
+         (`TC-19`). Dựng bằng `new`, KHÔNG host ABP, KHÔNG PostgreSQL — khuôn `D-229`. -->
+    <ProjectReference Include="..\..\modules\Loyalty\eCommerce.Loyalty.Domain\eCommerce.Loyalty.Domain.csproj" />
+    <ProjectReference Include="..\..\modules\Loyalty\eCommerce.Loyalty.Application.Contracts\eCommerce.Loyalty.Application.Contracts.csproj" />
+    <ProjectReference Include="..\..\modules\Loyalty\eCommerce.Loyalty.Application\eCommerce.Loyalty.Application.csproj" />
     <!-- `PromotionCheckoutGuardTests` (D6): dựng `CheckoutAppService` để khẳng định `OrderDiscount ≠ 0` NÉM
          TRƯỚC mọi tác dụng phụ. -->
     <ProjectReference Include="..\..\modules\Sales\eCommerce.Sales.Application\eCommerce.Sales.Application.csproj" />

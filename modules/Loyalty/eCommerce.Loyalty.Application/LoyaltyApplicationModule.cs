@@ -1,0 +1,25 @@
+using Volo.Abp.Application;
+using Volo.Abp.BackgroundWorkers;
+using Volo.Abp.DistributedLocking;
+using Volo.Abp.EventBus;
+using Volo.Abp.Modularity;
+
+namespace eCommerce.Loyalty;
+
+/// <summary>
+/// **MODULE `Loyalty` — APPLICATION** (`LOY-001-arch` §2, B6). Khung ở lát `W31-2a-1`.
+///
+/// 🔒 `DependsOn` đúng danh sách B6; **không** `DependsOn` `CustomersApplicationModule` (gọi `ICustomerLedger`
+/// qua Contracts, không kéo module Customers vào đồ thị DI — khuôn `PosApplicationModule`).
+/// </summary>
+[DependsOn(
+    typeof(LoyaltyDomainModule),
+    typeof(Contracts.LoyaltyApplicationContractsModule),
+    typeof(AbpDddApplicationModule),
+    typeof(AbpBackgroundWorkersModule),
+    typeof(AbpDistributedLockingModule),
+    typeof(AbpEventBusModule)
+)]
+public class LoyaltyApplicationModule : AbpModule
+{
+}

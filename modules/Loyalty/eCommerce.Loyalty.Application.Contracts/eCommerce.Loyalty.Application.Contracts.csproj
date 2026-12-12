@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>eCommerce.Loyalty</RootNamespace>
+    <AssemblyName>eCommerce.Loyalty.Application.Contracts</AssemblyName>
+  </PropertyGroup>
+
+  <!-- `LOY-001-arch` §2: Contracts CHỈ ABP Ddd.Application.Contracts + Kernel — KHÔNG Domain của ai
+       (cổng `ILoyaltyEarnGateway` + `ILoyaltyAppService` dựng ở lát W31-2b/2c). Lát 2a-1: chỉ khung module. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\shared\eCommerce.Kernel\eCommerce.Kernel.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Volo.Abp.Ddd.Application.Contracts" />
+  </ItemGroup>
+
+</Project>
