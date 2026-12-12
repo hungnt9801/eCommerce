@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-424, D-485",
   "ghiChu": "Chuỗi gd3-2 (D-424): WP-53 → WP-19 → WP-31 → WP-20 → WP-21; mỗi WP một nhánh cắt từ đỉnh tich-hop/gd3-2; dong-wp FF vào tich-hop/gd3-2; đỏ cứng + SHP-004 sang gd3-3.",
-  "capNhat": "2026-12-13T02:44:08+07:00",
+  "capNhat": "2026-12-13T06:00:14+07:00",
   "rows": [
     {
       "id": "W53-0",
@@ -492,17 +492,18 @@
       "dependsOn": [
         "W31-4"
       ],
-      "status": "do-dang",
+      "status": "xong",
       "phien": [
-        "N230"
+        "N230",
+        "N231"
       ],
       "nhanh": "feat/gd3-wp31-diem-thuong",
       "buoc": "F6–G6",
-      "evidence": null,
-      "ghiChu": "G6 CI Linux do 2 lan (run 49009840480 buoc 26 -> D-505; run 49014158632 buoc 27 so anh 26/92 -> D-506); con: qa rebaseline hep trong container Linux theo D-506 roi MOT dispatch lan 3, xanh thi FF tich-hop/gd3-2",
-      "handover": "docs/nhanh/handover-n230.md",
-      "batDau": "2026-12-13T01:14:27+07:00",
-      "xongLuc": null
+      "evidence": "G6 CI Linux lan 3 run 49035048101 attempt 1 head 1a54c6a9: 3 job success, Evidence.json Passed 27/27 buoc, unit 3557, integration 486, E2E 167/167, visual 92 passed 0 skipped 0 Loyalty:0002; D-505..D-510; FF tich-hop/gd3-2 tu 1a54c6a9 (xem cau tra loi cuoi)",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n231.md",
+      "batDau": "2026-12-13T02:45:53+07:00",
+      "xongLuc": "2026-12-13T06:00:14+07:00"
     },
     {
       "id": "W20-0",
