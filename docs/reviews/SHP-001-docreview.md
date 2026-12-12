@@ -4,102 +4,106 @@
 
 | | |
 |---|---|
-| Tài liệu | `docs/features/shipping/shp-001-adapter-ghn-tinh-phi-van-don.md` (v0.5.4, header dòng 27 khớp changelog dòng 1300; 1321 dòng) |
-| Ngày · vòng | 20/11/2026 · vòng kiểm nhanh sau v0.5.4 (áp `D-118`, sửa #37/#39/#40/#41/#43) |
+| Tài liệu | `docs/features/shipping/shp-001-adapter-ghn-tinh-phi-van-don.md` (v0.5.7; header dòng 27 khớp changelog dòng 1357; 1382 dòng) |
+| Ngày · vòng | 13/12/2026 · vòng kiểm nhanh sau v0.5.7 (sửa #49, #50 của vòng v0.5.6) |
 | Người kiểm | agent `docrev` (ngữ cảnh sạch, không đọc giải thích của BA) |
-| Đã đọc | Phạm vi ORCH giao (chỉ các mục đổi v0.5.3 → v0.5.4): 101-120 (§1, BR-024), 199-212 (§3.2, để xác nhận #19), 431-710 (§6.1–§6.5), 811 (§8.2 #9), 1014-1321 (§14, §15, mục đối chiếu). Đối chiếu: `decisions.md` dòng 130 (`D-116`), 132 (`D-118`); `shp-003` 414-425, 495-514 (§6.1); `shp-004` 398-479 (§6.1); `shp-002` 452-455, 531-539 (§6.1). Grep: `I\w*AppService` + 4 tên method neo trên `shp-002/003/004`; các dấu hiệu của P3 còn mở trên `shp-001` |
-| Máy | `check-feature-doc.ps1 -WP14` → exit 0 (16/16 heading, 24/24 BR có test, mục đối chiếu ở dòng 1304, 4 dòng chứa chữ `Open`, 0 TODO) · `npm --prefix tools run check:mermaid` → exit 0 (3 khối của tệp PASS ở 124, 178, 224) · grep `^\| \*\*TC-` → 57 |
+| Đã đọc | Chỉ các mục ORCH giao: 27 (header), 115-116 (§1 E3, BR-026, BR-027), 203-207 (§3.2 #1–#5), 394-397 (§5.2 `Result`/`FailureCode`), 671-674 (§6.3 `0101`–`0104`), 962-969 (§12), 1068-1070 (TC-10…TC-12), 1116-1121 (TC-58…TC-63), 1355-1357 (§15.4 v0.5.5–v0.5.7). Đối chiếu nguyên văn `decisions.md` 143-145 (`D-129`/`D-130`/`D-131`), 539 (`D-511`) đã đọc ở vòng v0.5.6, cùng ngày |
+| Máy | `check-feature-doc.ps1 -WP14` → exit 0 (KET QUA: DAT, 0 dòng `LOI`, mục đối chiếu ở dòng 1361) · `npm --prefix tools run check:mermaid` → exit 0 · `grep -c '^\| \*\*TC-'` = **67** · `grep -c '\|\| \*\*TC-'` = **0** |
+| Đồ thị | Vòng này không có kết luận mới về code thật: các mục đổi chỉ là tài liệu của ShippingHub. Theo truy vấn của vòng v0.5.6, ShippingHub có **0** ký hiệu: graph: `mcp__codegraph__codegraph_explore "ShippingHubErrorCodes IShippingCarrierProvider CarrierFeeResult CarrierCreateShipmentRequest ShipmentAppService"` → 0 ký hiệu. #55/#56 dựa trên graph: `codegraph_explore "ResolveCarrierAddressCodeByCodeAsync … CarrierAddressResolver …"` và `"AddressErrorCodes CarrierAddressMappingResolver.TraNguoc"` (cùng ngày) |
 
-Kết quả: **0 P1, 1 P2, 20 P3**. Bản sửa đóng #37 (P2) và 4 P3: #39, #40, #41, #43. Phát sinh 1 P2 mới (#45) và 3 P3 mới (#46–#48).
+Kết quả: **0 P1, 0 P2, 25 P3**. Bản v0.5.7 đóng #49 (P2) và #50 (P2). Phát sinh 2 P3 mới (#59, #60), cả hai liên quan tới cách sửa #49.
 
 Các điểm orchestrator yêu cầu kiểm:
-- **#37 đóng.**
-  - TC-53 (1072) nay dùng danh sách đóng {`IShipmentAppService`, `IShipmentCodAppService`} theo kiểu "⊆ + chứa", khớp nguyên văn câu chữ của `D-118` ①.
-  - `shp-003` §6.1 (419, 504-514) khai `IShipmentCodAppService` với 7 method: `GetAsync`, `GetAdjustmentsAsync`, `RequestAdjustmentAsync`, `VerifyAdjustmentAsync`, `ApproveAdjustmentAsync`, `TriggerReconcileAsync`, `GetDiscrepanciesAsync`. Không method nào trùng 4 tên neo (b) ⇒ TC-53 (a)(b) không đỏ chéo với `SHP-003`.
-  - `shp-002` §6.1 (531-539) không khai tên neo nào.
-- **TC-19 không nới.** Bản v0.5.3 quét `*AppService`, nên sẽ luôn đỏ khi có `IShipmentCodAppService` (cửa đổi COD hợp lệ của `SHP-003`). Bản mới chỉ loại **đúng** cửa đó, theo tên. Mẫu code (1153-1170) mở rộng từ `typeof(IShipmentAppService)` sang mọi interface `IApplicationService` của assembly. Có một khe hở nhỏ giữa bảng và mẫu, ghi ở #46 (P3).
-- **#39 đóng:** tên hàm là `TC10_chuyen_trang_thai_sai_thi_nem_0105` (1116).
-- **#40 đóng:**
-  - Q11 (1246) ghi "Đã chốt — `D-108`"; Q13 (1248) ghi `Closed (D-110)`; Q14 (1249) ghi `Closed (D-109)`. Không còn "TẠM CHỐT" ở ba câu này.
-  - "TẠM CHỐT" chỉ còn ở Q5/Q7/Q9 (1240, 1242, 1244), dẫn `D-116`. Nhãn này đúng: `decisions.md:130` ghi `TẠM CHỐT (DEC)`.
-  - Q14 nay ghi "Q3: phần xác minh sandbox … còn R3-2".
-- **#41 đóng:** grep `đề nghị DEC` chỉ còn khớp ở changelog (1300). Q8 (1243) và F3 (1263) đã bỏ câu này.
-- **#43 đóng:** đã khai record `CarrierFeeRequest` (484-502) và quy tắc chuẩn hoá. BR-024 (116) và §6.4 (653) trỏ về §6.1. Quy tắc ghép khoá có lỗi mới (#45).
-- **Hàng `D-118` ở mục đối chiếu (1319):** thân đã sửa đúng các mục hàng này liệt kê: §6.1 437, TC-19 1038, TC-53 1072, hằng `DanhSachDong` 1144-1151, §14.3 1182/1190, Q7b 1242.
+
+- **#49 đóng.** Ca "`Success = true` mà không có mã vận đơn" nay có **một** ánh xạ, giống nhau ở mọi mục đổi: Pha 3 ghi `SubmitFailed`, attempt `TransientFailure (2)`, `FailureCode = 0103`, log `Error`; chỉ **sau** commit mới NÉM `0103`.
+  - Các chỗ đã ghi ánh xạ này:
+    - E3 (115);
+    - BR-026 (116);
+    - §3.2 #3 (205) và #4 (206; cạnh #4 nay có vế "hoặc `Success = true` mà không có mã");
+    - §5.2 `Result` (396: "riêng `None` mà không có mã vận đơn ⇒ `TransientFailure` + `0103`");
+    - §6.3 `0103` (673: "attempt `TransientFailure` — hãng có thể đã tạo");
+    - §12 (966);
+    - TC-12 (1070).
+  - **Không còn chỗ nào nói ngược:**
+    - Grep các dòng có cả `0103` và `Rejected` ⇒ 115, 116, 205, 206, 277, 396, 673, 966, 1070, 1120, 1357. Ở mọi dòng, `Rejected` chỉ gắn với nhánh "mã rỗng/lạ" của `Success = false`, hoặc là câu "**không** `Rejected`" của ca này. Dòng 277 (§4.2, ngoài các mục đổi) chỉ nói `Business`/`Configuration` + mã rỗng, và trỏ BR-026.
+    - "NÉM trước commit": không còn chỗ nào.
+    - `500` cho ca này: chỉ còn chữ "bản trước ghi `500`" ở 966 (ghi lịch sử, HTTP hiện hành là `400`).
+  - **Khớp quyết định:**
+    - `D-109` (4): attempt `TransientFailure` ⇒ §3.2 #1 không coi là "mọi attempt `Rejected`", nên không mở `Generation + 1`. Vận đơn vượt trần mà chưa tra được thì NÉM `VanDonCuChuaRoKetQua` (205, 966; TC-12 phần hai).
+    - `D-130`: tiêu đề giữ `0103` cho ca này; không thêm giá trị enum.
+    - `D-131` / BR-027: không NÉM sau commit `Submitting` trừ lỗi hạ tầng của Pha 3, ở đây NÉM **sau** commit Pha 3.
+    - `D-511` (a′): vị từ "mọi attempt `Rejected`" trả về sai, nên job vẫn nhặt và lần sau đi đường tra theo `ClientOrderCode` (A2). Không mâu thuẫn với hành vi (b) đang giữ.
+  - TC-12 nay đỏ ở cả hai cách làm sai của vòng trước. Kẹt `Submitting`: TC-12 đòi "0 `Shipment` còn `Submitting`", đọc bằng kết nối khác. Ghi `Rejected`: TC-12 đòi attempt "**không** `Rejected`", và lần gọi sau phải NÉM `VanDonCuChuaRoKetQua` với 0 `Generation + 1`.
+- **#50 đóng.** TC-60 (1118) và TC-61 (1119) nay là hai dòng riêng. `grep -c '^\| \*\*TC-'` = 67, `grep -c '\|\| \*\*TC-'` = 0.
+- **Không có mâu thuẫn mới mức P1/P2** giữa các mục đổi. Có hai điểm nhỏ:
+  - BR-026 có thêm vế mới nhưng câu "Vi phạm ⇒ `TC-61`…`TC-63` đỏ" không kèm TC-12 (#59).
+  - ETO thất bại mang `FailureKind` "nguyên văn" sẽ là `None` cho ca này, lệch với attempt `TransientFailure` (#60).
 
 ## Đã kiểm
 
 | Nhóm | Cách kiểm | Kết quả |
 |---|---|---|
-| D1 tự mâu thuẫn | Grep cả tệp theo các ràng buộc mới.<br>• "4 method vận đơn chỉ ở `IShipmentAppService`": 437, 1072 (b), 1182. Bảng "phần thuộc `SHP-001`" (558-569) khai cả 4 trên `IShipmentAppService`. Khớp.<br>• "`[UnitOfWork(isTransactional: false)]` theo method, không ở class": 440, TC-08 1027, TC-53 (c). Khớp.<br>• "Khoá cache trừ `CorrelationId`": BR-024 116, §6.1 487, §6.4 653. §8.2 #9 (811) không nhắc "trừ `CorrelationId`", nhưng trỏ "đã chuẩn hoá", tức quy tắc ở §6.1 ⇒ không mâu thuẫn.<br>• "TẠM CHỐT", "đề nghị DEC", "Q3 vẫn Open": hết ở thân (#40, #41 đóng) | 0 mới |
-| D2 chéo tài liệu / code / D-xx | **`D-118` ↔ TC-53:** đủ (a), (b), (c), câu "Đỏ khi", câu giải thích "⊆ + chứa", ngoại lệ `GetAsync`/`GetListAsync`/`GetDiscrepanciesAsync`, và hai ca QA.<br>**`D-118` ↔ TC-19:** đúng câu chữ, có "dùng chung hằng danh sách".<br>**`D-116` ① ↔ `CarrierFeeRequest`:** record có mã tuyến đi/đến, `ProviderServiceId`, `TotalWeightGrams`, `CodAmountMinorUnits`, `CurrencyCode`. Riêng việc loại `CorrelationId` khỏi khoá là làm rõ cần thiết (để nguyên thì cache không bao giờ trúng), không trái `D-116`.<br>**Chéo `shp-003`:** không đỏ chéo (xem trên). Hàng `D-118` (1319) ghi "một câu trỏ `D-118` ở đó do ORCH ghi", nhưng grep `D-118` trên `shp-003` = 0 (#48).<br>**Chéo `shp-004`:** grep 4 tên neo ⇒ `shp-004` §6.1 (469-476) khai lại `CreateShipmentAsync(CreateShipmentInput)` và `CancelShipmentAsync(CancelShipmentInput)` trên **cùng** `IShipmentAppService`, với DTO khác `SHP-001`. TC-53 (b) sẽ đỏ ở WP `SHP-004`, nhưng §15.2 không có F-dòng nào nêu việc này (#47) | 2 mới (#47, #48, P3) |
-| D3 cơ chế thực thi | **BR-024:** quy tắc "ghép theo thứ tự khai báo, null ghi là rỗng" không nêu dấu phân cách, nên hai request khác nhau có thể cho cùng khoá. Không TC nào đỏ khi khoá va nhau (#45).<br>**TC-53:** "thêm interface thứ ba ⇒ đỏ" có ca QA; "method vận đơn ở interface khác ⇒ đỏ" có ca QA.<br>**TC-19:** bảng nói quét cả "class cài đặt" và tìm `Cod`/`Otp`/`ChangeCod`. Mẫu code chỉ quét interface, và chỉ bắt `Cod` + `Change`/`Update`/`Set` (#46).<br>#42 (TC-56 không có đầu vào lỗi, không có ca `ProviderCode`) vẫn còn | 2 mới (#45 P2, #46 P3) |
-| D4 SQL chạy được | Grep rào code → `mermaid`×3, `csharp`×2, `json`×2, `jsonc`×1; 0 rào `sql`/`bash`/`powershell` | không có khối sql. Vòng này không đổi DDL §5.2 (vòng 2: `psql: command not found`) |
-| D5 test/probe/tệp có thật | TC-53, TC-19 có ở 1072, 1038. Mẫu code TC-19 dùng hằng `DanhSachDong`/`CuaDoiCod` (1146-1151). `IShipmentCodAppService` có thật ở `shp-003:419`. Câu "một câu trỏ `D-118` ở đó" chưa có thật (#48). Grep `TC-` → 57 hàng, khớp §14.3 (1181) và changelog v0.5.4 | 1 mới (#48, đã tính ở D2) |
-| D6 nhãn tin cậy | §6.1 437 ghi "✅ **Một** interface …" rồi "⬜ kế hoạch". ✅ ở đây là trạng thái quyết định, không phải tuyên bố đã đo ⇒ không hạ. TTL `300` vẫn ghi "chưa đo" ở §6.4, §8.2 #9, Q9, DoR 1220 | 0 mới |
-| D7 14 quy tắc + đối chiếu Nhanh | #1: TC-53/TC-19 kiểm chứng được bằng reflection. #7: `CarrierFeeRequest` dùng `long?` minor units, không `decimal`/`double` ở biên. #8: không thêm endpoint. #10: không xoá mục nào. #11–#14: Mermaid exit 0. Có hàng `D-118` ở mục đối chiếu, thân khớp. Header v0.5.4 khớp changelog | 0 mới |
+| D1 tự mâu thuẫn | Ràng buộc mới "ca không mã ⇒ không `Rejected`, NÉM sau commit": grep `0103` + `Rejected`, grep `` `500` ``, rồi đọc 115, 116, 205, 206, 396, 673, 966, 1070 (kết quả ở trên).<br>E3 ↔ §3.2 #3 ↔ #4 ↔ §5.2 ↔ §6.3 ↔ §12 ↔ TC-12 khớp nhau.<br>§7.1 `ShipmentCreationFailedEto` "`FailureKind` nguyên văn" ↔ attempt `TransientFailure` cho ca `None` (#60) | 1 mới (#60, P3) |
+| D2 chéo tài liệu / code / D-xx | So với `D-109` (4), `D-130` (tiêu đề, (1), (2)), `D-131` (5), `D-511` (1) và (a′) (xem trên): khớp. Changelog v0.5.7 (1357) ghi đúng các mục đã sửa | 0 mới |
+| D3 cơ chế thực thi | Vế mới của BR-026 có TC-12 đỏ khi vi phạm (Phủ của TC-12 có BR-026, BR-027, BR-022). Câu "Vi phạm ⇒" của BR-026 chưa nêu TC-12 (#59). TC-61 nay là một hàng bảng thật | 1 mới (#59, P3) |
+| D4 SQL chạy được | Diff v0.5.7 không thêm khối `sql`/`bash`/`powershell` | không có khối sql mới; `psql` không có trên máy (chưa chạy) |
+| D5 test/probe/tệp có thật | TC-12, TC-61, TC-62, TC-63 có hàng ở 1070, 1119-1121. `VanDonCuChuaRoKetQua` có ở §6.3 (0108) | 0 mới |
+| D6 nhãn tin cậy | Mục đổi không thêm nhãn ✅ mới | 0 mới |
+| D7 14 quy tắc + đối chiếu Nhanh | #3 (guard sai thì làm gì): §3.2 #3 nay ghi đủ trạng thái đích, attempt, mã, thời điểm NÉM. #11–#14: Mermaid exit 0. Header v0.5.7 khớp changelog. Mục đối chiếu không cần hàng mới (không có `D-xx` mới) | 0 mới |
 
 ## Phát hiện
 
 | # | Mức | Vị trí | Vấn đề | Đề nghị |
 |---|---|---|---|---|
-| 45 | P2 | §6.1 chú thích `CarrierFeeRequest` (488-489), BR-024 (116) | **Vấn đề:** quy tắc lập khoá cache là "ghép theo THỨ TỰ KHAI BÁO …, null ghi là ký tự rỗng". Quy tắc không nêu dấu phân cách, nên hai request khác nhau cho ra **cùng** khoá.<br>**Bằng chứng (cùng tenant, hãng, tuyến, dịch vụ):** (`TotalWeightGrams = 1250`, `CodAmountMinorUnits = 250000`) và (`12502`, `50000`) đều cho chuỗi `…1250250000VND`. Ca thứ hai: (`1250`, COD `null`) và (`125`, COD `0`) đều cho `…1250VND`.<br>**Đường tới lỗi:** BE viết hàm thuần lập khoá đúng như chữ (`string.Concat` theo thứ tự trường). Khách đặt đơn 12,5 kg ở checkout trong vòng 300 s sau một đơn 1,25 kg cùng tuyến sẽ nhận phí ước tính của đơn 1,25 kg từ cache. Khách bị báo/thu sai phí. Lệch chỉ được ghi nhận khi tạo vận đơn (E8), và TC-55…57 không có ca nào đỏ | Đổi quy tắc thành một dạng không va: dấu phân cách không xuất hiện trong giá trị kèm thoát ký tự, hoặc tiền tố độ dài từng trường, hoặc tuần tự hoá chuẩn (JSON theo thứ tự trường) rồi băm. Ghi rõ null ≠ rỗng ≠ `0`. Thêm vào TC-56 (hoặc TC mới) hai ca va nêu trên ⇒ provider giả bị gọi **2** lần |
-| 46 | P3 | TC-19 bảng (1038) ↔ mẫu code (1153-1170) | Bảng nói quét interface **và class cài đặt**, và tìm `Cod`/`Otp`/`ChangeCod`. Mẫu chỉ quét interface của assembly Contracts, và chỉ bắt tên chứa `Cod` + (`Change`/`Update`/`Set`). Một class `…AppService : ApplicationService` không có interface ở Contracts, có `AdjustCodAsync`/`…Otp…`, vẫn lọt dù ABP vẫn phát endpoint cho nó. Ngược lại, `Cod` khớp cả `Code` (vd `UpdateTrackingCodeAsync`) ⇒ đỏ oan | Mẫu: thêm quét class `IApplicationService` ở `eCommerce.ShippingHub.Application` (trừ `ShipmentCodAppService`), thêm `Otp`, và so `Cod` theo ranh giới từ (không khớp `Code`) |
-| 47 | P3 | §15.2 (thiếu F-dòng), TC-53 (b) (1072) ↔ `shp-004` §6.1 (473, 476) | `shp-004` khai lại `CreateShipmentAsync(CreateShipmentInput)` và `CancelShipmentAsync(CancelShipmentInput)` trên `IShipmentAppService` (DTO khác `SHP-001`; `CreateShipmentRequest` của `shp-004` còn nhận `CodAmount`). Làm theo ở WP `SHP-004` ⇒ TC-53 (b) "đúng 1 lần" đỏ. Đỏ là đúng ý, nhưng `SHP-001` không có F-dòng giao việc sửa (F9 chỉ nói `ClientOrderCode`) | Thêm vào F9 (hoặc F-dòng mới): "`SHP-004` §6.1 bỏ hai hàng `CreateShipmentAsync`/`CancelShipmentAsync` (thuộc `SHP-001`, `D-116`/`D-118`); chọn hãng bằng `ProviderCode`/cấu hình, không bằng overload" |
-| 48 | P3 | Hàng `D-118` mục đối chiếu (1319) | Ghi "`shp-003` §6.1 khai `IShipmentCodAppService` (một câu trỏ `D-118` ở đó do ORCH ghi)". Grep `D-118` trên `shp-003-cod-thu-ho-doi-cod.md` = 0 (bản làm việc lúc kiểm) | Ghi "⬜ chưa ghi" cho tới khi câu đó có, hoặc ORCH ghi câu ở `shp-003:419` trước khi gộp PR |
-| 38 | P3 | §6.3 ghi chú (632), §7.2 (743-744), F12(d) (1272) | Vẫn nói `SHP-002` ở dải cũ (`0001`–`0011`, "`SHP-002` chỉ có thể trả `eCommerce:Shipping:0004`"), trong khi `shp-002` đã dùng `0201`–`0210` | Sửa 632 và F12(d) theo hiện trạng; sửa 744 thành `0204` |
-| 42 | P3 | TC-56 (1075), BR-024 (116) | Expected nói "kết quả lỗi **không** được cache", nhưng Input không có lời gọi lỗi. Cũng không có ca nào đỏ khi khoá thiếu `ProviderCode` | Thêm ca provider lỗi lần 1, thành công lần 2 ⇒ 2 lời gọi; thêm ca hai `ProviderCode` cùng request ⇒ 2 lời gọi |
-| 44 | P3 | §6.4 ghi chú (653) ↔ jsonc (655-684) | Ghi chú nói timeout/retry/backoff/trần thử/chu kỳ job là **ABP Setting**, nhưng jsonc đặt các giá trị đó trong `ShippingHubOptions`. Không rõ nguồn nào thắng | Ghi rõ: Setting (jsonc chỉ còn secret/endpoint), hoặc options + Setting đè (nêu thứ tự ưu tiên) |
-| 16 | P3 | §12 (943), §9 (859), §0 (97) | Trích dẫn trôi: `PaymentTransaction.cs:147` (`MaskSensitiveData` ở `:313`, như BR-012 đã ghi) và `ChannelAppService.cs:21–27` (§6.1 dùng `:28`) | Đổi thành `:313` và `:21-28` |
-| 17 | P3 | §5.1 (288), F1 (1261) | Mẫu grep `ShippingHub\|Shipment\|Carrier\|CodRecord` ⇒ 0, nhưng `Carrier` khớp `modules/Address/**` | Bỏ `Carrier` khỏi mẫu grep |
-| 18 | P3 | nhiều dòng (danh sách vòng trước, số dòng dời theo tệp) | Trích dẫn dòng sang tài liệu khác bị trôi (vd `implementation-plan.md:199` → `:202`, `:290` → `:293`; `design-doc-guidelines.md:102`) | Cập nhật số dòng |
+| 59 | P3 | BR-026 (116) | Vế mới "`Success = true` mà không có mã vận đơn ⇒ `TransientFailure` + `0103`" do TC-12 đo, nhưng câu "Vi phạm ⇒ `TC-61`…`TC-63` đỏ" không kèm TC-12 | Thêm `TC-12` vào câu "Vi phạm ⇒" của BR-026 |
+| 60 | P3 | §7.1 `ShipmentCreationFailedEto` (750) ↔ §3.2 #3 (205), §5.2 (396) | ETO mang `FailureKind` "**nguyên văn** từ adapter". Với ca không mã, adapter trả `FailureKind = None`, nên ETO mang `None` trong khi attempt là `TransientFailure` và `FailureCode = 0103`. Consumer (CSKH/REP-001) phân loại theo `FailureKind` sẽ thấy "None" cho một lần thất bại | Ghi ở §7.1: ca §3.2 #3 thì ETO mang `FailureKind = Transient` (khớp attempt), hoặc ghi rõ consumer phải phân loại theo `FailureCode` |
+| 51 | P3 | TC-58 (c) (1116) | Ca "`VND` vs `VN` + `D`" không phải ca va của ghép trần (hai trường không kề nhau) | Dùng hai trường kề nhau, vd (`FromWardCode = "12"`, `ToProvinceCode = "3"`) vs (`"1"`, `"23"`) |
+| 52 | P3 | §8.2 #9 (846) | "(§6.1 — ghép trần cho hai đơn khác cân cùng khoá)" thiếu vị ngữ | "ghép trần **sẽ** cho … — cấm" |
+| 53 | P3 | Q7/Q7b (~1293), §11 bước 8 (938) | Còn ghi "`0101`–`0112`" trong khi đã có `0113` | Đổi thành `0101`–`0113` |
+| 54 | P3 | §12 "Hãng timeout / 5xx" (968) | Phản hồi vẫn là "`202` hoặc lỗi có mã (tùy chọn)" dù `0113` có HTTP `502` | Chọn một, ghi vào 968 và E4 |
+| 55 | P3 | §6.5 (738), F5 (~1318), hàng `D-89` mục đối chiếu (~1370) | Ghi `ResolveCarrierAddressCodeAsync` (`D-89`) "Chưa có". Đồ thị: có `ICarrierAddressResolver` (`CarrierAddressResolverContracts.cs:19-29`, `D-232`); cửa mã `D-110` vẫn 0 ký hiệu | Tách `D-89` ✅ có / `D-110` ⬜ chưa có |
+| 56 | P3 | §6.3 `0102` (672), BR-020, E2, §12 (961) | Danh sách mã của cửa mã thiếu `0505`, và mã riêng `0510` của ca "> 1 `DaXacMinh`" (đồ thị: `TraNguoc` `CarrierAddressMappingResolver.cs:121-197`) | Ghi "mọi `BusinessException` của cửa mã ⇒ `0102`" + liệt kê `0505`, `0510` |
+| 57 | P3 | §3.2 #1 (203) | "mọi attempt là `Rejected`" thiếu "có ≥ 1 attempt" như hàm (1) của `D-511` (⑥ (iii): rỗng ⇒ sai) | Thêm "có ≥ 1 attempt **và**" |
+| 58 | P3 | §4.2 P2 (276), §12 Pha 2 (990) | `WHERE Status = Draft` không phủ đường job `SubmitFailed → Submitting` | `WHERE Status = @expected` |
+| 38 | P3 | §6.3 ghi chú (666), §7.2 (779), F12(d) | Vẫn nói `SHP-002` ở dải cũ (`0001`–`0011`, "`0004`") | Sửa theo dải `02xx` |
+| 44 | P3 | §6.4 ghi chú (688) ↔ jsonc | ABP Setting hay `ShippingHubOptions` — không rõ nguồn nào thắng | Ghi thứ tự ưu tiên |
+| 16 | P3 | §12 (981), §9, §0 | `PaymentTransaction.cs:147`; BR-012 ghi `:313` | Đổi thành `:313` |
+| 17 | P3 | F1 (~1314) | Mẫu grep có `Carrier`, khớp `modules/Address/**` | Bỏ `Carrier` |
+| 18 | P3 | nhiều dòng | Trích dẫn dòng sang tài liệu khác bị trôi | Cập nhật số dòng |
 | 19 | P3 | §3.2 #6 (208) ↔ #8 (210) | `Created → Cancelled` khai hai lần | Xoá hàng #8 |
-| 20 | P3 | §6.3 `0103` (639) ↔ §12 (928-929) | Cùng mã `0103` cho ca "thành công mà không có mã vận đơn" nhưng HTTP khác nhau (400 ở §6.3, 500 ở §12) | Chọn một HTTP hoặc tách mã |
-| 21 | P3 | TC-38 (1057) | Khẳng định "0 lời gọi `ResolveCarrierAddressCodeAsync`" (cửa Guid). Đường theo đơn không dùng cửa này, nên khẳng định luôn đúng | Đổi sang cửa mã `ResolveCarrierAddressCodeByCodeAsync` |
-| 22 | P3 | §1 NFR (117) ↔ §13 (974-975), §14.3 (1181) | §1 chỉ có NFR-001…010, trong khi §13 và §14.3 có 12 | Thêm NFR-011/012 vào §1 |
-| 23 | P3 | §14.1 cột "Phủ": TC-04 (1023), TC-27 (1046), TC-28 (1047) | Gắn sai BR (TC-04/TC-27 → BR-011, TC-28 → BR-017) | TC-04 → BR-020/ADR-06; TC-27 → NFR-007; TC-28 → ADR-08 |
-| 25 | P3 | §13 ghi chú (989), TC-29 (1048) | Nói `Forbidden` chặn `shipmentId`/`trackingCode`/`clientOrderCode`, nhưng `eCommerceMetrics.cs:219-221` không có ba nhãn này | Kiểm theo whitelist `Allowed` (`:212`), hoặc ghi việc thêm 3 nhãn vào `Forbidden` |
-| 26 | P3 | §11 bước 7 | Chỉ ghi "thêm vào provider", thiếu hằng số ở module | Ghi rõ `ShippingHubPermissions` ở module + dòng ở provider |
-| 27 | P3 | §3.2 #5 (207) | Guard của job thử lại không loại `FailureKind = Business` | Thêm điều kiện "attempt cuối là `TransientFailure`" |
-| 31 | P3 | §6.4 `ShipmentCreateLockTtlSeconds` (666), §8.2 cột TTL | Không có chỗ áp TTL theo từng khoá: repo chỉ gọi `TryAcquireAsync(name, timeout)` | Ghi TTL là tham số toàn cục của provider, hoặc bỏ cột TTL |
-| 33 | P3 | TC-50 (1069) ↔ Q20 (1255) | Q20 nói TC-50 chạy với `TenantId = NULL`, nhưng Input của TC-50 không ghi | Thêm "`TenantId = NULL`" vào Input của TC-50 |
-| 35 | P3 | F5 (1265), hàng `D-89` mục đối chiếu (1313) | F5 vẫn ghi "Phụ thuộc **còn thiếu** duy nhất: `ResolveCarrierAddressCodeAsync`", bỏ sót cửa mã `D-110` và `IOrderShippingDirectory` (F7). Hàng `D-89` ghi "mã hãng chỉ qua `ResolveCarrierAddressCodeAsync`", trái BR-020 | F5: thêm cửa mã `D-110` + `IOrderShippingDirectory`. Hàng `D-89`: thêm "(đường theo đơn: xem hàng `D-110`)" |
+| 21 | P3 | TC-38 (1096) | "0 lời gọi `ResolveCarrierAddressCodeAsync`" luôn đúng ở đường theo đơn | Đổi sang cửa mã `ByCode` |
+| 22 | P3 | §1 NFR (117) ↔ §14.3 | §1 có 10 NFR; §14.3 ghi 12 | Thêm NFR-011/012 vào §1 |
+| 23 | P3 | TC-04, TC-27, TC-28 | Gắn sai BR ở cột "Phủ" | TC-04 → BR-020/ADR-06; TC-27 → NFR-007; TC-28 → ADR-08 |
+| 25 | P3 | §13 ghi chú, TC-29 | Kiểm theo `Forbidden`, nhưng `Forbidden` không có ba nhãn cần chặn | Kiểm theo whitelist `Allowed` |
+| 26 | P3 | §11 bước 7 | Thiếu hằng `ShippingHubPermissions` ở module | Ghi rõ |
+| 31 | P3 | §6.4 (701), §8.2 cột TTL | Không có chỗ áp TTL theo từng khoá | Ghi TTL là tham số toàn cục, hoặc bỏ cột |
+| 33 | P3 | TC-50 ↔ Q20 | Input của TC-50 không ghi `TenantId = NULL` | Thêm vào Input |
+| 35 | P3 | F5, hàng `D-89` mục đối chiếu | F5 bỏ sót cửa mã `D-110` + `IOrderShippingDirectory` (và sai thêm theo #55) | Sửa cùng #55 |
+| 46 | P3 | TC-19 bảng ↔ mẫu §14.2 | Mẫu chỉ quét interface, thiếu `Otp`; `Cod` khớp cả `Code` | Quét cả class, thêm `Otp`, so theo ranh giới từ |
 
 ## Không kiểm được
 
-- **Chỉ đọc theo mục ORCH giao.** Không đọc lại toàn văn: các đoạn ngoài `readRanges` không được kiểm lại ở vòng này. Bản v0.5.3 chưa commit (HEAD = v0.5.1), nên không tách được diff riêng v0.5.3 → v0.5.4 bằng `git diff`. Việc giới hạn phạm vi dựa vào changelog v0.5.4 (1300) cùng danh sách mục của ORCH.
-- **Các P3 cũ ngoài phạm vi** (#16–#35, #38, #42, #44) chỉ được xác nhận "còn" bằng grep dấu hiệu, chưa đọc lại toàn đoạn. #18 và #26 không đối chiếu từng dòng.
-- **D4:** không có khối SQL. DDL §5.2 chưa từng chạy (`psql: command not found` ở vòng 2).
-- **Không mở code.** Vòng này không có trích dẫn `file:dòng` mới tới code.
-- **Không kiểm `shp-002`/`shp-003`/`shp-004` ngoài §6.1.** Bản làm việc của chúng chưa commit, nên #47 và #48 dựa trên `git status` lúc kiểm.
+- **Chỉ đọc các mục ORCH giao** cho v0.5.7. Số dòng của các P3 cũ sau dòng 1118 dời +1, sau 1357 dời +2 (ghi "~"). Các P3 này không đọc lại, chỉ chép trạng thái "còn" của vòng v0.5.6.
+- **D4:** không có khối SQL mới; `psql` không có.
+- **Code ShippingHub chưa tồn tại:** mọi ánh xạ vừa sửa là kế hoạch, chưa đối chiếu được với code.
+- **§4.1 sơ đồ** (ngoài các mục đổi) không vẽ nhánh "thành công mà không có mã". Không đọc lại để xét.
 
-## Vòng trước (vòng kiểm nhanh 20/11/2026, v0.5.3)
+## Vòng trước (vòng kiểm nhanh 13/12/2026, v0.5.6)
 
 <!-- Cột 2 KHÔNG phải "Mức": check-agent-artifact.ps1 đếm P1/P2 theo cột 2 của mọi bảng. Phát hiện còn mở phải chép lại vào bảng "Phát hiện". -->
 
-Vòng 1 (5 P1, 11 P2), vòng 2 (2 P2) và các P3 #30, #32, #36 đã đóng ở các vòng trước. Bảng dưới là trạng thái các phát hiện của vòng v0.5.3, sau bản v0.5.4.
+Các vòng trước đó: vòng 1 (5 P1, 11 P2), vòng 2 (2 P2), v0.5.3 (#37), v0.5.4 (#45 P2; P3 #20, #27, #42, #47, #48) — đã đóng. Bảng dưới là trạng thái các phát hiện của vòng v0.5.6, sau bản v0.5.7.
 
-| # trước | Trạng thái | Mức lúc đó | Cách xác nhận (v0.5.4) |
+| # trước | Trạng thái | Mức lúc đó | Cách xác nhận (v0.5.7) |
 |---|---|---|---|
-| 37 | đã đóng | P2 | TC-53 (1072) theo nguyên văn `D-118`. `shp-003` §6.1 (504-514) không khai tên neo nào ⇒ không đỏ chéo. TC-19 (1038) chỉ loại đúng `IShipmentCodAppService` |
-| 39 | đã đóng | P3 | 1116 `TC10_chuyen_trang_thai_sai_thi_nem_0105` |
-| 40 | đã đóng | P3 | Q11/Q13/Q14 (1246, 1248, 1249) không còn "TẠM CHỐT"; Q14 nay ghi "Q3: phần xác minh sandbox … còn R3-2" |
-| 41 | đã đóng | P3 | grep `đề nghị DEC` → chỉ còn ở changelog (1300) |
-| 43 | đã đóng | P3 | record ở 484-502 + quy tắc chuẩn hoá; quy tắc ghép có lỗi mới (#45) |
-| 38 | còn (đã chép lên bảng "Phát hiện") | P3 | 632, 743-744, 1272 |
-| 42 | còn (đã chép lên bảng "Phát hiện") | P3 | TC-56 (1075) không đổi |
-| 44 | còn (đã chép lên bảng "Phát hiện") | P3 | 653 ↔ 655-684 không đổi |
-| 16 | còn (đã chép lên bảng "Phát hiện") | P3 | grep → 943, 859, 97 |
-| 17 | còn (đã chép lên bảng "Phát hiện") | P3 | grep → 288, 1261 |
-| 18 | còn (đã chép lên bảng "Phát hiện") | P3 | không đối chiếu lại từng dòng |
-| 19 | còn (đã chép lên bảng "Phát hiện") | P3 | 208 + 210 (đã đọc) |
-| 20 | còn (đã chép lên bảng "Phát hiện") | P3 | grep → 639 ↔ 928-929 |
-| 21 | còn (đã chép lên bảng "Phát hiện") | P3 | 1057 (đã đọc) |
-| 22 | còn (đã chép lên bảng "Phát hiện") | P3 | 117 (đã đọc); 974-975 |
-| 23 | còn (đã chép lên bảng "Phát hiện") | P3 | 1023, 1046, 1047 (đã đọc) |
-| 25 | còn (đã chép lên bảng "Phát hiện") | P3 | grep → 989, 1048 |
-| 26 | còn (đã chép lên bảng "Phát hiện") | P3 | không đọc lại §11 |
-| 27 | còn (đã chép lên bảng "Phát hiện") | P3 | 207 (đã đọc) |
-| 31 | còn (đã chép lên bảng "Phát hiện") | P3 | 666 (đã đọc) |
-| 33 | còn (đã chép lên bảng "Phát hiện") | P3 | 1069 (đã đọc) |
-| 35 | còn (đã chép lên bảng "Phát hiện") | P3 | 1265, 1313 (đã đọc) |
+| 49 | đã đóng | P2 | E3 115, BR-026 116, §3.2 #3/#4 205-206, §5.2 396, §6.3 673, §12 966, TC-12 1070: `SubmitFailed` + `TransientFailure` + `0103`, NÉM sau commit; grep `0103`+`Rejected` / `500` không còn chỗ nói ngược |
+| 50 | đã đóng | P2 | TC-60 1118, TC-61 1119 tách dòng; `grep -c '^\| \*\*TC-'` = 67; `'\|\| \*\*TC-'` = 0 |
+| 51 | còn (đã chép lên bảng "Phát hiện") | P3 | 1116 không đổi |
+| 52 | còn (đã chép lên bảng "Phát hiện") | P3 | ngoài mục đổi |
+| 53 | còn (đã chép lên bảng "Phát hiện") | P3 | ngoài mục đổi |
+| 54 | còn (đã chép lên bảng "Phát hiện") | P3 | 968 không đổi |
+| 55 | còn (đã chép lên bảng "Phát hiện") | P3 | ngoài mục đổi |
+| 56 | còn (đã chép lên bảng "Phát hiện") | P3 | 672 không đổi |
+| 57 | còn (đã chép lên bảng "Phát hiện") | P3 | 203 không đổi |
+| 58 | còn (đã chép lên bảng "Phát hiện") | P3 | ngoài mục đổi |
+| 38, 44, 16, 17, 18, 19, 21, 22, 23, 25, 26, 31, 33, 35, 46 | còn (đã chép lên bảng "Phát hiện") | P3 | ngoài mục đổi, không đọc lại |
