@@ -477,3 +477,87 @@ Sau 11 đột biến: `dotnet test test/eCommerce.Tests --filter Loyalty` ⇒ ex
 - Ma trận `401/403` `/api/app/loyalty/**` + `route-check.ps1`: không thuộc lượt ③a (job không có route; ca `TC28_Job_va_Worker_*` khoá "không app service").
 - Metric thật (`probe_failed`, đếm mồ côi) và ETO thông báo: lượt ③b; ③a chỉ khoá **điểm móc** (`GhiNhanProbeThatBai`/`GhiNhanPhatHienMoCoi` được gọi đúng chỗ — `W`).
 - Sai tenant / đa tenant của job: repo in-memory không có bộ lọc tenant ⇒ ca nhiều tenant trong một lượt chưa dựng (chỉ host); đã đo `tenant` qua khoá `loyalty:*:host:*` và `ICurrentTenant.Change`. Nợ W31-4.
+
+
+## 16. Lát 2c lượt ③b — 7 metric + 4 ETO thông báo + `D-501` (phiên N226, vai `qa`)
+
+Tệp unit mới: `test/eCommerce.Tests/Loyalty/LoyaltyThongBaoTests.cs` (`TB`, 41 ca; dựng cổng/writer/job/`LoyaltyTelemetry` bằng `new` với **`eCommerceMetrics` THẬT trên `Meter` riêng + `MeterListener` đo từng phép đo (tên, giá trị, nhãn)** và **bus `IDistributedEventBus` giả ghi từng ETO KÈM cờ `onUnitOfWorkComplete`/`useOutbox`**; sổ khách `CustomerLedger`/`CustomerDirectory` THẬT trên repo in-memory nên `Customers:0018` là mã thật).
+Tệp integration mới: `test/eCommerce.IntegrationTests/PostgreSqlLoyaltyThongBaoTests.cs` (`ITB`, 2 ca; Host thật + PostgreSQL 17 + `AbpEventOutbox` thật + trigger chép outbox `qa_loy_outbox_log` chỉ ở DB test — khuôn `AddressNormalizationTests`).
+Tệp unit đổi (2 ca đỏ đã biết — xem 16.1): `Observability/MetricsTests.cs`, `Reporting/RepVanHanhTests.cs`.
+
+### 16.1 Hai ca đỏ đã biết — sửa hẹp, KHÔNG phải nới để xanh
+
+Cả hai đỏ vì `be` thêm đúng 7 tên metric của SRS §13 vào `eCommerceMetricNames.All` (40 → 47). Sửa đúng và chỉ đúng phần được thêm:
+- `MetricsTests.Ten_metric_theo_dung_quy_uoc_snake_case_va_hau_to_don_vi`: tên `loyalty_reconciliation_difference` và `loyalty_points_expiring_soon` (giữ NGUYÊN theo SRS §13) là Gauge điểm, không có hậu tố `_total/_seconds/_size/_pending/_skus/_backlog`. Thêm **đúng hai** hậu tố hợp lệ `_difference` và `_soon` (kèm comment `D-501`), giữ nguyên `snake_case` + mọi hậu tố cũ; thông báo lỗi liệt kê hậu tố mới. Không đổi tên metric (đổi tên = lệch SRS).
+- `RepVanHanhTests.Metric_All_co_40_ten_va_4_ten_reporting` → đổi tên thành `…_47_ten_…`, hai `Assert.Equal(40, …)` → `47` (số `All` và số `Distinct`); 4 `Assert.Contains` Reporting giữ nguyên. Hằng số không tăng "cho xanh": 40 + 7 = 47 khớp đúng 7 hằng mới (ca `BR_METRIC_7_*` đếm riêng đúng 7 tên `loyalty_*`).
+- `MetricEmitterTests` (hai chiều `ChuaCoNoiPhat`): vẫn **xanh** — 6 metric có lời gọi ghi thật; `loyalty_points_expiring_soon` khai `ChuaCoNoiPhat` (lý do: SRS §7.1 chưa định job/`N`) và không có lời gọi nào (ca `BR_ETO_Khong_cho_ETO_ExpiringSoon_*` còn khoá thêm: không ETO `ExpiringSoon` nào được phát, gauge giữ 0).
+
+### 16.2 BR / TC / D → test
+
+| Mã | Test | Tầng |
+|---|---|---|
+| **D-501 (1)** (HTTP `redeem` gặp `Customers:0018`: lỗi ngoài vẫn `0018` — không remap; `negative_balance_blocked` +1; `redeemed{rejected}` +1; Critical `[LOY-NEG-BLOCKED]`; 0 ETO; 0 bút toán) | `TB` · `D501_1_BR005_HTTP_redeem_gap_Customers_0018_*`, `D501_1_BR005_Cong_A1_gap_Customers_0018_*` (cổng A1 cùng kết quả), `D501_1_BR006_Thieu_diem_lo_0001_*` (`0001` chỉ `rejected`, KHÔNG `blocked`), `BR004_Redeem_thanh_cong_*` (`applied` +1, 0 `rejected`) | Unit |
+| **D-501 (2)** (earned = `Counter<long>` đếm **bút toán**: 150,5 điểm ⇒ +1; chỉ đếm SAU commit) | `TB` · `D501_2_BR003_Adjust_cong_150_5_diem_*` (kênh `adjust`), `D501_2_BR003_POS_Earn_150_5_diem_*` (kênh `pos`, 0 trước `Complete`, +1 sau), `D501_2_Earn_POS_roi_UoW_that_bai_*` (UoW thất bại ⇒ 0), `D501_2_Adjust_tru_diem_KHONG_tang_*` | Unit |
+| **D-501 (3)** (`skipped` = nhịp bỏ vì khoá job bận: mồ côi ⇒ `orphan{skipped}` +1 + `lock_skipped{module=loyalty}` +1; hết hạn ⇒ `expiry_job_skipped{reason=lock_busy}` +1 + `lock_skipped` +1) | `TB` · `D501_3_BR023_Job_mo_coi_gap_khoa_ban_*`, `D501_3_BR020_Job_het_han_gap_khoa_ban_*`, `D501_3_Khoa_job_KHONG_ban_*` (0 khi không bận), `D501_3_Ten_job_la_*` (tên job lạ chỉ `lock_skipped`) | Unit |
+| `D-164` mồ côi (3 kết cục còn lại: `detected`/`voided`/`probe_failed`) | `TB` · `BR023_Mo_coi_auto_void_BAT_*` (detected+voided, ETO `VoidRedeem`), `BR023_TC37_Mo_coi_auto_void_TAT_*` (chỉ detected, 0 ETO), `TC36_BR023_Probe_NEM_*` (`probe_failed`, 0 voided/detected) | Unit |
+| `XC-003`/SRS §13 (`lock_timeout_total{module=loyalty}` khi khoá bận ⇒ `0005`; nhãn chỉ `module`, không tên khoá) | `TB` · `BR005_Khoa_Redeem_qua_han_*`, `BR005_Khoa_qua_han_khi_holder_KHONG_co_metric_*` (metric tuỳ chọn: vẫn `0005`) | Unit |
+| **D-501 (4)** (đối soát toàn tenant lệch > 0 ⇒ log Warning `[LOY-RECON]` có `TenantId`, KHÔNG chứa `customerId`; gauge = Σ\|lệch\| (10) chứ không phải tổng đại số (0); tra một khách không log/ghi đè gauge; khớp ⇒ 0 log, gauge 0) | `TB` · `D501_4_NFR003_Doi_soat_toan_tenant_lech_*` (quét cả `NoiDung` lẫn mọi giá trị trường có cấu trúc, 3 khách), `…_gauge_la_Sigma_tuyet_doi_10_*`, `…_KHOP_*`, `…_Tra_mot_khach_lech_*` | Unit |
+| SRS §13 (7 tên đúng, 5 `Counter<long>` + 2 gauge, chỉ `expiring_soon` ở `ChuaCoNoiPhat`) | `TB` · `BR_METRIC_7_ten_dang_ky_dung_SRS_13_*` | Unit |
+| **TC-07** (nhãn chỉ trong `Allowed`; không `customerId`/`orderId`/`lockKey`; giá trị nhãn không chứa Id khách/đơn) | `TB` · `TC07_Moi_phep_do_cua_luong_diem_thuong_*` (quét MỌI phép đo của một kịch bản đủ: redeem, void, adjust, từ chối, khoá quá hạn, job bỏ, mồ côi) | Unit |
+| **E1** (telemetry KHÔNG BAO GIỜ làm hỏng bút toán: bộ đo ném ⇒ vẫn thành công + Warning `[LOY-METRIC-LOI]`; bus ETO ném ⇒ A1/redeem/adjust vẫn thành công, số dư đúng, Warning `[LOY-ETO-LOI]` kèm exception) | `TB` · `E1_Bo_do_hong_NEM_*`, `E1_Bus_ETO_NEM_*`, `E1_So_du_va_but_toan_KHONG_phu_thuoc_bus_*` (chạy cùng kịch bản bus ném/không ném ⇒ `Points` và số bút toán giống hệt) | Unit |
+| ETO điểm phát — **Earned**: POS A1 (`OrderId == RetailBillId`, `Points` = bút toán, `ExpiresAtUtc` = hạn lô, `AggregateVersion`), Adjust (+) (`OrderId` null), duyệt `PendingApproval` (0 ETO tới khi duyệt; từ chối 0 ETO) | `TB` · `BR003_ETO_A1_chi_Earn_*`, `BR024_ETO_Adjust_cong_Applied_*`, `BR024_ETO_Adjust_cho_duyet_*`, `BR003_ETO_A1_khong_Earn_khong_Redeem_hoac_vang_lai_*` (rate 0/vãng lai ⇒ 0 ETO) | Unit |
+| ETO — **Redeemed**: HTTP redeem (`OrderId` = đơn của DTO, `RedemptionId`, `Points` dương, `BalanceAfter`) và POS A1 (`OrderId == RetailBillId`) | `TB` · `BR004_ETO_HTTP_redeem_*`, `BR003_ETO_A1_Redeem_cong_Earn_*` | Unit |
+| ETO — **Reversed**: A2 huỷ (hai ETO `VoidRedeem` `Points` > 0 + `Reversal` `Points` < 0, `OrderId == RetailBillId`), A3 trả hàng (`Reversal` < 0), HTTP void (`VoidRedeem`, `OriginRedemptionId`), Adjust (−) (`Reason = "Adjust"`, `Points` < 0, `OrderId` null) | `TB` · `BR010_ETO_A2_huy_hoa_don_*`, `BR011_ETO_A3_tra_hang_ban_le_*`, `BR009_ETO_HTTP_void_*`, `BR024_ETO_Adjust_cong_Applied_*` | Unit |
+| `AggregateVersion` = số bút toán của tài khoản (tăng 1,2,3) | `TB` · `BR_ETO_AggregateVersion_la_so_but_toan_*` | Unit |
+| ETO phát `onUnitOfWorkComplete:true, useOutbox:true` | `TB` · mọi ca ETO gọi `MoiETOTrongOutbox` (khẳng định cờ từng ETO) | Unit |
+| **TC-19** (0 `double`/`float` ở trường ETO; điểm `decimal`; không PII; `INotificationEvent`; `[Serializable]`) | `TB` · `TC19_E1_4_ETO_la_INotificationEvent_*` | Unit (reflection) |
+| `D-45`/`D-168` (ETO KHÔNG đổi số dư: không handler nào của assembly Loyalty/Contracts tiêu thụ 4 ETO) | `TB` · `E1_Loyalty_KHONG_co_handler_nao_tieu_thu_4_ETO_*` | Unit (reflection) |
+| Hằng `Customers:0018` của telemetry khớp `CustomerErrorCodes.DiemKhongDu` (chống lệch hằng chuỗi vì Loyalty không tham chiếu `Customers.Domain`) | `TB` · `D501_Ma_Customers_0018_cua_telemetry_khop_*` | Unit |
+| `LoyaltyTelemetry` là hạ tầng nội bộ (không app service, không `[Authorize]`) | `TB` · `E1_LoyaltyTelemetry_la_ha_tang_noi_bo_*` | Unit (reflection) |
+| ETO **vào outbox CÙNG transaction với bút toán** (COMMIT ⇒ +Redeemed +Earned vào `AbpEventOutbox`; ROLLBACK ⇒ 0 ETO, 0 bút toán; `OrderId` = `RetailBillId` có trong dữ liệu ETO) | `ITB` · `BR003_ETO_that_A1_COMMIT_*_ROLLBACK_*` | Integration |
+| ETO thật đường HTTP-writer: `adjust` `PendingApproval` 0 ETO → `approve` ⇒ Earned; `redeem` ⇒ Redeemed (có `OrderId` đơn); `void` ⇒ Reversed `VoidRedeem` | `ITB` · `BR004_ETO_that_HTTP_redeem_Applied_*` | Integration |
+
+### 16.3 Số đo
+
+```powershell
+dotnet build test/eCommerce.Tests/eCommerce.Tests.csproj                    # 0 error · 0 warning
+dotnet test test/eCommerce.Tests                                             # exit 0 · 3538 ca (baseline đầu lượt 3497: +41 ca TB; 2 ca đỏ đã biết xanh sau sửa hẹp 16.1)
+dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~PostgreSqlLoyaltyThongBaoTests"   # exit 0 · 2/2 xanh
+dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~Loyalty"                        # exit 0 · 121/121 xanh (4 phút 45 giây; gồm 2 ca ITB mới và các ca `PostgreSqlLoyaltyWorkersTests` 5/5 — DEFECT-3a-1/2 đã được `be` sửa)
+```
+
+### 16.4 Negative control lát 2c lượt ③b (thủ công — tệp chưa commit nên `negative-control.ps1` từ chối; `python` áp đột biến, mỗi chuỗi khớp ĐÚNG 1 lần, chạy `dotnet test` đúng lớp, **khôi phục từ bản sao byte**, SHA256 trước = sau; log đỏ đã mở: `error CS` = 0 ở cả 14; chạy từ Git Bash KHÔNG dùng `//` trong chuỗi thay)
+
+| Ngay | Ma | Tep | Dot bien | Lenh test | Bang chung |
+|---|---|---|---|---|---|
+| 2026-12-12 | NC-61 | modules/Loyalty/eCommerce.Loyalty.Application/LoyaltyRedemptionWriter.cs | catch `0018`/`0001` không đếm: `_telemetry?.TieuDiemBiTuChoi(ex, customerId);` -> `_ = ex;` | U `LoyaltyThongBaoTests` | exit 1 (2 ca: `D501_1_BR005_HTTP_redeem_gap_Customers_0018_*`, `D501_1_BR006_Thieu_diem_lo_0001_*`) -> khoi phuc -> exit 0 (41/41); sha cf77822abf1b truoc = sau |
+| 2026-12-12 | NC-62 | modules/Loyalty/eCommerce.Loyalty.Application/LoyaltyTelemetry.cs | `DiemCong` tăng 2 thay vì 1 bút toán: `LoyaltyPointsEarned.Add(1,` -> `Add(2,` | U cung lop | exit 1 (3 ca: `D501_2_BR003_Adjust_cong_150_5_*`, `D501_2_BR003_POS_Earn_150_5_*`, `BR024_ETO_Adjust_cho_duyet_*`) -> exit 0; sha 587da868a854 truoc = sau |
+| 2026-12-12 | NC-63 | LoyaltyTelemetry.cs | mồ côi `skipped` không +1: `else if (tenJob == LoyaltyOrphanRedemptionJob.TenJob)` -> `else if (false)` | U cung lop | exit 1 (`D501_3_BR023_Job_mo_coi_gap_khoa_ban_*`) -> exit 0 |
+| 2026-12-12 | NC-64 | modules/Loyalty/eCommerce.Loyalty.Application/LoyaltyAppService.cs | log `[LOY-RECON]` chứa customerId: thêm `khach {KhachId}` + đối số `ketQua.Items.First().CustomerId` | U cung lop | exit 1 (`D501_4_NFR003_Doi_soat_toan_tenant_lech_*`) -> exit 0; sha 6b660bd50033 truoc = sau |
+| 2026-12-12 | NC-65 | LoyaltyTelemetry.cs | ETO phát ngoài UoW: `PublishAsync(dung(phienBan), onUnitOfWorkComplete: true,…` -> `false` | U cung lop | exit 1 (8 ca: mọi ca ETO `BR003_ETO_A1_*`, `BR010_ETO_A2_*`, `BR011_ETO_A3_*`, `BR009_ETO_HTTP_void_*`, `BR024_*`…) -> exit 0 |
+| 2026-12-12 | NC-66 | LoyaltyTelemetry.cs | ETO ném làm hỏng bút toán: bỏ nuốt lỗi `catch (Exception ex)` -> `catch (Exception ex) when (false)` ở `PhatAsync` | U cung lop | exit 1 (2 ca: `E1_Bus_ETO_NEM_*`, `E1_So_du_va_but_toan_KHONG_phu_thuoc_bus_*`) -> exit 0 |
+| 2026-12-12 | NC-67 | LoyaltyTelemetry.cs | thêm nhãn `customerId` vào `redeemed{rejected}` | U cung lop | exit 1 (`TC07_Moi_phep_do_cua_luong_diem_thuong_*`) -> exit 0 |
+| 2026-12-12 | NC-68 | modules/Loyalty/eCommerce.Loyalty.Application/LoyaltyUowLockHolder.cs | khoá quá hạn không đếm: bỏ `DemKhoaQuaHan(tenKhoa);` | U cung lop | exit 1 (`BR005_Khoa_Redeem_qua_han_*`) -> exit 0; sha 801c824358df truoc = sau |
+| 2026-12-12 | NC-69 | LoyaltyAppService.cs | gauge/log đối soát dùng tổng đại số: `tongLech += Math.Abs(lech);` -> `tongLech += lech;` | U cung lop | exit 1 (3 ca: log `[LOY-RECON]`, gauge Σ\|lệch\|, tra-một-khách-không-ghi-đè) -> exit 0 |
+| 2026-12-12 | NC-70 | modules/Loyalty/eCommerce.Loyalty.Application/LoyaltyEarnGateway.cs | ETO POS Earned mất `OrderId`: `PhatDaCongAsync(earn.Entry, input.RetailBillId, …)` -> `null` | U cung lop | exit 1 (2 ca: `BR003_ETO_A1_chi_Earn_*`, `BR003_ETO_A1_Redeem_cong_Earn_*`) -> exit 0; sha 60874576a02a truoc = sau |
+| 2026-12-12 | NC-71 | LoyaltyTelemetry.cs | `AggregateVersion` cố định 1: `LongCountAsync(…)` -> `1L` | U cung lop | exit 1 (4 ca: `BR_ETO_AggregateVersion_*`, `BR009_ETO_HTTP_void_*`, `BR024_ETO_Adjust_cong_Applied_*`, `BR003_ETO_A1_Redeem_cong_Earn_*`) -> exit 0 |
+| 2026-12-12 | NC-72 | LoyaltyTelemetry.cs | job hết hạn bỏ nhịp không đếm riêng: `if (tenJob == LoyaltyExpiryJob.TenJob)` -> `if (false)` | U cung lop | exit 1 (`D501_3_BR020_Job_het_han_gap_khoa_ban_*`) -> exit 0 |
+| 2026-12-12 | NC-73 | LoyaltyTelemetry.cs | counter đếm NGAY thay vì sau commit: bỏ nhánh `OnCompleted` (`if (false && _uowManager.Current …)`) | U cung lop | exit 1 (2 ca: `D501_2_BR003_POS_Earn_150_5_*` (đã đếm trước `Complete`), `D501_2_Earn_POS_roi_UoW_that_bai_*`) -> exit 0 |
+| 2026-12-12 | NC-74 | LoyaltyTelemetry.cs | ETO không vào outbox: `useOutbox: true` -> `useOutbox: false` | **I** `PostgreSqlLoyaltyThongBaoTests` (PostgreSQL + Host thật) | exit 1 (cả 2 ca `ITB`: COMMIT không có dòng outbox) -> exit 0 (2/2); sha 587da868a854 truoc = sau |
+
+Nhóm luật phủ NC: **idempotency/E1** (NC-66, NC-71), **trạng thái/giao dịch** (NC-65, NC-73, NC-74, NC-70), **tiền/điểm** (NC-62, NC-69), **an toàn số dư** (NC-61, NC-68, NC-63, NC-72), **PII/cardinality** (NC-64, NC-67). Sau 14 đột biến: `git diff` `modules/**` + `shared/**` chỉ còn đúng thay đổi chưa commit của `be` (SHA từng tệp trước = sau; không có tệp sản phẩm nào đổi).
+
+### 16.5 Quan sát / DEFECT
+
+- **Không có DEFECT-3b-n** (mọi ca xanh ngay lượt đầu trên mã `be`; hai đường dễ lỗi — ETO ngoài UoW và nuốt lỗi telemetry — đã có NC đỏ).
+- **OBS-3b-1 (nhập nhằng ngữ nghĩa gauge, không phải lỗi)**: `loyalty_reconciliation_difference` được ghi từ 3 chỗ — `LoyaltyAppService.GetReconciliationAsync(null)` (Σ\|lệch\| toàn tenant, đúng `D-501`), `LoyaltyAdjustmentWriter`/`LoyaltyEarnGateway` khi đảo bị kẹp (`Shortfall` của một giao dịch). Giá trị **cuối cùng ghi** thắng ⇒ gauge có thể là "phần hụt kẹp 0 gần nhất" thay vì Σ\|lệch\| toàn tenant giữa hai lượt quét. Ca `D501_4_*` khoá nhánh quét tenant; ngữ nghĩa trộn chưa có ca vì `D-501` không nói. Đề xuất cho `ba`/`be`: chốt một nguồn (chỉ quét tenant) hoặc tách hai gauge.
+- **OBS-3b-2**: hai ETO phát trong **cùng một** giao dịch (A1 vừa tiêu vừa tích; A2 `VoidRedeem` + `Reversal`) mang **cùng** `AggregateVersion` (= số bút toán sau khi cả hai đã `Insert`). `XC-002` BR-014/D6 chỉ bỏ bản **cũ hơn** (nghiêm ngặt) nên không mất tin; consumer không thể suy thứ tự trong cùng version từ trường này. Ca `BR003_ETO_A1_Redeem_cong_Earn_*` khoá hành vi hiện tại (bằng số bút toán).
+- **OBS-3b-3**: `ILogger<LoyaltyAppService>` của đối soát lấy qua `LazyServiceProvider` (ABP `Logger`); ca `D501_4_*` dựng `AbpLazyServiceProvider` tay với `ILoggerFactory` ghi dòng. Test dựng `LoyaltyAppService` không có `LazyServiceProvider` (các ca `LoyaltyAppServiceDocTests` cũ) vẫn xanh — telemetry/log bị bỏ qua êm.
+
+### 16.6 Chưa phủ / hoãn có lý do
+
+- **Metric thật qua endpoint `/metrics` (OTel exporter) và đếm trên Host thật**: chưa có ca; unit đo bằng `MeterListener` trên `eCommerceMetrics` thật nên tên/loại/nhãn/giá trị đã khoá; đường export Prometheus nằm ở `XC-005`.
+- **Đa instance cho `lock_skipped_total`/`lock_timeout_total`** (2 process + Redis chung): unit chỉ chứng minh nhánh bận bằng khoá giả; ca 2 instance thuộc W31-4 (`TC-16`/`TC-20`).
+- **NC tầng integration chỉ làm 1 đột biến (NC-74)** cho ETO-vào-outbox; chưa NC `onUnitOfWorkComplete` ở integration (đã có ở unit NC-65) và chưa NC `loyalty_negative_balance_blocked` trên Host thật (cần DB ép lệch `Customer.Points` ≠ lô).
+- `loyalty_points_expiring_soon` + `LoyaltyPointsExpiringSoonEto` **chưa có nơi phát** (SRS §7.1 "đề xuất", chưa định job/`N`): hiện chỉ khoá "không ai phát" và hợp đồng kiểu; chờ `ba` chốt job nhắc hết hạn.
+- ETO `Reversed` do job hết hạn (`Expire`) và `Earned` cho `Adjust` có `Shortfall`: SRS §7.1 không liệt kê ⇒ không có ca (không bịa hợp đồng).

@@ -587,10 +587,10 @@ public class RepVanHanhTests
     // ══════════════════════════════════════════════════════════════════════════════════════════════════
 
     [Fact]
-    public void Metric_All_co_40_ten_va_4_ten_reporting()
+    public void Metric_All_co_47_ten_va_4_ten_reporting()
     {
-        Assert.Equal(40, eCommerceMetricNames.All.Count);
-        Assert.Equal(40, eCommerceMetricNames.All.Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(47, eCommerceMetricNames.All.Count);   // 40 + 7 metric `LOY-001` (D-501, lượt ③b)
+        Assert.Equal(47, eCommerceMetricNames.All.Distinct(StringComparer.Ordinal).Count());
         Assert.Contains(eCommerceMetricNames.AddressRenormalizeRequiredTotal, eCommerceMetricNames.All);
 
         Assert.Contains(eCommerceMetricNames.ReportingWatermarkLagSeconds, eCommerceMetricNames.All);

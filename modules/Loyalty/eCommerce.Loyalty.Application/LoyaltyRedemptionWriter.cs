@@ -49,6 +49,7 @@ public class LoyaltyRedemptionWriter : ITransientDependency
     private readonly IIdempotencyGuard _guard;
     private readonly ILoyaltyIdempotencyKeyAccessor _khoaHttp;
     private readonly ILogger<LoyaltyRedemptionWriter> _logger;
+    private readonly LoyaltyTelemetry? _telemetry;
 
     public LoyaltyRedemptionWriter(
         IRepository<LoyaltyAccount, Guid> taiKhoan,
@@ -67,7 +68,8 @@ public class LoyaltyRedemptionWriter : ITransientDependency
         IAsyncQueryableExecuter thucThi,
         IIdempotencyGuard guard,
         ILoyaltyIdempotencyKeyAccessor khoaHttp,
-        ILogger<LoyaltyRedemptionWriter> logger)
+        ILogger<LoyaltyRedemptionWriter> logger,
+        LoyaltyTelemetry? telemetry = null)
     {
         _taiKhoan = taiKhoan;
         _rules = rules;
@@ -86,6 +88,7 @@ public class LoyaltyRedemptionWriter : ITransientDependency
         _guard = guard;
         _khoaHttp = khoaHttp;
         _logger = logger;
+        _telemetry = telemetry;
     }
 
     // ══════════════════════════════════════════════════════════════════════════════════════════════
@@ -207,13 +210,22 @@ public class LoyaltyRedemptionWriter : ITransientDependency
             await _redemptions.InsertAsync(redemption);
             await _consumptions.InsertManyAsync(tieuLo);
             await _lots.UpdateManyAsync(loBiGiam);
-            await _entries.InsertAsync(LoyaltyPointLedgerEntry.Create(
+            var butToan = LoyaltyPointLedgerEntry.Create(
                 _guid.Create(), taiKhoan.TenantId, taiKhoan.Id, customerId,
                 LoyaltyLedgerEntryType.Redeem, -amount, diemSau,
-                LoyaltyConsts.ReferenceTypes.Redemption, LoyaltyConsts.ReferenceTypes.IdOf(redemption.Id), rule.Id, luc));
+                LoyaltyConsts.ReferenceTypes.Redemption, LoyaltyConsts.ReferenceTypes.IdOf(redemption.Id), rule.Id, luc);
+            await _entries.InsertAsync(butToan);
 
             // Ghi MỘT lần ngay đây để `AbpDbConcurrencyException`/ràng buộc nổ **trong** try (⇒ `0005`), không chờ commit.
             await uow.SaveChangesAsync();
+
+            // ③b: ETO thông báo (outbox cùng transaction, KHÔNG ném — E1) + metric `loyalty_points_redeemed_total{applied}` (sau commit).
+            if (_telemetry is not null)
+            {
+                await _telemetry.PhatDaTieuAsync(butToan, redemption.Id, input.OrderId);
+                _telemetry.TieuDiemThanhCong();
+            }
+
             await uow.CompleteAsync();
 
             _logger.LogInformation(
@@ -221,6 +233,12 @@ public class LoyaltyRedemptionWriter : ITransientDependency
                 customerId, input.OrderId, amount, diemTruoc, diemSau, tieuLo.Count);
 
             return redemption.ToDto();
+        }
+        catch (BusinessException ex) when (LoyaltyTelemetry.LaLoiTieuDiem(ex))
+        {
+            // Thiếu điểm `0001` / `Customers:0018` (lưới an toàn): đếm metric + `Critical` rồi NÉM TIẾP nguyên mã lỗi (không đổi hành vi).
+            _telemetry?.TieuDiemBiTuChoi(ex, customerId);
+            throw;
         }
         catch (Exception ex) when (ViPhamRangBuocDb.LaXungDotDuLieu(ex))
         {
@@ -297,12 +315,20 @@ public class LoyaltyRedemptionWriter : ITransientDependency
 
             await _redemptions.UpdateAsync(redemption);
             await _lots.UpdateManyAsync(lots.Where(l => idLoBiDoi.Contains(l.Id)).ToList());
-            await _entries.InsertAsync(LoyaltyPointLedgerEntry.Create(
+            var butToanVoid = LoyaltyPointLedgerEntry.Create(
                 _guid.Create(), redemption.TenantId, redemption.AccountId, customerId,
                 LoyaltyLedgerEntryType.VoidRedeem, daTieu, diemSau,
-                LoyaltyConsts.ReferenceTypes.Redemption, LoyaltyConsts.ReferenceTypes.IdOf(redemption.Id), null, luc, note: lyDo));
+                LoyaltyConsts.ReferenceTypes.Redemption, LoyaltyConsts.ReferenceTypes.IdOf(redemption.Id), null, luc, note: lyDo);
+            await _entries.InsertAsync(butToanVoid);
 
             await uow.SaveChangesAsync();
+
+            // ③b: `LoyaltyPointsReversedEto` (VoidRedeem) — outbox cùng transaction, KHÔNG ném (E1).
+            if (_telemetry is not null)
+            {
+                await _telemetry.PhatDaDaoAsync(butToanVoid, redemption.OrderId, redemption.Id);
+            }
+
             await uow.CompleteAsync();
 
             _logger.LogInformation(

@@ -159,6 +159,28 @@ public static class eCommerceMetricNames
     /// <summary>Lượt giữ voucher hết TTL (`PRO-001`) — Counter, nhãn `kind`.</summary>
     public const string PromotionVoucherReservationExpiredTotal = "promotion_voucher_reservation_expired_total";
 
+    // ---- ĐIỂM THƯỞNG (`LOY-001` §13 — 7 metric, `W31-2c` lượt ③b). Nhãn CHỈ `module`/`channel`/`result`/`reason`; CẤM `customerId` (xem `Forbidden`). ----
+    /// <summary>Số bút toán **cộng** điểm (`Earn` từ cổng POS, `Adjust (+)`) — Counter, nhãn `module`, `channel` (`pos`/`adjust`). Đếm **bút toán**, không cộng số điểm.</summary>
+    public const string LoyaltyPointsEarnedTotal = "loyalty_points_earned_total";
+
+    /// <summary>Số lần **tiêu** điểm — Counter, nhãn `module`, `result` (`applied`/`rejected`); chỉ tăng SAU commit.</summary>
+    public const string LoyaltyPointsRedeemedTotal = "loyalty_points_redeemed_total";
+
+    /// <summary>Số nhịp job hết hạn điểm bị bỏ qua (khoá `SkipIfBusy` đang bận) — Counter, nhãn `reason` (`lock_busy`). `> 3` nhịp liên tiếp ⇒ cảnh báo.</summary>
+    public const string LoyaltyExpiryJobSkippedTotal = "loyalty_expiry_job_skipped_total";
+
+    /// <summary>`Customers:0018` chặn tiêu vượt số dư (lưới an toàn bị chạm) — Counter, nhãn `module`. `> 0` ⇒ cảnh báo NGAY.</summary>
+    public const string LoyaltyNegativeBalanceBlockedTotal = "loyalty_negative_balance_blocked_total";
+
+    /// <summary>Chênh lệch đối soát điểm (`Σ|Customer.Points − Σ lô|` lượt quét tenant gần nhất, hoặc phần thiếu khi `Σ lô &lt; DiemDaDao`) — Gauge, nhãn `module`. `!= 0` ⇒ cảnh báo.</summary>
+    public const string LoyaltyReconciliationDifference = "loyalty_reconciliation_difference";
+
+    /// <summary>Điểm sắp hết hạn (nhắc khách) — Gauge, nhãn `module`. ⚠️ Chưa có điểm phát: SRS §7.1 chưa định job/`N` ngày (xem `ChuaCoNoiPhat`).</summary>
+    public const string LoyaltyPointsExpiringSoon = "loyalty_points_expiring_soon";
+
+    /// <summary>Lô tiêu mồ côi (`D-164`) — Counter, nhãn `result` ∈ {`detected`,`voided`,`void_failed`,`probe_failed`,`skipped`}.</summary>
+    public const string LoyaltyOrphanRedemptionTotal = "loyalty_orphan_redemption_total";
+
     /// <summary>Toàn bộ tên metric — nguồn sự thật duy nhất cho test `TC-06`.</summary>
     public static readonly IReadOnlyList<string> All =    [
         MessagingOutboxPending,
@@ -212,7 +234,15 @@ public static class eCommerceMetricNames
         PromotionCandidatesTruncatedTotal,
         PromotionVoucherReservedTotal,
         PromotionVoucherReleasedTotal,
-        PromotionVoucherReservationExpiredTotal
+        PromotionVoucherReservationExpiredTotal,
+        // 🆕 `LOY-001` (`WP-31`, `W31-2c` ③b) — 7 metric điểm thưởng.
+        LoyaltyPointsEarnedTotal,
+        LoyaltyPointsRedeemedTotal,
+        LoyaltyExpiryJobSkippedTotal,
+        LoyaltyNegativeBalanceBlockedTotal,
+        LoyaltyReconciliationDifference,
+        LoyaltyPointsExpiringSoon,
+        LoyaltyOrphanRedemptionTotal
     ];
 
     /// <summary>
@@ -286,7 +316,15 @@ public static class eCommerceMetricNames
             [PromotionCandidatesTruncatedTotal] = nameof(eCommerceMetrics.PromotionCandidatesTruncated),
             [PromotionVoucherReservedTotal] = nameof(eCommerceMetrics.PromotionVoucherReserved),
             [PromotionVoucherReleasedTotal] = nameof(eCommerceMetrics.PromotionVoucherReleased),
-            [PromotionVoucherReservationExpiredTotal] = nameof(eCommerceMetrics.PromotionVoucherReservationExpired)
+            [PromotionVoucherReservationExpiredTotal] = nameof(eCommerceMetrics.PromotionVoucherReservationExpired),
+            // 🆕 `LOY-001` (`WP-31`)
+            [LoyaltyPointsEarnedTotal] = nameof(eCommerceMetrics.LoyaltyPointsEarned),
+            [LoyaltyPointsRedeemedTotal] = nameof(eCommerceMetrics.LoyaltyPointsRedeemed),
+            [LoyaltyExpiryJobSkippedTotal] = nameof(eCommerceMetrics.LoyaltyExpiryJobSkipped),
+            [LoyaltyNegativeBalanceBlockedTotal] = nameof(eCommerceMetrics.LoyaltyNegativeBalanceBlocked),
+            [LoyaltyReconciliationDifference] = nameof(eCommerceMetrics.SetLoyaltyReconciliationDifference),
+            [LoyaltyPointsExpiringSoon] = nameof(eCommerceMetrics.SetLoyaltyPointsExpiringSoon),
+            [LoyaltyOrphanRedemptionTotal] = nameof(eCommerceMetrics.LoyaltyOrphanRedemption)
         };
 
     /// <summary>
@@ -320,7 +358,10 @@ public static class eCommerceMetricNames
             //    (ReleaseAsync + job) · `promotion_voucher_reservation_expired_total` (job `voucher-expiry`, `D-306`).
             // `promotion_applied_total` phát **sau commit** ở `Sales` khi TẠO ĐƠN (`SAL-001`); WP-24 chỉ giữ chỗ,
             // chưa tạo `Order` ⇒ chưa có điểm phát thật. Đóng khi `Sales` tạo đơn + áp khuyến mãi.
-            [PromotionAppliedTotal] = "Sales chưa tạo Order ở WP-24 (SAL-001) — chưa có mốc 'sau commit'."
+            [PromotionAppliedTotal] = "Sales chưa tạo Order ở WP-24 (SAL-001) — chưa có mốc 'sau commit'.",
+            // 🆕 `LOY-001` (`WP-31`): SRS §7.1 gắn `LoyaltyPointsExpiringSoonEto` là "đề xuất" và chưa định job/`N` ngày ⇒ chưa có điểm phát thật.
+            // Đóng khi `ba` chốt job nhắc hết hạn (số `N`, chu kỳ) — KHÔNG bịa job ở lượt ③b.
+            [LoyaltyPointsExpiringSoon] = "SRS LOY-001 §7.1 chưa định job/số ngày N cho 'sắp hết hạn' (ETO ExpiringSoon ở trạng thái đề xuất)."
         };
 }
 
@@ -461,6 +502,13 @@ public sealed class eCommerceMetrics : ISingletonDependency
     public Counter<long> PromotionVoucherReleased { get; }
     public Counter<long> PromotionVoucherReservationExpired { get; }
 
+    // ---- ĐIỂM THƯỞNG (`LOY-001`) ----
+    public Counter<long> LoyaltyPointsEarned { get; }
+    public Counter<long> LoyaltyPointsRedeemed { get; }
+    public Counter<long> LoyaltyExpiryJobSkipped { get; }
+    public Counter<long> LoyaltyNegativeBalanceBlocked { get; }
+    public Counter<long> LoyaltyOrphanRedemption { get; }
+
     // ---- Histogram ----
     public Histogram<double> HttpRequestDurationSeconds { get; }
 
@@ -482,6 +530,12 @@ public sealed class eCommerceMetrics : ISingletonDependency
     /// <summary>`WP-26` — tuổi dữ liệu (giây) theo `projection`; Gauge đa nhãn cập nhật qua dictionary.</summary>
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, long> _reportingWatermarkLag =
         new(StringComparer.Ordinal);
+
+    /// <summary>`LOY-001` — chênh lệch đối soát điểm (đơn vị **điểm**, 2 chữ số thập phân ⇒ lưu `double` chỉ để đo, không phải tiền).</summary>
+    private double _loyaltyReconciliationDifference;
+
+    /// <summary>`LOY-001` — điểm sắp hết hạn (chưa có điểm phát: xem `ChuaCoNoiPhat`).</summary>
+    private double _loyaltyPointsExpiringSoon;
 
     public void SetMessagingOutboxPending(long value) => Interlocked.Exchange(ref _messagingOutboxPending, value);
     public void SetMessagingDlqSize(long value) => Interlocked.Exchange(ref _messagingDlqSize, value);
@@ -506,6 +560,14 @@ public sealed class eCommerceMetrics : ISingletonDependency
     /// </summary>
     public void SetReportingWatermarkLagSeconds(long value, string projection)
         => _reportingWatermarkLag[projection] = value;
+
+    /// <summary>`LOY-001` §13 — đặt chênh lệch đối soát điểm (`!= 0` ⇒ cảnh báo). Giá trị là **điểm**, không phải tiền.</summary>
+    public void SetLoyaltyReconciliationDifference(decimal value)
+        => Volatile.Write(ref _loyaltyReconciliationDifference, (double)value);
+
+    /// <summary>`LOY-001` §13 — đặt số điểm sắp hết hạn (nhắc khách). Chưa có nơi gọi (SRS §7.1 chưa định job).</summary>
+    public void SetLoyaltyPointsExpiringSoon(decimal value)
+        => Volatile.Write(ref _loyaltyPointsExpiringSoon, (double)value);
 
     public eCommerceMetrics()
         : this(new Meter(MeterName, MeterVersion))
@@ -591,6 +653,18 @@ public sealed class eCommerceMetrics : ISingletonDependency
         PromotionVoucherReservationExpired = _meter.CreateCounter<long>(eCommerceMetricNames.PromotionVoucherReservationExpiredTotal,
             unit: "{reservation}", description: "Số lượt giữ voucher hết TTL (PRO-001) — nhãn kind.");
 
+        // 🆕 `LOY-001` (`WP-31`) — 5 counter điểm thưởng (2 gauge ở dưới). Nhãn hữu hạn; CẤM `customerId`/`orderId`.
+        LoyaltyPointsEarned = _meter.CreateCounter<long>(eCommerceMetricNames.LoyaltyPointsEarnedTotal,
+            unit: "{entry}", description: "Số bút toán cộng điểm (LOY-001) — nhãn module, channel.");
+        LoyaltyPointsRedeemed = _meter.CreateCounter<long>(eCommerceMetricNames.LoyaltyPointsRedeemedTotal,
+            unit: "{redemption}", description: "Số lần tiêu điểm (LOY-001) — nhãn module, result.");
+        LoyaltyExpiryJobSkipped = _meter.CreateCounter<long>(eCommerceMetricNames.LoyaltyExpiryJobSkippedTotal,
+            unit: "{run}", description: "Số nhịp job hết hạn điểm bị bỏ qua vì khoá bận (LOY-001) — nhãn reason.");
+        LoyaltyNegativeBalanceBlocked = _meter.CreateCounter<long>(eCommerceMetricNames.LoyaltyNegativeBalanceBlockedTotal,
+            unit: "{attempt}", description: "Số lần Customers:0018 chặn tiêu vượt số dư — lưới an toàn bị chạm, kỳ vọng 0 (LOY-001) — nhãn module.");
+        LoyaltyOrphanRedemption = _meter.CreateCounter<long>(eCommerceMetricNames.LoyaltyOrphanRedemptionTotal,
+            unit: "{redemption}", description: "Lô tiêu điểm mồ côi (LOY-001, D-164) — nhãn result.");
+
         HttpRequestDurationSeconds = _meter.CreateHistogram<double>(eCommerceMetricNames.HttpRequestDurationSeconds,
             unit: "s", description: "Độ trễ xử lý request HTTP.");
         PromotionEvalDurationSeconds = _meter.CreateHistogram<double>(eCommerceMetricNames.PromotionEvalDurationSeconds,
@@ -629,6 +703,18 @@ public sealed class eCommerceMetrics : ISingletonDependency
         _meter.CreateObservableGauge(eCommerceMetricNames.NotificationQueueBacklog,
             () => Interlocked.Read(ref _notificationQueueBacklog),
             unit: "{item}", description: "Số tin tồn đọng ở trạng thái ChoGui (NOT-001).");
+
+        // 🆕 `LOY-001` (`WP-31`) — 2 gauge điểm thưởng, nhãn `module = loyalty`.
+        _meter.CreateObservableGauge(eCommerceMetricNames.LoyaltyReconciliationDifference,
+            () => new Measurement<double>(
+                Volatile.Read(ref _loyaltyReconciliationDifference),
+                new KeyValuePair<string, object?>(eCommerceMetricTags.Module, "loyalty")),
+            unit: "{point}", description: "Chênh lệch đối soát điểm — != 0 ⇒ cảnh báo (LOY-001 §13).");
+        _meter.CreateObservableGauge(eCommerceMetricNames.LoyaltyPointsExpiringSoon,
+            () => new Measurement<double>(
+                Volatile.Read(ref _loyaltyPointsExpiringSoon),
+                new KeyValuePair<string, object?>(eCommerceMetricTags.Module, "loyalty")),
+            unit: "{point}", description: "Điểm sắp hết hạn, phục vụ nhắc khách (LOY-001 §13).");
 
         // 🆕 `REP-001` / `WP-26` — Gauge đa nhãn theo `projection` (tập hữu hạn: ban-hang/ton-kho).
         _meter.CreateObservableGauge(eCommerceMetricNames.ReportingWatermarkLagSeconds,

@@ -52,6 +52,7 @@ public class LoyaltyAdjustmentWriter : ITransientDependency
     private readonly IAsyncQueryableExecuter _thucThi;
     private readonly IIdempotencyGuard _guard;
     private readonly ILogger<LoyaltyAdjustmentWriter> _logger;
+    private readonly LoyaltyTelemetry? _telemetry;
 
     public LoyaltyAdjustmentWriter(
         IRepository<LoyaltyAdjustmentRequest, Guid> requests,
@@ -71,7 +72,8 @@ public class LoyaltyAdjustmentWriter : ITransientDependency
         IClock clock,
         IAsyncQueryableExecuter thucThi,
         IIdempotencyGuard guard,
-        ILogger<LoyaltyAdjustmentWriter> logger)
+        ILogger<LoyaltyAdjustmentWriter> logger,
+        LoyaltyTelemetry? telemetry = null)
     {
         _requests = requests;
         _taiKhoan = taiKhoan;
@@ -91,6 +93,7 @@ public class LoyaltyAdjustmentWriter : ITransientDependency
         _thucThi = thucThi;
         _guard = guard;
         _logger = logger;
+        _telemetry = telemetry;
     }
 
     // ══════════════════════════════════════════════════════════════════════════════════════════════
@@ -181,13 +184,15 @@ public class LoyaltyAdjustmentWriter : ITransientDependency
                 _guid.Create(), taiKhoan, input.Amount, lyDo, ticketId, nguoiTao, nguong, luc);
             await _requests.InsertAsync(yeuCau);
 
+            ButToanDaGhi ghi = default;
             if (yeuCau.Status == LoyaltyAdjustmentStatus.Applied)
             {
                 // `|amount| <= ngưỡng` (ngưỡng có cấu hình) ⇒ `Applied` ngay: ghi bút toán trong CÙNG giao dịch.
-                await GhiButToanAsync(yeuCau, taiKhoan, khach.Points, luc);
+                ghi = await GhiButToanAsync(yeuCau, taiKhoan, khach.Points, luc);
             }
 
             await uow.SaveChangesAsync();
+            await PhatThongBaoAsync(ghi);
             await uow.CompleteAsync();
 
             _logger.LogInformation(
@@ -244,12 +249,13 @@ public class LoyaltyAdjustmentWriter : ITransientDependency
                 ?? throw new BusinessException(LoyaltyErrorCodes.AccountNotFound).WithData("customerId", customerId);
             taiKhoan.EnsureCanTransact();
 
-            await GhiButToanAsync(yeuCau, taiKhoan, khach.Points, luc);
+            var ghi = await GhiButToanAsync(yeuCau, taiKhoan, khach.Points, luc);
 
             yeuCau.MarkApplied(luc);
             await _requests.UpdateAsync(yeuCau);
 
             await uow.SaveChangesAsync();
+            await PhatThongBaoAsync(ghi);
             await uow.CompleteAsync();
 
             _logger.LogInformation(
@@ -318,7 +324,10 @@ public class LoyaltyAdjustmentWriter : ITransientDependency
     // Ghi bút toán `Adjust` (dùng chung `adjust` tự áp + `approve`) — khoá `Redeem` ĐÃ giữ bởi người gọi
     // ══════════════════════════════════════════════════════════════════════════════════════════════
 
-    private async Task GhiButToanAsync(LoyaltyAdjustmentRequest yeuCau, LoyaltyAccount taiKhoan, decimal diemTruoc, DateTime luc)
+    /// <summary>Bút toán `Adjust` vừa dựng (null = không ghi) + hạn lô vừa tạo (chỉ `+`) — để phát ETO **sau** `SaveChanges` (`AggregateVersion` đúng).</summary>
+    private readonly record struct ButToanDaGhi(LoyaltyPointLedgerEntry? Entry, DateTime? HanLoUtc);
+
+    private async Task<ButToanDaGhi> GhiButToanAsync(LoyaltyAdjustmentRequest yeuCau, LoyaltyAccount taiKhoan, decimal diemTruoc, DateTime luc)
     {
         var customerId = yeuCau.CustomerId;
         var amount = yeuCau.Amount;
@@ -342,7 +351,7 @@ public class LoyaltyAdjustmentWriter : ITransientDependency
                 ?? throw new InvalidOperationException("Cộng điểm điều chỉnh > 0 mà factory không dựng bút toán.");
             await _entries.InsertAsync(cong.Entry);
             await _lots.InsertAsync(cong.Lot);
-            return;
+            return new ButToanDaGhi(cong.Entry, cong.Lot.ExpiresAtUtc);
         }
 
         // `−`: đảo qua sổ khách (kẹp ở 0, không ném); `AmountDelta = −DiemDaDao` (số THỰC sau kẹp, không phải số danh nghĩa).
@@ -361,7 +370,7 @@ public class LoyaltyAdjustmentWriter : ITransientDependency
                 "ĐIỂM THƯỞNG: điều chỉnh âm không trừ được điểm nào — yêu cầu {Id} · khách {KhachId} · cần trừ {CanTru} (số dư khách đã 0); " +
                 "0 bút toán Adjust, yêu cầu vẫn Applied. [LOY-ADJUST-KEP0]",
                 yeuCau.Id, customerId, canTru);
-            return;
+            return default;
         }
 
         if (ketQua.DiemDaDao < canTru)
@@ -380,6 +389,7 @@ public class LoyaltyAdjustmentWriter : ITransientDependency
                 "ĐIỂM THƯỞNG: Σ lô còn lại < số điểm điều chỉnh âm — yêu cầu {Id} · khách {KhachId} · cần {Can} · giảm được {Giam} · thiếu {Thieu}; " +
                 "lô về 0, KHÔNG ném. Sổ lô lệch từ trước ⇒ cần đối soát. [LOY-RECON]",
                 yeuCau.Id, customerId, ketQua.DiemDaDao, giam.Reduced, giam.Shortfall);
+            _telemetry?.ChenhLechDoiSoat(giam.Shortfall);   // `loyalty_reconciliation_difference` (SRS §12 — "log Critical + gauge").
         }
 
         var idLoBiDoi = giam.Items.Select(i => i.LotId).ToHashSet();
@@ -388,10 +398,34 @@ public class LoyaltyAdjustmentWriter : ITransientDependency
             await _lots.UpdateManyAsync(lots.Where(l => idLoBiDoi.Contains(l.Id)).ToList());
         }
 
-        await _entries.InsertAsync(LoyaltyPointLedgerEntry.Create(
+        var butToanTru = LoyaltyPointLedgerEntry.Create(
             _guid.Create(), taiKhoan.TenantId, taiKhoan.Id, customerId,
             LoyaltyLedgerEntryType.Adjust, -ketQua.DiemDaDao, diemSauTru,
-            LoyaltyConsts.ReferenceTypes.Adjustment, LoyaltyConsts.ReferenceTypes.IdOf(yeuCau.Id), null, luc));
+            LoyaltyConsts.ReferenceTypes.Adjustment, LoyaltyConsts.ReferenceTypes.IdOf(yeuCau.Id), null, luc);
+        await _entries.InsertAsync(butToanTru);
+        return new ButToanDaGhi(butToanTru, null);
+    }
+
+    /// <summary>
+    /// ③b: sau `SaveChanges` — `Adjust (+)` ⇒ `LoyaltyPointsEarnedEto` + `loyalty_points_earned_total{channel=adjust}`; `Adjust (−)` ⇒ `LoyaltyPointsReversedEto`.
+    /// Không bút toán (điều chỉnh âm khi khách hết điểm — `D-494`) ⇒ không phát gì. KHÔNG ném (E1).
+    /// </summary>
+    private async Task PhatThongBaoAsync(ButToanDaGhi ghi)
+    {
+        if (_telemetry is null || ghi.Entry is not { } entry)
+        {
+            return;
+        }
+
+        if (entry.AmountDelta > 0m)
+        {
+            await _telemetry.PhatDaCongAsync(entry, null, ghi.HanLoUtc);
+            _telemetry.DiemCong(LoyaltyTelemetry.KenhDieuChinh);
+        }
+        else
+        {
+            await _telemetry.PhatDaDaoAsync(entry, null, null);
+        }
     }
 
     // ── Helpers ─────────────────────────────────────────────────────────────────────────────────────

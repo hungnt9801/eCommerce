@@ -53,6 +53,7 @@ public class LoyaltyOrphanRedemptionJob : ITransientDependency
     private readonly IClock _clock;
     private readonly IAsyncQueryableExecuter _thucThi;
     private readonly ILogger<LoyaltyOrphanRedemptionJob> _logger;
+    private readonly LoyaltyTelemetry? _telemetry;
 
     public LoyaltyOrphanRedemptionJob(
         IRepository<LoyaltyRedemption, Guid> redemptions,
@@ -64,7 +65,8 @@ public class LoyaltyOrphanRedemptionJob : ITransientDependency
         ICurrentTenant tenant,
         IClock clock,
         IAsyncQueryableExecuter thucThi,
-        ILogger<LoyaltyOrphanRedemptionJob> logger)
+        ILogger<LoyaltyOrphanRedemptionJob> logger,
+        LoyaltyTelemetry? telemetry = null)
     {
         _redemptions = redemptions;
         _cong = cong;
@@ -76,6 +78,7 @@ public class LoyaltyOrphanRedemptionJob : ITransientDependency
         _clock = clock;
         _thucThi = thucThi;
         _logger = logger;
+        _telemetry = telemetry;
     }
 
     /// <summary>Một lượt cho **mọi** tenant còn lô `Applied` gắn đơn chưa kiểm (lỗi tenant này không chặn tenant khác). Trả số tenant lỗi.</summary>
@@ -168,6 +171,7 @@ public class LoyaltyOrphanRedemptionJob : ITransientDependency
 
             foreach (var (id, orderId) in lo)
             {
+                var dangVoid = false;
                 try
                 {
                     if (conTonTai.Contains(orderId))
@@ -191,8 +195,11 @@ public class LoyaltyOrphanRedemptionJob : ITransientDependency
                     }
 
                     // ĐƯỜNG `void` HIỆN CÓ: UoW requiresNew riêng, khoá `Redeem` + `Void`, hoàn đúng lô, `Applied → Voided`.
+                    dangVoid = true;
                     await _ghiLoTieu.VoidAsync(id, new VoidRedeemDto { Reason = LyDoVoid });
+                    dangVoid = false;
                     daVoid++;
+                    _telemetry?.LoMoCoi("voided");
                 }
                 catch (BusinessException ex) when (ex.Code == LoyaltyErrorCodes.InvalidRedemptionTransition)
                 {
@@ -203,6 +210,10 @@ public class LoyaltyOrphanRedemptionJob : ITransientDependency
                 {
                     loi++;
                     _logger.LogError(ex, "JOB {Job}: lô {LoId} (đơn {OrderId}) LỖI khi xử lý mồ côi — rollback riêng lô này. [LOY-ORPHAN-LO]", TenJob, id, orderId);
+                    if (dangVoid)
+                    {
+                        _telemetry?.LoMoCoi("void_failed");
+                    }
                 }
             }
         }
@@ -251,18 +262,24 @@ public class LoyaltyOrphanRedemptionJob : ITransientDependency
         return int.Parse(LoyaltySettingNames.OrphanRedemptionGraceHoursMacDinh, CultureInfo.InvariantCulture);
     }
 
-    // ── ĐIỂM MÓC METRIC (lượt ③b) — hiện chỉ log; ③b thay phần thân bằng `eCommerceMetrics` (nhãn `probe_failed`, đếm mồ côi phát hiện). ──────
+    // ── ĐIỂM MÓC METRIC (③b) — log + `loyalty_orphan_redemption_total{result}`; `voided`/`void_failed`/`skipped` phát ở nơi khác (xem `LoyaltyTelemetry`). ──────
 
-    /// <summary>Probe ném ⇒ nhãn metric `probe_failed` (③b). Hiện: log `Error`, 0 void.</summary>
+    /// <summary>Probe ném ⇒ log `Error`, 0 void (fail-closed) + `loyalty_orphan_redemption_total{result=probe_failed}`.</summary>
     protected virtual void GhiNhanProbeThatBai(Guid? tenantId, Exception ex)
-        => _logger.LogError(ex,
+    {
+        _logger.LogError(ex,
             "JOB {Job}: tenant {TenantId} — IOrderExistenceProbe NÉM ⇒ 0 void (fail-closed), dừng tenant này. [LOY-ORPHAN-PROBE-FAILED] probe_failed",
             TenJob, LoyaltyJobGate.TenTenant(tenantId));
+        _telemetry?.LoMoCoi("probe_failed");
+    }
 
-    /// <summary>Phát hiện lô mồ côi (đã chứng minh đơn không tồn tại) ⇒ đếm metric (③b). Hiện: log `Warning`.</summary>
+    /// <summary>Phát hiện lô mồ côi (đã chứng minh đơn không tồn tại) ⇒ log `Warning` + `loyalty_orphan_redemption_total{result=detected}`.</summary>
     protected virtual void GhiNhanPhatHienMoCoi(Guid? tenantId, Guid redemptionId, Guid orderId, bool autoVoid)
-        => _logger.LogWarning(
+    {
+        _telemetry?.LoMoCoi("detected");
+        _logger.LogWarning(
             "JOB {Job}: LÔ TIÊU MỒ CÔI — tenant {TenantId} · lô {LoId} · đơn {OrderId} không tồn tại · auto-void {AutoVoid}{GhiChu}. [LOY-ORPHAN-PHATHIEN]",
             TenJob, LoyaltyJobGate.TenTenant(tenantId), redemptionId, orderId, autoVoid,
             autoVoid ? " ⇒ sẽ void (OrphanReconcile)" : " (TẮT ⇒ chỉ báo, 0 ghi; người void thủ công)");
+    }
 }

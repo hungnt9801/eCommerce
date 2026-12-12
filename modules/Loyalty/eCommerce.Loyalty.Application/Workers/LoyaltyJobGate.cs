@@ -43,6 +43,7 @@ public class LoyaltyJobGate : ITransientDependency
     private readonly IDataFilter _boLoc;
     private readonly IAsyncQueryableExecuter _thucThi;
     private readonly ILogger<LoyaltyJobGate> _logger;
+    private readonly LoyaltyTelemetry? _telemetry;
 
     public LoyaltyJobGate(
         IAbpDistributedLock khoa,
@@ -50,7 +51,8 @@ public class LoyaltyJobGate : ITransientDependency
         IUnitOfWorkManager uowManager,
         IDataFilter boLoc,
         IAsyncQueryableExecuter thucThi,
-        ILogger<LoyaltyJobGate> logger)
+        ILogger<LoyaltyJobGate> logger,
+        LoyaltyTelemetry? telemetry = null)
     {
         _khoa = khoa;
         _guard = guard;
@@ -58,6 +60,7 @@ public class LoyaltyJobGate : ITransientDependency
         _boLoc = boLoc;
         _thucThi = thucThi;
         _logger = logger;
+        _telemetry = telemetry;
     }
 
     /// <summary>`yyyy-MM-dd` (InvariantCulture) — định dạng **kỳ** dùng cho khoá job và khoá idempotency.</summary>
@@ -84,6 +87,9 @@ public class LoyaltyJobGate : ITransientDependency
             _logger.LogWarning(
                 "JOB {Job}: bỏ lượt tenant {TenantId} kỳ {Ky} — khoá {Khoa} đang bận (SkipIfBusy). [LOY-JOB-SKIP]",
                 tenJob, TenTenant(tenantId), Ky(ky), tenKhoa);
+
+            // `lock_skipped_total` + `loyalty_expiry_job_skipped_total` (hết hạn) / `loyalty_orphan_redemption_total{skipped}` (mồ côi) — không ném (SRS §13).
+            _telemetry?.JobBoQuaKhoaBan(tenJob);
             return LoyaltyJobGateOutcome.BoQuaKhoaBan;
         }
 

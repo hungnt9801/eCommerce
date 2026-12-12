@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using eCommerce.Customers;
 using eCommerce.Kernel.Money;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Logging;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.Application.Services;
@@ -268,11 +269,13 @@ public class LoyaltyAppService : ApplicationService, ILoyaltyAppService
         }
 
         var ketQua = new LoyaltyReconciliationDto { CustomerId = customerId, Truncated = catNgan };
+        var tongLech = 0m;
         foreach (var (accountId, khachId) in doiTuong)
         {
             var diemSo = (await _khach.TimTheoIdAsync(khachId))?.Points ?? 0m;
             var diemLo = accountId is { } id && tongLo.TryGetValue(id, out var t) ? t : 0m;
             var lech = diemSo - diemLo;
+            tongLech += Math.Abs(lech);
 
             ketQua.CustomersChecked++;
             ketQua.PointsFromDirectory += diemSo;
@@ -292,6 +295,29 @@ public class LoyaltyAppService : ApplicationService, ILoyaltyAppService
         }
 
         ketQua.Difference = ketQua.PointsFromDirectory - ketQua.PointsFromLots;
+
+        // ③b: `loyalty_reconciliation_difference` = Σ|lệch| của lượt quét TOÀN tenant (không để một lượt tra một khách ghi đè gauge). `!= 0` ⇒ cảnh báo.
+        // Lấy telemetry lười (không đổi ctor — khuôn writer); không có (test dựng tay) ⇒ bỏ qua; KHÔNG ném.
+        if (customerId is null)
+        {
+            LazyServiceProvider?.LazyGetService<LoyaltyTelemetry>()?.ChenhLechDoiSoat(tongLech);
+
+            // D-501 Q6: lệch > 0 ⇒ log `Warning` cấp tenant (KHÔNG customerId/PII; gauge không có nhãn tenant). Không bao giờ ném, không đổi kết quả trả về.
+            if (tongLech > 0m)
+            {
+                try
+                {
+                    Logger.LogWarning(
+                        "ĐIỂM THƯỞNG: đối soát toàn tenant lệch {TongLech} điểm trên {SoKhach} khách — tenant {TenantId}. [LOY-RECON]",
+                        tongLech, ketQua.CustomersChecked, CurrentTenant?.Id);
+                }
+                catch
+                {
+                    // Log là best-effort — nuốt có chủ ý.
+                }
+            }
+        }
+
         return ketQua;
     }
 

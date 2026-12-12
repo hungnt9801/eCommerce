@@ -44,6 +44,7 @@ public class LoyaltyEarnGateway : ILoyaltyEarnGateway, ITransientDependency
     private readonly IGuidGenerator _guid;
     private readonly ICurrentTenant _tenant;
     private readonly ILogger<LoyaltyEarnGateway> _logger;
+    private readonly LoyaltyTelemetry? _telemetry;
 
     public LoyaltyEarnGateway(
         IRepository<LoyaltyProgramRule, Guid> rules,
@@ -58,7 +59,8 @@ public class LoyaltyEarnGateway : ILoyaltyEarnGateway, ITransientDependency
         IUnitOfWorkManager uowManager,
         IGuidGenerator guid,
         ICurrentTenant tenant,
-        ILogger<LoyaltyEarnGateway> logger)
+        ILogger<LoyaltyEarnGateway> logger,
+        LoyaltyTelemetry? telemetry = null)
     {
         _rules = rules;
         _lots = lots;
@@ -73,6 +75,7 @@ public class LoyaltyEarnGateway : ILoyaltyEarnGateway, ITransientDependency
         _guid = guid;
         _tenant = tenant;
         _logger = logger;
+        _telemetry = telemetry;
     }
 
     public async Task<KetQuaDiemBanLe> GhiNhanDiemHoaDonBanLeAsync(GhiNhanDiemBanLeInput input)
@@ -90,6 +93,12 @@ public class LoyaltyEarnGateway : ILoyaltyEarnGateway, ITransientDependency
         try
         {
             return await GhiNhanAsync(customerId, input);
+        }
+        catch (BusinessException ex) when (LoyaltyTelemetry.LaLoiTieuDiem(ex))
+        {
+            // Thiếu điểm `0001` / `Customers:0018`: metric (+ `Critical` cho lưới an toàn) rồi NÉM TIẾP nguyên mã lỗi ⇒ rollback hoá đơn (không đổi hành vi).
+            _telemetry?.TieuDiemBiTuChoi(ex, customerId);
+            throw;
         }
         catch (Exception ex) when (ViPhamRangBuocDb.LaXungDotDuLieu(ex))
         {
@@ -174,6 +183,7 @@ public class LoyaltyEarnGateway : ILoyaltyEarnGateway, ITransientDependency
 
         // ── 7. Ghi phía điểm: Redeem (−) + Earn (+) + 1 lô — Earn/lô CHỈ khi DiemTich > 0 (`D-494`) ────────────────
         Guid? redemptionId = null;
+        LoyaltyPointLedgerEntry? butToanTieu = null;
         if (redemption is not null)
         {
             redemption.MarkApplied(diemSau, luc);
@@ -182,10 +192,11 @@ public class LoyaltyEarnGateway : ILoyaltyEarnGateway, ITransientDependency
             await _redemptions.InsertAsync(redemption);
             await _consumptions.InsertManyAsync(tieuLo);
             await _lots.UpdateManyAsync(loBiGiam);
-            await _entries.InsertAsync(LoyaltyPointLedgerEntry.Create(
+            butToanTieu = LoyaltyPointLedgerEntry.Create(
                 _guid.Create(), taiKhoan.TenantId, taiKhoan.Id, customerId,
                 LoyaltyLedgerEntryType.Redeem, -diemSuDung, diemSau,
-                LoyaltyConsts.ReferenceTypes.Redemption, LoyaltyConsts.ReferenceTypes.IdOf(redemption.Id), rule.Id, luc));
+                LoyaltyConsts.ReferenceTypes.Redemption, LoyaltyConsts.ReferenceTypes.IdOf(redemption.Id), rule.Id, luc);
+            await _entries.InsertAsync(butToanTieu);
         }
 
         var earn = LoyaltyEarningFactory.Earn(
@@ -200,6 +211,22 @@ public class LoyaltyEarnGateway : ILoyaltyEarnGateway, ITransientDependency
 
         // Ghi MỘT lần ở đây để `AbpDbConcurrencyException`/ràng buộc nổ **trong** try của cổng (⇒ map `0005`), không chờ commit UoW.
         await LuuNgayAsync();
+
+        // ③b: ETO thông báo (outbox cùng UoW hoá đơn, KHÔNG ném — E1) + metric (sau commit của UoW hoá đơn).
+        if (_telemetry is not null)
+        {
+            if (butToanTieu is not null && redemption is not null)
+            {
+                await _telemetry.PhatDaTieuAsync(butToanTieu, redemption.Id, input.RetailBillId);
+                _telemetry.TieuDiemThanhCong();
+            }
+
+            if (earn is not null)
+            {
+                await _telemetry.PhatDaCongAsync(earn.Entry, input.RetailBillId, earn.Lot.ExpiresAtUtc);
+                _telemetry.DiemCong(LoyaltyTelemetry.KenhPos);
+            }
+        }
 
         _logger.LogInformation(
             "ĐIỂM THƯỞNG: BÁN LẺ {Nguon} · khách {KhachId} · tích {DiemTich} · tiêu {DiemSuDung} · điểm {DiemTruoc}→{DiemSau} · " +
@@ -295,6 +322,8 @@ public class LoyaltyEarnGateway : ILoyaltyEarnGateway, ITransientDependency
             ? await _lots.GetListAsync(l => l.AccountId == acc)
             : [];
         HashSet<Guid> loBiDoi = [];
+        LoyaltyPointLedgerEntry? butToanVoid = null;
+        LoyaltyPointLedgerEntry? butToanDao = null;
 
         if (redemption is not null)
         {
@@ -302,10 +331,11 @@ public class LoyaltyEarnGateway : ILoyaltyEarnGateway, ITransientDependency
             loBiDoi.UnionWith(tieuLo.Select(c => c.CreditLotId));
 
             await _redemptions.UpdateAsync(redemption);
-            await _entries.InsertAsync(LoyaltyPointLedgerEntry.Create(
+            butToanVoid = LoyaltyPointLedgerEntry.Create(
                 _guid.Create(), _tenant.Id, redemption.AccountId, customerId,
                 LoyaltyLedgerEntryType.VoidRedeem, daTieu, diemSau,
-                LoyaltyConsts.ReferenceTypes.Redemption, LoyaltyConsts.ReferenceTypes.IdOf(redemption.Id), null, luc));
+                LoyaltyConsts.ReferenceTypes.Redemption, LoyaltyConsts.ReferenceTypes.IdOf(redemption.Id), null, luc);
+            await _entries.InsertAsync(butToanVoid);
         }
 
         if (eCon > 0m)
@@ -319,10 +349,11 @@ public class LoyaltyEarnGateway : ILoyaltyEarnGateway, ITransientDependency
                     input.Nguon, customerId, diemTichDaDao, eCon);
             }
 
-            await _entries.InsertAsync(LoyaltyPointLedgerEntry.Create(
+            butToanDao = LoyaltyPointLedgerEntry.Create(
                 _guid.Create(), _tenant.Id, earn!.AccountId, customerId,
                 LoyaltyLedgerEntryType.Reversal, -diemTichDaDao, diemSau,
-                LoyaltyConsts.ReferenceTypes.RetailBillVoid, LoyaltyConsts.ReferenceTypes.IdOf(input.RetailBillId), earn.RuleId, luc));
+                LoyaltyConsts.ReferenceTypes.RetailBillVoid, LoyaltyConsts.ReferenceTypes.IdOf(input.RetailBillId), earn.RuleId, luc);
+            await _entries.InsertAsync(butToanDao);
         }
 
         if (loBiDoi.Count > 0)
@@ -331,6 +362,20 @@ public class LoyaltyEarnGateway : ILoyaltyEarnGateway, ITransientDependency
         }
 
         await LuuNgayAsync();
+
+        // ③b: `LoyaltyPointsReversedEto` cho `VoidRedeem` (nếu có) và `Reversal` (nếu có) — outbox cùng UoW huỷ, KHÔNG ném (E1).
+        if (_telemetry is not null)
+        {
+            if (butToanVoid is not null)
+            {
+                await _telemetry.PhatDaDaoAsync(butToanVoid, input.RetailBillId, redemption?.Id);
+            }
+
+            if (butToanDao is not null)
+            {
+                await _telemetry.PhatDaDaoAsync(butToanDao, input.RetailBillId, null);
+            }
+        }
 
         _logger.LogInformation(
             "ĐIỂM THƯỞNG: HUỶ BÁN LẺ {Nguon} · khách {KhachId} · E {E} · đã thu ở phiếu trả {DaThu} · đảo tích {DiemTichDaDao} · hoàn tiêu {DaTieu} · " +
@@ -464,6 +509,8 @@ public class LoyaltyEarnGateway : ILoyaltyEarnGateway, ITransientDependency
         var diemSau = await DocDiemKhachAsync(customerId, "Khách biến mất sau khi ghi sổ khách.");
         LoyaltyPointLedgerEntry.EnsureBalanceMatches(LamTron(diemTruoc - ketQua.DiemDaDao), diemSau);
 
+        LoyaltyPointLedgerEntry? butToanDao = null;
+
         // ── 6. `Reversal` + giảm lô CHỈ khi `diemThuHoi > 0` (⇒ có `Earn`): AmountDelta = −số THỰC đã đảo (kẹp 0 ⇒ vẫn MỘT bút toán `0` + Warning). ──
         if (diemThuHoi > 0m)
         {
@@ -478,10 +525,11 @@ public class LoyaltyEarnGateway : ILoyaltyEarnGateway, ITransientDependency
             HashSet<Guid> loBiDoi = [];
             GiamLoChoReversal(lots, ketQua.DiemDaDao, earn!.Id, loBiDoi, retailBillId, customerId);
 
-            await _entries.InsertAsync(LoyaltyPointLedgerEntry.Create(
+            butToanDao = LoyaltyPointLedgerEntry.Create(
                 _guid.Create(), _tenant.Id, earn.AccountId, customerId,
                 LoyaltyLedgerEntryType.Reversal, -ketQua.DiemDaDao, diemSau,
-                LoyaltyConsts.ReferenceTypes.RetailReturn, LoyaltyConsts.ReferenceTypes.IdOf(retailReturnId), earn.RuleId, luc));
+                LoyaltyConsts.ReferenceTypes.RetailReturn, LoyaltyConsts.ReferenceTypes.IdOf(retailReturnId), earn.RuleId, luc);
+            await _entries.InsertAsync(butToanDao);
 
             if (loBiDoi.Count > 0)
             {
@@ -490,6 +538,12 @@ public class LoyaltyEarnGateway : ILoyaltyEarnGateway, ITransientDependency
         }
 
         await LuuNgayAsync();
+
+        // ③b: `LoyaltyPointsReversedEto` cho `Reversal` của phiếu trả (nếu có) — outbox cùng UoW đóng phiếu, KHÔNG ném (E1).
+        if (_telemetry is not null && butToanDao is not null)
+        {
+            await _telemetry.PhatDaDaoAsync(butToanDao, retailBillId, null);
+        }
 
         _logger.LogInformation(
             "ĐIỂM THƯỞNG: TRẢ BÁN LẺ {Nguon} · khách {KhachId} · E {E} · T {T} V {V} V_trước {VTruoc} · thu hồi {ThuHoi} (thực {DaDao}) · " +
@@ -558,6 +612,7 @@ public class LoyaltyEarnGateway : ILoyaltyEarnGateway, ITransientDependency
                 "ĐIỂM THƯỞNG: Σ lô còn lại < số điểm đảo — hoá đơn {BillId} · khách {KhachId} · cần {Can} · giảm được {Giam} · thiếu {Thieu}; " +
                 "lô về 0, KHÔNG ném. Sổ lô lệch từ trước ⇒ cần đối soát. [LOY-RECON]",
                 retailBillId, customerId, soDiem, kq.Reduced, kq.Shortfall);
+            _telemetry?.ChenhLechDoiSoat(kq.Shortfall);   // `loyalty_reconciliation_difference` (SRS §12 — "log Critical + gauge").
         }
     }
 

@@ -1,3 +1,4 @@
+using eCommerce.Kernel.Observability;
 using Microsoft.Extensions.Logging;
 using Volo.Abp;
 using Volo.Abp.DependencyInjection;
@@ -24,15 +25,18 @@ public class LoyaltyUowLockHolder : ITransientDependency
     private readonly IAbpDistributedLock _khoa;
     private readonly IUnitOfWorkManager _uowManager;
     private readonly ILogger<LoyaltyUowLockHolder> _logger;
+    private readonly eCommerceMetrics? _metrics;
 
     public LoyaltyUowLockHolder(
         IAbpDistributedLock khoa,
         IUnitOfWorkManager uowManager,
-        ILogger<LoyaltyUowLockHolder> logger)
+        ILogger<LoyaltyUowLockHolder> logger,
+        eCommerceMetrics? metrics = null)
     {
         _khoa = khoa;
         _uowManager = uowManager;
         _logger = logger;
+        _metrics = metrics;
     }
 
     /// <summary>Lấy khoá <paramref name="tenKhoa"/> (chờ tối đa <paramref name="choToiDa"/>) và gắn việc nhả vào UoW hiện tại.</summary>
@@ -46,10 +50,16 @@ public class LoyaltyUowLockHolder : ITransientDependency
             ?? throw new InvalidOperationException(
                 "Khoá điểm thưởng phải giữ tới hết UoW nhưng không có UoW hiện tại — cổng phải được gọi trong UoW của chứng từ.");
 
-        var handle = await _khoa.TryAcquireAsync(tenKhoa, choToiDa)
-            ?? throw new BusinessException(LoyaltyErrorCodes.ConcurrencyConflict)
+        var handle = await _khoa.TryAcquireAsync(tenKhoa, choToiDa);
+        if (handle is null)
+        {
+            // `lock_timeout_total{module=loyalty}` (XC-003, SRS §13) — nhãn KHÔNG có tên khoá (`lockKey` bị cấm: cardinality). An toàn: không ném.
+            DemKhoaQuaHan(tenKhoa);
+
+            throw new BusinessException(LoyaltyErrorCodes.ConcurrencyConflict)
                 .WithData("khoa", tenKhoa)
                 .WithData("choGiay", choToiDa.TotalSeconds);
+        }
 
         var giu = new GiuKhoa(handle, tenKhoa, _logger);
         try
@@ -63,6 +73,18 @@ public class LoyaltyUowLockHolder : ITransientDependency
             // Đăng ký thất bại ⇒ không ai nhả hộ ⇒ nhả ngay rồi ném tiếp (không để khoá mồ côi tới hết TTL).
             await giu.NhaAsync();
             throw;
+        }
+    }
+
+    private void DemKhoaQuaHan(string tenKhoa)
+    {
+        try
+        {
+            _metrics?.LockTimeout.Add(1, new KeyValuePair<string, object?>(eCommerceMetricTags.Module, LoyaltyTelemetry.Module));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "ĐIỂM THƯỞNG: không đếm được lock_timeout_total cho khoá {Khoa} — bỏ qua. [LOY-METRIC-LOI]", tenKhoa);
         }
     }
 
