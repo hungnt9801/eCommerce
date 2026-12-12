@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { Badge } from "@ecommerce/ui/primitives/Badge";
 import { Button } from "@ecommerce/ui/primitives/Button";
 import { Card } from "@ecommerce/ui/primitives/Card";
+import { Alert } from "@ecommerce/ui/primitives/Alert";
 import { EmptyState } from "@ecommerce/ui/patterns/EmptyState";
 
 import {
@@ -84,7 +85,7 @@ export async function LoyaltyAccountCard({
   );
 }
 
-/** Khách chưa có tài khoản điểm (`hasAccount=false` hoặc `Loyalty:0004`) — rỗng bình thường, không phải lỗi. */
+/** Khách chưa có tài khoản điểm (`hasAccount=false`, `200`) — rỗng bình thường, không phải lỗi. */
 export async function LoyaltyAccountEmpty() {
   const t = await getTranslations("common.loyalty.account");
 
@@ -92,5 +93,19 @@ export async function LoyaltyAccountEmpty() {
     <Card as="section" data-testid="loyalty-account-empty">
       <EmptyState title={t("emptyTitle")} description={t("emptyDescription")} size="sm" />
     </Card>
+  );
+}
+
+/**
+ * **Không tìm thấy khách** (`Loyalty:0004`, `D-503` Q4) — mã sai hoặc khách không thuộc cửa hàng hiện tại.
+ * **Khác** rỗng (`LoyaltyAccountEmpty`) và **khác** lỗi tải: tông cảnh báo, **không** nút "Thử lại" (thử lại không đổi kết quả).
+ */
+export async function LoyaltyCustomerNotFound() {
+  const t = await getTranslations("common.loyalty");
+
+  return (
+    <Alert tone="warning" data-testid="loyalty-customer-not-found">
+      {t("errors.L0004")}
+    </Alert>
   );
 }

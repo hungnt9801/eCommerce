@@ -29,7 +29,7 @@ import {
   trangThaiDoiSoat,
   trangThaiTabChoDuyet,
   khoaTrangThaiTaiKhoan,
-  laChuaCoTaiKhoan,
+  laKhongTimThayKhach,
   laGuid,
   phanLoaiLoi,
   tabHienThi,
@@ -92,7 +92,7 @@ vi.mock("next/link", async () => {
   };
 });
 
-const khongPhaiLoi = "eCommerce:Loyalty:0004";
+const khongTimThayKhach = "eCommerce:Loyalty:0004";
 
 describe("định dạng điểm (vi-VN)", () => {
   it("số điểm không dấu: nhóm nghìn '.' và tối đa 2 số lẻ ',' (không làm tròn khác Floor2)", () => {
@@ -139,12 +139,30 @@ describe("nhãn + khoá", () => {
     expect(khoaLoi(null)).toBeNull();
   });
 
-  it("Loyalty:0004 là rỗng bình thường, mã khác là lỗi", () => {
-    expect(laChuaCoTaiKhoan(khongPhaiLoi)).toBe(true);
-    expect(laChuaCoTaiKhoan("eCommerce:Loyalty:0001")).toBe(false);
-    expect(phanLoaiLoi(khongPhaiLoi, 404)).toEqual({ kieu: "chuaCoTaiKhoan" });
+  it("Loyalty:0004 là KHÔNG TÌM THẤY KHÁCH (≠ rỗng, ≠ lỗi có Thử lại), mã khác là lỗi (D-503 Q4, TC-59)", () => {
+    expect(laKhongTimThayKhach(khongTimThayKhach)).toBe(true);
+    expect(laKhongTimThayKhach("eCommerce:Loyalty:0001")).toBe(false);
+    expect(laKhongTimThayKhach(null)).toBe(false);
+    const kq = phanLoaiLoi(khongTimThayKhach, 404);
+    expect(kq).toEqual({ kieu: "khongTimThayKhach" });
+    // Không phải rỗng cũ, không phải lỗi (lỗi mới có nút Thử lại + mã lỗi).
+    expect(kq.kieu).not.toBe("chuaCoTaiKhoan");
+    expect(kq.kieu).not.toBe("loi");
+    expect(phanLoaiLoi(khongTimThayKhach, null)).toEqual({ kieu: "khongTimThayKhach" });
     expect(phanLoaiLoi("eCommerce:Loyalty:0009", 409)).toEqual({ kieu: "loi", maLoi: "eCommerce:Loyalty:0009", status: 409 });
     expect(phanLoaiLoi(null, null)).toEqual({ kieu: "loi", maLoi: null, status: null });
+  });
+
+  it("copy L0004 = không tìm thấy khách (không còn ghi 'chưa có tài khoản'); L0003 không nhắc trần đơn (D-500, D-503 Q4)", () => {
+    for (const m of [viMessages, enMessages]) {
+      const l4 = String(tra(m, "common.loyalty.errors.L0004"));
+      const l3 = String(tra(m, "common.loyalty.errors.L0003"));
+      expect(l4).not.toMatch(/chưa có tài khoản|no points account/i);
+      expect(l3).not.toMatch(/vượt|above the order/i);
+    }
+    expect(String(tra(viMessages, "common.loyalty.errors.L0004"))).toMatch(/Không tìm thấy khách hàng/);
+    expect(String(tra(enMessages, "common.loyalty.errors.L0004"))).toMatch(/No customer found/);
+    expect(tra(viMessages, "common.loyalty.comingSoon")).toBeUndefined();
   });
 
   it("mọi khoá lỗi/nhãn dùng trong UI có trong vi và en", () => {

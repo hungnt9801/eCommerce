@@ -204,21 +204,24 @@ export function khoaLoi(code: string | null | undefined): string | null {
   return m && LOI_LOYALTY.has(m[1]) ? `L${m[1]}` : null;
 }
 
-/** `Loyalty:0004` = khách chưa có tài khoản điểm — **trạng thái rỗng bình thường**, không phải lỗi. */
-export function laChuaCoTaiKhoan(code: string | null | undefined): boolean {
+/**
+ * `Loyalty:0004` trên route admin = **không tìm thấy khách** (mã sai hoặc khách không thuộc tenant hiện tại) —
+ * `D-503` Q4. **Khác** rỗng: khách có thật nhưng chưa có tài khoản điểm là `200` + `hasAccount=false`.
+ */
+export function laKhongTimThayKhach(code: string | null | undefined): boolean {
   return code === "eCommerce:Loyalty:0004";
 }
 
 // ── Kết quả tải (dùng chung với lib/loyalty-server.ts) ────────────────────────────────────────────────
 export type KetQuaTai<T> =
   | { kieu: "ok"; duLieu: T }
-  | { kieu: "chuaCoTaiKhoan" }
+  | { kieu: "khongTimThayKhach" }
   | { kieu: "loi"; maLoi: string | null; status: number | null };
 
-/** Phân loại lỗi API thành kết quả tải: `0004` → rỗng bình thường; còn lại → lỗi. Hàm thuần. */
+/** Phân loại lỗi API thành kết quả tải: `0004` → không tìm thấy khách (cảnh báo, không thử lại); còn lại → lỗi. Hàm thuần. */
 export function phanLoaiLoi(code: string | null, status: number | null): KetQuaTai<never> {
-  return laChuaCoTaiKhoan(code)
-    ? { kieu: "chuaCoTaiKhoan" }
+  return laKhongTimThayKhach(code)
+    ? { kieu: "khongTimThayKhach" }
     : { kieu: "loi", maLoi: code, status };
 }
 

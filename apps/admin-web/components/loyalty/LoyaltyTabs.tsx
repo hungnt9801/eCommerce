@@ -13,7 +13,7 @@ import {
   trangThaiTabChoDuyet,
 } from "@/lib/loyalty";
 import { taiDieuChinh, taiDoiSoat, taiLichSu, taiSoDu } from "@/lib/loyalty-server";
-import { LoyaltyAccountCard, LoyaltyAccountEmpty } from "@/components/loyalty/LoyaltyAccountCard";
+import { LoyaltyAccountCard, LoyaltyCustomerNotFound } from "@/components/loyalty/LoyaltyAccountCard";
 import { LoyaltyAdjustForm } from "@/components/loyalty/LoyaltyAdjustForm";
 import { LoyaltyLedgerTable } from "@/components/loyalty/LoyaltyLedgerTable";
 import { LoyaltyLoadError } from "@/components/loyalty/LoyaltyLoadError";
@@ -70,8 +70,8 @@ export async function TabTraCuu({
 
       {soDu.kieu === "ok" ? (
         <LoyaltyAccountCard business={business} balance={soDu.duLieu} />
-      ) : soDu.kieu === "chuaCoTaiKhoan" ? (
-        <LoyaltyAccountEmpty />
+      ) : soDu.kieu === "khongTimThayKhach" ? (
+        <LoyaltyCustomerNotFound />
       ) : (
         <LoyaltyLoadError title={t("account.loadError")} maLoi={soDu.maLoi} />
       )}
@@ -85,7 +85,7 @@ export async function TabTraCuu({
           total={lichSu.duLieu.total}
           pageSize={LOYALTY_PAGE_SIZE}
         />
-      ) : lichSu.kieu === "chuaCoTaiKhoan" ? null : (
+      ) : lichSu.kieu === "khongTimThayKhach" ? null : (
         <LoyaltyLoadError title={t("ledger.error")} maLoi={lichSu.maLoi} />
       )}
     </div>
@@ -122,8 +122,8 @@ export async function TabDoiSoat({ business, customerId }: { business: string; c
       {form}
       {ketQua.kieu === "ok" ? (
         <LoyaltyReconciliation business={business} data={ketQua.duLieu} />
-      ) : ketQua.kieu === "chuaCoTaiKhoan" ? (
-        <LoyaltyAccountEmpty />
+      ) : ketQua.kieu === "khongTimThayKhach" ? (
+        <LoyaltyCustomerNotFound />
       ) : (
         <LoyaltyLoadError title={t("reconciliation.error")} maLoi={ketQua.maLoi} />
       )}

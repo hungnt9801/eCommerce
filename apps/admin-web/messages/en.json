@@ -248,7 +248,6 @@
         "adjust": "Adjustments",
         "pending": "Pending approval"
       },
-      "comingSoon": "This feature will arrive in a later update.",
       "viewPoints": "View points",
       "adjust": {
         "title": "Adjust points",
@@ -387,8 +386,8 @@
         "forbidden": "You do not have permission for this action, or the server refused it (for example the approver must differ from the creator).",
         "L0001": "Not enough available points.",
         "L0002": "No loyalty policy is configured for this time.",
-        "L0003": "Invalid points amount or above the order maximum.",
-        "L0004": "This customer has no points account yet.",
+        "L0003": "Invalid points amount.",
+        "L0004": "No customer found for this ID (wrong ID or not in the current store).",
         "L0005": "The points account is being processed by another process, please retry.",
         "L0009": "The points account is suspended or closed.",
         "L0016": "The adjustment request is no longer in a state that allows this action.",

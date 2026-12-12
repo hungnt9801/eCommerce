@@ -248,7 +248,6 @@
         "adjust": "Điều chỉnh",
         "pending": "Chờ duyệt"
       },
-      "comingSoon": "Chức năng này sẽ có ở bản cập nhật sau.",
       "viewPoints": "Xem điểm",
       "adjust": {
         "title": "Điều chỉnh điểm",
@@ -387,8 +386,8 @@
         "forbidden": "Bạn không có quyền thực hiện thao tác này, hoặc máy chủ từ chối (ví dụ người duyệt phải khác người tạo).",
         "L0001": "Số điểm khả dụng không đủ.",
         "L0002": "Chưa cấu hình chính sách điểm có hiệu lực cho thời điểm này.",
-        "L0003": "Số điểm không hợp lệ hoặc vượt mức tối đa cho phép của đơn.",
-        "L0004": "Khách hàng chưa có tài khoản điểm.",
+        "L0003": "Số điểm không hợp lệ.",
+        "L0004": "Không tìm thấy khách hàng với mã này (mã sai hoặc khách không thuộc cửa hàng hiện tại).",
         "L0005": "Tài khoản điểm đang được xử lý bởi tiến trình khác, vui lòng thử lại.",
         "L0009": "Tài khoản điểm đang bị tạm khoá hoặc đã đóng.",
         "L0016": "Yêu cầu điều chỉnh không còn ở trạng thái cho phép thao tác này.",
