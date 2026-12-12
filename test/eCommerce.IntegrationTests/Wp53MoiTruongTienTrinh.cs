@@ -101,7 +101,11 @@ public sealed class Wp53MoiTruongFixture : IAsyncLifetime
 
     /// <param name="db">DB trong container.</param>
     /// <param name="moiTruong"><c>null</c> = KHÔNG đặt biến `ASPNETCORE_ENVIRONMENT` cho tiến trình con.</param>
-    public async Task<KetQuaChay> ChayDbMigratorAsync(string db, string? moiTruong)
+    /// <param name="tepThem">
+    /// (tuỳ chọn) tệp cấu hình ghi thêm vào thư mục làm việc của DbMigrator: <c>tên tệp → nội dung</c>. Dùng để chép
+    /// đúng <c>appsettings.Development.json</c> thật của DbMigrator (`D-492` (2), `LOY-001` lát 2c) mà không đụng DB dev.
+    /// </param>
+    public async Task<KetQuaChay> ChayDbMigratorAsync(string db, string? moiTruong, IReadOnlyDictionary<string, string>? tepThem = null, IReadOnlyDictionary<string, string>? bienMoiTruong = null)
     {
         var chuoi = ChuoiKetNoi(db);
         var thuMuc = TaoThuMucTam();
@@ -109,12 +113,22 @@ public sealed class Wp53MoiTruongFixture : IAsyncLifetime
             Path.Combine(thuMuc, "appsettings.json"),
             JsonSerializer.Serialize(new { ConnectionStrings = new { Default = chuoi } }));
 
+        foreach (var (ten, noiDung) in tepThem ?? new Dictionary<string, string>())
+        {
+            await File.WriteAllTextAsync(Path.Combine(thuMuc, ten), noiDung);
+        }
+
         var psi = TaoTienTrinh("eCommerce.DbMigrator", thuMuc);
         psi.Environment["ConnectionStrings__Default"] = chuoi;
 
         if (moiTruong is not null)
         {
             psi.Environment["ASPNETCORE_ENVIRONMENT"] = moiTruong;
+        }
+
+        foreach (var (khoa, giaTri) in bienMoiTruong ?? new Dictionary<string, string>())
+        {
+            psi.Environment[khoa] = giaTri;
         }
 
         ChiDuocTroContainer(psi);

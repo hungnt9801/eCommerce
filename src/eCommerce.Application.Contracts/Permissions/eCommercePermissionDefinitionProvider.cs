@@ -230,6 +230,17 @@ public class eCommercePermissionDefinitionProvider : PermissionDefinitionProvide
         promotions.AddChild(eCommerceConsts.Permissions.Promotions.VoucherPublish);
         promotions.AddChild(eCommerceConsts.Permissions.Promotions.VoucherOverrideLimit);
 
+        // ---- Điểm thưởng (`WP-31` / `LOY-001`, `W31-2c`) ----
+        // 🚨 BẮT BUỘC khai ở CẢ HAI NƠI (hằng số `eCommerceConsts.Permissions.Loyalty` + ở đây): thiếu một nơi ⇒ `403` cho
+        // MỌI người kể cả `admin` (`XC-004` D2/E3). 🛡️ `BatBienPhanQuyenTests.TC02b`. Side mặc định `Both`.
+        // 🔒 `Adjust.Approve` là con của `Adjust` (tách người tạo ≠ người duyệt); `Expire` chỉ cho `client_credentials` của job.
+        var loyalty = group.AddPermission(eCommerceConsts.Permissions.Loyalty.Default);
+        loyalty.AddChild(eCommerceConsts.Permissions.Loyalty.View);
+        loyalty.AddChild(eCommerceConsts.Permissions.Loyalty.Redeem);
+        var loyaltyAdjust = loyalty.AddChild(eCommerceConsts.Permissions.Loyalty.Adjust);
+        loyaltyAdjust.AddChild(eCommerceConsts.Permissions.Loyalty.AdjustApprove);
+        loyalty.AddChild(eCommerceConsts.Permissions.Loyalty.Expire);
+
         // ---- Thông báo (`WP-22` / `NOT-001`) ----
         // 🚨 BẮT BUỘC khai ở CẢ HAI NƠI (hằng số `eCommerceConsts.Permissions.Notifications` + ở đây):
         // thiếu một nơi ⇒ `403` cho MỌI người kể cả `admin` (`XC-004` D2/E3). 🛡️ `BatBienPhanQuyenTests.TC02b`.

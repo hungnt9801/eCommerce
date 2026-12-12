@@ -72,6 +72,16 @@ public class LoyaltyProgramRule : FullAuditedAggregateRoot<Guid>, IMultiTenant
         IsActive = isActive;
     }
 
+    /// <summary>Lệch giờ VN so với UTC (giờ) — hằng cục bộ như `Inventory/CostFeedLookupAdapter`, `Pricing/CostEngineWorker` (`D-499`).</summary>
+    public const int LechGioVnSoVoiUtc = 7;
+
+    /// <summary>
+    /// **Ngày kinh doanh VN (UTC+7)** của một thời điểm UTC (`D-499` Q1, `D-47`, `D-177` ③). **MỘT hàm** cho mọi đường cần rule
+    /// hiệu lực (A1/A2/A3, `preview`, seed, worker) — không đường nào so `EffectiveFrom` với ngày UTC.
+    /// </summary>
+    public static DateOnly BusinessDateVn(DateTime utc)
+        => DateOnly.FromDateTime(utc.AddHours(LechGioVnSoVoiUtc));
+
     /// <summary>Rule có hiệu lực vào ngày <paramref name="date"/> (`IsActive` ∧ `From &lt;= date &lt; To`).</summary>
     public bool IsEffectiveOn(DateOnly date)
         => IsActive && date >= EffectiveFrom && (EffectiveTo is null || date < EffectiveTo.Value);

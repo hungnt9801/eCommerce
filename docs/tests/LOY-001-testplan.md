@@ -247,3 +247,77 @@ U = `dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~eCommerce.Loy
 
 - **Nợ đã biết, không phải lỗi mới:** huỷ-sau-trả vẫn đảo `tienHang` **toàn phần** ở sổ khách (`AccumulatedAmount` bị kẹp về 0 dù khách còn tiền tích luỹ từ hoá đơn khác) — đúng chú thích arch §3.1 A2 ⚠️ / `D-491` (3), nợ có chủ `Pos` (`RetailBill.Huy` không kiểm `ReturnedQuantity`). Phần ĐIỂM đúng (`E_còn`). Test `TC53_g` cố ý không khẳng định `AccumulatedAmount`.
 - `RetailBill.GanDiemTich`: "gọi lần hai" chỉ phát hiện khi lần đầu gắn số **> 0** (guard là `PointsEarned != 0`); gắn `0` hai lần không ném. Vô hại (không tăng điểm) — ghi nhận, không phải lỗi.
+
+## 13. Lát 2c lượt ① — 5 method đọc, controller `/api/v1/loyalty`, seed rule, phân quyền (phiên N225, vai `qa`, vòng 2)
+
+Tệp unit (`test/eCommerce.Tests/Loyalty/`): `LoyaltyAppServiceDocTests.cs` (`D`), `LoyaltyAppServiceKienTrucTests.cs` (`K`), `LoyaltyProgramRuleSeedTests.cs` (`S`) — +153 ca (3226 → 3379).
+Tệp integration (`test/eCommerce.IntegrationTests/`): `PostgreSqlLoyaltyDocTests.cs` (`ID`, 14 ca, PG thật qua `ActivatorUtilities`), `PostgreSqlLoyaltyHttpTests.cs` (`IH`, 24 ca, Host thật tiến trình con), `PostgreSqlLoyaltySeedTests.cs` (`IS`, 4 ca, DbMigrator thật). Sửa hạ tầng `Wp53MoiTruongTienTrinh.cs`: `ChayDbMigratorAsync` thêm 2 tham số tuỳ chọn (`tepThem`, `bienMoiTruong`), tương thích ngược.
+
+### 13.1 BR / TC / D → test
+
+| Mã | Test | Tầng |
+|---|---|---|
+| BR-003 (`balance` = `Customer.Points`; `HasAccount`) | `D` · `BR003_Balance_*` (4), `ID` · `BR003_Balance_that_*`, `IH` · `BR003_D114_balance_200_*` (không có `debt`) | Unit + Integration |
+| BR-004 (ledger giảm dần, tie-break, whitelist Sorting, phân trang) | `D` · `BR004_Ledger_*` (tie-break, asc, 9 giá trị Sorting lạ ⇒ mặc định), `ID` · `BR004_Ledger_that_*`, `K` · `BR004_Controller_Ledger_*`, `BR004_LoyaltyApiPaging_*`, `IH` · `BR004_ledger_va_adjustments_200_*` | Unit + Integration |
+| BR-005/006/007 (khả dụng loại lô hết hạn, Floor2) | `D` · `BR005_BR006_Preview_lo_het_han_*`, `BR007_Preview_MaxRedeemable_Floor2_*`; `ID` · `BR005_BR006_Preview_that_*` | Unit + Integration |
+| BR-011 (`0009` ở preview, 0 AllowAnonymous, `[Authorize]`) | `D` · `BR011_Preview_tai_khoan_Suspended_*`, `BR011_Balance_*`; `K` · `TC17_*`; `ID` · `BR011_Preview_that_*` | Unit + Integration |
+| BR-015 (rule hiệu lực; không có ⇒ `0002`) | `D` · `BR015_Preview_*`; `ID` · `BR015_Preview_that_*`; `S` · `D492_BR015_du_khoa_*` | Unit + Integration |
+| BR-018 (đọc không side effect) | `D` · `BR018_Preview_KHONG_side_effect_*`, `BR018_Ledger_*`, `BR018_Reconciliation_*`; `ID` · `BR018_Preview_that_*` | Unit + Integration |
+| BR-019 (không `debt`/PII/RuleId trong DTO) | `K` · `BR019_DTO_*`, `TC19_BR001_*` | Unit (reflection) |
+| BR-020 (`expiringSoon` 30 ngày) | `D` · `BR020_Balance_ExpiringSoon_*` (biên đúng mép), `ID` · `BR003_Balance_that_*` | Unit + Integration |
+| BR-024 (`GET adjustments`: lọc Status/CustomerId, sắp, tie-break, Status lạ ⇒ `AbpValidationException`) | `D` · `BR024_Adjustments_*` (9 giá trị lạ gồm `"0"`, `"Applied,Rejected"`), `K` · `BR024_Controller_Adjustments_*`, `ID` · `BR024_Adjustments_that_*`, `IH` · `BR024_adjustments_Status_*` (5 lạ ⇒ 400; 5 hợp lệ ⇒ 200) | Unit + Integration |
+| NFR-003 (đối soát gồm lô hết hạn chưa quét; trần 500 + `Truncated`) | `D` · `NFR003_Reconciliation_*` (trần 499/500/501/750), `ID` · `NFR003_Reconciliation_that_*` (`Take(501)` dịch SQL), `IH` · `NFR003_reconciliation_200_*` | Unit + Integration |
+| TC-17 (`[Authorize]` cấp class, quyền từng method) | `K` · `TC17_*` (8 ca: class không policy, mọi method virtual + permission đúng SRS §9, `GetAdjustmentsAsync` = `Adjust`, controller khớp app service) | Unit (reflection) |
+| TC-18 (permission khai cả hai nơi) | `K` · `TC18_*` (6 permission, cây cha-con, hai chiều khớp hằng số); `BatBienPhanQuyenTests` xanh | Unit |
+| Ma trận 200/401/403 (5 route v1) | `IH` · `TC_ma_tran_5_route_v1_*` = `401/403/403/200/200` (ẩn danh / không quyền / quyền của route khác / đúng quyền / admin); `Arch34_swagger_that_*` (đúng 5 route) | Integration (Host thật) |
+| `D-499` (một hàm chọn rule, ngày VN, `[From,To)`) | `D` · `D499_*` (4: biên 16:59:59Z/17:00:00Z cả hai chiều, preview ≡ cổng A1, `LoyaltyRuleLookup` dùng chung + quét 0 bản sao `AddHours(7)`), `S` · `D492_D499_*` | Unit |
+| `D-500` (i) `preview` không áp trần % | `D` · `D500_i_*` (3 ca: 100/10%/50.000 ⇒ 100, bất kể `orderAmount`, hình dạng DTO), `ID` · `D500_i_Preview_that_*` | Unit + Integration |
+| `D-500` (iii) quét 0 `1000m`/`TyLeDiem`/`eCommerce.Pos` | `K` · `D500_iii_*` (2; kèm ca tự kiểm bộ quét bắt được vi phạm thật, bỏ qua chú thích) | Unit (quét) |
+| `D-500` (iv) không `View` ⇒ `403` không lộ dữ liệu | `IH` · `D500_iv_*` (không quyền + chỉ `Adjust`, body không chứa `777`/`"balance"`) | Integration |
+| `D-500` (v) chỉ vai `admin` có quyền Loyalty sau seed | `IH` · `D500_v_*`, `IS` · `D500_v_that_*` (`R:admin` duy nhất, `U:*` = 0) | Integration |
+| `D-500` (ii) `redeem` `amount <= 0`/`> khả dụng` | — **để lượt ②** (chưa có `RedeemAsync`) | — |
+| `D-492` (2) seed rule theo cấu hình | `S` (~45 ca: thiếu khoá ⇒ 0 rule + Warning "chưa có rule Loyalty hiệu lực", giá trị sai/ngoài miền/`"0,0001"`, 2 lần ⇒ 1 rule, đã có rule hiệu lực ⇒ không seed, `PointExpiryDays` luôn null, tệp `appsettings.json` Host+DbMigrator không có `SeedRule`, Development của DbMigrator có đủ 3 khoá), `IS` · `D492_that_*` | Unit + Integration |
+| 4 Setting (`D-114` P1/P13) | `K` · `D114_*` (threshold null, `RequireDifferentUser` false, `OrphanAutoVoidEnabled` false, Grace 24, loại trừ provider `User`, không seed 1.000) | Unit |
+| Ranh giới (arch §2) | `K` · `Arch2_*` (Contracts không tham chiếu Domain; 0 `using eCommerce.Messaging` ngoài `.Idempotency` ở `Loyalty.Application`; B2), `BR003_HttpApi_csproj_*`, `BR003_Controller_chi_phu_thuoc_*` | Unit |
+| Bảng mã lỗi → HTTP (SRS §6.2) | `ID` · `TC_moi_ma_loi_Loyalty_deu_duoc_map_HTTP_*` (16 hằng, 0007 vắng), `IH` · `TC_balance_*` (404/0004), `T2_preview_tien_te_USD_*` (400/`Money:0001`), `BR005_preview_dau_vao_sai_*` (400) | Integration |
+
+### 13.2 Số đo (vòng 2)
+
+```powershell
+dotnet build eCommerce.slnx --no-incremental                                  # 0 error · 8 warning CS8604 CŨ (0 warning mới)
+dotnet test test/eCommerce.Tests                                              # exit 0 · 3379 ca (baseline 3226, +153)
+dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~PostgreSqlLoyaltyDocTests|~PostgreSqlLoyaltyHttpTests"   # 14 + 24 ca xanh (đã chạy)
+dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~PostgreSqlLoyaltySeedTests"   # 3 xanh · 1 ĐỎ có chủ (DEFECT-2c-3)
+```
+Chưa chạy bộ integration đầy đủ (baseline 411) — theo chỉ đạo vòng 2 (12 phút).
+
+### 13.3 Negative control (thủ công — các tệp còn chưa commit nên `negative-control.ps1` từ chối; `python` áp đột biến, SHA256 trước = sau, log đỏ đã mở, `error CS` = 0)
+
+U = `dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~<lớp>"`.
+
+| Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
+|---|---|---|---|---|---|
+| 2026-12-12 | NC-27 | modules/Loyalty/eCommerce.Loyalty.Application/LoyaltyAppService.cs | bo `Floor2`: `Floor2(khaDung)` -> `khaDung` | U `LoyaltyAppServiceDocTests` | exit 1 (do `BR007_Preview_MaxRedeemable_Floor2…`) -> khoi phuc -> exit 0 (80 ca); sha AFCCAE2DBB54 truoc = sau |
+| 2026-12-12 | NC-28 | LoyaltyAppService.cs (GetBalance) | `ExpiresAtUtc <= han` -> `< han` | U cung lop | exit 1 (do `BR020_Balance_ExpiringSoon…bien_DUNG_han`) -> exit 0; sha giong |
+| 2026-12-12 | NC-29 | LoyaltyAppService.cs (Preview) | bo `taiKhoan.EnsureCanTransact()` (0009) | U cung lop | exit 1 (do `BR011_Preview_tai_khoan_Suspended…`) -> exit 0; sha giong |
+| 2026-12-12 | NC-30 | LoyaltyAppService.cs (Preview) | bo kiem tien te: `if (!string.Equals(...Vnd...))` -> `if (false)` | U cung lop | exit 1 (do 4 ca `T2_Preview_tien_te_khac_VND…`) -> exit 0; sha giong |
+| 2026-12-12 | NC-31 | modules/Loyalty/eCommerce.Loyalty.Domain/LoyaltyProgramRule.cs | `AddHours(LechGioVnSoVoiUtc)` -> `AddHours(0)` (D-499 Q1) | U `LoyaltyAppServiceDocTests` + `LoyaltyProgramRuleSeedTests` | exit 1 (do 3 ca: `D499_Preview_chon_rule_theo_NGAY_VN…`, `D492_D499_rule_seed…`) -> exit 0 (123 ca); sha 8EF6903DB4AC truoc = sau |
+| 2026-12-12 | NC-32 | modules/Loyalty/eCommerce.Loyalty.Domain/Seed/LoyaltyProgramRuleDataSeedContributor.cs | bo can tren cua `maxPercent` (`is >= 0 and <= 100` -> `is >= 0`) | U `LoyaltyProgramRuleSeedTests` | exit 1 (do `D492_gia_tri_sai_hoac_ngoai_mien…` `MaxRedeem=101`) -> exit 0 (43 ca); sha E4BE9D9511B2 truoc = sau |
+| 2026-12-12 | NC-33 | src/eCommerce.HttpApi/Controllers/LoyaltyController.cs | action `GetAdjustmentsAsync`: `Loyalty.Adjust` -> `Loyalty.View` | U `LoyaltyAppServiceKienTrucTests` | exit 1 (do `TC17_TC18_Controller_Loyalty_dung_5_route…`) -> exit 0 (30 ca); sha 2CB6EA8BA92F giong |
+| 2026-12-12 | NC-34 | src/eCommerce.Application.Contracts/Permissions/eCommercePermissionDefinitionProvider.cs | bo `loyalty.AddChild(...Expire)` khoi provider | U cung lop | exit 1 (do 2 ca `TC18_6_permission…`, `TC18_moi_hang_so…hai_chieu`) -> exit 0; sha 4131785A6DD6 giong |
+| 2026-12-12 | NC-35 | modules/Loyalty/eCommerce.Loyalty.Domain/LoyaltySettingDefinitionProvider.cs | default `OrphanAutoVoidEnabled` `"false"` -> `"true"` | U cung lop | exit 1 (do `D114_P1_P13_Setting_dung_4_khoa…`) -> exit 0; sha A5F71E2F1D5D giong |
+| 2026-12-12 | NC-36 | LoyaltyAppService.cs (GetLedger) | bo `await TimKhachAsync(input.CustomerId)` (0004 o ledger) | U `LoyaltyAppServiceDocTests` | exit 1 (do `TC_Ledger_khach_khong_ton_tai_NEM_0004…`) -> exit 0; sha AFCCAE2DBB54 giong |
+| 2026-12-12 | NC-37 | LoyaltyProgramRuleDataSeedContributor.cs | `NumberStyles.AllowLeadingSign \| AllowDecimalPoint` -> `NumberStyles.Number` (hoi quy `"0,0001"`) | U `LoyaltyProgramRuleSeedTests` | exit 1 (do 4 ca `D492_chuoi_co_dau_phay…`) -> exit 0; sha E4BE9D9511B2 giong |
+
+### 13.4 DEFECT
+
+- **DEFECT-2c-3 (P2, sản phẩm)** — `appsettings.Development.json` của `eCommerce.DbMigrator` **không được DbMigrator đọc**: `Program.cs` gọi `AbpApplicationFactory.CreateAsync(options => options.UseAutofac())` không truyền `EnvironmentName` nên ABP chỉ nạp `appsettings.json`. Tái hiện: `PostgreSqlLoyaltySeedTests.D492_that_appsettings_Development_cua_DbMigrator_phai_THUC_SU_duoc_doc…` (ĐỎ có chủ: `Assert.Single` trên 0 rule) trong khi `D492_that_khoa_cau_hinh_qua_bien_moi_truong_…` XANH (cùng 3 giá trị qua biến môi trường `Loyalty__SeedRule__*` ⇒ seeder đã đăng ký, `EXCLUDE` chịu được, chạy lại vẫn 1 rule, 0 UPDATE). Hệ quả: cơ chế "fixture chỉ ở `appsettings.Development.json`" (`D-492` (2)) **không hoạt động** — dev DbMigrator seed 0 rule + Warning ⇒ POS có khách ném `0002`. Cần `be`: truyền `options.Configuration.EnvironmentName` (hoặc nạp tệp Development tường minh) trong `Program.cs`, hoặc `D-xx` đổi cơ chế sang biến môi trường. Đã SỬA test để các ca khác không phụ thuộc: `IH` fixture cấp rule qua biến môi trường.
+- DEFECT-2c-1 (`Enum.TryParse` lỏng) và SUSPECT-2c-2 (`"0,0001"`) của vòng 1 — **ĐÃ SỬA bởi `be`**, có hồi quy (`D` · `BR024_Adjustments_Status_*` 9 giá trị; `S` · `D492_chuoi_co_dau_phay_*` + NC-37). Ledger khách lạ ⇒ `0004`: đã sửa, có ca + NC-36.
+
+### 13.5 Chưa phủ / hoãn có lý do
+
+- `D-500` (ii) `redeem` (`amount = 0m`/`-1m` ⇒ `0003`, `> khả dụng` ⇒ `0001`): thuộc **lượt ②** (chưa có `RedeemAsync`).
+- **Sai tenant ⇒ `0004`**: hoãn. Trong `src/**` không có `Configure<AbpMultiTenancyOptions>` ⇒ nhiều khả năng đa-tenant TẮT (mặc định ABP) và bộ lọc `IMultiTenant` không cắt dữ liệu ở môi trường này; chưa đo bằng ca chạy. Đề xuất `rev`/ORCH xác nhận trước khi viết ca; mã kiểm `0004` cho khách không tồn tại đã phủ (`TC_Balance_*`, `TC_Ledger_*`, `TC_Preview_*`, `TC_Reconciliation_*`, `ID`, `IH`).
+- **Ma trận `401/403` cho route ABP tự sinh `/api/app/loyalty/**`**: Host đăng ký conventional controller cho mọi assembly `eCommerce*.Application` nên route tồn tại; ma trận chỉ dựng cho 5 route v1. Đề xuất lượt ③ (`tools/route-check.ps1`).
+- Chạy cả bộ integration (baseline 411): chưa (theo chỉ đạo vòng 2).
+- Ghi chú quan sát: `Customers:0003` (khách trùng SĐT) trả `403` ở `POST /api/v1/customers` (map HTTP của Customers, ngoài phạm vi Loyalty); đối soát quét tenant chỉ quét khách có `LoyAccounts` (khách có `Points > 0` nhưng chưa có account không vào danh sách); mỗi khách một lần gọi directory (N+1 tới 500).

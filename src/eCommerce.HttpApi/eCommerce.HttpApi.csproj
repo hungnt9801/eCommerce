@@ -29,6 +29,9 @@
     <!-- `ADDR-003` — controller `/api/v1/address-normalization/**` cần DTO + interface của module `Address`
          (chỉ `Application.Contracts`). `D-482`. -->
     <ProjectReference Include="..\..\modules\Address\eCommerce.Address.Application.Contracts\eCommerce.Address.Application.Contracts.csproj" />
+    <!-- `WP-31` `W31-2c` — controller `/api/v1/loyalty/**` cần DTO + interface của module `Loyalty`
+         (chỉ `Application.Contracts` — không kéo `.Domain`/`.Application` vào project HTTP). `LOY-001-arch` §2, §3.4. -->
+    <ProjectReference Include="..\..\modules\Loyalty\eCommerce.Loyalty.Application.Contracts\eCommerce.Loyalty.Application.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

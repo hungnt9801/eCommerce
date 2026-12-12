@@ -1,0 +1,83 @@
+using eCommerce.HttpApi.Dtos;
+using eCommerce.Loyalty;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Volo.Abp.AspNetCore.Mvc;
+
+namespace eCommerce.HttpApi.Controllers;
+
+/// <summary>
+/// **`LOY-001` / `W31-2c` lượt ①** — bề mặt `/api/v1/loyalty/**` (**5 route ĐỌC**) cho màn Web Admin điểm thưởng (SRS §10, bề mặt 2).
+///
+/// 🔐 Class `[Authorize]` (không policy — khuôn `AddressNormalizationController`, `D-471`); **mỗi** action `[Authorize(<quyền của method app service
+/// cùng tên>)]`: `balance`/`ledger`/`preview`/`reconciliation` ⇒ `Loyalty.View`; `adjustments` ⇒ `Loyalty.Adjust`.
+/// 🚫 **Không** mở `redeem`/`void` ở v1 (bên gọi là hệ thống — arch §3.4); `adjust`/`approve`/`reject` thêm ở lượt ②.
+/// 🚨 Mọi đường đọc/ghi đi qua app service — controller **không** đụng repository/`DbContext`; lỗi nghiệp vụ do Host map HTTP
+/// (`eCommerceHttpApiHostModule` khối `AbpExceptionHttpStatusCodeOptions`), controller **không** tự map.
+/// 📌 Trả `ApiPage&lt;T&gt;` (`Items`/`Total`/`Page`/`PageSize`) — không phải `PagedResultDto` của ABP. Giữ nguyên route auto `/api/app/loyalty/**`.
+/// </summary>
+[ApiController]
+[Route("api/v1/loyalty")]
+[Authorize]
+public class LoyaltyController : AbpControllerBase
+{
+    private readonly ILoyaltyAppService _loyalty;
+
+    public LoyaltyController(ILoyaltyAppService loyalty)
+        => _loyalty = loyalty;
+
+    /// <summary>Điểm tích luỹ (`Customer.Points`) + `expiringSoon` của một khách; **không** có `debt` (`D-114` P13). Khách không tồn tại ⇒ `0004`. 🔐 `Loyalty.View`.</summary>
+    [HttpGet("balance")]
+    [Authorize(eCommerceConsts.Permissions.Loyalty.View)]
+    public Task<LoyaltyBalanceDto> GetBalanceAsync([FromQuery] Guid customerId)
+        => _loyalty.GetBalanceAsync(customerId);
+
+    /// <summary>Nhật ký bút toán của một khách, `OccurredAtUtc` giảm dần (mặc định). 🔐 `Loyalty.View`.</summary>
+    [HttpGet("ledger")]
+    [Authorize(eCommerceConsts.Permissions.Loyalty.View)]
+    public async Task<ApiPage<LoyaltyLedgerEntryDto>> GetLedgerAsync([FromQuery] LoyaltyLedgerQuery input)
+    {
+        var (page, pageSize, skipCount, maxResultCount) = LoyaltyApiPaging.ChuanHoa(input.Page, input.PageSize);
+
+        var result = await _loyalty.GetLedgerAsync(new GetLoyaltyLedgerInput
+        {
+            CustomerId = input.CustomerId,
+            Sorting = string.IsNullOrWhiteSpace(input.Sort) ? null : input.Sort,
+            SkipCount = skipCount,
+            MaxResultCount = maxResultCount
+        });
+
+        return new ApiPage<LoyaltyLedgerEntryDto>(result.Items, result.TotalCount, page, pageSize);
+    }
+
+    /// <summary>Xem trước số điểm dùng được cho checkout — **không** side effect. 🔐 `Loyalty.View`.</summary>
+    [HttpPost("preview")]
+    [Authorize(eCommerceConsts.Permissions.Loyalty.View)]
+    public Task<RedeemPreviewDto> PreviewAsync([FromBody] PreviewRedeemDto input)
+        => _loyalty.PreviewAsync(input);
+
+    /// <summary>Danh sách yêu cầu điều chỉnh điểm (tab "Yêu cầu chờ duyệt") — **chỉ đọc**. 🔐 `Loyalty.Adjust`.</summary>
+    [HttpGet("adjustments")]
+    [Authorize(eCommerceConsts.Permissions.Loyalty.Adjust)]
+    public async Task<ApiPage<LoyaltyAdjustmentRequestDto>> GetAdjustmentsAsync([FromQuery] LoyaltyAdjustmentsQuery input)
+    {
+        var (page, pageSize, skipCount, maxResultCount) = LoyaltyApiPaging.ChuanHoa(input.Page, input.PageSize);
+
+        var result = await _loyalty.GetAdjustmentsAsync(new GetLoyaltyAdjustmentsInput
+        {
+            Status = string.IsNullOrWhiteSpace(input.Status) ? null : input.Status,
+            CustomerId = input.CustomerId,
+            Sorting = string.IsNullOrWhiteSpace(input.Sort) ? null : input.Sort,
+            SkipCount = skipCount,
+            MaxResultCount = maxResultCount
+        });
+
+        return new ApiPage<LoyaltyAdjustmentRequestDto>(result.Items, result.TotalCount, page, pageSize);
+    }
+
+    /// <summary>Đối soát `pointsFromDirectory` ↔ `pointsFromLots` (gồm lô hết hạn chưa quét) — **chỉ đọc**. 🔐 `Loyalty.View`.</summary>
+    [HttpGet("reconciliation")]
+    [Authorize(eCommerceConsts.Permissions.Loyalty.View)]
+    public Task<LoyaltyReconciliationDto> GetReconciliationAsync([FromQuery] Guid? customerId)
+        => _loyalty.GetReconciliationAsync(customerId);
+}

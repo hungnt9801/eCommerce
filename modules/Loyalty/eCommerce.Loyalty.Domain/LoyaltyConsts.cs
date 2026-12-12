@@ -21,6 +21,9 @@ public static class LoyaltyConsts
     /// <summary>Số chữ số thập phân của điểm — `numeric(18,2)` (`D2`).</summary>
     public const int PointScale = 2;
 
+    /// <summary>Cửa sổ "sắp hết hạn" của `GET balance` (`expiringSoon`) — SRS §10: "trong 30 ngày".</summary>
+    public const int ExpiringSoonWindowDays = 30;
+
     /// <summary>
     /// `ReferenceType` của bút toán nhật ký (`D-497`): **đúng 8 hằng** của `LOY-001-arch` §3.2, giá trị chuỗi = tên hằng.
     /// `ReferenceType + ReferenceId + EntryType` là unique (BR-008 lớp 2). 🔒 Giá trị đã ghi **không bao giờ đổi tên**, chỉ thêm.

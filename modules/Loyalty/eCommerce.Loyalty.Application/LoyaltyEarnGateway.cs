@@ -31,8 +31,6 @@ namespace eCommerce.Loyalty;
 [RemoteService(IsEnabled = false)]
 public class LoyaltyEarnGateway : ILoyaltyEarnGateway, ITransientDependency
 {
-    private const int LechGioVnSoVoiUtc = 7;
-
     private readonly IRepository<LoyaltyProgramRule, Guid> _rules;
     private readonly IRepository<LoyaltyPointCreditLot, Guid> _lots;
     private readonly IRepository<LoyaltyRedemption, Guid> _redemptions;
@@ -572,13 +570,9 @@ public class LoyaltyEarnGateway : ILoyaltyEarnGateway, ITransientDependency
         }
     }
 
-    private async Task<LoyaltyProgramRule> TimRuleAsync(DateTime lucUtc)
-    {
-        var ngay = DateOnly.FromDateTime(lucUtc.AddHours(LechGioVnSoVoiUtc));
-        var rules = await _rules.GetListAsync(r =>
-            r.IsActive && r.EffectiveFrom <= ngay && (r.EffectiveTo == null || r.EffectiveTo > ngay));
-        return LoyaltyProgramRule.Resolve(rules, ngay);
-    }
+    /// <summary>Rule hiệu lực theo ngày kinh doanh VN — **một** hàm dùng chung (`D-499` Q1): <see cref="LoyaltyRuleLookup"/>.</summary>
+    private Task<LoyaltyProgramRule> TimRuleAsync(DateTime lucUtc)
+        => LoyaltyRuleLookup.TimAsync(_rules, lucUtc);
 
     private static void KiemTraDauVao(Guid customerId, GhiNhanDiemBanLeInput input)
     {

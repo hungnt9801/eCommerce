@@ -499,6 +499,26 @@ public class eCommerceHttpApiHostModule : AbpModule
             options.Map(eCommerce.Promotions.PromotionErrorCodes.ReservationReleasedReplay, System.Net.HttpStatusCode.Conflict);   // 0117
             options.Map(eCommerce.Promotions.PromotionErrorCodes.CustomerRequiredForVoucher, System.Net.HttpStatusCode.BadRequest);// 0118
             options.Map(eCommerce.Promotions.PromotionErrorCodes.PromotionUsageLimitExceeded, System.Net.HttpStatusCode.Conflict); // 0119
+            // ── 🆕 `WP-31` — ĐIỂM THƯỞNG (`LOY-001` §6.2, `W31-2c`; `0007` KHÔNG phát nên không có hằng) ──────────────
+            // 🔑 Không map ⇒ ABP trả `403` cho `BusinessException` ⇒ client đọc thành *"không có quyền"* trong khi lỗi thật là
+            // *"không đủ điểm"* / *"khoá bận"* / *"sai trạng thái"*. `0008`/`0013`/`0014` SRS ghi "không lộ HTTP" (log/metric); vẫn map
+            // (400/500/500) để lỗi lập trình/thiếu tham chiếu của đường POS KHÔNG hiện thành `403`.
+            options.Map(eCommerce.Loyalty.LoyaltyErrorCodes.InsufficientPoints, System.Net.HttpStatusCode.Conflict);              // 0001
+            options.Map(eCommerce.Loyalty.LoyaltyErrorCodes.NoEffectiveRule, System.Net.HttpStatusCode.InternalServerError);       // 0002
+            options.Map(eCommerce.Loyalty.LoyaltyErrorCodes.InvalidRedeemAmount, System.Net.HttpStatusCode.BadRequest);            // 0003
+            options.Map(eCommerce.Loyalty.LoyaltyErrorCodes.AccountNotFound, System.Net.HttpStatusCode.NotFound);                  // 0004
+            options.Map(eCommerce.Loyalty.LoyaltyErrorCodes.ConcurrencyConflict, System.Net.HttpStatusCode.Conflict);              // 0005
+            options.Map(eCommerce.Loyalty.LoyaltyErrorCodes.MissingIdempotencyKey, System.Net.HttpStatusCode.BadRequest);          // 0006
+            options.Map(eCommerce.Loyalty.LoyaltyErrorCodes.MissingReference, System.Net.HttpStatusCode.BadRequest);              // 0008
+            options.Map(eCommerce.Loyalty.LoyaltyErrorCodes.AccountNotActive, System.Net.HttpStatusCode.Conflict);                 // 0009
+            options.Map(eCommerce.Loyalty.LoyaltyErrorCodes.InvalidRedemptionTransition, System.Net.HttpStatusCode.Conflict);      // 0010
+            options.Map(eCommerce.Loyalty.LoyaltyErrorCodes.InvalidAccountTransition, System.Net.HttpStatusCode.Conflict);         // 0011
+            options.Map(eCommerce.Loyalty.LoyaltyErrorCodes.AccountHasUnusedPoints, System.Net.HttpStatusCode.Conflict);           // 0012
+            options.Map(eCommerce.Loyalty.LoyaltyErrorCodes.InvalidLedgerSign, System.Net.HttpStatusCode.InternalServerError);     // 0013
+            options.Map(eCommerce.Loyalty.LoyaltyErrorCodes.BalanceMismatch, System.Net.HttpStatusCode.InternalServerError);       // 0014
+            options.Map(eCommerce.Loyalty.LoyaltyErrorCodes.InvalidReturnParameters, System.Net.HttpStatusCode.Conflict);          // 0015
+            options.Map(eCommerce.Loyalty.LoyaltyErrorCodes.InvalidAdjustmentTransition, System.Net.HttpStatusCode.Conflict);      // 0016
+            options.Map(eCommerce.Loyalty.LoyaltyErrorCodes.AdjustmentMissingReason, System.Net.HttpStatusCode.BadRequest);        // 0017
             options.Map(eCommerce.Kernel.Money.MoneyErrorCodes.CurrencyMismatch, System.Net.HttpStatusCode.BadRequest);           // Money 0001
             options.Map(eCommerce.Messaging.MessagingErrorCodes.PayloadConflict, System.Net.HttpStatusCode.Conflict);             // Messaging 0001
             options.Map(eCommerce.Messaging.MessagingErrorCodes.DangXuLy, System.Net.HttpStatusCode.Conflict);                    // Messaging 0002

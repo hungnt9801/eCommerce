@@ -398,6 +398,33 @@ public static class eCommerceConsts
         }
 
         /// <summary>
+        /// 🆕 **ĐIỂM THƯỞNG** (`LOY-001` §9, `LOY-001-arch` §3.5, `W31-2c`) — khai **CẢ HAI NƠI** (hằng số này +
+        /// `eCommercePermissionDefinitionProvider`): thiếu một nơi ⇒ `403` cho MỌI người kể cả `admin`
+        /// (`XC-004` D2/E3; 🛡️ `BatBienPhanQuyenTests.TC02b`). Side mặc định `Both`.
+        /// 🔒 Điều chỉnh điểm = thay đổi giá trị tài sản ⇒ `Adjust` hẹp nhất, `Adjust.Approve` tách người tạo ≠ người duyệt (`D-114` P1).
+        /// </summary>
+        public static class Loyalty
+        {
+            /// <summary>Quyền gốc (nhóm) của module điểm thưởng.</summary>
+            public const string Default = GroupName + ".Loyalty";
+
+            /// <summary>Xem số dư · lịch sử · `preview` · đối soát (không side effect).</summary>
+            public const string View = Default + ".View";
+
+            /// <summary>`redeem`/`void` — chỉ hệ thống (Sales, `client_credentials` scope hẹp); **không** gán cho khách.</summary>
+            public const string Redeem = Default + ".Redeem";
+
+            /// <summary>Tạo yêu cầu điều chỉnh điểm + xem danh sách yêu cầu (`GET adjustments`, `D-493`).</summary>
+            public const string Adjust = Default + ".Adjust";
+
+            /// <summary>Duyệt / từ chối yêu cầu điều chỉnh (`Loyalty:AdjustApprovalRequireDifferentUser` ⇒ người duyệt ≠ người tạo).</summary>
+            public const string AdjustApprove = Adjust + ".Approve";
+
+            /// <summary>Job hết hạn (`client_credentials` của job) — **cấm** gán cho người.</summary>
+            public const string Expire = Default + ".Expire";
+        }
+
+        /// <summary>
         /// 🚨 **SỔ ĐỊA CHỈ** (`ADDR-004` phần B — `S2`, 18/10/2026).
         ///
         /// 🔒 **BẮT BUỘC khai ở CẢ HAI NƠI** (hằng số này **và** `eCommercePermissionDefinitionProvider`):
