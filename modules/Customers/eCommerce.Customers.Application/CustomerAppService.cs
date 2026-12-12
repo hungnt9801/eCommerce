@@ -914,7 +914,7 @@ public class CustomerAppService : ApplicationService, ICustomerAppService
         var cap = khach.LevelId is { } capId ? await _capKhachRepository.FindAsync(capId) : null;
 
         var dto = new CustomerDetailDto();
-        SaoChep(khach, dto);
+        CustomerDtoTuEntity.Chep(khach, dto);
         dto.LevelName = cap?.Name;
         dto.LevelDiscountPercent = cap?.DiscountPercent;
 
@@ -1196,47 +1196,8 @@ public class CustomerAppService : ApplicationService, ICustomerAppService
     private static CustomerDto ToDto(Customer k, IReadOnlyDictionary<Guid, CustomerLevel>? caps = null)
     {
         var dto = new CustomerDto();
-        SaoChep(k, dto, caps);
+        CustomerDtoTuEntity.Chep(k, dto, caps);
         return dto;
-    }
-
-    /// <summary>
-    /// Chép **entity → DTO** (dùng chung cho `CustomerDto` và `CustomerDetailDto`).
-    /// 🚨 **MỘT chỗ chép**: hai hàm chép riêng là mầm của *"DS khách hiện hạn mức nợ, màn chi tiết thì không"*.
-    /// </summary>
-    private static void SaoChep(Customer k, CustomerDto dto, IReadOnlyDictionary<Guid, CustomerLevel>? caps = null)
-    {
-        dto.Id = k.Id;
-        dto.Name = k.Name;
-        dto.Email = k.Email;
-        dto.Phone = k.Phone;
-        dto.IdentityUserId = k.IdentityUserId;
-        dto.Status = k.Status.ToString();
-        dto.DungDuoc = k.DungDuoc;
-        dto.LaKhachVangLai = k.IdentityUserId is null;
-        dto.CustomerGroupId = k.CustomerGroupId;
-        dto.LifetimeValueAmount = k.LifetimeValueAmount;
-        dto.LifetimeValueCurrency = k.LifetimeValueCurrency;
-        dto.CreationTime = k.CreationTime;
-
-        dto.Type = k.Type.ToString();
-        dto.LevelId = k.LevelId;
-        dto.LevelName = k.LevelId is { } capId && caps is not null && caps.TryGetValue(capId, out var cap)
-            ? cap.Name
-            : null;
-        dto.Points = k.Points;
-        dto.AccumulatedAmount = k.AccumulatedAmount;
-        dto.DebtLimit = k.DebtLimit;
-        dto.DebtBalance = k.DebtBalance;
-
-        // 📌 Cảnh báo **hạ hạn mức sau khi đã nợ** — hợp lệ về nghiệp vụ nhưng phải nhìn thấy được,
-        // nếu không thì màn hình hiện một khoản nợ "bình thường" trong khi nó đã vượt cam kết.
-        dto.VuotHanMucNo = k.DebtLimit > 0m && k.DebtBalance > k.DebtLimit;
-
-        dto.SaleStaffId = k.SaleStaffId;
-        dto.ReferrerId = k.ReferrerId;
-        dto.TaxCode = k.TaxCode;
-        dto.Birthday = k.Birthday;
     }
 
     /// <summary>Mô tả khách an toàn để ghi log — **CHỈ** qua <see cref="PiiMasker"/> (`ADR-11`).</summary>

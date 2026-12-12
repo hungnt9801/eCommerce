@@ -61,10 +61,14 @@ public class CustomerLedger : ICustomerLedger, ITransientDependency
 
     public async Task<bool> DaoBanHangAsync(Guid? customerId, decimal tienHang, decimal diemTich,
         decimal diemSuDung, decimal noGiam, string nguon)
+        => await DaoBanHangCoKetQuaAsync(customerId, tienHang, diemTich, diemSuDung, noGiam, nguon) != null;
+
+    public async Task<KetQuaDaoSoKhach?> DaoBanHangCoKetQuaAsync(Guid? customerId, decimal tienHang,
+        decimal diemTich, decimal diemSuDung, decimal noGiam, string nguon)
     {
         if (customerId is not { } id)
         {
-            return false;
+            return null;
         }
 
         var khach = await LayKhachAsync(id);
@@ -80,15 +84,19 @@ public class CustomerLedger : ICustomerLedger, ITransientDependency
             nguon, khach.Id, ketQua.DiemDaDao, ketQua.TienDaDao, ketQua.NoDaGiam,
             khach.Points, khach.AccumulatedAmount, khach.DebtBalance);
 
-        return true;
+        return new KetQuaDaoSoKhach(ketQua.DiemDaDao, ketQua.TienDaDao, ketQua.NoDaGiam);
     }
 
     public async Task<bool> GhiNhanTraHangAsync(Guid? customerId, decimal tienHangTra, decimal diemThuHoi,
         decimal noGiam, string nguon)
+        => await GhiNhanTraHangCoKetQuaAsync(customerId, tienHangTra, diemThuHoi, noGiam, nguon) != null;
+
+    public async Task<KetQuaDaoSoKhach?> GhiNhanTraHangCoKetQuaAsync(Guid? customerId, decimal tienHangTra,
+        decimal diemThuHoi, decimal noGiam, string nguon)
     {
         if (customerId is not { } id)
         {
-            return false;
+            return null;
         }
 
         var khach = await LayKhachAsync(id);
@@ -106,7 +114,7 @@ public class CustomerLedger : ICustomerLedger, ITransientDependency
             nguon, khach.Id, ketQua.TienDaDao, ketQua.DiemDaDao, ketQua.NoDaGiam,
             khach.Points, khach.AccumulatedAmount, khach.DebtBalance);
 
-        return true;
+        return new KetQuaDaoSoKhach(ketQua.DiemDaDao, ketQua.TienDaDao, ketQua.NoDaGiam);
     }
 
     private async Task<Customer> LayKhachAsync(Guid id)

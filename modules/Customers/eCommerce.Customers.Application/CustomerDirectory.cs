@@ -99,19 +99,53 @@ public class CustomerDirectory : ICustomerDirectory, ITransientDependency
 /// </summary>
 internal static class CustomerDtoTuEntity
 {
-    internal static CustomerDto Tu(Customer k) => new()
+    /// <summary>
+    /// Đường **directory**: `LevelName` = `null` (tra tên cấp cần truy vấn bảng cấp — không thêm truy vấn ở cổng đọc;
+    /// bên cần tên cấp dùng `CustomerAppService`). Các trường số dư/WP-07 **được gán** (`LOY-001-arch` §3.3 B).
+    /// </summary>
+    internal static CustomerDto Tu(Customer k)
     {
-        Id = k.Id,
-        Name = k.Name,
-        Email = k.Email,
-        Phone = k.Phone,
-        IdentityUserId = k.IdentityUserId,
-        Status = k.Status.ToString(),
-        DungDuoc = k.DungDuoc,
-        LaKhachVangLai = k.IdentityUserId is null,
-        CustomerGroupId = k.CustomerGroupId,
-        LifetimeValueAmount = k.LifetimeValueAmount,
-        LifetimeValueCurrency = k.LifetimeValueCurrency,
-        CreationTime = k.CreationTime
-    };
+        var dto = new CustomerDto();
+        Chep(k, dto);
+        return dto;
+    }
+
+    /// <summary>
+    /// Chép **entity → DTO** (dùng chung cho `CustomerDto`, `CustomerDetailDto` và hợp đồng đọc `ICustomerDirectory`).
+    /// 🚨 **MỘT chỗ chép**: hai hàm chép riêng là mầm của *"DS khách hiện hạn mức nợ, màn chi tiết thì không"*.
+    /// </summary>
+    internal static void Chep(Customer k, CustomerDto dto, IReadOnlyDictionary<Guid, CustomerLevel>? caps = null)
+    {
+        dto.Id = k.Id;
+        dto.Name = k.Name;
+        dto.Email = k.Email;
+        dto.Phone = k.Phone;
+        dto.IdentityUserId = k.IdentityUserId;
+        dto.Status = k.Status.ToString();
+        dto.DungDuoc = k.DungDuoc;
+        dto.LaKhachVangLai = k.IdentityUserId is null;
+        dto.CustomerGroupId = k.CustomerGroupId;
+        dto.LifetimeValueAmount = k.LifetimeValueAmount;
+        dto.LifetimeValueCurrency = k.LifetimeValueCurrency;
+        dto.CreationTime = k.CreationTime;
+
+        dto.Type = k.Type.ToString();
+        dto.LevelId = k.LevelId;
+        dto.LevelName = k.LevelId is { } capId && caps is not null && caps.TryGetValue(capId, out var cap)
+            ? cap.Name
+            : null;
+        dto.Points = k.Points;
+        dto.AccumulatedAmount = k.AccumulatedAmount;
+        dto.DebtLimit = k.DebtLimit;
+        dto.DebtBalance = k.DebtBalance;
+
+        // 📌 Cảnh báo **hạ hạn mức sau khi đã nợ** — hợp lệ về nghiệp vụ nhưng phải nhìn thấy được,
+        // nếu không thì màn hình hiện một khoản nợ "bình thường" trong khi nó đã vượt cam kết.
+        dto.VuotHanMucNo = k.DebtLimit > 0m && k.DebtBalance > k.DebtLimit;
+
+        dto.SaleStaffId = k.SaleStaffId;
+        dto.ReferrerId = k.ReferrerId;
+        dto.TaxCode = k.TaxCode;
+        dto.Birthday = k.Birthday;
+    }
 }

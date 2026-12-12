@@ -85,4 +85,20 @@ public interface ICustomerLedger
     /// </summary>
     Task<bool> GhiNhanTraHangAsync(Guid? customerId, decimal tienHangTra, decimal diemThuHoi,
         decimal noGiam, string nguon);
+
+    /// <summary>
+    /// Như <see cref="DaoBanHangAsync"/> nhưng trả **số thực sự đã đảo** (kẹp ở `0` có thể nhỏ hơn yêu cầu).
+    /// `null` <=> khách vãng lai (không làm gì). Additive (`LOY-001-arch` §3.3 A, `D-490` (3)).
+    /// </summary>
+    Task<KetQuaDaoSoKhach?> DaoBanHangCoKetQuaAsync(Guid? customerId, decimal tienHang, decimal diemTich,
+        decimal diemSuDung, decimal noGiam, string nguon);
+
+    /// <summary>
+    /// Như <see cref="GhiNhanTraHangAsync"/> nhưng trả **số thực sự đã đảo**. `null` <=> khách vãng lai.
+    /// </summary>
+    Task<KetQuaDaoSoKhach?> GhiNhanTraHangCoKetQuaAsync(Guid? customerId, decimal tienHangTra, decimal diemThuHoi,
+        decimal noGiam, string nguon);
 }
+
+/// <summary>Số **THỰC SỰ** đã đảo của một lần đảo/trả (không lộ kiểu Domain).</summary>
+public sealed record KetQuaDaoSoKhach(decimal DiemDaDao, decimal TienDaDao, decimal NoDaGiam);

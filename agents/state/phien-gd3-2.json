@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-424, D-485",
   "ghiChu": "Chuỗi gd3-2 (D-424): WP-53 → WP-19 → WP-31 → WP-20 → WP-21; mỗi WP một nhánh cắt từ đỉnh tich-hop/gd3-2; dong-wp FF vào tich-hop/gd3-2; đỏ cứng + SHP-004 sang gd3-3.",
-  "capNhat": "2026-12-12T08:41:06+07:00",
+  "capNhat": "2026-12-12T08:42:00+07:00",
   "rows": [
     {
       "id": "W53-0",
@@ -416,16 +416,17 @@
       "dependsOn": [
         "W31-1"
       ],
-      "status": "do-dang",
+      "status": "dang-lam",
       "phien": [
-        "N223"
+        "N223",
+        "N224"
       ],
       "nhanh": "feat/gd3-wp31-diem-thuong",
       "buoc": "F3 BE",
       "evidence": null,
       "ghiChu": "Lat 2a xong (khung+domain+EF+migration Added_Loyalty_Points da ap DB dev, unit 3012, integration 384); con lat 2b (cong A1-A3 + CR POS + Customers) va 2c (app service, worker, probe)",
       "handover": "docs/nhanh/handover-n223.md",
-      "batDau": "2026-12-12T06:56:27+07:00",
+      "batDau": "2026-12-12T08:42:00+07:00",
       "xongLuc": null
     },
     {
