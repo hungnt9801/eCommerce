@@ -1,4 +1,4 @@
-# Testplan `LOY-001` — 2026-12-12 (phiên N224, lát 2b-1 + 2b-2 + 2b-3)
+# Testplan `LOY-001` — 2026-12-12 (phiên N224, lát 2b-1 + 2b-2 + 2b-3 + 2b-4)
 
 - SRS: `docs/features/loyalty/loy-001-diem-thuong.md` (kiến trúc: `docs/features/loyalty/LOY-001-arch.md` §3.3)
 - Nhánh: `feat/gd3-wp31-diem-thuong`
@@ -123,7 +123,7 @@ Ghi chú `BR-008`: idempotency của A1 là trách nhiệm **bên gọi** (hoá 
 | API `/api/v1` 200/401/403 | — | — | Không thêm endpoint (cổng in-process); `K` khoá "không route". `tools/route-check.ps1` không chạy ở lát này (cần Host) |
 | Integration PG + Redis thật | 0 | 15 (15 xanh: 7 lát 2b-2 + 8 lát 2b-3) | xem §9, §11 |
 | UI / OpenAPI | — | — | Không chạm UI/DTO HTTP |
-| `eCommerce.Tests` tổng | 3030 | **3183** | `dotnet test test/eCommerce.Tests` → exit 0, `Passed: 3183, Failed: 0` (+153: 85 lát 2b-2 + 3 hồi quy DEFECT-1 + 65 lát 2b-3) |
+| `eCommerce.Tests` tổng | 3030 | **3226** (lát 2b-4) | `dotnet test test/eCommerce.Tests` → exit 0, `Passed: 3183, Failed: 0` (+153: 85 lát 2b-2 + 3 hồi quy DEFECT-1 + 65 lát 2b-3) |
 
 ## 8. Negative control — lát 2b-2
 
@@ -203,3 +203,47 @@ Bao phủ `be.qaTodo`: (c) A3 không `Earn` có nợ ⇒ sổ khách 1 lần `(t
 dotnet test test/eCommerce.Tests                                                                      # exit 0 · 3183 ca (3118 + 65)
 dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~PostgreSqlLoyaltyCongTests"  # exit 0 · 15/15
 ```
+
+## 12. Lát 2b-4 — CR POS (`Pos` gọi `ILoyaltyEarnGateway` A1/A2/A3) (phiên N224, vai `qa`)
+
+Tệp: unit `test/eCommerce.Tests/Loyalty/PosLoyaltyCrTests.cs` (`P`, 43 ca) + hạ tầng giả `HaTang/PosHaTangGia.cs` (`CongDiemGia` ghi lại mọi lời gọi A1/A2/A3, `KhoPosGia`, `MoiTruongPos` dựng `RetailBillAppService`/`RetailReturnAppService` bằng `new`; `LogGhi` nay giữ cả **trường có cấu trúc** của log); integration `test/eCommerce.IntegrationTests/PostgreSqlLoyaltyPosCrTests.cs` (`PI`, 12 ca: app service Pos do test dựng với **repo + cổng điểm + khoá Redis THẬT** từ DI của Host, chỉ `IPosStockGateway` giả). `eCommerce.Tests` 3183 → **3226** (+43); `PostgreSqlLoyaltyCongTests` + `PostgreSqlLoyaltyPosCrTests` = 27/27 xanh.
+
+### 12.1 BR → test (CR POS)
+
+| BR / TC | Test | Tầng |
+|---|---|---|
+| BR-003 (một cửa, server tính điểm, cùng UoW) | `P` · `BR003_A1_Pos_goi_cong_dung_1_lan…` (TienHang = Subtotal − DiscountTotal, NoTang, Nguon, OccurredAtUtc), `BR003_A1_nhanh_idempotent…` (KHÔNG gọi cổng/kho lần 2), `BR003_A1_khach_vang_lai…`, `BR003_A1_cong_NEM…` (lỗi lan nguyên instance, không xuất kho), `BR003_A2_Void_…` (RetailReturnIds đúng, `Huy()==false` ⇒ không gọi), `BR003_GanDiemTich_*` (5); `PI` · `TC48_a/b/c`, `TC53_*` | Unit + Integration |
+| BR-003/`D-491` (1) client sai bị bỏ qua | `P` · `BR003_D491_client_PointsEarned_999…`, `BR010_D491_client_PointsReversed_999…` (bản ghi + sổ theo số SERVER; log `[LOY-D491]` Information đủ trường `RetailBillId/ClientBillId/PointsEarnedClient/PointsEarnedServer` hoặc `RetailReturnId/RetailBillId/PointsReversedClient/PointsReversedServer`), 2 ca `KHONG_log` (client = 0 hoặc trùng server); `PI` · `TC53_ab_c`, `TC53_d` | Unit + Integration |
+| BR-010/BR-021 (`D-491` (2) T/V/V_trước theo dòng) | `P` · `BR021_Tinh_*` (hàm thuần: chiết khấu dòng, 0 ≤ V_trước ≤ V ≤ T, trả hết V=T, Amount=0, `Quantity<=0` ⇒ `Pos:0002`, AwayFromZero, 300 ca ngẫu nhiên có seed), `BR021_D491_i/ii/iii_*` (ba kịch bản ⑥), `BR010_A3_Pos_goi_cong_dung_9_tham_so…`, `BR010_D491_A3_T_la_tong_Amount_dong…`, `BR010_D491_thu_tu_chup…` ×2; `PI` · `D491_i/ii/iii/iv_*` | Unit + Integration |
+| BR-009/BR-010/BR-016 (huỷ, trả, hoàn lô) | `PI` · `TC53_ab_c` (huỷ ⇒ VoidRedeem + Reversal, Σ lô = trước hoá đơn, 0 DELETE = TC-26), `TC53_d`, `TC53_e` (rule 0), `TC53_f` (trả hoá đơn E=0 có nợ), `TC53_g` (trả một phần rồi huỷ: Σ Reversal = E, điểm hoá đơn khác nguyên) | Integration |
+| BR-003 (TC-48 POS) | `PI` · `TC48_a` (xuất kho NÉM sau A1 ⇒ rollback hoá đơn + Earn + lô + sổ khách, khoá nhả), `TC48_c` (UoW bỏ sau A3 ⇒ 0 Reversal, 0 phiếu, ReturnedQuantity cũ), `TC48_b` (gửi lại ⇒ 1 Earn, 1 lô, sổ khách không cộng kép) | Integration |
+| BR-018/`TC-52` (ranh giới) | `P` · `TC52_Pos_Application_chi_tham_chieu_Loyalty_Application_Contracts…` (csproj + metadata, không Loyalty.Domain/Application), `TC52_Pos_khong_co_field…ICustomerLedger` (reflection), `TC52_modules_ngoai_Customers_va_Loyalty…` (quét mã nguồn bỏ chú thích: 0 `ICustomerLedger`), `BR003_RetailBillAppService…ctor…`, `BR018_Pos_Application_moi_kieu_cu_the_IRemoteService…` | Unit (reflection/quét) |
+| BR-019 | log `[LOY-D491]` chỉ chứa Id + số điểm, không PII (kiểm ở `LoyaltyEarnGatewayA2A3Tests` cho log cổng) | Unit |
+
+### 12.2 Hoãn có lý do (không im lặng)
+
+- **HTTP `/api/v1/pos/*` + `[Authorize]` (`Pos.Sell`/`Void`/`Return`)** và **Inventory thật** (tồn/kho/SP): `PI` dựng thẳng app service và thay `IPosStockGateway`; quyền không đổi ở lát này (chỉ đổi cổng điểm), phủ bởi `Wp06PosApiHopDongTests` + probe WP-06. Phủ end-to-end HTTP là việc của probe/Playwright khi có hạ tầng seed.
+- **`TC-49`** (10.000 bút toán đối soát) thuộc job đối soát lát `2c`. **`TC-27`** ở mức POS (kẹp 0 rồi phiếu sau) đã khoá ở cổng (`LoyaltyEarnGatewayA2A3Tests`, §11); không lặp ở Pos.
+- Nhánh "chưa `Posted`" của `RetailReturn.GanDiemThuHoi` **không với tới** qua API công khai (`Status` mặc định `Posted`, `Voided` chưa có đường ghi) ⇒ không có ca (ghi trong comment test).
+- `eCommerce.Pos.Application`: quét `IRemoteService` **không có vi phạm** (kể cả kiểu cũ) ⇒ test `BR018_Pos_Application_moi_kieu_cu_the_IRemoteService…` đặt danh sách nợ `noCoChu = []` (rỗng). `PosStockGateway`/`CustomerReturnGateway` (nợ arch §3.1) nằm ở `Inventory.Application`, ngoài assembly được quét — **không** nới test; nếu cần phủ phải mở rộng phạm vi quét (việc của chủ `Inventory`/ORCH).
+
+### 12.3 Negative control lát 2b-4 (thủ công, `pwsh`; SHA256 trước = sau: `RetailBillAppService.cs F91C326D2C72`, `RetailReturnAppService.cs EBFE6D99BF86`; log đỏ đã mở: `error CS` = 0)
+
+U = `dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~eCommerce.Loyalty.Tests.PosLoyaltyCrTests"`; I = `dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~PostgreSqlLoyaltyPosCrTests"`.
+
+| Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
+|---|---|---|---|---|---|
+| 2026-12-12 | NC-22 | modules/Pos/eCommerce.Pos.Application/RetailReturnAppService.cs:132 | chup V_truoc TRONG vong CongTra: them `daTraTruoc[dongGoc.Id] = dongGoc.ReturnedQuantity;` ngay truoc CongTra | U | exit 1 (do 2 ca `BR010_D491_thu_tu_chup…`, `…phieu_sau_phieu_dau…`: V_truoc 100.000 thay 0) -> khoi phuc -> exit 0 (43 ca) |
+| 2026-12-12 | INC-8 | cung dot bien NC-22 | I | exit 1 (do: `D491_iv_phieu_co_2_dong_yeu_cau_cung_dong_goc` — thu hoi 10 thay 20) -> khoi phuc -> exit 0 (12 ca). Lan chay dau (truoc khi them ca `D491_iv`) mutation XANH ⇒ da them ca (Q5) |
+| 2026-12-12 | NC-23 | modules/Pos/eCommerce.Pos.Application/RetailBillAppService.cs:275 | bo "bo qua client": `GanDiemTich(input.PointsEarned != 0 ? input.PointsEarned : server)` | U | exit 1 (do: `BR003_D491_client_PointsEarned_999…`) -> khoi phuc -> exit 0 |
+| 2026-12-12 | NC-24 | RetailReturnAppService.cs:201 | T dung `Subtotal - DiscountTotal` thay `diemTraHang.T` | U | exit 1 (do: `BR010_D491_A3_T_la_tong_Amount_dong…`; lan chay dau ca unit khong co chiet khau tong nen XANH ⇒ da them ca) -> khoi phuc -> exit 0 |
+| 2026-12-12 | INC-6 | cung dot bien NC-24 | I | exit 1 (do: `D491_ii_chiet_khau_TONG` — V > T ⇒ 0015) -> khoi phuc -> exit 0 |
+| 2026-12-12 | NC-25 | RetailBillAppService.cs:350 | Void khong truyen RetailReturnIds (`[]`) | U | exit 1 (do: `BR003_A2_Void_goi_cong_dung_RetailReturnIds…`) -> khoi phuc -> exit 0 |
+| 2026-12-12 | INC-7 | cung dot bien NC-25 | I | exit 1 (do: `TC53_g…diem_cua_hoa_don_khac_khong_bi_dao_lan`). Lan chay dau mutation XANH vi ket qua bi kep ve 0 che di ⇒ da them hoa don thu hai de bat duoc -> khoi phuc -> exit 0 |
+| 2026-12-12 | NC-26 | RetailBillAppService.cs:200-201 | goi cong A1 o nhanh idempotent (`ClientBillId` da co) | U | exit 1 (do: `BR003_A1_nhanh_idempotent…`) -> khoi phuc -> exit 0 |
+| 2026-12-12 | INC-9 | cung dot bien NC-26 | I | exit 1 (do: `TC48_b…` — tien tich luy cong kep). Lan chay dau XANH (khong Earn vi 1 ₫ ⇒ 0 diem) ⇒ da them assert `AccumulatedAmount` -> khoi phuc -> exit 0 |
+
+### 12.4 Quan sát — lát 2b-4
+
+- **Nợ đã biết, không phải lỗi mới:** huỷ-sau-trả vẫn đảo `tienHang` **toàn phần** ở sổ khách (`AccumulatedAmount` bị kẹp về 0 dù khách còn tiền tích luỹ từ hoá đơn khác) — đúng chú thích arch §3.1 A2 ⚠️ / `D-491` (3), nợ có chủ `Pos` (`RetailBill.Huy` không kiểm `ReturnedQuantity`). Phần ĐIỂM đúng (`E_còn`). Test `TC53_g` cố ý không khẳng định `AccumulatedAmount`.
+- `RetailBill.GanDiemTich`: "gọi lần hai" chỉ phát hiện khi lần đầu gắn số **> 0** (guard là `PointsEarned != 0`); gắn `0` hai lần không ném. Vô hại (không tăng điểm) — ghi nhận, không phải lỗi.

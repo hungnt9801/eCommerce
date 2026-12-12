@@ -100,8 +100,9 @@ public class LoyaltyEarnGateway : ILoyaltyEarnGateway, ITransientDependency
     }
 
     /// <summary>
-    /// `AbpDbConcurrencyException` (ConcurrencyStamp/xmin lệch — `D-498`) hoặc vi phạm unique (idempotency lưới 2) ⇒ `0005` để bên gọi
-    /// thử lại được; giữ `ex` làm `InnerException`.
+    /// **CHỈ** `AbpDbConcurrencyException` (ConcurrencyStamp/xmin lệch — `D-498`) được bọc thành `0005` để bên gọi thử lại được
+    /// (`ViPhamRangBuocDb.LaXungDotDuLieu` không nhận `23505`); giữ `ex` làm `InnerException`.
+    /// 📌 Vi phạm unique `23505` (idempotency lưới 2) **không** qua đây: nổi lên **thô** ⇒ rollback toàn UoW chứng từ (fail-closed).
     /// </summary>
     private static BusinessException XungDot(Exception ex, Guid customerId, Guid retailBillId)
         => new BusinessException(LoyaltyErrorCodes.ConcurrencyConflict, innerException: ex)

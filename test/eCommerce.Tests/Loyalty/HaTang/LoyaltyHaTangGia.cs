@@ -517,14 +517,26 @@ internal sealed class DirectoryGhi : ICustomerDirectory
 /// <summary>`ILogger` ghi lại mọi dòng log (mức + thông điệp đã format + exception) để khẳng định "chỉ log, không ném".</summary>
 internal sealed class LogGhi<T> : ILogger<T>
 {
-    public List<(LogLevel Muc, string NoiDung, Exception? Loi)> Dong { get; } = [];
+    public List<(LogLevel Muc, string NoiDung, Exception? Loi, Dictionary<string, object?> Truong)> Dong { get; } = [];
 
     public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
 
     public bool IsEnabled(LogLevel logLevel) => true;
 
     public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
-        => Dong.Add((logLevel, formatter(state, exception), exception));
+    {
+        // Trường có cấu trúc (message template `{Ten}`) — khẳng định log đủ trường chứ không chỉ chuỗi.
+        var truong = new Dictionary<string, object?>();
+        if (state is IEnumerable<KeyValuePair<string, object?>> kvs)
+        {
+            foreach (var kv in kvs)
+            {
+                truong[kv.Key] = kv.Value;
+            }
+        }
+
+        Dong.Add((logLevel, formatter(state, exception), exception, truong));
+    }
 }
 
 internal sealed class GuidLoy : IGuidGenerator
