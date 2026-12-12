@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-424, D-485",
   "ghiChu": "Chuỗi gd3-2 (D-424): WP-53 → WP-19 → WP-31 → WP-20 → WP-21; mỗi WP một nhánh cắt từ đỉnh tich-hop/gd3-2; dong-wp FF vào tich-hop/gd3-2; đỏ cứng + SHP-004 sang gd3-3.",
-  "capNhat": "2026-12-12T14:51:01+07:00",
+  "capNhat": "2026-12-12T18:09:38+07:00",
   "rows": [
     {
       "id": "W53-0",
@@ -416,19 +416,20 @@
       "dependsOn": [
         "W31-1"
       ],
-      "status": "do-dang",
+      "status": "xong",
       "phien": [
         "N223",
         "N224",
-        "N225"
+        "N225",
+        "N226"
       ],
       "nhanh": "feat/gd3-wp31-diem-thuong",
       "buoc": "F3 BE",
-      "evidence": null,
-      "ghiChu": "Lat 2c luot 1-2 xong (doc + ghi, D-500; unit 3448, integration 470). Con luot 3: workers, IOrderExistenceProbe, metric, ETO, gen:api, route-check",
-      "handover": "docs/nhanh/handover-n225.md",
-      "batDau": "2026-12-12T11:53:16+07:00",
-      "xongLuc": null
+      "evidence": "kiem-tat-ca.ps1 exit 0 15/15 1302,8s worktree sach a96168e1: build 0 error 8 warning, unit 3538/3538, integration 477/477, DB 25/25, test cong 76/76; negative control 25 qa + 2 negative-control.ps1 do->xanh; testplan 24/24 BR DAT; gen:api +8 path v1; route-check 18/18 401; D-501; SHA bf64a5cb efc830b7 a96168e1",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n226.md",
+      "batDau": "2026-12-12T14:51:44+07:00",
+      "xongLuc": "2026-12-12T18:09:38+07:00"
     },
     {
       "id": "W31-3",
