@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-424, D-485",
   "ghiChu": "Chuỗi gd3-2 (D-424): WP-53 → WP-19 → WP-31 → WP-20 → WP-21; mỗi WP một nhánh cắt từ đỉnh tich-hop/gd3-2; dong-wp FF vào tich-hop/gd3-2; đỏ cứng + SHP-004 sang gd3-3.",
-  "capNhat": "2026-12-12T19:07:55+07:00",
+  "capNhat": "2026-12-12T22:39:45+07:00",
   "rows": [
     {
       "id": "W53-0",
@@ -467,14 +467,16 @@
       "dependsOn": [
         "W31-3"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "do-dang",
+      "phien": [
+        "N228"
+      ],
       "nhanh": "feat/gd3-wp31-diem-thuong",
       "buoc": "F4–F5",
       "evidence": null,
-      "ghiChu": "D-424",
-      "handover": null,
-      "batDau": null,
+      "ghiChu": "F4 QA xong (G4 xanh, ebc2f299); F5 REV CHANGES P1=0 P2=3 -> vong sua theo D-503 (ba, be+migration+pg_dump, fe, qa) roi rev vong 2",
+      "handover": "docs/nhanh/handover-n228.md",
+      "batDau": "2026-12-12T21:00:04+07:00",
       "xongLuc": null
     },
     {
