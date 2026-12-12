@@ -8,7 +8,7 @@
   <!-- Lát 2b-2: thêm `Customers.Application.Contracts` (CHỈ Contracts — `ICustomerLedger`/`ICustomerDirectory`, không Customers.Domain/
        Application; `LOY-001-arch` §2). Hai ngoại lệ B2 có chủ (`D-490` (2): `Messaging.Domain` chỉ namespace
        `eCommerce.Messaging.Idempotency`; `Sales.Application.Contracts` chỉ `IOrderExistenceProbe`) thêm ở `W31-2c` khi có mã dùng — KHÔNG thêm sớm.
-       Lượt ②: thêm `Messaging.Domain` (có mã dùng: `redeem`/`adjust` qua `IIdempotencyGuard`). `Sales.Application.Contracts` để lượt ③ (worker mồ côi). -->
+       Lượt ②: thêm `Messaging.Domain` (có mã dùng: `redeem`/`adjust` qua `IIdempotencyGuard`). Lượt ③a: thêm `Sales.Application.Contracts` (worker mồ côi dùng `IOrderExistenceProbe`). -->
   <ItemGroup>
     <ProjectReference Include="..\eCommerce.Loyalty.Domain\eCommerce.Loyalty.Domain.csproj" />
     <ProjectReference Include="..\eCommerce.Loyalty.Application.Contracts\eCommerce.Loyalty.Application.Contracts.csproj" />
@@ -19,6 +19,9 @@
          (`IIdempotencyGuard`, `IdempotencyKey`, `IdempotencyOutcome`). KHÔNG `using eCommerce.Messaging` (mã lỗi lấy từ `IdempotencyOutcome.ErrorCode`),
          KHÔNG `EventCoverage`/`Messaging.Application`/`EntityFrameworkCore`; thêm namespace khác ⇒ phải có dòng `D-xx` mới. -->
     <ProjectReference Include="..\..\Messaging\eCommerce.Messaging.Domain\eCommerce.Messaging.Domain.csproj" />
+    <!-- Ngoại lệ B2 có chủ — `D-490` (2) (ii): CHỈ dùng kiểu `IOrderExistenceProbe` (worker lô tiêu mồ côi, `D-164` (3)). KHÔNG tham chiếu
+         `Sales.Application`/`Sales.Domain` (Sales.Domain chỉ đến qua Contracts một cách bắc cầu, mã Loyalty không dùng); thêm kiểu khác ⇒ phải có dòng `D-xx` mới. -->
+    <ProjectReference Include="..\..\Sales\eCommerce.Sales.Application.Contracts\eCommerce.Sales.Application.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

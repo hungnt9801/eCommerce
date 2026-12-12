@@ -388,3 +388,92 @@ dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~Loyalty
 - `TC-34…37` (job mồ côi) là lượt ③ (worker).
 - Ma trận `401/403` cho **mọi** route ABP tự sinh `/api/app/loyalty/**` (chỉ kiểm `redeem` và `void` ở `IHG`): đề xuất lượt ③ (`tools/route-check.ps1`).
 - Sai tenant ⇒ `0004`: vẫn hoãn (đa-tenant chưa đo).
+
+## 15. Lát 2c lượt ③a — job hết hạn điểm + job mồ côi + `IOrderExistenceProbe` + cờ `Loyalty:Workers:Enabled` (phiên N226, vai `qa`)
+
+Tệp unit mới: `test/eCommerce.Tests/Loyalty/LoyaltyWorkersTests.cs` (`W`; dựng `LoyaltyExpiryJob`/`LoyaltyOrphanRedemptionJob`/`LoyaltyJobGate`/`LoyaltyRedemptionWriter` bằng `new`, sổ khách THẬT trên repo in-memory, lô tiêu cần hoàn tạo bằng `RedeemAsync` THẬT, `IClock` giả điều khiển được, probe giả, guard idempotency giả mô phỏng 4 kết cục) và `OrderExistenceProbeTests.cs` (`P`).
+Tệp unit đổi (không nới — xem 15.1): `LoyaltyEarnGatewayKienTrucTests.cs`.
+
+### 15.1 Ca kiến trúc đỏ `BR018_Loyalty_Application_chi_phu_thuoc_…` — ngoại lệ ĐÍCH DANH, không phải nới để xanh
+
+Lý do đỏ: `be` thêm `ProjectReference` `eCommerce.Sales.Application.Contracts` vào `Loyalty.Application` (ngoại lệ B2 có chủ `D-490` (2)(ii), worker mồ côi cần `IOrderExistenceProbe`). Sửa test **hẹp, không rộng**:
+- danh sách `ProjectReference` kỳ vọng thêm đúng `eCommerce.Sales.Application.Contracts`;
+- cấm `.Sales.` chỉ nới cho đúng tên đó; **thêm** `Assert.DoesNotContain(csproj, Sales.Application | Sales.Domain)` và metadata không có `eCommerce.Sales.Application`/`eCommerce.Sales.Domain`;
+- **thêm** `Assert.Contains("eCommerce.Sales.Application.Contracts", daBienDich)` (chống ngoại lệ "ma") và quét mọi kiểu (trường/thuộc tính/tham số ctor/method, kể cả đối số generic) của assembly này mà `Loyalty.Application` dùng ⇒ `Assert.All(... FullName == "eCommerce.Sales.IOrderExistenceProbe")` (không kiểu Sales nào khác).
+
+### 15.2 BR / TC → test
+
+| Mã | Test | Tầng |
+|---|---|---|
+| BR-020 · `D10` (chỉ tenant có rule hiệu lực `PointExpiryDays > 0`; seed `NULL` ⇒ 0 việc) | `W` · `BR020_Expiry_mac_dinh_rule_PointExpiryDays_NULL_*` (0 việc, 0 khoá, 0 guard), `BR020_Expiry_rule_khong_hieu_luc_hom_nay_thi_0_viec` (3: không `IsActive` · `EffectiveTo = hôm nay` (mốc loại trừ) · `EffectiveFrom` ngày mai) | Unit |
+| BR-020 · BR-016 · BR-017 (lô hết hạn ⇒ `Expire` `AmountDelta = −DiemDaDao` đúng CHECK dấu; lô về 0; giữ khoá `Redeem`) | `W` · `BR020_D10_Expiry_tenant_co_rule_*` (−100, `BalanceAfter` 0, `ReferenceType = CreditLot`, khoá `ExpireJob` + `Redeem` được xin, khoá idempotency `LoyaltyExpire:host:2026-12-12`), `BR020_Expiry_FIFO_nhieu_lo_*` (hết hạn sớm trước; lô còn hạn nguyên) | Unit |
+| `D-45` ④ / `D-494` (`DiemDaDao = 0` ⇒ không ghi bút toán, vẫn đóng lô + Warning; chạm 0 ⇒ chỉ thu phần còn) | `W` · `D45_Expiry_DiemDaDao_0_*` (`[LOY-EXPIRE-KEP0]`), `D45_Expiry_so_du_khach_it_hon_lo_*` (−20 không −50, `[LOY-RECON]`) | Unit |
+| BR-011 (tài khoản khoá vẫn hết hạn) | `W` · `BR011_Expiry_tai_khoan_bi_khoa_van_het_han_diem_*` | Unit |
+| BR-012 (chạy lại cùng kỳ không nhân đôi: lưới 1 idempotency + lưới 2 lô về 0) | `W` · `BR012_Expiry_chay_lai_cung_ky_*` (guard `TraVeKetQuaCu` ⇒ `SoLanXuLy` = 1), `BR012_Expiry_guard_hong_van_khong_nhan_doi_*` (mất vết guard, phần việc chạy lại nhưng 0 bút toán mới) | Unit |
+| SkipIfBusy (khoá job bận) | `W` · `BR020_Expiry_khoa_job_ban_SkipIfBusy_*`, `BR023_Khoa_job_ban_SkipIfBusy_*` (0 việc, 0 guard, 0 gọi probe; `[LOY-JOB-SKIP]`) | Unit |
+| Khách không còn | `W` · `BR020_Expiry_khach_khong_con_*` (`[LOY-EXPIRE-KHACH-MAT]`, lô giữ nguyên, 0 ghi) | Unit |
+| **TC-37** (auto-void TẮT mặc định ⇒ 0 ghi kể cả `OrphanCheckedAtUtc`) | `W` · `TC37_BR023_AutoVoid_MAC_DINH_TAT_*` (3 giá trị: không đặt / `"false"` / `""`; 0 ghi vào mọi repo Loyalty, Points không đổi, 0 vết guard, chỉ xin khoá job — 0 khoá `Redeem`/`Void`, vẫn phát hiện + móc metric `GhiNhanPhatHienMoCoi` + log `[LOY-ORPHAN-PHATHIEN]`) | Unit |
+| **TC-34** (đơn CÓ ⇒ 0 void; `OrphanCheckedAtUtc` ≠ null; không quét lại) | `W` · `TC34_BR023_AutoVoid_BAT_don_CO_*` | Unit |
+| **TC-35** (đơn KHÔNG có ⇒ 1 void lý do `OrphanReconcile`; hoàn lô; `ExpiresAtUtc` giữ nguyên) | `W` · `TC35_BR023_AutoVoid_BAT_don_KHONG_co_*` (Points 60 → 100, lô 60 → 100, hạn không đổi, 1 `VoidRedeem` +40, chạy lại không void lần 2) | Unit |
+| **TC-36** (probe NÉM ⇒ fail-closed: 0 void, `probe_failed` +1, dừng tenant, ứng viên còn cho nhịp sau) | `W` · `TC36_BR023_Probe_NEM_*` (BẬT/TẮT; 0 ghi; nhịp sau hồi phục ⇒ xử lý), `TC36_BR023_Probe_NEM_o_lo_dau_*` (101 ứng viên ⇒ đúng 1 lần hỏi, không hỏi lô 2) | Unit |
+| BR-023 (chọn ứng viên) | `W` · `BR023_Ung_vien_chi_gom_Applied_co_OrderId_qua_grace_chua_checked_*` (6 loại ngoài điều kiện + biên đúng 24 giờ) | Unit |
+| BR-023 (lô đã đổi trạng thái giữa lúc quét và lúc void ⇒ `0010` bỏ qua) | `W` · `BR023_Lo_da_doi_trang_thai_*` (không lỗi, giữ lý do của đường đã void, đúng 1 hoàn) | Unit |
+| BR-023 (grace sai/trống/âm ⇒ 24 + cảnh báo; hợp lệ được tôn trọng) | `W` · `BR023_Grace_sai_hoac_trong_hoac_am_*` (7 giá trị, `[LOY-ORPHAN-GRACE]`), `BR023_Grace_hop_le_duoc_ton_trong_*` (`48`/`0`/`12`) | Unit |
+| Cờ `Loyalty:Workers:Enabled` (mặc định TẮT, không đăng ký worker) | `W` · `BR023_Workers_Enabled_mac_dinh_FALSE_*` (bind section), `BR023_Workers_TAT_*` (không có/`false` ⇒ 0 worker), `BR023_Workers_BAT_*` (đúng 2 worker) | Unit |
+| **TC-28** (UoW) cho phần mới | `W` · `TC28_Expiry_moi_UoW_*`, `TC28_Orphan_moi_UoW_*` (mọi `Begin` của job `requiresNew`; UoW ghi = giao dịch, đúng 1/khách và 1 đánh dấu + 1 void), `TC28_Job_va_Worker_la_ha_tang_noi_bo_*` (reflection: không `IApplicationService`/`IRemoteService`/`[Authorize]`, chỉ `ChayAsync` public, `ITransientDependency`, worker `AsyncPeriodicBackgroundWorkerBase`) | Unit (hành vi + reflection) |
+| `IOrderExistenceProbe` (bằng chứng CHẶT) | `P` · `BR023_Probe_tra_tap_*` (Id lạ ∉ tập), `BR023_Probe_danh_sach_rong_*` (0 truy vấn), `…_Id_trung_lap_*`, `BR023_Probe_TAT_dung_bo_loc_xoa_mem_*` (tắt ĐÚNG `ISoftDelete`, giữ `IMultiTenant`, khôi phục), `BR023_Probe_loi_DB_thi_NEM_*` (không nuốt), `BR023_Probe_la_ITransientDependency_chi_doc_*` (`[ExposeServices]` đúng 1 kiểu) | Unit |
+| Cổng chung | `W` · `BR020_Cong_job_Ky_dinh_dang_*` | Unit |
+| `D-490` (2)(ii) ranh giới | `LoyaltyEarnGatewayKienTrucTests.BR018_Loyalty_Application_chi_phu_thuoc_*` (15.1) | Unit (csproj + metadata + reflection) |
+
+### 15.3 Số đo (sau mục A+B; integration và negative control ghi tiếp bên dưới)
+
+```powershell
+dotnet build test/eCommerce.Tests/eCommerce.Tests.csproj                    # 0 error
+dotnet test test/eCommerce.Tests                                             # exit 0 · 3497 ca (baseline đầu lượt 3448: +49; gồm 1 ca kiến trúc đỏ được sửa hẹp)
+dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~PostgreSqlLoyaltyWorkersTests"   # exit 1 · 2/5 xanh trong dạng trung thực (3 ca ĐỎ do DEFECT-3a-1/2, mục 15.6); 5/5 xanh khi bọc UoW tạm
+```
+
+### 15.4 Integration (PostgreSQL 17 + Redis 7 thật, Host thật) — `PostgreSqlLoyaltyWorkersTests.cs` (`IW`, 5 ca)
+
+| Mã | Test | Kết quả |
+|---|---|---|
+| `D-490` (cờ TẮT mặc định; probe thật qua DI) | `IW` · `BR023_host_that__Workers_Enabled_mac_dinh_FALSE_*` | xanh |
+| BR-020 · `D10` (Expire thật; chạy lần 2 cùng kỳ; mất vết guard; **unique lưới 2** `UX_LoyLedgerEntries_Tenant_RefType_RefId_EntryType` ⇒ `23505`; **CHECK dấu** `CK_LoyLedgerEntries_Sign` ⇒ `23514` cho `Expire` dương) | `IW` · `BR020_D10_expire_that__*` | **ĐỎ ở lần chạy đúng như worker (không UoW bao quanh) — DEFECT-3a-1**; xanh khi test tạm bọc UoW |
+| BR-020 (rule `PointExpiryDays` NULL ⇒ 0 việc, 0 vết guard) | `IW` · `BR020_expire_that__rule_PointExpiryDays_NULL_*` | xanh |
+| **TC-34 / TC-35** (BẬT: đơn KHÔNG có ⇒ `Voided` `OrphanReconcile`, hoàn điểm + 1 `VoidRedeem`; đơn CÓ **và đơn xoá mềm** ⇒ `Applied` + `OrphanCheckedAtUtc` ≠ null; chạy lại không void lần 2) | `IW` · `TC34_TC35_orphan_that__BAT_*` | **ĐỎ — DEFECT-3a-1 (guard) + DEFECT-3a-2 (probe)**; xanh khi test tạm bọc UoW |
+| **TC-37** (TẮT: 0 ghi kể cả `OrphanCheckedAtUtc`, 0 bút toán, 0 vết `LoyaltyReconcile`, lô mồ côi vẫn `Applied`) | `IW` · `TC37_orphan_that__auto_void_TAT_*` | **ĐỎ — DEFECT-3a-2 (probe)**; xanh khi test tạm bọc UoW |
+
+📌 Test chạy job qua `ha.Di.CreateScope()` **không có UoW bao quanh** — đúng như `AsyncPeriodicBackgroundWorkerBase` (chỉ tạo scope DI). Bản thử tạm bọc `TrongUowAsync(transactional: false)` quanh `ChayAsync()` ⇒ **5/5 xanh** (chứng minh logic test đúng, lỗi nằm ở thiếu UoW của sản phẩm), sau đó đã hoàn nguyên về dạng trung thực (không để mã tạm).
+
+### 15.5 Negative control lát 2c lượt ③a (thủ công — tệp chưa commit nên `negative-control.ps1` từ chối; `python` áp đột biến bằng regex, đúng 1 lần khớp, chạy `dotnet test` đúng lớp, **khôi phục từ bản sao byte**, SHA256 trước = sau; log đỏ đã mở: `error CS` = 0 ở cả 11)
+
+| Ngay | Ma | Tep | Dot bien | Lenh test | Bang chung |
+|---|---|---|---|---|---|
+| 2026-12-12 | NC-50 | modules/Loyalty/eCommerce.Loyalty.Application/Workers/LoyaltyOrphanRedemptionJob.cs | bo grace: `AppliedAtUtc <= moc` -> `AppliedAtUtc <= luc` | U `LoyaltyWorkersTests` | exit 1 (3 ca: `BR023_Ung_vien_chi_gom_*`, `BR023_Grace_sai_*`, `BR023_Grace_hop_le_*`) -> khoi phuc -> exit 0; sha ffa909e01cab truoc = sau |
+| 2026-12-12 | NC-51 | LoyaltyOrphanRedemptionJob.cs | void khi auto-void TAT: `if (!autoVoid)` -> `if (false)` | U cung lop | exit 1 (2 ca: `TC37_BR023_AutoVoid_MAC_DINH_TAT_*`, `TC36_*` nhanh TAT) -> exit 0 |
+| 2026-12-12 | NC-52 | modules/Loyalty/eCommerce.Loyalty.Application/Workers/LoyaltyExpiryJob.cs | Expire ghi `+DiemDaDao` thay vi `-DiemDaDao` | U cung lop | exit 1 (6 ca: `BR020_D10_Expiry_*`, `BR011_*`, `BR012_*`…; domain `EnsureSign` ném nên khách lỗi, 0 bút toán) -> exit 0; sha 683f4f80bfe7 truoc = sau |
+| 2026-12-12 | NC-53 | LoyaltyOrphanRedemptionJob.cs | probe ném mà vẫn void (fail-open): `break;` -> `conTonTai = new HashSet<Guid>();` | U cung lop | exit 1 (2 ca: `TC36_BR023_Probe_NEM_*`, `TC36_*_o_lo_dau_*`) -> exit 0 |
+| 2026-12-12 | NC-54 | LoyaltyOrphanRedemptionJob.cs | ngoại lệ kiến trúc rộng hơn: thêm trường kiểu `Sales.Application.Contracts.IOrderStatusAppService` | U `LoyaltyEarnGatewayKienTrucTests` | exit 1 (`BR018_Loyalty_Application_chi_phu_thuoc_*` — quét kiểu chỉ cho `IOrderExistenceProbe`) -> exit 0 |
+| 2026-12-12 | NC-55 | LoyaltyExpiryJob.cs | bỏ điều kiện `PointExpiryDays > 0` | U `LoyaltyWorkersTests` | exit 1 (`BR020_Expiry_mac_dinh_rule_PointExpiryDays_NULL_*`) -> exit 0 |
+| 2026-12-12 | NC-56 | modules/Loyalty/eCommerce.Loyalty.Application/LoyaltyApplicationModule.cs | bỏ guard `if (!tuyChon.Enabled)` (đăng ký worker cả khi TẮT) | U cung lop | exit 1 (`BR023_Workers_TAT_*`) -> exit 0; sha f9c8abd23af4 truoc = sau |
+| 2026-12-12 | NC-57 | LoyaltyExpiryJob.cs | bỏ nhánh `DiemDaDao <= 0` (vẫn ghi bút toán Expire) | U cung lop | exit 1 (`D45_Expiry_DiemDaDao_0_*`) -> exit 0 |
+| 2026-12-12 | NC-58 | modules/Sales/eCommerce.Sales.Application/OrderExistenceProbe.cs | không tắt bộ lọc xoá mềm: `Disable<ISoftDelete>()` -> `Enable<ISoftDelete>()` | U `OrderExistenceProbeTests` | exit 1 (`BR023_Probe_TAT_dung_bo_loc_xoa_mem_*`) -> exit 0; sha 6a0303044da2 truoc = sau |
+| 2026-12-12 | NC-59 | LoyaltyOrphanRedemptionJob.cs | ghi vết idempotency cả khi auto-void TẮT: `autoVoid ? ScopeIdempotency : null` -> `ScopeIdempotency` | U `LoyaltyWorkersTests` | exit 1 (`TC37_BR023_AutoVoid_MAC_DINH_TAT_*`) -> exit 0 |
+| 2026-12-12 | NC-60 | LoyaltyExpiryJob.cs | bỏ idempotency theo kỳ của job hết hạn (`ScopeIdempotency` -> `null`) | U cung lop | exit 1 (3 ca: `BR012_Expiry_chay_lai_cung_ky_*`, `BR012_Expiry_guard_hong_*`, `BR020_D10_Expiry_*`) -> exit 0 |
+
+Sau 11 đột biến: `dotnet test test/eCommerce.Tests --filter Loyalty` ⇒ exit 0 (573/573) và `git diff` `modules/**` chỉ còn đúng thay đổi chưa commit của `be` (SHA từng tệp trước = sau). **Chưa chạy NC ở tầng integration** (xem 15.7).
+
+### 15.6 DEFECT (thấy khi chạy integration thật — unit/fake không thấy được) — chuyển `be`
+
+- **DEFECT-3a-1 (P1 — worker thật không bao giờ chạy được khi auto-void BẬT / hết hạn)**: `LoyaltyJobGate.ChayAsync` gọi `IIdempotencyGuard.ThucThiAsync` **ngoài mọi UoW**; `EfCoreIdempotencyStore.TimAsync` dùng `IRepository.GetQueryableAsync()` (truy vấn lười) ⇒ UoW tự mở của lời gọi đóng trước khi truy vấn chạy ⇒ `System.ObjectDisposedException: Cannot access a disposed context instance … 'eCommerceDbContext'` (stack: `EfCoreIdempotencyStore.TimAsync` ← `IdempotencyGuard.ThucThiAsync` ← `LoyaltyJobGate.ChayAsync` dòng 99/120 ← `LoyaltyExpiryJob.ChayAsync` dòng 100). Job bắt ở `catch` ngoài ⇒ trả `tenantLoi = 1`, log `[LOY-EXPIRE-LOI]`, **0 việc**. Tái hiện: `dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~PostgreSqlLoyaltyWorkersTests.BR020_D10"` (đỏ), hoặc bọc `ChayAsync()` trong `TrongUowAsync(transactional:false)` (xanh). Gợi ý sửa (be): bọc đoạn guard trong `_uowManager.Begin(requiresNew: true, isTransactional: false)` trong `LoyaltyJobGate.ChayAsync` (khuôn `[UnitOfWork(isTransactional:false)]` của `redeem`), KHÔNG đặt `isTransactional: true` (bản ghi guard `autoSave` phải commit ngay).
+- **DEFECT-3a-2 (P1 — probe không hỏi được)**: `LoyaltyOrphanRedemptionJob.XuLyTenantAsync` gọi `_probe.LocateExistingAsync(...)` (dòng 156) **sau khi** UoW đọc ứng viên đã đóng; `OrderExistenceProbe` dùng `GetQueryableAsync()` lười ⇒ `ObjectDisposedException` ⇒ nhánh `catch` coi là "probe ném" ⇒ **luôn fail-closed, 0 void, `probe_failed` +1 mỗi nhịp** (kể cả khi auto-void TẮT, thực chất không bao giờ phát hiện được mồ côi). Tái hiện: `…--filter "FullyQualifiedName~PostgreSqlLoyaltyWorkersTests.TC37_orphan"` (đỏ). Gợi ý: bọc lời gọi probe trong UoW chỉ-đọc (`requiresNew: true`) ở job, hoặc để `OrderExistenceProbe` tự mở UoW (probe là hạ tầng đọc độc lập, nên tự chứa).
+- Hai lỗi này **không bị lộ** bởi unit (repo in-memory không có vòng đời UoW/DbContext) — là lý do `D-229` yêu cầu integration; ca `W` giữ nguyên (logic job đúng).
+
+### 15.7 Chưa phủ / hoãn có lý do
+
+- Negative control tầng integration (đột biến rồi chạy `PostgreSqlLoyaltyWorkersTests`): **chưa chạy** vì 3/5 ca integration còn đỏ do DEFECT-3a-1/2 (đột biến trên nền đỏ không chứng minh được gì); làm lại sau khi `be` sửa. Đề xuất NC integration: bỏ `Disable<ISoftDelete>` ⇒ `TC34_TC35_*` (đơn xoá mềm bị void nhầm) phải đỏ; bỏ UoW requiresNew của `HetHanMotKhachAsync` ⇒ rollback từng khách.
+- `TC-28` là ca reflection trên `*AppService` (`BR-018`) — phần job/worker mới KHÔNG phải app service; đã phủ bằng hành vi `LanBegin` (mọi UoW của job `requiresNew`, UoW ghi là giao dịch) + reflection "không phải app service/không route" (15.2). Ca reflection quét **toàn bộ** `*AppService` method ghi còn là nợ W31-4.
+- Hai process thật + Redis chung cho khoá job `SkipIfBusy` (`BoQuaKhoaBan` với khoá Redis thật): unit chỉ chứng minh nhánh bận bằng khoá giả; ca 2 instance thuộc W31-4 (`TC-16`).
+- Ma trận `401/403` `/api/app/loyalty/**` + `route-check.ps1`: không thuộc lượt ③a (job không có route; ca `TC28_Job_va_Worker_*` khoá "không app service").
+- Metric thật (`probe_failed`, đếm mồ côi) và ETO thông báo: lượt ③b; ③a chỉ khoá **điểm móc** (`GhiNhanProbeThatBai`/`GhiNhanPhatHienMoCoi` được gọi đúng chỗ — `W`).
+- Sai tenant / đa tenant của job: repo in-memory không có bộ lọc tenant ⇒ ca nhiều tenant trong một lượt chưa dựng (chỉ host); đã đo `tenant` qua khoá `loyalty:*:host:*` và `ICurrentTenant.Change`. Nợ W31-4.
