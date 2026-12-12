@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-424, D-485",
   "ghiChu": "Chuỗi gd3-2 (D-424): WP-53 → WP-19 → WP-31 → WP-20 → WP-21; mỗi WP một nhánh cắt từ đỉnh tich-hop/gd3-2; dong-wp FF vào tich-hop/gd3-2; đỏ cứng + SHP-004 sang gd3-3.",
-  "capNhat": "2026-12-12T08:42:00+07:00",
+  "capNhat": "2026-12-12T11:51:45+07:00",
   "rows": [
     {
       "id": "W53-0",
@@ -416,7 +416,7 @@
       "dependsOn": [
         "W31-1"
       ],
-      "status": "dang-lam",
+      "status": "do-dang",
       "phien": [
         "N223",
         "N224"
@@ -424,8 +424,8 @@
       "nhanh": "feat/gd3-wp31-diem-thuong",
       "buoc": "F3 BE",
       "evidence": null,
-      "ghiChu": "Lat 2a xong (khung+domain+EF+migration Added_Loyalty_Points da ap DB dev, unit 3012, integration 384); con lat 2b (cong A1-A3 + CR POS + Customers) va 2c (app service, worker, probe)",
-      "handover": "docs/nhanh/handover-n223.md",
+      "ghiChu": "Lat 2b xong (Customers additive, cong A1-A3, CR POS; unit 3226, integration 411). Con lat 2c: app service+controller v1, permission/Setting/seed, IIdempotencyGuard, workers, IOrderExistenceProbe, metric, ETO, gen:api, route-check",
+      "handover": "docs/nhanh/handover-n224.md",
       "batDau": "2026-12-12T08:42:00+07:00",
       "xongLuc": null
     },
