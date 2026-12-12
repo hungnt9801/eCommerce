@@ -8,6 +8,7 @@ import {
   taoKhachThu,
   taoNguoiDungThu,
   thuHoiRuleFixture,
+  xoaMemKhachThu,
 } from "../support/diem-thuong";
 import type { TaiKhoanThu } from "../support/tai-khoan-thu";
 import { dangNhap } from "../support/ui";
@@ -31,6 +32,14 @@ const TICKET_TU_CHOI = `REJ-${RUN}`;
 const KHACH_KHONG_CO_TK = "11111111-2222-4333-8444-555555555555";
 
 let khachId = "";
+/** `Id` MỌI khách `e2e_loy_*` do CHÍNH spec tạo — `afterAll` xoá mềm đúng các `Id` này (`D-506` ①(2); ảnh chuẩn `#16 customer/list`). */
+const khachDaTao: string[] = [];
+/** Tạo khách thử và GHI `Id` để `afterAll` xoá mềm. */
+function taoKhach(nhan: string): string {
+  const id = taoKhachThu(nhan);
+  khachDaTao.push(id);
+  return id;
+}
 const nguoi: Record<"khongQuyen" | "chiXem" | "xemVaSua" | "xemVaDuyet" | "dayDu", TaiKhoanThu> = {} as never;
 
 /** `Id` rule fixture do CHÍNH spec chèn (`D-505`); `null` = DB đã có rule hiệu lực ⇒ không chèn, không thu hồi. */
@@ -39,7 +48,7 @@ let ruleFixtureId: string | null = null;
 test.beforeAll(() => {
   donDiemThuong(); // dọn rác của lượt trước (nếu có)
   ruleFixtureId = damBaoRuleFixture(RUN); // DB dựng bằng DbMigrator Production không seed rule ⇒ TC-FE-11 ném 0002 nếu thiếu
-  khachId = taoKhachThu(RUN);
+  khachId = taoKhach(RUN);
   nguoi.khongQuyen = taoNguoiDungThu("khong", []);
   nguoi.chiXem = taoNguoiDungThu("xem", [QUYEN_LOY.view]);
   nguoi.xemVaSua = taoNguoiDungThu("sua", [QUYEN_LOY.view, QUYEN_LOY.adjust]);
@@ -51,7 +60,11 @@ test.afterAll(() => {
   try {
     donDiemThuong();
   } finally {
-    if (ruleFixtureId) thuHoiRuleFixture(ruleFixtureId); // vô hiệu hoá MỀM — không DELETE (RuleId nằm trong sổ append-only)
+    try {
+      if (ruleFixtureId) thuHoiRuleFixture(ruleFixtureId); // vô hiệu hoá MỀM — không DELETE (RuleId nằm trong sổ append-only)
+    } finally {
+      xoaMemKhachThu(khachDaTao); // xoá MỀM đúng khách spec tạo; đọc lại đủ số dòng, khác ⇒ throw (D-506 ①(2))
+    }
   }
 });
 
@@ -122,7 +135,7 @@ test.describe("⑩ Điểm thưởng — admin", () => {
   });
 
   test("TC-59 (c) · BR-019 · khách CÓ THẬT chưa có tài khoản điểm (balance 200 hasAccount=false) ⇒ trạng thái rỗng bình thường, KHÔNG 'không tìm thấy'", async ({ page }) => {
-    const khachChuaCoTk = taoKhachThu(`${RUN}vo`); // dòng CusCustomers thật, 0 điều chỉnh ⇒ 0 tài khoản điểm
+    const khachChuaCoTk = taoKhach(`${RUN}vo`); // dòng CusCustomers thật, 0 điều chỉnh ⇒ 0 tài khoản điểm
     await dangNhap(page);
     await page.goto(duongLoy(`?tab=lookup&customerId=${khachChuaCoTk}`));
     await expect(page.getByTestId("loyalty-account-empty")).toBeVisible();

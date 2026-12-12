@@ -19,7 +19,11 @@ export const QUYEN_LOY = {
 
 export const NHAN_NGUOI_DUNG = "loy";
 
-/** Tạo khách thử; trả `id`. Đọc lại để đo (INSERT 0 dòng không báo lỗi). */
+/**
+ * Tạo khách thử; trả `id`. Đọc lại để đo (INSERT 0 dòng không báo lỗi). Người gọi **phải** giữ `id` và truyền cho
+ * `xoaMemKhachThu` ở `afterAll` (`D-506` ①(2)): dòng `e2e_loy_*` còn lại làm đổi ảnh chuẩn `#16 customer/list` (cổng `visual`
+ * chạy sau E2E trên cùng DB — tab "Tất cả"/"Khách lẻ" đếm khách, bảng có dòng, phân trang `1–2 / 2`).
+ */
 export function taoKhachThu(nhan: string): string {
   const id = crypto.randomUUID();
   psql(`
@@ -116,9 +120,40 @@ select gen_random_uuid(), null, '${q}', 'U', u."Id"::text from "AbpUsers" u wher
 }
 
 /**
- * Dọn người dùng thử + quyền của họ. 🔒 **KHÔNG** xoá khách/tài khoản điểm/bút toán/yêu cầu: `LoyLedgerEntries` là sổ cái
- * append-only (trigger DB chặn DELETE/UPDATE — `D-45`), nên dữ liệu điểm của lượt E2E ở lại (khách mang tên `e2e_loy_*`,
- * ticket duy nhất theo `RUN` ⇒ chạy lại không đụng nhau). Chỉ chạy trên DB dev/CI.
+ * **Xoá MỀM đúng các khách thử mà spec đã tạo** (`D-506` ①(2)) — `IsDeleted=true, DeletionTime=now()`; bộ lọc xoá mềm của ABP
+ * ẩn chúng khỏi danh sách/đếm khách (ảnh `#16` trở về trạng thái DB trống).
+ *
+ * 🔒 **KHÔNG `DELETE`**: `LoyAccounts`/`LoyLedgerEntries` (sổ cái append-only, `D-45`) tham chiếu `CustomerId` của khách vừa điều chỉnh.
+ * 🔒 Chỉ đụng đúng các `Id` truyền vào **và** nhãn `e2e_loy_%` — khách thật/khách của spec khác không bị chạm.
+ * 🔒 Đọc lại: số dòng đã xoá mềm phải **bằng** số `Id` (duy nhất) truyền vào, khác ⇒ `throw` (UPDATE 0 dòng không tự báo lỗi).
+ */
+export function xoaMemKhachThu(ids: readonly string[]): void {
+  const duyNhat = [...new Set(ids)];
+  if (duyNhat.length === 0) return;
+  for (const id of duyNhat) {
+    if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error(`Id khách thử không hợp lệ: ${id}`);
+  }
+  const ds = duyNhat.map((id) => `'${id}'`).join(",");
+  psql(`
+update "CusCustomers" set "IsDeleted" = true, "DeletionTime" = now()
+where "Id" in (${ds}) and "Name" like 'e2e\\_loy\\_%' and not "IsDeleted";
+`);
+  const dem = psql(
+    `select count(*) from "CusCustomers" where "Id" in (${ds}) and "Name" like 'e2e\\_loy\\_%' and "IsDeleted";`,
+  )
+    .split(/\r?\n/)[0]
+    ?.trim();
+  if (Number(dem) !== duyNhat.length) {
+    throw new Error(`Xoá mềm ${duyNhat.length} khách thử nhưng đọc lại ${dem} dòng đã xoá mềm.`);
+  }
+  console.log(`[E2E] đã xoá mềm ${duyNhat.length} khách thử (e2e_loy_*).`);
+}
+
+/**
+ * Dọn người dùng thử + quyền của họ. 🔒 **KHÔNG** xoá tài khoản điểm/bút toán/yêu cầu: `LoyLedgerEntries` là sổ cái
+ * append-only (trigger DB chặn DELETE/UPDATE — `D-45`), nên dữ liệu điểm của lượt E2E ở lại (ticket duy nhất theo `RUN` ⇒ chạy
+ * lại không đụng nhau). Khách `e2e_loy_*` do spec tạo **không** xoá ở đây mà **xoá MỀM** bằng `xoaMemKhachThu` (`D-506` ①(2); hàng
+ * `CusCustomers` ở lại để `CustomerId` trong sổ không treo, nhưng hết hiện ở danh sách khách). Chỉ chạy trên DB dev/CI.
  */
 export function donDiemThuong(): void {
   psql(`

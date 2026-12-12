@@ -3,8 +3,9 @@
  *
  * 🔑 Nguyên tắc:
  *  - Dữ liệu nền dựng bằng **API thật** (`/api/v1/*`, `/api/app/warehouse`) — không mock, không stub;
- *  - **Đơn hàng** dùng lại **ngoại lệ SQL duy nhất đã duyệt `D-49`** (`e2e/support/don-hang.ts`) — KHÔNG
- *    thêm câu SQL nào khác (`D-333` ⑥: thêm `psql` ghi ngoài `D-49` ⇒ review đỏ);
+ *  - Có **đúng 2 ngoại lệ SQL** (không có API tạo dùng được): **đơn hàng** (`D-49`, `e2e/support/don-hang.ts`) và
+ *    **rule điểm thưởng** (`damBaoRuleFixture`, `e2e/support/diem-thuong.ts` — không có endpoint quản trị rule, `D-492`,
+ *    `D-505`, `D-507`) — KHÔNG thêm câu SQL nào khác (`D-333` ⑥: thêm `psql` ghi ngoài hai ngoại lệ này ⇒ review đỏ);
  *  - Phần nào không dựng được ⇒ ghi vào `loi[<route>]` để spec `test.skip` + testplan ghi
  *    "chưa chụp được" — **tuyệt đối không** chụp ảnh giả (route không có dữ liệu thật).
  *
@@ -14,6 +15,7 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { API } from "../../support/env";
 import { layToken, nhapKho, taoKho } from "../../support/api";
+import { damBaoRuleFixture } from "../../support/diem-thuong";
 import { gieoDonHang } from "../../support/don-hang";
 import { docTrangThai } from "../../support/state";
 import { duong } from "../../support/ui";
@@ -89,7 +91,7 @@ export async function taoFixture(): Promise<Fixture> {
     phone: "0900000041",
   } as const;
 
-  // ① Đơn hàng — ngoại lệ SQL DUY NHẤT của `D-49` (đơn chưa có API tạo dùng được).
+  // ① Đơn hàng — ngoại lệ SQL thứ nhất (`D-49`; đơn chưa có API tạo dùng được).
   // 📌 Truyền `${runId}-${nhan}` (26) để `number` = `E2E-DH-<17>-<8 chữ số>` = **33 ký tự** đúng baseline #7.
   // `nhan` random 8 chữ số mỗi `taoFixture()` ⇒ nhiều lần gọi/retry không trùng `IX_OrdOrders_TenantId_Number`.
   try {
@@ -126,6 +128,14 @@ export async function taoFixture(): Promise<Fixture> {
   } catch (e) {
     ghiLoi(fixture.loi, "17-customer-detail", e);
   }
+
+  // ④-0 Rule điểm thưởng hiệu lực (`D-507` ①(1)) — ngoại lệ SQL thứ hai (không có API quản trị rule: `D-492` (2)).
+  // WP-31: hoá đơn bán lẻ CÓ khách đi qua cổng Loyalty, DB dựng bằng `DbMigrator` Production KHÔNG có rule hiệu lực ⇒ ném
+  // `eCommerce:Loyalty:0002` (fail-closed) ⇒ hoá đơn fixture không tạo được ⇒ #17 mất "Tích luỹ" + 4 ca skip im lặng.
+  // Gọi MỘT lần, NGOÀI mọi `try`/`ghiLoi`: lỗi (kể cả `23P01` rule chồng khung) phải làm `taoFixture()` đỏ to, KHÔNG rơi về `test.skip`.
+  // Đã có rule hiệu lực (DB dev/QA đã seed) ⇒ trả `null`, không chèn. KHÔNG vô hiệu hoá ở đây: hàm được gọi nhiều lần
+  // (`02-dong`, `03-axe`, `07-matrix`) và không được sửa `specs/**` để có `afterAll`; rule mang nhãn `vis_<runId>_<nhãn>`.
+  damBaoRuleFixture(`vis_${runId}_${nhan}`);
 
   // ④ Hoá đơn bán lẻ (in khổ hẹp) — cần ca đang mở + tồn vừa nhập + **khách fixture** (`customerId`)
   // để khách có chứng từ (`PosRetailBills`) theo `D-53` ①c, thay vì sinh khách mồ côi mỗi lượt.

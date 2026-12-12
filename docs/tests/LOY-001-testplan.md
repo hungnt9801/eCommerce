@@ -752,3 +752,126 @@ pnpm test (vitest)                                  # không đổi (272, do fe)
 
 - **OBS-4-1 vẫn mở cho `ops`:** seed rule ở bước migrate E2E (`Loyalty__SeedRule__*` trong `tools/e2e.ps1`/`ci.yml`) — việc `qa` không được chạm (`D-505` ① (2)). Khi `ops` đóng, nhánh chèn của `damBaoRuleFixture` tự thành no-op (trả `null`).
 - Nửa XANH **trên CI** (run mới theo `D-447` ①(6)) do ORCH đo sau khi commit/push; số đo trên đây là local.
+
+## 20. W31-5 — rebaseline hẹp 27 ảnh chuẩn `visual` (`D-506`…`D-510`, phiên N231, vai `qa`)
+
+> Ảnh chuẩn chỉ hợp lệ khi sinh trong Linux chuẩn (`D-410`): container `u52-sinh-anh` (`ecommerce-sinh-anh-linux:u52`, Playwright 1.64.1). Đặc tả "ảnh dự kiến đổi" của WP-31 = mục này (WP-31 không có đặc tả `docs/ui`, tiền lệ `D-385` (5)). **Nguyên nhân** phải đổi ảnh: WP-31 thêm hàng menu "Điểm thưởng" (`apps/admin-web/lib/menu.ts:85`, quyền `eCommerce.Loyalty.View`) và nút "Xem điểm" ở `customer/[id]` ⇒ sidebar đổi ở mọi ảnh có shell (sàn **1 712 px** = V1) + nút (V2 = 245 px ở `#17`).
+
+### 20.1 Danh sách 27 PNG + sha256 (host = container `/work` — `sha256-27-host.txt` = `sha256-27-container.txt`)
+
+| # | Ảnh (`apps/admin-web/e2e/visual/__screenshots__/`) | Loại | sha256 |
+|---|---|---|---|
+| 1 | `03-dashboard.png` | 1 | `002e7b0e942dea2fc4895e4469126a2783d89f9ae0f50eae2f87d7c121592883` |
+| 2 | `04-product-item.png` | 1 | `809a1c4bbd804058def5ad905372d30898fce5075d5344e0d8a698b81f9cc6ba` |
+| 3 | `05-product-inventory.png` | 1 | `d0e6d83a7c3d207e565ed502c3e0173220a9df9d6d3ab61a5a809d6f841bb49f` |
+| 4 | `06-order-manage.png` | 1 | `273eace354dd853a135abd46d07dd79d8c52e63127be894cd21e57336572433c` |
+| 5 | `07-order-detail.png` | 1 | `449aaec0520120c7f99a2be1620404cb4d5a9ca5d2a80a90b9275a734277e4c5` |
+| 6 | `08-inventory-bill.png` | 1 | `28faf330f74ad994329c25cbcf25ecbb73f7a27ebaa104d75e178dad2cf3c9f4` |
+| 7 | `09-inventory-bill-new.png` | 1 | `4485cdd3ca9ff1ccedb47dfbaa227a012fca35380b05b7fdb7344da847e0f50d` |
+| 8 | `10-inventory-bill-detail.png` | 1 | `ef7f53cb067c9debc90d92d89e6e031438d1d01105f34d7b5fdd81d5eddcfb1d` |
+| 9 | `11-inventory-bill-print.png` | 1 | `2509c6902ac0fc209edb0f97d32203b8d3fa07138a164bef0d698d0d1250b30f` |
+| 10 | `12-pos-bill.png` | 1 | `f7d0db4a75a7f705801b9f0c25825008e162eac1f6e75042ad050fa08164e46b` |
+| 11 | `13-pos-bill-list.png` | 1 | `6ce937b3a6607c8d40fabcb5bf89fb4bba51bb149d5d76ff2c00a51d666a3538` |
+| 12 | `14-pos-return.png` | 1 | `8c4722d913abfd0913dc6b85a8b42d5694c7b4f03e2cdfc36ef064b3639c4a6c` |
+| 13 | `15-print-bill.png` | 2 (`D-510`) | `88fa5dc963379fb26afb6fb3b757775226136e897018bd382221add43a473a38` |
+| 14 | `16-customer-list.png` | 1 | `02deb3199fd1d5487ae13e06f4bc20376d5900c844c0876561ed3e0461c323e4` |
+| 15 | `17-customer-detail.png` | 1 | `b8925bf4bef88993d0c9ab968e7c7c43f330cccba77b0d44dc9f8e39dfa1c54c` |
+| 16 | `18-settings-staff.png` | 2 (`D-510`) | `068aa7dc63409fc64a2382ad140a5daeaa12a22b3c5cec096ef978632007a7bd` |
+| 17 | `19-report-revenue.png` | 2 (`D-510`) | `7b24ad87e5d5a72f016dae4387344eadd4bf9bf6f5999b0078136e5d374dd40c` |
+| 18 | `20-report-inventory.png` | 1 | `4593e10c5cf475f162c61974035d561ecfef9f0114e82f21e9a3beb9d5ccc207` |
+| 19 | `21-promotion.png` | 1 | `8355e8dd71fcb97d0d24cadb6ff466059f09594cd5c72e6ff3de256fd70cba64` |
+| 20 | `22-promotion-new.png` | 1 | `e7d07ad733b5d80a54199ec757a1eac8511a40e3d8880f5bedcdac4eafc303d8` |
+| 21 | `23-promotion-detail.png` | 2 (`D-510`) | `af1356abf0a33d4eafe95bbe4252a01b040ba2b6721806d513055c81816d7b05` |
+| 22 | `24-templates.png` | 1 | `fe53266e0ac3079c9396f05937a1bd2f6bbd8dc9f46c911bf6204d316f68fd80` |
+| 23 | `25-templates-new.png` | 1 | `aa9d898c818bfda07b4646c48c93fd048ff898028f3a9b4f7eab9b1545fb0e66` |
+| 24 | `26-template-detail.png` | 1 | `243d5c75ebaafa7c0bb7ac2e2a56a9b9d9d988c51e1d0ed85343b25f48dd7042` |
+| 25 | `27-notifications-queue.png` | 1 | `1b81903d75fc8defc1478cc6c61c62da14fb87fcdc64513e454e494170b0dc7d` |
+| 26 | `28-notifications-batches.png` | 1 | `0119cf2c4913b163f002d2fb6dcab3839ebabee8ff1ba0e153cb817cb544294d` |
+| 27 | `en-03-dashboard.png` | 1 | `3ad6fcc284f05ffe35ed44f955daff220176eb95f08e2411ef59b06c99086a3d` |
+
+Cấm vĩnh viễn (không đổi, không có trong danh sách): `02-login`, `en-02-login`, `story-*`. Tổng PNG trong thư mục vẫn **236**; `git status --porcelain` ảnh = đúng **27** dòng ` M`, 0 `??`/`D`.
+
+### 20.2 Bảng phân vùng lần A′ (`D-507` ②; container, 92 ca, không `--update`; `phan-vung.a3.json`)
+
+V1 = bbox `aside.ui-app-shell__sidebar` (x 0–256, y 52–900 trong ảnh 1440×900). V2 (chỉ `#17`) = `.ui-page-header__actions` x[1327,1420) y[111,148). V3 (chỉ `#17`) = x[276,906) y[111,151) (hàng tiêu đề + dòng mô tả). Loại theo `D-507` ④: 1 ≤ 324 · 2 = 325–648 · 3 > 648 (ngoài V1∪V2∪V3).
+
+| Ảnh | px tổng | V1 | V2 | V3 | ngoài | bbox ngoài | loại (số) |
+|---|---|---|---|---|---|---|---|
+| `03-dashboard` | 1899 | 1712 | 0 | 0 | 187 | [738,100,1404,123] | 1 |
+| `04-product-item` | 1712 | 1712 | 0 | 0 | 0 | — | 1 |
+| `05-product-inventory` | 1712 | 1712 | 0 | 0 | 0 | — | 1 |
+| `06-order-manage` | 1820 | 1712 | 0 | 0 | 108 | [1282,232,1318,267] | 1 |
+| `07-order-detail` | 1712 | 1712 | 0 | 0 | 0 | — | 1 |
+| `08-inventory-bill` | 1712 | 1712 | 0 | 0 | 0 | — | 1 |
+| `09-inventory-bill-new` | 2028 | 1712 | 0 | 0 | 316 | [803,169,1392,584] | 1 |
+| `10-inventory-bill-detail` | 1712 | 1712 | 0 | 0 | 0 | — | 1 |
+| `11-inventory-bill-print` | 1728 | 1712 | 0 | 0 | 16 | [1002,660,1011,662] | 1 |
+| `12-pos-bill` | 1846 | 1712 | 0 | 0 | 134 | [1193,829,1249,836] | 1 |
+| `13-pos-bill-list` | 1731 | 1712 | 0 | 0 | 19 | [357,388,476,392] | 1 |
+| `14-pos-return` | 1712 | 1712 | 0 | 0 | 0 | — | 1 |
+| `15-print-bill` | 1832 | 1712 | 0 | 0 | 120 | [829,213,834,232] | 1 |
+| `16-customer-list` | 1712 | 1712 | 0 | 0 | 0 | — | 1 |
+| `17-customer-detail` | 3561 | 1712 | 245 | 1590 | 14 | [278,93,287,95] | 1 |
+| `18-settings-staff` | 2470 | 2068 | 0 | 0 | 402 | [832,157,925,170] | 2 |
+| `19-report-revenue` | 2331 | 1916 | 0 | 0 | 415 | [262,207,1323,763] | 2 |
+| `20-report-inventory` | 1907 | 1907 | 0 | 0 | 0 | — | 1 |
+| `21-promotion` | 1712 | 1712 | 0 | 0 | 0 | — | 1 |
+| `22-promotion-new` | 1726 | 1712 | 0 | 0 | 14 | [278,93,287,95] | 1 |
+| `23-promotion-detail` | 2290 | 1712 | 0 | 0 | 578 | [278,93,875,540] | 2 |
+| `24-templates` | 1712 | 1712 | 0 | 0 | 0 | — | 1 |
+| `25-templates-new` | 1726 | 1712 | 0 | 0 | 14 | [278,93,287,95] | 1 |
+| `26-template-detail` | 1726 | 1712 | 0 | 0 | 14 | [278,93,287,95] | 1 |
+| `27-notifications-queue` | 1712 | 1712 | 0 | 0 | 0 | — | 1 |
+| `28-notifications-batches` | 1712 | 1712 | 0 | 0 | 0 | — | 1 |
+| `en-03-dashboard` | 2046 | 1859 | 0 | 0 | 187 | [704,100,1404,123] | 1 |
+
+`#16` sau sửa nguồn (spec 10 xoá mềm khách `e2e_loy_*`): 1 712 px = chỉ V1 (trước sửa 64 604 px, ngoài V1 62 892 do 2 dòng khách `e2e_loy_*`). Mọi ca ≤ 324 là phần dư trôi render/ngày (`D-386`/`D-488`) có trước WP-31.
+
+### 20.3 Đối chứng nền ngưỡng 0 (`D-510`) — `#15`/`#18`/`#19`/`#23` (+ `#22`/`#25`/`#26`, `#17`)
+
+Nền = `git archive origin/tich-hop/gd3-2` = **`3da19e7c505a4c27a48c7b0afc75bd6524974af9`** (`/work-base`, DB mới đường CI, E2E nền). Ảnh chuẩn nền = ảnh đang commit (WP-31 không đổi PNG nào). Config tạm trong container với `maxDiffPixelRatio = 0` (`/tmp/v40B`), **không** sửa repo. HEAD "ngưỡng 0" = V4 (`/tmp/v40`, mục menu ẩn bằng CSS test-only, chỉ trong container) và A′ (mục menu hiện, đo ngoài V1).
+
+| Ảnh | sha256 ảnh nền đã dùng | px nền | bbox nền | px HEAD (A′ ngoài V1) | px HEAD (V4 ngưỡng 0) | bbox HEAD (V4) |
+|---|---|---|---|---|---|---|
+| `15-print-bill` | `574632130ac2f5da266b8aaead864322e7501738010ace01710da04166999eae` | 100 | [830,213,834,232] | 120 | 100 | [830,213,834,232] |
+| `17-customer-detail` | `85277e74a5f3ddf267f6597e8287ec32cc297c4bef9bf18bd5d8e1666e89fa8d` | 1222 | [278,93,895,148] | 14 | 1607 | [278,93,904,148] |
+| `18-settings-staff` | `304cb783f8645c82d5f62fe684ca5f72a52438dd5ed33edc9033e9b348e11a55` | 402 | [832,157,925,170] | 402 | 402 | [832,157,925,170] |
+| `19-report-revenue` | `ef8324bb20c77b40ffb1023b72d70ae22537f6dbd6df15eb4186e574a29c94fc` | 415 | [262,207,1323,763] | 415 | 415 | [262,207,1323,763] |
+| `22-promotion-new` | `229d10cea8709e0e9ff8fc3128d215db3b2df9cc200c731f2dfcb738277f82bf` | 14 | [278,93,287,95] | 14 | 14 | [278,93,287,95] |
+| `23-promotion-detail` | `b69689495c8b9833da04cd2e1d94f341ee5454c4ed128370356845478c7bd18a` | 578 | [278,93,875,540] | 578 | 578 | [278,93,875,540] |
+| `25-templates-new` | `c00f9dcae97bb56438b2771213c5a715c6e71eb89f0b44d536ecaea597b2fc33` | 14 | [278,93,287,95] | 14 | 14 | [278,93,287,95] |
+| `26-template-detail` | `b8e7516cb09e625629a9a250415b7434f723fb57af5fa023a3c2b4e3e7007c3c` | 14 | [278,93,287,95] | 14 | 14 | [278,93,287,95] |
+
+Tiêu chí Loại 2 (`D-507` ④): nền cùng px (±10 %, tối thiểu ±20) và bbox (mỗi cạnh ≤ 4 px), px nền ≤ 1 296 ⇒ **đạt** cho `#15` (100 nền / 120 A′ / 100 V4; bbox lệch 1 px), `#18` (402 = 402), `#19` (415 = 415), `#23` (578 = 578). Phần dư này **có trước WP-31** (ảnh chuẩn cũ so với render hiện tại; ngưỡng mặc định `0.001` = 1 296 px che nó). `#17` nền 1 222 px là dữ liệu (số hoá đơn fixture), không dùng làm đối chứng. Với `#22`/`#25`/`#26`: 14 px nền = 14 px HEAD (glyph "←" của link quay lại).
+
+### 20.4 Đính chính (không xoá dấu vết)
+
+- **Bisect "chiều cao +34 px do hàng menu" (lượt N231 trước) SAI.** Các lần chạy V1b/V4 "4 passed" dùng ngưỡng mặc định `0.001` (≤ 1 296 px) nên **không** chứng minh 0 px; V5 đỏ chỉ vì phần V1 của sidebar cộng vào tổng. Đo lại ngưỡng 0 ⇒ nền và HEAD (kể cả HEAD ẩn menu) cho **cùng px + bbox** ⇒ phần dư có trước WP-31. `D-509` ("Loại 2b", cổng V4 = 0 px tuyệt đối) dựa trên kết luận sai đó và đã bị `D-510` bỏ; cổng 0 px tuyệt đối không đạt được kể cả ở nền.
+- **"`passed` ở ngưỡng 0.001 ≠ 0 px":** mọi phép đo đối chứng/bisect phải ở ngưỡng 0 bằng config tạm trong container.
+- `D-506` ①(3)/①(5)(d) "skipped = 4" và "15-print-bill xanh" sai ⇒ **skipped = 0, 92 passed** (`D-507`, `D-508`): trước WP-31 `#15` chạy; 4 ca (`#15`, `axe · 15-print-bill`, `BR-17 print/bill`, `matrix · 15-print-bill`) bị **skip im lặng** vì `Loyalty:0002`.
+
+### 20.5 Điều kiện tất định của `#17` (số thật từ DB)
+
+Khách fixture `0900000041` cố định qua lượt (`D-343`), hoá đơn POS tạo ở **mỗi** `taoFixture()` (`beforeAll` của `02-dong`, `03-axe`, `06-br17-br30`, `06-pos-do-luong`, `07-matrix`); worker khởi động lại (ca đỏ/retry) ⇒ `beforeAll` chạy lại ⇒ thêm hoá đơn (lần A′: 11 hoá đơn ⇒ "Điểm 16,5 · Tích luỹ 165.000", khớp DB). Ảnh `#17` chỉ đúng khi **đúng 1** hoá đơn trước lúc chụp ⇒ chữ **"Điểm 1,5 · Tích luỹ 15.000"**. Lượt C: `Points` = **1.500**, `AccumulatedAmount` = **15000**, 1 hoá đơn (`PosRetailBills` của khách = 1) = chữ trên ảnh mới. Trên cùng DB, lượt visual thứ hai thấy ≥ 2 hoá đơn ⇒ `#17` đỏ — vì vậy bước D dùng **2 chu kỳ DB mới**, không 2 lượt cùng DB.
+
+### 20.6 Quy trình đã chạy (`D-508`)
+
+1. **Sửa nguồn:** `e2e/support/diem-thuong.ts` (`xoaMemKhachThu`) + `10-diem-thuong.spec.ts` (`khachDaTao`, `afterAll` xoá mềm; 14 ca `test(`, 0 skip/fixme/only) ⇒ `#16`; `e2e/visual/support/fixtures.ts` gọi `damBaoRuleFixture` một lần ngoài `try`/`ghiLoi` trước hoá đơn POS (`D-507` ①(1)) ⇒ hoá đơn fixture tạo được, `Loyalty:0002` = 0, 0 ca skip.
+2. **C:** chu kỳ DB mới (DROP/tạo lại, flush Redis db 5) → `DbMigrator` không Development → E2E đủ (33 passed, gồm spec 10) → **một** `--update-snapshots=all -g "<alternation 24 ca>"` (24 passed) và **một** chu kỳ tương tự `-g "#18|#19|#23"` (3 passed, 0 retry); `#15` lấy từ lượt 24 ca. `docker cp` đúng PNG, sha256 hai phía khớp.
+3. **D:** 2 chu kỳ ĐỘC LẬP (xem 20.7), config của repo, không `--update`.
+
+### 20.7 Bước D — số đo (đã chạy thật)
+
+| Chu kỳ | DB (DROP/tạo lại) | Redis | Giờ UTC 12/12 | E2E | visual: failed · skipped · passed | `grep -c "eCommerce:Loyalty:0002"` |
+|---|---|---|---|---|---|---|
+| D1 | `ecommerce_n231a` | db 5 flush | 22:05:28Z–22:15:43Z | 33 passed (exit 0) | 0 · 0 · 92 | 0 |
+| D2 | `ecommerce_n231a` | db 5 flush | 22:16:05Z–22:27:32Z | 33 passed (exit 0) | 0 · 0 · 92 | 0 |
+
+### 20.8 Nợ / lưu ý (ngoài WP-31)
+
+- **Hồi quy WP-31 đã vá:** cổng Loyalty fail-closed (`D-492` (2)) làm hoá đơn fixture có khách ném `Loyalty:0002` ⇒ 4 ca print-bill bị skip im lặng; vá bằng `fixtures.ts` (rule fixture). Chưa có cổng bắt "skipped ≠ 0" ở CI — nên thêm kiểm `skipped = 0` vào bước 27 (chủ `ops`, `ci.yml`/`tools` là tệp bảo vệ).
+- **OBS-4-1** (seed rule ở `tools/e2e.ps1`/`ci.yml`) vẫn mở cho `ops`: `damBaoRuleFixture` chỉ chèn khi DB thiếu rule.
+- **Khách fixture theo lượt / ghim chữ số** (chuỗi UI, `D-508`): dòng mô tả `#17` (Điểm/Tích luỹ) và mask giờ in `#15` (120 → 100 px) nên ghim chữ số / `tabular-nums` (khuôn `D-486`/`D-487`) để ảnh chịu được DB dùng lại.
+- **Rebaseline sạch ở ngưỡng 0:** phần dư có trước WP-31 (`#15` 100 · `#18` 402 · `#19` 415 · `#23` 578 · `#22`/`#25`/`#26` 14 px) vẫn nằm trong ảnh chuẩn mới; muốn ảnh chuẩn không mang phần dư thì cần một lượt rebaseline riêng ở ngưỡng 0 trên nền sạch (ngoài WP-31).
+- **Cổng đo ngưỡng 0:** các so ảnh đối chứng dùng config tạm trong container (`maxDiffPixelRatio = 0`); chưa có công cụ trong `tools/` (việc `ops`/`qa` chuỗi UI).
+- Ảnh `#18`/`#19`/`#23` ngày/dữ liệu phụ thuộc đồng hồ (`D-386`): A–D phải cùng một ngày VN (không vắt 17:00 UTC).
