@@ -1,4 +1,4 @@
-# Testplan `LOY-001` — 2026-12-12 (phiên N224, lát 2b-1 + 2b-2)
+# Testplan `LOY-001` — 2026-12-12 (phiên N224, lát 2b-1 + 2b-2 + 2b-3)
 
 - SRS: `docs/features/loyalty/loy-001-diem-thuong.md` (kiến trúc: `docs/features/loyalty/LOY-001-arch.md` §3.3)
 - Nhánh: `feat/gd3-wp31-diem-thuong`
@@ -81,9 +81,9 @@ dotnet build test/eCommerce.Tests --no-dependencies                             
 
 # Lát 2b-2 — cổng A1 `ILoyaltyEarnGateway` (phiên N224, vai `qa`)
 
-Tệp test: `test/eCommerce.Tests/Loyalty/` — `LoyaltyEarnGatewayTests.cs` (viết tắt `G`, 54 ca), `LoyaltyUowLockHolderTests.cs` (`H`, 10), `LoyaltyAccountResolverTests.cs` (`R`, 13),
-`LoyaltyEarnGatewayKienTrucTests.cs` (`K`, 11), hạ tầng giả `HaTang/LoyaltyHaTangGia.cs` (repo in-memory + UoW có sự kiện thật + khoá đếm nhả; **sổ khách là `CustomerLedger`/`CustomerDirectory` THẬT** nên
-mã `Customers:0018/0019` và `Points` là của code thật). Tệp integration: `test/eCommerce.IntegrationTests/PostgreSqlLoyaltyCongTests.cs` (`I`, 7 ca: host ABP thật in-process + PostgreSQL 17 + Redis 7 **container
+Tệp test: `test/eCommerce.Tests/Loyalty/` — `LoyaltyEarnGatewayA2A3Tests.cs` (`A2A3`, 65 ca, **lát 2b-3**: A2 huỷ + A3 trả), `LoyaltyEarnGatewayTests.cs` (viết tắt `G`, 54 ca), `LoyaltyUowLockHolderTests.cs` (`H`, 10), `LoyaltyAccountResolverTests.cs` (`R`, 13),
+`LoyaltyEarnGatewayKienTrucTests.cs` (`K`, 11; ca "chỉ A1" **đổi có chủ đích** thành "đúng 3 method A1/A2/A3" ở lát 2b-3 vì `be` thêm A2/A3 cho CR POS — B1/B2 vẫn cấm), hạ tầng giả `HaTang/LoyaltyHaTangGia.cs` (repo in-memory + UoW có sự kiện thật + khoá đếm nhả; **sổ khách là `CustomerLedger`/`CustomerDirectory` THẬT** nên
+mã `Customers:0018/0019` và `Points` là của code thật). Tệp integration: `test/eCommerce.IntegrationTests/PostgreSqlLoyaltyCongTests.cs` (`I`, 15 ca sau lát 2b-3, ban đầu 7: host ABP thật in-process + PostgreSQL 17 + Redis 7 **container
 Testcontainers** của `Wp53MoiTruongFixture`, DB sinh bằng `eCommerce.DbMigrator` thật; KHÔNG đụng DB/Redis dev cổng 5433/6380).
 
 ## 6. Phủ BR của lát 2b-2 (BR → test → tầng)
@@ -102,7 +102,13 @@ Testcontainers** của `Wp53MoiTruongFixture`, DB sinh bằng `eCommerce.DbMigra
 | BR-018 | `G` · `BR018_khoa_Redeem_giu_toi_het_UoW…`, `BR018_khoa_ca_Account_va_Redeem__UoW_that_bai…`; `H` · 8 ca nhả khoá (3 đường, 1 lần, lỗi nhả chỉ log, không UoW, đăng ký lỗi); `K` · 11 ca (không `IRemoteService`, `[RemoteService(IsEnabled=false)]` lớp+interface, Contracts không Domain, `Loyalty.Application` chỉ `Customers.Application.Contracts`); `I` · `…khoa_nha_sau_commit`, `…khoa_nha_sau_rollback`, `…luot_2_CHO_toi_khi_UoW_luot_1_commit` | Unit + reflection + Integration |
 | BR-019 | `G` · `BR019_log_cua_cong_khong_chua_Email_Phone_Ten_khach` (log của cổng; log của `Customers` ngoài phạm vi) | Unit |
 | BR-020 | `G` · `BR003_BR020_DiemTich_duong…ExpiresAtUtc = OccurredAtUtc + PointExpiryDays`, `BR020_rule_PointExpiryDays_null…` | Unit |
-| BR-002, 008, 009, 010, 012, 013, 016, 017, 021–024 | không thuộc cổng A1 (idempotency ở bên gọi, đảo/trả A2/A3/B2, HTTP, job) — chưa phủ ở lát này, có chủ ở lát sau (xem §5 phần trên) | — |
+| BR-009 | (2b-3) `A2A3` · `BR009_A2_*`/`BR009_A3_*` (vãng lai, không Earn có nợ, id/Nguon rỗng, khách khác ⇒ `0008`, không `0009`, không tạo account) | Unit |
+| BR-010 | (2b-3) `A2A3` · `BR010_A2_phan_phieu_tra…`, `BR010_A2_hai_phieu_tra_roi_huy…`, `BR010_A2_giam_lo_theo_so_diem_tich_THUC…`, `BR010_A3_giam_lo_theo_DiemDaDao_THUC…`, `BR010_A2_Reversal_la_tru_DiemTichDaDao…` | Unit + Integration (`A2_that__hai_phieu_tra_roi_huy`) |
+| BR-016 | (2b-3) `A2A3` · `BR016_A2_co_tieu__VoidRedeem_hoan_DUNG_lo…`, `BR016_A2_hoan_lo_tieu_qua_2_lo`, `BR016_A2_E_bang_0_va_co_tieu…`, `BR016_A3_giam_lo_GOC_truoc_roi_FIFO_NULLS_LAST`; `I` · `A2_that__huy_hoa_don_vua_tieu_vua_tich…` | Unit + Integration |
+| BR-017 | (2b-3) `A2A3` · `BR017_A2_kep_*` (2), `BR017_A2_thieu_lo`, `BR017_A2_E_con_am`, `BR017_A3_kep_*` (2), `BR017_A3_thieu_lo` (Warning/Critical, không ném, Σ lô = Points) | Unit |
+| BR-021 | (2b-3) `A2A3` · `BR021_A3_cong_thuc_Floor2_luy_ke…` (10/20/30 trên E=60), `BR021_A3_lam_tron_xuong_luy_ke…` (8,33/8,33/8,34), `BR021_A3_0015_…` (4 ca, ném TRƯỚC sổ khách), `BR021_A3_BalanceAfter…` | Unit |
+| BR-011 | (2b-3) `A2A3` · `BR011_A2_huy_lan_2…` ⇒ `0010`, 0 lời gọi sổ khách; `I` · `A2_that__unique_Redemption_VoidRedeem…` | Unit + Integration |
+| BR-002, 008, 012, 013, 022–024 | không thuộc cổng A1/A2/A3 (idempotency ở bên gọi, B2/Sales, HTTP, job) — chưa phủ ở lát này, có chủ ở lát sau (xem §5 phần trên) | — |
 
 Ghi chú `BR-008`: idempotency của A1 là trách nhiệm **bên gọi** (hoá đơn POS idempotent theo `ClientBillId`, `D-42`); cổng chỉ bảo đảm "một lời gọi sổ khách" (ca (a)(b) + `SoKhach.SoLanGoi == 1`).
 
@@ -111,17 +117,18 @@ Ghi chú `BR-008`: idempotency của A1 là trách nhiệm **bên gọi** (hoá 
 | Tầng | Trước | Sau | Ghi chú |
 |---|---|---|---|
 | Domain invariant | — | — | Lát 2b-2 không thêm luật domain mới (domain đã khoá ở lát 2a) |
-| Application (cổng + resolver + holder) | 0 | 77 (`G` 54 + `H` 10 + `R` 13) | happy (tích/tiêu/vừa tiêu vừa tích) · dữ liệu sai (0001, 0002, 0003, 0008, 0014, ArgumentOutOfRange) · trạng thái (0009) · đồng thời (0005). **Sai quyền: không áp dụng** — cổng nội bộ module, không `[Authorize]`, không endpoint; quyền kiểm ở app service gọi (`Pos.Sell`…), khoá bằng `K` |
+| Application (cổng A1 + resolver + holder) | 0 | 77 (`G` 54 + `H` 10 + `R` 13) |
+| Application (cổng A2 + A3, lát 2b-3) | 0 | 65 (`A2A3`) | huỷ/trả: happy · dữ liệu sai (`0008`, `0015`, `ArgumentOutOfRange`) · trạng thái (`0010`) · kẹp/thiếu lô (Warning/Critical, không ném) · đồng thời (`0005`) · 1 lời gọi sổ khách mọi nhánh. Sai quyền: không áp dụng (cổng nội bộ) | happy (tích/tiêu/vừa tiêu vừa tích) · dữ liệu sai (0001, 0002, 0003, 0008, 0014, ArgumentOutOfRange) · trạng thái (0009) · đồng thời (0005). **Sai quyền: không áp dụng** — cổng nội bộ module, không `[Authorize]`, không endpoint; quyền kiểm ở app service gọi (`Pos.Sell`…), khoá bằng `K` |
 | Reflection/kiến trúc | 0 | 11 (`K`) | ranh giới module + không route HTTP |
 | API `/api/v1` 200/401/403 | — | — | Không thêm endpoint (cổng in-process); `K` khoá "không route". `tools/route-check.ps1` không chạy ở lát này (cần Host) |
-| Integration PG + Redis thật | 0 | 7 (7 xanh sau khi `be` sửa DEFECT-1) | xem §9 |
+| Integration PG + Redis thật | 0 | 15 (15 xanh: 7 lát 2b-2 + 8 lát 2b-3) | xem §9, §11 |
 | UI / OpenAPI | — | — | Không chạm UI/DTO HTTP |
-| `eCommerce.Tests` tổng | 3030 | **3118** | `dotnet test test/eCommerce.Tests` → exit 0, `Passed: 3118, Failed: 0` (+88: 85 + 3 ca hồi quy DEFECT-1) |
+| `eCommerce.Tests` tổng | 3030 | **3183** | `dotnet test test/eCommerce.Tests` → exit 0, `Passed: 3183, Failed: 0` (+153: 85 lát 2b-2 + 3 hồi quy DEFECT-1 + 65 lát 2b-3) |
 
 ## 8. Negative control — lát 2b-2
 
 `tools/agents/negative-control.ps1` **từ chối** (exit 3) vì `LoyaltyEarnGateway.cs`/`LoyaltyUowLockHolder.cs`/`LoyaltyAccountResolver.cs` còn **chưa commit** ⇒ chạy tay cùng quy trình (áp đột biến → test ĐỎ → ghi lại **byte gốc** → test XANH), khôi phục chứng minh bằng SHA256 trước = sau
-(`LoyaltyEarnGateway.cs 1BD82FDE9F56` · `LoyaltyUowLockHolder.cs D5C7D949051C` · `LoyaltyAccountResolver.cs 542521AE811C`; `git status` xác nhận 3 tệp vẫn `??` và hash cuối bằng hash đầu). Chạy bằng `pwsh` (không Git Bash). **Đã mở log đỏ:** `error CS` = 0 ở cả 17 lần; mọi ca đỏ là `Assert.*Failure` hoặc ngoại lệ đúng loại (INC-3: `PostgresException 23505` lan ra vì không còn bị bắt).
+(`LoyaltyEarnGateway.cs 1BD82FDE9F56` · `LoyaltyUowLockHolder.cs D5C7D949051C` · `LoyaltyAccountResolver.cs 542521AE811C`; `git status` xác nhận 3 tệp vẫn `??` và hash cuối bằng hash đầu). Chạy bằng `pwsh` (không Git Bash). **Đã mở log đỏ:** `error CS` = 0 ở cả 17 lần (và 0 ở 9 lần của lát 2b-3, §11); mọi ca đỏ là `Assert.*Failure` hoặc ngoại lệ đúng loại (INC-3: `PostgresException 23505` lan ra vì không còn bị bắt).
 Lệnh test: **U** = `dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~eCommerce.Loyalty.Tests.<lớp>"`; **I** = `dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~PostgreSqlLoyaltyCongTests&FullyQualifiedName!~DEFECT_1"`.
 
 | Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
@@ -165,3 +172,34 @@ dotnet build eCommerce.slnx --no-incremental                                    
 - Chưa phủ (có chủ, lát sau): `tools/route-check.ps1` (không route `loyalty-earn-gateway`) cần Host chạy — `K` đã khoá bằng reflection; test reflection "mọi kiểu `IRemoteService` của `eCommerce.Pos.Application`" **không** thêm vì `eCommerce.Tests` không tham chiếu `Pos.Application` (arch §3.1 nêu cả Pos — thuộc CR POS lát sau; `Pos.Application` có sẵn `CustomerReturnGateway`/`PosStockGateway` kế thừa `ApplicationService` là nợ đã ghi, không sửa ở WP-31).
 - Khoá chống 2 process Redis thật (cùng khách, 2 tiến trình): lát này chỉ có **một process, hai UoW** trên Redis thật (đủ chứng minh khoá giữ tới commit); ca 2 instance (`TC-16`) thuộc lát worker/HTTP.
 - Ghi chú đột biến: ở `TimRuleAsync` vị từ `r.EffectiveTo > ngay` trong truy vấn **thừa** với `LoyaltyProgramRule.Resolve` (cùng lọc `IsEffectiveOn`) ⇒ đột biến đúng một trong hai chỗ không làm đỏ; đã chọn đột biến ở `AddHours` (NC-1) làm điểm đo.
+
+## 11. Lát 2b-3 — cổng A2 `HuyDiemHoaDonBanLeAsync` + A3 `GhiNhanDaoDiemTraHangBanLeAsync` (phiên N224, vai `qa`)
+
+Ca unit: `test/eCommerce.Tests/Loyalty/LoyaltyEarnGatewayA2A3Tests.cs` (65 ca). Dữ liệu `Earn`/lô/lô tiêu dựng bằng **chính cổng A1**; sổ khách THẬT. Bổ sung hạ tầng giả: `SoKhachLoy` đếm cả `DaoBanHangCoKetQuaAsync`/`GhiNhanTraHangCoKetQuaAsync`, `KhoaLoy.BanTheoTen`, `RepoLoy.ThuTuChen` (thứ tự chèn), `DirectoryGhi`/`NhatKy` (thứ tự khoá ↔ đọc khách). Ca integration thêm vào `PostgreSqlLoyaltyCongTests.cs` (8 ca: huỷ vừa tiêu vừa tích, 2 phiếu rồi huỷ, unique `(RetailBillVoid, billId, Reversal)` ⇒ `23505` + rollback, unique `(Redemption, id, VoidRedeem)` + `0010`, 2 phiếu trả đồng thời tuần tự hoá theo khoá `Redeem`, unique `(RetailReturn, id, Reversal)`, khoá Redeem/Reverse bận ⇒ `0005` ×2).
+Bao phủ `be.qaTodo`: (c) A3 không `Earn` có nợ ⇒ sổ khách 1 lần `(tienHangTra, 0, noGiam)`, 0 `Reversal`, log `[LOY-A3-NOOP]`; (d) huỷ sau phiếu trả `x` (`E_còn = E − x`, Σ thu hồi = E, Σ lô = trước hoá đơn; biến thể 2 phiếu); phiếu/Earn/lô tiêu của khách khác ⇒ `0008`; A2 có tiêu hoàn đúng lô theo `Consumption` giữ `ExpiresAtUtc`, `Redemption → Voided`, `VoidRedeem` trước `Reversal`, `E = 0` + tiêu ⇒ chỉ `VoidRedeem`, lần 2 ⇒ `0010`; kẹp (Warning), thiếu lô (Critical, không ném), `E_còn < 0` ⇒ kẹp 0 + Critical; `customerId = null` ⇒ (0,0); `0015` ném trước sổ khách; Floor2 luỹ kế; thứ tự khoá (`khoa:redeem` [rồi `khoa:reverse`] trước `khach`); nhả đúng 1 lần; `BalanceAfter` (D-499) `VoidRedeem` = `Reversal` = `Points`; `0005`. Mọi nhánh có `customerId` gọi sổ khách **đúng 1 lần**, **0 lần** khi ném `0015`/`0008`/`0010`.
+
+### Negative control lát 2b-3 (thủ công vì `LoyaltyEarnGateway.cs` có thay đổi chưa commit; `pwsh`, SHA256 trước = sau = `07995CD3AC0B`; log đỏ đã mở, `error CS` = 0)
+
+| Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
+|---|---|---|---|---|---|
+| 2026-12-12 | NC-14 | modules/Loyalty/eCommerce.Loyalty.Application/LoyaltyEarnGateway.cs:325 | A2 `Reversal = -ketQua.DiemDaDao` (so rong) thay `-diemTichDaDao` (= rong + da tieu) | U lop `LoyaltyEarnGatewayA2A3Tests` | exit 1 (do 2 ca: `BR016_A2_co_tieu…`, `BR010_A2_Reversal_la_tru_DiemTichDaDao…` — assert lech -60 vs -50) -> khoi phuc -> exit 0 (65 ca) |
+| 2026-12-12 | NC-15 | LoyaltyEarnGateway.cs:255 | A2 bo tru phan da thu o phieu tra: `eCon = e - daThu` -> `eCon = e` | cung lenh | exit 1 (do 3 ca: `BR010_A2_phan_phieu_tra…`, `BR010_A2_hai_phieu_tra_roi_huy…`, `BR017_A2_E_con_am…`) -> khoi phuc -> exit 0 |
+| 2026-12-12 | NC-16 | LoyaltyEarnGateway.cs:244-247 | A2 doi khoa Redeem ve SAU `DocDiemKhachAsync` (doc khach) | cung lenh | exit 1 (do: `BR014_DEFECT1_A2_thu_tu_khoa…`) -> khoi phuc -> exit 0 |
+| 2026-12-12 | NC-21 | LoyaltyEarnGateway.cs:439-445 | A3 bo khoa Redeem o dau, lay SAU doc khach (thu tu Reverse, khach, Redeem) | cung lenh | exit 1 (do: `BR014_DEFECT1_A3_thu_tu_khoa…`) -> khoi phuc -> exit 0 |
+| 2026-12-12 | INC-5 | LoyaltyEarnGateway.cs:439-445 | cung dot bien NC-21 tren PG + Redis that | `dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~PostgreSqlLoyaltyCongTests&FullyQualifiedName~A3_that__hai_phieu_tra_dong_thoi"` | exit 1 (do: phieu 2 bi `0005` — `AbpDbConcurrencyException` vi doc khach truoc khoa) -> khoi phuc -> exit 0 |
+| 2026-12-12 | NC-17 | LoyaltyEarnGateway.cs:276 | A2 bo `redemption.MarkVoided(...)` | cung lenh NC-14 | exit 1 (do 2 ca: `BR016_A2_co_tieu…` Voided, `BR011_A2_huy_lan_2…0010`) -> khoi phuc -> exit 0 |
+| 2026-12-12 | NC-18 | LoyaltyEarnGateway.cs:480 | A3 giam lo theo `diemThuHoi` (danh nghia) thay `ketQua.DiemDaDao` (thuc) | cung lenh | exit 1 (do 2 ca: `BR010_A3_giam_lo_theo_DiemDaDao_THUC…`, `BR017_A3_kep_Points_nho_hon…`) -> khoi phuc -> exit 0. Lan chay dau (truoc khi them ca `BR010_A3_giam_lo…`) mutation **XANH** (exit 0) ⇒ da them ca de bat duoc (Q5) |
+| 2026-12-12 | NC-20 | LoyaltyEarnGateway.cs (A2 buoc 7) | A2 giam lo theo `eCon` thay `diemTichDaDao` | cung lenh | exit 1 (do 2 ca: `BR010_A2_giam_lo_theo_so_diem_tich_THUC…`, `BR017_A2_kep_Points_nho_hon…`) -> khoi phuc -> exit 0 |
+| 2026-12-12 | NC-19 | LoyaltyEarnGateway.cs:528 | bo kiem Earn cua khach khac (`TimEarnAsync`) | cung lenh | exit 1 (do 2 ca: `BR009_A2_Earn_cua_khach_khac…`, `BR009_A3_Earn_cua_khach_khac…`) -> khoi phuc -> exit 0 |
+
+### Quan sát (không phải lỗi hợp đồng) — lát 2b-3
+
+- **P3 — chú thích lệch code:** `XungDot` (`LoyaltyEarnGateway.cs:102-105`) nói "`AbpDbConcurrencyException` **hoặc vi phạm unique** ⇒ `0005`", nhưng bộ lọc `ViPhamRangBuocDb.LaXungDotDuLieu` chỉ nhận `AbpDbConcurrencyException`. Thực tế `23505` của `UX_LoyLedgerEntries_Tenant_RefType_RefId_EntryType` (huỷ/trả lần 2 cùng chứng từ không có lô tiêu) nổi lên **không bọc `0005`**. Ca `A2_that__huy_lan_2…` và `A3_that__tra_lan_2…` chỉ khoá "23505 nằm trong chuỗi lỗi + rollback + không đảo kép sổ khách" (đúng cả khi `be` về sau bọc `0005` có `InnerException`). Nếu ý định là `0005` thì cần sửa bộ lọc; nếu không thì sửa chú thích.
+- Hai lần huỷ cùng hoá đơn **không có lô tiêu** chỉ bị chặn ở lưới 2 (DB), không có guard máy trạng thái như nhánh có lô tiêu (`0010`); an toàn nhờ `RetailBill.Huy()` trả `false` lần 2 ở bên gọi (arch §6.1) và unique.
+
+### Cổng lát 2b-3
+
+```powershell
+dotnet test test/eCommerce.Tests                                                                      # exit 0 · 3183 ca (3118 + 65)
+dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~PostgreSqlLoyaltyCongTests"  # exit 0 · 15/15
+```

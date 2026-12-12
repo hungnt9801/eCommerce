@@ -81,12 +81,16 @@ public class LoyaltyEarnGatewayKienTrucTests
     }
 
     [Fact]
-    public void BR018_ILoyaltyEarnGateway_chi_co_phuong_thuc_A1_trong_lat_nay()
+    public void BR018_ILoyaltyEarnGateway_chi_co_3_phuong_thuc_A1_A2_A3_lat_2b3()
     {
-        // Bài học #3: chỉ thêm method khi có bên gọi thật (A2/A3 lát sau; B1/B2 thuộc WP-30).
-        var ten = typeof(ILoyaltyEarnGateway).GetMethods().Select(m => m.Name).ToArray();
+        // 🔁 THAY ĐỔI CÓ CHỦ ĐÍCH ở lát 2b-3 (`N224`): lát 2b-2 khoá "chỉ A1"; nay `be` thêm A2 (`HuyDiemHoaDonBanLeAsync`) + A3
+        // (`GhiNhanDaoDiemTraHangBanLeAsync`) vì Pos là bên gọi thật (CR POS `W31-2b`). B1/B2 vẫn thuộc WP-30 ⇒ KHÔNG có ở đây
+        // (bài học #3: chỉ thêm method khi có bên gọi thật).
+        var ten = typeof(ILoyaltyEarnGateway).GetMethods().Select(m => m.Name).OrderBy(x => x, StringComparer.Ordinal).ToArray();
 
-        Assert.Equal(["GhiNhanDiemHoaDonBanLeAsync"], ten);
+        Assert.Equal(
+            ["GhiNhanDaoDiemTraHangBanLeAsync", "GhiNhanDiemHoaDonBanLeAsync", "HuyDiemHoaDonBanLeAsync"],
+            ten);
     }
 
     [Fact]
@@ -103,7 +107,10 @@ public class LoyaltyEarnGatewayKienTrucTests
     [Fact]
     public void BR018_Contracts_dto_ket_qua_khong_lo_kieu_Domain_ra_ngoai()
     {
-        foreach (var kieu in new[] { typeof(GhiNhanDiemBanLeInput), typeof(KetQuaDiemBanLe) })
+        foreach (var kieu in new[]
+                 {
+                     typeof(GhiNhanDiemBanLeInput), typeof(KetQuaDiemBanLe), typeof(HuyDiemBanLeInput), typeof(KetQuaHuyDiemBanLe), typeof(KetQuaDaoDiem)
+                 })
         {
             foreach (var p in kieu.GetProperties())
             {

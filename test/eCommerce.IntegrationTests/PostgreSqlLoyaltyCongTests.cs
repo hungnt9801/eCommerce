@@ -440,6 +440,218 @@ public class PostgreSqlLoyaltyCongTests(LoyaltyHostFixture ha)
         Assert.Equal(100m, await PointsAsync(khach));
     }
 
+    // ═══ 4. A2 HUỶ + A3 TRẢ trên PG + Redis THẬT (lát 2b-3) ══════════════════════════════════════════════════
+
+    private Task<KetQuaDiemBanLe> BanAsync(Guid khach, Guid bill, decimal tienHang, decimal tieu = 0m)
+        => TrongUowAsync(sp => sp.GetRequiredService<ILoyaltyEarnGateway>().GhiNhanDiemHoaDonBanLeAsync(
+            new GhiNhanDiemBanLeInput(khach, bill, tienHang, tieu, 0m, "POS:QA-LOY001", DateTime.UtcNow)));
+
+    private Task<KetQuaHuyDiemBanLe> HuyAsync(Guid khach, Guid bill, decimal tienHang, params Guid[] phieuTra)
+        => TrongUowAsync(sp => sp.GetRequiredService<ILoyaltyEarnGateway>().HuyDiemHoaDonBanLeAsync(
+            new HuyDiemBanLeInput(khach, bill, tienHang, 0m, "POS-HUY:QA-LOY001", phieuTra)));
+
+    private Task<KetQuaDaoDiem> TraAsync(Guid khach, Guid bill, Guid phieu, decimal t, decimal v, decimal vTruoc)
+        => TrongUowAsync(sp => sp.GetRequiredService<ILoyaltyEarnGateway>().GhiNhanDaoDiemTraHangBanLeAsync(
+            khach, bill, phieu, t, v, vTruoc, v - vTruoc, 0m, "POS-TRA:QA-LOY001"));
+
+    private Task<decimal> TongLoAsync(Guid khach)
+        => SoAsync("""select coalesce(sum("RemainingAmount"),0) from "LoyCreditLots" where "AccountId" in (select "Id" from "LoyAccounts" where "CustomerId" = $1)""", khach);
+
+    [Fact]
+    public async Task A2_that__huy_hoa_don_vua_tieu_vua_tich__VoidRedeem_roi_Reversal__lo_ve_trang_thai_truoc__Points_100__khoa_Redeem_nha_sau_commit()
+    {
+        await DatRuleAsync();
+        var khach = await TaoKhachAsync();
+        await BanAsync(khach, Guid.NewGuid(), 1_000_000m); // 100 điểm, 1 lô 100
+        var bill = Guid.NewGuid();
+        var ban = await BanAsync(khach, bill, 125_000m, tieu: 30m); // tích 12,5, tiêu 30 ⇒ 82,5
+        Assert.Equal(82.5m, await PointsAsync(khach));
+
+        var (kq, khoaDangGiu) = await TrongUowAsync(async sp =>
+        {
+            var r = await sp.GetRequiredService<ILoyaltyEarnGateway>().HuyDiemHoaDonBanLeAsync(
+                new HuyDiemBanLeInput(khach, bill, 125_000m, 0m, "POS-HUY:QA-LOY001", []));
+            return (r, await KhoaLoyaltyAsync());
+        });
+
+        Assert.Equal(new KetQuaHuyDiemBanLe(12.5m, 30m), kq);
+        Assert.Single(khoaDangGiu, k => k.Contains($"loyalty:redeem:host:{khach}"));
+        Assert.Empty(await KhoaLoyaltyAsync());
+        Assert.Equal(100m, await PointsAsync(khach));
+        Assert.Equal(100m, await TongLoAsync(khach));                 // Σ lô = trạng thái trước hoá đơn
+        Assert.Equal(1, await DemAsync("""select count(*) from "LoyRedemptions" where "CustomerId" = $1 and "Status" = 3""", khach)); // Voided
+        // Hai bút toán của lời gọi cùng BalanceAfter = 100 (D-499); VoidRedeem dương, Reversal âm.
+        Assert.Equal(30m, await SoAsync("""select "AmountDelta" from "LoyLedgerEntries" where "CustomerId" = $1 and "EntryType" = 2""", khach));
+        Assert.Equal(-12.5m, await SoAsync("""select "AmountDelta" from "LoyLedgerEntries" where "CustomerId" = $1 and "EntryType" = 3""", khach));
+        Assert.Equal(2, await DemAsync("""select count(*) from "LoyLedgerEntries" where "CustomerId" = $1 and "EntryType" in (2,3) and "BalanceAfter" = 100""", khach));
+        Assert.Equal(1, await DemAsync("""select count(*) from "LoyLedgerEntries" where "CustomerId" = $1 and "ReferenceType" = 'RetailBillVoid' and "ReferenceId" = $2""", khach, bill.ToString("D")));
+        Assert.NotNull(ban.EarnEntryId);
+    }
+
+    [Fact]
+    public async Task A2_that__hai_phieu_tra_roi_huy__Sigma_thu_hoi_bang_E__PG_that_ghi_dung_ReferenceType_RetailReturn_va_RetailBillVoid()
+    {
+        await DatRuleAsync();
+        var khach = await TaoKhachAsync();
+        var bill = Guid.NewGuid();
+        await BanAsync(khach, bill, 600_000m); // E = 60
+        var r1 = Guid.NewGuid();
+        var r2 = Guid.NewGuid();
+
+        Assert.Equal(new KetQuaDaoDiem(10m, 10m), await TraAsync(khach, bill, r1, 600_000m, 100_000m, 0m));
+        Assert.Equal(new KetQuaDaoDiem(20m, 20m), await TraAsync(khach, bill, r2, 600_000m, 300_000m, 100_000m));
+        var huy = await HuyAsync(khach, bill, 300_000m, r1, r2);
+
+        Assert.Equal(30m, huy.DiemDaDao);
+        Assert.Equal(60m, await SoAsync(
+            """select coalesce(sum(-"AmountDelta"),0) from "LoyLedgerEntries" where "CustomerId" = $1 and "EntryType" = 3""", khach));
+        Assert.Equal(2, await DemAsync("""select count(*) from "LoyLedgerEntries" where "CustomerId" = $1 and "ReferenceType" = 'RetailReturn'""", khach));
+        Assert.Equal(0m, await PointsAsync(khach));
+        Assert.Equal(0m, await TongLoAsync(khach));
+        Assert.Empty(await KhoaLoyaltyAsync());
+    }
+
+    [Fact]
+    public async Task A2_that__huy_lan_2_cung_hoa_don_khong_tieu__unique_RetailBillVoid_Reversal_chan_o_DB__rollback__khong_double_reverse()
+    {
+        await DatRuleAsync();
+        var khach = await TaoKhachAsync();
+        var bill = Guid.NewGuid();
+        await BanAsync(khach, bill, 600_000m);
+        await HuyAsync(khach, bill, 600_000m);
+        var diemSauHuy = await PointsAsync(khach);
+        var butToan = await DemAsync("""select count(*) from "LoyLedgerEntries" where "CustomerId" = $1""", khach);
+
+        var ex = await Assert.ThrowsAnyAsync<Exception>(() => HuyAsync(khach, bill, 600_000m));
+
+        // Lưới 2 của DB (`UX_LoyLedgerEntries_Tenant_RefType_RefId_EntryType`): vi phạm unique 23505 ở đâu đó trong chuỗi lỗi (có thể bị cổng bọc 0005).
+        Assert.True(CoSqlState(ex, "23505"), $"Chờ 23505 trong chuỗi lỗi, thực tế: {ex}");
+        Assert.Equal(butToan, await DemAsync("""select count(*) from "LoyLedgerEntries" where "CustomerId" = $1""", khach));
+        Assert.Equal(diemSauHuy, await PointsAsync(khach)); // sổ khách KHÔNG bị đảo lần 2 (UoW rollback)
+        Assert.Empty(await KhoaLoyaltyAsync());
+    }
+
+    [Fact]
+    public async Task A2_that__unique_Redemption_VoidRedeem_chan_ghi_trung_o_DB_va_huy_lan_2_co_tieu_NEM_0010()
+    {
+        await DatRuleAsync();
+        var khach = await TaoKhachAsync();
+        await BanAsync(khach, Guid.NewGuid(), 1_000_000m);
+        var bill = Guid.NewGuid();
+        await BanAsync(khach, bill, 0m, tieu: 30m);
+        await HuyAsync(khach, bill, 0m);
+
+        // Lần 2 (cổng): máy trạng thái `Voided` → NÉM 0010 trước mọi ghi.
+        var ex = await Assert.ThrowsAsync<BusinessException>(() => HuyAsync(khach, bill, 0m));
+        Assert.Equal("eCommerce:Loyalty:0010", ex.Code);
+
+        // Lưới 2 (DB): chèn trực tiếp VoidRedeem thứ hai cho cùng Redemption ⇒ 23505.
+        await using var cmd = ha.Nguon.CreateCommand("""
+            insert into "LoyLedgerEntries"
+              ("Id","TenantId","AccountId","CustomerId","EntryType","AmountDelta","BalanceAfter","ReferenceType","ReferenceId","OccurredAtUtc","ExtraProperties","ConcurrencyStamp","CreationTime")
+            select gen_random_uuid(),"TenantId","AccountId","CustomerId","EntryType","AmountDelta","BalanceAfter","ReferenceType","ReferenceId","OccurredAtUtc",'{}','x',now()
+            from "LoyLedgerEntries" where "CustomerId" = $1 and "EntryType" = 2
+            """);
+        cmd.Parameters.AddWithValue(khach);
+        var pg = await Assert.ThrowsAsync<PostgresException>(() => cmd.ExecuteNonQueryAsync());
+        Assert.Equal("23505", pg.SqlState);
+        Assert.Equal(1, await DemAsync("""select count(*) from "LoyLedgerEntries" where "CustomerId" = $1 and "EntryType" = 2""", khach));
+    }
+
+    [Fact]
+    public async Task A3_that__hai_phieu_tra_dong_thoi_cung_hoa_don__khoa_Redeem_tuan_tu_hoa__ca_hai_thanh_cong__Sigma_thu_hoi_bang_E()
+    {
+        await DatRuleAsync();
+        var khach = await TaoKhachAsync();
+        var bill = Guid.NewGuid();
+        await BanAsync(khach, bill, 600_000m); // E = 60
+        var r1 = Guid.NewGuid();
+        var r2 = Guid.NewGuid();
+
+        using var pham1 = ha.Di.CreateScope();
+        using var uow1 = pham1.ServiceProvider.GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: true);
+        var kq1 = await pham1.ServiceProvider.GetRequiredService<ILoyaltyEarnGateway>()
+            .GhiNhanDaoDiemTraHangBanLeAsync(khach, bill, r1, 600_000m, 300_000m, 0m, 300_000m, 0m, "POS-TRA:QA-1"); // giữ Redeem + Reverse, CHƯA commit
+        var dangGiu = await KhoaLoyaltyAsync();
+        Assert.Contains(dangGiu, k => k.Contains($"loyalty:redeem:host:{khach}"));
+        Assert.Contains(dangGiu, k => k.Contains($"loyalty:reverse:host:{khach}:{bill}:{r1}"));
+
+        var luot2 = Task.Run(() => TraAsync(khach, bill, r2, 600_000m, 600_000m, 300_000m));
+        await Task.Delay(TimeSpan.FromSeconds(2));
+        Assert.False(luot2.IsCompleted, "Phiếu trả 2 phải chờ khoá Redeem tới khi phiếu 1 commit.");
+
+        await uow1.CompleteAsync();
+        var kq2 = await luot2.WaitAsync(TimeSpan.FromSeconds(30));
+
+        Assert.Equal(30m, kq1.DiemThuHoi);
+        Assert.Equal(30m, kq2.DiemThuHoi);
+        Assert.Equal(60m, await SoAsync(
+            """select coalesce(sum(-"AmountDelta"),0) from "LoyLedgerEntries" where "CustomerId" = $1 and "EntryType" = 3""", khach));
+        Assert.Equal(0m, await PointsAsync(khach));
+        Assert.Equal(0m, await TongLoAsync(khach));
+        Assert.Empty(await KhoaLoyaltyAsync());
+    }
+
+    [Fact]
+    public async Task A3_that__tra_lan_2_cung_phieu__unique_RetailReturn_Reversal_chan_o_DB__rollback()
+    {
+        await DatRuleAsync();
+        var khach = await TaoKhachAsync();
+        var bill = Guid.NewGuid();
+        await BanAsync(khach, bill, 600_000m);
+        var r1 = Guid.NewGuid();
+        await TraAsync(khach, bill, r1, 600_000m, 100_000m, 0m);
+        var diem = await PointsAsync(khach);
+
+        var ex = await Assert.ThrowsAnyAsync<Exception>(() => TraAsync(khach, bill, r1, 600_000m, 100_000m, 0m));
+
+        Assert.True(CoSqlState(ex, "23505"), $"Chờ 23505 trong chuỗi lỗi, thực tế: {ex}");
+        Assert.Equal(diem, await PointsAsync(khach));
+        Assert.Equal(1, await DemAsync("""select count(*) from "LoyLedgerEntries" where "CustomerId" = $1 and "ReferenceType" = 'RetailReturn'""", khach));
+    }
+
+    [Theory]
+    [InlineData("huy_redeem_ban")]
+    [InlineData("tra_reverse_ban")]
+    public async Task A2_A3_that__khoa_dang_bi_giu_o_noi_khac__NEM_0005_sau_thoi_han_cho__0_but_toan_moi(string tinhHuong)
+    {
+        await DatRuleAsync();
+        var khach = await TaoKhachAsync();
+        var bill = Guid.NewGuid();
+        await BanAsync(khach, bill, 600_000m);
+        var truoc = await DemAsync("""select count(*) from "LoyLedgerEntries" where "CustomerId" = $1""", khach);
+        var phieu = Guid.NewGuid();
+        var tenKhoa = tinhHuong == "huy_redeem_ban"
+            ? LoyaltyConsts.LockKeys.Redeem(null, khach)
+            : LoyaltyConsts.LockKeys.Reverse(null, khach, bill, phieu); // Redeem rảnh; chỉ khoá nghiệp vụ Reverse bận
+
+        using var pham = ha.Di.CreateScope();
+        await using var daGiu = await pham.ServiceProvider.GetRequiredService<IAbpDistributedLock>()
+            .TryAcquireAsync(tenKhoa, TimeSpan.FromSeconds(5));
+        Assert.NotNull(daGiu);
+
+        var ex = await Assert.ThrowsAsync<BusinessException>(() => tinhHuong == "huy_redeem_ban"
+            ? HuyAsync(khach, bill, 600_000m)
+            : TraAsync(khach, bill, phieu, 600_000m, 100_000m, 0m));
+
+        Assert.Equal(LoiConcurrency, ex.Code);
+        Assert.Equal(truoc, await DemAsync("""select count(*) from "LoyLedgerEntries" where "CustomerId" = $1""", khach));
+        Assert.Equal(60m, await PointsAsync(khach));
+    }
+
+    private static bool CoSqlState(Exception? ex, string sqlState)
+    {
+        for (var i = 0; ex is not null && i < 10; i++, ex = ex.InnerException)
+        {
+            if (ex is PostgresException { SqlState: var s } && s == sqlState)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     // ═══ hạ tầng ═══════════════════════════════════════════════════════════════════════════════════════════════
 
     /// <summary>Khoá luôn cấp (không loại trừ ai).</summary>

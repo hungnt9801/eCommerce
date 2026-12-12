@@ -37,6 +37,9 @@ internal sealed class RepoLoy<T> : IRepository<T, Guid> where T : class, IEntity
 
     public IReadOnlyCollection<T> TatCa => _duLieu.Values;
 
+    /// <summary>Thứ tự các bản ghi được `InsertAsync`/`InsertManyAsync` (không tính `Them` nạp sẵn) — khẳng định "VoidRedeem TRƯỚC Reversal".</summary>
+    public List<T> ThuTuChen { get; } = [];
+
     /// <summary>Nạp sẵn dữ liệu (không tính là một lần ghi của đối tượng được test).</summary>
     public void Them(T entity) => _duLieu[entity.Id] = entity;
 
@@ -71,6 +74,7 @@ internal sealed class RepoLoy<T> : IRepository<T, Guid> where T : class, IEntity
     {
         TruocKhiChen?.Invoke(entity);
         SoLanChen++;
+        ThuTuChen.Add(entity);
         _duLieu[entity.Id] = entity;
         return Task.FromResult(entity);
     }
@@ -81,6 +85,7 @@ internal sealed class RepoLoy<T> : IRepository<T, Guid> where T : class, IEntity
         foreach (var e in entities)
         {
             SoLanChen++;
+            ThuTuChen.Add(e);
             _duLieu[e.Id] = e;
         }
 
@@ -338,6 +343,9 @@ internal sealed class KhoaLoy : IAbpDistributedLock
 {
     public bool LuonBan { get; set; }
 
+    /// <summary>Chỉ các khoá có tên trong tập này bận (khoá khác vẫn cấp) — mô phỏng "chỉ khoá `Reverse` bận".</summary>
+    public HashSet<string> BanTheoTen { get; } = [];
+
     /// <summary>Móc chạy khi có người xin khoá (mô phỏng "người khác vừa tạo xong trong lúc ta chờ khoá").</summary>
     public Action<string>? KhiXin { get; set; }
 
@@ -361,7 +369,7 @@ internal sealed class KhoaLoy : IAbpDistributedLock
         NhatKy?.Add("khoa:" + name);
         KhiXin?.Invoke(name);
 
-        if (LuonBan)
+        if (LuonBan || BanTheoTen.Contains(name))
         {
             return Task.FromResult<IAbpDistributedLockHandle?>(null);
         }
@@ -430,19 +438,54 @@ internal sealed class SoKhachLoy : ICustomerLedger
         return kq;
     }
 
+    public List<(Guid? KhachId, decimal TienHang, decimal DiemTich, decimal DiemSuDung, decimal NoGiam, string Nguon)> CuocDao { get; } = [];
+
+    public List<(Guid? KhachId, decimal TienHangTra, decimal DiemThuHoi, decimal NoGiam, string Nguon)> CuocTra { get; } = [];
+
+    /// <summary>Tổng lời gọi ghi vào sổ khách (bán + đảo + trả) — bất biến "đúng 1 lần".</summary>
+    public int TongSoLanGoi => Cuoc.Count + CuocDao.Count + CuocTra.Count;
+
     public Task<bool> DaoBanHangAsync(Guid? customerId, decimal tienHang, decimal diemTich, decimal diemSuDung, decimal noGiam, string nguon)
         => _that.DaoBanHangAsync(customerId, tienHang, diemTich, diemSuDung, noGiam, nguon);
 
     public Task<bool> GhiNhanTraHangAsync(Guid? customerId, decimal tienHangTra, decimal diemThuHoi, decimal noGiam, string nguon)
         => _that.GhiNhanTraHangAsync(customerId, tienHangTra, diemThuHoi, noGiam, nguon);
 
-    public Task<KetQuaDaoSoKhach?> DaoBanHangCoKetQuaAsync(Guid? customerId, decimal tienHang, decimal diemTich, decimal diemSuDung,
+    public async Task<KetQuaDaoSoKhach?> DaoBanHangCoKetQuaAsync(Guid? customerId, decimal tienHang, decimal diemTich, decimal diemSuDung,
         decimal noGiam, string nguon)
-        => _that.DaoBanHangCoKetQuaAsync(customerId, tienHang, diemTich, diemSuDung, noGiam, nguon);
+    {
+        CuocDao.Add((customerId, tienHang, diemTich, diemSuDung, noGiam, nguon));
+        if (Nem is not null)
+        {
+            throw Nem;
+        }
 
-    public Task<KetQuaDaoSoKhach?> GhiNhanTraHangCoKetQuaAsync(Guid? customerId, decimal tienHangTra, decimal diemThuHoi, decimal noGiam,
+        var kq = await _that.DaoBanHangCoKetQuaAsync(customerId, tienHang, diemTich, diemSuDung, noGiam, nguon);
+        if (SauKhiGhi is not null)
+        {
+            await SauKhiGhi();
+        }
+
+        return kq;
+    }
+
+    public async Task<KetQuaDaoSoKhach?> GhiNhanTraHangCoKetQuaAsync(Guid? customerId, decimal tienHangTra, decimal diemThuHoi, decimal noGiam,
         string nguon)
-        => _that.GhiNhanTraHangCoKetQuaAsync(customerId, tienHangTra, diemThuHoi, noGiam, nguon);
+    {
+        CuocTra.Add((customerId, tienHangTra, diemThuHoi, noGiam, nguon));
+        if (Nem is not null)
+        {
+            throw Nem;
+        }
+
+        var kq = await _that.GhiNhanTraHangCoKetQuaAsync(customerId, tienHangTra, diemThuHoi, noGiam, nguon);
+        if (SauKhiGhi is not null)
+        {
+            await SauKhiGhi();
+        }
+
+        return kq;
+    }
 }
 
 /// <summary>Bọc `ICustomerDirectory` THẬT: ghi "khach" vào nhật ký thứ tự mỗi lần `TimTheoIdAsync`.</summary>

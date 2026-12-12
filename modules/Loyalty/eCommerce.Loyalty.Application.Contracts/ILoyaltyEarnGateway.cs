@@ -23,6 +23,27 @@ public interface ILoyaltyEarnGateway
     /// <exception cref="BusinessException">`0001` thiếu điểm · `0002` không có rule · `0005` xung đột/khoá bận ·
     /// `0008` thiếu tham chiếu · `0009` tài khoản không `Active` · `0014` lệch số dư — và lỗi của sổ khách (`Customers:*`).</exception>
     Task<KetQuaDiemBanLe> GhiNhanDiemHoaDonBanLeAsync(GhiNhanDiemBanLeInput input);
+
+    /// <summary>
+    /// **A2 — huỷ hoá đơn bán lẻ POS** (gọi sau `RetailBill.Huy() == true`). `CustomerId = null` ⇒ trả 0, **0** ghi. Ngược lại: đọc `E`
+    /// (`Earn` của hoá đơn, không có ⇒ 0) trừ phần đã thu ở các phiếu trả `RetailReturnIds` (`E_còn`) và lô tiêu của hoá đơn (không có ⇒ 0);
+    /// gọi sổ khách **đúng 1 lần** (`DaoBanHangCoKetQuaAsync`, kể cả `E_còn = 0` và đã tiêu = 0); `VoidRedeem` hoàn **đúng các lô** đã tiêu rồi
+    /// (khi `E_còn &gt; 0`) `Reversal` đúng số điểm tích **thực đã đảo** + giảm lô (`D-167` (3)).
+    /// </summary>
+    /// <exception cref="BusinessException">`0005` xung đột/khoá bận · `0008` thiếu/sai tham chiếu · `0010` lô tiêu không ở `Applied` ·
+    /// `0014` lệch số dư — và lỗi của sổ khách (`Customers:*`).</exception>
+    Task<KetQuaHuyDiemBanLe> HuyDiemHoaDonBanLeAsync(HuyDiemBanLeInput input);
+
+    /// <summary>
+    /// **A3 — trả hàng bán lẻ POS.** `customerId = null` ⇒ trả 0, **0** ghi. `T`/`V`/`vTruoc` do Pos tính theo dòng (`D-491` (2));
+    /// `E` = `Earn` của hoá đơn. `diemThuHoi = Floor2(E×V/T) − Floor2(E×vTruoc/T)` (`E &lt;= 0` ∨ `T == 0` ⇒ 0, không ghi `Reversal`);
+    /// gọi sổ khách **đúng 1 lần** với `tienHangTra`/`noGiam` nguyên (kể cả no-op điểm); `diemThuHoi &gt; 0` ⇒ 1 `Reversal` = −số **thực** đã đảo + giảm lô.
+    /// </summary>
+    /// <exception cref="BusinessException">`0005` xung đột/khoá bận · `0008` thiếu tham chiếu · `0014` lệch số dư ·
+    /// `0015` `T &lt; 0` ∨ `vTruoc &lt; 0` ∨ `V &lt; vTruoc` ∨ `V &gt; T` — và lỗi của sổ khách (`Customers:*`).</exception>
+    Task<KetQuaDaoDiem> GhiNhanDaoDiemTraHangBanLeAsync(
+        Guid? customerId, Guid retailBillId, Guid retailReturnId,
+        decimal t, decimal v, decimal vTruoc, decimal tienHangTra, decimal noGiam, string nguon);
 }
 
 /// <summary>
@@ -43,3 +64,30 @@ public sealed record GhiNhanDiemBanLeInput(
 /// lô tiêu / không ghi `Earn`).
 /// </summary>
 public sealed record KetQuaDiemBanLe(decimal DiemTich, decimal DiemSuDung, Guid? RedemptionId, Guid? EarnEntryId);
+
+
+/// <summary>
+/// Đầu vào A2. `TienHang` = `Subtotal − DiscountTotal` (VND, `&gt;= 0`); `NoGiam` = công nợ giảm khi huỷ (`&gt;= 0`); `Nguon` = nhãn log
+/// (`POS-HUY:{số HĐ}`); `RetailReturnIds` = Id **mọi** phiếu trả của hoá đơn do Pos tự đọc (rỗng khi chưa có — `D-495`);
+/// `OccurredAtUtc` = thời điểm huỷ (UTC), `null` ⇒ giờ máy.
+/// </summary>
+public sealed record HuyDiemBanLeInput(
+    Guid? CustomerId,
+    Guid RetailBillId,
+    decimal TienHang,
+    decimal NoGiam,
+    string Nguon,
+    IReadOnlyCollection<Guid> RetailReturnIds,
+    DateTime? OccurredAtUtc = null);
+
+/// <summary>
+/// Kết quả A2: `DiemDaDao` = số điểm **tích** thực đã đảo (`&gt;= 0`, đúng độ lớn `Reversal`; kẹp ở 0 có thể nhỏ hơn `E_còn`);
+/// `DiemTieuHoanLai` = số điểm đã tiêu được hoàn (`VoidRedeem`, `0` khi hoá đơn không tiêu điểm).
+/// </summary>
+public sealed record KetQuaHuyDiemBanLe(decimal DiemDaDao, decimal DiemTieuHoanLai);
+
+/// <summary>
+/// Kết quả A3 (và B2 sau này): `DiemThuHoi` = số điểm **yêu cầu** thu hồi theo công thức (danh nghĩa); `DiemDaDao` = số **thực** đã đảo
+/// sau kẹp ở 0 (dùng cho `RetailReturn.GanDiemThuHoi`).
+/// </summary>
+public sealed record KetQuaDaoDiem(decimal DiemThuHoi, decimal DiemDaDao);
