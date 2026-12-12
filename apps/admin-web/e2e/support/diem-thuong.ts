@@ -32,6 +32,69 @@ values ('${id}', 'e2e_loy_${nhan.replace(/[^a-z0-9_]/g, "")}', 0, '{}', 'e2e', n
   return id;
 }
 
+/** Ngày kinh doanh VN (UTC+7) — khớp `LoyaltyProgramRule.BusinessDateVn`; **không** dùng `current_date` (giờ UTC của server). */
+const NGAY_VN = `(now() at time zone 'Asia/Ho_Chi_Minh')::date`;
+
+/** Số rule **hiệu lực hôm nay** của host — đúng vị từ `LoyaltyRuleLookup.TimAsync` + bộ lọc xoá mềm ABP (`D-505`). */
+function demRuleHieuLuc(): number {
+  const dem = psql(
+    `select count(*) from "LoyProgramRules"
+     where "TenantId" is null and "IsActive" and not "IsDeleted"
+       and "EffectiveFrom" <= ${NGAY_VN} and ("EffectiveTo" is null or "EffectiveTo" > ${NGAY_VN});`,
+  )
+    .split(/\r?\n/)[0]
+    ?.trim();
+  return Number(dem);
+}
+
+/**
+ * Đảm bảo có **đúng một** rule điểm hiệu lực hôm nay cho spec (`D-505`, `OBS-4-1`). DB dựng bằng `DbMigrator` ở Production **không**
+ * seed rule (`D-492` (2)) ⇒ duyệt điều chỉnh dương ném `eCommerce:Loyalty:0002` (fail-closed — đúng thiết kế, **không** nới).
+ *
+ * - Đã có rule hiệu lực (DB dev/QA đã seed) ⇒ **không** chèn, trả `null`.
+ * - Thiếu ⇒ chèn MỘT dòng mang nhãn `e2e_loy_rule_<nhãn>` (giá trị = fixture `DbMigrator/appsettings.Development.json`: `0,0001` ·
+ *   `10` · `50%`; không hết hạn điểm; `EffectiveTo` null), đọc lại phải đúng 1 rule hiệu lực, trả `Id` để `thuHoiRuleFixture`.
+ * - Rule tương lai chồng khung ⇒ PostgreSQL ném `23P01` (`EX_LoyProgramRules_Tenant_Window`): **để ném**, không nuốt, không đổi khung.
+ */
+export function damBaoRuleFixture(nhan: string): string | null {
+  const truoc = demRuleHieuLuc();
+  if (truoc > 0) {
+    console.log(`[E2E] đã có rule — không chèn (rule hiệu lực hôm nay: ${truoc}).`);
+    return null;
+  }
+  const id = crypto.randomUUID();
+  psql(`
+insert into "LoyProgramRules" ("Id","TenantId","Name","EarningRate","MinRedeemAmount","MaxRedeemPercentOfOrder","PointExpiryDays",
+  "EffectiveFrom","EffectiveTo","IsActive","ExtraProperties","ConcurrencyStamp","CreationTime","IsDeleted")
+values ('${id}', null, 'e2e_loy_rule_${nhan.replace(/[^a-z0-9_]/g, "")}', 0.0001, 10, 50, null,
+  ${NGAY_VN}, null, true, '{}', 'e2e', now(), false);
+`);
+  const sau = demRuleHieuLuc();
+  if (sau !== 1) throw new Error(`Chèn rule fixture ${id} nhưng đọc lại ${sau} rule hiệu lực (kỳ vọng 1).`);
+  console.log(`[E2E] chèn rule fixture ${id} (e2e_loy_rule_${nhan}) — DB không có rule hiệu lực (D-505).`);
+  return id;
+}
+
+/**
+ * Thu hồi rule fixture của chính spec: **vô hiệu hoá MỀM** (`IsActive=false, IsDeleted=true`), **KHÔNG `DELETE`** — bút toán
+ * `Adjust` của `TC-FE-11` ghi `LoyLedgerEntries.RuleId` = id rule (sổ append-only, cột không FK) ⇒ xoá cứng để `RuleId` treo.
+ * Chỉ đụng đúng `Id` đó **và** nhãn `e2e_loy_rule_%`.
+ */
+export function thuHoiRuleFixture(id: string): void {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error(`Id rule fixture không hợp lệ: ${id}`);
+  psql(`
+update "LoyProgramRules" set "IsActive" = false, "IsDeleted" = true, "DeletionTime" = now()
+where "Id" = '${id}' and "Name" like 'e2e\\_loy\\_rule\\_%';
+`);
+  const dem = psql(
+    `select count(*) from "LoyProgramRules" where "Id" = '${id}' and "IsDeleted" and not "IsActive";`,
+  )
+    .split(/\r?\n/)[0]
+    ?.trim();
+  if (dem !== "1") throw new Error(`Không vô hiệu hoá được rule fixture ${id} (đọc lại ${dem} dòng).`);
+  console.log(`[E2E] đã vô hiệu hoá mềm rule fixture ${id}.`);
+}
+
 /** Tạo người dùng thử với đúng tập quyền Loyalty. `quyen` rỗng ⇒ không quyền nào. */
 export function taoNguoiDungThu(nhan: string, quyen: readonly string[]): TaiKhoanThu {
   const tk = taoTaiKhoanThu({ nhan: `${NHAN_NGUOI_DUNG}${nhan}`, buocDoi: false });

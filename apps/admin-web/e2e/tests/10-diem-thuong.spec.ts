@@ -1,6 +1,14 @@
 import { expect, test, type Browser, type BrowserContext, type Page, type Request } from "@playwright/test";
 import { BUSINESS } from "../support/env";
-import { QUYEN_LOY, donDiemThuong, ngauNhien, taoKhachThu, taoNguoiDungThu } from "../support/diem-thuong";
+import {
+  QUYEN_LOY,
+  damBaoRuleFixture,
+  donDiemThuong,
+  ngauNhien,
+  taoKhachThu,
+  taoNguoiDungThu,
+  thuHoiRuleFixture,
+} from "../support/diem-thuong";
 import type { TaiKhoanThu } from "../support/tai-khoan-thu";
 import { dangNhap } from "../support/ui";
 
@@ -25,8 +33,12 @@ const KHACH_KHONG_CO_TK = "11111111-2222-4333-8444-555555555555";
 let khachId = "";
 const nguoi: Record<"khongQuyen" | "chiXem" | "xemVaSua" | "xemVaDuyet" | "dayDu", TaiKhoanThu> = {} as never;
 
+/** `Id` rule fixture do CHÍNH spec chèn (`D-505`); `null` = DB đã có rule hiệu lực ⇒ không chèn, không thu hồi. */
+let ruleFixtureId: string | null = null;
+
 test.beforeAll(() => {
   donDiemThuong(); // dọn rác của lượt trước (nếu có)
+  ruleFixtureId = damBaoRuleFixture(RUN); // DB dựng bằng DbMigrator Production không seed rule ⇒ TC-FE-11 ném 0002 nếu thiếu
   khachId = taoKhachThu(RUN);
   nguoi.khongQuyen = taoNguoiDungThu("khong", []);
   nguoi.chiXem = taoNguoiDungThu("xem", [QUYEN_LOY.view]);
@@ -35,7 +47,13 @@ test.beforeAll(() => {
   nguoi.dayDu = taoNguoiDungThu("full", [QUYEN_LOY.view, QUYEN_LOY.adjust, QUYEN_LOY.approve]);
 });
 
-test.afterAll(() => donDiemThuong());
+test.afterAll(() => {
+  try {
+    donDiemThuong();
+  } finally {
+    if (ruleFixtureId) thuHoiRuleFixture(ruleFixtureId); // vô hiệu hoá MỀM — không DELETE (RuleId nằm trong sổ append-only)
+  }
+});
 
 const duongLoy = (q = ""): string => `/${BUSINESS}/loyalty${q}`;
 const tabNav = (page: Page) => page.getByRole("navigation", { name: "Các tab điểm thưởng" });

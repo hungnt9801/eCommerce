@@ -639,6 +639,7 @@ Nhóm luật phủ: **quyền** (NC-75, NC-77), **idempotency/chống trùng** (
 
 - **Không có DEFECT mới.** Mọi ca xanh ngay trên mã hiện tại sau khi môi trường đúng.
 - **OBS-4-1** (môi trường): DB dev mặc định `ecommerce` (container `ecommerce-postgres`) **thiếu migration Loyalty** (68 migration, 0 bảng `Loy*`) và DbMigrator ở Production **không** seed rule điểm ⇒ chạy E2E trên DB dev mặc định sẽ đỏ vì lý do môi trường. Đề xuất `ops`: thêm bước "migrate + `Loyalty__SeedRule__*`" vào `tools/e2e.ps1`/`global-setup.ts` hoặc ghi vào README E2E (đó là `.claude`-ngoài nhưng ngoài vùng QA nên không sửa).
+  - **Cập nhật N230 (`D-505`, run CI `49009840480` đỏ ở đúng điểm này):** spec `10-diem-thuong.spec.ts` **tự đảm bảo rule fixture** — `beforeAll` gọi `damBaoRuleFixture` (đếm rule hiệu lực hôm nay bằng vị từ của `LoyaltyRuleLookup.TimAsync` + `not IsDeleted`, ngày VN; **chỉ khi = 0** mới chèn một dòng `e2e_loy_rule_<RUN>`), `afterAll` gọi `thuHoiRuleFixture` (vô hiệu hoá **mềm**, không `DELETE`). Phần seed ở `tools/e2e.ps1`/`ci.yml` (`Loyalty__SeedRule__*` cho bước migrate) **vẫn là nợ `ops`** — OBS-4-1 còn mở; khi `ops` đóng, nhánh chèn tự thành no-op. Bằng chứng: §19.
 - **OBS-4-2** (`pnpm build` Windows): `EPERM symlink` ở bước standalone sau khi biên dịch xong — cần Developer Mode/quyền symlink; ảnh hưởng `kiem-tat-ca.ps1` trên máy này, không phải mã.
 - **OBS-4-3**: E2E không thể quan sát lời gọi RSC (`GET adjustments` của người chỉ-Approve) ⇒ "0 lời gọi GET" chỉ khoá được ở Vitest (`trangThaiTabChoDuyet`); E2E khoá **kết quả hiển thị** (thông báo thiếu quyền, không bảng).
 - **OBS-4-4**: sổ cái `LoyLedgerEntries` append-only bằng **trigger PG** ngăn cả dọn dữ liệu E2E bằng SQL (đúng thiết kế) ⇒ dữ liệu điểm của E2E tích luỹ trên DB E2E; dùng DB riêng dùng-một-lần, không dùng DB dev có dữ liệu thật.
@@ -712,3 +713,42 @@ pnpm test (vitest)                                  # không đổi (272, do fe)
 ```
 
 `git status` sau NC: 0 tệp mã sản phẩm (`modules/**`, `src/**`) đổi — SHA256 trước = sau cho mọi NC ở 18.3.
+
+## 19. W31-5 — E2E spec 10 tự cấp rule fixture (`D-505`, phiên N230, vai `qa`)
+
+**Vì sao:** run CI `49009840480` (head `5f54940d`, dispatch) đỏ ở bước [26] `cong-15-buoc` + job `e2e-playwright` bước 9: ca duy nhất `10-diem-thuong.spec.ts` `TC-FE-11` ném `eCommerce:Loyalty:0002` (`data.date = 2026-12-13`) cả 2 lần thử — DB CI dựng bằng DbMigrator Production **không seed rule** (`D-492` (2)); `0002` fail-closed là đúng thiết kế, **không** nới. Log: `artifacts/agents/n230-ci/e2e-playwright-job.log` (~988-993), `artifacts/agents/n230-ci/cong-15-buoc.log`.
+
+**Sửa (chỉ mã thử, 0 mã sản phẩm):**
+
+| Tệp | Thay đổi |
+|---|---|
+| `apps/admin-web/e2e/support/diem-thuong.ts` | `damBaoRuleFixture(nhan): string \| null` — đếm rule hiệu lực hôm nay bằng đúng vị từ `LoyaltyRuleLookup.TimAsync` (`IsActive ∧ EffectiveFrom <= d ∧ (EffectiveTo null ∨ > d)`) + `TenantId null` + `not IsDeleted`, `d = (now() at time zone 'Asia/Ho_Chi_Minh')::date`; = 0 ⇒ chèn **một** dòng `e2e_loy_rule_<RUN>` (`EarningRate 0.0001`, `MinRedeemAmount 10`, `MaxRedeemPercentOfOrder 50`, `PointExpiryDays` null, `EffectiveFrom = d`, `EffectiveTo` null — cột/NOT NULL lấy từ migration `20261212003706_Added_Loyalty_Points`), đọc lại phải = 1 hoặc `throw`; có sẵn ⇒ không chèn, log. `23P01` (`EX_LoyProgramRules_Tenant_Window`) để ném. `thuHoiRuleFixture(id)` — `IsActive=false, IsDeleted=true, DeletionTime=now()` đúng `Id` **và** nhãn `like 'e2e\_loy\_rule\_%'`, đọc lại 1 dòng; **không `DELETE`** (`LoyLedgerEntries.RuleId` của bút toán `Adjust` trỏ vào rule, sổ append-only `D-45`). |
+| `apps/admin-web/e2e/tests/10-diem-thuong.spec.ts` | `beforeAll` gọi `damBaoRuleFixture(RUN)` (sau `donDiemThuong()`); `afterAll` gọi `thuHoiRuleFixture` chỉ khi chính spec đã chèn (trong `finally` của `donDiemThuong()`). Không đổi khẳng định nào; số ca `test(` = **14** trước/sau; 0 `skip`/`fixme`/`only`/`retries`; không đổi `timeout`. |
+
+### 19.1 Negative control (nửa ĐỎ = run CI thật; nửa XANH = đo local)
+
+Đột biến "thiếu rule fixture" **không cần làm lại**: mã cũ (không fixture) trên DB không rule **đã đỏ** ở run `49009840480`.
+
+| Nửa | Bằng chứng |
+|---|---|
+| **ĐỎ** | run CI `49009840480`, head `5f54940d` (spec **không** có fixture), DB dựng bằng DbMigrator Production: `TC-FE-11` `Error: {"error":{"code":"eCommerce:Loyalty:0002",…,"data":{"date":"2026-12-13"}}}` cả 2 lần thử (`✘ 31`, `✘ 45`); job `e2e-playwright` exit 1 |
+| **XANH** | cùng spec **có** fixture, DB mới `ecommerce_e2e_n230` (CREATE DATABASE; migrate bằng `dotnet eCommerce.DbMigrator.dll` **không** đặt môi trường Development ⇒ như CI; `LoyProgramRules` = 0 dòng, 69 migration): lượt 1 `14 passed (1.5m)` exit 0; lượt 2 liên tiếp `14 passed (1.3m)` exit 0 |
+
+### 19.2 Số đo (đã chạy thật; log trong `artifacts/agents/n230-qa/`)
+
+| Ca đo | Lệnh | Kết quả |
+|---|---|---|
+| DB mới không rule, lượt 1 | `npx playwright test e2e/tests/10-diem-thuong.spec.ts --reporter=list` (`E2E_PG_DATABASE=ecommerce_e2e_n230`, Host/Redis đè qua biến môi trường) | `14 passed (1.5m)`, exit 0; log có `[E2E] chèn rule fixture 635bb0de-… (e2e_loy_rule_f719f596)` và `đã vô hiệu hoá mềm rule fixture …`; rule hiệu lực **trước = 0, sau = 0** (`spec10-dbmoi-luot1.{log,count.txt}`) |
+| DB mới không rule, lượt 2 (liên tiếp, cùng DB) | như trên | `14 passed (1.3m)`, exit 0; `[E2E] chèn rule fixture 2aa419f5-…`; rule hiệu lực **trước = 0, sau = 0**; bảng có 2 dòng `e2e_loy_rule_*` đều `IsActive=f IsDeleted=t` (lượt 2 chèn lại được vì dòng đã vô hiệu nằm ngoài `WHERE` của `EXCLUDE`) (`spec10-dbmoi-luot2.*`) |
+| DB đã seed (`ecommerce_e2e_loy`, 1 rule `Mặc định (seed theo cấu hình)`) | như trên, `Redis__Configuration=127.0.0.1:6380,defaultDatabase=5` | `14 passed (1.3m)`, exit 0; log `[E2E] đã có rule — không chèn (rule hiệu lực hôm nay: 1)`; rule seed **không đổi** (`Id 3a257ce1-…`, `IsActive=t`, `IsDeleted=f`, `LastModificationTime` NULL trước = sau; `seed-rule-truoc.txt`/`seed-rule-sau.txt`), 0 dòng `e2e_loy_rule_*` mới (`spec10-dbseed.*`) |
+| `pnpm lint` / `pnpm typecheck` / `pnpm test` (`apps/admin-web`) | — | exit 0 / exit 0 / exit 0 · vitest **272 passed**, 17 tệp (không đổi) |
+| Số ca spec 10 | `grep -cE '^\s*test\(' …spec.ts` | **14** (HEAD) = **14** (sau); `grep -c "test.skip\|test.fixme\|\.only("` = 0 |
+
+**Đỏ GIẢ môi trường đã loại (không tính bằng chứng, giữ log):** lần đầu chạy trên `ecommerce_e2e_loy` đỏ ở `TC-FE-01` (đăng nhập `?error=invalid`) — Host in `EntityNotFoundException OpenIddictApplication id 3a257dc7-…` vì **Redis dùng chung** (cổng 6380, `db 0`) còn cache ứng dụng OpenIddict của DB `ecommerce_e2e_n230` vừa chạy ngay trước đó (cùng tiền tố khoá `ecommerce:`). Không liên quan fixture (spec dừng ở bước đăng nhập, `beforeAll` đã in "đã có rule — không chèn"). Chạy lại với `defaultDatabase=5` (Redis db riêng) ⇒ xanh; log đỏ giữ ở `spec10-dbseed-lan1-do-redis-cache-chung.log`. **Bài học:** chạy E2E trên nhiều DB khác nhau trên cùng Redis dev thì phải đặt `defaultDatabase` riêng cho từng DB.
+
+**Dọn:** `DROP DATABASE ecommerce_e2e_n230` (DB do phiên này tạo; còn 0 DB `%n230%`); xoá 2 khoá cache `c:Volo.Abp.OpenIddict.Applications*` ở Redis db 0 và `flushdb` db 5 (db scratch của phiên); 0 tiến trình Host/Next còn nghe 54275/3000. DB `ecommerce_e2e_loy` giữ nguyên (không `DROP` — không phải do phiên này tạo).
+
+### 19.3 Còn nợ
+
+- **OBS-4-1 vẫn mở cho `ops`:** seed rule ở bước migrate E2E (`Loyalty__SeedRule__*` trong `tools/e2e.ps1`/`ci.yml`) — việc `qa` không được chạm (`D-505` ① (2)). Khi `ops` đóng, nhánh chèn của `damBaoRuleFixture` tự thành no-op (trả `null`).
+- Nửa XANH **trên CI** (run mới theo `D-447` ①(6)) do ORCH đo sau khi commit/push; số đo trên đây là local.
