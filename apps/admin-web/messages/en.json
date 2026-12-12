@@ -235,6 +235,101 @@
       "totalRow": "Total",
       "clearFilters": "Clear filters"
     },
+    "loyalty": {
+      "title": "Loyalty points",
+      "description": "Look up customer points, the ledger history and the points reconciliation.",
+      "loading": "Loading loyalty points…",
+      "denied": "You do not have permission to view loyalty points.",
+      "retry": "Retry",
+      "tabs": {
+        "nav": "Loyalty tabs",
+        "lookup": "Account lookup",
+        "reconciliation": "Reconciliation",
+        "adjust": "Adjustments",
+        "pending": "Pending approval"
+      },
+      "comingSoon": "This feature will arrive in a later update.",
+      "lookup": {
+        "customerLabel": "Customer ID",
+        "customerHint": "Paste the customer ID (GUID) — copy it from the Customers screen.",
+        "submit": "Look up",
+        "reset": "Clear",
+        "invalid": "Invalid customer ID — it must be a GUID.",
+        "intro": "Enter a customer ID to see their accumulated points and ledger history.",
+        "customerLink": "Open customer profile"
+      },
+      "account": {
+        "title": "Points account",
+        "balance": "Accumulated points",
+        "balanceNote": "This is the customer's accumulated points, not the amount usable at checkout.",
+        "status": "Status",
+        "statuses": {
+          "Active": "Active",
+          "Suspended": "Suspended",
+          "Closed": "Closed"
+        },
+        "expiringSoon": "{points} points expiring within {days} days",
+        "emptyTitle": "No points yet — the first order starts earning points",
+        "emptyDescription": "This customer has no points account yet. This is normal, not an error.",
+        "loadError": "Could not load the points account"
+      },
+      "ledger": {
+        "title": "Points history",
+        "caption": "Points ledger history, newest first",
+        "total": "{total} entries",
+        "empty": "No points entries yet.",
+        "error": "Could not load the points history.",
+        "columns": {
+          "time": "Time",
+          "type": "Type",
+          "delta": "Points +/−",
+          "balanceAfter": "Balance after",
+          "reference": "Reference",
+          "note": "Note"
+        },
+        "referenceOrder": "Open order {id}"
+      },
+      "entryType": {
+        "Earn": "Earned",
+        "Redeem": "Redeemed",
+        "VoidRedeem": "Redemption refunded",
+        "Reversal": "Reversed",
+        "Expire": "Expired",
+        "Adjust": "Adjustment"
+      },
+      "reconciliation": {
+        "title": "Points reconciliation",
+        "intro": "Compares points in the customer directory with the sum of point lots. Read-only — balances cannot be edited here.",
+        "filterLabel": "Customer ID (leave empty to scan all)",
+        "submit": "Reconcile",
+        "reset": "Scan all",
+        "fromDirectory": "Points per customer directory",
+        "fromLots": "Points per lots",
+        "difference": "Difference",
+        "matched": "Matched — no difference.",
+        "mismatch": "Difference found — open a support ticket so engineering can investigate.",
+        "customersChecked": "{count} customers checked",
+        "truncated": "Result truncated — only some mismatching customers are shown; filter by customer to see all.",
+        "itemsTitle": "Customers with a difference",
+        "itemsCaption": "Customers whose points differ between directory and lots",
+        "itemsEmpty": "No customer is out of balance.",
+        "customer": "Customer",
+        "viewCustomer": "View account",
+        "error": "Could not load the reconciliation result."
+      },
+      "errors": {
+        "generic": "Could not load loyalty data.",
+        "withCode": "Error code: {code}",
+        "L0001": "Not enough available points.",
+        "L0002": "No loyalty policy is configured for this time.",
+        "L0003": "Invalid points amount or above the order maximum.",
+        "L0004": "This customer has no points account yet.",
+        "L0005": "The points account is being processed by another process, please retry.",
+        "L0009": "The points account is suspended or closed.",
+        "L0016": "The adjustment request is no longer in a state that allows this action.",
+        "L0017": "A points adjustment requires a reason and a support ticket code."
+      }
+    },
     "notifications": {
       "loading": "Loading…",
       "enums": {
@@ -2204,6 +2299,7 @@
       "reportInventory": "Inventory",
       "notifTemplates": "Notification Templates",
       "notifQueue": "Send Queue",
+      "loyalty": "Loyalty points",
       "notifBatches": "Send Batches"
     },
     "note": {

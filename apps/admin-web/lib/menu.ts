@@ -80,6 +80,9 @@ export const MENU: MenuGroupDef[] = [
     items: [
       // ✅ `WP-07` — DS khách 5 tab phân khúc + chi tiết 5 tab.
       { labelKey: "customers", href: "customer/list", permission: "eCommerce.Customers", enabled: true },
+      // ✅ `LOY-001` W31-3 — Điểm thưởng: tra cứu + đối soát (đọc). Menu mở bằng quyền ĐỌC `Loyalty.View`;
+      // tab điều chỉnh/duyệt (lượt 2) kiểm `Loyalty.Adjust`/`Loyalty.Adjust.Approve` riêng trong màn.
+      { labelKey: "loyalty", href: "loyalty", permission: "eCommerce.Loyalty.View", enabled: true },
       // 🔒 Quyền **riêng** `eCommerce.Settings` (không dùng `eCommerce.Customers`): màn này đổi **phạm vi
       // dữ liệu** và **cấp quyền** — người sửa hồ sơ khách không đương nhiên được nới quyền của mình.
       { labelKey: "staff", href: "settings/staff", permission: "eCommerce.Settings", enabled: true },

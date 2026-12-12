@@ -235,6 +235,101 @@
       "totalRow": "Tổng",
       "clearFilters": "Xoá lọc"
     },
+    "loyalty": {
+      "title": "Điểm thưởng",
+      "description": "Tra cứu điểm tích luỹ, lịch sử bút toán và đối soát điểm của khách hàng.",
+      "loading": "Đang tải điểm thưởng…",
+      "denied": "Bạn không có quyền xem điểm thưởng.",
+      "retry": "Thử lại",
+      "tabs": {
+        "nav": "Các tab điểm thưởng",
+        "lookup": "Tra cứu tài khoản",
+        "reconciliation": "Đối soát",
+        "adjust": "Điều chỉnh",
+        "pending": "Chờ duyệt"
+      },
+      "comingSoon": "Chức năng này sẽ có ở bản cập nhật sau.",
+      "lookup": {
+        "customerLabel": "Mã khách hàng",
+        "customerHint": "Dán mã khách hàng (GUID) — lấy từ màn Khách hàng.",
+        "submit": "Tra cứu",
+        "reset": "Xoá",
+        "invalid": "Mã khách hàng không hợp lệ — cần đúng định dạng GUID.",
+        "intro": "Nhập mã khách hàng để xem điểm tích luỹ và lịch sử bút toán.",
+        "customerLink": "Mở hồ sơ khách"
+      },
+      "account": {
+        "title": "Tài khoản điểm",
+        "balance": "Điểm tích luỹ",
+        "balanceNote": "Là điểm tích luỹ của khách, không phải số điểm dùng được ở checkout.",
+        "status": "Trạng thái",
+        "statuses": {
+          "Active": "Đang hoạt động",
+          "Suspended": "Tạm khoá",
+          "Closed": "Đã đóng"
+        },
+        "expiringSoon": "{points} điểm sắp hết hạn trong {days} ngày",
+        "emptyTitle": "Bạn chưa có điểm — mua đơn đầu tiên để bắt đầu tích điểm",
+        "emptyDescription": "Khách hàng này chưa có tài khoản điểm. Đây là bình thường, không phải lỗi.",
+        "loadError": "Không tải được tài khoản điểm"
+      },
+      "ledger": {
+        "title": "Lịch sử điểm",
+        "caption": "Lịch sử bút toán điểm, mới nhất trước",
+        "total": "{total} bút toán",
+        "empty": "Chưa có bút toán điểm nào.",
+        "error": "Không tải được lịch sử điểm.",
+        "columns": {
+          "time": "Thời điểm",
+          "type": "Loại",
+          "delta": "Điểm +/−",
+          "balanceAfter": "Số dư sau",
+          "reference": "Tham chiếu",
+          "note": "Ghi chú"
+        },
+        "referenceOrder": "Mở đơn {id}"
+      },
+      "entryType": {
+        "Earn": "Tích điểm",
+        "Redeem": "Dùng điểm",
+        "VoidRedeem": "Hoàn điểm đã dùng",
+        "Reversal": "Thu hồi điểm",
+        "Expire": "Hết hạn",
+        "Adjust": "Điều chỉnh"
+      },
+      "reconciliation": {
+        "title": "Đối soát điểm",
+        "intro": "So điểm trong danh bạ khách với tổng các lô điểm. Màn này chỉ đọc — không sửa số dư.",
+        "filterLabel": "Mã khách hàng (bỏ trống = quét toàn bộ)",
+        "submit": "Đối soát",
+        "reset": "Quét toàn bộ",
+        "fromDirectory": "Điểm theo danh bạ khách",
+        "fromLots": "Điểm theo lô",
+        "difference": "Chênh lệch",
+        "matched": "Khớp — không có chênh lệch.",
+        "mismatch": "Có chênh lệch — cần tạo phiếu hỗ trợ để kỹ thuật điều tra.",
+        "customersChecked": "Đã kiểm {count} khách",
+        "truncated": "Kết quả bị cắt bớt — chỉ hiện một phần khách lệch; lọc theo từng khách để xem đủ.",
+        "itemsTitle": "Khách có chênh lệch",
+        "itemsCaption": "Danh sách khách có điểm lệch giữa danh bạ và lô",
+        "itemsEmpty": "Không có khách nào lệch.",
+        "customer": "Khách hàng",
+        "viewCustomer": "Xem tài khoản",
+        "error": "Không tải được kết quả đối soát."
+      },
+      "errors": {
+        "generic": "Không tải được dữ liệu điểm thưởng.",
+        "withCode": "Mã lỗi: {code}",
+        "L0001": "Số điểm khả dụng không đủ.",
+        "L0002": "Chưa cấu hình chính sách điểm có hiệu lực cho thời điểm này.",
+        "L0003": "Số điểm không hợp lệ hoặc vượt mức tối đa cho phép của đơn.",
+        "L0004": "Khách hàng chưa có tài khoản điểm.",
+        "L0005": "Tài khoản điểm đang được xử lý bởi tiến trình khác, vui lòng thử lại.",
+        "L0009": "Tài khoản điểm đang bị tạm khoá hoặc đã đóng.",
+        "L0016": "Yêu cầu điều chỉnh không còn ở trạng thái cho phép thao tác này.",
+        "L0017": "Điều chỉnh điểm bắt buộc có lý do và mã phiếu hỗ trợ."
+      }
+    },
     "notifications": {
       "loading": "Đang tải…",
       "enums": {
@@ -2204,6 +2299,7 @@
       "reportInventory": "Tồn kho",
       "notifTemplates": "Mẫu thông báo",
       "notifQueue": "Hàng đợi gửi",
+      "loyalty": "Điểm thưởng",
       "notifBatches": "Lô gửi"
     },
     "note": {
