@@ -561,3 +561,95 @@ Nhóm luật phủ NC: **idempotency/E1** (NC-66, NC-71), **trạng thái/giao d
 - **NC tầng integration chỉ làm 1 đột biến (NC-74)** cho ETO-vào-outbox; chưa NC `onUnitOfWorkComplete` ở integration (đã có ở unit NC-65) và chưa NC `loyalty_negative_balance_blocked` trên Host thật (cần DB ép lệch `Customer.Points` ≠ lô).
 - `loyalty_points_expiring_soon` + `LoyaltyPointsExpiringSoonEto` **chưa có nơi phát** (SRS §7.1 "đề xuất", chưa định job/`N`): hiện chỉ khoá "không ai phát" và hợp đồng kiểu; chờ `ba` chốt job nhắc hết hạn.
 - ETO `Reversed` do job hết hạn (`Expire`) và `Earned` cho `Adjust` có `Shortfall`: SRS §7.1 không liệt kê ⇒ không có ca (không bịa hợp đồng).
+
+## 17. W31-4 — E2E Playwright màn `/loyalty` + phủ BR phía FE + nợ hoãn (phiên N228, vai `qa`)
+
+Tệp mới: `apps/admin-web/e2e/tests/10-diem-thuong.spec.ts` (13 ca `TC-FE-01…13`, luồng ⑩) · `apps/admin-web/e2e/support/diem-thuong.ts` (seed/dọn bằng `psql`). Không sửa mã sản phẩm.
+
+### 17.1 Cách chạy được (môi trường) — đã đo
+
+Playwright **chạy được** trên máy dev (Windows, Docker `ecommerce-postgres` 5433 / `ecommerce-redis` 6380, Chromium có sẵn). Hai điều kiện thật gặp phải:
+
+1. **Cơ sở dữ liệu `ecommerce` mặc định thiếu bảng Loyalty** (68 migration, 0 bảng `Loy*`) ⇒ tạo DB riêng, **không đụng DB dev**: `CREATE DATABASE ecommerce_e2e_loy`; `dotnet src/eCommerce.DbMigrator/bin/Debug/net10.0/eCommerce.DbMigrator.dll` với `ConnectionStrings__Default="Host=localhost;Port=5433;Database=ecommerce_e2e_loy;…"`, `Redis__Configuration=127.0.0.1:6380` (exit 0). `appsettings.json` của Host trỏ cổng **5432** ⇒ chạy Host phải đè biến môi trường (Playwright `webServer` thừa kế `process.env`).
+2. **Rule điểm không tự có** khi DbMigrator chạy ở môi trường Production (fixture `Loyalty:SeedRule:*` chỉ có ở Development) ⇒ duyệt điều chỉnh trả `eCommerce:Loyalty:0002` (HTTP 500, đúng SRS §8 — fail-closed). Đã seed bằng **biến môi trường** `Loyalty__SeedRule__EarningRate=0.0001 Loyalty__SeedRule__MinRedeemAmount=10 Loyalty__SeedRule__MaxRedeemPercentOfOrder=50` khi chạy lại DbMigrator (1 dòng `LoyProgramRules`).
+3. `pnpm build` trên Windows báo `EPERM symlink` ở bước **standalone** (thiếu đặc quyền symlink) **sau khi** biên dịch + sinh `.next/BUILD_ID`; `next start` vẫn chạy bản vừa build (đã xác nhận: `loyalty-pending-denied` có trong `.next/server/app/[business]/loyalty/page.js`). Lệnh ghi nhận, không phải lỗi mã.
+
+Lệnh chạy (Git Bash, trong `apps/admin-web`):
+
+```bash
+export ConnectionStrings__Default="Host=localhost;Port=5433;Database=ecommerce_e2e_loy;User ID=ecommerce;Password=ecommerce_dev_only;" \
+       Redis__Configuration="127.0.0.1:6380" E2E_PG_DATABASE=ecommerce_e2e_loy
+npx playwright test e2e/tests/10-diem-thuong.spec.ts --reporter=list     # exit 0 · 13 passed (1.1 phút)
+```
+
+### 17.2 Ca E2E (quyền THẬT: `AbpPermissionGrants` của người dùng thử không vai trò — không stub "allow all")
+
+| Ca | Nội dung | BR | Đo |
+|---|---|---|---|
+| TC-FE-01 | admin: 4 tab đúng thứ tự (Tra cứu · Đối soát · Điều chỉnh · Chờ duyệt) và mỗi tab render nội dung, 0 `loyalty-error` | — | ✅ |
+| TC-FE-02 | `Loyalty:0004`/khách chưa có tài khoản ⇒ `loyalty-account-empty` ("không phải lỗi"), 0 `loyalty-error` | BR-019 | ✅ |
+| TC-FE-03 | GUID sai ⇒ lỗi tại chỗ trong form, không thẻ tài khoản/lỗi | — | ✅ |
+| TC-FE-04 | form trống ⇒ 4 lỗi; lý do toàn khoảng trắng + thiếu ticket ⇒ vẫn chặn; `amount = 0` ⇒ chặn; **0** `POST adjust` (đếm bằng `page.on('request')`) | BR-024 | ✅ |
+| TC-FE-05 | nhấp đúp "Gửi điều chỉnh" ⇒ **đúng 1** request (route chậm 800 ms) | BR-013 | ✅ |
+| TC-FE-06 | `POST adjust` ép 403 ⇒ `loyalty-adjust-error` "không có quyền", không hiện kết quả | BR-011 | ✅ |
+| TC-FE-07 | điều chỉnh **thật** qua BFF (ngưỡng trống ⇒ `PendingApproval`, HTTP 200) ×2; hiện ở "Chờ duyệt" kèm nút Duyệt/Từ chối; hộp thoại "Từ chối" thiếu/khoảng trắng lý do ⇒ nút xác nhận **khoá**, 0 request reject | BR-024 | ✅ |
+| TC-FE-08 | không `Loyalty.View` ⇒ `loyalty-denied`, không thanh tab | BR-011 | ✅ |
+| TC-FE-09 | chỉ View ⇒ 2 tab đọc; vào thẳng `?tab=pending`/`?tab=adjust` không có tab/nội dung đó | BR-011 | ✅ |
+| TC-FE-10 | View+Adjust ⇒ đủ 4 tab, thấy hàng chờ duyệt, **0** nút Duyệt/Từ chối | BR-011/BR-024 | ✅ |
+| TC-FE-11 | View+Adjust+Approve ⇒ có nút; **Duyệt = HTTP 200** (người duyệt ≠ người tạo) rồi **Từ chối có lý do = HTTP 200** | BR-011/BR-024 | ✅ |
+| TC-FE-12 | View+Approve (thiếu Adjust) ⇒ tab Chờ duyệt báo thiếu quyền đọc, không bảng, không tab Điều chỉnh | BR-011 | ✅ |
+| TC-FE-13 | HTTP thật: chỉ View ⇒ `POST adjust` **403**; View+Adjust ⇒ `POST approve` **403**; chưa đăng nhập ⇒ **401** | BR-011 | ✅ |
+
+Số đo cuối: `13 passed (1.1m)`, exit 0 (4 lượt sửa spec: `TICKET` là tiền tố của ticket thứ hai ⇒ 2 hàng; tab bấm trước hydrate ⇒ `moTab` thử lại cặp bấm→URL; đọc tên tab ngay sau `goto` thấy `[]` ⇒ đợi thanh tab; hộp thoại "Từ chối" khoá nút khi thiếu lý do ⇒ khẳng định `toBeDisabled` thay vì bấm). Dọn: `AbpUsers` `e2e_*` còn **0** dòng sau lượt; dữ liệu điểm (`CusCustomers e2e_loy_*`, `LoyLedgerEntries`…) **ở lại** vì sổ cái append-only (trigger PG chặn DELETE — phát hiện khi dọn lần đầu; không phải lỗi sản phẩm).
+
+Quan sát (không đổi mã): **tự duyệt yêu cầu của chính mình** (admin tạo rồi duyệt) **không** bị chặn khi Setting "người duyệt ≠ người tạo" chưa bật (đúng SRS: `0016` chỉ khi Setting bật) ⇒ ca "duyệt chính mình = 403" **không** viết (sẽ sai hợp đồng); ca duyệt dùng người dùng thử khác.
+
+### 17.3 BR → test phía FE (mọi BR còn lại của SRS vẫn phủ ở §1, §6–§16 — đây là bảng bổ sung tầng FE/E2E)
+
+| BR | Có bề mặt FE? | Vitest (`apps/admin-web/lib/loyalty.test.ts`, 56 ca) | Playwright (`10-diem-thuong.spec.ts`) |
+|---|---|---|---|
+| BR-005 (không số dư âm; `0001`/`Customers:0018`) | Có — chỉ hiển thị thông điệp | `mã lỗi → khoá i18n; Customers:0018 coi như Loyalty:0001 (D-501)`, `lỗi 0017/0009/0005/403 ⇒ khoá thông điệp` | TC-FE-06 (403) |
+| BR-011 (quyền/`[Authorize]`, máy trạng thái) | Có — ma trận quyền tab | `quyền → tab`, `(iii) ma trận quyền tab Chờ duyệt (D-502 Q4)` (6 ca), `duyệt/từ chối … lỗi 0016/403 trả mã` | TC-FE-06, 08, 09, 10, 11, 12, 13 |
+| BR-013 (idempotency/chống trùng) | Có — chống bấm lặp; **không** gửi `Idempotency-Key` cho `adjust` (schema không khai; chống trùng ở server theo `ticketId`) | `bấm đúp ⇒ 1 POST (single-flight)` | TC-FE-05 |
+| BR-019 (không lộ PII/nội bộ) | Có — thẻ/bảng không hiện `RuleId`/công nợ/"khả dụng" | `thẻ tài khoản: … KHÔNG 'khả dụng', KHÔNG công nợ`, `bảng lịch sử: … không hiện RuleId` | TC-FE-02 |
+| BR-024 (điều chỉnh có lý do + ticket; vượt ngưỡng chờ duyệt; duyệt/từ chối) | Có — form, tab Chờ duyệt | `kiểm client: trim, amount ≠ 0, GUID, reason/ticketId bắt buộc`, `thiếu reason hoặc ticketId ⇒ 0 POST adjust`, `(iv) duyệt / từ chối` (3 ca), `bảng chờ duyệt: coTheDuyet=false ⇒ không có cột/nút thao tác` | TC-FE-04, 07, 10, 11 |
+| BR-001…004, 006…010, 012, 014…018, 020…023 | **Không** (tính/ghi điểm, sổ cái, job, ETO — chỉ phía BE) | — | — (phủ ở §1, §6–§16, test BE) |
+
+Vitest: `pnpm test` = **271 ca**, 17 tệp, exit 0 (không đổi: lượt này không thêm ca Vitest — phủ FE đã đủ ở W31-3, E2E bổ sung tầng trình duyệt).
+
+### 17.4 Negative control cho spec E2E `10-diem-thuong.spec.ts` (`negative-control.ps1`, tệp ĐÃ commit; mỗi ca chạy lại TOÀN BỘ 13 ca; log đỏ đã mở)
+
+Máy chủ FE cho NC là `pnpm dev` (cổng 3000, **không** phải `next start`) để đột biến mã FE có hiệu lực mà không phải build lại 3 phút/lượt; Host + DB như §17.1. Lệnh: `pwsh -NoProfile -File tools/agents/negative-control.ps1 -File <tệp> -Find … -Replace … -TestCommand 'Set-Location apps/admin-web; npx playwright test e2e/tests/10-diem-thuong.spec.ts --reporter=list' -Testplan docs/tests/LOY-001-testplan.md -Id NC-n` (biến môi trường DB/Redis `export` trước, con thừa kế). Script tự ghi dòng vào bảng đầu tệp; đã chuyển về đây.
+
+| Ngay | Ma | Tep:dong | Dot bien | Bang chung |
+|---|---|---|---|---|
+| 2026-12-12 | NC-75 | `apps/admin-web/lib/loyalty.ts:262` | `if (adjust && approve) return "xemVaDuyet";` -> `if (adjust) return "xemVaDuyet";` (người chỉ có Adjust được nút Duyệt) | đỏ exit 1: `TC-FE-10` (`toHaveCount` của nút Duyệt/Từ chối), 9 ca xanh, 3 không chạy; **0** timeout -> khôi phục exit 0 (13 passed); sha 4e678504cb6c trước = sau |
+| 2026-12-12 | NC-76 | `apps/admin-web/components/loyalty/LoyaltyAdjustForm.tsx:86` | `await gui({…});` -> gọi hai lần liên tiếp (một lần bấm gửi 2 request) | đỏ exit 1: `TC-FE-05` `Expected: 1  Received: 2`, 4 ca xanh, 8 không chạy; **0** timeout -> khôi phục exit 0; sha 666721265fd4 trước = sau |
+| 2026-12-12 | NC-77 | `apps/admin-web/lib/loyalty.ts:62` | `{ key: "pending", permissions: [QUYEN.adjust, QUYEN.approve] }` -> `[QUYEN.view]` (người chỉ View thấy tab Chờ duyệt) | đỏ exit 1: `TC-FE-09` (`Received + "Chờ duyệt"` trong danh sách tab), 8 ca xanh, 4 không chạy; **0** timeout -> khôi phục exit 0; sha 4e678504cb6c trước = sau |
+
+Nhóm luật phủ: **quyền** (NC-75, NC-77), **idempotency/chống trùng** (NC-76). Sau cả ba: `git status` `apps/admin-web/lib` + `components` không đổi; `git diff` mã sản phẩm rỗng.
+
+**Hai lần chạy đỏ GIẢ bị loại (không tính bằng chứng):** (a) lần 1 của NC-75 đỏ vì `TC-FE-01` hết 60 s lúc `pnpm dev` biên dịch lạnh (`Test timeout … allInnerTexts`) — không phải đột biến; làm nóng máy chủ (1 lượt xanh 13/13, 2,8 phút) rồi chạy lại ⇒ đỏ đúng chỗ `TC-FE-10`. (b) **Thử đột biến `chongBamLap` (`if (dangChay) return undefined;` -> `if (false) …`, `lib/loyalty.ts:326`) KHÔNG làm đỏ** (script exit 2, "test vô giá trị", đã khôi phục sha 4e678504cb6c): `TC-FE-05` vẫn xanh vì **tầng thứ hai** — nút `disabled`/`loading` khi đang gửi — đã chặn cú nhấp thứ hai. Hai lớp chống bấm lặp (single-flight + nút khoá) là **dự phòng chồng nhau**; lớp single-flight được khoá riêng bởi Vitest `bấm đúp ⇒ 1 POST (single-flight)`, lớp E2E đo **kết quả cuối** (đúng 1 request) ⇒ NC-76 dùng đột biến "gửi hai lần" để chứng minh spec ĐẾM được request thừa.
+
+### 17.5 Nợ hoãn W31-4 — `TC-16` / `TC-20` (2 process + Redis chung)
+
+**Chưa làm — hoãn sang W31-5/ops, có lý do:** cần dựng **hai tiến trình Host độc lập** + Redis thật và đo khoá phân tán `lock_skipped`/số dư không âm trên 100 request song song; hạ tầng tiến trình có sẵn ở `test/eCommerce.IntegrationTests/Wp53MoiTruongTienTrinh.cs` chưa được khảo sát/nối vào `PostgreSqlLoyaltyWorkersTests` trong hạn mức lượt tool của phiên (phần lớn dành cho dựng môi trường chạy Playwright: DB riêng + migrate + seed rule + máy chủ FE cho NC). **Không** thay bằng khoá in-process (cấm theo luật Q4). Phần đã có: `TC-16` ở tầng unit/đơn instance (`D501_*`, `BR005_*`) và `PostgreSqlLoyaltyWorkersTests` 5/5 (§15.4) — **không** chứng minh 2 instance.
+
+### 17.6 Quan sát / DEFECT (không sửa mã sản phẩm)
+
+- **Không có DEFECT mới.** Mọi ca xanh ngay trên mã hiện tại sau khi môi trường đúng.
+- **OBS-4-1** (môi trường): DB dev mặc định `ecommerce` (container `ecommerce-postgres`) **thiếu migration Loyalty** (68 migration, 0 bảng `Loy*`) và DbMigrator ở Production **không** seed rule điểm ⇒ chạy E2E trên DB dev mặc định sẽ đỏ vì lý do môi trường. Đề xuất `ops`: thêm bước "migrate + `Loyalty__SeedRule__*`" vào `tools/e2e.ps1`/`global-setup.ts` hoặc ghi vào README E2E (đó là `.claude`-ngoài nhưng ngoài vùng QA nên không sửa).
+- **OBS-4-2** (`pnpm build` Windows): `EPERM symlink` ở bước standalone sau khi biên dịch xong — cần Developer Mode/quyền symlink; ảnh hưởng `kiem-tat-ca.ps1` trên máy này, không phải mã.
+- **OBS-4-3**: E2E không thể quan sát lời gọi RSC (`GET adjustments` của người chỉ-Approve) ⇒ "0 lời gọi GET" chỉ khoá được ở Vitest (`trangThaiTabChoDuyet`); E2E khoá **kết quả hiển thị** (thông báo thiếu quyền, không bảng).
+- **OBS-4-4**: sổ cái `LoyLedgerEntries` append-only bằng **trigger PG** ngăn cả dọn dữ liệu E2E bằng SQL (đúng thiết kế) ⇒ dữ liệu điểm của E2E tích luỹ trên DB E2E; dùng DB riêng dùng-một-lần, không dùng DB dev có dữ liệu thật.
+- Dọn dẹp sau cùng: dừng `pnpm dev`; DB `ecommerce_e2e_loy` giữ nguyên (xoá bằng `DROP DATABASE` khi không cần).
+
+### 17.7 Số đo W31-4
+
+```bash
+npx playwright test e2e/tests/10-diem-thuong.spec.ts                    # exit 0 · 13 passed (2,8 phút dev-server / 1,1 phút next start)
+pnpm lint        # exit 0 · 0 error (warning cũ ở 08-xuat-csv.spec.ts; 0 warning của tệp mới sau sửa escape)
+pnpm typecheck   # exit 0
+pnpm test        # exit 0 · 271 passed (17 tệp) — không đổi
+pwsh -File tools/agents/check-agent-artifact.ps1 -Kind testplan -Path docs/tests/LOY-001-testplan.md -Srs docs/features/loyalty/loy-001-diem-thuong.md   # exit 0 · BR trong SRS=24, chưa có trong testplan=0
+```
