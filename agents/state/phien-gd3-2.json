@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-424, D-485",
   "ghiChu": "Chuỗi gd3-2 (D-424): WP-53 → WP-19 → WP-31 → WP-20 → WP-21; mỗi WP một nhánh cắt từ đỉnh tich-hop/gd3-2; dong-wp FF vào tich-hop/gd3-2; đỏ cứng + SHP-004 sang gd3-3.",
-  "capNhat": "2026-12-12T22:41:01+07:00",
+  "capNhat": "2026-12-13T01:12:05+07:00",
   "rows": [
     {
       "id": "W53-0",
@@ -467,18 +467,18 @@
       "dependsOn": [
         "W31-3"
       ],
-      "status": "dang-lam",
+      "status": "xong",
       "phien": [
         "N228",
         "N229"
       ],
       "nhanh": "feat/gd3-wp31-diem-thuong",
       "buoc": "F4–F5",
-      "evidence": null,
-      "ghiChu": "F4 QA xong (G4 xanh, ebc2f299); F5 REV CHANGES P1=0 P2=3 -> vong sua theo D-503 (ba, be+migration+pg_dump, fe, qa) roi rev vong 2",
-      "handover": "docs/nhanh/handover-n228.md",
+      "evidence": "N229: rev vong 2 PASS P1=0 P2=0 (check-agent-artifact review exit 0); G4 testplan exit 0 24/24 BR; build 0 error/8 warning; unit 3557; integration 486; vitest 272; e2e 14; NC-78..82 do->xanh; DOCREV vong 10 DOC-OK; D-504; commits d452a05d 2aac521c 85f702c0 32828da9",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n229.md",
       "batDau": "2026-12-12T22:41:01+07:00",
-      "xongLuc": null
+      "xongLuc": "2026-12-13T01:12:05+07:00"
     },
     {
       "id": "W31-5",
