@@ -321,3 +321,70 @@ U = `dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~<lớp>"`.
 - **Ma trận `401/403` cho route ABP tự sinh `/api/app/loyalty/**`**: Host đăng ký conventional controller cho mọi assembly `eCommerce*.Application` nên route tồn tại; ma trận chỉ dựng cho 5 route v1. Đề xuất lượt ③ (`tools/route-check.ps1`).
 - Chạy cả bộ integration (baseline 411): chưa (theo chỉ đạo vòng 2).
 - Ghi chú quan sát: `Customers:0003` (khách trùng SĐT) trả `403` ở `POST /api/v1/customers` (map HTTP của Customers, ngoài phạm vi Loyalty); đối soát quét tenant chỉ quét khách có `LoyAccounts` (khách có `Points > 0` nhưng chưa có account không vào danh sách); mỗi khách một lần gọi directory (N+1 tới 500).
+
+## 14. Lát 2c lượt ② — 5 method GHI (`redeem`/`void`/`adjust`/`approve`/`reject`) + 3 route v1 (phiên N225, vai `qa`)
+
+Tệp unit mới: `test/eCommerce.Tests/Loyalty/LoyaltyAppServiceGhiTests.cs` (`G`, 68 ca; dựng `LoyaltyRedemptionWriter`/`LoyaltyAdjustmentWriter` bằng `new`, sổ khách THẬT, `GuardGia` mô phỏng 4 kết cục của `IIdempotencyGuard`).
+Tệp unit đổi (vá vì đổi code, KHÔNG nới): `LoyaltyAppServiceKienTrucTests.cs` (`DichVuGhiLai` thêm 5 method; ma trận quyền 5 → 10 method; controller 5 → 8 route + ca `BR024_Controller_3_route_ghi_*`), `LoyaltyEarnGatewayKienTrucTests.cs` (ngoại lệ `D-490` (2): csproj có `eCommerce.Messaging.Domain`; metadata vẫn cấm mọi `eCommerce.Messaging.*` khác **và** quét mọi kiểu của `Messaging.Domain` mà `Loyalty.Application` dùng phải ở namespace `eCommerce.Messaging.Idempotency`).
+Tệp integration mới: `PostgreSqlLoyaltyGhiTests.cs` (`IG`, 9 ca, in-proc PG+Redis thật), `PostgreSqlLoyaltyHttpGhiTests.cs` (`IHG`, 7 ca, Host thật); đổi `PostgreSqlLoyaltyHttpTests.cs` (swagger đúng **8** route v1, không redeem/void).
+
+### 14.1 BR / TC / D → test
+
+| Mã | Test | Tầng |
+|---|---|---|
+| BR-013 / TC-24 (thiếu `Idempotency-Key` ⇒ `0006`) | `G` · `BR013_TC24_Redeem_thieu_Idempotency_Key_*`, `BR013_Redeem_header_trang_*`; `IHG` · `BR012_BR013_TC24_redeem_HTTP_*` (route ABP, header qua `HttpLoyaltyIdempotencyKeyAccessor` thật ⇒ 400/`0006`); `IG` · `BR012_BR013_redeem_that_*` | Unit + Integration |
+| BR-012 (idempotency) | `G` · `BR012_Redeem_cung_khoa_*` (phát lại ⇒ cùng Id, 1 `Redeem`; khác payload ⇒ `Messaging:0001`; khoá khác ⇒ độc lập), `BR012_Adjust_idempotent_*`, `BR016_BR012_Redeem_phat_lai_sau_khi_da_Void_*`; `IG` · `BR012_*` (guard thật trên PG), `IHG` (409/`Messaging:0001`) | Unit + Integration |
+| BR-005/006 · TC-04/05/06/07 (khả dụng, FIFO, hết hạn, không âm) | `G` · `BR005_BR006_TC04_*`, `BR006_TC04_Redeem_FIFO_*`, `BR006_TC05_*` (30 hết hạn + 20 còn hạn, yêu cầu 40 ⇒ `0001`), `D500_ii_BR005_TC06_*` (biên đúng bằng khả dụng; lượt sau ⇒ `0001`, không âm) | Unit |
+| **`D-500` (ii)** (`amount = 0m/-1m` ⇒ `0003`; khả dụng + 0,01 ⇒ `0001`) | `G` · `D500_ii_Redeem_amount_0_va_am_*`, `D500_ii_BR005_TC06_*`, `BR001_Redeem_amount_qua_2_chu_so_thap_phan_*`; `IG` · `D500_ii_redeem_that_*`; `IHG` · `D500_ii_redeem_HTTP_*` (400/`0003`) | Unit + Integration |
+| BR-015 (không rule ⇒ `0002`) · BR-011 (`0009`) · T2 (Money) · BR-003 (`0004`/`0008`) | `G` · `BR015_Redeem_*`, `BR011_Redeem_*`, `T2_Redeem_*`, `TC_Redeem_khach_*` (0 tạo account), `BR003_Redeem_orderId_*` | Unit |
+| BR-016 · TC-26 (void hoàn đúng lô, giữ hạn, 0 DELETE) · TC-09 (`0010`) | `G` · `BR016_TC26_Void_*`, `BR011_TC09_Void_lan_2_*`, `BR003_Void_thieu_ly_do_*`; `IG` · `BR016_TC26_void_that_*`; `IHG` (void 200 rồi 409/`0010`, balance 60 → 100) | Unit + Integration |
+| BR-024 · TC-38/39/40 (adjust: ngưỡng, duyệt, `0017`) | `G` · `BR024_Adjust_thieu_reason_*` (6 tổ hợp ⇒ `0017`, 0 guard), `BR024_TC40_*` (ngưỡng trống ⇒ luôn `PendingApproval`), `BR024_TC38_*` (biên bằng, |amount|, ngưỡng 0), `BR024_Adjust_Setting_nguong_sai_*`, `BR024_Adjust_tu_duyet_*`; `IG` · `BR024_TC39_*`; `IHG` · `BR024_adjust_HTTP_*` (400/`0017`, 400/`0003`, 404/`0004`) | Unit + Integration |
+| TC-39 · BR-024 (approve/reject, `0016`) | `G` · `BR024_TC39_Approve_*` (đúng 1 `Adjust`, duyệt lại `0016`), `BR024_Reject_*`, `BR024_Reject_khi_da_Applied_*`, `BR024_Approve_khong_ton_tai_*` (`0008`); `IG` · `BR024_reject_that_*` | Unit + Integration |
+| `D-114` P1 (`RequireDifferentUser`) | `G` · `D114_P1_RequireDifferentUser_BAT_*` (approve và reject ⇒ `0016`, yêu cầu vẫn Pending), `…_TAT_mac_dinh_*` | Unit |
+| **`D-494`** (adjust âm: clamp, `DiemDaDao = 0`) | `G` · `D494_TC39c_*` (Points 0 ⇒ `Applied`, 0 bút toán, 0 lô đổi, Warning `[LOY-ADJUST-KEP0]`), `D494_BR017_*` (Points 10, −30 ⇒ `AmountDelta = −10`, Σ lô giảm 10), `BR010_Adjust_am_du_diem_*`, `D494_Adjust_am_tu_duyet_*`; `IG` · `D494_BR017_adjust_am_that_*` | Unit + Integration |
+| `D-499` khoá `Redeem` trước khi đọc khách (DEFECT-1) | `G` · `BR014_DEFECT1_{Redeem,Void,Approve,Adjust_tu_duyet}_*` (nhật ký thứ tự khoá ↔ `khach`), `BR024_Adjust_PendingApproval_KHONG_xin_khoa_*` | Unit |
+| TC-20 / TC-25 (song song cùng khách) | `IG` · `TC25_redeem_that_2_request_song_song_KHAC_khoa_*` (đúng 1 thắng, bên kia `0001`/`0005`, Points 40 = Σ lô, không âm), `TC20_redeem_that_2_request_song_song_CUNG_khoa_*` (1 `Redeem`, 1 lần trừ) | Integration (PG + Redis thật; một process, hai UoW) |
+| Quyền từng method (SRS §9) | `K` · `TC17_Moi_method_cong_khai_*` (10 method: `Redeem`/`Void` ⇒ `Loyalty.Redeem`; `Adjust` ⇒ `Adjust`; `Approve`/`Reject` ⇒ `Adjust.Approve`), `TC17_GetAdjustmentsAsync_la_Adjust_*` (phân hoạch quyền ⇒ method), `TC17_TC18_Controller_*_8_route_*` | Unit (reflection) |
+| Ma trận 401/403/200 — 3 route ghi v1 + `redeem` ABP | `IHG` · `TC_ma_tran_POST_adjust_*` (`401/403/403/403/200/200`), `TC_ma_tran_POST_approve_reject_*` (`401/403/403/403/200`; **chỉ `Adjust` KHÔNG đủ ⇒ 403**; admin sau đó 409/`0016`), `Arch34_redeem_va_void_KHONG_co_o_v1`; `IH` · `Arch34_swagger_that_co_DUNG_8_route_*` | Integration (Host thật) |
+| `D-490` (2) ranh giới Messaging | `K` · `Arch2_Loyalty_0_using_eCommerce_Messaging_*` (chỉ `.Idempotency` ở `Loyalty.Application`), `LoyaltyEarnGatewayKienTrucTests.BR018_Loyalty_Application_chi_phu_thuoc_*` | Unit |
+
+### 14.2 Số đo
+
+```powershell
+dotnet build eCommerce.slnx --no-incremental                                  # 0 error · 8 warning CS8604 CŨ (0 warning mới)
+dotnet test test/eCommerce.Tests                                              # exit 0 · 3448 ca (baseline lượt ① 3379; G = 68 ca sau hồi quy DEFECT-2c-4)
+dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~Loyalty"   # exit 0 · 114/114 (đã gồm 16 ca mới của lượt ② + toàn bộ ca Loyalty trước)
+```
+
+### 14.3 Negative control lát 2c lượt ② (thủ công vì tệp chưa commit; `python` áp đột biến; SHA256 trước = sau; log đỏ đã mở, `error CS` = 0 ở cả 12)
+
+| Ngay | Ma | Tep | Dot bien | Lenh test | Bang chung |
+|---|---|---|---|---|---|
+| 2026-12-12 | NC-38 | modules/Loyalty/eCommerce.Loyalty.Application/LoyaltyRedemptionWriter.cs | bo kiem `amount <= 0m` (D-500 ii) | U lop `LoyaltyAppServiceGhiTests` | exit 1 (do `D500_ii_Redeem_amount_0_va_am_*`) -> khoi phuc -> exit 0 (58 ca); sha 743FF981356E giong |
+| 2026-12-12 | NC-39 | LoyaltyRedemptionWriter.cs | bo idempotency: khoa guard them `Guid.NewGuid()` moi lan | U cung lop | exit 1 (do 4 ca: `BR012_Redeem_cung_khoa_cung_payload_PHAT_LAI`, `BR005_BR006_TC04_*`…) -> exit 0 |
+| 2026-12-12 | NC-40 | LoyaltyRedemptionWriter.cs | void bo kiem Voided: `if (Status != Voided) MarkVoided(...)` | U cung lop | exit 1 (do `BR011_TC09_Void_lan_2_NEM_0010`) -> exit 0 |
+| 2026-12-12 | NC-41 | modules/Loyalty/eCommerce.Loyalty.Application/LoyaltyAdjustmentWriter.cs | adjust am bo clamp: `-ketQua.DiemDaDao` -> `-canTru` | U cung lop | exit 1 (do `D494_BR017_*`, `D494_Adjust_am_tu_duyet_*`) -> exit 0; sha 36EDCDC5E034 giong |
+| 2026-12-12 | NC-42 | LoyaltyAdjustmentWriter.cs | bo nhanh `DiemDaDao <= 0` (D-494) | U cung lop | exit 1 (do `D494_TC39c_*`) -> exit 0 |
+| 2026-12-12 | NC-43 | LoyaltyAdjustmentWriter.cs | approve bo kiem trang thai (chi goi `Approve` khi Pending) | U cung lop | exit 1 (do `BR024_TC39_Approve_*`, `BR024_Reject_*`) -> exit 0 |
+| 2026-12-12 | NC-44 | LoyaltyAdjustmentWriter.cs | `Math.Abs(amount) <= n` -> `< n` (khoa Redeem khi tu duyet dung bang nguong) | U cung lop | **lan dau mutation `input.Amount <= n` XANH** (domain `Create` quyet dinh trang thai, writer chi quyet dinh khoa) => da them 2 ca `BR014_DEFECT1_Adjust_tu_duyet_*` + `BR024_Adjust_PendingApproval_KHONG_xin_khoa_*` (Q5) -> exit 1 (do 2 ca) -> exit 0 (62 ca) |
+| 2026-12-12 | NC-45 | LoyaltyRedemptionWriter.cs | bo khoa Redeem o duong redeem (regex truoc buoc 1) | U cung lop | exit 1 (do `BR014_DEFECT1_Redeem_xin_khoa_Redeem_TRUOC…`) -> exit 0; sha 743FF981356E giong |
+| 2026-12-12 | NC-46 | LoyaltyWriteSupport.cs | them `using eCommerce.Messaging;` (ngoai namespace Idempotency, D-490) | U `LoyaltyAppServiceKienTrucTests` | exit 1 (do `Arch2_Loyalty_0_using_eCommerce_Messaging_*`) -> exit 0 (31 ca); sha 1C323371CEF0 giong |
+| 2026-12-12 | NC-47 | src/eCommerce.HttpApi/Controllers/LoyaltyController.cs | approve: `Adjust.Approve` -> `Adjust` | U `LoyaltyAppServiceKienTrucTests` | exit 1 (do `TC17_TC18_Controller_*_8_route_*`) -> exit 0; sha BBA421D269D1 giong |
+| 2026-12-12 | NC-48 | LoyaltyAdjustmentWriter.cs | approve bo `RequireDifferentUser` (`canNguoiKhac` -> `false`) | U `LoyaltyAppServiceGhiTests` | exit 1 (do `D114_P1_RequireDifferentUser_BAT_*`) -> exit 0 |
+| 2026-12-12 | NC-49 | modules/Loyalty/eCommerce.Loyalty.Application/LoyaltyAdjustmentWriter.cs | doc nguong ve lai `NumberStyles.Number` (hoi quy DEFECT-2c-4) | U lop `LoyaltyAppServiceGhiTests` | exit 1 (do 3 ca `DEFECT_2c_4_BR024_Adjust_nguong_co_dau_phay_*` voi "0,5", "1,5", "1,000"; `error CS` = 0) -> khoi phuc -> exit 0 (68 ca); sha 028710C2753F truoc = sau |
+
+### 14.4 DEFECT / quan sát
+
+- **DEFECT-2c-4 (P2) — ĐÃ SỬA bởi `be`, có hồi quy**: `DocNguongAsync` dùng `NumberStyles.Number` nên `"0,5"` thành 5 (ngưỡng tự duyệt rộng gấp 10 lần, im lặng). Nay `AllowLeadingSign | AllowDecimalPoint` + `InvariantCulture`; chuỗi không parse được hoặc âm ⇒ coi như trống ⇒ `PendingApproval` + Warning `[LOY-NGUONG]`. Hồi quy (`G`): `DEFECT_2c_4_BR024_Adjust_nguong_co_dau_phay_am_hoac_chu_*` (`"0,5"`, `"1,5"`, `"1,000"`, `"-1"`, `"abc"` ⇒ `AdjustAsync(3)` = `PendingApproval`, 0 bút toán, có Warning), `DEFECT_2c_4_BR024_Adjust_nguong_1_cham_5_*` (`"1.5"` ⇒ 3 chờ duyệt, 1,5 tự duyệt, không Warning). Đột biến NC-49 (§14.3) chứng minh đỏ khi quay về `NumberStyles.Number`.
+- Quan sát (P3, **đã đóng**: `be` xác nhận `ConcurrencyStamp` qua `ConfigureByConvention` + `ViPhamRangBuocDb.LaXungDotDuLieu` ⇒ `0005`; không đổi code, chưa dựng ca đua) `RejectAsync` không mở UoW/khoá riêng (chỉ `FindAsync` + `UpdateAsync` trong UoW của app service) — hai `reject` đồng thời cùng yêu cầu có thể cùng đọc `Pending`; DB không có token đồng thời đo được ở đây (cần xác nhận `RowVersion`/`xmin` của `LoyAdjustmentRequests` cho `Reject`). Chưa dựng ca đua vì phải kiểm sản phẩm.
+- Quan sát: `DEFECT-2c-3` (DbMigrator không nạp `appsettings.Development.json`) — bộ `PostgreSqlLoyaltySeedTests` nay xanh (be đã sửa sau vòng 2).
+
+### 14.5 Chưa phủ / hoãn có lý do
+
+- Negative control cho tầng integration (TC-20/TC-25 bỏ khoá Redeem trên PG+Redis thật): chưa chạy — hết lượt; đã có đột biến NC-45 ở tầng unit (thứ tự khoá). Đề xuất lượt ③/`rev`: đột biến bỏ khoá Redeem rồi chạy `PostgreSqlLoyaltyGhiTests.TC25*`.
+- TC-25/TC-20 **2 process thật** (Redis chung): chỉ có 1 process, 2 UoW (đủ chứng minh khoá giữ tới commit); ca 2 instance thuộc W31-4.
+- `TC-16` (100 request song song) và `TC-50`: để W31-4 theo chỉ đạo.
+- `TC-28` (mọi method ghi trong UoW): kiểm bằng `[UnitOfWork]` trên `RedeemAsync`/`AdjustAsync` (`isTransactional: false`, writer tự mở UoW `requiresNew`) — chưa có ca reflection riêng; bù bằng ca thứ tự khoá (khoá chỉ nhả khi hết UoW) ở `IG`.
+- `TC-34…37` (job mồ côi) là lượt ③ (worker).
+- Ma trận `401/403` cho **mọi** route ABP tự sinh `/api/app/loyalty/**` (chỉ kiểm `redeem` và `void` ở `IHG`): đề xuất lượt ③ (`tools/route-check.ps1`).
+- Sai tenant ⇒ `0004`: vẫn hoãn (đa-tenant chưa đo).

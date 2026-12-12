@@ -33,7 +33,13 @@ public class LoyaltyAppServiceKienTrucTests
         ["GetLedgerAsync"] = eCommerceConsts.Permissions.Loyalty.View,
         ["PreviewAsync"] = eCommerceConsts.Permissions.Loyalty.View,
         ["GetReconciliationAsync"] = eCommerceConsts.Permissions.Loyalty.View,
-        ["GetAdjustmentsAsync"] = eCommerceConsts.Permissions.Loyalty.Adjust
+        ["GetAdjustmentsAsync"] = eCommerceConsts.Permissions.Loyalty.Adjust,
+        // Lượt ② (GHI) — SRS §9: redeem/void = Redeem (hệ thống); adjust = Adjust; approve/reject = Adjust.Approve.
+        ["RedeemAsync"] = eCommerceConsts.Permissions.Loyalty.Redeem,
+        ["VoidAsync"] = eCommerceConsts.Permissions.Loyalty.Redeem,
+        ["AdjustAsync"] = eCommerceConsts.Permissions.Loyalty.Adjust,
+        ["ApproveAdjustmentAsync"] = eCommerceConsts.Permissions.Loyalty.AdjustApprove,
+        ["RejectAdjustmentAsync"] = eCommerceConsts.Permissions.Loyalty.AdjustApprove
     };
 
     private static string GocRepo()
@@ -131,7 +137,7 @@ public class LoyaltyAppServiceKienTrucTests
         }
 
         // Cả 5 method đọc đều tồn tại — không được âm thầm mất method.
-        Assert.Equal(QuyenMethod.Keys.Order(), methods.Select(m => m.Name).Intersect(QuyenMethod.Keys).Order());
+        Assert.Equal(QuyenMethod.Keys.Order(), methods.Select(m => m.Name).Intersect(QuyenMethod.Keys).Order()); // đủ 5 đọc + 5 ghi
     }
 
     [Fact]
@@ -141,8 +147,11 @@ public class LoyaltyAppServiceKienTrucTests
 
         Assert.Equal(eCommerceConsts.Permissions.Loyalty.Adjust, methods["GetAdjustmentsAsync"]);
         Assert.Equal(4, methods.Count(kv => kv.Value == eCommerceConsts.Permissions.Loyalty.View && QuyenMethod.ContainsKey(kv.Key)));
-        // `Expire` chỉ cho client_credentials của job (không qua app service HTTP); `Redeem` chỉ cho lượt ② (RedeemAsync/VoidAsync).
+        // `Expire` chỉ cho client_credentials của job (không qua app service HTTP); `Redeem` CHỈ cho RedeemAsync/VoidAsync (hệ thống, SRS §9).
         Assert.DoesNotContain(methods, kv => kv.Value == eCommerceConsts.Permissions.Loyalty.Expire);
+        Assert.Equal(["RedeemAsync", "VoidAsync"], methods.Where(kv => kv.Value == eCommerceConsts.Permissions.Loyalty.Redeem).Select(kv => kv.Key).Order());
+        Assert.Equal(["ApproveAdjustmentAsync", "RejectAdjustmentAsync"], methods.Where(kv => kv.Value == eCommerceConsts.Permissions.Loyalty.AdjustApprove).Select(kv => kv.Key).Order());
+        Assert.Equal(["AdjustAsync", "GetAdjustmentsAsync"], methods.Where(kv => kv.Value == eCommerceConsts.Permissions.Loyalty.Adjust).Select(kv => kv.Key).Order());
     }
 
     [Fact]
@@ -236,7 +245,11 @@ public class LoyaltyAppServiceKienTrucTests
         ("GetLedgerAsync", "GET", "ledger", eCommerceConsts.Permissions.Loyalty.View),
         ("PreviewAsync", "POST", "preview", eCommerceConsts.Permissions.Loyalty.View),
         ("GetAdjustmentsAsync", "GET", "adjustments", eCommerceConsts.Permissions.Loyalty.Adjust),
-        ("GetReconciliationAsync", "GET", "reconciliation", eCommerceConsts.Permissions.Loyalty.View)
+        ("GetReconciliationAsync", "GET", "reconciliation", eCommerceConsts.Permissions.Loyalty.View),
+        // Lượt ②: 3 route GHI (redeem/void KHÔNG ở v1 — bên gọi là hệ thống, arch §3.4).
+        ("AdjustAsync", "POST", "adjust", eCommerceConsts.Permissions.Loyalty.Adjust),
+        ("ApproveAdjustmentAsync", "POST", "adjustments/{id:guid}/approve", eCommerceConsts.Permissions.Loyalty.AdjustApprove),
+        ("RejectAdjustmentAsync", "POST", "adjustments/{id:guid}/reject", eCommerceConsts.Permissions.Loyalty.AdjustApprove)
     ];
 
     [Fact]
@@ -251,11 +264,13 @@ public class LoyaltyAppServiceKienTrucTests
     }
 
     [Fact]
-    public void TC17_TC18_Controller_Loyalty_dung_5_route_doc_moi_action_co_Authorize_permission_trung_voi_method_app_service_cung_ten()
+    public void TC17_TC18_Controller_Loyalty_dung_8_route_5_doc_3_ghi_moi_action_co_Authorize_permission_trung_voi_method_app_service_cung_ten()
     {
         var hanh = MethodCongKhai(typeof(LoyaltyController));
 
-        Assert.Equal(TuyenV1.Select(t => t.Method).Order(), hanh.Select(m => m.Name).Order()); // đúng 5; không redeem/void/adjust ở v1 lượt ①
+        Assert.Equal(8, hanh.Length);
+        Assert.DoesNotContain(hanh, m => m.Name.Contains("Redeem", StringComparison.Ordinal) && m.Name != "RedeemAsync" || m.Name is "RedeemAsync" or "VoidAsync");
+        Assert.Equal(TuyenV1.Select(t => t.Method).Order(), hanh.Select(m => m.Name).Order()); // đúng 8; KHÔNG có redeem/void ở v1
 
         foreach (var (method, verb, route, quyen) in TuyenV1)
         {
@@ -330,6 +345,50 @@ public class LoyaltyAppServiceKienTrucTests
         }
 
         public Task<LoyaltyReconciliationDto> GetReconciliationAsync(Guid? customerId) => Task.FromResult(new LoyaltyReconciliationDto { CustomerId = customerId });
+
+        public AdjustPointsDto? Adjust { get; private set; }
+        public (Guid Id, RejectAdjustmentDto Dto)? Reject { get; private set; }
+        public Guid? Approve { get; private set; }
+
+        public Task<LoyaltyRedemptionDto> RedeemAsync(RedeemPointsDto input) => throw new NotSupportedException("redeem không ở controller v1");
+
+        public Task<LoyaltyRedemptionDto> VoidAsync(Guid id, VoidRedeemDto input) => throw new NotSupportedException("void không ở controller v1");
+
+        public Task<LoyaltyAdjustmentRequestDto> AdjustAsync(AdjustPointsDto input)
+        {
+            Adjust = input;
+            return Task.FromResult(new LoyaltyAdjustmentRequestDto { CustomerId = input.CustomerId, Status = "PendingApproval" });
+        }
+
+        public Task<LoyaltyAdjustmentRequestDto> ApproveAdjustmentAsync(Guid id)
+        {
+            Approve = id;
+            return Task.FromResult(new LoyaltyAdjustmentRequestDto { Id = id, Status = "Applied" });
+        }
+
+        public Task<LoyaltyAdjustmentRequestDto> RejectAdjustmentAsync(Guid id, RejectAdjustmentDto input)
+        {
+            Reject = (id, input);
+            return Task.FromResult(new LoyaltyAdjustmentRequestDto { Id = id, Status = "Rejected" });
+        }
+    }
+
+    [Fact]
+    public async Task BR024_Controller_3_route_ghi_chuyen_dung_tham_so_cho_app_service()
+    {
+        var dv = new DichVuGhiLai();
+        var c = new LoyaltyController(dv);
+        var khach = Guid.NewGuid();
+        var id = Guid.NewGuid();
+
+        var a = await c.AdjustAsync(new AdjustPointsDto { CustomerId = khach, Amount = -5m, Reason = "r", TicketId = "T1" });
+        var b = await c.ApproveAdjustmentAsync(id);
+        var r = await c.RejectAdjustmentAsync(id, new RejectAdjustmentDto { Reason = "sai" });
+
+        Assert.Equal((khach, -5m, "T1"), (dv.Adjust!.CustomerId, dv.Adjust.Amount, dv.Adjust.TicketId));
+        Assert.Equal(id, dv.Approve);
+        Assert.Equal((id, "sai"), (dv.Reject!.Value.Id, dv.Reject.Value.Dto.Reason));
+        Assert.Equal(["PendingApproval", "Applied", "Rejected"], [a.Status, b.Status, r.Status]);
     }
 
     [Fact]

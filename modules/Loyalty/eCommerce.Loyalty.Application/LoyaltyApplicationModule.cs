@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Volo.Abp.Application;
 using Volo.Abp.BackgroundWorkers;
 using Volo.Abp.DistributedLocking;
@@ -22,4 +24,9 @@ namespace eCommerce.Loyalty;
 )]
 public class LoyaltyApplicationModule : AbpModule
 {
+    public override void ConfigureServices(ServiceConfigurationContext context)
+    {
+        // Lượt ②: mặc định không có header ⇒ `redeem` NÉM `0006`; Host đăng ký đè bản đọc HTTP (khuôn `AddressApplicationModule`).
+        context.Services.TryAddTransient<ILoyaltyIdempotencyKeyAccessor, KhongCoIdempotencyKey>();
+    }
 }

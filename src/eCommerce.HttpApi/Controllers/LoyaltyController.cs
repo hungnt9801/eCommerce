@@ -7,11 +7,12 @@ using Volo.Abp.AspNetCore.Mvc;
 namespace eCommerce.HttpApi.Controllers;
 
 /// <summary>
-/// **`LOY-001` / `W31-2c` lượt ①** — bề mặt `/api/v1/loyalty/**` (**5 route ĐỌC**) cho màn Web Admin điểm thưởng (SRS §10, bề mặt 2).
+/// **`LOY-001` / `W31-2c` lượt ①+②** — bề mặt `/api/v1/loyalty/**` (**5 route ĐỌC** + **3 route GHI điều chỉnh**) cho màn Web Admin điểm thưởng (SRS §10, bề mặt 2).
 ///
 /// 🔐 Class `[Authorize]` (không policy — khuôn `AddressNormalizationController`, `D-471`); **mỗi** action `[Authorize(<quyền của method app service
-/// cùng tên>)]`: `balance`/`ledger`/`preview`/`reconciliation` ⇒ `Loyalty.View`; `adjustments` ⇒ `Loyalty.Adjust`.
-/// 🚫 **Không** mở `redeem`/`void` ở v1 (bên gọi là hệ thống — arch §3.4); `adjust`/`approve`/`reject` thêm ở lượt ②.
+/// cùng tên>)]`: `balance`/`ledger`/`preview`/`reconciliation` ⇒ `Loyalty.View`; `adjustments` (đọc) + `adjust` ⇒ `Loyalty.Adjust`;
+/// `approve`/`reject` ⇒ `Loyalty.Adjust.Approve`.
+/// 🚫 **Không** mở `redeem`/`void` ở v1 (bên gọi là hệ thống — arch §3.4): chỉ có ở route ABP conventional `/api/app/loyalty/**`.
 /// 🚨 Mọi đường đọc/ghi đi qua app service — controller **không** đụng repository/`DbContext`; lỗi nghiệp vụ do Host map HTTP
 /// (`eCommerceHttpApiHostModule` khối `AbpExceptionHttpStatusCodeOptions`), controller **không** tự map.
 /// 📌 Trả `ApiPage&lt;T&gt;` (`Items`/`Total`/`Page`/`PageSize`) — không phải `PagedResultDto` của ABP. Giữ nguyên route auto `/api/app/loyalty/**`.
@@ -74,6 +75,27 @@ public class LoyaltyController : AbpControllerBase
 
         return new ApiPage<LoyaltyAdjustmentRequestDto>(result.Items, result.TotalCount, page, pageSize);
     }
+
+    /// <summary>
+    /// Tạo yêu cầu điều chỉnh điểm. Thiếu `reason`/`ticketId` ⇒ `0017`; ngưỡng Setting trống ⇒ luôn `PendingApproval`; cùng `ticketId` + cùng nội dung ⇒ trả yêu cầu cũ
+    /// (khác nội dung ⇒ `eCommerce:Messaging:0001`/409). 🔐 `Loyalty.Adjust`.
+    /// </summary>
+    [HttpPost("adjust")]
+    [Authorize(eCommerceConsts.Permissions.Loyalty.Adjust)]
+    public Task<LoyaltyAdjustmentRequestDto> AdjustAsync([FromBody] AdjustPointsDto input)
+        => _loyalty.AdjustAsync(input);
+
+    /// <summary>Duyệt yêu cầu: `PendingApproval → Approved → Applied`, ghi đúng một `Adjust` (`D-494` cho ca trừ không còn điểm). Sai trạng thái ⇒ `0016`. 🔐 `Loyalty.Adjust.Approve`.</summary>
+    [HttpPost("adjustments/{id:guid}/approve")]
+    [Authorize(eCommerceConsts.Permissions.Loyalty.AdjustApprove)]
+    public Task<LoyaltyAdjustmentRequestDto> ApproveAdjustmentAsync(Guid id)
+        => _loyalty.ApproveAdjustmentAsync(id);
+
+    /// <summary>Từ chối yêu cầu (`Rejected` là trạng thái cuối). Sai trạng thái ⇒ `0016`; thiếu lý do ⇒ `0017`. 🔐 `Loyalty.Adjust.Approve`.</summary>
+    [HttpPost("adjustments/{id:guid}/reject")]
+    [Authorize(eCommerceConsts.Permissions.Loyalty.AdjustApprove)]
+    public Task<LoyaltyAdjustmentRequestDto> RejectAdjustmentAsync(Guid id, [FromBody] RejectAdjustmentDto input)
+        => _loyalty.RejectAdjustmentAsync(id, input);
 
     /// <summary>Đối soát `pointsFromDirectory` ↔ `pointsFromLots` (gồm lô hết hạn chưa quét) — **chỉ đọc**. 🔐 `Loyalty.View`.</summary>
     [HttpGet("reconciliation")]

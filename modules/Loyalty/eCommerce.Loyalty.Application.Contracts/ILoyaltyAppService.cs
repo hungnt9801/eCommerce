@@ -4,8 +4,8 @@ using Volo.Abp.Application.Services;
 namespace eCommerce.Loyalty;
 
 /// <summary>
-/// **App service điểm thưởng — CHỈ CÁC METHOD ĐỌC** (`LOY-001` §6.1, `LOY-001-arch` §3.4; lát `W31-2c` lượt ①). Method **ghi**
-/// (`Redeem`/`Void`/`Adjust`/`Approve`/`Reject`) khai ở lượt ② cùng hiện thực — **không** khai trước (không stub).
+/// **App service điểm thưởng** (`LOY-001` §6.1, `LOY-001-arch` §3.4; lát `W31-2c`). Lượt ①: 5 method ĐỌC; lượt ②: 5 method GHI
+/// (`Redeem`/`Void`/`Adjust`/`ApproveAdjustment`/`RejectAdjustment`) — method ghi là `virtual` ở hiện thực (audit log của Host).
 ///
 /// 🔐 Hiện thực: `[Authorize]` ở **cấp class**, mỗi method `[Authorize(eCommerceConsts.Permissions.Loyalty.*)]`.
 /// 📌 DTO **không** dùng enum của `Loyalty.Domain` (Contracts không tham chiếu Domain — arch §2): `EntryType`/`Status` là **chuỗi tên enum**.
@@ -27,4 +27,24 @@ public interface ILoyaltyAppService : IApplicationService
 
     /// <summary>`GET reconciliation` — `Loyalty.View`. `pointsFromDirectory` (sổ khách) so `pointsFromLots` (Σ lô, **gồm** lô hết hạn chưa quét); **chỉ đọc**.</summary>
     Task<LoyaltyReconciliationDto> GetReconciliationAsync(Guid? customerId);
+
+    // ── Method GHI (lượt ②) ─────────────────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// `POST redeem` — `Loyalty.Redeem`; header **bắt buộc** `Idempotency-Key` (thiếu ⇒ `0006`, BR-013). Kiểm theo **điểm** (`D-500`):
+    /// `amount &lt;= 0` ⇒ `0003`, `&gt;` số dư khả dụng ⇒ `0001`, không rule hiệu lực ⇒ `0002`. **Không** mở `/api/v1` (bên gọi là hệ thống).
+    /// </summary>
+    Task<LoyaltyRedemptionDto> RedeemAsync(RedeemPointsDto input);
+
+    /// <summary>`POST …/void` — `Loyalty.Redeem`. `Applied → Voided`, hoàn lô theo `Consumption`; `Voided`/`Rejected` ⇒ `0010`. UoW riêng (`D-164`).</summary>
+    Task<LoyaltyRedemptionDto> VoidAsync(Guid id, VoidRedeemDto input);
+
+    /// <summary>`POST adjust` — `Loyalty.Adjust`. Tạo yêu cầu; ngưỡng Setting **trống** ⇒ luôn `PendingApproval` (fail-closed); thiếu `reason`/`ticketId` ⇒ `0017`.</summary>
+    Task<LoyaltyAdjustmentRequestDto> AdjustAsync(AdjustPointsDto input);
+
+    /// <summary>`POST adjustments/{id}/approve` — `Loyalty.Adjust.Approve`. `PendingApproval → Approved → Applied`, ghi **đúng một** `Adjust` (`D-494` cho ca trừ không còn điểm); sai trạng thái ⇒ `0016`.</summary>
+    Task<LoyaltyAdjustmentRequestDto> ApproveAdjustmentAsync(Guid id);
+
+    /// <summary>`POST adjustments/{id}/reject` — `Loyalty.Adjust.Approve`. `PendingApproval → Rejected` (cuối); sai trạng thái ⇒ `0016`; thiếu lý do ⇒ `0017`.</summary>
+    Task<LoyaltyAdjustmentRequestDto> RejectAdjustmentAsync(Guid id, RejectAdjustmentDto input);
 }

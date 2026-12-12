@@ -9,16 +9,17 @@ using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Linq;
 using Volo.Abp.Validation;
 using Volo.Abp.Timing;
+using Volo.Abp.Uow;
 
 namespace eCommerce.Loyalty;
 
 /// <summary>
-/// **APP SERVICE ĐIỂM THƯỞNG — CÁC METHOD ĐỌC** (`LOY-001` §6.1, `LOY-001-arch` §3.4; `W31-2c` lượt ①). Method ghi
-/// (`Redeem`/`Void`/`Adjust`/`Approve`/`Reject`) thêm ở lượt ②.
+/// **APP SERVICE ĐIỂM THƯỞNG** (`LOY-001` §6.1, `LOY-001-arch` §3.4; `W31-2c`): lượt ① các method ĐỌC; lượt ② 5 method GHI (`Redeem`/`Void`/`Adjust`/`ApproveAdjustment`/`RejectAdjustment`) ủy quyền cho
+/// `LoyaltyRedemptionWriter`/`LoyaltyAdjustmentWriter` (lấy qua `LazyServiceProvider` để **không đổi ctor** của lượt ①).
 ///
 /// 🔐 `[Authorize]` ở **CẤP CLASS** (không policy — khuôn `D-471`); **mỗi** method `[Authorize(eCommerceConsts.Permissions.Loyalty.*)]`;
 /// 0 `[AllowAnonymous]`. Mọi method là `virtual` (audit/interceptor).
-/// 🚫 **Chỉ đọc**: không `Insert`/`Update`, không khoá phân tán, không `IIdempotencyGuard` — `preview` **không** side effect (SRS §6.1).
+/// 🚫 Các method **ĐỌC** (`Get*`/`Preview`): không `Insert`/`Update`, không khoá phân tán, không `IIdempotencyGuard` — `preview` **không** side effect (SRS §6.1).
 /// 📌 Số dư **duy nhất** là `Customer.Points` (qua `ICustomerDirectory`, `D-45` ①); `LoyAccounts` **không** có cột số dư. Số **dùng được** =
 /// Σ lô chưa hết hạn (SRS §5.2) — khác `Customer.Points` trong cửa sổ hết hạn chưa quét. Multi-tenant: mọi truy vấn đi qua filter ABP, 0 `IgnoreQueryFilters()`.
 /// </summary>
@@ -293,6 +294,42 @@ public class LoyaltyAppService : ApplicationService, ILoyaltyAppService
         ketQua.Difference = ketQua.PointsFromDirectory - ketQua.PointsFromLots;
         return ketQua;
     }
+
+    // ── Method GHI (lượt ②) — `virtual` (audit log của Host đi qua interceptor); logic ở writer, quyền ở đây ───────────────────────
+
+    private LoyaltyRedemptionWriter GhiLoTieu => LazyServiceProvider.LazyGetRequiredService<LoyaltyRedemptionWriter>();
+
+    private LoyaltyAdjustmentWriter GhiDieuChinh => LazyServiceProvider.LazyGetRequiredService<LoyaltyAdjustmentWriter>();
+
+    /// <summary>
+    /// `POST redeem` — header `Idempotency-Key` (thiếu ⇒ `0006`). UoW **không transaction** ở lớp ngoài: bản ghi chống trùng commit ngay
+    /// (lượt song song thấy "đang xử lý"); việc ghi điểm chạy trong UoW `requiresNew` + transactional của writer (khuôn Address `NormalizeAsync`).
+    /// </summary>
+    [Authorize(eCommerceConsts.Permissions.Loyalty.Redeem)]
+    [UnitOfWork(isTransactional: false)]
+    public virtual Task<LoyaltyRedemptionDto> RedeemAsync(RedeemPointsDto input)
+        => GhiLoTieu.RedeemAsync(input);
+
+    /// <summary>`POST …/void` — UoW `requiresNew` do writer mở (`D-164`); 🔐 `Loyalty.Redeem`.</summary>
+    [Authorize(eCommerceConsts.Permissions.Loyalty.Redeem)]
+    public virtual Task<LoyaltyRedemptionDto> VoidAsync(Guid id, VoidRedeemDto input)
+        => GhiLoTieu.VoidAsync(id, input);
+
+    /// <summary>`POST adjust` — 🔐 `Loyalty.Adjust`. Cùng khuôn UoW như <see cref="RedeemAsync"/> (idempotency `LoyaltyAdjustment:{t}:{c}:{ticketId}`).</summary>
+    [Authorize(eCommerceConsts.Permissions.Loyalty.Adjust)]
+    [UnitOfWork(isTransactional: false)]
+    public virtual Task<LoyaltyAdjustmentRequestDto> AdjustAsync(AdjustPointsDto input)
+        => GhiDieuChinh.AdjustAsync(input);
+
+    /// <summary>`POST adjustments/{id}/approve` — 🔐 `Loyalty.Adjust.Approve`.</summary>
+    [Authorize(eCommerceConsts.Permissions.Loyalty.AdjustApprove)]
+    public virtual Task<LoyaltyAdjustmentRequestDto> ApproveAdjustmentAsync(Guid id)
+        => GhiDieuChinh.ApproveAsync(id);
+
+    /// <summary>`POST adjustments/{id}/reject` — 🔐 `Loyalty.Adjust.Approve`.</summary>
+    [Authorize(eCommerceConsts.Permissions.Loyalty.AdjustApprove)]
+    public virtual Task<LoyaltyAdjustmentRequestDto> RejectAdjustmentAsync(Guid id, RejectAdjustmentDto input)
+        => GhiDieuChinh.RejectAsync(id, input);
 
     // ── Helpers ─────────────────────────────────────────────────────────────────────────────────────
 

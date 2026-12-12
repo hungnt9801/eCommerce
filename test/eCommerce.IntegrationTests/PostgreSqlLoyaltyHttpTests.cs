@@ -179,7 +179,7 @@ public class PostgreSqlLoyaltyHttpTests(LoyaltyHttpHostFixture ha)
     // ══ Route thật của Host ═══════════════════════════════════════════════════════════════════════════
 
     [Fact]
-    public async Task Arch34_swagger_that_co_DUNG_5_route_v1_loyalty__khong_redeem_void_adjust_approve_reject_o_luot_1()
+    public async Task Arch34_swagger_that_co_DUNG_8_route_v1_loyalty__5_doc_3_ghi__khong_redeem_void()
     {
         var (status, swagger) = await DocAsync(await ha.Admin.GetAsync("/swagger/v1/swagger.json"));
         Assert.Equal(HttpStatusCode.OK, status);
@@ -190,7 +190,12 @@ public class PostgreSqlLoyaltyHttpTests(LoyaltyHttpHostFixture ha)
             .Order(StringComparer.Ordinal)
             .ToList();
 
-        Assert.Equal(CacTuyen().Select(t => $"{t.Verb} {t.Duong}").Order(StringComparer.Ordinal), that);
+        // Lượt ②: + 3 route GHI; redeem/void KHÔNG ở v1 (bên gọi là hệ thống — arch §3.4).
+        var kyVong = CacTuyen().Select(t => $"{t.Verb} {t.Duong}")
+            .Concat([$"POST {V1}/adjust", $"POST {V1}/adjustments/{{id}}/approve", $"POST {V1}/adjustments/{{id}}/reject"])
+            .Order(StringComparer.Ordinal).ToList();
+        Assert.Equal(kyVong, that.Select(x => x.Replace("{id}", "{id}")).ToList());
+        Assert.DoesNotContain(that, x => x.Contains("redeem", StringComparison.OrdinalIgnoreCase) || x.Contains("void", StringComparison.OrdinalIgnoreCase));
     }
 
     // ══ Ma trận 401 / 403 / 200 cho 5 route v1 ════════════════════════════════════════════════════════

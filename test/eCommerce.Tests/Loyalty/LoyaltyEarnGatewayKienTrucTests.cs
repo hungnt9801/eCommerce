@@ -132,11 +132,12 @@ public class LoyaltyEarnGatewayKienTrucTests
                 "eCommerce.Kernel",
                 "eCommerce.Loyalty.Application.Contracts",
                 "eCommerce.Loyalty.Domain",
+                "eCommerce.Messaging.Domain", // ngoại lệ B2 có chủ D-490 (2): CHỈ namespace `eCommerce.Messaging.Idempotency` (kiểm ở dưới)
             ],
             csproj);
         Assert.DoesNotContain(csproj, n => n is "eCommerce.Customers.Domain" or "eCommerce.Customers.Application");
         Assert.DoesNotContain(csproj, n => n.Contains(".Pos.", StringComparison.Ordinal) || n.Contains(".Sales.", StringComparison.Ordinal)
-                                           || n.Contains(".Messaging.", StringComparison.Ordinal));
+                                           || (n.Contains(".Messaging.", StringComparison.Ordinal) && n != "eCommerce.Messaging.Domain"));
 
         // Biên dịch ra metadata: không assembly nào của các module bị cấm.
         var daBienDich = Application.GetReferencedAssemblies().Select(a => a.Name!).ToArray();
@@ -144,7 +145,24 @@ public class LoyaltyEarnGatewayKienTrucTests
         Assert.DoesNotContain(daBienDich, n => cam.Contains(n)
                                                || n.StartsWith("eCommerce.Pos.", StringComparison.Ordinal)
                                                || n.StartsWith("eCommerce.Sales.", StringComparison.Ordinal)
-                                               || n.StartsWith("eCommerce.Messaging.", StringComparison.Ordinal));
+                                               || (n.StartsWith("eCommerce.Messaging.", StringComparison.Ordinal) && n != "eCommerce.Messaging.Domain"));
+        Assert.Contains("eCommerce.Messaging.Domain", daBienDich); // ngoại lệ có chủ D-490 (2) có thật
+
+        // Ngoại lệ HẸP: mọi kiểu của Messaging.Domain mà Loyalty.Application dùng (trường/thuộc tính/tham số/trả về) phải ở namespace `eCommerce.Messaging.Idempotency`.
+        const System.Reflection.BindingFlags tatCa = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic
+            | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.DeclaredOnly;
+        var kieuMessaging = new List<Type>();
+        foreach (var kieu in Application.GetTypes())
+        {
+            kieuMessaging.AddRange(kieu.GetFields(tatCa).Select(f => f.FieldType));
+            kieuMessaging.AddRange(kieu.GetProperties(tatCa).Select(p => p.PropertyType));
+            kieuMessaging.AddRange(kieu.GetConstructors(tatCa).SelectMany(c => c.GetParameters()).Select(p => p.ParameterType));
+            kieuMessaging.AddRange(kieu.GetMethods(tatCa).SelectMany(m => m.GetParameters().Select(p => p.ParameterType).Append(m.ReturnType)));
+        }
+
+        var dung = kieuMessaging.Where(t => t.Assembly.GetName().Name == "eCommerce.Messaging.Domain").Select(t => t.Namespace).Distinct().ToArray();
+        Assert.NotEmpty(dung); // quét không rỗng (chống xanh vô nghĩa)
+        Assert.All(dung, ns => Assert.Equal("eCommerce.Messaging.Idempotency", ns));
     }
 
     [Fact]

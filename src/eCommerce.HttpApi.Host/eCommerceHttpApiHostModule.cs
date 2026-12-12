@@ -228,6 +228,10 @@ public class eCommerceHttpApiHostModule : AbpModule
         context.Services.AddHttpContextAccessor();
         context.Services.AddTransient<
             eCommerce.Address.IAddressIdempotencyKeyAccessor, eCommerce.Address.HttpAddressIdempotencyKeyAccessor>();
+
+        // `LOY-001` §6.1 — header `Idempotency-Key` của `POST /api/app/loyalty/redeem` (BR-013; đè bản mặc định "không có khoá ⇒ 0006" của module).
+        context.Services.AddTransient<
+            eCommerce.Loyalty.ILoyaltyIdempotencyKeyAccessor, eCommerce.Loyalty.HttpLoyaltyIdempotencyKeyAccessor>();
         // Connection string lấy từ appsettings.json (xem ConnectionStrings:Default).
         Configure<Volo.Abp.Data.AbpDbConnectionOptions>(options =>
         {
