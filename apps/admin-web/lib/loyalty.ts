@@ -51,12 +51,15 @@ export const QUYEN = {
 // ── Tab ─────────────────────────────────────────────────────────────────────────────────────────────
 export type LoyaltyTab = "lookup" | "reconciliation" | "adjust" | "pending";
 
-/** Tab đọc mặc định (cần `Loyalty.View`). `adjust`/`pending` là chỗ đặt cho lượt 2 (ghi). */
-export const LOYALTY_TABS: ReadonlyArray<{ key: LoyaltyTab; permission: string }> = [
-  { key: "lookup", permission: QUYEN.view },
-  { key: "reconciliation", permission: QUYEN.view },
-  { key: "adjust", permission: QUYEN.adjust },
-  { key: "pending", permission: QUYEN.approve },
+/**
+ * Tab + quyền (HOẶC — chỉ cần một trong các quyền). `adjust` cần `Adjust`; `pending` hiện khi có `Adjust` **hoặc**
+ * `Approve` (chỉ có `Approve` ⇒ vào tab thấy thông báo thiếu quyền đọc, `D-502` Q4).
+ */
+export const LOYALTY_TABS: ReadonlyArray<{ key: LoyaltyTab; permissions: readonly string[] }> = [
+  { key: "lookup", permissions: [QUYEN.view] },
+  { key: "reconciliation", permissions: [QUYEN.view] },
+  { key: "adjust", permissions: [QUYEN.adjust] },
+  { key: "pending", permissions: [QUYEN.adjust, QUYEN.approve] },
 ];
 
 /** Tab hợp lệ → chính nó; còn lại → `lookup`. */
@@ -66,7 +69,7 @@ export function chuanHoaTab(value: string | null | undefined): LoyaltyTab {
 
 /** Chỉ tab mà người dùng có quyền (UX — server vẫn kiểm, F9). */
 export function tabHienThi(granted: ReadonlySet<string>): LoyaltyTab[] {
-  return LOYALTY_TABS.filter((t) => granted.has(t.permission)).map((t) => t.key);
+  return LOYALTY_TABS.filter((t) => t.permissions.some((q) => granted.has(q))).map((t) => t.key);
 }
 
 // ── Định dạng điểm (vi-VN, tối đa 2 chữ số thập phân — `Floor2` của BE) ──────────────────────────────
@@ -168,6 +171,19 @@ export function coLech(difference: number | null | undefined): boolean {
   return difference != null && difference !== 0;
 }
 
+/**
+ * Trạng thái hiển thị của đối soát (`D-502` Q2/Q5):
+ * - `lech`: tổng **hoặc bất kỳ dòng** lệch `!= 0` (tổng có thể bù trừ về 0 dù từng khách lệch) ⇒ ô đỏ;
+ * - `khongKetLuan`: `truncated = true` mà chưa thấy lệch ⇒ **cấm** hiện "khớp" (chỉ quét một phần);
+ * - `khop`: không lệch và quét đủ.
+ */
+export function trangThaiDoiSoat(
+  data: Pick<LoyaltyReconciliationDto, "difference" | "truncated" | "items">,
+): "lech" | "khongKetLuan" | "khop" {
+  if (coLech(data.difference) || (data.items ?? []).some((i) => coLech(i.difference))) return "lech";
+  return data.truncated ? "khongKetLuan" : "khop";
+}
+
 // ── Mã lỗi → khoá i18n ───────────────────────────────────────────────────────────────────────────────
 /** Mã lỗi `eCommerce:Loyalty:00xx` (SRS §6.2) đã có thông điệp riêng ở `common.loyalty.errors.*`. */
 const LOI_LOYALTY = new Set([
@@ -204,4 +220,115 @@ export function phanLoaiLoi(code: string | null, status: number | null): KetQuaT
   return laChuaCoTaiKhoan(code)
     ? { kieu: "chuaCoTaiKhoan" }
     : { kieu: "loi", maLoi: code, status };
+}
+
+// ── Phần GHI (lượt 2): điều chỉnh · duyệt · từ chối ─────────────────────────────────────────────────────
+export type LoyaltyAdjustmentRequestDto = Schemas["eCommerce.Loyalty.LoyaltyAdjustmentRequestDto"];
+export type AdjustPointsDto = Schemas["eCommerce.Loyalty.AdjustPointsDto"];
+export type RejectAdjustmentDto = Schemas["eCommerce.Loyalty.RejectAdjustmentDto"];
+
+/** Trạng thái yêu cầu điều chỉnh (DTO trả tên enum dạng chuỗi). */
+const ADJUSTMENT_STATUSES = ["PendingApproval", "Approved", "Rejected", "Applied", "Cancelled"] as const;
+export type AdjustmentStatusKey = (typeof ADJUSTMENT_STATUSES)[number];
+export const LOC_TRANG_THAI_YEU_CAU: readonly AdjustmentStatusKey[] = ADJUSTMENT_STATUSES;
+
+export function khoaTrangThaiYeuCau(value: string | null | undefined): AdjustmentStatusKey | null {
+  return (ADJUSTMENT_STATUSES as readonly string[]).includes(value ?? "")
+    ? (value as AdjustmentStatusKey)
+    : null;
+}
+
+export function toneTrangThaiYeuCau(
+  value: string | null | undefined,
+): "warning" | "success" | "danger" | "neutral" {
+  if (value === "PendingApproval") return "warning";
+  if (value === "Applied" || value === "Approved") return "success";
+  if (value === "Rejected") return "danger";
+  return "neutral";
+}
+
+/** Bộ lọc `status` mặc định `PendingApproval`; `all` = bỏ lọc; giá trị lạ về mặc định. */
+export function chuanHoaLocTrangThai(value: string | null | undefined): AdjustmentStatusKey | "all" {
+  if (value === "all") return "all";
+  return khoaTrangThaiYeuCau(value) ?? "PendingApproval";
+}
+
+/** Ma trận quyền của tab "Chờ duyệt" (`D-502` Q4): 4 ca. */
+export type TrangThaiTabChoDuyet = "an" | "thieuQuyenDoc" | "xem" | "xemVaDuyet";
+
+export function trangThaiTabChoDuyet(granted: ReadonlySet<string>): TrangThaiTabChoDuyet {
+  const adjust = granted.has(QUYEN.adjust);
+  const approve = granted.has(QUYEN.approve);
+  if (adjust && approve) return "xemVaDuyet";
+  if (adjust) return "xem";
+  return approve ? "thieuQuyenDoc" : "an";
+}
+
+export type LoiBieuMauDieuChinh = Partial<
+  Record<"customerId" | "amount" | "reason" | "ticketId", "required" | "invalid">
+>;
+
+/** Số nhập tay: chấp nhận `,` hoặc `.` làm dấu thập phân, tối đa 2 số lẻ (`Floor2`); `0`/NaN ⇒ `null`. */
+export function docSoDiem(raw: string): number | null {
+  const chuan = raw.trim().replace(/\s/g, "").replace(",", ".");
+  if (!/^[+-]?\d+(\.\d{1,2})?$/.test(chuan)) return null;
+  const so = Number(chuan);
+  return Number.isFinite(so) && so !== 0 ? so : null;
+}
+
+/**
+ * Kiểm form điều chỉnh ở **client** (lớp 1; server kiểm lại — lớp 2): `reason`/`ticketId` **trim**, rỗng ⇒ lỗi tại
+ * chỗ và **không gửi**; `amount ≠ 0`; `customerId` đúng GUID. Hàm thuần.
+ */
+export function kiemDieuChinh(input: {
+  customerId: string;
+  amount: string;
+  reason: string;
+  ticketId: string;
+}): { ok: true; body: AdjustPointsDto } | { ok: false; loi: LoiBieuMauDieuChinh } {
+  const loi: LoiBieuMauDieuChinh = {};
+  const customerId = input.customerId.trim();
+  const reason = input.reason.trim();
+  const ticketId = input.ticketId.trim();
+  const amount = docSoDiem(input.amount);
+
+  if (!customerId) loi.customerId = "required";
+  else if (!laGuid(customerId)) loi.customerId = "invalid";
+  if (input.amount.trim() === "") loi.amount = "required";
+  else if (amount === null) loi.amount = "invalid";
+  if (!reason) loi.reason = "required";
+  if (!ticketId) loi.ticketId = "required";
+
+  if (Object.keys(loi).length > 0 || amount === null) return { ok: false, loi };
+  return { ok: true, body: { customerId, amount, reason, ticketId } };
+}
+
+/** Lý do từ chối: trim; rỗng/khoảng trắng ⇒ `null` (nút gửi vô hiệu, 0 request). */
+export function kiemLyDoTuChoi(reason: string): string | null {
+  const r = reason.trim();
+  return r === "" ? null : r;
+}
+
+/** Khoá thông điệp lỗi khi GHI: mã Loyalty (`khoaLoi`) → `403` không mã ⇒ `forbidden` → `null` (hiện thông điệp server). */
+export function khoaLoiGhi(code: string | null | undefined, status: number | null | undefined): string | null {
+  return khoaLoi(code) ?? (status === 403 ? "forbidden" : null);
+}
+
+/**
+ * **Single-flight** (F7): trong lúc một lời gọi chưa xong, các lời gọi tiếp theo bị bỏ (trả `undefined`) ⇒ bấm đúp
+ * chỉ tạo **một** request. Dùng cùng `disabled` của nút (hai lớp).
+ */
+export function chongBamLap<A extends unknown[], R>(
+  fn: (...args: A) => Promise<R>,
+): (...args: A) => Promise<R | undefined> {
+  let dangChay = false;
+  return async (...args: A) => {
+    if (dangChay) return undefined;
+    dangChay = true;
+    try {
+      return await fn(...args);
+    } finally {
+      dangChay = false;
+    }
+  };
 }

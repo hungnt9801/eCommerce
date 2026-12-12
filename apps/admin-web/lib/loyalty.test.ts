@@ -5,13 +5,15 @@
 import * as ReactRuntime from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import enMessages from "../messages/en.json";
 import viMessages from "../messages/vi.json";
 import {
   LOYALTY_TABS,
   QUYEN,
+  chongBamLap,
+  chuanHoaLocTrangThai,
   chuanHoaTab,
   coLech,
   dinhDangDiemCoDau,
@@ -21,6 +23,11 @@ import {
   huongBienDong,
   khoaEntryType,
   khoaLoi,
+  khoaLoiGhi,
+  kiemDieuChinh,
+  kiemLyDoTuChoi,
+  trangThaiDoiSoat,
+  trangThaiTabChoDuyet,
   khoaTrangThaiTaiKhoan,
   laChuaCoTaiKhoan,
   laGuid,
@@ -34,9 +41,29 @@ import {
 import { LoyaltyAccountCard } from "../components/loyalty/LoyaltyAccountCard";
 import { LoyaltyLedgerTable } from "../components/loyalty/LoyaltyLedgerTable";
 import { LoyaltyReconciliation } from "../components/loyalty/LoyaltyReconciliation";
+import { LoyaltyAdjustForm } from "../components/loyalty/LoyaltyAdjustForm";
+import { LoyaltyPendingTable } from "../components/loyalty/LoyaltyPendingTable";
+import { TabChoDuyet, TabDoiSoat, TabTraCuu } from "../components/loyalty/LoyaltyTabs";
+import { guiDieuChinhCoKiem, guiDuyet, guiTuChoiCoKiem } from "./loyalty-client";
 
 (globalThis as { React?: unknown }).React = ReactRuntime;
 vi.setConfig({ testTimeout: 90_000 });
+
+const api = vi.hoisted(() => ({
+  apiGet: vi.fn(),
+  ApiError: class ApiError extends Error {
+    constructor(
+      public readonly status: number,
+      message: string,
+      public readonly code: string | null = null,
+    ) {
+      super(message);
+    }
+  },
+}));
+vi.mock("@/lib/api", () => api);
+
+beforeEach(() => api.apiGet.mockReset());
 
 function tra(messages: unknown, path: string): unknown {
   return path.split(".").reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], messages);
@@ -158,7 +185,9 @@ describe("tham chiếu, GUID, phân trang", () => {
 describe("quyền → tab", () => {
   it("tab hiện đúng quyền; tab lạ về lookup", () => {
     expect(tabHienThi(new Set([QUYEN.view]))).toEqual(["lookup", "reconciliation"]);
-    expect(tabHienThi(new Set([QUYEN.view, QUYEN.adjust]))).toEqual(["lookup", "reconciliation", "adjust"]);
+    expect(tabHienThi(new Set([QUYEN.view, QUYEN.adjust]))).toEqual(["lookup", "reconciliation", "adjust", "pending"]);
+    // Chỉ có Approve: thấy tab Chờ duyệt (để biết thiếu quyền đọc), KHÔNG thấy tab Điều chỉnh.
+    expect(tabHienThi(new Set([QUYEN.view, QUYEN.approve]))).toEqual(["lookup", "reconciliation", "pending"]);
     expect(tabHienThi(new Set([QUYEN.view, QUYEN.adjust, QUYEN.approve]))).toEqual([
       "lookup",
       "reconciliation",
@@ -271,25 +300,269 @@ describe("render", () => {
     };
     const out = html(createElement(LoyaltyReconciliation, { business: "shop", data }));
     expect(out).toContain('data-state="mismatch"');
-    expect(out).toContain("Có chênh lệch");
+    expect(out).toContain("Sổ khách và lô điểm lệch");
     expect(out).toContain("+5");
     expect(out).not.toMatch(/<input|<button|<form/);
   });
 
-  it("đối soát: khớp ⇒ không đỏ", () => {
+  it("đối soát: khớp + quét đủ ⇒ không đỏ, hiện 'Khớp'", () => {
     const data: LoyaltyReconciliationDto = {
       customerId: null,
       pointsFromDirectory: 100,
       pointsFromLots: 100,
       difference: 0,
       customersChecked: 3,
-      truncated: true,
+      truncated: false,
       items: [],
     };
     const out = html(createElement(LoyaltyReconciliation, { business: "shop", data }));
-    expect(out).not.toContain('data-state="mismatch"');
     expect(out).toContain("Khớp — không có chênh lệch.");
+    expect(out).not.toContain('data-state="mismatch"');
     expect(out).toContain("Không có khách nào lệch.");
-    expect(out).toContain("Kết quả bị cắt bớt");
+  });
+});
+
+// ── Lượt 2 (GHI): đối soát D-502, ma trận quyền, điều chỉnh, duyệt/từ chối ───────────────────────────────────
+const KHACH = "3fa85f64-5717-4562-b3fc-2c963f66afa6";
+
+describe("D-502: đối soát — truncated cấm 'khớp', lệch ⇒ đỏ, không nút ticket/sửa", () => {
+  const nen = { customerId: null, pointsFromDirectory: 100, pointsFromLots: 100, customersChecked: 500 };
+
+  it("trạng thái: lệch (kể cả tổng bù trừ về 0) > chưa kết luận (truncated) > khớp", () => {
+    expect(trangThaiDoiSoat({ difference: 5, truncated: false, items: [] })).toBe("lech");
+    expect(trangThaiDoiSoat({ difference: 5, truncated: true, items: [] })).toBe("lech");
+    expect(trangThaiDoiSoat({ difference: 0, truncated: false, items: [{ difference: 3 }, { difference: -3 }] })).toBe("lech");
+    expect(trangThaiDoiSoat({ difference: 0, truncated: true, items: [] })).toBe("khongKetLuan");
+    expect(trangThaiDoiSoat({ difference: 0, truncated: false, items: [] })).toBe("khop");
+  });
+
+  it("(i) difference != 0 ⇒ ô đỏ + cảnh báo D-502, 0 nút ticket/sửa", () => {
+    const data: LoyaltyReconciliationDto = { ...nen, difference: -4, truncated: false, items: [] };
+    const out = html(createElement(LoyaltyReconciliation, { business: "shop", data }));
+    expect(out).toContain('data-state="mismatch"');
+    expect(out).toContain("không sửa tay số dư");
+    expect(out).not.toMatch(/<button|<input|<form|ticket/i);
+  });
+
+  it("(ii) truncated + difference = 0 ⇒ có cảnh báo, KHÔNG hiện 'Khớp'", () => {
+    const data: LoyaltyReconciliationDto = { ...nen, difference: 0, truncated: true, items: [] };
+    const out = html(createElement(LoyaltyReconciliation, { business: "shop", data }));
+    expect(out).toContain("Chỉ quét một phần tài khoản của cửa hàng");
+    expect(out).toContain("Chưa kết luận khớp");
+    expect(out).not.toContain("Khớp — không có chênh lệch.");
+    expect(out).not.toContain('data-state="mismatch"');
+  });
+});
+
+describe("(iii) ma trận quyền tab Chờ duyệt (D-502 Q4)", () => {
+  const quyen = (...q: string[]) => new Set(q);
+  const trang = { items: [{ id: "r1", customerId: KHACH, amount: 50, reason: "x", ticketId: "T-1", status: "PendingApproval", createdAtUtc: "2026-12-10T03:00:00Z" }], total: 1, page: 1, pageSize: 50 };
+
+  it("4 ca thuần", () => {
+    expect(trangThaiTabChoDuyet(quyen(QUYEN.view))).toBe("an");
+    expect(trangThaiTabChoDuyet(quyen(QUYEN.adjust))).toBe("xem");
+    expect(trangThaiTabChoDuyet(quyen(QUYEN.adjust, QUYEN.approve))).toBe("xemVaDuyet");
+    expect(trangThaiTabChoDuyet(quyen(QUYEN.approve))).toBe("thieuQuyenDoc");
+  });
+
+  it("không quyền ⇒ ẩn tab, 0 lời gọi GET adjustments", async () => {
+    expect(tabHienThi(quyen(QUYEN.view))).not.toContain("pending");
+    const el = await TabChoDuyet({ business: "shop", granted: quyen(QUYEN.view), status: "", page: 1 });
+    expect(el).toBeNull();
+    expect(api.apiGet).not.toHaveBeenCalled();
+  });
+
+  it("chỉ Approve ⇒ thông báo thiếu quyền đọc, 0 lời gọi GET adjustments", async () => {
+    const out = html((await TabChoDuyet({ business: "shop", granted: quyen(QUYEN.approve), status: "", page: 1 })) as ReactRuntime.ReactElement);
+    expect(out).toContain("Thiếu quyền xem danh sách yêu cầu");
+    expect(api.apiGet).not.toHaveBeenCalled();
+  });
+
+  it("có Adjust ⇒ gọi GET adjustments lọc mặc định PendingApproval; KHÔNG nút Duyệt/Từ chối", async () => {
+    api.apiGet.mockResolvedValue(trang);
+    const out = html((await TabChoDuyet({ business: "shop", granted: quyen(QUYEN.adjust), status: "", page: 1 })) as ReactRuntime.ReactElement);
+    expect(api.apiGet).toHaveBeenCalledTimes(1);
+    expect(api.apiGet.mock.calls[0][0]).toContain("/api/v1/loyalty/adjustments?");
+    expect(api.apiGet.mock.calls[0][0]).toContain("Status=PendingApproval");
+    expect(out).toContain("Chờ duyệt");
+    expect(out).not.toContain(">Duyệt<");
+    expect(out).not.toContain(">Từ chối<");
+  });
+
+  it("có Adjust + Approve ⇒ có nút Duyệt/Từ chối (chỉ dòng PendingApproval)", async () => {
+    api.apiGet.mockResolvedValue({ ...trang, items: [...trang.items, { ...trang.items[0], id: "r2", status: "Applied" }], total: 2 });
+    const out = html((await TabChoDuyet({ business: "shop", granted: quyen(QUYEN.adjust, QUYEN.approve), status: "all", page: 1 })) as ReactRuntime.ReactElement);
+    expect(api.apiGet.mock.calls[0][0]).not.toContain("Status=");
+    expect(out.match(/>Duyệt</g)?.length).toBe(1);
+    expect(out.match(/>Từ chối</g)?.length).toBe(1);
+  });
+
+  it("lỗi tải ⇒ khối lỗi (không phải rỗng); danh sách rỗng ⇒ thông điệp rỗng", async () => {
+    api.apiGet.mockRejectedValue(new api.ApiError(500, "x", null));
+    const loi = html((await TabChoDuyet({ business: "shop", granted: quyen(QUYEN.adjust), status: "", page: 1 })) as ReactRuntime.ReactElement);
+    expect(loi).toContain("Không tải được danh sách yêu cầu.");
+    api.apiGet.mockResolvedValue({ items: [], total: 0, page: 1, pageSize: 50 });
+    const rong = html((await TabChoDuyet({ business: "shop", granted: quyen(QUYEN.adjust), status: "", page: 1 })) as ReactRuntime.ReactElement);
+    expect(rong).toContain("Không có yêu cầu điều chỉnh nào ở trạng thái này.");
+    expect(rong).not.toContain("Không tải được danh sách yêu cầu.");
+  });
+
+  it("lọc trạng thái: lạ ⇒ PendingApproval, all giữ nguyên", () => {
+    expect(chuanHoaLocTrangThai(undefined)).toBe("PendingApproval");
+    expect(chuanHoaLocTrangThai("bậy")).toBe("PendingApproval");
+    expect(chuanHoaLocTrangThai("all")).toBe("all");
+    expect(chuanHoaLocTrangThai("Applied")).toBe("Applied");
+  });
+});
+
+describe("(v) ô GUID — sai định dạng ⇒ lỗi tại chỗ, 0 lời gọi balance/ledger", () => {
+  it("GUID sai", async () => {
+    const out = html((await TabTraCuu({ business: "shop", customerId: "khong-phai-guid", page: 1 })) as ReactRuntime.ReactElement);
+    expect(out).toContain("Mã khách hàng không hợp lệ");
+    expect(api.apiGet).not.toHaveBeenCalled();
+  });
+
+  it("đối soát có lọc GUID sai ⇒ 0 lời gọi reconciliation", async () => {
+    const out = html((await TabDoiSoat({ business: "shop", customerId: "abc" })) as ReactRuntime.ReactElement);
+    expect(out).toContain("Mã khách hàng không hợp lệ");
+    expect(api.apiGet).not.toHaveBeenCalled();
+  });
+
+  it("GUID đúng ⇒ gọi balance + ledger", async () => {
+    api.apiGet.mockImplementation(async (...args: unknown[]) => {
+      const url = String(args[0]);
+      return url.includes("/balance")
+        ? { customerId: KHACH, balance: 0, hasAccount: false }
+        : { items: [], total: 0, page: 1, pageSize: 50 };
+    });
+    await TabTraCuu({ business: "shop", customerId: KHACH, page: 1 });
+    const urls = api.apiGet.mock.calls.map((c) => c[0] as string);
+    expect(urls.some((u) => u.startsWith("/api/v1/loyalty/balance?customerId="))).toBe(true);
+    expect(urls.some((u) => u.startsWith("/api/v1/loyalty/ledger?"))).toBe(true);
+  });
+});
+
+function phanHoi(status: number, body: unknown): Response {
+  return { ok: status >= 200 && status < 300, status, json: async () => body } as unknown as Response;
+}
+
+describe("điều chỉnh điểm (POST adjust)", () => {
+  const hopLe = { customerId: KHACH, amount: "-20,5", reason: "  Khách khiếu nại  ", ticketId: " T-100 " };
+
+  it("kiểm client: trim, amount ≠ 0, GUID, reason/ticketId bắt buộc", () => {
+    const ok = kiemDieuChinh(hopLe);
+    expect(ok).toEqual({ ok: true, body: { customerId: KHACH, amount: -20.5, reason: "Khách khiếu nại", ticketId: "T-100" } });
+    expect(kiemDieuChinh({ ...hopLe, amount: "0" })).toMatchObject({ ok: false, loi: { amount: "invalid" } });
+    expect(kiemDieuChinh({ ...hopLe, amount: "" })).toMatchObject({ ok: false, loi: { amount: "required" } });
+    expect(kiemDieuChinh({ ...hopLe, amount: "1,234" })).toMatchObject({ ok: false, loi: { amount: "invalid" } });
+    expect(kiemDieuChinh({ ...hopLe, customerId: "x" })).toMatchObject({ ok: false, loi: { customerId: "invalid" } });
+    expect(kiemDieuChinh({ ...hopLe, reason: "   " })).toMatchObject({ ok: false, loi: { reason: "required" } });
+    expect(kiemDieuChinh({ ...hopLe, ticketId: "" })).toMatchObject({ ok: false, loi: { ticketId: "required" } });
+  });
+
+  it("thiếu reason hoặc ticketId ⇒ 0 POST adjust", async () => {
+    const f = vi.fn();
+    expect((await guiDieuChinhCoKiem({ ...hopLe, reason: " " }, f)).kieu).toBe("khongHopLe");
+    expect((await guiDieuChinhCoKiem({ ...hopLe, ticketId: "" }, f)).kieu).toBe("khongHopLe");
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  it("hợp lệ ⇒ đúng 1 POST /api/proxy/v1/loyalty/adjust, body đã trim, trả trạng thái DTO", async () => {
+    const f = vi.fn(async () => phanHoi(200, { id: "r1", status: "PendingApproval", amount: -20.5 }));
+    const kq = await guiDieuChinhCoKiem(hopLe, f);
+    expect(f).toHaveBeenCalledTimes(1);
+    const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("/api/proxy/v1/loyalty/adjust");
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(String(init.body))).toEqual({ customerId: KHACH, amount: -20.5, reason: "Khách khiếu nại", ticketId: "T-100" });
+    expect(kq).toMatchObject({ kieu: "ok", yeuCau: { status: "PendingApproval" } });
+  });
+
+  it("bấm đúp ⇒ 1 POST (single-flight)", async () => {
+    let xong!: () => void;
+    const f = vi.fn(
+      () => new Promise<Response>((resolve) => { xong = () => resolve(phanHoi(200, { id: "r1", status: "Applied" })); }),
+    );
+    const gui = chongBamLap(() => guiDieuChinhCoKiem(hopLe, f));
+    const lan1 = gui();
+    const lan2 = gui();
+    xong();
+    const [a, b] = await Promise.all([lan1, lan2]);
+    expect(f).toHaveBeenCalledTimes(1);
+    expect(a).toMatchObject({ kieu: "ok" });
+    expect(b).toBeUndefined();
+    // xong rồi thì gửi lại được
+    const f2 = vi.fn(async () => phanHoi(200, { status: "Applied" }));
+    const gui2 = chongBamLap(() => guiDieuChinhCoKiem(hopLe, f2));
+    await gui2();
+    await gui2();
+    expect(f2).toHaveBeenCalledTimes(2);
+  });
+
+  it("lỗi 0017/0009/0005/403 ⇒ khoá thông điệp", async () => {
+    for (const [ma, khoa] of [["0017", "L0017"], ["0009", "L0009"], ["0005", "L0005"]] as const) {
+      const f = vi.fn(async () => phanHoi(409, { error: { code: `eCommerce:Loyalty:${ma}`, message: "m" } }));
+      const kq = await guiDieuChinhCoKiem(hopLe, f);
+      expect(kq.kieu).toBe("loi");
+      if (kq.kieu === "loi") expect(khoaLoiGhi(kq.maLoi, kq.status)).toBe(khoa);
+    }
+    const f403 = vi.fn(async () => phanHoi(403, {}));
+    const kq = await guiDieuChinhCoKiem(hopLe, f403);
+    if (kq.kieu === "loi") expect(khoaLoiGhi(kq.maLoi, kq.status)).toBe("forbidden");
+    expect(khoaLoiGhi("eCommerce:Loyalty:0099", 409)).toBeNull();
+  });
+
+  it("mất mạng ⇒ lỗi, không ném", async () => {
+    const f = vi.fn(async () => { throw new Error("net"); });
+    expect(await guiDieuChinhCoKiem(hopLe, f)).toMatchObject({ kieu: "loi", status: null });
+  });
+});
+
+describe("(iv) duyệt / từ chối", () => {
+  it("reason rỗng/khoảng trắng ⇒ 0 POST reject", async () => {
+    const f = vi.fn();
+    expect(kiemLyDoTuChoi("   ")).toBeNull();
+    expect((await guiTuChoiCoKiem("r1", "", f)).kieu).toBe("khongHopLe");
+    expect((await guiTuChoiCoKiem("r1", " \t ", f)).kieu).toBe("khongHopLe");
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  it("reason hợp lệ ⇒ 1 POST reject, reason CHỈ trong body (không trên URL)", async () => {
+    const f = vi.fn(async () => phanHoi(200, { id: "r1", status: "Rejected" }));
+    await guiTuChoiCoKiem("r1", "  Sai phiếu  ", f);
+    expect(f).toHaveBeenCalledTimes(1);
+    const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("/api/proxy/v1/loyalty/adjustments/r1/reject");
+    expect(url).not.toContain("Sai");
+    expect(JSON.parse(String(init.body))).toEqual({ reason: "Sai phiếu" });
+  });
+
+  it("duyệt ⇒ POST approve không body; lỗi 0016/403 trả mã", async () => {
+    const f = vi.fn(async () => phanHoi(409, { error: { code: "eCommerce:Loyalty:0016", message: "sai trạng thái" } }));
+    const kq = await guiDuyet("r1", f);
+    const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("/api/proxy/v1/loyalty/adjustments/r1/approve");
+    expect(init.body).toBeUndefined();
+    expect(kq).toMatchObject({ kieu: "loi", maLoi: "eCommerce:Loyalty:0016" });
+    const f403 = vi.fn(async () => phanHoi(403, { error: { message: "Người duyệt phải khác người tạo" } }));
+    const k2 = await guiDuyet("r1", f403);
+    expect(k2).toMatchObject({ kieu: "loi", status: 403, thongDiep: "Người duyệt phải khác người tạo" });
+  });
+});
+
+describe("render lượt 2", () => {
+  it("form điều chỉnh: đủ nhãn + nút gửi, thiếu khoá i18n sẽ ném", () => {
+    const out = html(createElement(LoyaltyAdjustForm, { initialCustomerId: KHACH }));
+    expect(out).toContain("Điều chỉnh điểm");
+    expect(out).toContain("Mã phiếu hỗ trợ");
+    expect(out).toContain("Lý do");
+    expect(out).toContain("Gửi điều chỉnh");
+  });
+
+  it("bảng chờ duyệt: coTheDuyet=false ⇒ không có cột/nút thao tác", () => {
+    const rows = [{ id: "r1", customerId: KHACH, amount: 50, reason: "x", ticketId: "T", status: "PendingApproval", createdAtUtc: "2026-12-10T03:00:00Z" }];
+    const props = { business: "shop", rows, page: 1, total: 1, pageSize: 50, status: "PendingApproval" };
+    expect(html(createElement(LoyaltyPendingTable, { ...props, coTheDuyet: false }))).not.toContain(">Duyệt<");
+    expect(html(createElement(LoyaltyPendingTable, { ...props, coTheDuyet: true }))).toContain(">Duyệt<");
   });
 });

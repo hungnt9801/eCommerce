@@ -8,6 +8,7 @@ import { DataTable, type DataTableColumn } from "@ecommerce/ui/patterns/DataTabl
 
 import {
   coLech,
+  trangThaiDoiSoat,
   dinhDangDiemCoDau,
   dinhDangSoDiem,
   type LoyaltyReconciliationDto,
@@ -32,7 +33,8 @@ export function LoyaltyReconciliation({
   const t = useTranslations("common.loyalty.reconciliation");
   const labels = useLoyaltyTableLabels("reconciliation");
 
-  const lech = coLech(data.difference);
+  const trangThai = trangThaiDoiSoat(data);
+  const lech = trangThai === "lech";
   const items = data.items ?? [];
 
   const columns: DataTableColumn<LoyaltyReconciliationItemDto>[] = [
@@ -93,7 +95,7 @@ export function LoyaltyReconciliation({
           value={dinhDangDiemCoDau(data.difference)}
           testId="loyalty-recon-difference"
           loi={lech}
-          note={lech ? t("mismatch") : t("matched")}
+          note={trangThai === "lech" ? t("mismatch") : trangThai === "khop" ? t("matched") : t("inconclusive")}
         />
       </div>
 

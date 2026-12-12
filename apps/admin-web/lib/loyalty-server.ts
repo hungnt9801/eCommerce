@@ -8,6 +8,8 @@ import {
   phanLoaiLoi,
   toPage,
   type KetQuaTai,
+  type AdjustmentStatusKey,
+  type LoyaltyAdjustmentRequestDto,
   type LoyaltyBalanceDto,
   type LoyaltyLedgerEntryDto,
   type LoyaltyReconciliationDto,
@@ -56,4 +58,23 @@ export function taiLichSu(
 export function taiDoiSoat(customerId?: string): Promise<KetQuaTai<LoyaltyReconciliationDto>> {
   const qs = customerId ? `?customerId=${encodeURIComponent(customerId)}` : "";
   return boc(() => apiGet<LoyaltyReconciliationDto>(`/api/v1/loyalty/reconciliation${qs}`));
+}
+
+/** `GET /api/v1/loyalty/adjustments` — `Loyalty.Adjust`. `status` rỗng = bỏ lọc; mặc định gọi với `PendingApproval`. */
+export function taiDieuChinh(
+  status: AdjustmentStatusKey | "all",
+  page: number,
+): Promise<KetQuaTai<Page<LoyaltyAdjustmentRequestDto>>> {
+  const qs = new URLSearchParams({ Page: String(page), PageSize: String(LOYALTY_PAGE_SIZE) });
+  if (status !== "all") qs.set("Status", status);
+  return boc(async () =>
+    toPage(
+      await apiGet<{
+        items?: LoyaltyAdjustmentRequestDto[] | null;
+        total?: number;
+        page?: number;
+        pageSize?: number;
+      }>(`/api/v1/loyalty/adjustments?${qs.toString()}`),
+    ),
+  );
 }

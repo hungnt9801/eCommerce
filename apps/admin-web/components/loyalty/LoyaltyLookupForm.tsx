@@ -1,4 +1,4 @@
-import { getTranslations } from "next-intl/server";
+import { useTranslations } from "next-intl";
 import { Button } from "@ecommerce/ui/primitives/Button";
 import { Card } from "@ecommerce/ui/primitives/Card";
 import { Input } from "@ecommerce/ui/primitives/Input";
@@ -10,7 +10,7 @@ import Link from "next/link";
  * ẩn ⇒ URL là nguồn trạng thái, F5/chia sẻ link giữ nguyên kết quả; không ghi gì lên server nên không cần
  * khoá chống bấm lặp (chỉ điều hướng). Mã sai định dạng hiện lỗi ngay dưới ô nhập (`invalid`).
  */
-export async function LoyaltyLookupForm({
+export function LoyaltyLookupForm({
   action,
   tab,
   customerId,
@@ -29,7 +29,7 @@ export async function LoyaltyLookupForm({
   resetHref?: string;
   resetLabel?: string;
 }) {
-  const t = await getTranslations("common.loyalty.lookup");
+  const t = useTranslations("common.loyalty.lookup");
 
   return (
     <Card as="section">

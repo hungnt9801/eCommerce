@@ -5,24 +5,13 @@ import { PageHeader } from "@ecommerce/ui/patterns/PageHeader";
 import { PageTabs, type PageTabsItem, type PageTabsRenderProps } from "@ecommerce/ui/patterns/PageTabs";
 
 import { getGrantedPermissions } from "@/lib/api";
+import { QUYEN, chuanHoaTab, tabHienThi, type LoyaltyTab } from "@/lib/loyalty";
 import {
-  LOYALTY_PAGE_SIZE,
-  QUYEN,
-  chuanHoaTab,
-  laGuid,
-  tabHienThi,
-  type LoyaltyTab,
-} from "@/lib/loyalty";
-import { taiDoiSoat, taiLichSu, taiSoDu } from "@/lib/loyalty-server";
-import {
-  LoyaltyAccountCard,
-  LoyaltyAccountEmpty,
-} from "@/components/loyalty/LoyaltyAccountCard";
-import { LoyaltyLedgerTable } from "@/components/loyalty/LoyaltyLedgerTable";
-import { LoyaltyLoadError } from "@/components/loyalty/LoyaltyLoadError";
-import { LoyaltyLookupForm } from "@/components/loyalty/LoyaltyLookupForm";
-import { LoyaltyReconciliation } from "@/components/loyalty/LoyaltyReconciliation";
-import { EmptyState } from "@ecommerce/ui/patterns/EmptyState";
+  TabChoDuyet,
+  TabDieuChinh,
+  TabDoiSoat,
+  TabTraCuu,
+} from "@/components/loyalty/LoyaltyTabs";
 
 /**
  * **ĐIỂM THƯỞNG — ADMIN** (`/{business}/loyalty`) — `LOY-001` / `W31-3` lượt 1 (phần ĐỌC).
@@ -30,7 +19,7 @@ import { EmptyState } from "@ecommerce/ui/patterns/EmptyState";
  * Tab (link, URL là nguồn trạng thái `?tab=&customerId=&page=`):
  * - `lookup` **Tra cứu tài khoản**: `GET balance` + `GET ledger` (phân trang 50, giảm dần).
  * - `reconciliation` **Đối soát**: `GET reconciliation` (chỉ đọc, `difference != 0` ⇒ ô đỏ).
- * - `adjust` / `pending`: chỗ đặt cho **lượt 2** (form điều chỉnh, duyệt/từ chối) — chưa có logic ghi.
+ * - `adjust` **Điều chỉnh** (`POST adjust`) · `pending` **Chờ duyệt** (`GET adjustments`, duyệt/từ chối) — `D-502` Q4.
  * Tab hiện theo quyền (`Loyalty.View`/`Adjust`/`Adjust.Approve`) — chỉ là trải nghiệm, server **vẫn** kiểm (F9).
  *
  * Ba trạng thái: loading (`loading.tsx`) · empty (khách chưa có tài khoản điểm — **bình thường**, không đỏ) · error
@@ -104,116 +93,10 @@ export default async function LoyaltyPage({
         <TabTraCuu business={business} customerId={customerId} page={page} />
       ) : tabHienTai === "reconciliation" ? (
         <TabDoiSoat business={business} customerId={customerId} />
+      ) : tabHienTai === "adjust" ? (
+        <TabDieuChinh customerId={customerId} />
       ) : (
-        // Lượt 2 (ghi): form điều chỉnh + duyệt/từ chối. Chưa có logic ghi ở lượt này.
-        <EmptyState title={t(`tabs.${tabHienTai}`)} description={t("comingSoon")} data-testid={`loyalty-tab-${tabHienTai}`} />
-      )}
-    </div>
-  );
-}
-
-async function TabTraCuu({
-  business,
-  customerId,
-  page,
-}: {
-  business: string;
-  customerId: string;
-  page: number;
-}) {
-  const t = await getTranslations("common.loyalty");
-  const hopLe = laGuid(customerId);
-
-  const form = (
-    <LoyaltyLookupForm
-      action={`/${business}/loyalty`}
-      tab="lookup"
-      customerId={customerId}
-      invalid={customerId !== "" && !hopLe}
-      label={t("lookup.customerLabel")}
-      submitLabel={t("lookup.submit")}
-      resetHref={`/${business}/loyalty?tab=lookup`}
-    />
-  );
-
-  if (!hopLe) {
-    return (
-      <div className="space-y-3">
-        {form}
-        {customerId === "" ? (
-          <EmptyState title={t("lookup.intro")} size="sm" data-testid="loyalty-lookup-intro" />
-        ) : null}
-      </div>
-    );
-  }
-
-  const [soDu, lichSu] = await Promise.all([
-    taiSoDu(customerId),
-    taiLichSu(customerId, page),
-  ]);
-
-  return (
-    <div className="space-y-3">
-      {form}
-
-      {soDu.kieu === "ok" ? (
-        <LoyaltyAccountCard business={business} balance={soDu.duLieu} />
-      ) : soDu.kieu === "chuaCoTaiKhoan" ? (
-        <LoyaltyAccountEmpty />
-      ) : (
-        <LoyaltyLoadError title={t("account.loadError")} maLoi={soDu.maLoi} />
-      )}
-
-      {lichSu.kieu === "ok" ? (
-        <LoyaltyLedgerTable
-          business={business}
-          customerId={customerId}
-          rows={lichSu.duLieu.items}
-          page={page}
-          total={lichSu.duLieu.total}
-          pageSize={LOYALTY_PAGE_SIZE}
-        />
-      ) : lichSu.kieu === "chuaCoTaiKhoan" ? null : (
-        <LoyaltyLoadError title={t("ledger.error")} maLoi={lichSu.maLoi} />
-      )}
-    </div>
-  );
-}
-
-async function TabDoiSoat({ business, customerId }: { business: string; customerId: string }) {
-  const t = await getTranslations("common.loyalty");
-  const coLoc = customerId !== "";
-  const hopLe = !coLoc || laGuid(customerId);
-
-  const form = (
-    <LoyaltyLookupForm
-      action={`/${business}/loyalty`}
-      tab="reconciliation"
-      customerId={customerId}
-      invalid={!hopLe}
-      label={t("reconciliation.filterLabel")}
-      submitLabel={t("reconciliation.submit")}
-      resetHref={`/${business}/loyalty?tab=reconciliation`}
-      resetLabel={t("reconciliation.reset")}
-    />
-  );
-
-  if (!hopLe) return <div className="space-y-3">{form}</div>;
-
-  const ketQua = await taiDoiSoat(coLoc ? customerId : undefined);
-
-  return (
-    <div className="space-y-3">
-      <p className="text-[12px]" style={{ color: "var(--text-muted-strong)" }}>
-        {t("reconciliation.intro")}
-      </p>
-      {form}
-      {ketQua.kieu === "ok" ? (
-        <LoyaltyReconciliation business={business} data={ketQua.duLieu} />
-      ) : ketQua.kieu === "chuaCoTaiKhoan" ? (
-        <LoyaltyAccountEmpty />
-      ) : (
-        <LoyaltyLoadError title={t("reconciliation.error")} maLoi={ketQua.maLoi} />
+        <TabChoDuyet business={business} granted={granted} status={mot("status")} page={page} />
       )}
     </div>
   );
