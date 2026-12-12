@@ -147,7 +147,7 @@ public sealed class LoyaltyReconciliationDto
     /// <summary>Σ `RemainingAmount` **mọi** lô của các khách đã kiểm — **gồm** lô đã hết hạn chưa quét (NFR-003).</summary>
     public decimal PointsFromLots { get; set; }
 
-    /// <summary>`PointsFromDirectory − PointsFromLots`; `!= 0` ⇒ UI tô đỏ + nút tạo ticket (**không** sửa tay số dư).</summary>
+    /// <summary>`PointsFromDirectory − PointsFromLots`; `!= 0` ⇒ UI tô đỏ + cảnh báo, **không** có nút sửa/tạo ticket (`D-502` Q2; **không** sửa tay số dư).</summary>
     public decimal Difference { get; set; }
 
     /// <summary>Số khách đã kiểm.</summary>

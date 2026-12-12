@@ -3,6 +3,7 @@ using eCommerce.Loyalty;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Volo.Abp.AspNetCore.Mvc;
+using Volo.Abp.Uow;
 
 namespace eCommerce.HttpApi.Controllers;
 
@@ -82,6 +83,9 @@ public class LoyaltyController : AbpControllerBase
     /// </summary>
     [HttpPost("adjust")]
     [Authorize(eCommerceConsts.Permissions.Loyalty.Adjust)]
+    // 🚨 PHẢI cùng thuộc tính với `LoyaltyAppService.AdjustAsync` (`D-503` Q3; `TC-58`): UoW ambient do bộ lọc MVC mở cho `POST` mặc định LÀ transactional và có
+    // TRƯỚC interceptor app service (interceptor chỉ "tham gia") ⇒ thiếu dòng này, bản ghi chống trùng của guard không commit sớm và 2 request song song không thấy nhau.
+    [UnitOfWork(isTransactional: false)]
     public Task<LoyaltyAdjustmentRequestDto> AdjustAsync([FromBody] AdjustPointsDto input)
         => _loyalty.AdjustAsync(input);
 

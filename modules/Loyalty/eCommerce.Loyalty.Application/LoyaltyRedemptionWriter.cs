@@ -174,6 +174,18 @@ public class LoyaltyRedemptionWriter : ITransientDependency
                 LoyaltyConsts.LockKeys.Redeem(_tenant.Id, customerId),
                 LoyaltyConsts.LockKeys.Timings.RedeemWait);
 
+            // ── 0b. LƯỚI 1 (`D-503` Q1): `orderId` ĐÃ có lô tiêu — MỌI trạng thái, kể cả `Voided` — ⇒ `0010`, TRƯỚC mọi đọc/ghi khác. ─────
+            //        Không lọc theo khách (đơn thuộc một khách; unique `(TenantId, OrderId)` cũng không theo khách). Muốn tiêu lại sau khi
+            //        `void` ⇒ bên gọi dùng `OrderId` MỚI (`D-164` (2)). Phát lại cùng `Idempotency-Key` trong TTL không tới đây (guard trả kết quả cũ).
+            var loCuCungDon = await _redemptions.FindAsync(r => r.OrderId == input.OrderId);
+            if (loCuCungDon is not null)
+            {
+                throw new BusinessException(LoyaltyErrorCodes.InvalidRedemptionTransition)
+                    .WithData("from", loCuCungDon.Status.ToString())
+                    .WithData("to", nameof(LoyaltyRedemptionStatus.Applied))
+                    .WithData("orderId", input.OrderId);
+            }
+
             // ── 1. Khách + tài khoản phải tồn tại (không tạo tài khoản mồ côi ở đường tiêu); `Suspended`/`Closed` ⇒ `0009`. ────────
             var khach = await _khach.TimTheoIdAsync(customerId)
                 ?? throw new BusinessException(LoyaltyErrorCodes.AccountNotFound).WithData("customerId", customerId);
@@ -240,6 +252,14 @@ public class LoyaltyRedemptionWriter : ITransientDependency
             _telemetry?.TieuDiemBiTuChoi(ex, customerId);
             throw;
         }
+        catch (Exception ex) when (LoyaltyViPhamRangBuoc.LaTrungTheoTen(ex, LoyaltyConsts.IndexNames.UxRedemptionOrder))
+        {
+            // LƯỚI 2 (`D-503` Q1): hai KHÁCH khác nhau cùng `orderId` đua (khoá `Redeem` theo khách không chặn) ⇒ `23505` của
+            // `UX_LoyRedemptions_TenantId_OrderId` nổ ở `SaveChanges` ⇒ UoW đã hỏng, KHÔNG đọc lại để lấy `from` ⇒ cùng mã `0010`, 0 ghi.
+            throw new BusinessException(LoyaltyErrorCodes.InvalidRedemptionTransition, innerException: ex)
+                .WithData("to", nameof(LoyaltyRedemptionStatus.Applied))
+                .WithData("orderId", input.OrderId);
+        }
         catch (Exception ex) when (ViPhamRangBuocDb.LaXungDotDuLieu(ex))
         {
             throw LoyaltyWriteSupport.XungDot(ex, customerId);
@@ -247,7 +267,7 @@ public class LoyaltyRedemptionWriter : ITransientDependency
     }
 
     // ══════════════════════════════════════════════════════════════════════════════════════════════
-    // POST redemptions/{id}/void
+    // POST …/{id}/void (route ABP `POST /api/app/loyalty/{id}/void`; KHÔNG có ở v1)
     // ══════════════════════════════════════════════════════════════════════════════════════════════
 
     public async Task<LoyaltyRedemptionDto> VoidAsync(Guid id, VoidRedeemDto input)

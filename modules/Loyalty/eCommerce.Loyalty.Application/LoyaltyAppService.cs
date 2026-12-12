@@ -330,6 +330,9 @@ public class LoyaltyAppService : ApplicationService, ILoyaltyAppService
     /// <summary>
     /// `POST redeem` — header `Idempotency-Key` (thiếu ⇒ `0006`). UoW **không transaction** ở lớp ngoài: bản ghi chống trùng commit ngay
     /// (lượt song song thấy "đang xử lý"); việc ghi điểm chạy trong UoW `requiresNew` + transactional của writer (khuôn Address `NormalizeAsync`).
+    /// 🚨 Thuộc tính `[UnitOfWork]` trên app service **chỉ có tác dụng** khi nó là UoW ngoài cùng: gọi qua route **v1** (`LoyaltyController`) thì UoW ambient do
+    /// bộ lọc MVC mở TRƯỚC (transactional) ⇒ action controller **phải mang cùng thuộc tính** (`AdjustAsync` — `D-503` Q3; chặn bởi `TC-58`). `redeem` không mở ở v1
+    /// (route ABP `/api/app/loyalty/redeem` đi thẳng vào app service nên thuộc tính ở đây đủ).
     /// </summary>
     [Authorize(eCommerceConsts.Permissions.Loyalty.Redeem)]
     [UnitOfWork(isTransactional: false)]
@@ -341,7 +344,10 @@ public class LoyaltyAppService : ApplicationService, ILoyaltyAppService
     public virtual Task<LoyaltyRedemptionDto> VoidAsync(Guid id, VoidRedeemDto input)
         => GhiLoTieu.VoidAsync(id, input);
 
-    /// <summary>`POST adjust` — 🔐 `Loyalty.Adjust`. Cùng khuôn UoW như <see cref="RedeemAsync"/> (idempotency `LoyaltyAdjustment:{t}:{c}:{ticketId}`).</summary>
+    /// <summary>
+    /// `POST adjust` — 🔐 `Loyalty.Adjust`. Cùng khuôn UoW như <see cref="RedeemAsync"/> (idempotency `LoyaltyAdjustment:{t}:{c}:{ticketId}`) **và** route v1
+    /// `LoyaltyController.AdjustAsync` mang `[UnitOfWork(isTransactional: false)]` y hệt (`D-503` Q3, `TC-58`).
+    /// </summary>
     [Authorize(eCommerceConsts.Permissions.Loyalty.Adjust)]
     [UnitOfWork(isTransactional: false)]
     public virtual Task<LoyaltyAdjustmentRequestDto> AdjustAsync(AdjustPointsDto input)

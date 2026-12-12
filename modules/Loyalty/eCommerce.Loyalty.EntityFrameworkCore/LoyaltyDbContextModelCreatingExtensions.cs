@@ -31,12 +31,13 @@ public static class LoyaltyDbContextModelCreatingExtensions
     public const string IxCreditLotExpiry = "IX_LoyCreditLots_TenantId_ExpiresAtUtc_Remaining";
     public const string IxCreditLotFifo = "IX_LoyCreditLots_AccountId_Fifo";
     public const string UxRedemptionIdempotency = "UX_LoyRedemptions_TenantId_IdempotencyKey";
-    public const string UxRedemptionOrder = "UX_LoyRedemptions_TenantId_OrderId";
+    public const string UxRedemptionOrder = LoyaltyConsts.IndexNames.UxRedemptionOrder;
     public const string UxRedemptionRetailBill = "UX_LoyRedemptions_TenantId_RetailBillId";
     public const string IxRedemptionOrphan = "IX_LoyRedemptions_Orphan";
     public const string UxConsumptionLot = "UX_LoyConsumptions_RedemptionId_CreditLotId";
     public const string ExProgramRuleWindow = "EX_LoyProgramRules_Tenant_Window";
     public const string IxAdjustmentStatus = "IX_LoyAdjustmentRequests_TenantId_Status_CreationTime";
+    public const string UxAdjustmentTicket = LoyaltyConsts.IndexNames.UxAdjustmentTicket;
 
     /// <summary>
     /// Khoá annotation của Npgsql cho `NULLS NOT DISTINCT` (= `NpgsqlAnnotationNames.NullsDistinct`, tương đương
@@ -201,6 +202,12 @@ public static class LoyaltyDbContextModelCreatingExtensions
 
             // Thời điểm tạo yêu cầu = `CreationTime` (D-497 Q2) — không có cột `RequestedAtUtc`/`CreatedAtUtc`.
             b.HasIndex(x => new { x.TenantId, x.Status, x.CreationTime }).HasDatabaseName(IxAdjustmentStatus);
+
+            // Unique ticket KHÔNG HẠN (`D-503` Q2): `CustomerId`/`TicketId` NOT NULL, chỉ `TenantId` có thể NULL (host) ⇒ BẮT BUỘC `NULLS NOT DISTINCT` (D3/M7).
+            b.HasIndex(x => new { x.TenantId, x.CustomerId, x.TicketId })
+                .IsUnique()
+                .HasAnnotation(NullsDistinctAnnotation, false)
+                .HasDatabaseName(UxAdjustmentTicket);
 
             b.ToTable(t =>
             {

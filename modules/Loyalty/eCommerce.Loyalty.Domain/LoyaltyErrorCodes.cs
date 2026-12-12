@@ -9,7 +9,8 @@ namespace eCommerce.Loyalty;
 /// 🚫 `0007` là **mã giữ chỗ — KHÔNG phát** (đảo điểm kẹp `0`, không nợ điểm, `D-45` ④) nên **không có hằng**
 /// (`TC` kiến trúc ở lát sau khẳng định không có giá trị `…:0007` trong code).
 /// 🚫 Mã trùng khoá idempotency khác payload là `eCommerce:Messaging:0001` lấy từ `IdempotencyOutcome.ErrorCode`
-/// — **không** định nghĩa lại ở đây (arch §3.6, `D-493` (2)(a)).
+/// — **không** định nghĩa lại ở đây (arch §3.6, `D-493` (2)(a)); riêng nhánh lỗi **ngoài** guard (adjust trùng ticket khác nội dung) lấy từ
+/// `LoyaltyConsts.MaXungDotPayloadMessaging` (`D-504`).
 /// </summary>
 public static class LoyaltyErrorCodes
 {

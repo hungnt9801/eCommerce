@@ -6931,6 +6931,12 @@ namespace eCommerce.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("TenantId", "CustomerId", "TicketId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_LoyAdjustmentRequests_TenantId_CustomerId_TicketId");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("TenantId", "CustomerId", "TicketId"), false);
+
                     b.HasIndex("TenantId", "Status", "CreationTime")
                         .HasDatabaseName("IX_LoyAdjustmentRequests_TenantId_Status_CreationTime");
 

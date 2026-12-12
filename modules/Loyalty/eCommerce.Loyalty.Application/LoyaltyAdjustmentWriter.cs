@@ -201,10 +201,48 @@ public class LoyaltyAdjustmentWriter : ITransientDependency
 
             return yeuCau.ToDto();
         }
+        catch (Exception ex) when (LoyaltyViPhamRangBuoc.LaTrungTheoTen(ex, LoyaltyConsts.IndexNames.UxAdjustmentTicket))
+        {
+            // LƯỚI DB KHÔNG HẠN (`D-503` Q2): ticket đã có yêu cầu (bản ghi guard hết hạn/mất, hoặc 2 request song song). UoW trên đã hỏng/dispose ⇒
+            // mở UoW MỚI chỉ đọc yêu cầu theo `(CustomerId, TicketId)` rồi so nội dung.
+            return await TraYeuCauCuHoacXungDotAsync(input, lyDo, ticketId, ex);
+        }
         catch (Exception ex) when (ViPhamRangBuocDb.LaXungDotDuLieu(ex))
         {
             throw LoyaltyWriteSupport.XungDot(ex, customerId);
         }
+    }
+
+    /// <summary>
+    /// Nhánh `23505` của unique ticket: **cùng nội dung** (`Amount` bằng `decimal.Compare`, `Reason` sau `Trim` bằng `Ordinal`) ⇒ trả yêu cầu cũ (0 bút toán mới);
+    /// **khác** ⇒ <see cref="LoyaltyConsts.MaXungDotPayloadMessaging"/> (`Messaging:0001`, 409 — mã ngoài guard, `D-504`). Không đọc thấy yêu cầu (đã bị xoá mềm
+    /// giữa chừng) ⇒ `0005` để bên gọi thử lại — **không** nuốt lỗi.
+    /// </summary>
+    private async Task<LoyaltyAdjustmentRequestDto> TraYeuCauCuHoacXungDotAsync(
+        AdjustPointsDto input, string lyDo, string ticketId, Exception goc)
+    {
+        LoyaltyAdjustmentRequest? cu;
+        using (var uow = _uowManager.Begin(requiresNew: true, isTransactional: false))
+        {
+            cu = await _requests.FirstOrDefaultAsync(r => r.CustomerId == input.CustomerId && r.TicketId == ticketId);
+            await uow.CompleteAsync();
+        }
+
+        if (cu is null)
+        {
+            throw LoyaltyWriteSupport.XungDot(goc, input.CustomerId);
+        }
+
+        var cungNoiDung = decimal.Compare(cu.Amount, input.Amount) == 0
+                          && string.Equals(cu.Reason.Trim(), lyDo, StringComparison.Ordinal);
+        if (!cungNoiDung)
+        {
+            throw new BusinessException(LoyaltyConsts.MaXungDotPayloadMessaging)
+                .WithData("ticketId", ticketId)
+                .WithData("customerId", input.CustomerId);
+        }
+
+        return cu.ToDto();
     }
 
     // ══════════════════════════════════════════════════════════════════════════════════════════════

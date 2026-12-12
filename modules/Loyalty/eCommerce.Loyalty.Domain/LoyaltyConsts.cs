@@ -18,6 +18,28 @@ public static class LoyaltyConsts
     public const int ReasonToiDa = 512;
     public const int TicketIdToiDa = 64;
 
+    /// <summary>
+    /// Mã `Messaging:0001` (trùng khoá idempotency/ticket **khác nội dung**, HTTP `409`) cho nhánh lỗi **ngoài** `IIdempotencyGuard`
+    /// (không có `IdempotencyOutcome.ErrorCode` để lấy — `D-504`). 🚨 Đây là **bản sao có chủ** của hằng `PayloadConflict` ở module Messaging:
+    /// `Loyalty` không được `using eCommerce.Messaging` (ngoại lệ B2 `D-490` (2) chỉ cho `eCommerce.Messaging.Idempotency`), nên giá trị
+    /// được **khoá bằng test** (`LoyaltyMaLoiMessagingTests`). Nhánh lỗi **trong** guard vẫn lấy từ `IdempotencyOutcome.ErrorCode`.
+    /// Cố ý **không** đặt trong `LoyaltyErrorCodes` (dải đó chỉ mang tiền tố `eCommerce:Loyalty:`).
+    /// </summary>
+    public const string MaXungDotPayloadMessaging = "eCommerce:Messaging:0001";
+
+    /// <summary>
+    /// **Tên index/ràng buộc DB** mà tầng app cần nhận diện khi bắt `23505` (`D-503`; `LOY-001-arch` §3.8 (a)). **MỘT nơi gõ chuỗi**:
+    /// `Loyalty.Application` không tham chiếu `Loyalty.EntityFrameworkCore`, còn hằng phía EF (`LoyaltyDbContextModelCreatingExtensions`) **trỏ vào** đây.
+    /// </summary>
+    public static class IndexNames
+    {
+        /// <summary>Unique `(TenantId, OrderId) WHERE OrderId IS NOT NULL` của `LoyRedemptions` — lưới thứ hai của `redeem` trùng `orderId`.</summary>
+        public const string UxRedemptionOrder = "UX_LoyRedemptions_TenantId_OrderId";
+
+        /// <summary>Unique `(TenantId, CustomerId, TicketId)` `NULLS NOT DISTINCT` của `LoyAdjustmentRequests` — chống trùng ticket **không hạn** thời gian.</summary>
+        public const string UxAdjustmentTicket = "UX_LoyAdjustmentRequests_TenantId_CustomerId_TicketId";
+    }
+
     /// <summary>Số chữ số thập phân của điểm — `numeric(18,2)` (`D2`).</summary>
     public const int PointScale = 2;
 
