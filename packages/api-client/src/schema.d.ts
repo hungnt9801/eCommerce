@@ -796,6 +796,339 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/loyalty/balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    customerId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Loyalty.LoyaltyBalanceDto"];
+                        "application/json": components["schemas"]["eCommerce.Loyalty.LoyaltyBalanceDto"];
+                        "text/json": components["schemas"]["eCommerce.Loyalty.LoyaltyBalanceDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/loyalty/ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    CustomerId?: string;
+                    Page?: number;
+                    PageSize?: number;
+                    Sort?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Loyalty.LoyaltyLedgerEntryDto, eCommerce.Loyalty.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "application/json": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Loyalty.LoyaltyLedgerEntryDto, eCommerce.Loyalty.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "text/json": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Loyalty.LoyaltyLedgerEntryDto, eCommerce.Loyalty.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/loyalty/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.Loyalty.PreviewRedeemDto"];
+                    "text/json": components["schemas"]["eCommerce.Loyalty.PreviewRedeemDto"];
+                    "application/*+json": components["schemas"]["eCommerce.Loyalty.PreviewRedeemDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Loyalty.RedeemPreviewDto"];
+                        "application/json": components["schemas"]["eCommerce.Loyalty.RedeemPreviewDto"];
+                        "text/json": components["schemas"]["eCommerce.Loyalty.RedeemPreviewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/loyalty/adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    Status?: string;
+                    CustomerId?: string;
+                    Page?: number;
+                    PageSize?: number;
+                    Sort?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Loyalty.LoyaltyAdjustmentRequestDto, eCommerce.Loyalty.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "application/json": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Loyalty.LoyaltyAdjustmentRequestDto, eCommerce.Loyalty.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "text/json": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Loyalty.LoyaltyAdjustmentRequestDto, eCommerce.Loyalty.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/loyalty/adjust": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.Loyalty.AdjustPointsDto"];
+                    "text/json": components["schemas"]["eCommerce.Loyalty.AdjustPointsDto"];
+                    "application/*+json": components["schemas"]["eCommerce.Loyalty.AdjustPointsDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Loyalty.LoyaltyAdjustmentRequestDto"];
+                        "application/json": components["schemas"]["eCommerce.Loyalty.LoyaltyAdjustmentRequestDto"];
+                        "text/json": components["schemas"]["eCommerce.Loyalty.LoyaltyAdjustmentRequestDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/loyalty/adjustments/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Loyalty.LoyaltyAdjustmentRequestDto"];
+                        "application/json": components["schemas"]["eCommerce.Loyalty.LoyaltyAdjustmentRequestDto"];
+                        "text/json": components["schemas"]["eCommerce.Loyalty.LoyaltyAdjustmentRequestDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/loyalty/adjustments/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.Loyalty.RejectAdjustmentDto"];
+                    "text/json": components["schemas"]["eCommerce.Loyalty.RejectAdjustmentDto"];
+                    "application/*+json": components["schemas"]["eCommerce.Loyalty.RejectAdjustmentDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Loyalty.LoyaltyAdjustmentRequestDto"];
+                        "application/json": components["schemas"]["eCommerce.Loyalty.LoyaltyAdjustmentRequestDto"];
+                        "text/json": components["schemas"]["eCommerce.Loyalty.LoyaltyAdjustmentRequestDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/loyalty/reconciliation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    customerId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Loyalty.LoyaltyReconciliationDto"];
+                        "application/json": components["schemas"]["eCommerce.Loyalty.LoyaltyReconciliationDto"];
+                        "text/json": components["schemas"]["eCommerce.Loyalty.LoyaltyReconciliationDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notifications/batches": {
         parameters: {
             query?: never;
@@ -4229,6 +4562,16 @@ export interface components {
             /** Format: int64 */
             totalCount?: number;
         };
+        "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.Loyalty.LoyaltyAdjustmentRequestDto, eCommerce.Loyalty.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["eCommerce.Loyalty.LoyaltyAdjustmentRequestDto"][] | null;
+            /** Format: int64 */
+            totalCount?: number;
+        };
+        "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.Loyalty.LoyaltyLedgerEntryDto, eCommerce.Loyalty.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["eCommerce.Loyalty.LoyaltyLedgerEntryDto"][] | null;
+            /** Format: int64 */
+            totalCount?: number;
+        };
         "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.Messaging.DlqDto, eCommerce.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
             items?: components["schemas"]["eCommerce.Messaging.DlqDto"][] | null;
             /** Format: int64 */
@@ -7030,6 +7373,24 @@ export interface components {
             /** Format: int32 */
             pageSize?: number;
         };
+        "eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Loyalty.LoyaltyAdjustmentRequestDto, eCommerce.Loyalty.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["eCommerce.Loyalty.LoyaltyAdjustmentRequestDto"][] | null;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+        };
+        "eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Loyalty.LoyaltyLedgerEntryDto, eCommerce.Loyalty.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["eCommerce.Loyalty.LoyaltyLedgerEntryDto"][] | null;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+        };
         "eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Notification.NotificationQueueItemDto, eCommerce.Notification.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
             items?: components["schemas"]["eCommerce.Notification.NotificationQueueItemDto"][] | null;
             /** Format: int64 */
@@ -7340,6 +7701,148 @@ export interface components {
         "eCommerce.Inventory.XuLyLechInput": {
             nguoiXuLy?: string | null;
             lyDo?: string | null;
+        };
+        "eCommerce.Loyalty.AdjustPointsDto": {
+            /** Format: uuid */
+            customerId?: string;
+            /** Format: double */
+            amount?: number;
+            reason?: string | null;
+            ticketId?: string | null;
+        };
+        "eCommerce.Loyalty.LoyaltyAdjustmentRequestDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            accountId?: string;
+            /** Format: uuid */
+            customerId?: string;
+            /** Format: double */
+            amount?: number;
+            reason?: string | null;
+            ticketId?: string | null;
+            status?: string | null;
+            /** Format: uuid */
+            requestedBy?: string;
+            /** Format: uuid */
+            decidedBy?: string | null;
+            /** Format: date-time */
+            createdAtUtc?: string;
+            /** Format: date-time */
+            decidedAtUtc?: string | null;
+            /** Format: date-time */
+            appliedAtUtc?: string | null;
+        };
+        "eCommerce.Loyalty.LoyaltyBalanceDto": {
+            /** Format: uuid */
+            customerId?: string;
+            /** Format: double */
+            balance?: number;
+            hasAccount?: boolean;
+            status?: string | null;
+            /** Format: double */
+            expiringSoon?: number;
+            /** Format: int32 */
+            expiringSoonWindowDays?: number;
+        };
+        "eCommerce.Loyalty.LoyaltyLedgerEntryDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            accountId?: string;
+            /** Format: uuid */
+            customerId?: string;
+            entryType?: string | null;
+            /** Format: double */
+            amountDelta?: number;
+            /** Format: double */
+            balanceAfter?: number;
+            referenceType?: string | null;
+            referenceId?: string | null;
+            /** Format: date-time */
+            occurredAtUtc?: string;
+            note?: string | null;
+        };
+        "eCommerce.Loyalty.LoyaltyReconciliationDto": {
+            /** Format: uuid */
+            customerId?: string | null;
+            /** Format: double */
+            pointsFromDirectory?: number;
+            /** Format: double */
+            pointsFromLots?: number;
+            /** Format: double */
+            difference?: number;
+            /** Format: int32 */
+            customersChecked?: number;
+            truncated?: boolean;
+            items?: components["schemas"]["eCommerce.Loyalty.LoyaltyReconciliationItemDto"][] | null;
+        };
+        "eCommerce.Loyalty.LoyaltyReconciliationItemDto": {
+            /** Format: uuid */
+            customerId?: string;
+            /** Format: double */
+            pointsFromDirectory?: number;
+            /** Format: double */
+            pointsFromLots?: number;
+            /** Format: double */
+            difference?: number;
+        };
+        "eCommerce.Loyalty.LoyaltyRedemptionDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            accountId?: string;
+            /** Format: uuid */
+            customerId?: string;
+            /** Format: uuid */
+            orderId?: string | null;
+            /** Format: uuid */
+            retailBillId?: string | null;
+            /** Format: double */
+            amount?: number;
+            status?: string | null;
+            idempotencyKey?: string | null;
+            /** Format: date-time */
+            appliedAtUtc?: string;
+            /** Format: date-time */
+            voidedAtUtc?: string | null;
+            voidReason?: string | null;
+            /** Format: double */
+            balanceAfter?: number;
+        };
+        "eCommerce.Loyalty.PreviewRedeemDto": {
+            /** Format: uuid */
+            customerId?: string;
+            /** Format: double */
+            orderAmount?: number;
+            currency: string;
+        };
+        "eCommerce.Loyalty.RedeemPointsDto": {
+            /** Format: uuid */
+            customerId?: string;
+            /** Format: uuid */
+            orderId?: string;
+            /** Format: double */
+            amount?: number;
+            currency: string;
+        };
+        "eCommerce.Loyalty.RedeemPreviewDto": {
+            /** Format: uuid */
+            customerId?: string;
+            /** Format: double */
+            maxRedeemable?: number;
+            /** Format: double */
+            balance?: number;
+            /** Format: double */
+            minRedeemAmount?: number;
+            /** Format: int32 */
+            maxRedeemPercentOfOrder?: number;
+        };
+        "eCommerce.Loyalty.RejectAdjustmentDto": {
+            reason?: string | null;
+        };
+        "eCommerce.Loyalty.VoidRedeemDto": {
+            reason?: string | null;
         };
         "eCommerce.Messaging.ChiTietDlqDto": {
             /** Format: uuid */
