@@ -299,4 +299,22 @@ CK_AddrNormalizationLedger_SourceLedgerId|ADDR-003 (`D-453`): dòng soát lại/
 CK_AddrNormalizationLedger_InputHashHex|ADDR-003: InputHash NULL hoặc SHA-256 hex — server tự tính; CHECK chặn SQL tay
 CK_AddrNormalizationLedger_RejectNote|ADDR-003 (`D-96` (4)): từ chối bắt buộc lý do — NỢ S5: DTO `[Required]` + kiểm `IsNullOrWhiteSpace` trả 400 trước khi chạm DB (`ADDR-003-arch` §5.3); CHECK là hàng rào cuối
 CK_AddrNormInputTexts_KhongRong|ADDR-003: không ghi dòng chuỗi rỗng — `AddressNormalizationInputText.TaoNeuCo` trả null; CHECK chỉ cắt dấu cách, là hàng rào cuối
-
+CK_LoyAccounts_Status|LOY-001: Status ngoài {0,1,2} — enum do máy trạng thái domain đặt (ném 0011); CHECK là hàng rào cuối chống SQL tay
+CK_LoyAdjustmentRequests_Amount|LOY-001: Amount <> 0 — domain ném 0013 trước khi chạm DB; CHECK chặn SQL tay
+CK_LoyAdjustmentRequests_Status|LOY-001: Status ngoài {0..4} — máy trạng thái domain ném 0016; CHECK chặn SQL tay
+CK_LoyConsumptions_Amount|LOY-001: Amount > 0 — ctor LoyaltyPointConsumption ném 0003 trước; CHECK là hàng rào cuối
+CK_LoyCreditLots_Amount|LOY-001: 0 <= Remaining <= Original, Original > 0 — LoyaltyPointCreditLot (Reduce/Restore) ném lỗi lập trình; CHECK là lưới an toàn
+CK_LoyLedgerEntries_EntryType|LOY-001: EntryType ngoài {0..5} — enum domain; CHECK chặn SQL tay
+CK_LoyLedgerEntries_Sign|LOY-001 TC-11 (BR-001): dấu AmountDelta theo EntryType — LoyaltyPointLedgerEntry.EnsureSign ném 0013 trước; CHECK là lưới thứ hai (PostgreSqlLoyaltySchemaTests)
+CK_LoyProgramRules_Values|LOY-001: EarningRate/MinRedeem >= 0, MaxRedeemPercent 0..100, PointExpiryDays NULL hoặc > 0 — ctor LoyaltyProgramRule ném trước; CHECK chặn SQL tay
+CK_LoyProgramRules_Window|LOY-001: EffectiveTo > EffectiveFrom — ctor LoyaltyProgramRule ném trước; CHECK chặn SQL tay
+CK_LoyRedemptions_Amount|LOY-001: Amount > 0 — LoyaltyRedemption.Begin ném 0003 trước; CHECK là hàng rào cuối
+CK_LoyRedemptions_MotNguon|LOY-001: một lô tiêu chỉ gắn OrderId HOẶC RetailBillId — LoyaltyRedemption.Begin ném ArgumentException trước; CHECK chặn SQL tay
+CK_LoyRedemptions_Status|LOY-001: Status ngoài {0..3} — máy trạng thái domain ném 0010; CHECK chặn SQL tay
+UX_LoyAccounts_TenantId_CustomerId|LOY-001: một tài khoản điểm/khách — tầng app (lát 2b) tìm-hoặc-tạo trong khoá phân tán và ánh xạ 0005; NULLS NOT DISTINCT kiểm ở PostgreSqlLoyaltySchemaTests
+UX_LoyConsumptions_RedemptionId_CreditLotId|LOY-001: một dòng tiêu/lô — LoyaltyLotAllocator tạo một phân bổ/lô; vi phạm là lỗi lập trình
+UX_LoyCreditLots_SourceLedgerEntryId|LOY-001 (§8.1 #4): một sự kiện cộng ⇒ đúng một lô — LoyaltyEarningFactory tạo cặp; vi phạm là lỗi lập trình
+UX_LoyLedgerEntries_Tenant_RefType_RefId_EntryType|LOY-001 (BR-008 lớp 2): lưới an toàn chống ghi điểm trùng — vi phạm ⇒ rollback fail-closed ở cổng (lát 2b), KHÔNG phải lỗi người dùng cần mã riêng
+UX_LoyRedemptions_TenantId_IdempotencyKey|LOY-001 (BR-012): trùng khoá ⇒ IIdempotencyGuard trả kết quả cũ ở tầng app (lát 2b); unique là lưới thứ hai
+UX_LoyRedemptions_TenantId_OrderId|LOY-001: một lô tiêu/đơn — app (lát 2b) kiểm trước khi tạo; unique là lưới thứ hai
+UX_LoyRedemptions_TenantId_RetailBillId|LOY-001: một lô tiêu/hoá đơn POS — app (lát 2b) kiểm trước khi tạo; unique là lưới thứ hai

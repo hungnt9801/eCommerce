@@ -42,6 +42,8 @@ namespace eCommerce.EntityFrameworkCore;
     typeof(global::eCommerce.Notification.EntityFrameworkCore.NotificationEntityFrameworkCoreModule),
     // 🆕 `WP-24` (`PRO-002`) — module PROMOTIONS: mapping `Pro*` + kéo `Promotions.Domain` (seeder + DI).
     typeof(global::eCommerce.Promotions.EntityFrameworkCore.PromotionsEntityFrameworkCoreModule),
+    // 🆕 `WP-31` (`LOY-001`) — module LOYALTY: mapping `Loy*` + kéo `Loyalty.Domain` vào đồ thị.
+    typeof(global::eCommerce.Loyalty.EntityFrameworkCore.LoyaltyEntityFrameworkCoreModule),
     typeof(AbpEntityFrameworkCorePostgreSqlModule),
     typeof(AbpIdentityEntityFrameworkCoreModule),
     typeof(AbpPermissionManagementEntityFrameworkCoreModule),

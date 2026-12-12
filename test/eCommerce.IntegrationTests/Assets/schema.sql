@@ -4932,3 +4932,198 @@ VALUES ('20261211032958_Add_Addr003_ChuanHoaDiaChi', '10.0.11');
 
 COMMIT;
 
+START TRANSACTION;
+CREATE TABLE "LoyAccounts" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "CustomerId" uuid NOT NULL,
+    "Status" integer NOT NULL,
+    "ExtraProperties" text NOT NULL,
+    "ConcurrencyStamp" character varying(40) NOT NULL,
+    "CreationTime" timestamp with time zone NOT NULL,
+    "CreatorId" uuid,
+    "LastModificationTime" timestamp with time zone,
+    "LastModifierId" uuid,
+    "IsDeleted" boolean NOT NULL DEFAULT FALSE,
+    "DeleterId" uuid,
+    "DeletionTime" timestamp with time zone,
+    CONSTRAINT "PK_LoyAccounts" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_LoyAccounts_Status" CHECK ("Status" IN (0, 1, 2))
+);
+
+CREATE TABLE "LoyAdjustmentRequests" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "AccountId" uuid NOT NULL,
+    "CustomerId" uuid NOT NULL,
+    "Amount" numeric(18,2) NOT NULL,
+    "Reason" character varying(512) NOT NULL,
+    "TicketId" character varying(64) NOT NULL,
+    "Status" integer NOT NULL,
+    "RequestedBy" uuid NOT NULL,
+    "DecidedBy" uuid,
+    "DecidedAtUtc" timestamp with time zone,
+    "AppliedAtUtc" timestamp with time zone,
+    "ExtraProperties" text NOT NULL,
+    "ConcurrencyStamp" character varying(40) NOT NULL,
+    "CreationTime" timestamp with time zone NOT NULL,
+    "CreatorId" uuid,
+    "LastModificationTime" timestamp with time zone,
+    "LastModifierId" uuid,
+    "IsDeleted" boolean NOT NULL DEFAULT FALSE,
+    "DeleterId" uuid,
+    "DeletionTime" timestamp with time zone,
+    CONSTRAINT "PK_LoyAdjustmentRequests" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_LoyAdjustmentRequests_Amount" CHECK ("Amount" <> 0),
+    CONSTRAINT "CK_LoyAdjustmentRequests_Status" CHECK ("Status" IN (0, 1, 2, 3, 4))
+);
+
+CREATE TABLE "LoyConsumptions" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "RedemptionId" uuid NOT NULL,
+    "CreditLotId" uuid NOT NULL,
+    "Amount" numeric(18,2) NOT NULL,
+    CONSTRAINT "PK_LoyConsumptions" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_LoyConsumptions_Amount" CHECK ("Amount" > 0)
+);
+
+CREATE TABLE "LoyCreditLots" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "AccountId" uuid NOT NULL,
+    "SourceLedgerEntryId" uuid NOT NULL,
+    "OriginalAmount" numeric(18,2) NOT NULL,
+    "RemainingAmount" numeric(18,2) NOT NULL,
+    "EarnedAtUtc" timestamp with time zone NOT NULL,
+    "ExpiresAtUtc" timestamp with time zone,
+    CONSTRAINT "PK_LoyCreditLots" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_LoyCreditLots_Amount" CHECK ("OriginalAmount" > 0 AND "RemainingAmount" >= 0 AND "RemainingAmount" <= "OriginalAmount")
+);
+
+CREATE TABLE "LoyLedgerEntries" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "AccountId" uuid NOT NULL,
+    "CustomerId" uuid NOT NULL,
+    "EntryType" integer NOT NULL,
+    "AmountDelta" numeric(18,2) NOT NULL,
+    "BalanceAfter" numeric(18,2) NOT NULL,
+    "ReferenceType" character varying(64) NOT NULL,
+    "ReferenceId" character varying(128) NOT NULL,
+    "RuleId" uuid,
+    "OccurredAtUtc" timestamp with time zone NOT NULL,
+    "Note" character varying(512),
+    "ExtraProperties" text NOT NULL,
+    "ConcurrencyStamp" character varying(40) NOT NULL,
+    "CreationTime" timestamp with time zone NOT NULL,
+    "CreatorId" uuid,
+    CONSTRAINT "PK_LoyLedgerEntries" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_LoyLedgerEntries_EntryType" CHECK ("EntryType" IN (0, 1, 2, 3, 4, 5)),
+    CONSTRAINT "CK_LoyLedgerEntries_Sign" CHECK (("EntryType" IN (0, 2) AND "AmountDelta" > 0) OR ("EntryType" IN (1, 4) AND "AmountDelta" < 0) OR ("EntryType" = 3 AND "AmountDelta" <= 0) OR ("EntryType" = 5 AND "AmountDelta" <> 0))
+);
+
+CREATE TABLE "LoyProgramRules" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "Name" character varying(128) NOT NULL,
+    "EarningRate" numeric(18,6) NOT NULL,
+    "MinRedeemAmount" numeric(18,2) NOT NULL,
+    "MaxRedeemPercentOfOrder" integer NOT NULL,
+    "PointExpiryDays" integer,
+    "EffectiveFrom" date NOT NULL,
+    "EffectiveTo" date,
+    "IsActive" boolean NOT NULL,
+    "ExtraProperties" text NOT NULL,
+    "ConcurrencyStamp" character varying(40) NOT NULL,
+    "CreationTime" timestamp with time zone NOT NULL,
+    "CreatorId" uuid,
+    "LastModificationTime" timestamp with time zone,
+    "LastModifierId" uuid,
+    "IsDeleted" boolean NOT NULL DEFAULT FALSE,
+    "DeleterId" uuid,
+    "DeletionTime" timestamp with time zone,
+    CONSTRAINT "PK_LoyProgramRules" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_LoyProgramRules_Values" CHECK ("EarningRate" >= 0 AND "MinRedeemAmount" >= 0 AND "MaxRedeemPercentOfOrder" BETWEEN 0 AND 100 AND ("PointExpiryDays" IS NULL OR "PointExpiryDays" > 0)),
+    CONSTRAINT "CK_LoyProgramRules_Window" CHECK ("EffectiveTo" IS NULL OR "EffectiveTo" > "EffectiveFrom")
+);
+
+CREATE TABLE "LoyRedemptions" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "AccountId" uuid NOT NULL,
+    "CustomerId" uuid NOT NULL,
+    "Amount" numeric(18,2) NOT NULL,
+    "Status" integer NOT NULL,
+    "IdempotencyKey" character varying(256) NOT NULL,
+    "OrderId" uuid,
+    "RetailBillId" uuid,
+    "AppliedAtUtc" timestamp with time zone NOT NULL,
+    "VoidedAtUtc" timestamp with time zone,
+    "OrphanCheckedAtUtc" timestamp with time zone,
+    "BalanceAfter" numeric(18,2) NOT NULL,
+    "VoidReason" character varying(512),
+    "ExtraProperties" text NOT NULL,
+    "ConcurrencyStamp" character varying(40) NOT NULL,
+    "CreationTime" timestamp with time zone NOT NULL,
+    "CreatorId" uuid,
+    "LastModificationTime" timestamp with time zone,
+    "LastModifierId" uuid,
+    "IsDeleted" boolean NOT NULL DEFAULT FALSE,
+    "DeleterId" uuid,
+    "DeletionTime" timestamp with time zone,
+    CONSTRAINT "PK_LoyRedemptions" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_LoyRedemptions_Amount" CHECK ("Amount" > 0),
+    CONSTRAINT "CK_LoyRedemptions_MotNguon" CHECK (NOT ("OrderId" IS NOT NULL AND "RetailBillId" IS NOT NULL)),
+    CONSTRAINT "CK_LoyRedemptions_Status" CHECK ("Status" IN (0, 1, 2, 3))
+);
+
+CREATE UNIQUE INDEX "UX_LoyAccounts_TenantId_CustomerId" ON "LoyAccounts" ("TenantId", "CustomerId") NULLS NOT DISTINCT;
+
+CREATE INDEX "IX_LoyAdjustmentRequests_TenantId_Status_CreationTime" ON "LoyAdjustmentRequests" ("TenantId", "Status", "CreationTime");
+
+CREATE UNIQUE INDEX "UX_LoyConsumptions_RedemptionId_CreditLotId" ON "LoyConsumptions" ("RedemptionId", "CreditLotId");
+
+CREATE INDEX "IX_LoyCreditLots_AccountId_Fifo" ON "LoyCreditLots" ("AccountId", "ExpiresAtUtc", "EarnedAtUtc", "Id") WHERE "RemainingAmount" > 0;
+
+CREATE INDEX "IX_LoyCreditLots_TenantId_ExpiresAtUtc_Remaining" ON "LoyCreditLots" ("TenantId", "ExpiresAtUtc", "RemainingAmount");
+
+CREATE UNIQUE INDEX "UX_LoyCreditLots_SourceLedgerEntryId" ON "LoyCreditLots" ("SourceLedgerEntryId");
+
+CREATE INDEX "IX_LoyLedgerEntries_TenantId_AccountId_OccurredAtUtc" ON "LoyLedgerEntries" ("TenantId", "AccountId", "OccurredAtUtc");
+
+CREATE UNIQUE INDEX "UX_LoyLedgerEntries_Tenant_RefType_RefId_EntryType" ON "LoyLedgerEntries" ("TenantId", "ReferenceType", "ReferenceId", "EntryType") NULLS NOT DISTINCT;
+
+CREATE INDEX "IX_LoyRedemptions_Orphan" ON "LoyRedemptions" ("TenantId", "AppliedAtUtc") WHERE "Status" = 1 AND "OrderId" IS NOT NULL AND "OrphanCheckedAtUtc" IS NULL;
+
+CREATE UNIQUE INDEX "UX_LoyRedemptions_TenantId_IdempotencyKey" ON "LoyRedemptions" ("TenantId", "IdempotencyKey") NULLS NOT DISTINCT;
+
+CREATE UNIQUE INDEX "UX_LoyRedemptions_TenantId_OrderId" ON "LoyRedemptions" ("TenantId", "OrderId") NULLS NOT DISTINCT WHERE "OrderId" IS NOT NULL;
+
+CREATE UNIQUE INDEX "UX_LoyRedemptions_TenantId_RetailBillId" ON "LoyRedemptions" ("TenantId", "RetailBillId") NULLS NOT DISTINCT WHERE "RetailBillId" IS NOT NULL;
+
+CREATE EXTENSION IF NOT EXISTS btree_gist;
+
+ALTER TABLE "LoyProgramRules"
+    ADD CONSTRAINT "EX_LoyProgramRules_Tenant_Window"
+    EXCLUDE USING gist (
+        (COALESCE("TenantId", '00000000-0000-0000-0000-000000000000'::uuid)) WITH =,
+        daterange("EffectiveFrom", "EffectiveTo", '[)') WITH &&
+    ) WHERE ("IsActive" AND NOT "IsDeleted");
+
+CREATE FUNCTION loy_ledger_entries_append_only() RETURNS trigger AS $$
+BEGIN
+    RAISE EXCEPTION 'LoyLedgerEntries là append-only (%): không được UPDATE/DELETE', TG_OP
+        USING ERRCODE = 'restrict_violation';
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER "LoyLedgerEntries_AppendOnly"
+    BEFORE UPDATE OR DELETE ON "LoyLedgerEntries"
+    FOR EACH ROW EXECUTE FUNCTION loy_ledger_entries_append_only();
+
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261212003706_Added_Loyalty_Points', '10.0.11');
+
+COMMIT;
+

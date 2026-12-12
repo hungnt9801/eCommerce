@@ -77,6 +77,16 @@ public class eCommerceDbContext : AbpDbContext<eCommerceDbContext>, IHasEventOut
     public DbSet<global::eCommerce.Promotions.FlashSaleSlot> FlashSaleSlots { get; set; } = default!;
     public DbSet<global::eCommerce.Promotions.PromotionRedemption> PromotionRedemptions { get; set; } = default!;
 
+    // ── 🆕 `LOY-001` (`WP-31`) — ĐIỂM THƯỞNG: 7 bảng `Loy*` ──────────────────────────────────────
+    // 🚨 THIẾU `DbSet` ⇒ `IRepository<T>` KHÔNG được đăng ký (lỗi chỉ-lộ-khi-chạy ⇒ HTTP 500).
+    public DbSet<global::eCommerce.Loyalty.LoyaltyAccount> LoyaltyAccounts { get; set; } = default!;
+    public DbSet<global::eCommerce.Loyalty.LoyaltyPointLedgerEntry> LoyaltyLedgerEntries { get; set; } = default!;
+    public DbSet<global::eCommerce.Loyalty.LoyaltyPointCreditLot> LoyaltyCreditLots { get; set; } = default!;
+    public DbSet<global::eCommerce.Loyalty.LoyaltyRedemption> LoyaltyRedemptions { get; set; } = default!;
+    public DbSet<global::eCommerce.Loyalty.LoyaltyPointConsumption> LoyaltyConsumptions { get; set; } = default!;
+    public DbSet<global::eCommerce.Loyalty.LoyaltyProgramRule> LoyaltyProgramRules { get; set; } = default!;
+    public DbSet<global::eCommerce.Loyalty.LoyaltyAdjustmentRequest> LoyaltyAdjustmentRequests { get; set; } = default!;
+
     // ── WP-03 (02/11/2026) — mô hình hàng hóa theo Nhanh (`03 §3.1`, D-07) ──────────────────────
     // 🚨 Mỗi dòng là một entity THẬT trong model ⇒ thiếu `DbSet` là DI nổ (HTTP 500) dù build xanh —
     // lưới an toàn: `DbSetRegistrationTests`.
@@ -502,5 +512,8 @@ public class eCommerceDbContext : AbpDbContext<eCommerceDbContext>, IHasEventOut
 
         // 🆕 `PRO-002` (`WP-24`) — KHUYẾN MÃI: cây điều kiện + engine (gọi MỘT LẦN).
         global::eCommerce.Promotions.EntityFrameworkCore.PromotionsDbContextModelCreatingExtensions.ConfigurePromotions(builder);
+
+        // 🆕 `LOY-001` (`WP-31`) — ĐIỂM THƯỞNG: 7 bảng `Loy*` (gọi MỘT LẦN; EXCLUDE/trigger/NND có lọc ở SQL thô của migration).
+        global::eCommerce.Loyalty.EntityFrameworkCore.LoyaltyDbContextModelCreatingExtensions.ConfigureLoyalty(builder);
     }
 }

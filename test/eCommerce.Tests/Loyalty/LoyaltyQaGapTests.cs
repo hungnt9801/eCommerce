@@ -20,7 +20,7 @@ public class LoyaltyQaGapTests
         var account = LoyaltyTestKit.Account();
         account.Close(unusedPoints: 0m, hasPendingAdjustment: false);
 
-        var cong = Nem(() => LoyaltyEarningFactory.Earn(account, LoyaltyTestKit.Rule(), 5m, 5m, "Order", "o-9",
+        var cong = Nem(() => LoyaltyEarningFactory.Earn(account, LoyaltyTestKit.Rule(), 5m, 5m, LoyaltyConsts.ReferenceTypes.Order, "o-9",
             Guid.NewGuid(), Guid.NewGuid(), LoyaltyTestKit.Now));
         var tieu = Nem(() => LoyaltyRedemption.Begin(Guid.NewGuid(), account, 5m, "key-9", Guid.NewGuid(), null, LoyaltyTestKit.Now));
 
@@ -36,7 +36,7 @@ public class LoyaltyQaGapTests
         account.Suspend("gian lan");
         account.Reactivate("da xac minh");
 
-        var earning = LoyaltyEarningFactory.Earn(account, LoyaltyTestKit.Rule(), 5m, 5m, "Order", "o-10",
+        var earning = LoyaltyEarningFactory.Earn(account, LoyaltyTestKit.Rule(), 5m, 5m, LoyaltyConsts.ReferenceTypes.Order, "o-10",
             Guid.NewGuid(), Guid.NewGuid(), LoyaltyTestKit.Now);
         var tieu = LoyaltyRedemption.Begin(Guid.NewGuid(), account, 5m, "key-10", Guid.NewGuid(), null, LoyaltyTestKit.Now);
 
@@ -62,9 +62,9 @@ public class LoyaltyQaGapTests
     {
         var account = LoyaltyTestKit.Account();
 
-        var sai = Nem(() => LoyaltyEarningFactory.Earn(account, LoyaltyTestKit.Rule(), 5m, 5m, "Order", "o-11",
+        var sai = Nem(() => LoyaltyEarningFactory.Earn(account, LoyaltyTestKit.Rule(), 5m, 5m, LoyaltyConsts.ReferenceTypes.Order, "o-11",
             Guid.NewGuid(), Guid.NewGuid(), LoyaltyTestKit.Now, LoyaltyLedgerEntryType.Redeem));
-        var adjust = LoyaltyEarningFactory.Earn(account, LoyaltyTestKit.Rule(expiryDays: 30), 100m, 100m, "Adjust", "adj-1",
+        var adjust = LoyaltyEarningFactory.Earn(account, LoyaltyTestKit.Rule(expiryDays: 30), 100m, 100m, LoyaltyConsts.ReferenceTypes.Adjustment, "adj-1",
             Guid.NewGuid(), Guid.NewGuid(), LoyaltyTestKit.Now, LoyaltyLedgerEntryType.Adjust);
 
         Assert.Equal(LoyaltyErrorCodes.InvalidLedgerSign, sai.Code);

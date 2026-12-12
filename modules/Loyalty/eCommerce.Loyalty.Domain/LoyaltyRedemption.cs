@@ -33,7 +33,6 @@ public class LoyaltyRedemption : FullAuditedAggregateRoot<Guid>, IMultiTenant
 
     public decimal BalanceAfter { get; private set; }
     public string? VoidReason { get; private set; }
-    public byte[]? RowVersion { get; private set; }
 
     protected LoyaltyRedemption()
     {

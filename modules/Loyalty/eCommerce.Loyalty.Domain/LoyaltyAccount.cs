@@ -14,9 +14,6 @@ public class LoyaltyAccount : FullAuditedAggregateRoot<Guid>, IMultiTenant
     public Guid CustomerId { get; private set; }
     public LoyaltyAccountStatus Status { get; private set; }
 
-    /// <summary>`xmin` (arch §4) — chỉ bảo vệ trạng thái/đăng ký, **không** giữ số dư (D6).</summary>
-    public byte[]? RowVersion { get; private set; }
-
     protected LoyaltyAccount()
     {
     }

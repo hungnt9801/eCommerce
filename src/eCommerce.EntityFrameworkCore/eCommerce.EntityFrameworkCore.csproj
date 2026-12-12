@@ -35,6 +35,8 @@
     <ProjectReference Include="..\..\modules\Notification\eCommerce.Notification.EntityFrameworkCore\eCommerce.Notification.EntityFrameworkCore.csproj" />
     <!-- 🆕 `WP-24` (`PRO-002`) — module Promotions tự cung cấp mapping (`ConfigurePromotions`). -->
     <ProjectReference Include="..\..\modules\Promotions\eCommerce.Promotions.EntityFrameworkCore\eCommerce.Promotions.EntityFrameworkCore.csproj" />
+    <!-- 🆕 `WP-31` (`LOY-001`) — module Loyalty tự cung cấp mapping (`ConfigureLoyalty`). -->
+    <ProjectReference Include="..\..\modules\Loyalty\eCommerce.Loyalty.EntityFrameworkCore\eCommerce.Loyalty.EntityFrameworkCore.csproj" />
   </ItemGroup>
 
   <ItemGroup>

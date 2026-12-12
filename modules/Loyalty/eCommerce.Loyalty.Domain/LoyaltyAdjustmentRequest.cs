@@ -23,10 +23,8 @@ public class LoyaltyAdjustmentRequest : FullAuditedAggregateRoot<Guid>, IMultiTe
     public LoyaltyAdjustmentStatus Status { get; private set; }
     public Guid RequestedBy { get; private set; }
     public Guid? DecidedBy { get; private set; }
-    public DateTime RequestedAtUtc { get; private set; }
     public DateTime? DecidedAtUtc { get; private set; }
     public DateTime? AppliedAtUtc { get; private set; }
-    public byte[]? RowVersion { get; private set; }
 
     protected LoyaltyAdjustmentRequest()
     {
@@ -66,7 +64,6 @@ public class LoyaltyAdjustmentRequest : FullAuditedAggregateRoot<Guid>, IMultiTe
             Reason = reason,
             TicketId = ticketId,
             RequestedBy = requestedBy,
-            RequestedAtUtc = nowUtc,
             Status = tuDong ? LoyaltyAdjustmentStatus.Applied : LoyaltyAdjustmentStatus.PendingApproval
         };
         if (tuDong)

@@ -233,7 +233,12 @@ public class PostgreSqlSchemaTests
         //    → **121** (11/12/2026, `W19-2` migration `Add_Addr003_ChuanHoaDiaChi` — **+5** unique của chuẩn hoá
         //      địa chỉ, viết tay `NULLS NOT DISTINCT`: sổ cái (khoá idempotency), lô ánh xạ (partial `Applied`),
         //      dòng ánh xạ trong lô, dòng ánh xạ hiệu lực (partial `IsActive`), chuỗi tự do theo dòng sổ).
-        Assert.Equal(121L, await DemAsync(
+        //    → **126** (12/12/2026, `W31-2a-2` migration `Added_Loyalty_Points` — **+5** unique `NULLS NOT DISTINCT` của
+        //      `LOY-001`: `UX_LoyAccounts_TenantId_CustomerId` (một tài khoản/khách), `UX_LoyLedgerEntries_Tenant_RefType_RefId_EntryType`
+        //      (chống ghi điểm trùng — BR-008 lớp 2), 3 index `LoyRedemptions` (khoá idempotency, một lô tiêu/đơn, một lô tiêu/hoá đơn POS).
+        //      Mất NND thì `TenantId = NULL` (host) ⇒ cộng điểm hai lần cho một đơn IM LẶNG. 2 unique còn lại
+        //      (`LoyConsumptions`, `LoyCreditLots`) KHÔNG NND — kiểm đích danh ở `PostgreSqlLoyaltySchemaTests`.)
+        Assert.Equal(126L, await DemAsync(
             "select count(*) from pg_indexes where schemaname = 'public' and indexdef like '%NULLS NOT DISTINCT%'"));
 
         // Kiểm tra ĐÍCH DANH để thông báo lỗi có ý nghĩa (tên index dài có thể bị PostgreSQL cắt ⇒ so theo tiền tố).

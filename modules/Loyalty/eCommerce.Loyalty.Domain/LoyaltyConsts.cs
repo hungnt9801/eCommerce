@@ -21,16 +21,34 @@ public static class LoyaltyConsts
     /// <summary>Số chữ số thập phân của điểm — `numeric(18,2)` (`D2`).</summary>
     public const int PointScale = 2;
 
-    /// <summary>`ReferenceType` của bút toán nhật ký. `ReferenceType + ReferenceId + EntryType` là unique (BR-008 lớp 2).</summary>
+    /// <summary>
+    /// `ReferenceType` của bút toán nhật ký (`D-497`): **đúng 8 hằng** của `LOY-001-arch` §3.2, giá trị chuỗi = tên hằng.
+    /// `ReferenceType + ReferenceId + EntryType` là unique (BR-008 lớp 2). 🔒 Giá trị đã ghi **không bao giờ đổi tên**, chỉ thêm.
+    /// </summary>
     public static class ReferenceTypes
     {
+        /// <summary>`Earn` của đơn Sales (B1), `ReferenceId = orderId`.</summary>
         public const string Order = "Order";
+        /// <summary>`Earn` của hoá đơn POS (A1), `ReferenceId = retailBillId`.</summary>
         public const string RetailBill = "RetailBill";
-        /// <summary>Phiếu trả (`D-167`): `ReferenceId = returnId`, `EntryType = Reversal`.</summary>
-        public const string Return = "Return";
+        /// <summary>`Reversal` khi huỷ hoá đơn POS (A2), `ReferenceId = retailBillId`.</summary>
+        public const string RetailBillVoid = "RetailBillVoid";
+        /// <summary>`Reversal` của phiếu trả Sales (`D-167`), `ReferenceId = returnId`.</summary>
+        public const string OrderReturn = "OrderReturn";
+        /// <summary>`Reversal` của phiếu trả POS (A3), `ReferenceId = retailReturnId`.</summary>
+        public const string RetailReturn = "RetailReturn";
+        /// <summary>`Redeem` **và** `VoidRedeem` (`EntryType` phân biệt), `ReferenceId = redemptionId`.</summary>
         public const string Redemption = "Redemption";
+        /// <summary>`Expire`, `ReferenceId = creditLotId`.</summary>
+        public const string CreditLot = "CreditLot";
+        /// <summary>`Adjust`, `ReferenceId = adjustmentRequestId`.</summary>
         public const string Adjustment = "Adjustment";
-        public const string Expiry = "Expiry";
+
+        /// <summary>
+        /// **MỘT** hàm định dạng `ReferenceId` từ `Guid` (`"D"`, 36 ký tự có gạch). Hai định dạng (`D`/`N`) cho cùng id
+        /// làm unique index `(TenantId, ReferenceType, ReferenceId, EntryType)` mất tác dụng im lặng.
+        /// </summary>
+        public static string IdOf(Guid id) => id.ToString("D");
     }
 
     /// <summary>

@@ -160,7 +160,7 @@ public class LoyaltyStateMachineTests
         LoyaltyPointLedgerEntry.EnsureBalanceMatches(10m, 10m);
         Assert.Equal(LoyaltyErrorCodes.BalanceMismatch,
             Nem(() => LoyaltyPointLedgerEntry.Create(Guid.NewGuid(), null, Guid.NewGuid(), Guid.NewGuid(),
-                LoyaltyLedgerEntryType.Earn, 5m, -1m, "Order", "o", null, LoyaltyTestKit.Now)).Code);
+                LoyaltyLedgerEntryType.Earn, 5m, -1m, LoyaltyConsts.ReferenceTypes.Order, "o", null, LoyaltyTestKit.Now)).Code);
     }
 
     /// <summary>TC-21 (phần domain): ledger KHÔNG có đường sửa — 0 setter public, 0 method public thay đổi trạng thái.</summary>

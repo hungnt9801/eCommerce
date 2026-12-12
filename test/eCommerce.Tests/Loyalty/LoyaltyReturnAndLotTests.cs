@@ -116,7 +116,7 @@ public class LoyaltyReturnAndLotTests
 
         var kq = LoyaltyLotAllocator.ReduceForReversal(new[] { lot }, 0m, null);
         var entry = LoyaltyPointLedgerEntry.Create(Guid.NewGuid(), null, Guid.NewGuid(), Guid.NewGuid(),
-            LoyaltyLedgerEntryType.Reversal, 0m, 0m, LoyaltyConsts.ReferenceTypes.Return, "r-1", null, LoyaltyTestKit.Now);
+            LoyaltyLedgerEntryType.Reversal, 0m, 0m, LoyaltyConsts.ReferenceTypes.OrderReturn, "r-1", null, LoyaltyTestKit.Now);
 
         Assert.Empty(kq.Items);
         Assert.Equal(0m, kq.Reduced);

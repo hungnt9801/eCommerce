@@ -167,7 +167,7 @@ public class LoyaltyPointsTests
         var account = LoyaltyTestKit.Account();
         account.Suspend("khach yeu cau");
 
-        var cong = Nem(() => LoyaltyEarningFactory.Earn(account, LoyaltyTestKit.Rule(), 5m, 5m, "Order", "o-1",
+        var cong = Nem(() => LoyaltyEarningFactory.Earn(account, LoyaltyTestKit.Rule(), 5m, 5m, LoyaltyConsts.ReferenceTypes.Order, "o-1",
             Guid.NewGuid(), Guid.NewGuid(), LoyaltyTestKit.Now));
         var tieu = Nem(() => LoyaltyRedemption.Begin(Guid.NewGuid(), account, 5m, "key-1", Guid.NewGuid(), null, LoyaltyTestKit.Now));
 
@@ -181,7 +181,7 @@ public class LoyaltyPointsTests
     {
         var diem = LoyaltyPointsCalculator.CalculateEarn(LoyaltyTestKit.Vnd(250_000m), LoyaltyTestKit.Rule(rate: 0m));
 
-        var earning = LoyaltyEarningFactory.Earn(LoyaltyTestKit.Account(), LoyaltyTestKit.Rule(rate: 0m), diem, 0m, "Order", "o-1",
+        var earning = LoyaltyEarningFactory.Earn(LoyaltyTestKit.Account(), LoyaltyTestKit.Rule(rate: 0m), diem, 0m, LoyaltyConsts.ReferenceTypes.Order, "o-1",
             Guid.NewGuid(), Guid.NewGuid(), LoyaltyTestKit.Now);
 
         Assert.Equal(0m, diem);
@@ -194,7 +194,7 @@ public class LoyaltyPointsTests
     {
         var rule = LoyaltyTestKit.Rule(expiryDays: 365);
 
-        var earning = LoyaltyEarningFactory.Earn(LoyaltyTestKit.Account(), rule, 10m, 10m, "Order", "o-2",
+        var earning = LoyaltyEarningFactory.Earn(LoyaltyTestKit.Account(), rule, 10m, 10m, LoyaltyConsts.ReferenceTypes.Order, "o-2",
             Guid.NewGuid(), Guid.NewGuid(), LoyaltyTestKit.Now);
 
         Assert.Equal(LoyaltyTestKit.Now.AddDays(365), earning!.Lot.ExpiresAtUtc);
