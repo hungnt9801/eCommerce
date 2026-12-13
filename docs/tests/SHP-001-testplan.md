@@ -62,6 +62,19 @@
 | 2026-12-13 | NC-96 | test/eCommerce.IntegrationTests/Assets/schema.sql:5276 | TC-32: unique ClientOrderCode bo TenantId khoi khoa (chan nham tenant khac) | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~PostgreSqlShippingHubSchemaTests" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-13 | NC-97 | test/eCommerce.IntegrationTests/Assets/schema.sql:5278 | TC-49: bo predicate partial ProviderTrackingCode IS NOT NULL (2 Draft bi chan nham) | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~PostgreSqlShippingHubSchemaTests" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-13 | NC-98 | test/eCommerce.IntegrationTests/Assets/schema.sql:5191 | TC-69/BR-004: bo dieu kien StatusSource = 1 khoi CHECK_BR004 | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~PostgreSqlShippingHubSchemaTests" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-14 | NC-99 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentAppService.cs:194 | BR-001/TC-33: app service tu tao HttpClient (bo qua IShippingCarrierProvider) | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHubW204BrTests.TC33_BR001" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-14 | NC-100 | modules/ShippingHub/eCommerce.ShippingHub.Domain/ShippingMoney.cs:20 | BR-007/008: dung double trong bieu thuc tien (ShippingMoney) | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHubW204BrTests.TC16_BR007_BR008" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-14 | NC-101 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentRequestBuilder.cs:80 | BR-007: them so sanh decimal tien bang == tran | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHubW204BrTests.TC16_BR007_khong_them" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-14 | NC-102 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentRequestBuilder.cs:26 | BR-020/TC-34a: SHP nhac toi bang AddrCarrierMappings (tu truy van anh xa) | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHubW204BrTests.TC34a_BR020" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-14 | NC-103 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentRequestBuilder.cs:215 | BR-020/TC-47: bo InnerErrorCode khoi 0102 (mat ma goc cua cua ma) | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHubW204BrTests.TC47_BR020" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-14 | NC-104 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentRequestBuilder.cs:206 | BR-020/TC-48: tra cua ma voi SchemaVersion co dinh 1 thay vi cua snapshot | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHubW204BrTests.TC48_BR020" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-14 | NC-105 | src/eCommerce.DbMigrator/ShippingCarrierDataSeedContributor.cs:53 | D-531 6(d): seed hang ghn co ConfigKey khac ProviderCode | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingCarrierSeedConfigKeyTests" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-14 | NC-106 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentRequestBuilder.cs:26 | BR-020/TC-46: duong theo don nhac toi IAddressDirectory.TimTheoIdAsync (tra theo AddressId) | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHubW204BrTests.TC46_BR020_duong_theo_don" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-14 | NC-107 | apps/admin-web/lib/correlation.ts:10 | D-531 6(a): BFF cho qua correlationId dai hon 64 ky tu | pnpm --dir apps/admin-web exec vitest run test/shp001-w20-3.test.ts | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-14 | NC-108 | apps/admin-web/lib/correlation.ts:24 | D-531 6(a): BFF chuyen tiep ca Set-Cookie cua upstream | pnpm --dir apps/admin-web exec vitest run test/shp001-w20-3.test.ts | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-14 | NC-109 | apps/admin-web/lib/api.ts:25 | D-531 6(b): taoApiError bo qua header X-Correlation-Id | pnpm --dir apps/admin-web exec vitest run test/shp001-w20-3.test.ts | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-14 | NC-110 | apps/admin-web/lib/shipping-catalog.ts:40 | D-531 6(c): khoiCauHinhHang khong ha chu thuong | pnpm --dir apps/admin-web exec vitest run test/shp001-w20-3.test.ts | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-14 | NC-111 | apps/admin-web/lib/shipping-catalog.ts:133 | docCsvBangGia: nang tran 5000 dong len 50000 | pnpm --dir apps/admin-web exec vitest run test/shp001-w20-3.test.ts | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 
 Ba đột biến cần chạy (đã chọn đột biến **thật**, đã phân tích test nào phải đỏ):
 
@@ -885,3 +898,62 @@ dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~Shippin
 - **TC-73 trên dữ liệu thật** (job thử lại: cách ly tenant A/B NFR-SHP-001-007, guard Redis thật, `UPDATE … WHERE Status = @expected` 0 dòng ⇒ `0105`, job 2 process) — KHÔNG làm ở đợt 2 (hết ngân sách lượt; ưu tiên 1–5 của task đã xong).
 - Ca HTTP `200` cho `POST …/shipments`/`cancel`/`estimate-*`/`rates/import` với dữ liệu hợp lệ cần đơn Sales thật trong DB của Host tiến trình con (chưa có fixture seed đơn có snapshot giao hàng) — đã phủ hành vi bằng `ShippingHubLat2f2HostTests` (app service thật) + ma trận quyền HTTP ở trên; ghi nợ.
 - Không có finding lệch tài liệu mới ở đợt 2. Lưu ý đã có từ đợt 1: `shp-001` §13 dòng gauge vẫn ghi `⬜ hoãn W20-2h`.
+
+---
+
+## Lát `W20-4` — F4 QA: phủ nốt 3 BR + nợ FE `N243` + `D-531` ⑥ — phiên `N244`, vai `qa`
+
+- Tệp test mới: `test/eCommerce.Tests/ShippingHub/ShippingHubW204BrTests.cs` (**15** ca) · `test/eCommerce.Tests/ShippingHub/ShippingCarrierSeedConfigKeyTests.cs` (**2** ca; thêm `ProjectReference` `src/eCommerce.DbMigrator` vào `test/eCommerce.Tests/eCommerce.Tests.csproj` để chạy `ShippingCarrierDataSeedContributor` THẬT với `RepoGia`) · `apps/admin-web/test/shp001-w20-3.test.ts` (**21** ca Vitest). Không sửa `modules/**`, `src/**`, `apps/admin-web/lib/**`.
+
+### 1. Phủ 3 BR chưa gắn mã (nay có mã trong tên test)
+
+| Mã | Yêu cầu | Test | Tầng | Trạng thái |
+|---|---|---|---|---|
+| **BR-SHP-001-001** / TC-33 | mọi lời gọi hãng qua `IShippingCarrierProvider`, 0 HTTP trực tiếp từ app service/controller/job | `TC33_BR001_0_HttpClient_trong_ShippingHub_ngoai_GhnCarrierProvider_va_dang_ky_module` (quét nguồn + đối chứng "không mù") · `TC33_BR001_app_service_job_controller_khong_nhan_HttpClient_qua_constructor` (reflection) | Unit (quét + reflection) | ✅ (`NC-99`) |
+| **BR-SHP-001-007** / TC-16 | tiền `decimal` + `Money`; không `==` trên decimal trần; 0 `double`/`float` | `TC16_BR007_Money_cung_loai_bang_nhau_khac_scale_va_khac_loai_NEM` · `TC16_BR007_BR008_0_double_float_trong_ma_ShippingHub` · `TC16_BR007_moi_thuoc_tinh_tien_o_entity_va_DTO_la_decimal` · `TC16_BR007_khong_them_cho_nao_so_decimal_tien_bang_bang_hoac_khac__tru_2_cho_no_da_ghi` (khoá "chỉ 2 chỗ nợ", không thêm chỗ thứ ba) | Unit | ✅ (`NC-100`, `NC-101`); xem nợ #1 |
+| **BR-SHP-001-020** / TC-34, TC-46…TC-48 | mã địa chỉ hãng chỉ qua cửa mã `D-110`: 0 truy vấn `AddrCarrierMappings`; đường theo đơn không tra theo `AddressId`; ShippingHub chỉ tham chiếu `Address.Application.Contracts`; cửa mã ném ⇒ `0102` + `InnerErrorCode`; đúng `SchemaVersion`, không tra chéo | `TC34a_BR020_0_truy_van_AddrCarrierMappings_…` · `TC46_BR020_duong_theo_don_khong_tra_theo_AddressId_…` · `TC46_BR020_ShippingHub_chi_tham_chieu_Address_Application_Contracts_…` · `TC47_BR020_cua_ma_NEM_thi_0102_kem_InnerErrorCode_…` (Theory ×5: `Address:0001/0005/0501/0504/0510`) · `TC48_BR020_tra_dung_SchemaVersion_cua_snapshot_…` (`ShipmentRequestBuilder` THẬT + cửa mã giả) | Unit (quét + app) | ✅ (`NC-102`, `NC-103`, `NC-104`, `NC-106`) |
+
+### 2. Nợ FE của `N243` §5 #2 + `D-531` ⑥
+
+| `D-531` ⑥ | Test | Tầng | NC |
+|---|---|---|---|
+| (a) `chonHeaderPhanHoi`/`docCorrelationId`: hợp lệ · 64/65 ký tự · giá trị lạ ×8 · thiếu header/`null` · `Set-Cookie` không lọt | `describe "D-531 ⑥(a)"` (5 nhóm, 14 ca) trong `shp001-w20-3.test.ts` | Vitest | `NC-107`, `NC-108` |
+| (b) `taoApiError` (qua `apiGet` THẬT, `auth` thay session giả, `fetch` giả): có header ⇒ `correlationId` đúng (thân JSON lẫn text) · không/sai dạng ⇒ `null` · `ApiError` 3 tham số cũ vẫn dùng được | `describe "D-531 ⑥(b)"` (3 ca) | Vitest | `NC-109` |
+| (c) `khoiCauHinhHang(" GHN ")` ⇒ `ShippingHub:Providers:ghn` (+ `null`/`undefined`) | `describe "D-531 ⑥(c)"` (2 ca) | Vitest | `NC-110` |
+| (d) mọi `ShpCarrier` do `ShippingCarrierDataSeedContributor` tạo có `ConfigKey == ProviderCode` (+ idempotent + tenant cụ thể bỏ qua) | `D531_6d_moi_hang_do_seed_tao_co_ConfigKey_bang_ProviderCode` · `D531_6d_seed_idempotent_…` | Unit (seed THẬT + `RepoGia`) · bản PostgreSQL thật đã có: `PostgreSqlShippingHubSeedTests` | `NC-105` |
+| `docCsvBangGia` (BOM/CRLF, không làm tròn phí, `emptyFile`/`missingHeader`/`tooManyRows`, lỗi theo dòng + trường) | `describe "docCsvBangGia"` (4 ca) | Vitest | `NC-111` |
+
+### 3. Negative control `NC-99` … `NC-111` (13 dòng, mỗi dòng exit 0 đỏ → xanh)
+
+Dòng chứng cứ do `tools/agents/negative-control.ps1` ghi vào bảng "Negative control" đầu tệp (cùng chỗ với `NC-89`…`NC-98`). Log đỏ `artifacts/negative-control/*-do.log` ĐÃ MỞ ra: **0 `error CS`/`SyntaxError`**, đỏ đúng assert của test đích (không phải lỗi biên dịch giả — chuỗi `-Replace` không chứa `//`).
+
+| NC | Nhóm | Đột biến | Test đỏ |
+|---|---|---|---|
+| NC-99 | BR-001 | `ShipmentAppService` tự `new HttpClient()` | `TC33_BR001_0_HttpClient_…` |
+| NC-100 | BR-007/008 | `ShippingMoney` dùng `(double)amount` | `TC16_BR007_BR008_0_double_float_…` |
+| NC-101 | BR-007 | `ShipmentRequestBuilder` thêm `CodAmount == 0m` | `TC16_BR007_khong_them_cho_nao_…` |
+| NC-102 | BR-020 | tham chiếu `AddrCarrierMappings` trong `ShipmentRequestBuilder` | `TC34a_BR020_…` |
+| NC-103 | BR-020 | bỏ `ex.Code` khỏi `InnerErrorCode` của `0102` | `TC47_BR020_…` ×5 |
+| NC-104 | BR-020 | cửa mã luôn gọi `SchemaVersion = 1` | `TC48_BR020_…` |
+| NC-106 | BR-020 | đường theo đơn nhắc `IAddressDirectory.TimTheoIdAsync` | `TC46_BR020_duong_theo_don_…` |
+| NC-105 | `D-531` ⑥(d) | seed `ghn` có `configKey: "GHN-KEY"` | `D531_6d_moi_hang_…` |
+| NC-107, NC-108 | `D-531` ⑥(a) | regex 1–640 ký tự · chuyển tiếp thêm `Set-Cookie` | `⑥(a)` (2 ca mỗi NC) |
+| NC-109 | `D-531` ⑥(b) | `taoApiError` bỏ header | `⑥(b)` có header |
+| NC-110 | `D-531` ⑥(c) | `khoiCauHinhHang` không hạ chữ thường | `⑥(c)` |
+| NC-111 | `docCsvBangGia` | trần 5000 → 50000 dòng | `docCsvBangGia … tooManyRows` |
+
+Sau cả chuỗi: `git status --short modules src shared apps/admin-web/lib apps/admin-web/components` **rỗng** (mã sản phẩm về nguyên trạng).
+
+### 4. Số ca (K-06) — trước/sau
+
+| Tầng | Trước | Sau | Ghi chú |
+|---|---|---|---|
+| `test/eCommerce.Tests` | **4295** | **4312** | **+17**, `dotnet test test/eCommerce.Tests --no-build` ⇒ exit 0, `Failed: 0`, `Skipped: 0` |
+| Vitest `apps/admin-web` | **272** | **293** | **+21**, `pnpm test` ⇒ 18 file, 293 pass |
+| Integration `AddressNormalizationTests.TC08_BR007` (đo lại nợ `N243` §5 #1) | 1 đỏ trong lượt 43 phút | **2/2 xanh**, 11 giây (`dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~AddressNormalizationTests.TC08_BR007"` ⇒ exit 0) | chạy riêng như `N243`; chưa chứng minh được nguyên nhân flaky ở lượt đầy đủ (nghi tải máy) — không nới test, ghi nợ cho `ops`/lượt `-DayDu` |
+
+### 5. Chưa phủ / hoãn có chủ / nợ
+
+1. **Nợ BE (BR-007, ghi nhận, KHÔNG sửa):** `ShipmentAppService.cs:191` và `ShipmentSubmitRetryJob.cs:417` so `uocTinh != phiThat` trên `decimal` trần (lệch phí ước tính vs hãng) — đúng điều BR-SHP-001-007 cấm ("so bằng `Money`"); hệ quả chỉ là metric/log `FeeDiscrepancy` (phí chốt vẫn là phí hãng, BR-009), nhưng không kiểm loại tiền. Test `TC16_BR007_khong_them_cho_nao_…` khoá "đúng 2 chỗ, không thêm"; chủ `be` quyết đổi sang `Money`.
+2. **e2e/visual tab "Vận đơn" ở chi tiết đơn (có/không vận đơn + quyền `Shipping.*`) — HOÃN CÓ CHỦ:** (i) cần fixture đơn có snapshot giao hàng trong DB của Host tiến trình con (đã là nợ `N242` đợt 2 mục 5, `IOrderShippingDirectory.Delivery = null` ⇒ đơn thật ném `0107`); (ii) ảnh visual chi tiết đơn đổi (thêm tab) phải sinh trên nền Linux (`dong-wp-g6-chi-linux`) — KHÔNG sinh ảnh Windows sai nền; (iii) lượt này không còn ngân sách để dựng hạ tầng e2e. Phủ thay thế: Vitest (⑥) + `ShippingHubLat2f2HostTests` (HTTP thật, quyền).
+3. Không phủ trong lát này (giữ từ đợt trước): TC-73 dữ liệu thật; HTTP `200` cho `POST …/shipments` (cần fixture đơn); sandbox GHN.

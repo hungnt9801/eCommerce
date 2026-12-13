@@ -97,6 +97,9 @@
          TRƯỚC mọi tác dụng phụ. -->
     <ProjectReference Include="..\..\modules\Sales\eCommerce.Sales.Application\eCommerce.Sales.Application.csproj" />
     <ProjectReference Include="..\..\src\eCommerce.HttpApi\eCommerce.HttpApi.csproj" />
+    <!-- `SHP-001` `W20-4` (`D-531` ⑥(d)): chạy `ShippingCarrierDataSeedContributor` THẬT (seed hãng) với repo giả in-memory để khoá
+         `ShpCarrier.ConfigKey == ProviderCode` (giả định khoá của Q27 (a)). -->
+    <ProjectReference Include="..\..\src\eCommerce.DbMigrator\eCommerce.DbMigrator.csproj" />
   </ItemGroup>
 
   <ItemGroup>
