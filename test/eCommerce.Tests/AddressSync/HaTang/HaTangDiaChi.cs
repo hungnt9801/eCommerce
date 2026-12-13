@@ -145,6 +145,14 @@ internal sealed class RepoDiaChiGia<T> : IRepository<T, Guid> where T : class, I
     /// <summary>Ép `GetListAsync` ném lỗi "không mong đợi" (để test nhánh `Outcome = Loi`).</summary>
     public bool HongGetList { get; set; }
 
+    /// <summary>
+    /// Bộ lọc ngầm định mô phỏng **bộ lọc tenant** của ABP (`IMultiTenant`): đặt thì áp ở cả hai overload
+    /// `GetListAsync` (`W20-2a`/`D-110` ⑥ (e)). Mặc định `null` ⇒ hành vi cũ, không đổi.
+    /// </summary>
+    public Func<T, bool>? BoLocNgamDinh { get; set; }
+
+    private IEnumerable<T> NguonDaLoc => BoLocNgamDinh is null ? _duLieu.Values : _duLieu.Values.Where(BoLocNgamDinh);
+
     public IReadOnlyCollection<T> TatCa => _duLieu.Values;
 
     public void Them(T entity) => _duLieu[entity.Id] = entity;
@@ -170,14 +178,14 @@ internal sealed class RepoDiaChiGia<T> : IRepository<T, Guid> where T : class, I
         => Task.FromResult(_duLieu.Values.FirstOrDefault(predicate.Compile()));
 
     public Task<List<T>> GetListAsync(bool includeDetails = false, CancellationToken cancellationToken = default)
-        => Task.FromResult(_duLieu.Values.ToList());
+        => Task.FromResult(NguonDaLoc.ToList());
 
     public Task<List<T>> GetListAsync(
         Expression<Func<T, bool>> predicate, bool includeDetails = false,
         CancellationToken cancellationToken = default)
         => HongGetList
             ? throw new NotSupportedException("Lỗi không mong đợi (HongGetList) để test nhánh Loi.")
-            : Task.FromResult(_duLieu.Values.Where(predicate.Compile()).ToList());
+            : Task.FromResult(NguonDaLoc.Where(predicate.Compile()).ToList());
 
     public Task<long> GetCountAsync(
         Expression<Func<T, bool>> predicate, CancellationToken cancellationToken = default)
@@ -802,6 +810,42 @@ internal sealed class TenantDiaChiGia : ICurrentTenant
         public void Dispose()
         {
         }
+    }
+}
+
+/// <summary>
+/// `ICurrentTenant` giả có `Change` **thật** (`W20-2a`): đặt `Id`, `Dispose` **khôi phục** giá trị cũ và
+/// ghi lịch sử mọi lần `Change` (để khẳng định "đúng một lần với `null`" + "khôi phục cả khi ném lỗi").
+/// </summary>
+internal sealed class TenantDiaChiCoChange : ICurrentTenant
+{
+    public bool IsAvailable => Id is not null;
+    public Guid? Id { get; set; }
+    public string? Name => null;
+
+    /// <summary>Mọi giá trị `id` đã truyền vào `Change`, theo thứ tự gọi.</summary>
+    public List<Guid?> LichSuChange { get; } = [];
+
+    public IDisposable Change(Guid? id, string? name = null)
+    {
+        var cu = Id;
+        LichSuChange.Add(id);
+        Id = id;
+        return new KhoiPhuc(this, cu);
+    }
+
+    private sealed class KhoiPhuc : IDisposable
+    {
+        private readonly TenantDiaChiCoChange _tenant;
+        private readonly Guid? _cu;
+
+        public KhoiPhuc(TenantDiaChiCoChange tenant, Guid? cu)
+        {
+            _tenant = tenant;
+            _cu = cu;
+        }
+
+        public void Dispose() => _tenant.Id = _cu;
     }
 }
 

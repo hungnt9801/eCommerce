@@ -1027,6 +1027,11 @@ Toàn bộ luật (kế hoạch · 3 hàng rào · áp dụng · 14 test) **đã
 - `ChuanHoaVaKiemMa` gom `soMaTrung` = số **đơn vị** trong nhóm trùng (hai dòng `" P1 "` + `"P1"` ⇒ `2` — khớp TC-10).
 - Tên index bảng lô dùng dạng **rút ngắn ≤ 63 byte** (`IX_AddrCarrierSyncRuns_Tenant_Carrier_StartedAt`, `…_Outcome_FinishedAt`) như `arch` §4.1; dạng đầy đủ `…_TenantId_CarrierCode_…` dài 64 byte sẽ bị PostgreSQL cắt ngầm.
 
+### 🆕 `W20-2a` (N235, 13/12/2026) — cửa mã `D-110` (WP-20, chuỗi gd3-2)
+
+- ✅ **Code (BE):** `ICarrierAddressCodeDirectory` + `ResolveCarrierAddressCodeByCodeRequest(CarrierCode, SchemaVersion, Level:int, Code)` — `modules/Address/eCommerce.Address.Application.Contracts/Carrier/CarrierAddressCodeDirectoryContracts.cs`; hiện thực `CarrierAddressCodeDirectory : ICarrierAddressCodeDirectory, ITransientDependency` — `modules/Address/eCommerce.Address.Application/CarrierAddressCodeDirectory.cs` (chuẩn hoá mã hãng `Trim().ToUpperInvariant()` + `ChuanHoaMa` trước khi lọc; đọc `AdministrativeUnit` lọc theo `(SchemaVersion, Level, mã)` + ánh xạ lọc theo hãng + đơn vị trong `ICurrentTenant.Change(null)`; quyết định cuối `TraTheoMa` + `TraNguoc`; map bằng `CarrierAddressResolver.ChuyenMapping`/`ChuyenDonVi`). 0 migration, 0 mã lỗi mới, 0 sửa hành vi cũ (`ICarrierAddressResolver` vẫn 1 method).
+- ⬜ **Test TC-30 (a)–(f), TC-31:** **chưa viết** — vai `be` bị hook chặn ghi `test/**` (`guard-write-scope`); giao QA/ORCH (danh sách ca ở báo cáo phiên N235). Mục "Chưa làm / nợ" phía trên về TC-30/TC-31 **vẫn đúng**.
+
 > 📌 **BA đã đồng bộ SRS ngày 26/11/2026 (N78):** vai `ba` đã đối chiếu thân tài liệu với code `W18-2` + các `D-232`…`D-235` (`D-84`/`D-89`/`D-91`); **không** thay đổi mục "Trạng thái triển khai" của `be`.
 
 ## Đối chiếu mô hình Nhanh (26/11/2026)
