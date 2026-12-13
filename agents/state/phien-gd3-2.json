@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-424, D-485",
   "ghiChu": "Chuỗi gd3-2 (D-424): WP-53 → WP-19 → WP-31 → WP-20 → WP-21; mỗi WP một nhánh cắt từ đỉnh tich-hop/gd3-2; dong-wp FF vào tich-hop/gd3-2; đỏ cứng + SHP-004 sang gd3-3.",
-  "capNhat": "2026-12-14T00:12:11+07:00",
+  "capNhat": "2026-12-14T02:37:10+07:00",
   "rows": [
     {
       "id": "W53-0",
@@ -642,15 +642,17 @@
       "dependsOn": [
         "W20-3"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N244"
+      ],
       "nhanh": "feat/gd3-wp20-ghn",
       "buoc": "F4–F5",
-      "evidence": null,
-      "ghiChu": "D-424",
-      "handover": null,
-      "batDau": null,
-      "xongLuc": null
+      "evidence": "build 0 error 8 warning; unit 4318; integration ShippingHub 90/90; vitest 293; testplan DAT 27/27; review PASS P1=0 (0 P2, 7 P3); NC-99..118 do->xanh; D-532; SHA c7c395df",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n244.md",
+      "batDau": "2026-12-14T00:16:34+07:00",
+      "xongLuc": "2026-12-14T02:37:10+07:00"
     },
     {
       "id": "W20-5",
