@@ -7,7 +7,7 @@ namespace eCommerce.ShippingHub.Shipments;
 
 /// <summary>
 /// <b>WORKER THỬ LẠI TẠO VẬN ĐƠN</b> (<c>SHP-001-arch</c> §5.4, <c>W20-2h</c>) — chỉ là VỎ GIỜ (khuôn <c>LoyaltyOrphanRedemptionWorker</c>); nghiệp vụ ở <see cref="ShipmentSubmitRetryJob"/>.
-/// Chu kỳ đọc từ ABP Setting <c>ShippingHub.SubmitRetryPeriodSeconds</c> (mặc định 300 s) MỖI nhịp; không <c>RunOnStart</c> (không bắn hãng ngay khi khởi động).
+/// Chu kỳ đọc từ ABP Setting <c>ShippingHub.SubmitRetryPeriodSeconds</c> (mặc định 300 s) MỖI nhịp; <c>RunOnStart = true</c> (luật CHN-002/S10: mọi worker định kỳ chạy một nhịp ngay khi khởi động).
 /// 🚨 Đăng ký ở <c>ShippingHubApplicationModule.OnApplicationInitializationAsync</c> — thiếu dòng đó thì job không bao giờ chạy và không có lỗi nào.
 /// </summary>
 public class ShipmentSubmitRetryWorker : AsyncPeriodicBackgroundWorkerBase
@@ -16,7 +16,7 @@ public class ShipmentSubmitRetryWorker : AsyncPeriodicBackgroundWorkerBase
         : base(timer, serviceScopeFactory)
     {
         Timer.Period = ShippingHubSettingNames.Defaults.SubmitRetryPeriodSeconds * 1000;
-        Timer.RunOnStart = false;
+        Timer.RunOnStart = true;
     }
 
     protected override async Task DoWorkAsync(PeriodicBackgroundWorkerContext workerContext)
