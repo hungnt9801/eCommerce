@@ -573,6 +573,8 @@ public interface IShipmentRepository : IRepository<Shipment, Guid>
 | `UpsertStatusMappingAsync` | `UpsertStatusMappingDto` | `CarrierStatusMappingDto` | `eCommerce.Shipping.StatusMappings.Manage` | ⚠️ bật `IsConfirmedByCarrier = true` cần **thêm** quyền `.Approve` |
 | `ApproveStatusMappingAsync` | `Guid id` | `CarrierStatusMappingDto` | `eCommerce.Shipping.StatusMappings.Approve` | có **audit** (ai · cũ · mới · khi nào) |
 
+> 📌 DTO chung `ShipmentDto` có thêm trường `canCancel` (`D-520`; định nghĩa và hàm map ở `SHP-001` §6.1); `SHP-002` **không** ghi trường này.
+
 ### 6.2 REST endpoint
 
 | Method | Route | Auth | Permission | Mô tả |
