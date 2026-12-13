@@ -14,7 +14,7 @@
 | **Ưu tiên** | **Must have** (không có nó thì đơn giao xong **không bao giờ** được đóng, COD không bao giờ được ghi nhận) |
 | **Trạng thái** | 🟡 `Draft` — chờ review |
 | **Người viết / người review** | *(điền)* / **Kiến trúc trưởng + người đã liên hệ GHN/GHTK** |
-| **Phiên bản / ngày** | `v0.4 — 13/12/2026` (áp SRS-delta S9 của `SHP-001-arch.md` — sửa sau tạm duyệt, chờ DOCREV kiểm nhanh `D-141`, `D-513` (1)); trước đó `v0.3 — 20/11/2026` (đối chiếu mô hình Nhanh, `WP-14` ①; sửa theo docreview vòng 1) |
+| **Phiên bản / ngày** | `v0.4.1 — 13/12/2026` (v0.4.1 áp `D-525` — route `/api/v1/shipping`; v0.4 áp SRS-delta S9 của `SHP-001-arch.md` — sửa sau tạm duyệt, chờ DOCREV kiểm nhanh `D-141`, `D-513` (1)); trước đó `v0.3 — 20/11/2026` (đối chiếu mô hình Nhanh, `WP-14` ①; sửa theo docreview vòng 1) |
 | **Tài liệu liên quan** | `SHP-001` (adapter GHN: tính phí, tạo vận đơn) · `SHP-003` (COD, ⚠️ GHN đổi COD cần OTP) · `SHP-004` (adapter GHTK) · `SHP-001` §5.2 (cùng bảng `ShpShipments`, `D-108`/`D-109`) · `SAL-006` (RMA đơn giao vận, `D-70`) · `XC-001` (Money) · `XC-002` (outbox/inbox, idempotency) · `XC-003` (khoá phân tán) · `XC-004` (phân quyền/tenant) · `XC-005` (log/metric) · `XC-006` (thuế) · `SAL-003` (state machine 4 trục) · `REC-003` (đối soát COD) · `ACC-001` (xuất liệu kế toán) · `REP-001` (read-model) |
 
 ---
@@ -580,14 +580,16 @@ public interface IShipmentRepository : IRepository<Shipment, Guid>
 | Method | Route | Auth | Permission | Mô tả |
 |---|---|---|---|---|
 | `POST` | `/api/shipping/webhooks/{providerCode}/{tenantCode}` | **`[AllowAnonymous]` CÓ CHỦ Ý** | — | ⚠️ **NGOẠI LỆ allowlist** (`XC-004` Q1 nhóm ⑥ "webhook nhận vào — hãng vận chuyển"). Lý do: hãng **không** có token của ta; xác thực bằng IP allowlist + `HashToken` (D2). **Bắt buộc** khai tên controller + lý do vào `Allowlist` của `test/eCommerce.Tests/Authorization/AllowlistCongKhaiTests.cs:42` (mẫu: dòng `VnPayIpnController` `:108-123`). Mở production chỉ sau rate limit + người duyệt endpoint (`D-114` P10, §15 Q10) |
-| `GET` | `/api/app/shipments` | Bearer (OpenIddict) | `.View` | danh sách vận đơn |
-| `GET` | `/api/app/shipments/{id}` | Bearer | `.View` | chi tiết |
-| `GET` | `/api/app/shipments/{id}/events` | Bearer | `.View` | lịch sử sự kiện (append-only) |
-| `POST` | `/api/app/shipments/{id}/reconcile` | Bearer | `.Reconcile` | đối soát ngay (dùng chung code với job) |
-| `POST` | `/api/app/shipments/{id}/override-status` | Bearer | `.Override` | sửa tay **giới hạn** (A5) |
-| `GET` | `/api/app/shipping/discrepancies` | Bearer | `.Discrepancies.View` | danh sách lệch |
-| `POST` | `/api/app/shipping/discrepancies/{id}/resolve` | Bearer | `.Discrepancies.Resolve` | đánh dấu đã xử lý |
-| `GET` `PUT` `POST` | `/api/app/shipping/status-mappings…` | Bearer | `.StatusMappings.View/Manage/Approve` | quản trị ánh xạ (D6) |
+| `GET` | `/api/v1/shipping/shipments` | Bearer (OpenIddict) | `.View` | danh sách vận đơn (**dùng chung** với `SHP-001` §6.2) |
+| `GET` | `/api/v1/shipping/shipments/{id}` | Bearer | `.View` | chi tiết (**dùng chung** với `SHP-001` §6.2) |
+| `GET` | `/api/v1/shipping/shipments/{id}/events` | Bearer | `.View` | lịch sử sự kiện (append-only) |
+| `POST` | `/api/v1/shipping/shipments/{id}/reconcile` | Bearer | `.Reconcile` | đối soát ngay (dùng chung code với job) |
+| `POST` | `/api/v1/shipping/shipments/{id}/override-status` | Bearer | `.Override` | sửa tay **giới hạn** (A5) |
+| `GET` | `/api/v1/shipping/discrepancies` | Bearer | `.Discrepancies.View` | danh sách lệch |
+| `POST` | `/api/v1/shipping/discrepancies/{id}/resolve` | Bearer | `.Discrepancies.Resolve` | đánh dấu đã xử lý |
+| `GET` `PUT` `POST` | `/api/v1/shipping/status-mappings…` | Bearer | `.StatusMappings.View/Manage/Approve` | quản trị ánh xạ (D6) |
+
+> 📌 **Tiền tố `/api/v1/shipping` (`D-525`, theo `D-13`/`D-14`):** route Web Admin thêm vào **cùng** controller tường minh `ShipmentController` (`src/eCommerce.HttpApi`) với `SHP-001`; không có bề mặt `/api/app/shipment*` song song. Bản trước ghi `/api/app/shipments…` lệch với `SHP-001` §6.2 (danh sách/chi tiết dùng chung) — đã thống nhất. Chỉ đổi tiền tố, permission/DTO giữ nguyên. Route webhook nhận từ hãng (dòng đầu bảng) **không** đổi theo `D-525` — do `arch` WP `SHP-002` quyết.
 
 **Request mẫu — webhook (GHN, hãng **có** chữ ký)**
 
@@ -1174,6 +1176,7 @@ public class ShipmentWebhookTests
 | v0.2 | 19/11/2026 | BA (WP-14 ①, `D-108`/`D-109`/`D-114`) | Đối chiếu mô hình Nhanh + code thật: mã lỗi dải `02xx`; `Manual` bỏ khỏi xác nhận `Delivered`/`Returned` (P4); cột `Generation`/snapshot/`PendingConfirmStatus`/`RunId`; bảng số `ShipmentStatus`; tên khoá không tiền tố; ETO bỏ `AggregateVersion` + bảng ánh xạ trục Sales; thêm Q9, Q10, TC-31, TC-32. **14 BR · 32 test case** |
 | v0.3 | 20/11/2026 | BA (WP-14 ①, `D-119`, docreview `SHP-002` vòng 1) | Sửa theo `docs/reviews/SHP-002-docreview.md` #1–#12: chuyển tiến nhiều bước §3.2 #16 (`D-119`); webhook trùng không có dòng riêng + xung đột khoá ở B1; E7 giữ `Received`; một event duy nhất cho `Delivered`/`Returned` của Sales; trigger append-only; `Discrepancy` chống trùng qua nhiều kỳ; `ReconcileAttemptCount` = thất bại liên tiếp; Q9 `Đã chốt — D-114`; Redis chết dừng B2. Thêm TC-33…TC-40, NFR-011/012 vào §1, metric thứ 7. **14 BR · 40 test case** |
 | v0.4 | 13/12/2026 | BA (N234, W20-1; áp SRS-delta S9 của `SHP-001-arch.md` §9.1, cổng G2/G3/G4 — `D-516`) | **Sửa sau tạm duyệt, chờ DOCREV kiểm nhanh (`D-141`, `D-513` (1))**. §3.2 ghi chú `Command` = "chưa có nguồn hãng"; §5.2 `StatusSource` thêm `Command = 4`, `ShippingFee`/`ShippingFeeCurrency` nullable + `CK_ShpShipments_PhiKhiCoTrangThaiHang`, nhóm cột snapshot trỏ `SHP-001` §5.2, thêm dòng `CreatedAtUtc`; §7.1 miền `StatusSource`; §10 nhãn nguồn; §14 TC-29 thêm ca `Command` + ca G3. Không đổi số BR/test case |
+| v0.4.1 | 13/12/2026 | BA (N240, W20-2f-2; áp `D-525` TẠM CHỐT) | §6.2 route Web Admin ⇒ tiền tố `/api/v1/shipping/…` (`D-13`/`D-14`); sửa lệch sẵn có `/api/app/shipments…` ⇒ `/api/v1/shipping/shipments…` khớp `SHP-001` §6.2 (danh sách/chi tiết dùng chung). Route webhook hãng không đổi. Không đổi nghĩa BR/TC, không đổi số BR/test case |
 
 ---
 

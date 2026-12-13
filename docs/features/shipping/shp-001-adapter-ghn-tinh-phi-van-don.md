@@ -24,7 +24,7 @@
 | **Ưu tiên** | **Must have** (không có nó thì đơn **không có mã vận đơn** ⇒ `SAL-003` **không** chuyển được trục thực hiện `Packing → AwaitingPickup` — `FulfillmentStatus.Packing = 2`, `AwaitingPickup = 3`, `Packed = 13` trong `src/eCommerce.Domain.Shared/Enums.cs:151-210`; đơn giữ **4 trục**, `FulfillmentStatus` **18 giá trị** theo `D-08`; `docs/features/sales/sal-003-state-machine-4-truc.md:237`) |
 | **Trạng thái** | 🟡 `Draft` — chờ review |
 | **Người viết / người review** | *(điền)* / **Kiến trúc trưởng + người đã liên hệ GHN** |
-| **Phiên bản / ngày** | `v0.5.14 — 13/12/2026` (sửa sau tạm duyệt `D-513`, chờ DOCREV kiểm nhanh — `D-141`, `D-513` (1); v0.5.9 áp D-518 khớp code `W20-2d`; v0.5.10 khớp as-built `W20-2e` — S19…S21; v0.5.11 áp `D-519` — S22; v0.5.12 áp `D-520` — `ShipmentDto.canCancel`; v0.5.13 áp `D-521`/`D-522`/`D-523` — hàm dựng, ETO, `AddressModel`, sắp xếp, khoá, metric; v0.5.14 áp `D-524` — `0103` FE map thông điệp, TC-70) |
+| **Phiên bản / ngày** | `v0.5.15 — 13/12/2026` (sửa sau tạm duyệt `D-513`, chờ DOCREV kiểm nhanh — `D-141`, `D-513` (1); v0.5.9 áp D-518 khớp code `W20-2d`; v0.5.10 khớp as-built `W20-2e` — S19…S21; v0.5.11 áp `D-519` — S22; v0.5.12 áp `D-520` — `ShipmentDto.canCancel`; v0.5.13 áp `D-521`/`D-522`/`D-523` — hàm dựng, ETO, `AddressModel`, sắp xếp, khoá, metric; v0.5.14 áp `D-524` — `0103` FE map thông điệp, TC-70; v0.5.15 áp `D-525` — route `/api/v1/shipping`) |
 | **Tài liệu liên quan** | `SHP-002` (webhook trạng thái vận đơn & đối soát — **tiêu thụ** `ShpShipments` do tài liệu này tạo) · `SHP-003` (COD, ⚠️ GHN đổi COD cần OTP) · `SHP-004` (adapter GHTK, ⚠️ địa chỉ 2 cấp) · `XC-001` (Money) · `XC-002` (outbox/inbox, idempotency) · `XC-003` (khoá phân tán) · `XC-004` (phân quyền/tenant) · `XC-005` (log/metric) · `SAL-002` (đặt hàng) · `SAL-003` (state machine 4 trục) · `REC-003` (đối soát COD) · `CAT-001` (cân nặng SKU) · `docs/structure-and-techstack.md` |
 
 ---
@@ -667,14 +667,16 @@ public sealed record CarrierLookupResult
 
 | Method | Route | Auth | Permission | Mô tả |
 |---|---|---|---|---|
-| `POST` | `/api/app/shipping/shipments/estimate-order-fee` | Bearer (OpenIddict) | `.Estimate` | ước tính phí theo đơn |
-| `POST` | `/api/app/shipping/shipments/estimate-cart-fee` | Bearer (OpenIddict) | `.Estimate` | ước tính phí cho giỏ (chưa có đơn) |
-| `POST` | `/api/app/shipping/orders/{orderId}/shipments` | Bearer | `.Create` | ⭐ tạo vận đơn (idempotent) |
-| `POST` | `/api/app/shipping/shipments/{id}/cancel` | Bearer | `.Cancel` | huỷ trước khi hãng lấy hàng |
-| `GET` | `/api/app/shipping/shipments` · `/{id}` | Bearer | `.View` | danh sách / chi tiết (**dùng chung** với `SHP-002`) |
-| `GET` | `/api/app/shipping/shipments/{id}/create-attempts` | Bearer | `.View` | nhật ký gọi hãng (append-only) |
-| `GET` `PUT` | `/api/app/shipping/carriers…` | Bearer | `.Carriers.View` / `.Carriers.Manage` | cấu hình hãng (không có secret ở đây — BR-015) |
-| `GET` `POST` | `/api/app/shipping/rates…` | Bearer | `.Rates.View` / `.Rates.Manage` | bảng giá ước tính |
+| `POST` | `/api/v1/shipping/shipments/estimate-order-fee` | Bearer (OpenIddict) | `.Estimate` | ước tính phí theo đơn |
+| `POST` | `/api/v1/shipping/shipments/estimate-cart-fee` | Bearer (OpenIddict) | `.Estimate` | ước tính phí cho giỏ (chưa có đơn) |
+| `POST` | `/api/v1/shipping/orders/{orderId}/shipments` | Bearer | `.Create` | ⭐ tạo vận đơn (idempotent) |
+| `POST` | `/api/v1/shipping/shipments/{id}/cancel` | Bearer | `.Cancel` | huỷ trước khi hãng lấy hàng |
+| `GET` | `/api/v1/shipping/shipments` · `/{id}` | Bearer | `.View` | danh sách / chi tiết (**dùng chung** với `SHP-002`) |
+| `GET` | `/api/v1/shipping/shipments/{id}/create-attempts` | Bearer | `.View` | nhật ký gọi hãng (append-only) |
+| `GET` `PUT` | `/api/v1/shipping/carriers…` | Bearer | `.Carriers.View` / `.Carriers.Manage` | cấu hình hãng (không có secret ở đây — BR-015) |
+| `GET` `POST` | `/api/v1/shipping/rates…` | Bearer | `.Rates.View` / `.Rates.Manage` | bảng giá ước tính |
+
+> 📌 **Tiền tố `/api/v1/shipping` (`D-525`, theo `D-13`/`D-14`):** mọi route Web Admin của ShippingHub (`SHP-001`/`002`/`003`) nằm trên **một** controller tường minh `ShipmentController` ở `src/eCommerce.HttpApi`; `ShipmentAppService` giữ `[RemoteService(IsEnabled = false)]` ⇒ **không** có bề mặt `/api/app/shipment*` song song. Chỉ đổi tiền tố — đường con, verb, permission, DTO giữ nguyên. 🔶 Code lúc sửa tài liệu vẫn `[Route("api/app/shipping")]` (`src/eCommerce.HttpApi/Controllers/ShipmentController.cs:21`) — `be` đổi trong cùng lát `W20-2f-2`. Route webhook nhận từ hãng (dòng dưới) **không** thuộc phạm vi đổi này.
 
 > 📌 **KHÔNG có endpoint vô danh nào trong `SHP-001`** (BR-016). Endpoint webhook **duy nhất** của module
 > (`POST /api/shipping/webhooks/{providerCode}/{tenantCode}`) thuộc `SHP-002` §6.2 và là **ngoại lệ
@@ -1483,6 +1485,7 @@ public class GhnAdapterTests
 | v0.5.12 | 13/12/2026 | BA (N239, W20-2f; áp `D-520` TẠM CHỐT) | **Q25 (`SHP-001-Q-N237-BA2`) `Closed (D-520)`** chọn (a): `ShipmentDto` thêm `bool CanCancel` (JSON `canCancel`, additive) = `Shipment.CoTheHuy()` ở một hàm map cho mọi đường trả `ShipmentDto`, không lộ `LastProviderEventAtUtc`/`PendingConfirmStatus`, `CancelShipmentAsync` vẫn NÉM `0105`, không gộp permission — §6.1, mẫu response §6.2; §10 nút "Huỷ vận đơn" theo `canCancel = false`; thêm **TC-71**, §14.3 71 test case. `SHP-002` §6.1 thêm một dòng ghi chú. **27 BR · 71 test case** |
 | v0.5.13 | 13/12/2026 | BA (N239, W20-2f-1; áp `D-521`/`D-522`/`D-523` TẠM CHỐT) | **`D-521`:** (1) chữ ký as-built `ShipmentRequestBuilder.BuildAsync`, cân/COD/`ToAddress` chỉ từ `Shipment`, dòng hàng chỉ dựng `Items`, job `Note = null` — §1 BF 4b, §3.2 #5, §4.2, §6.1, §12; (6) `CarrierAddressModels.TuongThich` ở Pha 0, lệch ⇒ `0101` (ước tính ⇒ `FailureReason = 0101`) — §1 BF 3/E1, §6.1, §6.3, §6.4, §12; (7) mô phỏng vẫn đòi `FromAddress` — §6.4, §7.3, §12. **`D-522`:** §7.1 định nghĩa `AggregateVersion` (truy vết, không đơn điệu), bỏ `Reason` khỏi `ShipmentCancelledEto`, `CancelledAtUtc` = `OccurredAtUtc` attempt huỷ, huỷ `Draft` 0 ETO, ngoại lệ có tên `FailureKind`; §7.3 + §12 huỷ không xác nhận ⇒ giữ `Created`, 0 ghi (tiền lệ `D-130` (5)). **`D-523`:** §6.2 bỏ `correlationId` khỏi mẫu; ADR-08, §6.4, §8.2 khoá = lease Medallion, không TTL; §13 4 metric hoãn `W20-2g`/`W20-2h` trước `dong-wp`; §6.1 `GetShipmentsInput` không `Sorting`. Thêm **F14** (`reason` huỷ gửi GHN nguyên văn — R3-2), **TC-72…TC-80**, §14.3 80 test case. **27 BR · 80 test case** |
 | v0.5.14 | 13/12/2026 | BA (N240, W20-2f-2; áp `D-524` TẠM CHỐT) | **`D-524`:** §6.3 ghi chú cột "Thông điệp" = văn bản gốc `vi` cho FE map theo mã (`messages/{vi,en}.json`), server không dựng `LocalizationResource`, chỉ NÉM mã + `WithData`; **TC-70** viết lại: ba đường (ước tính phí, tạo, huỷ) ⇒ mã `0103` + HTTP `400` + `data.reason`/`provider`, `reason` không chứa "tạo vận đơn", huỷ bị từ chối giữ `Created`; §14.3 mô tả TC-70. Nghĩa `D-519` không đổi. **27 BR · 80 test case** |
+| v0.5.15 | 13/12/2026 | BA (N240, W20-2f-2; áp `D-525` TẠM CHỐT) | **`D-525`:** §6.2 tiền tố route `/api/app/shipping/…` ⇒ `/api/v1/shipping/…` (theo `D-13`/`D-14`), giữ đường con + verb + permission + DTO; thêm ghi chú một bề mặt (`[RemoteService(IsEnabled = false)]` giữ), webhook hãng của `SHP-002` không đổi. Đồng bộ cùng nhánh `SHP-002` §6.2, `SHP-003` §6.2. Không đổi nghĩa BR/TC. **27 BR · 80 test case** |
 
 ---
 
