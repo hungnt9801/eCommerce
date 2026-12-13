@@ -960,6 +960,7 @@ public class CheckoutTests
 | Migration cho checkout / giữ chỗ | ❌ **chưa có** | migrations hiện tại: `Initial`, `Added_Identity`, `Added_Phase0_AuthModules`, `Add_Tax_Module`, `Fix_NullableTenantId_UniqueIndexes` |
 | Test cho feature này | ❌ **chưa có** | `test/eCommerce.Tests/**` không có file checkout |
 | **Mẫu index chống trùng `TenantId NULL`** | ✅ **có** | `Migrations/20261013024226_Fix_NullableTenantId_UniqueIndexes.cs` — tái dùng cho `IdempotencyKey` |
+| **`IOrderShippingDirectory`** (§6.1, `D-108`, `D-514`; lát `W20-2b`, N235, 13/12/2026) | 🟡 **code xong (BE), test do QA (chưa có)** | `modules/Sales/eCommerce.Sales.Application.Contracts/IOrderShippingDirectory.cs` (namespace `eCommerce.Sales`, gốc project, + 3 DTO) · `modules/Sales/eCommerce.Sales.Application/OrderShippingDirectory.cs` (`ITransientDependency`, **chỉ đọc**, `[ExposeServices]`, `Delivery = null` luôn, `UnitWeightGram = null` luôn). 0 đổi schema/migration. **Chặn release** vận đơn thật tới khi `SAL-002` thêm snapshot giao (`D-514` (5)). TC-30 ⬜ chờ QA |
 
 > ⚠️ **Kết luận trung thực:** `SAL-002` là **feature hoàn toàn chưa có trong code — kế hoạch GĐ1**.
 > Tất cả nội dung ở §3–§13 là **thiết kế**, không phải mô tả code hiện có. Những chỗ **tái dùng được** code
