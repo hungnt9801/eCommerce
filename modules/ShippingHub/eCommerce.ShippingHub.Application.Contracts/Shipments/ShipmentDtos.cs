@@ -52,8 +52,8 @@ public class ShipmentDto : EntityDto<Guid>
     public bool CanCancel { get; set; }
 }
 
-/// <summary>Lọc danh sách vận đơn (SRS §6.1 <c>GetShipmentsInput</c>; <c>shp-002</c> §6.1: trạng thái/hãng/khoảng ngày/đơn). Mặc định sắp mới nhất trước.</summary>
-public class GetShipmentsInput : PagedAndSortedResultRequestDto
+/// <summary>Lọc danh sách vận đơn (SRS §6.1 <c>GetShipmentsInput</c>; <c>shp-002</c> §6.1: trạng thái/hãng/khoảng ngày/đơn). Thứ tự CỐ ĐỊNH (D-523 (12)): <c>CreatedAtUtc</c> ↓, <c>Generation</c> ↓, <c>Id</c> ↓ — không có <c>Sorting</c> (tham số công khai mà server bỏ qua là hợp đồng nói dối).</summary>
+public class GetShipmentsInput : PagedResultRequestDto
 {
     public Guid? OrderId { get; set; }
     public ShipmentStatus? Status { get; set; }

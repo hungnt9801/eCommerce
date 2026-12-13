@@ -26,8 +26,9 @@ public class ShipmentCreatedEto : INotificationEvent
     public DateTime? SlaDueAtUtc { get; set; }
 
     /// <summary>
-    /// Dấu phiên bản để consumer bỏ bản cũ (<c>XC-002</c> D6/BR-014), dạng chuỗi <c>"{SubmitAttemptCount}:{(int)Status}"</c> — cả hai thành phần là cột của <c>ShpShipments</c>
-    /// (<c>Shipment</c> không có <c>ConcurrencyStamp</c> công khai; <c>xmin</c> chưa biết trước commit). SRS §7.1 chưa định nghĩa nghĩa ⇒ câu hỏi mở của BE.
+    /// Định danh phiên bản ĐỂ TRUY VẾT (<c>D-522</c> (2)), dạng chuỗi <c>"{SubmitAttemptCount}:{(int)Status}"</c> — cả hai thành phần là cột của <c>ShpShipments</c>
+    /// (<c>Shipment</c> không có <c>ConcurrencyStamp</c> công khai). <b>KHÔNG đơn điệu</b> (<c>Status</c> không theo thứ tự tiến độ: <c>Created = 0</c>, <c>Cancelled = 9</c>, <c>Draft = 10</c>…;
+    /// so chuỗi <c>"10:…" &lt; "9:…"</c>) ⇒ consumer <b>không</b> so sánh thứ tự và <b>không</b> dùng để bỏ bản cũ; cần trạng thái mới nhất thì đọc lại qua cổng đọc ShippingHub (<c>D-515</c> (2)(iii)).
     /// </summary>
     public string? AggregateVersion { get; set; }
 
@@ -52,6 +53,12 @@ public class ShipmentCreationFailedEto : INotificationEvent
     public string CodCurrency { get; set; } = default!;
     public int? TotalWeightGrams { get; set; }
     public string FailureCode { get; set; } = default!;
+
+    /// <summary>
+    /// NGOẠI LỆ CÓ TÊN DUY NHẤT của quy tắc "mọi thuộc tính ETO có cột nguồn" (<c>D-515</c> (2)(i), <c>D-522</c> (3)(iii), nguồn <c>D-130</c> (3)(4)): lấy từ <c>ShipmentFailureMapper</c>
+    /// (suy từ <c>ShpShipmentCreateAttempts.Result</c> + <c>FailureCode</c>); phần không suy được là phân biệt <c>Business</c>/<c>Configuration</c> của dòng <c>Rejected</c> — mất ETO chỉ mất phân biệt đó, <c>FailureCode</c> vẫn ở DB.
+    /// Thêm ngoại lệ thứ hai ⇒ dòng <c>D-xx</c> mới.
+    /// </summary>
     public CarrierFailureKind FailureKind { get; set; }
 
     /// <summary>Số lần GỌI hãng đã commit (<c>SubmitAttemptCount</c>) — khoá consumer <c>CreationFailed:{attemptNo}</c>.</summary>
@@ -62,14 +69,16 @@ public class ShipmentCreationFailedEto : INotificationEvent
     public string? CorrelationId { get; set; }
 }
 
-/// <summary>Huỷ thành công (A4) — SRS §7.1. 🔔 THÔNG BÁO (<c>INotificationEvent</c>). Consumer khoá <c>Shipment:{ShipmentId}:Cancelled</c>. <c>Reason</c> do người dùng nhập (không PII được kiểm ở tầng gọi).</summary>
+/// <summary>
+/// Huỷ thành công (A4) — SRS §7.1. 🔔 THÔNG BÁO (<c>INotificationEvent</c>). Consumer khoá <c>Shipment:{ShipmentId}:Cancelled</c>. <c>D-522</c> (3): KHÔNG có <c>Reason</c> (chữ tự do có thể chứa PII, không cột nguồn);
+/// <c>CancelledAtUtc</c> = <c>ShpShipmentCreateAttempts.OccurredAtUtc</c> của dòng huỷ.
+/// </summary>
 public class ShipmentCancelledEto : INotificationEvent
 {
     public Guid? TenantId { get; set; }
     public Guid ShipmentId { get; set; }
     public Guid OrderId { get; set; }
     public string ProviderCode { get; set; } = default!;
-    public string Reason { get; set; } = default!;
     public DateTime CancelledAtUtc { get; set; }
     /// <summary>Như <see cref="ShipmentCreatedEto.AggregateVersion"/>.</summary>
     public string? AggregateVersion { get; set; }

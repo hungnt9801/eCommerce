@@ -115,6 +115,7 @@ public class ShipmentAppService : ApplicationService, IShipmentAppService
         if (carrier is null || !carrier.IsEnabled || opts is null || !opts.Enabled || !_factory.IsSupported(providerCode))
             throw new BusinessException(ShippingHubErrorCodes.CarrierNotConfigured).WithData("provider", providerCode);
         ShipmentRequestBuilder.EnsureFromAddressConfigured(providerCode, opts, carrier.AddressModel);
+        CarrierAddressModels.EnsureTuongThich(providerCode, carrier.AddressModel, opts.AddressModel); // D-521 (6): lệch ⇒ 0101, 0 Shipment, 0 HTTP.
 
         var maxSubmit = await ReadIntSettingAsync(ShippingHubSettingNames.MaxSubmitAttempts, ShippingHubSettingNames.Defaults.MaxSubmitAttempts);
 
@@ -419,7 +420,7 @@ public class ShipmentAppService : ApplicationService, IShipmentAppService
         {
             case ShipmentStatus.Draft:
                 // 0 lời gọi hãng, 0 attempt, không ETO (chưa từng rời ta).
-                return await CommitCancelAsync(shipmentId, ShipmentStatus.Draft, ly, null, correlationId, publishEto: false);
+                return await CommitCancelAsync(shipmentId, ShipmentStatus.Draft, null, correlationId, publishEto: false);
 
             case ShipmentStatus.Created:
                 // Kiểm TRƯỚC lời gọi hãng (fail-closed): hãng đã có sự kiện / đang chờ đối soát ⇒ 0105 (D-518).
@@ -465,11 +466,11 @@ public class ShipmentAppService : ApplicationService, IShipmentAppService
             GuidGenerator.Create(), s.TenantId, s.Id, 0, s.ClientOrderCode, ShipmentAttemptResult.Cancelled,
             s.ProviderTrackingCode, null, null, hash, (int)Math.Min(int.MaxValue, sw.ElapsedMilliseconds), correlationId, Clock.Now.ToUniversalTime());
 
-        return await CommitCancelAsync(shipmentId, ShipmentStatus.Created, ly, attempt, correlationId, publishEto: true);
+        return await CommitCancelAsync(shipmentId, ShipmentStatus.Created, attempt, correlationId, publishEto: true);
     }
 
     private async Task<ShipmentDto> CommitCancelAsync(
-        Guid shipmentId, ShipmentStatus expected, string reason, ShipmentCreateAttempt? attempt, string correlationId, bool publishEto)
+        Guid shipmentId, ShipmentStatus expected, ShipmentCreateAttempt? attempt, string correlationId, bool publishEto)
     {
         try
         {
@@ -481,7 +482,7 @@ public class ShipmentAppService : ApplicationService, IShipmentAppService
 
             await _shipments.UpdateAsync(s);
             if (publishEto)
-                await _bus.PublishAsync(ShipmentEtoFactory.Cancelled(s, reason, Clock.Now.ToUniversalTime(), correlationId), onUnitOfWorkComplete: true, useOutbox: true);
+                await _bus.PublishAsync(ShipmentEtoFactory.Cancelled(s, attempt!, correlationId), onUnitOfWorkComplete: true, useOutbox: true);
 
             await uow.CompleteAsync();
             return ShipmentDtoMapper.ToDto(s);
@@ -514,7 +515,7 @@ public class ShipmentAppService : ApplicationService, IShipmentAppService
             .WhereIf(input.CreatedToUtc.HasValue, s => s.CreatedAtUtc <= input.CreatedToUtc!.Value);
 
         var total = await AsyncExecuter.CountAsync(q);
-        var page = q.OrderByDescending(s => s.CreatedAtUtc).ThenByDescending(s => s.Generation)
+        var page = q.OrderByDescending(s => s.CreatedAtUtc).ThenByDescending(s => s.Generation).ThenByDescending(s => s.Id)
             .Skip(input.SkipCount).Take(input.MaxResultCount);
         var items = await AsyncExecuter.ToListAsync(page);
 

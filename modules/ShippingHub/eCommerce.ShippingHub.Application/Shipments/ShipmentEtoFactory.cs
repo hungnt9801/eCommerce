@@ -9,6 +9,7 @@ namespace eCommerce.ShippingHub.Shipments;
 /// </summary>
 public static class ShipmentEtoFactory
 {
+    /// <summary>Định danh để TRUY VẾT, KHÔNG đơn điệu — consumer không so thứ tự (D-522 (2)).</summary>
     public static string AggregateVersion(Shipment s) => $"{s.SubmitAttemptCount}:{(int)s.Status}";
 
     public static ShipmentCreatedEto Created(Shipment s, string? correlationId)
@@ -65,11 +66,17 @@ public static class ShipmentEtoFactory
         };
     }
 
-    public static ShipmentCancelledEto Cancelled(Shipment s, string reason, DateTime cancelledAtUtc, string? correlationId)
+    /// <summary>
+    /// <c>CancelledAtUtc</c> = <c>cancelAttempt.OccurredAtUtc</c> (cùng giá trị ghi DB — D-522 (3)); 0 <c>Reason</c>. <paramref name="cancelAttempt"/> phải là dòng huỷ của chính <paramref name="s"/> (lỗi lập trình nếu không).
+    /// </summary>
+    public static ShipmentCancelledEto Cancelled(Shipment s, ShipmentCreateAttempt cancelAttempt, string? correlationId)
     {
         ArgumentNullException.ThrowIfNull(s);
-        if (s.Status != ShipmentStatus.Cancelled || string.IsNullOrWhiteSpace(reason))
-            throw new InvalidOperationException("ShipmentCancelledEto chỉ dựng được từ Shipment đã Cancelled kèm lý do (lỗi lập trình).");
+        ArgumentNullException.ThrowIfNull(cancelAttempt);
+        if (s.Status != ShipmentStatus.Cancelled
+            || cancelAttempt.Result != ShipmentAttemptResult.Cancelled
+            || cancelAttempt.ShipmentId != s.Id)
+            throw new InvalidOperationException("ShipmentCancelledEto chỉ dựng được từ Shipment đã Cancelled + dòng attempt huỷ của chính nó (lỗi lập trình).");
 
         return new ShipmentCancelledEto
         {
@@ -77,8 +84,7 @@ public static class ShipmentEtoFactory
             ShipmentId = s.Id,
             OrderId = s.OrderId,
             ProviderCode = s.ProviderCode,
-            Reason = reason,
-            CancelledAtUtc = cancelledAtUtc,
+            CancelledAtUtc = cancelAttempt.OccurredAtUtc,
             AggregateVersion = AggregateVersion(s),
             CorrelationId = correlationId,
         };
