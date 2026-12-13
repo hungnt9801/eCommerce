@@ -181,6 +181,16 @@ public static class eCommerceMetricNames
     /// <summary>Lô tiêu mồ côi (`D-164`) — Counter, nhãn `result` ∈ {`detected`,`voided`,`void_failed`,`probe_failed`,`skipped`}.</summary>
     public const string LoyaltyOrphanRedemptionTotal = "loyalty_orphan_redemption_total";
 
+    // ---- VẬN CHUYỂN (`SHP-001` §13, `D-523` (11), lát `W20-2g`) ----
+    /// <summary>Số lời gọi hãng vận chuyển thất bại — Counter, nhãn `provider`, `reason` (`transient`/`business`/`not_configured`/`invalid_address`; hữu hạn). CẤM nhãn mã đơn/vận đơn.</summary>
+    public const string ShippingCarrierCallFailedTotal = "shipping_carrier_call_failed_total";
+
+    /// <summary>Số lần hãng báo trùng `ClientOrderCode` mà ta coi là thành công (`DuplicateIgnored`, S17) — Counter, nhãn `provider`.</summary>
+    public const string ShippingShipmentDuplicateIgnoredTotal = "shipping_shipment_duplicate_ignored_total";
+
+    /// <summary>Số lần phí hãng báo LỆCH phí ước tính (E8) — Counter, nhãn `provider`. `> 0` liên tục ⇒ bảng giá/ước tính đã lỗi thời.</summary>
+    public const string ShippingFeeDiscrepancyTotal = "shipping_fee_discrepancy_total";
+
     /// <summary>Toàn bộ tên metric — nguồn sự thật duy nhất cho test `TC-06`.</summary>
     public static readonly IReadOnlyList<string> All =    [
         MessagingOutboxPending,
@@ -242,7 +252,11 @@ public static class eCommerceMetricNames
         LoyaltyNegativeBalanceBlockedTotal,
         LoyaltyReconciliationDifference,
         LoyaltyPointsExpiringSoon,
-        LoyaltyOrphanRedemptionTotal
+        LoyaltyOrphanRedemptionTotal,
+        // 🆕 `SHP-001` (`WP-20`, `W20-2g`) — 3 counter vận chuyển (gauge `shipping_shipments_pending_submit` thuộc lát `2h`).
+        ShippingCarrierCallFailedTotal,
+        ShippingShipmentDuplicateIgnoredTotal,
+        ShippingFeeDiscrepancyTotal
     ];
 
     /// <summary>
@@ -324,7 +338,11 @@ public static class eCommerceMetricNames
             [LoyaltyNegativeBalanceBlockedTotal] = nameof(eCommerceMetrics.LoyaltyNegativeBalanceBlocked),
             [LoyaltyReconciliationDifference] = nameof(eCommerceMetrics.SetLoyaltyReconciliationDifference),
             [LoyaltyPointsExpiringSoon] = nameof(eCommerceMetrics.SetLoyaltyPointsExpiringSoon),
-            [LoyaltyOrphanRedemptionTotal] = nameof(eCommerceMetrics.LoyaltyOrphanRedemption)
+            [LoyaltyOrphanRedemptionTotal] = nameof(eCommerceMetrics.LoyaltyOrphanRedemption),
+            // 🆕 `SHP-001` (`WP-20`)
+            [ShippingCarrierCallFailedTotal] = nameof(eCommerceMetrics.ShippingCarrierCallFailed),
+            [ShippingShipmentDuplicateIgnoredTotal] = nameof(eCommerceMetrics.ShippingShipmentDuplicateIgnored),
+            [ShippingFeeDiscrepancyTotal] = nameof(eCommerceMetrics.ShippingFeeDiscrepancy)
         };
 
     /// <summary>
@@ -509,6 +527,11 @@ public sealed class eCommerceMetrics : ISingletonDependency
     public Counter<long> LoyaltyNegativeBalanceBlocked { get; }
     public Counter<long> LoyaltyOrphanRedemption { get; }
 
+    // ---- VẬN CHUYỂN (`SHP-001`) ----
+    public Counter<long> ShippingCarrierCallFailed { get; }
+    public Counter<long> ShippingShipmentDuplicateIgnored { get; }
+    public Counter<long> ShippingFeeDiscrepancy { get; }
+
     // ---- Histogram ----
     public Histogram<double> HttpRequestDurationSeconds { get; }
 
@@ -664,6 +687,14 @@ public sealed class eCommerceMetrics : ISingletonDependency
             unit: "{attempt}", description: "Số lần Customers:0018 chặn tiêu vượt số dư — lưới an toàn bị chạm, kỳ vọng 0 (LOY-001) — nhãn module.");
         LoyaltyOrphanRedemption = _meter.CreateCounter<long>(eCommerceMetricNames.LoyaltyOrphanRedemptionTotal,
             unit: "{redemption}", description: "Lô tiêu điểm mồ côi (LOY-001, D-164) — nhãn result.");
+
+        // 🆕 `SHP-001` (`WP-20`, `W20-2g`) — 3 counter vận chuyển. Nhãn hữu hạn `provider`/`reason`; CẤM mã đơn/vận đơn (truy vết bằng log + CorrelationId).
+        ShippingCarrierCallFailed = _meter.CreateCounter<long>(eCommerceMetricNames.ShippingCarrierCallFailedTotal,
+            unit: "{call}", description: "Số lời gọi hãng vận chuyển thất bại (SHP-001) — nhãn provider, reason.");
+        ShippingShipmentDuplicateIgnored = _meter.CreateCounter<long>(eCommerceMetricNames.ShippingShipmentDuplicateIgnoredTotal,
+            unit: "{shipment}", description: "Số lần hãng báo trùng mã đơn và ta coi là thành công (SHP-001) — nhãn provider.");
+        ShippingFeeDiscrepancy = _meter.CreateCounter<long>(eCommerceMetricNames.ShippingFeeDiscrepancyTotal,
+            unit: "{shipment}", description: "Số lần phí hãng báo lệch phí ước tính (SHP-001) — nhãn provider.");
 
         HttpRequestDurationSeconds = _meter.CreateHistogram<double>(eCommerceMetricNames.HttpRequestDurationSeconds,
             unit: "s", description: "Độ trễ xử lý request HTTP.");

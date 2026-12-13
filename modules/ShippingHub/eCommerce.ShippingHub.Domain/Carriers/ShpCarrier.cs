@@ -37,4 +37,21 @@ public class ShpCarrier : Entity<Guid>, IMultiTenant
         AddressModel = ShippingHubGuard.DefinedEnum(addressModel, nameof(addressModel));
         IsEnabled = isEnabled;
     }
+
+    /// <summary>
+    /// Đổi cấu hình (<c>UpsertCarrierAsync</c>, lát <c>W20-2g</c>): tên hiển thị (<c>null</c> = giữ), bật/tắt, mô hình địa chỉ. <c>ProviderCode</c>/<c>ConfigKey</c> BẤT BIẾN.
+    /// Hàm này KHÔNG kiểm tương thích với options hãng — việc đó ở app service (<see cref="CarrierAddressModels.EnsureTuongThich"/>).
+    /// </summary>
+    /// <returns><c>true</c> nếu <c>IsEnabled</c> hoặc <c>AddressModel</c> đổi (bên gọi ghi audit).</returns>
+    public bool Reconfigure(string? displayName, bool isEnabled, CarrierAddressModel addressModel)
+    {
+        ShippingHubGuard.DefinedEnum(addressModel, nameof(addressModel));
+        if (displayName is not null)
+            DisplayName = ShippingHubGuard.Required(displayName, nameof(displayName), ShippingHubConsts.DisplayNameMaxLength);
+
+        var doi = IsEnabled != isEnabled || AddressModel != addressModel;
+        IsEnabled = isEnabled;
+        AddressModel = addressModel;
+        return doi;
+    }
 }

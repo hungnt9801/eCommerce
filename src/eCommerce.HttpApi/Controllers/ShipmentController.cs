@@ -9,7 +9,8 @@ using Volo.Abp.Uow;
 namespace eCommerce.HttpApi.Controllers;
 
 /// <summary>
-/// **`SHP-001` / `W20-2f-2`** — bề mặt vận đơn <c>/api/v1/shipping/**</c> (SRS §6.2, 5 route của <c>SHP-001</c>: tạo · huỷ · chi tiết · danh sách · nhật ký gọi hãng).
+/// **`SHP-001` / `W20-2f-2`** — bề mặt vận đơn <c>/api/v1/shipping/**</c> (SRS §6.2): 5 route lát `2f-2` (tạo · huỷ · chi tiết · danh sách · nhật ký gọi hãng) + 6 route lát `W20-2g`
+/// (2 ước tính phí · 2 hãng · 2 bảng giá — `GET`/`PUT` carriers, `GET`/`POST` rates; nhập bảng giá ở `POST rates/import`).
 ///
 /// 🔐 Class <c>[Authorize]</c> (không policy); MỖI action <c>[Authorize(&lt;quyền của method app service cùng tên&gt;)]</c>; 0 <c>[AllowAnonymous]</c> (BR-016).
 /// 🚨 Mỗi action chỉ UỶ QUYỀN 1:1 sang <see cref="IShipmentAppService"/> — controller KHÔNG đụng repository/<c>DbContext</c>, KHÔNG tự map lỗi
@@ -61,6 +62,44 @@ public class ShipmentController : AbpControllerBase
     [Authorize(eCommerceConsts.Permissions.Shipping.ShipmentsView)]
     public Task<PagedResultDto<ShipmentCreateAttemptDto>> GetCreateAttemptsAsync(Guid id)
         => _shipments.GetCreateAttemptsAsync(id);
+
+    // ═══════════ Lát W20-2g: ước tính phí · hãng · bảng giá (uỷ quyền 1:1, không UoW ghi riêng — không gọi hãng ngoài transaction ở các action này, trừ ước tính chỉ ĐỌC) ═══════════
+
+    /// <summary>⚠️ Ước tính phí THEO ĐƠN (<c>isEstimate = true</c>; hãng lỗi ⇒ <c>200</c> + <c>failureReason</c>, không <c>5xx</c> — BR-025). 🔐 <c>Shipping.Shipments.Estimate</c>.</summary>
+    [HttpPost("shipments/estimate-order-fee")]
+    [Authorize(eCommerceConsts.Permissions.Shipping.ShipmentsEstimate)]
+    public Task<ShippingFeeEstimateDto> EstimateOrderFeeAsync([FromBody] EstimateOrderShippingFeeDto input)
+        => _shipments.EstimateOrderFeeAsync(input);
+
+    /// <summary>⚠️ Ước tính phí CHO GIỎ (chưa có đơn; theo <c>addressId</c> + tổng cân). 🔐 <c>Shipping.Shipments.Estimate</c>.</summary>
+    [HttpPost("shipments/estimate-cart-fee")]
+    [Authorize(eCommerceConsts.Permissions.Shipping.ShipmentsEstimate)]
+    public Task<ShippingFeeEstimateDto> EstimateCartFeeAsync([FromBody] EstimateCartShippingFeeDto input)
+        => _shipments.EstimateCartFeeAsync(input);
+
+    /// <summary>Danh sách hãng của tenant (không secret — BR-015). 🔐 <c>Shipping.Carriers.View</c>.</summary>
+    [HttpGet("carriers")]
+    [Authorize(eCommerceConsts.Permissions.Shipping.CarriersView)]
+    public Task<ListResultDto<CarrierDto>> GetCarriersAsync()
+        => _shipments.GetCarriersAsync();
+
+    /// <summary>Đổi cấu hình hãng (bật/tắt, mô hình địa chỉ — audit; lệch options ⇒ <c>0101</c>). 🔐 <c>Shipping.Carriers.Manage</c>.</summary>
+    [HttpPut("carriers")]
+    [Authorize(eCommerceConsts.Permissions.Shipping.CarriersManage)]
+    public Task<CarrierDto> UpsertCarrierAsync([FromBody] UpsertCarrierDto input)
+        => _shipments.UpsertCarrierAsync(input);
+
+    /// <summary>Bảng giá ước tính (chỉ để TẠM TÍNH — ADR-04), thứ tự cố định. 🔐 <c>Shipping.Rates.View</c>.</summary>
+    [HttpGet("rates")]
+    [Authorize(eCommerceConsts.Permissions.Shipping.RatesView)]
+    public Task<PagedResultDto<ShippingRateDto>> GetRatesAsync([FromQuery] GetShippingRatesInput input)
+        => _shipments.GetRatesAsync(input);
+
+    /// <summary>Nhập bảng giá idempotent (cùng nội dung ⇒ <c>alreadyImported = true</c>). 🔐 <c>Shipping.Rates.Manage</c>.</summary>
+    [HttpPost("rates/import")]
+    [Authorize(eCommerceConsts.Permissions.Shipping.RatesManage)]
+    public Task<ImportShippingRatesResultDto> ImportRatesAsync([FromBody] ImportShippingRatesDto input)
+        => _shipments.ImportRatesAsync(input);
 }
 
 /// <summary>Body huỷ vận đơn (SRS §6.1 <c>CancelShipmentAsync(shipmentId, reason)</c>): chỉ <c>reason</c> — thiếu/rỗng/&gt; 500 ký tự ⇒ <c>400</c> (kiểm lại ở app service).</summary>

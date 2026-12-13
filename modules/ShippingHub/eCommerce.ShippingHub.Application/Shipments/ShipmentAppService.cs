@@ -101,6 +101,7 @@ public class ShipmentAppService : ApplicationService, IShipmentAppService
             || string.IsNullOrWhiteSpace(delivery.RecipientName) || string.IsNullOrWhiteSpace(delivery.RecipientPhone)
             || string.IsNullOrWhiteSpace(delivery.XaCode) || string.IsNullOrWhiteSpace(delivery.DiaChiDayDu))
         {
+            ShippingTelemetry.InvalidAddress(Metrics, providerCode); // D-529
             throw new BusinessException(ShippingHubErrorCodes.DonChuaCoDiaChiGiao).WithData("orderId", orderId);
         }
 
@@ -150,7 +151,17 @@ public class ShipmentAppService : ApplicationService, IShipmentAppService
 
         // ── Dựng request — không UoW, từ dữ liệu đã lưu; lỗi ⇒ NÉM 0102/0101/0107, Shipment giữ Draft, 0 dòng ghi ──
         var correlationId = _correlation.Get() ?? Guid.NewGuid().ToString("N");
-        var request = await _builder.BuildAsync(shipment, opts, carrier.AddressModel, order.Lines, input.Note, correlationId);
+        CarrierCreateShipmentRequest request;
+        try
+        {
+            request = await _builder.BuildAsync(shipment, opts, carrier.AddressModel, order.Lines, input.Note, correlationId);
+        }
+        catch (BusinessException ex) when (ShippingTelemetry.IsInvalidAddressCode(ex.Code))
+        {
+            ShippingTelemetry.InvalidAddress(Metrics, providerCode); // D-529 (bước 4b: cửa mã/snapshot); vẫn NÉM như cũ.
+            throw;
+        }
+
         var canonical = ShipmentRequestBuilder.CanonicalPayloadJson(request);
         var payloadHash = ShipmentRequestBuilder.PayloadHash(canonical);
 
@@ -207,16 +218,23 @@ public class ShipmentAppService : ApplicationService, IShipmentAppService
         if (map.LaThanhCong)
         {
             if (map.Result == ShipmentAttemptResult.DuplicateIgnored)
+            {
                 Logger.LogInformation("Hãng báo trùng ClientOrderCode — coi như thành công shipment={ShipmentId}.", shipmentId);
+                ShippingTelemetry.DuplicateIgnored(Metrics, providerCode); // sau commit Pha 3 (map.LaThanhCong ⇒ đã commit).
+            }
 
             if (pha3.EstimatedShippingFee is { } uocTinh && map.Fee is { } phiThat && uocTinh != phiThat)
-                Logger.LogWarning("Lệch phí so ước tính shipment={ShipmentId} provider={Provider} (metric shipping_fee_discrepancy_total ở lát 2g/2h).", shipmentId, providerCode);
+            {
+                Logger.LogWarning("Lệch phí so ước tính shipment={ShipmentId} provider={Provider}.", shipmentId, providerCode);
+                ShippingTelemetry.FeeDiscrepancy(Metrics, providerCode);
+            }
 
             return pha3.Dto;
         }
 
         // Commit RỒI NÉM mã đã ghi (D-130): 0103/0113/…
         Logger.LogWarning("Tạo vận đơn thất bại shipment={ShipmentId} attempt={AttemptNo} code={FailureCode} kind={Kind}.", shipmentId, attemptNo, map.FailureCode, map.EtoKind);
+        ShippingTelemetry.CarrierCallFailed(Metrics, providerCode, map.EtoKind);
         throw new BusinessException(map.FailureCode!)
             .WithData("provider", providerCode)
             .WithData("reason", thongDiep ?? string.Empty)
@@ -455,6 +473,7 @@ public class ShipmentAppService : ApplicationService, IShipmentAppService
             var ma = ShipmentFailureMapper.IsModuleErrorCode(ketQua.FailureCode) ? ketQua.FailureCode! : ShippingHubErrorCodes.CarrierRejected;
             var thongDiep = CarrierFailureMessageMasker.Apply(ketQua.FailureMessage);
             Logger.LogWarning("Hãng không xác nhận huỷ shipment={ShipmentId} code={FailureCode} kind={Kind} — giữ Created.", shipmentId, ma, ketQua.FailureKind);
+            ShippingTelemetry.CarrierCallFailed(Metrics, s.ProviderCode, ketQua.FailureKind);
             throw new BusinessException(ma)
                 .WithData("provider", s.ProviderCode)
                 .WithData("reason", thongDiep ?? string.Empty)
@@ -534,7 +553,46 @@ public class ShipmentAppService : ApplicationService, IShipmentAppService
         return new PagedResultDto<ShipmentCreateAttemptDto>(total, items.Select(ShipmentDtoMapper.ToDto).ToList());
     }
 
+    // ═══════════════════════════════════════════ ƯỚC TÍNH PHÍ (arch §5.3, lát W20-2g) ═══════════════════════════════════════════
+    // Logic ở `ShipmentFeeEstimator`/`ShippingCatalogService` (resolve lười qua LazyServiceProvider ⇒ ctor 11 tham số của lát 2f-1 giữ nguyên). Không UoW ghi, không khoá (SRS §8.2 #9).
+
+    [Authorize(eCommerceConsts.Permissions.Shipping.ShipmentsEstimate)]
+    public virtual Task<ShippingFeeEstimateDto> EstimateOrderFeeAsync(EstimateOrderShippingFeeDto input)
+    {
+        Check.NotNull(input, nameof(input));
+        return LazyServiceProvider.LazyGetRequiredService<ShipmentFeeEstimator>().EstimateOrderAsync(input.OrderId);
+    }
+
+    [Authorize(eCommerceConsts.Permissions.Shipping.ShipmentsEstimate)]
+    public virtual Task<ShippingFeeEstimateDto> EstimateCartFeeAsync(EstimateCartShippingFeeDto input)
+    {
+        Check.NotNull(input, nameof(input));
+        return LazyServiceProvider.LazyGetRequiredService<ShipmentFeeEstimator>().EstimateCartAsync(input.AddressId, input.TotalWeightGrams);
+    }
+
+    // ═══════════════════════════════════════════ HÃNG + BẢNG GIÁ (lát W20-2g) ═══════════════════════════════════════════
+
+    [Authorize(eCommerceConsts.Permissions.Shipping.CarriersView)]
+    public virtual Task<ListResultDto<CarrierDto>> GetCarriersAsync()
+        => LazyServiceProvider.LazyGetRequiredService<ShippingCatalogService>().GetCarriersAsync();
+
+    [Authorize(eCommerceConsts.Permissions.Shipping.CarriersManage)]
+    public virtual Task<CarrierDto> UpsertCarrierAsync(UpsertCarrierDto input)
+        => LazyServiceProvider.LazyGetRequiredService<ShippingCatalogService>().UpsertCarrierAsync(input);
+
+    [Authorize(eCommerceConsts.Permissions.Shipping.RatesView)]
+    public virtual Task<PagedResultDto<ShippingRateDto>> GetRatesAsync(GetShippingRatesInput input)
+        => LazyServiceProvider.LazyGetRequiredService<ShippingCatalogService>().GetRatesAsync(input);
+
+    [Authorize(eCommerceConsts.Permissions.Shipping.RatesManage)]
+    public virtual Task<ImportShippingRatesResultDto> ImportRatesAsync(ImportShippingRatesDto input)
+        => LazyServiceProvider.LazyGetRequiredService<ShippingCatalogService>().ImportRatesAsync(input);
+
     // ═══════════════════════════════════════════ Hỗ trợ ═══════════════════════════════════════════
+
+    /// <summary>Metric vận chuyển (SRS §13). Thiếu đăng ký DI (test) ⇒ <c>null</c> ⇒ im lặng — mất metric không được làm hỏng nghiệp vụ.</summary>
+    private eCommerce.Kernel.Observability.eCommerceMetrics? Metrics
+        => LazyServiceProvider?.LazyGetService<eCommerce.Kernel.Observability.eCommerceMetrics>();
 
     private async Task<ShipmentDto> ReadDtoAsync(Guid shipmentId)
     {

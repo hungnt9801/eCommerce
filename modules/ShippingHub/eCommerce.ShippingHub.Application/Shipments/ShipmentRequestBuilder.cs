@@ -114,6 +114,44 @@ public class ShipmentRequestBuilder : ITransientDependency
     }
 
     /// <summary>
+    /// Dựng <see cref="CarrierFeeRequest"/> cho ƯỚC TÍNH phí (lát <c>W20-2g</c>) — cùng cửa mã <c>D-110</c> và cùng <c>FromAddress</c> cấu hình như <see cref="BuildAsync"/>, nhưng đích là mã đơn vị của TA
+    /// (snapshot đơn hoặc <c>AddressId</c> giỏ) + cân + COD đã quy số nguyên (<c>null</c> khi giỏ). Không UoW, không ghi. Mọi lỗi cửa mã ⇒ <c>0102</c> + <c>InnerErrorCode</c>; thiếu <c>FromAddress</c> ⇒ <c>0101</c>.
+    /// </summary>
+    public virtual async Task<CarrierFeeRequest> BuildFeeRequestAsync(
+        string providerCode,
+        ShippingHubProviderOptions options,
+        CarrierAddressModel addressModel,
+        int toSchemaVersion,
+        string? toTinhCode,
+        string? toHuyenCode,
+        string? toXaCode,
+        int totalWeightGrams,
+        long? codAmountMinorUnits,
+        string currencyCode,
+        string correlationId,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        EnsureFromAddressConfigured(providerCode, options, addressModel);
+
+        var denBaCap = NeedDistrict(addressModel, !string.IsNullOrWhiteSpace(toHuyenCode));
+        var to = await ResolveAddressAsync(providerCode, toSchemaVersion, toTinhCode, denBaCap ? toHuyenCode : null, toXaCode, denBaCap, ct);
+
+        var f = options.FromAddress;
+        var fromBaCap = NeedDistrict(addressModel, !string.IsNullOrWhiteSpace(f.DistrictCode));
+        var from = await ResolveAddressAsync(providerCode, f.SchemaVersion!.Value, f.ProvinceCode, fromBaCap ? f.DistrictCode : null, f.WardCode, fromBaCap, ct);
+
+        return new CarrierFeeRequest(
+            from.ProvinceCode, from.DistrictCode, from.WardCode,
+            to.ProvinceCode, to.DistrictCode, to.WardCode,
+            string.IsNullOrWhiteSpace(options.DefaultServiceId) ? null : options.DefaultServiceId,
+            totalWeightGrams,
+            codAmountMinorUnits,
+            currencyCode,
+            correlationId);
+    }
+
+    /// <summary>
     /// SHA-256 hex thường của payload CANONICAL (mọi trường trừ <c>CorrelationId</c> — đổi mỗi request, không được làm đổi băm) — cột <c>RequestPayloadHash</c> của attempt
     /// và <c>payloadJson</c> cho <c>IIdempotencyGuard</c> (cùng attempt phát lại ⇒ cùng băm; khác ⇒ <c>XungDotPayload</c>). 🔒 Không PII ra log: chỉ băm đi vào DB.
     /// </summary>
