@@ -430,6 +430,57 @@ public class PostgreSqlShippingHubSchemaTests
             Shipment(Guid.NewGuid(), null, Guid.NewGuid(), 1, prov, "CL-" + Guid.NewGuid().ToString("N"), trk, 0, 0)));
     }
 
+    /// <summary>
+    /// TC-32 (đợt 2, `N242`) — phía `TenantId` KHÁC NULL: trùng `(Tenant, ProviderCode, ClientOrderCode)` và `(Tenant, OrderId, Generation)` cùng tenant ⇒ `23505`;
+    /// cùng mã ở tenant KHÁC, và ở tenant `NULL`, là không gian riêng ⇒ hợp lệ (đối chứng: unique không "nuốt" mọi tenant).
+    /// </summary>
+    [Fact]
+    public async Task TC32_UX_ShpShipments_ClientOrderCode_va_OrderId_Generation_chan_trung_khi_TenantId_KHAC_NULL__tenant_khac_va_NULL_la_khong_gian_rieng()
+    {
+        var t1 = Guid.NewGuid();
+        var t2 = Guid.NewGuid();
+        var order = Guid.NewGuid();
+        var client = "CL-" + Guid.NewGuid().ToString("N");
+        await ChayAsync(ChenShipment, Shipment(Guid.NewGuid(), t1, order, 1, "ghn", client, null, 10, 4, fee: null, feeCur: null));
+
+        Assert.Equal("23505", await SqlStateKhiChayAsync(ChenShipment,
+            Shipment(Guid.NewGuid(), t1, Guid.NewGuid(), 1, "ghn", client, null, 10, 4, fee: null, feeCur: null))); // trùng (t1, ghn, ClientOrderCode)
+        Assert.Equal("23505", await SqlStateKhiChayAsync(ChenShipment,
+            Shipment(Guid.NewGuid(), t1, order, 1, "ghn", "CL-" + Guid.NewGuid().ToString("N"), null, 10, 4, fee: null, feeCur: null))); // trùng (t1, OrderId, Generation)
+
+        // đối chứng
+        await ChayAsync(ChenShipment, Shipment(Guid.NewGuid(), t2, Guid.NewGuid(), 1, "ghn", client, null, 10, 4, fee: null, feeCur: null));   // tenant khác, cùng mã
+        await ChayAsync(ChenShipment, Shipment(Guid.NewGuid(), null, Guid.NewGuid(), 1, "ghn", client, null, 10, 4, fee: null, feeCur: null)); // tenant NULL, cùng mã
+        await ChayAsync(ChenShipment, Shipment(Guid.NewGuid(), t1, order, 2, "ghn", "CL-" + Guid.NewGuid().ToString("N"), null, 10, 4, fee: null, feeCur: null)); // Generation 2
+    }
+
+    /// <summary>TC-49 (đợt 2) — index `ProviderTrackingCode` partial với `TenantId` KHÁC NULL: nhiều `Draft` (mã NULL) cùng tenant hợp lệ; cùng mã khác NULL cùng tenant ⇒ `23505`; tenant khác cùng mã ⇒ hợp lệ.</summary>
+    [Fact]
+    public async Task TC49_UX_ShpShipments_TrackingCode_partial_khi_TenantId_KHAC_NULL__nhieu_Draft_hop_le_cung_ma_cung_tenant_23505_tenant_khac_hop_le()
+    {
+        var t1 = Guid.NewGuid();
+        var prov = "p" + Guid.NewGuid().ToString("N")[..8];
+        await ChenShipmentDraftAsync(tenant: t1, prov: prov);
+        await ChenShipmentDraftAsync(tenant: t1, prov: prov); // hai Draft cùng (t1, prov, NULL) — index KHÔNG partial thì NND chặn ca này
+
+        var trk = "T-" + Guid.NewGuid().ToString("N");
+        await ChayAsync(ChenShipment, Shipment(Guid.NewGuid(), t1, Guid.NewGuid(), 1, prov, "CL-" + Guid.NewGuid().ToString("N"), trk, 0, 0));
+        Assert.Equal("23505", await SqlStateKhiChayAsync(ChenShipment,
+            Shipment(Guid.NewGuid(), t1, Guid.NewGuid(), 1, prov, "CL-" + Guid.NewGuid().ToString("N"), trk, 0, 0)));
+        await ChayAsync(ChenShipment, Shipment(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), 1, prov, "CL-" + Guid.NewGuid().ToString("N"), trk, 0, 0)); // tenant khác
+    }
+
+    /// <summary>TC-69 (đợt 2) — BR-004 với `TenantId` KHÁC NULL: `StatusSource = Command (4)` vào `Delivered`/`Returned` vẫn `23514` (CHECK không phụ thuộc tenant).</summary>
+    [Theory]
+    [InlineData(7)]
+    [InlineData(8)]
+    public async Task TC69_BR004_CK_chan_Command_vao_Delivered_Returned_ca_khi_TenantId_KHAC_NULL_23514(int status)
+    {
+        var id = Guid.NewGuid();
+        Assert.Equal("23514", await SqlStateKhiChayAsync(ChenShipment,
+            Shipment(id, Guid.NewGuid(), Guid.NewGuid(), 1, "ghn", "C-" + id.ToString("N"), "T-" + id.ToString("N"), status, 4, confirmed: DateTime.UtcNow)));
+    }
+
     [Fact]
     public async Task UX_ShpShipmentCreateAttempts_AttemptNo_va_chi_mot_Created_moi_van_don()
     {

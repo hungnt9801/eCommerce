@@ -53,6 +53,15 @@
 | 2026-12-13 | NC-1 | modules/Address/eCommerce.Address.Application/CarrierAddressCodeDirectory.cs:45 | ?.Trim().ToUpperInvariant(); -> ?.Trim(); | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~CarrierAddressCodeDirectoryTests | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-13 | NC-2 | modules/Address/eCommerce.Address.Application/CarrierAddressCodeDirectory.cs:71 | using (_tenantHienTai.Change(null)) -> using (default(IDisposable)) | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~CarrierAddressCodeDirectoryTests | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-13 | NC-3 | modules/Address/eCommerce.Address.Application/CarrierAddressCodeDirectory.cs:65 | var phienBan = request.SchemaVersion; -> var phienBan = 2; | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~CarrierAddressCodeDirectoryTests | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-89 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentAppService.cs:145 | TC-05: bo double-check sau khoa (Status != Draft ==> luon false) - racer di tiep Pha 2 khi vien da Created | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~ShippingHubLat2hHostTests.TC05" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-90 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentAppService.cs:251 | TC-05: Pha 1 khong bat 23505 cua unique vận don (racer nem loi thay vi tra hien co) | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~ShippingHubLat2hHostTests.TC05" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-91 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentSubmitPipeline.cs:83 | TC-09: Pha 2 khong CompleteAsync (Submitting khong commit truoc khi goi hang, BR-002) | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~ShippingHubLat2hHostTests.TC09" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-92 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentAppService.cs:185 | TC-80: dao dieu kien phat DuplicateIgnored | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~ShippingHubLat2hHostTests.TC80" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-93 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentAppService.cs:191 | TC-80: dao so sanh phi uoc tinh/phi hang (FeeDiscrepancy) | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~ShippingHubLat2hHostTests.TC80" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-94 | src/eCommerce.HttpApi/Controllers/ShipmentController.cs:88 | HTTP: PUT carriers doi quyen Manage -> View (BR-016, quyen) | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~ShippingHubLat2hHttpTests" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-96 | test/eCommerce.IntegrationTests/Assets/schema.sql:5276 | TC-32: unique ClientOrderCode bo TenantId khoi khoa (chan nham tenant khac) | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~PostgreSqlShippingHubSchemaTests" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-97 | test/eCommerce.IntegrationTests/Assets/schema.sql:5278 | TC-49: bo predicate partial ProviderTrackingCode IS NOT NULL (2 Draft bi chan nham) | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~PostgreSqlShippingHubSchemaTests" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-98 | test/eCommerce.IntegrationTests/Assets/schema.sql:5191 | TC-69/BR-004: bo dieu kien StatusSource = 1 khoi CHECK_BR004 | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~PostgreSqlShippingHubSchemaTests" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 
 Ba đột biến cần chạy (đã chọn đột biến **thật**, đã phân tích test nào phải đỏ):
 
@@ -821,3 +830,58 @@ dotnet test test/eCommerce.Tests --no-build         # exit 0 · 4295 ca · 0 fai
 - **Đợt 2 (PostgreSQL + Redis thật + HTTP):** TC-73 trên dữ liệu thật (cách ly tenant NFR-SHP-001-007, Pha 2 `UPDATE … WHERE Status = @expected` 0 dòng ⇒ `0105`, guard Redis, job 2 process), TC-09 (không giữ transaction lúc gọi hãng), `200/401/403` của các route `/api/v1/shipping/**`.
 - `shp-001` §13 dòng gauge vẫn ghi `⬜ hoãn W20-2h (job)` (SRS bảng "Metric phát ra") — lệch tài liệu so với code đã commit; test `TC80_Gauge_ten_*` chỉ kiểm TÊN, không kiểm cột "Đã đăng ký?".
 - `D-511` (b)/(a′): task nói "ca mọi attempt Rejected ⇒ không nhặt theo (b)"; vị từ hiện hành (b) thì NHẶT (`JobDuocNhat` không xét attempt) — test khoá đúng hành vi hiện hành, ghi rõ để người chuyển (a′) đổi đúng ca này.
+
+## Lát `W20-2h` — ĐỢT 2 (integration PostgreSQL 17 + Redis 7 thật + HTTP thật) — phiên `N242`, vai `qa`
+
+- Hạ tầng: Testcontainers riêng (KHÔNG đụng DB `ecommerce` dev) — `LoyaltyHostFixture` (Host trong tiến trình, `ShipmentAppService` THẬT: repo/UoW/khoá Redis/`IIdempotencyGuard`/outbox), `LoyaltyHttpHostFixture` (Host tiến trình con, token OpenIddict thật, quyền cấp vào `AbpPermissionGrants`), `PostgreSqlSchemaFixture` (schema sinh từ migration). Chỉ thay cổng đọc đơn, cửa mã địa chỉ và hãng (provider kịch bản) — không "allow all". QA không sửa `modules/**`/`src/**`/`shared/**` (`git diff -- modules src shared` rỗng sau mọi lượt).
+- Tệp test: **mới** `test/eCommerce.IntegrationTests/ShippingHubLat2hHostTests.cs` (4 ca) · **mới** `ShippingHubLat2hHttpTests.cs` (2 ca) · **thêm 4 ca** vào `PostgreSqlShippingHubSchemaTests.cs` (`TC32_*`, `TC49_*`, `TC69_*` ×2).
+
+### 1. Phủ yêu cầu của đợt 2
+
+| Yêu cầu | Hành vi kiểm | Test | Tầng | Trạng thái |
+|---|---|---|---|---|
+| **TC-05** · NFR-SHP-001-003 · BR-SHP-001-003/004 | **1.000** lời gọi `CreateShipmentAsync` cùng `orderId` (song song tối đa 32 — nhóm kết nối Npgsql 100; đủ N = 1000, KHÔNG giảm) ⇒ 0 lỗi, đúng **1** `Shipment`, **1** attempt `Created`, đúng **1** lần gọi hãng, mọi DTO cùng `Id`, trạng thái `Created` | `ShippingHubLat2hHostTests.TC05_*` | Integration | ✅ |
+| **TC-09** · BR-SHP-001-002 · NFR-SHP-001-004 | hãng trì hoãn 2 s; TRONG lúc chờ (đo trong < 1,5 s, request chưa xong) một kết nối khác đọc thấy `Status = Submitting` (Pha 2 đã commit) VÀ `pg_stat_activity` có **0** kết nối `idle in transaction` của DB; **đối chứng bộ dò**: transaction cố ý mở ở kết nối riêng PHẢI bị thấy (≥ 1), đóng xong về 0 | `ShippingHubLat2hHostTests.TC09_*` | Integration | ✅ |
+| **TC-80** (điểm phát) · BR-SHP-001-018/019 · BR-009 | hãng báo `AlreadyExisted` ⇒ `shipping_shipment_duplicate_ignored_total{provider=ghn}` đúng 1 lần, **tại thời điểm phát DB đã `Created`** (đọc DB trong callback `MeterListener`), attempt `DuplicateIgnored` = 1, 0 `FeeDiscrepancy`; `Draft` có phí ước tính 20 000 vs hãng 25 000 ⇒ `shipping_fee_discrepancy_total` 1 lần sau commit; ước tính = phí hãng (25 000) ⇒ 0 lần | `ShippingHubLat2hHostTests.TC80_BR004_*` · `TC80_BR009_*` | Integration | ✅ |
+| **TC-32** · BR-SHP-001-003 (phía `TenantId ≠ NULL`) | `(t1, ghn, ClientOrderCode)` và `(t1, OrderId, Generation)` trùng ⇒ `23505`; tenant khác và tenant `NULL` cùng mã ⇒ hợp lệ; Generation 2 hợp lệ. (Phía `TenantId = NULL` đã có từ `N237`: `UX_ShpShipments_ClientOrderCode_va_OrderId_Generation_chan_trung_khi_TenantId_NULL`) | `PostgreSqlShippingHubSchemaTests.TC32_UX_*` | Integration | ✅ |
+| **TC-49** (phía `TenantId ≠ NULL`) | 2 `Draft` cùng `(t1, prov, NULL)` chèn được (partial); cùng mã vận đơn khác NULL cùng tenant ⇒ `23505`; tenant khác cùng mã ⇒ hợp lệ. (Phía `NULL`: `UX_ShpShipments_TrackingCode_partial__*` từ `N237`) | `PostgreSqlShippingHubSchemaTests.TC49_UX_*` | Integration | ✅ |
+| **TC-68/TC-69** · BR-004 `CK_ShpShipments_BR004` (phía `TenantId ≠ NULL`) | `Delivered (7)`/`Returned (8)` với `StatusSource = Command (4)` ⇒ `23514` (không phụ thuộc tenant). (Phía `NULL` + Webhook/Manual/Reconciliation: `BR004_CK_*` từ `N237`) | `PostgreSqlShippingHubSchemaTests.TC69_BR004_CK_*` | Integration | ✅ |
+| **HTTP 401/403/2xx** · BR-016 · K-06 | 11 route `/api/v1/shipping/**`: ẩn danh `401` · không quyền `403` · quyền của route khác `403` · đủ quyền và `admin` cùng trạng thái đã qua cổng (pin: `POST …/shipments` `404`, `POST …/cancel` `404`, `GET …/shipments/{id}` `404`, `GET …/shipments` `200`, `…/create-attempts` `404`, `estimate-order-fee` `404`, `estimate-cart-fee` `400`, `GET carriers` `200`, `PUT carriers` `200`, `GET rates` `200`, `rates/import` `400` — dữ liệu không có thật ⇒ lỗi nghiệp vụ, chính là bằng chứng cổng quyền đã mở); `GET shipments`/`carriers` `200` JSON đúng hình, `carriers` không lộ `token` (BR-015) | `ShippingHubLat2hHttpTests.TC_ma_tran_11_route_*` · `TC_Get_shipments_200_*` | API | ✅ |
+
+### 2. Số ca theo tầng (K-06)
+
+| Tầng | Trước | Sau | Ghi chú |
+|---|---|---|---|
+| `test/eCommerce.IntegrationTests --filter ShippingHub` | **72** | **82** | **+10** (4 Host + 2 HTTP + 4 schema); 0 fail 0 skip; 3 phút 42 giây (Docker) |
+| `test/eCommerce.Tests` | 4295 | 4295 | không đổi ở đợt 2 (không đụng test đơn vị) |
+
+### 3. Negative control đợt 2 (`NC-89` … `NC-98`)
+
+Bảng chứng cứ nằm ở bảng "Negative control W20-2h" phía trên (script `tools/agents/negative-control.ps1` ghi từng dòng; lượt chạy tuần tự trên cây sạch). Log đỏ `artifacts/negative-control/*-do.log` đã mở ra: **0 `error CS`** (đỏ vì xác nhận). Sau cả chuỗi `git status modules src shared test/eCommerce.IntegrationTests/Assets` sạch.
+
+| NC | Nhóm | Test đỏ |
+|---|---|---|
+| NC-89, NC-90 | idempotency/đua (TC-05): bỏ double-check sau khoá · không bắt `23505` Pha 1 | `TC05_*` |
+| NC-91 | không giữ transaction/Pha 2 phải commit trước khi gọi hãng (TC-09, BR-002) | `TC09_*` |
+| NC-92, NC-93 | điểm phát metric `DuplicateIgnored` / `FeeDiscrepancy` (TC-80) | `TC80_BR004_*` + `TC80_BR009_*` / `TC80_BR009_*` |
+| NC-94 | quyền: `PUT carriers` đổi `Manage → View` ở controller | `TC_ma_tran_11_route_*` |
+| NC-96 | unique `ClientOrderCode` bỏ `TenantId` khỏi khoá (TC-32) — thực hiện trên `Assets/schema.sql` (tệp test, đã commit) | `TC32_*` |
+| NC-97 | bỏ predicate partial của index `ProviderTrackingCode` (TC-49) — trên `schema.sql` | `TC49_*` + ca `UX_ShpShipments_TrackingCode_partial__*`/`G3_*` |
+| NC-98 | bỏ `StatusSource = 1` khỏi `CK_ShpShipments_BR004` (TC-69) — trên `schema.sql` | `TC69_*` + `BR004_CK_*` |
+
+- **NC-95 KHÔNG tính** (đột biến thật nhưng không làm đỏ — script exit 2 `LOI: dot bien KHONG lam test do`): thay `[Authorize(Cancel)]` ở controller bằng `[AllowAnonymous]` mà ẩn danh vẫn nhận `401` vì `ShipmentAppService.CancelShipmentAsync` cũng gắn `[Authorize(Cancel)]` (hai lớp quyền che nhau). Đột biến "nới" ở MỘT lớp không thể phát hiện từ ngoài bằng HTTP; hai lớp được khoá riêng bằng reflection ở `ShippingHubLat2f2Tests`. Đã khôi phục (`git diff -- src` rỗng); không có dòng chứng cứ cho NC-95.
+- Đột biến TC-09 "giữ transaction mở trong lúc chờ hãng" (một dòng duy nhất) không có; NC-91 chứng minh nửa "Pha 2 commit trước khi gọi hãng". Nửa "0 transaction mở" được bộ dò đối chứng (transaction cố ý mở bị thấy) bảo vệ nhưng chưa có đột biến riêng — ghi nợ nhẹ.
+- Đột biến "phát metric TRƯỚC commit Pha 3" không có điểm cắt một dòng; ràng buộc "sau commit" được khoá bằng assertion đọc DB lúc phát (Created, không phải Submitting) — chưa có NC riêng, ghi nợ nhẹ.
+
+### 4. Cổng đã chạy (N242, đợt 2)
+
+```powershell
+dotnet build eCommerce.slnx --no-incremental                                   # exit 0 · 0 error · 8 warning cũ (0 warning mới) · 2 phút 10 giây
+dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~ShippingHub"   # exit 0 · 82 ca (72 trước) · 0 fail · 0 skip · 3 phút 42 giây
+```
+
+### 5. Chưa phủ / nợ sau đợt 2
+
+- **TC-73 trên dữ liệu thật** (job thử lại: cách ly tenant A/B NFR-SHP-001-007, guard Redis thật, `UPDATE … WHERE Status = @expected` 0 dòng ⇒ `0105`, job 2 process) — KHÔNG làm ở đợt 2 (hết ngân sách lượt; ưu tiên 1–5 của task đã xong).
+- Ca HTTP `200` cho `POST …/shipments`/`cancel`/`estimate-*`/`rates/import` với dữ liệu hợp lệ cần đơn Sales thật trong DB của Host tiến trình con (chưa có fixture seed đơn có snapshot giao hàng) — đã phủ hành vi bằng `ShippingHubLat2f2HostTests` (app service thật) + ma trận quyền HTTP ở trên; ghi nợ.
+- Không có finding lệch tài liệu mới ở đợt 2. Lưu ý đã có từ đợt 1: `shp-001` §13 dòng gauge vẫn ghi `⬜ hoãn W20-2h`.
