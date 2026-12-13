@@ -75,3 +75,79 @@ dotnet test test/eCommerce.Tests --no-build                                     
 
 - NC-1/NC-2/NC-3 chờ nguồn được commit (xem mục Negative control) — **G4 đỏ cho tới khi có 3 dòng `exit 1 … exit 0`**.
 - TC-31 phần PostgreSQL (lọc SQL chữ thường vs `GHN`) — Integration, lát sau.
+
+---
+
+## Lát `W20-2b` — cổng đọc đơn cho vận chuyển (`IOrderShippingDirectory`) — phiên `N235`
+
+- Code được test (BE đã commit `122170ef`, QA **không sửa**): `modules/Sales/eCommerce.Sales.Application.Contracts/IOrderShippingDirectory.cs` (namespace `eCommerce.Sales`; interface 1 method + 3 DTO) · `modules/Sales/eCommerce.Sales.Application/OrderShippingDirectory.cs` (`[ExposeServices]`, `ITransientDependency`, chỉ đọc).
+- Hợp đồng test: `SHP-001-arch.md` §3.3/§7 (**TC-30**: `IOrderShippingDirectory` đọc đúng đơn, cách ly tenant) · `D-514` (4) và ⑥ · quyết định `decider` `SHP-001-Q-N235-1` (`TIEN_LE`: đơn xoá mềm ⇒ `null`) · liên quan SRS `BR-SHP-001-021` (nơi nhận lấy từ snapshot đơn qua hợp đồng Sales, hôm nay `Delivery = null` ⇒ ShippingHub NÉM `0107`) và `BR-SHP-001-014`/Q18 (COD lấy từ đơn; `CodAmount = null` ⇒ `0109`).
+- Tệp test mới: `test/eCommerce.Tests/Sales/OrderShippingDirectoryTests.cs` (**22** ca). Dựng `OrderShippingDirectory` THẬT bằng `new` + repo in-memory (khuôn `D-229`), KHÔNG host ABP/PostgreSQL.
+- Hạ tầng fake: **nằm trong chính tệp test** (`RepoDonGia<T>` + `Bo`, lớp lồng `private`) — **không** sửa hạ tầng dùng chung. `RepoDonGia<T>` áp bộ lọc mô phỏng ABP (tenant `IMultiTenant` + xoá mềm `ISoftDelete`, có đọc `IDataFilter` THẬT) trên **mọi** đường đọc (`FindAsync`/`GetAsync`/`GetListAsync`/`GetQueryableAsync`), **đếm lệnh ghi**, và có cờ `HongDoc` (DB chết).
+- 📌 Mã yêu cầu của lát (viết tắt `BRnn` trong tên test, **không** phải mã `BR-SHP-001-nnn` của SRS): `BR01` map đơn · `BR02` dòng đơn (gồm "đơn không dòng") · `BR03` không tồn tại · `BR04` cách ly tenant · `BR05` xoá mềm/huỷ · `BR06` `Delivery = null` · `BR08` hình dạng hợp đồng · `BR09` chỉ đọc + fail-closed · `BR10` 0 route/DI.
+
+### 1. Phủ yêu cầu của lát
+
+| Mã | Yêu cầu | Test (`OrderShippingDirectoryTests.cs` · tên) | Tầng | Trạng thái |
+|---|---|---|---|---|
+| **BR01** / TC-30 | đơn có ở tenant hiện tại ⇒ map `OrderId`, `OrderNumber`←`Number`, `ChannelCode`, `Currency`, `CodAmount`, `OrderWeightGram`←`WeightGram` | `TC30_BR01_don_co_o_tenant_hien_tai_map_dung_cac_truong` · `TC30_BR01_CodAmount_va_WeightGram_null_thi_giu_null_khong_doi_thanh_0` · `TC30_BR01_CodAmount_0_la_gia_tri_hop_le_khac_null` | Unit (app) | ✅ |
+| **BR02** | `Lines`: đúng số dòng, `Sku`, `Quantity` decimal = int gốc, `UnitWeightGram` null; thứ tự SKU Ordinal rồi Id; không lẫn dòng đơn khác; đơn không dòng ⇒ rỗng (không null); dòng xoá mềm bị ẩn | `TC30_BR02_Lines_dung_so_dong_Sku_Quantity_decimal_va_UnitWeightGram_null` · `TC30_BR02_thu_tu_Lines_on_dinh__SKU_theo_Ordinal_roi_Id__…` · `TC30_BR02_khong_lan_dong_cua_don_khac` · `TC30_BR02_don_khong_co_dong_thi_Lines_rong_khong_null` · `TC30_BR02_dong_xoa_mem_khong_duoc_tra_theo_bo_loc_mac_dinh` | Unit (app) | ✅ |
+| **BR03** | đơn không tồn tại (`Guid.NewGuid()`, `Guid.Empty`) ⇒ `null`, không đọc dòng | `TC30_BR03_don_khong_ton_tai_thi_null_va_khong_doc_dong` | Unit (app) | ✅ |
+| **BR04** / D-514 ⑥ | đơn tenant A: từ B ⇒ `null`, từ A ⇒ có; host ↔ tenant không thấy nhau | `TC30_BR04_don_cua_tenant_A_goi_tu_B_thi_null_goi_tu_A_thi_co__khong_tat_bo_loc_tenant` · `TC30_BR04_don_host_TenantId_null_khong_thay_tu_tenant_va_nguoc_lai` | Unit (app, bộ lọc mô phỏng) | ✅ (lọc SQL thật: xem mục 4) |
+| **BR05** / `Q-N235-1` | đơn xoá mềm ⇒ `null` (không tắt bộ lọc); ca đối xứng: cùng đơn `OrderExistenceProbe` vẫn trả "có"; đơn đã huỷ (`IsCancelled`) KHÔNG bị lọc | `TC30_BR05_don_xoa_mem_thi_null__SHP001_Q_N235_1` · `TC30_BR05_doi_xung__cung_don_xoa_mem_OrderExistenceProbe_van_tra_co_con_Directory_tra_null` · `TC30_BR05_don_da_huy_IsCancelled_KHONG_bi_loc_van_tra_don` | Unit (app) | ✅ |
+| **BR06** / D-514 (2)(5), BR-SHP-001-021 | `Delivery` luôn `null`, kể cả đơn đầy đủ dữ liệu (carrier/COD/phí/khối lượng/2 dòng) | `TC30_BR06_Delivery_luon_null_ke_ca_don_day_du_du_lieu` | Unit (app) | ✅ |
+| **BR08** | interface ở `eCommerce.Sales`, assembly `eCommerce.Sales.Application.Contracts`, không kế thừa `IApplicationService`/`IRemoteService`, đúng 1 method `GetAsync(Guid, CancellationToken)`; 3 DTO là `record` sealed ở `eCommerce.Sales`, chữ ký công khai không lộ kiểu Domain (`Order`/`OrderLine`) | `TC30_BR08_interface_o_namespace_eCommerce_Sales_assembly_Contracts_va_khong_la_app_service` · `TC30_BR08_interface_dung_1_method_GetAsync_tra_Task_OrderShippingSourceDto_nullable` · `TC30_BR08_cac_DTO_o_eCommerce_Sales_la_record_sealed_va_khong_lo_kieu_domain_Order_ra_chu_ky_cong_khai` | Unit (reflection) | ✅ |
+| **BR09** | hiện thực chỉ đọc: 0 lệnh ghi (Insert/Update/Delete) trên cả hai repo (cả khi không thấy đơn); lỗi DB (đọc đơn / đọc dòng) ⇒ NÉM, không nuốt thành `null` (fail-closed) | `TC30_BR09_hien_thuc_chi_doc__0_lenh_ghi_tren_ca_hai_repo_ke_ca_khi_khong_thay_don` · `TC30_BR09_loi_DB_khi_doc_don_hoac_doc_dong_thi_NEM__khong_nuot_thanh_null` | Unit (app) | ✅ |
+| **BR10** | hiện thực là `ITransientDependency`, **không** `IApplicationService`/`IRemoteService`/`[Authorize]`/`[RemoteService]` ⇒ 0 route; `[ExposeServices(typeof(IOrderShippingDirectory))]`; ctor chỉ nhận hai `IRepository` (không `IDataFilter`/`ICurrentTenant` ⇒ không tắt lọc, không `Change`) | `TC30_BR10_hien_thuc_la_ITransientDependency_khong_phai_app_service__0_route_va_chi_expose_interface_cua_no` · `TC30_BR10_hien_thuc_chi_phu_thuoc_hai_repo_khong_co_IDataFilter_hay_ICurrentTenant__khong_tat_loc_khong_Change` | Unit (reflection) | ✅ |
+
+- Tổng yêu cầu của lát: **9 nhóm** · đã phủ: **9** · chưa phủ: **0**.
+- Chưa phủ **có chủ đích**:
+  - **Bộ lọc tenant/xoá mềm thật trên PostgreSQL** (tầng Integration của TC-30: đơn tenant A thật, gọi từ tenant B ⇒ `null`) — cần Docker/Testcontainers, không thuộc lát unit này; ở đây bộ lọc là **mô phỏng** nên chỉ chứng minh hiện thực **không rẽ đường đọc / không tắt lọc** (khoá thêm bằng ca ctor `BR10`). Ghi nợ mục 4.
+  - Kiểm "Contracts không tham chiếu Domain của Sales" **không áp dụng**: `eCommerce.Sales.Application.Contracts.csproj` **có** `ProjectReference` tới `eCommerce.Sales.Domain` (khuôn có sẵn của module); thay bằng ca "chữ ký công khai không lộ kiểu Domain" (`BR08`).
+  - Route HTTP: không có hạ tầng host ở tầng unit; khoá bằng reflection (ABP chỉ sinh route cho `IApplicationService`/`IRemoteService`) — khuôn `OrderExistenceProbeTests`. K-06 "API 200/401/403" **N/A** (0 endpoint). UI/E2E/OpenAPI drift **N/A** (không FE, không DTO `/api/v1`).
+
+### 2. Số ca theo tầng (K-06)
+
+| Tầng | Trước | Sau | Ghi chú |
+|---|---|---|---|
+| Toàn bộ `test/eCommerce.Tests` | **3604** | **3626** | **+22**, 0 fail; không xoá/skip/nới test cũ (`dotnet test test/eCommerce.Tests --no-build` ⇒ `Passed: 3626, Failed: 0`) |
+| Application (cổng đọc) | 0 | **17** | happy · biên (`null`/`0`/rỗng/không tồn tại/`Guid.Empty`) · tenant · xoá mềm · huỷ · chỉ đọc · fail-closed. "Sai quyền" **N/A**: lớp không `[Authorize]`, không phải app service (quyền ở bên gọi; khoá bằng reflection) |
+| Reflection (hình dạng hợp đồng + DI) | 0 | **5** | `BR08` ×3 + `BR10` ×2 |
+| Domain invariant | — | — | không thêm luật miền ở lát này |
+
+### Negative control W20-2b
+
+> Nguồn `OrderShippingDirectory.cs` đã commit (`122170ef`) ⇒ script chạy được. Mỗi đột biến: **đỏ vì assert** (đã mở log `artifacts/negative-control/*-do.log`, không có `error CS`), khôi phục **xanh**; `git status` sau cùng: `modules/**` sạch.
+> Lệnh test chung: `dotnet test test/eCommerce.Tests --filter FullyQualifiedName~OrderShippingDirectory`.
+
+| Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
+|---|---|---|---|---|---|
+| 2026-12-13 | NC-4 | modules/Sales/eCommerce.Sales.Application/OrderShippingDirectory.cs:55 | Delivery: null); -> Delivery: new OrderDeliverySnapshotDto(string.Empty, string.Empty, 1, null, null, null, null, null, null, null, string.Empty)); | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~OrderShippingDirectory | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-5 | modules/Sales/eCommerce.Sales.Application/OrderShippingDirectory.cs:42 | .OrderBy(x => x.Sku, StringComparer.Ordinal) -> .OrderBy(x => 0) | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~OrderShippingDirectory | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-6 | modules/Sales/eCommerce.Sales.Application/OrderShippingDirectory.cs:38 | x => x.OrderId == orderId -> x => true | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~OrderShippingDirectory | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-7 | modules/Sales/eCommerce.Sales.Application/OrderShippingDirectory.cs:44 | UnitWeightGram: null -> UnitWeightGram: 1 | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~OrderShippingDirectory | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-8 | modules/Sales/eCommerce.Sales.Application/OrderShippingDirectory.cs:49 | don.Number, -> don.ChannelCode, | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~OrderShippingDirectory | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+
+Test **đỏ** (đọc từ log đỏ, đều là `Assert` — không phải lỗi biên dịch):
+
+| # | Đột biến | Test đỏ |
+|---|---|---|
+| NC-4 | `Delivery` trả snapshot rỗng thay vì `null` (đoán địa chỉ) | `TC30_BR06_Delivery_luon_null_ke_ca_don_day_du_du_lieu` (`Assert.Null() Failure: Value is not null`) |
+| NC-5 | bỏ sắp xếp SKU (còn `ThenBy(Id)`) | `TC30_BR02_thu_tu_Lines_on_dinh__SKU_theo_Ordinal_roi_Id__…` |
+| NC-6 | bỏ điều kiện `OrderId == orderId` khi đọc dòng | `TC30_BR02_khong_lan_dong_cua_don_khac` |
+| NC-7 | `UnitWeightGram` bịa `1` | `TC30_BR02_Lines_dung_so_dong_Sku_Quantity_decimal_va_UnitWeightGram_null` |
+| NC-8 | `OrderNumber` lấy nhầm `ChannelCode` | `TC30_BR01_don_co_o_tenant_hien_tai_map_dung_cac_truong` + `TC30_BR05_don_da_huy_IsCancelled_KHONG_bi_loc_van_tra_don` |
+
+> 🧬 **Không có đột biến để chứng minh** cho tenant/xoá mềm (BR04/BR05): hiện thực **không** có mã lọc — bộ lọc nằm ở ABP (EF). Hai ca đó khoá bằng (i) repo giả áp bộ lọc trên mọi đường đọc, (ii) ca ctor `BR10` (không có `IDataFilter`/`ICurrentTenant` ⇒ không thể tắt/đổi), (iii) ca đối xứng với `OrderExistenceProbe` (probe tắt `ISoftDelete` ⇒ vẫn "có"). Bằng chứng lọc SQL thật: nợ Integration (mục 4).
+
+### 3. Cổng đã chạy (N235)
+
+```powershell
+dotnet test test/eCommerce.Tests --filter FullyQualifiedName~OrderShippingDirectory   # exit 0 · 22 ca (mới)
+dotnet test test/eCommerce.Tests --no-build                                          # exit 0 · 3626 ca · 0 fail (baseline 3604)
+```
+
+### 4. Chưa phủ / nợ của lát
+
+- Integration PostgreSQL của TC-30 (cách ly tenant + xoá mềm bằng bộ lọc ABP/EF thật) — lát Integration sau (cần Docker).
+- Ca `Delivery != null` chỉ có khi `SAL-002` thêm snapshot giao vào `Order` (hôm nay `Delivery = null` LUÔN; NC-4 khoá điều đó) — đổi hợp đồng ⇒ sửa test `TC30_BR06` cùng PR.
