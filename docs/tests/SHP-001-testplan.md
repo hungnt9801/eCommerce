@@ -557,7 +557,8 @@ pwsh -File tools/agents/negative-control.ps1 ... -Id NC-46..NC-53               
 ## Lát `W20-2f-2` — `ShipmentController` + map HTTP `0101–0113` + typed client `ghn` — phiên `N240`
 
 - Code được test (BE đã commit `ed794be2` + SRS `v0.5.14` `0fb606b2`; QA **không sửa**): `src/eCommerce.HttpApi/Controllers/ShipmentController.cs` · khối `WP-20` của `eCommerceHttpApiHostModule.cs` (~537-552, ~299) · `ShipmentAppService`/`ShipmentRequestBuilder`.
-- Tệp test (mới, 0 xoá/0 sửa ca cũ): `test/eCommerce.Tests/ShippingHub/ShippingHubLat2f2Tests.cs` (**25 ca**) · `test/eCommerce.IntegrationTests/ShippingHubLat2f2HostTests.cs` (**18 ca**, Host thật trong tiến trình: `LoyaltyHostFixture` = PostgreSQL 17 + Redis 7 container, DB do `DbMigrator` thật).
+- Tệp test (mới, 0 xoá/0 sửa ca cũ): `test/eCommerce.Tests/ShippingHub/ShippingHubLat2f2Tests.cs` (**25 ca**, +3 ca `HttpApiRouteV1KienTrucTests` ở tệp riêng) · `test/eCommerce.IntegrationTests/ShippingHubLat2f2HostTests.cs` (**18 ca**, Host thật trong tiến trình: `LoyaltyHostFixture` = PostgreSQL 17 + Redis 7 container, DB do `DbMigrator` thật).
+- **`D-525` (route `api/v1/shipping`, phiên `N240`):** `TC08_g_*` đổi kỳ vọng sang `api/v1/shipping`; thêm `test/eCommerce.Tests/CrossCutting/HttpApiRouteV1KienTrucTests.cs` (**3 ca kiến trúc**, khoá `D-13`/`D-525`: mọi controller assembly `eCommerce.HttpApi` có đúng 1 `[Route]` cấp class dưới `api/v1`; không action nào thoát tiền tố bằng route tuyệt đối `/…`/`~/…`; sàn ≥ 16 controller). Chưa có ca tương tự trước đó (grep `test/**`: chỉ kiểm từng controller lẻ). Ngoại lệ có tên ngoài assembly này: `VnPayIpnController` (`HttpApi.Host`, IPN cổng thanh toán) và controller MVC của `eCommerce.Web` (`health-status`, `pay-gia-lap`, `sitemap.xml`, `robots.txt`, trang Razor) — danh sách ngoại lệ trong HttpApi RỖNG. `test/**` không còn chỗ nào nhắc `api/app/shipping`; `ShippingHubLat2f2HostTests` không có route cứng; InlineData `SRS_6_2_Route_va_verb_*` chỉ là template tương đối (không đổi).
 - Tích hợp: dựng `ShipmentAppService` THẬT (repo/UoW `requiresNew`/khoá Redis/`IIdempotencyGuard`/outbox thật), chỉ thay cổng đọc đơn, cửa mã, factory (provider kịch bản **hoặc** `GhnCarrierProvider` thật + `HttpMessageHandler` giả — 0 lời gọi GHN thật, 0 migrate DB dev). Gọi trong UoW `isTransactional: false` như controller; **không** qua interceptor ⇒ quyền `403` thật phủ bằng reflection (không có ca `401/403` HTTP — xem mục 4).
 
 ### 1. Phủ yêu cầu
@@ -587,7 +588,7 @@ pwsh -File tools/agents/negative-control.ps1 ... -Id NC-46..NC-53               
 
 | Tầng | Trước | Sau | Ghi chú |
 |---|---|---|---|
-| `test/eCommerce.Tests` | **4158** | **4183** | **+25**, 0 fail, 0 skip (`dotnet test test/eCommerce.Tests` ⇒ `Passed: 4183`) |
+| `test/eCommerce.Tests` | **4158** | **4186** | **+25** (lát `2f-2`) **+3** (`D-525`, `HttpApiRouteV1KienTrucTests`), 0 fail, 0 skip (`Passed: 4186`) |
 | `test/eCommerce.IntegrationTests` (lọc `ShippingHubLat2f2HostTests`) | 0 | **18** | `Passed: 18`, Docker thật (PostgreSQL 17 + Redis 7) |
 | Domain / hàm dựng thuần | — | 5 | `TC72_*` |
 | Application (kiến trúc + tích hợp thật) | — | 23 | reflection controller (13+) · `ShipmentAppService` thật: TC-70 ×3, TC-74 ×5, TC-75 ×4, TC-77 ×4 |
@@ -606,6 +607,7 @@ pwsh -File tools/agents/negative-control.ps1 ... -Id NC-46..NC-53               
 | 2026-12-13 | NC-58 | src/eCommerce.HttpApi.Host/eCommerceHttpApiHostModule.cs:299 | bỏ `AddHttpClient<GhnCarrierProvider>("ghn")` của Host | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~ShippingHubLat2f2HostTests" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-13 | NC-59 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentAppService.cs:452 | `if (!ketQua.Success)` -> `if (ketQua is null)` (huỷ bỏ qua từ chối của hãng) | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~ShippingHubLat2f2HostTests" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-13 | NC-60 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentAppService.cs:118 | bỏ `CarrierAddressModels.EnsureTuongThich(…)` (D-521 (6)) | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~ShippingHubLat2f2HostTests" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-61 | src/eCommerce.HttpApi/Controllers/ShipmentController.cs:21 | `[Route("api/v1/shipping")]` -> `[Route("api/app/shipping")]` (D-525) | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~HttpApiRouteV1KienTrucTests\|FullyQualifiedName~ShippingHubLat2f2Tests" | exit 1 (do: 2 ca, `error CS` = 0, Expected `api/v1/shipping` / Actual `api/app/shipping`) -> khoi phuc -> exit 0 (xanh, 28 ca). **Thu cong** (script `negative-control.ps1` tu choi tep chua commit - `ShipmentController.cs` mang thay doi D-525 cua `be`): sao luu byte, sha1 truoc = sau `57f4ab0a...`, `git diff --stat -- modules src` khong doi (3+/3- cua `be`) |
 
 | NC | Nhóm | Test đỏ |
 |---|---|---|
@@ -616,6 +618,7 @@ pwsh -File tools/agents/negative-control.ps1 ... -Id NC-46..NC-53               
 | NC-58 | DI Host thắng module | `D524_Probe_DI_GhnCarrierProvider_duoc_dang_ky_boi_typed_client_cua_Host_*` |
 | NC-59 | trạng thái (huỷ bị từ chối giữ `Created`) | `TC77c_D130_5_*` (2) · `TC70_Huy_hang_tu_choi_4xx_that_*` |
 | NC-60 | `AddressModel` ↔ hãng (BR-011) | `TC74b_*` (2) |
+| NC-61 | hợp đồng route `api/v1` (`D-13`/`D-525`) | `TC08_g_*` · `D13_D525_Moi_controller_HttpApi_co_Route_cap_class_duoi_api_v1` |
 
 ### 3. Cổng đã chạy (N240)
 

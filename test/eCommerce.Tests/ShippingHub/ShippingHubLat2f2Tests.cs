@@ -54,7 +54,7 @@ public class ShippingHubLat2f2Tests
         Assert.True(string.IsNullOrEmpty(a.Policy), "[Authorize] cấp class phải trần (không policy) — quyền ở từng action.");
         Assert.Empty(t.GetCustomAttributes<AllowAnonymousAttribute>(inherit: true));
         Assert.NotNull(t.GetCustomAttribute<ApiControllerAttribute>());
-        Assert.Equal("api/app/shipping", Assert.Single(t.GetCustomAttributes<RouteAttribute>(inherit: false)).Template);
+        Assert.Equal("api/v1/shipping", Assert.Single(t.GetCustomAttributes<RouteAttribute>(inherit: false)).Template);
 
         foreach (var m in t.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
             Assert.Empty(m.GetCustomAttributes<AllowAnonymousAttribute>(inherit: true));
