@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-424, D-485",
   "ghiChu": "Chuỗi gd3-2 (D-424): WP-53 → WP-19 → WP-31 → WP-20 → WP-21; mỗi WP một nhánh cắt từ đỉnh tich-hop/gd3-2; dong-wp FF vào tich-hop/gd3-2; đỏ cứng + SHP-004 sang gd3-3.",
-  "capNhat": "2026-12-14T02:37:10+07:00",
+  "capNhat": "2026-12-14T03:11:04+07:00",
   "rows": [
     {
       "id": "W53-0",
@@ -666,15 +666,17 @@
       "dependsOn": [
         "W20-4"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N245"
+      ],
       "nhanh": "feat/gd3-wp20-ghn",
       "buoc": "F6–G6",
-      "evidence": null,
-      "ghiChu": "D-424",
-      "handover": null,
-      "batDau": null,
-      "xongLuc": null
+      "evidence": "G6 ci.yml Linux run 49154655699 attempt 1 head cfea0f61: 3 job success, Evidence.json Passed 27/27 buoc, unit 4318, integration 576, E2E 167/167, visual 92 passed 0 skipped; docs/ops/SHP-001-deploy.md co duong lui; 07 s13; push ff tich-hop/gd3-2 (SHA ghi o cau tra loi cuoi); khong D-xx moi",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n245.md",
+      "batDau": "2026-12-14T02:39:26+07:00",
+      "xongLuc": "2026-12-14T03:11:04+07:00"
     },
     {
       "id": "W21-0",
