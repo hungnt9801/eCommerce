@@ -551,3 +551,86 @@ pwsh -File tools/agents/negative-control.ps1 ... -Id NC-46..NC-53               
 - `TC-77` (b)/(c) và các ca outbox "0 bản ghi" cần PostgreSQL thật (Docker) — không chạy ở lát này (không đổi 54 ca Integration).
 - Không phát hiện **lỗi sản phẩm** nào trong lát (0 `defects`); mọi ca đỏ ban đầu của 2 ca kiến trúc là đỏ CÓ CHỦ Ý theo `D-515` (1)/`D-523` mục 9, đã sửa test đúng theo quyết định.
 - **Lưu ý công cụ:** `negative-control.ps1 -Testplan` chèn dòng vào bảng của mục "negative control" ĐẦU TIÊN trong tệp (testplan chia lát ⇒ sẽ vào `W20-2a`) — QA chạy không `-Testplan` và chép tay; cân nhắc sửa script cho testplan chia lát (việc của `ops`/ORCH, ngoài vùng QA).
+
+---
+
+## Lát `W20-2f-2` — `ShipmentController` + map HTTP `0101–0113` + typed client `ghn` — phiên `N240`
+
+- Code được test (BE đã commit `ed794be2` + SRS `v0.5.14` `0fb606b2`; QA **không sửa**): `src/eCommerce.HttpApi/Controllers/ShipmentController.cs` · khối `WP-20` của `eCommerceHttpApiHostModule.cs` (~537-552, ~299) · `ShipmentAppService`/`ShipmentRequestBuilder`.
+- Tệp test (mới, 0 xoá/0 sửa ca cũ): `test/eCommerce.Tests/ShippingHub/ShippingHubLat2f2Tests.cs` (**25 ca**) · `test/eCommerce.IntegrationTests/ShippingHubLat2f2HostTests.cs` (**18 ca**, Host thật trong tiến trình: `LoyaltyHostFixture` = PostgreSQL 17 + Redis 7 container, DB do `DbMigrator` thật).
+- Tích hợp: dựng `ShipmentAppService` THẬT (repo/UoW `requiresNew`/khoá Redis/`IIdempotencyGuard`/outbox thật), chỉ thay cổng đọc đơn, cửa mã, factory (provider kịch bản **hoặc** `GhnCarrierProvider` thật + `HttpMessageHandler` giả — 0 lời gọi GHN thật, 0 migrate DB dev). Gọi trong UoW `isTransactional: false` như controller; **không** qua interceptor ⇒ quyền `403` thật phủ bằng reflection (không có ca `401/403` HTTP — xem mục 4).
+
+### 1. Phủ yêu cầu
+
+| Mã | Yêu cầu | Test (tên) | Tầng | Trạng thái |
+|---|---|---|---|---|
+| **BR-SHP-001-002** · D-503 Q3 · D-515 (1) | `ShipmentController.CreateAsync`/`CancelAsync` có `[UnitOfWork(isTransactional: false)]` **bằng** thuộc tính của method app service cùng nghĩa; 3 action đọc không gắn; không đặt cấp class | `BR002_D503Q3_UnitOfWork_controller_DONG_BO_voi_app_service__*` (5) | Unit (reflection) | ✅ |
+| **BR-SHP-001-016** | `[Authorize]` trần cấp class, 0 `[AllowAnonymous]`, mỗi action `[Authorize(<hằng>)]` **khớp** quyền method app service cùng tên, đúng Create/Cancel/View | `TC08_g_*` · `TC08_h_*` (5) · `TC08_i_*` | Unit (reflection) | ✅ |
+| **BR-SHP-001-016** · §6.2 | đúng 5 action ↔ 5 method hợp đồng; route + verb 5 endpoint; controller chỉ ủy quyền (ctor/trường chỉ `IShipmentAppService`, không tham chiếu assembly `ShippingHub.Application`, mọi action trả `Task<DTO>`); body huỷ `reason` bắt buộc ≤ 500 = hằng app service | `TC08_f_*` · `SRS_6_2_Route_va_verb_*` (5) · `BR016_Controller_chi_UY_QUYEN__*` · `Controller_Cancel_body_*` | Unit (reflection) | ✅ |
+| **TC-70** · D-519 (1) · D-524 | Host map: mọi hằng `ShippingHubErrorCodes` (13) có trong `AbpExceptionHttpStatusCodeOptions` THẬT, `0103` ⇒ `400`, `0104/0105/0108` ⇒ `409`, `0113` ⇒ `502`, còn lại `400` | `TC70_HostMap_moi_hang_ma_ShippingHub_deu_duoc_map__*` | Integration (Host thật) | ✅ |
+| **TC-70** (tạo) | adapter `GhnCarrierProvider` THẬT + HTTP `400` giả ⇒ NÉM `0103`, `Data["provider"]="ghn"`, `Data["reason"]` không rỗng, **không** chứa "tạo vận đơn", không lộ token; Shipment `SubmitFailed` + 1 attempt. Biến thể mã ngoài tập `0999` ⇒ `0103` | `TC70_Tao_hang_tu_choi_4xx_that_*` · `TC70_Tao_hang_tu_choi_voi_ma_ngoai_tap_*` | Integration | ✅ |
+| **TC-70** (huỷ) | cùng assert cho huỷ bị từ chối (`GhnCarrierProvider` thật, HTTP `400`); `Shipment` GIỮ `Created`, 0 attempt mới, 0 ETO huỷ | `TC70_Huy_hang_tu_choi_4xx_that_*` | Integration | ✅ |
+| **TC-70** (ước tính phí) | — | — | — | ⬜ **CHƯA PHỦ — thuộc `2g`** (`EstimateOrderFeeAsync` chưa có code) |
+| **TC-72** · BR-SHP-001-027/021/014 | `ShipmentRequestBuilder.BuildAsync`: `TotalWeightGrams`/`CodAmountMinorUnits`/`ToAddress` chỉ từ `Shipment` (lines `3 × 900 g` ≠ `1000 g`); `Items` khớp lines; 4 lần cửa mã; theo giá trị (3 bộ cân/COD); `Shipment` thiếu cân ⇒ `0110`, thiếu snapshot ⇒ `0107` | `TC72_*` (5) | Unit | ✅ |
+| **TC-74 (b)** · BR-SHP-001-011 | DB `ThreeLevel` + options `TwoLevel` ⇒ NÉM `0101` có `addressModel`/`supportedAddressModel`/`provider`, **0** `Shipment`, **0** lời gọi provider, **0** lời gọi cửa mã; chiều ngược (DB `Both` + options `TwoLevel`) cũng chặn | `TC74b_*` (2) | Integration | ✅ |
+| **TC-74 (c)** | options `Both` + DB `ThreeLevel`/`TwoLevel` ⇒ đi tiếp, `Created`, cửa mã ≥ 4 lần | `TC74c_*` (2) | Integration | ✅ |
+| **TC-74 (d)** | ước tính phí với cặp lệch | — | — | ⬜ **CHƯA PHỦ — thuộc `2g`** |
+| **TC-75** · A3 | `EnableLiveCalls = false` + `FromAddress` thiếu `SchemaVersion` / `Phone` / (`ThreeLevel`) `DistrictCode` ⇒ NÉM `0101`, `Data["missing"]="FromAddress"`, 0 `Shipment`, 0 provider; đối chứng đủ ⇒ `GhnCarrierProvider` mô phỏng trả `poc-…` | `TC75_BR011_A3_*` (2) · `TC75_BR011_ThreeLevel_*` · `TC75_doi_chung_*` | Integration | ✅ |
+| **TC-77 (a)** · BR-SHP-001-005/006 | huỷ `Created` hãng xác nhận ⇒ đúng 1 outbox `ShipmentCancelled`, payload không có `Reason`, `CancelledAtUtc` = `OccurredAtUtc` của dòng attempt `Cancelled` (lệch < 1 µs do PostgreSQL làm tròn micro-giây) | `TC77a_*` | Integration | ✅ |
+| **TC-77 (b)** | huỷ `Draft` (Draft sinh tự nhiên: cửa mã NÉM ⇒ `0102`) ⇒ `Cancelled`, 0 outbox, 0 attempt, 0 lời gọi provider | `TC77b_*` | Integration | ✅ |
+| **TC-77 (c)** · D-130 (5) | huỷ `Created` mà hãng `Success = false` (mã `0103` hoặc `0999`) ⇒ NÉM `0103`, `Created`, `FailureCode` không đổi, 0 attempt mới, 0 outbox | `TC77c_D130_5_*` (2) | Integration | ✅ |
+| **D-524** · §3.7 · probe DI | `GetRequiredService<GhnCarrierProvider>` nhận `HttpClient` thật; descriptor CUỐI của `GhnCarrierProvider` trong `IAbpApplication.Services` là factory của typed client Host (đứng SAU `AddTransient` của module); `IShippingCarrierProviderFactory.Get("ghn")` ⇒ `GhnCarrierProvider`; `IHttpMessageHandlerFactory` có client `ghn` | `D524_Probe_DI_*` (2) | Integration | ✅ |
+
+- BR chạm tới: BR-SHP-001-002, -005, -006, -011, -014, -016, -021, -027 (phần HTTP/Host của -026 vẫn như `2f-1`).
+
+### 2. Số ca theo tầng (K-06)
+
+| Tầng | Trước | Sau | Ghi chú |
+|---|---|---|---|
+| `test/eCommerce.Tests` | **4158** | **4183** | **+25**, 0 fail, 0 skip (`dotnet test test/eCommerce.Tests` ⇒ `Passed: 4183`) |
+| `test/eCommerce.IntegrationTests` (lọc `ShippingHubLat2f2HostTests`) | 0 | **18** | `Passed: 18`, Docker thật (PostgreSQL 17 + Redis 7) |
+| Domain / hàm dựng thuần | — | 5 | `TC72_*` |
+| Application (kiến trúc + tích hợp thật) | — | 23 | reflection controller (13+) · `ShipmentAppService` thật: TC-70 ×3, TC-74 ×5, TC-75 ×4, TC-77 ×4 |
+| API (`200/401/403`) | — | — | xem mục 4 (chưa có ca HTTP end-to-end) |
+
+### Negative control W20-2f-2
+
+> Nguồn đã commit (`git status --short modules src` rỗng trước/sau cả 7 lượt; `git diff --stat -- modules src` rỗng) ⇒ script chạy được; **không** truyền `-Testplan` (script chèn vào bảng đầu tiên) ⇒ chép tay. Cả 7 log đỏ đã mở: `error CS` = **0**, đỏ do assert.
+
+| Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
+|---|---|---|---|---|---|
+| 2026-12-13 | NC-54 | src/eCommerce.HttpApi/Controllers/ShipmentController.cs:41 | `[Authorize(…ShipmentsCancel)]` -> `[Authorize(…ShipmentsView)]` | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHubLat2f2Tests" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-55 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentRequestBuilder.cs:107 | `shipment.TotalWeightGrams.Value,` -> `(int)lines.Sum(l => (l.UnitWeightGram ?? 0) * (int)l.Quantity),` (D-521 (1)(i)) | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHubLat2f2Tests" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-56 | src/eCommerce.HttpApi/Controllers/ShipmentController.cs:43 | bỏ `[UnitOfWork(isTransactional: false)]` khỏi `CancelAsync` (BR-002) | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHubLat2f2Tests" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-57 | src/eCommerce.HttpApi.Host/eCommerceHttpApiHostModule.cs:542 | bỏ `options.Map(…CarrierRejected, BadRequest)` (⇒ ABP `403`) | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~ShippingHubLat2f2HostTests" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-58 | src/eCommerce.HttpApi.Host/eCommerceHttpApiHostModule.cs:299 | bỏ `AddHttpClient<GhnCarrierProvider>("ghn")` của Host | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~ShippingHubLat2f2HostTests" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-59 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentAppService.cs:452 | `if (!ketQua.Success)` -> `if (ketQua is null)` (huỷ bỏ qua từ chối của hãng) | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~ShippingHubLat2f2HostTests" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-60 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentAppService.cs:118 | bỏ `CarrierAddressModels.EnsureTuongThich(…)` (D-521 (6)) | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~ShippingHubLat2f2HostTests" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+
+| NC | Nhóm | Test đỏ |
+|---|---|---|
+| NC-54 | quyền | `TC08_h_*` (Cancel) · `TC08_i_*` |
+| NC-55 | tiền/cân (D-521) | `TC72_BR027_BR021_BR014_*` · `TC72_Hamdung_theo_gia_tri_*` (3) |
+| NC-56 | idempotency/UoW (BR-002) | `BR002_D503Q3_UnitOfWork_controller_DONG_BO_*(CancelAsync)` |
+| NC-57 | trạng thái/lỗi HTTP (`0103` ⇒ `400`) | `TC70_HostMap_*` |
+| NC-58 | DI Host thắng module | `D524_Probe_DI_GhnCarrierProvider_duoc_dang_ky_boi_typed_client_cua_Host_*` |
+| NC-59 | trạng thái (huỷ bị từ chối giữ `Created`) | `TC77c_D130_5_*` (2) · `TC70_Huy_hang_tu_choi_4xx_that_*` |
+| NC-60 | `AddressModel` ↔ hãng (BR-011) | `TC74b_*` (2) |
+
+### 3. Cổng đã chạy (N240)
+
+```powershell
+dotnet test test/eCommerce.Tests                                                                    # exit 0 · 4183 ca · 0 fail · 0 skip (baseline 4158, +25)
+dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~ShippingHubLat2f2HostTests"  # exit 0 · 18 ca (Docker thật)
+pwsh -File tools/agents/negative-control.ps1 ... -Id NC-54..NC-60                                   # 7 lượt, mỗi lượt exit 0 (đỏ → xanh)
+git status --short modules src                                                                      # rỗng sau cả 7 lượt
+```
+
+### 4. Chưa phủ / để `2g` / `2h` / nợ của lát
+
+- **Để `2g`**: TC-70 đường **ước tính phí**; TC-74 (d); metric §13 / TC-80.
+- **Để `2h`**: TC-73 (job thử lại `Note = null`); TC-09 (`pg_stat_activity` — không giữ transaction trong lúc gọi hãng); TC-79 (b).
+- **Chưa phủ: ca HTTP end-to-end `200/401/403` của 5 route `/api/app/shipping/**`** (K-06) — lát này kiểm quyền bằng reflection (controller ↔ app service, hằng quyền) và hành vi app service bằng Host thật nhưng **không** qua pipeline MVC + token OpenIddict; cần fixture Host tiến trình con có người dùng + quyền (khuôn `LoyaltyHttpHostFixture`) — đề xuất làm cùng `2h`.
+- Probe DI chỉ chứng minh Host đăng ký sau và thắng (đọc `IAbpApplication.Services`); `HttpClient.BaseAddress = null` là thiết kế (adapter ghép `BaseUrl` từ options). Không gọi API GHN thật.
+- Không phát hiện **lỗi sản phẩm** (0 `defects`).
+- Lưu ý đo: `CancelledAtUtc` trong outbox giữ 100 ns, cột `OccurredAtUtc` PostgreSQL làm tròn micro-giây ⇒ so với dung sai < 1 µs (đồng hồ lần hai lệch ≫ 1 µs, vẫn bắt được).
