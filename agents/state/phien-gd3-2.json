@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-424, D-485",
   "ghiChu": "Chuỗi gd3-2 (D-424): WP-53 → WP-19 → WP-31 → WP-20 → WP-21; mỗi WP một nhánh cắt từ đỉnh tich-hop/gd3-2; dong-wp FF vào tich-hop/gd3-2; đỏ cứng + SHP-004 sang gd3-3.",
-  "capNhat": "2026-12-13T06:40:38+07:00",
+  "capNhat": "2026-12-13T07:33:00+07:00",
   "rows": [
     {
       "id": "W53-0",
@@ -562,14 +562,16 @@
         "W20-0",
         "W20-0n"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "do-dang",
+      "phien": [
+        "N233"
+      ],
       "nhanh": "feat/gd3-wp20-ghn",
       "buoc": "F0–F2b",
       "evidence": null,
-      "ghiChu": "D-424",
-      "handover": null,
-      "batDau": null,
+      "ghiChu": "F0-F2b: SHP-001-arch.md dung xong, DOCREV vong 2 DOC-CHANGES 0 P1/1 P2 (#25 mapper thieu nhanh AlreadyExisted) + SRS-delta S1..S17 chua ghi; arch het tran 2 vong",
+      "handover": "docs/nhanh/handover-n233.md",
+      "batDau": "2026-12-13T06:41:33+07:00",
       "xongLuc": null
     },
     {
