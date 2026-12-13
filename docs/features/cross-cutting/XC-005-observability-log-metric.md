@@ -229,7 +229,12 @@ graph LR
 | `address_catalog_cache_hits_total` | Counter | — | **`ADDR-001`** NFR-008 (WP-18) | ✅ `AddressCatalogCache` (`AddressCatalogCache.cs:92`) |
 | `address_catalog_cache_misses_total` | Counter | — | **`ADDR-001`** NFR-008 (WP-18) | ✅ `AddressCatalogCache` (`AddressCatalogCache.cs:96`) |
 | `address_renormalize_required_total` | Counter | — | **`ADDR-003`** §3.1 ⚠️/§11 (`D-103`) | ✅ `AddressRenormalizeJob` (`AddressRenormalizeJob.cs:387`, sau `CompleteAsync`) |
+| `shipping_carrier_call_failed_total` | Counter | `provider`, `reason` — tập đóng 4: `transient` · `business` · `not_configured` · `invalid_address` (`D-529`; `timeout` ⬜ hoãn — adapter gộp vào `transient`/`0113`) | **`SHP-001`** §13 (WP-20 `W20-2g`) | ✅ `ShipmentAppService` tạo (`ShipmentAppService.cs:104`, `:161`, `:237`) + huỷ (`:476`) + `ShipmentFeeEstimator` (`ShipmentFeeEstimator.cs:90`, `:134`, `:194`, `:246`), qua `ShippingTelemetry` |
+| `shipping_shipment_duplicate_ignored_total` | Counter | `provider` | **`SHP-001`** §13 A1 (WP-20 `W20-2g`) | ✅ `ShipmentAppService` **sau commit** Pha 3 (`ShipmentAppService.cs:223`) |
+| `shipping_fee_discrepancy_total` | Counter | `provider` | **`SHP-001`** §13 E8 (WP-20 `W20-2g`) | ✅ `ShipmentAppService` **sau commit** Pha 3 (`ShipmentAppService.cs:229`) |
 
+> 📌 **`WP-20` (`SHP-001`, `W20-2g`, 13/12/2026):** thêm 3 counter `shipping_*` (tên `eCommerceMetrics.cs:186-192`, instrument `:531-533`), nhãn `provider`/`reason` ∈ `eCommerceMetricTags.Allowed`, cả 3 có điểm phát thật ⇒ **không** vào `ChuaCoNoiPhat` (`D-523` (11), `D-529`). Gauge `shipping_shipments_pending_submit` ⬜ hoãn `W20-2h` (chưa khai tên).
+>
 > 📌 **`WP-18` (`ADDR-001`) + `WP-19` (`ADDR-003`, 11/12/2026):** 3 metric `address_catalog_*` (WP-18) đã có trong registry nhưng thiếu dòng ở bảng trên — bổ sung theo `D-479`; `WP-19` nâng registry **39 → 40** (`address_renormalize_required_total`, có điểm phát thật ⇒ **không** vào `ChuaCoNoiPhat`; số ghim `RepVanHanhTests` 39 → 40 là cập nhật hợp lệ, khuôn `D-283`). Bảng = **40** dòng = `eCommerceMetricNames.All`.
 
 > 📌 **`WP-26` (`REP-001`, 27/11/2026):** nâng registry **26 → 30** (4 metric `reporting_*`, nhãn `projection` ∈ `eCommerceMetricTags.Allowed`). Cả 4 có điểm phát thật (`ReportRebuildWorker`/`ReportAdminAppService`) nên **không** vào `ChuaCoNoiPhat`.
