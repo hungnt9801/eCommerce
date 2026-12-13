@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.RegularExpressions;
 
 namespace eCommerce.ShippingHub;
@@ -31,10 +32,13 @@ internal static class ShippingHubGuard
 
     public static string CurrencyCode(string? value, string name)
     {
-        if (value is null || !CurrencyRegex.IsMatch(value))
+        if (!IsCurrencyCode(value))
             throw new ArgumentException($"{name} phải là ISO-4217 viết hoa 3 chữ cái.", name);
         return value;
     }
+
+    /// <summary>Không ném — dùng cho hàm toàn phần (<c>ShipmentFailureMapper</c>) cần phân loại giá trị bên ngoài.</summary>
+    public static bool IsCurrencyCode([NotNullWhen(true)] string? value) => value is { Length: ShippingHubConsts.CurrencyCodeLength } && CurrencyRegex.IsMatch(value);
 
     public static string Sha256Hex(string? value, string name)
     {
