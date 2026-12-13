@@ -637,3 +637,75 @@ git status --short modules src                                                  
 - Probe DI chỉ chứng minh Host đăng ký sau và thắng (đọc `IAbpApplication.Services`); `HttpClient.BaseAddress = null` là thiết kế (adapter ghép `BaseUrl` từ options). Không gọi API GHN thật.
 - Không phát hiện **lỗi sản phẩm** (0 `defects`).
 - Lưu ý đo: `CancelledAtUtc` trong outbox giữ 100 ns, cột `OccurredAtUtc` PostgreSQL làm tròn micro-giây ⇒ so với dung sai < 1 µs (đồng hồ lần hai lệch ≫ 1 µs, vẫn bắt được).
+
+---
+
+## Lát `W20-2g` — ước tính phí + hãng + bảng giá + 3 metric vận chuyển — phiên `N241`
+
+- Code được test (BE chưa commit khi qa chạy đợt 1; QA **không sửa** `modules/**`/`src/**`/`shared/**`): `modules/ShippingHub/.../Shipments/ShipmentFeeEstimator.cs` (+ `ShippingTelemetry`) · `ShippingCatalogService.cs` · 6 method mới của `ShipmentAppService` · 6 action mới của `src/eCommerce.HttpApi/Controllers/ShipmentController.cs` · `eCommerceMetrics`/`eCommerceMetricNames` (+3 counter). Quyết định `D-526`…`D-530`; SRS `v0.5.16` (§6.1, §12, §13, §14).
+- Tệp test: **mới** `test/eCommerce.Tests/ShippingHub/ShippingHubLat2gTests.cs` (**65 ca**, đơn vị — lớp THẬT `ShipmentFeeEstimator`/`ShippingCatalogService`/`ShipmentAppService`/`ShippingTelemetry`; chỉ thay cổng ngoài: đơn, địa chỉ, factory/provider, cache, đo đạc, guard idempotency, `IAuditingManager` bằng bản giả KHÔNG "allow all"; repo = `RepoGia<T>` in-memory của `D-229`).
+- **Sửa 2 test cũ đang đỏ vì hợp đồng tăng CÓ CHỦ ĐÍCH (không nới ngưỡng, số kỳ vọng tăng theo đúng code + SRS):**
+  - `ShippingHubLat2f2Tests`: `TC08_f_*` 5 → **11** action/method (đổi tên `…DUNG_11_action…11_method…`; tiền tố `TC08_f` giữ nguyên); `BangAction` +6 dòng (kéo theo `TC08_h_*` +6 ca); `TC08_i_*` +6 dòng quyền (Estimate×2, CarriersView, CarriersManage, RatesView, RatesManage); `BR002_D503Q3_*` +6 `InlineData` (cờ `false` — 6 action mới không UoW); `SRS_6_2_Route_*` +6 route (đổi tên `…verb_11_endpoint_dung`). Tổng +18 ca.
+  - `RepVanHanhTests`: `Metric_All_co_47_ten…` → **`Metric_All_co_50_ten_va_4_ten_reporting`** (2 chỗ `47` → `50`: 47 + 3 metric vận chuyển `D-523` (11)/`D-529`; tên cũ chứa số 47 nay sai nghĩa nên đổi tên).
+
+### 1. Phủ yêu cầu
+
+| Mã | Yêu cầu | Test (tên) | Tầng | Trạng thái |
+|---|---|---|---|---|
+| **TC-01a** · ADR-04 · Q5 (`D-526`) | đơn thiếu cân (`Order.WeightGram = null` + một SKU thiếu cân) ⇒ NÉM `0110`, **0** cân mặc định, provider 0 lần gọi, 0 cửa mã, 0 cache, 0 metric | `TC01a_ADR04_Q5_*` (1) | Unit | ✅ |
+| **TC-01b** (`D-526`) | ước tính từ bảng giá nội bộ | — | — | ⬜ **hoãn có chủ đích** (`D-526`, Q26 Deferred) — không có test (SRS §14 đã ghi) |
+| **TC-70** (ước tính, MỀM) · `D-519`/`D-524`/`D-527` · BR-025/026 | provider giả `Business` + `0103` + lý do trung tính (đơn **và** giỏ) ⇒ KHÔNG NÉM; `IsEstimate=true`, `Fee`/`CurrencyCode` null, `FailureReason == "eCommerce:Shipping:0103"`, `FailureMessage` không chứa "tạo vận đơn" và SĐT đã che, `ProviderCode="ghn"`; lần 2 provider đếm **2** (không cache lỗi); metric `reason=business` +1 mỗi lần, đúng 2 nhãn | `TC70_D527_Uoc_tinh_hang_tu_choi_Business_0103_KHONG_NEM_*` (2) | Unit | ✅ |
+| **TC-70** (đối chứng) · BR-024/025 | `Success` được cache đúng 1 lần (TTL mặc định), lần 2 từ cache (provider 1 lần), 0 metric | `TC70_D527_doi_chung_Success_duoc_cache_*` (2) | Unit | ✅ |
+| **TC-70** (tạo/huỷ NÉM + map HTTP Host) | — | `ShippingHubLat2f2HostTests` (đã có ở `2f-2`) | Integration | ✅ (không đổi) |
+| **TC-74 (d)** · `D-521` (6) · BR-011 | ước tính với cặp lệch DB↔options (`Three`/`Two`, `Two`/`Three`, `Both`-DB/`Two`-options) × đơn/giỏ ⇒ `FailureReason = 0101`, KHÔNG NÉM, **0** lời gọi provider, **0** lời gọi cửa mã, 0 cache, metric `not_configured` +1 | `TC74d_D521_6_*` (6) | Unit | ✅ |
+| **TC-74 (c)** (ước tính) | options `Both` + DB bất kỳ ⇒ đi tiếp, provider 1 lần, cửa mã ≥ 4 | `TC74c_Uoc_tinh_options_Both_*` (2) | Unit | ✅ |
+| **TC-81** · ADR-04 · BR-009 (`D-526`) | constructor `ShipmentFeeEstimator` (reflection) không có tham số/trường nào là `IRepository<ShpShippingRate,…>`/`ShpShippingService`; đối chứng thấy `IRepository<ShpCarrier,…>` | `TC81_ADR04_BR009_*` (1) | Unit (quét) | ✅ |
+| **TC-82** · `D-528` · BR-025 · §12 | 8 biến thể của 7 ca "hãng chưa sẵn sàng" (không dòng `ShpCarriers`, `IsEnabled=false`, thiếu `Providers:{code}`, tắt `Enabled`, factory không hỗ trợ, `AddressModel` lệch, thiếu `FromAddress`, adapter `Configuration` mã ≠ `0101`) × {đơn, giỏ}: không NÉM, `Fee=null`, `FailureReason=0101`, không cache, metric `not_configured` +1 duy nhất; ca (1)–(6) provider **0** lần + cửa mã 0, ca (7) provider **1** lần | `TC82_D528_BR025_Hang_chua_san_sang_*` (16) | Unit | ✅ |
+| **TC-82** (COD null) | đơn `CodAmount = null` ⇒ ước tính đi tiếp, request tới provider có `CodAmountMinorUnits = null`, không `0109`; đối chứng COD có giá trị = `150000`, giỏ luôn `null`; **tạo vận đơn** cùng đơn ⇒ `0109`, 0 metric | `TC82_D528_COD_null_*` · `TC82_D528_Doi_chung_COD_*` · `TC82_D528_Tao_van_don_cung_don_COD_null_*` (3) | Unit | ✅ |
+| **TC-82** (đối chứng NÉM) | không đơn ⇒ `EntityNotFoundException`; `0107` ×2 (không snapshot / thiếu xã); `0110`; `0111`; `0112`; giỏ `0102` ×3 (không có / chưa chuẩn hoá / thiếu xã): vẫn NÉM đúng mã, provider 0, metric `invalid_address` chỉ cho `0102`/`0107` | `TC82_D528_Doi_chung_loi_du_lieu_don_dia_chi_*` (9) | Unit | ✅ |
+| **TC-83** · `D-529` · BR-SHP-001-018/BR-SHP-001-019 | `ShippingTelemetry.Reasons` đúng 4 giá trị, 0 `timeout`; `Reason(kind)` ∈ tập; `Transient`/`Business`/`Configuration` ⇒ `transient`/`business`/`not_configured` (đường ước tính); `0102`/`0107` ước tính (đơn + giỏ) ⇒ NÉM + `invalid_address` +1; tạo đơn thiếu snapshot ⇒ `0107` + `invalid_address` +1; `eCommerceMetrics = null` ⇒ vẫn NÉM đúng mã; `IsInvalidAddressCode` chỉ `0102`/`0107` trên mọi hằng mã | `TC83_D529_*` (5 + 3 + 2 ca theo tham số) · `TC83_InvalidAddress_*` (1) | Unit | ✅ |
+| **TC-84** · `D-530` · BR-015/016 | mọi method công khai không bắt đầu `Get` của `ShipmentAppService` là `virtual`, không `sealed` (quét có sàn 6 tên đã biết) | `TC84_D530_Moi_method_cong_khai_*` (1) | Unit (quét) | ✅ |
+| **TC-84** (audit) | `UpsertCarrierAsync` đổi `IsEnabled False→True` ⇒ đúng **1** comment chứa `IsEnabled False->True`, `AddressModel`, userId, mã hãng, **không** chứa token/`BaseUrl`/SĐT kho; gọi lại cùng giá trị ⇒ 0 comment; chỉ đổi tên ⇒ 0 comment; tắt lại ⇒ comment thứ 2 `True->False`; không có `IAuditingManager` vẫn chạy; `AddressModel` lệch options ⇒ `0101` + 0 ghi; hãng không có khối options ⇒ `0101` | `TC84_D530_BR015_BR016_*` · `TC84_D530_UpsertCarrier_*` (3) | Unit | ✅ |
+| **TC-80** (phần đơn vị) · BR-SHP-001-018/BR-SHP-001-019 | 3 tên metric ⊂ `eCommerceMetricNames.All`, có ký hiệu (`KyHieuMetric`), không khai nợ `ChuaCoNoiPhat`, **có dòng ở `XC-005` §5.1** (đọc tệp tài liệu); nhãn `provider`/`reason` ∈ `Allowed`; `ShippingTelemetry` phát đúng tên + đúng nhãn (CHỈ `provider`/`reason`; 2 counter còn lại chỉ `provider`), metric `null` ⇒ im lặng | `TC80_*` (1 + 3) | Unit | ✅ (phần đơn vị) |
+| **TC-80** (điểm phát hành vi) | `DuplicateIgnored`/`FeeDiscrepancy` **phát sau commit Pha 3** trong `ShipmentAppService.CreateShipmentAsync` | — | Integration | ⬜ **CHƯA PHỦ — cần Host + PostgreSQL + Redis** (đường Pha 1–3 của app service không dựng được bằng cổng giả mà không giả cả UoW/khoá/outbox ⇒ sẽ là fixture giả); đề xuất thêm vào `ShippingHubLat2f2HostTests` (đợt sau, cùng `2h`); ở đây chỉ chứng minh `ShippingTelemetry` phát đúng |
+| **BR-SHP-001-010/015** (nhập bảng giá, idempotency) | `ContentHash` ổn định (khoảng trắng/hoa-thường tiền tệ/provider) 64 hex; đổi khi đổi giá trị/thứ tự dòng/hãng; nhập lần 2 cùng nội dung ⇒ `AlreadyImported=true`, **0** dòng ghi thêm, guard chạy xử lý 1 lần; nội dung khác nhưng trùng khoá hiệu lực ⇒ `SkippedExisting`, **không** ghi đè; đầu vào sai/dịch vụ không có ⇒ NÉM validation, 0 ghi | `Import_*` (5) | Unit | ✅ |
+| **`ShpCarrier.Reconfigure`** | trả `true` ⇔ `IsEnabled`/`AddressModel` đổi; `null` = giữ tên; `ProviderCode` bất biến; enum ngoài miền ⇒ `ArgumentOutOfRangeException` | `Reconfigure_bao_doi_*` (1) | Domain | ✅ |
+| **BR-SHP-001-016** · §6.2 (6 route mới) | 11 action ↔ 11 method hợp đồng; `[Authorize(<hằng>)]` từng action = quyền method app service cùng tên (`ShipmentsEstimate`×2, `CarriersView`/`Manage`, `RatesView`/`Manage`); verb + route; 6 action mới **không** UoW | `TC08_f_*` · `TC08_h_*` (11) · `TC08_i_*` · `BR002_D503Q3_*` (11) · `SRS_6_2_Route_*` (11) — **sửa ở `ShippingHubLat2f2Tests`** | Unit (reflection) | ✅ |
+
+- BR chạm tới: BR-SHP-001-009, -010, -011, -015, -016, -018, -019, -024, -025, -026 (phần ước tính).
+- 🔎 Ghi chú đo: ca "adapter `Configuration`" dùng `FailureCode = 0103` (≠ `0101`) có chủ đích — chứng minh `FailureReason` suy theo `FailureKind`, không theo mã adapter (`D-528`).
+
+### 2. Số ca theo tầng (K-06)
+
+| Tầng | Trước | Sau | Ghi chú |
+|---|---|---|---|
+| `test/eCommerce.Tests` | **4186** | **4269** | **+65** (`ShippingHubLat2gTests`) **+18** (6×3 ca tham số mới ở `ShippingHubLat2f2Tests`: `TC08_h` +6, `BR002_D503Q3` +6, `SRS_6_2_Route` +6), 0 fail, 0 skip (`Passed: 4269`). `TC08_f`/`TC08_i`/`RepVanHanh` đổi giá trị kỳ vọng, số ca không đổi |
+| Domain / hàm thuần | — | 4 | `Reconfigure`, `ContentHash` ×2, `ShippingTelemetry` |
+| Application (ước tính + hãng + bảng giá) | — | 54 | `ShipmentFeeEstimator` thật ×45, `ShippingCatalogService` thật ×7 (+ `ShipmentAppService` Pha 0 ×3) |
+| API (`200/401/403`) | — | — | xem mục 4 (chưa có ca HTTP end-to-end cho 6 route mới) |
+
+### Negative control W20-2g
+
+> Đợt 2 (sau commit của `be`): chưa chạy ở phiên này. Bảng bên dưới để trống — `qa` điền khi chạy `tools/agents/negative-control.ps1` (tệp đích phải đã commit).
+
+| Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
+|---|---|---|---|---|---|
+|  |  |  |  |  |  |
+
+| NC | Nhóm | Test đỏ |
+|---|---|---|
+|  |  |  |
+
+### 3. Cổng đã chạy (N241, đợt 1)
+
+```powershell
+dotnet build eCommerce.slnx --no-incremental        # exit 0 · 0 error · 8 warning CS8604 cũ (0 warning mới — đã sửa 2 cảnh báo xUnit2013 của chính tệp mới)
+dotnet test test/eCommerce.Tests --no-build         # exit 0 · 4269 ca · 0 fail · 0 skip (baseline 4186)
+```
+
+### 4. Chưa phủ / nợ của lát
+
+- **Ca HTTP end-to-end `200/401/403` của 6 route mới `/api/v1/shipping/**`** (K-06): kiểm quyền bằng reflection + hành vi bằng đơn vị; chưa có fixture Host tiến trình con có người dùng/quyền (cùng nợ `2f-2`, đề xuất làm cùng `2h`).
+- **TC-80 điểm phát hành vi** của `DuplicateIgnored`/`FeeDiscrepancy` sau commit Pha 3 (xem bảng) — cần Integration.
+- **TC-55/56/57/58 (nửa provider đếm)/60** (TTL Setting biên, khoá cache theo tenant, tạo không đọc cache, GHN 503 ⇒ kết quả mềm) — SRS giao cho đường ước tính nhưng **không** nằm trong việc `N241`; `FeeEstimateCacheKey` đã có ca hàm thuần ở `ShippingHubHamThuanTests`. Chưa có ca với `ShipmentFeeEstimator` thật cho TTL biên (`0`/`-5`) và tenant A/B — để `qa` đợt sau hoặc `2h`.
+- **TC-01b** hoãn có chủ đích (`D-526`).

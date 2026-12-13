@@ -32,6 +32,13 @@ public class ShippingHubLat2f2Tests
         { nameof(ShipmentController.GetAsync), nameof(IShipmentAppService.GetAsync) },
         { nameof(ShipmentController.GetListAsync), nameof(IShipmentAppService.GetListAsync) },
         { nameof(ShipmentController.GetCreateAttemptsAsync), nameof(IShipmentAppService.GetCreateAttemptsAsync) },
+        // W20-2g (D-526…D-530): +6 action ước tính phí / hãng / bảng giá.
+        { nameof(ShipmentController.EstimateOrderFeeAsync), nameof(IShipmentAppService.EstimateOrderFeeAsync) },
+        { nameof(ShipmentController.EstimateCartFeeAsync), nameof(IShipmentAppService.EstimateCartFeeAsync) },
+        { nameof(ShipmentController.GetCarriersAsync), nameof(IShipmentAppService.GetCarriersAsync) },
+        { nameof(ShipmentController.UpsertCarrierAsync), nameof(IShipmentAppService.UpsertCarrierAsync) },
+        { nameof(ShipmentController.GetRatesAsync), nameof(IShipmentAppService.GetRatesAsync) },
+        { nameof(ShipmentController.ImportRatesAsync), nameof(IShipmentAppService.ImportRatesAsync) },
     };
 
     private static MethodInfo Action(string ten) => typeof(ShipmentController).GetMethod(ten, BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)!;
@@ -39,11 +46,11 @@ public class ShippingHubLat2f2Tests
     private static MethodInfo AppMethod(string ten) => typeof(ShipmentAppService).GetMethod(ten, BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)!;
 
     [Fact]
-    public void TC08_f_Controller_co_DUNG_5_action_cong_khai_khop_5_method_cua_app_service()
+    public void TC08_f_Controller_co_DUNG_11_action_cong_khai_khop_11_method_cua_app_service()
     {
         var actions = typeof(ShipmentController).GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Select(m => m.Name).OrderBy(x => x).ToArray();
         Assert.Equal(BangAction.Select(r => (string)r[0]).OrderBy(x => x).ToArray(), actions);
-        Assert.Equal(5, typeof(IShipmentAppService).GetMethods().Length); // bảng trên phủ đủ mọi method hợp đồng
+        Assert.Equal(11, typeof(IShipmentAppService).GetMethods().Length); // bảng trên phủ đủ mọi method hợp đồng
     }
 
     [Fact]
@@ -81,6 +88,12 @@ public class ShippingHubLat2f2Tests
         Assert.Equal(eCommerceConsts.Permissions.Shipping.ShipmentsView, P(nameof(ShipmentController.GetAsync)));
         Assert.Equal(eCommerceConsts.Permissions.Shipping.ShipmentsView, P(nameof(ShipmentController.GetListAsync)));
         Assert.Equal(eCommerceConsts.Permissions.Shipping.ShipmentsView, P(nameof(ShipmentController.GetCreateAttemptsAsync)));
+        Assert.Equal(eCommerceConsts.Permissions.Shipping.ShipmentsEstimate, P(nameof(ShipmentController.EstimateOrderFeeAsync)));
+        Assert.Equal(eCommerceConsts.Permissions.Shipping.ShipmentsEstimate, P(nameof(ShipmentController.EstimateCartFeeAsync)));
+        Assert.Equal(eCommerceConsts.Permissions.Shipping.CarriersView, P(nameof(ShipmentController.GetCarriersAsync)));
+        Assert.Equal(eCommerceConsts.Permissions.Shipping.CarriersManage, P(nameof(ShipmentController.UpsertCarrierAsync)));
+        Assert.Equal(eCommerceConsts.Permissions.Shipping.RatesView, P(nameof(ShipmentController.GetRatesAsync)));
+        Assert.Equal(eCommerceConsts.Permissions.Shipping.RatesManage, P(nameof(ShipmentController.ImportRatesAsync)));
 
         // Create ≠ Cancel ≠ View (không dùng chung một quyền cho ghi và đọc).
         Assert.Equal(3, new[] { P(nameof(ShipmentController.CreateAsync)), P(nameof(ShipmentController.CancelAsync)), P(nameof(ShipmentController.GetAsync)) }.Distinct().Count());
@@ -92,6 +105,12 @@ public class ShippingHubLat2f2Tests
     [InlineData(nameof(ShipmentController.GetAsync), nameof(IShipmentAppService.GetAsync), false)]
     [InlineData(nameof(ShipmentController.GetListAsync), nameof(IShipmentAppService.GetListAsync), false)]
     [InlineData(nameof(ShipmentController.GetCreateAttemptsAsync), nameof(IShipmentAppService.GetCreateAttemptsAsync), false)]
+    [InlineData(nameof(ShipmentController.EstimateOrderFeeAsync), nameof(IShipmentAppService.EstimateOrderFeeAsync), false)]
+    [InlineData(nameof(ShipmentController.EstimateCartFeeAsync), nameof(IShipmentAppService.EstimateCartFeeAsync), false)]
+    [InlineData(nameof(ShipmentController.GetCarriersAsync), nameof(IShipmentAppService.GetCarriersAsync), false)]
+    [InlineData(nameof(ShipmentController.UpsertCarrierAsync), nameof(IShipmentAppService.UpsertCarrierAsync), false)]
+    [InlineData(nameof(ShipmentController.GetRatesAsync), nameof(IShipmentAppService.GetRatesAsync), false)]
+    [InlineData(nameof(ShipmentController.ImportRatesAsync), nameof(IShipmentAppService.ImportRatesAsync), false)]
     public void BR002_D503Q3_UnitOfWork_controller_DONG_BO_voi_app_service__Create_Cancel_isTransactional_false__3_action_doc_khong_gan(string action, string appMethod, bool coUow)
     {
         var uCtrl = Action(action).GetCustomAttributes<UnitOfWorkAttribute>(inherit: false).SingleOrDefault();
@@ -118,7 +137,13 @@ public class ShippingHubLat2f2Tests
     [InlineData(nameof(ShipmentController.GetAsync), typeof(HttpGetAttribute), "shipments/{id:guid}")]
     [InlineData(nameof(ShipmentController.GetListAsync), typeof(HttpGetAttribute), "shipments")]
     [InlineData(nameof(ShipmentController.GetCreateAttemptsAsync), typeof(HttpGetAttribute), "shipments/{id:guid}/create-attempts")]
-    public void SRS_6_2_Route_va_verb_5_endpoint_dung(string action, Type verb, string template)
+    [InlineData(nameof(ShipmentController.EstimateOrderFeeAsync), typeof(HttpPostAttribute), "shipments/estimate-order-fee")]
+    [InlineData(nameof(ShipmentController.EstimateCartFeeAsync), typeof(HttpPostAttribute), "shipments/estimate-cart-fee")]
+    [InlineData(nameof(ShipmentController.GetCarriersAsync), typeof(HttpGetAttribute), "carriers")]
+    [InlineData(nameof(ShipmentController.UpsertCarrierAsync), typeof(HttpPutAttribute), "carriers")]
+    [InlineData(nameof(ShipmentController.GetRatesAsync), typeof(HttpGetAttribute), "rates")]
+    [InlineData(nameof(ShipmentController.ImportRatesAsync), typeof(HttpPostAttribute), "rates/import")]
+    public void SRS_6_2_Route_va_verb_11_endpoint_dung(string action, Type verb, string template)
     {
         var a = (HttpMethodAttribute)Assert.Single(Action(action).GetCustomAttributes(verb, inherit: false));
         Assert.Equal(template, a.Template);
