@@ -251,3 +251,113 @@ dotnet ef migrations script --project src/eCommerce.EntityFrameworkCore --startu
 - NC bằng script cho CHECK/NND thật trên PostgreSQL (`PostgreSqlShippingHubSchemaTests`): **chưa chạy** (đột biến phải ở migration đã commit + DB áp migration; test này đọc `schema.sql`). Bằng chứng gián tiếp: `TC_M8_that_migration_DbMigrator…` chạy migration THẬT và so 17 tên với cùng danh sách.
 - Quên sinh lại `schema.sql`: kiểm chứng thủ công **không** làm lượt này (đếm NND `127` trong `schema.sql` cũ sẽ làm `PostgreSqlSchemaTests` đỏ `127 ≠ 135`) — ORCH có thể tái hiện bằng `git stash` riêng tệp.
 - `EnableLiveCalls = false` — chờ `ShippingHubOptions` (`W20-2e`).
+
+---
+
+## Lát `W20-2d` — hàm thuần `ShippingHub.Domain` + máy trạng thái — phiên `N237`
+
+- Code được test (BE đã commit `12b69dd2` · `b986d4de`, QA **không sửa**): `modules/ShippingHub/eCommerce.ShippingHub.Domain/` — `Shipments/ShipmentCodes.cs` · `ShipmentAttempts.cs` · `ShipmentFailureMapper.cs` · `ShipmentCreateOutcome.cs` · `ShipmentStateMachine.cs` · `Shipment.cs` (`ApplyCreateSubmitting/Succeeded/Failed/Cancel`, `CoTheHuy`) · `ShippingMoney.cs` · `ShipmentWeight.cs` · `ShippingHubLockKeys.cs` · `Carriers/FeeEstimateCacheKey.cs` · `CarrierCreateShipmentResult.cs` · `CarrierFeeRequest.cs` · `ShippingHubGuard.IsCurrencyCode` (internal ⇒ gọi bằng reflection).
+- Hợp đồng test: SRS `BR-SHP-001-008/022/023/024/026` · `TC-06` · `TC-12` · `TC-20` · `TC-51` · `TC-54` · `TC-58` · `TC-61` · `TC-62` · `SHP-001-arch` §3.5/§5.5/§7 `W20-2d` · `D-109` (4) + `D-511` theo **(b)** (KHÔNG theo (a′): (a′) còn ĐỀ XUẤT, chờ người) · `D-517` · quyết định `decider` **Q1–Q4 (TẠM CHỐT)** — test KHOÁ chúng (xem bảng Q).
+- 📌 Phạm vi lát = **Domain thuần, 0 DB, 0 DI, 0 giả lập** (hàm thuần/entity chạy thật). Phần "có DB/outbox/metric/lời gọi hãng" của `TC-06/12/20/51/61/62` thuộc app service `W20-2f` (xem mục "Chưa phủ").
+
+### 1. Phủ yêu cầu của lát
+
+| Mã | Yêu cầu | Test (tên) | Tầng | Trạng thái |
+|---|---|---|---|---|
+| **BR-SHP-001-022** | `ClientOrderCode = "{orderId:N}-{generation}"`, thuần (100 lần cùng mã, không Guid ngẫu nhiên/attemptNo), ≤ 43 ký tự ASCII kể cả `int.MaxValue`, `orderId` rỗng ⇒ `ArgumentException`, `generation < 1` ⇒ `ArgumentOutOfRange`; retry cùng `Shipment` KHÔNG đổi mã/`Generation` (`SubmitAttemptCount = 2`) | `ShippingHubHamThuanTests.BR022_ClientOrderCode_*` (5 ca) · `ShipmentStateMachineTests.BR022_Retry_cung_Shipment_…` | Unit (Domain) | ✅ |
+| **BR-022** / §3.2 #1 | `ChoPhepTaoGenerationMoi`: `Cancelled` luôn true; `SubmitFailed` uỷ quyền đúng cho `SubmitFailedLaHapThu`; mọi trạng thái khác (kể cả tổ hợp "thuận lợi nhất") false ⇒ bên gọi NÉM `0108` | `ShipmentAttemptsTests.BR022_ChoPhepTaoGenerationMoi_*` (1 + Theory ×4) | Unit | ✅ |
+| **D-109 (4) / D-511 (b)** | `ChacChanHangChuaTao` (rỗng ⇒ false; `[Rejected]` ⇒ true; `[Transient, Rejected]` ⇒ false; `Created`/`Duplicate`/`Cancelled` ⇒ false; null ⇒ ném) · `JobDuocNhat` (b) (13 trạng thái: chỉ `SubmitFailed` dưới trần; biên `count = max`; **`[Rejected]` dưới trần VẪN được nhặt** — điểm KHÁC (a′)) · `SubmitFailedLaHapThu` (b) (`vuotTran && (chắc \|\| traHang)`; **dưới trần luôn false** — điểm KHÁC (a′)); Q15 `D-114`: `Draft` không bị job nhặt | `ShipmentAttemptsTests.D109_4_*` · `D511_b_*` (2 ca đánh dấu "KHÁC (a′)": đổi sang (a′) ⇒ sửa MỘT vị từ + đúng 2 ca này) · `Q15_D114_*` | Unit | ✅ |
+| **D-511 chỗ duy nhất** | `ShipmentAttemptResult.Rejected` chỉ xuất hiện (ngoài chú thích) ở `ShipmentAttempts.cs` + `ShipmentFailureMapper.cs` trong `modules/ShippingHub/**` (đếm > 20 tệp ⇒ chống quét rỗng; cả hai tệp phải CÓ) | `ShipmentAttemptsTests.D511_ShipmentAttemptResult_Rejected_chi_xuat_hien_o_…` | Unit (quét mã) | ✅ |
+| **TC-06** (S17) | `AlreadyExisted` xét TRƯỚC `Success`/`FailureKind`: (a) mã+phí+tiền tệ ⇒ `DuplicateIgnored` có mã/phí; (b) có mã thiếu phí ⇒ `TransientFailure` + `0103` + GIỮ mã; (c) thiếu mã ⇒ `TransientFailure` + `0103` mã null; `Business` + `AlreadyExisted` vẫn theo nhánh `AlreadyExisted`; `Success` + `AlreadyExisted` ⇒ `DuplicateIgnored` (không `Created`) | `ShipmentFailureMapperTests.TC06_*` (5 ca) | Unit | ✅ (phần mapper) |
+| **TC-12** (S11/S16) | `Success` mà mã null/rỗng/khoảng trắng/65 ký tự (KHÔNG cắt; 64 ký tự vẫn dùng), phí null/âm, tiền tệ null/`vnd`/`VN`/rỗng ⇒ `TransientFailure` + `0103`, KHÔNG `Created` thiếu phí; phí `0` hợp lệ; `ApplyCreateSucceeded` tham số sai ⇒ lỗi lập trình, trạng thái không đổi | `ShipmentFailureMapperTests.TC12_*` (Theory ×3 + 2) · `ShipmentStateMachineTests.TC12_Succeeded_tham_so_sai_…` | Unit | ✅ |
+| **TC-61** (BR-026) | (i) `Configuration` + `0101` ⇒ `Rejected` + `0101` + `EtoKind = Configuration`; (ii)/(iii) `Business` + mã hằng thật (`0101/0102/0106`) ⇒ `Rejected` giữ nguyên mã; `Business`/`Configuration` KÈM mã hãng hợp lệ (mâu thuẫn) ⇒ `TransientFailure` + `0103` + giữ mã | `ShipmentFailureMapperTests.TC61_*` (3 ca, Theory ×3) | Unit | ✅ (phần mapper) |
+| **TC-62** (Q1) | `FailureCode` null/rỗng/khoảng trắng/`Khac:9999`/`eCommerce:Shipping:0999`/`0401`/sai hoa-thường/thừa khoảng trắng ⇒ `Rejected` + `0103`; `Transient` giữ mã hợp lệ của hãng; `None`/giá trị lạ (`99`, `-1`) ⇒ fail-closed `TransientFailure` | `ShipmentFailureMapperTests.TC62_Q1_*` (Theory ×8) · `BR026_Transient_*` · `BR026_FailureKind_None_*` (Theory ×3) | Unit | ✅ |
+| **Q4** (bất biến) | duyệt **MỌI** tổ hợp `FailureKind(5) × mã hãng(4) × mã lỗi(3) × Success × AlreadyExisted × phí(3) × tiền tệ(3) = 2160`: không NÉM; `Rejected` ⇒ mã/phí/tiền tệ null, `Success=false`, `AlreadyExisted=false`, mã không dùng được, `EtoKind` nguyên văn; thành công ⇔ (`Success`\|\|`AlreadyExisted`) ∧ mã dùng được ∧ phí ≥ 0 ∧ `VND`; thất bại ⇒ mã ∈ tập hằng, không mang phí; thành công ⇒ `FailureCode = null`, `EtoKind = None` | `ShipmentFailureMapperTests.Q4_BR026_duyet_MOI_to_hop_…` | Unit (thuộc tính) | ✅ |
+| **Q1** | tập mã hợp lệ = MỌI `const string` công khai của `ShippingHubErrorCodes` (≥ 13 hằng, tự mở rộng); ngoài tập/sai hoa-thường/thừa khoảng trắng ⇒ false | `ShipmentFailureMapperTests.Q1_IsModuleErrorCode_*` (1 + Theory ×8) · `IsUsableTrackingCode_*` (Theory ×6 + bước 64/65) · `Outcome_LaThanhCong_*` (Theory ×5) | Unit | ✅ |
+| **SM** (§3.1/§3.2) | đúng **6 cạnh** (gõ lại từng cạnh), 13 × 13 = 169 cặp: chỉ 6 hợp lệ, 163 cặp còn lại `EnsureAllowed` NÉM `0105`; `Cancelled` hấp thụ; `Created` chỉ → `Cancelled`; `Submitting → Cancelled` cấm (TC-51) | `ShipmentStateMachineTests.SM_*` (3 ca) | Unit | ✅ |
+| **Shipment.Apply\*** | `ApplyCreateSubmitting`: Draft→Submitting `+1` đếm, lệch `expected` ⇒ `0105` không đổi gì, từ `Created/Submitting/Cancelled/PickedUp/Delivered` ⇒ `0105`, `SubmitFailed` chạm trần ⇒ `0104` (dưới trần đi tiếp), `max < 1` ⇒ lỗi lập trình · `ApplyCreateSucceeded`: chỉ từ `Submitting`, gán mã/phí/tiền tệ/SLA + xoá dấu vết lỗi, từ trạng thái khác ⇒ `0105` + KHÔNG gán mã (D-517 (3)) · `ApplyCreateFailed`: chỉ từ `Submitting`, KHÔNG gán `ProviderTrackingCode` · ctor: `orderId` rỗng/`generation < 1`/`cod < 0`/tiền tệ sai/mã rỗng ⇒ ném | `ShipmentStateMachineTests.Shipment_ctor_*` · `TC_Submitting_*` · `E7_*` · `E5_*` · `SM_Submitting_*` · `TC06_Succeeded_*` · `SM_Succeeded_*` · `D517_Failed_*` · `SM_Failed_*` · `Failed_FailureCode_*` | Unit (entity) | ✅ |
+| **Q3 / TC-20 / TC-51** | `CoTheHuy` = `Draft` hoặc (`Created` ∧ `LastProviderEventAtUtc = null` ∧ `PendingConfirmStatus = null`) — bảng chân lý trên cả 13 trạng thái; `ApplyCancel`: `Draft`/`Created` sạch ⇒ `Cancelled`; `Created` + `LastProviderEventAtUtc` (TC-20) hoặc + `PendingConfirmStatus` ⇒ `0105`, trạng thái KHÔNG đổi; `Submitting/SubmitFailed/Cancelled/PickedUp/InTransit/Delivered/Returned` ⇒ `0105` (TC-51); `expected` lệch ⇒ `0105` | `ShipmentStateMachineTests.Q3_*` (3) · `Cancel_*` (2) · `TC20_*` · `TC51_Cancel_*` (Theory ×7) · `E7_Cancel_*` | Unit (entity) | ✅ |
+| **BR-008** (`0111`) | `ToVndMinorUnits`: số nguyên (kể cả scale thừa `250000.0`/`.000`, `0`, `long.MaxValue`) ⇒ đúng; có phần thập phân (`250000.5`, `0.0000001`, `99999.9999999999`) ⇒ `0111`, KHÔNG làm tròn; ngoài miền `long`/`decimal.MaxValue` ⇒ `0111`; số âm ⇒ lỗi lập trình (không phải `0111`) | `ShippingHubHamThuanTests.BR008_*` (Theory ×6 + 6 + Fact + Theory ×2) | Unit | ✅ |
+| **BR-023 / TC-54** | `ShipmentWeight.Tinh`: (a) `Σ=1250,5` ⇒ `1251`; (b) `1250,000` ⇒ `1250`; (c) 3 dòng × 1 g × 0,333 ⇒ `1` (làm tròn MỘT lần); (d) `Σ > int.MaxValue` ⇒ `0112` (cả tràn `decimal`; biên `int.MaxValue` đúng ⇒ ok, vượt chút ⇒ `0112`); (e) `Order.WeightGram = 700` ⇒ `700`. **Q2**: `null`/`0` ⇒ Σ; **âm ⇒ `0110`** (kể cả có dòng hợp lệ/không có dòng); SKU 0 g ok nếu tổng > 0; mọi SKU 0 g ⇒ `0110`; thiếu cân/âm cân/không dòng ⇒ `0110`; `Quantity ≤ 0` ⇒ lỗi lập trình | `ShippingHubHamThuanTests.TC54_*` (6) · `BR023_*` (6) | Unit | ✅ |
+| **BR-024 / TC-58** | `FeeEstimateCacheKey.Build`: (a) `(1250,250000)` ≠ `(12502,50000)`; (b) `(1250, null)` ≠ `(125, 0)` và COD `null` ≠ `0`; (c) `TenantId null` ≠ có giá trị, `VND/D` ≠ `VN/DV`; `null ≠ "" ≠ "0"` ở 7 trường chuỗi; thuần + định dạng `shipping:fee-estimate:v1:` + 64 hex; **`CorrelationId` KHÔNG vào khoá, 10 trường còn lại + tenant + provider ĐỀU vào khoá**; không phụ thuộc văn hoá (`ar-SA`/`vi-VN`); khoá khớp **mã hoá tính tay độc lập** (tiền tố độ dài là BYTE UTF-8, không phải số ký tự); quét nguồn: 0 `string.Concat/Join` trần | `ShippingHubHamThuanTests.TC58_*` (4) · `BR024_*` (5) | Unit | ✅ (phần hàm thuần) |
+| **§8.2** khoá phân tán | tên khoá đúng chuỗi (`host` khi tenant null), KHÔNG tiền tố `ecommerce:` (host đã ghép `KeyPrefix`), tenant/đơn khác ⇒ khoá khác, `providerCode` rỗng ⇒ ném | `ShippingHubHamThuanTests.LockKeys_*` (Fact ×2 + Theory ×3) | Unit | ✅ |
+| **IsCurrencyCode** | chỉ `^[A-Z]{3}$` đúng 3 ký tự (`VND`,`USD` ✓; `vnd`,`VN`,`VNDX`,`V1D`,`VND\n`,rỗng,null ✗) | `ShippingHubHamThuanTests.IsCurrencyCode_*` (Theory ×12) | Unit (reflection) | ✅ |
+
+- Tổng nhóm yêu cầu của lát: **20** · đã phủ: **20** · chưa phủ: **0** (phần hàm thuần/entity; phần app service ghi ở mục 4).
+- Quyết định `decider` được khoá: **Q1** (tập hằng — `TC62_Q1_*`, `Q1_IsModuleErrorCode_*`; NC-22) · **Q2** (cân nặng — `BR023_Q2_*`; NC-28) · **Q3** (`CoTheHuy` fail-closed — `Q3_*`/`TC20_*`; NC-29, NC-30) · **Q4** (không outcome vừa `Rejected` vừa mang mã — `Q4_*`; NC-19..NC-21).
+
+### 2. Số ca theo tầng (K-06)
+
+| Tầng | Trước | Sau | Ghi chú |
+|---|---|---|---|
+| Toàn bộ `test/eCommerce.Tests` | **3700** | **3894** | **+194**, 0 fail (`dotnet test test/eCommerce.Tests --no-build` ⇒ `Passed: 3894, Failed: 0, Skipped: 0`); `dotnet build test/eCommerce.Tests --no-incremental` ⇒ 0 error, 8 warning `CS8604` CŨ (Address/Sales), **0 warning mới** |
+| ↳ `ShippingHubHamThuanTests` / `ShipmentFailureMapperTests` / `ShipmentAttemptsTests` / `ShipmentStateMachineTests` (mới) | 0 | **62 / 56 / 36 / 40** | = 194 (đo từng lớp bằng `--filter`) |
+| Domain invariant | — | **194** | mọi luật mới của lát (tiền `0111`, cân nặng `0110/0112`, máy trạng thái `0104/0105`, mapper, khoá cache) đều có ca; xUnit thuần |
+| Application / API (`200/401/403`, sai quyền) | — | — | **N/A có lý do**: lát này 0 app service, 0 endpoint, 0 permission (thuộc `W20-2f`/`2g`). K-06 "≥ 3 ca app service" và "≥ 1×200 + 1×401/403" sẽ đo ở lát đó |
+| Integration (PostgreSQL) | 54 | — | không đổi: lát không chạm DB (Docker không cần) |
+
+### Negative control W20-2d
+
+> Nguồn đã commit (`b986d4de`, `git status --short modules src` sạch trước/sau mỗi lượt) ⇒ script chạy được. Mỗi đột biến: **đỏ vì assert** (đã mở log `artifacts/negative-control/*-do.log`: `error CS` = **0** cho cả 15 lượt, chỉ có các ca `Failed …` nêu ở bảng dưới), khôi phục **xanh**.
+> 📌 Chạy **không** truyền `-Testplan` (script chèn vào bảng của mục `W20-2a`); các dòng dưới là output nguyên văn của script, dán tay. Mỗi lượt lọc đúng lớp test của nhóm (`--filter FullyQualifiedName~<lớp>`); `NC-33`'s `-Find` dùng `$"…"` để duy nhất (chuỗi trần còn nằm trong chú thích XML).
+
+| Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
+|---|---|---|---|---|---|
+| 2026-12-13 | NC-19 | modules/ShippingHub/eCommerce.ShippingHub.Domain/Shipments/ShipmentFailureMapper.cs:50 | if (result.AlreadyExisted \|\| result.Success) -> if (result.Success) | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~ShipmentFailureMapperTests | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-20 | modules/ShippingHub/eCommerce.ShippingHub.Domain/Shipments/ShipmentFailureMapper.cs:52 | result.ActualShippingFee is >= 0m && ShippingHubGuard.IsCurrencyCode(result.CurrencyCode); -> true; | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~ShipmentFailureMapperTests | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-21 | modules/ShippingHub/eCommerce.ShippingHub.Domain/Shipments/ShipmentFailureMapper.cs:74 | result.FailureKind, null, null, null); -> result.FailureKind, result.ProviderTrackingCode, null, null); | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~ShipmentFailureMapperTests | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-22 | modules/ShippingHub/eCommerce.ShippingHub.Domain/Shipments/ShipmentFailureMapper.cs:69 | var failureCode = IsModuleErrorCode(result.FailureCode) ? result.FailureCode : ShippingHubErrorCodes.CarrierRejected; -> var failureCode = result.FailureCode ?? ShippingHubErrorCodes.CarrierRejected; | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~ShipmentFailureMapperTests | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-23 | modules/ShippingHub/eCommerce.ShippingHub.Domain/Shipments/ShipmentAttempts.cs:44 | submitAttemptCount < maxAttempts; -> submitAttemptCount < maxAttempts && !ChacChanHangChuaTao(attempts); | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~ShipmentAttemptsTests | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-24 | modules/ShippingHub/eCommerce.ShippingHub.Domain/Shipments/ShipmentAttempts.cs:21 | if (attempts.Count == 0) -> if (attempts.Count < 0) | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~ShipmentAttemptsTests | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-25 | modules/ShippingHub/eCommerce.ShippingHub.Domain/Shipments/ShipmentAttempts.cs:59 | return vuotTran && (ChacChanHangChuaTao(attempts) \|\| traHangXacNhanKhongCo); -> return ChacChanHangChuaTao(attempts) \|\| (vuotTran && traHangXacNhanKhongCo); | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~ShipmentAttemptsTests | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-26 | modules/ShippingHub/eCommerce.ShippingHub.Domain/Shipments/ShipmentStateMachine.cs:24 | (ShipmentStatus.Created, ShipmentStatus.Cancelled), -> (ShipmentStatus.Submitting, ShipmentStatus.Cancelled), | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~ShipmentStateMachineTests | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-27 | modules/ShippingHub/eCommerce.ShippingHub.Domain/ShipmentWeight.cs:52 | var ceiled = decimal.Ceiling(total); -> var ceiled = decimal.Round(total); | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~ShippingHubHamThuanTests | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-28 | modules/ShippingHub/eCommerce.ShippingHub.Domain/ShipmentWeight.cs:49 | if (count == 0 \|\| total <= 0m) -> if (count == 0 \|\| total < 0m) | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~ShippingHubHamThuanTests | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-29 | modules/ShippingHub/eCommerce.ShippingHub.Domain/Shipments/Shipment.cs:219 | && LastProviderEventAtUtc is null && PendingConfirmStatus is null -> && LastProviderEventAtUtc is null | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~ShipmentStateMachineTests | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-30 | modules/ShippingHub/eCommerce.ShippingHub.Domain/Shipments/Shipment.cs:231 | if (!CoTheHuy()) -> if (!CoTheHuy() && Status != ShipmentStatus.Created) | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~ShipmentStateMachineTests | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-31 | modules/ShippingHub/eCommerce.ShippingHub.Domain/Carriers/FeeEstimateCacheKey.cs:41 | Append(sb, request.CurrencyCode); -> Append(sb, request.CurrencyCode); Append(sb, request.CorrelationId); | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~ShippingHubHamThuanTests | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-32 | modules/ShippingHub/eCommerce.ShippingHub.Domain/ShippingMoney.cs:21 | whole.CompareTo(amount) != 0 \|\|  -> false \|\| | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~ShippingHubHamThuanTests | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-33 | modules/ShippingHub/eCommerce.ShippingHub.Domain/Shipments/ShipmentCodes.cs:21 | $"{orderId:N}-{generation}" -> $"{orderId:N}{generation}" | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~ShippingHubHamThuanTests | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+
+Test **đỏ** (đọc từ log đỏ, đều là assert):
+
+| # | Nhóm | Test đỏ |
+|---|---|---|
+| NC-19 | mapper — `AlreadyExisted` xét trước `Success` (S17) | `TC06_a_AlreadyExisted_Success_false_du_ma_phi_…` · `TC06_AlreadyExisted_xet_TRUOC_FailureKind_Business_…` · `Q4_BR026_duyet_MOI_to_hop_…` |
+| NC-20 | mapper — thiếu/sai phí ⇒ KHÔNG `Created` (S11) | `TC06_b_AlreadyExisted_co_ma_thieu_phi_…` · `TC12_S11_Success_co_ma_nhung_thieu_hoac_sai_phi_…` (Theory) · `TC06_AlreadyExisted_xet_TRUOC_…` · `Q4_…` |
+| NC-21 | **`Rejected` mang mã** (Q4) — mã `""`/65 ký tự lọt vào `Rejected` | **chỉ** `Q4_BR026_duyet_MOI_to_hop_…` bắt (các ca đơn lẻ TC-61/62 không có mã hãng rỗng/dài đi kèm `Business` ⇒ xanh) ⇒ chứng minh test duyệt-mọi-tổ-hợp **cần thiết**, không thừa |
+| NC-22 | mapper — Q1 mã ngoài tập ⇒ `0103` | `TC62_Q1_Business_FailureCode_ngoai_tap_…` (null/rỗng/khoảng trắng/`Khac:9999`/`0102 `) · `BR026_Transient_giu_ma_hop_le_…` · `Q4_…` |
+| NC-23 | `ShipmentAttempts` (b) → (a′): `JobDuocNhat` thêm `&& !ChacChanHangChuaTao` | `D511_b_JobDuocNhat_van_nhat_van_don_moi_attempt_la_Rejected_duoi_tran_…` (đúng ca đánh dấu "KHÁC (a′)") |
+| NC-24 | `ChacChanHangChuaTao` rỗng ⇒ true | `D109_4_ChacChanHangChuaTao_chi_true_khi_co_it_nhat_1_attempt_…` (hàng rỗng) · `D109_4_SubmitFailedLaHapThu_vuot_tran_attempt_rong_…` |
+| NC-25 | `SubmitFailedLaHapThu` (b) → (a′) | `D511_b_SubmitFailedLaHapThu_DUOI_tran_luon_false_…` (×3) · `BR022_ChoPhepTaoGenerationMoi_SubmitFailed_uy_quyen_…(count: 2…)` |
+| NC-26 | máy trạng thái — cạnh `Created→Cancelled` bị đổi thành `Submitting→Cancelled` | `SM_AllowedEdges_dung_6_canh_…` · `SM_MOI_cap_13x13_…` · `SM_Cancelled_la_hap_thu_…` · `Cancel_Created_sach_den_Cancelled_…` |
+| NC-27 | `ShipmentWeight` — `Ceiling` → `Round` (biên 1250,5) | `TC54_a_tong_1250_phay_5_gram_lam_tron_len_1251` |
+| NC-28 | `ShipmentWeight` — biên `total <= 0` → `< 0` (mọi SKU 0 g) | `BR023_Q2_mot_SKU_0g_van_ok_neu_tong_lon_hon_0_nhung_moi_SKU_0g_thi_NEM_0110` |
+| NC-29 | `CoTheHuy` (Q3) — bỏ vế `PendingConfirmStatus is null` | `Q3_CoTheHuy_Created_co_LastProviderEventAtUtc_hoac_PendingConfirmStatus_…` · `Q3_TC20_Cancel_Created_dang_cho_doi_soat_…` |
+| NC-30 | `ApplyCancel` (TC-20) — guard `!CoTheHuy()` bị vô hiệu cho `Created` | `TC20_Cancel_Created_nhung_hang_da_co_su_kien_PickedUp_…` · `Q3_TC20_Cancel_Created_dang_cho_doi_soat_…` |
+| NC-31 | khoá cache (TC-58) — `CorrelationId` lọt vào khoá | `BR024_CorrelationId_KHONG_vao_khoa_nhung_MOI_truong_khac_deu_vao_khoa` · `BR024_khoa_dung_bang_ma_hoa_…_tinh_doc_lap_bang_tay` |
+| NC-32 | tiền (`0111`) — bỏ vế "có phần thập phân" ⇒ cắt cụt im lặng | `BR008_ToVndMinorUnits_co_phan_thap_phan_NEM_0111_KHONG_lam_tron` (6 ca Theory: `250000.5`, `0.5`, `0.0000001`, …) |
+| NC-33 | `ClientOrderCode` — bỏ dấu `-` giữa orderId và generation | `BR022_ClientOrderCode_la_orderIdN_gach_generation` · `BR022_ClientOrderCode_ASCII_va_toi_da_43_ky_tu_…` · `BR022_ClientOrderCode_thuan_cung_dau_vao_100_lan_…` |
+
+> 🧬 Khôi phục chứng minh: sau cả 15 lượt `git status --short modules src` **sạch** và `git diff --stat -- modules src` **rỗng**; chỉ có 4 tệp test mới (`??`) + tệp testplan này.
+
+### 3. Cổng đã chạy (N237 — `W20-2d`)
+
+```powershell
+dotnet build test/eCommerce.Tests --no-incremental     # exit 0 · 0 error · 8 warning CS8604 CŨ · 0 warning mới
+dotnet test test/eCommerce.Tests --no-build            # exit 0 · 3894 ca · 0 fail (baseline 3700, +194)
+dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHubHamThuanTests"      # 62 ca
+dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShipmentFailureMapperTests"    # 56 ca
+dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShipmentAttemptsTests"         # 36 ca
+dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShipmentStateMachineTests"     # 40 ca
+pwsh -File tools/agents/negative-control.ps1 ...  -Id NC-19..NC-33                          # 15 lượt, mỗi lượt exit 0 (đỏ → xanh)
+```
+
+### 4. Chưa phủ / nợ của lát
+
+- **Phần "có hạ tầng" của `TC-06/12/20/51/61/62`** (attempt ghi DB + `Shipment.ProviderTrackingCode` sau Pha 3, ném `0103`/`0105` SAU commit, `ShipmentCreationFailedEto` trong outbox, metric `shipping_shipment_duplicate_ignored_total`/`reason`, "0 lời gọi tra hãng/huỷ") — thuộc app service/adapter `W20-2e`/`W20-2f`; lát này chỉ khoá hàm thuần + entity sinh ra các quyết định đó.
+- **`TC-58` nửa "provider giả đếm `GetFeeAsync` 2 lần"** + quét "0 `string.Concat/Join`" ở app service — cần `IShippingCarrierProvider` giả (`W20-2e`); hàm lập khoá đã khoá đủ (4 + 5 ca).
+- **`TC-61(ii)` dùng `0102`/`0101`/`0106` thay `0401`**: `0401` CHƯA có hằng trong `ShippingHubErrorCodes` (Q1 TẠM CHỐT: mã ngoài tập ⇒ `0103`). Khi `SHP-004`/lát sau thêm hằng `04xx`, mapper tự nhận (tập dựng bằng reflection) và `Q1_IsModuleErrorCode_MOI_const_string_…` tự phủ; KHÔNG cần sửa test.
+- **`D-511` (a′)**: test khoá theo (b) (`D511_b_*`). Nếu người chốt (a′): sửa đúng MỘT vị từ `JobDuocNhat` + MỘT vế `SubmitFailedLaHapThu` + đảo kỳ vọng của 2 nhóm ca `D511_b_*` (đánh dấu rõ trong tên/comment) — phần còn lại của 36 ca giữ nguyên.
+- `LastProviderEventAtUtc`/`PendingConfirmStatus`/trạng thái `PickedUp…` do `SHP-002` ghi — test đặt bằng **reflection** lên setter private (chưa có phương thức công khai); khi `SHP-002` thêm phương thức ghi, nên đổi sang gọi phương thức thật (ghi vào nợ của `shp-002`).
+- Không phát hiện **lỗi sản phẩm** nào trong lát (0 bug để báo); các đột biến đều làm đỏ đúng chỗ.
