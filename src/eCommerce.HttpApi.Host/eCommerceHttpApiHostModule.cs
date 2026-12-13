@@ -290,6 +290,14 @@ public class eCommerceHttpApiHostModule : AbpModule
         Configure<ChannelHub.ChannelHubOptions>(configuration.GetSection("ChannelHub"));
         Configure<PaymentHub.Payments.PaymentHubOptions>(configuration.GetSection("PaymentHub"));
 
+        // `SHP-001` lát `W20-2e` — cấu hình HÃNG vận chuyển (`ShippingHub:Providers:{code}:…`); ngưỡng vận hành ở ABP Setting `ShippingHub.*`.
+        // 🔐 appsettings chỉ có khoá RỖNG; token/BaseUrl thật từ secret ngoài (BR-015). `EnableLiveCalls = false` ⇒ adapter MÔ PHỎNG (A3).
+        Configure<ShippingHub.ShippingHubOptions>(configuration.GetSection("ShippingHub"));
+
+        // Typed client tên `ghn` cho adapter GHN (module KHÔNG có gói `Microsoft.Extensions.Http` ⇒ không có IHttpClientFactory; khuôn VnPayPaymentProvider).
+        // Timeout từng lời gọi do adapter tự áp từ Setting `ShippingHub.CallTimeoutSeconds` (CancellationToken), nên KHÔNG đặt `Timeout` ở đây. 0 URL thật.
+        context.Services.AddHttpClient<ShippingHub.Carriers.Ghn.GhnCarrierProvider>(ShippingHub.Carriers.Ghn.GhnCarrierProvider.HttpClientName);
+
         // 🚨 VÁ LỖ HỔNG QUAN SÁT (F-403, đo được 14/10/2026): khi request có token hợp lệ nhưng THIẾU QUYỀN,
         // ASP.NET Core trả 403 và KHÔNG ghi một dòng log nào ở phía server ⇒ lỗi "mọi API gắn quyền đều 403"
         // ẩn được rất lâu (chỉ nhìn thấy ở phía client). Handler dưới đây ghi MỘT dòng Warning cho mỗi lần
