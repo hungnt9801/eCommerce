@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-424, D-485",
   "ghiChu": "Chuỗi gd3-2 (D-424): WP-53 → WP-19 → WP-31 → WP-20 → WP-21; mỗi WP một nhánh cắt từ đỉnh tich-hop/gd3-2; dong-wp FF vào tich-hop/gd3-2; đỏ cứng + SHP-004 sang gd3-3.",
-  "capNhat": "2026-12-14T03:11:04+07:00",
+  "capNhat": "2026-12-14T03:35:28+07:00",
   "rows": [
     {
       "id": "W53-0",
@@ -690,15 +690,17 @@
       "dependsOn": [
         "W20-5"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N246"
+      ],
       "nhanh": "feat/gd3-wp21-webhook-van-don",
       "buoc": "D-141: P2 #1, #2",
-      "evidence": null,
-      "ghiChu": "D-424",
-      "handover": null,
-      "batDau": null,
-      "xongLuc": null
+      "evidence": "check-feature-doc -WP14 exit 0 (16/16, 14/14 BR) · docreview SHP-002 DOC-OK 0P1/0P2/10P3 exit 0 · decision check exit 0 (185 dong) · probe-cong-tai-lieu -CheDo Code -WP WP-21 exit 0 · kiem-link PASS · mermaid 215/0 · D-533 (tam duyet SHP-002 v0.4.2 tru P10+P4), D-534, D-535",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n246.md",
+      "batDau": "2026-12-14T03:12:40+07:00",
+      "xongLuc": "2026-12-14T03:35:28+07:00"
     },
     {
       "id": "W21-1",
