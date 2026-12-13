@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-424, D-485",
   "ghiChu": "Chuỗi gd3-2 (D-424): WP-53 → WP-19 → WP-31 → WP-20 → WP-21; mỗi WP một nhánh cắt từ đỉnh tich-hop/gd3-2; dong-wp FF vào tich-hop/gd3-2; đỏ cứng + SHP-004 sang gd3-3.",
-  "capNhat": "2026-12-13T19:02:07+07:00",
+  "capNhat": "2026-12-13T22:00:03+07:00",
   "rows": [
     {
       "id": "W53-0",
@@ -587,7 +587,7 @@
       "dependsOn": [
         "W20-1"
       ],
-      "status": "do-dang",
+      "status": "xong",
       "phien": [
         "N235",
         "N236",
@@ -595,15 +595,16 @@
         "N238",
         "N239",
         "N240",
-        "N241"
+        "N241",
+        "N242"
       ],
       "nhanh": "feat/gd3-wp20-ghn",
       "buoc": "F3 BE",
-      "evidence": null,
-      "ghiChu": "W20-2g xong va xanh (build 0 error 8 warning cu, test 4269 + integration 558, NC-62..NC-72, D-526..D-530, gen:api 108 path); con 2h (worker retry TC-73 + gauge pending_submit chan dong-wp + integration PostgreSQL + HTTP 200/401/403)",
-      "handover": "docs/nhanh/handover-n241.md",
-      "batDau": "2026-12-13T16:54:06+07:00",
-      "xongLuc": null
+      "evidence": "build exit 0 (0 error, 8 warning cu); dotnet test eCommerce.Tests exit 0 4269->4295; Integration 568 xanh; NC-73..NC-98 do->xanh; kiem-tat-ca buoc 1-14 xanh, [15] 74/76 (B2/Y1 co tu N210 - G3 chinh thuc o dong-wp Linux, KHONG ghi exit 0); gauge pending_submit co; no test chuyen W20-4; SHA 927af75a",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n242.md",
+      "batDau": "2026-12-13T19:03:27+07:00",
+      "xongLuc": "2026-12-13T22:00:03+07:00"
     },
     {
       "id": "W20-3",
