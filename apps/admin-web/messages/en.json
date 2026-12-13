@@ -1622,6 +1622,104 @@
       "repostBlocked": "Posting twice is blocked by the API (<code>eCommerce:Inventory:0010</code>) and stock does not change.",
       "codeLabel": "code:"
     },
+    "shippingCatalog": {
+      "carriers": {
+        "title": "Carriers",
+        "caption": "Shipping carriers",
+        "viewDenied": "You do not have permission to view carriers (eCommerce.Shipping.Carriers.View).",
+        "network": "Could not reach the carriers API.",
+        "loadError": "Could not load the carrier list.",
+        "secretNote": "Carrier tokens/API keys are NOT entered or shown on this screen. They live in external configuration/secrets; the \"Config block\" column only tells you where to look.",
+        "empty": {
+          "title": "No carriers yet",
+          "description": "A carrier only appears once it is registered in the server configuration. Ask operations to register one."
+        },
+        "providerCode": "Carrier code",
+        "displayName": "Display name",
+        "isEnabled": "Enabled",
+        "enabled": "On",
+        "disabled": "Off",
+        "addressModel": "Address model",
+        "addressModels": {
+          "0": "2 levels (province – ward)",
+          "1": "3 levels (province – district – ward)",
+          "2": "Both"
+        },
+        "configKey": "Config block (token/ShopId lookup)",
+        "actions": "Actions",
+        "edit": "Edit",
+        "form": {
+          "title": "Configure carrier {code}",
+          "description": "Turn the carrier on/off and pick the address model. Every change is audit-logged.",
+          "noSecret": "There is no token field: tokens/API keys live in external configuration/secrets.",
+          "save": "Save",
+          "saving": "Saving…",
+          "dismiss": "Close",
+          "close": "Close dialog"
+        }
+      },
+      "rates": {
+        "title": "Estimated rates",
+        "caption": "Estimated shipping rates",
+        "estimateWarning": "This rate table is for ESTIMATES only; the final fee is the one the carrier quotes when the shipment is created.",
+        "viewDenied": "You do not have permission to view rates (eCommerce.Shipping.Rates.View).",
+        "network": "Could not reach the rates API.",
+        "loadError": "Could not load the estimated rates.",
+        "empty": {
+          "title": "No rate bands yet",
+          "description": "Import rates from a CSV file above. Without a rate table the estimate is still taken from the carrier.",
+          "filtered": "No rate band matches the filter."
+        },
+        "service": "Carrier · Service",
+        "fromProvince": "From province",
+        "toProvince": "To province",
+        "allProvinces": "All provinces",
+        "weight": "Weight (g)",
+        "noUpperLimit": "no upper limit",
+        "baseFee": "Base fee",
+        "currency": "Currency",
+        "extraFeePerKg": "Extra / kg",
+        "effective": "Effective",
+        "openEnded": "open-ended",
+        "source": "Source",
+        "sources": {
+          "0": "Manual",
+          "1": "Synced from carrier"
+        },
+        "filter": {
+          "provider": "Carrier code",
+          "fromProvince": "From province",
+          "toProvince": "To province",
+          "effectiveOn": "Effective on",
+          "submit": "Filter",
+          "reset": "Clear filter"
+        },
+        "import": {
+          "title": "Import rates",
+          "denied": "You do not have permission to import rates (eCommerce.Shipping.Rates.Manage).",
+          "help": "CSV file (comma separated), first line is the column header: {columns}. Write numbers without separators (66000 or 66000.5), dates as yyyy-MM-dd; leave toProvinceCode empty for all provinces. Up to 5,000 rows; re-importing the same content creates no duplicates and existing bands are skipped.",
+          "provider": "Carrier code",
+          "file": "CSV file",
+          "required": "Required.",
+          "preview": "{n} valid rows read, ready to import.",
+          "fileErrors": {
+            "emptyFile": "The file is empty.",
+            "missingHeader": "A required column is missing from the header (providerServiceId, fromProvinceCode, baseFee, baseFeeCurrency, effectiveFrom).",
+            "tooManyRows": "The file exceeds 5,000 rows."
+          },
+          "rowErrors": "{n} errors in the file, cannot import yet:",
+          "rowError": "Line {line}, column {field}: {kind}",
+          "kinds": {
+            "required": "required",
+            "invalid": "invalid format"
+          },
+          "submit": "Import rates",
+          "importing": "Importing…",
+          "result": "File of {total} rows: {inserted} inserted, {skipped} skipped (band already exists).",
+          "alreadyImported": "This content was already imported earlier — no new rows were written."
+        }
+      }
+    },
     "shipping": {
       "loading": "Loading shipment…",
       "viewDenied": "You do not have permission to view shipments (eCommerce.Shipping.Shipments.View).",
@@ -2444,11 +2542,14 @@
       "customer": "Customers",
       "report": "Reports",
       "notification": "Notifications",
-      "address": "Addresses"
+      "address": "Addresses",
+      "shipping": "Shipping"
     },
     "item": {
       "addressReview": "Address review",
       "addressMapping": "Mapping import",
+      "shippingCarriers": "Carriers",
+      "shippingRates": "Estimated rates",
       "dashboard": "Dashboard",
       "products": "Products",
       "brand": "Brands",

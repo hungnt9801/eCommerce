@@ -81,7 +81,7 @@ export type KetQuaVanDon =
   | { kieu: "loi"; maLoi: string | null; status: number | null; thongDiep: string; duLieu: DuLieuLoi };
 
 /** `error.data` của ABP (`WithData`) → bản đồ chuỗi để nội suy `{reason}`, `{provider}`, `{n}`, `{from}`, `{to}`. */
-function docDuLieu(body: unknown): DuLieuLoi {
+export function docDuLieu(body: unknown): DuLieuLoi {
   const data = (body as { error?: { data?: unknown } } | null)?.error?.data;
   const kq: DuLieuLoi = {};
   if (data && typeof data === "object") {

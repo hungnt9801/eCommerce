@@ -1622,6 +1622,104 @@
       "repostBlocked": "Ghi sổ lần hai bị chặn ở API (<code>eCommerce:Inventory:0010</code>) và tồn kho không đổi.",
       "codeLabel": "mã:"
     },
+    "shippingCatalog": {
+      "carriers": {
+        "title": "Hãng vận chuyển",
+        "caption": "Hãng vận chuyển của cửa hàng",
+        "viewDenied": "Bạn chưa có quyền xem hãng vận chuyển (eCommerce.Shipping.Carriers.View).",
+        "network": "Không gọi được API hãng vận chuyển.",
+        "loadError": "Không tải được danh sách hãng vận chuyển.",
+        "secretNote": "Token/khoá API của hãng KHÔNG nhập hay hiển thị ở màn này. Chúng nằm ở cấu hình/secret ngoài hệ thống; cột \"Khối cấu hình\" chỉ chỉ nơi cần tra.",
+        "empty": {
+          "title": "Chưa có hãng vận chuyển nào",
+          "description": "Hãng chỉ xuất hiện sau khi được đăng ký ở cấu hình máy chủ. Liên hệ vận hành để đăng ký hãng."
+        },
+        "providerCode": "Mã hãng",
+        "displayName": "Tên hiển thị",
+        "isEnabled": "Đang bật",
+        "enabled": "Bật",
+        "disabled": "Tắt",
+        "addressModel": "Mô hình địa chỉ",
+        "addressModels": {
+          "0": "2 cấp (tỉnh – xã)",
+          "1": "3 cấp (tỉnh – huyện – xã)",
+          "2": "Cả hai"
+        },
+        "configKey": "Khối cấu hình (tra token/ShopId)",
+        "actions": "Thao tác",
+        "edit": "Sửa",
+        "form": {
+          "title": "Cấu hình hãng {code}",
+          "description": "Bật/tắt hãng và chọn mô hình địa chỉ. Mọi thay đổi được ghi nhật ký kiểm toán.",
+          "noSecret": "Không có ô nhập token: token/khoá API nằm ở cấu hình/secret ngoài hệ thống.",
+          "save": "Lưu",
+          "saving": "Đang lưu…",
+          "dismiss": "Đóng",
+          "close": "Đóng hộp thoại"
+        }
+      },
+      "rates": {
+        "title": "Bảng giá ước tính",
+        "caption": "Bảng giá vận chuyển ước tính",
+        "estimateWarning": "Bảng giá này chỉ để TẠM TÍNH; phí chốt là phí hãng báo khi tạo vận đơn.",
+        "viewDenied": "Bạn chưa có quyền xem bảng giá (eCommerce.Shipping.Rates.View).",
+        "network": "Không gọi được API bảng giá.",
+        "loadError": "Không tải được bảng giá ước tính.",
+        "empty": {
+          "title": "Chưa có khung giá nào",
+          "description": "Nhập bảng giá bằng tệp CSV ở phía trên. Chưa có bảng giá thì phí tạm tính vẫn lấy từ hãng.",
+          "filtered": "Không có khung giá khớp bộ lọc."
+        },
+        "service": "Hãng · Dịch vụ",
+        "fromProvince": "Từ tỉnh",
+        "toProvince": "Đến tỉnh",
+        "allProvinces": "Mọi tỉnh",
+        "weight": "Cân nặng (g)",
+        "noUpperLimit": "không giới hạn",
+        "baseFee": "Phí cơ bản",
+        "currency": "Tiền tệ",
+        "extraFeePerKg": "Phụ phí / kg",
+        "effective": "Hiệu lực",
+        "openEnded": "chưa kết thúc",
+        "source": "Nguồn",
+        "sources": {
+          "0": "Nhập tay",
+          "1": "Đồng bộ từ hãng"
+        },
+        "filter": {
+          "provider": "Mã hãng",
+          "fromProvince": "Từ tỉnh",
+          "toProvince": "Đến tỉnh",
+          "effectiveOn": "Hiệu lực tại ngày",
+          "submit": "Lọc",
+          "reset": "Bỏ lọc"
+        },
+        "import": {
+          "title": "Nhập bảng giá",
+          "denied": "Bạn chưa có quyền nhập bảng giá (eCommerce.Shipping.Rates.Manage).",
+          "help": "Tệp CSV (dấu phẩy), dòng đầu là tiêu đề cột: {columns}. Số viết liền (66000 hoặc 66000.5), ngày dạng yyyy-MM-dd; toProvinceCode để trống = mọi tỉnh. Tối đa 5.000 dòng; nhập lại cùng nội dung không tạo bản ghi trùng, khung đã có thì bỏ qua.",
+          "provider": "Mã hãng",
+          "file": "Tệp CSV",
+          "required": "Bắt buộc.",
+          "preview": "Đọc được {n} dòng hợp lệ, sẵn sàng nhập.",
+          "fileErrors": {
+            "emptyFile": "Tệp rỗng.",
+            "missingHeader": "Thiếu cột bắt buộc ở dòng tiêu đề (providerServiceId, fromProvinceCode, baseFee, baseFeeCurrency, effectiveFrom).",
+            "tooManyRows": "Tệp vượt 5.000 dòng."
+          },
+          "rowErrors": "Có {n} lỗi trong tệp, chưa thể nhập:",
+          "rowError": "Dòng {line}, cột {field}: {kind}",
+          "kinds": {
+            "required": "bắt buộc",
+            "invalid": "sai định dạng"
+          },
+          "submit": "Nhập bảng giá",
+          "importing": "Đang nhập…",
+          "result": "Tệp {total} dòng: thêm mới {inserted}, bỏ qua {skipped} (khung đã có).",
+          "alreadyImported": "Nội dung này đã được nhập trước đó — không ghi thêm dòng nào."
+        }
+      }
+    },
     "shipping": {
       "loading": "Đang tải vận đơn…",
       "viewDenied": "Bạn chưa có quyền xem vận đơn (eCommerce.Shipping.Shipments.View).",
@@ -2444,11 +2542,14 @@
       "customer": "Khách hàng",
       "report": "Báo cáo",
       "notification": "Thông báo",
-      "address": "Địa chỉ"
+      "address": "Địa chỉ",
+      "shipping": "Vận chuyển"
     },
     "item": {
       "addressReview": "Xác nhận địa chỉ",
       "addressMapping": "Nạp file ánh xạ",
+      "shippingCarriers": "Hãng vận chuyển",
+      "shippingRates": "Bảng giá ước tính",
       "dashboard": "Dashboard",
       "products": "Sản phẩm",
       "brand": "Thương hiệu",

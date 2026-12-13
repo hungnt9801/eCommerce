@@ -143,6 +143,25 @@ export const MENU: MenuGroupDef[] = [
       },
     ],
   },
+  {
+    groupKey: "shipping",
+    items: [
+      // ✅ `SHP-001` W20-3 — cấu hình hãng (không token — BR-015). Menu mở bằng quyền ĐỌC; nút sửa kiểm `Carriers.Manage`.
+      {
+        labelKey: "shippingCarriers",
+        href: "shipping/carriers",
+        permission: "eCommerce.Shipping.Carriers.View",
+        enabled: true,
+      },
+      // ✅ `SHP-001` W20-3 — bảng giá TẠM TÍNH (ADR-04). Menu mở bằng quyền ĐỌC; nhập kiểm `Rates.Manage`.
+      {
+        labelKey: "shippingRates",
+        href: "shipping/rates",
+        permission: "eCommerce.Shipping.Rates.View",
+        enabled: true,
+      },
+    ],
+  },
 ];
 
 /** Quyền cần hỏi server để dựng menu (gom 1 lần, không N+1). */
