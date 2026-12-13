@@ -5313,6 +5313,311 @@
         }
       }
     },
+    "/api/v1/shipping/shipments/estimate-order-fee": {
+      "post": {
+        "tags": [
+          "Shipment"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.EstimateOrderShippingFeeDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.EstimateOrderShippingFeeDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.EstimateOrderShippingFeeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.ShippingFeeEstimateDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.ShippingFeeEstimateDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.ShippingFeeEstimateDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shipping/shipments/estimate-cart-fee": {
+      "post": {
+        "tags": [
+          "Shipment"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.EstimateCartShippingFeeDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.EstimateCartShippingFeeDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.EstimateCartShippingFeeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.ShippingFeeEstimateDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.ShippingFeeEstimateDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.ShippingFeeEstimateDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shipping/carriers": {
+      "get": {
+        "tags": [
+          "Shipment"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Volo.Abp.Application.Dtos.ListResultDto`1[[eCommerce.ShippingHub.Shipments.CarrierDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Volo.Abp.Application.Dtos.ListResultDto`1[[eCommerce.ShippingHub.Shipments.CarrierDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Volo.Abp.Application.Dtos.ListResultDto`1[[eCommerce.ShippingHub.Shipments.CarrierDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Shipment"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.UpsertCarrierDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.UpsertCarrierDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.UpsertCarrierDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.CarrierDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.CarrierDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.CarrierDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shipping/rates": {
+      "get": {
+        "tags": [
+          "Shipment"
+        ],
+        "parameters": [
+          {
+            "name": "ProviderCode",
+            "in": "query",
+            "schema": {
+              "maxLength": 32,
+              "minLength": 0,
+              "type": "string"
+            }
+          },
+          {
+            "name": "FromProvinceCode",
+            "in": "query",
+            "schema": {
+              "maxLength": 32,
+              "minLength": 0,
+              "type": "string"
+            }
+          },
+          {
+            "name": "ToProvinceCode",
+            "in": "query",
+            "schema": {
+              "maxLength": 32,
+              "minLength": 0,
+              "type": "string"
+            }
+          },
+          {
+            "name": "EffectiveOn",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "SkipCount",
+            "in": "query",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "MaxResultCount",
+            "in": "query",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.ShippingRateDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.ShippingRateDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.ShippingRateDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shipping/rates/import": {
+      "post": {
+        "tags": [
+          "Shipment"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.ImportShippingRatesDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.ImportShippingRatesDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.ImportShippingRatesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.ImportShippingRatesResultDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.ImportShippingRatesResultDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.ImportShippingRatesResultDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/stock/balances": {
       "get": {
         "tags": [
@@ -6196,6 +6501,19 @@
         "type": "object",
         "additionalProperties": false
       },
+      "Volo.Abp.Application.Dtos.ListResultDto`1[[eCommerce.ShippingHub.Shipments.CarrierDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.CarrierDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.Address.AddressMappingDto, eCommerce.Address.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
         "type": "object",
         "properties": {
@@ -6764,6 +7082,23 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.ShipmentDto"
+            },
+            "nullable": true
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.ShippingRateDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.ShippingRateDto"
             },
             "nullable": true
           },
@@ -20961,6 +21296,47 @@
         },
         "additionalProperties": false
       },
+      "eCommerce.ShippingHub.Carriers.CarrierAddressModel": {
+        "enum": [
+          0,
+          1,
+          2
+        ],
+        "type": "integer",
+        "format": "int32"
+      },
+      "eCommerce.ShippingHub.Carriers.ShippingRateSource": {
+        "enum": [
+          0,
+          1
+        ],
+        "type": "integer",
+        "format": "int32"
+      },
+      "eCommerce.ShippingHub.Shipments.CarrierDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "providerCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "displayName": {
+            "type": "string",
+            "nullable": true
+          },
+          "isEnabled": {
+            "type": "boolean"
+          },
+          "addressModel": {
+            "$ref": "#/components/schemas/eCommerce.ShippingHub.Carriers.CarrierAddressModel"
+          }
+        },
+        "additionalProperties": false
+      },
       "eCommerce.ShippingHub.Shipments.CreateShipmentDto": {
         "type": "object",
         "properties": {
@@ -20969,6 +21345,149 @@
             "minLength": 0,
             "type": "string",
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "eCommerce.ShippingHub.Shipments.EstimateCartShippingFeeDto": {
+        "required": [
+          "addressId"
+        ],
+        "type": "object",
+        "properties": {
+          "addressId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "totalWeightGrams": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "eCommerce.ShippingHub.Shipments.EstimateOrderShippingFeeDto": {
+        "required": [
+          "orderId"
+        ],
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "eCommerce.ShippingHub.Shipments.ImportShippingRateRowDto": {
+        "required": [
+          "baseFeeCurrency",
+          "fromProvinceCode",
+          "providerServiceId"
+        ],
+        "type": "object",
+        "properties": {
+          "providerServiceId": {
+            "maxLength": 64,
+            "minLength": 0,
+            "type": "string"
+          },
+          "fromProvinceCode": {
+            "maxLength": 32,
+            "minLength": 0,
+            "type": "string"
+          },
+          "toProvinceCode": {
+            "maxLength": 32,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "weightFromGrams": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer",
+            "format": "int32"
+          },
+          "weightToGrams": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "baseFee": {
+            "maximum": 7.922816251426434e+28,
+            "minimum": 0,
+            "type": "number",
+            "format": "double"
+          },
+          "baseFeeCurrency": {
+            "maxLength": 3,
+            "minLength": 3,
+            "type": "string"
+          },
+          "extraFeePerKg": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "effectiveTo": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "eCommerce.ShippingHub.Shipments.ImportShippingRatesDto": {
+        "required": [
+          "providerCode",
+          "rows"
+        ],
+        "type": "object",
+        "properties": {
+          "providerCode": {
+            "maxLength": 32,
+            "minLength": 0,
+            "type": "string"
+          },
+          "rows": {
+            "maxItems": 5000,
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.ImportShippingRateRowDto"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "eCommerce.ShippingHub.Shipments.ImportShippingRatesResultDto": {
+        "type": "object",
+        "properties": {
+          "alreadyImported": {
+            "type": "boolean"
+          },
+          "contentHash": {
+            "type": "string",
+            "nullable": true
+          },
+          "totalRows": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "inserted": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "skippedExisting": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -21157,6 +21676,135 @@
         ],
         "type": "integer",
         "format": "int32"
+      },
+      "eCommerce.ShippingHub.Shipments.ShippingFeeEstimateDto": {
+        "type": "object",
+        "properties": {
+          "fee": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "currencyCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "isEstimate": {
+            "type": "boolean"
+          },
+          "providerCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "estimatedAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "failureReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "failureMessage": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "eCommerce.ShippingHub.Shipments.ShippingRateDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "shippingServiceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "providerCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "providerServiceId": {
+            "type": "string",
+            "nullable": true
+          },
+          "fromProvinceCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "toProvinceCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "weightFromGrams": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "weightToGrams": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "baseFee": {
+            "type": "number",
+            "format": "double"
+          },
+          "baseFeeCurrency": {
+            "type": "string",
+            "nullable": true
+          },
+          "extraFeePerKg": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "effectiveTo": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "source": {
+            "$ref": "#/components/schemas/eCommerce.ShippingHub.Carriers.ShippingRateSource"
+          },
+          "syncedAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "eCommerce.ShippingHub.Shipments.UpsertCarrierDto": {
+        "required": [
+          "providerCode"
+        ],
+        "type": "object",
+        "properties": {
+          "providerCode": {
+            "maxLength": 32,
+            "minLength": 0,
+            "type": "string"
+          },
+          "displayName": {
+            "maxLength": 256,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "isEnabled": {
+            "type": "boolean"
+          },
+          "addressModel": {
+            "$ref": "#/components/schemas/eCommerce.ShippingHub.Carriers.CarrierAddressModel"
+          }
+        },
+        "additionalProperties": false
       },
       "eCommerce.Signing.Application.HoanTatKyRequest": {
         "type": "object",
