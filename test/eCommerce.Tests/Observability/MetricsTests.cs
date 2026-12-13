@@ -163,10 +163,12 @@ public class MetricsTests
                               || ten.EndsWith("_backlog", StringComparison.Ordinal)
                               // `D-501` (`LOY-001` §13, tên metric GIỮ ĐÚNG SRS): Gauge điểm — `_difference` (chênh lệch đối soát) · `_soon` (điểm sắp hết hạn).
                               || ten.EndsWith("_difference", StringComparison.Ordinal)
-                              || ten.EndsWith("_soon", StringComparison.Ordinal);
+                              || ten.EndsWith("_soon", StringComparison.Ordinal)
+                              // `D-523` (11) (`SHP-001` §13, lát `W20-2h`): Gauge số vận đơn chờ job thử lại (`shipping_shipments_pending_submit`) — `_submit`.
+                              || ten.EndsWith("_submit", StringComparison.Ordinal);
 
             Assert.True(laCounter || laThoiGian || laKichThuoc,
-                $"Metric '{ten}' thiếu hậu tố đơn vị/loại (_total · _seconds · _size · _pending · _skus · _backlog · _difference · _soon).");
+                $"Metric '{ten}' thiếu hậu tố đơn vị/loại (_total · _seconds · _size · _pending · _skus · _backlog · _difference · _soon · _submit).");
         }
     }
 }

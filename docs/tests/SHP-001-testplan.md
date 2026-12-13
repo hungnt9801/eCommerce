@@ -731,3 +731,93 @@ dotnet test test/eCommerce.Tests --no-build         # exit 0 · 4269 ca · 0 fai
 - **TC-80 điểm phát hành vi** của `DuplicateIgnored`/`FeeDiscrepancy` sau commit Pha 3 (xem bảng) — cần Integration.
 - **TC-55/56/57/58 (nửa provider đếm)/60** (TTL Setting biên, khoá cache theo tenant, tạo không đọc cache, GHN 503 ⇒ kết quả mềm) — SRS giao cho đường ước tính nhưng **không** nằm trong việc `N241`; `FeeEstimateCacheKey` đã có ca hàm thuần ở `ShippingHubHamThuanTests`. Chưa có ca với `ShipmentFeeEstimator` thật cho TTL biên (`0`/`-5`) và tenant A/B — để `qa` đợt sau hoặc `2h`.
 - **TC-01b** hoãn có chủ đích (`D-526`).
+
+## Lát `W20-2h` — job thử lại tạo vận đơn + worker + gauge `pending_submit` — phiên `N242`, ĐỢT 1 (đơn vị)
+
+- Code được test (đã commit `cefa9c17`; QA **không sửa** `modules/**`/`src/**`/`shared/**`): `modules/ShippingHub/.../Shipments/ShipmentSubmitRetryJob.cs` · `ShipmentSubmitRetryWorker.cs` · `ShipmentSubmitPipeline.cs` (dùng thật qua job) · `ShipmentAttempts.JobDuocNhat` · `ShippingHubApplicationModule.OnApplicationInitializationAsync` · `eCommerceMetrics.SetShippingShipmentsPendingSubmit`/gauge.
+- Tệp test: **mới** `test/eCommerce.Tests/ShippingHub/ShippingHubLat2hTests.cs` (**26 ca**, đơn vị — lớp THẬT job/pipeline/`ShipmentRequestBuilder`/`Shipment`/`ShipmentAttempts`/`ShippingTelemetry`/`eCommerceMetrics`; chỉ thay cổng ngoài: repo in-memory `RepoGia`, UoW, khoá phân tán `KhoaLoy` (có khoá bận theo tên), guard idempotency, bus, hãng + `IShippingCarrierLookup`, đơn, Setting, đo đạc — KHÔNG "allow all"). Repo in-memory không lọc tenant ⇒ mọi ca chạy ở host (cách ly tenant ở đợt 2 — NFR-SHP-001-007).
+- **Sửa 2 test hợp đồng đang đỏ vì hợp đồng tăng CÓ CHỦ ĐÍCH (D-523 (11): thêm đúng 1 metric — gauge; không nới gì khác):**
+  - `MetricsTests` (`TC06`-hậu-tố): thêm hậu tố hợp lệ `_submit` (+ thông báo lỗi liệt kê `_submit`).
+  - `RepVanHanhTests`: `Metric_All_co_50_ten_va_4_ten_reporting` → **`Metric_All_co_51_ten_va_4_ten_reporting`** (2 chỗ `50` → `51`; tên cũ chứa số 50 nay sai nghĩa).
+
+### 1. Phủ yêu cầu của lát
+
+| Yêu cầu | Hành vi kiểm | Test | Tầng | Trạng thái |
+|---|---|---|---|---|
+| **TC-73 (a)** · `D-521` (1) · BR-SHP-001-011 | job dựng request cho `SubmitFailed` dưới trần ⇒ `request.Note == null`; Pha 2 `@expected = SubmitFailed`, `SubmitAttemptCount` 1→2, attempt `Created` `AttemptNo = 2`, 1 ETO, khoá `SubmitRetry` + `ShipmentCreate` đúng tên và nhả hết, `Tenant.Change(null)` đúng 1 lần | `TC73a_D521_1_*` | Unit | ✅ |
+| **TC-73 (b)** · `D-131` (4) | `IOrderShippingDirectory.GetAsync` trả `null` ⇒ `SubmitFailed` giữ nguyên, `SubmitAttemptCount` không đổi, 0 attempt, 0 lời gọi hãng, 0 ETO, log `Warning [SHP-RETRY-DON]` | `TC73b_D131_4_*` | Unit | ✅ |
+| **TC-73 (c)** · `D-131` (4) | `GetAsync` NÉM ⇒ như (b) + log `Warning` kèm exception; job KHÔNG ném ra vòng lặp (vận đơn thứ hai vẫn được xét; `ChayAsync` trả 0 tenant lỗi) | `TC73c_D131_4_*` | Unit | ✅ |
+| TC-73 · vượt trần (`0104`) | `SubmitFailed` có `SubmitAttemptCount = 5` ⇒ không nhặt, 0 lời gọi đơn/hãng, trạng thái/đếm không đổi, log `[SHP-RETRY-VUOT-TRAN]` + mã `0104`; đối chứng dưới trần (4) vẫn chạy | `TC73_Vuot_tran_0104_*` · `TC73_Duoi_tran_1_don_va_tran_1_don_*` | Unit | ✅ |
+| TC-73 · lọc thô SQL + quyết định cuối ở `JobDuocNhat` (`D-511`) | chỉ `SubmitFailed`/`Submitting` vào job; `Draft` (Q15 `D-114`), `Created`, `Cancelled`, `PickedUp` không bị đụng (0 lời gọi đơn/lookup/hãng thêm) | `TC73_Loc_tho_chi_SubmitFailed_va_Submitting_*` | Unit | ✅ |
+| TC-73 · `D-511` (b) hiện hành | ca MỌI attempt `Rejected` dưới trần VẪN được nhặt (vị từ (b) không xét attempt; đối chứng `ChacChanHangChuaTao = true`) — khi chuyển (a′) CHỈ ca này đổi | `TC73_D511_b_Moi_attempt_Rejected_duoi_tran_VAN_duoc_nhat_*` | Unit | ✅ |
+| TC-73 · trần 100/nhịp | 101 `SubmitFailed` ⇒ đúng 100 lời gọi hãng, 1 vận đơn để nhịp sau; gauge = 101 | `TC73_Tran_100_van_don_moi_nhip_*` | Unit | ✅ |
+| TC-73 · hãng lỗi tạm / chưa sẵn sàng | hãng trả lỗi `Transient` ⇒ `SubmitFailed` lại, đếm 2, attempt `TransientFailure`, metric `transient`; hãng chưa cấu hình (`0101`) ⇒ 0 đọc đơn/0 gọi hãng, metric `not_configured` | `TC73_Hang_that_bai_tam_thoi_*` · `TC73_hang_chua_san_sang_0101_*` | Unit | ✅ |
+| TC-73 · khoá SkipIfBusy (BR-SHP-001-019) | khoá tenant bận ⇒ bỏ nhịp, 0 gọi, `lock_skipped_total{module="shipping"}` = 1, log `[SHP-RETRY-SKIP]`, chưa tới guard; khoá `shipment-create` của một đơn bận ⇒ chỉ bỏ đơn đó | `TC73_Khoa_tenant_ban_*` · `TC73_Khoa_shipment_create_ban_*` | Unit | ✅ |
+| TC-73 · idempotency theo kỳ | cùng kỳ chạy lần 2 KHÔNG gọi hãng thêm; khoá guard `RetrySubmit|host:{kỳ}`; sang kỳ kế chạy tiếp | `TC73_Idempotency_cung_ky_*` | Unit | ✅ |
+| TC-73 · `Submitting` mồ côi (SRS §12) | có lookup + tìm thấy ⇒ `Created` + attempt `DuplicateIgnored` + 1 ETO + metric `duplicate_ignored`, 0 lời gọi TẠO hãng; không thấy ⇒ `SubmitFailed` + attempt `TransientFailure`; KHÔNG lookup ⇒ giữ `Submitting`, log `[SHP-SUBMITTING-MO-COI]` + metric `not_configured`, 0 gọi hãng, 0 attempt; chưa quá `StuckSubmittingMinutes` ⇒ không đụng (lookup 0 lần); đúng biên 5 phút ⇒ xử lý | `TC73_Submitting_mo_coi_*` · `TC73_Submitting_chua_qua_*` · `TC73_Submitting_dung_moc_bien_*` | Unit | ✅ |
+| **TC-80** (gauge, phần đơn vị) · `D-523` (11) · BR-SHP-001-018/019 | đếm = `SubmitFailed` trong diện job + mọi `Submitting` (không đếm `Draft`/`Created`/vượt trần); đếm TRƯỚC khoá (nhịp bị bỏ vẫn có số); rỗng ⇒ ghi 0; lỗi đếm ⇒ KHÔNG ghi (giữ số cũ 777) + tenant lỗi = 1 + log Error; gauge KHÔNG nhãn | `TC80_Gauge_dem_*` · `TC80_Gauge_rong_*` · `TC80_Gauge_loi_dem_*` | Unit | ✅ |
+| **TC-80** (tên) | `shipping_shipments_pending_submit` ∈ `eCommerceMetricNames.All`; có dòng `Gauge` ở `XC-005` §5.1; **4 tên** `shipping_*` ở bảng "Metric phát ra" SRS §13 đều ∈ `All` và có dòng ở `XC-005` | `TC80_Gauge_ten_co_trong_All_*` | Unit | ✅ |
+| Worker (`SHP-001-arch` §5.4) | `RunOnStart = true` (luật `CHN-002`/`S10`, ORCH N242 (a)), `Period` mặc định 300 s; `DoWorkAsync` chạy job rồi ĐỌC Setting `SubmitRetryPeriodSeconds` mỗi nhịp (120 ⇒ 120000 ms; hỏng ⇒ về mặc định); đăng ký đúng 1 worker ở `ShippingHubApplicationModule`; job/worker không phải AppService, chỉ `ChayAsync`/`DocChuKyGiayAsync` công khai | `Worker_*` · `Job_va_Worker_la_ha_tang_noi_bo_*` | Unit | ✅ |
+| Kiến trúc `D-511` | `ShipmentAttemptResult.Rejected` ngoài `ShipmentAttempts.cs`/`ShipmentFailureMapper.cs` trong `modules/ShippingHub/**` = 0 | `ShipmentAttemptsTests.D511_ShipmentAttemptResult_Rejected_chi_xuat_hien_o_*` (đã có từ `N237`) | Unit | ✅ |
+| TC-73/TC-80 phần PostgreSQL + Redis thật · TC-09 · HTTP 200/401/403 | — | — | Integration/API | ⬜ **ĐỢT 2** (không làm ở đợt 1) |
+
+- BR chạm tới: BR-SHP-001-011, -018, -019, -024 (retry), -026 · `D-131` (4), `D-511`, `D-521` (1), `D-523` (11).
+
+### 2. Số ca theo tầng (K-06)
+
+| Tầng | Trước | Sau | Ghi chú |
+|---|---|---|---|
+| `test/eCommerce.Tests` | **4269** | **4295** | **+26** (`ShippingHubLat2hTests`); 2 test hợp đồng chỉnh theo gauge mới (không đổi số ca) |
+| Application (job + worker + pipeline thật) | — | 26 | trừ ca tên metric (TC-80 tên) đọc tệp tài liệu |
+
+### Negative control W20-2h
+
+> Đợt 1 (N242): 16 lượt `pwsh -File tools/agents/negative-control.ps1` (chạy tuần tự), mỗi lượt exit 0 (đỏ → khôi phục → xanh 26/26). Log đỏ `artifacts/negative-control/*-do.log` đã mở ra kiểm: **0 `error CS`** (đỏ vì xác nhận, không phải lỗi biên dịch). Lệnh test: `dotnet test test/eCommerce.Tests --filter FullyQualifiedName~ShippingHubLat2hTests`. Sau mỗi lượt `git status modules src shared` sạch (kiểm cả sau lượt cuối).
+
+| Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
+|---|---|---|---|---|---|
+| 2026-12-13 | NC-73 | Shipments/ShipmentSubmitRetryJob.cs:357 | job dựng request với `note: s.ClientOrderCode` thay vì `note: null` (D-521 (1), TC-73 (a)) | (như trên) | exit 1 (đỏ 1/26: `TC73a_D521_1_Job_dung_request_…Note_null…`; `error CS` = 0) -> khôi phục -> exit 0 (xanh 26) |
+| 2026-12-13 | NC-74 | Domain/Shipments/ShipmentAttempts.cs:44 | bỏ lọc trần: `JobDuocNhat` đổi `submitAttemptCount < maxAttempts` → `<=` (vượt trần vẫn được nhặt, D-511/0104) | (như trên) | exit 1 (đỏ 2/26: `TC73_Vuot_tran_0104_…` · `TC80_Gauge_dem_SubmitFailed_trong_dien_job_…`; `error CS` = 0) -> khôi phục -> exit 0 (xanh 26) |
+| 2026-12-13 | NC-75 | Shipments/ShipmentSubmitRetryJob.cs:179 | gauge bỏ vị từ `JobDuocNhat` (đếm mọi `SubmitFailed`, kể cả vượt trần) | (như trên) | exit 1 (đỏ 1/26: `TC80_Gauge_dem_SubmitFailed_trong_dien_job_…`; `error CS` = 0) -> khôi phục -> exit 0 (xanh 26) |
+| 2026-12-13 | NC-76 | Shipments/ShipmentSubmitRetryJob.cs:279 | bỏ ngưỡng tuổi `Submitting` (`>= FromMinutes(stuckPhut)` → `>= TimeSpan.Zero`) — đụng cả `Submitting` chưa mồ côi | (như trên) | exit 1 (đỏ 1/26: `TC73_Submitting_chua_qua_StuckSubmittingMinutes_…`; `error CS` = 0) -> khôi phục -> exit 0 (xanh 26) |
+| 2026-12-13 | NC-77 | Shipments/ShipmentSubmitRetryJob.cs:452 | tắt nhánh `lookup is null` của `Submitting` mồ côi (không còn log `[SHP-SUBMITTING-MO-COI]`/metric `not_configured`, đi tiếp vào đường tra) | (như trên) | exit 1 (đỏ 1/26: `TC73_Submitting_mo_coi_KHONG_co_lookup_…`; `error CS` = 0) -> khôi phục -> exit 0 (xanh 26) |
+| 2026-12-13 | NC-78 | Shipments/ShipmentSubmitRetryJob.cs:153 | bỏ ghi gauge (`SetShippingShipmentsPendingSubmit` → `_ = tongChoThuLai`) | (như trên) | exit 1 (đỏ 6/26: `TC80_Gauge_*` ×2 · `TC73_Khoa_tenant_ban_…` · `TC73_Tran_100_…` · `TC73_Submitting_mo_coi_KHONG_co_lookup_…` · `TC73_Submitting_chua_qua_…`; `error CS` = 0) -> khôi phục -> exit 0 (xanh 26) |
+| 2026-12-13 | NC-79 | Shipments/ShipmentSubmitRetryJob.cs:152 | gauge ghi cả khi lỗi đếm (`if (demDayDu)` → `if (demDayDu || tenantLoi >= 0)`) | (như trên) | exit 1 (đỏ 1/26: `TC80_Gauge_loi_dem_KHONG_ghi_giu_so_cu_…`; `error CS` = 0) -> khôi phục -> exit 0 (xanh 26) |
+| 2026-12-13 | NC-80 | Shipments/ShipmentSubmitRetryJob.cs:502 | `lock_skipped_total` cộng 0 thay vì 1 (`LockSkipped.Add(1,` → `Add(0,`) | (như trên) | exit 1 (đỏ 2/26: `TC73_Khoa_tenant_ban_…` · `TC73_Khoa_shipment_create_ban_…`; `error CS` = 0) -> khôi phục -> exit 0 (xanh 26) |
+| 2026-12-13 | NC-81 | Shipments/ShipmentSubmitRetryJob.cs:186 | khoá tenant SkipIfBusy sai tên (`SubmitRetry(tenantId) + ky`) ⇒ không còn trùng khoá bận | (như trên) | exit 1 (đỏ 2/26: `TC73_Khoa_tenant_ban_…` · `TC73a_…_khoa_dung_ten`; `error CS` = 0) -> khôi phục -> exit 0 (xanh 26) |
+| 2026-12-13 | NC-82 | Shipments/ShipmentSubmitRetryJob.cs:125 | kỳ idempotency đổi mỗi lần gọi (`/ chuKy + Guid.NewGuid().GetHashCode()`) ⇒ nhịp lặp cùng kỳ gọi hãng lại | (như trên) | exit 1 (đỏ 1/26: `TC73_Idempotency_cung_ky_…`; `error CS` = 0) -> khôi phục -> exit 0 (xanh 26) |
+| 2026-12-13 | NC-83 | Shipments/ShipmentSubmitRetryWorker.cs:19 | **(đảo theo quyết định ORCH N242 (a))** `Timer.RunOnStart = true` → `false` (luật `CHN-002`/`S10`); chạy thủ công (tệp chưa commit nên script từ chối): đột biến → khôi phục byte gốc → `git diff` giống hệt trước | `dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHubLat2hTests\|FullyQualifiedName~BackgroundWorkerCoCheTests"` | exit 1 (đỏ 2/33: `BackgroundWorkerCoCheTests.MOI_worker_dinh_ky_PHAI_co_Timer_RunOnStart_*` + `Worker_ctor_…_RunOnStart_true_luat_CHN002`; `error CS` = 0) -> khôi phục -> exit 0 (xanh 33). Lượt cũ (đột biến `false`→`true`, 26/26) đã bị thay thế |
+| 2026-12-13 | NC-84 | ShippingHubApplicationModule.cs:54 | bỏ dòng `AddBackgroundWorkerAsync<ShipmentSubmitRetryWorker>` (job không bao giờ chạy) | (như trên) | exit 1 (đỏ 1/26: `Worker_dang_ky_o_ShippingHubApplicationModule_…`; `error CS` = 0) -> khôi phục -> exit 0 (xanh 26) |
+| 2026-12-13 | NC-85 | Shipments/ShipmentSubmitRetryWorker.cs:31 | worker không đọc chu kỳ từ Setting (`Period` cứng = mặc định) | (như trên) | exit 1 (đỏ 1/26: `Worker_DoWork_chay_job_roi_DOC_chu_ky_tu_Setting_…`; `error CS` = 0) -> khôi phục -> exit 0 (xanh 26) |
+| 2026-12-13 | NC-86 | Shipments/ShipmentSubmitRetryJob.cs:481 | đảo kết quả tra hãng (`tra.Found` → `!tra.Found`) ở `Submitting` mồ côi | (như trên) | exit 1 (đỏ 1/26: `TC73_Submitting_mo_coi_co_lookup_TIM_THAY_…`; `error CS` = 0) -> khôi phục -> exit 0 (xanh 26) |
+| 2026-12-13 | NC-87 | Shipments/ShipmentSubmitRetryJob.cs:273 | nới trần `MaxThuLaiMoiNhip` +1 (`thuLai >= Max + 1`) | (như trên) | exit 1 (đỏ 1/26: `TC73_Tran_100_van_don_moi_nhip_…`; `error CS` = 0) -> khôi phục -> exit 0 (xanh 26) |
+| 2026-12-13 | NC-88 | Shipments/ShipmentSubmitRetryJob.cs:345 | bỏ nhánh `order is null` (D-131 (4)) ⇒ NRE thay vì giữ `SubmitFailed` + log `[SHP-RETRY-DON]` | (như trên) | exit 1 (đỏ 1/26: `TC73b_D131_4_Don_null_…`; `error CS` = 0) -> khôi phục -> exit 0 (xanh 26) |
+
+| NC | Nhóm | Test đỏ |
+|---|---|---|
+| NC-73 | `D-521` (1) `Note = null` | `TC73a_*` |
+| NC-74, NC-75 | trần / `JobDuocNhat` (`D-511`, `0104`) | `TC73_Vuot_tran_*` · `TC80_Gauge_dem_*` |
+| NC-76, NC-77, NC-86 | `Submitting` mồ côi (SRS §12) | `TC73_Submitting_*` |
+| NC-78, NC-79 | gauge `pending_submit` (TC-80) | `TC80_Gauge_*` + các ca có đọc gauge |
+| NC-80, NC-81 | khoá SkipIfBusy + `lock_skipped_total` (BR-019) | `TC73_Khoa_*` |
+| NC-82 | idempotency theo kỳ | `TC73_Idempotency_cung_ky_*` |
+| NC-83, NC-84, NC-85 | worker (RunOnStart = true / đăng ký / chu kỳ Setting) | `Worker_*` |
+| NC-87 | trần 100/nhịp | `TC73_Tran_100_*` |
+| NC-88 | `D-131` (4) đơn `null` | `TC73b_*` |
+
+> Không có đột biến riêng cho TC-73 (c) (đơn NÉM): nhánh `catch` không có điểm cắt một dòng duy nhất không đổi cú pháp; ca đỏ nếu bỏ nhánh sẽ do NC-88 tương tự (NRE) — ghi nợ nhẹ.
+
+### 3. Cổng đã chạy (N242, đợt 1)
+
+```powershell
+dotnet build eCommerce.slnx --no-incremental        # exit 0 · 0 error · 8 warning CS8604 cũ (0 warning mới)
+dotnet test test/eCommerce.Tests --no-build         # exit 0 · 4295 ca · 0 fail · 0 skip (baseline 4269; sau khi be đổi RunOnStart = true)
+```
+
+- ✅ Ca `BackgroundWorkerCoCheTests.MOI_worker_dinh_ky_PHAI_co_Timer_RunOnStart_*` từng đỏ vì worker đặt `RunOnStart = false`; ORCH N242 chốt (a): `be` đổi sang `true`, QA đảo `Worker_ctor_*` + NC-83. Không nới luật.
+
+### 4. Chưa phủ / nợ của lát
+
+- **Đợt 2 (PostgreSQL + Redis thật + HTTP):** TC-73 trên dữ liệu thật (cách ly tenant NFR-SHP-001-007, Pha 2 `UPDATE … WHERE Status = @expected` 0 dòng ⇒ `0105`, guard Redis, job 2 process), TC-09 (không giữ transaction lúc gọi hãng), `200/401/403` của các route `/api/v1/shipping/**`.
+- `shp-001` §13 dòng gauge vẫn ghi `⬜ hoãn W20-2h (job)` (SRS bảng "Metric phát ra") — lệch tài liệu so với code đã commit; test `TC80_Gauge_ten_*` chỉ kiểm TÊN, không kiểm cột "Đã đăng ký?".
+- `D-511` (b)/(a′): task nói "ca mọi attempt Rejected ⇒ không nhặt theo (b)"; vị từ hiện hành (b) thì NHẶT (`JobDuocNhat` không xét attempt) — test khoá đúng hành vi hiện hành, ghi rõ để người chuyển (a′) đổi đúng ca này.

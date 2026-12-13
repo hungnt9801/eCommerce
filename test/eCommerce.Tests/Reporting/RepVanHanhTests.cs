@@ -587,10 +587,10 @@ public class RepVanHanhTests
     // ══════════════════════════════════════════════════════════════════════════════════════════════════
 
     [Fact]
-    public void Metric_All_co_50_ten_va_4_ten_reporting()
+    public void Metric_All_co_51_ten_va_4_ten_reporting()
     {
-        Assert.Equal(50, eCommerceMetricNames.All.Count);   // 40 + 7 metric `LOY-001` (D-501, lượt ③b) + 3 metric vận chuyển `SHP-001` (D-523 (11), D-529; W20-2g)
-        Assert.Equal(50, eCommerceMetricNames.All.Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(51, eCommerceMetricNames.All.Count);   // 40 + 7 metric `LOY-001` (D-501, lượt ③b) + 3 counter vận chuyển `SHP-001` (D-523 (11), D-529; W20-2g) + gauge `shipping_shipments_pending_submit` (W20-2h)
+        Assert.Equal(51, eCommerceMetricNames.All.Distinct(StringComparer.Ordinal).Count());
         Assert.Contains(eCommerceMetricNames.AddressRenormalizeRequiredTotal, eCommerceMetricNames.All);
 
         Assert.Contains(eCommerceMetricNames.ReportingWatermarkLagSeconds, eCommerceMetricNames.All);
