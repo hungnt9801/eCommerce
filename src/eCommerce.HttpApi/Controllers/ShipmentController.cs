@@ -9,16 +9,16 @@ using Volo.Abp.Uow;
 namespace eCommerce.HttpApi.Controllers;
 
 /// <summary>
-/// **`SHP-001` / `W20-2f-2`** — bề mặt vận đơn <c>/api/app/shipping/**</c> (SRS §6.2, 5 route của <c>SHP-001</c>: tạo · huỷ · chi tiết · danh sách · nhật ký gọi hãng).
+/// **`SHP-001` / `W20-2f-2`** — bề mặt vận đơn <c>/api/v1/shipping/**</c> (SRS §6.2, 5 route của <c>SHP-001</c>: tạo · huỷ · chi tiết · danh sách · nhật ký gọi hãng).
 ///
 /// 🔐 Class <c>[Authorize]</c> (không policy); MỖI action <c>[Authorize(&lt;quyền của method app service cùng tên&gt;)]</c>; 0 <c>[AllowAnonymous]</c> (BR-016).
 /// 🚨 Mỗi action chỉ UỶ QUYỀN 1:1 sang <see cref="IShipmentAppService"/> — controller KHÔNG đụng repository/<c>DbContext</c>, KHÔNG tự map lỗi
 /// (Host map <c>eCommerce:Shipping:*</c> → HTTP ở khối <c>AbpExceptionHttpStatusCodeOptions</c>).
-/// 📌 Route SRS cố định <c>/api/app/shipping/...</c> (không phải <c>/api/v1</c>) ⇒ <c>ShipmentAppService</c> gắn <c>[RemoteService(IsEnabled = false)]</c> để
+/// 📌 Route cố định <c>/api/v1/shipping/...</c> (`D-525`; không dùng đường quy ước <c>/api/app</c>) ⇒ <c>ShipmentAppService</c> gắn <c>[RemoteService(IsEnabled = false)]</c> để
 /// ConventionalControllers KHÔNG sinh route thứ hai (arch §3.1). Trả <c>PagedResultDto</c> của hợp đồng (không bọc <c>ApiPage</c>).
 /// </summary>
 [ApiController]
-[Route("api/app/shipping")]
+[Route("api/v1/shipping")]
 [Authorize]
 public class ShipmentController : AbpControllerBase
 {
