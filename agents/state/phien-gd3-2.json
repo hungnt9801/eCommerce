@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-424, D-485",
   "ghiChu": "Chuỗi gd3-2 (D-424): WP-53 → WP-19 → WP-31 → WP-20 → WP-21; mỗi WP một nhánh cắt từ đỉnh tich-hop/gd3-2; dong-wp FF vào tich-hop/gd3-2; đỏ cứng + SHP-004 sang gd3-3.",
-  "capNhat": "2026-12-13T11:58:02+07:00",
+  "capNhat": "2026-12-13T13:22:09+07:00",
   "rows": [
     {
       "id": "W53-0",
@@ -591,14 +591,15 @@
       "phien": [
         "N235",
         "N236",
-        "N237"
+        "N237",
+        "N238"
       ],
       "nhanh": "feat/gd3-wp20-ghn",
       "buoc": "F3 BE",
       "evidence": null,
-      "ghiChu": "F3 BE: W20-2c + W20-2d xong va xanh (build 0 error 8 warning cu, test 3894, NC-9..NC-33 do->xanh, D-518); con W20-2e..2h (adapter GHN + options, app service + controller + ETO, uoc tinh phi + carriers/rates, worker retry + integration)",
-      "handover": "docs/nhanh/handover-n237.md",
-      "batDau": "2026-12-13T10:03:27+07:00",
+      "ghiChu": "F3 BE: W20-2e xong va xanh (build 0 error 8 warning cu, test 4119, NC-34..NC-45 do->xanh, D-519); con W20-2f (app service + controller + ETO + permission; nen cat 2 nua), 2g (uoc tinh phi + carriers/rates), 2h (worker retry + integration)",
+      "handover": "docs/nhanh/handover-n238.md",
+      "batDau": "2026-12-13T12:00:56+07:00",
       "xongLuc": null
     },
     {
