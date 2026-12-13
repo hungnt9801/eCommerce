@@ -9,14 +9,16 @@ public sealed record ShipmentWeightLine(decimal Quantity, int? UnitWeightGrams);
 public static class ShipmentWeight
 {
     /// <summary>
-    /// <c>Order.WeightGram</c> trước: <paramref name="orderWeightGrams"/> &gt; 0 ⇒ dùng NGUYÊN (vd 700 ⇒ 700). Ngược lại (<c>null</c>, 0, âm — không xác định được)
-    /// ⇒ <c>Σ UnitWeightGrams × Quantity</c> bằng <c>decimal</c>, <c>decimal.Ceiling</c> <b>MỘT lần trên tổng</b> (không từng dòng, không theo bậc hãng):
+    /// <c>Order.WeightGram</c> trước: <paramref name="orderWeightGrams"/> &gt; 0 ⇒ dùng NGUYÊN (vd 700 ⇒ 700); <b>âm</b> ⇒ NÉM <c>0110</c> (dữ liệu hỏng, không rơi xuống Σ).
+    /// <c>null</c> hoặc 0 ⇒ <c>Σ UnitWeightGrams × Quantity</c> bằng <c>decimal</c>, <c>decimal.Ceiling</c> <b>MỘT lần trên tổng</b> (không từng dòng, không theo bậc hãng):
     /// 1250,5 ⇒ 1251; 1250,000 ⇒ 1250; 3 dòng × (1 g × 0,333) ⇒ 1.
     /// </summary>
-    /// <exception cref="BusinessException"><c>0110</c> (<c>DonThieuCanNang</c>): không có dòng, dòng thiếu/âm cân, hoặc tổng ≤ 0 · <c>0112</c> (<c>CanNangVuotGioiHan</c>): tổng sau <c>Ceiling</c> &gt; <c>int.MaxValue</c> (hoặc tràn <c>decimal</c>) — không cắt/ép kiểu im lặng.</exception>
+    /// <exception cref="BusinessException"><c>0110</c> (<c>DonThieuCanNang</c>): <paramref name="orderWeightGrams"/> âm, không có dòng, dòng thiếu/âm cân, hoặc tổng ≤ 0 · <c>0112</c> (<c>CanNangVuotGioiHan</c>): tổng sau <c>Ceiling</c> &gt; <c>int.MaxValue</c> (hoặc tràn <c>decimal</c>) — không cắt/ép kiểu im lặng.</exception>
     /// <exception cref="ArgumentOutOfRangeException">Một dòng có <c>Quantity</c> ≤ 0 (lỗi lập trình/dữ liệu đơn hỏng).</exception>
     public static int Tinh(int? orderWeightGrams, IEnumerable<ShipmentWeightLine>? lines)
     {
+        if (orderWeightGrams is < 0)
+            throw new BusinessException(ShippingHubErrorCodes.DonThieuCanNang).WithData("orderWeightGrams", orderWeightGrams.Value);
         if (orderWeightGrams is > 0)
             return orderWeightGrams.Value;
 

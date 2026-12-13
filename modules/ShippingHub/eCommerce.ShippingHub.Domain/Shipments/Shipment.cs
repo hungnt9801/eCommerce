@@ -210,8 +210,17 @@ public class Shipment : Entity<Guid>, IMultiTenant
     }
 
     /// <summary>
+    /// Vị từ MỘT chỗ "huỷ được" (§3.2 #6/#8, fail-closed): <c>Draft</c>, hoặc <c>Created</c> mà hãng CHƯA có sự kiện nào
+    /// (<see cref="LastProviderEventAtUtc"/> = <c>null</c>) và KHÔNG có trạng thái chờ đối soát (<see cref="PendingConfirmStatus"/> = <c>null</c>).
+    /// Public để app service gọi TRƯỚC lời gọi hãng huỷ; <see cref="ApplyCancel"/> dùng lại đúng vị từ này.
+    /// </summary>
+    public bool CoTheHuy()
+        => Status == ShipmentStatus.Draft
+           || (Status == ShipmentStatus.Created && LastProviderEventAtUtc is null && PendingConfirmStatus is null);
+
+    /// <summary>
     /// Huỷ — <c>Draft|Created → Cancelled</c> (§3.2 #6/#8). <b>Không</b> từ <c>Submitting</c>/<c>SubmitFailed</c>/<c>Cancelled</c>/trạng thái <c>SHP-002</c> ⇒ <c>0105</c>.
-    /// Điều kiện "hãng chưa lấy hàng" = <c>Status = Created</c> (SHP-002 chuyển <c>PickedUp</c> khi hãng lấy hàng ⇒ khi đó <c>Created → Cancelled</c> không còn cạnh).
+    /// Điều kiện "hãng chưa lấy hàng" = <see cref="CoTheHuy"/> (Created + chưa có sự kiện hãng + không chờ đối soát); sai ⇒ <c>0105</c>.
     /// Lời gọi hãng huỷ (Created) nằm ở app service, NGOÀI entity; entity chỉ ghi kết quả đã được hãng xác nhận.
     /// </summary>
     /// <exception cref="BusinessException"><c>0105</c> khi <see cref="Status"/> ≠ <paramref name="expectedStatus"/> hoặc cạnh không hợp lệ.</exception>
@@ -219,6 +228,13 @@ public class Shipment : Entity<Guid>, IMultiTenant
     {
         EnsureCurrent(expectedStatus, ShipmentStatus.Cancelled);
         ShipmentStateMachine.EnsureAllowed(Status, ShipmentStatus.Cancelled);
+        if (!CoTheHuy())
+        {
+            throw new BusinessException(ShippingHubErrorCodes.InvalidStatusTransition)
+                .WithData("from", Status.ToString())
+                .WithData("to", ShipmentStatus.Cancelled.ToString())
+                .WithData("reason", "ProviderEventRecorded");
+        }
 
         Status = ShipmentStatus.Cancelled;
         StatusSource = ShipmentStatusSource.Command;
