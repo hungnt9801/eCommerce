@@ -686,15 +686,37 @@ git status --short modules src                                                  
 
 ### Negative control W20-2g
 
-> Đợt 2 (sau commit của `be`): chưa chạy ở phiên này. Bảng bên dưới để trống — `qa` điền khi chạy `tools/agents/negative-control.ps1` (tệp đích phải đã commit).
+> Đợt 2 (N241, sau commit `4bfc68ab`/`ac9e6c0b`): 11 lượt `pwsh -File tools/agents/negative-control.ps1`, mỗi lượt exit 0 (đỏ → khôi phục → xanh, 65/65). Log đỏ đã mở ra kiểm: **0 `error CS`** (đỏ do assert, không do lỗi biên dịch); `git status --short modules src shared` sạch sau mỗi lượt. Lệnh test chung: `dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHubLat2gTests"`. Log: `artifacts/negative-control/20261213-18*-do.log` / `-xanh.log`. Thư mục tệp đích: `modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/` (viết tắt `Shipments/`).
 
 | Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
 |---|---|---|---|---|---|
-|  |  |  |  |  |  |
+| 2026-12-13 | NC-62 | Shipments/ShipmentFeeEstimator.cs:194 | ước tính NÉM `BusinessException` khi hãng trả `Business` (thay vì DTO mềm, `D-527`) | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHubLat2gTests" | exit 1 (đỏ 3/65: TC70 ×2 + TC83 `kind: Business`; `error CS` = 0) -> khôi phục -> exit 0 (xanh 65) |
+| 2026-12-13 | NC-63 | Shipments/ShipmentFeeEstimator.cs:193 | cache cả kết quả LỖI (`_cache.SetAsync` trước khi trả `FailureReason`, BR-025) | (như trên) | exit 1 (đỏ 4/65: TC70 ×2 + TC82 `adapter-Configuration` ×2; `error CS` = 0) -> khôi phục -> exit 0 (xanh 65) |
+| 2026-12-13 | NC-64 | Shipments/ShipmentFeeEstimator.cs:222 | bỏ kiểm `carrier.IsEnabled` ở `LoadCarrierAsync` (ca mềm `IsEnabled=false`) | (như trên) | exit 1 (đỏ 2/65: TC82 `IsEnabled-false` đơn + giỏ; `error CS` = 0) -> khôi phục -> exit 0 (xanh 65) |
+| 2026-12-13 | NC-65 | Shipments/ShipmentFeeEstimator.cs:113 | COD null vẫn NÉM `0109` ở đường ước tính (`D-528`) | (như trên) | exit 1 (đỏ 1/65: `TC82_D528_COD_null_Uoc_tinh_di_tiep…`; `error CS` = 0) -> khôi phục -> exit 0 (xanh 65) |
+| 2026-12-13 | NC-66 | Shipments/ShipmentFeeEstimator.cs:299 | `IsInvalidAddressCode` luôn sai ⇒ bỏ phát metric `invalid_address` (`D-529`) | (như trên) | exit 1 (đỏ 8/65: TC82 đối chứng `0102`/`0107` + `TC83_InvalidAddress_*`; `error CS` = 0) -> khôi phục -> exit 0 (xanh 65) |
+| 2026-12-13 | NC-67 | Shipments/ShipmentFeeEstimator.cs:284 | đổi tên nhãn reason `not_configured` → `not-configured` (`D-529`) | (như trên) | exit 1 (đỏ 25/65: TC82 ×16, TC83/TC80 nhãn…; `error CS` = 0) -> khôi phục -> exit 0 (xanh 65) |
+| 2026-12-13 | NC-68 | Shipments/ShipmentAppService.cs:580 | bỏ `virtual` ở `UpsertCarrierAsync` (`D-530`, TC-84) | (như trên) | exit 1 (đỏ 1/65: `TC84_D530_Moi_method_cong_khai_…_la_virtual`; `error CS` = 0) -> khôi phục -> exit 0 (xanh 65) |
+| 2026-12-13 | NC-69 | Shipments/ShippingCatalogService.cs:108 | bỏ ghi audit comment (`_auditing…Comments.Add` → `_ = ghiChu`) (`D-530`) | (như trên) | exit 1 (đỏ 2/65: `TC84_D530_BR015_BR016_UpsertCarrier_doi_IsEnabled…` + `…goi_lai_cung_gia_tri_KHONG_them_comment_nao`; `error CS` = 0) -> khôi phục -> exit 0 (xanh 65) |
+| 2026-12-13 | NC-70 | Shipments/ShippingCatalogService.cs:212 | nhập bảng giá lần 2: `AlreadyImported = true` → `false` (idempotency, BR-SHP-001-010/015) | (như trên) | exit 1 (đỏ 1/65: `Import_lan_2_cung_noi_dung_tra_AlreadyImported…`; `error CS` = 0) -> khôi phục -> exit 0 (xanh 65) |
+| 2026-12-13 | NC-71 | Shipments/ShipmentFeeEstimator.cs:64 | thêm tham số `IRepository<ShpShippingRate, Guid>` vào ctor `ShipmentFeeEstimator` (ADR-04, TC-81) | (như trên) | exit 1 (đỏ 1/65: `TC81_ADR04_BR009_…_khong_co_IRepository_ShpShippingRate_nao`; `error CS` = 0) -> khôi phục -> exit 0 (xanh 65) |
+| 2026-12-13 | NC-72 | Shipments/ShipmentFeeEstimator.cs:317 | `FeeDiscrepancy` phát nhầm counter `ShippingShipmentDuplicateIgnored` (TC-80) | (như trên) | exit 1 (đỏ 3/65: `TC80_ShippingTelemetry_phat_dung_ten_va_nhan…` ×3; `error CS` = 0) -> khôi phục -> exit 0 (xanh 65) |
 
 | NC | Nhóm | Test đỏ |
 |---|---|---|
-|  |  |  |
+| NC-62 | hợp đồng mềm của ước tính (`D-527`, TC-70) | `TC70_D527_Uoc_tinh_hang_tu_choi_Business_0103_KHONG_NEM_*` · `TC83_D529_Uoc_tinh_loi_hang_phat_dung_nhan_reason_theo_FailureKind` |
+| NC-63 | cache chỉ `Success` (BR-024/025) | `TC70_D527_*` · `TC82_D528_BR025_Hang_chua_san_sang_*` |
+| NC-64 | trạng thái hãng (`D-528`) | `TC82_D528_BR025_Hang_chua_san_sang_*` (`IsEnabled-false`) |
+| NC-65 | COD null (`D-528`) | `TC82_D528_COD_null_*` |
+| NC-66 | đo đạc `invalid_address` (`D-529`) | `TC82_D528_Doi_chung_loi_du_lieu_don_dia_chi_*` · `TC83_InvalidAddress_*` |
+| NC-67 | nhãn reason (`D-529`) | `TC82_D528_BR025_*` · `TC83_D529_*` · `TC80_*` |
+| NC-68 | proxy ABP `virtual` (`D-530`) | `TC84_D530_Moi_method_cong_khai_*` |
+| NC-69 | audit (`D-530`) | `TC84_D530_BR015_BR016_*` · `TC84_D530_UpsertCarrier_*` |
+| NC-70 | idempotency nhập bảng giá | `Import_lan_2_cung_noi_dung_*` |
+| NC-71 | ranh giới ADR-04 / BR-009 | `TC81_ADR04_BR009_*` |
+| NC-72 | đo đạc `FeeDiscrepancy` (TC-80) | `TC80_ShippingTelemetry_*` |
+
+> Còn nợ: TC-80 điểm phát hành vi `FeeDiscrepancy`/`DuplicateIgnored` sau commit Pha 3 vẫn **chưa phủ** (cần Host + PostgreSQL + Redis) — NC-72 chỉ chứng minh lớp `ShippingTelemetry`.
 
 ### 3. Cổng đã chạy (N241, đợt 1)
 
