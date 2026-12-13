@@ -1784,6 +1784,7 @@
         "generic": "The shipment action could not be completed.",
         "forbidden": "You do not have permission for this action, or the server refused it.",
         "withCode": "Error code: {code}",
+        "correlation": "Lookup ID: {id}",
         "S0101": "Carrier {provider} is not configured.",
         "S0102": "The delivery address is not valid for carrier {provider}.",
         "S0103": "The carrier rejected the request: {reason}.",

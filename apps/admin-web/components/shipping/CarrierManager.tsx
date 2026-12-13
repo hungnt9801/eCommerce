@@ -20,6 +20,7 @@ import {
   type CarrierAddressModel,
   type CarrierDto,
 } from "@/lib/shipping-catalog";
+import { MaTraCuu } from "./MaTraCuu";
 import { thongDiepLoiCatalog, useNhanBang, type LoiCatalog } from "./catalogShared";
 
 /**
@@ -208,6 +209,10 @@ export function CarrierManager({ items, canManage }: { items: CarrierDto[]; canM
             <Alert tone="danger" data-testid="carrier-error">
               <div>{thongDiepLoiCatalog(ts, loi, dash)}</div>
               {loi.maLoi && <div className="tabular text-[11px]">{ts("errors.withCode", { code: loi.maLoi })}</div>}
+              <MaTraCuu
+                label={loi.correlationId ? ts("errors.correlation", { id: loi.correlationId }) : null}
+                testId="carrier-error-correlation"
+              />
             </Alert>
           )}
         </div>

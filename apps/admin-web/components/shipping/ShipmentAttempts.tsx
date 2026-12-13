@@ -5,6 +5,7 @@ import { Alert } from "@ecommerce/ui/primitives/Alert";
 import { Timeline, type TimelineItem, type TimelineLabels, type TimelineTone } from "@ecommerce/ui/patterns/Timeline";
 
 import { int } from "@/lib/format";
+import { MaTraCuu } from "./MaTraCuu";
 import type { ShipmentAttemptResult, ShipmentCreateAttemptDto } from "@/lib/shipping";
 
 /** Màu theo kết quả — `DuplicateIgnored` (3) là `info` **riêng** để không bị đọc nhầm là lỗi (SRS §10). */
@@ -91,11 +92,15 @@ export function ShipmentAttempts({ items }: { items: ShipmentCreateAttemptDto[] 
 }
 
 /** Lỗi tải riêng phần lịch sử gọi hãng — không làm sập khối vận đơn đã đọc được. */
-export function ShipmentAttemptsError({ detail }: { detail: string }) {
+export function ShipmentAttemptsError({ detail, correlationId = null }: { detail: string; correlationId?: string | null }) {
   const t = useTranslations("common.shipping");
   return (
     <Alert tone="danger" data-testid="shipment-attempts-error">
       {t("attempt.error")} {detail}
+      <MaTraCuu
+        label={correlationId ? t("errors.correlation", { id: correlationId }) : null}
+        testId="shipment-attempts-error-correlation"
+      />
     </Alert>
   );
 }

@@ -9,6 +9,7 @@ import { Dialog } from "@ecommerce/ui/primitives/Dialog";
 import { FormField } from "@ecommerce/ui/primitives/Label";
 import { Textarea } from "@ecommerce/ui/primitives/Textarea";
 
+import { MaTraCuu } from "./MaTraCuu";
 import { guiHuyVanDon, guiTaoVanDon, khoaLoiVanDon, type KetQuaVanDon } from "@/lib/shipping";
 
 type Loi = Extract<KetQuaVanDon, { kieu: "loi" }>;
@@ -56,6 +57,10 @@ function KhoiLoi({ t, loi, dash }: { t: Dich; loi: Loi; dash: string }) {
           {t("errors.withCode", { code: loi.maLoi })}
         </div>
       )}
+      <MaTraCuu
+        label={loi.correlationId ? t("errors.correlation", { id: loi.correlationId }) : null}
+        testId="shipment-error-correlation"
+      />
     </Alert>
   );
 }

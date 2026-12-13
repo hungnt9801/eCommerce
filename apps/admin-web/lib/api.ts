@@ -1,6 +1,7 @@
 import { auth } from "./auth";
 import { API_BASE_URL } from "./config";
 import { docLoiApi } from "./api-error";
+import { docCorrelationId } from "./correlation";
 
 export class ApiError extends Error {
   constructor(
@@ -11,6 +12,8 @@ export class ApiError extends Error {
      * 📌 Có mã thì UI mới hiển thị được **lý do** thay vì "403" — xem `lib/api-error.ts`.
      */
     public readonly code: string | null = null,
+    /** Mã tra cứu từ header `X-Correlation-Id` của Host (`D-531` Q28); `null` nếu không có/sai dạng. */
+    public readonly correlationId: string | null = null,
   ) {
     super(message);
   }
@@ -19,12 +22,13 @@ export class ApiError extends Error {
 /** Đọc body lỗi (JSON hoặc text) thành `ApiError` — không ném lỗi parse thêm lần nữa. */
 async function taoApiError(res: Response): Promise<ApiError> {
   const raw = await res.text();
+  const correlationId = docCorrelationId(res.headers);
 
   try {
     const failure = docLoiApi(JSON.parse(raw), res.status);
-    return new ApiError(res.status, failure.message, failure.code);
+    return new ApiError(res.status, failure.message, failure.code, correlationId);
   } catch {
-    return new ApiError(res.status, raw || `HTTP ${res.status}`);
+    return new ApiError(res.status, raw || `HTTP ${res.status}`, null, correlationId);
   }
 }
 

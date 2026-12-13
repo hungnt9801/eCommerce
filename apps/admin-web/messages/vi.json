@@ -1784,6 +1784,7 @@
         "generic": "Không thực hiện được thao tác vận đơn.",
         "forbidden": "Bạn không có quyền thực hiện thao tác này, hoặc máy chủ từ chối.",
         "withCode": "Mã lỗi: {code}",
+        "correlation": "Mã tra cứu: {id}",
         "S0101": "Hãng vận chuyển {provider} chưa được cấu hình.",
         "S0102": "Địa chỉ giao hàng không hợp lệ với hãng {provider}.",
         "S0103": "Hãng vận chuyển từ chối yêu cầu: {reason}.",

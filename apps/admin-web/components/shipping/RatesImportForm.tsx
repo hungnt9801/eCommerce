@@ -17,6 +17,7 @@ import {
   type ImportShippingRatesResultDto,
   type KetQuaDocCsv,
 } from "@/lib/shipping-catalog";
+import { MaTraCuu } from "./MaTraCuu";
 import { thongDiepLoiCatalog, type LoiCatalog } from "./catalogShared";
 
 const TOI_DA_LOI_HIEN = 10;
@@ -153,6 +154,10 @@ export function RatesImportForm({ defaultProvider }: { defaultProvider: string }
         <Alert tone="danger" data-testid="rates-import-error">
           <div>{thongDiepLoiCatalog(ts, loi, dash)}</div>
           {loi.maLoi && <div className="tabular text-[11px]">{ts("errors.withCode", { code: loi.maLoi })}</div>}
+          <MaTraCuu
+            label={loi.correlationId ? ts("errors.correlation", { id: loi.correlationId }) : null}
+            testId="rates-import-error-correlation"
+          />
         </Alert>
       )}
       {ketQua && (

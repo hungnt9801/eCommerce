@@ -8,6 +8,8 @@
  */
 import type { components } from "@ecommerce/api-client/schema";
 
+import { docCorrelationId } from "./correlation";
+
 type Schemas = components["schemas"];
 
 export type ShipmentDto = Schemas["eCommerce.ShippingHub.Shipments.ShipmentDto"];
@@ -78,7 +80,15 @@ export type DuLieuLoi = Record<string, string>;
 
 export type KetQuaVanDon =
   | { kieu: "ok"; vanDon: ShipmentDto }
-  | { kieu: "loi"; maLoi: string | null; status: number | null; thongDiep: string; duLieu: DuLieuLoi };
+  | {
+      kieu: "loi";
+      maLoi: string | null;
+      status: number | null;
+      thongDiep: string;
+      duLieu: DuLieuLoi;
+      /** Header `X-Correlation-Id` của phản hồi (qua BFF) — `D-531` Q28; `null` nếu không có. */
+      correlationId: string | null;
+    };
 
 /** `error.data` của ABP (`WithData`) → bản đồ chuỗi để nội suy `{reason}`, `{provider}`, `{n}`, `{from}`, `{to}`. */
 export function docDuLieu(body: unknown): DuLieuLoi {
@@ -113,9 +123,10 @@ async function goiGhi(url: string, body: unknown, fetchFn: typeof fetch): Promis
       status: res.status,
       thongDiep: raw?.error?.message ?? "",
       duLieu: docDuLieu(raw),
+      correlationId: docCorrelationId(res.headers),
     };
   } catch {
-    return { kieu: "loi", maLoi: null, status: null, thongDiep: "", duLieu: {} };
+    return { kieu: "loi", maLoi: null, status: null, thongDiep: "", duLieu: {}, correlationId: null };
   }
 }
 

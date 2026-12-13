@@ -8,6 +8,7 @@
 import type { components } from "@ecommerce/api-client/schema";
 
 import { docLoiApi } from "./api-error";
+import { docCorrelationId } from "./correlation";
 import { docDuLieu, type DuLieuLoi, DUONG_DAN_PROXY_VAN_DON } from "./shipping";
 
 type Schemas = components["schemas"];
@@ -34,14 +35,22 @@ export const CO_TRANG_BANG_GIA = 50;
 /** `ImportShippingRatesDto.ImportMaxRows` (server cũng chặn). */
 export const TOI_DA_DONG_NHAP = 5000;
 
-/** Khối cấu hình tra token/`ShopId` — theo quy ước SRS §8.1 (`ShippingHub:Providers:<hãng>`); DTO không trả `ConfigKey`. */
+/** Khối cấu hình tra token/`ShopId` — theo quy ước SRS §6.4 (`ShippingHub:Providers:<hãng>`); DTO không trả `ConfigKey`. */
 export function khoiCauHinhHang(providerCode: string | null | undefined): string {
   return `ShippingHub:Providers:${(providerCode ?? "").trim().toLowerCase()}`;
 }
 
 export type KetQuaCatalog<T> =
   | { kieu: "ok"; du: T }
-  | { kieu: "loi"; maLoi: string | null; status: number | null; thongDiep: string; duLieu: DuLieuLoi };
+  | {
+      kieu: "loi";
+      maLoi: string | null;
+      status: number | null;
+      thongDiep: string;
+      duLieu: DuLieuLoi;
+      /** Header `X-Correlation-Id` của phản hồi (qua BFF) — `D-531` Q28; `null` nếu không có. */
+      correlationId: string | null;
+    };
 
 async function goiCatalog<T>(method: "PUT" | "POST", url: string, body: unknown, fetchFn: typeof fetch): Promise<KetQuaCatalog<T>> {
   try {
@@ -50,9 +59,16 @@ async function goiCatalog<T>(method: "PUT" | "POST", url: string, body: unknown,
 
     const raw: unknown = await res.json().catch(() => null);
     const loi = docLoiApi(raw, res.status);
-    return { kieu: "loi", maLoi: loi.code, status: res.status, thongDiep: loi.message, duLieu: docDuLieu(raw) };
+    return {
+      kieu: "loi",
+      maLoi: loi.code,
+      status: res.status,
+      thongDiep: loi.message,
+      duLieu: docDuLieu(raw),
+      correlationId: docCorrelationId(res.headers),
+    };
   } catch {
-    return { kieu: "loi", maLoi: null, status: null, thongDiep: "", duLieu: {} };
+    return { kieu: "loi", maLoi: null, status: null, thongDiep: "", duLieu: {}, correlationId: null };
   }
 }
 

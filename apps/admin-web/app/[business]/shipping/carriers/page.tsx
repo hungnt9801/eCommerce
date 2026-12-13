@@ -10,6 +10,7 @@ import { PageHeader } from "@ecommerce/ui/patterns/PageHeader";
 import { ApiError, apiGet, getGrantedPermissions } from "@/lib/api";
 import { DUONG_DAN_API_VAN_DON } from "@/lib/shipping";
 import { QUYEN_HANG_VAN_CHUYEN, type CarrierDto } from "@/lib/shipping-catalog";
+import { MaTraCuu } from "@/components/shipping/MaTraCuu";
 import { CarrierManager } from "@/components/shipping/CarrierManager";
 
 /**
@@ -23,6 +24,7 @@ export default async function ShippingCarriersPage({ params }: { params: Promise
   const t = await getTranslations("common.shippingCatalog.carriers");
   const tPage = await getTranslations("common.pageHeader");
   const tc = await getTranslations("common");
+  const ts = await getTranslations("common.shipping");
 
   const granted = await getGrantedPermissions([QUYEN_HANG_VAN_CHUYEN.carriersView, QUYEN_HANG_VAN_CHUYEN.carriersManage]);
   const header = <PageHeader title={t("title")} labels={{ breadcrumb: tPage("breadcrumb"), back: tPage("back") }} />;
@@ -53,6 +55,10 @@ export default async function ShippingCarriersPage({ params }: { params: Promise
             title={t("loadError")}
             description={co ? e.message : t("network")}
             code={co ? (e.code ?? `HTTP ${e.status}`) : undefined}
+          />
+          <MaTraCuu
+            label={co && e.correlationId ? ts("errors.correlation", { id: e.correlationId }) : null}
+            testId="carriers-error-correlation"
           />
           <Button asChild variant="secondary">
             <Link href={`/${business}/shipping/carriers`} data-testid="carriers-retry">

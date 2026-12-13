@@ -13,6 +13,7 @@ import { ApiError, apiGet, getGrantedPermissions } from "@/lib/api";
 import { DUONG_DAN_API_VAN_DON, type ShippingPage } from "@/lib/shipping";
 import { CO_TRANG_BANG_GIA, QUYEN_HANG_VAN_CHUYEN, type ShippingRateDto } from "@/lib/shipping-catalog";
 import { AddressPager } from "@/components/address/AddressPager";
+import { MaTraCuu } from "@/components/shipping/MaTraCuu";
 import { RatesImportForm } from "@/components/shipping/RatesImportForm";
 import { RatesTable } from "@/components/shipping/RatesTable";
 
@@ -35,6 +36,7 @@ export default async function ShippingRatesPage({
   const t = await getTranslations("common.shippingCatalog.rates");
   const tPage = await getTranslations("common.pageHeader");
   const tc = await getTranslations("common");
+  const ts = await getTranslations("common.shipping");
 
   const mot = (k: string): string => (typeof sp[k] === "string" ? (sp[k] as string).trim() : "");
   const page = Math.max(1, Math.trunc(Number(mot("page"))) || 1);
@@ -77,13 +79,16 @@ export default async function ShippingRatesPage({
   if (loc.effectiveOn) query.set("EffectiveOn", loc.effectiveOn);
 
   let trang: { items: ShippingRateDto[]; total: number } | null = null;
-  let loi: { text: string; code: string | null } | null = null;
+  let loi: { text: string; code: string | null; correlationId: string | null } | null = null;
   try {
     const kq = await apiGet<ShippingPage<ShippingRateDto>>(`${DUONG_DAN_API_VAN_DON}/rates?${query.toString()}`);
     if (!Array.isArray(kq?.items)) throw new Error("shape");
     trang = { items: kq.items, total: kq.totalCount ?? kq.items.length };
   } catch (e) {
-    loi = e instanceof ApiError ? { text: e.message, code: e.code ?? `HTTP ${e.status}` } : { text: t("network"), code: null };
+    loi =
+      e instanceof ApiError
+        ? { text: e.message, code: e.code ?? `HTTP ${e.status}`, correlationId: e.correlationId }
+        : { text: t("network"), code: null, correlationId: null };
   }
 
   const filterForm = (
@@ -131,6 +136,10 @@ export default async function ShippingRatesPage({
         {loi ? (
           <div className="space-y-2" data-testid="rates-error">
             <ErrorState title={t("loadError")} description={loi.text} code={loi.code ?? undefined} />
+            <MaTraCuu
+              label={loi.correlationId ? ts("errors.correlation", { id: loi.correlationId }) : null}
+              testId="rates-error-correlation"
+            />
             <Button asChild variant="secondary">
               <Link href={`${basePath}?${new URLSearchParams(urlParams).toString()}`} data-testid="rates-retry">
                 {tc("retry")}

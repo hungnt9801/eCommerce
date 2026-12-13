@@ -22,6 +22,7 @@ import {
   type ShipmentStatus,
   type ShippingPage,
 } from "@/lib/shipping";
+import { MaTraCuu } from "./MaTraCuu";
 import { CancelShipmentButton, CreateShipmentButton } from "./ShipmentActions";
 import { ShipmentAttempts, ShipmentAttemptsError } from "./ShipmentAttempts";
 
@@ -56,11 +57,11 @@ export function ShipmentPanelSkeleton({ label }: { label: string }) {
   );
 }
 
-function moTaLoi(e: unknown, fallback: string): { text: string; code: string | null } {
+function moTaLoi(e: unknown, fallback: string): { text: string; code: string | null; correlationId: string | null } {
   if (e instanceof ApiError) {
-    return { text: e.message, code: e.code ?? `HTTP ${e.status}` };
+    return { text: e.message, code: e.code ?? `HTTP ${e.status}`, correlationId: e.correlationId };
   }
-  return { text: fallback, code: null };
+  return { text: fallback, code: null, correlationId: null };
 }
 
 /**
@@ -97,6 +98,10 @@ export async function OrderShipmentPanel({ orderId, retryHref }: { orderId: stri
     return (
       <div className="space-y-2" data-testid="shipment-error">
         <ErrorState title={t("loadError")} description={loi.text} code={loi.code ?? undefined} />
+        <MaTraCuu
+          label={loi.correlationId ? t("errors.correlation", { id: loi.correlationId }) : null}
+          testId="shipment-error-correlation"
+        />
         <Button asChild variant="secondary">
           <Link href={retryHref} data-testid="shipment-retry">
             {tc("retry")}
@@ -130,13 +135,16 @@ export async function OrderShipmentPanel({ orderId, retryHref }: { orderId: stri
   // ── Lịch sử gọi hãng (append-only) — lỗi riêng không làm sập cả khối ─────────────────────────────────
   let lanGoi: ShipmentCreateAttemptDto[] = [];
   let loiLanGoi: string | null = null;
+  let maTraCuuLanGoi: string | null = null;
   try {
     const trang = await apiGet<ShippingPage<ShipmentCreateAttemptDto>>(
       `${DUONG_DAN_API_VAN_DON}/shipments/${encodeURIComponent(hienHanh.id ?? "")}/create-attempts`,
     );
     lanGoi = trang.items ?? [];
   } catch (e) {
-    loiLanGoi = moTaLoi(e, t("network")).code ?? t("network");
+    const m = moTaLoi(e, t("network"));
+    loiLanGoi = m.code ?? t("network");
+    maTraCuuLanGoi = m.correlationId;
   }
 
   const chenh = chenhLechPhi(hienHanh.shippingFee, hienHanh.estimatedShippingFee);
@@ -220,7 +228,7 @@ export async function OrderShipmentPanel({ orderId, retryHref }: { orderId: stri
 
       <Card>
         {loiLanGoi !== null ? (
-          <ShipmentAttemptsError detail={loiLanGoi} />
+          <ShipmentAttemptsError detail={loiLanGoi} correlationId={maTraCuuLanGoi} />
         ) : (
           <ShipmentAttempts items={lanGoi} />
         )}
