@@ -241,7 +241,15 @@ public class PostgreSqlSchemaTests
         //    → **127** (12/12/2026, `W31-4` vòng sửa REV, `D-503` Q2, migration `Added_LoyAdjustmentRequests_Ticket_Unique` — **+1** unique `NULLS NOT DISTINCT`
         //      `UX_LoyAdjustmentRequests_TenantId_CustomerId_TicketId` (chống trùng ticket điều chỉnh KHÔNG HẠN thời gian; chỉ `TenantId` có thể NULL ⇒ mất NND thì
         //      host điều chỉnh điểm hai lần cho một phiếu IM LẶNG).
-        Assert.Equal(127L, await DemAsync(
+        //    → **135** (13/12/2026, `W20-2c` / `SHP-001`, migration `Added_ShippingHub_CarriersAndShipments` — **+8** unique `NULLS NOT DISTINCT`
+        //      của 5 bảng `Shp*` (EF sinh được NND bằng annotation `Npgsql:NullsDistinct = false`, kể cả bản partial): `ShpShipments` ×3
+        //      (`UX_ShpShipments_TenantId_ProviderCode_ClientOrderCode` — *một mã tham chiếu gửi hãng ⇒ một vận đơn*; `..._OrderId_Generation`;
+        //      `..._ProviderCode_ProviderTrackingCode` partial `WHERE ProviderTrackingCode IS NOT NULL`), `ShpShipmentCreateAttempts` ×2
+        //      (`..._ShipmentId_AttemptNo`; `..._ShipmentId_Result_Created` partial `WHERE Result = 0` — *chỉ MỘT lần `Created` cho mỗi vận đơn*),
+        //      `ShpShippingRates` (khung giá; `ToProvinceCode` NULL = mọi tỉnh), `ShpCarriers`, `ShpShippingServices`.
+        //      Mất NND thì `TenantId = NULL` (host/1 tenant) ⇒ hai vận đơn cho một đơn / một mã hãng IM LẶNG ⇒ giao hai lần.
+        //      Danh sách đích danh 8 + 6 + 3: `PostgreSqlShippingHubSchemaTests` (+ `ShippingHubIndexMetadataTests` ở project unit).
+        Assert.Equal(135L, await DemAsync(
             "select count(*) from pg_indexes where schemaname = 'public' and indexdef like '%NULLS NOT DISTINCT%'"));
 
         // Kiểm tra ĐÍCH DANH để thông báo lỗi có ý nghĩa (tên index dài có thể bị PostgreSQL cắt ⇒ so theo tiền tố).
@@ -492,6 +500,16 @@ public class PostgreSqlSchemaTests
             "UX_AddrUnitMappings_Tenant_Import_FromTo",
             "UX_AddrUnitMappings_Tenant_FromTo_Active",
             "UX_AddrNormInputTexts_Tenant_Ledger",
+            // 🆕 `W20-2c` (`SHP-001`, M8) — **8 unique NND** của `Shp*`. Danh sách đích danh (tổng không đổi nếu một index mất NND
+            // trong khi index khác được thêm) — kiểm sâu hơn (partial predicate, 6 index thường, 3 index FK) ở `PostgreSqlShippingHubSchemaTests`.
+            "UX_ShpShipments_TenantId_ProviderCode_ClientOrderCode",
+            "UX_ShpShipments_TenantId_OrderId_Generation",
+            "UX_ShpShipments_TenantId_ProviderCode_ProviderTrackingCode",
+            "UX_ShpShipmentCreateAttempts_TenantId_ShipmentId_AttemptNo",
+            "UX_ShpShipmentCreateAttempts_TenantId_ShipmentId_Result_Created",
+            "UX_ShpShippingRates_Tenant_Service_From_To_Weight_Effective",
+            "UX_ShpCarriers_TenantId_ProviderCode",
+            "UX_ShpShippingServices_Tenant_Carrier_ProviderSvc_Effective",
         ];
 
         foreach (var ten in phaiCo)

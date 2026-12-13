@@ -151,3 +151,103 @@ dotnet test test/eCommerce.Tests --no-build                                     
 
 - Integration PostgreSQL của TC-30 (cách ly tenant + xoá mềm bằng bộ lọc ABP/EF thật) — lát Integration sau (cần Docker).
 - Ca `Delivery != null` chỉ có khi `SAL-002` thêm snapshot giao vào `Order` (hôm nay `Delivery = null` LUÔN; NC-4 khoá điều đó) — đổi hợp đồng ⇒ sửa test `TC30_BR06` cùng PR.
+
+---
+
+## Lát `W20-2c` — khung 5 project + EF + migration + seed `ghn` — phiên `N237`
+
+- Code được test (BE đã commit `4c41b813` · `77b00af8` · `e747616f`, QA **không sửa**): `modules/ShippingHub/**` (5 project) · `src/eCommerce.EntityFrameworkCore/eCommerceDbContext.cs` (5 `DbSet`) · migration `20261213021124_Added_ShippingHub_CarriersAndShipments` · `src/eCommerce.DbMigrator/ShippingCarrierDataSeedContributor.cs`.
+- Hợp đồng test: `SHP-001-arch` §2 (**B1–B4, B7**) · §4 (M8: **8 unique NND + 6 index thường + 3 index FK**, enum số đích danh, CHECK `PhiKhiCoTrangThaiHang` G3 / `Created_TrackingCode` G6, `StatusSource int NOT NULL` G2) · §4.1 đường lùi (1) · `D-514`/`D-515`/`D-516`/`D-517` · SRS `BR-SHP-001-015` (token KHÔNG lưu DB), `BR-SHP-001-011` (hãng là dữ liệu).
+- 📌 Mã trong tên test: `B1`–`B7` = luật ranh giới của arch §2; `M8` = bất biến index §4; `G2`/`G3`/`G6` = cổng `D-516`/`D-517`; `D17`/`D516` = enum lưu DB. Các lát sau (`W20-2d…2h`) thêm mục riêng cho `BR-SHP-001-nnn` nghiệp vụ — mục này **không** ép phủ toàn bộ BR của SHP-001.
+- Tệp test mới/sửa (đều trong `test/**`):
+  - `test/eCommerce.Tests/ShippingHub/ShippingHubModelTests.cs` (**43** ca — mô hình EF, không DB) · `ShippingHubEnumTests.cs` (**7**) · `ShippingHubModuleKienTrucTests.cs` (**18**) · `test/eCommerce.Tests/EfCoreRegistration/DbSetRegistrationTests.cs` (**+6**: B4).
+  - `test/eCommerce.IntegrationTests/PostgreSqlShippingHubSchemaTests.cs` (**51**, PostgreSQL 17 thật qua `PostgreSqlSchemaFixture`) · `PostgreSqlShippingHubSeedTests.cs` (**3**, `eCommerce.DbMigrator` THẬT qua `Wp53MoiTruongFixture`) · `PostgreSqlSchemaTests.cs` (**127 → 135**, +8 tên vào danh sách `phaiCo`).
+  - `test/eCommerce.IntegrationTests/Assets/schema.sql` **sinh lại** từ migration (`dotnet ef migrations script`; chỉ **+155 dòng**, 0 dòng bị xoá; giữ LF + BOM như tệp cũ).
+  - `test/eCommerce.Tests/eCommerce.Tests.csproj`: +2 `ProjectReference` (`ShippingHub.Application`, `ShippingHub.Application.Contracts`) — cần để đọc IL của 5 assembly.
+  - `test/eCommerce.Tests/Data/RangBuocChuaAnhXa.txt`: +19 dòng có lý do (11 CHECK + 8 unique `Shp*` mới trong `schema.sql`) — xem mục 4 (nợ ánh xạ mã lỗi).
+
+### 1. Phủ yêu cầu của lát
+
+| Mã | Yêu cầu | Test (tên) | Tầng | Trạng thái |
+|---|---|---|---|---|
+| **B4** | đủ 5 `DbSet` (thiếu ⇒ ABP không đăng ký `IRepository` ⇒ DI nổ) + map đúng bảng `Shp*`, model ShippingHub đúng 5 entity | `DbSetRegistrationTests.B4_SHP001_moi_entity_ShippingHub_phai_co_DbSet_va_map_vao_dung_bang_Shp` (Theory ×5) · `B4_SHP001_DbSet_ShippingHub_dung_5_cai_va_model_ShippingHub_dung_5_entity_khong_hon_khong_kem` | Unit (model EF) | ✅ |
+| **M8** (8+6+3) | đúng 17 index, tên đích danh gõ lại bằng chuỗi (không lấy từ Consts), ≤ 63 ký tự, không trùng; `ShippingHubConsts.IndexNames` khớp từng tên; cột + thứ tự cột từng index; partial `WHERE` ×3; hai index `LastReconciled` cùng tập cột còn CẢ HAI (bài học N236) | `ShippingHubModelTests.M8_mo_hinh_co_dung_17_index_…` · `M8_moi_ten_index_va_CHECK_khong_vuot_63_…` · `M8_index_dich_danh_co_dung_cot_theo_thu_tu` (Theory ×18) · `M8_index_partial_co_dung_bo_loc` (×3) · `M8_cac_index_con_lai_khong_co_bo_loc_…` · `M8_ShippingHubConsts_IndexNames_khop_dung_8_6_3_…` | Unit (model EF + script EF) | ✅ |
+| **M8** NND | 8 unique mang `Npgsql:NullsDistinct = false` (mô hình **thiết kế** — mô hình runtime cắt annotation); script EF sinh `NULLS NOT DISTINCT` cho đúng 8, 0 cho 9 index còn lại | `M8_moi_unique_co_annotation_NullsDistinct_false_…` · `M8_script_EF_chi_ra_NULLS_NOT_DISTINCT_cho_dung_8_unique` | Unit | ✅ |
+| **M8** (PG thật) | `indnullsnotdistinct = true` ×8; `pg_get_expr(indpred)` ×3; đúng 17 index trong DB; migration THẬT (DbMigrator) cho cùng 17 tên ⇒ `schema.sql` không trôi khỏi migration; tổng NND `127 → 135` | `PostgreSqlShippingHubSchemaTests.TC_M8_*` (Theory ×8 + ×3 + 3 Fact) · `PostgreSqlShippingHubSeedTests.TC_M8_that_migration_DbMigrator_tao_5_bang_va_dung_17_index_dich_danh` · `PostgreSqlSchemaTests` (135 + 8 tên đích danh) | Integration | ✅ |
+| **G2** | `StatusSource` `int NOT NULL`, kiểu enum, **không** DEFAULT (model + script `"StatusSource" integer NOT NULL,`); `information_schema` `integer`/`NO`/không default; chèn NULL ⇒ `23502` | `ShippingHubModelTests.G2_StatusSource_la_int_NOT_NULL_khong_default_va_Status_cung_NOT_NULL` · `PostgreSqlShippingHubSchemaTests.G2_StatusSource_la_integer_NOT_NULL_khong_default` · `G2_Chen_StatusSource_NULL_bi_chan_23502` | Unit + Integration | ✅ |
+| **G3** | `ShippingFee`/`ShippingFeeCurrency` nullable, `CodAmount` NOT NULL; `CK_ShpShipments_PhiKhiCoTrangThaiHang` đúng biểu thức; PG: trạng thái 0–8 thiếu phí/tiền tệ ⇒ `23514`, 9/10/11/12 được miễn, đủ phí+mã ⇒ qua | `G3_ShippingFee_va_Currency_nullable_…` · `G3_G6_CHECK_dich_danh_ton_tai_voi_dung_bieu_thuc` (Theory ×11) · `PostgreSqlShippingHubSchemaTests.G3_CK_PhiKhiCoTrangThaiHang_*` (×3 nhóm, 8 ca) | Unit + Integration | ✅ |
+| **G6** | `CK_ShpShipmentCreateAttempts_Created_TrackingCode`: attempt `Created` thiếu mã ⇒ `23514`; attempt khác NULL hoặc có mã đều qua | `PostgreSqlShippingHubSchemaTests.G6_CK_Attempt_Created_thieu_ma_hang_23514_…` · `G3_G6_CHECK_dich_danh_ton_tai` (Theory ×11, tồn tại trong `pg_constraint`) | Integration | ✅ |
+| **BR-004** (`shp-002`) | `Delivered`/`Returned` chỉ khi `ConfirmedAtUtc` + `StatusSource = 1`; `Command (4)` ⇒ `23514` | `BR004_CK_chan_Delivered_Returned_khong_phai_nguon_Reconciliation_23514` (×4) · `BR004_CK_Delivered_thieu_ConfirmedAtUtc_…` | Integration | ✅ |
+| **M8/B1** NND thật | `TenantId = NULL` vẫn chặn trùng `23505` (carrier, ClientOrderCode, OrderId+Generation, AttemptNo, một `Created`/vận đơn, service, rate với `ToProvinceCode NULL`); partial tracking: nhiều NULL hợp lệ, cùng mã ⇒ `23505` | `UX_ShpCarriers_chan_trung_…` · `UX_ShpShipments_ClientOrderCode_va_OrderId_Generation_…` · `UX_ShpShipments_TrackingCode_partial__…` · `UX_ShpShipmentCreateAttempts_AttemptNo_va_chi_mot_Created_…` · `UX_ShpShippingServices_va_Rates_…` | Integration | ✅ |
+| **B1** | FK chỉ trong module: đúng 3 FK, `Restrict`, 0 FK sang/từ ngoài module; `OrderId` là `Guid` thô, 0 navigation ngoài module; DB: xoá cha còn con ⇒ `23503`, 3 FK trỏ bảng `Shp*` | `ShippingHubModelTests.B1_FK_dung_3_cai_…` · `B1_OrderId_la_Guid_tho_…` · `PostgreSqlShippingHubSchemaTests.B1_*` (×2) | Unit + Integration | ✅ |
+| **B2** | kiểu dùng: đọc bảng `TypeRef` của IL 5 assembly ⇒ chỉ kiểu `eCommerce.ShippingHub.*`/`Kernel`/ngoại lệ đích danh (Messaging.Idempotency, 4 kiểu Sales, Address cửa mã + `IAddressDirectory`, `Domain.Shared`); 0 kiểu `Sales.Domain/Application`, `Address.Domain/Application`, `Catalog.*`, host; `.csproj` không `ProjectReference` module cấm; `Messaging` chỉ ở `.Application.csproj`; quét `using` (0 `eCommerce.Orders`, `Messaging.EventCoverage`, `MessagingErrorCodes`); chống rỗng (`Test_nay_thuc_su_doc_duoc_IL`) | `ShippingHubModuleKienTrucTests.B2_*` (6 ca) · `Test_nay_thuc_su_doc_duoc_IL…` · `D515_*` (6 ca: 5 project + slnx + không hơn không kém) | Unit (IL + csproj) | ✅ |
+| **B3** | `Application.Contracts` 0 tham chiếu `ShippingHub.Domain` (csproj + assembly); `Domain.Shared` 0 `ProjectReference` + 0 assembly `eCommerce.*`; `modules/**` ngoài ShippingHub chỉ tham chiếu `.Application.Contracts` (0 hôm nay) | `B3_Application_Contracts_KHONG_tham_chieu_ShippingHub_Domain_…` · `B3_Domain_Shared_co_0_ProjectReference_…` · `B3_modules_ngoai_ShippingHub_chi_duoc_tham_chieu_…` | Unit | ✅ |
+| **B7** | 0 `IgnoreQueryFilters` trong `modules/ShippingHub` (bỏ dòng chú thích); ca chống quét rỗng; 5 entity `IMultiTenant` + `TenantId Guid?` | `B7_modules_ShippingHub_co_0_IgnoreQueryFilters_trong_ma` · `B7_phep_quet_doc_duoc_du_tep_ShippingHub` · `ShippingHubModelTests.B7_ca_5_entity_la_IMultiTenant_…` | Unit | ✅ |
+| **D-17** enum | số đích danh toàn bộ: `ShipmentStatus` (13), `ShipmentStatusSource` (`Command = 4`), `ShipmentAttemptResult`, `CarrierAddressModel`, `ShippingRateSource`, `CarrierFailureKind`; kiểu nền `int`; số trong CHECK khớp số enum | `ShippingHubEnumTests.*` (7 ca) | Unit (reflection) | ✅ |
+| **E1** / §4.1 (1) | seed `ghn`: đúng 1 dòng, `IsEnabled = false`, host `TenantId = NULL`, `TwoLevel (0)`, `ConfigKey = "ghn"`, chạy lại 1 dòng + cùng `xmin` | `PostgreSqlShippingHubSeedTests.TC_Seed_that_DbMigrator_seed_dung_1_hang_ghn_TAT_SAN_…` | Integration (DbMigrator thật) | ✅ |
+| **BR-015** | bảng hãng không có cột token/secret/password — chỉ `ConfigKey` (đúng 7 cột) | `PostgreSqlShippingHubSeedTests.Seed_ghn_khong_co_token_hay_khoa_cau_hinh_trong_DB__BR015` | Integration | ✅ |
+
+- Tổng nhóm yêu cầu của lát: **16** · đã phủ: **16** · chưa phủ: **0**.
+- Chưa phủ **có chủ đích** (ngoài lát — thuộc `W20-2d…2h`): máy trạng thái `Shipment` NÉM `0105`, hàm thuần `TaoClientOrderCode`/`ShipmentFailureMapper`, adapter GHN, app service/controller/permission (K-06 "sai quyền", "endpoint 200/401/403" **N/A** — 0 app service, 0 endpoint ở lát này), ETO, worker. `EnableLiveCalls = false` (§4.1 (1)) là cờ của `ShippingHubOptions` (`W20-2e`) — **chưa tồn tại** (`grep ShippingHub src/**/appsettings*.json` = 0) ⇒ chưa kiểm được; kiểm phần tương đương hôm nay: `IsEnabled = false` ở seed. UI/E2E/OpenAPI drift **N/A** (không FE, không DTO `/api/v1`).
+
+### 2. Số ca theo tầng (K-06)
+
+| Tầng | Trước | Sau | Ghi chú |
+|---|---|---|---|
+| Toàn bộ `test/eCommerce.Tests` | **3626** | **3700** | **+74**, 0 fail (`dotnet test test/eCommerce.Tests` ⇒ `Passed: 3700, Failed: 0, Skipped: 0`); 0 `warning CS`/`xUnit` mới |
+| ↳ `ShippingHubModelTests` / `EnumTests` / `ModuleKienTrucTests` / `DbSetRegistrationTests` (mới) | 0 | **43 / 7 / 18 / +6** | = 74 |
+| Integration — phần ShippingHub | 0 | **54** (`PostgreSqlShippingHubSchemaTests` 51 + `PostgreSqlShippingHubSeedTests` 3) | `dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~PostgreSqlShippingHub` ⇒ `Passed: 54, Failed: 0` (1 m 43 s, Docker thật) |
+| Integration — `PostgreSqlSchemaTests` + ShippingHub | — | **103** | `--filter "FullyQualifiedName~PostgreSqlShippingHubSchemaTests\|FullyQualifiedName~PostgreSqlSchemaTests"` ⇒ `Passed: 103, Failed: 0` (gồm ca đếm NND **135**) |
+| Domain invariant / App service | — | — | không thêm luật miền/app service ở lát này (entity chỉ dữ liệu + bất biến khởi tạo; máy trạng thái ở `W20-2d`) |
+
+### Negative control W20-2c
+
+> Nguồn đã commit (`e747616f`) ⇒ script chạy được. Mỗi đột biến: **đỏ vì assert** (đã mở log `artifacts/negative-control/*-do.log`: `error CS` = 0, chỉ các ca `Failed …` nêu ở bảng dưới), khôi phục **xanh**; `git status --short modules src` sau mỗi lượt: sạch.
+> 📌 Chạy **không** truyền `-Testplan` (script chèn dòng vào bảng của mục `W20-2a` — heading "Negative control" đầu tiên trong tệp); các dòng dưới là output nguyên văn của script, dán tay vào mục này.
+
+| Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
+|---|---|---|---|---|---|
+| 2026-12-13 | NC-9 | modules/ShippingHub/eCommerce.ShippingHub.Domain.Shared/ShippingHubConsts.cs:67 | IxShipmentOrder = "IX_ShpShipments_TenantId_OrderId"; -> IxShipmentOrder = "IX_ShpShipments_TenantId_OrderIdX"; | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~ShippingHubModelTests | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-10 | modules/ShippingHub/eCommerce.ShippingHub.EntityFrameworkCore/ShippingHubDbContextModelCreatingExtensions.cs:30 | NullsDistinctAnnotation = "Npgsql:NullsDistinct"; -> NullsDistinctAnnotation = "Npgsql:NullsDistinctX"; | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~ShippingHubModelTests | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-11 | src/eCommerce.EntityFrameworkCore/eCommerceDbContext.cs:96 | public DbSet<…ShipmentCreateAttempt> ShpShipmentCreateAttempts -> internal DbSet<…ShipmentCreateAttempt> ShpShipmentCreateAttempts | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~DbSetRegistrationTests | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-12 | modules/ShippingHub/eCommerce.ShippingHub.Application.Contracts/eCommerce.ShippingHub.Application.Contracts.csproj:11 | ProjectReference …Domain.Shared.csproj -> ProjectReference …ShippingHub.Domain.csproj | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~ShippingHubModuleKienTrucTests | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-13 | modules/ShippingHub/eCommerce.ShippingHub.EntityFrameworkCore/ShippingHubDbContextModelCreatingExtensions.cs:120 | b.Property(x => x.StatusSource).IsRequired(); -> b.Property(x => x.StatusSource).IsRequired().HasDefaultValue(ShipmentStatusSource.Command); | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~ShippingHubModelTests | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-14 | modules/ShippingHub/eCommerce.ShippingHub.EntityFrameworkCore/ShippingHubDbContextModelCreatingExtensions.cs:200 | IN (9, 10, 11, 12) -> IN (9, 10, 11) | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~ShippingHubModelTests | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-15 | modules/ShippingHub/eCommerce.ShippingHub.Domain.Shared/Shipments/ShipmentEnums.cs:39 | Command = 4, -> Command = 5, | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~ShippingHubEnumTests | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-16 | modules/ShippingHub/eCommerce.ShippingHub.EntityFrameworkCore/ShippingHubDbContextModelCreatingExtensions.cs:225 | .OnDelete(DeleteBehavior.Restrict) -> .OnDelete(DeleteBehavior.Cascade) (FK attempt→shipment) | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~ShippingHubModelTests | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-18 | src/eCommerce.DbMigrator/ShippingCarrierDataSeedContributor.cs:54 | isEnabled: false), -> isEnabled: true), | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~PostgreSqlShippingHubSeedTests | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-17 | modules/ShippingHub/eCommerce.ShippingHub.Domain/ShippingHubGuard.cs:9 | internal static class ShippingHubGuard -> internal static class ShippingHubGuard /* q.IgnoreQueryFilters() */ | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~ShippingHubModuleKienTrucTests | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+
+Test **đỏ** (đọc từ log đỏ, đều là assert):
+
+| # | Nhóm | Test đỏ |
+|---|---|---|
+| NC-9 | tên index (M8) | `M8_index_dich_danh_co_dung_cot_theo_thu_tu(IX_ShpShipments_TenantId_OrderId)` · `M8_ShippingHubConsts_IndexNames_khop_dung_8_6_3_ten_dich_danh` · `M8_mo_hinh_co_dung_17_index_8_unique_6_thuong_3_FK_ten_dich_danh` |
+| NC-10 | NND (M8) — gỡ cả 8 | `M8_moi_unique_co_annotation_NullsDistinct_false_va_index_thuong_khong_co` · `M8_script_EF_chi_ra_NULLS_NOT_DISTINCT_cho_dung_8_unique` |
+| NC-11 | DbSet (B4) | `B4_SHP001_moi_entity_…(ShipmentCreateAttempt)` · `B4_SHP001_DbSet_ShippingHub_dung_5_cai_…` · `MOI_entity_eCommerce_trong_model_phai_co_DbSet` (ca cũ cũng bắt) |
+| NC-12 | B3 | `B3_Application_Contracts_KHONG_tham_chieu_ShippingHub_Domain_ca_csproj_lan_assembly` |
+| NC-13 | StatusSource (G2) — thêm DEFAULT im lặng | `G2_StatusSource_la_int_NOT_NULL_khong_default_va_Status_cung_NOT_NULL` |
+| NC-14 | CHECK (G3) | `G3_G6_CHECK_dich_danh_ton_tai_voi_dung_bieu_thuc(CK_ShpShipments_PhiKhiCoTrangThaiHang)` |
+| NC-15 | enum số đích danh | `D516_ShipmentStatusSource_dung_5_gia_tri_Command_la_4_Reconciliation_la_1` |
+| NC-16 | B1 (FK Restrict) | `B1_FK_dung_3_cai_deu_trong_module_ShippingHub_Restrict_…` |
+| NC-18 | seed fail-closed (E1) — Integration, DbMigrator thật | `TC_Seed_that_DbMigrator_seed_dung_1_hang_ghn_TAT_SAN_host_TwoLevel_ConfigKey_ghn__chay_lai_van_1_khong_UPDATE` (`Assert.False(IsEnabled)`) |
+| NC-17 | B7 | `B7_modules_ShippingHub_co_0_IgnoreQueryFilters_trong_ma` (đột biến **văn bản**: B7 vốn là quét văn bản) |
+
+> 🧬 **B2 mức IL (`B2_5_assembly_…`) chưa có đột biến đỏ qua script:** hôm nay không assembly ShippingHub nào *có thể* dùng kiểu module cấm (không có `ProjectReference` tới chúng) — đột biến cần sửa đồng thời `.csproj` + `.cs` (script chỉ nhận một tệp). Phần `.csproj` của B2 (`B2_csproj_ShippingHub_KHONG_co_ProjectReference_toi_module_cam`) cùng khuôn với NC-12. Chống rỗng: `Test_nay_thuc_su_doc_duoc_IL…` khẳng định đọc được TypeRef (EFCore thấy `eCommerce.ShippingHub.Domain`). Việc còn lại: NC hai tệp ở `W20-2e` khi `.Application` có `ProjectReference` Sales/Address/Messaging thật.
+> 🧬 Phần PostgreSQL: seed có NC-18 (Integration). Các ca CHECK/NND trên PostgreSQL thật (`PostgreSqlShippingHubSchemaTests`) dùng `schema.sql` (tài sản test, không phải mã sản phẩm) nên chưa có NC bằng script — tương đương ở tầng model: NC-10/NC-13/NC-14; xem mục 4.
+
+### 3. Cổng đã chạy (N237)
+
+```powershell
+dotnet test test/eCommerce.Tests                                                        # exit 0 · 3700 ca · 0 fail (baseline 3626, +74)
+dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~PostgreSqlShippingHub   # exit 0 · 54 ca · 0 fail
+dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~PostgreSqlShippingHubSchemaTests|FullyQualifiedName~PostgreSqlSchemaTests"   # exit 0 · 103 ca
+dotnet ef migrations script --project src/eCommerce.EntityFrameworkCore --startup-project src/eCommerce.DbMigrator   # sinh lại schema.sql (+155 dòng, 0 xoá)
+```
+
+### 4. Chưa phủ / nợ của lát
+
+- **Nợ ánh xạ mã lỗi DB (`RangBuocDbChuaAnhXaTests`)**: 19 ràng buộc `Shp*` mới (11 CHECK + 8 unique) đã vào `RangBuocChuaAnhXa.txt` với lý do "chưa có app service ghi — `W20-2f` quyết định ánh xạ theo tên". `W20-2f` PHẢI duyệt lại từng dòng: `UX_ShpShipments_…_ClientOrderCode` / `…_OrderId_Generation` (đua tạo vận đơn, `23505` ⇒ đọc lại — arch §5.1 bước 1) cần ánh xạ hoặc bắt theo tên.
+- NC bằng script cho CHECK/NND thật trên PostgreSQL (`PostgreSqlShippingHubSchemaTests`): **chưa chạy** (đột biến phải ở migration đã commit + DB áp migration; test này đọc `schema.sql`). Bằng chứng gián tiếp: `TC_M8_that_migration_DbMigrator…` chạy migration THẬT và so 17 tên với cùng danh sách.
+- Quên sinh lại `schema.sql`: kiểm chứng thủ công **không** làm lượt này (đếm NND `127` trong `schema.sql` cũ sẽ làm `PostgreSqlSchemaTests` đỏ `127 ≠ 135`) — ORCH có thể tái hiện bằng `git stash` riêng tệp.
+- `EnableLiveCalls = false` — chờ `ShippingHubOptions` (`W20-2e`).

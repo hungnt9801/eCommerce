@@ -5135,3 +5135,158 @@ VALUES ('20261212163116_Added_LoyAdjustmentRequests_Ticket_Unique', '10.0.11');
 
 COMMIT;
 
+START TRANSACTION;
+CREATE TABLE "ShpCarriers" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "ProviderCode" character varying(32) NOT NULL,
+    "DisplayName" character varying(256) NOT NULL,
+    "IsEnabled" boolean NOT NULL,
+    "AddressModel" integer NOT NULL,
+    "ConfigKey" character varying(64) NOT NULL,
+    CONSTRAINT "PK_ShpCarriers" PRIMARY KEY ("Id")
+);
+
+CREATE TABLE "ShpShipments" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "OrderId" uuid NOT NULL,
+    "OrderNumber" character varying(64),
+    "Generation" integer NOT NULL,
+    "ChannelCode" character varying(32),
+    "ProviderCode" character varying(32) NOT NULL,
+    "ClientOrderCode" character varying(64) NOT NULL,
+    "ProviderTrackingCode" character varying(64),
+    "Status" integer NOT NULL,
+    "StatusSource" integer NOT NULL,
+    "ConfirmedAtUtc" timestamp with time zone,
+    "PendingConfirmStatus" integer,
+    "ProviderStatusCode" character varying(64),
+    "LastProviderEventAtUtc" timestamp with time zone,
+    "SlaDueAtUtc" timestamp with time zone,
+    "ReconcileAttemptCount" integer NOT NULL,
+    "LastReconciledAtUtc" timestamp with time zone,
+    "CodAmount" numeric(18,4) NOT NULL,
+    "CodCurrency" character(3) NOT NULL,
+    "ShippingFee" numeric(18,4),
+    "ShippingFeeCurrency" character(3),
+    "EstimatedShippingFee" numeric(18,4),
+    "SubmitAttemptCount" integer NOT NULL,
+    "TotalWeightGrams" integer,
+    "RecipientName" character varying(256),
+    "RecipientPhone" character varying(32),
+    "DeliverySchemaVersion" integer,
+    "DeliveryTinhCode" character varying(32),
+    "DeliveryHuyenCode" character varying(32),
+    "DeliveryXaCode" character varying(32),
+    "DeliveryTenTinh" character varying(256),
+    "DeliveryTenHuyen" character varying(256),
+    "DeliveryTenXa" character varying(256),
+    "DeliverySoNhaDuong" character varying(512),
+    "DeliveryDiaChiDayDu" character varying(1024),
+    "FailureCode" character varying(64),
+    "FailureReason" character varying(2048),
+    "CreatedAtUtc" timestamp with time zone NOT NULL,
+    CONSTRAINT "PK_ShpShipments" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_ShpShipments_BR004" CHECK (("Status" NOT IN (7, 8)) OR ("ConfirmedAtUtc" IS NOT NULL AND "StatusSource" = 1)),
+    CONSTRAINT "CK_ShpShipments_ClientOrderCode" CHECK ("ClientOrderCode" <> ''),
+    CONSTRAINT "CK_ShpShipments_CodCurrency" CHECK ("CodCurrency" ~ '^[A-Z]{3}$'),
+    CONSTRAINT "CK_ShpShipments_Created_TrackingCode" CHECK ("Status" <> 0 OR "ProviderTrackingCode" IS NOT NULL),
+    CONSTRAINT "CK_ShpShipments_Generation" CHECK ("Generation" >= 1),
+    CONSTRAINT "CK_ShpShipments_PhiKhiCoTrangThaiHang" CHECK ("Status" IN (9, 10, 11, 12) OR ("ShippingFee" IS NOT NULL AND "ShippingFeeCurrency" IS NOT NULL)),
+    CONSTRAINT "CK_ShpShipments_ShippingFeeCurrency" CHECK ("ShippingFeeCurrency" ~ '^[A-Z]{3}$'),
+    CONSTRAINT "CK_ShpShipments_TienKhongAm" CHECK ("CodAmount" >= 0 AND "ShippingFee" >= 0 AND "EstimatedShippingFee" >= 0)
+);
+
+CREATE TABLE "ShpShippingServices" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "CarrierId" uuid NOT NULL,
+    "ProviderServiceId" character varying(64) NOT NULL,
+    "Name" character varying(256) NOT NULL,
+    "IsEnabled" boolean NOT NULL,
+    "EffectiveFrom" date NOT NULL,
+    "EffectiveTo" date,
+    CONSTRAINT "PK_ShpShippingServices" PRIMARY KEY ("Id"),
+    CONSTRAINT "FK_ShpShippingServices_ShpCarriers_CarrierId" FOREIGN KEY ("CarrierId") REFERENCES "ShpCarriers" ("Id") ON DELETE RESTRICT
+);
+
+CREATE TABLE "ShpShipmentCreateAttempts" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "ShipmentId" uuid NOT NULL,
+    "AttemptNo" integer NOT NULL,
+    "ClientOrderCode" character varying(64) NOT NULL,
+    "Result" integer NOT NULL,
+    "ProviderTrackingCode" character varying(64),
+    "FailureCode" character varying(64),
+    "FailureMessage" character varying(2000),
+    "RequestPayloadHash" character(64) NOT NULL,
+    "DurationMs" integer NOT NULL,
+    "CorrelationId" character varying(64),
+    "OccurredAtUtc" timestamp with time zone NOT NULL,
+    CONSTRAINT "PK_ShpShipmentCreateAttempts" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_ShpShipmentCreateAttempts_AttemptNo" CHECK (("Result" = 4 AND "AttemptNo" = 0) OR ("Result" <> 4 AND "AttemptNo" >= 1)),
+    CONSTRAINT "CK_ShpShipmentCreateAttempts_Created_TrackingCode" CHECK ("Result" <> 0 OR "ProviderTrackingCode" IS NOT NULL),
+    CONSTRAINT "CK_ShpShipmentCreateAttempts_PayloadHash" CHECK ("RequestPayloadHash" ~ '^[0-9a-f]{64}$'),
+    CONSTRAINT "FK_ShpShipmentCreateAttempts_ShpShipments_ShipmentId" FOREIGN KEY ("ShipmentId") REFERENCES "ShpShipments" ("Id") ON DELETE RESTRICT
+);
+
+CREATE TABLE "ShpShippingRates" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "ShippingServiceId" uuid NOT NULL,
+    "FromProvinceCode" character varying(32) NOT NULL,
+    "ToProvinceCode" character varying(32),
+    "WeightFromGrams" integer NOT NULL,
+    "WeightToGrams" integer,
+    "BaseFee" numeric(18,4) NOT NULL,
+    "BaseFeeCurrency" character(3) NOT NULL,
+    "ExtraFeePerKg" numeric(18,4),
+    "EffectiveFrom" date NOT NULL,
+    "EffectiveTo" date,
+    "Source" integer NOT NULL,
+    "SyncedAtUtc" timestamp with time zone,
+    CONSTRAINT "PK_ShpShippingRates" PRIMARY KEY ("Id"),
+    CONSTRAINT "FK_ShpShippingRates_ShpShippingServices_ShippingServiceId" FOREIGN KEY ("ShippingServiceId") REFERENCES "ShpShippingServices" ("Id") ON DELETE RESTRICT
+);
+
+CREATE UNIQUE INDEX "UX_ShpCarriers_TenantId_ProviderCode" ON "ShpCarriers" ("TenantId", "ProviderCode") NULLS NOT DISTINCT;
+
+CREATE INDEX "IX_ShpShipmentCreateAttempts_ShipmentId" ON "ShpShipmentCreateAttempts" ("ShipmentId");
+
+CREATE INDEX "IX_ShpShipmentCreateAttempts_TenantId_ClientOrderCode" ON "ShpShipmentCreateAttempts" ("TenantId", "ClientOrderCode");
+
+CREATE UNIQUE INDEX "UX_ShpShipmentCreateAttempts_TenantId_ShipmentId_AttemptNo" ON "ShpShipmentCreateAttempts" ("TenantId", "ShipmentId", "AttemptNo") NULLS NOT DISTINCT;
+
+CREATE UNIQUE INDEX "UX_ShpShipmentCreateAttempts_TenantId_ShipmentId_Result_Created" ON "ShpShipmentCreateAttempts" ("TenantId", "ShipmentId", "Result") NULLS NOT DISTINCT WHERE "Result" = 0;
+
+CREATE INDEX "IX_ShpShipments_TenantId_OrderId" ON "ShpShipments" ("TenantId", "OrderId");
+
+CREATE INDEX "IX_ShpShipments_TenantId_ProviderCode_LastReconciled_Pending" ON "ShpShipments" ("TenantId", "ProviderCode", "LastReconciledAtUtc") WHERE "PendingConfirmStatus" IS NOT NULL;
+
+CREATE INDEX "IX_ShpShipments_TenantId_ProviderCode_LastReconciledAtUtc" ON "ShpShipments" ("TenantId", "ProviderCode", "LastReconciledAtUtc");
+
+CREATE INDEX "IX_ShpShipments_TenantId_Status_SlaDueAtUtc" ON "ShpShipments" ("TenantId", "Status", "SlaDueAtUtc");
+
+CREATE INDEX "IX_ShpShipments_TenantId_Status_SubmitAttemptCount" ON "ShpShipments" ("TenantId", "Status", "SubmitAttemptCount");
+
+CREATE UNIQUE INDEX "UX_ShpShipments_TenantId_OrderId_Generation" ON "ShpShipments" ("TenantId", "OrderId", "Generation") NULLS NOT DISTINCT;
+
+CREATE UNIQUE INDEX "UX_ShpShipments_TenantId_ProviderCode_ClientOrderCode" ON "ShpShipments" ("TenantId", "ProviderCode", "ClientOrderCode") NULLS NOT DISTINCT;
+
+CREATE UNIQUE INDEX "UX_ShpShipments_TenantId_ProviderCode_ProviderTrackingCode" ON "ShpShipments" ("TenantId", "ProviderCode", "ProviderTrackingCode") NULLS NOT DISTINCT WHERE "ProviderTrackingCode" IS NOT NULL;
+
+CREATE INDEX "IX_ShpShippingRates_ShippingServiceId" ON "ShpShippingRates" ("ShippingServiceId");
+
+CREATE UNIQUE INDEX "UX_ShpShippingRates_Tenant_Service_From_To_Weight_Effective" ON "ShpShippingRates" ("TenantId", "ShippingServiceId", "FromProvinceCode", "ToProvinceCode", "WeightFromGrams", "EffectiveFrom") NULLS NOT DISTINCT;
+
+CREATE INDEX "IX_ShpShippingServices_CarrierId" ON "ShpShippingServices" ("CarrierId");
+
+CREATE UNIQUE INDEX "UX_ShpShippingServices_Tenant_Carrier_ProviderSvc_Effective" ON "ShpShippingServices" ("TenantId", "CarrierId", "ProviderServiceId", "EffectiveFrom") NULLS NOT DISTINCT;
+
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261213021124_Added_ShippingHub_CarriersAndShipments', '10.0.11');
+
+COMMIT;
+

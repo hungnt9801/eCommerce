@@ -103,6 +103,38 @@ public class DbSetRegistrationTests
         Assert.Equal("CatCategories", entity!.GetTableName());
     }
 
+    // ── 🆕 `SHP-001` (`W20-2c`, `N237`) — B4 của `SHP-001-arch` §2: đủ 5 entity ShippingHub có `DbSet` + map đúng tên bảng `Shp*` ──
+
+    [Theory]
+    [InlineData(typeof(eCommerce.ShippingHub.Carriers.ShpCarrier), "ShpCarriers")]
+    [InlineData(typeof(eCommerce.ShippingHub.Carriers.ShpShippingService), "ShpShippingServices")]
+    [InlineData(typeof(eCommerce.ShippingHub.Carriers.ShpShippingRate), "ShpShippingRates")]
+    [InlineData(typeof(eCommerce.ShippingHub.Shipments.Shipment), "ShpShipments")]
+    [InlineData(typeof(eCommerce.ShippingHub.Shipments.ShipmentCreateAttempt), "ShpShipmentCreateAttempts")]
+    public void B4_SHP001_moi_entity_ShippingHub_phai_co_DbSet_va_map_vao_dung_bang_Shp(Type entity, string bang)
+    {
+        using var db = TaoDbContext();
+
+        Assert.Contains(entity, CacKieuCoDbSet());           // thiếu DbSet ⇒ ABP KHÔNG đăng ký IRepository<T> ⇒ DI nổ (HTTP 500)
+        var kieu = db.Model.FindEntityType(entity);
+        Assert.NotNull(kieu);
+        Assert.Equal(bang, kieu!.GetTableName());
+    }
+
+    [Fact]
+    public void B4_SHP001_DbSet_ShippingHub_dung_5_cai_va_model_ShippingHub_dung_5_entity_khong_hon_khong_kem()
+    {
+        using var db = TaoDbContext();
+
+        var dbSet = CacKieuCoDbSet().Where(t => t.Namespace!.StartsWith("eCommerce.ShippingHub", StringComparison.Ordinal)).ToList();
+        var model = db.Model.GetEntityTypes().Select(e => e.ClrType)
+            .Where(t => t.Namespace is not null && t.Namespace.StartsWith("eCommerce.ShippingHub", StringComparison.Ordinal)).Distinct().ToList();
+
+        Assert.Equal(5, dbSet.Count);
+        Assert.Equal(5, model.Count);
+        Assert.Empty(model.Except(dbSet));
+    }
+
     [Fact]
     public void Category_phai_co_CHECK_constraint_o_tang_model()
     {

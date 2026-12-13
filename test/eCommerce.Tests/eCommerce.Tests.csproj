@@ -88,6 +88,11 @@
     <ProjectReference Include="..\..\modules\Loyalty\eCommerce.Loyalty.Domain\eCommerce.Loyalty.Domain.csproj" />
     <ProjectReference Include="..\..\modules\Loyalty\eCommerce.Loyalty.Application.Contracts\eCommerce.Loyalty.Application.Contracts.csproj" />
     <ProjectReference Include="..\..\modules\Loyalty\eCommerce.Loyalty.Application\eCommerce.Loyalty.Application.csproj" />
+    <!-- `SHP-001` (`W20-2c`, phiên `N237`): test KIẾN TRÚC của `ShippingHub` (B2 kiểu dùng — đọc metadata IL của 5 assembly `eCommerce.ShippingHub.*`,
+         B3 `.csproj`, enum số đích danh, mô hình EF / tên index). `Domain`/`Domain.Shared`/`EntityFrameworkCore` đã vào theo bắc cầu qua
+         `eCommerce.EntityFrameworkCore`; hai project dưới đây KHÔNG vào được bằng bắc cầu nên khai tường minh. -->
+    <ProjectReference Include="..\..\modules\ShippingHub\eCommerce.ShippingHub.Application.Contracts\eCommerce.ShippingHub.Application.Contracts.csproj" />
+    <ProjectReference Include="..\..\modules\ShippingHub\eCommerce.ShippingHub.Application\eCommerce.ShippingHub.Application.csproj" />
     <!-- `PromotionCheckoutGuardTests` (D6): dựng `CheckoutAppService` để khẳng định `OrderDiscount ≠ 0` NÉM
          TRƯỚC mọi tác dụng phụ. -->
     <ProjectReference Include="..\..\modules\Sales\eCommerce.Sales.Application\eCommerce.Sales.Application.csproj" />
