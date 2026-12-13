@@ -317,6 +317,22 @@ public class ShipmentAppService : ApplicationService, IShipmentAppService
             });
         }
 
+        // Đọc lần đầu (không khoá) — chỉ để biết (TenantId, OrderId) dựng tên khoá; trạng thái quyết định SAU khi giữ khoá (D-532 #3).
+        Shipment dau;
+        using (var doc = UnitOfWorkManager.Begin(requiresNew: true, isTransactional: false))
+        {
+            dau = await _shipments.FindAsync(shipmentId) ?? throw new EntityNotFoundException(typeof(Shipment), shipmentId);
+            await doc.CompleteAsync();
+        }
+
+        // Cùng khoá với đường tạo (arch §5.2): tuần tự hoá huỷ ↔ tạo/thử lại của MỘT đơn. Khoá bận ⇒ NÉM eCommerce:Lock:0001.
+        var lockName = ShippingHubLockKeys.ShipmentCreate(dau.TenantId, dau.OrderId);
+        var waitSeconds = await ReadIntSettingAsync(ShippingHubSettingNames.LockWaitSeconds, ShippingHubSettingNames.Defaults.LockWaitSeconds);
+        await using var handle = await _lock.TryAcquireAsync(lockName, TimeSpan.FromSeconds(waitSeconds));
+        if (handle is null)
+            throw new BusinessException(LockErrorCodes.KhongGianhDuocKhoa).WithData("khoa", lockName);
+
+        // ĐỌC LẠI trong khoá (UoW mới, không transaction) — trạng thái có thể đã đổi trong lúc chờ khoá.
         Shipment s;
         using (var doc = UnitOfWorkManager.Begin(requiresNew: true, isTransactional: false))
         {
@@ -377,7 +393,21 @@ public class ShipmentAppService : ApplicationService, IShipmentAppService
             GuidGenerator.Create(), s.TenantId, s.Id, 0, s.ClientOrderCode, ShipmentAttemptResult.Cancelled,
             s.ProviderTrackingCode, null, null, hash, (int)Math.Min(int.MaxValue, sw.ElapsedMilliseconds), correlationId, Clock.Now.ToUniversalTime());
 
-        return await CommitCancelAsync(shipmentId, ShipmentStatus.Created, attempt, correlationId, publishEto: true);
+        try
+        {
+            return await CommitCancelAsync(shipmentId, ShipmentStatus.Created, attempt, correlationId, publishEto: true);
+        }
+        catch (Exception ex)
+        {
+            // Nhánh LỆCH (D-532 #3): hãng đã trả Ok nhưng ghi DB thất bại ⇒ dấu vết đối soát tay. Thông điệp CỐ ĐỊNH; KHÔNG metric mới (BR-019/TC-80).
+            Logger.LogError(
+                ex,
+                "hãng ĐÃ huỷ, ghi DB thất bại — cần đối soát tay. TenantId={TenantId} ShipmentId={ShipmentId} OrderId={OrderId} ProviderCode={ProviderCode} ProviderTrackingCode={ProviderTrackingCode} CorrelationId={CorrelationId}",
+                s.TenantId, shipmentId, s.OrderId, s.ProviderCode, s.ProviderTrackingCode, correlationId);
+            if (ex is BusinessException be)
+                be.WithData("carrierCancelled", true);
+            throw;
+        }
     }
 
     private async Task<ShipmentDto> CommitCancelAsync(

@@ -161,10 +161,10 @@ public class GhnCarrierProviderTests
     // ═════════════════════════ MÔ PHỎNG (A3) ═════════════════════════
 
     [Fact]
-    public async Task A3_Mo_phong_mac_dinh__tracking_poc_ClientOrderCode_phi_0_VND_0_loi_goi_HTTP_khong_can_credential()
+    public async Task A3_Mo_phong_khi_AllowSimulation_true__tracking_poc_ClientOrderCode_phi_0_VND_0_loi_goi_HTTP_khong_can_credential()
     {
-        // Options CHỈ có Enabled/EnableLiveCalls mặc định — mọi khoá rỗng (như appsettings.json).
-        var m = new Moi(ShpFakeHandler.Tra(HttpStatusCode.OK, "{}"), new ShippingHubProviderOptions());
+        // Options CHỈ có AllowSimulation = true (D-532 #4: cấu hình fixture — mô phỏng phải bật rõ) — mọi khoá rỗng khác (như appsettings.Development.json).
+        var m = new Moi(ShpFakeHandler.Tra(HttpStatusCode.OK, "{}"), new ShippingHubProviderOptions { AllowSimulation = true });
 
         var r = await m.Provider.CreateShipmentAsync(Tao("order-abc"));
 
@@ -182,7 +182,7 @@ public class GhnCarrierProviderTests
     [Fact]
     public async Task A3_Mo_phong_tat_dinh__hai_lan_goi_giong_nhau_va_log_co_co_mo_phong()
     {
-        var m = new Moi(ShpFakeHandler.Tra(HttpStatusCode.OK, "{}"), new ShippingHubProviderOptions());
+        var m = new Moi(ShpFakeHandler.Tra(HttpStatusCode.OK, "{}"), new ShippingHubProviderOptions { AllowSimulation = true });
 
         var a = await m.Provider.CreateShipmentAsync(Tao());
         var b = await m.Provider.CreateShipmentAsync(Tao());
@@ -195,7 +195,7 @@ public class GhnCarrierProviderTests
     [Fact]
     public async Task A3_Mo_phong_uoc_phi_va_huy__thanh_cong_0_loi_goi_HTTP()
     {
-        var m = new Moi(ShpFakeHandler.Tra(HttpStatusCode.OK, "{}"), new ShippingHubProviderOptions());
+        var m = new Moi(ShpFakeHandler.Tra(HttpStatusCode.OK, "{}"), new ShippingHubProviderOptions { AllowSimulation = true });
 
         var fee = await m.Provider.GetFeeAsync(PhiReq());
         var huy = await m.Provider.CancelShipmentAsync(HuyReq());
@@ -217,6 +217,50 @@ public class GhnCarrierProviderTests
         Assert.Equal(string.Empty, o.ApiToken);
         Assert.Null(o.FromAddress.SchemaVersion);
         Assert.Equal(CarrierAddressModel.TwoLevel, o.AddressModel);
+        Assert.False(o.AllowSimulation); // TC-92 (c) — D-532 #4: mô phỏng mặc định TẮT
+    }
+
+    // ═════════════ TC-92 (D-532 #4, BR-011): mô phỏng CHỈ khi EnableLiveCalls=false VÀ AllowSimulation=true ═════════════
+
+    [Fact]
+    public async Task TC92a_BR011_Mo_phong_mac_dinh_TAT__ca_3_thao_tac_Configuration_0101_chi_ten_khoa_EnableLiveCalls_AllowSimulation__0_loi_goi_HTTP()
+    {
+        var m = new Moi(ShpFakeHandler.Tra(HttpStatusCode.OK, "{}"), new ShippingHubProviderOptions()); // EnableLiveCalls=false, AllowSimulation mặc định
+
+        var create = await m.Provider.CreateShipmentAsync(Tao("order-abc"));
+        var fee = await m.Provider.GetFeeAsync(PhiReq());
+        var huy = await m.Provider.CancelShipmentAsync(HuyReq());
+
+        Assert.False(create.Success);
+        Assert.Equal(CarrierFailureKind.Configuration, create.FailureKind);
+        Assert.Equal("eCommerce:Shipping:0101", create.FailureCode);
+        Assert.Null(create.ProviderTrackingCode); // KHÔNG sinh "poc-…"
+        Assert.Contains("EnableLiveCalls/AllowSimulation", create.FailureMessage, StringComparison.Ordinal);
+        Assert.False(fee.Success);
+        Assert.Equal(CarrierFailureKind.Configuration, fee.FailureKind);
+        Assert.Equal("eCommerce:Shipping:0101", fee.FailureCode);
+        Assert.False(huy.Success);
+        Assert.Equal(CarrierFailureKind.Configuration, huy.FailureKind);
+        Assert.Equal("eCommerce:Shipping:0101", huy.FailureCode);
+        Assert.Contains("EnableLiveCalls/AllowSimulation", huy.FailureMessage, StringComparison.Ordinal);
+        Assert.Equal(0, m.Handler.Calls);
+    }
+
+    [Fact]
+    public async Task TC92b_BR011_AllowSimulation_true__phi_0_ma_poc_huy_Ok_nhu_cu__0_loi_goi_HTTP()
+    {
+        var m = new Moi(ShpFakeHandler.Tra(HttpStatusCode.OK, "{}"), new ShippingHubProviderOptions { AllowSimulation = true });
+
+        var create = await m.Provider.CreateShipmentAsync(Tao("order-abc"));
+        var fee = await m.Provider.GetFeeAsync(PhiReq());
+        var huy = await m.Provider.CancelShipmentAsync(HuyReq());
+
+        Assert.True(create.Success);
+        Assert.Equal("poc-order-abc", create.ProviderTrackingCode);
+        Assert.True(fee.Success);
+        Assert.Equal(0m, fee.Fee);
+        Assert.True(huy.Success);
+        Assert.Equal(0, m.Handler.Calls);
     }
 
     [Fact]
@@ -244,6 +288,7 @@ public class GhnCarrierProviderTests
     [Theory]
     [InlineData("thieuCauHinh")]
     [InlineData("moPhong")]
+    [InlineData("macDinh")]
     [InlineData("live")]
     public async Task D109_1_ClientOrderCode_51_ky_tu_NEM_truoc_moi_nhanh__khong_cat_khong_bam_khong_goi_hang(string che)
     {
@@ -251,7 +296,8 @@ public class GhnCarrierProviderTests
         var m = che switch
         {
             "thieuCauHinh" => new Moi(h, null),
-            "moPhong" => new Moi(h, new ShippingHubProviderOptions()),
+            "moPhong" => new Moi(h, new ShippingHubProviderOptions { AllowSimulation = true }),
+            "macDinh" => new Moi(h, new ShippingHubProviderOptions()),
             _ => MoiLive(h),
         };
 
@@ -267,7 +313,7 @@ public class GhnCarrierProviderTests
     [InlineData(50)]
     public async Task D109_1_ClientOrderCode_toi_da_50_ky_tu_ok_va_giu_nguyen_khong_cat(int dai)
     {
-        var m = new Moi(ShpFakeHandler.Tra(HttpStatusCode.OK, "{}"), new ShippingHubProviderOptions());
+        var m = new Moi(ShpFakeHandler.Tra(HttpStatusCode.OK, "{}"), new ShippingHubProviderOptions { AllowSimulation = true });
         var code = new string('x', dai);
 
         var r = await m.Provider.CreateShipmentAsync(Tao(code));
@@ -279,7 +325,7 @@ public class GhnCarrierProviderTests
     [Fact]
     public async Task D109_1_ClientOrderCode_toi_64_ky_tu_cua_request_van_bi_adapter_GHN_tu_choi_o_51()
     {
-        var m = new Moi(ShpFakeHandler.Tra(HttpStatusCode.OK, "{}"), new ShippingHubProviderOptions());
+        var m = new Moi(ShpFakeHandler.Tra(HttpStatusCode.OK, "{}"), new ShippingHubProviderOptions { AllowSimulation = true });
         // 64 hợp lệ ở request (độ dài cột) nhưng vượt giới hạn RIÊNG của GHN ⇒ adapter NÉM.
         await Assert.ThrowsAsync<ArgumentException>(() => m.Provider.CreateShipmentAsync(Tao(new string('b', 64))));
     }
@@ -755,7 +801,7 @@ public class GhnCarrierProviderTests
         await m.Provider.GetFeeAsync(PhiReq());
         await m.Provider.CancelShipmentAsync(HuyReq());
 
-        var mp = new Moi(ShpFakeHandler.Tra(HttpStatusCode.OK, "{}"), new ShippingHubProviderOptions());
+        var mp = new Moi(ShpFakeHandler.Tra(HttpStatusCode.OK, "{}"), new ShippingHubProviderOptions { AllowSimulation = true });
         await mp.Provider.CreateShipmentAsync(req);
 
         foreach (var line in m.Log.Lines.Concat(mp.Log.Lines))

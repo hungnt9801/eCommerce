@@ -262,19 +262,19 @@ public class ShippingHubLat2hTests
             return Job;
         }
 
-        public Shipment ThemDraft(Guid? orderId = null, int? canNang = 1200)
+        public Shipment ThemDraft(Guid? orderId = null, int? canNang = 1200, decimal? uocTinh = null)
         {
             var oid = orderId ?? Guid.NewGuid();
             var giao = new ShipmentDeliverySnapshot("Nguyen Van A", "0911111111", 1, "T01", "H01", "X01", "Tinh", "Huyen", "Xa", "5 Duong", "5 Duong, Xa, Tinh");
-            var s = new Shipment(Guid.NewGuid(), null, oid, "DH-2H", 1, "pos", Ghn, ShipmentCodes.TaoClientOrderCode(oid, 1), 150000m, "VND", Moc.AddHours(-2), canNang, null, giao);
+            var s = new Shipment(Guid.NewGuid(), null, oid, "DH-2H", 1, "pos", Ghn, ShipmentCodes.TaoClientOrderCode(oid, 1), 150000m, "VND", Moc.AddHours(-2), canNang, uocTinh, giao);
             Ships.Them(s);
             return s;
         }
 
         /// <summary>`SubmitFailed` với `SubmitAttemptCount` = <paramref name="soLan"/> (1 ⇒ qua đường thật Draft → Submitting → SubmitFailed; lớn hơn ⇒ đặt thẳng).</summary>
-        public Shipment ThemSubmitFailed(int soLan = 1, Guid? orderId = null)
+        public Shipment ThemSubmitFailed(int soLan = 1, Guid? orderId = null, decimal? uocTinh = null)
         {
-            var s = ThemDraft(orderId);
+            var s = ThemDraft(orderId, uocTinh: uocTinh);
             s.ApplyCreateSubmitting(ShipmentStatus.Draft, 5);
             s.ApplyCreateFailed(ShippingHubErrorCodes.CarrierRejected, "tam loi");
             if (soLan != 1)
@@ -324,6 +324,24 @@ public class ShippingHubLat2hTests
         Assert.Contains(ShippingHubLockKeys.ShipmentCreate(null, s.OrderId), bo.Khoa.DaXin.Select(x => x.Ten));
         Assert.Equal(0, bo.Khoa.TongSoLanNha - bo.Khoa.TayGiu.Sum(h => h.SoLanNha));  // mọi tay giữ đều đã nhả
         Assert.Equal(new Guid?[] { null }, bo.Tenant.LichSuChange);  // Change(null) đúng một lần cho host
+    }
+
+    [Theory]
+    [InlineData(38500, 1)]  // lệch: ước tính 37000 ≠ hãng 38500 ⇒ metric +1
+    [InlineData(37000, 0)]  // đối chứng: bằng nhau ⇒ +0
+    public async Task TC85_BR009_E8_o_duong_job__SubmitFailed_co_uoc_tinh_37000__Created_phi_hang_ghi_nhan_uoc_tinh_giu_nguyen__metric_lech_phi(int phiHang, int metricMong)
+    {
+        using var bo = new Bo();
+        var s = bo.ThemSubmitFailed(uocTinh: 37000m);
+        bo.Provider.Tao = _ => new CarrierCreateShipmentResult(true, false, MaTrk, phiHang, "VND", null, null, null, CarrierFailureKind.None, null);
+
+        var loi = await bo.Dung().ChayAsync();
+
+        Assert.Equal(0, loi);
+        Assert.Equal(ShipmentStatus.Created, s.Status);                 // KHÔNG ném khi lệch (vận đơn đã tạo thật)
+        Assert.Equal((decimal?)phiHang, s.ShippingFee);                          // số CHỐT = số của hãng
+        Assert.Equal(37000m, s.EstimatedShippingFee);                   // ước tính KHÔNG bị ghi đè
+        Assert.Equal(metricMong, bo.Do.Ghi.Where(x => x.Ten == eCommerceMetricNames.ShippingFeeDiscrepancyTotal && Equals(x.Nhan[eCommerceMetricTags.Provider], Ghn)).Sum(x => x.Gt));
     }
 
     [Fact]

@@ -95,6 +95,7 @@ public class ShippingHubLat2hHostTests(LoyaltyHostFixture ha)
                 Enabled = true,
                 AddressModel = CarrierAddressModel.TwoLevel,
                 EnableLiveCalls = false,
+                AllowSimulation = true, // D-532 #4: cấu hình fixture (mô phỏng phải bật rõ).
                 BaseUrl = "https://ghn.invalid",
                 ApiToken = "tok-bi-mat-qa",
                 ShopId = "123",

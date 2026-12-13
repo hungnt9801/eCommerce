@@ -41,6 +41,12 @@ public class ShippingHubProviderOptions
     /// <summary><c>false</c> (mặc định) ⇒ adapter MÔ PHỎNG tất định, luồng lock/UoW/outbox vẫn chạy đủ (A3) — khuôn <c>ShopeeOptions.EnableLiveCalls</c>.</summary>
     public bool EnableLiveCalls { get; set; }
 
+    /// <summary>
+    /// ⭐ <c>D-532</c> #4 — mô phỏng phải BẬT RÕ: chỉ khi <c>EnableLiveCalls = false</c> VÀ <c>AllowSimulation = true</c> adapter mới mô phỏng (A3).
+    /// Mặc định <c>false</c> ⇒ cả hai cờ tắt ⇒ <c>Failure(Configuration, 0101)</c>, 0 HTTP (quên bật đường thật ở production không âm thầm "tạo vận đơn giả"). Chỉ <c>appsettings.Development.json</c> bật.
+    /// </summary>
+    public bool AllowSimulation { get; set; }
+
     /// <summary>Path (sau <c>BaseUrl</c>) tính phí — cấu hình, KHÔNG hard-code (BR-011).</summary>
     public string FeePath { get; set; } = string.Empty;
 

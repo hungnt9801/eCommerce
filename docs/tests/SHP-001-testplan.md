@@ -75,6 +75,12 @@
 | 2026-12-14 | NC-109 | apps/admin-web/lib/api.ts:25 | D-531 6(b): taoApiError bo qua header X-Correlation-Id | pnpm --dir apps/admin-web exec vitest run test/shp001-w20-3.test.ts | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-14 | NC-110 | apps/admin-web/lib/shipping-catalog.ts:40 | D-531 6(c): khoiCauHinhHang khong ha chu thuong | pnpm --dir apps/admin-web exec vitest run test/shp001-w20-3.test.ts | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-14 | NC-111 | apps/admin-web/lib/shipping-catalog.ts:133 | docCsvBangGia: nang tran 5000 dong len 50000 | pnpm --dir apps/admin-web exec vitest run test/shp001-w20-3.test.ts | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-14 | NC-112 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentAppService.cs | TC-88/91 BR-017: D-532 #3(a): khoa huy khong con la khoa ShipmentCreate cua don (khong tuan tu hoa voi duong tao) | dotnet test test/eCommerce.IntegrationTests --nologo --filter "FullyQualifiedName~ShippingHubD532HostTests.TC88|FullyQualifiedName~ShippingHubD532HostTests.TC91" | exit 1 (do, assert: Failed eCommerce.IntegrationTests.ShippingHubD532HostTests.TC88_BR005_) -> khoi phuc (sha256 = goc) -> exit 0 (xanh) |
+| 2026-12-14 | NC-113 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentAppService.cs | TC-90 BR-005/012: D-532 #3(c): nhanh lech bo carrierCancelled | dotnet test test/eCommerce.IntegrationTests --nologo --filter "FullyQualifiedName~ShippingHubD532HostTests.TC90" | exit 1 (do, assert: Failed eCommerce.IntegrationTests.ShippingHubD532HostTests.TC90_BR005_) -> khoi phuc (sha256 = goc) -> exit 0 (xanh) |
+| 2026-12-14 | NC-114 | modules/ShippingHub/eCommerce.ShippingHub.Application/Carriers/Ghn/GhnCarrierProvider.cs | TC-92 BR-011: D-532 #4(a): GhnCarrierProvider.CreateShipmentAsync bo kiem AllowSimulation (mo phong khi chi EnableLiveCalls=false) | dotnet test test/eCommerce.Tests --nologo --filter "FullyQualifiedName~TC92a" | exit 1 (do, assert: Failed eCommerce.ShippingHub.Tests.GhnCarrierProviderTests.TC92a_BR011) -> khoi phuc (sha256 = goc) -> exit 0 (xanh) |
+| 2026-12-14 | NC-115 | modules/ShippingHub/eCommerce.ShippingHub.Application/Carriers/Ghn/GhnCarrierProvider.cs | TC-94 BR-011/026: D-532 #4(e): bo kiem AllowSimulation o Create ==> app service tao van don Created "gia" (poc-) | dotnet test test/eCommerce.IntegrationTests --nologo --filter "FullyQualifiedName~ShippingHubD532HostTests.TC94" | exit 1 (do, assert: Failed eCommerce.IntegrationTests.ShippingHubD532HostTests.TC94_BR011_) -> khoi phuc (sha256 = goc) -> exit 0 (xanh) |
+| 2026-12-14 | NC-116 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentAppService.cs | TC-15 BR-009: D-532 #1: E8 o duong tao dao dieu kien (lech khong phat metric, bang nhau lai phat) | dotnet test test/eCommerce.IntegrationTests --nologo --filter "FullyQualifiedName~ShippingHubD532HostTests.TC15" | exit 1 (do, assert: Failed eCommerce.IntegrationTests.ShippingHubD532HostTests.TC15_BR009_) -> khoi phuc (sha256 = goc) -> exit 0 (xanh) |
+| 2026-12-14 | NC-117 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentSubmitRetryJob.cs | TC-85 BR-009: D-532 #1: E8 o duong job dao dieu kien | dotnet test test/eCommerce.Tests --nologo --filter "FullyQualifiedName~TC85" | exit 1 (do, assert: Failed eCommerce.ShippingHub.Tests.ShippingHubLat2hTests.TC85_BR009_E8) -> khoi phuc (sha256 = goc) -> exit 0 (xanh) |
 
 Ba đột biến cần chạy (đã chọn đột biến **thật**, đã phân tích test nào phải đỏ):
 
@@ -957,3 +963,45 @@ Sau cả chuỗi: `git status --short modules src shared apps/admin-web/lib apps
 1. **Nợ BE (BR-007, ghi nhận, KHÔNG sửa):** `ShipmentAppService.cs:191` và `ShipmentSubmitRetryJob.cs:417` so `uocTinh != phiThat` trên `decimal` trần (lệch phí ước tính vs hãng) — đúng điều BR-SHP-001-007 cấm ("so bằng `Money`"); hệ quả chỉ là metric/log `FeeDiscrepancy` (phí chốt vẫn là phí hãng, BR-009), nhưng không kiểm loại tiền. Test `TC16_BR007_khong_them_cho_nao_…` khoá "đúng 2 chỗ, không thêm"; chủ `be` quyết đổi sang `Money`.
 2. **e2e/visual tab "Vận đơn" ở chi tiết đơn (có/không vận đơn + quyền `Shipping.*`) — HOÃN CÓ CHỦ:** (i) cần fixture đơn có snapshot giao hàng trong DB của Host tiến trình con (đã là nợ `N242` đợt 2 mục 5, `IOrderShippingDirectory.Delivery = null` ⇒ đơn thật ném `0107`); (ii) ảnh visual chi tiết đơn đổi (thêm tab) phải sinh trên nền Linux (`dong-wp-g6-chi-linux`) — KHÔNG sinh ảnh Windows sai nền; (iii) lượt này không còn ngân sách để dựng hạ tầng e2e. Phủ thay thế: Vitest (⑥) + `ShippingHubLat2f2HostTests` (HTTP thật, quyền).
 3. Không phủ trong lát này (giữ từ đợt trước): TC-73 dữ liệu thật; HTTP `200` cho `POST …/shipments` (cần fixture đơn); sandbox GHN.
+
+
+## Lát `W20-4` vòng 2 (`D-532`, review #1/#3/#4) — F4 QA — phiên `N244`, vai `qa`
+
+Nguồn: `D-532` + SRS v0.5.20 (TC-15, TC-85, TC-86, TC-88…TC-94). Tệp mới `test/eCommerce.IntegrationTests/ShippingHubD532HostTests.cs` (Host THẬT: PostgreSQL 17 + Redis 7, `ShipmentAppService` thật, khoá Redis thật, 0 "allow all"). Fixture cũ thêm `AllowSimulation = true` tường minh (4 tệp theo `artifacts/agents/n244-be-fixture.diff`; 0 assert bị xoá/nới); ca `A3_Mo_phong_mac_dinh__…` đổi tên `A3_Mo_phong_khi_AllowSimulation_true__…` (đường mặc định đo ở TC-92a).
+
+### 1. Bảng BR → test → tầng
+
+| BR / TC | Nội dung | Test | Tầng | NC |
+|---|---|---|---|---|
+| BR-SHP-001-009 / TC-15 | E8 qua `CreateShipmentAsync`: `Draft` ước tính 37000, hãng 38500 ⇒ `Created`, `ShippingFee` 38500, `EstimatedShippingFee` 37000, metric +1; đối chứng 37000/37000 ⇒ +0 | `TC15_BR009_E8_qua_CreateShipmentAsync__…` (Theory ×2, `ShippingHubD532HostTests`) | Integration (Host thật) | `NC-116` |
+| BR-SHP-001-009 / TC-85 | E8 đường job `SubmitFailed` ước tính 37000 (+ đối chứng bằng nhau) | `TC85_BR009_E8_o_duong_job__…` (Theory ×2, `ShippingHubLat2hTests`) | Unit | `NC-117` |
+| BR-SHP-001-024, BR-SHP-001-009 / TC-86 | Pha 1 tạo mới ⇒ `EstimatedShippingFee = null`, metric +0, ctor app service 0 phụ thuộc cache | `TC86_BR024_BR009_Pha1_…` | Integration | khoá nợ (TC-57 đã có) |
+| BR-SHP-001-005, BR-SHP-001-017 / TC-88 | huỷ khi khoá `ShipmentCreate` bị giữ ⇒ `Lock:0001`, 0 lời gọi huỷ, vẫn `Created`, 0 attempt mới, 0 outbox | `TC88_BR005_BR017_E6_…` | Integration (Redis thật) | `NC-112` |
+| BR-SHP-001-005, BR-SHP-001-006 / TC-89 | huỷ lần 2 ⇒ `0105`, tổng 1 lời gọi huỷ, 1 attempt `Cancelled`, 1 ETO | `TC89_BR005_BR006_BR017_…` | Integration | nhóm `NC-112` |
+| BR-SHP-001-012, BR-SHP-001-019 / TC-90 | hãng `Ok` nhưng commit NÉM ⇒ `0105` + `data.carrierCancelled = true`, vẫn `Created`, 0 attempt `Cancelled`, 0 `ShipmentCancelledEto` | `TC90_BR005_BR012_BR019_…` | Integration | `NC-113` |
+| BR-SHP-001-017 / TC-91 | tên khoá huỷ = `ShippingHubLockKeys.ShipmentCreate(TenantId, OrderId)` (host + tenant), 0 tiền tố `ecommerce:` | `TC91_BR017_ADR08_…` (recorder bọc khoá Redis thật) | Integration | `NC-112` |
+| BR-SHP-001-011 / TC-92 | (a) mặc định ⇒ 3 thao tác `Configuration` + `0101` + khoá `EnableLiveCalls/AllowSimulation`, 0 HTTP; (b) `true` ⇒ `poc-…`; (c) `AllowSimulation == false`; `ClientOrderCode` > 50 vẫn NÉM trước (`InlineData("macDinh")`) | `TC92a_…`, `TC92b_…`, `A3_EnableLiveCalls_mac_dinh_…`, `D109_1_…(macDinh)` (`GhnCarrierProviderTests`) | Unit (adapter) | `NC-114` |
+| BR-SHP-001-011 / TC-93 | `appsettings.json` không bật; `appsettings.Development.json` bật `true` + `EnableLiveCalls=false` | `TC93_BR011_D532_4_…`, `BR015_…ghn_toan_khoa_rong…` (`ShippingHubOptionsSettingsDiTests`) | Unit (đọc tệp thật) | — |
+| BR-SHP-001-026 / TC-94 | adapter GHN thật, `EnableLiveCalls=false` + `AllowSimulation=false` ⇒ `0101` (Host map 400 ở `TC70_HostMap`), 0 `Created`, attempt `Rejected`, 0 `ShipmentCreatedEto`, 0 HTTP | `TC94_BR011_BR026_…` | Integration (Host thật) | `NC-115` |
+| TC-87 | ⬜ hoãn có chủ (`D-532`, §15.1 Q29) | — | — | — |
+
+Ghi chú: TC-15 gieo `Draft` bằng ctor qua repo thật (không qua HTTP) — gần nhất khả thi. TC-90 dùng provider giả ghi `LastProviderEventAtUtc` qua kết nối riêng (`ApplyCancel(Created)` NÉM `0105`). Log `Error` "hãng ĐÃ huỷ, ghi DB thất bại" CHƯA có assert tự động (logger của `ApplicationService` lấy lười, fixture không bắt được) — nợ nhỏ, `rev` đọc nhánh `catch` ở `ShipmentAppService.cs`.
+
+### 2. Negative control `NC-112` … `NC-117` (6 dòng, đỏ → xanh; dòng bằng chứng ở bảng NC phía trên)
+
+`tools/agents/negative-control.ps1` từ chối `ShipmentAppService.cs`/`GhnCarrierProvider.cs` (exit 3: sửa của `be` CHƯA commit) ⇒ làm THỦ CÔNG cùng giao thức bằng `artifacts/agents/n244-nc.py`: sao byte gốc, áp đột biến (đúng 1 lần), chạy test (PHẢI đỏ, không `error CS`, log xác nhận đỏ đúng assert), khôi phục byte gốc, chạy lại (PHẢI xanh), so sha256 tệp (khớp cả 6). Log: `artifacts/agents/n244-nc.log`.
+
+| NC | Nhóm luật | Đột biến | Đỏ ở |
+|---|---|---|---|
+| NC-112 | trạng thái/idempotency (huỷ ↔ tạo) | khoá huỷ dùng `Guid.NewGuid()` thay `dau.OrderId` | TC88, TC91 |
+| NC-113 | trạng thái (nhánh lệch) | bỏ `be.WithData("carrierCancelled", true)` | TC90 |
+| NC-114 | cấu hình/an toàn production | `CreateShipmentAsync` bỏ kiểm `AllowSimulation` | TC92a |
+| NC-115 | cùng NC-114, tầng Host | app service tạo `Created` "giả" thay vì `0101` | TC94 |
+| NC-116 | tiền (E8, đường tạo) | `uocTinh != phiThat` đổi thành `==` | TC15 ×2 |
+| NC-117 | tiền (E8, đường job) | `uocTinh != phiThat` đổi thành `==` ở `ShipmentSubmitRetryJob` | TC85 ×2 |
+
+### 3. Số đo
+
+- `dotnet test test/eCommerce.Tests`: 0 fail, 4318 ca (trước 4312; +6: TC85 ×2, TC92a, TC92b, TC93, `D109_1…macDinh`).
+- `dotnet test test/eCommerce.IntegrationTests --filter ShippingHub`: 0 fail, 90 ca (+8 ở `ShippingHubD532HostTests`).
+- Build incremental các project test: 0 error, 0 warning. `dotnet build eCommerce.slnx --no-incremental` KHÔNG chạy xong trong trần 10 phút của phiên QA — ORCH chạy lại.

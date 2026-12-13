@@ -201,6 +201,19 @@ public class ShippingHubOptionsSettingsDiTests
         Assert.Equal(string.Empty, ghn.FromAddress.AddressLine);
         Assert.Null(ghn.FromAddress.SchemaVersion);
         Assert.Equal(CarrierAddressModel.TwoLevel, ghn.AddressModel);
+        Assert.False(ghn.AllowSimulation); // TC-93 (D-532 #4): appsettings.json KHÔNG bật mô phỏng
+    }
+
+    [Fact]
+    public void TC93_BR011_D532_4_appsettings_json_khong_bat_AllowSimulation__chi_appsettings_Development_json_bat_true_va_khong_bat_EnableLiveCalls()
+    {
+        var chung = Phang(DocAppsettings("appsettings.json")).Where(kv => kv.Key.EndsWith(":AllowSimulation", StringComparison.OrdinalIgnoreCase)).ToList();
+        Assert.DoesNotContain(chung, kv => string.Equals(kv.Value, "true", StringComparison.OrdinalIgnoreCase)); // appsettings.json: không có khoá nào bật
+
+        var dev = Bind(DocAppsettings("appsettings.Development.json")).GetProvider("ghn");
+        Assert.NotNull(dev); // điểm đo có tồn tại: mục ghn có trong tệp Development thật
+        Assert.True(dev.AllowSimulation);
+        Assert.False(dev.EnableLiveCalls); // Development mô phỏng = EnableLiveCalls false + AllowSimulation true
     }
 
     [Theory]
@@ -245,7 +258,7 @@ public class ShippingHubOptionsSettingsDiTests
 
         // Phần Host cấp (không khởi động Host): options, HttpClient, ISettingProvider, logging.
         sc.AddLogging();
-        sc.Configure<ShippingHubOptions>(o => o.Providers["ghn"] = new ShippingHubProviderOptions());
+        sc.Configure<ShippingHubOptions>(o => o.Providers["ghn"] = new ShippingHubProviderOptions { AllowSimulation = true });
         sc.AddSingleton(new HttpClient(new HttpGia()));
         sc.AddSingleton<ISettingProvider>(new ShpFakeSettings());
         return sc;

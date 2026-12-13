@@ -10,7 +10,7 @@ namespace eCommerce.ShippingHub.Carriers.Ghn;
 /// Adapter <b>GHN</b> (<c>SHP-001-arch</c> §3.4, SRS §6.1/§7.3). Chọn qua <see cref="IShippingCarrierProviderFactory"/>; <b>KHÔNG</b> cài <see cref="IShippingCarrierLookup"/> (API tra chưa xác minh — R3-2).
 /// <list type="bullet">
 /// <item>Thiếu cấu hình (mục <c>ghn</c>, hoặc — ở đường thật — <c>BaseUrl</c>/<c>ApiToken</c>/<c>ShopId</c>/path/<c>FromAddress</c> gồm <c>SchemaVersion</c>) ⇒ kết quả MỀM <c>Configuration</c> + <c>0101</c> (KHÔNG ném — D-129).</item>
-/// <item><c>EnableLiveCalls = false</c> (mặc định) ⇒ MÔ PHỎNG tất định (A3): mã <c>"poc-" + ClientOrderCode</c>, phí <c>0</c>, <c>VND</c>; có log cờ mô phỏng; không cần credential (khuôn <c>ShopeeConnector</c>).</item>
+/// <item><c>EnableLiveCalls = false</c> VÀ <c>AllowSimulation = true</c> (D-532 #4; chỉ Development) ⇒ MÔ PHỎNG tất định (A3); cả hai tắt (mặc định) ⇒ <c>Configuration</c> + <c>0101</c>, 0 HTTP. Mô phỏng:: mã <c>"poc-" + ClientOrderCode</c>, phí <c>0</c>, <c>VND</c>; có log cờ mô phỏng; không cần credential (khuôn <c>ShopeeConnector</c>).</item>
 /// <item><c>ClientOrderCode.Length &gt; 50</c> ⇒ NÉM <see cref="ArgumentException"/> (D-109 (1): giới hạn GHN; CẤM cắt/băm) — kiểm TRƯỚC mọi nhánh.</item>
 /// <item>Đường thật: <see cref="HttpClient"/> typed client tên <c>ghn</c> (Host đăng ký); timeout <c>CallTimeoutSeconds</c> + retry <c>MaxRetries</c> (backoff 1s→5s→25s, vòng tay, 0 gói mới) CHỈ cho <c>Transient</c>;
 ///   5xx/408/429/timeout/lỗi mạng/không đọc được ⇒ <c>Transient</c> + <c>0113</c> (D-512); 401/403 ⇒ <c>Configuration</c> + <c>0101</c>; 4xx khác ⇒ <c>Business</c> + <c>0103</c>.</item>
@@ -33,6 +33,9 @@ public sealed class GhnCarrierProvider : IShippingCarrierProvider
 
     /// <summary>Tiền tố mã vận đơn mô phỏng.</summary>
     public const string SimulatedTrackingPrefix = "poc-";
+
+    /// <summary>Tên khoá nêu trong <c>ConfigMessage</c> khi cả <c>EnableLiveCalls</c> lẫn <c>AllowSimulation</c> đều tắt (D-532 #4).</summary>
+    private const string SimulationFlags = "EnableLiveCalls/AllowSimulation";
 
     private static readonly int[] BackoffSeconds = { 1, 5, 25 };
 
@@ -72,6 +75,8 @@ public sealed class GhnCarrierProvider : IShippingCarrierProvider
             return FeeConfigFailure(Operation.Fee, request.CorrelationId, "Providers:ghn");
         if (!o.EnableLiveCalls)
         {
+            if (!o.AllowSimulation)
+                return FeeConfigFailure(Operation.Fee, request.CorrelationId, SimulationFlags); // D-532 #4: 0101, 0 HTTP.
             LogSimulated(Operation.Fee, request.CorrelationId);
             return CarrierFeeResult.Ok(0m, GhnPayloadMapper.Currency);
         }
@@ -113,6 +118,12 @@ public sealed class GhnCarrierProvider : IShippingCarrierProvider
             return CreateFailure(CarrierFailureKind.Configuration, ShippingHubErrorCodes.CarrierNotConfigured, ConfigMessage("Providers:ghn"));
         if (!o.EnableLiveCalls)
         {
+            if (!o.AllowSimulation)
+            {
+                _logger.LogWarning("GHN {Operation}: thiếu cấu hình ({Missing}) correlation={CorrelationId}", Operation.Create, SimulationFlags, request.CorrelationId);
+                return CreateFailure(CarrierFailureKind.Configuration, ShippingHubErrorCodes.CarrierNotConfigured, ConfigMessage(SimulationFlags)); // D-532 #4: 0101, 0 HTTP.
+            }
+
             LogSimulated(Operation.Create, request.CorrelationId);
             return new CarrierCreateShipmentResult(
                 Success: true,
@@ -168,6 +179,12 @@ public sealed class GhnCarrierProvider : IShippingCarrierProvider
             return CarrierCancelResult.Failure(CarrierFailureKind.Configuration, ShippingHubErrorCodes.CarrierNotConfigured, ConfigMessage("Providers:ghn"));
         if (!o.EnableLiveCalls)
         {
+            if (!o.AllowSimulation)
+            {
+                _logger.LogWarning("GHN {Operation}: thiếu cấu hình ({Missing}) correlation={CorrelationId}", Operation.Cancel, SimulationFlags, request.CorrelationId);
+                return CarrierCancelResult.Failure(CarrierFailureKind.Configuration, ShippingHubErrorCodes.CarrierNotConfigured, ConfigMessage(SimulationFlags)); // D-532 #4: 0101, 0 HTTP.
+            }
+
             LogSimulated(Operation.Cancel, request.CorrelationId);
             return CarrierCancelResult.Ok();
         }
