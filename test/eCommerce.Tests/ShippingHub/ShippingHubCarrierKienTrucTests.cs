@@ -52,17 +52,24 @@ public class ShippingHubCarrierKienTrucTests
     }
 
     [Fact]
-    public void B2_ShippingHub_Application_CHUA_tham_chieu_Messaging__ngoai_le_D515_chi_them_o_lat_2f()
+    public void B2_ShippingHub_Application_chi_dung_kieu_Messaging_trong_namespace_Idempotency__D515_1()
     {
-        // 📌 Khi lát `W20-2f` thêm `ProjectReference` Messaging.Domain (D-515 (1)) thì ca NÀY phải được sửa cùng PR (đổi sang kiểm namespace `Idempotency`).
+        // D-515 (1): Application ĐƯỢC tham chiếu `eCommerce.Messaging.Domain`, nhưng kiểu Messaging dùng ⊆ namespace `eCommerce.Messaging.Idempotency`.
         var csproj = File.ReadAllText(Mod("eCommerce.ShippingHub.Application", "eCommerce.ShippingHub.Application.csproj"));
         var thamChieu = Regex.Matches(csproj, "ProjectReference\\s+Include=\"([^\"]+)\"").Select(m => m.Groups[1].Value).ToList();
         Assert.NotEmpty(thamChieu); // điểm đo có tồn tại
-        Assert.DoesNotContain(thamChieu, r => r.Contains("Messaging", StringComparison.Ordinal));
+        var messaging = thamChieu.Where(r => r.Contains("Messaging", StringComparison.Ordinal)).ToList();
+        Assert.Single(messaging); // đúng một ProjectReference Messaging...
+        Assert.Contains("eCommerce.Messaging.Domain.csproj", messaging[0], StringComparison.Ordinal); // ...và là Domain (không Application/EFCore/Contracts)
 
-        var tham = typeof(ShippingHubApplicationModule).Assembly.GetReferencedAssemblies().Select(a => a.Name!).ToList();
-        Assert.Contains("eCommerce.ShippingHub.Domain", tham); // không rỗng
-        Assert.DoesNotContain(tham, n => n.StartsWith("eCommerce.Messaging", StringComparison.Ordinal));
+        var thamAsm = typeof(ShippingHubApplicationModule).Assembly.GetReferencedAssemblies().Select(a => a.Name!).ToList();
+        Assert.Contains("eCommerce.ShippingHub.Domain", thamAsm); // không rỗng
+        Assert.DoesNotContain(thamAsm, n => n.StartsWith("eCommerce.Messaging", StringComparison.Ordinal) && n != "eCommerce.Messaging.Domain");
+
+        var kieuMessaging = ShippingHubModuleKienTrucTests.KieuNgoaiDuocDung(typeof(ShippingHubApplicationModule).Assembly)
+            .Where(k => k.Assembly.StartsWith("eCommerce.Messaging", StringComparison.Ordinal)).ToList();
+        Assert.NotEmpty(kieuMessaging); // điểm đo: lát 2f thật sự dùng IIdempotencyGuard
+        Assert.All(kieuMessaging, k => Assert.Equal("eCommerce.Messaging.Idempotency", k.Namespace));
     }
 
     [Fact]

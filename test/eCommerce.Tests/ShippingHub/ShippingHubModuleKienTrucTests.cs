@@ -32,7 +32,7 @@ public class ShippingHubModuleKienTrucTests
         throw new DirectoryNotFoundException("KHÔNG TÌM THẤY `eCommerce.slnx` ⇒ phép kiểm VÔ NGHĨA.");
     }
 
-    private static readonly Assembly[] NamAssembly =
+    internal static readonly Assembly[] NamAssembly =
     {
         typeof(ShippingHubDomainSharedModule).Assembly,
         typeof(ShippingHubDomainModule).Assembly,
@@ -58,7 +58,7 @@ public class ShippingHubModuleKienTrucTests
         => Path.Combine(GocRepo(), "modules", "ShippingHub", tenProject, $"{tenProject}.csproj");
 
     /// <summary>Mọi kiểu NGOÀI assembly mà assembly này dùng (bảng `TypeRef` của IL) — dạng <c>(tenAssembly, namespace, tenKieu)</c>; kiểu lồng được quy về kiểu ngoài cùng.</summary>
-    private static List<(string Assembly, string Namespace, string Ten)> KieuNgoaiDuocDung(Assembly assembly)
+    internal static List<(string Assembly, string Namespace, string Ten)> KieuNgoaiDuocDung(Assembly assembly)
     {
         using var stream = File.OpenRead(assembly.Location);
         using var pe = new PEReader(stream);
@@ -149,7 +149,8 @@ public class ShippingHubModuleKienTrucTests
             "eCommerce.Sales.Application.Contracts" => k.Namespace == "eCommerce.Sales"
                 && k.Ten is "IOrderShippingDirectory" or "OrderShippingSourceDto" or "OrderShippingLineDto" or "OrderDeliverySnapshotDto", // D-514 (3)
             "eCommerce.Address.Application.Contracts" => k.Ten is "ICarrierAddressCodeDirectory" or "IAddressDirectory"
-                or "ResolveCarrierAddressCodeByCodeRequest" or "CarrierAddressCodeResultDto" or "DiaChiSnapshotDto" or "TaoDiaChiInput", // D-110 + DTO trong chữ ký của hai interface
+                or "ResolveCarrierAddressCodeByCodeRequest" or "CarrierAddressCodeResultDto" or "DiaChiSnapshotDto" or "TaoDiaChiInput"
+                or "CarrierAddressMappingContractDto", // D-110 + DTO trong chữ ký của hai interface; D-523 mục 9 (tiền lệ D-515 (1)/D-514 (3)): đích danh DTO ánh xạ (đích của ResolveCarrierAddressCodeByCodeAsync)
             _ => !k.Assembly.StartsWith("eCommerce.", StringComparison.Ordinal),         // ABP, EF Core, System.*, Microsoft.* ... — không phải module khác
         };
     }

@@ -461,3 +461,93 @@ pwsh -File tools/agents/negative-control.ps1 ... -Id NC-34..NC-45               
 - **Ca mới `B2_ShippingHub_Application_CHUA_tham_chieu_Messaging_*` phải được SỬA cùng PR của `W20-2f`** khi thêm `ProjectReference` Messaging (đổi sang kiểm namespace `Idempotency`); không xoá.
 - Không phát hiện **lỗi sản phẩm** nào trong lát (0 bug để báo); nghi vấn của BE về `Providers` + binder **không xảy ra** (comparer được giữ).
 - **Cổng `check-agent-artifact.ps1 -Kind testplan`** (đã chạy với SRS `shp-001-adapter-ghn-tinh-phi-van-don.md`): trước lát = 16 BR chưa có test, sau lát = **14** (`BR-SHP-001-012`, `-013` đã phủ ở trên). 14 BR còn lại (`001, 002, 003, 005, 006, 007, 010, 016, 017, 018, 019, 020, 025, 027`) thuộc app service/endpoint/job của `W20-2f`/`2g` — exit 1 là **dự kiến** ở lát trung gian; ORCH không coi là lỗi của lát `2e`.
+
+---
+
+## Lát `W20-2f-1` — `IShipmentAppService` + `ShipmentAppService` (Create/Cancel/Get) + `ShipmentRequestBuilder` + `ShipmentEtoFactory` + 3 ETO + 8 permission — phiên `N239`
+
+- Code được test (BE đã commit `2cfc0a2f` + `6813f20f`, SRS `v0.5.13` `886d2ba3`; QA **không sửa**): `ShippingHub.Application/Shipments/` (`ShipmentAppService`, `ShipmentDtoMapper`, `ShipmentEtoFactory`) · `ShippingHub.Application.Contracts/` (`ShipmentEtos.cs`, `ShipmentDtos.cs`) · `ShippingHub.Domain/Carriers/CarrierAddressModels.cs` · `eCommerceConsts.Permissions.Shipping` + `eCommercePermissionDefinitionProvider`.
+- Phạm vi QA của lát (hẹp, theo lệnh ORCH): **hàm thuần + reflection + quét mã nguồn**; **không** dựng `ShipmentAppService` đầy đủ (cần DB/UoW/outbox/provider giả) — để `2f-2`/`2h` (mục 4).
+- Tệp test: `test/eCommerce.Tests/ShippingHub/ShippingHubLat2f1Tests.cs` (mới, **39 ca**) · sửa 2 ca đỏ có chủ ý (`ShippingHubCarrierKienTrucTests.cs`, `ShippingHubModuleKienTrucTests.cs`) — không xoá ca nào.
+
+### 1. Phủ yêu cầu của lát
+
+| Mã | Yêu cầu | Test (tên) | Tầng | Trạng thái |
+|---|---|---|---|---|
+| **D-515 (1)** · **BR-SHP-001-017** | `Application` ĐƯỢC tham chiếu `Messaging.Domain` (đúng 1 `ProjectReference`, không Application/EFCore/Contracts) nhưng kiểu Messaging dùng ⊆ namespace `eCommerce.Messaging.Idempotency` (và `IIdempotencyGuard` thật sự được dùng — chống test rỗng) | `ShippingHubCarrierKienTrucTests.B2_ShippingHub_Application_chi_dung_kieu_Messaging_trong_namespace_Idempotency__D515_1` (SỬA ca đỏ cũ `…CHUA_tham_chieu_Messaging…`; `KieuNgoaiDuocDung`/`NamAssembly` nâng `private` → `internal` để dùng chung) | Unit (kiến trúc) | ✅ |
+| **D-523 mục 9** · D-514 (3) | allowlist `Address.Application.Contracts` thêm đích danh `CarrierAddressMappingContractDto` (đích của `ResolveCarrierAddressCodeByCodeAsync`); kiểu Address khác vẫn bị chặn | `ShippingHubModuleKienTrucTests.B2_5_assembly_ShippingHub_KHONG_dung_kieu_…` (SỬA ca đỏ cũ) | Unit (kiến trúc) | ✅ |
+| **TC-74 (a)** · BR-SHP-001-011 | `CarrierAddressModels.TuongThich` bảng 3 × 3 (đúng ⇔ bằng nhau hoặc hãng `Both`); `EnsureTuongThich` lệch ⇒ NÉM `0101` kèm `provider`/`addressModel`/`supportedAddressModel`, hợp lệ ⇒ không ném | `TC74a_TuongThich_bang_chan_ly_3x3_*` (9) · `TC74a_bang_phu_du_moi_cap_enum_9_cap` | Unit | ✅ (b)(c)(d) để `2f-2` |
+| **TC-71** · BR-SHP-001-005 · BR-SHP-001-006 | `ToDto(s).CanCancel == s.CoTheHuy()` mọi `Status` (13) × `LastProviderEventAtUtc` null/có × `PendingConfirmStatus` null/có = 52 tổ hợp + mốc `Draft` ⇒ true, `Submitting` ⇒ false, `Created` sạch ⇒ true, `Created` + sự kiện ⇒ false; `ShipmentDto` có `CanCancel : bool`, 0 `LastProviderEventAtUtc`/`PendingConfirmStatus`; `CanCancel =` gán đúng MỘT chỗ (`ShipmentDtoMapper.cs`) và `new ShipmentDto` chỉ ở đó | `TC71_i_*` · `TC71_ii_*` · `TC71_iii_CanCancel_duoc_gan_o_DUNG_MOT_ham_*` | Unit (hàm map + reflection + quét) | ✅ (iii phần "gán sự kiện hãng rồi `CancelShipmentAsync` ⇒ `0105`" cần app service ⇒ `2f-2`) |
+| **BR-SHP-001-026** · D-130 | `ShipmentEtoFactory` dựng được cho MỌI kết cục của `ShipmentFailureMapper` (≈ 4 800 tổ hợp `Success × AlreadyExisted × mã × phí × tiền tệ × FailureCode × FailureKind` + `null`): thành công ⇒ `Created` khớp mã/phí, `AggregateVersion = "1:0"`; thất bại ⇒ `Failed` khớp `FailureCode`/`EtoKind`/`AttemptCount = 1`/`"1:12"`; dựng chéo (Created từ `SubmitFailed`, Failed từ outcome thành công) ⇒ `InvalidOperationException` | `BR026_Factory_dung_duoc_cho_MOI_ket_cuc_cua_ShipmentFailureMapper_*` | Unit | ✅ |
+| **TC-77 (phần hàm thuần)** · BR-SHP-001-005 · BR-SHP-001-006 · D-522 (3) | `Cancelled(...)`: `CancelledAtUtc == attempt.OccurredAtUtc` (không đọc đồng hồ); NÉM `InvalidOperationException` khi `Shipment` chưa `Cancelled` / dòng attempt `Result ≠ Cancelled` / `ShipmentId` khác; `Draft` huỷ ⇒ `AggregateVersion = "0:9"` | `TC77_Cancelled_CancelledAtUtc_*` · `TC77_Cancelled_NEM_InvalidOperationException_*` | Unit | ✅ (a)(b)(c) outbox/0 ghi ⇒ `2f-2` |
+| **TC-78** · D-522 (2) | `AggregateVersion == $"{SubmitAttemptCount}:{(int)Status}"` ở 6 cặp (gồm `Created = 0`, `Draft = 10`, `10:9`), literal đối chiếu; 3 ETO mang cùng giá trị của `Shipment` mà chúng dựng từ | `TC78_AggregateVersion_dung_dinh_dang_*` (6) · `TC78_ba_ETO_mang_cung_gia_tri_*` | Unit | ✅ |
+| **TC-76** · D-522 (3)(i)(iii), D-515 (2) | 3 ETO là `INotificationEvent`; bảng `thuộc tính → bảng.cột` tường minh KHỚP HAI CHIỀU với thuộc tính thật (thêm thuộc tính chưa khai cột ⇒ đỏ), mỗi cột tồn tại trên `Shipment`/`ShipmentCreateAttempt`, đúng MỘT ngoại lệ `ShipmentCreationFailedEto.FailureKind`; `ShipmentCancelledEto` 0 `Reason` | `TC76_ba_ETO_la_THONG_BAO_*` · `TC76_moi_thuoc_tinh_ETO_co_cot_nguon_*` · `TC76_ShipmentCancelledEto_KHONG_co_Reason_*` | Unit (reflection) | ✅ |
+| **TC-79 (a)** · D-523 (12) | `GetShipmentsInput` không cài `ISortedResultRequest`, 0 thuộc tính `Sorting`, vẫn `IPagedResultRequest` | `TC79a_GetShipmentsInput_KHONG_cai_ISortedResultRequest_*` | Unit (reflection) | ✅ ((b) phân trang ổn định Integration ⇒ `2f-2`/`2h`) |
+| **TC02b** (XC-004) · SRS §9 | 8 hằng `eCommerceConsts.Permissions.Shipping.*` ↔ 8 `AddPermission` (chạy THẬT `eCommercePermissionDefinitionProvider`, đệ quy cây) hai chiều | `TC02b_8_hang_permission_Shipping_khop_hai_chieu_*` | Unit | ✅ |
+| **TC-08 (phần quét)** · BR-SHP-001-002 · BR-SHP-001-010 · BR-SHP-001-016 · NFR-004 | `ShipmentAppService`: `[Authorize]` trần cấp class, 0 `[AllowAnonymous]` (class + mọi method), `[RemoteService(IsEnabled=false)]`, 0 `[UnitOfWork]` ở class; `Create`/`Cancel` có `[UnitOfWork(isTransactional: false)]` THEO METHOD (đọc 3 method đọc: không gắn); mọi `UnitOfWorkManager.Begin(` có `requiresNew: true` (≥ 5 chỗ); map method ↔ permission (Create, Cancel, 3 × View); mọi method của `IShipmentAppService` có `[Authorize(<permission>)]` | `TC08_a_*` · `TC08_b_*` (2 + 3) · `TC08_c_*` · `TC08_d_*` · `TC08_e_*` | Unit (reflection + quét) | ✅ ((c) "0 provider trong `Begin`" + `TC-09` HTTP ⇒ `2f-2`/`2h`) |
+| **D-511** | `ShipmentAttemptResult.Rejected` ngoài `ShipmentAttempts.cs`/`ShipmentFailureMapper.cs` trong `modules/ShippingHub/**` = 0 SAU KHI có `ShipmentAppService` (chứng minh `ShipmentAppService.cs` nằm trong phạm vi quét); ca cũ `ShipmentAttemptsTests.D511_*` vẫn xanh | `D511_toan_module_*` | Unit (quét) | ✅ |
+| **D-523** · §3.7 | 0 nhắc `ShipmentCreateLockTtlSeconds` trong mã (không kể chú thích) | `D523_0_ma_nguon_nhac_ShipmentCreateLockTtlSeconds_*` | Unit (quét) | ✅ |
+
+- Tổng nhóm yêu cầu của lát: **13** (2 sửa ca đỏ + 11 mới) · đã phủ phần đơn vị thuần: **13** · phần cần hạ tầng: mục 4.
+- BR chạm tới: BR-SHP-001-002, BR-SHP-001-005, BR-SHP-001-006, BR-SHP-001-010, BR-SHP-001-011, BR-SHP-001-016, BR-SHP-001-017, BR-SHP-001-026 (một phần — phần hạ tầng ở `2f-2`).
+
+### 2. Số ca theo tầng (K-06)
+
+| Tầng | Trước | Sau | Ghi chú |
+|---|---|---|---|
+| Toàn bộ `test/eCommerce.Tests` | **4119** | **4158** | **+39**, 0 fail, 0 skip (`dotnet test test/eCommerce.Tests --no-build` ⇒ `Passed: 4158`); `dotnet build eCommerce.slnx --no-incremental` ⇒ exit 0, 0 error, 8 warning `CS8604` CŨ, **0 warning mới**. 2 ca đỏ có chủ ý được SỬA tại chỗ (không xoá, không thêm ca) |
+| `ShippingHubLat2f1Tests` (mới) | 0 | **39** | lọc `FullyQualifiedName~ShippingHubLat2f1Tests` ⇒ `Passed: 39` |
+| Lọc `FullyQualifiedName~ShippingHub` | 493 | **532** | lúc đo trước NC |
+| Domain invariant / hàm thuần | — | 23 | `TuongThich` (10), `CanCancel` map (1), factory ETO (3), `AggregateVersion` (7), `Cancelled` (2) |
+| Application + kiến trúc (reflection/quét mã) | — | 16 | `ShipmentAppService` TC-08 (9), ETO (3), permission (1), `GetShipmentsInput` (1), `CanCancel`/D-511/D-523 quét (3);  "sai quyền" = đo ở mức attribute (`TC08_d/e`); hành vi `403` thật ⇒ `2f-2` (controller + HTTP) |
+| API (`200/401/403`) | — | — | **N/A có lý do**: lát này 0 controller (`ShipmentController` ở `2f-2`); `RemoteService` tắt |
+| Integration (PostgreSQL) | 54 | 54 | **không đổi** — lát QA này không chạm DB (xem mục 4) |
+
+### Negative control W20-2f-1
+
+> Nguồn đã commit (`git status --short modules src` sạch trước/sau cả 8 lượt) ⇒ script chạy được; **không** truyền `-Testplan` (script chèn vào bảng đầu tiên có chữ "negative control" = W20-2a) ⇒ bảng dưới chép tay từ stdout. Mỗi đột biến: **đỏ vì assert** (đã mở 8 log `artifacts/negative-control/20261213-14*-do.log`: `error CS` = **0**), khôi phục ⇒ xanh (532 ca lọc `ShippingHub`).
+
+| Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
+|---|---|---|---|---|---|
+| 2026-12-13 | NC-46 | modules/ShippingHub/eCommerce.ShippingHub.Domain/Carriers/CarrierAddressModels.cs:12 | `\|\| hangHoTro == CarrierAddressModel.Both` -> `\|\| cauHinh == CarrierAddressModel.Both` | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHub" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-47 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentDtoMapper.cs:35 | `CanCancel = s.CoTheHuy(),` -> `CanCancel = s.Status == Draft \|\| s.Status == Created,` | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHub" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-48 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentEtoFactory.cs:77 | `\|\| cancelAttempt.Result != ShipmentAttemptResult.Cancelled` -> `\|\| false` | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHub" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-49 | modules/ShippingHub/eCommerce.ShippingHub.Application.Contracts/Events/ShipmentEtos.cs:82 | thêm `public string? Reason { get; set; }` vào `ShipmentCancelledEto` | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHub" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-50 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentAppService.cs:397 | bỏ `[UnitOfWork(isTransactional: false)]` khỏi `CancelShipmentAsync` | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHub" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-51 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentEtoFactory.cs:13 | `$"{s.SubmitAttemptCount}:{(int)s.Status}"` -> `$"{(int)s.Status}:{s.SubmitAttemptCount}"` | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHub" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-52 | src/eCommerce.Application.Contracts/Permissions/eCommercePermissionDefinitionProvider.cs:269 | bỏ `group.AddPermission(…Shipping.RatesManage);` (hằng có, định nghĩa thiếu ⇒ `403` mọi người) | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHub" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-53 | modules/ShippingHub/eCommerce.ShippingHub.Application.Contracts/Shipments/ShipmentDtos.cs:56 | `GetShipmentsInput : PagedResultRequestDto` -> `: PagedAndSortedResultRequestDto` | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHub" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+
+Test **đỏ** (đọc từ log đỏ, đều là assert):
+
+| # | Nhóm | Test đỏ |
+|---|---|---|
+| NC-46 | tương thích mô hình địa chỉ (`D-521` (6)) | `TC74a_TuongThich_…` — 4 ca bảng: `(ThreeLevel, Both)`, `(TwoLevel, Both)` thành sai; `(Both, ThreeLevel)`, `(Both, TwoLevel)` thành đúng |
+| NC-47 | `CanCancel` viết biểu thức riêng (`D-520`) | `TC71_i_ToDto_CanCancel_bang_CoTheHuy_…` (lệch ở `Created` + sự kiện/chờ đối soát) |
+| NC-48 | factory `Cancelled` bỏ kiểm `Result` | `TC77_Cancelled_NEM_InvalidOperationException_khi_sai_trang_thai_Result_hoac_ShipmentId` |
+| NC-49 | thêm lại `Reason` vào ETO huỷ (`D-522` (3)(i)) | `TC76_ShipmentCancelledEto_KHONG_co_Reason_*` · `TC76_moi_thuoc_tinh_ETO_co_cot_nguon_*` (bảng hai chiều bắt thuộc tính chưa khai cột) |
+| NC-50 | bỏ `[UnitOfWork(isTransactional: false)]` ở Cancel (BR-002, ADR-02) | `TC08_b_Create_va_Cancel_co_UnitOfWork_isTransactional_false_THEO_METHOD(CancelShipmentAsync)` |
+| NC-51 | đảo định dạng `AggregateVersion` (`D-522` (2)) | `TC78_AggregateVersion_dung_dinh_dang_*` (6) · `BR026_Factory_…` · `TC77_Cancelled_*` (2) — 8 ca đỏ |
+| NC-52 | quyền khai thiếu một nơi (XC-004 D2/E3) | `TC02b_8_hang_permission_Shipping_khop_hai_chieu_*` |
+| NC-53 | `GetShipmentsInput` cài sắp xếp (`D-523` (12)) | `TC79a_GetShipmentsInput_KHONG_cai_ISortedResultRequest_*` |
+
+> 🧬 Khôi phục chứng minh: sau cả 8 lượt `git status --short modules src` **rỗng** và `git diff --stat -- modules src` **rỗng**; thay đổi chỉ ở vùng QA (`test/**`, testplan này).
+
+### 3. Cổng đã chạy (N239 — `W20-2f-1`)
+
+```powershell
+dotnet build eCommerce.slnx --no-incremental       # exit 0 · 0 error · 8 warning CS8604 CŨ · 0 warning mới
+dotnet test test/eCommerce.Tests --no-build        # exit 0 · 4158 ca · 0 fail · 0 skip (baseline 4119, +39)
+dotnet test test/eCommerce.Tests --no-build --filter "FullyQualifiedName~ShippingHubLat2f1Tests"   # 39 ca
+pwsh -File tools/agents/negative-control.ps1 ... -Id NC-46..NC-53                  # 8 lượt, mỗi lượt exit 0 (đỏ → xanh)
+```
+
+### 4. Chưa phủ / để `2f-2` / `2h` / nợ của lát
+
+- **Để `2f-2`** (cần DB/UoW/outbox/provider giả hoặc controller): `TC-74` (b)(c)(d) (Pha 0 lệch `AddressModel` ⇒ `0101`, 0 `Shipment`/HTTP/cửa mã; ước tính ⇒ `FailureReason`) · `TC-75` (mô phỏng vẫn đòi `FromAddress`) · `TC-72` (hàm dựng `ShipmentRequestBuilder`: cân/COD/`ToAddress` chỉ từ `Shipment`) · `TC-77` (a)(b)(c) (outbox `CancelledAtUtc` = attempt, huỷ `Draft` 0 ETO/0 attempt/0 lời gọi, hãng không xác nhận ⇒ 0 ghi) · `TC-71` (iii) phần "sự kiện hãng đến trước `CancelShipmentAsync` ⇒ `0105`, 0 lời gọi huỷ" · `TC-79` (b) (phân trang ổn định Integration) · `TC-08` (c) "0 lời gọi provider trong `Begin`" + `TC-09` (đường HTTP thật, `pg_stat_activity`) · **đồng bộ UoW controller ↔ app service** (`ShipmentController` chưa tồn tại ở lát này; app service đã ghi "controller PHẢI mang thuộc tính tương đương" — `D-503` Q3): ca `ShipmentController` có `[UnitOfWork(isTransactional: false)]` ở `Create`/`Cancel` phải thêm cùng lát đó · endpoint `200/401/403` (K-06).
+- **Để `2h`**: `TC-73` (job thử lại `Note = null`, đơn đọc lại `null` ⇒ giữ `SubmitFailed`).
+- **Để `2g`/`2h`**: `TC-80` (4 metric §13 ⊂ `eCommerceMetricNames.All` + `XC-005` §5.1) — hoãn theo `D-523` (11), điều kiện trước `dong-wp`.
+- **Không phủ: `TC-76` mức outbox thật** (payload ≤ 100 KB, `useOutbox` đúng) — thuộc Integration `2f-2`.
+- `TC-77` (b)/(c) và các ca outbox "0 bản ghi" cần PostgreSQL thật (Docker) — không chạy ở lát này (không đổi 54 ca Integration).
+- Không phát hiện **lỗi sản phẩm** nào trong lát (0 `defects`); mọi ca đỏ ban đầu của 2 ca kiến trúc là đỏ CÓ CHỦ Ý theo `D-515` (1)/`D-523` mục 9, đã sửa test đúng theo quyết định.
+- **Lưu ý công cụ:** `negative-control.ps1 -Testplan` chèn dòng vào bảng của mục "negative control" ĐẦU TIÊN trong tệp (testplan chia lát ⇒ sẽ vào `W20-2a`) — QA chạy không `-Testplan` và chép tay; cân nhắc sửa script cho testplan chia lát (việc của `ops`/ORCH, ngoài vùng QA).
