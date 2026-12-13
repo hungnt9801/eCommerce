@@ -50,6 +50,9 @@
 
 | Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
 |---|---|---|---|---|---|
+| 2026-12-13 | NC-1 | modules/Address/eCommerce.Address.Application/CarrierAddressCodeDirectory.cs:45 | ?.Trim().ToUpperInvariant(); -> ?.Trim(); | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~CarrierAddressCodeDirectoryTests | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-2 | modules/Address/eCommerce.Address.Application/CarrierAddressCodeDirectory.cs:71 | using (_tenantHienTai.Change(null)) -> using (default(IDisposable)) | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~CarrierAddressCodeDirectoryTests | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-13 | NC-3 | modules/Address/eCommerce.Address.Application/CarrierAddressCodeDirectory.cs:65 | var phienBan = request.SchemaVersion; -> var phienBan = 2; | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~CarrierAddressCodeDirectoryTests | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 
 Ba đột biến cần chạy (đã chọn đột biến **thật**, đã phân tích test nào phải đỏ):
 
