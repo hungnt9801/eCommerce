@@ -255,5 +255,17 @@ public class eCommercePermissionDefinitionProvider : PermissionDefinitionProvide
         group.AddPermission(eCommerceConsts.Permissions.Notifications.QueueRetry);
         group.AddPermission(eCommerceConsts.Permissions.Notifications.BatchesCreate);
         group.AddPermission(eCommerceConsts.Permissions.Notifications.BatchesApprove);
+
+        // ---- Vận chuyển (`WP-20` / `SHP-001`, lát `W20-2f-1`) ----
+        // 🚨 BẮT BUỘC khai ở CẢ HAI NƠI (hằng số `eCommerceConsts.Permissions.Shipping` + ở đây): thiếu một nơi ⇒ `403` cho
+        // MỌI người kể cả `admin` (`XC-004` D2/E3). 🛡️ `BatBienPhanQuyenTests.TC02b`. 8 quyền LÁ (SRS §9), thêm TRỰC TIẾP vào group.
+        group.AddPermission(eCommerceConsts.Permissions.Shipping.ShipmentsView);
+        group.AddPermission(eCommerceConsts.Permissions.Shipping.ShipmentsEstimate);
+        group.AddPermission(eCommerceConsts.Permissions.Shipping.ShipmentsCreate);
+        group.AddPermission(eCommerceConsts.Permissions.Shipping.ShipmentsCancel);
+        group.AddPermission(eCommerceConsts.Permissions.Shipping.CarriersView);
+        group.AddPermission(eCommerceConsts.Permissions.Shipping.CarriersManage);
+        group.AddPermission(eCommerceConsts.Permissions.Shipping.RatesView);
+        group.AddPermission(eCommerceConsts.Permissions.Shipping.RatesManage);
     }
 }

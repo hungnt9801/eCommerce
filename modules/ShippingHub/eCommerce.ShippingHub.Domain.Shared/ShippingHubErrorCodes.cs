@@ -15,7 +15,10 @@ public static class ShippingHubErrorCodes
     /// <summary>Địa chỉ không hợp lệ với mô hình địa chỉ của hãng / lỗi cửa mã <c>Address</c> (<c>D-110</c>). HTTP <c>400</c>.</summary>
     public const string InvalidAddressForCarrier = "eCommerce:Shipping:0102";
 
-    /// <summary>Hãng từ chối tạo vận đơn mà adapter không có mã riêng / "thành công" thiếu mã-phí-tiền tệ (<c>D-130</c>). HTTP <c>400</c>.</summary>
+    /// <summary>
+    /// Hãng từ chối <b>yêu cầu</b> (tính phí / tạo / huỷ) mà adapter không có mã riêng; hoặc "thành công" thiếu mã-phí-tiền tệ (<c>D-130</c>, S11/S17); hoặc từ chối kèm mã vận đơn hợp lệ (S18).
+    /// Nghĩa theo <c>D-519</c> (1) — giá trị, tên hằng và HTTP <c>400</c> không đổi. Thông điệp: <c>Hãng vận chuyển từ chối yêu cầu: {reason}.</c>
+    /// </summary>
     public const string CarrierRejected = "eCommerce:Shipping:0103";
 
     /// <summary>Vượt trần <c>MaxSubmitAttempts</c> — cần người xử lý. HTTP <c>409</c>.</summary>

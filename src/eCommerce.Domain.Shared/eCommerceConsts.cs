@@ -506,6 +506,32 @@ public static class eCommerceConsts
             public const string BatchesCreate = GroupName + ".Notification.Batches.Create";
             public const string BatchesApprove = GroupName + ".Notification.Batches.Approve";
         }
+
+        /// <summary>
+        /// 🆕 `WP-20` (`SHP-001` §9, `SHP-001-arch` §3.7, lát `W20-2f-1`) — quyền của miền **vận chuyển** `eCommerce.Shipping.*`.
+        /// 🚨 BẮT BUỘC khai ở **CẢ HAI NƠI** (hằng số này + `eCommercePermissionDefinitionProvider`): thiếu một nơi ⇒ `403` cho MỌI người
+        /// kể cả `admin` (`XC-004` D2/E3; 🛡️ `BatBienPhanQuyenTests.TC02b`). 8 quyền LÁ (khuôn `Notifications`), mỗi quyền một method của
+        /// `IShipmentAppService` (SRS §9). `Estimate`/`Carriers.*`/`Rates.*` dùng ở lát `W20-2g` — khai sẵn ở đây để SRS §9 có đủ 8 hằng.
+        /// </summary>
+        public static class Shipping
+        {
+            /// <summary>Xem vận đơn + nhật ký gọi hãng (`GetAsync`/`GetListAsync`/`GetCreateAttemptsAsync`; dùng chung `SHP-002`).</summary>
+            public const string ShipmentsView = GroupName + ".Shipping.Shipments.View";
+
+            /// <summary>Ước tính phí (đơn/giỏ) — không side effect, có quota hãng.</summary>
+            public const string ShipmentsEstimate = GroupName + ".Shipping.Shipments.Estimate";
+
+            /// <summary>⭐ Tạo vận đơn — có hệ quả tài chính (phí thật) + gọi hãng ⇒ audit.</summary>
+            public const string ShipmentsCreate = GroupName + ".Shipping.Shipments.Create";
+
+            /// <summary>Huỷ vận đơn trước khi hãng lấy hàng — bắt buộc `reason` + audit.</summary>
+            public const string ShipmentsCancel = GroupName + ".Shipping.Shipments.Cancel";
+
+            public const string CarriersView = GroupName + ".Shipping.Carriers.View";
+            public const string CarriersManage = GroupName + ".Shipping.Carriers.Manage";
+            public const string RatesView = GroupName + ".Shipping.Rates.View";
+            public const string RatesManage = GroupName + ".Shipping.Rates.Manage";
+        }
     }
 
     /// <summary>

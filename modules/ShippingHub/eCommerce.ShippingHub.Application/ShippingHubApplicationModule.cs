@@ -16,7 +16,7 @@ namespace eCommerce.ShippingHub;
 ///
 /// 🔒 <c>DependsOn</c> đúng danh sách B5; <b>không</b> <c>DependsOn</c> module Application của <c>Address</c>/<c>Sales</c> (hiện thực
 /// <c>ICarrierAddressCodeDirectory</c>/<c>IOrderShippingDirectory</c> do Host đăng ký — khuôn <c>PosApplicationModule</c>).
-/// 📌 Đã nằm trong <c>[DependsOn]</c> của Host (lát <c>W20-2c-3</c>) nhưng chưa có app service/endpoint nào (lát <c>W20-2f</c>).
+/// 📌 Đã nằm trong <c>[DependsOn]</c> của Host (lát <c>W20-2c-3</c>) nhưng app service <c>ShipmentAppService</c> ở lát <c>W20-2f-1</c>, controller/route ở <c>W20-2f-2</c>.
 /// 📌 <c>AddHttpClient</c> KHÔNG đặt ở đây (project thư viện không có gói <c>Microsoft.Extensions.Http</c> — cùng lý do <c>PaymentHub</c>/<c>Address</c>): Host đăng ký typed client <c>ghn</c> cho <c>GhnCarrierProvider</c>.
 /// </summary>
 [DependsOn(
@@ -39,7 +39,7 @@ public class ShippingHubApplicationModule : AbpModule
         context.Services.AddTransient<GhnCarrierProvider>();
         context.Services.AddSingleton(new ShippingCarrierProviderRegistration(GhnCarrierProvider.Code, typeof(GhnCarrierProvider)));
 
-        // Factory SCOPED (khác ChannelConnectorFactory singleton): provider dùng ISettingProvider/IHttpClientFactory ⇒ resolve từ scope của lời gọi, không chụp scoped từ root.
+        // Factory SCOPED (khác ChannelConnectorFactory singleton): provider dùng ISettingProvider + typed HttpClient (Host đăng ký) ⇒ resolve từ scope của lời gọi, không chụp scoped từ root.
         context.Services.AddScoped<ShippingCarrierProviderFactory>();
         context.Services.AddScoped<IShippingCarrierProviderFactory>(sp => sp.GetRequiredService<ShippingCarrierProviderFactory>());
     }
