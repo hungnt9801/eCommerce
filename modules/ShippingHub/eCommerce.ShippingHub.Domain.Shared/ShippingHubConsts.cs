@@ -1,0 +1,116 @@
+namespace eCommerce.ShippingHub;
+
+/// <summary>
+/// Hằng của module (<c>SHP-001</c> §5.2, <c>SHP-001-arch</c> §4): tiền tố bảng, độ dài cột, tên index/CHECK <b>đích danh</b>
+/// (test bất biến M8 liệt kê từng tên; mọi tên ≤ 63 byte). Cột DB và test dùng chung các hằng này — MỘT nơi gõ chuỗi.
+/// </summary>
+public static class ShippingHubConsts
+{
+    /// <summary>Tiền tố bảng <c>Shp*</c> (SRS §5.2).</summary>
+    public const string DbTablePrefix = "Shp";
+
+    // ── Độ dài cột (SRS §5.2 / shp-002 §5.2) ──
+    public const int ProviderCodeMaxLength = 32;
+    public const int DisplayNameMaxLength = 256;
+    public const int ConfigKeyMaxLength = 64;
+    public const int ProviderServiceIdMaxLength = 64;
+    public const int ServiceNameMaxLength = 256;
+    public const int ProvinceCodeMaxLength = 32;
+    public const int OrderNumberMaxLength = 64;
+    public const int ChannelCodeMaxLength = 32;
+    public const int ClientOrderCodeMaxLength = 64;
+    public const int ProviderTrackingCodeMaxLength = 64;
+    public const int ProviderStatusCodeMaxLength = 64;
+    public const int FailureCodeMaxLength = 64;
+    public const int FailureReasonMaxLength = 2048;
+    public const int FailureMessageMaxLength = 2000;
+    public const int CorrelationIdMaxLength = 64;
+    public const int CurrencyCodeLength = 3;
+    /// <summary>SHA-256 hex thường (<c>char(64)</c>).</summary>
+    public const int PayloadHashLength = 64;
+
+    // ── Snapshot giao hàng (G1, SRS §5.2) — PII, nợ ẩn danh ADDR-004 ──
+    public const int RecipientNameMaxLength = 256;
+    public const int RecipientPhoneMaxLength = 32;
+    public const int DeliveryCodeMaxLength = 32;
+    public const int DeliveryNameMaxLength = 256;
+    public const int DeliverySoNhaDuongMaxLength = 512;
+    public const int DeliveryDiaChiDayDuMaxLength = 1024;
+
+    /// <summary>Số chữ số thập phân của tiền — <c>numeric(18,4)</c> (<c>XC-001</c>).</summary>
+    public const int MoneyPrecision = 18;
+    public const int MoneyScale = 4;
+
+    /// <summary>Mã hãng seed mặc định (<c>SHP-001-arch</c> §4: <c>IsEnabled = false</c>, <c>AddressModel = TwoLevel</c>).</summary>
+    public const string GhnProviderCode = "ghn";
+
+    /// <summary>
+    /// <b>Tên index</b> đích danh (<c>SHP-001-arch</c> §4: 8 unique <c>NULLS NOT DISTINCT</c> + 6 thường; 3 index FK do EF tự sinh theo quy ước —
+    /// <see cref="FkIndexNames"/>). Mọi tên ≤ 63 ký tự.
+    /// </summary>
+    public static class IndexNames
+    {
+        // ── 8 unique NND ──
+        public const string UxShipmentClientOrderCode = "UX_ShpShipments_TenantId_ProviderCode_ClientOrderCode";
+        public const string UxShipmentOrderGeneration = "UX_ShpShipments_TenantId_OrderId_Generation";
+        /// <summary>Partial <c>WHERE "ProviderTrackingCode" IS NOT NULL</c>.</summary>
+        public const string UxShipmentTrackingCode = "UX_ShpShipments_TenantId_ProviderCode_ProviderTrackingCode";
+        public const string UxAttemptShipmentAttemptNo = "UX_ShpShipmentCreateAttempts_TenantId_ShipmentId_AttemptNo";
+        /// <summary>Partial <c>WHERE "Result" = 0</c> — chỉ MỘT lần <c>Created</c> cho mỗi vận đơn.</summary>
+        public const string UxAttemptShipmentCreated = "UX_ShpShipmentCreateAttempts_TenantId_ShipmentId_Result_Created";
+        public const string UxRateWindow = "UX_ShpShippingRates_Tenant_Service_From_To_Weight_Effective";
+        public const string UxCarrierProviderCode = "UX_ShpCarriers_TenantId_ProviderCode";
+        public const string UxServiceWindow = "UX_ShpShippingServices_Tenant_Carrier_ProviderSvc_Effective";
+
+        // ── 6 index thường ──
+        public const string IxShipmentStatusSubmitAttemptCount = "IX_ShpShipments_TenantId_Status_SubmitAttemptCount";
+        public const string IxShipmentOrder = "IX_ShpShipments_TenantId_OrderId";
+        public const string IxShipmentStatusSlaDue = "IX_ShpShipments_TenantId_Status_SlaDueAtUtc";
+        public const string IxAttemptClientOrderCode = "IX_ShpShipmentCreateAttempts_TenantId_ClientOrderCode";
+        public const string IxShipmentLastReconciled = "IX_ShpShipments_TenantId_ProviderCode_LastReconciledAtUtc";
+        /// <summary>Partial <c>WHERE "PendingConfirmStatus" IS NOT NULL</c>.</summary>
+        public const string IxShipmentLastReconciledPending = "IX_ShpShipments_TenantId_ProviderCode_LastReconciled_Pending";
+
+        /// <summary>Danh sách 8 unique NND (đúng thứ tự trên).</summary>
+        public static readonly string[] UniqueNullsNotDistinct =
+        {
+            UxShipmentClientOrderCode, UxShipmentOrderGeneration, UxShipmentTrackingCode,
+            UxAttemptShipmentAttemptNo, UxAttemptShipmentCreated,
+            UxRateWindow, UxCarrierProviderCode, UxServiceWindow,
+        };
+
+        /// <summary>Danh sách 6 index thường do ta đặt tên.</summary>
+        public static readonly string[] Plain =
+        {
+            IxShipmentStatusSubmitAttemptCount, IxShipmentOrder, IxShipmentStatusSlaDue,
+            IxAttemptClientOrderCode, IxShipmentLastReconciled, IxShipmentLastReconciledPending,
+        };
+
+        /// <summary>3 index cột FK do EF tự sinh (quy ước <c>IX_{Bảng}_{Cột}</c>; docreview #13).</summary>
+        public static readonly string[] FkIndexNames =
+        {
+            "IX_ShpShippingServices_CarrierId",
+            "IX_ShpShippingRates_ShippingServiceId",
+            "IX_ShpShipmentCreateAttempts_ShipmentId",
+        };
+    }
+
+    /// <summary>Tên CHECK constraint đích danh (≤ 63 ký tự).</summary>
+    public static class CheckNames
+    {
+        // ShpShipments
+        public const string ShipmentGeneration = "CK_ShpShipments_Generation";
+        public const string ShipmentCreatedTrackingCode = "CK_ShpShipments_Created_TrackingCode";
+        public const string ShipmentTienKhongAm = "CK_ShpShipments_TienKhongAm";
+        public const string ShipmentCodCurrency = "CK_ShpShipments_CodCurrency";
+        public const string ShipmentShippingFeeCurrency = "CK_ShpShipments_ShippingFeeCurrency";
+        public const string ShipmentPhiKhiCoTrangThaiHang = "CK_ShpShipments_PhiKhiCoTrangThaiHang";
+        public const string ShipmentBr004 = "CK_ShpShipments_BR004";
+        public const string ShipmentClientOrderCode = "CK_ShpShipments_ClientOrderCode";
+
+        // ShpShipmentCreateAttempts
+        public const string AttemptCreatedTrackingCode = "CK_ShpShipmentCreateAttempts_Created_TrackingCode";
+        public const string AttemptNoByResult = "CK_ShpShipmentCreateAttempts_AttemptNo";
+        public const string AttemptPayloadHash = "CK_ShpShipmentCreateAttempts_PayloadHash";
+    }
+}

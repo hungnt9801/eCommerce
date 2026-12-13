@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>eCommerce.ShippingHub</RootNamespace>
+    <AssemblyName>eCommerce.ShippingHub.Application</AssemblyName>
+  </PropertyGroup>
+
+  <!-- `SHP-001-arch` §2, lat `W20-2c`: chi khung. Cac tham chieu con lai cua §2 (Address.Application.Contracts, Sales.Application.Contracts,
+       Messaging.Domain - ngoai le B2 co chu `D-515` (1) - va src/eCommerce.Domain.Shared cho hang permission) THEM O LAT CO MA DUNG
+       (`W20-2e`/`W20-2f`) - KHONG them som (khuon Loyalty). -->
+  <ItemGroup>
+    <ProjectReference Include="..\eCommerce.ShippingHub.Domain\eCommerce.ShippingHub.Domain.csproj" />
+    <ProjectReference Include="..\eCommerce.ShippingHub.Application.Contracts\eCommerce.ShippingHub.Application.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\shared\eCommerce.Kernel\eCommerce.Kernel.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Volo.Abp.Ddd.Application" />
+    <PackageReference Include="Volo.Abp.BackgroundWorkers" />
+    <PackageReference Include="Volo.Abp.DistributedLocking" />
+    <PackageReference Include="Volo.Abp.EventBus" />
+    <PackageReference Include="Volo.Abp.Caching" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>eCommerce.ShippingHub</RootNamespace>
+    <AssemblyName>eCommerce.ShippingHub.Application.Contracts</AssemblyName>
+  </PropertyGroup>
+
+  <!-- `SHP-001-arch` §2 / B3 / `D-515` (3): Contracts -> Domain.Shared + Kernel (INotificationEvent) + ABP Ddd.Application.Contracts.
+       🚨 KHONG tham chieu `ShippingHub.Domain` (lo IShippingCarrierProvider/entity => mo duong goi hang bo qua Shipment). -->
+  <ItemGroup>
+    <ProjectReference Include="..\eCommerce.ShippingHub.Domain.Shared\eCommerce.ShippingHub.Domain.Shared.csproj" />
+    <ProjectReference Include="..\..\..\shared\eCommerce.Kernel\eCommerce.Kernel.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Volo.Abp.Ddd.Application.Contracts" />
+  </ItemGroup>
+
+</Project>

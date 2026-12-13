@@ -37,6 +37,8 @@
     <ProjectReference Include="..\..\modules\Promotions\eCommerce.Promotions.EntityFrameworkCore\eCommerce.Promotions.EntityFrameworkCore.csproj" />
     <!-- 🆕 `WP-31` (`LOY-001`) — module Loyalty tự cung cấp mapping (`ConfigureLoyalty`). -->
     <ProjectReference Include="..\..\modules\Loyalty\eCommerce.Loyalty.EntityFrameworkCore\eCommerce.Loyalty.EntityFrameworkCore.csproj" />
+    <!-- 🆕 `SHP-001` (`WP-20`) — module ShippingHub tự cung cấp mapping (`ConfigureShippingHub`). -->
+    <ProjectReference Include="..\..\modules\ShippingHub\eCommerce.ShippingHub.EntityFrameworkCore\eCommerce.ShippingHub.EntityFrameworkCore.csproj" />
   </ItemGroup>
 
   <ItemGroup>

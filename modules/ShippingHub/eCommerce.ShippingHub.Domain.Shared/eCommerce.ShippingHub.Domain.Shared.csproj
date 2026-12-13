@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>eCommerce.ShippingHub</RootNamespace>
+    <AssemblyName>eCommerce.ShippingHub.Domain.Shared</AssemblyName>
+  </PropertyGroup>
+
+  <!-- `SHP-001-arch` §2 / `D-515` (3): Domain.Shared CHI tham chieu ABP core (0 ProjectReference trong repo) —
+       enum luu DB + `ShippingHubErrorCodes` + do dai cot dung chung cho entity (Domain) va DTO/ETO (Application.Contracts). -->
+  <ItemGroup>
+    <PackageReference Include="Volo.Abp.Core" />
+  </ItemGroup>
+
+</Project>

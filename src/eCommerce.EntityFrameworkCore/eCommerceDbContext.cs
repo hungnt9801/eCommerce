@@ -87,6 +87,14 @@ public class eCommerceDbContext : AbpDbContext<eCommerceDbContext>, IHasEventOut
     public DbSet<global::eCommerce.Loyalty.LoyaltyProgramRule> LoyaltyProgramRules { get; set; } = default!;
     public DbSet<global::eCommerce.Loyalty.LoyaltyAdjustmentRequest> LoyaltyAdjustmentRequests { get; set; } = default!;
 
+    // ── 🆕 `SHP-001` (`WP-20`) — SHIPPINGHUB: 5 bảng `Shp*` ─────────────────────────────────────
+    // 🚨 THIẾU `DbSet` ⇒ `IRepository<T>` KHÔNG được đăng ký (lỗi chỉ-lộ-khi-chạy ⇒ HTTP 500) — lưới an toàn: `DbSetRegistrationTests`.
+    public DbSet<global::eCommerce.ShippingHub.Carriers.ShpCarrier> ShpCarriers { get; set; } = default!;
+    public DbSet<global::eCommerce.ShippingHub.Carriers.ShpShippingService> ShpShippingServices { get; set; } = default!;
+    public DbSet<global::eCommerce.ShippingHub.Carriers.ShpShippingRate> ShpShippingRates { get; set; } = default!;
+    public DbSet<global::eCommerce.ShippingHub.Shipments.Shipment> ShpShipments { get; set; } = default!;
+    public DbSet<global::eCommerce.ShippingHub.Shipments.ShipmentCreateAttempt> ShpShipmentCreateAttempts { get; set; } = default!;
+
     // ── WP-03 (02/11/2026) — mô hình hàng hóa theo Nhanh (`03 §3.1`, D-07) ──────────────────────
     // 🚨 Mỗi dòng là một entity THẬT trong model ⇒ thiếu `DbSet` là DI nổ (HTTP 500) dù build xanh —
     // lưới an toàn: `DbSetRegistrationTests`.
@@ -515,5 +523,8 @@ public class eCommerceDbContext : AbpDbContext<eCommerceDbContext>, IHasEventOut
 
         // 🆕 `LOY-001` (`WP-31`) — ĐIỂM THƯỞNG: 7 bảng `Loy*` (gọi MỘT LẦN; EXCLUDE/trigger/NND có lọc ở SQL thô của migration).
         global::eCommerce.Loyalty.EntityFrameworkCore.LoyaltyDbContextModelCreatingExtensions.ConfigureLoyalty(builder);
+
+        // 🆕 `SHP-001` (`WP-20`) — SHIPPINGHUB: 5 bảng `Shp*` (gọi MỘT LẦN; 8 unique NND bằng annotation, CHECK đích danh).
+        global::eCommerce.ShippingHub.EntityFrameworkCore.ShippingHubDbContextModelCreatingExtensions.ConfigureShippingHub(builder);
     }
 }

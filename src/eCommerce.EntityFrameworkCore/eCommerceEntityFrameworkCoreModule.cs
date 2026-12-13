@@ -44,6 +44,8 @@ namespace eCommerce.EntityFrameworkCore;
     typeof(global::eCommerce.Promotions.EntityFrameworkCore.PromotionsEntityFrameworkCoreModule),
     // 🆕 `WP-31` (`LOY-001`) — module LOYALTY: mapping `Loy*` + kéo `Loyalty.Domain` vào đồ thị.
     typeof(global::eCommerce.Loyalty.EntityFrameworkCore.LoyaltyEntityFrameworkCoreModule),
+    // 🆕 `SHP-001` (`WP-20`) — module SHIPPINGHUB: mapping `Shp*` + kéo `ShippingHub.Domain` vào đồ thị.
+    typeof(global::eCommerce.ShippingHub.EntityFrameworkCore.ShippingHubEntityFrameworkCoreModule),
     typeof(AbpEntityFrameworkCorePostgreSqlModule),
     typeof(AbpIdentityEntityFrameworkCoreModule),
     typeof(AbpPermissionManagementEntityFrameworkCoreModule),
