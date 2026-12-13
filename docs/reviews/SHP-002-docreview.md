@@ -4,15 +4,139 @@
 
 | | |
 |---|---|
+| Tài liệu | `docs/features/shipping/shp-002-webhook-trang-thai-van-don.md` (v0.4.5, commit `5d7dea4c`, 14/12/2026; 1259 dòng). Kèm `docs/features/shipping/shp-001-adapter-ghn-tinh-phi-van-don.md` v0.5.22 (P3 #22) và `docs/features/shipping/SHP-001-arch.md` vòng 9 (P3 #23) |
+| Ngày · vòng | 14/12/2026 · **vòng 4** — G1 `W21-1`, kiểm nhanh tiếp theo (phiên N247). Vòng trước (vòng 3 = G1 trên v0.4.3): `DOC-OK`, 0 P1 · 0 P2 · 11 P3 (#13–#23) |
+| Người kiểm | agent `docrev` (ngữ cảnh sạch, không đọc giải thích của BA) |
+| Đã đọc | (1) `git diff -U0 4e892159 98938b62 -- docs/features/shipping/` (vòng 2 của BA, v0.4.4 + shp-001 v0.5.22), các dòng thêm. (2) `git diff 98938b62 5d7dea4c` của shp-002 (v0.4.4 → v0.4.5): danh sách hunk + các dòng thêm/xoá. (3) Đọc nguyên văn shp-002 dòng 72–97 (D5–D10, §1), 334–493 (§5.2 + đầu §6.1), 525–709 (§6.1–§6.4), 711–788 (§7), 789–844 (§8), 1063–1076 (TC-39…TC-53); grep `shipment-create` (toàn tệp, 31 chỗ), các dòng sơ đồ 273/278/280/283. (4) `docs/nhanh/decisions.md` dòng 564–565 (`D-536`, `D-537`). (5) `XC-003` dòng 49 (D6), 71 (E3), 72 (BR-003…006), 350, 444, 449. (6) `docs/coding-conventions.md` dòng 122–146 (§6.2). (7) shp-001 dòng 970–975 (§8.2 #5–#10); `SHP-001-arch.md` grep `Workers:Enabled\|D-534\|D-535` |
+| Máy | `check-feature-doc.ps1 -WP14` (shp-002) → exit 0, KẾT QUẢ: ĐẠT (16/16 heading, 14/14 BR có test, mục đối chiếu dòng 1240, 6 dòng `Open`, 0 TODO) · `npm --prefix tools run check:mermaid` → 4 khối shp-002 PASS (104, 158, 250, 295) · diff v0.4.5 thêm **0** khối ```` ```sql ```` |
+
+Kết quả vòng 4: **0 P1, 1 P2, 6 P3** (4 ở shp-002, 2 ở shp-001). 11 P3 của vòng 3 (#13–#23) **đã đóng hết**. Phần áp `D-536` AQ1–AQ4 / `D-537` khớp dòng quyết định và khớp code as-built. P2 duy nhất (#24) là khe của chính `D-536` AQ2 (3): nợ "đường bắt kịp" chỉ giao cho consumer Sales, còn ACC-001/EINV-001 dùng cùng ETO thông báo để ghi tiền thì không có chủ.
+
+### 1. Khoá `shipment-create` (D7, §1 bước 6, §3.3, §8.2 #5/#6/#9, bảng khoá, NFR-007, §12): đạt, không có vòng kẹt
+
+- **Khớp code.** `ShipmentAppService.cs:133-138`: đường tạo lấy `ShipmentCreate(CurrentTenant.Id, orderId)` chờ `LockWaitSeconds`, bận ⇒ `LockErrorCodes.KhongGianhDuocKhoa`. Guard `shipping:create` (`:39`) chạy **sau** khoá ⇒ thứ tự `shipment-create → guard`, đúng câu ở bảng khoá dòng 829. `:329-333`: huỷ lấy **chỉ** `ShipmentCreate(dau.TenantId, dau.OrderId)`, `:337-341` đọc lại trong khoá, `:345-360` `switch` + `CoTheHuy()` ⇒ `0105` trước lời gọi hãng. Đúng như §8.2 #9 (dòng 820) mô tả.
+- **Không đụng tên khoá với guard.** Khoá guard là `messaging:idempotency:{Scope}:{Value}` (`IdempotencyModels.cs:66`). Vì vậy guard `shipping:reconcile:*` của B3 **không** trùng tên với khoá job `shipping:reconcile:{providerCode}:{tenantId}`, và cũng không phải "acquire lồng cùng tên khoá".
+- **Đồ thị chờ khoá không có vòng.** Các đường lấy khoá:
+  - Huỷ: chỉ `SC`, chờ 10 s.
+  - Tạo: `SC` → guard `create`.
+  - B2 / job nhặt lại: `event-retry` → `SC` (chờ 0) → guard `webhook` (chờ 5 s).
+  - B3: `ReconcileRun` → guard `reconcile` → `SC` (chờ 0).
+  - Sửa tay: `ShipmentOverride` → `SC` (chờ 10 s).
+
+  Không đường nào giữ một khoá guard hay `ShipmentOverride` rồi chờ khoá mà đường kia đang giữ trước. Ở B3 và B2, mọi lần chờ `SC` đều là 0 ⇒ không thể kẹt vòng. Lập luận "thứ tự cố định + chờ 0" đúng.
+- **Khớp `XC-003`.** BR-004 chỉ đòi "timeout hữu hạn": chờ 0 là hữu hạn. BR-005 và E3 cấm acquire lồng **cùng tên khoá**; khoá khác tên lồng nhau không bị cấm. NFR-007 (dòng 97) và D9 (dòng 76) nay viết "cùng tên khoá" ⇒ khớp. Có một lệch nhỏ **trong `XC-003`**, không phải trong shp-002: cột quyết định D6 (dòng 49) viết "Cấm acquire lồng trong cùng luồng", **không** có vế "cùng tên". Không tính vào vòng này. Ghi ở "Không kiểm được" để ORCH biết.
+- **Bận khoá.** B2 thoát trước guard, dòng giữ `Received`, `AttemptCount` không đổi. Câu này nhất quán ở 6 chỗ: §1 bước 6 (93), §3.3 (dòng diff 29), sơ đồ 273/280, §8.2 #5 (816), §12 bảng lỗi, TC-44 (1067, "**0** bản ghi guard" khớp với khoá lấy trước guard). B3 bỏ vận đơn, không `ReconcileAttemptCount++` (TC-45). B1 không khoá (D7, 840).
+
+### 2. §7.1 phân loại ETO: đúng `coding-conventions.md` §6.2 và `CLAUDE.md` §7, còn một khe ở phía consumer (#24)
+
+- Đã đối chiếu câu hỏi §6.2 (dòng 138): *"mất ETO có mất thông tin DB không có?"* với từng trường:
+  - `ShipmentStatusChangedEto`: cột ở `ShpShipments`/`ShpShipmentEvents`; dòng đối soát/sửa tay cũng có dòng sự kiện (412–413).
+  - `ShipmentDeliveredEto`: `CodAmount`/`CodCurrency` = cột `ShpShipments` (363–364); `DeliveredAtUtc` = `ConfirmedAtUtc`.
+  - `ShipmentDiscrepancyFoundEto`: 9 trường đều có cột ở `ShpDiscrepancies` (434–445).
+
+  Ngoại lệ duy nhất là `FromStatus`, đúng `D-536` AQ2 (2). Kết luận: xếp **thông báo** là đúng luật; luật fail-closed của `CLAUDE.md` §7 chỉ áp cho loại mang dữ liệu.
+- Khuôn as-built có thật: `ShipmentCreatedEto` (`ShipmentEtos.cs:11`) và `ShipmentCancelledEto` (`:76`) đều implement `INotificationEvent`. `EventCoveragePhanLoaiTests` có thật (`test/eCommerce.Tests/EventCoverage/EventCoveragePhanLoaiTests.cs:30`).
+- Không còn chỗ nào trong §7.1/§14 viết ETO "mang dữ liệu" hay bắt consumer dùng `FromStatus`. Dòng 721 và 728 đều có câu cấm.
+- **Khe (#24).** Phần nợ "đường bắt kịp" (dòng 728) chỉ viết cho consumer Sales. Trong khi đó, bảng dòng 722 cho `ShipmentDeliveredEto` hai consumer quyết định tiền/chứng từ: **ACC-001** (ghi nhận doanh thu) và **EINV-001** (điều kiện phát hành).
+
+### 3. Tenant `host`, Unmatched, `ShipmentEventDto`: đạt
+
+- **Tenant `host`.** D8 (75), §6.2 `0207` (643), §12 dòng mơ hồ và TC-49 (1072) dùng cùng quy tắc: so không phân biệt hoa/thường; trùng tên tenant ⇒ `0207` 404 `unknown_tenant` + log `Error`; hằng một chỗ với `ShippingHubLockKeys`. Code: `ShippingHubLockKeys.cs:9` hiện là `private const string Host = "host"` ⇒ câu "⬜ `be` `W21-2` đưa ra hằng công khai" là đúng.
+- **Unmatched.** A4 (94), §5.2 `Kind` (438), §5.2 cột `ShipmentId` NOT NULL (436), §5.2 ghi chú tra cứu (412–414), §12 và TC-50 (1073) thống nhất: **0** dòng `ShpDiscrepancies`, `UnmatchedEvent = 5` giữ chỗ. NFR-010 ("mã thô không ánh xạ ⇒ `Discrepancy`") nói về **mã trạng thái**, không phải vận đơn không khớp ⇒ không mâu thuẫn.
+- **`ShipmentEventDto`.** §6.1 (569) có đủ 6 trường bắt buộc của `D-537` (1), mỗi trường có cột ở §5.2 (392–403). Cấm `RawPayloadMasked`/`SourceIp` khớp BR-006; TC-48 (b) phủ. `ShipmentDto` không thêm trường, đúng `D-537` (2).
+
+### 4. §6.3 cấu hình: tên không va chạm, `StatusPath` có ghi "chưa xác minh"
+
+- `ShippingHubOptions.cs:10-56`: chỉ có `Providers` + `ShippingHubProviderOptions` (`Enabled`, `BaseUrl`, `ApiToken`, `ShopId`, `AddressModel`, `FromAddress`, `DefaultServiceId`, `EnableLiveCalls`, `AllowSimulation`, `FeePath`, `CreatePath`, `CancelPath`). Không có thuộc tính `Workers` ⇒ khoá `ShippingHub:Workers` bind vào lớp riêng không đụng. `StatusPath`/`Webhook` là kế hoạch, có nhãn ⬜ (661).
+- `ShippingHubSettingNames.cs:11-18` có 8 hằng. 9 setting mới ở §6.3 (683–691) **không** trùng tên nào. Mốc `:15-17` (`CallTimeoutSeconds`, `MaxRetries`, `LockWaitSeconds`) đúng.
+- `StatusPath`: dòng 661 ghi "endpoint CHƯA xác minh (§15 Q1)"; §7.3 (771–777) ghi "chưa kiểm chứng" và "chưa có nguồn nào để xác minh". Không suy đoán endpoint.
+- Còn hai khe nhỏ về chỗ đặt allowlist IP: #26 và #27.
+
+### 5. TC-44…TC-53: đích BR hợp lệ, nhãn đúng
+
+- Cả 10 TC đều là kế hoạch (`qa` `W21-2c`/`W21-4`). §14 không gắn ✅, không khẳng định đã có. Mọi BR ở cột "Phủ" đều tồn tại (`check-feature-doc` 14/14).
+- Tên được nhắc như đang có đều có thật: `ShippingHubLockKeys.ShipmentCreate` (`:12-13`), `EventCoveragePhanLoaiTests` (`:30`), `ShipmentDiscrepancyKind`/`IWebhookTenantResolver`/`ProcessAsync` được ghi là kế hoạch. `LoyaltyWorkersTests.cs:739/:786/:794` đã kiểm ở vòng 3.
+- DoD (dòng diff 277) "53 test case" khớp TC-01…TC-53.
+
+### 6. Đoạn lỗi thời ở shp-001 (#29, #30)
+
+Câu ORCH nghi là đúng. shp-001 §8.2 #10 (dòng 975) còn viết "hôm nay huỷ **không** khoá", trong khi code đã khoá. #6 (dòng 971) còn để ngỏ ràng buộc mà `D-536` AQ1 đã chốt.
+
+### Đồ thị và đo
+
+- `graph: codegraph_explore "ShipmentAppService CreateAsync CancelAsync ShippingHubLockKeys ShipmentCreate IAbpDistributedLock TryAcquireAsync LockWaitSeconds"` → `ShippingHubLockKeys.cs:7-35`: `Host` private `:9`, `ShipmentCreate` `:12-13`, `ProviderConfig` `:24-25` sinh `shipping:provider-config:{providerCode}`. `ShipmentCreate` có 10 caller: `CreateShipmentAsync`, `CancelShipmentAsync`, `ThuLaiAsync` (job), ca `TC88_…Huy_khoa_ShipmentCreate_dang_bi_giu…`, `TC91_…Ten_khoa_huy_bang_ten_khoa_tao…`. `ShippingHubSettingNames.cs:9-32` (8 hằng).
+- `graph: codegraph_explore "IdempotencyGuard ThucThiAsync lock name TryAcquireAsync IdempotencyKey Cua"` → `IdempotencyModels.cs:66` `KhoaLock() => $"messaging:idempotency:{Scope}:{Value}"`; `IdempotencyGuard.cs:56` chờ 5 s, `:94-95` `TryAcquireAsync(key.KhoaLock(), ChoKhoaToiDa)`.
+- `graph: codegraph_explore "ShippingHubOptions ShippingHubProviderOptions BaseUrl CreatePath CancelPath EnableLiveCalls ShippingHubApplicationModule OnApplicationInitializationAsync"` → `ShippingHubOptions.cs:10` (50 caller). Đã mở nguyên văn `:1-72`.
+- `graph: codegraph_explore "ShipmentCreatedEto ShipmentCancelledEto INotificationEvent EventCoveragePhanLoaiTests ShipmentSubmitPipeline PublishAsync"` → `ShipmentEtos.cs:11` và `:76` implement `INotificationEvent`.
+- `Read` xác nhận: `ShipmentAppService.cs:120-149` (khoá tạo `:133-138`), `:305-364` (khoá huỷ `:329-333`, `switch` `:345-360`).
+- D4: diff không thêm khối SQL ⇒ không chạy `psql`.
+
+## Đã kiểm
+
+| Nhóm | Cách kiểm | Kết quả |
+|---|---|---|
+| D1 tự mâu thuẫn | Grep `shipment-create` (31 chỗ), so D7 ↔ §1 bước 6 ↔ §3.3 ↔ sơ đồ 273–283 ↔ §8.2 #5/#6/#9 ↔ bảng khoá ↔ NFR-007 ↔ TC-44…47. So ràng buộc cấm `FromStatus` (717, 721, 728) với mọi chỗ dùng. So `UnmatchedEvent` A4 ↔ §5.2 ↔ TC-50 ↔ NFR-010. So BR-009 ↔ §6.3 | Khoá, ETO, Unmatched: 0 mâu thuẫn. Bước 6 nói "(b)–(d) trong `xuLy`" nhưng (b) chạy trước (a) (#25). BR-009 lệch chỗ đặt allowlist (#26) |
+| D2 chéo tài liệu / code / D-xx | 4 truy vấn đồ thị + `Read` `ShipmentAppService.cs`, `ShippingHubOptions.cs`. Thân tài liệu ↔ `D-536` AQ1–AQ4, `D-537` (1)(2). `XC-003` BR-004/005/E3. `coding-conventions.md` §6.2. shp-001 §8.2 #6/#10 | Khớp. Lệch: tên khoá `ProviderConfig` (#28); shp-001 lỗi thời (#29, #30). `D-536` AQ2 (3) chỉ phủ Sales (#24) |
+| D3 cơ chế thực thi | Khoá bận ⇒ TC-44/45/46 + negative control TC-44. Ngoại lệ `FromStatus` ⇒ reflection TC-48. `host` ⇒ TC-49. Unmatched ⇒ TC-50 | Đủ. Nợ đường bắt kịp cho ACC-001/EINV-001 không có chủ, không có gì đỏ (#24) |
+| D4 SQL chạy được | `git diff 98938b62 5d7dea4c … \| grep -c '^+```sql'` = 0 | Không có khối mới, không chạy |
+| D5 test/probe/tệp có thật | Mở `ShipmentAppService.cs:133-138`, `:329-333`, `:345-360` ✓ · `ShippingHubLockKeys.cs:9`, `:12-13` ✓ · `ShippingHubOptions.cs:10-56` ✓ · `ShippingHubSettingNames.cs:15-17` ✓ (trong `:9-32`) · `ShipmentEtos.cs:11`, `:76` ✓ · `EventCoveragePhanLoaiTests.cs:30` ✓ · `SHP-001-arch.md:11`, `:409` (`D-534`) ✓ | 0 tên ma. shp-001 dẫn `:309-381` "không khoá", sai so với code (#29) |
+| D6 nhãn tin cậy | TC-44…53 đều ⬜ kế hoạch. Không thêm ✅ mới. `StatusPath`/endpoint "chưa xác minh" | 0 phát hiện |
+| D7 14 quy tắc + đối chiếu Nhanh | #3 guard sai làm gì: bận khoá B2/B3/sửa tay đều có nhánh ✓ · #6 tên khoá: `shipment-create` đúng code; `webhook-allowlist` lệch (#28) · #8 endpoint: cấu hình + "chưa xác minh" ✓ · #11–#14 Mermaid PASS · mục đối chiếu dòng 1240 có thêm `D-536`/`D-537` | #28 |
+
+## Phát hiện
+
+| # | Mức | Vị trí | Vấn đề | Đề nghị |
+|---|---|---|---|---|
+| 24 | P2 | §7.1 dòng 722 (consumer `ShipmentDeliveredEto`: **EINV-001**, **ACC-001** "ghi nhận doanh thu", **REC-003**), dòng 728 (nợ đường bắt kịp, "chủ: BA `SAL-003`") | 4 ETO được xếp thông báo ("mất được") với lý do "consumer **phải** có đường bắt kịp". Nhưng nợ đó chỉ viết và giao chủ cho consumer **Sales** (`D-536` AQ2 (3) cũng chỉ nói Sales). Đường tới lỗi: người viết ACC-001/EINV-001 đọc §7.1 thấy ETO "mất được", không làm đường bắt kịp. Handler lỗi vào DLQ hoặc không có người nhận lúc phát ⇒ vận đơn `Delivered` đã đối soát mà **không** có doanh thu / không đủ điều kiện HĐĐT. Lỗi im lặng về tiền, vì `EventCoverageChecker` chỉ cảnh báo nhẹ với loại thông báo | Ghi ở dòng 728: nợ đường bắt kịp áp cho **mọi** consumer ra quyết định tiền/chứng từ (ACC-001, EINV-001, REC-003), mỗi consumer một chủ. Nếu vượt `D-536`, xin DEC bổ sung (openQuestion) |
+| 25 | P3 | §1 Basic Flow bước 6 dòng 93 | Câu (a) nói "các bước (b)–(d) chạy **trong** `xuLy`", nhưng (b) nay là "tra `Shipment` **trước** (a), ở UoW không transaction, nếu `Created` ⇒ `TryAcquire`…". Đọc theo (a) thì khoá nằm trong guard, ngược thứ tự `shipment-create → guard` (dòng 829, 840) | Tách: (b0) tra ngoài + khoá **trước** guard; (b) đọc lại `Shipment` trong UoW transactional **trong** `xuLy`; sửa câu (a) thành "(b)–(d)" không gồm (b0) |
+| 26 | P3 | BR-009 dòng 96; §6.3 dòng 691 | BR-009 xếp "allowlist IP của hãng" vào "cấu hình (`ShippingHubOptions`) hoặc dữ liệu (`CarrierStatusMappings`)". Nhưng v0.4.5 bỏ `IpAllowlist` khỏi options và đặt ở ABP Setting `ShippingHub.WebhookIpAllowlist.{providerCode}` | Sửa BR-009: "cấu hình (`ShippingHubOptions`), ABP Setting `ShippingHub.*` hoặc dữ liệu (`CarrierStatusMappings`)" |
+| 27 | P3 | §6.3 dòng 691 | Tên setting **động theo hãng** (`…WebhookIpAllowlist.{providerCode}`). Setting ABP phải được định nghĩa ở `SettingDefinitionProvider` thì `ISettingProvider` mới đọc được: theo hành vi ABP, tên chưa định nghĩa ⇒ ném (chưa đo trong repo). Tài liệu chưa nói định nghĩa theo danh sách hãng nào. Nếu thiếu thì B1 lỗi `500`, hãng retry, chứ không phải `0207` fail-closed như mô tả | Ghi: một định nghĩa cho mỗi `ProviderCode` đã biết (`ghn`, `ghtk`) trong `ShippingHubSettingDefinitionProvider`; hãng không có định nghĩa ⇒ `0207`. Hoặc dùng một setting chung dạng `{code}=CIDR;…` |
+| 28 | P3 | §8.2 bảng khoá dòng 830 (ngoài diff) | Tên khoá `shipping:webhook-allowlist:{providerCode}` gắn với `ShippingHubLockKeys.ProviderConfig(providerCode)`. As-built hàm này sinh `shipping:provider-config:{providerCode}` (`ShippingHubLockKeys.cs:24-25`), lệch quy tắc 6 (tên khoá chính xác) | Đổi tên khoá ở bảng thành `shipping:provider-config:{providerCode}` (dùng hàm có sẵn), hoặc ghi hàm mới ⬜ kế hoạch |
+| 29 | P3 | `shp-001` §8.2 #10 dòng 975 | "⬜ kế hoạch `be` `W20-4` — hôm nay huỷ **không** khoá (`ShipmentAppService.cs:309-381`)" đã lỗi thời. Code đã khoá ở `:329-333`; có ca `TC88_…Huy_khoa_ShipmentCreate_dang_bi_giu…`, `TC91_…` (đồ thị) | `ba` ở `W21-4`: đổi thành as-built `:329-333` + ca TC-88…TC-91, bỏ nhãn ⬜ |
+| 30 | P3 | `shp-001` §8.2 #6 dòng 971 | "Ràng buộc chuyển WP-21 … phải lấy cùng khoá, **hoặc** chấp nhận nhánh lệch (khác `SHP-002` D7 'webhook không khoá' — `SHP-002` sửa ở WP-21)" vẫn để ngỏ. `D-536` AQ1 đã chọn khoá, và shp-002 D7 v0.4.5 đã sửa | `ba` ở `W21-4`: ghi "đã chốt `D-536` AQ1: B2/B3/sửa tay lấy `shipment-create` khi `Created` (shp-002 §8.2 #9)" |
+
+## Không kiểm được
+
+- Vòng 4 **không** đọc lại toàn văn shp-002. Ngoài các đoạn ở "Đã đọc", chỉ kiểm bằng grep/diff.
+- `ShippingHubLat2f1Tests.cs:429` (ca 8 → 15 hằng permission, #21) **chưa** mở dòng. Tên tệp có trong đồ thị (caller của `ShipmentCancelledEto`).
+- Hành vi ABP khi đọc setting chưa định nghĩa (#27) **chưa đo** trong repo.
+- `XC-003` D6 (dòng 49) "cấm acquire lồng trong cùng luồng" thiếu vế "cùng tên khoá", trong khi BR-005/E3/§8 dòng 350 có vế đó. Đây là lệch của `XC-003`, không phải của shp-002; để ORCH quyết có giao `ba` hay không.
+- Code `W21-2` (B2/B3/sửa tay, resolver, 4 ETO, 3 bảng) chưa có. TC-44…TC-53 là nơi chứng minh.
+- Sự thật NCC (Q1/Q2) chưa xác minh, như các vòng trước.
+
+## Vòng trước
+
+<!-- Cột 2 KHÔNG phải "Mức": check-agent-artifact.ps1 đếm P1/P2 theo cột 2 của mọi bảng. Phát hiện còn mở phải chép lại vào bảng "Phát hiện". -->
+
+### Vòng 3 — G1 `W21-1` (14/12/2026, v0.4.3): `DOC-OK`, 0 P1 · 0 P2 · 11 P3. Kiểm lại trên v0.4.4/v0.4.5: 11/11 đã đóng
+
+| # | Trạng thái (v0.4.5) | Mức lúc đó | Vị trí lúc đó | Vấn đề lúc đó | Bằng chứng đóng |
+|---|---|---|---|---|---|
+| 13 | đã đóng | P3 | §12 B3; BR-013 | Phục hồi `23505` chỉ viết cho job; ở B2 guard che `23505` bằng `25P02` | BR-013 dòng 96 ("B2 ⇒ bắt `23505` **trong** `xuLy` trước khi tới guard, dòng sự kiện giữ `Received`, job nhặt lại"); §12 B3 "Phục hồi — hai đường (i) job (ii) B2" (diff `4e892159..98938b62`) |
+| 14 | đã đóng | P3 | §12 B3; §5.2 | `23505` từ `…_RunId` thì không có dòng mở | §5.2 dòng 470 + §12 B3: không thấy dòng mở ⇒ log `Information` + bỏ qua; TC-38 thêm ca "không thấy dòng mở" (1033) |
+| 15 | đã đóng | P3 | §12 B3 | "hoặc lô nhỏ"; UoW không ghi `requiresNew` | B3: "Mỗi vận đơn một UoW `Begin(requiresNew: true, isTransactional: true)` — **không** gộp lô … **không** lồng vào UoW của lượt chạy" |
+| 16 | đã đóng | P3 | §14 TC-38 | Không TC phủ rollback phần đổi trạng thái | TC-42 (lệch A3 kèm đổi trạng thái, kỳ 1 `Status` không đổi + 0 ETO, kỳ 2 đúng 1 ETO) |
+| 17 | đã đóng | P3 | §6.3; NFR-005; §14.3; §15.3 | Điều kiện bật cờ chỉ ở §6.3 | NFR-005 dòng 97 "(khi `ShippingHub:Workers:Enabled = true` … §15.3 #9)"; §14.3 dòng DoD "Cờ worker"; §15.3 #9 |
+| 18 | đã đóng | P3 | §6.3 | Thiếu điều kiện R6 của `D-534` (4) | §6.3 dòng 696: "**và** có `D-xx` riêng cho R6 … go-live `SHP-002` gắn với quyết định R6" |
+| 19 | đã đóng | P3 | §6.3 | "3 ca `BR023_*`" mơ hồ | §6.3 dòng 697: `BR023_Workers_*` (`LoyaltyWorkersTests.cs:739`, `:786`, `:794`) |
+| 20 | đã đóng | P3 | §14.1 | Hành vi cờ không có TC | TC-43 (1063) |
+| 21 | đã đóng | P3 | §9 | Hằng permission đặt khác as-built | §9: thêm 7 quyền vào **cùng** `eCommerceConsts.Permissions.Shipping` (`eCommerceConsts.cs:516-534`), cấm lớp hằng thứ hai; ca `ShippingHubLat2f1Tests` 8 → 15 (dòng `:429` chưa mở — xem "Không kiểm được") |
+| 22 | đã đóng | P3 | `SHP-001` §6.4 | "3 ca `BR023_*`" mơ hồ | shp-001 v0.5.22 dòng 822: `BR023_Workers_*` + mốc dòng |
+| 23 | đã đóng | P3 | `SHP-001-arch.md` §3.7/§5.4 | Arch chưa sửa theo `D-534`/`D-535` | `SHP-001-arch.md:11` (vòng 9, `D-534` (5)/`D-535` (2), docreview #23), `:409` (đăng ký có điều kiện `D-534`) |
+
+Nội dung gốc của vòng 3 (giữ nguyên, chỉ hạ cấp heading và đổi bảng phát hiện thành bảng trạng thái ở trên):
+
+| | |
+|---|---|
 | Tài liệu | `docs/features/shipping/shp-002-webhook-trang-thai-van-don.md` (v0.4.3, commit `23a6d4a4`, 14/12/2026; 1210 dòng). Kèm delta `docs/features/shipping/shp-001-adapter-ghn-tinh-phi-van-don.md` v0.5.21 (mục "Delta SHP-001 v0.5.21") |
 | Ngày · vòng | 14/12/2026 · **vòng G1 `W21-1`** (phiên N247, kiểm nhanh phần đổi; điều kiện (2) và (6) của `D-533`). Vòng trước: kiểm nhanh v0.4.2 cùng ngày, `DOC-OK`, 0 P1 · 0 P2 · 10 P3 |
-| Người kiểm | agent `docrev` (ngữ cảnh sạch, không đọc giải thích của BA) |
+| Kết luận vòng | `DOC-OK` |
 | Đã đọc | (1) `git diff b4a920af 0cf125d1` của shp-002 (`a915d86a` §6.1 `D-520` + `0cf125d1` §6.2 `D-525`), toàn bộ. (2) `git diff adc42bc6 23a6d4a4` của `docs/features/shipping/` (shp-002 + shp-001), toàn bộ. (3) Đọc thêm shp-002 dòng 186–203 (§3.2), 258–287 (sơ đồ §4.1), 384–411 (§5.2 `ShpShipmentEvents`), 560–599 (§6.1–§6.2), 641–685 (§6.3), 829–860 (§9); grep `23505` (24 chỗ, đọc ngữ cảnh 448, 450, 639, 797, 907, 924), grep `/api/app/`. (4) shp-001 dòng 684–701 (§6.2), 1003–1027 (§9); `SHP-001-arch.md` grep `Workers:Enabled\|RateSyncPeriodSeconds\|D-534\|D-535`. (5) `docs/nhanh/decisions.md` dòng 561–563 (`D-533`, `D-534`, `D-535`) |
 | Máy | `check-feature-doc.ps1 -WP14` (shp-002) → exit 0, KẾT QUẢ: ĐẠT (16/16 heading, 14/14 BR có test, mục đối chiếu dòng 1193, 6 dòng `Open`, 0 TODO) · `npm --prefix tools run check:mermaid` → 4 khối shp-002 PASS (104, 158, 249, 293), 3 khối shp-001 PASS · `kiem-link-tai-lieu.ps1` → `PASS - 0 tham chiếu chết` |
 
 Kết quả vòng G1: **0 P1, 0 P2, 11 P3** (9 ở shp-002, 2 ở delta shp-001). 10 P3 của vòng trước (#3–#12) **đã đóng hết**. 11 P3 mới đều không làm sai tiền/tồn/trạng thái im lặng: các nhánh lỗi đều ồn hoặc tự lành ở nhịp sau. Riêng điều kiện (2) của `D-533` (diff `a915d86a`/`0cf125d1`): **0 P1 · 0 P2** ⇒ tạm duyệt vẫn hiệu lực cho `W21-2`.
 
-### Phạm vi 1 — diff `b4a920af..0cf125d1` (`D-520` §6.1, `D-525` §6.2): đạt
+#### Phạm vi 1 — diff `b4a920af..0cf125d1` (`D-520` §6.1, `D-525` §6.2): đạt
 
 - Route Web Admin ở §6.2 (dòng 585–592) dùng tiền tố `/api/v1/shipping/…`, khớp `SHP-001` §6.2 (dòng 684–693, 699). Code: `ShipmentController.cs:22` `[Route("api/v1/shipping")]`, `:23` `[Authorize]` cấp class. `ShipmentAppService.cs:34-35` có `[Authorize]` + `[RemoteService(IsEnabled = false)]` ⇒ không sinh route `/api/app` song song, đúng câu ghi chú dòng 594.
 - Route mới của `SHP-002` không đụng route sẵn có: `shipments/{id}/events` vs `shipments/{id:guid}/create-attempts` (`ShipmentController.cs:61`); `POST shipments/{id}/reconcile` vs `POST shipments/estimate-*` (`:69`, `:75`; ràng buộc `:guid` tách được).
@@ -20,7 +144,7 @@ Kết quả vòng G1: **0 P1, 0 P2, 11 P3** (9 ở shp-002, 2 ở delta shp-001)
 - §9 khớp về **tên** permission: `eCommerce.Shipping.Shipments.View` trùng hằng `eCommerceConsts.Permissions.Shipping.ShipmentsView` (`src/eCommerce.Domain.Shared/eCommerceConsts.cs:519`). 5 quyền mới (`Shipments.Reconcile`/`.Override`, `Discrepancies.*`, `StatusMappings.*`) chưa có trong code, đúng vì là kế hoạch. Chỗ **đặt** hằng thì lệch as-built (#21, P3).
 - Ghi chú `canCancel` (dòng 578) khớp code: `ShipmentDtos.cs:52` `public bool CanCancel`, `ShipmentDtoMapper.cs:35` `CanCancel = s.CoTheHuy()`; `SHP-001` §6.1 định nghĩa (7 chỗ `canCancel`).
 
-### Phạm vi 2 — v0.4.2 → v0.4.3 (P3 #3–#12): cả 10 đã đóng; phương án #3 đúng hướng, còn 4 khe nhỏ
+#### Phạm vi 2 — v0.4.2 → v0.4.3 (P3 #3–#12): cả 10 đã đóng; phương án #3 đúng hướng, còn 4 khe nhỏ
 
 - **Phương án #3 (BR-013 dòng 96, §5.2 dòng 467, §12 B3 dòng 934).** Đọc dòng mở trước, rồi chèn. Ca đua `23505` ⇒ bỏ UoW, mở UoW `requiresNew` để cập nhật `LastSeenAtUtc`, không phát lại ETO.
   - Cùng khuôn với B1 (dòng 932).
@@ -42,7 +166,7 @@ Kết quả vòng G1: **0 P1, 0 P2, 11 P3** (9 ở shp-002, 2 ở delta shp-001)
   - TC-40 (dòng 1034) thêm "log trước khi giành khoá", khớp §8.2 #7 dòng 803.
   - BR-005/BR-013/BR-010 vẫn được phủ; `check-feature-doc` 14/14.
 
-### Phạm vi 3 — `D-534` ở shp-002 §6.3: không mâu thuẫn, nhưng điều kiện vận hành chỉ nằm một chỗ (P3)
+#### Phạm vi 3 — `D-534` ở shp-002 §6.3: không mâu thuẫn, nhưng điều kiện vận hành chỉ nằm một chỗ (P3)
 
 §6.3 dòng 683–684 tự khai hệ quả khi tắt cờ: B2 lỗi/E7/A4 kẹt `Received`, không đánh dấu `Unmatched`, không đối soát ⇒ `Delivered`/`Returned` dừng ở chờ xác nhận, NFR-005 không đạt. Vì vậy nó **không** mâu thuẫn với D5/A4/E7/NFR-005: cờ tắt thì các yêu cầu đó được tuyên bố là không áp dụng. BR-004 vẫn giữ (tắt cờ chỉ làm chậm, không mở đường tiền).
 
@@ -52,7 +176,7 @@ Tuy vậy, có hai chỗ hở:
 
 Cả hai xếp **P3**: làm theo tài liệu không sinh lỗi im lặng, và quyết định bật ở Production thuộc người (`D-534` (4)), có cổng release `hang-doi-xem-lai.md`. Cần ghi rõ ở §15.3 (giả định) + §14.3 (DoD) + NFR-005 ("khi `ShippingHub:Workers:Enabled = true`"), và chép điều kiện R6 vào §6.3.
 
-### Đồ thị và đo
+#### Đồ thị và đo (vòng 3)
 
 - `graph: codegraph_explore "ShipmentController route api/v1/shipping shipments Authorize ShippingHubPermissions"` → `ShipmentController.cs:21-24` (`[Route("api/v1/shipping")]`, `[Authorize]`), 11 action `:32-102`; `ShipmentAppService.cs:34-35` (`[Authorize]`, `[RemoteService(IsEnabled = false)]`); `ShippingHubPermissions` **không** có trong index (hằng ở `eCommerceConsts`).
 - `graph: codegraph_explore "eCommerceConsts Permissions Shipping ShipmentsView ShipmentsCancel CarriersView RatesManage"` → `src/eCommerce.Domain.Shared/eCommerceConsts.cs:516-534` (8 hằng `eCommerce.Shipping.*`, chú thích "dùng chung `SHP-002`").
@@ -63,7 +187,7 @@ Cả hai xếp **P3**: làm theo tài liệu không sinh lỗi im lặng, và qu
   - Chèn dòng `RunId = r1` **đã resolved**, rồi chèn dòng mở cùng `(TenantId, ShipmentId, Kind, r1)` ⇒ `ERROR: 23505 … "UX_ShpDiscrepancies_TenantId_ShipmentId_Kind_RunId"`. Đây là bằng chứng cho #14.
   - Hai dòng mở cùng `(TenantId NULL, ShipmentId, Kind)`, khác `RunId` ⇒ `ERROR: 23505 … CONSTRAINT NAME: UX_ShpDiscrepancies_TenantId_ShipmentId_Kind_Open`. Partial + `NULLS NOT DISTINCT` chạy được trên PG 17, và tên index được trả về, nên bắt theo tên dùng được.
 
-## Đã kiểm
+#### Bảng "Đã kiểm" của vòng 3
 
 | Nhóm | Cách kiểm | Kết quả |
 |---|---|---|
@@ -75,43 +199,23 @@ Cả hai xếp **P3**: làm theo tài liệu không sinh lỗi im lặng, và qu
 | D6 nhãn tin cậy | Đoạn mới đều gắn ⬜ kế hoạch (`W21-2`/`W21-4`). Không có ✅ mới chưa đo | 0 phát hiện |
 | D7 14 quy tắc + đối chiếu Nhanh | #3 guard sai làm gì: tên/SqlState khác ⇒ ném lại ✓ · #5 index idempotency: 3 tên đích danh ✓ · #6 tên khoá: không đổi · #11–#14 Mermaid PASS · mục đối chiếu dòng 1209–1210 thêm `D-534` + docreview P3, thân đã sửa đúng (đã kiểm ở D1) | 0 phát hiện ngoài các mục trên |
 
-## Phát hiện
+#### Delta SHP-001 v0.5.21 (vòng 3)
 
-| # | Mức | Vị trí | Vấn đề | Đề nghị |
-|---|---|---|---|---|
-| 13 | P3 | §12 B3 dòng 934 ("cũng áp cho lệch phát hiện ở B2"); BR-013 dòng 96 | Phần phục hồi chỉ viết cho job ("phần đổi trạng thái để nhịp sau đối soát lại"). Ở B2, `Discrepancy` được chèn **trong** `xuLy` của guard. Store guard dùng UoW ambient (`EfCoreIdempotencyStore.cs:44`, `:49`), nên nếu `23505` lọt ra tới guard thì `IdempotencyGuard.cs:161-162` ghi `ThatBai` ngay trong giao dịch đã huỷ ⇒ `25P02` che mất `23505`; câu "tên/SqlState khác ⇒ ném lại" sẽ không bao giờ nhận ra ca đua. Không mất dữ liệu: bản ghi guard rollback cùng B2, dòng sự kiện giữ `Received`, job nhặt lại xử lý lần sau | Ghi riêng cho B2: bắt `23505` **bên trong** `xuLy` (trước khi lỗi tới guard); cập nhật `LastSeenAtUtc` ở UoW `requiresNew`; rồi ném lại để B2 rollback; phục hồi = dòng sự kiện giữ `Received` + job nhặt lại (không phải "nhịp sau đối soát") |
-| 14 | P3 | §12 B3 dòng 934; §5.2 dòng 467 | "mở UoW mới … đọc dòng mở và chỉ cập nhật `LastSeenAtUtc`" giả định luôn có dòng mở. Nhưng `23505` còn đến từ `UX_…_RunId` khi dòng cùng `RunId` **đã resolved**. Đã đo: chèn dòng resolved `r1` rồi chèn dòng mở `r1` ⇒ `23505 … _Kind_RunId`. Đường tới: job chạy lại cùng `runId` sau `ThatBai` (`IdempotencyGuard.cs:124-126`) mà dòng đã được kế toán xử lý giữa hai lần. Khi đó không có dòng nào để cập nhật | Thêm nhánh: không thấy dòng mở ⇒ log `Information` + bỏ qua (không chèn, không ETO); ghi vào TC-38 một ca |
-| 15 | P3 | §12 B3 dòng 934 ("Mỗi vận đơn 1 UoW (hoặc lô nhỏ)") | Với "lô nhỏ", một `23505` sẽ rollback trạng thái + outbox của **cả lô**, trong khi câu phục hồi chỉ nói "của vận đơn đó". UoW mỗi vận đơn cũng không ghi `requiresNew`; nếu lồng vào UoW ambient của lượt chạy (guard `shipping:reconcile:{providerCode}` — dòng 738) thì cả lượt hỏng `25P02` | Ghi "mỗi vận đơn một UoW `Begin(requiresNew: true, isTransactional: true)`", bỏ "hoặc lô nhỏ" hoặc nêu hệ quả rollback cả lô |
-| 16 | P3 | §14 TC-38 dòng 1032 | Ca đua dùng vận đơn `StuckInTransit` (không đổi trạng thái), nên không TC nào khẳng định vế "rollback kéo theo phần đổi trạng thái + outbox, nhịp sau áp lại" của B3 | Thêm ca: lệch kèm đổi trạng thái (A3) + gieo dòng mở giữa đọc và chèn ⇒ kỳ 1 `Status` không đổi, 0 `ShipmentStatusChangedEto`; kỳ 2 áp được, đúng 1 ETO |
-| 17 | P3 | §6.3 dòng 684; §1 NFR-005 dòng 97, A4/E7; §14.3; §15.3 | Điều kiện "Vận hành phải bật cờ trước khi coi `SHP-002` là đang chạy" chỉ nằm trong ghi chú §6.3. NFR-005/A4/E7/TC-40 vẫn viết như vô điều kiện. Cờ tắt khi chạy thật chỉ có một log `Warning` lúc khởi động | Thêm giả định ở §15.3 + dòng DoD ở §14.3; ghi "(khi `ShippingHub:Workers:Enabled = true`)" ở NFR-005 |
-| 18 | P3 | §6.3 dòng 683 ("Production/Staging `false` tới khi người quyết bật") | Một cờ cho mọi worker ⇒ bật đối soát `SHP-002` (cần gọi hãng thật) là bật luôn job thử lại `SHP-001`, tức phơi nhiễm R6. shp-002 bỏ điều kiện "**và** có `D-xx` riêng cho R6" của `D-534` (4) / shp-001 §6.4 | Chép nguyên điều kiện R6 vào §6.3 và ghi rõ: go-live `SHP-002` gắn với quyết định R6 |
-| 19 | P3 | §6.3 dòng 684 ("3 ca khuôn `LoyaltyWorkersTests.BR023_*`") | `LoyaltyWorkersTests` có 13 ca tên chứa `BR023_`; 3 ca cờ là `BR023_Workers_*` (`:739`, `:786`, `:794`) | Ghi `BR023_Workers_*` + mốc dòng |
-| 20 | P3 | §14.1; §6.3 dòng 684 | Hành vi cờ với worker của `SHP-002` (tắt ⇒ 0 job đối soát/nhặt lại; bật ⇒ đăng ký cả hai trong cùng nhánh `if`) chỉ có trong văn xuôi, không có TC trong §14 | Thêm TC-42 (unit, khuôn `BR023_Workers_*`) hoặc ghi rõ ca nào của `qa` `W21-4` phủ |
-| 21 | P3 | §9 dòng 846 | Viết "hằng số permission đặt ở module sở hữu, khuôn `eCommerce.Pricing.PricingPermissions`", nhưng as-built `SHP-001` đặt hằng `eCommerce.Shipping.*` ở `eCommerceConsts.Permissions.Shipping` (`src/eCommerce.Domain.Shared/eCommerceConsts.cs:516-534`, chú thích "dùng chung `SHP-002`") và `ShipmentController` dùng lớp đó. Làm theo §9 sẽ sinh nguồn hằng thứ hai cho `.Shipments.View` | Ghi: thêm 5 quyền mới vào **cùng** `eCommerceConsts.Permissions.Shipping` + `eCommercePermissionDefinitionProvider` |
-| 22 | P3 | `SHP-001` §6.4 ghi chú "Hệ quả vận hành khi TẮT" (diff v0.5.21) | Cùng lỗi #19: "3 ca khuôn `LoyaltyWorkersTests.BR023_*`" mơ hồ (13 ca `BR023_`) | Ghi `BR023_Workers_*` (`LoyaltyWorkersTests.cs:739`, `:786`, `:794`) |
-| 23 | P3 | `SHP-001` §15.4 v0.5.21 ("Phần `SHP-001-arch` §3.7/§5.4 để `arch`"); `docs/features/shipping/SHP-001-arch.md` | `D-534` (5) và `D-535` (2) giao `ba` sửa ở `W21-1`: arch §5.4 (đăng ký worker có điều kiện) + §3.7 :257 ("đã khai, chưa có job đọc"). Grep `Workers:Enabled\|D-534\|D-535` trên arch cho 0 dòng. BA chuyển việc sang `arch` mà không có `D-xx`/hàng phiên | ORCH gán chủ (`arch` trong `W21-1`/`W21-2`, ghi vào bảng phiên) trước khi `be` code `W21-2` theo arch §5.4 |
-
-## Delta SHP-001 v0.5.21
-
-Phạm vi: `git diff adc42bc6 23a6d4a4` của `docs/features/shipping/shp-001-adapter-ghn-tinh-phi-van-don.md` (header, §6.4 ghi chú S7 + khối `jsonc` + ghi chú cờ, §15.1 Q30, §15.4 v0.5.21, mục đối chiếu `D-534 / D-535`). Lỗi ở đây tính vào P-count của vòng này: #22, #23 (P3).
+Phạm vi: `git diff adc42bc6 23a6d4a4` của `docs/features/shipping/shp-001-adapter-ghn-tinh-phi-van-don.md` (header, §6.4 ghi chú S7 + khối `jsonc` + ghi chú cờ, §15.1 Q30, §15.4 v0.5.21, mục đối chiếu `D-534 / D-535`). Lỗi ở đây tính vào P-count của vòng 3: #22, #23 (P3).
 
 - **§6.4 S7 + khối cấu hình:** khớp `D-534` (1)–(4) (bind riêng `ShippingHubWorkersOptions`, section `ShippingHub:Workers`, mặc định C# `false`, chỉ Development `true`, log `Warning` khi tắt, một cờ cho mọi worker gồm `SHP-002`, cấp process, không giải R6). Khoá `"Workers"` đặt trong khối "chỉ minh hoạ mặc định Setting", nhưng có chú thích `D-534` + câu S7 "bind riêng", nên không gây nhầm.
 - **`RateSyncPeriodSeconds`:** "⬜ đã khai, chưa có job đọc" ở khối + S7, khớp `D-535` (2). Mốc `ShippingHubSettingNames.cs:14`, `:26` ✓; ca `ShippingHubOptionsSettingsDiTests.cs:47` ✓.
 - **Hệ quả khi tắt:** gauge `shipping_shipments_pending_submit` phát ở job (`ShipmentSubmitRetryJob.cs:153`) ✓, nên câu "không cập nhật" đúng. `ShipmentSubmitRetryWorker.cs:19` `RunOnStart = true` ✓; `ShippingHubLat2hTests.cs:793` ✓.
 - **§15.1 Q30:** `Deferred (D-535)`, chọn (b), hai điều kiện mở lại đúng `D-535` (3), "Không chặn release" đúng (5). ✓
 - **Mục đối chiếu:** dòng `D-534 / D-535` trỏ `ShippingHubApplicationModule.cs:52-54` ✓.
-- **Còn:** #22 (tên ca mơ hồ), #23 (arch §3.7/§5.4 chưa sửa, chủ việc đổi không có quyết định).
+- **Còn (lúc đó):** #22 (tên ca mơ hồ), #23 (arch §3.7/§5.4 chưa sửa, chủ việc đổi không có quyết định). Nay cả hai đã đóng (bảng trạng thái ở trên).
 
-## Không kiểm được
+#### Không kiểm được (vòng 3)
 
 - Vòng G1 **không** đọc lại toàn văn shp-002/shp-001; ngoài phạm vi ORCH chỉ kiểm bằng grep có ghi ở bảng "Đã kiểm".
 - Hành vi PostgreSQL với `COMMIT` trên giao dịch đã huỷ (trả `ROLLBACK` không lỗi) **chưa đo**: hook chỉ cho `BEGIN … ROLLBACK`. Kết luận ở #13 dựa trên đường `SaveChanges` của guard (`25P02`, đã đo ở vòng trước), không dựa trên `COMMIT`.
 - `ShippingHubWorkersOptions`, worker đối soát/nhặt lại, 3 index mới: chưa có code (kế hoạch `W21-2`). TC-38/TC-40/TC-06 trên PostgreSQL thật là nơi chứng minh.
 - Như các vòng trước: sự thật NCC (Q1/Q2) chưa xác minh.
-
-## Vòng trước
-
-<!-- Cột 2 KHÔNG phải "Mức": check-agent-artifact.ps1 đếm P1/P2 theo cột 2 của mọi bảng. Phát hiện còn mở phải chép lại vào bảng "Phát hiện". -->
 
 ### Vòng kiểm nhanh (14/12/2026, v0.4.2): `DOC-OK`, 0 P1 · 0 P2 · 10 P3. Kiểm lại trên v0.4.3: 10/10 đã đóng
 
@@ -157,7 +261,7 @@ Bảng "Đã kiểm" của vòng kiểm nhanh:
 | D6 nhãn tin cậy | Không thêm ✅ | 0 phát hiện |
 | D7 14 quy tắc + đối chiếu Nhanh | Mermaid PASS; mục đối chiếu có dòng "docreview vòng 2" | 0 phát hiện |
 
-### Vòng 2 (20/11/2026, v0.3): `DOC-OK`, 0 P1 · 2 P2 · 6 P3. Kiểm lại trên v0.4.2 (vòng kiểm nhanh) và v0.4.3 (vòng này)
+### Vòng 2 (20/11/2026, v0.3): `DOC-OK`, 0 P1 · 2 P2 · 6 P3. Kiểm lại trên v0.4.2 (vòng kiểm nhanh) và v0.4.3 (vòng 3)
 
 | # vòng 2 | Trạng thái | Mức lúc đó | Bằng chứng |
 |---|---|---|---|
@@ -201,5 +305,5 @@ Bảng "Đã kiểm" của vòng kiểm nhanh:
 | 25 | đã đóng | P3 | D2 dòng 69 |
 | 26 | đã đóng | P3 | Mục đối chiếu (`D-116`) |
 | 27 | đã đóng | P3 | `0208` chỉ cho `OverrideStatusAsync` |
-| 28 | đã đóng | P3 | §6.1: 6 nhãn |
+| 28 | đã đóng | P3 | §5.1: 4 sơ đồ |
 | 29 | đã đóng | P3 | `IdempotencyKey.Cua(scope, value)` |
