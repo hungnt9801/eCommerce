@@ -1,6 +1,5 @@
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
-using System.Text.Json;
 using eCommerce.Kernel.Data;
 using eCommerce.Kernel.Locking;
 using eCommerce.Messaging.Idempotency;
@@ -166,54 +165,20 @@ public class ShipmentAppService : ApplicationService, IShipmentAppService
         var payloadHash = ShipmentRequestBuilder.PayloadHash(canonical);
 
         // ── Pha 2 — UoW #2: Draft → Submitting ────────────────────────────────────────────────────────────────
-        var attemptNo = await MarkSubmittingAsync(shipmentId, ShipmentStatus.Draft, maxSubmit);
+        var attemptNo = await Pipeline.MarkSubmittingAsync(shipmentId, ShipmentStatus.Draft, maxSubmit);
 
         // ── Gọi hãng NGOÀI transaction, bọc IIdempotencyGuard. TỪ ĐÂY KHÔNG NÉM trước Pha 3 (D-131). ───────────────────
         var provider = _factory.Get(providerCode);
-        var key = IdempotencyKey.Cua(IdempotencyScopeCreate, $"{TenantKey()}:{orderId:N}:{shipment.Generation}:{attemptNo}");
-        var durationMs = 0;
-        var outcome = await _guard.ThucThiAsync(
-            key,
-            canonical,
-            async _ =>
-            {
-                var sw = Stopwatch.StartNew();
-                CarrierCreateShipmentResult ketQua;
-                try
-                {
-                    // Không truyền token của request: client huỷ HTTP không được cắt lời gọi hãng sau khi Submitting đã commit.
-                    ketQua = await provider.CreateShipmentAsync(request, CancellationToken.None);
-                }
-                catch (Exception ex)
-                {
-                    // Adapter không được NÉM (D-129); nếu vẫn NÉM ⇒ lỗi lập trình ⇒ fail-closed như Transient (hãng có thể đã tạo) + 0103; không để kẹt Submitting.
-                    Logger.LogError(ex, "Adapter {Provider} NÉM khi tạo vận đơn shipment={ShipmentId} attempt={AttemptNo} — quy về TransientFailure.", providerCode, shipmentId, attemptNo);
-                    ketQua = new CarrierCreateShipmentResult(
-                        false, false, null, null, null, null, null,
-                        ShippingHubErrorCodes.CarrierRejected, CarrierFailureKind.Transient, $"Adapter lỗi không lường trước ({ex.GetType().Name}).");
-                }
+        var chay = await Pipeline.CallCarrierAndCommitAsync(
+            provider, providerCode, shipmentId, orderId, shipment.Generation, attemptNo, request, canonical, payloadHash, correlationId);
 
-                sw.Stop();
-                durationMs = (int)Math.Min(int.MaxValue, sw.ElapsedMilliseconds);
-                return JsonSerializer.Serialize(ketQua);
-            },
-            CancellationToken.None);
+        if (chay.BiChanIdempotency)
+            return await ReadDtoAsync(shipmentId); // DangXuLy/XungDotPayload: giữ Submitting, KHÔNG NÉM (đã log trong pipeline).
 
-        if (outcome.Kind is IdempotencyOutcomeKind.DangXuLy or IdempotencyOutcomeKind.XungDotPayload)
-        {
-            // Không gọi hãng, không ghi, giữ Submitting cho job/A2 (SRS-delta S14); log Warning (metric ở lát 2h). KHÔNG NÉM.
-            Logger.LogWarning(
-                "Tạo vận đơn shipment={ShipmentId} attempt={AttemptNo}: idempotency {Kind} ({ErrorCode}) — giữ Submitting, trả trạng thái hiện tại.",
-                shipmentId, attemptNo, outcome.Kind, outcome.ErrorCode);
-            return await ReadDtoAsync(shipmentId);
-        }
-
-        var ketQuaHang = DocKetQua(outcome.Result);
-
-        // ── Pha 3 — UoW #3 (requiresNew, transactional): Submitting → Created|SubmitFailed + attempt + outbox ETO ────────
-        var map = ShipmentFailureMapper.Map(ketQuaHang);
-        var thongDiep = CarrierFailureMessageMasker.Apply(ketQuaHang.FailureMessage);
-        var pha3 = await CommitCreateOutcomeAsync(shipmentId, attemptNo, map, thongDiep, ketQuaHang.SlaDueAtUtc, payloadHash, durationMs, correlationId);
+        // ── Pha 3 đã commit trong pipeline (UoW #3 requiresNew) ────────────────────────────────────────────────────
+        var map = chay.Map!;
+        var thongDiep = chay.ThongDiep;
+        var pha3 = chay.Pha3!;
 
         if (map.LaThanhCong)
         {
@@ -335,79 +300,6 @@ public class ShipmentAppService : ApplicationService, IShipmentAppService
     {
         var q = (await _attempts.GetQueryableAsync()).Where(a => a.ShipmentId == shipmentId).Select(a => a.Result);
         return await AsyncExecuter.ToListAsync(q);
-    }
-
-    /// <summary>Pha 2 — <c>UPDATE Status = Submitting … WHERE Status = @expected</c>: 0 dòng (đã có người khác ghi) ⇒ <c>0105</c>. Trả <c>SubmitAttemptCount</c> sau tăng (= <c>attemptNo</c>).</summary>
-    private async Task<int> MarkSubmittingAsync(Guid shipmentId, ShipmentStatus expected, int maxSubmit)
-    {
-        try
-        {
-            using var uow = UnitOfWorkManager.Begin(requiresNew: true, isTransactional: true);
-            var s = await _shipments.GetAsync(shipmentId);
-            s.ApplyCreateSubmitting(expected, maxSubmit);
-            await _shipments.UpdateAsync(s, autoSave: true);
-            await uow.CompleteAsync();
-            return s.SubmitAttemptCount;
-        }
-        catch (Exception ex) when (ViPhamRangBuocDb.LaXungDotDuLieu(ex))
-        {
-            throw KhongChuyenDuoc(shipmentId, expected, ShipmentStatus.Submitting, ex);
-        }
-    }
-
-    private sealed record Pha3Result(ShipmentDto Dto, decimal? EstimatedShippingFee);
-
-    private async Task<Pha3Result> CommitCreateOutcomeAsync(
-        Guid shipmentId, int attemptNo, ShipmentCreateOutcome map, string? thongDiep, DateTime? slaDueAtUtc, string payloadHash, int durationMs, string correlationId)
-    {
-        try
-        {
-            using var uow = UnitOfWorkManager.Begin(requiresNew: true, isTransactional: true);
-            var s = await _shipments.GetAsync(shipmentId);
-            var bay = Clock.Now.ToUniversalTime();
-
-            // Đổi trạng thái TRƯỚC (NÉM 0105 nếu đã có người khác ghi — không mất dấu vết: attempt chưa insert thì cả UoW rollback).
-            if (map.LaThanhCong)
-                s.ApplyCreateSucceeded(map.ProviderTrackingCode!, map.Fee!.Value, map.FeeCurrency!, slaDueAtUtc);
-            else
-                s.ApplyCreateFailed(map.FailureCode!, thongDiep);
-
-            await _attempts.InsertAsync(new ShipmentCreateAttempt(
-                GuidGenerator.Create(), s.TenantId, s.Id, attemptNo, s.ClientOrderCode, map.Result,
-                map.ProviderTrackingCode, map.FailureCode, thongDiep, payloadHash, durationMs, correlationId, bay));
-
-            await _shipments.UpdateAsync(s);
-            if (map.LaThanhCong)
-                await _bus.PublishAsync(ShipmentEtoFactory.Created(s, correlationId), onUnitOfWorkComplete: true, useOutbox: true);
-            else
-                await _bus.PublishAsync(ShipmentEtoFactory.Failed(s, map, correlationId), onUnitOfWorkComplete: true, useOutbox: true);
-
-            await uow.CompleteAsync(); // cổng: SaveChanges + outbox cùng transaction
-            return new Pha3Result(ShipmentDtoMapper.ToDto(s), s.EstimatedShippingFee);
-        }
-        catch (Exception ex) when (ViPhamRangBuocDb.LaXungDotDuLieu(ex))
-        {
-            throw KhongChuyenDuoc(shipmentId, ShipmentStatus.Submitting, map.LaThanhCong ? ShipmentStatus.Created : ShipmentStatus.SubmitFailed, ex);
-        }
-    }
-
-    /// <summary>Kết quả hãng đã lưu/vừa chạy ⇒ đối tượng; không đọc được ⇒ fail-closed <c>TransientFailure</c> + <c>0103</c> (không bịa thành công).</summary>
-    private CarrierCreateShipmentResult DocKetQua(string? json)
-    {
-        try
-        {
-            var kq = string.IsNullOrWhiteSpace(json) ? null : JsonSerializer.Deserialize<CarrierCreateShipmentResult>(json);
-            if (kq is not null)
-                return kq;
-        }
-        catch (JsonException ex)
-        {
-            Logger.LogError(ex, "Kết quả hãng đã lưu (idempotency) không đọc được — fail-closed.");
-        }
-
-        return new CarrierCreateShipmentResult(
-            false, false, null, null, null, null, null,
-            ShippingHubErrorCodes.CarrierRejected, CarrierFailureKind.Transient, "Kết quả lời gọi hãng đã lưu không đọc được.");
     }
 
     // ═══════════════════════════════════════════ HUỶ (arch §5.2) ═══════════════════════════════════════════
@@ -602,7 +494,9 @@ public class ShipmentAppService : ApplicationService, IShipmentAppService
         return ShipmentDtoMapper.ToDto(s);
     }
 
-    private string TenantKey() => CurrentTenant.Id?.ToString("N") ?? "host";
+    /// <summary>Pha 2 + gọi hãng + Pha 3 — MỘT chỗ dùng chung với job thử lại (<c>W20-2h</c>); dựng từ chính các dịch vụ của lớp này (không đổi constructor).</summary>
+    private ShipmentSubmitPipeline Pipeline
+        => new(_shipments, _attempts, _guard, _bus, UnitOfWorkManager, GuidGenerator, Clock, CurrentTenant, Logger);
 
     /// <summary>Đọc Setting số nguyên dương; thiếu / không phải số / &lt; 1 ⇒ mặc định (khuôn adapter GHN).</summary>
     private async Task<int> ReadIntSettingAsync(string name, int fallback)
@@ -612,11 +506,5 @@ public class ShipmentAppService : ApplicationService, IShipmentAppService
     }
 
     private static BusinessException KhongChuyenDuoc(Guid shipmentId, ShipmentStatus from, ShipmentStatus to, Exception? inner, string? reason = null)
-    {
-        var e = new BusinessException(ShippingHubErrorCodes.InvalidStatusTransition, innerException: inner)
-            .WithData("shipmentId", shipmentId)
-            .WithData("from", from.ToString())
-            .WithData("to", to.ToString());
-        return reason is null ? e : e.WithData("reason", reason);
-    }
+        => ShipmentSubmitPipeline.KhongChuyenDuoc(shipmentId, from, to, inner, reason);
 }

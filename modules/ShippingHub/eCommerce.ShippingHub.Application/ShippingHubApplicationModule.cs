@@ -2,6 +2,7 @@ using eCommerce.ShippingHub.Carriers;
 using eCommerce.ShippingHub.Carriers.Ghn;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Volo.Abp;
 using Volo.Abp.Application;
 using Volo.Abp.BackgroundWorkers;
 using Volo.Abp.Caching;
@@ -42,5 +43,14 @@ public class ShippingHubApplicationModule : AbpModule
         // Factory SCOPED (khác ChannelConnectorFactory singleton): provider dùng ISettingProvider + typed HttpClient (Host đăng ký) ⇒ resolve từ scope của lời gọi, không chụp scoped từ root.
         context.Services.AddScoped<ShippingCarrierProviderFactory>();
         context.Services.AddScoped<IShippingCarrierProviderFactory>(sp => sp.GetRequiredService<ShippingCarrierProviderFactory>());
+    }
+
+    /// <summary>
+    /// 🚨 <b>ĐĂNG KÝ WORKER — THIẾU DÒNG NÀY THÌ JOB KHÔNG BAO GIỜ CHẠY</b> và không có lỗi biên dịch (khuôn <c>PromotionsApplicationModule</c>).
+    /// Job thử lại tạo vận đơn <c>SubmitFailed</c> + quét <c>Submitting</c> mồ côi (<c>SHP-001-arch</c> §5.4, <c>W20-2h</c>).
+    /// </summary>
+    public override async Task OnApplicationInitializationAsync(ApplicationInitializationContext context)
+    {
+        await context.AddBackgroundWorkerAsync<Shipments.ShipmentSubmitRetryWorker>();
     }
 }

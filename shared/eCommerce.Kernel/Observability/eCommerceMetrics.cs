@@ -191,6 +191,12 @@ public static class eCommerceMetricNames
     /// <summary>Số lần phí hãng báo LỆCH phí ước tính (E8) — Counter, nhãn `provider`. `> 0` liên tục ⇒ bảng giá/ước tính đã lỗi thời.</summary>
     public const string ShippingFeeDiscrepancyTotal = "shipping_fee_discrepancy_total";
 
+    /// <summary>
+    /// 🚨 GAUGE (không phải counter): số vận đơn đang chờ job thử lại — `SubmitFailed` còn trong diện job (`ShipmentAttempts.JobDuocNhat`) + `Submitting` (đang/đã mồ côi). KHÔNG nhãn
+    /// (tổng mọi tenant ở nhịp gần nhất; CẤM nhãn mã đơn/vận đơn/tenant — BR-009). `> 0` kéo dài ⇒ hãng lỗi hoặc job không chạy; `0` chỉ đáng tin khi worker còn nhịp.
+    /// </summary>
+    public const string ShippingShipmentsPendingSubmit = "shipping_shipments_pending_submit";
+
     /// <summary>Toàn bộ tên metric — nguồn sự thật duy nhất cho test `TC-06`.</summary>
     public static readonly IReadOnlyList<string> All =    [
         MessagingOutboxPending,
@@ -256,7 +262,9 @@ public static class eCommerceMetricNames
         // 🆕 `SHP-001` (`WP-20`, `W20-2g`) — 3 counter vận chuyển (gauge `shipping_shipments_pending_submit` thuộc lát `2h`).
         ShippingCarrierCallFailedTotal,
         ShippingShipmentDuplicateIgnoredTotal,
-        ShippingFeeDiscrepancyTotal
+        ShippingFeeDiscrepancyTotal,
+        // 🆕 `W20-2h` — gauge thứ 4 (D-523 (11)): vận đơn chờ job thử lại.
+        ShippingShipmentsPendingSubmit
     ];
 
     /// <summary>
@@ -342,7 +350,8 @@ public static class eCommerceMetricNames
             // 🆕 `SHP-001` (`WP-20`)
             [ShippingCarrierCallFailedTotal] = nameof(eCommerceMetrics.ShippingCarrierCallFailed),
             [ShippingShipmentDuplicateIgnoredTotal] = nameof(eCommerceMetrics.ShippingShipmentDuplicateIgnored),
-            [ShippingFeeDiscrepancyTotal] = nameof(eCommerceMetrics.ShippingFeeDiscrepancy)
+            [ShippingFeeDiscrepancyTotal] = nameof(eCommerceMetrics.ShippingFeeDiscrepancy),
+            [ShippingShipmentsPendingSubmit] = nameof(eCommerceMetrics.SetShippingShipmentsPendingSubmit)
         };
 
     /// <summary>
@@ -560,6 +569,9 @@ public sealed class eCommerceMetrics : ISingletonDependency
     /// <summary>`LOY-001` — điểm sắp hết hạn (chưa có điểm phát: xem `ChuaCoNoiPhat`).</summary>
     private double _loyaltyPointsExpiringSoon;
 
+    /// <summary>`SHP-001` (`W20-2h`) — số vận đơn chờ job thử lại ở nhịp gần nhất (tổng mọi tenant).</summary>
+    private long _shippingShipmentsPendingSubmit;
+
     public void SetMessagingOutboxPending(long value) => Interlocked.Exchange(ref _messagingOutboxPending, value);
     public void SetMessagingDlqSize(long value) => Interlocked.Exchange(ref _messagingDlqSize, value);
     public void SetTaxUnclassifiedSkus(long value) => Interlocked.Exchange(ref _taxUnclassifiedSkus, value);
@@ -591,6 +603,9 @@ public sealed class eCommerceMetrics : ISingletonDependency
     /// <summary>`LOY-001` §13 — đặt số điểm sắp hết hạn (nhắc khách). Chưa có nơi gọi (SRS §7.1 chưa định job).</summary>
     public void SetLoyaltyPointsExpiringSoon(decimal value)
         => Volatile.Write(ref _loyaltyPointsExpiringSoon, (double)value);
+
+    /// <summary>`SHP-001` §13 (`W20-2h`) — ghi số vận đơn chờ job thử lại (worker `ShipmentSubmitRetryWorker` cập nhật mỗi nhịp).</summary>
+    public void SetShippingShipmentsPendingSubmit(long value) => Interlocked.Exchange(ref _shippingShipmentsPendingSubmit, value);
 
     public eCommerceMetrics()
         : this(new Meter(MeterName, MeterVersion))
@@ -746,6 +761,11 @@ public sealed class eCommerceMetrics : ISingletonDependency
                 Volatile.Read(ref _loyaltyPointsExpiringSoon),
                 new KeyValuePair<string, object?>(eCommerceMetricTags.Module, "loyalty")),
             unit: "{point}", description: "Điểm sắp hết hạn, phục vụ nhắc khách (LOY-001 §13).");
+
+        // 🆕 `SHP-001` (`WP-20`, `W20-2h`) — gauge vận đơn chờ job thử lại (không nhãn).
+        _meter.CreateObservableGauge(eCommerceMetricNames.ShippingShipmentsPendingSubmit,
+            () => Interlocked.Read(ref _shippingShipmentsPendingSubmit),
+            unit: "{shipment}", description: "Số vận đơn SubmitFailed (còn trong diện job) + Submitting chờ job thử lại (SHP-001 §13).");
 
         // 🆕 `REP-001` / `WP-26` — Gauge đa nhãn theo `projection` (tập hữu hạn: ban-hang/ton-kho).
         _meter.CreateObservableGauge(eCommerceMetricNames.ReportingWatermarkLagSeconds,
