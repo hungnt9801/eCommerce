@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-424, D-485",
   "ghiChu": "Chuỗi gd3-2 (D-424): WP-53 → WP-19 → WP-31 → WP-20 → WP-21; mỗi WP một nhánh cắt từ đỉnh tich-hop/gd3-2; dong-wp FF vào tich-hop/gd3-2; đỏ cứng + SHP-004 sang gd3-3.",
-  "capNhat": "2026-12-13T07:33:00+07:00",
+  "capNhat": "2026-12-13T08:05:04+07:00",
   "rows": [
     {
       "id": "W53-0",
@@ -562,17 +562,18 @@
         "W20-0",
         "W20-0n"
       ],
-      "status": "do-dang",
+      "status": "xong",
       "phien": [
-        "N233"
+        "N233",
+        "N234"
       ],
       "nhanh": "feat/gd3-wp20-ghn",
       "buoc": "F0–F2b",
-      "evidence": null,
-      "ghiChu": "F0-F2b: SHP-001-arch.md dung xong, DOCREV vong 2 DOC-CHANGES 0 P1/1 P2 (#25 mapper thieu nhanh AlreadyExisted) + SRS-delta S1..S17 chua ghi; arch het tran 2 vong",
-      "handover": "docs/nhanh/handover-n233.md",
-      "batDau": "2026-12-13T06:41:33+07:00",
-      "xongLuc": null
+      "evidence": "check-agent-artifact -Kind docreview exit 0 x2 (arch vong3 + srs-delta vong2: DOC-OK, P1=0, P2=0); check-feature-doc -WP14 exit 0 x3 (shp-001 27/27 BR, 69 TC); probe WP-20 exit 0; kiem-link PASS; mermaid 0 loi; hooks 49/49; decider TIEN_LE (khong D-xx moi); SRS-delta S1..S17 ap vao shp-001 v0.5.8",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n234.md",
+      "batDau": "2026-12-13T07:33:55+07:00",
+      "xongLuc": "2026-12-13T08:05:04+07:00"
     },
     {
       "id": "W20-2",

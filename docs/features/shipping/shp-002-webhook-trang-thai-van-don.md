@@ -14,7 +14,7 @@
 | **Ưu tiên** | **Must have** (không có nó thì đơn giao xong **không bao giờ** được đóng, COD không bao giờ được ghi nhận) |
 | **Trạng thái** | 🟡 `Draft` — chờ review |
 | **Người viết / người review** | *(điền)* / **Kiến trúc trưởng + người đã liên hệ GHN/GHTK** |
-| **Phiên bản / ngày** | `v0.3 — 20/11/2026` (đối chiếu mô hình Nhanh, `WP-14` ①; sửa theo docreview vòng 1) |
+| **Phiên bản / ngày** | `v0.4 — 13/12/2026` (áp SRS-delta S9 của `SHP-001-arch.md` — sửa sau tạm duyệt, chờ DOCREV kiểm nhanh `D-141`, `D-513` (1)); trước đó `v0.3 — 20/11/2026` (đối chiếu mô hình Nhanh, `WP-14` ①; sửa theo docreview vòng 1) |
 | **Tài liệu liên quan** | `SHP-001` (adapter GHN: tính phí, tạo vận đơn) · `SHP-003` (COD, ⚠️ GHN đổi COD cần OTP) · `SHP-004` (adapter GHTK) · `SHP-001` §5.2 (cùng bảng `ShpShipments`, `D-108`/`D-109`) · `SAL-006` (RMA đơn giao vận, `D-70`) · `XC-001` (Money) · `XC-002` (outbox/inbox, idempotency) · `XC-003` (khoá phân tán) · `XC-004` (phân quyền/tenant) · `XC-005` (log/metric) · `XC-006` (thuế) · `SAL-003` (state machine 4 trục) · `REC-003` (đối soát COD) · `ACC-001` (xuất liệu kế toán) · `REP-001` (read-model) |
 
 ---
@@ -185,7 +185,7 @@ stateDiagram-v2
 | # | Từ | Sang | Guard | Ai được phép chuyển | Nếu vi phạm |
 |---|---|---|---|---|---|
 | 1 | `Created` | `PickedUp` | `ProviderStatusCode` ánh xạ tới `PickedUp` | webhook · đối soát | `eCommerce:Shipping:0205` |
-| 2 | `Created` | `Cancelled` | Hãng báo huỷ **hoặc** `SHP-001` huỷ trước khi lấy | webhook · API nội bộ | `eCommerce:Shipping:0205` |
+| 2 | `Created` | `Cancelled` | Hãng báo huỷ **hoặc** `SHP-001` huỷ trước khi lấy (nhánh `SHP-001` phát `ShipmentCancelledEto`, **không** phát `ShipmentStatusChangedEto` — §7.1) | webhook · API nội bộ | `eCommerce:Shipping:0205` |
 | 3 | `PickedUp` | `InTransit` | ánh xạ hợp lệ | webhook · đối soát | `eCommerce:Shipping:0205` |
 | 4 | `PickedUp`/`InTransit`/`OutForDelivery` | `DeliveryFailed` | ánh xạ hợp lệ **và** có `Reason` từ hãng | webhook · đối soát | `eCommerce:Shipping:0205` |
 | 5 | `InTransit` | `OutForDelivery` | ánh xạ hợp lệ | webhook · đối soát | `eCommerce:Shipping:0205` |
@@ -213,6 +213,8 @@ stateDiagram-v2
 | `Redelivery` | `DeliveryFailed` · `Delivered` · `Returned` |
 | `Returning` | *(không có — chỉ cạnh trực tiếp #10 sang `Returned`)* |
 
+> 📌 **`StatusSource = Command (4)` = "chưa có nguồn hãng" (S9, `D-516` (2)):** dòng `SHP-001` vừa ghi (`Created` sau Pha 3, hoặc huỷ) mang `Command`; guard ở bảng trên **không** coi `Command` là bằng chứng của hãng — sự kiện hãng đầu tiên (webhook/đối soát) áp theo cạnh #1–#10/#16 như thường và ghi `StatusSource` của chính nó; `Command` **không** đặt `ConfirmedAtUtc`, **không** thoả BR-004 (#6/#10/#16).
+>
 > 📌 **Thứ tự kiểm khi xử lý một sự kiện (B2):** #15 `Duplicate` (đã chặn ở B1) → #14 `IgnoredStale` → #11–#13 hấp thụ → cạnh trực tiếp #1–#10 → #16 → còn lại ⇒ `0205`. Metric `shipping_status_skipped_total` (6 → 7 metric, §13) và `shipping_webhook_missing_total` (§12) chỉ để quan sát.
 
 > ⚠️ **Trạng thái hấp thụ (absorbing):** `Delivered`, `Returned`, `Cancelled`. Sau khi vào các trạng thái này,
@@ -349,7 +351,7 @@ graph LR
 | `ProviderTrackingCode` | `varchar(64)` | ✔ | **mã vận đơn do hãng cấp** — khoá đối chiếu quan trọng nhất | `null` tới khi hãng trả mã (`SHP-001` P3); unique **partial** (xem index) |
 | `ClientOrderCode` | `varchar(64)` | ✖ | mã đơn phía ta gửi hãng = `"{orderId:N}-{generation}"` (`D-109`, hàm thuần ở `ShippingHub.Domain`) | sinh một lần ở Pha 1, **bất biến**; webhook không kèm `ProviderTrackingCode` thì tra theo cột này |
 | `Status` | `int` | ✖ | trạng thái nội bộ (§3.1) — enum dùng chung `SHP-001` | mặc định `Draft` (xem bảng số bên dưới) |
-| `StatusSource` | `int` | ✖ | `Webhook=0` · `Reconciliation=1` · `Manual=2` · `Pull=3` | ⭐ **căn cứ của BR-004**: chỉ `Reconciliation` đặt được `ConfirmedAtUtc` |
+| `StatusSource` | `int` | ✖ | `Webhook=0` · `Reconciliation=1` · `Manual=2` · `Pull=3` · `Command=4` (thêm ở cuối — `D-17`, `D-516` (2), S9) | ⭐ **căn cứ của BR-004**: chỉ `Reconciliation` đặt được `ConfirmedAtUtc`. `Command = 4` = trạng thái do **lệnh của ta** (`SHP-001`: tạo `Draft`/`Submitting`/`Created`/`SubmitFailed`, huỷ) — "**chưa có nguồn hãng**" (§3.2); `Command` ≠ 1 ⇒ CHECK BR-004 chặn `Delivered`/`Returned` |
 | `ConfirmedAtUtc` | `timestamptz` | ✔ | thời điểm trạng thái **ảnh hưởng tiền** được **đối soát xác nhận** | `Delivered`/`Returned` **bắt buộc** có; `null` ⇒ **chưa** được lập chứng từ |
 | `PendingConfirmStatus` | `int` | ✔ | trạng thái `Delivered`/`Returned` mà webhook đã báo nhưng **chưa** được đối soát xác nhận | `null` = không chờ; job đối soát ưu tiên các dòng `IS NOT NULL`; xoá về `null` khi đối soát xác nhận hoặc ghi `Discrepancy` |
 | `ProviderStatusCode` | `varchar(64)` | ✔ | mã trạng thái **thô** của hãng (D6) | giữ để đối soát & phát hiện map sai |
@@ -359,12 +361,13 @@ graph LR
 | `LastReconciledAtUtc` | `timestamptz` | ✔ | lần đối soát gần nhất | |
 | `CodAmount` | `numeric(18,4)` | ✖ | **số tiền thu hộ** | ⚠️ `decimal`, **không bao giờ** `double` (`XC-001` BR-008) |
 | `CodCurrency` | `char(3)` | ✖ | ISO-4217, mặc định `VND` | theo `XC-001` §5.2 |
-| `ShippingFee` / `ShippingFeeCurrency` | `numeric(18,4)` / `char(3)` | ✖ / ✖ | phí vận chuyển **hãng báo** | `SHP-001` ghi; CHECK `ShippingFeeCurrency ~ '^[A-Z]{3}$'` |
+| `ShippingFee` / `ShippingFeeCurrency` | `numeric(18,4)` / `char(3)` | ✔ / ✔ | phí vận chuyển **hãng báo** | `SHP-001` ghi (Pha 3); **nullable** (G3, `D-516` (1), S9): `Draft`/`Submitting`/`SubmitFailed`/`Cancelled`-từ-`Draft` chưa có phí, **cấm** mặc định `0`; CHECK `ShippingFeeCurrency ~ '^[A-Z]{3}$'` (`NULL` ⇒ thoả) + `CK_ShpShipments_PhiKhiCoTrangThaiHang` (index & ràng buộc dưới) |
 | `EstimatedShippingFee` | `numeric(18,4)` | ✔ | phí **ước tính** đã hiển thị cho khách | `SHP-001` ghi — để phát hiện lệch phí |
 | `SubmitAttemptCount` | `int` | ✖ | số lần đã gọi hãng tạo vận đơn | `SHP-001` ghi; mặc định `0` |
 | `TotalWeightGrams` | `int` | ✔ | tổng cân nặng đã gửi hãng (gram) | `SHP-001` ghi |
-| *(nhóm cột snapshot giao — tên cột do `SHP-001` chọn)* | text / `int` (nullable) | ✔ | **bản sao** địa chỉ đã gửi hãng: tên + SĐT người nhận, `SchemaVersion`, mã/tên tỉnh-huyện-xã, `SoNhaDuong`, `DiaChiDayDu` (`D-108` (6), `D-77`) | `SHP-001` ghi (Pha 1), bất biến; là PII ⇒ thuộc nợ ẩn danh `ADDR-004` ADR-11 (`D-108` N3); **không** dựng lại từ `AddrCarrierMappings` |
+| *(nhóm cột snapshot giao — tên + kiểu: xem `shp-001-adapter-ghn-tinh-phi-van-don.md` §5.2, G1/S9)* | text / `int` (nullable) | ✔ | **bản sao** địa chỉ đã gửi hãng: tên + SĐT người nhận, `SchemaVersion`, mã/tên tỉnh-huyện-xã, `SoNhaDuong`, `DiaChiDayDu` (`D-108` (6), `D-77`) | `SHP-001` ghi (Pha 1), bất biến; **một nguồn** định nghĩa tên/kiểu là `SHP-001` §5.2 (không chép lại ở đây); là PII ⇒ thuộc nợ ẩn danh `ADDR-004` ADR-11 (`D-108` N3); **không** dựng lại từ `AddrCarrierMappings` |
 | `FailureCode` / `FailureReason` | `varchar(64)` / `varchar(2048)` | ✔ / ✔ | lỗi gần nhất (tạo vận đơn hoặc đối soát) | **đã che** dữ liệu nhạy cảm |
+| `CreatedAtUtc` | `timestamptz` | ✖ | thời điểm tạo bản ghi | `SHP-001` ghi (Pha 1); dòng thêm để khớp `SHP-001` §5.2 (G4, S9) |
 | `RowVersion` | `xmin` (ánh xạ `uint`) | ✖ | optimistic concurrency | `IsRowVersion()` ⇒ cột hệ thống `xmin`, không thêm cột thật (`XC-002` §5.2.3) |
 
 **Giá trị số `ShipmentStatus`** (✅ đã chốt theo `SHP-001-Q16` (a) — `D-114` R0, giữ số bảng này; §15 Q9; `D-17`: đã lưu DB thì **không** đổi, chỉ thêm ở cuối). ⚠️ Số **không** xếp theo tiến độ (`DeliveryFailed = 4`, `Redelivery = 5` quay về `OutForDelivery = 3`) ⇒ "tiến/lùi" **không** so số (§3.2 #16, `D-119`)
@@ -447,8 +450,9 @@ graph LR
 | `ShpShipments` | INDEX | `(TenantId, ProviderCode, LastReconciledAtUtc) WHERE "PendingConfirmStatus" IS NOT NULL` | job đối soát ưu tiên vận đơn đang chờ xác nhận `Delivered`/`Returned` |
 | `ShpShipments` | INDEX | `(TenantId, Status, SlaDueAtUtc)` | ⭐ job đối soát: *"vận đơn chưa kết thúc và đã quá hạn"* |
 | `ShpShipments` | INDEX | `(TenantId, ProviderCode, LastReconciledAtUtc)` | chọn vận đơn **lâu chưa đối soát** |
-| `ShpShipments` | CHECK | `CodAmount >= 0 AND ShippingFee >= 0` | bất biến tiền ở tầng DB |
+| `ShpShipments` | CHECK | `CodAmount >= 0 AND ShippingFee >= 0` | bất biến tiền ở tầng DB (`ShippingFee` `NULL` ⇒ thoả) |
 | `ShpShipments` | CHECK | `CodCurrency ~ '^[A-Z]{3}$'` | theo khuyến nghị `XC-001` §5.2 |
+| `ShpShipments` | CHECK `CK_ShpShipments_PhiKhiCoTrangThaiHang` | `"Status" IN (9, 10, 11, 12) OR ("ShippingFee" IS NOT NULL AND "ShippingFeeCurrency" IS NOT NULL)` | G3 (`D-516` (1), S9): mọi trạng thái do hãng xác nhận (`Created 0`…`Returned 8`) **bắt buộc** có phí; miễn `Cancelled 9` (có thể từ `Draft`), `Draft 10`, `Submitting 11`, `SubmitFailed 12`. Định nghĩa trùng `SHP-001` §5.2 (một migration `SHP-001` tạo) |
 | `ShpShipments` | CHECK | `("Status" NOT IN (7, 8)) OR ("ConfirmedAtUtc" IS NOT NULL AND "StatusSource" = 1)` (7 = `Delivered`, 8 = `Returned`, 1 = `Reconciliation` — bảng số ở trên, ✅ đã chốt Q9) | 🚨 **BR-004 ở tầng DB, đủ hai vế**: `Delivered`/`Returned` **bắt buộc** có `ConfirmedAtUtc` **và** `StatusSource = Reconciliation` — ⭐ đây là câu trả lời cho *"bỏ tầng ứng dụng đi, DB có chặn không?"* (D2 của `XC-003`) |
 | `ShpShipmentEvents` | **UNIQUE** `NULLS NOT DISTINCT` | `(TenantId, ProviderCode, ProviderEventId)` | ⭐ **idempotency tầng transport** (D3) — chống webhook gửi trùng **ở DB**: `INSERT` thứ hai ⇒ `23505` (B1 bắt, A1/E8) |
 | `ShpShipmentEvents` | **TRIGGER** `BEFORE UPDATE` + `BEFORE DELETE` (SQL thô trong migration) | toàn bảng | ⭐ **BR-005 ở tầng DB**: từ chối `UPDATE` khi `OLD."Status" <> 0` hoặc khi đổi cột bất biến; từ chối mọi `DELETE` (TC-06) |
@@ -688,7 +692,7 @@ Content-Type: application/json
 
 | ETO | Phát khi | Trường dữ liệu | Ai tiêu thụ | Idempotent? |
 |---|---|---|---|---|
-| `ShipmentStatusChangedEto` | Mỗi lần `Shipment.Status` **đổi thực sự** (§3.2) | `TenantId`, `ShipmentId`, `OrderId`, `ChannelCode`, `ProviderCode`, `TrackingCode`, `FromStatus`, `ToStatus`, `StatusSource`, `ConfirmedAtUtc`, `OccurredAtUtc`, `CorrelationId` (**không** có `AggregateVersion` ở v1 — `D-114` R0 `SHP-002-Q8`) | **Sales** (`SAL-003`: chuyển trục thực hiện — bảng dưới, **trừ** `ToStatus ∈ {Delivered, Returned}`) · **REC-003** (kích hoạt đối soát COD) · **Notifications** (`NOT-001` gửi khách) · **REP-001** (read-model) | ✅ consumer dùng `IIdempotencyGuard` (`XC-002` BR-004); thứ tự sai ⇒ máy trạng thái của consumer **chỉ cho tiến** (Sales ném `eCommerce:Order:0001` khi cạnh không có — `OrderStateMachine.cs:75`). `FromStatus` là trạng thái **thật** trước đó và có thể **cách nhiều bước** so với `ToStatus` (§3.2 #16, `D-119`) |
+| `ShipmentStatusChangedEto` | Mỗi lần `Shipment.Status` **đổi thực sự** (§3.2) | `TenantId`, `ShipmentId`, `OrderId`, `ChannelCode`, `ProviderCode`, `TrackingCode`, `FromStatus`, `ToStatus`, `StatusSource` (miền `Webhook 0` · `Reconciliation 1` · `Manual 2` · `Pull 3` · `Command 4` — giá trị của enum dùng chung; huỷ do `SHP-001` phát `ShipmentCancelledEto` (`shp-001-adapter-ghn-tinh-phi-van-don.md` §7.1), **không** phát ETO này; consumer **không** được coi `Command` là xác nhận của hãng — S9), `ConfirmedAtUtc`, `OccurredAtUtc`, `CorrelationId` (**không** có `AggregateVersion` ở v1 — `D-114` R0 `SHP-002-Q8`) | **Sales** (`SAL-003`: chuyển trục thực hiện — bảng dưới, **trừ** `ToStatus ∈ {Delivered, Returned}`) · **REC-003** (kích hoạt đối soát COD) · **Notifications** (`NOT-001` gửi khách) · **REP-001** (read-model) | ✅ consumer dùng `IIdempotencyGuard` (`XC-002` BR-004); thứ tự sai ⇒ máy trạng thái của consumer **chỉ cho tiến** (Sales ném `eCommerce:Order:0001` khi cạnh không có — `OrderStateMachine.cs:75`). `FromStatus` là trạng thái **thật** trước đó và có thể **cách nhiều bước** so với `ToStatus` (§3.2 #16, `D-119`) |
 | `ShipmentDeliveredEto` | Khi `ToStatus = Delivered` **và** `Source = Reconciliation` (**BR-004**) | như trên + `CodAmount`, `CodCurrency`, `DeliveredAtUtc` | **Sales** (`FulfillmentStatus.Delivered` — **event DUY NHẤT** làm Sales sang `Delivered`) · **EINV-001** (điều kiện phát hành) · **ACC-001** (ghi nhận doanh thu) · **REC-003** | ✅ **kèm cờ `ConfirmedAtUtc`** — consumer **phải** kiểm |
 | `ShipmentReturnedEto` | Khi `ToStatus = Returned` **và** `Source = Reconciliation` | như trên + `ReturnedAtUtc` | **Sales** (`ReturnConfirmed`, RMA qua `SAL-006` — **event DUY NHẤT** làm Sales sang `ReturnConfirmed`) · **ACC-001** — ⚠️ **không** có `Inventory` (`D-08`/`D-39`: kho nhập hàng hoàn khi kho đếm nhận, Sales ghi) | ✅ |
 | `ShipmentDiscrepancyFoundEto` | Khi ghi `Discrepancy` **mới** (cập nhật `LastSeenAtUtc` **không** phát lại — BR-013) | `TenantId`, `ShipmentId`, `Kind`, `ExpectedStatus`, `ActualStatus`, `ExpectedAmount`, `ActualAmount`, `Currency`, `DetectedAtUtc` | **REC-003** · **Notifications** (email kỹ thuật — `XC-005` Q3) | ✅ unique `(TenantId, ShipmentId, Kind, RunId)` + partial unique lệch chưa xử lý (§5.2) |
@@ -850,7 +854,7 @@ vào `Allowlist` của `AllowlistCongKhaiTests.cs:42` (theo tên controller), **
 
 | Vùng UI | Thành phần | Dữ liệu | Nguồn | Quy tắc |
 |---|---|---|---|---|
-| **Danh sách vận đơn** | bảng + lọc | mã vận đơn, hãng, đơn, trạng thái, **nguồn trạng thái**, hạn giao, COD | `ShipmentDto` | ⭐ **phải** hiển thị **`StatusSource`**: `Delivered (chờ xác nhận)` **khác** `Delivered (đã xác nhận)` — nếu **không** phân biệt, CSKH sẽ báo khách "đã giao" trong khi hệ thống **chưa** coi là đã giao |
+| **Danh sách vận đơn** | bảng + lọc | mã vận đơn, hãng, đơn, trạng thái, **nguồn trạng thái**, hạn giao, COD | `ShipmentDto` | ⭐ **phải** hiển thị **`StatusSource`**: `Delivered (chờ xác nhận)` **khác** `Delivered (đã xác nhận)` — nếu **không** phân biệt, CSKH sẽ báo khách "đã giao" trong khi hệ thống **chưa** coi là đã giao. Nhãn nguồn: `Webhook` "Hãng báo" · `Reconciliation` "Đã đối soát" · `Manual` "Sửa tay" · `Pull` "Tra hãng" · `Command` "Lệnh hệ thống (chưa có tin hãng)" (S9, `D-516` (2); câu chữ cuối do FE/UX chốt) |
 | **Chi tiết vận đơn** | timeline **chỉ đọc** | mọi `ShipmentEvent` theo thời gian | `ShipmentEventDto` | **không** có nút Sửa/Xóa (append-only). Hiện **rõ** sự kiện `IgnoredStale`/`PendingConfirmation` (khác màu; webhook trùng không có dòng riêng — A1) để người dùng hiểu **không** phải lỗi |
 | **Chi tiết vận đơn → nút "Đối soát ngay"** | nút | | `TriggerReconcileAsync` | hiện **quota còn lại** nếu hãng giới hạn; nút vô hiệu khi trạng thái **hấp thụ** |
 | **Chi tiết vận đơn → "Sửa trạng thái"** | hộp thoại | danh sách trạng thái **cho phép** | `OverrideStatusAsync` | danh sách **ẩn** `Delivered`/`Returned` (**BR-004**); **bắt buộc** nhập `Reason`; hiện cảnh báo "thao tác này được ghi audit" |
@@ -1005,7 +1009,7 @@ vào `Allowlist` của `AllowlistCongKhaiTests.cs:42` (theo tên controller), **
 | **TC-26** | Log có `CorrelationId` | **Integration** | gửi webhook | **100 %** dòng log có `CorrelationId` | **NFR-006** |
 | **TC-27** | Không log `Information` khi job rỗng | **Integration** | hệ thống rỗng 1 nhịp | **< 10** dòng log | **NFR-009**, `XC-005` BR-004 |
 | **TC-28** | Sửa tay sang trạng thái **ảnh hưởng tiền** bị chặn | Unit | `OverrideStatusAsync(Delivered)` | `eCommerce:Shipping:0206` | A5, BR-004 |
-| **TC-29** | Check constraint `ConfirmedAtUtc` | **Integration** | chèn `Delivered` với `ConfirmedAtUtc = null` **hoặc** với `StatusSource ≠ Reconciliation` bằng SQL thô | **DB chặn** cả hai ca | ⭐ **BR-004** (hàng rào DB — D2 của `XC-003`) |
+| **TC-29** | Check constraint `ConfirmedAtUtc` | **Integration** | chèn `Delivered` với `ConfirmedAtUtc = null` **hoặc** với `StatusSource ≠ Reconciliation` (gồm `StatusSource = 4` `Command` có `ConfirmedAtUtc` — S9) bằng SQL thô; thêm ca `Status = 0` (`Created`) với `ShippingFee = NULL` (G3) | **DB chặn** mọi ca (`23514`; ca G3 do `CK_ShpShipments_PhiKhiCoTrangThaiHang`) | ⭐ **BR-004** (hàng rào DB — D2 của `XC-003`) |
 | **TC-30** | Webhook bị mất ⇒ đối soát vẫn đóng được đơn | **Integration** | vận đơn `PickedUp`, **không** webhook nào sau đó, job đối soát hãng trả `Delivered` | `Delivered` + `StatusSource = Reconciliation` + `ConfirmedAtUtc ≠ null` + **đúng 1** `ShipmentStatusChangedEto` (`FromStatus = PickedUp`) + metric `shipping_webhook_missing_total` | BR-004, BR-003, NFR-005 |
 | **TC-31** | Quyết định nghiệp vụ **không** phụ thuộc metric | Unit | chạy TC-01 và TC-05 hai lần: (a) metric bình thường · (b) listener tắt / instrument ném lỗi | cùng kết quả DB (`Status`, `ConfirmedAtUtc`, `ShipmentEvents.Status`, outbox); lỗi metric **không** làm hỏng giao dịch | **BR-014** |
 | **TC-32** | `ShipmentReturnedEto` không sinh bút toán kho; đối soát `Returned` đưa đơn sang `ReturnConfirmed` | Integration *(chờ consumer Sales)* | `Returning` + đối soát hãng báo `Returned` | `ToStatus = Returned`, `StatusSource = Reconciliation`; 0 lời gọi `Inventory` từ ShippingHub (quét `using`); Sales: `ReturnConfirmed`, **không** `NhapHangHoan` tới khi kho đếm nhận (`D-08`/`D-39`) | BR-004, §7.1 |
@@ -1167,6 +1171,7 @@ public class ShipmentWebhookTests
 | v0.1 | 13/10/2026 | *(điền)* | Bản nháp đầu — theo đúng cấu trúc 16 mục của `XC-003`. **Chốt nguyên tắc nền**: webhook là **gợi ý**, đối soát là **sự thật** (`BR-004`) vì **GHTK không có HMAC** (F2). Lập **Data Dictionary** 4 bảng (**chưa có trong code** — F1) + bảng index gồm **CHECK constraint `ConfirmedAtUtc`** làm hàng rào DB cho `BR-004`. Phát hiện **F3/F4** (xung đột tiền tố khoá lock + `XC-003` §5 tự mâu thuẫn) và **F5** (`Order.SetStatus` không guard — thuộc `SAL-003`). 10 ADR · 14 BR · 12 NFR · **30 test case** · **4 sơ đồ Mermaid** |
 | v0.2 | 19/11/2026 | BA (WP-14 ①, `D-108`/`D-109`/`D-114`) | Đối chiếu mô hình Nhanh + code thật: mã lỗi dải `02xx`; `Manual` bỏ khỏi xác nhận `Delivered`/`Returned` (P4); cột `Generation`/snapshot/`PendingConfirmStatus`/`RunId`; bảng số `ShipmentStatus`; tên khoá không tiền tố; ETO bỏ `AggregateVersion` + bảng ánh xạ trục Sales; thêm Q9, Q10, TC-31, TC-32. **14 BR · 32 test case** |
 | v0.3 | 20/11/2026 | BA (WP-14 ①, `D-119`, docreview `SHP-002` vòng 1) | Sửa theo `docs/reviews/SHP-002-docreview.md` #1–#12: chuyển tiến nhiều bước §3.2 #16 (`D-119`); webhook trùng không có dòng riêng + xung đột khoá ở B1; E7 giữ `Received`; một event duy nhất cho `Delivered`/`Returned` của Sales; trigger append-only; `Discrepancy` chống trùng qua nhiều kỳ; `ReconcileAttemptCount` = thất bại liên tiếp; Q9 `Đã chốt — D-114`; Redis chết dừng B2. Thêm TC-33…TC-40, NFR-011/012 vào §1, metric thứ 7. **14 BR · 40 test case** |
+| v0.4 | 13/12/2026 | BA (N234, W20-1; áp SRS-delta S9 của `SHP-001-arch.md` §9.1, cổng G2/G3/G4 — `D-516`) | **Sửa sau tạm duyệt, chờ DOCREV kiểm nhanh (`D-141`, `D-513` (1))**. §3.2 ghi chú `Command` = "chưa có nguồn hãng"; §5.2 `StatusSource` thêm `Command = 4`, `ShippingFee`/`ShippingFeeCurrency` nullable + `CK_ShpShipments_PhiKhiCoTrangThaiHang`, nhóm cột snapshot trỏ `SHP-001` §5.2, thêm dòng `CreatedAtUtc`; §7.1 miền `StatusSource`; §10 nhãn nguồn; §14 TC-29 thêm ca `Command` + ca G3. Không đổi số BR/test case |
 
 ---
 

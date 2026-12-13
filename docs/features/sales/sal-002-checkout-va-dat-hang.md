@@ -8,7 +8,7 @@
 | **Ưu tiên** | **Must have** |
 | **Trạng thái** | 🟡 `Draft` — chờ review · ✅ **ĐÃ CÓ CODE** — `src/eCommerce.Application/Checkout/CheckoutAppService.cs` (`tinh-va-giu-cho`: giữ chỗ fail-closed + idempotent, tiền lấy từ sổ giải trình `PRC-002`) |
 | **Người viết / người review** | *(điền)* / **Kiến trúc trưởng + BA + Kế toán** (có tiền + thuế) |
-| **Phiên bản / ngày** | `v0.2 — 17/10/2026` (sửa dòng *"chưa có dòng code"* đã sai + đường dẫn theo cấu trúc `docs/features/<module>/`; trước: `v0.1 — 13/10/2026`) |
+| **Phiên bản / ngày** | `v0.3 — 13/12/2026` (áp S10 của `SHP-001-arch.md`: hợp đồng `IOrderShippingDirectory` §6.1 — sửa sau tạm duyệt, chờ DOCREV kiểm nhanh `D-141`, `D-513` (1)); trước: `v0.2 — 17/10/2026` (sửa dòng *"chưa có dòng code"* đã sai + đường dẫn theo cấu trúc `docs/features/<module>/`; trước: `v0.1 — 13/10/2026`) |
 | **Tài liệu liên quan** | `XC-001` (Money/làm tròn) · `XC-002` (outbox/inbox + idempotency) · `XC-003` (khoá phân tán) · `XC-004` (auth/permission/tenant) · `XC-006` (thuế GTGT) · `SAL-001` (giỏ hàng) · `SAL-003` (state machine 4 trục) · `SAL-004` (compensation) · `SAL-005` (webhook sàn) · **`INV-002` (giữ chỗ + TTL)** · **`INV-003` (phân bổ tồn theo kênh)** · `PRC-002` (pipeline tính giá) · `WEB-003` (UI checkout) |
 
 ---
@@ -540,6 +540,17 @@ erDiagram
 > **BR-005** (thuế làm tròn theo **từng dòng**, tổng = tổng các dòng) nghĩa là `taxTotal` **có thể khác**
 > `Round(subtotal × rate)` 1–2 đồng — UI **phải** hiển thị tổng = tổng các dòng (§10).
 
+**Hợp đồng đọc đơn cho vận chuyển — `IOrderShippingDirectory`** (`D-108`, `D-514`; S10 của `docs/features/shipping/SHP-001-arch.md` §9.1 = F7 (a) của `SHP-001`; ⬜ **kế hoạch** lát `W20-2b`, chưa có trong code — grep `interface IOrderShippingDirectory` trong `modules/` = 0, 13/12/2026). Module chủ = **Sales**; additive, **0** đổi schema `Ord*`.
+
+| Mục | Giá trị |
+|---|---|
+| Tệp / namespace | `modules/Sales/eCommerce.Sales.Application.Contracts/IOrderShippingDirectory.cs` (gốc project, khuôn `IOrderExistenceProbe.cs`); namespace **`eCommerce.Sales`** — **không** `eCommerce.Orders` (trùng namespace entity `Order` — `D-514` (1)) |
+| Kiểu | nội bộ, **không** `IApplicationService` ⇒ 0 route HTTP; hiện thực `OrderShippingDirectory : IOrderShippingDirectory, ITransientDependency` ở `Sales.Application`, **chỉ đọc**, không kiểm quyền (quyền ở bên gọi) |
+| Method | `Task<OrderShippingSourceDto?> GetAsync(Guid orderId, CancellationToken ct = default)` — `null` = không có đơn trong tenant hiện tại |
+| DTO | `OrderShippingSourceDto(Guid OrderId, string OrderNumber, string? ChannelCode, string Currency, decimal? CodAmount, int? OrderWeightGram, IReadOnlyList<OrderShippingLineDto> Lines, OrderDeliverySnapshotDto? Delivery)` · `OrderShippingLineDto(string Sku, decimal Quantity, int? UnitWeightGram)` (`Quantity` `decimal` — `D-31`) · `OrderDeliverySnapshotDto(string RecipientName, string RecipientPhone, int SchemaVersion, string? TinhCode, string? TenTinh, string? HuyenCode, string? TenHuyen, string? XaCode, string? TenXa, string? SoNhaDuong, string DiaChiDayDu)` — bản sao các trường `DiaChiSnapshotDto` (`D-108` (1)) |
+| Hôm nay | `Order` **chưa** có snapshot giao ⇒ `Delivery = null` **luôn** (ShippingHub NÉM `0107` ở Pha 0); `UnitWeightGram = null` luôn (tới `CAT-001`). Khi `SAL-002` thêm snapshot giao trên `Order` chỉ **điền** `Delivery` — 0 đổi chữ ký (`D-514` (2)). Chặn **release** vận đơn thật, không chặn code (`D-514` (5)) |
+| Bên gọi | duy nhất `ShippingHub` (`SHP-001` tạo vận đơn + ước tính phí theo đơn) qua `Sales.Application.Contracts`; ShippingHub **cấm** tham chiếu `Sales.Domain`/`Sales.EntityFrameworkCore` |
+
 ### 6.2 Mã lỗi nghiệp vụ
 
 | Mã | HTTP | Khi nào | Thông điệp | Trạng thái |
@@ -820,6 +831,7 @@ Tài liệu này chỉ chốt **hợp đồng dữ liệu** và **quy tắc hi�
 | TC-27 | Không `double`/`float` trong DTO tiền | Unit (reflection) | duyệt assembly | **0** xuất hiện | **BR-019**, NFR-009 |
 | TC-28 | Cột tiền là `numeric(18,4)` | Integration (đọc DDL) | `information_schema.columns` | khớp 100 % | NFR-010 |
 | TC-29 | Metric `sales_oversell_blocked_total` tăng khi DB chặn | Integration | 2 luồng tranh chấp | metric tăng ≥ 1 | NFR-007 |
+| TC-30 | `IOrderShippingDirectory` đọc đúng đơn, cách ly tenant (`D-514` (4); ⬜ kế hoạch `W20-2b`) | Integration | đơn tenant A; gọi `GetAsync` từ tenant B và với `orderId` không tồn tại; đơn chưa có snapshot giao | tenant khác / không có ⇒ `null`; đơn hiện tại ⇒ map đúng `OrderNumber`/`ChannelCode`/`Currency`/`CodAmount`/`OrderWeightGram`; `Delivery = null`; interface nằm ở namespace `eCommerce.Sales`, không phải `IApplicationService` (0 route) | §6.1 (`D-108`, `D-514`) |
 
 ### 14.2 Fixture skeleton (xUnit)
 
@@ -891,7 +903,7 @@ public class CheckoutTests
 
 ### 14.3 Acceptance Criteria (Definition of Done)
 
-- [ ] **29 test case** ở §14.1 pass, phủ **hết 20 BR** và **13 NFR**
+- [ ] **30 test case** ở §14.1 pass (TC-30 = `IOrderShippingDirectory`, ⬜ `W20-2b`), phủ **hết 20 BR** và **13 NFR**
 - [ ] **TC-04 + TC-05 chạy trên PostgreSQL + Redis thật** — đây là **điều kiện quan trọng nhất**: chứng minh **không bán vượt kể cả khi Redis chết** (ADR-05)
 - [ ] **Filtered UNIQUE index** (ADR-05) tồn tại trong DDL **thật**, và **TC-24** chứng minh chặn được trùng khi `TenantId = NULL`
 - [ ] **CHECK `OnHand >= 0 AND Reserved >= 0`** đã bổ sung; **TC** chứng minh DB từ chối giá trị âm
@@ -1011,3 +1023,4 @@ public class CheckoutTests
 | Phiên bản | Ngày | Người | Thay đổi |
 |---|---|---|---|
 | v0.1 | 13/10/2026 | *(điền)* | Bản nháp đầu. **14 ADR**, **20 BR**, **13 NFR**, **29 TC**. Mọi khẳng định về code đều kèm đường dẫn file đã kiểm bằng `read`/`grep`; ghi rõ **`SAL-002` chưa có trong code — kế hoạch GĐ1** (§14.5). Phát hiện **F1** (hai quy ước tiền tố khoá: `channel:` vs `ecommerce:tax:`) — ⚠️ **chưa kiểm chứng bằng `MONITOR`**; ghi nhận **F3/F4/F5/F7** và **6 khoảng trống G1–G6** |
+| v0.3 | 13/12/2026 | BA (N234, W20-1; áp SRS-delta S10 của `SHP-001-arch.md` §9.1 = F7 (a) của `SHP-001`; `D-108`, `D-514`) | **Sửa sau tạm duyệt, chờ DOCREV kiểm nhanh (`D-141`, `D-513` (1))**. §6.1 thêm hợp đồng đọc đơn `IOrderShippingDirectory` (namespace `eCommerce.Sales`, ⬜ kế hoạch `W20-2b`); §14 thêm TC-30. Không đổi BR. (Dòng v0.2 không có trong bảng — ghi ở header) |
