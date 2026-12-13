@@ -24,6 +24,8 @@
     <ProjectReference Include="..\..\modules\Promotions\eCommerce.Promotions.Application\eCommerce.Promotions.Application.csproj" />
     <!-- 🆕 `WP-31` (`LOY-001`) — module điểm thưởng: nạp assembly Application (cổng `ILoyaltyEarnGateway` + DI). -->
     <ProjectReference Include="..\..\modules\Loyalty\eCommerce.Loyalty.Application\eCommerce.Loyalty.Application.csproj" />
+    <!-- 🆕 `WP-20` (`SHP-001`) — module vận chuyển: nạp assembly Application (endpoint + DI + worker ở các lát sau). -->
+    <ProjectReference Include="..\..\modules\ShippingHub\eCommerce.ShippingHub.Application\eCommerce.ShippingHub.Application.csproj" />
   </ItemGroup>
 
   <ItemGroup>

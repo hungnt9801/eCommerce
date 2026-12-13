@@ -12,7 +12,7 @@ namespace eCommerce.ShippingHub;
 ///
 /// 🔒 <c>DependsOn</c> đúng danh sách B5; <b>không</b> <c>DependsOn</c> module Application của <c>Address</c>/<c>Sales</c> (hiện thực
 /// <c>ICarrierAddressCodeDirectory</c>/<c>IOrderShippingDirectory</c> do Host đăng ký — khuôn <c>PosApplicationModule</c>).
-/// 🚨 Chưa nằm trong <c>[DependsOn]</c> của Host (lát <c>W20-2f</c>) ⇒ chưa có endpoint nào.
+/// 📌 Đã nằm trong <c>[DependsOn]</c> của Host (lát <c>W20-2c-3</c>) nhưng chưa có app service/endpoint nào (lát <c>W20-2f</c>).
 /// </summary>
 [DependsOn(
     typeof(ShippingHubDomainModule),

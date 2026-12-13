@@ -85,6 +85,8 @@ namespace eCommerce;
     typeof(global::eCommerce.Promotions.PromotionsApplicationModule),
     // 🆕 `WP-31` (`LOY-001`) — module ĐIỂM THƯỞNG. Thiếu dòng này ⇒ hiện thực `ILoyaltyEarnGateway` không được đăng ký (C8/C16).
     typeof(global::eCommerce.Loyalty.LoyaltyApplicationModule),
+    // 🆕 `WP-20` (`SHP-001`) — module VẬN CHUYỂN (ShippingHub). Thiếu dòng này ⇒ assembly Application không nằm trong đồ thị module ⇒ API 404 body rỗng (C8/C16).
+    typeof(global::eCommerce.ShippingHub.ShippingHubApplicationModule),
     // 🆕 `D-13`/`D-14` — tầng API **tường minh** `/api/v1/**` cho Web Admin Next.js.
     // ⚠️ Thiếu dòng này thì controller v1 **KHÔNG** được nạp (không có lỗi biên dịch) — cùng họ lỗi C8/C16.
     typeof(eCommerceHttpApiModule)
