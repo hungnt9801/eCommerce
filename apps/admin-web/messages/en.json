@@ -1622,6 +1622,110 @@
       "repostBlocked": "Posting twice is blocked by the API (<code>eCommerce:Inventory:0010</code>) and stock does not change.",
       "codeLabel": "code:"
     },
+    "shipping": {
+      "loading": "Loading shipment…",
+      "viewDenied": "You do not have permission to view shipments (eCommerce.Shipping.Shipments.View).",
+      "network": "Could not reach the shipping API.",
+      "loadError": "Could not load this order's shipment.",
+      "title": "Shipment",
+      "generation": "Shipment #{n} (order has {total} shipment(s))",
+      "empty": {
+        "title": "This order has no shipment yet",
+        "description": "Choose Create shipment to send the order to the carrier. If it cannot be created, check the carrier configuration:",
+        "checkEnabled": "The carrier is enabled (IsEnabled).",
+        "checkConfigKey": "ConfigKey points at the right carrier config/secret block (token, ShopId, sender address).",
+        "checkLive": "EnableLiveCalls is on when real carrier calls are needed (off = simulation mode)."
+      },
+      "status": {
+        "0": "Created",
+        "1": "Picked up",
+        "2": "In transit",
+        "3": "Out for delivery",
+        "4": "Delivery failed",
+        "5": "Redelivery",
+        "6": "Returning",
+        "7": "Delivered",
+        "8": "Returned",
+        "9": "Cancelled",
+        "10": "Draft",
+        "11": "Submitting to carrier",
+        "12": "Submit failed"
+      },
+      "fields": {
+        "tracking": "Tracking code",
+        "carrier": "Carrier",
+        "weight": "Weight",
+        "createdAt": "Created at",
+        "fee": "Shipping fee",
+        "cod": "Cash on delivery (COD)"
+      },
+      "weightGram": "{value} g",
+      "fee": {
+        "actual": "Carrier fee: {amount}",
+        "estimated": "Estimated fee: {amount}",
+        "higher": "Carrier fee is {amount} VND higher than estimated",
+        "lower": "Carrier fee is {amount} VND lower than estimated",
+        "estimateNote": "The estimated fee may change per the carrier; the final fee is the one the carrier reports when the shipment is created."
+      },
+      "codNote": "Changing the COD amount needs OTP verification with the carrier — contact operations.",
+      "create": "Create shipment",
+      "creating": "Creating shipment…",
+      "createWait": "Sending to the carrier — this can take up to 12 seconds, please keep the page open.",
+      "createDisabled": "This order already has an active shipment.",
+      "cancel": "Cancel shipment",
+      "cancelDisabled": "Cannot cancel: the carrier has already received or is processing this shipment.",
+      "cancelTitle": "Cancel shipment",
+      "cancelDescription": "The shipment will be cancelled at the carrier. This action is logged together with the reason.",
+      "close": "Close",
+      "cancelDismiss": "Keep shipment",
+      "cancelling": "Cancelling…",
+      "cancelConfirm": "Confirm cancellation",
+      "cancelReason": "Cancellation reason",
+      "cancelReasonRequired": "A cancellation reason is required.",
+      "errors": {
+        "generic": "The shipment action could not be completed.",
+        "forbidden": "You do not have permission for this action, or the server refused it.",
+        "withCode": "Error code: {code}",
+        "S0101": "Carrier {provider} is not configured.",
+        "S0102": "The delivery address is not valid for carrier {provider}.",
+        "S0103": "The carrier rejected the request: {reason}.",
+        "S0104": "Shipment creation was attempted more than {n} times and needs manual handling.",
+        "S0105": "The shipment cannot move from {from} to {to}.",
+        "S0106": "Changing the COD amount needs OTP verification with the carrier; please use the manual process.",
+        "S0107": "The order has no valid delivery address to create a shipment.",
+        "S0108": "The previous shipment's outcome at the carrier is unclear and must be verified before creating a new one.",
+        "S0109": "The order has no COD amount set yet, so a shipment cannot be created.",
+        "S0110": "The order weight could not be determined.",
+        "S0111": "The COD amount must be a whole number of VND.",
+        "S0112": "The order weight exceeds the allowed limit.",
+        "S0113": "Carrier {provider} is temporarily not responding."
+      },
+      "attempt": {
+        "title2": "Carrier call history",
+        "readonly": "Read-only — every carrier call is recorded and cannot be edited or deleted.",
+        "title": "Attempt {no} · {result}",
+        "tracking": "Tracking code",
+        "duration": "{ms} ms",
+        "correlation": "Log reference",
+        "duplicateNote": "The carrier said the order code already exists — not an error; the existing result was reused.",
+        "empty": "No carrier calls yet.",
+        "loadMore": "Load more",
+        "error": "Could not load the carrier call history.",
+        "result": {
+          "0": "Created",
+          "1": "Rejected by carrier",
+          "2": "Transient failure",
+          "3": "Duplicate — ignored",
+          "4": "Cancelled at carrier"
+        },
+        "tone": {
+          "info": "Info",
+          "success": "Success",
+          "warning": "Warning",
+          "danger": "Error"
+        }
+      }
+    },
     "orders": {
       "tabs": {
         "all": "All",
@@ -1694,6 +1798,7 @@
         "tabInfo": "Info",
         "tabLines": "Items ({count})",
         "tabHistory": "Timeline",
+        "tabShipment": "Shipment",
         "notFound": "Could not open the order",
         "notFoundHint": "Check that the order exists and that you have the eCommerce.Orders permission.",
         "linesEmpty": "The order has no lines.",

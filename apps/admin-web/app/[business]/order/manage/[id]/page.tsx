@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Alert } from "@ecommerce/ui/primitives/Alert";
@@ -15,8 +16,9 @@ import type { OrderDetailDto, OrderStatusHistoryDto } from "@/lib/order";
 import { OrderActions } from "@/components/order/OrderActions";
 import { OrderStatusBadge } from "@/components/order/OrderStatusBadge";
 import { OrderHistoryTimeline, OrderLinesTable } from "@/components/order/OrderLinesTable";
+import { OrderShipmentPanel, ShipmentPanelSkeleton } from "@/components/shipping/OrderShipmentPanel";
 
-type TabKey = "info" | "lines" | "history";
+type TabKey = "info" | "lines" | "history" | "shipment";
 
 /**
  * **Màn #11 — Chi tiết đơn** (`/{business}/order/manage/{id}`) — tab **động** theo giai đoạn đơn
@@ -113,6 +115,8 @@ export default async function OrderDetailPage({
     { value: "info", label: t("tabInfo"), href: tabHref("info") },
     { value: "lines", label: t("tabLines", { count: String((don.lines ?? []).length) }), href: tabHref("lines") },
     { value: "history", label: t("tabHistory"), href: tabHref("history") },
+    // `W20-3` (SHP-001 §10): tab Vận đơn luôn hiện — đơn chưa có vận đơn vẫn cần nút "Tạo vận đơn".
+    { value: "shipment", label: t("tabShipment"), href: tabHref("shipment") },
   ].filter((item) => item.value !== "history" || daGuiHvc || lichSu.length > 0);
 
   const renderTabLink = (_item: PageTabsItem, props: PageTabsRenderProps) => (
@@ -241,6 +245,12 @@ export default async function OrderDetailPage({
             {tab === "lines" && <OrderLinesTable lines={don.lines ?? []} />}
 
             {tab === "history" && <OrderHistoryTimeline history={lichSu} />}
+
+            {tab === "shipment" && (
+              <Suspense fallback={<ShipmentPanelSkeleton label={tc("loading")} />}>
+                <OrderShipmentPanel orderId={don.id ?? id} retryHref={tabHref("shipment")} />
+              </Suspense>
+            )}
           </>
         }
         rail={
