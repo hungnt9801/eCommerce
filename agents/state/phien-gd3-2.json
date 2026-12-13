@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-424, D-485",
   "ghiChu": "Chuỗi gd3-2 (D-424): WP-53 → WP-19 → WP-31 → WP-20 → WP-21; mỗi WP một nhánh cắt từ đỉnh tich-hop/gd3-2; dong-wp FF vào tich-hop/gd3-2; đỏ cứng + SHP-004 sang gd3-3.",
-  "capNhat": "2026-12-13T16:52:58+07:00",
+  "capNhat": "2026-12-13T19:02:07+07:00",
   "rows": [
     {
       "id": "W53-0",
@@ -594,14 +594,15 @@
         "N237",
         "N238",
         "N239",
-        "N240"
+        "N240",
+        "N241"
       ],
       "nhanh": "feat/gd3-wp20-ghn",
       "buoc": "F3 BE",
       "evidence": null,
-      "ghiChu": "W20-2f-2 xong va xanh (build 0 error 8 warning cu, test 4186 + 18 integration, NC-54..NC-61, D-524, D-525, gen:api); con 2g (uoc tinh phi + carriers/rates + metric + TC-70 duong estimate + TC-74d), 2h (worker retry + integration + HTTP 200/401/403)",
-      "handover": "docs/nhanh/handover-n240.md",
-      "batDau": "2026-12-13T15:06:05+07:00",
+      "ghiChu": "W20-2g xong va xanh (build 0 error 8 warning cu, test 4269 + integration 558, NC-62..NC-72, D-526..D-530, gen:api 108 path); con 2h (worker retry TC-73 + gauge pending_submit chan dong-wp + integration PostgreSQL + HTTP 200/401/403)",
+      "handover": "docs/nhanh/handover-n241.md",
+      "batDau": "2026-12-13T16:54:06+07:00",
       "xongLuc": null
     },
     {
