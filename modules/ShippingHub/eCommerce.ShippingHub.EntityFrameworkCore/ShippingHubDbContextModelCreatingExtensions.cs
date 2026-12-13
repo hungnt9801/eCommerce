@@ -172,9 +172,13 @@ public static class ShippingHubDbContextModelCreatingExtensions
                 .HasDatabaseName(ShippingHubConsts.IndexNames.IxShipmentOrder);
             b.HasIndex(x => new { x.TenantId, x.Status, x.SlaDueAtUtc })
                 .HasDatabaseName(ShippingHubConsts.IndexNames.IxShipmentStatusSlaDue);
-            b.HasIndex(x => new { x.TenantId, x.ProviderCode, x.LastReconciledAtUtc })
+            // 🚨 Hai index CÙNG tập cột (một thường, một partial): PHẢI dùng overload có TÊN — `HasIndex(expr)` không tên
+            // gộp cả hai vào một index (index thường biến mất im lặng; phát hiện khi đọc migration N236).
+            b.HasIndex(x => new { x.TenantId, x.ProviderCode, x.LastReconciledAtUtc },
+                    ShippingHubConsts.IndexNames.IxShipmentLastReconciled)
                 .HasDatabaseName(ShippingHubConsts.IndexNames.IxShipmentLastReconciled);
-            b.HasIndex(x => new { x.TenantId, x.ProviderCode, x.LastReconciledAtUtc })
+            b.HasIndex(x => new { x.TenantId, x.ProviderCode, x.LastReconciledAtUtc },
+                    ShippingHubConsts.IndexNames.IxShipmentLastReconciledPending)
                 .HasFilter("\"PendingConfirmStatus\" IS NOT NULL")
                 .HasDatabaseName(ShippingHubConsts.IndexNames.IxShipmentLastReconciledPending);
 
