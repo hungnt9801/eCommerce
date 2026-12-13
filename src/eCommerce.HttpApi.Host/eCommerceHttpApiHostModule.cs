@@ -533,6 +533,23 @@ public class eCommerceHttpApiHostModule : AbpModule
             options.Map(eCommerce.Loyalty.LoyaltyErrorCodes.InvalidReturnParameters, System.Net.HttpStatusCode.Conflict);          // 0015
             options.Map(eCommerce.Loyalty.LoyaltyErrorCodes.InvalidAdjustmentTransition, System.Net.HttpStatusCode.Conflict);      // 0016
             options.Map(eCommerce.Loyalty.LoyaltyErrorCodes.AdjustmentMissingReason, System.Net.HttpStatusCode.BadRequest);        // 0017
+
+            // ── 🆕 `WP-20` — VẬN CHUYỂN (`SHP-001` §6.3, `W20-2f-2`; dải `eCommerce:Shipping:0101–0113`) ──────────────────
+            // 🔑 Không map ⇒ ABP trả `403` cho `BusinessException` ⇒ client đọc thành *"không có quyền"* trong khi lỗi thật là *"hãng chưa cấu hình"* /
+            // *"hãng từ chối"* / *"sai trạng thái"*. `0103` = hãng từ chối YÊU CẦU (tính phí / tạo / huỷ — `D-519`); `0113` = hãng không phản hồi ⇒ 502 (`D-512`).
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.CarrierNotConfigured, System.Net.HttpStatusCode.BadRequest);                      // 0101
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.InvalidAddressForCarrier, System.Net.HttpStatusCode.BadRequest);                  // 0102
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.CarrierRejected, System.Net.HttpStatusCode.BadRequest);                           // 0103
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.SubmitAttemptsExceeded, System.Net.HttpStatusCode.Conflict);                      // 0104
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.InvalidStatusTransition, System.Net.HttpStatusCode.Conflict);                     // 0105
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.CodChangeNotAllowed, System.Net.HttpStatusCode.BadRequest);                       // 0106
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.DonChuaCoDiaChiGiao, System.Net.HttpStatusCode.BadRequest);                       // 0107
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.VanDonCuChuaRoKetQua, System.Net.HttpStatusCode.Conflict);                        // 0108
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.DonChuaChotCod, System.Net.HttpStatusCode.BadRequest);                            // 0109
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.DonThieuCanNang, System.Net.HttpStatusCode.BadRequest);                           // 0110
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.CodKhongLaSoNguyenVnd, System.Net.HttpStatusCode.BadRequest);                     // 0111
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.CanNangVuotGioiHan, System.Net.HttpStatusCode.BadRequest);                        // 0112
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.HangKhongPhanHoi, System.Net.HttpStatusCode.BadGateway);                          // 0113
             options.Map(eCommerce.Kernel.Money.MoneyErrorCodes.CurrencyMismatch, System.Net.HttpStatusCode.BadRequest);           // Money 0001
             options.Map(eCommerce.Messaging.MessagingErrorCodes.PayloadConflict, System.Net.HttpStatusCode.Conflict);             // Messaging 0001
             options.Map(eCommerce.Messaging.MessagingErrorCodes.DangXuLy, System.Net.HttpStatusCode.Conflict);                    // Messaging 0002

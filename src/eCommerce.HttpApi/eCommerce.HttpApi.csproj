@@ -32,6 +32,9 @@
     <!-- `WP-31` `W31-2c` — controller `/api/v1/loyalty/**` cần DTO + interface của module `Loyalty`
          (chỉ `Application.Contracts` — không kéo `.Domain`/`.Application` vào project HTTP). `LOY-001-arch` §2, §3.4. -->
     <ProjectReference Include="..\..\modules\Loyalty\eCommerce.Loyalty.Application.Contracts\eCommerce.Loyalty.Application.Contracts.csproj" />
+    <!-- `WP-20` `W20-2f-2` — controller `/api/app/shipping/**` cần DTO + interface của module `ShippingHub`
+         (chỉ `Application.Contracts` — không kéo `.Domain`/`.Application` vào project HTTP). `SHP-001-arch` §3.1. -->
+    <ProjectReference Include="..\..\modules\ShippingHub\eCommerce.ShippingHub.Application.Contracts\eCommerce.ShippingHub.Application.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>
