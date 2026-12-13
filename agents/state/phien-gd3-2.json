@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-424, D-485",
   "ghiChu": "Chuỗi gd3-2 (D-424): WP-53 → WP-19 → WP-31 → WP-20 → WP-21; mỗi WP một nhánh cắt từ đỉnh tich-hop/gd3-2; dong-wp FF vào tich-hop/gd3-2; đỏ cứng + SHP-004 sang gd3-3.",
-  "capNhat": "2026-12-13T22:00:03+07:00",
+  "capNhat": "2026-12-14T00:12:11+07:00",
   "rows": [
     {
       "id": "W53-0",
@@ -618,15 +618,17 @@
       "dependsOn": [
         "W20-2"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N243"
+      ],
       "nhanh": "feat/gd3-wp20-ghn",
       "buoc": "F3 FE",
-      "evidence": null,
-      "ghiChu": "D-424",
-      "handover": null,
-      "batDau": null,
-      "xongLuc": null
+      "evidence": "pnpm lint 0 error, typecheck 0, test 272, check:i18n 2142=2142, gen:api 108/108 schema.d.ts khong doi; unit 4295; integration 567/568 (TC08_BR007 do luc tai nang 43 phut, xanh 2/2 chay rieng, chua ro nguyen nhan); kiem-tat-ca -BoQuaIntegration buoc 1-13 xanh, buoc 14 68/70 (B2 Y1 no N210); pnpm build Windows EPERM D-335; D-531; SHA 9d566f12",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n243.md",
+      "batDau": "2026-12-13T22:01:30+07:00",
+      "xongLuc": "2026-12-14T00:12:11+07:00"
     },
     {
       "id": "W20-4",
