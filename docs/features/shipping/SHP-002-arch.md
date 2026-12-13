@@ -1,10 +1,11 @@
 # `SHP-002` — Kiến trúc phần code (WP-21 / `W21-1`)
 
 > Vai **ARCH**, phiên **N247**, chuỗi `gd3-2`, hàng `W21-1` (bước F2), nhánh `feat/gd3-wp21-webhook-van-don`. **Vòng 2** — đồng bộ `D-536` (AQ1–AQ4) + `D-537` (AQ5) và SRS **v0.4.5** (S1–S13 đã áp, TC-44…TC-53); §9.2 không còn câu mở.
-> Tài liệu này **chỉ thiết kế** phần code của [`shp-002-webhook-trang-thai-van-don.md`](./shp-002-webhook-trang-thai-van-don.md) (sau đây gọi **SRS**, bản **v0.4.5**; tạm duyệt gắn bản `D-533`).
+> **Vòng 3 (phiên N247, `W21-1` F2 — sửa theo [`SHP-002-arch-docreview.md`](../../reviews/SHP-002-arch-docreview.md) vòng 1: 0 P1 · 5 P2 · 11 P3)** — áp `D-538`…`D-541`: map HTTP đủ 10 mã `02xx` + TC70 `13 → 23` + ca dải mã mới ở `W21-2a` (§3.5, §7 — `D-539`); đường tay `TriggerReconcileAsync` có guard riêng + lớp hai `23505`, hợp đồng `ReconcileResultDto` + enum `ShipmentReconcileOutcome` (§3.1, §3.5, §5.3 — `D-540`); sửa tay sang `Cancelled` ⇒ `0206`, `Rejected` + `0210` giữ, hai trigger một hàm, `ShipmentEvent : Entity<Guid>, IMultiTenant` (§2.2, §4, §5.2, §5.5 — `D-541`); đường bắt kịp mọi consumer (§1.3, §3.3 — `D-538`); bảng TC theo lát làm lại + bảng phủ 53 TC (§7); tenant của `ProcessAsync` (§2.3, §5.2); SRS-delta S14–S24 (§9.1). Kèm sửa `SHP-001-arch.md` vòng 10 (#15/#16).
+> Tài liệu này **chỉ thiết kế** phần code của [`shp-002-webhook-trang-thai-van-don.md`](./shp-002-webhook-trang-thai-van-don.md) (sau đây gọi **SRS**, bản **v0.4.6**; tạm duyệt gắn bản `D-533`).
 > **Không** code, **không** sinh migration, **không** sửa SRS. Chỗ thiết kế buộc lệch SRS ⇒ §9.1 (SRS-delta, `ba` sửa).
 > Docreview SRS: [`SHP-002-docreview.md`](../../reviews/SHP-002-docreview.md) (vòng G1: `DOC-OK`, 0 P1 · 0 P2 · 11 P3). Khuôn tài liệu: [`SHP-001-arch.md`](./SHP-001-arch.md).
-> Quyết định áp dụng: `D-17`, `D-109`, `D-114` (P4, P8, P10, R0, R2), `D-119`, `D-424`, `D-503`, `D-511`, `D-512`, `D-515`, `D-516`, `D-517`, `D-518`, `D-525`, `D-532`, **`D-533`, `D-534`, `D-535`, `D-536`, `D-537`** ([decisions](../../nhanh/decisions.md)).
+> Quyết định áp dụng: `D-17`, `D-109`, `D-114` (P4, P8, P10, R0, R2), `D-119`, `D-424`, `D-503`, `D-511`, `D-512`, `D-515`, `D-516`, `D-517`, `D-518`, `D-525`, `D-532`, **`D-533`, `D-534`, `D-535`, `D-536`, `D-537`, `D-538`, `D-539`, `D-540`, `D-541`** ([decisions](../../nhanh/decisions.md)).
 >
 > **Module chủ của mọi bảng/DTO/ETO/worker dưới đây: `ShippingHub`** — trừ chỗ ghi rõ "thay đổi chéo" (`src/`, `shared/`).
 > Mọi `file:dòng` ở §1.1 đọc trong phiên N247 bằng `codegraph_explore` + `Read`. Chỗ ghi **"chưa đối chiếu"** là chưa mở code — `be` đo trước khi dựa vào.
@@ -48,23 +49,27 @@ graph: `codegraph_explore "Shipment ShipmentStateMachine ShipmentStatus Shipment
 | Khuôn NND | annotation `"Npgsql:NullsDistinct" = false` + `HasDatabaseName(hằng)` | `modules/ShippingHub/eCommerce.ShippingHub.EntityFrameworkCore/ShippingHubDbContextModelCreatingExtensions.cs:30`, `:49-50` |
 | Migration cuối | `20261213021124_Added_ShippingHub_CarriersAndShipments` | `src/eCommerce.EntityFrameworkCore/Migrations/` |
 | Đếm NND toàn schema | `Assert.Equal(135L, …)` | `test/eCommerce.IntegrationTests/PostgreSqlSchemaTests.cs:244`, `:252` |
-| Map HTTP mã Shipping | khối `0101`–`0113` ở Host | `src/eCommerce.HttpApi.Host/eCommerceHttpApiHostModule.cs:537` |
+| Map HTTP mã Shipping | khối `0101`–`0113` ở Host (13 dòng `options.Map`) | `src/eCommerce.HttpApi.Host/eCommerceHttpApiHostModule.cs:540-552` |
+| Test map HTTP Host | `TC70_HostMap_…`: `Assert.Equal(13, hangSo.Count)` `:229`, từ điển `mong` `:231-246`, so khoá `:247`, "mọi hằng được map + đúng HTTP" `:249-253` | `test/eCommerce.IntegrationTests/ShippingHubLat2f2HostTests.cs:222-256` |
+| Test dải mã `D-512` ⑥ | **chưa từng dựng** (graph `ShipmentFailureMapper IsModuleErrorCode` + grep `0199` trong `test/` = 0 tệp nguồn — `D-539` (4)); `IsModuleErrorCode` dựng tập mã bằng reflection mọi `const string` ⇒ thêm `02xx` không làm đỏ `Q1_IsModuleErrorCode_…` | `modules/ShippingHub/eCommerce.ShippingHub.Domain/Shipments/ShipmentFailureMapper.cs:27-31` |
+| Huỷ `SHP-001` (as-built `D-532` #3) | khoá `ShipmentCreate` `:328-333`, đọc lại `:335-341`, `CoTheHuy()` trước lời gọi hãng `:345-360`, nhánh lệch `:400-410` | `modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentAppService.cs:307-435` |
+| Khuôn job liệt kê tenant | `LietKeTenantAsync` (`IDataFilter.Disable<IMultiTenant>`) `:158-171`; mỗi tenant `using (_tenant.Change(tenantId))` `:132-136` | `modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentSubmitRetryJob.cs:121-171` |
 | Cấu hình Development | `ShippingHub:Providers:ghn:AllowSimulation = true`; **chưa** có `Workers` | `src/eCommerce.HttpApi.Host/appsettings.Development.json:15-22` |
 | Allowlist ẩn danh | danh sách tên controller | `test/eCommerce.Tests/Authorization/AllowlistCongKhaiTests.cs:42` |
 | Test cờ Loyalty (khuôn TC-43) | `BR023_Workers_*` `:739`, `:786`, `:794`; ca worker ShippingHub `:793-794` | `test/eCommerce.Tests/Loyalty/LoyaltyWorkersTests.cs:739`, `:786`, `:794`; `test/eCommerce.Tests/ShippingHub/ShippingHubLat2hTests.cs:793-794` |
 
 ### 1.2 WP-21 phải làm (IN)
 
-1. Domain: máy trạng thái **giao vận** (đồ thị §3.1 SRS, một nguồn cạnh + bảng đến-được sinh tự động, lỗi `0205`) và `Shipment.ApplyProviderEvent` / `ConfirmFromReconciliation` / `ClearPendingConfirm` / `OverrideStatus`; 3 entity mới `ShipmentEvent`, `CarrierStatusMapping`, `ShipmentDiscrepancy`; 2 enum mới; mã `0201`–`0210`.
-2. **Một** migration EF `Added_ShippingHub_ShipmentEventsAndDiscrepancies` (3 bảng, 4 unique NND, trigger append-only SQL thô) — §4.
+1. Domain: máy trạng thái **giao vận** (đồ thị §3.1 SRS, một nguồn cạnh + bảng đến-được sinh tự động, lỗi `0205`) và `Shipment.ApplyProviderEvent` / `ConfirmFromReconciliation` / `ClearPendingConfirm` / `OverrideStatus`; 3 entity mới `ShipmentEvent`, `CarrierStatusMapping`, `ShipmentDiscrepancy`; 2 enum lưu DB mới (+ 1 enum chỉ hợp đồng `ShipmentReconcileOutcome` — `D-540`, lát `W21-2d`); mã `0201`–`0210` + map HTTP cả 10 ở Host (`D-539`).
+2. **Một** migration EF `Added_ShippingHub_ShipmentEventsAndDiscrepancies` (3 bảng, 4 unique NND, 1 hàm + 2 trigger append-only SQL thô — `D-541`) — §4.
 3. Tầng xác thực + ghi vết + xử lý webhook (**không** nối endpoint công khai — §2.2): cổng `IShipmentWebhookVerifier` + factory, `ShipmentWebhookReceiver` (B1), `ShipmentEventProcessor` (B2).
 4. Đối soát chủ động + nhặt lại sự kiện: cổng adapter tuỳ chọn đọc trạng thái hãng (§3.4), 2 job + 2 worker sau cờ `ShippingHub:Workers:Enabled` (`D-534`).
-5. 7 method `IShipmentAppService` phần `SHP-002` + action trên `ShipmentController` (`/api/v1/shipping/**`, `[Authorize]`), 7 quyền, 4 ETO, 7 metric.
+5. **8** method `IShipmentAppService` phần `SHP-002` (7 quyền mới — `GetEventsAsync` dùng `Shipments.View` có sẵn) + action trên `ShipmentController` (`/api/v1/shipping/**`, `[Authorize]`), 4 ETO, 7 metric.
 
 ### 1.3 Ngoài phạm vi (OUT)
 
 - **Controller webhook `[AllowAnonymous]`** (`POST /api/shipping/webhooks/{providerCode}/{tenantCode}`) — vùng cấm P10, chờ người (`D-533` (3), `D-424`, SRS §15.1 Q10). WP-21 **không** thêm tên nào vào `AllowlistCongKhaiTests`.
-- Consumer ETO ở Sales (`SAL-003`), `REC-003`, `NOT-001`, `REP-001` — 0 bên nhận trong WP-21 (nợ đường bắt kịp, `D-515` (2)(iii)).
+- Consumer ETO ở Sales (`SAL-003`), `ACC-001` + `REP-001`, `EINV-001`, `REC-003`, `NOT-001` — 0 bên nhận trong WP-21 ⇒ 0 đổi code (`D-538` (5)). Đường bắt kịp cho **mọi** consumer ra quyết định tiền/chứng từ/trạng thái = nợ có chủ theo `D-538` (3): `SAL-003` (cổng đọc ShippingHub), `ACC-001` + `REP-001` (đối chiếu/rebuild read-model đọc `Delivered` + `ConfirmedAtUtc`), `EINV-001` (gián tiếp qua trạng thái đơn Sales hoặc đọc lại trong job 20:00), `REC-003` (consumer kéo); mỗi consumer một chủ `ba`, thiếu đường bắt kịp ⇒ `docrev` chấm P1 + hỏi lại DEC trước khi code consumer (`D-538` (4)). Chi tiết: SRS §7.1 "Đường bắt kịp — mọi consumer (`D-538`)" + §15.1 Q11. `NOT-001` chỉ thông báo ⇒ không cần.
 - Ghi nhận doanh thu / hoá đơn (P4 — chặn release, `D-533` (4)).
 - Gọi API hãng thật (sandbox/production — M5). Payload webhook GHN/GHTK và API tra trạng thái **chưa xác minh** (Q1/Q2) ⇒ chỉ verifier/reader **giả lập** trong test; **không** cài `ParseAsync`/reader cho GHN bằng suy đoán.
 - Seed mã trạng thái hãng — 0 mã đã đọc từ tài liệu hãng (§4.1).
@@ -93,12 +98,12 @@ src/eCommerce.EntityFrameworkCore ──▶ ShippingHub.EntityFrameworkCore (+3 
 
 | Tầng | Kiểu mới | Ghi chú |
 |---|---|---|
-| `Domain.Shared` | enum `ShipmentEventStatus` (`Received 0`, `Applied 1`, `Duplicate 2` giữ chỗ, `IgnoredStale 3`, `Rejected 4`, `Unmatched 5`, `PendingConfirmation 6`); enum `ShipmentDiscrepancyKind` (`StatusMismatch 0`…`UnmatchedEvent 5` — **giữ chỗ, v1 không ghi**, `D-536` AQ4); hằng công khai `"host"` **một** chỗ, dùng chung cho `ShippingHubLockKeys` và `IWebhookTenantResolver` (`D-536` AQ3; `be` chọn tên); 10 hằng `0201`–`0210` trong **cùng** `ShippingHubErrorCodes`; hằng tên index/CHECK/trigger trong `ShippingHubConsts`; khoá Setting mới trong `ShippingHubSettingNames` | enum ở đây vì cả entity lẫn DTO/ETO dùng (`D-515` (3)) |
-| `Domain` | `ShipmentDeliveryStateMachine` (static, danh sách cạnh §3.1 + bảng đến-được sinh từ danh sách, NÉM `0205`); method mới trên `Shipment`; entity `ShipmentEvent` (append-only, chỉ method đổi 5 cột xử lý), `CarrierStatusMapping`, `ShipmentDiscrepancy`; cổng `IShipmentWebhookVerifier` + `IShipmentWebhookVerifierFactory` + record `WebhookVerificationContext`/`WebhookVerificationResult`/`ProviderShipmentEvent`; cổng tuỳ chọn `IShippingCarrierStatusReader` + `CarrierShipmentStatusResult`; hàm thuần `ShipmentWebhookPayloadMasker` (BR-006), `ShipmentEventKeys` (ProviderEventId/RunId); khoá mới trong `ShippingHubLockKeys` | cổng hãng ở Domain như `IShippingCarrierProvider` (`SHP-001-arch` §2) — Contracts **không** lộ cổng hãng (B3) |
-| `Application` | `ShipmentWebhookReceiver` (B1, public, **không** `IApplicationService`, **không** route); `ShipmentEventProcessor` (B2); `CarrierStatusMapper`; `ShipmentDiscrepancyWriter`; `ShipmentReconciler` (dùng chung job + `TriggerReconcileAsync`); `ShipmentReconcileJob` + `ShipmentReconcileWorker`; `ShipmentEventRetryJob` + `ShipmentEventRetryWorker`; `ShippingHubWorkersOptions`; `ShipmentEtoFactory` thêm 4 hàm dựng; `ShipmentAppService` (partial) thêm 7 method | |
-| `Application.Contracts` | 4 ETO (§3.3); DTO `ShipmentEventDto`, `GetShipmentEventsInput`, `ReconcileResultDto`, `OverrideShipmentStatusDto`, `DiscrepancyDto`, `GetDiscrepanciesInput`, `ResolveDiscrepancyDto`, `CarrierStatusMappingDto`, `GetStatusMappingsInput`, `UpsertStatusMappingDto`; 7 method trên `IShipmentAppService` | **không** có interface webhook ở Contracts (§2.3) |
+| `Domain.Shared` | enum `ShipmentEventStatus` (`Received 0`, `Applied 1`, `Duplicate 2` giữ chỗ, `IgnoredStale 3`, `Rejected 4`, `Unmatched 5`, `PendingConfirmation 6`); enum `ShipmentDiscrepancyKind` (`StatusMismatch 0`…`UnmatchedEvent 5` — **giữ chỗ, v1 không ghi**, `D-536` AQ4); hằng công khai `"host"` **một** chỗ, dùng chung cho `ShippingHubLockKeys` và `IWebhookTenantResolver` (`D-536` AQ3; `be` chọn tên); 10 hằng `0201`–`0210` trong **cùng** `ShippingHubErrorCodes`; hằng tên index/CHECK/**2 trigger** trong `ShippingHubConsts` (§4); khoá Setting mới trong `ShippingHubSettingNames`; ⬜ enum **chỉ hợp đồng** `ShipmentReconcileOutcome` (`Shipments/ShipmentEnums.cs`, §3.1 — `D-540`, lát `W21-2d`) | enum ở đây vì cả entity lẫn DTO/ETO dùng (`D-515` (3)) |
+| `Domain` | `ShipmentDeliveryStateMachine` (static, danh sách cạnh §3.1 + bảng đến-được sinh từ danh sách, NÉM `0205`); method mới trên `Shipment`; entity **`ShipmentEvent : Entity<Guid>, IMultiTenant`** (khuôn `Shipment`, `Shipment.cs:18`; **không** `AggregateRoot`/`ConcurrencyStamp`/`ExtraProperties`/giao diện audit ABP — ABP đổi các cột đó ở mọi `UPDATE` ⇒ trigger danh sách trắng 5 cột từ chối mọi `DanhDau` (docrev D4 đo `23001`); `RowVersion` = `xmin` (cột hệ thống, ngoài `to_jsonb(NEW)`); `D-541` #12; append-only, chỉ method đổi 5 cột xử lý; `IRepository<ShipmentEvent, Guid>` mặc định phủ entity không phải aggregate như `IRepository<Shipment, Guid>` đang tiêm ở `ShipmentAppService.cs:44`), `CarrierStatusMapping`, `ShipmentDiscrepancy`; cổng `IShipmentWebhookVerifier` + `IShipmentWebhookVerifierFactory` + record `WebhookVerificationContext`/`WebhookVerificationResult`/`ProviderShipmentEvent`; cổng tuỳ chọn `IShippingCarrierStatusReader` + `CarrierShipmentStatusResult`; hàm thuần `ShipmentWebhookPayloadMasker` (BR-006), `ShipmentEventKeys` (ProviderEventId/RunId); khoá mới trong `ShippingHubLockKeys` | cổng hãng ở Domain như `IShippingCarrierProvider` (`SHP-001-arch` §2) — Contracts **không** lộ cổng hãng (B3) |
+| `Application` | `ShipmentWebhookReceiver` (B1, public, **không** `IApplicationService`, **không** route); `ShipmentEventProcessor` (B2); `CarrierStatusMapper`; `ShipmentDiscrepancyWriter`; `ShipmentReconciler` (dùng chung job + `TriggerReconcileAsync`); `ShipmentReconcileJob` + `ShipmentReconcileWorker`; `ShipmentEventRetryJob` + `ShipmentEventRetryWorker`; `ShippingHubWorkersOptions`; `ShipmentEtoFactory` thêm 4 hàm dựng; `ShipmentAppService` (partial) thêm **8** method | |
+| `Application.Contracts` | 4 ETO (§3.3); DTO `ShipmentEventDto`, `GetShipmentEventsInput`, `ReconcileResultDto` (§3.1, `D-540`), `OverrideShipmentStatusDto`, `DiscrepancyDto`, `GetDiscrepanciesInput`, `ResolveDiscrepancyDto`, `CarrierStatusMappingDto`, `GetStatusMappingsInput`, `UpsertStatusMappingDto`; **8** method trên `IShipmentAppService` | **không** có interface webhook ở Contracts (§2.3) |
 | `EntityFrameworkCore` | cấu hình 3 bảng + migration (§4) | |
-| `src/` (thay đổi chéo, app → module) | `ShipmentController` thêm action; `eCommerceConsts.Permissions.Shipping` +7; provider +7; `eCommerceDbContext` +3 `DbSet`; map HTTP `0205`/`0206`/`0208`; `appsettings.Development.json` `ShippingHub:Workers:Enabled = true` | |
+| `src/` (thay đổi chéo, app → module) | `ShipmentController` thêm action; `eCommerceConsts.Permissions.Shipping` +7; provider +7; `eCommerceDbContext` +3 `DbSet`; map HTTP **10 mã `0201`–`0210`** ở `eCommerceHttpApiHostModule.cs` cạnh `:540-552` (lát `W21-2a`, `D-539` — §3.5); `appsettings.Development.json` `ShippingHub:Workers:Enabled = true` | |
 | `shared/` | 7 tên metric + `All` + instrument + bảng ký hiệu | |
 
 ### 2.3 "Làm tầng xử lý nhưng KHÔNG nối endpoint công khai" (giữ P10)
@@ -106,6 +111,7 @@ src/eCommerce.EntityFrameworkCore ──▶ ShippingHub.EntityFrameworkCore (+3 
 - `ShipmentWebhookReceiver.ReceiveAsync(WebhookInbound, ct)` và `ShipmentEventProcessor.ProcessAsync(Guid eventId, ct)` là **class public trong `ShippingHub.Application`**, đăng ký DI transient; **không** cài `IApplicationService`, **không** `[RemoteService]` ⇒ ConventionalControllers **không** sinh route (chỉ sinh cho `IApplicationService`).
 - **0** interface webhook ở `Application.Contracts` ⇒ `src/eCommerce.HttpApi` không thấy kiểu nào để dựng controller ẩn danh. Khi người duyệt P10: WP sau thêm `IShipmentWebhookReceiver` vào Contracts (additive) + controller + dòng allowlist + rate limit.
 - Bên gọi trong WP-21: (1) test unit/integration gọi thẳng receiver/processor (`D-533` (3) "đường nhận webhook chỉ kiểm qua test gọi thẳng app service/handler"); (2) `ShipmentEventRetryJob` gọi `ProcessAsync`.
+- **Tenant của `ProcessAsync` (docrev #13):** chữ ký giữ `ProcessAsync(Guid eventId, CancellationToken ct)`; **tiền điều kiện** = bên gọi đang ở `CurrentTenant` của dòng sự kiện (`TenantId` resolver đã ghi ở B1). Bên gọi: job nhặt lại liệt kê tenant có dòng `Received` (khuôn `ShipmentSubmitRetryJob.cs:158-171` — `IDataFilter.Disable<IMultiTenant>` **chỉ** để liệt kê `TenantId`) rồi `using (CurrentTenant.Change(tenantId))` cho từng tenant (khuôn `:132-136`); controller tương lai chạy B2 inline trong **cùng** `using` của B1 (§5.1 bước 2); test gọi `ProcessAsync` trong `using (CurrentTenant.Change(t))`. Không thấy dòng dưới bộ lọc tenant ⇒ **NÉM** `EntityNotFoundException` (dòng append-only không thể biến mất ⇒ chỉ còn lỗi gọi sai tenant/sai id — fail-closed, không im lặng); 0 `IgnoreQueryFilters()` (B5).
 - Test kiến trúc (giao `qa`): reflection — trong mọi assembly `eCommerce*` **0** kiểu có `[AllowAnonymous]` mới so với allowlist; `ShipmentWebhookReceiver`/`ShipmentEventProcessor` **không** cài `IApplicationService`.
 
 | # | Luật | Cách giữ |
@@ -120,7 +126,7 @@ src/eCommerce.EntityFrameworkCore ──▶ ShippingHub.EntityFrameworkCore (+3 
 
 ## 3. Hợp đồng
 
-### 3.1 `IShipmentAppService` — 7 method thêm (additive, bên gọi: FE Web Admin qua `ShipmentController`)
+### 3.1 `IShipmentAppService` — 8 method thêm, 7 quyền mới (additive, bên gọi: FE Web Admin qua `ShipmentController`)
 
 Chữ ký + permission **nguyên** SRS §6.1 bảng "Method của `IShipmentAppService`" (`GetAsync`/`GetListAsync` đã có, dùng chung):
 
@@ -135,9 +141,37 @@ Task<CarrierStatusMappingDto> UpsertStatusMappingAsync(UpsertStatusMappingDto in
 Task<CarrierStatusMappingDto> ApproveStatusMappingAsync(Guid id);                             // StatusMappings.Approve
 ```
 
-(SRS liệt kê 10 dòng gồm `GetAsync`/`GetListAsync` ⇒ 8 method mới; trên là 8 — `ApproveStatusMappingAsync` tính riêng.)
+(SRS liệt kê 10 dòng gồm `GetAsync`/`GetListAsync` ⇒ **8 method mới**, **7 quyền mới** — `GetEventsAsync` dùng `Shipments.View` có sẵn.)
 
-- `TriggerReconcileAsync` gọi đối soát hãng ⇒ **`[UnitOfWork(isTransactional: false)]` ở cả action controller và app service** (cùng lý do `D-503` Q3, `SHP-001-arch` §3.1); test đồng bộ thuộc tính UoW controller ↔ app service đã có — mở rộng cho action mới.
+- `TriggerReconcileAsync` gọi đối soát hãng ⇒ **`[UnitOfWork(isTransactional: false)]` ở cả action controller và app service** (cùng lý do `D-503` Q3, `SHP-001-arch` §3.1); test đồng bộ thuộc tính UoW controller ↔ app service đã có — mở rộng cho action mới. Trình tự + chống trùng đường tay: §5.3 "Đường tay" (`D-540`).
+- **`ReconcileResultDto` + `ShipmentReconcileOutcome` (⬜ `D-540` (B), DTO/enum **mới** của WP-21, lát `W21-2d`):**
+
+```csharp
+// ShippingHub.Application.Contracts — namespace eCommerce.ShippingHub.Shipments
+public class ReconcileResultDto
+{
+    public Guid ShipmentId { get; set; }
+    public ShipmentReconcileOutcome Outcome { get; set; }
+    public ShipmentStatus Status { get; set; }                 // sau đối soát (Busy/NotSupported/CarrierFailed ⇒ trạng thái hiện có)
+    public ShipmentStatus? PendingConfirmStatus { get; set; }
+    public string? RunId { get; set; }                         // "man:yyyyMMddHHmm"; null khi Busy
+    public string? FailureCode { get; set; }                   // mã module đã che; CHỈ khi CarrierFailed
+    public bool IsReplay { get; set; }                         // true = bản phát lại của guard hoặc nhánh trùng 23505 (§5.3)
+}
+
+// ShippingHub.Domain.Shared/Shipments/ShipmentEnums.cs (khuôn ShipmentAttemptResult — số đích danh, chỉ thêm ở cuối)
+public enum ShipmentReconcileOutcome
+{
+    Applied = 0,          // đã đổi Status (gồm xác nhận Delivered/Returned từ chờ)
+    Unchanged = 1,        // hãng cùng trạng thái / IgnoredStale / nhánh trùng 23505 UX_ShpShipmentEvents_…
+    DiscrepancyFound = 2, // chèn lệch hoặc cập nhật LastSeenAtUtc; vừa đổi trạng thái vừa lệch ⇒ DiscrepancyFound thắng
+    CarrierFailed = 3,    // gọi hãng không thành công (gồm hãng "không tìm thấy" — §5.3)
+    NotSupported = 4,     // TryGetStatusReader(provider) == null
+    Busy = 5,             // khoá shipment-create bận hoặc guard DangXuLy
+}
+```
+
+  **Không** lưu DB (chỉ DTO/OpenAPI) nhưng vẫn giữ luật "chỉ thêm ở cuối, không đổi số" vì là hợp đồng `schema.d.ts`/FE. Bên gọi: FE (`WEB-001` — nút "Đối soát ngay", nợ `D-537`); hôm nay API đủ cho vận hành. Ca reflection số đích danh 0…5 (`qa`, lát `W21-2d`). Câu "trả outcome **đã có**" của `D-536` AQ1 (3) = `Busy` của enum này (`D-540` (B) — bổ sung, không đảo).
 - `OverrideStatusAsync`: khoá `ShippingHubLockKeys.ShipmentOverride(tenantId, shipmentId)` chờ `LockWaitSeconds`, bận ⇒ `eCommerce:Lock:0001` (409); vận đơn `Created` ⇒ lấy **thêm** `ShipmentCreate` (§5.5, `D-536` AQ1 (4)); **không** guard idempotency (BR-002).
 - `ShipmentEventDto` (`D-537` (1), SRS §6.1 v0.4.5): **bắt buộc** `Status`, `MappedStatus`, `ProviderStatusCode`, `ProviderOccurredAtUtc`, `ReceivedAtUtc`, `FailureCode` (được thêm `Id`, `ProcessedAtUtc`); **cấm** `RawPayloadMasked`, `SourceIp` (BR-006; TC-48 (b)). `ShipmentDto` **không** đổi (giữ `D-520` (ii)).
 - Route (`D-525`): `GET shipments/{id:guid}/events`, `POST shipments/{id:guid}/reconcile`, `POST shipments/{id:guid}/override-status`, `GET discrepancies`, `POST discrepancies/{id:guid}/resolve`, `GET status-mappings`, `PUT status-mappings`, `POST status-mappings/{id:guid}/approve` — **cùng** `ShipmentController` tiền tố `api/v1/shipping`, `[Authorize]` cấp class + `[Authorize(<hằng>)]` mỗi action.
@@ -178,10 +212,10 @@ public sealed record WebhookReceiveResult(bool Accepted, int HttpStatus, string?
 | `ShipmentReturnedEto` | như `ShipmentStatusChangedEto` + `ReturnedAtUtc` (= `ConfirmedAtUtc`); **không** COD (SRS-delta S6) | `ShpShipments` |
 | `ShipmentDiscrepancyFoundEto` | `TenantId`, `ShipmentId`, `Kind`, `ExpectedStatus`, `ActualStatus`, `ExpectedAmount`, `ActualAmount`, `Currency`, `DetectedAtUtc` | `ShpDiscrepancies` |
 
-- Phát `ShipmentStatusChangedEto` **chỉ** khi `Status` đổi thực sự (không phát cho `IgnoredStale`/`PendingConfirmation`/`Rejected`); `Delivered`/`Returned` (chỉ `Reconciliation`) phát **hai** ETO (changed + delivered/returned) cùng UoW. Hấp thụ `Cancelled` do webhook ⇒ chỉ `ShipmentStatusChangedEto`.
+- Phát `ShipmentStatusChangedEto` **chỉ** khi `Status` đổi thực sự (không phát cho `IgnoredStale`/`PendingConfirmation`/`Rejected`); `Delivered`/`Returned` (chỉ `Reconciliation`) phát **hai** ETO (changed + delivered/returned) cùng UoW. Hấp thụ `Cancelled` do hãng báo (webhook **hoặc** đối soát — cạnh #2, §5.6) ⇒ chỉ `ShipmentStatusChangedEto`; sửa tay **không** vào được `Cancelled` (`0206`, §5.5).
 - `ShipmentDiscrepancyFoundEto` chỉ khi **chèn** dòng mới (BR-013).
 - Cơ chế: khuôn as-built `PublishAsync(eto, onUnitOfWorkComplete: true, useOutbox: true)` trong UoW B2/B3 (`ShipmentSubmitPipeline.cs:185`).
-- **Phân loại (E1) — đã chốt `D-536` AQ2:** cả 4 ETO gắn `eCommerce.Kernel.Events.INotificationEvent` (thông báo — mọi trường trừ `FromStatus` có cột ghi **cùng** transaction), **không** gọi `IEventCoverageProbe`, **không** thêm cột `FromStatus`. Test reflection (TC-48 (a), khuôn `D-515` (2)(i)): 4 ETO có marker; mỗi thuộc tính có cột nguồn trong bảng ánh xạ `ShpShipments`/`ShpShipmentEvents`/`ShpDiscrepancies`; danh sách ngoại lệ = **đúng** {`FromStatus`} trên 3 ETO trạng thái (lý do "phái sinh — `D-536`"); thêm thuộc tính không cột ⇒ đỏ; `EventCoveragePhanLoaiTests` không đổi. Đường bắt kịp cho consumer = nợ `D-515` (2)(iii) mở rộng (chủ `ba`, WP có `SAL-003`).
+- **Phân loại (E1) — đã chốt `D-536` AQ2:** cả 4 ETO gắn `eCommerce.Kernel.Events.INotificationEvent` (thông báo — mọi trường trừ `FromStatus` có cột ghi **cùng** transaction), **không** gọi `IEventCoverageProbe`, **không** thêm cột `FromStatus`. Test reflection (TC-48 (a), khuôn `D-515` (2)(i)): 4 ETO có marker; mỗi thuộc tính có cột nguồn trong bảng ánh xạ `ShpShipments`/`ShpShipmentEvents`/`ShpDiscrepancies`; danh sách ngoại lệ = **đúng** {`FromStatus`} trên 3 ETO trạng thái (lý do "phái sinh — `D-536`"); thêm thuộc tính không cột ⇒ đỏ; `EventCoveragePhanLoaiTests` không đổi. **Đường bắt kịp:** theo `D-538` — ETO ShippingHub là **gợi ý**; mọi consumer ghi tiền / lập chứng từ / đổi trạng thái nghiệp vụ (`SAL-003`, `ACC-001` + `REP-001`, `EINV-001`, `REC-003`) phải đọc sự thật từ nguồn đọc lại được và có đường bắt kịp riêng, mỗi consumer một chủ `ba` — SRS §7.1 "Đường bắt kịp — mọi consumer (`D-538`)" + §15.1 Q11; WP-21 0 consumer ⇒ 0 đổi code/TC (`D-538` (5)).
 
 ### 3.4 Cổng đọc trạng thái hãng cho đối soát (`ShippingHub.Domain`, `eCommerce.ShippingHub.Carriers`)
 
@@ -203,17 +237,33 @@ public sealed record CarrierShipmentStatusResult   // bất biến khuôn D-129,
 // IShippingCarrierProviderFactory thêm: IShippingCarrierStatusReader? TryGetStatusReader(string providerCode);
 ```
 
-- **GHN chưa cài** (endpoint tra trạng thái **chưa xác minh** — Q1, R3-2; cấm suy đoán). `TryGetStatusReader("ghn")` ⇒ `null` ⇒ job/`TriggerReconcileAsync`: log `Warning` + `shipping_reconcile_failed_total{provider}`, **không** đổi dữ liệu, `ReconcileResultDto(Outcome = NotSupported)`. Test dùng reader giả lập (khuôn `LookupGia` của `ShippingHubLat2hTests`).
+- **GHN chưa cài** (endpoint tra trạng thái **chưa xác minh** — Q1, R3-2; cấm suy đoán). `TryGetStatusReader("ghn")` ⇒ `null` ⇒ job/`TriggerReconcileAsync`: log `Warning` + `shipping_reconcile_failed_total{provider}`, **không** đổi dữ liệu, `ReconcileResultDto.Outcome = NotSupported` (§3.1; là kết quả **hoàn thành** của guard đường tay ⇒ bấm lại cùng phút nhận bản phát lại — `D-540` (A)(4)). Test dùng reader giả lập (khuôn `LookupGia` của `ShippingHubLat2hTests`).
 - Bên gọi: `ShipmentReconciler` (job + `TriggerReconcileAsync`). Hệ quả: tới khi có reader thật, **không** vận đơn nào lên `Delivered`/`Returned` (BR-004 giữ — an toàn, nhưng `SHP-002` chưa "chạy" được với GHN — R8).
 - Cấu hình reader thật sau này: `Providers:{code}:StatusPath` (cạnh `FeePath`/`CreatePath`/`CancelPath` có sẵn), timeout/retry dùng Setting `CallTimeoutSeconds`/`MaxRetries` đã có (SRS-delta S5).
 
 ### 3.5 Mã lỗi, quyền, metric, setting, khoá
 
-- **Mã** (thêm vào **cùng** `ShippingHubErrorCodes`, 0 trùng dải `0101`–`0113`): `0201 WebhookIpNotAllowed` · `0202 WebhookBadToken` · `0203 WebhookMalformed` · `0204 ShipmentNotMatched` · `0205 DeliveryStatusTransitionInvalid` (khác `0105` của giai đoạn tạo) · `0206 ManualStatusNotAllowed` · `0207 WebhookNotConfigured` · `0208 ShipmentAlreadyTerminal` · `0209 WebhookTooLarge` · `0210 UnmappedProviderStatus` (tên tạm, `be` chọn tên cuối). Test dải của `D-512` ⑥ ("mọi hằng ∈ `0101`–`0199`") — **chưa đối chiếu** vị trí test; `be` nới thành `{0101–0199} ∪ {0201–0210}` cùng lát. Map HTTP Host (WP-21 chỉ mã ra qua Web Admin): `0205` ⇒ `409` (sửa tay `UPDATE` 0 dòng), `0206` ⇒ `400`, `0208` ⇒ `409`. Mã chỉ của webhook (`0201`/`0202`/`0203`/`0207`/`0209`) **không** map ở WP-21 — `WebhookReceiveResult.HttpStatus` mang mã HTTP cho controller tương lai (`0207` có hai HTTP 403/404 nên phải ở controller).
+- **Mã** (thêm vào **cùng** `ShippingHubErrorCodes`, 0 trùng dải `0101`–`0113`): `0201 WebhookIpNotAllowed` · `0202 WebhookBadToken` · `0203 WebhookMalformed` · `0204 ShipmentNotMatched` · `0205 DeliveryStatusTransitionInvalid` (khác `0105` của giai đoạn tạo) · `0206 ManualStatusNotAllowed` · `0207 WebhookNotConfigured` · `0208 ShipmentAlreadyTerminal` · `0209 WebhookTooLarge` · `0210 UnmappedProviderStatus` (tên tạm, `be` chọn tên cuối; số + HTTP không đổi).
+- **Map HTTP ở Host — cả 10 mã, 0 ngoại lệ (`D-539`, ⬜ lát `W21-2a`, `eCommerceHttpApiHostModule.cs` cạnh `:540-552`):**
+
+  | Mã | Tên tạm | HTTP | Lý do |
+  |---|---|---|---|
+  | `0201` | `WebhookIpNotAllowed` | 403 | cột HTTP SRS §6.2 |
+  | `0202` | `WebhookBadToken` | 403 | SRS §6.2 |
+  | `0203` | `WebhookMalformed` | 400 | SRS §6.2 |
+  | `0204` | `ShipmentNotMatched` | 500 | "không lộ ra ngoài" — lọt HTTP là lỗi lập trình, phải ồn (khuôn mã nội bộ `:388`, `:508`) |
+  | `0205` | `DeliveryStatusTransitionInvalid` | 409 | đường Web Admin (sửa tay cạnh sai / `xmin` lệch); webhook/đối soát không ném qua HTTP |
+  | `0206` | `ManualStatusNotAllowed` | 400 | SRS §6.2 |
+  | `0207` | `WebhookNotConfigured` | 403 | giá trị fail-closed đầu tiên SRS §6.2; ca `404 unknown_tenant` do `WebhookReceiveResult.HttpStatus` mang (controller tương lai trả kết quả, không ném) |
+  | `0208` | `ShipmentAlreadyTerminal` | 409 | SRS §6.2 |
+  | `0209` | `WebhookTooLarge` | 413 | SRS §6.2 |
+  | `0210` | `UnmappedProviderStatus` | 500 | như `0204` |
+
+  **Cùng commit** thêm hằng: `TC70_HostMap_…` (`test/eCommerce.IntegrationTests/ShippingHubLat2f2HostTests.cs:222-256`) `Assert.Equal(13 → 23, …)` (`:229`), từ điển `mong` thêm đủ 10 dòng, giữ nguyên hai kiểm "mọi hằng được map" + "đúng HTTP" (`:249-253`); được đổi tên phương thức cho phản ánh `02xx` (không giảm số ca); **0** danh sách ngoại lệ (hằng mới làm TC70 đỏ ngay ⇒ không được để tới `W21-2e`). **Ca dải mã `D-512` ⑥ — test chưa từng được dựng** (không phải "chưa tìm thấy"): `be`/`qa` `W21-2a` **thêm mới** ca reflection "mọi hằng `ShippingHubErrorCodes` khớp `eCommerce:Shipping:01dd` hoặc `eCommerce:Shipping:02dd` (dải trăm `D-114` R0), 0 hằng trùng giá trị". 0 SRS-delta (`D-539` (5)).
 - **Quyền** (SRS §9 v0.4.4): 7 hằng vào **cùng** `eCommerceConsts.Permissions.Shipping` — `ShipmentsReconcile`, `ShipmentsOverride`, `DiscrepanciesView`, `DiscrepanciesResolve`, `StatusMappingsView`, `StatusMappingsManage`, `StatusMappingsApprove` (giá trị `GroupName + ".Shipping.<Nhóm>.<Lá>"`) + 7 `AddPermission` ngay sau `eCommercePermissionDefinitionProvider.cs:269`; `TC02b` (`ShippingHubLat2f1Tests.cs:429`) **đổi tên + nâng 8 → 15** cùng lát; ma trận `200/401/403` thêm 8 action.
 - **Metric** (7, SRS §13): `shipping_webhook_received_total{provider,result}`, `shipping_webhook_rejected_total{provider,reason}`, `shipping_reconcile_failed_total{provider}`, `shipping_reconcile_discrepancy_total{provider,kind}`, `shipping_webhook_missing_total{provider}`, `shipping_shipments_stuck` (gauge, setter khuôn `SetShippingShipmentsPendingSubmit`), `shipping_status_skipped_total{provider,from,to}` ⇒ hằng trong `eCommerceMetricNames` + `All` (sau `ShippingShipmentsPendingSubmit`, `eCommerceMetrics.cs:267`) + instrument + bảng ký hiệu + `XC-005` §5.1 **cùng commit**. Nhãn `kind`/`from`/`to` **đã có** trong `eCommerceMetricTags.Allowed` (`shared/eCommerce.Kernel/Observability/eCommerceMetrics.cs:409`, `:419`, `:422`, danh sách `:433-437`) ⇒ **0** nhãn mới. `lock_skipped_total{module="shipping"}` (E9) dùng cho nhánh khoá bận `D-536` AQ1 — **0** metric mới. Nơi phát qua lớp telemetry (metric `null` ⇒ im lặng — BR-014, TC-31).
-- **Setting** (ngưỡng — `ShippingHubSettingNames` + `ShippingHubSettingDefinitionProvider`, mặc định SRS §6.3): `ReconcilePeriodSeconds` 900, `ReconcileBatchSize` 200, `MaxReconcileAttempts` 10, `StuckInTransitHours` 72, `UnprocessedEventRetryMinutes` 10, `MaxEventProcessAttempts` 5, `UnmatchedEventWarnMinutes` 60, `MaxWebhookBodyBytes` 65536, `WebhookIpAllowlist.{providerCode}` (chuỗi CIDR phân cách dấu phẩy, mặc định rỗng ⇒ `0207`; khai cho mã trong bảng đăng ký provider — hôm nay `ghn`). **Options** (`ShippingHubProviderOptions`): `Webhook:HashToken` (secret ngoài, rỗng ⇒ `0207`), `Webhook:HasSignature`, `StatusPath`. **`ShippingHubWorkersOptions`** — §6.
-- **Khoá** (`ShippingHubLockKeys`, không tiền tố): `ReconcileRun(providerCode, tenantId)` = `shipping:reconcile:{provider}:{tenant|host}`, `UnprocessedEventRetry(tenantId)` = `shipping:event-retry:{tenant|host}`, `ShipmentOverride(tenantId, shipmentId)` = `shipping:shipment:{tenant|host}:{shipmentId}`. `ProviderConfig` đã có. **Thứ tự giành cố định (`D-536` AQ1, không vòng):** B2 `shipment-create` (chờ 0) → khoá guard idempotency; B3 khoá job `ReconcileRun` → khoá guard đối soát → `shipment-create` (chờ 0, mỗi vận đơn `Created`); sửa tay `ShipmentOverride` → `shipment-create` (chờ `LockWaitSeconds`). Đường tạo/huỷ `SHP-001` chỉ lấy `shipment-create` rồi guard `shipping:create` (`ShipmentAppService.cs:133-138`) ⇒ cùng chiều; chờ 0 ở B2/B3 ⇒ không thể kẹt.
+- **Setting** (ngưỡng — `ShippingHubSettingNames` + `ShippingHubSettingDefinitionProvider`, mặc định SRS §6.3): `ReconcilePeriodSeconds` 900, `ReconcileBatchSize` 200, `MaxReconcileAttempts` 10, `StuckInTransitHours` 72, `UnprocessedEventRetryMinutes` 10, `MaxEventProcessAttempts` 5, `UnmatchedEventWarnMinutes` 60, `MaxWebhookBodyBytes` 65536, `WebhookIpAllowlist.{providerCode}` (chuỗi CIDR phân cách dấu phẩy, mặc định rỗng ⇒ `0207`; khai định nghĩa cho **`ghn` và `ghtk`** — mỗi `ProviderCode` đã biết, SRS §6.3; `ghtk` chưa có verifier ⇒ `TryGet` null ⇒ `0207` trước bước IP). **Options** (`ShippingHubProviderOptions`): `Webhook:HashToken` (secret ngoài, rỗng ⇒ `0207`), `Webhook:HasSignature`, `StatusPath`. **`ShippingHubWorkersOptions`** — §6.
+- **Khoá** (`ShippingHubLockKeys`, không tiền tố): `ReconcileRun(providerCode, tenantId)` = `shipping:reconcile:{provider}:{tenant|host}`, `UnprocessedEventRetry(tenantId)` = `shipping:event-retry:{tenant|host}`, `ShipmentOverride(tenantId, shipmentId)` = `shipping:shipment:{tenant|host}:{shipmentId}`. `ProviderConfig` đã có. **Thứ tự giành cố định (`D-536` AQ1, không vòng):** B2 `shipment-create` (chờ 0) → khoá guard idempotency; B3 khoá job `ReconcileRun` → khoá guard đối soát → `shipment-create` (chờ 0, mỗi vận đơn `Created`); **đường tay** `TriggerReconcileAsync` `shipment-create` (chờ 0, chỉ khi `Created`) → khoá guard `shipping:reconcile-manual:{ProviderCode}` (`D-540` (A)(1); tên khoá guard khác khoá guard job ⇒ không vòng với B3); sửa tay `ShipmentOverride` → `shipment-create` (chờ `LockWaitSeconds`). Đường tạo/huỷ `SHP-001` chỉ lấy `shipment-create` rồi guard `shipping:create` (`ShipmentAppService.cs:133-138`) ⇒ cùng chiều; chờ 0 ở B2/B3 ⇒ không thể kẹt.
 
 ---
 
@@ -226,29 +276,30 @@ public sealed record CarrierShipmentStatusResult   // bất biến khuôn D-129,
 | `ShpShipmentEvents` (entity `ShipmentEvent`, `IMultiTenant`, `RowVersion` = `xmin`) | **UNIQUE NND** `UX_ShpShipmentEvents_TenantId_ProviderCode_ProviderEventId` `(TenantId, ProviderCode, ProviderEventId)` | 58 |
 | | IX `IX_ShpShipmentEvents_TenantId_Status_ReceivedAtUtc` · IX `IX_ShpShipmentEvents_Tenant_TrackingCode_OccurredAt` `(TenantId, ProviderTrackingCode, ProviderOccurredAtUtc)` · IX `IX_ShpShipmentEvents_PayloadHash` | 50 · 51 · 32 |
 | | CHECK `CK_ShpShipmentEvents_PayloadHash` `"PayloadHash" ~ '^[0-9a-f]{64}$'` | 32 |
-| | TRIGGER `TR_ShpShipmentEvents_AppendOnly` (`BEFORE UPDATE OR DELETE … FOR EACH ROW`) + `BEFORE TRUNCATE … FOR EACH STATEMENT` — dưới | 31 |
+| | TRIGGER `TR_ShpShipmentEvents_AppendOnly` (`BEFORE UPDATE OR DELETE … FOR EACH ROW`) | 31 |
+| | TRIGGER `TR_ShpShipmentEvents_NoTruncate` (`BEFORE TRUNCATE … FOR EACH STATEMENT`) — cùng hàm `shp_shipment_events_append_only()`, dưới (`D-541` #10) | 31 |
 | `ShpCarrierStatusMappings` (entity `CarrierStatusMapping`) | **UNIQUE NND** `UX_ShpCarrierStatusMappings_Tenant_Provider_Code_EffectiveFrom` `(TenantId, ProviderCode, ProviderStatusCode, EffectiveFrom)` | 62 |
 | `ShpDiscrepancies` (entity `ShipmentDiscrepancy`) | **UNIQUE NND** `UX_ShpDiscrepancies_TenantId_ShipmentId_Kind_RunId` | 50 |
 | | **UNIQUE NND partial** `UX_ShpDiscrepancies_TenantId_ShipmentId_Kind_Open` `(TenantId, ShipmentId, Kind) WHERE "ResolvedAtUtc" IS NULL` | 49 |
 | | IX `IX_ShpDiscrepancies_TenantId_ResolvedAtUtc_DetectedAtUtc`; FK `ShipmentId → ShpShipments` `Restrict` ⇒ EF sinh `IX_ShpDiscrepancies_ShipmentId` (thêm vào `FkIndexNames`) | 56 · 30 |
 
 - NND: khuôn annotation `"Npgsql:NullsDistinct" = false` + `HasDatabaseName(hằng)` (`ShippingHubDbContextModelCreatingExtensions.cs:30`, `:49-50`); partial bằng `HasFilter("\"ResolvedAtUtc\" IS NULL")`. Ba tên `UX_` theo SRS §5.2 dùng **chung** cho `HasDatabaseName` và nhánh bắt `23505` (`LaTrungTheoTen`) — lệch tên ⇒ webhook trùng thành lỗi (TC-02 đỏ).
-- `PostgreSqlSchemaTests.cs:252` **135 → 139** (+4 NND) cùng PR; test đích danh liệt kê 4 tên mới + 4 IX + 1 FK + CHECK + trigger (M8).
-- **Trigger append-only (SQL thô, BR-005):** hàm `shp_shipment_events_append_only()`: `DELETE`/`TRUNCATE` ⇒ `RAISE EXCEPTION`; `UPDATE` ⇒ từ chối khi `OLD."Status" <> 0` **hoặc** `(to_jsonb(NEW) - ARRAY['Status','AttemptCount','ProcessedAtUtc','FailureCode','MappedStatus']) IS DISTINCT FROM (to_jsonb(OLD) - ARRAY[…cùng 5…])` — danh sách **trắng** đúng SRS §5.2, cột thêm sau tự bất biến. `ERRCODE` cố định (đề xuất `restrict_violation` `23001`) để test nhận diện. Đặt bằng `migrationBuilder.Sql(...)` thêm vào `Up()` của migration EF vừa sinh (chưa merge) + `DROP TRIGGER/FUNCTION` ở `Down()`; `.Designer.cs`/snapshot không đổi vì trigger ngoài model.
+- `PostgreSqlSchemaTests.cs:252` **135 → 139** (+4 NND) cùng PR; test đích danh liệt kê 4 tên mới + 4 IX + 1 FK + CHECK + **cả hai** trigger (M8).
+- **Trigger append-only (SQL thô, BR-005, `D-541` #10):** **một** hàm `shp_shipment_events_append_only()`, **hai** trigger — PostgreSQL không cho `TRUNCATE … FOR EACH ROW` và không cho hai trigger cùng tên trên một bảng (`42710`; docrev D4 đo): `TR_ShpShipmentEvents_AppendOnly` = `BEFORE UPDATE OR DELETE … FOR EACH ROW`, `TR_ShpShipmentEvents_NoTruncate` = `BEFORE TRUNCATE … FOR EACH STATEMENT`; **hai** hằng tên trong `ShippingHubConsts` (cạnh `CheckNames`). Hàm kiểm `TG_OP` **trước** khi đụng `OLD`/`NEW` (trigger statement không có dòng): `TG_OP IN ('DELETE','TRUNCATE')` ⇒ `RAISE EXCEPTION … USING ERRCODE = '23001'`; `UPDATE` ⇒ từ chối khi `OLD."Status" <> 0` **hoặc** `(to_jsonb(NEW) - ARRAY['Status','AttemptCount','ProcessedAtUtc','FailureCode','MappedStatus']) IS DISTINCT FROM (to_jsonb(OLD) - ARRAY[…cùng 5…])` — danh sách **trắng** đúng SRS §5.2, cột thêm sau tự bất biến. `ERRCODE` cố định (đề xuất `restrict_violation` `23001`) để test nhận diện. Đặt bằng `migrationBuilder.Sql(...)` thêm vào `Up()` của migration EF vừa sinh (chưa merge) — `CREATE FUNCTION` rồi 2 `CREATE TRIGGER`; `Down()` `DROP TRIGGER` **cả hai** rồi `DROP FUNCTION`; `.Designer.cs`/snapshot không đổi vì trigger ngoài model.
 - `ShipmentEvent` có **một** method đổi trạng thái xử lý (`DanhDau(status, failureCode, mappedStatus, processedAtUtc)`, chỉ từ `Received` — sai ⇒ NÉM) và `TangSoLanXuLy()`; mọi thuộc tính khác `private set`, chỉ gán ở constructor.
-- Dòng do đối soát: `ProviderEventId = "reconcile:{runId}:{shipmentId:N}"` (≤ 85), chèn **thẳng** ở trạng thái cuối (`Applied`/`Rejected`/…) — trigger chỉ chặn `UPDATE`/`DELETE`, không chặn `INSERT`.
+- Dòng do đối soát: `ProviderEventId = "reconcile:{runId}:{shipmentId:N}"` (đếm thật: job `10 + 12 + 1 + 32 = 55`, đường tay `runId = man:yyyyMMddHHmm` ⇒ `10 + 16 + 1 + 32 = 59` — **≤ 59**, dưới trần cột 128), chèn **thẳng** ở trạng thái cuối (`Applied`/`Rejected`/…) — trigger chỉ chặn `UPDATE`/`DELETE`, không chặn `INSERT`.
 
 ### 4.1 Kế hoạch migration và đường lùi
 
 | Bước | Việc |
 |---|---|
 | Trước `migrations add` | `git status` sạch; một chủ (`be` `W21-2b`); không luồng nào khác sửa snapshot (`09-parallel-sessions.md` §6) |
-| **Expand** | 3 bảng mới + 4 unique + 5 index + CHECK + FK + trigger; **0** đụng bảng có dữ liệu |
+| **Expand** | 3 bảng mới + 4 unique + 5 index + CHECK + FK + 1 hàm + 2 trigger; **0** đụng bảng có dữ liệu |
 | Migrate | không có (bảng mới rỗng; `ShpShipments` không backfill — SRS §11) |
 | Contract | không có |
 | Áp | `pg_dump` DB dev trước (DB có dữ liệu bảng khác — M9, ghi đường dẫn vào handover) → `dotnet build eCommerce.slnx --no-incremental` → `dotnet run --project src/eCommerce.DbMigrator` (**cấm** `dotnet ef database update` — `D-75`) → kiểm `__EFMigrationsHistory`, `\d "ShpShipmentEvents"` (trigger có mặt), 4 tên unique, thử `UPDATE`/`DELETE` trong `BEGIN … ROLLBACK` bị từ chối |
 | Seed | `ShpCarrierStatusMappings`: **0 dòng** ở WP-21 — 0 mã trạng thái đã đọc từ tài liệu hãng (SRS §11, Q1). Khi có mã đã xác minh: contributor idempotent khuôn `TaxRateScheduleDataSeedContributor` (`GetCountAsync() > 0 ⇒ return`), `IsConfirmedByCarrier = false` mọi dòng |
-| **Đường lùi** | (1) cờ `ShippingHub:Workers:Enabled = false` ⇒ 0 job đối soát/nhặt lại; (2) không có endpoint webhook ⇒ 0 dòng `ShpShipmentEvents` từ ngoài; (3) gỡ 8 action Web Admin = revert lát controller (bảng giữ, vô hại); (4) `Down()` xoá trigger + 3 bảng **chỉ khi** không còn `ShpDiscrepancies` chưa `ResolvedAtUtc` (SRS §11) — trước đó `pg_dump`; (5) enum lưu DB chỉ thêm cuối (`D-17`) — bỏ một giá trị = ngừng ghi, giữ số |
+| **Đường lùi** | (1) cờ `ShippingHub:Workers:Enabled = false` ⇒ 0 job đối soát/nhặt lại; (2) không có endpoint webhook ⇒ 0 dòng `ShpShipmentEvents` từ ngoài; (3) gỡ 8 action Web Admin = revert lát controller (bảng giữ, vô hại); (4) `Down()` xoá 2 trigger + hàm + 3 bảng (migration `W21-2b` đã merge ⇒ đổi trigger bằng migration **mới** `DROP/CREATE TRIGGER`, không đụng dữ liệu) **chỉ khi** không còn `ShpDiscrepancies` chưa `ResolvedAtUtc` (SRS §11) — trước đó `pg_dump`; (5) enum lưu DB chỉ thêm cuối (`D-17`) — bỏ một giá trị = ngừng ghi, giữ số |
 
 ---
 
@@ -265,6 +316,8 @@ public sealed record CarrierShipmentStatusResult   // bất biến khuôn D-129,
 
 ### 5.2 B2 — xử lý (`ShipmentEventProcessor.ProcessAsync(eventId)`)
 
+**Tenant:** chạy trong `CurrentTenant` của dòng sự kiện — bên gọi tự `CurrentTenant.Change(tenantId)` (§2.3); không thấy dòng ⇒ NÉM `EntityNotFoundException`.
+
 0. **Đọc trước, ngoài transaction (`D-536` AQ1 (2)):** UoW `Begin(requiresNew: true, isTransactional: false)` — **trước** UoW transactional và **trước** `IIdempotencyGuard`: đọc dòng sự kiện (`Status ≠ Received` ⇒ thoát — đã xử lý) và tra `Shipment` theo `(ProviderCode, ProviderTrackingCode)` (index `UxShipmentTrackingCode`). Không thấy ⇒ **giữ `Received`, không tăng `AttemptCount`**, thoát; job đánh `Unmatched` theo tuổi (§5.4, S4). Đóng UoW đọc; thực thể đọc ở bước này **không** dùng lại.
    - **Chỉ khi `Status = Created`:** `await using var h = await IAbpDistributedLock.TryAcquireAsync(ShippingHubLockKeys.ShipmentCreate(s.TenantId, s.OrderId), TimeSpan.Zero)`. `h == null` (bận — huỷ/tạo đang chạy) ⇒ thoát: dòng **giữ `Received`**, **không** `TangSoLanXuLy()` (bận khoá không phải lỗi xử lý — không đẩy sự kiện hợp lệ tới `Rejected` qua `MaxEventProcessAttempts`), **0** bản ghi guard, log `Information` + `lock_skipped_total{module="shipping"}` +1; job nhặt lại chạy lại nhịp sau (TC-44). Giành được ⇒ bước 1–9 chạy **trong** khoá.
    - `Status ≠ Created` ⇒ **không** xin khoá (TC-47: `PickedUp` + khoá bận vẫn `Applied`, lock giả ghi 0 lần xin). `Draft`/`Submitting` chưa có mã hãng nên không tra thấy; sau `Created` không còn đường tạo/huỷ ghi đè (`Shipment.CoTheHuy()`).
@@ -272,7 +325,7 @@ public sealed record CarrierShipmentStatusResult   // bất biến khuôn D-129,
 2. `IIdempotencyGuard.ThucThiAsync(IdempotencyKey.Cua($"shipping:webhook:{ProviderCode}", ProviderEventId), RawPayloadMasked, xuLy)`:
    - `TraVeKetQuaCu` ⇒ thoát, `result="duplicate"`; `DangXuLy` ⇒ thoát, giữ `Received` (job nhặt lại); `XungDotPayload` ⇒ `DanhDau(Rejected, eCommerce:Messaging:0001)` + log `Error`.
 3. Trong `xuLy`: **đọc lại** `Shipment` trong UoW transactional (bản dùng để áp + `xmin`). Biến mất giữa bước 0 và 3 ⇒ giữ `Received`, không tăng đếm.
-4. `CarrierStatusMapper.ResolveAsync(provider, code, atUtc)`: tenant hiện tại trước, không có ⇒ dòng dùng chung trong `ICurrentTenant.Change(null)`; hiệu lực `EffectiveFrom ≤ ngày(atUtc) < EffectiveTo` (lịch UTC — S11, TC-52). Không ánh xạ ⇒ `MappedStatus = null`, `DanhDau(Rejected, 0210)` + `Discrepancy(UnmappedStatusCode)` + `Warning` (NFR-010).
+4. `CarrierStatusMapper.ResolveAsync(provider, code, atUtc)`: tenant hiện tại trước, không có ⇒ dòng dùng chung trong `ICurrentTenant.Change(null)`; hiệu lực `EffectiveFrom ≤ ngày(atUtc) < EffectiveTo` (lịch UTC — S11, TC-52). Không ánh xạ ⇒ `MappedStatus = null`, `DanhDau(Rejected, 0210)` + `Discrepancy(UnmappedStatusCode)` + `Warning` (NFR-010). **Giữ `Rejected` + `0210`** (`D-541` #9 — không giữ `Received` vì job sẽ lặp mãi hoặc `Rejected` muộn sai lý do; không thêm trạng thái dòng mới); SRS §3.3 chưa liệt kê lý do này ⇒ SRS-delta **S14** (§9.1).
 5. *(bỏ — khoá đã lấy ở bước 0.)*
 6. `Shipment.ApplyProviderEvent(...)` (§5.6) ⇒ `Applied`/`IgnoredStale`/`PendingConfirmation`, hoặc NÉM `0205` ⇒ bắt **trong** `xuLy`: `DanhDau(Rejected, 0205)` + log `Error` (+ `Discrepancy(StatusMismatch)` cho chuyển ngược/hấp thụ — SRS §12) rồi **trả bình thường** (không ném ra guard) để dòng `Rejected` commit.
 7. `UpdateAsync(shipment)` + `DanhDau(...)` + outbox ETO (§3.3) + `Discrepancy` nếu có — cùng UoW → `CompleteAsync`.
@@ -283,9 +336,38 @@ public sealed record CarrierShipmentStatusResult   // bất biến khuôn D-129,
 
 - Liệt kê tenant có vận đơn chưa hấp thụ (khuôn `ShipmentSubmitRetryJob.ChayAsync`); mỗi tenant × hãng: khoá `ReconcileRun` **SkipIfBusy** (bận ⇒ log + `lock_skipped_total{module="shipping"}` — E9); `runId = yyyyMMddHHmm` của kỳ (UTC); guard `IdempotencyKey.Cua($"shipping:reconcile:{provider}", $"{tenant|host}:{runId}")` (SRS §7.3 ghi value = `runId` — thêm tenant để không đụng giữa tenant; SRS-delta S10).
 - Chọn ≤ `ReconcileBatchSize`: ưu tiên `PendingConfirmStatus IS NOT NULL` (index `IxShipmentLastReconciledPending`), rồi quá `SlaDueAtUtc` (`IxShipmentStatusSlaDue`), rồi lâu chưa đối soát; bỏ `ReconcileAttemptCount ≥ MaxReconcileAttempts`.
-- **Khoá `shipment-create` (`D-536` AQ1 (3)):** mỗi vận đơn, **trước** UoW vận đơn, nếu `Status = Created` ⇒ `TryAcquireAsync(ShippingHubLockKeys.ShipmentCreate(s.TenantId, s.OrderId), TimeSpan.Zero)`; bận ⇒ **bỏ vận đơn ở nhịp này**: **không** `ReconcileAttemptCount++`, **không** đổi `LastReconciledAtUtc`, 0 dòng sự kiện đối soát, 0 ETO, log `Information` + `lock_skipped_total{module="shipping"}`; đi tiếp vận đơn kế. `TriggerReconcileAsync` gặp bận ⇒ trả outcome **đã có** của `ReconcileResultDto` (`be` chọn giá trị sẵn có — **không** thêm enum, `D-17`) (TC-45). Giành được ⇒ đọc lại `Shipment` trong UoW vận đơn.
+- **Khoá `shipment-create` (`D-536` AQ1 (3)):** mỗi vận đơn, **trước** UoW vận đơn, nếu `Status = Created` ⇒ `TryAcquireAsync(ShippingHubLockKeys.ShipmentCreate(s.TenantId, s.OrderId), TimeSpan.Zero)`; bận ⇒ **bỏ vận đơn ở nhịp này**: **không** `ReconcileAttemptCount++`, **không** đổi `LastReconciledAtUtc`, 0 dòng sự kiện đối soát, 0 ETO, log `Information` + `lock_skipped_total{module="shipping"}`; đi tiếp vận đơn kế. `TriggerReconcileAsync` gặp bận ⇒ `Outcome = Busy` (`D-540` — enum mới §3.1; TC-45 đường tay). Giành được ⇒ đọc lại `Shipment` trong UoW vận đơn. Khoá do **bên gọi** giữ (vòng job / `TriggerReconcileAsync`); `ShipmentReconciler.ReconcileAsync` **không** tự xin `shipment-create` (tránh xin hai lần).
 - Mỗi vận đơn (`ShipmentReconciler.ReconcileAsync`): `TryGetStatusReader` null ⇒ §3.4; gọi hãng **ngoài** transaction; thất bại ⇒ UoW `requiresNew` `ReconcileAttemptCount++`, `FailureReason` (đã che), `shipping_reconcile_failed_total`; chạm trần ⇒ `Discrepancy` + cảnh báo. Thành công ⇒ **mỗi vận đơn một UoW `Begin(requiresNew: true, isTransactional: true)`** (không gộp lô, không lồng UoW lượt chạy — SRS §12 B3 v0.4.4): reset `ReconcileAttemptCount = 0`, `LastReconciledAtUtc`, chèn `ShipmentEvent` đối soát, `ApplyProviderEvent(source: Reconciliation)` / `ClearPendingConfirm()` + `Discrepancy(WebhookOnly)` khi hãng chưa giao, `AmountMismatch` khi COD lệch (`Money.Equals` cùng `Currency`, dung sai 0), outbox. `Delivered` không qua webhook ⇒ `shipping_webhook_missing_total`.
 - `23505` `ShpDiscrepancies` ở job (đường (i)): để UoW vận đơn dispose (rollback cả trạng thái + outbox), UoW mới đọc dòng mở ⇒ `LastSeenAtUtc` hoặc `Information`; vận đơn được chọn lại nhịp sau; đi tiếp vận đơn kế (TC-38, TC-42).
+- **Lớp hai `23505` của `UX_ShpShipmentEvents_TenantId_ProviderCode_ProviderEventId` (⬜ `D-540` (A)(3), lát `W21-2d`):** `ShipmentReconciler` (chung job + tay) bắt **theo tên** bằng `LaTrungTheoTen` (tên/SqlState khác ⇒ ném lại) **bên trong** `xuLy`, trước khi tới guard (bài học `25P02`, §5.2 bước 9): để UoW vận đơn dispose (rollback trạng thái + outbox + lệch), log `Information`, trả `Unchanged` + `IsReplay = true`; đường job: bỏ vận đơn, đi tiếp, không tăng đếm. **0** lỗi DB lọt ra API.
+- **`xmin` lệch khi `CompleteAsync` UoW vận đơn (webhook ghi cùng lúc, E7):** không phải outcome — rollback; job: bỏ vận đơn, không tăng `ReconcileAttemptCount`, chọn lại nhịp sau; đường tay: **NÉM** `0205` (409 — `D-539`; như sửa tay §5.5, SRS §8.2 #6 "lệch ⇒ NÉM LỖI"); guard ghi `ThatBai` (`IdempotencyGuard.cs:161-165`) ⇒ bấm lại cùng phút được chạy thật (`:124-126`).
+
+**Đường tay `TriggerReconcileAsync` (⬜ `D-540` (A), lát `W21-2e`; `[UnitOfWork(isTransactional: false)]`):**
+
+1. Đọc `Shipment` (UoW không transaction; không thấy ⇒ `EntityNotFoundException`).
+2. `Status = Created` ⇒ `TryAcquireAsync(ShippingHubLockKeys.ShipmentCreate(t, o), TimeSpan.Zero)`; bận ⇒ trả `Outcome = Busy`, `RunId = null`, **0** bản ghi guard, 0 gọi hãng, `ReconcileAttemptCount` không đổi, `lock_skipped_total{module="shipping"}` +1.
+3. `IIdempotencyGuard.ThucThiAsync(IdempotencyKey.Cua($"shipping:reconcile-manual:{ProviderCode}", $"{tenant|host}:{shipmentId:N}:{runId}"), payload, xuLy)` — `runId = "man:" + yyyyMMddHHmm` (UTC, S10 giữ); payload JSON tất định `{"shipmentId":"<N>","runId":"<runId>"}`; `xuLy` = `ShipmentReconciler.ReconcileAsync` (cùng code với job) trả `ReconcileResultDto` dạng JSON. Scope = 26 + `ProviderCode` ≤ 64; value ≤ 86 ≤ 256. Value có `shipmentId` ⇒ vận đơn **khác** cùng phút ⇒ khoá khác ⇒ đối soát thật (đóng lỗi "nhận kết quả cũ của vận đơn đầu" của khoá SRS §7.3).
+4. Mọi nhánh `IdempotencyOutcome`: `DaThucThi` ⇒ trả DTO, `IsReplay = false` · `TraVeKetQuaCu` (bấm đúp / FE-proxy thử lại cùng phút, cùng vận đơn) ⇒ giải DTO từ `Result`, đặt `IsReplay = true`, **0** gọi hãng, **0** dòng sự kiện mới · `DangXuLy` ⇒ `Outcome = Busy` (**không** ném `eCommerce:Messaging:0002` — mã đó chưa map ở Host ⇒ sẽ thành `403`) · `XungDotPayload` ⇒ không thể với payload tất định ⇒ NÉM `InvalidOperationException` (500, log `Error` — lỗi lập trình, ồn).
+5. `Busy` không ghi bản ghi guard ⇒ hết bận bấm lại chạy thật; `CarrierFailed`/`NotSupported` là kết quả **hoàn thành** của guard ⇒ bấm lại cùng phút nhận bản phát lại (giữ quota hãng — SRS §9), phút sau chạy lại.
+
+**Ánh xạ nhánh → đúng MỘT `ShipmentReconcileOutcome`** (thứ tự ưu tiên khi trùng: `Busy`/`NotSupported` (chưa gọi hãng) → `CarrierFailed` → `DiscrepancyFound` → `Applied` → `Unchanged`):
+
+| Nhánh §5.3 | Outcome | Ghi chú |
+|---|---|---|
+| `Created` + khoá `shipment-create` bận; guard `DangXuLy` | `Busy` | đường tay; job: bỏ vận đơn |
+| `TryGetStatusReader` null | `NotSupported` | §3.4 |
+| gọi hãng `Success = false` (kể cả lần chạm `MaxReconcileAttempts` có ghi `Discrepancy` + cảnh báo) | `CarrierFailed` | `ReconcileAttemptCount++`, `FailureCode` = mã module đã che; lệch tra qua `GetDiscrepanciesAsync` |
+| hãng trả `Found = false` | **`CarrierFailed`** | **ARCH chọn:** `FailureCode = 0204` (`ShipmentNotMatched`), `ReconcileAttemptCount++`, **không** ghi lệch ngay. Lý do: vận đơn vừa tạo có thể chưa tra được ở hãng (độ trễ chỉ mục phía hãng) ⇒ ghi `Discrepancy` ngay sẽ báo động giả; nhánh trần sẵn có (chạm `MaxReconcileAttempts` ⇒ `Discrepancy` + cảnh báo) đã biến "không tìm thấy kéo dài" thành lệch có dấu vết. SRS-delta **S20** |
+| không ánh xạ được mã hãng | `DiscrepancyFound` | dòng sự kiện đối soát `Rejected` + `0210`, `Discrepancy(UnmappedStatusCode)` |
+| `ApplyProviderEvent` NÉM `0205` (không đến được / hấp thụ) | `DiscrepancyFound` | dòng `Rejected` + `0205`, `Discrepancy(StatusMismatch)` |
+| hãng chưa giao khi đang chờ (`ClearPendingConfirm`) | `DiscrepancyFound` | `Discrepancy(WebhookOnly)` |
+| COD lệch | `DiscrepancyFound` | `Discrepancy(AmountMismatch)`; thắng `Applied` nếu cùng lúc đổi trạng thái |
+| `23505` `ShpDiscrepancies` có dòng mở ⇒ `LastSeenAtUtc` | `DiscrepancyFound` | trạng thái rollback |
+| `23505` `…_Kind_RunId` không có dòng mở | `Unchanged` | 0 ghi, log `Information` |
+| áp được (gồm xác nhận `Delivered`/`Returned`) | `Applied` | |
+| hãng cùng trạng thái / `IgnoredStale` | `Unchanged` | reset `ReconcileAttemptCount = 0`, `LastReconciledAtUtc` |
+| `23505` `UX_ShpShipmentEvents_…` (lớp hai) | `Unchanged` + `IsReplay = true` | |
+| `xmin` lệch | — (NÉM `0205`, 409) | không phải outcome — đoạn trên |
 - Gauge `shipping_shipments_stuck` = số chưa hấp thụ quá `SlaDueAtUtc`/`StuckInTransitHours`, ghi mỗi nhịp; nhịp rỗng < 10 log (NFR-009).
 
 ### 5.4 Job nhặt lại sự kiện (`ShipmentEventRetryJob`, chu kỳ `UnprocessedEventRetryMinutes`)
@@ -296,7 +378,7 @@ public sealed record CarrierShipmentStatusResult   // bất biến khuôn D-129,
 
 ### 5.5 Sửa tay `OverrideStatusAsync`
 
-Khoá `ShipmentOverride` (chờ `LockWaitSeconds`) → đọc `Shipment`; **nếu `Created`** ⇒ lấy **thêm** `ShipmentCreate(tenantId, orderId)` với **cùng** `LockWaitSeconds`, bận ⇒ `eCommerce:Lock:0001` (409) như huỷ (`D-536` AQ1 (4); thứ tự cố định `ShipmentOverride` → `ShipmentCreate`, huỷ chỉ lấy `ShipmentCreate` ⇒ không vòng; TC-46: 0 dòng `manual:*`, 0 ETO, lock giả ghi đúng thứ tự) → UoW transactional (đọc lại `Shipment`) → `Shipment.OverrideStatus(target, reason, nowUtc)`: `target ∈ {Delivered, Returned}` ⇒ `0206`; nguồn hấp thụ ⇒ `0208`; chỉ cạnh trực tiếp #1–#10 (không #16) — sai ⇒ `0205`; `StatusSource = Manual`, **không** `ConfirmedAtUtc`; chèn `ShipmentEvent(ProviderEventId = "manual:{guid}", Status = Applied)` + outbox `ShipmentStatusChangedEto`; `xmin` lệch ⇒ `0205` (409). `Reason` bắt buộc (≤ 500), audit ABP.
+Khoá `ShipmentOverride` (chờ `LockWaitSeconds`) → đọc `Shipment`; **nếu `Created`** ⇒ lấy **thêm** `ShipmentCreate(tenantId, orderId)` với **cùng** `LockWaitSeconds`, bận ⇒ `eCommerce:Lock:0001` (409) như huỷ (`D-536` AQ1 (4); thứ tự cố định `ShipmentOverride` → `ShipmentCreate`, huỷ chỉ lấy `ShipmentCreate` ⇒ không vòng; TC-46: 0 dòng `manual:*`, 0 ETO, lock giả ghi đúng thứ tự) → UoW transactional (đọc lại `Shipment`) → `Shipment.OverrideStatus(target, reason, nowUtc)` — thứ tự kiểm (`D-541` #3): **(1) đầu tiên** `target ∈ {Delivered, Returned, Cancelled}` ⇒ `0206` (400) — huỷ **chỉ** qua `CancelShipmentAsync` (gọi hãng + `CoTheHuy()`, một vị từ một chỗ `D-518`/`D-532`), vì sửa tay `Created → Cancelled` không gọi hãng ⇒ vận đơn cũ còn sống ở hãng trong khi đường tạo cho `Generation + 1` (SRS §7.1, `D-109` (4)) ⇒ hai vận đơn / hai lần thu COD; **(2)** nguồn hấp thụ ⇒ `0208`; **(3)** chỉ cạnh trực tiếp #1, #3, #4, #5, #7, #8, #9 (không #16) — sai ⇒ `0205`. Đích sửa tay được = {`PickedUp`, `InTransit`, `OutForDelivery`, `DeliveryFailed`, `Redelivery`, `Returning`}. Ca "hãng đã huỷ, mất webhook" lấy lại qua **đối soát** (§5.6 cạnh #2). TC-28 thêm ca `OverrideStatusAsync(Cancelled)` từ `Created` ⇒ `0206`, `Status` giữ `Created`, 0 dòng `manual:*`, 0 ETO (SRS-delta S16); `StatusSource = Manual`, **không** `ConfirmedAtUtc`; chèn `ShipmentEvent(ProviderEventId = "manual:{guid}", Status = Applied)` + outbox `ShipmentStatusChangedEto`; `xmin` lệch ⇒ `0205` (409). `Reason` bắt buộc (≤ 500), audit ABP.
 
 ### 5.6 `Shipment.ApplyProviderEvent` (Domain, thứ tự kiểm SRS §3.2)
 
@@ -309,6 +391,8 @@ public ProviderEventDecision ApplyProviderEvent(
 ```
 
 #14 cũ hơn (`providerOccurredAtUtc ?? receivedAtUtc` < `LastProviderEventAtUtc`) ⇒ `IgnoredStale` → #11–#13 hấp thụ ⇒ NÉM `0205` → cạnh trực tiếp/#16 theo `ShipmentDeliveryStateMachine` (bảng đến-được **sinh** từ danh sách cạnh; "tiến" = đến được, **cấm** so số enum) → `T ∈ {Delivered, Returned}` mà `source ≠ Reconciliation` ⇒ `PendingConfirmStatus = T`, `Status` giữ (`PendingConfirmation`); `Reconciliation` ⇒ `Status = T`, `StatusSource = Reconciliation`, `ConfirmedAtUtc = nowUtc`, `PendingConfirmStatus = null` (thoả `CK_ShpShipments_BR004`); `T = DeliveryFailed` thiếu `hasCarrierReason` ⇒ `0205`; đích không đến được ⇒ `0205`. Áp được ⇒ `LastProviderEventAtUtc = max(...)`, `ProviderStatusCode`. Chỉ áp cho `Status ∈ {Created…Returning}`; `Draft`/`Submitting`/`SubmitFailed` ⇒ `0205`. `ShipmentStateMachine` của `SHP-001` **không** đổi.
+
+**Cạnh #2 `Created → Cancelled` do hãng huỷ (đối chiếu `D-541` #3):** thiết kế trên **không** lọc cạnh theo `source` ngoài BR-004 ⇒ `ApplyProviderEvent(Cancelled, Webhook | Reconciliation)` áp được #2 (không qua `CoTheHuy()` — đây là sự thật hãng báo, không phải lệnh huỷ của ta; không gọi hãng; chỉ `ShipmentStatusChangedEto`). Nhưng SRS §3.2 #2 cột "Ai được phép" chỉ ghi "webhook · API nội bộ" ⇒ **lệch** ⇒ SRS-delta **S15** (`ba` thêm "đối soát"); **không** mở đường sửa tay (`Manual` ⇒ `0206`, §5.5). Test: TC-36 bảng mọi cặp có ca `(Created, Cancelled, Reconciliation) ⇒ Applied`.
 
 ---
 
@@ -326,23 +410,36 @@ public ProviderEventDecision ApplyProviderEvent(
 
 | Lát | Nội dung | Migration | Ca test bắt buộc | Ước dòng (trừ migration) |
 |---|---|---|---|---|
-| `W21-2a` | `Domain.Shared` (2 enum, mã `0201`–`0210` + nới test dải `D-512` ⑥, hằng tên index/CHECK/trigger, Setting mới) + `Domain` (`ShipmentDeliveryStateMachine`, `Shipment.ApplyProviderEvent`/`ConfirmFromReconciliation`/`ClearPendingConfirm`/`OverrideStatus`, 3 entity, masker, `ShipmentEventKeys`, khoá mới) | không | TC-09, 10, 11, 28, 34, 35, 36 (bảng mọi cặp), 08, 07 (masker), enum số đích danh | ~550 |
-| `W21-2b` | Cấu hình EF 3 bảng + 3 `DbSet` + **migration** + trigger SQL thô; `PostgreSqlSchemaTests` 135 → 139 + tên đích danh | **có** (một chủ) | TC-06, TC-29 (ca mới nếu thiếu), TC-41, NND đích danh, `DbSetRegistrationTests` | ~350 |
-| `W21-2c1` | **Đường vào B1:** cổng verifier + factory + lớp cơ sở (kích thước/IP/token) + `IWebhookTenantResolver` (hằng `host` + chống mơ hồ, `D-536` AQ3) + `ShipmentWebhookReceiver` (B1, bắt `23505` theo tên) + 7 metric (`shared/` + `XC-005` §5.1) | không | TC-01, 02, 03, 04, 31, **49**, **51**, test kiến trúc §2.3 | ~400 |
-| `W21-2c2` | **Xử lý B2:** `ShipmentEventProcessor` (bước 0 đọc trước + khoá `shipment-create` chờ 0 khi `Created` — `D-536` AQ1 (2); bước 1–9) + `CarrierStatusMapper` + `ShipmentDiscrepancyWriter` + 4 ETO `INotificationEvent` + `ShipmentEtoFactory` | không | TC-12, 13–18, 19, 22, 25, 26, 42 (phần B2), **44** (+ negative control bỏ nhánh khoá ⇒ đỏ), **47**, **48 (a)** (marker + ánh xạ trường→cột, ngoại lệ đúng {`FromStatus`}), **52** | ~500 |
-| `W21-2d` | `IShippingCarrierStatusReader` + `TryGetStatusReader` + `ShipmentReconciler` (khoá `shipment-create` chờ 0 khi `Created`, bận ⇒ bỏ nhịp, không tăng `ReconcileAttemptCount` — `D-536` AQ1 (3)) + 2 job + 2 worker + `ShippingHubWorkersOptions` + sửa `OnApplicationInitializationAsync` + `appsettings.Development.json` | không | TC-05, 20, 21, 27, 30, 33, 38, 39, 40, 42 (phần job), 43, **45 (đường job)**, **50**, **53 (khoá guard có tenant, đường job)** | ~600 |
-| `W21-2e` | 8 method app service (`OverrideStatusAsync` lấy thêm `ShipmentCreate` khi `Created` — `D-536` AQ1 (4); `ShipmentEventDto` đủ 6 trường bắt buộc, cấm `RawPayloadMasked`/`SourceIp`) + action `ShipmentController` (+ `[UnitOfWork(isTransactional: false)]` ở reconcile) + 7 quyền + `TC02b` 8 → 15 + map HTTP `0205`/`0206`/`0208` + ma trận 200/401/403 + `pnpm spec:snapshot`/`gen:api` | không | TC-23, 24, 28 (đường HTTP), **45 (đường `TriggerReconcileAsync`)**, **46**, **48 (b)** (`ShipmentEventDto`), **53 (`RunId` đường tay `man:…`)**, đồng bộ UoW controller↔app service, ma trận quyền | ~600 |
+| `W21-2a` | `Domain.Shared` (2 enum lưu DB, mã `0201`–`0210`, hằng tên index/CHECK/**2 trigger**, Setting mới) + **map HTTP 10 mã ở Host + `TC70` `13 → 23` cùng commit** (`D-539`) + `Domain` (`ShipmentDeliveryStateMachine`, `Shipment.ApplyProviderEvent`/`ConfirmFromReconciliation`/`ClearPendingConfirm`/`OverrideStatus` (tập `0206` gồm `Cancelled`), 3 entity (`ShipmentEvent : Entity<Guid>, IMultiTenant`), masker, `ShipmentEventKeys`, khoá mới) | không | **TC70** (`ShippingHubLat2f2HostTests.cs:222-256`, 23 mã), **ca dải mã `D-512` ⑥ mới** (`01dd`/`02dd`, 0 trùng), enum số đích danh (`ShipmentEventStatus`, `ShipmentDiscrepancyKind`); phần Domain ᴰ của TC-07 (hàm masker), 08 (`Money.Equals`), 09, 10, 11, 28 (gồm `Cancelled`), 34, 35, 36 (bảng mọi cặp, gồm cạnh #2 theo nguồn) | ~550 |
+| `W21-2b` | Cấu hình EF 3 bảng + 3 `DbSet` + **migration** + 1 hàm + 2 trigger SQL thô; `PostgreSqlSchemaTests` 135 → 139 + tên đích danh (4 unique, 2 trigger) | **có** (một chủ) | TC-06 (gồm `TRUNCATE` ⇒ `23001`, `DanhDau` qua EF lọt), TC-29 (ca mới nếu thiếu), TC-41, NND đích danh, `DbSetRegistrationTests` | ~350 |
+| `W21-2c1` | **Đường vào B1:** cổng verifier + factory + lớp cơ sở (kích thước/IP/token) + `IWebhookTenantResolver` (hằng `host` + chống mơ hồ, `D-536` AQ3) + `ShipmentWebhookReceiver` (B1, bắt `23505` theo tên) + 7 metric (`shared/` + `XC-005` §5.1) | không | TC-02, 03, 07, 13, 14, 15, 16, 25, **49**, **51**, test kiến trúc §2.3 | ~400 |
+| `W21-2c2` | **Xử lý B2:** `ShipmentEventProcessor` (bước 0 đọc trước + khoá `shipment-create` chờ 0 khi `Created` — `D-536` AQ1 (2); bước 1–9; tenant của dòng §2.3) + `CarrierStatusMapper` + `ShipmentDiscrepancyWriter` + 4 ETO `INotificationEvent` + `ShipmentEtoFactory` | không | TC-01, 04, 09, 10, 11, 12 (bước nhặt lại gọi thẳng `ProcessAsync`), 17 (`Rejected` + `0210`), 22, 26, 34, 35, 36, **44** (+ negative control bỏ nhánh khoá ⇒ đỏ), **47**, **48 (a)**, **52**; phần B2 của TC-42 | ~500 |
+| `W21-2d` | `IShippingCarrierStatusReader` + `TryGetStatusReader` + `ShipmentReconciler` (khoá do bên gọi giữ; bắt `23505` `UX_ShpShipmentEvents_…` theo tên — lớp hai `D-540` (A)(3)) + enum `ShipmentReconcileOutcome` + `ReconcileResultDto` (`D-540` (B)) + 2 job + 2 worker + `ShippingHubWorkersOptions` + sửa `OnApplicationInitializationAsync` + `appsettings.Development.json` | không | TC-05, 08, 18, 19, 20, 21, 27, 30, 31, 33, 38, 40, 42, 43, **50**; phần job của TC-39, **45**, **53** ((a) khoá guard job có tenant; (e) ở mức `ShipmentReconciler` ⇒ `Unchanged` + `IsReplay = true`); ca reflection `ShipmentReconcileOutcome` 0…5; negative control bỏ `catch` theo tên ⇒ TC-53 (e) đỏ | ~600 |
+| `W21-2e` | 8 method app service (`TriggerReconcileAsync` guard `shipping:reconcile-manual:{ProviderCode}` + mọi nhánh `IdempotencyOutcome` — `D-540` (A); `OverrideStatusAsync` lấy thêm `ShipmentCreate` khi `Created` — `D-536` AQ1 (4); `ShipmentEventDto` đủ 6 trường bắt buộc, cấm `RawPayloadMasked`/`SourceIp`) + action `ShipmentController` (+ `[UnitOfWork(isTransactional: false)]` ở reconcile) + 7 quyền + `TC02b` 8 → 15 + ma trận 200/401/403 + `pnpm spec:snapshot`/`gen:api` | không | TC-23 (phần `[Authorize]` cấp class; `[AllowAnonymous]` webhook = 0 tới P10 — §1.3), 24, 28 (đường app service, ca `Cancelled`), 39, **45** (đường tay `Outcome = Busy`, 0 bản ghi guard), **46**, **48 (b)**, **53** (`RunId` `man:…` + (c) bấm hai lần cùng phút ⇒ `IsReplay = true` + (d) hai vận đơn cùng phút ⇒ cả hai chạy thật + (e) qua `TriggerReconcileAsync`); đồng bộ UoW controller↔app service, ma trận quyền; negative control bỏ `shipmentId` khỏi value ⇒ TC-53 (d) đỏ | ~600 |
 | `W21-3` (fe) | Theo `D-537`: **chỉ** `apps/admin-web/components/shipping/OrderShipmentPanel.tsx` + `apps/admin-web/lib/shipping.ts` (hàm thuần nhãn) + khoá i18n `vi.json`/`en.json`: (i) nhãn `ShipmentDto.statusSource` (5 nhãn SRS §10, giá trị lạ ⇒ trung lập); (ii) timeline **chỉ đọc** từ `GetEventsAsync` (Timeline primitive sẵn có, **không** sửa `packages/ui`; `PendingConfirmation` "chờ đối soát xác nhận", `IgnoredStale` "Tin cũ", `Rejected` kèm mã; chưa có mã hãng ⇒ không gọi; lỗi tải không sập panel). `ShipmentDto` **không** đổi; `ShipmentEventDto` đủ 6 trường (W21-2e). Nút đối soát/sửa tay, màn lệch, màn ánh xạ, liệt kê `Unmatched` = nợ `WEB-001` | không | Vitest nhãn nguồn (5 + lạ), nhãn dòng timeline theo `Status`, 3 trạng thái loading/empty/error; ca reflection `D-520` (ii) xanh; `pnpm lint/typecheck/test/build`; `gen:api` không đổi `schema.d.ts` sau commit | ≤ ~300 |
 | `W21-4` (qa/rev) | Integration PostgreSQL TC-02/03/06/12/21/22/29/33/38/40/41/42; negative control trigger + cờ worker + bắt theo tên index + **nhánh khoá TC-44**; `rev` | không | toàn bộ **53** TC (TC-32/TC-37 chờ consumer Sales — đánh dấu) | — |
 | `W21-5` (ops) | runbook deploy WP-21 (tệp mới cạnh `docs/ops/SHP-001-deploy.md`) + sửa `SHP-001-deploy.md` §2/§4 theo `D-534`, trích `D-535`; cờ Production `false`; `pg_dump` + DbMigrator; checklist P10/P4/R6 | không | `-DayDu` (G6 trên Linux CI) | — |
 
 Điểm xanh: cuối mỗi lát `dotnet build --no-incremental` 0 warning mới + `dotnet test` số ca tăng; `W21-2b` thêm DbMigrator + kiểm DB thật. Thứ tự: `2a → 2b → 2c1 → 2c2 → 2d → 2e → 3 → 4 → 5`; `2c1`/`2c2`/`2d` cần bảng (`2b`); `2c2` cần receiver (`2c1`) cho TC đầu-cuối; `2e` cần `2c2`/`2d`. **Lý do tách `2c`:** cộng TC-44/47/48 (a)/49/51/52 và khoá bước 0 vào lát ~600 cũ ⇒ vượt ~600 dòng; ranh giới tách = B1 (đường HTTP, không khoá) | B2 (sau ACK, có khoá).
 
+**Bảng phủ 53 TC — lát mà TC xanh đủ** (ᴰ = phần Domain chạy trước ở `W21-2a`; không TC nào đặt trước lát có code nó cần):
+
+| Lát | TC xanh đủ |
+|---|---|
+| `W21-2b` | 06, 29, 41 |
+| `W21-2c1` | 02, 03, 07ᴰ, 13, 14, 15, 16, 25, 49, 51 |
+| `W21-2c2` | 01, 04, 09ᴰ, 10ᴰ, 11ᴰ, 12, 17, 22, 26, 34ᴰ, 35ᴰ, 36ᴰ, 44, 47, 52 |
+| `W21-2d` | 05, 08ᴰ, 18, 19 (phần "0 đơn đóng" đã có ở TC-04), 20, 21, 27, 30, 31 (chạy TC-01 + TC-05), 33, 38, 40, 42, 43, 50 |
+| `W21-2e` | 23, 24, 28ᴰ, 39, 45, 46, 48, 53 |
+| `W21-4` | 32, 37 — chờ consumer Sales (đánh dấu, không chặn) |
+
+Đếm: 3 + 10 + 15 + 15 + 8 + 2 = **53** — 0 mồ côi, 0 trùng.
+
 **Việc đầu tiên của `be` ở từng lát (chỗ arch chưa đối chiếu với code):**
 
 | Lát | Việc đo trước khi dựa vào |
 |---|---|
-| `W21-2a` | Tìm test dải mã `D-512` ⑥ ("mọi hằng `ShippingHubErrorCodes` ∈ `0101`–`0199`") — arch **chưa** tìm thấy vị trí (`codegraph_explore` không trả); có ⇒ nới thành `{0101–0199} ∪ {0201–0210}` cùng lát; không có ⇒ thêm ca dải mới. Ghi `file:dòng` vào handover |
+| `W21-2a` | Test dải mã `D-512` ⑥ **chưa từng dựng** ⇒ **thêm mới** (không nới test cũ); TC70 có thật ở `ShippingHubLat2f2HostTests.cs:222-256` ⇒ sửa `13 → 23` + `mong` cùng commit thêm hằng (`D-539`). Ghi `file:dòng` ca mới vào handover |
 | `W21-2a` | Masker shipping: dựng riêng (không gọi `PaymentTransaction.MaskSensitiveData` — hàm đó **không** che SĐT/email, §5.1 bước 3); chốt tập mẫu theo BR-006 SRS trước khi viết TC-07 |
 | `W21-2c1` | `ITenantStore` (ABP, ngoài chỉ mục codegraph): xác nhận `ShippingHub.Application` đã tham chiếu gói chứa `Volo.Abp.MultiTenancy.ITenantStore` (không thêm `ProjectReference` mới — B2) và chữ ký `FindAsync(string name)` + trường hoạt động của `TenantConfiguration` ở ABP 10.7 |
 | `W21-2e` | ABP entity history cho audit ánh xạ (`UpsertStatusMappingAsync`/`ApproveStatusMappingAsync`): xác nhận `CarrierStatusMapping` được bật theo dõi thay đổi hoặc ghi audit tường minh |
@@ -368,7 +465,7 @@ public ProviderEventDecision ApplyProviderEvent(
 
 ### 9.1 SRS-delta (BA sửa — arch **không** sửa SRS)
 
-> **Trạng thái: S1–S13 đã áp ở `shp-002` v0.4.5** (commit `5d7dea4c`, kèm `D-536`/`D-537`, TC-44…TC-53). Bảng dưới giữ làm vết; vòng 2 **không** có delta mới.
+> **Trạng thái: S1–S13 đã áp ở `shp-002` v0.4.5** (commit `5d7dea4c`, kèm `D-536`/`D-537`, TC-44…TC-53) — giữ làm vết. **Vòng 3: S14–S24 MỚI, ⬜ chờ `ba` áp** trên nhánh WP-21 trước code `W21-2c2`/`W21-2d` (bảng thứ hai). Arch **chỉ liệt kê**, không sửa SRS. `D-539` 0 SRS-delta.
 
 | # | Mục SRS | Sửa (đã áp v0.4.5) |
 |---|---|---|
@@ -386,6 +483,22 @@ public ProviderEventDecision ApplyProviderEvent(
 | S12 | §7.1 ghi chú cơ chế | Khuôn as-built `onUnitOfWorkComplete: true, useOutbox: true` (`ShipmentSubmitPipeline.cs:185`) thay `onUnitOfWorkComplete: false` |
 | S13 | §5.2 `ShpShipmentEvents` | Không có `ShipmentId`/`ClientOrderCode` ⇒ `GetEventsAsync` lọc theo `(ProviderCode, ProviderTrackingCode)` của vận đơn; webhook không kèm mã hãng (§5.2 `ClientOrderCode` "tra theo cột này") chưa có đường — ghi giới hạn hoặc thêm cột |
 
+**Vòng 3 — SRS-delta mới (⬜ `ba` áp):**
+
+| # | Mục SRS | Sửa | Nguồn |
+|---|---|---|---|
+| S14 | §3.3 dòng `Received → Rejected`; §12 (:955, mã lạ); TC-17 | thêm lý do "hoặc không ánh xạ được `ProviderStatusCode` (`FailureCode = 0210`)"; §12 thêm "dòng sự kiện `Rejected` (`0210`)"; TC-17 kỳ vọng thêm `Status = Rejected`, `FailureCode = 0210` | `D-541` #9, docrev #9 |
+| S15 | §3.2 #2 cột "Ai được phép" | thêm "đối soát" (hãng huỷ, mất webhook ⇒ lấy lại qua `Source = Reconciliation`; arch §5.6) — **không** thêm sửa tay | `D-541` #3 |
+| S16 | §6.2 dòng `0206`; §10 hộp thoại "Sửa trạng thái"; TC-28 | `0206` thêm "hoặc `Cancelled` (huỷ chỉ qua `CancelShipmentAsync`)"; hộp thoại ẩn thêm `Cancelled`; TC-28 thêm ca `OverrideStatusAsync(Cancelled)` từ `Created` ⇒ `0206`, `Status` giữ `Created`, 0 dòng `manual:*`, 0 ETO | `D-541` #3, docrev #3 |
+| S17 | BR-002 | thêm "đường tay `TriggerReconcileAsync`" vào danh sách biên vào (guard + unique index) | `D-540` |
+| S18 | §6.1 bảng method + hợp đồng | khai `ReconcileResultDto` (7 trường) + enum `ShipmentReconcileOutcome` 0…5 như arch §3.1; ghi chú `TriggerReconcileAsync`: bận ⇒ `Busy`, trùng phút ⇒ `IsReplay = true`, `xmin` lệch ⇒ NÉM `0205` (409) | `D-540` (B), docrev #5 |
+| S19 | §7.3 bảng khoá idempotency | tách dòng **đường tay** riêng: scope `shipping:reconcile-manual:{ProviderCode}`, value `{tenant\|host}:{shipmentId:N}:{runId}` (dòng "Job đối soát" hiện gộp `man:` vào khoá job không có `shipmentId`) | `D-540` (A)(1), docrev #2 |
+| S20 | §6.2 dòng `0204`; §12 | `0204` thêm "đối soát: hãng trả không tìm thấy vận đơn (`ReconcileResultDto.FailureCode`, `Outcome = CarrierFailed`, tính vào `ReconcileAttemptCount`)" — lựa chọn của arch §5.3 cho nhánh `Found = false` | arch §5.3 (trong phạm vi `D-540` (B)) |
+| S21 | §8.2 + bảng khoá phân tán | thứ tự khoá đường tay: `shipment-create` (chờ 0, chỉ khi `Created`) → khoá guard `shipping:reconcile-manual:*` | `D-540` (A)(1) |
+| S22 | TC-45 cột kết quả | đường tay = `Outcome = Busy`, **0** bản ghi guard, 0 gọi hãng (thay "outcome đã có") | `D-540`, docrev #5 |
+| S23 | TC-53 | thêm (c) bấm hai lần cùng phút cùng vận đơn ⇒ lần 2 `IsReplay = true`, 0 gọi hãng lần 2, 0 dòng sự kiện mới; (d) hai vận đơn cùng phút ⇒ cả hai đối soát thật; (e) chèn sẵn dòng `reconcile:man:…` rồi gọi (guard giả rỗng) ⇒ `Unchanged` + `IsReplay = true`, không `500` | `D-540` ⑥, docrev #2 |
+| S24 | §5.2 trigger; §8.1 #2; TC-06 | hai trigger một hàm (`TR_ShpShipmentEvents_AppendOnly` ROW `UPDATE OR DELETE` + `TR_ShpShipmentEvents_NoTruncate` STATEMENT `TRUNCATE`); TC-06 thêm ca `TRUNCATE` ⇒ `23001` và ca `DanhDau` qua EF lọt / đổi cột payload ⇒ `23001` | `D-541` #10 ⑥, docrev #10 |
+
 ### 9.2 Câu hỏi mở
 
 **Không còn câu mở.** `SHP-002-AQ1`…`AQ5` **đã đóng — `D-536`/`D-537`** (TẠM CHỐT, DEC uỷ quyền):
@@ -397,6 +510,12 @@ public ProviderEventDecision ApplyProviderEvent(
 | `SHP-002-AQ3` | `D-536` AQ3 (a): mã dành riêng `host`, tenant trùng tên ⇒ `0207` | §2.2, §3.2 |
 | `SHP-002-AQ4` | `D-536` AQ4 (a): 0 `Discrepancy` cho sự kiện không khớp, `UnmatchedEvent = 5` giữ chỗ | §2.2, §5.4 |
 | `SHP-002-AQ5` | `D-537` (a) thu hẹp: chỉ `OrderShipmentPanel.tsx` + lib/i18n; còn lại nợ `WEB-001` | §3.1, §7 `W21-3` |
+| docrev arch #1 | `D-539`: map 10 mã, TC70 `13 → 23`, ca dải mới — `W21-2a` | §1.1, §2.2, §3.5, §7 |
+| docrev arch #2, #5 | `D-540`: guard đường tay + lớp hai `23505`; `ReconcileResultDto` + `ShipmentReconcileOutcome` | §3.1, §3.5, §5.3, §7, §9.1 S17–S23 |
+| docrev arch #3, #9, #10, #12 | `D-541`: `Cancelled` ⇒ `0206`; `Rejected` + `0210`; 2 trigger 1 hàm; `Entity<Guid>, IMultiTenant` | §2.2, §4, §5.2, §5.5, §5.6, §9.1 S14–S16, S24 |
+| docrev arch #7 | `D-538`: đường bắt kịp mọi consumer | §1.3, §3.3 |
+
+Vòng 3 **không** thêm câu mở: nhánh `Found = false` arch chọn `CarrierFailed` trong phạm vi `D-540` (B) (§5.3); `xmin` lệch ở đường tay là NÉM theo E7 có sẵn (không phải outcome).
 
 ---
 
@@ -407,4 +526,5 @@ public ProviderEventDecision ApplyProviderEvent(
 - Tên index/CHECK/trigger ≤ 63 ký tự (đếm ở §4).
 - Vòng 2 đã đối chiếu: `eCommerceMetricTags.Allowed` có `kind`/`from`/`to` (§3.5); tập mẫu `PaymentTransaction.MaskSensitiveData` (§5.1 bước 3 — không che SĐT/email). Còn **chưa đối chiếu** (test dải mã `D-512` ⑥, `ITenantStore`, ABP entity history) ⇒ thành việc đầu tiên của `be` theo lát (§7, bảng "Việc đầu tiên").
 - `D-536`/`D-537` phản ánh đủ: khoá §5.2/§5.3/§5.5, ETO §3.3, `host` §3.2, `Unmatched` §5.4, FE §7; 0 câu mở.
+- **Vòng 3:** đóng docrev arch vòng 1 #1–#16 (#15/#16 ở `SHP-001-arch.md` vòng 10). Đối chiếu code N247: `ShippingHubLat2f2HostTests.cs:222-256` (TC70, `:229` = 13), `eCommerceHttpApiHostModule.cs:540-552` (13 dòng map), `ShipmentFailureMapper.cs:27-31`, `ShipmentAppService.cs:44`, `:134-138`, `:307-435`, `IdempotencyGuard.cs:82-167`, `ShipmentSubmitRetryJob.cs:121-171`, `ShipmentEnums.cs:43-50`. Số "8 method / 7 quyền" thống nhất ở §1.2, §2.2, §3.1, §10; `ProviderEventId` đối soát ≤ 59; tên 2 trigger 31 ký tự (≤ 63). Bảng phủ §7 = 53 TC. Mục ⬜ = kế hoạch, chưa có code.
 - 0 sơ đồ Mermaid trong tệp này.
