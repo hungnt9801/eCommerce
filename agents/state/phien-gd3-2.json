@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-424, D-485",
   "ghiChu": "Chuỗi gd3-2 (D-424): WP-53 → WP-19 → WP-31 → WP-20 → WP-21; mỗi WP một nhánh cắt từ đỉnh tich-hop/gd3-2; dong-wp FF vào tich-hop/gd3-2; đỏ cứng + SHP-004 sang gd3-3.",
-  "capNhat": "2026-12-14T20:29:45+07:00",
+  "capNhat": "2026-12-15T00:28:57+07:00",
   "rows": [
     {
       "id": "W53-0",
@@ -738,7 +738,7 @@
       "dependsOn": [
         "W21-1"
       ],
-      "status": "do-dang",
+      "status": "xong",
       "phien": [
         "N248",
         "N249",
@@ -746,15 +746,16 @@
         "N251",
         "N252",
         "N253",
-        "N254"
+        "N254",
+        "N255"
       ],
       "nhanh": "feat/gd3-wp21-webhook-van-don",
       "buoc": "F3 BE",
-      "evidence": null,
-      "ghiChu": "F3 BE: xong lat 2a,2b,2c1,2c2,2d0,2d,2e (8 method app service + controller + 7 quyen + OpenAPI + unit 5108, D-547/D-548, commit d6b6d55a); con 2e integration (8 muc testplan) + NC-55..64",
-      "handover": "docs/nhanh/handover-n254.md",
-      "batDau": "2026-12-14T19:04:23+07:00",
-      "xongLuc": null
+      "evidence": "build 0 error/8 warning (=baseline) · unit 5108 · integration ShippingHub+PostgreSqlSchema 330->360 (360/360, ORCH chay lai) · NC-55..67 do->xanh (negative-control.ps1 exit 0) · docrev vong 7 DOC-OK 0 P1 · check-agent-artifact testplan+docreview DAT · kiem-tat-ca -BoQuaIntegration buoc 1-13 xanh, buoc 14 68/70 (no cu B2/Y1) · D-547/D-548 · SHA fe69c14c 1cca5ed3 c94b9119 7c078796",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n255.md",
+      "batDau": "2026-12-14T20:30:59+07:00",
+      "xongLuc": "2026-12-15T00:28:57+07:00"
     },
     {
       "id": "W21-3",

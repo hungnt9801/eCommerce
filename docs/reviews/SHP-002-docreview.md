@@ -476,3 +476,113 @@ Sửa hai chỗ này thì không còn chỗ phải đoán. Nên thêm vào TC-53
 |---|---|---|---|
 | 31 | đã đóng | P3 | SRS §6.2 :652 cột HTTP của `0205`: "`409` — đường Web Admin (`OverrideStatusAsync` cạnh sai / `xmin` lệch, `TriggerReconcileAsync` `xmin` lệch; map ở Host — `D-539`) · *(luồng webhook/đối soát: vẫn trả `200`)*"; changelog v0.4.8 :1289 |
 | 32 | đã đóng | P3 | SRS §5.2 :410 câu đầu viết theo hành vi ("`UPDATE` bị từ chối khi … ; `DELETE` và `TRUNCATE` bị từ chối mọi dòng"); số trigger chỉ nêu ở câu "Hai trigger, một hàm" |
+
+## Vòng 7 — kiểm nhanh v0.4.13–0.4.15 + arch vòng 6 (N255)
+
+**VERDICT: DOC-OK**
+
+| | |
+|---|---|
+| Tài liệu | SRS `docs/features/shipping/shp-002-webhook-trang-thai-van-don.md` **v0.4.15** (1361 dòng) + `docs/features/shipping/SHP-002-arch.md` **vòng 6** (576 dòng), tại `HEAD` `7c078796`. `git diff --stat 938239a0..HEAD -- docs/features/shipping/` ⇒ SRS 128 dòng đổi, arch 63 dòng đổi (126 thêm, 65 xoá). Phần **mới** từ vòng 6 = commit `f4637bc2` (v0.4.13/v0.4.14 + arch vòng 6) và `d6b6d55a` (v0.4.15); hunk của `a9ae4888` (v0.4.12) đã kiểm ở vòng 6 |
+| Ngày · vòng | 14/12/2026 · **vòng 7** — kiểm nhanh sau N255 (`W21-2e` integration 30 ca + NC-55…67). Vòng trước (vòng 6, v0.4.12): `DOC-OK`, 0 P1 · 1 P2 · 9 P3 (#33–#42) |
+| Người kiểm | agent `docrev` (ngữ cảnh sạch, không đọc giải thích của BA) |
+| Đã đọc | `git diff -U0 --word-diff=plain 938239a0..HEAD` cả hai tệp (mọi hunk). SRS dòng 17, 361, 578–610, 664, 867, 952, 959, 984–996, 1108–1141, 1312–1316, 1340–1361. Arch dòng 1–12, 268–272, 370–391, 448 (+ grep `Resolve` :141/:207/:269/:313/:444, `W21-2e` :463/:475). `decisions.md` dòng 575 (`D-547`), 576 (`D-548`, phần ①). `docs/tests/SHP-002-testplan.md` grep dòng 472–513 (NC-55…67), 528, 558, 567, 637. **Không** đọc lại toàn văn (kiểm nhanh theo ORCH) |
+| Máy | `check-feature-doc.ps1 -WP14` (shp-002) → exit 0, **KẾT QUẢ: ĐẠT** (16/16 heading, 14/14 BR có test, mục đối chiếu dòng 1320, 6 dòng `Open`, 0 TODO) · `git diff 938239a0..HEAD -- docs/features/shipping/ \| grep -c '^+```'` = **0** ⇒ không có khối SQL/lệnh/Mermaid mới |
+
+Kết quả vòng 7: **0 P1 · 1 P2 · 7 P3** (#43–#50). 10/10 phát hiện của vòng 6 (#33–#42) **đã đóng** (bảng cuối mục). Hành vi mô tả ở delta (`D-547`, `D-548`, bước 1b, `NotEligible` muộn) **khớp code** `d6b6d55a`. Phát hiện chủ yếu là nhãn và mốc dòng chưa theo kịp code + test N255.
+
+### 1. Delta v0.4.13–v0.4.15 và arch vòng 6: khớp `D-547`/`D-548` và code
+
+- **`D-548` (1) — 8 DTO.** Bảng §6.1 :601-610 khớp từng lớp: `GetShipmentEventsInput` `:16`, `OverrideShipmentStatusDto` `:46`, `GetDiscrepanciesInput` `:62`, `DiscrepancyDto` `:72`, `ResolveDiscrepancyDto` `:98`, `GetStatusMappingsInput` `:111`, `CarrierStatusMappingDto` `:123`, `UpsertStatusMappingDto` `:150`. Trần độ dài: `Reason` `StringLength(500)`, `ResolutionNote` `StringLength(2048)`, `Note` `StringLength(512)`. `[DisableAuditing]` đúng **hai** chỗ (`:57`, `:106`); `Note` không gắn (`:168-169`). `DiscrepancyDto` có `Currency` + `ActualCurrency` riêng (`:86-89`). Không DTO đọc nào có `RawPayloadMasked`/`SourceIp`.
+- **`D-548` (2)(5) — Resolve.** `ShipmentDeliveryAdminService.ResolveAsync` `:143-187`: kiểm dữ liệu `:147-156` → khoá `ShippingHubLockKeys.DiscrepancyResolve` `:163-166` (bận ⇒ `LockErrorCodes.KhongGianhDuocKhoa`) → đọc lại trong khoá `:169` → đã xử lý ⇒ trả DTO, 0 ghi, 0 comment `:170-175`. Tên khoá `shipping:discrepancy-resolve:{tenantId\|host}:{discrepancyId:N}` (`ShippingHubLockKeys.cs:47-49`) = SRS §8.2 :867 = `D-548` (5).
+- **`D-548` (3) — 2 chặn `400`.** `UpsertMappingAsync` `:300-307`: chặn (a) = khoảng mở (`input.EffectiveFrom`, `input.EffectiveTo ?? ∞`), đúng chữ §6.1 :589. `:309-315`: chặn (b) = `canDong.Count > 0 && input.EffectiveFrom < DateOnly.FromDateTime(now)`. Cả hai chạy **trước** `CloseWindow` (`:317-321`) ⇒ 0 ghi. Mã mới (`canDong` rỗng) không bị chặn (b) ✓.
+- **`D-548` (4) — audit.** `ShipmentAppService.cs:517-559`: 8 method `public virtual`, `[Authorize]` theo từng method khớp cột Permission §6.1. `TriggerReconcileAsync` có `[UnitOfWork(isTransactional: false)]` (`:526`). Upsert xin thêm `Approve` khi bật xác nhận (`:551-553`). Sửa tay ghi lý do **đã che** vào `Comments` (`ShipmentOverrideService.cs:162-164`).
+- **`D-547` — Q14.** `RecordFailureAsync` `:197-264`: `if (shipment.CoTheDoiSoat())` `:217` bọc đếm + trần; `OnReconcileFailed` `:242` luôn chạy; log riêng cho nhánh không đếm `:255-261` (việc (3) của `be` đã làm); trả `CarrierFailed` `:263`. Khớp §12 :986 và arch :385. XML doc `ShipmentEnums.cs:78-81` đã bỏ vế "0 gọi hãng" tuyệt đối (phần `be` của #33).
+- **Bước 1b + `NotEligible` muộn.** `ShipmentManualReconcileService.TriggerAsync` `:59-104`: 1b `:70-77` (`!shipment.CoTheDoiSoat()`) → `shipment-create` chờ 0 `:83-95` → guard `:108-173` (`TraVeKetQuaCu` ⇒ `IsReplay = true` `:152`; `DangXuLy` ⇒ `Busy` `:159-164`). `NotEligible` muộn (ii) = `ApplyInUnitOfWorkAsync` `:314-324`, trả từ **trong** `xuLy` ⇒ guard ghi hoàn thành. Khớp §6.1 :584 và arch :376/:382.
+- **"Ngoại lệ luôn `++`".** §12 :986 và arch :385/:386 có ngoại lệ `D-547`. Còn hai chỗ chưa có (#47).
+
+### 2. §14.1 so với test thật của N255 (cho #43)
+
+Tên ca dưới đây đã xác nhận bằng `Grep` `public (async Task|void)` trong 4 tệp `ShippingHubW212e*.cs`. Tệp viết tắt: **HostT** = `test/eCommerce.IntegrationTests/ShippingHubW212eHostTests.cs`, **DbT** = `test/eCommerce.IntegrationTests/ShippingHubW212eDbTests.cs`, **UT** = `test/eCommerce.Tests/ShippingHub/ShippingHubW212eTests.cs`, **AdmT** = `test/eCommerce.Tests/ShippingHub/ShippingHubW212eAdminServiceTests.cs`. Mã NC theo testplan :472-513.
+
+| Mục SRS còn ⬜ / "Chưa phủ" | Ca có thật | NC |
+|---|---|---|
+| §14.1 :1138 ⬜ ca Q14 "(chưa có)" | `Q14_CarrierFailed_HapThuGiuaChung_D547__dem_va_FailureReason_giu_0_StuckInTransit_failed_total_1` (HostT :703; testplan :558 "Theory 2 hàng, ✅ xanh") | ⬜ NC "bỏ `if (shipment.CoTheDoiSoat())`" — **không** có trong NC-55…67 |
+| §14.1 :1141 TC-31 đường tay (+ câu cuối "ca listener ném lỗi của TC-31 cho đối soát chưa có") | `TC31_BR014_duong_tay__diem_phat_webhook_missing_SAU_commit__…` (HostT :785) · `TC31_BR014_duong_tay__listener_metric_nem_loi__Applied_DB_ETO_nhu_cu` (:807) · `TC31_S19_duong_tay_Created_khoa_ban__Busy_…` (:828) · `TC31_BR014_S19_duong_tay_Created_khoa_ban__listener_nem_loi_van_Busy_khong_500` (:845) · `TC53_TC31_xmin_lech_qua_duong_tay__…` (:674) | — |
+| §14.1 :1141 TC-53 (b) | `TC53_b_khoa_guard_theo_hang_tenant_van_don_RunId__man_202612140805_…` (UT :618) | — |
+| §14.1 :1141 TC-53 (c) | `TC53c_BR002_bam_hai_lan_cung_phut__lan_2_IsReplay_…` (HostT :600) · `TC53_cd_…` (UT :661) | NC-56 |
+| §14.1 :1141 TC-53 (d) | `TC53_cd_cung_van_don_cung_phut_cung_khoa__khac_phut_khac_khoa__hai_van_don_cung_phut_hai_khoa_khac` (UT :661) — mức tên khoá | ⬜ NC "bỏ `shipmentId` khỏi value" (arch :448) — **không** có trong NC-55…67 |
+| (thêm) TC-53 (a)(e) mức app service | `TC53_a_…` (UT :639) · `TC53e_co_san_dong_so_reconcile_man__…` (HostT :633) | — |
+| §14.1 :1141 TC-39 phần `TriggerReconcileAsync` | `TC39_duong_tay__cham_tran_job_bo_qua__tay_thanh_cong_dem_0_job_chon_lai__that_bai_x3_dung_1_StuckInTransit` (HostT :736) | — |
+| §14.1 :1141 ⬜ TC-53 (f)(g) mức app service | `TC53_fg_S25_1b_6_trang_thai_khong_hoat_dong__NotEligible_0_khoa_0_guard_0_reader_…` (UT :444) · `TC53_fg_S25_1b_ma_hang_rong_o_trang_thai_hoat_dong__…` (:485) · `TC53_fg_S25_bam_hai_lan_cung_phut_tren_van_don_NotEligible__ca_hai_IsReplay_false_…` (:505) · `TC53_fg_khong_thay_van_don__…` (:526) | NC-55 (bỏ 1b) |
+| §12 :994 ⬜ Resolve đồng thời / bấm lại | `Resolve_lan_hai_khac_ghi_chu__…` (AdmT :150) · `Resolve_khoa_ban__NEM_eCommerce_Lock_0001_…` (AdmT :170) · `D548_5_Resolve_dua_hai_task_khoa_Redis_that__…` (DbT :320) · `D548_5_Resolve_khoa_Redis_do_test_giu__NEM_Lock_0001_…` (DbT :351) · `Hai_tien_trinh_Host_Redis_that__Resolve_dong_thoi_hai_Host_…` (DbT :593) | NC-58, NC-59 |
+| §12 :995 ⬜ 2 chặn `400` ánh xạ | `Upsert_D548_3a_…` (AdmT :507) · `Upsert_D548_3b_dong_khung_lui_ve_qua_khu__…` (AdmT :478) · `Upsert_D548_3b_ma_MOI_chua_co_khung_nao__…` (AdmT :496) · `D548_3_Upsert_cung_khoa_o_tenant_khac__…` (DbT :222) | NC-63 |
+| §12 :996 ⬜ audit | `W212e_D548_4_nam_method_ghi_audit_…public_virtual…` (UT :194) · `W212e_D548_1_DisableAuditing_dung_HAI_thuoc_tinh__…` (UT :235) · `D548_1_audit_Override_HTTP__…` (DbT :532) · `D548_1_audit_Resolve_HTTP__…` (DbT :558) | NC-64, NC-65 |
+| "Trạng thái triển khai" :1361 "ca `D-548` ⑥ (1)–(5)" | (1) như hàng audit · (2) `D548_6_2_…` (DbT :131, :179) · (3) `D548_6_3_Upsert_dua_…` (DbT :276, :296) · (5) như hàng Resolve | NC-67 (retry `23505`) |
+
+**Còn mở thật** (phải giữ ⬜ khi BA cập nhật):
+1. NC Q14 "bỏ `if (shipment.CoTheDoiSoat())` (`ShipmentReconciler.cs:217`) ⇒ ca Q14 đỏ" — SRS :1138, arch :448, `D-547` (4).
+2. NC "bỏ `shipmentId` khỏi value ⇒ TC-53 (d) đỏ" — arch :448.
+3. `NotEligible` muộn ở đường tay (guard có bản ghi, bấm lại cùng phút ⇒ `IsReplay = true`) — §6.1 :584 tự ghi "⬜ chờ test `qa`". Grep tên ca chứa `NotEligible` trong `ShippingHubW212e*` chỉ ra 3 ca bước 1b.
+4. TC-27; TC-20 "2 instance" (khoá `ReconcileRun`) và TC-40 "tắt Redis thật rồi bật lại". Ca `Hai_tien_trinh_…` (DbT :593) chứng minh loại trừ giữa 2 process cho `discrepancy-resolve` + `shipment-create`, **không** cho khoá job hay Redis hồi phục.
+
+### Đồ thị và đo (vòng 7)
+
+- `graph: codegraph_explore "ShipmentDeliveryDtos.cs GetShipmentEventsInput OverrideShipmentStatusDto GetDiscrepanciesInput DiscrepancyDto ResolveDiscrepancyDto GetStatusMappingsInput CarrierStatusMappingDto UpsertStatusMappingDto"` → 8 lớp ở `:16/:46/:62/:72/:98/:111/:123/:150`, `[DisableAuditing]` `:57`, `:106`; `GetEventsAsync` `:82-107` (thứ tự `ProviderOccurredAtUtc ?? ReceivedAtUtc`, `ReceivedAtUtc`, `Id`; chưa có mã ⇒ rỗng `:89-90`); `GetDiscrepanciesAsync` `:123-138` (`DetectedAtUtc` ↓, `Id` ↓); `GetMappingsAsync` `:218-236`.
+- `graph: codegraph_explore "ShipmentDeliveryAdminService.UpsertMappingAsync ShipmentDeliveryAdminService.ApproveMappingAsync ShippingHubLockKeys.DiscrepancyResolve"` → `UpsertMappingAsync` `:243-358` (chặn `:300-315`, `CloseWindow` `:317-321`, retry `23505` `:352-356`); `ApproveMappingAsync` `:367-391`; `ShippingHubLockKeys.cs:47-49`.
+- `graph: codegraph_explore "ShipmentManualReconcileService.TriggerReconcileAsync ShipmentOverrideService.OverrideStatusAsync"` → `ShipmentOverrideService.cs:74-170` (khoá `ShipmentOverride` `:98-101`, đọc lại `:104`, `Created` ⇒ `ShipmentCreate` `:110-116`, `xmin` ⇒ `0205` `:149-159`); `IShipmentAppService.cs:53-80` (8 method `W21-2e`).
+- `graph: codegraph_explore "ShipmentManualReconcileService.TriggerAsync ShipmentManualReconcileService.RunUnderGuardAsync ShipmentManualReconcileService.Dto"` → luồng `TriggerAsync` (`:59`) → `RunUnderGuardAsync` (`:108`) → `Dto` (`:175`).
+- `graph: codegraph_explore "ShipmentReconciler.ReconcileAsync CarrierFailed CoTheDoiSoat FailureReason MaxReconcileAttempts NotEligible"` → luồng `ReconcileAsync` (`:109`) → `RecordFailureAsync` (`:197`) → `CoTheDoiSoat` (`Shipment.cs:387`); thân `:197-264` như mục 1. `Read` `ShipmentReconciler.cs:306-327` xác nhận `:314-324`.
+- `graph: codegraph_explore "ShipmentController ReconcileAsync OverrideStatusAsync ResolveDiscrepancyAsync UpsertStatusMappingAsync ApproveStatusMappingAsync GetEventsAsync GetDiscrepanciesAsync GetStatusMappingsAsync"` → controller `ShipmentController.cs:107-150` gọi qua `IShipmentAppService`; thân `ShipmentAppService.cs:517-559`.
+- `Grep`: `ShipmentEnums.cs:78-83` (XML doc + `NotEligible = 6` ở `:83`); `ShipmentReconciler.cs:134`, `:242` (`OnReconcileFailed`), `:435` (`OnWebhookMissing`); `class ShippingHubW212e\w+` (8 lớp trong 4 tệp); testplan NC-55…67, :558, :567, :637.
+- D4: delta 0 khối fence ⇒ không chạy `psql`.
+
+### Đã kiểm (vòng 7)
+
+| Nhóm | Cách kiểm | Kết quả |
+|---|---|---|
+| D1 tự mâu thuẫn | Ràng buộc "0 gọi hãng / 0 bản ghi guard" (chỉ đường 1b) ↔ `NotEligible` muộn (§6.1 :584, :595) ↔ arch :378/:382. Ngoại lệ `D-547` "không tăng đếm" (§12 :986) ↔ grep `ReconcileAttemptCount` toàn SRS + arch. "Resolve lặp không ném" (§6.1 :587) ↔ §12 :994 ↔ "domain vẫn NÉM". "Hai chặn 400 trước khi ghi" (§6.1 :589) ↔ §12 :995 | Lõi khớp. §5.2 :361 và §6.2 :664 thiếu ngoại lệ `D-547` (#47) |
+| D2 chéo tài liệu / code / D-xx | 6 truy vấn đồ thị + `Read`/`Grep` (mục trên). SRS ↔ arch ↔ `D-547`, `D-548` (`decisions.md:575-576`) ↔ code `d6b6d55a` | Hành vi khớp. Mốc dòng trôi sau `d6b6d55a` (#46). Arch chưa có `D-548` (#50) |
+| D3 cơ chế thực thi | Mỗi yêu cầu mới ⇒ ca + NC: 1b trước guard ⇒ `TC53_fg_…` + NC-55 · `IsReplay` ⇒ NC-56 · `DangXuLy` ⇒ NC-57 · khoá Resolve ⇒ NC-58 · Resolve idempotent ⇒ NC-59 · 2 chặn 400 ⇒ NC-63 · `[DisableAuditing]` ⇒ NC-64/65 · `D-547` ⇒ ca Q14 | Mọi yêu cầu có thứ làm đỏ. Còn mở: NC Q14, NC `shipmentId`, ca `NotEligible` muộn ở đường tay (#43, mục 2) |
+| D4 SQL chạy được | `git diff 938239a0..HEAD -- docs/features/shipping/ \| grep -c '^+```'` = 0 | Không có khối mới, không chạy |
+| D5 test/probe/tệp có thật | 8 lớp DTO ✓ · `ShipmentDeliveryAdminService.cs:162-179`, `:170-175`, `:299-315` ✓ · `ShippingHubLockKeys.cs:47-49` ✓ · `ShipmentAppService.cs:525` ✓ · `ShipmentManualReconcileService.cs:58-103` ≈ `:59-104` · mọi tên ca ở mục 2 ✓ · ca Q14 trong `ShippingHubW212dHostTests.cs` ✗ | Tên tệp sai cho Q14 ở arch (#48). Mốc lệch nhỏ (#46) |
+| D6 nhãn tin cậy | So nhãn 🔶/⬜/"chưa commit" với `git log` (`d6b6d55a` + 4 commit test N255) và testplan :558/:567/:637 | 0 nhãn ✅ chưa đo. Nhãn **thấp hơn** thực tế ở §14.1 (#43), §6.1/§12 (#44), header/triển khai/đối chiếu (#45), arch (#49) |
+| D7 14 quy tắc + đối chiếu Nhanh | #3 guard sai làm gì: chặn 400 NÉM trước ghi, cấm tự cắt `EffectiveTo` (§12 :995) ✓; Resolve bận ⇒ 409 ✓ · #5/#6 khoá mới có tên chính xác (= `ShippingHubLockKeys.cs:49`) ✓ · #7 tiền `decimal` + loại tiền riêng (`DiscrepancyDto`) ✓ · #11–#14 không có Mermaid mới · mục đối chiếu :1320 có dòng `D-547` :1345, `D-548` :1346 | 0 phát hiện mới |
+
+### Phát hiện (vòng 7)
+
+| # | Mức | Vị trí | Vấn đề | Đề nghị |
+|---|---|---|---|---|
+| 43 | P2 | SRS §14.1 dòng 1138 (⬜ ca Q14 "(chưa có)") và dòng 1141 ("Chưa phủ") | §14.1 chưa cập nhật theo N255. Các mục ⬜ / "⇒ `W21-2e`" sau đã có ca chạy xanh và NC: TC-31 đường tay, TC-53 (b)(c)(d)(f)(g) mức app service, TC-39 phần `TriggerReconcileAsync`, ca Q14 (danh sách chính xác ở mục 2). Theo testplan :567/:637, integration đã lên 330 → 360. **Đường tới lỗi:** ORCH/`qa` dùng §14.1 làm danh sách nợ khi đóng WP-21. Có hai khả năng: làm lại việc đã xong, hoặc (nguy hơn) không tách được 4 khe **thật sự** còn mở khỏi đám dòng ⬜ cũ. Khi đó WP đóng mà NC Q14 + NC `shipmentId` + ca `NotEligible` muộn đường tay chưa làm, và không ai thấy | Sửa :1138 thành ✅ + tên ca thật (HostT :703, Theory 2 hàng). Tách :1141 thành hai danh sách đúng như bảng mục 2: "đã phủ ở N255" (tên ca + NC) và "còn mở" (4 mục) |
+| 44 | P3 | SRS §6.1 dòng 584 ("🔶 code `W21-2e`, ⬜ chờ test `qa`"), 592 ("🔶 code … chưa commit, ⬜ chờ test `qa`"), 599 ("🔶 code `ShipmentDeliveryDtos.cs`, chưa commit; ⬜ chờ test `qa`"); §12 dòng 994, 995, 996 ("⬜ chờ test `qa`") | Nhãn trong thân hợp đồng đã cũ: code đã commit ở `d6b6d55a`, test ở N255 (`fe69c14c`, `1cca5ed3`, `c94b9119`, `7c078796`). Nhãn thấp không làm sai hành vi, nhưng che khe thật còn ⬜ (#43) | Đổi sang ✅ + commit + tên ca (bảng mục 2). Riêng vế "`NotEligible` muộn ở đường tay có bản ghi guard, `IsReplay = true`" ở :584 thì giữ ⬜ vì chưa có ca |
+| 45 | P3 | SRS header dòng 17 ("`W21-2e` lượt 1+2 chưa commit"); "Trạng thái triển khai" dòng 1361 ("chưa commit — SHA do ORCH ghi sau", "⬜ chờ test `qa`: …"); đối chiếu dòng 1344 ("bước 1b ⬜ `W21-2e`"), 1345 ("ca `Q14_…` ⬜ `W21-2e`"), 1346 ("chưa commit, ⬜ test") | Cùng loại #44, ở phần siêu dữ liệu. SHA `d6b6d55a` đã có trong `git log`. Cột "Chưa làm" liệt kê cả việc đã xong | Ghi SHA `d6b6d55a` + 4 commit test N255 + số đo do ORCH xác nhận. Cột "Chưa làm" chỉ giữ 4 mục "còn mở" ở mục 2 |
+| 46 | P3 | SRS §6.1 :584 (`ShipmentReconciler.cs:305-315`), :592 (`ShipmentManualReconcileService.cs:58-103`, 1b `:69-76`; `ShipmentEnums.cs:56-78`); §12 :985 (`:420-427`), :986 (`:215-227`, `:240`, `:254`); đối chiếu :1344-1345 (`ShipmentEnums.cs:77`, `:305-315`, `:215-227`/`:240`/`:254`); triển khai :1361 (`:69-76`); arch :382 (`:305-315`), :385 (`:215-227`, `:240`, `:254`), :448 (`:216`) | Mốc dòng trôi sau `d6b6d55a` (`be` thêm nhánh log `D-547` `ShipmentReconciler.cs:255-261` và 3 dòng XML doc enum). Đo tại HEAD: đọc lại + `NotEligible` muộn = `:314-324`; `if (shipment.CoTheDoiSoat())` = `:217`; `OnReconcileFailed` = `:242`; `return … CarrierFailed` = `:263`; `OnWebhookMissing` = `:435`; `TriggerAsync` = `:59-104`, 1b = `:70-77`; `NotEligible = 6` = `ShipmentEnums.cs:83` | Quét lại mọi mốc `ShipmentReconciler.cs:*`, `ShipmentEnums.cs:*`, `ShipmentManualReconcileService.cs:*` ở SRS + arch theo HEAD (cả mốc `D-546` `:324-382`). Hoặc dẫn theo tên hàm (`RecordFailureAsync`, `ApplyInUnitOfWorkAsync`) để mốc không trôi nữa |
+| 47 | P3 | SRS §5.2 dòng 361 (cột `ReconcileAttemptCount`: "`++` khi gọi thất bại"); §6.2 dòng 664 (`0204`: "tính vào `ReconcileAttemptCount`") | D1 nhẹ. §12 :986 (`D-547`) có ngoại lệ "vận đơn hấp thụ giữa chừng ⇒ không tăng đếm", hai chỗ này thì không. Người sửa reconciler theo §5.2 có thể bỏ `if (shipment.CoTheDoiSoat())`. Ca Q14 (HostT :703) sẽ đỏ nên lỗi không lọt im lặng ⇒ P3 | Thêm "(trừ vận đơn bị webhook đưa về hấp thụ trong lúc gọi hãng — §12, `D-547`)" vào cả hai chỗ |
+| 48 | P3 | arch §7 hàng `W21-2e` dòng 448 | Ca Q14 được giao vào `test/eCommerce.IntegrationTests/ShippingHubW212dHostTests.cs` (chép từ `D-547` (4)). Ca thật nằm ở `ShippingHubW212eHostTests.cs:703`. Ai tra theo arch sẽ không tìm thấy ca | Đổi tên tệp ở arch. Dòng `D-547` đã chốt nên không sửa; arch ghi thêm "as-built ở `ShippingHubW212eHostTests.cs`" |
+| 49 | P3 | arch §5.3 bước 1b dòng 372 ("⬜ S25 ở đường tay"); bảng outcome dòng 382 ("⬜ đường tay") | Bước 1b đã có code (`ShipmentManualReconcileService.cs:70-77`, `d6b6d55a`), có ca `TC53_fg_…` (UT :444-526) và NC-55 | Đổi ⬜ → ✅ `W21-2e`, kèm mốc dòng + tên ca |
+| 50 | P3 | arch header dòng 3, 8 ("gắn SRS **v0.4.14**"); dòng 11 (danh sách quyết định dừng ở `D-547`); §3.5 "Khoá" dòng 272 | SRS v0.4.15 đã áp `D-548`: thêm khoá phân tán `shipping:discrepancy-resolve:{tenantId\|host}:{discrepancyId:N}` (§8.2 :867) và 2 chặn `400` khi upsert ánh xạ. Arch chưa nhắc `D-548`. Danh sách khoá + thứ tự giành ở :272 không có `DiscrepancyResolve`. Không sinh vòng khoá (khoá đứng một mình, không lồng khoá nào — `ShipmentDeliveryAdminService.cs:163-179`) ⇒ chỉ là lệch tài liệu | `arch` thêm `DiscrepancyResolve` vào :272 kèm ghi chú "đứng một mình, không lồng", thêm `D-548` vào :11, đổi chỗ gắn SRS thành v0.4.15 |
+
+### Không kiểm được (vòng 7)
+
+- Kiểm nhanh: **không** đọc lại toàn văn SRS/arch, chỉ đọc hunk delta + ngữ cảnh ghi ở "Đã đọc".
+- Không chạy test. Các số đo (integration 330 → 360, NC-55…67 đỏ → xanh) lấy từ testplan :567/:637; ORCH tự đo lại.
+- Không mở `CarrierStatusMapper.cs:60` (khung chồng ⇒ lấy `EffectiveFrom` muộn nhất).
+- Vòng này không chạy lại `npm --prefix tools run check:mermaid` và `kiem-link-tai-lieu.ps1`: delta có 0 khối fence, và đường dẫn mới đã xác nhận bằng đồ thị/Grep.
+- Sự thật NCC (Q1/Q2) chưa xác minh, như các vòng trước.
+
+### Vòng trước (vòng 6) — trạng thái trên v0.4.15 + arch vòng 6
+
+<!-- Cột 2 KHÔNG phải "Mức" (check-agent-artifact.ps1 đếm P1/P2 theo cột 2). -->
+
+| # | Trạng thái (v0.4.15) | Mức lúc đó | Bằng chứng đóng |
+|---|---|---|---|
+| 33 | đã đóng | P3 | Arch :382: hai đường `NotEligible` muộn, chung job + tay, đường tay có bản ghi guard, job đếm vào `DaXuLy`. SRS §6.1 :584. XML doc `ShipmentEnums.cs:78-81` (`be`) bỏ "0 gọi hãng" tuyệt đối |
+| 34 | đã đóng | P2 | SRS §14.1 :1139 ghi "chỉ phần vị từ"; :1141 thêm "TC-53 (f)(g) mức app service ⇒ `W21-2e`". Nay đã có ca (mục 2) ⇒ cập nhật nhãn ở #43 |
+| 35 | đã đóng | P3 | Arch :448 và SRS TC-53 :1119 ghi "tín hiệu đỏ duy nhất = số bản ghi guard ≠ 0". NC-55 (testplan :504) dùng đúng tín hiệu này |
+| 36 | đã đóng | P3 | Arch :372 trỏ `Shipment.CoTheDoiSoat()` / `IsReconcileEligible` "gọi hàm này, không viết lại". Code `ShipmentManualReconcileService.cs:71` gọi `CoTheDoiSoat()` |
+| 37 | đã đóng | P3 | Arch :3/:8/:10: vòng 6 hiện hành, gắn SRS v0.4.14, trỏ docreview vòng 6. SRS nay đã lên v0.4.15 ⇒ #50 |
+| 38 | đã đóng | P3 | Arch §9.1 :532: "đã áp ở `shp-002` v0.4.10; vòng 6 … `DOC-OK`; giữ bảng làm vết" |
+| 39 | đã đóng | P3 | SRS §11 :952: migration as-built + "hai trigger, một hàm" (S24) |
+| 40 | đã đóng | P3 | SRS §11 :959 và §14.2 :1209-1212 có ghi chú "*Lịch sử (≤ v0.4.12) … không còn đúng*" |
+| 41 | đã đóng | P3 | `D-547` (a). SRS §12 :986, arch :378/:385; code tách log `:255-261`. Hai chỗ còn sót ⇒ #47 |
+| 42 | đã đóng | P3 | SRS đối chiếu :1344 có dòng `D-542 (4)(b) / S25` |
