@@ -1249,4 +1249,79 @@ public class ShippingHubWebhookB2HostTests(LoyaltyHostFixture ha)
         Assert.Equal((int)ShipmentEventStatus.Received, (await DocSuKienAsync(evId)).Status);
         Assert.Equal(0, await DemOutboxAsync("ShipmentDiscrepancyFound", c.ShipmentId));
     }
+
+    // ═════════════════════════ Guard idempotency — TraVeKetQuaCu ⇒ Duplicate, XungDotPayload ⇒ Rejected ═════════════════════════
+
+    /// <summary>Gieo bản ghi guard `HoanThanh` THẬT (qua chính `IIdempotencyGuard`) với khoá `shipping:webhook:{hãng}` + `ProviderEventId` và payload tuỳ ý, dưới tenant của ca.</summary>
+    private async Task GieoGuardHoanThanhAsync(Guid? tenant, string prov, string eventId, string payload)
+    {
+        using var scope = ha.Di.CreateScope();
+        var sp = scope.ServiceProvider;
+        var cur = sp.GetRequiredService<ICurrentTenant>();
+        using (cur.Change(tenant))
+        {
+            using var uow = sp.GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: true);
+            var kq = await sp.GetRequiredService<IIdempotencyGuard>().ThucThiAsync(IdempotencyKey.Cua("shipping:webhook:" + prov, eventId), payload, _ => Task.FromResult<string?>("Applied"));
+            Assert.Equal(IdempotencyOutcomeKind.DaThucThi, kq.Kind);
+            await uow.CompleteAsync();
+        }
+    }
+
+    /// <summary>
+    /// Guard báo `TraVeKetQuaCu` (cùng khoá + cùng payload đã `HoanThanh` ở nơi khác) ⇒ `Duplicate`: thoát, dòng GIỮ `Received`, `AttemptCount` KHÔNG đổi, vận đơn nguyên, 0 ETO, metric `duplicate` +1, log Information (không Error).
+    /// </summary>
+    [Fact]
+    public async Task BR002_guard_TraVeKetQuaCu__Duplicate_giu_Received_AttemptCount_0_van_don_nguyen_0_ETO_metric_duplicate_1()
+    {
+        var c = await VanDonAsync(ShipmentStatus.PickedUp, mocCuoi: DateTime.UtcNow.AddMinutes(-10));
+        await BoMappingAsync(c.Prov);
+        var eventId = "EVT-" + Guid.NewGuid().ToString("N");
+        var evId = await SuKienAsync(c, "transit", eventId: eventId, correlation: "corr-dup");
+        await GieoGuardHoanThanhAsync(c.Tenant, c.Prov, eventId, "{\"event_id\":\"" + eventId + "\",\"status\":\"transit\"}");
+        var truoc = await DocVanDonAsync(c.ShipmentId);
+
+        using var kq = await ChayAsync(c.Tenant, evId);
+
+        Assert.Null(kq.Error);
+        Assert.Equal(ShipmentEventProcessOutcome.Duplicate, kq.Outcome);
+        var ed = await DocSuKienAsync(evId);
+        Assert.Equal((int)ShipmentEventStatus.Received, ed.Status);
+        Assert.Equal(0, ed.Attempts);
+        Assert.Equal(truoc, await DocVanDonAsync(c.ShipmentId));
+        Assert.Equal(0, await DemOutboxAsync("ShipmentStatusChanged", c.ShipmentId));
+        Assert.Equal(1, kq.Metric.Sum("shipping_webhook_received_total", ("provider", c.Prov), ("result", "duplicate")));
+        Assert.Contains(kq.Log.At(LogLevel.Information), t => t.Contains("CorrelationId=corr-dup", StringComparison.Ordinal) && t.Contains("TraVeKetQuaCu", StringComparison.Ordinal));
+        Assert.Empty(kq.Log.At(LogLevel.Error));
+    }
+
+    /// <summary>
+    /// E8 ở B2: cùng khoá guard nhưng KHÁC payload (`XungDotPayload`) ⇒ dòng `Rejected` + `eCommerce:Messaging:0001` (CHỈ mã, không payload), log `Error`, metric `payload_conflict`; vận đơn nguyên, 0 ETO, 0 `Discrepancy`.
+    /// </summary>
+    [Fact]
+    public async Task BR002_E8_guard_XungDotPayload__dong_Rejected_Messaging_0001_log_Error_metric_payload_conflict_van_don_nguyen()
+    {
+        var c = await VanDonAsync(ShipmentStatus.PickedUp, mocCuoi: DateTime.UtcNow.AddMinutes(-10));
+        await BoMappingAsync(c.Prov);
+        var eventId = "EVT-" + Guid.NewGuid().ToString("N");
+        var evId = await SuKienAsync(c, "transit", eventId: eventId, correlation: "corr-conflict");
+        await GieoGuardHoanThanhAsync(c.Tenant, c.Prov, eventId, "{\"event_id\":\"" + eventId + "\",\"status\":\"KHAC-NOI-DUNG\"}");
+        var truoc = await DocVanDonAsync(c.ShipmentId);
+
+        using var kq = await ChayAsync(c.Tenant, evId);
+
+        Assert.Null(kq.Error);
+        Assert.Equal(ShipmentEventProcessOutcome.Rejected, kq.Outcome);
+        var ed = await DocSuKienAsync(evId);
+        Assert.Equal((int)ShipmentEventStatus.Rejected, ed.Status);
+        Assert.Equal("eCommerce:Messaging:0001", ed.FailureCode);
+        Assert.Null(ed.Mapped);
+        Assert.Equal(truoc, await DocVanDonAsync(c.ShipmentId));
+        Assert.Empty(await DocLechAsync(c.ShipmentId));
+        Assert.Equal(0, await DemOutboxAsync("ShipmentStatusChanged", c.ShipmentId));
+        Assert.Equal(1, kq.Metric.Sum("shipping_webhook_received_total", ("provider", c.Prov), ("result", "payload_conflict")));
+        var loi = Assert.Single(kq.Log.At(LogLevel.Error));
+        Assert.Contains("eCommerce:Messaging:0001", loi, StringComparison.Ordinal);
+        Assert.Contains("CorrelationId=corr-conflict", loi, StringComparison.Ordinal);
+        Assert.DoesNotContain("KHAC-NOI-DUNG", kq.Log.All, StringComparison.Ordinal);
+    }
 }

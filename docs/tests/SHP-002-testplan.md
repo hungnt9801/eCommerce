@@ -155,3 +155,95 @@ dotnet build eCommerce.slnx --no-incremental                  # exit 0 · 0 erro
 dotnet test test/eCommerce.Tests --no-build                   # exit 0 · Passed 4844 / Failed 0 (trước: 4711)
 dotnet test test/eCommerce.IntegrationTests --no-build --filter "FullyQualifiedName~ShippingHub|FullyQualifiedName~PostgreSqlSchema"   # exit 0 · Passed 217 / Failed 0 (trước: 203)
 ```
+
+---
+
+## Lát `W21-2c2` — B2 xử lý sự kiện (processor + mapper + writer + 4 ETO + factory) — phiên `N251`
+
+- Code được test (BE, QA **không sửa**): `modules/ShippingHub/eCommerce.ShippingHub.Application/Webhooks/ShipmentEventProcessor.cs`, `…/Shipments/{CarrierStatusMapper,ShipmentDiscrepancyWriter,ShipmentEtoFactory}.cs`, `…Application.Contracts/Events/ShipmentDeliveryEtos.cs`, `…/Webhooks/ShippingWebhookTelemetry.cs` (+`StatusSkipped`/`LockSkipped`/`DiscrepancyDetected`), `shared/eCommerce.Kernel/Observability/eCommerceMetrics.cs` (gỡ 2 metric khỏi `ChuaCoNoiPhat`).
+- Hợp đồng: SRS TC-01, 04, 09, 10, 11, 12, 17, 22, 26, 34, 35, 36, 44, 47, 48 (a), 52, phần B2 của TC-42; `SHP-002-arch` §3.3, §5.2, §7; BR-002, BR-003, BR-004, BR-006, BR-009, BR-010, BR-011, BR-013, BR-014.
+- Tệp test mới: `test/eCommerce.Tests/ShippingHub/ShippingHubWebhookB2Tests.cs` (unit, 29 ca) · `test/eCommerce.IntegrationTests/ShippingHubWebhookB2HostTests.cs` (37 ca: Host ABP thật + PostgreSQL 17 + Redis 7 Testcontainers; processor/mapper/writer/repo/UoW/`IIdempotencyGuard`/khoá Redis/outbox/Setting THẬT; chỉ thêm lớp bọc ghi nhận log/metric/tên khoá xin, `GuardChen` (bọc guard thật, chèn đối thủ trước `xuLy` ⇒ `xmin` lệch), `QaHookRepoProxy` (chèn dòng mở trước `INSERT` ⇒ `23505`), verifier giả). Mỗi ca dùng mã hãng NGẪU NHIÊN. Tệp sửa: `ShippingHubWebhookB1Tests.cs` — `TC25_…_ChuaCoNoiPhat_dung_3_metric_cua_SHP002_con_4_metric_B1_B2_da_co_noi_phat` (nâng danh sách 5 → 3, đổi tên, không giảm ca).
+
+### 1. Phủ yêu cầu của lát (TC → test → tầng)
+
+| Mã | Yêu cầu | Test (tên rút gọn) | Tầng | Trạng thái |
+|---|---|---|---|---|
+| **BR-SHP-002-002/003** / TC-01 | `Created` + `picked` ⇒ `Applied`, `Status = PickedUp`, `StatusSource = Webhook`, 1 ETO `ShipmentStatusChanged`, 1 bản ghi guard, xin đúng khoá `shipment-create` chờ 0; chạy lại ⇒ `AlreadyProcessed`; ETO dựng từ cột (FromStatus/OccurredAt/Correlation) | (integration) `TC01_BR001_BR002_Created_picked__Applied_…` · `TC01_BR002_chay_lai_dong_da_Applied__AlreadyProcessed_…` · (unit) `Factory_Applied_webhook_Created_PickedUp__…` · `Factory_OccurredAtUtc_khi_hang_khong_gui_gio_la_ReceivedAtUtc` | Unit + Integration (PG thật) | ✅ |
+| **BR-SHP-002-004** / TC-04 | webhook `Delivered` KHÔNG đổi `Status`; `PendingConfirmStatus = Delivered`; dòng `PendingConfirmation`; 0 ETO Delivered/StatusChanged | `TC04_BR004_webhook_Delivered_khong_doi_Status__…` · (unit) `Factory_PendingConfirmation_0_ETO__BR004_…` | Integration + Unit | ✅ |
+| **BR-SHP-002-003** / TC-09 | `Returned` + webhook `InTransit` ⇒ `0205`, dòng `Rejected`, log `Error` có CorrelationId, `Discrepancy(StatusMismatch)`, vận đơn nguyên (**ca khoá hành vi as-built** — xem §4 (1)) | `TC09_BR003_Returned_va_webhook_InTransit__dong_Rejected_0205_…` · (domain, đã có từ N248) `ShippingHubApplyProviderEventTests.TC09_*` | Integration + Unit | ✅ (as-built) |
+| **BR-SHP-002-003** / TC-10 | đến muộn ⇒ `IgnoredStale`, không ném, log Information, metric `stale`, 0 ETO | `TC10_BR003_su_kien_den_muon__IgnoredStale_…` · `Factory_IgnoredStale_0_ETO` | Integration + Unit | ✅ |
+| **BR-SHP-002-003/013** / TC-11 | `Delivered` hấp thụ + `InTransit` ⇒ `0205` + `Discrepancy` (1 ETO `DiscrepancyFound`); sự kiện 2 cùng loại ⇒ `MarkSeen`, KHÔNG dòng mới/ETO | `TC11_BR003_BR013_Delivered_hap_thu__…` | Integration | ✅ |
+| **BR-SHP-002-003** (#17) | hãng báo CÙNG trạng thái ⇒ `Unchanged`: dòng `Applied`, 0 ETO, 0 Discrepancy | `BR003_hang_bao_cung_trang_thai__Unchanged_…` · `Factory_Unchanged_0_ETO` | Integration + Unit | ✅ |
+| **BR-SHP-002-003** / TC-12 (E7) | `xmin` lệch ⇒ NÉM `0205`, dòng GIỮ `Received`, `AttemptCount` tăng (UoW riêng), 0 ETO, guard rollback; nhặt lại: `PickedUp` thắng ⇒ `Applied`/`InTransit`; `InTransit` thắng ⇒ `IgnoredStale`; chạm trần `MaxEventProcessAttempts` (5, so `>=`) ⇒ `Rejected` + `0205` + `AttemptCount = 5` + log `Error`; sau đó `AlreadyProcessed` | `TC12_BR003_E7_doi_thu_ghi_PickedUp_giua_chung__…` · `TC12_BR003_E7_doi_thu_nhay_InTransit__…` · `TC12_BR003_E7_cham_tran_MaxEventProcessAttempts_5__…` | Integration (guard thật + đối thủ ghi bằng kết nối thứ hai) | ✅ (sau sửa của `be`: flush trong `xuLy`, N251) |
+| **NFR-010** / TC-17 | mã lạ `XYZ` ⇒ `Rejected` + `0210`, `MappedStatus = null`, `Discrepancy(UnmappedStatusCode)` với `ActualStatus = null` (D-544 Q4), 1 ETO, log `Warning` | `TC17_NFR010_ma_lạ_XYZ__…` | Integration | ✅ |
+| **BR-SHP-002-011** / TC-22 | sự kiện tenant A cho mã vận đơn của B ⇒ `DeferredNoShipment`, 0 chạm dữ liệu B; sự kiện B dưới `Change(A)` ⇒ `EntityNotFoundException`; đúng tenant ⇒ `Applied`; A4: không có vận đơn ⇒ giữ `Received`, `AttemptCount` 0, 0 guard | `TC22_BR011_NFR008_su_kien_tenant_A_cho_ma_van_don_cua_B__…` · `TC22_A4_khong_co_van_don__DeferredNoShipment_…` | Integration | ✅ |
+| **NFR-006** / TC-26 | mọi dòng log của B2 mang `CorrelationId=` ở 4 đường (Applied nhảy bước / stale / 0205 / 0210) | `TC26_NFR006_moi_dong_log_B2_mang_CorrelationId_o_4_duong` | Integration | ✅ |
+| **BR-SHP-002-003** / TC-34 | `Created` + `InTransit` ⇒ `Applied`, log `Warning` (From/To), metric `shipping_status_skipped_total{from,to}`, ETO `FromStatus = Created` | `TC34_BR003_D119_Created_va_webhook_InTransit__…` | Integration | ✅ |
+| **BR-SHP-002-003/004** / TC-35 | `PickedUp` + `Delivered` ⇒ `PendingConfirmation`, `Status` giữ `PickedUp`, `ConfirmedAtUtc = null`, 0 ETO | `TC35_BR003_BR004_D119_PickedUp_va_webhook_Delivered__…` | Integration | ✅ |
+| **BR-SHP-002-003** / TC-36 | 4 cặp không đến được (`Cancelled` khi `InTransit`; `Returning → Delivered`; `InTransit → PickedUp`; `DeliveryFailed → InTransit`) ⇒ `0205` + `Rejected` + `Discrepancy`; `(Created, Cancelled, Webhook)` ⇒ `Applied`; `(Created, Cancelled, Reconciliation)` ⇒ `Applied` và ETO chỉ `ShipmentStatusChanged` | (unit) `TC36_BR003_dich_khong_den_duoc_NEM_0205_…` (4) · `TC36_BR003_Created_Cancelled_Reconciliation__…` · (integration) `TC36_BR003_dich_khong_den_duoc__Rejected_0205_…` (4) · `TC36_BR003_D541_Created_va_webhook_Cancelled__…` | Unit + Integration | ✅ |
+| **BR-SHP-002-004** (webhook không phát Delivered/Returned) | trên MỌI cặp (từ, đích) × nguồn `Webhook`/`Pull`: không bao giờ `Status = Delivered/Returned` mới, không `ShipmentDelivered/ReturnedEto`; Reconciliation ⇒ 2 ETO, StatusChanged trước; `ShipmentReturnedEto` không có COD | (unit) `BR004_webhook_va_pull_KHONG_BAO_GIO_phat_Delivered_Returned_ETO_…` (2) · `Factory_Reconciliation_Delivered__2_ETO_…` · `Factory_Reconciliation_Returned__2_ETO_…` · `Factory_Delivered_Returned_tu_Shipment_khong_phai_Reconciliation_NEM_…` · `Factory_StatusChanged_NEM_…` · `Factory_DiscrepancyFound_sao_chep_…` | Unit | ✅ |
+| **BR-SHP-002-010/003/014** / TC-44 | `Created` + khoá `shipment-create` (Redis THẬT) bận ⇒ `DeferredLockBusy`, giữ `Received`, `AttemptCount` 0, vận đơn nguyên, 0 ETO, 0 guard, `lock_skipped_total{module="shipping"}` +1, log Information, xin khoá chờ 0; nhả khoá ⇒ `Applied`; khoá của host không chặn tenant A | `TC44_BR010_BR003_BR014_Created_khoa_shipment_create_ban__…` · `TC44_BR011_khoa_host_cua_cung_don_khong_chan_van_don_tenant_A` | Integration | ✅ |
+| **BR-SHP-002-003/010** / TC-47 | `PickedUp` + khoá bận vẫn `Applied`, khoá ghi 0 lần xin | `TC47_BR003_BR010_PickedUp_khoa_shipment_create_ban_van_Applied_InTransit__…` | Integration | ✅ |
+| **BR-SHP-002-006/004** / TC-48 (a) | 4 ETO gắn `INotificationEvent`; mỗi thuộc tính có cột nguồn (bảng ánh xạ → thuộc tính tồn tại trên entity); ngoại lệ đúng {`FromStatus`} trên 3 ETO trạng thái; thêm thuộc tính giả/ngoại lệ trái phép/cột không có ⇒ bộ kiểm báo đỏ; `ShipmentReturnedEto` không COD | `TC48a_BR006_BR004_ca_4_ETO_gan_INotificationEvent_…` · `TC48a_BR006_moi_thuoc_tinh_ETO_co_cot_nguon__ngoai_le_DUNG_la_FromStatus_…` · `TC48a_BR006_them_thuoc_tinh_gia_khong_cot_VAO_ETO__bo_kiem_bao_do` · `TC48a_BR004_ShipmentReturnedEto_KHONG_co_CodAmount_…` | Unit (reflection) | ✅ |
+| **BR-SHP-002-009** / TC-52 | mapper theo NGÀY UTC; dòng tenant thắng; xoá ⇒ đọc dòng dùng chung qua `Change(null)`; `23:30Z` ngày 14 ⇒ `null`/`Rejected 0210`/`Unmapped`, `00:10Z` ngày 15 ⇒ có hiệu lực; biên `EffectiveFrom ≤ ngày < EffectiveTo`; khung chồng ⇒ `EffectiveFrom` muộn nhất; mã/hãng khác không lẫn; khớp chính xác; thời điểm `Local`/mã rỗng ⇒ `ArgumentException` | (integration) `TC52_BR009_NFR010_dong_tenant_thang__…` · `TC52_BR009_bien_EffectiveFrom_EffectiveTo__…` · `TC52_BR009_NFR010_qua_ProcessAsync__…` · (unit) `TC52_BR009_Mapper_tu_choi_thoi_diem_Local_…` · `TC52_BR009_IsEffectiveOn_bien_theo_ngay_UTC` (5) | Integration + Unit | ✅ |
+| **BR-SHP-002-013/003** / TC-42 (phần B2) | `23505` `UX_…_Kind_Open` (đua) ⇒ `LastSeenAtUtc` dời ở UoW riêng, NÉM LẠI chính `23505` (không `25P02`), `AttemptCount` 1, giữ `Received`, vận đơn nguyên, 0 ETO, 0 metric; `UX_…_Kind_RunId` (dòng đã xử lý) ⇒ log Information, dòng nguyên; lỗi lạ không phải `23505` theo tên ⇒ không bị nuốt | `TC42_BR013_BR003_B2_ca_dua_23505_UX_Open__…` · `TC42_BR013_B2_23505_UX_RunId_khong_thay_dong_mo__…` · `TC42_B2_loi_la_tu_repo_Discrepancy_khong_phai_23505_ten__…` | Integration | ✅ |
+| **BR-SHP-002-002** (guard B2) | guard `TraVeKetQuaCu` ⇒ `Duplicate` (giữ `Received`, `duplicate` +1); `XungDotPayload` ⇒ `Rejected` + `eCommerce:Messaging:0001`, log `Error` không payload, metric `payload_conflict` | `BR002_guard_TraVeKetQuaCu__Duplicate_…` · `BR002_E8_guard_XungDotPayload__…` | Integration | ✅ |
+| **NFR-011** / TC-25 (nâng) | `ChuaCoNoiPhat` còn đúng 3 metric SRS §13 (`reconcile_failed`, `shipments_stuck`, `webhook_missing`); `status_skipped`/`reconcile_discrepancy` đã có điểm phát | `TC25_NFR011_ChuaCoNoiPhat_dung_3_metric_cua_SHP002_con_4_metric_B1_B2_da_co_noi_phat` | Unit | ✅ |
+| **BR-SHP-002-012** / §2.3 (P10) | `ShipmentEventProcessor` tồn tại, public, transient, 0 `IApplicationService`/`[RemoteService]`/`[AllowAnonymous]`/`[Http*]`, đường vào công khai duy nhất `ProcessAsync`; mapper + writer cũng không thành endpoint; enum outcome 11 giá trị ổn định; 0 `[AllowAnonymous]` mới (ca cũ `BR012_2_3_*` tự phủ processor) | `BR012_P10_ShipmentEventProcessor_ton_tai_…` · `ShipmentEventProcessOutcome_11_gia_tri_on_dinh` · `ShippingHubWebhookKienTrucTests` (5 ca cũ) | Unit (reflection) | ✅ |
+| **BR-SHP-002-014** (B2) | điểm phát `lock_skipped`/`status_skipped`/`discrepancy` kiểm bằng `MeterListener` thật; lỗi metric không lan (đã khoá ở `Telemetry` từ W21-2c1) | trong `TC44_…` / `TC34_…` / `TC09_…` / `TC17_…` / `TC42_…` (metric = 0 khi rollback) | Integration | ✅ (TC-31 đầy đủ thuộc `W21-2d`) |
+
+### 2. Số ca theo tầng (K-06)
+
+| Tầng | Trước | Sau | Ghi chú |
+|---|---|---|---|
+| `test/eCommerce.Tests` (toàn bộ) | **4844** | **4873** | **+29** (`ShippingHubWebhookB2Tests`), 0 fail, 0 xoá/skip; `TC25_…` chỉ đổi danh sách/tên |
+| `test/eCommerce.IntegrationTests` (lọc `ShippingHub` + `PostgreSqlSchema`) | **217** | **254** | **+37** ca `ShippingHubWebhookB2HostTests` (35 ở lượt 1 — gồm 3 ca TC-12 đã xanh sau sửa của `be` — và 2 ca guard ở lượt 2), 0 fail |
+| Domain invariant | — | — | luật máy trạng thái giao đã có ca ở `ShippingHubApplyProviderEventTests`/`ShipmentDeliveryStateMachine` (W21-2a); lát này phủ bảng cặp × nguồn qua factory |
+| Application (≥ 3: happy/sai dữ liệu/sai quyền) | — | — | processor: happy (TC-01/34), sai dữ liệu (TC-17 mã lạ, E8 xung đột payload), "sai quyền" = sai tenant (TC-22, fail-closed `EntityNotFoundException`) |
+| API 200/401/403 | — | — | **N/A**: P10 — 0 endpoint ở WP-21 (§2.3, test kiến trúc khoá) |
+| UI Vitest | — | — | **N/A**: không chạm UI |
+
+### Negative control W21-2c2
+
+> `negative-control.ps1` chạy được (tệp đã commit `ca8883ca`); chạy từ PowerShell (không có lỗi `//` của Git Bash). Mọi log đỏ đã mở: đỏ vì **assert** (`error CS` = 0 mọi lượt). Khôi phục chứng minh bằng `sha256` (16 ký tự đầu) trước = sau; log ở `artifacts/negative-control/`.
+
+| Ngày | Mã | Tệp | sha256 | Đột biến (nhóm luật) | Khi đột biến | Sau khôi phục |
+|---|---|---|---|---|---|---|
+| 2026-12-14 | NC-23 | `Webhooks/ShipmentEventProcessor.cs:128` | `660a1e10be5fff35` | `if (probe.Status == Created)` → `… && probe.OrderId == Guid.Empty` (bỏ nhánh khoá `shipment-create`; idempotency/trạng thái) | exit 1 — `TC44_…` đỏ (1/2) | exit 0 — 2/2 |
+| 2026-12-14 | NC-24 | `…ShipmentEventProcessor.cs:128` | `660a1e10be5fff35` | `Created` → `Created \|\| PickedUp` (xin khoá cả khi ≠ Created) | exit 1 — `TC47_…` đỏ (1/1) | exit 0 — 1/1 |
+| 2026-12-14 | NC-25 | `…ShipmentEventProcessor.cs` | `660a1e10be5fff35` | `var exhausted = await BumpAttemptAsync(…)` → `= false` (E7 nhận nhưng không tăng đếm; trạng thái) | exit 1 — 3 ca `TC12_…` đỏ (3/3) | exit 0 — 3/3 |
+| 2026-12-14 | NC-26 | `…ShipmentEventProcessor.cs` | `660a1e10be5fff35` | `count >= max` → `count > max` (trần `MaxEventProcessAttempts`) | exit 1 — `TC12_…cham_tran…` đỏ (1/3) | exit 0 — 3/3 |
+| 2026-12-14 | NC-27 | `…ShipmentEventProcessor.cs` | `660a1e10be5fff35` | bước 0 không thấy vận đơn mà `BumpAttemptAsync` (A4: chưa khớp ≠ lỗi xử lý) | exit 1 — 2 ca `TC22_…` đỏ (2/2) | exit 0 — 2/2 |
+| 2026-12-14 | NC-28 | `Shipments/CarrierStatusMapper.cs` | `15c0faa32417c8c1` | `Change(null)` → `Change(_currentTenant.Id)` (không đọc được dòng dùng chung; tenant) | exit 1 — `TC52_…dong_tenant_thang…` đỏ (1/3) | exit 0 — 3/3 |
+| 2026-12-14 | NC-29 | `…CarrierStatusMapper.cs` | `15c0faa32417c8c1` | `day < m.EffectiveTo` → `<=` (biên khung hiệu lực) | exit 1 — `TC52_…bien_EffectiveFrom_EffectiveTo…` đỏ (1/3) | exit 0 — 3/3 |
+| 2026-12-14 | NC-30 | `Shipments/ShipmentDiscrepancyWriter.cs` | `310ca62814d98a91` | `throw;` sau MarkSeen → trả `SeenAgain` (writer không ném lại `23505`; idempotency) | exit 1 — 2 ca `TC42_…` đỏ (2/3) | exit 0 — 3/3 |
+| 2026-12-14 | NC-31 | `Shipments/ShipmentEtoFactory.cs` | `9fd822aeb09d99cc` | `StatusSource == Reconciliation` → `!=` (Delivered/Returned ETO sai nguồn; BR-004) | exit 1 — 2 ca `Factory_Reconciliation_*` đỏ | exit 0 — 29/29 |
+| 2026-12-14 | NC-32 | `…ShipmentEtoFactory.cs` | `9fd822aeb09d99cc` | `RequireConfirmed` bỏ kiểm `StatusSource != Reconciliation` (BR-004) | exit 1 — `Factory_Delivered_Returned_tu_Shipment_khong_phai_Reconciliation_NEM_…` đỏ | exit 0 — 29/29 |
+| 2026-12-14 | NC-33 | `Contracts/Events/ShipmentDeliveryEtos.cs` | `4221f18261992b75` | thêm thuộc tính không cột vào `ShipmentReturnedEto` (BR-006) | exit 1 — `TC48a_…moi_thuoc_tinh_ETO_co_cot_nguon…` đỏ | exit 0 — 29/29 |
+| 2026-12-14 | NC-34 | `…ShipmentDeliveryEtos.cs` | `4221f18261992b75` | `ShipmentDiscrepancyFoundEto` bỏ `: INotificationEvent` | exit 1 — `TC48a_…gan_INotificationEvent…` đỏ | exit 0 — 29/29 |
+| 2026-12-14 | NC-35 | `…ShipmentEventProcessor.cs` | `660a1e10be5fff35` | bỏ điểm phát `LockSkipped` (BR-014 quan sát) | exit 1 — `TC44_…` đỏ (`lock_skipped_total` 0 ≠ 1) | exit 0 — 2/2 |
+| 2026-12-14 | NC-36 | `…ShipmentEventProcessor.cs` | `660a1e10be5fff35` | bỏ điểm phát `StatusSkipped` | exit 1 — `TC34_…` đỏ | exit 0 — 1/1 |
+| 2026-12-14 | NC-37 | `…ShipmentEventProcessor.cs:281` | `660a1e10be5fff35` | nhánh guard `TraVeKetQuaCu` trả `DeferredInProgress` thay `Duplicate` (idempotency) | exit 1 — `BR002_guard_TraVeKetQuaCu__Duplicate_…` đỏ (1/2) | exit 0 — 2/2 |
+| 2026-12-14 | NC-38 | `…ShipmentEventProcessor.cs` | `660a1e10be5fff35` | `XungDotPayload` ghi mã `0210` thay `eCommerce:Messaging:0001` (E8) | exit 1 — `BR002_E8_guard_XungDotPayload__…` đỏ (1/2) | exit 0 — 2/2 |
+
+### 3. Cổng đã chạy (N251, lượt 2)
+
+```text
+dotnet build eCommerce.slnx --no-incremental                  # exit 0 · 0 error · 8 warning (CS8604 cũ Sales; 0 mới)
+dotnet test test/eCommerce.Tests --no-build                   # exit 0 · Passed 4873 / Failed 0 (trước: 4844)
+dotnet test test/eCommerce.IntegrationTests --no-build --filter "FullyQualifiedName~ShippingHub|FullyQualifiedName~PostgreSqlSchema"   # exit 0 · Passed 254 / Failed 0 (trước: 217; 252 khi commit ca8883ca + 2 ca guard)
+git diff --stat -- modules shared src                         # rỗng sau 16 NC (sha256 tệp code trước = sau ở mọi NC)
+```
+
+### 4. Ca khoá hành vi as-built — CHỜ `ba` chốt (docDeviation của `be`)
+
+1. **TC-09**: SRS ghi "`BusinessException` `0205`"; as-built `ProcessAsync` bắt lỗi miền TRONG `xuLy` và TRẢ `Outcome = Rejected` (dòng `Rejected` + `Discrepancy` commit), không ném ra ngoài. Khoá bởi `TC09_…`, `TC11_…`, `TC36_…` (integration). Việc domain NÉM `0205` có ca ở `ShippingHubApplyProviderEventTests`.
+2. **`Discrepancy(StatusMismatch)` cho mọi `0205` trừ `MissingCarrierReason`** (SRS §12 chỉ nói "lệch"): khoá bởi `TC09_…`/`TC11_…`/`TC36_…` (có dòng lệch, `Expected` = trạng thái giữ, `Actual` = đích) và `DocDeviation_DeliveryFailed_khong_co_verifier__…` (0 dòng lệch).
+3. **`DeliveryFailed` đọc "lý do hãng" qua `ParseAsync` trên thân ĐÃ CHE**: WP-21 có 0 verifier hãng thật ⇒ webhook `DeliveryFailed` luôn `Rejected 0205` (`reason = MissingCarrierReason`); verifier có lý do ⇒ `Applied`; verifier ném / lý do rỗng ⇒ fail-closed `0205` — `DocDeviation_DeliveryFailed_*` (5 ca).
+4. **`ShipmentEventProcessOutcome.DeferredNoShipment` đọc lại vận đơn TRƯỚC guard** (arch ghi sau): chỉ nhánh bước 0 được test (`TC22_A4_…`); nhánh "vận đơn biến mất giữa bước 0 và 3" chưa có ca (không dựng được cửa sổ đua mà không sửa code) — nợ.
+
+### 5. Nợ / ghi chú
+
+- Lượt 2 đã thêm ca cho `TraVeKetQuaCu ⇒ Duplicate` và `XungDotPayload` (2 ca, NC-37/38) — nợ cũ của lượt 1 đóng.
+- Chưa phủ **có chủ đích** (lát sau): TC-05/18–21/27/30/31/33/38/40/42 (phần B3)/43/50 (`W21-2d`); 23/24/28/39/45/46/48 (b)/53 (`W21-2e`); đa instance 2 process + Redis (idempotency B2 dựa guard + `xmin` — đã đo bằng guard/Redis thật và đối thủ ghi song song 1 kết nối).
+- NC làm bằng `negative-control.ps1` (đạt exit 0 cả 16 lượt); nợ #7 của N250 (chạy lại bằng script) đã đóng cho các NC mới.
