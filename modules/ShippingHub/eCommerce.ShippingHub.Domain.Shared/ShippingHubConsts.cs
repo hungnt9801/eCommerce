@@ -45,6 +45,13 @@ public static class ShippingHubConsts
     public const string GhnProviderCode = "ghn";
 
     /// <summary>
+    /// Mã <b>dành riêng</b> cho tenant <c>null</c> (host) — MỘT chỗ, dùng chung cho tên khoá phân tán (<c>ShippingHubLockKeys</c>) và
+    /// <c>{tenantCode}</c> trong URL webhook (<c>IWebhookTenantResolver</c>, <c>D-536</c> AQ3: <c>host</c> ⇒ <c>TenantId = NULL</c>;
+    /// có tenant thật tên <c>host</c> ⇒ mơ hồ ⇒ fail-closed).
+    /// </summary>
+    public const string HostTenantKey = "host";
+
+    /// <summary>
     /// <b>Tên index</b> đích danh (<c>SHP-001-arch</c> §4: 8 unique <c>NULLS NOT DISTINCT</c> + 6 thường; 3 index FK do EF tự sinh theo quy ước —
     /// <see cref="FkIndexNames"/>). Mọi tên ≤ 63 ký tự.
     /// </summary>
@@ -70,6 +77,25 @@ public static class ShippingHubConsts
         public const string IxShipmentLastReconciled = "IX_ShpShipments_TenantId_ProviderCode_LastReconciledAtUtc";
         /// <summary>Partial <c>WHERE "PendingConfirmStatus" IS NOT NULL</c>.</summary>
         public const string IxShipmentLastReconciledPending = "IX_ShpShipments_TenantId_ProviderCode_LastReconciled_Pending";
+
+        // ── SHP-002 (SHP-002-arch §4, shp-002 §5.2) — hằng khai ở W21-2a; cấu hình EF + đưa vào 3 mảng dưới ở lát W21-2b (cùng migration),
+        //    vì 3 mảng là "đúng tập index EF đang sinh" (ShippingHubModelTests M8) — thêm trước khi có EF ⇒ tập lệch model. ──
+        /// <summary>UNIQUE NND <c>(TenantId, ProviderCode, ProviderEventId)</c> — khoá chống trùng tầng transport (D3); B1 bắt <c>23505</c> THEO TÊN này.</summary>
+        public const string UxShipmentEventProviderEventId = "UX_ShpShipmentEvents_TenantId_ProviderCode_ProviderEventId";
+        /// <summary>UNIQUE NND <c>(TenantId, ProviderCode, ProviderStatusCode, EffectiveFrom)</c>.</summary>
+        public const string UxCarrierStatusMappingWindow = "UX_ShpCarrierStatusMappings_Tenant_Provider_Code_EffectiveFrom";
+        /// <summary>UNIQUE NND <c>(TenantId, ShipmentId, Kind, RunId)</c> — chống ghi lệch trùng khi chạy lại cùng kỳ (BR-013).</summary>
+        public const string UxDiscrepancyRun = "UX_ShpDiscrepancies_TenantId_ShipmentId_Kind_RunId";
+        /// <summary>UNIQUE NND partial <c>(TenantId, ShipmentId, Kind) WHERE "ResolvedAtUtc" IS NULL</c> — một lệch mở cho mỗi loại.</summary>
+        public const string UxDiscrepancyOpen = "UX_ShpDiscrepancies_TenantId_ShipmentId_Kind_Open";
+
+        public const string IxShipmentEventStatusReceived = "IX_ShpShipmentEvents_TenantId_Status_ReceivedAtUtc";
+        /// <summary><c>(TenantId, ProviderTrackingCode, ProviderOccurredAtUtc)</c> — tra sự kiện của một vận đơn (S13).</summary>
+        public const string IxShipmentEventTrackingOccurred = "IX_ShpShipmentEvents_Tenant_TrackingCode_OccurredAt";
+        public const string IxShipmentEventPayloadHash = "IX_ShpShipmentEvents_PayloadHash";
+        public const string IxDiscrepancyResolvedDetected = "IX_ShpDiscrepancies_TenantId_ResolvedAtUtc_DetectedAtUtc";
+        /// <summary>Index cột FK <c>ShipmentId → ShpShipments</c> (<c>Restrict</c>) do EF tự sinh theo quy ước — vào <see cref="FkIndexNames"/> ở W21-2b.</summary>
+        public const string IxDiscrepancyShipmentIdFk = "IX_ShpDiscrepancies_ShipmentId";
 
         /// <summary>Danh sách 8 unique NND (đúng thứ tự trên).</summary>
         public static readonly string[] UniqueNullsNotDistinct =
@@ -112,5 +138,19 @@ public static class ShippingHubConsts
         public const string AttemptCreatedTrackingCode = "CK_ShpShipmentCreateAttempts_Created_TrackingCode";
         public const string AttemptNoByResult = "CK_ShpShipmentCreateAttempts_AttemptNo";
         public const string AttemptPayloadHash = "CK_ShpShipmentCreateAttempts_PayloadHash";
+    }
+
+    /// <summary>
+    /// Tên trigger append-only của <c>ShpShipmentEvents</c> (BR-005, <c>D-541</c> #10, <c>SHP-002-arch</c> §4) — <b>một</b> hàm
+    /// <c>shp_shipment_events_append_only()</c> (<c>ERRCODE '23001'</c>), <b>hai</b> trigger (PostgreSQL không cho <c>TRUNCATE … FOR EACH ROW</c> và không cho hai trigger
+    /// cùng tên trên một bảng — <c>42710</c>). Tạo bằng SQL thô trong migration W21-2b (ngoài model EF); test schema liệt kê đích danh cả hai (M8).
+    /// </summary>
+    public static class TriggerNames
+    {
+        /// <summary><c>BEFORE UPDATE OR DELETE … FOR EACH ROW</c>.</summary>
+        public const string ShipmentEventsAppendOnly = "TR_ShpShipmentEvents_AppendOnly";
+
+        /// <summary><c>BEFORE TRUNCATE … FOR EACH STATEMENT</c>.</summary>
+        public const string ShipmentEventsNoTruncate = "TR_ShpShipmentEvents_NoTruncate";
     }
 }

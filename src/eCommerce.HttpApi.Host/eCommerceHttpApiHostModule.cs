@@ -550,6 +550,19 @@ public class eCommerceHttpApiHostModule : AbpModule
             options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.CodKhongLaSoNguyenVnd, System.Net.HttpStatusCode.BadRequest);                     // 0111
             options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.CanNangVuotGioiHan, System.Net.HttpStatusCode.BadRequest);                        // 0112
             options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.HangKhongPhanHoi, System.Net.HttpStatusCode.BadGateway);                          // 0113
+            // ── 🆕 `WP-21` — WEBHOOK / TRẠNG THÁI VẬN ĐƠN (`SHP-002` §6.2, `D-539`; dải `0201–0210`, cả 10 mã, 0 ngoại lệ) ──────────────────
+            // `0204`/`0210` là mã nội bộ ("không lộ ra ngoài") ⇒ lọt ra HTTP là lỗi lập trình ⇒ `500` (khuôn `:388`/`:508`), không thành `403`.
+            // `0205` = `409` cho đường Web Admin; webhook/đối soát không ném qua HTTP (D4). `0207` = `403` (ca `404 unknown_tenant` do kết quả receiver mang).
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.WebhookIpNotAllowed, System.Net.HttpStatusCode.Forbidden);                        // 0201
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.WebhookBadToken, System.Net.HttpStatusCode.Forbidden);                            // 0202
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.WebhookMalformed, System.Net.HttpStatusCode.BadRequest);                          // 0203
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.ShipmentNotMatched, System.Net.HttpStatusCode.InternalServerError);               // 0204
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.DeliveryStatusTransitionInvalid, System.Net.HttpStatusCode.Conflict);             // 0205
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.ManualStatusNotAllowed, System.Net.HttpStatusCode.BadRequest);                    // 0206
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.WebhookNotConfigured, System.Net.HttpStatusCode.Forbidden);                       // 0207
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.ShipmentAlreadyTerminal, System.Net.HttpStatusCode.Conflict);                     // 0208
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.WebhookTooLarge, System.Net.HttpStatusCode.RequestEntityTooLarge);                // 0209
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.UnmappedProviderStatus, System.Net.HttpStatusCode.InternalServerError);           // 0210
             options.Map(eCommerce.Kernel.Money.MoneyErrorCodes.CurrencyMismatch, System.Net.HttpStatusCode.BadRequest);           // Money 0001
             options.Map(eCommerce.Messaging.MessagingErrorCodes.PayloadConflict, System.Net.HttpStatusCode.Conflict);             // Messaging 0001
             options.Map(eCommerce.Messaging.MessagingErrorCodes.DangXuLy, System.Net.HttpStatusCode.Conflict);                    // Messaging 0002

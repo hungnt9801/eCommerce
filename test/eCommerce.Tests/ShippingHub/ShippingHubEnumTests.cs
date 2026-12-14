@@ -1,3 +1,5 @@
+using System.Reflection;
+using System.Text.RegularExpressions;
 using eCommerce.ShippingHub.Carriers;
 using eCommerce.ShippingHub.Shipments;
 
@@ -79,6 +81,57 @@ public class ShippingHubEnumTests
         Assert.Equal(0, (int)ShipmentStatus.Created);
         Assert.Equal(0, (int)ShipmentAttemptResult.Created);
         Assert.Equal(4, (int)ShipmentAttemptResult.Cancelled);
+    }
+
+    /// <summary>`SHP-002` W21-2a — `ShipmentEventStatus` số ĐÍCH DANH (D-17): trigger BR-005 cứng theo `OLD."Status" &lt;&gt; 0` ⇒ `Received` PHẢI = 0; thêm chỉ ở cuối.</summary>
+    [Fact]
+    public void D17_ShipmentEventStatus_dung_7_gia_tri_so_dich_danh__Received_la_0__kieu_nen_int()
+    {
+        Assert.Equal(new Dictionary<string, int>
+        {
+            ["Received"] = 0, ["Applied"] = 1, ["Duplicate"] = 2, ["IgnoredStale"] = 3, ["Rejected"] = 4, ["Unmatched"] = 5, ["PendingConfirmation"] = 6,
+        }, Map<ShipmentEventStatus>());
+        Assert.Equal(0, (int)ShipmentEventStatus.Received);
+        Assert.Equal(typeof(int), Enum.GetUnderlyingType(typeof(ShipmentEventStatus)));
+    }
+
+    /// <summary>`SHP-002` W21-2a — `ShipmentDiscrepancyKind` số ĐÍCH DANH (D-17); `UnmatchedEvent = 5` là giữ chỗ (D-536 AQ4).</summary>
+    [Fact]
+    public void D17_ShipmentDiscrepancyKind_dung_6_gia_tri_so_dich_danh__kieu_nen_int()
+    {
+        Assert.Equal(new Dictionary<string, int>
+        {
+            ["StatusMismatch"] = 0, ["StuckInTransit"] = 1, ["WebhookOnly"] = 2, ["AmountMismatch"] = 3, ["UnmappedStatusCode"] = 4, ["UnmatchedEvent"] = 5,
+        }, Map<ShipmentDiscrepancyKind>());
+        Assert.Equal(typeof(int), Enum.GetUnderlyingType(typeof(ShipmentDiscrepancyKind)));
+    }
+
+    /// <summary>
+    /// D-512 ⑥ / D-539 — dải mã lỗi: mọi hằng `ShippingHubErrorCodes` khớp `eCommerce:Shipping:0[12]xx`, tên PascalCase, KHÔNG trùng giá trị,
+    /// tổng 23, dải 01xx = 0101–0113 liên tục, dải 02xx = 0201–0210 liên tục (không lỗ, không nhảy cóc).
+    /// </summary>
+    [Fact]
+    public void D512_ShippingHubErrorCodes_dai_ma__moi_hang_khop_regex_0_1_2_xx__ten_PascalCase__0_trung__tong_23__01xx_0101_0113__02xx_0201_0210_lien_tuc()
+    {
+        var hang = typeof(ShippingHubErrorCodes).GetFields(BindingFlags.Public | BindingFlags.Static)
+            .Where(f => f.IsLiteral && f.FieldType == typeof(string))
+            .Select(f => (Ten: f.Name, Ma: (string)f.GetRawConstantValue()!))
+            .ToList();
+
+        var regexMa = new Regex(@"^eCommerce:Shipping:0[12][0-9]{2}$");
+        var regexTen = new Regex(@"^[A-Z][A-Za-z0-9]*$");
+        foreach (var (ten, ma) in hang)
+        {
+            Assert.True(regexMa.IsMatch(ma), $"{ten} = '{ma}' không khớp dải eCommerce:Shipping:0[12]xx.");
+            Assert.True(regexTen.IsMatch(ten), $"Tên hằng '{ten}' không phải PascalCase.");
+        }
+
+        Assert.Equal(hang.Count, hang.Select(h => h.Ma).Distinct(StringComparer.Ordinal).Count()); // 0 giá trị trùng
+        Assert.Equal(23, hang.Count);
+
+        var so = hang.Select(h => int.Parse(h.Ma[^4..])).OrderBy(x => x).ToList();
+        Assert.Equal(Enumerable.Range(101, 13), so.Where(n => n is >= 100 and < 200)); // 0101–0113 liên tục
+        Assert.Equal(Enumerable.Range(201, 10), so.Where(n => n is >= 200 and < 300)); // 0201–0210 liên tục
     }
 
     [Fact]

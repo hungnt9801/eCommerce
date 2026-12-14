@@ -6,7 +6,8 @@ namespace eCommerce.ShippingHub;
 /// </summary>
 public static class ShippingHubLockKeys
 {
-    private const string Host = "host";
+    /// <summary>MỘT chỗ gõ <c>"host"</c> (<see cref="ShippingHubConsts.HostTenantKey"/>, dùng chung với resolver tenant của webhook — <c>D-536</c> AQ3).</summary>
+    private const string Host = ShippingHubConsts.HostTenantKey;
 
     /// <summary><c>shipping:shipment-create:{tenantId}:{orderId}</c> — tuần tự hoá Pha 2→3 cho một đơn.</summary>
     public static string ShipmentCreate(Guid? tenantId, Guid orderId)
