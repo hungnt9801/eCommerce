@@ -16,6 +16,9 @@ export type ShipmentDto = Schemas["eCommerce.ShippingHub.Shipments.ShipmentDto"]
 export type ShipmentCreateAttemptDto = Schemas["eCommerce.ShippingHub.Shipments.ShipmentCreateAttemptDto"];
 export type ShipmentStatus = Schemas["eCommerce.ShippingHub.Shipments.ShipmentStatus"];
 export type ShipmentAttemptResult = Schemas["eCommerce.ShippingHub.Shipments.ShipmentAttemptResult"];
+export type ShipmentEventDto = Schemas["eCommerce.ShippingHub.Shipments.ShipmentEventDto"];
+export type ShipmentEventStatus = Schemas["eCommerce.ShippingHub.Shipments.ShipmentEventStatus"];
+export type ShipmentStatusSource = Schemas["eCommerce.ShippingHub.Shipments.ShipmentStatusSource"];
 
 /** Trang kết quả ABP của 2 route danh sách (`{ items, totalCount }`). */
 export type ShippingPage<T> = { items?: T[] | null; totalCount?: number };

@@ -1755,7 +1755,8 @@
         "weight": "Weight",
         "createdAt": "Created at",
         "fee": "Shipping fee",
-        "cod": "Cash on delivery (COD)"
+        "cod": "Cash on delivery (COD)",
+        "statusSource": "Status source"
       },
       "weightGram": "{value} g",
       "fee": {
@@ -1798,6 +1799,36 @@
         "S0111": "The COD amount must be a whole number of VND.",
         "S0112": "The order weight exceeds the allowed limit.",
         "S0113": "Carrier {provider} is temporarily not responding."
+      },
+      "source": {
+        "webhook": "Reported by carrier",
+        "reconciliation": "Reconciled",
+        "manual": "Edited manually",
+        "pull": "Carrier lookup",
+        "command": "System command (no carrier update yet)",
+        "unknown": "Unknown source"
+      },
+      "events": {
+        "title": "Carrier events",
+        "readonly": "Read-only — every carrier update is recorded and cannot be edited or deleted.",
+        "empty": "No carrier events yet.",
+        "noTracking": "The shipment has no carrier code yet, so there are no events.",
+        "error": "Could not load the carrier events.",
+        "loadMore": "Load more",
+        "providerCode": "Carrier status code",
+        "kind": {
+          "received": "Received — awaiting processing",
+          "applied": "Applied",
+          "duplicate": "Duplicate",
+          "ignoredStale": "Outdated update — ignored",
+          "rejected": "Rejected",
+          "unmatched": "No matching shipment",
+          "pendingConfirmation": "Carrier reported {status} — awaiting reconciliation confirmation",
+          "pendingConfirmationNoStatus": "Carrier report — awaiting reconciliation confirmation",
+          "unknown": "Unknown event"
+        },
+        "staleNote": "Not an error: the update arrived later than the applied point, so the status did not change.",
+        "pendingNote": "The shipment status stays unchanged until reconciliation confirms it."
       },
       "attempt": {
         "title2": "Carrier call history",

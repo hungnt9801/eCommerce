@@ -19,12 +19,15 @@ import {
   coVanDonHieuLuc,
   type ShipmentCreateAttemptDto,
   type ShipmentDto,
+  type ShipmentEventDto,
   type ShipmentStatus,
   type ShippingPage,
 } from "@/lib/shipping";
+import { khoaNguonTrangThai } from "@/lib/shipping-events";
 import { MaTraCuu } from "./MaTraCuu";
 import { CancelShipmentButton, CreateShipmentButton } from "./ShipmentActions";
 import { ShipmentAttempts, ShipmentAttemptsError } from "./ShipmentAttempts";
+import { ShipmentEvents, ShipmentEventsError } from "./ShipmentEvents";
 
 type BadgeTone = "neutral" | "success" | "warning" | "danger" | "info" | "primary";
 
@@ -147,6 +150,24 @@ export async function OrderShipmentPanel({ orderId, retryHref }: { orderId: stri
     maTraCuuLanGoi = m.correlationId;
   }
 
+  // ── Sự kiện từ hãng (SHP-002, D-537 (ii)) — chỉ đọc; chưa có mã hãng ⇒ KHÔNG gọi API; lỗi riêng không sập panel ──
+  const coMaHang = Boolean(hienHanh.providerTrackingCode);
+  let suKien: ShipmentEventDto[] = [];
+  let loiSuKien: string | null = null;
+  let maTraCuuSuKien: string | null = null;
+  if (coMaHang) {
+    try {
+      const trang = await apiGet<ShippingPage<ShipmentEventDto>>(
+        `${DUONG_DAN_API_VAN_DON}/shipments/${encodeURIComponent(hienHanh.id ?? "")}/events?MaxResultCount=100`,
+      );
+      suKien = trang.items ?? [];
+    } catch (e) {
+      const m = moTaLoi(e, t("network"));
+      loiSuKien = m.code ?? t("network");
+      maTraCuuSuKien = m.correlationId;
+    }
+  }
+
   const chenh = chenhLechPhi(hienHanh.shippingFee, hienHanh.estimatedShippingFee);
   const tien = (so: number | null | undefined, donVi: string | null | undefined) =>
     so === null || so === undefined ? dash : `${money(so)}${donVi ? ` ${donVi}` : ""}`;
@@ -172,6 +193,9 @@ export async function OrderShipmentPanel({ orderId, retryHref }: { orderId: stri
             <span data-testid="shipment-tracking">{hienHanh.providerTrackingCode ?? dash}</span>
           </DescriptionItem>
           <DescriptionItem term={t("fields.carrier")}>{hienHanh.providerCode ?? dash}</DescriptionItem>
+          <DescriptionItem term={t("fields.statusSource")}>
+            <span data-testid="shipment-status-source">{t(`source.${khoaNguonTrangThai(hienHanh.statusSource)}`)}</span>
+          </DescriptionItem>
           <DescriptionItem term={t("fields.weight")} numeric>
             {hienHanh.totalWeightGrams === null || hienHanh.totalWeightGrams === undefined
               ? dash
@@ -231,6 +255,14 @@ export async function OrderShipmentPanel({ orderId, retryHref }: { orderId: stri
           <ShipmentAttemptsError detail={loiLanGoi} correlationId={maTraCuuLanGoi} />
         ) : (
           <ShipmentAttempts items={lanGoi} />
+        )}
+      </Card>
+
+      <Card>
+        {loiSuKien !== null ? (
+          <ShipmentEventsError detail={loiSuKien} correlationId={maTraCuuSuKien} retryHref={retryHref} />
+        ) : (
+          <ShipmentEvents items={suKien} coMaHang={coMaHang} />
         )}
       </Card>
     </div>

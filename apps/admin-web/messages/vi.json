@@ -1755,7 +1755,8 @@
         "weight": "Cân nặng",
         "createdAt": "Tạo lúc",
         "fee": "Phí vận chuyển",
-        "cod": "Tiền thu hộ (COD)"
+        "cod": "Tiền thu hộ (COD)",
+        "statusSource": "Nguồn trạng thái"
       },
       "weightGram": "{value} g",
       "fee": {
@@ -1798,6 +1799,36 @@
         "S0111": "Tiền thu hộ phải là số nguyên đồng.",
         "S0112": "Cân nặng đơn hàng vượt giới hạn cho phép.",
         "S0113": "Hãng {provider} tạm thời không phản hồi."
+      },
+      "source": {
+        "webhook": "Hãng báo",
+        "reconciliation": "Đã đối soát",
+        "manual": "Sửa tay",
+        "pull": "Tra hãng",
+        "command": "Lệnh hệ thống (chưa có tin hãng)",
+        "unknown": "Nguồn không xác định"
+      },
+      "events": {
+        "title": "Sự kiện từ hãng",
+        "readonly": "Chỉ đọc — mỗi tin hãng báo được ghi lại và không sửa/xoá được.",
+        "empty": "Chưa có sự kiện nào từ hãng.",
+        "noTracking": "Vận đơn chưa có mã hãng nên chưa có sự kiện.",
+        "error": "Không tải được sự kiện từ hãng.",
+        "loadMore": "Tải thêm",
+        "providerCode": "Mã trạng thái hãng",
+        "kind": {
+          "received": "Đã nhận — chờ xử lý",
+          "applied": "Đã áp dụng",
+          "duplicate": "Tin trùng",
+          "ignoredStale": "Tin cũ — bỏ qua",
+          "rejected": "Bị từ chối",
+          "unmatched": "Không khớp vận đơn",
+          "pendingConfirmation": "Hãng báo {status} — chờ đối soát xác nhận",
+          "pendingConfirmationNoStatus": "Hãng báo — chờ đối soát xác nhận",
+          "unknown": "Sự kiện không xác định"
+        },
+        "staleNote": "Không phải lỗi: tin đến muộn hơn mốc đã áp dụng nên không đổi trạng thái.",
+        "pendingNote": "Trạng thái vận đơn chưa đổi cho tới khi đối soát xác nhận."
       },
       "attempt": {
         "title2": "Lịch sử gọi hãng",
