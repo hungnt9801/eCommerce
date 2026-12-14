@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-424, D-485",
   "ghiChu": "Chuỗi gd3-2 (D-424): WP-53 → WP-19 → WP-31 → WP-20 → WP-21; mỗi WP một nhánh cắt từ đỉnh tich-hop/gd3-2; dong-wp FF vào tich-hop/gd3-2; đỏ cứng + SHP-004 sang gd3-3.",
-  "capNhat": "2026-12-15T00:50:42+07:00",
+  "capNhat": "2026-12-15T05:13:09+07:00",
   "rows": [
     {
       "id": "W53-0",
@@ -793,15 +793,17 @@
       "dependsOn": [
         "W21-3"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N257"
+      ],
       "nhanh": "feat/gd3-wp21-webhook-van-don",
       "buoc": "F4–F5",
-      "evidence": null,
-      "ghiChu": "D-424",
-      "handover": null,
-      "batDau": null,
-      "xongLuc": null
+      "evidence": "N257: G4 -Kind testplan DAT 14/14 BR (NC-68..107 do->xanh); G5 -Kind review PASS P1=0 (docs/reviews/SHP-002-review.md); build 0 error/8 warning; unit 5108->5154; integration ShippingHub+PostgreSqlSchema 360->381 xanh; FE pnpm test 326->341; D-549..553; SRS shp-002 v0.4.19; SHA 132fa27e",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n257.md",
+      "batDau": "2026-12-15T00:51:44+07:00",
+      "xongLuc": "2026-12-15T05:13:09+07:00"
     },
     {
       "id": "W21-5",

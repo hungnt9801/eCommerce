@@ -2,7 +2,7 @@
 
 - Nhánh: `feat/gd3-wp21-webhook-van-don` · head `e270ca31` · phiên `N257`, chuỗi `gd3-2`, WP-21.
 - Lát E đọc: `git diff 54391a0c..HEAD -- modules src shared test` — mã sản xuất 5 tệp (~194 dòng: `Shipment.cs`, `CarrierStatusMapper.cs`, `ShipmentReconciler.cs`, `ShipmentEventProcessor.cs`, `ShipmentWebhookPayloadMasker.cs`), test 6 tệp (~728 dòng thêm), 0 migration.
-- Nguồn đối chiếu: `D-550`…`D-553` (`docs/nhanh/decisions.md` dòng 578-581); `docs/reviews/SHP-002-{a,b,c,d}-review.md`; `docs/tests/SHP-002-testplan.md` mục N257 (dòng 842-892); SRS `shp-002-webhook-trang-thai-van-don.md` + `SHP-002-arch.md` (đếm `D-55x`: 36 + 14 lần nhắc; nợ `D-552` B1 có ở SRS :722, :1180, :1268 và arch :9, :409).
+- Nguồn đối chiếu: `D-550`…`D-553` (`docs/nhanh/decisions.md` dòng 578-581); `SHP-002-a-review.md`…`SHP-002-d-review.md` (cùng thư mục); `docs/tests/SHP-002-testplan.md` mục N257 (dòng 842-892); SRS `shp-002-webhook-trang-thai-van-don.md` + `SHP-002-arch.md` (đếm `D-55x`: 36 + 14 lần nhắc; nợ `D-552` B1 có ở SRS :722, :1180, :1268 và arch :9, :409).
 - graph: `codegraph_explore "ShipmentReconciler.ApplyInUnitOfWorkAsync Shipment.ConfirmFromReconciliation Shipment.ApplyProviderEvent XacNhanDoiSoat"` → luồng `ApplyInUnitOfWorkAsync (ShipmentReconciler.cs:308) → ApplyProviderEvent (Shipment.cs:273) → XacNhanDoiSoat (Shipment.cs:482)`; `ConfirmFromReconciliation` (`Shipment.cs:381`) chỉ có bên gọi trong test (Grep `ConfirmFromReconciliation\(` trong `src`+`modules` chỉ ra đúng dòng định nghĩa).
 - Lát E **không** tự chạy build/test (vai chỉ đọc; hook chặn chạy thử C#/pwsh tuỳ ý). Số đo lấy từ testplan: Unit 5141 → 5148 (0 fail/0 skip), Integration `ShippingHub|PostgreSqlSchema` 366 → 381 (0 fail/0 skip), build 0 warning mới. ORCH chạy lại ở G5.
 
