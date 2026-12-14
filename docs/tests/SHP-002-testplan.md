@@ -247,3 +247,71 @@ git diff --stat -- modules shared src                         # rỗng sau 16 NC
 - Lượt 2 đã thêm ca cho `TraVeKetQuaCu ⇒ Duplicate` và `XungDotPayload` (2 ca, NC-37/38) — nợ cũ của lượt 1 đóng.
 - Chưa phủ **có chủ đích** (lát sau): TC-05/18–21/27/30/31/33/38/40/42 (phần B3)/43/50 (`W21-2d`); 23/24/28/39/45/46/48 (b)/53 (`W21-2e`); đa instance 2 process + Redis (idempotency B2 dựa guard + `xmin` — đã đo bằng guard/Redis thật và đối thủ ghi song song 1 kết nối).
 - NC làm bằng `negative-control.ps1` (đạt exit 0 cả 16 lượt); nợ #7 của N250 (chạy lại bằng script) đã đóng cho các NC mới.
+
+---
+
+## Lát `W21-2d0` — 3 CHECK `ShpDiscrepancies` + `ShipmentDiscrepancyFoundEto.ActualCurrency` + migration `Added_ShippingHub_DiscrepancyChecks` — phiên `N252`
+
+- Code được test (BE đã xong + ĐÃ ÁP lên DB dev, chưa commit; QA **không sửa**): `modules/ShippingHub/eCommerce.ShippingHub.EntityFrameworkCore/ShippingHubDbContextModelCreatingExtensions.cs` (khối `ShipmentDiscrepancy`: 3 `HasCheckConstraint`), `…Domain.Shared/ShippingHubConsts.cs` (`CheckNames.DiscrepancyActualStatus`/`DiscrepancyActualCurrency`/`DiscrepancyActualAmountCurrency`), `…Application.Contracts/Events/ShipmentDeliveryEtos.cs` (`ShipmentDiscrepancyFoundEto.ActualCurrency`, thêm CUỐI), `…Application/Shipments/ShipmentEtoFactory.cs` (`DiscrepancyFound` chép `d.ActualCurrency`), `src/eCommerce.EntityFrameworkCore/Migrations/20261214091433_Added_ShippingHub_DiscrepancyChecks.cs` + snapshot.
+- Hợp đồng test: `D-545` Q13 (trường `mustBeRedWhenViolated` — vi phạm CHECK phải ĐỎ theo tên) + `D-544` Q4 (`ActualStatus` bắt buộc cho `StatusMismatch`/`WebhookOnly`), Q5 (`ActualCurrency` riêng, không mượn `Currency`); `SHP-002-arch` §4/§4.2/§7 hàng `W21-2d0`; BR-SHP-002-006 (ETO), BR-SHP-002-007 (tiền), BR-SHP-002-013 (lệch).
+- Tệp test mới: không (mọi ca nằm trong tệp hiện có theo khuôn các lát trước). Tệp sửa/thêm ca: `test/eCommerce.IntegrationTests/PostgreSqlShippingHubShp002SchemaTests.cs` (+27 ca) · `PostgreSqlShippingHubSchemaTests.cs` (+3 InlineData, +1 assert lịch sử migration trong ca có sẵn) · `PostgreSqlShippingHubSeedTests.cs` (+1 ca, migration THẬT) · `test/eCommerce.Tests/ShippingHub/ShippingHubWebhookB2Tests.cs` (+2 ca, +1 dòng bảng ánh xạ ETO) · `ShippingHubModelTests.cs` (+3 InlineData, +1 ca, nâng hằng 12→15) · `test/eCommerce.Tests/Data/RangBuocChuaAnhXa.txt` (+3 dòng) · `test/eCommerce.IntegrationTests/Assets/schema.sql` (sinh lại bằng `dotnet ef migrations script -p src/eCommerce.EntityFrameworkCore -s src/eCommerce.DbMigrator`; diff đúng +12 dòng = migration mới, 0 dòng cũ đổi).
+
+### 1. Phủ yêu cầu của lát (TC → test → tầng)
+
+| Mã | Yêu cầu | Test (tên rút gọn) | Tầng | Trạng thái |
+|---|---|---|---|---|
+| **BR-SHP-002-013** / D-545 (1) | `ShpDiscrepancies` có ĐÚNG 3 CHECK đích danh (trước migration: 0), tên khớp hằng `CheckNames`, biểu thức đúng chữ D-544 (`ARRAY[0, 2]`, `^[A-Z]{3}$`, `ActualAmount IS NULL OR ActualCurrency IS NOT NULL`); toàn `Shp*` = 15 CHECK (12 + 3); tên có mặt trong DB đích danh | `W212d0_ShpDiscrepancies_co_dung_3_CHECK_dich_danh_ten_khop_hang_va_bieu_thuc_dung__toan_Shp_15_CHECK` · `G3_G6_CHECK_dich_danh_ton_tai` (+3 InlineData) | Integration (PG thật) | ✅ |
+| **BR-SHP-002-013** / D-544 Q4 (2) | `StatusMismatch (0)` / `WebhookOnly (2)` + `ActualStatus` NULL ⇒ `23514` đúng tên `CK_ShpDiscrepancies_ActualStatus`, 0 dòng | `W212d0_CK_ActualStatus_StatusMismatch_WebhookOnly_thieu_ActualStatus_23514` (2) | Integration | ✅ |
+| **BR-SHP-002-013** / D-544 Q4 (2') | đối chứng: `StuckInTransit 1`, `AmountMismatch 3`, `UnmappedStatusCode 4`, giữ chỗ `UnmatchedEvent 5` ghi được với `ActualStatus` NULL; `0`/`2` CÓ `ActualStatus` lọt | `W212d0_CK_ActualStatus_Kind_khac_hoac_co_ActualStatus_ghi_duoc` (6) | Integration | ✅ |
+| **BR-SHP-002-007** / D-544 Q5 (3) | `ActualCurrency` sai định dạng (`vnd`, `Vnd`, `V1D`, `US$`, `VN`, rỗng) ⇒ `23514` `CK_ShpDiscrepancies_ActualCurrency` | `W212d0_CK_ActualCurrency_sai_dinh_dang_23514` (6) | Integration | ✅ |
+| **BR-SHP-002-007** / D-544 Q5 (3') | `VND`/`USD` lọt; `NULL` lọt khi không có `ActualAmount` | `W212d0_CK_ActualCurrency_hop_le_hoac_NULL_khi_khong_co_ActualAmount_lot` (3) | Integration | ✅ |
+| **BR-SHP-002-007** / D-544 Q5 (4) | `ActualAmount` có giá trị (kể cả `0`) + `ActualCurrency` NULL ⇒ `23514` `CK_ShpDiscrepancies_ActualAmount_Currency` — kể cả khi `Currency` của ta có giá trị (không mượn `Currency`) | `W212d0_CK_ActualAmount_Currency_co_so_tien_thieu_loai_tien_23514__khong_muon_Currency_cua_ta` (3) | Integration | ✅ |
+| **BR-SHP-002-007** / D-544 Q5 (4') | đủ cả hai lọt (kể cả `VND` vs `USD` — không quy đổi); không số tiền ⇒ `ActualCurrency` tuỳ ý | `W212d0_CK_ActualAmount_Currency_du_hai_ve_lot_ke_ca_khac_loai_tien_voi_Currency` (3) · `W212d0_CK_ActualAmount_Currency_khong_co_so_tien_thi_ActualCurrency_tuy_y__…` | Integration | ✅ |
+| D-545 (5) — migration expand-only (tĩnh) | phần `schema.sql` của migration mới: đúng 3 `ALTER TABLE "ShpDiscrepancies" ADD CONSTRAINT … CHECK`, 1 dòng lịch sử, 0 `DROP/CREATE/ADD COLUMN/ALTER COLUMN/UPDATE/DELETE`, 0 bảng khác; TC-41 (a) nâng: đúng HAI migration sau SHP-001 | `W212d0_migration_chi_3_ADD_CONSTRAINT_CHECK_tren_ShpDiscrepancies__expand_only_khong_dung_bang_khac` · `TC41_migration_SHP002_khong_ALTER_UPDATE_INSERT_hay_index_tren_ShpShipments` (sửa 1→2) | Integration (tĩnh) | ✅ |
+| D-545 (5') — migration trên dữ liệu (động) | DB phụ: dòng lệch HỢP LỆ đủ 5 `Kind` ⇒ áp migration thành công, dữ liệu 0 đổi, 3 CHECK + 1 dòng lịch sử; DB phụ 2: dòng VI PHẠM có từ trước ⇒ `23514` NGUYÊN KHỐI (0 CHECK, 0 dòng lịch sử, dòng gốc còn) — không âm thầm bỏ qua | `W212d0_migration_ap_len_du_lieu_hop_le_thanh_cong_0_doi__len_dong_vi_pham_that_bai_23514_nguyen_khoi` | Integration (2 DB phụ) | ✅ |
+| D-545 (5'') — migration THẬT | `DbMigrator` thật tạo đúng 3 CHECK + dòng lịch sử `Added_ShippingHub_DiscrepancyChecks` (khoá `schema.sql` không trôi khỏi migration) ; `TC_M8_Migration_…` thêm assert lịch sử | `W212d0_that_migration_DbMigrator_tao_dung_3_CHECK_ShpDiscrepancies_va_dong_lich_su` · `TC_M8_Migration_Added_ShippingHub_da_co_trong_lich_su_va_co_dung_8_bang` | Integration (DbMigrator thật) | ✅ |
+| **BR-SHP-002-006** / TC-48 (a) + D-544 Q5 (6) | mọi thuộc tính ETO có cột nguồn — nay gồm `ActualCurrency` ⇒ cột `ShipmentDiscrepancy.ActualCurrency` (bảng ánh xạ +1 dòng; thiếu dòng ⇒ "bảng lạc hậu"/"KHÔNG có dòng nguồn"); `ActualCurrency` kiểu `string?`, thuộc tính khai báo CUỐI (additive) | `TC48a_BR006_moi_thuoc_tinh_ETO_co_cot_nguon__ngoai_le_DUNG_la_FromStatus_…` (có sẵn, nay phủ cả `ActualCurrency`) · `TC48a_D545_ShipmentDiscrepancyFoundEto_ActualCurrency_la_string_nullable_them_cuoi_va_co_cot_nguon` | Unit (reflection) | ✅ |
+| **BR-SHP-002-007** / D-544 Q5 (7) | `ShipmentEtoFactory.DiscrepancyFound` chép ĐÚNG `ActualCurrency` của dòng (USD ≠ `Currency` VND — gán nhầm `d.Currency` ⇒ đỏ); không `ActualAmount` ⇒ `ActualCurrency` null (không điền giả) | `Factory_DiscrepancyFound_sao_chep_ActualCurrency_rieng_khac_Currency_cua_ta__D544_Q5` · `Factory_DiscrepancyFound_sao_chep_dung_cot_cua_dong_lech` (mở rộng: `Currency`/`ActualCurrency` null) | Unit | ✅ |
+| D-545 (8) — CHECK ⇄ miền | tập `Kind` trong SQL EF sinh của `CK_…_ActualStatus` = tập `Kind` mà ctor `ShipmentDiscrepancy` NÉM khi `actualStatus = null` = đúng {0, 2} (đổi số enum hoặc đổi một phía ⇒ đỏ) | `D545_CK_ActualStatus_tap_Kind_trong_SQL_EF_khop_dung_tap_Kind_ma_Domain_NEM_khi_ActualStatus_null` · `G3_G6_CHECK_dich_danh_ton_tai_voi_dung_bieu_thuc` (+3 InlineData) · `G3_G6_ten_CHECK_trong_Consts_khop_dung_15_cai` (đổi tên, 12→15) | Unit (mô hình EF) | ✅ |
+| Cổng ràng buộc chưa ánh xạ | 3 CHECK mới (khớp regex `CONSTRAINT "…" CHECK` của `RangBuocDbChuaAnhXaTests`) phải có dòng kèm lý do — nếu không cổng ĐỎ; domain đã NÉM trước ⇒ vi phạm DB = lỗi lập trình | `RangBuocDbChuaAnhXaTests` (+3 dòng ở `Data/RangBuocChuaAnhXa.txt`) | Unit (cổng) | ✅ |
+
+- Tổng yêu cầu của lát: 8 mục D-545 (1–8) + cổng ràng buộc · đã phủ: **tất cả** · chưa phủ: **0**.
+- Chưa phủ **có chủ đích**: writer/processor ghi `ActualCurrency` thật (job đối soát `W21-2d` mới sinh `AmountMismatch`); hành vi consumer `REC-003` đọc `ActualCurrency` (ngoài WP-21).
+
+### 2. Số ca theo tầng (K-06)
+
+| Tầng | Trước | Sau | Ghi chú |
+|---|---|---|---|
+| `test/eCommerce.Tests` (toàn bộ) | **4873** | **4879** | **+6**, 0 fail, 0 xoá/skip/nới: B2 +2 ca, ModelTests +1 ca +3 InlineData; đổi tên `…khop_dung_12_cai` → `…15_cai` + nâng hằng 12→15 trên ca có sẵn; `RangBuocChuaAnhXa.txt` +3 dòng (không phải ca) |
+| `test/eCommerce.IntegrationTests` (lọc `ShippingHub` + `PostgreSqlSchema`) | **254** | **285** | **+31**: `…Shp002SchemaTests` +27 (gồm 2 DB phụ) · `…ShippingHubSchemaTests` +3 InlineData · `…ShippingHubSeedTests` +1 (DbMigrator thật); 0 ca bị bỏ; TC-41 (a) chỉ đổi hằng 1→2 |
+| Domain invariant | — | — | luật miền (ctor `ShipmentDiscrepancy` NÉM thiếu `ActualStatus`/`ActualCurrency`) đã có ca ở `ShippingHubSoTheoDoiHamThuanTests` (W21-2a); lát này thêm ca KHỚP CHECK ⇄ miền (D545_…) |
+| Application / API 200-401-403 | — | — | **N/A**: lát chỉ là schema + ETO; 0 app service/endpoint mới (P10) |
+| UI Vitest | — | — | **N/A**: không chạm UI |
+
+### Negative control W21-2d0 — KẾ HOẠCH (chưa chạy; làm ở lượt sau khi ORCH commit điểm xanh)
+
+> `negative-control.ps1` từ chối tệp chưa commit (exit 3) — chỉ chạy sau khi ORCH commit code `be` + migration + `schema.sql`. Chạy từ **PowerShell** (Git Bash biến `//` trong `-Replace` thành `/` ⇒ lỗi biên dịch giả); mở log đỏ xác nhận đỏ vì **assert**, `error CS` = 0. ⚠️ Test integration đọc `Assets/schema.sql` TĨNH (không đọc mô hình EF) ⇒ đột biến ở tệp mô hình chỉ làm đỏ tầng **unit**; muốn đỏ tầng **integration** phải đột biến `schema.sql` (hoặc migration cho ca `DbMigrator` thật).
+
+| Mã | Tệp (đột biến) | Đột biến (nhóm luật: tiền/trạng thái) | Lệnh test | Dự kiến ĐỎ |
+|---|---|---|---|---|
+| NC-39 | `modules/ShippingHub/eCommerce.ShippingHub.EntityFrameworkCore/ShippingHubDbContextModelCreatingExtensions.cs` | bỏ `WebhookOnly` khỏi CHECK `ActualStatus`: `NOT IN ({(int)ShipmentDiscrepancyKind.StatusMismatch}, {(int)ShipmentDiscrepancyKind.WebhookOnly})` → `NOT IN ({(int)ShipmentDiscrepancyKind.StatusMismatch})` (trạng thái: lệch thiếu trạng thái hãng lọt) | `dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHubModelTests"` | `G3_G6_CHECK_dich_danh_ton_tai_voi_dung_bieu_thuc(ActualStatus)` + `D545_CK_ActualStatus_tap_Kind_…` |
+| NC-39b | `test/eCommerce.IntegrationTests/Assets/schema.sql` | `NOT IN (0, 2)` → `NOT IN (0)` ở dòng `CK_ShpDiscrepancies_ActualStatus` (cùng nhóm, tầng DB) | `dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~PostgreSqlShippingHubShp002SchemaTests"` | `W212d0_CK_ActualStatus_…_23514(kind=2)` + `W212d0_ShpDiscrepancies_co_dung_3_CHECK…` (`ARRAY[0, 2]`) |
+| NC-40 | `test/eCommerce.IntegrationTests/Assets/schema.sql` | bỏ nguyên dòng `ALTER TABLE "ShpDiscrepancies" ADD CONSTRAINT "CK_ShpDiscrepancies_ActualAmount_Currency" CHECK (…);` (tiền: số tiền hãng mất loại tiền) | như NC-39b | `W212d0_CK_ActualAmount_Currency_co_so_tien_thieu_loai_tien_23514` (3) + tên đích danh/đếm 3 CHECK/15 + `…migration_chi_3_ADD_CONSTRAINT…` |
+| NC-40b | `ShippingHubDbContextModelCreatingExtensions.cs` | `"ActualAmount\" IS NULL OR \"ActualCurrency\" IS NOT NULL` → `"ActualAmount\" IS NULL` (CHECK vô nghĩa) | như NC-39 | `G3_G6_CHECK_dich_danh_ton_tai_voi_dung_bieu_thuc(ActualAmount_Currency)` |
+| NC-41 | `modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentEtoFactory.cs` | `ActualCurrency = d.ActualCurrency,` → `ActualCurrency = d.Currency,` (consumer đọc `ActualAmount` bằng loại tiền của ta — sai tiền) | `dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHubWebhookB2Tests"` | `Factory_DiscrepancyFound_sao_chep_ActualCurrency_rieng_khac_Currency_cua_ta__D544_Q5` |
+| NC-42 (thêm) | `src/eCommerce.EntityFrameworkCore/Migrations/20261214091433_Added_ShippingHub_DiscrepancyChecks.cs` | bỏ `AddCheckConstraint` của `CK_ShpDiscrepancies_ActualCurrency` trong `Up()` (khoá ca migration THẬT; tệp migration đã commit mới đột biến được) | `dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~PostgreSqlShippingHubSeedTests"` | `W212d0_that_migration_DbMigrator_tao_dung_3_CHECK_…` |
+
+### 3. Cổng đã chạy (N252, lượt QA)
+
+```text
+dotnet ef migrations script -p src/eCommerce.EntityFrameworkCore -s src/eCommerce.DbMigrator -o test/eCommerce.IntegrationTests/Assets/schema.sql   # exit 0 · diff +12 dòng (migration mới), 0 dòng cũ đổi
+dotnet build eCommerce.slnx --no-incremental                  # exit 0 · 0 error · 8 warning (CS8604 cũ Address/Sales; 0 mới)
+dotnet test test/eCommerce.Tests --no-build                   # exit 0 · Passed 4879 / Failed 0 (trước: 4873)
+dotnet test test/eCommerce.IntegrationTests --no-build --filter "FullyQualifiedName~ShippingHub|FullyQualifiedName~PostgreSqlSchema"   # exit 0 · Passed 285 / Failed 0 (trước: 254)
+```
+
+### 4. Ghi chú / lệch tài liệu
+
+- **Bảng khoá cứng buộc nâng (không phải nới):** `G3_G6_ten_CHECK_trong_Consts_khop_dung_12_cai` (12→15, đổi tên), `RangBuocChuaAnhXa.txt` (+3 — cổng ràng buộc DB chưa ánh xạ sẽ ĐỎ nếu thiếu), TC-41 (a) (1→2 dòng lịch sử), bảng `BangCotNguon` của `ShipmentDiscrepancyFoundEto` (+`ActualCurrency` — thiếu ⇒ `TC48a_…moi_thuoc_tinh_ETO_co_cot_nguon…` đỏ). Không có chỗ nào đếm tổng số migration (đã rà: `GetMigrations`/số tệp migration — 0 ca).
+- `schema.sql` là tệp tài sản test (`test/**`) QA sinh lại; migration/code sản phẩm không bị QA đổi (`git diff -- modules src` chỉ còn thay đổi của `be`).
+- SRS `shp-002` §7.1 chưa liệt kê `ActualCurrency` của ETO (đã chuyển `ba`, D-545) — test khoá hành vi as-built theo D-544 Q5.

@@ -358,6 +358,17 @@ public static class ShippingHubDbContextModelCreatingExtensions
                 .HasDatabaseName(ShippingHubConsts.IndexNames.UxDiscrepancyOpen);
             b.HasIndex(x => new { x.TenantId, x.ResolvedAtUtc, x.DetectedAtUtc })
                 .HasDatabaseName(ShippingHubConsts.IndexNames.IxDiscrepancyResolvedDetected);
+
+            // D-544 Q4/Q5 + D-545 Q13 (W21-2d0): đúng 3 CHECK, SQL theo chữ D-544; số `Kind` dựng từ enum (không gõ tay).
+            b.ToTable(t =>
+            {
+                t.HasCheckConstraint(ShippingHubConsts.CheckNames.DiscrepancyActualStatus,
+                    $"\"ActualStatus\" IS NOT NULL OR \"Kind\" NOT IN ({(int)ShipmentDiscrepancyKind.StatusMismatch}, {(int)ShipmentDiscrepancyKind.WebhookOnly})");
+                // NULL thoả (regex trên NULL ⇒ NULL ⇒ CHECK không vi phạm) — khuôn `ShippingFeeCurrency`; "ActualAmount ⇒ ActualCurrency" do CHECK kế tiếp bảo đảm.
+                t.HasCheckConstraint(ShippingHubConsts.CheckNames.DiscrepancyActualCurrency, "\"ActualCurrency\" ~ '^[A-Z]{3}$'");
+                t.HasCheckConstraint(ShippingHubConsts.CheckNames.DiscrepancyActualAmountCurrency,
+                    "\"ActualAmount\" IS NULL OR \"ActualCurrency\" IS NOT NULL");
+            });
         });
     }
 }

@@ -477,7 +477,8 @@ public class PostgreSqlShippingHubShp002SchemaTests
         var (truoc, sau) = TachMigrationShp002(DocSchemaSql());
 
         Assert.Contains("20261214041701_Added_ShippingHub_ShipmentEventsAndDiscrepancies", sau, StringComparison.Ordinal);
-        Assert.Single(Regex.Matches(sau, "INSERT INTO \"__EFMigrationsHistory\"")); // đúng MỘT migration sau SHP-001
+        Assert.Contains("20261214091433_Added_ShippingHub_DiscrepancyChecks", sau, StringComparison.Ordinal);       // W21-2d0
+        Assert.Equal(2, Regex.Matches(sau, "INSERT INTO \"__EFMigrationsHistory\"").Count); // đúng HAI migration sau SHP-001: SHP-002 (W21-2b) + 3 CHECK (W21-2d0)
         Assert.DoesNotContain("ShpShipmentEvents", truoc, StringComparison.Ordinal);
 
         Assert.DoesNotMatch(@"(?i)ALTER\s+TABLE\s+""ShpShipments""", sau);
@@ -736,6 +737,286 @@ public class PostgreSqlShippingHubShp002SchemaTests
         // 4 ký tự không vừa char(3) ⇒ 22001 (DB không âm thầm cắt)
         var loi = await LoiKhiChayAsync(ChenDiscrepancy, Dis(ship, null, "run-ccy2", 1, cur: "VND", acur: "USDX"));
         Assert.Equal("22001", loi.SqlState);
+    }
+
+    // ═════════════════════════ W21-2d0 (N252) — 3 CHECK của ShpDiscrepancies (D-544 Q4/Q5 + D-545 Q13) ═════════════════════════
+    // Migration `20261214091433_Added_ShippingHub_DiscrepancyChecks`: expand-only, 3 `ADD CONSTRAINT … CHECK`; trước đó `ShpDiscrepancies` KHÔNG có CHECK nào.
+    // 📌 Chuỗi trong assert gõ lại (không lấy từ hằng) — trừ ca đối chiếu hằng↔DB.
+
+    private const string TenCkActualStatus = "CK_ShpDiscrepancies_ActualStatus";
+    private const string TenCkActualCurrency = "CK_ShpDiscrepancies_ActualCurrency";
+    private const string TenCkActualAmountCurrency = "CK_ShpDiscrepancies_ActualAmount_Currency";
+
+    private async Task<List<(string Ten, string Def)>> CheckCuaAsync(string bang)
+    {
+        await using var cmd = _fixture.DataSource.CreateCommand("""
+            select c.conname, pg_get_constraintdef(c.oid) from pg_constraint c join pg_class t on t.oid = c.conrelid
+            where c.contype = 'c' and t.relname = $1 order by c.conname
+            """);
+        cmd.Parameters.AddWithValue(bang);
+        var kq = new List<(string, string)>();
+        await using var r = await cmd.ExecuteReaderAsync();
+        while (await r.ReadAsync())
+            kq.Add((r.GetString(0), r.GetString(1)));
+        return kq;
+    }
+
+    /// <summary>W21-2d0 (1): `ShpDiscrepancies` có ĐÚNG 3 CHECK đích danh (trước migration: 0), tên khớp hằng `CheckNames`, biểu thức đúng chữ `D-544`; toàn `Shp*` = 15 CHECK (12 cũ + 3).</summary>
+    [Fact]
+    public async Task W212d0_ShpDiscrepancies_co_dung_3_CHECK_dich_danh_ten_khop_hang_va_bieu_thuc_dung__toan_Shp_15_CHECK()
+    {
+        Assert.Equal(TenCkActualStatus, ShippingHubConsts.CheckNames.DiscrepancyActualStatus);
+        Assert.Equal(TenCkActualCurrency, ShippingHubConsts.CheckNames.DiscrepancyActualCurrency);
+        Assert.Equal(TenCkActualAmountCurrency, ShippingHubConsts.CheckNames.DiscrepancyActualAmountCurrency);
+
+        var check = await CheckCuaAsync("ShpDiscrepancies");
+
+        Assert.Equal(new[] { TenCkActualAmountCurrency, TenCkActualCurrency, TenCkActualStatus }, check.Select(c => c.Ten).OrderBy(x => x, StringComparer.Ordinal));
+        var def = check.ToDictionary(c => c.Ten, c => c.Def);
+        Assert.Contains("\"ActualStatus\" IS NOT NULL", def[TenCkActualStatus], StringComparison.Ordinal);
+        Assert.Contains("ARRAY[0, 2]", def[TenCkActualStatus], StringComparison.Ordinal);                 // StatusMismatch = 0, WebhookOnly = 2
+        Assert.Contains("^[A-Z]{3}$", def[TenCkActualCurrency], StringComparison.Ordinal);
+        Assert.Contains("\"ActualAmount\" IS NULL", def[TenCkActualAmountCurrency], StringComparison.Ordinal);
+        Assert.Contains("\"ActualCurrency\" IS NOT NULL", def[TenCkActualAmountCurrency], StringComparison.Ordinal);
+
+        Assert.Equal(15, await DemAsync("""
+            select count(*) from pg_constraint c join pg_class t on t.oid = c.conrelid
+            where c.contype = 'c' and t.relname like 'Shp%' and c.conname like 'CK\_Shp%'
+            """));
+    }
+
+    /// <summary>W21-2d0 (2): `StatusMismatch (0)`/`WebhookOnly (2)` + `ActualStatus` NULL ⇒ `23514` ĐÚNG tên CHECK (cấm giá trị giả — D-544 Q4); không để lại dòng.</summary>
+    [Theory]
+    [InlineData(0)] // StatusMismatch
+    [InlineData(2)] // WebhookOnly
+    public async Task W212d0_CK_ActualStatus_StatusMismatch_WebhookOnly_thieu_ActualStatus_23514(int kind)
+    {
+        var ship = await ChenShipmentDraftAsync();
+
+        var loi = await LoiKhiChayAsync(ChenDiscrepancy, Dis(ship, null, "run-as", kind, actual: null));
+
+        Assert.Equal("23514", loi.SqlState);
+        Assert.Equal(TenCkActualStatus, loi.ConstraintName);
+        Assert.Equal(0, await DemAsync("""select count(*) from "ShpDiscrepancies" where "ShipmentId" = $1""", ship));
+    }
+
+    /// <summary>
+    /// W21-2d0 (2'): đối chứng — các `Kind` còn lại ghi được với `ActualStatus` NULL (`StuckInTransit 1`, `AmountMismatch 3`, `UnmappedStatusCode 4`, giữ chỗ `UnmatchedEvent 5`);
+    /// và `StatusMismatch`/`WebhookOnly` CÓ `ActualStatus` vẫn lọt (CHECK không chặn nhầm đường hợp lệ).
+    /// </summary>
+    [Theory]
+    [InlineData(1, null)]
+    [InlineData(3, null)]
+    [InlineData(4, null)]
+    [InlineData(5, null)]
+    [InlineData(0, 7)]
+    [InlineData(2, 7)]
+    public async Task W212d0_CK_ActualStatus_Kind_khac_hoac_co_ActualStatus_ghi_duoc(int kind, int? actual)
+    {
+        var ship = await ChenShipmentDraftAsync();
+
+        await ChayAsync(ChenDiscrepancy, Dis(ship, null, "run-ok", kind, actual: actual));
+
+        Assert.Equal(1, await DemAsync("""select count(*) from "ShpDiscrepancies" where "ShipmentId" = $1 and "Kind" = $2""", ship, kind));
+    }
+
+    /// <summary>W21-2d0 (3): `ActualCurrency` sai định dạng (chữ thường, lẫn số/ký hiệu, thiếu ký tự, rỗng) ⇒ `23514` `CK_…_ActualCurrency`; `ActualAmount` NULL nên không lẫn CHECK kia.</summary>
+    [Theory]
+    [InlineData("vnd")]
+    [InlineData("Vnd")]
+    [InlineData("V1D")]
+    [InlineData("US$")]
+    [InlineData("VN")]
+    [InlineData("")]
+    public async Task W212d0_CK_ActualCurrency_sai_dinh_dang_23514(string acur)
+    {
+        var ship = await ChenShipmentDraftAsync();
+
+        var loi = await LoiKhiChayAsync(ChenDiscrepancy, Dis(ship, null, "run-ac", 3, acur: acur));
+
+        Assert.Equal("23514", loi.SqlState);
+        Assert.Equal(TenCkActualCurrency, loi.ConstraintName);
+    }
+
+    /// <summary>W21-2d0 (3'): `ActualCurrency` hợp lệ (`VND`, `USD`) lọt; `NULL` lọt khi KHÔNG có `ActualAmount` (NULL thoả CHECK định dạng).</summary>
+    [Theory]
+    [InlineData("VND")]
+    [InlineData("USD")]
+    [InlineData(null)]
+    public async Task W212d0_CK_ActualCurrency_hop_le_hoac_NULL_khi_khong_co_ActualAmount_lot(string? acur)
+    {
+        var ship = await ChenShipmentDraftAsync();
+
+        await ChayAsync(ChenDiscrepancy, Dis(ship, null, "run-acok", 3, acur: acur));
+
+        Assert.Equal(acur, (string?)await ScalarAsync("""select "ActualCurrency" from "ShpDiscrepancies" where "ShipmentId" = @s""", ("s", ship)));
+    }
+
+    /// <summary>
+    /// W21-2d0 (4): có `ActualAmount` mà `ActualCurrency` NULL ⇒ `23514` `CK_…_ActualAmount_Currency` — kể cả khi `Currency` (của ta) có giá trị (D-544 Q5: KHÔNG mượn `Currency`);
+    /// `ActualAmount = 0` cũng là "có số tiền".
+    /// </summary>
+    [Theory]
+    [InlineData(250000.5, "VND")]
+    [InlineData(0, "VND")]
+    [InlineData(10, null)]
+    public async Task W212d0_CK_ActualAmount_Currency_co_so_tien_thieu_loai_tien_23514__khong_muon_Currency_cua_ta(double soTien, string? cur)
+    {
+        var ship = await ChenShipmentDraftAsync();
+
+        var loi = await LoiKhiChayAsync(ChenDiscrepancy, Dis(ship, null, "run-aa", 3, exp: cur is null ? null : 1000m, act: (decimal)soTien, cur: cur, acur: null));
+
+        Assert.Equal("23514", loi.SqlState);
+        Assert.Equal(TenCkActualAmountCurrency, loi.ConstraintName);
+        Assert.Equal(0, await DemAsync("""select count(*) from "ShpDiscrepancies" where "ShipmentId" = $1""", ship));
+    }
+
+    /// <summary>W21-2d0 (4'): có cả `ActualAmount` + `ActualCurrency` lọt (kể cả khác `Currency` của ta: VND vs USD — không quy đổi); không có số tiền + có loại tiền lọt.</summary>
+    [Theory]
+    [InlineData(250000.5, "VND", "VND")]
+    [InlineData(10.25, "VND", "USD")]
+    [InlineData(5, null, "USD")]
+    public async Task W212d0_CK_ActualAmount_Currency_du_hai_ve_lot_ke_ca_khac_loai_tien_voi_Currency(double soTien, string? cur, string acur)
+    {
+        var ship = await ChenShipmentDraftAsync();
+
+        await ChayAsync(ChenDiscrepancy, Dis(ship, null, "run-aaok", 3, exp: cur is null ? null : 1000m, act: (decimal)soTien, cur: cur, acur: acur));
+
+        Assert.Equal(acur, (string?)await ScalarAsync("""select "ActualCurrency" from "ShpDiscrepancies" where "ShipmentId" = @s""", ("s", ship)));
+    }
+
+    [Fact]
+    public async Task W212d0_CK_ActualAmount_Currency_khong_co_so_tien_thi_ActualCurrency_tuy_y__NULL_hoac_co_deu_lot()
+    {
+        var ship = await ChenShipmentDraftAsync();
+
+        await ChayAsync(ChenDiscrepancy, Dis(ship, null, "run-n1", 3));                  // không số tiền, không loại tiền
+        await ChayAsync(ChenDiscrepancy, Dis(ship, null, "run-n2", 1, acur: "USD"));     // không số tiền, có loại tiền
+
+        Assert.Equal(2, await DemAsync("""select count(*) from "ShpDiscrepancies" where "ShipmentId" = $1""", ship));
+    }
+
+    // ── W21-2d0: migration expand-only ───────────────────────────────────────
+
+    private const string MigrationCheckId = "20261214091433_Added_ShippingHub_DiscrepancyChecks";
+
+    /// <summary>Tách `schema.sql` thành (đến hết migration SHP-002 `…ShipmentEventsAndDiscrepancies`, phần sau đó). Phần sau = migration `W21-2d0` (+ migration về sau nếu có).</summary>
+    private static (string Truoc, string Sau) TachMigrationDiscrepancyChecks(string sql)
+    {
+        var danhDau = sql.IndexOf("'20261214041701_Added_ShippingHub_ShipmentEventsAndDiscrepancies'", StringComparison.Ordinal);
+        Assert.True(danhDau > 0, "schema.sql thiếu dòng lịch sử migration SHP-002 (W21-2b)");
+        var hetCommit = sql.IndexOf("COMMIT;", danhDau, StringComparison.Ordinal) + "COMMIT;".Length;
+        return (sql[..hetCommit], sql[hetCommit..]);
+    }
+
+    /// <summary>W21-2d0 (5), tĩnh: migration CHỈ 3 `ADD CONSTRAINT … CHECK` trên `ShpDiscrepancies` — không `ADD/ALTER/DROP COLUMN`, không `CREATE`/`DROP`, không `UPDATE/INSERT` dữ liệu (trừ dòng lịch sử), không đụng bảng khác; đúng một dòng lịch sử.</summary>
+    [Fact]
+    public void W212d0_migration_chi_3_ADD_CONSTRAINT_CHECK_tren_ShpDiscrepancies__expand_only_khong_dung_bang_khac()
+    {
+        var (_, sau) = TachMigrationDiscrepancyChecks(DocSchemaSql());
+
+        Assert.Contains(MigrationCheckId, sau, StringComparison.Ordinal);
+        Assert.Single(Regex.Matches(sau, "INSERT INTO \"__EFMigrationsHistory\""));
+        Assert.Equal(3, Regex.Matches(sau, "ALTER TABLE \"ShpDiscrepancies\" ADD CONSTRAINT \"CK_ShpDiscrepancies_[A-Za-z_]+\" CHECK \\(").Count);
+        Assert.Equal(3, Regex.Matches(sau, "ALTER TABLE ").Count);                   // MỘT loại ALTER duy nhất, đúng 3 lần
+        foreach (var ten in new[] { TenCkActualStatus, TenCkActualCurrency, TenCkActualAmountCurrency })
+            Assert.Contains($"ADD CONSTRAINT \"{ten}\" CHECK", sau, StringComparison.Ordinal);
+
+        Assert.DoesNotMatch(@"(?i)\b(DROP|CREATE|TRUNCATE|DELETE\s+FROM|UPDATE\s+""|ADD\s+COLUMN|ALTER\s+COLUMN|RENAME)\b", sau);
+        Assert.DoesNotMatch(@"(?i)INSERT\s+INTO\s+""(?!__EFMigrationsHistory)", sau);
+        Assert.DoesNotMatch(@"(?i)ALTER\s+TABLE\s+""(?!ShpDiscrepancies"")", sau);
+    }
+
+    /// <summary>
+    /// W21-2d0 (5'), động, DB phụ: áp migration TRƯỚC `W21-2d0` rồi chèn dòng lệch HỢP LỆ (đủ loại `Kind`) ⇒ áp migration `W21-2d0` THÀNH CÔNG, dữ liệu 0 đổi, 3 CHECK có mặt;
+    /// ở DB phụ thứ hai có dòng VI PHẠM từ thời chưa có CHECK (`StatusMismatch` + `ActualStatus` NULL) ⇒ migration thất bại `23514` NGUYÊN KHỐI (0 CHECK, không dòng lịch sử) — không âm thầm bỏ qua/sửa dữ liệu.
+    /// </summary>
+    [Fact]
+    public async Task W212d0_migration_ap_len_du_lieu_hop_le_thanh_cong_0_doi__len_dong_vi_pham_that_bai_23514_nguyen_khoi()
+    {
+        var (truoc, sau) = TachMigrationDiscrepancyChecks(DocSchemaSql());
+        var tenDb1 = "shp002_2d0a_" + Guid.NewGuid().ToString("N")[..10];
+        var tenDb2 = "shp002_2d0b_" + Guid.NewGuid().ToString("N")[..10];
+        await ChayAsync($"create database \"{tenDb1}\"");   // tên do chính test sinh (chữ-số), không phải đầu vào ngoài
+        await ChayAsync($"create database \"{tenDb2}\"");
+        try
+        {
+            async Task ChayDsAsync(NpgsqlDataSource ds, string sql, params (string Ten, object? GiaTri)[] ps)
+            {
+                await using var cmd = ds.CreateCommand(sql);
+                foreach (var (ten, giaTri) in ps)
+                    cmd.Parameters.AddWithValue(ten, giaTri ?? DBNull.Value);
+                await cmd.ExecuteNonQueryAsync();
+            }
+
+            async Task<List<string>> DocDsAsync(NpgsqlDataSource ds, string sql)
+            {
+                await using var cmd = ds.CreateCommand(sql);
+                var kq = new List<string>();
+                await using var r = await cmd.ExecuteReaderAsync();
+                while (await r.ReadAsync())
+                    kq.Add(r.GetString(0));
+                return kq;
+            }
+
+            async Task<Guid> ChenVanDonAsync(NpgsqlDataSource ds)
+            {
+                var id = Guid.NewGuid();
+                await ChayDsAsync(ds, ChenShipment, Ship(id, null, 10, 4));
+                return id;
+            }
+
+            NpgsqlDataSource Mo(string db) => NpgsqlDataSource.Create(new NpgsqlConnectionStringBuilder(_fixture.ConnectionString) { Database = db, Pooling = false }.ConnectionString);
+
+            // ── DB 1: dữ liệu hợp lệ ⇒ migration thành công, 0 đổi ──
+            await using (var ds1 = Mo(tenDb1))
+            {
+                await ChayDsAsync(ds1, truoc);
+                Assert.Empty(await DocDsAsync(ds1, """select conname from pg_constraint c join pg_class t on t.oid = c.conrelid where t.relname = 'ShpDiscrepancies' and c.contype = 'c'"""));
+
+                var ship = await ChenVanDonAsync(ds1);
+                await ChayDsAsync(ds1, ChenDiscrepancy, Dis(ship, null, "r0", 0, actual: 7));
+                await ChayDsAsync(ds1, ChenDiscrepancy, Dis(ship, null, "r1", 1));
+                await ChayDsAsync(ds1, ChenDiscrepancy, Dis(ship, null, "r2", 2, actual: 7));
+                await ChayDsAsync(ds1, ChenDiscrepancy, Dis(ship, null, "r3", 3, exp: 1000m, act: 5m, cur: "VND", acur: "USD"));
+                await ChayDsAsync(ds1, ChenDiscrepancy, Dis(ship, null, "r4", 4));
+
+                const string Chup = """
+                    select "Id"::text || '|' || "Kind" || '|' || coalesce("ActualStatus"::text, '') || '|' || coalesce("ActualAmount"::text, '') || '|' || coalesce("Currency", '') || '|' || coalesce("ActualCurrency", '')
+                    from "ShpDiscrepancies" order by "Id"
+                    """;
+                var truocDuLieu = await DocDsAsync(ds1, Chup);
+                Assert.Equal(5, truocDuLieu.Count);
+
+                await ChayDsAsync(ds1, sau);
+
+                Assert.Equal(truocDuLieu, await DocDsAsync(ds1, Chup));
+                Assert.Equal(
+                    new[] { TenCkActualAmountCurrency, TenCkActualCurrency, TenCkActualStatus },
+                    (await DocDsAsync(ds1, """select conname from pg_constraint c join pg_class t on t.oid = c.conrelid where t.relname = 'ShpDiscrepancies' and c.contype = 'c'""")).OrderBy(x => x, StringComparer.Ordinal));
+                Assert.Single(await DocDsAsync(ds1, $"""select "MigrationId" from "__EFMigrationsHistory" where "MigrationId" = '{MigrationCheckId}'"""));
+            }
+
+            // ── DB 2: dòng vi phạm có từ trước ⇒ migration thất bại nguyên khối ──
+            await using (var ds2 = Mo(tenDb2))
+            {
+                await ChayDsAsync(ds2, truoc);
+                var ship = await ChenVanDonAsync(ds2);
+                await ChayDsAsync(ds2, ChenDiscrepancy, Dis(ship, null, "r0", 0, actual: null));   // StatusMismatch thiếu ActualStatus — chưa có CHECK nên ghi được
+
+                var ex = await Assert.ThrowsAsync<PostgresException>(() => ChayDsAsync(ds2, sau));
+
+                Assert.Equal("23514", ex.SqlState);
+                Assert.Empty(await DocDsAsync(ds2, """select conname from pg_constraint c join pg_class t on t.oid = c.conrelid where t.relname = 'ShpDiscrepancies' and c.contype = 'c'"""));
+                Assert.Empty(await DocDsAsync(ds2, $"""select "MigrationId" from "__EFMigrationsHistory" where "MigrationId" = '{MigrationCheckId}'"""));
+                Assert.Single(await DocDsAsync(ds2, """select "Kind"::text from "ShpDiscrepancies" """)); // dòng gốc còn nguyên
+            }
+        }
+        finally
+        {
+            await ChayAsync($"drop database if exists \"{tenDb1}\" with (force)");
+            await ChayAsync($"drop database if exists \"{tenDb2}\" with (force)");
+        }
     }
 
     // ── helper nội bộ cho DbContext thật (không host ABP) ────────────────────

@@ -160,6 +160,11 @@ public static class ShippingHubConsts
 
         // ShpShipmentEvents (SHP-002, W21-2b)
         public const string ShipmentEventPayloadHash = "CK_ShpShipmentEvents_PayloadHash";
+
+        // ShpDiscrepancies (SHP-002, W21-2d0, D-544 Q4/Q5 + D-545 Q13)
+        public const string DiscrepancyActualStatus = "CK_ShpDiscrepancies_ActualStatus";
+        public const string DiscrepancyActualCurrency = "CK_ShpDiscrepancies_ActualCurrency";
+        public const string DiscrepancyActualAmountCurrency = "CK_ShpDiscrepancies_ActualAmount_Currency";
     }
 
     /// <summary>

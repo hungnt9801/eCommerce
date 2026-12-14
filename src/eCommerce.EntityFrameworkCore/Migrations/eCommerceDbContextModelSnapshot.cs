@@ -13007,7 +13007,14 @@ namespace eCommerce.Migrations
 
                     NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("TenantId", "ShipmentId", "Kind", "RunId"), false);
 
-                    b.ToTable("ShpDiscrepancies", (string)null);
+                    b.ToTable("ShpDiscrepancies", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ShpDiscrepancies_ActualAmount_Currency", "\"ActualAmount\" IS NULL OR \"ActualCurrency\" IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_ShpDiscrepancies_ActualCurrency", "\"ActualCurrency\" ~ '^[A-Z]{3}$'");
+
+                            t.HasCheckConstraint("CK_ShpDiscrepancies_ActualStatus", "\"ActualStatus\" IS NOT NULL OR \"Kind\" NOT IN (0, 2)");
+                        });
                 });
 
             modelBuilder.Entity("eCommerce.ShippingHub.Shipments.ShipmentEvent", b =>

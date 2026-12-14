@@ -337,22 +337,55 @@ public class ShippingHubModelTests
     [InlineData("CK_ShpShipmentCreateAttempts_AttemptNo", "(\"Result\" = 4 AND \"AttemptNo\" = 0) OR (\"Result\" <> 4 AND \"AttemptNo\" >= 1)")]
     [InlineData("CK_ShpShipmentCreateAttempts_PayloadHash", "\"RequestPayloadHash\" ~ '^[0-9a-f]{64}$'")]
     [InlineData("CK_ShpShipmentEvents_PayloadHash", "\"PayloadHash\" ~ '^[0-9a-f]{64}$'")]
+    // W21-2d0 (D-544 Q4/Q5 + D-545 Q13): 3 CHECK của `ShpDiscrepancies` — `Kind IN (0, 2)` = StatusMismatch/WebhookOnly (số dựng từ enum, gõ lại ở đây)
+    [InlineData("CK_ShpDiscrepancies_ActualStatus", "\"ActualStatus\" IS NOT NULL OR \"Kind\" NOT IN (0, 2)")]
+    [InlineData("CK_ShpDiscrepancies_ActualCurrency", "\"ActualCurrency\" ~ '^[A-Z]{3}$'")]
+    [InlineData("CK_ShpDiscrepancies_ActualAmount_Currency", "\"ActualAmount\" IS NULL OR \"ActualCurrency\" IS NOT NULL")]
     public void G3_G6_CHECK_dich_danh_ton_tai_voi_dung_bieu_thuc(string ten, string bieuThuc)
     {
         Assert.Contains($"CONSTRAINT \"{ten}\" CHECK ({bieuThuc})", Script(), StringComparison.Ordinal);
     }
 
     [Fact]
-    public void G3_G6_ten_CHECK_trong_Consts_khop_dung_12_cai()
+    public void G3_G6_ten_CHECK_trong_Consts_khop_dung_15_cai()
     {
         var ten = typeof(ShippingHubConsts.CheckNames)
             .GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
             .Where(f => f.IsLiteral).Select(f => (string)f.GetRawConstantValue()!).OrderBy(x => x, StringComparer.Ordinal).ToArray();
 
-        Assert.Equal(12, ten.Length);
+        Assert.Equal(15, ten.Length);   // 12 + 3 của ShpDiscrepancies (W21-2d0)
         var script = Script();
         Assert.All(ten, t => Assert.Contains($"CONSTRAINT \"{t}\" CHECK", script, StringComparison.Ordinal));
-        Assert.Equal(12, System.Text.RegularExpressions.Regex.Matches(script, "CONSTRAINT \"CK_Shp[^\"]+\" CHECK").Count);
+        Assert.Equal(15, System.Text.RegularExpressions.Regex.Matches(script, "CONSTRAINT \"CK_Shp[^\"]+\" CHECK").Count);
+    }
+
+    /// <summary>
+    /// W21-2d0 (D-544 Q4, D-545 Q13) — CHECK `ActualStatus` KHỚP luật miền: tập `Kind` mà CHECK bắt `ActualStatus` NOT NULL (đọc từ SQL EF sinh) = tập `Kind` mà ctor `ShipmentDiscrepancy`
+    /// NÉM khi `actualStatus = null` = đúng {StatusMismatch, WebhookOnly}. Số trong CHECK dựng từ enum — đổi số enum mà CHECK không theo (hoặc ngược) ⇒ đỏ.
+    /// </summary>
+    [Fact]
+    public void D545_CK_ActualStatus_tap_Kind_trong_SQL_EF_khop_dung_tap_Kind_ma_Domain_NEM_khi_ActualStatus_null()
+    {
+        var m = System.Text.RegularExpressions.Regex.Match(Script(),
+            "CONSTRAINT \"CK_ShpDiscrepancies_ActualStatus\" CHECK \\(\"ActualStatus\" IS NOT NULL OR \"Kind\" NOT IN \\(([0-9, ]+)\\)\\)");
+        Assert.True(m.Success, "Thiếu CK_ShpDiscrepancies_ActualStatus trong script EF.");
+        var theoCheck = m.Groups[1].Value.Split(',', StringSplitOptions.TrimEntries).Select(int.Parse).OrderBy(x => x).ToArray();
+
+        var theoMien = new List<int>();
+        foreach (var kind in Enum.GetValues<ShipmentDiscrepancyKind>().Where(k => k != ShipmentDiscrepancyKind.UnmatchedEvent))
+        {
+            try
+            {
+                _ = new ShipmentDiscrepancy(Guid.NewGuid(), null, Guid.NewGuid(), "run", kind, ShipmentStatus.InTransit, null, 1m, 1m, "VND", "VND", DateTime.UtcNow);
+            }
+            catch (ArgumentException ex) when (ex.ParamName == "actualStatus")
+            {
+                theoMien.Add((int)kind);
+            }
+        }
+
+        Assert.Equal(new[] { (int)ShipmentDiscrepancyKind.StatusMismatch, (int)ShipmentDiscrepancyKind.WebhookOnly }, theoCheck);
+        Assert.Equal(theoCheck, theoMien.OrderBy(x => x).ToArray());
     }
 
     /// <summary>SHP-002 (W21-2b): tên 2 trigger append-only (TC-06, BR-005) gõ lại bằng chuỗi — đổi tên ở hằng mà quên migration/test DB ⇒ đỏ; ≤ 63 ký tự (PostgreSQL cắt im lặng).</summary>

@@ -204,6 +204,7 @@ public static class ShipmentEtoFactory
             ActualAmount = d.ActualAmount,
             Currency = d.Currency,
             DetectedAtUtc = d.DetectedAtUtc,
+            ActualCurrency = d.ActualCurrency,
         };
     }
 

@@ -67,6 +67,7 @@ public class ShippingHubWebhookB2Tests
             ["ActualAmount"] = (typeof(ShipmentDiscrepancy), nameof(ShipmentDiscrepancy.ActualAmount)),
             ["Currency"] = (typeof(ShipmentDiscrepancy), nameof(ShipmentDiscrepancy.Currency)),
             ["DetectedAtUtc"] = (typeof(ShipmentDiscrepancy), nameof(ShipmentDiscrepancy.DetectedAtUtc)),
+            ["ActualCurrency"] = (typeof(ShipmentDiscrepancy), nameof(ShipmentDiscrepancy.ActualCurrency)),   // W21-2d0, D-544 Q5: loại tiền RIÊNG của ActualAmount
         },
     };
 
@@ -415,6 +416,49 @@ public class ShippingHubWebhookB2Tests
         Assert.Equal(T0, eto.DetectedAtUtc);
         Assert.Null(eto.ExpectedAmount);
         Assert.Null(eto.ActualAmount);
+        Assert.Null(eto.Currency);
+        Assert.Null(eto.ActualCurrency);   // W21-2d0: không có ActualAmount ⇒ ActualCurrency null (không điền giả)
+    }
+
+    /// <summary>
+    /// W21-2d0 (D-544 Q5, D-545): lệch tiền hãng báo bằng loại tiền KHÁC ta — ETO mang <c>ActualCurrency</c> = đúng cột của dòng lệch (không mượn <c>Currency</c>,
+    /// không quy đổi). Khác nhau cố ý (VND ≠ USD) để một phép gán nhầm <c>ActualCurrency = d.Currency</c> làm đỏ.
+    /// </summary>
+    [Fact]
+    public void Factory_DiscrepancyFound_sao_chep_ActualCurrency_rieng_khac_Currency_cua_ta__D544_Q5()
+    {
+        var d = new ShipmentDiscrepancy(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "evt:" + Guid.NewGuid(), ShipmentDiscrepancyKind.AmountMismatch,
+            ShipmentStatus.PickedUp, null, expectedAmount: 250000m, actualAmount: 10.5m, currency: "VND", actualCurrency: "USD", T0);
+
+        var eto = ShipmentEtoFactory.DiscrepancyFound(d);
+
+        Assert.Equal("USD", eto.ActualCurrency);
+        Assert.Equal("VND", eto.Currency);
+        Assert.Equal(250000m, eto.ExpectedAmount);
+        Assert.Equal(10.5m, eto.ActualAmount);
+        Assert.Null(eto.ActualStatus);
+        Assert.Equal(d.ActualCurrency, eto.ActualCurrency);
+        Assert.Equal(d.Currency, eto.Currency);
+    }
+
+    /// <summary>W21-2d0: ETO có thuộc tính <c>ActualCurrency</c> kiểu <c>string?</c>, THÊM CUỐI (additive — consumer cũ không vỡ) và là chuỗi nullable; ánh xạ cột có thật trên entity.</summary>
+    [Fact]
+    public void TC48a_D545_ShipmentDiscrepancyFoundEto_ActualCurrency_la_string_nullable_them_cuoi_va_co_cot_nguon()
+    {
+        var thuocTinh = typeof(ShipmentDiscrepancyFoundEto).GetProperty("ActualCurrency");
+        Assert.NotNull(thuocTinh);
+        Assert.Equal(typeof(string), thuocTinh!.PropertyType);
+
+        var cotDon = typeof(ShipmentDiscrepancy).GetProperty(nameof(ShipmentDiscrepancy.ActualCurrency));
+        Assert.NotNull(cotDon);
+        Assert.Equal(typeof(string), cotDon!.PropertyType);
+
+        // thuộc tính khai báo CUỐI CÙNG của ETO (thứ tự khai báo = thứ tự MetadataToken trong cùng kiểu)
+        var cuoi = typeof(ShipmentDiscrepancyFoundEto).GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+            .OrderBy(p => p.GetMethod!.MetadataToken).Last();
+        Assert.Equal("ActualCurrency", cuoi.Name);
+
+        Assert.Contains("ActualCurrency", BangCotNguon[typeof(ShipmentDiscrepancyFoundEto)].Keys);
     }
 
     // ═════════════════════════ TC-36 — đích không đến được vẫn NÉM (4 cặp SRS) ═════════════════════════

@@ -104,6 +104,28 @@ public class PostgreSqlShippingHubSeedTests(Wp53MoiTruongFixture env)
         Assert.Equal(new[] { "TR_ShpShipmentEvents_AppendOnly", "TR_ShpShipmentEvents_NoTruncate" }, trigger.OrderBy(x => x, StringComparer.Ordinal));
     }
 
+    /// <summary>
+    /// W21-2d0 (D-544 Q4/Q5 + D-545 Q13): migration THẬT (DbMigrator) tạo ĐÚNG 3 CHECK trên `ShpDiscrepancies` + dòng lịch sử `Added_ShippingHub_DiscrepancyChecks` — khoá `schema.sql` (nguồn của
+    /// `PostgreSqlShippingHubShp002SchemaTests`, nơi kiểm hành vi chặn `23514`) không trôi khỏi migration thật.
+    /// </summary>
+    [Fact]
+    public async Task W212d0_that_migration_DbMigrator_tao_dung_3_CHECK_ShpDiscrepancies_va_dong_lich_su()
+    {
+        var db = await env.TaoDbMoiAsync();
+        var kq = await env.ChayDbMigratorAsync(db, "Development");
+        Assert.True(kq.MaThoat == 0, $"DbMigrator exit {kq.MaThoat}:\n{kq.Stderr}");
+
+        var check = await DanhSachAsync(db, """
+            select c.conname from pg_constraint c join pg_class t on t.oid = c.conrelid
+            where c.contype = 'c' and t.relname = 'ShpDiscrepancies' order by c.conname
+            """);
+        Assert.Equal(
+            new[] { "CK_ShpDiscrepancies_ActualAmount_Currency", "CK_ShpDiscrepancies_ActualCurrency", "CK_ShpDiscrepancies_ActualStatus" },
+            check.OrderBy(x => x, StringComparer.Ordinal));
+
+        Assert.Single(await DanhSachAsync(db, """select "MigrationId" from "__EFMigrationsHistory" where "MigrationId" like '%\_Added\_ShippingHub\_DiscrepancyChecks'"""));
+    }
+
     /// <summary>BR-015: bảng hãng KHÔNG có cột chứa bí mật (token/secret/password/key) — chỉ `ConfigKey` (tên khoá tra options).</summary>
     [Fact]
     public async Task Seed_ghn_khong_co_token_hay_khoa_cau_hinh_trong_DB__BR015()

@@ -112,4 +112,10 @@ public class ShipmentDiscrepancyFoundEto : INotificationEvent
     public string? Currency { get; set; }
 
     public DateTime DetectedAtUtc { get; set; }
+
+    /// <summary>
+    /// Loại tiền (ISO-4217) của <see cref="ActualAmount"/> (<c>ShpDiscrepancies.ActualCurrency</c>, <c>D-544</c> Q5). Khác <see cref="Currency"/> (loại tiền của <see cref="ExpectedAmount"/>) ⇒ lệch loại tiền, KHÔNG quy đổi.
+    /// Consumer <b>không</b> được gán <see cref="Currency"/> cho <see cref="ActualAmount"/>. <c>null</c> khi không có <see cref="ActualAmount"/>. Trường THÊM CUỐI (additive).
+    /// </summary>
+    public string? ActualCurrency { get; set; }
 }

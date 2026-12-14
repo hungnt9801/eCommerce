@@ -18,6 +18,7 @@ public class PostgreSqlShippingHubSchemaTests
 {
     private const string MigrationId = "20261213021124_Added_ShippingHub_CarriersAndShipments";
     private const string MigrationShp002Id = "20261214041701_Added_ShippingHub_ShipmentEventsAndDiscrepancies";
+    private const string MigrationDiscrepancyChecksId = "20261214091433_Added_ShippingHub_DiscrepancyChecks";   // W21-2d0
 
     internal static readonly string[] TamUniqueNnd =
     {
@@ -155,6 +156,7 @@ public class PostgreSqlShippingHubSchemaTests
     {
         Assert.Equal(1, await DemAsync("""select count(*) from "__EFMigrationsHistory" where "MigrationId" = $1""", MigrationId));
         Assert.Equal(1, await DemAsync("""select count(*) from "__EFMigrationsHistory" where "MigrationId" = $1""", MigrationShp002Id));
+        Assert.Equal(1, await DemAsync("""select count(*) from "__EFMigrationsHistory" where "MigrationId" = $1""", MigrationDiscrepancyChecksId));   // W21-2d0
 
         var bang = await DanhSachAsync("""
             select table_name from information_schema.tables
@@ -290,6 +292,9 @@ public class PostgreSqlShippingHubSchemaTests
     [InlineData("CK_ShpShipmentCreateAttempts_AttemptNo")]
     [InlineData("CK_ShpShipmentCreateAttempts_PayloadHash")]
     [InlineData("CK_ShpShipmentEvents_PayloadHash")]
+    [InlineData("CK_ShpDiscrepancies_ActualStatus")]
+    [InlineData("CK_ShpDiscrepancies_ActualCurrency")]
+    [InlineData("CK_ShpDiscrepancies_ActualAmount_Currency")]
     public async Task G3_G6_CHECK_dich_danh_ton_tai(string ten)
         => Assert.Equal(1, await DemAsync("""select count(*) from pg_constraint where contype = 'c' and conname = $1""", ten));
 

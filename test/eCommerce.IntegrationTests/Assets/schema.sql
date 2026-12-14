@@ -5403,3 +5403,15 @@ VALUES ('20261214041701_Added_ShippingHub_ShipmentEventsAndDiscrepancies', '10.0
 
 COMMIT;
 
+START TRANSACTION;
+ALTER TABLE "ShpDiscrepancies" ADD CONSTRAINT "CK_ShpDiscrepancies_ActualAmount_Currency" CHECK ("ActualAmount" IS NULL OR "ActualCurrency" IS NOT NULL);
+
+ALTER TABLE "ShpDiscrepancies" ADD CONSTRAINT "CK_ShpDiscrepancies_ActualCurrency" CHECK ("ActualCurrency" ~ '^[A-Z]{3}$');
+
+ALTER TABLE "ShpDiscrepancies" ADD CONSTRAINT "CK_ShpDiscrepancies_ActualStatus" CHECK ("ActualStatus" IS NOT NULL OR "Kind" NOT IN (0, 2));
+
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261214091433_Added_ShippingHub_DiscrepancyChecks', '10.0.11');
+
+COMMIT;
+
