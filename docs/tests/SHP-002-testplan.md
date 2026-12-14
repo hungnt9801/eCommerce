@@ -65,6 +65,17 @@
 | 2026-12-14 | NC-7 | `…/Assets/schema.sql` (đầu phần migration `SHP-002`) | chèn `ALTER TABLE "ShpShipments" ADD "TcMut" …` (TC-41: `ShpShipments` 0 đổi) | exit 1 (đỏ) — 2 fail: `TC41_…_khong_ALTER…` (`Match found`) + `TC41_…_DB_that_hai_buoc` (`Collections differ` cột `TcMut`) | exit 0 (xanh) |
 | 2026-12-14 | NC-8 | `modules/ShippingHub/eCommerce.ShippingHub.Domain.Shared/ShippingHubConsts.cs` (mảng `IndexNames.Plain`) | bỏ `IxShipmentEventPayloadHash` khỏi `Plain` (hằng lệch cấu hình EF) | exit 1 (đỏ) — `dotnet test test/eCommerce.Tests --filter ShippingHubModelTests`: 1 fail `Collections differ` | exit 0 (xanh) — sau khôi phục `dotnet test test/eCommerce.Tests` 4711/4711 |
 | 2026-12-14 | NC-9 | `test/eCommerce.Tests/Data/RangBuocChuaAnhXa.txt` | xoá dòng `UX_ShpDiscrepancies_…_Kind_Open` (ràng buộc mới chưa ánh xạ cũng chưa có lý do) | exit 1 (đỏ) — `RangBuocDbChuaAnhXaTests`: liệt kê đúng tên bị xoá | exit 0 (xanh) — 4711/4711 |
+| 2026-12-14 | NC-55 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentManualReconcileService.cs:71 | bo guard S25 1b CoTheDoiSoat (NotEligible truoc khoa) | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~ShippingHubW212e | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-14 | NC-56 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentManualReconcileService.cs:152 | bo cu.IsReplay = true (guard TraVeKetQuaCu) | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~ShippingHubW212e | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-14 | NC-57 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentManualReconcileService.cs:163 | DangXuLy nem InvalidOperation thay vi tra Busy | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~ShippingHubW212e | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-14 | NC-58 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentDeliveryAdminService.cs:164 | bo khoa DiscrepancyResolve (khong xin khoa, khong nem Lock 0001) D-548 6(5) | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~ShippingHubW212e | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-14 | NC-59 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentDeliveryAdminService.cs:170 | bo nhanh da xu ly tra dong hien co (Resolve lan hai khong con idempotent) | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~ShippingHubW212e | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-14 | NC-60 | modules/ShippingHub/eCommerce.ShippingHub.Domain/Shipments/Shipment.cs:432 | bo chan dich anh huong tien Delivered/Returned/Cancelled o OverrideStatus (A5, 0206) | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~ShippingHubW212e | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-14 | NC-61 | src/eCommerce.HttpApi/Controllers/ShipmentController.cs:119 | action ReconcileAsync (doi soat tay): [Authorize ShipmentsReconcile] doi sang ShipmentsView (quyen) | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHubW212e\|FullyQualifiedName~ShippingHubLat2f" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-14 | NC-62 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentDeliveryAdminService.cs:264 | UpsertMappingAsync: bo chan IsConfirmedByCarrier thieu quyen Approve (quyen/tien) | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHubW212e\|FullyQualifiedName~ShippingHubLat2f" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-14 | NC-63a | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentDeliveryAdminService.cs:301 | UpsertMappingAsync D-548 (3a): bo chan 400 khung moi chong len khung sau (trang thai khung) | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHubW212e\|FullyQualifiedName~ShippingHubLat2f" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-14 | NC-63b | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentDeliveryAdminService.cs:309 | UpsertMappingAsync D-548 (3b): bo chan 400 dong khung lui ve qua khu (trang thai khung) | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHubW212e\|FullyQualifiedName~ShippingHubLat2f" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-14 | NC-64 | modules/ShippingHub/eCommerce.ShippingHub.Application.Contracts/Shipments/ShipmentDeliveryDtos.cs:56 | OverrideShipmentStatusDto.Reason: bo [DisableAuditing] (PII/audit D-548 (1)) | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHubW212e\|FullyQualifiedName~ShippingHubLat2f" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 
 > 📌 NC-8 áp lên tệp sản phẩm **chưa commit** bằng đột biến tay + khôi phục bằng sao lưu có kiểm `sha256sum` (`ShippingHubConsts.cs` và `RangBuocChuaAnhXa.txt` trùng hash trước/sau). Không tệp sản phẩm nào bị sửa còn lại.
 
@@ -448,7 +459,30 @@ dotnet test test/eCommerce.IntegrationTests --no-build --filter "FullyQualifiedN
 
 ### Negative control W21-2e
 
-**Chưa chạy — lượt 1 chỉ viết Unit (theo phân công).** NC đề xuất cho lượt 2 (đột biến thật, mỗi nhóm luật quan trọng):
+**Kết quả đợt 1 (N255, QA): NC-55…NC-60 ĐÃ CHẠY — 6/6 đỏ → khôi phục xanh** (script `tools/agents/negative-control.ps1` exit 0; `-TestCommand` = `dotnet test test/eCommerce.Tests --filter FullyQualifiedName~ShippingHubW212e`, 149 ca; sau khôi phục xanh 149/149; log `artifacts/negative-control/`; đã mở log: 0 lỗi `CS####`, đỏ là do ASSERT/ngoại lệ đột biến của đúng ca nêu; `git status -- modules src test` sạch sau mỗi NC).
+
+**Kết quả đợt 2 (N255, QA): NC-61…NC-64 ĐÃ CHẠY — 5/5 đột biến đỏ → khôi phục xanh** (NC-63 tách 63a/63b vì mỗi lần script chỉ áp một `-Find`; script exit 0 cả 5; `-TestCommand` = `dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHubW212e|FullyQualifiedName~ShippingHubLat2f"`, 255 ca; sau khôi phục xanh 255/255; đã mở log: 0 lỗi `CS####`, đỏ là do ASSERT/ngoại lệ của đúng ca nêu; `git status -- modules src test packages` sạch sau mỗi NC).
+
+| NC | Đột biến thật | Đỏ (Failed/149) | Ca đỏ chính (đúng ca dự kiến) | Khôi phục |
+|---|---|---|---|---|
+| NC-55 | `if (!shipment.CoTheDoiSoat() && shipment.Id == Guid.Empty)` (bỏ guard S25 1b) | 12 | `TC53_fg_S25_1b_6_trang_thai_khong_hoat_dong__…` · `TC53_fg_S25_1b_ma_hang_rong_…` · `TC53_fg_S25_bam_hai_lan_…NotEligible` | xanh 149/149 |
+| NC-56 | `cu.IsReplay = true;` ⇒ `cu.IsReplay = cu.IsReplay;` | 2 | `S23_guard_TraVeKetQuaCu__IsReplay_true_giu_Outcome_…` · `S23_guard_TraVeKetQuaCu_mang_CarrierFailed__…` | xanh 149/149 |
+| NC-57 | nhánh `DangXuLy`: `return Busy` ⇒ `throw new InvalidOperationException` | 11 | `S21_guard_DangXuLy__Busy_RunId_null_…` (+ `TC53_a/b`, `S19_…` dùng cùng nhánh) | xanh 149/149 |
+| NC-58 | bỏ `TryAcquireAsync` + chặn `handle is null` (D-548 ⑥ (5)) | 10 | `Resolve_khoa_ban__NEM_eCommerce_Lock_0001_…` · `Resolve_happy__…` · `Resolve_setting_LockWaitSeconds_*` · `Resolve_khoa_theo_tenant_hien_tai__…` | xanh 149/149 |
+| NC-59 | `if (d.ResolvedAtUtc is not null && d.Id == Guid.Empty)` (bỏ nhánh đã xử lý) | 1 | `Resolve_lan_hai_khac_ghi_chu__tra_ghi_chu_va_ResolvedAtUtc_cua_LAN_DAU_…` | xanh 149/149 |
+| NC-60 | chặn đích `Delivered/Returned/Cancelled` ở `Shipment.OverrideStatus` luôn sai (`&& Status == (ShipmentStatus)(-1)`) | 3 | `Override_dich_anh_huong_tien_Delivered_Returned_Cancelled__NEM_0206_…` (3 hàng theory) | xanh 149/149 |
+
+Kết quả đợt 2 (đỏ trên 255 ca của bộ lọc `ShippingHubW212e|ShippingHubLat2f`):
+
+| NC | Đột biến thật | Đỏ (Failed/255) | Ca đỏ chính (đúng ca dự kiến) | Khôi phục |
+|---|---|---|---|---|
+| NC-61 | `ShipmentController.ReconcileAsync`: `[Authorize(…ShipmentsReconcile)]` ⇒ `[Authorize(…ShipmentsView)]` | 4 | `W212e_403_thieu_quyen__action_va_method_gan_DUNG_MOT_quyen_…(ReconcileAsync)` · `W212e_403_quyen_cua_route_khac_khong_du__…` · `TC08_i_Quyen_tung_action_dung_theo_SRS_6_2_…` · `TC08_h_Moi_action_co_Authorize_dung_hang_Shipping_…(ReconcileAsync)` | xanh 255/255 |
+| NC-62 | `if (input.IsConfirmedByCarrier && !canApprove)` ⇒ `if (false && …)` | 1 | `Upsert_IsConfirmedByCarrier_true_thieu_quyen_Approve__AbpAuthorization_0_ghi__…` | xanh 255/255 |
+| NC-63a | `if (chong)` ⇒ `if (false && chong)` (bỏ chặn 400 chồng khung sau) | 1 | `Upsert_D548_3a_khung_moi_CHONG_len_khung_sau_cua_cung_ma__400_0_ghi__…` | xanh 255/255 |
+| NC-63b | `if (canDong.Count > 0 && input.EffectiveFrom < DateOnly.FromDateTime(now))` ⇒ `if (false && …)` (bỏ chặn 400 đóng khung lùi quá khứ) | 1 | `Upsert_D548_3b_dong_khung_lui_ve_qua_khu__400_0_ghi_khung_cu_van_mo__…` | xanh 255/255 |
+| NC-64 | bỏ `[DisableAuditing]` ở `OverrideShipmentStatusDto.Reason` | 1 | `W212e_D548_1_DisableAuditing_dung_HAI_thuoc_tinh__Override_Reason_va_Resolve_ResolutionNote__…` | xanh 255/255 |
+
+Đề xuất ban đầu (NC-55…NC-64; NC-55…64 đều đã chạy ở trên):
 
 | Mã đề xuất | Nhóm luật | Tệp:dòng | Đột biến | Ca phải ĐỎ |
 |---|---|---|---|---|
