@@ -363,6 +363,15 @@ public class ShipmentReconciler : ITransientDependency
         else
         {
             var target = mapped.Value;
+
+            // D-551 A2: mốc hãng ở TƯƠNG LAI so với lúc ta nhận (now) — Shipment kẹp mốc #14, cột sổ giữ nguyên; chỉ quan sát (0 metric, log không PII).
+            if (occurred is { } hangBao && hangBao > now + Shipment.ProviderClockSkewWarnThreshold)
+            {
+                _logger.LogWarning(
+                    "Đối soát: mốc thời gian của hãng ở TƯƠNG LAI so với lúc nhận (> ngưỡng) — mốc #14 bị kẹp về thời điểm nhận. Provider={Provider} ShipmentId={ShipmentId} RunId={RunId} SkewSeconds={SkewSeconds}",
+                    provider, shipment.Id, runId, (long)(hangBao - now).TotalSeconds);
+            }
+
             try
             {
                 // D-546 (1): `Reason` của reader chỉ là CỜ (không lưu/log) — thiếu ⇒ ApplyProviderEvent NÉM 0205 MissingCarrierReason (fail-closed, cạnh #4).

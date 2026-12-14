@@ -248,7 +248,7 @@ public class Shipment : Entity<Guid>, IMultiTenant
 
     /// <summary>
     /// Áp MỘT sự kiện hãng (webhook / đối soát / kéo) — thứ tự kiểm SRS §3.2 (<c>SHP-002-arch</c> §5.6):
-    /// <b>#14</b> <c>providerOccurredAtUtc ?? receivedAtUtc</c> &lt; <see cref="LastProviderEventAtUtc"/> ⇒ <see cref="ProviderEventDecisionKind.IgnoredStale"/> (không đổi gì, không ném) →
+    /// <b>#14</b> mốc đã kẹp <c>min(providerOccurredAtUtc, receivedAtUtc)</c> (<c>D-551</c> A2; thiếu mốc hãng ⇒ <c>receivedAtUtc</c>) &lt; <see cref="LastProviderEventAtUtc"/> ⇒ <see cref="ProviderEventDecisionKind.IgnoredStale"/> (không đổi gì, không ném; <b>ngoại lệ C2</b>: nguồn <c>Reconciliation</c> ∧ đích <c>Delivered</c>/<c>Returned</c> ∧ vận đơn chưa hấp thụ ⇒ bỏ kiểm #14) →
     /// <b>#17</b> <paramref name="target"/> = <see cref="Status"/> (máy giao vận, kể cả hấp thụ) ⇒ <see cref="ProviderEventDecisionKind.Unchanged"/> (<c>D-543</c> Q1: không ném;
     /// hấp thụ ⇒ 0 trường đổi; không hấp thụ ⇒ chỉ <see cref="LastProviderEventAtUtc"/> = max(cũ, mốc) + <see cref="ProviderStatusCode"/>) →
     /// <b>#11–#13</b> hấp thụ (<c>T ≠ S</c>) ⇒ NÉM <c>0205</c> → <c>Draft</c>/<c>Submitting</c>/<c>SubmitFailed</c> ⇒ <c>0205</c> → cạnh trực tiếp #1–#10 hoặc #16 theo
@@ -264,12 +264,12 @@ public class Shipment : Entity<Guid>, IMultiTenant
     /// <param name="target">Trạng thái nội bộ sau ánh xạ mã hãng.</param>
     /// <param name="source"><c>Webhook</c> | <c>Reconciliation</c> | <c>Pull</c>.</param>
     /// <param name="providerStatusCode">Mã thô của hãng (≤ 64) — <c>null</c> ⇒ giữ mã cũ.</param>
-    /// <param name="providerOccurredAtUtc">Thời điểm hãng báo (UTC) — <c>null</c> ⇒ dùng <paramref name="receivedAtUtc"/> làm mốc #14.</param>
+    /// <param name="providerOccurredAtUtc">Thời điểm hãng báo (UTC) — <c>null</c> ⇒ dùng <paramref name="receivedAtUtc"/> làm mốc #14; lớn hơn <paramref name="receivedAtUtc"/> ⇒ bị kẹp về <paramref name="receivedAtUtc"/>; <c>Kind = Local</c> ⇒ <see cref="ArgumentException"/>.</param>
     /// <param name="receivedAtUtc">Thời điểm ta nhận (UTC).</param>
     /// <param name="hasCarrierReason">Hãng có gửi lý do (guard #4 khi <c>T = DeliveryFailed</c>).</param>
     /// <param name="nowUtc">Thời điểm xác nhận (<c>ConfirmedAtUtc</c>) khi đối soát xác nhận <c>Delivered</c>/<c>Returned</c>.</param>
     /// <exception cref="BusinessException"><c>eCommerce:Shipping:0205</c> — hấp thụ với <c>T ≠ S</c>, ngoài máy giao vận, không đến được, thiếu lý do <c>DeliveryFailed</c>.</exception>
-    /// <exception cref="ArgumentException"><paramref name="source"/> = <c>Manual</c>/<c>Command</c>; enum lạ; mã thô &gt; 64 ký tự.</exception>
+    /// <exception cref="ArgumentException"><paramref name="source"/> = <c>Manual</c>/<c>Command</c>; enum lạ; mã thô &gt; 64 ký tự; một trong ba thời điểm có <c>Kind = Local</c> (<c>D-551</c>).</exception>
     public ProviderEventDecision ApplyProviderEvent(
         ShipmentStatus target,
         ShipmentStatusSource source,
@@ -285,11 +285,27 @@ public class Shipment : Entity<Guid>, IMultiTenant
             throw new ArgumentException("ApplyProviderEvent chỉ nhận nguồn hãng (Webhook/Reconciliation/Pull); sửa tay dùng OverrideStatus.", nameof(source));
         var code = ShippingHubGuard.Optional(providerStatusCode, nameof(providerStatusCode), ShippingHubConsts.ProviderStatusCodeMaxLength);
 
+        // D-551 A2: mốc so sánh #14 là thời điểm tuyệt đối ⇒ `Kind = Local` mơ hồ (phụ thuộc múi giờ máy) ⇒ NÉM, 0 trường đổi.
+        // `Unspecified` giữ nguyên (bên gọi quy Unspecified ⇒ Utc — không đổi ở đây).
+        RequireNotLocal(providerOccurredAtUtc, nameof(providerOccurredAtUtc));
+        RequireNotLocal(receivedAtUtc, nameof(receivedAtUtc));
+        RequireNotLocal(nowUtc, nameof(nowUtc));
+
         var from = Status;
-        var mocSuKien = providerOccurredAtUtc ?? receivedAtUtc;
+
+        // D-551 A2 — mốc đã KẸP: sự kiện không thể xảy ra sau lúc ta nhận ⇒ min(ProviderOccurredAtUtc, ReceivedAtUtc). Mốc tương lai của hãng
+        // (giờ VN không offset +7 h, đồng hồ lệch) không được biến sự kiện thật về sau thành IgnoredStale. Cột sổ giữ NGUYÊN giá trị hãng (bên gọi).
+        var mocSuKien = providerOccurredAtUtc is { } hang && hang < receivedAtUtc ? hang : receivedAtUtc;
+
+        // D-551 C2 — ngoại lệ #14: đối soát (nguồn chủ động) báo đích KẾT THÚC (Delivered/Returned) trên vận đơn CHƯA hấp thụ ⇒ trạng thái hãng trả qua API
+        // là trạng thái hiện tại, KHÔNG phải sự kiện "cũ" (webhook trung gian mốc 10:05 đã áp, hãng trả Delivered mốc 10:00 vẫn phải xác nhận được).
+        // Webhook/Pull vẫn chịu #14; vận đơn đã hấp thụ vẫn chịu #14 (D-543 Q2). Phần sau (#17 → EnsureAllowed 0205 → XacNhanDoiSoat) giữ nguyên thứ tự.
+        var boQua14 = source == ShipmentStatusSource.Reconciliation
+                      && (target is ShipmentStatus.Delivered or ShipmentStatus.Returned)
+                      && !ShipmentDeliveryStateMachine.IsAbsorbing(from);
 
         // #14 — sự kiện cũ hơn mốc đã áp ⇒ bỏ qua CÓ ghi vết (bên gọi: IgnoredStale + log Information + metric). Không phải lỗi (D10).
-        if (LastProviderEventAtUtc is { } moc && mocSuKien < moc)
+        if (!boQua14 && LastProviderEventAtUtc is { } moc && mocSuKien < moc)
             return new ProviderEventDecision(ProviderEventDecisionKind.IgnoredStale, from, target, SkippedSteps: false);
 
         // #17 (D-543 Q1) — hãng báo CÙNG trạng thái ta đang giữ (gửi lặp at-least-once, nhiều mã con ánh xạ một trạng thái) ⇒ Unchanged, KHÔNG ném 0205.
@@ -343,6 +359,15 @@ public class Shipment : Entity<Guid>, IMultiTenant
         ProviderStatusCode = code ?? ProviderStatusCode;
 
         return new ProviderEventDecision(ProviderEventDecisionKind.Applied, from, target, boBuoc);
+    }
+
+    /// <summary>Ngưỡng lệch đồng hồ hãng được log <c>Warning</c> (<c>D-551</c> A2): <c>ProviderOccurredAtUtc &gt; ReceivedAtUtc + ngưỡng</c>. Chỉ quan sát (0 metric); bên gọi (B2, đối soát) dùng.</summary>
+    public static readonly TimeSpan ProviderClockSkewWarnThreshold = TimeSpan.FromMinutes(5);
+
+    private static void RequireNotLocal(DateTime? value, string paramName)
+    {
+        if (value is { Kind: DateTimeKind.Local })
+            throw new ArgumentException("Thời điểm phải là UTC (Kind = Utc/Unspecified), không nhận Kind = Local (D-551).", paramName);
     }
 
     /// <summary>

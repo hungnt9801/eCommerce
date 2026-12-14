@@ -18,5 +18,6 @@ SRS `shp-002` đã lên v0.4.19 (áp `D-550`/`D-551`/`D-552`). Phần arch dư�
 | §5.6 (:423) | #14 dùng mốc `min(providerOccurredAtUtc, receivedAtUtc)`; bỏ qua #14 khi `source == Reconciliation ∧ target ∈ {Delivered, Returned} ∧ !IsAbsorbing(from)`; `Kind = Local` ⇒ `ArgumentException`; `LastProviderEventAtUtc` chỉ tiến khi mốc lớn hơn; bên gọi log `Warning` khi lệch > 5 phút | `D-551` |
 | §5.4 (sau bước 2, :405) | "giới hạn đã biết: chặn đầu hàng — nợ `D-552`, chủ `be`" + hướng keyset `(ReceivedAtUtc, Id)`, `MaxTrangMoiNhip` | `D-552` B1 |
 | bảng :474 (masker `W21-2a`) | thêm: duyệt cây `System.Text.Json` cho thân JSON (khoá nhạy cảm ⇒ cả giá trị `"***"`), regex là dự phòng | `D-552` A1 |
+| cùng chỗ :474 | tập khoá nhóm tên nhận dạng số nhiều (`names?`, `full_?names?`, `«vai»_?names?`) | `D-553` |
 
 **Cần gì:** ORCH gọi vai `arch` sửa 6 chỗ trên. Không cần quyết định mới.

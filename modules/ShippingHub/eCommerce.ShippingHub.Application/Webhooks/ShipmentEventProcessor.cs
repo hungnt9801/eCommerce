@@ -331,6 +331,14 @@ public class ShipmentEventProcessor : ITransientDependency
 
         var target = mapped.Value;
 
+        // D-551 A2: mốc hãng ở TƯƠNG LAI (giờ VN không offset +7 h / đồng hồ hãng lệch) — Shipment kẹp mốc #14 về ReceivedAtUtc, cột sổ giữ nguyên; chỉ quan sát (0 metric, log không PII).
+        if (ev.ProviderOccurredAtUtc is { } hangBao && hangBao > ev.ReceivedAtUtc + Shipment.ProviderClockSkewWarnThreshold)
+        {
+            _logger.LogWarning(
+                "Mốc thời gian của hãng ở TƯƠNG LAI so với lúc nhận (> ngưỡng) — mốc #14 bị kẹp về ReceivedAtUtc. CorrelationId={CorrelationId} Provider={Provider} ShipmentEventId={ShipmentEventId} ShipmentId={ShipmentId} SkewSeconds={SkewSeconds}",
+                ev.CorrelationId, provider, ev.Id, shipment.Id, (long)(hangBao - ev.ReceivedAtUtc).TotalSeconds);
+        }
+
         // Bước 6: máy trạng thái (NÉM 0205 ⇒ bắt TRONG xuLy, trả bình thường để dòng Rejected commit).
         ProviderEventDecision decision;
         try
