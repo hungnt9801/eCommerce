@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-424, D-485",
   "ghiChu": "Chuỗi gd3-2 (D-424): WP-53 → WP-19 → WP-31 → WP-20 → WP-21; mỗi WP một nhánh cắt từ đỉnh tich-hop/gd3-2; dong-wp FF vào tich-hop/gd3-2; đỏ cứng + SHP-004 sang gd3-3.",
-  "capNhat": "2026-12-15T00:28:57+07:00",
+  "capNhat": "2026-12-15T00:50:42+07:00",
   "rows": [
     {
       "id": "W53-0",
@@ -769,15 +769,17 @@
       "dependsOn": [
         "W21-2"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N256"
+      ],
       "nhanh": "feat/gd3-wp21-webhook-van-don",
       "buoc": "F3 FE",
-      "evidence": null,
-      "ghiChu": "D-424",
-      "handover": null,
-      "batDau": null,
-      "xongLuc": null
+      "evidence": "FE lint/typecheck 0; pnpm test 293->326; gen:api 115 path schema.d.ts khong doi; build EPERM D-361 (compile+static OK); kiem-tat-ca 1-13 xanh, 14 68/70 baseline; SRS shp-002 v0.4.17; D-537; commit 48a648a0",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n256.md",
+      "batDau": "2026-12-15T00:30:41+07:00",
+      "xongLuc": "2026-12-15T00:50:42+07:00"
     },
     {
       "id": "W21-4",
