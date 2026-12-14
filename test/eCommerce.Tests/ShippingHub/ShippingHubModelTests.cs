@@ -10,9 +10,9 @@ using Volo.Abp.MultiTenancy;
 namespace eCommerce.ShippingHub.Tests;
 
 /// <summary>
-/// `SHP-001` lát `W20-2c` (phiên `N237`, vai `qa`) — **mô hình EF** của `ShippingHub`, KHÔNG cần DB (mô hình dựng từ `eCommerceDbContext` với chuỗi
-/// kết nối giả — khuôn `DbSetRegistrationTests`/`LoyaltyModelContractTests`). Phủ `SHP-001-arch` §4 (M8: 8 unique `NULLS NOT DISTINCT` + 6 index thường
-/// + 3 index FK EF tự sinh, tên đích danh ≤ 63 ký tự), G2 (`StatusSource` NOT NULL), G3 (`CK_ShpShipments_PhiKhiCoTrangThaiHang`), G6
+/// `SHP-001` lát `W20-2c` (phiên `N237`, vai `qa`) + `SHP-002` lát `W21-2b` (phiên `N249`) — **mô hình EF** của `ShippingHub`, KHÔNG cần DB (mô hình dựng từ `eCommerceDbContext` với chuỗi
+/// kết nối giả — khuôn `DbSetRegistrationTests`/`LoyaltyModelContractTests`). Phủ `SHP-001-arch` §4 + `SHP-002-arch` §4 (M8: 12 unique `NULLS NOT DISTINCT` + 10 index thường
+/// + 4 index FK EF tự sinh, tên đích danh ≤ 63 ký tự), G2 (`StatusSource` NOT NULL), G3 (`CK_ShpShipments_PhiKhiCoTrangThaiHang`), G6
 /// (`CK_ShpShipmentCreateAttempts_Created_TrackingCode`), B1 (FK chỉ trong module, `Restrict`), B7 (`IMultiTenant`).
 ///
 /// 📌 Danh sách tên được **gõ lại bằng chuỗi** ở đây (không lấy từ `ShippingHubConsts`) để một lần gõ sai ở hằng — hoặc một lần đổi tên index ở
@@ -33,6 +33,11 @@ public class ShippingHubModelTests
         "UX_ShpShippingRates_Tenant_Service_From_To_Weight_Effective",
         "UX_ShpCarriers_TenantId_ProviderCode",
         "UX_ShpShippingServices_Tenant_Carrier_ProviderSvc_Effective",
+        // SHP-002 (W21-2b)
+        "UX_ShpShipmentEvents_TenantId_ProviderCode_ProviderEventId",
+        "UX_ShpCarrierStatusMappings_Tenant_Provider_Code_EffectiveFrom",
+        "UX_ShpDiscrepancies_TenantId_ShipmentId_Kind_RunId",
+        "UX_ShpDiscrepancies_TenantId_ShipmentId_Kind_Open",
     };
 
     private static readonly string[] SauIndexThuong =
@@ -43,18 +48,25 @@ public class ShippingHubModelTests
         "IX_ShpShipmentCreateAttempts_TenantId_ClientOrderCode",
         "IX_ShpShipments_TenantId_ProviderCode_LastReconciledAtUtc",
         "IX_ShpShipments_TenantId_ProviderCode_LastReconciled_Pending",
+        // SHP-002 (W21-2b)
+        "IX_ShpShipmentEvents_TenantId_Status_ReceivedAtUtc",
+        "IX_ShpShipmentEvents_Tenant_TrackingCode_OccurredAt",
+        "IX_ShpShipmentEvents_PayloadHash",
+        "IX_ShpDiscrepancies_TenantId_ResolvedAtUtc_DetectedAtUtc",
     };
 
-    private static readonly string[] BaIndexFk =
+    private static readonly string[] BonIndexFk =
     {
         "IX_ShpShippingServices_CarrierId",
         "IX_ShpShippingRates_ShippingServiceId",
         "IX_ShpShipmentCreateAttempts_ShipmentId",
+        "IX_ShpDiscrepancies_ShipmentId",
     };
 
     private static readonly Type[] NamEntity =
     {
         typeof(ShpCarrier), typeof(ShpShippingService), typeof(ShpShippingRate), typeof(Shipment), typeof(ShipmentCreateAttempt),
+        typeof(ShipmentEvent), typeof(CarrierStatusMapping), typeof(ShipmentDiscrepancy),
     };
 
     private static eCommerceDbContext Db()
@@ -71,10 +83,10 @@ public class ShippingHubModelTests
         return db.Database.GenerateCreateScript();
     }
 
-    // ── M8: 8 + 6 + 3 index, tên đích danh ───────────────────────────────────
+    // ── M8: 12 + 10 + 4 index (26), tên đích danh ───────────────────────────────────
 
     [Fact]
-    public void M8_mo_hinh_co_dung_17_index_8_unique_6_thuong_3_FK_ten_dich_danh()
+    public void M8_mo_hinh_co_dung_26_index_12_unique_10_thuong_4_FK_ten_dich_danh()
     {
         using var db = Db();
         var chi = TatCaIndex(db);
@@ -82,9 +94,9 @@ public class ShippingHubModelTests
         var unique = chi.Where(i => i.IsUnique).Select(i => i.GetDatabaseName()!).OrderBy(x => x, StringComparer.Ordinal).ToArray();
         var thuong = chi.Where(i => !i.IsUnique).Select(i => i.GetDatabaseName()!).OrderBy(x => x, StringComparer.Ordinal).ToArray();
 
-        Assert.Equal(17, chi.Count);
+        Assert.Equal(26, chi.Count);
         Assert.Equal(TamUniqueNnd.OrderBy(x => x, StringComparer.Ordinal), unique);
-        Assert.Equal(SauIndexThuong.Concat(BaIndexFk).OrderBy(x => x, StringComparer.Ordinal), thuong);
+        Assert.Equal(SauIndexThuong.Concat(BonIndexFk).OrderBy(x => x, StringComparer.Ordinal), thuong);
     }
 
     [Fact]
@@ -126,16 +138,16 @@ public class ShippingHubModelTests
         }
     }
 
-    /// <summary>SQL mà EF SẼ SINH chứa `NULLS NOT DISTINCT` đúng cho 8 unique (không cho 9 index còn lại) — đo thứ thật sự ra DB, không chỉ annotation.</summary>
+    /// <summary>SQL mà EF SẼ SINH chứa `NULLS NOT DISTINCT` đúng cho 12 unique (không cho 14 index còn lại) — đo thứ thật sự ra DB, không chỉ annotation.</summary>
     [Fact]
-    public void M8_script_EF_chi_ra_NULLS_NOT_DISTINCT_cho_dung_8_unique()
+    public void M8_script_EF_chi_ra_NULLS_NOT_DISTINCT_cho_dung_12_unique()
     {
         var script = Script();
         var dong = script.Split('\n').Where(l => l.Contains("CREATE") && l.Contains("INDEX \"") && l.Contains("\"Shp")).ToList();
 
-        Assert.Equal(17, dong.Count);
+        Assert.Equal(26, dong.Count);
         var nnd = dong.Where(l => l.Contains("NULLS NOT DISTINCT", StringComparison.Ordinal)).ToList();
-        Assert.Equal(8, nnd.Count);
+        Assert.Equal(12, nnd.Count);
         foreach (var ten in TamUniqueNnd)
             Assert.Contains(nnd, l => l.Contains($"CREATE UNIQUE INDEX \"{ten}\"", StringComparison.Ordinal));
         Assert.All(dong.Except(nnd), l => Assert.DoesNotContain("UNIQUE", l));
@@ -146,6 +158,7 @@ public class ShippingHubModelTests
     [InlineData("UX_ShpShipments_TenantId_ProviderCode_ProviderTrackingCode", "\"ProviderTrackingCode\" IS NOT NULL")]
     [InlineData("UX_ShpShipmentCreateAttempts_TenantId_ShipmentId_Result_Created", "\"Result\" = 0")]
     [InlineData("IX_ShpShipments_TenantId_ProviderCode_LastReconciled_Pending", "\"PendingConfirmStatus\" IS NOT NULL")]
+    [InlineData("UX_ShpDiscrepancies_TenantId_ShipmentId_Kind_Open", "\"ResolvedAtUtc\" IS NULL")]
     public void M8_index_partial_co_dung_bo_loc(string ten, string boLoc)
     {
         using var db = Db();
@@ -166,6 +179,7 @@ public class ShippingHubModelTests
         Assert.Equal(new[]
         {
             "IX_ShpShipments_TenantId_ProviderCode_LastReconciled_Pending",
+            "UX_ShpDiscrepancies_TenantId_ShipmentId_Kind_Open",
             "UX_ShpShipmentCreateAttempts_TenantId_ShipmentId_Result_Created",
             "UX_ShpShipments_TenantId_ProviderCode_ProviderTrackingCode",
         }, partial);
@@ -196,6 +210,16 @@ public class ShippingHubModelTests
     [InlineData("IX_ShpShippingServices_CarrierId", "CarrierId")]
     [InlineData("IX_ShpShippingRates_ShippingServiceId", "ShippingServiceId")]
     [InlineData("IX_ShpShipmentCreateAttempts_ShipmentId", "ShipmentId")]
+    // SHP-002 (W21-2b)
+    [InlineData("UX_ShpShipmentEvents_TenantId_ProviderCode_ProviderEventId", "TenantId,ProviderCode,ProviderEventId")]
+    [InlineData("UX_ShpCarrierStatusMappings_Tenant_Provider_Code_EffectiveFrom", "TenantId,ProviderCode,ProviderStatusCode,EffectiveFrom")]
+    [InlineData("UX_ShpDiscrepancies_TenantId_ShipmentId_Kind_RunId", "TenantId,ShipmentId,Kind,RunId")]
+    [InlineData("UX_ShpDiscrepancies_TenantId_ShipmentId_Kind_Open", "TenantId,ShipmentId,Kind")]
+    [InlineData("IX_ShpShipmentEvents_TenantId_Status_ReceivedAtUtc", "TenantId,Status,ReceivedAtUtc")]
+    [InlineData("IX_ShpShipmentEvents_Tenant_TrackingCode_OccurredAt", "TenantId,ProviderTrackingCode,ProviderOccurredAtUtc")]
+    [InlineData("IX_ShpShipmentEvents_PayloadHash", "PayloadHash")]
+    [InlineData("IX_ShpDiscrepancies_TenantId_ResolvedAtUtc_DetectedAtUtc", "TenantId,ResolvedAtUtc,DetectedAtUtc")]
+    [InlineData("IX_ShpDiscrepancies_ShipmentId", "ShipmentId")]
     public void M8_index_dich_danh_co_dung_cot_theo_thu_tu(string ten, string cot)
     {
         using var db = Db();
@@ -207,28 +231,28 @@ public class ShippingHubModelTests
 
     /// <summary>Hằng `ShippingHubConsts.IndexNames` (một nơi gõ chuỗi cho test/app) khớp từng tên với cấu hình EF — đổi một bên mà quên bên kia ⇒ đỏ.</summary>
     [Fact]
-    public void M8_ShippingHubConsts_IndexNames_khop_dung_8_6_3_ten_dich_danh()
+    public void M8_ShippingHubConsts_IndexNames_khop_dung_12_10_4_ten_dich_danh()
     {
         Assert.Equal(TamUniqueNnd, ShippingHubConsts.IndexNames.UniqueNullsNotDistinct);
         Assert.Equal(SauIndexThuong, ShippingHubConsts.IndexNames.Plain);
-        Assert.Equal(BaIndexFk, ShippingHubConsts.IndexNames.FkIndexNames);
+        Assert.Equal(BonIndexFk, ShippingHubConsts.IndexNames.FkIndexNames);
 
         var tatCa = ShippingHubConsts.IndexNames.UniqueNullsNotDistinct.Concat(ShippingHubConsts.IndexNames.Plain).Concat(ShippingHubConsts.IndexNames.FkIndexNames).ToList();
-        Assert.Equal(17, tatCa.Count);
-        Assert.Equal(17, tatCa.Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(26, tatCa.Count);
+        Assert.Equal(26, tatCa.Distinct(StringComparer.Ordinal).Count());
         Assert.All(tatCa, t => Assert.True(t.Length <= 63));
     }
 
-    // ── 3 index FK EF tự sinh + B1 (FK chỉ trong module, Restrict) ───────────
+    // ── 4 index FK EF tự sinh + B1 (FK chỉ trong module, Restrict) ───────────
 
     [Fact]
-    public void B1_FK_dung_3_cai_deu_trong_module_ShippingHub_Restrict_va_khong_FK_nao_sang_hoac_tu_ngoai_module()
+    public void B1_FK_dung_4_cai_deu_trong_module_ShippingHub_Restrict_va_khong_FK_nao_sang_hoac_tu_ngoai_module()
     {
         using var db = Db();
         var ten = NamEntity.Select(t => db.Model.FindEntityType(t)!).ToList();
 
         var fk = ten.SelectMany(e => e.GetForeignKeys()).ToList();
-        Assert.Equal(3, fk.Count);
+        Assert.Equal(4, fk.Count);
         Assert.All(fk, f =>
         {
             Assert.StartsWith("eCommerce.ShippingHub", (f.PrincipalEntityType.ClrType.Namespace ?? ""), StringComparison.Ordinal);
@@ -245,13 +269,13 @@ public class ShippingHubModelTests
 
         // Cặp cha→con đích danh.
         var cap = fk.Select(f => $"{f.DeclaringEntityType.ClrType.Name}->{f.PrincipalEntityType.ClrType.Name}").OrderBy(x => x, StringComparer.Ordinal).ToArray();
-        Assert.Equal(new[] { "ShipmentCreateAttempt->Shipment", "ShpShippingRate->ShpShippingService", "ShpShippingService->ShpCarrier" }, cap);
+        Assert.Equal(new[] { "ShipmentCreateAttempt->Shipment", "ShipmentDiscrepancy->Shipment", "ShpShippingRate->ShpShippingService", "ShpShippingService->ShpCarrier" }, cap);
     }
 
     [Fact]
     public void B1_OrderId_la_Guid_tho__khong_co_navigation_sang_entity_ngoai_module()
     {
-        // Property công khai của 5 entity chỉ được là kiểu nguyên thuỷ/BCL/enum module — KHÔNG có kiểu entity nào của module khác.
+        // Property công khai của 8 entity chỉ được là kiểu nguyên thuỷ/BCL/enum module — KHÔNG có kiểu entity nào của module khác.
         var roi = new List<string>();
         foreach (var t in NamEntity)
         {
@@ -312,28 +336,39 @@ public class ShippingHubModelTests
     [InlineData("CK_ShpShipmentCreateAttempts_Created_TrackingCode", "\"Result\" <> 0 OR \"ProviderTrackingCode\" IS NOT NULL")]
     [InlineData("CK_ShpShipmentCreateAttempts_AttemptNo", "(\"Result\" = 4 AND \"AttemptNo\" = 0) OR (\"Result\" <> 4 AND \"AttemptNo\" >= 1)")]
     [InlineData("CK_ShpShipmentCreateAttempts_PayloadHash", "\"RequestPayloadHash\" ~ '^[0-9a-f]{64}$'")]
+    [InlineData("CK_ShpShipmentEvents_PayloadHash", "\"PayloadHash\" ~ '^[0-9a-f]{64}$'")]
     public void G3_G6_CHECK_dich_danh_ton_tai_voi_dung_bieu_thuc(string ten, string bieuThuc)
     {
         Assert.Contains($"CONSTRAINT \"{ten}\" CHECK ({bieuThuc})", Script(), StringComparison.Ordinal);
     }
 
     [Fact]
-    public void G3_G6_ten_CHECK_trong_Consts_khop_dung_11_cai()
+    public void G3_G6_ten_CHECK_trong_Consts_khop_dung_12_cai()
     {
         var ten = typeof(ShippingHubConsts.CheckNames)
             .GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
             .Where(f => f.IsLiteral).Select(f => (string)f.GetRawConstantValue()!).OrderBy(x => x, StringComparer.Ordinal).ToArray();
 
-        Assert.Equal(11, ten.Length);
+        Assert.Equal(12, ten.Length);
         var script = Script();
         Assert.All(ten, t => Assert.Contains($"CONSTRAINT \"{t}\" CHECK", script, StringComparison.Ordinal));
-        Assert.Equal(11, System.Text.RegularExpressions.Regex.Matches(script, "CONSTRAINT \"CK_Shp[^\"]+\" CHECK").Count);
+        Assert.Equal(12, System.Text.RegularExpressions.Regex.Matches(script, "CONSTRAINT \"CK_Shp[^\"]+\" CHECK").Count);
+    }
+
+    /// <summary>SHP-002 (W21-2b): tên 2 trigger append-only (TC-06, BR-005) gõ lại bằng chuỗi — đổi tên ở hằng mà quên migration/test DB ⇒ đỏ; ≤ 63 ký tự (PostgreSQL cắt im lặng).</summary>
+    [Fact]
+    public void BR005_ten_2_trigger_append_only_trong_Consts_khop_chuoi_dich_danh_va_khong_vuot_63()
+    {
+        Assert.Equal("TR_ShpShipmentEvents_AppendOnly", ShippingHubConsts.TriggerNames.ShipmentEventsAppendOnly);
+        Assert.Equal("TR_ShpShipmentEvents_NoTruncate", ShippingHubConsts.TriggerNames.ShipmentEventsNoTruncate);
+        Assert.NotEqual(ShippingHubConsts.TriggerNames.ShipmentEventsAppendOnly, ShippingHubConsts.TriggerNames.ShipmentEventsNoTruncate); // 42710: hai trigger cùng tên trên một bảng
+        Assert.All(new[] { ShippingHubConsts.TriggerNames.ShipmentEventsAppendOnly, ShippingHubConsts.TriggerNames.ShipmentEventsNoTruncate }, t => Assert.True(t.Length <= 63));
     }
 
     // ── B7: IMultiTenant ─────────────────────────────────────────────────────
 
     [Fact]
-    public void B7_ca_5_entity_la_IMultiTenant_voi_TenantId_nullable_Guid()
+    public void B7_ca_8_entity_la_IMultiTenant_voi_TenantId_nullable_Guid()
     {
         using var db = Db();
 

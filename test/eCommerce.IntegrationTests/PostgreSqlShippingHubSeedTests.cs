@@ -5,7 +5,7 @@ namespace eCommerce.IntegrationTests;
 /// <summary>
 /// `SHP-001` (`W20-2c`, phiên `N237`) — **seed hãng `ghn` qua `eCommerce.DbMigrator` THẬT** trên PostgreSQL 17 (container `wp53_*`):
 /// `ShippingCarrierDataSeedContributor` có được đăng ký trong đồ thị module của DbMigrator không, **migration thật** (không phải `schema.sql`)
-/// có tạo đúng 5 bảng + 17 index đích danh không (khoá `schema.sql` không trôi khỏi migration), seed idempotent, **tắt sẵn** (fail-closed E1,
+/// có tạo đúng 8 bảng + 26 index đích danh không (khoá `schema.sql` không trôi khỏi migration), seed idempotent, **tắt sẵn** (fail-closed E1,
 /// đường lùi (1) của `SHP-001-arch` §4.1).
 ///
 /// 📌 `EnableLiveCalls = false` của §4.1 (1) là cờ của `ShippingHubOptions` (lát `W20-2e`) — hôm nay **chưa có** options/khoá cấu hình nào
@@ -64,17 +64,23 @@ public class PostgreSqlShippingHubSeedTests(Wp53MoiTruongFixture env)
         Assert.Equal((r1.Id, r1.Xmin), (r2.Id, r2.Xmin)); // 0 chèn thêm, 0 UPDATE
     }
 
-    /// <summary>Migration THẬT (DbMigrator) tạo đúng 5 bảng + 17 index đích danh — khoá `schema.sql` (sinh từ migration) không trôi khỏi migration thật.</summary>
+    /// <summary>Migration THẬT (DbMigrator) tạo đúng 8 bảng + 26 index đích danh (+ 2 trigger append-only của `ShpShipmentEvents`) — khoá `schema.sql` (sinh từ migration) không trôi khỏi migration thật.</summary>
     [Fact]
-    public async Task TC_M8_that_migration_DbMigrator_tao_5_bang_va_dung_17_index_dich_danh()
+    public async Task TC_M8_that_migration_DbMigrator_tao_8_bang_va_dung_26_index_dich_danh()
     {
         var db = await env.TaoDbMoiAsync();
         var kq = await env.ChayDbMigratorAsync(db, "Development");
         Assert.True(kq.MaThoat == 0, $"DbMigrator exit {kq.MaThoat}:\n{kq.Stderr}");
 
+        // So theo thứ tự Ordinal (DB có thể dùng collation khác: `ShpCarrierStatusMappings` đứng TRƯỚC `ShpCarriers` ở thứ tự byte, SAU ở en_US).
         Assert.Equal(
-            new[] { "ShpCarriers", "ShpShipmentCreateAttempts", "ShpShipments", "ShpShippingRates", "ShpShippingServices" },
-            await DanhSachAsync(db, """select table_name from information_schema.tables where table_schema = 'public' and table_name like 'Shp%' order by table_name"""));
+            new[]
+            {
+                "ShpCarrierStatusMappings", "ShpCarriers", "ShpDiscrepancies", "ShpShipmentCreateAttempts", "ShpShipmentEvents", "ShpShipments",
+                "ShpShippingRates", "ShpShippingServices",
+            },
+            (await DanhSachAsync(db, """select table_name from information_schema.tables where table_schema = 'public' and table_name like 'Shp%'"""))
+                .OrderBy(x => x, StringComparer.Ordinal));
 
         var unique = await DanhSachAsync(db, """
             select i.relname from pg_index x join pg_class i on i.oid = x.indexrelid join pg_class t on t.oid = x.indrelid
@@ -87,8 +93,15 @@ public class PostgreSqlShippingHubSeedTests(Wp53MoiTruongFixture env)
             where t.relname like 'Shp%' and not x.indisunique and not x.indisprimary order by i.relname
             """);
         Assert.Equal(
-            PostgreSqlShippingHubSchemaTests.SauIndexThuong.Concat(PostgreSqlShippingHubSchemaTests.BaIndexFk).OrderBy(x => x, StringComparer.Ordinal),
+            PostgreSqlShippingHubSchemaTests.SauIndexThuong.Concat(PostgreSqlShippingHubSchemaTests.BonIndexFk).OrderBy(x => x, StringComparer.Ordinal),
             thuong.OrderBy(x => x, StringComparer.Ordinal));
+
+        // SHP-002 (W21-2b): 2 trigger append-only của `ShpShipmentEvents` do SQL thô trong migration THẬT (không phải `schema.sql`) — một hàm, hai trigger.
+        var trigger = await DanhSachAsync(db, """
+            select tg.tgname from pg_trigger tg join pg_class t on t.oid = tg.tgrelid
+            where t.relname = 'ShpShipmentEvents' and not tg.tgisinternal order by tg.tgname
+            """);
+        Assert.Equal(new[] { "TR_ShpShipmentEvents_AppendOnly", "TR_ShpShipmentEvents_NoTruncate" }, trigger.OrderBy(x => x, StringComparer.Ordinal));
     }
 
     /// <summary>BR-015: bảng hãng KHÔNG có cột chứa bí mật (token/secret/password/key) — chỉ `ConfigKey` (tên khoá tra options).</summary>

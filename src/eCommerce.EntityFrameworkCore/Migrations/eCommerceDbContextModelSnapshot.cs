@@ -12580,6 +12580,58 @@ namespace eCommerce.Migrations
                     b.ToTable("ShpShippingServices", (string)null);
                 });
 
+            modelBuilder.Entity("eCommerce.ShippingHub.Shipments.CarrierStatusMapping", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ApprovedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ApprovedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("EffectiveFrom")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("EffectiveTo")
+                        .HasColumnType("date");
+
+                    b.Property<int>("InternalStatus")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsConfirmedByCarrier")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<string>("ProviderCode")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("ProviderStatusCode")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("TenantId");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "ProviderCode", "ProviderStatusCode", "EffectiveFrom")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ShpCarrierStatusMappings_Tenant_Provider_Code_EffectiveFrom");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("TenantId", "ProviderCode", "ProviderStatusCode", "EffectiveFrom"), false);
+
+                    b.ToTable("ShpCarrierStatusMappings", (string)null);
+                });
+
             modelBuilder.Entity("eCommerce.ShippingHub.Shipments.Shipment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -12875,6 +12927,185 @@ namespace eCommerce.Migrations
                             t.HasCheckConstraint("CK_ShpShipmentCreateAttempts_Created_TrackingCode", "\"Result\" <> 0 OR \"ProviderTrackingCode\" IS NOT NULL");
 
                             t.HasCheckConstraint("CK_ShpShipmentCreateAttempts_PayloadHash", "\"RequestPayloadHash\" ~ '^[0-9a-f]{64}$'");
+                        });
+                });
+
+            modelBuilder.Entity("eCommerce.ShippingHub.Shipments.ShipmentDiscrepancy", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("ActualAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<string>("ActualCurrency")
+                        .HasMaxLength(3)
+                        .HasColumnType("character(3)")
+                        .IsFixedLength();
+
+                    b.Property<int?>("ActualStatus")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Currency")
+                        .HasMaxLength(3)
+                        .HasColumnType("character(3)")
+                        .IsFixedLength();
+
+                    b.Property<DateTime>("DetectedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal?>("ExpectedAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<int>("ExpectedStatus")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("LastSeenAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ResolutionNote")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
+                    b.Property<DateTime?>("ResolvedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("RunId")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<Guid>("ShipmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("TenantId");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ShipmentId");
+
+                    b.HasIndex("TenantId", "ResolvedAtUtc", "DetectedAtUtc")
+                        .HasDatabaseName("IX_ShpDiscrepancies_TenantId_ResolvedAtUtc_DetectedAtUtc");
+
+                    b.HasIndex("TenantId", "ShipmentId", "Kind")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ShpDiscrepancies_TenantId_ShipmentId_Kind_Open")
+                        .HasFilter("\"ResolvedAtUtc\" IS NULL");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("TenantId", "ShipmentId", "Kind"), false);
+
+                    b.HasIndex("TenantId", "ShipmentId", "Kind", "RunId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ShpDiscrepancies_TenantId_ShipmentId_Kind_RunId");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("TenantId", "ShipmentId", "Kind", "RunId"), false);
+
+                    b.ToTable("ShpDiscrepancies", (string)null);
+                });
+
+            modelBuilder.Entity("eCommerce.ShippingHub.Shipments.ShipmentEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("CorrelationId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("FailureCode")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<int?>("MappedStatus")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PayloadHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .IsFixedLength();
+
+                    b.Property<int>("PayloadHashVersion")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("ProcessedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ProviderCode")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("ProviderEventId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<DateTime?>("ProviderOccurredAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ProviderStatusCode")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("ProviderTrackingCode")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("RawPayloadMasked")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("ReceivedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<string>("SourceIp")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("TenantId");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PayloadHash")
+                        .HasDatabaseName("IX_ShpShipmentEvents_PayloadHash");
+
+                    b.HasIndex("TenantId", "ProviderCode", "ProviderEventId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ShpShipmentEvents_TenantId_ProviderCode_ProviderEventId");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("TenantId", "ProviderCode", "ProviderEventId"), false);
+
+                    b.HasIndex("TenantId", "ProviderTrackingCode", "ProviderOccurredAtUtc")
+                        .HasDatabaseName("IX_ShpShipmentEvents_Tenant_TrackingCode_OccurredAt");
+
+                    b.HasIndex("TenantId", "Status", "ReceivedAtUtc")
+                        .HasDatabaseName("IX_ShpShipmentEvents_TenantId_Status_ReceivedAtUtc");
+
+                    b.ToTable("ShpShipmentEvents", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ShpShipmentEvents_PayloadHash", "\"PayloadHash\" ~ '^[0-9a-f]{64}$'");
                         });
                 });
 
@@ -13908,6 +14139,15 @@ namespace eCommerce.Migrations
                 });
 
             modelBuilder.Entity("eCommerce.ShippingHub.Shipments.ShipmentCreateAttempt", b =>
+                {
+                    b.HasOne("eCommerce.ShippingHub.Shipments.Shipment", null)
+                        .WithMany()
+                        .HasForeignKey("ShipmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("eCommerce.ShippingHub.Shipments.ShipmentDiscrepancy", b =>
                 {
                     b.HasOne("eCommerce.ShippingHub.Shipments.Shipment", null)
                         .WithMany()

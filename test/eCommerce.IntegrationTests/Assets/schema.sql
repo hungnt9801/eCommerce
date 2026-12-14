@@ -5290,3 +5290,116 @@ VALUES ('20261213021124_Added_ShippingHub_CarriersAndShipments', '10.0.11');
 
 COMMIT;
 
+START TRANSACTION;
+CREATE TABLE "ShpCarrierStatusMappings" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "ProviderCode" character varying(32) NOT NULL,
+    "ProviderStatusCode" character varying(64) NOT NULL,
+    "InternalStatus" integer NOT NULL,
+    "IsConfirmedByCarrier" boolean NOT NULL,
+    "Note" character varying(512),
+    "EffectiveFrom" date NOT NULL,
+    "EffectiveTo" date,
+    "ApprovedBy" uuid,
+    "ApprovedAtUtc" timestamp with time zone,
+    CONSTRAINT "PK_ShpCarrierStatusMappings" PRIMARY KEY ("Id")
+);
+
+CREATE TABLE "ShpDiscrepancies" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "ShipmentId" uuid NOT NULL,
+    "RunId" character varying(40) NOT NULL,
+    "Kind" integer NOT NULL,
+    "ExpectedStatus" integer NOT NULL,
+    "ActualStatus" integer,
+    "ExpectedAmount" numeric(18,4),
+    "ActualAmount" numeric(18,4),
+    "Currency" character(3),
+    "ActualCurrency" character(3),
+    "DetectedAtUtc" timestamp with time zone NOT NULL,
+    "LastSeenAtUtc" timestamp with time zone NOT NULL,
+    "ResolvedAtUtc" timestamp with time zone,
+    "ResolutionNote" character varying(2048),
+    CONSTRAINT "PK_ShpDiscrepancies" PRIMARY KEY ("Id"),
+    CONSTRAINT "FK_ShpDiscrepancies_ShpShipments_ShipmentId" FOREIGN KEY ("ShipmentId") REFERENCES "ShpShipments" ("Id") ON DELETE RESTRICT
+);
+
+CREATE TABLE "ShpShipmentEvents" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "ProviderCode" character varying(32) NOT NULL,
+    "ProviderEventId" character varying(128) NOT NULL,
+    "ProviderTrackingCode" character varying(64),
+    "ProviderStatusCode" character varying(64),
+    "MappedStatus" integer,
+    "ProviderOccurredAtUtc" timestamp with time zone,
+    "ReceivedAtUtc" timestamp with time zone NOT NULL,
+    "ProcessedAtUtc" timestamp with time zone,
+    "Status" integer NOT NULL,
+    "AttemptCount" integer NOT NULL,
+    "PayloadHash" character(64) NOT NULL,
+    "PayloadHashVersion" integer NOT NULL,
+    "RawPayloadMasked" text NOT NULL,
+    "SourceIp" character varying(64),
+    "FailureCode" character varying(64),
+    "CorrelationId" character varying(64),
+    CONSTRAINT "PK_ShpShipmentEvents" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_ShpShipmentEvents_PayloadHash" CHECK ("PayloadHash" ~ '^[0-9a-f]{64}$')
+);
+
+CREATE UNIQUE INDEX "UX_ShpCarrierStatusMappings_Tenant_Provider_Code_EffectiveFrom" ON "ShpCarrierStatusMappings" ("TenantId", "ProviderCode", "ProviderStatusCode", "EffectiveFrom") NULLS NOT DISTINCT;
+
+CREATE INDEX "IX_ShpDiscrepancies_ShipmentId" ON "ShpDiscrepancies" ("ShipmentId");
+
+CREATE INDEX "IX_ShpDiscrepancies_TenantId_ResolvedAtUtc_DetectedAtUtc" ON "ShpDiscrepancies" ("TenantId", "ResolvedAtUtc", "DetectedAtUtc");
+
+CREATE UNIQUE INDEX "UX_ShpDiscrepancies_TenantId_ShipmentId_Kind_Open" ON "ShpDiscrepancies" ("TenantId", "ShipmentId", "Kind") NULLS NOT DISTINCT WHERE "ResolvedAtUtc" IS NULL;
+
+CREATE UNIQUE INDEX "UX_ShpDiscrepancies_TenantId_ShipmentId_Kind_RunId" ON "ShpDiscrepancies" ("TenantId", "ShipmentId", "Kind", "RunId") NULLS NOT DISTINCT;
+
+CREATE INDEX "IX_ShpShipmentEvents_PayloadHash" ON "ShpShipmentEvents" ("PayloadHash");
+
+CREATE INDEX "IX_ShpShipmentEvents_Tenant_TrackingCode_OccurredAt" ON "ShpShipmentEvents" ("TenantId", "ProviderTrackingCode", "ProviderOccurredAtUtc");
+
+CREATE INDEX "IX_ShpShipmentEvents_TenantId_Status_ReceivedAtUtc" ON "ShpShipmentEvents" ("TenantId", "Status", "ReceivedAtUtc");
+
+CREATE UNIQUE INDEX "UX_ShpShipmentEvents_TenantId_ProviderCode_ProviderEventId" ON "ShpShipmentEvents" ("TenantId", "ProviderCode", "ProviderEventId") NULLS NOT DISTINCT;
+
+CREATE FUNCTION shp_shipment_events_append_only() RETURNS trigger AS $$
+BEGIN
+    IF TG_OP IN ('DELETE', 'TRUNCATE') THEN
+        RAISE EXCEPTION 'ShpShipmentEvents là append-only (%): không được DELETE/TRUNCATE', TG_OP
+            USING ERRCODE = '23001';
+    END IF;
+
+    IF OLD."Status" <> 0 THEN
+        RAISE EXCEPTION 'ShpShipmentEvents là append-only (UPDATE): dòng đã xử lý (Status <> Received) là bất biến'
+            USING ERRCODE = '23001';
+    END IF;
+
+    IF (to_jsonb(NEW) - ARRAY['Status','AttemptCount','ProcessedAtUtc','FailureCode','MappedStatus'])
+       IS DISTINCT FROM
+       (to_jsonb(OLD) - ARRAY['Status','AttemptCount','ProcessedAtUtc','FailureCode','MappedStatus']) THEN
+        RAISE EXCEPTION 'ShpShipmentEvents là append-only (UPDATE): chỉ được đổi Status/AttemptCount/ProcessedAtUtc/FailureCode/MappedStatus'
+            USING ERRCODE = '23001';
+    END IF;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER "TR_ShpShipmentEvents_AppendOnly"
+    BEFORE UPDATE OR DELETE ON "ShpShipmentEvents"
+    FOR EACH ROW EXECUTE FUNCTION shp_shipment_events_append_only();
+
+CREATE TRIGGER "TR_ShpShipmentEvents_NoTruncate"
+    BEFORE TRUNCATE ON "ShpShipmentEvents"
+    FOR EACH STATEMENT EXECUTE FUNCTION shp_shipment_events_append_only();
+
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261214041701_Added_ShippingHub_ShipmentEventsAndDiscrepancies', '10.0.11');
+
+COMMIT;
+

@@ -103,7 +103,7 @@ public class DbSetRegistrationTests
         Assert.Equal("CatCategories", entity!.GetTableName());
     }
 
-    // ── 🆕 `SHP-001` (`W20-2c`, `N237`) — B4 của `SHP-001-arch` §2: đủ 5 entity ShippingHub có `DbSet` + map đúng tên bảng `Shp*` ──
+    // ── 🆕 `SHP-001` (`W20-2c`, `N237`) — B4 của `SHP-001-arch` §2: đủ entity ShippingHub (5 của SHP-001 + 3 của SHP-002) có `DbSet` + map đúng tên bảng `Shp*` ──
 
     [Theory]
     [InlineData(typeof(eCommerce.ShippingHub.Carriers.ShpCarrier), "ShpCarriers")]
@@ -111,6 +111,10 @@ public class DbSetRegistrationTests
     [InlineData(typeof(eCommerce.ShippingHub.Carriers.ShpShippingRate), "ShpShippingRates")]
     [InlineData(typeof(eCommerce.ShippingHub.Shipments.Shipment), "ShpShipments")]
     [InlineData(typeof(eCommerce.ShippingHub.Shipments.ShipmentCreateAttempt), "ShpShipmentCreateAttempts")]
+    // 🆕 `SHP-002` (`W21-2b`, `N249`) — 3 bảng sổ sự kiện / ánh xạ trạng thái hãng / lệch đối soát
+    [InlineData(typeof(eCommerce.ShippingHub.Shipments.ShipmentEvent), "ShpShipmentEvents")]
+    [InlineData(typeof(eCommerce.ShippingHub.Shipments.CarrierStatusMapping), "ShpCarrierStatusMappings")]
+    [InlineData(typeof(eCommerce.ShippingHub.Shipments.ShipmentDiscrepancy), "ShpDiscrepancies")]
     public void B4_SHP001_moi_entity_ShippingHub_phai_co_DbSet_va_map_vao_dung_bang_Shp(Type entity, string bang)
     {
         using var db = TaoDbContext();
@@ -122,7 +126,7 @@ public class DbSetRegistrationTests
     }
 
     [Fact]
-    public void B4_SHP001_DbSet_ShippingHub_dung_5_cai_va_model_ShippingHub_dung_5_entity_khong_hon_khong_kem()
+    public void B4_SHP001_DbSet_ShippingHub_dung_8_cai_va_model_ShippingHub_dung_8_entity_khong_hon_khong_kem()
     {
         using var db = TaoDbContext();
 
@@ -130,8 +134,8 @@ public class DbSetRegistrationTests
         var model = db.Model.GetEntityTypes().Select(e => e.ClrType)
             .Where(t => t.Namespace is not null && t.Namespace.StartsWith("eCommerce.ShippingHub", StringComparison.Ordinal)).Distinct().ToList();
 
-        Assert.Equal(5, dbSet.Count);
-        Assert.Equal(5, model.Count);
+        Assert.Equal(8, dbSet.Count);
+        Assert.Equal(8, model.Count);
         Assert.Empty(model.Except(dbSet));
     }
 

@@ -7,13 +7,15 @@ using Volo.Abp.EntityFrameworkCore.Modeling;
 namespace eCommerce.ShippingHub.EntityFrameworkCore;
 
 /// <summary>
-/// Mapping <b>5 bảng <c>Shp*</c></b> của <c>SHP-001</c> (<c>SHP-001-arch</c> §4, SRS §5.2 + <c>shp-002</c> §5.2) — gọi MỘT LẦN từ
+/// Mapping <b>8 bảng <c>Shp*</c></b> — 5 của <c>SHP-001</c> (<c>SHP-001-arch</c> §4, SRS §5.2 + <c>shp-002</c> §5.2) và 3 của <c>SHP-002</c>
+/// (<c>ShpShipmentEvents</c>/<c>ShpCarrierStatusMappings</c>/<c>ShpDiscrepancies</c> — <c>SHP-002-arch</c> §4, lát <c>W21-2b</c>) — gọi MỘT LẦN từ
 /// <c>eCommerceDbContext.OnModelCreating</c> (cạnh <c>ConfigureLoyalty</c>).
 ///
-/// 🚨 Bất biến cấu trúc (test M8 liệt kê ĐÍCH DANH tên): 8 unique <c>NULLS NOT DISTINCT</c> (annotation <c>"Npgsql:NullsDistinct" = false</c>,
-/// khuôn Loyalty — module không tham chiếu Npgsql; sai khoá ⇒ migration KHÔNG có NND) + 6 index thường + 3 index FK do EF tự sinh;
+/// 🚨 Bất biến cấu trúc (test M8 liệt kê ĐÍCH DANH tên): 12 unique <c>NULLS NOT DISTINCT</c> (annotation <c>"Npgsql:NullsDistinct" = false</c>,
+/// khuôn Loyalty — module không tham chiếu Npgsql; sai khoá ⇒ migration KHÔNG có NND) + 10 index thường + 4 index FK do EF tự sinh;
 /// FK trong module <c>Restrict</c> (B1); 0 FK sang module khác (<c>OrderId</c> là <c>Guid</c> thô). Tiền <c>numeric(18,4)</c> + <c>char(3)</c>;
-/// <c>RowVersion</c> = <c>xmin</c> (<c>IsRowVersion()</c>, không tạo cột thật). Migration do EF sinh — KHÔNG SQL thô.
+/// <c>RowVersion</c> = <c>xmin</c> (<c>IsRowVersion()</c>, không tạo cột thật). Migration do EF sinh; riêng trigger append-only của
+/// <c>ShpShipmentEvents</c> (BR-005) là SQL thô thêm vào <c>Up()</c>/<c>Down()</c> (ngoài model — snapshot không đổi).
 /// </summary>
 public static class ShippingHubDbContextModelCreatingExtensions
 {
@@ -22,6 +24,9 @@ public static class ShippingHubDbContextModelCreatingExtensions
     public const string BangRate = ShippingHubConsts.DbTablePrefix + "ShippingRates";
     public const string BangShipment = ShippingHubConsts.DbTablePrefix + "Shipments";
     public const string BangAttempt = ShippingHubConsts.DbTablePrefix + "ShipmentCreateAttempts";
+    public const string BangShipmentEvent = ShippingHubConsts.DbTablePrefix + "ShipmentEvents";
+    public const string BangStatusMapping = ShippingHubConsts.DbTablePrefix + "CarrierStatusMappings";
+    public const string BangDiscrepancy = ShippingHubConsts.DbTablePrefix + "Discrepancies";
 
     /// <summary>
     /// Khoá annotation của Npgsql cho <c>NULLS NOT DISTINCT</c> (= <c>NpgsqlAnnotationNames.NullsDistinct</c>, tương đương
@@ -247,6 +252,112 @@ public static class ShippingHubDbContextModelCreatingExtensions
                     "(\"Result\" = 4 AND \"AttemptNo\" = 0) OR (\"Result\" <> 4 AND \"AttemptNo\" >= 1)");
                 t.HasCheckConstraint(ShippingHubConsts.CheckNames.AttemptPayloadHash, "\"RequestPayloadHash\" ~ '^[0-9a-f]{64}$'");
             });
+        });
+
+        // ───────────────────────── SHP-002 (W21-2b) ─────────────────────────
+
+        // ⭐ Sổ theo dõi APPEND-ONLY (BR-005). Trigger `TR_ShpShipmentEvents_AppendOnly`/`_NoTruncate` do SQL thô trong migration (ngoài model).
+        builder.Entity<ShipmentEvent>(b =>
+        {
+            b.ToTable(BangShipmentEvent);
+            b.ConfigureByConvention();
+
+            b.Property(x => x.ProviderCode).IsRequired().HasMaxLength(ShippingHubConsts.ProviderCodeMaxLength);
+            b.Property(x => x.ProviderEventId).IsRequired().HasMaxLength(ShippingHubConsts.ProviderEventIdMaxLength);
+            b.Property(x => x.ProviderTrackingCode).HasMaxLength(ShippingHubConsts.ProviderTrackingCodeMaxLength);
+            b.Property(x => x.ProviderStatusCode).HasMaxLength(ShippingHubConsts.ProviderStatusCodeMaxLength);
+            b.Property(x => x.MappedStatus);
+            b.Property(x => x.ProviderOccurredAtUtc);
+            b.Property(x => x.ReceivedAtUtc).IsRequired();
+            b.Property(x => x.ProcessedAtUtc);
+            b.Property(x => x.Status).IsRequired();
+            b.Property(x => x.AttemptCount).IsRequired();
+            b.Property(x => x.PayloadHash).IsRequired().HasMaxLength(ShippingHubConsts.PayloadHashLength).IsFixedLength();
+            b.Property(x => x.PayloadHashVersion).IsRequired();
+            b.Property(x => x.RawPayloadMasked).IsRequired();
+            b.Property(x => x.SourceIp).HasMaxLength(ShippingHubConsts.SourceIpMaxLength);
+            b.Property(x => x.FailureCode).HasMaxLength(ShippingHubConsts.FailureCodeMaxLength);
+            b.Property(x => x.CorrelationId).HasMaxLength(ShippingHubConsts.CorrelationIdMaxLength);
+            // 🚨 `xmin` — chống hai luồng cùng xử lý một sự kiện; KHÔNG tạo cột thật (cột hệ thống nằm ngoài `to_jsonb(NEW)` của trigger).
+            b.Property(x => x.RowVersion).IsRowVersion();
+
+            // Khoá chống trùng tầng transport (D3): B1 bắt `23505` THEO TÊN này (`LaTrungTheoTen`).
+            b.HasIndex(x => new { x.TenantId, x.ProviderCode, x.ProviderEventId })
+                .IsUnique()
+                .HasAnnotation(NullsDistinctAnnotation, false)
+                .HasDatabaseName(ShippingHubConsts.IndexNames.UxShipmentEventProviderEventId);
+
+            b.HasIndex(x => new { x.TenantId, x.Status, x.ReceivedAtUtc })
+                .HasDatabaseName(ShippingHubConsts.IndexNames.IxShipmentEventStatusReceived);
+            b.HasIndex(x => new { x.TenantId, x.ProviderTrackingCode, x.ProviderOccurredAtUtc })
+                .HasDatabaseName(ShippingHubConsts.IndexNames.IxShipmentEventTrackingOccurred);
+            b.HasIndex(x => x.PayloadHash)
+                .HasDatabaseName(ShippingHubConsts.IndexNames.IxShipmentEventPayloadHash);
+
+            b.ToTable(t =>
+            {
+                t.HasCheckConstraint(ShippingHubConsts.CheckNames.ShipmentEventPayloadHash, "\"PayloadHash\" ~ '^[0-9a-f]{64}$'");
+            });
+        });
+
+        builder.Entity<CarrierStatusMapping>(b =>
+        {
+            b.ToTable(BangStatusMapping);
+            b.ConfigureByConvention();
+
+            b.Property(x => x.ProviderCode).IsRequired().HasMaxLength(ShippingHubConsts.ProviderCodeMaxLength);
+            b.Property(x => x.ProviderStatusCode).IsRequired().HasMaxLength(ShippingHubConsts.ProviderStatusCodeMaxLength);
+            b.Property(x => x.InternalStatus).IsRequired();
+            b.Property(x => x.IsConfirmedByCarrier).IsRequired();
+            b.Property(x => x.Note).HasMaxLength(ShippingHubConsts.StatusMappingNoteMaxLength);
+            b.Property(x => x.EffectiveFrom).IsRequired().HasColumnType("date");
+            b.Property(x => x.EffectiveTo).HasColumnType("date");
+            b.Property(x => x.ApprovedBy);
+            b.Property(x => x.ApprovedAtUtc);
+
+            // `TenantId` NULL = dòng dùng chung của hãng ⇒ BẮT BUỘC NND (D3/M7).
+            b.HasIndex(x => new { x.TenantId, x.ProviderCode, x.ProviderStatusCode, x.EffectiveFrom })
+                .IsUnique()
+                .HasAnnotation(NullsDistinctAnnotation, false)
+                .HasDatabaseName(ShippingHubConsts.IndexNames.UxCarrierStatusMappingWindow);
+        });
+
+        builder.Entity<ShipmentDiscrepancy>(b =>
+        {
+            b.ToTable(BangDiscrepancy);
+            b.ConfigureByConvention();
+
+            b.Property(x => x.ShipmentId).IsRequired();
+            b.Property(x => x.RunId).IsRequired().HasMaxLength(ShippingHubConsts.RunIdMaxLength);
+            b.Property(x => x.Kind).IsRequired();
+            b.Property(x => x.ExpectedStatus).IsRequired();
+            // Nullable (D-544 Q4): `null` = hãng không báo / không ánh xạ được — cấm giá trị giả.
+            b.Property(x => x.ActualStatus);
+            b.Property(x => x.ExpectedAmount).HasPrecision(ShippingHubConsts.MoneyPrecision, ShippingHubConsts.MoneyScale);
+            b.Property(x => x.ActualAmount).HasPrecision(ShippingHubConsts.MoneyPrecision, ShippingHubConsts.MoneyScale);
+            b.Property(x => x.Currency).HasMaxLength(ShippingHubConsts.CurrencyCodeLength).IsFixedLength();
+            // D-544 Q5: loại tiền RIÊNG cho `ActualAmount` (không mượn `Currency`).
+            b.Property(x => x.ActualCurrency).HasMaxLength(ShippingHubConsts.CurrencyCodeLength).IsFixedLength();
+            b.Property(x => x.DetectedAtUtc).IsRequired();
+            b.Property(x => x.LastSeenAtUtc).IsRequired();
+            b.Property(x => x.ResolvedAtUtc);
+            b.Property(x => x.ResolutionNote).HasMaxLength(ShippingHubConsts.ResolutionNoteMaxLength);
+
+            // FK TRONG module (B1/D-536 AQ4) — Restrict; EF tự sinh `IX_ShpDiscrepancies_ShipmentId`.
+            b.HasOne<Shipment>().WithMany().HasForeignKey(x => x.ShipmentId).OnDelete(DeleteBehavior.Restrict);
+
+            b.HasIndex(x => new { x.TenantId, x.ShipmentId, x.Kind, x.RunId })
+                .IsUnique()
+                .HasAnnotation(NullsDistinctAnnotation, false)
+                .HasDatabaseName(ShippingHubConsts.IndexNames.UxDiscrepancyRun);
+            // Một lệch MỞ cho mỗi (vận đơn, loại): partial theo `ResolvedAtUtc IS NULL`.
+            b.HasIndex(x => new { x.TenantId, x.ShipmentId, x.Kind })
+                .IsUnique()
+                .HasAnnotation(NullsDistinctAnnotation, false)
+                .HasFilter("\"ResolvedAtUtc\" IS NULL")
+                .HasDatabaseName(ShippingHubConsts.IndexNames.UxDiscrepancyOpen);
+            b.HasIndex(x => new { x.TenantId, x.ResolvedAtUtc, x.DetectedAtUtc })
+                .HasDatabaseName(ShippingHubConsts.IndexNames.IxDiscrepancyResolvedDetected);
         });
     }
 }

@@ -249,7 +249,13 @@ public class PostgreSqlSchemaTests
         //      `ShpShippingRates` (khung giá; `ToProvinceCode` NULL = mọi tỉnh), `ShpCarriers`, `ShpShippingServices`.
         //      Mất NND thì `TenantId = NULL` (host/1 tenant) ⇒ hai vận đơn cho một đơn / một mã hãng IM LẶNG ⇒ giao hai lần.
         //      Danh sách đích danh 8 + 6 + 3: `PostgreSqlShippingHubSchemaTests` (+ `ShippingHubIndexMetadataTests` ở project unit).
-        Assert.Equal(135L, await DemAsync(
+        //    → **139** (14/12/2026, `W21-2b` / `SHP-002`, migration `Added_ShippingHub_ShipmentEventsAndDiscrepancies` — **+4** unique `NULLS NOT DISTINCT`
+        //      của 3 bảng mới (EF sinh bằng annotation): `ShpShipmentEvents` (`UX_..._ProviderCode_ProviderEventId` — *một sự kiện hãng ⇒ một dòng sổ*; mất NND thì
+        //      `TenantId = NULL` ⇒ webhook gửi lại ghi dòng thứ hai và áp trạng thái hai lần IM LẶNG), `ShpCarrierStatusMappings` (một mã thô một khung hiệu lực;
+        //      `TenantId NULL` = dòng dùng chung của hãng), `ShpDiscrepancies` ×2 (`..._Kind_RunId` — chạy lại cùng kỳ không ghi lệch trùng; `..._Kind_Open` partial
+        //      `WHERE ResolvedAtUtc IS NULL` — *một lệch MỞ cho mỗi (vận đơn, loại)*, BR-013: mất NND thì job ghi trùng lệch và phát ETO lặp).
+        //      Danh sách đích danh 12 + 10 + 4 + 2 trigger: `PostgreSqlShippingHubSchemaTests`.
+        Assert.Equal(139L, await DemAsync(
             "select count(*) from pg_indexes where schemaname = 'public' and indexdef like '%NULLS NOT DISTINCT%'"));
 
         // Kiểm tra ĐÍCH DANH để thông báo lỗi có ý nghĩa (tên index dài có thể bị PostgreSQL cắt ⇒ so theo tiền tố).
@@ -510,6 +516,11 @@ public class PostgreSqlSchemaTests
             "UX_ShpShippingRates_Tenant_Service_From_To_Weight_Effective",
             "UX_ShpCarriers_TenantId_ProviderCode",
             "UX_ShpShippingServices_Tenant_Carrier_ProviderSvc_Effective",
+            // 🆕 `W21-2b` (`SHP-002`) — **4 unique NND** của 3 bảng mới. Đích danh: tổng không đổi nếu một index mất NND trong khi index khác được thêm.
+            "UX_ShpShipmentEvents_TenantId_ProviderCode_ProviderEventId",
+            "UX_ShpCarrierStatusMappings_Tenant_Provider_Code_EffectiveFrom",
+            "UX_ShpDiscrepancies_TenantId_ShipmentId_Kind_RunId",
+            "UX_ShpDiscrepancies_TenantId_ShipmentId_Kind_Open",
         ];
 
         foreach (var ten in phaiCo)

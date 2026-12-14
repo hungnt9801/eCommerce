@@ -95,8 +95,7 @@ public static class ShippingHubConsts
         /// <summary>Partial <c>WHERE "PendingConfirmStatus" IS NOT NULL</c>.</summary>
         public const string IxShipmentLastReconciledPending = "IX_ShpShipments_TenantId_ProviderCode_LastReconciled_Pending";
 
-        // ── SHP-002 (SHP-002-arch §4, shp-002 §5.2) — hằng khai ở W21-2a; cấu hình EF + đưa vào 3 mảng dưới ở lát W21-2b (cùng migration),
-        //    vì 3 mảng là "đúng tập index EF đang sinh" (ShippingHubModelTests M8) — thêm trước khi có EF ⇒ tập lệch model. ──
+        // ── SHP-002 (SHP-002-arch §4, shp-002 §5.2) — hằng khai ở W21-2a; đã cấu hình EF + đưa vào 3 mảng dưới ở lát W21-2b (cùng migration; 3 mảng là "đúng tập index EF đang sinh" — ShippingHubModelTests M8). ──
         /// <summary>UNIQUE NND <c>(TenantId, ProviderCode, ProviderEventId)</c> — khoá chống trùng tầng transport (D3); B1 bắt <c>23505</c> THEO TÊN này.</summary>
         public const string UxShipmentEventProviderEventId = "UX_ShpShipmentEvents_TenantId_ProviderCode_ProviderEventId";
         /// <summary>UNIQUE NND <c>(TenantId, ProviderCode, ProviderStatusCode, EffectiveFrom)</c>.</summary>
@@ -114,27 +113,30 @@ public static class ShippingHubConsts
         /// <summary>Index cột FK <c>ShipmentId → ShpShipments</c> (<c>Restrict</c>) do EF tự sinh theo quy ước — vào <see cref="FkIndexNames"/> ở W21-2b.</summary>
         public const string IxDiscrepancyShipmentIdFk = "IX_ShpDiscrepancies_ShipmentId";
 
-        /// <summary>Danh sách 8 unique NND (đúng thứ tự trên).</summary>
+        /// <summary>Danh sách 12 unique NND (8 của SHP-001 + 4 của SHP-002, đúng thứ tự trên).</summary>
         public static readonly string[] UniqueNullsNotDistinct =
         {
             UxShipmentClientOrderCode, UxShipmentOrderGeneration, UxShipmentTrackingCode,
             UxAttemptShipmentAttemptNo, UxAttemptShipmentCreated,
             UxRateWindow, UxCarrierProviderCode, UxServiceWindow,
+            UxShipmentEventProviderEventId, UxCarrierStatusMappingWindow, UxDiscrepancyRun, UxDiscrepancyOpen,
         };
 
-        /// <summary>Danh sách 6 index thường do ta đặt tên.</summary>
+        /// <summary>Danh sách 10 index thường do ta đặt tên (6 của SHP-001 + 4 của SHP-002).</summary>
         public static readonly string[] Plain =
         {
             IxShipmentStatusSubmitAttemptCount, IxShipmentOrder, IxShipmentStatusSlaDue,
             IxAttemptClientOrderCode, IxShipmentLastReconciled, IxShipmentLastReconciledPending,
+            IxShipmentEventStatusReceived, IxShipmentEventTrackingOccurred, IxShipmentEventPayloadHash, IxDiscrepancyResolvedDetected,
         };
 
-        /// <summary>3 index cột FK do EF tự sinh (quy ước <c>IX_{Bảng}_{Cột}</c>; docreview #13).</summary>
+        /// <summary>4 index cột FK do EF tự sinh (quy ước <c>IX_{Bảng}_{Cột}</c>; docreview #13).</summary>
         public static readonly string[] FkIndexNames =
         {
             "IX_ShpShippingServices_CarrierId",
             "IX_ShpShippingRates_ShippingServiceId",
             "IX_ShpShipmentCreateAttempts_ShipmentId",
+            IxDiscrepancyShipmentIdFk,
         };
     }
 
@@ -155,6 +157,9 @@ public static class ShippingHubConsts
         public const string AttemptCreatedTrackingCode = "CK_ShpShipmentCreateAttempts_Created_TrackingCode";
         public const string AttemptNoByResult = "CK_ShpShipmentCreateAttempts_AttemptNo";
         public const string AttemptPayloadHash = "CK_ShpShipmentCreateAttempts_PayloadHash";
+
+        // ShpShipmentEvents (SHP-002, W21-2b)
+        public const string ShipmentEventPayloadHash = "CK_ShpShipmentEvents_PayloadHash";
     }
 
     /// <summary>
