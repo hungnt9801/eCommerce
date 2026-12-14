@@ -64,6 +64,38 @@ public class CarrierStatusMapping : Entity<Guid>, IMultiTenant
     }
 
     /// <summary>
+    /// <b>Đóng khung hiệu lực</b> (<c>UpsertStatusMappingAsync</c> — SRS §6.1, lát <c>W21-2e</c>; khuôn <c>XC-006</c>: "đổi = đóng khung + dòng mới", cấm sửa đè): đặt <see cref="EffectiveTo"/>
+    /// = <paramref name="effectiveTo"/> (đầu ngày UTC, loại trừ). Chỉ được RÚT NGẮN khung (không mở rộng, không đổi <see cref="InternalStatus"/>/<see cref="IsConfirmedByCarrier"/>).
+    /// </summary>
+    /// <exception cref="ArgumentException"><paramref name="effectiveTo"/> không sau <see cref="EffectiveFrom"/>, hoặc làm khung dài thêm.</exception>
+    public void CloseWindow(DateOnly effectiveTo)
+    {
+        if (effectiveTo <= EffectiveFrom)
+            throw new ArgumentException("EffectiveTo phải sau EffectiveFrom.", nameof(effectiveTo));
+        if (EffectiveTo is { } hienTai && effectiveTo > hienTai)
+            throw new ArgumentException("Đóng khung chỉ được rút ngắn, không mở rộng.", nameof(effectiveTo));
+        EffectiveTo = effectiveTo;
+    }
+
+    /// <summary>
+    /// <b>Duyệt "xác nhận cuối"</b> (<c>ApproveStatusMappingAsync</c> — ảnh hưởng tiền, BR-004): <see cref="IsConfirmedByCarrier"/> = <c>true</c>, <see cref="ApprovedBy"/>/<see cref="ApprovedAtUtc"/>.
+    /// Đã duyệt ⇒ <c>false</c> (không đổi gì — idempotent); duyệt mới ⇒ <c>true</c>.
+    /// </summary>
+    /// <exception cref="ArgumentException"><paramref name="approvedBy"/> rỗng.</exception>
+    public bool Approve(Guid approvedBy, DateTime approvedAtUtc)
+    {
+        if (approvedBy == Guid.Empty)
+            throw new ArgumentException("ApprovedBy bắt buộc.", nameof(approvedBy));
+        if (IsConfirmedByCarrier)
+            return false;
+
+        IsConfirmedByCarrier = true;
+        ApprovedBy = approvedBy;
+        ApprovedAtUtc = approvedAtUtc;
+        return true;
+    }
+
+    /// <summary>
     /// Dòng có hiệu lực tại <paramref name="atUtc"/> không: <c>EffectiveFrom ≤ ngày(atUtc) &lt; EffectiveTo</c> (<c>EffectiveTo = null</c> ⇒ không hạn), ngày = lịch <b>UTC</b>
     /// của <c>ProviderOccurredAtUtc ?? ReceivedAtUtc</c> (S11, TC-52: <c>2026-12-14T23:30Z</c> là ngày 14, chưa hiệu lực với <c>EffectiveFrom = 2026-12-15</c>).
     /// Hàm thuần — bên gọi truyền thời điểm UTC; <see cref="DateTimeKind.Local"/> ⇒ <see cref="ArgumentException"/> (tránh lệch ngày theo múi giờ máy).

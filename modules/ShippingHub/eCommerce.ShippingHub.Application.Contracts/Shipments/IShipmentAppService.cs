@@ -49,4 +49,33 @@ public interface IShipmentAppService : IApplicationService
 
     /// <summary>Nhập bảng giá idempotent (<c>Rates.Manage</c>) — cùng nội dung ⇒ <c>AlreadyImported</c>.</summary>
     Task<ImportShippingRatesResultDto> ImportRatesAsync(ImportShippingRatesDto input);
+
+    // ═══════════ SHP-002 (lát W21-2e) — 8 method, 7 quyền mới (SRS §6.1, SHP-002-arch §3.1) ═══════════
+
+    /// <summary>Lịch sử sự kiện của vận đơn — CHỈ ĐỌC, append-only (<c>Shipments.View</c>). Tra theo <c>(ProviderCode, ProviderTrackingCode)</c>; chưa có mã hãng ⇒ rỗng. KHÔNG trả <c>RawPayloadMasked</c>/<c>SourceIp</c>.</summary>
+    Task<PagedResultDto<ShipmentEventDto>> GetEventsAsync(GetShipmentEventsInput input);
+
+    /// <summary>
+    /// ⭐ Đối soát NGAY một vận đơn (<c>Shipments.Reconcile</c>) — CÙNG <c>ShipmentReconciler</c> với job. Bước 1b (S25): chưa có mã hãng / đã hấp thụ ⇒ <c>NotEligible</c> TRƯỚC khoá + guard (0 gọi hãng);
+    /// khoá <c>shipment-create</c> bận hoặc guard <c>DangXuLy</c> ⇒ <c>Busy</c>; bấm lại cùng phút ⇒ kết quả cũ, <c>IsReplay = true</c>; <c>xmin</c> lệch ⇒ NÉM <c>0205</c> (409). <c>RunId = "man:yyyyMMddHHmm"</c>.
+    /// </summary>
+    Task<ReconcileResultDto> TriggerReconcileAsync(Guid shipmentId);
+
+    /// <summary>Sửa tay trạng thái KHÔNG ảnh hưởng tiền (<c>Shipments.Override</c>); <c>Reason</c> bắt buộc + audit. Đích <c>Delivered</c>/<c>Returned</c>/<c>Cancelled</c> ⇒ <c>0206</c>; nguồn hấp thụ ⇒ <c>0208</c>; cạnh sai/<c>xmin</c> lệch ⇒ <c>0205</c>; khoá bận ⇒ <c>eCommerce:Lock:0001</c>.</summary>
+    Task<ShipmentDto> OverrideStatusAsync(OverrideShipmentStatusDto input);
+
+    /// <summary>Danh sách lệch (<c>Discrepancies.View</c>), mới nhất trước.</summary>
+    Task<PagedResultDto<DiscrepancyDto>> GetDiscrepanciesAsync(GetDiscrepanciesInput input);
+
+    /// <summary>Đánh dấu lệch đã xử lý (<c>Discrepancies.Resolve</c>) — ghi <c>ResolutionNote</c> (đã che) + audit; đã xử lý ⇒ trả dòng hiện có, KHÔNG ghi đè.</summary>
+    Task<DiscrepancyDto> ResolveDiscrepancyAsync(ResolveDiscrepancyDto input);
+
+    /// <summary>Danh sách ánh xạ mã trạng thái hãng (<c>StatusMappings.View</c>).</summary>
+    Task<PagedResultDto<CarrierStatusMappingDto>> GetStatusMappingsAsync(GetStatusMappingsInput input);
+
+    /// <summary>Tạo/đóng-khung-và-thay ánh xạ (<c>StatusMappings.Manage</c>; bật <c>IsConfirmedByCarrier</c> cần thêm <c>StatusMappings.Approve</c>) — cấm sửa đè khung hiệu lực; có audit.</summary>
+    Task<CarrierStatusMappingDto> UpsertStatusMappingAsync(UpsertStatusMappingDto input);
+
+    /// <summary>Duyệt "xác nhận cuối" cho một ánh xạ (<c>StatusMappings.Approve</c>; ảnh hưởng tiền — BR-004) + audit (ai · cũ · mới · khi nào). Đã duyệt ⇒ trả dòng hiện có.</summary>
+    Task<CarrierStatusMappingDto> ApproveStatusMappingAsync(Guid id);
 }

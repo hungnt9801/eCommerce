@@ -267,5 +267,14 @@ public class eCommercePermissionDefinitionProvider : PermissionDefinitionProvide
         group.AddPermission(eCommerceConsts.Permissions.Shipping.CarriersManage);
         group.AddPermission(eCommerceConsts.Permissions.Shipping.RatesView);
         group.AddPermission(eCommerceConsts.Permissions.Shipping.RatesManage);
+
+        // SHP-002 (WP-21, lát `W21-2e`, SRS §9): 7 quyền LÁ mới (hai nơi — hằng số + ở đây; thiếu một nơi ⇒ `403` cho mọi người).
+        group.AddPermission(eCommerceConsts.Permissions.Shipping.ShipmentsReconcile);
+        group.AddPermission(eCommerceConsts.Permissions.Shipping.ShipmentsOverride);
+        group.AddPermission(eCommerceConsts.Permissions.Shipping.DiscrepanciesView);
+        group.AddPermission(eCommerceConsts.Permissions.Shipping.DiscrepanciesResolve);
+        group.AddPermission(eCommerceConsts.Permissions.Shipping.StatusMappingsView);
+        group.AddPermission(eCommerceConsts.Permissions.Shipping.StatusMappingsManage);
+        group.AddPermission(eCommerceConsts.Permissions.Shipping.StatusMappingsApprove);
     }
 }

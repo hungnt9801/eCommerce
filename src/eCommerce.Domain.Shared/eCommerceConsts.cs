@@ -531,6 +531,22 @@ public static class eCommerceConsts
             public const string CarriersManage = GroupName + ".Shipping.Carriers.Manage";
             public const string RatesView = GroupName + ".Shipping.Rates.View";
             public const string RatesManage = GroupName + ".Shipping.Rates.Manage";
+
+            // ── SHP-002 (WP-21, lát `W21-2e`, SRS §9) — 7 quyền LÁ mới; `Shipments.View` dùng chung cho `GetEventsAsync`. ──
+
+            /// <summary>Đối soát NGAY một vận đơn (`TriggerReconcileAsync`) — gọi API hãng ⇒ có quota.</summary>
+            public const string ShipmentsReconcile = GroupName + ".Shipping.Shipments.Reconcile";
+
+            /// <summary>Sửa tay trạng thái KHÔNG ảnh hưởng tiền (`OverrideStatusAsync`) — bắt buộc `Reason` + audit.</summary>
+            public const string ShipmentsOverride = GroupName + ".Shipping.Shipments.Override";
+
+            public const string DiscrepanciesView = GroupName + ".Shipping.Discrepancies.View";
+            public const string DiscrepanciesResolve = GroupName + ".Shipping.Discrepancies.Resolve";
+            public const string StatusMappingsView = GroupName + ".Shipping.StatusMappings.View";
+            public const string StatusMappingsManage = GroupName + ".Shipping.StatusMappings.Manage";
+
+            /// <summary>⭐ Duyệt bật "xác nhận cuối" của ánh xạ (ảnh hưởng tiền — BR-004) + audit.</summary>
+            public const string StatusMappingsApprove = GroupName + ".Shipping.StatusMappings.Approve";
         }
     }
 

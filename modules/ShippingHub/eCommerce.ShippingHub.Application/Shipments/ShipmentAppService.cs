@@ -510,6 +510,54 @@ public class ShipmentAppService : ApplicationService, IShipmentAppService
     public virtual Task<ImportShippingRatesResultDto> ImportRatesAsync(ImportShippingRatesDto input)
         => LazyServiceProvider.LazyGetRequiredService<ShippingCatalogService>().ImportRatesAsync(input);
 
+    // ═══════════════════════════════════════════ SHP-002 (lát W21-2e) — 8 method ═══════════════════════════════════════════
+    // Logic ở `ShipmentManualReconcileService`/`ShipmentOverrideService`/`ShipmentDeliveryAdminService` (resolve lười qua LazyServiceProvider ⇒ ctor 11 tham số giữ nguyên). `TriggerReconcileAsync`
+    // dùng CÙNG `ShipmentReconciler` với job (không có đường logic thứ hai).
+
+    [Authorize(eCommerceConsts.Permissions.Shipping.ShipmentsView)]
+    public virtual Task<PagedResultDto<ShipmentEventDto>> GetEventsAsync(GetShipmentEventsInput input)
+        => LazyServiceProvider.LazyGetRequiredService<ShipmentDeliveryAdminService>().GetEventsAsync(input);
+
+    /// <summary>
+    /// 🚨 <c>[UnitOfWork(isTransactional: false)]</c> (cùng thuộc tính ở action controller — <c>D-503</c> Q3): lời gọi hãng nằm NGOÀI transaction; bản ghi guard idempotency commit sớm; mỗi bước ghi của
+    /// <c>ShipmentReconciler</c> tự mở UoW <c>requiresNew</c>.
+    /// </summary>
+    [Authorize(eCommerceConsts.Permissions.Shipping.ShipmentsReconcile)]
+    [UnitOfWork(isTransactional: false)]
+    public virtual Task<ReconcileResultDto> TriggerReconcileAsync(Guid shipmentId)
+        => LazyServiceProvider.LazyGetRequiredService<ShipmentManualReconcileService>().TriggerAsync(shipmentId);
+
+    [Authorize(eCommerceConsts.Permissions.Shipping.ShipmentsOverride)]
+    public virtual Task<ShipmentDto> OverrideStatusAsync(OverrideShipmentStatusDto input)
+        => LazyServiceProvider.LazyGetRequiredService<ShipmentOverrideService>().OverrideAsync(input);
+
+    [Authorize(eCommerceConsts.Permissions.Shipping.DiscrepanciesView)]
+    public virtual Task<PagedResultDto<DiscrepancyDto>> GetDiscrepanciesAsync(GetDiscrepanciesInput input)
+        => LazyServiceProvider.LazyGetRequiredService<ShipmentDeliveryAdminService>().GetDiscrepanciesAsync(input);
+
+    [Authorize(eCommerceConsts.Permissions.Shipping.DiscrepanciesResolve)]
+    public virtual Task<DiscrepancyDto> ResolveDiscrepancyAsync(ResolveDiscrepancyDto input)
+        => LazyServiceProvider.LazyGetRequiredService<ShipmentDeliveryAdminService>().ResolveAsync(input);
+
+    [Authorize(eCommerceConsts.Permissions.Shipping.StatusMappingsView)]
+    public virtual Task<PagedResultDto<CarrierStatusMappingDto>> GetStatusMappingsAsync(GetStatusMappingsInput input)
+        => LazyServiceProvider.LazyGetRequiredService<ShipmentDeliveryAdminService>().GetMappingsAsync(input);
+
+    /// <summary>Bật <c>IsConfirmedByCarrier</c> (ảnh hưởng tiền — BR-004) cần THÊM <c>StatusMappings.Approve</c> (SRS §6.1); thay khung đã "xác nhận cuối" cũng cần quyền này.</summary>
+    [Authorize(eCommerceConsts.Permissions.Shipping.StatusMappingsManage)]
+    public virtual async Task<CarrierStatusMappingDto> UpsertStatusMappingAsync(UpsertStatusMappingDto input)
+    {
+        Check.NotNull(input, nameof(input));
+        var canApprove = await AuthorizationService.IsGrantedAsync(eCommerceConsts.Permissions.Shipping.StatusMappingsApprove);
+        if (input.IsConfirmedByCarrier)
+            await AuthorizationService.CheckAsync(eCommerceConsts.Permissions.Shipping.StatusMappingsApprove);
+        return await LazyServiceProvider.LazyGetRequiredService<ShipmentDeliveryAdminService>().UpsertMappingAsync(input, canApprove);
+    }
+
+    [Authorize(eCommerceConsts.Permissions.Shipping.StatusMappingsApprove)]
+    public virtual Task<CarrierStatusMappingDto> ApproveStatusMappingAsync(Guid id)
+        => LazyServiceProvider.LazyGetRequiredService<ShipmentDeliveryAdminService>().ApproveMappingAsync(id);
+
     // ═══════════════════════════════════════════ Hỗ trợ ═══════════════════════════════════════════
 
     /// <summary>Metric vận chuyển (SRS §13). Thiếu đăng ký DI (test) ⇒ <c>null</c> ⇒ im lặng — mất metric không được làm hỏng nghiệp vụ.</summary>

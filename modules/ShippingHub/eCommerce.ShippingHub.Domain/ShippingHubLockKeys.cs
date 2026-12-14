@@ -44,6 +44,10 @@ public static class ShippingHubLockKeys
     public static string ShipmentOverride(Guid? tenantId, Guid shipmentId)
         => $"shipping:shipment:{Tenant(tenantId)}:{shipmentId}";
 
+    /// <summary><c>shipping:discrepancy-resolve:{tenantId|host}:{discrepancyId:N}</c> — <c>ResolveDiscrepancyAsync</c> (đọc lại + commit trong khoá; <c>D-548</c> (5)); bận ⇒ <c>eCommerce:Lock:0001</c>.</summary>
+    public static string DiscrepancyResolve(Guid? tenantId, Guid discrepancyId)
+        => $"shipping:discrepancy-resolve:{Tenant(tenantId)}:{discrepancyId:N}";
+
     private static string Tenant(Guid? tenantId) => tenantId?.ToString() ?? Host;
 
     private static string Required(string providerCode)

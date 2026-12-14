@@ -5618,6 +5618,459 @@
         }
       }
     },
+    "/api/v1/shipping/shipments/{id}/events": {
+      "get": {
+        "tags": [
+          "Shipment"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "SkipCount",
+            "in": "query",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "MaxResultCount",
+            "in": "query",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.ShipmentEventDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.ShipmentEventDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.ShipmentEventDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shipping/shipments/{id}/reconcile": {
+      "post": {
+        "tags": [
+          "Shipment"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.ReconcileResultDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.ReconcileResultDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.ReconcileResultDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shipping/shipments/{id}/override-status": {
+      "post": {
+        "tags": [
+          "Shipment"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/eCommerce.HttpApi.Controllers.OverrideShipmentStatusRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/eCommerce.HttpApi.Controllers.OverrideShipmentStatusRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/eCommerce.HttpApi.Controllers.OverrideShipmentStatusRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.ShipmentDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.ShipmentDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.ShipmentDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shipping/discrepancies": {
+      "get": {
+        "tags": [
+          "Shipment"
+        ],
+        "parameters": [
+          {
+            "name": "ShipmentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Kind",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.ShipmentDiscrepancyKind"
+            }
+          },
+          {
+            "name": "Resolved",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "SkipCount",
+            "in": "query",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "MaxResultCount",
+            "in": "query",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.DiscrepancyDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.DiscrepancyDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.DiscrepancyDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shipping/discrepancies/{id}/resolve": {
+      "post": {
+        "tags": [
+          "Shipment"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/eCommerce.HttpApi.Controllers.ResolveDiscrepancyRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/eCommerce.HttpApi.Controllers.ResolveDiscrepancyRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/eCommerce.HttpApi.Controllers.ResolveDiscrepancyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.DiscrepancyDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.DiscrepancyDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.DiscrepancyDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shipping/status-mappings": {
+      "get": {
+        "tags": [
+          "Shipment"
+        ],
+        "parameters": [
+          {
+            "name": "ProviderCode",
+            "in": "query",
+            "schema": {
+              "maxLength": 32,
+              "minLength": 0,
+              "type": "string"
+            }
+          },
+          {
+            "name": "ProviderStatusCode",
+            "in": "query",
+            "schema": {
+              "maxLength": 64,
+              "minLength": 0,
+              "type": "string"
+            }
+          },
+          {
+            "name": "IsConfirmedByCarrier",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "SkipCount",
+            "in": "query",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "MaxResultCount",
+            "in": "query",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.CarrierStatusMappingDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.CarrierStatusMappingDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.CarrierStatusMappingDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Shipment"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.UpsertStatusMappingDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.UpsertStatusMappingDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.UpsertStatusMappingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.CarrierStatusMappingDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.CarrierStatusMappingDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.CarrierStatusMappingDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shipping/status-mappings/{id}/approve": {
+      "post": {
+        "tags": [
+          "Shipment"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.CarrierStatusMappingDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.CarrierStatusMappingDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.CarrierStatusMappingDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/stock/balances": {
       "get": {
         "tags": [
@@ -7058,6 +7511,40 @@
         },
         "additionalProperties": false
       },
+      "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.CarrierStatusMappingDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.CarrierStatusMappingDto"
+            },
+            "nullable": true
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.DiscrepancyDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.DiscrepancyDto"
+            },
+            "nullable": true
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
       "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.ShipmentCreateAttemptDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
         "type": "object",
         "properties": {
@@ -7082,6 +7569,23 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.ShipmentDto"
+            },
+            "nullable": true
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.ShipmentEventDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.ShipmentEventDto"
             },
             "nullable": true
           },
@@ -15267,6 +15771,38 @@
         },
         "additionalProperties": false
       },
+      "eCommerce.HttpApi.Controllers.OverrideShipmentStatusRequest": {
+        "required": [
+          "reason",
+          "targetStatus"
+        ],
+        "type": "object",
+        "properties": {
+          "targetStatus": {
+            "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.ShipmentStatus"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "eCommerce.HttpApi.Controllers.ResolveDiscrepancyRequest": {
+        "required": [
+          "resolutionNote"
+        ],
+        "type": "object",
+        "properties": {
+          "resolutionNote": {
+            "maxLength": 2048,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "eCommerce.HttpApi.Controllers.SystemController+MeResult": {
         "type": "object",
         "properties": {
@@ -21337,12 +21873,124 @@
         },
         "additionalProperties": false
       },
+      "eCommerce.ShippingHub.Shipments.CarrierStatusMappingDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "isShared": {
+            "type": "boolean"
+          },
+          "providerCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "providerStatusCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "internalStatus": {
+            "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.ShipmentStatus"
+          },
+          "isConfirmedByCarrier": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "effectiveTo": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "approvedBy": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "approvedAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "eCommerce.ShippingHub.Shipments.CreateShipmentDto": {
         "type": "object",
         "properties": {
           "note": {
             "maxLength": 500,
             "minLength": 0,
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "eCommerce.ShippingHub.Shipments.DiscrepancyDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "shipmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "runId": {
+            "type": "string",
+            "nullable": true
+          },
+          "kind": {
+            "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.ShipmentDiscrepancyKind"
+          },
+          "expectedStatus": {
+            "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.ShipmentStatus"
+          },
+          "actualStatus": {
+            "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.ShipmentStatus"
+          },
+          "expectedAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "actualAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true
+          },
+          "actualCurrency": {
+            "type": "string",
+            "nullable": true
+          },
+          "detectedAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastSeenAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "resolvedAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "resolutionNote": {
             "type": "string",
             "nullable": true
           }
@@ -21492,6 +22140,36 @@
         },
         "additionalProperties": false
       },
+      "eCommerce.ShippingHub.Shipments.ReconcileResultDto": {
+        "type": "object",
+        "properties": {
+          "shipmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.ShipmentReconcileOutcome"
+          },
+          "status": {
+            "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.ShipmentStatus"
+          },
+          "pendingConfirmStatus": {
+            "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.ShipmentStatus"
+          },
+          "runId": {
+            "type": "string",
+            "nullable": true
+          },
+          "failureCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "isReplay": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
       "eCommerce.ShippingHub.Shipments.ShipmentAttemptResult": {
         "enum": [
           0,
@@ -21551,6 +22229,18 @@
           }
         },
         "additionalProperties": false
+      },
+      "eCommerce.ShippingHub.Shipments.ShipmentDiscrepancyKind": {
+        "enum": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "type": "integer",
+        "format": "int32"
       },
       "eCommerce.ShippingHub.Shipments.ShipmentDto": {
         "type": "object",
@@ -21646,6 +22336,70 @@
           }
         },
         "additionalProperties": false
+      },
+      "eCommerce.ShippingHub.Shipments.ShipmentEventDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.ShipmentEventStatus"
+          },
+          "mappedStatus": {
+            "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.ShipmentStatus"
+          },
+          "providerStatusCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "providerOccurredAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "receivedAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "processedAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "failureCode": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "eCommerce.ShippingHub.Shipments.ShipmentEventStatus": {
+        "enum": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "type": "integer",
+        "format": "int32"
+      },
+      "eCommerce.ShippingHub.Shipments.ShipmentReconcileOutcome": {
+        "enum": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "type": "integer",
+        "format": "int32"
       },
       "eCommerce.ShippingHub.Shipments.ShipmentStatus": {
         "enum": [
@@ -21802,6 +22556,49 @@
           },
           "addressModel": {
             "$ref": "#/components/schemas/eCommerce.ShippingHub.Carriers.CarrierAddressModel"
+          }
+        },
+        "additionalProperties": false
+      },
+      "eCommerce.ShippingHub.Shipments.UpsertStatusMappingDto": {
+        "required": [
+          "effectiveFrom",
+          "internalStatus",
+          "providerCode",
+          "providerStatusCode"
+        ],
+        "type": "object",
+        "properties": {
+          "providerCode": {
+            "maxLength": 32,
+            "minLength": 0,
+            "type": "string"
+          },
+          "providerStatusCode": {
+            "maxLength": 64,
+            "minLength": 0,
+            "type": "string"
+          },
+          "internalStatus": {
+            "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.ShipmentStatus"
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "effectiveTo": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "note": {
+            "maxLength": 512,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "isConfirmedByCarrier": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false

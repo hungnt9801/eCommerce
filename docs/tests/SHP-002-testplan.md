@@ -403,3 +403,88 @@ dotnet test test/eCommerce.IntegrationTests --no-build --filter "FullyQualifiedN
 - `ShipmentReconcileJob.LaQuaHan` là `internal static` (không có `InternalsVisibleTo`) ⇒ phủ gián tiếp qua `TC38_job_Unchanged_va_qua_han__…` (mốc SLA vs mốc cuối) — KHÔNG sửa code sản phẩm để mở.
 - `ShipmentReconcileJob.ChayAsync()` trả số nhóm lỗi của CẢ DB dùng chung ⇒ ca job chỉ khẳng định "không có log Error của chính hãng ca" (`KhongLoiNhom`), không `Assert.Equal(0, …)` toàn cục.
 - Phát hiện: **0 bug** ở code `be` trong phạm vi đã phủ; 2 ca đỏ ban đầu đều do thay đổi hợp lệ (xem "Tệp sửa").
+
+## Lát `W21-2e` lượt 1 — 8 method quản trị (`GetEvents` · `TriggerReconcile` · `OverrideStatus` · `GetDiscrepancies` · `ResolveDiscrepancy` · `GetStatusMappings` · `UpsertStatusMapping` · `ApproveStatusMapping`) + 7 quyền mới — phiên `N254` (TẦNG UNIT; **chưa NC**, **chưa Integration**)
+
+- Code được test (BE xong, chưa commit; QA **không sửa**): `modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentManualReconcileService.cs` · `ShipmentOverrideService.cs` · `ShipmentDeliveryAdminService.cs` · `Application.Contracts/Shipments/ShipmentDeliveryDtos.cs` · `ShipmentAppService.cs` (8 method) · `src/eCommerce.HttpApi/Controllers/ShipmentController.cs` (8 action) · `eCommerceConsts.Permissions.Shipping` (+7) · `eCommercePermissionDefinitionProvider.cs` · `ShippingHubLockKeys.DiscrepancyResolve` · Domain `ShipmentDiscrepancy.Resolve`, `CarrierStatusMapping.CloseWindow/Approve`.
+- Hợp đồng test: SRS §6.1, §6.2, §8.2, §9, §12, §14.1 "Chưa phủ"; `SHP-002-arch` §7 hàng `W21-2e`; `D-540`, `D-542 (4)`, `D-546`, `D-547`, `D-548` (mục ⑥); BR-SHP-002-002, 004, 006, 008, 012, 013, 014.
+- Tệp test mới: `test/eCommerce.Tests/ShippingHub/ShippingHubW212eTests.cs` (3 lớp: `ShippingHubW212eSurfaceTests` **32** ca · `ShippingHubW212eManualReconcileTests` **33** ca · `ShippingHubW212eEntityTests` **17** ca) · `ShippingHubW212eAdminServiceTests.cs` (**67** ca: `ShipmentDeliveryAdminService` + `ShipmentOverrideService` trên `RepoGia<T>` in-memory của D-229, khoá/guard/bus giả **ghi lại lời gọi**, mọi lời gọi ngoài đường đi ⇒ NÉM; KHÔNG "allow all").
+- Tệp sửa (2 ca đỏ do đổi HỢP LỆ của `be`, không nới — đổi tên + số kỳ vọng): `ShippingHubLat2f1Tests.TC02b_8_…` → `TC02b_15_hang_permission_Shipping_khop_hai_chieu_voi_15_AddPermission_…` (8 → 15 hằng/`AddPermission` + đối chiếu ĐÍCH DANH 7 tên SRS §9 ở cả hai nơi) · `ShippingHubLat2f2Tests.TC08_f_…11…` → `TC08_f_Controller_co_DUNG_19_action_cong_khai_khop_19_method_…` (11 → 19, thêm đối chiếu hai chiều với `IShipmentAppService`). Bảng `BangAction` + 3 theory (quyền · UoW · route) thêm 8 hàng/theory (+24 ca chạy, theory đổi tên `SRS_6_2_Route_va_verb_19_endpoint_dung`).
+
+### 1. Phủ yêu cầu của lát (TC/BR → test → tầng)
+
+| Mã | Yêu cầu | Test (tên rút gọn) | Tầng | Trạng thái |
+|---|---|---|---|---|
+| **BR-SHP-002-012** / API 401 | ẩn danh bị chặn ở cả 8 action: `[Authorize]` cấp class trần, 0 `AllowAnonymous` ở class/action/method app service | `W212e_401_an_danh__…` (8 hàng) | Unit (reflection) | ✅ — HTTP 401 thật ⇒ Integration lượt 2 |
+| **BR-SHP-002-012** / API 403 | mỗi action + method app service gắn **đúng một** quyền SRS §9, hai tầng trùng nhau, quyền có định nghĩa ở provider (lá); 7 quyền mới mỗi quyền đúng 1 action; chỉ `Shipments.View` dùng chung (Get · List · Attempts · Events); đọc ≠ ghi (`Discrepancies.View` ≠ `Resolve`; `StatusMappings.View`/`Manage`/`Approve` khác nhau) | `W212e_403_thieu_quyen__…` (8) · `W212e_403_quyen_cua_route_khac_khong_du__…` · `TC02b_15_…` · `TC08_f/h/i` | Unit (reflection) | ✅ — HTTP 403 thật + đường `Approve` kép của `UpsertStatusMappingAsync` ⇒ Integration lượt 2 |
+| D-503 Q3 / D-548 ④ | `ReconcileAsync` ↔ `TriggerReconcileAsync` cùng `[UnitOfWork(isTransactional:false)]`; 7 action/method còn lại không gắn; 5 method ghi audit `public virtual` không `final` | `W212e_D503Q3_…` · `BR002_D503Q3_…` (+8 hàng) · `W212e_D548_4_…` · `TC84_D530_…` (tự phủ 8 method mới) | Unit | ✅ |
+| D-548 ① / BR-006 | `[DisableAuditing]` đúng 2 thuộc tính (`OverrideShipmentStatusDto.Reason`, `ResolveDiscrepancyDto.ResolutionNote`), `Upsert.Note` không gắn; 3 DTO đọc không có `RawPayload*`/`SourceIp`/`Recipient*`/`Payload`/`Snapshot`/`Phone`/`Email` + tập thuộc tính đích danh; tiền `decimal?` + loại tiền riêng (D-544 Q5); 3 input danh sách có phân trang, **không** `Sorting`; trần 500/2048/512 = hằng Domain; body controller chỉ `TargetStatus`+`Reason` / `ResolutionNote` (id từ route) | `W212e_D548_1_…` · `W212e_TC48b_BR006_…` (3) · `W212e_DiscrepancyDto_tien_…` · `W212e_3_input_…` (3) · `W212e_Tran_do_dai_…` | Unit | ✅ |
+| P10 | 3 lớp dịch vụ nội bộ: `ITransientDependency`, không `IApplicationService`/`[Authorize]`/`[RemoteService]` | `W212e_P10_ba_lop_…` (3) | Unit | ✅ |
+| D-548 ⑤ | tên khoá `shipping:discrepancy-resolve:{host\|tenant}:{id:N}`; khác `ShipmentOverride`; khác theo lệch/tenant; không tiền tố `ecommerce:` | `W212e_D548_5_ten_khoa_…` · `Resolve_khoa_theo_tenant_hien_tai__…` | Unit | ✅ |
+| **TC-53 (f)(g)** / S25 bước 1b | `Draft`/`Submitting`/`SubmitFailed`/`Delivered`/`Returned`/`Cancelled` ⇒ `NotEligible`, `RunId` null, `IsReplay=false`, `FailureCode` null, `Status` giữ; **0 khoá, 0 bản ghi guard, 0 chạm reconciler/reader**, 0 ghi, đếm + `LastReconciledAtUtc` + `FailureReason` giữ; mã hãng rỗng/null/trắng ở trạng thái hoạt động (kể cả `Created` — không xin khoá); bấm 2 lần cùng phút ⇒ cả hai `IsReplay=false`; không thấy ⇒ `EntityNotFound` | `TC53_fg_S25_1b_…` (6 + 5 + 3 ca) | Unit | ✅ — tín hiệu đỏ khi bỏ/dời 1b: số bản ghi guard ≠ 0 + khoá bị xin (chờ NC lượt 2) |
+| **TC-53 (a)(b)(c)(d)** | khoá guard `shipping:reconcile-manual:ghn` + `{tenant\|host}:{shipmentId:N}:man:202612140805` (≤ 40/≤ 256), payload tất định; hai tenant ⇒ hai khoá khác; cùng vận đơn cùng phút ⇒ cùng khoá, khác phút/khác vận đơn ⇒ khác khoá | `TC53_b_…` · `TC53_a_…` · `TC53_cd_…` | Unit (guard giả ghi key) | ✅ — "lần 2 0 gọi hãng, 0 dòng sổ mới" thật + (e) ⇒ Integration (đã có `TC21_job_…` cho job) |
+| S19/S21 | `Created` xin `shipment-create` chờ **0**; bận ⇒ `Busy`, `RunId` null, 0 guard, đếm giữ, `lock_skipped` +1, mất metric không đổi kết quả (TC-31 đường tay); gianh được ⇒ chạy guard rồi NHẢ khoá; trạng thái hoạt động khác `Created` ⇒ **không** xin khoá | `S19_…` (4 + 6 InlineData) | Unit | ✅ |
+| S23 | guard `TraVeKetQuaCu` ⇒ `IsReplay=true`, giữ `Outcome`/`RunId`/`Status`/`FailureCode` lần đầu, 0 chạm reconciler; `Result` null/rỗng/trắng ⇒ `InvalidOperationException` (không im lặng); `DangXuLy` ⇒ `Busy` (không ném `Messaging:0002`), giữ `Pending`; `XungDotPayload` ⇒ `InvalidOperationException` | `S23_…` (3) · `S21_guard_DangXuLy__…` | Unit | ✅ |
+| **BR-SHP-002-013** (Resolve) / D-548 ②⑤ | Resolve: che PII (SĐT/email) trước khi lưu, đúng 1 comment audit (không PII), khoá đúng tên + timeout từ Setting (mặc định 10 s, giá trị sai ⇒ 10), nhả khoá; **lần 2 khác ghi chú ⇒ trả ghi chú + `ResolvedAtUtc` lần 1, 1 comment, 0 ghi**; khoá bận ⇒ `eCommerce:Lock:0001` + `khoa`, 0 đọc/ghi/UoW; sai dữ liệu (rỗng/trắng/>2048/Id rỗng/null) ⇒ 400 **trước** khoá; không thấy ⇒ `EntityNotFound` + khoá được nhả | `Resolve_…` (12 ca) | Unit | ✅ — đua 2 người thật + tenant filter ⇒ Integration |
+| D-548 ② Domain | `ShipmentDiscrepancy.Resolve`: đặt `ResolvedAtUtc`/ghi chú; lần 2 ném `InvalidOperationException` không ghi đè; rỗng/trắng/null ⇒ `ArgumentException` + lệch vẫn mở; trần 2048 (+1 ném); sau Resolve `MarkSeen` ném (BR-013) | `Resolve_*` (6) ở `ShippingHubW212eEntityTests` | Unit | ✅ |
+| D-548 ③ | `CarrierStatusMapping.CloseWindow`: rút ngắn được, mở rộng/≤ `EffectiveFrom` ném, giữ nội dung + xác nhận; `Approve`: lần đầu `true`, lần hai (người khác) `false` không đổi `ApprovedBy`/`ApprovedAtUtc`, `Guid.Empty` ném | `CloseWindow_*` (4 + 2) · `Approve_*` (4) | Unit | ✅ |
+| D-548 ③ (service) | Upsert: tạo mới chuẩn hoá hãng/tenant + 1 comment; cùng khoá cùng nội dung ⇒ cùng `Id` 0 ghi 0 comment; cùng khoá khác nội dung ⇒ 400; đóng khung `EffectiveTo = EffectiveFrom` mới; **(b) đóng khung lùi quá khứ ⇒ 400, đúng hôm nay UTC ⇒ được, mã mới quá khứ ⇒ được**; **(a) chồng khung sau ⇒ 400, `EffectiveTo` = đầu khung sau ⇒ được**; xác nhận thiếu `Approve` ⇒ `AbpAuthorization` 0 ghi, có quyền ⇒ `ApprovedBy`=người gọi; thay khung đã xác nhận thiếu quyền ⇒ khung cũ không đóng; 11 kiểu sai dữ liệu ⇒ 400 **trước UoW** | `Upsert_…` (9 + 11 InlineData) | Unit | ✅ — tenant A không thấy B + 23505 trùng khung + retry ⇒ Integration |
+| D-548 ③ Approve | Approve: `ApprovedBy`/`ApprovedAtUtc`, 1 comment, lần 2 người khác ⇒ dòng cũ 0 ghi 0 comment; Id rỗng ⇒ 400; không người gọi ⇒ `AbpAuthorization`; không thấy ⇒ `EntityNotFound` | `Approve_happy__…` · `Approve_sai_du_lieu_…` | Unit | ✅ |
+| §6.1 listing | `GetEvents`: thứ tự `ProviderOccurredAtUtc ?? ReceivedAtUtc` tăng, lọc theo (hãng, mã) không lẫn hãng/vận đơn khác, chưa có mã ⇒ rỗng, không thấy ⇒ `EntityNotFound`, phân trang giữ Total; `GetDiscrepancies`: `DetectedAtUtc` ↓ rồi `Id` ↓, lọc `Resolved` true/false/null · `Kind` · `ShipmentId`, tiền + 2 loại tiền; `GetMappings`: hãng→mã→`EffectiveFrom` ↓, lọc hãng không phân biệt hoa/thường · `IsConfirmedByCarrier` | `GetEvents_…` · `GetDiscrepancies_…` · `GetMappings_…` | Unit | ✅ |
+| **BR-SHP-002-004** / A5 / D-541 #3 | `OverrideAsync`: `InTransit→OutForDelivery` ⇒ `StatusSource=Manual`, `ConfirmedAtUtc` null, 1 dòng `manual:{guid}` `Applied`, `SourceIp` null, thân KHÔNG lý do/PII, 1 ETO `StatusChanged` (outbox + onUow), audit che lý do; đích `Delivered`/`Returned`/`Cancelled` ⇒ `0206` kể cả khi nguồn đã hấp thụ (kiểm đầu tiên); nguồn hấp thụ ⇒ `0208`; đích = hiện tại / `Draft` ⇒ `0205`; sai dữ liệu (5 kiểu) ⇒ 400 **trước** khoá | `Override_…` (13 ca) | Unit | ✅ |
+| **BR-SHP-002-002** (sửa tay) / D-536 AQ1 | thứ tự khoá cố định: `ShipmentOverride` rồi (chỉ `Created`) `shipment-create`; khoá 1 bận ⇒ `Lock:0001` không xin khoá 2; khoá 2 bận ⇒ `Lock:0001`, khoá 1 được nhả, 0 ghi/ETO/comment | `Override_van_don_Created__…` · `Override_khoa_sua_tay_ban__…` · `Override_khoa_shipment_create_ban__…` | Unit | ✅ — `xmin` lệch ⇒ `0205 ConcurrencyConflict` + rollback ⇒ Integration |
+| **BR-SHP-002-008** | mã lỗi dùng của module: `0205`/`0206`/`0208` + `eCommerce:Lock:0001` đối chiếu `ShippingHubErrorCodes`/`LockErrorCodes` | các ca Override/Resolve ở trên | Unit | ✅ |
+
+### 2. Số ca theo tầng (K-06)
+
+| Tầng | Trước | Sau | Ghi chú |
+|---|---|---|---|
+| `test/eCommerce.Tests` (toàn bộ) | **4935** (2 đỏ do `be`: `TC02b_8_…`, `TC08_f_…11…`) | **5108** | **+173**, 0 fail, 0 xoá/skip/nới: 4 lớp mới **149** ca (32 + 33 + 17 + 67) + **24** ca từ 3 theory `ShippingHubLat2f2Tests` thêm 8 hàng/theory; 2 ca đỏ cũ sửa theo hành vi hợp lệ (đổi tên + số kỳ vọng, không đổi số ca) |
+| `test/eCommerce.IntegrationTests` | 330 | — | **chưa làm lượt này** (giao riêng sau điểm xanh của ORCH) |
+| Domain invariant | — | — | luật mới đều có ca: `Resolve` (idempotent lưới cuối, không ghi đè), `CloseWindow` (chỉ rút ngắn), `Approve` (idempotent), `DiscrepancyResolve` khoá |
+| Application (≥ 3 ca/dịch vụ) | — | — | `ShipmentManualReconcileService` 33 · `ShipmentOverrideService` 13 · `ShipmentDeliveryAdminService` 54: mỗi dịch vụ có happy · dữ liệu sai · sai quyền ở tầng service (`AbpAuthorization` khi thiếu `Approve`/người gọi) + sai quyền ở tầng method (reflection 403) |
+| API 200/401/403 | — | — | **401/403 mức reflection ✅ (8 action × 2); 200/401/403 qua HTTP thật ⇒ Integration lượt 2** |
+| UI Vitest | — | — | **N/A**: lát này không chạm UI |
+
+### Negative control W21-2e
+
+**Chưa chạy — lượt 1 chỉ viết Unit (theo phân công).** NC đề xuất cho lượt 2 (đột biến thật, mỗi nhóm luật quan trọng):
+
+| Mã đề xuất | Nhóm luật | Tệp:dòng | Đột biến | Ca phải ĐỎ |
+|---|---|---|---|---|
+| NC-55 | trạng thái / idempotency (S25) | `ShipmentManualReconcileService.cs:70` | bỏ `if (!shipment.CoTheDoiSoat())` (hoặc dời sau khoá/guard) | `TC53_fg_S25_1b_…` (guard ≠ 0, khoá bị xin, reconciler bị chạm) |
+| NC-56 | idempotency (guard) | `ShipmentManualReconcileService.cs:151` | bỏ `cu.IsReplay = true` | `S23_guard_TraVeKetQuaCu__…` |
+| NC-57 | idempotency/khoá | `ShipmentManualReconcileService.cs:158-163` | `DangXuLy` ⇒ ném thay vì `Busy` | `S21_guard_DangXuLy__…` |
+| NC-58 | khoá | `ShipmentDeliveryAdminService.cs:163-166` | bỏ khối khoá `DiscrepancyResolve` (D-548 ⑥ (5)) | `Resolve_khoa_ban__…` · `Resolve_happy__…` |
+| NC-59 | idempotency (Resolve) | `ShipmentDeliveryAdminService.cs:170` | bỏ nhánh "đã xử lý ⇒ trả dòng hiện có" | `Resolve_lan_hai_khac_ghi_chu__…` (domain ném) |
+| NC-60 | tiền/trạng thái (A5) | `Shipment.cs:~428` (`OverrideStatus`) | bỏ kiểm đích `Delivered`/`Returned`/`Cancelled` ⇒ `0206` | `Override_dich_anh_huong_tien_…` |
+| NC-61 | quyền | `ShipmentController.cs` `[Authorize(…ShipmentsReconcile)]` | đổi sang `ShipmentsView` | `W212e_403_…` · `TC08_i` |
+| NC-62 | quyền/tiền | `ShipmentDeliveryAdminService.cs:264` | bỏ `if (input.IsConfirmedByCarrier && !canApprove)` | `Upsert_IsConfirmedByCarrier_true_thieu_quyen_Approve__…` |
+| NC-63 | trạng thái (khung) | `ShipmentDeliveryAdminService.cs:300-309` | bỏ 2 chặn 400 (chồng/lùi) | `Upsert_D548_3a_…` · `Upsert_D548_3b_…` |
+| NC-64 | PII | `ShipmentDeliveryDtos.cs:57` | bỏ `[DisableAuditing]` ở `Reason` | `W212e_D548_1_…` |
+
+### 3. Cổng đã chạy (N254, lượt 1)
+
+```text
+dotnet build test/eCommerce.Tests                       # exit 0 · 0 error · 0 warning
+dotnet build eCommerce.slnx                             # exit 0 · 0 error · 0 warning
+dotnet test test/eCommerce.Tests --no-build             # exit 0 · Passed 5108 / Failed 0 (trước: 4935, +173)
+git diff --stat -- modules src packages                 # không đổi so với trước lượt (code sản phẩm KHÔNG bị chạm)
+```
+
+### 4. Danh sách "để Integration lượt 2" (cần PostgreSQL/Redis/Host thật — không bịa mock)
+
+1. **HTTP 401/403/200 thật** cho 8 route (ma trận khuôn `ShippingHubLat2hHttpTests`: ẩn danh 401 · không quyền 403 · quyền của route khác 403 · đủ quyền/`admin` qua cổng) + đường `UpsertStatusMappingAsync`: `IsConfirmedByCarrier=true` hoặc đóng khung đã xác nhận mà thiếu `StatusMappings.Approve` ⇒ **403** thật (kiểm bằng `IAuthorizationService` của app service).
+2. **TC-53 (c)(e) thật**: bấm 2 lần cùng phút ⇒ lần 2 `IsReplay=true`, **0 gọi hãng thêm, 0 dòng sổ mới**; chèn sẵn dòng `reconcile:man:…` ⇒ `Unchanged`+`IsReplay`; đường `DaThucThi` (guard thật chạy `ReconcileAsync`) + `xmin` lệch ⇒ `0205 ConcurrencyConflict` ⇒ **409**.
+3. **`Q14_CarrierFailed_HapThuGiuaChung_…`** (D-547): reader giả đưa vận đơn sang `Delivered` trong lúc `GetStatusAsync` rồi trả `Failure`/`NotFound` ⇒ `CarrierFailed`, đếm + `FailureReason` giữ, 0 `StuckInTransit`, `shipping_reconcile_failed_total` +1.
+4. **TC-39 phần `TriggerReconcileAsync`**, **TC-31 đường tay** (điểm phát sau commit / không phát khi rollback; listener ném lỗi).
+5. **D-548 ⑥ (2)(3)** trên DB thật: tenant A không thấy dòng ánh xạ/lệch của tenant B (filter tenant); unique `UX_…Window` 23505 ⇒ retry một lần (idempotent hoặc 400); đua hai người `Resolve` (2 task + khoá Redis) ⇒ đúng 1 comment, ghi chú lần đầu giữ.
+6. **Override** trên DB thật: `xmin` lệch ⇒ `0205 ConcurrencyConflict`, rollback, 0 dòng `manual:*`, 0 ETO; outbox thật có đúng 1 `ShipmentStatusChangedEto`, audit log `AbpAuditLogs` KHÔNG chứa `Reason`/`ResolutionNote` thô trong `Parameters` (D-548 ① — kiểm bằng `AbpAuditLogActions.Parameters`).
+7. **NC-55…NC-64** (bảng đề xuất ở trên) chạy `tools/agents/negative-control.ps1` sau khi ORCH commit điểm xanh (script từ chối tệp chưa commit).
+8. **2 process + Redis thật** cho khoá `discrepancy-resolve`/`shipment-create` (khoá in-process không chứng minh loại trừ) — nợ kế thừa TC-20/TC-40.
+
+### 5. Nợ / ghi chú
+
+- **Phát hiện: 0 bug** ở code `be` trong phạm vi đã phủ; hai ca đỏ ban đầu đều do thay đổi hợp lệ (đếm quyền/action) — đã sửa theo đúng số mới, không nới.
+- Quan sát (không phải lỗi): `ShipmentDiscrepancy.Resolve` **không** tự `Trim`/che — việc trim + che PII + cắt trần nằm ở `ShipmentDeliveryAdminService.ResolveAsync`; test pin hành vi này (`Resolve__dat_ResolvedAtUtc_va_luu_dung_ghi_chu_ben_goi_…`). Nếu sau này đưa `Resolve` ra gọi từ nơi khác, nơi đó phải che trước.
+- `eCommerce.Tests` không tham chiếu `NSubstitute`/`Moq`: fake viết tay (`ShpLockQa`, `ShpGuardQa`, `ShpEventBusQa`, `ShpAuditQa`, `ShpFixedClockQa`) + `RepoGia<T>` + `ThrowProxy`/`NoopUowManagerProxy` dùng lại của lát `W21-2c1`.

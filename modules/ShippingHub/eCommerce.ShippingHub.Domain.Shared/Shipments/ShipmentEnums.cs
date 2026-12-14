@@ -73,6 +73,12 @@ public enum ShipmentReconcileOutcome
     /// <summary>Khoá <c>shipment-create</c> bận hoặc guard <c>DangXuLy</c>.</summary>
     Busy = 5,
 
-    /// <summary>S25 (<c>D-542</c> (4)(b)): chưa có mã hãng hoặc đã hấp thụ — kiểm TRƯỚC khoá/guard, 0 gọi hãng.</summary>
+    /// <summary>
+    /// S25 (<c>D-542</c> (4)(b), <c>D-547</c>): vận đơn chưa có mã hãng hoặc đã hấp thụ. Ba đường:
+    /// (1) bước 1b của đường tay <c>TriggerReconcileAsync</c> — kiểm TRƯỚC khoá <c>shipment-create</c> + guard: 0 khoá, 0 bản ghi guard, 0 gọi hãng, 0 đổi đếm;
+    /// (2) <b>muộn</b> — hấp thụ giữa chừng (webhook) trước khi <c>ShipmentReconciler</c> đọc ảnh (chung job + tay): chưa gọi hãng, <c>RunId = null</c>, 0 ghi, đếm giữ;
+    /// (3) <b>muộn</b> — sau khi gọi hãng THÀNH CÔNG (đã tốn một lần gọi hãng), đọc lại trong UoW thấy không còn đủ điều kiện: 0 ghi, <c>RunId = null</c>, đếm giữ.
+    /// Hai đường muộn không bảo đảm "0 gọi hãng". Gọi hãng THẤT BẠI trên vận đơn hấp thụ giữa chừng ⇒ <c>CarrierFailed</c> (không đếm), không phải <c>NotEligible</c>. Không phải <see cref="Unchanged"/>.
+    /// </summary>
     NotEligible = 6,
 }

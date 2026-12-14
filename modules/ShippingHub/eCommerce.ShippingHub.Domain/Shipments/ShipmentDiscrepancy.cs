@@ -113,6 +113,22 @@ public class ShipmentDiscrepancy : Entity<Guid>, IMultiTenant
             LastSeenAtUtc = seenAtUtc;
     }
 
+    /// <summary>
+    /// Đánh dấu <b>đã xử lý</b> (<c>ResolveDiscrepancyAsync</c> — SRS §6.1, lát <c>W21-2e</c>): <c>ResolvedAtUtc = resolvedAtUtc</c>, <c>ResolutionNote = resolutionNote</c> (bên gọi đã che dữ liệu nhạy cảm).
+    /// Rời partial unique "lệch chưa xử lý" ⇒ lệch tái diễn sau đó là dòng MỚI (BR-013).
+    /// </summary>
+    /// <exception cref="InvalidOperationException">Đã xử lý (<see cref="ResolvedAtUtc"/> ≠ <c>null</c>) — không ghi đè ghi chú cũ.</exception>
+    /// <exception cref="ArgumentException"><paramref name="resolutionNote"/> rỗng hoặc dài hơn <see cref="ShippingHubConsts.ResolutionNoteMaxLength"/>.</exception>
+    public void Resolve(string resolutionNote, DateTime resolvedAtUtc)
+    {
+        if (ResolvedAtUtc is not null)
+            throw new InvalidOperationException($"ShipmentDiscrepancy {Id} đã xử lý — không ghi đè ResolutionNote.");
+
+        var note = ShippingHubGuard.Required(resolutionNote, nameof(resolutionNote), ShippingHubConsts.ResolutionNoteMaxLength);
+        ResolutionNote = note;
+        ResolvedAtUtc = resolvedAtUtc;
+    }
+
     /// <summary>COD ta giữ dưới dạng <see cref="Money"/>; <c>null</c> khi không có số tiền.</summary>
     /// <exception cref="Volo.Abp.BusinessException">Loại tiền chưa đăng ký ở <c>Kernel</c> (<see cref="Kernel.Money.Currency.FromCode"/> — không im lặng coi là VND).</exception>
     public Money? GetExpectedMoney() => ExpectedAmount is { } a ? Money.Cua(a, Kernel.Money.Currency.FromCode(Currency!)) : null;

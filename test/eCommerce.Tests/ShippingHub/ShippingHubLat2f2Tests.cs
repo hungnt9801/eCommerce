@@ -39,6 +39,15 @@ public class ShippingHubLat2f2Tests
         { nameof(ShipmentController.UpsertCarrierAsync), nameof(IShipmentAppService.UpsertCarrierAsync) },
         { nameof(ShipmentController.GetRatesAsync), nameof(IShipmentAppService.GetRatesAsync) },
         { nameof(ShipmentController.ImportRatesAsync), nameof(IShipmentAppService.ImportRatesAsync) },
+        // W21-2e (SHP-002, D-525/D-548): +8 action sự kiện / đối soát tay / sửa tay / lệch / ánh xạ.
+        { nameof(ShipmentController.GetEventsAsync), nameof(IShipmentAppService.GetEventsAsync) },
+        { nameof(ShipmentController.ReconcileAsync), nameof(IShipmentAppService.TriggerReconcileAsync) },
+        { nameof(ShipmentController.OverrideStatusAsync), nameof(IShipmentAppService.OverrideStatusAsync) },
+        { nameof(ShipmentController.GetDiscrepanciesAsync), nameof(IShipmentAppService.GetDiscrepanciesAsync) },
+        { nameof(ShipmentController.ResolveDiscrepancyAsync), nameof(IShipmentAppService.ResolveDiscrepancyAsync) },
+        { nameof(ShipmentController.GetStatusMappingsAsync), nameof(IShipmentAppService.GetStatusMappingsAsync) },
+        { nameof(ShipmentController.UpsertStatusMappingAsync), nameof(IShipmentAppService.UpsertStatusMappingAsync) },
+        { nameof(ShipmentController.ApproveStatusMappingAsync), nameof(IShipmentAppService.ApproveStatusMappingAsync) },
     };
 
     private static MethodInfo Action(string ten) => typeof(ShipmentController).GetMethod(ten, BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)!;
@@ -46,11 +55,16 @@ public class ShippingHubLat2f2Tests
     private static MethodInfo AppMethod(string ten) => typeof(ShipmentAppService).GetMethod(ten, BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)!;
 
     [Fact]
-    public void TC08_f_Controller_co_DUNG_11_action_cong_khai_khop_11_method_cua_app_service()
+    public void TC08_f_Controller_co_DUNG_19_action_cong_khai_khop_19_method_cua_app_service()
     {
         var actions = typeof(ShipmentController).GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Select(m => m.Name).OrderBy(x => x).ToArray();
+        Assert.Equal(19, actions.Length); // 11 (SHP-001) + 8 (SHP-002 W21-2e)
         Assert.Equal(BangAction.Select(r => (string)r[0]).OrderBy(x => x).ToArray(), actions);
-        Assert.Equal(11, typeof(IShipmentAppService).GetMethods().Length); // bảng trên phủ đủ mọi method hợp đồng
+        Assert.Equal(19, typeof(IShipmentAppService).GetMethods().Length); // bảng trên phủ đủ mọi method hợp đồng
+        // đối chiếu HAI CHIỀU với method app service: mỗi method hợp đồng có đúng MỘT action đại diện (không bỏ sót, không trùng)
+        Assert.Equal(
+            typeof(IShipmentAppService).GetMethods().Select(m => m.Name).OrderBy(x => x).ToArray(),
+            BangAction.Select(r => (string)r[1]).OrderBy(x => x).ToArray());
     }
 
     [Fact]
@@ -94,6 +108,15 @@ public class ShippingHubLat2f2Tests
         Assert.Equal(eCommerceConsts.Permissions.Shipping.CarriersManage, P(nameof(ShipmentController.UpsertCarrierAsync)));
         Assert.Equal(eCommerceConsts.Permissions.Shipping.RatesView, P(nameof(ShipmentController.GetRatesAsync)));
         Assert.Equal(eCommerceConsts.Permissions.Shipping.RatesManage, P(nameof(ShipmentController.ImportRatesAsync)));
+        // W21-2e (SRS §9): đọc sự kiện dùng CHUNG Shipments.View (không thêm quyền); 7 quyền còn lại mỗi quyền đúng một action.
+        Assert.Equal(eCommerceConsts.Permissions.Shipping.ShipmentsView, P(nameof(ShipmentController.GetEventsAsync)));
+        Assert.Equal(eCommerceConsts.Permissions.Shipping.ShipmentsReconcile, P(nameof(ShipmentController.ReconcileAsync)));
+        Assert.Equal(eCommerceConsts.Permissions.Shipping.ShipmentsOverride, P(nameof(ShipmentController.OverrideStatusAsync)));
+        Assert.Equal(eCommerceConsts.Permissions.Shipping.DiscrepanciesView, P(nameof(ShipmentController.GetDiscrepanciesAsync)));
+        Assert.Equal(eCommerceConsts.Permissions.Shipping.DiscrepanciesResolve, P(nameof(ShipmentController.ResolveDiscrepancyAsync)));
+        Assert.Equal(eCommerceConsts.Permissions.Shipping.StatusMappingsView, P(nameof(ShipmentController.GetStatusMappingsAsync)));
+        Assert.Equal(eCommerceConsts.Permissions.Shipping.StatusMappingsManage, P(nameof(ShipmentController.UpsertStatusMappingAsync)));
+        Assert.Equal(eCommerceConsts.Permissions.Shipping.StatusMappingsApprove, P(nameof(ShipmentController.ApproveStatusMappingAsync)));
 
         // Create ≠ Cancel ≠ View (không dùng chung một quyền cho ghi và đọc).
         Assert.Equal(3, new[] { P(nameof(ShipmentController.CreateAsync)), P(nameof(ShipmentController.CancelAsync)), P(nameof(ShipmentController.GetAsync)) }.Distinct().Count());
@@ -111,6 +134,15 @@ public class ShippingHubLat2f2Tests
     [InlineData(nameof(ShipmentController.UpsertCarrierAsync), nameof(IShipmentAppService.UpsertCarrierAsync), false)]
     [InlineData(nameof(ShipmentController.GetRatesAsync), nameof(IShipmentAppService.GetRatesAsync), false)]
     [InlineData(nameof(ShipmentController.ImportRatesAsync), nameof(IShipmentAppService.ImportRatesAsync), false)]
+    // W21-2e: CHỈ đối soát tay gọi hãng ngoài transaction ⇒ isTransactional:false ở CẢ action lẫn method; 7 action còn lại không gắn.
+    [InlineData(nameof(ShipmentController.GetEventsAsync), nameof(IShipmentAppService.GetEventsAsync), false)]
+    [InlineData(nameof(ShipmentController.ReconcileAsync), nameof(IShipmentAppService.TriggerReconcileAsync), true)]
+    [InlineData(nameof(ShipmentController.OverrideStatusAsync), nameof(IShipmentAppService.OverrideStatusAsync), false)]
+    [InlineData(nameof(ShipmentController.GetDiscrepanciesAsync), nameof(IShipmentAppService.GetDiscrepanciesAsync), false)]
+    [InlineData(nameof(ShipmentController.ResolveDiscrepancyAsync), nameof(IShipmentAppService.ResolveDiscrepancyAsync), false)]
+    [InlineData(nameof(ShipmentController.GetStatusMappingsAsync), nameof(IShipmentAppService.GetStatusMappingsAsync), false)]
+    [InlineData(nameof(ShipmentController.UpsertStatusMappingAsync), nameof(IShipmentAppService.UpsertStatusMappingAsync), false)]
+    [InlineData(nameof(ShipmentController.ApproveStatusMappingAsync), nameof(IShipmentAppService.ApproveStatusMappingAsync), false)]
     public void BR002_D503Q3_UnitOfWork_controller_DONG_BO_voi_app_service__Create_Cancel_isTransactional_false__3_action_doc_khong_gan(string action, string appMethod, bool coUow)
     {
         var uCtrl = Action(action).GetCustomAttributes<UnitOfWorkAttribute>(inherit: false).SingleOrDefault();
@@ -143,7 +175,15 @@ public class ShippingHubLat2f2Tests
     [InlineData(nameof(ShipmentController.UpsertCarrierAsync), typeof(HttpPutAttribute), "carriers")]
     [InlineData(nameof(ShipmentController.GetRatesAsync), typeof(HttpGetAttribute), "rates")]
     [InlineData(nameof(ShipmentController.ImportRatesAsync), typeof(HttpPostAttribute), "rates/import")]
-    public void SRS_6_2_Route_va_verb_11_endpoint_dung(string action, Type verb, string template)
+    [InlineData(nameof(ShipmentController.GetEventsAsync), typeof(HttpGetAttribute), "shipments/{id:guid}/events")]
+    [InlineData(nameof(ShipmentController.ReconcileAsync), typeof(HttpPostAttribute), "shipments/{id:guid}/reconcile")]
+    [InlineData(nameof(ShipmentController.OverrideStatusAsync), typeof(HttpPostAttribute), "shipments/{id:guid}/override-status")]
+    [InlineData(nameof(ShipmentController.GetDiscrepanciesAsync), typeof(HttpGetAttribute), "discrepancies")]
+    [InlineData(nameof(ShipmentController.ResolveDiscrepancyAsync), typeof(HttpPostAttribute), "discrepancies/{id:guid}/resolve")]
+    [InlineData(nameof(ShipmentController.GetStatusMappingsAsync), typeof(HttpGetAttribute), "status-mappings")]
+    [InlineData(nameof(ShipmentController.UpsertStatusMappingAsync), typeof(HttpPutAttribute), "status-mappings")]
+    [InlineData(nameof(ShipmentController.ApproveStatusMappingAsync), typeof(HttpPostAttribute), "status-mappings/{id:guid}/approve")]
+    public void SRS_6_2_Route_va_verb_19_endpoint_dung(string action, Type verb, string template)
     {
         var a = (HttpMethodAttribute)Assert.Single(Action(action).GetCustomAttributes(verb, inherit: false));
         Assert.Equal(template, a.Template);

@@ -100,6 +100,82 @@ public class ShipmentController : AbpControllerBase
     [Authorize(eCommerceConsts.Permissions.Shipping.RatesManage)]
     public Task<ImportShippingRatesResultDto> ImportRatesAsync([FromBody] ImportShippingRatesDto input)
         => _shipments.ImportRatesAsync(input);
+
+    // ═══════════ Lát W21-2e (SHP-002, SRS §6.2, D-525): 8 route — uỷ quyền 1:1 sang `IShipmentAppService`, `[Authorize]` cấp class + từng action ═══════════
+
+    /// <summary>Lịch sử sự kiện của vận đơn — CHỈ ĐỌC (append-only); KHÔNG trả <c>rawPayloadMasked</c>/<c>sourceIp</c> (BR-006). 🔐 <c>Shipping.Shipments.View</c>.</summary>
+    [HttpGet("shipments/{id:guid}/events")]
+    [Authorize(eCommerceConsts.Permissions.Shipping.ShipmentsView)]
+    public Task<PagedResultDto<ShipmentEventDto>> GetEventsAsync(Guid id, [FromQuery] PagedResultRequestDto paging)
+        => _shipments.GetEventsAsync(new GetShipmentEventsInput
+        {
+            ShipmentId = id,
+            SkipCount = paging?.SkipCount ?? 0,
+            MaxResultCount = paging?.MaxResultCount ?? new PagedResultRequestDto().MaxResultCount,
+        });
+
+    /// <summary>⭐ Đối soát NGAY (cùng code với job). Chưa có mã hãng / đã hấp thụ ⇒ <c>200</c> + <c>outcome = NotEligible</c>; bận ⇒ <c>Busy</c>; bấm lại cùng phút ⇒ <c>isReplay = true</c>; <c>xmin</c> lệch ⇒ <c>409</c> (<c>0205</c>). 🔐 <c>Shipping.Shipments.Reconcile</c>.</summary>
+    [HttpPost("shipments/{id:guid}/reconcile")]
+    [Authorize(eCommerceConsts.Permissions.Shipping.ShipmentsReconcile)]
+    // 🚨 PHẢI cùng thuộc tính với `ShipmentAppService.TriggerReconcileAsync` (`D-503` Q3, cùng lý do `CreateAsync`): lời gọi hãng nằm NGOÀI transaction; bản ghi guard commit sớm.
+    [UnitOfWork(isTransactional: false)]
+    public Task<ReconcileResultDto> ReconcileAsync(Guid id)
+        => _shipments.TriggerReconcileAsync(id);
+
+    /// <summary>Sửa tay trạng thái KHÔNG ảnh hưởng tiền (A5): <c>Reason</c> bắt buộc + audit; đích <c>Delivered</c>/<c>Returned</c>/<c>Cancelled</c> ⇒ <c>400</c> (<c>0206</c>). 🔐 <c>Shipping.Shipments.Override</c>.</summary>
+    [HttpPost("shipments/{id:guid}/override-status")]
+    [Authorize(eCommerceConsts.Permissions.Shipping.ShipmentsOverride)]
+    public Task<ShipmentDto> OverrideStatusAsync(Guid id, [FromBody] OverrideShipmentStatusRequest input)
+        => _shipments.OverrideStatusAsync(new OverrideShipmentStatusDto { ShipmentId = id, TargetStatus = input.TargetStatus, Reason = input.Reason });
+
+    /// <summary>Danh sách lệch (mới nhất trước). 🔐 <c>Shipping.Discrepancies.View</c>.</summary>
+    [HttpGet("discrepancies")]
+    [Authorize(eCommerceConsts.Permissions.Shipping.DiscrepanciesView)]
+    public Task<PagedResultDto<DiscrepancyDto>> GetDiscrepanciesAsync([FromQuery] GetDiscrepanciesInput input)
+        => _shipments.GetDiscrepanciesAsync(input);
+
+    /// <summary>Đánh dấu lệch đã xử lý (<c>resolutionNote</c> bắt buộc, được che dữ liệu nhạy cảm). 🔐 <c>Shipping.Discrepancies.Resolve</c>.</summary>
+    [HttpPost("discrepancies/{id:guid}/resolve")]
+    [Authorize(eCommerceConsts.Permissions.Shipping.DiscrepanciesResolve)]
+    public Task<DiscrepancyDto> ResolveDiscrepancyAsync(Guid id, [FromBody] ResolveDiscrepancyRequest input)
+        => _shipments.ResolveDiscrepancyAsync(new ResolveDiscrepancyDto { Id = id, ResolutionNote = input.ResolutionNote });
+
+    /// <summary>Danh sách ánh xạ mã trạng thái hãng (D6). 🔐 <c>Shipping.StatusMappings.View</c>.</summary>
+    [HttpGet("status-mappings")]
+    [Authorize(eCommerceConsts.Permissions.Shipping.StatusMappingsView)]
+    public Task<PagedResultDto<CarrierStatusMappingDto>> GetStatusMappingsAsync([FromQuery] GetStatusMappingsInput input)
+        => _shipments.GetStatusMappingsAsync(input);
+
+    /// <summary>Tạo/đóng-khung-và-thay ánh xạ (cấm sửa đè khung hiệu lực); <c>isConfirmedByCarrier = true</c> cần THÊM quyền <c>Approve</c> (kiểm ở app service). 🔐 <c>Shipping.StatusMappings.Manage</c>.</summary>
+    [HttpPut("status-mappings")]
+    [Authorize(eCommerceConsts.Permissions.Shipping.StatusMappingsManage)]
+    public Task<CarrierStatusMappingDto> UpsertStatusMappingAsync([FromBody] UpsertStatusMappingDto input)
+        => _shipments.UpsertStatusMappingAsync(input);
+
+    /// <summary>⭐ Duyệt "xác nhận cuối" của ánh xạ (ảnh hưởng ghi nhận doanh thu — BR-004) + audit. 🔐 <c>Shipping.StatusMappings.Approve</c>.</summary>
+    [HttpPost("status-mappings/{id:guid}/approve")]
+    [Authorize(eCommerceConsts.Permissions.Shipping.StatusMappingsApprove)]
+    public Task<CarrierStatusMappingDto> ApproveStatusMappingAsync(Guid id)
+        => _shipments.ApproveStatusMappingAsync(id);
+}
+
+/// <summary>Body sửa tay trạng thái (<c>shipmentId</c> lấy từ route): đích + <c>reason</c> bắt buộc (≤ 500) — kiểm lại ở app service.</summary>
+public sealed class OverrideShipmentStatusRequest
+{
+    [Required]
+    public ShipmentStatus TargetStatus { get; set; }
+
+    [Required]
+    [StringLength(500)] // = ShippingHubConsts.OverrideReasonMaxLength (HttpApi không tham chiếu Domain.Shared hằng này — khuôn CancelShipmentRequest)
+    public string Reason { get; set; } = default!;
+}
+
+/// <summary>Body đánh dấu lệch đã xử lý (<c>id</c> lấy từ route): <c>resolutionNote</c> bắt buộc (≤ 2048) — kiểm lại ở app service.</summary>
+public sealed class ResolveDiscrepancyRequest
+{
+    [Required]
+    [StringLength(2048)]
+    public string ResolutionNote { get; set; } = default!;
 }
 
 /// <summary>Body huỷ vận đơn (SRS §6.1 <c>CancelShipmentAsync(shipmentId, reason)</c>): chỉ <c>reason</c> — thiếu/rỗng/&gt; 500 ký tự ⇒ <c>400</c> (kiểm lại ở app service).</summary>

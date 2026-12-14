@@ -4218,6 +4218,329 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/shipping/shipments/{id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    SkipCount?: number;
+                    MaxResultCount?: number;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.ShipmentEventDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "application/json": components["schemas"]["Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.ShipmentEventDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "text/json": components["schemas"]["Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.ShipmentEventDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipping/shipments/{id}/reconcile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.ShippingHub.Shipments.ReconcileResultDto"];
+                        "application/json": components["schemas"]["eCommerce.ShippingHub.Shipments.ReconcileResultDto"];
+                        "text/json": components["schemas"]["eCommerce.ShippingHub.Shipments.ReconcileResultDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipping/shipments/{id}/override-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.HttpApi.Controllers.OverrideShipmentStatusRequest"];
+                    "text/json": components["schemas"]["eCommerce.HttpApi.Controllers.OverrideShipmentStatusRequest"];
+                    "application/*+json": components["schemas"]["eCommerce.HttpApi.Controllers.OverrideShipmentStatusRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentDto"];
+                        "application/json": components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentDto"];
+                        "text/json": components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipping/discrepancies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    ShipmentId?: string;
+                    Kind?: components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentDiscrepancyKind"];
+                    Resolved?: boolean;
+                    SkipCount?: number;
+                    MaxResultCount?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.DiscrepancyDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "application/json": components["schemas"]["Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.DiscrepancyDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "text/json": components["schemas"]["Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.DiscrepancyDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipping/discrepancies/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.HttpApi.Controllers.ResolveDiscrepancyRequest"];
+                    "text/json": components["schemas"]["eCommerce.HttpApi.Controllers.ResolveDiscrepancyRequest"];
+                    "application/*+json": components["schemas"]["eCommerce.HttpApi.Controllers.ResolveDiscrepancyRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.ShippingHub.Shipments.DiscrepancyDto"];
+                        "application/json": components["schemas"]["eCommerce.ShippingHub.Shipments.DiscrepancyDto"];
+                        "text/json": components["schemas"]["eCommerce.ShippingHub.Shipments.DiscrepancyDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipping/status-mappings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    ProviderCode?: string;
+                    ProviderStatusCode?: string;
+                    IsConfirmedByCarrier?: boolean;
+                    SkipCount?: number;
+                    MaxResultCount?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.CarrierStatusMappingDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "application/json": components["schemas"]["Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.CarrierStatusMappingDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "text/json": components["schemas"]["Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.CarrierStatusMappingDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.ShippingHub.Shipments.UpsertStatusMappingDto"];
+                    "text/json": components["schemas"]["eCommerce.ShippingHub.Shipments.UpsertStatusMappingDto"];
+                    "application/*+json": components["schemas"]["eCommerce.ShippingHub.Shipments.UpsertStatusMappingDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.ShippingHub.Shipments.CarrierStatusMappingDto"];
+                        "application/json": components["schemas"]["eCommerce.ShippingHub.Shipments.CarrierStatusMappingDto"];
+                        "text/json": components["schemas"]["eCommerce.ShippingHub.Shipments.CarrierStatusMappingDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipping/status-mappings/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.ShippingHub.Shipments.CarrierStatusMappingDto"];
+                        "application/json": components["schemas"]["eCommerce.ShippingHub.Shipments.CarrierStatusMappingDto"];
+                        "text/json": components["schemas"]["eCommerce.ShippingHub.Shipments.CarrierStatusMappingDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stock/balances": {
         parameters: {
             query?: never;
@@ -5070,6 +5393,16 @@ export interface components {
             /** Format: int64 */
             totalCount?: number;
         };
+        "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.CarrierStatusMappingDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["eCommerce.ShippingHub.Shipments.CarrierStatusMappingDto"][] | null;
+            /** Format: int64 */
+            totalCount?: number;
+        };
+        "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.DiscrepancyDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["eCommerce.ShippingHub.Shipments.DiscrepancyDto"][] | null;
+            /** Format: int64 */
+            totalCount?: number;
+        };
         "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.ShipmentCreateAttemptDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
             items?: components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentCreateAttemptDto"][] | null;
             /** Format: int64 */
@@ -5077,6 +5410,11 @@ export interface components {
         };
         "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.ShipmentDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
             items?: components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentDto"][] | null;
+            /** Format: int64 */
+            totalCount?: number;
+        };
+        "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.ShipmentEventDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentEventDto"][] | null;
             /** Format: int64 */
             totalCount?: number;
         };
@@ -7751,6 +8089,13 @@ export interface components {
             reasonCode?: string | null;
             reasonText?: string | null;
         };
+        "eCommerce.HttpApi.Controllers.OverrideShipmentStatusRequest": {
+            targetStatus: components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentStatus"];
+            reason: string;
+        };
+        "eCommerce.HttpApi.Controllers.ResolveDiscrepancyRequest": {
+            resolutionNote: string;
+        };
         "eCommerce.HttpApi.Controllers.SystemController+MeResult": {
             /** Format: uuid */
             userId?: string | null;
@@ -9954,8 +10299,49 @@ export interface components {
             isEnabled?: boolean;
             addressModel?: components["schemas"]["eCommerce.ShippingHub.Carriers.CarrierAddressModel"];
         };
+        "eCommerce.ShippingHub.Shipments.CarrierStatusMappingDto": {
+            /** Format: uuid */
+            id?: string;
+            isShared?: boolean;
+            providerCode?: string | null;
+            providerStatusCode?: string | null;
+            internalStatus?: components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentStatus"];
+            isConfirmedByCarrier?: boolean;
+            note?: string | null;
+            /** Format: date */
+            effectiveFrom?: string;
+            /** Format: date */
+            effectiveTo?: string | null;
+            /** Format: uuid */
+            approvedBy?: string | null;
+            /** Format: date-time */
+            approvedAtUtc?: string | null;
+        };
         "eCommerce.ShippingHub.Shipments.CreateShipmentDto": {
             note?: string | null;
+        };
+        "eCommerce.ShippingHub.Shipments.DiscrepancyDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            shipmentId?: string;
+            runId?: string | null;
+            kind?: components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentDiscrepancyKind"];
+            expectedStatus?: components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentStatus"];
+            actualStatus?: components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentStatus"];
+            /** Format: double */
+            expectedAmount?: number | null;
+            /** Format: double */
+            actualAmount?: number | null;
+            currency?: string | null;
+            actualCurrency?: string | null;
+            /** Format: date-time */
+            detectedAtUtc?: string;
+            /** Format: date-time */
+            lastSeenAtUtc?: string;
+            /** Format: date-time */
+            resolvedAtUtc?: string | null;
+            resolutionNote?: string | null;
         };
         "eCommerce.ShippingHub.Shipments.EstimateCartShippingFeeDto": {
             /** Format: uuid */
@@ -9999,6 +10385,16 @@ export interface components {
             /** Format: int32 */
             skippedExisting?: number;
         };
+        "eCommerce.ShippingHub.Shipments.ReconcileResultDto": {
+            /** Format: uuid */
+            shipmentId?: string;
+            outcome?: components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentReconcileOutcome"];
+            status?: components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentStatus"];
+            pendingConfirmStatus?: components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentStatus"];
+            runId?: string | null;
+            failureCode?: string | null;
+            isReplay?: boolean;
+        };
         /**
          * Format: int32
          * @enum {integer}
@@ -10022,6 +10418,11 @@ export interface components {
             /** Format: date-time */
             occurredAtUtc?: string;
         };
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "eCommerce.ShippingHub.Shipments.ShipmentDiscrepancyKind": 0 | 1 | 2 | 3 | 4 | 5;
         "eCommerce.ShippingHub.Shipments.ShipmentDto": {
             /** Format: uuid */
             id?: string;
@@ -10056,6 +10457,30 @@ export interface components {
             createdAtUtc?: string;
             canCancel?: boolean;
         };
+        "eCommerce.ShippingHub.Shipments.ShipmentEventDto": {
+            /** Format: uuid */
+            id?: string;
+            status?: components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentEventStatus"];
+            mappedStatus?: components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentStatus"];
+            providerStatusCode?: string | null;
+            /** Format: date-time */
+            providerOccurredAtUtc?: string | null;
+            /** Format: date-time */
+            receivedAtUtc?: string;
+            /** Format: date-time */
+            processedAtUtc?: string | null;
+            failureCode?: string | null;
+        };
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "eCommerce.ShippingHub.Shipments.ShipmentEventStatus": 0 | 1 | 2 | 3 | 4 | 5 | 6;
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "eCommerce.ShippingHub.Shipments.ShipmentReconcileOutcome": 0 | 1 | 2 | 3 | 4 | 5 | 6;
         /**
          * Format: int32
          * @enum {integer}
@@ -10108,6 +10533,17 @@ export interface components {
             displayName?: string | null;
             isEnabled?: boolean;
             addressModel?: components["schemas"]["eCommerce.ShippingHub.Carriers.CarrierAddressModel"];
+        };
+        "eCommerce.ShippingHub.Shipments.UpsertStatusMappingDto": {
+            providerCode: string;
+            providerStatusCode: string;
+            internalStatus: components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentStatus"];
+            /** Format: date */
+            effectiveFrom: string;
+            /** Format: date */
+            effectiveTo?: string | null;
+            note?: string | null;
+            isConfirmedByCarrier?: boolean;
         };
         "eCommerce.Signing.Application.HoanTatKyRequest": {
             hashDaKy?: string | null;

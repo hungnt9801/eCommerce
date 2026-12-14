@@ -5,7 +5,8 @@ namespace eCommerce.ShippingHub.Carriers;
 /// <c>Success = true</c> ⇒ <c>FailureKind = None</c> ∧ <c>FailureCode = null</c>; <c>Found = true</c> ⇒ <c>Success</c> ∧ <c>ProviderStatusCode</c> khác rỗng;
 /// <c>Success = true, Found = false</c> = hãng xác nhận KHÔNG có vận đơn (mọi trường trạng thái/COD đều <c>null</c>); <c>Success = false</c> ⇒ <c>Found = false</c> ∧ <c>FailureKind ≠ None</c> ∧ <c>FailureCode</c> khác rỗng.
 /// COD: có <see cref="CodAmount"/> ⇒ bắt buộc <see cref="CodCurrency"/> (ISO-4217, KHÔNG mượn loại tiền của ta — <c>D-544</c> Q5); không có ⇒ <see cref="CodCurrency"/> cũng <c>null</c>.
-/// 📌 Hợp đồng KHÔNG có trường "lý do" của hãng (khác webhook) ⇒ đối soát không chứng minh được guard #4 của <c>DeliveryFailed</c> — xem <c>ShipmentReconciler</c>.
+/// 📌 <see cref="Reason"/> (tham số CUỐI của hàm khởi tạo, <c>D-546</c> (1)) là lý do hãng gửi kèm — CHỈ cờ trong bộ nhớ: <c>ShipmentReconciler</c> dùng <c>!string.IsNullOrWhiteSpace(Reason)</c> làm <c>hasCarrierReason</c>
+/// để chứng minh guard #4 của <c>DeliveryFailed</c> (thiếu ⇒ <c>ApplyProviderEvent</c> NÉM <c>0205</c> <c>MissingCarrierReason</c>, fail-closed); khác <c>null</c> chỉ khi <c>Success ∧ Found</c>; không lưu/log/ETO/DTO.
 /// </summary>
 public sealed record CarrierShipmentStatusResult
 {

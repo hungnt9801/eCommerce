@@ -206,6 +206,7 @@ public class ShipmentReconciler : ITransientDependency
         var status = snap.Status;
         var pending = snap.Pending;
         var reachedCeiling = false;
+        var daDem = false;
         try
         {
             using var uow = _uow.Begin(requiresNew: true, isTransactional: true);
@@ -215,6 +216,7 @@ public class ShipmentReconciler : ITransientDependency
             // Webhook có thể đã đưa vận đơn tới trạng thái hấp thụ trong lúc ta gọi hãng ⇒ không đếm thất bại trên vận đơn đã đóng.
             if (shipment.CoTheDoiSoat())
             {
+                daDem = true;
                 var count = shipment.RecordReconcileFailure(reason);
                 await _shipments.UpdateAsync(shipment, cancellationToken: ct);
 
@@ -244,10 +246,17 @@ public class ShipmentReconciler : ITransientDependency
                 "Đối soát vận đơn chạm MaxReconcileAttempts — ghi Discrepancy, job bỏ qua tới khi đối soát tay thành công. Provider={Provider} ShipmentId={ShipmentId} RunId={RunId} Max={Max} ErrorCode={ErrorCode}",
                 provider, snap.Id, runId, max, code);
         }
-        else
+        else if (daDem)
         {
             _logger.LogWarning(
                 "Đối soát vận đơn: hãng trả lỗi/không tìm thấy — ReconcileAttemptCount tăng, thử lại nhịp sau. Provider={Provider} ShipmentId={ShipmentId} RunId={RunId} ErrorCode={ErrorCode}",
+                provider, snap.Id, runId, code);
+        }
+        else
+        {
+            // D-547: webhook đã đưa vận đơn về hấp thụ TRONG LÚC gọi hãng (`!CoTheDoiSoat()` khi đọc lại) ⇒ KHÔNG đếm, không ghi FailureReason, không xét trần; outcome vẫn CarrierFailed.
+            _logger.LogWarning(
+                "Đối soát vận đơn: hãng trả lỗi/không tìm thấy nhưng vận đơn đã hấp thụ giữa chừng — ReconcileAttemptCount KHÔNG tăng. Provider={Provider} ShipmentId={ShipmentId} RunId={RunId} ErrorCode={ErrorCode}",
                 provider, snap.Id, runId, code);
         }
 
