@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-424, D-485",
   "ghiChu": "Chuỗi gd3-2 (D-424): WP-53 → WP-19 → WP-31 → WP-20 → WP-21; mỗi WP một nhánh cắt từ đỉnh tich-hop/gd3-2; dong-wp FF vào tich-hop/gd3-2; đỏ cứng + SHP-004 sang gd3-3.",
-  "capNhat": "2026-12-14T03:35:28+07:00",
+  "capNhat": "2026-12-14T07:09:17+07:00",
   "rows": [
     {
       "id": "W53-0",
@@ -714,15 +714,17 @@
       "dependsOn": [
         "W21-0"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N247"
+      ],
       "nhanh": "feat/gd3-wp21-webhook-van-don",
       "buoc": "F0–F2b",
-      "evidence": null,
-      "ghiChu": "D-424",
-      "handover": null,
-      "batDau": null,
-      "xongLuc": null
+      "evidence": "F0-F2b SHP-002: shp-002 v0.4.7 DOCREV vong 5 DOC-OK 0P1/0P2/2P3; SHP-002-arch vong 3 DOCREV vong 2 DOC-OK 0P1/0P2/2P3; check-feature-doc -WP14 exit 0 (16/16, 14/14 BR); probe-cong-tai-lieu -CheDo Code -WP WP-21 exit 0; kiem-link PASS; mermaid 215/0; hooks 49/49; decision check exit 0; D-536..D-542 (D-542 M2 G1/G2 tam duyet tru P10+P4); SHA ghi o cau tra loi cuoi",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n247.md",
+      "batDau": "2026-12-14T03:36:59+07:00",
+      "xongLuc": "2026-12-14T07:09:17+07:00"
     },
     {
       "id": "W21-2",
