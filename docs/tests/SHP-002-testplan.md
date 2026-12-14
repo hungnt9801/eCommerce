@@ -107,6 +107,19 @@
 | 2026-12-15 | NC-91 | modules/ShippingHub/eCommerce.ShippingHub.Domain/Shipments/Shipment.cs:290 | Shipment.ApplyProviderEvent: bo kiem Kind=Local cua providerOccurredAtUtc - TC-56 (b) do | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHubApplyProviderEventTests.TC56" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-15 | NC-92 | modules/ShippingHub/eCommerce.ShippingHub.Domain/Shipments/Shipment.cs:291 | Shipment.ApplyProviderEvent: bo kiem Kind=Local cua receivedAtUtc - TC-56 (b) do | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHubApplyProviderEventTests.TC56" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-15 | NC-93 | modules/ShippingHub/eCommerce.ShippingHub.Domain/Shipments/Shipment.cs:292 | Shipment.ApplyProviderEvent: bo kiem Kind=Local cua nowUtc - TC-56 (b) do | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHubApplyProviderEventTests.TC56" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-15 | NC-99 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentReconciler.cs:370 | ShipmentReconciler: bo dieu kien co IsConfirmedByCarrier (dich Delivered/Returned luon duoc xac nhan) - TC-54 (a)(c) do | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~TC54" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-15 | NC-100 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/CarrierStatusMapper.cs:67 | CarrierStatusMapper: luon tra IsConfirmedByCarrier=true - TC-54 (a)(c) do | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~TC54" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-15 | NC-101 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/CarrierStatusMapper.cs:67 | CarrierStatusMapper: luon tra IsConfirmedByCarrier=false (khong doc cot) - TC-54 (b)(c) do | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~TC54" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-15 | NC-102 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentReconciler.cs:370 | ShipmentReconciler: dao dieu kien co (!flag thanh flag) - TC-54 (a)(b)(c) do | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~TC54" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-15 | NC-103 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentReconciler.cs:370 | ShipmentReconciler: doc co o MOI dich (khong gioi han Delivered/Returned) - TC-54 dich khac do | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~TC54" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-15 | NC-104 | modules/ShippingHub/eCommerce.ShippingHub.Domain/Shipments/Shipment.cs:303 | Shipment.ApplyProviderEvent: bo ngoai le #14 cua doi soat - TC-55 (a)(b) integration (0 ShipmentDeliveredEto) do | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~TC55_BR004_D551" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-15 | NC-105 | modules/ShippingHub/eCommerce.ShippingHub.Domain/Shipments/Shipment.cs:298 | Shipment.ApplyProviderEvent: bo kep moc min(hang, nhan) - moc +7h lam LastProviderEventAtUtc nhay tuong lai - TC-56 integration do | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~TC56_BR003_D551" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-15 | NC-106 | modules/ShippingHub/eCommerce.ShippingHub.Domain/Webhooks/ShipmentWebhookPayloadMasker.cs:83 | Masker: bo nhanh duyet cay JSON (luon roi regex) - TC-57 muc DB (ten/dia chi con trong RawPayloadMasked) do | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~TC57_BR006_NFR004_D552" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-15 | NC-94 | modules/ShippingHub/eCommerce.ShippingHub.Domain/Webhooks/ShipmentWebhookPayloadMasker.cs:83 | Masker (chay lai bang script): > 0 thanh < 0 (bo nhanh duyet cay JSON) - TC-57 (a)(d) do | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHubWebhookMaskerTests" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-15 | NC-95 | modules/ShippingHub/eCommerce.ShippingHub.Domain/Webhooks/ShipmentWebhookPayloadMasker.cs:38 | Masker (chay lai bang script): bo hau to s? cua names? - TC-57 (a)(d) names do | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHubWebhookMaskerTests" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-15 | NC-96 | modules/ShippingHub/eCommerce.ShippingHub.Domain/Webhooks/ShipmentWebhookPayloadMasker.cs:38 | Masker (chay lai bang script): bo s? cua full_?names? va to\|from.._?names? - TC-57 (d) do | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHubWebhookMaskerTests" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-15 | NC-97 | modules/ShippingHub/eCommerce.ShippingHub.Domain/Webhooks/ShipmentWebhookPayloadMasker.cs:111 | Masker (chay lai bang script): JSON hong NEM thay vi roi regex du phong - TC-57 (c) + TC07 khong_nem do | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHubWebhookMaskerTests" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-15 | NC-98 | modules/ShippingHub/eCommerce.ShippingHub.Domain/Webhooks/ShipmentWebhookPayloadMasker.cs:164 | Masker (chay lai bang script): chuoi trong cay JSON khong qua Email/SDT/so dai - TC-57 (a) mo rong + TC07 do | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHubWebhookMaskerTests" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 
 > 📌 NC-8 áp lên tệp sản phẩm **chưa commit** bằng đột biến tay + khôi phục bằng sao lưu có kiểm `sha256sum` (`ShippingHubConsts.cs` và `RangBuocChuaAnhXa.txt` trùng hash trước/sau). Không tệp sản phẩm nào bị sửa còn lại.
 
@@ -823,3 +836,77 @@ NC-89 lần đầu báo lỗi hạ tầng của chính script (`WriteAllText …
 | TC-54 (a)–(d) unit + Integration; TC-55 (a)(b) Integration reconciler (0 → 1 `ShipmentDeliveredEto`); TC-56 Integration (cột `ProviderOccurredAtUtc` giữ giá trị hãng, 1 `Warning` ở B2 + đối soát) | cần Docker (PostgreSQL + Redis thật); NC cho cờ `IsConfirmedByCarrier` ở reconciler (SRS TC-54) |
 | TC-57 mức DB (`RawPayloadMasked` của dòng `ShpShipmentEvents` sau B2) | Integration |
 | 5 NC masker chạy bằng `negative-control.ps1` | sau khi `be` commit masker |
+
+---
+
+## Lát `W21-4` — mục N257 phần 2 (D-550…D-553) — lượt QA 2/2: TC-54 + integration TC-55/TC-56/TC-57 + NC (phiên `N257`)
+
+- Code được test (QA **không** sửa): `ShipmentReconciler.cs:367-376` (cờ `IsConfirmedByCarrier` ⇒ nguồn `Pull`), `CarrierStatusMapper.cs` (`CarrierStatusResolution`), `Shipment.ApplyProviderEvent` (`boQua14`, `mocSuKien`), `ShipmentWebhookPayloadMasker.cs` (nay ở project `Domain`, đã commit).
+- Hạ tầng: Docker thật (PostgreSQL 5433 + Redis 6380) qua `LoyaltyHostFixture`/Host ABP — không stub "allow all".
+
+### 1. Ca cũ phải sửa vì luật mới `D-550` C1 (arrange, **không nới assert**)
+
+Chạy THẬT `dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~ShippingHub|FullyQualifiedName~PostgreSqlSchema"` trước khi sửa test: **6 đỏ / 366** (`artifacts/n257/qa2-integ-baseline.log`). Mọi ca đỏ đều kỳ vọng đối soát XÁC NHẬN `Delivered`/`Returned`, mà `BoMappingAsync` gieo `delivered`/`returned` với cờ `false` ⇒ nay chỉ `Pending`. Cách sửa: thêm tham số `xacNhanKetThuc` (mặc định `false`) vào `BoMappingAsync` (W212d: `MappingAsync(…, xacNhan)` chèn `ApprovedBy`/`ApprovedAtUtc` như ctor; W212e: `W212eGieo.BoMappingAsync`) — chỉ HAI dòng `delivered`/`returned` nhận cờ; ca cần xác nhận truyền `true` ở phần dựng dữ liệu. 0 dòng `Assert` bị đổi.
+
+| Ca cũ | Tệp | Lý do đặt cờ `true` | Assert |
+|---|---|---|---|
+| `TC05_BR004_cho_Delivered_hang_Delivered__Applied_…` | `ShippingHubW212dHostTests` | kỳ vọng `Applied` + `Reconciliation` + `ConfirmedAtUtc` + 1 ETO `Delivered` từ đối soát | giữ nguyên |
+| `TC30_BR005_PickedUp_khong_webhook_hang_Delivered__…` | `ShippingHubW212dHostTests` | kỳ vọng đối soát xác nhận `Delivered` (nhảy cấp) + `webhook_missing` | giữ nguyên |
+| `TC30_BR005_Returning_khong_webhook_hang_Returned__…` | `ShippingHubW212dHostTests` | kỳ vọng đối soát xác nhận `Returned` | giữ nguyên |
+| `TC33_InTransit_nhay_toi_Delivered__…` | `ShippingHubW212dHostTests` | kỳ vọng `Delivered` + `ConfirmedAtUtc` + dòng sổ `Applied` (D-119) | giữ nguyên |
+| `TC31_BR014_duong_tay__diem_phat_webhook_missing_SAU_commit__…` | `ShippingHubW212eHostTests` | đường tay kỳ vọng `Applied`, trạng thái `7` đã commit khi phát metric | giữ nguyên |
+| `TC31_BR014_duong_tay__listener_metric_nem_loi__…` | `ShippingHubW212eHostTests` | kỳ vọng `Applied`, `Delivered`, `ConfirmedAtUtc`, 1 dòng sổ | giữ nguyên |
+
+3 ca `ShippingHubWebhookB2HostTests` (có `BoMappingAsync` riêng) **không** đỏ và không sửa — chỉ đường webhook (không đọc cờ, D-550 (1)). Ba ca còn dùng `BoMappingAsync` mặc định (cờ `false`) với reader `delivered` (`E7_xmin_lech…`, `Job_xmin_lech…`, `TC53_TC31_xmin_lech…`) vẫn xanh vì khẳng định rollback `xmin` (không phụ thuộc kết cục `Applied`/`PendingConfirmation`); **để nguyên** (không đặt cờ) — đổi arrange không cần thiết.
+
+### 2. Phủ BR → test → tầng (lượt 2)
+
+| BR / TC | Ý | Test | Tầng | Ca |
+|---|---|---|---|---|
+| **BR-SHP-002-004**, BR-009 / **TC-54** (a)(c) | cờ `false` ⇒ `Status` giữ, `PendingConfirmStatus = đích`, 0 `ConfirmedAtUtc`, `StatusSource` không đổi, 0 ETO `Delivered`/`Returned`/`StatusChanged`, dòng sổ `PendingConfirmation` + `MappedStatus`, đúng 1 `Warning` (có provider + mã thô, không mã vận đơn), outcome `Unchanged`; `Delivered` **và** `Returned` | `ShippingHubW212dHostTests.TC54_BR004_D550_a_c_co_false__…` (Theory) | Integration | 2 |
+| BR-004 / TC-54 (b)(c) | CÙNG dòng, cờ `true` ⇒ `Applied` + `Reconciliation` + `ConfirmedAtUtc ≠ null` + 1 ETO đúng loại + 0 cảnh báo | `TC54_BR004_D550_b_c_co_true__…` (Theory) | Integration | 2 |
+| BR-004 / TC-54 (a)(b) đường JOB | `ShipmentReconcileJob` cùng luật | `TC54_BR004_D550_a_b_duong_JOB__…` (Theory bool) | Integration | 2 |
+| BR-004 / TC-54 (a)(b) đường TAY | `TriggerReconcileAsync` cùng luật | `ShippingHubW212eHostTests.TC54_BR004_D550_a_b_duong_tay__…` (Theory bool) | Integration | 2 |
+| BR-004 / TC-54 (đích khác) | `InTransit → OutForDelivery` cờ `false` vẫn `Applied`, 0 cảnh báo (không đọc cờ) | `TC54_D550_dich_khac_Delivered_Returned_khong_doc_co__…` | Integration | 1 |
+| BR-004 / TC-54 (d) | webhook `Delivered` + dòng ánh xạ cờ `true` (job nhặt lại) vẫn `PendingConfirmation`, 0 `ConfirmedAtUtc`, 0 ETO | `TC54_BR004_D550_d_webhook_Delivered_voi_co_true__…` | Integration | 1 |
+| BR-004 / TC-54 hợp đồng miền | nguồn `Pull` ⇒ `PendingConfirmation` (0 ETO, `StatusSource` giữ); `Reconciliation` ⇒ `Applied` + `ConfirmedAtUtc` + 1 ETO đúng loại; `Webhook` luôn `PendingConfirmation`; `CarrierStatusResolution` mang cả trạng thái và cờ trong MỘT bản ghi | `ShippingHubTc54ConfirmFlagTests.TC54_BR004_D550_*` | Unit | 7 |
+| **BR-004**, BR-003 / **TC-55** (a)(b) | đối soát (cờ `true`) mốc hãng 10:00 < mốc đã áp 10:05 ⇒ `Applied`, `ConfirmedAtUtc ≠ null`, 1 ETO (**0 → 1**), mốc giữ 10:05; `Delivered` + `Returned` | `TC55_BR004_D551_C2_doi_soat_moc_hang_cu_hon_moc_da_ap__…` (Theory) | Integration | 2 |
+| BR-004 / TC-55 (d) | cờ `false` (⇒ `Pull`) + mốc hãng cũ ⇒ vẫn `IgnoredStale`, 0 xác nhận, 0 ETO, dòng sổ `IgnoredStale` | `TC55_BR004_D551_C2_d_co_false_va_moc_hang_cu__…` | Integration | 1 |
+| BR-003 / **TC-56** | mốc hãng +7 h ⇒ cột `ProviderOccurredAtUtc` của dòng sổ GIỮ giá trị hãng; `LastProviderEventAtUtc` bị kẹp (≤ lúc nhận); vận đơn `Applied`; đúng 1 `Warning` "TƯƠNG LAI" | `TC56_BR003_D551_A2_moc_hang_tuong_lai_7h__…` | Integration | 1 |
+| **BR-006**, NFR-004 / **TC-57** mức DB | webhook thật qua `ShipmentWebhookReceiver` mang `to_address{…}`, `names[…]`, `receiver{name,phone}` ⇒ `RawPayloadMasked` ở `ShpShipmentEvents`: 0 "Lê Lợi/Bến Nghé/Nguyễn Văn A/Trần Thị B/SĐT"; `JsonNode.Parse` được; `event_id`/`status`/`tracking` còn; sau B2 (job nhặt lại ⇒ `Applied`) cột KHÔNG đổi | `TC57_BR006_NFR004_D552_RawPayloadMasked_o_DB_…` | Integration | 1 |
+
+Ghi chú TC-57 (mức DB): ca dùng `event_id` không chứa chuỗi số dài vì masker (cũ) che chuỗi ≥ ngưỡng chữ số — GUID hex làm `event_id` bị che một phần (`EVT-65ba***…`); không phải lỗi, nhưng **cần BA/BE biết** nếu hãng thật dùng `event_id` số dài: giá trị khoá nhận dạng trong `RawPayloadMasked` sẽ bị che (cột `ProviderEventId` riêng vẫn nguyên, nên không ảnh hưởng chống trùng).
+
+Số ca thêm: **7 unit** (`ShippingHubTc54ConfirmFlagTests`) + **15 integration** (TC-54: 10, TC-55: 3, TC-56: 1, TC-57: 1). 
+
+### 3. Số ca trước / sau (lượt này)
+
+| Lệnh | Trước | Sau |
+|---|---|---|
+| `dotnet build eCommerce.slnx --no-incremental` | 0 error, 8 warning (baseline) | 0 error, **8 warning** (0 mới) |
+| `dotnet test test/eCommerce.Tests --no-build` | 5141 | **5148** (0 fail, 0 skip) |
+| `dotnet test test/eCommerce.IntegrationTests --filter "ShippingHub\|PostgreSqlSchema"` | 366 (6 đỏ do `D-550` — xem §1) | **381** (0 fail, 0 skip; 6 m 22 s) |
+
+### 4. Negative control (lượt 2) — tất cả bằng `negative-control.ps1` (exit 0)
+
+Dòng bằng chứng nằm ở bảng "Negative control" đầu tệp (NC-99…NC-106 + NC-94…NC-98 chạy lại). Mọi lần đã mở log `artifacts/negative-control/*-do.log`: **0 `error CS`**, đỏ là `Assert.* Failure` trên đúng ca nêu; `-xanh.log` toàn xanh; sau cùng `git status` không có tệp `modules/**` đổi. Lệnh test: `dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~TC54"` (NC-99…103), `~TC55_BR004_D551` (NC-104), `~TC56_BR003_D551` (NC-105), `~TC57_BR006_NFR004_D552` (NC-106); `dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHubWebhookMaskerTests"` (NC-94…98).
+
+| Id | Tệp:dòng | Đột biến | Ca đỏ | Khôi phục |
+|---|---|---|---|---|
+| NC-99 | `ShipmentReconciler.cs:370` | `… Returned && !mapped.IsConfirmedByCarrier)` → `… && false)` (bỏ điều kiện cờ — **NC bắt buộc của SRS TC-54**) | 4/12: TC-54 (a)(c) ×2 + job `false` + tay `false` | xanh 12/12 |
+| NC-100 | `CarrierStatusMapper.cs:67` | mapper luôn trả cờ `true` | 4/12 (cùng nhóm (a)) | xanh 12/12 |
+| NC-101 | `CarrierStatusMapper.cs:67` | mapper luôn trả cờ `false` (không đọc cột) | 4/12: TC-54 (b)(c) ×2 + job `true` + tay `true` | xanh 12/12 |
+| NC-102 | `ShipmentReconciler.cs:370` | đảo điều kiện `!mapped.IsConfirmedByCarrier` → `mapped.IsConfirmedByCarrier` | 8/12 (cả (a) lẫn (b) và các ca TC05/TC30/TC33 cũ) | xanh 12/12 |
+| NC-103 | `ShipmentReconciler.cs:370` | đọc cờ ở MỌI đích (bỏ giới hạn `Delivered`/`Returned`) | 1/12: `TC54_D550_dich_khac_…` | xanh 12/12 |
+| NC-104 | `Shipment.cs:303` | bỏ ngoại lệ #14 của đối soát — TC-55 **integration** | 2/3: TC-55 (a)(b) (0 `ShipmentDeliveredEto`/`ReturnedEto`) | xanh 3/3 |
+| NC-105 | `Shipment.cs:298` | bỏ kẹp mốc `min(hãng, nhận)` — TC-56 **integration** | 1/1 (`LastProviderEventAtUtc` nhảy +7 h) | xanh 1/1 |
+| NC-106 | `ShipmentWebhookPayloadMasker.cs:83` | `Length > 0` → `Length < 0` (bỏ nhánh duyệt cây) — TC-57 **mức DB** | 1/1 (tên/địa chỉ còn trong cột) | xanh 1/1 |
+| NC-94…98 | `ShipmentWebhookPayloadMasker.cs` | 5 đột biến masker của lượt 1 (bảng §4 lượt 1) chạy lại bằng script — thay thế dòng chạy tay | 5 / 2 / 3 / 6 / 2 ca (trên 105) — khớp lượt 1 | xanh 105/105 |
+
+### 5. Nợ còn lại (có chủ)
+
+| Việc | Chủ | Lý do |
+|---|---|---|
+| TC-54 mức **unit của `ShipmentReconciler`** (chọn nguồn theo cờ) | `qa` | reconciler cần DB + UoW + outbox + reader giả; không có seam thuần. Phủ bằng 10 ca Integration + NC-99…103 (cùng điều kiện đỏ). Unit chỉ phủ hợp đồng miền mà reconciler dựa vào |
+| TC-56 (b) mức integration (`Kind = Local` ở reader/đường gọi) | `qa` | đã phủ 3 NC unit (NC-91…93); reader `NormalizeUtc` quy `Unspecified ⇒ Utc` không sinh `Local` — không có đường vào thực tế để dựng integration |
+| TC-57 mức DB cho dòng `reconcile:*` (`RawPayloadMasked` do reconciler tự dựng) | `qa` | JSON do reconciler sinh chỉ có `code`/`occurred`/`cod`/`hasCarrierReason` (không PII), đã khẳng định ở TC05 (`Contains hasCarrierReason`, `DoesNotContain tracking`) |
