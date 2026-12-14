@@ -4,6 +4,7 @@ using eCommerce.Kernel.Observability;
 using eCommerce.Messaging.Idempotency;
 using eCommerce.Sales;
 using eCommerce.ShippingHub.Carriers;
+using eCommerce.ShippingHub.Webhooks;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Volo.Abp;
@@ -499,7 +500,7 @@ public class ShipmentSubmitRetryJob : ITransientDependency
         => new(_shipments, _attempts, _guard, _bus, _uowManager, _guid, _clock, _tenant, _logger);
 
     private void GhiLockSkipped()
-        => _metrics?.LockSkipped.Add(1, new KeyValuePair<string, object?>(eCommerceMetricTags.Module, "shipping"));
+        => ShippingWebhookTelemetry.LockSkipped(_metrics); // BR-014: lỗi metric không lan ra nghiệp vụ
 
     private static string TenTenant(Guid? tenantId) => tenantId?.ToString() ?? "host";
 

@@ -488,3 +488,49 @@ git diff --stat -- modules src packages                 # không đổi so với
 - **Phát hiện: 0 bug** ở code `be` trong phạm vi đã phủ; hai ca đỏ ban đầu đều do thay đổi hợp lệ (đếm quyền/action) — đã sửa theo đúng số mới, không nới.
 - Quan sát (không phải lỗi): `ShipmentDiscrepancy.Resolve` **không** tự `Trim`/che — việc trim + che PII + cắt trần nằm ở `ShipmentDeliveryAdminService.ResolveAsync`; test pin hành vi này (`Resolve__dat_ResolvedAtUtc_va_luu_dung_ghi_chu_ben_goi_…`). Nếu sau này đưa `Resolve` ra gọi từ nơi khác, nơi đó phải che trước.
 - `eCommerce.Tests` không tham chiếu `NSubstitute`/`Moq`: fake viết tay (`ShpLockQa`, `ShpGuardQa`, `ShpEventBusQa`, `ShpAuditQa`, `ShpFixedClockQa`) + `RepoGia<T>` + `ThrowProxy`/`NoopUowManagerProxy` dùng lại của lát `W21-2c1`.
+
+## Lát `W21-2e` lượt 2a — Integration (N255)
+
+- Tệp test mới: `test/eCommerce.IntegrationTests/ShippingHubW212eHostTests.cs` (2 lớp: `ShippingHubW212eHttpTests` — `loyalty-http`, Host tiến trình con + PostgreSQL + Redis thật, token OpenIddict thật, quyền cấp thẳng `AbpPermissionGrants`, KHÔNG "allow all"; `ShippingHubW212eHostTests` — `loyalty-host`, Host ABP trong tiến trình + PostgreSQL + Redis thật; chỉ GIẢ reader hãng/khoá bọc/đồng hồ/Setting khuôn `W21-2d`). QA **không** sửa code sản phẩm; chưa chạy NC (lượt sau).
+- Phạm vi lượt này = 4 mục đầu của §4 ở trên (mục 5, 6, 8 và NC-55…NC-64 là lượt sau).
+
+### Bảng mục → test → trạng thái
+
+| Mục §4 | Yêu cầu | Test (lớp · tên rút gọn) | Số ca | Trạng thái |
+|---|---|---|---|---|
+| 1 / BR-012 | HTTP thật 8 route: 401 ẩn danh · 403 không quyền · 403 quyền của route khác · 200 đủ quyền · 200 `admin` — dữ liệu gieo MỚI mỗi lần gọi nên 200 là nghiệp vụ thật | `ShippingHubW212eHttpTests.W212e_HTTP_ma_tran_8_route__…` (8 route × 5 người gọi = 40 lời gọi) | 1 | ✅ xanh |
+| 1 / BR-006 | hình dạng body 200: `events` là PagedResult, KHÔNG có `rawPayload`/`sourceIp`; `reconcile` có `outcome`/`isReplay` | `W212e_HTTP_200_hinh_dang_body__…` | 1 | ✅ xanh |
+| 1 / BR-004 | `UpsertStatusMapping` `IsConfirmedByCarrier = true` chỉ có `Manage` ⇒ **403 thật**, 0 dòng ghi; đủ `Manage` + `Approve` ⇒ 200 + `ApprovedBy` ghi DB | `W212e_HTTP_Upsert_IsConfirmedByCarrier_true_thieu_Approve__…` | 1 | ✅ xanh |
+| 1 / D-548 ③ | đóng khung đã xác nhận thiếu `Approve` ⇒ 403, khung cũ KHÔNG đóng (`EffectiveTo` NULL, 1 dòng); đủ quyền ⇒ 200, 2 dòng, khung cũ đóng tại hôm nay | `W212e_HTTP_Upsert_dong_khung_da_xac_nhan_thieu_Approve__…` | 1 | ✅ xanh |
+| 1 / BR-008 | `0205` ⇒ **HTTP 409 thật** (sửa tay đích = hiện tại), body có `eCommerce:Shipping:0205`, 0 dòng `manual:*`, trạng thái nguyên | `W212e_HTTP_409_that__…` | 1 | ✅ xanh |
+| 2 / TC-53 (c) / BR-002 | bấm 2 lần cùng phút ⇒ lần 2 `IsReplay`, giữ `Outcome`/`RunId`, 0 gọi hãng thêm, 1 dòng sổ, 1 ETO; sang phút kế ⇒ chạy thật (`RunId` khác, gọi hãng lần 2) | `ShippingHubW212eHostTests.TC53c_BR002_…` | 1 | ✅ xanh |
+| 2 / TC-53 (e) | chèn sẵn dòng `reconcile:man:{phút}:{id}` ⇒ `Unchanged` + `IsReplay`, 1 dòng sổ, 0 lệch, 0 ETO, trạng thái nguyên | `TC53e_…` | 1 | ✅ xanh |
+| 2 / E7 / BR-008 | `DaThucThi` + `xmin` lệch ⇒ `BusinessException` `0205` `reason = ConcurrencyConflict`; rollback 0 dòng sổ / 0 ETO / đếm nguyên (409 ở lớp HTTP) | `TC53_TC31_xmin_lech_qua_duong_tay__…` | 1 | ✅ xanh |
+| 3 / D-547 | `Q14_CarrierFailed_HapThuGiuaChung_…`: reader giả đưa vận đơn sang `Delivered` trong lúc `GetStatusAsync` rồi trả `Failure`/`NotFound` ⇒ `CarrierFailed` (`0113`/`0204`), đếm = `Max − 1` GIỮ, `FailureReason` GIỮ, 0 lệch, `reconcile_failed` +1, 1 `Warning` | `Q14_CarrierFailed_HapThuGiuaChung_D547__…` (Theory 2 hàng) | 2 | ✅ xanh |
+| 4 / TC-39 | chạm trần ⇒ job bỏ qua; tay thành công ⇒ đếm 0, `LastReconciledAtUtc` đặt, job chọn lại; thất bại × 3 qua đường tay ⇒ đếm 3, đúng 1 `StuckInTransit` (`ActualStatus` NULL) | `TC39_duong_tay__…` | 1 | ✅ xanh |
+| 4 / TC-31 | điểm phát `webhook_missing` SAU commit (kết nối khác đã thấy `Delivered`); không phát điểm đo nào khi rollback (`xmin`); listener ném lỗi ở đường `Applied` ⇒ kết quả/DB/ETO như cũ; `lock_skipped` +1 ở `Busy` | `TC31_BR014_duong_tay__…` (2) · `TC53_TC31_xmin_…` · `TC31_S19_…` | 3 + 1 | ✅ xanh |
+| 4 / TC-31 / BR-014 | listener ném lỗi ở điểm `lock_skipped` của đường tay (`Busy`) ⇒ phải vẫn `Busy`, không 500 | `TC31_BR014_S19_duong_tay_Created_khoa_ban__listener_nem_loi_van_Busy_khong_500` | 1 | 🔴 **ĐỎ CÓ CHỦ ĐÍCH — BUG `be`** (xem §5) |
+
+### Số ca (lượt 2a)
+
+| Tầng | Trước | Sau | Ghi chú |
+|---|---|---|---|
+| `test/eCommerce.IntegrationTests` (lọc `ShippingHub` + `PostgreSqlSchema`) | **330** | **345** (344 xanh + 1 đỏ có chủ đích) | +15 ca: `ShippingHubW212eHttpTests` 5 + `ShippingHubW212eHostTests` 10 (Q14 là Theory 2 hàng) |
+| `test/eCommerce.Tests` | 5108 | không đổi | lượt này không đụng |
+
+### Cổng đã chạy (N255, lượt 2a)
+
+```text
+dotnet build test/eCommerce.IntegrationTests                                                                   # exit 0 · 0 error · 0 warning
+dotnet test test/eCommerce.IntegrationTests --no-build --filter "FullyQualifiedName~ShippingHubW212eHttpTests"  # Passed 5 / Failed 0
+dotnet test test/eCommerce.IntegrationTests --no-build --filter "FullyQualifiedName~ShippingHubW212eHostTests"  # Passed 9 / Failed 1 (TC31_BR014_S19_…listener_nem_loi… — bug be)
+dotnet test test/eCommerce.IntegrationTests --no-build --filter "FullyQualifiedName~ShippingHubW212"           # Passed 59 / Failed 1 (cùng ca)
+```
+
+### 5. Phát hiện / nợ (lượt 2a)
+
+- 🐞 **BUG (code `be`, chưa sửa — QA không sửa code sản phẩm):** `modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentManualReconcileService.cs:91` gọi trực tiếp `_metrics?.LockSkipped.Add(...)` không bọc `try/catch`. Listener metric ném lỗi ⇒ `TriggerReconcileAsync` ném `InvalidOperationException` (thành 500) thay vì trả `Busy` — vi phạm BR-014 ("lỗi metric không làm hỏng nghiệp vụ"). Các điểm phát khác của đường tay (`reconcile_failed`, `webhook_missing`…) đi qua `ShippingWebhookTelemetry` đã nuốt lỗi (ca `TC31_BR014_duong_tay__listener_metric_nem_loi__…` xanh). Cách sửa gợi ý: dùng `ShippingWebhookTelemetry.LockSkipped(_metrics)`. Ca đỏ `TC31_BR014_S19_…listener_nem_loi_van_Busy_khong_500` sẽ xanh sau khi sửa (cùng mẫu với `ShipmentReconcileJob.GhiLockSkipped` `:344` và `ShipmentEventRetryJob.cs:146` — cũng gọi trực tiếp, nên cần `be` rà cả hai).
+- `0205` ⇒ 409 qua HTTP chứng minh bằng đường "sửa tay đích = hiện tại" (cùng mã `0205`, cùng ánh xạ `AbpExceptionHttpStatusCodeOptions` ở Host); đường `xmin` lệch của đường tay không dựng được qua HTTP (Host tiến trình con chưa có reader hãng thật ⇒ luôn `NotSupported`) nên phủ ở lớp Host trong tiến trình (mã `0205` + `reason`).
+- Chưa làm (giao lượt sau): mục 5 (D-548 ⑥ (2)(3) đa tenant/23505/đua Resolve), mục 6 (Override DB thật: `xmin`, outbox, audit `Parameters`), mục 8 (2 process + Redis thật) và NC-55…NC-64.
+- Gotcha đã gặp (đã xử lý, ghi để lượt sau tránh): `ShipmentReconcileJob.ChayAsync()` quét CẢ DB dùng chung và ghi bản ghi guard theo (hãng, tenant, phút). Ca `TC39_duong_tay_…` chạy job ở phút thật làm ca `W21-2d` `Job_loi_mot_van_don__…` (chạy sau) đỏ (3 `Error` thay vì 1) — sửa bằng đồng hồ giả +3..+18 giờ ngẫu nhiên cho ca TC-39 (khoá guard không trùng). Quy tắc: ca nào gọi `Job.ChayAsync()` phải dùng phút riêng.
+- Số đo cuối lượt: `dotnet test test/eCommerce.IntegrationTests --no-build --filter "FullyQualifiedName~ShippingHub|FullyQualifiedName~PostgreSqlSchema"` ⇒ Total 345 · Passed 344 · Failed 1 (ca bug `be` ở trên) — baseline 330 ⇒ +15.

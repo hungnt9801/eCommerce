@@ -1,6 +1,7 @@
 using System.Text.Json;
 using eCommerce.Kernel.Observability;
 using eCommerce.Messaging.Idempotency;
+using eCommerce.ShippingHub.Webhooks;
 using Microsoft.Extensions.Logging;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.DistributedLocking;
@@ -88,7 +89,7 @@ public class ShipmentManualReconcileService : ITransientDependency
                     _logger.LogInformation(
                         "Đối soát tay: khoá {Khoa} đang bận — Busy, 0 bản ghi guard, 0 gọi hãng, không đổi đếm. ShipmentId={ShipmentId}",
                         lockName, shipment.Id);
-                    _metrics?.LockSkipped.Add(1, new KeyValuePair<string, object?>(eCommerceMetricTags.Module, "shipping"));
+                    ShippingWebhookTelemetry.LockSkipped(_metrics); // BR-014: lỗi metric không lan ra nghiệp vụ
                     return Dto(shipment, ShipmentReconcileOutcome.Busy, runId: null);
                 }
             }

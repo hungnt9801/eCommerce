@@ -143,7 +143,7 @@ public class ShipmentEventRetryJob : ITransientDependency
         if (giu is null)
         {
             _logger.LogWarning("JOB {Job}: bỏ nhịp tenant {TenantId} — khoá {Khoa} đang bận (SkipIfBusy). [SHP-EVT-SKIP]", TenJob, TenTenant(tenantId), tenKhoa);
-            _metrics?.LockSkipped.Add(1, new KeyValuePair<string, object?>(eCommerceMetricTags.Module, ShippingWebhookTelemetry.LockModule));
+            ShippingWebhookTelemetry.LockSkipped(_metrics); // BR-014: lỗi metric không lan ra nghiệp vụ
             return;
         }
 
