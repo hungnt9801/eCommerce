@@ -534,3 +534,55 @@ dotnet test test/eCommerce.IntegrationTests --no-build --filter "FullyQualifiedN
 - Chưa làm (giao lượt sau): mục 5 (D-548 ⑥ (2)(3) đa tenant/23505/đua Resolve), mục 6 (Override DB thật: `xmin`, outbox, audit `Parameters`), mục 8 (2 process + Redis thật) và NC-55…NC-64.
 - Gotcha đã gặp (đã xử lý, ghi để lượt sau tránh): `ShipmentReconcileJob.ChayAsync()` quét CẢ DB dùng chung và ghi bản ghi guard theo (hãng, tenant, phút). Ca `TC39_duong_tay_…` chạy job ở phút thật làm ca `W21-2d` `Job_loi_mot_van_don__…` (chạy sau) đỏ (3 `Error` thay vì 1) — sửa bằng đồng hồ giả +3..+18 giờ ngẫu nhiên cho ca TC-39 (khoá guard không trùng). Quy tắc: ca nào gọi `Job.ChayAsync()` phải dùng phút riêng.
 - Số đo cuối lượt: `dotnet test test/eCommerce.IntegrationTests --no-build --filter "FullyQualifiedName~ShippingHub|FullyQualifiedName~PostgreSqlSchema"` ⇒ Total 345 · Passed 344 · Failed 1 (ca bug `be` ở trên) — baseline 330 ⇒ +15.
+
+## Lát `W21-2e` lượt 2b — Integration (N255)
+
+- Tệp test mới: `test/eCommerce.IntegrationTests/ShippingHubW212eDbTests.cs` (2 lớp: `ShippingHubW212eDbHostTests` — `loyalty-host`, Host ABP trong tiến trình + PostgreSQL + Redis thật, dịch vụ `ShipmentDeliveryAdminService`/`ShipmentOverrideService` lấy từ DI THẬT (không "allow all"), lớp bọc chỉ để ghi log / dựng ca đua `xmin` / ép thời gian chờ khoá; `ShippingHubW212eDbHttpTests` — `loyalty-http`, Host tiến trình con + một Host tiến trình con THỨ HAI cùng DB/Redis). QA **không** sửa code sản phẩm; chưa chạy NC (đề xuất NC-55…NC-64 ở lượt 1 còn nguyên, thêm NC-65…NC-68 ở cuối mục này).
+- Phạm vi lượt này = mục 5, 6, 8 của §4 lượt 1.
+
+### Bảng mục → test → trạng thái
+
+| Mục §4 | Yêu cầu | Test (lớp · tên rút gọn) | Ca | Trạng thái |
+|---|---|---|---|---|
+| 5 / D-548 ⑥ (2) | tenant A KHÔNG thấy dòng ánh xạ / lệch / sự kiện của tenant B (đọc hai chiều; `GetEvents` vận đơn B ⇒ `EntityNotFound`) | `ShippingHubW212eDbHostTests.D548_6_2_tenant_A_khong_thay_…` | 1 | ✅ xanh |
+| 5 / D-548 ⑥ (2) | `Resolve`/`Approve`/`Override` theo Id của tenant khác ⇒ `EntityNotFound`; dòng B không đổi, 0 `manual:*`, 0 ETO; khoá không kẹt (B xử lý được ngay) | `D548_6_2_Resolve_Approve_Override_theo_Id_cua_tenant_khac__…` | 1 | ✅ xanh |
+| 5 / D-548 ③ | `Upsert` cùng khoá nghiệp vụ ở tenant khác ⇒ tạo dòng RIÊNG của A, dòng B nguyên (không 400, không bị đóng khung) | `D548_3_Upsert_cung_khoa_o_tenant_khac__…` | 1 | ✅ xanh |
+| 5 / D-548 ⑥ (3) | 8 task `Upsert` đồng thời cùng nội dung: unique `UX_…Window` ném `23505` cho kẻ thua ⇒ retry MỘT lần ⇒ idempotent cùng `Id`, 1 dòng, 0 lỗi lọt ra; lặp tới khi log thấy ít nhất một lần retry `23505` (bằng chứng đường retry thật chạy) | `D548_6_3_Upsert_dua_cung_noi_dung__…` | 1 | ✅ xanh |
+| 5 / D-548 ⑥ (3) | 4 task `Upsert` đồng thời KHÁC nội dung: 1 thắng, kẻ thua `AbpValidationException` (400 "cấm sửa đè"), KHÔNG `DbUpdateException`; 1 dòng | `D548_6_3_Upsert_dua_khac_noi_dung__…` | 1 | ✅ xanh |
+| 5 / D-548 ②⑤ | đua 2 `Resolve` (2 task + khoá Redis thật, 4 vòng): cả hai thành công, cùng ghi chú + `ResolvedAtUtc` lần đầu (so ở µs của PostgreSQL), DB giữ ghi chú lần đầu, đúng 1 comment audit | `D548_5_Resolve_dua_hai_task_khoa_Redis_that__…` | 1 | ✅ xanh |
+| 5 / D-548 ⑤ | khoá `discrepancy-resolve` do TEST giữ (Redis thật) ⇒ `eCommerce:Lock:0001`, lệch vẫn mở; nhả ⇒ `Resolve` chạy | `D548_5_Resolve_khoa_Redis_do_test_giu__…` | 1 | ✅ xanh |
+| 5 / BR-006 | `Resolve` che SĐT/email TRƯỚC khi lưu (cột DB không chứa bản thô, phần thường giữ); comment audit không chứa ghi chú | `BR006_Resolve_che_SDT_email_…` | 1 | ✅ xanh |
+| 6 / BR-002/004 | `Override` DB thật: `StatusSource = Manual`, `ConfirmedAtUtc` NULL, đúng 1 dòng `manual:*` `Applied`, outbox đúng 1 `ShipmentStatusChangedEto`, comment che SĐT; gửi lại cùng đích ⇒ `0205`, vẫn 1 dòng/1 ETO | `Override_DB_that__thanh_cong_Manual_…` | 1 | ✅ xanh |
+| 6 / E7 / BR-008 | `xmin` lệch (hook repo ghi vận đơn bằng kết nối khác ngay trước `INSERT` sổ) ⇒ `0205` `reason = ConcurrencyConflict`, rollback: 0 `manual:*`, 0 ETO, trạng thái nguyên, ghi của người kia GIỮ, 1 `Warning` | `Override_DB_that__xmin_lech__…` | 1 | ✅ xanh |
+| 6 / 8 | 2 `Override` đồng thời cùng đích (khoá Redis thật, 3 vòng): đúng 1 thắng, người kia `0205`, 1 dòng `manual:*`, 1 ETO | `Override_dua_hai_task_khoa_Redis_that__…` | 1 | ✅ xanh |
+| 8 / D-536 AQ1 | `Created` + khoá `shipment-create` (Redis thật) do TEST giữ ⇒ `Lock:0001`, 0 ghi/ETO, khoá `shipment-override` đã nhả | `Override_van_don_Created__khoa_shipment_create_…` | 1 | ✅ xanh |
+| 6 / D-548 ① (HTTP thật) | `override-status`: audit CÓ dòng (đối chứng dương: `Parameters` có `shipmentId`) nhưng `Parameters` không chứa `Reason` thô (dấu riêng + SĐT + email), `AbpAuditLogs` không chứa SĐT/email thô, comment có | `ShippingHubW212eDbHttpTests.D548_1_audit_Override_HTTP__…` | 1 | ✅ xanh |
+| 6 / D-548 ① (HTTP thật) | `resolve`: `Parameters` + toàn dòng `AbpAuditLogs` không chứa `ResolutionNote` thô (dấu + SĐT + email), comment "resolved" có, cột DB đã che | `D548_1_audit_Resolve_HTTP__…` | 1 | ✅ xanh |
+| 8 | **HAI tiến trình Host** (Host 1 của fixture + Host 2 mở thêm cùng DB/Redis, token từng Host): (a) 2 request `resolve` đồng thời mỗi request vào một Host ⇒ cả hai `200`, cùng ghi chú, 2 dòng audit, đúng 1 comment "resolved" (3 vòng); (b) tiến trình TEST giữ khoá `ecommerce:shipping:shipment-create:…` bằng `SET NX` trên Redis ⇒ `override-status` qua Host 2 ⇒ **409** `eCommerce:Lock:0001`, 0 ghi, khoá `shipment-override` nhả; nhả khoá ⇒ hết `Lock:0001` | `Hai_tien_trinh_Host_Redis_that__…` | 1 | ✅ xanh |
+
+### Số ca (lượt 2b)
+
+| Tầng | Trước | Sau | Ghi chú |
+|---|---|---|---|
+| `test/eCommerce.IntegrationTests` (lọc `ShippingHub` + `PostgreSqlSchema`) | **345** | xem §Cổng | +15 ca: `ShippingHubW212eDbHostTests` 12 + `ShippingHubW212eDbHttpTests` 3 |
+| `test/eCommerce.Tests` | 5108 | không đổi | lượt này không đụng |
+
+### Ghi chú thiết kế / nợ (lượt 2b)
+
+- Mục (8) "2 process": hai tiến trình Host chạy thật (Host 2 mở bằng `MoiTruong.MoHostAsync`, **lưu ý** hàm này `flushall` Redis của container nên chạy sau khi Host 1 đã sẵn sàng — an toàn vì token/quyền ở PostgreSQL). Khoá `shipment-create` được giữ bởi tiến trình test bằng `SET NX` thẳng key `ecommerce:` + tên khoá (đúng tiền tố `AbpDistributedLockOptions.KeyPrefix`); đối chứng: ca khoá nhả cho thấy HẾT `Lock:0001` ⇒ khoá giả lập đúng key thật. Khoá `discrepancy-resolve` được chứng minh bằng đua giữa HAI Host. **Chưa làm**: đua `shipment-create` giữa hai Host với `CreateShipment` (SHP-001, ngoài phạm vi W21-2e).
+- Audit qua HTTP bật sẵn ở Host (dòng `AbpAuditLogs` có thật cho cả hai route) ⇒ kiểm `Parameters` là kiểm thật, không phải vô nghĩa (đối chứng dương: `Parameters` chứa `shipmentId`/`id`).
+- Gotcha mới: (1) gọi `GetQueryableAsync` ngoài UoW ambient ⇒ `ObjectDisposedException` (production có interceptor mở UoW; test mở tường minh); (2) `ResolvedAtUtc` đi qua PostgreSQL mất tick thứ 7 ⇒ so ở µs; (3) `Created` bắt buộc có `ProviderTrackingCode` (CK `CK_ShpShipments_Created_TrackingCode`).
+- NC đề xuất thêm (cho lượt NC): **NC-65** bỏ `[DisableAuditing]` ở `ResolveDiscrepancyDto.ResolutionNote` (`ShipmentDeliveryDtos.cs:~106`) ⇒ `D548_1_audit_Resolve_HTTP__…` đỏ; **NC-66** `ShipmentOverrideService.cs:~149` bỏ `catch … LaXungDotDuLieu` ⇒ `Override_DB_that__xmin_lech__…` đỏ (lỗi DB lọt ra thay vì `0205`); **NC-67** `ShipmentDeliveryAdminService.cs:352` bỏ `when (lan == 0 && …)`/retry ⇒ `D548_6_3_Upsert_dua_…` đỏ; **NC-68** `ShipmentDeliveryAdminService.cs:163-166` (đã là NC-58) — nay có thêm ca `D548_5_Resolve_dua_…` + `Hai_tien_trinh_…` cùng đỏ.
+
+### Cổng đã chạy (N255, lượt 2b)
+
+```text
+dotnet build test/eCommerce.IntegrationTests                                                                     # exit 0 · 0 error
+dotnet test test/eCommerce.IntegrationTests --no-build --filter "FullyQualifiedName~ShippingHubW212eDbHostTests" # Passed 12 / Failed 0
+dotnet test test/eCommerce.IntegrationTests --no-build --filter "FullyQualifiedName~ShippingHubW212eDbHttpTests" # Passed 3 / Failed 0 (Host thứ hai mở + đóng trong ca)
+dotnet test test/eCommerce.IntegrationTests --no-build --filter "FullyQualifiedName~ShippingHub|FullyQualifiedName~PostgreSqlSchema"
+                                                                                                                 # Total 360 · Passed 360 · Failed 0 · 10 m 39 s (baseline 345 ⇒ +15)
+git diff --stat -- modules src packages shared                                                                   # rỗng (code sản phẩm không bị chạm)
+```
+
+Ghi chú: ca đỏ có chủ đích của lượt 2a (`TC31_BR014_S19_…listener_nem_loi_van_Busy_khong_500`) đã XANH vì `be` sửa `ShipmentManualReconcileService.cs:92` (dùng `ShippingWebhookTelemetry.LockSkipped`) trong commit `fe69c14c`; chạy toàn bộ cuối lượt 2b = 360/360. QA không chạm code sản phẩm.
