@@ -197,6 +197,28 @@ public static class eCommerceMetricNames
     /// </summary>
     public const string ShippingShipmentsPendingSubmit = "shipping_shipments_pending_submit";
 
+    // ---- VẬN CHUYỂN — webhook & đối soát (`SHP-002` §13, `SHP-002-arch` §3.5, lát `W21-2c1`) — 7 metric; nhãn dùng lại tập đã có (`provider`/`result`/`reason`/`kind`/`from`/`to`), 0 nhãn mới. ----
+    /// <summary>Số webhook ĐÃ XÁC THỰC theo kết quả xử lý — Counter, nhãn `provider`, `result` (`applied`/`duplicate`/`stale`/`rejected`/`unmatched`/`pending_confirmation`/`payload_conflict`). B1 (`W21-2c1`) phát `duplicate`/`payload_conflict`; phần còn lại thuộc B2 (`W21-2c2`).</summary>
+    public const string ShippingWebhookReceivedTotal = "shipping_webhook_received_total";
+
+    /// <summary>🚨 Webhook BỊ TỪ CHỐI — Counter, nhãn `provider` (mã hãng đã đăng ký hoặc `unknown`), `reason` (6 nhãn: `ip_not_allowed`/`bad_token`/`too_large`/`malformed`/`not_configured`/`unknown_tenant`). Tăng đột biến ⇒ điều tra tấn công.</summary>
+    public const string ShippingWebhookRejectedTotal = "shipping_webhook_rejected_total";
+
+    /// <summary>Số lần gọi API hãng thất bại khi đối soát — Counter, nhãn `provider`. ⏳ Điểm phát ở `W21-2d`.</summary>
+    public const string ShippingReconcileFailedTotal = "shipping_reconcile_failed_total";
+
+    /// <summary>Số lệch phát hiện khi đối soát/xử lý — Counter, nhãn `provider`, `kind` (`status_mismatch`/`stuck`/`webhook_only`/`amount_mismatch`/`unmapped_status`/`unmatched_event` — giá trị cuối GIỮ CHỖ). ⏳ Điểm phát ở `W21-2c2`/`W21-2d`.</summary>
+    public const string ShippingReconcileDiscrepancyTotal = "shipping_reconcile_discrepancy_total";
+
+    /// <summary>Số vận đơn đối soát PHẢI SỬA LẠI vì webhook bị mất — Counter, nhãn `provider` (đo chất lượng webhook của hãng). ⏳ Điểm phát ở `W21-2d`.</summary>
+    public const string ShippingWebhookMissingTotal = "shipping_webhook_missing_total";
+
+    /// <summary>🚨 GAUGE (không phải counter): số vận đơn quá hạn SLA chưa kết thúc; không nhãn. `> 0` liên tục ⇒ cảnh báo. ⏳ Điểm phát ở `W21-2d` (job đối soát).</summary>
+    public const string ShippingShipmentsStuck = "shipping_shipments_stuck";
+
+    /// <summary>Số lần chuyển tiến NHIỀU BƯỚC (`#16`, `D-119`) — Counter, nhãn `provider`, `from`, `to` (số enum `ShipmentStatus`, hữu hạn). Chỉ quan sát (BR-014). ⏳ Điểm phát ở `W21-2c2` (B2).</summary>
+    public const string ShippingStatusSkippedTotal = "shipping_status_skipped_total";
+
     /// <summary>Toàn bộ tên metric — nguồn sự thật duy nhất cho test `TC-06`.</summary>
     public static readonly IReadOnlyList<string> All =    [
         MessagingOutboxPending,
@@ -264,7 +286,15 @@ public static class eCommerceMetricNames
         ShippingShipmentDuplicateIgnoredTotal,
         ShippingFeeDiscrepancyTotal,
         // 🆕 `W20-2h` — gauge thứ 4 (D-523 (11)): vận đơn chờ job thử lại.
-        ShippingShipmentsPendingSubmit
+        ShippingShipmentsPendingSubmit,
+        // 🆕 `SHP-002` (`WP-21`, `W21-2c1`) — 7 metric webhook/đối soát (51 → 58).
+        ShippingWebhookReceivedTotal,
+        ShippingWebhookRejectedTotal,
+        ShippingReconcileFailedTotal,
+        ShippingReconcileDiscrepancyTotal,
+        ShippingWebhookMissingTotal,
+        ShippingShipmentsStuck,
+        ShippingStatusSkippedTotal
     ];
 
     /// <summary>
@@ -351,7 +381,15 @@ public static class eCommerceMetricNames
             [ShippingCarrierCallFailedTotal] = nameof(eCommerceMetrics.ShippingCarrierCallFailed),
             [ShippingShipmentDuplicateIgnoredTotal] = nameof(eCommerceMetrics.ShippingShipmentDuplicateIgnored),
             [ShippingFeeDiscrepancyTotal] = nameof(eCommerceMetrics.ShippingFeeDiscrepancy),
-            [ShippingShipmentsPendingSubmit] = nameof(eCommerceMetrics.SetShippingShipmentsPendingSubmit)
+            [ShippingShipmentsPendingSubmit] = nameof(eCommerceMetrics.SetShippingShipmentsPendingSubmit),
+            // 🆕 `SHP-002` (`WP-21`)
+            [ShippingWebhookReceivedTotal] = nameof(eCommerceMetrics.ShippingWebhookReceived),
+            [ShippingWebhookRejectedTotal] = nameof(eCommerceMetrics.ShippingWebhookRejected),
+            [ShippingReconcileFailedTotal] = nameof(eCommerceMetrics.ShippingReconcileFailed),
+            [ShippingReconcileDiscrepancyTotal] = nameof(eCommerceMetrics.ShippingReconcileDiscrepancy),
+            [ShippingWebhookMissingTotal] = nameof(eCommerceMetrics.ShippingWebhookMissing),
+            [ShippingShipmentsStuck] = nameof(eCommerceMetrics.SetShippingShipmentsStuck),
+            [ShippingStatusSkippedTotal] = nameof(eCommerceMetrics.ShippingStatusSkipped)
         };
 
     /// <summary>
@@ -388,7 +426,13 @@ public static class eCommerceMetricNames
             [PromotionAppliedTotal] = "Sales chưa tạo Order ở WP-24 (SAL-001) — chưa có mốc 'sau commit'.",
             // 🆕 `LOY-001` (`WP-31`): SRS §7.1 gắn `LoyaltyPointsExpiringSoonEto` là "đề xuất" và chưa định job/`N` ngày ⇒ chưa có điểm phát thật.
             // Đóng khi `ba` chốt job nhắc hết hạn (số `N`, chu kỳ) — KHÔNG bịa job ở lượt ③b.
-            [LoyaltyPointsExpiringSoon] = "SRS LOY-001 §7.1 chưa định job/số ngày N cho 'sắp hết hạn' (ETO ExpiringSoon ở trạng thái đề xuất)."
+            [LoyaltyPointsExpiringSoon] = "SRS LOY-001 §7.1 chưa định job/số ngày N cho 'sắp hết hạn' (ETO ExpiringSoon ở trạng thái đề xuất).",
+            // 🆕 `SHP-002` (`WP-21`, `W21-2c1`): B1 (receiver) chỉ phát `shipping_webhook_received_total` + `shipping_webhook_rejected_total`. 5 metric còn lại thuộc hạ tầng CHƯA dựng — nợ có chủ, đóng ở lát nêu:
+            [ShippingStatusSkippedTotal] = "Cần B2 `ShipmentEventProcessor` (W21-2c2) — điểm phát là bước áp chuyển tiến nhiều bước #16 (SHP-002-arch §5.2/§5.6).",
+            [ShippingReconcileDiscrepancyTotal] = "Cần `ShipmentDiscrepancyWriter` (B2 W21-2c2) + `ShipmentReconciler` (W21-2d) — điểm phát là lúc ghi/cập nhật `Discrepancy` (SHP-002-arch §5.2/§5.3).",
+            [ShippingReconcileFailedTotal] = "Cần `ShipmentReconciler` (W21-2d) — điểm phát là lời gọi `IShippingCarrierStatusReader` thất bại (SHP-002-arch §5.3).",
+            [ShippingWebhookMissingTotal] = "Cần `ShipmentReconciler` (W21-2d) — điểm phát là vận đơn đối soát phải sửa lại vì webhook mất (SHP-002-arch §5.3).",
+            [ShippingShipmentsStuck] = "Cần job đối soát `ShipmentReconcileJob` (W21-2d) — setter `SetShippingShipmentsStuck` gọi mỗi nhịp (SHP-002-arch §5.3, khuôn `SetShippingShipmentsPendingSubmit`)."
         };
 }
 
@@ -541,6 +585,14 @@ public sealed class eCommerceMetrics : ISingletonDependency
     public Counter<long> ShippingShipmentDuplicateIgnored { get; }
     public Counter<long> ShippingFeeDiscrepancy { get; }
 
+    // ---- VẬN CHUYỂN — webhook & đối soát (`SHP-002`) ----
+    public Counter<long> ShippingWebhookReceived { get; }
+    public Counter<long> ShippingWebhookRejected { get; }
+    public Counter<long> ShippingReconcileFailed { get; }
+    public Counter<long> ShippingReconcileDiscrepancy { get; }
+    public Counter<long> ShippingWebhookMissing { get; }
+    public Counter<long> ShippingStatusSkipped { get; }
+
     // ---- Histogram ----
     public Histogram<double> HttpRequestDurationSeconds { get; }
 
@@ -571,6 +623,9 @@ public sealed class eCommerceMetrics : ISingletonDependency
 
     /// <summary>`SHP-001` (`W20-2h`) — số vận đơn chờ job thử lại ở nhịp gần nhất (tổng mọi tenant).</summary>
     private long _shippingShipmentsPendingSubmit;
+
+    /// <summary>`SHP-002` §13 — số vận đơn quá hạn SLA chưa kết thúc ở nhịp đối soát gần nhất.</summary>
+    private long _shippingShipmentsStuck;
 
     public void SetMessagingOutboxPending(long value) => Interlocked.Exchange(ref _messagingOutboxPending, value);
     public void SetMessagingDlqSize(long value) => Interlocked.Exchange(ref _messagingDlqSize, value);
@@ -606,6 +661,9 @@ public sealed class eCommerceMetrics : ISingletonDependency
 
     /// <summary>`SHP-001` §13 (`W20-2h`) — ghi số vận đơn chờ job thử lại (worker `ShipmentSubmitRetryWorker` cập nhật mỗi nhịp).</summary>
     public void SetShippingShipmentsPendingSubmit(long value) => Interlocked.Exchange(ref _shippingShipmentsPendingSubmit, value);
+
+    /// <summary>`SHP-002` §13 (`W21-2c1`) — ghi số vận đơn quá hạn SLA chưa kết thúc (job đối soát `W21-2d` cập nhật mỗi nhịp). Chưa có nơi gọi (xem `ChuaCoNoiPhat`).</summary>
+    public void SetShippingShipmentsStuck(long value) => Interlocked.Exchange(ref _shippingShipmentsStuck, value);
 
     public eCommerceMetrics()
         : this(new Meter(MeterName, MeterVersion))
@@ -711,6 +769,20 @@ public sealed class eCommerceMetrics : ISingletonDependency
         ShippingFeeDiscrepancy = _meter.CreateCounter<long>(eCommerceMetricNames.ShippingFeeDiscrepancyTotal,
             unit: "{shipment}", description: "Số lần phí hãng báo lệch phí ước tính (SHP-001) — nhãn provider.");
 
+        // 🆕 `SHP-002` (`WP-21`, `W21-2c1`) — 6 counter webhook/đối soát (gauge `shipping_shipments_stuck` ở dưới). Nhãn hữu hạn; CẤM mã vận đơn/tenant/IP.
+        ShippingWebhookReceived = _meter.CreateCounter<long>(eCommerceMetricNames.ShippingWebhookReceivedTotal,
+            unit: "{webhook}", description: "Số webhook vận đơn đã xác thực theo kết quả xử lý (SHP-002) — nhãn provider, result.");
+        ShippingWebhookRejected = _meter.CreateCounter<long>(eCommerceMetricNames.ShippingWebhookRejectedTotal,
+            unit: "{webhook}", description: "Số webhook vận đơn bị từ chối (SHP-002) — nhãn provider, reason; tăng đột biến ⇒ điều tra tấn công.");
+        ShippingReconcileFailed = _meter.CreateCounter<long>(eCommerceMetricNames.ShippingReconcileFailedTotal,
+            unit: "{call}", description: "Số lần gọi API hãng thất bại khi đối soát (SHP-002) — nhãn provider.");
+        ShippingReconcileDiscrepancy = _meter.CreateCounter<long>(eCommerceMetricNames.ShippingReconcileDiscrepancyTotal,
+            unit: "{discrepancy}", description: "Số lệch phát hiện (SHP-002) — nhãn provider, kind.");
+        ShippingWebhookMissing = _meter.CreateCounter<long>(eCommerceMetricNames.ShippingWebhookMissingTotal,
+            unit: "{shipment}", description: "Số vận đơn đối soát phải sửa lại vì webhook bị mất (SHP-002) — nhãn provider.");
+        ShippingStatusSkipped = _meter.CreateCounter<long>(eCommerceMetricNames.ShippingStatusSkippedTotal,
+            unit: "{transition}", description: "Số lần chuyển tiến nhiều bước #16 (SHP-002, D-119) — nhãn provider, from, to; chỉ quan sát.");
+
         HttpRequestDurationSeconds = _meter.CreateHistogram<double>(eCommerceMetricNames.HttpRequestDurationSeconds,
             unit: "s", description: "Độ trễ xử lý request HTTP.");
         PromotionEvalDurationSeconds = _meter.CreateHistogram<double>(eCommerceMetricNames.PromotionEvalDurationSeconds,
@@ -766,6 +838,11 @@ public sealed class eCommerceMetrics : ISingletonDependency
         _meter.CreateObservableGauge(eCommerceMetricNames.ShippingShipmentsPendingSubmit,
             () => Interlocked.Read(ref _shippingShipmentsPendingSubmit),
             unit: "{shipment}", description: "Số vận đơn SubmitFailed (còn trong diện job) + Submitting chờ job thử lại (SHP-001 §13).");
+
+        // 🆕 `SHP-002` (`WP-21`, `W21-2c1`) — gauge vận đơn quá hạn SLA chưa kết thúc (không nhãn).
+        _meter.CreateObservableGauge(eCommerceMetricNames.ShippingShipmentsStuck,
+            () => Interlocked.Read(ref _shippingShipmentsStuck),
+            unit: "{shipment}", description: "Số vận đơn quá hạn SLA chưa kết thúc — > 0 liên tục ⇒ cảnh báo (SHP-002 §13).");
 
         // 🆕 `REP-001` / `WP-26` — Gauge đa nhãn theo `projection` (tập hữu hạn: ban-hang/ton-kho).
         _meter.CreateObservableGauge(eCommerceMetricNames.ReportingWatermarkLagSeconds,

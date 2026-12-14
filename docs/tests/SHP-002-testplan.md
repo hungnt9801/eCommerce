@@ -82,3 +82,76 @@ dotnet test test/eCommerce.IntegrationTests --no-build \
 - `negative-control.ps1` chưa dùng được cho lát này vì tệp chưa commit — sau khi ORCH commit, có thể chạy lại NC-1/NC-2 bằng script để ghi bảng tự động (đột biến đã chứng minh đỏ bằng tay).
 - Cột `Assets/schema.sql` nằm trong `test/**` nên QA sinh lại được; migration và code sản phẩm **không** bị QA đổi.
 - Chưa có probe HTTP / Playwright: lát không có endpoint/UI.
+
+---
+
+## Lát `W21-2c1` — đường vào B1 (verifier + factory + resolver tenant + receiver + 7 metric) — phiên `N250`
+
+- Code được test (BE, QA **không sửa**): `modules/ShippingHub/eCommerce.ShippingHub.Domain/Webhooks/{IShipmentWebhookVerifier,ShipmentWebhookVerifierBase,WebhookIpAllowlist,WebhookVerification}.cs`, `…Application/Webhooks/{ShipmentWebhookReceiver,WebhookTenantResolver,ShipmentWebhookVerifierFactory,ShippingWebhookTelemetry,WebhookInbound}.cs`, `shared/eCommerce.Kernel/Observability/eCommerceMetrics.cs` (+7 metric, `All` 51 → 58).
+- Hợp đồng: SRS TC-02, 03, 07, 13, 14, 15, 16, 25, 49, 51; `SHP-002-arch` §2.3, §3.2, §3.5, §5.1, §7; BR-001, BR-006, BR-014 (+ BR-002, BR-011, BR-012 phần B1).
+- docDeviation của be (đã kiểm đúng như vậy): duplicate/conflict trả `Accepted = true`, HTTP 200, `ShipmentEventId = null`, `EventStatus = null` (phân biệt bằng metric `result` + log); `VerifyAsync` chạy trong `CurrentTenant.Change(tenantId)`; kích thước kiểm ở phạm vi host bằng `BodyLength`.
+- Tệp test mới: `test/eCommerce.Tests/ShippingHub/ShippingHubWebhookB1Tests.cs` (128 ca, `FakeShipmentWebhookVerifier` kế thừa lớp cơ sở thật — 0 verifier hãng thật) · `…/ShippingHubWebhookKienTrucTests.cs` (5 ca, reflection §2.3) · `test/eCommerce.IntegrationTests/ShippingHubWebhookB1HostTests.cs` (14 ca: Host ABP thật + PostgreSQL 17 + Redis 7 Testcontainers, receiver/repo/UoW/Setting thật; KHÔNG đụng DB dev).
+- Tệp sửa (nâng hằng, không giảm ca): `test/eCommerce.Tests/Reporting/RepVanHanhTests.cs` (`Metric_All_co_51_…` → `Metric_All_co_58_ten_va_4_ten_reporting`, 51 → 58 cả hai dòng) · `test/eCommerce.Tests/Observability/MetricsTests.cs` (hậu tố `_stuck` + thông điệp).
+
+### 1. Phủ yêu cầu của lát (TC → test → tầng)
+
+| Mã | Yêu cầu | Test (tên rút gọn) | Tầng | Trạng thái |
+|---|---|---|---|---|
+| **BR-SHP-002-001** / TC-13 | IP ngoài allowlist ⇒ 0201/403, 0 dòng, metric `ip_not_allowed`; CIDR ranh giới/IPv6/IPv4-mapped/phần tử rác | `TC13_TC14_BR001_tu_choi_webhook_khong_hop_le_o_lop_co_so` · `TC13_BR001_allowlist_CIDR_ranh_gioi` · `TC13_BR001_receiver_IP_ngoai_allowlist__403_0201_…` · (integration) `TC13_BR001_IP_la_thi_0_dong__IP_trong_dai_co_dong__allowlist_rong_0207` · `BR001_moi_nhan_tu_choi__0_dong_ShipmentEvents_DB_that` | Unit + Integration (PG thật, Setting thật) | ✅ |
+| **BR-SHP-002-001** / TC-14 | token sai/thiếu ⇒ 0202/403, so hằng thời gian, token không vào log | `TC14_BR001_TokenEquals_hang_thoi_gian_…` · `TC14_BR001_receiver_token_sai_hoac_thieu__403_0202_…` · `TC14_BR001_lop_co_so_so_token_bang_FixedTimeEquals_VerifyAsync_khong_virtual` · `BR001_chu_ky_rieng_cua_hang_chay_SAU_token_…` | Unit | ✅ |
+| **BR-SHP-002-001** / TC-15 | body > `MaxWebhookBodyBytes` ⇒ 0209/413, không đọc thân, đếm BYTE, ngưỡng là Setting, Setting rác ⇒ mặc định | `TC15_BR001_kich_thuoc_*` (4) · `TC15_BR001_receiver_*` (4) · (integration) `TC15_BR001_nguong_mac_dinh_65536_byte__bang_nguong_ghi_vuot_1_byte_413_0_dong` | Unit + Integration | ✅ |
+| **BR-SHP-002-001** / TC-16 | chưa cấu hình (hãng không verifier / thiếu HashToken / allowlist rỗng) ⇒ 0207 fail-closed | `TC16_BR001_BR009_thieu_cau_hinh_*` · `TC16_BR001_BR009_receiver_hang_chua_co_verifier_*` · `TC16_BR001_receiver_*` · `Factory_*` (3) · (integration) `DI_that_WP21_0_verifier_hang__ghn_ghtk_403_0207_0_dong` | Unit + Integration | ✅ |
+| **BR-SHP-002-001** (thứ tự lớp) | kích thước → hãng → tenant → IP → token → parse; 6 nhãn hữu hạn + HTTP SRS §6.2; nhãn lạ ⇒ `not_configured` | `BR001_thu_tu_lop_co_dinh__…` · `BR001_dung_6_nhan_huu_han_…` · `BR001_HTTP_cua_tung_nhan_theo_SRS_6_2` · `BR001_receiver_verifier_tra_nhan_la__…` | Unit | ✅ |
+| **BR-SHP-002-002** / TC-02 | gửi trùng 1.000 lần (tuần tự và song song 32 luồng) ⇒ đúng 1 dòng, 200 mỗi lần, 0 `25P02`/500, `duplicate` = 999; không event id ⇒ khoá `h:`+hash canonical | (integration) `TC02_BR002_NFR002_1000_lan_trung_TUAN_TU__…` · `…_SONG_SONG_32_luong__…` · `TC02_BR002_khong_co_event_id__khoa_h_hash__…` | Integration (PG thật) | ✅ |
+| **BR-SHP-002-002** / TC-03 | cùng khoá khác hash (E8) ⇒ 200, dòng gốc nguyên, log Error `eCommerce:Messaging:0001` không payload, `payload_conflict`; song song 20 payload ⇒ 1 dòng | (integration) `TC03_BR002_E8_cung_khoa_khac_hash__…` · `TC03_BR002_E8_song_song_20_payload_khac_nhau_cung_khoa__…` | Integration | ✅ |
+| **BR-SHP-002-002** (23505 theo TÊN) | `23505` khác tên/SqlState khác ⇒ NÉM LẠI, không coi là trùng | `BR002_23505_theo_TEN_index__loi_unique_khac_…` (6) · (integration) `BR002_23505_nhan_theo_TEN_index__va_khoa_chinh_…` | Unit + Integration | ✅ |
+| **BR-SHP-002-006** / TC-07 (ứng dụng) | dòng lưu `RawPayloadMasked` đã che, `PayloadHash` của thân gốc, 0 payload trong log ở mọi đường (6 nhãn + thành công) | `TC07_BR006_NFR004_receiver_chen_RawPayloadMasked_da_che_…` · `TC07_BR006_NFR004_moi_duong_tu_choi_khong_log_payload_…` · (integration) `TC07_BR006_NFR004_dong_luu_da_che_hash_cua_than_goc_log_khong_payload_metadata_dung` (hàm masker: `ShippingHubWebhookMaskerTests` — `W21-2a`) | Unit + Integration | ✅ |
+| **BR-SHP-002-001/006** / TC-51 | payload sai định dạng ⇒ 0203/400, 0 dòng, log có độ dài + SHA-256 body, không payload, `malformed`; lỗi lạ của verifier không bị nuốt | `TC51_BR006_BR001_parse_thieu_tracking__…` · `TC51_BR001_moi_kieu_sai_dinh_dang_deu_400_0203_0_dong` (10) · `TC51_BR001_loi_la_cua_verifier_khong_bi_nuot_thanh_400` | Unit | ✅ |
+| **BR-SHP-002-011** / TC-49 | resolver `tenantCode`: (a) `host`/`HOST` ⇒ null; (b) tenant tên `host` ⇒ 0207/404 + 1 log Error + 0 dòng; (c) lạ/tắt ⇒ 0207; theo tên CHUẨN HOÁ (ABP 10.7); `ITenantStore` + `DefaultTenantStore` THẬT | `TC49a_*` (4) · `TC49b_*` (4) · `TC49c_*` · `TC49_BR011_ten_giong_host_*` · `TC49_BR011_ma_rong_*` · (integration) `TC49_BR011_resolver_THAT_voi_ITenantStore_THAT__…` | Unit + Integration | ✅ |
+| **BR-SHP-002-011** (tenant của khoá) | `VerifyAsync` chạy trong `Change(tenant)`; cùng event id ở 2 tenant + host = 3 dòng; duplicate trong tenant | `BR011_BR001_VerifyAsync_chay_trong_CurrentTenant_Change__…` (unit + integration) · (integration) `BR011_cung_ProviderEventId_o_2_tenant_va_host__3_dong_rieng__…` · `BR011_BR002_receiver_ghi_TenantId_khoa_h_hash_…` | Unit + Integration | ✅ |
+| **NFR-011** / TC-25 | 7 metric đúng tên SRS §13 trong `All` (58, không trùng); 7 instrument thật, `stuck` là gauge; `ChuaCoNoiPhat` đúng 5 có lý do; nhãn ⊆ `Allowed`, không `Forbidden`, 50 hãng lạ ⇒ 1 giá trị `provider` | `TC25_NFR011_*` (4) · `Metric_All_co_58_ten_va_4_ten_reporting` · `Ten_metric_theo_dung_quy_uoc_snake_case_va_hau_to_don_vi` | Unit | ✅ |
+| **BR-SHP-002-014** (phần B1) | lỗi/listener ném khi ghi metric, hoặc metric `null` ⇒ kết quả không đổi | `BR014_metric_null_khong_lam_hong_ket_qua_tu_choi` · `BR014_listener_metric_nem_loi_thi_ket_qua_van_nhu_cu` | Unit | ✅ (phần B1; TC-31 đầy đủ thuộc `W21-2d`) |
+| **BR-SHP-002-012** / §2.3 | 0 `[AllowAnonymous]` mới (6 kiểu Web + `SystemController.Ping` đã có, 0 ShippingHub); receiver không `IApplicationService`/`[RemoteService]`/route; Contracts 0 kiểu webhook; HttpApi không dùng receiver | `ShippingHubWebhookKienTrucTests` (5 ca) | Unit (reflection) | ✅ |
+
+- **Ghi nhận cho ORCH (không phải lỗi lát):** `eCommerce.HttpApi.Controllers.SystemController.Ping` (`GET /api/v1/system/ping`, phase 0) có `[AllowAnonymous]` nhưng KHÔNG nằm trong phép quét nguồn của `AllowlistCongKhaiTests` (chỉ quét `Web/Controllers` + `HttpApi.Host`) — test reflection mới ghi nó vào "nền" để thấy đủ.
+- **Thứ tự lớp đã đo:** token cấu hình thiếu cho 0207 chỉ sau khi IP qua lớp IP (IP lạ nhận 0201, vẫn bị từ chối) — đúng thứ tự arch §3.2, test ghi nhận.
+- Chưa phủ **có chủ đích**: TC-01/04/09–12/17/22/26/34–36/44/47/52 (B2, `W21-2c2`); TC-05/18–21/27/30/31/33/38/40/42/43/50 (`W21-2d`); 23/24/28/39/45/46/48/53 (`W21-2e`); đa instance 2 process + Redis không thuộc B1 (idempotency B1 dựa unique DB — đã đo song song 32 luồng trên PG thật).
+
+### 2. Số ca theo tầng (K-06)
+
+| Tầng | Trước | Sau | Ghi chú |
+|---|---|---|---|
+| `test/eCommerce.Tests` (toàn bộ) | **4711** | **4844** | **+133** (128 + 5 kiến trúc), 0 fail, 0 xoá/skip; 2 ca cũ chỉ đổi số 51 → 58 và hậu tố `_stuck` |
+| `test/eCommerce.IntegrationTests` (lọc `ShippingHub` + `PostgreSqlSchema`) | **203** | **217** | **+14** ca `ShippingHubWebhookB1HostTests`, 0 fail |
+| Domain invariant | — | — | luật Domain B1 (allowlist/token/kích thước) có ca ở `ShippingHubWebhookB1Tests` (lớp cơ sở thật) |
+| Application (≥ 3: happy/sai dữ liệu/sai quyền) | — | — | receiver: happy (unit + integration), sai dữ liệu (TC-51), "sai quyền" = IP/token/tenant (TC-13/14/49) |
+| API 200/401/403 | — | — | **N/A**: P10 — 0 endpoint ở WP-21 (§2.3, test kiến trúc khoá); endpoint khi P10 được duyệt |
+| UI Vitest | — | — | **N/A**: không chạm UI |
+
+### Negative control W21-2c1
+
+> ⚠️ `negative-control.ps1` từ chối tệp chưa commit (exit 3) ⇒ đột biến áp **tay** bằng script tạm (Python): sao lưu → thay đúng 1 chuỗi → chạy test → khôi phục từ sao lưu → chạy lại. Mọi log đỏ đã mở: đỏ vì **assert** (`error CS` = 0 mọi lượt). Khôi phục chứng minh bằng `sha256` trước = sau (cột `sha256` là 16 ký tự đầu) và `sha256sum -c` toàn bộ tệp sản phẩm của lát = OK. Lệnh unit: `dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHubWebhookB1Tests"`; integration: `dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~ShippingHubWebhookB1HostTests"`.
+
+| Ngày | Mã | Tệp | sha256 | Đột biến (nhóm luật) | Khi đột biến | Sau khôi phục |
+|---|---|---|---|---|---|---|
+| 2026-12-14 | NC-10 | `Domain/Webhooks/ShipmentWebhookVerifierBase.cs` | `b841e458de036145` | `FixedTimeEquals(a, b)` → `a.Length == b.Length` (quyền: so token) | exit 1 — 9 ca đỏ (TC-14 `Expected: 403`…) | exit 0 — 128/128 |
+| 2026-12-14 | NC-11 | `…VerifierBase.cs` | `b841e458de036145` | bỏ lớp IP (`config.MaxBodyBytes < 0 && !Contains(…)`) (quyền: IP) | exit 1 — 10 ca đỏ (TC-13 CIDR/receiver…) | exit 0 |
+| 2026-12-14 | NC-12 | `Application/Webhooks/WebhookTenantResolver.cs` | `49bdc30ecb783f68` | `if (found is null)` → `|| _normalizer is not null` (bỏ chống mơ hồ `host`) | exit 1 — TC-49b đỏ (receiver chạm UoW ở ca tenant `host` — 0 dòng bị vi phạm) | exit 0 |
+| 2026-12-14 | NC-13 | `Application/Webhooks/ShipmentWebhookReceiver.cs` | `ac62f18c7e67ba40` | bỏ `ShipmentWebhookPayloadMasker.Apply` (lưu thân thô) (BR-006) | exit 1 — TC-07 đỏ (`Strings differ`, `RawPayloadMasked` còn SĐT) | exit 0 |
+| 2026-12-14 | NC-14 | `…ShipmentWebhookReceiver.cs` | `ac62f18c7e67ba40` | tắt kiểm `BodyLength > maxBytes` (kích thước) | exit 1 — 4 ca đỏ (TC-15 receiver, TC-07 413) | exit 0 |
+| 2026-12-14 | NC-15 | `…ShipmentWebhookReceiver.cs` | `ac62f18c7e67ba40` | tắt kiểm byte thật của thân (tin `BodyLength` khai) | exit 1 — `TC15_…khong_tin_BodyLength_khai_thap…` | exit 0 |
+| 2026-12-14 | NC-16 | `…VerifierBase.cs` | `b841e458de036145` | tắt kiểm kích thước ở lớp cơ sở | exit 1 — 3 ca đỏ (TC-15 byte/ranh giới) | exit 0 |
+| 2026-12-14 | NC-17 | `…ShipmentWebhookReceiver.cs` | `ac62f18c7e67ba40` | `Change(tenant.TenantId)` → `Change(null)` (cách ly tenant) | exit 1 — `BR011_…VerifyAsync_chay_trong_CurrentTenant_Change` | exit 0 |
+| 2026-12-14 | NC-18 | `Application/Webhooks/ShippingWebhookTelemetry.cs` | `77a14b96fe790447` | `catch (Exception)` → `when (metrics is null)` (BR-014: lỗi metric lan ra) | exit 1 — `BR014_listener_metric_nem_loi…` | exit 0 |
+| 2026-12-14 | NC-19 | `…ShipmentWebhookReceiver.cs` | `ac62f18c7e67ba40` | bắt `23505` KHÔNG theo tên (`when (ex is not null)`) (idempotency) — unit | exit 1 — `BR002_23505_theo_TEN…` (6 InlineData) `Assert.Same` | exit 0 |
+| 2026-12-14 | NC-20 | `…ShipmentWebhookReceiver.cs` | `ac62f18c7e67ba40` | như NC-19 — integration (PK `23505` bị nuốt) | exit 1 — `BR002_23505_nhan_theo_TEN…` `Assert.IsType<DbUpdateException>` | exit 0 — 14/14 |
+| 2026-12-14 | NC-21 | `…ShipmentWebhookReceiver.cs` | `ac62f18c7e67ba40` | sai tên index (`UxShipmentOrderGeneration`) ⇒ duplicate không nhận ra | exit 1 — 6 ca đỏ (TC-02 ×3, TC-03 ×2, BR-011) | exit 0 |
+| 2026-12-14 | NC-22 | `…ShipmentWebhookReceiver.cs` | `ac62f18c7e67ba40` | bỏ so `PayloadHash` (E8 coi như duplicate) (idempotency) | exit 1 — 2 ca đỏ (TC-03 tuần tự + song song) | exit 0 |
+
+### 3. Cổng đã chạy (N250)
+
+```text
+dotnet build eCommerce.slnx --no-incremental                  # exit 0 · 0 error · 8 warning (CS8604 cũ Address/Sales; 0 mới — 4 warning của test mới đã sửa sau lượt build đầu)
+dotnet test test/eCommerce.Tests --no-build                   # exit 0 · Passed 4844 / Failed 0 (trước: 4711)
+dotnet test test/eCommerce.IntegrationTests --no-build --filter "FullyQualifiedName~ShippingHub|FullyQualifiedName~PostgreSqlSchema"   # exit 0 · Passed 217 / Failed 0 (trước: 203)
+```

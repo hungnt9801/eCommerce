@@ -1,5 +1,6 @@
 using eCommerce.ShippingHub.Carriers;
 using eCommerce.ShippingHub.Carriers.Ghn;
+using eCommerce.ShippingHub.Webhooks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Volo.Abp;
@@ -43,6 +44,11 @@ public class ShippingHubApplicationModule : AbpModule
         // Factory SCOPED (khác ChannelConnectorFactory singleton): provider dùng ISettingProvider + typed HttpClient (Host đăng ký) ⇒ resolve từ scope của lời gọi, không chụp scoped từ root.
         context.Services.AddScoped<ShippingCarrierProviderFactory>();
         context.Services.AddScoped<IShippingCarrierProviderFactory>(sp => sp.GetRequiredService<ShippingCarrierProviderFactory>());
+
+        // SHP-002 B1 (W21-2c1): factory verifier webhook theo khuôn factory hãng. WP-21 đăng ký 0 verifier thật (payload/chữ ký GHN/GHTK chưa xác minh — Q1, D-533 (5)) ⇒ mọi mã hãng TryGet = null ⇒ 0207 (fail-closed).
+        // Thêm hãng = thêm một verifier + MỘT dòng AddSingleton(new ShipmentWebhookVerifierRegistration(code, typeof(...))) + AddTransient<verifier>(). ShipmentWebhookReceiver/WebhookTenantResolver: ITransientDependency (ABP tự đăng ký).
+        context.Services.AddScoped<ShipmentWebhookVerifierFactory>();
+        context.Services.AddScoped<IShipmentWebhookVerifierFactory>(sp => sp.GetRequiredService<ShipmentWebhookVerifierFactory>());
     }
 
     /// <summary>
