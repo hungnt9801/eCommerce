@@ -1,8 +1,8 @@
 # `SHP-002` — Kiến trúc phần code (WP-21 / `W21-1`)
 
-> Vai **ARCH**, phiên **N247**, chuỗi `gd3-2`, hàng `W21-1` (bước F2), nhánh `feat/gd3-wp21-webhook-van-don`. **Vòng 2** — đồng bộ `D-536` (AQ1–AQ4) + `D-537` (AQ5) và SRS **v0.4.5** (S1–S13 đã áp, TC-44…TC-53); §9.2 không còn câu mở.
+> Vai **ARCH**, phiên **N247**, chuỗi `gd3-2`, hàng `W21-1` (bước F2), nhánh `feat/gd3-wp21-webhook-van-don`. **Vòng 3 (hiện hành)** — gắn SRS **v0.4.7** (S1–S24 đã áp). Vòng 2 đã đồng bộ `D-536` (AQ1–AQ4) + `D-537` (AQ5) và SRS **v0.4.5** (S1–S13 đã áp, TC-44…TC-53); §9.2 không còn câu mở.
 > **Vòng 3 (phiên N247, `W21-1` F2 — sửa theo [`SHP-002-arch-docreview.md`](../../reviews/SHP-002-arch-docreview.md) vòng 1: 0 P1 · 5 P2 · 11 P3)** — áp `D-538`…`D-541`: map HTTP đủ 10 mã `02xx` + TC70 `13 → 23` + ca dải mã mới ở `W21-2a` (§3.5, §7 — `D-539`); đường tay `TriggerReconcileAsync` có guard riêng + lớp hai `23505`, hợp đồng `ReconcileResultDto` + enum `ShipmentReconcileOutcome` (§3.1, §3.5, §5.3 — `D-540`); sửa tay sang `Cancelled` ⇒ `0206`, `Rejected` + `0210` giữ, hai trigger một hàm, `ShipmentEvent : Entity<Guid>, IMultiTenant` (§2.2, §4, §5.2, §5.5 — `D-541`); đường bắt kịp mọi consumer (§1.3, §3.3 — `D-538`); bảng TC theo lát làm lại + bảng phủ 53 TC (§7); tenant của `ProcessAsync` (§2.3, §5.2); SRS-delta S14–S24 (§9.1). Kèm sửa `SHP-001-arch.md` vòng 10 (#15/#16).
-> Tài liệu này **chỉ thiết kế** phần code của [`shp-002-webhook-trang-thai-van-don.md`](./shp-002-webhook-trang-thai-van-don.md) (sau đây gọi **SRS**, bản **v0.4.6**; tạm duyệt gắn bản `D-533`).
+> Tài liệu này **chỉ thiết kế** phần code của [`shp-002-webhook-trang-thai-van-don.md`](./shp-002-webhook-trang-thai-van-don.md) (sau đây gọi **SRS**, bản **v0.4.7**; tạm duyệt gắn bản `D-533`).
 > **Không** code, **không** sinh migration, **không** sửa SRS. Chỗ thiết kế buộc lệch SRS ⇒ §9.1 (SRS-delta, `ba` sửa).
 > Docreview SRS: [`SHP-002-docreview.md`](../../reviews/SHP-002-docreview.md) (vòng G1: `DOC-OK`, 0 P1 · 0 P2 · 11 P3). Khuôn tài liệu: [`SHP-001-arch.md`](./SHP-001-arch.md).
 > Quyết định áp dụng: `D-17`, `D-109`, `D-114` (P4, P8, P10, R0, R2), `D-119`, `D-424`, `D-503`, `D-511`, `D-512`, `D-515`, `D-516`, `D-517`, `D-518`, `D-525`, `D-532`, **`D-533`, `D-534`, `D-535`, `D-536`, `D-537`, `D-538`, `D-539`, `D-540`, `D-541`** ([decisions](../../nhanh/decisions.md)).
@@ -465,7 +465,7 @@ public ProviderEventDecision ApplyProviderEvent(
 
 ### 9.1 SRS-delta (BA sửa — arch **không** sửa SRS)
 
-> **Trạng thái: S1–S13 đã áp ở `shp-002` v0.4.5** (commit `5d7dea4c`, kèm `D-536`/`D-537`, TC-44…TC-53) — giữ làm vết. **Vòng 3: S14–S24 MỚI, ⬜ chờ `ba` áp** trên nhánh WP-21 trước code `W21-2c2`/`W21-2d` (bảng thứ hai). Arch **chỉ liệt kê**, không sửa SRS. `D-539` 0 SRS-delta.
+> **Trạng thái: S1–S13 đã áp ở `shp-002` v0.4.5** (commit `5d7dea4c`, kèm `D-536`/`D-537`, TC-44…TC-53) — giữ làm vết. **Vòng 3: S14–S24 đã áp ở `shp-002` v0.4.7** (commit `a86ea0db`, bảng thứ hai) — giữ làm vết như S1–S13. Arch **chỉ liệt kê**, không sửa SRS. `D-539` 0 SRS-delta.
 
 | # | Mục SRS | Sửa (đã áp v0.4.5) |
 |---|---|---|
@@ -483,9 +483,9 @@ public ProviderEventDecision ApplyProviderEvent(
 | S12 | §7.1 ghi chú cơ chế | Khuôn as-built `onUnitOfWorkComplete: true, useOutbox: true` (`ShipmentSubmitPipeline.cs:185`) thay `onUnitOfWorkComplete: false` |
 | S13 | §5.2 `ShpShipmentEvents` | Không có `ShipmentId`/`ClientOrderCode` ⇒ `GetEventsAsync` lọc theo `(ProviderCode, ProviderTrackingCode)` của vận đơn; webhook không kèm mã hãng (§5.2 `ClientOrderCode` "tra theo cột này") chưa có đường — ghi giới hạn hoặc thêm cột |
 
-**Vòng 3 — SRS-delta mới (⬜ `ba` áp):**
+**Vòng 3 — SRS-delta (đã áp ở `shp-002` v0.4.7, commit `a86ea0db`):**
 
-| # | Mục SRS | Sửa | Nguồn |
+| # | Mục SRS | Sửa (đã áp v0.4.7) | Nguồn |
 |---|---|---|---|
 | S14 | §3.3 dòng `Received → Rejected`; §12 (:955, mã lạ); TC-17 | thêm lý do "hoặc không ánh xạ được `ProviderStatusCode` (`FailureCode = 0210`)"; §12 thêm "dòng sự kiện `Rejected` (`0210`)"; TC-17 kỳ vọng thêm `Status = Rejected`, `FailureCode = 0210` | `D-541` #9, docrev #9 |
 | S15 | §3.2 #2 cột "Ai được phép" | thêm "đối soát" (hãng huỷ, mất webhook ⇒ lấy lại qua `Source = Reconciliation`; arch §5.6) — **không** thêm sửa tay | `D-541` #3 |
