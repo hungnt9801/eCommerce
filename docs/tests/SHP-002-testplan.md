@@ -368,7 +368,26 @@ negative-control.ps1 NC-39, 39b, 40, 40b, 41, 42             # exit 0 cả 6 lư
 
 ### Negative control W21-2d
 
-_(Lượt 2 — chưa làm; ORCH commit điểm xanh rồi gọi lượt NC. Nhóm luật cần đột biến: tiền COD `Money.Equals` (`ShipmentCodComparer`), trạng thái (`IsReconcileEligible`/chờ `WebhookOnly`/`Reason`→`0205`), idempotency (bắt 23505 THEO TÊN, `RunId`/guard), đếm thất bại + trần `MaxReconcileAttempts`, khoá `shipment-create`/`ReconcileRun` có tenant, điểm phát `webhook_missing`/`reconcile_failed` SAU commit, cờ `Enabled`.)_
+| Ngày | Mã | Tệp:dòng | sha256 | Đột biến (nhóm luật) | Khi đột biến | Sau khôi phục |
+|---|---|---|---|---|---|---|
+| 2026-12-14 | NC-43 | modules/ShippingHub/eCommerce.ShippingHub.Domain/Shipments/ShipmentDeliveryStateMachine.cs:78 | dao IsReconcileEligible (IsActive -> !IsActive) | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHubW212dDomainTests" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-14 | NC-44 | modules/ShippingHub/eCommerce.ShippingHub.Domain/Shipments/ShipmentCodComparer.cs:33 | COD: bo so cung Currency/Money.Equals, so decimal tran | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~ShippingHubW212dHostTests" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-14 | NC-45 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentReconciler.cs:380 | bo ClearPendingConfirm o nhanh WebhookOnly (D-546 (6)) | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~ShippingHubW212dHostTests" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-14 | NC-46 | modules/ShippingHub/eCommerce.ShippingHub.Domain/Shipments/Shipment.cs:315 | bo guard Reason -> 0205 MissingCarrierReason (D-546 (1)) | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~ShippingHubW212dHostTests" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-14 | NC-47 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentReconciler.cs:267 | bat 23505 theo TEN -> bat moi 23505 (TC-53 e) | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~ShippingHubW212dHostTests" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-14 | NC-48 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentReconciler.cs:221 | tran MaxReconcileAttempts >= -> > (TC-38) | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~ShippingHubW212dHostTests" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-14 | NC-50 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentReconciler.cs:160 | phat reconcile_failed khi rollback do xmin (E7) | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~ShippingHubW212dHostTests" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-14 | NC-49 | modules/ShippingHub/eCommerce.ShippingHub.Domain/Shipments/Shipment.cs:399 | RecordReconcileSuccess bo reset dem that bai lien tiep | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHubW212dDomainTests" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-14 | NC-51 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentReconciler.cs:396 | phat webhook_missing TRUOC commit (truoc InsertAsync/CompleteAsync) | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~ShippingHubW212dHostTests" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-14 | NC-52 | modules/ShippingHub/eCommerce.ShippingHub.Domain/ShippingHubLockKeys.cs:37 | khoa ReconcileRun bo tenant (TC-53 a) | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~ShippingHubW212dHostTests" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-14 | NC-53 | modules/ShippingHub/eCommerce.ShippingHub.Application/ShippingHubApplicationModule.cs:72 | dao co ShippingHub:Workers:Enabled (TC-43) | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHubW212dDomainTests" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-14 | NC-54 | modules/ShippingHub/eCommerce.ShippingHub.Application/Webhooks/ShipmentEventRetryJob.cs:93 | bo canh bao [SHP-EVT-TON] (TC-40: 1 Warning/nhip truoc khoa) | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~ShippingHubW212dHostTests" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+
+Ghi chú NC (N253, lượt 2): chạy từ PowerShell, tuần tự; mỗi dòng: đột biến → ĐỎ (exit 1, log `artifacts/negative-control/*-do.log` không có `error CS`, đỏ do ASSERT các ca của lát) → khôi phục → XANH (exit 0). `git status --short modules src shared test` rỗng sau cả 12 lượt (tệp đích đã commit `938239a0`, script tự kiểm byte gốc).
+
+Phủ theo nhóm luật: tiền COD (NC-44) · trạng thái/đủ điều kiện (NC-43) · WebhookOnly/chờ xác nhận (NC-45) · lý do hãng → 0205 (NC-46) · idempotency 23505 theo TÊN (NC-47) · trần đếm thất bại + reset đếm (NC-48, NC-49) · điểm phát metric sau commit/không khi rollback (NC-50, NC-51) · khoá có tenant (NC-52) · cờ worker (NC-53) · cảnh báo tồn Received (NC-54).
+
+⚠ NC-54 chứng minh ca TC-40 ĐỎ khi bỏ cảnh báo `[SHP-EVT-TON]`; thứ tự "cảnh báo TRƯỚC khoá" (so chỉ số log) chưa có đột biến đảo thứ tự riêng (cần sửa nhiều dòng — script chỉ nhận một đột biến) ⇒ nợ ghi nhận.
 
 ### 3. Cổng đã chạy (N253, lượt 1)
 
