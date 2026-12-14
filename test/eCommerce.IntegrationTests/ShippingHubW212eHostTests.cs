@@ -866,6 +866,109 @@ public class ShippingHubW212eHostTests(LoyaltyHostFixture ha)
         }
     }
 
+    // ═════════════════════════ W21-4 (N257): khe còn mở (3) + TC-53 (d) với guard THẬT ═════════════════════════
+
+    private Task<long> DemGuardAsync(Guid shipmentId)
+        => DemAsync("""select count(*) from "MsgIdempotencyRecords" m where position($1 in to_jsonb(m)::text) > 0""", shipmentId.ToString("N"));
+
+    /// <summary>
+    /// SRS §6.1 "`NotEligible` muộn" (S25) ở ĐƯỜNG TAY — hai điểm: (i) `truoc_doc_anh`: webhook hấp thụ vận đơn SAU bước 1b nhưng TRƯỚC khi reconciler đọc ảnh (chen ở lúc xin khoá `shipment-create`, vận đơn `Created`) — chưa gọi hãng;
+    /// (ii) `sau_goi_hang`: hấp thụ TRONG LÚC gọi hãng thành công (đã tốn quota) — 0 ghi. Cả hai chạy TRONG `xuLy` của guard ⇒ CÓ đúng 1 bản ghi guard, `RunId = null`, `IsReplay = false` lần đầu, 0 dòng sổ/lệch/ETO, đếm + `LastReconciledAtUtc` giữ.
+    /// Bấm lại cùng phút khi vận đơn VẪN hấp thụ ⇒ bước 1b trả `NotEligible` mới (KHÔNG qua guard: 0 bản ghi guard thêm, 0 khoá, 0 gọi hãng); chỉ khi trạng thái bị đưa NGƯỢC ra khỏi hấp thụ (test dựng bằng SQL — production không có đường này) guard mới phát lại ⇒ `IsReplay = true`.
+    /// </summary>
+    [Theory]
+    [InlineData("truoc_doc_anh")]
+    [InlineData("sau_goi_hang")]
+    public async Task S25_NotEligible_muon_duong_tay__co_ban_ghi_guard_lan_dau_IsReplay_0_0_ghi_dem_giu__bam_lai_khi_con_hap_thu_la_1b_moi__guard_chi_phat_lai_khi_het_hap_thu(string cach)
+    {
+        var truoc = cach == "truoc_doc_anh";
+        var c = await VanDonAsync(truoc ? ShipmentStatus.Created : ShipmentStatus.InTransit, daDem: 1, moc: truoc ? null : DateTime.UtcNow.AddHours(-1));
+        await W212eGieo.BoMappingAsync(ha.Nguon, c.Prov);
+        var tenKhoa = ShippingHubLockKeys.ShipmentCreate(c.Tenant, c.OrderId);
+        var daHapThu = false;
+        void HapThu()
+        {
+            daHapThu = true;
+            ExecAsync("""update "ShpShipments" set "Status" = $2, "StatusSource" = 1, "ConfirmedAtUtc" = now() where "Id" = $1""", c.ShipmentId, (int)ShipmentStatus.Delivered).GetAwaiter().GetResult();
+        }
+
+        using var rig = Dung(khoaBan: ten =>
+        {
+            if (truoc && !daHapThu && ten == tenKhoa)
+                HapThu();                                                          // chen giữa bước 1b và lúc reconciler đọc ảnh
+            return false;                                                          // khoá KHÔNG bận
+        });
+        var doc = rig.Doc(c.Prov, _ =>
+        {
+            if (!truoc && !daHapThu)
+                HapThu();                                                          // hấp thụ NGAY trong lúc gọi hãng
+            return Tt("out", DateTime.UtcNow.AddMinutes(-10));                     // hãng trả THÀNH CÔNG
+        });
+
+        var lan1 = await TayAsync(rig, c);
+
+        Assert.Equal(ShipmentReconcileOutcome.NotEligible, lan1.Outcome);
+        Assert.Null(lan1.RunId);
+        Assert.False(lan1.IsReplay);
+        Assert.Equal(ShipmentStatus.Delivered, lan1.Status);
+        Assert.Equal(truoc ? 0 : 1, doc.DaGoi.Count);                              // (i) chưa gọi hãng · (ii) đã gọi đúng 1 lần
+        Assert.Equal(1, await DemGuardAsync(c.ShipmentId));                        // CÓ bản ghi guard (chạy trong xuLy) — khác 1b (0 bản ghi)
+        Assert.Equal(0, await DemDongSoAsync(c.ShipmentId));                       // 0 dòng sổ
+        Assert.Equal(0, await DemLechAsync(c.ShipmentId));
+        Assert.Equal(0, await DemOutboxAsync("ShipmentStatusChanged", c.ShipmentId));
+        var vd = await DocVanDonAsync(c.ShipmentId);
+        Assert.Equal((int)ShipmentStatus.Delivered, vd.Status);
+        Assert.Equal(1, vd.Dem);                                                   // đếm giữ
+        Assert.Null(vd.LastRecon);                                                 // LastReconciledAtUtc giữ
+
+        // bấm lại cùng phút, vận đơn VẪN hấp thụ ⇒ bước 1b: NotEligible mới, không qua guard/khoá/hãng
+        var khoaTruoc = rig.Lock.DaXin.Count;
+        var lan2 = await TayAsync(rig, c);
+        Assert.Equal(ShipmentReconcileOutcome.NotEligible, lan2.Outcome);
+        Assert.False(lan2.IsReplay);
+        Assert.Equal(1, await DemGuardAsync(c.ShipmentId));
+        Assert.Equal(khoaTruoc, rig.Lock.DaXin.Count);
+        Assert.Equal(truoc ? 0 : 1, doc.DaGoi.Count);
+
+        // đưa vận đơn NGƯỢC ra khỏi hấp thụ (chỉ bằng SQL của test) ⇒ guard phát lại bản ghi cũ: IsReplay = true, 0 gọi hãng thêm
+        await ExecAsync("""update "ShpShipments" set "Status" = $2, "StatusSource" = $3, "ConfirmedAtUtc" = null where "Id" = $1""",
+            c.ShipmentId, (int)(truoc ? ShipmentStatus.Created : ShipmentStatus.InTransit), truoc ? 4 : 0);
+        var lan3 = await TayAsync(rig, c);
+        Assert.Equal(ShipmentReconcileOutcome.NotEligible, lan3.Outcome);
+        Assert.True(lan3.IsReplay);
+        Assert.Null(lan3.RunId);
+        Assert.Equal(truoc ? 0 : 1, doc.DaGoi.Count);                              // guard chặn: reconciler không chạy lại
+        Assert.Equal(1, await DemGuardAsync(c.ShipmentId));
+        Assert.Equal(0, await DemDongSoAsync(c.ShipmentId));
+    }
+
+    /// <summary>TC-53 (d) với guard THẬT (PostgreSQL): hai vận đơn CÙNG hãng, CÙNG phút (đồng hồ cố định) ⇒ khoá guard khác nhau ⇒ cả hai đối soát thật (`Applied`, `IsReplay = false`, 2 lần gọi hãng, 2 dòng sổ), 2 bản ghi guard.</summary>
+    [Fact]
+    public async Task TC53d_hai_van_don_cung_hang_cung_phut__guard_that__ca_hai_doi_soat_that_IsReplay_0_2_goi_hang_2_dong_so_2_ban_ghi_guard()
+    {
+        var prov = MaHang();
+        var x = await VanDonAsync(ShipmentStatus.InTransit, prov: prov, moc: DateTime.UtcNow.AddHours(-1));
+        var y = await VanDonAsync(ShipmentStatus.InTransit, prov: prov, moc: DateTime.UtcNow.AddHours(-1));
+        await W212eGieo.BoMappingAsync(ha.Nguon, prov);
+        using var rig = Dung();
+        var doc = rig.Doc(prov, _ => Tt("out", DateTime.UtcNow.AddMinutes(-10)));
+
+        var kx = await TayAsync(rig, x);
+        var ky = await TayAsync(rig, y);                                           // cùng đồng hồ cố định ⇒ cùng `man:{phút}`
+
+        Assert.Equal(kx.RunId, ky.RunId);
+        Assert.Equal(ShipmentReconcileOutcome.Applied, kx.Outcome);
+        Assert.Equal(ShipmentReconcileOutcome.Applied, ky.Outcome);
+        Assert.False(kx.IsReplay);
+        Assert.False(ky.IsReplay);                                                 // đỏ nếu khoá guard KHÔNG chứa shipmentId (vận đơn 2 nhận kết quả của vận đơn 1)
+        Assert.Equal(2, doc.DaGoi.Count);
+        Assert.Equal(1, await DemDongSoAsync(x.ShipmentId));
+        Assert.Equal(1, await DemDongSoAsync(y.ShipmentId));
+        Assert.Equal(1, await DemGuardAsync(x.ShipmentId));
+        Assert.Equal(1, await DemGuardAsync(y.ShipmentId));
+        Assert.Equal((int)ShipmentStatus.OutForDelivery, (await DocVanDonAsync(y.ShipmentId)).Status);
+    }
+
     private void AssertBusy(ReconcileResultDto dto, Rig rig, W212eGieo.VanDon c, string tenKhoaBan, DocGia doc)
     {
         Assert.Equal(ShipmentReconcileOutcome.Busy, dto.Outcome);

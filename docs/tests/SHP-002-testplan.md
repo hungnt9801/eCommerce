@@ -80,6 +80,23 @@
 | 2026-12-14 | NC-66 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentOverrideService.cs:149 | ShipmentOverrideService.CommitAsync: bo catch LaXungDotDuLieu (xmin lech => 0205), loi DB lot ra | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~ShippingHubW212eDb" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-14 | NC-67 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentDeliveryAdminService.cs:352 | UpsertMappingAsync D-548 (6)(3): bo duong retry 23505 (UxCarrierStatusMappingWindow) => dua tao khung lot loi DB | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~ShippingHubW212eDb" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-14 | NC-65b | modules/ShippingHub/eCommerce.ShippingHub.Application.Contracts/Shipments/ShipmentDeliveryDtos.cs:106 | bo [DisableAuditing] o ResolveDiscrepancyDto.ResolutionNote - bat bang unit W212e_D548_1 (reflection) | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHubW212e" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-15 | NC-68 | apps/admin-web/lib/shipping-events.ts:14 | FE map nhan nguon: Reconciliation(1) -> webhook (BR-004/D-537 i) | pnpm --dir apps/admin-web exec vitest run lib/shipping-events.test.ts test/shp002-w21-4.test.ts | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-15 | NC-69 | apps/admin-web/lib/shipping-events.ts:64 | FE toneSuKien: PendingConfirmation/Unmatched warning -> info (cung mau voi IgnoredStale) | pnpm --dir apps/admin-web exec vitest run lib/shipping-events.test.ts test/shp002-w21-4.test.ts | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-15 | NC-70 | apps/admin-web/lib/shipping-events.ts:87 | FE sapXepSuKienMoiNhatTruoc: dao chieu sap (cu nhat truoc) | pnpm --dir apps/admin-web exec vitest run lib/shipping-events.test.ts test/shp002-w21-4.test.ts | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-15 | NC-71 | apps/admin-web/components/shipping/OrderShipmentPanel.tsx:158 | FE panel: bo guard chua co ma hang => khong goi /events (luon goi) | pnpm --dir apps/admin-web exec vitest run lib/shipping-events.test.ts test/shp002-w21-4.test.ts | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-15 | NC-72 | apps/admin-web/components/shipping/ShipmentEvents.tsx:34 | FE ShipmentEvents: bo tone theo trang thai (PendingConfirmation cung mau IgnoredStale) | pnpm --dir apps/admin-web exec vitest run lib/shipping-events.test.ts test/shp002-w21-4.test.ts | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-15 | NC-73 | apps/admin-web/components/shipping/OrderShipmentPanel.tsx:197 | FE panel: nhan nguon co dinh Webhook (khong doc statusSource) | pnpm --dir apps/admin-web exec vitest run lib/shipping-events.test.ts test/shp002-w21-4.test.ts | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-15 | NC-74 | apps/admin-web/components/shipping/OrderShipmentPanel.tsx:166 | FE panel: nuot loi tai /events (khong hien ShipmentEventsError) | pnpm --dir apps/admin-web exec vitest run lib/shipping-events.test.ts test/shp002-w21-4.test.ts | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-15 | NC-75 | apps/admin-web/components/shipping/ShipmentEvents.tsx:79 | FE ShipmentEvents: them nut tren so su kien append-only (BR-005) | pnpm --dir apps/admin-web exec vitest run lib/shipping-events.test.ts test/shp002-w21-4.test.ts | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-15 | NC-76 | apps/admin-web/components/shipping/OrderShipmentPanel.tsx:85 | FE panel: bo kiem quyen View (goi API khi thieu quyen) | pnpm --dir apps/admin-web exec vitest run lib/shipping-events.test.ts test/shp002-w21-4.test.ts | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-15 | NC-77 | apps/admin-web/components/shipping/ShipmentEvents.tsx:51 | FE ShipmentEvents: dao dieu kien ghi chu IgnoredStale (stale-note sai dong) | pnpm --dir apps/admin-web exec vitest run lib/shipping-events.test.ts test/shp002-w21-4.test.ts | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-15 | NC-78 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentReconciler.cs:217 | ShipmentReconciler.CarrierFailed: bo guard if (shipment.CoTheDoiSoat()) => dem/FailureReason/StuckInTransit tren van don da hap thu (D-547, Q14) | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~Q14_CarrierFailed" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-15 | NC-79 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentManualReconcileService.cs:113 | ShipmentManualReconcileService khoa guard: bo shipmentId khoi value (TC-53 d, tang integration guard that) | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~TC53d_" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-15 | NC-79b | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentManualReconcileService.cs:113 | ShipmentManualReconcileService khoa guard: bo shipmentId khoi value (TC-53 d, tang unit ShippingHubW212e) | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHubW212e" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-15 | NC-80 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentReconciler.cs:316 | ShipmentReconciler.ApplyInUnitOfWorkAsync: bo kiem NotEligible sau khi goi hang thanh cong (S25 muon, duong tay) | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~S25_NotEligible_muon" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-15 | NC-81 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentReconciler.cs:117 | ShipmentReconciler.ReconcileAsync: bo kiem NotEligible truoc khi goi hang (S25 muon, truoc doc anh) | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~S25_NotEligible_muon" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-15 | NC-82 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentReconcileJob.cs:222 | ShipmentReconcileJob: khoa ReconcileRun bo tenant (TC-20/TC-53a, khoa Redis that do tien trinh khac giu) | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~TC20_hai_instance" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-15 | NC-83 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentReconcileJob.cs:223 | ShipmentReconcileJob.XuLyNhomAsync: bo nhanh SkipIfBusy (khoa ban van chay nhom) - TC-20 hai instance | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~TC20_hai_instance" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 
 > 📌 NC-8 áp lên tệp sản phẩm **chưa commit** bằng đột biến tay + khôi phục bằng sao lưu có kiểm `sha256sum` (`ShippingHubConsts.cs` và `RangBuocChuaAnhXa.txt` trùng hash trước/sau). Không tệp sản phẩm nào bị sửa còn lại.
 
@@ -635,3 +652,42 @@ git diff --stat -- modules src packages shared                                  
 ```
 
 Ghi chú: ca đỏ có chủ đích của lượt 2a (`TC31_BR014_S19_…listener_nem_loi_van_Busy_khong_500`) đã XANH vì `be` sửa `ShipmentManualReconcileService.cs:92` (dùng `ShippingWebhookTelemetry.LockSkipped`) trong commit `fe69c14c`; chạy toàn bộ cuối lượt 2b = 360/360. QA không chạm code sản phẩm.
+
+## Lát `W21-4` — F4 QA (N257): FE render + 4 khe còn mở của N255
+
+### Bảng BR/TC → test → tầng (phần mới)
+
+| BR / TC | Test | Tầng | Trạng thái |
+|---|---|---|---|
+| BR-005 · D-537 (ii) (timeline chỉ đọc, thứ tự, màu, ghi chú đúng dòng) | `apps/admin-web/test/shp002-w21-4.test.ts` nhóm `ShipmentEvents` (8 ca) | FE render (`renderToStaticMarkup`, 0 gói mới) | ✅ |
+| BR-004 · D-537 (i)/(iii) (nhãn nguồn, badge giữ `status`) | cùng tệp, nhóm `OrderShipmentPanel` | FE render | ✅ |
+| BR-011 · D-537 (lỗi `/events` không sập panel; chưa có mã hãng ⇒ không gọi; thiếu quyền ⇒ 0 API) | cùng tệp (`ShipmentEventsError` 1 ca + panel 6 ca) | FE render | ✅ |
+| §6.1 `NotEligible` muộn đường tay (khe 3) | `S25_NotEligible_muon_duong_tay__…` (Theory 2 hàng: `truoc_doc_anh`, `sau_goi_hang`) — `ShippingHubW212eHostTests.cs` | Integration (PostgreSQL + Redis thật) | ✅ |
+| TC-53 (d) với guard thật | `TC53d_hai_van_don_cung_hang_cung_phut__guard_that__…` — `ShippingHubW212eHostTests.cs` | Integration | ✅ |
+| TC-20 "2 instance" (khoá `ReconcileRun` do tiến trình khác giữ trên Redis thật) | `TC20_hai_instance__khoa_ReconcileRun_do_TIEN_TRINH_KHAC_giu_…` — `ShippingHubW212dHostTests.cs` (redis-cli ngoài tiến trình, khuôn `AddressUnitMappingImportTests.TC14`) | Integration | ✅ |
+
+### Số ca trước / sau
+
+| Tầng | Trước | Sau | Ghi chú |
+|---|---|---|---|
+| Unit BE `test/eCommerce.Tests` | 5108 | **5108** | không thêm (exit 0) |
+| Integration (`ShippingHub` + `PostgreSqlSchema`) | 360 | **364** | +4: S25 Theory 2, TC53d 1, TC20 1 (exit 0, 5 m 47 s) |
+| FE `pnpm test` | 326 (19 tệp) | **341** (20 tệp) | +15 ca `shp002-w21-4.test.ts`; `pnpm lint` exit 0 (1 warning cũ), `pnpm typecheck` exit 0 |
+
+### Negative control W21-4
+
+NC-68…NC-77 (FE, lệnh `vitest run lib/shipping-events.test.ts test/shp002-w21-4.test.ts`, 48 ca): NC-68 map nhãn nguồn · NC-69 màu Pending=IgnoredStale · NC-70 đảo sắp xếp · NC-71 bỏ guard "chưa có mã hãng ⇒ không gọi" · NC-72 bỏ tone ở component · NC-73 nhãn nguồn cố định · NC-74 nuốt lỗi `/events` · NC-75 thêm nút trên sổ append-only · NC-76 bỏ kiểm quyền View · NC-77 đảo ghi chú IgnoredStale — mỗi NC đỏ do `AssertionError` (đã mở log, 0 lỗi biên dịch) → khôi phục xanh. NC-70/68/69 làm đỏ CẢ `lib/shipping-events.test.ts` (33 ca cũ, nợ N256 #2 đóng).
+NC-78…NC-83 (BE integration): NC-78 bỏ `if (shipment.CoTheDoiSoat())` (Q14; đỏ `Expected 2 Actual 3`, 2/2 ca) · NC-79 bỏ `shipmentId` khỏi value khoá guard (TC53d đỏ do guard thật ném `XungDotPayload`) · NC-79b cùng đột biến, bắt ở unit (`TC53_b_…`, `TC53_cd_…` đỏ) · NC-80 bỏ NotEligible sau gọi hãng (`sau_goi_hang` đỏ `Expected NotEligible Actual DiscrepancyFound`) · NC-81 bỏ NotEligible trước khi gọi hãng (`truoc_doc_anh` đỏ) · NC-82 khoá `ReconcileRun` bỏ tenant · NC-83 bỏ nhánh SkipIfBusy (TC-20 đỏ: nhóm tenant B cũng bị gọi hãng). Tất cả `negative-control.ps1` exit 0 (đỏ → xanh); dòng bằng chứng nằm trong bảng "Negative control" đầu tệp (script chèn vào mục đầu tiên); `git status -- modules src packages shared` sạch sau cùng.
+
+### Trạng thái bốn khe (N255 §2)
+
+| Khe | Trạng thái |
+|---|---|
+| (1) NC Q14 bỏ `CoTheDoiSoat()` | ✅ NC-78 |
+| (2) NC bỏ `shipmentId` khỏi value TC-53 (d) | ✅ NC-79 + NC-79b |
+| (3) `NotEligible` muộn ở đường tay | ✅ S25 Theory. Lưu ý lệch chữ SRS §6.1: bấm lại cùng phút khi vận đơn VẪN hấp thụ ⇒ bước 1b trả `NotEligible` mới (`IsReplay=false`, 0 khoá/guard/hãng), KHÔNG phải `IsReplay=true`; `IsReplay=true` chỉ khi vận đơn bị đưa ngược ra khỏi hấp thụ (production không có đường này; test dựng bằng SQL). Cần `ba` chỉnh chữ |
+| (4a) TC-20 hai instance | ✅ khoá do tiến trình ngoài giữ trên Redis thật (NC-82/83) — job vẫn chạy trong tiến trình test, không phải 2 Host |
+| (4b) TC-27 nhịp rỗng | ⬜ nợ `qa`: cần DB cô lập (fixture mới); DB dùng chung luôn có vận đơn đủ điều kiện |
+| (4c) TC-40 tắt/bật Redis thật | ⬜ nợ `qa`/`ops`: phải dừng/khởi động lại container Redis của fixture (cổng ánh xạ ngẫu nhiên, ảnh hưởng ca song song) — không tự làm |
+
+Nợ còn: Playwright cho panel (chưa có luồng E2E); render test không phủ tương tác (panel chỉ đọc).

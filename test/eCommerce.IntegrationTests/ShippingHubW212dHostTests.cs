@@ -1083,6 +1083,48 @@ public class ShippingHubW212dHostTests(LoyaltyHostFixture ha)
         Assert.Contains("[SHP-RECON-SKIP]", rig.Log.All, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// TC-20 "2 instance" (W21-4, N257) — khoá `ReconcileRun` do MỘT TIẾN TRÌNH KHÁC giữ trên Redis THẬT (`redis-cli SET … NX PX` từ ngoài tiến trình test — cùng khuôn `AddressUnitMappingImportTests.TC14`), KHÔNG phải fake/lock in-process:
+    /// job bỏ nhóm (0 gọi hãng, 0 bản ghi guard, `lock_skipped` +1, log `[SHP-RECON-SKIP]`, không lỗi); tên khoá có tenant ⇒ khoá của tenant B (tiến trình khác giữ) KHÔNG chặn nhóm tenant A; nhả khoá ⇒ cùng nhóm chạy thật.
+    /// </summary>
+    [Fact]
+    public async Task TC20_hai_instance__khoa_ReconcileRun_do_TIEN_TRINH_KHAC_giu_tren_Redis_that__bo_nhom_0_goi_hang_lock_skipped_1__nha_khoa_thi_chay_that()
+    {
+        var prov = MaHang();
+        await BoMappingAsync(prov);
+        var a = await VanDonAsync(ShipmentStatus.InTransit, tenant: TenantA, prov: prov, moc: DateTime.UtcNow.AddHours(-1));
+        var b = await VanDonAsync(ShipmentStatus.InTransit, tenant: TenantB, prov: prov, moc: DateTime.UtcNow.AddHours(-1));
+        var khoaB = "ecommerce:" + ShippingHubLockKeys.ReconcileRun(prov, TenantB);   // KeyPrefix "ecommerce:" do AbpDistributedLockOptions thêm
+        Assert.Equal("OK", await ha.MoiTruong.RedisCliAsync("set", khoaB, "tien-trinh-khac", "NX", "PX", "120000"));
+        try
+        {
+            using var rig = Dung();                                                    // KHÔNG fake khoá: dùng IAbpDistributedLock THẬT (Redis) của Host
+            var doc = rig.Doc(prov, _ => Tt("transit", DateTime.UtcNow.AddHours(-9)));
+
+            await rig.Job.ChayAsync();
+
+            KhongLoiNhom(rig, prov);
+            Assert.Equal([a.Tracking!], doc.DaGoi.ToArray());                          // chỉ tenant A (khoá B bị tiến trình khác giữ)
+            Assert.NotNull((await DocVanDonAsync(a.ShipmentId)).LastRecon);
+            Assert.Null((await DocVanDonAsync(b.ShipmentId)).LastRecon);               // B bị bỏ nhịp: không đổi
+            Assert.Equal(0, (await DocVanDonAsync(b.ShipmentId)).Dem);
+            Assert.Equal(1, rig.Metric.SumTen("lock_skipped"));
+            Assert.Contains("[SHP-RECON-SKIP]", rig.Log.All, StringComparison.Ordinal);
+        }
+        finally
+        {
+            await ha.MoiTruong.RedisCliAsync("del", khoaB);
+        }
+
+        // Đối chứng: nhả khoá ⇒ chính nhóm B chạy thật ở nhịp sau (sang phút kế — nhịp trước không ghi guard cho B vì khoá đứng trước guard).
+        using var rig2 = Dung();
+        var doc2 = rig2.Doc(prov, _ => Tt("transit", DateTime.UtcNow.AddHours(-9)));
+        await rig2.Job.ChayAsync();
+        Assert.Contains(b.Tracking!, doc2.DaGoi.ToArray());
+        Assert.NotNull((await DocVanDonAsync(b.ShipmentId)).LastRecon);
+        Assert.Equal(0, rig2.Metric.SumTen("lock_skipped"));
+    }
+
     /// <summary>TC-21 (job): cùng kỳ (cùng phút) chạy lại ⇒ guard phát lại — 0 gọi hãng thêm; sang phút kế ⇒ chạy tiếp.</summary>
     [Fact]
     public async Task TC21_job_cung_ky_chay_lai__guard_phat_lai_0_goi_hang_them_ky_sau_chay_tiep()
