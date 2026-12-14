@@ -100,24 +100,26 @@ public static class ShipmentWebhookPayloadMasker
         return LongDigitRun.Replace(masked, m => Mask + ChuSoCuoi(m.Value, 4));
     }
 
-    /// <summary>Duyệt cây JSON; <c>null</c> khi không parse được (gọi lại đường regex). Không ném.</summary>
+    /// <summary>
+    /// Duyệt cây JSON; <c>null</c> khi không parse/duyệt/ghi lại được (gọi lại đường regex). Không ném.
+    /// <c>JsonNode.Parse</c> dựng <c>JsonObject</c> LƯỜI: khoá trùng chỉ nổ <see cref="ArgumentException"/> khi duyệt/ghi lần đầu (E1),
+    /// nên duyệt (<c>CheNut</c>) và ghi (<c>ToJsonString</c>) phải nằm TRONG cùng <c>try</c> với parse.
+    /// </summary>
     private static string? CheQuaCayJson(string rawBody)
     {
-        JsonNode? goc;
         try
         {
-            goc = JsonNode.Parse(rawBody);
+            var goc = JsonNode.Parse(rawBody);
+            if (goc is null)
+                return null;
+
+            CheNut(goc);
+            return goc.ToJsonString(GhiJson);
         }
         catch (Exception ex) when (ex is JsonException or ArgumentException or InvalidOperationException)
         {
             return null;
         }
-
-        if (goc is null)
-            return null;
-
-        CheNut(goc);
-        return goc.ToJsonString(GhiJson);
     }
 
     private static void CheNut(JsonNode nut)

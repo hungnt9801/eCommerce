@@ -358,6 +358,28 @@ public class ShippingHubWebhookMaskerTests
         Assert.Equal(M, JsonNode.Parse(kq)![khoa]!.GetValue<string>());
     }
 
+    // TC-57 (e) — REV E1 (N257): JSON HỢP LỆ nhưng TRÙNG KHOÁ (JsonDocument cho phép, verifier/ParseAsync vẫn chấp nhận). JsonObject dựng lười ⇒ nghi ngờ
+    // ArgumentException khi duyệt (CheNut/ToJsonString nằm ngoài try). Hợp đồng ("Hàm thuần, tất định, không ném" — chú thích lớp + §5.2): Apply KHÔNG ném
+    // và kết quả KHÔNG chứa PII gốc (rơi về regex hoặc ghi "***" đều được).
+    [Theory]
+    [InlineData("{\"a\":1,\"a\":2,\"phone\":\"0901234567\"}", "0901234567")]                                              // trùng ở gốc + khoá nhạy cảm
+    [InlineData("{\"phone\":\"0901234567\",\"phone\":\"0901234567\"}", "0901234567")]                                     // trùng ngay khoá nhạy cảm
+    [InlineData("{\"x\":{\"a\":1,\"a\":2},\"to_phone\":\"0901234567\"}", "0901234567")]                                   // trùng trong object lồng
+    [InlineData("{\"event_id\":\"E1\",\"receiver\":{\"name\":\"Vo Van Hu\",\"name\":\"Vo Van Hu\"},\"note\":\"x\"}", "Vo Van Hu")] // trùng khoá tên trong object lồng
+    [InlineData("[{\"a\":1,\"a\":2,\"receiver_name\":\"Vo Van Hu\"}]", "Vo Van Hu")]                                      // trùng trong phần tử mảng
+    [InlineData("{\"note\":\"goi 0912345678\",\"note\":\"hoa@mail.com\",\"k\":1,\"k\":2}", "hoa@mail.com")]               // trùng ở khoá chuỗi thường (qua CheChuoi)
+    public void TC57_BR006_D552_e_E1_JSON_hop_le_trung_khoa_khong_nem_va_khong_lo_PII(string raw, string pii)
+    {
+        string? kq = null;
+        var loi = Record.Exception(() => kq = ShipmentWebhookPayloadMasker.Apply(raw));
+
+        Assert.Null(loi);
+        Assert.NotNull(kq);
+        Assert.DoesNotContain(pii, kq);
+        Assert.DoesNotContain("0901234567", kq);
+        Assert.DoesNotContain("0912345678", kq);
+    }
+
     [Fact]
     public void TC57_BR006_D552_than_JSON_da_che_roi_apply_lai_khong_doi_va_chuoi_Unicode_con_doc_duoc()
     {

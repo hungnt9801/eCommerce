@@ -910,3 +910,19 @@ Dòng bằng chứng nằm ở bảng "Negative control" đầu tệp (NC-99…N
 | TC-54 mức **unit của `ShipmentReconciler`** (chọn nguồn theo cờ) | `qa` | reconciler cần DB + UoW + outbox + reader giả; không có seam thuần. Phủ bằng 10 ca Integration + NC-99…103 (cùng điều kiện đỏ). Unit chỉ phủ hợp đồng miền mà reconciler dựa vào |
 | TC-56 (b) mức integration (`Kind = Local` ở reader/đường gọi) | `qa` | đã phủ 3 NC unit (NC-91…93); reader `NormalizeUtc` quy `Unspecified ⇒ Utc` không sinh `Local` — không có đường vào thực tế để dựng integration |
 | TC-57 mức DB cho dòng `reconcile:*` (`RawPayloadMasked` do reconciler tự dựng) | `qa` | JSON do reconciler sinh chỉ có `code`/`occurred`/`cod`/`hasCarrierReason` (không PII), đã khẳng định ở TC05 (`Contains hasCarrierReason`, `DoesNotContain tracking`) |
+
+## Lát `W21-4` — mục N257 phần 3 — REV E1: TC-57 (e) masker với JSON trùng khoá (phiên `N257`, vai `qa`, tầng UNIT)
+
+- Nguồn: `docs/reviews/SHP-002-review.md` E1 (P2, "chưa xác nhận bằng chạy"). Hợp đồng đối chiếu: chú thích lớp `ShipmentWebhookPayloadMasker` ("hàm thuần, tất định, không ném") + SRS §5.2/BR-SHP-002-006/NFR-004 + TC-57 (c) ("không ném").
+- Ca thêm (chỉ `test/**`, 0 sửa code sản phẩm): `ShippingHubWebhookMaskerTests.TC57_BR006_D552_e_E1_JSON_hop_le_trung_khoa_khong_nem_va_khong_lo_PII` (Theory, 6 dòng InlineData): trùng ở gốc + `phone` · `phone` trùng nhau · trùng trong object lồng + `to_phone` · khoá tên trùng trong object lồng (`receiver.name`) · trùng trong phần tử mảng + `receiver_name` · trùng ở khoá chuỗi thường (`note` ×2 mang SĐT/email). Khẳng định: `Apply` KHÔNG ném; kết quả KHÔNG chứa PII gốc.
+
+### Kết luận E1: **TÁI HIỆN** (trên .NET 10, `net10.0`)
+
+Lệnh: `dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ShippingHubWebhookMaskerTests"` ⇒ **6 đỏ / 111** (cả 6 dòng Theory đỏ; 105 ca cũ xanh). Lỗi: `System.ArgumentException: An item with the same key has already been added. Key: a|note|phone…` — ngăn xếp `OrderedDictionary.Add` ← `JsonObject.InitializeDictionary` ← `JsonObject.get_Count` ← `Enumerable...ToList` ← `ShipmentWebhookPayloadMasker.CheNut` (`:128`) ← `CheQuaCayJson` (`:119`, ngoài `try`) ← `Apply` (`:85`). Đúng cơ chế REV E1 (JsonObject dựng lười, ném khi duyệt lần đầu).
+
+| Trước | Sau (CÓ ca đỏ — KHÔNG sửa sản phẩm, giữ đỏ cho `be`) |
+|---|---|
+| `dotnet test test/eCommerce.Tests` = 5148 | 5154 = **5148 xanh + 6 đỏ** (số ca tăng +6, 0 skip) |
+
+- Sửa mong đợi (của `be`, không phải `qa`): đưa `CheNut(goc)` + `ToJsonString` vào `try` của `CheQuaCayJson` (bắt `ArgumentException`/`InvalidOperationException` ⇒ `null` ⇒ regex dự phòng). Sau sửa 6 ca phải xanh; NC bắt buộc (bỏ bọc `try` ⇒ 6 ca đỏ) chạy lại bằng `negative-control.ps1` SAU khi `be` commit — chưa chạy được ở lượt này (ca đỏ sẵn ⇒ chưa có trạng thái "xanh" để khôi phục).
+- Các đường gọi cùng gốc (chưa có ca): `ShipmentOverrideService.cs:162`, `ShipmentDeliveryAdminService.cs:158` (ghi chú người dùng gõ JSON trùng khoá ⇒ 500). Sau khi `be` sửa masker, hai đường này tự hết lỗi; nếu `be` sửa riêng từng chỗ thì cần thêm ca.
