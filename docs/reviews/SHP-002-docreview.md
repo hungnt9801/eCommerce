@@ -365,3 +365,114 @@ Bảng "Đã kiểm" của vòng kiểm nhanh:
 | 27 | đã đóng | P3 | `0208` chỉ cho `OverrideStatusAsync` |
 | 28 | đã đóng | P3 | §5.1: 4 sơ đồ |
 | 29 | đã đóng | P3 | `IdempotencyKey.Cua(scope, value)` |
+
+## Vòng 6 — kiểm nhanh S25 + v0.4.9–0.4.12 + arch vòng 5 (N254)
+
+**VERDICT: DOC-OK**
+
+| | |
+|---|---|
+| Tài liệu | SRS `docs/features/shipping/shp-002-webhook-trang-thai-van-don.md` **v0.4.12** (1335 dòng) + `docs/features/shipping/SHP-002-arch.md` **vòng 5** (573 dòng), cả hai tại `HEAD` `a9ae4888`. Delta từ vòng 5: `git diff --stat a86ea0db HEAD` ⇒ SRS 175 dòng đổi, arch 113 dòng đổi |
+| Ngày · vòng | 14/12/2026 · **vòng 6** — kiểm nhanh SRS-delta **S25** (`D-542` (4)(b)/(e)) + v0.4.9–v0.4.12 (`D-545`, `D-546`) + arch vòng 4–5, trước `be` code `W21-2e`. Vòng trước (vòng 5, v0.4.7): `DOC-OK`, 0 P1 · 0 P2 · 2 P3 (#31, #32) |
+| Người kiểm | agent `docrev` (ngữ cảnh sạch, không đọc giải thích của BA) |
+| Đã đọc | SRS dòng **1–1335 (toàn văn)**; arch dòng **1–573 (toàn văn)**; `docs/nhanh/decisions.md` dòng 570 (`D-542`, nguyên văn mục (4)(b)/(e)), 571–574 (`D-543`…`D-546`); code qua 5 truy vấn đồ thị + `Read`/`Grep` (mục "Đồ thị và đo (vòng 6)") |
+| Máy | `check-feature-doc.ps1 -WP14` (shp-002) → exit 0, **KẾT QUẢ: ĐẠT** (16/16 heading, 14/14 BR có test, mục đối chiếu dòng 1297, 6 dòng `Open`, 0 TODO) · `npm --prefix tools run check:mermaid` → **215 khối, 0 lỗi** · `kiem-link-tai-lieu.ps1` → **PASS - 0 tham chiếu chết** · delta `a86ea0db..HEAD` thêm **0** khối ```` ```sql ```` |
+
+Kết quả vòng 6: **0 P1 · 1 P2 · 9 P3** (#33–#42). Hai P3 của vòng 5 (#31, #32) **đã đóng**.
+
+### 1. Trả lời ba câu hỏi của ORCH
+
+**(a) S25 có tự mâu thuẫn hoặc lệch chéo SRS ↔ arch ↔ code ↔ `D-xx` không?** Không có mâu thuẫn ở phần lõi. Ba nguồn khớp nhau và khớp `D-542` (4)(b) "kiểm **trước** bước 2 (trước khoá, trước guard): 0 bản ghi guard, 0 gọi adapter với mã `null`, 0 tăng `ReconcileAttemptCount` … không được trả `Unchanged` im lặng". Cụ thể:
+
+| Điểm | SRS | Arch | Code as-built `W21-2d` |
+|---|---|---|---|
+| Tập đủ điều kiện | §6.1 :584 `IsActive(Status)` ∧ có mã hãng | §5.3 bước 1b :371 | `ShipmentDeliveryStateMachine.IsReconcileEligible` (`:77-78`) = `IsActive(status) && !IsNullOrWhiteSpace(code)`; `Shipment.CoTheDoiSoat()` (`Shipment.cs:387`) gọi lại hàm này |
+| "Trùng tập lọc của job" | §6.1 :584 | §5.3 :371 | `ShipmentReconcileJob.cs:180-186` lọc `ActiveStatuses` + mã khác `null`/`""`. Khác chữ với `IsNullOrWhiteSpace`, nhưng cùng tập: `ShippingHubGuard.Required` (`ShippingHubGuard.cs:17`) từ chối mã toàn khoảng trắng ở `ApplyCreateSucceeded` (`Shipment.cs:179`) |
+| Kết quả | `NotEligible = 6`, `RunId = null`, 0 khoá, 0 bản ghi guard, 0 gọi hãng, đếm giữ (:584, :593-595) | 1b + hàng bảng outcome :381 | `ShipmentEnums.cs:77` `NotEligible = 6`; DTO `ShipmentReconcileDtos.cs:13`, `:18`; reconciler `:116-123` trả `RunId: null`, 0 gọi reader |
+| Thứ tự ưu tiên | — | :377 `NotEligible` → `Busy`/`NotSupported` → … | `ShipmentEnums.cs:54` cùng thứ tự |
+
+Có một lệch đã biết: hàng `NotEligible` của arch nói "job không gặp" và "0 gọi hãng", nhưng code còn hai đường `NotEligible` dùng chung cho job và đường tay (#33). Có thêm một lệch nhỏ cùng loại ở nhánh thất bại (#41).
+
+**(b) Thứ tự "1b trước khoá `shipment-create` và guard" có cơ chế thực thi rõ không?** Có, nhưng chỉ vế "trước guard" là đo được:
+- **Trước guard.** TC-53 (f)/(g) :1102 đòi "**0** bản ghi guard". Arch §7 :447 có negative control "bỏ bước 1b ⇒ đỏ". Nếu thiếu 1b, `TriggerReconcileAsync` vào guard ⇒ `xuLy` = `ReconcileAsync` ⇒ reconciler trả `NotEligible` ở `:116-123` ⇒ guard ghi `HoanThanh`. Bản ghi guard đó làm ca (f) đỏ.
+- **Trước khoá.** Không quan sát được, và cũng vô hại. Khoá chỉ xin khi `Status = Created`. `Created` luôn có mã hãng (`Shipment.cs:179` `Required`). Vì vậy không ca `NotEligible` nào đi tới bước xin khoá, dù 1b nằm trước hay sau khoá.
+- **Tín hiệu đỏ.** Tín hiệu đỏ **duy nhất** của negative control là bản ghi guard (và `IsReplay = true` ở lần bấm thứ hai cùng phút). Vế "reader bị gọi" trong arch không bao giờ xảy ra, vì reconciler đã tự kiểm vị từ ở `:116-123` (#35).
+
+**(c) TC-53 (f)(g) và ca S25 có đủ cho `be`/`qa` làm `W21-2e` mà không phải đoán không?** Đủ về hành vi: SRS §6.1 :584, arch 1b :371 và TC-53 (f)(g) cùng liệt kê đầu ra. Còn hai chỗ dễ làm `qa` bỏ sót ca quyết định:
+- SRS §14.1 ghi TC-53 (f)(g) **đã phủ** ở `W21-2d`, bằng ca mức reconciler không có guard (#34, P2).
+- Negative control kỳ vọng tín hiệu "reader bị gọi", tín hiệu này không thể đỏ (#35).
+
+Sửa hai chỗ này thì không còn chỗ phải đoán. Nên thêm vào TC-53 (f) các kỳ vọng `IsReplay = false`, `FailureCode = null` và `Status`/`PendingConfirmStatus` = hiện có. SRS §6.1 :584 và arch 1b đã nêu các kỳ vọng này; chúng không phải phát hiện riêng.
+
+### 2. Delta v0.4.9–v0.4.12 và arch vòng 4–5: khớp `D-545`/`D-546` và code
+
+- **`D-546` (1)–(6)** (`decisions.md:574`) ↔ SRS:
+  - §3.2 #4 :191 và §12 :962: cờ `Reason` chỉ nằm trong bộ nhớ; thiếu `Reason` ⇒ `0205` `MissingCarrierReason`, dòng sổ `Rejected`, 0 lệch, outcome `Unchanged`.
+  - §5.2 :438: `StuckInTransit` (chạm trần **hoặc** job quá hạn, `ActualStatus` `NULL`). :401: JSON tối thiểu có `hasCarrierReason`.
+  - §12 :970: `WebhookOnly` theo trạng thái đã ánh xạ ≠ trạng thái chờ, kể cả khi đích bị `0205`. :971: `webhook_missing` tính cho `Delivered`/`Returned`, ≤ 1 lần mỗi vận đơn.
+  - Arch §3.4 :245 và §5.3 :384-389 nói cùng nội dung.
+  - Code khớp: `ShipmentReconciler.cs:324`, `:335-338`, `:359-367`, `:374-381`, `:392`, `:421-426`, `:437-440`; `ShipmentReconcileJob.cs:286-288`, `:311-340`.
+- **`D-545`** Q12/Q13 ↔ SRS §15.1 :1245-1246, §5.2 :473 (3 CHECK ✅), §7.1 :735 (`ActualCurrency` ✅) ↔ arch §4.2. Khớp.
+- **§6.3** :690 (Setting ✅, trần 200 dòng là hằng) và :707 (cờ worker ✅) ↔ `ShippingHubApplicationModule.cs:58`, `:80-82`; `ShippingHubWorkersOptions.cs:10-12`; `ShipmentEventRetryJob.cs:33` `MaxMoiNhip = 200`. Khớp.
+- **§13** :1012-1018 (7/7 metric có điểm phát) ↔ `ShipmentReconciler.cs:134`, `:240`, `:421-426`; `ShipmentReconcileJob.cs:143-152`. Khớp.
+
+### Đồ thị và đo (vòng 6)
+
+- `graph: codegraph_explore "ShipmentReconciler ReconcileAsync ShipmentDeliveryStateMachine IsReconcileEligible IsActive ActiveStatuses NotEligible"` → luồng `ReconcileAsync` (`ShipmentReconciler.cs:109`) → `IsReconcileEligible` (`ShipmentDeliveryStateMachine.cs:77`) → `IsActive` (`:71`). `:116-123` trả `NotEligible`, `runId: null` **trước** `TryGetStatusReader` (`:128`). `Active` `:45-49`, `ActiveStatuses` `:55`.
+- `graph: codegraph_explore "modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentReconciler.cs:166-330 ApplyAsync ApplyInUnitOfWorkAsync ReadSnapshotAsync"` → hai kết quả:
+  - `:305-315`: đọc lại trong UoW sau khi **đã gọi hãng**; `!CoTheDoiSoat()` ⇒ `NotEligible`, `runId: null`.
+  - `:211-230` (`RecordFailureAsync`): `!CoTheDoiSoat()` ⇒ **không** `RecordReconcileFailure`, nhưng vẫn trả `CarrierFailed` (`:254`) và phát `OnReconcileFailed` (`:240`).
+- `graph: codegraph_explore "ShipmentReconcileJob XuLyLoAsync ChonAsync LaQuaHan Shipment.CoTheDoiSoat ShipmentDeliveryStateMachine.ActiveStatuses"` → `LietKeNhomAsync` `:164-169` và `ChonAsync` `:180-186` lọc `ActiveStatuses` + mã khác `null`/`""`. `XuLyLoAsync` `:283-288` gọi `ReconcileAsync`, rồi chỉ ghi `StuckInTransit` khi outcome là `Unchanged` ∧ `!IsReplay`. Outcome `NotEligible` không có nhánh riêng: đếm vào `DaXuLy` (`:284`).
+- `graph: codegraph_explore "Shipment.CoTheDoiSoat RecordReconcileSuccess RecordReconcileFailure ShipmentReconcileOutcome ReconcileResultDto ShipmentReconcileDtos.cs"` → `Shipment.cs:387` `CoTheDoiSoat() => IsReconcileEligible(Status, ProviderTrackingCode)`; `ShipmentReconcileDtos.cs:7-26` (7 trường; chú thích `:13`, `:18` có `NotEligible`).
+- `graph: codegraph_explore "ShippingHubGuard Required Optional"` → `ShippingHubGuard.cs:17` `IsNullOrWhiteSpace` ⇒ ném. Vì vậy không thể có mã hãng toàn khoảng trắng.
+- `Read` `ShipmentEnums.cs:50-78`: `NotEligible = 6` (`:77`). XML doc `:76` ghi "kiểm TRƯỚC khoá/guard, 0 gọi hãng".
+- `Grep`:
+  - `ShipmentReconciler.cs:335-338` (`Bam`, masker, `sourceIp: null`).
+  - Mã nguồn: `ShippingHubApplicationModule.cs:58`, `:80-82`; `ShippingHubWorkersOptions.cs:10`, `:12`; `ShipmentEventRetryJob.cs:33`.
+  - Ca test: `ShippingHubW212dHostTests.cs:838-857` (ca `S25_NotEligible_…`: `InlineData` Draft/SubmitFailed/Delivered; kiểm `doc.DaGoi` rỗng, `RunId` null, đếm 0, metric 0, 0 dòng đối soát — **không** có guard/khoá). Cùng tệp `:466`, `:488` (TC-30 "chạy lại ⇒ `NotEligible`" gọi reconciler trực tiếp). `ShippingHubW212dDomainTests.cs:134` (reflection 0…6), `:178`, `:185` (`IsReconcileEligible_S25__…`).
+- `decisions.md:570` `D-542` (4)(b)/(e): nguyên văn đã trích ở mục 1 (a).
+- D4: delta không có khối SQL ⇒ không chạy `psql`.
+
+### Đã kiểm (vòng 6)
+
+| Nhóm | Cách kiểm | Kết quả |
+|---|---|---|
+| D1 tự mâu thuẫn | Ràng buộc cấm "0 gọi hãng / 0 bản ghi guard" của `NotEligible` (§6.1 :584) so với TC-30 :1079 ("chạy lại ⇒ `NotEligible`" mức reconciler), TC-53 :1102, ghi chú phủ :1121/:1123, §10 :919, changelog :1291. So §11 :938/:945 với §5.2 :337/:410/:479; §14.2 :1191-1193 với ghi chú phủ :1104 | Lõi S25 không mâu thuẫn. Ghi chú phủ trái định nghĩa TC-53 (f)(g) (#34). §11, §14.2 lỗi thời so với §5.2 (#39, #40) |
+| D2 chéo tài liệu / code / D-xx | 5 truy vấn đồ thị + `Read`/`Grep` (mục trên). SRS ↔ arch ↔ `D-542` (4)(b)(e), `D-545`, `D-546` ↔ code | Khớp ở lõi. Lệch: `NotEligible` "job không gặp" (#33); nhánh thất bại giữa chừng (#41); 1b chưa trỏ hàm as-built (#36); nhãn phiên bản arch (#37, #38) |
+| D3 cơ chế thực thi | "1b trước guard" ⇒ TC-53 (f) "0 bản ghi guard" + negative control arch §7 :447. "1b trước khoá" ⇒ chỉ có nghĩa với `Created`, mà `Created` luôn có mã (`Shipment.cs:179`). "Một vị từ" ⇒ `IsReconcileEligible` + LINQ job cùng tập (`ShippingHubGuard.cs:17`) | Có cơ chế. Tín hiệu đỏ của negative control chỉ là bản ghi guard; vế "reader bị gọi" không thể đỏ (#35) |
+| D4 SQL chạy được | `git diff a86ea0db HEAD -- <2 tệp> \| grep -c '^+```sql'` = 0 | Không có khối mới, không chạy |
+| D5 test/probe/tệp có thật | `S25_NotEligible_…` (`ShippingHubW212dHostTests.cs:842`) ✓ · `IsReconcileEligible_S25__…` (`ShippingHubW212dDomainTests.cs:178`, `:185`) ✓ · `TC30_BR005_PickedUp_…NotEligible…` (`:466`) ✓ · `ShipmentEnums.cs:56-78` ✓ · `ShipmentReconcileDtos.cs:7-26` ✓ · `ShipmentReconciler.cs:221-225`, `:324`, `:335`, `:337`, `:338`, `:420-427` ✓ · `ShipmentReconcileJob.cs:143-152`, `:199-213`, `:286-288`, `:311-340` ✓ · `ShippingHubApplicationModule.cs:56-60`, `:80-82` ✓ · `ShipmentEventRetryJob.cs:33` ✓ | 0 tên ma. Mốc dòng arch 1b `ShipmentDeliveryStateMachine.cs:62-65` là ảnh vòng 4 (#36) |
+| D6 nhãn tin cậy | Mọi ✅ của v0.4.11/v0.4.12 có commit (`8bbc6b71`, `938239a0`) + tên ca. Đối chiếu từng dòng ghi chú phủ §14.1 :1106-1121 với phạm vi ca thật | Dòng TC-53 (f)(g) ghi "đã phủ" nhưng ca thật không chạm guard/khoá (#34) |
+| D7 14 quy tắc + đối chiếu Nhanh | #3 guard sai làm gì: `NotEligible` + log `Information` (không im lặng, khác `Unchanged` — `D-542`) ✓ · #4/#5: S25 không thêm cửa vào ✓ · #6 tên khoá: không đổi ✓ · #11–#14 Mermaid 215/0 ✓ · mục đối chiếu :1297-1320 có dòng `D-546` :1320 và `D-543`/`D-544`/`D-545` :1319 | Không có dòng cho `D-542` (4)(b)/S25 (#42) |
+
+### Phát hiện (vòng 6)
+
+| # | Mức | Vị trí | Vấn đề | Đề nghị |
+|---|---|---|---|---|
+| 33 | P3 | arch §5.3 bảng outcome dòng 381 (kèm XML doc `ShipmentEnums.cs:76`) | Hàng `NotEligible` ghi "đường tay … 0 khoá, 0 bản ghi guard, 0 gọi hãng …; job không gặp (đã lọc bằng cùng vị từ)". Code còn hai đường `NotEligible`, dùng chung cho job và đường tay: (i) `ShipmentReconciler.cs:116-123`, khi vận đơn bị webhook đưa về hấp thụ giữa `ChonAsync` và snapshot; (ii) `:305-315`, xảy ra **sau** khi đã gọi hãng (đã tốn quota). Ở đường tay, nhánh (ii) chạy **trong** `xuLy` nên guard có bản ghi `HoanThanh`. Vì vậy "0 gọi hãng / 0 bản ghi guard" sai cho nhánh này. SRS TC-30 :1079 ("chạy lại ⇒ `NotEligible`") cũng cho thấy reconciler trả `NotEligible` | Thêm ghi chú vào hàng: "`NotEligible` muộn — vận đơn hấp thụ giữa chừng (`ShipmentReconciler.cs:116-123`, `:305-315`): chung job + tay; (ii) đã gọi hãng; đường tay có bản ghi guard, bấm lại cùng phút ⇒ `IsReplay = true`; job đếm vào `DaXuLy`". Bỏ "job không gặp". Giao `be` sửa XML doc `ShipmentEnums.cs:76`: "kiểm TRƯỚC khoá/guard, 0 gọi hãng" chỉ đúng với bước 1b |
+| 34 | P2 | SRS §14.1 ghi chú phủ dòng 1121 và dòng "Chưa phủ" 1123 | Bảng phủ as-built ghi TC-53 (f)(g) "(vị từ dùng chung với job)" đã phủ bằng `S25_NotEligible_…` + `IsReconcileEligible_S25__…`. Dòng "Chưa phủ" chỉ nêu TC-53 (b)(c)(d). Nhưng TC-53 (f)(g) :1102 có Input = `TriggerReconcileAsync` (⬜ `W21-2e`) và Expected "**0** bản ghi guard". Ca `S25_NotEligible_…` (`ShippingHubW212dHostTests.cs:838-857`) gọi thẳng reconciler, không có guard/khoá, và thiếu `Returned`/`Cancelled`/`Submitting`. **Đường tới lỗi:** `qa` `W21-2e` đọc §14.1, thấy (f)(g) đã phủ nên không viết ca mức app service. `be` đặt 1b sau guard hoặc bỏ 1b; reconciler vẫn trả `NotEligible` (`:116-123`) nên mọi ca xanh. Trong khi đó guard ghi bản ghi cho `NotEligible` và lần bấm thứ hai cùng phút trả `IsReplay = true` — trái §6.1 :584 và `D-542` (4)(b) "trước guard", mà không gì đỏ. Arch §7 :447 xếp đúng ca S25 vào `W21-2e` ⇒ hai tài liệu lệch nhau | Sửa :1121 thành "TC-53 (f)(g) — **phần vị từ** (mức reconciler/Domain): `S25_NotEligible_…` · `IsReconcileEligible_S25__…`; **phần `TriggerReconcileAsync`** (0 bản ghi guard, 1b trước guard, negative control bỏ 1b) ⇒ `W21-2e`". Thêm "TC-53 (f)(g) mức app service" vào dòng "Chưa phủ" :1123 |
+| 35 | P3 | arch §7 hàng `W21-2e` dòng 447 (negative control S25) | Negative control "bỏ bước 1b ⇒ ca S25 đỏ (reader bị gọi / có bản ghi guard)": vế "reader bị gọi" không bao giờ xảy ra, vì reconciler tự kiểm vị từ trước reader (`ShipmentReconciler.cs:116-123`). Với các trạng thái của (f)(g) (không phải `Created`), bước khoá cũng không chạy dù 1b ở đâu. Nếu `qa` chỉ kiểm reader ⇒ negative control xanh giả | Ghi rõ: "tín hiệu đỏ = số bản ghi guard `shipping:reconcile-manual:*` khác 0 (và lần bấm thứ hai cùng phút `IsReplay = true`). 'Reader 0 lần gọi' là điều kiện cần nhưng **không** đổi màu khi bỏ 1b (reconciler phòng thủ)" |
+| 36 | P3 | arch §5.3 bước 1b dòng 371 | 1b vẫn mang nhãn ⬜, còn viết "`be` lộ tập `Active` … (tên do `be` chọn)", và dẫn mốc `ShipmentDeliveryStateMachine.cs:41-49`, `:62-65` (ảnh vòng 4). As-built `W21-2d` đã có `ActiveStatuses` (`:55`), `IsReconcileEligible` (`:77-78`) và `Shipment.CoTheDoiSoat()` (`Shipment.cs:387`). 1b không nêu hàm mà `W21-2e` phải gọi ⇒ `be` có thể viết lại `!IsActive(..) ∨ mã rỗng` lần thứ ba, trái câu "một vị từ, hai bên dùng" | Ghi trong 1b: "điều kiện = `!ShipmentDeliveryStateMachine.IsReconcileEligible(Status, ProviderTrackingCode)` (as-built `:77-78`, `W21-2d`) — không viết lại biểu thức". Cập nhật mốc dòng; bỏ câu "`be` lộ tập `Active`" (đã làm) |
+| 37 | P3 | arch header dòng 3, 7, 9 | Dòng 3 ghi "**Vòng 3 (hiện hành)** — gắn SRS **v0.4.7**", dòng 7 ghi "bản **v0.4.7**", dòng 9 ghi docreview SRS "vòng G1". Trong khi đó dòng 6 nói vòng 5 khớp SRS v0.4.12. `D-542` (1) gắn tạm duyệt theo bản tài liệu ⇒ nhãn bản sai làm khó tra hiệu lực tạm duyệt | Dòng 3: "Vòng 5 (hiện hành) — gắn SRS v0.4.12" (vòng 3 thành lịch sử). Dòng 7: "bản v0.4.12". Dòng 9: trỏ docreview vòng 6 |
+| 38 | P3 | arch §9.1 dòng 531 | Tiêu đề bảng "Vòng 4 — SRS-delta (⬜ chờ `ba` áp, rồi DOCREV kiểm nhanh …)". Nhưng S25 đã áp ở SRS v0.4.10 (changelog :1291; §6.1 :584; TC-53 :1102; §10 :919) | Đổi thành "đã áp ở `shp-002` v0.4.10; DOCREV kiểm nhanh vòng 6 (`SHP-002-docreview.md`)"; giữ bảng làm vết như S1–S24 |
+| 39 | P3 | SRS §11 dòng 938 (có từ trước delta) | Dòng "Migration" ghi "(kế hoạch GĐ3; **chưa có trong code**) … trigger append-only `BEFORE UPDATE`/`BEFORE DELETE`". Trái §5.2 :337 (migration `20261214041701` đã có từ `W21-2b`) và :410/:464 (S24: một trigger `UPDATE OR DELETE` ROW + một trigger `TRUNCATE` STATEMENT). Ai viết lại trigger theo §11 sẽ bỏ sót `TRUNCATE` | Ghi tên migration as-built và "hai trigger, một hàm — §5.2 (S24, `D-541` #10)"; bỏ "chưa có trong code" |
+| 40 | P3 | SRS §11 dòng 945; §14.2 dòng 1191-1193 (có từ trước delta) | "Máy dev **không có** Docker/PostgreSQL ⇒ … **chưa từng chạy thật**" và "Integration … **chưa chạy được**". Trái §5.2 :479 (đã đo bằng Testcontainers, N249) và ghi chú phủ :1104 (integration 285 → 330 trên PostgreSQL 17 + Redis 7 thật) | Đổi hai đoạn thành ghi chú lịch sử (ngày 19/11/2026) hoặc xoá, trỏ tới ghi chú phủ §14.1 :1104 |
+| 41 | P3 | arch §5.3 hàng `CarrierFailed` dòng 384; SRS §12 dòng 972 | Hai nơi ghi "`ReconcileAttemptCount++`" cho mọi lần gọi hãng thất bại. Code `ShipmentReconciler.cs:216-227`: nếu vận đơn đã bị webhook đưa về hấp thụ trong lúc gọi hãng thì **không** đếm, nhưng vẫn trả `CarrierFailed` (`:254`) và vẫn phát `shipping_reconcile_failed_total` (`:240`). Nhánh thành công trong cùng tình huống lại trả `NotEligible` (`:305-315`) | Arch chọn một cách và ghi rõ: (a) thêm câu "vận đơn hết đủ điều kiện giữa chừng ⇒ không đếm, outcome vẫn `CarrierFailed`"; hoặc (b) ghi nợ `be` trả `NotEligible` cho thống nhất với nhánh thành công |
+| 42 | P3 | SRS mục "Đối chiếu mô hình Nhanh" dòng 1297-1320 | Không có dòng cho `D-542` (4)(b), quyết định sinh ra S25 (outcome `NotEligible = 6`, tiền điều kiện `TriggerReconcileAsync`). Changelog v0.4.10 :1291 có nói, nhưng bảng đối chiếu thì không | Thêm dòng `D-542 (4)(b) / S25`: tài liệu cũ (§6.1 không có tiền điều kiện) → đã sửa (§6.1 :584, :595, TC-53 (f)(g), §10 :919) → code (`ShipmentEnums.cs:77`, `ShipmentDeliveryStateMachine.cs:77-78`; bước 1b ⬜ `W21-2e`) |
+
+### Không kiểm được (vòng 6)
+
+- `TriggerReconcileAsync` chưa có (⬜ `W21-2e`). Thứ tự 1b so với khoá/guard chỉ kiểm trên tài liệu và bằng đọc code của reconciler/job. Ca TC-53 (f)(g) mức app service là nơi chứng minh.
+- Không chạy test. Tên ca xác nhận bằng đồ thị + `Grep`, số đo `W21-2d` lấy theo tài liệu (`938239a0`).
+- Hook `guard-code-lookup` chặn `Read` tệp `ShippingHubW212dHostTests.cs` (2 lần, dù phiên đã có 5 truy vấn đồ thị). Đoạn `:832-864` đọc bằng `Grep -B/-A`.
+- Phần vòng 6 **đọc toàn văn** cả SRS và arch, nhưng chỉ đối chiếu code cho S25 + delta v0.4.9–v0.4.12. Các mốc `file:dòng` cũ hơn chỉ kiểm bằng `kiem-link-tai-lieu.ps1`.
+- Sự thật NCC (Q1/Q2) chưa xác minh, như các vòng trước.
+
+### Vòng trước (vòng 5) — trạng thái trên v0.4.12
+
+<!-- Cột 2 KHÔNG phải "Mức" (check-agent-artifact.ps1 đếm P1/P2 theo cột 2). -->
+
+| # | Trạng thái (v0.4.12) | Mức lúc đó | Bằng chứng đóng |
+|---|---|---|---|
+| 31 | đã đóng | P3 | SRS §6.2 :652 cột HTTP của `0205`: "`409` — đường Web Admin (`OverrideStatusAsync` cạnh sai / `xmin` lệch, `TriggerReconcileAsync` `xmin` lệch; map ở Host — `D-539`) · *(luồng webhook/đối soát: vẫn trả `200`)*"; changelog v0.4.8 :1289 |
+| 32 | đã đóng | P3 | SRS §5.2 :410 câu đầu viết theo hành vi ("`UPDATE` bị từ chối khi … ; `DELETE` và `TRUNCATE` bị từ chối mọi dòng"); số trigger chỉ nêu ở câu "Hai trigger, một hàm" |
