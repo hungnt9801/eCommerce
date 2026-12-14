@@ -97,6 +97,18 @@ public class ShipmentDiscrepancyWriter : ITransientDependency
         return new ShipmentDiscrepancyWriteResult(ShipmentDiscrepancyWriteKind.Inserted, candidate);
     }
 
+    /// <summary>
+    /// Có dòng lệch MỞ <c>(shipmentId, kind)</c> không — đọc ở UoW <c>requiresNew</c> không giao dịch (ngoài UoW đã hỏng vì <c>23505</c>). Bên gọi dùng SAU khi <see cref="WriteAsync"/> ném lại <c>23505</c>
+    /// (writer đã cập nhật <c>LastSeenAtUtc</c> nếu có dòng mở) để phân biệt <c>DiscrepancyFound</c> (có dòng mở) với <c>Unchanged</c> (<c>…_RunId</c> trùng dòng đã xử lý) — <c>SHP-002-arch</c> §5.3.
+    /// </summary>
+    public async Task<bool> HasOpenAsync(Guid shipmentId, ShipmentDiscrepancyKind kind, CancellationToken cancellationToken = default)
+    {
+        using var uow = _uow.Begin(requiresNew: true, isTransactional: false);
+        var open = await FindOpenAsync(shipmentId, kind, cancellationToken);
+        await uow.CompleteAsync(cancellationToken);
+        return open is not null;
+    }
+
     private async Task<ShipmentDiscrepancy?> FindOpenAsync(Guid shipmentId, ShipmentDiscrepancyKind kind, CancellationToken ct)
     {
         var query = (await _discrepancies.GetQueryableAsync())

@@ -22,6 +22,9 @@ public static class ShippingWebhookTelemetry
     public const string ResultPendingConfirmation = "pending_confirmation";
     public const string ResultRejected = "rejected";
 
+    /// <summary>Job nhặt lại: sự kiện không khớp vận đơn quá <c>UnmatchedEventWarnMinutes</c> (A4, <c>0204</c>).</summary>
+    public const string ResultUnmatched = "unmatched";
+
     /// <summary>Nhãn <c>module</c> của <c>lock_skipped_total</c> (E9) — cùng giá trị với khoá <c>shipping:*</c>.</summary>
     public const string LockModule = "shipping";
 
@@ -97,6 +100,32 @@ public static class ShippingWebhookTelemetry
         try
         {
             metrics?.LockSkipped.Add(1, new KeyValuePair<string, object?>(eCommerceMetricTags.Module, LockModule));
+        }
+        catch (Exception)
+        {
+            // BR-014 — như trên.
+        }
+    }
+
+    /// <summary><c>shipping_reconcile_failed_total{provider}</c> — lời gọi <c>IShippingCarrierStatusReader</c> thất bại / hãng không tìm thấy / hãng chưa có reader (<c>NotSupported</c>) khi đối soát (SRS §13). Chỉ quan sát (BR-014).</summary>
+    public static void ReconcileFailed(eCommerceMetrics? metrics, string provider)
+    {
+        try
+        {
+            metrics?.ShippingReconcileFailed.Add(1, new KeyValuePair<string, object?>(eCommerceMetricTags.Provider, provider));
+        }
+        catch (Exception)
+        {
+            // BR-014 — như trên.
+        }
+    }
+
+    /// <summary><c>shipping_webhook_missing_total{provider}</c> — đối soát phải đóng <c>Delivered</c>/<c>Returned</c> mà webhook chưa báo đúng đích (SRS §12/§13, TC-30, <c>D-546</c> (5)): đo chất lượng webhook của hãng. Chỉ quan sát (BR-014).</summary>
+    public static void WebhookMissing(eCommerceMetrics? metrics, string provider)
+    {
+        try
+        {
+            metrics?.ShippingWebhookMissing.Add(1, new KeyValuePair<string, object?>(eCommerceMetricTags.Provider, provider));
         }
         catch (Exception)
         {

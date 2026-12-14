@@ -430,9 +430,8 @@ public static class eCommerceMetricNames
             // 🆕 `SHP-002` (`WP-21`, `W21-2c1`): B1 (receiver) chỉ phát `shipping_webhook_received_total` + `shipping_webhook_rejected_total`. 5 metric còn lại thuộc hạ tầng CHƯA dựng — nợ có chủ, đóng ở lát nêu:
             // ✅ `W21-2c2` (N251): `shipping_status_skipped_total` ĐÃ CÓ ĐIỂM PHÁT (`ShipmentEventProcessor` → `ShippingWebhookTelemetry.StatusSkipped`, sau commit) ⇒ đã gỡ khỏi danh sách nợ.
             // ✅ `W21-2c2` (N251): `shipping_reconcile_discrepancy_total` ĐÃ CÓ ĐIỂM PHÁT (`ShipmentDiscrepancyWriter` → `ShippingWebhookTelemetry.DiscrepancyDetected`, sau commit) ⇒ đã gỡ khỏi danh sách nợ.
-            [ShippingReconcileFailedTotal] = "Cần `ShipmentReconciler` (W21-2d) — điểm phát là lời gọi `IShippingCarrierStatusReader` thất bại (SHP-002-arch §5.3).",
-            [ShippingWebhookMissingTotal] = "Cần `ShipmentReconciler` (W21-2d) — điểm phát là vận đơn đối soát phải sửa lại vì webhook mất (SHP-002-arch §5.3).",
-            [ShippingShipmentsStuck] = "Cần job đối soát `ShipmentReconcileJob` (W21-2d) — setter `SetShippingShipmentsStuck` gọi mỗi nhịp (SHP-002-arch §5.3, khuôn `SetShippingShipmentsPendingSubmit`)."
+            // ✅ `W21-2d` lượt 2 (N253): `shipping_reconcile_failed_total` + `shipping_webhook_missing_total` ĐÃ CÓ ĐIỂM PHÁT (`ShipmentReconciler` → `ShippingWebhookTelemetry.ReconcileFailed`/`WebhookMissing`, sau commit) ⇒ đã gỡ khỏi danh sách nợ.
+            // ✅ `W21-2d` lượt 3 (N253): `shipping_shipments_stuck` ĐÃ CÓ ĐIỂM PHÁT (`ShipmentReconcileJob` → `SetShippingShipmentsStuck` mỗi nhịp) ⇒ gỡ khỏi danh sách nợ — `ChuaCoNoiPhat` nay RỖNG lần nữa (chỉ còn `PromotionAppliedTotal`, `LoyaltyPointsExpiringSoon`).
         };
 }
 

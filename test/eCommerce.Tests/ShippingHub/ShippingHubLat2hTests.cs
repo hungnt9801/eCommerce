@@ -800,11 +800,17 @@ public class ShippingHubLat2hTests
         sc.AddSingleton<IBackgroundWorkerManager>(quanLy);
         sc.AddTransient<AbpAsyncTimer>();
         sc.AddTransient<ShipmentSubmitRetryWorker>();
+        sc.AddTransient<ShipmentReconcileWorker>();
+        sc.AddTransient<eCommerce.ShippingHub.Webhooks.ShipmentEventRetryWorker>();
+        sc.AddOptions();
+        sc.Configure<ShippingHubWorkersOptions>(o => o.Enabled = true);   // D-534: cờ tường minh (mặc định false)
         var sp = sc.BuildServiceProvider();
 
         await new ShippingHubApplicationModule().OnApplicationInitializationAsync(new ApplicationInitializationContext(sp));
 
-        Assert.Equal([typeof(ShipmentSubmitRetryWorker)], quanLy.DaThem);
+        Assert.Equal(
+            [typeof(ShipmentSubmitRetryWorker), typeof(ShipmentReconcileWorker), typeof(eCommerce.ShippingHub.Webhooks.ShipmentEventRetryWorker)],
+            quanLy.DaThem);
     }
 
     [Fact]

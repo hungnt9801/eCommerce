@@ -318,3 +318,69 @@ negative-control.ps1 NC-39, 39b, 40, 40b, 41, 42             # exit 0 cả 6 lư
 - **Bảng khoá cứng buộc nâng (không phải nới):** `G3_G6_ten_CHECK_trong_Consts_khop_dung_12_cai` (12→15, đổi tên), `RangBuocChuaAnhXa.txt` (+3 — cổng ràng buộc DB chưa ánh xạ sẽ ĐỎ nếu thiếu), TC-41 (a) (1→2 dòng lịch sử), bảng `BangCotNguon` của `ShipmentDiscrepancyFoundEto` (+`ActualCurrency` — thiếu ⇒ `TC48a_…moi_thuoc_tinh_ETO_co_cot_nguon…` đỏ). Không có chỗ nào đếm tổng số migration (đã rà: `GetMigrations`/số tệp migration — 0 ca).
 - `schema.sql` là tệp tài sản test (`test/**`) QA sinh lại; migration/code sản phẩm không bị QA đổi (`git diff -- modules src` chỉ còn thay đổi của `be`).
 - SRS `shp-002` §7.1 chưa liệt kê `ActualCurrency` của ETO (đã chuyển `ba`, D-545) — test khoá hành vi as-built theo D-544 Q5.
+
+---
+
+## Lát `W21-2d` — B3 đối soát (`ShipmentReconciler` + `ShipmentReconcileJob` + worker) + job nhặt lại (`ShipmentEventRetryJob`) + cờ worker — phiên `N253` (lượt 1: VIẾT TEST)
+
+- Code được test (BE xong, chưa commit; QA **không sửa**): `modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentReconciler.cs` · `ShipmentReconcileJob.cs` · `ShipmentReconcileWorker.cs` · `Application/Webhooks/ShipmentEventRetryJob.cs` · `ShipmentEventRetryWorker.cs` · `ShippingHubWorkersOptions.cs` · `ShippingHubApplicationModule.cs` · `Domain/Carriers/CarrierShipmentStatusResult.cs` · `IShippingCarrierStatusReader.cs` · `Domain/Shipments/ShipmentDeliveryStateMachine.cs` (`ActiveStatuses`/`IsReconcileEligible`) · `Shipment.cs` (`CoTheDoiSoat`/`RecordReconcile*`) · `Domain.Shared/Shipments/ShipmentEnums.cs` (`ShipmentReconcileOutcome`) · `ReconcileResultDto`.
+- Hợp đồng test: SRS TC-05, 08, 19, 20, 21, 30, 33, 38, 40, 42, 43, 50, 53 (a)(e); `SHP-002-arch` §3.4, §5.3, §5.4, §6, §7 hàng `W21-2d`; `D-540`, `D-545`, `D-546` (1)(2)(4)(5)(6) (trường `mustBeRedWhenViolated`); BR-SHP-002-004, 005, 007, 010, 012, 013, 014.
+- Tệp test mới: `test/eCommerce.Tests/ShippingHub/ShippingHubW212dDomainTests.cs` (**56** ca chạy / 20 khai `[Fact]`/`[Theory]`, Domain + module) · `test/eCommerce.IntegrationTests/ShippingHubW212dHostTests.cs` (**45** ca, Host ABP + PostgreSQL 17 + Redis 7 thật qua `LoyaltyHostFixture`; GIẢ chỉ: reader/factory hãng — hãng thật chưa có reader (Q1), `ISettingProvider`, `IClock`, khoá bọc ép "bận", hook repo dựng ca đua).
+- Tệp sửa (hai ca đỏ do thay đổi HỢP LỆ của `be`, không nới): `test/eCommerce.Tests/ShippingHub/ShippingHubWebhookB1Tests.cs` (`TC25_…ChuaCoNoiPhat…` → đổi tên + kỳ vọng RỖNG cho 7 metric SRS §13, GIỮ kiểm "mỗi metric tồn tại trong `All` và không nằm trong `ChuaCoNoiPhat`") · `ShippingHubLat2hTests.cs` (`Worker_dang_ky_o_ShippingHubApplicationModule…`: đặt `Enabled = true` tường minh, kỳ vọng ĐÚNG 3 worker theo thứ tự).
+
+### 1. Phủ yêu cầu của lát (TC → test → tầng)
+
+| Mã | Yêu cầu | Test (tên rút gọn) | Tầng | Trạng thái |
+|---|---|---|---|---|
+| **BR-SHP-002-004** / TC-05 | webhook chờ `Delivered` + hãng `Delivered` ⇒ `Delivered` + `Reconciliation` + `ConfirmedAtUtc` + `ShipmentDeliveredEto`; 0 `webhook_missing`; dòng sổ `SourceIp` NULL, JSON có `hasCarrierReason`, không mã vận đơn (D-546 (4)) | `TC05_BR004_cho_Delivered_hang_Delivered__Applied_…` | Integration | ✅ |
+| **BR-SHP-002-004** / TC-19 + D-546 (6) | webhook giả `Delivered`, hãng `OutForDelivery` ⇒ 0 đơn đóng, xoá chờ, `WebhookOnly(Delivered, OutForDelivery)` + 1 ETO lệch | `TC19_D546_6_webhook_gia_Delivered_hang_OutForDelivery__…` | Integration | ✅ |
+| **BR-SHP-002-005** / TC-30 + D-546 (5) | `PickedUp` mất webhook, hãng `Delivered` ⇒ đóng + `webhook_missing` +1 + 1 `StatusChanged`; chạy lại `NotEligible`, metric vẫn 1; biến thể `Returning → Returned`; `InTransit → OutForDelivery` ⇒ 0 | `TC30_BR005_…` (2) · `D546_5_InTransit_hang_OutForDelivery__…` | Integration | ✅ |
+| **BR-SHP-002-005** / TC-33 | `InTransit` nhảy tới `Delivered` ⇒ đóng, đúng 1 dòng sổ `Applied`, `status_skipped` +1, log Warning | `TC33_InTransit_nhay_toi_Delivered__…` | Integration | ✅ |
+| **BR-SHP-002-007** / TC-08 | COD qua `Money.Equals` cùng `Currency`, dung sai 0: 250000 / 250000.00 không lệch; 249999, 250000.01, `USD` ⇒ 1 `AmountMismatch` đủ 4 cột tiền + 1 ETO | `TC08_BR007_COD_so_qua_Money_Equals_…` (5 InlineData) | Integration | ✅ |
+| **BR-SHP-002-013** / TC-21, TC-53 (e) | cùng `runId` chạy 2 lần ⇒ 23505 `UX_ShpShipmentEvents_…` bắt THEO TÊN ⇒ `Unchanged` + `IsReplay`, 1 dòng sổ, 0 ETO/lệch nhân đôi; 23505 TÊN KHÁC ⇒ NÉM LẠI nguyên vẹn; job cùng phút ⇒ guard phát lại 0 gọi hãng thêm | `TC21_TC53e_cung_runId_hai_lan__…` · `TC53e_23505_khac_ten_index__NEM_lai_…` · `TC21_job_cung_ky_chay_lai__…` | Integration | ✅ |
+| **BR-SHP-002-013** / TC-38 | chạm `MaxReconcileAttempts` (lỗi hãng và `NotFound`) ⇒ 1 `StuckInTransit` `ActualStatus` NULL + `CarrierFailed` + 1 ETO; nhịp sau chỉ dời `LastSeenAtUtc`; job: hãng "không đổi" mà quá hạn ⇒ `StuckInTransit`, kỳ 2 không nhân đôi, sau `ResolvedAtUtc` mở dòng MỚI; gauge `shipping_shipments_stuck` = đúng số quá hạn trong DB | `TC38_cham_MaxReconcileAttempts__…` (2) · `TC38_job_Unchanged_va_qua_han__…` | Integration | ✅ |
+| **BR-SHP-002-013** / TC-42 (B3) | người khác chèn dòng MỞ `WebhookOnly` trước `INSERT` lệch ⇒ 23505 `UX_…_Open` ⇒ rollback trạng thái + outbox, `LastSeenAtUtc` dời, `DiscrepancyFound`, 0 ETO | `TC42_B3_ca_dua_23505_UX_Open__…` | Integration | ✅ |
+| E7 (xmin) | webhook ghi giữa lúc đối soát ⇒ NÉM `0205` `reason = ConcurrencyConflict`, rollback, KHÔNG phát `reconcile_failed`/`webhook_missing`; job bỏ vận đơn, không tăng đếm, log `[SHP-RECON-XMIN]` | `E7_xmin_lech__NEM_0205_…` · `Job_xmin_lech__bo_van_don_…` | Integration | ✅ |
+| D-546 (1) | `Reason` null ⇒ `Rejected 0205` + 0 lệch + `Unchanged` + đếm 0 + `FailureCode` null; `Reason` có ⇒ `Applied DeliveryFailed`, chuỗi lý do KHÔNG lọt `RawPayloadMasked`/log/outbox; `CarrierShipmentStatusResult.Reason` chỉ khi `Success ∧ Found` | `D546_1_…` (2) · `CarrierShipmentStatusResult_dung_sai__…` (16 InlineData) · `…_Status__…` | Integration + Unit | ✅ |
+| D-546 (6) + D-541 #9 | `DeliveryFailed` không lý do khi chờ ⇒ `Rejected 0205` + 0 `StatusMismatch` + `WebhookOnly`; hãng `PickedUp` ⇒ `StatusMismatch` + `WebhookOnly`; `IgnoredStale` ⇒ giữ chờ, 0 lệch; mã không ánh xạ ⇒ chỉ `UnmappedStatusCode` (Actual NULL), giữ chờ | `D546_6_…` (3) · `D541_9_ma_hang_khong_anh_xa__…` | Integration | ✅ |
+| S20 / S25 / NotSupported | `Found = false` lần đầu ⇒ `CarrierFailed` `0204`, 0 lệch; reader ném/trả null ⇒ `0113`; không reader ⇒ `NotSupported` (0 đổi dữ liệu, metric +1); `Draft`/`SubmitFailed`/hấp thụ ⇒ `NotEligible`, 0 gọi reader, `RunId` null | `S20_…` · `Reader_nem_hoac_tra_null__…` (2) · `CarrierFailed_hang_loi_tam_thoi__…` · `NotSupported_…` · `S25_NotEligible_…` (3) | Integration | ✅ |
+| TC-20, TC-53 (a) | khoá `ReconcileRun` bận ⇒ bỏ nhóm, không lỗi, `lock_skipped`; tên khoá CÓ tenant (A bận, B vẫn chạy); `Created` + `shipment-create` bận ⇒ bỏ vận đơn không đổi đếm | `TC20_TC53a_khoa_ReconcileRun_ban__…` · `Job_Created_khoa_shipment_create_ban__…` | Integration | ✅ (khoá "bận" do khoá bọc ép — xem §4) |
+| Job: chọn + ưu tiên + cô lập lỗi | chỉ vận đơn đủ điều kiện (Draft/SubmitFailed/hấp thụ/`≥ Max` ⇒ 0 gọi); thứ tự chờ → SLA → chưa đối soát → cũ nhất; lỗi một vận đơn không chặn vận đơn khác | `Job_chon_dung_tap_du_dieu_kien_…` · `Job_loi_mot_van_don__…` | Integration | ✅ |
+| TC-40 | `Received` tồn + khoá bận ⇒ ĐÚNG 1 Warning `[SHP-EVT-TON]` mỗi nhịp, ghi TRƯỚC khi xin khoá, rồi `[SHP-EVT-SKIP]` + `lock_skipped`; dòng chưa quá hạn không chọn | `TC40_dong_Received_ton__…` · `Retry_dong_Received_moi_…` | Integration | ✅ (mức khoá bận; "tắt Redis thật" ⇒ §4) |
+| **BR-SHP-002-010** / TC-50 (= A4) | vận đơn không thấy: (a) chưa quá `UnmatchedEventWarnMinutes` ⇒ giữ `Received`, `AttemptCount` 0; (b) quá ⇒ `Unmatched` + `0204` + Warning + metric `result="unmatched"`, KHÔNG xoá, 0 `ShpDiscrepancies`; lỗi một dòng không chặn dòng khác | `TC50a_…` · `TC50b_…` · `Retry_loi_mot_dong__…` | Integration | ✅ |
+| Domain `CarrierShipmentStatusResult` | factory `NotFound`/`Status`/`Failure`; 16 cách dựng sai ⇒ `ArgumentException`; COD âm, `FailureKind` ngoài enum | `CarrierShipmentStatusResult_*` (5 ca/Theory) | Unit | ✅ |
+| Domain enum + DTO | `ShipmentReconcileOutcome` đúng 7 cặp tên→số 0…6; `ReconcileResultDto` đúng 7 trường + mặc định | `ShipmentReconcileOutcome_dung_7_…` · `ReconcileResultDto_dung_7_truong_…` | Unit | ✅ |
+| Domain S25 | `ActiveStatuses` = `Created…Returning`; `IsReconcileEligible` 13 trạng thái × có mã; mã rỗng/null/trắng ⇒ `false` ở mọi trạng thái | `ActiveStatuses_…` · `IsReconcileEligible_S25__…` (13 + 3) | Unit | ✅ |
+| Domain `Shipment` | `RecordReconcileSuccess` (đếm về 0, dời `LastReconciledAtUtc`, Local ⇒ ném); `RecordReconcileFailure` (+1, trả số sau tăng, `FailureReason`, KHÔNG dời `LastReconciledAtUtc`/`Status`, quá dài ⇒ ném không tăng); `CoTheDoiSoat` ≡ `IsReconcileEligible` | `RecordReconcileSuccess__…` (2) · `RecordReconcileFailure__…` (2) · `CoTheDoiSoat__…` (8) | Unit | ✅ |
+| **TC-43** / D-534 | options mặc định `Enabled = false` + `Section == "ShippingHub:Workers"`; cờ `true` ⇒ 3 worker đúng thứ tự, 0 Warning tắt; cờ `false` ⇒ 0 worker + ĐÚNG 1 Warning; không cấu hình ⇒ 0 worker (fail-closed); Job/Worker là hạ tầng nội bộ (không AppService, chỉ `ChayAsync`/`DocChuKyGiayAsync` public) | `D534_ShippingHubWorkersOptions__…` · `TC43_D534_…` (3) · `D534_Job_va_Worker_moi_…` · sửa `Worker_dang_ky_o_ShippingHubApplicationModule__…` | Unit | ✅ |
+| TC-25 (NFR-011) | 7 metric SRS §13 đều có nơi phát: `ChuaCoNoiPhat` không còn khoá `shipping_*` | `TC25_NFR011_ChuaCoNoiPhat_rong_cho_7_metric_SHP002__…` (đổi tên, GIỮ kiểm) | Unit | ✅ |
+
+### 2. Số ca theo tầng (K-06)
+
+| Tầng | Trước | Sau | Ghi chú |
+|---|---|---|---|
+| `test/eCommerce.Tests` (toàn bộ) | **4879** (2 đỏ do `be`) | **4935** | **+56**, 0 fail, 0 xoá/skip/nới: `ShippingHubW212dDomainTests` +56 (20 `[Fact]/[Theory]` khai, 56 ca chạy); 2 ca đỏ cũ sửa theo hành vi hợp lệ (không đổi số ca) |
+| `test/eCommerce.IntegrationTests` (lọc `ShippingHub` + `PostgreSqlSchema`) | **285** | **330** | **+45** (`ShippingHubW212dHostTests`), 0 fail |
+| Domain invariant | — | — | luật mới đều có ca: `CarrierShipmentStatusResult` (D-129, D-546 (1)), `ShipmentReconcileOutcome` đích danh, `IsReconcileEligible` (S25), `RecordReconcile*` |
+| Application (≥ 3 ca/dịch vụ) | — | — | `ShipmentReconciler`/`ShipmentReconcileJob`/`ShipmentEventRetryJob` là HẠ TẦNG NỘI BỘ (không AppService, không `[Authorize]`, không endpoint) ⇒ "sai quyền" **N/A**; happy / dữ liệu sai / lỗi hãng / ca đua có đủ ở bảng §1. `TriggerReconcileAsync` (đường tay, có quyền + 200/401/403) thuộc lát `W21-2e` |
+| API 200/401/403 | — | — | **N/A** lát này: 0 endpoint mới (đường tay ở `W21-2e`) |
+| UI Vitest | — | — | **N/A**: không chạm UI |
+
+### Negative control W21-2d
+
+_(Lượt 2 — chưa làm; ORCH commit điểm xanh rồi gọi lượt NC. Nhóm luật cần đột biến: tiền COD `Money.Equals` (`ShipmentCodComparer`), trạng thái (`IsReconcileEligible`/chờ `WebhookOnly`/`Reason`→`0205`), idempotency (bắt 23505 THEO TÊN, `RunId`/guard), đếm thất bại + trần `MaxReconcileAttempts`, khoá `shipment-create`/`ReconcileRun` có tenant, điểm phát `webhook_missing`/`reconcile_failed` SAU commit, cờ `Enabled`.)_
+
+### 3. Cổng đã chạy (N253, lượt 1)
+
+```text
+dotnet build test/eCommerce.Tests test/eCommerce.IntegrationTests                         # exit 0 · 0 error
+dotnet test test/eCommerce.Tests --no-build                                               # exit 0 · Passed 4935 / Failed 0 (trước: 4879)
+dotnet test test/eCommerce.IntegrationTests --no-build --filter "FullyQualifiedName~ShippingHub|FullyQualifiedName~PostgreSqlSchema"   # exit 0 · Passed 330 / Failed 0 (trước: 285)
+```
+
+### 4. Nợ / ghi chú
+
+- **Chưa phủ (ghi rõ lý do):** TC-27 (job rỗng `< 10` dòng log — DB test dùng chung với các ca khác nên không có nhịp "rỗng" thật; cần DB cô lập); TC-53 (b)(c)(d) (khoá/`RunId` đường tay `TriggerReconcileAsync`) + TC-31 cho đường tay ⇒ `W21-2e`; TC-40 phần "tắt Redis thật rồi bật lại" và TC-20 "2 instance" bằng **2 process + Redis thật** (Q4 cấm khoá in-process cho ca đa instance) — hiện chỉ phủ mức khoá BẬN ép bằng khoá bọc (đúng hành vi `SkipIfBusy`, KHÔNG chứng minh tính loại trừ giữa hai process) ⇒ cần probe/ca 2 process ở lượt sau.
+- `ShipmentReconcileJob.LaQuaHan` là `internal static` (không có `InternalsVisibleTo`) ⇒ phủ gián tiếp qua `TC38_job_Unchanged_va_qua_han__…` (mốc SLA vs mốc cuối) — KHÔNG sửa code sản phẩm để mở.
+- `ShipmentReconcileJob.ChayAsync()` trả số nhóm lỗi của CẢ DB dùng chung ⇒ ca job chỉ khẳng định "không có log Error của chính hãng ca" (`KhongLoiNhom`), không `Assert.Equal(0, …)` toàn cục.
+- Phát hiện: **0 bug** ở code `be` trong phạm vi đã phủ; 2 ca đỏ ban đầu đều do thay đổi hợp lệ (xem "Tệp sửa").

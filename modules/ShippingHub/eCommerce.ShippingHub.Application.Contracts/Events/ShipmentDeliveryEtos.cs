@@ -92,7 +92,7 @@ public class ShipmentReturnedEto : INotificationEvent
 
 /// <summary>
 /// Ghi <b>dòng lệch MỚI</b> vào <c>ShpDiscrepancies</c> (BR-013): thấy lại lệch đang mở ⇒ chỉ <c>LastSeenAtUtc</c>, KHÔNG phát lại. 🔔 THÔNG BÁO (<c>D-536</c> AQ2) — mọi trường là cột của dòng lệch.
-/// 📌 <c>ActualAmount</c> mang loại tiền riêng (<c>ShpDiscrepancies.ActualCurrency</c>, <c>D-544</c> Q5) mà hợp đồng §7.1 chưa liệt kê ⇒ <c>docDeviation</c> chuyển <c>ba</c> (không thêm trường ngoài hợp đồng).
+/// 📌 <c>ActualAmount</c> mang loại tiền riêng ở <see cref="ActualCurrency"/> (<c>ShpDiscrepancies.ActualCurrency</c>, <c>D-544</c> Q5; thêm cuối lớp ở lát <c>W21-2d0</c>, <c>D-545</c> Q13) — nợ ghi trong tài liệu đã đóng.
 /// </summary>
 public class ShipmentDiscrepancyFoundEto : INotificationEvent
 {

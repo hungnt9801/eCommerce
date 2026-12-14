@@ -38,7 +38,7 @@ public enum ShipmentDiscrepancyKind
     /// <summary>Trạng thái ta giữ ≠ trạng thái hãng trả.</summary>
     StatusMismatch = 0,
 
-    /// <summary>Quá <c>StuckInTransitHours</c> chưa đổi trạng thái.</summary>
+    /// <summary>Không xác nhận được tiến triển từ hãng: quá <c>StuckInTransitHours</c> chưa đổi trạng thái <b>HOẶC</b> chạm <c>MaxReconcileAttempts</c> (gọi hãng thất bại / không tìm thấy liên tiếp; <c>ActualStatus = NULL</c>) — <c>D-546</c> (2).</summary>
     StuckInTransit = 1,
 
     /// <summary>Webhook báo nhưng đối soát không xác nhận.</summary>

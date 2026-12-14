@@ -48,6 +48,12 @@ public static class ShipmentDeliveryStateMachine
         ShipmentStatus.DeliveryFailed, ShipmentStatus.Redelivery, ShipmentStatus.Returning,
     ];
 
+    /// <summary>
+    /// Tập <c>Active</c> (<c>Created</c>…<c>Returning</c>) dạng CHỈ ĐỌC — <b>nguồn duy nhất</b> cho truy vấn chọn vận đơn của job đối soát (<c>ShipmentReconcileJob</c>) và vị từ <see cref="IsReconcileEligible"/>
+    /// (<c>SHP-002-arch</c> §5.3 bước 1b: "không gõ danh sách trạng thái lần hai"). Bất biến (<c>FrozenSet</c>) — bên gọi không sửa được; đưa vào EF dùng <c>.ToArray()</c> trước khi <c>Contains</c>.
+    /// </summary>
+    public static IReadOnlySet<ShipmentStatus> ActiveStatuses { get; } = System.Collections.Frozen.FrozenSet.ToFrozenSet(Active);
+
     /// <summary>Đích sửa tay không bao giờ được (<c>0206</c>, kiểm đầu tiên — <c>D-541</c> #3).</summary>
     private static readonly HashSet<ShipmentStatus> ManualForbiddenTargets =
         [ShipmentStatus.Delivered, ShipmentStatus.Returned, ShipmentStatus.Cancelled];
@@ -63,6 +69,13 @@ public static class ShipmentDeliveryStateMachine
 
     /// <summary><c>Created</c>…<c>Returning</c> — trạng thái máy giao vận nhận sự kiện hãng/sửa tay.</summary>
     public static bool IsActive(ShipmentStatus status) => Active.Contains(status);
+
+    /// <summary>
+    /// <b>Vị từ "đủ điều kiện đối soát"</b> (MỘT chỗ, <c>SHP-002-arch</c> §5.3 bước 1b, S25): <c>IsActive(status) ∧ providerTrackingCode khác rỗng</c> — job B3 (chọn vận đơn), <c>ShipmentReconciler</c> và đường tay
+    /// <c>TriggerReconcileAsync</c> dùng CHUNG. <c>Draft</c>/<c>Submitting</c>/<c>SubmitFailed</c> (chưa có mã hãng) hoặc hấp thụ ⇒ <c>false</c> (⇒ <c>NotEligible</c> ở đường tay). Hàm thuần, KHÔNG ném.
+    /// </summary>
+    public static bool IsReconcileEligible(ShipmentStatus status, string? providerTrackingCode)
+        => IsActive(status) && !string.IsNullOrWhiteSpace(providerTrackingCode);
 
     /// <summary>Cạnh trực tiếp #1–#10 có trong danh sách không (thuần, KHÔNG ném).</summary>
     public static bool IsDirectEdge(ShipmentStatus from, ShipmentStatus to)

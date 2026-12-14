@@ -12,4 +12,10 @@ public interface IShippingCarrierProviderFactory
 
     /// <summary>S6: provider cài thêm <see cref="IShippingCarrierLookup"/> ⇒ trả; không ⇒ <c>null</c> (GHN hôm nay — API tra chưa xác minh, R3-2).</summary>
     IShippingCarrierLookup? TryGetLookup(string providerCode);
+
+    /// <summary>
+    /// SHP-002 (<c>SHP-002-arch</c> §3.4): provider cài thêm <see cref="IShippingCarrierStatusReader"/> ⇒ trả; không ⇒ <c>null</c> (GHN hôm nay — endpoint tra trạng thái chưa xác minh, Q1/R3-2) ⇒ đối soát <c>NotSupported</c>.
+    /// 📌 Thành viên có cài đặt mặc định <c>null</c> để các lớp giả của test hiện có (<c>SHP-001</c>) KHÔNG vỡ; <c>ShippingCarrierProviderFactory</c> ghi đè.
+    /// </summary>
+    IShippingCarrierStatusReader? TryGetStatusReader(string providerCode) => null;
 }

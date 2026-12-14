@@ -383,6 +383,36 @@ public class Shipment : Entity<Guid>, IMultiTenant
         return dangCho;
     }
 
+    /// <summary>"Đủ điều kiện đối soát" = <see cref="ShipmentDeliveryStateMachine.IsReconcileEligible"/> áp lên chính vận đơn này (cùng vị từ với job B3 và đường tay — S25).</summary>
+    public bool CoTheDoiSoat() => ShipmentDeliveryStateMachine.IsReconcileEligible(Status, ProviderTrackingCode);
+
+    /// <summary>
+    /// Gọi hãng đối soát <b>thành công</b> (kể cả hãng trả "chưa đổi"): <see cref="ReconcileAttemptCount"/> = 0 (đếm thất bại LIÊN TIẾP — SRS §5.2) và <see cref="LastReconciledAtUtc"/> = <paramref name="nowUtc"/>.
+    /// Không đổi <see cref="Status"/> (đổi trạng thái đi <see cref="ApplyProviderEvent"/>). Không ném khi trạng thái bất kỳ (bên gọi đã kiểm <see cref="CoTheDoiSoat"/> trong cùng UoW).
+    /// </summary>
+    /// <exception cref="ArgumentException"><paramref name="nowUtc"/> có <see cref="DateTimeKind.Local"/>.</exception>
+    public void RecordReconcileSuccess(DateTime nowUtc)
+    {
+        if (nowUtc.Kind == DateTimeKind.Local)
+            throw new ArgumentException("Thời điểm phải là UTC (không Local).", nameof(nowUtc));
+
+        ReconcileAttemptCount = 0;
+        LastReconciledAtUtc = nowUtc;
+    }
+
+    /// <summary>
+    /// Gọi hãng đối soát <b>thất bại</b> (hoặc hãng trả "không tìm thấy" — S20): <see cref="ReconcileAttemptCount"/>++ và ghi <see cref="FailureReason"/> (ĐÃ CHE — bên gọi chịu trách nhiệm, BR-012).
+    /// KHÔNG đổi <see cref="LastReconciledAtUtc"/> (SRS §5.2: mốc "lần đối soát gần nhất" chỉ dời khi gọi thành công) và KHÔNG đổi <see cref="Status"/>/<see cref="FailureCode"/> (cột của giai đoạn tạo).
+    /// </summary>
+    /// <returns><see cref="ReconcileAttemptCount"/> SAU khi tăng (bên gọi so với <c>MaxReconcileAttempts</c>).</returns>
+    /// <exception cref="ArgumentException"><paramref name="failureReason"/> dài hơn <see cref="ShippingHubConsts.FailureReasonMaxLength"/>.</exception>
+    public int RecordReconcileFailure(string? failureReason)
+    {
+        FailureReason = ShippingHubGuard.Optional(failureReason, nameof(failureReason), ShippingHubConsts.FailureReasonMaxLength);
+        ReconcileAttemptCount++;
+        return ReconcileAttemptCount;
+    }
+
     /// <summary>
     /// <b>Sửa tay</b> của CSKH (A5, <c>SHP-002-arch</c> §5.5) — thứ tự kiểm cố định (<c>D-541</c> #3):
     /// (1) <b>đầu tiên</b> <paramref name="target"/> ∈ {<c>Delivered</c>, <c>Returned</c>, <c>Cancelled</c>} ⇒ <c>0206</c> (huỷ CHỈ qua <c>CancelShipmentAsync</c> — gọi hãng + <see cref="CoTheHuy"/>);

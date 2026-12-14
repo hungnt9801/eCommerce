@@ -48,3 +48,31 @@ public enum ShipmentAttemptResult
     DuplicateIgnored = 3,
     Cancelled = 4,
 }
+
+/// <summary>
+/// Kết cục MỘT lần đối soát một vận đơn (<c>ReconcileResultDto.Outcome</c>; <c>SHP-002-arch</c> §3.1, §5.3, <c>D-540</c> (B), S25). <b>Không lưu DB</b> (chỉ DTO/OpenAPI) nhưng giữ luật
+/// "số đích danh, chỉ thêm ở cuối" vì là hợp đồng <c>schema.d.ts</c>/FE. Thứ tự ưu tiên khi trùng nhánh: <c>NotEligible</c> → <c>Busy</c>/<c>NotSupported</c> → <c>CarrierFailed</c> → <c>DiscrepancyFound</c> → <c>Applied</c> → <c>Unchanged</c>.
+/// </summary>
+public enum ShipmentReconcileOutcome
+{
+    /// <summary>Đã đổi <c>Status</c> (gồm xác nhận <c>Delivered</c>/<c>Returned</c> từ chờ).</summary>
+    Applied = 0,
+
+    /// <summary>Hãng cùng trạng thái / <c>IgnoredStale</c> / nhánh trùng <c>23505</c> <c>UX_ShpShipmentEvents_…</c>.</summary>
+    Unchanged = 1,
+
+    /// <summary>Chèn lệch hoặc cập nhật <c>LastSeenAtUtc</c>; vừa đổi trạng thái vừa lệch ⇒ <c>DiscrepancyFound</c> thắng.</summary>
+    DiscrepancyFound = 2,
+
+    /// <summary>Gọi hãng không thành công (gồm hãng "không tìm thấy" — <c>0204</c>).</summary>
+    CarrierFailed = 3,
+
+    /// <summary><c>TryGetStatusReader(provider) == null</c>.</summary>
+    NotSupported = 4,
+
+    /// <summary>Khoá <c>shipment-create</c> bận hoặc guard <c>DangXuLy</c>.</summary>
+    Busy = 5,
+
+    /// <summary>S25 (<c>D-542</c> (4)(b)): chưa có mã hãng hoặc đã hấp thụ — kiểm TRƯỚC khoá/guard, 0 gọi hãng.</summary>
+    NotEligible = 6,
+}

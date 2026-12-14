@@ -56,4 +56,7 @@ public sealed class ShippingCarrierProviderFactory : IShippingCarrierProviderFac
 
     public IShippingCarrierLookup? TryGetLookup(string providerCode)
         => IsSupported(providerCode) ? Get(providerCode) as IShippingCarrierLookup : null;
+
+    public IShippingCarrierStatusReader? TryGetStatusReader(string providerCode)
+        => IsSupported(providerCode) ? Get(providerCode) as IShippingCarrierStatusReader : null;
 }

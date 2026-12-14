@@ -1230,20 +1230,27 @@ public class ShippingHubWebhookB1Tests
         Assert.Empty(thay.Keys.Except(eCommerceMetricNames.All));
     }
 
-    /// <summary>TC-25 (nâng ở W21-2c2): B1+B2 đã PHÁT 4 metric (received/rejected + status_skipped + reconcile_discrepancy); 3 metric còn lại khai `ChuaCoNoiPhat` có lý do (chờ W21-2d); 4 metric đã phát KHÔNG nằm trong `ChuaCoNoiPhat`.</summary>
+    /// <summary>TC-25 (nâng ở W21-2d, N253): CẢ 7 metric SRS §13 đều đã có nơi phát ⇒ `ChuaCoNoiPhat` KHÔNG còn khoá `shipping_*` nào (trước đây 3 metric chờ W21-2d: reconcile_failed / shipments_stuck / webhook_missing); mỗi metric trong `BayMetricSrs13` có mặt trong `eCommerceMetricNames.All` và KHÔNG nằm trong `ChuaCoNoiPhat` (kiểm "mỗi metric có nơi phát" giữ nguyên, chỉ đổi kỳ vọng danh sách nợ thành rỗng).</summary>
     [Fact]
-    public void TC25_NFR011_ChuaCoNoiPhat_dung_3_metric_cua_SHP002_con_4_metric_B1_B2_da_co_noi_phat()
+    public void TC25_NFR011_ChuaCoNoiPhat_rong_cho_7_metric_SHP002__moi_metric_deu_co_noi_phat()
     {
         var shp = eCommerceMetricNames.ChuaCoNoiPhat.Keys.Where(k => k.StartsWith("shipping_", StringComparison.Ordinal) && BayMetricSrs13.Contains(k)).OrderBy(x => x, StringComparer.Ordinal).ToList();
 
-        Assert.Equal(
-            ["shipping_reconcile_failed_total", "shipping_shipments_stuck", "shipping_webhook_missing_total"],
-            shp);
+        Assert.Empty(shp);                                                       // W21-2d: 3 metric nợ đã có nơi phát
+        Assert.Equal(7, BayMetricSrs13.Length);
+        foreach (var ten in BayMetricSrs13)
+        {
+            Assert.Contains(ten, eCommerceMetricNames.All);                      // metric tồn tại trong danh mục
+            Assert.DoesNotContain(ten, eCommerceMetricNames.ChuaCoNoiPhat.Keys); // và có nơi phát
+        }
+
+        Assert.DoesNotContain("shipping_reconcile_failed_total", eCommerceMetricNames.ChuaCoNoiPhat.Keys);   // W21-2d: ShipmentReconciler
+        Assert.DoesNotContain("shipping_webhook_missing_total", eCommerceMetricNames.ChuaCoNoiPhat.Keys);    // W21-2d: ShipmentReconciler (D-546 (5))
+        Assert.DoesNotContain("shipping_shipments_stuck", eCommerceMetricNames.ChuaCoNoiPhat.Keys);          // W21-2d: ShipmentReconcileJob
         Assert.DoesNotContain("shipping_reconcile_discrepancy_total", eCommerceMetricNames.ChuaCoNoiPhat.Keys);   // W21-2c2: ShipmentDiscrepancyWriter
         Assert.DoesNotContain("shipping_status_skipped_total", eCommerceMetricNames.ChuaCoNoiPhat.Keys);          // W21-2c2: ShipmentEventProcessor
         Assert.DoesNotContain("shipping_webhook_received_total", eCommerceMetricNames.ChuaCoNoiPhat.Keys);
         Assert.DoesNotContain("shipping_webhook_rejected_total", eCommerceMetricNames.ChuaCoNoiPhat.Keys);
-        Assert.All(shp, k => Assert.False(string.IsNullOrWhiteSpace(eCommerceMetricNames.ChuaCoNoiPhat[k])));   // có LÝ DO
     }
 
     /// <summary>TC-25: nhãn của `rejected` ∈ {provider, reason} ⊆ `Allowed`, 0 nhãn cardinality cao (`Forbidden`); giá trị `reason` ∈ 6 nhãn; `provider` ∈ {mã đã đăng ký, unknown} dù gửi 50 mã hãng lạ.</summary>

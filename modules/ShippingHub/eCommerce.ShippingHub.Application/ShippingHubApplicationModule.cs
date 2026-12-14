@@ -1,8 +1,11 @@
 using eCommerce.ShippingHub.Carriers;
 using eCommerce.ShippingHub.Carriers.Ghn;
+using eCommerce.ShippingHub.Shipments;
 using eCommerce.ShippingHub.Webhooks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Volo.Abp;
 using Volo.Abp.Application;
 using Volo.Abp.BackgroundWorkers;
@@ -50,6 +53,12 @@ public class ShippingHubApplicationModule : AbpModule
         context.Services.AddScoped<ShipmentWebhookVerifierFactory>();
         context.Services.AddScoped<IShipmentWebhookVerifierFactory>(sp => sp.GetRequiredService<ShipmentWebhookVerifierFactory>());
 
+        // SHP-002 (D-534): cờ vận hành worker ShippingHub (mặc định false) — khuôn LoyaltyApplicationModule.
+        // Không có IConfiguration (dựng DI tối giản trong test) ⇒ bỏ bind, giữ mặc định C# Enabled = false (fail-closed — cùng kết quả khi section vắng).
+        var cauHinh = context.Services.GetConfigurationOrNull();
+        if (cauHinh is not null)
+            Configure<ShippingHubWorkersOptions>(cauHinh.GetSection(ShippingHubWorkersOptions.Section));
+
         // SHP-002 B2 (W21-2c2): CarrierStatusMapper + ShipmentDiscrepancyWriter là ITransientDependency (ABP tự đăng ký transient — khuôn ShipmentWebhookReceiver); ShipmentEtoFactory là static (0 DI).
     }
 
@@ -59,6 +68,17 @@ public class ShippingHubApplicationModule : AbpModule
     /// </summary>
     public override async Task OnApplicationInitializationAsync(ApplicationInitializationContext context)
     {
-        await context.AddBackgroundWorkerAsync<Shipments.ShipmentSubmitRetryWorker>();
+        var tuyChon = context.ServiceProvider.GetRequiredService<IOptions<ShippingHubWorkersOptions>>().Value;
+        if (!tuyChon.Enabled)
+        {
+            // Không im lặng: tắt worker làm B2 lỗi/E7/A4 kẹt ở Received, không đối soát, Delivered/Returned dừng ở chờ xác nhận (D-534 (2)).
+            context.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger<ShippingHubApplicationModule>().LogWarning(
+                "worker ShippingHub TẮT (ShippingHub:Workers:Enabled = false) — không thử lại tạo vận đơn, không đối soát, không nhặt lại sự kiện");
+            return;
+        }
+
+        await context.AddBackgroundWorkerAsync<ShipmentSubmitRetryWorker>();
+        await context.AddBackgroundWorkerAsync<ShipmentReconcileWorker>();
+        await context.AddBackgroundWorkerAsync<Webhooks.ShipmentEventRetryWorker>();
     }
 }
