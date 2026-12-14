@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-424, D-485",
   "ghiChu": "Chuỗi gd3-2 (D-424): WP-53 → WP-19 → WP-31 → WP-20 → WP-21; mỗi WP một nhánh cắt từ đỉnh tich-hop/gd3-2; dong-wp FF vào tich-hop/gd3-2; đỏ cứng + SHP-004 sang gd3-3.",
-  "capNhat": "2026-12-15T05:13:09+07:00",
+  "capNhat": "2026-12-15T05:54:06+07:00",
   "rows": [
     {
       "id": "W53-0",
@@ -817,14 +817,16 @@
       "dependsOn": [
         "W21-4"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "bi-chan",
+      "phien": [
+        "N258"
+      ],
       "nhanh": "feat/gd3-wp21-webhook-van-don",
       "buoc": "F6–G6",
       "evidence": null,
-      "ghiChu": "D-424",
+      "ghiChu": "G6 CI cong-15-buoc cham timeout 30 phut (run 49406993916 cancelled giua buoc 27) - nguoi nang timeout-minutes ci.yml:60 (D-554); handover docs/nhanh/handover-n258.md",
       "handover": null,
-      "batDau": null,
+      "batDau": "2026-12-15T05:14:42+07:00",
       "xongLuc": null
     },
     {
