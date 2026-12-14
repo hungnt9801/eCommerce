@@ -14,6 +14,8 @@ namespace eCommerce.ShippingHub.Shipments;
 /// Các hàm <c>ApplyCreate*</c>/<c>ApplyCancel</c> chỉ đổi đối tượng trong bộ nhớ; chốt đồng thời ở DB là <c>UPDATE … WHERE Status = @expected</c> + <c>RowVersion</c> của app service (0 dòng ⇒ <c>0105</c>).
 /// 🚨 <c>ShippingFee</c>/<c>ShippingFeeCurrency</c> nullable, CẤM mặc định <c>0</c> (G3, <c>D-516</c> (1)); <c>CodAmount</c>/<c>CodCurrency</c> ghi MỘT lần (BR-014).
 /// <c>RowVersion</c> = <c>xmin</c>.
+/// Lát <c>W21-2a</c> (<c>SHP-002</c>): máy trạng thái GIAO (<see cref="ApplyProviderEvent"/>, <see cref="ConfirmFromReconciliation"/>, <see cref="ClearPendingConfirm"/>,
+/// <see cref="OverrideStatus"/>) qua <see cref="ShipmentDeliveryStateMachine"/> — sai NÉM <c>0205</c>/<c>0206</c>/<c>0208</c>; 0 cột mới (<c>SHP-002-arch</c> §4).
 /// </summary>
 public class Shipment : Entity<Guid>, IMultiTenant
 {
@@ -238,6 +240,196 @@ public class Shipment : Entity<Guid>, IMultiTenant
 
         Status = ShipmentStatus.Cancelled;
         StatusSource = ShipmentStatusSource.Command;
+    }
+
+    // ─────────────────────────── Máy trạng thái giai đoạn GIAO (SHP-002 §3.2, SHP-002-arch §5.5/§5.6 — lát W21-2a) ───────────────────────────
+    // Chỉ đổi đối tượng trong bộ nhớ; chốt đồng thời ở DB = UpdateAsync + RowVersion (xmin) của bên gọi (khuôn ShipmentSubmitPipeline.cs:75-90):
+    // xmin lệch khi CompleteAsync ⇒ 0205 (E7). KHÔNG có UPDATE thô.
+
+    /// <summary>
+    /// Áp MỘT sự kiện hãng (webhook / đối soát / kéo) — thứ tự kiểm SRS §3.2 (<c>SHP-002-arch</c> §5.6):
+    /// <b>#14</b> <c>providerOccurredAtUtc ?? receivedAtUtc</c> &lt; <see cref="LastProviderEventAtUtc"/> ⇒ <see cref="ProviderEventDecisionKind.IgnoredStale"/> (không đổi gì, không ném) →
+    /// <b>#17</b> <paramref name="target"/> = <see cref="Status"/> (máy giao vận, kể cả hấp thụ) ⇒ <see cref="ProviderEventDecisionKind.Unchanged"/> (<c>D-543</c> Q1: không ném;
+    /// hấp thụ ⇒ 0 trường đổi; không hấp thụ ⇒ chỉ <see cref="LastProviderEventAtUtc"/> = max(cũ, mốc) + <see cref="ProviderStatusCode"/>) →
+    /// <b>#11–#13</b> hấp thụ (<c>T ≠ S</c>) ⇒ NÉM <c>0205</c> → <c>Draft</c>/<c>Submitting</c>/<c>SubmitFailed</c> ⇒ <c>0205</c> → cạnh trực tiếp #1–#10 hoặc #16 theo
+    /// <see cref="ShipmentDeliveryStateMachine"/> (không đến được ⇒ <c>0205</c>) → <c>T = DeliveryFailed</c> thiếu <paramref name="hasCarrierReason"/> ⇒ <c>0205</c> →
+    /// <c>T ∈ {Delivered, Returned}</c>: nguồn ≠ <c>Reconciliation</c> ⇒ <see cref="PendingConfirmStatus"/> = <c>T</c>, <c>Status</c> GIỮ
+    /// (<see cref="ProviderEventDecisionKind.PendingConfirmation"/>, BR-004); <c>Reconciliation</c> ⇒ <c>Status = T</c>, <c>StatusSource = Reconciliation</c>,
+    /// <c>ConfirmedAtUtc = nowUtc</c>, <c>PendingConfirmStatus = null</c> (thoả <c>CK_ShpShipments_BR004</c>) → còn lại ⇒ <c>Status = T</c>, <c>StatusSource = source</c>.
+    /// Áp được (<see cref="ProviderEventDecisionKind.Applied"/>) ⇒ <see cref="LastProviderEventAtUtc"/> = max(cũ, mốc sự kiện), <see cref="ProviderStatusCode"/> = mã thô.
+    /// 📌 <see cref="ProviderEventDecisionKind.PendingConfirmation"/> KHÔNG dời <see cref="LastProviderEventAtUtc"/>/<see cref="ProviderStatusCode"/> (<c>Status</c> không đổi — webhook
+    /// <c>Delivered</c> giả mang mốc tương lai không được biến sự kiện thật về sau thành <c>IgnoredStale</c>). Cạnh #2 <c>Created → Cancelled</c> áp được cho nguồn hãng
+    /// (không qua <see cref="CoTheHuy"/> — sự thật hãng báo, <c>D-541</c> #3).
+    /// </summary>
+    /// <param name="target">Trạng thái nội bộ sau ánh xạ mã hãng.</param>
+    /// <param name="source"><c>Webhook</c> | <c>Reconciliation</c> | <c>Pull</c>.</param>
+    /// <param name="providerStatusCode">Mã thô của hãng (≤ 64) — <c>null</c> ⇒ giữ mã cũ.</param>
+    /// <param name="providerOccurredAtUtc">Thời điểm hãng báo (UTC) — <c>null</c> ⇒ dùng <paramref name="receivedAtUtc"/> làm mốc #14.</param>
+    /// <param name="receivedAtUtc">Thời điểm ta nhận (UTC).</param>
+    /// <param name="hasCarrierReason">Hãng có gửi lý do (guard #4 khi <c>T = DeliveryFailed</c>).</param>
+    /// <param name="nowUtc">Thời điểm xác nhận (<c>ConfirmedAtUtc</c>) khi đối soát xác nhận <c>Delivered</c>/<c>Returned</c>.</param>
+    /// <exception cref="BusinessException"><c>eCommerce:Shipping:0205</c> — hấp thụ với <c>T ≠ S</c>, ngoài máy giao vận, không đến được, thiếu lý do <c>DeliveryFailed</c>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="source"/> = <c>Manual</c>/<c>Command</c>; enum lạ; mã thô &gt; 64 ký tự.</exception>
+    public ProviderEventDecision ApplyProviderEvent(
+        ShipmentStatus target,
+        ShipmentStatusSource source,
+        string? providerStatusCode,
+        DateTime? providerOccurredAtUtc,
+        DateTime receivedAtUtc,
+        bool hasCarrierReason,
+        DateTime nowUtc)
+    {
+        ShippingHubGuard.DefinedEnum(target, nameof(target));
+        ShippingHubGuard.DefinedEnum(source, nameof(source));
+        if (source is ShipmentStatusSource.Manual or ShipmentStatusSource.Command)
+            throw new ArgumentException("ApplyProviderEvent chỉ nhận nguồn hãng (Webhook/Reconciliation/Pull); sửa tay dùng OverrideStatus.", nameof(source));
+        var code = ShippingHubGuard.Optional(providerStatusCode, nameof(providerStatusCode), ShippingHubConsts.ProviderStatusCodeMaxLength);
+
+        var from = Status;
+        var mocSuKien = providerOccurredAtUtc ?? receivedAtUtc;
+
+        // #14 — sự kiện cũ hơn mốc đã áp ⇒ bỏ qua CÓ ghi vết (bên gọi: IgnoredStale + log Information + metric). Không phải lỗi (D10).
+        if (LastProviderEventAtUtc is { } moc && mocSuKien < moc)
+            return new ProviderEventDecision(ProviderEventDecisionKind.IgnoredStale, from, target, SkippedSteps: false);
+
+        // #17 (D-543 Q1) — hãng báo CÙNG trạng thái ta đang giữ (gửi lặp at-least-once, nhiều mã con ánh xạ một trạng thái) ⇒ Unchanged, KHÔNG ném 0205.
+        // Chỉ trong máy giao vận (Created…Returning + hấp thụ); Draft/Submitting/SubmitFailed rơi xuống EnsureAllowed ⇒ 0205 (fail-closed, mapping cũng cấm các đích này).
+        if (target == from && (ShipmentDeliveryStateMachine.IsActive(from) || ShipmentDeliveryStateMachine.IsAbsorbing(from)))
+        {
+            // Hấp thụ: 0 trường đổi (vd hãng báo huỷ sau khi SHP-001 đã huỷ; Delivered tới sau khi đối soát đã xác nhận).
+            // Không hấp thụ: chỉ tiến mốc + mã con của hãng; KHÔNG đổi Status/StatusSource/ConfirmedAtUtc/PendingConfirmStatus.
+            if (!ShipmentDeliveryStateMachine.IsAbsorbing(from))
+            {
+                if (LastProviderEventAtUtc is null || mocSuKien > LastProviderEventAtUtc.Value)
+                    LastProviderEventAtUtc = mocSuKien;
+                ProviderStatusCode = code ?? ProviderStatusCode;
+            }
+
+            return new ProviderEventDecision(ProviderEventDecisionKind.Unchanged, from, target, SkippedSteps: false);
+        }
+
+        // #11–#13 hấp thụ, Draft/Submitting/SubmitFailed, cạnh trực tiếp / #16 — sai ⇒ 0205.
+        var boBuoc = ShipmentDeliveryStateMachine.EnsureAllowed(from, target, source);
+
+        // #4 (và #16 vào DeliveryFailed): bắt buộc có lý do từ hãng.
+        if (target == ShipmentStatus.DeliveryFailed && !hasCarrierReason)
+        {
+            throw new BusinessException(ShippingHubErrorCodes.DeliveryStatusTransitionInvalid)
+                .WithData("from", from.ToString())
+                .WithData("to", target.ToString())
+                .WithData("source", source.ToString())
+                .WithData("reason", "MissingCarrierReason");
+        }
+
+        if (target is ShipmentStatus.Delivered or ShipmentStatus.Returned)
+        {
+            // #6/#10/#16 — BR-004: webhook một mình KHÔNG đổi Status; chờ đối soát xác nhận.
+            if (source != ShipmentStatusSource.Reconciliation)
+            {
+                PendingConfirmStatus = target;
+                return new ProviderEventDecision(ProviderEventDecisionKind.PendingConfirmation, from, target, boBuoc);
+            }
+
+            XacNhanDoiSoat(target, nowUtc);
+        }
+        else
+        {
+            Status = target;
+            StatusSource = source;
+        }
+
+        if (LastProviderEventAtUtc is null || mocSuKien > LastProviderEventAtUtc.Value)
+            LastProviderEventAtUtc = mocSuKien;
+        ProviderStatusCode = code ?? ProviderStatusCode;
+
+        return new ProviderEventDecision(ProviderEventDecisionKind.Applied, from, target, boBuoc);
+    }
+
+    /// <summary>
+    /// Đối soát xác nhận <c>Delivered</c>/<c>Returned</c> (BR-004, #6/#10/#16) KHÔNG kèm sự kiện hãng có mốc thời gian: kiểm đồ thị như
+    /// <see cref="ApplyProviderEvent"/> với nguồn <c>Reconciliation</c> (hấp thụ / không đến được ⇒ <c>0205</c>), rồi <c>Status = T</c>,
+    /// <c>StatusSource = Reconciliation</c>, <c>ConfirmedAtUtc = nowUtc</c>, <c>PendingConfirmStatus = null</c>. Không đổi <see cref="LastProviderEventAtUtc"/>.
+    /// Không bắt buộc đang có <see cref="PendingConfirmStatus"/> (TC-30: mất webhook vẫn đóng được qua đối soát).
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="target"/> ∉ {<c>Delivered</c>, <c>Returned</c>}.</exception>
+    /// <exception cref="BusinessException"><c>eCommerce:Shipping:0205</c>.</exception>
+    public ProviderEventDecision ConfirmFromReconciliation(ShipmentStatus target, DateTime nowUtc)
+    {
+        if (target is not (ShipmentStatus.Delivered or ShipmentStatus.Returned))
+            throw new ArgumentOutOfRangeException(nameof(target), target, "Chỉ xác nhận Delivered/Returned (BR-004).");
+
+        var from = Status;
+        var boBuoc = ShipmentDeliveryStateMachine.EnsureAllowed(from, target, ShipmentStatusSource.Reconciliation);
+        XacNhanDoiSoat(target, nowUtc);
+        return new ProviderEventDecision(ProviderEventDecisionKind.Applied, from, target, boBuoc);
+    }
+
+    /// <summary>
+    /// Đối soát thấy hãng CHƯA giao/trả trong khi webhook đã báo (<see cref="PendingConfirmStatus"/> ≠ <c>null</c>) ⇒ xoá trạng thái chờ về <c>null</c>
+    /// (bên gọi ghi <c>Discrepancy(WebhookOnly)</c> cùng UoW — SRS §5.2 cột <c>PendingConfirmStatus</c>, arch §5.3). <c>Status</c> không đổi.
+    /// </summary>
+    /// <returns>Trạng thái chờ vừa xoá (dùng cho <c>ExpectedStatus</c>/<c>ActualStatus</c> của lệch).</returns>
+    /// <exception cref="BusinessException"><c>eCommerce:Shipping:0205</c> khi không có gì đang chờ (gọi sai / luồng khác đã xoá) — không im lặng.</exception>
+    public ShipmentStatus ClearPendingConfirm()
+    {
+        if (PendingConfirmStatus is not { } dangCho)
+        {
+            throw new BusinessException(ShippingHubErrorCodes.DeliveryStatusTransitionInvalid)
+                .WithData("from", Status.ToString())
+                .WithData("reason", "NoPendingConfirmation");
+        }
+
+        PendingConfirmStatus = null;
+        return dangCho;
+    }
+
+    /// <summary>
+    /// <b>Sửa tay</b> của CSKH (A5, <c>SHP-002-arch</c> §5.5) — thứ tự kiểm cố định (<c>D-541</c> #3):
+    /// (1) <b>đầu tiên</b> <paramref name="target"/> ∈ {<c>Delivered</c>, <c>Returned</c>, <c>Cancelled</c>} ⇒ <c>0206</c> (huỷ CHỈ qua <c>CancelShipmentAsync</c> — gọi hãng + <see cref="CoTheHuy"/>);
+    /// (2) <see cref="Status"/> hấp thụ ⇒ <c>0208</c>; (3) chỉ cạnh trực tiếp #1, #3, #4, #5, #7, #8, #9 (không #16) — sai ⇒ <c>0205</c>
+    /// (kể cả <paramref name="target"/> = <see cref="Status"/> — lỗi người dùng, 409; KHÔNG có <c>Unchanged</c> cho sửa tay, <c>D-543</c> Q1 (5)).
+    /// Đích được = {<c>PickedUp</c>, <c>InTransit</c>, <c>OutForDelivery</c>, <c>DeliveryFailed</c>, <c>Redelivery</c>, <c>Returning</c>}.
+    /// Áp ⇒ <c>Status = T</c>, <c>StatusSource = Manual</c>; KHÔNG đặt <see cref="ConfirmedAtUtc"/>, KHÔNG đổi <see cref="LastProviderEventAtUtc"/>/<see cref="PendingConfirmStatus"/>.
+    /// <paramref name="reason"/> bắt buộc (≤ <see cref="ShippingHubConsts.OverrideReasonMaxLength"/>) — lưu ở audit ABP (bảng không có cột lý do);
+    /// <paramref name="nowUtc"/> giữ theo chữ ký arch §5.5 (<c>ShpShipments</c> không có cột thời điểm sửa — thời điểm vào dòng <c>manual:*</c> do bên gọi ghi).
+    /// </summary>
+    /// <exception cref="BusinessException"><c>0206</c> → <c>0208</c> → <c>0205</c> (theo thứ tự trên).</exception>
+    /// <exception cref="ArgumentException"><paramref name="reason"/> rỗng/quá dài; enum lạ.</exception>
+    public ProviderEventDecision OverrideStatus(ShipmentStatus target, string reason, DateTime nowUtc)
+    {
+        ShippingHubGuard.DefinedEnum(target, nameof(target));
+
+        if (target is ShipmentStatus.Delivered or ShipmentStatus.Returned or ShipmentStatus.Cancelled)
+        {
+            throw new BusinessException(ShippingHubErrorCodes.ManualStatusNotAllowed)
+                .WithData("from", Status.ToString())
+                .WithData("to", target.ToString());
+        }
+
+        ShippingHubGuard.Required(reason, nameof(reason), ShippingHubConsts.OverrideReasonMaxLength);
+
+        if (ShipmentDeliveryStateMachine.IsAbsorbing(Status))
+        {
+            throw new BusinessException(ShippingHubErrorCodes.ShipmentAlreadyTerminal)
+                .WithData("from", Status.ToString())
+                .WithData("to", target.ToString());
+        }
+
+        var from = Status;
+        ShipmentDeliveryStateMachine.EnsureAllowed(from, target, ShipmentStatusSource.Manual);
+
+        Status = target;
+        StatusSource = ShipmentStatusSource.Manual;
+        return new ProviderEventDecision(ProviderEventDecisionKind.Applied, from, target, SkippedSteps: false);
+    }
+
+    /// <summary>BR-004 — CHỈ đường đối soát: <c>Status</c> + <c>StatusSource = Reconciliation</c> + <c>ConfirmedAtUtc</c> cùng lúc; xoá trạng thái chờ.</summary>
+    private void XacNhanDoiSoat(ShipmentStatus target, DateTime nowUtc)
+    {
+        Status = target;
+        StatusSource = ShipmentStatusSource.Reconciliation;
+        ConfirmedAtUtc = nowUtc;
+        PendingConfirmStatus = null;
     }
 
     /// <summary><c>WHERE Status = @expected</c> trong bộ nhớ: trạng thái hiện tại khác dự kiến ⇒ <c>0105</c> (E7 — đã có luồng khác ghi trước).</summary>

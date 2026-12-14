@@ -29,6 +29,20 @@ public static class ShippingHubConsts
     /// <summary>SHA-256 hex thường (<c>char(64)</c>).</summary>
     public const int PayloadHashLength = 64;
 
+    // ── SHP-002 (shp-002 §5.2 — ShpShipmentEvents / ShpCarrierStatusMappings / ShpDiscrepancies; lát W21-2a) ──
+    /// <summary><c>ShpShipmentEvents.ProviderEventId</c> <c>varchar(128)</c> (id hãng / <c>"h:" + hash</c> / <c>reconcile:…</c> / <c>manual:…</c>).</summary>
+    public const int ProviderEventIdMaxLength = 128;
+    /// <summary><c>ShpShipmentEvents.SourceIp</c> <c>varchar(64)</c>.</summary>
+    public const int SourceIpMaxLength = 64;
+    /// <summary><c>ShpDiscrepancies.RunId</c> <c>varchar(40)</c> (job <c>yyyyMMddHHmm</c> · <c>man:yyyyMMddHHmm</c> · <c>evt:{eventId}</c>).</summary>
+    public const int RunIdMaxLength = 40;
+    /// <summary><c>ShpDiscrepancies.ResolutionNote</c> <c>varchar(2048)</c>.</summary>
+    public const int ResolutionNoteMaxLength = 2048;
+    /// <summary><c>ShpCarrierStatusMappings.Note</c> <c>varchar(512)</c>.</summary>
+    public const int StatusMappingNoteMaxLength = 512;
+    /// <summary><c>Reason</c> của sửa tay (<c>OverrideStatusAsync</c>, ≤ 500 — <c>SHP-002-arch</c> §5.5); lưu ở audit ABP, không phải cột.</summary>
+    public const int OverrideReasonMaxLength = 500;
+
     // ── Snapshot giao hàng (G1, SRS §5.2) — PII, nợ ẩn danh ADDR-004 ──
     public const int RecipientNameMaxLength = 256;
     public const int RecipientPhoneMaxLength = 32;
@@ -43,6 +57,9 @@ public static class ShippingHubConsts
 
     /// <summary>Mã hãng seed mặc định (<c>SHP-001-arch</c> §4: <c>IsEnabled = false</c>, <c>AddressModel = TwoLevel</c>).</summary>
     public const string GhnProviderCode = "ghn";
+
+    /// <summary>Mã hãng GHTK — <c>ProviderCode</c> đã biết thứ hai (định nghĩa Setting <c>WebhookIpAllowlist.ghtk</c>, shp-002 §6.3). Chưa có verifier ⇒ <c>0207</c>.</summary>
+    public const string GhtkProviderCode = "ghtk";
 
     /// <summary>
     /// Mã <b>dành riêng</b> cho tenant <c>null</c> (host) — MỘT chỗ, dùng chung cho tên khoá phân tán (<c>ShippingHubLockKeys</c>) và

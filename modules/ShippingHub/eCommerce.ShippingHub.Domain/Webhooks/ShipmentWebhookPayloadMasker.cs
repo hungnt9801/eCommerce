@@ -1,0 +1,86 @@
+using System.Text.RegularExpressions;
+
+namespace eCommerce.ShippingHub.Webhooks;
+
+/// <summary>
+/// Che dữ liệu nhạy cảm trong thân webhook vận đơn TRƯỚC khi lưu (<c>ShpShipmentEvents.RawPayloadMasked</c>) và trước khi log (BR-SHP-002-006, NFR-004;
+/// <c>SHP-002-arch</c> §5.1 bước 3). Dựng RIÊNG — <b>không</b> gọi <c>PaymentTransaction.MaskSensitiveData</c> (hàm đó chỉ có 2 lớp, không che SĐT/email/tên/địa chỉ;
+/// ShippingHub cũng không tham chiếu PaymentHub). Hàm thuần, tất định, không ném, không cắt độ dài (thân đã bị chặn bởi <c>MaxWebhookBodyBytes</c>).
+///
+/// Tập mẫu (chốt W21-2a, thứ tự áp):
+/// <list type="number">
+/// <item><b>Trường theo tên khoá</b> (JSON <c>"khoá": giá trị</c> — chuỗi có escape hoặc số; và form <c>khoá=giá trị</c>), không phân biệt hoa/thường:
+/// bí mật (<c>password</c>, <c>secret</c>, <c>client_secret</c>, <c>token</c>, <c>api_token</c>, <c>access_token</c>, <c>refresh_token</c>, <c>authorization</c>,
+/// <c>otp</c>, <c>pin</c>, <c>card_number</c>/<c>cardnumber</c>, <c>cvv</c>, <c>cvc</c>, <c>hash</c>, <c>signature</c>) · tài khoản (<c>account_number</c>, <c>account_no</c>,
+/// <c>bank_account</c>, <c>stk</c>) · PII người nhận/gửi (khoá chứa <c>phone</c>/<c>mobile</c>/<c>tel</c>/<c>email</c>/<c>address</c>; <c>name</c>, <c>full_name</c>,
+/// <c>{to|from|receiver|recipient|customer|sender|buyer|contact|shipper}_name</c> và dạng camelCase) ⇒ giá trị thành <c>"***"</c>, giữ khoá.</item>
+/// <item><b>Email</b> ở bất kỳ đâu ⇒ <c>***</c>.</item>
+/// <item><b>SĐT Việt Nam</b> ở bất kỳ đâu: <c>0</c>/<c>84</c>/<c>+84</c> + 9–10 chữ số (cho phép dấu cách/chấm/gạch giữa), đứng riêng (không dính chữ số khác) ⇒ <c>***</c> + 3 số cuối.</item>
+/// <item><b>Chuỗi 12–19 chữ số</b> (số thẻ/tài khoản dài, cho phép cách/gạch) ⇒ <c>***</c> + 4 số cuối (khuôn PaymentHub).</item>
+/// </list>
+/// 📌 Giảm thiểu, KHÔNG bảo đảm: tên/địa chỉ viết tự do ngoài khoá đã biết không bị nhận ra; không coi chuỗi đã che là "an toàn để in" (XC-005 BR-005).
+/// Payload thật của GHN/GHTK chưa xác minh (Q1) ⇒ tập khoá có thể phải mở rộng khi có tài liệu hãng (additive).
+/// </summary>
+public static class ShipmentWebhookPayloadMasker
+{
+    /// <summary>Chuỗi thay thế.</summary>
+    public const string Mask = "***";
+
+    private const string KhoaNhayCam =
+        "password|passwd|secret|client_secret|token|api_token|access_token|refresh_token|authorization|otp|pin|card_?number|cvv|cvc|hash|signature"
+        + "|account_?number|account_?no|bank_?account|stk"
+        + "|[a-z_]*(?:phone|mobile|tel|email|address)[a-z_]*"
+        + "|name|full_?name|(?:to|from|receiver|recipient|customer|sender|buyer|contact|shipper)_?name";
+
+    // JSON: "khoá" : "giá trị có escape" | số. Khoá phải khớp TRỌN tên (neo bằng dấu nháy).
+    private static readonly Regex JsonField = new(
+        "(?i)(\"(?:" + KhoaNhayCam + ")\"\\s*:\\s*)(?:\"(?:[^\"\\\\]|\\\\.)*\"|-?\\d[\\d.eE+-]*)",
+        RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    // Form-urlencoded: khoá=giá trị (tới & hoặc hết chuỗi), khoá đứng đầu chuỗi hoặc sau ?/&.
+    private static readonly Regex FormField = new(
+        "(?i)((?:^|[?&])(?:" + KhoaNhayCam + ")=)[^&\\s]*",
+        RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    // NonBacktracking: mẫu mở đầu bằng lớp ký tự lặp không giới hạn ⇒ engine quay lui sẽ bậc hai trên một chuỗi chữ-số dài không có '@' (vd blob base64 64 KB).
+    private static readonly Regex Email = new(
+        @"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}",
+        RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
+
+    // SĐT VN: tiền tố 0 | 84 | +84, rồi 9–10 chữ số (có thể xen . - cách); không dính chữ số/+ phía trước, không dính chữ số phía sau.
+    private static readonly Regex VnPhone = new(
+        @"(?<![\d+])(?:\+84|84|0)(?:[ .-]?\d){9,10}(?!\d)",
+        RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    // 12–19 chữ số, BẮT ĐẦU và KẾT THÚC bằng chữ số (bài học PaymentTransaction.cs:327-330).
+    private static readonly Regex LongDigitRun = new(
+        @"\d(?:[ -]?\d){11,18}",
+        RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    /// <summary>Che thân webhook. <c>null</c>/rỗng ⇒ trả nguyên. Không ném với chuỗi bất kỳ.</summary>
+    public static string? Apply(string? rawBody)
+    {
+        if (string.IsNullOrEmpty(rawBody))
+            return rawBody;
+
+        var masked = JsonField.Replace(rawBody, "$1\"" + Mask + "\"");
+        masked = FormField.Replace(masked, "$1" + Mask);
+        masked = Email.Replace(masked, Mask);
+        masked = VnPhone.Replace(masked, m => Mask + ChuSoCuoi(m.Value, 3));
+        masked = LongDigitRun.Replace(masked, m => Mask + ChuSoCuoi(m.Value, 4));
+        return masked;
+    }
+
+    private static string ChuSoCuoi(string value, int n)
+    {
+        var digits = new char[n];
+        var k = n;
+        for (var i = value.Length - 1; i >= 0 && k > 0; i--)
+        {
+            if (char.IsAsciiDigit(value[i]))
+                digits[--k] = value[i];
+        }
+
+        return new string(digits, k, n - k);
+    }
+}

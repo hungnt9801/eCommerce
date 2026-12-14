@@ -58,11 +58,11 @@ public class ShippingHubOptionsSettingsDiTests
     }
 
     [Fact]
-    public void S37_Setting_dung_8_khoa_khong_trung_khong_co_ShipmentCreateLockTtlSeconds_pham_vi_khong_gom_user()
+    public void S37_Setting_dung_18_khoa_khong_trung_khong_co_ShipmentCreateLockTtlSeconds_pham_vi_khong_gom_user()
     {
         var s = DinhNghia();
 
-        Assert.Equal(8, s.Count);
+        Assert.Equal(18, s.Count); // 8 của SHP-001 + 8 ngưỡng SHP-002 + WebhookIpAllowlist.ghn/.ghtk (W21-2a)
         Assert.DoesNotContain(s.Keys, k => k.Contains("ShipmentCreateLockTtlSeconds", StringComparison.Ordinal));
         Assert.All(s.Keys, k => Assert.StartsWith("ShippingHub.", k, StringComparison.Ordinal));
         foreach (var d in s.Values)
@@ -73,12 +73,12 @@ public class ShippingHubOptionsSettingsDiTests
     }
 
     [Fact]
-    public void S37_Ten_setting_la_hang_so_khong_trung_va_trung_dung_8_khoa_da_khai()
+    public void S37_Ten_setting_la_hang_so_khong_trung_va_trung_dung_18_khoa_da_khai()
     {
         var hang = typeof(ShippingHubSettingNames).GetFields(BindingFlags.Public | BindingFlags.Static)
             .Where(f => f.IsLiteral && f.FieldType == typeof(string)).Select(f => (string)f.GetRawConstantValue()!).ToList();
 
-        Assert.Equal(8, hang.Count);
+        Assert.Equal(18, hang.Count);
         Assert.Equal(hang.Count, hang.Distinct(StringComparer.Ordinal).Count());
         Assert.Equal(hang.OrderBy(x => x, StringComparer.Ordinal), DinhNghia().Keys.OrderBy(x => x, StringComparer.Ordinal));
         Assert.DoesNotContain(hang, h => h.Contains("ShipmentCreateLockTtl", StringComparison.Ordinal));

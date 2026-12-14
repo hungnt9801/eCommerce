@@ -25,6 +25,25 @@ public static class ShippingHubLockKeys
     public static string ProviderConfig(string providerCode)
         => $"shipping:provider-config:{Required(providerCode)}";
 
+    // ── SHP-002 (SHP-002-arch §3.5, D-536 AQ1) — THỨ TỰ GIÀNH CỐ ĐỊNH, không vòng:
+    //    B2 webhook:    ShipmentCreate (chờ 0, chỉ khi Created) → khoá guard idempotency.
+    //    B3 job:        ReconcileRun (SkipIfBusy) → khoá guard đối soát → ShipmentCreate (chờ 0, mỗi vận đơn Created).
+    //    Đường tay:     ShipmentCreate (chờ 0, chỉ khi Created) → khoá guard shipping:reconcile-manual:{ProviderCode} (D-540 (A)(1)).
+    //    Sửa tay:       ShipmentOverride → ShipmentCreate (cả hai chờ LockWaitSeconds; ShipmentCreate chỉ khi Created).
+    //    SHP-001 tạo/huỷ chỉ lấy ShipmentCreate rồi guard shipping:create ⇒ cùng chiều.
+
+    /// <summary><c>shipping:reconcile:{providerCode}:{tenantId|host}</c> — job đối soát (SkipIfBusy, E9).</summary>
+    public static string ReconcileRun(string providerCode, Guid? tenantId)
+        => $"shipping:reconcile:{Required(providerCode)}:{Tenant(tenantId)}";
+
+    /// <summary><c>shipping:event-retry:{tenantId|host}</c> — job nhặt lại dòng <c>Received</c> (SkipIfBusy).</summary>
+    public static string UnprocessedEventRetry(Guid? tenantId)
+        => $"shipping:event-retry:{Tenant(tenantId)}";
+
+    /// <summary><c>shipping:shipment:{tenantId|host}:{shipmentId}</c> — sửa tay một vận đơn (lấy TRƯỚC <see cref="ShipmentCreate"/>).</summary>
+    public static string ShipmentOverride(Guid? tenantId, Guid shipmentId)
+        => $"shipping:shipment:{Tenant(tenantId)}:{shipmentId}";
+
     private static string Tenant(Guid? tenantId) => tenantId?.ToString() ?? Host;
 
     private static string Required(string providerCode)

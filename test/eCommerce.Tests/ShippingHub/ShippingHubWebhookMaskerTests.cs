@@ -1,0 +1,293 @@
+using System.Diagnostics;
+using eCommerce.ShippingHub.Webhooks;
+
+namespace eCommerce.ShippingHub.Tests;
+
+/// <summary>
+/// `SHP-002` lát `W21-2a` lượt 2 (phiên `N248`, vai `qa`) — <b>TC-07 phần hàm masker</b> (<c>BR-SHP-002-006</c>, NFR-004): <see cref="ShipmentWebhookPayloadMasker.Apply"/> che dữ liệu nhạy cảm
+/// TRƯỚC khi lưu <c>RawPayloadMasked</c>/log. Kỳ vọng theo TẬP MẪU đã chốt ở BR-006 / chú thích lớp: (1) giá trị của khoá JSON/form nhạy cảm (bí mật, tài khoản, PII người nhận) → <c>***</c> giữ khoá;
+/// (2) email → <c>***</c>; (3) SĐT Việt Nam <c>0</c>/<c>84</c>/<c>+84</c> + 9–10 số → <c>***</c> + 3 số cuối; (4) chuỗi 12–19 chữ số → <c>***</c> + 4 số cuối. Hàm thuần, không ném, <c>null</c>/rỗng trả nguyên.
+/// 📌 Giảm thiểu, KHÔNG bảo đảm (tên/địa chỉ viết tự do ngoài khoá đã biết không nhận ra được) — test không khẳng định điều đó.
+/// </summary>
+public class ShippingHubWebhookMaskerTests
+{
+    private const string M = ShipmentWebhookPayloadMasker.Mask;
+
+    // ═════════════════════════ null / rỗng / không ném ═════════════════════════
+
+    [Fact]
+    public void TC07_BR006_null_tra_null_rong_tra_rong_khong_nem()
+    {
+        Assert.Null(ShipmentWebhookPayloadMasker.Apply(null));
+        Assert.Equal(string.Empty, ShipmentWebhookPayloadMasker.Apply(string.Empty));
+        Assert.Equal("   ", ShipmentWebhookPayloadMasker.Apply("   ")); // chỉ khoảng trắng: không có gì để che, trả nguyên
+    }
+
+    [Theory]
+    [InlineData("{\"password\":\"")]                 // JSON cụt, nháy chưa đóng
+    [InlineData("{\"password\":")]                   // thiếu giá trị
+    [InlineData("password=")]                        // form giá trị rỗng
+    [InlineData("\"name\"")]                         // chỉ có khoá
+    [InlineData("@@@@@@")]
+    [InlineData("+84")]
+    [InlineData("0")]
+    [InlineData("\uD800 lone surrogate \uDC00")]
+    [InlineData("\0\0\0 control")]
+    [InlineData("{{{{[[[[\"\"\"\"::::,,,,")]
+    [InlineData("a@b")]                               // email chưa đủ TLD
+    public void TC07_BR006_khong_nem_voi_chuoi_bat_ky_ke_ca_cut_va_rac(string raw)
+    {
+        var kq = Record.Exception(() => ShipmentWebhookPayloadMasker.Apply(raw));
+
+        Assert.Null(kq);
+    }
+
+    [Fact]
+    public void TC07_BR006_khong_co_gi_nhay_cam_tra_nguyen_khong_cat_do_dai()
+    {
+        var thuong = "{\"status\":\"delivering\",\"order_code\":\"GHN123456\",\"cod_amount\":250000,\"reason\":\"Giao that bai\"}";
+
+        Assert.Equal(thuong, ShipmentWebhookPayloadMasker.Apply(thuong));
+    }
+
+    // ═════════════════════════ (1) khoá JSON nhạy cảm ═════════════════════════
+
+    [Theory]
+    [InlineData("password")]
+    [InlineData("secret")]
+    [InlineData("client_secret")]
+    [InlineData("token")]
+    [InlineData("api_token")]
+    [InlineData("access_token")]
+    [InlineData("refresh_token")]
+    [InlineData("authorization")]
+    [InlineData("otp")]
+    [InlineData("pin")]
+    [InlineData("card_number")]
+    [InlineData("cardnumber")]
+    [InlineData("cvv")]
+    [InlineData("cvc")]
+    [InlineData("hash")]
+    [InlineData("signature")]
+    [InlineData("account_number")]
+    [InlineData("account_no")]
+    [InlineData("bank_account")]
+    [InlineData("stk")]
+    [InlineData("name")]
+    [InlineData("full_name")]
+    [InlineData("to_name")]
+    [InlineData("from_name")]
+    [InlineData("receiver_name")]
+    [InlineData("recipient_name")]
+    [InlineData("customer_name")]
+    [InlineData("sender_name")]
+    [InlineData("buyer_name")]
+    [InlineData("contact_name")]
+    [InlineData("shipper_name")]
+    [InlineData("toName")]
+    [InlineData("receiverName")]
+    [InlineData("to_phone")]
+    [InlineData("receiverPhone")]
+    [InlineData("mobile")]
+    [InlineData("tel")]
+    [InlineData("contact_email")]
+    [InlineData("address")]
+    [InlineData("to_address")]
+    [InlineData("deliveryAddress")]
+    public void TC07_BR006_JSON_khoa_nhay_cam_che_gia_tri_giu_khoa(string khoa)
+    {
+        const string boBiMat = "Gia tri rat bi mat";
+        var raw = "{\"status\":\"ok\",\"" + khoa + "\":\"" + boBiMat + "\",\"order_code\":\"GHN1\"}";
+
+        var kq = ShipmentWebhookPayloadMasker.Apply(raw)!;
+
+        Assert.DoesNotContain("rat bi mat", kq);
+        Assert.Contains("\"" + khoa + "\":\"" + M + "\"", kq);
+        Assert.Contains("\"status\":\"ok\"", kq);          // khoá thường giữ nguyên
+        Assert.Contains("\"order_code\":\"GHN1\"", kq);
+    }
+
+    [Theory]
+    [InlineData("PASSWORD")]
+    [InlineData("Token")]
+    [InlineData("Receiver_Name")]
+    public void TC07_BR006_khoa_khong_phan_biet_hoa_thuong(string khoa)
+    {
+        var kq = ShipmentWebhookPayloadMasker.Apply("{\"" + khoa + "\":\"bi-mat-xyz\"}")!;
+
+        Assert.DoesNotContain("bi-mat-xyz", kq);
+        Assert.Contains(M, kq);
+    }
+
+    [Fact]
+    public void TC07_BR006_JSON_gia_tri_so_cua_khoa_nhay_cam_cung_che()
+    {
+        var kq = ShipmentWebhookPayloadMasker.Apply("{\"otp\": 482913,\"stk\":123456789}")!;
+
+        Assert.DoesNotContain("482913", kq);
+        Assert.DoesNotContain("123456789", kq);
+        Assert.Contains("\"otp\": \"" + M + "\"", kq);
+    }
+
+    [Fact]
+    public void TC07_BR006_JSON_gia_tri_co_dau_nhay_escape_che_tron_gia_tri_khong_ro_phan_duoi()
+    {
+        var kq = ShipmentWebhookPayloadMasker.Apply("{\"receiver_name\":\"Nguyen \\\"Van\\\" Quyen Zeta\",\"status\":\"ok\"}")!;
+
+        Assert.DoesNotContain("Quyen", kq);
+        Assert.DoesNotContain("Zeta", kq);
+        Assert.Contains("\"status\":\"ok\"", kq);
+    }
+
+    [Fact]
+    public void TC07_BR006_khoa_chi_khop_tron_ten_trong_dau_nhay_khoa_chua_tu_nhay_cam_nhu_status_khong_bi_che()
+    {
+        // "status", "tracking_code", "reason", "cod_amount", "weight" không phải khoá nhạy cảm ⇒ giữ nguyên.
+        var raw = "{\"tracking_code\":\"abc123\",\"reason\":\"khach hen lai\",\"weight\":800}";
+
+        Assert.Equal(raw, ShipmentWebhookPayloadMasker.Apply(raw));
+    }
+
+    // ═════════════════════════ (1) khoá dạng form ═════════════════════════
+
+    [Fact]
+    public void TC07_BR006_form_urlencoded_che_gia_tri_khoa_nhay_cam_giu_khoa_va_tham_so_khac()
+    {
+        var kq = ShipmentWebhookPayloadMasker.Apply("password=sieu-bi-mat&status=ok&token=abcxyz")!;
+
+        Assert.Equal("password=" + M + "&status=ok&token=" + M, kq);
+    }
+
+    [Fact]
+    public void TC07_BR006_form_sau_dau_hoi_cung_che()
+    {
+        var kq = ShipmentWebhookPayloadMasker.Apply("https://x.vn/hook?order=1&secret=zzzzzz&b=2")!;
+
+        Assert.DoesNotContain("zzzzzz", kq);
+        Assert.Contains("secret=" + M, kq);
+        Assert.Contains("order=1", kq);
+        Assert.Contains("b=2", kq);
+    }
+
+    // ═════════════════════════ (2) email ═════════════════════════
+
+    [Theory]
+    [InlineData("lien he a.b+c@ex-ample.co.vn nhe", "lien he " + M + " nhe")]
+    [InlineData("khach@gmail.com", M)]
+    [InlineData("A_B%C-1@sub.domain.example.org.", M + ".")]
+    public void TC07_BR006_email_o_bat_ky_dau_cung_che(string raw, string kyVong)
+        => Assert.Equal(kyVong, ShipmentWebhookPayloadMasker.Apply(raw));
+
+    // ═════════════════════════ (3) SĐT Việt Nam ═════════════════════════
+
+    [Theory]
+    [InlineData("0912345678", M + "678")]
+    [InlineData("0912 345 678", M + "678")]
+    [InlineData("091.234.5678", M + "678")]
+    [InlineData("091-234-5678", M + "678")]
+    [InlineData("+84912345678", M + "678")]
+    [InlineData("+84 91 234 5678", M + "678")]
+    [InlineData("84912345678", M + "678")]
+    [InlineData("0281234567", M + "567")]            // máy bàn 0 + 9 số
+    [InlineData("0123456789", M + "789")]
+    public void TC07_BR006_SDT_VN_che_giu_3_so_cuoi(string raw, string kyVong)
+    {
+        Assert.Equal(kyVong, ShipmentWebhookPayloadMasker.Apply(raw));
+        Assert.Equal("SDT: " + kyVong + " nhe", ShipmentWebhookPayloadMasker.Apply("SDT: " + raw + " nhe"));
+    }
+
+    [Theory]
+    [InlineData("123456789")]              // 9 số, không tiền tố 0/84
+    [InlineData("10912345678")]            // dính chữ số phía trước
+    [InlineData("091234567")]              // 0 + 8 số = quá ngắn
+    [InlineData("GHN0912")]                // mã đơn ngắn
+    public void TC07_BR006_chuoi_so_khong_phai_SDT_VN_giu_nguyen(string raw)
+        => Assert.Equal(raw, ShipmentWebhookPayloadMasker.Apply(raw));
+
+    // ═════════════════════════ (4) chuỗi 12–19 chữ số ═════════════════════════
+
+    [Theory]
+    [InlineData("4111111111111111", M + "1111")]          // 16 số thẻ
+    [InlineData("4111 1111 1111 1111", M + "1111")]
+    [InlineData("4111-1111-1111-1111", M + "1111")]
+    [InlineData("123456789012", M + "9012")]              // đúng 12
+    [InlineData("1234567890123456789", M + "6789")]       // đúng 19
+    [InlineData("8412345678901234", M + "1234")]          // bắt đầu bằng 84 nhưng quá dài cho SĐT ⇒ vẫn là chuỗi số dài
+    public void TC07_BR006_chuoi_12_den_19_chu_so_che_giu_4_so_cuoi(string raw, string kyVong)
+        => Assert.Equal(kyVong, ShipmentWebhookPayloadMasker.Apply(raw));
+
+    [Fact]
+    public void TC07_BR006_chuoi_11_chu_so_khong_bi_che_la_chuoi_so_dai()
+        => Assert.Equal("12345678901", ShipmentWebhookPayloadMasker.Apply("12345678901"));
+
+    [Fact]
+    public void TC07_BR006_so_tai_khoan_trong_noi_dung_tu_do_cung_bi_che()
+    {
+        var kq = ShipmentWebhookPayloadMasker.Apply("COD chuyen khoan vao 970436123456789 truoc")!;
+
+        Assert.DoesNotContain("970436123456789", kq);
+        Assert.Contains(M + "6789", kq);
+    }
+
+    // ═════════════════════════ Tổng hợp + tính chất ═════════════════════════
+
+    [Fact]
+    public void TC07_BR006_payload_hang_gia_lap_khong_con_PII_con_giu_truong_nghiep_vu()
+    {
+        const string raw = "{\"order_code\":\"GHN777\",\"status\":\"delivered\",\"to_name\":\"Le Thi Hoa\",\"to_phone\":\"0987654321\","
+            + "\"to_address\":\"12 Nguyen Trai\",\"note\":\"goi 0912345678 hoac hoa@mail.com\",\"cod_amount\":250000,\"bank\":\"4111111111111111\"}";
+
+        var kq = ShipmentWebhookPayloadMasker.Apply(raw)!;
+
+        foreach (var ro in new[] { "Le Thi Hoa", "0987654321", "12 Nguyen Trai", "0912345678", "hoa@mail.com", "4111111111111111" })
+            Assert.DoesNotContain(ro, kq);
+        Assert.Contains("\"order_code\":\"GHN777\"", kq);
+        Assert.Contains("\"status\":\"delivered\"", kq);
+        Assert.Contains("\"cod_amount\":250000", kq);
+    }
+
+    [Fact]
+    public void TC07_BR006_tat_dinh_va_luy_dang_apply_hai_lan_bang_apply_mot_lan()
+    {
+        const string raw = "{\"to_phone\":\"0987654321\",\"x\":\"hoa@mail.com 0912345678 4111 1111 1111 1111\",\"password\":\"p\"}";
+
+        var mot = ShipmentWebhookPayloadMasker.Apply(raw);
+
+        Assert.Equal(mot, ShipmentWebhookPayloadMasker.Apply(raw));
+        Assert.Equal(mot, ShipmentWebhookPayloadMasker.Apply(mot));
+    }
+
+    // ═════════════════════════ Hiệu năng: blob 64 KB không có '@' (NonBacktracking) ═════════════════════════
+
+    [Fact]
+    public void TC07_BR006_blob_64KB_ky_tu_email_khong_co_a_cong_chay_nhanh_khong_bac_hai()
+    {
+        // Lớp ký tự lặp của phần local-part email: chữ, số, . _ % + - — không có '@' ⇒ engine quay lui sẽ bậc hai.
+        var blob = string.Concat(Enumerable.Repeat("abcDEF0123456789._%+-", 65536 / 21 + 1))[..65536];
+        Assert.DoesNotContain('@', blob);
+
+        var sw = Stopwatch.StartNew();
+        var kq = ShipmentWebhookPayloadMasker.Apply(blob);
+        sw.Stop();
+
+        Assert.NotNull(kq);
+        Assert.True(sw.ElapsedMilliseconds < 3000, $"Apply trên blob 64 KB mất {sw.ElapsedMilliseconds} ms (kỳ vọng < 3000 ms)");
+    }
+
+    [Fact]
+    public void TC07_BR006_blob_64KB_toan_chu_cai_va_toan_chu_so_cung_chay_nhanh()
+    {
+        var chuCai = new string('a', 65536);
+        var chuSo = new string('7', 65536);
+
+        var sw = Stopwatch.StartNew();
+        var a = ShipmentWebhookPayloadMasker.Apply(chuCai);
+        var b = ShipmentWebhookPayloadMasker.Apply(chuSo);
+        sw.Stop();
+
+        Assert.Equal(chuCai, a);
+        Assert.NotNull(b);
+        Assert.DoesNotContain("7777777777777", b); // chuỗi số dài đã bị che từng cụm 12–19
+        Assert.True(sw.ElapsedMilliseconds < 3000, $"Apply trên hai blob 64 KB mất {sw.ElapsedMilliseconds} ms (kỳ vọng < 3000 ms)");
+    }
+}
