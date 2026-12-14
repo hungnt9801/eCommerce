@@ -49,6 +49,8 @@ public class ShippingHubApplicationModule : AbpModule
         // Thêm hãng = thêm một verifier + MỘT dòng AddSingleton(new ShipmentWebhookVerifierRegistration(code, typeof(...))) + AddTransient<verifier>(). ShipmentWebhookReceiver/WebhookTenantResolver: ITransientDependency (ABP tự đăng ký).
         context.Services.AddScoped<ShipmentWebhookVerifierFactory>();
         context.Services.AddScoped<IShipmentWebhookVerifierFactory>(sp => sp.GetRequiredService<ShipmentWebhookVerifierFactory>());
+
+        // SHP-002 B2 (W21-2c2): CarrierStatusMapper + ShipmentDiscrepancyWriter là ITransientDependency (ABP tự đăng ký transient — khuôn ShipmentWebhookReceiver); ShipmentEtoFactory là static (0 DI).
     }
 
     /// <summary>

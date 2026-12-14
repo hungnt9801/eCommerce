@@ -1230,15 +1230,17 @@ public class ShippingHubWebhookB1Tests
         Assert.Empty(thay.Keys.Except(eCommerceMetricNames.All));
     }
 
-    /// <summary>TC-25: B1 chỉ PHÁT 2 metric (received/rejected); 5 metric còn lại khai `ChuaCoNoiPhat` có lý do; 2 metric đã phát KHÔNG nằm trong `ChuaCoNoiPhat`.</summary>
+    /// <summary>TC-25 (nâng ở W21-2c2): B1+B2 đã PHÁT 4 metric (received/rejected + status_skipped + reconcile_discrepancy); 3 metric còn lại khai `ChuaCoNoiPhat` có lý do (chờ W21-2d); 4 metric đã phát KHÔNG nằm trong `ChuaCoNoiPhat`.</summary>
     [Fact]
-    public void TC25_NFR011_ChuaCoNoiPhat_dung_5_metric_cua_SHP002_con_2_metric_B1_da_co_noi_phat()
+    public void TC25_NFR011_ChuaCoNoiPhat_dung_3_metric_cua_SHP002_con_4_metric_B1_B2_da_co_noi_phat()
     {
         var shp = eCommerceMetricNames.ChuaCoNoiPhat.Keys.Where(k => k.StartsWith("shipping_", StringComparison.Ordinal) && BayMetricSrs13.Contains(k)).OrderBy(x => x, StringComparer.Ordinal).ToList();
 
         Assert.Equal(
-            ["shipping_reconcile_discrepancy_total", "shipping_reconcile_failed_total", "shipping_shipments_stuck", "shipping_status_skipped_total", "shipping_webhook_missing_total"],
+            ["shipping_reconcile_failed_total", "shipping_shipments_stuck", "shipping_webhook_missing_total"],
             shp);
+        Assert.DoesNotContain("shipping_reconcile_discrepancy_total", eCommerceMetricNames.ChuaCoNoiPhat.Keys);   // W21-2c2: ShipmentDiscrepancyWriter
+        Assert.DoesNotContain("shipping_status_skipped_total", eCommerceMetricNames.ChuaCoNoiPhat.Keys);          // W21-2c2: ShipmentEventProcessor
         Assert.DoesNotContain("shipping_webhook_received_total", eCommerceMetricNames.ChuaCoNoiPhat.Keys);
         Assert.DoesNotContain("shipping_webhook_rejected_total", eCommerceMetricNames.ChuaCoNoiPhat.Keys);
         Assert.All(shp, k => Assert.False(string.IsNullOrWhiteSpace(eCommerceMetricNames.ChuaCoNoiPhat[k])));   // có LÝ DO
