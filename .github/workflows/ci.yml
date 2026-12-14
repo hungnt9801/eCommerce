@@ -57,7 +57,7 @@ jobs:
     #    Doi TRUOC lan chay dau tien vi required check chua bat ⇒ doi bay gio la RẺ, sau khi bat la dat.
     name: cong-15-buoc
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: '0. Checkout dung commit SE MERGE (BR-005)'
         uses: actions/checkout@v4
