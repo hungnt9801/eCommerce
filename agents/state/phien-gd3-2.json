@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-424, D-485",
   "ghiChu": "Chuỗi gd3-2 (D-424): WP-53 → WP-19 → WP-31 → WP-20 → WP-21; mỗi WP một nhánh cắt từ đỉnh tich-hop/gd3-2; dong-wp FF vào tich-hop/gd3-2; đỏ cứng + SHP-004 sang gd3-3.",
-  "capNhat": "2026-12-14T15:46:32+07:00",
+  "capNhat": "2026-12-14T15:47:29+07:00",
   "rows": [
     {
       "id": "W53-0",
@@ -738,19 +738,20 @@
       "dependsOn": [
         "W21-1"
       ],
-      "status": "do-dang",
+      "status": "dang-lam",
       "phien": [
         "N248",
         "N249",
         "N250",
-        "N251"
+        "N251",
+        "N252"
       ],
       "nhanh": "feat/gd3-wp21-webhook-van-don",
       "buoc": "F3 BE",
       "evidence": null,
       "ghiChu": "F3 BE: xong lat W21-2a, 2b, 2c1, 2c2 (B2 xu ly, 254 ca integration, NC-23..38); con 2d (reconciler + job + worker), 2e (app service + controller); ba chot docDeviation truoc 2d",
       "handover": "docs/nhanh/handover-n251.md",
-      "batDau": "2026-12-14T13:49:53+07:00",
+      "batDau": "2026-12-14T15:47:29+07:00",
       "xongLuc": null
     },
     {
