@@ -887,4 +887,186 @@ public class ShippingHubApplyProviderEventTests
 
         Assert.ThrowsAny<ArgumentException>(() => s.OverrideStatus((ShipmentStatus)99, "x", Now));
     }
+
+    // ═════════════════════════ TC-55 — D-551 C2: ngoại lệ #14 của đối soát xác nhận đích kết thúc ═════════════════════════
+    // BR-SHP-002-004 (xác nhận cuối chỉ qua đối soát), BR-SHP-002-003 (không im lặng nuốt 0205).
+
+    private static readonly DateTime M1000 = T0;                 // "10:00" — mốc cũ của hãng
+    private static readonly DateTime M1005 = T0.AddMinutes(5);   // "10:05" — webhook trung gian đã áp
+
+    private static ProviderEventDecision ApNhan(Shipment s, ShipmentStatus dich, ShipmentStatusSource nguon, DateTime? hangBao, DateTime nhan, bool coLyDo = false, string? ma = "RAW")
+        => s.ApplyProviderEvent(dich, nguon, ma, hangBao, nhan, coLyDo, Now);
+
+    [Theory]
+    [InlineData(ShipmentStatus.OutForDelivery, ShipmentStatus.Delivered)]
+    [InlineData(ShipmentStatus.Returning, ShipmentStatus.Returned)]
+    public void TC55_BR004_D551_C2_doi_soat_xac_nhan_dich_ket_thuc_khong_bi_14_chan_ke_ca_khi_moc_hang_cu_hon(ShipmentStatus tu, ShipmentStatus den)
+    {
+        var s = VanDon(tu, ShipmentStatusSource.Webhook, mocCuoi: M1005, maHang: "TRUNG-GIAN");
+
+        var d = ApNhan(s, den, ShipmentStatusSource.Reconciliation, hangBao: M1000, nhan: M1000);
+
+        Assert.Equal(ProviderEventDecisionKind.Applied, d.Kind);
+        Assert.Equal(tu, d.FromStatus);
+        Assert.Equal(den, s.Status);
+        Assert.Equal(ShipmentStatusSource.Reconciliation, s.StatusSource);
+        Assert.Equal(Now, s.ConfirmedAtUtc);
+        Assert.Null(s.PendingConfirmStatus);
+        Assert.Equal(M1005, s.LastProviderEventAtUtc);   // chỉ tiến khi mốc lớn hơn ⇒ giữ 10:05
+    }
+
+    [Fact]
+    public void TC55_BR003_D551_C2_ngoai_le_chi_bo_kiem_14_phan_sau_van_chay_nhay_cap_va_0205_khong_bi_nuot()
+    {
+        // #16 nhảy nhiều bước vẫn áp được (InTransit → Delivered), SkippedSteps = true.
+        var nhay = VanDon(ShipmentStatus.InTransit, ShipmentStatusSource.Webhook, mocCuoi: M1005);
+        var d = ApNhan(nhay, ShipmentStatus.Delivered, ShipmentStatusSource.Reconciliation, M1000, M1000);
+        Assert.Equal(ProviderEventDecisionKind.Applied, d.Kind);
+        Assert.True(d.SkippedSteps);
+        Assert.NotNull(nhay.ConfirmedAtUtc);
+
+        // Draft chưa phải vận đơn giao ⇒ EnsureAllowed vẫn NÉM 0205 (không bị #14 che thành IgnoredStale).
+        var draft = VanDon(ShipmentStatus.Draft, ShipmentStatusSource.Command, mocCuoi: M1005);
+        var truoc = Anh(draft);
+        var ex = Nem(() => ApNhan(draft, ShipmentStatus.Delivered, ShipmentStatusSource.Reconciliation, M1000, M1000));
+        Assert.Equal(Err0205, ex.Code);
+        Assert.Equal(truoc, Anh(draft));
+    }
+
+    [Theory]
+    [InlineData(ShipmentStatus.Delivered)]
+    [InlineData(ShipmentStatus.InTransit)]
+    public void TC55_BR004_D551_C2_webhook_van_chiu_14_moc_10h00_sau_10h05_IgnoredStale(ShipmentStatus dich)
+    {
+        var s = VanDon(ShipmentStatus.OutForDelivery, ShipmentStatusSource.Webhook, mocCuoi: M1005, maHang: "TRUNG-GIAN");
+        var truoc = Anh(s);
+
+        var d = ApNhan(s, dich, ShipmentStatusSource.Webhook, hangBao: M1000, nhan: M1000);
+
+        Assert.Equal(ProviderEventDecisionKind.IgnoredStale, d.Kind);
+        Assert.Equal(truoc, Anh(s));
+    }
+
+    [Fact]
+    public void TC55_BR004_D551_C2_nguon_Pull_van_chiu_14_IgnoredStale()
+    {
+        var s = VanDon(ShipmentStatus.OutForDelivery, ShipmentStatusSource.Webhook, mocCuoi: M1005);
+        var truoc = Anh(s);
+
+        var d = ApNhan(s, ShipmentStatus.Delivered, ShipmentStatusSource.Pull, M1000, M1000);
+
+        Assert.Equal(ProviderEventDecisionKind.IgnoredStale, d.Kind);
+        Assert.Equal(truoc, Anh(s));
+        Assert.Null(s.ConfirmedAtUtc);
+    }
+
+    [Fact]
+    public void TC55_BR004_D551_C2_doi_soat_dich_KHONG_ket_thuc_van_chiu_14_IgnoredStale()
+    {
+        var s = VanDon(ShipmentStatus.OutForDelivery, ShipmentStatusSource.Webhook, mocCuoi: M1005);
+        var truoc = Anh(s);
+
+        var d = ApNhan(s, ShipmentStatus.Returning, ShipmentStatusSource.Reconciliation, M1000, M1000);
+
+        Assert.Equal(ProviderEventDecisionKind.IgnoredStale, d.Kind);
+        Assert.Equal(truoc, Anh(s));
+    }
+
+    [Theory]
+    [InlineData(ShipmentStatus.Delivered, ShipmentStatus.Returned)]
+    [InlineData(ShipmentStatus.Delivered, ShipmentStatus.Delivered)]
+    [InlineData(ShipmentStatus.Returned, ShipmentStatus.Delivered)]
+    public void TC55_BR003_D551_C2_van_don_da_hap_thu_khong_duoc_ngoai_le_D543_Q2_giu_IgnoredStale(ShipmentStatus hapThu, ShipmentStatus dich)
+    {
+        var s = VanDon(hapThu, ShipmentStatusSource.Reconciliation, mocCuoi: M1005, daXacNhan: M1005);
+        var truoc = Anh(s);
+
+        var d = ApNhan(s, dich, ShipmentStatusSource.Reconciliation, hangBao: M1000, nhan: M1000);
+
+        Assert.Equal(ProviderEventDecisionKind.IgnoredStale, d.Kind);
+        Assert.Equal(hapThu, s.Status);
+        Assert.Equal(truoc, Anh(s));
+    }
+
+    // ═════════════════════════ TC-56 — D-551 A2: kẹp mốc tương lai + Kind = Local ⇒ ném ═════════════════════════
+    // BR-SHP-002-003 (mốc #14), BR-SHP-002-005 (sự kiện thật về sau không bị IgnoredStale oan).
+
+    [Theory]
+    [InlineData(7 * 60)]             // +7 giờ — giờ VN không offset đọc thành UTC
+    [InlineData(60 * 24 * 365 * 73)] // ~ năm 2099 (đồng hồ hãng hỏng)
+    public void TC56_BR003_D551_A2_moc_hang_o_tuong_lai_bi_kep_ve_ReceivedAtUtc_su_kien_that_sau_do_van_ap_duoc(int phutLech)
+    {
+        var s = VanDon(ShipmentStatus.InTransit, ShipmentStatusSource.Webhook, mocCuoi: M1000);
+        var nhan1 = T0.AddMinutes(10);
+
+        var dau = ApNhan(s, ShipmentStatus.OutForDelivery, ShipmentStatusSource.Webhook, hangBao: nhan1.AddMinutes(phutLech), nhan: nhan1);
+
+        Assert.Equal(ProviderEventDecisionKind.Applied, dau.Kind);
+        Assert.Equal(nhan1, s.LastProviderEventAtUtc);   // mốc đã KẸP — không phải giá trị hãng
+
+        var that = ApNhan(s, ShipmentStatus.DeliveryFailed, ShipmentStatusSource.Webhook, hangBao: nhan1.AddMinutes(1), nhan: nhan1.AddMinutes(1), coLyDo: true, ma: "FAILED");
+
+        Assert.Equal(ProviderEventDecisionKind.Applied, that.Kind);   // không IgnoredStale oan
+        Assert.Equal(ShipmentStatus.DeliveryFailed, s.Status);
+        Assert.Equal(nhan1.AddMinutes(1), s.LastProviderEventAtUtc);
+    }
+
+    [Fact]
+    public void TC56_BR003_D551_A2_moc_hang_lech_6_phut_tuong_lai_cung_bi_kep_nguong_5_phut_chi_la_nguong_log_o_ben_goi()
+    {
+        var s = VanDon(ShipmentStatus.InTransit, ShipmentStatusSource.Webhook, mocCuoi: M1000);
+        var nhan = T0.AddMinutes(10);
+
+        var d = ApNhan(s, ShipmentStatus.OutForDelivery, ShipmentStatusSource.Webhook, hangBao: nhan.AddMinutes(6), nhan: nhan);
+
+        Assert.Equal(ProviderEventDecisionKind.Applied, d.Kind);
+        Assert.Equal(nhan, s.LastProviderEventAtUtc);
+        Assert.Equal(TimeSpan.FromMinutes(5), Shipment.ProviderClockSkewWarnThreshold);
+    }
+
+    [Fact]
+    public void TC56_BR003_D551_A2_moc_hang_nho_hon_ReceivedAtUtc_dung_moc_hang_va_thieu_moc_hang_dung_ReceivedAtUtc()
+    {
+        var s = VanDon(ShipmentStatus.InTransit, ShipmentStatusSource.Webhook, mocCuoi: null);
+
+        var a = ApNhan(s, ShipmentStatus.OutForDelivery, ShipmentStatusSource.Webhook, hangBao: M1005, nhan: T0.AddMinutes(30));
+        Assert.Equal(ProviderEventDecisionKind.Applied, a.Kind);
+        Assert.Equal(M1005, s.LastProviderEventAtUtc);   // min = mốc hãng
+
+        var b = ApNhan(s, ShipmentStatus.DeliveryFailed, ShipmentStatusSource.Webhook, hangBao: null, nhan: T0.AddMinutes(40), coLyDo: true);
+        Assert.Equal(ProviderEventDecisionKind.Applied, b.Kind);
+        Assert.Equal(T0.AddMinutes(40), s.LastProviderEventAtUtc);   // thiếu mốc hãng ⇒ ReceivedAtUtc
+    }
+
+    [Theory]
+    [InlineData("providerOccurredAtUtc")]
+    [InlineData("receivedAtUtc")]
+    [InlineData("nowUtc")]
+    public void TC56_BR003_D551_A2_Kind_Local_o_mot_trong_ba_thoi_diem_NEM_ArgumentException_khong_doi_truong_nao(string thamSo)
+    {
+        var local = DateTime.SpecifyKind(T0, DateTimeKind.Local);
+        var s = VanDon(ShipmentStatus.InTransit, ShipmentStatusSource.Webhook, mocCuoi: M1000, maHang: "CU");
+        var truoc = Anh(s);
+
+        var ex = Assert.Throws<ArgumentException>(() => s.ApplyProviderEvent(
+            ShipmentStatus.OutForDelivery, ShipmentStatusSource.Webhook, "MOI",
+            providerOccurredAtUtc: thamSo == "providerOccurredAtUtc" ? local : T0.AddMinutes(10),
+            receivedAtUtc: thamSo == "receivedAtUtc" ? local : T0.AddMinutes(10),
+            hasCarrierReason: false,
+            nowUtc: thamSo == "nowUtc" ? local : Now));
+
+        Assert.Equal(thamSo, ex.ParamName);
+        Assert.Equal(truoc, Anh(s));
+    }
+
+    [Fact]
+    public void TC56_BR003_D551_A2_Kind_Unspecified_van_nhan_khong_doi_quy_uoc_o_ben_goi()
+    {
+        var s = VanDon(ShipmentStatus.InTransit, ShipmentStatusSource.Webhook, mocCuoi: M1000);
+        var khongRo = DateTime.SpecifyKind(T0.AddMinutes(10), DateTimeKind.Unspecified);
+
+        var d = s.ApplyProviderEvent(ShipmentStatus.OutForDelivery, ShipmentStatusSource.Webhook, "RAW", khongRo, khongRo, false, Now);
+
+        Assert.Equal(ProviderEventDecisionKind.Applied, d.Kind);
+    }
 }

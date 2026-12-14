@@ -362,7 +362,18 @@ public class ShipmentReconciler : ITransientDependency
         }
         else
         {
-            var target = mapped.Value;
+            var target = mapped.InternalStatus;
+
+            // D-550 (2): đích kết thúc Delivered/Returned mà dòng ánh xạ hiệu lực CHƯA được duyệt là "xác nhận cuối" (IsConfirmedByCarrier = false) ⇒ đối soát KHÔNG được xác nhận (BR-004, ảnh hưởng tiền):
+            // đi nguồn Pull ⇒ PendingConfirmation/IgnoredStale/Unchanged — 0 ConfirmedAtUtc, 0 ETO Delivered/Returned, StatusSource không đổi. Đích khác không đọc cờ.
+            var source = ShipmentStatusSource.Reconciliation;
+            if (target is ShipmentStatus.Delivered or ShipmentStatus.Returned && !mapped.IsConfirmedByCarrier)
+            {
+                source = ShipmentStatusSource.Pull;
+                _logger.LogWarning(
+                    "Đối soát: mã hãng chưa được duyệt là xác nhận cuối — không xác nhận, chỉ ghi nhận chờ. Provider={Provider} ShipmentId={ShipmentId} RunId={RunId} ProviderStatusCode={ProviderStatusCode} Target={Target}",
+                    provider, shipment.Id, runId, code, target);
+            }
 
             // D-551 A2: mốc hãng ở TƯƠNG LAI so với lúc ta nhận (now) — Shipment kẹp mốc #14, cột sổ giữ nguyên; chỉ quan sát (0 metric, log không PII).
             if (occurred is { } hangBao && hangBao > now + Shipment.ProviderClockSkewWarnThreshold)
@@ -375,7 +386,7 @@ public class ShipmentReconciler : ITransientDependency
             try
             {
                 // D-546 (1): `Reason` của reader chỉ là CỜ (không lưu/log) — thiếu ⇒ ApplyProviderEvent NÉM 0205 MissingCarrierReason (fail-closed, cạnh #4).
-                decision = shipment.ApplyProviderEvent(target, ShipmentStatusSource.Reconciliation, code, occurred, now, hasCarrierReason: hasCarrierReason, nowUtc: now);
+                decision = shipment.ApplyProviderEvent(target, source, code, occurred, now, hasCarrierReason: hasCarrierReason, nowUtc: now);
                 ev.DanhDau(decision.EventStatus, null, target, now);
             }
             catch (BusinessException be) when (be.Code == ShippingHubErrorCodes.DeliveryStatusTransitionInvalid)
@@ -404,7 +415,7 @@ public class ShipmentReconciler : ITransientDependency
         if (result.CodAmount is { } cod && result.CodCurrency is { } codCurrency
             && ShipmentCodComparer.IsMismatch(shipment.CodAmount, shipment.CodCurrency, cod, codCurrency))
         {
-            lech.Add(new Lech(ShipmentDiscrepancyKind.AmountMismatch, shipment.Status, mapped, shipment.CodAmount, cod, shipment.CodCurrency, codCurrency));
+            lech.Add(new Lech(ShipmentDiscrepancyKind.AmountMismatch, shipment.Status, mapped?.InternalStatus, shipment.CodAmount, cod, shipment.CodCurrency, codCurrency));
         }
 
         shipment.RecordReconcileSuccess(now);

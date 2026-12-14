@@ -1,3 +1,6 @@
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
 namespace eCommerce.ShippingHub.Webhooks;
@@ -12,8 +15,10 @@ namespace eCommerce.ShippingHub.Webhooks;
 /// <item><b>Trường theo tên khoá</b> (JSON <c>"khoá": giá trị</c> — chuỗi có escape hoặc số; và form <c>khoá=giá trị</c>), không phân biệt hoa/thường:
 /// bí mật (<c>password</c>, <c>secret</c>, <c>client_secret</c>, <c>token</c>, <c>api_token</c>, <c>access_token</c>, <c>refresh_token</c>, <c>authorization</c>,
 /// <c>otp</c>, <c>pin</c>, <c>card_number</c>/<c>cardnumber</c>, <c>cvv</c>, <c>cvc</c>, <c>hash</c>, <c>signature</c>) · tài khoản (<c>account_number</c>, <c>account_no</c>,
-/// <c>bank_account</c>, <c>stk</c>) · PII người nhận/gửi (khoá chứa <c>phone</c>/<c>mobile</c>/<c>tel</c>/<c>email</c>/<c>address</c>; <c>name</c>, <c>full_name</c>,
-/// <c>{to|from|receiver|recipient|customer|sender|buyer|contact|shipper}_name</c> và dạng camelCase) ⇒ giá trị thành <c>"***"</c>, giữ khoá.</item>
+/// <c>bank_account</c>, <c>stk</c>) · PII người nhận/gửi (khoá chứa <c>phone</c>/<c>mobile</c>/<c>tel</c>/<c>email</c>/<c>address</c>; <c>name</c>/<c>names</c>, <c>full_name</c>/<c>full_names</c>,
+/// <c>{to|from|receiver|recipient|customer|sender|buyer|contact|shipper}_name</c>/<c>_names</c> và dạng camelCase — D-553) ⇒ giá trị thành <c>"***"</c>, giữ khoá.
+/// Thân JSON (bắt đầu bằng <c>{</c>/<c>[</c>, parse được) ⇒ <b>duyệt cây</b>: khoá khớp trọn tên ⇒ CẢ giá trị (mọi kiểu: chuỗi/số/object/mảng/bool) thành <c>"***"</c>;
+/// chuỗi còn lại qua Email → SĐT → chuỗi số dài; ghi lại bằng <c>ToJsonString()</c> (D-552 A1). Không parse được ⇒ đường regex bên dưới.</item>
 /// <item><b>Email</b> ở bất kỳ đâu ⇒ <c>***</c>.</item>
 /// <item><b>SĐT Việt Nam</b> ở bất kỳ đâu: <c>0</c>/<c>84</c>/<c>+84</c> + 9–10 chữ số (cho phép dấu cách/chấm/gạch giữa), đứng riêng (không dính chữ số khác) ⇒ <c>***</c> + 3 số cuối.</item>
 /// <item><b>Chuỗi 12–19 chữ số</b> (số thẻ/tài khoản dài, cho phép cách/gạch) ⇒ <c>***</c> + 4 số cuối (khuôn PaymentHub).</item>
@@ -30,7 +35,18 @@ public static class ShipmentWebhookPayloadMasker
         "password|passwd|secret|client_secret|token|api_token|access_token|refresh_token|authorization|otp|pin|card_?number|cvv|cvc|hash|signature"
         + "|account_?number|account_?no|bank_?account|stk"
         + "|[a-z_]*(?:phone|mobile|tel|email|address)[a-z_]*"
-        + "|name|full_?name|(?:to|from|receiver|recipient|customer|sender|buyer|contact|shipper)_?name";
+        + "|names?|full_?names?|(?:to|from|receiver|recipient|customer|sender|buyer|contact|shipper)_?names?";
+
+    // Khoá nhạy cảm khớp TRỌN tên (duyệt cây JSON), không phân biệt hoa/thường.
+    private static readonly Regex KhoaNhayCamTronTen = new(
+        "^(?:" + KhoaNhayCam + ")$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    private static readonly JsonSerializerOptions GhiJson = new()
+    {
+        // Giữ ký tự Unicode đọc được (dữ liệu điều tra); vẫn là JSON hợp lệ.
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    };
 
     // JSON: "khoá" : "giá trị có escape" | số. Khoá phải khớp TRỌN tên (neo bằng dấu nháy).
     private static readonly Regex JsonField = new(
@@ -63,12 +79,93 @@ public static class ShipmentWebhookPayloadMasker
         if (string.IsNullOrEmpty(rawBody))
             return rawBody;
 
+        var trimmed = rawBody.AsSpan().TrimStart();
+        if (trimmed.Length > 0 && (trimmed[0] == '{' || trimmed[0] == '['))
+        {
+            var cay = CheQuaCayJson(rawBody);
+            if (cay is not null)
+                return cay;
+        }
+
         var masked = JsonField.Replace(rawBody, "$1\"" + Mask + "\"");
         masked = FormField.Replace(masked, "$1" + Mask);
-        masked = Email.Replace(masked, Mask);
+        return CheChuoi(masked);
+    }
+
+    // Email → SĐT VN → 12–19 chữ số (thứ tự cố định).
+    private static string CheChuoi(string value)
+    {
+        var masked = Email.Replace(value, Mask);
         masked = VnPhone.Replace(masked, m => Mask + ChuSoCuoi(m.Value, 3));
-        masked = LongDigitRun.Replace(masked, m => Mask + ChuSoCuoi(m.Value, 4));
-        return masked;
+        return LongDigitRun.Replace(masked, m => Mask + ChuSoCuoi(m.Value, 4));
+    }
+
+    /// <summary>Duyệt cây JSON; <c>null</c> khi không parse được (gọi lại đường regex). Không ném.</summary>
+    private static string? CheQuaCayJson(string rawBody)
+    {
+        JsonNode? goc;
+        try
+        {
+            goc = JsonNode.Parse(rawBody);
+        }
+        catch (Exception ex) when (ex is JsonException or ArgumentException or InvalidOperationException)
+        {
+            return null;
+        }
+
+        if (goc is null)
+            return null;
+
+        CheNut(goc);
+        return goc.ToJsonString(GhiJson);
+    }
+
+    private static void CheNut(JsonNode nut)
+    {
+        switch (nut)
+        {
+            case JsonObject obj:
+                foreach (var khoa in obj.Select(p => p.Key).ToList())
+                {
+                    if (KhoaNhayCamTronTen.IsMatch(khoa))
+                    {
+                        obj[khoa] = JsonValue.Create(Mask);
+                        continue;
+                    }
+
+                    var con = obj[khoa];
+                    var thay = CheNutCon(con);
+                    if (thay is not null)
+                        obj[khoa] = thay;
+                }
+
+                break;
+            case JsonArray arr:
+                for (var i = 0; i < arr.Count; i++)
+                {
+                    var thay = CheNutCon(arr[i]);
+                    if (thay is not null)
+                        arr[i] = thay;
+                }
+
+                break;
+        }
+    }
+
+    // Trả nút thay thế khi con là chuỗi cần đổi; container được che tại chỗ (trả null).
+    private static JsonNode? CheNutCon(JsonNode? con)
+    {
+        switch (con)
+        {
+            case JsonObject or JsonArray:
+                CheNut(con);
+                return null;
+            case JsonValue v when v.TryGetValue<string>(out var chuoi):
+                var da = CheChuoi(chuoi);
+                return string.Equals(da, chuoi, StringComparison.Ordinal) ? null : JsonValue.Create(da);
+            default:
+                return null;
+        }
     }
 
     private static string ChuSoCuoi(string value, int n)

@@ -1078,7 +1078,7 @@ public class ShippingHubWebhookB2HostTests(LoyaltyHostFixture ha)
             using var uow = sp.GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: false);
             var kq = await mapper.ResolveAsync(prov, ma, atUtc);
             await uow.CompleteAsync();
-            return kq;
+            return kq?.InternalStatus;   // D-550: ResolveAsync trả CarrierStatusResolution? (InternalStatus + cờ); TC-52 chỉ kiểm trạng thái nội bộ
         }
     }
 

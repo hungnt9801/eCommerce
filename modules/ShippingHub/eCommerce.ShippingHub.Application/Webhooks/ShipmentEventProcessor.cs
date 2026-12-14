@@ -329,7 +329,7 @@ public class ShipmentEventProcessor : ITransientDependency
             return new Applied(ShipmentEventProcessOutcome.Rejected, ShippingWebhookTelemetry.ResultRejected, null);
         }
 
-        var target = mapped.Value;
+        var target = mapped.InternalStatus; // D-550: webhook KHÔNG đọc cờ IsConfirmedByCarrier (luôn PendingConfirmation với Delivered/Returned).
 
         // D-551 A2: mốc hãng ở TƯƠNG LAI (giờ VN không offset +7 h / đồng hồ hãng lệch) — Shipment kẹp mốc #14 về ReceivedAtUtc, cột sổ giữ nguyên; chỉ quan sát (0 metric, log không PII).
         if (ev.ProviderOccurredAtUtc is { } hangBao && hangBao > ev.ReceivedAtUtc + Shipment.ProviderClockSkewWarnThreshold)

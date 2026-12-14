@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.Json.Nodes;
 using eCommerce.ShippingHub.Webhooks;
 
 namespace eCommerce.ShippingHub.Tests;
@@ -126,7 +127,9 @@ public class ShippingHubWebhookMaskerTests
 
         Assert.DoesNotContain("482913", kq);
         Assert.DoesNotContain("123456789", kq);
-        Assert.Contains("\"otp\": \"" + M + "\"", kq);
+        // N257/D-552: thân JSON nay ghi lại bằng ToJsonString() (không dấu cách sau ':') ⇒ so khớp theo giá trị đã parse, không theo khoảng trắng.
+        Assert.Equal(M, JsonNode.Parse(kq)!["otp"]!.GetValue<string>());
+        Assert.Equal(M, JsonNode.Parse(kq)!["stk"]!.GetValue<string>());
     }
 
     [Fact]
@@ -255,6 +258,115 @@ public class ShippingHubWebhookMaskerTests
 
         Assert.Equal(mot, ShipmentWebhookPayloadMasker.Apply(raw));
         Assert.Equal(mot, ShipmentWebhookPayloadMasker.Apply(mot));
+    }
+
+    // ═════════════════════════ TC-57 — D-552 A1 + D-553: duyệt cây JSON, regex dự phòng ═════════════════════════
+
+    private const string BodyLong = "\"event_id\":\"EVT-57\",\"tracking\":\"GHN57\",\"status\":\"delivering\",\"occurred_at\":\"2026-12-14T10:00:00Z\"";
+
+    // Verifier giả dùng ParseAsync = DefaultParse (mã thật của fake KẾ THỪA lớp cơ sở, §6.1/D-545 Q12): sự kiện parse từ thân đã che phải bằng sự kiện parse từ thân gốc.
+    private static void AssertParseKhongDoi(string goc, string daChe)
+        => Assert.Equal(FakeShipmentWebhookVerifier.DefaultParse(goc), FakeShipmentWebhookVerifier.DefaultParse(daChe));
+
+    [Fact]
+    public void TC57_BR006_D552_a_gia_tri_object_va_mang_cua_khoa_nhay_cam_bi_che_JSON_hop_le_va_truong_dinh_danh_giu()
+    {
+        var goc = "{" + BodyLong + ",\"to_address\":{\"street\":\"12 Lê Lợi\",\"ward\":\"Bến Nghé\"},\"names\":[\"Nguyễn Văn A\"],"
+                  + "\"receiver\":{\"name\":\"Trần Thị B\",\"phone\":\"0901234567\"}}";
+
+        var kq = ShipmentWebhookPayloadMasker.Apply(goc)!;
+
+        foreach (var ro in new[] { "Lê Lợi", "Bến Nghé", "Nguyễn Văn A", "Trần Thị B", "0901234567", "901234567" })
+            Assert.DoesNotContain(ro, kq);
+        var cay = JsonNode.Parse(kq)!;   // JSON hợp lệ (không ném)
+        Assert.Equal(M, cay["to_address"]!.GetValue<string>());
+        Assert.Equal(M, cay["names"]!.GetValue<string>());
+        Assert.Equal(M, cay["receiver"]!["name"]!.GetValue<string>());
+        Assert.Equal(M, cay["receiver"]!["phone"]!.GetValue<string>());
+        Assert.Equal("EVT-57", cay["event_id"]!.GetValue<string>());
+        Assert.Equal("GHN57", cay["tracking"]!.GetValue<string>());
+        Assert.Equal("delivering", cay["status"]!.GetValue<string>());
+        Assert.Equal("2026-12-14T10:00:00Z", cay["occurred_at"]!.GetValue<string>());
+        AssertParseKhongDoi(goc, kq);
+    }
+
+    [Fact]
+    public void TC57_BR006_D552_a_khoa_long_sau_trong_mang_doi_tuong_va_chuoi_con_lai_van_qua_regex_SDT_email()
+    {
+        var goc = "{" + BodyLong + ",\"parcels\":[{\"receiver\":{\"fullName\":\"Phạm Văn Sâu\"},\"note\":\"goi 0912345678 hoac sau@mail.com\"}],\"cod_amount\":250000}";
+
+        var kq = ShipmentWebhookPayloadMasker.Apply(goc)!;
+
+        Assert.DoesNotContain("Phạm Văn Sâu", kq);
+        Assert.DoesNotContain("0912345678", kq);
+        Assert.DoesNotContain("sau@mail.com", kq);
+        var cay = JsonNode.Parse(kq)!;
+        Assert.Equal(M, cay["parcels"]![0]!["receiver"]!["fullName"]!.GetValue<string>());
+        Assert.Equal("goi " + M + "678 hoac " + M, cay["parcels"]![0]!["note"]!.GetValue<string>());
+        Assert.Equal(250000, cay["cod_amount"]!.GetValue<int>());   // khoá thường giữ kiểu số
+        AssertParseKhongDoi(goc, kq);
+    }
+
+    [Theory]
+    [InlineData("phone=0912345678&status=5", "phone=" + M + "&status=5")]
+    [InlineData("status=5&email=a@b.com&order=GHN1", "status=5&email=" + M + "&order=GHN1")]
+    public void TC57_BR006_D552_b_than_form_khong_phai_JSON_van_che_qua_regex(string raw, string kyVong)
+        => Assert.Equal(kyVong, ShipmentWebhookPayloadMasker.Apply(raw));
+
+    [Theory]
+    [InlineData("{\"phone\":\"0912345678\"")]                       // thiếu '}'
+    [InlineData("{\"phone\":\"0912345678\",\"receiver_name\":\"Vo Van Hu\"")]
+    [InlineData("[{\"to_phone\":\"0912345678\"")]                   // mảng cụt
+    public void TC57_BR006_D552_c_JSON_hong_khong_nem_va_van_che_qua_regex_du_phong(string raw)
+    {
+        string? kq = null;
+        var loi = Record.Exception(() => kq = ShipmentWebhookPayloadMasker.Apply(raw));
+
+        Assert.Null(loi);
+        Assert.DoesNotContain("0912345678", kq);
+        Assert.DoesNotContain("Vo Van Hu", kq);
+    }
+
+    [Theory]
+    [InlineData("names")]
+    [InlineData("fullNames")]
+    [InlineData("receiver_names")]
+    [InlineData("Customer_Names")]   // không phân biệt hoa/thường
+    public void TC57_BR006_D553_d_khoa_so_nhieu_mang_ten_chuoi_bi_che_JSON_hop_le(string khoa)
+    {
+        var goc = "{" + BodyLong + ",\"" + khoa + "\":[\"Nguyễn Văn An\",\"Lê Thị Bình\"]}";
+
+        var kq = ShipmentWebhookPayloadMasker.Apply(goc)!;
+
+        Assert.DoesNotContain("Nguyễn Văn An", kq);
+        Assert.DoesNotContain("Lê Thị Bình", kq);
+        var cay = JsonNode.Parse(kq)!;
+        Assert.Equal(M, cay[khoa]!.GetValue<string>());
+        Assert.Equal("EVT-57", cay["event_id"]!.GetValue<string>());
+        AssertParseKhongDoi(goc, kq);
+    }
+
+    [Theory]
+    [InlineData("name")]
+    [InlineData("full_name")]
+    [InlineData("to_name")]
+    public void TC57_BR006_D553_d_khoa_so_it_van_che_khong_co_hoi_quy(string khoa)
+    {
+        var kq = ShipmentWebhookPayloadMasker.Apply("{\"" + khoa + "\":\"Ho Ten Day Du\"}")!;
+
+        Assert.DoesNotContain("Ho Ten Day Du", kq);
+        Assert.Equal(M, JsonNode.Parse(kq)![khoa]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void TC57_BR006_D552_than_JSON_da_che_roi_apply_lai_khong_doi_va_chuoi_Unicode_con_doc_duoc()
+    {
+        var goc = "{" + BodyLong + ",\"to_address\":{\"street\":\"12 Lê Lợi\"},\"note\":\"Giao tại Bến Nghé\"}";
+
+        var mot = ShipmentWebhookPayloadMasker.Apply(goc)!;
+
+        Assert.Equal(mot, ShipmentWebhookPayloadMasker.Apply(mot));
+        Assert.Contains("Giao tại Bến Nghé", mot);   // chuỗi tự do không nhạy cảm giữ nguyên, không bị escape \uXXXX
     }
 
     // ═════════════════════════ Hiệu năng: blob 64 KB không có '@' (NonBacktracking) ═════════════════════════
