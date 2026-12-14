@@ -97,6 +97,8 @@
 | 2026-12-15 | NC-81 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentReconciler.cs:117 | ShipmentReconciler.ReconcileAsync: bo kiem NotEligible truoc khi goi hang (S25 muon, truoc doc anh) | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~S25_NotEligible_muon" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-15 | NC-82 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentReconcileJob.cs:222 | ShipmentReconcileJob: khoa ReconcileRun bo tenant (TC-20/TC-53a, khoa Redis that do tien trinh khac giu) | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~TC20_hai_instance" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-15 | NC-83 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentReconcileJob.cs:223 | ShipmentReconcileJob.XuLyNhomAsync: bo nhanh SkipIfBusy (khoa ban van chay nhom) - TC-20 hai instance | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~TC20_hai_instance" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-15 | NC-84 | modules/ShippingHub/eCommerce.ShippingHub.Application/Webhooks/ShipmentEventRetryJob.cs:118 | ShipmentEventRetryJob: bo catch muc tenant (nem lai ngoai le sau tenantLoi++) -> TC40 Redis mat ket noi do | dotnet test test/eCommerce.IntegrationTests --filter 'FullyQualifiedName~ShippingHubW212dHostTests.TC40' | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-15 | NC-85 | modules/ShippingHub/eCommerce.ShippingHub.Application/Webhooks/ShipmentEventRetryJob.cs:159 | ShipmentEventRetryJob: bo bat loi muc dong (when false) -> TC40 Redis mat ket noi giua chung (khoa shipment-create) do | dotnet test test/eCommerce.IntegrationTests --filter 'FullyQualifiedName~ShippingHubW212dHostTests.TC40' | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 
 > 📌 NC-8 áp lên tệp sản phẩm **chưa commit** bằng đột biến tay + khôi phục bằng sao lưu có kiểm `sha256sum` (`ShippingHubConsts.cs` và `RangBuocChuaAnhXa.txt` trùng hash trước/sau). Không tệp sản phẩm nào bị sửa còn lại.
 
@@ -691,3 +693,36 @@ NC-78…NC-83 (BE integration): NC-78 bỏ `if (shipment.CoTheDoiSoat())` (Q14; 
 | (4c) TC-40 tắt/bật Redis thật | ⬜ nợ `qa`/`ops`: phải dừng/khởi động lại container Redis của fixture (cổng ánh xạ ngẫu nhiên, ảnh hưởng ca song song) — không tự làm |
 
 Nợ còn: Playwright cho panel (chưa có luồng E2E); render test không phủ tương tác (panel chỉ đọc).
+
+## Lát `W21-4` — mục N257 (D-549): tiêm lỗi "Redis mất kết nối" + nợ hạ tầng test
+
+### Ca mới (Integration, PostgreSQL 17 + Redis 7 thật của `LoyaltyHostFixture`; chỉ trong `test/**`, 0 sửa code sản phẩm, 0 sửa fixture dùng chung)
+
+| BR / TC | Test (`ShippingHubW212dHostTests.cs`) | Khẳng định |
+|---|---|---|
+| TC-40 · BR-010 · NFR-005 (đường "Redis CHẾT ⇒ `TryAcquireAsync` NÉM", khác "khoá BẬN ⇒ null") | `TC40_Redis_mat_ket_noi__webhook_200_Received_ben_vung_job_Warning_TON_truoc_khoa_roi_LOI_muc_tenant_khong_nem_tat_cong_tac_nhip_sau_Applied` | `KhoaGia.MatKetNoi = _ => true` (decorator của `IAbpDistributedLock` THẬT, ném `StackExchange.Redis.RedisConnectionException`): receiver B1 THẬT + verifier giả (kế thừa `ShipmentWebhookVerifierBase`) trả `Accepted`, `200`, `Received`, dòng bền vững; job `ChayAsync` KHÔNG ném (`Record.ExceptionAsync` = null), ĐÚNG 1 Warning `[SHP-EVT-TON]` ghi TRƯỚC `[SHP-EVT-LOI]` mức tenant (đúng 1 dòng cho tenant của ca, kèm `RedisConnectionException`); dòng `Received` + `AttemptCount = 0`, `Shipment` không đổi (so cả bản ghi), 0 ETO; tắt công tắc ⇒ nhịp sau dòng `Applied`, vận đơn `PickedUp`, 1 ETO, không thêm LOI cho tenant |
+| TC-40 đường B2 (khoá `shipment-create` trong `ProcessAsync` ném giữa chừng) | `TC40_Redis_mat_ket_noi_giua_chung__khoa_shipment_create_NEM_loi_mot_dong_LOI_theo_ShipmentEventId_dong_khac_van_Applied_tat_cong_tac_nhip_sau_Applied` | khoá tenant của job vẫn cấp, khoá `shipment-create` của đơn A ném ⇒ log `[SHP-EVT-LOI]` theo `ShipmentEventId` (KHÔNG phải lỗi mức tenant); dòng A giữ `Received`, vận đơn A `Created`; dòng B (vận đơn `InTransit`, không xin khoá — TC-47) `Applied`; job không ném; tắt công tắc ⇒ nhịp sau dòng A `Applied`, vận đơn A `PickedUp` |
+
+Giới hạn trung thực: "webhook trả 200" đo ở `ShipmentWebhookReceiver.ReceiveAsync` (`HttpStatus = 200`), KHÔNG qua socket HTTP của Host — thay `IAbpDistributedLock` trong DI của Host dùng chung là sửa fixture (cấm theo D-549 (1a)); receiver không có `IAbpDistributedLock` trong ctor nên tính "B1 không cần Redis" được khoá bằng chữ ký, còn tính "job không ném" + "ghi vết" do decorator ở job/processor thật.
+
+### Số ca trước / sau (N257, lượt này)
+
+| Tầng | Trước | Sau | Ghi chú |
+|---|---|---|---|
+| Integration (`ShippingHub` + `PostgreSqlSchema`) | 364 | **366** | +2 ca TC-40; `dotnet test test/eCommerce.IntegrationTests --no-build --filter "FullyQualifiedName~ShippingHub\|FullyQualifiedName~PostgreSqlSchema"` exit 0, 366/366, 5 m 28 s. 0 warning mới (đã sửa `xUnit2031` của chính ca mới) |
+
+### Negative control (lệnh: `dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~ShippingHubW212dHostTests.TC40"`)
+
+| Id | Tệp:dòng | Đột biến | Đỏ | Xanh |
+|---|---|---|---|---|
+| NC-84 | `ShipmentEventRetryJob.cs:118` | `tenantLoi++;` → `tenantLoi++; if (tenantLoi > 0) { throw; }` (bỏ tác dụng của `catch` mức tenant — ngoại lệ thoát khỏi job) | exit 1; đã mở log `20261215-014657-do.log`: `Assert.Null() Failure: Value is not null … RedisConnectionException` (1/3 ca đỏ, KHÔNG phải lỗi biên dịch) | exit 0 (3/3), `git status -- modules src shared` sạch |
+| NC-85 | `ShipmentEventRetryJob.cs:159` | `when (ex is not OperationCanceledException)` → `when (false)` (bỏ bắt lỗi mức dòng ở đường B2) | exit 1; log `20261215-014945-do.log`: `Assert.Equal() Failure: Expected: 1 Actual: 0` (dòng B không được áp vì vòng lặp bị cắt; 1/3 ca đỏ) | exit 0 (3/3), `git status -- modules src shared` sạch |
+
+Dòng bằng chứng `negative-control.ps1` nằm ở bảng "Negative control" đầu tệp (dòng 100–101).
+
+### Nợ còn lại (chủ `qa`, `reviewBefore = release`; KHÔNG chặn F5 REV / `dong-wp` WP-21; trỏ `D-549` (1b))
+
+| Nợ | Chủ | Lý do chưa làm ở N257 | Mốc |
+|---|---|---|---|
+| TC-27 (nhịp rỗng thật) | `qa` | cần fixture PostgreSQL CÔ LẬP (database riêng trong container của fixture) — DB dùng chung luôn có vận đơn đủ điều kiện từ ca khác | trước release `SHP-002`, hoặc hàng test hạ tầng đầu tiên của chuỗi kế tiếp có fixture cô lập |
+| TC-40 mức "dừng/khởi động lại container Redis thật" | `qa` | cần fixture Redis RIÊNG (container dừng/bật làm hỏng ca song song dùng chung `LoyaltyHostFixture`); ca tiêm lỗi N257 đã phủ đường code "Redis chết ⇒ NÉM", còn thiếu độ trung thực mức mạng (timeout/kết nối lại) | như trên |

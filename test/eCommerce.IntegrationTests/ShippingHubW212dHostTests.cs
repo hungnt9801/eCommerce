@@ -144,11 +144,41 @@ public class ShippingHubW212dHostTests(LoyaltyHostFixture ha)
     {
         public ConcurrentQueue<string> DaXin { get; } = new();
 
+        /// <summary>Công tắc "Redis mất kết nối" (D-549, TC-40): khoá có tên thoả vị từ này ⇒ NÉM như StackExchange.Redis khi mất kết nối (khác "khoá bận ⇒ null"). Mặc định tắt.</summary>
+        public Func<string, bool> MatKetNoi { get; set; } = _ => false;
+
         public Task<IAbpDistributedLockHandle?> TryAcquireAsync(string name, TimeSpan timeout = default, CancellationToken cancellationToken = default)
         {
             DaXin.Enqueue(name);
+            if (MatKetNoi(name))
+                throw new StackExchange.Redis.RedisConnectionException(StackExchange.Redis.ConnectionFailureType.UnableToConnect, "qa: Redis mat ket noi (tiem loi D-549)");
             return ban(name) ? Task.FromResult<IAbpDistributedLockHandle?>(null) : inner.TryAcquireAsync(name, timeout, cancellationToken);
         }
+    }
+
+    /// <summary>Verifier giả KẾ THỪA lớp cơ sở thật (IP/token/kích thước là mã thật); cấu hình cố định, không đọc Setting — dùng cho receiver B1 ở ca TC-40 (Redis mất kết nối).</summary>
+    private sealed class VerifierQa(string prov) : ShipmentWebhookVerifierBase
+    {
+        public const string Token = "tok-qa-w214-tc40";
+        public const string Ip = "198.51.100.7";
+
+        public override string ProviderCode => prov;
+
+        protected override Task<ShipmentWebhookVerifierConfig> GetConfigAsync(CancellationToken ct)
+            => Task.FromResult(new ShipmentWebhookVerifierConfig(65536, "198.51.100.0/24", Token));
+
+        public override Task<ProviderShipmentEvent> ParseAsync(string rawBody, CancellationToken cancellationToken = default)
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(rawBody);
+            var r = doc.RootElement;
+            string? S(string n) => r.TryGetProperty(n, out var x) && x.ValueKind == System.Text.Json.JsonValueKind.String ? x.GetString() : null;
+            return Task.FromResult(new ProviderShipmentEvent(S("event_id"), S("tracking"), S("status"), DateTime.UtcNow.AddSeconds(-10), null, null, null));
+        }
+    }
+
+    private sealed class TenantMot(Guid id) : IWebhookTenantResolver
+    {
+        public Task<WebhookTenantResolution> ResolveAsync(string tenantCode, CancellationToken cancellationToken = default) => Task.FromResult(WebhookTenantResolution.Tenant(id));
     }
 
     private sealed class DocGia(string prov, Func<string, CarrierShipmentStatusResult?> tra) : IShippingCarrierStatusReader
@@ -1246,6 +1276,115 @@ public class ShippingHubW212dHostTests(LoyaltyHostFixture ha)
         Assert.Contains(khoa, rig.Lock.DaXin);
         Assert.Equal(1, rig.Metric.SumTen("lock_skipped"));
         Assert.Equal(0, await DemAsync("""select count(*) from "ShpShipmentEvents" where "Id" = $1 and "Status" <> 0""", evId));
+    }
+
+    /// <summary>Dựng receiver B1 THẬT (repo/UoW/clock thật) với verifier giả + resolver cố định; log vào <paramref name="log"/>. Receiver KHÔNG có <c>IAbpDistributedLock</c> trong ctor (chỉ ghi PostgreSQL).</summary>
+    private static ShipmentWebhookReceiver DungReceiver(IServiceProvider sp, string prov, Guid tenant, DoLoi log)
+    {
+        var dv = new ServiceCollection();
+        dv.AddSingleton(new VerifierQa(prov));
+        var factory = new ShipmentWebhookVerifierFactory(dv.BuildServiceProvider(), [new ShipmentWebhookVerifierRegistration(prov, typeof(VerifierQa))]);
+        return new ShipmentWebhookReceiver(
+            factory, new TenantMot(tenant), sp.GetRequiredService<IRepository<ShipmentEvent, Guid>>(), sp.GetRequiredService<IAsyncQueryableExecuter>(),
+            sp.GetRequiredService<IUnitOfWorkManager>(), sp.GetRequiredService<ICurrentTenant>(), sp.GetRequiredService<IGuidGenerator>(), sp.GetRequiredService<IClock>(),
+            sp.GetRequiredService<ISettingProvider>(), sp.GetRequiredService<ICorrelationIdProvider>(), new LogGom<ShipmentWebhookReceiver>(log));
+    }
+
+    /// <summary>
+    /// TC-40 (D-549 (1a), NFR-005/BR-010 — đường code "Redis CHẾT ⇒ <c>TryAcquireAsync</c> NÉM", khác "khoá BẬN ⇒ null"): công tắc <c>KhoaGia.MatKetNoi</c> BẬT (mọi khoá ném <c>RedisConnectionException</c>) ⇒
+    /// webhook hợp lệ vẫn <b>200</b> + dòng <c>Received</c> bền vững (B1 không cần Redis); job nhặt lại: ĐÚNG 1 Warning <c>[SHP-EVT-TON]</c> GHI TRƯỚC lúc xin khoá, rồi <c>[SHP-EVT-LOI]</c> MỨC TENANT,
+    /// KHÔNG ném ra ngoài job; dòng + vận đơn không đổi (0 AttemptCount, 0 ETO); TẮT công tắc ⇒ nhịp sau dòng thành <c>Applied</c> + vận đơn <c>PickedUp</c>.
+    /// </summary>
+    [Fact]
+    public async Task TC40_Redis_mat_ket_noi__webhook_200_Received_ben_vung_job_Warning_TON_truoc_khoa_roi_LOI_muc_tenant_khong_nem_tat_cong_tac_nhip_sau_Applied()
+    {
+        var tenant = Guid.NewGuid();
+        var c = await VanDonAsync(ShipmentStatus.Created, tenant: tenant);
+        await BoMappingAsync(c.Prov);
+        var truoc = await DocVanDonAsync(c.ShipmentId);
+        var khoaTenant = ShippingHubLockKeys.UnprocessedEventRetry(tenant);
+        using var rig = Dung();
+        rig.Lock.MatKetNoi = _ => true;                                            // Redis "mất kết nối": MỌI khoá ném
+
+        // (1) webhook hợp lệ trong lúc Redis chết ⇒ 200 + dòng Received bền vững
+        var eventId = "EVT-" + Guid.NewGuid().ToString("N");
+        var body = "{\"event_id\":\"" + eventId + "\",\"tracking\":\"" + c.Tracking + "\",\"status\":\"picked\"}";
+        WebhookReceiveResult kq;
+        using (var scope = ha.Di.CreateScope())
+        {
+            var vao = new WebhookInbound(c.Prov, "tenant-qa", body, Encoding.UTF8.GetByteCount(body), VerifierQa.Ip, VerifierQa.Token, new Dictionary<string, string>());
+            kq = await DungReceiver(scope.ServiceProvider, c.Prov, tenant, rig.Log).ReceiveAsync(vao);
+        }
+
+        Assert.True(kq.Accepted);
+        Assert.Equal(200, kq.HttpStatus);
+        Assert.Equal(ShipmentEventStatus.Received, kq.EventStatus);
+        var evId = Assert.NotNull(kq.ShipmentEventId);
+        Assert.Equal((int)ShipmentEventStatus.Received, await DemAsync("""select "Status" from "ShpShipmentEvents" where "Id" = $1""", evId));
+
+        // (2) job nhặt lại khi Redis chết: Warning TỒN trước khoá → LỖI mức tenant; KHÔNG ném
+        rig.Clock.Moc = DateTime.UtcNow.AddMinutes(40);                            // dòng "cũ" quá UnprocessedEventRetryMinutes (mặc định 10)
+        int loi = 0;
+        var ngoaiLe = await Record.ExceptionAsync(async () => loi = await rig.Retry.ChayAsync());
+
+        Assert.Null(ngoaiLe);                                                      // KHÔNG ném ra ngoài job
+        Assert.True(loi >= 1);                                                     // ≥ 1 tenant lỗi (DB dùng chung còn dòng Received của ca khác ⇒ có thể > 1)
+        Assert.Contains(khoaTenant, rig.Lock.DaXin);                               // job THỰC SỰ đã xin khoá (và bị ném)
+        var ton = rig.Log.Entries.Select((e, i) => (e, i)).Where(x => x.e.Level == LogLevel.Warning && x.e.Text.Contains("[SHP-EVT-TON]", StringComparison.Ordinal)).ToList();
+        Assert.Single(ton);                                                        // ĐÚNG 1 Warning tồn mỗi nhịp
+        var loiTenant = rig.Log.Entries.Select((e, i) => (e, i))
+            .Where(x => x.e.Level == LogLevel.Error && x.e.Text.Contains("[SHP-EVT-LOI]", StringComparison.Ordinal) && x.e.Text.Contains(tenant.ToString(), StringComparison.Ordinal)).ToList();
+        var ml = Assert.Single(loiTenant);                                         // mức tenant, ĐÚNG 1 lần cho tenant này
+        Assert.Contains("RedisConnectionException", ml.e.Text, StringComparison.Ordinal);
+        Assert.True(ton[0].i < ml.i);                                              // cảnh báo tồn GHI TRƯỚC lỗi khoá
+
+        // dòng + vận đơn không đổi
+        Assert.Equal(0, await DemAsync("""select count(*) from "ShpShipmentEvents" where "Id" = $1 and ("Status" <> 0 or "AttemptCount" <> 0)""", evId));
+        Assert.Equal(truoc, await DocVanDonAsync(c.ShipmentId));
+        Assert.Equal(0, await DemOutboxAsync("ShipmentStatusChanged", c.ShipmentId));
+
+        // (3) tắt công tắc ⇒ nhịp sau xử lý dòng
+        rig.Lock.MatKetNoi = _ => false;
+        var ngoaiLe2 = await Record.ExceptionAsync(() => rig.Retry.ChayAsync());
+
+        Assert.Null(ngoaiLe2);
+        Assert.Equal((int)ShipmentEventStatus.Applied, await DemAsync("""select "Status" from "ShpShipmentEvents" where "Id" = $1""", evId));
+        Assert.Equal((int)ShipmentStatus.PickedUp, (await DocVanDonAsync(c.ShipmentId)).Status);
+        Assert.Equal(1, await DemOutboxAsync("ShipmentStatusChanged", c.ShipmentId));
+        Assert.Single(rig.Log.Entries, e => e.Level == LogLevel.Error && e.Text.Contains("[SHP-EVT-LOI]", StringComparison.Ordinal) && e.Text.Contains(tenant.ToString(), StringComparison.Ordinal));   // nhịp sau KHÔNG thêm lỗi cho tenant này
+    }
+
+    /// <summary>
+    /// TC-40 (đường B2, D-549): khoá TENANT của job vẫn cấp, nhưng khoá <c>shipment-create</c> trong <c>ProcessAsync</c> NÉM (Redis chết giữa chừng) ⇒ lỗi chỉ ở MỘT dòng: log <c>[SHP-EVT-LOI]</c> theo <c>ShipmentEventId</c>,
+    /// dòng giữ <c>Received</c> (AttemptCount 0), dòng cùng tenant không dùng khoá <c>shipment-create</c> (vận đơn <c>InTransit</c>) vẫn <c>Applied</c>, job không ném; tắt công tắc ⇒ nhịp sau dòng lỗi thành <c>Applied</c>.
+    /// </summary>
+    [Fact]
+    public async Task TC40_Redis_mat_ket_noi_giua_chung__khoa_shipment_create_NEM_loi_mot_dong_LOI_theo_ShipmentEventId_dong_khac_van_Applied_tat_cong_tac_nhip_sau_Applied()
+    {
+        var tenant = Guid.NewGuid();
+        var a = await VanDonAsync(ShipmentStatus.Created, tenant: tenant);                  // Created ⇒ ProcessAsync xin khoá shipment-create
+        var b = await VanDonAsync(ShipmentStatus.InTransit, tenant: tenant);                // khác Created ⇒ KHÔNG xin khoá (TC-47)
+        await BoMappingAsync(a.Prov);
+        await BoMappingAsync(b.Prov);
+        var evA = await SuKienAsync(a, "picked", DateTime.UtcNow.AddMinutes(-40));
+        var evB = await SuKienAsync(b, "out", DateTime.UtcNow.AddMinutes(-39));
+        using var rig = Dung();
+        rig.Lock.MatKetNoi = ten => ten == ShippingHubLockKeys.ShipmentCreate(tenant, a.OrderId);
+
+        var ngoaiLe = await Record.ExceptionAsync(() => rig.Retry.ChayAsync());
+
+        Assert.Null(ngoaiLe);
+        Assert.Equal((int)ShipmentEventStatus.Received, await DemAsync("""select "Status" from "ShpShipmentEvents" where "Id" = $1""", evA));
+        Assert.Equal(0, await DemAsync("""select "AttemptCount" from "ShpShipmentEvents" where "Id" = $1""", evA));
+        Assert.Equal((int)ShipmentEventStatus.Applied, await DemAsync("""select "Status" from "ShpShipmentEvents" where "Id" = $1""", evB));
+        Assert.Equal((int)ShipmentStatus.Created, (await DocVanDonAsync(a.ShipmentId)).Status);
+        Assert.Contains(rig.Log.At(LogLevel.Error), t => t.Contains("[SHP-EVT-LOI]", StringComparison.Ordinal) && t.Contains(evA.ToString(), StringComparison.Ordinal) && t.Contains("RedisConnectionException", StringComparison.Ordinal));
+        Assert.DoesNotContain(rig.Log.At(LogLevel.Error), t => t.Contains("[SHP-EVT-LOI]", StringComparison.Ordinal) && t.Contains("tenant " + tenant, StringComparison.Ordinal));   // KHÔNG phải lỗi mức tenant
+
+        rig.Lock.MatKetNoi = _ => false;
+        await rig.Retry.ChayAsync();
+        Assert.Equal((int)ShipmentEventStatus.Applied, await DemAsync("""select "Status" from "ShpShipmentEvents" where "Id" = $1""", evA));
+        Assert.Equal((int)ShipmentStatus.PickedUp, (await DocVanDonAsync(a.ShipmentId)).Status);
     }
 
     /// <summary>Dòng chưa quá `UnprocessedEventRetryMinutes` ⇒ KHÔNG chọn; không cảnh báo tồn.</summary>
