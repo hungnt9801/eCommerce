@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-424, D-485, D-555",
   "ghiChu": "Chuỗi gd3-2 (D-424): WP-53 → WP-19 → WP-31 → WP-20 → WP-21; mỗi WP một nhánh cắt từ đỉnh tich-hop/gd3-2; dong-wp FF vào tich-hop/gd3-2; đỏ cứng + SHP-004 sang gd3-3.",
-  "capNhat": "2026-12-16T01:39:19+07:00",
+  "capNhat": "2026-12-16T02:23:11+07:00",
   "rows": [
     {
       "id": "W53-0",
@@ -914,17 +914,17 @@
       "dependsOn": [
         "W20-p"
       ],
-      "status": "dang-lam",
+      "status": "xong",
       "phien": [
         "N263"
       ],
       "nhanh": "feat/gd3-wp20-va-d511",
       "buoc": "F6–G6",
-      "evidence": null,
-      "ghiChu": "D-555",
-      "handover": null,
+      "evidence": "G6 CI Linux run 49619804834 attempt 1 head 30ae93f3: cong-15-buoc success, Evidence.json Passed 27/27 buoc, 27m28s, unit 5198, integration 825, E2E 167/167, visual 92, bundle+perf chay va dat; openapi-drift success; e2e-playwright do o buoc 7 next/font (no flake ha tang, D-447(3)); FF 8b8b444e..30ae93f3 vao tich-hop/gd3-2; SRS shp-001 v0.5.26; SHP-001-deploy.md duong lui git revert 1abef33b",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n263.md",
       "batDau": "2026-12-16T01:39:19+07:00",
-      "xongLuc": null
+      "xongLuc": "2026-12-16T02:23:11+07:00"
     },
     {
       "id": "G2-n",
