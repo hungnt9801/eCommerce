@@ -295,6 +295,8 @@ CK_AddrNormalizationLedger_Outcome|ADDR-003 (`D-103`): Outcome ∈ {0..3}, `4` �
 CK_AddrNormalizationLedger_Method|ADDR-003: Method ∈ {0..5} — enum + factory; CHECK chặn SQL tay
 CK_AddrNormalizationLedger_ReasonCode|ADDR-003: ReasonCode chỉ có ở dòng `NeedsReview`, ∈ {0..5} — factory đặt; CHECK chặn SQL tay
 CK_AddrNormalizationLedger_SchemaVersion|ADDR-003 (BR-02): SchemaVersion NULL hoặc ∈ {1,2} — factory đặt; CHECK chặn SQL tay
+CK_AddrNormalizationLedger_FromCodeHasSchemaVersion|ADDR-003 (BR-02, `D-556`): có mã nguồn From* thì FromSchemaVersion NOT NULL — guard `TuDauVao` NÉM `ArgumentException` (`D-557`) trước khi chạm DB; CHECK là lưới cuối, vi phạm là lỗi lập trình của bên gọi (không phải ca client cần mã)
+CK_AddrNormalizationLedger_ToCodeHasSchemaVersion|ADDR-003 (BR-02, `D-556`): có mã đích To* (tỉnh/xã) thì ToSchemaVersion NOT NULL — `GhiChuanHoa`/`GhiQuyetDinh` đặt phiên bản từ đơn vị đích (int, không null); CHECK là lưới cuối, vi phạm là lỗi lập trình
 CK_AddrNormalizationLedger_SourceLedgerId|ADDR-003 (`D-453`): dòng soát lại/quyết định phải trỏ dòng đầu, dòng tự mang đầu vào không trỏ — factory đặt; vi phạm là lỗi lập trình
 CK_AddrNormalizationLedger_InputHashHex|ADDR-003: InputHash NULL hoặc SHA-256 hex — server tự tính; CHECK chặn SQL tay
 CK_AddrNormalizationLedger_RejectNote|ADDR-003 (`D-96` (4)): từ chối bắt buộc lý do — NỢ S5: DTO `[Required]` + kiểm `IsNullOrWhiteSpace` trả 400 trước khi chạm DB (`ADDR-003-arch` §5.3); CHECK là hàng rào cuối

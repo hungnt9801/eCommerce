@@ -229,7 +229,7 @@ Index: `IX_AddrUnitMappings_ImportId` `(ImportId)` — EF tự sinh cho FK `Impo
 
 `CreationAuditedAggregateRoot<Guid>` (khuôn `CatalogSyncRun.cs:40`: không `IsDeleted`, không `LastModificationTime`), `IMultiTenant`, 0 setter public, factory theo loại dòng: `GhiChuanHoa`, `GhiCanXacNhan`, `GhiDauVaoSai`, `GhiSoatLai`, `GhiQuyetDinh`. Cột đúng SRS §5.2 (`IdempotencyKey varchar(256)`, `SourceEntityType varchar(32)`, `SourceEntityId`, `InputSnapshot jsonb`, `InputHash char(64)?`, `Outcome`, `Method`, `From/ToSchemaVersion`, `MappingImportId`, `ReasonCode`, `Candidates jsonb`, `ReviewDeadlineUtc`, `ReviewLedgerId`, `SourceLedgerId`, `HasFreeText boolean NOT NULL`, `ActorUserId`, `ResultAddressId`, `From{Province,District,Ward}Code`, `To{Province,Ward}Code`, `OccurredAtUtc`, `CorrelationId varchar(128)`, `Note varchar(2048)`).
 
-CHECK (tất cả trong migration tạo bảng):
+CHECK (7 dòng đầu trong migration tạo bảng `20261211032958_Add_Addr003_ChuanHoaDiaChi`; 2 dòng cuối trong migration **mới** `Added_Addr003_LedgerCodeSchemaVersionChecks` — `D-556`, không sửa tại chỗ migration gốc):
 
 | Tên | Biểu thức |
 |---|---|
@@ -240,6 +240,12 @@ CHECK (tất cả trong migration tạo bảng):
 | `CK_AddrNormalizationLedger_SourceLedgerId` | `("SourceLedgerId" IS NULL) = ("ReviewLedgerId" IS NULL AND "ReasonCode" IS DISTINCT FROM 5)` (`D-453`) |
 | `CK_AddrNormalizationLedger_InputHashHex` | `"InputHash" IS NULL OR "InputHash" ~ '^[0-9a-f]{64}$'` |
 | `CK_AddrNormalizationLedger_RejectNote` | `"Method" <> 4 OR btrim(coalesce("Note", '')) <> ''` (từ chối bắt buộc lý do, `D-96` (4)) |
+| `CK_AddrNormalizationLedger_FromCodeHasSchemaVersion` | `("FromProvinceCode" IS NULL AND "FromDistrictCode" IS NULL AND "FromWardCode" IS NULL) OR "FromSchemaVersion" IS NOT NULL` — có mã nguồn ⇒ có phiên bản (BR-02; `D-556`, migration `Added_Addr003_LedgerCodeSchemaVersionChecks`) ⬜ kế hoạch `W19-p` |
+| `CK_AddrNormalizationLedger_ToCodeHasSchemaVersion` | `("ToProvinceCode" IS NULL AND "ToWardCode" IS NULL) OR "ToSchemaVersion" IS NOT NULL` — có mã đích ⇒ có phiên bản; bảng **không** có `ToDistrictCode` (BR-02; `D-556`, cùng migration) ⬜ kế hoạch `W19-p` |
+
+Hai CHECK "có mã ⇒ có phiên bản" khai bằng 2 `HasCheckConstraint` cạnh `CK_AddrNormalizationLedger_SchemaVersion` (`AddressDbContextModelCreatingExtensions.cs:533-535`); migration EF sinh `Added_Addr003_LedgerCodeSchemaVersionChecks`, expand-only: `Up()` đúng 2 `AddCheckConstraint`, `Down()` đúng 2 `DropCheckConstraint`, Snapshot chỉ thêm 2 dòng đó (`D-556` ①). Bảng dev 0 dòng / 0 vi phạm ⇒ `ADD CONSTRAINT` kiểm ngay, không cần `NOT VALID`. **Đường lùi** (`D-556` ④): chưa áp ở đâu ⇒ `dotnet ef migrations remove` + bỏ 2 `HasCheckConstraint`; đã áp ⇒ chạy `Down()` (2 `DropCheckConstraint`) rồi bỏ migration + 2 dòng cấu hình EF — không dữ liệu nào bị đổi.
+
+Guard code cùng vị từ, **một hàm**: factory `TuDauVao` (`AddressNormalizationLedgerEntry.cs:300-331`) NÉM khi có mã mà thiếu phiên bản cùng vế (hiện chưa kiểm — ⬜ kế hoạch `W19-p`, `ADDR-003-review.md` P2 #1). Theo `D-557`: vị từ là **một hàm dùng chung** cho cả hai vế (`From*` 3 cột / `To*` 2 cột, cùng nghĩa 2 CHECK trên), gọi trong `TuDauVao` **sau** bước chuẩn hoá mã `Ma(...)` (`:324-326`, định nghĩa `:400-401`); vi phạm ⇒ `ArgumentException` (lỗi lập trình của bên gọi, khuôn `KiemSnapshot` `:380-394` — không `BusinessException`, không mã lỗi mới, không ghi sổ). Guard áp **mọi** factory đi qua `TuDauVao` (`GhiChuanHoa`, `GhiCanXacNhan`, `GhiDauVaoSai`). `GhiDauVaoSai` (`:161-173`) **không đổi**: `MaHopLeHoacNull` (`:403-412`) lọc mã sai định dạng thành `null` **trước** khi vào `TuDauVao`, nên mã rác + `FromSchemaVersion = null` không NÉM; chỉ "mã đúng định dạng + phiên bản `null`" NÉM (TC-37 giữ nguyên kỳ vọng `0002` + 1 dòng `InvalidInput`). Tại `TuDauVao` các cột `To*Code` còn `null` (factory gán sau, `GhiChuanHoa` `:125-127` đặt `ToSchemaVersion = xaDich.SchemaVersion` kiểu `int`); `GhiSoatLai`/`GhiQuyetDinh` không qua `TuDauVao` mà chép cặp mã + phiên bản từ dòng gốc ⇒ vế `To*` và hai factory này có CHECK DB làm lưới cuối. Vi phạm lọt guard ⇒ DB từ chối `23514`.
 
 Index:
 

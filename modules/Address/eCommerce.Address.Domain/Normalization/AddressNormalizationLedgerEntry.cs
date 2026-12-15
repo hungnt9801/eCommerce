@@ -305,7 +305,7 @@ public class AddressNormalizationLedgerEntry : CreationAuditedAggregateRoot<Guid
     {
         ArgumentNullException.ThrowIfNull(dauVao);
 
-        return new AddressNormalizationLedgerEntry
+        var dong = new AddressNormalizationLedgerEntry
         {
             Id = NormalizationGuards.KhacRong(id, nameof(id)),
             TenantId = dauVao.TenantId,
@@ -328,7 +328,22 @@ public class AddressNormalizationLedgerEntry : CreationAuditedAggregateRoot<Guid
             CorrelationId = NormalizationGuards.BatBuoc(
                 dauVao.CorrelationId, nameof(dauVao.CorrelationId), DoDaiCorrelationId)
         };
+
+        // `D-557`: kiểm SAU `Ma(...)` (và sau bước lọc mã sai của `GhiDauVaoSai`), cùng nghĩa CHECK DB `D-556`.
+        if (CoMaThieuPhienBan(dong.FromSchemaVersion, dong.FromProvinceCode, dong.FromDistrictCode, dong.FromWardCode))
+        {
+            throw new ArgumentException("Có mã nguồn thì phải có FromSchemaVersion.", nameof(dauVao));
+        }
+
+        return dong;
     }
+
+    /// <summary>
+    /// Vị từ dùng chung cho hai vế `From*`/`To*` (cùng nghĩa `CK_AddrNormalizationLedger_FromCodeHasSchemaVersion` /
+    /// `…_ToCodeHasSchemaVersion`): có ít nhất một mã mà phiên bản cùng vế là `null`. Vế `To*` chỉ truyền 2 mã (không huyện).
+    /// </summary>
+    private static bool CoMaThieuPhienBan(int? phienBan, params string?[] cacMa)
+        => phienBan is null && cacMa.Any(m => m is not null);
 
     /// <summary>Dòng chép đầu vào: `SourceLedgerId` luôn trỏ dòng **đầu** mang đầu vào, một bước (`D-453`).</summary>
     private static AddressNormalizationLedgerEntry ChepTuGoc(

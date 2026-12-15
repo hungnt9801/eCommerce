@@ -206,6 +206,87 @@ public class AddressNormalizationEntityTests
         Assert.Equal("01", dong.FromProvinceCode);
     }
 
+    // ── BR-02 / TC-02 (vế ledger, `D-556`/`D-557`): có mã nguồn thì phải có FromSchemaVersion ──────────
+
+    /// <summary>Đầu vào của đường THẬT chưa bao giờ có dạng này (`DungDauVaoSoCai` luôn đặt V1 khi có mã) — dựng thẳng để thử guard.</summary>
+    private static DauVaoSoCai DauVaoThieuPhienBan(string? tinh, string? huyen, string? xa)
+        => DauVao() with
+        {
+            FromSchemaVersion = null,
+            FromProvinceCode = tinh,
+            FromDistrictCode = huyen,
+            FromWardCode = xa
+        };
+
+    [Theory]
+    [InlineData("01", null, null)]
+    [InlineData(null, "001", null)]
+    [InlineData(null, null, "00004")]
+    [InlineData("01", "001", "00004")]
+    public void BR002_D556_TuDauVao_co_ma_thieu_phien_ban_thi_NEM_qua_GhiDauVaoSai(string? tinh, string? huyen, string? xa)
+    {
+        var ex = Assert.Throws<ArgumentException>(() => { AddressNormalizationLedgerEntry.GhiDauVaoSai(
+            Guid.NewGuid(), DauVaoThieuPhienBan(tinh, huyen, xa), LedgerMethod.Converted3To2); });
+
+        Assert.Equal("dauVao", ex.ParamName);
+    }
+
+    [Fact]
+    public void BR002_D557_GhiDauVaoSai_ma_rac_va_thieu_phien_ban_thi_KHONG_NEM_va_cot_From_null()
+    {
+        // Thứ tự: lọc mã sai định dạng (`MaHopLeHoacNull`) chạy TRƯỚC guard ⇒ mã rác thành null rồi mới qua `TuDauVao`.
+        var dong = AddressNormalizationLedgerEntry.GhiDauVaoSai(
+            Guid.NewGuid(), DauVaoThieuPhienBan("1", "12", "0900000000"), LedgerMethod.Converted3To2);
+
+        Assert.Equal(LedgerOutcome.InvalidInput, dong.Outcome);
+        Assert.Null(dong.FromProvinceCode);
+        Assert.Null(dong.FromDistrictCode);
+        Assert.Null(dong.FromWardCode);
+        Assert.Null(dong.FromSchemaVersion);
+    }
+
+    [Fact]
+    public void BR002_D557_GhiDauVaoSai_khong_co_ma_nao_va_thieu_phien_ban_la_hop_le()
+    {
+        var dong = AddressNormalizationLedgerEntry.GhiDauVaoSai(
+            Guid.NewGuid(), DauVaoThieuPhienBan(null, null, null), LedgerMethod.Converted3To2);
+
+        Assert.Null(dong.FromSchemaVersion);
+        Assert.Null(dong.FromWardCode);
+    }
+
+    [Fact]
+    public void BR002_D556_TuDauVao_co_ma_thieu_phien_ban_thi_NEM_qua_GhiChuanHoa_va_GhiCanXacNhan()
+    {
+        var (tinh, xa) = Dich();
+        var thieu = DauVaoThieuPhienBan("01", null, "00004");
+
+        Assert.Throws<ArgumentException>(() => { AddressNormalizationLedgerEntry.GhiChuanHoa(
+            Guid.NewGuid(), thieu, LedgerMethod.Converted3To2, null, tinh, xa, Guid.NewGuid()); });
+        Assert.Throws<ArgumentException>(() => { AddressNormalizationLedgerEntry.GhiCanXacNhan(
+            Guid.NewGuid(), thieu, LedgerMethod.Converted3To2, ReasonCode.PartialMapping, "[]", null, null); });
+
+        // Đối chứng: cùng đầu vào nhưng có phiên bản ⇒ ghi được (guard không chặn nhầm ca hợp lệ).
+        var coPhienBan = thieu with { FromSchemaVersion = 1 };
+        Assert.Equal("00004", AddressNormalizationLedgerEntry.GhiChuanHoa(
+            Guid.NewGuid(), coPhienBan, LedgerMethod.Converted3To2, null, tinh, xa, Guid.NewGuid()).FromWardCode);
+        Assert.Equal("00004", AddressNormalizationLedgerEntry.GhiCanXacNhan(
+            Guid.NewGuid(), coPhienBan, LedgerMethod.Converted3To2, ReasonCode.PartialMapping, "[]", null, null)
+            .FromWardCode);
+    }
+
+    [Fact]
+    public void BR002_D556_TuDauVao_khong_co_ma_nao_thi_thieu_phien_ban_van_ghi_duoc_qua_GhiChuanHoa_va_GhiCanXacNhan()
+    {
+        var (tinh, xa) = Dich();
+        var khongMa = DauVaoThieuPhienBan(null, null, null);
+
+        Assert.Null(AddressNormalizationLedgerEntry.GhiChuanHoa(
+            Guid.NewGuid(), khongMa, LedgerMethod.Converted3To2, null, tinh, xa, Guid.NewGuid()).FromSchemaVersion);
+        Assert.Null(AddressNormalizationLedgerEntry.GhiCanXacNhan(
+            Guid.NewGuid(), khongMa, LedgerMethod.Converted3To2, ReasonCode.NoMapping, "[]", null, null).FromSchemaVersion);
+    }
+
     [Fact]
     public void Duong_chuan_hoa_khong_duoc_ghi_MappingSuperseded_va_NameOnly_khong_co_id_lo()
     {

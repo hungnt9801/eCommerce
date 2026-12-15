@@ -533,6 +533,13 @@ public static class AddressDbContextModelCreatingExtensions
                 t.HasCheckConstraint(
                     "CK_AddrNormalizationLedger_SchemaVersion",
                     "(\"FromSchemaVersion\" IS NULL OR \"FromSchemaVersion\" in (1, 2)) AND (\"ToSchemaVersion\" IS NULL OR \"ToSchemaVersion\" in (1, 2))");
+                // Có mã ⇒ có phiên bản cùng vế (`D-556`); `To*` không có huyện (bảng không có `ToDistrictCode`).
+                t.HasCheckConstraint(
+                    "CK_AddrNormalizationLedger_FromCodeHasSchemaVersion",
+                    "(\"FromProvinceCode\" IS NULL AND \"FromDistrictCode\" IS NULL AND \"FromWardCode\" IS NULL) OR \"FromSchemaVersion\" IS NOT NULL");
+                t.HasCheckConstraint(
+                    "CK_AddrNormalizationLedger_ToCodeHasSchemaVersion",
+                    "(\"ToProvinceCode\" IS NULL AND \"ToWardCode\" IS NULL) OR \"ToSchemaVersion\" IS NOT NULL");
                 // Dòng soát lại/quyết định phải trỏ dòng đầu; dòng tự mang đầu vào không trỏ (`D-453`).
                 t.HasCheckConstraint(
                     "CK_AddrNormalizationLedger_SourceLedgerId",

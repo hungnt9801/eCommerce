@@ -2230,6 +2230,8 @@ namespace eCommerce.Migrations
 
                     b.ToTable("AddrNormalizationLedger", null, t =>
                         {
+                            t.HasCheckConstraint("CK_AddrNormalizationLedger_FromCodeHasSchemaVersion", "(\"FromProvinceCode\" IS NULL AND \"FromDistrictCode\" IS NULL AND \"FromWardCode\" IS NULL) OR \"FromSchemaVersion\" IS NOT NULL");
+
                             t.HasCheckConstraint("CK_AddrNormalizationLedger_InputHashHex", "\"InputHash\" IS NULL OR \"InputHash\" ~ '^[0-9a-f]{64}$'");
 
                             t.HasCheckConstraint("CK_AddrNormalizationLedger_Method", "\"Method\" in (0, 1, 2, 3, 4, 5)");
@@ -2243,6 +2245,8 @@ namespace eCommerce.Migrations
                             t.HasCheckConstraint("CK_AddrNormalizationLedger_SchemaVersion", "(\"FromSchemaVersion\" IS NULL OR \"FromSchemaVersion\" in (1, 2)) AND (\"ToSchemaVersion\" IS NULL OR \"ToSchemaVersion\" in (1, 2))");
 
                             t.HasCheckConstraint("CK_AddrNormalizationLedger_SourceLedgerId", "(\"SourceLedgerId\" IS NULL) = (\"ReviewLedgerId\" IS NULL AND \"ReasonCode\" IS DISTINCT FROM 5)");
+
+                            t.HasCheckConstraint("CK_AddrNormalizationLedger_ToCodeHasSchemaVersion", "(\"ToProvinceCode\" IS NULL AND \"ToWardCode\" IS NULL) OR \"ToSchemaVersion\" IS NOT NULL");
                         });
                 });
 

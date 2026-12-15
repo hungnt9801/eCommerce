@@ -61,6 +61,8 @@ public class AddressNormalizationSchemaGuardTests
         "CK_AddrNormalizationLedger_Method",
         "CK_AddrNormalizationLedger_ReasonCode",
         "CK_AddrNormalizationLedger_SchemaVersion",
+        "CK_AddrNormalizationLedger_FromCodeHasSchemaVersion",
+        "CK_AddrNormalizationLedger_ToCodeHasSchemaVersion",
         "CK_AddrNormalizationLedger_SourceLedgerId",
         "CK_AddrNormalizationLedger_InputHashHex",
         "CK_AddrNormalizationLedger_RejectNote",

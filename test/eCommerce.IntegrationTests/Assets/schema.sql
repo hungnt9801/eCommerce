@@ -5415,3 +5415,13 @@ VALUES ('20261214091433_Added_ShippingHub_DiscrepancyChecks', '10.0.11');
 
 COMMIT;
 
+START TRANSACTION;
+ALTER TABLE "AddrNormalizationLedger" ADD CONSTRAINT "CK_AddrNormalizationLedger_FromCodeHasSchemaVersion" CHECK (("FromProvinceCode" IS NULL AND "FromDistrictCode" IS NULL AND "FromWardCode" IS NULL) OR "FromSchemaVersion" IS NOT NULL);
+
+ALTER TABLE "AddrNormalizationLedger" ADD CONSTRAINT "CK_AddrNormalizationLedger_ToCodeHasSchemaVersion" CHECK (("ToProvinceCode" IS NULL AND "ToWardCode" IS NULL) OR "ToSchemaVersion" IS NOT NULL);
+
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261215115820_Added_Addr003_LedgerCodeSchemaVersionChecks', '10.0.11');
+
+COMMIT;
+

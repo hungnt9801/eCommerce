@@ -349,10 +349,10 @@ public class PostgreSqlAddressNormalizationSchemaTests
         "CK_AddrUnitMappings_LegalBasis,CK_AddrUnitMappings_Level,CK_AddrUnitMappings_MappingKind," +
         "CK_AddrUnitMappings_SchemaVersion,CK_AddrUnitMappings_ToCode")]
     [InlineData(BangSo,
-        "CK_AddrNormalizationLedger_InputHashHex,CK_AddrNormalizationLedger_Method," +
-        "CK_AddrNormalizationLedger_Outcome,CK_AddrNormalizationLedger_ReasonCode," +
+        "CK_AddrNormalizationLedger_FromCodeHasSchemaVersion,CK_AddrNormalizationLedger_InputHashHex," +
+        "CK_AddrNormalizationLedger_Method,CK_AddrNormalizationLedger_Outcome,CK_AddrNormalizationLedger_ReasonCode," +
         "CK_AddrNormalizationLedger_RejectNote,CK_AddrNormalizationLedger_SchemaVersion," +
-        "CK_AddrNormalizationLedger_SourceLedgerId")]
+        "CK_AddrNormalizationLedger_SourceLedgerId,CK_AddrNormalizationLedger_ToCodeHasSchemaVersion")]
     [InlineData(BangChuoi, "CK_AddrNormInputTexts_KhongRong")]
     public async Task TC17_moi_bang_co_dung_tap_CHECK(string bang, string tapTen)
     {
@@ -432,11 +432,24 @@ public class PostgreSqlAddressNormalizationSchemaTests
     [InlineData("CK_AddrNormalizationLedger_SourceLedgerId", "SourceLedgerId='11111111-1111-1111-1111-111111111111'")]
     [InlineData("CK_AddrNormalizationLedger_InputHashHex", "InputHash='XYZ'")]
     [InlineData("CK_AddrNormalizationLedger_RejectNote", "Method=4")]
+    // `D-556`/TC-02: có mã mà phiên bản cùng vế NULL ⇒ đúng CHECK đó nổ (nhiều cột ghi đè, ngăn bằng `;`).
+    // Vế To* chỉ có ToProvinceCode + ToWardCode (bảng không có ToDistrictCode).
+    [InlineData("CK_AddrNormalizationLedger_FromCodeHasSchemaVersion", "FromWardCode='00004';FromSchemaVersion=null")]
+    [InlineData("CK_AddrNormalizationLedger_FromCodeHasSchemaVersion", "FromProvinceCode='01';FromSchemaVersion=null")]
+    [InlineData("CK_AddrNormalizationLedger_FromCodeHasSchemaVersion", "FromDistrictCode='001';FromSchemaVersion=null")]
+    [InlineData("CK_AddrNormalizationLedger_FromCodeHasSchemaVersion",
+        "Outcome=1;ReasonCode=5;SourceLedgerId='11111111-1111-1111-1111-111111111111';FromWardCode='00004';FromSchemaVersion=null")]
+    [InlineData("CK_AddrNormalizationLedger_ToCodeHasSchemaVersion", "ToProvinceCode='01';ToSchemaVersion=null")]
+    [InlineData("CK_AddrNormalizationLedger_ToCodeHasSchemaVersion", "ToWardCode='00004';ToSchemaVersion=null")]
     public async Task TC17_CHECK_so_cai_chan_gia_tri_sai(string rangBuoc, string ghiDe)
     {
         var dong = DongSo(KhoaMoi());
-        var phan = ghiDe.Split('=', 2);
-        dong[phan[0]] = phan[1];
+
+        foreach (var cap in ghiDe.Split(';'))
+        {
+            var phan = cap.Split('=', 2);
+            dong[phan[0]] = phan[1];
+        }
 
         await BiChanAsync(PostgresErrorCodes.CheckViolation, rangBuoc, () => ChenAsync(BangSo, dong));
     }
