@@ -1,16 +1,41 @@
 # Triển khai `SHP-001` — adapter GHN, tính phí/tạo/huỷ vận đơn (module `ShippingHub`: hãng, vận đơn, nhật ký gọi hãng, bảng giá, job thử lại)
 
 > Phiên `N245` (hàng `W20-5`, `dong-wp` đóng WP-20) · nhánh `feat/gd3-wp20-ghn` → `tich-hop/gd3-2` · 14/12/2026.
-> Quyết định liên quan: `D-108`…`D-110`, `D-116`, `D-129`…`D-131`, `D-141`, `D-511`, `D-513`…`D-532` (nhất là `D-511`, `D-513`, `D-514`, `D-526`, `D-531`, `D-532`).
+> **Cập nhật phiên `N263`** (hàng `W20-p5`, `dong-wp` WP-20, nhánh `feat/gd3-wp20-va-d511`) · 16/12/2026: thêm phần thay đổi `W20-p` (commit code `1abef33b`, `D-511` (b) → (a′) theo `D-555` ①, `D-559`) —
+> xem §1.0, §4 (hàng "`W20-p`"), §5 (số đo `N262`), "Kiểm sau triển khai". Các số đo/commit ở phần còn lại của tài liệu là của `N245` (nhánh `feat/gd3-wp20-ghn`) trừ khi ghi khác.
+> Quyết định liên quan: `D-108`…`D-110`, `D-116`, `D-129`…`D-131`, `D-141`, `D-511`, `D-513`…`D-532`, `D-555`, `D-559` (nhất là `D-511`, `D-513`, `D-514`, `D-526`, `D-531`, `D-532`, `D-555`, `D-559`).
 > Tài liệu này chỉ mô tả **vận hành**; thiết kế nằm ở `docs/features/shipping/SHP-001-arch.md`, hợp đồng ở
-> `docs/features/shipping/shp-001-adapter-ghn-tinh-phi-van-don.md` (SRS v0.5.20).
+> `docs/features/shipping/shp-001-adapter-ghn-tinh-phi-van-don.md` (SRS v0.5.26; bản `N245` ghi v0.5.20).
 
 ⛔ **KHÔNG release ra môi trường có dữ liệu khách thật / không bật gọi GHN thật** khi còn các điểm chặn ở §1.1: API production GHN bị cấm (M5), sandbox GHN + OTP
-chưa có (R3-2), đơn thật chưa có snapshot giao hàng (`0107`), `D-511` còn ĐỀ XUẤT chờ người, `D-531`/`D-532` còn TẠM CHỐT, và `rev` PASS **nhưng chưa đọc hết** diff.
+chưa có (R3-2), đơn thật chưa có snapshot giao hàng (`0107`), `D-531`/`D-532` còn TẠM CHỐT, và `rev` PASS **nhưng chưa đọc hết** diff.
+(`D-511` đã được **người chốt (a′)** ở `D-555` ① và code đã chuyển ở `W20-p` — không còn là điểm chặn; xem R4.)
 Merge `tich-hop/gd3-2` → `main` chỉ khi có biên bản **người ký** (cổng `MergeMain`/`PrGop` của `SHP-001` đỏ tới khi người ký — `D-513` điều kiện (7); dòng 4 của
 `docs/bien-ban-tam-duyet-gd3-a-2026-11-22.md`). Tài liệu này **ghi lại** các điểm chặn, `ops` **không** tự giải quyết.
 
 ## 1. Phạm vi
+
+### 1.0. Thay đổi `W20-p` (phiên `N262`, commit code `1abef33b`) — `D-511` (b) → (a′), `D-555` ①, `D-559`
+
+Thay đổi **hành vi** thuần code, đo từ `git show --stat 1abef33b`: 2 tệp nguồn (`modules/ShippingHub/eCommerce.ShippingHub.Domain/Shipments/ShipmentAttempts.cs` +
+`modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentSubmitRetryJob.cs`) + test + `docs/tests/SHP-001-testplan.md`. **0 migration, 0 cột, 0 enum, 0 metric, 0 biến cấu hình/Setting mới**, không đổi chữ ký công khai.
+Điểm chỉnh (đối chiếu code thật `ShipmentAttempts.cs`/`ShipmentSubmitRetryJob.cs:263-281` và SRS v0.5.26 §3.2 #1/#5, §12, BR-SHP-001-028):
+
+| Hàm / nơi | Trước (b) | Sau (a′) |
+|---|---|---|
+| `ShipmentAttempts.JobDuocNhat` (vị từ chọn của job, SRS §3.2 #5) | `Status == SubmitFailed && SubmitAttemptCount < max` | thêm `&& !ChacChanHangChuaTao(attempts)` — vận đơn có **≥ 1 attempt và mọi** attempt `Rejected` **không** được job nhặt (dưới trần cũng không). `Draft` vẫn không bao giờ được nhặt (Q15 `D-114`) |
+| `ShipmentAttempts.SubmitFailedLaHapThu` (vế "`SubmitFailed` là hấp thụ" của guard §3.2 #1) | `vuotTran && (ChacChanHangChuaTao(attempts) \|\| traHangXacNhanKhongCo)` — toàn `Rejected` chỉ được tạo lại **sau** khi vượt trần | `ChacChanHangChuaTao(attempts) \|\| (vuotTran && traHangXacNhanKhongCo)` — toàn `Rejected` ⇒ cho tạo lại `Generation + 1` **bất kể trần**; còn lại chỉ khi vượt trần **và** hãng xác nhận không có (`false` khi không có `IShippingCarrierLookup` — GHN hôm nay) ⇒ nếu không thì NÉM `0108` |
+| `ShipmentSubmitRetryJob.XuLyDongAsync` — nhánh log "không nhặt" (`D-559`) | một nhánh: `Warning` `[SHP-RETRY-VUOT-TRAN]` + `0104` cho mọi vận đơn bị bỏ qua | **tách**: vận đơn toàn `Rejected` ⇒ `Information` `[SHP-RETRY-TOAN-REJECTED]`, **không** mã `0104`, không cảnh báo, rồi `continue`; còn lại (đã vượt trần, lịch sử có attempt khác `Rejected`) ⇒ giữ nguyên `Warning` `[SHP-RETRY-VUOT-TRAN]` + `0104` |
+
+Hệ quả vận hành:
+
+- Job thử lại **không** còn gọi hãng cho đơn lỗi tất định (mọi lần gọi đều bị hãng từ chối): 0 lời gọi hãng, 0 đọc đơn, 0 cửa mã địa chỉ, `SubmitAttemptCount` không đổi mỗi nhịp; dòng ấy chờ người dùng **tạo lại** (`Generation + 1`, ngay cả dưới trần).
+  Lịch sử lẫn `TransientFailure` **không** bao giờ thành "toàn `Rejected`" ⇒ vẫn được job nhặt dưới trần (BR-028, TC-98) và vẫn chịu rủi ro R6 (vận đơn thứ hai thật) như trước.
+- Log nhánh "không nhặt" lặp **mỗi nhịp** (mặc định 300 s) cho từng vận đơn toàn `Rejected` — mức `Information`, không phải tín hiệu cảnh báo; **đừng** đặt báo động trên `0104` cho các dòng này (đã không còn phát).
+- Dữ liệu ghi dưới (a′) **không đổi hình dạng** (không cột/enum mới) ⇒ hợp lệ khi đọc bằng code (b) (xem §4, hàng "`W20-p`").
+- Cấu hình/Setting không đổi: `MaxSubmitAttempts` vẫn là trần của job và của nhánh "vượt trần" (§2.2).
+
+### 1.0a. Phạm vi tổng của WP-20 (số đo `N245`)
 
 - Nhánh/PR: `feat/gd3-wp20-ghn` (HEAD `cfea0f61` lúc viết, **61** commit trên `origin/tich-hop/gd3-2` đang ở `839081f5`) → `tich-hop/gd3-2`
   (chuỗi GĐ3, `D-216`, chỉ fast-forward; **không** mở PR mỗi phiên). Production chỉ nhận qua PR tích hợp `tich-hop/gd3-2` → `main` — **chưa** được phép.
@@ -20,7 +45,7 @@ Merge `tich-hop/gd3-2` → `main` chỉ khi có biên bản **người ký** (c�
     module mà ở `src/eCommerce.HttpApi/Controllers/ShipmentController.cs`. Gồm: hãng (`ShpCarrier`), dịch vụ + bảng giá ước tính (`ShpShippingService`, `ShpShippingRate`),
     vận đơn (`Shipment`, máy trạng thái ném lỗi `0105`), nhật ký gọi hãng append-only (`ShipmentCreateAttempt`), cổng adapter + `GhnCarrierProvider` (mô phỏng + đường thật
     sau `GhnPayloadMapper`), tạo vận đơn 3 pha dưới khoá `shipment-create` (`ShipmentSubmitPipeline`), huỷ dưới khoá + đọc lại (`D-532` #3), ước tính phí (cache → hãng),
-    `ShipmentSubmitRetryWorker` + `ShipmentSubmitRetryJob` (thử lại `SubmitFailed`, quét `Submitting` mồ côi), 3 counter + 1 gauge, 3 ETO thông báo
+    `ShipmentSubmitRetryWorker` + `ShipmentSubmitRetryJob` (thử lại `SubmitFailed` **trừ** vận đơn mọi attempt `Rejected` — (a′), `W20-p`, §1.0; quét `Submitting` mồ côi), 3 counter + 1 gauge, 3 ETO thông báo
     (`INotificationEvent`, qua outbox của ABP; consumer `SAL-003` chưa có).
   - **Chạm module khác (additive)**: `Address` (`CarrierAddressCodeDirectory` — cửa mã địa chỉ theo hãng, `D-110`) và `Sales` (`IOrderShippingDirectory` + `OrderShippingDirectory`,
     **chỉ đọc**, `Delivery = null` luôn — `D-514`).
@@ -76,9 +101,10 @@ Merge `tich-hop/gd3-2` → `main` chỉ khi có biên bản **người ký** (c�
 | R1 | **API production GHN bị cấm** (M5, `CLAUDE.md` §5). Adapter chạy HTTP giả lập; tên trường/header/path/`reason` huỷ trong `GhnPayloadMapper` và `FeePath`/`CreatePath`/`CancelPath` là **giả định chưa kiểm chứng**, không điền bằng suy đoán. | `D-513` (2)(3), `SHP-001-arch` §8 R1 | **Chặn bật `EnableLiveCalls`** | người |
 | R2 | **Sandbox GHN + OTP (R3-2) do người cấp** — chưa có. `reason` huỷ gửi **nguyên văn** cho GHN chưa xác minh GHN có nhận/hiển thị (SRS §15.2 F14). Token GHN do người cấp, **KHÔNG** commit. | `D-513` (2); `handover-n239.md` §5 #5; `handover-n244.md` §5 #10 | **Chặn release** | người |
 | R3 | **Chưa dùng được với đơn thật**: hôm nay `Order` chưa có snapshot giao hàng ⇒ `IOrderShippingDirectory.Delivery = null` luôn (`modules/Sales/eCommerce.Sales.Application/OrderShippingDirectory.cs`) ⇒ mọi đơn thật ném `eCommerce:Shipping:0107`. Tới khi `WEB-003`/`SAL-002` có snapshot thì tính năng tạo vận đơn không có đường chạy thật. | `D-514`; arch §8 R2 | **Chặn release** (không chặn code) | chủ `SAL-002`/`WEB-003` |
-| R4 | **`D-511` (Q21) ĐỀ XUẤT — chờ người**: nới `D-109` (4) — job không nhặt `SubmitFailed` khi **mọi** attempt `Rejected` (khuyến nghị (a′)). Code hiện theo (b); test khoá hành vi (b) (`TC73_D511_b_*` phải đổi khi chuyển (a′)). Hỏi người **trước** `dong-wp`. | `D-511`, `D-513` (5); `handover-n244.md` §5 "Chờ người" #1 | Chờ người | người |
+| R4 | ~~`D-511` (Q21) ĐỀ XUẤT — chờ người~~ **ĐÃ GIẢI QUYẾT**: người chốt **(a′)** ở `D-555` ①; code chuyển ở `W20-p` (commit `1abef33b`, §1.0), test (b) đã lật (`TC73_D511_a_*`, TC-95…98), `D-559` tách nhãn log. Còn lại: `Q21` phần **R3-5** (chặn release theo `D-468`/`D-555` ③) vẫn chờ người. | `D-511`, `D-555` ①, `D-559`; `handover-n262.md` | Đã chốt/đã code (W20-p); R3-5 còn chờ | người (R3-5) |
 | R5 | **`D-531` và `D-532` TẠM CHỐT** (DEC), nằm ở `docs/agents/hang-doi-xem-lai.md`; `D-532` có `reviewBefore = release` cho #1 (nợ E8) và runbook #4 (cờ `AllowSimulation`). `D-520`…`D-530` cũng là quyết định tạm của DEC trong cùng hàng đợi. | `handover-n244.md` §4 | Chờ người xem lại | người |
-| R6 | **Rủi ro vận đơn thứ hai thật** (arch §8 R3/R6): GHN có chống trùng `client_order_code` hay không (Q3) **chưa xác minh** và adapter không có API tra; job thử lại `SubmitFailed` với **cùng** `ClientOrderCode` kể cả khi attempt trước đã có mã hãng (S11) ⇒ có thể sinh vận đơn thứ hai + phí ship. Cần dòng `D-xx` riêng trước release. | arch §8 R3, R6; `D-517` (5) | **Chặn release** | người/`decider` |
+| R6 | **Rủi ro vận đơn thứ hai thật** (arch §8 R3/R6): GHN có chống trùng `client_order_code` hay không (Q3) **chưa xác minh** và adapter không có API tra; job thử lại `SubmitFailed` với **cùng** `ClientOrderCode` kể cả khi attempt trước đã có mã hãng (S11) ⇒ có thể sinh vận đơn thứ hai + phí ship. Cần dòng `D-xx` riêng trước release.
+(Sau `W20-p` (a′), job **không** nhặt vận đơn toàn `Rejected`; lịch sử lẫn `TransientFailure` vẫn được nhặt dưới trần ⇒ R6 **còn nguyên** cho nhóm này — rev `W20-p` T3: không có đường mới sinh hai vận đơn thật.) | arch §8 R3, R6; `D-517` (5) | **Chặn release** | người/`decider` |
 | R7 | **TTL cache ước tính phí 300 s** (`D-116`, Setting `ShippingHub.FeeEstimateCacheTtlSeconds`) xem lại trước release. | `D-513` (4); arch §8 | Chờ người | người |
 | R8 | **`rev` PASS nhưng KHÔNG đọc hết** (ghi đúng trong `docs/reviews/SHP-001-review.md`): thân `ShipmentFeeEstimator`, `ShippingCatalogService`, `ShipmentEtoFactory`, `CarrierAddressCodeDirectory`; FE `shipping/*` (trang), `messages/*.json`, `lib/shipping-catalog.ts`; thân các ca `ShippingHubD532HostTests.cs`, `shp001-w20-3.test.ts`, test host `Lat2f2`/`Lat2h`. Diff WP ≈ 42,5k dòng / 174 tệp. Đây là **nợ review**, **không** được coi là đã review. | `handover-n244.md` §5 #1 | Chờ `rev`/người ở PR cuối chuỗi | `rev`/người |
 | R9 | Merge `main`: cổng `MergeMain`/`PrGop` đỏ cho `SHP-001` tới khi người ký biên bản; tạm duyệt `D-513` gắn bản SRS v0.5.7 là **tạm duyệt trên nhánh**, không phải biên bản người. | `D-513` (7) | Chờ người ký | người |
@@ -150,7 +176,7 @@ Biến môi trường = `ShippingHub__Providers__ghn__<Khoá>` (dấu `__` thay 
 | Tên | Mặc định | Đọc bởi | Ghi chú |
 |---|---|---|---|
 | `ShippingHub.SubmitRetryPeriodSeconds` | `300` | `ShipmentSubmitRetryJob` (chu kỳ worker, đọc **mỗi nhịp**) | Đổi có hiệu lực từ nhịp kế, không cần khởi động lại. |
-| `ShippingHub.MaxSubmitAttempts` | `5` | `ShipmentAppService`, `ShipmentSubmitRetryJob` | Vượt trần ⇒ `0104`. |
+| `ShippingHub.MaxSubmitAttempts` | `5` | `ShipmentAppService`, `ShipmentSubmitRetryJob` | Vượt trần ⇒ `0104` (log `Warning` `[SHP-RETRY-VUOT-TRAN]`) cho vận đơn có lịch sử **không** toàn `Rejected`. Từ `W20-p` (a′): vận đơn **toàn `Rejected`** không bị trần chi phối — job bỏ qua (dưới hay trên trần) với log `Information` `[SHP-RETRY-TOAN-REJECTED]`, không `0104`; tạo lại `Generation + 1` được bất kể trần (§1.0). |
 | `ShippingHub.StuckSubmittingMinutes` | `15` | `ShipmentSubmitRetryJob` | `Submitting` mồ côi quá hạn: GHN **không** có API tra ⇒ chỉ cảnh báo + metric, **không** tự gọi lại hãng. |
 | `ShippingHub.RateSyncPeriodSeconds` | `86400` | **chưa ai đọc** (nợ §1.2 #11) | |
 | `ShippingHub.CallTimeoutSeconds` | `10` | `GhnCarrierProvider` | `HttpClient` trần có trần 100 s; giá trị > 100 chưa có ca test. |
@@ -171,7 +197,7 @@ nhà cung cấp `Configuration` cũng bật nên có thể đặt qua section `S
 - Quan sát (`shared/eCommerce.Kernel/Observability/eCommerceMetrics.cs`): counter `shipping_carrier_call_failed_total` (nhãn `provider`, `reason` ∈ {`transient`, `business`, `not_configured`, `invalid_address`} — `D-529`) ·
   `shipping_shipment_duplicate_ignored_total` (`provider`) · `shipping_fee_discrepancy_total` (`provider`; chỉ nhích với vận đơn có ước tính gieo sẵn — nợ §1.2 #1) · gauge `shipping_shipments_pending_submit`
   (tổng mọi tenant ở nhịp job). Nhãn **không** chứa mã đơn/vận đơn (truy vết bằng log + `CorrelationId`). Log cố định cần canh: `[SHP-AUDIT]` (đổi cấu hình hãng — `Warning`) và dòng `Error`
-  "hãng ĐÃ huỷ, ghi DB thất bại — cần đối soát tay" (`D-532` #3).
+  "hãng ĐÃ huỷ, ghi DB thất bại — cần đối soát tay" (`D-532` #3). Nhánh "job không nhặt" (`W20-p`, `D-559`): `[SHP-RETRY-VUOT-TRAN]` (`Warning`, kèm `0104` — **cần canh**, vận đơn đã vượt trần có lịch sử không toàn `Rejected`) khác `[SHP-RETRY-TOAN-REJECTED]` (`Information`, **không** `0104`, chỉ ghi nhận — vận đơn toàn `Rejected` chờ người dùng tạo lại); không thêm metric/nhãn mới.
 
 ## 3. Thứ tự triển khai
 
@@ -233,7 +259,8 @@ Nguyên tắc: **không `Down`/`DROP` dữ liệu vận đơn/nhật ký gọi h
 |---|---|---|
 | Bật gọi hãng thật gây lỗi / phí sai / tạo trùng | Đặt `ShippingHub__Providers__ghn__EnableLiveCalls=false` **và** `AllowSimulation=false` (và/hoặc `Enabled=false`) rồi **khởi động lại Host** (options đọc qua `IOptionsMonitor` nhưng chốt bằng khởi động lại để chắc) ⇒ 0 lời gọi hãng, mọi tạo/huỷ ra `0101`. Bật phía DB: `PUT /api/v1/shipping/carriers` đặt `isEnabled=false` (hoặc `UPDATE "ShpCarriers" SET "IsEnabled" = false` do người) — không cần khởi động lại. | Vận đơn đã tạo thật ở GHN **không** tự huỷ: đối soát tay (log `Error` "cần đối soát tay", bảng `ShpShipmentCreateAttempts`). Dòng `Submitting`/`SubmitFailed` còn lại **không** xoá. |
 | Job thử lại chạy sai/quá tải | **Không có cờ tắt worker** (đăng ký vô điều kiện). Giảm tác hại: `ShippingHub.SubmitRetryPeriodSeconds` tăng rất lớn (có hiệu lực từ nhịp kế) **và/hoặc** `ShippingHub.MaxSubmitAttempts` về `1`; tắt hẳn = bỏ module (hàng "Bỏ module" dưới) rồi triển khai lại. Nếu hãng tắt (`Enabled=false`/`IsEnabled=false`) thì job không gọi hãng được (ra `0101`). | Idempotency `RetrySubmit:{tenant}:{kỳ}` + khoá `shipment-create` SkipIfBusy chặn nhân đôi khi chạy lại. Trần 100 vận đơn/tenant/nhịp. |
-| Tạo/huỷ vận đơn nhầm | Huỷ qua `POST shipments/{id}/cancel` (`reason` bắt buộc) khi `canCancel = true` (trước khi hãng lấy hàng; sai trạng thái ⇒ `0105`). Hãng đã huỷ mà DB lệch (`data.carrierCancelled = true`/log `Error`): **đối soát tay**, **không** sửa tay DB. | `D-532` #3; FE chưa đọc `carrierCancelled` (nợ §1.2 #2). Tạo lại sinh `Generation + 1` theo luật máy trạng thái. |
+| Tạo/huỷ vận đơn nhầm | Huỷ qua `POST shipments/{id}/cancel` (`reason` bắt buộc) khi `canCancel = true` (trước khi hãng lấy hàng; sai trạng thái ⇒ `0105`). Hãng đã huỷ mà DB lệch (`data.carrierCancelled = true`/log `Error`): **đối soát tay**, **không** sửa tay DB. | `D-532` #3; FE chưa đọc `carrierCancelled` (nợ §1.2 #2). Tạo lại sinh `Generation + 1` theo luật máy trạng thái (từ `W20-p`: vận đơn toàn `Rejected` tạo lại được ngay dưới trần). |
+| **`W20-p`** — `D-511` (b) → (a′) (`JobDuocNhat` thêm `&& !ChacChanHangChuaTao`; `SubmitFailedLaHapThu` = `ChacChanHangChuaTao \|\| (vuotTran && traHangXacNhanKhongCo)`; tách nhánh log `D-559`) | `git revert 1abef33b` (một commit, chỉ 2 tệp nguồn + test + `docs/tests/SHP-001-testplan.md`; kỳ vọng không conflict nếu chưa có commit khác chạm `ShipmentAttempts.cs`/`ShipmentSubmitRetryJob.cs`). **0 migration, 0 cột/enum/metric/cấu hình** ⇒ không bước DB, không `pg_dump`/`pg_restore` riêng cho thay đổi này, không đổi `schema.sql`. Triển khai lại bằng build mới rồi khởi động lại Host/worker (binary phải thay). Revert cũng đưa test về khoá (b) (`TC73_D511_b_*`, 6 ca (b) đã lật) — chỉ revert **cả** commit để test và code cùng lùi. Cần lùi riêng phần tài liệu SRS v0.5.24+/`D-555`/`D-559` ⇒ việc của `ba`/người, không thuộc `ops`. | **Dữ liệu ghi dưới (a′) vẫn hợp lệ dưới (b)** (không cột/enum mới; chỉ khác **ai** được nhặt). **Hệ quả khi lùi:** vận đơn `SubmitFailed` mọi attempt `Rejected` mà **dưới trần** sẽ lại được job nhặt thử lại mỗi nhịp ⇒ **có thể gọi lại hãng cho đơn lỗi tất định** (mỗi lần +1 attempt `Rejected`, +1 `SubmitAttemptCount`, tới trần `MaxSubmitAttempts` rồi `0104`); guard tạo lại `Generation + 1` quay về chỉ-khi-vượt-trần (đơn toàn `Rejected` dưới trần: trả vận đơn cũ theo A5, 0 `Shipment` mới — không tạo lại được ngay). **Nhãn log `[SHP-RETRY-TOAN-REJECTED]` (`Information`) cũng biến mất khi lùi** — mọi vận đơn bị bỏ qua lại ra `Warning` `[SHP-RETRY-VUOT-TRAN]` + `0104`. Theo dõi sau khi lùi bằng log (`[SHP-RETRY-VUOT-TRAN]`, `shipping_carrier_call_failed_total`, bảng `ShpShipmentCreateAttempts`). Cách giảm tác hại không cần revert: tăng `ShippingHub.SubmitRetryPeriodSeconds` / đặt `MaxSubmitAttempts = 1` (hàng "Job thử lại chạy sai"), hoặc tắt hãng (`Enabled=false`). |
 | Quyền cấp quá rộng | Thu `Shipping.Shipments.Create`/`Cancel`/`Carriers.Manage`/`Rates.Manage` của vai (người quản trị). | 0 code, 0 migration. |
 | Bảng giá nhập sai (`POST rates/import`) | Nhập bản đúng (idempotent theo nội dung; khung giá có unique `UX_ShpShippingRates_Tenant_Service_From_To_Weight_Effective`). Bảng giá chỉ để **tạm tính** (ADR-04), không ảnh hưởng phí thật. | Không xoá dòng bằng SQL tay. |
 | **Migration** `20261213021124_Added_ShippingHub_CarriersAndShipments` | **(a) chưa merge `main` và DB không có vận đơn thật**: `Down()` được phép trên **DB dev/tạm** (drop 5 bảng theo thứ tự con→cha: attempts, rates, shipments, services, carriers) — `be`/người chạy; hoặc `pg_restore` từ `artifacts/pg-dump/N236-W20-2.dump` (4.047.555 byte, trạng thái **trước** migration). **(b) đã có vận đơn thật (hoặc đã merge `main`)**: **KHÔNG** chạy `Down`/`DROP`. Để 5 bảng lại, tắt hành vi bằng cờ + revert code (các hàng trên/dưới); nếu buộc phải bỏ bảng ⇒ xuất `ShpShipments` + `ShpShipmentCreateAttempts` ra tệp **trước** và cần dòng `D-xx` + người duyệt (arch §4.1 (3): chỉ khi không còn dòng `Submitting`/`SubmitFailed`). | Migration **expand-only**, 0 bảng cũ bị đổi. `migrations remove` do `be` (một chủ migration); **không** `dotnet ef database update` (M6). Khi `__EFMigrationsHistory` còn dòng của migration đã gỡ khỏi assembly: vô hại (EF bỏ qua), **không** tự xoá dòng lịch sử. |
@@ -247,6 +274,7 @@ Nguyên tắc: **không `Down`/`DROP` dữ liệu vận đơn/nhật ký gọi h
 ## 5. Cổng (số đo thật)
 
 Số liệu chép từ `docs/nhanh/handover-n244.md` §1 (ORCH đã chạy lại) và baseline mở phiên `N245` do ORCH báo, **không** đo lại bởi `ops` trong phiên này.
+Các dòng của `W20-p` (phiên `N262`) ở bảng con "Số đo `W20-p`" ngay dưới bảng này; chép từ `docs/nhanh/handover-n262.md` §1 (ORCH đã chạy lại), `ops` `N263` không đo lại.
 
 | Lệnh / kiểm | Kết quả | Nguồn |
 |---|---|---|
@@ -265,6 +293,18 @@ Số liệu chép từ `docs/nhanh/handover-n244.md` §1 (ORCH đã chạy lại
 | Kiểm tài liệu của phiên `N245` cho tệp này | `pwsh -File tools/kiem-link-tai-lieu.ps1` · `npm --prefix tools run check:mermaid` | `ops` chạy cuối phiên; kết quả ghi trong báo cáo `ops` `N245` |
 
 - G6 chỉ lấy được trên Linux/CI (`D-447`); Windows `-DayDu` đỏ tất yếu ở so ảnh (`D-335`, `D-410`) và `pnpm build` `EPERM symlink` — **không** dùng làm G6.
+
+#### Số đo `W20-p` (phiên `N262`, commit code `1abef33b`; nguồn `docs/nhanh/handover-n262.md` §1, ORCH chạy lại)
+
+| Lệnh / kiểm | Kết quả | Nguồn |
+|---|---|---|
+| `dotnet build eCommerce.slnx --no-incremental` | `exit 0` · **0 error / 8 warning** (= baseline, 0 mới) | `handover-n262.md` §1 |
+| `dotnet test test/eCommerce.Tests` (unit) | **5198** pass, 0 fail (**+24** so với baseline trước `W20-p`) | `handover-n262.md` §1 |
+| Integration **cả bộ** (trong `kiem-tat-ca.ps1`) | **825** pass, 0 fail (**+4**: 821 → 825), 37 phút 30 giây; riêng `~ShippingHub` (do `qa`) 333/0 | `handover-n262.md` §1 |
+| Negative control `NC-a`/`NC-b`/`NC-d` (ORCH chạy lại bằng `negative-control.ps1` sau commit) | đỏ → xanh (`NC-a`: bỏ `!ChacChanHangChuaTao` ở job — đỏ → xanh 25/25; `NC-b`, `NC-d` đỏ → xanh) | `handover-n262.md` §1; `docs/tests/SHP-001-testplan.md` |
+| Review F5 (`rev`) | **`VERDICT: PASS`** · P1 = 0 · P2 = 0 · P3 = 4 (`docs/reviews/SHP-001-w20p-review.md`); `check-agent-artifact.ps1 -Kind review` `exit 0` | `handover-n262.md` §1 |
+| `gen:api` không đổi `schema.d.ts` · bất biến DB 25/25 · `kiem-link-tai-lieu.ps1` PASS · `check:mermaid` 0 lỗi · hooks 49/49 | xanh (ORCH) | `handover-n262.md` §1 |
+| **G6** (`D-447`, CI Linux) cho `W20-p` | **CHỜ** — ORCH dispatch `ci.yml` trên CI Linux (`D-447`) ở phiên `N263`; **run id / headSha: điền sau** (chưa có số, **không** suy ra từ run `49154655699` của `N245` — đó là headSha khác, trước `W20-p`) | — |
 - `agent ops` **không** tự chạy build/test/`kiem-tat-ca`/docker trong phiên này (ORCH đo; máy hạn chế bộ nhớ).
 
 ### Kiểm sau triển khai (thủ công)
@@ -281,6 +321,8 @@ Số liệu chép từ `docs/nhanh/handover-n244.md` §1 (ORCH đã chạy lại
 | Worker retry | Log có "JOB shipping-submit-retry: bắt đầu một nhịp" lúc khởi động (`RunOnStart`) rồi mỗi `SubmitRetryPeriodSeconds` (mặc định 300 s) và "xong nhịp — 0 tenant lỗi; nhịp kế sau 300s". **CHƯA ĐO** Host thật (nợ §1.2 #9) |
 | Gauge `shipping_shipments_pending_submit` | Có mặt ở exporter metric của Host (kênh scrape do hạ tầng đặt, `ops` chưa đo); ngay sau triển khai = **0** (chưa có vận đơn). Counter `shipping_carrier_call_failed_total`, `shipping_shipment_duplicate_ignored_total`, `shipping_fee_discrepancy_total` = 0 |
 | `ShpShipments`/`ShpShipmentCreateAttempts` trên production ngay sau triển khai | **0** dòng |
+| Hành vi (a′) của `W20-p` — vận đơn mọi attempt `Rejected` | Nhịp job có dòng `Information` chứa `[SHP-RETRY-TOAN-REJECTED]` cho vận đơn đó (`grep` log Host); **không** có dòng `0104`/`[SHP-RETRY-VUOT-TRAN]` cho cùng `shipment=`; `SubmitAttemptCount` và số dòng `ShpShipmentCreateAttempts` của vận đơn **không đổi** giữa các nhịp; 0 lời gọi hãng (counter `shipping_carrier_call_failed_total` không nhích vì job). **Tạo lại vận đơn cho đơn đó thành công ngay dưới trần** (`Generation + 1`, không `0108`) — khoá bằng test `ShippingHubW20pHostTests` + TC-95…98; **CHƯA ĐO probe runtime** (đơn thật ném `0107` trước, R3) |
+| Vận đơn có lịch sử lẫn `TransientFailure` (không toàn `Rejected`) | Vẫn được job nhặt dưới trần (TC-98); khi vượt trần: `Warning` `[SHP-RETRY-VUOT-TRAN]` + `0104` như trước — **không** phải nhãn `[SHP-RETRY-TOAN-REJECTED]` |
 | FE: mở màn hãng `/{business}/shipping/carriers`, bảng giá `/{business}/shipping/rates`, tab Vận đơn ở chi tiết đơn | 3 trạng thái tải/rỗng/lỗi; nút theo quyền (`Create`/`Cancel`/`Manage`); `403` server ⇒ trạng thái từ chối; khối lỗi hiện "mã tra cứu" (`X-Correlation-Id`, `D-531`); nút huỷ theo `canCancel` |
 
 ## 6. Khi hỏng — ai gọi
@@ -294,6 +336,6 @@ Số liệu chép từ `docs/nhanh/handover-n244.md` §1 (ORCH đã chạy lại
 - **Migration / bảng / index unique `NULLS NOT DISTINCT` sai, `DbMigrator` hỏng**: gọi **`ops`** (chạy `DbMigrator` bằng binary mới, kiểm DB thật, `pg_dump`/`pg_restore`). **Không** `dotnet ef database update`,
   **không** `Down`/`DROP` ở production, **không** xoá/sửa dòng — chuyển người.
 - **Test/negative control thiếu, `schema.sql` lệch migration, ca flaky `AddressNormalizationTests.TC08_BR007…`**: gọi **`qa`**; `be` nếu phải đổi lớp cơ sở.
-- **Điểm chặn R1–R9 (API production GHN, sandbox/OTP, `0107`/snapshot, `D-511`, `D-531`/`D-532`, R6 trùng vận đơn, TTL, nợ review, merge `main`)**: **chuyển người** — `ops` **không** tự xử, không đổi code Sales/Address.
+- **Điểm chặn R1–R9 (API production GHN, sandbox/OTP, `0107`/snapshot, `D-511` (đã chốt (a′) — còn R3-5), `D-531`/`D-532`, R6 trùng vận đơn, TTL, nợ review, merge `main`)**: **chuyển người** — `ops` **không** tự xử, không đổi code Sales/Address.
 - **FE màn vận chuyển hiển thị sai / `schema.d.ts` lệch**: gọi **`fe`**; lệch OpenAPI do BE đổi hợp đồng: **`be`** rồi `pnpm gen:api`.
 - **Không chắc về secret/NCC/production (ví dụ giá trị `ApiToken`, URL sandbox GHN)**: báo **ORCH** để mở `blocked` (tệp `SHP-001-blocked` đuôi `.md` trong thư mục inbox của `docs`), không tự xử.
