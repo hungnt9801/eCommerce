@@ -5,7 +5,7 @@
   "skill": "chay-phien-code",
   "nhanhTichHop": "tich-hop/gd3-2",
   "nhanhGoc": "main",
-  "refs": "D-216, D-407, D-422, D-424, D-485",
+  "refs": "D-216, D-407, D-422, D-424, D-485, D-555",
   "ghiChu": "Chuỗi gd3-2 (D-424): WP-53 → WP-19 → WP-31 → WP-20 → WP-21; mỗi WP một nhánh cắt từ đỉnh tich-hop/gd3-2; dong-wp FF vào tich-hop/gd3-2; đỏ cứng + SHP-004 sang gd3-3.",
   "capNhat": "2026-12-15T07:16:20+07:00",
   "rows": [
@@ -831,14 +831,102 @@
       "xongLuc": "2026-12-15T07:16:20+07:00"
     },
     {
+      "id": "W19-p",
+      "dot": "WP-19",
+      "loai": "code",
+      "ma": [
+        "ADDR-003"
+      ],
+      "noiDung": "be · qa · rev theo `D-555` ④: đóng `docs/reviews/ADDR-003-review.md` P2 #1 (CHECK \"có mã ⇒ có phiên bản\" ở sổ cái + guard `TuDauVao`; arch/decider chọn sửa migration tại chỗ hay migration mới, `pg_dump` trước) và P2 #2 (test quét ledger BR-08 đường `UpdateAsync`/`DeleteAsync` + vế TC-02/TC-38); negative control đỏ→xanh; số ca chỉ tăng; rev PASS P1=0",
+      "vai": "be · qa · rev",
+      "dependsOn": [
+        "W21-5"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp19-va-p2",
+      "buoc": "Vá P2",
+      "evidence": null,
+      "ghiChu": "D-555",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W19-p5",
+      "dot": "WP-19",
+      "loai": "dong-wp",
+      "ma": [
+        "ADDR-003"
+      ],
+      "noiDung": "F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu` (CI Linux, `D-447`) ⇒ đẩy fast-forward vào `tich-hop/gd3-2`; `07` §13",
+      "vai": "ops · ORCH",
+      "dependsOn": [
+        "W19-p"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp19-va-p2",
+      "buoc": "F6–G6",
+      "evidence": null,
+      "ghiChu": "D-555",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W20-p",
+      "dot": "WP-20",
+      "loai": "code",
+      "ma": [
+        "SHP-001"
+      ],
+      "noiDung": "be · qa · rev theo `D-555` ①: `D-511` (a′) — hàm thuần ở `ShippingHub.Domain` \"có ≥ 1 attempt và mọi attempt `Rejected`\"; job §3.2 #5 không nhặt `SubmitFailed` khi đúng (cả lỗi dựng request `D-131` (4)); §3.2 #1 cho `Generation + 1`; đổi test đang khoá (b) sang (a′) + negative control; BA cập nhật SRS `shp-001` theo `D-511` + DOCREV kiểm nhanh; rev PASS P1=0",
+      "vai": "be · qa · rev",
+      "dependsOn": [
+        "W19-p5"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp20-va-d511",
+      "buoc": "Vá D-511",
+      "evidence": null,
+      "ghiChu": "D-555",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W20-p5",
+      "dot": "WP-20",
+      "loai": "dong-wp",
+      "ma": [
+        "SHP-001"
+      ],
+      "noiDung": "F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu` (CI Linux, `D-447`) ⇒ đẩy fast-forward vào `tich-hop/gd3-2`; `07` §13",
+      "vai": "ops · ORCH",
+      "dependsOn": [
+        "W20-p"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp20-va-d511",
+      "buoc": "F6–G6",
+      "evidence": null,
+      "ghiChu": "D-555",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
       "id": "G2-n",
       "dot": "WP-21",
       "loai": "nguoi",
       "ma": [],
-      "noiDung": "**Người**: duyệt P10 (rate limit + endpoint webhook ẩn danh `SHP-002`) hoặc để sang `gd3-3`; ký biên bản tạm duyệt → biên bản duyệt cho mã đã code; merge `main` theo khuôn `D-407`/`D-422` (một PR `tich-hop/gd3-2` → `main`, không admin); ký biên bản đóng chuỗi `gd3-2`",
+      "noiDung": "**Người**: P10 đã để sang `gd3-3` (`D-555`); ký biên bản tạm duyệt → biên bản duyệt cho mã đã code; merge `main` theo khuôn `D-407`/`D-422` (một PR `tich-hop/gd3-2` → `main`, không admin); ký biên bản đóng chuỗi `gd3-2`",
       "vai": "người",
       "dependsOn": [
-        "W21-5"
+        "W20-p5"
       ],
       "status": "chua",
       "phien": [],
