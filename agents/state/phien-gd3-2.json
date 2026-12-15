@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-424, D-485",
   "ghiChu": "Chuỗi gd3-2 (D-424): WP-53 → WP-19 → WP-31 → WP-20 → WP-21; mỗi WP một nhánh cắt từ đỉnh tich-hop/gd3-2; dong-wp FF vào tich-hop/gd3-2; đỏ cứng + SHP-004 sang gd3-3.",
-  "capNhat": "2026-12-15T05:54:06+07:00",
+  "capNhat": "2026-12-15T07:16:20+07:00",
   "rows": [
     {
       "id": "W53-0",
@@ -817,17 +817,18 @@
       "dependsOn": [
         "W21-4"
       ],
-      "status": "bi-chan",
+      "status": "xong",
       "phien": [
-        "N258"
+        "N258",
+        "N259"
       ],
       "nhanh": "feat/gd3-wp21-webhook-van-don",
       "buoc": "F6–G6",
-      "evidence": null,
-      "ghiChu": "G6 CI cong-15-buoc cham timeout 30 phut (run 49406993916 cancelled giua buoc 27) - nguoi nang timeout-minutes ci.yml:60 (D-554); handover docs/nhanh/handover-n258.md",
-      "handover": null,
-      "batDau": "2026-12-15T05:14:42+07:00",
-      "xongLuc": null
+      "evidence": "G6 CI Linux run 49420760023 head 3ceaa047 XANH: 3 job success, Evidence.json Passed 27/27, unit 5154, integration 815/0 fail, E2E 167/167 + 8/8 Playwright, so anh 27/27; cong-15-buoc 37p20s (83% tran 45); SHP-002-deploy.md G6 dien; D-554 (tran nang boi nguoi); FF tich-hop/gd3-2",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n259.md",
+      "batDau": "2026-12-15T06:29:58+07:00",
+      "xongLuc": "2026-12-15T07:16:20+07:00"
     },
     {
       "id": "G2-n",
