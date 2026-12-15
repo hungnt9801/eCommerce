@@ -242,6 +242,13 @@ public class ShippingHubWebhookB1HostTests(LoyaltyHostFixture ha)
 
     private static string MaDuyNhat() => "EVT-" + Guid.NewGuid().ToString("N");
 
+    /// <summary>
+    /// D-558: như <see cref="MaDuyNhat"/> nhưng chữ số `0–9` của GUID đổi thành chữ `g–p` ⇒ vẫn duy nhất, 0 chữ số thập phân.
+    /// Chỉ cho ca đọc `Raw` đã che (TC07): masker (`LongDigitRun`/`VnPhone`) che đoạn số dài trong GUID ngẫu nhiên ⇒ `Contains(eventId, Raw)` đỏ theo xác suất.
+    /// </summary>
+    private static string MaDuyNhatKhongChuSo()
+        => "EVT-" + string.Concat(Guid.NewGuid().ToString("N").Select(c => c is >= '0' and <= '9' ? (char)('g' + (c - '0')) : c));
+
     // ═════════════════════════ TC-02 — gửi trùng 1.000 lần ═════════════════════════
 
     /// <summary>
@@ -568,7 +575,7 @@ public class ShippingHubWebhookB1HostTests(LoyaltyHostFixture ha)
         await using var _ = await BatAllowlistAsync();
         using var metric = new DoMetric();
         var log = new DoLoi();
-        var eventId = MaDuyNhat();
+        var eventId = MaDuyNhatKhongChuSo();
         var raw = Body(eventId, extra: "\"to_phone\":\"0912345678\",\"to_name\":\"Nguyen Van Anh\",\"to_address\":\"12 Le Loi, Q1\",\"email\":\"a.b@mail.vn\",\"card\":\"4111111111111111\",\"note\":\"goi 0987654321\"");
         var truoc = DateTime.UtcNow.AddSeconds(-5);
 

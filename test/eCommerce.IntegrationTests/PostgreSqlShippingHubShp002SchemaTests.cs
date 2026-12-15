@@ -462,13 +462,28 @@ public class PostgreSqlShippingHubShp002SchemaTests
     private static string DocSchemaSql()
         => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Assets", "schema.sql"));
 
-    private static (string Truoc, string Sau) TachMigrationShp002(string sql)
+    /// <summary>
+    /// Cắt `schema.sql` theo MÃ migration (D-558): `Truoc` = từ đầu tệp đến hết `COMMIT;` của migration <paramref name="maDau"/>;
+    /// `Sau` = từ đó đến hết `COMMIT;` của migration <paramref name="maCuoi"/> — KHÔNG lấy migration nối thêm về sau (vd. `ADDR-003`).
+    /// Thiếu mốc nào ⇒ `Assert.True` đỏ (fail-closed), không rơi về "đến hết tệp".
+    /// </summary>
+    private static (string Truoc, string Sau) CatSchemaSql(string sql, string maDau, string maCuoi)
     {
-        var danhDau = sql.IndexOf("'20261213021124_Added_ShippingHub_CarriersAndShipments'", StringComparison.Ordinal);
-        Assert.True(danhDau > 0, "schema.sql thiếu dòng lịch sử migration SHP-001");
-        var hetCommit = sql.IndexOf("COMMIT;", danhDau, StringComparison.Ordinal) + "COMMIT;".Length;
-        return (sql[..hetCommit], sql[hetCommit..]);
+        var danhDau = sql.IndexOf($"'{maDau}'", StringComparison.Ordinal);
+        Assert.True(danhDau > 0, $"schema.sql thiếu dòng lịch sử migration {maDau}");
+        var commitDau = sql.IndexOf("COMMIT;", danhDau, StringComparison.Ordinal);
+        Assert.True(commitDau > 0, $"schema.sql thiếu COMMIT; sau migration {maDau}");
+        var hetDau = commitDau + "COMMIT;".Length;
+
+        var danhCuoi = sql.IndexOf($"'{maCuoi}'", hetDau - 1, StringComparison.Ordinal);
+        Assert.True(danhCuoi > 0, $"schema.sql thiếu dòng lịch sử migration {maCuoi}");
+        var commitCuoi = sql.IndexOf("COMMIT;", danhCuoi, StringComparison.Ordinal);
+        Assert.True(commitCuoi > 0, $"schema.sql thiếu COMMIT; sau migration {maCuoi}");
+        return (sql[..hetDau], sql[hetDau..(commitCuoi + "COMMIT;".Length)]);
     }
+
+    private static (string Truoc, string Sau) TachMigrationShp002(string sql)
+        => CatSchemaSql(sql, "20261213021124_Added_ShippingHub_CarriersAndShipments", "20261214091433_Added_ShippingHub_DiscrepancyChecks");
 
     /// <summary>TC-41 (a), tĩnh: phần schema của migration `SHP-002` KHÔNG đụng `ShpShipments` — không `ALTER`/`UPDATE`/`INSERT`/`DROP`/index mới/trigger trên bảng đó (chỉ được `REFERENCES` từ FK của `ShpDiscrepancies`).</summary>
     [Fact]
@@ -900,14 +915,9 @@ public class PostgreSqlShippingHubShp002SchemaTests
 
     private const string MigrationCheckId = "20261214091433_Added_ShippingHub_DiscrepancyChecks";
 
-    /// <summary>Tách `schema.sql` thành (đến hết migration SHP-002 `…ShipmentEventsAndDiscrepancies`, phần sau đó). Phần sau = migration `W21-2d0` (+ migration về sau nếu có).</summary>
+    /// <summary>Tách `schema.sql` thành (đến hết migration SHP-002 `…ShipmentEventsAndDiscrepancies`, phần sau đó). Phần sau = CHỈ khối migration `W21-2d0` (đến hết `COMMIT;` của nó, D-558).</summary>
     private static (string Truoc, string Sau) TachMigrationDiscrepancyChecks(string sql)
-    {
-        var danhDau = sql.IndexOf("'20261214041701_Added_ShippingHub_ShipmentEventsAndDiscrepancies'", StringComparison.Ordinal);
-        Assert.True(danhDau > 0, "schema.sql thiếu dòng lịch sử migration SHP-002 (W21-2b)");
-        var hetCommit = sql.IndexOf("COMMIT;", danhDau, StringComparison.Ordinal) + "COMMIT;".Length;
-        return (sql[..hetCommit], sql[hetCommit..]);
-    }
+        => CatSchemaSql(sql, "20261214041701_Added_ShippingHub_ShipmentEventsAndDiscrepancies", MigrationCheckId);
 
     /// <summary>W21-2d0 (5), tĩnh: migration CHỈ 3 `ADD CONSTRAINT … CHECK` trên `ShpDiscrepancies` — không `ADD/ALTER/DROP COLUMN`, không `CREATE`/`DROP`, không `UPDATE/INSERT` dữ liệu (trừ dòng lịch sử), không đụng bảng khác; đúng một dòng lịch sử.</summary>
     [Fact]

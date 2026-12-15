@@ -92,6 +92,9 @@ Hàng `Pending` chỉ liệt kê nguồn `ChuaChuanHoa`/`NghiNgo` còn đọc đ
 | 2026-12-15 | W19p-NC-2 | modules/Address/eCommerce.Address.Application/AddressReviewService.cs:82 | BR-08/P2 #2: them loi goi _soCai.DeleteAsync (xoa cung dong so cai) vao AddressReviewService | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~BR008 | exit 1 (do: `BR008_so_cai_…` fail, thong diep `AddressReviewService.cs: _soCai.DeleteAsync`, KHONG phai loi bien dich) -> khoi phuc -> exit 0 (xanh: 30/30) |
 | 2026-12-15 | W19p-NC-3 (thu cong) | modules/Address/eCommerce.Address.EntityFrameworkCore/AddressDbContextModelCreatingExtensions.cs:540-542 | D-556: go HasCheckConstraint `CK_AddrNormalizationLedger_ToCodeHasSchemaVersion` khoi model EF | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~AddressNormalizationSchemaGuardTests | exit 1 (do: `BR_ADDR_003_009_model_khai_dich_danh_ten_index_va_CHECK` fail `Assert.All() Failure: 1 out of 22 items`, 4 pass) -> khoi phuc (sha256 y het) -> exit 0 (xanh: 5/5) |
 | 2026-12-15 | W19p-NC-4 (thu cong) | test/eCommerce.IntegrationTests/Assets/schema.sql (cuoi tep) | D-556 vi PostgreSQL that: DB khong co CHECK `CK_AddrNormalizationLedger_FromCodeHasSchemaVersion` (cau `ALTER TABLE ... ADD CONSTRAINT` doi thanh `SELECT 1;`) | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~PostgreSqlAddressNormalizationSchemaTests | exit 1 (do: 5 fail = 4 ca `TC17_CHECK_so_cai_chan_gia_tri_sai` From* khong con 23514 + `TC17_moi_bang_co_dung_tap_CHECK`) -> khoi phuc (cmp y het) -> exit 0 (xanh: 48/48) |
+| 2026-12-15 | N261-NC-b | test/eCommerce.IntegrationTests/Assets/schema.sql:5402 | D-558 NC-b: chen ALTER TABLE ShpShipments ADD COLUMN X vao khoi W21-2b (SHP-002) cua schema.sql => TC41 tinh DO | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~TC41_migration_SHP002_khong_ALTER\|FullyQualifiedName~W212d0_migration_chi_3" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-15 | N261-NC-c | test/eCommerce.IntegrationTests/Assets/schema.sql:5414 | D-558 NC-c: chen them mot ALTER TABLE ShpDiscrepancies ADD CONSTRAINT vao khoi W21-2d0 cua schema.sql => ca 2d0 tinh DO | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~TC41_migration_SHP002_khong_ALTER\|FullyQualifiedName~W212d0_migration_chi_3" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-15 | N261-NC-d | modules/ShippingHub/eCommerce.ShippingHub.Domain/Webhooks/ShipmentWebhookPayloadMasker.cs:79 | D-558 NC-d: ShipmentWebhookPayloadMasker.Apply tra nguyen dau vao (guard IsNullOrEmpty thanh is not null) => TC07 DO | dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~TC07_BR006_NFR004" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 
 Ghi chú lát S7:
 
@@ -280,3 +283,33 @@ Sau cả hai NC: `git diff -- modules` **rỗng** (mã sản phẩm nguyên tr�
 | `dotnet test test/eCommerce.IntegrationTests --filter` 5 lớp: `AddressNormalizationTests`, `AddressNormalizationHttpTests`, `PostgreSqlAddressNormalizationSchemaTests`, `PostgreSqlAddressSyncTests`, `AddressUnitMappingImportTests` | 170 | 170 (không thêm test tầng Integ: 17 BR đều đã có) | 0 (0 fail, 5 phút 40 giây) |
 
 (`AddressNormalizationTests` là lớp `partial` gồm cả `AddressRenormalizeTests.cs` và `AddressReviewTests.cs`, nên một lượt chạy phủ cả hai tệp.) Số ca chỉ tăng. Probe HTTP thật và E2E: không thuộc phạm vi hàng này (đã có `TC20_*`/`D4xx_*` tầng Integ qua `WebApplicationFactory`).
+
+## N261 — W19-p5 (`D-558`; nhánh `feat/gd3-wp19-va-p2`, run CI `49543420954` đỏ bước 10: 3 ca integration, 818/3/821)
+
+Hai việc, **chỉ** tệp test (0 mã sản phẩm, 0 migration, `schema.sql` không đổi):
+
+| Việc | Tệp | Thay đổi | Giữ nguyên |
+|---|---|---|---|
+| Hai helper tách `schema.sql` (`TachMigrationShp002`, `TachMigrationDiscrepancyChecks`) trả `sau` tới HẾT tệp ⇒ vỡ khi `W19-p` nối migration `20261215115820_Added_Addr003_…` vào cuối | `test/eCommerce.IntegrationTests/PostgreSqlShippingHubShp002SchemaTests.cs` | một hàm chung `CatSchemaSql(sql, maDau, maCuoi)`: `Truoc` = tới hết `COMMIT;` của migration `maDau`, `Sau` = tới hết `COMMIT;` của migration `maCuoi` (TC41: SHP-002 W21-2b + W21-2d0; 2d0: chỉ khối W21-2d0); thiếu mốc hoặc thiếu `COMMIT;` ⇒ `Assert.True` đỏ (fail-closed); `<summary>` bỏ vế "(+ migration về sau nếu có)" | `Assert.Equal(2, …)`, `Assert.Single`, `Assert.Equal(3, …)` ×2 và mọi `DoesNotMatch`/`Contains`; hai ca động dùng cùng `Sau` (xanh) |
+| `TC07` đỏ ngẫu nhiên: `MaDuyNhat()` = `"EVT-"` + GUID "N" chứa ≥ 12 chữ số liền ⇒ masker (`LongDigitRun`/`VnPhone`) che một phần ⇒ `Assert.Contains(eventId, dong.Raw)` đỏ theo xác suất | `test/eCommerce.IntegrationTests/ShippingHubWebhookB1HostTests.cs` | helper `MaDuyNhatKhongChuSo()` (chữ số `0–9` ánh xạ sang `g–p`; vẫn duy nhất, 0 chữ số thập phân) **chỉ** dùng ở `TC07`; `MaDuyNhat()` giữ cho ca khác | mọi assert của `TC07` (6 giá trị nhạy cảm vắng ở `Raw` + log, `***`, `Contains(eventId)`, `Equal(Masker.Apply(raw), Raw)`, hash gốc, metadata); masker không sửa |
+
+### Negative control N261 (D-558 ④)
+
+`negative-control.ps1` chạy từ PowerShell (tệp đích `schema.sql` và `ShipmentWebhookPayloadMasker.cs` đã commit, sạch ⇒ không exit 3). Lệnh test KHÔNG có `--no-build` (đột biến `schema.sql` phải được sao chép lại sang `bin`). Log đỏ đã mở: đỏ vì **assert**, `error CS` = 0. Ba dòng NC-b/c/d đã được script ghi vào bảng "Negative control" phía trên (mã `N261-NC-b/c/d`).
+
+| Mã | Đột biến | Kỳ vọng | Kết quả | Log (`artifacts/negative-control/`) |
+|---|---|---|---|---|
+| N261-NC-a (**thủ công**: kỳ vọng XANH nên script — vốn bắt buộc đỏ — không áp dụng) | cuối `schema.sql`, sau dòng lịch sử `…Addr003_LedgerCodeSchemaVersionChecks`: nối migration giả `COMMIT; START TRANSACTION; ALTER TABLE "ShpShipments" ADD COLUMN "X" int; INSERT INTO "__EFMigrationsHistory" … '20991231000000_Fake_Sau_W21'` | 2 ca tĩnh (`TC41_migration_SHP002_khong_ALTER…`, `W212d0_migration_chi_3…`) vẫn XANH — hết phụ thuộc migration nối sau | exit 0 (2/2 pass); khôi phục `sha256` y hệt, `git status` sạch | `n261-nca-xanh-voi-migration-gia.log` |
+| N261-NC-b | chèn `ALTER TABLE "ShpShipments" ADD COLUMN "X" int;` vào khối W21-2b (`schema.sql:5402`) | TC41 tĩnh ĐỎ | đỏ exit 1: `TC41_migration_SHP002_khong_ALTER…` `Assert.DoesNotMatch() Failure: Match found` (1 fail/2) → khôi phục exit 0 (2/2) | `20261215-201512-do.log` / `-xanh.log` |
+| N261-NC-c | chèn thêm `ALTER TABLE "ShpDiscrepancies" ADD CONSTRAINT "CK_ShpDiscrepancies_X" CHECK (true);` vào khối W21-2d0 (`schema.sql:5414`) | ca 2d0 tĩnh ĐỎ | đỏ exit 1: `W212d0_migration_chi_3…` `Assert.Equal() Failure` (1 fail/2) → khôi phục exit 0 (2/2) | `20261215-201648-do.log` / `-xanh.log` |
+| N261-NC-d | `ShipmentWebhookPayloadMasker.Apply` (`:79`): `if (string.IsNullOrEmpty(rawBody))` → `if (rawBody is not null)` (trả nguyên đầu vào) | `TC07` ĐỎ | đỏ exit 1: `TC07_BR006_NFR004…` `Assert.DoesNotContain() Failure: Sub-string found` (5 s) → khôi phục exit 0 (1/1) | `20261215-201821-do.log` / `-xanh.log` |
+
+Sau cùng: `git diff -- modules src` rỗng (exit 0); `git status` chỉ còn hai tệp test + tài liệu.
+
+### Số đo N261
+
+| Lệnh | Kết quả |
+|---|---|
+| `dotnet build eCommerce.slnx` (tăng dần) | 0 error, 0 warning (baseline 8 warning là của `--no-incremental`; ORCH đo lại bằng `--no-incremental`) |
+| `dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~PostgreSqlShippingHubShp002SchemaTests\|FullyQualifiedName~ShippingHubWebhookB1HostTests"` | sau sửa: **96 pass / 0 fail / 96** (chạy 2 lần: trước NC và sau NC, bản dựng lại); số ca không đổi vì không thêm/bớt `[Fact]`/`[Theory]` nào (diff chỉ đổi thân helper và một dòng gán `eventId`; không đo riêng lượt "trước") |
+| Cả bộ integration · `TC07` lặp ≥ 20 lần | **chưa chạy bởi QA** — theo `D-558` ④ là việc của ORCH (một mình, không song song) |
