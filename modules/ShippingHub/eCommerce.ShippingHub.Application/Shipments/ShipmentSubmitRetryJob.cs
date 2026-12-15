@@ -264,7 +264,16 @@ public class ShipmentSubmitRetryJob : ITransientDependency
                 {
                     if (!ShipmentAttempts.JobDuocNhat(d.Status, d.SubmitAttemptCount, max, d.Attempts))
                     {
-                        // Vượt trần (0104) hoặc vị từ loại — KHÔNG nhặt, KHÔNG gọi hãng; cảnh báo vận hành.
+                        // KHÔNG nhặt, KHÔNG gọi hãng (D-559). Toàn Rejected (D-511 a′, BR-SHP-001-028): chờ tạo lại Generation + 1 — Information, không 0104.
+                        // Còn lại = vượt trần (0104): cảnh báo vận hành.
+                        if (ShipmentAttempts.ChacChanHangChuaTao(d.Attempts))
+                        {
+                            _logger.LogInformation(
+                                "JOB {Job}: shipment={ShipmentId} không được nhặt — mọi attempt Rejected, chờ tạo lại Generation + 1 (BR-SHP-001-028) (submitAttemptCount={Dem}, tối đa {Max}). [SHP-RETRY-TOAN-REJECTED]",
+                                TenJob, d.Id, d.SubmitAttemptCount, max);
+                            continue;
+                        }
+
                         _logger.LogWarning(
                             "JOB {Job}: shipment={ShipmentId} không được nhặt — {Ma} (submitAttemptCount={Dem}, tối đa {Max}). [SHP-RETRY-VUOT-TRAN]",
                             TenJob, d.Id, ShippingHubErrorCodes.SubmitAttemptsExceeded, d.SubmitAttemptCount, max);

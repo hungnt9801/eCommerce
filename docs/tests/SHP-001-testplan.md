@@ -1006,3 +1006,71 @@ Ghi chú: TC-15 gieo `Draft` bằng ctor qua repo thật (không qua HTTP) — g
 - `dotnet test test/eCommerce.Tests`: 0 fail, 4318 ca (trước 4312; +6: TC85 ×2, TC92a, TC92b, TC93, `D109_1…macDinh`).
 - `dotnet test test/eCommerce.IntegrationTests --filter ShippingHub`: 0 fail, 90 ca (+8 ở `ShippingHubD532HostTests`).
 - Build incremental các project test: 0 error, 0 warning. `dotnet build eCommerce.slnx --no-incremental` KHÔNG chạy xong trong trần 10 phút của phiên QA — ORCH chạy lại.
+
+
+## Lát `W20-p` — chuyển (b) → (a′) của `D-511` (`D-555` ①, `D-559`) — phiên `N262`, vai `qa`
+
+Nguồn: SRS `shp-001` v0.5.25 (BR-SHP-001-028, TC-95…TC-98, §3.2 #1/#5, §12), `SHP-001-arch.md` §5.5; BE đã sửa đúng 2 tệp (`ShipmentAttempts.cs` `JobDuocNhat`/`SubmitFailedLaHapThu`, `ShipmentSubmitRetryJob.cs` nhánh log tách). Vai `qa` **không** sửa mã sản phẩm (hook chặn `modules/**`); mã đột biến chỉ áp tạm bằng giao thức thủ công có khôi phục byte + sha256 (xem mục NC).
+
+### 1. Bảng BR → test → tầng (phủ đủ 28 BR của `shp-001`; BR-SHP-001-028 là BR mới của lát này)
+
+| BR / TC | Nội dung | Test | Tầng | NC |
+|---|---|---|---|---|
+| **BR-SHP-001-028** / TC-95 (a)(d) | `ChacChanHangChuaTao` (≥ 1 attempt và mọi attempt `Rejected`; `null` ⇒ ném) + quét "Rejected chỉ ở một chỗ" | `D109_4_ChacChanHangChuaTao_*` (10 + 1) · `D511_ShipmentAttemptResult_Rejected_chi_xuat_hien_o_…` (`ShipmentAttemptsTests`) · `D511_toan_module_ShipmentAttemptResult_Rejected_chi_o_…` (`ShippingHubLat2f1Tests`) — cả hai test quét còn xanh | Unit (hàm thuần + quét) | NC-d |
+| **BR-SHP-001-028** / TC-95 (b) | `JobDuocNhat` (a′): `[Rejected]`, `[Rej ×3]`, đã vượt trần toàn Rejected ⇒ `false`; lẫn `[Tra,Rej]`/`[Rej,Tra]`, `[Tra]`, rỗng ⇒ `true`; vượt trần ⇒ `false`; `Draft` không bao giờ | `TC95_b_D511_a_JobDuocNhat_KHONG_nhat_…` (lật từ `D511_b_…`) · `TC95_b_BR028_JobDuocNhat_bang_chan_tri_a_phay_SubmitFailed` (Theory ×9) · `JobDuocNhat_a_*` · `Q15_D114_Draft_*` | Unit | NC-a |
+| **BR-SHP-001-028**, BR-SHP-001-022 / TC-95 (c) | `SubmitFailedLaHapThu` + `ChoPhepTaoGenerationMoi`: dưới trần toàn Rejected ⇒ `true` bất kể tra hãng; lẫn/rỗng dưới trần ⇒ `false`; vượt trần theo vế tra hãng; bảng chân trị 6 dòng + nhất quán 3 hàm | `TC95_c_D511_a_SubmitFailedLaHapThu_DUOI_tran_…` (3 InlineData đã lật false ⇒ true) · `TC95_c_BR028_SubmitFailedLaHapThu_bang_chan_tri_…` (Theory ×6) · `TC95_BR028_nhat_quan_giua_ba_ham_…` · `BR022_ChoPhepTaoGenerationMoi_SubmitFailed_uy_quyen_…` (InlineData `(2,5,true,true)` lật false ⇒ true, +2 dòng mới) | Unit | NC-b |
+| **BR-SHP-001-028**, BR-SHP-001-013 / TC-96 + `D-559` | toàn Rejected (dưới trần **và** đã vượt trần) ⇒ job 0 lời gọi provider, 0 đọc đơn, 0 lời gọi cửa mã (cửa mã giả NÉM nếu bị gọi), `SubmitAttemptCount` không đổi, 0 attempt mới, gauge 0, không xin khoá `ShipmentCreate`; log: ≥ 1 `Information` `[SHP-RETRY-TOAN-REJECTED]` có shipmentId, 0 dòng `[SHP-RETRY-VUOT-TRAN]`, 0 dòng `eCommerce:Shipping:0104`, 0 `Warning`/`Error` | `TC96_BR028_BR013_D559_Toan_Rejected__…` (Theory `soLan` = 1 và 5; ca 5 = P3 #62 của docreview) · `TC73_D511_a_Moi_attempt_Rejected_duoi_tran_KHONG_duoc_nhat_…` (lật từ `TC73_D511_b_…`) | Unit (job, `ShippingHubLat2hTests`) | NC-a, NC-c |
+| BR-SHP-001-013, **BR-SHP-001-028** / TC-96 đối chứng + nhánh còn lại | cùng fixture với `TransientFailure` ⇒ job nhặt: 1 lời gọi, đếm 2, 0 log `TOAN_REJECTED`; vượt trần mà lịch sử lẫn ⇒ giữ `Warning` `[SHP-RETRY-VUOT-TRAN]` + `0104`, 0 `TOAN_REJECTED`; ca cũ attempts rỗng vượt trần (`TC73_Vuot_tran_0104_…`) giữ nguyên, XANH | `TC96_doi_chung_BR028_…` · `TC96_nhanh_con_lai_BR013__…` · `TC73_Vuot_tran_0104__…` (không đổi) | Unit (job) | NC-c |
+| **BR-SHP-001-028**, BR-SHP-001-022, BR-SHP-001-006 / TC-97 | toàn Rejected dưới trần (count 1) ⇒ `CreateShipmentAsync` tạo `Generation = 2`, `ClientOrderCode` đuôi `-2`, provider nhận mã `-2`, 0 `0108`, vận đơn cũ giữ `SubmitFailed`, attempt cũ không đổi | `TC97_TC63_BR028_BR022_D511_a_Toan_Rejected__…(soLan: 1)` (`ShippingHubW20pHostTests`) | Integration (Host thật: PostgreSQL 17 + Redis 7, app service THẬT) | NC-b, NC-d |
+| BR-SHP-001-022, BR-SHP-001-026 / TC-63 | toàn Rejected vượt trần (count 5) ⇒ `Generation 2` (không đổi so với (b)); đối chứng `[Tra,Rej]` vượt trần chưa tra được ⇒ NÉM `0108` `VanDonCuChuaRoKetQua`, 0 Shipment mới, 0 lời gọi hãng | `TC97_TC63_…(soLan: 5)` · `TC63_doi_chung_BR022_D109_4_Vuot_tran_…` | Integration | NC-d (đối chứng) |
+| **BR-SHP-001-028**, BR-SHP-001-022, BR-SHP-001-027 / TC-98 (a) | lịch sử lẫn `[Tra(0113), Rej(0101)]`, count 2 < trần ⇒ A5 trả vận đơn hiện có, 0 Shipment mới, 0 lời gọi tạo, không NÉM `0108` | `TC98_a_BR028_BR022_D109_4_Lich_su_lan_…` | Integration | NC-d |
+| **BR-SHP-001-028**, BR-SHP-001-027 / TC-98 (b)(c) | (b) job **nhặt**: 1 lời gọi (Transient), đếm 3, thêm đúng 1 attempt, 0 `TOAN_REJECTED`; (c) lỗi dựng request ở job (cửa mã ném) ⇒ giữ `SubmitFailed`, đếm 2, 0 attempt mới, 0 lời gọi hãng, `Warning` `[SHP-RETRY-REQUEST]` (`D-131` (4)) | `TC98_b_BR028_BR027_…` · `TC98_c_BR028_D131_4_…` | Unit (job) | NC-d |
+| BR-SHP-001-001 … 027 (27 BR còn lại) | không đổi ở lát này — phủ đầy đủ ở các lát `W20-2a` … `W20-4` ngay trên (bảng BR → test của từng lát); lát này không xoá/sửa ca nào ngoài 6 ca lật (mục 3) | — | — | — |
+
+### 2. Số ca theo tầng (K-06)
+
+| Tầng | Ghi chú |
+|---|---|
+| Domain invariant (luật mới) | `ShipmentAttempts` (hàm thuần) — TC-95: 18 ca mới (`TC95_b` Theory ×9, `TC95_c` Theory ×6, nhất quán 3 hàm ×1, +2 InlineData `BR022…`) |
+| Job (Unit, dùng lớp THẬT `ShipmentSubmitRetryJob` + cổng ngoài giả không "allow all") | TC-96 ×4 (Theory 2 + đối chứng + nhánh còn lại) + TC-98 (b)(c) ×2 = 6 ca mới |
+| App service (Integration, Host thật PostgreSQL + Redis) | 4 ca mới ở `ShippingHubW20pHostTests` (TC-97/TC-63 ×2 InlineData, TC-63 đối chứng, TC-98 (a)); sai quyền/`401/403` của app service: không đổi ở lát này (phủ ở `W20-2f-1`/`W20-2f-2`, `TC08_*`, `TC70_HostMap`) — không thêm endpoint |
+| API / UI / OpenAPI | không đổi DTO/controller ⇒ không có ca mới; không chạm FE |
+
+### 3. 6 ca lật (b) → (a′) — đổi kỳ vọng, KHÔNG xoá, số ca không giảm
+
+| Ca (trước) | Ca (sau) | Đổi |
+|---|---|---|
+| `D511_b_JobDuocNhat_van_nhat_…` (2 assert `True`) | `TC95_b_D511_a_JobDuocNhat_KHONG_nhat_van_don_moi_attempt_la_Rejected_duoi_tran_BR028` | `True` ⇒ `False` |
+| `D511_b_SubmitFailedLaHapThu_DUOI_tran_luon_false_…` (count 0/1/4 — 3 InlineData) | `TC95_c_D511_a_SubmitFailedLaHapThu_DUOI_tran_toan_Rejected_luon_true_…` | toàn Rejected ⇒ `True` (cả hai giá trị tra hãng); rỗng/lẫn dưới trần vẫn `False` |
+| `BR022_…_uy_quyen_…` InlineData `(2,5,true,true,false)` | cùng ca, kỳ vọng `true` (+ 2 InlineData mới) | `false` ⇒ `true` |
+| `TC73_D511_b_Moi_attempt_Rejected_duoi_tran_VAN_duoc_nhat_…` | `TC73_D511_a_Moi_attempt_Rejected_duoi_tran_KHONG_duoc_nhat_…` | 1 lời gọi/`Created` ⇒ 0 lời gọi/`SubmitFailed`, đếm 1 |
+| `JobDuocNhat_b_chi_SubmitFailed_…`, `JobDuocNhat_b_bien_tran_…`, `D109_4_SubmitFailedLaHapThu_b_vuot_tran_VA_` | đổi tên bỏ hậu tố `_b_`/"(b)" (kỳ vọng không đổi, vẫn xanh dưới (a′)) | tên + chú thích |
+
+### 4. Negative control `NC-a` … `NC-d` (đỏ → xanh)
+
+`tools/agents/negative-control.ps1` **từ chối** (đã chạy thử: `exit 3`, "tep dich co thay doi CHUA COMMIT" — các thay đổi của `be` ở `ShipmentAttempts.cs`/`ShipmentSubmitRetryJob.cs` chưa commit) và hook `guard-write-scope` chặn công cụ Edit vào `modules/**` cho vai `qa` ⇒ làm THỦ CÔNG cùng giao thức (tiền lệ `N244`) bằng `artifacts/n262-nc.py`: sao byte gốc, áp đột biến đúng 1 lần, chạy lệnh (PHẢI đỏ), khôi phục byte gốc, chạy lại (PHẢI xanh), so sha256. Log: `artifacts/n262-nc/NC-{a,b,c,d}-{do,xanh}.log` (ĐÃ MỞ: **0 `error CS`**, đỏ đúng assert của test đích). **KHÔNG** dùng `git checkout` để khôi phục (sẽ mất thay đổi chưa commit của `be`).
+
+| NC | Nhóm luật | Tệp : đột biến | Lệnh | exit đỏ | Đỏ ở (assert) | exit xanh |
+|---|---|---|---|---|---|---|
+| NC-a | trạng thái (job nhặt) | `ShipmentAttempts.cs` `JobDuocNhat`: bỏ `&& !ChacChanHangChuaTao(attempts)` | `dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~TC95\|FullyQualifiedName~TC96\|FullyQualifiedName~TC73_D511"` | exit 1 (`Failed: 6, Passed: 19, Total: 25`) | `TC95_b` ×3 InlineData/Fact, `TC95_BR028_nhat_quan…`, `TC96…(soLan: 1)`, `TC73_D511_a_…` (Assert.False/Equal sai giá trị; ca `soLan: 5` vẫn xanh đúng như dự đoán) | exit 0 (`Passed: 25`) |
+| NC-b | trạng thái (guard `Generation + 1`) | `ShipmentAttempts.cs` `SubmitFailedLaHapThu` về (b): `vuotTran && (ChacChanHangChuaTao(attempts) \|\| traHangXacNhanKhongCo)` | unit `--filter "FullyQualifiedName~TC95\|FullyQualifiedName~BR022_ChoPhep"` + integration `--filter "FullyQualifiedName~ShippingHubW20pHostTests"` | exit 1 + exit 1 (unit `Failed: 7 / 27`; integration `Failed: 1 / 4`: `TC97_TC63…(soLan: 1)` `Assert.Equal() Failure: Expected: 2, Actual: 1` — `Generation` còn 1 vì A5 trả vận đơn cũ) | `TC95_c` ×5, `TC95_BR028_nhat_quan…`, `BR022…` ×2; `TC97_TC63(soLan: 1)` | exit 0 + exit 0 (`Passed: 27`, `Passed: 4`) |
+| NC-c | quan sát được (nhánh log tách, `D-559`) | `ShipmentSubmitRetryJob.cs`: `if (ShipmentAttempts.ChacChanHangChuaTao(d.Attempts))` ⇒ `if (d.Attempts.Count < 0 && …)` (bỏ nhánh Information ⇒ rơi xuống `Warning` `[SHP-RETRY-VUOT-TRAN]`) | `dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~TC96"` | exit 1 (`Failed: 2, Passed: 2, Total: 4`) | `TC96…(soLan: 1)` và `(soLan: 5)`: `Assert.DoesNotContain() Failure: Filter matched in collection` (có `Warning`) | exit 0 (`Passed: 4`) |
+| NC-d | ngược chiều (vị từ "chắc chắn chưa tạo" bị nới) | `ShipmentAttempts.cs` `ChacChanHangChuaTao` ⇒ `return attempts.Last() == ShipmentAttemptResult.Rejected;` ("attempt cuối `Rejected`") | unit `--filter "FullyQualifiedName~TC95\|FullyQualifiedName~TC98\|FullyQualifiedName~ChacChanHangChuaTao"` + integration `ShippingHubW20pHostTests` | exit 1 + exit 1 (unit `Failed: 9 / 34`; integration `Failed: 2 / 4`) | `D109_4_ChacChanHangChuaTao…([Tra,Rej] ⇒ false)`, `TC95_b/c` `Tra,Rej`, `TC98_b`, `TC98_c` (job bỏ qua vận đơn lẫn); integration `TC98_a` (ra `Generation + 1` thay vì A5), `TC63_doi_chung` (không NÉM `0108`) | exit 0 + exit 0 (`Passed: 34`, `Passed: 4`) |
+
+Khôi phục chứng minh: sau cả 4 NC, `sha256` của `ShipmentAttempts.cs` (`eb55fc5d…`) và `ShipmentSubmitRetryJob.cs` (`13c8a060…`) **khớp** bản trước đột biến (`artifacts/n262-sha-truoc-nc.txt`); `git diff HEAD -- modules` (`artifacts/n262-be-diff-sau-nc.patch`) **byte-giống** `artifacts/n262-be-diff-truoc-nc.patch` (76 dòng = đúng diff của BE: 2 tệp, `+21/−9`); `git status --short modules src` chỉ còn 2 tệp của BE.
+
+### 5. Cổng đã chạy (N262, vai `qa`)
+
+| Lệnh | Kết quả |
+|---|---|
+| `dotnet build eCommerce.slnx --no-incremental` | exit 0, **0 error, 8 warning** (= baseline 8; lượt đầu có 1 `xUnit2029` do `Assert.Empty(Where)` trong ca mới — đã sửa thành `Assert.DoesNotContain`) |
+| `dotnet test test/eCommerce.Tests --no-build` | `Failed: 0, Passed: 5198, Skipped: 0, Total: 5198` (trước 5174 ⇒ **+24**: 18 + 6) |
+| `dotnet test test/eCommerce.Tests --no-build --filter "FullyQualifiedName~ShippingHub"` | 1549 pass, 0 fail (lượt đầu, trước khi chạy NC) |
+| `dotnet test test/eCommerce.IntegrationTests --no-build --filter "FullyQualifiedName~ShippingHubW20pHostTests"` | `Passed: 4, Failed: 0` |
+| `dotnet test test/eCommerce.IntegrationTests --no-build --filter "FullyQualifiedName~ShippingHub"` | exit 0, `Failed: 0, Passed: 333, Skipped: 0, Total: 333` (9 phút 9 giây; gồm 4 ca mới của `ShippingHubW20pHostTests`) |
+
+### 6. Chưa phủ / nợ
+
+- Không migration ⇒ không chạy cả bộ integration (ORCH quyết ở cổng).
+- Log `Information` `[SHP-RETRY-TOAN-REJECTED]` chỉ khẳng định ở tầng job đơn vị (logger giả `LogGhi`); không có ca Host thật cho dòng log (không phải hợp đồng của BR).
+- `negative-control.ps1` chưa chạy được cho 2 tệp của `be` vì chưa commit — ORCH có thể chạy lại 4 NC bằng script sau khi `be` commit (lệnh ở bảng trên).

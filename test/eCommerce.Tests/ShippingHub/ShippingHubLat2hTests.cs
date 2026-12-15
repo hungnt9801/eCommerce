@@ -62,8 +62,14 @@ public class ShippingHubLat2hTests
 
     private sealed class CuaMaGia : ICarrierAddressCodeDirectory
     {
+        public int SoLanGoi;
+        public bool Nem { get; set; }
+
         public Task<CarrierAddressCodeResultDto> ResolveCarrierAddressCodeByCodeAsync(ResolveCarrierAddressCodeByCodeRequest request, CancellationToken ct = default)
         {
+            Interlocked.Increment(ref SoLanGoi);
+            if (Nem)
+                throw new BusinessException("eCommerce:Address:0001"); // builder bọc thành 0102 + InnerErrorCode (D-110, D-131)
             var id = Guid.NewGuid();
             var mapping = new CarrierAddressMappingContractDto(id, request.CarrierCode, request.Level.ToString(), $"H{request.Level}-{request.Code}", $"Ten-{request.Code}", id, 1, 1, Moc);
             return Task.FromResult(new CarrierAddressCodeResultDto(mapping, new AdministrativeUnitContractDto(id, request.SchemaVersion, request.Level, request.Code, "n", null, true)));
@@ -228,6 +234,7 @@ public class ShippingHubLat2hTests
         public ProviderGia Provider { get; } = new();
         public LookupGia? Lookup { get; set; }
         public DonGia Dons { get; } = new();
+        public CuaMaGia Cua { get; } = new();
         public KhoaLoy Khoa { get; } = new();
         public GuardGia Guard { get; } = new();
         public EventBusGia Bus { get; } = new();
@@ -256,7 +263,7 @@ public class ShippingHubLat2hTests
             var dataFilter = new DataFilter(sc.BuildServiceProvider());
 
             Job = new ShipmentSubmitRetryJob(
-                Ships, Attempts, Hangs, Dons, new ShipmentRequestBuilder(new CuaMaGia()), new CongGia(Provider, Lookup), new OptionsGia(Options),
+                Ships, Attempts, Hangs, Dons, new ShipmentRequestBuilder(Cua), new CongGia(Provider, Lookup), new OptionsGia(Options),
                 Khoa, Guard, Bus, new CorrGia(), Uow, Tenant, dataFilter,
                 new AsyncQueryableExecuter(Array.Empty<IAsyncQueryableProvider>()), Settings, Dong, new GuidLoy(), Log, Do.Metrics);
             return Job;
@@ -291,8 +298,8 @@ public class ShippingHubLat2hTests
             return s;
         }
 
-        public void ThemAttempt(Shipment s, ShipmentAttemptResult kq, int attemptNo)
-            => Attempts.Them(new ShipmentCreateAttempt(Guid.NewGuid(), null, s.Id, attemptNo, s.ClientOrderCode, kq, null, kq == ShipmentAttemptResult.Created ? null : ShippingHubErrorCodes.CarrierRejected,
+        public void ThemAttempt(Shipment s, ShipmentAttemptResult kq, int attemptNo, string? maLoi = null)
+            => Attempts.Them(new ShipmentCreateAttempt(Guid.NewGuid(), null, s.Id, attemptNo, s.ClientOrderCode, kq, null, kq == ShipmentAttemptResult.Created ? null : maLoi ?? ShippingHubErrorCodes.CarrierRejected,
                 null, new string('a', 64), 10, "corr", Moc.AddMinutes(-90)));
 
         public bool CoLog(LogLevel muc, string dauVet) => Log.Dong.Any(d => d.Muc == muc && d.NoiDung.Contains(dauVet, StringComparison.Ordinal));
@@ -479,19 +486,130 @@ public class ShippingHubLat2hTests
     }
 
     [Fact]
-    public async Task TC73_D511_b_Moi_attempt_Rejected_duoi_tran_VAN_duoc_nhat__vi_tu_hien_hanh_la_b__a_phay_se_doi_dung_ca_nay()
+    public async Task TC73_D511_a_Moi_attempt_Rejected_duoi_tran_KHONG_duoc_nhat__vi_tu_JobDuocNhat_a_phay_loc_ChacChanHangChuaTao()
     {
         using var bo = new Bo();
         var s = bo.ThemSubmitFailed();
         bo.ThemAttempt(s, ShipmentAttemptResult.Rejected, 1);
-        Assert.True(ShipmentAttempts.ChacChanHangChuaTao([ShipmentAttemptResult.Rejected]));          // đối chứng: hàm (1) nói "chắc chắn chưa tạo"
-        Assert.True(ShipmentAttempts.JobDuocNhat(s.Status, s.SubmitAttemptCount, 5, [ShipmentAttemptResult.Rejected])); // (b): vị từ KHÔNG xét attempt
+        Assert.True(ShipmentAttempts.ChacChanHangChuaTao([ShipmentAttemptResult.Rejected]));           // đối chứng: hàm (1) nói "chắc chắn chưa tạo"
+        Assert.False(ShipmentAttempts.JobDuocNhat(s.Status, s.SubmitAttemptCount, 5, [ShipmentAttemptResult.Rejected])); // (a′): vị từ LOẠI vận đơn này
 
         await bo.Dung().ChayAsync();
 
-        Assert.Equal(1, bo.Provider.SoLanTao);                       // job đi qua JobDuocNhat (quyết định ở MỘT chỗ), không tự lọc Rejected
+        Assert.Equal(0, bo.Provider.SoLanTao);                       // job đi qua JobDuocNhat (quyết định ở MỘT chỗ), không tự lọc Rejected
+        Assert.Equal(ShipmentStatus.SubmitFailed, s.Status);
+        Assert.Equal(1, s.SubmitAttemptCount);
+        Assert.Single(bo.Attempts.TatCa);
+    }
+
+    // ═════════════════════════════ TC-96 / TC-98 (b)(c) — D-511 (a′) / D-555 ① / D-559 (W20-p, N262) ═════════════════════════════
+
+    private const string DauToanRejected = "[SHP-RETRY-TOAN-REJECTED]";
+    private const string DauVuotTran = "[SHP-RETRY-VUOT-TRAN]";
+
+    [Theory]
+    [InlineData(1)]   // dưới trần (TC-96 chính)
+    [InlineData(5)]   // ĐÃ vượt trần (count = MaxSubmitAttempts) mà vẫn toàn Rejected ⇒ cũng Information (P3 #62 của docreview, D-559)
+    public async Task TC96_BR028_BR013_D559_Toan_Rejected__job_KHONG_nhat__0_loi_goi_hang__0_doc_don__0_cua_ma__dem_khong_doi__log_Information_TOAN_REJECTED__khong_VUOT_TRAN__khong_0104__khong_Warning(int soLan)
+    {
+        using var bo = new Bo();
+        var s = bo.ThemSubmitFailed(soLan: soLan);
+        bo.ThemAttempt(s, ShipmentAttemptResult.Rejected, 1, "eCommerce:Shipping:0102");
+        bo.Cua.Nem = true;                                            // nếu job dựng request cho vận đơn này ⇒ cửa mã NÉM (và đếm)
+
+        var loi = await bo.Dung().ChayAsync();
+
+        Assert.Equal(0, loi);
+        Assert.Equal(0, bo.Provider.SoLanTao);                       // 0 lời gọi provider
+        Assert.Equal(0, bo.Dons.SoLanGoi);                           // KHÔNG đọc đơn
+        Assert.Equal(0, bo.Cua.SoLanGoi);                            // KHÔNG dựng request (cửa mã không bị gọi)
+        Assert.Equal(ShipmentStatus.SubmitFailed, s.Status);
+        Assert.Equal(soLan, s.SubmitAttemptCount);                   // đếm không đổi
+        Assert.Single(bo.Attempts.TatCa);                            // 0 attempt mới
+        Assert.DoesNotContain(ShippingHubLockKeys.ShipmentCreate(null, s.OrderId), bo.Khoa.DaXin.Select(x => x.Ten)); // không vào ThuLaiAsync (không xin khoá vận đơn)
+        Assert.DoesNotContain(bo.Log.Dong, d => d.Muc >= LogLevel.Warning);                                       // 0 Warning/Error của job (kể cả [SHP-RETRY-REQUEST])
+        Assert.Equal(0, bo.Do.DocGauge());                           // gauge KHÔNG đếm vận đơn này
+
+        // D-559 (nhãn log): ≥ 1 Information chứa dấu vết mới; 0 dòng (mọi mức) chứa dấu vết vượt trần hoặc mã 0104.
+        var thongTin = bo.Log.Dong.Where(d => d.Muc == LogLevel.Information && d.NoiDung.Contains(DauToanRejected, StringComparison.Ordinal)).ToList();
+        Assert.NotEmpty(thongTin);
+        Assert.Contains(thongTin, d => d.NoiDung.Contains(s.Id.ToString(), StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(bo.Log.Dong, d => d.NoiDung.Contains(DauVuotTran, StringComparison.Ordinal));
+        Assert.DoesNotContain(bo.Log.Dong, d => d.NoiDung.Contains(ShippingHubErrorCodes.SubmitAttemptsExceeded, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task TC96_doi_chung_BR028_cung_fixture_nhung_attempt_TransientFailure__job_NHAT__1_loi_goi_hang__dem_2__0_log_TOAN_REJECTED()
+    {
+        using var bo = new Bo();
+        var s = bo.ThemSubmitFailed();
+        bo.ThemAttempt(s, ShipmentAttemptResult.TransientFailure, 1, "eCommerce:Shipping:0113");
+
+        await bo.Dung().ChayAsync();
+
+        Assert.Equal(1, bo.Provider.SoLanTao);
+        Assert.Equal(1, bo.Dons.SoLanGoi);
+        Assert.Equal(2, s.SubmitAttemptCount);
         Assert.Equal(ShipmentStatus.Created, s.Status);
-        Assert.Equal(2, bo.Attempts.TatCa.Count);
+        Assert.DoesNotContain(bo.Log.Dong, d => d.NoiDung.Contains(DauToanRejected, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task TC96_nhanh_con_lai_BR013__vuot_tran_lich_su_lan_KHONG_toan_Rejected__giu_Warning_VUOT_TRAN_kem_0104_va_0_log_TOAN_REJECTED()
+    {
+        using var bo = new Bo();
+        var s = bo.ThemSubmitFailed(soLan: ShippingHubSettingNames.Defaults.MaxSubmitAttempts);
+        bo.ThemAttempt(s, ShipmentAttemptResult.TransientFailure, 1, "eCommerce:Shipping:0113");
+        bo.ThemAttempt(s, ShipmentAttemptResult.Rejected, 2, "eCommerce:Shipping:0102");
+
+        await bo.Dung().ChayAsync();
+
+        Assert.Equal(0, bo.Provider.SoLanTao);
+        Assert.Equal(ShippingHubSettingNames.Defaults.MaxSubmitAttempts, s.SubmitAttemptCount);
+        Assert.Contains(bo.Log.Dong, d => d.Muc == LogLevel.Warning && d.NoiDung.Contains(DauVuotTran, StringComparison.Ordinal)
+                                          && d.NoiDung.Contains(ShippingHubErrorCodes.SubmitAttemptsExceeded, StringComparison.Ordinal));
+        Assert.DoesNotContain(bo.Log.Dong, d => d.NoiDung.Contains(DauToanRejected, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task TC98_b_BR028_BR027_Lich_su_lan_Transient_roi_Rejected_duoi_tran__job_VAN_nhat__1_loi_goi_hang_Transient__dem_3__them_1_attempt__0_log_TOAN_REJECTED()
+    {
+        using var bo = new Bo();
+        var s = bo.ThemSubmitFailed(soLan: 2);
+        bo.ThemAttempt(s, ShipmentAttemptResult.TransientFailure, 1, "eCommerce:Shipping:0113");
+        bo.ThemAttempt(s, ShipmentAttemptResult.Rejected, 2, "eCommerce:Shipping:0101");
+        bo.Provider.Tao = _ => TamLoi();
+        Assert.False(ShipmentAttempts.ChacChanHangChuaTao([ShipmentAttemptResult.TransientFailure, ShipmentAttemptResult.Rejected])); // đối chứng: KHÔNG xét "attempt cuối"
+
+        await bo.Dung().ChayAsync();
+
+        Assert.Equal(1, bo.Provider.SoLanTao);                       // job NHẶT
+        Assert.Equal(3, s.SubmitAttemptCount);
+        Assert.Equal(3, bo.Attempts.TatCa.Count);                    // thêm đúng 1 attempt
+        Assert.Equal(ShipmentAttemptResult.TransientFailure, bo.Attempts.TatCa.Single(a => a.AttemptNo == 3).Result);
+        Assert.DoesNotContain(bo.Log.Dong, d => d.NoiDung.Contains(DauToanRejected, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task TC98_c_BR028_D131_4_Lich_su_lan_dung_request_loi_o_job__giu_SubmitFailed__dem_2__0_attempt_moi__0_loi_goi_hang__log_Warning_REQUEST()
+    {
+        using var bo = new Bo();
+        var s = bo.ThemSubmitFailed(soLan: 2);
+        bo.ThemAttempt(s, ShipmentAttemptResult.TransientFailure, 1, "eCommerce:Shipping:0113");
+        bo.ThemAttempt(s, ShipmentAttemptResult.Rejected, 2, "eCommerce:Shipping:0101");
+        bo.Cua.Nem = true;                                            // cửa mã NÉM khi job dựng request
+
+        var loi = await bo.Dung().ChayAsync();
+
+        Assert.Equal(0, loi);
+        Assert.Equal(1, bo.Dons.SoLanGoi);                           // job NHẶT ⇒ đã đọc đơn
+        Assert.True(bo.Cua.SoLanGoi >= 1);                           // và đã đi tới dựng request (điểm đo có tồn tại)
+        Assert.Equal(0, bo.Provider.SoLanTao);
+        Assert.Equal(ShipmentStatus.SubmitFailed, s.Status);
+        Assert.Equal(2, s.SubmitAttemptCount);
+        Assert.Equal(2, bo.Attempts.TatCa.Count);                    // 0 attempt mới
+        Assert.True(bo.CoLog(LogLevel.Warning, "[SHP-RETRY-REQUEST]"));
+        Assert.DoesNotContain(bo.Log.Dong, d => d.NoiDung.Contains(DauToanRejected, StringComparison.Ordinal));
     }
 
     [Fact]

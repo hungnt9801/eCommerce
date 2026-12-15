@@ -5,8 +5,9 @@ namespace eCommerce.ShippingHub.Shipments;
 /// vế "<c>SubmitFailed</c> là hấp thụ" của guard §3.2 #1. 🚨 CẤM viết lại các điều kiện này ở app service/job/SQL (SQL chỉ lọc thô);
 /// test kiến trúc: <c>ShipmentAttemptResult.Rejected</c> ngoài <c>ShipmentAttempts.cs</c>/<c>ShipmentFailureMapper.cs</c> trong <c>modules/ShippingHub/**</c> = 0.
 /// <para>
-/// Hiện code theo <b>(b)</b> (<c>shp-001</c> v0.5.x §3.2 #5/#1 — <c>D-511</c> còn ĐỀ XUẤT (a′), chờ người). Chuyển (a′) = sửa MỘT vị từ job
-/// (<see cref="JobDuocNhat"/>) + MỘT vế guard (<see cref="SubmitFailedLaHapThu"/>) + ca test; KHÔNG đụng chỗ khác.
+/// Code theo <b>(a′)</b> (<c>shp-001</c> v0.5.24+ §3.2 #5/#1, BR-SHP-001-028 — <c>D-511</c> ĐÃ CHỐT bởi người ở <c>D-555</c> ①): vị từ job
+/// (<see cref="JobDuocNhat"/>) loại vận đơn toàn <c>Rejected</c>; guard (<see cref="SubmitFailedLaHapThu"/>) cho <c>Generation + 1</c> bất kể trần
+/// khi toàn <c>Rejected</c>. KHÔNG viết lại các điều kiện này ở chỗ khác.
 /// </para>
 /// </summary>
 public static class ShipmentAttempts
@@ -31,8 +32,8 @@ public static class ShipmentAttempts
     }
 
     /// <summary>
-    /// Vị từ chọn của job (§3.2 #5). <b>(b)</b>: <c>Status == SubmitFailed &amp;&amp; SubmitAttemptCount &lt; max</c>.
-    /// Chuyển (a′) = thêm <c>&amp;&amp; !ChacChanHangChuaTao(attempts)</c> — SỬA MỘT VỊ TỪ. <c>Draft</c> KHÔNG được job nhặt (Q15 <c>D-114</c>).
+    /// Vị từ chọn của job (§3.2 #5). <b>(a′)</b>: <c>Status == SubmitFailed &amp;&amp; SubmitAttemptCount &lt; max &amp;&amp; !ChacChanHangChuaTao(attempts)</c>
+    /// (<c>D-511</c>/<c>D-555</c> ①). <c>Draft</c> KHÔNG được job nhặt (Q15 <c>D-114</c>).
     /// </summary>
     public static bool JobDuocNhat(
         ShipmentStatus status,
@@ -41,12 +42,14 @@ public static class ShipmentAttempts
         IReadOnlyCollection<ShipmentAttemptResult> attempts)
     {
         ArgumentNullException.ThrowIfNull(attempts);
-        return status == ShipmentStatus.SubmitFailed && submitAttemptCount < maxAttempts;
+        return status == ShipmentStatus.SubmitFailed
+            && submitAttemptCount < maxAttempts
+            && !ChacChanHangChuaTao(attempts);
     }
 
     /// <summary>
-    /// Vế "<c>SubmitFailed</c> là hấp thụ" của guard §3.2 #1. <b>(b)</b>: <c>vuotTran &amp;&amp; (ChacChanHangChuaTao(attempts) || traHangXacNhanKhongCo)</c>
-    /// với <c>vuotTran = submitAttemptCount ≥ maxAttempts</c>. Chuyển (a′) = <c>ChacChanHangChuaTao(attempts) || (vuotTran &amp;&amp; traHangXacNhanKhongCo)</c> — SỬA MỘT VẾ.
+    /// Vế "<c>SubmitFailed</c> là hấp thụ" của guard §3.2 #1. <b>(a′)</b>: <c>ChacChanHangChuaTao(attempts) || (vuotTran &amp;&amp; traHangXacNhanKhongCo)</c>
+    /// với <c>vuotTran = submitAttemptCount ≥ maxAttempts</c> (<c>D-511</c>/<c>D-555</c> ①: toàn <c>Rejected</c> hấp thụ bất kể trần).
     /// <paramref name="traHangXacNhanKhongCo"/> = <c>false</c> khi không có <c>IShippingCarrierLookup</c> hoặc chưa tra được.
     /// </summary>
     public static bool SubmitFailedLaHapThu(
@@ -56,7 +59,7 @@ public static class ShipmentAttempts
         bool traHangXacNhanKhongCo)
     {
         var vuotTran = submitAttemptCount >= maxAttempts;
-        return vuotTran && (ChacChanHangChuaTao(attempts) || traHangXacNhanKhongCo);
+        return ChacChanHangChuaTao(attempts) || (vuotTran && traHangXacNhanKhongCo);
     }
 
     /// <summary>
