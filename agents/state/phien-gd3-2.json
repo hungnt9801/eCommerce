@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-424, D-485, D-555",
   "ghiChu": "Chuỗi gd3-2 (D-424): WP-53 → WP-19 → WP-31 → WP-20 → WP-21; mỗi WP một nhánh cắt từ đỉnh tich-hop/gd3-2; dong-wp FF vào tich-hop/gd3-2; đỏ cứng + SHP-004 sang gd3-3.",
-  "capNhat": "2026-12-15T19:44:05+07:00",
+  "capNhat": "2026-12-15T22:03:48+07:00",
   "rows": [
     {
       "id": "W53-0",
@@ -866,15 +866,17 @@
       "dependsOn": [
         "W19-p"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N261"
+      ],
       "nhanh": "feat/gd3-wp19-va-p2",
       "buoc": "F6–G6",
-      "evidence": null,
-      "ghiChu": "D-555",
-      "handover": null,
-      "batDau": null,
-      "xongLuc": null
+      "evidence": "G6 CI Linux run 49562925324 head 26509371 attempt 1: cong-15-buoc+openapi-drift+e2e-playwright success, Evidence.json Passed 27/27 (min 12), unit 5174, integration 821/0, E2E 167/167, visual 27/27+27 axe; luot 1 run 49543420954 do (D-558); build 0 err/8 warn; hooks 49/49; D-558",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n261.md",
+      "batDau": "2026-12-15T19:46:54+07:00",
+      "xongLuc": "2026-12-15T22:03:48+07:00"
     },
     {
       "id": "W20-p",

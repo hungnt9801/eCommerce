@@ -14,7 +14,7 @@ biên bản **người ký** (`D-454` ⛔(b)). Nợ P2 #1, #2 đã đóng ở `N
 
 - Nhánh/PR: `feat/gd3-wp19-va-p2` (cắt từ đỉnh `origin/tich-hop/gd3-2` = `c5efc277`, đã chứa `W19-5`; code cuối của vá P2 là
   `afdd702e`, HEAD `82c6771e` sau commit đóng phiên `N260`) → `tich-hop/gd3-2` (chuỗi GĐ3, `D-216`; fast-forward là việc của hàng
-  `W19-p5` sau G6 xanh, `D-447`). Nhánh gốc `feat/gd3-wp19-chuan-hoa-dia-chi` (HEAD `edac77e`) là phần `N214`–`N220` đã nằm trong
+  `W19-p5`; G6 đã XANH ở run `49562925324`, head `26509371`, `D-447` — sẵn sàng FF vào `tich-hop/gd3-2`). Nhánh gốc `feat/gd3-wp19-chuan-hoa-dia-chi` (HEAD `edac77e`) là phần `N214`–`N220` đã nằm trong
   nhánh tích hợp. Production chỉ nhận qua PR tích hợp `tich-hop/gd3-2` → `main` — **chưa** được phép (`D-454`).
   Các số đo diff/tệp ngay dưới là của `N220` (nhánh gốc), không đo lại ở `N261`.
 - Phần mã được triển khai (module `Address`, `ADDR-003`), đo bằng `git diff --shortstat origin/tich-hop/gd3-2...HEAD`:
@@ -211,10 +211,10 @@ Các dòng trên là số đo của `N219`/`N220` (trước đợt vá). Số đ
 | Review `W19-p` | `VERDICT: PASS` · P1 = 0 · P2 = 0 · P3 = 3 | `docs/reviews/ADDR-003-w19p-review.md` |
 | `pwsh -File tools/kiem-tat-ca.ps1 -DayDu` (G6) lượt 1 | 🔴 **ĐỎ — không phải G6.** Run `49543420954` (dispatch `N261`, head `82c6771e`, `D-447`): job `cong-15-buoc` đỏ ở bước 10 do 3 ca integration (818/821; unit 5174 pass); `openapi-drift` và `e2e-playwright` `success`. 2 ca tất định (`PostgreSqlShippingHubShp002SchemaTests` TC41 tĩnh và `W212d0_…`) vỡ vì migration `20261215115820_…` nối vào cuối `Assets/schema.sql` còn helper cắt `sau` đến hết tệp (`N260` chỉ chạy integration `~Address`). 1 ca ngẫu nhiên (`ShippingHubWebhookB1HostTests.TC07`) do masker che đoạn số trong GUID event id. Không dispatch lại cùng head (`D-447` ①(6)). | `D-558`; `artifacts/agents/n261-ci/` (gitignore) |
 | Sửa theo `D-558` (commit mới, chỉ `test/**`) | Helper cắt `sau` theo mã migration (fail-closed) và TC07 dùng event id không chữ số; **0** mã sản phẩm đổi. Đo cục bộ (ORCH chạy từng lệnh một mình): `dotnet build eCommerce.slnx --no-incremental` exit 0, 0 error, **8** warning (= baseline) · unit **5174** pass · cả bộ integration `--no-build` **821** pass / 0 fail (27 phút 41 giây) · TC07 ×20 là **20/20** pass · hooks **49/49** · link PASS · mermaid **215** khối 0 lỗi | `D-558`; `artifacts/agents/n261/` (gitignore) |
-| `pwsh -File tools/kiem-tat-ca.ps1 -DayDu` (G6) lượt 2 | ⏳ chờ — đúng một dispatch `ci.yml` trên head mới (`D-558` ⑥) | ORCH điền kết quả sau khi run kết thúc; **chưa** có kết luận xanh/đỏ |
+| `pwsh -File tools/kiem-tat-ca.ps1 -DayDu` (G6) lượt 2 | ✅ **XANH** — dispatch `ci.yml` trên nhánh WP (Linux, `D-447`), run `49562925324`, head `2650937128c88986f6eb7a64d76cb1d5a20ccefd` (`26509371`): job `cong-15-buoc` attempt 1 `success`, `Evidence.json` `verdict = Passed`, `runAttempt = 1`, **27/27** bước (tối thiểu 12), 0 bước bỏ qua · unit **5174/5174** · integration **821/821** (12 phút 49 giây trên CI) · E2E `167/167` ca · DB bất biến **25/25** · probe số địa chỉ **17/17** · visual **27/27** ảnh khớp + 27 ca axe · bundle (< 200 KB, `D-361`) và perf chạy và đạt · job `openapi-drift` `success` · job `e2e-playwright` `success`. Windows không dùng làm G6 (`D-335`). | `gh run view 49562925324`; `artifacts/agents/n261-ci2/` (`Evidence.json`, `gate.log`; gitignore) |
 
 - `agent ops` **không** tự chạy build/test/`kiem-tat-ca` trong các phiên này (ORCH đo); các số trên chép từ handover `N219` và `N260`, không đo lại.
-  Dòng G6 lượt 2 phải thay bằng kết quả thật (run, head, số bước, `Evidence.json`) trước khi dùng làm điều kiện đóng WP-19; lượt 1 đã đỏ nên **không** dùng làm G6.
+  G6 của đợt vá P2 là **lượt 2** (run `49562925324`, XANH); lượt 1 (run `49543420954`) đã đỏ nên **không** dùng làm G6.
 
 ### Kiểm sau triển khai (thủ công)
 
