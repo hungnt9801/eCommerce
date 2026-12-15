@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-424, D-485, D-555",
   "ghiChu": "Chuỗi gd3-2 (D-424): WP-53 → WP-19 → WP-31 → WP-20 → WP-21; mỗi WP một nhánh cắt từ đỉnh tich-hop/gd3-2; dong-wp FF vào tich-hop/gd3-2; đỏ cứng + SHP-004 sang gd3-3.",
-  "capNhat": "2026-12-15T07:16:20+07:00",
+  "capNhat": "2026-12-15T19:44:05+07:00",
   "rows": [
     {
       "id": "W53-0",
@@ -842,15 +842,17 @@
       "dependsOn": [
         "W21-5"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N260"
+      ],
       "nhanh": "feat/gd3-wp19-va-p2",
       "buoc": "Vá P2",
-      "evidence": null,
-      "ghiChu": "D-555",
-      "handover": null,
-      "batDau": null,
-      "xongLuc": null
+      "evidence": "build 0 err/8 warn(=baseline); dotnet test eCommerce.Tests 5154->5174 pass 0 fail; integration ~Address 182 pass; hooks 49/49; NC 1-4 do->xanh (NC-1b qua negative-control.ps1); REV PASS P1=0 P2=0 P3=3 (ADDR-003-w19p-review.md); D-556 D-557; migration 20261215115820 ap DB dev sau pg_dump 197121B; SHA afdd702e",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n260.md",
+      "batDau": "2026-12-15T18:39:15+07:00",
+      "xongLuc": "2026-12-15T19:44:05+07:00"
     },
     {
       "id": "W19-p5",
