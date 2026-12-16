@@ -1292,7 +1292,7 @@ if (-not $ChiKiemDb) {
             #    (`docs/bien-ban-duyet-gd1-*.md`, dong `Hinh thuc: DUYET` + bang cot `Ma`) lam nguon DAT
             #    cho **CA HAI** che do `Code` va `MergeMain`; tep guong tam thoi
             #    `docs/bien-ban-tam-duyet-gd3-guong-q5-*.md` **da bi xoa**. Vi vay ca nay chay tren repo
-            #    that de chung minh "do oan da het" nho bien ban GD1, VA van con mot ca am (`SHP-001`)
+            #    that de chung minh "do oan da het" nho bien ban GD1, VA van con mot ca am (`SHP-003`, WP-28)
             #    chung minh cong KHONG bi noi.
             # 📌 `exit 2` = KHONG XAC DINH DUOC (fail-closed) ⇒ ca nay DO. 📌 `Y9` la lop thu ba cua
             #    `D-211` ①: (1) `-TuKiem` moi lan cong chay · (2) `Y9` (ca nay) · (3) negative-control cua QA.
@@ -1344,13 +1344,17 @@ if (-not $ChiKiemDb) {
             $cheDoMergeWp15 = ChayScript $tepProbe @('-CheDo', 'MergeMain', '-WP', 'WP-15')
             KhangDinh ($cheDoMergeWp15.Ma -eq 0) ("-CheDo MergeMain (WP-15, khong ma) tren repo that phai exit 0 nhung do duoc {0}. Log:`n{1}" -f $cheDoMergeWp15.Ma, (Get-Content $cheDoMergeWp15.Log -Raw))
 
-            # 🛡️ CA AM ("cong van chat", chong noi kiem): `SHP-001` (WP-20) KHONG co trong bien ban nao
+            # 🛡️ CA AM ("cong van chat", chong noi kiem): `SHP-003` (WP-28) CHUA co chu ky NGUOI
             #    ⇒ `MergeMain` PHAI exit 1. Neu do duoc 0 thi cong da bi NOI ⇒ ca nay DO (`D-217` ④).
-            $mergeWp20 = ChayScript $tepProbe @('-CheDo', 'MergeMain', '-WP', 'WP-20')
-            KhangDinh ($mergeWp20.Ma -ne 0) ("-CheDo MergeMain -WP WP-20 (SHP-001, KHONG co trong bien ban nao) phai exit 1 (cong van chat) nhung do duoc {0} ⇒ CONG DA BI NOI (D-217 ④). Log:`n{1}" -f $mergeWp20.Ma, (Get-Content $mergeWp20.Log -Raw))
-            KhangDinh ($mergeWp20.Ma -eq 1) ("-CheDo MergeMain -WP WP-20 phai exit 1 (khong co chu ky NGUOI) nhung do duoc {0} (2 = KHONG XAC DINH DUOC). Log:`n{1}" -f $mergeWp20.Ma, (Get-Content $mergeWp20.Log -Raw))
+            # 📌 `D-560` ②: truoc day ca am dung `SHP-001` (WP-20) nhung nguoi da KY `SHP-001` trong
+            #    `docs/bien-ban-duyet-gd3-2-2026-12-16.md` ⇒ probe exit 0 (dung) va ca am bao do GIA. Chon
+            #    `SHP-003` vi la "do cung" §2.1 (can nguoi + ke toan ky), KHONG thuoc chuoi gd3-2.
+            # ⚠️ Khi nguoi KY `SHP-003` thi ca am nay PHAI chuyen sang WP khac con CHUA co chu ky (giu 2 khang dinh).
+            $mergeWp28 = ChayScript $tepProbe @('-CheDo', 'MergeMain', '-WP', 'WP-28')
+            KhangDinh ($mergeWp28.Ma -ne 0) ("-CheDo MergeMain -WP WP-28 (SHP-003, CHUA co chu ky NGUOI) phai exit 1 (cong van chat) nhung do duoc {0} ⇒ CONG DA BI NOI (D-217 ④, D-560 ②). Log:`n{1}" -f $mergeWp28.Ma, (Get-Content $mergeWp28.Log -Raw))
+            KhangDinh ($mergeWp28.Ma -eq 1) ("-CheDo MergeMain -WP WP-28 phai exit 1 (khong co chu ky NGUOI) nhung do duoc {0} (2 = KHONG XAC DINH DUOC). Log:`n{1}" -f $mergeWp28.Ma, (Get-Content $mergeWp28.Log -Raw))
 
-            Write-Output ("   -TuKiem exit {0} · Code exit {1} · MergeMain WP-17 exit {2} · Code WP-16 exit {3} · MergeMain WP-16 exit {4} · MergeMain WP-15 exit {5} · MergeMain WP-20 exit {6} (mong doi 1)" -f $tuKiem.Ma, $cheDoCode.Ma, $cheDoMerge.Ma, $codeWp16.Ma, $mergeWp16.Ma, $cheDoMergeWp15.Ma, $mergeWp20.Ma)
+            Write-Output ("   -TuKiem exit {0} · Code exit {1} · MergeMain WP-17 exit {2} · Code WP-16 exit {3} · MergeMain WP-16 exit {4} · MergeMain WP-15 exit {5} · MergeMain WP-28 exit {6} (mong doi 1)" -f $tuKiem.Ma, $cheDoCode.Ma, $cheDoMerge.Ma, $codeWp16.Ma, $mergeWp16.Ma, $cheDoMergeWp15.Ma, $mergeWp28.Ma)
         }
 
         It 'Y10) PR gop: -CheDo Auto trong ngu canh tich-hop/* -> main chay MergeMain tung WP (D-422 (2))' {
