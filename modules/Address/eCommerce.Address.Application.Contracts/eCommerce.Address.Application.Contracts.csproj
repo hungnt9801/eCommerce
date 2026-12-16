@@ -13,4 +13,10 @@
     <PackageReference Include="Volo.Abp.Ddd.Application.Contracts" />
   </ItemGroup>
 
+  <!-- `ADDR-003` — chỉ để 3 ETO gắn marker `eCommerce.Kernel.Events.INotificationEvent` (`D-455`).
+       Kernel không phải `Address.Domain` (khuôn Promotions/Notification Contracts). -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\shared\eCommerce.Kernel\eCommerce.Kernel.csproj" />
+  </ItemGroup>
+
 </Project>

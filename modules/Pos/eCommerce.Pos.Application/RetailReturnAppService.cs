@@ -31,8 +31,10 @@ public class RetailReturnAppService : ApplicationService, IRetailReturnAppServic
     private readonly IRepository<CashSession, Guid> _ca;
     private readonly IPosStockGateway _kho;
 
-    /// <summary>🆕 `WP-07` — sổ điểm/công nợ của khách (cùng UoW với phiếu trả).</summary>
-    private readonly eCommerce.Customers.ICustomerLedger _soKhach;
+    /// <summary>
+    /// 🆕 `WP-31` (`D-168`) — cổng thu hồi điểm thưởng + sổ khách (A3), cùng UoW với phiếu trả (thay `ICustomerLedger` của `WP-07`).
+    /// </summary>
+    private readonly eCommerce.Loyalty.ILoyaltyEarnGateway _diemThuong;
 
     public RetailReturnAppService(
         IRepository<RetailReturn, Guid> phieuTra,
@@ -41,7 +43,7 @@ public class RetailReturnAppService : ApplicationService, IRetailReturnAppServic
         IRepository<RetailBillLine, Guid> dongHoaDon,
         IRepository<CashSession, Guid> ca,
         IPosStockGateway kho,
-        eCommerce.Customers.ICustomerLedger soKhach)
+        eCommerce.Loyalty.ILoyaltyEarnGateway diemThuong)
     {
         _phieuTra = phieuTra;
         _dongTra = dongTra;
@@ -49,7 +51,7 @@ public class RetailReturnAppService : ApplicationService, IRetailReturnAppServic
         _dongHoaDon = dongHoaDon;
         _ca = ca;
         _kho = kho;
-        _soKhach = soKhach;
+        _diemThuong = diemThuong;
     }
 
     /// <inheritdoc />
@@ -89,6 +91,10 @@ public class RetailReturnAppService : ApplicationService, IRetailReturnAppServic
             hoaDon.WarehouseId,
             caDangMo?.Id,
             hoaDon.CustomerId);
+
+        // 🆕 `WP-31` (`D-491` (2)) — CHỤP `ReturnedQuantity` của MỌI dòng gốc **TRƯỚC** `foreach (input.Lines)` ⇒ `V_trước`.
+        //    🚨 KHÔNG chụp trong vòng `CongTra`: từ dòng yêu cầu thứ hai, `V_trước` đã gồm phần vừa trả.
+        var daTraTruoc = dongHoaDon.ToDictionary(x => x.Id, x => x.ReturnedQuantity);
 
         var dongTra = new List<RetailReturnLine>();
 
@@ -141,14 +147,21 @@ public class RetailReturnAppService : ApplicationService, IRetailReturnAppServic
             }
         }
 
+        // 🆕 `WP-31` — `T`/`V`/`V_trước` theo DÒNG (hàm thuần `TinhDiemTraHang`): chụp lại SAU khi `foreach` kết thúc.
+        var diemTraHang = TinhDiemTraHang.Tinh(dongHoaDon.Select(x => new TinhDiemTraHang.Dong(
+            ThanhTien: x.Amount,
+            SoLuong: x.Quantity,
+            DaTraTruoc: daTraTruoc[x.Id],
+            DaTraSau: x.ReturnedQuantity)));
+
         phieu.GanDong(dongTra);
 
         phieu.TinhTien(
             input.ReturnFeeAmount,
             hoaDon.DebtAmount,
             input.RefundMethod,
-            input.PointsReversed,
-            input.Note);
+            pointsReversed: 0m, // 🔒 `D-168` (3)/`D-491`: điểm thu hồi do SERVER tính (cổng A3) — bỏ `input.PointsReversed`.
+            ghiChu: input.Note);
 
         // ══════════════════════════════════════════════════════════════════════════════════════════
         // GHI: phiếu → dòng → NHẬP KHO → giảm nợ hoá đơn → lưu dòng hoá đơn (ReturnedQuantity)
@@ -177,15 +190,31 @@ public class RetailReturnAppService : ApplicationService, IRetailReturnAppServic
         await _hoaDon.UpdateAsync(hoaDon, autoSave: true);
         await _dongHoaDon.UpdateManyAsync(dongHoaDon, autoSave: true);
 
-        // 🆕 `WP-07` — ghi **sổ khách**: trừ tiền tích luỹ (hàng trả), thu hồi điểm đã tích của phần trả,
-        // và giảm công nợ ĐÚNG phần `DebtReductionAmount` đã giảm trên hoá đơn ⇐ hai bên là **một** sự kiện.
-        // 📌 Đặt sau khi hoá đơn đã giảm nợ để nếu sổ khách ném thì cả hai cùng rollback (cùng UoW).
-        await _soKhach.GhiNhanTraHangAsync(
+        // 🆕 `WP-31` (`D-168`) — thu hồi ĐIỂM THƯỞNG + ghi **sổ khách** qua cổng A3: trừ tiền tích luỹ (hàng trả), thu hồi điểm
+        // theo tỉ lệ `V`/`T`, giảm công nợ ĐÚNG phần `DebtReductionAmount` đã giảm trên hoá đơn ⇐ hai bên là **một** sự kiện.
+        // 📌 Đặt sau khi hoá đơn đã giảm nợ để nếu cổng ném thì cả hai cùng rollback (cùng UoW). Hoá đơn gốc không có khách ⇒
+        //    `customerId = null` ⇒ cổng trả 0, không ghi.
+        var ketQuaDiem = await _diemThuong.GhiNhanDaoDiemTraHangBanLeAsync(
             phieu.CustomerId,
+            hoaDon.Id,
+            phieu.Id,
+            diemTraHang.T,
+            diemTraHang.V,
+            diemTraHang.VTruoc,
             tienHangTra: phieu.GoodsAmount,
-            diemThuHoi: phieu.PointsReversed,
             noGiam: phieu.DebtReductionAmount,
             nguon: $"POS-TRA:{phieu.Number}");
+
+        phieu.GanDiemThuHoi(ketQuaDiem.DiemDaDao);
+
+        // 📌 `D-491` (1): client gửi `PointsReversed` ≠ 0 mà khác số server ⇒ BỎ QUA (không ném, không metric) + log có cấu trúc.
+        if (input.PointsReversed != 0m && input.PointsReversed != phieu.PointsReversed)
+        {
+            Logger.LogInformation(
+                "POS: bỏ qua PointsReversed của client — RetailReturnId {RetailReturnId}, RetailBillId {RetailBillId}, " +
+                "client {PointsReversedClient}, server {PointsReversedServer}. [LOY-D491]",
+                phieu.Id, hoaDon.Id, input.PointsReversed, phieu.PointsReversed);
+        }
 
         Logger.LogInformation(
             "POS: TRẢ HÀNG {Number} cho hoá đơn {HoaDon} · hàng trả {Hang} · phí {Phi} · giảm nợ {GiamNo} · " +

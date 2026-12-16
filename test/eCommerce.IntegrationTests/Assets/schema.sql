@@ -4782,3 +4782,646 @@ VALUES ('20261128052137_Added_Pricing_CostEngine', '10.0.11');
 
 COMMIT;
 
+START TRANSACTION;
+CREATE TABLE "AddrNormalizationInputTexts" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "LedgerId" uuid NOT NULL,
+    "RawText" character varying(512),
+    "StreetLine" character varying(256),
+    "CreatedAtUtc" timestamp with time zone NOT NULL,
+    CONSTRAINT "PK_AddrNormalizationInputTexts" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_AddrNormInputTexts_KhongRong" CHECK (("RawText" IS NULL OR btrim("RawText") <> '') AND ("StreetLine" IS NULL OR btrim("StreetLine") <> '') AND ("RawText" IS NOT NULL OR "StreetLine" IS NOT NULL))
+);
+
+CREATE TABLE "AddrNormalizationLedger" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "IdempotencyKey" character varying(256) NOT NULL,
+    "SourceEntityType" character varying(32) NOT NULL,
+    "SourceEntityId" uuid NOT NULL,
+    "InputSnapshot" jsonb NOT NULL,
+    "InputHash" character(64),
+    "Outcome" smallint NOT NULL,
+    "Method" smallint NOT NULL,
+    "FromSchemaVersion" smallint,
+    "ToSchemaVersion" smallint,
+    "MappingImportId" uuid,
+    "ReasonCode" smallint,
+    "Candidates" jsonb,
+    "ReviewDeadlineUtc" timestamp with time zone,
+    "ReviewLedgerId" uuid,
+    "SourceLedgerId" uuid,
+    "HasFreeText" boolean NOT NULL,
+    "ActorUserId" uuid,
+    "ResultAddressId" uuid,
+    "FromProvinceCode" character varying(5),
+    "FromDistrictCode" character varying(5),
+    "FromWardCode" character varying(5),
+    "ToProvinceCode" character varying(5),
+    "ToWardCode" character varying(5),
+    "OccurredAtUtc" timestamp with time zone NOT NULL,
+    "CorrelationId" character varying(128) NOT NULL,
+    "Note" character varying(2048),
+    "ExtraProperties" text NOT NULL,
+    "ConcurrencyStamp" character varying(40) NOT NULL,
+    "CreationTime" timestamp with time zone NOT NULL,
+    "CreatorId" uuid,
+    CONSTRAINT "PK_AddrNormalizationLedger" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_AddrNormalizationLedger_InputHashHex" CHECK ("InputHash" IS NULL OR "InputHash" ~ '^[0-9a-f]{64}$'),
+    CONSTRAINT "CK_AddrNormalizationLedger_Method" CHECK ("Method" in (0, 1, 2, 3, 4, 5)),
+    CONSTRAINT "CK_AddrNormalizationLedger_Outcome" CHECK ("Outcome" in (0, 1, 2, 3)),
+    CONSTRAINT "CK_AddrNormalizationLedger_ReasonCode" CHECK ("ReasonCode" IS NULL OR ("Outcome" = 1 AND "ReasonCode" in (0, 1, 2, 3, 4, 5))),
+    CONSTRAINT "CK_AddrNormalizationLedger_RejectNote" CHECK ("Method" <> 4 OR btrim(coalesce("Note", '')) <> ''),
+    CONSTRAINT "CK_AddrNormalizationLedger_SchemaVersion" CHECK (("FromSchemaVersion" IS NULL OR "FromSchemaVersion" in (1, 2)) AND ("ToSchemaVersion" IS NULL OR "ToSchemaVersion" in (1, 2))),
+    CONSTRAINT "CK_AddrNormalizationLedger_SourceLedgerId" CHECK (("SourceLedgerId" IS NULL) = ("ReviewLedgerId" IS NULL AND "ReasonCode" IS DISTINCT FROM 5))
+);
+
+CREATE TABLE "AddrUnitMappingImports" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "SourceName" character varying(128) NOT NULL,
+    "SourceHash" character(64) NOT NULL,
+    "LegalBasis" character varying(512) NOT NULL,
+    "EffectiveFrom" date NOT NULL,
+    "ImportedAtUtc" timestamp with time zone NOT NULL,
+    "ImportedBy" character varying(128) NOT NULL,
+    "Outcome" smallint NOT NULL,
+    "ErrorCode" character varying(64),
+    "SoNhomMoi" integer NOT NULL,
+    "SoNhomThayThe" integer NOT NULL,
+    "SoNhomGiuNguyen" integer NOT NULL,
+    "SoDongThem" integer NOT NULL,
+    "SoDongNgungHieuLuc" integer NOT NULL,
+    "ExtraProperties" text NOT NULL,
+    "ConcurrencyStamp" character varying(40) NOT NULL,
+    "CreationTime" timestamp with time zone NOT NULL,
+    "CreatorId" uuid,
+    CONSTRAINT "PK_AddrUnitMappingImports" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_AddrUnitMappingImports_LegalBasis" CHECK (btrim("LegalBasis") <> ''),
+    CONSTRAINT "CK_AddrUnitMappingImports_Outcome" CHECK ("Outcome" in (0, 1, 2)),
+    CONSTRAINT "CK_AddrUnitMappingImports_SoDem" CHECK ("SoNhomMoi" >= 0 AND "SoNhomThayThe" >= 0 AND "SoNhomGiuNguyen" >= 0 AND "SoDongThem" >= 0 AND "SoDongNgungHieuLuc" >= 0),
+    CONSTRAINT "CK_AddrUnitMappingImports_SourceHashHex" CHECK ("SourceHash" ~ '^[0-9a-f]{64}$')
+);
+
+CREATE TABLE "AddrUnitMappings" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "ImportId" uuid NOT NULL,
+    "FromSchemaVersion" smallint NOT NULL,
+    "ToSchemaVersion" smallint NOT NULL,
+    "FromLevel" smallint NOT NULL,
+    "ToLevel" smallint NOT NULL,
+    "FromCode" character varying(5) NOT NULL,
+    "ToCode" character varying(5) NOT NULL,
+    "MappingKind" smallint NOT NULL,
+    "CoverageNote" character varying(512),
+    "LegalBasis" character varying(512) NOT NULL,
+    "IsActive" boolean NOT NULL,
+    "SupersededByImportId" uuid,
+    CONSTRAINT "PK_AddrUnitMappings" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_AddrUnitMappings_CoverageNote" CHECK ("MappingKind" <> 1 OR btrim(coalesce("CoverageNote", '')) <> ''),
+    CONSTRAINT "CK_AddrUnitMappings_FromCode" CHECK (("FromLevel" = 1 AND "FromCode" ~ '^[0-9]{2}$') OR ("FromLevel" = 2 AND "FromCode" ~ '^[0-9]{5}$') OR ("FromLevel" = 3 AND "FromCode" ~ '^[0-9]{3}$')),
+    CONSTRAINT "CK_AddrUnitMappings_IsActiveSupersededBy" CHECK ("IsActive" = ("SupersededByImportId" IS NULL)),
+    CONSTRAINT "CK_AddrUnitMappings_LegalBasis" CHECK (btrim("LegalBasis") <> ''),
+    CONSTRAINT "CK_AddrUnitMappings_Level" CHECK ("FromLevel" in (1, 2, 3) AND "ToLevel" in (1, 2)),
+    CONSTRAINT "CK_AddrUnitMappings_MappingKind" CHECK ("MappingKind" in (0, 1, 2)),
+    CONSTRAINT "CK_AddrUnitMappings_SchemaVersion" CHECK ("FromSchemaVersion" in (1, 2) AND "ToSchemaVersion" in (1, 2)),
+    CONSTRAINT "CK_AddrUnitMappings_ToCode" CHECK (("ToLevel" = 1 AND "ToCode" ~ '^[0-9]{2}$') OR ("ToLevel" = 2 AND "ToCode" ~ '^[0-9]{5}$')),
+    CONSTRAINT "FK_AddrUnitMappings_AddrUnitMappingImports_ImportId" FOREIGN KEY ("ImportId") REFERENCES "AddrUnitMappingImports" ("Id") ON DELETE RESTRICT
+);
+
+CREATE INDEX "IX_AddrNormLedger_CXN_Huyen" ON "AddrNormalizationLedger" ("TenantId", "FromSchemaVersion", "FromDistrictCode") WHERE "Outcome" = 1;
+
+CREATE INDEX "IX_AddrNormLedger_CXN_Tinh" ON "AddrNormalizationLedger" ("TenantId", "FromSchemaVersion", "FromProvinceCode") WHERE "Outcome" = 1;
+
+CREATE INDEX "IX_AddrNormLedger_CXN_Xa" ON "AddrNormalizationLedger" ("TenantId", "FromSchemaVersion", "FromWardCode") WHERE "Outcome" = 1;
+
+CREATE INDEX "IX_AddrNormLedger_KQ_Tinh" ON "AddrNormalizationLedger" ("TenantId", "ToSchemaVersion", "ToProvinceCode") WHERE "Outcome" = 0;
+
+CREATE INDEX "IX_AddrNormLedger_KQ_Xa" ON "AddrNormalizationLedger" ("TenantId", "ToSchemaVersion", "ToWardCode") WHERE "Outcome" = 0;
+
+CREATE INDEX "IX_AddrNormLedger_Tenant_MappingImport" ON "AddrNormalizationLedger" ("TenantId", "MappingImportId") WHERE "Outcome" = 0;
+
+CREATE INDEX "IX_AddrNormLedger_Tenant_ResultAddress" ON "AddrNormalizationLedger" ("TenantId", "ResultAddressId") WHERE "ResultAddressId" IS NOT NULL;
+
+CREATE INDEX "IX_AddrNormLedger_Tenant_ReviewLedger" ON "AddrNormalizationLedger" ("TenantId", "ReviewLedgerId") WHERE "ReviewLedgerId" IS NOT NULL;
+
+CREATE INDEX "IX_AddrNormLedger_Tenant_Source_OccurredAt" ON "AddrNormalizationLedger" ("TenantId", "SourceEntityId", "OccurredAtUtc");
+
+CREATE INDEX "IX_AddrUnitMappingImports_ImportedAtUtc" ON "AddrUnitMappingImports" ("ImportedAtUtc");
+
+CREATE INDEX "IX_AddrUnitMappings_Group_Active" ON "AddrUnitMappings" ("FromSchemaVersion", "ToSchemaVersion", "FromLevel", "FromCode") WHERE "IsActive";
+
+CREATE INDEX "IX_AddrUnitMappings_ImportId" ON "AddrUnitMappings" ("ImportId");
+
+CREATE INDEX "IX_AddrUnitMappings_SupersededBy" ON "AddrUnitMappings" ("SupersededByImportId") WHERE "SupersededByImportId" IS NOT NULL;
+
+CREATE UNIQUE INDEX "UX_AddrUnitMappingImports_Tenant_SourceHash_Applied" ON "AddrUnitMappingImports" ("TenantId", "SourceHash") NULLS NOT DISTINCT WHERE "Outcome" = 0;
+
+CREATE UNIQUE INDEX "UX_AddrUnitMappings_Tenant_Import_FromTo" ON "AddrUnitMappings" ("TenantId", "ImportId", "FromSchemaVersion", "ToSchemaVersion", "FromLevel", "FromCode", "ToLevel", "ToCode") NULLS NOT DISTINCT;
+
+CREATE UNIQUE INDEX "UX_AddrUnitMappings_Tenant_FromTo_Active" ON "AddrUnitMappings" ("TenantId", "FromSchemaVersion", "ToSchemaVersion", "FromLevel", "FromCode", "ToLevel", "ToCode") NULLS NOT DISTINCT WHERE "IsActive";
+
+CREATE UNIQUE INDEX "UX_AddrNormLedger_Tenant_IdempotencyKey" ON "AddrNormalizationLedger" ("TenantId", "IdempotencyKey") NULLS NOT DISTINCT;
+
+CREATE UNIQUE INDEX "UX_AddrNormInputTexts_Tenant_Ledger" ON "AddrNormalizationInputTexts" ("TenantId", "LedgerId") NULLS NOT DISTINCT;
+
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261211032958_Add_Addr003_ChuanHoaDiaChi', '10.0.11');
+
+COMMIT;
+
+START TRANSACTION;
+CREATE TABLE "LoyAccounts" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "CustomerId" uuid NOT NULL,
+    "Status" integer NOT NULL,
+    "ExtraProperties" text NOT NULL,
+    "ConcurrencyStamp" character varying(40) NOT NULL,
+    "CreationTime" timestamp with time zone NOT NULL,
+    "CreatorId" uuid,
+    "LastModificationTime" timestamp with time zone,
+    "LastModifierId" uuid,
+    "IsDeleted" boolean NOT NULL DEFAULT FALSE,
+    "DeleterId" uuid,
+    "DeletionTime" timestamp with time zone,
+    CONSTRAINT "PK_LoyAccounts" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_LoyAccounts_Status" CHECK ("Status" IN (0, 1, 2))
+);
+
+CREATE TABLE "LoyAdjustmentRequests" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "AccountId" uuid NOT NULL,
+    "CustomerId" uuid NOT NULL,
+    "Amount" numeric(18,2) NOT NULL,
+    "Reason" character varying(512) NOT NULL,
+    "TicketId" character varying(64) NOT NULL,
+    "Status" integer NOT NULL,
+    "RequestedBy" uuid NOT NULL,
+    "DecidedBy" uuid,
+    "DecidedAtUtc" timestamp with time zone,
+    "AppliedAtUtc" timestamp with time zone,
+    "ExtraProperties" text NOT NULL,
+    "ConcurrencyStamp" character varying(40) NOT NULL,
+    "CreationTime" timestamp with time zone NOT NULL,
+    "CreatorId" uuid,
+    "LastModificationTime" timestamp with time zone,
+    "LastModifierId" uuid,
+    "IsDeleted" boolean NOT NULL DEFAULT FALSE,
+    "DeleterId" uuid,
+    "DeletionTime" timestamp with time zone,
+    CONSTRAINT "PK_LoyAdjustmentRequests" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_LoyAdjustmentRequests_Amount" CHECK ("Amount" <> 0),
+    CONSTRAINT "CK_LoyAdjustmentRequests_Status" CHECK ("Status" IN (0, 1, 2, 3, 4))
+);
+
+CREATE TABLE "LoyConsumptions" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "RedemptionId" uuid NOT NULL,
+    "CreditLotId" uuid NOT NULL,
+    "Amount" numeric(18,2) NOT NULL,
+    CONSTRAINT "PK_LoyConsumptions" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_LoyConsumptions_Amount" CHECK ("Amount" > 0)
+);
+
+CREATE TABLE "LoyCreditLots" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "AccountId" uuid NOT NULL,
+    "SourceLedgerEntryId" uuid NOT NULL,
+    "OriginalAmount" numeric(18,2) NOT NULL,
+    "RemainingAmount" numeric(18,2) NOT NULL,
+    "EarnedAtUtc" timestamp with time zone NOT NULL,
+    "ExpiresAtUtc" timestamp with time zone,
+    CONSTRAINT "PK_LoyCreditLots" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_LoyCreditLots_Amount" CHECK ("OriginalAmount" > 0 AND "RemainingAmount" >= 0 AND "RemainingAmount" <= "OriginalAmount")
+);
+
+CREATE TABLE "LoyLedgerEntries" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "AccountId" uuid NOT NULL,
+    "CustomerId" uuid NOT NULL,
+    "EntryType" integer NOT NULL,
+    "AmountDelta" numeric(18,2) NOT NULL,
+    "BalanceAfter" numeric(18,2) NOT NULL,
+    "ReferenceType" character varying(64) NOT NULL,
+    "ReferenceId" character varying(128) NOT NULL,
+    "RuleId" uuid,
+    "OccurredAtUtc" timestamp with time zone NOT NULL,
+    "Note" character varying(512),
+    "ExtraProperties" text NOT NULL,
+    "ConcurrencyStamp" character varying(40) NOT NULL,
+    "CreationTime" timestamp with time zone NOT NULL,
+    "CreatorId" uuid,
+    CONSTRAINT "PK_LoyLedgerEntries" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_LoyLedgerEntries_EntryType" CHECK ("EntryType" IN (0, 1, 2, 3, 4, 5)),
+    CONSTRAINT "CK_LoyLedgerEntries_Sign" CHECK (("EntryType" IN (0, 2) AND "AmountDelta" > 0) OR ("EntryType" IN (1, 4) AND "AmountDelta" < 0) OR ("EntryType" = 3 AND "AmountDelta" <= 0) OR ("EntryType" = 5 AND "AmountDelta" <> 0))
+);
+
+CREATE TABLE "LoyProgramRules" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "Name" character varying(128) NOT NULL,
+    "EarningRate" numeric(18,6) NOT NULL,
+    "MinRedeemAmount" numeric(18,2) NOT NULL,
+    "MaxRedeemPercentOfOrder" integer NOT NULL,
+    "PointExpiryDays" integer,
+    "EffectiveFrom" date NOT NULL,
+    "EffectiveTo" date,
+    "IsActive" boolean NOT NULL,
+    "ExtraProperties" text NOT NULL,
+    "ConcurrencyStamp" character varying(40) NOT NULL,
+    "CreationTime" timestamp with time zone NOT NULL,
+    "CreatorId" uuid,
+    "LastModificationTime" timestamp with time zone,
+    "LastModifierId" uuid,
+    "IsDeleted" boolean NOT NULL DEFAULT FALSE,
+    "DeleterId" uuid,
+    "DeletionTime" timestamp with time zone,
+    CONSTRAINT "PK_LoyProgramRules" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_LoyProgramRules_Values" CHECK ("EarningRate" >= 0 AND "MinRedeemAmount" >= 0 AND "MaxRedeemPercentOfOrder" BETWEEN 0 AND 100 AND ("PointExpiryDays" IS NULL OR "PointExpiryDays" > 0)),
+    CONSTRAINT "CK_LoyProgramRules_Window" CHECK ("EffectiveTo" IS NULL OR "EffectiveTo" > "EffectiveFrom")
+);
+
+CREATE TABLE "LoyRedemptions" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "AccountId" uuid NOT NULL,
+    "CustomerId" uuid NOT NULL,
+    "Amount" numeric(18,2) NOT NULL,
+    "Status" integer NOT NULL,
+    "IdempotencyKey" character varying(256) NOT NULL,
+    "OrderId" uuid,
+    "RetailBillId" uuid,
+    "AppliedAtUtc" timestamp with time zone NOT NULL,
+    "VoidedAtUtc" timestamp with time zone,
+    "OrphanCheckedAtUtc" timestamp with time zone,
+    "BalanceAfter" numeric(18,2) NOT NULL,
+    "VoidReason" character varying(512),
+    "ExtraProperties" text NOT NULL,
+    "ConcurrencyStamp" character varying(40) NOT NULL,
+    "CreationTime" timestamp with time zone NOT NULL,
+    "CreatorId" uuid,
+    "LastModificationTime" timestamp with time zone,
+    "LastModifierId" uuid,
+    "IsDeleted" boolean NOT NULL DEFAULT FALSE,
+    "DeleterId" uuid,
+    "DeletionTime" timestamp with time zone,
+    CONSTRAINT "PK_LoyRedemptions" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_LoyRedemptions_Amount" CHECK ("Amount" > 0),
+    CONSTRAINT "CK_LoyRedemptions_MotNguon" CHECK (NOT ("OrderId" IS NOT NULL AND "RetailBillId" IS NOT NULL)),
+    CONSTRAINT "CK_LoyRedemptions_Status" CHECK ("Status" IN (0, 1, 2, 3))
+);
+
+CREATE UNIQUE INDEX "UX_LoyAccounts_TenantId_CustomerId" ON "LoyAccounts" ("TenantId", "CustomerId") NULLS NOT DISTINCT;
+
+CREATE INDEX "IX_LoyAdjustmentRequests_TenantId_Status_CreationTime" ON "LoyAdjustmentRequests" ("TenantId", "Status", "CreationTime");
+
+CREATE UNIQUE INDEX "UX_LoyConsumptions_RedemptionId_CreditLotId" ON "LoyConsumptions" ("RedemptionId", "CreditLotId");
+
+CREATE INDEX "IX_LoyCreditLots_AccountId_Fifo" ON "LoyCreditLots" ("AccountId", "ExpiresAtUtc", "EarnedAtUtc", "Id") WHERE "RemainingAmount" > 0;
+
+CREATE INDEX "IX_LoyCreditLots_TenantId_ExpiresAtUtc_Remaining" ON "LoyCreditLots" ("TenantId", "ExpiresAtUtc", "RemainingAmount");
+
+CREATE UNIQUE INDEX "UX_LoyCreditLots_SourceLedgerEntryId" ON "LoyCreditLots" ("SourceLedgerEntryId");
+
+CREATE INDEX "IX_LoyLedgerEntries_TenantId_AccountId_OccurredAtUtc" ON "LoyLedgerEntries" ("TenantId", "AccountId", "OccurredAtUtc");
+
+CREATE UNIQUE INDEX "UX_LoyLedgerEntries_Tenant_RefType_RefId_EntryType" ON "LoyLedgerEntries" ("TenantId", "ReferenceType", "ReferenceId", "EntryType") NULLS NOT DISTINCT;
+
+CREATE INDEX "IX_LoyRedemptions_Orphan" ON "LoyRedemptions" ("TenantId", "AppliedAtUtc") WHERE "Status" = 1 AND "OrderId" IS NOT NULL AND "OrphanCheckedAtUtc" IS NULL;
+
+CREATE UNIQUE INDEX "UX_LoyRedemptions_TenantId_IdempotencyKey" ON "LoyRedemptions" ("TenantId", "IdempotencyKey") NULLS NOT DISTINCT;
+
+CREATE UNIQUE INDEX "UX_LoyRedemptions_TenantId_OrderId" ON "LoyRedemptions" ("TenantId", "OrderId") NULLS NOT DISTINCT WHERE "OrderId" IS NOT NULL;
+
+CREATE UNIQUE INDEX "UX_LoyRedemptions_TenantId_RetailBillId" ON "LoyRedemptions" ("TenantId", "RetailBillId") NULLS NOT DISTINCT WHERE "RetailBillId" IS NOT NULL;
+
+CREATE EXTENSION IF NOT EXISTS btree_gist;
+
+ALTER TABLE "LoyProgramRules"
+    ADD CONSTRAINT "EX_LoyProgramRules_Tenant_Window"
+    EXCLUDE USING gist (
+        (COALESCE("TenantId", '00000000-0000-0000-0000-000000000000'::uuid)) WITH =,
+        daterange("EffectiveFrom", "EffectiveTo", '[)') WITH &&
+    ) WHERE ("IsActive" AND NOT "IsDeleted");
+
+CREATE FUNCTION loy_ledger_entries_append_only() RETURNS trigger AS $$
+BEGIN
+    RAISE EXCEPTION 'LoyLedgerEntries là append-only (%): không được UPDATE/DELETE', TG_OP
+        USING ERRCODE = 'restrict_violation';
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER "LoyLedgerEntries_AppendOnly"
+    BEFORE UPDATE OR DELETE ON "LoyLedgerEntries"
+    FOR EACH ROW EXECUTE FUNCTION loy_ledger_entries_append_only();
+
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261212003706_Added_Loyalty_Points', '10.0.11');
+
+COMMIT;
+
+START TRANSACTION;
+CREATE UNIQUE INDEX "UX_LoyAdjustmentRequests_TenantId_CustomerId_TicketId" ON "LoyAdjustmentRequests" ("TenantId", "CustomerId", "TicketId") NULLS NOT DISTINCT;
+
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261212163116_Added_LoyAdjustmentRequests_Ticket_Unique', '10.0.11');
+
+COMMIT;
+
+START TRANSACTION;
+CREATE TABLE "ShpCarriers" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "ProviderCode" character varying(32) NOT NULL,
+    "DisplayName" character varying(256) NOT NULL,
+    "IsEnabled" boolean NOT NULL,
+    "AddressModel" integer NOT NULL,
+    "ConfigKey" character varying(64) NOT NULL,
+    CONSTRAINT "PK_ShpCarriers" PRIMARY KEY ("Id")
+);
+
+CREATE TABLE "ShpShipments" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "OrderId" uuid NOT NULL,
+    "OrderNumber" character varying(64),
+    "Generation" integer NOT NULL,
+    "ChannelCode" character varying(32),
+    "ProviderCode" character varying(32) NOT NULL,
+    "ClientOrderCode" character varying(64) NOT NULL,
+    "ProviderTrackingCode" character varying(64),
+    "Status" integer NOT NULL,
+    "StatusSource" integer NOT NULL,
+    "ConfirmedAtUtc" timestamp with time zone,
+    "PendingConfirmStatus" integer,
+    "ProviderStatusCode" character varying(64),
+    "LastProviderEventAtUtc" timestamp with time zone,
+    "SlaDueAtUtc" timestamp with time zone,
+    "ReconcileAttemptCount" integer NOT NULL,
+    "LastReconciledAtUtc" timestamp with time zone,
+    "CodAmount" numeric(18,4) NOT NULL,
+    "CodCurrency" character(3) NOT NULL,
+    "ShippingFee" numeric(18,4),
+    "ShippingFeeCurrency" character(3),
+    "EstimatedShippingFee" numeric(18,4),
+    "SubmitAttemptCount" integer NOT NULL,
+    "TotalWeightGrams" integer,
+    "RecipientName" character varying(256),
+    "RecipientPhone" character varying(32),
+    "DeliverySchemaVersion" integer,
+    "DeliveryTinhCode" character varying(32),
+    "DeliveryHuyenCode" character varying(32),
+    "DeliveryXaCode" character varying(32),
+    "DeliveryTenTinh" character varying(256),
+    "DeliveryTenHuyen" character varying(256),
+    "DeliveryTenXa" character varying(256),
+    "DeliverySoNhaDuong" character varying(512),
+    "DeliveryDiaChiDayDu" character varying(1024),
+    "FailureCode" character varying(64),
+    "FailureReason" character varying(2048),
+    "CreatedAtUtc" timestamp with time zone NOT NULL,
+    CONSTRAINT "PK_ShpShipments" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_ShpShipments_BR004" CHECK (("Status" NOT IN (7, 8)) OR ("ConfirmedAtUtc" IS NOT NULL AND "StatusSource" = 1)),
+    CONSTRAINT "CK_ShpShipments_ClientOrderCode" CHECK ("ClientOrderCode" <> ''),
+    CONSTRAINT "CK_ShpShipments_CodCurrency" CHECK ("CodCurrency" ~ '^[A-Z]{3}$'),
+    CONSTRAINT "CK_ShpShipments_Created_TrackingCode" CHECK ("Status" <> 0 OR "ProviderTrackingCode" IS NOT NULL),
+    CONSTRAINT "CK_ShpShipments_Generation" CHECK ("Generation" >= 1),
+    CONSTRAINT "CK_ShpShipments_PhiKhiCoTrangThaiHang" CHECK ("Status" IN (9, 10, 11, 12) OR ("ShippingFee" IS NOT NULL AND "ShippingFeeCurrency" IS NOT NULL)),
+    CONSTRAINT "CK_ShpShipments_ShippingFeeCurrency" CHECK ("ShippingFeeCurrency" ~ '^[A-Z]{3}$'),
+    CONSTRAINT "CK_ShpShipments_TienKhongAm" CHECK ("CodAmount" >= 0 AND "ShippingFee" >= 0 AND "EstimatedShippingFee" >= 0)
+);
+
+CREATE TABLE "ShpShippingServices" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "CarrierId" uuid NOT NULL,
+    "ProviderServiceId" character varying(64) NOT NULL,
+    "Name" character varying(256) NOT NULL,
+    "IsEnabled" boolean NOT NULL,
+    "EffectiveFrom" date NOT NULL,
+    "EffectiveTo" date,
+    CONSTRAINT "PK_ShpShippingServices" PRIMARY KEY ("Id"),
+    CONSTRAINT "FK_ShpShippingServices_ShpCarriers_CarrierId" FOREIGN KEY ("CarrierId") REFERENCES "ShpCarriers" ("Id") ON DELETE RESTRICT
+);
+
+CREATE TABLE "ShpShipmentCreateAttempts" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "ShipmentId" uuid NOT NULL,
+    "AttemptNo" integer NOT NULL,
+    "ClientOrderCode" character varying(64) NOT NULL,
+    "Result" integer NOT NULL,
+    "ProviderTrackingCode" character varying(64),
+    "FailureCode" character varying(64),
+    "FailureMessage" character varying(2000),
+    "RequestPayloadHash" character(64) NOT NULL,
+    "DurationMs" integer NOT NULL,
+    "CorrelationId" character varying(64),
+    "OccurredAtUtc" timestamp with time zone NOT NULL,
+    CONSTRAINT "PK_ShpShipmentCreateAttempts" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_ShpShipmentCreateAttempts_AttemptNo" CHECK (("Result" = 4 AND "AttemptNo" = 0) OR ("Result" <> 4 AND "AttemptNo" >= 1)),
+    CONSTRAINT "CK_ShpShipmentCreateAttempts_Created_TrackingCode" CHECK ("Result" <> 0 OR "ProviderTrackingCode" IS NOT NULL),
+    CONSTRAINT "CK_ShpShipmentCreateAttempts_PayloadHash" CHECK ("RequestPayloadHash" ~ '^[0-9a-f]{64}$'),
+    CONSTRAINT "FK_ShpShipmentCreateAttempts_ShpShipments_ShipmentId" FOREIGN KEY ("ShipmentId") REFERENCES "ShpShipments" ("Id") ON DELETE RESTRICT
+);
+
+CREATE TABLE "ShpShippingRates" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "ShippingServiceId" uuid NOT NULL,
+    "FromProvinceCode" character varying(32) NOT NULL,
+    "ToProvinceCode" character varying(32),
+    "WeightFromGrams" integer NOT NULL,
+    "WeightToGrams" integer,
+    "BaseFee" numeric(18,4) NOT NULL,
+    "BaseFeeCurrency" character(3) NOT NULL,
+    "ExtraFeePerKg" numeric(18,4),
+    "EffectiveFrom" date NOT NULL,
+    "EffectiveTo" date,
+    "Source" integer NOT NULL,
+    "SyncedAtUtc" timestamp with time zone,
+    CONSTRAINT "PK_ShpShippingRates" PRIMARY KEY ("Id"),
+    CONSTRAINT "FK_ShpShippingRates_ShpShippingServices_ShippingServiceId" FOREIGN KEY ("ShippingServiceId") REFERENCES "ShpShippingServices" ("Id") ON DELETE RESTRICT
+);
+
+CREATE UNIQUE INDEX "UX_ShpCarriers_TenantId_ProviderCode" ON "ShpCarriers" ("TenantId", "ProviderCode") NULLS NOT DISTINCT;
+
+CREATE INDEX "IX_ShpShipmentCreateAttempts_ShipmentId" ON "ShpShipmentCreateAttempts" ("ShipmentId");
+
+CREATE INDEX "IX_ShpShipmentCreateAttempts_TenantId_ClientOrderCode" ON "ShpShipmentCreateAttempts" ("TenantId", "ClientOrderCode");
+
+CREATE UNIQUE INDEX "UX_ShpShipmentCreateAttempts_TenantId_ShipmentId_AttemptNo" ON "ShpShipmentCreateAttempts" ("TenantId", "ShipmentId", "AttemptNo") NULLS NOT DISTINCT;
+
+CREATE UNIQUE INDEX "UX_ShpShipmentCreateAttempts_TenantId_ShipmentId_Result_Created" ON "ShpShipmentCreateAttempts" ("TenantId", "ShipmentId", "Result") NULLS NOT DISTINCT WHERE "Result" = 0;
+
+CREATE INDEX "IX_ShpShipments_TenantId_OrderId" ON "ShpShipments" ("TenantId", "OrderId");
+
+CREATE INDEX "IX_ShpShipments_TenantId_ProviderCode_LastReconciled_Pending" ON "ShpShipments" ("TenantId", "ProviderCode", "LastReconciledAtUtc") WHERE "PendingConfirmStatus" IS NOT NULL;
+
+CREATE INDEX "IX_ShpShipments_TenantId_ProviderCode_LastReconciledAtUtc" ON "ShpShipments" ("TenantId", "ProviderCode", "LastReconciledAtUtc");
+
+CREATE INDEX "IX_ShpShipments_TenantId_Status_SlaDueAtUtc" ON "ShpShipments" ("TenantId", "Status", "SlaDueAtUtc");
+
+CREATE INDEX "IX_ShpShipments_TenantId_Status_SubmitAttemptCount" ON "ShpShipments" ("TenantId", "Status", "SubmitAttemptCount");
+
+CREATE UNIQUE INDEX "UX_ShpShipments_TenantId_OrderId_Generation" ON "ShpShipments" ("TenantId", "OrderId", "Generation") NULLS NOT DISTINCT;
+
+CREATE UNIQUE INDEX "UX_ShpShipments_TenantId_ProviderCode_ClientOrderCode" ON "ShpShipments" ("TenantId", "ProviderCode", "ClientOrderCode") NULLS NOT DISTINCT;
+
+CREATE UNIQUE INDEX "UX_ShpShipments_TenantId_ProviderCode_ProviderTrackingCode" ON "ShpShipments" ("TenantId", "ProviderCode", "ProviderTrackingCode") NULLS NOT DISTINCT WHERE "ProviderTrackingCode" IS NOT NULL;
+
+CREATE INDEX "IX_ShpShippingRates_ShippingServiceId" ON "ShpShippingRates" ("ShippingServiceId");
+
+CREATE UNIQUE INDEX "UX_ShpShippingRates_Tenant_Service_From_To_Weight_Effective" ON "ShpShippingRates" ("TenantId", "ShippingServiceId", "FromProvinceCode", "ToProvinceCode", "WeightFromGrams", "EffectiveFrom") NULLS NOT DISTINCT;
+
+CREATE INDEX "IX_ShpShippingServices_CarrierId" ON "ShpShippingServices" ("CarrierId");
+
+CREATE UNIQUE INDEX "UX_ShpShippingServices_Tenant_Carrier_ProviderSvc_Effective" ON "ShpShippingServices" ("TenantId", "CarrierId", "ProviderServiceId", "EffectiveFrom") NULLS NOT DISTINCT;
+
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261213021124_Added_ShippingHub_CarriersAndShipments', '10.0.11');
+
+COMMIT;
+
+START TRANSACTION;
+CREATE TABLE "ShpCarrierStatusMappings" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "ProviderCode" character varying(32) NOT NULL,
+    "ProviderStatusCode" character varying(64) NOT NULL,
+    "InternalStatus" integer NOT NULL,
+    "IsConfirmedByCarrier" boolean NOT NULL,
+    "Note" character varying(512),
+    "EffectiveFrom" date NOT NULL,
+    "EffectiveTo" date,
+    "ApprovedBy" uuid,
+    "ApprovedAtUtc" timestamp with time zone,
+    CONSTRAINT "PK_ShpCarrierStatusMappings" PRIMARY KEY ("Id")
+);
+
+CREATE TABLE "ShpDiscrepancies" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "ShipmentId" uuid NOT NULL,
+    "RunId" character varying(40) NOT NULL,
+    "Kind" integer NOT NULL,
+    "ExpectedStatus" integer NOT NULL,
+    "ActualStatus" integer,
+    "ExpectedAmount" numeric(18,4),
+    "ActualAmount" numeric(18,4),
+    "Currency" character(3),
+    "ActualCurrency" character(3),
+    "DetectedAtUtc" timestamp with time zone NOT NULL,
+    "LastSeenAtUtc" timestamp with time zone NOT NULL,
+    "ResolvedAtUtc" timestamp with time zone,
+    "ResolutionNote" character varying(2048),
+    CONSTRAINT "PK_ShpDiscrepancies" PRIMARY KEY ("Id"),
+    CONSTRAINT "FK_ShpDiscrepancies_ShpShipments_ShipmentId" FOREIGN KEY ("ShipmentId") REFERENCES "ShpShipments" ("Id") ON DELETE RESTRICT
+);
+
+CREATE TABLE "ShpShipmentEvents" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "ProviderCode" character varying(32) NOT NULL,
+    "ProviderEventId" character varying(128) NOT NULL,
+    "ProviderTrackingCode" character varying(64),
+    "ProviderStatusCode" character varying(64),
+    "MappedStatus" integer,
+    "ProviderOccurredAtUtc" timestamp with time zone,
+    "ReceivedAtUtc" timestamp with time zone NOT NULL,
+    "ProcessedAtUtc" timestamp with time zone,
+    "Status" integer NOT NULL,
+    "AttemptCount" integer NOT NULL,
+    "PayloadHash" character(64) NOT NULL,
+    "PayloadHashVersion" integer NOT NULL,
+    "RawPayloadMasked" text NOT NULL,
+    "SourceIp" character varying(64),
+    "FailureCode" character varying(64),
+    "CorrelationId" character varying(64),
+    CONSTRAINT "PK_ShpShipmentEvents" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_ShpShipmentEvents_PayloadHash" CHECK ("PayloadHash" ~ '^[0-9a-f]{64}$')
+);
+
+CREATE UNIQUE INDEX "UX_ShpCarrierStatusMappings_Tenant_Provider_Code_EffectiveFrom" ON "ShpCarrierStatusMappings" ("TenantId", "ProviderCode", "ProviderStatusCode", "EffectiveFrom") NULLS NOT DISTINCT;
+
+CREATE INDEX "IX_ShpDiscrepancies_ShipmentId" ON "ShpDiscrepancies" ("ShipmentId");
+
+CREATE INDEX "IX_ShpDiscrepancies_TenantId_ResolvedAtUtc_DetectedAtUtc" ON "ShpDiscrepancies" ("TenantId", "ResolvedAtUtc", "DetectedAtUtc");
+
+CREATE UNIQUE INDEX "UX_ShpDiscrepancies_TenantId_ShipmentId_Kind_Open" ON "ShpDiscrepancies" ("TenantId", "ShipmentId", "Kind") NULLS NOT DISTINCT WHERE "ResolvedAtUtc" IS NULL;
+
+CREATE UNIQUE INDEX "UX_ShpDiscrepancies_TenantId_ShipmentId_Kind_RunId" ON "ShpDiscrepancies" ("TenantId", "ShipmentId", "Kind", "RunId") NULLS NOT DISTINCT;
+
+CREATE INDEX "IX_ShpShipmentEvents_PayloadHash" ON "ShpShipmentEvents" ("PayloadHash");
+
+CREATE INDEX "IX_ShpShipmentEvents_Tenant_TrackingCode_OccurredAt" ON "ShpShipmentEvents" ("TenantId", "ProviderTrackingCode", "ProviderOccurredAtUtc");
+
+CREATE INDEX "IX_ShpShipmentEvents_TenantId_Status_ReceivedAtUtc" ON "ShpShipmentEvents" ("TenantId", "Status", "ReceivedAtUtc");
+
+CREATE UNIQUE INDEX "UX_ShpShipmentEvents_TenantId_ProviderCode_ProviderEventId" ON "ShpShipmentEvents" ("TenantId", "ProviderCode", "ProviderEventId") NULLS NOT DISTINCT;
+
+CREATE FUNCTION shp_shipment_events_append_only() RETURNS trigger AS $$
+BEGIN
+    IF TG_OP IN ('DELETE', 'TRUNCATE') THEN
+        RAISE EXCEPTION 'ShpShipmentEvents là append-only (%): không được DELETE/TRUNCATE', TG_OP
+            USING ERRCODE = '23001';
+    END IF;
+
+    IF OLD."Status" <> 0 THEN
+        RAISE EXCEPTION 'ShpShipmentEvents là append-only (UPDATE): dòng đã xử lý (Status <> Received) là bất biến'
+            USING ERRCODE = '23001';
+    END IF;
+
+    IF (to_jsonb(NEW) - ARRAY['Status','AttemptCount','ProcessedAtUtc','FailureCode','MappedStatus'])
+       IS DISTINCT FROM
+       (to_jsonb(OLD) - ARRAY['Status','AttemptCount','ProcessedAtUtc','FailureCode','MappedStatus']) THEN
+        RAISE EXCEPTION 'ShpShipmentEvents là append-only (UPDATE): chỉ được đổi Status/AttemptCount/ProcessedAtUtc/FailureCode/MappedStatus'
+            USING ERRCODE = '23001';
+    END IF;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER "TR_ShpShipmentEvents_AppendOnly"
+    BEFORE UPDATE OR DELETE ON "ShpShipmentEvents"
+    FOR EACH ROW EXECUTE FUNCTION shp_shipment_events_append_only();
+
+CREATE TRIGGER "TR_ShpShipmentEvents_NoTruncate"
+    BEFORE TRUNCATE ON "ShpShipmentEvents"
+    FOR EACH STATEMENT EXECUTE FUNCTION shp_shipment_events_append_only();
+
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261214041701_Added_ShippingHub_ShipmentEventsAndDiscrepancies', '10.0.11');
+
+COMMIT;
+
+START TRANSACTION;
+ALTER TABLE "ShpDiscrepancies" ADD CONSTRAINT "CK_ShpDiscrepancies_ActualAmount_Currency" CHECK ("ActualAmount" IS NULL OR "ActualCurrency" IS NOT NULL);
+
+ALTER TABLE "ShpDiscrepancies" ADD CONSTRAINT "CK_ShpDiscrepancies_ActualCurrency" CHECK ("ActualCurrency" ~ '^[A-Z]{3}$');
+
+ALTER TABLE "ShpDiscrepancies" ADD CONSTRAINT "CK_ShpDiscrepancies_ActualStatus" CHECK ("ActualStatus" IS NOT NULL OR "Kind" NOT IN (0, 2));
+
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261214091433_Added_ShippingHub_DiscrepancyChecks', '10.0.11');
+
+COMMIT;
+
+START TRANSACTION;
+ALTER TABLE "AddrNormalizationLedger" ADD CONSTRAINT "CK_AddrNormalizationLedger_FromCodeHasSchemaVersion" CHECK (("FromProvinceCode" IS NULL AND "FromDistrictCode" IS NULL AND "FromWardCode" IS NULL) OR "FromSchemaVersion" IS NOT NULL);
+
+ALTER TABLE "AddrNormalizationLedger" ADD CONSTRAINT "CK_AddrNormalizationLedger_ToCodeHasSchemaVersion" CHECK (("ToProvinceCode" IS NULL AND "ToWardCode" IS NULL) OR "ToSchemaVersion" IS NOT NULL);
+
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261215115820_Added_Addr003_LedgerCodeSchemaVersionChecks', '10.0.11');
+
+COMMIT;
+

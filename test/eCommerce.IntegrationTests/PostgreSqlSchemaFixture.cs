@@ -19,6 +19,9 @@ public sealed class PostgreSqlSchemaFixture : IAsyncLifetime
 
     public NpgsqlDataSource DataSource { get; private set; } = null!;
 
+    /// <summary>Chuỗi kết nối ĐẦY ĐỦ (có mật khẩu — `DataSource.ConnectionString` đã bị lược) để test tự mở DB phụ trong cùng container (vd `SHP-002` TC-41).</summary>
+    public string ConnectionString => _container.GetConnectionString();
+
     public async Task InitializeAsync()
     {
         // Ghim image để kết quả không đổi theo thời gian (xem Q10 của XC-002).

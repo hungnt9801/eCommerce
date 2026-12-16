@@ -27,6 +27,9 @@ export const OAUTH_CLIENT_ID = process.env.OAUTH_CLIENT_ID ?? "eCommerce_App";
 export const OAUTH_CLIENT_SECRET = process.env.OAUTH_CLIENT_SECRET ?? "1q2w3e*";
 export const OAUTH_SCOPE = process.env.OAUTH_SCOPE ?? "eCommerce offline_access";
 
+/** Nguồn secret **duy nhất** cho cookie phiên Auth.js và cookie đổi mật khẩu (`D-429`). */
+export const AUTH_SECRET = process.env.AUTH_SECRET ?? "dev-only-auth-secret-doi-o-production";
+
 export const DEFAULT_BUSINESS = process.env.DEFAULT_BUSINESS ?? "230222";
 
 /**

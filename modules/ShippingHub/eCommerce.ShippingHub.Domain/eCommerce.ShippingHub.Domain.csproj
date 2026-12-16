@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>eCommerce.ShippingHub</RootNamespace>
+    <AssemblyName>eCommerce.ShippingHub.Domain</AssemblyName>
+  </PropertyGroup>
+
+  <!-- `SHP-001-arch` §2: Domain -> Domain.Shared (module) + ABP Ddd.Domain + shared/eCommerce.Kernel. 0 tham chieu module khac. -->
+  <ItemGroup>
+    <ProjectReference Include="..\eCommerce.ShippingHub.Domain.Shared\eCommerce.ShippingHub.Domain.Shared.csproj" />
+    <ProjectReference Include="..\..\..\shared\eCommerce.Kernel\eCommerce.Kernel.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Volo.Abp.Ddd.Domain" />
+  </ItemGroup>
+
+</Project>

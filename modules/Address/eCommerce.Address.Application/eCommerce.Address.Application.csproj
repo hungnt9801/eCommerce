@@ -16,6 +16,10 @@
     <!-- 🆕 `WP-18` (`ADDR-001`): metric NFR-008/009 + `LockErrorCodes.KhongGianhDuocKhoa` (`D-82`).
          📌 Hợp lệ theo tiền lệ 15 module đã trỏ `shared/eCommerce.Kernel` (`arch` B6). -->
     <ProjectReference Include="..\..\..\shared\eCommerce.Kernel\eCommerce.Kernel.csproj" />
+    <!-- Ngoại lệ B2 có chủ — `D-455` (`ADDR-003-arch` §2): CHỈ dùng namespace `eCommerce.Messaging.Idempotency`
+         (`IIdempotencyGuard`). KHÔNG `EventCoverage`, KHÔNG `Messaging.Application`/`EntityFrameworkCore`;
+         thêm namespace khác ⇒ phải có dòng `D-xx` mới. -->
+    <ProjectReference Include="..\..\Messaging\eCommerce.Messaging.Domain\eCommerce.Messaging.Domain.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -583,14 +583,15 @@ public class RepVanHanhTests
     }
 
     // ══════════════════════════════════════════════════════════════════════════════════════════════════
-    // 10. METRIC — All 39 + nhãn projection
+    // 10. METRIC — All 40 + nhãn projection
     // ══════════════════════════════════════════════════════════════════════════════════════════════════
 
     [Fact]
-    public void Metric_All_co_39_ten_va_4_ten_reporting()
+    public void Metric_All_co_58_ten_va_4_ten_reporting()
     {
-        Assert.Equal(39, eCommerceMetricNames.All.Count);
-        Assert.Equal(39, eCommerceMetricNames.All.Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(58, eCommerceMetricNames.All.Count);   // 40 + 7 metric `LOY-001` (D-501, lượt ③b) + 3 counter vận chuyển `SHP-001` (D-523 (11), D-529; W20-2g) + gauge `shipping_shipments_pending_submit` (W20-2h) + 7 metric webhook/đối soát `SHP-002` §13 (W21-2c1)
+        Assert.Equal(58, eCommerceMetricNames.All.Distinct(StringComparer.Ordinal).Count());
+        Assert.Contains(eCommerceMetricNames.AddressRenormalizeRequiredTotal, eCommerceMetricNames.All);
 
         Assert.Contains(eCommerceMetricNames.ReportingWatermarkLagSeconds, eCommerceMetricNames.All);
         Assert.Contains(eCommerceMetricNames.ReportingProjectionFailedTotal, eCommerceMetricNames.All);

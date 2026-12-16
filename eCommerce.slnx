@@ -95,6 +95,19 @@
     <Project Path="modules/Promotions/eCommerce.Promotions.Domain/eCommerce.Promotions.Domain.csproj" />
     <Project Path="modules/Promotions/eCommerce.Promotions.EntityFrameworkCore/eCommerce.Promotions.EntityFrameworkCore.csproj" />
   </Folder>
+  <Folder Name="/modules/Loyalty/">
+    <Project Path="modules/Loyalty/eCommerce.Loyalty.Application.Contracts/eCommerce.Loyalty.Application.Contracts.csproj" />
+    <Project Path="modules/Loyalty/eCommerce.Loyalty.Application/eCommerce.Loyalty.Application.csproj" />
+    <Project Path="modules/Loyalty/eCommerce.Loyalty.Domain/eCommerce.Loyalty.Domain.csproj" />
+    <Project Path="modules/Loyalty/eCommerce.Loyalty.EntityFrameworkCore/eCommerce.Loyalty.EntityFrameworkCore.csproj" />
+  </Folder>
+  <Folder Name="/modules/ShippingHub/">
+    <Project Path="modules/ShippingHub/eCommerce.ShippingHub.Application.Contracts/eCommerce.ShippingHub.Application.Contracts.csproj" />
+    <Project Path="modules/ShippingHub/eCommerce.ShippingHub.Application/eCommerce.ShippingHub.Application.csproj" />
+    <Project Path="modules/ShippingHub/eCommerce.ShippingHub.Domain.Shared/eCommerce.ShippingHub.Domain.Shared.csproj" />
+    <Project Path="modules/ShippingHub/eCommerce.ShippingHub.Domain/eCommerce.ShippingHub.Domain.csproj" />
+    <Project Path="modules/ShippingHub/eCommerce.ShippingHub.EntityFrameworkCore/eCommerce.ShippingHub.EntityFrameworkCore.csproj" />
+  </Folder>
   <Folder Name="/shared/">
     <Project Path="shared/eCommerce.Kernel/eCommerce.Kernel.csproj" />
   </Folder>

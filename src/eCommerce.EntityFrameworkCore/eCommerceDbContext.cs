@@ -77,6 +77,28 @@ public class eCommerceDbContext : AbpDbContext<eCommerceDbContext>, IHasEventOut
     public DbSet<global::eCommerce.Promotions.FlashSaleSlot> FlashSaleSlots { get; set; } = default!;
     public DbSet<global::eCommerce.Promotions.PromotionRedemption> PromotionRedemptions { get; set; } = default!;
 
+    // ── 🆕 `LOY-001` (`WP-31`) — ĐIỂM THƯỞNG: 7 bảng `Loy*` ──────────────────────────────────────
+    // 🚨 THIẾU `DbSet` ⇒ `IRepository<T>` KHÔNG được đăng ký (lỗi chỉ-lộ-khi-chạy ⇒ HTTP 500).
+    public DbSet<global::eCommerce.Loyalty.LoyaltyAccount> LoyaltyAccounts { get; set; } = default!;
+    public DbSet<global::eCommerce.Loyalty.LoyaltyPointLedgerEntry> LoyaltyLedgerEntries { get; set; } = default!;
+    public DbSet<global::eCommerce.Loyalty.LoyaltyPointCreditLot> LoyaltyCreditLots { get; set; } = default!;
+    public DbSet<global::eCommerce.Loyalty.LoyaltyRedemption> LoyaltyRedemptions { get; set; } = default!;
+    public DbSet<global::eCommerce.Loyalty.LoyaltyPointConsumption> LoyaltyConsumptions { get; set; } = default!;
+    public DbSet<global::eCommerce.Loyalty.LoyaltyProgramRule> LoyaltyProgramRules { get; set; } = default!;
+    public DbSet<global::eCommerce.Loyalty.LoyaltyAdjustmentRequest> LoyaltyAdjustmentRequests { get; set; } = default!;
+
+    // ── 🆕 `SHP-001` (`WP-20`) — SHIPPINGHUB: 5 bảng `Shp*` ─────────────────────────────────────
+    // 🚨 THIẾU `DbSet` ⇒ `IRepository<T>` KHÔNG được đăng ký (lỗi chỉ-lộ-khi-chạy ⇒ HTTP 500) — lưới an toàn: `DbSetRegistrationTests`.
+    public DbSet<global::eCommerce.ShippingHub.Carriers.ShpCarrier> ShpCarriers { get; set; } = default!;
+    public DbSet<global::eCommerce.ShippingHub.Carriers.ShpShippingService> ShpShippingServices { get; set; } = default!;
+    public DbSet<global::eCommerce.ShippingHub.Carriers.ShpShippingRate> ShpShippingRates { get; set; } = default!;
+    public DbSet<global::eCommerce.ShippingHub.Shipments.Shipment> ShpShipments { get; set; } = default!;
+    public DbSet<global::eCommerce.ShippingHub.Shipments.ShipmentCreateAttempt> ShpShipmentCreateAttempts { get; set; } = default!;
+    // SHP-002 (WP-21 W21-2b): sổ sự kiện append-only + ánh xạ mã trạng thái hãng + lệch đối soát.
+    public DbSet<global::eCommerce.ShippingHub.Shipments.ShipmentEvent> ShpShipmentEvents { get; set; } = default!;
+    public DbSet<global::eCommerce.ShippingHub.Shipments.CarrierStatusMapping> ShpCarrierStatusMappings { get; set; } = default!;
+    public DbSet<global::eCommerce.ShippingHub.Shipments.ShipmentDiscrepancy> ShpDiscrepancies { get; set; } = default!;
+
     // ── WP-03 (02/11/2026) — mô hình hàng hóa theo Nhanh (`03 §3.1`, D-07) ──────────────────────
     // 🚨 Mỗi dòng là một entity THẬT trong model ⇒ thiếu `DbSet` là DI nổ (HTTP 500) dù build xanh —
     // lưới an toàn: `DbSetRegistrationTests`.
@@ -366,6 +388,13 @@ public class eCommerceDbContext : AbpDbContext<eCommerceDbContext>, IHasEventOut
     //    Lưới an toàn: `test/eCommerce.Tests/EfCoreRegistration/DbSetRegistrationTests.cs`.
     public DbSet<Address.Address> Addresses { get; set; } = default!;
 
+    // ── Address (ADDR-003 / WP-19): chuẩn hoá địa chỉ — 2 bảng ánh xạ (host) + sổ cái và chuỗi tự do (tenant) ──
+    // 🚨 Thiếu DbSet ⇒ `IRepository<T>` KHÔNG được đăng ký (lỗi chỉ lộ lúc chạy).
+    public DbSet<Address.UnitMappingImport> UnitMappingImports { get; set; } = default!;
+    public DbSet<Address.UnitMapping> UnitMappings { get; set; } = default!;
+    public DbSet<Address.AddressNormalizationLedgerEntry> AddressNormalizationLedgerEntries { get; set; } = default!;
+    public DbSet<Address.AddressNormalizationInputText> AddressNormalizationInputTexts { get; set; } = default!;
+
     // ── Customers (ADDR-004 phần B): SỔ ĐỊA CHỈ CỦA KHÁCH — liên kết khách ↔ địa chỉ ──
     // 🔒 `AddressId` là **tham chiếu MỀM** (KHÔNG FK): `Address` thuộc module `Address` (`ADR-01`).
     public DbSet<Customers.CustomerAddressLink> CustomerAddressLinks { get; set; } = default!;
@@ -495,5 +524,11 @@ public class eCommerceDbContext : AbpDbContext<eCommerceDbContext>, IHasEventOut
 
         // 🆕 `PRO-002` (`WP-24`) — KHUYẾN MÃI: cây điều kiện + engine (gọi MỘT LẦN).
         global::eCommerce.Promotions.EntityFrameworkCore.PromotionsDbContextModelCreatingExtensions.ConfigurePromotions(builder);
+
+        // 🆕 `LOY-001` (`WP-31`) — ĐIỂM THƯỞNG: 7 bảng `Loy*` (gọi MỘT LẦN; EXCLUDE/trigger/NND có lọc ở SQL thô của migration).
+        global::eCommerce.Loyalty.EntityFrameworkCore.LoyaltyDbContextModelCreatingExtensions.ConfigureLoyalty(builder);
+
+        // 🆕 `SHP-001` (`WP-20`) — SHIPPINGHUB: 5 bảng `Shp*` (gọi MỘT LẦN; 8 unique NND bằng annotation, CHECK đích danh).
+        global::eCommerce.ShippingHub.EntityFrameworkCore.ShippingHubDbContextModelCreatingExtensions.ConfigureShippingHub(builder);
     }
 }

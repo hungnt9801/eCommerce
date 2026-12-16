@@ -17,4 +17,14 @@ public static class AddressLockKeys
     /// (`address:sync-catalog`) để khi deploy cuốn chiếu hai instance vẫn loại trừ nhau.
     /// </summary>
     public const string CatalogImport = "address:sync-catalog";
+
+    /// <summary>
+    /// Khoá chạy lô chuẩn hoá/soát lại của **một** tenant (`ADDR-003-arch` §6.2) — `tenantId` rỗng ghi `host`.
+    /// </summary>
+    public static string BatchNormalize(Guid? tenantId, string batchId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(batchId);
+
+        return $"address:batch-normalize:{tenantId?.ToString() ?? "host"}:{batchId}";
+    }
 }

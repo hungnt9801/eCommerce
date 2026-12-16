@@ -35,13 +35,15 @@ public class RetailBillAppService : ApplicationService, IRetailBillAppService
     private readonly IRepository<CashSession, Guid> _ca;
     private readonly IPosStockGateway _kho;
 
+    /// <summary>🆕 `WP-31` (`D-495`) — phiếu trả của chính Pos: huỷ hoá đơn cần Id để cổng tính `E_còn`.</summary>
+    private readonly IRepository<RetailReturn, Guid> _phieuTra;
+
     /// <summary>
-    /// 🆕 **`WP-07`** — cổng ghi **điểm + tiền tích luỹ + công nợ** vào khách (`ICustomerLedger`).
-    /// 📌 Nối đúng nợ #6 của `handover-n7` §5: `WP-06` **chỉ** ghi điểm trên hoá đơn, chưa cộng vào khách.
-    /// 🔒 **Cùng UoW** ⇒ hoặc hoá đơn + sổ khách cùng ghi, hoặc cùng rollback (không có *"đã bán mà khách
-    /// không bị trừ điểm"*). ⚠️ **KHÔNG ghi sổ điểm ở FE** — FE không giữ được transaction (`handover-n7` §6).
+    /// 🆕 **`WP-31` (`D-168`)** — cổng ghi **điểm thưởng + sổ khách** (thay `ICustomerLedger` của `WP-07`): `Loyalty` tính
+    /// điểm tích ở **server**, gọi `ICustomerLedger` đúng 1 lần bên trong, ghi sổ cái điểm + lô.
+    /// 🔒 **Cùng UoW** ⇒ hoặc hoá đơn + sổ khách + sổ điểm cùng ghi, hoặc cùng rollback. ⚠️ **KHÔNG ghi sổ điểm ở FE**.
     /// </summary>
-    private readonly eCommerce.Customers.ICustomerLedger _soKhach;
+    private readonly eCommerce.Loyalty.ILoyaltyEarnGateway _diemThuong;
 
     /// <summary>
     /// 🆕 **`WP-07`** — phạm vi dữ liệu của người đang đăng nhập (`07 §WP-07`: *"Áp `data_scope` vào
@@ -58,7 +60,8 @@ public class RetailBillAppService : ApplicationService, IRetailBillAppService
         IRepository<RetailBillPayment, Guid> thanhToan,
         IRepository<CashSession, Guid> ca,
         IPosStockGateway kho,
-        eCommerce.Customers.ICustomerLedger soKhach,
+        IRepository<RetailReturn, Guid> phieuTra,
+        eCommerce.Loyalty.ILoyaltyEarnGateway diemThuong,
         eCommerce.Customers.IDataScopeResolver phamVi)
     {
         _hoaDon = hoaDon;
@@ -66,7 +69,8 @@ public class RetailBillAppService : ApplicationService, IRetailBillAppService
         _thanhToan = thanhToan;
         _ca = ca;
         _kho = kho;
-        _soKhach = soKhach;
+        _phieuTra = phieuTra;
+        _diemThuong = diemThuong;
         _phamVi = phamVi;
     }
 
@@ -239,7 +243,7 @@ public class RetailBillAppService : ApplicationService, IRetailBillAppService
             chietKhauHoaDon: input.DiscountAmount,
             soDiemSuDung: input.PointsUsed,
             tienKhachDua: input.CustomerGivenAmount,
-            diemTich: input.PointsEarned,
+            diemTich: 0m, // 🔒 `WP-31` (`D-168` (3)/`D-491` (1)): điểm tích do SERVER tính (cổng A1) — bỏ `input.PointsEarned`.
             hanThanhToan: input.DueDateUtc,
             ghiChu: input.Note);
 
@@ -253,19 +257,31 @@ public class RetailBillAppService : ApplicationService, IRetailBillAppService
         await _thanhToan.InsertManyAsync(thanhToan, autoSave: true);
 
         // ══════════════════════════════════════════════════════════════════════════════════════════
-        // ④b 🆕 `WP-07` — GHI SỔ KHÁCH (điểm + tiền tích luỹ + công nợ) TRONG CÙNG TRANSACTION.
-        //    🚨 Đặt **trước** bước xuất kho để nếu vi phạm (`DiemKhongDu` `0018`/`VuotHanMucNo` `0019`/
-        //    khách bị chặn `0005`) thì **không** phải làm việc nặng rồi rollback. Dù đặt ở đâu, UoW của ABP
-        //    bảo đảm **tất cả cùng** thành công hoặc **tất cả cùng** huỷ.
-        //    📌 Khách vãng lai (`CustomerId = null`) ⇒ cổng trả `false`, KHÔNG ném (ADR-03).
+        // ④b 🆕 `WP-31` (`D-168`) — GHI ĐIỂM THƯỞNG + SỔ KHÁCH QUA CỔNG `ILoyaltyEarnGateway` (A1) TRONG CÙNG TRANSACTION.
+        //    🚨 Đặt **trước** bước xuất kho để nếu vi phạm (`0001` thiếu điểm/`0002` không rule/`0009` tài khoản bị chặn/
+        //    `Customers:*`) thì **không** phải làm việc nặng rồi rollback; UoW của ABP bảo đảm tất cả cùng thành công
+        //    hoặc cùng huỷ. 📌 Khách vãng lai (`CustomerId = null`) ⇒ cổng trả 0, KHÔNG ném (ADR-03).
+        //    📌 Nhánh idempotent (`ClientBillId` đã có) ở trên đã `return` TRƯỚC khi tới đây ⇒ KHÔNG gọi cổng lần hai.
         // ══════════════════════════════════════════════════════════════════════════════════════════
-        await _soKhach.GhiNhanBanHangAsync(
+        var ketQuaDiem = await _diemThuong.GhiNhanDiemHoaDonBanLeAsync(new eCommerce.Loyalty.GhiNhanDiemBanLeInput(
             hoaDon.CustomerId,
-            tienHang: hoaDon.Subtotal - hoaDon.DiscountTotal,
-            diemTich: hoaDon.PointsEarned,
-            diemSuDung: hoaDon.PointsUsed,
-            noTang: hoaDon.DebtAmount,
-            nguon: $"POS:{hoaDon.Number}");
+            hoaDon.Id,
+            TienHang: hoaDon.Subtotal - hoaDon.DiscountTotal,
+            DiemSuDung: hoaDon.PointsUsed,
+            NoTang: hoaDon.DebtAmount,
+            Nguon: $"POS:{hoaDon.Number}",
+            OccurredAtUtc: at));
+
+        hoaDon.GanDiemTich(ketQuaDiem.DiemTich);
+
+        // 📌 `D-491` (1): client gửi `PointsEarned` ≠ 0 mà khác số server ⇒ BỎ QUA (không ném, không metric) + log có cấu trúc.
+        if (input.PointsEarned != 0m && input.PointsEarned != hoaDon.PointsEarned)
+        {
+            Logger.LogInformation(
+                "POS: bỏ qua PointsEarned của client — RetailBillId {RetailBillId}, ClientBillId {ClientBillId}, " +
+                "client {PointsEarnedClient}, server {PointsEarnedServer}. [LOY-D491]",
+                hoaDon.Id, input.ClientBillId, input.PointsEarned, hoaDon.PointsEarned);
+        }
 
         var chungTuId = await _kho.XuatBanLeAsync(
             input.WarehouseId,
@@ -317,16 +333,22 @@ public class RetailBillAppService : ApplicationService, IRetailBillAppService
 
         // 🚨 ĐẢO TỒN: nhập lại ĐÚNG số đã xuất. `CustomerReturn` + số chứng từ riêng (`HUY-…`) để tra vết
         //    phân biệt *"khách trả hàng"* với *"huỷ hoá đơn"* — hai chuyện khác nhau về kế toán.
-        // 🆕 `WP-07` — ĐẢO **SỔ KHÁCH** cùng transaction: trả lại điểm đã tiêu, thu hồi điểm đã tích,
-        //    trừ tiền tích luỹ và giảm nợ. 📌 Không đảo thì khách bị **trừ điểm vĩnh viễn** cho một hoá đơn
-        //    đã huỷ — và không ai phát hiện (số dư chỉ "hơi thấp").
-        await _soKhach.DaoBanHangAsync(
+        // 🆕 `WP-31` (`D-168`, `D-495`) — ĐẢO ĐIỂM THƯỞNG + **SỔ KHÁCH** qua cổng A2, cùng transaction: hoàn điểm đã tiêu,
+        //    thu hồi điểm đã tích (`E_còn = E − phần đã thu ở các phiếu trả`), trừ tiền tích luỹ và giảm nợ.
+        //    📌 `RetailReturnIds` = Id mọi phiếu trả của hoá đơn — Pos TỰ đọc `PosRetailReturns` (dữ liệu của chính Pos);
+        //    Loyalty không đọc bảng `Pos*` (B2). Không đảo thì khách bị **trừ điểm vĩnh viễn** cho hoá đơn đã huỷ.
+        var idsPhieuTra = (await _phieuTra.GetListAsync(x => x.RetailBillId == hoaDon.Id))
+            .Select(x => x.Id)
+            .ToList();
+
+        await _diemThuong.HuyDiemHoaDonBanLeAsync(new eCommerce.Loyalty.HuyDiemBanLeInput(
             hoaDon.CustomerId,
-            tienHang: hoaDon.Subtotal - hoaDon.DiscountTotal,
-            diemTich: hoaDon.PointsEarned,
-            diemSuDung: hoaDon.PointsUsed,
-            noGiam: hoaDon.DebtAmount,
-            nguon: $"POS-HUY:{hoaDon.Number}");
+            hoaDon.Id,
+            TienHang: hoaDon.Subtotal - hoaDon.DiscountTotal,
+            NoGiam: hoaDon.DebtAmount,
+            Nguon: $"POS-HUY:{hoaDon.Number}",
+            RetailReturnIds: idsPhieuTra,
+            OccurredAtUtc: Clock.Now));
 
         var dong = await _dongHoaDon.GetListAsync(x => x.RetailBillId == hoaDon.Id);
 

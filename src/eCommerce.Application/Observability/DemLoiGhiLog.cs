@@ -22,6 +22,9 @@ namespace eCommerce.Observability;
 ///
 /// 🔑 **Vì sao bọc provider chứ không bọc `ILoggerFactory`:** `LoggerFactory` cấp logger theo category và
 /// giữ scope; bọc provider giữ nguyên cơ chế đó, chỉ thêm một lớp bắt lỗi sát sink.
+///
+/// 🔒 **`D-439`:** lớp bọc này cũng che giá trị bí mật (<see cref="CheBiMatLog"/>) trước khi chuyển xuống
+/// sink và trước khi in dòng dự phòng, ở mọi category và mọi mức. Scope và <c>exception</c> không bị che.
 /// </summary>
 public sealed class DemLoiGhiLogProvider : ILoggerProvider, ISupportExternalScope
 {
@@ -146,26 +149,95 @@ public sealed class DemLoiGhiLogProvider : ILoggerProvider, ISupportExternalScop
             Exception? exception,
             Func<TState, Exception?, string> formatter)
         {
+            // Provider không bật mức này thì không ghi gì ⇒ khỏi format/quét.
+            if (DaTat(logLevel))
+            {
+                return;
+            }
+
+            string? thongDiep;
+            string? banChe;
+
             try
             {
-                _benTrong.Log(logLevel, eventId, state, exception, formatter);
+                thongDiep = formatter(state, exception);
+                banChe = TimBanChe(eventId, state, thongDiep);
             }
             catch (Exception ex)
             {
-                string? thongDiep;
+                // `D-439`: không che được thì BỎ bản ghi. Không in thông điệp, không in exception
+                // (message của nó có thể mang theo chính dữ liệu chưa che) — chỉ tên kiểu.
+                _provider.GhiLoi(
+                    _categoryName, logLevel, eventId, null, $"(bo ban ghi: lop che loi {ex.GetType().Name})");
+                return;
+            }
 
-                try
+            try
+            {
+                if (banChe is null)
                 {
-                    thongDiep = formatter(state, exception);
+                    _benTrong.Log(logLevel, eventId, state, exception, formatter);
                 }
-                catch (Exception)
+                else
                 {
-                    thongDiep = state?.ToString();
+                    // Bỏ state cấu trúc gốc (đối tượng request/response chứa bí mật).
+                    _benTrong.Log(logLevel, eventId, banChe, exception, static (s, _) => s);
                 }
-
-                _provider.GhiLoi(_categoryName, logLevel, eventId, ex, thongDiep);
+            }
+            catch (Exception ex)
+            {
+                _provider.GhiLoi(_categoryName, logLevel, eventId, ex, banChe ?? thongDiep);
             }
         }
+
+        private bool DaTat(LogLevel logLevel)
+        {
+            try
+            {
+                return !_benTrong.IsEnabled(logLevel);
+            }
+            catch (Exception)
+            {
+                // Không hỏi được ⇒ vẫn đi đường ghi (có che) để không mất log.
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// <c>null</c> = không có tên nhạy cảm, chuyển nguyên state + formatter gốc. Khác <c>null</c> = chuỗi
+        /// duy nhất được phép chuyển xuống thay cho state gốc.
+        /// </summary>
+        private string? TimBanChe<TState>(EventId eventId, TState state, string? thongDiep)
+        {
+            var goc = thongDiep ?? string.Empty;
+            var daChe = CheBiMatLog.Che(goc, _categoryName, eventId);
+            var canThay = !ReferenceEquals(daChe, goc);
+
+            if (state is IReadOnlyList<KeyValuePair<string, object?>> cacThamSo)
+            {
+                for (var i = 0; i < cacThamSo.Count; i++)
+                {
+                    var (khoa, giaTri) = cacThamSo[i];
+
+                    // Template kiểu "{NewPassword}": thông điệp chỉ còn giá trị trần, không nhận ra được.
+                    if (CheBiMatLog.LaTenBatBuocChe(khoa.TrimStart('@', '$')))
+                    {
+                        return CheBiMatLog.CauCheToanBo(_categoryName, eventId);
+                    }
+
+                    canThay = canThay || CoTenNhayCam(giaTri?.ToString(), eventId);
+                }
+            }
+            else
+            {
+                canThay = canThay || CoTenNhayCam(state?.ToString(), eventId);
+            }
+
+            return canThay ? daChe : null;
+        }
+
+        private bool CoTenNhayCam(string? chuoi, EventId eventId) =>
+            chuoi is not null && !ReferenceEquals(CheBiMatLog.Che(chuoi, _categoryName, eventId), chuoi);
     }
 }
 

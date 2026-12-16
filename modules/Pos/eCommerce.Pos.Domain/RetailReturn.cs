@@ -186,6 +186,32 @@ public class RetailReturn : FullAuditedAggregateRoot<Guid>, IMultiTenant
         Status = RetailReturnStatus.Posted;
     }
 
+    /// <summary>
+    /// 🆕 **`WP-31` (`D-491`)** — gắn **điểm thu hồi THỰC** do cổng `ILoyaltyEarnGateway` A3 trả (`KetQuaDaoDiem.DiemDaDao`),
+    /// để `RetailReturnDto.PointsReversed` hiện số thật. 🔒 Chỉ gọi **một lần**, sau <see cref="TinhTien"/>
+    /// (`Posted`, `PointsReversed` còn `0`): `&lt; 0` / chưa `Posted` / gọi lần hai khi đã có điểm ⇒ **NÉM** `0015`.
+    /// </summary>
+    public void GanDiemThuHoi(decimal diemThuHoi)
+    {
+        if (diemThuHoi < 0m)
+        {
+            throw new BusinessException(PosErrorCodes.DiemKhongHopLe)
+                .WithData("diemThuHoi", diemThuHoi)
+                .WithData("lyDo", "Điểm thu hồi KHÔNG được âm.");
+        }
+
+        if (Status != RetailReturnStatus.Posted || PointsReversed != 0m)
+        {
+            throw new BusinessException(PosErrorCodes.DiemKhongHopLe)
+                .WithData("number", Number)
+                .WithData("trangThai", Status.ToString())
+                .WithData("diemDaCo", PointsReversed)
+                .WithData("lyDo", "Chỉ gắn điểm thu hồi MỘT lần, sau khi phiếu trả đã tính tiền.");
+        }
+
+        PointsReversed = Math.Round(diemThuHoi, 2, MidpointRounding.AwayFromZero);
+    }
+
     /// <summary>Gắn chứng từ kho vừa sinh (nhập lại hàng).</summary>
     public void GanChungTuKho(Guid stockDocumentId)
     {

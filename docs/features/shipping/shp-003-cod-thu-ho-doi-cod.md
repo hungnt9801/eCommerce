@@ -18,7 +18,7 @@
 | **Ưu tiên** | **Must have** — COD là **phần lớn dòng tiền** của thương mại điện tử VN; không có nó thì **không đối soát được tiền thật về tài khoản** |
 | **Trạng thái** | 🟡 `Draft` — chờ review |
 | **Người viết / người review** | *(điền)* / **Kiến trúc trưởng + Kế toán trưởng + người đã liên hệ GHN/GHTK** |
-| **Phiên bản / ngày** | `v0.4 — 20/11/2026` (áp `D-117`, `D-114`, `D-82`, `D-116`, `D-118`, `D-119`; sửa theo DOCREV vòng 1; đối chiếu mô hình Nhanh, WP-14 — mục cuối tài liệu) |
+| **Phiên bản / ngày** | `v0.5.1 — 13/12/2026` (v0.5.1 áp `D-525` — route `/api/v1/shipping`; v0.5 áp `D-120`; v0.4 — 20/11/2026 áp `D-117`, `D-114`, `D-82`, `D-116`, `D-118`, `D-119`; sửa theo DOCREV vòng 1; đối chiếu mô hình Nhanh, WP-14 — mục cuối tài liệu) |
 | **Tài liệu liên quan** | `SHP-001` (tạo vận đơn — **tiền đề**, cấp `ProviderTrackingCode`) · `SHP-002` (**webhook trạng thái**, `CodAmount` trên `ShpShipments`, `Discrepancy`, khoá lock `shipping`) · `SHP-004` (adapter GHTK — ⚠️ xác minh địa chỉ 2 cấp) · `XC-001` (Money/`decimal`, **cấm `==` trên tiền**) · `XC-002` (outbox/inbox + `IIdempotencyGuard` ở **mọi** biên vào) · `XC-003` (khoá phân tán) · `XC-004` (`[Authorize]` cấp class, permission, tenant) · `XC-005` (log/`CorrelationId`/metric) · `REC-003` (đối soát COD theo phiên) · `SAL-003` (state machine 4 trục của đơn) · `ACC-001` (xuất liệu kế toán) |
 
 ---
@@ -531,26 +531,28 @@ public interface IShipmentCodReconciler
 | `ApproveAdjustmentAsync` | `Guid adjustmentId` | `CodAdjustmentDto` | `.Approve` | vượt ngưỡng hoặc ngưỡng trống (D5); tự duyệt bị cấm khi Setting `Cod.RequireDistinctApprover` bật; luôn audit; chạy tiếp bước 5–7 (§3.2 #2); `[UnitOfWork(isTransactional: false)]` |
 | `RejectAdjustmentAsync` | `Guid adjustmentId`, `string reason` | `CodAdjustmentDto` | `.Approve` | `PendingApproval → Rejected` (A6, §3.2 #3); luôn audit |
 | `TriggerReconcileAsync` | `Guid shipmentId` | `CodReconcileResultDto` | `.Reconcile` | dùng **cùng** code với job ⇒ **không** có đường logic thứ hai |
-| `GetDiscrepanciesAsync` · `ResolveDiscrepancyAsync` | — | — | `eCommerce.Shipping.Discrepancies.View` / `.Resolve` | **không khai lại** — dùng bản của `SHP-002` §6.1 và route `/api/app/shipping/discrepancies` (`SHP-002` §6.2); màn hình COD chỉ lọc theo `Kind ∈ (AmountMismatch, CodAdjustNotApplied, CodAdjustUnknown)` |
+| `GetDiscrepanciesAsync` · `ResolveDiscrepancyAsync` | — | — | `eCommerce.Shipping.Discrepancies.View` / `.Resolve` | **không khai lại** — dùng bản của `SHP-002` §6.1 và route `/api/v1/shipping/discrepancies` (`SHP-002` §6.2); màn hình COD chỉ lọc theo `Kind ∈ (AmountMismatch, CodAdjustNotApplied, CodAdjustUnknown)` |
 
 ### 6.2 REST endpoint
 
 | Method | Route | Auth | Permission | Mô tả |
 |---|---|---|---|---|
-| `GET` | `/api/app/shipping/shipments/{id}/cod` | Bearer | `.View` | COD hiện hành của vận đơn |
-| `GET` | `/api/app/shipping/shipments/{id}/cod-adjustments` | Bearer | `.View` | lịch sử yêu cầu đổi (append-only) |
-| `POST` | `/api/app/shipping/shipments/{id}/cod-adjustments` | Bearer | `.Adjust` | **bước 1** — yêu cầu đổi, sinh OTP nếu hãng cần |
-| `POST` | `/api/app/shipping/cod-adjustments/{adjustmentId}/verify` | Bearer | `.Adjust` | **bước 2** — gửi OTP + đọc lại xác nhận |
-| `POST` | `/api/app/shipping/cod-adjustments/{adjustmentId}/approve` | Bearer | `.Approve` | duyệt khi vượt ngưỡng; chạy tiếp bước 5–7 |
-| `POST` | `/api/app/shipping/cod-adjustments/{adjustmentId}/reject` | Bearer | `.Approve` | từ chối yêu cầu `PendingApproval` (body `{ "reason": "…" }`) |
-| `POST` | `/api/app/shipping/shipments/{id}/cod-reconcile` | Bearer | `.Reconcile` | đối soát ngay (chung code với job) |
+| `GET` | `/api/v1/shipping/shipments/{id}/cod` | Bearer | `.View` | COD hiện hành của vận đơn |
+| `GET` | `/api/v1/shipping/shipments/{id}/cod-adjustments` | Bearer | `.View` | lịch sử yêu cầu đổi (append-only) |
+| `POST` | `/api/v1/shipping/shipments/{id}/cod-adjustments` | Bearer | `.Adjust` | **bước 1** — yêu cầu đổi, sinh OTP nếu hãng cần |
+| `POST` | `/api/v1/shipping/cod-adjustments/{adjustmentId}/verify` | Bearer | `.Adjust` | **bước 2** — gửi OTP + đọc lại xác nhận |
+| `POST` | `/api/v1/shipping/cod-adjustments/{adjustmentId}/approve` | Bearer | `.Approve` | duyệt khi vượt ngưỡng; chạy tiếp bước 5–7 |
+| `POST` | `/api/v1/shipping/cod-adjustments/{adjustmentId}/reject` | Bearer | `.Approve` | từ chối yêu cầu `PendingApproval` (body `{ "reason": "…" }`) |
+| `POST` | `/api/v1/shipping/shipments/{id}/cod-reconcile` | Bearer | `.Reconcile` | đối soát ngay (chung code với job) |
 
-Lệch tiền COD đọc/xử lý qua route của `SHP-002` (`GET /api/app/shipping/discrepancies`, `POST /api/app/shipping/discrepancies/{id}/resolve`, `.Discrepancies.View`/`.Resolve`) — `SHP-003` **không** thêm route thứ hai cho cùng bảng.
+> 📌 **Tiền tố `/api/v1/shipping` (`D-525`, theo `D-13`/`D-14`):** route thêm vào **cùng** controller tường minh `ShipmentController` (`src/eCommerce.HttpApi`) với `SHP-001`/`SHP-002`; không có bề mặt `/api/app/shipping` song song. Chỉ đổi tiền tố — đường con, verb, permission, DTO giữ nguyên.
+
+Lệch tiền COD đọc/xử lý qua route của `SHP-002` (`GET /api/v1/shipping/discrepancies`, `POST /api/v1/shipping/discrepancies/{id}/resolve`, `.Discrepancies.View`/`.Resolve`) — `SHP-003` **không** thêm route thứ hai cho cùng bảng.
 
 **Request mẫu — bước 1 (đổi COD, GHN cần OTP)**
 
 ```http
-POST /api/app/shipping/shipments/8f1c.../cod-adjustments HTTP/1.1
+POST /api/v1/shipping/shipments/8f1c.../cod-adjustments HTTP/1.1
 Authorization: Bearer <token>
 Idempotency-Key: 6b1f2c3e-…   (tuỳ chọn, chỉ là bản sao của requestKey trong body — lệch ⇒ 0315)
 Content-Type: application/json
@@ -574,7 +576,7 @@ Content-Type: application/json
 **Request mẫu — bước 2**
 
 ```http
-POST /api/app/shipping/cod-adjustments/c0d1.../verify HTTP/1.1
+POST /api/v1/shipping/cod-adjustments/c0d1.../verify HTTP/1.1
 Authorization: Bearer <token>
 Content-Type: application/json
 
@@ -1230,6 +1232,7 @@ public class CodAdjustmentTests
 | v0.3 | 20/11/2026 | BA (WP-14) | Áp quyết định DEC/uỷ quyền: **Q10 → `D-117`** (Sales tiêu thụ `CodAdjustmentConfirmedEto`, hàm so-và-đặt, BR-021, `TC-35`…`39`, F8) · **Q11 → `D-114`** (COD lẻ ⇒ `0111`, một hàm `decimal → long`, `QuyDong()` thay `ToMinorUnits()`, E13, `TC-40/41`) · **Q5 → `D-82`** (`TC-42`) · **Q6 → `D-114`/P1+M4** (Setting tenant mặc định trống, `RequireDistinctApprover`, `TC-43`) · **Q7 → P4** (`Collected` chỉ khi `REC-003` khớp, `TC-21`) · **Q8 → P5** (`SupportsReadBackCod`, `TC-44/45`) · Q1–Q4, Q9 giữ `Open` kèm mã R3 + việc làm trong lúc chờ (GHTK fail-closed `TC-46`, quota `0025` `TC-47`). 47 test case · 21 BR |
 | v0.4 | 20/11/2026 | BA (WP-14) | Sửa theo DOCREV vòng 1 (3 P1 + 12 P2 + 11 P3): mã lỗi đổi sang dải `03xx` (`0301`–`0315`, dùng lại `0207`/`0111`; `D-114` R0 `SHP-001`-Q7) · khoá idempotency theo `RequestKey` client (D6, Q12) · **BR-022** tối đa một yêu cầu chưa hấp thụ + so-và-đặt `CodAmount` (§8.1 #14–15, `TC-49`/`TC-50`) · `RejectAdjustmentAsync` + cạnh `OtpSent → OtpExpired` + guard `ApprovedBy IS NULL` + #17 · `TenantId` nullable · `bool?` · dùng lại `Discrepancy`/permission của `SHP-002` · tạo `ShpCodRecords` từ `ShipmentCreatedEto` · OTP TTL/số lần là Setting · hạ nhãn 🔶 hành vi GHN. Thêm Q12–Q14. 60 test case · 22 BR |
 | v0.5 | 20/11/2026 | BA (WP-14) | Áp `D-120`: Q12 `RequestKey` là trường body bắt buộc (header tuỳ chọn, lệch ⇒ `0315`) · Q13 `PendingApproval`/`Unknown` không TTL, nợ F9 · Q14 giữ `0301`; `TC-04`/`TC-57` mở rộng. 60 test case · 22 BR |
+| v0.5.1 | 13/12/2026 | BA (N240, W20-2f-2; áp `D-525` TẠM CHỐT) | §6.1 (dòng discrepancies), §6.2 bảng route + câu lệch COD + hai request mẫu: tiền tố `/api/app/shipping/…` ⇒ `/api/v1/shipping/…` (`D-13`/`D-14`), cùng controller với `SHP-001`/`SHP-002`. Không đổi nghĩa BR/TC. 60 test case · 22 BR |
 
 ---
 

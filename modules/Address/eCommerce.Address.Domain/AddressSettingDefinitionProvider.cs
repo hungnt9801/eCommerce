@@ -7,6 +7,15 @@ public static class AddressSettingNames
 {
     /// <summary>TTL cache tra cứu danh mục (giây) — mặc định **86 400** (24 h, `D-242`).</summary>
     public const string CacheTtlSeconds = "Address:Cache:TtlSeconds";
+
+    /// <summary>`ADDR-003` — bật job soát lại sau lô ánh xạ mới. Mặc định **bật**; tắt = đường lùi.</summary>
+    public const string RenormalizeJobEnabled = "Address.Normalization.RenormalizeJob.Enabled";
+
+    /// <summary>`ADDR-003` A4 — bật job chuẩn hoá lô địa chỉ thô. Mặc định **tắt**.</summary>
+    public const string BatchJobEnabled = "Address.Normalization.BatchJob.Enabled";
+
+    /// <summary>`ADDR-003` — job hết hạn review. Mặc định **tắt**, chưa có job đọc cờ này (Q6 còn mở).</summary>
+    public const string ReviewExpiryEnabled = "Address.Normalization.ReviewExpiry.Enabled";
 }
 
 /// <summary>
@@ -30,5 +39,11 @@ public class AddressSettingDefinitionProvider : SettingDefinitionProvider
 
         context.Add(
             new SettingDefinition(AddressSettingNames.CacheTtlSeconds, "86400").WithProviders(phamVi));
+        context.Add(
+            new SettingDefinition(AddressSettingNames.RenormalizeJobEnabled, "true").WithProviders(phamVi));
+        context.Add(
+            new SettingDefinition(AddressSettingNames.BatchJobEnabled, "false").WithProviders(phamVi));
+        context.Add(
+            new SettingDefinition(AddressSettingNames.ReviewExpiryEnabled, "false").WithProviders(phamVi));
     }
 }

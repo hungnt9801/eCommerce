@@ -230,7 +230,32 @@ public class PostgreSqlSchemaTests
         //      `TenantId = NULL` hai lượt cùng khoảng chạy CHỒNG ⇒ giá vốn bị tính hai lần, không lỗi nào) và
         //      `IX_PrcCostPrices_TenantId_IdempotencyKey` (partial — *một khoá ghi thủ công ⇒ một dòng*; mất
         //      NND thì retry tạo dòng giá vốn thứ hai ⇒ lãi gộp có hai nguồn cho cùng một kỳ).
-        Assert.Equal(116L, await DemAsync(
+        //    → **121** (11/12/2026, `W19-2` migration `Add_Addr003_ChuanHoaDiaChi` — **+5** unique của chuẩn hoá
+        //      địa chỉ, viết tay `NULLS NOT DISTINCT`: sổ cái (khoá idempotency), lô ánh xạ (partial `Applied`),
+        //      dòng ánh xạ trong lô, dòng ánh xạ hiệu lực (partial `IsActive`), chuỗi tự do theo dòng sổ).
+        //    → **126** (12/12/2026, `W31-2a-2` migration `Added_Loyalty_Points` — **+5** unique `NULLS NOT DISTINCT` của
+        //      `LOY-001`: `UX_LoyAccounts_TenantId_CustomerId` (một tài khoản/khách), `UX_LoyLedgerEntries_Tenant_RefType_RefId_EntryType`
+        //      (chống ghi điểm trùng — BR-008 lớp 2), 3 index `LoyRedemptions` (khoá idempotency, một lô tiêu/đơn, một lô tiêu/hoá đơn POS).
+        //      Mất NND thì `TenantId = NULL` (host) ⇒ cộng điểm hai lần cho một đơn IM LẶNG. 2 unique còn lại
+        //      (`LoyConsumptions`, `LoyCreditLots`) KHÔNG NND — kiểm đích danh ở `PostgreSqlLoyaltySchemaTests`.)
+        //    → **127** (12/12/2026, `W31-4` vòng sửa REV, `D-503` Q2, migration `Added_LoyAdjustmentRequests_Ticket_Unique` — **+1** unique `NULLS NOT DISTINCT`
+        //      `UX_LoyAdjustmentRequests_TenantId_CustomerId_TicketId` (chống trùng ticket điều chỉnh KHÔNG HẠN thời gian; chỉ `TenantId` có thể NULL ⇒ mất NND thì
+        //      host điều chỉnh điểm hai lần cho một phiếu IM LẶNG).
+        //    → **135** (13/12/2026, `W20-2c` / `SHP-001`, migration `Added_ShippingHub_CarriersAndShipments` — **+8** unique `NULLS NOT DISTINCT`
+        //      của 5 bảng `Shp*` (EF sinh được NND bằng annotation `Npgsql:NullsDistinct = false`, kể cả bản partial): `ShpShipments` ×3
+        //      (`UX_ShpShipments_TenantId_ProviderCode_ClientOrderCode` — *một mã tham chiếu gửi hãng ⇒ một vận đơn*; `..._OrderId_Generation`;
+        //      `..._ProviderCode_ProviderTrackingCode` partial `WHERE ProviderTrackingCode IS NOT NULL`), `ShpShipmentCreateAttempts` ×2
+        //      (`..._ShipmentId_AttemptNo`; `..._ShipmentId_Result_Created` partial `WHERE Result = 0` — *chỉ MỘT lần `Created` cho mỗi vận đơn*),
+        //      `ShpShippingRates` (khung giá; `ToProvinceCode` NULL = mọi tỉnh), `ShpCarriers`, `ShpShippingServices`.
+        //      Mất NND thì `TenantId = NULL` (host/1 tenant) ⇒ hai vận đơn cho một đơn / một mã hãng IM LẶNG ⇒ giao hai lần.
+        //      Danh sách đích danh 8 + 6 + 3: `PostgreSqlShippingHubSchemaTests` (+ `ShippingHubIndexMetadataTests` ở project unit).
+        //    → **139** (14/12/2026, `W21-2b` / `SHP-002`, migration `Added_ShippingHub_ShipmentEventsAndDiscrepancies` — **+4** unique `NULLS NOT DISTINCT`
+        //      của 3 bảng mới (EF sinh bằng annotation): `ShpShipmentEvents` (`UX_..._ProviderCode_ProviderEventId` — *một sự kiện hãng ⇒ một dòng sổ*; mất NND thì
+        //      `TenantId = NULL` ⇒ webhook gửi lại ghi dòng thứ hai và áp trạng thái hai lần IM LẶNG), `ShpCarrierStatusMappings` (một mã thô một khung hiệu lực;
+        //      `TenantId NULL` = dòng dùng chung của hãng), `ShpDiscrepancies` ×2 (`..._Kind_RunId` — chạy lại cùng kỳ không ghi lệch trùng; `..._Kind_Open` partial
+        //      `WHERE ResolvedAtUtc IS NULL` — *một lệch MỞ cho mỗi (vận đơn, loại)*, BR-013: mất NND thì job ghi trùng lệch và phát ETO lặp).
+        //      Danh sách đích danh 12 + 10 + 4 + 2 trigger: `PostgreSqlShippingHubSchemaTests`.
+        Assert.Equal(139L, await DemAsync(
             "select count(*) from pg_indexes where schemaname = 'public' and indexdef like '%NULLS NOT DISTINCT%'"));
 
         // Kiểm tra ĐÍCH DANH để thông báo lỗi có ý nghĩa (tên index dài có thể bị PostgreSQL cắt ⇒ so theo tiền tố).
@@ -474,6 +499,28 @@ public class PostgreSqlSchemaTests
             //     dòng* — mất NND ⇒ retry tạo HAI dòng giá vốn cho cùng kỳ ⇒ lãi gộp có hai nguồn, không lỗi nào.
             "IX_PrcCostEngineRuns_TenantId_RunKey",
             "IX_PrcCostPrices_TenantId_IdempotencyKey",
+            // 🆕 `W19-2` (`ADDR-003`, TC-17) — **5 unique** của chuẩn hoá địa chỉ. Mất `NULLS NOT DISTINCT` ⇒ khi
+            // `TenantId = NULL` thì một khoá ghi hai dòng sổ, một file áp hai lô, một đơn vị cũ có hai đích hiệu lực.
+            "UX_AddrNormLedger_Tenant_IdempotencyKey",
+            "UX_AddrUnitMappingImports_Tenant_SourceHash_Applied",
+            "UX_AddrUnitMappings_Tenant_Import_FromTo",
+            "UX_AddrUnitMappings_Tenant_FromTo_Active",
+            "UX_AddrNormInputTexts_Tenant_Ledger",
+            // 🆕 `W20-2c` (`SHP-001`, M8) — **8 unique NND** của `Shp*`. Danh sách đích danh (tổng không đổi nếu một index mất NND
+            // trong khi index khác được thêm) — kiểm sâu hơn (partial predicate, 6 index thường, 3 index FK) ở `PostgreSqlShippingHubSchemaTests`.
+            "UX_ShpShipments_TenantId_ProviderCode_ClientOrderCode",
+            "UX_ShpShipments_TenantId_OrderId_Generation",
+            "UX_ShpShipments_TenantId_ProviderCode_ProviderTrackingCode",
+            "UX_ShpShipmentCreateAttempts_TenantId_ShipmentId_AttemptNo",
+            "UX_ShpShipmentCreateAttempts_TenantId_ShipmentId_Result_Created",
+            "UX_ShpShippingRates_Tenant_Service_From_To_Weight_Effective",
+            "UX_ShpCarriers_TenantId_ProviderCode",
+            "UX_ShpShippingServices_Tenant_Carrier_ProviderSvc_Effective",
+            // 🆕 `W21-2b` (`SHP-002`) — **4 unique NND** của 3 bảng mới. Đích danh: tổng không đổi nếu một index mất NND trong khi index khác được thêm.
+            "UX_ShpShipmentEvents_TenantId_ProviderCode_ProviderEventId",
+            "UX_ShpCarrierStatusMappings_Tenant_Provider_Code_EffectiveFrom",
+            "UX_ShpDiscrepancies_TenantId_ShipmentId_Kind_RunId",
+            "UX_ShpDiscrepancies_TenantId_ShipmentId_Kind_Open",
         ];
 
         foreach (var ten in phaiCo)

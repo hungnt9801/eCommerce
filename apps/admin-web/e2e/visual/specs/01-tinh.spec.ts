@@ -193,6 +193,8 @@ const CAS: Ca[] = [
     kiem: async (page) => {
       await expect(page.getByRole("heading", { name: "Doanh thu", exact: true })).toBeVisible();
       await expect(page.getByRole("heading", { name: "Biểu đồ doanh thu" })).toBeVisible();
+      // D-486: selector `main form b` của `style`/mask bên dưới phải trúng đúng 1 phần tử (đo N218) — trượt ⇒ đỏ.
+      await expect(page.locator("main form b")).toHaveCount(1);
     },
     // Khoảng ngày mặc định = 30 ngày cuộn ⇒ đổi theo NGÀY; mốc tổng hợp + số + biểu đồ đổi theo dữ liệu.
     mask: (page) => [
@@ -210,7 +212,10 @@ const CAS: Ca[] = [
     // D-386 (`U49-5`): `<input type="date">` rộng theo **glyph ngày đang hiển thị** (Chrome đo được
     // 153 px vs 152 px giữa 2 giá trị) ⇒ hàng lọc lệch ~1 px khi sang ngày. Chuẩn hoá HẸP bề rộng ô ngày
     // (chỉ trang #19, không mask nhãn/khung); gỡ khi có DB/đồng hồ tất định (`U42-4`/`U51-4`).
-    style: 'main form input[type="date"]{width:153px}',
+    // D-486 (cùng cơ chế `D-450`): `<b>{ngày}</b>` canh phải (`ml-auto`) rộng theo glyph ngày (73 px đo N218) ⇒ bbox
+    // mask + vị trí trái của nó đổi theo ngày chạy. `tabular-nums` cho đúng `b` này (không ép `width`, không mask thêm).
+    // D-487: giữ `tnum` CÓ ĐIỀU KIỆN (đo 2 ngày nhiều `5`/`7` ở vùng x1221–1403,y207–221); lệch ⇒ đổi sang ghim chữ số.
+    style: 'main form input[type="date"]{width:153px}main form b{font-variant-numeric:tabular-nums}',
   },
   {
     slug: "20-report-inventory",
@@ -219,7 +224,14 @@ const CAS: Ca[] = [
     kiem: async (page) => {
       await expect(page.getByRole("heading", { name: "Tồn kho" })).toBeVisible();
       await expect(page.getByText("Ngày chụp (để trống = mới nhất)")).toBeVisible();
+      // D-450: selector của `style`/`mask` bên dưới phải trúng đúng 1 nút — trượt (0 hoặc ≥ 2) ⇒ đỏ.
+      await expect(page.locator("main form b")).toHaveCount(1);
     },
+    // D-450 (cùng cơ chế `D-386`): `<b>{ngayChup}</b>` ở nhóm phải hàng lọc rộng theo **glyph ngày**
+    // (đo N211: 83 px → 76 px giữa 2 ngày ⇒ nút "Xem" dịch +7 px). Chuẩn hoá HẸP: chữ số đều bề rộng
+    // cho đúng `<b>` này (không ép `width`, không mask thêm nhãn/nút); gỡ khi DB/đồng hồ tất định (`U42-4`/`U51-4`).
+    // D-451: đối chứng âm (bỏ dòng `style`) đo ở ngày glyph hẹp 2026-12-11, nơi lệch lớn nhất so ảnh chuẩn.
+    style: "main form b{font-variant-numeric:tabular-nums}",
     // D-338 (N195): bảng tồn auto-layout — bề rộng cột co theo nội dung `tbody` (DB dev trôi)
     // ⇒ nhãn header dịch. `maskChung` chỉ che `tbody`; mask `thead`. Gỡ khi DB tất định.
     // D-420 (N196): mask CẢ HÀNG value (`__value-row`, flex block-level, rộng cố định theo card) thay vì

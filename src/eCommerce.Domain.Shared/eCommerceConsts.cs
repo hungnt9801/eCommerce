@@ -398,6 +398,33 @@ public static class eCommerceConsts
         }
 
         /// <summary>
+        /// 🆕 **ĐIỂM THƯỞNG** (`LOY-001` §9, `LOY-001-arch` §3.5, `W31-2c`) — khai **CẢ HAI NƠI** (hằng số này +
+        /// `eCommercePermissionDefinitionProvider`): thiếu một nơi ⇒ `403` cho MỌI người kể cả `admin`
+        /// (`XC-004` D2/E3; 🛡️ `BatBienPhanQuyenTests.TC02b`). Side mặc định `Both`.
+        /// 🔒 Điều chỉnh điểm = thay đổi giá trị tài sản ⇒ `Adjust` hẹp nhất, `Adjust.Approve` tách người tạo ≠ người duyệt (`D-114` P1).
+        /// </summary>
+        public static class Loyalty
+        {
+            /// <summary>Quyền gốc (nhóm) của module điểm thưởng.</summary>
+            public const string Default = GroupName + ".Loyalty";
+
+            /// <summary>Xem số dư · lịch sử · `preview` · đối soát (không side effect).</summary>
+            public const string View = Default + ".View";
+
+            /// <summary>`redeem`/`void` — chỉ hệ thống (Sales, `client_credentials` scope hẹp); **không** gán cho khách.</summary>
+            public const string Redeem = Default + ".Redeem";
+
+            /// <summary>Tạo yêu cầu điều chỉnh điểm + xem danh sách yêu cầu (`GET adjustments`, `D-493`).</summary>
+            public const string Adjust = Default + ".Adjust";
+
+            /// <summary>Duyệt / từ chối yêu cầu điều chỉnh (`Loyalty:AdjustApprovalRequireDifferentUser` ⇒ người duyệt ≠ người tạo).</summary>
+            public const string AdjustApprove = Adjust + ".Approve";
+
+            /// <summary>Job hết hạn (`client_credentials` của job) — **cấm** gán cho người.</summary>
+            public const string Expire = Default + ".Expire";
+        }
+
+        /// <summary>
         /// 🚨 **SỔ ĐỊA CHỈ** (`ADDR-004` phần B — `S2`, 18/10/2026).
         ///
         /// 🔒 **BẮT BUỘC khai ở CẢ HAI NƠI** (hằng số này **và** `eCommercePermissionDefinitionProvider`):
@@ -442,6 +469,23 @@ public static class eCommerceConsts
             /// ⇒ `403` cho **mọi** người kể cả `admin` (`XC-004` D2).
             /// </summary>
             public const string CarrierMappingVerify = Default + ".CarrierMapping.Verify";
+
+            /// <summary>
+            /// 🆕 `WP-19` (`ADDR-003`) — **nạp file ánh xạ ĐVHC cũ → mới** (`ImportUnitMappingsAsync`). Side
+            /// **`Host`**: ánh xạ là dữ liệu dùng chung ở host (`D-92`), đổi nó kéo theo soát lại địa chỉ mọi tenant.
+            /// </summary>
+            public const string UnitMappingImport = Default + ".UnitMapping.Import";
+
+            /// <summary>
+            /// 🆕 `WP-19` (`ADDR-003`, `D-461`) — **xem** dòng ánh xạ và các lô đã nạp (chỉ đọc). Side **`Host`**.
+            /// </summary>
+            public const string MappingView = Default + ".Mapping.View";
+
+            /// <summary>🆕 `WP-19` (`ADDR-003`) — **chuẩn hoá một địa chỉ** (`NormalizeAsync`, dữ liệu tenant).</summary>
+            public const string NormalizationExecute = Default + ".Normalization.Execute";
+
+            /// <summary>🆕 `WP-19` (`ADDR-003`) — **hàng đợi xác nhận**: xem, xác nhận, từ chối ca mơ hồ (CSKH, `D-99`).</summary>
+            public const string NormalizationReview = Default + ".Normalization.Review";
         }
 
         /// <summary>
@@ -461,6 +505,48 @@ public static class eCommerceConsts
             public const string QueueRetry = GroupName + ".Notification.Queue.Retry";
             public const string BatchesCreate = GroupName + ".Notification.Batches.Create";
             public const string BatchesApprove = GroupName + ".Notification.Batches.Approve";
+        }
+
+        /// <summary>
+        /// 🆕 `WP-20` (`SHP-001` §9, `SHP-001-arch` §3.7, lát `W20-2f-1`) — quyền của miền **vận chuyển** `eCommerce.Shipping.*`.
+        /// 🚨 BẮT BUỘC khai ở **CẢ HAI NƠI** (hằng số này + `eCommercePermissionDefinitionProvider`): thiếu một nơi ⇒ `403` cho MỌI người
+        /// kể cả `admin` (`XC-004` D2/E3; 🛡️ `BatBienPhanQuyenTests.TC02b`). 8 quyền LÁ (khuôn `Notifications`), mỗi quyền một method của
+        /// `IShipmentAppService` (SRS §9). `Estimate`/`Carriers.*`/`Rates.*` dùng ở lát `W20-2g` — khai sẵn ở đây để SRS §9 có đủ 8 hằng.
+        /// </summary>
+        public static class Shipping
+        {
+            /// <summary>Xem vận đơn + nhật ký gọi hãng (`GetAsync`/`GetListAsync`/`GetCreateAttemptsAsync`; dùng chung `SHP-002`).</summary>
+            public const string ShipmentsView = GroupName + ".Shipping.Shipments.View";
+
+            /// <summary>Ước tính phí (đơn/giỏ) — không side effect, có quota hãng.</summary>
+            public const string ShipmentsEstimate = GroupName + ".Shipping.Shipments.Estimate";
+
+            /// <summary>⭐ Tạo vận đơn — có hệ quả tài chính (phí thật) + gọi hãng ⇒ audit.</summary>
+            public const string ShipmentsCreate = GroupName + ".Shipping.Shipments.Create";
+
+            /// <summary>Huỷ vận đơn trước khi hãng lấy hàng — bắt buộc `reason` + audit.</summary>
+            public const string ShipmentsCancel = GroupName + ".Shipping.Shipments.Cancel";
+
+            public const string CarriersView = GroupName + ".Shipping.Carriers.View";
+            public const string CarriersManage = GroupName + ".Shipping.Carriers.Manage";
+            public const string RatesView = GroupName + ".Shipping.Rates.View";
+            public const string RatesManage = GroupName + ".Shipping.Rates.Manage";
+
+            // ── SHP-002 (WP-21, lát `W21-2e`, SRS §9) — 7 quyền LÁ mới; `Shipments.View` dùng chung cho `GetEventsAsync`. ──
+
+            /// <summary>Đối soát NGAY một vận đơn (`TriggerReconcileAsync`) — gọi API hãng ⇒ có quota.</summary>
+            public const string ShipmentsReconcile = GroupName + ".Shipping.Shipments.Reconcile";
+
+            /// <summary>Sửa tay trạng thái KHÔNG ảnh hưởng tiền (`OverrideStatusAsync`) — bắt buộc `Reason` + audit.</summary>
+            public const string ShipmentsOverride = GroupName + ".Shipping.Shipments.Override";
+
+            public const string DiscrepanciesView = GroupName + ".Shipping.Discrepancies.View";
+            public const string DiscrepanciesResolve = GroupName + ".Shipping.Discrepancies.Resolve";
+            public const string StatusMappingsView = GroupName + ".Shipping.StatusMappings.View";
+            public const string StatusMappingsManage = GroupName + ".Shipping.StatusMappings.Manage";
+
+            /// <summary>⭐ Duyệt bật "xác nhận cuối" của ánh xạ (ảnh hưởng tiền — BR-004) + audit.</summary>
+            public const string StatusMappingsApprove = GroupName + ".Shipping.StatusMappings.Approve";
         }
     }
 

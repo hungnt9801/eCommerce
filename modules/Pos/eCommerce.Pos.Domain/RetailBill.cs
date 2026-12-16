@@ -242,6 +242,33 @@ public class RetailBill : FullAuditedAggregateRoot<Guid>, IMultiTenant
         return ketQua;
     }
 
+    /// <summary>
+    /// 🆕 **`WP-31` (`D-168`/`D-491`)** — gắn **điểm tích do SERVER tính** (kết quả cổng `ILoyaltyEarnGateway` A1).
+    /// 🔒 Chỉ gọi **một lần**, sau <see cref="HoanTat"/> (hoá đơn `Completed`, `PointsEarned` còn `0` vì `HoanTat` nhận
+    /// `diemTich: 0m`): `&lt; 0` / gọi khi không `Completed` / gọi lần hai khi đã có điểm ⇒ **NÉM** `0015` (máy trạng thái
+    /// không nuốt lỗi). Làm tròn theo `BR-007` đã nằm ở cổng; ở đây chỉ chuẩn hoá 2 chữ số.
+    /// </summary>
+    public void GanDiemTich(decimal diemTich)
+    {
+        if (diemTich < 0m)
+        {
+            throw new BusinessException(PosErrorCodes.DiemKhongHopLe)
+                .WithData("diemTich", diemTich)
+                .WithData("lyDo", "Điểm tích KHÔNG được âm.");
+        }
+
+        if (Status != RetailBillStatus.Completed || PointsEarned != 0m)
+        {
+            throw new BusinessException(PosErrorCodes.DiemKhongHopLe)
+                .WithData("number", Number)
+                .WithData("trangThai", Status.ToString())
+                .WithData("diemDaCo", PointsEarned)
+                .WithData("lyDo", "Chỉ gắn điểm tích MỘT lần, sau khi hoá đơn hoàn tất.");
+        }
+
+        PointsEarned = Math.Round(diemTich, 2, MidpointRounding.AwayFromZero);
+    }
+
     /// <summary>Gắn chứng từ kho vừa sinh (đường ghi duy nhất: sau khi `Inventory` ghi sổ thành công).</summary>
     public void GanChungTuKho(Guid stockDocumentId)
     {

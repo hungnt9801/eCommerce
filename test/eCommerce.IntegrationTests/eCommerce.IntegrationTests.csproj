@@ -32,6 +32,22 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- `WP-53` (`TC-21`/`TC-22`, `D-439`): DbMigrator và Host được chạy thành TIẾN TRÌNH CON từ thư mục bin của
+         chính chúng ⇒ tham chiếu để `dotnet test` build chúng trước (và để dựng DI của Host trong tiến trình). -->
+    <ProjectReference Include="..\..\src\eCommerce.DbMigrator\eCommerce.DbMigrator.csproj" />
+    <ProjectReference Include="..\..\src\eCommerce.HttpApi.Host\eCommerce.HttpApi.Host.csproj" />
+    <!-- Cùng lý do như `eCommerce.Tests.csproj`: project này tắt central package management nên phải ghim lại
+         hai gói bắc cầu đã vá (NU1902/NU1903). -->
+    <PackageReference Include="System.Security.Cryptography.Xml" Version="10.0.13" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
+    <!-- Hai gói bắc cầu khác còn advisory ở bản được resolve: `Identity.Core` 10.0.11 (NU1902, GHSA-47j5-f64q-w7xc,
+         đi theo hai `ProjectReference` trên) và `Bcl.Cryptography` 10.0.2 (NU1903, GHSA-jhxf-6qff-p2jg).
+         10.0.16 là bản đã vá (feed lỗ hổng NuGet, tra 10/12/2026). Chỉ tác động project test này. -->
+    <PackageReference Include="Microsoft.Extensions.Identity.Core" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Schema sinh từ CHÍNH migration thật:
            dotnet ef migrations script -p src\eCommerce.EntityFrameworkCore -s src\eCommerce.DbMigrator -o test\eCommerce.IntegrationTests\Assets\schema.sql
          ⇒ test chạy trên ĐÚNG schema sẽ triển khai, không phải schema tự viết lại. -->

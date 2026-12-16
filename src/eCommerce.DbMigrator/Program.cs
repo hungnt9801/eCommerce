@@ -42,6 +42,18 @@ public class eCommerceDbMigratorModule : AbpModule
 
 public class Program
 {
+    /// <summary>Tên môi trường cho cấu hình: `ASPNETCORE_ENVIRONMENT` ưu tiên, rồi `DOTNET_ENVIRONMENT`; trống ⇒ <c>null</c>.</summary>
+    internal static string? LayTenMoiTruong()
+    {
+        var ten = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
+        if (string.IsNullOrWhiteSpace(ten))
+        {
+            ten = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT");
+        }
+
+        return string.IsNullOrWhiteSpace(ten) ? null : ten.Trim();
+    }
+
     /// <summary>
     /// Tham số CLI:
     /// <list type="bullet">
@@ -60,6 +72,11 @@ public class Program
 
         var application = await AbpApplicationFactory.CreateAsync<eCommerceDbMigratorModule>(options =>
         {
+            // 🚨 `W31-2c` (DEFECT-2c-3, `D-492` (2)): ABP CHỈ nạp `appsettings.{Env}.json` khi `Configuration.EnvironmentName` được đặt;
+            // trước đây không đặt ⇒ `appsettings.Development.json` (fixture `Loyalty:SeedRule:*`) KHÔNG BAO GIỜ được đọc.
+            // Lấy từ `ASPNETCORE_ENVIRONMENT` rồi `DOTNET_ENVIRONMENT`; **không đặt/rỗng ⇒ null ⇒ chỉ `appsettings.json`**
+            // (Production không nạp tệp Development). Biến môi trường vẫn được ABP nạp SAU cùng ⇒ vẫn thắng tệp.
+            options.Configuration.EnvironmentName = LayTenMoiTruong();
             options.UseAutofac();
         });
 

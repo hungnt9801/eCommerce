@@ -1,4 +1,341 @@
 export interface paths {
+    "/api/v1/address-normalization/review-queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    Status?: string;
+                    ReasonCode?: string;
+                    TuNgayUtc?: string;
+                    DenNgayUtc?: string;
+                    SourceEntityType?: string;
+                    Page?: number;
+                    PageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Address.AddressReviewDto, eCommerce.Address.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "application/json": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Address.AddressReviewDto, eCommerce.Address.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "text/json": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Address.AddressReviewDto, eCommerce.Address.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/address-normalization/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    reviewLedgerId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Address.AddressCandidateDto"][];
+                        "application/json": components["schemas"]["eCommerce.Address.AddressCandidateDto"][];
+                        "text/json": components["schemas"]["eCommerce.Address.AddressCandidateDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/address-normalization/review-wards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    provinceCode?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Address.ReviewWardDto"][];
+                        "application/json": components["schemas"]["eCommerce.Address.ReviewWardDto"][];
+                        "text/json": components["schemas"]["eCommerce.Address.ReviewWardDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/address-normalization/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.Address.ConfirmAddressReviewDto"];
+                    "text/json": components["schemas"]["eCommerce.Address.ConfirmAddressReviewDto"];
+                    "application/*+json": components["schemas"]["eCommerce.Address.ConfirmAddressReviewDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Address.AddressReviewDto"];
+                        "application/json": components["schemas"]["eCommerce.Address.AddressReviewDto"];
+                        "text/json": components["schemas"]["eCommerce.Address.AddressReviewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/address-normalization/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.Address.RejectAddressReviewDto"];
+                    "text/json": components["schemas"]["eCommerce.Address.RejectAddressReviewDto"];
+                    "application/*+json": components["schemas"]["eCommerce.Address.RejectAddressReviewDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Address.AddressReviewDto"];
+                        "application/json": components["schemas"]["eCommerce.Address.AddressReviewDto"];
+                        "text/json": components["schemas"]["eCommerce.Address.AddressReviewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/address-normalization/import-unit-mappings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.Address.ImportUnitMappingsDto"];
+                    "text/json": components["schemas"]["eCommerce.Address.ImportUnitMappingsDto"];
+                    "application/*+json": components["schemas"]["eCommerce.Address.ImportUnitMappingsDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Address.UnitMappingImportDto"];
+                        "application/json": components["schemas"]["eCommerce.Address.UnitMappingImportDto"];
+                        "text/json": components["schemas"]["eCommerce.Address.UnitMappingImportDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/address-normalization/unit-mapping-imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    Page?: number;
+                    PageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Address.UnitMappingImportDto, eCommerce.Address.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "application/json": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Address.UnitMappingImportDto, eCommerce.Address.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "text/json": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Address.UnitMappingImportDto, eCommerce.Address.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/address-normalization/mappings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    FromSchemaVersion?: number;
+                    ToSchemaVersion?: number;
+                    FromLevel?: number;
+                    FromCode?: string;
+                    IncludeInactive?: boolean;
+                    Page?: number;
+                    PageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Address.AddressMappingDto, eCommerce.Address.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "application/json": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Address.AddressMappingDto, eCommerce.Address.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "text/json": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Address.AddressMappingDto, eCommerce.Address.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/customers": {
         parameters: {
             query?: never;
@@ -453,6 +790,339 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/loyalty/balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    customerId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Loyalty.LoyaltyBalanceDto"];
+                        "application/json": components["schemas"]["eCommerce.Loyalty.LoyaltyBalanceDto"];
+                        "text/json": components["schemas"]["eCommerce.Loyalty.LoyaltyBalanceDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/loyalty/ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    CustomerId?: string;
+                    Page?: number;
+                    PageSize?: number;
+                    Sort?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Loyalty.LoyaltyLedgerEntryDto, eCommerce.Loyalty.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "application/json": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Loyalty.LoyaltyLedgerEntryDto, eCommerce.Loyalty.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "text/json": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Loyalty.LoyaltyLedgerEntryDto, eCommerce.Loyalty.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/loyalty/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.Loyalty.PreviewRedeemDto"];
+                    "text/json": components["schemas"]["eCommerce.Loyalty.PreviewRedeemDto"];
+                    "application/*+json": components["schemas"]["eCommerce.Loyalty.PreviewRedeemDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Loyalty.RedeemPreviewDto"];
+                        "application/json": components["schemas"]["eCommerce.Loyalty.RedeemPreviewDto"];
+                        "text/json": components["schemas"]["eCommerce.Loyalty.RedeemPreviewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/loyalty/adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    Status?: string;
+                    CustomerId?: string;
+                    Page?: number;
+                    PageSize?: number;
+                    Sort?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Loyalty.LoyaltyAdjustmentRequestDto, eCommerce.Loyalty.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "application/json": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Loyalty.LoyaltyAdjustmentRequestDto, eCommerce.Loyalty.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "text/json": components["schemas"]["eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Loyalty.LoyaltyAdjustmentRequestDto, eCommerce.Loyalty.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/loyalty/adjust": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.Loyalty.AdjustPointsDto"];
+                    "text/json": components["schemas"]["eCommerce.Loyalty.AdjustPointsDto"];
+                    "application/*+json": components["schemas"]["eCommerce.Loyalty.AdjustPointsDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Loyalty.LoyaltyAdjustmentRequestDto"];
+                        "application/json": components["schemas"]["eCommerce.Loyalty.LoyaltyAdjustmentRequestDto"];
+                        "text/json": components["schemas"]["eCommerce.Loyalty.LoyaltyAdjustmentRequestDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/loyalty/adjustments/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Loyalty.LoyaltyAdjustmentRequestDto"];
+                        "application/json": components["schemas"]["eCommerce.Loyalty.LoyaltyAdjustmentRequestDto"];
+                        "text/json": components["schemas"]["eCommerce.Loyalty.LoyaltyAdjustmentRequestDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/loyalty/adjustments/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.Loyalty.RejectAdjustmentDto"];
+                    "text/json": components["schemas"]["eCommerce.Loyalty.RejectAdjustmentDto"];
+                    "application/*+json": components["schemas"]["eCommerce.Loyalty.RejectAdjustmentDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Loyalty.LoyaltyAdjustmentRequestDto"];
+                        "application/json": components["schemas"]["eCommerce.Loyalty.LoyaltyAdjustmentRequestDto"];
+                        "text/json": components["schemas"]["eCommerce.Loyalty.LoyaltyAdjustmentRequestDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/loyalty/reconciliation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    customerId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Loyalty.LoyaltyReconciliationDto"];
+                        "application/json": components["schemas"]["eCommerce.Loyalty.LoyaltyReconciliationDto"];
+                        "text/json": components["schemas"]["eCommerce.Loyalty.LoyaltyReconciliationDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3098,6 +3768,779 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/shipping/orders/{orderId}/shipments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    orderId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.ShippingHub.Shipments.CreateShipmentDto"];
+                    "text/json": components["schemas"]["eCommerce.ShippingHub.Shipments.CreateShipmentDto"];
+                    "application/*+json": components["schemas"]["eCommerce.ShippingHub.Shipments.CreateShipmentDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentDto"];
+                        "application/json": components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentDto"];
+                        "text/json": components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipping/shipments/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.HttpApi.Controllers.CancelShipmentRequest"];
+                    "text/json": components["schemas"]["eCommerce.HttpApi.Controllers.CancelShipmentRequest"];
+                    "application/*+json": components["schemas"]["eCommerce.HttpApi.Controllers.CancelShipmentRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentDto"];
+                        "application/json": components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentDto"];
+                        "text/json": components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipping/shipments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentDto"];
+                        "application/json": components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentDto"];
+                        "text/json": components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipping/shipments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    OrderId?: string;
+                    Status?: components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentStatus"];
+                    ProviderCode?: string;
+                    CreatedFromUtc?: string;
+                    CreatedToUtc?: string;
+                    SkipCount?: number;
+                    MaxResultCount?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.ShipmentDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "application/json": components["schemas"]["Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.ShipmentDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "text/json": components["schemas"]["Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.ShipmentDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipping/shipments/{id}/create-attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.ShipmentCreateAttemptDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "application/json": components["schemas"]["Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.ShipmentCreateAttemptDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "text/json": components["schemas"]["Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.ShipmentCreateAttemptDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipping/shipments/estimate-order-fee": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.ShippingHub.Shipments.EstimateOrderShippingFeeDto"];
+                    "text/json": components["schemas"]["eCommerce.ShippingHub.Shipments.EstimateOrderShippingFeeDto"];
+                    "application/*+json": components["schemas"]["eCommerce.ShippingHub.Shipments.EstimateOrderShippingFeeDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.ShippingHub.Shipments.ShippingFeeEstimateDto"];
+                        "application/json": components["schemas"]["eCommerce.ShippingHub.Shipments.ShippingFeeEstimateDto"];
+                        "text/json": components["schemas"]["eCommerce.ShippingHub.Shipments.ShippingFeeEstimateDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipping/shipments/estimate-cart-fee": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.ShippingHub.Shipments.EstimateCartShippingFeeDto"];
+                    "text/json": components["schemas"]["eCommerce.ShippingHub.Shipments.EstimateCartShippingFeeDto"];
+                    "application/*+json": components["schemas"]["eCommerce.ShippingHub.Shipments.EstimateCartShippingFeeDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.ShippingHub.Shipments.ShippingFeeEstimateDto"];
+                        "application/json": components["schemas"]["eCommerce.ShippingHub.Shipments.ShippingFeeEstimateDto"];
+                        "text/json": components["schemas"]["eCommerce.ShippingHub.Shipments.ShippingFeeEstimateDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipping/carriers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Volo.Abp.Application.Dtos.ListResultDto`1[[eCommerce.ShippingHub.Shipments.CarrierDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "application/json": components["schemas"]["Volo.Abp.Application.Dtos.ListResultDto`1[[eCommerce.ShippingHub.Shipments.CarrierDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "text/json": components["schemas"]["Volo.Abp.Application.Dtos.ListResultDto`1[[eCommerce.ShippingHub.Shipments.CarrierDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.ShippingHub.Shipments.UpsertCarrierDto"];
+                    "text/json": components["schemas"]["eCommerce.ShippingHub.Shipments.UpsertCarrierDto"];
+                    "application/*+json": components["schemas"]["eCommerce.ShippingHub.Shipments.UpsertCarrierDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.ShippingHub.Shipments.CarrierDto"];
+                        "application/json": components["schemas"]["eCommerce.ShippingHub.Shipments.CarrierDto"];
+                        "text/json": components["schemas"]["eCommerce.ShippingHub.Shipments.CarrierDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipping/rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    ProviderCode?: string;
+                    FromProvinceCode?: string;
+                    ToProvinceCode?: string;
+                    EffectiveOn?: string;
+                    SkipCount?: number;
+                    MaxResultCount?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.ShippingRateDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "application/json": components["schemas"]["Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.ShippingRateDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "text/json": components["schemas"]["Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.ShippingRateDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipping/rates/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.ShippingHub.Shipments.ImportShippingRatesDto"];
+                    "text/json": components["schemas"]["eCommerce.ShippingHub.Shipments.ImportShippingRatesDto"];
+                    "application/*+json": components["schemas"]["eCommerce.ShippingHub.Shipments.ImportShippingRatesDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.ShippingHub.Shipments.ImportShippingRatesResultDto"];
+                        "application/json": components["schemas"]["eCommerce.ShippingHub.Shipments.ImportShippingRatesResultDto"];
+                        "text/json": components["schemas"]["eCommerce.ShippingHub.Shipments.ImportShippingRatesResultDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipping/shipments/{id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    SkipCount?: number;
+                    MaxResultCount?: number;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.ShipmentEventDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "application/json": components["schemas"]["Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.ShipmentEventDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "text/json": components["schemas"]["Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.ShipmentEventDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipping/shipments/{id}/reconcile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.ShippingHub.Shipments.ReconcileResultDto"];
+                        "application/json": components["schemas"]["eCommerce.ShippingHub.Shipments.ReconcileResultDto"];
+                        "text/json": components["schemas"]["eCommerce.ShippingHub.Shipments.ReconcileResultDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipping/shipments/{id}/override-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.HttpApi.Controllers.OverrideShipmentStatusRequest"];
+                    "text/json": components["schemas"]["eCommerce.HttpApi.Controllers.OverrideShipmentStatusRequest"];
+                    "application/*+json": components["schemas"]["eCommerce.HttpApi.Controllers.OverrideShipmentStatusRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentDto"];
+                        "application/json": components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentDto"];
+                        "text/json": components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipping/discrepancies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    ShipmentId?: string;
+                    Kind?: components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentDiscrepancyKind"];
+                    Resolved?: boolean;
+                    SkipCount?: number;
+                    MaxResultCount?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.DiscrepancyDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "application/json": components["schemas"]["Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.DiscrepancyDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "text/json": components["schemas"]["Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.DiscrepancyDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipping/discrepancies/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.HttpApi.Controllers.ResolveDiscrepancyRequest"];
+                    "text/json": components["schemas"]["eCommerce.HttpApi.Controllers.ResolveDiscrepancyRequest"];
+                    "application/*+json": components["schemas"]["eCommerce.HttpApi.Controllers.ResolveDiscrepancyRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.ShippingHub.Shipments.DiscrepancyDto"];
+                        "application/json": components["schemas"]["eCommerce.ShippingHub.Shipments.DiscrepancyDto"];
+                        "text/json": components["schemas"]["eCommerce.ShippingHub.Shipments.DiscrepancyDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipping/status-mappings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    ProviderCode?: string;
+                    ProviderStatusCode?: string;
+                    IsConfirmedByCarrier?: boolean;
+                    SkipCount?: number;
+                    MaxResultCount?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.CarrierStatusMappingDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "application/json": components["schemas"]["Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.CarrierStatusMappingDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "text/json": components["schemas"]["Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.CarrierStatusMappingDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.ShippingHub.Shipments.UpsertStatusMappingDto"];
+                    "text/json": components["schemas"]["eCommerce.ShippingHub.Shipments.UpsertStatusMappingDto"];
+                    "application/*+json": components["schemas"]["eCommerce.ShippingHub.Shipments.UpsertStatusMappingDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.ShippingHub.Shipments.CarrierStatusMappingDto"];
+                        "application/json": components["schemas"]["eCommerce.ShippingHub.Shipments.CarrierStatusMappingDto"];
+                        "text/json": components["schemas"]["eCommerce.ShippingHub.Shipments.CarrierStatusMappingDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipping/status-mappings/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.ShippingHub.Shipments.CarrierStatusMappingDto"];
+                        "application/json": components["schemas"]["eCommerce.ShippingHub.Shipments.CarrierStatusMappingDto"];
+                        "text/json": components["schemas"]["eCommerce.ShippingHub.Shipments.CarrierStatusMappingDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stock/balances": {
         parameters: {
             query?: never;
@@ -3787,6 +5230,24 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         "System.ValueTuple`2[[System.String, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]": Record<string, never>;
+        "Volo.Abp.Application.Dtos.ListResultDto`1[[eCommerce.ShippingHub.Shipments.CarrierDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["eCommerce.ShippingHub.Shipments.CarrierDto"][] | null;
+        };
+        "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.Address.AddressMappingDto, eCommerce.Address.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["eCommerce.Address.AddressMappingDto"][] | null;
+            /** Format: int64 */
+            totalCount?: number;
+        };
+        "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.Address.AddressReviewDto, eCommerce.Address.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["eCommerce.Address.AddressReviewDto"][] | null;
+            /** Format: int64 */
+            totalCount?: number;
+        };
+        "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.Address.UnitMappingImportDto, eCommerce.Address.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["eCommerce.Address.UnitMappingImportDto"][] | null;
+            /** Format: int64 */
+            totalCount?: number;
+        };
         "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.Application.Contracts.Inventory.HanMucKenhDto, eCommerce.Inventory.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
             items?: components["schemas"]["eCommerce.Application.Contracts.Inventory.HanMucKenhDto"][] | null;
             /** Format: int64 */
@@ -3877,6 +5338,16 @@ export interface components {
             /** Format: int64 */
             totalCount?: number;
         };
+        "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.Loyalty.LoyaltyAdjustmentRequestDto, eCommerce.Loyalty.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["eCommerce.Loyalty.LoyaltyAdjustmentRequestDto"][] | null;
+            /** Format: int64 */
+            totalCount?: number;
+        };
+        "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.Loyalty.LoyaltyLedgerEntryDto, eCommerce.Loyalty.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["eCommerce.Loyalty.LoyaltyLedgerEntryDto"][] | null;
+            /** Format: int64 */
+            totalCount?: number;
+        };
         "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.Messaging.DlqDto, eCommerce.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
             items?: components["schemas"]["eCommerce.Messaging.DlqDto"][] | null;
             /** Format: int64 */
@@ -3919,6 +5390,36 @@ export interface components {
         };
         "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.Reconciliation.Dtos.PaymentReconciliationRunDto, eCommerce.Reconciliation.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
             items?: components["schemas"]["eCommerce.Reconciliation.Dtos.PaymentReconciliationRunDto"][] | null;
+            /** Format: int64 */
+            totalCount?: number;
+        };
+        "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.CarrierStatusMappingDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["eCommerce.ShippingHub.Shipments.CarrierStatusMappingDto"][] | null;
+            /** Format: int64 */
+            totalCount?: number;
+        };
+        "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.DiscrepancyDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["eCommerce.ShippingHub.Shipments.DiscrepancyDto"][] | null;
+            /** Format: int64 */
+            totalCount?: number;
+        };
+        "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.ShipmentCreateAttemptDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentCreateAttemptDto"][] | null;
+            /** Format: int64 */
+            totalCount?: number;
+        };
+        "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.ShipmentDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentDto"][] | null;
+            /** Format: int64 */
+            totalCount?: number;
+        };
+        "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.ShipmentEventDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentEventDto"][] | null;
+            /** Format: int64 */
+            totalCount?: number;
+        };
+        "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.ShippingRateDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["eCommerce.ShippingHub.Shipments.ShippingRateDto"][] | null;
             /** Format: int64 */
             totalCount?: number;
         };
@@ -4348,6 +5849,79 @@ export interface components {
             defaultFromAddress: string;
             defaultFromDisplayName: string;
         };
+        "eCommerce.Address.AddressCandidateDto": {
+            provinceCode?: string | null;
+            provinceName?: string | null;
+            wardCode?: string | null;
+            wardName?: string | null;
+            mappingKind?: string | null;
+            coverageNote?: string | null;
+            legalBasis?: string | null;
+            /** Format: int32 */
+            level?: number;
+        };
+        "eCommerce.Address.AddressInputSnapshot": {
+            legacyProvinceCode?: string | null;
+            legacyProvinceName?: string | null;
+            legacyDistrictCode?: string | null;
+            legacyDistrictName?: string | null;
+            legacyWardCode?: string | null;
+            legacyWardName?: string | null;
+        };
+        "eCommerce.Address.AddressMappingDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            importId?: string;
+            /** Format: int32 */
+            fromSchemaVersion?: number;
+            /** Format: int32 */
+            toSchemaVersion?: number;
+            /** Format: int32 */
+            fromLevel?: number;
+            /** Format: int32 */
+            toLevel?: number;
+            fromCode?: string | null;
+            toCode?: string | null;
+            mappingKind?: string | null;
+            coverageNote?: string | null;
+            legalBasis?: string | null;
+            isActive?: boolean;
+            /** Format: uuid */
+            supersededByImportId?: string | null;
+        };
+        "eCommerce.Address.AddressNormalizationResultDto": {
+            status?: string | null;
+            normalized?: components["schemas"]["eCommerce.Address.DiaChiSnapshotDto"];
+            candidates?: components["schemas"]["eCommerce.Address.AddressCandidateDto"][] | null;
+            reasonCode?: string | null;
+            /** Format: int32 */
+            schemaVersion?: number | null;
+            /** Format: uuid */
+            mappingImportId?: string | null;
+        };
+        "eCommerce.Address.AddressReviewDto": {
+            /** Format: uuid */
+            reviewLedgerId?: string;
+            sourceEntityType?: string | null;
+            /** Format: uuid */
+            sourceEntityId?: string;
+            status?: string | null;
+            reasonCode?: string | null;
+            /** Format: date-time */
+            occurredAtUtc?: string;
+            /** Format: date-time */
+            reviewDeadlineUtc?: string | null;
+            inputSnapshot?: components["schemas"]["eCommerce.Address.AddressInputSnapshot"];
+            rawText?: string | null;
+            streetLine?: string | null;
+            trangThaiChuoiTuDo?: string | null;
+            trangThaiDiaChiNguon?: string | null;
+            canNhapSoNhaDuong?: boolean;
+            candidates?: components["schemas"]["eCommerce.Address.AddressCandidateDto"][] | null;
+            /** Format: uuid */
+            resultAddressId?: string | null;
+        };
         /**
          * Format: int32
          * @enum {integer}
@@ -4477,6 +6051,13 @@ export interface components {
             huyenCode?: string | null;
             soNhaDuong?: string | null;
         };
+        "eCommerce.Address.ConfirmAddressReviewDto": {
+            /** Format: uuid */
+            reviewLedgerId?: string;
+            chosenWardCode?: string | null;
+            chosenProvinceCode?: string | null;
+            streetLine?: string | null;
+        };
         "eCommerce.Address.DiaChiChoDuyetDto": {
             /** Format: uuid */
             addressId?: string;
@@ -4535,6 +6116,14 @@ export interface components {
             sourceName?: string | null;
             rows?: components["schemas"]["eCommerce.Address.ImportUnitRow"][] | null;
         };
+        "eCommerce.Address.ImportUnitMappingsDto": {
+            sourceName: string;
+            legalBasis: string;
+            /** Format: date */
+            effectiveFrom?: string;
+            fileSha256: string;
+            contentBase64: string;
+        };
         "eCommerce.Address.ImportUnitRow": {
             level?: components["schemas"]["eCommerce.Address.AdministrativeLevel"];
             code?: string | null;
@@ -4550,11 +6139,31 @@ export interface components {
             schemaVersion?: number;
             donVi?: components["schemas"]["eCommerce.Address.AdministrativeUnitDto"];
         };
+        "eCommerce.Address.NormalizeAddressDto": {
+            rawText?: string | null;
+            legacyProvinceCode?: string | null;
+            legacyDistrictCode?: string | null;
+            legacyWardCode?: string | null;
+            streetLine?: string | null;
+            sourceEntityType: string;
+            /** Format: uuid */
+            sourceEntityId?: string;
+        };
         "eCommerce.Address.PhatHienSaiLechRequest": {
             carrierCode?: string | null;
             danhMucMoi?: {
                 [key: string]: string;
             } | null;
+        };
+        "eCommerce.Address.RejectAddressReviewDto": {
+            /** Format: uuid */
+            reviewLedgerId?: string;
+            reason: string;
+        };
+        "eCommerce.Address.ReviewWardDto": {
+            code?: string | null;
+            name?: string | null;
+            parentCode?: string | null;
         };
         "eCommerce.Address.SaiLechDto": {
             loai?: components["schemas"]["eCommerce.Address.Carrier.LoaiSaiLech"];
@@ -4580,6 +6189,32 @@ export interface components {
         "eCommerce.Address.TraMaHangRequest": {
             carrierCode?: string | null;
             carrierAddressCode?: string | null;
+        };
+        "eCommerce.Address.UnitMappingImportDto": {
+            /** Format: uuid */
+            id?: string;
+            sourceName?: string | null;
+            sourceHash?: string | null;
+            legalBasis?: string | null;
+            /** Format: date */
+            effectiveFrom?: string;
+            /** Format: date-time */
+            importedAtUtc?: string;
+            importedBy?: string | null;
+            outcome?: string | null;
+            errorCode?: string | null;
+            /** Format: int32 */
+            soNhomMoi?: number;
+            /** Format: int32 */
+            soNhomThayThe?: number;
+            /** Format: int32 */
+            soNhomGiuNguyen?: number;
+            /** Format: int32 */
+            soDongThem?: number;
+            /** Format: int32 */
+            soDongNgungHieuLuc?: number;
+            /** Format: int32 */
+            soDongKhongConHieuLuc?: number;
         };
         "eCommerce.Address.UnmappedCarrierCodeDto": {
             carrierLevel?: string | null;
@@ -6444,12 +8079,22 @@ export interface components {
             businessReason?: components["schemas"]["eCommerce.OrderReasonCode"];
             reasonText?: string | null;
         };
+        "eCommerce.HttpApi.Controllers.CancelShipmentRequest": {
+            reason: string;
+        };
         "eCommerce.HttpApi.Controllers.ChangeOrderStatusBody": {
             toStatus?: components["schemas"]["eCommerce.FulfillmentStatus"];
             /** Format: int64 */
             expectedVersion?: number;
             reasonCode?: string | null;
             reasonText?: string | null;
+        };
+        "eCommerce.HttpApi.Controllers.OverrideShipmentStatusRequest": {
+            targetStatus: components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentStatus"];
+            reason: string;
+        };
+        "eCommerce.HttpApi.Controllers.ResolveDiscrepancyRequest": {
+            resolutionNote: string;
         };
         "eCommerce.HttpApi.Controllers.SystemController+MeResult": {
             /** Format: uuid */
@@ -6481,6 +8126,33 @@ export interface components {
         "eCommerce.HttpApi.Controllers.VoucherReasonInput": {
             reason?: string | null;
         };
+        "eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Address.AddressMappingDto, eCommerce.Address.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["eCommerce.Address.AddressMappingDto"][] | null;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+        };
+        "eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Address.AddressReviewDto, eCommerce.Address.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["eCommerce.Address.AddressReviewDto"][] | null;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+        };
+        "eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Address.UnitMappingImportDto, eCommerce.Address.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["eCommerce.Address.UnitMappingImportDto"][] | null;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+        };
         "eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Application.Contracts.Inventory.StockBalanceDto, eCommerce.Inventory.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
             items?: components["schemas"]["eCommerce.Application.Contracts.Inventory.StockBalanceDto"][] | null;
             /** Format: int64 */
@@ -6510,6 +8182,24 @@ export interface components {
         };
         "eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.HttpApi.Dtos.ProductListItemDto, eCommerce.HttpApi, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
             items?: components["schemas"]["eCommerce.HttpApi.Dtos.ProductListItemDto"][] | null;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+        };
+        "eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Loyalty.LoyaltyAdjustmentRequestDto, eCommerce.Loyalty.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["eCommerce.Loyalty.LoyaltyAdjustmentRequestDto"][] | null;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+        };
+        "eCommerce.HttpApi.Dtos.ApiPage`1[[eCommerce.Loyalty.LoyaltyLedgerEntryDto, eCommerce.Loyalty.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["eCommerce.Loyalty.LoyaltyLedgerEntryDto"][] | null;
             /** Format: int64 */
             total?: number;
             /** Format: int32 */
@@ -6827,6 +8517,148 @@ export interface components {
         "eCommerce.Inventory.XuLyLechInput": {
             nguoiXuLy?: string | null;
             lyDo?: string | null;
+        };
+        "eCommerce.Loyalty.AdjustPointsDto": {
+            /** Format: uuid */
+            customerId?: string;
+            /** Format: double */
+            amount?: number;
+            reason?: string | null;
+            ticketId?: string | null;
+        };
+        "eCommerce.Loyalty.LoyaltyAdjustmentRequestDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            accountId?: string;
+            /** Format: uuid */
+            customerId?: string;
+            /** Format: double */
+            amount?: number;
+            reason?: string | null;
+            ticketId?: string | null;
+            status?: string | null;
+            /** Format: uuid */
+            requestedBy?: string;
+            /** Format: uuid */
+            decidedBy?: string | null;
+            /** Format: date-time */
+            createdAtUtc?: string;
+            /** Format: date-time */
+            decidedAtUtc?: string | null;
+            /** Format: date-time */
+            appliedAtUtc?: string | null;
+        };
+        "eCommerce.Loyalty.LoyaltyBalanceDto": {
+            /** Format: uuid */
+            customerId?: string;
+            /** Format: double */
+            balance?: number;
+            hasAccount?: boolean;
+            status?: string | null;
+            /** Format: double */
+            expiringSoon?: number;
+            /** Format: int32 */
+            expiringSoonWindowDays?: number;
+        };
+        "eCommerce.Loyalty.LoyaltyLedgerEntryDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            accountId?: string;
+            /** Format: uuid */
+            customerId?: string;
+            entryType?: string | null;
+            /** Format: double */
+            amountDelta?: number;
+            /** Format: double */
+            balanceAfter?: number;
+            referenceType?: string | null;
+            referenceId?: string | null;
+            /** Format: date-time */
+            occurredAtUtc?: string;
+            note?: string | null;
+        };
+        "eCommerce.Loyalty.LoyaltyReconciliationDto": {
+            /** Format: uuid */
+            customerId?: string | null;
+            /** Format: double */
+            pointsFromDirectory?: number;
+            /** Format: double */
+            pointsFromLots?: number;
+            /** Format: double */
+            difference?: number;
+            /** Format: int32 */
+            customersChecked?: number;
+            truncated?: boolean;
+            items?: components["schemas"]["eCommerce.Loyalty.LoyaltyReconciliationItemDto"][] | null;
+        };
+        "eCommerce.Loyalty.LoyaltyReconciliationItemDto": {
+            /** Format: uuid */
+            customerId?: string;
+            /** Format: double */
+            pointsFromDirectory?: number;
+            /** Format: double */
+            pointsFromLots?: number;
+            /** Format: double */
+            difference?: number;
+        };
+        "eCommerce.Loyalty.LoyaltyRedemptionDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            accountId?: string;
+            /** Format: uuid */
+            customerId?: string;
+            /** Format: uuid */
+            orderId?: string | null;
+            /** Format: uuid */
+            retailBillId?: string | null;
+            /** Format: double */
+            amount?: number;
+            status?: string | null;
+            idempotencyKey?: string | null;
+            /** Format: date-time */
+            appliedAtUtc?: string;
+            /** Format: date-time */
+            voidedAtUtc?: string | null;
+            voidReason?: string | null;
+            /** Format: double */
+            balanceAfter?: number;
+        };
+        "eCommerce.Loyalty.PreviewRedeemDto": {
+            /** Format: uuid */
+            customerId?: string;
+            /** Format: double */
+            orderAmount?: number;
+            currency: string;
+        };
+        "eCommerce.Loyalty.RedeemPointsDto": {
+            /** Format: uuid */
+            customerId?: string;
+            /** Format: uuid */
+            orderId?: string;
+            /** Format: double */
+            amount?: number;
+            currency: string;
+        };
+        "eCommerce.Loyalty.RedeemPreviewDto": {
+            /** Format: uuid */
+            customerId?: string;
+            /** Format: double */
+            maxRedeemable?: number;
+            /** Format: double */
+            balance?: number;
+            /** Format: double */
+            minRedeemAmount?: number;
+            /** Format: int32 */
+            maxRedeemPercentOfOrder?: number;
+        };
+        "eCommerce.Loyalty.RejectAdjustmentDto": {
+            reason?: string | null;
+        };
+        "eCommerce.Loyalty.VoidRedeemDto": {
+            reason?: string | null;
         };
         "eCommerce.Messaging.ChiTietDlqDto": {
             /** Format: uuid */
@@ -8448,6 +10280,270 @@ export interface components {
             lastReconciledAtUtc?: string | null;
             correlationId?: string | null;
             skipReason?: string | null;
+        };
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "eCommerce.ShippingHub.Carriers.CarrierAddressModel": 0 | 1 | 2;
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "eCommerce.ShippingHub.Carriers.ShippingRateSource": 0 | 1;
+        "eCommerce.ShippingHub.Shipments.CarrierDto": {
+            /** Format: uuid */
+            id?: string;
+            providerCode?: string | null;
+            displayName?: string | null;
+            isEnabled?: boolean;
+            addressModel?: components["schemas"]["eCommerce.ShippingHub.Carriers.CarrierAddressModel"];
+        };
+        "eCommerce.ShippingHub.Shipments.CarrierStatusMappingDto": {
+            /** Format: uuid */
+            id?: string;
+            isShared?: boolean;
+            providerCode?: string | null;
+            providerStatusCode?: string | null;
+            internalStatus?: components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentStatus"];
+            isConfirmedByCarrier?: boolean;
+            note?: string | null;
+            /** Format: date */
+            effectiveFrom?: string;
+            /** Format: date */
+            effectiveTo?: string | null;
+            /** Format: uuid */
+            approvedBy?: string | null;
+            /** Format: date-time */
+            approvedAtUtc?: string | null;
+        };
+        "eCommerce.ShippingHub.Shipments.CreateShipmentDto": {
+            note?: string | null;
+        };
+        "eCommerce.ShippingHub.Shipments.DiscrepancyDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            shipmentId?: string;
+            runId?: string | null;
+            kind?: components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentDiscrepancyKind"];
+            expectedStatus?: components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentStatus"];
+            actualStatus?: components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentStatus"];
+            /** Format: double */
+            expectedAmount?: number | null;
+            /** Format: double */
+            actualAmount?: number | null;
+            currency?: string | null;
+            actualCurrency?: string | null;
+            /** Format: date-time */
+            detectedAtUtc?: string;
+            /** Format: date-time */
+            lastSeenAtUtc?: string;
+            /** Format: date-time */
+            resolvedAtUtc?: string | null;
+            resolutionNote?: string | null;
+        };
+        "eCommerce.ShippingHub.Shipments.EstimateCartShippingFeeDto": {
+            /** Format: uuid */
+            addressId: string;
+            /** Format: int32 */
+            totalWeightGrams?: number;
+        };
+        "eCommerce.ShippingHub.Shipments.EstimateOrderShippingFeeDto": {
+            /** Format: uuid */
+            orderId: string;
+        };
+        "eCommerce.ShippingHub.Shipments.ImportShippingRateRowDto": {
+            providerServiceId: string;
+            fromProvinceCode: string;
+            toProvinceCode?: string | null;
+            /** Format: int32 */
+            weightFromGrams?: number;
+            /** Format: int32 */
+            weightToGrams?: number | null;
+            /** Format: double */
+            baseFee?: number;
+            baseFeeCurrency: string;
+            /** Format: double */
+            extraFeePerKg?: number | null;
+            /** Format: date */
+            effectiveFrom?: string;
+            /** Format: date */
+            effectiveTo?: string | null;
+        };
+        "eCommerce.ShippingHub.Shipments.ImportShippingRatesDto": {
+            providerCode: string;
+            rows: components["schemas"]["eCommerce.ShippingHub.Shipments.ImportShippingRateRowDto"][];
+        };
+        "eCommerce.ShippingHub.Shipments.ImportShippingRatesResultDto": {
+            alreadyImported?: boolean;
+            contentHash?: string | null;
+            /** Format: int32 */
+            totalRows?: number;
+            /** Format: int32 */
+            inserted?: number;
+            /** Format: int32 */
+            skippedExisting?: number;
+        };
+        "eCommerce.ShippingHub.Shipments.ReconcileResultDto": {
+            /** Format: uuid */
+            shipmentId?: string;
+            outcome?: components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentReconcileOutcome"];
+            status?: components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentStatus"];
+            pendingConfirmStatus?: components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentStatus"];
+            runId?: string | null;
+            failureCode?: string | null;
+            isReplay?: boolean;
+        };
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "eCommerce.ShippingHub.Shipments.ShipmentAttemptResult": 0 | 1 | 2 | 3 | 4;
+        "eCommerce.ShippingHub.Shipments.ShipmentCreateAttemptDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            shipmentId?: string;
+            /** Format: int32 */
+            attemptNo?: number;
+            clientOrderCode?: string | null;
+            result?: components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentAttemptResult"];
+            providerTrackingCode?: string | null;
+            failureCode?: string | null;
+            failureMessage?: string | null;
+            /** Format: int32 */
+            durationMs?: number;
+            correlationId?: string | null;
+            /** Format: date-time */
+            occurredAtUtc?: string;
+        };
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "eCommerce.ShippingHub.Shipments.ShipmentDiscrepancyKind": 0 | 1 | 2 | 3 | 4 | 5;
+        "eCommerce.ShippingHub.Shipments.ShipmentDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            orderId?: string;
+            orderNumber?: string | null;
+            channelCode?: string | null;
+            providerCode?: string | null;
+            /** Format: int32 */
+            generation?: number;
+            clientOrderCode?: string | null;
+            providerTrackingCode?: string | null;
+            status?: components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentStatus"];
+            statusSource?: components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentStatusSource"];
+            /** Format: double */
+            shippingFee?: number | null;
+            shippingFeeCurrency?: string | null;
+            /** Format: double */
+            estimatedShippingFee?: number | null;
+            /** Format: double */
+            codAmount?: number;
+            codCurrency?: string | null;
+            /** Format: int32 */
+            submitAttemptCount?: number;
+            /** Format: int32 */
+            totalWeightGrams?: number | null;
+            /** Format: date-time */
+            slaDueAtUtc?: string | null;
+            failureCode?: string | null;
+            failureReason?: string | null;
+            /** Format: date-time */
+            createdAtUtc?: string;
+            canCancel?: boolean;
+        };
+        "eCommerce.ShippingHub.Shipments.ShipmentEventDto": {
+            /** Format: uuid */
+            id?: string;
+            status?: components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentEventStatus"];
+            mappedStatus?: components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentStatus"];
+            providerStatusCode?: string | null;
+            /** Format: date-time */
+            providerOccurredAtUtc?: string | null;
+            /** Format: date-time */
+            receivedAtUtc?: string;
+            /** Format: date-time */
+            processedAtUtc?: string | null;
+            failureCode?: string | null;
+        };
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "eCommerce.ShippingHub.Shipments.ShipmentEventStatus": 0 | 1 | 2 | 3 | 4 | 5 | 6;
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "eCommerce.ShippingHub.Shipments.ShipmentReconcileOutcome": 0 | 1 | 2 | 3 | 4 | 5 | 6;
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "eCommerce.ShippingHub.Shipments.ShipmentStatus": 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "eCommerce.ShippingHub.Shipments.ShipmentStatusSource": 0 | 1 | 2 | 3 | 4;
+        "eCommerce.ShippingHub.Shipments.ShippingFeeEstimateDto": {
+            /** Format: double */
+            fee?: number | null;
+            currencyCode?: string | null;
+            isEstimate?: boolean;
+            providerCode?: string | null;
+            /** Format: date-time */
+            estimatedAtUtc?: string;
+            failureReason?: string | null;
+            failureMessage?: string | null;
+        };
+        "eCommerce.ShippingHub.Shipments.ShippingRateDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            shippingServiceId?: string;
+            providerCode?: string | null;
+            providerServiceId?: string | null;
+            fromProvinceCode?: string | null;
+            toProvinceCode?: string | null;
+            /** Format: int32 */
+            weightFromGrams?: number;
+            /** Format: int32 */
+            weightToGrams?: number | null;
+            /** Format: double */
+            baseFee?: number;
+            baseFeeCurrency?: string | null;
+            /** Format: double */
+            extraFeePerKg?: number | null;
+            /** Format: date */
+            effectiveFrom?: string;
+            /** Format: date */
+            effectiveTo?: string | null;
+            source?: components["schemas"]["eCommerce.ShippingHub.Carriers.ShippingRateSource"];
+            /** Format: date-time */
+            syncedAtUtc?: string | null;
+        };
+        "eCommerce.ShippingHub.Shipments.UpsertCarrierDto": {
+            providerCode: string;
+            displayName?: string | null;
+            isEnabled?: boolean;
+            addressModel?: components["schemas"]["eCommerce.ShippingHub.Carriers.CarrierAddressModel"];
+        };
+        "eCommerce.ShippingHub.Shipments.UpsertStatusMappingDto": {
+            providerCode: string;
+            providerStatusCode: string;
+            internalStatus: components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentStatus"];
+            /** Format: date */
+            effectiveFrom: string;
+            /** Format: date */
+            effectiveTo?: string | null;
+            note?: string | null;
+            isConfirmedByCarrier?: boolean;
         };
         "eCommerce.Signing.Application.HoanTatKyRequest": {
             hashDaKy?: string | null;

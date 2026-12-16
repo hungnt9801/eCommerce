@@ -80,6 +80,9 @@ export const MENU: MenuGroupDef[] = [
     items: [
       // ✅ `WP-07` — DS khách 5 tab phân khúc + chi tiết 5 tab.
       { labelKey: "customers", href: "customer/list", permission: "eCommerce.Customers", enabled: true },
+      // ✅ `LOY-001` W31-3 — Điểm thưởng: tra cứu + đối soát (đọc). Menu mở bằng quyền ĐỌC `Loyalty.View`;
+      // tab điều chỉnh/duyệt (lượt 2) kiểm `Loyalty.Adjust`/`Loyalty.Adjust.Approve` riêng trong màn.
+      { labelKey: "loyalty", href: "loyalty", permission: "eCommerce.Loyalty.View", enabled: true },
       // 🔒 Quyền **riêng** `eCommerce.Settings` (không dùng `eCommerce.Customers`): màn này đổi **phạm vi
       // dữ liệu** và **cấp quyền** — người sửa hồ sơ khách không đương nhiên được nới quyền của mình.
       { labelKey: "staff", href: "settings/staff", permission: "eCommerce.Settings", enabled: true },
@@ -117,6 +120,44 @@ export const MENU: MenuGroupDef[] = [
         labelKey: "notifBatches",
         href: "notifications/batches",
         permission: "eCommerce.Notification.Batches.Create",
+        enabled: true,
+      },
+    ],
+  },
+  {
+    groupKey: "address",
+    items: [
+      // `ADDR-003` §10.1 — hàng đợi xác nhận (tenant).
+      {
+        labelKey: "addressReview",
+        href: "address/review",
+        permission: "eCommerce.Addresses.Normalization.Review",
+        enabled: true,
+      },
+      // `ADDR-003` §10.3 — quyền host: người dùng tenant không được cấp nên không thấy mục.
+      {
+        labelKey: "addressMapping",
+        href: "address/mapping",
+        permission: "eCommerce.Addresses.Mapping.View",
+        enabled: true,
+      },
+    ],
+  },
+  {
+    groupKey: "shipping",
+    items: [
+      // ✅ `SHP-001` W20-3 — cấu hình hãng (không token — BR-015). Menu mở bằng quyền ĐỌC; nút sửa kiểm `Carriers.Manage`.
+      {
+        labelKey: "shippingCarriers",
+        href: "shipping/carriers",
+        permission: "eCommerce.Shipping.Carriers.View",
+        enabled: true,
+      },
+      // ✅ `SHP-001` W20-3 — bảng giá TẠM TÍNH (ADR-04). Menu mở bằng quyền ĐỌC; nhập kiểm `Rates.Manage`.
+      {
+        labelKey: "shippingRates",
+        href: "shipping/rates",
+        permission: "eCommerce.Shipping.Rates.View",
         enabled: true,
       },
     ],

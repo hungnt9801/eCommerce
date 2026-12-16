@@ -83,6 +83,10 @@ namespace eCommerce;
     typeof(global::eCommerce.Notification.NotificationApplicationModule),
     // 🆕 `WP-24` (`PRO-002`) — module KHUYẾN MÃI. Thiếu dòng này ⇒ API 404 body rỗng (bài học C8/C16).
     typeof(global::eCommerce.Promotions.PromotionsApplicationModule),
+    // 🆕 `WP-31` (`LOY-001`) — module ĐIỂM THƯỞNG. Thiếu dòng này ⇒ hiện thực `ILoyaltyEarnGateway` không được đăng ký (C8/C16).
+    typeof(global::eCommerce.Loyalty.LoyaltyApplicationModule),
+    // 🆕 `WP-20` (`SHP-001`) — module VẬN CHUYỂN (ShippingHub). Thiếu dòng này ⇒ assembly Application không nằm trong đồ thị module ⇒ API 404 body rỗng (C8/C16).
+    typeof(global::eCommerce.ShippingHub.ShippingHubApplicationModule),
     // 🆕 `D-13`/`D-14` — tầng API **tường minh** `/api/v1/**` cho Web Admin Next.js.
     // ⚠️ Thiếu dòng này thì controller v1 **KHÔNG** được nạp (không có lỗi biên dịch) — cùng họ lỗi C8/C16.
     typeof(eCommerceHttpApiModule)
@@ -221,6 +225,15 @@ public class eCommerceHttpApiHostModule : AbpModule
         });
 
         context.Services.AddTransient<eCommerce.TaxAuthority.TaxAuthorityClient>();
+
+        // `ADDR-003` §6.3 — header `Idempotency-Key` của `POST normalize` (đè bản mặc định của module Address).
+        context.Services.AddHttpContextAccessor();
+        context.Services.AddTransient<
+            eCommerce.Address.IAddressIdempotencyKeyAccessor, eCommerce.Address.HttpAddressIdempotencyKeyAccessor>();
+
+        // `LOY-001` §6.1 — header `Idempotency-Key` của `POST /api/app/loyalty/redeem` (BR-013; đè bản mặc định "không có khoá ⇒ 0006" của module).
+        context.Services.AddTransient<
+            eCommerce.Loyalty.ILoyaltyIdempotencyKeyAccessor, eCommerce.Loyalty.HttpLoyaltyIdempotencyKeyAccessor>();
         // Connection string lấy từ appsettings.json (xem ConnectionStrings:Default).
         Configure<Volo.Abp.Data.AbpDbConnectionOptions>(options =>
         {
@@ -276,6 +289,14 @@ public class eCommerceHttpApiHostModule : AbpModule
         // Cấu hình ChannelHub / PaymentHub từ appsettings.json.
         Configure<ChannelHub.ChannelHubOptions>(configuration.GetSection("ChannelHub"));
         Configure<PaymentHub.Payments.PaymentHubOptions>(configuration.GetSection("PaymentHub"));
+
+        // `SHP-001` lát `W20-2e` — cấu hình HÃNG vận chuyển (`ShippingHub:Providers:{code}:…`); ngưỡng vận hành ở ABP Setting `ShippingHub.*`.
+        // 🔐 appsettings chỉ có khoá RỖNG; token/BaseUrl thật từ secret ngoài (BR-015). `EnableLiveCalls = false` ⇒ adapter MÔ PHỎNG (A3).
+        Configure<ShippingHub.ShippingHubOptions>(configuration.GetSection("ShippingHub"));
+
+        // Typed client tên `ghn` cho adapter GHN (module KHÔNG có gói `Microsoft.Extensions.Http` ⇒ không có IHttpClientFactory; khuôn VnPayPaymentProvider).
+        // Timeout từng lời gọi do adapter tự áp từ Setting `ShippingHub.CallTimeoutSeconds` (CancellationToken), nên KHÔNG đặt `Timeout` ở đây. 0 URL thật.
+        context.Services.AddHttpClient<ShippingHub.Carriers.Ghn.GhnCarrierProvider>(ShippingHub.Carriers.Ghn.GhnCarrierProvider.HttpClientName);
 
         // 🚨 VÁ LỖ HỔNG QUAN SÁT (F-403, đo được 14/10/2026): khi request có token hợp lệ nhưng THIẾU QUYỀN,
         // ASP.NET Core trả 403 và KHÔNG ghi một dòng log nào ở phía server ⇒ lỗi "mọi API gắn quyền đều 403"
@@ -352,6 +373,19 @@ public class eCommerceHttpApiHostModule : AbpModule
             options.Map(eCommerce.Address.Carrier.CarrierAddressErrorCodes.DonViDichDaDong, System.Net.HttpStatusCode.Conflict);               // 0504
             options.Map(eCommerce.Address.Carrier.CarrierAddressErrorCodes.ThieuThongTinBatBuoc, System.Net.HttpStatusCode.BadRequest);        // 0505
             options.Map(eCommerce.Address.Carrier.CarrierAddressErrorCodes.AnhXaNguocKhongDuyNhat, System.Net.HttpStatusCode.Conflict);        // 0510
+
+            // ── CHUẨN HOÁ ĐỊA CHỈ — `ADDR-003` §6.3 (`WP-19`) ───────────────────────────────────
+            // 📌 `0302`/`0305` hiện chỉ ném ở lời gọi in-process, `0313` là lỗi lập trình (map tường minh `500`,
+            // `D-461`) — vẫn map đủ dải để không mã nào rơi về `403` khi lọt ra HTTP.
+            options.Map(eCommerce.Address.AddressErrorCodes.KhongTuChuanHoaDuoc, System.Net.HttpStatusCode.UnprocessableEntity);          // 0302
+            options.Map(eCommerce.Address.AddressErrorCodes.KhongCoSnapshotBaCap, System.Net.HttpStatusCode.UnprocessableEntity);         // 0305
+            options.Map(eCommerce.Address.AddressErrorCodes.FileAnhXaKhongHopLe, System.Net.HttpStatusCode.BadRequest);                   // 0306
+            options.Map(eCommerce.Address.AddressErrorCodes.FileAnhXaTrungHashKhacMetadata, System.Net.HttpStatusCode.Conflict);          // 0307
+            options.Map(eCommerce.Address.AddressErrorCodes.ReviewDaDuocXuLy, System.Net.HttpStatusCode.Conflict);                        // 0308
+            options.Map(eCommerce.Address.AddressErrorCodes.UngVienNgoaiDanhSach, System.Net.HttpStatusCode.BadRequest);                  // 0309
+            options.Map(eCommerce.Address.AddressErrorCodes.DanhMucChuaNap, System.Net.HttpStatusCode.Conflict);                          // 0311
+            options.Map(eCommerce.Address.AddressErrorCodes.AnhXaDaThayDoiSauKhiMoReview, System.Net.HttpStatusCode.Conflict);            // 0312
+            options.Map(eCommerce.Address.AddressErrorCodes.DongAnhXaDaNgungHieuLuc, System.Net.HttpStatusCode.InternalServerError);      // 0313
 
             // ── SỔ ĐỊA CHỈ (`ADDR-004` phần B) ──────────────────────────────────────────────────
             options.Map(eCommerce.Customers.CustomerErrorCodes.LienKetDiaChiDaTonTai, System.Net.HttpStatusCode.Conflict);     // 0010
@@ -479,9 +513,60 @@ public class eCommerceHttpApiHostModule : AbpModule
             options.Map(eCommerce.Promotions.PromotionErrorCodes.ReservationReleasedReplay, System.Net.HttpStatusCode.Conflict);   // 0117
             options.Map(eCommerce.Promotions.PromotionErrorCodes.CustomerRequiredForVoucher, System.Net.HttpStatusCode.BadRequest);// 0118
             options.Map(eCommerce.Promotions.PromotionErrorCodes.PromotionUsageLimitExceeded, System.Net.HttpStatusCode.Conflict); // 0119
+            // ── 🆕 `WP-31` — ĐIỂM THƯỞNG (`LOY-001` §6.2, `W31-2c`; `0007` KHÔNG phát nên không có hằng) ──────────────
+            // 🔑 Không map ⇒ ABP trả `403` cho `BusinessException` ⇒ client đọc thành *"không có quyền"* trong khi lỗi thật là
+            // *"không đủ điểm"* / *"khoá bận"* / *"sai trạng thái"*. `0008`/`0013`/`0014` SRS ghi "không lộ HTTP" (log/metric); vẫn map
+            // (400/500/500) để lỗi lập trình/thiếu tham chiếu của đường POS KHÔNG hiện thành `403`.
+            options.Map(eCommerce.Loyalty.LoyaltyErrorCodes.InsufficientPoints, System.Net.HttpStatusCode.Conflict);              // 0001
+            options.Map(eCommerce.Loyalty.LoyaltyErrorCodes.NoEffectiveRule, System.Net.HttpStatusCode.InternalServerError);       // 0002
+            options.Map(eCommerce.Loyalty.LoyaltyErrorCodes.InvalidRedeemAmount, System.Net.HttpStatusCode.BadRequest);            // 0003
+            options.Map(eCommerce.Loyalty.LoyaltyErrorCodes.AccountNotFound, System.Net.HttpStatusCode.NotFound);                  // 0004
+            options.Map(eCommerce.Loyalty.LoyaltyErrorCodes.ConcurrencyConflict, System.Net.HttpStatusCode.Conflict);              // 0005
+            options.Map(eCommerce.Loyalty.LoyaltyErrorCodes.MissingIdempotencyKey, System.Net.HttpStatusCode.BadRequest);          // 0006
+            options.Map(eCommerce.Loyalty.LoyaltyErrorCodes.MissingReference, System.Net.HttpStatusCode.BadRequest);              // 0008
+            options.Map(eCommerce.Loyalty.LoyaltyErrorCodes.AccountNotActive, System.Net.HttpStatusCode.Conflict);                 // 0009
+            options.Map(eCommerce.Loyalty.LoyaltyErrorCodes.InvalidRedemptionTransition, System.Net.HttpStatusCode.Conflict);      // 0010
+            options.Map(eCommerce.Loyalty.LoyaltyErrorCodes.InvalidAccountTransition, System.Net.HttpStatusCode.Conflict);         // 0011
+            options.Map(eCommerce.Loyalty.LoyaltyErrorCodes.AccountHasUnusedPoints, System.Net.HttpStatusCode.Conflict);           // 0012
+            options.Map(eCommerce.Loyalty.LoyaltyErrorCodes.InvalidLedgerSign, System.Net.HttpStatusCode.InternalServerError);     // 0013
+            options.Map(eCommerce.Loyalty.LoyaltyErrorCodes.BalanceMismatch, System.Net.HttpStatusCode.InternalServerError);       // 0014
+            options.Map(eCommerce.Loyalty.LoyaltyErrorCodes.InvalidReturnParameters, System.Net.HttpStatusCode.Conflict);          // 0015
+            options.Map(eCommerce.Loyalty.LoyaltyErrorCodes.InvalidAdjustmentTransition, System.Net.HttpStatusCode.Conflict);      // 0016
+            options.Map(eCommerce.Loyalty.LoyaltyErrorCodes.AdjustmentMissingReason, System.Net.HttpStatusCode.BadRequest);        // 0017
+
+            // ── 🆕 `WP-20` — VẬN CHUYỂN (`SHP-001` §6.3, `W20-2f-2`; dải `eCommerce:Shipping:0101–0113`) ──────────────────
+            // 🔑 Không map ⇒ ABP trả `403` cho `BusinessException` ⇒ client đọc thành *"không có quyền"* trong khi lỗi thật là *"hãng chưa cấu hình"* /
+            // *"hãng từ chối"* / *"sai trạng thái"*. `0103` = hãng từ chối YÊU CẦU (tính phí / tạo / huỷ — `D-519`); `0113` = hãng không phản hồi ⇒ 502 (`D-512`).
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.CarrierNotConfigured, System.Net.HttpStatusCode.BadRequest);                      // 0101
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.InvalidAddressForCarrier, System.Net.HttpStatusCode.BadRequest);                  // 0102
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.CarrierRejected, System.Net.HttpStatusCode.BadRequest);                           // 0103
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.SubmitAttemptsExceeded, System.Net.HttpStatusCode.Conflict);                      // 0104
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.InvalidStatusTransition, System.Net.HttpStatusCode.Conflict);                     // 0105
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.CodChangeNotAllowed, System.Net.HttpStatusCode.BadRequest);                       // 0106
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.DonChuaCoDiaChiGiao, System.Net.HttpStatusCode.BadRequest);                       // 0107
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.VanDonCuChuaRoKetQua, System.Net.HttpStatusCode.Conflict);                        // 0108
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.DonChuaChotCod, System.Net.HttpStatusCode.BadRequest);                            // 0109
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.DonThieuCanNang, System.Net.HttpStatusCode.BadRequest);                           // 0110
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.CodKhongLaSoNguyenVnd, System.Net.HttpStatusCode.BadRequest);                     // 0111
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.CanNangVuotGioiHan, System.Net.HttpStatusCode.BadRequest);                        // 0112
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.HangKhongPhanHoi, System.Net.HttpStatusCode.BadGateway);                          // 0113
+            // ── 🆕 `WP-21` — WEBHOOK / TRẠNG THÁI VẬN ĐƠN (`SHP-002` §6.2, `D-539`; dải `0201–0210`, cả 10 mã, 0 ngoại lệ) ──────────────────
+            // `0204`/`0210` là mã nội bộ ("không lộ ra ngoài") ⇒ lọt ra HTTP là lỗi lập trình ⇒ `500` (khuôn `:388`/`:508`), không thành `403`.
+            // `0205` = `409` cho đường Web Admin; webhook/đối soát không ném qua HTTP (D4). `0207` = `403` (ca `404 unknown_tenant` do kết quả receiver mang).
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.WebhookIpNotAllowed, System.Net.HttpStatusCode.Forbidden);                        // 0201
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.WebhookBadToken, System.Net.HttpStatusCode.Forbidden);                            // 0202
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.WebhookMalformed, System.Net.HttpStatusCode.BadRequest);                          // 0203
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.ShipmentNotMatched, System.Net.HttpStatusCode.InternalServerError);               // 0204
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.DeliveryStatusTransitionInvalid, System.Net.HttpStatusCode.Conflict);             // 0205
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.ManualStatusNotAllowed, System.Net.HttpStatusCode.BadRequest);                    // 0206
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.WebhookNotConfigured, System.Net.HttpStatusCode.Forbidden);                       // 0207
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.ShipmentAlreadyTerminal, System.Net.HttpStatusCode.Conflict);                     // 0208
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.WebhookTooLarge, System.Net.HttpStatusCode.RequestEntityTooLarge);                // 0209
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.UnmappedProviderStatus, System.Net.HttpStatusCode.InternalServerError);           // 0210
             options.Map(eCommerce.Kernel.Money.MoneyErrorCodes.CurrencyMismatch, System.Net.HttpStatusCode.BadRequest);           // Money 0001
             options.Map(eCommerce.Messaging.MessagingErrorCodes.PayloadConflict, System.Net.HttpStatusCode.Conflict);             // Messaging 0001
             options.Map(eCommerce.Messaging.MessagingErrorCodes.DangXuLy, System.Net.HttpStatusCode.Conflict);                    // Messaging 0002
+            options.Map(eCommerce.Messaging.MessagingErrorCodes.KhoaKhongHopLe, System.Net.HttpStatusCode.BadRequest); // Messaging 0003
             // `PRO-002` D6 — client gửi OrderDiscount ≠ 0 (Sales).
             options.Map(eCommerce.Orders.SalesErrorCodes.KhongNhanGiamGiaNhapTay, System.Net.HttpStatusCode.BadRequest);           // Sales 0004
             // `PRO-001` `D-298` — tạo đơn có `VoucherRedemptionId` nhưng sổ giải trình không có giảm từ mã.

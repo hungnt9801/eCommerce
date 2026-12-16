@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>eCommerce.ShippingHub</RootNamespace>
+    <AssemblyName>eCommerce.ShippingHub.Application</AssemblyName>
+  </PropertyGroup>
+
+  <!-- `SHP-001-arch` §2. Lat `W20-2c`: khung. Lat `W20-2f-1`: them cac tham chieu co ma dung - CHI Contracts cua Address/Sales (D-110, D-514 (3)),
+       `src/eCommerce.Domain.Shared` (hang permission `eCommerceConsts.Permissions.Shipping`, khuon Loyalty) va ngoai le B2 co chu `D-515` (1): `Messaging.Domain`
+       CHI dung namespace `eCommerce.Messaging.Idempotency` (`IIdempotencyGuard`, `IdempotencyKey`, `IdempotencyOutcome`); KHONG `EventCoverage`/`MessagingErrorCodes`
+       (ma loi lay tu `IdempotencyOutcome.ErrorCode`). Them namespace/kieu khac => phai co dong `D-xx` moi. -->
+  <ItemGroup>
+    <ProjectReference Include="..\eCommerce.ShippingHub.Domain\eCommerce.ShippingHub.Domain.csproj" />
+    <ProjectReference Include="..\eCommerce.ShippingHub.Application.Contracts\eCommerce.ShippingHub.Application.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\shared\eCommerce.Kernel\eCommerce.Kernel.csproj" />
+    <ProjectReference Include="..\..\..\src\eCommerce.Domain.Shared\eCommerce.Domain.Shared.csproj" />
+    <ProjectReference Include="..\..\Address\eCommerce.Address.Application.Contracts\eCommerce.Address.Application.Contracts.csproj" />
+    <ProjectReference Include="..\..\Sales\eCommerce.Sales.Application.Contracts\eCommerce.Sales.Application.Contracts.csproj" />
+    <ProjectReference Include="..\..\Messaging\eCommerce.Messaging.Domain\eCommerce.Messaging.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Volo.Abp.Ddd.Application" />
+    <PackageReference Include="Volo.Abp.BackgroundWorkers" />
+    <PackageReference Include="Volo.Abp.DistributedLocking" />
+    <PackageReference Include="Volo.Abp.EventBus" />
+    <PackageReference Include="Volo.Abp.Caching" />
+  </ItemGroup>
+
+</Project>

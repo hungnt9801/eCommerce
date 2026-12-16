@@ -1,5 +1,213 @@
 {
   "common": {
+    "addressReview": {
+      "title": "Xác nhận địa chỉ",
+      "pendingCount": "{total} ca đang chờ xác nhận",
+      "totalCount": "Tổng {total} ca",
+      "denied": "Bạn không có quyền xác nhận địa chỉ.",
+      "loadError": "Không tải được hàng đợi xác nhận",
+      "network": "Không gọi được API (mất mạng hoặc máy chủ chưa chạy). Vui lòng thử lại.",
+      "filter": {
+        "status": "Trạng thái",
+        "reason": "Lý do",
+        "from": "Từ ngày",
+        "to": "Đến ngày",
+        "sourceType": "Loại nguồn",
+        "all": "Tất cả",
+        "submit": "Lọc",
+        "reset": "Xoá lọc"
+      },
+      "status": {
+        "Pending": "Chờ xác nhận",
+        "Confirmed": "Đã xác nhận",
+        "Rejected": "Đã từ chối",
+        "Expired": "Quá hạn"
+      },
+      "reason": {
+        "NoMapping": "Chưa có ánh xạ",
+        "MultipleCandidates": "Nhiều ứng viên",
+        "PartialMapping": "Ánh xạ một phần",
+        "NameOnlyInput": "Chỉ có tên",
+        "TargetClosed": "Đơn vị đích đã đóng",
+        "MappingSuperseded": "Ánh xạ đã được thay"
+      },
+      "table": {
+        "caption": "Hàng đợi xác nhận địa chỉ",
+        "empty": "Không có ca nào chờ xác nhận.",
+        "emptyFiltered": "Không có ca nào khớp bộ lọc.",
+        "occurredAt": "Thời điểm",
+        "original": "Địa chỉ gốc",
+        "source": "Nguồn",
+        "reason": "Lý do",
+        "status": "Trạng thái",
+        "deadline": "Hạn xử lý",
+        "action": "Thao tác",
+        "open": "Xem",
+        "close": "Đóng"
+      },
+      "original": {
+        "title": "Địa chỉ gốc (3 cấp)",
+        "province": "Tỉnh/Thành cũ",
+        "district": "Quận/Huyện cũ",
+        "ward": "Phường/Xã cũ",
+        "streetLine": "Số nhà, đường",
+        "rawText": "Chuỗi nhập",
+        "freeText": "Chuỗi tự do",
+        "freeTextDeleted": "chuỗi tự do đã bị xoá",
+        "freeTextNone": "đầu vào không có chuỗi tự do"
+      },
+      "candidates": {
+        "title": "Ứng viên",
+        "loadError": "Không tải được danh sách ứng viên.",
+        "emptyTitle": "Chưa có ánh xạ hợp lệ",
+        "emptyHint": "Cần nạp lô ánh xạ trực tiếp. Ca này chỉ có thể Từ chối.",
+        "partialTitle": "Ánh xạ một phần",
+        "partialWarning": "Đọc kỹ ghi chú phạm vi của ứng viên trước khi xác nhận.",
+        "provinceLevel": "Toàn tỉnh — CSKH chọn xã",
+        "noMapping": "gợi ý theo tên — chưa có ánh xạ",
+        "kind": {
+          "Exact": "Nhập nguyên đơn vị",
+          "Partial": "Một phần",
+          "RenamedOnly": "Chỉ đổi tên",
+          "Withdrawn": "Đã rút"
+        },
+        "coverageNote": "Phạm vi",
+        "legalBasis": "Căn cứ"
+      },
+      "ward": {
+        "label": "Phường/Xã mới",
+        "placeholder": "Chọn phường/xã",
+        "search": "Tìm theo tên hoặc mã",
+        "noMatch": "Không tìm thấy phường/xã",
+        "clear": "Bỏ chọn",
+        "empty": "Tỉnh này chưa có phường/xã nào để chọn.",
+        "loadError": "Không tải được danh sách phường/xã."
+      },
+      "street": {
+        "label": "Số nhà, đường",
+        "requiredHint": "Bắt buộc: địa chỉ nguồn chưa có số nhà, đường.",
+        "hint": "Địa chỉ nguồn chưa chuẩn hoá; sửa lại nếu cần."
+      },
+      "confirm": "Xác nhận",
+      "confirming": "Đang xác nhận…",
+      "confirmed": "Đã xác nhận địa chỉ.",
+      "reject": {
+        "open": "Từ chối",
+        "title": "Từ chối ca xác nhận",
+        "description": "Địa chỉ giữ nguyên trạng thái. Lý do được ghi vào sổ và không xoá được.",
+        "reason": "Lý do từ chối (không ghi số nhà/tên/SĐT)",
+        "submit": "Xác nhận từ chối",
+        "submitting": "Đang từ chối…",
+        "cancel": "Huỷ",
+        "close": "Đóng",
+        "done": "Đã từ chối ca xác nhận."
+      },
+      "errors": {
+        "c0006": "Đơn vị hành chính được chọn đã ngừng hiệu lực.",
+        "c0103": "Ca này đã kết thúc hoặc đã được soát lại. Hàng đợi đã được tải lại.",
+        "c0105": "Cần nhập số nhà, đường trước khi xác nhận (hoặc từ chối).",
+        "c0308": "Ca này đã được người khác xử lý. Hàng đợi đã được tải lại.",
+        "c0309": "Ứng viên hoặc phường/xã được chọn không thuộc danh sách của ca này.",
+        "c0311": "Chưa nạp danh mục đơn vị hành chính cho phiên bản này.",
+        "c0312": "Ánh xạ của ca này đã được cập nhật. Hàng đợi đã được tải lại."
+      }
+    },
+    "addressMapping": {
+      "title": "Nạp file ánh xạ",
+      "loadError": "Không tải được dữ liệu ánh xạ",
+      "network": "Không gọi được API (mất mạng hoặc máy chủ chưa chạy). Vui lòng thử lại.",
+      "importDenied": "Bạn không có quyền nạp file ánh xạ.",
+      "viewDenied": "Bạn không có quyền xem ánh xạ đơn vị hành chính.",
+      "import": {
+        "title": "Nạp file mới",
+        "sameFileNote": "Nạp cùng một file sẽ không thêm lô mới.",
+        "sourceName": "Tên nguồn",
+        "legalBasis": "Căn cứ pháp lý",
+        "effectiveFrom": "Ngày hiệu lực",
+        "file": "Tệp ánh xạ",
+        "fileHint": "Tệp CSV (UTF-8).",
+        "required": "Bắt buộc nhập.",
+        "tooLong": "Tối đa {max} ký tự.",
+        "submit": "Nạp file ánh xạ",
+        "reading": "Đang đọc tệp…",
+        "readError": "Không đọc được tệp để tính mã SHA-256.",
+        "step1Title": "Bước 1/2: Kiểm tra thông tin lô",
+        "step1Description": "Đối chiếu tên tệp, căn cứ và ngày hiệu lực trước khi tiếp tục.",
+        "step2Title": "Bước 2/2: Xác nhận nạp",
+        "step2Description": "Lô mới thay thế các nhóm ánh xạ khai báo trong file và địa chỉ liên quan của mọi cửa hàng sẽ được soát lại.",
+        "sha256": "SHA-256",
+        "bytes": "{count} byte",
+        "next": "Tiếp tục",
+        "back": "Quay lại",
+        "cancel": "Huỷ",
+        "close": "Đóng",
+        "confirm": "Xác nhận nạp",
+        "submitting": "Đang nạp…",
+        "network": "Không rõ kết quả do mất kết nối. Kiểm tra bảng lô trước khi nạp lại."
+      },
+      "result": {
+        "done": "Lô \"{source}\" (nạp lúc {at}):",
+        "inactiveRows": "{count} dòng của lô này không còn hiệu lực (đã bị lô sau thay hoặc rút). Nạp lại cùng file không khôi phục chúng.",
+        "soNhomMoi": "Nhóm mới",
+        "soNhomThayThe": "Nhóm thay thế",
+        "soNhomGiuNguyen": "Nhóm giữ nguyên",
+        "soDongThem": "Dòng thêm",
+        "soDongNgungHieuLuc": "Dòng ngưng hiệu lực",
+        "soDongKhongConHieuLuc": "Dòng không còn hiệu lực"
+      },
+      "imports": {
+        "caption": "Các lô đã nạp",
+        "empty": "Chưa nạp lô ánh xạ nào.",
+        "sourceName": "Tên nguồn",
+        "legalBasis": "Căn cứ",
+        "effectiveFrom": "Hiệu lực",
+        "importedAt": "Thời điểm nạp",
+        "outcome": "Kết quả",
+        "errorCode": "Mã lỗi",
+        "soDongThem": "Dòng thêm",
+        "soDongNgungHieuLuc": "Dòng ngưng",
+        "soDongKhongConHieuLuc": "Hết hiệu lực",
+        "outcomes": {
+          "Applied": "Đã áp dụng",
+          "RejectedInvalidFile": "Bị chặn: file lỗi",
+          "RejectedHashConflict": "Bị chặn: trùng nội dung"
+        }
+      },
+      "mappings": {
+        "caption": "Tra ánh xạ",
+        "empty": "Chưa có dòng ánh xạ nào.",
+        "emptyFiltered": "Không có dòng ánh xạ nào khớp bộ lọc.",
+        "from": "Đơn vị cũ",
+        "to": "Đơn vị mới",
+        "kind": "Loại",
+        "coverageNote": "Phạm vi",
+        "legalBasis": "Căn cứ",
+        "active": "Hiệu lực",
+        "yes": "Còn",
+        "no": "Ngưng",
+        "kinds": {
+          "Exact": "Nhập nguyên đơn vị",
+          "Partial": "Một phần",
+          "RenamedOnly": "Chỉ đổi tên",
+          "Withdrawn": "Đã rút"
+        }
+      },
+      "filter": {
+        "fromSchemaVersion": "Phiên bản cũ",
+        "toSchemaVersion": "Phiên bản mới",
+        "fromLevel": "Cấp cũ",
+        "fromCode": "Mã cũ",
+        "all": "Tất cả",
+        "includeInactive": "Gồm dòng đã ngưng",
+        "submit": "Lọc",
+        "reset": "Xoá lọc"
+      },
+      "level": {
+        "l1": "Tỉnh",
+        "l2": "Xã",
+        "l3": "Huyện"
+      }
+    },
     "notAvailable": "—",
     "loading": "Đang tải…",
     "empty": "Chưa có dữ liệu",
@@ -26,6 +234,165 @@
       "groupCount": "{count} dòng",
       "totalRow": "Tổng",
       "clearFilters": "Xoá lọc"
+    },
+    "loyalty": {
+      "title": "Điểm thưởng",
+      "description": "Tra cứu điểm tích luỹ, lịch sử bút toán và đối soát điểm của khách hàng.",
+      "loading": "Đang tải điểm thưởng…",
+      "denied": "Bạn không có quyền xem điểm thưởng.",
+      "retry": "Thử lại",
+      "tabs": {
+        "nav": "Các tab điểm thưởng",
+        "lookup": "Tra cứu tài khoản",
+        "reconciliation": "Đối soát",
+        "adjust": "Điều chỉnh",
+        "pending": "Chờ duyệt"
+      },
+      "viewPoints": "Xem điểm",
+      "adjust": {
+        "title": "Điều chỉnh điểm",
+        "intro": "Cộng hoặc trừ điểm cho một khách. Bắt buộc có lý do và mã phiếu hỗ trợ; khoản vượt ngưỡng sẽ chờ người có quyền duyệt.",
+        "customer": "Mã khách hàng",
+        "amount": "Số điểm (+ cộng / − trừ)",
+        "amountHint": "Số khác 0, tối đa 2 số lẻ. Ví dụ: 50 hoặc -20,5.",
+        "reason": "Lý do",
+        "ticketId": "Mã phiếu hỗ trợ",
+        "submit": "Gửi điều chỉnh",
+        "submitting": "Đang gửi…",
+        "customerRequired": "Nhập mã khách hàng.",
+        "customerInvalid": "Mã khách hàng không hợp lệ — cần đúng định dạng GUID.",
+        "amountRequired": "Nhập số điểm.",
+        "amountInvalid": "Số điểm phải khác 0 và tối đa 2 số lẻ.",
+        "reasonRequired": "Nhập lý do điều chỉnh.",
+        "ticketRequired": "Nhập mã phiếu hỗ trợ.",
+        "resultTitle": "Đã gửi yêu cầu điều chỉnh",
+        "resultApplied": "Điều chỉnh đã được áp dụng ({amount} điểm).",
+        "resultPending": "Yêu cầu ({amount} điểm) đang chờ duyệt — điểm chưa thay đổi.",
+        "resultOther": "Yêu cầu đã ghi nhận với trạng thái {status}."
+      },
+      "pending": {
+        "title": "Yêu cầu điều chỉnh",
+        "filterStatus": "Trạng thái",
+        "filterAll": "Tất cả",
+        "filterSubmit": "Lọc",
+        "caption": "Danh sách yêu cầu điều chỉnh điểm",
+        "empty": "Không có yêu cầu điều chỉnh nào ở trạng thái này.",
+        "error": "Không tải được danh sách yêu cầu.",
+        "missingReadPermission": "Thiếu quyền xem danh sách yêu cầu (Loyalty.Adjust). Bạn có quyền duyệt nhưng cần thêm quyền xem để thấy danh sách.",
+        "total": "{total} yêu cầu",
+        "columns": {
+          "time": "Tạo lúc",
+          "customer": "Khách hàng",
+          "amount": "Điểm +/−",
+          "reason": "Lý do",
+          "ticket": "Mã phiếu",
+          "status": "Trạng thái",
+          "actions": "Thao tác"
+        },
+        "statuses": {
+          "PendingApproval": "Chờ duyệt",
+          "Approved": "Đã duyệt",
+          "Rejected": "Đã từ chối",
+          "Applied": "Đã áp dụng",
+          "Cancelled": "Đã huỷ"
+        },
+        "approve": "Duyệt",
+        "reject": "Từ chối",
+        "cancel": "Huỷ bỏ",
+        "working": "Đang xử lý…",
+        "approveTitle": "Duyệt yêu cầu điều chỉnh?",
+        "approveDescription": "Điểm của khách sẽ thay đổi {amount} điểm ngay sau khi duyệt. Thao tác này được ghi nhật ký.",
+        "approveConfirm": "Duyệt",
+        "approveDone": "Đã duyệt yêu cầu.",
+        "rejectTitle": "Từ chối yêu cầu điều chỉnh?",
+        "rejectDescription": "Yêu cầu sẽ bị từ chối và điểm của khách không thay đổi.",
+        "rejectReason": "Lý do từ chối",
+        "rejectReasonHint": "Bắt buộc. Lý do chỉ được gửi lên máy chủ để ghi nhật ký.",
+        "rejectConfirm": "Từ chối",
+        "rejectDone": "Đã từ chối yêu cầu."
+      },
+      "lookup": {
+        "customerLabel": "Mã khách hàng",
+        "customerHint": "Dán mã khách hàng (GUID) — lấy từ màn Khách hàng.",
+        "submit": "Tra cứu",
+        "reset": "Xoá",
+        "invalid": "Mã khách hàng không hợp lệ — cần đúng định dạng GUID.",
+        "intro": "Nhập mã khách hàng để xem điểm tích luỹ và lịch sử bút toán.",
+        "customerLink": "Mở hồ sơ khách"
+      },
+      "account": {
+        "title": "Tài khoản điểm",
+        "balance": "Điểm tích luỹ",
+        "balanceNote": "Là điểm tích luỹ của khách, không phải số điểm dùng được ở checkout.",
+        "status": "Trạng thái",
+        "statuses": {
+          "Active": "Đang hoạt động",
+          "Suspended": "Tạm khoá",
+          "Closed": "Đã đóng"
+        },
+        "expiringSoon": "{points} điểm sắp hết hạn trong {days} ngày",
+        "emptyTitle": "Bạn chưa có điểm — mua đơn đầu tiên để bắt đầu tích điểm",
+        "emptyDescription": "Khách hàng này chưa có tài khoản điểm. Đây là bình thường, không phải lỗi.",
+        "loadError": "Không tải được tài khoản điểm"
+      },
+      "ledger": {
+        "title": "Lịch sử điểm",
+        "caption": "Lịch sử bút toán điểm, mới nhất trước",
+        "total": "{total} bút toán",
+        "empty": "Chưa có bút toán điểm nào.",
+        "error": "Không tải được lịch sử điểm.",
+        "columns": {
+          "time": "Thời điểm",
+          "type": "Loại",
+          "delta": "Điểm +/−",
+          "balanceAfter": "Số dư sau",
+          "reference": "Tham chiếu",
+          "note": "Ghi chú"
+        },
+        "referenceOrder": "Mở đơn {id}"
+      },
+      "entryType": {
+        "Earn": "Tích điểm",
+        "Redeem": "Dùng điểm",
+        "VoidRedeem": "Hoàn điểm đã dùng",
+        "Reversal": "Thu hồi điểm",
+        "Expire": "Hết hạn",
+        "Adjust": "Điều chỉnh"
+      },
+      "reconciliation": {
+        "title": "Đối soát điểm",
+        "intro": "So điểm trong danh bạ khách với tổng các lô điểm. Màn này chỉ đọc — không sửa số dư.",
+        "filterLabel": "Mã khách hàng (bỏ trống = quét toàn bộ)",
+        "submit": "Đối soát",
+        "reset": "Quét toàn bộ",
+        "fromDirectory": "Điểm theo danh bạ khách",
+        "fromLots": "Điểm theo lô",
+        "difference": "Chênh lệch",
+        "inconclusive": "Chưa kết luận khớp vì chỉ quét một phần.",
+        "matched": "Khớp — không có chênh lệch.",
+        "mismatch": "Sổ khách và lô điểm lệch — ghi nhận sự cố ngoài hệ thống, không sửa tay số dư.",
+        "customersChecked": "Đã kiểm {count} khách",
+        "truncated": "Chỉ quét một phần tài khoản của cửa hàng — tra từng khách để kiểm đủ.",
+        "itemsTitle": "Khách có chênh lệch",
+        "itemsCaption": "Danh sách khách có điểm lệch giữa danh bạ và lô",
+        "itemsEmpty": "Không có khách nào lệch.",
+        "customer": "Khách hàng",
+        "viewCustomer": "Xem tài khoản",
+        "error": "Không tải được kết quả đối soát."
+      },
+      "errors": {
+        "generic": "Không tải được dữ liệu điểm thưởng.",
+        "withCode": "Mã lỗi: {code}",
+        "forbidden": "Bạn không có quyền thực hiện thao tác này, hoặc máy chủ từ chối (ví dụ người duyệt phải khác người tạo).",
+        "L0001": "Số điểm khả dụng không đủ.",
+        "L0002": "Chưa cấu hình chính sách điểm có hiệu lực cho thời điểm này.",
+        "L0003": "Số điểm không hợp lệ.",
+        "L0004": "Không tìm thấy khách hàng với mã này (mã sai hoặc khách không thuộc cửa hàng hiện tại).",
+        "L0005": "Tài khoản điểm đang được xử lý bởi tiến trình khác, vui lòng thử lại.",
+        "L0009": "Tài khoản điểm đang bị tạm khoá hoặc đã đóng.",
+        "L0016": "Yêu cầu điều chỉnh không còn ở trạng thái cho phép thao tác này.",
+        "L0017": "Điều chỉnh điểm bắt buộc có lý do và mã phiếu hỗ trợ."
+      }
     },
     "notifications": {
       "loading": "Đang tải…",
@@ -1255,6 +1622,240 @@
       "repostBlocked": "Ghi sổ lần hai bị chặn ở API (<code>eCommerce:Inventory:0010</code>) và tồn kho không đổi.",
       "codeLabel": "mã:"
     },
+    "shippingCatalog": {
+      "carriers": {
+        "title": "Hãng vận chuyển",
+        "caption": "Hãng vận chuyển của cửa hàng",
+        "viewDenied": "Bạn chưa có quyền xem hãng vận chuyển (eCommerce.Shipping.Carriers.View).",
+        "network": "Không gọi được API hãng vận chuyển.",
+        "loadError": "Không tải được danh sách hãng vận chuyển.",
+        "secretNote": "Token/khoá API của hãng KHÔNG nhập hay hiển thị ở màn này. Chúng nằm ở cấu hình/secret ngoài hệ thống; cột \"Khối cấu hình\" chỉ chỉ nơi cần tra.",
+        "empty": {
+          "title": "Chưa có hãng vận chuyển nào",
+          "description": "Hãng chỉ xuất hiện sau khi được đăng ký ở cấu hình máy chủ. Liên hệ vận hành để đăng ký hãng."
+        },
+        "providerCode": "Mã hãng",
+        "displayName": "Tên hiển thị",
+        "isEnabled": "Đang bật",
+        "enabled": "Bật",
+        "disabled": "Tắt",
+        "addressModel": "Mô hình địa chỉ",
+        "addressModels": {
+          "0": "2 cấp (tỉnh – xã)",
+          "1": "3 cấp (tỉnh – huyện – xã)",
+          "2": "Cả hai"
+        },
+        "configKey": "Khối cấu hình (tra token/ShopId)",
+        "actions": "Thao tác",
+        "edit": "Sửa",
+        "form": {
+          "title": "Cấu hình hãng {code}",
+          "description": "Bật/tắt hãng và chọn mô hình địa chỉ. Mọi thay đổi được ghi nhật ký kiểm toán.",
+          "noSecret": "Không có ô nhập token: token/khoá API nằm ở cấu hình/secret ngoài hệ thống.",
+          "save": "Lưu",
+          "saving": "Đang lưu…",
+          "dismiss": "Đóng",
+          "close": "Đóng hộp thoại"
+        }
+      },
+      "rates": {
+        "title": "Bảng giá ước tính",
+        "caption": "Bảng giá vận chuyển ước tính",
+        "estimateWarning": "Bảng giá này chỉ để TẠM TÍNH; phí chốt là phí hãng báo khi tạo vận đơn.",
+        "viewDenied": "Bạn chưa có quyền xem bảng giá (eCommerce.Shipping.Rates.View).",
+        "network": "Không gọi được API bảng giá.",
+        "loadError": "Không tải được bảng giá ước tính.",
+        "empty": {
+          "title": "Chưa có khung giá nào",
+          "description": "Nhập bảng giá bằng tệp CSV ở phía trên. Chưa có bảng giá thì phí tạm tính vẫn lấy từ hãng.",
+          "filtered": "Không có khung giá khớp bộ lọc."
+        },
+        "service": "Hãng · Dịch vụ",
+        "fromProvince": "Từ tỉnh",
+        "toProvince": "Đến tỉnh",
+        "allProvinces": "Mọi tỉnh",
+        "weight": "Cân nặng (g)",
+        "noUpperLimit": "không giới hạn",
+        "baseFee": "Phí cơ bản",
+        "currency": "Tiền tệ",
+        "extraFeePerKg": "Phụ phí / kg",
+        "effective": "Hiệu lực",
+        "openEnded": "chưa kết thúc",
+        "source": "Nguồn",
+        "sources": {
+          "0": "Nhập tay",
+          "1": "Đồng bộ từ hãng"
+        },
+        "filter": {
+          "provider": "Mã hãng",
+          "fromProvince": "Từ tỉnh",
+          "toProvince": "Đến tỉnh",
+          "effectiveOn": "Hiệu lực tại ngày",
+          "submit": "Lọc",
+          "reset": "Bỏ lọc"
+        },
+        "import": {
+          "title": "Nhập bảng giá",
+          "denied": "Bạn chưa có quyền nhập bảng giá (eCommerce.Shipping.Rates.Manage).",
+          "help": "Tệp CSV (dấu phẩy), dòng đầu là tiêu đề cột: {columns}. Số viết liền (66000 hoặc 66000.5), ngày dạng yyyy-MM-dd; toProvinceCode để trống = mọi tỉnh. Tối đa 5.000 dòng; nhập lại cùng nội dung không tạo bản ghi trùng, khung đã có thì bỏ qua.",
+          "provider": "Mã hãng",
+          "file": "Tệp CSV",
+          "required": "Bắt buộc.",
+          "preview": "Đọc được {n} dòng hợp lệ, sẵn sàng nhập.",
+          "fileErrors": {
+            "emptyFile": "Tệp rỗng.",
+            "missingHeader": "Thiếu cột bắt buộc ở dòng tiêu đề (providerServiceId, fromProvinceCode, baseFee, baseFeeCurrency, effectiveFrom).",
+            "tooManyRows": "Tệp vượt 5.000 dòng."
+          },
+          "rowErrors": "Có {n} lỗi trong tệp, chưa thể nhập:",
+          "rowError": "Dòng {line}, cột {field}: {kind}",
+          "kinds": {
+            "required": "bắt buộc",
+            "invalid": "sai định dạng"
+          },
+          "submit": "Nhập bảng giá",
+          "importing": "Đang nhập…",
+          "result": "Tệp {total} dòng: thêm mới {inserted}, bỏ qua {skipped} (khung đã có).",
+          "alreadyImported": "Nội dung này đã được nhập trước đó — không ghi thêm dòng nào."
+        }
+      }
+    },
+    "shipping": {
+      "loading": "Đang tải vận đơn…",
+      "viewDenied": "Bạn chưa có quyền xem vận đơn (eCommerce.Shipping.Shipments.View).",
+      "network": "Không gọi được API vận đơn.",
+      "loadError": "Không tải được vận đơn của đơn này.",
+      "title": "Vận đơn",
+      "generation": "Vận đơn lần {n} (đơn có {total} vận đơn)",
+      "empty": {
+        "title": "Đơn này chưa có vận đơn",
+        "description": "Bấm Tạo vận đơn để gửi đơn cho hãng. Nếu không tạo được, kiểm tra cấu hình hãng:",
+        "checkEnabled": "Hãng đã được bật (IsEnabled).",
+        "checkConfigKey": "ConfigKey trỏ đúng khối cấu hình/secret của hãng (token, ShopId, địa chỉ kho gửi).",
+        "checkLive": "EnableLiveCalls đã bật nếu cần gọi hãng thật (tắt = chế độ mô phỏng)."
+      },
+      "status": {
+        "0": "Đã tạo",
+        "1": "Đã lấy hàng",
+        "2": "Đang vận chuyển",
+        "3": "Đang giao",
+        "4": "Giao thất bại",
+        "5": "Giao lại",
+        "6": "Đang hoàn",
+        "7": "Đã giao",
+        "8": "Đã hoàn",
+        "9": "Đã huỷ",
+        "10": "Nháp",
+        "11": "Đang gửi hãng",
+        "12": "Gửi hãng thất bại"
+      },
+      "fields": {
+        "tracking": "Mã vận đơn",
+        "carrier": "Hãng vận chuyển",
+        "weight": "Cân nặng",
+        "createdAt": "Tạo lúc",
+        "fee": "Phí vận chuyển",
+        "cod": "Tiền thu hộ (COD)",
+        "statusSource": "Nguồn trạng thái"
+      },
+      "weightGram": "{value} g",
+      "fee": {
+        "actual": "Phí hãng báo: {amount}",
+        "estimated": "Phí tạm tính: {amount}",
+        "higher": "Phí hãng cao hơn tạm tính {amount} đồng",
+        "lower": "Phí hãng thấp hơn tạm tính {amount} đồng",
+        "estimateNote": "Phí tạm tính có thể thay đổi theo hãng; phí chốt là phí hãng báo khi tạo vận đơn."
+      },
+      "codNote": "Đổi tiền thu hộ cần xác thực OTP với hãng — liên hệ vận hành.",
+      "create": "Tạo vận đơn",
+      "creating": "Đang tạo vận đơn…",
+      "createWait": "Đang gửi cho hãng — có thể mất tới 12 giây, vui lòng không đóng trang.",
+      "createDisabled": "Đơn đã có vận đơn còn hiệu lực.",
+      "cancel": "Huỷ vận đơn",
+      "cancelDisabled": "Không huỷ được: hãng đã nhận hàng hoặc đang xử lý vận đơn này.",
+      "cancelTitle": "Huỷ vận đơn",
+      "cancelDescription": "Vận đơn sẽ được huỷ ở hãng. Thao tác này được ghi nhật ký kèm lý do.",
+      "close": "Đóng",
+      "cancelDismiss": "Không huỷ",
+      "cancelling": "Đang huỷ…",
+      "cancelConfirm": "Xác nhận huỷ",
+      "cancelReason": "Lý do huỷ",
+      "cancelReasonRequired": "Cần nhập lý do huỷ.",
+      "errors": {
+        "generic": "Không thực hiện được thao tác vận đơn.",
+        "forbidden": "Bạn không có quyền thực hiện thao tác này, hoặc máy chủ từ chối.",
+        "withCode": "Mã lỗi: {code}",
+        "correlation": "Mã tra cứu: {id}",
+        "S0101": "Hãng vận chuyển {provider} chưa được cấu hình.",
+        "S0102": "Địa chỉ giao hàng không hợp lệ với hãng {provider}.",
+        "S0103": "Hãng vận chuyển từ chối yêu cầu: {reason}.",
+        "S0104": "Đã thử tạo vận đơn quá {n} lần, cần xử lý thủ công.",
+        "S0105": "Không thể chuyển vận đơn từ {from} sang {to}.",
+        "S0106": "Đổi tiền thu hộ cần xác thực OTP với hãng; vui lòng dùng quy trình thủ công.",
+        "S0107": "Đơn hàng chưa có địa chỉ giao hợp lệ để tạo vận đơn.",
+        "S0108": "Vận đơn trước chưa rõ kết quả tại hãng, cần xác minh trước khi tạo lại.",
+        "S0109": "Đơn hàng chưa chốt tiền thu hộ (COD), chưa thể tạo vận đơn.",
+        "S0110": "Không xác định được cân nặng đơn hàng.",
+        "S0111": "Tiền thu hộ phải là số nguyên đồng.",
+        "S0112": "Cân nặng đơn hàng vượt giới hạn cho phép.",
+        "S0113": "Hãng {provider} tạm thời không phản hồi."
+      },
+      "source": {
+        "webhook": "Hãng báo",
+        "reconciliation": "Đã đối soát",
+        "manual": "Sửa tay",
+        "pull": "Tra hãng",
+        "command": "Lệnh hệ thống (chưa có tin hãng)",
+        "unknown": "Nguồn không xác định"
+      },
+      "events": {
+        "title": "Sự kiện từ hãng",
+        "readonly": "Chỉ đọc — mỗi tin hãng báo được ghi lại và không sửa/xoá được.",
+        "empty": "Chưa có sự kiện nào từ hãng.",
+        "noTracking": "Vận đơn chưa có mã hãng nên chưa có sự kiện.",
+        "error": "Không tải được sự kiện từ hãng.",
+        "loadMore": "Tải thêm",
+        "providerCode": "Mã trạng thái hãng",
+        "kind": {
+          "received": "Đã nhận — chờ xử lý",
+          "applied": "Đã áp dụng",
+          "duplicate": "Tin trùng",
+          "ignoredStale": "Tin cũ — bỏ qua",
+          "rejected": "Bị từ chối",
+          "unmatched": "Không khớp vận đơn",
+          "pendingConfirmation": "Hãng báo {status} — chờ đối soát xác nhận",
+          "pendingConfirmationNoStatus": "Hãng báo — chờ đối soát xác nhận",
+          "unknown": "Sự kiện không xác định"
+        },
+        "staleNote": "Không phải lỗi: tin đến muộn hơn mốc đã áp dụng nên không đổi trạng thái.",
+        "pendingNote": "Trạng thái vận đơn chưa đổi cho tới khi đối soát xác nhận."
+      },
+      "attempt": {
+        "title2": "Lịch sử gọi hãng",
+        "readonly": "Chỉ đọc — mỗi lần gọi hãng được ghi lại và không sửa/xoá được.",
+        "title": "Lần {no} · {result}",
+        "tracking": "Mã vận đơn",
+        "duration": "{ms} ms",
+        "correlation": "Mã tra log",
+        "duplicateNote": "Hãng báo mã đơn đã tồn tại — không phải lỗi, hệ thống dùng lại kết quả đã có.",
+        "empty": "Chưa có lần gọi hãng nào.",
+        "loadMore": "Tải thêm",
+        "error": "Không tải được lịch sử gọi hãng.",
+        "result": {
+          "0": "Tạo thành công",
+          "1": "Hãng từ chối",
+          "2": "Lỗi tạm thời",
+          "3": "Trùng — bỏ qua",
+          "4": "Đã huỷ ở hãng"
+        },
+        "tone": {
+          "info": "Thông tin",
+          "success": "Thành công",
+          "warning": "Cảnh báo",
+          "danger": "Lỗi"
+        }
+      }
+    },
     "orders": {
       "tabs": {
         "all": "Tất cả",
@@ -1327,6 +1928,7 @@
         "tabInfo": "Thông tin",
         "tabLines": "Sản phẩm ({count})",
         "tabHistory": "Lịch trình",
+        "tabShipment": "Vận đơn",
         "notFound": "Không mở được đơn",
         "notFoundHint": "Kiểm tra đơn còn tồn tại và quyền eCommerce.Orders.",
         "linesEmpty": "Đơn chưa có dòng hàng.",
@@ -1971,9 +2573,15 @@
       "promotion": "Khuyến mãi",
       "customer": "Khách hàng",
       "report": "Báo cáo",
-      "notification": "Thông báo"
+      "notification": "Thông báo",
+      "address": "Địa chỉ",
+      "shipping": "Vận chuyển"
     },
     "item": {
+      "addressReview": "Xác nhận địa chỉ",
+      "addressMapping": "Nạp file ánh xạ",
+      "shippingCarriers": "Hãng vận chuyển",
+      "shippingRates": "Bảng giá ước tính",
       "dashboard": "Dashboard",
       "products": "Sản phẩm",
       "brand": "Thương hiệu",
@@ -1993,6 +2601,7 @@
       "reportInventory": "Tồn kho",
       "notifTemplates": "Mẫu thông báo",
       "notifQueue": "Hàng đợi gửi",
+      "loyalty": "Điểm thưởng",
       "notifBatches": "Lô gửi"
     },
     "note": {
@@ -2008,7 +2617,26 @@
     "submit": "Đăng nhập",
     "error": {
       "missing": "Nhập đủ email và mật khẩu.",
-      "invalid": "Sai email hoặc mật khẩu (hoặc tài khoản buộc đổi mật khẩu lần đầu)."
+      "invalid": "Sai email hoặc mật khẩu.",
+      "pwchangeExpired": "Phiên đổi mật khẩu đã hết hạn. Vui lòng đăng nhập lại.",
+      "pwchangeContact": "Tài khoản cần đổi mật khẩu. Vui lòng liên hệ quản trị."
+    },
+    "noticePasswordChanged": "Đã đổi mật khẩu, vui lòng đăng nhập lại.",
+    "changePassword": {
+      "title": "Đổi mật khẩu",
+      "current": "Mật khẩu hiện tại",
+      "next": "Mật khẩu mới",
+      "confirm": "Nhập lại mật khẩu mới",
+      "submit": "Đổi mật khẩu",
+      "submitting": "Đang đổi mật khẩu…",
+      "error": {
+        "missing": "Nhập đủ mật khẩu hiện tại và mật khẩu mới.",
+        "mismatch": "Mật khẩu xác nhận không khớp.",
+        "policy": "Mật khẩu mới chưa đạt yêu cầu:",
+        "unavailable": "Chưa đổi được mật khẩu, vui lòng thử lại sau."
+      },
+      "notChanged": "Mật khẩu chưa được đổi. Vui lòng đăng nhập lại để thử lại.",
+      "relogin": "Đăng nhập lại"
     },
     "devHint": "Dev: <code>admin@abp.io</code> / <code>1q2w3E*</code>",
     "gotoBusiness": "Vào thẳng doanh nghiệp {business}"

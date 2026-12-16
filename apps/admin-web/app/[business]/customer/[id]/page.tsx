@@ -8,7 +8,7 @@ import { ErrorState } from "@ecommerce/ui/patterns/ErrorState";
 import { PageHeader } from "@ecommerce/ui/patterns/PageHeader";
 import { PageTabs, type PageTabsItem, type PageTabsRenderProps } from "@ecommerce/ui/patterns/PageTabs";
 
-import { ApiError, apiGetSafe } from "@/lib/api";
+import { ApiError, apiGetSafe, getGrantedPermissions } from "@/lib/api";
 import { amount, dateOnly, dateTime, int, money } from "@/lib/format";
 import {
   CUSTOMER_DETAIL_TABS,
@@ -19,6 +19,7 @@ import {
   type CustomerLevelDto,
   type DoiChieuSoDuDto,
 } from "@/lib/customer";
+import { QUYEN as QUYEN_DIEM } from "@/lib/loyalty";
 import type { OrderListItemDto } from "@/lib/order";
 import type { RetailBillDto } from "@/lib/pos";
 import { SegmentForm } from "@/components/customer/SegmentForm";
@@ -58,6 +59,7 @@ export default async function CustomerDetailPage({
   const tType = await getTranslations("common.customers.enums.type");
   const tPage = await getTranslations("common.pageHeader");
   const tCommon = await getTranslations("common");
+  const tLoyalty = await getTranslations("common.loyalty");
 
   const tab = detailTab(typeof sp.tab === "string" ? sp.tab : null);
 
@@ -145,12 +147,24 @@ export default async function CustomerDetailPage({
     </Link>
   );
 
+  // `LOY-001` W31-3 (D-502 Q3): liên kết "Xem điểm" chỉ hiện khi có `Loyalty.View` (UX; server vẫn kiểm).
+  const coQuyenXemDiem = (await getGrantedPermissions([QUYEN_DIEM.view])).has(QUYEN_DIEM.view);
+
   return (
     <div className="space-y-3" data-testid="customer-detail">
       <PageHeader
         title={khach.name}
         description={moTa}
         backHref={`/${business}/customer/list`}
+        actions={
+          coQuyenXemDiem ? (
+            <Button asChild variant="secondary">
+              <Link href={`/${business}/loyalty?tab=lookup&customerId=${encodeURIComponent(khach.id)}`}>
+                {tLoyalty("viewPoints")}
+              </Link>
+            </Button>
+          ) : undefined
+        }
         labels={{ breadcrumb: tPage("breadcrumb"), back: t("back") }}
       />
 

@@ -1,5 +1,6 @@
 import { auth } from "@/lib/auth";
 import { API_BASE_URL } from "@/lib/config";
+import { chonHeaderPhanHoi } from "@/lib/correlation";
 
 /**
  * BFF: trình duyệt gọi `/api/proxy/v1/products` → server gắn Bearer rồi chuyển tiếp.
@@ -33,7 +34,10 @@ async function forward(request: Request, context: { params: Promise<{ path: stri
 
   return new Response(await upstream.text(), {
     status: upstream.status,
-    headers: { "Content-Type": upstream.headers.get("content-type") ?? "application/json; charset=utf-8" },
+    headers: {
+      "Content-Type": upstream.headers.get("content-type") ?? "application/json; charset=utf-8",
+      ...chonHeaderPhanHoi(upstream.headers), // D-531 Q28: đúng một header `X-Correlation-Id`, không chép cả bộ
+    },
   });
 }
 

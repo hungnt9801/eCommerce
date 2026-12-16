@@ -1,5 +1,213 @@
 {
   "common": {
+    "addressReview": {
+      "title": "Address review",
+      "pendingCount": "{total} cases awaiting review",
+      "totalCount": "{total} cases in total",
+      "denied": "You do not have permission to review addresses.",
+      "loadError": "Could not load the review queue",
+      "network": "Could not reach the API (offline or server not running). Please retry.",
+      "filter": {
+        "status": "Status",
+        "reason": "Reason",
+        "from": "From date",
+        "to": "To date",
+        "sourceType": "Source type",
+        "all": "All",
+        "submit": "Filter",
+        "reset": "Clear filters"
+      },
+      "status": {
+        "Pending": "Pending",
+        "Confirmed": "Confirmed",
+        "Rejected": "Rejected",
+        "Expired": "Expired"
+      },
+      "reason": {
+        "NoMapping": "No mapping",
+        "MultipleCandidates": "Multiple candidates",
+        "PartialMapping": "Partial mapping",
+        "NameOnlyInput": "Name only",
+        "TargetClosed": "Target unit closed",
+        "MappingSuperseded": "Mapping superseded"
+      },
+      "table": {
+        "caption": "Address review queue",
+        "empty": "No cases awaiting review.",
+        "emptyFiltered": "No cases match the filters.",
+        "occurredAt": "Occurred",
+        "original": "Original address",
+        "source": "Source",
+        "reason": "Reason",
+        "status": "Status",
+        "deadline": "Deadline",
+        "action": "Action",
+        "open": "View",
+        "close": "Close"
+      },
+      "original": {
+        "title": "Original address (3 levels)",
+        "province": "Old province",
+        "district": "Old district",
+        "ward": "Old ward",
+        "streetLine": "House number, street",
+        "rawText": "Entered text",
+        "freeText": "Free text",
+        "freeTextDeleted": "free text has been deleted",
+        "freeTextNone": "the input had no free text"
+      },
+      "candidates": {
+        "title": "Candidates",
+        "loadError": "Could not load the candidates.",
+        "emptyTitle": "No valid mapping",
+        "emptyHint": "A direct mapping batch must be imported. This case can only be rejected.",
+        "partialTitle": "Partial mapping",
+        "partialWarning": "Read the coverage note carefully before confirming.",
+        "provinceLevel": "Whole province — choose the ward",
+        "noMapping": "suggested by name — no mapping yet",
+        "kind": {
+          "Exact": "Whole unit merged",
+          "Partial": "Partial",
+          "RenamedOnly": "Renamed only",
+          "Withdrawn": "Withdrawn"
+        },
+        "coverageNote": "Coverage",
+        "legalBasis": "Legal basis"
+      },
+      "ward": {
+        "label": "New ward",
+        "placeholder": "Choose a ward",
+        "search": "Search by name or code",
+        "noMatch": "No matching ward",
+        "clear": "Clear",
+        "empty": "This province has no ward to choose.",
+        "loadError": "Could not load the wards."
+      },
+      "street": {
+        "label": "House number, street",
+        "requiredHint": "Required: the source address has no house number or street.",
+        "hint": "The source address is not normalized yet; edit if needed."
+      },
+      "confirm": "Confirm",
+      "confirming": "Confirming…",
+      "confirmed": "Address confirmed.",
+      "reject": {
+        "open": "Reject",
+        "title": "Reject this case",
+        "description": "The address keeps its status. The reason is written to the ledger and cannot be deleted.",
+        "reason": "Rejection reason (no house number, name or phone)",
+        "submit": "Confirm rejection",
+        "submitting": "Rejecting…",
+        "cancel": "Cancel",
+        "close": "Close",
+        "done": "Case rejected."
+      },
+      "errors": {
+        "c0006": "The chosen administrative unit is no longer active.",
+        "c0103": "This case is already closed or was re-queued. The queue has been reloaded.",
+        "c0105": "Enter the house number and street before confirming (or reject).",
+        "c0308": "Someone else has handled this case. The queue has been reloaded.",
+        "c0309": "The chosen candidate or ward is not in the list for this case.",
+        "c0311": "The administrative unit catalog for this version has not been imported.",
+        "c0312": "The mapping for this case has changed. The queue has been reloaded."
+      }
+    },
+    "addressMapping": {
+      "title": "Mapping import",
+      "loadError": "Could not load mapping data",
+      "network": "Could not reach the API (offline or server not running). Please retry.",
+      "importDenied": "You do not have permission to import mapping files.",
+      "viewDenied": "You do not have permission to view administrative unit mappings.",
+      "import": {
+        "title": "Import a new file",
+        "sameFileNote": "Importing the same file does not add a new batch.",
+        "sourceName": "Source name",
+        "legalBasis": "Legal basis",
+        "effectiveFrom": "Effective date",
+        "file": "Mapping file",
+        "fileHint": "CSV file (UTF-8).",
+        "required": "Required.",
+        "tooLong": "At most {max} characters.",
+        "submit": "Import mapping file",
+        "reading": "Reading file…",
+        "readError": "Could not read the file to compute its SHA-256.",
+        "step1Title": "Step 1/2: Check the batch",
+        "step1Description": "Check the file name, legal basis and effective date before continuing.",
+        "step2Title": "Step 2/2: Confirm import",
+        "step2Description": "The new batch replaces the mapping groups declared in the file, and related addresses of every store will be re-queued.",
+        "sha256": "SHA-256",
+        "bytes": "{count} bytes",
+        "next": "Continue",
+        "back": "Back",
+        "cancel": "Cancel",
+        "close": "Close",
+        "confirm": "Confirm import",
+        "submitting": "Importing…",
+        "network": "The result is unknown because the connection dropped. Check the batch table before importing again."
+      },
+      "result": {
+        "done": "Batch \"{source}\" (imported at {at}):",
+        "inactiveRows": "{count} rows of this batch are no longer in effect (replaced or withdrawn by a later batch). Importing the same file again does not restore them.",
+        "soNhomMoi": "New groups",
+        "soNhomThayThe": "Replaced groups",
+        "soNhomGiuNguyen": "Unchanged groups",
+        "soDongThem": "Rows added",
+        "soDongNgungHieuLuc": "Rows deactivated",
+        "soDongKhongConHieuLuc": "Rows no longer in effect"
+      },
+      "imports": {
+        "caption": "Imported batches",
+        "empty": "No mapping batch has been imported yet.",
+        "sourceName": "Source name",
+        "legalBasis": "Legal basis",
+        "effectiveFrom": "Effective",
+        "importedAt": "Imported at",
+        "outcome": "Outcome",
+        "errorCode": "Error code",
+        "soDongThem": "Rows added",
+        "soDongNgungHieuLuc": "Deactivated",
+        "soDongKhongConHieuLuc": "Out of effect",
+        "outcomes": {
+          "Applied": "Applied",
+          "RejectedInvalidFile": "Rejected: invalid file",
+          "RejectedHashConflict": "Rejected: duplicate content"
+        }
+      },
+      "mappings": {
+        "caption": "Mapping lookup",
+        "empty": "No mapping rows yet.",
+        "emptyFiltered": "No mapping rows match the filters.",
+        "from": "Old unit",
+        "to": "New unit",
+        "kind": "Kind",
+        "coverageNote": "Coverage",
+        "legalBasis": "Legal basis",
+        "active": "In effect",
+        "yes": "Yes",
+        "no": "No",
+        "kinds": {
+          "Exact": "Whole unit merged",
+          "Partial": "Partial",
+          "RenamedOnly": "Renamed only",
+          "Withdrawn": "Withdrawn"
+        }
+      },
+      "filter": {
+        "fromSchemaVersion": "Old version",
+        "toSchemaVersion": "New version",
+        "fromLevel": "Old level",
+        "fromCode": "Old code",
+        "all": "All",
+        "includeInactive": "Include inactive rows",
+        "submit": "Filter",
+        "reset": "Clear filters"
+      },
+      "level": {
+        "l1": "Province",
+        "l2": "Ward",
+        "l3": "District"
+      }
+    },
     "notAvailable": "—",
     "loading": "Loading…",
     "empty": "No data",
@@ -26,6 +234,165 @@
       "groupCount": "{count} rows",
       "totalRow": "Total",
       "clearFilters": "Clear filters"
+    },
+    "loyalty": {
+      "title": "Loyalty points",
+      "description": "Look up customer points, the ledger history and the points reconciliation.",
+      "loading": "Loading loyalty points…",
+      "denied": "You do not have permission to view loyalty points.",
+      "retry": "Retry",
+      "tabs": {
+        "nav": "Loyalty tabs",
+        "lookup": "Account lookup",
+        "reconciliation": "Reconciliation",
+        "adjust": "Adjustments",
+        "pending": "Pending approval"
+      },
+      "viewPoints": "View points",
+      "adjust": {
+        "title": "Adjust points",
+        "intro": "Add or deduct points for a customer. A reason and a support ticket code are required; amounts over the threshold wait for an approver.",
+        "customer": "Customer ID",
+        "amount": "Points (+ add / − deduct)",
+        "amountHint": "A non-zero number with at most 2 decimals. Example: 50 or -20.5.",
+        "reason": "Reason",
+        "ticketId": "Support ticket code",
+        "submit": "Submit adjustment",
+        "submitting": "Submitting…",
+        "customerRequired": "Enter the customer ID.",
+        "customerInvalid": "Invalid customer ID — it must be a GUID.",
+        "amountRequired": "Enter the points amount.",
+        "amountInvalid": "Points must be non-zero with at most 2 decimals.",
+        "reasonRequired": "Enter the adjustment reason.",
+        "ticketRequired": "Enter the support ticket code.",
+        "resultTitle": "Adjustment request submitted",
+        "resultApplied": "The adjustment was applied ({amount} points).",
+        "resultPending": "The request ({amount} points) is waiting for approval — points are unchanged.",
+        "resultOther": "The request was recorded with status {status}."
+      },
+      "pending": {
+        "title": "Adjustment requests",
+        "filterStatus": "Status",
+        "filterAll": "All",
+        "filterSubmit": "Filter",
+        "caption": "Points adjustment requests",
+        "empty": "No adjustment request in this status.",
+        "error": "Could not load the request list.",
+        "missingReadPermission": "Missing permission to view the request list (Loyalty.Adjust). You can approve but need the view permission to see the list.",
+        "total": "{total} requests",
+        "columns": {
+          "time": "Created",
+          "customer": "Customer",
+          "amount": "Points +/−",
+          "reason": "Reason",
+          "ticket": "Ticket",
+          "status": "Status",
+          "actions": "Actions"
+        },
+        "statuses": {
+          "PendingApproval": "Pending approval",
+          "Approved": "Approved",
+          "Rejected": "Rejected",
+          "Applied": "Applied",
+          "Cancelled": "Cancelled"
+        },
+        "approve": "Approve",
+        "reject": "Reject",
+        "cancel": "Cancel",
+        "working": "Working…",
+        "approveTitle": "Approve this adjustment?",
+        "approveDescription": "The customer's points will change by {amount} right after approval. This action is logged.",
+        "approveConfirm": "Approve",
+        "approveDone": "Request approved.",
+        "rejectTitle": "Reject this adjustment?",
+        "rejectDescription": "The request will be rejected and the customer's points stay unchanged.",
+        "rejectReason": "Rejection reason",
+        "rejectReasonHint": "Required. The reason is only sent to the server for the audit log.",
+        "rejectConfirm": "Reject",
+        "rejectDone": "Request rejected."
+      },
+      "lookup": {
+        "customerLabel": "Customer ID",
+        "customerHint": "Paste the customer ID (GUID) — copy it from the Customers screen.",
+        "submit": "Look up",
+        "reset": "Clear",
+        "invalid": "Invalid customer ID — it must be a GUID.",
+        "intro": "Enter a customer ID to see their accumulated points and ledger history.",
+        "customerLink": "Open customer profile"
+      },
+      "account": {
+        "title": "Points account",
+        "balance": "Accumulated points",
+        "balanceNote": "This is the customer's accumulated points, not the amount usable at checkout.",
+        "status": "Status",
+        "statuses": {
+          "Active": "Active",
+          "Suspended": "Suspended",
+          "Closed": "Closed"
+        },
+        "expiringSoon": "{points} points expiring within {days} days",
+        "emptyTitle": "No points yet — the first order starts earning points",
+        "emptyDescription": "This customer has no points account yet. This is normal, not an error.",
+        "loadError": "Could not load the points account"
+      },
+      "ledger": {
+        "title": "Points history",
+        "caption": "Points ledger history, newest first",
+        "total": "{total} entries",
+        "empty": "No points entries yet.",
+        "error": "Could not load the points history.",
+        "columns": {
+          "time": "Time",
+          "type": "Type",
+          "delta": "Points +/−",
+          "balanceAfter": "Balance after",
+          "reference": "Reference",
+          "note": "Note"
+        },
+        "referenceOrder": "Open order {id}"
+      },
+      "entryType": {
+        "Earn": "Earned",
+        "Redeem": "Redeemed",
+        "VoidRedeem": "Redemption refunded",
+        "Reversal": "Reversed",
+        "Expire": "Expired",
+        "Adjust": "Adjustment"
+      },
+      "reconciliation": {
+        "title": "Points reconciliation",
+        "intro": "Compares points in the customer directory with the sum of point lots. Read-only — balances cannot be edited here.",
+        "filterLabel": "Customer ID (leave empty to scan all)",
+        "submit": "Reconcile",
+        "reset": "Scan all",
+        "fromDirectory": "Points per customer directory",
+        "fromLots": "Points per lots",
+        "difference": "Difference",
+        "inconclusive": "Cannot conclude a match because only part was scanned.",
+        "matched": "Matched — no difference.",
+        "mismatch": "The customer ledger and point lots differ — record the incident outside the system; balances cannot be edited by hand.",
+        "customersChecked": "{count} customers checked",
+        "truncated": "Only part of the store accounts were scanned — look up each customer to check fully.",
+        "itemsTitle": "Customers with a difference",
+        "itemsCaption": "Customers whose points differ between directory and lots",
+        "itemsEmpty": "No customer is out of balance.",
+        "customer": "Customer",
+        "viewCustomer": "View account",
+        "error": "Could not load the reconciliation result."
+      },
+      "errors": {
+        "generic": "Could not load loyalty data.",
+        "withCode": "Error code: {code}",
+        "forbidden": "You do not have permission for this action, or the server refused it (for example the approver must differ from the creator).",
+        "L0001": "Not enough available points.",
+        "L0002": "No loyalty policy is configured for this time.",
+        "L0003": "Invalid points amount.",
+        "L0004": "No customer found for this ID (wrong ID or not in the current store).",
+        "L0005": "The points account is being processed by another process, please retry.",
+        "L0009": "The points account is suspended or closed.",
+        "L0016": "The adjustment request is no longer in a state that allows this action.",
+        "L0017": "A points adjustment requires a reason and a support ticket code."
+      }
     },
     "notifications": {
       "loading": "Loading…",
@@ -1255,6 +1622,240 @@
       "repostBlocked": "Posting twice is blocked by the API (<code>eCommerce:Inventory:0010</code>) and stock does not change.",
       "codeLabel": "code:"
     },
+    "shippingCatalog": {
+      "carriers": {
+        "title": "Carriers",
+        "caption": "Shipping carriers",
+        "viewDenied": "You do not have permission to view carriers (eCommerce.Shipping.Carriers.View).",
+        "network": "Could not reach the carriers API.",
+        "loadError": "Could not load the carrier list.",
+        "secretNote": "Carrier tokens/API keys are NOT entered or shown on this screen. They live in external configuration/secrets; the \"Config block\" column only tells you where to look.",
+        "empty": {
+          "title": "No carriers yet",
+          "description": "A carrier only appears once it is registered in the server configuration. Ask operations to register one."
+        },
+        "providerCode": "Carrier code",
+        "displayName": "Display name",
+        "isEnabled": "Enabled",
+        "enabled": "On",
+        "disabled": "Off",
+        "addressModel": "Address model",
+        "addressModels": {
+          "0": "2 levels (province – ward)",
+          "1": "3 levels (province – district – ward)",
+          "2": "Both"
+        },
+        "configKey": "Config block (token/ShopId lookup)",
+        "actions": "Actions",
+        "edit": "Edit",
+        "form": {
+          "title": "Configure carrier {code}",
+          "description": "Turn the carrier on/off and pick the address model. Every change is audit-logged.",
+          "noSecret": "There is no token field: tokens/API keys live in external configuration/secrets.",
+          "save": "Save",
+          "saving": "Saving…",
+          "dismiss": "Close",
+          "close": "Close dialog"
+        }
+      },
+      "rates": {
+        "title": "Estimated rates",
+        "caption": "Estimated shipping rates",
+        "estimateWarning": "This rate table is for ESTIMATES only; the final fee is the one the carrier quotes when the shipment is created.",
+        "viewDenied": "You do not have permission to view rates (eCommerce.Shipping.Rates.View).",
+        "network": "Could not reach the rates API.",
+        "loadError": "Could not load the estimated rates.",
+        "empty": {
+          "title": "No rate bands yet",
+          "description": "Import rates from a CSV file above. Without a rate table the estimate is still taken from the carrier.",
+          "filtered": "No rate band matches the filter."
+        },
+        "service": "Carrier · Service",
+        "fromProvince": "From province",
+        "toProvince": "To province",
+        "allProvinces": "All provinces",
+        "weight": "Weight (g)",
+        "noUpperLimit": "no upper limit",
+        "baseFee": "Base fee",
+        "currency": "Currency",
+        "extraFeePerKg": "Extra / kg",
+        "effective": "Effective",
+        "openEnded": "open-ended",
+        "source": "Source",
+        "sources": {
+          "0": "Manual",
+          "1": "Synced from carrier"
+        },
+        "filter": {
+          "provider": "Carrier code",
+          "fromProvince": "From province",
+          "toProvince": "To province",
+          "effectiveOn": "Effective on",
+          "submit": "Filter",
+          "reset": "Clear filter"
+        },
+        "import": {
+          "title": "Import rates",
+          "denied": "You do not have permission to import rates (eCommerce.Shipping.Rates.Manage).",
+          "help": "CSV file (comma separated), first line is the column header: {columns}. Write numbers without separators (66000 or 66000.5), dates as yyyy-MM-dd; leave toProvinceCode empty for all provinces. Up to 5,000 rows; re-importing the same content creates no duplicates and existing bands are skipped.",
+          "provider": "Carrier code",
+          "file": "CSV file",
+          "required": "Required.",
+          "preview": "{n} valid rows read, ready to import.",
+          "fileErrors": {
+            "emptyFile": "The file is empty.",
+            "missingHeader": "A required column is missing from the header (providerServiceId, fromProvinceCode, baseFee, baseFeeCurrency, effectiveFrom).",
+            "tooManyRows": "The file exceeds 5,000 rows."
+          },
+          "rowErrors": "{n} errors in the file, cannot import yet:",
+          "rowError": "Line {line}, column {field}: {kind}",
+          "kinds": {
+            "required": "required",
+            "invalid": "invalid format"
+          },
+          "submit": "Import rates",
+          "importing": "Importing…",
+          "result": "File of {total} rows: {inserted} inserted, {skipped} skipped (band already exists).",
+          "alreadyImported": "This content was already imported earlier — no new rows were written."
+        }
+      }
+    },
+    "shipping": {
+      "loading": "Loading shipment…",
+      "viewDenied": "You do not have permission to view shipments (eCommerce.Shipping.Shipments.View).",
+      "network": "Could not reach the shipping API.",
+      "loadError": "Could not load this order's shipment.",
+      "title": "Shipment",
+      "generation": "Shipment #{n} (order has {total} shipment(s))",
+      "empty": {
+        "title": "This order has no shipment yet",
+        "description": "Choose Create shipment to send the order to the carrier. If it cannot be created, check the carrier configuration:",
+        "checkEnabled": "The carrier is enabled (IsEnabled).",
+        "checkConfigKey": "ConfigKey points at the right carrier config/secret block (token, ShopId, sender address).",
+        "checkLive": "EnableLiveCalls is on when real carrier calls are needed (off = simulation mode)."
+      },
+      "status": {
+        "0": "Created",
+        "1": "Picked up",
+        "2": "In transit",
+        "3": "Out for delivery",
+        "4": "Delivery failed",
+        "5": "Redelivery",
+        "6": "Returning",
+        "7": "Delivered",
+        "8": "Returned",
+        "9": "Cancelled",
+        "10": "Draft",
+        "11": "Submitting to carrier",
+        "12": "Submit failed"
+      },
+      "fields": {
+        "tracking": "Tracking code",
+        "carrier": "Carrier",
+        "weight": "Weight",
+        "createdAt": "Created at",
+        "fee": "Shipping fee",
+        "cod": "Cash on delivery (COD)",
+        "statusSource": "Status source"
+      },
+      "weightGram": "{value} g",
+      "fee": {
+        "actual": "Carrier fee: {amount}",
+        "estimated": "Estimated fee: {amount}",
+        "higher": "Carrier fee is {amount} VND higher than estimated",
+        "lower": "Carrier fee is {amount} VND lower than estimated",
+        "estimateNote": "The estimated fee may change per the carrier; the final fee is the one the carrier reports when the shipment is created."
+      },
+      "codNote": "Changing the COD amount needs OTP verification with the carrier — contact operations.",
+      "create": "Create shipment",
+      "creating": "Creating shipment…",
+      "createWait": "Sending to the carrier — this can take up to 12 seconds, please keep the page open.",
+      "createDisabled": "This order already has an active shipment.",
+      "cancel": "Cancel shipment",
+      "cancelDisabled": "Cannot cancel: the carrier has already received or is processing this shipment.",
+      "cancelTitle": "Cancel shipment",
+      "cancelDescription": "The shipment will be cancelled at the carrier. This action is logged together with the reason.",
+      "close": "Close",
+      "cancelDismiss": "Keep shipment",
+      "cancelling": "Cancelling…",
+      "cancelConfirm": "Confirm cancellation",
+      "cancelReason": "Cancellation reason",
+      "cancelReasonRequired": "A cancellation reason is required.",
+      "errors": {
+        "generic": "The shipment action could not be completed.",
+        "forbidden": "You do not have permission for this action, or the server refused it.",
+        "withCode": "Error code: {code}",
+        "correlation": "Lookup ID: {id}",
+        "S0101": "Carrier {provider} is not configured.",
+        "S0102": "The delivery address is not valid for carrier {provider}.",
+        "S0103": "The carrier rejected the request: {reason}.",
+        "S0104": "Shipment creation was attempted more than {n} times and needs manual handling.",
+        "S0105": "The shipment cannot move from {from} to {to}.",
+        "S0106": "Changing the COD amount needs OTP verification with the carrier; please use the manual process.",
+        "S0107": "The order has no valid delivery address to create a shipment.",
+        "S0108": "The previous shipment's outcome at the carrier is unclear and must be verified before creating a new one.",
+        "S0109": "The order has no COD amount set yet, so a shipment cannot be created.",
+        "S0110": "The order weight could not be determined.",
+        "S0111": "The COD amount must be a whole number of VND.",
+        "S0112": "The order weight exceeds the allowed limit.",
+        "S0113": "Carrier {provider} is temporarily not responding."
+      },
+      "source": {
+        "webhook": "Reported by carrier",
+        "reconciliation": "Reconciled",
+        "manual": "Edited manually",
+        "pull": "Carrier lookup",
+        "command": "System command (no carrier update yet)",
+        "unknown": "Unknown source"
+      },
+      "events": {
+        "title": "Carrier events",
+        "readonly": "Read-only — every carrier update is recorded and cannot be edited or deleted.",
+        "empty": "No carrier events yet.",
+        "noTracking": "The shipment has no carrier code yet, so there are no events.",
+        "error": "Could not load the carrier events.",
+        "loadMore": "Load more",
+        "providerCode": "Carrier status code",
+        "kind": {
+          "received": "Received — awaiting processing",
+          "applied": "Applied",
+          "duplicate": "Duplicate",
+          "ignoredStale": "Outdated update — ignored",
+          "rejected": "Rejected",
+          "unmatched": "No matching shipment",
+          "pendingConfirmation": "Carrier reported {status} — awaiting reconciliation confirmation",
+          "pendingConfirmationNoStatus": "Carrier report — awaiting reconciliation confirmation",
+          "unknown": "Unknown event"
+        },
+        "staleNote": "Not an error: the update arrived later than the applied point, so the status did not change.",
+        "pendingNote": "The shipment status stays unchanged until reconciliation confirms it."
+      },
+      "attempt": {
+        "title2": "Carrier call history",
+        "readonly": "Read-only — every carrier call is recorded and cannot be edited or deleted.",
+        "title": "Attempt {no} · {result}",
+        "tracking": "Tracking code",
+        "duration": "{ms} ms",
+        "correlation": "Log reference",
+        "duplicateNote": "The carrier said the order code already exists — not an error; the existing result was reused.",
+        "empty": "No carrier calls yet.",
+        "loadMore": "Load more",
+        "error": "Could not load the carrier call history.",
+        "result": {
+          "0": "Created",
+          "1": "Rejected by carrier",
+          "2": "Transient failure",
+          "3": "Duplicate — ignored",
+          "4": "Cancelled at carrier"
+        },
+        "tone": {
+          "info": "Info",
+          "success": "Success",
+          "warning": "Warning",
+          "danger": "Error"
+        }
+      }
+    },
     "orders": {
       "tabs": {
         "all": "All",
@@ -1327,6 +1928,7 @@
         "tabInfo": "Info",
         "tabLines": "Items ({count})",
         "tabHistory": "Timeline",
+        "tabShipment": "Shipment",
         "notFound": "Could not open the order",
         "notFoundHint": "Check that the order exists and that you have the eCommerce.Orders permission.",
         "linesEmpty": "The order has no lines.",
@@ -1971,9 +2573,15 @@
       "promotion": "Promotions",
       "customer": "Customers",
       "report": "Reports",
-      "notification": "Notifications"
+      "notification": "Notifications",
+      "address": "Addresses",
+      "shipping": "Shipping"
     },
     "item": {
+      "addressReview": "Address review",
+      "addressMapping": "Mapping import",
+      "shippingCarriers": "Carriers",
+      "shippingRates": "Estimated rates",
       "dashboard": "Dashboard",
       "products": "Products",
       "brand": "Brands",
@@ -1993,6 +2601,7 @@
       "reportInventory": "Inventory",
       "notifTemplates": "Notification Templates",
       "notifQueue": "Send Queue",
+      "loyalty": "Loyalty points",
       "notifBatches": "Send Batches"
     },
     "note": {
@@ -2008,7 +2617,26 @@
     "submit": "Sign In",
     "error": {
       "missing": "Enter both email and password.",
-      "invalid": "Incorrect email or password (or the account must change password on first login)."
+      "invalid": "Incorrect email or password.",
+      "pwchangeExpired": "The password change session has expired. Please sign in again.",
+      "pwchangeContact": "This account must change its password. Please contact your administrator."
+    },
+    "noticePasswordChanged": "Password changed. Please sign in again.",
+    "changePassword": {
+      "title": "Change Password",
+      "current": "Current password",
+      "next": "New password",
+      "confirm": "Confirm new password",
+      "submit": "Change Password",
+      "submitting": "Changing password…",
+      "error": {
+        "missing": "Enter your current password and a new password.",
+        "mismatch": "The confirmation password does not match.",
+        "policy": "The new password does not meet the requirements:",
+        "unavailable": "The password could not be changed. Please try again later."
+      },
+      "notChanged": "Your password has not been changed. Please sign in again to retry.",
+      "relogin": "Sign in again"
     },
     "devHint": "Dev: <code>admin@abp.io</code> / <code>1q2w3E*</code>",
     "gotoBusiness": "Go straight to business {business}"

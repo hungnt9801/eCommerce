@@ -185,6 +185,16 @@ public class eCommercePermissionDefinitionProvider : PermissionDefinitionProvide
         addresses.AddChild(eCommerceConsts.Permissions.Addresses.CarrierMappingVerify).MultiTenancySide =
             Volo.Abp.MultiTenancy.MultiTenancySides.Host;
 
+        // 🆕 `WP-19` (`ADDR-003`) — bảng ánh xạ ĐVHC cũ → mới là dữ liệu host (`D-92`) ⇒ cả hai side **Host**.
+        addresses.AddChild(eCommerceConsts.Permissions.Addresses.UnitMappingImport).MultiTenancySide =
+            Volo.Abp.MultiTenancy.MultiTenancySides.Host;
+        addresses.AddChild(eCommerceConsts.Permissions.Addresses.MappingView).MultiTenancySide =
+            Volo.Abp.MultiTenancy.MultiTenancySides.Host;
+        // Chuẩn hoá địa chỉ: dữ liệu tenant, giữ side mặc định (`Both`) — hệ đang chạy với `TenantId = NULL`,
+        // side `Tenant` sẽ làm mọi người dùng hiện có nhận `403`.
+        addresses.AddChild(eCommerceConsts.Permissions.Addresses.NormalizationExecute);
+        addresses.AddChild(eCommerceConsts.Permissions.Addresses.NormalizationReview);
+
         // ---- Cấu hình tổ chức (`WP-07`) ----
         // 🚨 BẮT BUỘC khai ở CẢ HAI NƠI (hằng số `eCommerceConsts.Permissions.Settings` + ở đây): thiếu một
         // nơi ⇒ `403` cho MỌI người kể cả `admin` (`XC-004` D2/E3). 🛡️ `BatBienPhanQuyenTests.TC02b`.
@@ -220,6 +230,17 @@ public class eCommercePermissionDefinitionProvider : PermissionDefinitionProvide
         promotions.AddChild(eCommerceConsts.Permissions.Promotions.VoucherPublish);
         promotions.AddChild(eCommerceConsts.Permissions.Promotions.VoucherOverrideLimit);
 
+        // ---- Điểm thưởng (`WP-31` / `LOY-001`, `W31-2c`) ----
+        // 🚨 BẮT BUỘC khai ở CẢ HAI NƠI (hằng số `eCommerceConsts.Permissions.Loyalty` + ở đây): thiếu một nơi ⇒ `403` cho
+        // MỌI người kể cả `admin` (`XC-004` D2/E3). 🛡️ `BatBienPhanQuyenTests.TC02b`. Side mặc định `Both`.
+        // 🔒 `Adjust.Approve` là con của `Adjust` (tách người tạo ≠ người duyệt); `Expire` chỉ cho `client_credentials` của job.
+        var loyalty = group.AddPermission(eCommerceConsts.Permissions.Loyalty.Default);
+        loyalty.AddChild(eCommerceConsts.Permissions.Loyalty.View);
+        loyalty.AddChild(eCommerceConsts.Permissions.Loyalty.Redeem);
+        var loyaltyAdjust = loyalty.AddChild(eCommerceConsts.Permissions.Loyalty.Adjust);
+        loyaltyAdjust.AddChild(eCommerceConsts.Permissions.Loyalty.AdjustApprove);
+        loyalty.AddChild(eCommerceConsts.Permissions.Loyalty.Expire);
+
         // ---- Thông báo (`WP-22` / `NOT-001`) ----
         // 🚨 BẮT BUỘC khai ở CẢ HAI NƠI (hằng số `eCommerceConsts.Permissions.Notifications` + ở đây):
         // thiếu một nơi ⇒ `403` cho MỌI người kể cả `admin` (`XC-004` D2/E3). 🛡️ `BatBienPhanQuyenTests.TC02b`.
@@ -234,5 +255,26 @@ public class eCommercePermissionDefinitionProvider : PermissionDefinitionProvide
         group.AddPermission(eCommerceConsts.Permissions.Notifications.QueueRetry);
         group.AddPermission(eCommerceConsts.Permissions.Notifications.BatchesCreate);
         group.AddPermission(eCommerceConsts.Permissions.Notifications.BatchesApprove);
+
+        // ---- Vận chuyển (`WP-20` / `SHP-001`, lát `W20-2f-1`) ----
+        // 🚨 BẮT BUỘC khai ở CẢ HAI NƠI (hằng số `eCommerceConsts.Permissions.Shipping` + ở đây): thiếu một nơi ⇒ `403` cho
+        // MỌI người kể cả `admin` (`XC-004` D2/E3). 🛡️ `BatBienPhanQuyenTests.TC02b`. 8 quyền LÁ (SRS §9), thêm TRỰC TIẾP vào group.
+        group.AddPermission(eCommerceConsts.Permissions.Shipping.ShipmentsView);
+        group.AddPermission(eCommerceConsts.Permissions.Shipping.ShipmentsEstimate);
+        group.AddPermission(eCommerceConsts.Permissions.Shipping.ShipmentsCreate);
+        group.AddPermission(eCommerceConsts.Permissions.Shipping.ShipmentsCancel);
+        group.AddPermission(eCommerceConsts.Permissions.Shipping.CarriersView);
+        group.AddPermission(eCommerceConsts.Permissions.Shipping.CarriersManage);
+        group.AddPermission(eCommerceConsts.Permissions.Shipping.RatesView);
+        group.AddPermission(eCommerceConsts.Permissions.Shipping.RatesManage);
+
+        // SHP-002 (WP-21, lát `W21-2e`, SRS §9): 7 quyền LÁ mới (hai nơi — hằng số + ở đây; thiếu một nơi ⇒ `403` cho mọi người).
+        group.AddPermission(eCommerceConsts.Permissions.Shipping.ShipmentsReconcile);
+        group.AddPermission(eCommerceConsts.Permissions.Shipping.ShipmentsOverride);
+        group.AddPermission(eCommerceConsts.Permissions.Shipping.DiscrepanciesView);
+        group.AddPermission(eCommerceConsts.Permissions.Shipping.DiscrepanciesResolve);
+        group.AddPermission(eCommerceConsts.Permissions.Shipping.StatusMappingsView);
+        group.AddPermission(eCommerceConsts.Permissions.Shipping.StatusMappingsManage);
+        group.AddPermission(eCommerceConsts.Permissions.Shipping.StatusMappingsApprove);
     }
 }
