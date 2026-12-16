@@ -5,7 +5,7 @@
   "skill": "chay-phien-code",
   "nhanhTichHop": "tich-hop/gd3-2",
   "nhanhGoc": "main",
-  "refs": "D-216, D-407, D-422, D-424, D-485, D-555",
+  "refs": "D-216, D-407, D-422, D-424, D-485, D-555, D-560",
   "ghiChu": "Chuỗi gd3-2 (D-424): WP-53 → WP-19 → WP-31 → WP-20 → WP-21; mỗi WP một nhánh cắt từ đỉnh tich-hop/gd3-2; dong-wp FF vào tich-hop/gd3-2; đỏ cứng + SHP-004 sang gd3-3.",
   "capNhat": "2026-12-16T02:23:11+07:00",
   "rows": [
@@ -927,6 +927,46 @@
       "xongLuc": "2026-12-16T02:23:11+07:00"
     },
     {
+      "id": "W52-y9",
+      "dot": "WP-52",
+      "loai": "code",
+      "ma": [],
+      "noiDung": "qa · rev theo `D-560` ②: `tools/test-cong-kiem.ps1` ca `Y9` — chuyển ca âm `MergeMain -WP WP-20` sang WP có mã tài liệu còn chưa có chữ ký người (đề xuất WP-28 `SHP-003`, tra `07` + mọi biên bản duyệt để chứng minh); giữ hai khẳng định (≠ 0, = 1); NC ký giả ⇒ đỏ, khôi phục ⇒ xanh; không sửa probe, không bỏ ca; `test-cong-kiem.ps1` chạy đủ; rev PASS P1=0",
+      "vai": "qa · rev",
+      "dependsOn": [
+        "W20-p5"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp52-y9-ca-am",
+      "buoc": "Vá ca âm Y9",
+      "evidence": null,
+      "ghiChu": "D-560",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W52-y9g",
+      "dot": "WP-52",
+      "loai": "dong-wp",
+      "ma": [],
+      "noiDung": "G6 `kiem-tat-ca.ps1 -DayDu` (CI Linux, `D-447`) ⇒ đẩy fast-forward vào `tich-hop/gd3-2`; `07` §13",
+      "vai": "ops · ORCH",
+      "dependsOn": [
+        "W52-y9"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp52-y9-ca-am",
+      "buoc": "F6–G6",
+      "evidence": null,
+      "ghiChu": "D-560",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
       "id": "G2-n",
       "dot": "WP-21",
       "loai": "nguoi",
@@ -934,7 +974,7 @@
       "noiDung": "**Người**: P10 đã để sang `gd3-3` (`D-555`); ký biên bản tạm duyệt → biên bản duyệt cho mã đã code; merge `main` theo khuôn `D-407`/`D-422` (một PR `tich-hop/gd3-2` → `main`, không admin); ký biên bản đóng chuỗi `gd3-2`",
       "vai": "người",
       "dependsOn": [
-        "W20-p5"
+        "W52-y9g"
       ],
       "status": "chua",
       "phien": [],
