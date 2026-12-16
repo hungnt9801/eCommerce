@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-424, D-485, D-555, D-560",
   "ghiChu": "Chuỗi gd3-2 (D-424): WP-53 → WP-19 → WP-31 → WP-20 → WP-21; mỗi WP một nhánh cắt từ đỉnh tich-hop/gd3-2; dong-wp FF vào tich-hop/gd3-2; đỏ cứng + SHP-004 sang gd3-3.",
-  "capNhat": "2026-12-16T02:23:11+07:00",
+  "capNhat": "2026-12-16T07:52:22+07:00",
   "rows": [
     {
       "id": "W53-0",
@@ -936,15 +936,17 @@
       "dependsOn": [
         "W20-p5"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N264"
+      ],
       "nhanh": "feat/gd3-wp52-y9-ca-am",
       "buoc": "Vá ca âm Y9",
-      "evidence": null,
-      "ghiChu": "D-560",
-      "handover": null,
-      "batDau": null,
-      "xongLuc": null
+      "evidence": "test-cong-kiem.ps1 -ChiKiemMoc 67/70 -> 68/70 (B2,Y1 no co san); probe MergeMain WP-28 exit 1, WP-20 exit 0; qa NC-1 do-ne0 / NC-2 do-eq1 -> xanh; rev PASS P1=0 P2=0 P3=3; D-560; SHA 2d48310b, da2b5731",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n264.md",
+      "batDau": "2026-12-16T07:05:18+07:00",
+      "xongLuc": "2026-12-16T07:52:22+07:00"
     },
     {
       "id": "W52-y9g",
