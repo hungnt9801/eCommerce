@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-424, D-485, D-555, D-560",
   "ghiChu": "Chuỗi gd3-2 (D-424): WP-53 → WP-19 → WP-31 → WP-20 → WP-21; mỗi WP một nhánh cắt từ đỉnh tich-hop/gd3-2; dong-wp FF vào tich-hop/gd3-2; đỏ cứng + SHP-004 sang gd3-3.",
-  "capNhat": "2026-12-16T07:52:22+07:00",
+  "capNhat": "2026-12-16T08:22:44+07:00",
   "rows": [
     {
       "id": "W53-0",
@@ -958,15 +958,17 @@
       "dependsOn": [
         "W52-y9"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N265"
+      ],
       "nhanh": "feat/gd3-wp52-y9-ca-am",
       "buoc": "F6–G6",
-      "evidence": null,
-      "ghiChu": "D-560",
-      "handover": null,
-      "batDau": null,
-      "xongLuc": null
+      "evidence": "gh run 49687716058 (ci.yml workflow_dispatch, headSha 3646427f, attempt 1, Linux): cong-15-buoc success, Evidence.json verdict Passed 27/27 buoc, unit 5198, integration 825, test-cong-kiem 76/76, E2E 167/167, openapi-drift + e2e-playwright success; D-447; FF tich-hop/gd3-2 tu commit dong phien N265 (SHA o handover n265 §7)",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n265.md",
+      "batDau": "2026-12-16T07:53:19+07:00",
+      "xongLuc": "2026-12-16T08:22:44+07:00"
     },
     {
       "id": "G2-n",
