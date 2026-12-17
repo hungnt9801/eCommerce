@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-424, D-485, D-555, D-560",
   "ghiChu": "Chuỗi gd3-2 (D-424): WP-53 → WP-19 → WP-31 → WP-20 → WP-21; mỗi WP một nhánh cắt từ đỉnh tich-hop/gd3-2; dong-wp FF vào tich-hop/gd3-2; đỏ cứng + SHP-004 sang gd3-3.",
-  "capNhat": "2026-12-16T08:22:44+07:00",
+  "capNhat": "2026-12-17T19:41:01+07:00",
   "rows": [
     {
       "id": "W53-0",
@@ -980,15 +980,15 @@
       "dependsOn": [
         "W52-y9g"
       ],
-      "status": "chua",
+      "status": "xong",
       "phien": [],
       "nhanh": "tich-hop/gd3-2",
       "buoc": "Đóng chuỗi",
-      "evidence": null,
-      "ghiChu": "D-424",
+      "evidence": "PR #29 merge commit a60b4c28; CI main run 49795102428 attempt 2 xanh; bien ban docs/bien-ban-dong-chuoi-gd3-2-2026-12-17.md",
+      "ghiChu": null,
       "handover": null,
       "batDau": null,
-      "xongLuc": null
+      "xongLuc": "2026-12-17T19:41:01+07:00"
     }
   ]
 }
