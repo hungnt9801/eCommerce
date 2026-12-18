@@ -1,0 +1,992 @@
+{
+  "version": 1,
+  "wp": "GĐ3 — chuỗi 3 (6 mã đỏ cứng + hạ tầng CI)",
+  "chuoi": "gd3-3",
+  "skill": "chay-phien-code",
+  "nhanhTichHop": "tich-hop/gd3-3",
+  "nhanhGoc": "main",
+  "refs": "D-216, D-407, D-422, D-447, D-561",
+  "ghiChu": "Chuỗi gd3-3 (D-561): tài liệu 6 mã đỏ cứng → người + kế toán ký (T-n) song song WP-54 hạ tầng CI → WP-28 → 30 → 32 → 33 → 34 → 29; SHP-004 + P10 sang chuỗi sau.",
+  "capNhat": "2026-12-18T08:00:00+07:00",
+  "rows": [
+    {
+      "id": "T-28",
+      "dot": "WP-28",
+      "loai": "doc-gate",
+      "ma": [
+        "SHP-003"
+      ],
+      "noiDung": "Cổng tài liệu `SHP-003` (COD thu hộ / đổi COD, `07` WP-28): BA sửa 2 P2 của DOCREV gần nhất; soạn **bảng câu hỏi kế toán** (ngưỡng/trần COD, \"người duyệt ≠ người yêu cầu\") với giá trị đề xuất + lý do → DOCREV `DOC-OK` (0 P1, 0 P2); KHÔNG tạm duyệt (đỏ cứng §2.1, chờ người + kế toán ký ở `T-n`)",
+      "vai": "ba · docrev · decider",
+      "dependsOn": [],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp28-tai-lieu-do-cung",
+      "buoc": "D-561 ②: tài liệu SHP-003",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "T-30",
+      "dot": "WP-30",
+      "loai": "doc-gate",
+      "ma": [
+        "SAL-006"
+      ],
+      "noiDung": "Cổng tài liệu `SAL-006` (RMA đơn giao vận, `07` WP-30): BA sửa 2 P2 (+ P3 rẻ); soạn câu **Q17** (đổi nghĩa `SAL-003`) dạng chọn-một có khuyến nghị; nêu `D-136`/`D-138` cần M4 → DOCREV `DOC-OK`; không tạm duyệt (đỏ cứng)",
+      "vai": "ba · docrev · decider",
+      "dependsOn": [
+        "T-28"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp28-tai-lieu-do-cung",
+      "buoc": "D-561 ②: tài liệu SAL-006",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "T-32",
+      "dot": "WP-32",
+      "loai": "doc-gate",
+      "ma": [
+        "REP-002"
+      ],
+      "noiDung": "Cổng tài liệu `REP-002` (doanh thu + lãi gộp, `07` WP-32): BA đối chiếu với code đã có của WP-17 (giá vốn, `D-177` ⑦/`D-186` ⑦) và WP-26; sửa P3 rẻ → DOCREV `DOC-OK`; không tạm duyệt (đỏ cứng)",
+      "vai": "ba · docrev · decider",
+      "dependsOn": [
+        "T-30"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp28-tai-lieu-do-cung",
+      "buoc": "D-561 ②: tài liệu REP-002",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "T-33",
+      "dot": "WP-33",
+      "loai": "doc-gate",
+      "ma": [
+        "REP-003"
+      ],
+      "noiDung": "Cổng tài liệu `REP-003` (tồn kho + hiệu suất kênh, `07` WP-33): BA khẳng định \"thiếu giá vốn ⇒ `NULL` + `CostMissing`, cấm `0`\"; sửa P3 rẻ; câu `REP-003-Q7` cho kế toán → DOCREV `DOC-OK`; không tạm duyệt (đỏ cứng)",
+      "vai": "ba · docrev · decider",
+      "dependsOn": [
+        "T-32"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp28-tai-lieu-do-cung",
+      "buoc": "D-561 ②: tài liệu REP-003",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "T-34",
+      "dot": "WP-34",
+      "loai": "doc-gate",
+      "ma": [
+        "ACC-001"
+      ],
+      "noiDung": "Cổng tài liệu `ACC-001` (xuất liệu kế toán, `07` WP-34): BA soạn **bảng câu hỏi R3-3** cho kế toán (chế độ tài khoản, ánh xạ Nợ/Có, file mẫu Bravo/MISA, hạn lưu trữ luật định) có đề xuất; xác nhận chỉ tiêu thụ `IReportFactReader` (`D-183`); `Q12` không chặn xuất file → DOCREV `DOC-OK`; không tạm duyệt (đỏ cứng)",
+      "vai": "ba · docrev · decider",
+      "dependsOn": [
+        "T-33"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp28-tai-lieu-do-cung",
+      "buoc": "D-561 ②: tài liệu ACC-001",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "T-29",
+      "dot": "WP-29",
+      "loai": "doc-gate",
+      "ma": [
+        "REC-003"
+      ],
+      "noiDung": "Cổng tài liệu `REC-003` (đối soát COD, `07` WP-29): `decider` ra **một câu DEC chọn-một** cho P2 #1 (trình người ở `T-n`); BA nêu rõ cần file bảng kê thật R3-4 trước WP code; `D-124`/`D-125` M4 → DOCREV `DOC-OK`; không tạm duyệt (đỏ cứng)",
+      "vai": "ba · docrev · decider",
+      "dependsOn": [
+        "T-34"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp28-tai-lieu-do-cung",
+      "buoc": "D-561 ②: tài liệu REC-003",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "T-5",
+      "dot": "WP-28",
+      "loai": "dong-wp",
+      "ma": [],
+      "noiDung": "Đóng nhánh tài liệu: chỉ `docs/**` + `agents/state/**` (kiểm `git diff --name-only`); `kiem-link-tai-lieu.ps1` PASS, `npm --prefix tools run check:mermaid` PASS, `check-feature-doc.ps1` cho 6 mã ⇒ đẩy fast-forward vào `tich-hop/gd3-3` (không có code ⇒ không dispatch G6, `D-561` ③)",
+      "vai": "ops · ORCH",
+      "dependsOn": [
+        "T-29"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp28-tai-lieu-do-cung",
+      "buoc": "Đóng tài liệu",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "T-n",
+      "dot": "WP-28",
+      "loai": "nguoi",
+      "ma": [
+        "SHP-003",
+        "SAL-006",
+        "REP-002",
+        "REP-003",
+        "ACC-001",
+        "REC-003"
+      ],
+      "noiDung": "**Người + kế toán** (chủ dự án, R3-3): đọc bản tóm tắt 6 mã; trả lời bảng câu hỏi kế toán (`SHP-003`, `ACC-001` R3-3, `REP-003-Q7`), Q17 (`SAL-006`), câu DEC `REC-003` P2 #1; ký `docs/bien-ban-duyet-gd3-3-<ngày>.md` (cột `MÃ` · `Kết luận` · `Người ký`); ORCH ghi các câu trả lời thành dòng `D-xx`",
+      "vai": "người + kế toán",
+      "dependsOn": [
+        "T-5"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "tich-hop/gd3-3",
+      "buoc": "Ký đỏ cứng",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W54-1",
+      "dot": "WP-54",
+      "loai": "code",
+      "ma": [],
+      "noiDung": "ops · arch · qa theo `D-561` ④: đo thời gian từng bước `cong-15-buoc` (integration 855 s là lớn nhất) từ 3 run gần nhất; thiết kế giảm thời gian **không nới kiểm** (chạy integration song song theo nhóm với DB/schema cô lập, dùng lại build, cache trình duyệt Playwright); ổn định bước cài Chromium và `next/font` (font tự host hoặc cache); sửa khe `D-422`/`D-496`: danh sách WP chế độ PR gộp chỉ lấy WP có hàng `dong-wp` xong; decider chốt `D-xx`",
+      "vai": "ops · arch · qa",
+      "dependsOn": [
+        "T-5"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp54-ci-nhanh",
+      "buoc": "Đo + thiết kế",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W54-2",
+      "dot": "WP-54",
+      "loai": "code",
+      "ma": [],
+      "noiDung": "ops · qa: thi công trong `tools/**` + cấu hình test (không sửa `ci.yml` — soạn bản vá cho người); số ca chỉ tăng; mỗi thay đổi có negative control (gây đỏ có chủ đích ⇒ vẫn đỏ); đo lại cục bộ trong container chuẩn",
+      "vai": "ops · qa",
+      "dependsOn": [
+        "W54-1"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp54-ci-nhanh",
+      "buoc": "Thi công",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W54-n",
+      "dot": "WP-54",
+      "loai": "nguoi",
+      "ma": [],
+      "noiDung": "**Người** áp bản vá `ci.yml` của `W54-2` (cache Chromium/font, action phiên bản Node 24, chia job nếu có) trong **một commit riêng** trên nhánh WP; xác nhận diff đúng bản vá",
+      "vai": "người",
+      "dependsOn": [
+        "W54-2"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp54-ci-nhanh",
+      "buoc": "Áp ci.yml",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W54-4",
+      "dot": "WP-54",
+      "loai": "code",
+      "ma": [],
+      "noiDung": "F4 QA (mọi BR- có test + negative control đỏ→xanh) → F5 REV (`VERDICT: PASS`, P1 = 0)",
+      "vai": "qa · rev",
+      "dependsOn": [
+        "W54-n"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp54-ci-nhanh",
+      "buoc": "F4–F5",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W54-5",
+      "dot": "WP-54",
+      "loai": "dong-wp",
+      "ma": [],
+      "noiDung": "F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu` (CI Linux, `D-447`) ⇒ đẩy fast-forward vào `tich-hop/gd3-3`; `07` §13; ghi thời gian `cong-15-buoc` trước/sau (mục tiêu ≤ 60 % trần)",
+      "vai": "ops · ORCH",
+      "dependsOn": [
+        "W54-4"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp54-ci-nhanh",
+      "buoc": "F6–G6",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W28-1",
+      "dot": "WP-28",
+      "loai": "code",
+      "ma": [
+        "SHP-003"
+      ],
+      "noiDung": "F0–F2b: đọc SRS theo mục (chỉ sau biên bản người ký), ARCH khi chạm ≥ 2 module / schema / contract; G1/G2 theo M2 (đỏ cứng — chỉ code theo biên bản người + kế toán ký; ngưỡng/trần từ câu trả lời kế toán)",
+      "vai": "ORCH · arch · docrev · decider",
+      "dependsOn": [
+        "W54-5",
+        "T-n"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp28-cod",
+      "buoc": "F0–F2b",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W28-2",
+      "dot": "WP-28",
+      "loai": "code",
+      "ma": [
+        "SHP-003"
+      ],
+      "noiDung": "F3 BE: domain + app service + endpoint + migration (expand-only, pg_dump trước khi áp) + test đơn vị",
+      "vai": "be",
+      "dependsOn": [
+        "W28-1"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp28-cod",
+      "buoc": "F3 BE",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W28-3",
+      "dot": "WP-28",
+      "loai": "code",
+      "ma": [
+        "SHP-003"
+      ],
+      "noiDung": "F3 FE: màn Web Admin theo SRS (contract-first `schema.d.ts`); WP không có FE ⇒ done kèm lý do",
+      "vai": "fe",
+      "dependsOn": [
+        "W28-2"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp28-cod",
+      "buoc": "F3 FE",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W28-4",
+      "dot": "WP-28",
+      "loai": "code",
+      "ma": [
+        "SHP-003"
+      ],
+      "noiDung": "F4 QA (mọi BR- có test + negative control đỏ→xanh) → F5 REV (`VERDICT: PASS`, P1 = 0)",
+      "vai": "qa · rev",
+      "dependsOn": [
+        "W28-3"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp28-cod",
+      "buoc": "F4–F5",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W28-5",
+      "dot": "WP-28",
+      "loai": "dong-wp",
+      "ma": [
+        "SHP-003"
+      ],
+      "noiDung": "F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu` (CI Linux, `D-447`) ⇒ đẩy fast-forward vào `tich-hop/gd3-3`; `07` §13",
+      "vai": "ops · ORCH",
+      "dependsOn": [
+        "W28-4"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp28-cod",
+      "buoc": "F6–G6",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W30-1",
+      "dot": "WP-30",
+      "loai": "code",
+      "ma": [
+        "SAL-006"
+      ],
+      "noiDung": "F0–F2b: đọc SRS theo mục (chỉ sau biên bản người ký), ARCH khi chạm ≥ 2 module / schema / contract; G1/G2 theo M2 (Q17 theo câu trả lời người; `D-136`/`D-138` M4)",
+      "vai": "ORCH · arch · docrev · decider",
+      "dependsOn": [
+        "W28-5"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp30-rma",
+      "buoc": "F0–F2b",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W30-2",
+      "dot": "WP-30",
+      "loai": "code",
+      "ma": [
+        "SAL-006"
+      ],
+      "noiDung": "F3 BE: domain + app service + endpoint + migration (expand-only, pg_dump trước khi áp) + test đơn vị",
+      "vai": "be",
+      "dependsOn": [
+        "W30-1"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp30-rma",
+      "buoc": "F3 BE",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W30-3",
+      "dot": "WP-30",
+      "loai": "code",
+      "ma": [
+        "SAL-006"
+      ],
+      "noiDung": "F3 FE: màn Web Admin theo SRS (contract-first `schema.d.ts`); WP không có FE ⇒ done kèm lý do",
+      "vai": "fe",
+      "dependsOn": [
+        "W30-2"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp30-rma",
+      "buoc": "F3 FE",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W30-4",
+      "dot": "WP-30",
+      "loai": "code",
+      "ma": [
+        "SAL-006"
+      ],
+      "noiDung": "F4 QA (mọi BR- có test + negative control đỏ→xanh) → F5 REV (`VERDICT: PASS`, P1 = 0)",
+      "vai": "qa · rev",
+      "dependsOn": [
+        "W30-3"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp30-rma",
+      "buoc": "F4–F5",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W30-5",
+      "dot": "WP-30",
+      "loai": "dong-wp",
+      "ma": [
+        "SAL-006"
+      ],
+      "noiDung": "F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu` (CI Linux, `D-447`) ⇒ đẩy fast-forward vào `tich-hop/gd3-3`; `07` §13",
+      "vai": "ops · ORCH",
+      "dependsOn": [
+        "W30-4"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp30-rma",
+      "buoc": "F6–G6",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W32-1",
+      "dot": "WP-32",
+      "loai": "code",
+      "ma": [
+        "REP-002"
+      ],
+      "noiDung": "F0–F2b: đọc SRS theo mục (chỉ sau biên bản người ký), ARCH khi chạm ≥ 2 module / schema / contract; G1/G2 theo M2 (sau WP-17, WP-26; tiền qua `Money`)",
+      "vai": "ORCH · arch · docrev · decider",
+      "dependsOn": [
+        "W30-5"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp32-bao-cao-lai-gop",
+      "buoc": "F0–F2b",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W32-2",
+      "dot": "WP-32",
+      "loai": "code",
+      "ma": [
+        "REP-002"
+      ],
+      "noiDung": "F3 BE: domain + app service + endpoint + migration (expand-only, pg_dump trước khi áp) + test đơn vị",
+      "vai": "be",
+      "dependsOn": [
+        "W32-1"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp32-bao-cao-lai-gop",
+      "buoc": "F3 BE",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W32-3",
+      "dot": "WP-32",
+      "loai": "code",
+      "ma": [
+        "REP-002"
+      ],
+      "noiDung": "F3 FE: màn Web Admin theo SRS (contract-first `schema.d.ts`); WP không có FE ⇒ done kèm lý do",
+      "vai": "fe",
+      "dependsOn": [
+        "W32-2"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp32-bao-cao-lai-gop",
+      "buoc": "F3 FE",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W32-4",
+      "dot": "WP-32",
+      "loai": "code",
+      "ma": [
+        "REP-002"
+      ],
+      "noiDung": "F4 QA (mọi BR- có test + negative control đỏ→xanh) → F5 REV (`VERDICT: PASS`, P1 = 0)",
+      "vai": "qa · rev",
+      "dependsOn": [
+        "W32-3"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp32-bao-cao-lai-gop",
+      "buoc": "F4–F5",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W32-5",
+      "dot": "WP-32",
+      "loai": "dong-wp",
+      "ma": [
+        "REP-002"
+      ],
+      "noiDung": "F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu` (CI Linux, `D-447`) ⇒ đẩy fast-forward vào `tich-hop/gd3-3`; `07` §13",
+      "vai": "ops · ORCH",
+      "dependsOn": [
+        "W32-4"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp32-bao-cao-lai-gop",
+      "buoc": "F6–G6",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W33-1",
+      "dot": "WP-33",
+      "loai": "code",
+      "ma": [
+        "REP-003"
+      ],
+      "noiDung": "F0–F2b: đọc SRS theo mục (chỉ sau biên bản người ký), ARCH khi chạm ≥ 2 module / schema / contract; G1/G2 theo M2 (thiếu giá vốn ⇒ NULL + CostMissing, cấm 0)",
+      "vai": "ORCH · arch · docrev · decider",
+      "dependsOn": [
+        "W32-5"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp33-bao-cao-ton-kenh",
+      "buoc": "F0–F2b",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W33-2",
+      "dot": "WP-33",
+      "loai": "code",
+      "ma": [
+        "REP-003"
+      ],
+      "noiDung": "F3 BE: domain + app service + endpoint + migration (expand-only, pg_dump trước khi áp) + test đơn vị",
+      "vai": "be",
+      "dependsOn": [
+        "W33-1"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp33-bao-cao-ton-kenh",
+      "buoc": "F3 BE",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W33-3",
+      "dot": "WP-33",
+      "loai": "code",
+      "ma": [
+        "REP-003"
+      ],
+      "noiDung": "F3 FE: màn Web Admin theo SRS (contract-first `schema.d.ts`); WP không có FE ⇒ done kèm lý do",
+      "vai": "fe",
+      "dependsOn": [
+        "W33-2"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp33-bao-cao-ton-kenh",
+      "buoc": "F3 FE",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W33-4",
+      "dot": "WP-33",
+      "loai": "code",
+      "ma": [
+        "REP-003"
+      ],
+      "noiDung": "F4 QA (mọi BR- có test + negative control đỏ→xanh) → F5 REV (`VERDICT: PASS`, P1 = 0)",
+      "vai": "qa · rev",
+      "dependsOn": [
+        "W33-3"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp33-bao-cao-ton-kenh",
+      "buoc": "F4–F5",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W33-5",
+      "dot": "WP-33",
+      "loai": "dong-wp",
+      "ma": [
+        "REP-003"
+      ],
+      "noiDung": "F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu` (CI Linux, `D-447`) ⇒ đẩy fast-forward vào `tich-hop/gd3-3`; `07` §13",
+      "vai": "ops · ORCH",
+      "dependsOn": [
+        "W33-4"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp33-bao-cao-ton-kenh",
+      "buoc": "F6–G6",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W34-1",
+      "dot": "WP-34",
+      "loai": "code",
+      "ma": [
+        "ACC-001"
+      ],
+      "noiDung": "F0–F2b: đọc SRS theo mục (chỉ sau biên bản người ký), ARCH khi chạm ≥ 2 module / schema / contract; G1/G2 theo M2 (R3-3 đã trả lời ở T-n; chỉ tiêu thụ `IReportFactReader`; lưu file production R3-8 trước release)",
+      "vai": "ORCH · arch · docrev · decider",
+      "dependsOn": [
+        "W33-5"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp34-xuat-ke-toan",
+      "buoc": "F0–F2b",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W34-2",
+      "dot": "WP-34",
+      "loai": "code",
+      "ma": [
+        "ACC-001"
+      ],
+      "noiDung": "F3 BE: domain + app service + endpoint + migration (expand-only, pg_dump trước khi áp) + test đơn vị",
+      "vai": "be",
+      "dependsOn": [
+        "W34-1"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp34-xuat-ke-toan",
+      "buoc": "F3 BE",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W34-3",
+      "dot": "WP-34",
+      "loai": "code",
+      "ma": [
+        "ACC-001"
+      ],
+      "noiDung": "F3 FE: màn Web Admin theo SRS (contract-first `schema.d.ts`); WP không có FE ⇒ done kèm lý do",
+      "vai": "fe",
+      "dependsOn": [
+        "W34-2"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp34-xuat-ke-toan",
+      "buoc": "F3 FE",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W34-4",
+      "dot": "WP-34",
+      "loai": "code",
+      "ma": [
+        "ACC-001"
+      ],
+      "noiDung": "F4 QA (mọi BR- có test + negative control đỏ→xanh) → F5 REV (`VERDICT: PASS`, P1 = 0)",
+      "vai": "qa · rev",
+      "dependsOn": [
+        "W34-3"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp34-xuat-ke-toan",
+      "buoc": "F4–F5",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W34-5",
+      "dot": "WP-34",
+      "loai": "dong-wp",
+      "ma": [
+        "ACC-001"
+      ],
+      "noiDung": "F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu` (CI Linux, `D-447`) ⇒ đẩy fast-forward vào `tich-hop/gd3-3`; `07` §13",
+      "vai": "ops · ORCH",
+      "dependsOn": [
+        "W34-4"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp34-xuat-ke-toan",
+      "buoc": "F6–G6",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W29-n",
+      "dot": "WP-29",
+      "loai": "nguoi",
+      "ma": [
+        "REC-003"
+      ],
+      "noiDung": "**Người** (R3-4): cung cấp file bảng kê COD thật GHN/GHTK (đã che dữ liệu cá nhân) vào thư mục ngoài repo + đường dẫn; hoặc ghi \"chưa có ⇒ dừng WP-29, sang chuỗi sau\"",
+      "vai": "người",
+      "dependsOn": [],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp29-doi-soat-cod",
+      "buoc": "R3-4",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W29-1",
+      "dot": "WP-29",
+      "loai": "code",
+      "ma": [
+        "REC-003"
+      ],
+      "noiDung": "F0–F2b: đọc SRS theo mục (chỉ sau biên bản người ký), ARCH khi chạm ≥ 2 module / schema / contract; G1/G2 theo M2 (file bảng kê thật R3-4; cấm gọi API production)",
+      "vai": "ORCH · arch · docrev · decider",
+      "dependsOn": [
+        "W34-5",
+        "W29-n"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp29-doi-soat-cod",
+      "buoc": "F0–F2b",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W29-2",
+      "dot": "WP-29",
+      "loai": "code",
+      "ma": [
+        "REC-003"
+      ],
+      "noiDung": "F3 BE: domain + app service + endpoint + migration (expand-only, pg_dump trước khi áp) + test đơn vị",
+      "vai": "be",
+      "dependsOn": [
+        "W29-1"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp29-doi-soat-cod",
+      "buoc": "F3 BE",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W29-3",
+      "dot": "WP-29",
+      "loai": "code",
+      "ma": [
+        "REC-003"
+      ],
+      "noiDung": "F3 FE: màn Web Admin theo SRS (contract-first `schema.d.ts`); WP không có FE ⇒ done kèm lý do",
+      "vai": "fe",
+      "dependsOn": [
+        "W29-2"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp29-doi-soat-cod",
+      "buoc": "F3 FE",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W29-4",
+      "dot": "WP-29",
+      "loai": "code",
+      "ma": [
+        "REC-003"
+      ],
+      "noiDung": "F4 QA (mọi BR- có test + negative control đỏ→xanh) → F5 REV (`VERDICT: PASS`, P1 = 0)",
+      "vai": "qa · rev",
+      "dependsOn": [
+        "W29-3"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp29-doi-soat-cod",
+      "buoc": "F4–F5",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "W29-5",
+      "dot": "WP-29",
+      "loai": "dong-wp",
+      "ma": [
+        "REC-003"
+      ],
+      "noiDung": "F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu` (CI Linux, `D-447`) ⇒ đẩy fast-forward vào `tich-hop/gd3-3`; `07` §13",
+      "vai": "ops · ORCH",
+      "dependsOn": [
+        "W29-4"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp29-doi-soat-cod",
+      "buoc": "F6–G6",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
+      "id": "G3-n",
+      "dot": "WP-29",
+      "loai": "nguoi",
+      "ma": [],
+      "noiDung": "**Người**: kiểm PR `tich-hop/gd3-3` → `main` (bước [6] chế độ PR gộp đạt mọi WP, 4 job kỹ thuật xanh); merge bằng merge commit, không admin (`D-407`/`D-422`); theo dõi CI đầu trên `main`; ký biên bản đóng chuỗi `gd3-3`",
+      "vai": "người",
+      "dependsOn": [
+        "W29-5"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "tich-hop/gd3-3",
+      "buoc": "Đóng chuỗi",
+      "evidence": null,
+      "ghiChu": "D-561",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    }
+  ]
+}
