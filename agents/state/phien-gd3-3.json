@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-447, D-561",
   "ghiChu": "Chuỗi gd3-3 (D-561): tài liệu 6 mã đỏ cứng → người + kế toán ký (T-n) song song WP-54 hạ tầng CI → WP-28 → 30 → 32 → 33 → 34 → 29; SHP-004 + P10 sang chuỗi sau.",
-  "capNhat": "2026-12-18T23:09:24+07:00",
+  "capNhat": "2026-12-18T23:42:39+07:00",
   "rows": [
     {
       "id": "T-28",
@@ -19,17 +19,18 @@
       "noiDung": "Cổng tài liệu `SHP-003` (COD thu hộ / đổi COD, `07` WP-28): BA sửa 2 P2 của DOCREV gần nhất; soạn **bảng câu hỏi kế toán** (ngưỡng/trần COD, \"người duyệt ≠ người yêu cầu\") với giá trị đề xuất + lý do → DOCREV `DOC-OK` (0 P1, 0 P2); KHÔNG tạm duyệt (đỏ cứng §2.1, chờ người + kế toán ký ở `T-n`)",
       "vai": "ba · docrev · decider",
       "dependsOn": [],
-      "status": "do-dang",
+      "status": "xong",
       "phien": [
-        "N266"
+        "N266",
+        "N267"
       ],
       "nhanh": "feat/gd3-wp28-tai-lieu-do-cung",
       "buoc": "D-561 ②: tài liệu SHP-003",
-      "evidence": null,
-      "ghiChu": "SHP-003 v0.9 DOC-OK nhung con 1 P2 (D-125 hop dong doc so COD theo hang + ConfirmedAtUtc); BA da het 2 lan lam lai; viec con lai: BA sua P2 + DOCREV kiem nhanh 0 P2",
-      "handover": "docs/nhanh/handover-n266.md",
-      "batDau": "2026-12-18T22:09:45+07:00",
-      "xongLuc": null
+      "evidence": "check-feature-doc -WP14 exit 0 (16/16, 23/23 BR, TC-01..68); docreview DOC-OK P1=0 P2=0 (check-agent-artifact exit 0); decision exit 0; link PASS; mermaid 215/0; SQL 5.2 chay that BEGIN..ROLLBACK PG17.12; D-563, D-564; SHP-003 v0.11; khong tam duyet (do cung)",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n267.md",
+      "batDau": "2026-12-18T23:11:06+07:00",
+      "xongLuc": "2026-12-18T23:42:39+07:00"
     },
     {
       "id": "T-30",
