@@ -1150,3 +1150,4 @@ bảo hành · website builder · affiliate · báo cáo ngoài 3 cái · app mo
 
 **Ô checklist §12 cập nhật:** đội 3 người ✅ · dev transport **http 54275** ✅ · plan đã duyệt ✅ · baseline đã chạy ✅
 
+| 18/12/2026 | **WP-28/T-28 (`N266`, chuỗi `gd3-3`, `doc-gate` `SHP-003`) — DỞ DANG: BA sửa 2 P2 cũ + bảng câu hỏi kế toán `§15.1a` K1–K13; v0.6 → v0.9; `decider` `D-562` (Q15: permission riêng `Cod.CloseUnknown`); DOCREV 3 lượt (`DOC-CHANGES` 1 P1/8 P2 → `DOC-OK` 0 P1/2 P2 → `DOC-OK` 0 P1/1 P2); KHÔNG tạm duyệt (đỏ cứng)** | Baseline: link PASS · mermaid 215/0 lỗi · hooks **49/49**. Sau cùng: `check-feature-doc.ps1 -WP14` exit 0 (16/16 · 22/22 BR có test · TC-01…TC-64) · `check-agent-artifact.ps1` docreview + decision exit 0. SQL §5.2/backfill §11 chạy thật trong `BEGIN…ROLLBACK` (PG 17.12). Còn 1 P2 (`D-125` hợp đồng đọc sổ COD) ⇒ DoD 0 P2 chưa đạt. 0 `.cs`, 0 migration | `docs/nhanh/handover-n266.md` |
