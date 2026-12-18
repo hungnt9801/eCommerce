@@ -8,8 +8,8 @@
 | **Ưu tiên** | **Must have** — báo cáo số 1 mà kế toán trưởng/điều hành mở mỗi ngày |
 | **Trạng thái** | 🟡 `Draft` — chờ review (**đỏ cứng** `D-114` §2.1: **không** code mới khi chưa duyệt) |
 | **Người viết / người review** | *(điền)* / **Kế toán trưởng + Kiến trúc trưởng** |
-| **Phiên bản / ngày** | `v0.4 — 24/11/2026` (áp kết quả decider `D-114` P2–P4 + `D-172`/`D-175`; vòng sửa DOCREV vòng 2 — xem §15.3) |
-| **Tài liệu liên quan** | `REP-001` (read-model nền — **đã có code**) · `REP-003` · `ACC-001` · `XC-001` · `XC-003` · `XC-005` · `XC-006` · `PRC-001`/`PRC-002` (giá vốn — **đã có bảng đọc `PrcCostPrices`**, chưa có cửa ghi) · `SAL-002`/`SAL-003`/`SAL-006` · `REC-002`/`REC-003` · `docs/implementation-plan.md` |
+| **Phiên bản / ngày** | `v0.9 — 19/12/2026` (áp `D-570` — đóng Q17: `GrossProfitAmount` **không lưu**, tính lúc đọc ở cấp kỳ/điểm; 3 cột phí trên `RptAggDailySales`; cấp SKU `null` + `OrderLevelFeesNotAllocated`; v0.8 sửa DOCREV vòng 5: giá vốn khác loại tiền ⇒ `CostMissing`, vị trí fact `DonHang` tất định, cột + CHECK `RptGrossMarginSnapshot`, mở Q17; v0.7 áp `D-569` — đóng Q16; v0.6 áp `D-566`/`D-567`/`D-568` — đóng Q13/Q14/Q15; v0.5 đối chiếu as-built `WP-17` + `WP-26` — xem §15.3) |
+| **Tài liệu liên quan** | `REP-001` (read-model nền + vận hành `WP-26` — **đã có code**) · `REP-003` · `ACC-001` · `XC-001` · `XC-003` · `XC-005` · `XC-006` · `PRC-001`/`PRC-002` (giá vốn — **đã có** cửa ghi + duyệt + động cơ + port đọc `ICostPriceLookup`, `WP-17`) · `SAL-002`/`SAL-003`/`SAL-006` · `SHP-002` · `REC-002`/`REC-003` · `docs/implementation-plan.md` |
 
 ---
 
@@ -17,44 +17,45 @@
 
 **Tóm tắt:** `REP-002` trả lời hai câu hỏi tiền bạc: **doanh thu thuần** và **lãi gộp** — theo **ngày/tháng × nguồn** (bán lẻ · đơn hàng)
 và (kế hoạch) theo **ngày × SKU**. Số liệu **không** tính lúc người dùng mở báo cáo: đọc **read-model `Rpt*`** của `REP-001`.
-Tài liệu chốt **công thức từng chỉ tiêu**, **cách xử lý chỗ chưa biết** (giá vốn **chỉ có bảng đọc `PrcCostPrices`, chưa có cửa ghi**, snapshot thuế suất **chưa có trên dòng đơn**),
+Tài liệu chốt **công thức từng chỉ tiêu**, **cách xử lý chỗ chưa biết** (giá vốn **chỉ dòng đã duyệt** mới dùng được, động cơ giá vốn **mặc định tắt**; snapshot thuế suất **chưa có trên dòng đơn**),
 và **cách từ chối trả số sai** (không bao giờ hiện `0` thay cho *chưa biết*).
 
 **Vì sao phải có tài liệu riêng (không gộp vào `REP-001`):** `REP-001` chốt **hạ tầng** read-model;
 `REP-002` chốt **ngữ nghĩa kế toán** của doanh thu và lãi gộp. Ngữ nghĩa này là nơi dễ sai nhất và **sai thì không ai phát hiện** —
 ví dụ *lãi gộp = 0 vì chưa có giá vốn* trông y như *hoà vốn*.
 
-**Hiện trạng thật của code** (đối chiếu `codegraph_explore` + `Read` ngày 24/11/2026 — nguồn ở mục *Đối chiếu mô hình Nhanh* cuối tài liệu):
+**Hiện trạng thật của code** (đối chiếu `codegraph_explore` + `Read` ngày 24/11/2026, **cập nhật 19/12/2026** sau `WP-17`/`WP-26` — nguồn ở mục *Đối chiếu mô hình Nhanh* cuối tài liệu):
 
 | Hạng mục | Hiện trạng | Bằng chứng (đường dẫn thật) |
 |---|---|---|
-| Module `Reporting` | ✅ 4 project, worker đã đăng ký | `modules/Reporting/eCommerce.Reporting.Application/ReportingApplicationModule.cs:16-37` |
-| Bảng read-model | ✅ **8 bảng `Rpt*`** + migration đã sinh | `src/eCommerce.EntityFrameworkCore/eCommerceDbContext.cs:260-274` · `Migrations/20261104033300_Wp08_BaoCao_Reporting` |
-| API doanh thu | ✅ `GET /api/v1/reports/revenue` | `src/eCommerce.HttpApi/Controllers/ReportsController.cs:35-37` |
+| Module `Reporting` | ✅ 4 project, 2 worker (`ReportingAggregationWorker`, `ReportRebuildWorker` của `WP-26`) | `modules/Reporting/eCommerce.Reporting.Application/ReportingApplicationModule.cs:36,39` |
+| Bảng read-model | ✅ **8 bảng `Rpt*`** (`WP-08`) + **3 bảng vận hành `Rep*`** (`RepRunLogs`, `RepConsistencyChecks`, `RepPeriodCloses` — `WP-26`, thuộc `REP-001`) | `src/eCommerce.EntityFrameworkCore/eCommerceDbContext.cs:307-328` · `Migrations/20261104033300_Wp08_BaoCao_Reporting` · `Migrations/20261126181842_Wp26_VanHanh_BaoCao` |
+| Chốt kỳ (`WP-26`) | ✅ `RepPeriodClose` (`Mo → DangChot → DaChot → DaMoLai`); job **ném `Reports:0011`** khi ngày giao kỳ `DaChot`, **trước** `DELETE` | `modules/Reporting/eCommerce.Reporting.Domain/VanHanh/RepPeriodClose.cs:51-140` · `TongHopBaoCaoService.cs:159-161,464-478` |
+| API doanh thu | ✅ `GET /api/v1/reports/revenue` | `src/eCommerce.HttpApi/Controllers/ReportsController.cs:37-39` |
 | DTO doanh thu | ✅ `BaoCaoDoanhThuDto` + `DiemDoanhThuDto` + `DinhNghiaTien` | `modules/Reporting/eCommerce.Reporting.Application.Contracts/ReportingDtos.cs:20-70` |
 | Tiền / số lượng | ✅ `numeric(18,2)` / `numeric(18,3)` trên fact | `modules/Reporting/eCommerce.Reporting.EntityFrameworkCore/ReportingDbContextModelCreatingExtensions.cs:102-107` |
-| Nguồn doanh thu | ✅ POS `RetailBill` (`Status = Completed`) + `Order` (`!IsCancelled`) | `modules/Reporting/eCommerce.Reporting.Application/TongHopBaoCaoService.cs:255-259` |
+| Nguồn doanh thu | ✅ POS `RetailBill` (`Status = Completed`) + `Order` (`!IsCancelled`) | `modules/Reporting/eCommerce.Reporting.Application/TongHopBaoCaoService.cs:341-345` |
 | Công thức doanh thu | ✅ `Σ thành tiền dòng − chiết khấu chứng từ`, VAT tách riêng | `modules/Reporting/eCommerce.Reporting.Domain/BaoCao/TongHopDoanhThu.cs:72-100` · `ReportingConsts.cs:13-15` |
-| Job tổng hợp | ✅ thay thế theo `(ngày, nguồn)`; nhịp as-built **15 phút** | `TongHopBaoCaoService.cs:107-140` · `ReportingOptions.cs:17-18` |
-| Khoá phân tán | ✅ `report:tong-hop` (module sinh, không tiền tố) | `TongHopBaoCaoService.cs:44,112` |
-| **Giá vốn (nguồn)** | 🔶 bảng đọc `PrcCostPrices` **đã có**; **chưa có cửa ghi** (câu hỏi mở `Q2` của `PRC`) | `modules/Pricing/eCommerce.Pricing.Domain/CostPrice.cs:36` · `eCommerce.Pricing.Application/CostPriceAppService.cs:24-82` · 4 project `eCommerce.slnx:71-75` |
-| **Lãi gộp** | ❌ **chưa có** trong Reporting — không cột, không hàm tính lãi gộp | `modules/Reporting/**` không có `GrossProfit`/`CostAmount` |
+| Job tổng hợp | ✅ thay thế theo `(ngày, nguồn)`; nhịp as-built **15 phút** | `TongHopBaoCaoService.cs:115-170` · `ReportingOptions.cs:18` |
+| Khoá phân tán | ✅ `report:tong-hop` (module sinh, không tiền tố) + 3 khoá vận hành `WP-26` | `TongHopBaoCaoService.cs:44,119` · `ReportingLockKeys.cs:12-24` |
+| **Giá vốn (nguồn)** | ✅ `Pricing` (`WP-17`): cửa ghi + duyệt `ICostPriceAdminAppService` (`CreateAsync` tạo dòng **chưa duyệt**, `ApproveAsync`), động cơ bình quân gia quyền di động (`CostEngineService` + hàm thuần `TinhBinhQuanGiaQuyenDiDong`, nhật ký `PrcCostEngineRuns`), cột `NguonTinh` (`CostPriceSource`), **port đọc `ICostPriceLookup`** chỉ trả dòng **đã duyệt**. 🔶 Động cơ **mặc định tắt** (`Pricing:GiaVonDongCo = false`); `PRC-001` `Q4` (duyệt 2 bước) vẫn `Open` | `modules/Pricing/eCommerce.Pricing.Application.Contracts/CostPriceContracts.cs:108-141` · `eCommerce.Pricing.Application/CostPriceLookupAdapter.cs:15-84` · `eCommerce.Pricing.Domain/TinhBinhQuanGiaQuyenDiDong.cs:66-72` · `CostEngineRun.cs:35` · `PricingChinhSach.cs:28-41` · `Migrations/20261128052137_Added_Pricing_CostEngine` |
+| **Lãi gộp** | ❌ **chưa có** trong Reporting — không cột, không hàm tính lãi gộp; Reporting **chưa** tham chiếu `Pricing` (0 kết quả `ICostPriceLookup`/`CostMissing` trong `modules/Reporting/**`) | `modules/Reporting/**` không có `GrossProfit`/`CostAmount`/`CostUnitAmount` |
 | Chiều **kênh / shop** | ❌ không có trong read-model (chỉ `Nguon` 3 giá trị) | `modules/Reporting/eCommerce.Reporting.Domain/BaoCao/DongBanHang.cs:13-27` |
 | Snapshot **thuế suất** dòng đơn | 🔶 có `VatPercent`/`VatAmount` trên fact; `OrderLine` **không** có `TaxRate`/`TaxClassificationId` | `FactSalesLine.cs:56-58` · `AnhXaNguonBanHang.cs:87-103` |
 | **Xuất file** | 🔶 CSV dựng ở **FE**; **không** endpoint/nhật ký server | `apps/admin-web/lib/report.ts:81,93` |
 | Độ tươi dữ liệu | 🔶 có `DaTongHop` + `NgayTongHopMoiNhat`; **chưa** có `AsOfUtc`/`LagSeconds`/`IsStale` | `ReportingDtos.cs:60-64` · `ReportAppService.cs:56-106` |
-| Mã lỗi | ✅ `eCommerce:Reports:0001–0009` | `modules/Reporting/eCommerce.Reporting.Domain/ReportingErrorCodes.cs:11-38` |
-| Quyền | ✅ `eCommerce.Reports` + `eCommerce.Reports.Aggregate` | `src/eCommerce.Domain.Shared/eCommerceConsts.cs:340-347` |
+| Mã lỗi | ✅ `eCommerce:Reports:0001–0017` (`WP-26` thêm `0010–0017`) | `modules/Reporting/eCommerce.Reporting.Domain/ReportingErrorCodes.cs:14-66` |
+| Quyền | ✅ `eCommerce.Reports` + `.Aggregate`; `WP-26` thêm `.Rebuild`/`.PeriodClose`/`.PeriodReopen`/`.Reconcile` (thuộc `REP-001`) | `src/eCommerce.Domain.Shared/eCommerceConsts.cs:340-360` |
 
 ⇒ 🔴 **Hệ quả thẳng:** `REP-002` **đã có một nửa**. **Doanh thu** là **as-built** (2 nguồn, ngày/tháng — **chưa** có chiều SKU/kênh/shop);
-**lãi gộp** là **kế hoạch** — nhưng **nguồn giá vốn đã tồn tại**: `REP-002` **tiêu thụ** giá vốn từ **`PrcCostPrices`** (`PRC-001`/`PRC-002` **đã có** bảng đọc, chưa có cửa ghi), **KHÔNG** dựng nguồn giá vốn thứ hai; `RptGrossMarginSnapshot` chỉ là **read-model báo cáo**, không phải nguồn giá vốn. Snapshot thuế suất (`SAL-002` **đã có code** — `CheckoutAppService.cs:39,59`; phần **snapshot thuế suất trên `OrderLine`** (`TaxRate`/`TaxClassificationId`) **chưa có**) chỉ cần cho **chiều tách thuế suất** (A5), **KHÔNG** cho công thức lãi gộp (`Q4` đã đóng — `D-48` + `D-114` P3).
+**lãi gộp** là **kế hoạch** — nhưng **nguồn giá vốn đã tồn tại**: `REP-002` **tiêu thụ** giá vốn `PrcCostPrices` (chủ = `Pricing`, `D-186`) **chỉ** qua port **`ICostPriceLookup.GetApprovedCostManyAsync`** (dòng đã duyệt — `D-177` ④), **KHÔNG** đọc `IRepository<CostPrice>`, **KHÔNG** dựng nguồn giá vốn thứ hai; `RptGrossMarginSnapshot` chỉ là **read-model báo cáo**, không phải nguồn giá vốn. Snapshot thuế suất (`SAL-002` **đã có code** — `CheckoutAppService.cs:39,59`; phần **snapshot thuế suất trên `OrderLine`** (`TaxRate`/`TaxClassificationId`) **chưa có**) chỉ cần cho **chiều tách thuế suất** (A5), **KHÔNG** cho công thức lãi gộp (`Q4` đã đóng — `D-48` + `D-114` P3).
 Tài liệu **không** che các khoảng trống: chúng là **cờ dữ liệu** + **lỗi từ chối** (§6, §12).
 
 **Phạm vi:**
 - ✅ **Chỉ tiêu doanh thu** (thành tiền dòng, chiết khấu chứng từ, doanh thu, VAT) — as-built, công thức một chỗ.
 - ✅ **Read-model đang dùng**: `RptFactSalesLines` → `RptAggDailySales`; API đọc bảng gộp.
 - ✅ **Job tổng hợp** thay thế theo `(ngày, nguồn)`, khoá phân tán, idempotent (thuộc `REP-001`).
-- ⬜ **Lãi gộp** (giá vốn, lãi gộp, biên lãi gộp) — **kế hoạch**: tiêu thụ giá vốn từ **`PrcCostPrices`**, chụp snapshot tại thời điểm bán (kế toán đã chốt `D-114` P2/P3).
+- ⬜ **Lãi gộp** (giá vốn, lãi gộp, biên lãi gộp) — **kế hoạch `WP-32`**: tiêu thụ giá vốn qua **`ICostPriceLookup`**, chụp snapshot theo **ngày bán** (kế toán đã chốt `D-114` P2/P3, `D-177` ③–⑤).
 - ⬜ **Tầng ngày × SKU** + read-model lãi gộp (`RptGrossMarginSnapshot` — **read-model báo cáo**, không phải nguồn giá vốn) — **kế hoạch**.
 - ⬜ **Xuất có nhật ký server** — **thuộc `ACC-001`**, **không** trong `REP-002`; as-built chỉ CSV ở FE.
 - 🔶 **Chỗ chưa biết** (`CostMissing`, `TaxSnapshotMissing`, `SettlementPending`) ⇒ `null` + cờ + cảnh báo — **kế hoạch**; as-built đã có nguyên tắc *chưa tổng hợp ≠ 0 đồng* (`DaTongHop`).
@@ -70,16 +71,16 @@ ghi ngược module nguồn (**cấm**); dashboard BI ngoài (chỉ chốt hợp
 | **D1** | Đường đọc doanh thu chỉ chạm `RptAggDailySales`; **cấm** query `PosRetailBills`/`OrdOrders` trong đường đọc doanh thu | (a) query nguồn khi mở báo cáo · (b) view · (c) read-model | (a) bị cấm bởi `docs/implementation-plan.md:213`; (b) `REFRESH` khoá bảng, không watermark; (c) as-built | Báo cáo có **độ trễ theo job** ⇒ phải hiện `DaTongHop`/`NgayTongHopMoiNhat` |
 | **D2** | **Độ tươi do JOB quyết định** — đường đọc không kích hoạt tổng hợp | (a) làm mới khi mở · (b) job theo nhịp · (c) job + nút chạy tay | (a) request đầu tiên phải quét nguồn ⇒ p95 không đoán được, tranh tài nguyên bán hàng; (b)+(c) as-built | `asOfUtc`/`IsStale` là **kế hoạch GĐ3** (D-172/Q9 theo D-114) — additive, nullable |
 | **D3** | **Hai tầng**: `RptFactSalesLines` (dòng chứng từ) → `RptAggDailySales` (ngày × nguồn) | (a) một bảng, gộp lúc đọc · (b) chi tiết + gộp sẵn | (a) `GROUP BY` mỗi lần mở ⇒ nặng; (b) as-built | Ghi cả hai cùng UoW; test đẳng thức tổng báo cáo = Σ chứng từ |
-| **D4** | **Chỉ lưu số CỘNG ĐƯỢC**; tỉ lệ (biên lãi, AOV) tính **lúc truy vấn** | (a) lưu sẵn tỉ lệ · (b) lưu tiền/SL rồi chia | Tỉ lệ **không cộng được** qua nhóm ⇒ tổng tháng lệch tổng ngày | Cấm thêm cột tỉ lệ vào fact |
+| **D4** | **Chỉ lưu số CỘNG ĐƯỢC**; tỉ lệ (biên lãi, AOV) tính **lúc truy vấn** | (a) lưu sẵn tỉ lệ · (b) lưu tiền/SL rồi chia | Tỉ lệ **không cộng được** qua nhóm ⇒ tổng tháng lệch tổng ngày | Cấm thêm cột tỉ lệ vào fact. **Ngoại lệ tường minh** (`D-569`): `RptGrossMarginSnapshot.CostUnitAmount` (đơn giá bình quân của kỳ) là cột **chỉ hiển thị**, **cấm** làm đầu vào tính tiền/cộng gộp — không được xoá cột này nhân danh D4 |
 | **D5** | Thiếu giá vốn ⇒ lãi gộp `NULL` + cờ `CostMissing`, **TUYỆT ĐỐI không ghi `0`** | (a) `0` · (b) chặn cả báo cáo · (c) `NULL` + cờ | `0` không phân biệt được với *hoà vốn thật* | ⬜ kế hoạch; UI ẩn cột, hiện nhãn *chưa có giá vốn — xem PRC-001* |
 | **D6** | Xuất lãi gộp **TỪ CHỐI** khi thiếu giá vốn (`BatBuocCoGiaVon = true`) | (a) cột trống · (b) `0` · (c) từ chối + mã lỗi | File đã xuất được lưu/gửi/in/ký; cột `0` là sai vĩnh viễn | ⬜ kế hoạch; `Q11` đã đóng: CSV ở FE **không** xuất cột lãi gộp khi `CostMissing`; xuất có audit thuộc `ACC-001` |
 | **D7** | Doanh thu tách khỏi thuế; **KHÔNG** tính lại thuế theo cấu hình hiện tại | (a) tính lại theo `TaxRateSchedule` · (b) dùng số đã chốt | (a) phá `XC-006` D3/BR-002: đổi cấu hình không làm đổi chứng từ cũ | Số VAT luôn khớp chứng từ |
 | **D8** | Tiền `decimal`; cấm `==` trên tiền; cấm `double`/`float` | (a) `double` · (b) so `==` | Kế thừa `XC-001` BR-003/BR-008 | Reporting as-built dùng `decimal` + `Math.Round(..., 2, AwayFromZero)`; `eCommerce.Kernel.Money.Money` **đã có** (`shared/eCommerce.Kernel/Money/Money.cs:23`) — dùng cho phần lãi gộp (kế hoạch) |
-| **D9** | Không làm tròn lại ở tầng báo cáo — cộng số đã chốt | (a) làm tròn tổng kỳ · (b) `Σ` dòng đã làm tròn | Làm tròn lại ⇒ báo cáo khác chứng từ | Báo cáo và Mẫu 01 dùng cùng số |
+| **D9** | Không làm tròn lại ở tầng báo cáo — cộng số đã chốt | (a) làm tròn tổng kỳ · (b) `Σ` dòng đã làm tròn | Làm tròn lại ⇒ báo cáo khác chứng từ | Báo cáo và Mẫu 01 dùng cùng số. Giá vốn (`D-566`): đơn giá chụp **không** làm tròn; làm tròn **một lần** ở tiền giá vốn dòng qua `IRoundingPolicy`; kỳ = Σ dòng đã làm tròn |
 | **D10** | Fact khoá `(TenantId, Nguon, SourceLineId)` (chống nhân đôi) + **thay thế** theo `(ngày, nguồn)` | (a) upsert có version · (b) xoá–chèn theo ngày | (b) as-built: chạy lại không nhân đôi | Mất lịch sử từng lần sửa trong ngày (nguồn sự thật ở chứng từ) |
 | **D11** | Cách ly tenant ở tầng dữ liệu (`IMultiTenant` + query filter) | (a) lọc ở service · (b) `IMultiTenant` | (a) quên một `WHERE` ⇒ rò dữ liệu im lặng | Không có báo cáo toàn cục cho host |
 | **D12** | Chiều phân tích là **tập đóng** — as-built `NguonBaoCao` (enum) + `TheoThang` | (a) chuỗi `groupBy` tự do · (b) enum có kiểu | (a) là đường SQL injection + ghép nhầm cột | Thêm chiều = sửa enum + migration |
-| **D13** | Phí sàn và phí vận chuyển là **hai cột riêng**; cấn trừ **số dự kiến** khi chưa settlement (D-114 P3) | (a) cộng hết vào giá vốn · (b) cột riêng + cờ | `Order.ChannelFeeAmount` là **dự kiến** (`modules/Sales/eCommerce.Sales.Domain/Order.cs:167`), settlement thuộc `REC-002` | `ChannelFeeSettledAmount` chỉ là **ghi chú kế hoạch** ở đây; cột phí thật (`ChannelFeeEstimatedAmount`/`ChannelFeeActualAmount`) thuộc read-model `REP-003` — **không** thêm cột trùng nghĩa |
+| **D13** | Phí sàn và phí vận chuyển là **hai cột riêng**; cấn trừ **số dự kiến** khi chưa settlement (D-114 P3) | (a) cộng hết vào giá vốn · (b) cột riêng + cờ | `Order.ChannelFeeAmount` là **dự kiến** (`modules/Sales/eCommerce.Sales.Domain/Order.cs:167`), settlement thuộc `REC-002` | `REP-002` giữ **tổng phí dự kiến cấp ngày × nguồn** trên `RptAggDailySales` (`ChannelFeeAmount`, `ShippingFeeActualAmount`, `SettlementPendingCount` — §5.2.1, `D-570` (3)), ghi theo **cùng** mốc ghi nhận doanh thu (`D-567`); nghĩa này **không** trùng cột phí theo **kênh × shop** của `REP-003`. Cột phí **thực tế** (sau settlement) vẫn thuộc `REP-003`/`REC-002`; `ChannelFeeSettledAmount` chỉ là ghi chú kế hoạch ở đây |
 | **D14** | Công thức chỉ tiêu nằm trong **hàm THUẦN**, test không cần DB | (a) rải trong app service · (b) trong SQL · (c) hàm thuần | Công thức hay đổi nhất mà khó test nhất | ✅ as-built: `TongHopDoanhThu` + `AnhXaNguonBanHang`, test trong `Wp08BaoCaoTests` |
 | **D15** | CSV ở FE là **tiện ích màn hình**, không phải chứng từ | (a) coi CSV FE là bản chính thức · (b) endpoint server + nhật ký | (a) không có `ContentHash`/`RequestedBy`; (b) là việc mới | `Q11` đã đóng (`D-03`/`D-36`): CSV FE là tiện ích, file có audit thuộc `ACC-001` |
 
@@ -102,11 +103,11 @@ ghi ngược module nguồn (**cấm**); dashboard BI ngoài (chỉ chốt hợp
 | **Actor(s)** | **Kế toán trưởng** (xem + xuất) · **Kế toán** (xem) · **Quản lý kinh doanh** (xem doanh thu) · **Admin tenant** (chạy tổng hợp/backfill) · **Hệ thống** (worker tổng hợp) |
 | **Priority** | **Must have** |
 | **Trigger** | (a) `GET /api/v1/reports/revenue`; (b) xuất CSV ở FE; (c) `ReportingAggregationWorker` theo nhịp (`NhipJobPhut`, as-built **15**; mục tiêu **5** theo `D-172`); (d) `POST /api/v1/reports/aggregate` |
-| **Pre-Condition(s)** | • **Tenant hiện tại** (`ICurrentTenant`); mọi entity `IMultiTenant`.<br>• **8 bảng `Rpt*`** + `DbSet` đã khai (`eCommerceDbContext.cs:260-274`); thiếu `DbSet` ⇒ `IRepository<T>` không đăng ký.<br>• `ReportingAggregationWorker` đã đăng ký (`ReportingApplicationModule.cs:34-37`) — thiếu thì job không bao giờ chạy, không có lỗi biên dịch.<br>• Múi giờ **Asia/Ho_Chi_Minh** (`ReportingOptions.GioLechUtc = 7`).<br>• Redis cho khoá `report:tong-hop`; Redis chết vẫn không sai số nhờ UNIQUE index.<br>• ⚠️ **Giá vốn có thể chưa có** ⇒ doanh thu vẫn chạy; lãi gộp **chưa** tồn tại trong code. |
+| **Pre-Condition(s)** | • **Tenant hiện tại** (`ICurrentTenant`); mọi entity `IMultiTenant`.<br>• **8 bảng `Rpt*`** (+ 3 bảng vận hành `Rep*` của `WP-26`) + `DbSet` đã khai (`eCommerceDbContext.cs:307-328`); thiếu `DbSet` ⇒ `IRepository<T>` không đăng ký.<br>• `ReportingAggregationWorker` đã đăng ký (`ReportingApplicationModule.cs:36`) — thiếu thì job không bao giờ chạy, không có lỗi biên dịch.<br>• Múi giờ **Asia/Ho_Chi_Minh** (`ReportingOptions.GioLechUtc = 7`).<br>• Redis cho khoá `report:tong-hop`; Redis chết vẫn không sai số nhờ UNIQUE index.<br>• ⚠️ **Giá vốn có thể chưa có** ⇒ doanh thu vẫn chạy; lãi gộp **chưa** tồn tại trong code. |
 | **Post-Condition(s)** | • Số doanh thu chỉ đến từ `RptAggDailySales`; **0** truy vấn nguồn trong đường đọc doanh thu (BR-001).<br>• Mỗi ngày/tháng trong khoảng **đều có điểm**, kể cả 0 đồng (`TaoDiem`, `ReportAppService.cs:265-349`).<br>• Phản hồi mang `DaTongHop` + `NgayTongHopMoiNhat` + `DinhNghiaTien`; `DaTongHop = false` nghĩa là **chưa tổng hợp**, không phải **0 đồng** (BR-013).<br>• Chứng từ huỷ **tại thời điểm tổng hợp** không vào doanh thu: `RetailBill.Status = Completed`, `Order.IsCancelled = false`; huỷ **sau** khi ngày đã tổng hợp phải **backfill ngày đó** (BR-018/TC-44).<br>• Chạy lại cùng khoảng ⇒ số liệu không đổi (BR-006).<br>• ⬜ Lãi gộp: `null` + cờ khi thiếu giá vốn — chưa có trong code. |
-| **Basic Flow** | 1. `GET /api/v1/reports/revenue?tuNgay=&denNgay=&nguon=&theoThang=` (`ReportsController.cs:35-37`).<br>2. `KhoangTongHop.XacDinh` xác định khoảng: `từ > đến` ⇒ `Reports:0002`; `> 366 ngày` ⇒ `Reports:0003`; ngày tương lai bị kẹp về hôm nay; khoảng rỗng ⇒ `Rong = true` (`KhoangTongHop.cs:37-73`).<br>3. `Rong` ⇒ trả `DaTongHop = false` + `NgayTongHopMoiNhat` (**không** ném lỗi).<br>4. Đọc `RptAggDailySales` trong `[Tu, Den]`; lọc `Nguon` ở bộ nhớ nếu có (`ReportAppService.cs:78-88`).<br>5. `TaoDiem` dựng điểm theo ngày (hoặc gộp tháng bằng cách cộng từng ngày, để không mất tháng 0 đồng).<br>6. Trả tổng + `DinhNghiaTien`.<br>**Nhánh kế hoạch (lãi gộp):** `GET /gross-margin` đọc `RptFactSalesLines` (đã có `CostUnitAmount`/`CostMissing` do job chụp lúc tổng hợp), tính lãi gộp lúc truy vấn; **không** đọc `PrcCostPrices` lúc truy vấn; thiếu giá vốn ⇒ `null` + cờ + từ chối xuất (D5/D6). |
+| **Basic Flow** | 1. `GET /api/v1/reports/revenue?tuNgay=&denNgay=&nguon=&theoThang=` (`ReportsController.cs:37-39`).<br>2. `KhoangTongHop.XacDinh` xác định khoảng: `từ > đến` ⇒ `Reports:0002`; `> 366 ngày` ⇒ `Reports:0003`; ngày tương lai bị kẹp về hôm nay; khoảng rỗng ⇒ `Rong = true` (`KhoangTongHop.cs:37-73`).<br>3. `Rong` ⇒ trả `DaTongHop = false` + `NgayTongHopMoiNhat` (**không** ném lỗi).<br>4. Đọc `RptAggDailySales` trong `[Tu, Den]`; lọc `Nguon` ở bộ nhớ nếu có (`ReportAppService.cs:78-88`).<br>5. `TaoDiem` dựng điểm theo ngày (hoặc gộp tháng bằng cách cộng từng ngày, để không mất tháng 0 đồng).<br>6. Trả tổng + `DinhNghiaTien`.<br>**Nhánh kế hoạch (lãi gộp):** `GET /gross-margin` — đòi **thêm** quyền `eCommerce.Reports.GrossMargin` (`D-568`, §9) — đọc `RptFactSalesLines` (đã có `CostUnitAmount`/`CostMissing` do job chụp lúc tổng hợp) + tổng phí của ô trên `RptAggDailySales` (`D-570` (3)), tính lãi gộp lúc truy vấn **chỉ ở cấp kỳ/điểm** (cấp SKU ⇒ `null` + `OrderLevelFeesNotAllocated`, §6.1); **không** gọi `ICostPriceLookup`/đọc `PrcCostPrices` lúc truy vấn; thiếu giá vốn ⇒ `null` + cờ + từ chối xuất (D5/D6). |
 | **Alternative Flow** | **A1: Redis chết** — job vẫn chạy; UNIQUE + thay thế theo ngày là hàng rào cuối; log `Error` + metric.<br>**A2: Khoảng rỗng** ⇒ `DaTongHop = false`, không phải lỗi (`KhoangTongHop.cs:66-72`).<br>**A3: Read-model rỗng lần đầu** ⇒ `TaoDiem` vẫn dựng đủ ngày với `0`; `DaTongHop = false`, `NgayTongHopMoiNhat = null`; UI hiện *chưa tổng hợp*, không hiện *0 đồng*.<br>**A4: Ngày tương lai** ⇒ kẹp về hôm nay (`Khoang_ngay_TUONG_LAI_bi_KEP_ve_hom_nay`).<br>**A5: Tách theo thuế suất** ⇒ **không** làm được: `OrderLine` chưa có `TaxRate`/`TaxClassificationId`; fact dòng chỉ có `VatPercent`/`VatAmount`.<br>**A6: Lãi gộp** (kế hoạch) — phí sàn **dự kiến** + cờ `SettlementPending`. |
-| **Exception Flow** | **E1:** `từ > đến` ⇒ `eCommerce:Reports:0002`.<br>**E2:** khoảng > 366 ngày ⇒ `Reports:0003` — ném, không tự cắt.<br>**E3:** chiết khấu chứng từ > tổng tiền dòng ⇒ `Reports:0004` — không làm tròn về 0.<br>**E4:** dòng mồ côi / dòng nguồn trùng / chứng từ có chiết khấu mà không có dòng ⇒ `Reports:0005`/`0008`/`0009`.<br>**E5:** `POST /aggregate` khi lượt khác đang chạy ⇒ `409` `eCommerce:Lock:0001` (`ReportsController.cs:60`).<br>**E6:** nguồn `TonKho` cho sổ doanh thu ⇒ `Reports:0001`.<br>**E7:** (kế hoạch) lãi gộp/xuất khi thiếu giá vốn ⇒ `eCommerce:Reports:0010` (`409`). |
+| **Exception Flow** | **E1:** `từ > đến` ⇒ `eCommerce:Reports:0002`.<br>**E2:** khoảng > 366 ngày ⇒ `Reports:0003` — ném, không tự cắt.<br>**E3:** chiết khấu chứng từ > tổng tiền dòng ⇒ `Reports:0004` — không làm tròn về 0.<br>**E4:** dòng mồ côi / dòng nguồn trùng / chứng từ có chiết khấu mà không có dòng ⇒ `Reports:0005`/`0008`/`0009`.<br>**E5:** `POST /aggregate` khi lượt khác đang chạy ⇒ `409` `eCommerce:Lock:0001` (`ReportsController.cs:62-64`).<br>**E6:** nguồn `TonKho` cho sổ doanh thu ⇒ `Reports:0001`.<br>**E7:** (kế hoạch) lãi gộp/xuất khi thiếu giá vốn ⇒ `eCommerce:Reports:0018` (`409`; số dự kiến — §6.4).<br>**E8:** (as-built `WP-26`) tổng hợp/backfill ngày thuộc kỳ `DaChot` ⇒ `eCommerce:Reports:0011`, **không** xoá–chèn ngày đó (`TongHopBaoCaoService.cs:159-161`). |
 | **Business Rules** | Phát biểu đầy đủ ở §8.1: **`BR-REP-002-001`** chỉ đọc read-model · **`BR-REP-002-002`** thiếu dữ liệu ⇒ `null` + cờ, cấm `0` · **`BR-REP-002-003`** hai tầng khớp nhau · **`BR-REP-002-004`** chỉ lưu số cộng được · **`BR-REP-002-005`** tiền `numeric(18,2)`, SL `numeric(18,3)`, cấm `double`/`float` (tiền lãi gộp qua `Money`) · **`BR-REP-002-006`** idempotent theo `(ngày, nguồn)` · **`BR-REP-002-007`** mọi lượt tổng hợp dưới khoá `report:tong-hop` · **`BR-REP-002-008`** dữ liệu bất thường phải ném/lộ ra · **`BR-REP-002-009`** công thức trong hàm thuần · **`BR-REP-002-010`** cách ly tenant · **`BR-REP-002-011`** một chiều, cấm ghi ngược · **`BR-REP-002-012`** cấm SQL nối chuỗi · **`BR-REP-002-013`** phản hồi mang `DaTongHop`/`NgayTongHopMoiNhat` · **`BR-REP-002-014`** thuế dùng số đã chốt · **`BR-REP-002-015`** xuất chứng từ có nhật ký + hash (thuộc `ACC-001`) · **`BR-REP-002-016`** thiếu ngữ cảnh tenant ⇒ từ chối · **`BR-REP-002-017`** nguồn `DonHang` chỉ ghi doanh thu khi giao **đã đối soát** (D-114 P4) · **`BR-REP-002-018`** chứng từ huỷ không vào doanh thu. |
 | **Non-Functional Requirement** | **001** hiệu năng API · **002** hiệu năng xuất · **003** hiệu năng job · **004** lệch số = 0 · **005** idempotent 1.000 lần · **006** cách ly tenant · **007** quan sát được · **008** không chặn bán hàng · **009** kích thước read-model · **010** không `double`/`float`. Đầy đủ ở §13. |
 
@@ -176,8 +177,8 @@ stateDiagram-v2
     [*] --> ChuaCo : «chua co dong cho ngay nguon»
     ChuaCo --> DaTongHop : «job tinh va ghi trong UoW»
     DaTongHop --> DaTongHop : «chay lai cung ngay nguon thi THAY THE»
-    DaTongHop --> DaChot : «ky da chot — REP-001, ke hoach»
-    DaChot --> DaTongHop : «mo ky co quyen — ke hoach»
+    DaTongHop --> DaChot : «ky da chot RepPeriodCloses — WP-26»
+    DaChot --> DaTongHop : «mo lai ky PeriodReopen — WP-26»
     DaChot --> [*]
 ```
 
@@ -185,12 +186,12 @@ stateDiagram-v2
 |---|---|---|---|---|
 | `ChuaCo` | `DaTongHop` | Giành khoá `report:tong-hop` (chờ 2 s); `XacDinh` cho ngày hợp lệ | Đọc `RetailBill` (`Completed`) + `Order` (`!IsCancelled`) — **as-built**; đích GĐ3 (Q10/BR-017): `DonHang` chỉ khi `Delivered` + đối soát xác nhận; `TinhNgay`; ghi fact + gộp + watermark **cùng UoW** | Không giành khoá ⇒ bỏ lượt (job) / `409 eCommerce:Lock:0001` (gọi tay); tham số sai ⇒ `Reports:0002`/`0003` |
 | `DaTongHop` | `DaTongHop` | Chạy lại cùng `(ngày, nguồn)` | **Xoá rồi chèn lại** phần ngày/nguồn (`GopTongHopTheoNgay`, `TongHopDoanhThu.cs:229-242`) ⇒ không cộng dồn | Dòng nguồn trùng ⇒ `Reports:0008`; dòng mồ côi ⇒ `0005` |
-| `DaTongHop` | `DaChot` | ⬜ `BusinessDate` thuộc kỳ đã chốt — **chưa có** bảng `RepPeriodClose`; kỹ thuật `EXCLUDE` đã chốt `D-171` | Không ghi nữa; báo cáo vẫn đọc được | Cố ghi ⇒ `REP-001` từ chối (khi có bảng) |
-| `DaChot` | `DaTongHop` | ⬜ có quyền mở kỳ + lý do ≥ 20 ký tự (`REP-001` §3.3) | Ghi audit; job được ghi lại khoảng | `403` / từ chối |
+| `DaTongHop` | `DaChot` | ✅ (`WP-26`) `BusinessDate` thuộc một `RepPeriodCloses` có `Status = DaChot` (chốt qua `POST /period-close`, quyền `Reports.PeriodClose`) | Không ghi nữa; báo cáo vẫn đọc được | Job/backfill cố ghi ⇒ ném `Reports:0011` **trước** `DELETE` (`TongHopBaoCaoService.cs:159-161,464-478`) |
+| `DaChot` | `DaTongHop` | ✅ (`WP-26`) quyền `Reports.PeriodReopen` + lý do ≥ 20 ký tự ⇒ kỳ sang `DaMoLai` (`RepPeriodClose.cs:119-140`) | Giữ audit đóng kỳ; job được ghi lại khoảng | thiếu lý do ⇒ `Reports:0016`; sai trạng thái ⇒ `Reports:0015`; thiếu quyền ⇒ `403` |
 | `DaChot` | `[*]` | — | Hấp thụ theo kỳ | Mọi chuyển khác ⇒ **`InvalidOperationException`** |
 
-> ⚠️ **Khác v0.1:** as-built **không** có `Lech`/`RepConsistencyCheck`/`RepRunLog`. Với **chứng từ nguồn 0 dòng**, job **bỏ qua + log `Warning`**
-> (`TongHopBaoCaoService.cs:284-287,314-317`) — **không** làm chết cả ngày; `Reports:0009` chỉ là **hàng rào của hàm thuần** `TongHopDoanhThu` khi test gọi trực tiếp, **không** phải cơ chế phát hiện của job.
+> ⚠️ **Khác v0.1:** dòng fact **không** có trạng thái `Lech`; từ `WP-26` có `RepRunLog`/`RepConsistencyCheck` (lượt rebuild + **đối chiếu theo yêu cầu** `POST /reconciliation`) — thuộc `REP-001`, **không** đổi vòng đời trên. Với **chứng từ nguồn 0 dòng**, job **bỏ qua + log `Warning`**
+> (`TongHopBaoCaoService.cs:361,391`) — **không** làm chết cả ngày; `Reports:0009` chỉ là **hàng rào của hàm thuần** `TongHopDoanhThu` khi test gọi trực tiếp, **không** phải cơ chế phát hiện của job.
 > Lỗi còn lại (`0004` doanh thu âm, `0005` dòng mồ côi, `0008` dòng trùng) **ném ngay lúc tổng hợp** — fail-closed, không ghi số nghi vấn. *Job đối chiếu độc lập* của v0.1 **chưa** có (xem `REP-002-Q8`).
 
 ### 3.2 Vòng đời một lần xuất có audit (`RptExportRunLog`) — ⬜ **không thực hiện trong `REP-002`** (thuộc `ACC-001`)
@@ -214,7 +215,7 @@ stateDiagram-v2
 | `ChoXuat` | `DangXuat` | Giành khoá `report:export:{tenantId}` | Tạo `RptExportRunLog` `Running` + `RequestedBy` | Sang `TrungYeuCau` |
 | `ChoXuat` | `TrungYeuCau` | Cùng khoá idempotency đã có run `Running`/`Completed` | Trả bản ghi cũ + `AlreadyRequested = true`; không tạo run mới | — (hành vi đúng) |
 | `DangXuat` | `HoanTat` | Ghi file + `ContentHash` (SHA-256) thành công | `Completed`, `RowCount`, `RequestedBy` | — |
-| `DangXuat` | `ThieuGiaVon` | `CostMissing` **và** `BatBuocCoGiaVon` | `RejectedCostMissing` + `eCommerce:Reports:0010`; **KHÔNG** tạo file | log `Warning`, không `Error` |
+| `DangXuat` | `ThieuGiaVon` | `CostMissing` **và** `BatBuocCoGiaVon` | `RejectedCostMissing` + mã thiếu giá vốn (§6.4, dự kiến `Reports:0018`); **KHÔNG** tạo file | log `Warning`, không `Error` |
 | `DangXuat` | `ThatBai` | Lỗi ghi file/DB | `Failed` + `LastErrorCode` + `CorrelationId`; xoá file dở dang | — |
 | 3 trạng thái cuối | `[*]` | — | Hấp thụ | Mọi chuyển khác ⇒ **`InvalidOperationException`** |
 
@@ -281,10 +282,19 @@ sequenceDiagram
     end
 ```
 
-> ⚠️ **As-built vs đích của `DonHang` (Q10 / D-114 P4):** as-built đọc `Order` (`!IsCancelled`) và lấy **`CreationTime`** làm mốc ngày
-> (`ReportAppService`/`TongHopBaoCaoService.cs:255-259`). Đích: chỉ ghi doanh thu khi `FulfillmentStatus = Delivered` **và** đối soát vận đơn đã xác nhận
-> (`Source = Reconciliation`, `ConfirmedAtUtc <> null`); `BusinessDate` = ngày UTC+7 của **`Shipment.DeliveredAtUtc`**, không phải `Order.CreationTime` (BR-017).
-> `Nguồn BanLe` (POS) giữ as-built: chỉ hoá đơn `Completed`, ngày UTC+7 lúc tạo. **Không** đổi code/migration ở WP-14 (`modules/Shipping` chưa vào `eCommerce.slnx`).
+> ⚠️ **As-built vs đích của `DonHang` (Q10 / D-114 P4 / `D-567`):** as-built đọc `Order` (`!IsCancelled`) và lấy **`CreationTime`** làm mốc ngày
+> (`TongHopBaoCaoService.cs:341-345`). Đích (⬜ kế hoạch): chỉ ghi doanh thu khi `FulfillmentStatus = Delivered` **và** đối soát vận đơn đã xác nhận
+> (`Source = Reconciliation`, `ConfirmedAtUtc <> null`); `BusinessDate` = ngày UTC+7 của **mốc giao** = `min(ProviderOccurredAtUtc ?? ReceivedAtUtc, ReceivedAtUtc)`
+> của lần áp `Delivered` qua đối soát (biến `mocSuKien`, `Shipment.cs:298`) — ⇒ mốc giao ≤ `ConfirmedAtUtc`. Rơi về **`ConfirmedAtUtc`** khi: không có mốc hãng,
+> xác nhận qua `ConfirmFromReconciliation` (`Shipment.cs:381-390`), hoặc mốc < `Shipment.CreatedAtUtc` (+ log `Warning`). Ngày mốc giao thuộc kỳ `DaChot` ⇒
+> ghi vào ngày UTC+7 của `ConfirmedAtUtc` (điều chỉnh kỳ sau, P4), `OccurredAtUtc` giữ mốc giao; ngày xác nhận **cũng** `DaChot` ⇒ vẫn `Reports:0011`.
+> **Vị trí tất định (không phụ thuộc lúc chạy):** trước khi ghi một dòng `DonHang`, job tra fact hiện có theo khoá UNIQUE `(TenantId, Nguon, SourceLineId)`; dòng **đã có** fact ở một ngày thuộc kỳ `DaChot`
+> ⇒ **giữ nguyên**, **không** ghi lại sang ngày khác, **không** tính ô đó là "bị chạm" (bỏ qua + một log `Information` gom theo ô ngày) — số kỳ đã chốt không đổi (`D-114` P4) và không `23505`.
+> Quy tắc kỳ `DaChot` ở trên chỉ áp cho dòng **chưa** có fact ở ô đã chốt (TC-42 ⑨).
+> Job nhặt vận đơn theo **`ConfirmedAtUtc`** (mốc nước) và tính lại **mọi** ô `(TenantId, BusinessDate, DonHang)` bị chạm (xoá–chèn cả ô, `D-47`), kể cả ngày trước hôm nay.
+> Đọc mốc qua **port đọc** ở `eCommerce.ShippingHub.Application.Contracts` trả `ProviderDeliveredAtUtc ?? ConfirmedAtUtc` (cột mới `ShpShipments.ProviderDeliveredAtUtc` — nợ `SHP-002`, §15.1).
+> `Nguồn BanLe` (POS) giữ as-built: chỉ hoá đơn `Completed`, ngày UTC+7 lúc tạo. Hôm nay `Shipment` có `StatusSource` + `ConfirmedAtUtc` + `LastProviderEventAtUtc`
+> (`modules/ShippingHub/eCommerce.ShippingHub.Domain/Shipments/Shipment.cs:37-41`), **chưa** có cột mốc giao; job Reporting **chưa** đọc `ShippingHub`.
 
 ### 4.3 Luồng dữ liệu — doanh thu (as-built) và lãi gộp (kế hoạch)
 
@@ -300,7 +310,7 @@ graph LR
     R2[("<b>Ke hoach GD3</b><br/>RptGrossMarginSnapshot")]
     OUT[("<b>Nguoi doc</b><br/>Ke toan truong · Quan ly")]
     KTT[("Ke toan truong")]
-    EXT[("<b>PRC-001 PRC-002</b><br/>bang doc PrcCostPrices<br/>chua co cua ghi")]
+    EXT[("<b>Pricing PRC-001</b><br/>port ICostPriceLookup<br/>chi dong DA DUYET")]
 
     class KTT actor;
     class SRC,RM,R2,OUT,EXT datastore;
@@ -316,7 +326,7 @@ graph LR
 
     SRC -- "job doc theo cua so ngay" --> P1
     P3 -- "ghi cung UoW" --> RM
-    EXT -. "gia von chup luc tong hop ngay ban - khi co" .-> P2
+    EXT -. "gia von chup luc tong hop ngay ban - khi co" .-> P1
     P4 -- "daTongHop + ngayTongHopMoiNhat" --> OUT
     OUT --> KTT
 
@@ -329,8 +339,8 @@ graph LR
 
 ## 5. Mô hình dữ liệu
 
-> ⚠️ **Tiền tố bảng:** as-built dùng **`Rpt*`** cho cả 8 bảng (`REP-001`/`REP-003` cùng tiền tố). Bản v0.1 dùng `Rep*` là **cũ**;
-> `D-47` (ĐÃ CHỐT) + `D-174` mô tả đúng 8 bảng `Rpt*`. **Không** dựng thêm bảng `Rep*`.
+> ⚠️ **Tiền tố bảng:** as-built dùng **`Rpt*`** cho 8 bảng **dữ liệu** (`REP-001`/`REP-003` cùng tiền tố); `D-47` (ĐÃ CHỐT) + `D-174` mô tả đúng.
+> `Rep*` chỉ dùng cho **3 bảng vận hành** của `REP-001` (`RepRunLogs`/`RepConsistencyChecks`/`RepPeriodCloses`, `WP-26`). `REP-002` **không** dựng thêm bảng `Rep*`.
 
 ### 5.1 ERD (as-built + kế hoạch)
 
@@ -375,6 +385,9 @@ erDiagram
         decimal DocumentDiscountTotal
         decimal Revenue
         decimal VatTotal
+        decimal ChannelFeeAmount
+        decimal ShippingFeeActualAmount
+        int SettlementPendingCount
     }
     RptWatermarks {
         uuid Id PK
@@ -390,6 +403,10 @@ erDiagram
         date PeriodFrom
         date PeriodTo
         varchar Sku
+        uuid WarehouseId
+        int CostingMethod
+        decimal CostAmount
+        bool CostMissing
         decimal CostUnitAmount
     }
     RptFactSalesLines }o--|| RptAggDailySales : "cong don theo ngay nguon"
@@ -399,6 +416,7 @@ erDiagram
 > 📌 **Không FK tới bảng giao dịch** (`REP-001` D14). `Sku`/`WarehouseId`/`StaffId`/`CustomerId` là tham chiếu mềm.
 > `RptGrossMarginSnapshot` là **kế hoạch** (chưa có bảng) — **read-model báo cáo**, **không** phải nguồn giá vốn; `RptFactInventorySnapshots`/`RptDimStores`/`RptDimStaffs` tồn tại nhưng **không** thuộc `REP-002`.
 > ⬜ `CostUnitAmount`/`CostMissing` trên `RptFactSalesLines` là **kế hoạch** — as-built chưa có hai cột này (`FactSalesLine.cs:47-58`).
+> ⬜ `ChannelFeeAmount`/`ShippingFeeActualAmount`/`SettlementPendingCount` trên `RptAggDailySales` là **kế hoạch** (`D-570` (3)) — as-built chưa có (`AggDailySales.cs:19-44`). **Không** bảng nào có cột `GrossProfitAmount` (`D-570` (1)).
 
 ### 5.2 Bảng & cột
 
@@ -415,15 +433,21 @@ erDiagram
 | `DocumentDiscountTotal` | `numeric(18,2)` | Σ chiết khấu cấp chứng từ |
 | `Revenue` | `numeric(18,2)` | `LineAmountTotal − DocumentDiscountTotal` — **cột đã ghi**, không tính lại khi đọc |
 | `VatTotal` | `numeric(18,2)` | Σ VAT của các dòng |
+| `ChannelFeeAmount` | `numeric(18,2)` NULL | ⬜ **kế hoạch `WP-32`** (`D-570` (3)): Σ phí sàn **dự kiến** `Order.ChannelFeeAmount` (`Order.cs:167`) **đã biết** của các đơn trong ô — đơn có phí `NULL` **không** góp (không cấn trừ, `D-181` (4)); ô không có đơn mang phí ⇒ `0`; ô `BanLe` ⇒ `0` |
+| `ShippingFeeActualAmount` | `numeric(18,2)` NULL | ⬜ **kế hoạch** (`D-570` (3)): Σ phí ship **thực trả HVC** `Order.ShippingFeeActual` (`Order.cs:127`) đã biết của các đơn trong ô; cùng quy tắc `NULL`/`0` như dòng trên |
+| `SettlementPendingCount` | `int` NULL | ⬜ **kế hoạch** (`D-570` (3)): số đơn trong ô mang phí sàn **dự kiến** chưa có settlement (`D-179`; `REC-002` chưa có code ⇒ v1 = số đơn có `Order.ChannelFeeAmount` khác `NULL`); `> 0` ⇒ cờ `SettlementPending` + nhãn *tạm tính* |
 | `AggregatedAtUtc` | `timestamptz` | lúc tổng hợp |
+
+> ⬜ **Ba cột phí** (`D-570` (3)) ghi bởi **cùng** job, **cùng** UoW, **cùng** tập đơn và **cùng** `BusinessDate` với `Revenue` (mốc giao `D-567`, xoá–chèn theo ô `D-47`) ⇒ phí và doanh thu của một đơn **không** rơi hai ngày khác nhau (TC-74). Job đã được phép đọc `Order` (allow-list BR-001); đường đọc **không**.
+> **Nghĩa `NULL`** (fail-closed): **chỉ** = "ô được tổng hợp **trước** khi có cột phí" (dòng cũ sau migration expand-only, §11). Phạm vi đọc chứa ô như vậy ⇒ `GrossProfitAmount = null` + cảnh báo *"cần tổng hợp lại khoảng này"* (TC-71); **cấm** coi `NULL` là phí `0`, cấm im lặng trả LG1 thay LG2. Sau migration, job **luôn** ghi số (kể cả `0`).
 
 | Loại | Cột | Mục đích |
 |---|---|---|
 | **UNIQUE** | `(TenantId, BusinessDate, Nguon)` | khoá thay thế theo ngày/nguồn |
-| INDEX | `(TenantId, BusinessDate)` | truy vấn theo khoảng (đường đọc chính) |
+| — | (không có INDEX riêng `(TenantId, BusinessDate)`) | truy vấn theo khoảng dùng **tiền tố** của UNIQUE trên (`ReportingDbContextModelCreatingExtensions.cs:189-192`) |
 | CHECK | `Revenue >= 0`, `DocumentCount >= 0` | bất biến ở DB |
 
-> ⚠️ `BusinessDate` của nguồn `DonHang`: as-built = ngày UTC+7 của **`Order.CreationTime`**; đích GĐ3 (D-114 P4) = ngày UTC+7 của **`Shipment.DeliveredAtUtc` đã đối soát** (`Source = Reconciliation`, `ConfirmedAtUtc <> null`) — xem BR-017.
+> ⚠️ `BusinessDate` của nguồn `DonHang`: as-built = ngày UTC+7 của **`Order.CreationTime`**; đích GĐ3 (D-114 P4, `D-567`) = ngày UTC+7 của **mốc giao đã kẹp** của lần đối soát xác nhận `Delivered` (`Source = Reconciliation`, `ConfirmedAtUtc <> null`), thiếu mốc hãng ⇒ `ConfirmedAtUtc`; ngày giao thuộc kỳ `DaChot` ⇒ ngày của `ConfirmedAtUtc` — xem §4.2, BR-017.
 
 #### 5.2.2 `RptFactSalesLines` — *grain = một dòng chứng từ nguồn*
 
@@ -436,7 +460,7 @@ erDiagram
 | `Quantity` | `numeric(18,3)` | D-31 |
 | `UnitPrice` / `LineDiscount` / `LineAmount` | `numeric(18,2)` | `LineAmount` **chưa** VAT |
 | `VatPercent` / `VatAmount` | `numeric(18,2)?` / `numeric(18,2)` | snapshot thuế của dòng |
-| `CostUnitAmount` / `CostMissing` | `numeric(18,2)?` / `bool` | ⬜ **kế hoạch** (D-114 P2): giá vốn đơn vị **chụp** lúc tổng hợp ngày bán từ bảng đọc `PrcCostPrices`; `null`/`true` = chưa có giá vốn ⇒ báo cáo đọc **số đã chụp**, **không** tra lại bảng kỳ |
+| `CostUnitAmount` / `CostMissing` | `numeric(18,4)?` (`HasPrecision(18, 4)`) / `bool` | ⬜ **kế hoạch** (D-114 P2, `D-177` ③–⑤, `D-566`): giá vốn đơn vị **chụp** lúc tổng hợp, theo `(Sku, BusinessDate)` qua `ICostPriceLookup.GetApprovedCostManyAsync` (`CostPriceContracts.cs:114`) — port trả **một** DTO cho mỗi đầu vào, `AmountValue = null` khi không có dòng **đã duyệt** ⇒ `null`/`true`; báo cáo đọc **số đã chụp**, **không** tra lại. Kiểu = kiểu nguồn `PrcCostPrices.AmountValue` `numeric(18,4)` (`PricingDbContextModelCreatingExtensions.cs:120`); job **chép nguyên** `AmountValue` — **không** gọi `IRoundingPolicy.Round`/`Math.Round` lúc chụp (`D-566`). **Guard loại tiền (fail-closed):** DTO mang cả `CurrencyCode` (`CostPriceContracts.cs:37`) nhưng fact **không** có cột tiền tệ ⇒ job chỉ chép khi `CurrencyCode` **bằng** loại tiền doanh thu = **VND** (v1: repo không có setting tiền tệ tenant, Pricing chỉ ra VND — `D-324` (3), `CostEngineService.cs:373-381`; so `string.Equals(…, Currency.Vnd.Code, OrdinalIgnoreCase)`). `CurrencyCode` khác VND **hoặc** `null` khi `AmountValue` có số ⇒ coi như **không tra được** (`D-177` (6)): `CostUnitAmount = NULL`, `CostMissing = true`, **không** quy đổi tỉ giá, **không** ném (một dòng giá vốn USD không được làm hỏng doanh thu cả ngày), log `Warning` + được đếm trong số dòng `CostMissing` của `GetDataQualityAsync` (TC-63). Lý do: đường ghi tay `CostPriceAdminAppService.CreateAsync` nhận mọi mã đã đăng ký (`Currency.cs:19-28` có `USD`) ⇒ chép `12.5` USD thành "12,5 đ" là lỗi im lặng (`CostPrice.cs:21-24`). Đa tiền tệ = `D-xx` mới (`D-324` (3)) |
 | `OccurredAtUtc` | `timestamptz` | mốc phát sinh; đủ để `GROUP BY` theo giờ lúc đọc (`D-174`) |
 
 | Loại | Cột | Mục đích |
@@ -444,7 +468,7 @@ erDiagram
 | **UNIQUE** | `(TenantId, Nguon, SourceLineId)` | ⭐ hàng rào chống nhân đôi |
 | INDEX | `(TenantId, BusinessDate, Nguon)` · `(TenantId, Sku)` | báo cáo theo ngày/nguồn/SKU |
 | CHECK | tiền/SL **không âm**; `Nguon IN (0,1)` | tiền âm = ghi sai dấu |
-| CHECK (⬜) | `CostMissing = (CostUnitAmount IS NULL)` | chặn **cờ lệch**: không thể `CostMissing = false` khi `CostUnitAmount IS NULL`. **Không** chặn giá trị `0` (giá vốn `0` hợp lệ — `CostPrice.cs:86-87`); vế "cấm `0` thay cho không biết" do resolver (không tra được ⇒ ghi `NULL` + cờ) + TC-16, không do CHECK |
+| CHECK (⬜) | `CostMissing = (CostUnitAmount IS NULL)` | chặn **cờ lệch**: không thể `CostMissing = false` khi `CostUnitAmount IS NULL`. **Không** chặn giá trị `0` (giá vốn `0` hợp lệ — `CostPrice.cs:86-87`); vế "cấm `0` thay cho không biết" do resolver (không tra được **hoặc** khác loại tiền ⇒ ghi `NULL` + cờ) + TC-16/TC-63, không do CHECK |
 
 > ⬜ As-built fact **chưa** có hai cột giá vốn (`FactSalesLine.cs:47-58`, `ReportingDbContextModelCreatingExtensions.cs:78-120`); chúng thêm **cùng migration** khi làm lãi gộp.
 
@@ -461,18 +485,23 @@ erDiagram
 | Cột | Kiểu | Ý nghĩa |
 |---|---|---|
 | `PeriodFrom` / `PeriodTo` | `date` | kỳ báo cáo lãi gộp đã tổng hợp |
-| `Sku` / `WarehouseId?` | `varchar(64)` / `uuid?` | `NULL` = bình quân toàn tenant |
-| `CostUnitAmount` | `numeric(18,2)` | giá vốn đơn vị **của kỳ** — dẫn xuất từ `RptFactSalesLines.CostUnitAmount`, **không** dùng để tính lại lãi gộp |
-| `CostingMethod` | `int` | `Wavg = 0` (**bình quân gia quyền DI ĐỘNG**, mặc định) / `Fifo = 1` thêm ở **cuối dải** (D-17); **không** có nhánh FIFO (D-114 P2) |
+| `Sku` / `WarehouseId?` | `varchar(64)` / `uuid?` | `NULL` = bình quân toàn tenant — **v1 luôn `NULL`**: giá vốn theo SKU toàn hệ thống (`D-318` (5); `Pricing:GiaVonTheoKho` v1 chỉ `false`, `PricingChinhSach.cs:34`) |
+| `CostAmount` | `numeric(18,2)?` | giá vốn **của kỳ** = Σ tiền giá vốn **dòng đã làm tròn** qua `IRoundingPolicy` (§6.3, `D-566` (2)(3)); `NULL` ⇔ `CostMissing` (quy tắc (1) dưới); là **tử số** của quy tắc (3) (`D-569`) |
+| `CostMissing` | `bool` | `true` khi **một** dòng fact của nhóm `CostMissing = true` (`D-569` (1), BR-002); cùng cặp CHECK với fact (`D-566` (1)) |
+| `GrossProfitAmount` | — | **không lưu** — tính lúc đọc (`D-570` (1)): **không** là cột ở bảng này hay bất kỳ bảng `Rpt*` nào; hàm thuần ở `GetGrossMarginAsync` tính ở cấp kỳ/điểm ngày–tháng (§6.1, §6.3). Bảng kỳ theo SKU **không** có lãi gộp sau phí (phí cấp đơn không phân bổ về SKU, `D-570` (4)(5)); kiểu khi ra DTO = `decimal?` mang số `numeric(18,2)` (`D-566` (2)) — TC-75 |
+| `CostUnitAmount` | `numeric(18,4)?` | giá vốn đơn vị **của kỳ** — dẫn xuất từ `RptFactSalesLines.CostUnitAmount`, **chỉ hiển thị**, **cấm** làm đầu vào tính tiền (lãi gộp, phân bổ, xuất kế toán — `D-566` (4)). Quy tắc dẫn xuất (`D-569`) trên nhóm dòng fact `(TenantId, kỳ, Sku)` mà snapshot gom: (1) có **một** dòng `CostMissing = true` ⇒ snapshot `CostMissing = true`, `CostAmount` + `CostUnitAmount` = `NULL` (BR-002; **không** bình quân phần còn lại); (2) mọi dòng `Quantity > 0` cùng **một** `CostUnitAmount` ⇒ **chép nguyên**, không chia, không làm tròn; (3) **> 1** đơn giá ⇒ `decimal.Round(CostAmount_kỳ / Σ Quantity, 4, MidpointRounding.AwayFromZero)`, `CostAmount_kỳ` = **đúng** số ở cột `CostAmount` của snapshot (Σ tiền giá vốn dòng đã làm tròn, §6.3) ⇒ chia hai số trên cùng hàng ra đúng số hiển thị; (4) tính ở **một hàm thuần** C# trong Reporting (cạnh hàm tính `CostAmount`), làm tròn tường minh scale 4 — **không** để PostgreSQL ép kiểu, **không** `IRoundingPolicy` (VND về 0 chữ số), **không** theo setting `eCommerce.Money.RoundingPolicy`; (5) không có dòng `Quantity > 0` (`Σ Quantity = 0`) ⇒ đơn giá của dòng muộn nhất theo `(OccurredAtUtc, SourceLineId)` + log `Warning`, **không** chia cho 0, **không** ném. Lên màn/xuất tệp ⇒ nhãn *"giá vốn đơn vị bình quân của kỳ (tham khảo)"* |
+| `CostingMethod` | `int` | **ghi lại** phương pháp Pricing đã dùng: `Wavg = 0` (**bình quân gia quyền DI ĐỘNG**) / `Fifo = 1` thêm ở **cuối dải** (D-17); **không** có nhánh FIFO (D-114 P2). Reporting **không** có setting phương pháp riêng — setting là `Pricing:PhuongPhapGiaVon` của `Pricing` (v1 chỉ `BinhQuanGiaQuyenDiDong`, khác ⇒ động cơ ném `eCommerce:Pricing:0014` — `CostEngineService.cs:106-123`) |
 
 | Loại | Cột | Mục đích |
 |---|---|---|
-| **UNIQUE** | `(TenantId, PeriodFrom, PeriodTo, Sku, WarehouseId, CostingMethod)` | chống 2 job ghi 2 bản cùng kỳ |
+| **UNIQUE … `NULLS NOT DISTINCT`** | `(TenantId, PeriodFrom, PeriodTo, Sku, WarehouseId, CostingMethod)` | chống 2 job ghi 2 bản cùng kỳ. `WarehouseId` v1 **luôn `NULL`** ⇒ thiếu `NULLS NOT DISTINCT` thì UNIQUE **không bao giờ** chặn (CLAUDE.md §7); EF không sinh được ⇒ **viết tay** trong migration như `WP-26` (`ReportingDbContextModelCreatingExtensions.cs:218-219`) — TC-65 |
+| CHECK | `CostMissing = (CostUnitAmount IS NULL)` | cặp cờ ↔ đơn giá (`D-566` (1)); **không** chặn `0` (giá vốn `0` hợp lệ) — TC-64 |
+| CHECK | `CostMissing = (CostAmount IS NULL)` | cặp cờ ↔ tiền giá vốn kỳ (BR-002); `D-569` (5) (`Σ Quantity = 0`) vẫn đạt: `CostAmount = 0`, `CostUnitAmount` = giá dòng muộn nhất, `CostMissing = false` — TC-64 |
 | **EXCLUDE** | `(TenantId WITH =, Sku WITH =, daterange(PeriodFrom, PeriodTo, '[]') WITH &&)` | chặn khung chồng — kỹ thuật `btree_gist` **đã chạy thật** trên PG17 (`D-171`); **chưa** áp cho bảng này ⇒ 4 ca test trước `migrations add` |
 
-> ⚠️ **Nguồn giá vốn là `PrcCostPrices`** (`PRC-001`/`PRC-002` **đã có**, chỉ đọc — `modules/Pricing/eCommerce.Pricing.Domain/CostPrice.cs:36`): `REP-002` **tiêu thụ**, **KHÔNG** dựng nguồn giá vốn thứ hai; bảng này chỉ là **read-model báo cáo** tổng hợp theo kỳ/SKU. Bảng này **không** được tạo trước khi kế toán **duyệt lô** phương pháp (D-114 P2 — Wavg di động, mặc định; cấu hình theo tenant).
-> 📌 **Chỗ chụp giá vốn = `RptFactSalesLines.CostUnitAmount`** (kèm `CostMissing`), ghi lúc job tổng hợp ngày bán từ bảng đọc `PrcCostPrices` — căn cứ `D-114` P2 ("chụp lúc bán") + công thức `Σ (Quantity × CostUnitAmount)` ở §6.3 + TC-25/TC-36 (sửa bảng giá vốn sau ngày bán **không** đổi lãi gộp kỳ cũ). Báo cáo đọc **số đã chụp trên fact**, **không** tra lại bảng kỳ rồi tính lại.
-> 📌 **Phí sàn thật KHÔNG ở bảng này:** `ChannelFeeSettledAmount` chỉ là ghi chú kế hoạch §0.1 D13; cột phí thật (`ChannelFeeEstimatedAmount`/`ChannelFeeActualAmount`) thuộc read-model `REP-003` — **không** thêm cột trùng nghĩa ở hai bảng.
+> ⚠️ **Nguồn giá vốn là `PrcCostPrices`** (chủ + một cửa ghi = `Pricing`, `D-186`; entity `modules/Pricing/eCommerce.Pricing.Domain/CostPrice.cs`): `REP-002` **tiêu thụ** qua port `ICostPriceLookup`, **KHÔNG** dựng nguồn giá vốn thứ hai; bảng này chỉ là **read-model báo cáo** tổng hợp theo kỳ/SKU. Bảng này **không** được tạo trước khi kế toán **duyệt lô** (D-114 P2 — Wavg di động; setting ở `Pricing`).
+> 📌 **Chỗ chụp giá vốn = `RptFactSalesLines.CostUnitAmount`** (kèm `CostMissing`), ghi lúc job tổng hợp ngày bán qua `ICostPriceLookup` — căn cứ `D-114` P2 ("chụp lúc bán") + công thức `Σ (Quantity × CostUnitAmount)` ở §6.3 + TC-25/TC-36 (sửa bảng giá vốn sau ngày bán **không** đổi lãi gộp kỳ cũ). Báo cáo đọc **số đã chụp trên fact**, **không** tra lại bảng kỳ rồi tính lại.
+> 📌 **Phí KHÔNG ở bảng này:** tổng phí **dự kiến** cấp ngày × nguồn nằm ở `RptAggDailySales` (§5.2.1, `D-570` (3)); `ChannelFeeSettledAmount` chỉ là ghi chú kế hoạch §0.1 D13; cột phí **thực tế** theo kênh × shop thuộc read-model `REP-003` — `REP-002` **không** đọc phí từ `RptChannelDailyPerformance` (khác grain, khác job — `D-570` (3)).
 
 #### 5.2.5 `RptExportRunLog` — ⬜ **không thực hiện trong `REP-002`** (thuộc `ACC-001`)
 
@@ -513,9 +542,9 @@ erDiagram
 |---|---|
 | Interface | `IReportAppService` — `modules/Reporting/eCommerce.Reporting.Application.Contracts/IReportAppService.cs:13-29` |
 | Implementation | `ReportAppService` — `modules/Reporting/eCommerce.Reporting.Application/ReportAppService.cs:26-393` |
-| Controller | `ReportsController` — `src/eCommerce.HttpApi/Controllers/ReportsController.cs:20-65` |
+| Controller | `ReportsController` — `src/eCommerce.HttpApi/Controllers/ReportsController.cs:20-133` (từ `:69` là 10 route vận hành `WP-26` qua `IReportAdminAppService` — thuộc `REP-001`, **ngoài** `REP-002`) |
 | Hàm thuần tính chỉ tiêu | `TongHopDoanhThu` + `AnhXaNguonBanHang` (Domain/Application) |
-| `[Authorize]` | ✅ **cấp CLASS** `eCommerce.Reports`; `POST /aggregate` override `eCommerce.Reports.Aggregate` |
+| `[Authorize]` | ✅ **cấp CLASS** `eCommerce.Reports`; `POST /aggregate` override `eCommerce.Reports.Aggregate`. ⬜ Kế hoạch (`D-568`): `GetGrossMarginAsync` + action lãi gộp gắn **thêm** `[Authorize(eCommerceConsts.Permissions.Reports.GrossMargin)]` ở **method** — ASP.NET/ABP **AND** với class ⇒ phải có **cả** `eCommerce.Reports` **và** `eCommerce.Reports.GrossMargin` |
 
 | Method | Input | Output | Permission | Trạng thái |
 |---|---|---|---|---|
@@ -524,9 +553,28 @@ erDiagram
 | `GetTongQuanDonHangAsync` | `TongQuanDonInput` | `TongQuanDonHangDto` | `eCommerce.Reports` | ✅ as-built — **ngoài** phạm vi `REP-002` (`Q12`) |
 | `GetTongQuanTonKhoAsync` | `TongQuanTonKhoInput` | `TongQuanTonKhoDto` | `eCommerce.Reports` | ✅ as-built — **ngoài** phạm vi |
 | `GetDashboardAsync` | — | `TongQuanDashboardDto` | `eCommerce.Reports` | ✅ as-built — **ngoài** phạm vi |
-| `GetGrossMarginAsync` | `{ TuNgay, DenNgay, Sku?, BatBuocCoGiaVon = true }` | `GrossMarginReportDto` | `eCommerce.Reports` | ⬜ kế hoạch |
-| `GetDataQualityAsync` | `{ TuNgay, DenNgay }` | số dòng `CostMissing`/`TaxSnapshotMissing`/`SettlementPending` | `eCommerce.Reports` | ⬜ kế hoạch |
+| `GetGrossMarginAsync` | `{ TuNgay, DenNgay, Sku?, BatBuocCoGiaVon = true }` | `GrossMarginReportDto` | `eCommerce.Reports` (class) **+** `eCommerce.Reports.GrossMargin` (method) — **mọi** dạng gọi, có/không lọc `Sku`, cả tổng kỳ (`D-568`) | ⬜ kế hoạch |
+| `GetDataQualityAsync` | `{ TuNgay, DenNgay }` | **chỉ đếm** số dòng `CostMissing`/`TaxSnapshotMissing`/`SettlementPending` | `eCommerce.Reports` — **với điều kiện** DTO **không** có trường `Cost*Amount`/`CostUnitAmount`/`GrossMargin*`; cần một trường như vậy ⇒ chuyển sang `Reports.GrossMargin` (`D-568` (3)) | ⬜ kế hoạch |
 | `ExportAsync` | `{ TuNgay, DenNgay, Format, BatBuocCoGiaVon }` | `ExportResultDto` | `eCommerce.Reports.Aggregate` (đề xuất) | ⬜ **không** thực hiện trong `REP-002` — thuộc `ACC-001` (`Q11` = `D-03`/`D-36`) |
+
+**`GrossMarginReportDto`** — ⬜ **kế hoạch `WP-32`** (`D-570`; tiền là `decimal?` mang số `numeric(18,2)` đã chốt, tính bằng **chỉ phép trừ** qua `eCommerce.Kernel.Money.Money` ⇒ **không** làm tròn — D9, BR-005). Ba phần:
+
+| Phần | Trường | Nghĩa / quy tắc |
+|---|---|---|
+| **Tổng kỳ** + **điểm** ngày/tháng (`Diem[]`, cùng trường) | `RevenueNet` | Σ `Revenue` của các ô `RptAggDailySales` trong phạm vi (đã trừ chiết khấu chứng từ) |
+| | `DocumentDiscountTotal` | Σ `DocumentDiscountTotal` của **cùng** các ô (số hạng của cầu nối) |
+| | `CostAmount` (`decimal?`) | Σ tiền giá vốn dòng **đã làm tròn** của **cùng** các dòng fact (`D-566` (3)); có **một** dòng `CostMissing` ⇒ `null` |
+| | `ChannelFeeAmount` / `ShippingFeeActualAmount` (`decimal?`) | Σ cột phí của **cùng** các ô (§5.2.1); có ô phí `NULL` ⇒ `null` |
+| | `GrossProfitAmount` (`decimal?`) | `RevenueNet − CostAmount − ChannelFeeAmount − ShippingFeeActualAmount` (LG2, `D-181` (6)) — **chỉ** khi **không** lọc `Sku`, `CostMissing = false`, `FeesNotAggregated = false`; ngược lại `null` |
+| | `GrossMarginPercent` (`decimal?`) | `GrossProfitAmount / RevenueNet` khi `GrossProfitAmount` có số **và** `RevenueNet <> 0`; ngược lại `null` |
+| | `CostMissing` · `SettlementPending` · `FeesNotAggregated` · `OrderLevelFeesNotAllocated` (`bool`) | `CostMissing`: có dòng fact thiếu giá vốn (BR-002). `SettlementPending`: Σ `SettlementPendingCount > 0` ⇒ nhãn *tạm tính* (`D-179`). `FeesNotAggregated`: phạm vi có ô phí `NULL` ⇒ cảnh báo *"cần tổng hợp lại khoảng này"* (TC-71). `OrderLevelFeesNotAllocated`: `true` khi gọi có lọc `Sku` (phạm vi là SKU, không phải đơn) |
+| **Hàng SKU** (`HangSku[]`, và mọi gọi có lọc `Sku`) | `Sku` · `Quantity` · `LineAmountTotal` | Σ `Quantity`/`LineAmount` các dòng fact của SKU trong kỳ |
+| | `CostAmount` (`decimal?`) · `CostMissing` | như tổng kỳ, trên các dòng của SKU |
+| | `LineGrossMarginAmount` (`decimal?`) | `Σ LineAmount − CostAmount` của SKU (`null` khi `CostMissing`). Nhãn bắt buộc khi hiển thị/xuất: *"lãi gộp dòng — trước chiết khấu chứng từ, phí sàn, phí ship"*; tên **khác** `GrossProfitAmount`/`GrossMargin1Amount` (`D-181` T3) |
+| | `GrossProfitAmount` | **luôn `null`** ở hàng SKU + `OrderLevelFeesNotAllocated = true` — phí sàn/phí ship **và** chiết khấu chứng từ là số cấp **đơn**, v1 **không** phân bổ (`D-570` (4)); **cấm** trừ nguyên phí đơn, chia phí theo doanh thu/số lượng/`CostUnitAmount` kỳ, hay trừ `0` phí (`D-570` (5), TC-69) |
+| **Cầu nối** (`CauNoi`, chỉ khi không lọc `Sku` và `CostMissing = false`) | `TongLineGrossMarginAmount` · `DocumentDiscountTotal` · `ChannelFeeAmount` · `ShippingFeeActualAmount` · `GrossProfitAmount` | `Σ LineGrossMarginAmount (SKU) − DocumentDiscountTotal − ChannelFeeAmount − ShippingFeeActualAmount = GrossProfitAmount (kỳ)`, lệch **0 đồng** (BR-003, TC-70) |
+
+> 📌 `OrderLevelFeesNotAllocated` (**phí không chia theo SKU**) **khác** `CostMissing` (**không biết giá vốn**): một hàng SKU có thể `CostMissing = false` + `OrderLevelFeesNotAllocated = true`. Muốn LG2 theo SKU ⇒ câu mới cho kế toán (gốc phân bổ là chính sách kế toán) + `D-xx` mới (`D-570` (5)).
 
 ### 6.2 REST endpoint (as-built)
 
@@ -537,8 +585,11 @@ erDiagram
 | `GET` | `/api/v1/reports/inventory/summary` | `eCommerce.Reports` | tổng quan tồn (**ngoài** phạm vi) |
 | `GET` | `/api/v1/reports/dashboard` | `eCommerce.Reports` | 4 KPI (**ngoài** phạm vi) |
 | `POST` | `/api/v1/reports/aggregate` | `eCommerce.Reports.Aggregate` | chạy tổng hợp/backfill |
+| `GET` | ⬜ `/api/v1/reports/gross-margin` (kế hoạch `WP-32`) | `eCommerce.Reports` **+** `eCommerce.Reports.GrossMargin` (`D-568`) | lãi gộp kỳ/SKU; chỉ `Reports` ⇒ `403` |
 
-> Test khẳng định controller có **đủ 5 route** và quyền đọc ở cấp class: `Wp08BaoCaoTests.cs:430`.
+> 📌 Mọi route **chỉ cần** `eCommerce.Reports` (doanh thu, tổng quan, dashboard, data-quality) **không** được trả trường `Cost*Amount`/`CostUnitAmount`/`GrossMargin*`/`GrossMarginRate` — chỉ **đếm** `CostMissing` (`D-568` (3), TC-54).
+>
+> Test khẳng định **đúng 15 route** (5 route trên + 10 route vận hành `WP-26` — `rebuild*`, `period-close*`, `reconciliation`, `consistency-checks`) và quyền đọc ở cấp class: `Wp08BaoCaoTests.cs:430-469` (tên test còn chữ "5 route" — lịch sử).
 
 **Response mẫu `GET /api/v1/reports/revenue?tuNgay=2026-11-01&denNgay=2026-11-03`**
 
@@ -577,12 +628,15 @@ erDiagram
 | Doanh thu chứng từ | `Σ thành tiền dòng − chiết khấu chứng từ`, làm tròn 2 chữ số `AwayFromZero` | ✅ as-built (`TongHopDoanhThu.cs:72-100`) |
 | Doanh thu báo cáo | `Σ Revenue` của `RptAggDailySales` trong khoảng | ✅ as-built |
 | VAT | `Σ VatAmount` của dòng | ✅ as-built |
-| Giá vốn (`CostAmount`) | `Σ (Quantity × CostUnitAmount)` của `RptFactSalesLines`; `CostUnitAmount` **chụp** lúc tổng hợp ngày bán từ bảng đọc **`PrcCostPrices`** (D-114 P2); thiếu ⇒ `CostMissing = true`; **không** tra lại bảng kỳ để tính lại | ⬜ kế hoạch (D-114 P2) |
+| Giá vốn (`CostAmount`) | Tiền giá vốn **dòng** = `IRoundingPolicy.Round(Money.Cua(CostUnitAmount, Currency.Vnd) × Quantity)` — **loại tiền = loại tiền doanh thu = VND** (v1, `D-324` (3)); fact chỉ chứa đơn giá đã qua guard loại tiền (§5.2.2 — khác VND ⇒ `CostMissing`, TC-63) nên **không** cần cột tiền tệ; làm tròn **một lần** theo `Currency.DecimalDigits` (VND = 0, `Currency.cs:34`) bằng `IRoundingPolicy` của Kernel (`shared/eCommerce.Kernel/Money/RoundingPolicy.cs:11`, mặc định `RoundHalfAwayFromZeroPolicy` `:25`, BR-XC-001-004), **không** "làm tròn 2 số"; `CostAmount` kỳ = **Σ tiền giá vốn dòng đã làm tròn** (BR-XC-001-005); tầng đọc/API **không** làm tròn lại (D9). `CostUnitAmount` **chụp nguyên** (`numeric(18,4)`) lúc tổng hợp ngày bán qua **`ICostPriceLookup`** (dòng `PrcCostPrices` đã duyệt — D-114 P2, `D-177` ④); thiếu ⇒ `CostMissing = true`; **không** tra lại bảng kỳ để tính lại. Cột tiền tổng `CostAmount` = `numeric(18,2)`; `GrossProfitAmount` **không** là cột (`D-570` (1)) — ra DTO `decimal?` | ⬜ kế hoạch (D-114 P2, `D-566`) |
+| Giá vốn đơn vị của kỳ (`RptGrossMarginSnapshot.CostUnitAmount`, **chỉ hiển thị**) | Một đơn giá chụp trong kỳ ⇒ chép nguyên; > 1 đơn giá ⇒ `decimal.Round(CostAmount_kỳ / Σ Quantity, 4, MidpointRounding.AwayFromZero)` với tử số = `CostAmount` đã ghi trên cùng hàng; có dòng `CostMissing` ⇒ `NULL` + cờ; `Σ Quantity = 0` ⇒ đơn giá dòng muộn nhất + `Warning` (chi tiết §5.2.4). Hàm thuần C#, **không** `IRoundingPolicy`; **cấm** làm đầu vào tính `CostAmount`/`GrossProfitAmount`/phân bổ/xuất kế toán | ⬜ kế hoạch (`D-569`, `D-566` (4)) |
 | `RevenueNet` (DT ròng) | `Revenue` của `RptAggDailySales` **hoặc** `LineAmount` (chưa VAT) của `RptFactSalesLines`; **cấm** `LineTotal`/`TotalPayment` (đã gồm VAT) | ⬜ kế hoạch (D-48) |
-| `CostMissing` | `true` khi không có giá vốn ⇒ `CostAmount`/`GrossProfitAmount` = `NULL`; **tuyệt đối không** ghi `0` | ⬜ kế hoạch (BR-002) |
-| Phí sàn (`ChannelFeeAmount`) | `Order.ChannelFeeAmount` (số **DỰ KIẾN**) khi chưa settlement; kỳ chưa đối soát ⇒ `SettlementPending = true`, `ChannelFeeSettledAmount` (số thực) = `NULL`; đơn không phải sàn / `NULL` ⇒ **không** cấn trừ, không bịa `0` | ⬜ kế hoạch (D-114 P3 / Q7) |
-| Lãi gộp (`GrossProfitAmount`) | `RevenueNet − CostAmount − ChannelFeeAmount − ShippingFeeActual` — **không** có số hạng `TaxAmount`/`VatAmount`. Phí ship trừ là **phí thực trả HVC** `Order.ShippingFeeActual` (`modules/Sales/eCommerce.Sales.Domain/Order.cs:127`), **không** phải `ShippingFeeCustomer` (phí báo khách); đơn không có số ⇒ không cấn trừ, không bịa `0` | ⬜ kế hoạch (D-114 P3 / Q4) |
-| Biên lãi gộp (`GrossMarginPercent`) | `GrossProfitAmount / RevenueNet` khi `RevenueNet <> 0` **và** `CostMissing = false`; ngược lại `NULL` + cờ | ⬜ kế hoạch |
+| `CostMissing` | `true` khi không có giá vốn **đã duyệt** hoặc giá vốn **khác loại tiền doanh thu** (§5.2.2) ⇒ `CostAmount`/`GrossProfitAmount` = `NULL`; **tuyệt đối không** ghi `0`, **không** quy đổi tỉ giá | ⬜ kế hoạch (BR-002, `D-177` (6), `D-324` (3)) |
+| Phí sàn (`ChannelFeeAmount`) | Job: Σ `Order.ChannelFeeAmount` (số **DỰ KIẾN**) đã biết của các đơn trong ô → `RptAggDailySales.ChannelFeeAmount` (§5.2.1); đọc: Σ cột đó của các ô trong phạm vi. Chưa settlement ⇒ `SettlementPendingCount > 0` ⇒ `SettlementPending = true`, `ChannelFeeSettledAmount` (số thực) = `NULL`; đơn không phải sàn / `NULL` ⇒ **không** cấn trừ (không góp vào tổng), không bịa `0` | ⬜ kế hoạch (D-114 P3 / Q7, `D-570` (3)) |
+| Phí ship (`ShippingFeeActualAmount`) | Job: Σ `Order.ShippingFeeActual` (**phí thực trả HVC**, `modules/Sales/eCommerce.Sales.Domain/Order.cs:127`) đã biết của các đơn trong ô → `RptAggDailySales.ShippingFeeActualAmount`; **không** phải `ShippingFeeCustomer` (phí báo khách); đơn `NULL` ⇒ không cấn trừ | ⬜ kế hoạch (D-114 P3, `D-570` (3)) |
+| Lãi gộp (`GrossProfitAmount`, LG2) | `RevenueNet − CostAmount − ChannelFeeAmount − ShippingFeeActualAmount` — **không** có số hạng `TaxAmount`/`VatAmount`. **Cấp tính** (`D-570` (2)): **chỉ** kỳ và điểm ngày/tháng khi **không** lọc `Sku`; bốn số hạng là Σ của **cùng** các ô/dòng fact trong phạm vi; **không lưu**, hàm thuần lúc đọc, chỉ phép trừ ⇒ không làm tròn (D9). `null` khi: có dòng `CostMissing` (BR-002) · có ô phí `NULL` (`FeesNotAggregated`) · gọi có lọc `Sku` (`OrderLevelFeesNotAllocated`). **Cầu nối:** `Σ LineGrossMarginAmount (SKU) − DocumentDiscountTotal − ChannelFeeAmount − ShippingFeeActualAmount = GrossProfitAmount (kỳ)` (BR-003) | ⬜ kế hoạch (D-114 P3 / Q4, `D-570`) |
+| Lãi gộp dòng (`LineGrossMarginAmount`, cấp SKU) | `Σ LineAmount − CostAmount` của SKU trong kỳ; `null` khi `CostMissing`. Nhãn *"lãi gộp dòng — trước chiết khấu chứng từ, phí sàn, phí ship"*; **không** phải LG2, **cấm** gọi/hiển thị là "lãi gộp" trơn | ⬜ kế hoạch (`D-570` (4)) |
+| Biên lãi gộp (`GrossMarginPercent`) | `GrossProfitAmount / RevenueNet` khi `GrossProfitAmount` có số **và** `RevenueNet <> 0`; ngược lại `NULL` + cờ (hàng SKU luôn `NULL`) | ⬜ kế hoạch |
 
 > ✅ **Q4 đã đóng (`D-48` + `D-114` P3):** `RevenueNet` đã là *chưa VAT* nên **KHÔNG** trừ VAT lần nữa; `VatAmount`/`VatPercent` chỉ để hiển thị/tách thuế suất.
 > ✅ **Q7 đã đóng (`D-114` P3):** phí sàn **dự kiến** (`Order.ChannelFeeAmount`, `Order.cs:167`) **có** cấn trừ, kèm cờ `SettlementPending`; số thực lấy khi `REC-002` có settlement, chênh lệch điều chỉnh kỳ sau.
@@ -600,10 +654,14 @@ erDiagram
 | `eCommerce:Reports:0007` | `ChuaTongHop` | chưa có lượt tổng hợp cho khoảng | `200` + `daTongHop=false` |
 | `eCommerce:Reports:0008` | `DongTrung` | dòng nguồn trùng trong một lượt | `409` 🔶 |
 | `eCommerce:Reports:0009` | `ChungTuKhongCoDong` | chứng từ có chiết khấu mà không có dòng | `409` 🔶 |
-| `eCommerce:Reports:0010` | *(kế hoạch)* `ThieuGiaVon` | lãi gộp/xuất khi thiếu giá vốn | `409` |
-| `eCommerce:Reports:0011` | *(kế hoạch)* `XuatThieuGiaVon` | lần xuất đã bị từ chối (thuộc `ACC-001`) | `409` |
-| `eCommerce:Reports:0012` | *(kế hoạch)* `TaxSnapshotMissing` | tách theo thuế suất khi thiếu snapshot | `409` |
+| `eCommerce:Reports:0010`–`0017` | `LanChayKhongTonTai` · `KyDaChot` · `KyChongLan` · `KhongHoTroRebuild` · `ConLechChuaXuLy` · `ChuyenTrangThaiKhongHopLe` · `ThieuLyDo` · `CheckpointKhongCo` | vận hành read-model `WP-26` (thuộc `REP-001`); `REP-002` gặp **`0011`** khi tổng hợp/backfill ngày thuộc kỳ đã chốt | `ReportingErrorCodes.cs:45-66` 🔶 |
+| `eCommerce:Reports:0018` | *(kế hoạch)* `ThieuGiaVon` | lãi gộp/xuất khi thiếu giá vốn | `409` |
+| `eCommerce:Reports:0019` | *(kế hoạch)* `XuatThieuGiaVon` | lần xuất đã bị từ chối (thuộc `ACC-001`) | `409` |
+| `eCommerce:Reports:0020` | *(kế hoạch)* `TaxSnapshotMissing` | tách theo thuế suất khi thiếu snapshot | `409` |
 
+> ⚠️ **Đánh số lại mã kế hoạch (v0.5):** v0.4 đặt `0010`–`0012`, nhưng `WP-26` đã dùng `0010`–`0017` với nghĩa khác ⇒ mã kế hoạch dời sang `0018`–`0020`.
+> Số chính thức cấp khi code `WP-32` = số kế tiếp còn trống lúc đó (nếu `WP-33`/`REP-003` cấp trước thì nối tiếp); **cấm** dùng lại số đã có nghĩa.
+>
 > 🔶 **HTTP status chưa đối chiếu từng mã** trong `AbpExceptionHttpStatusCodeOptions` ở Host — mã nào không map sẽ thành `403`
 > (`ReportingErrorCodes.cs:8-9`). Việc map là điều kiện của WP code, **chưa** kiểm trong tài liệu này.
 
@@ -625,8 +683,10 @@ phụ thuộc vào nó để quyết định nghiệp vụ (kế thừa `XC-005`
 | Bán lẻ | `RetailBill` + `RetailBillLine` | `Status = Completed` | `Pos` | project reference tới Domain (`ReportingApplicationModule.cs:12-14`) |
 | Đơn hàng | `Order` + `OrderLine` | `!IsCancelled` | `Sales` | như trên |
 | Tồn kho | `InventoryItem` | chỉ cho ảnh tồn (**ngoài** `REP-002`) | `Inventory` | như trên |
+| Giá vốn (⬜ `WP-32`) | `PrcCostPrices` — **không** đọc entity | dòng `DaDuyet` hiệu lực tại `BusinessDate` | `Pricing` | ✅ hợp đồng đã có: port `ICostPriceLookup.GetApprovedCostManyAsync(GetApprovedCostManyInput)` ở `eCommerce.Pricing.Application.Contracts` (`CostPriceContracts.cs:108-115`) — **không** `IApplicationService`, **không** `[Authorize]` ⇒ job nền gọi được; `WP-32` thêm tham chiếu `Pricing.Application.Contracts` (hôm nay Reporting 0 tham chiếu `Pricing`) |
+| Mốc giao `DonHang` (⬜ nợ Q10, `D-567`) | `ShpShipments` — **không** đọc entity | `Delivered` + `StatusSource = Reconciliation` + `ConfirmedAtUtc` trong cửa sổ job | `ShippingHub` | ⬜ **port đọc** ở `eCommerce.ShippingHub.Application.Contracts` (khuôn `ICostPriceLookup`/`ICodLedgerReader` `D-563`: không `IApplicationService`, không `[Authorize]`) trả `ProviderDeliveredAtUtc ?? ConfirmedAtUtc`; **chưa** có — tên port do `arch` chốt; **không** dùng `ShipmentDeliveredEto` (`DeliveredAtUtc` = `ConfirmedAtUtc`, `OccurredAtUtc` là mốc **thô** chưa kẹp) |
 
-> 🚨 **Nợ kiến trúc đã biết:** đọc entity module khác qua **project reference tới Domain** — không qua `*.Application.Contracts`/ETO (`XC-002`/L9).
+> 🚨 **Nợ kiến trúc đã biết:** đọc entity module khác (3 dòng đầu) qua **project reference tới Domain** — không qua `*.Application.Contracts`/ETO (`XC-002`/L9); giá vốn **không** được nối thêm vào nợ này (`D-177` ④).
 > Đây là lựa chọn **có chủ ý** của `WP-08` (chú thích `ReportingApplicationModule.cs:12-14`): tránh kéo tầng Application của 3 module vào mọi test.
 > `REP-002` **không** mở lại; `Q12` đã đóng (`Closed — D-175`, ngoại lệ ngoài phạm vi); nếu cần đổi, đó là quyết định kiến trúc mới.
 >
@@ -655,27 +715,27 @@ phụ thuộc vào nó để quyết định nghiệp vụ (kế thừa `XC-005`
 
 | Mã | Bất biến / quy tắc (kiểm chứng được) | Cơ chế bảo vệ | Test |
 |---|---|---|---|
-| **BR-REP-002-001** | **Đường đọc** doanh thu/lãi gộp chỉ chạm `Rpt*`; **cấm** query `PosRetailBills`/`OrdOrders` **trong đường đọc**. BR **không áp** cho job tổng hợp — `TongHopBaoCaoService` **phải** đọc bảng nguồn (`TongHopBaoCaoService.cs:255-259`). Ngoại lệ as-built **ngoài phạm vi** `REP-002`: **đúng một** method `GetTongQuanDonHangAsync` (D-175) | `ReportAppService.GetDoanhThuAsync` chỉ dùng `IRepository<RptAggDailySales>`; test quét mã nguồn allow-list **hai** mục: job `TongHopBaoCaoService` + `GetTongQuanDonHangAsync` | **TC-02** |
-| **BR-REP-002-002** | Thiếu giá vốn ⇒ `CostAmount`/`GrossProfitAmount` = `NULL` + cờ `CostMissing`; thiếu phí sàn thật ⇒ `ChannelFeeSettledAmount` = `NULL` + cờ `SettlementPending`; **cấm** `0` thay cho *không biết* | ⬜ kế hoạch: CHECK trên fact `CostMissing = (CostUnitAmount IS NULL)` + CHECK tầng lãi gộp `CostMissing = (CostAmount IS NULL)` + `warnings[]` | **TC-16**, **TC-36**, **TC-40**, **TC-41** |
-| **BR-REP-002-003** | Tổng báo cáo **=** `Σ` chứng từ nguồn (bán lẻ + đơn), sai lệch 0 đồng | `TongHopDoanhThu` + test đẳng thức | **TC-03** |
-| **BR-REP-002-004** | Bảng fact **chỉ** chứa số cộng được; **cấm** lưu tỉ lệ/trung bình | Review schema; test gộp tháng = Σ ngày | **TC-04** |
-| **BR-REP-002-005** | Tiền `numeric(18,2)`, số lượng `numeric(18,3)`; **cấm** `double`/`float`; tiền lãi gộp **phải** qua `eCommerce.Kernel.Money.Money`. Vế "cấm so tiền bằng `==`" chỉ là **quy ước review** — **chưa** có test tự động (ghi rõ, không hứa máy kiểm) | `HasPrecision` trong `ConfigureReporting`; test reflection `double`/`float` (TC-34); `Money` cho tiền lãi gộp (kế hoạch) | **TC-34**, NFR-010 |
-| **BR-REP-002-006** | Chạy lại cùng `(ngày, nguồn)` ⇒ số liệu **không đổi**, **0** dòng trùng | Thay thế theo ngày + UNIQUE `(TenantId, Nguon, SourceLineId)` | **TC-06**, **TC-09** |
-| **BR-REP-002-007** | Mọi lượt tổng hợp chạy dưới khoá `report:tong-hop` (chờ 2 s) | `TongHopBaoCaoService.cs:112` | **TC-10**, **TC-11** |
+| **BR-REP-002-001** | **Đường đọc** doanh thu/lãi gộp chỉ chạm `Rpt*`; **cấm** query `PosRetailBills`/`OrdOrders` **trong đường đọc**. BR **không áp** cho job tổng hợp — `TongHopBaoCaoService` **phải** đọc bảng nguồn (`TongHopBaoCaoService.cs:341-345`). Ngoại lệ as-built **ngoài phạm vi** `REP-002`: **đúng một** method `GetTongQuanDonHangAsync` (D-175) | `ReportAppService.GetDoanhThuAsync` chỉ dùng `IRepository<RptAggDailySales>`; ⬜ `GetGrossMarginAsync` lấy phí từ cột phí của `RptAggDailySales` (`D-570` (3)), **không** từ `Order.ChannelFeeAmount`/`ShippingFeeActual`; test quét mã nguồn allow-list **hai** mục: job `TongHopBaoCaoService` + `GetTongQuanDonHangAsync` | **TC-02**, **TC-76** |
+| **BR-REP-002-002** | Thiếu giá vốn ⇒ `CostAmount`/`GrossProfitAmount` = `NULL` + cờ `CostMissing`; thiếu phí sàn thật ⇒ `ChannelFeeSettledAmount` = `NULL` + cờ `SettlementPending`; phạm vi có ô phí `NULL` (tổng hợp trước khi có cột phí) ⇒ `GrossProfitAmount = NULL` + `FeesNotAggregated`; hàng SKU / gọi lọc `Sku` ⇒ `GrossProfitAmount = NULL` + `OrderLevelFeesNotAllocated` (cờ **khác** `CostMissing`, `D-570` (4)); **cấm** `0` thay cho *không biết*, **cấm** trừ `0` phí hay phân bổ phí đơn về SKU | ⬜ kế hoạch: hàm thuần lãi gộp (`D-570`, §6.1/§6.3) + resolver = `ICostPriceLookup` (`AmountValue = null` ⇒ `CostMissing`, as-built `CostPriceLookupAdapter.cs:76-80`) + **guard loại tiền** (`CurrencyCode` khác VND/`null` ⇒ `CostMissing` + `Warning`, không quy đổi — §5.2.2, `D-324` (3)) + CHECK trên fact `CostMissing = (CostUnitAmount IS NULL)` + hai CHECK trên `RptGrossMarginSnapshot` (`CostMissing = (CostUnitAmount IS NULL)`, `CostMissing = (CostAmount IS NULL)`, §5.2.4) + `warnings[]` | **TC-16**, **TC-36**, **TC-40**, **TC-41**, **TC-45**, **TC-60**, **TC-63**, **TC-64**, **TC-69**, **TC-71**, **TC-72**, **TC-73** |
+| **BR-REP-002-003** | Tổng báo cáo **=** `Σ` chứng từ nguồn (bán lẻ + đơn), sai lệch 0 đồng; ⬜ lãi gộp: cầu nối `Σ LineGrossMarginAmount (SKU) − DocumentDiscountTotal − ChannelFeeAmount − ShippingFeeActualAmount = GrossProfitAmount (kỳ)` lệch 0 đồng (`D-570` (4)) | `TongHopDoanhThu` + test đẳng thức | **TC-03**, **TC-68**, **TC-70** |
+| **BR-REP-002-004** | Bảng fact **chỉ** chứa số cộng được; **cấm** lưu tỉ lệ/trung bình. **Ngoại lệ tường minh** (`D-569`): `RptGrossMarginSnapshot.CostUnitAmount` (đơn giá bình quân của kỳ) — cột **chỉ hiển thị**, **cấm** làm đầu vào tính tiền/cộng gộp, **không** xoá nhân danh BR này. `GrossProfitAmount` **không** lưu ở bảng `Rpt*` nào (`D-570` (1) — lý do là phân bổ + độ cũ sau settlement, **không** phải BR này) | Review schema; test gộp tháng = Σ ngày; ⬜ quét mô hình EF | **TC-04**, **TC-75** |
+| **BR-REP-002-005** | Tiền `numeric(18,2)`, số lượng `numeric(18,3)`; **ngoại lệ** (`D-566`): **đơn giá vốn chụp** `CostUnitAmount` (fact + `RptGrossMarginSnapshot`) = `numeric(18,4)` theo nguồn, chép nguyên — tiền tổng `CostAmount` vẫn `numeric(18,2)`; `GrossProfitAmount` **không** lưu, là hiệu các số `numeric(18,2)` đã chốt (`D-570` (1)). Tiền giá vốn dòng làm tròn **một lần** qua `IRoundingPolicy` (theo `Currency.DecimalDigits`), kỳ = Σ dòng đã làm tròn, tầng đọc **không** làm tròn lại. **Cấm** `double`/`float`; tiền lãi gộp **phải** qua `eCommerce.Kernel.Money.Money`. Vế "cấm so tiền bằng `==`" chỉ là **quy ước review** — **chưa** có test tự động (ghi rõ, không hứa máy kiểm) | `HasPrecision` trong `ConfigureReporting` (`(18, 4)` cho `CostUnitAmount`); test reflection `double`/`float` (TC-34); `Money` + `IRoundingPolicy` cho tiền lãi gộp (kế hoạch) | **TC-34**, **TC-46**–**TC-50**, **TC-56**–**TC-59**, NFR-010 |
+| **BR-REP-002-006** | Chạy lại cùng `(ngày, nguồn)` ⇒ số liệu **không đổi**, **0** dòng trùng | Thay thế theo ngày + UNIQUE `(TenantId, Nguon, SourceLineId)`; ⬜ bảng kỳ: UNIQUE `NULLS NOT DISTINCT` (§5.2.4); ⬜ cột phí xoá–chèn cùng ô (§5.2.1) | **TC-06**, **TC-09**, **TC-65**, **TC-77** |
+| **BR-REP-002-007** | Mọi lượt tổng hợp chạy dưới khoá `report:tong-hop` (chờ 2 s) | `TongHopBaoCaoService.cs:119` | **TC-10**, **TC-11** |
 | **BR-REP-002-008** | Dữ liệu nguồn bất thường **phải ném/lộ ra**: doanh thu âm, dòng mồ côi, dòng trùng, chứng từ rỗng | `ReportingErrorCodes` + `TongHopDoanhThu` | **TC-05** |
-| **BR-REP-002-009** | Mọi công thức nằm trong **hàm THUẦN**, không DI/DB/đồng hồ | `TongHopDoanhThu`, `AnhXaNguonBanHang`, `KhoangTongHop` | **TC-01**, **TC-21** |
+| **BR-REP-002-009** | Mọi công thức nằm trong **hàm THUẦN**, không DI/DB/đồng hồ | `TongHopDoanhThu`, `AnhXaNguonBanHang`, `KhoangTongHop`; ⬜ hàm thuần lãi gộp (`D-570` (1)) | **TC-01**, **TC-21**, **TC-68** |
 | **BR-REP-002-010** | Cách ly tenant 100 %: mọi entity `IMultiTenant`; **cấm** đọc xuyên tenant | query filter của ABP | **TC-12** |
 | **BR-REP-002-011** | **Một chiều**: module nguồn **cấm** tham chiếu `eCommerce.Reporting.*` | test reflection quét assembly nguồn | **TC-32** |
 | **BR-REP-002-012** | **Cấm** dựng SQL nối chuỗi; chiều phân tích là tập đóng (`NguonBaoCao`/enum) | LINQ + enum; test quét mã nguồn | **TC-13** |
 | **BR-REP-002-013** | Mọi phản hồi doanh thu mang `DaTongHop` + `NgayTongHopMoiNhat` + `DinhNghiaTien`; `DaTongHop=false` **không** được hiện `0` | DTO + UI | **TC-15**, **TC-07** |
 | **BR-REP-002-014** | Thuế dùng **số ĐÃ CHỐT** trên dòng; **cấm** tính lại theo cấu hình hiện tại; lãi gộp **độc lập VAT** (không trừ VAT lần nữa) | `AnhXaNguonBanHang` lấy `VatAmount`/`TaxAmount` sẵn có; hàm thuần lãi gộp không có số hạng `Tax`/`Vat` | **TC-23**, **TC-38**, **TC-39** |
 | **BR-REP-002-015** | Mọi lần xuất **chứng từ** có nhật ký + `ContentHash` + `RequestedBy` — **thuộc `ACC-001`**, **không** thực hiện trong `REP-002`; CSV ở FE **không** tính | kế hoạch `ACC-001` (`AccExportRuns`/`AccExportArtifacts`); §3.2 | **TC-08** |
-| **BR-REP-002-016** | Thiếu ngữ cảnh tenant / không có quyền ⇒ **từ chối**, không trả dữ liệu | `[Authorize]` cấp class + query filter | **TC-31**, **TC-33** |
-| **BR-REP-002-017** | Nguồn `DonHang` **chỉ** ghi doanh thu khi `FulfillmentStatus = Delivered` **và** đối soát vận đơn đã xác nhận (`Source = Reconciliation`, `ConfirmedAtUtc <> null`); webhook `Delivered` đơn thuần **KHÔNG** sinh dòng fact. `BusinessDate`/`OccurredAtUtc` = ngày UTC+7 của **`Shipment.DeliveredAtUtc`**, **không** phải `Order.CreationTime` (D-114 P4) | Luồng tổng hợp đọc mốc giao đã xác nhận; kỳ đã chốt không sửa, lệch điều chỉnh kỳ sau (giữ `D-47` ④) | **TC-42** |
-| **BR-REP-002-018** | **Chứng từ huỷ/không hoàn tất KHÔNG vào doanh thu** — **tại thời điểm tổng hợp**: chỉ `RetailBill.Status = Completed` và `Order.IsCancelled = false` sinh dòng fact. Huỷ **sau** khi ngày đó đã tổng hợp **không** tự rời `Rpt*` (job chỉ chạy mốc + 1 → hôm nay, `KhoangTongHop.cs:28,58-72`) ⇒ phải **backfill ngày đó** bằng `POST /api/v1/reports/aggregate` hoặc điều chỉnh kỳ sau | Bộ lọc nguồn `TongHopBaoCaoService.cs:255-259` + backfill theo ngày | **TC-30**, **TC-44** |
+| **BR-REP-002-016** | Thiếu ngữ cảnh tenant / không có quyền ⇒ **từ chối**, không trả dữ liệu. Lãi gộp (lộ giá vốn) đòi **thêm** `eCommerce.Reports.GrossMargin` (con của `Reports.Default`, `D-568`); method chỉ cần `eCommerce.Reports` **không** trả trường giá vốn/lãi gộp | `[Authorize]` cấp class + query filter; ⬜ `[Authorize(Reports.GrossMargin)]` ở method + action lãi gộp; quét DTO | **TC-31**, **TC-33**, **TC-51**–**TC-55** |
+| **BR-REP-002-017** | Nguồn `DonHang` **chỉ** ghi doanh thu khi `FulfillmentStatus = Delivered` **và** đối soát vận đơn đã xác nhận (`Source = Reconciliation`, `ConfirmedAtUtc <> null`); webhook `Delivered` đơn thuần (`PendingConfirmation`) **KHÔNG** sinh dòng fact. **Mốc giao** (`D-567`) = `min(ProviderOccurredAtUtc ?? ReceivedAtUtc, ReceivedAtUtc)` của lần áp `Delivered` qua đối soát (≤ `ConfirmedAtUtc`); không có mốc hãng / `ConfirmFromReconciliation` / mốc < `CreatedAtUtc` (+ log `Warning`) ⇒ `ConfirmedAtUtc`. `OccurredAtUtc` = mốc giao; `BusinessDate` = ngày UTC+7 của mốc giao, **trừ khi** ngày đó thuộc kỳ `DaChot` ⇒ ngày UTC+7 của `ConfirmedAtUtc` (điều chỉnh kỳ sau, nhận ra bằng `date(OccurredAtUtc + 7h) ≠ BusinessDate`); ngày xác nhận cũng `DaChot` ⇒ `Reports:0011`. **Vị trí tất định:** dòng nguồn **đã có** fact ở một ngày thuộc kỳ `DaChot` ⇒ **giữ nguyên**, không ghi lại sang ngày khác, ô đó không tính là "bị chạm" (bỏ qua + log `Information`) — quy tắc "kỳ `DaChot` ⇒ ngày xác nhận" chỉ áp cho dòng **chưa** có fact ở ô đã chốt; nhờ vậy chạy lại/backfill sau khi chốt kỳ cho cùng kết quả, không `23505`, không sửa số kỳ đã chốt (`D-114` P4). **Không** dùng `Order.CreationTime` (D-114 P4) | ⬜ job tra fact hiện có theo UNIQUE `(TenantId, Nguon, SourceLineId)` trước khi xếp ngày; nhặt vận đơn theo `ConfirmedAtUtc`, xoá–chèn mọi ô ngày bị chạm (`D-47`); mốc đọc qua port `ShippingHub.Application.Contracts` (`ProviderDeliveredAtUtc ?? ConfirmedAtUtc`); ⬜ hai cột phí của đơn ghi **cùng** ô ngày với doanh thu (`D-570` (3)) | **TC-42**, **TC-74** |
+| **BR-REP-002-018** | **Chứng từ huỷ/không hoàn tất KHÔNG vào doanh thu** — **tại thời điểm tổng hợp**: chỉ `RetailBill.Status = Completed` và `Order.IsCancelled = false` sinh dòng fact. Huỷ **sau** khi ngày đó đã tổng hợp **không** tự rời `Rpt*` (job chỉ chạy mốc + 1 → hôm nay, `KhoangTongHop.cs:28,58-72`) ⇒ phải **backfill ngày đó** bằng `POST /api/v1/reports/aggregate` hoặc điều chỉnh kỳ sau (ngày thuộc kỳ `DaChot` ⇒ backfill bị chặn `Reports:0011` — mở lại kỳ trước hoặc điều chỉnh kỳ sau) | Bộ lọc nguồn `TongHopBaoCaoService.cs:341-345` + backfill theo ngày | **TC-30**, **TC-44** |
 
 > 📌 **Phạm vi BR-001:** chỉ áp **đường đọc** (`ReportAppService`) — job `TongHopBaoCaoService` **phải** đọc bảng nguồn nên **không** bị quét.
-> `TC-02` quét `modules/Reporting/**` với allow-list **hai** mục: class job `TongHopBaoCaoService` (inject `IRepository<Order>`/`<OrderLine>` tại `TongHopBaoCaoService.cs:70-71`, đọc `:258-259`) và method `GetTongQuanDonHangAsync`
+> `TC-02` quét `modules/Reporting/**` với allow-list **hai** mục: class job `TongHopBaoCaoService` (inject `IRepository<Order>`/`<OrderLine>` tại `TongHopBaoCaoService.cs:75-76`, đọc `:344-345`) và method `GetTongQuanDonHangAsync`
 > (báo cáo **tổng quan đơn**, `ReportAppService.cs:109-168`, đọc tại `:125-135`) — ngoại lệ as-built **NGOÀI** phạm vi `REP-002` (`Q12` = `Closed (D-175)`, thuộc `WP-08`). Mọi `IRepository<Order>`/`<OrderLine>` hay chuỗi `OrdOrders`/`OrdOrderLines` **khác hai mục trên** ⇒ **đỏ**.
 
 ### 8.2 Xử lý đồng thời
@@ -694,17 +754,18 @@ phụ thuộc vào nó để quyết định nghiệp vụ (kế thừa `XC-005`
 
 | Tên khoá | Phạm vi | Vì sao cần | Chờ / TTL |
 |---|---|---|---|
-| `report:tong-hop` | toàn cụm | chỉ 1 lượt tổng hợp ghi cùng lúc | chờ **2 s** (`TongHopBaoCaoService.cs:44,112`) |
+| `report:tong-hop` | toàn cụm | chỉ 1 lượt tổng hợp ghi cùng lúc | chờ **2 s** (`TongHopBaoCaoService.cs:44,119`; hằng `ReportingLockKeys.cs:12`) |
+| `report:rebuild:{tenant}:{projection}` · `report:period-close:{tenant}` · `report:reconciliation:{tenant}` | theo tenant | ✅ vận hành `WP-26` (thuộc `REP-001`) — `REP-002` **không** giành các khoá này | `ReportingLockKeys.cs:15-24` |
 | `report:export:{tenantId}` | theo tenant | ⬜ chỉ 1 lần xuất hoạt động | chờ **30 s** (kế hoạch) |
 
 > ⚠️ **Tên khoá KHÔNG chứa tiền tố** `ecommerce:` — tiền tố do `AbpDistributedLockOptions.KeyPrefix` ghép vào
-> (`src/eCommerce.HttpApi.Host/eCommerceHttpApiHostModule.cs:115-128`). Viết đủ tiền tố ⇒ **tiền tố đôi**.
+> (`src/eCommerce.HttpApi.Host/eCommerceHttpApiHostModule.cs:249,264`). Viết đủ tiền tố ⇒ **tiền tố đôi**.
 
 ### 8.3 Bảng ánh xạ module → đoạn khoá
 
 | Module / project | Đoạn `<module>` trong khoá | As-built |
 |---|---|---|
-| `modules/Reporting/*` | `report` | ✅ `report:tong-hop` |
+| `modules/Reporting/*` | `report` | ✅ `report:tong-hop` + 3 khoá `WP-26`, gom một chỗ ở `ReportingLockKeys` |
 
 ---
 
@@ -713,11 +774,15 @@ phụ thuộc vào nó để quyết định nghiệp vụ (kế thừa `XC-005`
 | Permission | Method được gán | Vai trò đề xuất | As-built |
 |---|---|---|---|
 | `eCommerce.Reports` | `GET` doanh thu / đơn / tồn / dashboard | Kế toán · Kế toán trưởng · Quản lý · Admin tenant | ✅ cấp **CLASS** (`ReportsController.cs:21`) |
-| `eCommerce.Reports.Aggregate` | `POST /aggregate` | Admin tenant | ✅ override ở method (`ReportsController.cs:63`) |
+| `eCommerce.Reports.Aggregate` | `POST /aggregate` | Admin tenant | ✅ override ở method (`ReportsController.cs:65`) |
+| `eCommerce.Reports.Rebuild` / `.PeriodClose` / `.PeriodReopen` / `.Reconcile` | route vận hành `WP-26` | Admin tenant (`D-270`) | ✅ — thuộc `REP-001`, **ngoài** `REP-002` |
+| `eCommerce.Reports.GrossMargin` (`D-568`) | ⬜ `GetGrossMarginAsync` + action `GET /api/v1/reports/gross-margin` — **mọi** dạng gọi (có/không `Sku`, cả tổng kỳ) | **Mặc định chỉ** role `admin` tenant (cấp qua `DbMigrator`); *Kế toán trưởng* là vai **đề xuất** để admin tenant tự gán | ⬜ kế hoạch `WP-32`: hằng `eCommerceConsts.Permissions.Reports.GrossMargin` + `reports.AddChild(...)` cạnh 4 quyền `D-270`; **con** của `Reports.Default` ⇒ AND với class (phải có **cả hai**). Lý do không dùng `eCommerce.Reports`: lãi gộp theo SKU + doanh thu SKU suy ngược ra giá vốn (`PRC-001` BR-013); không dùng `eCommerce.Pricing.CostPrice.View` (`PricingPermissions.cs:36`): cấp thừa toàn bảng giá vốn + Reporting phụ thuộc hằng của Pricing |
 | `eCommerce.Reports.Export` | ⬜ `ExportAsync` (thuộc `ACC-001`) | Kế toán trưởng/Kế toán | ⬜ chưa có — **không** trong `REP-002` |
 
-**Bắt buộc:** khai hằng ở `eCommerceConsts.cs:340-347` **và** định nghĩa trong `eCommercePermissionDefinitionProvider` — thiếu một nơi
-⇒ ABP từ chối **mọi** người (`403`). Thêm permission **không** tự cấp cho role `admin` — phải chạy `DbMigrator`.
+**Bắt buộc:** khai hằng ở `eCommerceConsts.cs:340-360` **và** định nghĩa trong `eCommercePermissionDefinitionProvider` — thiếu một nơi
+⇒ ABP từ chối **mọi** người (`403`). Thêm permission **không** tự cấp cho role `admin` — phải chạy `DbMigrator`; `Reports.GrossMargin` **không** tự cấp cho role nào đang có `eCommerce.Reports`.
+Method chỉ cần `eCommerce.Reports` (doanh thu, dashboard, tổng quan, data-quality) **không** được mang trường `Cost*Amount`/`CostUnitAmount`/`GrossMargin*`/`GrossMarginRate` — chỉ **đếm** dòng `CostMissing` (`D-568` (3)).
+Đỏ khi vi phạm: TC-51 (hằng ↔ định nghĩa), TC-52 (reflection `[Authorize]` + quan hệ con), TC-53 (`403`/`200`/`401`), TC-54 (quét DTO), TC-55 (seed).
 
 ---
 
@@ -734,7 +799,7 @@ phụ thuộc vào nó để quyết định nghiệp vụ (kế thừa `XC-005`
 | Nhãn *tạm tính* | điểm có ngày kinh doanh = hôm nay (UTC+7) | suy ra ở tầng đọc/FE (⬜ GĐ3) | **thuộc tính suy ra**, không thêm bảng/DTO/endpoint; điểm ngày đã qua **không** mang nhãn |
 | Chú thích công thức | `dinhNghiaTien` | `DinhNghiaTien` | in nguyên câu của server, FE **không** viết lại |
 | Xuất CSV | `buildCsv` + `csvFileName` | FE | tiện ích màn hình, **không** phải chứng từ (D15/Q11); file có audit thuộc `ACC-001` |
-| ⬜ Cột lãi gộp | `grossProfitAmount`, `grossMarginPercent`, phí sàn dự kiến + cờ `SettlementPending` | kế hoạch | hiện `—`/nhãn *"phí sàn dự kiến — chờ settlement (REC-002)"* khi thiếu giá vốn/chưa đối soát, **không** `0` |
+| ⬜ Cột lãi gộp | `grossProfitAmount`, `grossMarginPercent`, phí sàn dự kiến + cờ `SettlementPending`; hàng SKU: `lineGrossMarginAmount` + `orderLevelFeesNotAllocated` | `GrossMarginReportDto` (kế hoạch, §6.1) | hiện `—`/nhãn *"phí sàn dự kiến — chờ settlement (REC-002)"* khi thiếu giá vốn/chưa đối soát, *"cần tổng hợp lại khoảng này"* khi `feesNotAggregated`, **không** `0`; hàng SKU hiện `lineGrossMarginAmount` với nhãn *"lãi gộp dòng — trước chiết khấu chứng từ, phí sàn, phí ship"*, cột lãi gộp `—` (`D-570` (4)); vùng lãi gộp **chỉ** hiện khi user có `eCommerce.Reports.GrossMargin` (`D-568`) — FE ẩn là tiện ích, chặn thật ở server (TC-53) |
 
 **Trạng thái rỗng:** `daTongHop = false` ⇒ hướng dẫn *chạy tổng hợp* (nếu có quyền), **không** hiện bảng trống, **không** hiện lỗi.
 
@@ -744,12 +809,12 @@ phụ thuộc vào nó để quyết định nghiệp vụ (kế thừa `XC-005`
 
 | Mục | Nội dung |
 |---|---|
-| Migration as-built | ✅ `20261104033300_Wp08_BaoCao_Reporting` — 8 bảng `Rpt*` + index/CHECK |
-| Migration kế hoạch | ⬜ `RptGrossMarginSnapshot` — **chưa** tạo; sau khi có **cửa ghi** giá vốn (`PrcCostPrices` đã có bảng đọc) và kế toán **duyệt lô** (`Q2`/`Q4` đã chốt `D-114` P2/P3). `RptExportRunLog` **không** thuộc `REP-002` (→ `ACC-001`) |
-| Đăng ký `DbSet` | ✅ 8 `DbSet` (`eCommerceDbContext.cs:260-274`) — **thiếu `DbSet` thì `IRepository<T>` KHÔNG đăng ký** |
+| Migration as-built | ✅ `20261104033300_Wp08_BaoCao_Reporting` — 8 bảng `Rpt*` + index/CHECK · `20261126181842_Wp26_VanHanh_BaoCao` — 3 bảng `Rep*` (thuộc `REP-001`) · phía nguồn giá vốn: `20261128052137_Added_Pricing_CostEngine` (`PrcCostEngineRuns` + 4 cột nullable `PrcCostPrices`, `D-320`) |
+| Migration kế hoạch | ⬜ `WP-32`: 2 cột `CostUnitAmount` (`numeric(18,4)` NULL, `D-566`)/`CostMissing` trên `RptFactSalesLines` + `RptGrossMarginSnapshot` (bảng kỳ thêm `CostAmount numeric(18,2)?`, 2 CHECK cặp cờ, UNIQUE `NULLS NOT DISTINCT` **viết tay** — §5.2.4) + **3 cột additive nullable** trên `RptAggDailySales` (`ChannelFeeAmount numeric(18,2) NULL`, `ShippingFeeActualAmount numeric(18,2) NULL`, `SettlementPendingCount int NULL` — `D-570` (3), §5.2.1; **expand-only**, **không** backfill bằng SQL: dòng cũ giữ `NULL` = "tổng hợp trước khi có cột phí" ⇒ lãi gộp `null` + `FeesNotAggregated` tới khi `POST /aggregate` khoảng đó) — **chưa** tạo. **Không** cột `GrossProfitAmount` ở bảng nào (`D-570` (1)). Cửa ghi giá vốn **đã có** (`WP-17`); còn chờ biên bản người + kế toán ký (**đỏ cứng**). ⬜ Nợ Q10 (`D-567`): cột `ShpShipments.ProviderDeliveredAtUtc timestamptz NULL` thuộc migration **ShippingHub** (expand-only, không backfill thật — dòng cũ `NULL` ⇒ rơi về `ConfirmedAtUtc`). `Reports.GrossMargin` **0 migration** (cấp quyền qua `DbMigrator`). `RptExportRunLog` **không** thuộc `REP-002` (→ `ACC-001`) |
+| Đăng ký `DbSet` | ✅ 8 `DbSet` `Rpt*` + 3 `Rep*` (`eCommerceDbContext.cs:307-328`) — **thiếu `DbSet` thì `IRepository<T>` KHÔNG đăng ký** |
 | Thứ tự | `REP-001` (read-model) **trước**; `REP-002` (margin/export) **sau** |
 | Ràng buộc `EXCLUDE` | ⬜ `btree_gist` **đã chạy thật** trên PG17 (`D-171`); trước `migrations add` phải có **4 ca** (constraint tồn tại, chồng ⇒ `23P01`, liền kề ⇒ nhận, ca đối chứng `Status`) |
-| Seed | **Không** seed dữ liệu nghiệp vụ. Seed permission do ABP xử lý; read-model lãi gộp **rỗng** và `PrcCostPrices` **chưa có cửa ghi** ⇒ đúng thực tế *chưa có dữ liệu giá vốn* |
+| Seed | **Không** seed dữ liệu nghiệp vụ. Seed permission do ABP xử lý; read-model lãi gộp **rỗng**. Động cơ giá vốn **mặc định tắt** (`Pricing:GiaVonDongCo = false`, `PricingChinhSach.cs:39-40`) và port chỉ trả dòng **đã duyệt** ⇒ tenant mới: mọi dòng `CostMissing = true` tới khi kế toán nhập/duyệt giá vốn — đúng thực tế, **không** seed giá vốn giả |
 | Backfill | ✅ as-built: `POST /aggregate` theo từng tháng; **cấm** backfill bằng script SQL rời (bỏ công thức + watermark) |
 | Rollback | Read-model xoá **không** mất dữ liệu nghiệp vụ. ⬜ Nếu có nhật ký xuất (thuộc `ACC-001`): **trước** rollback phải lưu nhật ký xuất |
 
@@ -759,9 +824,10 @@ phụ thuộc vào nó để quyết định nghiệp vụ (kế thừa `XC-005`
 |---|---|---|
 | GĐ3 | `REP-001` — read-model + job + watermark | ✅ **đã có code** |
 | GĐ3 | `REP-002` — doanh thu (ngày/tháng/nguồn) | ✅ **đã có code** |
-| GĐ3 | `REP-002` — lãi gộp + SKU | ⬜ **kế hoạch**, chờ `PRC-001`/`PRC-002` + kế toán |
-| GĐ3 | **Nợ (Q10 / D-114 P4):** nguồn fact `DonHang` chuyển sang **sự kiện giao đã xác nhận** (`Delivered` + `Source = Reconciliation`); cửa sổ job tính theo **mốc giao/`ConfirmedAtUtc`** chứ **không** theo `CreationTime` | ⬜ **chưa có** (`modules/Shipping` chưa vào `eCommerce.slnx`) |
-| GĐ1/2 | `PRC-001`/`PRC-002` (giá vốn — **đã có** bảng đọc `PrcCostPrices`, chưa có cửa ghi), `SAL-002` (**đã có code**, thiếu **snapshot thuế suất trên `OrderLine`**), `REC-002` (settlement) | 🔶 PRC đã có bảng đọc; SAL-002 đã có code (`CheckoutAppService.cs:39,59`), phần snapshot thuế suất ⬜; REC-002 ⚠️ **chưa có code** |
+| GĐ3 | `REP-001` vận hành — rebuild/chốt kỳ/đối chiếu (`WP-26`) | ✅ **đã có code** |
+| GĐ3 | `REP-002` — lãi gộp + SKU (`WP-32`) | ⬜ **kế hoạch**; phụ thuộc `WP-17` + `WP-26` **đã xong**, chờ biên bản người + kế toán ký |
+| GĐ3 | **Nợ (Q10 / D-114 P4 / `D-567`):** nguồn fact `DonHang` chuyển sang **sự kiện giao đã xác nhận** (`Delivered` + `Source = Reconciliation`); `BusinessDate` = ngày của **mốc giao đã kẹp** (thiếu ⇒ `ConfirmedAtUtc`; kỳ `DaChot` ⇒ ngày xác nhận); cửa sổ job **nhặt theo `ConfirmedAtUtc`**, tính lại mọi ô ngày bị chạm — **không** theo `CreationTime` | ⬜ **chưa có** trong Reporting; `ShippingHub` đã có `Shipment.StatusSource`/`ConfirmedAtUtc` (`Shipment.cs:37-38`); cần cột `ProviderDeliveredAtUtc` + port đọc (thiết kế `arch`, sửa `SHP-002` — §15.1 nợ tài liệu khác) |
+| GĐ1–3 | `PRC-001` (giá vốn — **đã có** cửa ghi + duyệt + động cơ + `ICostPriceLookup`, `WP-17`), `SAL-002` (**đã có code**, thiếu **snapshot thuế suất trên `OrderLine`**), `REC-002` (settlement) | ✅ PRC-001 phần giá vốn (động cơ mặc định tắt); SAL-002 đã có code (`CheckoutAppService.cs:39,59`), phần snapshot thuế suất ⬜; REC-002 ⚠️ **chưa có code** |
 
 ---
 
@@ -776,14 +842,19 @@ phụ thuộc vào nó để quyết định nghiệp vụ (kế thừa `XC-005`
 | Khoảng > 366 ngày | ném `Reports:0003` — **không** tự cắt | `400` |
 | Chiết khấu > tổng tiền dòng | ném `Reports:0004` — **không** về 0 | `409` |
 | Dòng mồ côi / dòng trùng | ném `0005`/`0008`; cả ngày đó **không** commit | `409`/`500` |
-| Chứng từ nguồn **không có dòng** | job **bỏ qua + log `Warning`**, không làm chết cả ngày (`TongHopBaoCaoService.cs:284-287,314-317`); `Reports:0009` chỉ là **hàng rào của hàm thuần** `TongHopDoanhThu` khi gọi trực tiếp | `200` (lượt sau) |
+| Ngày thuộc kỳ **đã chốt** (`WP-26`) | job/backfill ném `Reports:0011` **trước** `DELETE` ⇒ số đã chốt không đổi | `409`/bỏ lượt (`TongHopBaoCaoService.cs:159-161`) |
+| ⬜ Đơn `DonHang` có **mốc giao** thuộc kỳ `DaChot`, ngày xác nhận thuộc kỳ mở (`D-567`) | ghi fact vào ngày UTC+7 của `ConfirmedAtUtc` (điều chỉnh kỳ sau), `OccurredAtUtc` giữ mốc giao; **không** ném | `200`/lượt thành công (TC-42 ⑤) |
+| ⬜ Mốc hãng < `Shipment.CreatedAtUtc` (`D-567`) | dùng `ConfirmedAtUtc` + log `Warning` — **không** im lặng ghi ngày vô lý | `200` (TC-42 ④) |
+| ⬜ Backfill/rebuild ngày D sau khi kỳ trước đã chốt, dòng `DonHang` **đã có** fact ở ngày thuộc kỳ `DaChot` | **giữ nguyên** dòng ở ngày đã chốt, không ghi lại vào D, không `DELETE` ô đã chốt; log `Information` gom theo ô | `200`, **không** `23505` (TC-42 ⑨) |
+| ⬜ Giá vốn đã duyệt nhưng `CurrencyCode` khác VND (hoặc `null`) | coi như **không tra được**: `CostUnitAmount = NULL`, `CostMissing = true`; **không** quy đổi, **không** ném; log `Warning`; đếm vào `CostMissing` ở `GetDataQualityAsync` | `200` + `warnings` (TC-63) |
+| Chứng từ nguồn **không có dòng** | job **bỏ qua + log `Warning`**, không làm chết cả ngày (`TongHopBaoCaoService.cs:361,391`); `Reports:0009` chỉ là **hàng rào của hàm thuần** `TongHopDoanhThu` khi gọi trực tiếp | `200` (lượt sau) |
 | Không giành khoá `report:tong-hop` (job) | bỏ lượt + log + metric | — |
 | Không giành khoá khi gọi tay | `409 eCommerce:Lock:0001` | `409` |
 | Redis chết | job vẫn chạy; DB chặn trùng; log `Error` | `200` |
 | Ghi fact vi phạm UNIQUE | `23505` — lượt đó rollback; **không** sinh dòng thứ hai | `500` / bỏ lượt |
-| Thiếu giá vốn khi xem | ⬜ cột lãi gộp `null` + cờ; doanh thu **không** đổi | `200` + `warnings` |
-| Thiếu giá vốn khi xuất | ⬜ từ chối, không tạo file | `409` `Reports:0010` |
-| Thiếu snapshot thuế khi tách thuế suất | ⬜ từ chối | `409` `Reports:0012` |
+| Thiếu giá vốn khi xem | ⬜ cột lãi gộp `null` + cờ; doanh thu **không** đổi; dòng `PrcCostPrices` **chưa duyệt** cũng tính là thiếu (port chỉ trả dòng đã duyệt) | `200` + `warnings` |
+| Thiếu giá vốn khi xuất | ⬜ từ chối, không tạo file | `409` `Reports:0018` (dự kiến) |
+| Thiếu snapshot thuế khi tách thuế suất | ⬜ từ chối | `409` `Reports:0020` (dự kiến) |
 | Thiếu `DbSet` | 🚨 lỗi lúc chạy: `IRepository<T>` không đăng ký | `500` — phát hiện bằng **TC-24** |
 
 **Chiến lược transaction:** job mở UoW cho **từng ngày**; ghi dòng fact + dòng gộp + watermark **cùng UoW**; cửa sổ trước commit rồi mới sang cửa sổ sau.
@@ -825,6 +896,8 @@ phụ thuộc vào nó để quyết định nghiệp vụ (kế thừa `XC-005`
 | Mở báo cáo (1 dòng/request) | `Information` | `TuNgay`, `DenNgay`, `Nguon`, `TheoThang`, `SoDiem`, `DaTongHop`, `DurationMs`, `CorrelationId` |
 | Lượt tổng hợp | `Information` | `TuNgay`, `DenNgay`, `SoDongSuKien`, `SoDongTongHop`, `MocBanLe`, `MocDonHang`, `DurationMs` |
 | Chứng từ nguồn không có dòng | `Warning` | `Ngay`, `SoChungTu` |
+| ⬜ Giá vốn khác loại tiền doanh thu (§5.2.2) — **gom** theo lượt-ngày, không log từng dòng | `Warning` | `Ngay`, `SoDong`, `CurrencyCode`, `CorrelationId` |
+| ⬜ Dòng `DonHang` giữ nguyên ở ô kỳ đã chốt (BR-017) — **gom** theo ô | `Information` | `Ngay`, `NgayDaChot`, `SoDong`, `CorrelationId` |
 | Phát hiện dữ liệu bất thường | `Error` | `Ngay`, `Nguon`, `ErrorCode`, `CorrelationId` |
 | 🔒 Cấm | — | payload thô, PII/token; log `Information` cho **từng dòng** dữ liệu |
 
@@ -851,7 +924,7 @@ phụ thuộc vào nó để quyết định nghiệp vụ (kế thừa `XC-005`
 | **TC-13** | Không SQL nối chuỗi; chiều là enum | Unit (quét mã nguồn) | 0 `SELECT` ghép chuỗi; `NguonBaoCao` là enum | **BR-012** | ⬜ |
 | **TC-14** | Khoảng sai / quá dài | Unit | `0002`/`0003` (`Khoang_tu_LON_HON_den_thi_NEM_Reports_0002`, `Khoang_qua_366_ngay…`) | E1/E2 | ✅ có |
 | **TC-15** | Khoảng rỗng ⇒ `daTongHop=false` | Unit | `Khoang_da_o_cuoi_thi_RONG_va_KHONG_phai_loi` | **BR-013** | ✅ có |
-| **TC-16** | Thiếu giá vốn ⇒ `NULL` + `CostMissing`, **không** `0` | Unit + Integration | `CostAmount IS NULL`, `GrossProfitAmount IS NULL`, `CostMissing = true` | **BR-002** | ⬜ |
+| **TC-16** | Thiếu giá vốn ⇒ `NULL` + `CostMissing`, **không** `0` | Unit + Integration | snapshot `CostAmount IS NULL`, `CostMissing = true`; DTO lãi gộp `GrossProfitAmount = null` (tính lúc đọc, `D-570`; khuôn kỳ ở TC-73) | **BR-002** | ⬜ |
 | **TC-17** | Thiếu giá vốn ⇒ file **không** xuất cột lãi gộp (D6; xuất có audit thuộc `ACC-001`) | Integration (FE/`ACC-001`) | cột `grossProfit` vắng; không ghi `0` | E7, D6 | ⬜ |
 | **TC-18** | `BatBuocCoGiaVon=false` ⇒ không cột lãi gộp (thuộc `ACC-001` khi có xuất server) | Integration (`ACC-001`) | file không có `grossProfit` | D6 | ⬜ |
 | **TC-19** | Đọc trong khi job ghi ⇒ thấy bản đã commit | Integration | không deadlock, không dòng dở | §8.2 | ⬜ |
@@ -868,27 +941,60 @@ phụ thuộc vào nó để quyết định nghiệp vụ (kế thừa `XC-005`
 | **TC-30** | Chứng từ huỷ không vào doanh thu | Unit/Integration | `RetailBill.Status=Completed`, `Order !IsCancelled` | **BR-018** | 🔶 |
 | **TC-31** | Thiếu ngữ cảnh tenant ⇒ từ chối | Unit | không trả dữ liệu | **BR-016** | ⬜ |
 | **TC-32** | Một chiều: module nguồn không tham chiếu Reporting | Unit (reflection) | 0 kiểu `eCommerce.Reporting.*` | **BR-011** | ⬜ |
-| **TC-33** | `[Authorize]` cấp CLASS | Unit + Integration | `AppService_PHAI_co_Authorize_cap_CLASS_voi_quyen_DOC`, `Controller_bao_cao_PHAI_co_du_5_route…` | §9, **BR-016** | ✅ có |
+| **TC-33** | `[Authorize]` cấp CLASS | Unit + Integration | `AppService_PHAI_co_Authorize_cap_CLASS_voi_quyen_DOC`, `Controller_bao_cao_PHAI_co_du_5_route…` (khẳng định đúng **15** route sau `WP-26`) | §9, **BR-016** | ✅ có |
 | **TC-34** | Không `double`/`float` | Unit (reflection) | 0 xuất hiện | **BR-005**, NFR-010 | ⬜ |
-| **TC-35** | Nhịp job đọc từ Setting (5 phút) | Unit | trống ⇒ 300 s; đổi giữa 2 lượt có hiệu lực (`D-172`) | NFR-007 | ⬜ |
+| **TC-35** | Nhịp job đọc từ Setting (5 phút) | Unit | trống ⇒ 300 s; đổi giữa 2 lượt có hiệu lực (`D-172`) | `D-172`, §1 Trigger (c) | ⬜ |
 | **TC-36** | Giá vốn **snapshot** tại thời điểm bán | Unit | sửa/điều chỉnh bảng giá vốn **sau** ngày bán ⇒ lãi gộp kỳ cũ **KHÔNG** đổi | **BR-002**, **BR-009** | ⬜ |
-| **TC-37** | Cấu hình `CostingMethod` theo tenant | Unit | trống ⇒ `Wavg` (bình quân gia quyền di động); `Wavg = 0`/`Fifo = 1` ở **cuối dải**; **không** có nhánh FIFO | **BR-002** | ⬜ |
+| **TC-37** | `CostingMethod` ghi đúng phương pháp của `Pricing` | Unit | Reporting **không** có setting phương pháp riêng (quét: 0 khoá `Reporting:PhuongPhap*`); dòng `RptGrossMarginSnapshot` ghi `Wavg = 0`; `Wavg = 0`/`Fifo = 1` ở **cuối dải**; **không** có nhánh FIFO. Setting `Pricing:PhuongPhapGiaVon` sai ⇒ động cơ ném `Pricing:0014` — test thuộc `PRC-001` | **BR-002** | ⬜ |
 | **TC-38** | Lãi gộp **độc lập VAT** | Unit | hai chứng từ cùng tiền trước VAT, `VatPercent` 0 vs 10 ⇒ **cùng** lãi gộp | **BR-014** | ⬜ |
 | **TC-39** | Lãi gộp **không** trừ VAT lần nữa | Unit (quét mã nguồn) | `GrossProfitAmount = DT − giá vốn − phí` khi `VatAmount <> 0`; hàm thuần lãi gộp **không** chứa `TaxAmount`/`VatAmount` | **BR-009**, **BR-014** | ⬜ |
 | **TC-40** | Phí sàn **dự kiến** chưa settlement | Unit | đơn sàn `ChannelFeeAmount = 20.000` không settlement ⇒ `LG2 = LG1 − 20.000`, `SettlementPending = true`, `ChannelFeeSettledAmount = null`; serializer/UI trả cờ + nhãn *"phí sàn dự kiến — chờ settlement (REC-002)"*, **không** trả `0` | **BR-002** | ⬜ |
 | **TC-41** | Phí sàn có settlement | Unit | dùng **số thực** + `SettlementPending = false`; chênh lệch dự kiến-vs-thực điều chỉnh **kỳ sau** | **BR-002** | ⬜ |
-| **TC-42** | Ghi nhận doanh thu chỉ khi giao **đã đối soát** | Unit/Integration | `DonHang` chỉ sinh fact khi `Delivered` + `Source = Reconciliation` + `ConfirmedAtUtc <> null`; webhook `Delivered` đơn thuần **không** sinh fact; `BusinessDate` = ngày UTC+7 của `Shipment.DeliveredAtUtc` (không phải `CreationTime`) | **BR-017** | ⬜ |
+| **TC-42** | Ghi nhận doanh thu chỉ khi giao **đã đối soát**, ngày = **mốc giao**, vị trí **tất định** (`D-567` ⑥ + ca ⑨, 9 ca) | Unit/Integration + Unit domain `ShippingHub` | ① mốc hãng `2026-11-30T16:30Z` (23:30 +07), đối soát `2026-12-01T02:00Z` ⇒ `BusinessDate = 2026-11-30` (đỏ nếu dùng `ConfirmedAtUtc`); ② mốc hãng `null` ⇒ ngày +07 của `ConfirmedAtUtc`; ③ mốc hãng **sau** `ReceivedAtUtc` ⇒ kẹp về `ConfirmedAtUtc` (đỏ nếu dùng mốc thô); ④ mốc < `CreatedAtUtc` ⇒ `ConfirmedAtUtc` + 1 log `Warning`; ⑤ 30/11 thuộc kỳ `DaChot` ⇒ fact ở 01/12, `OccurredAtUtc` = mốc giao, **không** `Reports:0011`; cả 01/12 `DaChot` ⇒ `Reports:0011`; ⑥ chỉ webhook `Delivered` (`PendingConfirmation`) ⇒ 0 fact; ⑦ job chạy lại hai lần ⇒ tổng ô 30/11 không đổi (`D-47`); ⑧ đối soát `Delivered` đặt `ProviderDeliveredAtUtc = mocSuKien` và `≤ ConfirmedAtUtc`, `Returned`/webhook không đặt; `ShipmentDeliveredEto.DeliveredAtUtc` vẫn `= ConfirmedAtUtc` (đỏ nếu đổi nghĩa ETO); ⑨ mốc giao 30/11, đối soát 01/12: tổng hợp khi tháng 11 **mở** ⇒ fact ở 30/11 → chốt tháng 11 → backfill/rebuild 01/12 ⇒ **không** `23505`, dòng vẫn **một** bản ở 30/11, tổng ô 30/11 + 01/12 **không đổi**, 1 log `Information` (đỏ nếu ghi lại sang 01/12 hoặc xoá dòng ở ô đã chốt) | **BR-017** | ⬜ |
 | **TC-43** | `asOfUtc` + nhãn *tạm tính* suy ra | Unit + Integration | `asOfUtc` nullable (plan); điểm ngày hôm nay mang nhãn *tạm tính*, ngày đã qua **không**; cảnh báo *số cũ* khi `now − asOfUtc > 900 s` | **BR-013**, NFR-007 | ⬜ |
 | **TC-44** | Huỷ chứng từ **sau khi ngày đã tổng hợp** | Unit/Integration | ngày D đã tổng hợp; huỷ đơn/hoá đơn của D; lượt job kế tiếp (mốc + 1 → hôm nay) **không** sửa D; `POST /aggregate?tuNgay=denNgay=D` ⇒ D giảm đúng phần chứng từ huỷ, **0** dòng của chứng từ huỷ còn trong `Rpt*` | **BR-018** | ⬜ |
+| **TC-45** | Chỉ giá vốn **đã duyệt** được chụp | Unit (fake `ICostPriceLookup`) + Integration | SKU có dòng `PrcCostPrices` **chưa duyệt** (`ApprovedBy = null`) ⇒ port trả `AmountValue = null` ⇒ fact `CostUnitAmount = NULL`, `CostMissing = true`; SKU có giá vốn `0` **đã duyệt** ⇒ `CostUnitAmount = 0`, `CostMissing = false`; lô N đầu vào ⇒ đúng N kết quả (không mất SKU); job **không** tham chiếu `IRepository<CostPrice>` | **BR-002** | ⬜ |
+| **TC-46** | Kiểu cột đơn giá vốn chụp (`D-566` ⑥ i) | Unit (mô hình EF) | `CostUnitAmount` của `RptFactSalesLines` **và** `RptGrossMarginSnapshot` có precision **18** / scale **4**; đỏ nếu ai đặt `(18, 2)` | **BR-005** | ⬜ |
+| **TC-47** | Chụp **chép nguyên**, không làm tròn (`D-566` ⑥ ii) | Unit (fake `ICostPriceLookup`) | port trả `AmountValue = 12345.6789` ⇒ fact lưu đúng `12345.6789`; đỏ nếu làm tròn lúc chụp | **BR-005**, **BR-002** | ⬜ |
+| **TC-48** | Làm tròn **một lần** ở tiền giá vốn dòng (`D-566` ⑥ iii) | Unit (hàm thuần) | VND, `Quantity = 1000`, `CostUnitAmount = 1000.125` ⇒ tiền giá vốn dòng = `1000125`, **không** `1000130` (= `1000.13 × 1000`, đỏ nếu làm tròn đơn giá trước khi nhân) | **BR-005**, **BR-009** | ⬜ |
+| **TC-49** | Giá vốn kỳ = Σ dòng **đã làm tròn** (`D-566` ⑥ iii) | Unit (hàm thuần) | VND, ba dòng `Quantity = 1`, `CostUnitAmount = 0.4` ⇒ `CostAmount` kỳ = `0`, **không** `Round(1.2) = 1` (đỏ nếu làm tròn tổng thay cho từng dòng) | **BR-005**, **BR-009** | ⬜ |
+| **TC-50** | Tầng đọc **không** làm tròn lại (`D-566` ⑥ iv, D9) | Unit/Integration | API lãi gộp trả đúng `CostAmount` đã ghi; đỏ nếu làm tròn lại ở tầng đọc | **BR-005** | ⬜ |
+| **TC-51** | Hằng quyền ↔ định nghĩa **2 chiều** (`D-568` ⑥ i) | Unit | `BatBienPhanQuyenTests.TC02b` đỏ khi `Reports.GrossMargin` thiếu ở `eCommerceConsts` **hoặc** ở `eCommercePermissionDefinitionProvider` | **BR-016** | ⬜ |
+| **TC-52** | `[Authorize]` lãi gộp đúng quyền hẹp (`D-568` ⑥ ii) | Unit (reflection) | `GetGrossMarginAsync` + action lãi gộp có `[Authorize]` đúng `eCommerce.Reports.GrossMargin`; quyền đó **là con** của `Reports.Default` | **BR-016** | ⬜ |
+| **TC-53** | Endpoint lãi gộp từ chối đúng (`D-568` ⑥ iii) | Integration | user chỉ có `eCommerce.Reports` ⇒ `403`; `Reports` + `Reports.GrossMargin` ⇒ `200`; ẩn danh ⇒ `401` | **BR-016** | ⬜ |
+| **TC-54** | Cửa `eCommerce.Reports` không lộ giá vốn (`D-568` ⑥ iv) | Unit (quét DTO) | kiểu trả về của mọi method chỉ cần `Reports` (doanh thu, dashboard, data-quality, tổng quan) **không** có property khớp `Cost.*Amount\|CostUnitAmount\|GrossMargin.*` | **BR-016**, **BR-002** | ⬜ |
+| **TC-55** | Seed quyền mặc định (`D-568` ⑥ v) | Integration (`DbMigrator`) | role `admin` tenant có `Reports.GrossMargin`; role khác (kể cả role đang có `eCommerce.Reports`) **không** tự có | **BR-016** | ⬜ |
+| **TC-56** | Đơn giá kỳ — **một** giá ⇒ chép nguyên (`D-569` ⑥ i) | Unit (hàm thuần, VND) | hai dòng `Quantity = 0.5`, `CostUnitAmount = 12345.6789` ⇒ snapshot `CostUnitAmount = 12345.6789`; đỏ nếu ra `12346` (= `CostAmount / Σ Quantity`) | **BR-005**, **BR-009** | ⬜ |
+| **TC-57** | Đơn giá kỳ — **nhiều** giá ⇒ chia, scale 4 (`D-569` ⑥ ii) | Unit (hàm thuần, VND) | `Quantity = 2` × `100` + `Quantity = 1` × `101` ⇒ `CostAmount = 301`, `CostUnitAmount = 100.3333`; đỏ nếu `NULL` (phương án b) hoặc `100` (làm tròn về `Currency.DecimalDigits`) | **BR-005**, **BR-009** | ⬜ |
+| **TC-58** | Đơn giá kỳ — tử số là `CostAmount` **đã làm tròn** (`D-569` ⑥ iii) | Unit (hàm thuần, VND) | ba dòng `Quantity = 1` × `0.4` + một dòng `Quantity = 1` × `0.6` ⇒ `CostAmount = 1`, `CostUnitAmount = 0.2500`; đỏ nếu `0.4500` (bình quân chưa làm tròn) | **BR-005** | ⬜ |
+| **TC-59** | Đơn giá kỳ — điểm giữa làm tròn `AwayFromZero` (`D-569` ⑥ iv) | Unit (hàm thuần, VND) | `Quantity = 31` × `0` + `Quantity = 1` × `1` ⇒ `1/32 = 0.03125` ⇒ `0.0313`; đỏ nếu `0.0312` (`ToEven`) | **BR-005**, **BR-009** | ⬜ |
+| **TC-60** | Đơn giá kỳ — có dòng thiếu giá vốn (`D-569` ⑥ v) | Unit (hàm thuần) | nhóm có một dòng `CostMissing = true` ⇒ snapshot `CostUnitAmount = NULL`, `CostAmount = NULL`, `CostMissing = true`; đỏ nếu bình quân phần còn lại | **BR-002** | ⬜ |
+| **TC-61** | Đơn giá kỳ — `Σ Quantity = 0` (`D-569` ⑥ vi) | Unit (hàm thuần + log giả) | mọi dòng `Quantity = 0`, hai đơn giá ⇒ đơn giá dòng muộn nhất theo `(OccurredAtUtc, SourceLineId)` + đúng **1** log `Warning` (lộ ra, không ném); đỏ nếu `DivideByZeroException` hoặc job ngày hỏng | **BR-008**, **BR-009** | ⬜ |
+| **TC-62** | Đơn giá kỳ — chạy lại tất định (`D-569` ⑥ vii) | Unit/Integration | tổng hợp kỳ hai lần ⇒ cùng `CostUnitAmount`/`CostAmount` (`D-47`) | **BR-006** | ⬜ |
+| **TC-63** | Giá vốn **khác loại tiền** doanh thu ⇒ `CostMissing` (guard §5.2.2) | Unit (fake `ICostPriceLookup`) | port trả `AmountValue = 12.5`, `CurrencyCode = "USD"` ⇒ fact `CostUnitAmount = NULL`, `CostMissing = true`, 1 log `Warning`, `GetDataQualityAsync` đếm dòng đó; `CurrencyCode = null` + `AmountValue = 100` ⇒ cùng kết quả; `"VND"`/`"vnd"` ⇒ chép nguyên; đỏ nếu fact lưu `12.5` hoặc job ném làm hỏng cả ngày | **BR-002** | ⬜ |
+| **TC-64** | Hai CHECK cặp cờ của `RptGrossMarginSnapshot` (§5.2.4) | Integration (PostgreSQL thật) | chèn `CostMissing = false` + `CostAmount = NULL` ⇒ `23514`; `CostMissing = true` + `CostUnitAmount = 100` ⇒ `23514`; `CostMissing = false` + `CostAmount = 0` + `CostUnitAmount = 0` ⇒ nhận (giá vốn `0` hợp lệ) | **BR-002** | ⬜ |
+| **TC-65** | UNIQUE bảng kỳ `NULLS NOT DISTINCT` (§5.2.4) | Integration (PostgreSQL thật) | hai dòng cùng `(TenantId, PeriodFrom, PeriodTo, Sku, CostingMethod)`, `WarehouseId = NULL` ⇒ dòng thứ hai `23505`; đỏ nếu index thiếu `NULLS NOT DISTINCT` (chèn được hai bản) — đo riêng UNIQUE, không dựa vào `EXCLUDE` | **BR-006** | ⬜ |
+| **TC-66** | NFR hiệu năng job | Benchmark/Integration | **100.000** dòng fact tổng hợp < **60 s** p95 (máy dev) | **NFR-003** | ⬜ |
+| **TC-67** | NFR kích thước read-model | Integration | `COUNT(*)` `RptFactSalesLines` của kỳ ≤ **3×** số dòng chứng từ nguồn cùng kỳ | **NFR-009** | ⬜ |
+| **TC-68** | LG2 cấp kỳ — một đơn (`D-570` ⑥ i, VND) | Unit (hàm thuần) | kỳ một đơn `DonHang`: `Revenue = 100000`, `CostAmount = 60000`, `ChannelFeeAmount = 5000`, `ShippingFeeActualAmount = 15000` ⇒ `GrossProfitAmount = 20000` đúng, không làm tròn | **BR-009**, **BR-003** | ⬜ |
+| **TC-69** | LG2 cấp SKU khi phí cấp đơn **chưa phân bổ** (`D-570` ⑥ ii) | Unit (hàm thuần) | một đơn hai SKU — A `LineAmount = 60000`, giá vốn `30000`; B `LineAmount = 40000`, giá vốn `30000`; phí sàn `5000` + ship `15000`; gọi lọc `Sku = A` ⇒ `GrossProfitAmount = null`, `OrderLevelFeesNotAllocated = true`, `CostMissing = false`, `LineGrossMarginAmount = 30000`; **đỏ** nếu `GrossProfitAmount` = `30000` (trừ `0` phí = LG1 dán nhãn LG2), `10000` (trừ nguyên phí đơn), `18000` (phân bổ theo doanh thu 60 %) hoặc bất kỳ số khác `null` | **BR-002** | ⬜ |
+| **TC-70** | Cầu nối SKU → kỳ (`D-570` ⑥ iii) | Unit (hàm thuần) | dữ liệu TC-69 + `DocumentDiscountTotal = 4000` ⇒ `Σ LineGrossMarginAmount (40000) − 4000 − 5000 − 15000 = 16000 = GrossProfitAmount` kỳ; đỏ nếu lệch 1 đồng | **BR-003** | ⬜ |
+| **TC-71** | Ô tổng hợp **trước** khi có cột phí (`D-570` ⑥ iv) | Unit/Integration | phạm vi có ô `ChannelFeeAmount IS NULL` ⇒ `GrossProfitAmount = null`, `FeesNotAggregated = true` + cảnh báo *"cần tổng hợp lại khoảng này"*; **đỏ** nếu trả `Revenue − CostAmount` (coi phí `NULL` là `0`) | **BR-002** | ⬜ |
+| **TC-72** | Nghĩa `NULL`/`0` của cột phí + `SettlementPendingCount` (`D-570` ⑥ v) | Unit (job, nguồn giả) | đơn `ChannelFeeAmount = NULL`/`ShippingFeeActual = NULL` ⇒ tổng ô **không** gồm đơn đó; ô không có đơn mang phí ⇒ `0`; ô `BanLe` ⇒ `0`; đơn sàn chưa settlement ⇒ `SettlementPendingCount = 1` ⇒ `SettlementPending = true` + nhãn *tạm tính* (khuôn TC-40) | **BR-002** | ⬜ |
+| **TC-73** | Một dòng `CostMissing` trong kỳ (`D-570` ⑥ vi) | Unit (hàm thuần) | kỳ có một dòng fact `CostMissing = true` ⇒ `GrossProfitAmount = null` + `CostMissing = true` (khuôn TC-16) | **BR-002** | ⬜ |
+| **TC-74** | Phí và doanh thu **cùng ô ngày** (`D-570` ⑥ vii) | Unit/Integration | đơn tạo 28/11, giao (mốc `D-567`) 30/11 ⇒ `Revenue` **và** hai cột phí cùng ở ô 30/11; đỏ nếu phí rơi 28/11 | **BR-017** | ⬜ |
+| **TC-75** | Không lưu `GrossProfitAmount` (`D-570` ⑥ viii) | Unit (mô hình EF) | quét mô hình EF: **0** property/cột tên khớp `GrossProfit.*` trên mọi entity `Rpt*`; đỏ nếu ai thêm cột mà không có `D-xx` mới | **BR-004** | ⬜ |
+| **TC-76** | `TC-02` mở rộng cho lãi gộp (`D-570` ⑥ ix) | Unit (quét mã nguồn) | `GetGrossMarginAsync` **không** tham chiếu `IRepository<Order>`/`<OrderLine>` (phí đọc từ `RptAggDailySales`) | **BR-001** | ⬜ |
+| **TC-77** | Chạy lại tổng hợp — phí + LG2 không đổi (`D-570` ⑥ x) | Unit/Integration | tổng hợp cùng khoảng hai lần ⇒ cùng tổng phí từng ô + cùng `GrossProfitAmount` (`D-47`) | **BR-006** | ⬜ |
 
-**Tổng: 44 test case · phủ 18 BR và 10 NFR.** Đếm theo cột Trạng thái: ✅ **8** · 🔶 **4** · ⬜ **32**. Không được coi ⬜/🔶 là đã pass.
+**Tổng: 77 test case · phủ 18 BR và 10 NFR** (NFR-001…010: TC-28, TC-29, TC-66, TC-03, TC-06, TC-12, TC-43, TC-02, TC-67, TC-34). Đếm theo cột Trạng thái: ✅ **8** · 🔶 **4** · ⬜ **65**. Không được coi ⬜/🔶 là đã pass.
 
 ### 14.2 Fixture hiện có
 
 - Unit (không cần DB): `test/eCommerce.Tests/Reporting/Wp08BaoCaoTests.cs` — khoảng ngày, công thức doanh thu, thay thế, watermark, ảnh tồn, quyền.
   Chạy: `dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Wp08BaoCaoTests`.
 - Integration (PostgreSQL thật): `test/eCommerce.IntegrationTests` với `PostgreSqlSchemaFixture` — dùng cho tenant cách ly, UNIQUE, `EXCLUDE` (khi có bảng).
-- Test lãi gộp (**kế hoạch**) viết cùng WP khi có cửa ghi giá vốn (`PrcCostPrices` đã có bảng đọc); `Q2`/`Q4` đã chốt (`D-114` P2/P3) — chưa cam kết chữ ký hàm cho tới khi chốt hợp đồng đọc giá vốn.
+- Test lãi gộp (**kế hoạch `WP-32`**): hợp đồng đọc giá vốn **đã có** — `ICostPriceLookup.GetApprovedCostManyAsync(GetApprovedCostManyInput)` → `List<CostPriceLookupDto>` (`CostPriceContracts.cs:8-40,108-115`) ⇒ unit test dùng **fake port**; `Q2`/`Q4` đã chốt (`D-114` P2/P3). Chữ ký hàm thuần lãi gộp chốt ở ARCH `WP-32`.
 
 ### 14.3 Acceptance Criteria (Definition of Done)
 
@@ -896,8 +1002,9 @@ phụ thuộc vào nó để quyết định nghiệp vụ (kế thừa `XC-005`
 - [x] ✅ Tổng báo cáo = Σ chứng từ (TC-03) và thay thế không nhân đôi (TC-06)
 - [x] ✅ Khoảng sai/quá dài ném đúng mã (TC-14), khoảng rỗng không phải lỗi (TC-15)
 - [ ] ⬜ **TC-02** xanh: đường đọc **doanh thu** không chạm bảng nguồn
-- [ ] ⬜ Lãi gộp: `NULL` + cờ khi thiếu giá vốn; **CHECK ở DB** chặn ghi `0` không cờ
-- [ ] ⬜ Xuất lãi gộp thiếu giá vốn ⇒ từ chối `Reports:0010`, 0 file
+- [ ] ⬜ Lãi gộp: resolver ghi `NULL` + cờ khi thiếu giá vốn hoặc khác loại tiền (TC-16, TC-45, TC-63); CHECK ở DB chặn **cờ lệch** (TC-64), **không** chặn `0` (giá vốn `0` hợp lệ)
+- [ ] ⬜ Xuất lãi gộp thiếu giá vốn ⇒ từ chối mã thiếu giá vốn (dự kiến `Reports:0018`), 0 file
+- [ ] ⬜ Lãi gộp `D-570`: LG2 kỳ đúng (TC-68), SKU `null` + `OrderLevelFeesNotAllocated` (TC-69), cầu nối lệch 0 (TC-70), ô phí `NULL` ⇒ `null` (TC-71), 0 cột `GrossProfit*` (TC-75)
 - [ ] ⬜ Cách ly tenant (TC-12), một chiều (TC-32), không `double` (TC-34)
 - [ ] ⬜ Nhịp job theo `D-172` (5 phút/900 s) — hiện code **15 phút**, sửa ở WP `REP-001`
 - [x] ✅ **Q2/Q4/Q7/Q10** đã chốt (`D-114` P2/P3/P4) — điều kiện "chốt trước khi code lãi gộp" đã thoả; code còn ⬜
@@ -909,10 +1016,15 @@ phụ thuộc vào nó để quyết định nghiệp vụ (kế thừa `XC-005`
 
 - [ ] Tài liệu được review + Approved (**đỏ cứng**: cần biên bản người ký)
 - [x] ✅ Module + vị trí project đã chốt
-- [x] ✅ Hiện trạng đã kiểm: doanh thu **có**; giá vốn **có bảng đọc** `PrcCostPrices` (`PRC-001`/`PRC-002`, chưa có cửa ghi); chiều kênh/SKU **chưa**
-- [ ] Có **nguồn ghi** giá vốn (`PrcCostPrices` đã có bảng đọc — `PRC-001`/`PRC-002`) + **snapshot thuế suất trên `OrderLine`** (`SAL-002` **đã có code**; cột `TaxRate`/`TaxClassificationId` ⬜)
+- [x] ✅ Hiện trạng đã kiểm (19/12/2026): doanh thu **có**; chốt kỳ `WP-26` **có**; chiều kênh/SKU **chưa**
+- [x] ✅ Có **nguồn ghi** giá vốn + port đọc `ICostPriceLookup` (`WP-17`, đóng 28/11/2026)
+- [ ] **Snapshot thuế suất trên `OrderLine`** (`SAL-002` **đã có code**; cột `TaxRate`/`TaxClassificationId` ⬜) — chỉ chặn chiều tách thuế suất (A5), **không** chặn lãi gộp
+- [x] ✅ `Q13` (`D-566` — `numeric(18,4)`, làm tròn ở tiền dòng), `Q14` (`D-567` — mốc giao đã kẹp), `Q15` (`D-568` — `Reports.GrossMargin`) đã trả lời — **TẠM CHỐT (DEC)**, kế toán duyệt lô trước release (M4)
+- [x] ✅ `Q16` (`D-569` — đơn giá kỳ: một giá chép nguyên, nhiều giá `CostAmount / Σ Quantity` scale 4 `AwayFromZero`, chỉ hiển thị) đã trả lời — **TẠM CHỐT (DEC)**, kế toán duyệt lô trước release (M4)
+- [x] ✅ `Q17` (`D-570` — `GrossProfitAmount` **không lưu**, hàm thuần lúc đọc ở cấp kỳ/điểm; 3 cột phí trên `RptAggDailySales`; cấp SKU `null` + `OrderLevelFeesNotAllocated`, không phân bổ) đã trả lời — **TẠM CHỐT (DEC)**, kế toán duyệt lô trước release (M4)
+- [ ] `SHP-002` được sửa + ký lại (cột `ProviderDeliveredAtUtc` + port đọc, `D-567` (5)) trước khi code chuyển nguồn `DonHang`
 - [x] ✅ **Q2** (Wavg di động, snapshot), **Q4** (không trừ VAT lần nữa), **Q7** (phí sàn dự kiến + cờ), **Q10** (giao đã đối soát) — đã chốt `D-114` P2/P3/P4
-- [ ] Mã lỗi mới `Reports:0010+` được duyệt (nối tiếp as-built)
+- [ ] Mã lỗi mới nối tiếp as-built `0017` (dự kiến `Reports:0018+`) được duyệt
 
 ---
 
@@ -923,17 +1035,27 @@ phụ thuộc vào nó để quyết định nghiệp vụ (kế thừa `XC-005`
 | # | Câu hỏi | Cần ai | Trạng thái | Ảnh hưởng nếu chưa trả lời |
 |---|---|---|---|---|
 | **REP-002-Q1** | Tiền tố bảng read-model là `Rep*` hay `Rpt*`? | Kiến trúc trưởng | **Đã chốt — as-built `Rpt*`** (8 bảng); `D-47`/`D-174` mô tả đúng | — |
-| **REP-002-Q2** | Giá vốn theo **bình quân gia quyền kỳ** (`Wavg`) hay **giá vốn tại thời điểm bán** (`Fifo`)? | Kế toán trưởng | **Closed — `D-114` P2**: **bình quân gia quyền DI ĐỘNG** (không phải bình quân cuối kỳ, không FIFO); giá vốn đơn vị **chụp** tại thời điểm bán, bất biến; cấu hình theo tenant mặc định `Wavg`; enum `Wavg = 0`/`Fifo = 1` ở **cuối dải**, **không** nhánh FIFO | — |
-| **REP-002-Q3** | Namespace mã lỗi: `eCommerce:Reporting:*` hay `eCommerce:Reports:*`? | Kiến trúc trưởng | **Đã chốt — as-built `eCommerce:Reports:0001–0009`**; mã mới nối từ `0010` | — |
+| **REP-002-Q2** | Giá vốn theo **bình quân gia quyền kỳ** (`Wavg`) hay **giá vốn tại thời điểm bán** (`Fifo`)? | Kế toán trưởng | **Closed — `D-114` P2**: **bình quân gia quyền DI ĐỘNG** (không phải bình quân cuối kỳ, không FIFO); giá vốn đơn vị **chụp** tại thời điểm bán, bất biến; cấu hình theo tenant mặc định `Wavg` — setting thuộc `Pricing` (`Pricing:PhuongPhapGiaVon`, `D-186`, as-built `WP-17`); enum `Wavg = 0`/`Fifo = 1` ở **cuối dải**, **không** nhánh FIFO | — |
+| **REP-002-Q3** | Namespace mã lỗi: `eCommerce:Reporting:*` hay `eCommerce:Reports:*`? | Kiến trúc trưởng | **Đã chốt — as-built `eCommerce:Reports:*`**; hôm nay `0001–0017` (`WP-26` thêm `0010–0017`) ⇒ mã mới của `REP-002` nối từ `0018` (§6.4) | — |
 | **REP-002-Q4** | 🔴 **Công thức lãi gộp có trừ `TaxAmount` hai lần không?** Nếu doanh thu **đã** chưa thuế thì `Lãi gộp = Doanh thu − Giá vốn − Phí` | Kế toán trưởng | **Closed — `D-48` + `D-114` P3**: **KHÔNG** trừ VAT lần nữa; `GrossProfitAmount = RevenueNet − CostAmount − ChannelFeeAmount − ShippingFeeActual` (không có số hạng `Tax`/`Vat`); `RevenueNet` = `Revenue`/`LineAmount` (chưa VAT); **cấm** `LineTotal`/`TotalPayment` | — |
 | **REP-002-Q5** | `EXCLUDE USING gist` có chạy trên PostgreSQL thật? | Kiến trúc trưởng | **Đã chốt — `D-171`**: `btree_gist` + `EXCLUDE` đã chạy 96/96 trên PG17; **chưa** áp cho `RptGrossMarginSnapshot` (read-model lãi gộp) ⇒ vẫn cần 4 ca trước migration | — |
 | **REP-002-Q6** | Tổng số metric sau khi cộng `REP-001` + `REP-002` + `REP-003`? | Kiến trúc trưởng | **Đã chốt — as-built**: test **không** còn đếm cứng (`MetricsTests.cs:61-74`); thêm metric chỉ cần hằng + `All` + instrument + bảng `XC-005` | — |
 | **REP-002-Q7** | Phí sàn **dự kiến** (`Order.ChannelFeeAmount`) có được cấn trừ vào lãi gộp khi chưa có settlement? | Kế toán trưởng | **Closed — `D-114` P3**: **CÓ** cấn trừ (`Order.ChannelFeeAmount`, `Order.cs:167`); kỳ chưa đối soát ⇒ `SettlementPending = true`, `ChannelFeeSettledAmount` = `NULL`; có settlement (`REC-002`) ⇒ dùng số thực + tắt cờ; đơn không phải sàn/`NULL` ⇒ không cấn trừ, không bịa `0` | Cột phí thật ở read-model `REP-003` (`ChannelFeeEstimatedAmount`/`ChannelFeeActualAmount`), không thêm cột trùng nghĩa |
-| **REP-002-Q8** | Có cần **job đối chiếu độc lập** ngoài job tổng hợp (và khung 01:00–05:00)? | Kiến trúc trưởng | **Đã đóng theo as-built** — **không** có job đối chiếu; phát hiện sai bằng **ném lúc tổng hợp**. Mở lại nếu cần kiểm chứng độc lập | — |
+| **REP-002-Q8** | Có cần **job đối chiếu độc lập** ngoài job tổng hợp (và khung 01:00–05:00)? | Kiến trúc trưởng | **Đã đóng theo as-built** — `REP-002` phát hiện sai bằng **ném lúc tổng hợp**; từ `WP-26`, `REP-001` có **đối chiếu theo yêu cầu** (`POST /api/v1/reports/reconciliation` → `RepConsistencyChecks`, `ReportAdminAppService.cs:333-352`), **không** có job đối chiếu định kỳ | — |
 | **REP-002-Q9** | Có cần **bản tạm tính trong ngày** tách nhãn khỏi số chính thức? | Kế toán trưởng | **Closed — `D-114` + `D-172`**: **CÓ** nhãn *tạm tính* + `asOfUtc` (⬜ plan, additive, nullable), **KHÔNG** tách bảng/bản riêng; nhãn là thuộc tính **suy ra** ở tầng đọc/FE cho điểm ngày hôm nay (UTC+7) | Cấm thêm bảng/DTO/endpoint/snapshot "bản chính thức"; không mở rộng lookback 3 ngày |
-| **REP-002-Q10** | 🔴 **Ghi nhận doanh thu theo ngày nào:** ngày tạo chứng từ (as-built: `CreationTime`, bỏ huỷ) hay ngày giao thành công đã đối soát? | Kế toán trưởng | **Closed — `D-114` P4** (áp cho **mọi đơn giao vận**, không chỉ COD): chỉ ghi khi `Delivered` + đối soát xác nhận (`Source = Reconciliation`, `ConfirmedAtUtc <> null`); `BusinessDate` = ngày UTC+7 của `Shipment.DeliveredAtUtc`; kỳ chốt không sửa, lệch điều chỉnh kỳ sau | — |
+| **REP-002-Q10** | 🔴 **Ghi nhận doanh thu theo ngày nào:** ngày tạo chứng từ (as-built: `CreationTime`, bỏ huỷ) hay ngày giao thành công đã đối soát? | Kế toán trưởng | **Closed — `D-114` P4** (áp cho **mọi đơn giao vận**, không chỉ COD): chỉ ghi khi `Delivered` + đối soát xác nhận (`Source = Reconciliation`, `ConfirmedAtUtc <> null`); `BusinessDate` = ngày UTC+7 của ngày giao thành công (v0.4 ghi `Shipment.DeliveredAtUtc` — trường này **không** có as-built; ánh xạ chốt ở `Q14` = `D-567`); kỳ chốt không sửa, lệch điều chỉnh kỳ sau | — |
 | **REP-002-Q11** | CSV ở FE đủ cho GĐ3, hay cần **endpoint xuất server có audit** (`RptExportRunLog`)? | Kiến trúc trưởng | **Closed — `D-03` + `D-36`**: giữ CSV dựng ở **FE** (một định nghĩa cột, BOM UTF-8) làm tiện ích màn hình; **KHÔNG** endpoint xuất, **KHÔNG** `RptExportRunLog` trong `REP-002`; file có audit thuộc `ACC-001` | — |
 | **REP-002-Q12** | `GetTongQuanDonHangAsync` đọc `Order`/`OrderLine` — chấp nhận, hay chuyển sang read-model? | Kiến trúc trưởng | **Closed — `D-175`**: **CHẤP NHẬN** ngoại lệ, ghi rõ **ngoài phạm vi** `REP-002` (báo cáo tổng quan đơn thuộc `WP-08`); giữ code as-built; `TC-02` allow-list **hai** mục (job `TongHopBaoCaoService` + `GetTongQuanDonHangAsync`), BR-001 chỉ áp đường đọc | — |
+| **REP-002-Q13** | Cột chụp `CostUnitAmount` giữ **`numeric(18,4)`** như nguồn `PrcCostPrices.AmountValue` (làm tròn 2 số chỉ ở `CostAmount` dòng) hay **`numeric(18,2)`** như v0.4 (làm tròn lúc chụp)? | Kế toán trưởng + Kiến trúc | **Closed — `D-566`** (TẠM CHỐT DEC): `numeric(18,4)` NULL, chép nguyên `AmountValue`; tiền giá vốn dòng = `IRoundingPolicy.Round(Money.Cua(CostUnitAmount, loại tiền) × Quantity)` theo `Currency.DecimalDigits` (**không** "làm tròn 2 số"; loại tiền = VND, giá vốn khác loại tiền ⇒ `CostMissing` — v0.8, `D-324` (3)); kỳ = Σ dòng đã làm tròn; tầng đọc không làm tròn lại; tiền tổng giữ `numeric(18,2)` — §5.2.2, §5.2.4, §6.3, BR-005, TC-46…TC-50 | — |
+| **REP-002-Q14** | `BR-017`/`D-114` P4: "ngày giao thành công" lấy từ trường nào của `Shipment` as-built (không có `DeliveredAtUtc`): `ConfirmedAtUtc` (lúc đối soát xác nhận) hay thời điểm sự kiện `Delivered` của hãng? | Kế toán trưởng | **Closed — `D-567`** (TẠM CHỐT DEC): mốc sự kiện `Delivered` **đã kẹp** `min(ProviderOccurredAtUtc ?? ReceivedAtUtc, ReceivedAtUtc)` của lần đối soát xác nhận; thiếu mốc / `ConfirmFromReconciliation` / mốc < `CreatedAtUtc` ⇒ `ConfirmedAtUtc`; kỳ `DaChot` ⇒ ngày xác nhận; nơi lưu mặc định cột `ShpShipments.ProviderDeliveredAtUtc` + port đọc — §4.2, §5.2.1, §7.2, BR-017, §11, §12, TC-42 | Nợ tài liệu khác: `SHP-002` (xem dưới bảng) |
+| **REP-002-Q15** | Xem lãi gộp (lộ giá vốn theo SKU) dùng quyền `eCommerce.Reports` (v0.4) hay đòi **thêm** `eCommerce.Pricing.CostPrice.View`/quyền hẹp mới? | Kế toán trưởng | **Closed — `D-568`** (TẠM CHỐT DEC): quyền hẹp mới `eCommerce.Reports.GrossMargin` (con của `Reports.Default`, AND với class), gắn ở `GetGrossMarginAsync` + action lãi gộp; method chỉ cần `eCommerce.Reports` không trả trường giá vốn/lãi gộp; mặc định chỉ `admin` tenant qua `DbMigrator` — §6.1, §6.2, §9, §10, BR-016, TC-51…TC-55 | — |
+| **REP-002-Q16** | `RptGrossMarginSnapshot.CostUnitAmount` **của kỳ** khi kỳ có **nhiều** đơn giá chụp: (a) `Σ tiền giá vốn dòng đã làm tròn / Σ Quantity`, làm tròn 4 chữ số `AwayFromZero` **chỉ để hiển thị** · (b) `NULL` khi kỳ có > 1 đơn giá · (c) bỏ cột khỏi bảng kỳ? | DEC (kế toán duyệt lô) | **Closed — `D-569`** (TẠM CHỐT DEC): **(a)** — một giá ⇒ chép nguyên; > 1 giá ⇒ `decimal.Round(CostAmount_kỳ / Σ Quantity, 4, AwayFromZero)` ở hàm thuần C#, không `IRoundingPolicy`; có dòng `CostMissing` ⇒ `NULL` + cờ; `Σ Quantity = 0` ⇒ đơn giá dòng muộn nhất + `Warning`; cấm làm đầu vào tính tiền — §5.2.4, §6.3, TC-56…TC-62 | — |
+| **REP-002-Q17** | `GrossProfitAmount` (`numeric(18,2)?`, `D-566` (2)) **giữ ở đâu**: (a) **không lưu** — hàm thuần ở `GetGrossMarginAsync` tính lúc đọc từ các cột cộng được đã lưu (`Revenue`/`LineAmount`, `CostAmount`, phí) ở mức có đủ phí (kỳ/đơn) · (b) cột trên `RptGrossMarginSnapshot` theo SKU — cần quy tắc **phân bổ** phí sàn/phí ship cấp đơn về SKU (chưa có) + CHECK `CostMissing = false OR GrossProfitAmount IS NULL` · (c) bảng/tầng khác? | DEC (kế toán duyệt lô) | **Closed — `D-570`** (TẠM CHỐT DEC): **(a)** — không lưu ở bảng `Rpt*` nào; hàm thuần ở `GetGrossMarginAsync` tính ở cấp kỳ/điểm ngày–tháng (không lọc `Sku`); phí lưu thành tổng cộng được trên `RptAggDailySales` (3 cột nullable, cùng job/ô với doanh thu, `NULL` = ô cũ ⇒ fail-closed); cấp SKU `GrossProfitAmount = null` + `OrderLevelFeesNotAllocated`, có `LineGrossMarginAmount` + cầu nối; cấm phân bổ/trừ `0` phí — §0.1 D13, §5.1, §5.2.1, §5.2.4, §6.1, §6.3, BR-001…004/006/009/017, §11, TC-68…TC-77 | — |
+
+> 📌 **Nợ / ảnh hưởng tài liệu khác (lô ký `D-561` A — người + kế toán ký một lần):** `D-567` (5) yêu cầu `docs/features/shipping/shp-002-webhook-trang-thai-van-don.md`
+> (đã duyệt — `docs/bien-ban-duyet-gd3-2-2026-12-16.md`) thêm cột `ShpShipments.ProviderDeliveredAtUtc timestamptz NULL` ở §5.2 (ghi cùng cửa `XacNhanDoiSoat`, chỉ đích `Delivered`),
+> port đọc ở §7 (trả `ProviderDeliveredAtUtc ?? ConfirmedAtUtc`) và bất biến **mốc giao ≤ `ConfirmedAtUtc`**; giữ nguyên nghĩa `ShipmentDeliveredEto.DeliveredAtUtc`.
+> **Chưa** sửa trong phiên này (`rep-002` v0.6 không chạm `SHP-002`); sửa tài liệu đã duyệt ⇒ người ký lại. `arch` được chọn cách lưu khác **cùng nghĩa** (ghi ở tài liệu arch).
 
 ### 15.2 Giả định
 
@@ -955,10 +1077,15 @@ phụ thuộc vào nó để quyết định nghiệp vụ (kế thừa `XC-005`
 | v0.2 | 24/11/2026 | *(điền)* | **Đối chiếu mô hình Nhanh (WP-14)**: sửa toàn bộ theo as-built `WP-08` — 8 bảng `Rpt*`, route `/api/v1/reports/revenue`, DTO `BaoCaoDoanhThuDto`, `numeric(18,2)`/`numeric(18,3)`, mã lỗi `eCommerce:Reports:*`, quyền `eCommerce.Reports`; bỏ chiều kênh/shop (không có), bỏ `ProductVariantId` (D-07), bỏ job đối chiếu/sự kiện ETO (D-47); đóng Q1/Q3/Q5/Q6/Q8 theo as-built + `D-171`; thêm Q10 (thời điểm ghi nhận, `D-114` P4), Q11 (xuất có audit), Q12 (orders-summary đọc bảng nguồn) |
 | v0.3 | 24/11/2026 | *(điền)* | **Áp kết quả decider N57** (`D-114` P2–P4, `D-48`, `D-03`/`D-36`, `D-172`, `D-175`): Q2 = Wavg **di động** + giá vốn **snapshot**; Q4 = **không** trừ VAT lần nữa; Q7 = phí sàn **dự kiến** có cấn trừ + `SettlementPending`; Q9 = nhãn *tạm tính* suy ra + `asOfUtc` (plan); Q10 = ghi nhận khi giao **đã đối soát** (mọi đơn giao vận), thêm BR-REP-002-017; Q11 = CSV FE, audit thuộc `ACC-001`; Q12 = chấp nhận ngoại lệ (D-175). Thêm TC-36…TC-43, cập nhật TC-02/07/08/16/17/18/20/25 |
 | v0.4 | 24/11/2026 | *(điền)* | **Vòng sửa DOCREV vòng 2 (N58) — 5 P2**: §4.3 nhãn PRC "đã có bảng đọc"; BR-001/TC-02 allow-list **hai** mục (job `TongHopBaoCaoService` + `GetTongQuanDonHangAsync`); chốt **chỗ chụp giá vốn** = `RptFactSalesLines.CostUnitAmount`/`CostMissing` (căn cứ `D-114` P2); `SAL-002` **đã có code** (chỉ thiếu snapshot thuế suất trên `OrderLine`); BR-018 thu hẹp "**tại thời điểm tổng hợp**" + thêm TC-44 (huỷ muộn ⇒ backfill ngày đó) |
+| v0.5 | 19/12/2026 | BA (N269, `T-32`) | **Đối chiếu as-built `WP-17` + `WP-26`**: giá vốn **đã có** cửa ghi + duyệt + động cơ (mặc định tắt) + port `ICostPriceLookup` (chỉ dòng đã duyệt) — sửa §0/§4.3/§5.2/§6.3/§7.2/§11/§14.4; chốt kỳ `RepPeriodClose` + cổng `0011` thành as-built ở §3.1/§12; mã kế hoạch dời `0010–0012` → `0018–0020` (va `WP-26`); cập nhật số dòng code; thêm TC-45, Q13–Q15. **Không** đổi công thức tiền/làm tròn |
+| v0.6 | 19/12/2026 | BA (N269, `T-32`) | **Áp `D-566`/`D-567`/`D-568`** (DEC tạm chốt): Q13 Closed — `CostUnitAmount` `numeric(18,4)` chép nguyên, làm tròn một lần ở tiền giá vốn dòng qua `IRoundingPolicy` (§0.1 D9, §5.2.2, §5.2.4, §6.3, BR-005, §11); Q14 Closed — mốc giao đã kẹp, rơi về `ConfirmedAtUtc`, kỳ `DaChot` ⇒ ngày xác nhận, job nhặt theo `ConfirmedAtUtc` (§4.2, §5.2.1, §7.2, BR-017, §11, §12, TC-42 mở rộng 8 ca); Q15 Closed — quyền `eCommerce.Reports.GrossMargin` (§1, §6.1, §6.2, §9, §10, BR-016). Thêm TC-46…TC-55, Q16 (đơn giá kỳ khi nhiều giá), nợ `SHP-002` cho lô ký `D-561` A |
+| v0.7 | 19/12/2026 | BA (N269, `T-32`) | **Áp `D-569`** (DEC tạm chốt): Q16 Closed — `RptGrossMarginSnapshot.CostUnitAmount` của kỳ: một giá chép nguyên, > 1 giá `decimal.Round(CostAmount_kỳ / Σ Quantity, 4, AwayFromZero)` ở hàm thuần, thiếu giá vốn ⇒ `NULL` + cờ, `Σ Quantity = 0` ⇒ dòng muộn nhất + `Warning`, chỉ hiển thị (§5.2.4, §6.3 thêm hàng, §14.4, §15.1). Thêm TC-56…TC-62; BR-002/BR-005 thêm TC vào cột Test. **Không** đổi phần `D-566`/`D-567`/`D-568`, **không** sửa `SHP-002` |
+| v0.8 | 19/12/2026 | BA (N269, `T-32`) | **Sửa DOCREV vòng 5 (1 P1 + 2 P2 + 10 P3):** guard loại tiền khi chụp giá vốn — `CurrencyCode` khác VND/`null` ⇒ `NULL` + `CostMissing` + `Warning`, không quy đổi (`D-177` (6), `D-324` (3); §5.2.2, §6.3, §12, §13, BR-002, TC-63); vị trí fact `DonHang` tất định — dòng đã có fact ở ô `DaChot` giữ nguyên (§4.2, BR-017, §12, TC-42 ⑨); `RptGrossMarginSnapshot` thêm `CostAmount`/`CostMissing` + 2 CHECK + UNIQUE `NULLS NOT DISTINCT` (§5.1, §5.2.4, TC-64, TC-65), mở **Q17** (nơi giữ `GrossProfitAmount`); P3: cạnh `EXT` → `P1`, bỏ INDEX 2 cột, `KeyPrefix` `:249,264`, `Shipment.cs:37-41`, `Currency.DecimalDigits`, ngoại lệ D4/BR-004, AC §14.3, TC-35 phủ `D-172`, thêm TC-66/TC-67 (NFR-003/009). 67 TC |
+| v0.9 | 19/12/2026 | BA (N269, `T-32`) | **Áp `D-570`** (DEC tạm chốt): Q17 Closed — `GrossProfitAmount` **không lưu**, hàm thuần lúc đọc ở cấp kỳ/điểm (§5.2.4, §6.3); 3 cột phí nullable trên `RptAggDailySales` + nghĩa `NULL`/`0` (§5.1, §5.2.1, §11 expand-only); §6.1 `GrossMarginReportDto` (kỳ/điểm/hàng SKU/cầu nối, cờ `OrderLevelFeesNotAllocated`, `FeesNotAggregated`, `LineGrossMarginAmount`); §0.1 D13 sửa chữ; BR-001…004/006/009/017; thêm TC-68…TC-77 (77 TC); §14.4 tick Q17. **Không** đổi phần `D-566`…`D-569`, **không** sửa `SHP-002` |
 
 ---
 
-## Đối chiếu mô hình Nhanh (24/11/2026)
+## Đối chiếu mô hình Nhanh (24/11/2026 · bổ sung 19/12/2026)
 
 Đối chiếu bằng **`mcp__codegraph__codegraph_explore`** + `Read` trên `modules/Reporting/**`, `src/eCommerce.HttpApi/Controllers/ReportsController.cs`,
 `src/eCommerce.EntityFrameworkCore/eCommerceDbContext.cs`, `apps/admin-web/lib/report.ts`.
@@ -1009,3 +1136,34 @@ phụ thuộc vào nó để quyết định nghiệp vụ (kế thừa `XC-005`
 | — (chỗ chụp giá vốn) | §5.1/§5.2.4: "chụp vào fact" nhưng fact **không** có cột; ERD đặt ở bảng kỳ | §5.1/§5.2.2/§5.2.4/§6.3: `RptFactSalesLines.CostUnitAmount` + `CostMissing` là chỗ chụp; bảng kỳ chỉ dẫn xuất | `FactSalesLine.cs:47-58`; `ReportingDbContextModelCreatingExtensions.cs:78-120` |
 | — (allow-list TC-02) | §8.1/TC-02: allow-list "đúng một method" | §8.1/TC-02: allow-list **hai** mục (job `TongHopBaoCaoService` + `GetTongQuanDonHangAsync`); BR-001 chỉ áp đường đọc | `TongHopBaoCaoService.cs:70-71,258-259` |
 | — (huỷ muộn) | §1/§8.1: chứng từ huỷ "không bao giờ xuất hiện trong `Rpt*`" | §1/§8.1/TC-44: đúng **tại thời điểm tổng hợp**; huỷ muộn ⇒ backfill ngày đó | `KhoangTongHop.cs:28,58-72` |
+
+### Bổ sung 19/12/2026 — as-built `WP-17` (giá vốn) + `WP-26` (vận hành read-model)
+
+**Nguồn (truy vấn đồ thị, 19/12/2026):**
+
+- `graph: mcp__codegraph__codegraph_explore "TinhBinhQuanGiaQuyenDiDong CostPriceSource CostEngineRun ICostPriceLookup ICostPriceAdminAppService CostPrice"` → 36 ký hiệu / 5 tệp: `ICostPriceLookup` + `ICostPriceAdminAppService` + `ICostEngineAppService` (`CostPriceContracts.cs:108-141`), `CostPriceLookupAdapter` (chỉ dòng `DaDuyet`), `CostEngineRun`, `CostPriceSource { ThuCong, DongCo }`.
+- `graph: mcp__codegraph__codegraph_explore "Reporting FactSalesLine CostUnitAmount CostMissing RepPeriodClose TongHopBaoCaoService IReportFactReader"` → `CostUnitAmount`/`IReportFactReader` **không có** trong chỉ mục; `RepPeriodClose` + cổng `ChanNeuGiaoKyDaChotAsync` (`TongHopBaoCaoService.cs:464`). Xác nhận bằng `Grep` `modules/Reporting/**`: 0 kết quả `Pricing`/`CostMissing`/`ICostPriceLookup`.
+- `graph: mcp__codegraph__codegraph_explore "ReportingLockKeys TongHop Rebuild PeriodClose Reconciliation RepRunLog RepPeriodStatus ChanNeuGiaoKyDaChotAsync"` → `ReportingLockKeys.cs:9-28`, `RepRunLog`, `ReportAdminAppService` (rebuild/chốt kỳ/đối chiếu).
+- `graph: mcp__codegraph__codegraph_explore "Shipment DeliveredAtUtc ConfirmedAtUtc Reconciliation Source ShipmentStatus"` → `Shipment` (`ShippingHub`) có `ConfirmedAtUtc`, **không** có `DeliveredAtUtc`. `graph: mcp__gitnexus__context "RptFactSalesLine"` → 18 thuộc tính, không cột giá vốn (chỉ mục trễ 754 commit — xác nhận lại bằng `Read`).
+- v0.6 — `graph: mcp__codegraph__codegraph_explore "IRoundingPolicy RoundHalfAwayFromZeroPolicy Shipment.ApplyProviderEvent ConfirmFromReconciliation eCommercePermissionDefinitionProvider Reports"` → `IRoundingPolicy` `RoundingPolicy.cs:11`, `RoundHalfAwayFromZeroPolicy` `:25` (làm tròn theo `Currency.DecimalDigits`); `mocSuKien` kẹp tại `Shipment.cs:298`; `ConfirmFromReconciliation` `:381-390` không có mốc hãng.
+- v0.7 — `graph: mcp__codegraph__codegraph_explore "RptGrossMarginSnapshot GrossMargin CostAmount Reporting"` → `RptGrossMarginSnapshot`/`GrossMargin`/`CostAmount` **không có** trong chỉ mục ⇒ `D-569` là thiết kế kế hoạch, không có code để đối chiếu.
+- v0.8 — `graph: mcp__codegraph__codegraph_explore "CostPriceLookupDto CurrencyCode AmountValue CostPriceLookupAdapter ToDto Currency DecimalDigits"` → `ToDto` chép `AmountValue` **và** `CurrencyCode` (`CostPriceLookupAdapter.cs:93-99`), lô thiếu ⇒ cả hai `null` (`:79`); xác nhận bằng `Grep`: `CostPriceContracts.cs:34,37`, `Currency.cs:19,22,34` (`Vnd`, `Usd`, `DecimalDigits`), `CostEngineService.cs:373-381` (động cơ từ chối khác VND), `eCommerceHttpApiHostModule.cs:249,264` (`KeyPrefix`), `Shipment.cs:37-41`.
+- v0.9 — `graph: mcp__codegraph__codegraph_explore "AggDailySales RptAggDailySales ChannelFeeAmount ShippingFeeActual ConfigureReporting"` → `RptAggDailySales` (`AggDailySales.cs:19-90`) 10 thuộc tính, **0** cột phí/`GrossProfit`; CHECK `CK_RptAggDailySales_Tien_KhongAm` tại `ReportingDbContextModelCreatingExtensions.cs:172-177` ⇒ `D-570` là kế hoạch, không có code để đối chiếu.
+
+| D-xx | Tài liệu v0.4 nói (§mục) | Đã sửa thành (§mục) | Code thật (file:dòng) / kế hoạch |
+|---|---|---|---|
+| D-177 ④ / D-186 | §0/§4.3/§5.2/§11/§14.4: giá vốn "chỉ có bảng đọc, **chưa có cửa ghi**"; chụp "từ bảng đọc `PrcCostPrices`" | Cửa ghi + duyệt + động cơ **đã có**; chụp **qua port `ICostPriceLookup`** (chỉ dòng đã duyệt), không đọc `IRepository<CostPrice>` | `CostPriceContracts.cs:108-141`; `CostPriceLookupAdapter.cs:15-84`; `20261128052137_Added_Pricing_CostEngine` |
+| D-186 / D-318 (5) | §5.2.4/TC-37: `CostingMethod` cấu hình theo tenant ở Reporting; `WarehouseId` tuỳ ý | Setting phương pháp thuộc `Pricing` (`Pricing:PhuongPhapGiaVon`); v1 giá vốn theo SKU toàn hệ thống ⇒ `WarehouseId` luôn `NULL` | `PricingChinhSach.cs:28-41`; `CostEngineService.cs:106-123` |
+| — (as-built `WP-26`) | §3.1/§12: kỳ chốt "**chưa có** bảng `RepPeriodClose`" | Chốt/mở kỳ as-built; job ném `Reports:0011` trước `DELETE`; thêm E8 + dòng §12 | `RepPeriodClose.cs:51-140`; `TongHopBaoCaoService.cs:159-161,464-478` |
+| — (mã lỗi) | §6.4/§12/§14.3: mã kế hoạch `Reports:0010–0012` | Dời `0018–0020` vì `WP-26` đã dùng `0010–0017` | `ReportingErrorCodes.cs:45-66` |
+| D-47 | §5: "8 bảng `Rpt*`, không dựng `Rep*`"; §6.2: "đủ 5 route" | 8 `Rpt*` + 3 `Rep*` vận hành (`REP-001`); test khẳng định 15 route | `eCommerceDbContext.cs:307-328`; `Wp08BaoCaoTests.cs:430-469` |
+| D-114 P4 | §4.2/§8.1/§11: `Shipment.DeliveredAtUtc`; "`modules/Shipping` chưa vào slnx" | `ShippingHub` đã vào slnx; trường mốc giao chưa có tên ⇒ `Q14` (v0.5) | `eCommerce.slnx:104-109`; `Shipment.cs:36-41` |
+| D-566 (v0.6) | §5.2.2/§5.2.4: `CostUnitAmount` `numeric(18,2)?`, Q13 mở | `numeric(18,4)?` chép nguyên; làm tròn một lần ở tiền dòng qua `IRoundingPolicy`; BR-005 ngoại lệ; TC-46…TC-50 | kế hoạch `WP-32`; `RoundingPolicy.cs:11,25`; `PricingDbContextModelCreatingExtensions.cs:120` |
+| D-567 (v0.6) | §4.2/BR-017/TC-42: mốc ngày `DonHang` = `Q14` mở | Mốc giao đã kẹp (rơi về `ConfirmedAtUtc`), kỳ `DaChot` ⇒ ngày xác nhận; port đọc `ShippingHub`; TC-42 8 ca | kế hoạch; `Shipment.cs:298,381-390`; nợ `SHP-002` (§15.1) |
+| D-568 (v0.6) | §6/§9: `GetGrossMarginAsync` dùng `eCommerce.Reports`, Q15 mở | Quyền hẹp `eCommerce.Reports.GrossMargin` (AND với class), cửa `Reports` không lộ giá vốn; TC-51…TC-55 | kế hoạch `WP-32`; `eCommerceConsts.cs:340-360` |
+| D-569 (v0.7) | §5.2.4: đơn giá kỳ khi nhiều giá "chưa chốt — hỏi lại DEC"; Q16 mở | §5.2.4 quy tắc (1)–(5) + §6.3 hàng "Giá vốn đơn vị của kỳ (chỉ hiển thị)"; Q16 Closed; TC-56…TC-62 | kế hoạch `WP-32`; `RptGrossMarginSnapshot` chưa có trong chỉ mục (đồ thị 19/12/2026) |
+| D-177 (6) / D-324 (3) (v0.8) | §5.2.2/§6.3: chép `AmountValue`, bỏ `CurrencyCode`; "loại tiền" không rõ nguồn | Guard: khác VND/`null` ⇒ `NULL` + `CostMissing` + `Warning`, không quy đổi; loại tiền = VND; TC-63 | `CostPriceContracts.cs:34,37`; `CostEngineService.cs:373-381` |
+| D-567 / D-114 P4 (v0.8) | §4.2/BR-017: kỳ `DaChot` "lúc tổng hợp" ⇒ vị trí fact phụ thuộc lúc chạy, rebuild sau chốt `23505` | Dòng đã có fact ở ô `DaChot` giữ nguyên, không ghi lại; TC-42 ⑨ | kế hoạch; `TongHopBaoCaoService.cs:165-166` (xoá theo ô) |
+| D-566 (1) / D-569 (v0.8) | §5.2.4/§5.1: bảng kỳ thiếu `CostAmount`/`CostMissing` + CHECK; UNIQUE không NND | Thêm 2 cột + 2 CHECK + UNIQUE `NULLS NOT DISTINCT`; `GrossProfitAmount` ⇒ Q17; TC-64/TC-65 | kế hoạch; `ReportingDbContextModelCreatingExtensions.cs:218-219` (khuôn NND viết tay) |
+| D-570 (v0.9) | §5.2.4: `GrossProfitAmount` "nơi giữ chưa chốt"; §0.1 D13: cột phí chỉ ở `REP-003`; Q17 mở | Không lưu, tính lúc đọc cấp kỳ/điểm; 3 cột phí trên `RptAggDailySales`; SKU `null` + `OrderLevelFeesNotAllocated` + cầu nối; TC-68…TC-77 | kế hoạch `WP-32`; `AggDailySales.cs:19-44` chưa có cột phí |
+| — (số dòng) | `TongHopBaoCaoService.cs:255-259`, `:112`, `:284-287`; `ReportsController.cs:35-37,60,63` | Cập nhật theo code 19/12/2026 | `TongHopBaoCaoService.cs:119,341-345,361,391`; `ReportsController.cs:37-39,62-65` |
