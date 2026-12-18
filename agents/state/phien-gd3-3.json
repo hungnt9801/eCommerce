@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-447, D-561",
   "ghiChu": "Chuỗi gd3-3 (D-561): tài liệu 6 mã đỏ cứng → người + kế toán ký (T-n) song song WP-54 hạ tầng CI → WP-28 → 30 → 32 → 33 → 34 → 29; SHP-004 + P10 sang chuỗi sau.",
-  "capNhat": "2026-12-18T23:42:39+07:00",
+  "capNhat": "2026-12-19T00:00:12+07:00",
   "rows": [
     {
       "id": "T-28",
@@ -44,15 +44,17 @@
       "dependsOn": [
         "T-28"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N268"
+      ],
       "nhanh": "feat/gd3-wp28-tai-lieu-do-cung",
       "buoc": "D-561 ②: tài liệu SAL-006",
-      "evidence": null,
-      "ghiChu": "D-561",
-      "handover": null,
-      "batDau": null,
-      "xongLuc": null
+      "evidence": "SAL-006 v1.8: DOCREV vong 4 DOC-OK 0 P1 0 P2 5 P3; check-feature-doc -WP14 exit 0; check-agent-artifact docreview exit 0 + decision exit 0 (200 dong); kiem-link PASS; mermaid 215/0; D-565; khong tam duyet (do cung)",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n268.md",
+      "batDau": "2026-12-18T23:43:42+07:00",
+      "xongLuc": "2026-12-19T00:00:12+07:00"
     },
     {
       "id": "T-32",
