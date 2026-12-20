@@ -8,7 +8,7 @@
 | **Ưu tiên** | **Must have** — là **nền** của `REP-002`, `REP-003`, `ACC-001` |
 | **Trạng thái** | 🟡 `Draft` — chờ review |
 | **Người viết / người review** | *(điền)* / **Kiến trúc trưởng + Kế toán** |
-| **Phiên bản / ngày** | `v0.4 — 27/11/2026` |
+| **Phiên bản / ngày** | `v0.5 — 20/12/2026` (thay đổi **additive** sau biên bản ký 06/12/2026 — vào lô ký `gd3-3` `T-n`; §15.4) |
 | **Tài liệu liên quan** | `XC-001` (Money/làm tròn) · `XC-002` (outbox/inbox, ETO, `AggregateVersion`) · `XC-003` (khoá phân tán) · `XC-005` (log/metric) · `XC-006` (thuế GTGT, Mẫu 01) · `REP-002` · `REP-003` · `ACC-001` · `INV-001` (ledger append-only) · `SHP-002/003/004` (nguồn dữ liệu COD — có cảnh báo bảo mật) · `docs/implementation-plan.md` · `docs/structure-and-techstack.md` |
 
 ---
@@ -405,7 +405,20 @@ erDiagram
         uuid StaffId
         varchar DisplayName
     }
+    RptFactSalesDocuments {
+        uuid Id PK
+        uuid TenantId
+        int Nguon "0 BanLe 1 DonHang"
+        uuid DocumentId
+        varchar DocumentNumber
+        date BusinessDate
+        timestamptz OccurredAtUtc
+        decimal DocumentDiscount "ke hoach D-582"
+        decimal LoyaltyDiscountAmount "NULL la chua co nguon"
+        varchar ChannelCode "D-583 NULL cho BanLe"
+    }
     RptAggDailySales ||--o{ RptFactSalesLines : "cung ngay va nguon"
+    RptFactSalesDocuments ||--o{ RptFactSalesLines : "cung Nguon va DocumentId"
 ```
 
 > 📌 **As-built (D-47):** `RptFactSalesLines` là **sổ dòng chứng từ** (grain = dòng nguồn, unique `(TenantId, Nguon, SourceLineId)`);
@@ -564,6 +577,20 @@ Job **thay thế** theo ngày từ nguồn nên số liệu khớp tại thời 
 - **UNIQUE** (NND) `(TenantId, IdempotencyKey)` — chốt lại cùng khoảng **trả dòng cũ**.
 - **Đã đạt 4 ca integration** (`PostgreSqlWp26VanHanhTests`: EX-1..EX-5 — constraint đích danh tồn tại; hai kỳ `DaChot` chồng ⇒ `23P01`; hai kỳ **liền kề** ⇒ nhận; `Mo` chồng `DaChot` ⇒ nhận). Không cần `fallback` `UNIQUE` + trigger.
 
+#### 5.2.7 Bảng `RptFactSalesDocuments` — *fact cấp CHỨNG TỪ (grain = một chứng từ nguồn)* — ⬜ **kế hoạch `WP-34`** (`D-582` (4), `D-583` (1); additive sau biên bản ký 06/12/2026 — vào lô ký `gd3-3`)
+
+| Cột | Kiểu | Null? | Nguồn / ý nghĩa | Ghi chú |
+|---|---|---|---|---|
+| `Id` / `TenantId` | `uuid` / `uuid` | ✖ / ✔ (DB) | `IGuidGenerator` / `ICurrentTenant` | `IMultiTenant`; index `NULLS NOT DISTINCT` |
+| `Nguon` / `DocumentId` | `int` / `uuid` | ✖ | `NguonBaoCao` · `RetailBill.Id`/`Order.Id` | **grain**; tham chiếu mềm (D14) |
+| `DocumentNumber` | `varchar(64)` | ✖ | số chứng từ | như `RptFactSalesLines` |
+| `BusinessDate` / `OccurredAtUtc` | `date` / `timestamptz` | ✖ | **cùng** ngày đích với dòng fact của chứng từ | không tính ngày riêng |
+| `DocumentDiscount` | `numeric(18,2)` | ✖ | chiết khấu **cấp chứng từ** (`ChungTuBanHangNguon.ChietKhauChungTu` ← `RetailBill.DiscountTotal`/`Order.DiscountTotal`, `AnhXaNguonBanHang.cs:46,85`) | CHECK `>= 0` |
+| `LoyaltyDiscountAmount` | `numeric(18,2)` | ✔ | tiền điểm: `BanLe` = `RetailBill.PointsUsedAmount` (`RetailBill.cs:232`); `DonHang` = chưa có snapshot (`D-492` (1)(c)) ⇒ đơn có lần tiêu điểm ghi `NULL`, không có ghi `0` | CHECK `>= 0`; **`NULL` = "chưa có nguồn"**, **cấm** `0` thay "không biết" (`D-179`); đường biết đơn có tiêu điểm = `arch` DoR `WP-34`, chưa có ⇒ `NULL` mọi chứng từ `DonHang` |
+| `ChannelCode` | `varchar(32)` | ✔ | `DonHang` = `Order.ChannelCode` (`Order.cs:19`), rỗng/khoảng trắng ⇒ `NULL`; `BanLe` = `NULL` | **cấm** sentinel (`D-180` (2)); **không** thêm cột kênh trên `RptFactSalesLines` (`D-583` (5)) |
+
+**Index & bất biến:** **UNIQUE** (NND) `(TenantId, Nguon, DocumentId)`; chỉ chứng từ có ≥ 1 dòng fact; ghi bởi **cùng** job, **cùng** UoW, **cùng** tập chứng từ + `BusinessDate` với `RptFactSalesLines` (xoá–chèn theo ô `D-47`, một UoW/ngày `D-580`); theo `(BusinessDate, Nguon)`: `Σ DocumentDiscount = RptAggDailySales.DocumentDiscountTotal` và số dòng = `DocumentCount` (BR-REP-001-016, `TC-26`). Đọc từ module ngoài **chỉ** qua `IReportFactReader.GetSalesDocumentsAsync` (§7.3). Migration expand-only do EF sinh, một chủ migration.
+
 > 📌 **Không có bảng fact theo giờ** (`D-174`): `RptFactSalesLines.OccurredAtUtc` đã có trên từng dòng fact ⇒ tổng hợp theo giờ là **truy vấn lúc đọc** `GROUP BY date_trunc('hour', "OccurredAtUtc")` (quy UTC+7 bằng `ReportingOptions.GioLechUtc`); **không** thêm bảng/job giờ ở GĐ3.
 
 ### 5.3 Ảnh tồn kho — nguồn và công thức (as-built)
@@ -717,7 +744,8 @@ Mọi biên vào từ ngoài (webhook sàn `SAL-005`, IPN `PaymentHub`, webhook 
 ### 7.3 Gọi API ra ngoài
 
 **Không áp dụng — lý do:** `REP-001` **không** gọi NCC nào. Nó đọc DB nội bộ và ghi DB nội bộ.
-Đường "ra ngoài" duy nhất là **file xuất kế toán**, và việc đó do `ACC-001` làm (đọc qua `IReportAppService`).
+Đường "ra ngoài" duy nhất là **file xuất kế toán**, và việc đó do `ACC-001` làm — đọc qua hợp đồng chỉ đọc `IReportFactReader` (in-process, 0 route, 0 permission — `D-183`), **không** qua `IReportAppService`.
+`IReportFactReader.GetPeriodAsync` = đường đọc **trạng thái kỳ** duy nhất cho module ngoài (`D-581`); `IReportFactReader.GetSalesDocumentsAsync` = đường đọc **số cấp chứng từ** (chiết khấu, tiền điểm, `ChannelCode` — §5.2.7) cho module ngoài (`D-582`, `D-583`). `IReportFactReader.GetDailySalesAsync` = đường đọc **doanh thu ngày × nguồn** (`RptAggDailySales`: `Revenue`, `DocumentDiscountTotal`, `DocumentCount`) cho module ngoài — `Revenue` là `RevenueNet` của `REP-002` (`D-574`), `ACC-001` đối chiếu BR-08 (i) (`D-585`). ⬜ Kế hoạch `WP-34` — hôm nay 0 symbol `IReportFactReader`.
 
 **Idempotency key**
 
@@ -757,6 +785,7 @@ Mọi biên vào từ ngoài (webhook sàn `SAL-005`, IPN `PaymentHub`, webhook 
 | **BR-REP-001-013** | Chạy lại **cùng ngày** ⇒ **không** nhân đôi (thay thế theo ngày — thay cho version guard của v0.1) | `DELETE`/`INSERT` (D-47 ①) | **TC-03b**, TC-18 |
 | **BR-REP-001-014** | **"Chưa tổng hợp" ≠ 0**: phản hồi mang `DaTongHop`/`DaCoDuLieu`; `AsOfUtc`/`LagSeconds`/`IsStale` **bổ sung sau** | D7 + test `TC-17` | **TC-17** |
 | **BR-REP-001-015** | **Cấm** dựng SQL bằng nối chuỗi; nhóm/sắp xếp **chỉ** nhận tập **đóng** (enum). **Cấm** PII/token trong bảng read-model | D11 + enum; test quét `TC-21` | **TC-21** |
+| **BR-REP-001-016** | ⬜ *(kế hoạch `WP-34`, `D-582` (4))* `RptFactSalesDocuments` ghi **cùng** job/UoW/tập chứng từ/`BusinessDate` với `RptFactSalesLines`; theo `(BusinessDate, Nguon)`: `Σ DocumentDiscount = RptAggDailySales.DocumentDiscountTotal` **và** số dòng = `DocumentCount`; chạy lại **không** nhân đôi; `LoyaltyDiscountAmount` **không** được `0` thay "không biết" (`NULL`); `BanLe` ⇒ `ChannelCode = NULL` (0 sentinel) | UNIQUE (NND) `(TenantId, Nguon, DocumentId)` + CHECK `>= 0` + xoá–chèn theo ô (§5.2.7) | **TC-26** |
 
 ### 8.2 Xử lý đồng thời
 
@@ -857,6 +886,7 @@ Mọi biên vào từ ngoài (webhook sàn `SAL-005`, IPN `PaymentHub`, webhook 
 | Dapper | ❌ **không** dùng — as-built `Delete` + `InsertMany` qua EF `IRepository` (D11; **đóng Q3**) |
 | Migration (as-built `WP-26`) | `20261126181842_Wp26_VanHanh_BaoCao` — `src/eCommerce.EntityFrameworkCore/Migrations/20261126181842_Wp26_VanHanh_BaoCao.cs`: **3 bảng `Rep*`** (`RepRunLogs`, `RepConsistencyChecks`, `RepPeriodCloses`), **expand-only** (chỉ `CREATE TABLE/INDEX/CHECK`, `CREATE EXTENSION btree_gist`, `EXCLUDE`), **0 FK** |
 | Ràng buộc viết tay trong migration | 4 unique **NND**/partial (§5.2.4/§5.2.5/§5.2.6) + `EXCLUDE USING gist` chỉ chặn hai kỳ `DaChot` (`:133-179`) — EF **không** sinh được NND/partial/`EXCLUDE` |
+| Kế hoạch `WP-34` (`D-582`/`D-583`) | ⬜ bảng thứ 9 **`RptFactSalesDocuments`** (§5.2.7, kèm cột `ChannelCode`) — migration **expand-only** do EF sinh, một chủ migration; `DbSet` + `ConfigureReporting`; rollback xoá bảng an toàn (read-model, dựng lại bằng rebuild) |
 | Kế hoạch GĐ3 | ✅ **đã hiện thực `WP-26`** (`RepRunLogs`/`RepConsistencyChecks`/`RepPeriodCloses`); trước đó `EXCLUDE` + `btree_gist` đã chứng minh trên PG17 (khuôn Tax — `D-171`) và nay **đã đạt 4 ca** ở §5.2.6 |
 | Seed | **Không** seed dữ liệu nghiệp vụ. Chỉ seed permission `eCommerce.Reports` + `.Aggregate` + `.Rebuild` + `.PeriodClose` + `.PeriodReopen` + `.Reconcile` (ABP idempotent; `DbMigrator` cấp cho role `admin`); **không** seed `RptWatermarks` — mốc `null` = chưa chạy |
 | Ảnh hưởng dữ liệu cũ | Backfill bằng job tổng hợp **theo khoảng ngày** (không script SQL rời); mỗi lượt giới hạn **366 ngày** (`Reports:0003`) |
@@ -995,8 +1025,9 @@ Mọi biên vào từ ngoài (webhook sàn `SAL-005`, IPN `PaymentHub`, webhook 
 | **TC-21** | Không SQL nối chuỗi; tham số nhóm/sắp xếp **chỉ** tập đóng | Unit (quét mã nguồn) | tìm `$"SELECT` / `+ "SELECT"` trong module | **0** match; tham số nhóm là enum/tập đóng | **BR-015**, D11 |
 | **TC-22** | **Cấm** rebuild khoảng mở + **bắt buộc** lý do + **cấm** `TonKho` quá khứ | Unit + Integration | `StartRebuild`: thiếu `ToDate`/khoảng đảo; `Reason` rỗng/9 ký tự; `TonKho` ngày cũ | khoảng ⇒ **`0002`/`0003`**; lý do ⇒ **`0016`** (400); `TonKho` quá khứ ⇒ **`0013`** (400); CHECK DB tương ứng | **BR-011**, D10/D-272/D-274 |
 | **TC-23** | Ghi vào kỳ **đã chốt** ⇒ **từ chối** | Integration | chốt kỳ 01–30/09, rồi `StartRebuild`/tổng hợp ngày 15/09 | **0** dòng fact thay đổi; `eCommerce:Reports:0011` (409); `MismatchKind.SuKienTre` **dự trữ** (chưa phát) | A3, D8 |
+| **TC-26** | ⬜ *(kế hoạch `WP-34`)* Fact cấp chứng từ `RptFactSalesDocuments` (`D-582` ⑥ (vi), `D-583` ⑥ (ii)(vi)) | Integration (PG17) | ngày có 2 hoá đơn POS (một có `DiscountTotal = 10000` + `PointsUsedAmount = 5000`) + 1 đơn `ChannelCode = "shopee"` + 1 đơn `ChannelCode = ""`; chạy tổng hợp **hai** lần | theo `(ngày, nguồn)`: `Σ DocumentDiscount = DocumentDiscountTotal`, số dòng = `DocumentCount`; lần 2 **không** nhân đôi; POS `LoyaltyDiscountAmount = 5000`, `ChannelCode IS NULL`; đơn `ChannelCode` rỗng ⇒ `NULL`; schema: `ChannelCode varchar(32)` nullable, `RptFactSalesLines` **0** cột `ChannelCode` — đỏ nếu sentinel hoặc ghi `0` thay `NULL` | **BR-016** |
 
-**Tổng:** **25** test case · phủ **15** BR và **10** NFR.
+**Tổng:** **26** test case · phủ **16** BR và **10** NFR.
 
 ### 14.2 Fixture skeleton (xUnit)
 
@@ -1121,10 +1152,12 @@ public class TongHopDoanhThuTests
 | `v0.2` | 24/11/2026 | *(điền)* | **Đối chiếu mô hình Nhanh (WP-14)**: sửa thân theo `D-47`/`D-48` (grain dòng chứng từ, thay thế theo `(ngày, nguồn)`, doanh thu `Σ thành tiền dòng − chiết khấu chứng từ`, VAT tách, loại chứng từ huỷ); thêm POS `RetailBill` làm nguồn (D-18/D-42); bỏ `ProductVariantId` khỏi fact (D-07), tồn 9–10 chiều (D-27), số lượng `numeric(18,3)` (D-31); cập nhật hiện trạng (module + 8 bảng đã có), mã lỗi `eCommerce:Reports:*`, quyền `eCommerce.Reports`; đóng Q3 (code), Q5 (**D-114 P4**), Q7 (**D-114 P2**) |
 | `v0.3` | 24/11/2026 | *(điền)* | **Áp quyết định WP-14 (đợt C)**: đóng Q1 (**D-170** — `INV-001` 2 bút toán, hệ quả §5.3), Q2 (**D-171** — `EXCLUDE`/`btree_gist` đã chạy thật, điều kiện 4 ca ở §5.2.6), Q4 (**D-172** — Setting 5 phút/3 ngày/900 s), Q6 (**D-173** — không COD trong `REP-001`, nguồn `REC-003`, §7.2), Q8 (**D-174** — không bảng fact giờ, §0/§5.2); không đổi NFR/BR đã chốt |
 | `v0.4` | 27/11/2026 | vai `ba` (N89/W26-2) | **Đồng bộ SRS với `REP-001-arch` đã duyệt + code as-built `WP-26`** — áp `D-270`…`D-274` và 10 `docDeviation`/10 P3 vòng 3: §0/§0.1/§1/§3.1/§3.3/§5.1/§5.2.4–§5.2.6/§6.1/§6.2/§7.3/§8.1/§8.2/§8.3/§9/§10/§11/§12/§13/§14.1–§14.4/§15.1/§15.2. Sửa chính: quyền `eCommerce.Reports.*` (4 quyền con + `Reconcile`); metric **26→30** + tên `rows_written`/`replace_conflict` (mô hình **thay thế**); `Projection smallint`/`RowsWritten bigint`/`Reason` NOT NULL ≥10/`IdempotencyKey` NOT NULL + unique partial `WHERE RequestedBy IS NOT NULL`; `EXCLUDE` chỉ chặn kỳ `DaChot` + `btree_gist`; khoá `report:rebuild` 30 s tách `report:tong-hop` 2 s; `DaChot → DaMoLai` giữ dòng, chốt lại **tái dùng** dòng; `0010–0017` + map HTTP; NFR-007 theo `D-271`; 23→**25** test case; ERD đủ **8** bảng `Rpt*` |
+| `v0.5` | 20/12/2026 | vai `ba` (N273, `T-34`) | **Additive sau biên bản ký 06/12/2026 — đưa vào lô ký `gd3-3` `T-n`** (không đổi hành vi as-built): áp `D-581` (§7.3 `GetPeriodAsync` = đường đọc trạng thái kỳ duy nhất cho module ngoài; sửa "`ACC-001` đọc qua `IReportAppService`" ⇒ `IReportFactReader`, `D-183`), `D-582` (bảng kế hoạch `RptFactSalesDocuments` §5.1 ERD + §5.2.7, BR-REP-001-016, §11, `TC-26`, §7.3 `GetSalesDocumentsAsync`), `D-583` (cột `ChannelCode varchar(32) NULL` trên bảng đó). Tổng 25→**26** test case, 15→**16** BR |
+| `v0.6` | 21/12/2026 | vai `ba` (N274, `T-34`) | **Additive sau biên bản ký 06/12/2026 — đưa vào lô ký `gd3-3` `T-n`** (không đổi hành vi as-built, 0 migration): áp `D-585` — §7.3 thêm một câu `GetDailySalesAsync` (method thứ 7 của `IReportFactReader`, đọc `RptAggDailySales` có sẵn) = đường đọc doanh thu ngày × nguồn cho `ACC-001` BR-08 (i). **Không** thêm BR/TC/bảng (vẫn **26** test case, **16** BR) |
 
 ---
 
-## Đối chiếu mô hình Nhanh (24/11/2026 · bổ sung 27/11/2026)
+## Đối chiếu mô hình Nhanh (24/11/2026 · bổ sung 27/11/2026 · 20/12/2026)
 
 Đối chiếu bằng `codegraph_explore` + `read` trên `modules/Reporting/**`, `modules/Sales/**`, `modules/Pos/**`, `modules/Pricing/**`, `src/eCommerce.EntityFrameworkCore/**`. Bảng dưới là các chỗ lệch **đã sửa trong thân**; phần **chưa có trong code** ghi rõ "kế hoạch GĐ3".
 

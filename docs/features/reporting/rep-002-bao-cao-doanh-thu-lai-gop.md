@@ -659,6 +659,7 @@ erDiagram
 | Lãi gộp dòng (`LineGrossMarginAmount`, cấp SKU) | `Σ LineAmount − CostAmount` của SKU trong kỳ; `null` khi `CostMissing`. Nhãn *"lãi gộp dòng — trước chiết khấu chứng từ, phí sàn, phí ship"*; **không** phải LG2, **cấm** gọi/hiển thị là "lãi gộp" trơn | ⬜ kế hoạch (`D-570` (4)) |
 | Biên lãi gộp (`GrossMarginPercent`) | `GrossProfitAmount / RevenueNet` khi `GrossProfitAmount` có số **và** `RevenueNet <> 0`; ngược lại `NULL` + cờ (hàng SKU luôn `NULL`) | ⬜ kế hoạch |
 
+> 📌 **Ghi chú (`D-582`, 20/12/2026 — không đổi công thức):** `RevenueNet` **gộp** tiền điểm (as-built không trừ `PointsUsedAmount`); doanh thu kế toán của `ACC-001` = `RevenueNet − tiền điểm` (`D-166`, `D-582`).
 > ✅ **Q4 đã đóng (`D-48` + `D-114` P3):** `RevenueNet` đã là *chưa VAT* nên **KHÔNG** trừ VAT lần nữa; `VatAmount`/`VatPercent` chỉ để hiển thị/tách thuế suất.
 > ✅ **Q7 đã đóng (`D-114` P3):** phí sàn **dự kiến** (`Order.ChannelFeeAmount`, `Order.cs:167`) **có** cấn trừ, kèm cờ `SettlementPending`; số thực lấy khi `REC-002` có settlement, chênh lệch điều chỉnh kỳ sau.
 
