@@ -1,22 +1,11 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { APP_NAME } from "@/lib/public-config";
 import { getThemeState } from "@/lib/theme";
+// Inter tự host (W54-2c): build không gọi mạng tới Google. `--font-inter` do `fonts/inter.css` định nghĩa.
+import "./fonts/inter.css";
 import "./globals.css";
-
-/**
- * `next/font` tự host Inter (thay `@import` Google Fonts ở `globals.css`).
- * `vietnamese` **bắt buộc** để giữ dấu tiếng Việt; cùng họ, cùng bộ weight,
- * cùng `swap` ⇒ 0 đổi giao diện. `variable` gắn lên `<html>` cho `--font`.
- */
-const inter = Inter({
-  subsets: ["latin", "vietnamese"],
-  weight: ["300", "400", "500", "600", "700"],
-  display: "swap",
-  variable: "--font-inter",
-});
 
 /**
  * Metadata dịch qua `next-intl` (`docs/ui/01-kien-truc-ui.md` §6.4.3, `D-347` AQ2).
@@ -41,7 +30,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const messages = await getMessages();
 
   return (
-    <html lang={locale} dir="ltr" data-theme={theme} data-density={density} className={inter.variable}>
+    <html lang={locale} dir="ltr" data-theme={theme} data-density={density}>
       <body>
         <NextIntlClientProvider locale={locale} messages={messages}>
           {children}
