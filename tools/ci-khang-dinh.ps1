@@ -73,6 +73,9 @@ $ErrorActionPreference = 'Stop'
 
 $goc = Split-Path -Parent $PSScriptRoot
 
+# WP-54 W54-2a: phan tich log integration chia shard (chi HAM).
+. (Join-Path $PSScriptRoot 'shard-integration.ps1')
+
 if ([string]::IsNullOrWhiteSpace($ThuMucLog)) {
     $ThuMucLog = Join-Path $PSScriptRoot '_tam-kiem'
 }
@@ -268,6 +271,16 @@ if (-not [string]::IsNullOrWhiteSpace($LinkLog)) {
 }
 
 # ══════════════════════════════════════════════════════════════════════════════════════════════════
+# A8 — INTEGRATION CHIA SHARD (WP-54 W54-2a, D-591): moi shard phai co dong Passed!/Failed! va dong tong phai khop
+#      Chi ap dung khi `integration.log` co dong `INTEGRATION SHARD` (log cu mot dong => khong doi hanh vi).
+# ══════════════════════════════════════════════════════════════════════════════════════════════════
+$logIntegration = Doc-Log -DuongDan (Join-Path $ThuMucLog 'integration.log')
+$ptA8 = Phan-Tich-LogIntegration -NoiDung $logIntegration
+if ($ptA8.CoShard) {
+    foreach ($l in $ptA8.Loi) { Them-Loi 'A8' ("integration chia shard: {0}" -f $l) }
+}
+
+# ══════════════════════════════════════════════════════════════════════════════════════════════════
 # KET LUAN + BANG CHUNG
 # ══════════════════════════════════════════════════════════════════════════════════════════════════
 if ($loi.Count -gt 0) {
@@ -288,7 +301,11 @@ function Lay-SoDem {
 }
 
 $demUnit = Lay-SoDem -TenTep 'unit.log' -Mau 'Passed!\s+- Failed:\s+\d+,\s+Passed:\s+\d+'
+# WP-54 W54-2a: integration chia shard => log co NHIEU dong Passed!/Failed! ⇒ CONG het (khong in so shard dau nhu tong).
+#   Log cu (mot dong Passed!, khong co dong `INTEGRATION SHARD`) giu NGUYEN hanh vi.
 $demTichHop = Lay-SoDem -TenTep 'integration.log' -Mau 'Passed!\s+- Failed:\s+\d+,\s+Passed:\s+\d+'
+$ptIntegration = Phan-Tich-LogIntegration -NoiDung (Doc-Log -DuongDan (Join-Path $ThuMucLog 'integration.log'))
+if ($ptIntegration.CoShard) { $demTichHop = $ptIntegration.TomTat }
 $demMermaid = Lay-SoDem -TenTep 'mermaid.log' -Mau 'Tổng:\s*\d+ khối mermaid · lỗi:\s*\d+'
 $demDb = Lay-SoDem -TenTep 'db.log' -Mau 'DB:\s*\d+/\d+ bat bien DAT'
 $demCong = Lay-SoDem -TenTep 'test-cong.log' -Mau 'TEST CONG KIEM:\s*\d+/\d+ DAT'

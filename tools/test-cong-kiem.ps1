@@ -870,6 +870,280 @@ if (-not $ChiKiemDb) {
 }
 
 # ══════════════════════════════════════════════════════════════════════════════════════════════
+# NHOM 1h — `shard-integration.ps1` + `kiem-tat-ca.ps1` buoc [4] + `ci-khang-dinh.ps1` A8 (WP-54 W54-2a, D-591)
+#
+# Chia integration thanh 3 shard (G1 phan bu / G2 loyalty-host / G3 wp53). KHONG chay bo integration that:
+# dung tien trinh GIA (`pwsh` + ma gia lap `dotnet test`) de kiem logic gop/dem/song song.
+# ══════════════════════════════════════════════════════════════════════════════════════════════
+if (-not $ChiKiemDb) {
+    . (Join-Path $PSScriptRoot 'shard-integration.ps1')
+
+    $tepKiemTatCa = Join-Path $PSScriptRoot 'kiem-tat-ca.ps1'
+
+    # Nguon C# gia: hai collection trong MOT tep, lop partial nhieu tep, attribute nam trong chu thich.
+    function Tao-NguonGiaShard {
+        $d = Join-Path $thuMucTam ('shard-nguon-' + [Guid]::NewGuid().ToString('N'))
+        New-Item -ItemType Directory -Force -Path $d | Out-Null
+        $u = [Text.UTF8Encoding]::new($false)
+        [IO.File]::WriteAllText((Join-Path $d 'A.cs'), "[Collection(`"loyalty-host`")]`npublic class LopHai(Fx f)`n{`n}`n`n[Collection(`"wp53`")]`npublic class LopBa`n{`n}`n", $u)
+        [IO.File]::WriteAllText((Join-Path $d 'B.cs'), "/*`n[Collection(`"wp53`")]`npublic class BiChuThich { }`n*/`n[Collection(`"postgres`")]`npublic class LopMot { }`n", $u)
+        [IO.File]::WriteAllText((Join-Path $d 'P1.cs'), "[Collection(`"loyalty-host`")]`npublic partial class LopPartial { }`n", $u)
+        [IO.File]::WriteAllText((Join-Path $d 'P2.cs'), "[Collection(`"loyalty-host`")]`npublic partial class LopPartial { }`n", $u)
+        return $d
+    }
+
+    # Ma gia lap `dotnet test`: doc cau hinh tu bien moi truong FAKE_* (tien trinh con ke thua).
+    function Tao-DotnetGia {
+        $tep = Join-Path $thuMucTam ('dotnet-gia-' + [Guid]::NewGuid().ToString('N') + '.ps1')
+        $ma = @'
+$a = @($args)
+$loc = ''
+for ($i = 0; $i -lt $a.Count; $i++) { if ($a[$i] -eq '--filter') { $loc = $a[$i + 1] } }
+$g = if ($loc -eq '') { 'N0' } elseif ($loc -match 'FullyQualifiedName!~') { 'G1' } elseif ($loc -match 'LopHai') { 'G2' } elseif ($loc -match 'LopBa') { 'G3' } else { 'G1' }
+$n = @{ G1 = [int]$env:FAKE_G1; G2 = [int]$env:FAKE_G2; G3 = [int]$env:FAKE_G3 }
+if ($a -contains '--list-tests') {
+    $tong = if ($g -eq 'N0') { if ($env:FAKE_N0) { [int]$env:FAKE_N0 } else { $n.G1 + $n.G2 + $n.G3 } } else { $n[$g] }
+    'The following Tests are available:'
+    if ($tong -gt 0) { 1..$tong | ForEach-Object { '    Ns.Cls.Test{0}' -f $_ } }
+    exit 0
+}
+$t0 = [DateTime]::UtcNow.Ticks
+Start-Sleep -Milliseconds 1500
+$t1 = [DateTime]::UtcNow.Ticks
+[IO.File]::WriteAllText((Join-Path $env:FAKE_DIR ($g + '.t')), "$t0 $t1")
+$p = $n[$g]
+if (-not [Environment]::GetEnvironmentVariable('FAKE_NOLINE_' + $g)) {
+    ('Passed!  - Failed:     0, Passed:  {0,3}, Skipped:     0, Total:  {0,3}, Duration: 1 s - fake.dll (net10.0)' -f $p)
+}
+$ex = [Environment]::GetEnvironmentVariable('FAKE_EXIT_' + $g)
+if ($ex) { exit ([int]$ex) }
+exit 0
+'@
+        [IO.File]::WriteAllText($tep, $ma, [Text.UTF8Encoding]::new($false))
+        return $tep
+    }
+
+    # Chay Chay-IntegrationShard voi tien trinh gia; `Bien` = bien moi truong FAKE_* them (khoi phuc sau).
+    function Chay-ShardGia {
+        param([int]$SoSongSong = 3, [hashtable]$Bien = @{}, [int]$Nguong = 15)
+
+        $nguon = Tao-NguonGiaShard
+        $gia = Tao-DotnetGia
+        $dirKq = Join-Path $thuMucTam ('shard-kq-' + [Guid]::NewGuid().ToString('N'))
+        New-Item -ItemType Directory -Force -Path $dirKq | Out-Null
+
+        $mac = @{ FAKE_G1 = '10'; FAKE_G2 = '3'; FAKE_G3 = '2'; FAKE_DIR = $dirKq }
+        foreach ($k in $Bien.Keys) { $mac[$k] = [string]$Bien[$k] }
+        $cu = @{}
+        foreach ($k in $mac.Keys) { $cu[$k] = [Environment]::GetEnvironmentVariable($k); [Environment]::SetEnvironmentVariable($k, $mac[$k]) }
+
+        try {
+            $logGop = Join-Path $dirKq 'integration.log'
+            $r = Chay-IntegrationShard -Tep 'pwsh' -ThamSoCoSo @('-NoProfile', '-File', $gia) -ThuMucNguon $nguon `
+                -ThuMucLog $dirKq -LogGop $logGop -SoSongSong $SoSongSong -Nguong $Nguong
+            return [pscustomobject]@{ R = $r; Dir = $dirKq; LogGop = $logGop }
+        }
+        finally {
+            foreach ($k in $mac.Keys) { [Environment]::SetEnvironmentVariable($k, $cu[$k]) }
+        }
+    }
+
+    function Doc-KhoangGia {
+        param([string]$Dir, [string]$G)
+        $t = ([IO.File]::ReadAllText((Join-Path $Dir ($G + '.t')))).Trim() -split ' '
+        return @([long]$t[0], [long]$t[1])
+    }
+
+    Describe 'shard-integration.ps1 + kiem-tat-ca buoc [4] + ci-khang-dinh A8 — chia shard (WP-54 W54-2a)' {
+
+        It 'SH1) Lay-LopTheoCollection tren NGUON THAT: G2 va G3 co lop, lop partial AddressNormalizationTests chi xuat hien MOT lan, khong lop nao o hai collection' {
+            $b = Lay-LopTheoCollection -ThuMucNguon (Join-Path $goc 'test/eCommerce.IntegrationTests')
+            KhangDinh ($b.Contains('loyalty-host') -and @($b['loyalty-host']).Count -ge 1) 'loyalty-host phai co it nhat 1 lop (sinh tu dong tu nguon)'
+            KhangDinh ($b.Contains('wp53') -and @($b['wp53']).Count -ge 1) 'wp53 phai co it nhat 1 lop (sinh tu dong tu nguon)'
+            BangNhau @($b['chuanhoa'] | Where-Object { $_ -eq 'AddressNormalizationTests' }).Count 1 'Lop partial phai xuat hien dung 1 lan'
+            $tatCa = @(); foreach ($k in $b.Keys) { $tatCa += @($b[$k]) }
+            BangNhau @($tatCa | Sort-Object -Unique).Count $tatCa.Count 'Mot lop khong duoc thuoc hai collection'
+        }
+
+        It 'SH2) Lay-LopTheoCollection tren nguon GIA: hai collection trong mot tep, partial nhieu tep dedupe, [Collection] trong chu thich bi bo, doi so khong phai chuoi => throw' {
+            $d = Tao-NguonGiaShard
+            $b = Lay-LopTheoCollection -ThuMucNguon $d
+            BangNhau (@($b['loyalty-host']) -join ',') 'LopHai,LopPartial' 'loyalty-host (partial dedupe)'
+            BangNhau (@($b['wp53']) -join ',') 'LopBa' 'wp53 (khong tinh BiChuThich nam trong chu thich)'
+            BangNhau (@($b['postgres']) -join ',') 'LopMot' 'postgres'
+
+            [IO.File]::WriteAllText((Join-Path $d 'X.cs'), "[Collection(Hang.Ten)]`npublic class LopLa { }`n", [Text.UTF8Encoding]::new($false))
+            $nem = $false
+            try { [void](Lay-LopTheoCollection -ThuMucNguon $d) } catch { $nem = $true }
+            KhangDinh $nem 'Doi so [Collection] khong phai chuoi hang phai throw (fail-closed)'
+        }
+
+        It 'SH3) Tao-BoLocShard: G1 phu dinh MOI lop cua G2 va G3 (dau cham hai dau); G2/G3 khong chua lop la => lop moi luon roi vao G1' {
+            $f = Tao-BoLocShard -LopG2 @('LopHai', 'LopPartial') -LopG3 @('LopBa')
+            foreach ($l in @('LopHai', 'LopPartial', 'LopBa')) {
+                KhangDinh ($f.G1 -like "*FullyQualifiedName!~.$l.*") "G1 thieu phu dinh lop $l"
+            }
+            KhangDinh ($f.G2 -like '*FullyQualifiedName~.LopHai.*' -and $f.G2 -notlike '*LopBa*') 'G2 chi chua lop cua loyalty-host'
+            KhangDinh ($f.G3 -eq 'FullyQualifiedName~.LopBa.') 'G3 chi chua lop wp53'
+            KhangDinh ($f.G1 -notlike '*LopMoi*' -and $f.G2 -notlike '*LopMoi*' -and $f.G3 -notlike '*LopMoi*') 'Lop moi khong co trong filter nao => chay o G1 (phan bu)'
+        }
+
+        It 'SH4) (a) Gop-KetQuaShard: mot shard exit != 0 => DO' {
+            $r = Gop-KetQuaShard -Nguong 15 -Shards @(
+                [pscustomobject]@{ Ten = 'G1'; Ma = 0; NoiDung = 'Passed!  - Failed:     0, Passed:    10, Skipped:     0, Total:    10' },
+                [pscustomobject]@{ Ten = 'G2'; Ma = 1; NoiDung = 'Passed!  - Failed:     0, Passed:     3, Skipped:     0, Total:     3' },
+                [pscustomobject]@{ Ten = 'G3'; Ma = 0; NoiDung = 'Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2' })
+            KhangDinh (-not $r.Ok) 'Shard exit 1 phai lam cong DO'
+            KhangDinh (($r.Loi -join ' ') -match 'G2.*exit 1') 'Loi phai noi shard G2 exit 1'
+            BangNhau $r.DongTong 'INTEGRATION SHARD: 2/3 shard, Passed 15, Failed 0, Skipped 0' 'Dong tong'
+        }
+
+        It 'SH5) (b) Gop-KetQuaShard: shard exit 0 nhung THIEU dong Passed!/Failed! (testhost chet) => DO; Failed > 0 => DO; tong Passed < nguong => DO' {
+            $xanh = 'Passed!  - Failed:     0, Passed:     5, Skipped:     0, Total:     5'
+            $r = Gop-KetQuaShard -Nguong 10 -Shards @(
+                [pscustomobject]@{ Ten = 'G1'; Ma = 0; NoiDung = $xanh },
+                [pscustomobject]@{ Ten = 'G2'; Ma = 0; NoiDung = 'Test host process crashed' },
+                [pscustomobject]@{ Ten = 'G3'; Ma = 0; NoiDung = $xanh })
+            KhangDinh (-not $r.Ok -and ($r.Loi -join ' ') -match 'G2.*THIEU') 'Thieu dong ket qua phai DO (fail-closed)'
+
+            $r2 = Gop-KetQuaShard -Nguong 5 -Shards @(
+                [pscustomobject]@{ Ten = 'G1'; Ma = 0; NoiDung = 'Failed!  - Failed:     1, Passed:     4, Skipped:     0, Total:     5' })
+            KhangDinh (-not $r2.Ok) 'Failed > 0 phai DO'
+
+            $r3 = Gop-KetQuaShard -Nguong 11 -Shards @(
+                [pscustomobject]@{ Ten = 'G1'; Ma = 0; NoiDung = $xanh },
+                [pscustomobject]@{ Ten = 'G2'; Ma = 0; NoiDung = $xanh })
+            KhangDinh (-not $r3.Ok -and ($r3.Loi -join ' ') -match 'nguong') 'Tong Passed < nguong phai DO'
+
+            $r4 = Gop-KetQuaShard -Nguong 10 -Shards @(
+                [pscustomobject]@{ Ten = 'G1'; Ma = 0; NoiDung = $xanh },
+                [pscustomobject]@{ Ten = 'G2'; Ma = 0; NoiDung = $xanh })
+            KhangDinh $r4.Ok 'Doi chieu xanh: 2 shard dat, tong 10 >= nguong 10'
+            BangNhau (Lay-NguongPassedIntegration) 825 'Nguong integration phai la 825 (chi tang)'
+        }
+
+        It 'SH6) (c) Kiem-TongSoCaListTests: N1+N2+N3 != N0 => co loi; N0 = tong => khong loi; shard rong => co loi' {
+            KhangDinh (@(Kiem-TongSoCaListTests -N0 15 -NShard @(10, 3, 2)).Count -eq 0) 'Tong khop phai khong loi'
+            $l = @(Kiem-TongSoCaListTests -N0 16 -NShard @(10, 3, 2))
+            KhangDinh ($l.Count -ge 1 -and ($l -join ' ') -match 'LECH') 'Tong lech phai bao LECH'
+            KhangDinh (@(Kiem-TongSoCaListTests -N0 15 -NShard @(15, 0, 0)).Count -ge 1) 'Shard rong phai bao loi'
+            KhangDinh (@(Kiem-TongSoCaListTests -N0 0 -NShard @(0, 0, 0)).Count -ge 1) 'N0 = 0 phai bao loi (fail-closed)'
+        }
+
+        It 'SH7) (c) Chay-IntegrationShard tien trinh gia: N0 lech tong => DO va KHONG chay shard nao' {
+            $x = Chay-ShardGia -Bien @{ FAKE_N0 = '16' }
+            KhangDinh (-not $x.R.Ok -and ($x.R.Loi -join ' ') -match 'LECH') 'N0 lech phai DO co LECH'
+            KhangDinh (-not (Test-Path (Join-Path $x.Dir 'integration-G1.log'))) 'Khong duoc chay shard khi dem lech'
+        }
+
+        It 'SH8) (a) Chay-IntegrationShard tien trinh gia: G2 exit 1 => DO, nhung G1 va G3 van chay xong (cho MOI shard)' {
+            $x = Chay-ShardGia -Bien @{ FAKE_EXIT_G2 = '1' }
+            KhangDinh (-not $x.R.Ok) 'G2 exit 1 phai DO'
+            KhangDinh (($x.R.Loi -join ' ') -match 'G2: exit 1') 'Loi phai noi G2 exit 1'
+            foreach ($g in @('G1', 'G2', 'G3')) { KhangDinh (Test-Path (Join-Path $x.Dir "$g.t")) "Shard $g phai chay xong (khong dung som)" }
+            KhangDinh ((Get-Content $x.LogGop -Raw) -match 'INTEGRATION SHARD: 2/3 shard') 'Dong tong phai ghi 2/3 shard'
+        }
+
+        It 'SH9) (b) Chay-IntegrationShard tien trinh gia: G3 exit 0 nhung THIEU dong Passed! => DO' {
+            $x = Chay-ShardGia -Bien @{ FAKE_NOLINE_G3 = '1' }
+            KhangDinh (-not $x.R.Ok -and ($x.R.Loi -join ' ') -match 'G3.*THIEU') 'Thieu dong Passed! o G3 phai DO'
+        }
+
+        It 'SH10) (e) -SoSongSong 1 chay du CA BA filter TUAN TU; -SoSongSong 3 chay CHONG LAN; log gop theo thu tu G1,G2,G3 + dong tong' {
+            $tt = Chay-ShardGia -SoSongSong 1
+            KhangDinh $tt.R.Ok ("Tuan tu phai xanh: " + ($tt.R.Loi -join '; '))
+            foreach ($g in @('G1', 'G2', 'G3')) { KhangDinh (Test-Path (Join-Path $tt.Dir "$g.t")) "Tuan tu: thieu shard $g" }
+            $kh = @('G1', 'G2', 'G3' | ForEach-Object { , (Doc-KhoangGia -Dir $tt.Dir -G $_) })
+            $sx = @($kh | Sort-Object { $_[0] })
+            KhangDinh ($sx[1][0] -ge $sx[0][1] -and $sx[2][0] -ge $sx[1][1]) 'SoSongSong 1: cac shard KHONG duoc chay chong lan'
+
+            $ss = Chay-ShardGia -SoSongSong 3
+            KhangDinh $ss.R.Ok ("Song song phai xanh: " + ($ss.R.Loi -join '; '))
+            $kh3 = @('G1', 'G2', 'G3' | ForEach-Object { , (Doc-KhoangGia -Dir $ss.Dir -G $_) })
+            $batDauMuon = ($kh3 | ForEach-Object { $_[0] } | Measure-Object -Maximum).Maximum
+            $ketThucSom = ($kh3 | ForEach-Object { $_[1] } | Measure-Object -Minimum).Minimum
+            KhangDinh ($batDauMuon -lt $ketThucSom) 'SoSongSong 3: ca ba shard phai chay CHONG LAN'
+
+            $nd = [IO.File]::ReadAllText($ss.LogGop)
+            $i1 = $nd.IndexOf('===== SHARD G1'); $i2 = $nd.IndexOf('===== SHARD G2'); $i3 = $nd.IndexOf('===== SHARD G3')
+            KhangDinh ($i1 -ge 0 -and $i1 -lt $i2 -and $i2 -lt $i3) 'Log gop phai theo thu tu co dinh G1,G2,G3'
+            KhangDinh ($nd -match '(?m)^INTEGRATION SHARD: 3/3 shard, Passed 15, Failed 0, Skipped 0') 'Thieu dong tong 3/3 shard Passed 15'
+            KhangDinh ($nd -match 'collection loyalty-host, 2 lop: LopHai, LopPartial') 'Log shard phai in danh sach lop G2 sinh tu dong'
+        }
+
+        It 'SH11) Nguong Passed: tong Passed < nguong truyen vao => DO (Nguong 16 voi tong 15)' {
+            $x = Chay-ShardGia -Nguong 16
+            KhangDinh (-not $x.R.Ok -and ($x.R.Loi -join ' ') -match 'nguong') 'Tong < nguong phai DO'
+        }
+
+        It 'SH12) (d) ci-khang-dinh: nhieu shard => CONG dung (Sigma 825, khong in so shard dau), thieu shard => exit 1 (A8), log cu mot dong => exit 0' {
+            $dong = {
+                param($p, $t) ('   Passed!  - Failed:     0, Passed:  {0,4}, Skipped:     0, Total:  {0,4}, Duration: 1 s - x.dll (net10.0)' -f $p)
+            }
+            $e2e = "   [W1] DAT`nE2E: 3/3 ca DAT`n"
+            $logCong = Tao-NoiDungLogCong
+
+            # (i) 3 shard day du
+            $tm = Tao-ThuMucLogGia -TienTo 'sh-ok' -NoiDungE2e $e2e
+            [IO.File]::WriteAllText((Join-Path $tm 'integration.log'),
+                ((& $dong 575) + "`n" + (& $dong 230) + "`n" + (& $dong 20) + "`nINTEGRATION SHARD: 3/3 shard, Passed 825, Failed 0, Skipped 0`n"))
+            $k = Chay-KhangDinh -NoiDungLog $logCong -ThuMucLog $tm
+            BangNhau $k.Ma 0 '3 shard day du phai exit 0'
+            $out = Get-Content $k.Log -Raw
+            KhangDinh ($out -match 'Passed: 825') "Phai in TONG 825 (khong phai so shard dau). Log:`n$out"
+            KhangDinh ($out -notmatch 'Passed:\s+575') 'Khong duoc in so cua shard dau lam tong'
+
+            # (ii) dong tong noi 3/3 nhung chi 2 dong ket qua => A8
+            $tm2 = Tao-ThuMucLogGia -TienTo 'sh-thieu' -NoiDungE2e $e2e
+            [IO.File]::WriteAllText((Join-Path $tm2 'integration.log'),
+                ((& $dong 575) + "`n" + (& $dong 230) + "`nINTEGRATION SHARD: 3/3 shard, Passed 805, Failed 0, Skipped 0`n"))
+            $k2 = Chay-KhangDinh -NoiDungLog $logCong -ThuMucLog $tm2
+            BangNhau $k2.Ma 1 'Thieu mot dong shard phai exit 1'
+            KhangDinh ((Get-Content $k2.Log -Raw) -match 'A8') 'Thieu neo A8'
+
+            # (iii) chi 2/3 shard dat => A8
+            $tm3 = Tao-ThuMucLogGia -TienTo 'sh-2tren3' -NoiDungE2e $e2e
+            [IO.File]::WriteAllText((Join-Path $tm3 'integration.log'),
+                ((& $dong 575) + "`n" + (& $dong 230) + "`nINTEGRATION SHARD: 2/3 shard, Passed 805, Failed 0, Skipped 0`n"))
+            BangNhau (Chay-KhangDinh -NoiDungLog $logCong -ThuMucLog $tm3).Ma 1 '2/3 shard phai exit 1'
+
+            # (iv) log CU (mot dong Passed!, khong co dong INTEGRATION SHARD) => khong doi hanh vi
+            $tm4 = Tao-ThuMucLogGia -TienTo 'sh-cu' -NoiDungE2e $e2e
+            [IO.File]::WriteAllText((Join-Path $tm4 'integration.log'), ((& $dong 825) + "`n"))
+            BangNhau (Chay-KhangDinh -NoiDungLog $logCong -ThuMucLog $tm4).Ma 0 'Log cu mot dong phai van exit 0'
+        }
+
+        It 'SH13) kiem-tat-ca.ps1 buoc [4]: tham so -SoShardSongSong (ValidateRange, mac dinh min(3, ProcessorCount-1) toi thieu 1) va goi Chay-IntegrationShard voi --no-build + --nologo' {
+            $ma = [regex]::Replace([IO.File]::ReadAllText($tepKiemTatCa), '(?s)<#.*?#>', '')
+            $ma = (($ma -split "`n") | Where-Object { -not $_.TrimStart().StartsWith('#') }) -join "`n"
+            KhangDinh ($ma -match '\[ValidateRange\(1,\s*64\)\]\s*\[int\]\$SoShardSongSong\s*=\s*\[Math\]::Max\(1,\s*\[Math\]::Min\(3,\s*\[Environment\]::ProcessorCount\s*-\s*1\)\)') 'Thieu tham so -SoShardSongSong dung mac dinh'
+            KhangDinh ($ma -match "Chay-IntegrationShard[\s\S]{0,400}'--nologo',\s*'--no-build'\)") 'Buoc [4] phai chay integration voi --no-build'
+            KhangDinh ($ma -match '-SoSongSong\s+\$SoShardSongSong') 'Buoc [4] phai truyen -SoSongSong $SoShardSongSong'
+            KhangDinh ($ma -notmatch "(?s)Buoc 'Integration test[^\n]*\n[\s\S]{0,600}?ChayLenh 'dotnet'") 'Buoc [4] khong duoc quay lai mot lenh dotnet test tuan tu khong shard'
+        }
+
+        It 'SH14) D-592 (a): buoc [4] in dong `SoShardSongSong=<n> ProcessorCount=<p>` (n = gia tri THUC DUNG, p = ProcessorCount) vao DongIn va integration.log; kiem-tat-ca in DongIn' {
+            $p = [Environment]::ProcessorCount
+            foreach ($c in @(@{ In = 2; N = 2 }, @{ In = 1; N = 1 }, @{ In = 0; N = 1 })) {
+                $x = Chay-ShardGia -SoSongSong $c.In
+                $mong = "SoShardSongSong={0} ProcessorCount={1}" -f $c.N, $p
+                KhangDinh (@($x.R.DongIn) -contains $mong) ("DongIn thieu dong '$mong' (SoSongSong=$($c.In)): " + (@($x.R.DongIn) -join ' | '))
+                $nd = [IO.File]::ReadAllText($x.LogGop)
+                KhangDinh ($nd -match ('(?m)^' + [regex]::Escape($mong) + '\r?$')) "integration.log thieu dong '$mong'"
+            }
+
+            # Ca dem lech (khong chay shard) van ghi dong cau hinh vao log gop.
+            $l = Chay-ShardGia -SoSongSong 3 -Bien @{ FAKE_N0 = '16' }
+            KhangDinh ([IO.File]::ReadAllText($l.LogGop) -match ('SoShardSongSong=3 ProcessorCount=' + $p)) 'Log gop (nhanh dem lech) thieu dong cau hinh'
+
+            # kiem-tat-ca.ps1 phai IN toan bo DongIn (dong cau hinh nam trong do) ra gate.log.
+            $ma = [regex]::Replace([IO.File]::ReadAllText($tepKiemTatCa), '(?s)<#.*?#>', '')
+            KhangDinh ($ma -match '\$r\.DongIn\s*\|\s*ForEach-Object\s*\{\s*Write-Output') 'Buoc [4] phai in $r.DongIn (chua dong SoShardSongSong/ProcessorCount)'
+        }
+    }
+}
+
+# ══════════════════════════════════════════════════════════════════════════════════════════════
 # NHOM 1e — `nen-tang.ps1` va LUAT "khong con API chi-Windows" (`XC-007` P-01…P-06, `S9`)
 #
 # 🔑 VI SAO CO NHOM NAY: sua cac diem Windows-only **mot lan** thi lan sau **them mot probe** lai sao chep

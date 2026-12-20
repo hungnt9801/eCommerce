@@ -67,7 +67,11 @@
 param(
     [switch]$BoQuaIntegration,
     [switch]$BoQuaE2E,
-    [switch]$DayDu
+    [switch]$DayDu,
+    # WP-54 W54-2a (D-591): so shard integration chay SONG SONG. Mac dinh min(3, ProcessorCount-1), toi thieu 1.
+    # 1 => chay TUAN TU cung ba filter G1/G2/G3 (duong lui khong can sua ma). KHONG lien quan han cho nao.
+    [ValidateRange(1, 64)]
+    [int]$SoShardSongSong = [Math]::Max(1, [Math]::Min(3, [Environment]::ProcessorCount - 1))
 )
 
 $ErrorActionPreference = 'Stop'
@@ -75,6 +79,8 @@ $ErrorActionPreference = 'Stop'
 # 🔑 Thu vien "mot cho" cho moi thu khac nhau giua Windows va Linux (`XC-007` P-01/P-02, `S9` 21/10/2026).
 #    ⚠️ Chi co HAM ⇒ nap an toan (khong co `param` cap tep de ghi de tham so cua script nay).
 . (Join-Path $PSScriptRoot 'nen-tang.ps1')
+# WP-54 W54-2a: ham chia shard integration (chi HAM, nap an toan).
+. (Join-Path $PSScriptRoot 'shard-integration.ps1')
 
 $goc = Split-Path -Parent $PSScriptRoot
 $thuMucTam = Join-Path $goc 'tools\_tam-kiem'
@@ -243,18 +249,29 @@ Buoc 'Unit test (eCommerce.Tests)' {
 # ── BUOC 3: INTEGRATION TEST ───────────────────────────────────────────────────────────────
 if (-not $BoQuaIntegration) {
     Buoc 'Integration test (eCommerce.IntegrationTests)' {
-        $t = ChayLenh 'dotnet' @('test', (Join-Path $goc 'test\eCommerce.IntegrationTests\eCommerce.IntegrationTests.csproj'),
-            '--nologo') 'integration.log'
+        # WP-54 W54-2a (D-591): `--no-build` (build + kiem moc da xong o buoc [2]) + CHIA 3 SHARD:
+        #   G2 = collection loyalty-host · G3 = collection wp53 · G1 = PHAN BU (lop/collection moi luon roi vao G1).
+        # Danh sach lop SINH TU DONG tu `[Collection]` trong nguon (tools/shard-integration.ps1), khong chep tay.
+        # Buoc [1] don tien trinh KHONG chay lai giua cac shard. Khong doi han cho nao.
+        $r = Chay-IntegrationShard -Tep 'dotnet' `
+            -ThamSoCoSo @('test', (Join-Path $goc 'test\eCommerce.IntegrationTests\eCommerce.IntegrationTests.csproj'), '--nologo', '--no-build') `
+            -ThuMucNguon (Join-Path $goc 'test/eCommerce.IntegrationTests') `
+            -ThuMucLog $thuMucTam -LogGop (Join-Path $thuMucTam 'integration.log') `
+            -SoSongSong $SoShardSongSong
 
-        $dong = Select-String -Path $t.Log -Pattern 'Passed!|Failed!' | Select-Object -First 1
-        if ($dong) { Write-Output ("   {0}" -f $dong.Line.Trim()) }
+        $r.DongIn | ForEach-Object { Write-Output ("   {0}" -f $_) }
 
-        if ($t.Ma -ne 0) {
+        if (-not $r.Ok) {
+            $r.Loi | ForEach-Object { Write-Output ("   LOI: {0}" -f $_) }
+
             # 📌 Integration test dung **Testcontainers** ⇒ neu Docker khong chay thi loi o DAY, va phai
             # **noi ro** vi do la **moi truong**, khong phai **ma nguon**.
-            Select-String -Path $t.Log -Pattern 'Failed |Error Message|Docker|container' -Context 0,2 |
-                Select-Object -First 6 | ForEach-Object { "   $($_.Line.Trim())" }
-            throw "INTEGRATION TEST DO (exit $($t.Ma)) — kiem Docker/Testcontainers truoc khi ket luan ve ma nguon."
+            foreach ($sh in @($r.Shards | Where-Object { $_.Ma -ne 0 })) {
+                Select-String -Path $sh.Log -Pattern 'Failed |Error Message|Docker|container' -Context 0,2 |
+                    Select-Object -First 6 | ForEach-Object { "   [$($sh.Ten)] $($_.Line.Trim())" }
+            }
+
+            throw ("INTEGRATION TEST DO ({0}) — kiem Docker/Testcontainers truoc khi ket luan ve ma nguon." -f ($r.Loi -join '; '))
         }
     }
 }
@@ -283,7 +300,7 @@ Buoc 'Cong tai lieu: WP dang code co duyet khong' {
     # 🚨 VI SAO CO BUOC NAY (`D-209` ⑥, `D-211` ①): "ma nao *chua* ma co WP dang code ⇒ DO" la mot
     #    **DoD** cua `D-209` nhung chua co cong may. 📌 Chay che do `Auto` (`D-422` ②):
     #      · PR GOP `tich-hop/*` → `main` (CI: `GITHUB_BASE_REF`/`GITHUB_HEAD_REF`; local: ten nhanh git)
-    #        ⇒ probe chon `PrGop`: lan luot chay `MergeMain` cho MOI WP co hang `status=xong` trong
+    #        ⇒ probe chon `PrGop`: lan luot chay `MergeMain` cho MOI WP co hang dong-wp `status=xong` (arch WP-54 par.6.2) trong
     #        `agents/state/phien-*.json`; mot WP do ⇒ do, danh sach rong ⇒ do (fail-closed).
     #      · Moi nhanh khac (push `main`, `schedule`, nhanh feat) ⇒ giu NGUYEN hanh vi `Code` cu.
     #    🔒 Khong nhet `MergeMain` vo dieu kien vao day: no doi chu ky **NGUOI** va se lam cong cuc bo

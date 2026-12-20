@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-447, D-561",
   "ghiChu": "Chuỗi gd3-3 (D-561): tài liệu 6 mã đỏ cứng → người + kế toán ký (T-n) song song WP-54 hạ tầng CI → WP-28 → 30 → 32 → 33 → 34 → 29; SHP-004 + P10 sang chuỗi sau.",
-  "capNhat": "2026-12-21T03:32:17+07:00",
+  "capNhat": "2026-12-21T06:23:23+07:00",
   "rows": [
     {
       "id": "T-28",
@@ -236,15 +236,17 @@
       "dependsOn": [
         "W54-1"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N278"
+      ],
       "nhanh": "feat/gd3-wp54-ci-nhanh",
       "buoc": "Thi công (tools/**)",
-      "evidence": null,
-      "ghiChu": "D-561; D-591",
-      "handover": null,
-      "batDau": null,
-      "xongLuc": null
+      "evidence": "test-cong-kiem.ps1 88/90 (76->90 ca; 2 do san: B2 do ca tren HEAD sach, Y1 launcher gitignored); 3 lan chay that Chay-IntegrationShard G1/G2/G3 xanh 825/825 wall 664/609/613 s (tuan tu 1109 s); NC M1-M15 do->xanh; kiem-link PASS; hooks 49/49; D-592; ci-patch docs/ops/WP-54-ci-patch.md; kiem-tat-ca day du chua chay (CI Linux o W54-5)",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n278.md",
+      "batDau": "2026-12-21T03:33:23+07:00",
+      "xongLuc": "2026-12-21T06:23:23+07:00"
     },
     {
       "id": "W54-2c",

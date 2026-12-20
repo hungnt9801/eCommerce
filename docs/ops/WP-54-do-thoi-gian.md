@@ -213,3 +213,182 @@ Cơ sở: trung bình `cong-15-buoc` = **2068 s**; mục tiêu ≤ **1620 s** (6
 ## 8. Đường lùi
 
 Tệp này chỉ là tài liệu mới: `git rm docs/ops/WP-54-do-thoi-gian.md` (một commit). Không có thay đổi hạ tầng, biến môi trường, migration hay secret.
+
+## § Bước 0 — đo cục bộ N278 (hàng `W54-2a`, vai `ops`, 21/12/2026)
+
+Phạm vi: chỉ đo; không sửa `tools/*.ps1`, `.github/**`, test. Mọi log/trx nằm ở `artifacts/w54/` (gitignore). Nhãn: ✅ đã đo · 🔶 suy ra · ❓ chưa đo.
+
+### B0.1 Máy đo (✅) — KHÁC runner CI
+
+- Windows 10 Pro, Intel Xeon E3-1226 v3 @ 3,30 GHz, **4 lõi / 4 luồng** (`ProcessorCount` = 4), RAM vật lý **19,9 GB** (trống ~5,6 GB lúc bắt đầu).
+- Docker Desktop, máy chủ Linux 29.9.3: `NCPU=4`, `MemTotal` ≈ **10,4 GB** (cấu hình giống container 4 CPU / 10 GB của mục 4a).
+- Khác runner `ubuntu-latest`: CPU cũ hơn, Docker chạy trong VM, ổ đĩa khác ⇒ **số tuyệt đối không dùng được cho CI** (tổng integration cục bộ 1109 s so với 801 s trên CI). Lợi thực dưới đây chỉ là ước lượng cục bộ; tỉ lệ mới là thứ đáng tham khảo.
+- Binary: `dotnet build eCommerce.slnx` (1 m 34 s, 0 lỗi, 8 cảnh báo cũ) rồi mọi lần chạy đều `--no-build`.
+
+### B0.2 Cú pháp lọc xunit v2 + VSTest (✅ chạy thật, `--list-tests --no-build`)
+
+`N0` = `dotnet test test/eCommerce.IntegrationTests --no-build --list-tests --nologo` ⇒ **825** ca (khớp 825 của CI), mất ~4 s mỗi lần liệt kê (ước tính 5–15 s của arch §1.3 là quá cao ⇒ giữ được bất biến N0 = N1+N2+N3 ở cổng).
+
+| Filter (`--filter`) | Ca đếm được |
+|---|---:|
+| `FullyQualifiedName~.PostgreSqlSchemaTests.` | 52 |
+| `FullyQualifiedName~.PostgreSqlLoyaltyHttpTests.` | 24 |
+| `FullyQualifiedName~PostgreSqlLoyaltyHttp` (không dấu chấm) | 32 (khớp nhầm cả `PostgreSqlLoyaltyHttpGhiTests`) ⇒ **dấu chấm hai đầu là bắt buộc** |
+| `…~.PostgreSqlSchemaTests.\|…~.PostgreSqlLoyaltyHttpTests.` (toán tử `\|`) | 76 = 52 + 24 |
+| `…~.PostgreSqlSchemaTests.&FullyQualifiedName!~.TC1` (toán tử `&`, `!~`) | 52 (cú pháp được chấp nhận; không có ca nào tên chứa `.TC1`) |
+
+Kết luận: `~`, `!~`, `|`, `&` đều hoạt động; Theory đếm theo từng bộ dữ liệu (số ca = số dòng `--list-tests`, khớp số `Passed` khi chạy). Chiều dài filter: 725–1338 ký tự — không chạm giới hạn dòng lệnh Windows. 🔶 Không có thuộc tính `Collection` để lọc ⇒ danh sách lớp lấy từ `[Collection]` trong nguồn (script `artifacts/w54/map.mjs`, `cls.mjs`) rồi đối chiếu với `--list-tests`.
+
+Số ca theo collection (✅ từ `--list-tests`, **khác** số đếm nguồn `[Fact]/[Theory]` ở §4a vì Theory nở theo dữ liệu):
+
+| Collection | Lớp | Ca |
+|---|---:|---:|
+| `postgres` | 21 | 395 |
+| `loyalty-host` | 15 | 230 |
+| `loyalty-http` | 6 | 49 |
+| `chuanhoa` | 1 (`AddressNormalizationTests`, partial nhiều tệp) | 101 |
+| `anhxa` | 1 | 18 |
+| `wp53` | 4 | 20 |
+| không có `[Collection]` (`Wp53LaMoiTruongPhatTrienTests`, hàm thuần) | 1 | 12 |
+| **Tổng** | | **825** |
+
+Lớp thứ bảy không thuộc collection nào là bằng chứng cho thiết kế "S1 = phần bù": lớp loại này tự rơi vào S1 mà không cần liệt kê.
+
+### B0.3 Phân hoạch ban đầu của arch §1.3 (3 shard) — ✅ đã đo
+
+| Shard | Nội dung | Filter | N | Tuần tự `seq1` | Song song `par1` |
+|---|---|---|---:|---:|---:|
+| S1 | phần bù (postgres + lớp chưa gán) | `!~` mọi lớp của S2, S3 (27 lớp) | **407** | 39 s | 65 s |
+| S2 | `loyalty-host` | `~` 15 lớp | **230** | 195 s | 222 s |
+| S3 | `loyalty-http`+`chuanhoa`+`anhxa`+`wp53` | `~` 12 lớp | **188** | **875 s** | 907 s |
+
+- N1 + N2 + N3 = 407 + 230 + 188 = **825 = N0** (✅), không lớp nào xuất hiện ở hai shard (`uniq -d` = 0).
+- `T1+T2+T3` = **1109 s** (tuần tự, 1 lần); `T_par` = **908 s** (1 lần) ⇒ lợi thực = **201 s** — chỉ vừa đủ ngưỡng 200 s, vì S3 một mình chiếm 875 s.
+- Chạy: 3/3 shard `exit 0`, `Passed` 407 / 230 / 188, `Failed` 0, `Skipped` 0.
+
+Nguyên nhân mất cân bằng (✅ từ trx `seq1`, tổng `duration` ca theo collection): `wp53` **484,6 s** (riêng `Wp53SeedBuocDoiMatKhauTests` 309,8 s; `PostgreSqlShippingHubSeedTests` 86,4 s; `PostgreSqlLoyaltySeedTests` 85,6 s — mỗi ca chạy DbMigrator tiến trình con), `chuanhoa` 149,1 s, `loyalty-host` 140,1 s, `loyalty-http` 58,3 s, `postgres` 15,2 s, `anhxa` 10,3 s. Ước giả thuyết "S1 ~230 ca là nặng nhất" của arch §1.3 **sai**: S1 là shard nhẹ nhất, `wp53` (20 ca) mới là nặng nhất. 🔶 Mỗi collection có thêm ~40 s dựng fixture (PG + Redis + DbMigrator).
+
+### B0.4 Cân lại một lần (§1.6 mục 4) — phân hoạch `G1/G2/G3` (✅ đã đo 3 lần)
+
+| Shard | Nội dung | Filter | N | Wall `rb1` / `rb2` / `rb3` |
+|---|---|---|---:|---|
+| G1 | phần bù: `postgres` + `chuanhoa` + `loyalty-http` + `anhxa` + lớp không collection | `!~` 19 lớp (15 `loyalty-host` + 4 `wp53`), 942 ký tự | **575** | 498 / 511 / 523 s |
+| G2 | `loyalty-host` | `~` 15 lớp | **230** | 251 / 256 / 258 s |
+| G3 | `wp53` | `~` 4 lớp | **20** | 600 / 598 / 605 s |
+
+- N = 575 + 230 + 20 = **825 = N0** (✅ `--list-tests`); mọi lần `exit 0`, `Passed` 575 / 230 / 20, `Failed` 0, `Skipped` 0 (cả 9 tiến trình).
+- `T_par` = **600 / 598 / 605 s**, trung vị **600 s**. Lợi thực so với tuần tự hiện nay (`T1+T2+T3` = 1109 s) = **509 s** (thấp nhất trong 3 lần: 504 s) ≈ 46 % tổng; ⇒ vượt ngưỡng 200 s gấp > 2,5 lần.
+- G3 (`wp53`) là đường găng: không thể chia nhỏ hơn mà không cắt collection `DisableParallelization`. 🔶 Giới hạn dưới của T_par ≈ 600 s trên máy này; thêm shard chỉ có ích nếu tách được `wp53` (việc của `qa`, ngoài phạm vi).
+- Sau mọi lượt đo: `docker ps -aq` từ 8 (nền) lên 9 container — 1 container Ryuk của Testcontainers còn lại (✅ quan sát; đúng rủi ro "container mồ côi" §1.5); không có tiến trình `dotnet test` nào của lượt này còn chạy.
+
+### B0.5 Kết luận theo `D-591` (4) (ngưỡng: lợi thực ≥ 200 s + 5 lần xanh liên tiếp + Σ ca ≥ 825 + tổng `--list-tests` khớp)
+
+| Điều kiện | Kết quả |
+|---|---|
+| Lợi thực ≥ 200 s | ✅ phân hoạch ban đầu 201 s (sát ngưỡng, 1 lần); phân hoạch cân lại **509 s** (3 lần) |
+| Σ `Passed` ≥ 825, `Failed` = 0 | ✅ mọi lần (825 mỗi lần) |
+| N0 = N1+N2+N3 bằng `--list-tests` | ✅ cả hai phân hoạch (825) |
+| 5 lần xanh liên tiếp | ❓ **chưa đạt**: cục bộ có 3 lần xanh liên tiếp cho phân hoạch G (1 lần cho phân hoạch ban đầu); còn thiếu 2 lần + chưa chạy trên runner/Docker Linux thật |
+| 0 ca chạm > 80 % hạn chờ (§1.5) | ❓ chưa đo (cần thanh tra trx/log theo ca; chưa làm) |
+
+**Khuyến nghị: chưa đủ số đo để áp** (`chua-du-so-do`) — chỉ còn thiếu tiêu chí ổn định (2 lần xanh nữa + kiểm hạn chờ + 1 lần đo trên CI Linux); lợi thực không phải vấn đề. Nếu áp, dùng phân hoạch **G1/G2/G3** (phần bù + `loyalty-host` + `wp53`), **không** dùng S1/S2/S3 của arch §1.3. Đề xuất sửa arch §1.3: S3 → chỉ `wp53`; `loyalty-http` + `chuanhoa` + `anhxa` về phần bù. Số ca trên đã dùng đơn vị `--list-tests` (825), thay cho "~230/~190/~157" đếm nguồn.
+
+### B0.6 [15] `test-cong-kiem.ps1` và [27] so ảnh — chưa đo (❓), lý do và cách đo
+
+- **Chưa đo** [15] và [27] ở lượt này: máy dev chỉ có 4 lõi và mọi lượt đo shard cần độc quyền CPU/Docker (chạy chồng sẽ làm sai T_par); lượt đo shard đã chiếm ~2 giờ. Không có số để bịa.
+- [15] (khảo sát nguồn, ✅): tệp 1964 dòng, 76 ca `It`, hàm `It` (dòng 67–80) là điểm chung duy nhất bọc mỗi ca ⇒ đo từng ca chỉ cần thêm `Stopwatch` quanh `& $Than` và in bảng `Nhom/Ten/giây` (việc sửa `tools/test-cong-kiem.ps1` của `W54-2b`/`2a` sau, không làm ở lượt chỉ đo). Có thể đo ngay không sửa tệp bằng bản sao tạm trong `tools/` rồi xoá.
+- [27] (khảo sát nguồn, ✅): `tools/kiem-tat-ca.ps1:849-861` chạy `playwright test -c e2e/visual/playwright.visual.config.ts`; `workers: 1`, `timeout: 90_000` (`apps/admin-web/e2e/visual/playwright.visual.config.ts:44-46`); khởi động Host DLL + `next start` qua `webServer`/`reuseExistingServer`. Ảnh chuẩn chỉ hợp lệ trên Linux ⇒ phân bổ khởi động/27 route phải **đo trên CI Linux** (dispatch `ci.yml` trên nhánh WP, đọc `--reporter=list` hoặc json từng ca).
+
+### B0.7 Lệnh đã chạy (✅ bằng chứng)
+
+- `dotnet build eCommerce.slnx --nologo -v q`
+- `dotnet test test/eCommerce.IntegrationTests --no-build --list-tests --nologo [--filter "<f>"]` (N0, các filter ở B0.2, S1–S3, G1–G3)
+- `dotnet test test/eCommerce.IntegrationTests --no-build --nologo --filter "<f>" --logger "trx;LogFileName=<tag>.trx" --results-directory artifacts/w54/trx` — tuần tự `seq1` (S1→S2→S3), song song `par1` (3 tiến trình cùng lúc), và `rb1`…`rb3` (G1/G2/G3 cùng lúc); thời gian đo bằng `date +%s` quanh từng tiến trình. Kịch bản: `artifacts/w54/run.sh`, `run2.sh`.
+- Phân tích trx: `artifacts/w54/trx.mjs seq1` (tổng `duration` theo collection).
+- Ghi chú trung thực: `par1` chỉ đo 1 lần (kịch bản gốc dự kiến `par1`–`par3` + `seq2`, bị tôi dừng sau `par1` để dành thời gian cho phân hoạch cân lại); `seq` chỉ đo 1 lần (không có lần 2) ⇒ không có trung vị cho `T1`–`T3`.
+
+## § Thi công W54-2a (N278, vai `ops`, 21/12/2026)
+
+Phạm vi: shard integration (`G1/G2/G3` của B0.4) trong cổng cục bộ; chưa đụng `.github/**`. Nhãn: ✅ đã chạy · ❓ chưa làm.
+
+### T1. Tệp đổi
+
+| Tệp | Thay đổi |
+|---|---|
+| `tools/shard-integration.ps1` (mới, chỉ hàm) | `Lay-LopTheoCollection` (quét `[Collection("…")]` theo ranh giới LỚP, bỏ chú thích, partial dedupe, đối số không phải chuỗi hằng ⇒ throw) · `Tao-BoLocShard` (G1 = phần bù, dấu chấm hai đầu) · `Dem-SoCaListTests` · `Kiem-TongSoCaListTests` · `Gop-KetQuaShard` · `Phan-Tich-LogIntegration` · `Chay-CacShard` (tiến trình riêng/shard, `-SoSongSong`, chờ MỌI shard, khởi động shard nặng trước) · `Chay-IntegrationShard` (điều phối) · `Lay-NguongPassedIntegration` (=825, một chỗ, chỉ tăng) |
+| `tools/kiem-tat-ca.ps1` | tham số `-SoShardSongSong` (`ValidateRange(1,64)`, mặc định `min(3, ProcessorCount-1)` tối thiểu 1); bước [4] gọi `Chay-IntegrationShard` với `--no-build`; chú thích bước [6] ⇒ "hàng dong-wp `status=xong`". Không đổi hạn chờ nào |
+| `tools/ci-khang-dinh.ps1` | cộng mọi dòng `Passed!/Failed!` khi có dòng `INTEGRATION SHARD`; điều kiện mới **A8** (M=N, số dòng = N, Σ khớp dòng tổng, Failed=0); log cũ một dòng giữ nguyên |
+| `tools/test-cong-kiem.ps1` | nhóm 1h, 13 ca `SH1`–`SH13` (tiến trình `dotnet` GIẢ, không chạy bộ integration thật) |
+
+Quy tắc cổng: đếm `--list-tests` N0 và N1+N2+N3 (sai ⇒ đỏ, KHÔNG chạy test); sau chạy: mỗi shard exit=0 + có dòng `Passed!|Failed!`, Failed=0, Σ Passed ≥ 825; log nối thứ tự G1,G2,G3 vào `integration.log` + dòng `INTEGRATION SHARD: n/n shard, Passed Σ, Failed Σ, Skipped Σ`; danh sách lớp G2/G3 in vào đầu log mỗi shard.
+
+### T2. `test-cong-kiem.ps1` (✅ chạy `pwsh -File tools/test-cong-kiem.ps1`)
+
+- Trước: 76 `It` (89 sau khi thêm). Sau: **+13 ca** (SH1–SH13). Nhóm 1h chạy riêng (bản trích tạm, đã xoá): 13/13 DAT.
+- Ca đỏ có sẵn, KHÔNG do thay đổi này (lượt 1, tệp không bị đụng): `B2)` của `kiem-ngan-sach-bundle` (khối cũ không khớp vì `ngan-sach-bundle-baseline.ps1` ra CRLF ở working copy) và `Y1)` (hai launcher gitignored `ecommerce-start.ps1`/`ecommerce-run-chung.ps1`, đã biết).
+
+### T3. Negative control (✅ đột biến thủ công → chạy nhóm 1h → khôi phục từ bản sao, `cmp` khớp)
+
+| # | Đột biến | Ca đỏ | Khôi phục xanh |
+|---|---|---|---|
+| M1 | bỏ kiểm shard exit≠0 | SH4, SH5, SH8, SH10 | ✅ 13/13 |
+| M2 | bỏ kiểm thiếu dòng `Passed!/Failed!` | SH5, SH9 | ✅ |
+| M3 | bỏ kiểm N1+N2+N3 = N0 | SH6, SH7 | ✅ |
+| M4 | `Phan-Tich-LogIntegration` bỏ kiểm số dòng = số shard | SH12 | ✅ |
+| M5 | `-SoSongSong` luôn 1 (ép tuần tự) | SH10 | ✅ |
+| M6 | `-SoSongSong 1` bị bỏ qua (luôn song song) | SH10 | ✅ |
+| M7 | bỏ ngưỡng Σ Passed | SH5, SH11 | ✅ |
+| M8 | G1 không phủ định lớp của G3 | SH3 | ✅ |
+| M9 | `ci-khang-dinh` A8 không ghi lỗi | SH12 | ✅ |
+| M10 | `ci-khang-dinh` in số shard đầu làm tổng | SH12 | ✅ |
+| M11 | bước [4] bỏ `--no-build` | SH13 | ✅ |
+| M12 | bước [4] không truyền `-SoShardSongSong` | SH13 | ✅ |
+| M13 | quét nguồn không bỏ khối `/* */` | SH2 | ✅ |
+| M14 | partial không dedupe | SH1, SH2, SH10 | ✅ |
+| M15 | bỏ dòng `SoShardSongSong=<n> ProcessorCount=<p>` (M15a: không `$dongIn.Add` ⇒ SH14 đỏ “DongIn thiếu dòng”; M15b: không ghi vào log gộp ⇒ SH14 đỏ “integration.log thiếu dòng”) | SH14 | ✅ 22/22 nhóm 1d+1h, `cmp` khớp bản sao |
+
+D-592 (a) (N278, W54-2a): `Chay-IntegrationShard` in dòng `SoShardSongSong=<n> ProcessorCount=<p>` (n = `max(1, -SoSongSong)` thực dùng; p = `[Environment]::ProcessorCount`) vào `DongIn` (⇒ stdout bước [4] ⇒ `gate.log`) và đầu `integration.log` (kể cả nhánh đếm lệch). Ca `SH14` (3 giá trị 2/1/0→1, nhánh đếm lệch, bước [4] in `$r.DongIn`). Test: nhóm 1d+1h chạy riêng (bản trích tạm đã xoá) 22/22; `pwsh -NoProfile -File tools/test-cong-kiem.ps1` 88/90 (B2, Y1 đỏ sẵn, không liên quan).
+
+Ghi chú trung thực: lần đầu M13 (bỏ cắt `//`) **không** đỏ vì `[Collection]` trong dòng `//` vốn không khớp neo đầu dòng ⇒ đổi mẫu thử sang khối `/* */` có `[Collection]` ở đầu dòng rồi đột biến đúng nhánh đó (M13). Ca `SH9` ban đầu đỏ thật vì `Doc-KetQuaShard` không nhận log rỗng ⇒ sửa `AllowEmptyString` (đúng lỗi fail-closed cần bắt). Số đếm 9/13, 11/13… đã được đối chiếu với tên ca đỏ (không chỉ số).
+
+### T4. Lệnh
+
+- Chạy riêng bước [4]: **không có** tham số (không thêm theo yêu cầu). Cách cô lập: `pwsh -NoProfile -Command ". tools/shard-integration.ps1; Chay-IntegrationShard -ThamSoCoSo @('test','test/eCommerce.IntegrationTests/eCommerce.IntegrationTests.csproj','--nologo','--no-build') -ThuMucNguon test/eCommerce.IntegrationTests -ThuMucLog artifacts/shard -LogGop artifacts/shard/integration.log -SoSongSong 3"` (sau khi `dotnet build`); chạy tuần tự cùng ba filter: `-SoShardSongSong 1` của `kiem-tat-ca.ps1` hoặc `-SoSongSong 1` ở trên.
+- ❓ Chưa làm: chạy shard thật qua `kiem-tat-ca.ps1` (ORCH chạy 5 lần xanh), đo trên CI Linux, `.github/**` (W54-2c).
+- Đường lùi: `-SoShardSongSong 1` (cùng ba filter, tuần tự); hoặc `git checkout -- tools/kiem-tat-ca.ps1 tools/ci-khang-dinh.ps1` và xoá `tools/shard-integration.ps1` để về một lệnh `dotnet test` cũ.
+
+## § Chạy thật 3 lần qua Chay-IntegrationShard (ORCH, N278)
+
+ORCH chạy thật hàm điều phối của `tools/shard-integration.ps1` (không qua `kiem-tat-ca.ps1`), 3 lần liên tiếp, sau `dotnet build`. Nguồn số: `artifacts/shard-n278/summary.txt`, `artifacts/shard-n278/run<i>.out` (thư mục `artifacts/` bị gitignore, chỉ để dẫn đường; VPS/CI không có). Đã kiểm lại bằng đọc `summary.txt` và grep `DongTong` trong `run*.out` trước khi ghi.
+
+### R1. Lệnh (✅)
+
+```text
+pwsh -NoProfile -Command ". tools/shard-integration.ps1; Chay-IntegrationShard -ThamSoCoSo @('test','test/eCommerce.IntegrationTests/eCommerce.IntegrationTests.csproj','--nologo','--no-build') -ThuMucNguon test/eCommerce.IntegrationTests -ThuMucLog artifacts/shard-n278/run<i> -LogGop artifacts/shard-n278/run<i>/integration.log -SoSongSong 3"
+```
+
+Kịch bản: `artifacts/shard-n278/run.sh`; log: `artifacts/shard-n278/run<i>.out`; tổng hợp: `artifacts/shard-n278/summary.txt`.
+
+### R2. Số đo (✅ đọc từ `summary.txt` và `run*.out`)
+
+| Lần | Exit | Wall | Dòng tổng `DongTong` |
+|---|---:|---:|---|
+| run1 | 0 | 664 s | `INTEGRATION SHARD: 3/3 shard, Passed 825, Failed 0, Skipped 0` |
+| run2 | 0 | 609 s | `INTEGRATION SHARD: 3/3 shard, Passed 825, Failed 0, Skipped 0` |
+| run3 | 0 | 613 s | `INTEGRATION SHARD: 3/3 shard, Passed 825, Failed 0, Skipped 0` |
+
+- Trung vị wall = **613 s** (664 / 609 / 613). Khoảng 609-664 s, chênh 55 s.
+- `docker ps -aq` sau 3 lần = **8**, bằng nền trước đó ⇒ không còn container mồ côi (✅ quan sát; khác lần đo B0.4 là 9 container, nay không còn Ryuk sót).
+
+### R3. Đối chiếu `D-591` (4)
+
+| Điều kiện | Kết quả | Nhãn |
+|---|---|---|
+| Lợi thực cục bộ ≥ 200 s | tuần tự 1109 s (B0.3, 1 lần) − trung vị 613 s ≈ **496 s** ≥ 200 | ✅ |
+| Số lần xanh liên tiếp phân hoạch G1/G2/G3 ≥ 5 | 3 đo thủ công (B0.4) + 3 chạy thật qua `Chay-IntegrationShard` = **6** ≥ 5 | ✅ |
+| Σ `Passed` ≥ 825, `Failed` = 0 | 825 / 0 mỗi lần (3/3 shard) | ✅ |
+| N0 = N1+N2+N3 | `Chay-IntegrationShard` đếm `--list-tests` trước khi chạy, mỗi lần đều qua (nếu lệch thì đỏ, không chạy test) | ✅ |
+| 0 ca chạm > 80 % hạn chờ (§1.5) | chưa quét theo ca | ❓ |
+| Đo trên runner Linux/Docker thật | chưa dispatch `ci.yml` | ❓ |
+
+Ghi chú: lợi thực 496 s dùng mẫu tuần tự 1 lần (không có trung vị cho `T1`-`T3`, xem B0.7), và 6 lần xanh gộp hai cách chạy (B0.4 chạy tay từng filter, 3 lần sau qua hàm điều phối); độ tin cậy của con số 496 s vì vậy thấp hơn con số wall 613 s. Hai mục ❓ còn lại thuộc W54-2c (`.github/**`) và việc quét hạn chờ; chưa có số để ghi.

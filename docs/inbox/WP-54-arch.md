@@ -12,7 +12,7 @@
 
 | # | Mục | Quyết định đề xuất | Ai/hàng | Cần `decider`? |
 |--:|---|---|---|:-:|
-| 1 | Shard integration | 3 shard **tiến trình** `dotnet test --no-build --filter` song song ở bước [4]; shard "phần còn lại" = filter **phủ định**; chỉ áp khi đo giảm ≥ 200 s | `ops` W54-2a + `qa` W54-2b | AQ4 |
+| 1 | Shard integration | 3 shard **tiến trình** `dotnet test --no-build --filter` song song ở bước [4], phân hoạch **đã đo** `G1/G2/G3` (§1.3); shard "phần còn lại" `G1` = filter **phủ định**; chỉ áp khi đo giảm ≥ 200 s | `ops` W54-2a + `qa` W54-2b | AQ4 |
 | 2 | Giảm trùng lặp | `--no-build` ở [4] (bắt buộc khi shard); cache pnpm store + `~/.cache/ms-playwright` = **bản vá** cho người; [15]/[27] **chỉ đo**, không đổi | `ops` W54-2a, người W54-n | — |
 | 3 | Tách job | **Chưa làm**; chỉ mở khi 3 run sau W54-n vẫn > 1620 s; nếu làm thì job gom giữ tên `cong-15-buoc` | người + `decider` | AQ2 |
 | 4 | `next/font` | `next/font/local` tự host **đúng tệp woff2 Google đang trả** (ghi sha256), chứng minh 0 đổi ảnh; đổi ảnh ⇒ lùi về (b) | `fe` W54-2c | AQ3 |
@@ -55,28 +55,42 @@
 
 ### 1.3 Phân shard và bảo đảm "mọi ca thuộc đúng một shard"
 
-| Shard | Collection | Filter | Ca (đếm nguồn, [ops §4a]) |
+| Shard | Collection | Filter | Ca (`--list-tests`, [ops § Bước 0 B0.4]) |
 |---|---|---|---:|
-| `S1-con-lai` | `postgres` + **mọi lớp chưa được gán** | `FullyQualifiedName!~.<L1>.&FullyQualifiedName!~.<L2>.&…` (phủ định mọi lớp của S2, S3) | ~230 |
-| `S2-loyalty-host` | `loyalty-host` | `FullyQualifiedName~.<Lớp a>.\|FullyQualifiedName~.<Lớp b>.\|…` | ~190 |
-| `S3-host-khac` | `loyalty-http` + `chuanhoa` + `anhxa` + `wp53` | như S2 | ~157 |
+| `G1-con-lai` | phần bù: `postgres` + `chuanhoa` + `loyalty-http` + `anhxa` + lớp không có `[Collection]` | `FullyQualifiedName!~.<L1>.&FullyQualifiedName!~.<L2>.&…` (phủ định mọi lớp của G2, G3 — 19 lớp) | 575 |
+| `G2-loyalty-host` | `loyalty-host` (15 lớp) | `FullyQualifiedName~.<Lớp a>.\|FullyQualifiedName~.<Lớp b>.\|…` | 230 |
+| `G3-wp53` | `wp53` (4 lớp) | như G2 | 20 |
+| **Tổng** | | | **825 = N₀** |
 
-Ranh giới trên là **giả thuyết** — chốt lại sau khi đo bước 0 (mục 1.6). Ba bảo đảm, mỗi cái có negative control:
+Cột ca dùng **đơn vị `--list-tests`** (Theory nở theo bộ dữ liệu; khớp số `Passed` khi chạy), N₀ = 825 — thay cho số đếm nguồn "~230/~190/~157" của bản N277.
 
-1. **Không bỏ sót (cấu trúc):** S1 là **phần bù** của S2 ∪ S3 ⇒ lớp mới (của bất kỳ collection nào) **luôn** chạy ở S1. Hệ quả xấu nhất là lệch tải, không phải mất ca.
-2. **Không trùng, không lệch (test bảo vệ, `qa`):** test reflection trong `test/eCommerce.IntegrationTests` (đặt tên ví dụ `ShardBaoPhuTests`, chạy trong S1) —
-   mọi lớp có `[Fact]/[Theory]` phải có `[Collection]` thuộc tập 6 tên đã biết; mỗi lớp được gán **đúng một** shard theo quy tắc collection→shard ở trên.
-   Collection mới chưa có trong quy tắc ⇒ **đỏ** (buộc người thêm cập nhật quy tắc, không âm thầm dồn tải).
-3. **Tổng ca không đổi (đếm ở cổng):** trước khi chạy, cổng gọi `--list-tests` không filter (N₀) và với từng filter (N₁, N₂, N₃) — 🔶 cùng đơn vị đếm
+Ranh giới trên **đã chốt sau khi đo bước 0** (mục 1.6; số đo: [`docs/ops/WP-54-do-thoi-gian.md`](../ops/WP-54-do-thoi-gian.md) § Bước 0 B0.3–B0.5 và § Thi công W54-2a).
+
+**Cập nhật N278:** phân hoạch ban đầu `S1/S2/S3` (S3 = `loyalty-http` + `chuanhoa` + `anhxa` + `wp53` chung một shard) đo lợi thực chỉ **201 s**
+vì shard thứ ba một mình **875 s** (riêng `wp53` 484,6 s tổng `duration` ca) [ops B0.3]. Cân lại một lần theo §1.6 điểm 4 ⇒ `G1/G2/G3`: trung vị `T_par` **600 s**
+so với tuần tự **1109 s** (lợi **509 s**, 3 lần đo) [ops B0.4]. Sau đó 3 lần chạy thật qua `Chay-IntegrationShard` (`tools/shard-integration.ps1`) xanh
+**825/825** (wall 664 / 609 / 613 s; số đo của ORCH phiên N278). Đối chiếu tên cũ: S1 → G1 (vẫn là phần bù, nay gồm thêm `chuanhoa`, `loyalty-http`, `anhxa`),
+S2 = G2, S3 → G3 (chỉ còn `wp53`). `G3` là đường găng (`wp53` không chia được mà không cắt collection `DisableParallelization`).
+
+Ba bảo đảm, mỗi cái có negative control:
+
+1. **Không bỏ sót (cấu trúc):** G1 là **phần bù** của G2 ∪ G3 ⇒ lớp mới (của bất kỳ collection nào, kể cả lớp không có `[Collection]`) **luôn** chạy ở G1.
+   Hệ quả xấu nhất là lệch tải, không phải mất ca.
+2. **Không trùng, không lệch (test bảo vệ, `qa`):** test reflection trong `test/eCommerce.IntegrationTests` (đặt tên ví dụ `ShardBaoPhuTests`, chạy trong G1) —
+   mọi lớp có `[Fact]/[Theory]` phải có `[Collection]` thuộc tập 6 tên đã biết; mỗi lớp được gán **đúng một** shard theo quy tắc collection→shard ở trên
+   (`loyalty-host` → G2, `wp53` → G3, còn lại → G1). Collection mới chưa có trong quy tắc ⇒ **đỏ** (buộc người thêm cập nhật quy tắc, không âm thầm dồn tải).
+   ❓ Hôm nay đã có một lớp **không** `[Collection]` (`Wp53LaMoiTruongPhatTrienTests`, hàm thuần, 12 ca — [ops B0.2]); nó chạy ở G1 theo bảo đảm 1,
+   nhưng sẽ làm test bảo vệ đỏ nếu viết đúng câu chữ trên ⇒ `qa` ở W54-2b phải xử lý ca này (danh sách miễn đích danh hoặc gắn collection) và ghi lại; ARCH không tự chọn.
+3. **Tổng ca không đổi (đếm ở cổng):** trước khi chạy, cổng gọi `--list-tests` không filter (N₀) và với từng filter (N₁, N₂, N₃) — ✅ cùng đơn vị đếm [ops B0.2]
    ⇒ yêu cầu N₁ + N₂ + N₃ = N₀; sai ⇒ **đỏ**. Sau khi chạy: tổng `Passed` các shard ≥ 825 (số ca chỉ tăng — `CLAUDE.md` §3) và `Failed` = 0.
-   ❓ Thời gian `--list-tests` ×4 chưa đo (ước tính 5–15 s mỗi lần); nếu > 40 s tổng ⇒ chỉ giữ bất biến 1 + 2 + tổng `Passed`.
+   ✅ Thời gian `--list-tests` đo ~4 s mỗi lần [ops B0.2] ⇒ giữ đủ ba bảo đảm (ngưỡng bỏ bất biến 3 "> 40 s tổng" không chạm).
 
 ### 1.4 Thi công trong `kiem-tat-ca.ps1` bước [4] (vai `ops`)
 
 - Mỗi shard một tiến trình `dotnet test <csproj> --nologo --no-build --filter "<f>" --results-directory <log>/integ-<shard>` ⇒ log
   `integration-<shard>.log` riêng; chờ **mọi** shard kết thúc (không dừng sớm, để log đủ).
 - **Gộp exit code:** bất kỳ shard `exit ≠ 0` ⇒ `throw` như dòng 257 hiện nay. Shard thiếu dòng `Passed!|Failed!` (testhost chết) ⇒ đỏ (fail-closed).
-- **Gộp log:** nối các log shard theo thứ tự cố định vào `integration.log` (giữ tên tệp mà `ci-khang-dinh.ps1` và artifact đang dùng) rồi thêm một dòng
+- **Gộp log:** nối các log shard theo thứ tự cố định (G1, G2, G3) vào `integration.log` (giữ tên tệp mà `ci-khang-dinh.ps1` và artifact đang dùng) rồi thêm một dòng
   tổng `INTEGRATION SHARD: 3/3 shard, Passed <Σ>, Failed 0, Skipped <Σ>`. `ci-khang-dinh.ps1:291` phải đổi sang **cộng mọi dòng `Passed!`** và đòi
   số dòng = số shard — không được để nó in số của shard đầu như tổng (vùng `ops`).
 - **Giới hạn song song:** tham số `-SoShardSongSong` mặc định `min(3, ProcessorCount − 1)`, tối thiểu 1; bằng 1 ⇒ chạy tuần tự **cùng ba filter**
@@ -228,7 +242,7 @@ W54-2 chạm > 5 tệp ở ba vùng vai ⇒ tách ba lát, mỗi lát ≤ 1 phi�
 
 | Hàng | Vai | Tệp được sửa | DoD (lệnh → exit/số) | Phụ thuộc |
 |---|---|---|---|---|
-| `W54-2a` | `ops` | `tools/kiem-tat-ca.ps1` (bước [4], chú thích [6]), `tools/ci-khang-dinh.ps1` (cộng dòng `Passed!`), `tools/test-cong-kiem.ps1` (ca cho shard: 1 shard đỏ ⇒ cổng đỏ; tổng `--list-tests` lệch ⇒ đỏ), `docs/ops/WP-54-do-thoi-gian.md` (bảng đo bước 0, [15], [27]), WP-54-ci-patch.md trong docs/ops (tệp mới, chưa có) (bản vá mới: cache pnpm + Playwright) | bước 0 đo xong, ghi số; `pwsh -File tools/kiem-tat-ca.ps1` exit 0 với integration Σ Passed ≥ 825, Failed 0; `pwsh -File tools/test-cong-kiem.ps1` exit 0, số ca tăng; negative control: chèn `Assert.Fail` tạm vào một lớp mỗi shard ⇒ cổng **đỏ**, khôi phục ⇒ xanh; 5 lần liên tiếp xanh (1.5); lợi thực ≥ ngưỡng AQ4, nếu không ⇒ để `-SoShardSongSong 1` và ghi số | W54-1 + `D-xx` của AQ4 |
+| `W54-2a` | `ops` | `tools/kiem-tat-ca.ps1` (bước [4], chú thích [6]), `tools/ci-khang-dinh.ps1` (cộng dòng `Passed!`), `tools/test-cong-kiem.ps1` (ca cho shard: 1 shard đỏ ⇒ cổng đỏ; tổng `--list-tests` lệch ⇒ đỏ), `docs/ops/WP-54-do-thoi-gian.md` (bảng đo bước 0, [15], [27]), WP-54-ci-patch.md trong docs/ops (tệp mới, chưa có) (bản vá mới: cache pnpm + Playwright) | bước 0 đo xong, ghi số; `pwsh -File tools/kiem-tat-ca.ps1` exit 0 với integration Σ Passed ≥ 825, Failed 0; `pwsh -File tools/test-cong-kiem.ps1` exit 0, số ca tăng; negative control: chèn `Assert.Fail` tạm vào một lớp mỗi shard (G1/G2/G3, §1.3) ⇒ cổng **đỏ**, khôi phục ⇒ xanh; 5 lần liên tiếp xanh (1.5); lợi thực ≥ ngưỡng AQ4, nếu không ⇒ để `-SoShardSongSong 1` và ghi số | W54-1 + `D-xx` của AQ4 |
 | `W54-2b` | `qa` | `tools/probe-cong-tai-lieu.ps1` (6.2, 6.3), `test/eCommerce.IntegrationTests/<ShardBaoPhu>Tests.cs` (1.3 #2), WP-54-testplan.md trong docs/tests (tệp mới) | `pwsh -File tools/probe-cong-tai-lieu.ps1 -TuKiem` exit 0, số ca ≥ 49 + 6; negative control 6.3 đỏ→xanh có bằng chứng; test bảo vệ: thêm lớp tạm với collection lạ ⇒ đỏ | W54-1 + `D-xx` của AQ1/AQ5; chạy **sau** W54-2a nếu test bảo vệ đọc quy tắc shard của 2a |
 | `W54-2c` | `fe` | `apps/admin-web/app/layout.tsx`, thư mục font mới dưới `apps/admin-web/` + `OFL.txt` | `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm build` exit 0 (trong `apps/admin-web`); so ảnh 27 route ngưỡng 0, `skipped = 0`, 0 tệp ảnh chuẩn đổi — **trên CI Linux** (dispatch `ci.yml` trên nhánh WP); build chặn mạng xanh | W54-1 + `D-xx` của AQ3; độc lập 2a/2b |
 | `W54-n` | người | `.github/workflows/ci.yml` theo WP-54-ci-patch.md trong docs/ops (tệp mới, chưa có), **một commit riêng** | diff = đúng bản vá | W54-2a |
@@ -263,4 +277,4 @@ Không lát nào sửa `eCommerce.slnx`, `Directory.Packages.props`, `pnpm-lock.
 ## 10. Đường lùi tổng
 
 Tệp này chỉ là tài liệu: `git rm docs/inbox/WP-54-arch.md` (một commit). Mỗi lát W54-2a/b/c và bản vá W54-n lùi độc lập bằng `git revert` commit của nó
-(mục 1.6, 2, 3, 4, 6.3); shard còn có công tắc `-SoShardSongSong 1` không cần revert. Không migration, không secret, không đổi branch protection.
+(mục 1.6, 2, 3, 4, 6.3); shard (G1/G2/G3) còn có công tắc `-SoShardSongSong 1` (cùng ba filter, tuần tự) không cần revert. Không migration, không secret, không đổi branch protection.
