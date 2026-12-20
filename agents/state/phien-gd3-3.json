@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-447, D-561",
   "ghiChu": "Chuỗi gd3-3 (D-561): tài liệu 6 mã đỏ cứng → người + kế toán ký (T-n) song song WP-54 hạ tầng CI → WP-28 → 30 → 32 → 33 → 34 → 29; SHP-004 + P10 sang chuỗi sau.",
-  "capNhat": "2026-12-19T03:27:47+07:00",
+  "capNhat": "2026-12-20T22:10:31+07:00",
   "rows": [
     {
       "id": "T-28",
@@ -93,14 +93,16 @@
       "dependsOn": [
         "T-32"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "do-dang",
+      "phien": [
+        "N271"
+      ],
       "nhanh": "feat/gd3-wp28-tai-lieu-do-cung",
       "buoc": "D-561 ②: tài liệu REP-003",
       "evidence": null,
-      "ghiChu": "D-561",
-      "handover": null,
-      "batDau": null,
+      "ghiChu": "REP-003 v0.6: DOCREV vong 5 DOC-CHANGES (0 P1, 3 P2: sequence 4.1, don vi commit, ClosePeriodAsync dem truoc khi luu); BA sua + DOCREV kiem nhanh",
+      "handover": "docs/nhanh/handover-n271.md",
+      "batDau": "2026-12-20T20:42:24+07:00",
       "xongLuc": null
     },
     {
