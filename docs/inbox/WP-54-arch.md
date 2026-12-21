@@ -15,7 +15,7 @@
 | 1 | Shard integration | 3 shard **tiến trình** `dotnet test --no-build --filter` song song ở bước [4], phân hoạch **đã đo** `G1/G2/G3` (§1.3); shard "phần còn lại" `G1` = filter **phủ định**; chỉ áp khi đo giảm ≥ 200 s | `ops` W54-2a + `qa` W54-2b | AQ4 |
 | 2 | Giảm trùng lặp | `--no-build` ở [4] (bắt buộc khi shard); cache pnpm store + `~/.cache/ms-playwright` = **bản vá** cho người; [15]/[27] **chỉ đo**, không đổi | `ops` W54-2a, người W54-n | — |
 | 3 | Tách job | **Chưa làm**; chỉ mở khi 3 run sau W54-n vẫn > 1620 s; nếu làm thì job gom giữ tên `cong-15-buoc` | người + `decider` | AQ2 |
-| 4 | `next/font` | `next/font/local` tự host **đúng tệp woff2 Google đang trả** (ghi sha256), chứng minh 0 đổi ảnh; đổi ảnh ⇒ lùi về (b) | `fe` W54-2c | AQ3 |
+| 4 | `next/font` | `next/font/local` tự host **đúng tệp woff2 Google đang trả** (ghi sha256), chứng minh 0 đổi ảnh; đổi ảnh ⇒ lùi về (b). _Ghi chú N281: cơ chế = `@font-face` thủ công theo `D-593`; lý do: `next/font/local` không có `unicode-range` riêng từng `src`; preload hai tệp đã khôi phục bằng `apps/admin-web/app/fonts/preload-inter.ts` (commit `9e0b51b6`)._ | `fe` W54-2c | AQ3 |
 | 5 | Chromium | Chưa có sự cố tái hiện ⇒ chỉ cache, **không** thêm retry; TC-23 là nghi vấn flake riêng | người W54-n; `qa` mở artifact | — |
 | 6 | Khe `D-422`/`D-496` | Lọc `loai = dong-wp`; hàng `xong` **thiếu `loai` ⇒ `Loi` (fail-closed)** — hôm nay 0 hàng thiếu | `qa` W54-2b | AQ1, AQ5 |
 
@@ -172,6 +172,8 @@ Sự kiện (ORCH xác minh): ✅ `apps/admin-web/app/layout.tsx` dùng `Inter` 
      và đang khớp ảnh chuẩn ở ngưỡng 0 ✅ (run xanh [ops §1]); ghi URL + `sha256` vào chú thích `layout.tsx` hoặc `README` thư mục font.
   2. Khai báo `next/font/local` cùng `variable: '--font-inter'`, `display: 'swap'`, `weight: '300 700'`; ❓ khác biệt `unicode-range` và fallback metric
      (`adjustFontFallback`) giữa loader google và local chưa kiểm — W54-2c đối chiếu CSS sinh ra trong `.next/static/css` trước/sau.
+     > **Ghi chú sau triển khai (N281):** cơ chế = `@font-face` thủ công theo `D-593`; lý do: `next/font/local` không có `unicode-range` riêng từng `src`.
+     > Preload hai tệp (latin + vietnamese) đã khôi phục bằng `apps/admin-web/app/fonts/preload-inter.ts` (commit `9e0b51b6`).
   3. **Chứng minh:** so ảnh 27 route ở ngưỡng 0, `skipped = 0`, **không** cập nhật tệp nào dưới thư mục ảnh chuẩn (`git diff --stat` thư mục ảnh chuẩn = rỗng)
      trên CI Linux (G6 — Windows đỏ tất yếu ở so ảnh); cộng `pnpm build` trong container chặn mạng sau `pnpm install` ❓ (cách chặn chọn ở W54-2c) để chứng minh
      không còn gọi Google.
@@ -269,7 +271,7 @@ Không lát nào sửa `eCommerce.slnx`, `Directory.Packages.props`, `pnpm-lock.
 |---|---|---|---|---|
 | `WP-54-AQ1` | Hàng `xong` thiếu `loai` trong `phien-*.json`? | **fail-closed (`Loi` ⇒ đỏ)** | giữ hành vi cũ + cảnh báo | 0 hàng thiếu hôm nay (6.1); cảnh báo mở lại khe `D-496` |
 | `WP-54-AQ2` | Tách job `cong-15-buoc` ngay ở W54-2? | **Không — chỉ khi 3 run sau W54-n có trung vị > 1620 s**; nếu tách thì job gom giữ tên `cong-15-buoc` | tách ngay | Tách tăng phút runner và chạm required check (người); shard chưa đo |
-| `WP-54-AQ3` | `next/font`? | **(a) `next/font/local` với đúng tệp Google đang trả + chứng minh 0 đổi ảnh; đổi ảnh ⇒ lùi (b) không retry** | (b) cache + retry; (c) kết hợp | Gỡ gốc rễ phụ thuộc mạng; retry build che lỗi thật |
+| `WP-54-AQ3` | `next/font`? | **(a) `next/font/local` với đúng tệp Google đang trả + chứng minh 0 đổi ảnh; đổi ảnh ⇒ lùi (b) không retry**. _Ghi chú N281: cơ chế = `@font-face` thủ công theo `D-593`; lý do: `next/font/local` không có `unicode-range` riêng từng `src`; preload hai tệp đã khôi phục bằng `apps/admin-web/app/fonts/preload-inter.ts` (commit `9e0b51b6`)._ | (b) cache + retry; (c) kết hợp | Gỡ gốc rễ phụ thuộc mạng; retry build che lỗi thật |
 | `WP-54-AQ4` | Ngưỡng áp shard? | **Lợi thực cục bộ ≥ 200 s + 5 lần liên tiếp xanh** | ≥ 100 s; luôn áp | Dưới 200 s không đủ đưa 2068 s về gần 1620 s, mà thêm độ phức tạp |
 | `WP-54-AQ5` | Hàng `T-5` (`dong-wp`, `WP-28`, chỉ tài liệu) đưa WP-28 vào danh sách PR gộp? | **Giữ** — `tich-hop/gd3-3` thật sự chứa thay đổi tài liệu WP-28 chưa ký; `MergeMain` đỏ tới khi ký là đúng nghĩa; ghi rõ trong `D-xx` | đổi `loai` của `T-5`; lọc thêm theo mẫu `id` | Lọc theo `id` giòn; đổi `loai` sửa lịch sử trạng thái |
 | `WP-54-AQ6` | Chromium: thêm retry tải ngay? | **Không** — chỉ cache; retry ≤ 3 quanh `playwright install` khi có log đỏ thật | thêm retry phòng ngừa | Chưa có sự cố tái hiện (mục 5) |
