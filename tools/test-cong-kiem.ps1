@@ -1019,7 +1019,7 @@ exit 0
                 [pscustomobject]@{ Ten = 'G1'; Ma = 0; NoiDung = $xanh },
                 [pscustomobject]@{ Ten = 'G2'; Ma = 0; NoiDung = $xanh })
             KhangDinh $r4.Ok 'Doi chieu xanh: 2 shard dat, tong 10 >= nguong 10'
-            BangNhau (Lay-NguongPassedIntegration) 825 'Nguong integration phai la 825 (chi tang)'
+            BangNhau (Lay-NguongPassedIntegration) 829 'Nguong integration phai la 829 (chi tang)'
         }
 
         It 'SH6) (c) Kiem-TongSoCaListTests: N1+N2+N3 != N0 => co loi; N0 = tong => khong loi; shard rong => co loi' {
@@ -1076,7 +1076,7 @@ exit 0
             KhangDinh (-not $x.R.Ok -and ($x.R.Loi -join ' ') -match 'nguong') 'Tong < nguong phai DO'
         }
 
-        It 'SH12) (d) ci-khang-dinh: nhieu shard => CONG dung (Sigma 825, khong in so shard dau), thieu shard => exit 1 (A8), log cu mot dong => exit 0' {
+        It 'SH12) (d) ci-khang-dinh: nhieu shard => CONG dung (Sigma 829, khong in so shard dau), thieu shard => exit 1 (A8), log cu mot dong => exit 0' {
             $dong = {
                 param($p, $t) ('   Passed!  - Failed:     0, Passed:  {0,4}, Skipped:     0, Total:  {0,4}, Duration: 1 s - x.dll (net10.0)' -f $p)
             }
@@ -1086,17 +1086,17 @@ exit 0
             # (i) 3 shard day du
             $tm = Tao-ThuMucLogGia -TienTo 'sh-ok' -NoiDungE2e $e2e
             [IO.File]::WriteAllText((Join-Path $tm 'integration.log'),
-                ((& $dong 575) + "`n" + (& $dong 230) + "`n" + (& $dong 20) + "`nINTEGRATION SHARD: 3/3 shard, Passed 825, Failed 0, Skipped 0`n"))
+                ((& $dong 579) + "`n" + (& $dong 230) + "`n" + (& $dong 20) + "`nINTEGRATION SHARD: 3/3 shard, Passed 829, Failed 0, Skipped 0`n"))
             $k = Chay-KhangDinh -NoiDungLog $logCong -ThuMucLog $tm
             BangNhau $k.Ma 0 '3 shard day du phai exit 0'
             $out = Get-Content $k.Log -Raw
-            KhangDinh ($out -match 'Passed: 825') "Phai in TONG 825 (khong phai so shard dau). Log:`n$out"
-            KhangDinh ($out -notmatch 'Passed:\s+575') 'Khong duoc in so cua shard dau lam tong'
+            KhangDinh ($out -match 'Passed: 829') "Phai in TONG 829 (khong phai so shard dau). Log:`n$out"
+            KhangDinh ($out -notmatch 'Passed:\s+579') 'Khong duoc in so cua shard dau lam tong'
 
             # (ii) dong tong noi 3/3 nhung chi 2 dong ket qua => A8
             $tm2 = Tao-ThuMucLogGia -TienTo 'sh-thieu' -NoiDungE2e $e2e
             [IO.File]::WriteAllText((Join-Path $tm2 'integration.log'),
-                ((& $dong 575) + "`n" + (& $dong 230) + "`nINTEGRATION SHARD: 3/3 shard, Passed 805, Failed 0, Skipped 0`n"))
+                ((& $dong 579) + "`n" + (& $dong 230) + "`nINTEGRATION SHARD: 3/3 shard, Passed 809, Failed 0, Skipped 0`n"))
             $k2 = Chay-KhangDinh -NoiDungLog $logCong -ThuMucLog $tm2
             BangNhau $k2.Ma 1 'Thieu mot dong shard phai exit 1'
             KhangDinh ((Get-Content $k2.Log -Raw) -match 'A8') 'Thieu neo A8'
@@ -1104,12 +1104,12 @@ exit 0
             # (iii) chi 2/3 shard dat => A8
             $tm3 = Tao-ThuMucLogGia -TienTo 'sh-2tren3' -NoiDungE2e $e2e
             [IO.File]::WriteAllText((Join-Path $tm3 'integration.log'),
-                ((& $dong 575) + "`n" + (& $dong 230) + "`nINTEGRATION SHARD: 2/3 shard, Passed 805, Failed 0, Skipped 0`n"))
+                ((& $dong 579) + "`n" + (& $dong 230) + "`nINTEGRATION SHARD: 2/3 shard, Passed 809, Failed 0, Skipped 0`n"))
             BangNhau (Chay-KhangDinh -NoiDungLog $logCong -ThuMucLog $tm3).Ma 1 '2/3 shard phai exit 1'
 
             # (iv) log CU (mot dong Passed!, khong co dong INTEGRATION SHARD) => khong doi hanh vi
             $tm4 = Tao-ThuMucLogGia -TienTo 'sh-cu' -NoiDungE2e $e2e
-            [IO.File]::WriteAllText((Join-Path $tm4 'integration.log'), ((& $dong 825) + "`n"))
+            [IO.File]::WriteAllText((Join-Path $tm4 'integration.log'), ((& $dong 829) + "`n"))
             BangNhau (Chay-KhangDinh -NoiDungLog $logCong -ThuMucLog $tm4).Ma 0 'Log cu mot dong phai van exit 0'
         }
 
@@ -1634,7 +1634,8 @@ if (-not $ChiKiemDb) {
         It 'Y10) PR gop: -CheDo Auto trong ngu canh tich-hop/* -> main chay MergeMain tung WP (D-422 (2))' {
             # 🚨 `D-422` ②: PR gop `tich-hop/ui` → `main` (#25) tung DO o buoc [6] vi `Code` khong suy
             #    duoc WP tu nhanh tich hop. Ca nay chay thu DUNG ngu canh do tren repo THAT: probe `Auto`
-            #    phai chon `PrGop` va chay `MergeMain` cho DUNG tap WP cua moi hang `xong` hien co.
+            #    phai chon `PrGop` va chay `MergeMain` cho DUNG tap WP cua moi hang `xong` + `loai = dong-wp`
+            #    hien co (`D-496`, `D-591` (1): so `loai` phan biet hoa-thuong).
             # 🔑 `D-442`: tap mong doi `E` tu tinh tu `agents/state/phien-*.json` (KHONG goi ham cua probe,
             #    tranh tu khang dinh); 20 WP cu (`D-407`/`D-422` ②) la tap con bat buoc `DAT`; WP moi doi
             #    chieu voi `-CheDo MergeMain` chay rieng.
@@ -1650,7 +1651,7 @@ if (-not $ChiKiemDb) {
                 $duY10 = [IO.File]::ReadAllText($f.FullName, [Text.Encoding]::UTF8) | ConvertFrom-Json -ErrorAction Stop
 
                 foreach ($hang in @($duY10.rows)) {
-                    if ($hang.status -ceq 'xong' -and ([string]$hang.dot) -cmatch '^WP-\d{1,3}$') {
+                    if ($hang.status -ceq 'xong' -and ([string]$hang.loai) -ceq 'dong-wp' -and ([string]$hang.dot) -cmatch '^WP-\d{1,3}$') {
                         [void]$tapY10.Add([int](([string]$hang.dot).Substring(3)))
                     }
                 }

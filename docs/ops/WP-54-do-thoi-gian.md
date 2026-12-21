@@ -392,3 +392,28 @@ Kịch bản: `artifacts/shard-n278/run.sh`; log: `artifacts/shard-n278/run<i>.o
 | Đo trên runner Linux/Docker thật | chưa dispatch `ci.yml` | ❓ |
 
 Ghi chú: lợi thực 496 s dùng mẫu tuần tự 1 lần (không có trung vị cho `T1`-`T3`, xem B0.7), và 6 lần xanh gộp hai cách chạy (B0.4 chạy tay từng filter, 3 lần sau qua hàm điều phối); độ tin cậy của con số 496 s vì vậy thấp hơn con số wall 613 s. Hai mục ❓ còn lại thuộc W54-2c (`.github/**`) và việc quét hạn chờ; chưa có số để ghi.
+
+## § Quét thời gian so với hạn chờ (`D-592` (b), `N280`, vai `qa`)
+
+Chép từ [`docs/tests/WP-54-testplan.md`](../tests/WP-54-testplan.md) §4.3 (`D-592` (b)). Mục này đóng dòng ❓ "0 ca chạm > 80 % hạn chờ" của bảng R3 ở trên; dòng đo trên runner Linux/Docker thật không đổi.
+
+Máy dev Windows, `ProcessorCount=4`, RAM 19,9 GB; gọi đúng `Chay-IntegrationShard -SoSongSong 3` của bước [4] thêm `--logger trx`; tiến trình con đo bằng cách lấy mẫu
+(`Win32_Process` + `netstat`, chu kỳ ~1–2 s, chỉ đọc). Kết quả: `--list-tests` N₀ = 829 = 579 + 230 + 20; `INTEGRATION SHARD: 3/3 shard, Passed 829, Failed 0, Skipped 0`;
+tường **672,9 s** (gồm 4 lượt `--list-tests`).
+
+| Hạn chờ | Ngưỡng 80 % | Đo được (max) | Vượt |
+|---|---:|---:|---:|
+| DbMigrator 5 phút (`Wp53MoiTruongTienTrinh.cs:140`) | 240 s | 46,9 s thời gian sống tiến trình (29 tiến trình, trung vị 20,8) | 0 |
+| Health Host 3 phút (`:180`) | 144 s | 27,8 s từ khởi chạy tới lúc mở cổng nghe (8 tiến trình, trung vị 6,8) — **số thay thế** cho thời điểm `/health-status` 200 | 0 |
+| Ca test (xUnit không đặt `Timeout`; so với hạn chặt nhất 144 s) | 144 s | 95,2 s (`TC21_a` `development`) | 0 |
+| `HttpClient` 60 s mỗi request | 48 s | 3 ca dài hơn 48 s (95,2 · 53,9 · 49,2 s) nhưng phần lớn là DbMigrator + khởi động Host; phần còn lại sau khi Host mở cổng ≲ 20 s | 0 (suy ra, không đo từng request) |
+
+**Số ca vượt 80 % hạn chờ: 0** ⇒ không đổi mặc định `-SoShardSongSong`, không đổi hạn chờ, không skip ca.
+
+| Shard | Ca | Σ duration (s) | Tường trx (s) | Ca chậm nhất (s · lớp · ca rút gọn) |
+|---|---:|---:|---:|---|
+| G1 | 579 | 300,3 | 550,3 | 35,4 `ShippingHubW212eDbHttpTests.Hai_tien_trinh_Host_Redis_that…` · 19,8 `ShippingHubW212eHttpTests.W212e_HTTP_ma_tran_8_route…` · 13,2 `AddressNormalizationTests.D476_lo_giu_dich…` · 12,4 `…TC44_BR007_NoMapping…` · 11,2 `ShippingHubW212eHttpTests…IsConfirmedByCarrier…` |
+| G2 | 230 | 184,8 | 301,8 | 36,0 `ShippingHubWebhookB1HostTests.TC02…1000_lan_trung_TUAN_TU` · 19,5 `…1000_lan_trung_SONG_SONG` · 10,3 `ShippingHubD532HostTests.TC88…` · 10,1 `PostgreSqlLoyaltyCongTests.A1_that…` · 10,1 `…A2_A3_that…` |
+| G3 | 20 | 602,6 | 656,1 | 95,2 `Wp53SeedBuocDoiMatKhauTests.TC21_a (development)` · 53,9 `…TC21_b` · 49,2 `…TC21_a (" Development ")` · 44,8 `…TC21_a (Development)` · 33,5 `…TC22_b (null)` |
+
+`G3` vẫn là đường găng. Bốn ca của `ShardBaoPhuTests` tổng ~2,1 s. Trx và log nằm ngoài repo (không commit).

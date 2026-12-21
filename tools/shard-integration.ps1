@@ -13,10 +13,11 @@
 <#
     NGUONG SO CA PASSED TOI THIEU CUA INTEGRATION (CHI TANG - CLAUDE.md par.3, "so ca chi tang").
     Dat o MOT cho duy nhat. Tang khi them ca integration; giam phai co ly do + nguoi duyet.
-    Gia tri 825 = `dotnet test --list-tests` cua eCommerce.IntegrationTests luc N278 (khop CI).
+    Gia tri 829 = `dotnet test --list-tests` cua eCommerce.IntegrationTests luc N280 (825 ca cua N278
+    + 4 ca `ShardBaoPhuTests`; do cuc bo, chua do tren CI).
 #>
 function Lay-NguongPassedIntegration {
-    return 825
+    return 829
 }
 
 # Ten shard theo THU TU CO DINH (thu tu noi log + thu tu bao cao).

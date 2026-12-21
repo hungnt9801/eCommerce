@@ -286,7 +286,7 @@ và arch §2 không liệt kê. Người muốn áp thì dùng đúng khối `e2
 
 ## 9. Ngoài phạm vi bản vá này (nêu để không nhầm)
 
-- Cache `.next/cache`, `next/font/local` (`W54-2c`, vai `fe`, `D-591` (3)): bản vá riêng nếu phương án (b) phải dùng — **không** nằm ở tệp này.
+- Cache `.next/cache` và tự host font Inter (`W54-2c`, vai `fe`, `D-591` (3); cơ chế thực hiện theo `D-593`: `@font-face` tự viết trong `apps/admin-web/app/fonts/inter.css`): bản vá `ci.yml` riêng nếu phải cache `.next/cache` — **không** nằm ở tệp này.
 - Tách job `cong-15-buoc` (`D-591` (2), chỉ mở sau 3 run): không làm; nếu mở, thiết kế ở arch §3, người áp.
 - Nâng phiên bản action/Node (dòng mô tả hàng `W54-n` có nhắc "action phiên bản Node 24"): arch §2 **không** liệt kê ⇒ không đưa vào bản vá này; nếu người muốn làm thì tách commit riêng.
 - Cache NuGet cho `openapi-drift`/`e2e-playwright` ([do-thoi-gian §4c]): không có trong arch §2 ⇒ không đưa vào.
