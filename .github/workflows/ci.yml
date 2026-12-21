@@ -123,6 +123,20 @@ jobs:
       - name: '6. Thu vien npm cua tools (mermaid) - npm ci tu lock DA COMMIT (F4)'
         run: npm ci --prefix tools
 
+      - name: '6a. pnpm store path (corepack + pnpm 10.22.0 - dau vao cua cache)'
+        id: pnpm-store
+        run: |
+          corepack enable
+          corepack prepare pnpm@10.22.0 --activate
+          echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+
+      - name: '6a1. Cache pnpm store (khoa = pnpm-lock.yaml; 6b van chay pnpm install --frozen-lockfile)'
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-store-${{ runner.os }}-
+
       - name: '6b. Thu vien + BUILD Web Admin (WP-09: cong co buoc FE)'
         run: |
           # 🆕 `N10` — su tu `WP-09`: cong `kiem-tat-ca.ps1` co them buoc FE (typecheck · vitest · gen:api)
@@ -133,6 +147,21 @@ jobs:
           corepack prepare pnpm@10.22.0 --activate
           pnpm install --frozen-lockfile
           pnpm build
+
+      - name: '6b1. Phien ban @playwright/test (khoa cache trinh duyet)'
+        id: pw-ver
+        shell: bash
+        run: |
+          # `playwright --version` in "Version 1.64.1" => lay cot 2. Fail-closed neu khong ra so phien ban.
+          ver="$(pnpm --filter @ecommerce/admin-web exec playwright --version | tail -n 1 | awk '{print $2}')"
+          [[ "$ver" =~ ^[0-9]+\.[0-9]+\.[0-9]+ ]] || { echo "Khong doc duoc phien ban Playwright: '$ver'"; exit 1; }
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+
+      - name: '6b2. Cache trinh duyet Playwright (6c van chay playwright install --with-deps)'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw-ver.outputs.version }}
 
       - name: '6c. Chromium cho Playwright (8 luong Web Admin — WP-09)'
         run: |
@@ -399,6 +428,20 @@ jobs:
       - name: '3. Ha tang (PostgreSQL 17 + Redis 7)'
         run: docker compose up -d --wait
 
+      - name: '3b. pnpm store path (corepack + pnpm 10.22.0 - dau vao cua cache)'
+        id: pnpm-store
+        run: |
+          corepack enable
+          corepack prepare pnpm@10.22.0 --activate
+          echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+
+      - name: '3c. Cache pnpm store (khoa = pnpm-lock.yaml; buoc 4 van chay pnpm install --frozen-lockfile)'
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-store-${{ runner.os }}-
+
       - name: '4. Thu vien FE'
         run: |
           corepack enable
@@ -414,6 +457,21 @@ jobs:
 
       - name: '7. Build Web Admin (next start = ban production)'
         run: pnpm build
+
+      - name: '7b. Phien ban @playwright/test (khoa cache trinh duyet)'
+        id: pw-ver
+        shell: bash
+        run: |
+          # `playwright --version` in "Version 1.64.1" => lay cot 2. Fail-closed neu khong ra so phien ban.
+          ver="$(pnpm --filter @ecommerce/admin-web exec playwright --version | tail -n 1 | awk '{print $2}')"
+          [[ "$ver" =~ ^[0-9]+\.[0-9]+\.[0-9]+ ]] || { echo "Khong doc duoc phien ban Playwright: '$ver'"; exit 1; }
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+
+      - name: '7c. Cache trinh duyet Playwright (buoc 8 van chay playwright install --with-deps)'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw-ver.outputs.version }}
 
       - name: '8. Chromium + thu vien he thong'
         run: pnpm --filter @ecommerce/admin-web exec playwright install --with-deps chromium
