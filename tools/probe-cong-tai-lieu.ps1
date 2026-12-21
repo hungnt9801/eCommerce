@@ -57,7 +57,8 @@
     (CI: `GITHUB_BASE_REF`/`GITHUB_HEAD_REF`; **thuần local: ca hai ref rong ⇒ nhanh git
     `git branch --show-current` la `tich-hop/*` duoc coi la PR gop vao `main`**). `Lay-DanhSachWpXong` doc
     moi `agents/state/phien-*.json`, lay `rows[].dot` cua hang `status = 'xong'` VA `loai = 'dong-wp'` (so
-    PHAN BIET hoa-thuong; hang `xong` thieu `loai` hoac `loai` rong ⇒ `Loi` neu tep + id + RONG, `D-591` (1)),
+    PHAN BIET hoa-thuong; hang `xong` thieu `loai` hoac `loai` rong ⇒ `Loi` neu tep + id + RONG, `D-591` (1);
+    hang `xong` co `loai` ngoai tap 9 gia tri hop le ⇒ `Loi` neu tep + id + gia tri + RONG, `D-595`),
     CHI nhan `^WP-(\d{1,3})$` (bo `A`/`B`/`C`/`U`/`-`), dedupe + sap theo so; loi doc/parse ⇒ danh sach RONG; `dot` giong WP nhung sai
     dinh dang (`wp-52`, `"WP-52 "`) ⇒ `Loi` + RONG (fail-closed, khong bo qua im lang). `Kiem-CongPrGop`
     chay `MergeMain` tung WP va tong hop: co bat ky `1` ⇒ `1`; khong co `1` ma co `2` ⇒ `2`; con lai `0`.
@@ -66,7 +67,7 @@
 
     ══════════════════════════════════════════════════════════════════════════════════════════════════
     🔑 **`-TuKiem` (`D-211` ①, `D-217` ④, `D-422` ②):** dung fixture trong thu muc tam (`Lay-DuongDanTam`,
-    khuon `XC-007`), >= 61 ca (ma `Chưa` + WP dang code ⇒ `1` · tam duyet ⇒ `0` o Code / `1` o MergeMain · WP-15
+    khuon `XC-007`; rieng `CA39` doc `agents/state` THAT, `D-595`), >= 69 ca (ma `Chưa` + WP dang code ⇒ `1` · tam duyet ⇒ `0` o Code / `1` o MergeMain · WP-15
     khong ma ⇒ `0` o CA HAI · khong suy duoc WP + co tep ma nguon ⇒ `1` · khong suy duoc WP + chi tai lieu
     ⇒ `0` · co bien ban nguoi ky (`Đã duyệt` + `Nguoi ky`) ⇒ MergeMain `0` · ma 4 chu cai (`ADDR-002`)
     tam duyet ⇒ Code `0` · bien ban KHONG co ma do ⇒ Code `1` · **GD1 co ma ⇒ `0` o Code VA MergeMain ·
@@ -78,7 +79,8 @@
     `PrGop`, Auto ngoai ⇒ `Code` · state hong ⇒ danh sach rong · `dot` meo (`wp-52`) ⇒ `Loi` + DO, `dot`
     chuan (`WP-52`) van nhan · **`D-591` (1) (`CA28`–`CA34` = K1–K6 + bo `D-407`): chi hang `dong-wp` xong vao
     danh sach · hang `xong` thieu `loai`/`loai` rong ⇒ `Loi` + PrGop `1` · `Dong-WP` khong nhan · khong con
-    `dong-wp` xong ⇒ PrGop `1` · `dong-wp` chua `xong` khong nhan** · **co dong bien ban nhung `Chưa` / thieu `Người ký` / ket luan sai ⇒ MergeMain
+    `dong-wp` xong ⇒ PrGop `1` · `dong-wp` chua `xong` khong nhan** · **`D-595` (`CA32`, `CA36`–`CA39`): `loai` ngoai
+    tap (`Dong-WP`, `dong_wp`, `"dong-wp "`) ⇒ `Loi` + PrGop `1` · du 9 gia tri hop le va state that ⇒ `Loi` rong** ·**co dong bien ban nhung `Chưa` / thieu `Người ký` / ket luan sai ⇒ MergeMain
     `1` (CA25–CA27)**). Moi ca
     in `DAT/DO` + ma thoat ky vong. Cuoi `-TuKiem`: moi ca DAT ⇒ `exit 0`, nguoc lai `exit 1`.
 
@@ -95,7 +97,7 @@
     Goc repo (mac dinh goc repo chua script).
 
 .PARAMETER TuKiem
-    Chay fixture trong thu muc tam — KHONG can repo that, KHONG doc bien ban that.
+    Chay fixture trong thu muc tam — KHONG doc bien ban that; chi `CA39` doc `agents/state` that (`D-595`).
 
 .EXAMPLE
     pwsh -File tools\probe-cong-tai-lieu.ps1 -TuKiem
@@ -641,12 +643,18 @@ function Test-LaPrGop {
    (`D-496` ③, `D-591` (1): so `loai` PHAN BIET hoa-thuong), CHI nhan
    `^WP-(\d{1,3})$` (bo `A`/`B`/`C`/`U`/`-`), dedupe + sap theo so. Loi doc/parse ⇒ RONG (fail-closed).
    🔒 Hang `xong` THIEU `loai` hoac `loai` rong ⇒ `Loi` (neu tep + id) + RONG: khong doan loai cua hang.
+   🔒 (`D-595`, BR-10) Hang `xong` co `loai` NGOAI tap hop le `$loaiHopLe` (so nguyen van `-cnotin`, khong `Trim`;
+   vd `Dong-WP`, `dong_wp`, `"dong-wp "`) ⇒ `Loi` (neu tep + id + gia tri) + RONG, khong bo qua im lang.
+   Loai hang MOI ⇒ them vao hang so TRONG CUNG commit tao hang (do la dung y).
    🔒 `dot` "giong WP" nhung sai dinh dang (`wp-52`, `"WP-52 "`) ⇒ tra `Loi` + RONG (khong bo qua im lang).
    Tra { DanhSach = mang so; So = so phan tu; Loi = thong diep loi hoac '' }. #>
 function Lay-DanhSachWpXong {
     param([string]$GocRepo)
 
     $rong = [pscustomobject]@{ DanhSach = @(); So = 0; Loi = '' }
+
+    # `D-595`: tap `loai` hop le cua hang `xong` (moi `agents/state/phien-*.json`).
+    $loaiHopLe = @('chuan-bi-uy-quyen', 'code', 'doc-gate', 'dong-wp', 'duyet-dec', 'nguoi', 'thao-luan', 'tong-hop', 'ui')
 
     try {
         $thuMuc = Join-Path $GocRepo 'agents/state'
@@ -673,6 +681,15 @@ function Lay-DanhSachWpXong {
                         DanhSach = @()
                         So       = 0
                         Loi      = ("hang 'xong' thieu 'loai' (tep {0}, id '{1}')" -f $f.Name, [string]$hang.id)
+                    }
+                }
+
+                # 🔒 `D-595`: loai la (sai hoa-thuong, go nham, thua khoang trang) ⇒ fail-closed.
+                if ($loai -cnotin $loaiHopLe) {
+                    return [pscustomobject]@{
+                        DanhSach = @()
+                        So       = 0
+                        Loi      = ("hang 'xong' co loai '{0}' ngoai tap hop le (tep {1}, id '{2}')" -f $loai, $f.Name, [string]$hang.id)
                     }
                 }
 
@@ -792,7 +809,7 @@ function Kiem-CongPrGop {
 }
 
 # ══════════════════════════════════════════════════════════════════════════════════════════════════
-# TU KIEM (`-TuKiem`) — fixture trong thu muc tam, >= 61 ca
+# TU KIEM (`-TuKiem`) — fixture trong thu muc tam, >= 69 ca
 # ══════════════════════════════════════════════════════════════════════════════════════════════════
 
 function Ghi-Fixture07 {
@@ -1188,10 +1205,12 @@ function Invoke-TuKiem {
         Ca 'CA31 (K3) loai rong (dot khong phai WP) ⇒ Loi neu id' 1 $(if ($dsK.Loi -match 'F-RONG') { 1 } else { 0 })
         Ca 'CA31 (K3) loai rong ⇒ Kiem-CongPrGop DO (1)' 1 (Kiem-CongPrGop -GocRepo $gocTam).Ma
 
-        # K4 — `loai` sai hoa thuong khong duoc nhan.
+        # K4 — `loai` sai hoa thuong khong duoc nhan VA phai bao (`D-595`): ngoai tap hop le ⇒ fail-closed.
         Ghi-FixtureStateHang -GocTam $gocTam -Hang @($wp16, [ordered]@{ id = 'F-92'; dot = 'WP-92'; status = 'xong'; loai = 'Dong-WP' })
         $dsK = Lay-DanhSachWpXong -GocRepo $gocTam
-        Ca 'CA32 (K4) loai Dong-WP ⇒ KHONG nhan' 1 $(if ($dsK.Loi -eq '' -and ($dsK.DanhSach -join ',') -eq '16') { 1 } else { 0 })
+        Ca 'CA32 (K4) loai Dong-WP ⇒ Loi neu id + gia tri' 1 $(if ($dsK.Loi -match 'F-92' -and $dsK.Loi -cmatch "'Dong-WP'") { 1 } else { 0 })
+        Ca 'CA32 (K4) loai Dong-WP ⇒ danh sach rong' 0 $dsK.So
+        Ca 'CA32 (K4) loai Dong-WP ⇒ Kiem-CongPrGop DO (1)' 1 (Kiem-CongPrGop -GocRepo $gocTam).Ma
 
         # K5 — khong con hang `dong-wp` xong nao ⇒ danh sach rong (khong phai Loi) ⇒ DO.
         Ghi-FixtureStateHang -GocTam $gocTam -Hang @(
@@ -1213,6 +1232,29 @@ function Invoke-TuKiem {
         Ghi-FixtureStateHang -GocTam $gocTam -Hang $hang
         $dsK = Lay-DanhSachWpXong -GocRepo $gocTam
         Ca 'CA35 bo D-407 (dong-wp xong) du va dung, WP chi code khong vao' 1 $(if (($dsK.DanhSach -join ',') -eq ($boCu -join ',')) { 1 } else { 0 })
+
+        # ── `D-595` — `loai` ngoai tap hop le ⇒ fail-closed; tap khong duoc qua hep. ──
+        Ghi-FixtureStateHang -GocTam $gocTam -Hang @($wp16, [ordered]@{ id = 'F-94'; dot = 'WP-94'; status = 'xong'; loai = 'dong_wp' })
+        $dsK = Lay-DanhSachWpXong -GocRepo $gocTam
+        Ca 'CA36 loai dong_wp ⇒ Loi neu id + gia tri' 1 $(if ($dsK.Loi -match 'F-94' -and $dsK.Loi -cmatch "'dong_wp'") { 1 } else { 0 })
+        Ca 'CA36 loai dong_wp ⇒ Kiem-CongPrGop DO (1)' 1 (Kiem-CongPrGop -GocRepo $gocTam).Ma
+
+        Ghi-FixtureStateHang -GocTam $gocTam -Hang @($wp16, [ordered]@{ id = 'F-95'; dot = 'WP-95'; status = 'xong'; loai = 'dong-wp ' })
+        $dsK = Lay-DanhSachWpXong -GocRepo $gocTam
+        Ca 'CA37 loai co khoang trang cuoi ⇒ Loi neu id + gia tri' 1 $(if ($dsK.Loi -match 'F-95' -and $dsK.Loi -cmatch "'dong-wp '") { 1 } else { 0 })
+        Ca 'CA37 loai co khoang trang cuoi ⇒ Kiem-CongPrGop DO (1)' 1 (Kiem-CongPrGop -GocRepo $gocTam).Ma
+
+        # Danh sach 9 gia tri viet DOC LAP voi hang so cua ham: bo mot gia tri khoi hang so ⇒ ca nay DO.
+        $chinGiaTri = 'ui tong-hop thao-luan nguoi duyet-dec dong-wp doc-gate code chuan-bi-uy-quyen' -split ' '
+        Ghi-FixtureStateHang -GocTam $gocTam -Hang @($chinGiaTri | ForEach-Object { [ordered]@{ id = "F-$_"; dot = '-'; status = 'xong'; loai = $_ } })
+        $dsK = Lay-DanhSachWpXong -GocRepo $gocTam
+        Ca 'CA38 du 9 gia tri loai hop le ⇒ Loi rong' 1 $(if ($chinGiaTri.Count -eq 9 -and $dsK.Loi -eq '') { 1 } else { 0 })
+
+        # State THAT cua repo chua script: tap hop le khong duoc lam do lich su. `So -gt 0` chan xanh rong
+        # (thu muc sai ⇒ danh sach rong voi `Loi` rong).
+        $dsThat = Lay-DanhSachWpXong -GocRepo (Split-Path -Parent $PSScriptRoot)
+        if ($dsThat.Loi -ne '') { Write-Host ("      state that: {0}" -f $dsThat.Loi) }
+        Ca 'CA39 state that cua repo ⇒ Loi rong, danh sach khac rong' 1 $(if ($dsThat.Loi -eq '' -and $dsThat.So -gt 0) { 1 } else { 0 })
     }
     finally {
         if (Test-Path $gocTam) { Remove-Item -Recurse -Force $gocTam -ErrorAction SilentlyContinue }
@@ -1220,7 +1262,7 @@ function Invoke-TuKiem {
 
     Write-Host ("════ TU KIEM: {0}/{1} ca DAT ════" -f $script:soCaTuKiemDat, $script:soCaTuKiem)
 
-    if ($script:soCaTuKiem -ge 61 -and $script:soCaTuKiemDat -eq $script:soCaTuKiem) { return 0 }
+    if ($script:soCaTuKiem -ge 69 -and $script:soCaTuKiemDat -eq $script:soCaTuKiem) { return 0 }
 
     return 1
 }

@@ -34,13 +34,15 @@ Cột nguồn: `D-561` ④ (giảm thời gian + ổn định, không nới ki�
 - **R-WP54-08** (= **BR-08**) — Probe PR gộp chỉ nhận hàng `status = xong` **và** `loai = dong-wp`: `doc-gate`/`code`/`nguoi`/`ui`/… không vào [`D-496` ③; arch §6.2 bước 2].
 - **R-WP54-09** (= **BR-09**) — Hàng `xong` **thiếu `loai` hoặc `loai` rỗng** ⇒ `Loi` ≠ rỗng (fail-closed), danh sách rỗng ⇒ PrGop `exit 1` [arch §6.2 bước 1; AQ1].
 - **R-WP54-10** (= **BR-10**) — So `loai` **phân biệt hoa thường** (`Dong-WP` không nhận); `dong-wp` nhưng `status ≠ xong` không nhận [arch §6.3 K4, K6].
+  `D-595`: hàng `xong` có `loai` **ngoài tập 9 giá trị hợp lệ** (`chuan-bi-uy-quyen`, `code`, `doc-gate`, `dong-wp`, `duyet-dec`, `nguoi`, `thao-luan`, `tong-hop`, `ui`; so nguyên văn,
+  không `Trim`) ⇒ `Loi` nêu tệp + `id` + giá trị, danh sách rỗng, PrGop `exit 1`; hàng chưa `xong` không xét.
 - **R-WP54-11** (= **BR-11**) — Không còn hàng `dong-wp` `xong` nào ⇒ danh sách rỗng ⇒ PrGop `exit 1` (đỏ, không xanh nhầm) [arch §6.3 K5].
 - **R-WP54-12** (= **BR-12**) — Bộ so sánh `D-407`/`D-422` ② (WP 16, 17, 18, 22–26, 41–52) **vẫn nằm** trong danh sách thật dựng từ `agents/state/phien-*.json`.
   Danh sách tính lại ở `N280` (21/12/2026) theo `D-496` ③ / `D-591` (1): **26 WP = 16–26, 28, 31, 41–53**. So với cách lọc cũ (32 WP) bớt **29, 30, 32, 33, 34, 54** vì các WP này
   mới có hàng `code`/`doc-gate`… `xong`, chưa có hàng `dong-wp` `xong`. **WP-28 có mặt** do hàng `T-5` (`loai = dong-wp`, đóng nhánh tài liệu — `D-561` ③, `D-591` (5)) ⇒
   PR gộp `tich-hop/gd3-3` → `main` **đỏ cứng** (25/26 `DAT`, `WP-28` `DO`) tới khi người + kế toán ký; không lọc, không sửa lịch sử trạng thái.
 - **R-WP54-13** (= **BR-13**) — Inter tự host bằng **`@font-face` thủ công** (`apps/admin-web/app/fonts/inter.css`, 7 woff2 byte-giống tệp Google, thay `next/font/local` theo `D-593`):
-  so ảnh 27 route ở **ngưỡng 0**, `skipped = 0`, 0 tệp ảnh chuẩn đổi; không còn tham chiếu `next/font/google`/`fonts.googleapis`/`fonts.gstatic`; build không gọi mạng Google;
+  so ảnh theo **hai lớp** (`D-594`): **(a1)** đối chứng chênh lệch ngưỡng 0 một lần trong container Linux (tham chiếu `next/font/google` + A/A; route đạt khi A/B = 0 px, hoặc mọi pixel A/B nằm trong nhiễu A/A qua ≥ 3 lượt mỗi bên); **(a2)** hồi quy CI Linux 27/27 ở cấu hình repo `0.001`, `skipped = 0`, 0 tệp ảnh chuẩn/config so ảnh đổi; không còn tham chiếu `next/font/google`/`fonts.googleapis`/`fonts.gstatic`; build không gọi mạng Google;
   trọng số chữ chỉ 300/400/500/600/700 hoặc `normal`/`bold`/`bolder`/`lighter` (`D-593` (c)); preload đúng hai tệp `latin` + `vietnamese`
   (`as=font`, `woff2`, `crossOrigin`; `D-593` (2)).
 - **R-WP54-14** (= **BR-14**) — Cache `pnpm store` + `~/.cache/ms-playwright` chỉ là **bản vá cho người** (`ci.yml` không do vai sửa); `pnpm install --frozen-lockfile` và `playwright install --with-deps` **vẫn chạy**;
@@ -101,12 +103,12 @@ Mọi lệnh chạy qua **Git Bash**, đường dẫn dùng `/`. `<csproj>` = `t
 | **TC-WP54-14** (K1) | WP-90 chỉ có hàng `xong` loại `doc-gate`, `nguoi`, `code` ⇒ **không** trong danh sách | `Lay-DanhSachWpXong` không chứa 90 | `pwsh -NoProfile -File tools/probe-cong-tai-lieu.ps1 -TuKiem` |
 | **TC-WP54-15** (K2) | WP-91 có hàng `dong-wp` `xong` ⇒ trong danh sách | chứa 91 | như TC-WP54-14 |
 | **TC-WP54-16** (K3) | Hàng `xong` thiếu `loai` (và biến thể `loai = ""`) ⇒ `Loi` ≠ rỗng, danh sách rỗng ⇒ PrGop `exit 1` | `Loi` nêu tệp + `id`; exit 1 | như TC-WP54-14 |
-| **TC-WP54-17** (K4) | `loai = "Dong-WP"` ⇒ không nhận | danh sách không chứa | như TC-WP54-14 |
+| **TC-WP54-17** (K4, `D-595`) | `loai` ngoài tập hợp lệ: `Dong-WP` (`CA32`), `dong_wp` (`CA36`), `"dong-wp "` (`CA37`); chặn tập quá hẹp: đủ 9 giá trị hợp lệ (`CA38`) và `agents/state` thật (`CA39`) | `Dong-WP`/`dong_wp`/`"dong-wp "`: `Loi` nêu `id` + giá trị, không nhận, PrGop `exit 1`; `CA38`, `CA39`: `Loi = ''` (`CA39` thêm danh sách khác rỗng) | như TC-WP54-14 |
 | **TC-WP54-18** (K6) | `dong-wp` nhưng `status = dang-lam` ⇒ không nhận | danh sách không chứa | như TC-WP54-14 |
 | **TC-WP54-19** (K5) | Mọi tệp không còn `dong-wp` `xong` ⇒ danh sách rỗng ⇒ PrGop `exit 1` | exit 1 | như TC-WP54-14 |
 | **TC-WP54-20** | Fixture: hàng `dong-wp` `xong` của WP 16, 17, 18, 22–26, 41–52 + hàng `code` của WP 29, 30 ⇒ danh sách **đúng bằng** bộ `D-407` (ca `CA35`) | đủ, không thừa | như TC-WP54-14 |
 | **TC-WP54-21** | `Y10` của `test-cong-kiem.ps1` (dựng tập từ `agents/state/*.json` **thật**): bộ `D-407` vẫn là tập con; số WP mới ghi lại; WP-29/30/32/33/34 không vào | `Y10(2)` xanh; số WP = số W54-2b tính lại | `pwsh -NoProfile -File tools/test-cong-kiem.ps1 -ChiKiemMoc` (đọc dòng `Y10`) |
-| **TC-WP54-22** | So ảnh 27 route ở ngưỡng 0 sau đổi font: `27/27`, `skipped = 0`, 0 tệp dưới thư mục ảnh chuẩn đổi | xanh nguyên văn trên CI Linux | `gh workflow run ci.yml --ref feat/gd3-wp54-ci-nhanh` rồi `gh run watch <id>`; `git diff --stat -- <thư mục ảnh chuẩn>` rỗng |
+| **TC-WP54-22** | So ảnh 27 route sau đổi font, **hai lớp** (`D-594`): **(a1)** 0 pixel do font ở ngưỡng 0; **(a2)** hồi quy ở cấu hình repo `0.001` | (a1) 27/27 route: A/B = 0 px **hoặc** pixel A/B ⊆ hợp bbox nhiễu A/A (≥ 3 lượt A/A + ≥ 3 A/B xen kẽ, `D-507` (4) Loại 2). (a2) bước [27] 27/27, `skipped = 0`, `git diff --stat` ảnh chuẩn + `playwright.visual.config.ts` rỗng | (a1) container `ecommerce-sinh-anh-linux:u52`, ngưỡng 0 chỉ sửa trong bản sao, `--retries=0`, DB khôi phục từ template trước mỗi lượt (§10.2.1). (a2) `gh workflow run ci.yml --ref feat/gd3-wp54-ci-nhanh`, `gh run watch <id>`, `git diff --stat c12306ee..HEAD -- apps/admin-web/e2e/visual/__screenshots__ apps/admin-web/e2e/visual/playwright.visual.config.ts` |
 | **TC-WP54-23** | `pnpm build` không còn gọi mạng Google Fonts (container chặn mạng sau `pnpm install`; cách chặn chọn ở W54-2c) | exit 0, log không có `fonts.googleapis.com`/`fonts.gstatic.com` | trong `apps/admin-web`: `pnpm build` (sau khi chặn mạng); 0 tham chiếu trong **mã** (TC-WP54-32; `grep` thô vẫn thấy 1 chú thích ở `inter.css` và vài dòng trong `fonts/README.md`, có chủ đích) |
 | **TC-WP54-24** | Cổng FE: lint/typecheck/test/build + `pnpm gen:api` không đổi `schema.d.ts`; tệp font có `sha256` ghi chú + `OFL.txt` cạnh tệp | tất cả exit 0 | `pnpm --prefix apps/admin-web lint` · `typecheck` · `test` · `build`; `pwsh -File tools/kiem-tat-ca.ps1` (bước 13) |
 | **TC-WP54-25** | Chốt tĩnh bản vá `ci.yml` (W54-n, một commit riêng): chỉ thêm khối `actions/cache@v4` (pnpm, ms-playwright); các bước `pnpm install --frozen-lockfile` và `playwright install --with-deps chromium` còn nguyên | diff chỉ là khối cache | `git show <commit W54-n> -- .github/workflows/ci.yml` |
@@ -138,9 +140,11 @@ Script từ chối tệp chưa commit ⇒ mỗi đột biến chạy **sau khi l
 | **NC-4** (d) | TC-WP54-09, 10 | `tools/ci-khang-dinh.ps1` · khối đếm integration: phiên bản cộng mọi dòng ⇒ quay về `Lay-SoDem … 'Passed!…'` chỉ lấy **dòng đầu** (đúng hành vi cũ dòng 291) | `pwsh -NoProfile -File tools/test-cong-kiem.ps1 -ChiKiemMoc` | ca với `integration.log` giả 3 dòng `Passed!` báo `mong doi 825 nhung do duoc <số của shard đầu>` | xanh |
 | **NC-5** (e1) | TC-WP54-14 (K1) | `tools/probe-cong-tai-lieu.ps1` · `if ($loai -cne 'dong-wp') { continue }` ⇒ `if ($false) { continue }` | `pwsh -NoProfile -File tools/probe-cong-tai-lieu.ps1 -TuKiem` | `[DO ]` ở `CA28 (K1)` | `TU KIEM: 61/61`, exit 0 |
 | **NC-6** (e2) | TC-WP54-16 (K3) | cùng tệp · `[string]::IsNullOrWhiteSpace($loai)` ⇒ `$false` | như NC-5 | `[DO ]` ở `CA30`, `CA31 (K3)` | xanh |
-| **NC-7** (e3) | TC-WP54-17 (K4), 18 (K6), 19 (K5) | cùng tệp, ba đột biến riêng: **7a** `$loai -cne 'dong-wp'` ⇒ `$loai -ne 'dong-wp'`; **7b** `if ([string]$hang.status -ne 'xong') { continue }` ⇒ `if ($false) { continue }`; **7c** `if ($ds.So -eq 0) {` ⇒ `if ($false) {` | như NC-5 | 7a: `CA32 (K4)`; 7b: `CA34 (K6)`; 7c: `CA33 (K5)` đỏ | xanh |
+| **NC-7** (e3) | TC-WP54-17 (K4), 18 (K6), 19 (K5) | cùng tệp, ba đột biến riêng: **7a** `$loai -cne 'dong-wp'` ⇒ `$loai -ne 'dong-wp'` (bằng chứng `N280`, trước `D-595`; sau `D-595` là đột biến tương đương — mọi giá trị tới dòng này đã thuộc tập chữ thường — nên thay bằng `NC-15`); **7b** `if ([string]$hang.status -ne 'xong') { continue }` ⇒ `if ($false) { continue }`; **7c** `if ($ds.So -eq 0) {` ⇒ `if ($false) {` | như NC-5 | 7a: `CA32 (K4)`; 7b: `CA34 (K6)`; 7c: `CA33 (K5)` đỏ | xanh |
 | **NC-8** (e4) | TC-WP54-15 (K2), 20 | cùng tệp · `$loai -cne 'dong-wp'` ⇒ `$loai -ceq 'dong-wp'` | như NC-5 | `CA29 (K2)`, `CA35` đỏ | xanh |
-| **NC-9** (f) | TC-WP54-22 | `apps/admin-web/app/fonts/inter.css` · **bỏ mặt `vietnamese`** (`D-593`): `url("./inter-vietnamese.woff2")` ⇒ `url("./inter-latin.woff2")` ⇒ ký tự riêng tiếng Việt rơi về font dự phòng | `N281`: container Linux trên máy dev (không tạo nhánh tạm) — so 27 route ở ngưỡng 0 với ảnh tham chiếu dựng cùng container (§10.2) | so ảnh **ĐỎ** ở các route có chữ Việt, `skipped = 0`; mở diff ảnh xác nhận lệch glyph (không phải lỗi build) | khôi phục `inter.css`, build lại ⇒ 27/27 xanh |
+| **NC-15** (`D-595`) | TC-WP54-17 (K4) | `tools/probe-cong-tai-lieu.ps1` · `$loai -cnotin $loaiHopLe` ⇒ `$false` | như NC-5 | `CA32`, `CA36`, `CA37` đỏ | xanh |
+| **NC-16** (`D-595`) | TC-WP54-17 (`CA38`, `CA39`) | cùng tệp · `'tong-hop', 'ui')` ⇒ `'tong-hop')` (bỏ `ui` khỏi hằng) | như NC-5 | `CA39` (state thật) và `CA38` đỏ | xanh |
+| **NC-9** (f) | TC-WP54-22 | `apps/admin-web/app/fonts/inter.css` · **bỏ mặt `vietnamese`** (`D-593`): `url("./inter-vietnamese.woff2")` ⇒ `url("./inter-latin.woff2")` ⇒ ký tự riêng tiếng Việt rơi về font dự phòng | `N281`: container Linux trên máy dev (không tạo nhánh tạm) — so 27 route ở ngưỡng 0 với ảnh tham chiếu dựng cùng container (§10.2) | so ảnh **ĐỎ** ở các route có chữ Việt, `skipped = 0`; mở diff ảnh xác nhận lệch glyph (không phải lỗi build) | khôi phục `inter.css`, build lại ⇒ 27/27 đạt theo (i)/(ii) của `D-594` |
 | **NC-10** | TC-WP54-11 | `tools/kiem-tat-ca.ps1` dòng 246 vùng · xoá `--no-build` khỏi lệnh integration ⇒ ca chốt tĩnh đỏ | `pwsh -NoProfile -File tools/test-cong-kiem.ps1 -ChiKiemMoc` | ca chốt tĩnh đỏ | xanh |
 | **NC-11** | TC-WP54-04 | `tools/shard-integration.ps1` · `@($bang['wp53'])` ⇒ `@($bang['wp53']) + @($bang['chuanhoa'])` (script xếp `chuanhoa` sang `G3`, lệch quy tắc `D-592` (1)) | như NC-1 | `TC_WP54_04_moi_ca_…` đỏ: quy tắc = `G1`, bộ lọc = `[G3]` | xanh |
 | **NC-12** | TC-WP54-32 | `apps/admin-web/app/layout.tsx` · `import "./fonts/inter.css";` ⇒ `import "./fonts/inter.css"; import "next/font/google";` | `pnpm --filter @ecommerce/admin-web exec vitest run test/wp54-font.test.ts` | ca "nguồn … không tham chiếu Google Fonts" đỏ nêu `app/layout.tsx` | 19/19 |
@@ -265,13 +269,13 @@ tường **672,9 s** (gồm 4 lượt `--list-tests`).
 | 2026-12-21 | NC-4 | tools/ci-khang-dinh.ps1:308 | ci-khang-dinh quay ve chi lay dong Passed! dau tien | pwsh -NoProfile -File tools/probe-wp54-test-cong.ps1 | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-21 | NC-4b | tools/shard-integration.ps1:234 | bo doi so dong Passed! = so shard (A8) | pwsh -NoProfile -File tools/probe-wp54-test-cong.ps1 | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-21 | NC-10 | tools/kiem-tat-ca.ps1:257 | bo --no-build khoi lenh integration o buoc 4 | pwsh -NoProfile -File tools/probe-wp54-test-cong.ps1 | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-21 | NC-9 | apps/admin-web/app/fonts/inter.css | url("./inter-vietnamese.woff2") -> url("./inter-latin.woff2") | so anh nguong 0 trong container Linux (10.2.1; khong qua negative-control.ps1) | do 27/27 route (Playwright exit 1) -> khoi phuc -> 27/27 dat theo D-594 (i)/(ii) (Playwright exit 1 do nhieu du lieu, khong phai font) |
 
 **Còn lại không chạy riêng** (cập nhật `N281`):
 
 | NC | Ghi chú |
 |---|---|
 | NC-1 (biến thể gốc: phá phép đếm `N0 = ΣNi`) | ca `SH6`/`SH7` canh, đã có trong `test-cong-kiem.ps1`; **chưa** chạy đột biến riêng — nợ `qa` · `W54-5` |
-| NC-9 | chạy ở container Linux, **một phần** (§10.2) |
 | NC-2 (biến thể chạy thật: `Assert.Fail` tạm ở mỗi shard) | **chưa chạy** (3 lượt cổng ≈ 10 phút/lượt); đột biến hàm gộp đã đỏ → xanh ở bảng trên |
 
 `NC-2`/`4`/`4b`/`10` chạy qua `tools/probe-wp54-test-cong.ps1`: máy dev Windows có sẵn hai ca hỏng cũ `B2`, `Y1` nên probe exit 0 chỉ khi **không** có ca hỏng nào
@@ -286,7 +290,7 @@ ngoài hai ca đó và tổng ≥ 84. Đã mở log đỏ: `NC-2` đỏ `SH4`+`S
 | `dotnet build eCommerce.slnx --no-incremental` | — | exit 0, 0 error, 8 warning `CS8604` đều ở `modules/**` (không thuộc diff) |
 | Unit (`dotnet test test/eCommerce.Tests`) | 5198 ([ops §2]) | 5198/5198, exit 0 |
 | Integration | 825 ([ops §2]) | **829**/829 (+4 ca `ShardBaoPhuTests`), 3/3 shard, exit 0; ngưỡng cổng 829 |
-| `-TuKiem` | 49/49 | **61/61**, exit 0 (ngưỡng số ca trong probe nâng 49 → 61) |
+| `-TuKiem` | 49/49 | **61/61**, exit 0 (ngưỡng số ca trong probe nâng 49 → 61); `N281` sau `D-595`: **69/69**, exit 0 (ngưỡng 61 → 69) |
 | Vitest `apps/admin-web` | 341 (ORCH `N279`, `D-593` ③) | **360**/360 (+19 ca `wp54-font.test.ts`), 21 tệp; `typecheck` exit 0; `lint` exit 0 (0 error, 1 warning có sẵn ở `e2e/tests/08-xuat-csv.spec.ts`) |
 | `test-cong-kiem.ps1 -ChiKiemMoc` | 82/84 (`B2`, `Y1`) | **82/84** (ORCH chạy lại sau khi `ops` sửa `Y10`): `B2`, `Y1` cũ |
 | Danh sách WP PR gộp | 32 (lọc `status`) | 26: 16–26, 28, 31, 41–53; 25 `DAT`, `WP-28` `DO` |
@@ -315,9 +319,9 @@ Run đỏ này chỉ được dùng cho bước [1]–[15] và bước dựng m�
 | BR-05 | ĐẠT | `SH13` (CI xanh); `NC-10` |
 | BR-06 | MỘT PHẦN | `SH10` (tiến trình `dotnet` giả: `-SoSongSong 1` chạy đủ ba filter tuần tự; CI xanh). **Chưa** chạy cổng thật với `-SoShardSongSong 1` (TC-WP54-12) |
 | BR-07 | ĐẠT | `git diff c12306ee..HEAD -- test apps/admin-web/e2e apps/admin-web/playwright.config.ts packages tools .github`: không đổi hạn chờ/ngưỡng/retry/skip hiện có (dòng `FromMinutes(2)` duy nhất là hạn chờ của ca **mới** `ShardBaoPhuTests`); 0 tệp `apps/admin-web/e2e/**` đổi; `It` của `test-cong-kiem.ps1` 76 → 90; integration `Skipped 0` |
-| BR-08 → BR-11 | ĐẠT | `-TuKiem` 61/61 (`N280`), `NC-5`–`NC-8` |
+| BR-08 → BR-11 | ĐẠT (phần `D-595` của BR-10 còn chờ NC) | `-TuKiem` 61/61 (`N280`), `NC-5`–`NC-8`; `D-595` (`N281`): `-TuKiem` 69/69 (`CA32`, `CA36`–`CA39`), `-CheDo Code -WP WP-54` exit 0; `NC-15`, `NC-16` **chưa chạy** (chờ commit tệp probe) |
 | BR-12 | ĐẠT | `-TuKiem` `CA35`; `Y10` xanh trong run `50794599081` (`test-cong.log` 90/90) |
-| BR-13 | MỘT PHẦN | nguồn/`.next` 0 tham chiếu Google, trọng số, preload: `wp54-font.test.ts` (`NC-12`, `NC-13`, `NC-14`); build chặn mạng Linux exit 0; so ảnh: CI `27/27` ở `50696665063`, `50706216466` (ngưỡng 0,001, **trước** preload); HEAD có preload chỉ đo tại container: 24/27 ở ngưỡng 0, 3 route nhiễu dữ liệu (§10.2) |
+| BR-13 | MỘT PHẦN — (a1) ĐẠT, (a2) chờ CI | nguồn/`.next` 0 tham chiếu Google, trọng số, preload: `wp54-font.test.ts` (`NC-12`, `NC-13`, `NC-14`); build chặn mạng Linux exit 0; **(a1)** 27/27 route «0 pixel do font» theo (i)/(ii) của `D-594` (§10.2.1); `NC-9` đỏ 27/27 ở ngưỡng 0; **(a2)** chờ CI (ORCH điền link run): ______ |
 | BR-14 | MỘT PHẦN | commit `610273a2`: 58 dòng thêm, 0 dòng xoá; run `50794599081`: `pnpm install --frozen-lockfile` và `playwright install --with-deps chromium` vẫn chạy, cache lượt đầu `Cache not found`, job `e2e-playwright` xanh và `Cache saved` (pnpm-store, playwright-Linux-1.64.1); tên job `cong-15-buoc` không đổi. **Chưa** có: 27/27 bước sau bản vá, một lượt **trúng** cache |
 | BR-15 | CHƯA (thuộc `W54-5`) | mới có số lẻ: `50696665063` ≈ 1909 s, `50706216466` 1617 s (đều trước bản vá cache); `50794599081` dừng giữa chừng, không tính. Chưa có trung vị ≥ 3 run |
 | BR-16 | MỘT PHẦN | CI `50794599081`: unit 5198, integration 829, Vitest 360, test cổng 90/90; cục bộ Vitest 360 → 362 (+2 ca preload). So ảnh và 27 bước trên cổng ở run này không chạy đủ |
@@ -325,6 +329,12 @@ Run đỏ này chỉ được dùng cho bước [1]–[15] và bước dựng m�
 | BR-18 | MỘT PHẦN | bảng đo theo bước ở `docs/ops/WP-54-do-thoi-gian.md` §2 ([15] 173,4 s · [27] 288,6 s); CI [15] 237,5 s (run `50794599081`), [27] 278,4 s (run `50706216466`); không giảm ca/route, ngưỡng và ảnh chuẩn không đổi. **Chưa** có bảng thời gian **từng ca** của [15] (ops B0.6) |
 
 ### 10.2 Font: build chặn mạng và so ảnh trong container Linux (`N281`)
+
+Bảng và đoạn văn ngay dưới là **lượt đo đầu**; kết luận hiện hành ở §10.2.1.
+
+**Đính chính (`D-594` (3a)):** log và ảnh diff của lượt đầu đã mất cùng container (`artifacts/n281/` không giữ) nên **không** đối chiếu lại được cặp route ↔ px của các dòng `HEAD`, khôi phục và A/A.
+Ba số «264 / 145 / 20» gán nhãn theo thứ tự `#12 #15 #17` mâu thuẫn với đoạn văn (`#15` = 20 px); đo lại cho thấy `#15` luôn là một vạch dọc rộng 0–4 px cao 20 px (0/20/60/80 px),
+nên **không** dùng nhãn route của các số lượt đầu làm bằng chứng.
 
 Môi trường: container tạm từ image `ecommerce-sinh-anh-linux:u52` (Playwright 1.64.1), mã `git archive` của `5748837f`, DB thử riêng khôi phục từ template trước **mỗi** lượt so;
 đã xoá container và DB sau khi đo. Không tạo/đẩy nhánh.
@@ -347,22 +357,60 @@ Môi trường: container tạm từ image `ecommerce-sinh-anh-linux:u52` (Playw
 Ba route còn lại: `#12`, `#17` đỏ cả khi so bản cũ với chính nó ⇒ nhiễu dữ liệu. `#15` (đạt ở A/A): đo lượt khôi phục được 20 pixel, một vạch 1 px ở mép ô che ngày
 (`x = 828`), không phải nét chữ; lượt `HEAD` đầu không giữ ảnh diff. **Không** kết luận «27/27 ở ngưỡng 0».
 
-Kết luận `NC-9`: đỏ đúng lý do; phần xanh sau khôi phục đúng cho 24 route, ba route nhiễu dữ liệu chưa xanh ở ngưỡng 0 ⇒ **MỘT PHẦN** (không ghi vào bảng §7).
+Kết luận `NC-9` của lượt đầu (**MỘT PHẦN**) đã được thay bằng §10.2.1.
 
 ⚠ **Lệch giữa `D-593` (a) và cổng:** `playwright.visual.config.ts` đang đặt `maxDiffPixelRatio: 0.001` (≤ 1296 px ở 1440×900), không phải ngưỡng 0. Đột biến `NC-9` ở
-`#2 /login` chỉ lệch **956 px** ⇒ ở ngưỡng repo route này **không đỏ**. Các lượt «27/27» trên CI là ở ngưỡng 0,001. Không sửa cấu hình ở hàng này (xem §10.3).
+`#2 /login` chỉ lệch **956 px** ⇒ ở ngưỡng repo route này **không đỏ**. Các lượt «27/27» trên CI là ở ngưỡng 0,001. Không sửa cấu hình ở hàng này (`D-594` (4), xem §10.3).
 
 **Vitest:** lượt `pnpm test` đầu ngay sau khi chạy container: **361/362**, ca quét Google Fonts vượt hạn 5000 ms (16 019 ms); hai lượt đủ sau đó **362/362** (ca quét 662 / 694 ms,
 cùng `.next` 312 tệp / 7,3 MB). `typecheck` exit 0; `lint` 0 error, 1 warning có sẵn.
+
+#### 10.2.1 Đối chứng (a1) theo `D-594` (vòng 2, `N281`)
+
+Cùng khuôn lượt đầu (image `u52`, ngưỡng 0 chỉ trong bản sao ở container, `--retries=0`, DB khôi phục từ template `DbMigrator` sạch và `flushdb` Redis riêng trước mỗi lượt).
+Ba bản dựng trong **một** container, chỉ khác `apps/admin-web/app`: **R** = `087e8907~1` (`654c8b96`, `next/font/google`) · **H** = `HEAD` `37f0fc1d` · **P** = `9e0b51b6~1` (`479e908e`, tự host chưa preload).
+Đã kiểm HTML `/login` từng bản: R và H preload hai tệp latin + vietnamese (cùng mã băm `586e57b3…`, `67d05234…`), P không preload.
+Lượt 3 route chỉ chạy `#12`/`#15`/`#17` (`02-dong.spec.ts -g`), tham chiếu dựng từ R, thứ tự xen kẽ A/A → H → P, năm vòng.
+
+Mỗi ô: `A/A (R)` · `A/B HEAD` · `A/B P`, dạng px `[x1,y1,x2,y2]` (0 px = ca xanh).
+
+| Vòng | `#12` | `#15` | `#17` |
+|---|---|---|---|
+| 1 | 208 `[1198,829,1247,836]` · 252 `[1193,829,1247,836]` · 253 `[1198,829,1240,836]` | 80 `[821,213,824,232]` · 20 `[824,213,824,232]` · 0 | 1791 `[575,112,894,148]` · 1791 `[575,112,894,148]` · 0 |
+| 2 | 231 `[1193,829,1247,836]` · 265 `[1193,829,1240,836]` · 280 `[1193,829,1247,836]` | 0 · 0 · 0 | 0 · 1766 `[575,112,888,148]` · 1766 `[575,112,888,148]` |
+| 3 | 262 `[1192,829,1247,836]` · 262 `[1192,829,1239,836]` · 225 `[1198,829,1240,836]` | 20 `[825,213,825,232]` · 60 `[822,213,824,232]` · 0 | 1791 `[575,112,894,148]` · 1791 `[575,112,894,148]` · 1766 `[575,112,888,148]` |
+| 4 | 271 `[1193,829,1249,836]` · 245 `[1193,829,1247,836]` · 260 `[1192,829,1247,836]` | 0 · 20 `[825,213,825,232]` · 20 `[825,213,825,232]` | 1766 `[575,112,888,148]` · 1791 `[575,112,894,148]` · 1791 `[575,112,894,148]` |
+| 5 | 273 `[1193,829,1239,836]` · 164 `[1199,829,1240,836]` · 274 `[1192,829,1240,836]` | 0 · 80 `[821,213,824,232]` · 0 | 1766 `[575,112,888,148]` · 1791 `[575,112,894,148]` · 1766 `[575,112,888,148]` |
+
+| Route | Hợp bbox nhiễu A/A | Pixel A/B (H và P, 10 lượt) ngoài hợp A/A | Kết luận |
+|---|---|---|---|
+| `#12` | dải `y 829–836`, `x 1192–1249` | **0** (không cần dung sai 4 px) | đạt (ii) |
+| `#15` | `[821,213,824,232]`, `[825,213,825,232]` — mép phải mask ngày (ảnh diff: vạch dọc ở ô `Ngày`; lớp `D-510`) | **0** | đạt (ii); A/A **có** đỏ (80, 20 px) nên không rơi vào nhánh «A/A luôn 0» |
+| `#17` | `x 883–894, y 112–127` và `x 575–893, y 136–148` | **0** | đạt (ii) |
+
+**Không có pixel nào do font hoặc preload** ⇒ không bisect, không revert, không cập nhật ảnh chuẩn.
+
+**`NC-9` và khôi phục, đủ 27 route** (tham chiếu R dựng cùng container): lượt `run ref` đủ bộ đạt 26/27; `#8` đỏ vì DB template trống làm `getByRole('link', { name: '+ Tạo phiếu' })` khớp 2 phần tử (lỗi độ bền của ca, không phải ảnh),
+nên `#8` đo riêng trên template đã có phiếu kho (tham chiếu R; A/A 0 px · `NC-9` 8360 px · `HEAD` 0 px).
+
+- **`NC-9` (ngưỡng 0): đỏ 27/27 route.** Ở ngưỡng repo (px > 1 296): **26/27** route sẽ đỏ; lọt **duy nhất** `#2 /login` (956 px).
+  Px theo route: #2 956 · #3 3840 · #4 4089 · #5 16757 · #6 13256 · #7 6898 · #8 8360 · #9 5832 · #10 3853 · #11 11003 · #12 11093 · #13 4420 · #14 3006 · #15 3443 · #16 6395 · #17 5410 · #18 13709 · #19 10959 · #20 20078 · #21 4116 · #22 12340 · #23 7281 · #24 7910 · #25 6317 · #26 16293 · #27 8164 · #28 10247.
+- **Khôi phục (`HEAD`): 24 route = 0 px** (23 trong lượt đủ bộ + `#8`); ba route còn lại đạt (ii) theo bảng trên. Trong chính lượt đủ bộ (trạng thái dữ liệu khác lượt 3 route): `#12` 282 px `[1192,829,1248,836]`, `#17` 1791 px (đúng hai vùng nhiễu),
+  `#15` 60 px `[825,213,827,232]` — mép phải vượt hợp A/A của lượt 3 route 2 px (trong dung sai 4 px của `D-507` (4)).
+
+Bằng chứng cục bộ (gitignored, không commit): tóm tắt `artifacts/n281/tom-tat-a1.txt` (px, bbox, các vùng, đường dẫn diff); ảnh diff mọi lượt `artifacts/n281/qa2/out/<lượt>/<ca>/<slug>-diff.png` với lượt `AA1`–`AA5`, `ABH1`–`ABH5`, `ABP1`–`ABP5`, `NC9`, `NC9r8`, `H27`; script `artifacts/n281/qa2/loop.sh`, `r8.sh`, `bbox.js`, `ptich.js`.
+Container và ba DB thử của vòng này đã xoá.
+
+**(a2) cổng hồi quy CI:** chờ CI (ORCH điền): run ______ · SHA ______ · bước [27] ______ · `skipped` ______ · `git diff --stat` ảnh chuẩn + config ______.
 
 ### 10.3 Nợ còn lại
 
 | Nợ | Chủ · hạn |
 |---|---|
 | Run `50794599081` đỏ ở [16] perf DataTable (`packages/ui`, WP này không đổi tệp nào ở đó; run `50706216466` xanh bước này) — chưa kết luận nhiễu runner; **không** nới ngưỡng `D-414`; dispatch lại sau commit, đỏ lặp lại thì mở lỗi riêng | ORCH · `W54-4` |
-| `D-593` (a) đòi ngưỡng 0 nhưng cấu hình so ảnh là 0,001 (lọt đột biến 956 px ở `#2`): quyết định hạ ngưỡng cho cổng hay sửa câu chữ `D-593` | ORCH → `decider` · `W54-4` |
-| `NC-9` và `HEAD` ở ngưỡng 0: ba route `#12`/`#15`/`#17` còn nhiễu dữ liệu | `qa` · `W54-5` |
-| 27/27 bước + ảnh 27 route trên cổng CI cho HEAD có preload và cache; một lượt trúng cache | ORCH · `W54-4`/`W54-5` |
+| Khe độ nhạy `0.001` của cổng so ảnh (≤ 1 296 px không đỏ; `NC-9` ở `#2` chỉ 956 px nên lọt; bài học `D-510`). Gợi ý: ca ngưỡng 0 riêng cho route tất định không dữ liệu (`#2 /login`) sau khi đo 0 px trên `ubuntu-latest` | người chọn chuỗi/WP (`D-594` (4)) |
+| Ca `#8` (`01-tinh.spec.ts`) đỏ trên DB chưa có phiếu kho: `getByRole('link', { name: '+ Tạo phiếu' })` khớp 2 phần tử (strict mode); CI không gặp vì DB đã có dữ liệu. Không sửa ở hàng này | `qa` · WP riêng ngoài `WP-54` |
+| (a2) `D-594`: 27/27 bước + ảnh 27 route trên cổng CI cho HEAD có preload và cache; một lượt trúng cache | ORCH · `W54-4`/`W54-5` |
 | Trung vị/max `cong-15-buoc` ≥ 3 run (`BR-15`) | ORCH · `W54-5` |
 | Chạy cổng thật `-SoShardSongSong 1` (TC-WP54-12) | `ops` · `W54-5` |
 | Đo từng request so hạn `HttpClient` 60 s và thời điểm `/health-status` 200 thật (§4.3 còn số thay thế) — `N281` **không** đo: cần gắn đo vào mã tiến trình G3 rồi chạy lại shard ≈ 11 phút | `qa` · `W54-5` |
