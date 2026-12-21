@@ -5,7 +5,7 @@
 > W54-2a/2b/2c/4 điền bằng exit code + output thật.
 >
 > **Cập nhật `N280` (`W54-2b`, vai `qa`):** đã viết và chạy phần `2b` (probe `K1`–`K6`, `ShardBaoPhuTests`, hai ca font của `D-593`, quét hạn chờ §4.3).
-> Số đo ở §8. **Negative control (§7) CHƯA CHẠY** (script đòi tệp đã commit). `test-cong-kiem.ps1` ca `Y10(3)` đang **ĐỎ** chờ `ops` sửa (§6.1).
+> Số đo ở §8. **Negative control:** 12 đột biến đỏ → khôi phục xanh (§7); `NC-2`/`4`/`9`/`10` và biến thể gốc của `NC-1` **chưa chạy**. `Y10` đã được `ops` sửa (§6.1).
 > Nguồn: [`docs/inbox/WP-54-arch.md`](../inbox/WP-54-arch.md) (thiết kế `arch`, gọi tắt **[arch §n]**),
 > [`docs/ops/WP-54-do-thoi-gian.md`](../ops/WP-54-do-thoi-gian.md) (số đo `ops`, gọi tắt **[ops §n]**), `D-561` ④, `D-422` ②, `D-496` ③.
 >
@@ -116,7 +116,7 @@ Mọi lệnh chạy qua **Git Bash**, đường dẫn dùng `/`. `<csproj>` = `t
 | **TC-WP54-32** | Không còn tham chiếu `next/font/google`, `fonts.googleapis`, `fonts.gstatic` trong nguồn `apps/admin-web` (`app`, `components`, `lib`, `i18n`, `types`, `middleware.ts`, `next.config.ts`) + `packages/ui/src`, và trong `.next/static` + `.next/server` nếu đã có; chú thích không tính (kèm ca chứng minh bộ dò bắt được) | 0 tệp vi phạm | `pnpm --filter @ecommerce/admin-web exec vitest run test/wp54-font.test.ts` (nằm trong `pnpm test` = bước Vitest của cổng) |
 | **TC-WP54-33** | Quét tĩnh `font-weight` / `fontWeight` / `--fw-*` / `--font-weight-*` / `font:` / lớp Tailwind `font-*`: chỉ 300–700 chẵn trăm hoặc `normal`/`bold`/`bolder`/`lighter`; `@font-face` `300 700` là dải hợp lệ; nhận thêm `inherit`/`initial`/`unset`/`revert` (không đưa giá trị mới; `DataTable.css`, `Accordion.css` đang dùng `inherit`); giá trị không đọc được tĩnh ⇒ đỏ. Kèm 12 ca đỏ + 4 ca xanh tổng hợp | 0 vi phạm, > 100 khai báo được quét | như TC-WP54-32 |
 
-## 3. Negative control (kế hoạch — CHƯA CHẠY)
+## 3. Negative control (kế hoạch; kết quả ở §7)
 
 Công cụ: `pwsh -File tools/agents/negative-control.ps1 -File <tệp> -Find <chuỗi> -Replace <chuỗi> -TestCommand "<lệnh>" -Testplan docs/tests/WP-54-testplan.md -Id NC-<n>`.
 Script từ chối tệp chưa commit ⇒ mỗi đột biến chạy **sau khi lát tương ứng đã commit**. Chuỗi `-Find` ghi dạng mẫu; W54-2a/2b chốt **chuỗi chính xác** theo mã thật.
@@ -227,19 +227,41 @@ tường **672,9 s** (gồm 4 lượt `--list-tests`).
   **không** đổi ca, **không** tăng hạn chờ. [`ops §3`] đã ghi: ca chạy 2,0 phút ≈ hạn chờ; nguyên nhân **chưa xác nhận**; không có dòng `next/font` ở run này.
 - **G6:** `kiem-tat-ca.ps1 -DayDu` đủ chỉ lấy được trên Linux (CI dispatch trên nhánh WP); Windows đỏ tất yếu ở so ảnh (bài học `dong-wp-g6-chi-linux`).
 
-### 6.1 Việc còn mở cho vai khác (`N280`)
+### 6.1 Việc đã chuyển `ops` (`N280`) — đã xong
 
-- **`ops` — `tools/test-cong-kiem.ps1`, ca `Y10(1)`/`(3)` đang ĐỎ:** tập mong đợi `E` còn tính mọi hàng `xong`, chưa theo `D-591` (1). Sửa đúng một điều kiện:
-  `if ($hang.status -ceq 'xong' -and ([string]$hang.dot) -cmatch '^WP-\d{1,3}$')` ⇒ thêm `-and ([string]$hang.loai) -ceq 'dong-wp'` (cùng chú thích "moi hang `xong`" của ca).
-  Với điều kiện đó `E` = 16–26, 28, 31, 41–53, trùng tập probe đang in; `TONG: 25/26`, exit 1.
-- **`ops` — `tools/shard-integration.ps1`:** `Lay-NguongPassedIntegration` còn 825; số ca nay là 829 (số ca chỉ tăng).
+- `tools/test-cong-kiem.ps1` ca `Y10`: tập mong đợi theo `D-591` (1) (`loai = dong-wp`).
+- `tools/shard-integration.ps1`: `Lay-NguongPassedIntegration` 825 → 829 (số ca chỉ tăng).
+- ORCH chạy lại: `test-cong-kiem.ps1 -ChiKiemMoc` 82/84 (còn `B2`, `Y1` cũ).
 
 ## Negative control — bằng chứng (§7)
 
-> **CHƯA CHẠY** (`negative-control.ps1` đòi tệp đã commit). Đột biến chốt ở §3; script ghi dòng bằng chứng vào bảng dưới.
+> Chạy ở `N280` sau commit `bb90ad4d`, bằng `negative-control.ps1`: **12/12** đỏ → khôi phục → xanh, `git diff` của tệp đích rỗng sau mỗi ca. Đã mở log đỏ: không có
+> `ParserError`/`error CS`; đỏ đúng ca khẳng định (`NC-1`/`11`: `TC_WP54_04`; `NC-3`: `TC_WP54_03` nêu `D439HostLoggerProviderTests` + collection lạ; `NC-5` 56/61, `NC-6` 56/61,
+> `NC-7a` 60/61, `NC-7b` 55/61, `NC-7c` 59/61, `NC-8` 46/61; `NC-12`: `app/layout.tsx`; `NC-13a`: `450`; `NC-13b`: `650`). `NC-3` build lại ở cả hai lượt; sau khôi phục chạy thêm
+> `--no-build` trên DLL hiện có: 4/4. Log ở `artifacts/negative-control/` (không commit).
 
 | Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
 |---|---|---|---|---|---|
+| 2026-12-21 | NC-1 | tools/shard-integration.ps1:105 | $bangG2 = ($g2 \| ForEach-Object -> $bangG2 = ($g2 \| Select-Object -Skip 1 \| ForEach-Object | dotnet test test/eCommerce.IntegrationTests/eCommerce.IntegrationTests.csproj --nologo --no-build --filter FullyQualifiedName~.ShardBaoPhuTests. | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-21 | NC-11 | tools/shard-integration.ps1:349 | @($bang['wp53']) -> @($bang['wp53']) + @($bang['chuanhoa']) | dotnet test test/eCommerce.IntegrationTests/eCommerce.IntegrationTests.csproj --nologo --no-build --filter FullyQualifiedName~.ShardBaoPhuTests. | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-21 | NC-3 | test/eCommerce.IntegrationTests/D439HostLoggerProviderTests.cs:15 | [Collection("wp53")] -> [Collection("khong-co-trong-quy-tac")] | dotnet test test/eCommerce.IntegrationTests/eCommerce.IntegrationTests.csproj --nologo --filter FullyQualifiedName~.ShardBaoPhuTests. | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-21 | NC-5 | tools/probe-cong-tai-lieu.ps1:680 | if ($loai -cne 'dong-wp') { continue } -> if ($false) { continue } | pwsh -NoProfile -File tools/probe-cong-tai-lieu.ps1 -TuKiem | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-21 | NC-6 | tools/probe-cong-tai-lieu.ps1:671 | [string]::IsNullOrWhiteSpace($loai) -> $false | pwsh -NoProfile -File tools/probe-cong-tai-lieu.ps1 -TuKiem | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-21 | NC-7a | tools/probe-cong-tai-lieu.ps1:680 | $loai -cne 'dong-wp' -> $loai -ne 'dong-wp' | pwsh -NoProfile -File tools/probe-cong-tai-lieu.ps1 -TuKiem | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-21 | NC-7b | tools/probe-cong-tai-lieu.ps1:667 | if ([string]$hang.status -ne 'xong') { continue } -> if ($false) { continue } | pwsh -NoProfile -File tools/probe-cong-tai-lieu.ps1 -TuKiem | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-21 | NC-7c | tools/probe-cong-tai-lieu.ps1:758 | if ($ds.So -eq 0) { -> if ($false) { | pwsh -NoProfile -File tools/probe-cong-tai-lieu.ps1 -TuKiem | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-21 | NC-8 | tools/probe-cong-tai-lieu.ps1:680 | $loai -cne 'dong-wp' -> $loai -ceq 'dong-wp' | pwsh -NoProfile -File tools/probe-cong-tai-lieu.ps1 -TuKiem | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-21 | NC-12 | apps/admin-web/app/layout.tsx:7 | import "./fonts/inter.css"; -> import "./fonts/inter.css"; import "next/font/google"; | pnpm --filter @ecommerce/admin-web exec vitest run test/wp54-font.test.ts | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-21 | NC-13a | packages/ui/src/patterns/EmptyState/EmptyState.css:35 | font-weight: 600; -> font-weight: 450; | pnpm --filter @ecommerce/admin-web exec vitest run test/wp54-font.test.ts | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-21 | NC-13b | apps/admin-web/components/pos/ReturnForm.tsx:487 | fontWeight: manh ? 600 : 400 -> fontWeight: manh ? 650 : 400 | pnpm --filter @ecommerce/admin-web exec vitest run test/wp54-font.test.ts | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+
+**Chưa chạy:**
+
+| NC | Lý do |
+|---|---|
+| NC-1 (biến thể gốc: phá phép đếm `N0 = ΣNi` ở cổng) | thuộc mã cổng vùng `ops` (`W54-2a`), ca `SH6`/`SH7` của `test-cong-kiem.ps1` canh; dòng `NC-1` ở bảng trên là biến thể bỏ một lớp khỏi bộ lọc `G2` |
+| NC-2, NC-4, NC-10 | đột biến `kiem-tat-ca.ps1` / `ci-khang-dinh.ps1` (vùng `ops`, lát `W54-2a`); ORCH giao không chạy ở hàng này |
+| NC-9 | so ảnh chỉ đúng trên CI Linux (dispatch nhánh đột biến), không đo được trên máy Windows |
 
 ## 8. Số đo trước / sau
 
@@ -247,10 +269,10 @@ tường **672,9 s** (gồm 4 lượt `--list-tests`).
 |---|---|---|
 | `dotnet build eCommerce.slnx --no-incremental` | — | exit 0, 0 error, 8 warning `CS8604` đều ở `modules/**` (không thuộc diff) |
 | Unit (`dotnet test test/eCommerce.Tests`) | 5198 ([ops §2]) | 5198/5198, exit 0 |
-| Integration | 825 ([ops §2]) | **829**/829 (+4 ca `ShardBaoPhuTests`), 3/3 shard, exit 0 |
+| Integration | 825 ([ops §2]) | **829**/829 (+4 ca `ShardBaoPhuTests`), 3/3 shard, exit 0; ngưỡng cổng 829 |
 | `-TuKiem` | 49/49 | **61/61**, exit 0 (ngưỡng số ca trong probe nâng 49 → 61) |
 | Vitest `apps/admin-web` | 341 (ORCH `N279`, `D-593` ③) | **360**/360 (+19 ca `wp54-font.test.ts`), 21 tệp; `typecheck` exit 0; `lint` exit 0 (0 error, 1 warning có sẵn ở `e2e/tests/08-xuat-csv.spec.ts`) |
-| `test-cong-kiem.ps1 -ChiKiemMoc` | 82/84 (`B2`, `Y1`) | **81/84**: `B2`, `Y1` (cũ) + `Y10(3)` (chờ `ops`, §6.1) |
+| `test-cong-kiem.ps1 -ChiKiemMoc` | 82/84 (`B2`, `Y1`) | **82/84** (ORCH chạy lại sau khi `ops` sửa `Y10`): `B2`, `Y1` cũ |
 | Danh sách WP PR gộp | 32 (lọc `status`) | 26: 16–26, 28, 31, 41–53; 25 `DAT`, `WP-28` `DO` |
 | `cong-15-buoc` | TB 2068 s ([ops §1]) | CHƯA ĐO (đích ≤ 1620 s) |
 | So ảnh / E2E / bước | 27/27 · 8/8 · 27 | không chạy ở hàng này |
