@@ -417,3 +417,38 @@ tường **672,9 s** (gồm 4 lượt `--list-tests`).
 | G3 | 20 | 602,6 | 656,1 | 95,2 `Wp53SeedBuocDoiMatKhauTests.TC21_a (development)` · 53,9 `…TC21_b` · 49,2 `…TC21_a (" Development ")` · 44,8 `…TC21_a (Development)` · 33,5 `…TC22_b (null)` |
 
 `G3` vẫn là đường găng. Bốn ca của `ShardBaoPhuTests` tổng ~2,1 s. Trx và log nằm ngoài repo (không commit).
+
+## § Thời gian từng ca của bước [15] `test-cong-kiem.ps1` (`BR-18`, TC-WP54-31 — `W54-5`, N282, vai `ops`)
+
+Thay mục "chưa đo" của B0.6 cho phần [15]. Harness giờ tự in bảng `THOI GIAN TUNG CA` (chậm nhất trước) và dòng `TONG` trước dòng kết luận
+`TEST CONG KIEM`; chỉ thêm phép đo, không đổi phán định. Thời gian mỗi ca là phần thân `It`; phần chuẩn bị ở cấp `Describe` không tính.
+
+**Máy đo:** máy dev Windows 10 Pro, Xeon E3-1226 v3, 4 lõi (B0.1), `pwsh` 7.7.1, Docker đang chạy. Lệnh: `pwsh -NoProfile -File tools/test-cong-kiem.ps1`
+(cả bộ, 1 lượt). Kết quả: 89/91 đạt, 2 đỏ có sẵn (`B2`, `Y1`); tổng 91 ca **324,4 s**, toàn script **326,8 s**. Số tuyệt đối không dùng được cho runner CI.
+
+| # | Ca | Nội dung rút gọn | Giây |
+|---:|---|---|---:|
+| 1 | `A` | GhiNho → build → Kiem (có build thật) | 140,6 |
+| 2 | `SH14` | dòng `SoShardSongSong`/`ProcessorCount` (4 lượt tiến trình giả) | 28,0 |
+| 3 | `G` | `kiem-db` trên DB sạch | 23,8 |
+| 4 | `SH10` | tuần tự so với song song | 14,1 |
+| 5 | `J` | dòng probe GUID ở bảng ngoài danh sách | 10,1 |
+| 6 | `H` | dòng xoá mềm ở bảng phải rỗng | 9,8 |
+| 7 | `I` | cờ bảo mật `admin = false` | 9,4 |
+| 8 | `K` | DB sạch lại sau các ca tiêm | 9,0 |
+| 9 | `Y9` | cổng tài liệu `-TuKiem` + repo thật | 6,6 |
+| 10 | `Y10` | PR gộp `-CheDo Auto` | 6,0 |
+| 11 | `SH8` | shard G2 `exit 1` | 4,6 |
+| 12 | `SH15` | tiến trình giả không dùng cache `pwsh` chung (mới) | 4,5 |
+| 13 | `SH9` | shard G3 thiếu dòng `Passed!` | 4,5 |
+| 14 | `SH11` | ngưỡng `Passed` | 4,5 |
+| 15 | `L2` | `Invoke-KhongCoDoiMatKhau` tắt rồi bật lại | 3,1 |
+| 16 | `C1` | negative control đỏ → xanh | 2,5 |
+| 17 | `SH12` | `ci-khang-dinh` cộng shard | 2,3 |
+| | **Tổng 91 ca** | | **324,4** |
+
+**Theo CI (runner `ubuntu`)** — CHƯA ĐO, ORCH điền từ `tools/_tam-kiem/test-cong.log` của run G6:
+
+| Run | SHA | Tổng 91 ca (s) | 5 ca chậm nhất (ca: giây) |
+|---|---|---:|---|
+| _chờ G6_ | _chờ G6_ | _chờ G6_ | _chờ G6_ |

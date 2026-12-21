@@ -55,6 +55,7 @@ New-Item -ItemType Directory -Force -Path $thuMucTam | Out-Null
 
 $ketQua = [System.Collections.Generic.List[object]]::new()
 $nhomHienTai = ''
+$dongHoTong = [System.Diagnostics.Stopwatch]::StartNew()   # BR-18: chi do, khong tham gia phan dinh
 
 function Describe {
     param([string]$Ten, [scriptblock]$Than)
@@ -67,6 +68,7 @@ function Describe {
 function It {
     param([string]$Ten, [scriptblock]$Than)
 
+    $dongHoCa = [System.Diagnostics.Stopwatch]::StartNew()   # BR-18: chi do thoi gian ca
     try {
         & $Than
         $ketQua.Add([pscustomobject]@{ Nhom = $script:nhomHienTai; Ten = $Ten; Dat = $true; Loi = '' })
@@ -77,6 +79,9 @@ function It {
         Write-Output ("   🚨 {0}" -f $Ten)
         Write-Output ("      {0}" -f $_.Exception.Message)
     }
+
+    # BR-18 (TC-WP54-31): gan thoi gian vao ket qua vua them; khong doi Dat/Loi.
+    $ketQua[$ketQua.Count - 1] | Add-Member -NotePropertyName Giay -NotePropertyValue $dongHoCa.Elapsed.TotalSeconds
 }
 
 <#
@@ -911,6 +916,7 @@ $t0 = [DateTime]::UtcNow.Ticks
 Start-Sleep -Milliseconds 1500
 $t1 = [DateTime]::UtcNow.Ticks
 [IO.File]::WriteAllText((Join-Path $env:FAKE_DIR ($g + '.t')), "$t0 $t1")
+[IO.File]::WriteAllLines((Join-Path $env:FAKE_DIR ($g + '.env')), [string[]]@([string]$env:DOTNET_MultiCoreJitMinNumCpus, [string]$env:XDG_CACHE_HOME))
 $p = $n[$g]
 if (-not [Environment]::GetEnvironmentVariable('FAKE_NOLINE_' + $g)) {
     ('Passed!  - Failed:     0, Passed:  {0,3}, Skipped:     0, Total:  {0,3}, Duration: 1 s - fake.dll (net10.0)' -f $p)
@@ -932,7 +938,16 @@ exit 0
         $dirKq = Join-Path $thuMucTam ('shard-kq-' + [Guid]::NewGuid().ToString('N'))
         New-Item -ItemType Directory -Force -Path $dirKq | Out-Null
 
-        $mac = @{ FAKE_G1 = '10'; FAKE_G2 = '3'; FAKE_G3 = '2'; FAKE_DIR = $dirKq }
+        # W54-5 (flake buoc [15], run CI 50835901680 a1): nhieu `pwsh` chay SONG SONG cung ghi MOT tep
+        # `<cache>/powershell/StartupProfileData-NonInteractive` (multicore JIT profile, ghi khong nguyen tu) lam
+        # hong tep; moi `pwsh` chay SAU do doc phai va sap exit 134/139. `shard-integration.ps1` that chay `dotnet`,
+        # chi tien trinh GIA o day la `pwsh` => cach ly tai day, tien trinh con ke thua:
+        #   - DOTNET_MultiCoreJitMinNumCpus lon hon so CPU => runtime TAT multicore JIT: khong doc, khong ghi profile
+        #     (Linux + Windows). Gia tri DWORD duoc runtime doc theo he 16.
+        #   - XDG_CACHE_HOME rieng cho moi lan chay (Linux): cache khac cua pwsh cung khong cham cache dung chung.
+        $mac = @{ FAKE_G1 = '10'; FAKE_G2 = '3'; FAKE_G3 = '2'; FAKE_DIR = $dirKq
+            DOTNET_MultiCoreJitMinNumCpus = '1000'
+            XDG_CACHE_HOME = (Join-Path $dirKq 'xdg-cache') }
         foreach ($k in $Bien.Keys) { $mac[$k] = [string]$Bien[$k] }
         $cu = @{}
         foreach ($k in $mac.Keys) { $cu[$k] = [Environment]::GetEnvironmentVariable($k); [Environment]::SetEnvironmentVariable($k, $mac[$k]) }
@@ -944,7 +959,11 @@ exit 0
             return [pscustomobject]@{ R = $r; Dir = $dirKq; LogGop = $logGop }
         }
         finally {
-            foreach ($k in $mac.Keys) { [Environment]::SetEnvironmentVariable($k, $cu[$k]) }
+            # PowerShell doi $null thanh '' khi goi SetEnvironmentVariable => bien CHUA CO phai XOA, khong dat rong.
+            foreach ($k in $mac.Keys) {
+                if ($null -eq $cu[$k]) { Remove-Item -LiteralPath "env:$k" -ErrorAction SilentlyContinue }
+                else { [Environment]::SetEnvironmentVariable($k, $cu[$k]) }
+            }
         }
     }
 
@@ -1139,6 +1158,27 @@ exit 0
             # kiem-tat-ca.ps1 phai IN toan bo DongIn (dong cau hinh nam trong do) ra gate.log.
             $ma = [regex]::Replace([IO.File]::ReadAllText($tepKiemTatCa), '(?s)<#.*?#>', '')
             KhangDinh ($ma -match '\$r\.DongIn\s*\|\s*ForEach-Object\s*\{\s*Write-Output') 'Buoc [4] phai in $r.DongIn (chua dong SoShardSongSong/ProcessorCount)'
+        }
+
+        It 'SH15) tien trinh gia SONG SONG khong dung cache pwsh dung chung: moi shard thay multicore JIT bi tat + XDG_CACHE_HOME rieng, khong ghi StartupProfileData, bien moi truong cha duoc tra lai' {
+            $tenBien = @('DOTNET_MultiCoreJitMinNumCpus', 'XDG_CACHE_HOME')
+            $truoc = @($tenBien | ForEach-Object { , [Environment]::GetEnvironmentVariable($_) })
+
+            $x = Chay-ShardGia -SoSongSong 3
+            KhangDinh $x.R.Ok ("Song song phai xanh: " + ($x.R.Loi -join '; '))
+            foreach ($g in @('G1', 'G2', 'G3')) {
+                $mt = [IO.File]::ReadAllLines((Join-Path $x.Dir "$g.env"))
+                BangNhau $mt[0] '1000' "Shard ${g}: DOTNET_MultiCoreJitMinNumCpus"
+                KhangDinh ($mt[1].StartsWith($x.Dir)) "Shard ${g}: XDG_CACHE_HOME phai nam trong thu muc rieng cua lan chay, do duoc [$($mt[1])]"
+            }
+
+            # Bang chung HANH VI (Linux: pwsh ghi cache duoi XDG_CACHE_HOME; Windows bo qua bien nay nen o do 2 khang dinh tren canh).
+            $profileGhi = @(Get-ChildItem -LiteralPath $x.Dir -Recurse -Force -File -Filter 'StartupProfileData-*')
+            BangNhau $profileGhi.Count 0 'Tien trinh gia khong duoc ghi StartupProfileData'
+
+            for ($i = 0; $i -lt $tenBien.Count; $i++) {
+                BangNhau ([Environment]::GetEnvironmentVariable($tenBien[$i])) $truoc[$i] "Bien $($tenBien[$i]) cua tien trinh cha phai duoc tra lai"
+            }
         }
     }
 }
@@ -2224,6 +2264,20 @@ Remove-Item -Recurse -Force $thuMucTam -ErrorAction SilentlyContinue
 
 $soDat = @($ketQua | Where-Object { $_.Dat }).Count
 $soHong = $ketQua.Count - $soDat
+
+# BR-18 (TC-WP54-31): bang thoi gian tung ca, CHI DO. Bo dau bao dong khoi ten de dong bang khong bi doc nham la loi.
+Write-Output ''
+Write-Output '── THOI GIAN TUNG CA (chi do, BR-18; cham nhat truoc) ──'
+foreach ($k in ($ketQua | Sort-Object Giay -Descending)) {
+    $tenNgan = $k.Ten.Replace('🚨', '!')
+    if ($tenNgan.Length -gt 110) {
+        $tenNgan = $tenNgan.Substring(0, 110)
+        if ([char]::IsHighSurrogate($tenNgan[109])) { $tenNgan = $tenNgan.Substring(0, 109) }
+    }
+    Write-Output ([string]::Format([cultureinfo]::InvariantCulture, '   {0,7:F1} s  {1}', $k.Giay, $tenNgan))
+}
+$tongCa = ($ketQua | Measure-Object -Property Giay -Sum).Sum
+Write-Output ([string]::Format([cultureinfo]::InvariantCulture, '   TONG {0} ca: {1:F1} s; toan script: {2:F1} s', $ketQua.Count, $tongCa, $dongHoTong.Elapsed.TotalSeconds))
 
 Write-Output ''
 Write-Output ("════════ TEST CONG KIEM: {0}/{1} DAT · {2} HONG ════════" -f $soDat, $ketQua.Count, $soHong)
