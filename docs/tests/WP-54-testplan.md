@@ -279,6 +279,8 @@ tường **672,9 s** (gồm 4 lượt `--list-tests`).
 | 2026-12-21 | NC-17 | tools/probe-cong-tai-lieu.ps1:688 | $loai -cnotin $loaiHopLe -> $loai -notin $loaiHopLe | pwsh -NoProfile -File tools/probe-cong-tai-lieu.ps1 -TuKiem | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-22 | NC-18 | tools/test-cong-kiem.ps1:949 | W54-5: ha DOTNET_MultiCoreJitMinNumCpus cua tien trinh gia ve 1 => SH15 do | $o = @(pwsh -NoProfile -File tools/test-cong-kiem.ps1 -ChiKiemMoc); $o[-10..-1]; if (($o -match "\] SH15\)") -or -not ($o -match "SH15\)")) { exit 1 }; exit 0 | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-22 | NC-19 | tools/test-cong-kiem.ps1:950 | W54-5: bo XDG_CACHE_HOME rieng cua tien trinh gia => SH15 do | $o = @(pwsh -NoProfile -File tools/test-cong-kiem.ps1 -ChiKiemMoc); $o[-10..-1]; if (($o -match "\] SH15\)") -or -not ($o -match "SH15\)")) { exit 1 }; exit 0 | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-22 | NC-20 | apps/admin-web/app/layout.tsx:8 | W54-5: tham chieu next/font/google trong layout => ca quet font (doc song song) do | pnpm --filter @ecommerce/admin-web exec vitest run test/wp54-font.test.ts | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-22 | NC-1b | tools/shard-integration.ps1:145 | W54-5 (no NC-1 bien the goc): bo chan truong hop tong nho hon N0 => SH6/SH7 do | $o = @(pwsh -NoProfile -File tools/test-cong-kiem.ps1 -ChiKiemMoc); $o[-14..-1]; if (($o -match "\] SH[67]\)") -or -not ($o -match "SH6\)")) { exit 1 }; exit 0 | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 
 **Còn lại không chạy riêng** (cập nhật `N281`):
 
