@@ -52,7 +52,19 @@ Nên dùng CSS thủ công do webpack/Next xử lý (`url(./x.woff2)` ⇒ `/_nex
 | Số `@font-face` | 35 (5 weight × 7, mỗi weight `font-weight: N`) | 7 (`font-weight: 300 700`) | Không với weight 100–900 nguyên chẵn trăm: 300–700 giống nhau; < 300 ⇒ 300, > 700 ⇒ 700 ở cả hai. Mã nguồn chỉ dùng `--fw-regular/medium/semibold/bold` (400/500/600/700), `600`, `inherit` |
 | Mặt dự phòng | `Inter Fallback` = `local("Arial")`, ascent 90.44 %, descent 22.52 %, line-gap 0.00 %, size-adjust 107.12 % | cùng số (viết `0%`) | Không |
 | Biến | `.__variable_xxx{--font-inter:"Inter","Inter Fallback"}` gắn `className` lên `<html>` | `html{--font-inter:"Inter","Inter Fallback"}` | Không (cùng phần tử, cùng giá trị; `--font` ở `tokens.css`/`globals.css` đọc `var(--font-inter, "Inter")`) |
-| `<link rel="preload">` 2 tệp `.p.` (latin + vietnamese) | Có | **Không** | Chỉ thời điểm tải (`swap`); ảnh chuẩn đã chờ font (`e2e/visual/support/manhinh.ts`: chờ `document.fonts`). Cần xác nhận ở CI Linux |
+| Preload 2 tệp (latin + vietnamese) | Có | Có (`preload-inter.ts`, xem §Preload) | Chỉ thời điểm tải (`swap`); ảnh chuẩn đã chờ font (`e2e/visual/support/manhinh.ts`: chờ `document.fonts`). Cần xác nhận ở CI Linux |
+
+## Preload (`D-593` (2))
+
+`preload-inter.ts` được `app/layout.tsx` gọi mỗi lần render, khai báo preload `inter-latin` + `inter-vietnamese` (`as="font"`,
+`type="font/woff2"`, `crossOrigin`) bằng `preload()` của `react-dom`. React phát hint này qua header HTTP `Link`, **không** phải thẻ `<link>`
+trong HTML, nên muốn kiểm thì đọc header.
+
+URL lấy bằng `new URL("./inter-*.woff2", import.meta.url)`: cùng asset pipeline với `url()` trong `inter.css`, nên cùng tên băm, không tải bản thứ hai.
+Đổi tên hay thêm tệp cần preload ⇒ sửa cả hai chỗ.
+
+Kiểm sau khi nâng Next (21/12/2026, Next 15.5.28): `pnpm build`, `next start`, rồi so header `Link` của `/login` với `url()` trong
+`.next/static/css/*.css`. Lần đo đó cả hai là `inter-latin.586e57b3.woff2` và `inter-vietnamese.67d05234.woff2`.
 
 ## Chứng minh build không gọi Google (21/12/2026, Windows)
 
@@ -75,4 +87,5 @@ Google có thể đổi nội dung tệp theo thời gian/UA; **đừng** tải 
 
 ## Cách lùi
 
-`git revert` commit `W54-2c` (một commit: `app/layout.tsx` + thư mục này). `layout.tsx` về `Inter` từ `next/font/google` (cần mạng khi build).
+Riêng preload: `git revert` commit preload (bỏ `preload-inter.ts` và lời gọi trong `layout.tsx`), font vẫn tự host.
+Toàn bộ: revert commit preload trước, rồi commit `W54-2c` (`app/layout.tsx` + thư mục này). `layout.tsx` về `Inter` từ `next/font/google` (cần mạng khi build).
