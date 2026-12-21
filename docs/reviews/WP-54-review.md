@@ -53,3 +53,41 @@ P1 = 0 · P2 = 0 còn mở (P2 #1 **đã xử lý – `D-595`**, chấm lại �
 Kiểm §10 testplan: BR-07, BR-17 "ĐẠT" có bằng chứng đúng mức; BR-18 "MỘT PHẦN" đúng; BR-08 → BR-11 "ĐẠT" sau `D-595` có `-TuKiem` 69 + NC-15/16/17; ô (a2) BR-13 đang chờ ORCH điền run `50812891231` (SHA `80baad0e`) — bằng chứng ORCH cung cấp đủ cho (a2) của `D-594`.
 
 VERDICT: PASS
+
+## Vòng 3 — review hẹp `W54-5` (`9aaede3c..182570e3`, phiên `N282`) — 22/12/2026
+
+Phạm vi (theo ORCH giao, **chỉ** mã kiểm): `git diff 9aaede3c 182570e3 -- tools/test-cong-kiem.ps1 apps/admin-web/test/wp54-font.test.ts` = 2 tệp, **+78 / −4** (`test-cong-kiem.ps1` +56/−2, `wp54-font.test.ts` +22/−2). 4 commit `1d0fc857`, `0e02765c`, `914bc917`, `182570e3`. Không review lại phần trước `9aaede3c`; không chạy bộ test nặng (CI đang chạy trên `182570e3`; vai `rev` cũng bị `guard-shell.mjs` chặn lệnh ngoài danh sách). Tài liệu/state trong cùng dải (`docs/ops/WP-54-*.md`, handover, testplan) **không** thuộc phạm vi vòng này, chỉ đọc 4 dòng NC-18/19/20/1b của testplan §7.
+
+- graph: `codegraph_explore "docSongSong thamChieuGoogle wp54-font.test.ts"` -> lượt 1 hàng đợi bận (45 s); lượt 2 trả nguyên văn `wp54-font.test.ts:4-273` (`docSongSong` 190–201, ca quét 204–220, `thamChieuGoogle` 65–76). Tệp `.ps1` không được chỉ mục (đã ghi ở vòng 1/2) ⇒ `tools/test-cong-kiem.ps1:50-110`, `:2255-2294`, `tools/kiem-tat-ca.ps1:573-593` xác nhận bằng `Read`; `tools/shard-integration.ps1` bằng `Grep` (`Start-Process` dòng 285, `& $Tep` dòng 361/367).
+
+### Câu hỏi 1 — có bản sửa nào làm phép kiểm yếu đi không?
+
+**Không tìm thấy.** Từng điểm:
+
+| Điểm | Kết luận | Lý do |
+|---|---|---|
+| Bỏ tệp (font) | Không | `docSongSong([...nguon, ...banDung])` nhận **đúng** hai danh sách cũ, không lọc; `Promise.all` giữ thứ tự và độ dài; chỉ số `i` (nguồn) và `nguon.length + i` (bản dựng) khớp thứ tự ghép. Bộ lọc `thamChieuGoogle` và regex bản dựng giữ nguyên ký tự. Ca `expect(nguon…).toEqual(arrayContaining(["app/layout.tsx","app/fonts/inter.css"]))` (dòng 206) giữ nguyên ⇒ quét rỗng vẫn đỏ. |
+| Nuốt lỗi (font) | Không | Tệp đọc lỗi ⇒ promise bị từ chối không có `catch` ⇒ Node ≥ 15 thoát mã 1 ⇒ `execFileSync` **ném** ⇒ ca đỏ (giống `readFileSync` cũ ném). Kể cả khi môi trường đặt `--unhandled-rejections=warn`: stdout rỗng ⇒ `JSON.parse("")` ném ⇒ vẫn đỏ. Đầu ra bị cắt ⇒ `JSON.parse` ném. `maxBuffer: Infinity` không che lỗi, chỉ bỏ trần. `middleware.ts`/`next.config.ts` mất ⇒ vẫn đỏ như trước. |
+| Nới hạn trá hình (font) | Không | Không đổi `timeout`/`testTimeout` trong dải (`--stat` không có `vitest.config*`; ca dòng 204 không có đối số hạn). Tiến trình con không có `timeout` riêng nhưng nằm **trong** thời gian của ca ⇒ vẫn chịu hạn 5 s mặc định. `UV_THREADPOOL_SIZE` chỉ đặt cho tiến trình con, không đổi môi trường tiến trình `vitest`. NC-20 (thêm `next/font/google` vào `layout.tsx:8` ⇒ đỏ → khôi phục xanh) đo chính đường mới. |
+| Nuốt lỗi (`It` + `Add-Member`) | Không | `Add-Member` đứng **sau** `try/catch`, cả hai nhánh đều `$ketQua.Add` trước ⇒ phần tử cuối luôn là ca vừa chạy; `Add-Member` không `-PassThru` ⇒ không thêm đầu ra. Nếu nó lỗi, `$ErrorActionPreference = 'Stop'` (dòng 50) ⇒ script kết thúc mã ≠ 0 ⇒ bước [15] đỏ (fail-closed). |
+| Xanh nhầm (cách ly `pwsh` giả) | Không | Bản sửa chỉ ở `Chay-ShardGia` (bộ giả lập), **không** ở `shard-integration.ps1` thật. Cổng thật chạy `Start-Process -FilePath $Tep` với `$Tep` = `dotnet` (dòng 285) ⇒ không có nhiều `pwsh` song song ⇒ flake chỉ ở bộ giả; che nó **không** che lỗi sản phẩm nào. Flake cũ (exit 134/139) là đỏ nhầm, không phải xanh nhầm. |
+| SH15 có thật kiểm không | Có (một phần theo nền tảng — #10) | Khẳng định giá trị biến của **cả 3** shard (`1000`, `XDG_CACHE_HOME` bắt đầu bằng `$x.Dir`) + `R.Ok` + khôi phục biến cha. NC-18 (`1000` → `1`) và NC-19 (bỏ `XDG_CACHE_HOME`) đều đỏ dòng `] SH15)` rồi xanh; số dòng NC-18/19 trỏ đúng `:949`/`:950` của tệp hiện hành (đếm từ hunk `@@ +938,16`). |
+
+### Câu hỏi 2 — khôi phục biến môi trường và đo thời gian có thể đổi phán định đạt/hỏng không?
+
+**Không.**
+- **Đo thời gian**: `$soDat`/`$soHong` tính ở dòng 2265–2266, **trước** bảng thời gian (2268–2280); mã thoát dòng 2293 chỉ dựa `$soHong`. Bảng không ghi vào `$ketQua`, không đọc `Dat`/`Loi`. Tên ca đi vào `String.Format` ở **đối số** `{1}`, không phải chuỗi định dạng ⇒ tên có `{`/`}` không làm ném. Bảng thay `🚨` bằng `!` ⇒ `kiem-tat-ca.ps1:582,586` (lọc `✅|🚨|TEST CONG KIEM`, `Select-String '🚨'`) không nhận nhầm dòng bảng là ca hỏng; dòng tổng `TEST CONG KIEM` vẫn in cuối, không trùng mẫu với dòng `TONG … ca`. Nếu bảng ném (không thấy đường nào), script dừng mã ≠ 0 ⇒ đỏ, không xanh. `kiem-tat-ca.ps1` phán định bước [15] bằng `$t.Ma` (exit code), không bằng chữ.
+- **Khôi phục biến** (`finally`, dòng ~962–966): biến cha trước đó không có ⇒ `Remove-Item env:` (đúng ý: không để lại biến rỗng); có ⇒ đặt lại giá trị cũ. Chạy trong `finally` ⇒ cả khi shard giả ném. `SilentlyContinue` chỉ trên `Remove-Item` biến không tồn tại — không che phán định vì SH15 khẳng định lại giá trị biến cha sau lần chạy. Hai biến mới chỉ ảnh hưởng tiến trình con khởi động **trong** cửa sổ; tiến trình `pwsh` cha đã khởi động nên không đổi hành vi JIT của nó. `$Bien` của từng ca vẫn ghi đè sau `$mac` (thứ tự cũ giữ nguyên).
+
+### Phát hiện vòng 3
+
+| # | Mức | Vị trí | Phát hiện | Bằng chứng | Khuyến nghị |
+|---|---|---|---|---|---|
+| 9 | P3 | `apps/admin-web/test/wp54-font.test.ts:200,216` | `docSongSong` không khẳng định số phần tử trả về bằng số tệp gửi đi. Nhánh nguồn tự đỏ khi thiếu phần tử (`thamChieuGoogle(t, undefined)` ném ở `ma.includes`/`boChuThichCss`), nhưng nhánh bản dựng `/fonts\.(googleapis\|gstatic)/.test(undefined)` ⇒ `false` ⇒ **xanh im lặng**. Hôm nay **không** có đường tới lỗi (`Promise.all` giữ độ dài, `JSON.parse` của mảng cắt cụt ném) ⇒ chỉ là lưới phòng khi ai đó sửa mã tiến trình con sau này. | Đọc nguyên văn dòng 190–220 (graph). | Thêm `expect(noiDung).toHaveLength(nguon.length + banDung.length)` ngay sau dòng 213. |
+| 10 | P3 | `tools/test-cong-kiem.ps1` SH15 (khẳng định `StartupProfileData`) | Khẳng định **hành vi** (`Get-ChildItem … 'StartupProfileData-*'` = 0 trong `$x.Dir`) rỗng nghĩa trên Windows (pwsh ghi profile vào `%LOCALAPPDATA%`, bỏ qua `XDG_CACHE_HOME`) — đã tự ghi chú trong ca. NC-18/19 đỏ nhờ khẳng định **giá trị biến**, không nhờ khẳng định hành vi ⇒ trên máy dev Windows SH15 chỉ chứng minh "đã đặt biến", hành vi chỉ được chứng minh trên CI Linux. Khẳng định khôi phục biến cha cũng không phân biệt được "xoá" với "đặt rỗng" (.NET coi chuỗi rỗng là xoá) — không ảnh hưởng đúng đắn. | Đọc khối SH15 trong diff + NC-18/19 testplan dòng 280–281 (cả hai đo bằng `-ChiKiemMoc`, không ghi nền tảng). | Ghi nền tảng (Windows/Linux) vào cột lệnh của NC-18/19; nếu muốn chứng minh hành vi, thêm một dòng NC chạy trên Linux CI (đặt `1000` → `1` và đợi khẳng định `StartupProfileData` đỏ). Không chặn. |
+
+### Kết luận vòng 3
+
+P1 = 0 · P2 = 0 · P3 = 2 (#9, #10). Không bản sửa nào làm phép kiểm yếu đi; khôi phục biến môi trường và bảng thời gian không tham gia phán định đạt/hỏng (phán định = `$soHong` → exit code, tính trước bảng). Bằng chứng NC-18/19/20 đo đúng dòng mới; NC-1b (`shard-integration.ps1:145`) ngoài phạm vi mã vòng này, chỉ ghi nhận có dòng đỏ → xanh. Tổng cả tệp sau vòng 3: P1 = 0 · P2 = 0 còn mở · P3 = 9 (#2–#10).
+
+VERDICT: PASS

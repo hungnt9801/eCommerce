@@ -447,8 +447,28 @@ Thay mục "chưa đo" của B0.6 cho phần [15]. Harness giờ tự in bảng 
 | 17 | `SH12` | `ci-khang-dinh` cộng shard | 2,3 |
 | | **Tổng 91 ca** | | **324,4** |
 
-**Theo CI (runner `ubuntu`)** — CHƯA ĐO, ORCH điền từ `tools/_tam-kiem/test-cong.log` của run G6:
+**Theo CI (runner `ubuntu`)** — đọc từ `tools/_tam-kiem/test-cong.log` trong bằng chứng của từng run; cả hai run `91/91 DAT`:
 
 | Run | SHA | Tổng 91 ca (s) | 5 ca chậm nhất (ca: giây) |
 |---|---|---:|---|
-| _chờ G6_ | _chờ G6_ | _chờ G6_ | _chờ G6_ |
+| `50874449884` (G6) | `182570e3` | 133,4 (toàn script 133,6) | `A` 36,5 · `SH14` 23,0 · `SH10` 11,6 · `J` 4,1 · `I` 4,0 (`G` cũng 4,0) |
+| `50870627276` | `0e02765c` | 152,9 (toàn script 153,2) | `A` 42,2 · `SH14` 23,8 · `SH10` 12,5 · `H` 5,2 · `J` 5,1 |
+
+## § `BR-15` — thời gian job `cong-15-buoc` sau bản vá cache `610273a2` (`W54-5`, N282)
+
+Bốn run xanh sau bản vá; trần job 45 phút = 2700 s.
+
+| Run | SHA | `cong-15-buoc` (s) | % trần |
+|---|---|---:|---:|
+| `50812891231` | `80baad0e` | 1239 | 45,9 |
+| `50835901680` lượt 2 | `9aaede3c` | 1689 | 62,6 |
+| `50870627276` | `0e02765c` | 1529 | 56,6 |
+| `50874449884` | `182570e3` | 1311 | 48,6 |
+
+| Chỉ số | Sau (4 run) | Mục tiêu | Kết luận |
+|---|---:|---:|---|
+| Trung vị | 1420 s (52,6 %) | ≤ 1620 s | ĐẠT |
+| Max | 1689 s (62,6 %) | ≤ 1755 s | ĐẠT |
+
+- Trước bản vá: trung bình **2068 s** (76,6 %, §1).
+- Bốn run ở **bốn head khác nhau**, không phải lặp lại cùng một mã; biên dao động max − min = **450 s**.
