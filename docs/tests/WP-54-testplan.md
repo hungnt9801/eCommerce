@@ -314,6 +314,7 @@ Ký hiệu: **ĐẠT** = có bằng chứng nêu đích danh · **MỘT PHẦN**
 Run CI dùng: `50706216466` (SHA `f9920c5f`, xanh, **trước** bản vá cache và preload) và `50794599081` (SHA `5748837f`, **ĐỎ ở bước [16]** perf DataTable
 `templates-crud-danhsach--rows-1000` 1/3 lượt, max 28,8 / 25,4 ms > 25 ms ⇒ bước [17]–[27] **không chạy**; `openapi-drift`, `e2e-playwright` xanh).
 Run đỏ này chỉ được dùng cho bước [1]–[15] và bước dựng môi trường.
+Hai run xanh sau bản vá cache và preload: `50812891231` (SHA `80baad0e`, trước `D-595`) và `50835901680` lượt 2 (SHA `9aaede3c`, mã cuối). Lượt 1 của `50835901680` **đỏ ở [15]** (§10.3).
 
 ### 10.1 Bảng
 
@@ -324,14 +325,14 @@ Run đỏ này chỉ được dùng cho bước [1]–[15] và bước dựng m�
 | BR-03 | ĐẠT | `SH4`/`SH5`/`SH8`/`SH9` (CI: `TEST CONG KIEM: 90/90`); `NC-2` |
 | BR-04 | ĐẠT | `SH12` (CI xanh); `NC-4`, `NC-4b` |
 | BR-05 | ĐẠT | `SH13` (CI xanh); `NC-10` |
-| BR-06 | MỘT PHẦN | `SH10` (tiến trình `dotnet` giả: `-SoSongSong 1` chạy đủ ba filter tuần tự; CI xanh). **Chưa** chạy cổng thật với `-SoShardSongSong 1` (TC-WP54-12) |
+| BR-06 | ĐẠT | `SH10`; `N281` chạy thật bước [4] với `-SoSongSong 1` (cùng hàm, cùng đối số như `kiem-tat-ca.ps1`, máy dev Windows): `SoShardSongSong=1 ProcessorCount=4`, `N0 = 829`, G1/G2/G3 = 579/230/20, `INTEGRATION SHARD: 3/3 shard, Passed 829, Failed 0, Skipped 0`, 1 292 s (TC-WP54-12; không chạy cả `kiem-tat-ca.ps1` vì cổng đỏ do môi trường Windows) |
 | BR-07 | ĐẠT | `git diff c12306ee..HEAD -- test apps/admin-web/e2e apps/admin-web/playwright.config.ts packages tools .github`: không đổi hạn chờ/ngưỡng/retry/skip hiện có (dòng `FromMinutes(2)` duy nhất là hạn chờ của ca **mới** `ShardBaoPhuTests`); 0 tệp `apps/admin-web/e2e/**` đổi; `It` của `test-cong-kiem.ps1` 76 → 90; integration `Skipped 0` |
 | BR-08 → BR-11 | ĐẠT | `-TuKiem` 61/61 (`N280`), `NC-5`–`NC-8`; `D-595` (`N281`): `-TuKiem` 69/69 (`CA32`, `CA36`–`CA39`), `-CheDo Code -WP WP-54` exit 0; `NC-15`, `NC-16`, `NC-17` đỏ → xanh |
 | BR-12 | ĐẠT | `-TuKiem` `CA35`; `Y10` xanh trong run `50794599081` (`test-cong.log` 90/90) |
-| BR-13 | MỘT PHẦN — (a1) ĐẠT, (a2) chờ CI | nguồn/`.next` 0 tham chiếu Google, trọng số, preload: `wp54-font.test.ts` (`NC-12`, `NC-13`, `NC-14`); build chặn mạng Linux exit 0; **(a1)** 27/27 route «0 pixel do font» theo (i)/(ii) của `D-594` (§10.2.1); `NC-9` đỏ 27/27 ở ngưỡng 0; **(a2)** chờ CI (ORCH điền link run): ______ |
-| BR-14 | MỘT PHẦN | commit `610273a2`: 58 dòng thêm, 0 dòng xoá; run `50794599081`: `pnpm install --frozen-lockfile` và `playwright install --with-deps chromium` vẫn chạy, cache lượt đầu `Cache not found`, job `e2e-playwright` xanh và `Cache saved` (pnpm-store, playwright-Linux-1.64.1); tên job `cong-15-buoc` không đổi. **Chưa** có: 27/27 bước sau bản vá, một lượt **trúng** cache |
-| BR-15 | CHƯA (thuộc `W54-5`) | mới có số lẻ: `50696665063` ≈ 1909 s, `50706216466` 1617 s (đều trước bản vá cache); `50794599081` dừng giữa chừng, không tính. Chưa có trung vị ≥ 3 run |
-| BR-16 | MỘT PHẦN | CI `50794599081`: unit 5198, integration 829, Vitest 360, test cổng 90/90; cục bộ Vitest 360 → 362 (+2 ca preload). So ảnh và 27 bước trên cổng ở run này không chạy đủ |
+| BR-13 | ĐẠT | nguồn/`.next` 0 tham chiếu Google, trọng số, preload: `wp54-font.test.ts` (`NC-12`, `NC-13`, `NC-14`); build chặn mạng Linux exit 0; **(a1)** 27/27 route «0 pixel do font» theo (i)/(ii) của `D-594` (§10.2.1); `NC-9` đỏ 27/27 ở ngưỡng 0; **(a2)** CI `50812891231` và `50835901680` lượt 2: 27/27 ảnh ở ngưỡng repo 0,001 (§10.2.1). Khe độ nhạy 0,001 còn ở §10.3 |
+| BR-14 | ĐẠT | commit `610273a2`: 58 dòng thêm, 0 dòng xoá; `pnpm install --frozen-lockfile` và `playwright install --with-deps chromium` vẫn chạy; tên job `cong-15-buoc` không đổi; run `50812891231` và `50835901680` lượt 2: **trúng** cache (node, nuget, pnpm-store, playwright-Linux-1.64.1) và `TONG SO BUOC DAT: 27` |
+| BR-15 | CHƯA (thuộc `W54-5`) | job `cong-15-buoc` xanh sau bản vá cache: `50812891231` 1239 s, `50835901680` lượt 2 1689 s (hai run, chênh 450 s). Trước bản vá: `50696665063` ≈ 1909 s, `50706216466` 1617 s. Chưa có trung vị ≥ 3 run |
+| BR-16 | ĐẠT | run `50835901680` lượt 2 (mã cuối): 27/27 bước, unit 5198, integration 829 (3/3 shard, `Skipped 0`), Vitest 362, test cổng 90/90, ảnh 27/27. Lượt 1 đỏ ở [15] là flake còn nợ (§10.3), không tính là đạt |
 | BR-17 | ĐẠT (phân loại) | artifact run `50323139350` (`e2e-playwright-run.log`): **timeout**, không phải assertion — `Test timeout of 120000ms exceeded`; dòng `console.log` cuối thân ca (`tc-23-token-khong-lo.spec.ts`) đã in trước `✘` ⇒ mọi `expect` đã qua, ca hết ngân sách 120 s. Không đổi ca, không tăng hạn chờ. Nợ §10.3 |
 | BR-18 | MỘT PHẦN | bảng đo theo bước ở `docs/ops/WP-54-do-thoi-gian.md` §2 ([15] 173,4 s · [27] 288,6 s); CI [15] 237,5 s (run `50794599081`), [27] 278,4 s (run `50706216466`); không giảm ca/route, ngưỡng và ảnh chuẩn không đổi. **Chưa** có bảng thời gian **từng ca** của [15] (ops B0.6) |
 
@@ -408,18 +409,19 @@ nên `#8` đo riêng trên template đã có phiếu kho (tham chiếu R; A/A 0 
 Bằng chứng cục bộ (gitignored, không commit): tóm tắt `artifacts/n281/tom-tat-a1.txt` (px, bbox, các vùng, đường dẫn diff); ảnh diff mọi lượt `artifacts/n281/qa2/out/<lượt>/<ca>/<slug>-diff.png` với lượt `AA1`–`AA5`, `ABH1`–`ABH5`, `ABP1`–`ABP5`, `NC9`, `NC9r8`, `H27`; script `artifacts/n281/qa2/loop.sh`, `r8.sh`, `bbox.js`, `ptich.js`.
 Container và ba DB thử của vòng này đã xoá.
 
-**(a2) cổng hồi quy CI:** chờ CI (ORCH điền): run ______ · SHA ______ · bước [27] ______ · `skipped` ______ · `git diff --stat` ảnh chuẩn + config ______.
+**(a2) cổng hồi quy CI: ĐẠT.** Run `50812891231` (SHA `80baad0e`, chứa `9e0b51b6`) và `50835901680` lượt 2 (SHA `9aaede3c`): `TONG SO BUOC DAT: 27` · bước [27] `27/27 anh chuan khop` + 27 ca axe ở ngưỡng repo 0,001 (**không phải** ngưỡng 0) · `skipped` 0 · `git diff --stat c12306ee..HEAD` thư mục ảnh chuẩn + `playwright.visual.config.ts` rỗng.
 
 ### 10.3 Nợ còn lại
 
 | Nợ | Chủ · hạn |
 |---|---|
-| Run `50794599081` đỏ ở [16] perf DataTable (`packages/ui`, WP này không đổi tệp nào ở đó; run `50706216466` xanh bước này) — chưa kết luận nhiễu runner; **không** nới ngưỡng `D-414`; dispatch lại sau commit, đỏ lặp lại thì mở lỗi riêng | ORCH · `W54-4` |
+| Perf DataTable [16] đỏ một lần (run `50794599081`, `templates-crud-danhsach--rows-1000` 1/3 lượt); hai run sau xanh bước này. **Không** nới ngưỡng `D-414`; đỏ lặp lại thì mở lỗi riêng | ORCH · theo dõi ở `W54-5` |
+| **Flake ở [15], phải sửa trước G6:** run `50835901680` lượt 1: `TEST CONG KIEM: 62/90`, đỏ từ `SH10` trở đi; `pwsh` con sập exit 134 `FileLoadException ... given assembly name was invalid` (cùng một chuỗi hỏng 12 lần); chạy lại cùng SHA 90/90. **Giả thuyết chưa tái hiện:** `Chay-ShardGia` mở 3 `pwsh` song song (`SH7`–`SH10`, `-SoSongSong 3`) làm hỏng tệp `StartupProfileData` dùng chung. Hướng xét: cho tiến trình giả thư mục cache riêng (`XDG_CACHE_HOME`) | `ops` · `W54-5` (trước G6) |
 | Khe độ nhạy `0.001` của cổng so ảnh (≤ 1 296 px không đỏ; `NC-9` ở `#2` chỉ 956 px nên lọt; bài học `D-510`). Gợi ý: ca ngưỡng 0 riêng cho route tất định không dữ liệu (`#2 /login`) sau khi đo 0 px trên `ubuntu-latest` | người chọn chuỗi/WP (`D-594` (4)) |
 | Ca `#8` (`01-tinh.spec.ts`) đỏ trên DB chưa có phiếu kho: `getByRole('link', { name: '+ Tạo phiếu' })` khớp 2 phần tử (strict mode); CI không gặp vì DB đã có dữ liệu. Không sửa ở hàng này | `qa` · WP riêng ngoài `WP-54` |
-| (a2) `D-594`: 27/27 bước + ảnh 27 route trên cổng CI cho HEAD có preload và cache; một lượt trúng cache | ORCH · `W54-4`/`W54-5` |
+| Ngưỡng ảnh: (a2) đã đạt ở 0,001; không nơi nào được ghi «27/27 ở ngưỡng 0» cho CI (`D-594` (1)) | ORCH · đã ghi |
 | Trung vị/max `cong-15-buoc` ≥ 3 run (`BR-15`) | ORCH · `W54-5` |
-| Chạy cổng thật `-SoShardSongSong 1` (TC-WP54-12) | `ops` · `W54-5` |
+| `TC-WP54-12` mới chạy bước [4] (829/829); chưa chạy cả `kiem-tat-ca.ps1 -SoShardSongSong 1` | `ops` · `W54-5` |
 | Đo từng request so hạn `HttpClient` 60 s và thời điểm `/health-status` 200 thật (§4.3 còn số thay thế) — `N281` **không** đo: cần gắn đo vào mã tiến trình G3 rồi chạy lại shard ≈ 11 phút | `qa` · `W54-5` |
 | `TC-23` hết hạn chờ 120 s (run `50323139350`): tìm phần chậm; không tăng hạn chờ để che | `qa` · WP riêng ngoài `WP-54` |
 | Bảng thời gian từng ca của `test-cong-kiem.ps1` (`BR-18`, TC-WP54-31) | `ops` · `W54-5` |

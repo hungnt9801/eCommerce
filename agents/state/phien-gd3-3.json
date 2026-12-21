@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-447, D-561",
   "ghiChu": "Chuỗi gd3-3 (D-561): tài liệu 6 mã đỏ cứng → người + kế toán ký (T-n) song song WP-54 hạ tầng CI → WP-28 → 30 → 32 → 33 → 34 → 29; SHP-004 + P10 sang chuỗi sau.",
-  "capNhat": "2026-12-21T18:32:03+07:00",
+  "capNhat": "2026-12-21T23:34:43+07:00",
   "rows": [
     {
       "id": "T-28",
@@ -325,15 +325,17 @@
       "dependsOn": [
         "W54-n"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N281"
+      ],
       "nhanh": "feat/gd3-wp54-ci-nhanh",
       "buoc": "F4–F5",
-      "evidence": null,
-      "ghiChu": "D-561",
-      "handover": null,
-      "batDau": null,
-      "xongLuc": null
+      "evidence": "F4: testplan DAT 18 BR, NC do->xanh; F5: REV VERDICT PASS P1=0; CI 50835901680 luot 2 (9aaede3c) 27/27, unit 5198, integration 829, test cong 90/90; D-594, D-595; no: flake [15] phai sua truoc G6, BR-15 W54-5",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n281.md",
+      "batDau": "2026-12-21T18:32:46+07:00",
+      "xongLuc": "2026-12-21T23:34:43+07:00"
     },
     {
       "id": "W54-5",
