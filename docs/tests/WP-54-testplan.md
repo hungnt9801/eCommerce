@@ -1,4 +1,4 @@
-# Testplan `WP-54` — kế hoạch kiểm hạ tầng CI `cong-15-buoc` (21/12/2026)
+# Testplan `WP-54` — kiểm hạ tầng CI `cong-15-buoc` (21/12/2026)
 
 > **Hàng `W54-1` (WP-54, chuỗi `gd3-3`, phiên `N277`, nhánh `feat/gd3-wp54-ci-nhanh`, vai `qa`)** — giai đoạn **LẬP KẾ HOẠCH KIỂM**.
 > Chưa viết/sửa test, `tools/**`, `.github/**`, code sản phẩm. Mọi ô "Bằng chứng" và "Số đo" bên dưới là **kế hoạch — CHƯA CHẠY**;
@@ -122,7 +122,7 @@ Mọi lệnh chạy qua **Git Bash**, đường dẫn dùng `/`. `<csproj>` = `t
 | **TC-WP54-33** | Quét tĩnh `font-weight` / `fontWeight` / `--fw-*` / `--font-weight-*` / `font:` / lớp Tailwind `font-*`: chỉ 300–700 chẵn trăm hoặc `normal`/`bold`/`bolder`/`lighter`; `@font-face` `300 700` là dải hợp lệ; nhận thêm `inherit`/`initial`/`unset`/`revert` (không đưa giá trị mới; `DataTable.css`, `Accordion.css` đang dùng `inherit`); giá trị không đọc được tĩnh ⇒ đỏ. Kèm 12 ca đỏ + 4 ca xanh tổng hợp | 0 vi phạm, > 100 khai báo được quét | như TC-WP54-32 |
 | **TC-WP54-34** | Preload (`D-593` (2)): `preloadInter()` gọi `preload` đúng hai tệp `inter-latin.woff2`, `inter-vietnamese.woff2` có trong `inter.css`, tuỳ chọn `as=font`/`font/woff2`/`anonymous`; `RootLayout` gọi `preloadInter()` | 2 ca xanh | như TC-WP54-32 |
 
-## 3. Negative control (kế hoạch; kết quả ở §7)
+## 3. Negative control (kết quả ở §7)
 
 Công cụ: `pwsh -File tools/agents/negative-control.ps1 -File <tệp> -Find <chuỗi> -Replace <chuỗi> -TestCommand "<lệnh>" -Testplan docs/tests/WP-54-testplan.md -Id NC-<n>`.
 Script từ chối tệp chưa commit ⇒ mỗi đột biến chạy **sau khi lát tương ứng đã commit**. Chuỗi `-Find` ghi dạng mẫu; W54-2a/2b chốt **chuỗi chính xác** theo mã thật.
@@ -140,10 +140,11 @@ Script từ chối tệp chưa commit ⇒ mỗi đột biến chạy **sau khi l
 | **NC-4** (d) | TC-WP54-09, 10 | `tools/ci-khang-dinh.ps1` · khối đếm integration: phiên bản cộng mọi dòng ⇒ quay về `Lay-SoDem … 'Passed!…'` chỉ lấy **dòng đầu** (đúng hành vi cũ dòng 291) | `pwsh -NoProfile -File tools/test-cong-kiem.ps1 -ChiKiemMoc` | ca với `integration.log` giả 3 dòng `Passed!` báo `mong doi 825 nhung do duoc <số của shard đầu>` | xanh |
 | **NC-5** (e1) | TC-WP54-14 (K1) | `tools/probe-cong-tai-lieu.ps1` · `if ($loai -cne 'dong-wp') { continue }` ⇒ `if ($false) { continue }` | `pwsh -NoProfile -File tools/probe-cong-tai-lieu.ps1 -TuKiem` | `[DO ]` ở `CA28 (K1)` | `TU KIEM: 61/61`, exit 0 |
 | **NC-6** (e2) | TC-WP54-16 (K3) | cùng tệp · `[string]::IsNullOrWhiteSpace($loai)` ⇒ `$false` | như NC-5 | `[DO ]` ở `CA30`, `CA31 (K3)` | xanh |
-| **NC-7** (e3) | TC-WP54-17 (K4), 18 (K6), 19 (K5) | cùng tệp, ba đột biến riêng: **7a** `$loai -cne 'dong-wp'` ⇒ `$loai -ne 'dong-wp'` (bằng chứng `N280`, trước `D-595`; sau `D-595` là đột biến tương đương — mọi giá trị tới dòng này đã thuộc tập chữ thường — nên thay bằng `NC-15`); **7b** `if ([string]$hang.status -ne 'xong') { continue }` ⇒ `if ($false) { continue }`; **7c** `if ($ds.So -eq 0) {` ⇒ `if ($false) {` | như NC-5 | 7a: `CA32 (K4)`; 7b: `CA34 (K6)`; 7c: `CA33 (K5)` đỏ | xanh |
+| **NC-7** (e3) | TC-WP54-17 (K4), 18 (K6), 19 (K5) | cùng tệp, ba đột biến riêng: **7a** `$loai -cne 'dong-wp'` ⇒ `$loai -ne 'dong-wp'` (bằng chứng `N280`, trước `D-595`; sau `D-595` là đột biến tương đương — mọi giá trị tới dòng này đã thuộc tập chữ thường — nên phân biệt hoa thường nay do `NC-17` canh); **7b** `if ([string]$hang.status -ne 'xong') { continue }` ⇒ `if ($false) { continue }`; **7c** `if ($ds.So -eq 0) {` ⇒ `if ($false) {` | như NC-5 | 7a: `CA32 (K4)`; 7b: `CA34 (K6)`; 7c: `CA33 (K5)` đỏ | xanh |
 | **NC-8** (e4) | TC-WP54-15 (K2), 20 | cùng tệp · `$loai -cne 'dong-wp'` ⇒ `$loai -ceq 'dong-wp'` | như NC-5 | `CA29 (K2)`, `CA35` đỏ | xanh |
 | **NC-15** (`D-595`) | TC-WP54-17 (K4) | `tools/probe-cong-tai-lieu.ps1` · `$loai -cnotin $loaiHopLe` ⇒ `$false` | như NC-5 | `CA32`, `CA36`, `CA37` đỏ | xanh |
 | **NC-16** (`D-595`) | TC-WP54-17 (`CA38`, `CA39`) | cùng tệp · `'tong-hop', 'ui')` ⇒ `'tong-hop')` (bỏ `ui` khỏi hằng) | như NC-5 | `CA39` (state thật) và `CA38` đỏ | xanh |
+| **NC-17** (`D-595`) | TC-WP54-17 (K4) | cùng tệp · `$loai -cnotin $loaiHopLe` ⇒ `$loai -notin $loaiHopLe` (mất phân biệt hoa thường) | như NC-5 | `CA32` đỏ | xanh |
 | **NC-9** (f) | TC-WP54-22 | `apps/admin-web/app/fonts/inter.css` · **bỏ mặt `vietnamese`** (`D-593`): `url("./inter-vietnamese.woff2")` ⇒ `url("./inter-latin.woff2")` ⇒ ký tự riêng tiếng Việt rơi về font dự phòng | `N281`: container Linux trên máy dev (không tạo nhánh tạm) — so 27 route ở ngưỡng 0 với ảnh tham chiếu dựng cùng container (§10.2) | so ảnh **ĐỎ** ở các route có chữ Việt, `skipped = 0`; mở diff ảnh xác nhận lệch glyph (không phải lỗi build) | khôi phục `inter.css`, build lại ⇒ 27/27 đạt theo (i)/(ii) của `D-594` |
 | **NC-10** | TC-WP54-11 | `tools/kiem-tat-ca.ps1` dòng 246 vùng · xoá `--no-build` khỏi lệnh integration ⇒ ca chốt tĩnh đỏ | `pwsh -NoProfile -File tools/test-cong-kiem.ps1 -ChiKiemMoc` | ca chốt tĩnh đỏ | xanh |
 | **NC-11** | TC-WP54-04 | `tools/shard-integration.ps1` · `@($bang['wp53'])` ⇒ `@($bang['wp53']) + @($bang['chuanhoa'])` (script xếp `chuanhoa` sang `G3`, lệch quy tắc `D-592` (1)) | như NC-1 | `TC_WP54_04_moi_ca_…` đỏ: quy tắc = `G1`, bộ lọc = `[G3]` | xanh |
@@ -247,6 +248,9 @@ tường **672,9 s** (gồm 4 lượt `--list-tests`).
 > `ParserError`/`error CS`; đỏ đúng ca khẳng định (`NC-1`/`11`: `TC_WP54_04`; `NC-3`: `TC_WP54_03` nêu `D439HostLoggerProviderTests` + collection lạ; `NC-5` 56/61, `NC-6` 56/61,
 > `NC-7a` 60/61, `NC-7b` 55/61, `NC-7c` 59/61, `NC-8` 46/61; `NC-12`: `app/layout.tsx`; `NC-13a`: `450`; `NC-13b`: `650`). `NC-3` build lại ở cả hai lượt; sau khôi phục chạy thêm
 > `--no-build` trên DLL hiện có: 4/4. Log ở `artifacts/negative-control/` (không commit).
+>
+> `N281`, sau commit `d60e42c5` (`D-595`): `NC-15` 62/69 (đỏ `CA32`, `CA36`, `CA37`), `NC-16` 67/69 (đỏ `CA38`, `CA39`; `CA39` nêu `phien-ui-1.json`, id `U41-1`), `NC-17` 66/69
+> (đỏ ba ca `CA32`); cả ba khôi phục 69/69, `git diff -- tools/` rỗng, log đỏ không có `ParserError`.
 
 | Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
 |---|---|---|---|---|---|
@@ -270,6 +274,9 @@ tường **672,9 s** (gồm 4 lượt `--list-tests`).
 | 2026-12-21 | NC-4b | tools/shard-integration.ps1:234 | bo doi so dong Passed! = so shard (A8) | pwsh -NoProfile -File tools/probe-wp54-test-cong.ps1 | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-21 | NC-10 | tools/kiem-tat-ca.ps1:257 | bo --no-build khoi lenh integration o buoc 4 | pwsh -NoProfile -File tools/probe-wp54-test-cong.ps1 | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-21 | NC-9 | apps/admin-web/app/fonts/inter.css | url("./inter-vietnamese.woff2") -> url("./inter-latin.woff2") | so anh nguong 0 trong container Linux (10.2.1; khong qua negative-control.ps1) | do 27/27 route (Playwright exit 1) -> khoi phuc -> 27/27 dat theo D-594 (i)/(ii) (Playwright exit 1 do nhieu du lieu, khong phai font) |
+| 2026-12-21 | NC-15 | tools/probe-cong-tai-lieu.ps1:688 | $loai -cnotin $loaiHopLe -> $false | pwsh -NoProfile -File tools/probe-cong-tai-lieu.ps1 -TuKiem | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-21 | NC-16 | tools/probe-cong-tai-lieu.ps1:657 | 'tong-hop', 'ui') -> 'tong-hop') | pwsh -NoProfile -File tools/probe-cong-tai-lieu.ps1 -TuKiem | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-21 | NC-17 | tools/probe-cong-tai-lieu.ps1:688 | $loai -cnotin $loaiHopLe -> $loai -notin $loaiHopLe | pwsh -NoProfile -File tools/probe-cong-tai-lieu.ps1 -TuKiem | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 
 **Còn lại không chạy riêng** (cập nhật `N281`):
 
@@ -319,7 +326,7 @@ Run đỏ này chỉ được dùng cho bước [1]–[15] và bước dựng m�
 | BR-05 | ĐẠT | `SH13` (CI xanh); `NC-10` |
 | BR-06 | MỘT PHẦN | `SH10` (tiến trình `dotnet` giả: `-SoSongSong 1` chạy đủ ba filter tuần tự; CI xanh). **Chưa** chạy cổng thật với `-SoShardSongSong 1` (TC-WP54-12) |
 | BR-07 | ĐẠT | `git diff c12306ee..HEAD -- test apps/admin-web/e2e apps/admin-web/playwright.config.ts packages tools .github`: không đổi hạn chờ/ngưỡng/retry/skip hiện có (dòng `FromMinutes(2)` duy nhất là hạn chờ của ca **mới** `ShardBaoPhuTests`); 0 tệp `apps/admin-web/e2e/**` đổi; `It` của `test-cong-kiem.ps1` 76 → 90; integration `Skipped 0` |
-| BR-08 → BR-11 | ĐẠT (phần `D-595` của BR-10 còn chờ NC) | `-TuKiem` 61/61 (`N280`), `NC-5`–`NC-8`; `D-595` (`N281`): `-TuKiem` 69/69 (`CA32`, `CA36`–`CA39`), `-CheDo Code -WP WP-54` exit 0; `NC-15`, `NC-16` **chưa chạy** (chờ commit tệp probe) |
+| BR-08 → BR-11 | ĐẠT | `-TuKiem` 61/61 (`N280`), `NC-5`–`NC-8`; `D-595` (`N281`): `-TuKiem` 69/69 (`CA32`, `CA36`–`CA39`), `-CheDo Code -WP WP-54` exit 0; `NC-15`, `NC-16`, `NC-17` đỏ → xanh |
 | BR-12 | ĐẠT | `-TuKiem` `CA35`; `Y10` xanh trong run `50794599081` (`test-cong.log` 90/90) |
 | BR-13 | MỘT PHẦN — (a1) ĐẠT, (a2) chờ CI | nguồn/`.next` 0 tham chiếu Google, trọng số, preload: `wp54-font.test.ts` (`NC-12`, `NC-13`, `NC-14`); build chặn mạng Linux exit 0; **(a1)** 27/27 route «0 pixel do font» theo (i)/(ii) của `D-594` (§10.2.1); `NC-9` đỏ 27/27 ở ngưỡng 0; **(a2)** chờ CI (ORCH điền link run): ______ |
 | BR-14 | MỘT PHẦN | commit `610273a2`: 58 dòng thêm, 0 dòng xoá; run `50794599081`: `pnpm install --frozen-lockfile` và `playwright install --with-deps chromium` vẫn chạy, cache lượt đầu `Cache not found`, job `e2e-playwright` xanh và `Cache saved` (pnpm-store, playwright-Linux-1.64.1); tên job `cong-15-buoc` không đổi. **Chưa** có: 27/27 bước sau bản vá, một lượt **trúng** cache |
