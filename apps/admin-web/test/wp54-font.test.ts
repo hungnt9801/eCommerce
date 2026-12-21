@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import ts from "typescript";
@@ -181,6 +182,24 @@ function quetTrongSo(ten: string, ma: string): KetQua {
 
 const tuongDoi = (t: string) => path.relative(WEB, t).replaceAll("\\", "/");
 
+/**
+ * Đọc hơn 800 tệp trong **một tiến trình con có 64 luồng I/O**, trả nội dung đúng thứ tự.
+ * Đĩa lạnh (HDD) thì thời gian nằm ở số lần mở tệp: đọc lần lượt vượt hạn của ca. libuv mặc định chỉ có 4 luồng và cỡ
+ * bể chỉ đặt được trước lần dùng đầu ⇒ cần tiến trình mới. Tệp đọc lỗi ⇒ tiến trình con thoát khác 0 ⇒ ca đỏ.
+ */
+function docSongSong(tep: string[]): string[] {
+  const ma = `const fs = require("node:fs");
+const tep = JSON.parse(fs.readFileSync(0, "utf8"));
+Promise.all(tep.map((t) => fs.promises.readFile(t, "utf8"))).then((nd) => process.stdout.write(JSON.stringify(nd)));`;
+  const ra = execFileSync(process.execPath, ["-e", ma], {
+    input: JSON.stringify(tep),
+    env: { ...process.env, UV_THREADPOOL_SIZE: "64" },
+    encoding: "utf8",
+    maxBuffer: Infinity,
+  });
+  return JSON.parse(ra) as string[];
+}
+
 describe("WP-54 BR-13 — Inter tự host (D-593)", () => {
   it("nguồn (và .next nếu đã build) không tham chiếu Google Fonts", () => {
     const nguon = tepNguon();
@@ -191,9 +210,10 @@ describe("WP-54 BR-13 — Inter tự host (D-593)", () => {
       .filter((d) => existsSync(d))
       .flatMap((d) => liet(d, /\.(css|js|html|json|rsc)$/));
 
+    const noiDung = docSongSong([...nguon, ...banDung]);
     const viPham = [
-      ...nguon.filter((t) => thamChieuGoogle(t, readFileSync(t, "utf8"))),
-      ...banDung.filter((t) => /fonts\.(googleapis|gstatic)/.test(readFileSync(t, "utf8"))),
+      ...nguon.filter((t, i) => thamChieuGoogle(t, noiDung[i]!)),
+      ...banDung.filter((_, i) => /fonts\.(googleapis|gstatic)/.test(noiDung[nguon.length + i]!)),
     ].map(tuongDoi);
 
     expect(viPham).toEqual([]);

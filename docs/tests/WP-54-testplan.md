@@ -427,4 +427,26 @@ Container và ba DB thử của vòng này đã xoá.
 | Đo từng request so hạn `HttpClient` 60 s và thời điểm `/health-status` 200 thật (§4.3 còn số thay thế) — `N281` **không** đo: cần gắn đo vào mã tiến trình G3 rồi chạy lại shard ≈ 11 phút | `qa` · `W54-5` |
 | `TC-23` hết hạn chờ 120 s (run `50323139350`): tìm phần chậm; không tăng hạn chờ để che | `qa` · WP riêng ngoài `WP-54` |
 | Bảng thời gian từng ca của `test-cong-kiem.ps1` (`BR-18`, TC-WP54-31) | `ops` · `W54-5` |
-| Ca quét Google Fonts vượt hạn 5000 ms: fe đo 6646 ms, `N281` gặp một lần 16 019 ms trong lượt đủ sau tải nặng; lượt ấm 0,48–0,73 s. Đã thêm lọc thô trước khi dựng AST (1,1 s → 0,5 s), phạm vi kiểm giữ nguyên, hạn chờ **không** nới — phần I/O lạnh **chưa** giải quyết | `qa` · `W54-5` |
+| Ca quét Google Fonts vượt hạn 5000 ms khi đĩa lạnh: **đã sửa** ở `W54-5` (§10.4), hạn chờ không đổi. Còn lại: chưa đo sau khi khởi động lại máy (metadata NTFS lạnh) hoặc dưới tải đĩa nặng như lần 16 019 ms; đỏ lại thì mở lại | `qa` · theo dõi |
+
+### 10.4 Ca quét Google Fonts khi đĩa lạnh (`N282`, `W54-5`)
+
+**Nguyên nhân:** ca mở lần lượt 836 tệp trên HDD (`D:` = WDC WD6400AAKS); thời gian nằm ở số lần mở tệp, không ở parse.
+**Sửa** (chỉ `apps/admin-web/test/wp54-font.test.ts`): `docSongSong` đọc trong một tiến trình `node` con có `UV_THREADPOOL_SIZE=64`, vẫn **trong** thân ca.
+Không đổi hạn chờ, không chuyển sang hook/bước thu thập, không retry. Tập tệp và chuỗi cấm giữ nguyên: 524 tệp nguồn + 312 tệp `.next`, **9 678 274 byte, trước = sau**.
+
+**Cách mô phỏng đĩa lạnh:** trước mỗi lượt mở từng tệp trong tập quét bằng cờ `FILE_FLAG_NO_BUFFERING` (`0x20000000`) để đẩy nội dung khỏi cache của Windows.
+Metadata (liệt kê thư mục) vẫn ấm.
+
+| Phép đo | Trước | Sau |
+|---|---|---|
+| Ca quét, đĩa lạnh, chạy riêng tệp | **đỏ 3/3**: 6056 · 6105 · 6819 ms | xanh 7/7: 2217–3412 ms |
+| Ca quét, đĩa lạnh, `pnpm vitest run` đủ bộ | chưa đo theo cách này (log `n282-fe-unit.log`: đỏ, 361/362) | xanh 3/3: 2965 · 3147 · 3191 ms; 362/362 |
+| Ca quét, ấm | 287 · 293 ms | 488 · 494 · 1052 ms (thêm chi phí dựng tiến trình con) |
+
+Phân rã (script đo riêng, ngoài vitest): liệt kê ≈ 26 ms · đọc lạnh tuần tự 5,7–6,0 s · song song với 4 luồng libuv 4,0–4,8 s · 64 luồng 2,5–2,6 s · đọc ấm ≈ 0,1 s.
+Chỉ đổi sang `fs.promises` (4 luồng) **không đủ**: ca đỏ 2/5 (5038 · 5039 ms).
+
+**Kiểm bộ dò sau khi sửa** (`N282`): `import "next/font/google"` vào `app/layout.tsx` qua `negative-control.ps1` ⇒ đỏ nêu `app/layout.tsx`, khôi phục ⇒ xanh;
+tệp tạm chứa `fonts.gstatic.com` ở `.next/static/chunks/` và ở `.next/server/` ⇒ mỗi lần đỏ, nêu đúng tệp; gỡ ⇒ 21/21.
+`pnpm test` 362/362 · `pnpm lint` 0 error (1 warning có sẵn) · `pnpm typecheck` exit 0.
