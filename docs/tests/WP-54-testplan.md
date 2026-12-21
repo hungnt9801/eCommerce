@@ -277,6 +277,8 @@ tường **672,9 s** (gồm 4 lượt `--list-tests`).
 | 2026-12-21 | NC-15 | tools/probe-cong-tai-lieu.ps1:688 | $loai -cnotin $loaiHopLe -> $false | pwsh -NoProfile -File tools/probe-cong-tai-lieu.ps1 -TuKiem | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-21 | NC-16 | tools/probe-cong-tai-lieu.ps1:657 | 'tong-hop', 'ui') -> 'tong-hop') | pwsh -NoProfile -File tools/probe-cong-tai-lieu.ps1 -TuKiem | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-21 | NC-17 | tools/probe-cong-tai-lieu.ps1:688 | $loai -cnotin $loaiHopLe -> $loai -notin $loaiHopLe | pwsh -NoProfile -File tools/probe-cong-tai-lieu.ps1 -TuKiem | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-22 | NC-18 | tools/test-cong-kiem.ps1:949 | W54-5: ha DOTNET_MultiCoreJitMinNumCpus cua tien trinh gia ve 1 => SH15 do | $o = @(pwsh -NoProfile -File tools/test-cong-kiem.ps1 -ChiKiemMoc); $o[-10..-1]; if (($o -match "\] SH15\)") -or -not ($o -match "SH15\)")) { exit 1 }; exit 0 | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-22 | NC-19 | tools/test-cong-kiem.ps1:950 | W54-5: bo XDG_CACHE_HOME rieng cua tien trinh gia => SH15 do | $o = @(pwsh -NoProfile -File tools/test-cong-kiem.ps1 -ChiKiemMoc); $o[-10..-1]; if (($o -match "\] SH15\)") -or -not ($o -match "SH15\)")) { exit 1 }; exit 0 | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 
 **Còn lại không chạy riêng** (cập nhật `N281`):
 
