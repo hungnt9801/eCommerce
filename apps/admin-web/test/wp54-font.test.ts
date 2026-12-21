@@ -1,7 +1,11 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import ts from "typescript";
-import { describe, expect, it } from "vitest";
+import { preload } from "react-dom";
+import { describe, expect, it, vi } from "vitest";
+import { preloadInter } from "@/app/fonts/preload-inter";
+
+vi.mock("react-dom", () => ({ preload: vi.fn() }));
 
 /**
  * **`WP-54` — hai ca máy của `D-593`** (`R-WP54-13` = `BR-13`):
@@ -59,6 +63,9 @@ function chuCua(nut: ts.Node): string | null {
 
 function thamChieuGoogle(ten: string, ma: string): boolean {
   if (ten.endsWith(".css")) return GOOGLE.test(boChuThichCss(ma));
+  // Lọc thô trước khi dựng cây cú pháp (phần đắt nhất của ca quét): văn bản không khớp VÀ không có dấu `\\`
+  // (không chuỗi nào giải mã ra khác bản thô) thì không nút chữ nào khớp được ⇒ phạm vi kiểm giữ nguyên.
+  if (!GOOGLE.test(ma) && !ma.includes("\\")) return false;
   let thay = false;
   duyet(ten, ma, (nut) => {
     const chu = chuCua(nut);
@@ -196,6 +203,7 @@ describe("WP-54 BR-13 — Inter tự host (D-593)", () => {
     expect(thamChieuGoogle("a.tsx", 'import { Inter } from "next/font/google";')).toBe(true);
     expect(thamChieuGoogle("a.css", '@import url("https://fonts.googleapis.com/css2?family=Inter");')).toBe(true);
     expect(thamChieuGoogle("a.tsx", 'const a = <link href="https://fonts.gstatic.com" />;')).toBe(true);
+    expect(thamChieuGoogle("a.ts", 'export const u = "https://fonts\\u002egstatic.com";')).toBe(true);
     expect(thamChieuGoogle("a.tsx", "// thay next/font/google\nexport const a = 1;")).toBe(false);
     expect(thamChieuGoogle("a.css", "/* fonts.gstatic.com */ a { color: red; }")).toBe(false);
   });
@@ -234,5 +242,21 @@ describe("WP-54 BR-13 — trọng số chữ trong dải Inter (D-593 (c))", () 
     ["a.tsx", 'const a = <b className="font-normal font-semibold font-mono" />;'],
   ])("bộ quét xanh với %s: %s", (ten, ma) => {
     expect(quetTrongSo(ten, ma).loi).toEqual([]);
+  });
+});
+
+describe("WP-54 D-593 (2) — preload Inter", () => {
+  it("preload đúng hai tệp latin + vietnamese mà inter.css dùng (as=font, woff2, crossOrigin)", () => {
+    preloadInter();
+    const goi = vi.mocked(preload).mock.calls;
+    const tep = goi.map(([url]) => path.posix.basename(url));
+    expect(tep).toEqual(["inter-latin.woff2", "inter-vietnamese.woff2"]);
+    const css = readFileSync(path.join(WEB, "app/fonts/inter.css"), "utf8");
+    for (const ten of tep) expect(css).toContain(`url("./${ten}")`);
+    for (const [, tuyChon] of goi) expect(tuyChon).toEqual({ as: "font", type: "font/woff2", crossOrigin: "anonymous" });
+  });
+
+  it("RootLayout gọi preloadInter", () => {
+    expect(readFileSync(path.join(WEB, "app/layout.tsx"), "utf8")).toMatch(/^\s*preloadInter\(\);/m);
   });
 });
