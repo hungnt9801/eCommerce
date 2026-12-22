@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-447, D-561",
   "ghiChu": "Chuỗi gd3-3 (D-561): tài liệu 6 mã đỏ cứng → người + kế toán ký (T-n) song song WP-54 hạ tầng CI → WP-28 → 30 → 32 → 33 → 34 → 29; SHP-004 + P10 sang chuỗi sau.",
-  "capNhat": "2026-12-22T20:23:31+07:00",
+  "capNhat": "2026-12-22T20:34:17+07:00",
   "rows": [
     {
       "id": "T-28",
@@ -372,14 +372,16 @@
         "W54-5",
         "T-n"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "bi-chan",
+      "phien": [
+        "N284"
+      ],
       "nhanh": "feat/gd3-wp28-cod",
       "buoc": "F0–F2b",
       "evidence": null,
-      "ghiChu": "D-561",
+      "ghiChu": "Probe -CheDo Code -WP WP-28 exit 1: dong #6 SHP-003 o bien ban tam duyet gd3-a con 'Chua' + o Cong tai lieu WP-28 trong 07 con chu 'chua'. D-622 (DEC) cho phep dong bo theo chu ky nguoi nhung decider khong co vung ghi 2 tep do; ORCH khong ghi thay. Can nguoi ap 3 sua (xem handover N284) hoac mo vung ghi",
       "handover": null,
-      "batDau": null,
+      "batDau": "2026-12-22T20:28:33+07:00",
       "xongLuc": null
     },
     {
