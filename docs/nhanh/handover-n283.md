@@ -1,4 +1,4 @@
-# Handover N283 — chuỗi `gd3-3` / hàng `T-n` — XONG: nhận biên bản ký 5 mã, ghi `D-596`…`D-620`, `W29-n` bị chặn, thêm hàng `W32-n`
+# Handover N283 — chuỗi `gd3-3` / hàng `T-n` — XONG: nhận biên bản ký 5 mã, ghi `D-596`…`D-621`, WP-29 chuyển sang chuỗi sau, thêm hàng `W32-n`
 
 > Phiên `N283` · chuỗi `gd3-3` · hàng `T-n` (loại `nguoi`, ORCH + `decider`) · nhánh `tich-hop/gd3-3` · ngày 22/12/2026.
 > Thuần tài liệu: 0 `.cs`, 0 migration, 0 sửa `.github/**`. Nhánh WP của hàng `T-n` chính là nhánh tích hợp.
@@ -51,12 +51,13 @@ Toàn bộ là **người chốt** (`ĐÃ CHỐT (người, biên bản gd3-3 22
 | `REP-003` Q7 + `ACC-001` K5 (một dòng chung) | `D-611` |
 | `ACC-001` K1, K2, K3, K4, K6, K7, K8, K9 | `D-612` … `D-619` |
 | `W29-n` (`REC-003` không ký, WP-29 sang chuỗi sau) | `D-620` |
+| Đóng chuỗi sớm ở WP-34: `G3-n` phụ thuộc `W34-5`, hàng WP-29 chuyển khỏi bảng (người trả lời "làm theo khuyến nghị") | `D-621` |
 
 ## 5. Nợ / rủi ro
 
 | # | Nợ | Chủ · hạn |
 |---|---|---|
-| 1 | **`G3-n` phụ thuộc `W29-5`** nên chuỗi `gd3-3` chưa tự đóng được khi WP-29 sang chuỗi sau (`D-620` ②). Chưa sửa phạm vi chuỗi | người chọn (bảng dưới) |
+| 1 | ~~`G3-n` phụ thuộc `W29-5`~~ — **đã xử lý cùng phiên (`D-621`, người chọn cách (i))**: `G3-n` phụ thuộc `W34-5`; `W29-n`, `W29-1`…`W29-5` chuyển khỏi bảng `gd3-3` (nội dung giữ ở `docs/agents/bang-phien-gd3-3.md` §4). Chuỗi đóng ở WP-34 | xong |
 | 2 | Điều kiện còn giữ trước **release**: kế toán duyệt lô M4 `D-562`…`D-590`; `Q1`–`Q4`, `Q9` của `SHP-003` chờ nhà cung cấp (R3-1, R3-2, R3-4); số hiệu tài khoản Nợ/Có (`ACC-001` K2), 1 file mẫu nhập của phần mềm kế toán (K3), biên bản nhập thử thật (K7). API production cấm | người + kế toán |
 | 3 | `D-601` (K6 = (c)): `decider` hiểu là cấu hình tenant (Setting); nếu muốn hệ thống tự đếm số người giữ quyền duyệt thì là đổi thiết kế ⇒ hỏi lại `decider` ở `W28-1` | `W28-1` |
 | 4 | `D-609`: biên bản không nêu phải ký lại `SAL-003`; ghi là CR hẹp nằm trong chữ ký. DOCREV thấy CR vượt hai điểm đã nêu ⇒ chuyển người | `W30-1` |
@@ -67,8 +68,8 @@ Toàn bộ là **người chốt** (`ĐÃ CHỐT (người, biên bản gd3-3 22
 
 | # | Câu | Khuyến nghị | Việc đã làm tiếp |
 |---|---|---|---|
-| 1 | Chuỗi `gd3-3` đóng thế nào khi WP-29 sang chuỗi sau? | (i) đổi phụ thuộc của `G3-n` sang `W34-5` và chuyển `W29-1`…`W29-5` sang bảng chuỗi sau; (ii) giữ chuỗi mở tới khi có file bảng kê | Không sửa bảng; các hàng `W28`…`W34` vẫn chạy được |
-| 2 | Bao giờ có file bảng kê COD thật GHN/GHTK (đã che dữ liệu cá nhân) cho `REC-003`? | Cung cấp vào thư mục ngoài repo + đường dẫn khi có | `W29-n` ở trạng thái bị chặn |
+| 1 | ~~Chuỗi `gd3-3` đóng thế nào khi WP-29 sang chuỗi sau?~~ | **Đã trả lời: cách (i)** — `D-621` | Đã sửa registry + bảng (xem nợ #1) |
+| 2 | Bao giờ có file bảng kê COD thật GHN/GHTK (đã che dữ liệu cá nhân) cho `REC-003`? | Cung cấp vào thư mục ngoài repo + đường dẫn khi có; mở chuỗi sau cho WP-29 lúc đó | Không có việc cho máy; hàng đã nằm ở `bang-phien-gd3-3.md` §4 |
 
 ## 6. Việc đầu tiên của phiên sau
 
@@ -76,7 +77,7 @@ Toàn bộ là **người chốt** (`ĐÃ CHỐT (người, biên bản gd3-3 22
 
 - `PH next` trả `W28-1`. Điều kiện vào: `pwsh -File tools/probe-cong-tai-lieu.ps1 -CheDo Code -WP WP-28` exit 0.
 - Ở `W28-1` BA sửa guard §3.2 #1 + `BR-007` + `TC-43` (`D-599`) rồi DOCREV.
-- Thứ tự còn lại: WP-30 → WP-32 (có `W32-n` chờ người) → WP-33 → WP-34.
+- Thứ tự còn lại: WP-30 → WP-32 (có `W32-n` chờ người) → WP-33 → WP-34, rồi `G3-n` (người). WP-29 đã rời chuỗi (`D-621`).
 
 Khối câu mở phiên (đúng một):
 

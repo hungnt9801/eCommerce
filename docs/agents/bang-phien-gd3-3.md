@@ -17,7 +17,7 @@ pwsh -File tools/agents/chay-tu-dong.ps1 -Chuoi gd3-3 -ChiTiet -KhongKiemCI
 1. Tạo nhánh tích hợp từ `main` **sau** khi PR mở chuỗi đã merge.
 2. Hàng `T-n`: đọc bản tóm tắt 6 mã, trả lời câu hỏi kế toán + Q17 + câu DEC `REC-003`, ký biên bản.
 3. Hàng `W54-n`: áp bản vá `ci.yml` (một commit riêng).
-4. Hàng `W29-n`: file bảng kê COD thật (R3-4) — làm trước được.
+4. ~~Hàng `W29-n`~~ — đã chuyển sang chuỗi sau (`D-621`, §4 bên dưới): file bảng kê COD thật (R3-4) cung cấp khi có.
 5. Chỉ sửa sổ phiên khi bộ chạy **đã in `KET THUC`**.
 
 ## 2. Luật của chuỗi
@@ -71,11 +71,20 @@ không code mã đỏ cứng khi chưa có chữ ký người + kế toán, khô
 | `W34-3` | WP-34 | F3 FE: màn Web Admin theo SRS (contract-first `schema.d.ts`); WP không có FE ⇒ done kèm lý do | fe | W34-2 | `/chay-phien-code chuoi=gd3-3 W34-3` | — | ⬜ Chưa bắt đầu | D-561 |
 | `W34-4` | WP-34 | F4 QA (mọi BR- có test + negative control đỏ→xanh) → F5 REV (`VERDICT: PASS`, P1 = 0) | qa · rev | W34-3 | `/chay-phien-code chuoi=gd3-3 W34-4` | — | ⬜ Chưa bắt đầu | D-561 |
 | `W34-5` | WP-34 | F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu` (CI Linux, `D-447`) ⇒ đẩy fast-forward vào `tich-hop/gd3-3`; `07` §13 | ops · ORCH | W34-4 | `/chay-phien-code chuoi=gd3-3 W34-5` | — | ⬜ Chưa bắt đầu | D-561 |
-| `W29-n` | WP-29 | **Người** (R3-4): cung cấp file bảng kê COD thật GHN/GHTK (đã che dữ liệu cá nhân) vào thư mục ngoài repo + đường dẫn; hoặc ghi "chưa có ⇒ dừng WP-29, sang chuỗi sau" | người | — | — (việc của người) | — | ⛔ Bị chặn | D-620: chua co file bang ke COD that GHN/GHTK (R3-4); REC-003 khong ky, WP-29 sang chuoi sau |
-| `W29-1` | WP-29 | F0–F2b: đọc SRS theo mục (chỉ sau biên bản người ký), ARCH khi chạm ≥ 2 module / schema / contract; G1/G2 theo M2 (file bảng kê thật R3-4; cấm gọi API production) | ORCH · arch · docrev · decider | W34-5, W29-n | `/chay-phien-code chuoi=gd3-3 W29-1` | — | ⬜ Chưa bắt đầu | D-561 |
-| `W29-2` | WP-29 | F3 BE: domain + app service + endpoint + migration (expand-only, pg_dump trước khi áp) + test đơn vị | be | W29-1 | `/chay-phien-code chuoi=gd3-3 W29-2` | — | ⬜ Chưa bắt đầu | D-561 |
-| `W29-3` | WP-29 | F3 FE: màn Web Admin theo SRS (contract-first `schema.d.ts`); WP không có FE ⇒ done kèm lý do | fe | W29-2 | `/chay-phien-code chuoi=gd3-3 W29-3` | — | ⬜ Chưa bắt đầu | D-561 |
-| `W29-4` | WP-29 | F4 QA (mọi BR- có test + negative control đỏ→xanh) → F5 REV (`VERDICT: PASS`, P1 = 0) | qa · rev | W29-3 | `/chay-phien-code chuoi=gd3-3 W29-4` | — | ⬜ Chưa bắt đầu | D-561 |
-| `W29-5` | WP-29 | F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu` (CI Linux, `D-447`) ⇒ đẩy fast-forward vào `tich-hop/gd3-3`; `07` §13 | ops · ORCH | W29-4 | `/chay-phien-code chuoi=gd3-3 W29-5` | — | ⬜ Chưa bắt đầu | D-561 |
-| `G3-n` | WP-29 | **Người**: kiểm PR `tich-hop/gd3-3` → `main` (bước [6] chế độ PR gộp đạt mọi WP, 4 job kỹ thuật xanh); merge bằng merge commit, không admin (`D-407`/`D-422`); theo dõi CI đầu trên `main`; ký biên bản đóng chuỗi `gd3-3` | người | W29-5 | — (việc của người) | — | 👤 Chờ người | D-561 |
+| `G3-n` | WP-34 | **Người**: kiểm PR `tich-hop/gd3-3` → `main` (bước [6] chế độ PR gộp đạt mọi WP, 4 job kỹ thuật xanh); merge bằng merge commit, không admin (`D-407`/`D-422`); theo dõi CI đầu trên `main`; ký biên bản đóng chuỗi `gd3-3` | người | W34-5 | — (việc của người) | — | 👤 Chờ người | D-561 |
 <!-- BANG-PHIEN:KET-THUC -->
+
+## 4. Hàng chuyển sang chuỗi sau (`D-621`)
+
+> `D-620`/`D-621`: `REC-003` chưa ký vì chưa có file bảng kê COD thật GHN/GHTK (R3-4, `D-561` ①) nên WP-29 rời bảng `gd3-3`;
+> `G3-n` phụ thuộc `W34-5`. Mở lại WP-29 khi có file bảng kê **và** người ký `REC-003` (kèm `Q10`, `Q18`, `Q20`, câu kế toán `Q3`, `Q7`, `Q8`, câu DEC P2 #1).
+> Nội dung các hàng giữ nguyên để chép sang registry của chuỗi sau (phụ thuộc `W34-5` đã thành điều kiện "chuỗi `gd3-3` đã đóng").
+
+| # | Nội dung | Vai | Phụ thuộc cũ | Trạng thái lúc chuyển |
+|---|---|---|---|---|
+| `W29-n` | **Người** (R3-4): cung cấp file bảng kê COD thật GHN/GHTK (đã che dữ liệu cá nhân) vào thư mục ngoài repo + đường dẫn; hoặc ghi "chưa có ⇒ dừng WP-29, sang chuỗi sau" | người |  | bị chặn (`D-620`) |
+| `W29-1` | F0–F2b: đọc SRS theo mục (chỉ sau biên bản người ký), ARCH khi chạm ≥ 2 module / schema / contract; G1/G2 theo M2 (file bảng kê thật R3-4; cấm gọi API production) | ORCH · arch · docrev · decider | W34-5, W29-n | chưa bắt đầu |
+| `W29-2` | F3 BE: domain + app service + endpoint + migration (expand-only, pg_dump trước khi áp) + test đơn vị | be | W29-1 | chưa bắt đầu |
+| `W29-3` | F3 FE: màn Web Admin theo SRS (contract-first `schema.d.ts`); WP không có FE ⇒ done kèm lý do | fe | W29-2 | chưa bắt đầu |
+| `W29-4` | F4 QA (mọi BR- có test + negative control đỏ→xanh) → F5 REV (`VERDICT: PASS`, P1 = 0) | qa · rev | W29-3 | chưa bắt đầu |
+| `W29-5` | F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu` (CI Linux, `D-447`) ⇒ đẩy fast-forward vào `tich-hop/gd3-3`; `07` §13 | ops · ORCH | W29-4 | chưa bắt đầu |
