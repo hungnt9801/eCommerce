@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-447, D-561",
   "ghiChu": "Chuỗi gd3-3 (D-561): tài liệu 6 mã đỏ cứng → người + kế toán ký (T-n) song song WP-54 hạ tầng CI → WP-28 → 30 → 32 → 33 → 34 → 29; SHP-004 + P10 sang chuỗi sau.",
-  "capNhat": "2026-12-22T22:24:03+07:00",
+  "capNhat": "2026-12-22T22:47:12+07:00",
   "rows": [
     {
       "id": "T-28",
@@ -375,14 +375,37 @@
       "status": "do-dang",
       "phien": [
         "N284",
-        "N285"
+        "N285",
+        "N286"
       ],
       "nhanh": "feat/gd3-wp28-cod",
       "buoc": "F0–F2b",
       "evidence": null,
-      "ghiChu": "F0-F2b tai lieu xong (SRS v0.15, arch vong 3, DOCREV DOC-OK 0 P1 0 P2); con P3 (xem handover N285 muc 2) + G2 SHP-003-arch can nguoi ky (D-631, ma do cung); khong chay lat W28-2",
-      "handover": "docs/nhanh/handover-n285.md",
-      "batDau": "2026-12-22T20:49:27+07:00",
+      "ghiChu": "F0-F2b tai lieu DOC-OK (SRS v0.16, arch vong 4, SAL-003 CR-1.1; 0 P1 0 P2); con G2 SHP-003-arch can nguoi ky (D-631, ma do cung) - hang W28-n; 6 P3 moi gom o handover N286 muc 2; khong chay lat W28-2",
+      "handover": "docs/nhanh/handover-n286.md",
+      "batDau": "2026-12-22T22:25:28+07:00",
+      "xongLuc": null
+    },
+    {
+      "id": "W28-n",
+      "dot": "WP-28",
+      "loai": "nguoi",
+      "ma": [
+        "SHP-003"
+      ],
+      "noiDung": "**Người** ký G2 `SHP-003-arch` + phần đổi SRS v0.12→v0.16 ngoài `D-599` (`D-624`…`D-630`): một dòng \"Đã duyệt\" gắn SHA trong `docs/bien-ban-duyet-gd3-3-wp28-<ngày>.md` (khuôn `bien-ban-duyet-gd3-3-2026-12-22.md`); chưa ký ⇒ không chạy lát `W28-2` nào, kể cả `W28-2a` (D-631)",
+      "vai": "người",
+      "dependsOn": [
+        "T-n"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp28-cod",
+      "buoc": "Ký G2 đỏ cứng",
+      "evidence": null,
+      "ghiChu": "D-631",
+      "handover": null,
+      "batDau": null,
       "xongLuc": null
     },
     {
@@ -395,7 +418,8 @@
       "noiDung": "F3 BE: domain + app service + endpoint + migration (expand-only, pg_dump trước khi áp) + test đơn vị",
       "vai": "be",
       "dependsOn": [
-        "W28-1"
+        "W28-1",
+        "W28-n"
       ],
       "status": "chua",
       "phien": [],

@@ -8,7 +8,7 @@
 | **Ưu tiên** | **Must have** — mọi thao tác đổi trạng thái đơn đều đi qua đây |
 | **Trạng thái** | 🟡 **ĐANG TRIỂN KHAI** — **lát cắt 1 + ETO xong 24/10/2026** (§16: 4 trục + guard + lịch sử + ETO/outbox + migration 42/43) · 🚧 **còn 6 nợ** ở §16.2 (`RowVersion`, ETO/outbox, API, setting, job, metric, UI) ⇒ **CHƯA** đủ DoD §14.3, **không** được nói "đã xong" |
 | **Người viết / người review** | *(điền)* / **Kiến trúc trưởng + BA vận hành** |
-| **Phiên bản / ngày** | `v0.1 — 14/10/2026` · **CR-1 — 22/12/2026** (additive, `D-626`: hàm `Order.CapNhatCodTheoVanDon` + mã `eCommerce:Order:0013` cho consumer `CodAdjustmentConfirmedEto` của `SHP-003` — §7.5; chờ DOCREV + tạm duyệt M2, **chưa** duyệt) |
+| **Phiên bản / ngày** | `v0.1 — 14/10/2026` · **CR-1.1 — 22/12/2026** (additive, `D-626`: hàm `Order.CapNhatCodTheoVanDon` + mã `eCommerce:Order:0013` cho consumer `CodAdjustmentConfirmedEto` của `SHP-003` — §7.5; CR-1.1 sửa DOCREV `SAL-003-cr1` P3 #2–#5 + nợ `SAL-003-Q8` (`D-633`); tạm duyệt M2 theo `D-632`, **chưa** duyệt người) |
 | **Tài liệu liên quan** | `XC-001` (tiền, cấm `==` — §0.1 D3) · `XC-002` (`OrderStatusChangedEto`, `AggregateVersion`, idempotency 4 biên vào) · `XC-003` (khoá phân tán) · `XC-004` (`[Authorize]` cấp class, permission) · `XC-005` (metric/log) · `SAL-002` (đặt hàng) · `SAL-004` (huỷ đơn & compensation) · `SAL-005` (webhook đơn từ sàn) · `SAL-006` (RMA) · `REC-001`/`REC-002` (đối soát) · `SHP-003` (COD) · `docs/business-modules-proposal.md` §6.4 · `docs/templates/feature-design-template.md` |
 
 ---
@@ -676,16 +676,17 @@ việc xác nhận tiền thuộc `PaymentHub`. Ở đây chỉ **tiêu thụ k�
 ```csharp
 /// Đặt COD của đơn theo COD đã đổi ở vận đơn (SHP-003, D-117). So-và-đặt: CodAmount hiện tại PHẢI bằng codCu.
 /// Không ghi OrderStatusHistory, không đổi trạng thái đơn, không phát ETO.
+/// adjustmentId: chỉ cho dấu vết/log (hàng #5), không lưu cột mới.
 public void CapNhatCodTheoVanDon(Money codCu, Money codMoi, Guid adjustmentId);
 ```
 
 | # | Kiểm (đúng thứ tự) | Vi phạm ⇒ | Ghi chú |
 |---|---|---|---|
 | 1 | `codMoi` **âm** | NÉM `eCommerce:Order:0011` (`DuLieuDonKhongHopLe`) | **dùng lại** mã của `DatVanChuyen` (`modules/Sales/eCommerce.Sales.Domain/Order.cs:300-305`) — cùng luật "COD không âm" |
-| 2 | Tiền tệ `codCu`/`codMoi` ≠ `Order.Currency` | NÉM `eCommerce:Order:0013` (mã **mới**) | so tiền tệ trước khi so số |
+| 2 | Tiền tệ của đơn: `Currency.TryFromCode(Order.Currency, out var tienDon)` trả `false` (mã rỗng/lạ), **hoặc** `codCu.Currency.Code` / `codMoi.Currency.Code` ≠ `tienDon.Code` | NÉM `eCommerce:Order:0013` (mã **mới**) | `Order.Currency` là `string` (`modules/Sales/eCommerce.Sales.Domain/Order.cs:153`) ⇒ **cấm** `Currency.FromCode` (mã lạ NÉM `eCommerce:Money:*` — `shared/eCommerce.Kernel/Money/Currency.cs:67-76` — thay vì `0013` mà `TC-35` (c) kỳ vọng); khuôn có sẵn: `modules/ShippingHub/eCommerce.ShippingHub.Domain/Shipments/ShipmentCodComparer.cs:30`. So tiền tệ **trước** khi so số (`Money.CompareTo` NÉM `CurrencyMismatch` khi khác loại — `Money.cs:112-121`) |
 | 3 | `Order.CodAmount = null` | NÉM `eCommerce:Order:0013` | **không** quy `null` về `0` (cùng cách `SHP-001` NÉM `0109` khi COD `null`) |
-| 4 | `Order.CodAmount` ≠ `codCu` (so bằng `Money`, **không** `==` trên `decimal`) | NÉM `eCommerce:Order:0013` | so-và-đặt: hai lần đổi đến sai thứ tự tự lành khi inbox thử lại |
-| 5 | Qua cả bốn | `CodAmount` = số tiền của `codMoi` | **0** dòng `OrderStatusHistory` (bảng là trục trạng thái — `OrderStatusHistory.cs:24-31`), **không** đổi trục nào, **không** phát ETO COD mới (ACC-001/REC-003 đã nghe thẳng ETO của ShippingHub) |
+| 4 | `Money.Cua(Order.CodAmount.Value, tienDon).CompareTo(codCu) ≠ 0` (`CodAmount` là `decimal?` — `Order.cs:121`; **không** `==` trên `decimal`) | NÉM `eCommerce:Order:0013` | so-và-đặt: hai lần đổi đến sai thứ tự tự lành khi inbox thử lại |
+| 5 | Qua cả bốn | `CodAmount` = `codMoi.Amount` | **0** dòng `OrderStatusHistory` (bảng là trục trạng thái — `OrderStatusHistory.cs:24-31`), **không** đổi trục nào, **không** phát ETO COD mới (ACC-001/REC-003 đã nghe thẳng ETO của ShippingHub). **Dấu vết** (`shp-003` §7.1 khối `D-117` mục 4): handler ghi log `Information` có `AdjustmentId`, `OrderId`, COD cũ/mới + audit ABP của `Order`; `adjustmentId` **chỉ** dùng cho dấu vết/log, **không** lưu cột mới (0 cột mới ở `Orders` — `shp-003` §5); bản ghi gốc là `ShpCodAdjustments` append-only của ShippingHub |
 
 **Mã lỗi mới** (cuối dải `OrderErrorCodes` — dải hiện có `0001`…`0012`, `src/eCommerce.Domain.Shared/Orders/OrderErrorCodes.cs:18-62`; kế tiếp `0013`):
 
@@ -693,12 +694,12 @@ public void CapNhatCodTheoVanDon(Money codCu, Money codMoi, Guid adjustmentId);
 |---|---|---|---|---|
 | `eCommerce:Order:0013` | `CodKhongKhopVanDon` | `409` (cùng nhóm "lệch số" với `0008`) | so-và-đặt COD theo vận đơn lệch: `CodAmount ≠ codCu`, `CodAmount = null`, hoặc tiền tệ lệch | `Tiền thu hộ của đơn không khớp số trước khi đổi ở vận đơn.` |
 
-> 📌 **Map HTTP:** mã chỉ ném trong handler sự kiện (không có route gọi hàm này) ⇒ HTTP chỉ có nghĩa nếu sau này có route. Khuôn mã `Order` hiện có: host **0** `options.Map` cho `OrderErrorCodes` (grep `src/eCommerce.HttpApi.Host` 22/12/2026) ⇒ CR **không** bắt buộc thêm map; thêm route gọi hàm này ⇒ phải thêm `options.Map(…0013, 409)` cùng PR.
+> 📌 **Map HTTP (`D-626` (3), `D-632`):** lát `W28-2f` **thêm** `options.Map(OrderErrorCodes.CodKhongKhopVanDon, HttpStatusCode.Conflict)` (`0013` ⇒ `409`) vào khối map của `eCommerceHttpApiHostModule` (cạnh map `SalesErrorCodes` có sẵn), kèm **`TC-28`** (§14.1). Hiện trạng: host **0** `options.Map` cho `OrderErrorCodes` (DOCREV `SAL-003-cr1` đo 22/12/2026) — `0013` là mã `Order` **đầu tiên** được map. Mã chỉ ném trong handler sự kiện (chưa có route gọi hàm này); map trước để route sau này không ra HTTP mặc định của ABP.
 > 📌 **Không thấy đơn** ⇒ NÉM `eCommerce:Order:0012` (`KhongTimThayDon`, có sẵn) — outbox bên phát đã commit, NÉM không rollback chứng cứ nào.
 
-**Handler** `IDistributedEventHandler<CodAdjustmentConfirmedEto>` ở `eCommerce.Sales.Application` (khuôn `OrderPaymentStatusHandler`): inbox + `IIdempotencyGuard` khoá `CodAdjustConfirmed:{tenantId}:{adjustmentId}`, UoW `requiresNew`; `ProjectReference` `Sales.Application → ShippingHub.Application.Contracts` (Contracts này 0 tham chiếu Sales ⇒ không vòng), ghi **đích danh** vào test kiến trúc ngoại lệ của Sales. NÉM ⇒ inbox thử lại → DLQ (consumer fail-closed, không nuốt lỗi; ETO là **thông báo** — `D-628`). Sau khi đổi, vận đơn `Generation` mới (`D-109`) đọc COD mới từ đơn.
+**Handler** `IDistributedEventHandler<CodAdjustmentConfirmedEto>` ở `eCommerce.Sales.Application`. `OrderPaymentStatusHandler` **chỉ** là khuôn cấu trúc lớp/đăng ký handler (`shp-003` §7.1 khối `D-117` mục 1) — **khác** nó: lớp đó nuốt lỗi (`Log` + `return`), không `Begin(requiresNew)`, không guard; handler COD mở UoW `requiresNew`, qua inbox + `IIdempotencyGuard` khoá `CodAdjustConfirmed:{tenantId}:{adjustmentId}`, và **NÉM** khi không thấy đơn hoặc lệch số. `ProjectReference` `Sales.Application → ShippingHub.Application.Contracts` (Contracts này 0 tham chiếu Sales ⇒ không vòng), giữ bằng **test kiến trúc mới** (`SHP-003-arch.md` §2.1 — `SalesModuleKienTrucTests` hiện không có danh sách ngoại lệ): `ProjectReference` của `modules/Sales/**` tới ShippingHub ⊆ {`eCommerce.ShippingHub.Application.Contracts`}, `using eCommerce.ShippingHub*` ⊆ {`eCommerce.ShippingHub.Events`}. NÉM ⇒ inbox thử lại → DLQ (consumer fail-closed, không nuốt lỗi; ETO là **thông báo** — `D-628`). Sau khi đổi, vận đơn `Generation` mới (`D-109`) đọc COD mới từ đơn.
 
-**Ánh xạ test** (ca nằm ở `shp-003` §14.1, BR `BR-SHP-003-021`; `SAL-003` không thêm ID TC):
+**Ánh xạ test** (ca nằm ở `shp-003` §14.1, BR `BR-SHP-003-021`; `SAL-003` chỉ thêm **`TC-28`** — map Host, §14.1):
 
 | TC `shp-003` | Kiểm | Bên CR |
 |---|---|---|
@@ -707,6 +708,7 @@ public void CapNhatCodTheoVanDon(Money codCu, Money codMoi, Guid adjustmentId);
 | `TC-37` | vận đơn `Generation = 2` đọc COD mới | hàng #5 |
 | `TC-38` | `CodAdjustmentConfirmedEto` có ≥ 1 handler Sales | handler trên |
 | `TC-39` | Sales không phát lại ETO COD, không đổi trạng thái đơn | hàng #5 |
+| `TC-28` (`sal-003`) | Host map `eCommerce:Order:0013` ⇒ HTTP `409` (`D-626` (3); `SHP-003-arch.md` §6 hàng `W28-2f`, §7.2 hàng "Endpoint/Host HTTP") | ghi chú "Map HTTP" trên |
 
 **Nợ còn lại:**
 - 🔶 **Chặn release** (chủ: BA `SAL-003` + ARCH, `D-626` (4)): đặc tả **đường bắt kịp** cho consumer Sales của `CodAdjustmentConfirmedEto` (ETO là thông báo — mất ETO thì `Order.CodAmount` cũ). Khuyến nghị: đọc lại COD hiện hành qua `ICodLedgerReader.GetByTrackingCodesAsync` của ShippingHub (`D-563`) — **chưa đối chiếu đủ cho Sales** (hợp đồng được thiết kế cho `REC-003`); lệch ⇒ ghi qua **cùng** hàm so-và-đặt hoặc ghi lệch, **không** sửa im lặng.
@@ -922,6 +924,7 @@ trong mọi ca đó **không** được để lại trạng thái đã đổi m�
 | **TC-25** | `UNIQUE (TenantId, OrderId, Axis, VersionAfter)` chặn ghi trùng lịch sử | **Integration** | chèn 2 lịch sử cùng version | DB **từ chối** | **BR-004** (hàng rào DB) |
 | **TC-26** | Không có `double`/`float` ở tầng Sales | Unit (reflection) | duyệt assembly Sales | **0** xuất hiện | NFR-009, `XC-001` BR-008 |
 | **TC-27** | `DerivedStatus` **không** ghi được từ ngoài | Unit (reflection) | tìm setter/`SetStatus` | **0** | **BR-008** |
+| **TC-28** | 🆕 CR-1: Host map mã so-và-đặt COD | **Integration** (Host) — ⬜ kế hoạch lát `W28-2f` | ném `BusinessException(OrderErrorCodes.CodKhongKhopVanDon)` qua pipeline lỗi của host | HTTP **`409`**, body `error.code = eCommerce:Order:0013`; thiếu map ⇒ ca đỏ (HTTP mặc định của ABP cho `BusinessException` chưa map, ≠ `409`) | CR-1 §7.5, `D-626` (3) |
 
 ### 14.2 Fixture skeleton (xUnit) — **ba test quan trọng nhất**
 
@@ -1026,6 +1029,7 @@ public class OrderStateMachineTests
 | **Q5** | `ReconciliationStatus.NotRequired` có thật cần, hay gộp vào `Matched`? | Kế toán | `Open` | Bỏ ⇒ mất khả năng phân biệt "không cần đối soát" với "đã khớp" trong báo cáo |
 | **Q6** | Trục 4 có cần tách **`ReturnStatus`** (RMA) khỏi **`IsCancelled`** thành 2 trục (thành 5 trục)? | Kiến trúc trưởng | `Open` — đề xuất **giữ 4 trục** | Tách ⇒ thêm cột + phức tạp UI, nhưng mô hình "trực giao" sạch hơn |
 | **Q7** | Ai được **xoá** đơn đã huỷ (nếu có yêu cầu pháp lý về lưu trữ)? | Kiến trúc trưởng + Kế toán | `Open` | Xoá ⇒ mất lịch sử trạng thái (chứng từ); đề xuất **soft-delete** (đã có `FullAuditedAggregateRoot` ⇒ `ISoftDelete`) |
+| **Q8** | Nợ: `check-feature-doc -WP14` exit 1 — BR-019/021/022 thiếu test ở §14, thiếu mục "Đối chiếu mô hình Nhanh"; có từ trước khuôn WP-14; trả ở `W30-1` — `D-633` | BA `SAL-003` | `Open` — hạn cứng trước release (`D-633`) | Tới khi trả: DOCREV các CR của `sal-003` chỉ kiểm phần CR, ghi exit 1 kèm "nợ `SAL-003-Q8`"; `W30-1` không `done` khi lệnh còn khác 0 |
 
 ### 15.2 🚨 Sai lệch & vấn đề phát hiện được (đối chiếu code thật)
 
@@ -1058,6 +1062,7 @@ public class OrderStateMachineTests
 |---|---|---|---|
 | v0.1 | 14/10/2026 | *(điền)* | Bản nháp đầu — chốt **4 trục** + bảng chuyển + lịch sử append-only; phát hiện **F1** (`Order.SetStatus` không guard, `PaymentStatus` setter công khai), **F2** (guard im lặng ở `PaymentTransaction`), **F3** (tiền tố khoá ở `XC-002`), **F4/F5** (nền `XC-002`/`XC-005` chưa có trong code), **F6–F8** (chưa có tầng Application Sales, chưa có entity lịch sử) |
 | CR-1 | 22/12/2026 | BA `SHP-003` (N285, chuỗi `gd3-3` hàng `W28-1`, theo `D-626` TẠM CHỐT) | **Additive**: §7.5 đặc tả `Order.CapNhatCodTheoVanDon(Money codCu, Money codMoi, Guid adjustmentId)` chép nguyên nghĩa `shp-003` §7.1 khối `D-117` mục 1–5; mã mới `eCommerce:Order:0013` (cuối dải `0001`–`0012`) cho lệch so-và-đặt, âm dùng lại `0011`, không thấy đơn `0012`; §6.2 thêm dòng mã; §7.4 thêm khoá idempotency; ánh xạ `shp-003` `TC-35`…`TC-39`; nợ chặn release "đường bắt kịp" (`D-626` (4)) + N1 giữ. Không đổi BR/cạnh/TC hiện có. Chờ DOCREV + tạm duyệt M2 — **chưa** duyệt |
+| CR-1.1 | 22/12/2026 | BA (N286, chuỗi `gd3-3` hàng `W28-1`) | Sửa DOCREV `SAL-003-cr1` P3: **#2** map Host `0013` ⇒ `409` ở `W28-2f` + `TC-28` mới (`D-626` (3), `D-632`); **#3** khuôn `OrderPaymentStatusHandler` chỉ ở cấu trúc lớp + "test kiến trúc mới" (arch §2.1); **#4** dấu vết (log `Information`, audit), `adjustmentId` không lưu cột; **#5** dựng tiền tệ đơn bằng `Currency.TryFromCode` ⇒ `0013`. §15.1 thêm dòng nợ **Q8** (`D-633`). Không đổi BR, hành vi tiền, mã lỗi |
 
 ---
 
