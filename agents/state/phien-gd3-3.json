@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-447, D-561",
   "ghiChu": "Chuỗi gd3-3 (D-561): tài liệu 6 mã đỏ cứng → người + kế toán ký (T-n) song song WP-54 hạ tầng CI → WP-28 → 30 → 32 → 33 → 34 → 29; SHP-004 + P10 sang chuỗi sau.",
-  "capNhat": "2026-12-22T02:29:04+07:00",
+  "capNhat": "2026-12-22T20:07:45+07:00",
   "rows": [
     {
       "id": "T-28",
@@ -194,15 +194,15 @@
       "dependsOn": [
         "T-5"
       ],
-      "status": "chua",
+      "status": "xong",
       "phien": [],
       "nhanh": "tich-hop/gd3-3",
       "buoc": "Ký đỏ cứng",
-      "evidence": null,
-      "ghiChu": "D-561",
-      "handover": null,
+      "evidence": "docs/bien-ban-duyet-gd3-3-2026-12-22.md: 5 ma Da duyet (SHP-003, SAL-006, REP-002, REP-003, ACC-001), REC-003 chua ky; decider ghi D-596..D-620 (nguoi chot), check-agent-artifact decision DAT; hooks 49/49",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n283.md",
       "batDau": null,
-      "xongLuc": null
+      "xongLuc": "2026-12-22T20:07:44+07:00"
     },
     {
       "id": "W54-1",
@@ -587,7 +587,7 @@
       "ma": [
         "REP-002"
       ],
-      "noiDung": "F0–F2b: đọc SRS theo mục (chỉ sau biên bản người ký), ARCH khi chạm ≥ 2 module / schema / contract; G1/G2 theo M2 (sau WP-17, WP-26; tiền qua `Money`)",
+      "noiDung": "F0–F2b: đọc SRS theo mục (chỉ sau biên bản người ký), ARCH khi chạm ≥ 2 module / schema / contract; G1/G2 theo M2 (sau WP-17, WP-26; tiền qua `Money`) + **BA sửa `SHP-002`** (cột `ShpShipments.ProviderDeliveredAtUtc` + cổng đọc, `D-567` (5), `D-610`) → DOCREV `DOC-OK`; không tạm duyệt; dừng ở điểm xanh, người ký lại `SHP-002` ở `W32-n` trước `W32-2`",
       "vai": "ORCH · arch · docrev · decider",
       "dependsOn": [
         "W30-5"
@@ -603,6 +603,28 @@
       "xongLuc": null
     },
     {
+      "id": "W32-n",
+      "dot": "WP-32",
+      "loai": "nguoi",
+      "ma": [
+        "SHP-002"
+      ],
+      "noiDung": "**Người** (`D-610`): ký lại `SHP-002` sau khi BA sửa ở `W32-1` (cột `ShpShipments.ProviderDeliveredAtUtc` + cổng đọc) — ghi biên bản bổ sung `docs/bien-ban-duyet-gd3-3-<ngày>.md` (cột `MÃ` · `Kết luận` · `Người ký`); chưa ký ⇒ `W32-2` không bắt đầu",
+      "vai": "người",
+      "dependsOn": [
+        "W32-1"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp32-bao-cao-lai-gop",
+      "buoc": "Ký lại SHP-002",
+      "evidence": null,
+      "ghiChu": "D-610",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
       "id": "W32-2",
       "dot": "WP-32",
       "loai": "code",
@@ -612,7 +634,8 @@
       "noiDung": "F3 BE: domain + app service + endpoint + migration (expand-only, pg_dump trước khi áp) + test đơn vị",
       "vai": "be",
       "dependsOn": [
-        "W32-1"
+        "W32-1",
+        "W32-n"
       ],
       "status": "chua",
       "phien": [],
@@ -920,12 +943,12 @@
       "noiDung": "**Người** (R3-4): cung cấp file bảng kê COD thật GHN/GHTK (đã che dữ liệu cá nhân) vào thư mục ngoài repo + đường dẫn; hoặc ghi \"chưa có ⇒ dừng WP-29, sang chuỗi sau\"",
       "vai": "người",
       "dependsOn": [],
-      "status": "chua",
+      "status": "bi-chan",
       "phien": [],
       "nhanh": "feat/gd3-wp29-doi-soat-cod",
       "buoc": "R3-4",
       "evidence": null,
-      "ghiChu": "D-561",
+      "ghiChu": "D-620: chua co file bang ke COD that GHN/GHTK (R3-4); REC-003 khong ky, WP-29 sang chuoi sau",
       "handover": null,
       "batDau": null,
       "xongLuc": null
