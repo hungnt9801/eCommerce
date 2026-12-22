@@ -776,9 +776,9 @@ public class PostgreSqlShippingHubShp002SchemaTests
         return kq;
     }
 
-    /// <summary>W21-2d0 (1): `ShpDiscrepancies` có ĐÚNG 3 CHECK đích danh (trước migration: 0), tên khớp hằng `CheckNames`, biểu thức đúng chữ `D-544`; toàn `Shp*` = 15 CHECK (12 cũ + 3).</summary>
+    /// <summary>W21-2d0 (1): `ShpDiscrepancies` có ĐÚNG 3 CHECK đích danh (trước migration: 0), tên khớp hằng `CheckNames`, biểu thức đúng chữ `D-544`; toàn `Shp*` = 25 CHECK (12 cũ + 3 + 10 của SHP-003 W28-2a).</summary>
     [Fact]
-    public async Task W212d0_ShpDiscrepancies_co_dung_3_CHECK_dich_danh_ten_khop_hang_va_bieu_thuc_dung__toan_Shp_15_CHECK()
+    public async Task W212d0_ShpDiscrepancies_co_dung_3_CHECK_dich_danh_ten_khop_hang_va_bieu_thuc_dung__toan_Shp_25_CHECK()
     {
         Assert.Equal(TenCkActualStatus, ShippingHubConsts.CheckNames.DiscrepancyActualStatus);
         Assert.Equal(TenCkActualCurrency, ShippingHubConsts.CheckNames.DiscrepancyActualCurrency);
@@ -794,7 +794,7 @@ public class PostgreSqlShippingHubShp002SchemaTests
         Assert.Contains("\"ActualAmount\" IS NULL", def[TenCkActualAmountCurrency], StringComparison.Ordinal);
         Assert.Contains("\"ActualCurrency\" IS NOT NULL", def[TenCkActualAmountCurrency], StringComparison.Ordinal);
 
-        Assert.Equal(15, await DemAsync("""
+        Assert.Equal(25, await DemAsync("""
             select count(*) from pg_constraint c join pg_class t on t.oid = c.conrelid
             where c.contype = 'c' and t.relname like 'Shp%' and c.conname like 'CK\_Shp%'
             """));

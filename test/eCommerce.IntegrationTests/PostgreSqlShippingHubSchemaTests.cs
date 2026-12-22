@@ -19,6 +19,7 @@ public class PostgreSqlShippingHubSchemaTests
     private const string MigrationId = "20261213021124_Added_ShippingHub_CarriersAndShipments";
     private const string MigrationShp002Id = "20261214041701_Added_ShippingHub_ShipmentEventsAndDiscrepancies";
     private const string MigrationDiscrepancyChecksId = "20261214091433_Added_ShippingHub_DiscrepancyChecks";   // W21-2d0
+    private const string MigrationCodId = "20261222161346_Added_ShippingHub_Cod";   // SHP-003 W28-2a
 
     internal static readonly string[] TamUniqueNnd =
     {
@@ -35,6 +36,11 @@ public class PostgreSqlShippingHubSchemaTests
         "UX_ShpCarrierStatusMappings_Tenant_Provider_Code_EffectiveFrom",
         "UX_ShpDiscrepancies_TenantId_ShipmentId_Kind_RunId",
         "UX_ShpDiscrepancies_TenantId_ShipmentId_Kind_Open",
+        // SHP-003 (W28-2a)
+        "UX_ShpCodAdjustments_TenantId_ShipmentId_AttemptNo",
+        "UX_ShpCodAdjustments_TenantId_IdempotencyKey",
+        "UX_ShpCodAdjustments_TenantId_ShipmentId_Open",
+        "UX_ShpCodRecords_TenantId_ShipmentId",
     };
 
     internal static readonly string[] SauIndexThuong =
@@ -50,6 +56,11 @@ public class PostgreSqlShippingHubSchemaTests
         "IX_ShpShipmentEvents_Tenant_TrackingCode_OccurredAt",
         "IX_ShpShipmentEvents_PayloadHash",
         "IX_ShpDiscrepancies_TenantId_ResolvedAtUtc_DetectedAtUtc",
+        // SHP-003 (W28-2a)
+        "IX_ShpCodAdjustments_TenantId_Status_RequestedAtUtc",
+        "IX_ShpCodAdjustments_TenantId_ShipmentId_RequestedAtUtc",
+        "IX_ShpCodRecords_TenantId_ShipmentId_PendingMatched",
+        "IX_ShpShipments_TenantId_ProviderCode_ConfirmedAt_Delivered",
     };
 
     internal static readonly string[] BonIndexFk =
@@ -152,11 +163,12 @@ public class PostgreSqlShippingHubSchemaTests
     // ── migration + tên index (M8) ───────────────────────────────────────────
 
     [Fact]
-    public async Task TC_M8_Migration_Added_ShippingHub_da_co_trong_lich_su_va_co_dung_8_bang()
+    public async Task TC_M8_Migration_Added_ShippingHub_da_co_trong_lich_su_va_co_dung_10_bang()
     {
         Assert.Equal(1, await DemAsync("""select count(*) from "__EFMigrationsHistory" where "MigrationId" = $1""", MigrationId));
         Assert.Equal(1, await DemAsync("""select count(*) from "__EFMigrationsHistory" where "MigrationId" = $1""", MigrationShp002Id));
         Assert.Equal(1, await DemAsync("""select count(*) from "__EFMigrationsHistory" where "MigrationId" = $1""", MigrationDiscrepancyChecksId));   // W21-2d0
+        Assert.Equal(1, await DemAsync("""select count(*) from "__EFMigrationsHistory" where "MigrationId" = $1""", MigrationCodId));   // W28-2a
 
         var bang = await DanhSachAsync("""
             select table_name from information_schema.tables
@@ -165,14 +177,14 @@ public class PostgreSqlShippingHubSchemaTests
         // So theo thứ tự Ordinal (thứ tự DB phụ thuộc collation: `ShpCarrierStatusMappings` đứng TRƯỚC `ShpCarriers` ở thứ tự byte).
         Assert.Equal(new[]
         {
-            "ShpCarrierStatusMappings", "ShpCarriers", "ShpDiscrepancies", "ShpShipmentCreateAttempts", "ShpShipmentEvents", "ShpShipments",
+            "ShpCarrierStatusMappings", "ShpCarriers", "ShpCodAdjustments", "ShpCodRecords", "ShpDiscrepancies", "ShpShipmentCreateAttempts", "ShpShipmentEvents", "ShpShipments",
             "ShpShippingRates", "ShpShippingServices",
         }, bang.OrderBy(x => x, StringComparer.Ordinal));
     }
 
-    /// <summary>Bất biến M8: ngoài 8 khoá chính, `Shp*` có ĐÚNG 12 + 10 + 4 = 26 index, tên đích danh — thừa/thiếu/đổi tên đều đỏ.</summary>
+    /// <summary>Bất biến M8: ngoài 10 khoá chính, `Shp*` có ĐÚNG 16 + 14 + 4 = 34 index, tên đích danh — thừa/thiếu/đổi tên đều đỏ.</summary>
     [Fact]
-    public async Task TC_M8_Co_dung_26_index_12_unique_NND_10_thuong_4_FK_ten_dich_danh()
+    public async Task TC_M8_Co_dung_34_index_16_unique_NND_14_thuong_4_FK_ten_dich_danh()
     {
         var unique = await DanhSachAsync("""
             select i.relname from pg_index x join pg_class i on i.oid = x.indexrelid join pg_class t on t.oid = x.indrelid
@@ -191,7 +203,7 @@ public class PostgreSqlShippingHubSchemaTests
         Assert.All(unique.Concat(thuong), t => Assert.True(t.Length <= 63, $"{t} dài {t.Length} > 63"));
     }
 
-    /// <summary>`NULLS NOT DISTINCT`: cả 12 unique đều `indnullsnotdistinct = true` — kể cả hai bản partial (EF sinh được cả hai).</summary>
+    /// <summary>`NULLS NOT DISTINCT`: cả 16 unique đều `indnullsnotdistinct = true` — kể cả hai bản partial (EF sinh được cả hai).</summary>
     [Theory]
     [InlineData("UX_ShpCarriers_TenantId_ProviderCode")]
     [InlineData("UX_ShpShipmentCreateAttempts_TenantId_ShipmentId_AttemptNo")]
@@ -205,6 +217,10 @@ public class PostgreSqlShippingHubSchemaTests
     [InlineData("UX_ShpCarrierStatusMappings_Tenant_Provider_Code_EffectiveFrom")]
     [InlineData("UX_ShpDiscrepancies_TenantId_ShipmentId_Kind_RunId")]
     [InlineData("UX_ShpDiscrepancies_TenantId_ShipmentId_Kind_Open")]
+    [InlineData("UX_ShpCodAdjustments_TenantId_ShipmentId_AttemptNo")]
+    [InlineData("UX_ShpCodAdjustments_TenantId_IdempotencyKey")]
+    [InlineData("UX_ShpCodAdjustments_TenantId_ShipmentId_Open")]
+    [InlineData("UX_ShpCodRecords_TenantId_ShipmentId")]
     public async Task TC_M8_Unique_Shp_co_dung_NULLS_NOT_DISTINCT(string ten)
     {
         await using var cmd = _fixture.DataSource.CreateCommand(
@@ -295,6 +311,16 @@ public class PostgreSqlShippingHubSchemaTests
     [InlineData("CK_ShpDiscrepancies_ActualStatus")]
     [InlineData("CK_ShpDiscrepancies_ActualCurrency")]
     [InlineData("CK_ShpDiscrepancies_ActualAmount_Currency")]
+    [InlineData("CK_ShpCodAdjustments_TienKhongAm")]
+    [InlineData("CK_ShpCodAdjustments_Currency")]
+    [InlineData("CK_ShpCodAdjustments_OtpSentAt")]
+    [InlineData("CK_ShpCodAdjustments_OtpRequiresOtp")]
+    [InlineData("CK_ShpCodAdjustments_Reason")]
+    [InlineData("CK_ShpCodAdjustments_ConfirmedAt")]
+    [InlineData("CK_ShpCodRecords_AmountKhongAm")]
+    [InlineData("CK_ShpCodRecords_CollectedAt")]
+    [InlineData("CK_ShpCodRecords_ReconPair")]
+    [InlineData("CK_ShpCodRecords_ReconLine")]
     public async Task G3_G6_CHECK_dich_danh_ton_tai(string ten)
         => Assert.Equal(1, await DemAsync("""select count(*) from pg_constraint where contype = 'c' and conname = $1""", ten));
 

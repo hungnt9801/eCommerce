@@ -27,6 +27,20 @@ public static class ShippingHubSettingNames
     public const string UnmatchedEventWarnMinutes = "ShippingHub.UnmatchedEventWarnMinutes";
     public const string MaxWebhookBodyBytes = "ShippingHub.MaxWebhookBodyBytes";
 
+    // ── SHP-003 (shp-003 §6.3, SHP-003-arch §3.7 — lát W28-2a): 5 Setting theo tenant (trống/tắt ⇒ fail-closed) + 2 ngưỡng vận hành ──
+    /// <summary>Ngưỡng duyệt đổi COD (VND); trống ⇒ MỌI lần đổi vào <c>PendingApproval</c>. Giá trị go-live KHÔNG seed (<c>D-597</c>).</summary>
+    public const string CodApprovalThresholdAmount = "ShippingHub.Cod.ApprovalThresholdAmount";
+    /// <summary>Trần số lần đổi mỗi vận đơn/ngày; trống ⇒ không so trần nhưng MỌI lần đổi vào <c>PendingApproval</c> (<c>D-600</c>).</summary>
+    public const string CodMaxAdjustmentsPerShipmentPerDay = "ShippingHub.Cod.MaxAdjustmentsPerShipmentPerDay";
+    /// <summary>Bật ⇒ người duyệt phải khác người yêu cầu (<c>D-601</c>); mặc định tắt.</summary>
+    public const string CodRequireDistinctApprover = "ShippingHub.Cod.RequireDistinctApprover";
+    /// <summary>Hạn OTP (giây); trống mà hãng cần OTP ⇒ <c>0101</c> (<c>D-602</c>).</summary>
+    public const string CodOtpTtlSeconds = "ShippingHub.Cod.OtpTtlSeconds";
+    /// <summary>Trần số lần thử OTP; trống mà hãng cần OTP ⇒ <c>0101</c> (<c>D-603</c>).</summary>
+    public const string CodOtpMaxAttempts = "ShippingHub.Cod.OtpMaxAttempts";
+    public const string CodStaleRequestMinutes = "ShippingHub.Cod.StaleRequestMinutes";
+    public const string CodReconcilePeriodSeconds = "ShippingHub.Cod.ReconcilePeriodSeconds";
+
     /// <summary>Allowlist CIDR (phân cách dấu phẩy) của GHN — mặc định RỖNG ⇒ từ chối mọi webhook (<c>0207</c>, fail-closed).</summary>
     public const string WebhookIpAllowlistGhn = WebhookIpAllowlistPrefix + ShippingHubConsts.GhnProviderCode;
 
@@ -63,6 +77,15 @@ public static class ShippingHubSettingNames
 
         /// <summary>Allowlist mặc định RỖNG ⇒ fail-closed (<c>D-114</c> R2 <c>SHP-002-Q2</c>).</summary>
         public const string WebhookIpAllowlist = "";
+
+        // SHP-003 (shp-003 §6.3) — trống/tắt là chủ ý (D-114 P1/P12, D-597); 15/900 theo D-604/D-605.
+        public const string CodApprovalThresholdAmount = "";
+        public const string CodMaxAdjustmentsPerShipmentPerDay = "";
+        public const string CodRequireDistinctApprover = "false";
+        public const string CodOtpTtlSeconds = "";
+        public const string CodOtpMaxAttempts = "";
+        public const int CodStaleRequestMinutes = 15;
+        public const int CodReconcilePeriodSeconds = 900;
 
         public const int SubmitRetryPeriodSeconds = 300;
         public const int MaxSubmitAttempts = 5;

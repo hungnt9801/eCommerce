@@ -52,4 +52,10 @@ public enum ShipmentDiscrepancyKind
 
     /// <summary>🔒 Giữ chỗ — v1 KHÔNG ghi (<c>D-536</c> AQ4): sự kiện không khớp chỉ có dòng <c>ShpShipmentEvents.Status = Unmatched</c> + log + metric (TC-50).</summary>
     UnmatchedEvent = 5,
+
+    /// <summary><c>SHP-003</c>: yêu cầu đổi COD được hãng báo <c>200</c> nhưng <b>đọc lại không</b> thấy số mới. Thêm cuối (<c>D-17</c>).</summary>
+    CodAdjustNotApplied = 6,
+
+    /// <summary><c>SHP-003</c>: hãng timeout/5xx/quota/không gửi được OTP khi đổi COD ⇒ không xác định (D11).</summary>
+    CodAdjustUnknown = 7,
 }

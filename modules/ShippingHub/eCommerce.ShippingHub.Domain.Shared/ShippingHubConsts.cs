@@ -43,6 +43,20 @@ public static class ShippingHubConsts
     /// <summary><c>Reason</c> của sửa tay (<c>OverrideStatusAsync</c>, ≤ 500 — <c>SHP-002-arch</c> §5.5); lưu ở audit ABP, không phải cột.</summary>
     public const int OverrideReasonMaxLength = 500;
 
+    // ── SHP-003 (shp-003 §5.2 — ShpCodAdjustments / ShpCodRecords; lát W28-2a) ──
+    /// <summary>Lý do đổi/từ chối/đóng tay COD: tối thiểu <c>10</c> ký tự sau khi cắt khoảng trắng (BR-08, <c>D-607</c>) — dùng chung cho Domain (<c>0312</c>) và CHECK DB.</summary>
+    public const int ReasonMinLength = 10;
+    /// <summary><c>ShpCodAdjustments.Reason</c> <c>varchar(512)</c>.</summary>
+    public const int ReasonMaxLength = 512;
+    /// <summary><c>RequestKey</c> do client sinh, <c>1</c>–<c>64</c> ký tự (<c>D-120</c>).</summary>
+    public const int RequestKeyMaxLength = 64;
+    /// <summary><c>ShpCodAdjustments.IdempotencyKey</c> <c>varchar(160)</c> — <c>CodAdjust:{tenantId}:{shipmentId}:{requestKey}</c> (dài nhất 148).</summary>
+    public const int IdempotencyKeyMaxLength = 160;
+    /// <summary><c>ShpCodAdjustments.ProviderRequestRef</c> <c>varchar(128)</c> — KHÔNG chứa OTP.</summary>
+    public const int ProviderRequestRefMaxLength = 128;
+    /// <summary><c>ShpCodRecords.ReconciledByRunId</c> <c>varchar(32)</c>.</summary>
+    public const int ReconciledByRunIdMaxLength = 32;
+
     // ── Snapshot giao hàng (G1, SRS §5.2) — PII, nợ ẩn danh ADDR-004 ──
     public const int RecipientNameMaxLength = 256;
     public const int RecipientPhoneMaxLength = 32;
@@ -113,21 +127,40 @@ public static class ShippingHubConsts
         /// <summary>Index cột FK <c>ShipmentId → ShpShipments</c> (<c>Restrict</c>) do EF tự sinh theo quy ước — vào <see cref="FkIndexNames"/> ở W21-2b.</summary>
         public const string IxDiscrepancyShipmentIdFk = "IX_ShpDiscrepancies_ShipmentId";
 
-        /// <summary>Danh sách 12 unique NND (8 của SHP-001 + 4 của SHP-002, đúng thứ tự trên).</summary>
+        // ── SHP-003 (SHP-003-arch §4, shp-003 §5.2 — W28-2a) ──
+        /// <summary>UNIQUE NND <c>(TenantId, ShipmentId, AttemptNo)</c> — số thứ tự server cấp không trùng.</summary>
+        public const string UxCodAdjustmentAttemptNo = "UX_ShpCodAdjustments_TenantId_ShipmentId_AttemptNo";
+        /// <summary>UNIQUE NND <c>(TenantId, IdempotencyKey)</c> — cùng <c>RequestKey</c> không sinh hai yêu cầu (BR-12).</summary>
+        public const string UxCodAdjustmentIdempotencyKey = "UX_ShpCodAdjustments_TenantId_IdempotencyKey";
+        /// <summary>UNIQUE NND partial <c>(TenantId, ShipmentId) WHERE "Status" IN (0,1,2,3,6)</c> — tối đa MỘT yêu cầu chưa hấp thụ mỗi vận đơn (BR-22 ⇒ <c>0313</c>).</summary>
+        public const string UxCodAdjustmentOpen = "UX_ShpCodAdjustments_TenantId_ShipmentId_Open";
+        /// <summary>UNIQUE NND <c>(TenantId, ShipmentId)</c> — một vận đơn một dòng COD.</summary>
+        public const string UxCodRecordShipment = "UX_ShpCodRecords_TenantId_ShipmentId";
+
+        public const string IxCodAdjustmentStatusRequested = "IX_ShpCodAdjustments_TenantId_Status_RequestedAtUtc";
+        public const string IxCodAdjustmentShipmentRequested = "IX_ShpCodAdjustments_TenantId_ShipmentId_RequestedAtUtc";
+        /// <summary>Partial <c>WHERE "Status" = 0 AND "ReconLineId" IS NOT NULL</c> — job quét bù dòng đã khớp chờ vận đơn xác nhận.</summary>
+        public const string IxCodRecordPendingMatched = "IX_ShpCodRecords_TenantId_ShipmentId_PendingMatched";
+        /// <summary>Partial <c>WHERE "Status" = 7 AND "ConfirmedAtUtc" IS NOT NULL</c> — đường đọc sổ COD theo kỳ của <c>ICodLedgerReader</c> (<c>D-125</c>).</summary>
+        public const string IxShipmentConfirmedDelivered = "IX_ShpShipments_TenantId_ProviderCode_ConfirmedAt_Delivered";
+
+        /// <summary>Danh sách 16 unique NND (8 của SHP-001 + 4 của SHP-002 + 4 của SHP-003, đúng thứ tự trên).</summary>
         public static readonly string[] UniqueNullsNotDistinct =
         {
             UxShipmentClientOrderCode, UxShipmentOrderGeneration, UxShipmentTrackingCode,
             UxAttemptShipmentAttemptNo, UxAttemptShipmentCreated,
             UxRateWindow, UxCarrierProviderCode, UxServiceWindow,
             UxShipmentEventProviderEventId, UxCarrierStatusMappingWindow, UxDiscrepancyRun, UxDiscrepancyOpen,
+            UxCodAdjustmentAttemptNo, UxCodAdjustmentIdempotencyKey, UxCodAdjustmentOpen, UxCodRecordShipment,
         };
 
-        /// <summary>Danh sách 10 index thường do ta đặt tên (6 của SHP-001 + 4 của SHP-002).</summary>
+        /// <summary>Danh sách 14 index thường do ta đặt tên (6 của SHP-001 + 4 của SHP-002 + 4 của SHP-003).</summary>
         public static readonly string[] Plain =
         {
             IxShipmentStatusSubmitAttemptCount, IxShipmentOrder, IxShipmentStatusSlaDue,
             IxAttemptClientOrderCode, IxShipmentLastReconciled, IxShipmentLastReconciledPending,
             IxShipmentEventStatusReceived, IxShipmentEventTrackingOccurred, IxShipmentEventPayloadHash, IxDiscrepancyResolvedDetected,
+            IxCodAdjustmentStatusRequested, IxCodAdjustmentShipmentRequested, IxCodRecordPendingMatched, IxShipmentConfirmedDelivered,
         };
 
         /// <summary>4 index cột FK do EF tự sinh (quy ước <c>IX_{Bảng}_{Cột}</c>; docreview #13).</summary>
@@ -165,6 +198,20 @@ public static class ShippingHubConsts
         public const string DiscrepancyActualStatus = "CK_ShpDiscrepancies_ActualStatus";
         public const string DiscrepancyActualCurrency = "CK_ShpDiscrepancies_ActualCurrency";
         public const string DiscrepancyActualAmountCurrency = "CK_ShpDiscrepancies_ActualAmount_Currency";
+
+        // ShpCodAdjustments (SHP-003, W28-2a)
+        public const string CodAdjustmentTienKhongAm = "CK_ShpCodAdjustments_TienKhongAm";
+        public const string CodAdjustmentCurrency = "CK_ShpCodAdjustments_Currency";
+        public const string CodAdjustmentOtpSentAt = "CK_ShpCodAdjustments_OtpSentAt";
+        public const string CodAdjustmentOtpRequiresOtp = "CK_ShpCodAdjustments_OtpRequiresOtp";
+        public const string CodAdjustmentReason = "CK_ShpCodAdjustments_Reason";
+        public const string CodAdjustmentConfirmedAt = "CK_ShpCodAdjustments_ConfirmedAt";
+
+        // ShpCodRecords (SHP-003, W28-2a)
+        public const string CodRecordAmountKhongAm = "CK_ShpCodRecords_AmountKhongAm";
+        public const string CodRecordCollectedAt = "CK_ShpCodRecords_CollectedAt";
+        public const string CodRecordReconPair = "CK_ShpCodRecords_ReconPair";
+        public const string CodRecordReconLine = "CK_ShpCodRecords_ReconLine";
     }
 
     /// <summary>

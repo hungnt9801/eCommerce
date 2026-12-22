@@ -563,6 +563,22 @@ public class eCommerceHttpApiHostModule : AbpModule
             options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.ShipmentAlreadyTerminal, System.Net.HttpStatusCode.Conflict);                     // 0208
             options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.WebhookTooLarge, System.Net.HttpStatusCode.RequestEntityTooLarge);                // 0209
             options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.UnmappedProviderStatus, System.Net.HttpStatusCode.InternalServerError);           // 0210
+            // ── 🆕 `WP-28` — ĐỔI COD (`SHP-003` §6.2; dải `0301–0315`, cả 15 mã) ──────────────────
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.CodShipmentNotFound, System.Net.HttpStatusCode.BadRequest);                          // 0301
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.CodChangeNotPermitted, System.Net.HttpStatusCode.BadRequest);                        // 0302
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.CodOtpInvalidOrExpired, System.Net.HttpStatusCode.BadRequest);                       // 0303
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.CodAdjustDailyLimitExceeded, System.Net.HttpStatusCode.TooManyRequests);             // 0304
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.CodAdjustNotPendingApproval, System.Net.HttpStatusCode.Conflict);                    // 0305
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.CodOtpAttemptsExceeded, System.Net.HttpStatusCode.TooManyRequests);                  // 0306
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.CodOtpNotSent, System.Net.HttpStatusCode.BadRequest);                                // 0307
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.CodAmountInvalid, System.Net.HttpStatusCode.BadRequest);                             // 0308
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.CodAdjustStateUnknown, System.Net.HttpStatusCode.Conflict);                          // 0309
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.CodAmountMismatch, System.Net.HttpStatusCode.BadRequest);                            // 0310
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.CodProviderQuotaExceeded, System.Net.HttpStatusCode.TooManyRequests);                // 0311
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.CodReasonTooShort, System.Net.HttpStatusCode.BadRequest);                            // 0312
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.CodAdjustInProgress, System.Net.HttpStatusCode.Conflict);                            // 0313
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.CodAmountChangedConcurrently, System.Net.HttpStatusCode.Conflict);                   // 0314
+            options.Map(eCommerce.ShippingHub.ShippingHubErrorCodes.CodRequestKeyInvalid, System.Net.HttpStatusCode.BadRequest);                         // 0315
             options.Map(eCommerce.Kernel.Money.MoneyErrorCodes.CurrencyMismatch, System.Net.HttpStatusCode.BadRequest);           // Money 0001
             options.Map(eCommerce.Messaging.MessagingErrorCodes.PayloadConflict, System.Net.HttpStatusCode.Conflict);             // Messaging 0001
             options.Map(eCommerce.Messaging.MessagingErrorCodes.DangXuLy, System.Net.HttpStatusCode.Conflict);                    // Messaging 0002

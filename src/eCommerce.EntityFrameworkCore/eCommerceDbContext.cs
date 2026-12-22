@@ -98,6 +98,9 @@ public class eCommerceDbContext : AbpDbContext<eCommerceDbContext>, IHasEventOut
     public DbSet<global::eCommerce.ShippingHub.Shipments.ShipmentEvent> ShpShipmentEvents { get; set; } = default!;
     public DbSet<global::eCommerce.ShippingHub.Shipments.CarrierStatusMapping> ShpCarrierStatusMappings { get; set; } = default!;
     public DbSet<global::eCommerce.ShippingHub.Shipments.ShipmentDiscrepancy> ShpDiscrepancies { get; set; } = default!;
+    // SHP-003 (WP-28 W28-2a): sổ yêu cầu đổi COD + số tiền COD theo vận đơn.
+    public DbSet<global::eCommerce.ShippingHub.Shipments.ShipmentCodAdjustment> ShpCodAdjustments { get; set; } = default!;
+    public DbSet<global::eCommerce.ShippingHub.Shipments.ShipmentCodRecord> ShpCodRecords { get; set; } = default!;
 
     // ── WP-03 (02/11/2026) — mô hình hàng hóa theo Nhanh (`03 §3.1`, D-07) ──────────────────────
     // 🚨 Mỗi dòng là một entity THẬT trong model ⇒ thiếu `DbSet` là DI nổ (HTTP 500) dù build xanh —

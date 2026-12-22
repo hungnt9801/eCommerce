@@ -95,43 +95,68 @@ public class ShippingHubEnumTests
         Assert.Equal(typeof(int), Enum.GetUnderlyingType(typeof(ShipmentEventStatus)));
     }
 
-    /// <summary>`SHP-002` W21-2a — `ShipmentDiscrepancyKind` số ĐÍCH DANH (D-17); `UnmatchedEvent = 5` là giữ chỗ (D-536 AQ4).</summary>
+    /// <summary>`SHP-002` W21-2a — `ShipmentDiscrepancyKind` số ĐÍCH DANH (D-17); `UnmatchedEvent = 5` là giữ chỗ (D-536 AQ4); `6`/`7` thêm cuối bởi `SHP-003` (W28-2a).</summary>
     [Fact]
-    public void D17_ShipmentDiscrepancyKind_dung_6_gia_tri_so_dich_danh__kieu_nen_int()
+    public void D17_ShipmentDiscrepancyKind_dung_8_gia_tri_so_dich_danh__kieu_nen_int()
     {
         Assert.Equal(new Dictionary<string, int>
         {
             ["StatusMismatch"] = 0, ["StuckInTransit"] = 1, ["WebhookOnly"] = 2, ["AmountMismatch"] = 3, ["UnmappedStatusCode"] = 4, ["UnmatchedEvent"] = 5,
+            ["CodAdjustNotApplied"] = 6, ["CodAdjustUnknown"] = 7,
         }, Map<ShipmentDiscrepancyKind>());
         Assert.Equal(typeof(int), Enum.GetUnderlyingType(typeof(ShipmentDiscrepancyKind)));
     }
 
+    /// <summary>`SHP-003` W28-2a — `CodAdjustmentStatus` số ĐÍCH DANH (D-17): partial UNIQUE `…_Open` dùng 0,1,2,3,6; CHECK dùng 2,3,5 — đổi số ⇒ DB chặn sai trạng thái im lặng.</summary>
+    [Fact]
+    public void D17_CodAdjustmentStatus_dung_9_gia_tri_so_dich_danh__kieu_nen_int()
+    {
+        Assert.Equal(new Dictionary<string, int>
+        {
+            ["Requested"] = 0, ["PendingApproval"] = 1, ["OtpSent"] = 2, ["OtpFailed"] = 3, ["OtpExpired"] = 4,
+            ["Confirmed"] = 5, ["Unknown"] = 6, ["Failed"] = 7, ["Rejected"] = 8,
+        }, Map<CodAdjustmentStatus>());
+        Assert.Equal(typeof(int), Enum.GetUnderlyingType(typeof(CodAdjustmentStatus)));
+    }
+
+    /// <summary>`SHP-003` W28-2a — `ShipmentCodRecordStatus` số ĐÍCH DANH (D-17): CHECK `_ReconLine` dùng 1,2,3; backfill dùng 0/4.</summary>
+    [Fact]
+    public void D17_ShipmentCodRecordStatus_dung_5_gia_tri_so_dich_danh__kieu_nen_int()
+    {
+        Assert.Equal(new Dictionary<string, int>
+        {
+            ["Pending"] = 0, ["Collected"] = 1, ["Remitted"] = 2, ["Reconciled"] = 3, ["Cancelled"] = 4,
+        }, Map<ShipmentCodRecordStatus>());
+        Assert.Equal(typeof(int), Enum.GetUnderlyingType(typeof(ShipmentCodRecordStatus)));
+    }
+
     /// <summary>
-    /// D-512 ⑥ / D-539 — dải mã lỗi: mọi hằng `ShippingHubErrorCodes` khớp `eCommerce:Shipping:0[12]xx`, tên PascalCase, KHÔNG trùng giá trị,
-    /// tổng 23, dải 01xx = 0101–0113 liên tục, dải 02xx = 0201–0210 liên tục (không lỗ, không nhảy cóc).
+    /// D-512 ⑥ / D-539 — dải mã lỗi: mọi hằng `ShippingHubErrorCodes` khớp `eCommerce:Shipping:0[123]xx`, tên PascalCase, KHÔNG trùng giá trị,
+    /// tổng 38, dải 01xx = 0101–0113 liên tục, dải 02xx = 0201–0210 liên tục, dải 03xx = 0301–0315 liên tục (SHP-003, W28-2a) (không lỗ, không nhảy cóc).
     /// </summary>
     [Fact]
-    public void D512_ShippingHubErrorCodes_dai_ma__moi_hang_khop_regex_0_1_2_xx__ten_PascalCase__0_trung__tong_23__01xx_0101_0113__02xx_0201_0210_lien_tuc()
+    public void D512_ShippingHubErrorCodes_dai_ma__moi_hang_khop_regex_0_1_2_3_xx__ten_PascalCase__0_trung__tong_38__01xx_0101_0113__02xx_0201_0210__03xx_0301_0315_lien_tuc()
     {
         var hang = typeof(ShippingHubErrorCodes).GetFields(BindingFlags.Public | BindingFlags.Static)
             .Where(f => f.IsLiteral && f.FieldType == typeof(string))
             .Select(f => (Ten: f.Name, Ma: (string)f.GetRawConstantValue()!))
             .ToList();
 
-        var regexMa = new Regex(@"^eCommerce:Shipping:0[12][0-9]{2}$");
+        var regexMa = new Regex(@"^eCommerce:Shipping:0[123][0-9]{2}$");
         var regexTen = new Regex(@"^[A-Z][A-Za-z0-9]*$");
         foreach (var (ten, ma) in hang)
         {
-            Assert.True(regexMa.IsMatch(ma), $"{ten} = '{ma}' không khớp dải eCommerce:Shipping:0[12]xx.");
+            Assert.True(regexMa.IsMatch(ma), $"{ten} = '{ma}' không khớp dải eCommerce:Shipping:0[123]xx.");
             Assert.True(regexTen.IsMatch(ten), $"Tên hằng '{ten}' không phải PascalCase.");
         }
 
         Assert.Equal(hang.Count, hang.Select(h => h.Ma).Distinct(StringComparer.Ordinal).Count()); // 0 giá trị trùng
-        Assert.Equal(23, hang.Count);
+        Assert.Equal(38, hang.Count);
 
         var so = hang.Select(h => int.Parse(h.Ma[^4..])).OrderBy(x => x).ToList();
         Assert.Equal(Enumerable.Range(101, 13), so.Where(n => n is >= 100 and < 200)); // 0101–0113 liên tục
         Assert.Equal(Enumerable.Range(201, 10), so.Where(n => n is >= 200 and < 300)); // 0201–0210 liên tục
+        Assert.Equal(Enumerable.Range(301, 15), so.Where(n => n is >= 300 and < 400)); // 0301–0315 liên tục
     }
 
     [Fact]

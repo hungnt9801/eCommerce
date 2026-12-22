@@ -4,7 +4,7 @@ using Volo.Abp.Settings;
 namespace eCommerce.ShippingHub;
 
 /// <summary>
-/// Khai <b>18 Setting</b> (8 của <c>SHP-001</c> + 10 của <c>SHP-002</c> lát <c>W21-2a</c>: 8 ngưỡng + <c>WebhookIpAllowlist.ghn</c>/<c>.ghtk</c>) ngưỡng vận hành của <c>ShippingHub</c> (<c>SHP-001-arch</c> §3.7; mặc định đề xuất CHƯA ĐO, đo lại sau pilot — SRS §6.4).
+/// Khai <b>25 Setting</b> (7 của <c>SHP-003</c> lát <c>W28-2a</c> + 8 của <c>SHP-001</c> + 10 của <c>SHP-002</c> lát <c>W21-2a</c>: 8 ngưỡng + <c>WebhookIpAllowlist.ghn</c>/<c>.ghtk</c>) ngưỡng vận hành của <c>ShippingHub</c> (<c>SHP-001-arch</c> §3.7; mặc định đề xuất CHƯA ĐO, đo lại sau pilot — SRS §6.4).
 /// ABP tự đăng ký mọi <see cref="SettingDefinitionProvider"/> theo quy ước (khuôn <c>LoyaltySettingDefinitionProvider</c>) — bảng <c>AbpSettings</c> đã có, 0 migration.
 /// 📌 Phạm vi Default | Configuration | Global | Tenant (loại trừ user). 🚫 KHÔNG khai <c>ShipmentCreateLockTtlSeconds</c> (chưa có cơ chế — §3.7).
 /// </summary>
@@ -40,7 +40,16 @@ public class ShippingHubSettingDefinitionProvider : SettingDefinitionProvider
             Dinh(ShippingHubSettingNames.UnmatchedEventWarnMinutes, ShippingHubSettingNames.Defaults.UnmatchedEventWarnMinutes, phamVi),
             Dinh(ShippingHubSettingNames.MaxWebhookBodyBytes, ShippingHubSettingNames.Defaults.MaxWebhookBodyBytes, phamVi),
             DinhChuoi(ShippingHubSettingNames.WebhookIpAllowlistGhn, ShippingHubSettingNames.Defaults.WebhookIpAllowlist, phamVi),
-            DinhChuoi(ShippingHubSettingNames.WebhookIpAllowlistGhtk, ShippingHubSettingNames.Defaults.WebhookIpAllowlist, phamVi));
+            DinhChuoi(ShippingHubSettingNames.WebhookIpAllowlistGhtk, ShippingHubSettingNames.Defaults.WebhookIpAllowlist, phamVi),
+
+            // SHP-003 (shp-003 §6.3): mặc định TRỐNG/tắt ⇒ fail-closed; giá trị go-live đặt theo tenant, KHÔNG seed.
+            DinhChuoi(ShippingHubSettingNames.CodApprovalThresholdAmount, ShippingHubSettingNames.Defaults.CodApprovalThresholdAmount, phamVi),
+            DinhChuoi(ShippingHubSettingNames.CodMaxAdjustmentsPerShipmentPerDay, ShippingHubSettingNames.Defaults.CodMaxAdjustmentsPerShipmentPerDay, phamVi),
+            DinhChuoi(ShippingHubSettingNames.CodRequireDistinctApprover, ShippingHubSettingNames.Defaults.CodRequireDistinctApprover, phamVi),
+            DinhChuoi(ShippingHubSettingNames.CodOtpTtlSeconds, ShippingHubSettingNames.Defaults.CodOtpTtlSeconds, phamVi),
+            DinhChuoi(ShippingHubSettingNames.CodOtpMaxAttempts, ShippingHubSettingNames.Defaults.CodOtpMaxAttempts, phamVi),
+            Dinh(ShippingHubSettingNames.CodStaleRequestMinutes, ShippingHubSettingNames.Defaults.CodStaleRequestMinutes, phamVi),
+            Dinh(ShippingHubSettingNames.CodReconcilePeriodSeconds, ShippingHubSettingNames.Defaults.CodReconcilePeriodSeconds, phamVi));
     }
 
     private static SettingDefinition Dinh(string ten, int macDinh, string[] phamVi)

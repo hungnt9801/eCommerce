@@ -7,12 +7,13 @@ using Volo.Abp.EntityFrameworkCore.Modeling;
 namespace eCommerce.ShippingHub.EntityFrameworkCore;
 
 /// <summary>
-/// Mapping <b>8 bảng <c>Shp*</c></b> — 5 của <c>SHP-001</c> (<c>SHP-001-arch</c> §4, SRS §5.2 + <c>shp-002</c> §5.2) và 3 của <c>SHP-002</c>
-/// (<c>ShpShipmentEvents</c>/<c>ShpCarrierStatusMappings</c>/<c>ShpDiscrepancies</c> — <c>SHP-002-arch</c> §4, lát <c>W21-2b</c>) — gọi MỘT LẦN từ
+/// Mapping <b>10 bảng <c>Shp*</c></b> — 5 của <c>SHP-001</c> (<c>SHP-001-arch</c> §4, SRS §5.2 + <c>shp-002</c> §5.2), 3 của <c>SHP-002</c>
+/// (<c>ShpShipmentEvents</c>/<c>ShpCarrierStatusMappings</c>/<c>ShpDiscrepancies</c> — <c>SHP-002-arch</c> §4, lát <c>W21-2b</c>) và 2 của <c>SHP-003</c>
+/// (<c>ShpCodAdjustments</c>/<c>ShpCodRecords</c> — <c>SHP-003-arch</c> §4, lát <c>W28-2a</c>; <c>ShipmentId</c> tham chiếu mềm, 0 FK) — gọi MỘT LẦN từ
 /// <c>eCommerceDbContext.OnModelCreating</c> (cạnh <c>ConfigureLoyalty</c>).
 ///
-/// 🚨 Bất biến cấu trúc (test M8 liệt kê ĐÍCH DANH tên): 12 unique <c>NULLS NOT DISTINCT</c> (annotation <c>"Npgsql:NullsDistinct" = false</c>,
-/// khuôn Loyalty — module không tham chiếu Npgsql; sai khoá ⇒ migration KHÔNG có NND) + 10 index thường + 4 index FK do EF tự sinh;
+/// 🚨 Bất biến cấu trúc (test M8 liệt kê ĐÍCH DANH tên): 16 unique <c>NULLS NOT DISTINCT</c> (annotation <c>"Npgsql:NullsDistinct" = false</c>,
+/// khuôn Loyalty — module không tham chiếu Npgsql; sai khoá ⇒ migration KHÔNG có NND) + 14 index thường + 4 index FK do EF tự sinh;
 /// FK trong module <c>Restrict</c> (B1); 0 FK sang module khác (<c>OrderId</c> là <c>Guid</c> thô). Tiền <c>numeric(18,4)</c> + <c>char(3)</c>;
 /// <c>RowVersion</c> = <c>xmin</c> (<c>IsRowVersion()</c>, không tạo cột thật). Migration do EF sinh; riêng trigger append-only của
 /// <c>ShpShipmentEvents</c> (BR-005) là SQL thô thêm vào <c>Up()</c>/<c>Down()</c> (ngoài model — snapshot không đổi).
@@ -27,6 +28,8 @@ public static class ShippingHubDbContextModelCreatingExtensions
     public const string BangShipmentEvent = ShippingHubConsts.DbTablePrefix + "ShipmentEvents";
     public const string BangStatusMapping = ShippingHubConsts.DbTablePrefix + "CarrierStatusMappings";
     public const string BangDiscrepancy = ShippingHubConsts.DbTablePrefix + "Discrepancies";
+    public const string BangCodAdjustment = ShippingHubConsts.DbTablePrefix + "CodAdjustments";
+    public const string BangCodRecord = ShippingHubConsts.DbTablePrefix + "CodRecords";
 
     /// <summary>
     /// Khoá annotation của Npgsql cho <c>NULLS NOT DISTINCT</c> (= <c>NpgsqlAnnotationNames.NullsDistinct</c>, tương đương
@@ -186,6 +189,10 @@ public static class ShippingHubDbContextModelCreatingExtensions
                     ShippingHubConsts.IndexNames.IxShipmentLastReconciledPending)
                 .HasFilter("\"PendingConfirmStatus\" IS NOT NULL")
                 .HasDatabaseName(ShippingHubConsts.IndexNames.IxShipmentLastReconciledPending);
+            // SHP-003 (D-125): đọc sổ COD theo kỳ — lọc hãng + nửa khoảng ConfirmedAtUtc, keyset (ConfirmedAtUtc, Id) đi thẳng trên index.
+            b.HasIndex(x => new { x.TenantId, x.ProviderCode, x.ConfirmedAtUtc, x.Id })
+                .HasFilter($"\"Status\" = {(int)ShipmentStatus.Delivered} AND \"ConfirmedAtUtc\" IS NOT NULL")
+                .HasDatabaseName(ShippingHubConsts.IndexNames.IxShipmentConfirmedDelivered);
 
             // ── CHECK đích danh (số thật của ShipmentStatus: Created 0, Delivered 7, Returned 8, Cancelled 9, Draft 10, Submitting 11, SubmitFailed 12) ──
             b.ToTable(t =>
@@ -368,6 +375,97 @@ public static class ShippingHubDbContextModelCreatingExtensions
                 t.HasCheckConstraint(ShippingHubConsts.CheckNames.DiscrepancyActualCurrency, "\"ActualCurrency\" ~ '^[A-Z]{3}$'");
                 t.HasCheckConstraint(ShippingHubConsts.CheckNames.DiscrepancyActualAmountCurrency,
                     "\"ActualAmount\" IS NULL OR \"ActualCurrency\" IS NOT NULL");
+            });
+        });
+
+        // ───────────────────────── SHP-003 (W28-2a) — số trạng thái trong bộ lọc/CHECK dựng từ enum, không gõ tay ─────────────────────────
+
+        builder.Entity<ShipmentCodAdjustment>(b =>
+        {
+            b.ToTable(BangCodAdjustment);
+            b.ConfigureByConvention();
+
+            b.Property(x => x.ShipmentId).IsRequired();
+            b.Property(x => x.AttemptNo).IsRequired();
+            b.Property(x => x.OldCodAmount).IsRequired().HasPrecision(ShippingHubConsts.MoneyPrecision, ShippingHubConsts.MoneyScale);
+            b.Property(x => x.NewCodAmount).IsRequired().HasPrecision(ShippingHubConsts.MoneyPrecision, ShippingHubConsts.MoneyScale);
+            b.Property(x => x.Currency).IsRequired().HasMaxLength(ShippingHubConsts.CurrencyCodeLength).IsFixedLength();
+            b.Property(x => x.Reason).IsRequired().HasMaxLength(ShippingHubConsts.ReasonMaxLength);
+            b.Property(x => x.Status).IsRequired();
+            b.Property(x => x.RequiresOtp).IsRequired();
+            b.Property(x => x.OtpAttemptCount).IsRequired();
+            b.Property(x => x.IdempotencyKey).IsRequired().HasMaxLength(ShippingHubConsts.IdempotencyKeyMaxLength);
+            b.Property(x => x.PayloadHash).IsRequired().HasMaxLength(ShippingHubConsts.PayloadHashLength).IsFixedLength();
+            b.Property(x => x.ProviderRequestRef).HasMaxLength(ShippingHubConsts.ProviderRequestRefMaxLength);
+            b.Property(x => x.FailureCode).HasMaxLength(ShippingHubConsts.FailureCodeMaxLength);
+            b.Property(x => x.FailureReason).HasMaxLength(ShippingHubConsts.FailureReasonMaxLength);
+            b.Property(x => x.RequestedBy).IsRequired();
+            b.Property(x => x.RequestedAtUtc).IsRequired();
+            b.Property(x => x.CorrelationId).HasMaxLength(ShippingHubConsts.CorrelationIdMaxLength);
+            b.Property(x => x.RowVersion).IsRowVersion(); // `xmin` — không tạo cột thật
+
+            b.HasIndex(x => new { x.TenantId, x.ShipmentId, x.AttemptNo })
+                .IsUnique()
+                .HasAnnotation(NullsDistinctAnnotation, false)
+                .HasDatabaseName(ShippingHubConsts.IndexNames.UxCodAdjustmentAttemptNo);
+            b.HasIndex(x => new { x.TenantId, x.IdempotencyKey })
+                .IsUnique()
+                .HasAnnotation(NullsDistinctAnnotation, false)
+                .HasDatabaseName(ShippingHubConsts.IndexNames.UxCodAdjustmentIdempotencyKey);
+            // BR-22: tối đa MỘT yêu cầu chưa hấp thụ mỗi vận đơn — tập trạng thái lấy từ máy trạng thái.
+            b.HasIndex(x => new { x.TenantId, x.ShipmentId })
+                .IsUnique()
+                .HasAnnotation(NullsDistinctAnnotation, false)
+                .HasFilter($"\"Status\" IN ({string.Join(", ", CodAdjustmentStateMachine.OpenStatuses.Select(s => (int)s))})")
+                .HasDatabaseName(ShippingHubConsts.IndexNames.UxCodAdjustmentOpen);
+            b.HasIndex(x => new { x.TenantId, x.Status, x.RequestedAtUtc })
+                .HasDatabaseName(ShippingHubConsts.IndexNames.IxCodAdjustmentStatusRequested);
+            b.HasIndex(x => new { x.TenantId, x.ShipmentId, x.RequestedAtUtc })
+                .HasDatabaseName(ShippingHubConsts.IndexNames.IxCodAdjustmentShipmentRequested);
+
+            var trangThaiOtp = $"\"Status\" NOT IN ({(int)CodAdjustmentStatus.OtpSent}, {(int)CodAdjustmentStatus.OtpFailed})";
+            b.ToTable(t =>
+            {
+                t.HasCheckConstraint(ShippingHubConsts.CheckNames.CodAdjustmentTienKhongAm, "\"NewCodAmount\" >= 0 AND \"OldCodAmount\" >= 0");
+                t.HasCheckConstraint(ShippingHubConsts.CheckNames.CodAdjustmentCurrency, "\"Currency\" ~ '^[A-Z]{3}$'");
+                t.HasCheckConstraint(ShippingHubConsts.CheckNames.CodAdjustmentOtpSentAt, $"{trangThaiOtp} OR \"OtpSentAtUtc\" IS NOT NULL");
+                t.HasCheckConstraint(ShippingHubConsts.CheckNames.CodAdjustmentOtpRequiresOtp, $"{trangThaiOtp} OR \"RequiresOtp\"");
+                t.HasCheckConstraint(ShippingHubConsts.CheckNames.CodAdjustmentReason, $"length(btrim(\"Reason\")) >= {ShippingHubConsts.ReasonMinLength}");
+                t.HasCheckConstraint(ShippingHubConsts.CheckNames.CodAdjustmentConfirmedAt,
+                    $"\"Status\" <> {(int)CodAdjustmentStatus.Confirmed} OR \"ConfirmedAtUtc\" IS NOT NULL");
+            });
+        });
+
+        builder.Entity<ShipmentCodRecord>(b =>
+        {
+            b.ToTable(BangCodRecord);
+            b.ConfigureByConvention();
+
+            b.Property(x => x.ShipmentId).IsRequired();
+            b.Property(x => x.OrderId).IsRequired();
+            b.Property(x => x.Amount).IsRequired().HasPrecision(ShippingHubConsts.MoneyPrecision, ShippingHubConsts.MoneyScale);
+            b.Property(x => x.Currency).IsRequired().HasMaxLength(ShippingHubConsts.CurrencyCodeLength).IsFixedLength();
+            b.Property(x => x.Status).IsRequired();
+            b.Property(x => x.ReconciledByRunId).HasMaxLength(ShippingHubConsts.ReconciledByRunIdMaxLength);
+            b.Property(x => x.RowVersion).IsRowVersion(); // `xmin` — không tạo cột thật
+
+            // Hai index CÙNG tập cột (unique + partial thường) ⇒ PHẢI dùng overload có TÊN, nếu không EF gộp làm một (bài học N236).
+            b.HasIndex(x => new { x.TenantId, x.ShipmentId }, ShippingHubConsts.IndexNames.UxCodRecordShipment)
+                .IsUnique()
+                .HasAnnotation(NullsDistinctAnnotation, false)
+                .HasDatabaseName(ShippingHubConsts.IndexNames.UxCodRecordShipment);
+            b.HasIndex(x => new { x.TenantId, x.ShipmentId }, ShippingHubConsts.IndexNames.IxCodRecordPendingMatched)
+                .HasFilter($"\"Status\" = {(int)ShipmentCodRecordStatus.Pending} AND \"ReconLineId\" IS NOT NULL")
+                .HasDatabaseName(ShippingHubConsts.IndexNames.IxCodRecordPendingMatched);
+
+            b.ToTable(t =>
+            {
+                t.HasCheckConstraint(ShippingHubConsts.CheckNames.CodRecordAmountKhongAm, "\"Amount\" >= 0");
+                t.HasCheckConstraint(ShippingHubConsts.CheckNames.CodRecordCollectedAt,
+                    $"\"Status\" <> {(int)ShipmentCodRecordStatus.Collected} OR \"CollectedAtUtc\" IS NOT NULL");
+                t.HasCheckConstraint(ShippingHubConsts.CheckNames.CodRecordReconPair, "(\"ReconLineId\" IS NULL) = (\"ReconMatchedAtUtc\" IS NULL)");
+                t.HasCheckConstraint(ShippingHubConsts.CheckNames.CodRecordReconLine,
+                    $"\"Status\" NOT IN ({(int)ShipmentCodRecordStatus.Collected}, {(int)ShipmentCodRecordStatus.Remitted}, {(int)ShipmentCodRecordStatus.Reconciled}) OR \"ReconLineId\" IS NOT NULL");
             });
         });
     }

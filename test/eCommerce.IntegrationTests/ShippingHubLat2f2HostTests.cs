@@ -220,13 +220,13 @@ public class ShippingHubLat2f2HostTests(LoyaltyHostFixture ha)
     // ═════════════════════════ Map HTTP của Host (đọc bảng THẬT) ═════════════════════════
 
     [Fact]
-    public void TC70_HostMap_moi_hang_ma_ShippingHub_01xx_va_02xx_deu_duoc_map__0103_va_cac_400__0104_0105_0108_409__0113_502__02xx_theo_arch_3_5__khong_map_thi_ABP_tra_403()
+    public void TC70_HostMap_moi_hang_ma_ShippingHub_01xx_02xx_va_03xx_deu_duoc_map__0103_va_cac_400__0104_0105_0108_409__0113_502__02xx_theo_arch_3_5__khong_map_thi_ABP_tra_403()
     {
         var map = ha.Di.GetRequiredService<IOptions<AbpExceptionHttpStatusCodeOptions>>().Value.ErrorCodeToHttpStatusCodeMappings;
 
         var hangSo = typeof(ShippingHubErrorCodes).GetFields(BindingFlags.Public | BindingFlags.Static).Where(f => f.IsLiteral)
             .ToDictionary(f => f.Name, f => (string)f.GetRawConstantValue()!);
-        Assert.Equal(23, hangSo.Count); // 0101–0113 + 0201–0210 (D-539) (điểm đo có nghĩa)
+        Assert.Equal(38, hangSo.Count); // 0101–0113 + 0201–0210 (D-539) + 0301–0315 (SHP-003 W28-2a) (điểm đo có nghĩa)
 
         var mong = new Dictionary<string, HttpStatusCode>
         {
@@ -254,6 +254,22 @@ public class ShippingHubLat2f2HostTests(LoyaltyHostFixture ha)
             [nameof(ShippingHubErrorCodes.ShipmentAlreadyTerminal)] = HttpStatusCode.Conflict,                 // 0208
             [nameof(ShippingHubErrorCodes.WebhookTooLarge)] = HttpStatusCode.RequestEntityTooLarge,            // 0209
             [nameof(ShippingHubErrorCodes.UnmappedProviderStatus)] = HttpStatusCode.InternalServerError,       // 0210
+            // SHP-003 (SRS §6.2, SHP-003-arch §3.6): cả 15 mã 03xx; `0305` ⇒ 409 (D-564 (1), phần map của TC-68).
+            [nameof(ShippingHubErrorCodes.CodShipmentNotFound)] = HttpStatusCode.BadRequest,                  // 0301
+            [nameof(ShippingHubErrorCodes.CodChangeNotPermitted)] = HttpStatusCode.BadRequest,                // 0302
+            [nameof(ShippingHubErrorCodes.CodOtpInvalidOrExpired)] = HttpStatusCode.BadRequest,               // 0303
+            [nameof(ShippingHubErrorCodes.CodAdjustDailyLimitExceeded)] = HttpStatusCode.TooManyRequests,     // 0304
+            [nameof(ShippingHubErrorCodes.CodAdjustNotPendingApproval)] = HttpStatusCode.Conflict,            // 0305
+            [nameof(ShippingHubErrorCodes.CodOtpAttemptsExceeded)] = HttpStatusCode.TooManyRequests,          // 0306
+            [nameof(ShippingHubErrorCodes.CodOtpNotSent)] = HttpStatusCode.BadRequest,                        // 0307
+            [nameof(ShippingHubErrorCodes.CodAmountInvalid)] = HttpStatusCode.BadRequest,                     // 0308
+            [nameof(ShippingHubErrorCodes.CodAdjustStateUnknown)] = HttpStatusCode.Conflict,                  // 0309
+            [nameof(ShippingHubErrorCodes.CodAmountMismatch)] = HttpStatusCode.BadRequest,                    // 0310
+            [nameof(ShippingHubErrorCodes.CodProviderQuotaExceeded)] = HttpStatusCode.TooManyRequests,        // 0311
+            [nameof(ShippingHubErrorCodes.CodReasonTooShort)] = HttpStatusCode.BadRequest,                    // 0312
+            [nameof(ShippingHubErrorCodes.CodAdjustInProgress)] = HttpStatusCode.Conflict,                    // 0313
+            [nameof(ShippingHubErrorCodes.CodAmountChangedConcurrently)] = HttpStatusCode.Conflict,           // 0314
+            [nameof(ShippingHubErrorCodes.CodRequestKeyInvalid)] = HttpStatusCode.BadRequest,                 // 0315
         };
         Assert.Equal(hangSo.Keys.OrderBy(x => x), mong.Keys.OrderBy(x => x)); // bảng mong đợi phủ đủ mọi hằng (thêm hằng mới ⇒ đỏ ở đây)
 

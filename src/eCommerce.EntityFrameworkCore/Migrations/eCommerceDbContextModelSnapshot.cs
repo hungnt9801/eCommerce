@@ -12660,6 +12660,9 @@ namespace eCommerce.Migrations
                         .HasColumnType("character(3)")
                         .IsFixedLength();
 
+                    b.Property<DateTime?>("CodLastConfirmedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime?>("ConfirmedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -12820,6 +12823,10 @@ namespace eCommerce.Migrations
                     b.HasIndex("TenantId", "Status", "SubmitAttemptCount")
                         .HasDatabaseName("IX_ShpShipments_TenantId_Status_SubmitAttemptCount");
 
+                    b.HasIndex("TenantId", "ProviderCode", "ConfirmedAtUtc", "Id")
+                        .HasDatabaseName("IX_ShpShipments_TenantId_ProviderCode_ConfirmedAt_Delivered")
+                        .HasFilter("\"Status\" = 7 AND \"ConfirmedAtUtc\" IS NOT NULL");
+
                     b.HasIndex(new[] { "TenantId", "ProviderCode", "LastReconciledAtUtc" }, "IX_ShpShipments_TenantId_ProviderCode_LastReconciledAtUtc")
                         .HasDatabaseName("IX_ShpShipments_TenantId_ProviderCode_LastReconciledAtUtc");
 
@@ -12844,6 +12851,229 @@ namespace eCommerce.Migrations
                             t.HasCheckConstraint("CK_ShpShipments_ShippingFeeCurrency", "\"ShippingFeeCurrency\" ~ '^[A-Z]{3}$'");
 
                             t.HasCheckConstraint("CK_ShpShipments_TienKhongAm", "\"CodAmount\" >= 0 AND \"ShippingFee\" >= 0 AND \"EstimatedShippingFee\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("eCommerce.ShippingHub.Shipments.ShipmentCodAdjustment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ApprovedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ApprovedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("AttemptNo")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("ClosedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ClosedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ConfirmedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CorrelationId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character(3)")
+                        .IsFixedLength();
+
+                    b.Property<string>("FailureCode")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("FailureReason")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
+                    b.Property<string>("IdempotencyKey")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<decimal>("NewCodAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<decimal>("OldCodAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<int>("OtpAttemptCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("OtpExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("OtpSentAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("PayloadHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .IsFixedLength();
+
+                    b.Property<string>("ProviderRequestRef")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<DateTime>("RequestedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("RequestedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("RequiresOtp")
+                        .HasColumnType("boolean");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<Guid>("ShipmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("TenantId");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ShpCodAdjustments_TenantId_IdempotencyKey");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("TenantId", "IdempotencyKey"), false);
+
+                    b.HasIndex("TenantId", "ShipmentId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ShpCodAdjustments_TenantId_ShipmentId_Open")
+                        .HasFilter("\"Status\" IN (0, 1, 2, 3, 6)");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("TenantId", "ShipmentId"), false);
+
+                    b.HasIndex("TenantId", "ShipmentId", "AttemptNo")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ShpCodAdjustments_TenantId_ShipmentId_AttemptNo");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("TenantId", "ShipmentId", "AttemptNo"), false);
+
+                    b.HasIndex("TenantId", "ShipmentId", "RequestedAtUtc")
+                        .HasDatabaseName("IX_ShpCodAdjustments_TenantId_ShipmentId_RequestedAtUtc");
+
+                    b.HasIndex("TenantId", "Status", "RequestedAtUtc")
+                        .HasDatabaseName("IX_ShpCodAdjustments_TenantId_Status_RequestedAtUtc");
+
+                    b.ToTable("ShpCodAdjustments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ShpCodAdjustments_ConfirmedAt", "\"Status\" <> 5 OR \"ConfirmedAtUtc\" IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_ShpCodAdjustments_Currency", "\"Currency\" ~ '^[A-Z]{3}$'");
+
+                            t.HasCheckConstraint("CK_ShpCodAdjustments_OtpRequiresOtp", "\"Status\" NOT IN (2, 3) OR \"RequiresOtp\"");
+
+                            t.HasCheckConstraint("CK_ShpCodAdjustments_OtpSentAt", "\"Status\" NOT IN (2, 3) OR \"OtpSentAtUtc\" IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_ShpCodAdjustments_Reason", "length(btrim(\"Reason\")) >= 10");
+
+                            t.HasCheckConstraint("CK_ShpCodAdjustments_TienKhongAm", "\"NewCodAmount\" >= 0 AND \"OldCodAmount\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("eCommerce.ShippingHub.Shipments.ShipmentCodRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<DateTime?>("CollectedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character(3)")
+                        .IsFixedLength();
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ReconLineId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ReconMatchedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ReconciledAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ReconciledByRunId")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTime?>("RemittedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<Guid>("ShipmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("TenantId");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex(new[] { "TenantId", "ShipmentId" }, "IX_ShpCodRecords_TenantId_ShipmentId_PendingMatched")
+                        .HasDatabaseName("IX_ShpCodRecords_TenantId_ShipmentId_PendingMatched")
+                        .HasFilter("\"Status\" = 0 AND \"ReconLineId\" IS NOT NULL");
+
+                    b.HasIndex(new[] { "TenantId", "ShipmentId" }, "UX_ShpCodRecords_TenantId_ShipmentId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ShpCodRecords_TenantId_ShipmentId");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex(new[] { "TenantId", "ShipmentId" }, "UX_ShpCodRecords_TenantId_ShipmentId"), false);
+
+                    b.ToTable("ShpCodRecords", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ShpCodRecords_AmountKhongAm", "\"Amount\" >= 0");
+
+                            t.HasCheckConstraint("CK_ShpCodRecords_CollectedAt", "\"Status\" <> 1 OR \"CollectedAtUtc\" IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_ShpCodRecords_ReconLine", "\"Status\" NOT IN (1, 2, 3) OR \"ReconLineId\" IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_ShpCodRecords_ReconPair", "(\"ReconLineId\" IS NULL) = (\"ReconMatchedAtUtc\" IS NULL)");
                         });
                 });
 

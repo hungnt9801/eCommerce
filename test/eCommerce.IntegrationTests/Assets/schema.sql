@@ -5425,3 +5425,92 @@ VALUES ('20261215115820_Added_Addr003_LedgerCodeSchemaVersionChecks', '10.0.11')
 
 COMMIT;
 
+START TRANSACTION;
+ALTER TABLE "ShpShipments" ADD "CodLastConfirmedAtUtc" timestamp with time zone;
+
+CREATE TABLE "ShpCodAdjustments" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "ShipmentId" uuid NOT NULL,
+    "AttemptNo" integer NOT NULL,
+    "OldCodAmount" numeric(18,4) NOT NULL,
+    "NewCodAmount" numeric(18,4) NOT NULL,
+    "Currency" character(3) NOT NULL,
+    "Reason" character varying(512) NOT NULL,
+    "Status" integer NOT NULL,
+    "RequiresOtp" boolean NOT NULL,
+    "OtpSentAtUtc" timestamp with time zone,
+    "OtpExpiresAtUtc" timestamp with time zone,
+    "OtpAttemptCount" integer NOT NULL,
+    "IdempotencyKey" character varying(160) NOT NULL,
+    "PayloadHash" character(64) NOT NULL,
+    "ProviderRequestRef" character varying(128),
+    "FailureCode" character varying(64),
+    "FailureReason" character varying(2048),
+    "ConfirmedAtUtc" timestamp with time zone,
+    "ApprovedBy" uuid,
+    "ApprovedAtUtc" timestamp with time zone,
+    "ClosedBy" uuid,
+    "ClosedAtUtc" timestamp with time zone,
+    "RequestedBy" uuid NOT NULL,
+    "RequestedAtUtc" timestamp with time zone NOT NULL,
+    "CorrelationId" character varying(64),
+    CONSTRAINT "PK_ShpCodAdjustments" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_ShpCodAdjustments_ConfirmedAt" CHECK ("Status" <> 5 OR "ConfirmedAtUtc" IS NOT NULL),
+    CONSTRAINT "CK_ShpCodAdjustments_Currency" CHECK ("Currency" ~ '^[A-Z]{3}$'),
+    CONSTRAINT "CK_ShpCodAdjustments_OtpRequiresOtp" CHECK ("Status" NOT IN (2, 3) OR "RequiresOtp"),
+    CONSTRAINT "CK_ShpCodAdjustments_OtpSentAt" CHECK ("Status" NOT IN (2, 3) OR "OtpSentAtUtc" IS NOT NULL),
+    CONSTRAINT "CK_ShpCodAdjustments_Reason" CHECK (length(btrim("Reason")) >= 10),
+    CONSTRAINT "CK_ShpCodAdjustments_TienKhongAm" CHECK ("NewCodAmount" >= 0 AND "OldCodAmount" >= 0)
+);
+
+CREATE TABLE "ShpCodRecords" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "ShipmentId" uuid NOT NULL,
+    "OrderId" uuid NOT NULL,
+    "Amount" numeric(18,4) NOT NULL,
+    "Currency" character(3) NOT NULL,
+    "Status" integer NOT NULL,
+    "CollectedAtUtc" timestamp with time zone,
+    "RemittedAtUtc" timestamp with time zone,
+    "ReconciledAtUtc" timestamp with time zone,
+    "ReconciledByRunId" character varying(32),
+    "ReconLineId" uuid,
+    "ReconMatchedAtUtc" timestamp with time zone,
+    CONSTRAINT "PK_ShpCodRecords" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_ShpCodRecords_AmountKhongAm" CHECK ("Amount" >= 0),
+    CONSTRAINT "CK_ShpCodRecords_CollectedAt" CHECK ("Status" <> 1 OR "CollectedAtUtc" IS NOT NULL),
+    CONSTRAINT "CK_ShpCodRecords_ReconLine" CHECK ("Status" NOT IN (1, 2, 3) OR "ReconLineId" IS NOT NULL),
+    CONSTRAINT "CK_ShpCodRecords_ReconPair" CHECK (("ReconLineId" IS NULL) = ("ReconMatchedAtUtc" IS NULL))
+);
+
+CREATE INDEX "IX_ShpShipments_TenantId_ProviderCode_ConfirmedAt_Delivered" ON "ShpShipments" ("TenantId", "ProviderCode", "ConfirmedAtUtc", "Id") WHERE "Status" = 7 AND "ConfirmedAtUtc" IS NOT NULL;
+
+CREATE INDEX "IX_ShpCodAdjustments_TenantId_ShipmentId_RequestedAtUtc" ON "ShpCodAdjustments" ("TenantId", "ShipmentId", "RequestedAtUtc");
+
+CREATE INDEX "IX_ShpCodAdjustments_TenantId_Status_RequestedAtUtc" ON "ShpCodAdjustments" ("TenantId", "Status", "RequestedAtUtc");
+
+CREATE UNIQUE INDEX "UX_ShpCodAdjustments_TenantId_IdempotencyKey" ON "ShpCodAdjustments" ("TenantId", "IdempotencyKey") NULLS NOT DISTINCT;
+
+CREATE UNIQUE INDEX "UX_ShpCodAdjustments_TenantId_ShipmentId_AttemptNo" ON "ShpCodAdjustments" ("TenantId", "ShipmentId", "AttemptNo") NULLS NOT DISTINCT;
+
+CREATE UNIQUE INDEX "UX_ShpCodAdjustments_TenantId_ShipmentId_Open" ON "ShpCodAdjustments" ("TenantId", "ShipmentId") NULLS NOT DISTINCT WHERE "Status" IN (0, 1, 2, 3, 6);
+
+CREATE INDEX "IX_ShpCodRecords_TenantId_ShipmentId_PendingMatched" ON "ShpCodRecords" ("TenantId", "ShipmentId") WHERE "Status" = 0 AND "ReconLineId" IS NOT NULL;
+
+CREATE UNIQUE INDEX "UX_ShpCodRecords_TenantId_ShipmentId" ON "ShpCodRecords" ("TenantId", "ShipmentId") NULLS NOT DISTINCT;
+
+INSERT INTO "ShpCodRecords" ("Id", "TenantId", "ShipmentId", "OrderId", "Amount", "Currency", "Status")
+SELECT gen_random_uuid(), s."TenantId", s."Id", s."OrderId", s."CodAmount", s."CodCurrency",
+       CASE WHEN s."Status" IN (9, 8)
+            THEN 4 ELSE 0 END
+FROM "ShpShipments" s
+WHERE s."ProviderTrackingCode" IS NOT NULL
+ON CONFLICT ("TenantId", "ShipmentId") DO NOTHING;
+
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261222161346_Added_ShippingHub_Cod', '10.0.11');
+
+COMMIT;
+

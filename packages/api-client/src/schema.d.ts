@@ -10422,7 +10422,7 @@ export interface components {
          * Format: int32
          * @enum {integer}
          */
-        "eCommerce.ShippingHub.Shipments.ShipmentDiscrepancyKind": 0 | 1 | 2 | 3 | 4 | 5;
+        "eCommerce.ShippingHub.Shipments.ShipmentDiscrepancyKind": 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
         "eCommerce.ShippingHub.Shipments.ShipmentDto": {
             /** Format: uuid */
             id?: string;

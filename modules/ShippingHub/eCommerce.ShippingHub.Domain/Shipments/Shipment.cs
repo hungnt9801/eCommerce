@@ -45,6 +45,10 @@ public class Shipment : Entity<Guid>, IMultiTenant
 
     public decimal CodAmount { get; private set; }
     public string CodCurrency { get; private set; } = default!;
+
+    /// <summary>Lần gần nhất <b>đọc lại</b> xác nhận COD từ hãng (<c>SHP-003</c> D4); <c>null</c> = chưa đổi COD lần nào. Chỉ cửa so-và-đặt COD của <c>SHP-003</c> ghi, cùng câu lệnh với <see cref="CodAmount"/>.</summary>
+    public DateTime? CodLastConfirmedAtUtc { get; private set; }
+
     public decimal? ShippingFee { get; private set; }
     public string? ShippingFeeCurrency { get; private set; }
     public decimal? EstimatedShippingFee { get; private set; }

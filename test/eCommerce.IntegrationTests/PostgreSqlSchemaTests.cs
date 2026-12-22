@@ -255,7 +255,10 @@ public class PostgreSqlSchemaTests
         //      `TenantId NULL` = dòng dùng chung của hãng), `ShpDiscrepancies` ×2 (`..._Kind_RunId` — chạy lại cùng kỳ không ghi lệch trùng; `..._Kind_Open` partial
         //      `WHERE ResolvedAtUtc IS NULL` — *một lệch MỞ cho mỗi (vận đơn, loại)*, BR-013: mất NND thì job ghi trùng lệch và phát ETO lặp).
         //      Danh sách đích danh 12 + 10 + 4 + 2 trigger: `PostgreSqlShippingHubSchemaTests`.
-        Assert.Equal(139L, await DemAsync(
+        //    → **143** (22/12/2026, `W28-2a` / `SHP-003`, migration `Added_ShippingHub_Cod` — **+4** unique `NULLS NOT DISTINCT` (EF sinh bằng annotation): `ShpCodAdjustments` ×3
+        //      (`..._ShipmentId_AttemptNo`; `..._IdempotencyKey`; `..._ShipmentId_Open` partial — *tối đa MỘT yêu cầu đổi COD chưa hấp thụ mỗi vận đơn*, BR-22: mất NND thì
+        //      `TenantId = NULL` ⇒ hai yêu cầu cùng số cũ cộng dồn sai phải thu IM LẶNG), `ShpCodRecords` (`..._TenantId_ShipmentId` — một vận đơn một dòng COD).
+        Assert.Equal(143L, await DemAsync(
             "select count(*) from pg_indexes where schemaname = 'public' and indexdef like '%NULLS NOT DISTINCT%'"));
 
         // Kiểm tra ĐÍCH DANH để thông báo lỗi có ý nghĩa (tên index dài có thể bị PostgreSQL cắt ⇒ so theo tiền tố).

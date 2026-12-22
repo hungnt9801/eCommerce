@@ -49,6 +49,14 @@ public class ShippingHubOptionsSettingsDiTests
     [InlineData("ShippingHub.MaxRetries", "3")]
     [InlineData("ShippingHub.LockWaitSeconds", "10")]
     [InlineData("ShippingHub.FeeEstimateCacheTtlSeconds", "300")]
+    // SHP-003 (W28-2a, shp-003 §6.3): 5 Setting theo tenant mặc định TRỐNG/tắt (fail-closed — D-114 P1/P12, D-597), 2 ngưỡng vận hành (D-604/D-605)
+    [InlineData("ShippingHub.Cod.ApprovalThresholdAmount", "")]
+    [InlineData("ShippingHub.Cod.MaxAdjustmentsPerShipmentPerDay", "")]
+    [InlineData("ShippingHub.Cod.RequireDistinctApprover", "false")]
+    [InlineData("ShippingHub.Cod.OtpTtlSeconds", "")]
+    [InlineData("ShippingHub.Cod.OtpMaxAttempts", "")]
+    [InlineData("ShippingHub.Cod.StaleRequestMinutes", "15")]
+    [InlineData("ShippingHub.Cod.ReconcilePeriodSeconds", "900")]
     public void S37_Setting_dung_ten_va_mac_dinh_dung_arch(string ten, string macDinh)
     {
         var s = DinhNghia();
@@ -58,11 +66,11 @@ public class ShippingHubOptionsSettingsDiTests
     }
 
     [Fact]
-    public void S37_Setting_dung_18_khoa_khong_trung_khong_co_ShipmentCreateLockTtlSeconds_pham_vi_khong_gom_user()
+    public void S37_Setting_dung_25_khoa_khong_trung_khong_co_ShipmentCreateLockTtlSeconds_pham_vi_khong_gom_user()
     {
         var s = DinhNghia();
 
-        Assert.Equal(18, s.Count); // 8 của SHP-001 + 8 ngưỡng SHP-002 + WebhookIpAllowlist.ghn/.ghtk (W21-2a)
+        Assert.Equal(25, s.Count); // 8 của SHP-001 + 8 ngưỡng SHP-002 + WebhookIpAllowlist.ghn/.ghtk (W21-2a) + 7 Cod.* của SHP-003 (W28-2a)
         Assert.DoesNotContain(s.Keys, k => k.Contains("ShipmentCreateLockTtlSeconds", StringComparison.Ordinal));
         Assert.All(s.Keys, k => Assert.StartsWith("ShippingHub.", k, StringComparison.Ordinal));
         foreach (var d in s.Values)
@@ -73,12 +81,12 @@ public class ShippingHubOptionsSettingsDiTests
     }
 
     [Fact]
-    public void S37_Ten_setting_la_hang_so_khong_trung_va_trung_dung_18_khoa_da_khai()
+    public void S37_Ten_setting_la_hang_so_khong_trung_va_trung_dung_25_khoa_da_khai()
     {
         var hang = typeof(ShippingHubSettingNames).GetFields(BindingFlags.Public | BindingFlags.Static)
             .Where(f => f.IsLiteral && f.FieldType == typeof(string)).Select(f => (string)f.GetRawConstantValue()!).ToList();
 
-        Assert.Equal(18, hang.Count);
+        Assert.Equal(25, hang.Count);
         Assert.Equal(hang.Count, hang.Distinct(StringComparer.Ordinal).Count());
         Assert.Equal(hang.OrderBy(x => x, StringComparer.Ordinal), DinhNghia().Keys.OrderBy(x => x, StringComparer.Ordinal));
         Assert.DoesNotContain(hang, h => h.Contains("ShipmentCreateLockTtl", StringComparison.Ordinal));
