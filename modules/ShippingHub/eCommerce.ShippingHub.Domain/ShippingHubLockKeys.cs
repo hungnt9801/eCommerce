@@ -48,6 +48,24 @@ public static class ShippingHubLockKeys
     public static string DiscrepancyResolve(Guid? tenantId, Guid discrepancyId)
         => $"shipping:discrepancy-resolve:{Tenant(tenantId)}:{discrepancyId:N}";
 
+    // ── SHP-003 (SHP-003-arch §3.7) — THỨ TỰ GIÀNH CỐ ĐỊNH:
+    //    Yêu cầu/duyệt/xác thực/đóng tay: CodAdjustment (chờ LockWaitSeconds) → khoá guard idempotency.
+    //    Đối soát tay:                    CodAdjustment (chờ LockWaitSeconds).
+    //    Job đối soát:                    CodReconcileRun (SkipIfBusy) → CodAdjustment (chờ 0, mỗi vận đơn).
+    //    Job yêu cầu treo:                CodAdjustRetry (SkipIfBusy) → CodAdjustment (chờ 0).
+
+    /// <summary><c>shipping:cod-adjust:{tenantId|host}:{shipmentId}</c> — mọi thao tác đổi COD của một vận đơn, giữ suốt lời gọi hãng.</summary>
+    public static string CodAdjustment(Guid? tenantId, Guid shipmentId)
+        => $"shipping:cod-adjust:{Tenant(tenantId)}:{shipmentId}";
+
+    /// <summary><c>shipping:cod-reconcile:{providerCode}:{tenantId|host}</c> — job đối soát COD (SkipIfBusy).</summary>
+    public static string CodReconcileRun(string providerCode, Guid? tenantId)
+        => $"shipping:cod-reconcile:{Required(providerCode)}:{Tenant(tenantId)}";
+
+    /// <summary><c>shipping:cod-adjust-retry:{tenantId|host}</c> — job nhặt yêu cầu đổi COD treo (SkipIfBusy).</summary>
+    public static string CodAdjustRetry(Guid? tenantId)
+        => $"shipping:cod-adjust-retry:{Tenant(tenantId)}";
+
     private static string Tenant(Guid? tenantId) => tenantId?.ToString() ?? Host;
 
     private static string Required(string providerCode)

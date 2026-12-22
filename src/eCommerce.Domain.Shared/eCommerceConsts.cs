@@ -547,6 +547,23 @@ public static class eCommerceConsts
 
             /// <summary>⭐ Duyệt bật "xác nhận cuối" của ánh xạ (ảnh hưởng tiền — BR-004) + audit.</summary>
             public const string StatusMappingsApprove = GroupName + ".Shipping.StatusMappings.Approve";
+
+            // ── SHP-003 (WP-28, lát `W28-2b1`, SRS §9) — 5 quyền LÁ về tiền thu hộ (COD). ──
+
+            /// <summary>Xem COD hiện hành và các yêu cầu đổi COD.</summary>
+            public const string CodView = GroupName + ".Shipping.Cod.View";
+
+            /// <summary>⭐ Yêu cầu đổi COD và nhập OTP — sửa tiền ⇒ bắt buộc `Reason` + audit.</summary>
+            public const string CodAdjust = GroupName + ".Shipping.Cod.Adjust";
+
+            /// <summary>⭐ Duyệt/từ chối yêu cầu đổi COD (vượt ngưỡng, Setting trống, hoặc về `0`) + audit.</summary>
+            public const string CodApprove = GroupName + ".Shipping.Cod.Approve";
+
+            /// <summary>Đối soát COD NGAY một vận đơn — gọi API hãng ⇒ có quota.</summary>
+            public const string CodReconcile = GroupName + ".Shipping.Cod.Reconcile";
+
+            /// <summary>⭐ Kế toán đóng tay yêu cầu `Unknown` (`D-562`) — quyền riêng, `Discrepancies.Resolve` KHÔNG mở được.</summary>
+            public const string CodCloseUnknown = GroupName + ".Shipping.Cod.CloseUnknown";
         }
     }
 

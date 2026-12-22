@@ -53,6 +53,31 @@ public class ShippingHubProviderOptions
     public string CreatePath { get; set; } = string.Empty;
 
     public string CancelPath { get; set; } = string.Empty;
+
+    /// <summary>Cấu hình đổi COD của hãng (<c>shp-003</c> §6.3).</summary>
+    public ShippingHubCodProviderOptions Cod { get; set; } = new();
+}
+
+/// <summary>
+/// Mục <c>ShippingHub:Providers:{code}:Cod</c> (<c>shp-003</c> §6.3). Mặc định của mọi trường là "chưa cấu hình" ⇒ <c>0101</c> (kiểm ở <c>CodProviderGate</c>).
+/// KHÔNG có cờ mô phỏng, và <see cref="ShippingHubProviderOptions.AllowSimulation"/> KHÔNG áp sang COD (<c>D-630</c>). Ngưỡng duyệt, trần/ngày, hạn và số lần OTP là Setting theo tenant.
+/// </summary>
+public class ShippingHubCodProviderOptions
+{
+    /// <summary>Bật đổi COD ở hãng này. Độc lập với <see cref="ShippingHubProviderOptions.Enabled"/>: tắt hãng (ngừng tạo vận đơn mới) KHÔNG chặn đổi COD của vận đơn đã có (<c>D-636</c>).</summary>
+    public bool Enabled { get; set; }
+
+    /// <summary>Hãng có bắt OTP không; <c>null</c> = chưa biết ⇒ <c>0101</c>, không coi là <c>false</c>.</summary>
+    public bool? RequiresOtpToChangeCod { get; set; }
+
+    /// <summary>Trần COD của hãng (VND nguyên); trống ⇒ <c>0101</c>. Chỉ là trần hãng, không có trần nội bộ (<c>D-596</c>).</summary>
+    public decimal? MaxCodAmount { get; set; }
+
+    /// <summary>Path đổi COD; rỗng ⇒ <c>0101</c>. Chưa xác minh với hãng (Q1/Q2) — CẤM điền suy đoán.</summary>
+    public string? CodChangeApiPath { get; set; }
+
+    /// <summary>Path đọc lại COD; rỗng ⇒ <c>0101</c> (không đọc lại được thì không xác nhận được — BR-10).</summary>
+    public string? CodReadApiPath { get; set; }
 }
 
 /// <summary>Địa chỉ kho gửi (SRS §6.4 + <c>SchemaVersion</c> — §3.8, SRS-delta S12).</summary>

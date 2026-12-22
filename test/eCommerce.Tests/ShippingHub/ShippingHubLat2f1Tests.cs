@@ -18,7 +18,7 @@ namespace eCommerce.ShippingHub.Tests;
 /// <summary>
 /// `SHP-001` lát `W20-2f-1` (phiên `N239`, vai `qa`) — phần ĐƠN VỊ THUẦN của lát (không DB/UoW): TC-71 (<c>CanCancel</c>), TC-74 (hàm thuần <c>CarrierAddressModels</c>),
 /// TC-76 (reflection 3 ETO), TC-77 (factory <c>Cancelled</c>), TC-78 (<c>AggregateVersion</c>), TC-79 (phần reflection <c>GetShipmentsInput</c>), TC-08 (phần quét app service),
-/// TC02b (permission 15 ↔ 15). Phần cần dựng <c>ShipmentAppService</c> đầy đủ (DB/UoW/outbox) để lát <c>2f-2</c>/<c>2h</c> — xem <c>docs/tests/SHP-001-testplan.md</c> mục <c>W20-2f-1</c>.
+/// TC02b (permission 20 ↔ 20). Phần cần dựng <c>ShipmentAppService</c> đầy đủ (DB/UoW/outbox) để lát <c>2f-2</c>/<c>2h</c> — xem <c>docs/tests/SHP-001-testplan.md</c> mục <c>W20-2f-1</c>.
 /// </summary>
 public class ShippingHubLat2f1Tests
 {
@@ -412,7 +412,7 @@ public class ShippingHubLat2f1Tests
         Assert.True(typeof(IPagedResultRequest).IsAssignableFrom(typeof(GetShipmentsInput))); // vẫn phân trang
     }
 
-    // ═════════════════════════ TC02b — permission 15 ↔ 15 (8 của SHP-001 + 7 của SHP-002 `W21-2e`) ═════════════════════════
+    // ═════════════════════════ TC02b — permission 20 ↔ 20 (8 của SHP-001 + 7 của SHP-002 `W21-2e` + 5 `Cod.*` của SHP-003 `W28-2b1`) ═════════════════════════
 
     private static List<string> HangPermissionShipping()
         => typeof(eCommerceConsts.Permissions.Shipping)
@@ -426,10 +426,10 @@ public class ShippingHubLat2f1Tests
         => new[] { p }.Concat(p.Children.SelectMany(LayCaCay));
 
     [Fact]
-    public void TC02b_15_hang_permission_Shipping_khop_hai_chieu_voi_15_AddPermission_cua_provider__8_SHP001_cong_7_SHP002_W21_2e()
+    public void TC02b_20_hang_permission_Shipping_khop_hai_chieu_voi_20_AddPermission_cua_provider__8_SHP001_cong_7_SHP002_cong_5_SHP003_W28_2b1()
     {
         var hang = HangPermissionShipping();
-        Assert.Equal(15, hang.Count);
+        Assert.Equal(20, hang.Count);
         Assert.All(hang, h => Assert.StartsWith("eCommerce.Shipping.", h, StringComparison.Ordinal));
 
         var ctx = new PermissionDefinitionContext(new ServiceCollection().BuildServiceProvider());
@@ -440,7 +440,7 @@ public class ShippingHubLat2f1Tests
 
         Assert.Equal(hang, dinhNghia); // hằng ⊆ định nghĩa VÀ định nghĩa ⊆ hằng
 
-        // 7 quyền LÁ mới của SHP-002 `W21-2e` (SRS §9) có mặt ĐÍCH DANH ở cả hai nơi — đếm 15 không tự chứng minh đúng 7 tên này.
+        // 7 quyền LÁ mới của SHP-002 `W21-2e` (SRS §9) có mặt ĐÍCH DANH ở cả hai nơi — đếm tổng không tự chứng minh đúng 7 tên này.
         var bayMoi = new[]
         {
             eCommerceConsts.Permissions.Shipping.ShipmentsReconcile,
@@ -461,6 +461,25 @@ public class ShippingHubLat2f1Tests
                 "eCommerce.Shipping.StatusMappings.Approve", "eCommerce.Shipping.StatusMappings.Manage", "eCommerce.Shipping.StatusMappings.View",
             },
             bayMoi.OrderBy(x => x, StringComparer.Ordinal).ToArray()); // tên đúng SRS §9 — đổi chữ ⇒ đỏ
+
+        // 5 quyền COD của SHP-003 (SRS §9) — tập ĐÍCH DANH, không thừa không thiếu.
+        var cod = new[]
+        {
+            eCommerceConsts.Permissions.Shipping.CodView,
+            eCommerceConsts.Permissions.Shipping.CodAdjust,
+            eCommerceConsts.Permissions.Shipping.CodApprove,
+            eCommerceConsts.Permissions.Shipping.CodReconcile,
+            eCommerceConsts.Permissions.Shipping.CodCloseUnknown,
+        };
+        Assert.Equal(
+            new[]
+            {
+                "eCommerce.Shipping.Cod.View", "eCommerce.Shipping.Cod.Adjust", "eCommerce.Shipping.Cod.Approve", "eCommerce.Shipping.Cod.Reconcile", "eCommerce.Shipping.Cod.CloseUnknown",
+            },
+            cod);
+        Assert.Equal(
+            cod.OrderBy(x => x, StringComparer.Ordinal),
+            dinhNghia.Where(n => n.StartsWith("eCommerce.Shipping.Cod.", StringComparison.Ordinal)));
     }
 
     // ═════════════════════════ TC-08 (phần quét app service) ═════════════════════════

@@ -1,4 +1,5 @@
 using eCommerce.ShippingHub.Carriers;
+using eCommerce.ShippingHub.Carriers.Cod;
 using eCommerce.ShippingHub.Carriers.Ghn;
 using eCommerce.ShippingHub.Shipments;
 using eCommerce.ShippingHub.Webhooks;
@@ -52,6 +53,11 @@ public class ShippingHubApplicationModule : AbpModule
         // Thêm hãng = thêm một verifier + MỘT dòng AddSingleton(new ShipmentWebhookVerifierRegistration(code, typeof(...))) + AddTransient<verifier>(). ShipmentWebhookReceiver/WebhookTenantResolver: ITransientDependency (ABP tự đăng ký).
         context.Services.AddScoped<ShipmentWebhookVerifierFactory>();
         context.Services.AddScoped<IShipmentWebhookVerifierFactory>(sp => sp.GetRequiredService<ShipmentWebhookVerifierFactory>());
+
+        // SHP-003 (W28-2b1): factory client COD. 0 client đăng ký (endpoint/OTP chưa xác minh — Q1/Q2; D-630 cấm adapter mô phỏng) ⇒ mọi mã hãng TryGet = null ⇒ 0101.
+        // Thêm hãng = một client + AddTransient<client>() + AddSingleton(new CodProviderClientRegistration(code, typeof(...))).
+        context.Services.AddScoped<CodProviderClientFactory>();
+        context.Services.AddScoped<ICodProviderClientFactory>(sp => sp.GetRequiredService<CodProviderClientFactory>());
 
         // SHP-002 (D-534): cờ vận hành worker ShippingHub (mặc định false) — khuôn LoyaltyApplicationModule.
         // Không có IConfiguration (dựng DI tối giản trong test) ⇒ bỏ bind, giữ mặc định C# Enabled = false (fail-closed — cùng kết quả khi section vắng).

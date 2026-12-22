@@ -7,6 +7,7 @@ using eCommerce.Messaging.Idempotency;
 using eCommerce.Sales;
 using eCommerce.ShippingHub;
 using eCommerce.ShippingHub.Carriers;
+using eCommerce.ShippingHub.Carriers.Cod;
 using eCommerce.ShippingHub.Carriers.Ghn;
 using eCommerce.ShippingHub.Shipments;
 using Microsoft.Extensions.DependencyInjection;
@@ -295,6 +296,20 @@ public class ShippingHubLat2f2HostTests(LoyaltyHostFixture ha)
         Assert.Contains(descriptors, d => d.ImplementationFactory is null && d.ImplementationType == typeof(GhnCarrierProvider)); // đăng ký của module có thật (không phải thắng)
         Assert.True(descriptors.FindLastIndex(d => d.ImplementationFactory is not null) > descriptors.FindLastIndex(d => d.ImplementationType == typeof(GhnCarrierProvider)),
             "Host phải đăng ký SAU module (đăng ký sau thắng).");
+    }
+
+    /// <summary>`D-630` / `TC-16`: container THẬT của Host dựng được `CodProviderGate` (ABP tự đăng ký) và có 0 client COD ⇒ mọi hãng ra `0101`.</summary>
+    [Theory]
+    [InlineData("ghn")]
+    [InlineData("ghtk")]
+    public async Task D630_Probe_DI_CodProviderGate_dung_duoc_tu_Host_va_0_client_COD_thi_0101(string ma)
+    {
+        Assert.DoesNotContain(ha.Di.GetRequiredService<IAbpApplication>().Services, d => d.ServiceType == typeof(CodProviderClientRegistration));
+
+        using var scope = ha.Di.CreateScope();
+        var ex = await Assert.ThrowsAsync<BusinessException>(() => scope.ServiceProvider.GetRequiredService<CodProviderGate>().EnsureReadyAsync(ma));
+        Assert.Equal(ShippingHubErrorCodes.CarrierNotConfigured, ex.Code);
+        Assert.Equal(nameof(ICodProviderClient), ex.Data["missing"]);
     }
 
     [Fact]

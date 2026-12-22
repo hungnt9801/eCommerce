@@ -276,5 +276,12 @@ public class eCommercePermissionDefinitionProvider : PermissionDefinitionProvide
         group.AddPermission(eCommerceConsts.Permissions.Shipping.StatusMappingsView);
         group.AddPermission(eCommerceConsts.Permissions.Shipping.StatusMappingsManage);
         group.AddPermission(eCommerceConsts.Permissions.Shipping.StatusMappingsApprove);
+
+        // SHP-003 (WP-28, lát `W28-2b1`, SRS §9): 5 quyền LÁ COD (hai nơi như trên).
+        group.AddPermission(eCommerceConsts.Permissions.Shipping.CodView);
+        group.AddPermission(eCommerceConsts.Permissions.Shipping.CodAdjust);
+        group.AddPermission(eCommerceConsts.Permissions.Shipping.CodApprove);
+        group.AddPermission(eCommerceConsts.Permissions.Shipping.CodReconcile);
+        group.AddPermission(eCommerceConsts.Permissions.Shipping.CodCloseUnknown);
     }
 }

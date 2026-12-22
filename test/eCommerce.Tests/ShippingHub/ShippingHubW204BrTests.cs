@@ -118,6 +118,7 @@ public class ShippingHubW204BrTests
         var assemblies = new[] { typeof(Shipment).Assembly, typeof(IShipmentAppService).Assembly, typeof(ShipmentAppService).Assembly };
         var tien = new Regex(@"(Fee|Amount|Cod)$", RegexOptions.Compiled);
         var thay = 0;
+        var daQuet = new List<string>();
         foreach (var a in assemblies)
         {
             foreach (var t in a.GetTypes().Where(t => t.IsPublic))
@@ -126,13 +127,17 @@ public class ShippingHubW204BrTests
                 {
                     var loai = Nullable.GetUnderlyingType(p.PropertyType) ?? p.PropertyType;
                     if (loai == typeof(string) || loai == typeof(bool)) continue;
+                    // ĐÚNG MỘT ngoại lệ: `ShippingHubProviderOptions.Cod` là MỤC cấu hình `Providers:{code}:Cod`, không phải số tiền (SHP-003 §6.3).
+                    if (t == typeof(ShippingHubProviderOptions) && p.Name == nameof(ShippingHubProviderOptions.Cod) && loai == typeof(ShippingHubCodProviderOptions)) continue;
                     thay++;
+                    daQuet.Add($"{t.Name}.{p.Name}");
                     Assert.True(loai == typeof(decimal), $"{t.Name}.{p.Name} là {loai.Name} — tiền phải là decimal (BR-007).");
                 }
             }
         }
 
         Assert.True(thay >= 6, $"phép quét chỉ thấy {thay} thuộc tính tiền ⇒ VÔ NGHĨA.");
+        Assert.Contains("ShippingHubCodProviderOptions.MaxCodAmount", daQuet); // trường tiền bên trong mục vừa bỏ qua vẫn bị quét
     }
 
     /// <summary>
