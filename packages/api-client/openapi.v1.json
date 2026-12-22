@@ -6228,6 +6228,65 @@
         }
       }
     },
+    "/api/v1/shipping/cod-adjustments/{adjustmentId}/verify": {
+      "post": {
+        "tags": [
+          "Shipment"
+        ],
+        "parameters": [
+          {
+            "name": "adjustmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.VerifyCodAdjustmentDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.VerifyCodAdjustmentDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.VerifyCodAdjustmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.CodAdjustmentDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.CodAdjustmentDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.CodAdjustmentDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/shipping/cod-adjustments/{adjustmentId}/approve": {
       "post": {
         "tags": [
@@ -23063,6 +23122,20 @@
           },
           "isConfirmedByCarrier": {
             "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "eCommerce.ShippingHub.Shipments.VerifyCodAdjustmentDto": {
+        "required": [
+          "otp"
+        ],
+        "type": "object",
+        "properties": {
+          "otp": {
+            "maxLength": 32,
+            "minLength": 0,
+            "type": "string"
           }
         },
         "additionalProperties": false

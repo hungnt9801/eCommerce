@@ -1,3 +1,4 @@
+using eCommerce.Kernel.Observability;
 using eCommerce.ShippingHub.Carriers;
 using eCommerce.ShippingHub.Carriers.Cod;
 using Microsoft.Extensions.Logging;
@@ -14,7 +15,7 @@ namespace eCommerce.ShippingHub.Shipments;
 /// Bước gọi hãng của một yêu cầu đổi COD (<c>SHP-003-arch</c> §5.2–§5.3): gọi NGOÀI transaction, rồi ghi kết quả ở UoW riêng.
 /// Lời gọi đổi đúng một lần, không thử lại. Hãng từ chối ⇒ <c>Failed</c>; không biết kết quả ⇒ <c>Unknown</c> + dòng lệch; cả hai ghi xong RỒI mới ném mã.
 /// "Thành công" của hãng chưa đủ: phải đọc lại đúng số mới thì <c>CodAmount</c> mới đổi (BR-10).
-/// Bên gọi giữ khoá <c>shipping:cod-adjust</c> và đã commit yêu cầu ở <c>Requested</c>. Client ngắt kết nối không cắt lời gọi hãng.
+/// Bên gọi giữ khoá <c>shipping:cod-adjust</c> và đã commit yêu cầu ở <c>Requested</c> (hoặc <c>OtpSent</c> khi xác thực OTP). Client ngắt kết nối không cắt lời gọi hãng.
 /// </summary>
 public class ShipmentCodProviderStep : ITransientDependency
 {
@@ -27,6 +28,7 @@ public class ShipmentCodProviderStep : ITransientDependency
     private readonly IGuidGenerator _guid;
     private readonly IClock _clock;
     private readonly ILogger<ShipmentCodProviderStep> _logger;
+    private readonly eCommerceMetrics? _metrics;
 
     public ShipmentCodProviderStep(
         CodAdjustmentWriter writer,
@@ -37,7 +39,8 @@ public class ShipmentCodProviderStep : ITransientDependency
         IDistributedEventBus bus,
         IGuidGenerator guid,
         IClock clock,
-        ILogger<ShipmentCodProviderStep> logger)
+        ILogger<ShipmentCodProviderStep> logger,
+        eCommerceMetrics? metrics = null)
     {
         _writer = writer;
         _shipments = shipments;
@@ -48,18 +51,26 @@ public class ShipmentCodProviderStep : ITransientDependency
         _guid = guid;
         _clock = clock;
         _logger = logger;
+        _metrics = metrics;
     }
 
     /// <summary>Yêu cầu <c>Requested</c>: hãng cần OTP ⇒ xin OTP; không cần ⇒ đổi thẳng rồi đọc lại.</summary>
     /// <exception cref="BusinessException">Mã theo kết quả của hãng — trạng thái đã ghi trước khi ném.</exception>
     public Task RunAsync(Shipment shipment, ShipmentCodAdjustment adjustment, CodProviderContext provider)
     {
-        var request = new CodChangeRequest(
-            shipment.ProviderTrackingCode!, ShippingMoney.ToVndMinorUnits(adjustment.NewCodAmount), adjustment.Currency, adjustment.CorrelationId);
+        var request = BuildRequest(shipment, adjustment);
         return adjustment.RequiresOtp
             ? RequestOtpAsync(shipment, adjustment, provider, request)
-            : ChangeWithoutOtpAsync(shipment, adjustment, provider, request);
+            : ChangeAsync(shipment, adjustment, provider, request, otp: null);
     }
+
+    /// <summary>Yêu cầu <c>OtpSent</c>: đổi COD kèm OTP rồi đọc lại. 🚨 <paramref name="otp"/> chỉ sống trong lời gọi này (BR-04).</summary>
+    /// <exception cref="BusinessException"><c>0303</c>/<c>0306</c> khi hãng báo OTP sai; mã khác theo kết quả của hãng — trạng thái đã ghi trước khi ném.</exception>
+    public Task ChangeWithOtpAsync(Shipment shipment, ShipmentCodAdjustment adjustment, CodProviderContext provider, string otp)
+        => ChangeAsync(shipment, adjustment, provider, BuildRequest(shipment, adjustment), otp);
+
+    private static CodChangeRequest BuildRequest(Shipment shipment, ShipmentCodAdjustment adjustment)
+        => new(shipment.ProviderTrackingCode!, ShippingMoney.ToVndMinorUnits(adjustment.NewCodAmount), adjustment.Currency, adjustment.CorrelationId);
 
     private async Task RequestOtpAsync(Shipment shipment, ShipmentCodAdjustment adjustment, CodProviderContext provider, CodChangeRequest request)
     {
@@ -82,6 +93,7 @@ public class ShipmentCodProviderStep : ITransientDependency
         var expiresAtUtc = default(DateTime?);
         await _writer.TransitionAsync(adjustment.Id, a =>
         {
+            EnsureInFlight(a);
             a.MarkOtpSent(NowUtc(), provider.Settings.OtpTtlSeconds!.Value, result.ProviderRequestRef);
             expiresAtUtc = a.OtpExpiresAtUtc;
             return Task.CompletedTask;
@@ -91,12 +103,19 @@ public class ShipmentCodProviderStep : ITransientDependency
             shipment.ProviderCode, adjustment.Id, expiresAtUtc, adjustment.CorrelationId);
     }
 
-    private async Task ChangeWithoutOtpAsync(Shipment shipment, ShipmentCodAdjustment adjustment, CodProviderContext provider, CodChangeRequest request)
+    /// <param name="shipment">Vận đơn đọc trong khoá.</param>
+    /// <param name="adjustment">Yêu cầu đang xử lý.</param>
+    /// <param name="provider">Hãng đã qua <see cref="CodProviderGate"/>.</param>
+    /// <param name="request">Nội dung gửi hãng.</param>
+    /// <param name="otp"><c>null</c> ⇒ hãng không cần OTP.</param>
+    private async Task ChangeAsync(Shipment shipment, ShipmentCodAdjustment adjustment, CodProviderContext provider, CodChangeRequest request, string? otp)
     {
         CodProviderChangeResult result;
         try
         {
-            result = await provider.Client.ChangeCodAsync(request, CancellationToken.None);
+            result = otp is null
+                ? await provider.Client.ChangeCodAsync(request, CancellationToken.None)
+                : await provider.Client.ChangeCodWithOtpAsync(request, otp, CancellationToken.None);
         }
         catch (Exception ex)
         {
@@ -104,10 +123,36 @@ public class ShipmentCodProviderStep : ITransientDependency
             result = new CodProviderChangeResult(CodProviderOutcome.Unknown, ThrewMessage(ex));
         }
 
+        // Hãng có thể lặp lại OTP trong thông điệp lỗi: che đúng chuỗi đã gửi ngay tại đây, mọi bước sau (DB, log, ETO) chỉ thấy bản đã che.
+        var failureMessage = CarrierFailureMessageMasker.Apply(result.FailureMessage, otp);
+        if (otp is not null && result.Outcome == CodProviderOutcome.OtpInvalid)
+            throw await RecordOtpInvalidAsync(shipment, adjustment, provider.Settings.OtpMaxAttempts!.Value, failureMessage);
         if (result.Outcome != CodProviderOutcome.Success)
-            throw await CloseAsync(shipment, adjustment, result.Outcome, result.FailureMessage);
+            throw await CloseAsync(shipment, adjustment, result.Outcome, failureMessage);
 
         await ReadBackAndConfirmAsync(shipment, adjustment, provider.Client, request);
+    }
+
+    /// <summary>Hãng báo OTP sai: chưa chạm trần ⇒ <c>OtpFailed</c> (<c>0303</c>, nhập lại được); lần chạm trần ⇒ <c>OtpExpired</c> (<c>0306</c>).</summary>
+    private async Task<BusinessException> RecordOtpInvalidAsync(Shipment shipment, ShipmentCodAdjustment adjustment, int maxAttempts, string? maskedMessage)
+    {
+        var locked = false;
+        var attemptCount = 0;
+        await _writer.TransitionAsync(adjustment.Id, async a =>
+        {
+            EnsureInFlight(a);
+            locked = a.RecordOtpInvalid(maxAttempts, maskedMessage);
+            attemptCount = a.OtpAttemptCount;
+            if (locked)
+                await _writer.PublishAsync(CodEtoFactory.Failed(a, shipment, _guid.Create(), NowUtc()));
+        });
+
+        var code = locked ? ShippingHubErrorCodes.CodOtpAttemptsExceeded : ShippingHubErrorCodes.CodOtpInvalidOrExpired;
+        ShippingCodTelemetry.Failed(_metrics, shipment.ProviderCode, ShippingCodTelemetry.ReasonOtpInvalid);
+        _logger.LogWarning(
+            "Đổi COD: hãng báo OTP sai. Provider={Provider} AdjustmentId={AdjustmentId} OtpAttemptCount={OtpAttemptCount} ErrorCode={ErrorCode} CorrelationId={CorrelationId}",
+            shipment.ProviderCode, adjustment.Id, attemptCount, code, adjustment.CorrelationId);
+        return Error(code, shipment, adjustment);
     }
 
     /// <summary>Đọc lại rồi mới xác nhận. Không đọc được/không khớp ⇒ <c>Unknown</c>, KHÔNG ném (§12: <c>200</c> + <c>status = Unknown</c>).</summary>
@@ -136,6 +181,7 @@ public class ShipmentCodProviderStep : ITransientDependency
         var currentCodAmount = 0m;
         var confirmed = await _writer.TryTransitionAsync(adjustment.Id, async a =>
         {
+            EnsureInFlight(a);
             a.Confirm(snapshot.CodAmountMinorUnits.Value, nowUtc);
             if (!await _ledger.TrySetCodAmountAsync(shipment.Id, a.OldCodAmount, a.NewCodAmount, nowUtc))
             {
@@ -156,6 +202,7 @@ public class ShipmentCodProviderStep : ITransientDependency
                 ShipmentDiscrepancyKind.AmountMismatch, adjustment.OldCodAmount, currentCodAmount, shipment.CodCurrency);
         }
 
+        ShippingCodTelemetry.Confirmed(_metrics, shipment.ProviderCode);
         _logger.LogInformation(
             "Đổi COD: đã xác nhận bằng đọc lại. Provider={Provider} ShipmentId={ShipmentId} AdjustmentId={AdjustmentId} NewCodAmount={NewCodAmount} ConfirmedAtUtc={ConfirmedAtUtc} CorrelationId={CorrelationId}",
             shipment.ProviderCode, shipment.Id, adjustment.Id, adjustment.NewCodAmount, nowUtc, adjustment.CorrelationId);
@@ -195,9 +242,11 @@ public class ShipmentCodProviderStep : ITransientDependency
 
         await _writer.TransitionAsync(adjustment.Id, async a =>
         {
+            EnsureInFlight(a);
             a.Fail(rejectedCode, CarrierFailureMessageMasker.Apply(providerMessage));
             await _writer.PublishAsync(CodEtoFactory.Failed(a, shipment, _guid.Create(), NowUtc()));
         });
+        ShippingCodTelemetry.Failed(_metrics, shipment.ProviderCode, ShippingCodTelemetry.Reason(outcome));
         _logger.LogWarning(
             "Đổi COD: hãng từ chối. Provider={Provider} AdjustmentId={AdjustmentId} Outcome={Outcome} ErrorCode={ErrorCode} CorrelationId={CorrelationId}",
             shipment.ProviderCode, adjustment.Id, outcome, rejectedCode, adjustment.CorrelationId);
@@ -211,9 +260,11 @@ public class ShipmentCodProviderStep : ITransientDependency
         var masked = CarrierFailureMessageMasker.Apply(message);
         await _writer.TransitionAsync(adjustment.Id, async a =>
         {
+            EnsureInFlight(a);
             a.MarkUnknown(code, masked);
             await WriteDiscrepancyAsync(shipment, a, kind, expectedAmount, actualAmount, actualCurrency);
         });
+        ShippingCodTelemetry.Failed(_metrics, shipment.ProviderCode, ShippingCodTelemetry.ReasonUnknown);
         _logger.LogError(
             "Đổi COD: chưa xác định kết quả, chờ đối soát. Provider={Provider} AdjustmentId={AdjustmentId} Kind={Kind} ErrorCode={ErrorCode} Reason={Reason} CorrelationId={CorrelationId}",
             shipment.ProviderCode, adjustment.Id, kind, code, masked, adjustment.CorrelationId);
@@ -230,6 +281,16 @@ public class ShipmentCodProviderStep : ITransientDependency
             shipment.ProviderCode);
         if (written.IsNew)
             await _bus.PublishAsync(ShipmentEtoFactory.DiscrepancyFound(written.Row), onUnitOfWorkComplete: true, useOutbox: true);
+    }
+
+    /// <summary>
+    /// Yêu cầu đã rời <c>Requested</c>/<c>OtpSent</c> trong lúc ta gọi hãng ⇒ luồng khác đã ghi kết quả (khoá phân tán mất hiệu lực giữa chừng). Không ghi đè; ra <c>0309</c> như xung đột <c>xmin</c>,
+    /// không phải <c>0302</c> ("không cho đổi") — người dùng cần tải lại yêu cầu.
+    /// </summary>
+    private static void EnsureInFlight(ShipmentCodAdjustment adjustment)
+    {
+        if (adjustment.Status is not (CodAdjustmentStatus.Requested or CodAdjustmentStatus.OtpSent))
+            throw CodAdjustmentWriter.Conflict(adjustment.Id);
     }
 
     private static BusinessException Error(string code, Shipment shipment, ShipmentCodAdjustment adjustment)

@@ -28,7 +28,7 @@ public sealed record ShipmentDiscrepancyWriteResult(ShipmentDiscrepancyWriteKind
 /// 🔒 Ca đua <c>23505</c> (có người chèn dòng mở SAU bước đọc): bắt THEO TÊN một trong hai unique (<c>UX_…_Kind_RunId</c> hoặc <c>UX_…_Kind_Open</c>; tên/SqlState khác ⇒ ném lại nguyên vẹn).
 /// Giao dịch ambient ĐÃ BỊ PostgreSQL huỷ (<c>25P02</c> nếu đọc/ghi tiếp) ⇒ <b>không</b> chạm DbContext ambient nữa; mở UoW <c>requiresNew</c> RIÊNG để đọc dòng mở ⇒ có ⇒ <c>LastSeenAtUtc</c>; không ⇒ log <c>Information</c>;
 /// rồi <b>NÉM LẠI</b> ⇒ bên gọi rollback cả phần trạng thái + outbox (B2: bước 8 tăng <c>AttemptCount</c>, job nhặt lại; B3: chọn lại nhịp sau). Phải gọi <b>bên trong</b> <c>xuLy</c> của <c>IIdempotencyGuard</c> (trước khi tới guard).
-/// 📊 Metric <c>shipping_reconcile_discrepancy_total</c> CHỈ cho lệch MỚI và phát SAU commit (<c>OnCompleted</c> — không đếm giao dịch rollback); không UoW ⇒ phát ngay. Lỗi metric không lan (BR-014).
+/// 📊 Metric <c>shipping_reconcile_discrepancy_total</c> (và <c>shipping_cod_amount_mismatch_total</c> khi là <c>AmountMismatch</c>) CHỈ cho lệch MỚI và phát SAU commit (<c>OnCompleted</c> — không đếm giao dịch rollback); không UoW ⇒ phát ngay. Lỗi metric không lan (BR-014).
 /// </summary>
 public class ShipmentDiscrepancyWriter : ITransientDependency
 {
@@ -140,12 +140,19 @@ public class ShipmentDiscrepancyWriter : ITransientDependency
     {
         var current = _uow.Current;
         if (current is null)
-            ShippingWebhookTelemetry.DiscrepancyDetected(_metrics, provider, kind);
+            Emit(provider, kind);
         else
             current.OnCompleted(() =>
             {
-                ShippingWebhookTelemetry.DiscrepancyDetected(_metrics, provider, kind);
+                Emit(provider, kind);
                 return Task.CompletedTask;
             });
+    }
+
+    private void Emit(string provider, ShipmentDiscrepancyKind kind)
+    {
+        ShippingWebhookTelemetry.DiscrepancyDetected(_metrics, provider, kind);
+        if (kind == ShipmentDiscrepancyKind.AmountMismatch)
+            ShippingCodTelemetry.AmountMismatch(_metrics, provider);
     }
 }

@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Text.Json;
 using eCommerce.Kernel.Locking;
+using eCommerce.Kernel.Observability;
 using eCommerce.Messaging.Idempotency;
 using eCommerce.ShippingHub.Carriers.Cod;
 using eCommerce.ShippingHub.Webhooks;
@@ -29,12 +30,13 @@ namespace eCommerce.ShippingHub.Shipments;
 public interface IShipmentCodAdjuster
 {
     Task<CodAdjustmentDto> RequestAsync(Guid shipmentId, RequestCodAdjustmentDto input);
+    Task<CodAdjustmentDto> VerifyAsync(Guid adjustmentId, string otp);
     Task<CodAdjustmentDto> ApproveAsync(Guid adjustmentId);
     Task<CodAdjustmentDto> RejectAsync(Guid adjustmentId, string? reason);
 }
 
 /// <summary>
-/// Yêu cầu / duyệt / từ chối đổi COD (<c>SHP-003-arch</c> §5.1, §5.4). Thứ tự kiểm là hợp đồng: chỉ điều kiện <b>không</b> phụ thuộc dữ liệu đã ghi được kiểm trước khoá; trạng thái vận đơn, trần/ngày
+/// Yêu cầu / xác thực OTP / duyệt / từ chối đổi COD (<c>SHP-003-arch</c> §5.1, §5.4). Thứ tự kiểm là hợp đồng: chỉ điều kiện <b>không</b> phụ thuộc dữ liệu đã ghi được kiểm trước khoá; trạng thái vận đơn, trần/ngày
 /// và "số không đổi" kiểm SAU bước tra phát lại — nếu không, gửi lại một yêu cầu đã thành công sẽ nhận lỗi giả (BR-012).
 /// Bên gọi phải ở <c>[UnitOfWork(isTransactional: false)]</c>: lời gọi hãng nằm ngoài transaction, mỗi pha ghi tự mở UoW <c>requiresNew</c> (BR-18).
 /// Khoá: <c>shipping:cod-adjust</c> (chờ <c>LockWaitSeconds</c>) → khoá của guard idempotency.
@@ -44,6 +46,9 @@ public class ShipmentCodAdjuster : IShipmentCodAdjuster, ITransientDependency
 {
     /// <summary>Phạm vi khoá idempotency; khoá đầy đủ <c>CodAdjust:{tenant|host}:{shipmentId}:{requestKey}</c>, trùng cột <c>IdempotencyKey</c>.</summary>
     public const string IdempotencyScope = "CodAdjust";
+
+    /// <summary>Phạm vi khoá của một lần nhập OTP; khoá đầy đủ <c>CodAdjustVerify:{adjustmentId}:{OtpAttemptCount}</c>. 🚨 Không bao giờ chứa OTP: khoá có thể ra log (SRS §7).</summary>
+    public const string VerifyIdempotencyScope = "CodAdjustVerify";
 
     private readonly IRepository<Shipment, Guid> _shipments;
     private readonly IRepository<ShipmentCodAdjustment, Guid> _adjustments;
@@ -62,6 +67,7 @@ public class ShipmentCodAdjuster : IShipmentCodAdjuster, ITransientDependency
     private readonly ILogger<ShipmentCodAdjuster> _logger;
     private readonly IAuditingManager? _auditing;
     private readonly ICancellationTokenProvider _cancellation;
+    private readonly eCommerceMetrics? _metrics;
 
     public ShipmentCodAdjuster(
         IRepository<Shipment, Guid> shipments,
@@ -80,7 +86,8 @@ public class ShipmentCodAdjuster : IShipmentCodAdjuster, ITransientDependency
         ICorrelationIdProvider correlation,
         ILogger<ShipmentCodAdjuster> logger,
         IAuditingManager? auditing = null,
-        ICancellationTokenProvider? cancellation = null)
+        ICancellationTokenProvider? cancellation = null,
+        eCommerceMetrics? metrics = null)
     {
         _shipments = shipments;
         _adjustments = adjustments;
@@ -99,6 +106,7 @@ public class ShipmentCodAdjuster : IShipmentCodAdjuster, ITransientDependency
         _logger = logger;
         _auditing = auditing;
         _cancellation = cancellation ?? NullCancellationTokenProvider.Instance;
+        _metrics = metrics;
     }
 
     // ═════════════════════════ Yêu cầu (§5.1) ═════════════════════════
@@ -130,16 +138,22 @@ public class ShipmentCodAdjuster : IShipmentCodAdjuster, ITransientDependency
         if (await ReadReplayAsync(request) is { } replayId)
             return await ReadDtoAsync(replayId);
 
+        return await ReadDtoAsync(await RunOnceAsync(key, payload, shipmentId, () => HandleRequestAsync(request, provider)));
+    }
+
+    /// <summary>Chạy <paramref name="handle"/> qua guard idempotency; đã chạy xong với cùng khoá + nội dung ⇒ trả <c>AdjustmentId</c> của lần đó.</summary>
+    private async Task<Guid> RunOnceAsync(IdempotencyKey key, string payload, Guid shipmentId, Func<Task<Guid>> handle)
+    {
         IdempotencyOutcome outcome;
         using (var uow = _uow.Begin(requiresNew: true, isTransactional: false)) // bản ghi guard phải commit sớm, không nằm trong transaction của pha ghi
         {
-            outcome = await _guard.ThucThiAsync(key, payload, async _ => (await HandleRequestAsync(request, provider)).ToString("D"), CancellationToken.None);
+            outcome = await _guard.ThucThiAsync(key, payload, async _ => (await handle()).ToString("D"), CancellationToken.None);
             await uow.CompleteAsync();
         }
 
         if (outcome.LaLoi)
             throw new BusinessException(outcome.ErrorCode!).WithData("shipmentId", shipmentId);
-        return await ReadDtoAsync(Guid.ParseExact(outcome.Result!, "D"));
+        return Guid.ParseExact(outcome.Result!, "D");
     }
 
     /// <summary>Phần chạy trong khoá + guard: tra phát lại, ghi yêu cầu, rồi gọi hãng nếu không phải chờ duyệt. Trả <c>AdjustmentId</c>.</summary>
@@ -163,6 +177,7 @@ public class ShipmentCodAdjuster : IShipmentCodAdjuster, ITransientDependency
             return await ReadReplayAsync(request) ?? throw InProgress(request.ShipmentId, ex);
         }
 
+        ShippingCodTelemetry.Requested(_metrics, shipment.ProviderCode, recorded);
         _logger.LogInformation(
             "Đổi COD: đã ghi yêu cầu. Provider={Provider} ShipmentId={ShipmentId} AdjustmentId={AdjustmentId} OldCodAmount={OldCodAmount} NewCodAmount={NewCodAmount} Status={Status} PendingReason={PendingReason} Threshold={Threshold} RequestedBy={RequestedBy} CorrelationId={CorrelationId}",
             shipment.ProviderCode, shipment.Id, recorded.Id, recorded.OldCodAmount, recorded.NewCodAmount, recorded.Status, decision,
@@ -224,6 +239,64 @@ public class ShipmentCodAdjuster : IShipmentCodAdjuster, ITransientDependency
         await _adjustments.InsertAsync(adjustment, autoSave: true);
         await _writer.PublishAsync(CodEtoFactory.Requested(adjustment, shipment, _guid.Create(), nowUtc));
         return (adjustment, shipment, decision);
+    }
+
+    // ═════════════════════════ Xác thực OTP (§5.4) ═════════════════════════
+
+    /// <param name="adjustmentId">Yêu cầu đang chờ OTP.</param>
+    /// <param name="otp">🚨 Chỉ đi thẳng tới lời gọi hãng: CẤM log, lưu, đưa vào khoá/nội dung chống trùng hay dữ liệu ngoại lệ (BR-04).</param>
+    public async Task<CodAdjustmentDto> VerifyAsync(Guid adjustmentId, string otp)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(otp);
+        otp = otp.Trim();
+
+        var (adjustment, shipment) = await ReadWithShipmentAsync(adjustmentId);
+        var provider = await _gate.EnsureReadyAsync(shipment.ProviderCode);
+        if (adjustment.RequiresOtp && !provider.RequiresOtp) // cấu hình đổi trong lúc chờ OTP: không đoán hãng còn nhận OTP này không
+            throw CodProviderGate.NotConfigured(shipment.ProviderCode, "Cod.RequiresOtpToChangeCod");
+
+        await using var handle = await AcquireAsync(shipment);
+        using var uninterrupted = _cancellation.Use(CancellationToken.None);
+
+        (adjustment, shipment) = await ReadWithShipmentAsync(adjustmentId); // cả hai có thể đã đổi trong lúc chờ khoá
+        var key = IdempotencyKey.Cua(VerifyIdempotencyScope, $"{adjustment.Id}:{adjustment.OtpAttemptCount}");
+        var payload = JsonSerializer.Serialize(new { adjustmentId = adjustment.Id, otpAttemptNo = adjustment.OtpAttemptCount });
+        return await ReadDtoAsync(await RunOnceAsync(key, payload, shipment.Id, () => HandleVerifyAsync(adjustment, shipment, provider, otp)));
+    }
+
+    /// <summary>Phần chạy trong khoá + guard. Mọi nhánh chặn trước <see cref="ShipmentCodProviderStep.ChangeWithOtpAsync"/> đều 0 lời gọi hãng.</summary>
+    private async Task<Guid> HandleVerifyAsync(ShipmentCodAdjustment adjustment, Shipment shipment, CodProviderContext provider, string otp)
+    {
+        CodAdjustmentStateMachine.EnsureCanVerify(adjustment.Status);
+
+        var maxAttempts = provider.Settings.OtpMaxAttempts!.Value;
+        var nowUtc = NowUtc();
+        if (adjustment.IsOtpOverdue(nowUtc) || adjustment.OtpAttemptCount >= maxAttempts) // vế sau: trần bị hạ trong lúc chờ nhập lại (§3.2 #8)
+            throw await ExpireOtpAsync(adjustment, shipment, maxAttempts, nowUtc);
+        EnsureShipmentAllowsChange(shipment, provider); // vận đơn có thể đã giao/huỷ trong lúc chờ OTP (D-119)
+
+        await _writer.TransitionAsync(adjustment.Id, a =>
+        {
+            a.BeginOtpAttempt(nowUtc, maxAttempts);
+            return Task.CompletedTask;
+        });
+        await _providerStep.ChangeWithOtpAsync(shipment, adjustment, provider, otp);
+        return adjustment.Id;
+    }
+
+    /// <summary>Đóng yêu cầu có OTP hết hiệu lực rồi trả <c>0303</c> để bên gọi ném; muốn tiếp thì tạo yêu cầu mới.</summary>
+    private async Task<BusinessException> ExpireOtpAsync(ShipmentCodAdjustment adjustment, Shipment shipment, int maxAttempts, DateTime nowUtc)
+    {
+        await _writer.TransitionAsync(adjustment.Id, a =>
+        {
+            a.ExpireOtp(nowUtc, maxAttempts);
+            return _writer.PublishAsync(CodEtoFactory.Failed(a, shipment, _guid.Create(), nowUtc));
+        });
+        ShippingCodTelemetry.Failed(_metrics, shipment.ProviderCode, ShippingCodTelemetry.ReasonOtpExpired);
+        _logger.LogWarning(
+            "Đổi COD: OTP hết hiệu lực, đóng yêu cầu. Provider={Provider} AdjustmentId={AdjustmentId} OtpAttemptCount={OtpAttemptCount} ErrorCode={ErrorCode} CorrelationId={CorrelationId}",
+            shipment.ProviderCode, adjustment.Id, adjustment.OtpAttemptCount, ShippingHubErrorCodes.CodOtpInvalidOrExpired, adjustment.CorrelationId);
+        return new BusinessException(ShippingHubErrorCodes.CodOtpInvalidOrExpired).WithData("adjustmentId", adjustment.Id);
     }
 
     // ═════════════════════════ Duyệt / từ chối (§5.4) ═════════════════════════

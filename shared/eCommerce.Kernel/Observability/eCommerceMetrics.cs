@@ -219,6 +219,25 @@ public static class eCommerceMetricNames
     /// <summary>Số lần chuyển tiến NHIỀU BƯỚC (`#16`, `D-119`) — Counter, nhãn `provider`, `from`, `to` (số enum `ShipmentStatus`, hữu hạn). Chỉ quan sát (BR-014). ⏳ Điểm phát ở `W21-2c2` (B2).</summary>
     public const string ShippingStatusSkippedTotal = "shipping_status_skipped_total";
 
+    // ---- VẬN CHUYỂN — đổi COD (`SHP-003` §13, lát `W28-2c`) — 6 metric, 0 nhãn mới. CẤM nhãn mã vận đơn/yêu cầu/OTP. ----
+    /// <summary>Số yêu cầu đổi COD đã ghi (mỗi yêu cầu đếm đúng một lần, sau commit) — Counter, nhãn `provider`, `result` (`otp_sent`/`no_otp`/`pending_approval`).</summary>
+    public const string ShippingCodAdjustRequestedTotal = "shipping_cod_adjust_requested_total";
+
+    /// <summary>Số lần đổi COD đã xác nhận bằng đọc lại từ hãng — Counter, nhãn `provider`.</summary>
+    public const string ShippingCodAdjustConfirmedTotal = "shipping_cod_adjust_confirmed_total";
+
+    /// <summary>Số lần đổi COD không thành — Counter, nhãn `provider`, `reason` (`otp_invalid`/`otp_expired`/`permission_denied`/`status_not_allowed`/`amount_invalid`/`not_found`/`unknown`). `unknown` = chưa biết hãng đã áp chưa, phải đối soát.</summary>
+    public const string ShippingCodAdjustFailedTotal = "shipping_cod_adjust_failed_total";
+
+    /// <summary>Số lệch tiền COD mới phát hiện (đổi COD lẫn đối soát vận đơn) — Counter, nhãn `provider`.</summary>
+    public const string ShippingCodAmountMismatchTotal = "shipping_cod_amount_mismatch_total";
+
+    /// <summary>Tổng tiền COD đã thu, đơn vị ĐỒNG — Counter, nhãn `provider`. ⏳ Điểm phát ở `W28-2d`.</summary>
+    public const string ShippingCodCollectedAmountTotal = "shipping_cod_collected_amount_total";
+
+    /// <summary>🚨 GAUGE: tổng tiền COD chưa thu, đơn vị ĐỒNG; không nhãn. ⏳ Điểm phát ở `W28-2d`.</summary>
+    public const string ShippingCodPendingAmount = "shipping_cod_pending_amount";
+
     /// <summary>Toàn bộ tên metric — nguồn sự thật duy nhất cho test `TC-06`.</summary>
     public static readonly IReadOnlyList<string> All =    [
         MessagingOutboxPending,
@@ -294,7 +313,14 @@ public static class eCommerceMetricNames
         ShippingReconcileDiscrepancyTotal,
         ShippingWebhookMissingTotal,
         ShippingShipmentsStuck,
-        ShippingStatusSkippedTotal
+        ShippingStatusSkippedTotal,
+        // `SHP-003` (`W28-2c`) — 6 metric đổi COD.
+        ShippingCodAdjustRequestedTotal,
+        ShippingCodAdjustConfirmedTotal,
+        ShippingCodAdjustFailedTotal,
+        ShippingCodAmountMismatchTotal,
+        ShippingCodCollectedAmountTotal,
+        ShippingCodPendingAmount
     ];
 
     /// <summary>
@@ -389,7 +415,14 @@ public static class eCommerceMetricNames
             [ShippingReconcileDiscrepancyTotal] = nameof(eCommerceMetrics.ShippingReconcileDiscrepancy),
             [ShippingWebhookMissingTotal] = nameof(eCommerceMetrics.ShippingWebhookMissing),
             [ShippingShipmentsStuck] = nameof(eCommerceMetrics.SetShippingShipmentsStuck),
-            [ShippingStatusSkippedTotal] = nameof(eCommerceMetrics.ShippingStatusSkipped)
+            [ShippingStatusSkippedTotal] = nameof(eCommerceMetrics.ShippingStatusSkipped),
+            // `SHP-003` (`W28-2c`)
+            [ShippingCodAdjustRequestedTotal] = nameof(eCommerceMetrics.ShippingCodAdjustRequested),
+            [ShippingCodAdjustConfirmedTotal] = nameof(eCommerceMetrics.ShippingCodAdjustConfirmed),
+            [ShippingCodAdjustFailedTotal] = nameof(eCommerceMetrics.ShippingCodAdjustFailed),
+            [ShippingCodAmountMismatchTotal] = nameof(eCommerceMetrics.ShippingCodAmountMismatch),
+            [ShippingCodCollectedAmountTotal] = nameof(eCommerceMetrics.ShippingCodCollectedAmount),
+            [ShippingCodPendingAmount] = nameof(eCommerceMetrics.SetShippingCodPendingAmount)
         };
 
     /// <summary>
@@ -432,6 +465,9 @@ public static class eCommerceMetricNames
             // ✅ `W21-2c2` (N251): `shipping_reconcile_discrepancy_total` ĐÃ CÓ ĐIỂM PHÁT (`ShipmentDiscrepancyWriter` → `ShippingWebhookTelemetry.DiscrepancyDetected`, sau commit) ⇒ đã gỡ khỏi danh sách nợ.
             // ✅ `W21-2d` lượt 2 (N253): `shipping_reconcile_failed_total` + `shipping_webhook_missing_total` ĐÃ CÓ ĐIỂM PHÁT (`ShipmentReconciler` → `ShippingWebhookTelemetry.ReconcileFailed`/`WebhookMissing`, sau commit) ⇒ đã gỡ khỏi danh sách nợ.
             // ✅ `W21-2d` lượt 3 (N253): `shipping_shipments_stuck` ĐÃ CÓ ĐIỂM PHÁT (`ShipmentReconcileJob` → `SetShippingShipmentsStuck` mỗi nhịp) ⇒ gỡ khỏi danh sách nợ — `ChuaCoNoiPhat` nay RỖNG lần nữa (chỉ còn `PromotionAppliedTotal`, `LoyaltyPointsExpiringSoon`).
+            // `SHP-003` (`W28-2c`): hai metric tiền COD đã thu/chưa thu cần sổ `ShpCodRecords` có người ghi và job đối soát — đều thuộc lát `W28-2d`. Gỡ hai dòng này ở lát đó.
+            [ShippingCodCollectedAmountTotal] = "SHP-003 W28-2d: chưa có chuyển `Pending → Collected` (handler ShipmentDeliveredEto + quét bù).",
+            [ShippingCodPendingAmount] = "SHP-003 W28-2d: chưa có job đối soát COD để cập nhật tổng chưa thu mỗi nhịp.",
         };
 }
 
@@ -592,6 +628,13 @@ public sealed class eCommerceMetrics : ISingletonDependency
     public Counter<long> ShippingWebhookMissing { get; }
     public Counter<long> ShippingStatusSkipped { get; }
 
+    // ---- VẬN CHUYỂN — đổi COD (`SHP-003`) ----
+    public Counter<long> ShippingCodAdjustRequested { get; }
+    public Counter<long> ShippingCodAdjustConfirmed { get; }
+    public Counter<long> ShippingCodAdjustFailed { get; }
+    public Counter<long> ShippingCodAmountMismatch { get; }
+    public Counter<long> ShippingCodCollectedAmount { get; }
+
     // ---- Histogram ----
     public Histogram<double> HttpRequestDurationSeconds { get; }
 
@@ -625,6 +668,9 @@ public sealed class eCommerceMetrics : ISingletonDependency
 
     /// <summary>`SHP-002` §13 — số vận đơn quá hạn SLA chưa kết thúc ở nhịp đối soát gần nhất.</summary>
     private long _shippingShipmentsStuck;
+
+    /// <summary>`SHP-003` §13 — tổng COD chưa thu (đồng) ở nhịp đối soát gần nhất.</summary>
+    private long _shippingCodPendingAmount;
 
     public void SetMessagingOutboxPending(long value) => Interlocked.Exchange(ref _messagingOutboxPending, value);
     public void SetMessagingDlqSize(long value) => Interlocked.Exchange(ref _messagingDlqSize, value);
@@ -663,6 +709,9 @@ public sealed class eCommerceMetrics : ISingletonDependency
 
     /// <summary>`SHP-002` §13 (`W21-2c1`) — ghi số vận đơn quá hạn SLA chưa kết thúc (job đối soát `W21-2d` cập nhật mỗi nhịp). Chưa có nơi gọi (xem `ChuaCoNoiPhat`).</summary>
     public void SetShippingShipmentsStuck(long value) => Interlocked.Exchange(ref _shippingShipmentsStuck, value);
+
+    /// <summary>`SHP-003` §13 — ghi tổng COD chưa thu, số nguyên đồng. Chưa có nơi gọi (xem `ChuaCoNoiPhat`).</summary>
+    public void SetShippingCodPendingAmount(long value) => Interlocked.Exchange(ref _shippingCodPendingAmount, value);
 
     public eCommerceMetrics()
         : this(new Meter(MeterName, MeterVersion))
@@ -782,6 +831,18 @@ public sealed class eCommerceMetrics : ISingletonDependency
         ShippingStatusSkipped = _meter.CreateCounter<long>(eCommerceMetricNames.ShippingStatusSkippedTotal,
             unit: "{transition}", description: "Số lần chuyển tiến nhiều bước #16 (SHP-002, D-119) — nhãn provider, from, to; chỉ quan sát.");
 
+        // `SHP-003` (`W28-2c`) — 5 counter đổi COD.
+        ShippingCodAdjustRequested = _meter.CreateCounter<long>(eCommerceMetricNames.ShippingCodAdjustRequestedTotal,
+            unit: "{adjustment}", description: "Số yêu cầu đổi COD đã ghi nhận (SHP-003) — nhãn provider, result.");
+        ShippingCodAdjustConfirmed = _meter.CreateCounter<long>(eCommerceMetricNames.ShippingCodAdjustConfirmedTotal,
+            unit: "{adjustment}", description: "Số lần đổi COD đã xác nhận bằng đọc lại (SHP-003) — nhãn provider.");
+        ShippingCodAdjustFailed = _meter.CreateCounter<long>(eCommerceMetricNames.ShippingCodAdjustFailedTotal,
+            unit: "{attempt}", description: "Số lần đổi COD không thành (SHP-003) — nhãn provider, reason; unknown ⇒ phải đối soát.");
+        ShippingCodAmountMismatch = _meter.CreateCounter<long>(eCommerceMetricNames.ShippingCodAmountMismatchTotal,
+            unit: "{discrepancy}", description: "Số lệch tiền COD mới phát hiện (SHP-003) — nhãn provider.");
+        ShippingCodCollectedAmount = _meter.CreateCounter<long>(eCommerceMetricNames.ShippingCodCollectedAmountTotal,
+            unit: "{VND}", description: "Tổng tiền COD đã thu, đơn vị đồng (SHP-003) — nhãn provider.");
+
         HttpRequestDurationSeconds = _meter.CreateHistogram<double>(eCommerceMetricNames.HttpRequestDurationSeconds,
             unit: "s", description: "Độ trễ xử lý request HTTP.");
         PromotionEvalDurationSeconds = _meter.CreateHistogram<double>(eCommerceMetricNames.PromotionEvalDurationSeconds,
@@ -842,6 +903,11 @@ public sealed class eCommerceMetrics : ISingletonDependency
         _meter.CreateObservableGauge(eCommerceMetricNames.ShippingShipmentsStuck,
             () => Interlocked.Read(ref _shippingShipmentsStuck),
             unit: "{shipment}", description: "Số vận đơn quá hạn SLA chưa kết thúc — > 0 liên tục ⇒ cảnh báo (SHP-002 §13).");
+
+        // `SHP-003` (`W28-2c`) — gauge tổng COD chưa thu (không nhãn).
+        _meter.CreateObservableGauge(eCommerceMetricNames.ShippingCodPendingAmount,
+            () => Interlocked.Read(ref _shippingCodPendingAmount),
+            unit: "{VND}", description: "Tổng tiền COD chưa thu, đơn vị đồng (SHP-003 §13).");
 
         // 🆕 `REP-001` / `WP-26` — Gauge đa nhãn theo `projection` (tập hữu hạn: ban-hang/ton-kho).
         _meter.CreateObservableGauge(eCommerceMetricNames.ReportingWatermarkLagSeconds,

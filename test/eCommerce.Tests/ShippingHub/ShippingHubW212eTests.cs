@@ -161,7 +161,7 @@ public class ShippingHubW212eSurfaceTests
 
         var tatCa = typeof(ShipmentController).GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
             .Select(m => (Ten: m.Name, Quyen: P(m))).ToList();
-        Assert.Equal(24, tatCa.Count); // +5 action COD (SHP-003 W28-2b2)
+        Assert.Equal(25, tatCa.Count); // +6 action COD (SHP-003 W28-2b2, W28-2c)
 
         var bayMoi = new[]
         {
@@ -232,7 +232,7 @@ public class ShippingHubW212eSurfaceTests
     // ── DTO: [DisableAuditing] đúng 2 thuộc tính (D-548 ①) ──
 
     [Fact]
-    public void W212e_D548_1_D635_DisableAuditing_dung_BON_thuoc_tinh__2_cua_SHP002_2_ly_do_COD__Upsert_Note_KHONG_gan()
+    public void W212e_D548_1_D635_DisableAuditing_dung_NAM_thuoc_tinh__2_cua_SHP002_2_ly_do_COD_va_OTP__Upsert_Note_KHONG_gan()
     {
         var contracts = typeof(ShipmentEventDto).Assembly;
         var coGan = contracts.GetTypes()
@@ -243,7 +243,7 @@ public class ShippingHubW212eSurfaceTests
             .OrderBy(x => x, StringComparer.Ordinal)
             .ToArray();
 
-        Assert.Equal(new[] { "CodReasonDto.Reason", "OverrideShipmentStatusDto.Reason", "RequestCodAdjustmentDto.Reason", "ResolveDiscrepancyDto.ResolutionNote" }, coGan);
+        Assert.Equal(new[] { "CodReasonDto.Reason", "OverrideShipmentStatusDto.Reason", "RequestCodAdjustmentDto.Reason", "ResolveDiscrepancyDto.ResolutionNote", "VerifyCodAdjustmentDto.Otp" }, coGan);
 
         Assert.Null(typeof(UpsertStatusMappingDto).GetProperty(nameof(UpsertStatusMappingDto.Note))!.GetCustomAttribute<DisableAuditingAttribute>(inherit: false));
         Assert.Null(typeof(ResolveDiscrepancyDto).GetProperty(nameof(ResolveDiscrepancyDto.Id))!.GetCustomAttribute<DisableAuditingAttribute>(inherit: false));

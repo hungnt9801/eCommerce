@@ -167,10 +167,12 @@ public class MetricsTests
                               // `D-523` (11) (`SHP-001` §13, lát `W20-2h`): Gauge số vận đơn chờ job thử lại (`shipping_shipments_pending_submit`) — `_submit`.
                               || ten.EndsWith("_submit", StringComparison.Ordinal)
                               // `SHP-002` §13 (lát `W21-2c1`, tên metric GIỮ ĐÚNG SRS): Gauge số vận đơn quá hạn SLA chưa kết thúc (`shipping_shipments_stuck`) — `_stuck`.
-                              || ten.EndsWith("_stuck", StringComparison.Ordinal);
+                              || ten.EndsWith("_stuck", StringComparison.Ordinal)
+                              // `SHP-003` §13 (lát `W28-2c`, tên metric GIỮ ĐÚNG SRS): Gauge tổng tiền COD chưa thu, đơn vị đồng (`shipping_cod_pending_amount`) — `_amount`.
+                              || ten.EndsWith("_amount", StringComparison.Ordinal);
 
             Assert.True(laCounter || laThoiGian || laKichThuoc,
-                $"Metric '{ten}' thiếu hậu tố đơn vị/loại (_total · _seconds · _size · _pending · _skus · _backlog · _difference · _soon · _submit · _stuck).");
+                $"Metric '{ten}' thiếu hậu tố đơn vị/loại (_total · _seconds · _size · _pending · _skus · _backlog · _difference · _soon · _submit · _stuck · _amount).");
         }
     }
 }

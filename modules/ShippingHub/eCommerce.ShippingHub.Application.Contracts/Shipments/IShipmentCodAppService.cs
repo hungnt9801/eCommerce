@@ -6,7 +6,7 @@ namespace eCommerce.ShippingHub.Shipments;
 /// <summary>
 /// <b>Cửa COD của <c>ShippingHub</c></b> (<c>shp-003</c> §6.1) — interface thứ hai mà <c>D-118</c> cho phép; KHÔNG khai method vận đơn (dùng <see cref="IShipmentAppService"/>, kể cả danh sách/đóng lệch).
 /// Quyền theo từng method ở hiện thực (<c>eCommerce.Shipping.Cod.*</c>, SRS §9).
-/// 📌 Đang có 5 method (lát <c>W28-2b2</c>). Xác thực OTP (<c>2c</c>), đóng tay <c>Unknown</c> và đối soát ngay (<c>2d</c>) được thêm khi có hiện thực — không khai trước để không có cửa trả kết quả giả.
+/// 📌 Đang có 6 method (lát <c>W28-2c</c>). Đóng tay <c>Unknown</c> và đối soát ngay (<c>2d</c>) được thêm khi có hiện thực — không khai trước để không có cửa trả kết quả giả.
 /// </summary>
 public interface IShipmentCodAppService : IApplicationService
 {
@@ -21,6 +21,12 @@ public interface IShipmentCodAppService : IApplicationService
     /// Gửi lại cùng <c>RequestKey</c> + nội dung ⇒ trả yêu cầu cũ. Hãng từ chối/không rõ kết quả ⇒ trạng thái đã ghi RỒI mới ném mã.
     /// </summary>
     Task<CodAdjustmentDto> RequestAdjustmentAsync(Guid shipmentId, RequestCodAdjustmentDto input);
+
+    /// <summary>
+    /// Gửi OTP kèm lời đổi COD rồi đọc lại từ hãng: khớp ⇒ <c>Confirmed</c>, không khớp ⇒ <c>Unknown</c> (không ném). OTP sai hoặc hết hiệu lực ⇒ <c>0303</c>; lần sai chạm trần ⇒ <c>0306</c> và yêu cầu đóng.
+    /// Yêu cầu không chờ OTP, hoặc vận đơn không còn cho đổi ⇒ <c>0302</c>, 0 lời gọi hãng. Gửi lại sau khi đã có kết quả ⇒ trả trạng thái hiện hành.
+    /// </summary>
+    Task<CodAdjustmentDto> VerifyAdjustmentAsync(Guid adjustmentId, VerifyCodAdjustmentDto input);
 
     /// <summary>Duyệt yêu cầu <c>PendingApproval</c> rồi chạy tiếp bước gọi hãng trong cùng lời gọi. Không chờ duyệt ⇒ <c>0305</c>; tự duyệt khi Setting cấm ⇒ <c>0302</c>.</summary>
     Task<CodAdjustmentDto> ApproveAdjustmentAsync(Guid adjustmentId);

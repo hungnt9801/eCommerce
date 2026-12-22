@@ -50,6 +50,8 @@ public static class ShippingHubConsts
     public const int ReasonMaxLength = 512;
     /// <summary><c>RequestKey</c> do client sinh, <c>1</c>–<c>64</c> ký tự (<c>D-120</c>).</summary>
     public const int RequestKeyMaxLength = 64;
+    /// <summary>Trần kỹ thuật của mã OTP nhận vào, không phải độ dài OTP của hãng (chưa xác minh — Q2/Q3). Không có cột DB nào tương ứng (BR-04).</summary>
+    public const int OtpMaxLength = 32;
     /// <summary><c>ShpCodAdjustments.IdempotencyKey</c> <c>varchar(160)</c> — <c>CodAdjust:{tenantId}:{shipmentId}:{requestKey}</c> (dài nhất 148).</summary>
     public const int IdempotencyKeyMaxLength = 160;
     /// <summary>

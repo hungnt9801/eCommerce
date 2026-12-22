@@ -81,6 +81,19 @@ public class RequestCodAdjustmentDto
     public string? IdempotencyKeyHeader { get; set; }
 }
 
+/// <summary>
+/// OTP do hãng gửi tới số điện thoại của tài khoản shop; chỉ đi vào, không có ở DTO ra.
+/// 🔒 Phải là <c>class</c>, không phải <c>record</c>: <c>ToString()</c> của record in ra giá trị OTP.
+/// </summary>
+public class VerifyCodAdjustmentDto
+{
+    /// <summary>🚨 <c>[DisableAuditing]</c>: thiếu thì OTP vào <c>AbpAuditLogActions.Parameters</c> (BR-04). CẤM log, lưu, đưa vào khoá hay nội dung chống trùng.</summary>
+    [Required]
+    [StringLength(ShippingHubConsts.OtpMaxLength)]
+    [DisableAuditing]
+    public string Otp { get; set; } = default!;
+}
+
 /// <summary>Lý do từ chối (và đóng tay ở lát sau).</summary>
 public class CodReasonDto
 {

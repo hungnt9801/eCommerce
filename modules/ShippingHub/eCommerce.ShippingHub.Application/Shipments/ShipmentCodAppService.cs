@@ -67,6 +67,14 @@ public class ShipmentCodAppService : ApplicationService, IShipmentCodAppService
     [UnitOfWork(isTransactional: false)]
     public virtual Task<CodAdjustmentDto> RequestAdjustmentAsync(Guid shipmentId, RequestCodAdjustmentDto input) => _adjuster.RequestAsync(shipmentId, input);
 
+    [Authorize(eCommerceConsts.Permissions.Shipping.CodAdjust)]
+    [UnitOfWork(isTransactional: false)]
+    public virtual Task<CodAdjustmentDto> VerifyAdjustmentAsync(Guid adjustmentId, VerifyCodAdjustmentDto input)
+    {
+        Check.NotNull(input, nameof(input));
+        return _adjuster.VerifyAsync(adjustmentId, input.Otp);
+    }
+
     [Authorize(eCommerceConsts.Permissions.Shipping.CodApprove)]
     [UnitOfWork(isTransactional: false)]
     public virtual Task<CodAdjustmentDto> ApproveAdjustmentAsync(Guid adjustmentId) => _adjuster.ApproveAsync(adjustmentId);

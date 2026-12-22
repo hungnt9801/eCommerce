@@ -162,7 +162,7 @@ public class ShipmentController : AbpControllerBase
     public Task<CarrierStatusMappingDto> ApproveStatusMappingAsync(Guid id)
         => _shipments.ApproveStatusMappingAsync(id);
 
-    // ═══════════ Lát W28-2b2 (SHP-003, SRS §6.2): 5 route COD — uỷ quyền 1:1 sang `IShipmentCodAppService`. 3 route còn lại (verify, close-unknown, cod-reconcile) thêm cùng hiện thực ở lát sau ═══════════
+    // ═══════════ SHP-003 (SRS §6.2): 6 route COD — uỷ quyền 1:1 sang `IShipmentCodAppService`. 2 route còn lại (close-unknown, cod-reconcile) thêm cùng hiện thực ở lát W28-2d ═══════════
 
     /// <summary>COD hiện hành của vận đơn + yêu cầu đổi đang mở. 🔐 <c>Shipping.Cod.View</c>.</summary>
     [HttpGet("shipments/{id:guid}/cod")]
@@ -182,13 +182,22 @@ public class ShipmentController : AbpControllerBase
     /// </summary>
     [HttpPost("shipments/{id:guid}/cod-adjustments")]
     [Authorize(eCommerceConsts.Permissions.Shipping.CodAdjust)]
-    // 🚨 PHẢI cùng thuộc tính với `ShipmentCodAppService` (`D-503` Q3, cùng lý do `CreateAsync`) — áp cho cả 3 action POST bên dưới.
+    // 🚨 PHẢI cùng thuộc tính với `ShipmentCodAppService` (`D-503` Q3, cùng lý do `CreateAsync`) — áp cho cả 4 action POST COD.
     [UnitOfWork(isTransactional: false)]
     public Task<CodAdjustmentDto> RequestCodAdjustmentAsync(Guid id, [FromBody] RequestCodAdjustmentDto input)
     {
         input.IdempotencyKeyHeader = Request.Headers.TryGetValue("Idempotency-Key", out var header) ? header.ToString() : null;
         return _cod.RequestAdjustmentAsync(id, input);
     }
+
+    /// <summary>
+    /// Gửi OTP của hãng để hoàn tất đổi COD, rồi đọc lại xác nhận. OTP sai/hết hiệu lực ⇒ <c>400</c> (<c>0303</c>); lần sai chạm trần ⇒ <c>429</c> (<c>0306</c>). OTP không được lưu, không được trả lại. 🔐 <c>Shipping.Cod.Adjust</c>.
+    /// </summary>
+    [HttpPost("cod-adjustments/{adjustmentId:guid}/verify")]
+    [Authorize(eCommerceConsts.Permissions.Shipping.CodAdjust)]
+    [UnitOfWork(isTransactional: false)]
+    public Task<CodAdjustmentDto> VerifyCodAdjustmentAsync(Guid adjustmentId, [FromBody] VerifyCodAdjustmentDto input)
+        => _cod.VerifyAdjustmentAsync(adjustmentId, input);
 
     /// <summary>Duyệt yêu cầu đang chờ rồi gọi hãng trong cùng lời gọi. Không chờ duyệt ⇒ <c>409</c> (<c>0305</c>). 🔐 <c>Shipping.Cod.Approve</c>.</summary>
     [HttpPost("cod-adjustments/{adjustmentId:guid}/approve")]

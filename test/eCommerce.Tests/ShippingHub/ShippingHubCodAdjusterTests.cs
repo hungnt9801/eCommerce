@@ -125,10 +125,10 @@ public class CodBusProxy : DispatchProxy
 }
 
 /// <summary>
-/// `SHP-003` lát `W28-2b2` — <see cref="ShipmentCodAdjuster"/> (yêu cầu / duyệt / từ chối, bước gọi hãng) + bề mặt app service/controller COD.
+/// `SHP-003` lát `W28-2b2`, `W28-2c` — <see cref="ShipmentCodAdjuster"/> (yêu cầu / xác thực OTP / duyệt / từ chối, bước gọi hãng, metric) + bề mặt app service/controller COD.
 /// Guard idempotency là bản THẬT (lưu bộ nhớ); hãng là <see cref="FakeCodProviderClient"/>. Rollback, `ExecuteUpdate`, `23505`/`xmin` thật ⇒ `ShippingHubCodHostTests` (PostgreSQL).
 /// </summary>
-public class ShippingHubCodAdjusterTests
+public partial class ShippingHubCodAdjusterTests
 {
     private static readonly DateTime T0 = new(2026, 12, 23, 3, 0, 0, DateTimeKind.Utc); // 10:00 giờ VN
     private static readonly Guid NguoiYeuCau = Guid.Parse("11111111-1111-1111-1111-111111111111");
@@ -171,6 +171,7 @@ public class ShippingHubCodAdjusterTests
         public ShpLockQa Lock { get; } = new();
         public CodBusProxy Bus { get; }
         public ShpFixedClockQa Clock { get; } = new(T0);
+        public WebhookMetricsRig Metric { get; } = new();
         public NguoiDungDiaChiGia User { get; } = new() { Id = NguoiYeuCau };
         public ShpAuditQa Audit { get; } = new();
         public ShpCapturingLogger<ShipmentCodAdjuster> Log { get; } = new();
@@ -211,10 +212,10 @@ public class ShippingHubCodAdjusterTests
                 var adjustments = (IRepository<ShipmentCodAdjustment, Guid>)(object)AdjustmentsMoc;
                 var writer = new CodAdjustmentWriter(adjustments, uow, bus);
                 var step = new ShipmentCodProviderStep(
-                    writer, Shipments, CodRecords, new LedgerGia(Shipments), new ShipmentDiscrepancyWriter(Discrepancies, exec, uow, new ShpCapturingLogger<ShipmentDiscrepancyWriter>()),
-                    bus, guid, Clock, LogStep);
+                    writer, Shipments, CodRecords, new LedgerGia(Shipments), new ShipmentDiscrepancyWriter(Discrepancies, exec, uow, new ShpCapturingLogger<ShipmentDiscrepancyWriter>(), Metric.Metrics),
+                    bus, guid, Clock, LogStep, Metric.Metrics);
                 return new ShipmentCodAdjuster(
-                    Shipments, adjustments, gate, writer, step, exec, uow, Lock, Guard, Setting, guid, Clock, User, new CorrGia(), Log, Audit);
+                    Shipments, adjustments, gate, writer, step, exec, uow, Lock, Guard, Setting, guid, Clock, User, new CorrGia(), Log, Audit, metrics: Metric.Metrics);
             }
         }
 
@@ -972,9 +973,9 @@ public class ShippingHubCodAdjusterTests
 
     /// <summary>`D-635` (2) — điều 1: thiếu `virtual` ⇒ interceptor audit không chạy ⇒ không có dòng audit nào.</summary>
     [Fact]
-    public void D635_1_ba_method_ghi_la_public_virtual()
+    public void D635_1_bon_method_ghi_la_public_virtual()
     {
-        foreach (var ten in new[] { nameof(IShipmentCodAppService.RejectAdjustmentAsync), nameof(IShipmentCodAppService.ApproveAdjustmentAsync), nameof(IShipmentCodAppService.RequestAdjustmentAsync) })
+        foreach (var ten in new[] { nameof(IShipmentCodAppService.RejectAdjustmentAsync), nameof(IShipmentCodAppService.ApproveAdjustmentAsync), nameof(IShipmentCodAppService.RequestAdjustmentAsync), nameof(IShipmentCodAppService.VerifyAdjustmentAsync) })
         {
             var m = App(ten);
             Assert.True(m.IsPublic && m.IsVirtual && !m.IsFinal, ten + " phải là public virtual.");
@@ -1030,6 +1031,7 @@ public class ShippingHubCodAdjusterTests
         { nameof(ShipmentController.GetCodAsync), nameof(IShipmentCodAppService.GetAsync), "eCommerce.Shipping.Cod.View", "GET", "shipments/{id:guid}/cod", false },
         { nameof(ShipmentController.GetCodAdjustmentsAsync), nameof(IShipmentCodAppService.GetAdjustmentsAsync), "eCommerce.Shipping.Cod.View", "GET", "shipments/{id:guid}/cod-adjustments", false },
         { nameof(ShipmentController.RequestCodAdjustmentAsync), nameof(IShipmentCodAppService.RequestAdjustmentAsync), "eCommerce.Shipping.Cod.Adjust", "POST", "shipments/{id:guid}/cod-adjustments", true },
+        { nameof(ShipmentController.VerifyCodAdjustmentAsync), nameof(IShipmentCodAppService.VerifyAdjustmentAsync), "eCommerce.Shipping.Cod.Adjust", "POST", "cod-adjustments/{adjustmentId:guid}/verify", true },
         { nameof(ShipmentController.ApproveCodAdjustmentAsync), nameof(IShipmentCodAppService.ApproveAdjustmentAsync), "eCommerce.Shipping.Cod.Approve", "POST", "cod-adjustments/{adjustmentId:guid}/approve", true },
         { nameof(ShipmentController.RejectCodAdjustmentAsync), nameof(IShipmentCodAppService.RejectAdjustmentAsync), "eCommerce.Shipping.Cod.Approve", "POST", "cod-adjustments/{adjustmentId:guid}/reject", true },
     };
@@ -1058,7 +1060,7 @@ public class ShippingHubCodAdjusterTests
         Assert.False(t.GetCustomAttribute<RemoteServiceAttribute>()!.IsEnabled);
         Assert.Empty(t.GetMethods().Cast<MemberInfo>().Append(t).SelectMany(m => m.GetCustomAttributes<AllowAnonymousAttribute>(true)));
 
-        // Lát W28-2b2: 5 method. verify/close-unknown/cod-reconcile thêm ở 2c/2d cùng hiện thực (⇒ 8, SHP-003-arch §3.2).
+        Assert.Equal(6, typeof(IShipmentCodAppService).GetMethods().Length); // close-unknown/cod-reconcile thêm ở W28-2d cùng hiện thực (⇒ 8, SHP-003-arch §3.2)
         Assert.Equal(typeof(IShipmentCodAppService).GetMethods().Select(m => m.Name).Order(), BangCod.Select(h => (string)h[1]).Order());
     }
 

@@ -25,7 +25,7 @@ namespace eCommerce.IntegrationTests;
 /// Đo những gì bản unit không chứng minh được: SQL của các truy vấn, CHECK/unique thật, rollback, `ExecuteUpdate` so-và-đặt, tuần tự hoá bằng khoá Redis.
 /// </summary>
 [Collection("loyalty-host")]
-public class ShippingHubCodHostTests(LoyaltyHostFixture ha)
+public partial class ShippingHubCodHostTests(LoyaltyHostFixture ha)
 {
     private const string LyDo = "Khach bot mot mon trong don";
 
@@ -35,6 +35,7 @@ public class ShippingHubCodHostTests(LoyaltyHostFixture ha)
         public Func<string, Task>? GiuaChung { get; set; }
         public CodProviderSnapshot DocLai { get; set; } = CodProviderSnapshot.Unreadable;
         public bool CanOtp { get; init; } = true;
+        public Func<string, CodProviderChangeResult> KetQuaDoiCoOtp { get; set; } = _ => new CodProviderChangeResult(CodProviderOutcome.Success);
 
         public string ProviderCode => ma;
         public bool? RequiresOtpToChangeCod => CanOtp;
@@ -42,7 +43,7 @@ public class ShippingHubCodHostTests(LoyaltyHostFixture ha)
         public bool? SupportsReadBackCod => true;
         public bool CanChangeCodInStatus(ShipmentStatus shipmentStatus) => shipmentStatus == ShipmentStatus.Created;
         public Task<CodProviderOtpRequestResult> RequestOtpAsync(CodChangeRequest request, CancellationToken ct = default) => Ghi("otp", new CodProviderOtpRequestResult(CodProviderOutcome.Success, true, "REF"));
-        public Task<CodProviderChangeResult> ChangeCodWithOtpAsync(CodChangeRequest request, string otp, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<CodProviderChangeResult> ChangeCodWithOtpAsync(CodChangeRequest request, string otp, CancellationToken ct = default) => Ghi("doi-co-otp", KetQuaDoiCoOtp(otp));
         public Task<CodProviderChangeResult> ChangeCodAsync(CodChangeRequest request, CancellationToken ct = default) => Ghi("doi", new CodProviderChangeResult(CodProviderOutcome.Success));
         public Task<CodProviderSnapshot> ReadCodAsync(string providerTrackingCode, CancellationToken ct = default) => Ghi("doc", DocLai);
 
@@ -94,7 +95,7 @@ public class ShippingHubCodHostTests(LoyaltyHostFixture ha)
         }
     }
 
-    private async Task<T> ChayAsync<T>(HangCodGia hang, Func<IShipmentCodAdjuster, Task<T>> viec, string nguong = "2000000", IAbpDistributedLock? khoa = null, Guid? tenant = null)
+    private async Task<T> ChayAsync<T>(HangCodGia hang, Func<IShipmentCodAdjuster, Task<T>> viec, string nguong = "2000000", IAbpDistributedLock? khoa = null, Guid? tenant = null, IIdempotencyGuard? guard = null)
     {
         using var scope = ha.Di.CreateScope();
         var sp = scope.ServiceProvider;
@@ -108,6 +109,8 @@ public class ShippingHubCodHostTests(LoyaltyHostFixture ha)
         var thamSo = new List<object> { new CodProviderGate(new MotHang(hang), new TuyChon(opt), caiDat), caiDat };
         if (khoa is not null)
             thamSo.Add(khoa);
+        if (guard is not null)
+            thamSo.Add(guard);
         var sut = ActivatorUtilities.CreateInstance<ShipmentCodAdjuster>(sp, thamSo.ToArray());
 
         var nguoi = new ClaimsPrincipal(new ClaimsIdentity([new Claim(AbpClaimTypes.UserId, Guid.NewGuid().ToString())], "qa"));
@@ -401,7 +404,7 @@ public class ShippingHubCodHostTests(LoyaltyHostFixture ha)
         using var cts = new CancellationTokenSource();
         hang.GiuaChung = ten =>
         {
-            if (ten is "otp" or "doi")
+            if (ten is "otp" or "doi" or "doi-co-otp")
                 cts.Cancel();
             return Task.CompletedTask;
         };
@@ -480,11 +483,11 @@ public class ShippingHubCodHostTests(LoyaltyHostFixture ha)
 }
 
 /// <summary>
-/// `SHP-003` lát `W28-2b2` — 5 route COD qua HTTP thật (Host tiến trình con, môi trường `Development`, token OpenIddict, quyền cấp thẳng vào `AbpPermissionGrants`).
+/// `SHP-003` lát `W28-2b2`, `W28-2c` — 6 route COD qua HTTP thật (Host tiến trình con, môi trường `Development`, token OpenIddict, quyền cấp thẳng vào `AbpPermissionGrants`).
 /// Host không có client hãng nào (`D-630`) ⇒ đường gọi hãng dừng ở `0101`; đường không cần hãng (đọc, từ chối) chạy trọn.
 /// </summary>
 [Collection("loyalty-http")]
-public class ShippingHubCodHttpTests(LoyaltyHttpHostFixture ha)
+public partial class ShippingHubCodHttpTests(LoyaltyHttpHostFixture ha)
 {
     private const string V1 = "/api/v1/shipping";
     private const string View = eCommerceConsts.Permissions.Shipping.CodView;
@@ -507,8 +510,8 @@ public class ShippingHubCodHttpTests(LoyaltyHttpHostFixture ha)
     {
         var id = Guid.NewGuid();
         await W212eGieo.ExecAsync(ha.Nguon, """
-            insert into "ShpCodAdjustments" ("Id","TenantId","ShipmentId","AttemptNo","OldCodAmount","NewCodAmount","Currency","Reason","Status","RequiresOtp","OtpAttemptCount","IdempotencyKey","PayloadHash","RequestedBy","RequestedAtUtc")
-            values ($1,null,$2,1,250000,0,'VND','Ly do gieo san cho test',$3,true,0,$4,repeat('a',64),gen_random_uuid(),now())
+            insert into "ShpCodAdjustments" ("Id","TenantId","ShipmentId","AttemptNo","OldCodAmount","NewCodAmount","Currency","Reason","Status","RequiresOtp","OtpAttemptCount","IdempotencyKey","PayloadHash","RequestedBy","RequestedAtUtc","OtpSentAtUtc","OtpExpiresAtUtc")
+            values ($1,null,$2,1,250000,0,'VND','Ly do gieo san cho test',$3,true,0,$4,repeat('a',64),gen_random_uuid(),now(), case when $3 = 2 then now() end, case when $3 = 2 then now() + interval '300 seconds' end)
             """, id, shipmentId, (int)status, "CodAdjust:qa:" + id);
         return id;
     }
@@ -561,9 +564,9 @@ public class ShippingHubCodHttpTests(LoyaltyHttpHostFixture ha)
         Assert.Equal(0, await W212eGieo.DemAsync(ha.Nguon, """select count(*) from "ShpCodAdjustments" where "ShipmentId" = $1""", id));
     }
 
-    /// <summary>Ma trận 401 · 403 (không quyền) · 403 (quyền COD khác) · đúng quyền cho 5 route. `approve`/`POST` đúng quyền dừng ở `0101` (không có hãng) — vẫn chứng minh đã qua phân quyền.</summary>
+    /// <summary>Ma trận 401 · 403 (không quyền) · 403 (quyền COD khác) · đúng quyền cho 6 route. `verify`/`approve`/`POST` đúng quyền dừng ở `0101` (không có hãng) — vẫn chứng minh đã qua phân quyền.</summary>
     [Fact]
-    public async Task Ma_tran_quyen_5_route_COD()
+    public async Task Ma_tran_quyen_6_route_COD()
     {
         using var anDanh = new HttpClient { BaseAddress = ha.Host.DiaChi };
         anDanh.DefaultRequestHeaders.Add("X-Requested-With", "XMLHttpRequest");
@@ -573,12 +576,14 @@ public class ShippingHubCodHttpTests(LoyaltyHttpHostFixture ha)
         using var chiApprove = await ha.NguoiDungAsync(Approve);
         var id = await VanDonGhnAsync();
         var choDuyet = await GieoYeuCauAsync(await VanDonGhnAsync(), CodAdjustmentStatus.PendingApproval);
+        var choOtp = await GieoYeuCauAsync(await VanDonGhnAsync(), CodAdjustmentStatus.OtpSent);
 
         var tuyen = new (string Ten, Func<HttpClient, Task<HttpResponseMessage>> Goi, HttpClient Dung, HttpClient Khac, HttpStatusCode Mong, string? Ma)[]
         {
             ("GET cod", c => c.GetAsync($"{V1}/shipments/{id}/cod"), chiView, chiAdjust, HttpStatusCode.OK, null),
             ("GET cod-adjustments", c => c.GetAsync($"{V1}/shipments/{id}/cod-adjustments"), chiView, chiApprove, HttpStatusCode.OK, null),
             ("POST cod-adjustments", c => c.PostAsJsonAsync($"{V1}/shipments/{id}/cod-adjustments", Than()), chiAdjust, chiApprove, HttpStatusCode.BadRequest, ShippingHubErrorCodes.CarrierNotConfigured),
+            ("POST verify", c => c.PostAsJsonAsync($"{V1}/cod-adjustments/{choOtp}/verify", new { otp = "123456" }), chiAdjust, chiApprove, HttpStatusCode.BadRequest, ShippingHubErrorCodes.CarrierNotConfigured),
             ("POST approve", c => c.PostAsync($"{V1}/cod-adjustments/{choDuyet}/approve", null), chiApprove, chiAdjust, HttpStatusCode.BadRequest, ShippingHubErrorCodes.CarrierNotConfigured),
             ("POST reject", c => c.PostAsJsonAsync($"{V1}/cod-adjustments/{choDuyet}/reject", new { reason = "Khong dong y doi tien" }), chiApprove, chiAdjust, HttpStatusCode.OK, null),
         };

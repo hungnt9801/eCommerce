@@ -11,7 +11,7 @@ using Volo.Abp.Settings;
 namespace eCommerce.ShippingHub.Tests;
 
 /// <summary>
-/// Client COD GIẢ — chỉ ở <c>test/</c> (<c>D-630</c>). Đếm mọi lời gọi hãng; không giữ OTP.
+/// Client COD GIẢ — chỉ ở <c>test/</c> (<c>D-630</c>). Đếm mọi lời gọi hãng; <see cref="OtpDaNhan"/> chỉ để đối chiếu đúng chuỗi đã gửi và khẳng định không rò (<c>SHP-003-arch</c> §3.4).
 /// </summary>
 internal sealed class FakeCodProviderClient : ICodProviderClient
 {
@@ -24,6 +24,7 @@ internal sealed class FakeCodProviderClient : ICodProviderClient
     public CodProviderChangeResult KetQuaDoi { get; set; } = new(CodProviderOutcome.Success);
     public CodProviderSnapshot DocLai { get; set; } = CodProviderSnapshot.Unreadable;
     public List<string> LoiGoi { get; } = [];
+    public List<string> OtpDaNhan { get; } = [];
 
     /// <summary>Chạy trước mỗi lời gọi (kiểm điều kiện, hoặc mô phỏng việc xảy ra giữa chừng).</summary>
     public Action<string>? TruocLoiGoi { get; set; }
@@ -34,7 +35,12 @@ internal sealed class FakeCodProviderClient : ICodProviderClient
     public bool CanChangeCodInStatus(ShipmentStatus shipmentStatus) => ChoDoi.Contains(shipmentStatus);
 
     public Task<CodProviderOtpRequestResult> RequestOtpAsync(CodChangeRequest request, CancellationToken ct = default) => Ghi("otp", KetQuaOtp);
-    public Task<CodProviderChangeResult> ChangeCodWithOtpAsync(CodChangeRequest request, string otp, CancellationToken ct = default) => Ghi("doi-co-otp", KetQuaDoi);
+    public Task<CodProviderChangeResult> ChangeCodWithOtpAsync(CodChangeRequest request, string otp, CancellationToken ct = default)
+    {
+        OtpDaNhan.Add(otp);
+        return Ghi("doi-co-otp", KetQuaDoi);
+    }
+
     public Task<CodProviderChangeResult> ChangeCodAsync(CodChangeRequest request, CancellationToken ct = default) => Ghi("doi", KetQuaDoi);
     public Task<CodProviderSnapshot> ReadCodAsync(string providerTrackingCode, CancellationToken ct = default) => Ghi("doc", DocLai);
 

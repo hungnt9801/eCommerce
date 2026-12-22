@@ -4651,6 +4651,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/shipping/cod-adjustments/{adjustmentId}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    adjustmentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.ShippingHub.Shipments.VerifyCodAdjustmentDto"];
+                    "text/json": components["schemas"]["eCommerce.ShippingHub.Shipments.VerifyCodAdjustmentDto"];
+                    "application/*+json": components["schemas"]["eCommerce.ShippingHub.Shipments.VerifyCodAdjustmentDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.ShippingHub.Shipments.CodAdjustmentDto"];
+                        "application/json": components["schemas"]["eCommerce.ShippingHub.Shipments.CodAdjustmentDto"];
+                        "text/json": components["schemas"]["eCommerce.ShippingHub.Shipments.CodAdjustmentDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/shipping/cod-adjustments/{adjustmentId}/approve": {
         parameters: {
             query?: never;
@@ -10812,6 +10857,9 @@ export interface components {
             effectiveTo?: string | null;
             note?: string | null;
             isConfirmedByCarrier?: boolean;
+        };
+        "eCommerce.ShippingHub.Shipments.VerifyCodAdjustmentDto": {
+            otp: string;
         };
         "eCommerce.Signing.Application.HoanTatKyRequest": {
             hashDaKy?: string | null;
