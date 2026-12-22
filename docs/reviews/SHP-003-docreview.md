@@ -1,76 +1,99 @@
 # Doc review — SHP-003 COD: thu hộ, đổi COD (GHN cần OTP)
 
-**VERDICT: DOC-OK**
+**VERDICT: DOC-OK** (vòng 2 — kiểm phần đổi v0.13 → v0.14: **0 P1 · 1 P2 · 20 P3** còn mở/mới; vòng 1: 7/8 phát hiện mới của v0.12 đã đóng)
+
+> v0.14 áp đúng S1–S12 của `SHP-003-arch.md` §9.1 và `D-626`…`D-630`: ghi thẳng `PendingApproval` lúc INSERT nhất quán ở §1 bước 4, §3.1, §3.2 #1, §7.1, §12 (`200`);
+> `IShipmentCodRepository`/`TryApplyTransitionAsync` đã thay bằng entity + `xmin` và `IShipmentCodLedgerRepository.TrySetCodAmountAsync`; `RunId = "adj:" + N` = 36 ≤ 40 (đo `ShippingHubConsts.cs:38`);
+> nhãn WP-29 đủ ở §3.3, §7.2, §11, TC-21/TC-63/TC-64, §14.3; 68 TC; `D-628`/`D-629`/`D-630` có thân + test. P2 duy nhất (#21) là lỗi thứ tự kiểm ở §1 bước 2 (dòng đổi trong v0.14):
+> POST lặp cùng `RequestKey` có thể nhận `0304`/`0302` thay vì bản ghi cũ. Các P3 mới là chữ còn sót của S1/S3/S5/S8.
 
 | | |
 |---|---|
-| Tài liệu | `docs/features/shipping/shp-003-cod-thu-ho-doi-cod.md` (v0.12 — 22/12/2026, 1459 dòng) |
-| Ngày · vòng | 22/12/2026 · kiểm nhanh F1b (`W28-1`) sau chữ ký người (biên bản `gd3-3` :10). Phạm vi do ORCH giao: **chỉ phần đổi v0.11 → v0.12** (`git diff HEAD`, 68 dòng thêm / 62 dòng bỏ): `D-599` (về `0` luôn `PendingApproval`), `D-624` (trần số lần kiểm trước ngưỡng, về `0` vẫn `0304`), `D-596`…`D-608` (bỏ nhãn "chưa duyệt kế toán"), `D-601` (Setting đặt tay), `D-606` (SLA F9), `D-608` (AC cho qa §14.3), header + §15.4 + Đối chiếu |
-| Người kiểm | agent `docrev` (ngữ cảnh sạch) |
-| Đã đọc | toàn bộ diff (các hunk quanh dòng 16-24, 65-98, 116-125, 163-200, 373-380, 514-521, 605-612, 682-690, 773-817, 975-982, 1053-1060, 1130-1137, 1150-1157, 1183-1190, 1306-1333, 1338-1380, 1385-1407, 1416-1427, 1450-1459) + ngữ cảnh: 186-211 (§3.2), 761-830 (§6.3, §6.4), 972-1137 (§9–§13), 1296-1335 (§14.3, §14.4). Ngoài tài liệu: `decisions.md` dòng 624-636 (`D-596`…`D-608`), 648-652 (`D-620`…`D-624`); `docs/bien-ban-duyet-gd3-3-2026-12-22.md` (toàn văn, 49 dòng) |
-| Máy | `check-feature-doc.ps1 -WP14` → exit 0 (16/16 heading, 23/23 BR có test, mục đối chiếu Nhanh dòng 1427, 9 câu `Open`, 0 TODO) · `npm --prefix tools run check:mermaid` → exit 0, 215 khối, 0 lỗi · đếm `^\| \*\*TC-\d+\*\*` ⇒ 68 (khớp "68 test case" ở §14.3/§15.4) |
+| Tài liệu | `docs/features/shipping/shp-003-cod-thu-ho-doi-cod.md` (**v0.14** — 22/12/2026, 1475 dòng, commit `ca1211d0`) |
+| Ngày · vòng | 22/12/2026 · **vòng 2** (F2b `W28-1`). Phạm vi do ORCH giao: **chỉ phần đổi v0.13 → v0.14** (`git diff HEAD~1 HEAD`, 37 hunk: dòng 21, 70, 90, 92, 166, 192, 224, 227, 439, 501-503, 552-596, 741-758, 807-808, 844-857, 873-874, 943-962, 1030-1040, 1067, 1083-1085, 1177-1220, 1311, 1404, 1438, 1474) |
+| Người kiểm | agent `docrev` (ngữ cảnh sạch; không đọc lời giải thích của BA/ARCH) |
+| Đã đọc | SRS dòng 66–95 (§0.1 D3–D11, §1 toàn bộ), 159–240 (§3), 495–619 (§6.1), 736–765 (§6.2 mã lỗi), 842–865 (§7.1), 946–967 (§8.2), 1216 (TC-60); các dòng còn lại của diff qua `git diff -U0 --word-diff` + grep `30 s\|TTL 30\|202\|IShipmentCodRepository\|TryApplyTransition\|CodDiscrepancyFoundEto\|cod-provider-config\|WHERE Status =\|namespace eCommerce.ShippingHub`. Ngoài tài liệu: `SHP-003-arch.md` 1–438 (toàn văn — xem `SHP-003-arch-docreview.md`), `decisions.md` 654–658 (`D-626`…`D-630`) |
+| Máy | `check-feature-doc.ps1 -Path docs/features/shipping/shp-003-cod-thu-ho-doi-cod.md -WP14` → **exit 0** (16/16 heading, 23/23 BR có test, mục đối chiếu Nhanh dòng 1442, 9 câu `Open`, 0 TODO) · `npm --prefix tools run check:mermaid` → **215 khối, 0 lỗi** · grep `^\| \*\*TC-\d+\*\*` ⇒ **68** |
 
 ## Đã kiểm
 
 | Nhóm | Cách kiểm | Kết quả |
 |---|---|---|
-| D1 tự mâu thuẫn | Grep cả tài liệu `bất kể\|vượt ngưỡng\|chưa duyệt\|đề xuất\|DEC duyệt` rồi đối chiếu từng chỗ nêu điều kiện vào `PendingApproval` và thứ tự bước 2. **Khớp:** D5 (68), Actor (85), bước 2 (90: trần "kiểm **trước** ngưỡng; áp cả yêu cầu về `0`"), E4 (92: về `0` không miễn trần, `TC-43` (e)), §3.1 sơ đồ (166), §3.2 #1 (192: "bất kể giá trị ngưỡng, trần có giá trị hay trống … vượt trần số lần vẫn NÉM `0304` ở bước 2, trước guard này"), §5.2 `ApprovedBy`, §6.1 (517, 608), §6.2 route approve (685), §6.3 (807), §9 (978), §12 (1056 "bất kể ngưỡng"), §13 log (1133), Q6, Q17 (1358), K4 (1369). **Lệch:** BR-007 (93) và A3 (91) viết "bất kể ngưỡng/**trần**" không kèm giới hạn `D-624` — đọc riêng là miễn trần, trái E4 cùng hàng (#1, #2). §3.2 #2 ↔ §6.3 ↔ §9 ↔ §12 về `D-601` (guard chỉ đọc Setting, không đếm) khớp nhau. Bộ đếm TC 68 / BR 23 không đổi, khớp §14.3 + §15.4 v0.12 | 2 phát hiện (#1 P2, #2 P3) + #3, #4, #5, #6 (P3) |
-| D2 chéo tài liệu / code / D-xx | **Giá trị số ↔ D-xx ↔ biên bản** (biên bản :22-34): K1 trần hãng GHN `5.000.000` ⇒ E2/§6.3 JSON (`D-596`) ✓ · K2 `2.000.000` ⇒ D5/BR-007/§6.3 (`D-597`) ✓ · K3 một ngưỡng ⇒ §3.2 #1/BR-007 (`D-598`) ✓ · K4 (b) ⇒ guard + `TC-43` (d) (`D-599` ① ⑥) ✓ · K5 `3`, UTC+7, đếm cả `Rejected`/`OtpExpired`/`Failed` ⇒ §6.3 (`D-600`) ✓ · K6 (c) ⇒ D5/§3.2 #2/§6.3/§9/§12 (`D-601`) ✓ · K7 `300` + "không dài hơn hạn hãng" ⇒ §6.3 (`D-602`) ✓ · K8 `5` ⇒ §6.3 (`D-603`) ✓ · K9 `15` / K10 `900` ⇒ §6.3, NFR-010 §1 (`D-604`/`D-605`) ✓ · K11 ≤ 1 ngày làm việc ⇒ F9 (`D-606`) ✓ · K12 `10` ⇒ §15.1a (`D-607`) ✓ · K13 (a) ⇒ §15.3 #6, §14.3 (`D-608`) ✓. **`D-624`** (4): §3.2 #1 + §1 bước 2 + E4 trích `D-624`, `TC-43` (e) đúng kịch bản (ngưỡng `2.000.000`, trần `3` đủ, thứ 4 `300.000 → 0` ⇒ `0304`, 0 dòng, 0 lời gọi hãng), Q17 `Closed — D-624` TẠM CHỐT — đủ. **Header** (19) "dòng 10: Đã duyệt" và §6.3 "biên bản dòng 6, 10" — đúng biên bản :6, :10. **Code:** graph: `codegraph_explore "LoyaltySettingDefinitionProvider.Define AdjustApprovalRequireDifferentUser LoyaltySettingNames"` ⇒ `LoyaltySettingDefinitionProvider.cs:18` hằng `AdjustApprovalRequireDifferentUser`, `:54` `new SettingDefinition(…, "false")` — đúng trích dẫn §6.3 (809). graph: `codegraph_explore "ShipmentCodAdjustment CodAdjustment RequireDistinctApprover ApprovalThresholdAmount MaxAdjustmentsPerShipmentPerDay"` ⇒ cả 5 tên "Not in the index" — đúng nhãn ⬜ kế hoạch ở dòng Đối chiếu (1458) | 0 phát hiện |
-| D3 cơ chế thực thi | Nhánh mới của BR-007: về `0` ⇒ `PendingApproval` ⇒ `TC-43` (d) đỏ nếu đi thẳng `OtpSent`/`Confirmed`; về `0` vượt trần ⇒ `TC-43` (e) đỏ nếu ghi dòng/gọi hãng; khác `0` vượt trần ⇒ `TC-15`; guard Setting người duyệt ⇒ `TC-13` (đúng `D-601` ⑥). `D-606` (quy trình tay) và `D-608` (ca qa, chưa có TC) — tài liệu ghi đúng "kiểm ở UAT" / "giao `qa`, ghi testplan WP-28", khớp `D-606` ⑥ và `D-608` ⑥; không phải lỗ hổng của tài liệu. Ca biên mới lộ ra: `OldCodAmount = 0`, `NewCodAmount = 0` (#7) | 1 phát hiện (#7 P3) |
-| D4 SQL chạy được | Diff **không** thêm/sửa khối `sql`/`powershell`/`bash` nào (khối SQL §5.2 đã chạy ở vòng 18/12/2026) | không có khối sql mới — không chạy |
-| D5 test/probe/tệp có thật | `LoyaltySettingDefinitionProvider.cs:18,54` — đồ thị, đúng (D2). `TC-43` (d)(e), `TC-13`, `TC-15`, `TC-10`, `TC-16` là TC kế hoạch trong §14.1 (dòng 1186 và lân cận) — có thật trong tài liệu. Biên bản `bien-ban-duyet-gd3-3-2026-12-22.md` có thật, dòng 10 = `SHP-003` "Đã duyệt" | 0 phát hiện |
-| D6 nhãn tin cậy | Nhãn "chưa xác minh với hãng" giữ đúng chỗ: E2 + JSON `MaxCodAmount` (Q2), A2 + §6.3 + TC-10 + Q3 (`300`/`5`, Q3), §6.3 + K5/K10 + Q4 (quota, Q4); `StaleRequestMinutes`/`ReconcilePeriodSeconds` giữ "chưa đo". Grep `DEC duyệt\|DEC đã duyệt\|decider duyệt` ⇒ 0; header ghi "chữ ký người", Q17 ghi `D-624` TẠM CHỐT (đúng cột trạng thái của `D-624`). Còn chữ "đề xuất" lỗi thời cho số đã chốt ở 2 chỗ ngoài diff (#3, #4) | 2 phát hiện (#3, #4 — P3) |
-| D7 14 quy tắc + đối chiếu Nhanh | Trên phần đổi: không NFR mới; guard sai ⇒ `0304` NÉM, nhánh `PendingApproval` ghi rõ "không ném" (A3/§12); tiền so qua `QuyDong()` (§3.2 #1 "`NewCodAmount = 0` (so bằng `QuyDong()`)"), không `==`; không endpoint NCC mới; Mermaid nhãn mới `«vượt ngưỡng duyệt, Setting trống, hoặc COD mới bằng 0»` không `;`/`<…>` (`check:mermaid` 0 lỗi). Mục Đối chiếu có dòng `D-596…D-608, D-624` (1458) khớp thân. §13 log không phân biệt lý do vào `PendingApproval` (#8) | 1 phát hiện (#8 P3) |
+| D1 tự mâu thuẫn | **Khoá bỏ TTL (S1):** D7 :70, §1 bước 3 :90, §8.2 :950/:962 đã đổi; còn "TTL" ở §8.2 :963-965 (#23) và khoá `ShipmentOverride` không ai dùng (#24). **"8 điều" §1 bước 2 :90:** đếm quyền · `RequestKey` · trạng thái · số tiền (i)–(iv) · Setting parse · trần · ngưỡng · `Reason` = 8 ✓. **INSERT thẳng `PendingApproval` (S10):** §1 bước 4 :90, §3.1 :166 (`[*] --> PendingApproval`), §3.2 #1 :192, §7.1 :846, §12 :1067 `200 + status=PendingApproval` ✓; grep `Requested → PendingApproval\|Requested --> PendingApproval` ⇒ 0. **`RunId` (S11)** :439 36 ký tự ✓. **`ICodProviderClient` ở Domain (S8):** bảng §6.1 :502 ✓, khối code :507 vẫn một `namespace eCommerce.ShippingHub.Cod` cho cả cổng Domain lẫn `IShipmentCodAdjuster` (#25). **S5:** :503, :587-596 ✓; grep `TryApplyTransition\|IShipmentCodRepository` ⇒ 0; chữ "`UPDATE … WHERE Status = @expected`" còn ở §3.2 #16/#18/#19, §5 :386, §7.2 :872, §8.1 #6 :935 (#26, ngoài #15 cũ). **S3:** §7.1 :850 ✓, TC-23 :1179 còn `CodDiscrepancyFoundEto` (#22). **Thứ tự bước 2 ↔ bước 3 ↔ D6:** trần/trạng thái đứng trước tra phát lại (#21) | 1 P2 (#21) · 5 P3 (#22–#26) |
+| D2 chéo tài liệu / code / D-xx | `D-626`: §7.1 :854-860 (lát `W28-2f`, CR `sal-003` §7.5, mã `0013`), §11, §15.2 N2 :1404, Đối chiếu :1474 ✓ — `sal-003` :619/:694 `0013` = `409` khớp. `D-627`: §3.3 :227, §7.2 :873-874, TC-21/63/64, §14.3 :1311 nhãn 🔶 WP-29 ✓. `D-628`: §7.1 cột "Phân loại" 4/4 `INotificationEvent`, tập bao đóng `EventId`/`OccurredOn`/`CorrelationId` của `CodCollectedEto` :852 khớp arch §3.3 :167 ✓; cột `CorrelationId` có ở §5.2 :380 ✓. `D-629`: §3.3 :224 + TC-60 (f) :1216 ✓ (phạm vi tenant của ca (f) mơ hồ — #28). `D-630`: §6.1 :502, §6.2 :741, §6.3 :807-808, §10 ✓. AQ4 (`D-504`/`D-515` (1)): E12 :92, §6.2 :758 ✓. 15 mã §6.2 :741-757 ↔ arch §3.6: 15/15 cùng HTTP ✓. **Code:** `CanChangeCodInStatus(ShipmentStatus)` — `ShipmentStatus` ở `Domain.Shared` (`ShipmentEnums.cs:9-25`, `Delivered = 7`, `Returned = 8`, `Cancelled = 9`) ✓; `Order.cs:300-305` (`DatVanChuyen` âm ⇒ `0011`) ✓; `OrderErrorCodes.cs:13`, `:55` (`0011`) ✓; khuôn `OrderPaymentStatusHandler` (§7.1 :855) không NÉM (#27). Csproj: Sales ↔ ShippingHub chỉ qua Contracts, không vòng (đo — xem `SHP-003-arch-docreview.md` D2) ✓ | 2 P3 (#27, #28) |
+| D3 cơ chế thực thi | `D-628` "TC-38 build-time ≥ 1 handler": `EventCoverageScan.Quet` trả `PhuSong.SuKienCoNguoiNhan` độc lập với marker (`EventCoverageScanTests.cs:33-42`) ⇒ đỏ được dù ETO là thông báo ✓. `D-630` có 2 cổng máy (quét 0 hiện thực ngoài `test/`; Host Dev ⇒ `0101`) ✓. `D-629` "không SQL thô xuyên tenant" ⇐ TC-60 (f) ✓. BR-012/D6 "POST lặp ⇒ bản ghi cũ" không có ca test cho lần lặp khi đã chạm trần (#21) | 0 phát hiện mới ngoài #21 |
+| D4 SQL chạy được | Diff **không** thêm/sửa khối `sql`/`powershell`/`bash` (hunk :501-503 là bảng §6.1; :552-596 là khối `csharp`). Câu backfill (§11, không phải khối) đo trên bảng tạm khi kiểm arch: `ON CONFLICT` trên index NND chạy được, lần 2 `INSERT 0 0` (PostgreSQL 17.12, `ROLLBACK`) | không có khối sql mới — 0 phát hiện |
+| D5 test/probe/tệp có thật | `EventCoverageScanTests` ở `test/eCommerce.Tests/EventCoverage/EventCoverageScanTests.cs` (TC-38 :1194) ✓ · `OrderPaymentStatusHandler.cs:12-51` ✓ · `ShipmentAppService.cs:538-540` (§3.2 #17) — trích từ v0.13, không đổi · `PosController.cs:28-30,75-86` (D6) ✓ (`:28` doc, `:75-86` header ≠ body ⇒ NÉM) · `ShippingMoney.cs:15-28`, `:17-18` ✓ · `MessagingErrorCodes`/`IdempotencyGuard.cs:115-116` ✓ | 0 phát hiện |
+| D6 nhãn tin cậy | Phần mới mang ⬜ kế hoạch / 🔶 WP-29 / "chưa đối chiếu" (lease Redis mặc định); E2E đổi COD + OTP ghi 🔶 nợ có chủ `fe`/`qa` (R3-2); không ✅ mới chưa đo | 0 phát hiện |
+| D7 14 quy tắc + đối chiếu Nhanh | #3 guard sai: §12 thêm 2 hàng (tiền tệ lệch ⇒ `0308`, Setting không parse ⇒ `0101`) :1083-1085 ✓ · #4/#5 chống trùng: quét bù dùng UNIQUE `UX_ShpCodRecords_TenantId_ShipmentId` + `23505` theo tên ✓ · #6 tên khoá: 3 khoá chính xác §8.2 :962-964 ✓ · #7 tiền: CAS so `numeric`, so `long` qua `QuyDong()` ✓ · #8 0 endpoint NCC mới ✓ · #11–#14: nhãn Mermaid mới :166 dùng `«…»` và `-`, 0 `;` (`check:mermaid` 0 lỗi) ✓. Đối chiếu Nhanh: dòng `D-626…D-630` :1474 khớp thân | 0 phát hiện |
+
+graph: `codegraph_explore "OrderPaymentStatusHandler OrderErrorCodes SalesModuleKienTrucTests"` → `OrderPaymentStatusHandler.cs:155-163` không thấy đơn ⇒ `LogWarning` + `return`; `:168-187` lệch tiền ⇒ `LogError` + `return` (căn cứ #27); `OrderErrorCodes` ở `src/eCommerce.Domain.Shared/Orders/OrderErrorCodes.cs:13`, `DuLieuDonKhongHopLe = Nhom + "0011"` :55.
+graph: `codegraph_explore "EventCoverageScanTests INotificationEvent handler coverage scan"` → `INotificationEvent.cs:17-19` marker chỉ hạ mức log khi thiếu người nhận; danh sách `SuKienCoNguoiNhan` đủ cho TC-38 (D3).
+graph: `codegraph_explore "ShippingHubErrorCodes ShippingHubLockKeys ShippingMoney ToVndMinorUnits ShipmentDiscrepancy RunIdMaxLength"` → ctor `ShipmentDiscrepancy` :92 dùng `ShippingHubConsts.RunIdMaxLength` (= 40, `ShippingHubConsts.cs:38`) ⇒ S11 `"adj:" + N` 36 ký tự hợp lệ.
 
 ## Phát hiện
 
 | # | Mức | Vị trí | Vấn đề | Đề nghị |
 |---|---|---|---|---|
-| 1 | P2 | §1 BR-SHP-003-007 (dòng 93) | BR viết "**`NewCodAmount = 0` ⇒ LUÔN `PendingApproval`**, bất kể ngưỡng/trần (`D-599`)" — đọc riêng là **miễn trần số lần**, trái E4 cùng hàng ("kể cả khi `NewCodAmount = 0` … `D-624`") và §3.2 #1. BR là luật BE/QA viết test theo; `D-624` ② ghi chữ ký người (biên bản :25) chỉ nói "bất kể **ngưỡng**". Đường tới lỗi: BE cài theo BR ⇒ bỏ kiểm trần cho ca về `0` ⇒ `TC-43` (e) đỏ (không tới production, nhưng hợp đồng tự mâu thuẫn) | Sửa BR-007 thành "… LUÔN `PendingApproval`, bất kể **giá trị ngưỡng** và trần có giá trị hay trống; vượt trần số lần vẫn NÉM `0304` ở bước 2 (`D-624`)" |
-| 2 | P3 | §1 A3 (dòng 91); §15.4 v0.12 (dòng 1423) | Cùng cụm "về `0` **bất kể** ngưỡng/trần — `D-599`" không kèm giới hạn `D-624` (bước 2 và E4 cùng §1 đã nói đúng nên ít rủi ro hơn #1) | A3: thêm "(trần số lần vẫn áp — E4, `D-624`)"; §15.4 đổi "bất kể ngưỡng/trần" thành "bất kể ngưỡng" |
-| 3 | P3 | §13 bảng NFR, NFR-SHP-003-010 (dòng 1096) | Còn "(đề xuất **15 phút**)" trong khi NFR-010 ở §1 đã đổi thành "`900` — `D-605`" | Đổi thành "15 phút = `ShippingHub.Cod.ReconcilePeriodSeconds` `900` (`D-605`)" |
-| 4 | P3 | §6.3 heading (dòng 761) | Tiêu đề "Cấu hình (đề xuất)" nay chứa bảng Setting đã có giá trị go-live người chốt (`D-596`…`D-605`) | Bỏ "(đề xuất)" hoặc ghi "(JSON hãng: chưa xác minh — Q1/Q2; Setting: đã chốt)" |
-| 5 | P3 | §14.3 AC "Chặn release" (dòng 1309) | AC chỉ nêu "`TC-43` xanh — gồm ca (d)", không nêu ca (e) của `D-624` | Thêm "và (e) về `0` vượt trần ⇒ `0304` (`D-624`)" |
-| 6 | P3 | §14.1 `TC-43` ca (c) (dòng 1186) | Ca (c) "ngưỡng `X`, chênh lệch ≤ `X`, `NewCodAmount ≠ 0` ⇒ không vào `PendingApproval`" không cố định trần có giá trị; nếu trần để trống thì theo ca (b)/§3.2 #1 phải vào `PendingApproval` — kỳ vọng của (c) phụ thuộc fixture ngầm | Ghi rõ "(trần `Cod.MaxAdjustmentsPerShipmentPerDay` có giá trị, chưa vượt)" |
-| 7 | P3 | §1 bước 2 / §3.2 #1 / §12 | Không có guard cho `NewCodAmount = OldCodAmount` (grep `New = Old\|mới = cũ\|NoChange` ⇒ 0). Với `D-599`, yêu cầu `0 → 0` (vận đơn COD `0`) vào `PendingApproval`, chiếm chỗ BR-022, được duyệt rồi gọi hãng cho một thay đổi rỗng và đếm vào trần | Hoặc thêm kiểm "số mới = số cũ (so `QuyDong()`) ⇒ NÉM `0308`/mã riêng, 0 dòng", hoặc ghi rõ chấp nhận + một ca test; câu đổi hành vi ⇒ hỏi `decider` |
-| 8 | P3 | §13 bảng log, dòng "Vào `PendingApproval`" (1133) | Trường log chỉ có `Threshold`; ca về `0` và ca Setting trống không dùng ngưỡng ⇒ log không cho biết vì sao yêu cầu chờ duyệt (người xử lý SLA `D-606` cần lý do) | Thêm trường `Reason` hữu hạn (`threshold_exceeded`/`setting_empty`/`zero_cod`) |
-| 9 | P3 | D8 (dòng 71), §6.4 (dòng 824), §8.1 | Còn từ vòng 18/12 #1 (dòng không đổi ở v0.12): trích dẫn số dòng trôi `eCommerceHttpApiHostModule.cs:94`, `eCommerceDbContext.cs:35,378` | Cập nhật một lượt hoặc trích tên symbol |
-| 10 | P3 | §0 Phạm vi, §3.3 `Pending → Cancelled`, §7.2 | Còn từ vòng 18/12 #2: không có ETO vào nào cho cạnh `Pending → Cancelled` sau backfill | Thêm handler + chống trùng vào §7.2, hoặc ghi ai/khi nào chạy cạnh này |
-| 11 | P3 | §6.2 `0101` | Còn từ vòng 18/12 #3: thông điệp khác bản của chính mã này ở `SHP-001` | Dùng đúng thông điệp `SHP-001` |
-| 12 | P3 | §7.2 "Job nhặt lại yêu cầu COD treo" | Còn từ vòng 18/12 #4: "`AttemptCount` tăng" — bảng không có cột này | Bỏ hoặc nêu cột thật |
-| 13 | P3 | §8.2 #6 | Còn từ vòng 18/12 #5: so-và-đặt B3 dựa `RowVersion` (`xmin`) ⇒ webhook đổi `Status` cùng lúc bị hiểu là E17 | Ghi B3 chỉ so `CodAmount` |
-| 14 | P3 | §3.2 #18, §6.1 `CloseUnknownAsync`, `IShipmentCodReconciler` | Còn từ vòng 18/12 #6: không nói `ReconcileAsync` có tự giành `shipping:cod-adjust` không (lồng cùng tên ⇒ `Lock:0001`) | Ghi rõ khoá nào do ai giành |
-| 15 | P3 | §8.2 #2 | Còn từ vòng 18/12 #7: `WHERE Status = 'OtpSent'` (cột `int`; lần thử lại xuất phát từ `OtpFailed`) | Viết `WHERE "Status" = @expected` |
-| 16 | P3 | §3.3 bước 1, §6.2 `0310` | Còn từ vòng 18/12 #8: so cả `Declared` lẫn `Ledger` chỉ đúng khi dung sai `REC-003` = 0 (`rec-003` Q10 còn mở) | Ghi một câu nối với `rec-003` Q10 |
-| 17 | P3 | §5.2 hàng index `D-125` | Còn từ vòng 18/12 #9: "không sort" chỉ đúng khi `TenantId = @uuid`; `TenantId IS NULL` có nút `Sort` (đã đo) | Ghi rõ điều kiện |
-| 18 | P3 | §5.2 câu SQL theo kỳ, §6.1 "Thứ tự + trang" | Còn từ vòng 18/12 #10: con trỏ dạng `OR` nằm ở `Filter` (đã đo); dạng so hàng vào `Index Cond` | Đổi sang so hàng hoặc ghi chấp nhận |
-| 19 | P3 | §14.1 `TC-65` ca (6) | Còn từ vòng 18/12 #11: fixture `Delivered` + `ConfirmedAtUtc = NULL` vi phạm `CK_ShpShipments_BR004` (đã đo `23514`) | Đổi thành `OutForDelivery` + `PendingConfirmStatus = 7` |
-| 20 | P3 | §11 mục 12 | Còn từ vòng 18/12 #12: "Kèm `TC-65`/`TC-66`" thiếu `TC-67` | Thêm `TC-67` |
+| 21 | P2 | §1 bước 2 (dòng 90) trước bước 3; E4, E18 (dòng 92) | Trần số lần đổi/ngày và "trạng thái vận đơn cho phép" kiểm ở bước 2, **trước** bước 3 tra phát lại theo `IdempotencyKey`. Trần đếm cả dòng của chính `RequestKey` đó ⇒ với trần `3` (`D-600`): yêu cầu thứ 3 đã ghi dòng, BFF retry khi timeout (đúng kịch bản D6 nêu) ⇒ `0304` (`429`) thay vì "trả lại bản ghi cũ" (D6, BR-012); vận đơn đã chuyển trạng thái ⇒ `0302` giả. Trái chính lý do E18 đặt `D-625` ở bước 3 ("để POST lặp … vẫn nhận bản ghi cũ"). 0 dòng thừa, 0 lời gọi hãng — không sai tiền, nhưng CSKH thấy "vượt trần" cho yêu cầu đang chờ OTP | Chuyển "trạng thái vận đơn", "trần", "ngưỡng" sang bước 3 **sau** kiểm phát lại/`0313` (giữ kiểm đầu vào thuần ở bước 2), hoặc thêm tra phát lại chỉ-đọc trước bước 2. Sửa E4/E18 cho khớp; thêm ca vào `TC-57`/`TC-58`: trần `3`, yêu cầu thứ 3 lặp cùng `RequestKey` ⇒ cùng `AdjustmentId`, 0 lời gọi hãng |
+| 6 | P3 | §14.1 `TC-43` ca (c) (dòng 1199) | Còn từ vòng 1: ca (c) không cố định trần có giá trị; trần trống ⇒ theo §3.2 #1 phải vào `PendingApproval` | Ghi "(trần có giá trị, chưa vượt)" |
+| 9 | P3 | D8 (dòng 71), §6.4, §7.1 (dòng 862) | Còn từ vòng 18/12 #1 (không đo lại): số dòng trích dẫn trôi `eCommerceHttpApiHostModule.cs:94`, `eCommerceDbContext.cs:35,378` | Cập nhật một lượt hoặc trích tên symbol |
+| 10 | P3 | §0 Phạm vi, §3.3 `Pending → Cancelled`, §7.2 | Còn từ vòng 18/12 #2 (không đo lại): không có ETO vào cho cạnh `Pending → Cancelled` sau backfill (quét bù `D-629` (c) của arch có, SRS §3.3 chưa nêu) | Ghi cạnh này do job đối soát COD quét (arch §5.5 (c)) |
+| 11 | P3 | §6.2 `0101` | Còn từ vòng 18/12 #3 (không đo lại): thông điệp khác bản của chính mã này ở `SHP-001` | Dùng đúng thông điệp `SHP-001` |
+| 12 | P3 | §7.2 "Job nhặt lại yêu cầu COD treo" (dòng 872) | Còn từ vòng 18/12 #4 (thấy lại ở v0.14): "`AttemptCount` tăng" — bảng không có cột này | Bỏ hoặc nêu cột thật |
+| 13 | P3 | §8.2 #6 (dòng 955) | Còn từ vòng 18/12 #5 (thấy lại): "dựa vào `RowVersion` + `UPDATE WHERE`" — nay trái S5 (CAS theo giá trị chính là để webhook cùng hàng **không** xung đột) | Ghi B3 so `CodAmount` (S5), `RowVersion` chỉ cho `ShpCodAdjustments` |
+| 14 | P3 | §3.2 #18, §6.1 `CloseUnknownAsync`, `IShipmentCodReconciler` | Còn từ vòng 18/12 #6 (không đo lại): SRS không nói `ReconcileAsync` có tự giành `shipping:cod-adjust` không (arch §3.7 đã chốt "không") | Chép câu của arch §3.7 vào §8.2 |
+| 15 | P3 | §8.2 #2 (dòng 951) | Còn từ vòng 18/12 #7 (thấy lại): `WHERE Status = 'OtpSent'` (cột `int`; lần thử lại xuất phát từ `OtpFailed`) | Viết theo S5: nạp entity + `xmin` |
+| 16 | P3 | §3.3 bước 1, §6.2 `0310` | Còn từ vòng 18/12 #8 (không đo lại): so cả `Declared` lẫn `Ledger` chỉ đúng khi dung sai `REC-003` = 0 | Một câu nối với `rec-003` Q10 |
+| 17 | P3 | §5.2 hàng index `D-125` | Còn từ vòng 18/12 #9 (không đo lại): "không sort" chỉ đúng khi `TenantId = @uuid` | Ghi rõ điều kiện |
+| 18 | P3 | §5.2 câu SQL theo kỳ, §6.1 "Thứ tự + trang" | Còn từ vòng 18/12 #10 (không đo lại): con trỏ dạng `OR` nằm ở `Filter` | Đổi sang so hàng hoặc ghi chấp nhận |
+| 19 | P3 | §14.1 `TC-65` ca (6) | Còn từ vòng 18/12 #11 (không đo lại): fixture `Delivered` + `ConfirmedAtUtc = NULL` vi phạm `CK_ShpShipments_BR004` | Đổi thành `OutForDelivery` + `PendingConfirmStatus = 7` |
+| 20 | P3 | §11 mục 12 | Còn từ vòng 18/12 #12 (không đo lại): "Kèm `TC-65`/`TC-66`" thiếu `TC-67` | Thêm `TC-67` |
+| 22 | P3 | §14.1 `TC-23` kỳ vọng (dòng 1179) | Còn "**1** `CodDiscrepancyFoundEto`" — S3 (§7.1 :850) đã bỏ ETO này, dùng lại `ShipmentDiscrepancyFoundEto` | Đổi thành "**1** `ShipmentDiscrepancyFoundEto` (`Kind = AmountMismatch`)" |
+| 23 | P3 | §8.2 bảng khoá, cột "TTL" (dòng 963-965) | Sau S1 ("`IAbpDistributedLock` không có tham số TTL"), hai khoá job vẫn ghi "**300 s**" và `ShipmentOverride` "**30 s**" | Đổi tiêu đề cột thành "Chờ giành / giữ" và ghi `SkipIfBusy` (chờ 0) cho hai khoá job |
+| 24 | P3 | §8.2 hàng `shipping:shipment:{tenantId}:{shipmentId}` (dòng 965) | Ghi `SHP-003` "**dùng lại**" `ShipmentOverride`, nhưng không luồng nào của SRS/arch (§3.7 thứ tự khoá) giành khoá này | Bỏ hàng, hoặc nêu luồng nào giành và ở vị trí nào trong thứ tự khoá |
+| 25 | P3 | §6.1 khối `csharp` (dòng 507) | Một `namespace eCommerce.ShippingHub.Cod;` bao cả `IShipmentCodAdjuster` (Application), `ICodProviderClient` + `IShipmentCodLedgerRepository` (Domain) — trái bảng :501-502 (S8: `eCommerce.ShippingHub.Carriers.Cod` ở Domain) | Tách khối hoặc ghi chú namespace/tầng của từng interface |
+| 26 | P3 | §3.2 #16 (:210), #18 (:206), #19 (:207); §5 (:386); §7.2 (:872); §8.1 #6 (:935) | Sau S5 (entity + `xmin`, bỏ `TryApplyTransitionAsync`), các chỗ này vẫn mô tả cơ chế là "`UPDATE … SET Status … WHERE Status = @expected`" — `be` theo chữ sẽ viết `ExecuteUpdate` bỏ qua method máy trạng thái | Đổi thành "nạp entity, method máy trạng thái NÉM nếu sai cạnh, `UpdateAsync` + `xmin`; xung đột ⇒ `0309`" (như §6.1 :503) |
+| 27 | P3 | §7.1 khối `D-117` mục 1 (dòng 855) | "khuôn `OrderPaymentStatusHandler`" — lớp đó không `Begin(requiresNew)`, không guard, và nuốt lỗi (không thấy đơn ⇒ `LogWarning` + `return`, `:155-163`; lệch tiền ⇒ `LogError` + `return`, `:168-187`), ngược mục 3 "NÉM ⇒ DLQ" | Ghi "khuôn chỉ ở cấu trúc lớp; **khác**: NÉM khi không thấy đơn/lệch" |
+| 28 | P3 | §14.1 `TC-60` ca (f) (dòng 1216) | "job đối soát COD chạy 2 nhịp **cho tenant A** … tenant B **0** dòng bị chạm": theo `D-629`/§3.3 :224 job quét **từng tenant** ⇒ chạy job thật sẽ bù cả tenant B; kỳ vọng chỉ đúng khi gọi lõi quét bù trong `CurrentTenant.Change(A)` | Ghi rõ đơn vị gọi (lõi theo tenant), hoặc đổi kỳ vọng: tenant B được bù đúng dòng của B, 0 dòng chéo tenant |
 
 ## Không kiểm được
 
-- Phần thân ngoài diff v0.11 → v0.12: không đọc lại theo lời gọi ORCH (kiểm nhanh F1b). P3 #9–#20 chép lại từ vòng 18/12/2026 vì các dòng đó **không** nằm trong diff (không đổi), không đo lại.
-- D4: v0.12 không thêm khối lệnh/SQL nào — không chạy PostgreSQL ở vòng này.
-- Hành vi GHN/GHTK (OTP, trần, quota) — nguồn ngoài, đã gắn 🔶/`Open` (Q1–Q4, Q9); giá trị go-live người chốt không thay cho xác minh với hãng.
-- Ca QA `D-608` (`CodCollected` ⇒ 0 fact/0 dòng tiền về) và SLA `D-606` — không có cổng máy theo chính `D-606` ⑥/`D-608` ⑥; kiểm ở testplan WP-28/UAT.
+- **Thân ngoài diff v0.13 → v0.14:** không đọc lại theo lời gọi ORCH. P3 #9–#20 chép từ vòng 1 (gốc vòng 18/12/2026); #12, #13, #15 thấy lại khi đọc §7.2/§8.2 ở v0.14, các mục khác **không** đo lại.
+- **D4:** v0.14 không thêm khối lệnh/SQL. Câu backfill §11 chỉ đo trên bảng tạm (migration EF chưa sinh — `W28-2a`).
+- **CR-1 `sal-003` §7.5:** chỉ đối chiếu chữ ký hàm, mã `0013`, HTTP `409`; nội dung CR do DOCREV riêng của `SAL-003` kiểm.
+- Hành vi GHN/GHTK (OTP, trần, quota) — nguồn ngoài, đã gắn 🔶/`Open` (Q1–Q4, Q9).
 
-## Vòng trước (kiểm nhanh v0.11 — 18/12/2026, DOC-OK, 0 P1 · 0 P2 · 12 P3)
+## Vòng trước
 
 <!-- Cột 2 KHÔNG phải "Mức": check-agent-artifact.ps1 đếm P1/P2 theo cột 2 của mọi bảng. Phát hiện còn mở đã chép lại vào bảng "Phát hiện". -->
 
-| # vòng 18/12 | Trạng thái | Mức lúc đó |
+### Vòng 1 — kiểm nhanh F1b v0.11 → v0.12 (22/12/2026): DOC-OK, 0 P1 · 1 P2 · 19 P3. Kiểm lại trên v0.14
+
+| # vòng 1 | Trạng thái (v0.14) | Mức lúc đó | Bằng chứng |
+|---|---|---|---|
+| 1 | đã đóng | P2 | BR-007 (:93) có "vượt trần số lần vẫn NÉM `0304` ở bước 2 (`D-624`)" |
+| 2 | đã đóng | P3 | A3 (:91) có "vượt trần số lần vẫn NÉM `0304` — E4, `D-624`" |
+| 3 | đã đóng | P3 | §13 NFR-010 (:1109) "15 phút = `ReconcilePeriodSeconds` `900` (`D-605`)" |
+| 4 | đã đóng | P3 | §6.3 tiêu đề (:766) "JSON hãng (chưa xác minh — Q1/Q2) và Setting (giá trị go-live người đã chốt)" |
+| 5 | đã đóng | P3 | §14.3 (:1322) có ca (e) `D-624` |
+| 6 | còn — chép lên #6 | P3 | `TC-43` (c) (:1199) không đổi |
+| 7 | đã đóng | P3 | `D-625` — E18 (:92), §6.2 `0308` (:749), `TC-62` (b)–(d) |
+| 8 | đã đóng | P3 | §13 log (:1146) có `PendingReason` ∈ {`ZeroAmount`, `ThresholdUnset`, `DailyCapUnset`, …} |
+| 9–20 | còn — chép lên #9–#20 | P3 | gốc vòng 18/12/2026 #1–#12; xem cột "Vấn đề" từng dòng |
+
+### Vòng 1 — bảng "Đã kiểm" (nguyên văn, v0.12)
+
+| Nhóm | Cách kiểm | Kết quả |
 |---|---|---|
-| 1 | còn — chép lên #9 | P3 |
-| 2 | còn — chép lên #10 | P3 |
-| 3 | còn — chép lên #11 | P3 |
-| 4 | còn — chép lên #12 | P3 |
-| 5 | còn — chép lên #13 | P3 |
-| 6 | còn — chép lên #14 | P3 |
-| 7 | còn — chép lên #15 | P3 |
-| 8 | còn — chép lên #16 | P3 |
-| 9 | còn — chép lên #17 | P3 |
-| 10 | còn — chép lên #18 | P3 |
-| 11 | còn — chép lên #19 | P3 |
-| 12 | còn — chép lên #20 | P3 |
+| D1 tự mâu thuẫn | Grep cả tài liệu `bất kể\|vượt ngưỡng\|chưa duyệt\|đề xuất\|DEC duyệt` rồi đối chiếu từng chỗ nêu điều kiện vào `PendingApproval` và thứ tự bước 2. **Khớp:** D5 (68), Actor (85), bước 2 (90), E4 (92), §3.1 sơ đồ (166), §3.2 #1 (192), §5.2 `ApprovedBy`, §6.1 (517, 608), §6.2 route approve (685), §6.3 (807), §9 (978), §12 (1056), §13 log (1133), Q6, Q17 (1358), K4 (1369). **Lệch:** BR-007 (93) và A3 (91) | 2 phát hiện (#1 P2, #2 P3) + #3, #4, #5, #6 (P3) |
+| D2 chéo tài liệu / code / D-xx | Giá trị số ↔ D-xx ↔ biên bản K1–K13 (`D-596`…`D-608`); `D-624` (4); header biên bản :6, :10; `LoyaltySettingDefinitionProvider.cs:18`, `:54` (graph) | 0 phát hiện |
+| D3 cơ chế thực thi | Nhánh mới BR-007 ⇒ `TC-43` (d)(e), `TC-15`, `TC-13`; ca biên `0 → 0` | 1 phát hiện (#7 P3) |
+| D4 SQL chạy được | Diff không thêm khối lệnh | không có khối sql mới — không chạy |
+| D5 test/probe/tệp có thật | `LoyaltySettingDefinitionProvider.cs:18,54`; TC-43 (d)(e), TC-13, TC-15, TC-10, TC-16; biên bản `gd3-3` dòng 10 | 0 phát hiện |
+| D6 nhãn tin cậy | Nhãn "chưa xác minh với hãng" (Q2, Q3, Q4); chữ "đề xuất" lỗi thời | 2 phát hiện (#3, #4 — P3) |
+| D7 14 quy tắc + đối chiếu Nhanh | Không NFR mới; `0304` NÉM; `QuyDong()`; Mermaid; dòng Đối chiếu `D-596…D-608, D-624` | 1 phát hiện (#8 P3) |
+
+### Vòng kiểm nhanh v0.11 (18/12/2026): DOC-OK, 0 P1 · 0 P2 · 12 P3 — cả 12 còn, đã chép thành #9–#20 ở vòng 1 và vòng này
 
 Các vòng trước nữa (v0.7–v0.9): mọi P1/P2 đã đóng (xem lịch sử git của tệp này).

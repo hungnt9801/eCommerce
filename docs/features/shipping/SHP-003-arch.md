@@ -1,12 +1,15 @@
 # `SHP-003` — Kiến trúc phần code (WP-28 / `W28-1`)
 
-> Vai **ARCH**, phiên **N285**, chuỗi `gd3-3`, hàng `W28-1` (bước F2), nhánh `feat/gd3-wp28-cod`. Vòng 1.
-> Tài liệu này **chỉ thiết kế** phần code của [`shp-003-cod-thu-ho-doi-cod.md`](./shp-003-cod-thu-ho-doi-cod.md) (sau đây gọi **SRS**, bản **v0.13**;
+> Vai **ARCH**, phiên **N285**, chuỗi `gd3-3`, hàng `W28-1` (bước F2), nhánh `feat/gd3-wp28-cod`. **Vòng 2 (hiện hành)** — gắn SRS **v0.14** (đã áp S1–S12),
+> áp `D-626`…`D-630` + `AQ4` theo `D-504`/`D-515` (1): handler Sales vào phạm vi (lát `W28-2f`), handler `CodLineMatchedEto` sang WP-29, phân loại ETO,
+> quét bù theo tenant, không adapter mô phỏng. Vòng 1 (N285) gắn SRS v0.13 — lịch sử.
+> Tài liệu này **chỉ thiết kế** phần code của [`shp-003-cod-thu-ho-doi-cod.md`](./shp-003-cod-thu-ho-doi-cod.md) (sau đây gọi **SRS**, bản **v0.14**;
 > chữ ký người: [biên bản gd3-3](../../bien-ban-duyet-gd3-3-2026-12-22.md) dòng 10). **Không** code, **không** sinh migration, **không** sửa SRS.
 > Chỗ thiết kế buộc lệch SRS ⇒ §9.1 (SRS-delta, `ba` sửa). Câu cần quyết ⇒ §9.2 (ORCH đưa `decider`).
 > Khuôn tài liệu: [`SHP-002-arch.md`](./SHP-002-arch.md), [`SHP-001-arch.md`](./SHP-001-arch.md).
 > Quyết định áp dụng: `D-17`, `D-82`, `D-114` (P1, P4, P5, P12, M4), `D-117`, `D-118`, `D-120`, `D-123`, `D-125`, `D-504` (khuôn), `D-515`, `D-525`, `D-534`,
-> `D-562`, `D-563`, `D-564`, `D-596`…`D-608`, `D-624`, `D-625` ([decisions](../../nhanh/decisions.md)).
+> `D-562`, `D-563`, `D-564`, `D-596`…`D-608`, `D-624`, `D-625`; vòng 2: `D-626`, `D-627`, `D-628`, `D-629`, `D-630` ([decisions](../../nhanh/decisions.md)).
+> Phần Sales (lát `W28-2f`) thực thi CR-1 của [`sal-003-state-machine-4-truc.md`](../sales/sal-003-state-machine-4-truc.md) §7.5 (hàm `Order.CapNhatCodTheoVanDon`, mã `eCommerce:Order:0013`).
 >
 > **Module chủ của mọi bảng/DTO/ETO/worker dưới đây: `ShippingHub`** — trừ chỗ ghi rõ "thay đổi chéo" (`src/`, `shared/`).
 > Mọi `file:dòng` ở §1 đọc trong phiên N285 bằng `codegraph_explore` + `Read`/`Grep`. Chỗ ghi **"chưa đối chiếu"** là chưa mở code — `be` đo trước khi dựa vào.
@@ -64,12 +67,13 @@ graph: `codegraph_explore "ShippingHubErrorCodes ShippingHubLockKeys ShippingHub
 4. `IShipmentCodAppService` (9 method) + 8 route trên `ShipmentController`; 5 quyền `Cod.*`; 7 Setting; 6 metric; 4 ETO.
 5. Job đối soát COD + job nhặt yêu cầu treo (sau cờ `ShippingHub:Workers:Enabled`); handler `ShipmentCreatedEto` (tạo `ShpCodRecords`) + `ShipmentDeliveredEto` (đánh giá lại `Collected`) + quét bù.
 6. `ICodLedgerReader` 2 method (`D-125`, `D-563`) + index partial `ShpShipments`.
+7. **Phía Sales** (`D-117`, `D-626` — lát `W28-2f`): hàm so-và-đặt `Order.CapNhatCodTheoVanDon(Money codCu, Money codMoi, Guid adjustmentId)` + mã `eCommerce:Order:0013` `CodKhongKhopVanDon` (`409`; âm dùng lại `0011`) theo CR-1 `sal-003` §7.5; handler `IDistributedEventHandler<CodAdjustmentConfirmedEto>` ở `eCommerce.Sales.Application` (khuôn `OrderPaymentStatusHandler`, UoW `requiresNew` transactional, inbox + `IIdempotencyGuard` khoá `CodAdjustConfirmed:{tenantId}:{adjustmentId}`, NÉM ⇒ inbox thử lại → DLQ); **0** `OrderStatusHistory`, **0** đổi trạng thái đơn, **0** phát lại ETO COD.
 
 ### 1.3 Ngoài phạm vi (OUT) / chờ quyết
 
 - **Adapter GHN thật** (`ICodProviderClient` cho `ghn`): Q2 chưa trả lời (endpoint nào bắt OTP), Q1 (GHTK), Q3 (TTL OTP), Q4 (quota) — **không** cài, **không** đoán trường. Hãng không có client đăng ký ⇒ `0101` trước mọi lời gọi (§7). API production **cấm** (M5).
-- Handler Sales `CodAdjustmentConfirmedEto` + hàm so-và-đặt trên `Order` (`D-117`) — mã lỗi `Order` chưa gán (SRS §15.2 F8) ⇒ đề xuất hoãn (§9.2 `AQ1`).
-- Handler `CodLineMatchedEto` (cửa 1 của `Pending → Collected`) — ETO chưa tồn tại ⇒ đề xuất hoãn sang WP-29 (§9.2 `AQ2`); WP-28 dựng sẵn hàm miền + cửa 2 + quét bù.
+- ~~Handler Sales + hàm `Order`~~ — **đã chuyển vào IN** (mục 7 §1.2, `D-626`).
+- Handler `CodLineMatchedEto` (cửa 1 của `Pending → Collected`) + `ProjectReference` `ShippingHub.Application → Reconciliation.Application.Contracts` + `TC-63` đường ETO, `TC-64` (c)(d), `TC-21` (c)(d) — **WP-29 (`D-627`)**. WP-28 dựng sẵn hàm miền + cửa 2 + quét bù; trong code sản phẩm không có nơi gọi `GhiNhanDongDoiSoatKhop` ⇒ `ReconLineId` luôn `NULL` ⇒ `Collected` **không đạt được** trong WP-28 (fail-closed, P4/`D-608`).
 - CSKH tự huỷ `PendingApproval` (F9), FE (lát `W28-3`), controller webhook (P10).
 
 ---
@@ -89,19 +93,25 @@ src/eCommerce.EntityFrameworkCore ──▶ ShippingHub.EntityFrameworkCore (+2 
   ShippingHub.Application.Contracts ──▶ ShippingHub.Domain.Shared, shared/eCommerce.Kernel — KHÔNG Domain
 ```
 
-**0** `ProjectReference` mới trong WP-28 (nếu `AQ2` = hoãn). Tham chiếu `ShippingHub.Application → Reconciliation.Application.Contracts` chỉ thêm ở WP có `CodLineMatchedEto`. Vi phạm ranh giới hiện có: 0. Mới: 0.
+```
+Sales.Application ──▶ ShippingHub.Application.Contracts   (🆕 WP-28 lát W28-2f, D-626 — CHỈ nghe CodAdjustmentConfirmedEto)
+```
+
+**Đúng 1** `ProjectReference` mới trong WP-28: `modules/Sales/eCommerce.Sales.Application/eCommerce.Sales.Application.csproj` → `eCommerce.ShippingHub.Application.Contracts`. **Không vòng** (kiểm csproj N285): `eCommerce.ShippingHub.Application.Contracts.csproj` chỉ tham chiếu `ShippingHub.Domain.Shared` + `shared/eCommerce.Kernel` (dòng 11–12); chiều ngược `ShippingHub.Application → Sales.Application.Contracts` (`D-514`) là project khác ⇒ đồ thị project vẫn không chu trình. Sales.Application hiện tham chiếu Contracts của 6 module + `Messaging.Domain` + Kernel (`eCommerce.Sales.Application.csproj:9-19`). Kiểu Sales được dùng ⊆ namespace `eCommerce.ShippingHub.Events` (chỉ `CodAdjustmentConfirmedEto`); thêm vào **danh sách ngoại lệ đích danh** của test kiến trúc ranh giới Sales (tên tệp test **chưa đối chiếu** — `be` tìm test quét `ProjectReference`/`using` của Sales, khuôn test ngoại lệ ShippingHub `D-515` (1)); dùng kiểu khác của ShippingHub (`IShipmentCodAppService`, `ICodLedgerReader`, DTO) trong Sales ⇒ đỏ.
+Tham chiếu `ShippingHub.Application → Reconciliation.Application.Contracts` **không** thêm (WP-29, `D-627`). Vi phạm ranh giới hiện có: 0. Mới: 0.
 
 ### 2.2 Tầng nào chứa gì
 
 | Tầng | Kiểu mới |
 |---|---|
-| `Domain.Shared` | enum lưu DB `CodAdjustmentStatus` (`Requested 0`, `PendingApproval 1`, `OtpSent 2`, `OtpFailed 3`, `OtpExpired 4`, `Confirmed 5`, `Unknown 6`, `Failed 7`, `Rejected 8`); enum lưu DB `ShipmentCodRecordStatus` (`Pending 0`, `Collected 1`, `Remitted 2`, `Reconciled 3`, `Cancelled 4`); `ShipmentDiscrepancyKind` thêm `6`/`7` ở **cuối**; 15 hằng `0301`–`0315` trong **cùng** `ShippingHubErrorCodes`; hằng tên index/CHECK (§4) trong `ShippingHubConsts`; 7 khoá Setting trong `ShippingHubSettingNames`; hằng `ReasonMinLength = 10` (`D-607`), `RequestKeyMaxLength = 64`; hằng bản sao `MaXungDotPayloadMessaging = "eCommerce:Messaging:0001"` (khuôn `D-504`, chờ `AQ4`) |
+| `Domain.Shared` | enum lưu DB `CodAdjustmentStatus` (`Requested 0`, `PendingApproval 1`, `OtpSent 2`, `OtpFailed 3`, `OtpExpired 4`, `Confirmed 5`, `Unknown 6`, `Failed 7`, `Rejected 8`); enum lưu DB `ShipmentCodRecordStatus` (`Pending 0`, `Collected 1`, `Remitted 2`, `Reconciled 3`, `Cancelled 4`); `ShipmentDiscrepancyKind` thêm `6`/`7` ở **cuối**; 15 hằng `0301`–`0315` trong **cùng** `ShippingHubErrorCodes`; hằng tên index/CHECK (§4) trong `ShippingHubConsts`; 7 khoá Setting trong `ShippingHubSettingNames`; hằng `ReasonMinLength = 10` (`D-607`), `RequestKeyMaxLength = 64`; hằng bản sao `ShippingHubConsts.MaXungDotPayloadMessaging = "eCommerce:Messaging:0001"` (**`AQ4` đóng theo `D-504` + `D-515` (1)**, không dòng `D-xx` mới — §3.6) |
 | `Domain` | `ShipmentCodAdjustment : Entity<Guid>, IMultiTenant` (khuôn `Shipment.cs:20` — **không** `AggregateRoot`/audit ABP; `RowVersion` = `xmin`; cột append-only setter `private`, chỉ method chuyển trạng thái đổi cột xử lý); `ShipmentCodRecord : Entity<Guid>, IMultiTenant` (`GhiNhanDongDoiSoatKhop`, `DanhGiaLaiKhiVanDonXacNhan`, guard riêng `ChuyenSangCollected`, `CapNhatAmountKhiDoiCod`, `HuyTheoVanDon`); `CodAdjustmentStateMachine` (static, danh sách cạnh SRS §3.2 một nguồn, NÉM `0302`/`0303`/`0305` theo bảng); `CodApprovalPolicy` (hàm thuần: trần → ngưỡng, §5.1); cổng `ICodProviderClient` + `ICodProviderClientFactory` + record `CodChangeRequest`, `CodProviderOtpRequestResult`, `CodProviderChangeResult`, `CodProviderSnapshot`, enum **không lưu DB** `CodProviderOutcome` (SRS §6.1); cổng `IShipmentCodLedgerRepository` (một method so-và-đặt `CodAmount`, §5.3); 4 hàm khoá mới trong `ShippingHubLockKeys` |
-| `Application` | `IShipmentCodAdjuster` + `ShipmentCodAdjuster` (**một cửa** đổi COD — D9; nội bộ module, **không** ở Contracts vì nhận DTO và không có bên gọi ngoài module); `ShipmentCodAppService` (`[Authorize]` cấp class, `[RemoteService(IsEnabled = false)]` như `ShipmentAppService` — `ShipmentController.cs:18-19`); `IShipmentCodReconciler` + `ShipmentCodReconciler`; `CodReconcileJob`/`CodReconcileWorker`; `CodStaleRequestJob`/`CodStaleRequestWorker`; `ShipmentCodRecordCreatedHandler` (`ShipmentCreatedEto`), `ShipmentCodRecordDeliveredHandler` (`ShipmentDeliveredEto`) — cả hai tự `Begin(requiresNew: true, isTransactional: true)`; `CodLedgerReader`; `CodEtoFactory`; `ShippingHubCodProviderOptions` (mục `Cod` trong `ShippingHubProviderOptions`) |
+| `Application` | `IShipmentCodAdjuster` + `ShipmentCodAdjuster` (**một cửa** đổi COD — D9; nội bộ module, **không** ở Contracts vì nhận DTO và không có bên gọi ngoài module); `ShipmentCodAppService` (`[Authorize]` cấp class, `[RemoteService(IsEnabled = false)]` như `ShipmentAppService` — `ShipmentController.cs:18-19`); `IShipmentCodReconciler` + `ShipmentCodReconciler`; `CodReconcileJob`/`CodReconcileWorker`; `CodStaleRequestJob`/`CodStaleRequestWorker`; `ShipmentCodRecordCreatedHandler` (`ShipmentCreatedEto`), `ShipmentCodRecordDeliveredHandler` (`ShipmentDeliveredEto`) — cả hai tự `Begin(requiresNew: true, isTransactional: true)`; **cửa tạo dòng duy nhất** `ShipmentCodRecordProvisioner.DamBaoDongAsync(Guid shipmentId, CancellationToken ct)` (`ITransientDependency`; chạy **trong** UoW của bên gọi; dùng chung bởi handler `ShipmentCreatedEto`, nhánh "thiếu dòng" của §5.3 và quét bù §5.5 (b) — `D-629`); `CodLedgerReader`; `CodEtoFactory`; `ShippingHubCodProviderOptions` (mục `Cod` trong `ShippingHubProviderOptions`) |
 | `Application.Contracts` | `IShipmentCodAppService` (interface thứ hai được `D-118` cho phép); DTO `ShipmentCodDto`, `CodAdjustmentDto`, `GetCodAdjustmentsInput`, `RequestCodAdjustmentDto`, `VerifyCodAdjustmentDto`, `CodReasonDto`, `CodReconcileResultDto`; `ICodLedgerReader` + 4 lớp DTO (SRS §6.1, nguyên chữ); 4 ETO (§3.3) |
 | `EntityFrameworkCore` | cấu hình 2 bảng + cột + index trong `ConfigureShippingHub()` có sẵn (**cấm** hàm cấu hình thứ hai); `ShipmentCodLedgerRepository` (`ExecuteUpdateAsync` so-và-đặt) |
 | `src/` (thay đổi chéo, app → module) | `ShipmentController` thêm 8 action + tiêm `IShipmentCodAppService`; `eCommerceConsts.Permissions.Shipping` +5; provider +5; `eCommerceDbContext` +2 `DbSet`; map HTTP 15 mã cạnh `eCommerceHttpApiHostModule.cs:565` |
 | `shared/` | 6 tên metric + `All` + instrument |
+| `modules/Sales` (thay đổi chéo, lát `W28-2f`, `D-626`) | `Sales.Domain`: `Order.CapNhatCodTheoVanDon(Money codCu, Money codMoi, Guid adjustmentId)` + hằng `OrderErrorCodes` `0013` `CodKhongKhopVanDon` (CR-1 `sal-003` §7.5); `Sales.Application`: `OrderCodAdjustmentHandler : IDistributedEventHandler<CodAdjustmentConfirmedEto>` (tên đề xuất); `ProjectReference` §2.1; map Host `eCommerce:Order:0013` ⇒ `409` cạnh khối mã `Order` có sẵn (**chưa đối chiếu** dòng) |
 
 ### 2.3 Luật ranh giới
 
@@ -144,7 +154,7 @@ src/eCommerce.EntityFrameworkCore ──▶ ShippingHub.EntityFrameworkCore (+2 
 
 ### 3.3 Sự kiện (ETO, `Application.Contracts/Events`)
 
-| ETO | Phân loại (đề xuất — `AQ3`) | Phát ở | Trường |
+| ETO | Phân loại (`D-628`) | Phát ở | Trường |
 |---|---|---|---|
 | `CodAdjustmentRequestedEto` | `INotificationEvent` | UoW B1 (ghi dòng) | SRS §7.1 |
 | `CodAdjustmentConfirmedEto` | `INotificationEvent` | UoW B3 (`Confirmed`) | SRS §7.1 + `ConfirmedAtUtc`, `OtpAttemptCount` |
@@ -153,7 +163,8 @@ src/eCommerce.EntityFrameworkCore ──▶ ShippingHub.EntityFrameworkCore (+2 
 | ~~`CodDiscrepancyFoundEto`~~ | — | dùng lại `ShipmentDiscrepancyFoundEto` (đã có `Kind` + `ExpectedAmount`/`ActualAmount`/`ActualCurrency` — `ShipmentDeliveryEtos.cs:97-121`) qua `ShipmentDiscrepancyWriter` | SRS-delta S3 |
 
 - Lý do phân loại (câu E1 của `abp-module-rules`): **mọi** trường ETO là cột của `ShpCodAdjustments`/`ShpCodRecords`/`ShpShipments` ghi **cùng transaction** ⇒ mất ETO không mất dữ liệu DB không có — cùng lập luận `D-515` (2). Hệ quả: **không** gọi `IEventCoverageProbe` (ShippingHub bị cấm namespace này — `D-515` (1)); consumer ra quyết định tiền (Sales `D-117`, `ACC-001`, `REC-003`) phải có **đường bắt kịp** (đọc lại qua `ICodLedgerReader`/cổng đọc ShippingHub) — nợ có chủ `ba` của từng consumer (khuôn `D-538`).
-- Test reflection (giao `qa`): 4 ETO có marker **và** mỗi thuộc tính có cột nguồn (bảng ánh xạ trong test) — thêm trường không có cột ⇒ đỏ, phải xin DEC phân loại lại.
+- **Đã chốt `D-628`** (thay một phần chữ `D-117` (3), 0 đổi hành vi): fail-closed nằm ở **phía consumer** (handler Sales NÉM ⇒ inbox thử lại → DLQ) + `TC-38` (build-time: `CodAdjustmentConfirmedEto` có ≥ 1 handler) + nợ đường bắt kịp.
+- Test reflection (giao `qa`, `D-628` (2)): 4 ETO có marker `INotificationEvent` **và** mỗi thuộc tính thuộc **một trong hai** tập: (i) có cột nguồn ghi cùng transaction — `ShpCodAdjustments` (`AttemptNo`, `OldCodAmount`, `NewCodAmount`, `Currency`, `Reason`, `RequestedBy`, `ConfirmedAtUtc`, `OtpAttemptCount`, `FailureCode`, `FailureReason`, `CorrelationId`), `ShpShipments` (`OrderId`, `ProviderCode`, `ChannelCode`), `ShpCodRecords` (`Amount`, `Currency`, `CollectedAtUtc`, `OrderId`), cùng khoá/định danh (`TenantId`, `ShipmentId`, `AggregateId`/`AdjustmentId`, `AggregateVersion`); (ii) **danh sách bao đóng, đích danh**: `EventId`, `OccurredOn` (mọi ETO) và `CorrelationId` **của `CodCollectedEto`** (`ShpCodRecords` không có cột) — khuôn ETO `Shipment*` `D-515` (2)(i). Thêm trường ngoài cả hai tập ⇒ **đỏ** ⇒ xin DEC phân loại lại.
 - Publish: `PublishAsync(eto, onUnitOfWorkComplete: true, useOutbox: true)` trong UoW `requiresNew` đổi trạng thái (khuôn `SHP-002-arch` §1.1 "Outbox").
 - Khoá idempotency phía consumer ghi trong XML doc của ETO (SRS §7.1).
 
@@ -162,7 +173,8 @@ src/eCommerce.EntityFrameworkCore ──▶ ShippingHub.EntityFrameworkCore (+2 
 Chữ ký **nguyên văn** SRS §6.1 (`ProviderCode`, `RequiresOtpToChangeCod bool?`, `MaxCodAmountMinorUnits long?`, `CanChangeCodInStatus`, `RequestOtpAsync`, `ChangeCodWithOtpAsync`, `ChangeCodAsync`, `SupportsReadBackCod bool?`, `ReadCodAsync`) + enum `CodProviderOutcome` 0–7 (không lưu DB). `CanChangeCodInStatus(ShipmentStatus)` nhận enum có kiểu thay `int` (T3 của `D-515` AQ7) — SRS-delta S8.
 
 - `ICodProviderClientFactory.TryGet(providerCode) → ICodProviderClient?` (khuôn `ShippingCarrierProviderFactory.cs:14-38`; bảng đăng ký riêng `CodProviderClientRegistration`). `null` ⇒ `0101`.
-- **WP-28 không đăng ký client nào cho `ghn`/`ghtk`** (Q1/Q2). Test đăng ký `FakeCodProviderClient` (đếm lời gọi, outcome lập trình được, ghi nhận `otp` chỉ để khẳng định không rò). **Không** có adapter mô phỏng trong code sản phẩm (`AQ6`).
+- **WP-28 không đăng ký client nào cho `ghn`/`ghtk`** (Q1/Q2). Test đăng ký `FakeCodProviderClient` (đếm lời gọi, outcome lập trình được, ghi nhận `otp` chỉ để khẳng định không rò) — **chỉ** ở `test/`.
+- **`D-630` (đã chốt):** **0** adapter mô phỏng trong code sản phẩm, kể cả sau `AllowSimulation` (cờ của `SHP-001`, `D-532` #4, **không** áp sang COD; mục `Cod` của options **không** có cờ mô phỏng). Giao `qa`: (i) test quét reflection/mã nguồn — **0** lớp hiện thực `ICodProviderClient` trong `modules/**` và `src/**` (mọi lớp hiện thực nằm dưới `test/`); (ii) test Host môi trường `Development`: `POST /api/v1/shipping/shipments/{id}/cod-adjustments` (body hợp lệ) ⇒ HTTP `400` mã `eCommerce:Shipping:0101`, **0** dòng `ShpCodAdjustments`, **0** lời gọi hãng. FE `W28-3` dựng các trạng thái màn bằng dữ liệu giả ở unit test FE, **không** thêm route giả ở Host; E2E đổi COD + OTP là nợ có chủ `fe`/`qa` chờ sandbox GHN (R3-2).
 - Fail-closed `0101` **trước mọi lời gọi hãng** khi: không có client; `Cod.Enabled = false`; `RequiresOtpToChangeCod = null`; `CodChangeApiPath`/`CodReadApiPath` rỗng; `SupportsReadBackCod != true`; hãng cần OTP mà Setting `OtpTtlSeconds`/`OtpMaxAttempts` trống; Setting không parse được (S9).
 
 ### 3.5 `ICodLedgerReader` (Contracts — bên gọi: `REC-003`, WP-29)
@@ -191,7 +203,7 @@ Nguyên văn SRS §6.1 (2 method, 4 DTO, luật lọc/trang/đầu vào sai). Hi
 
 - Dùng lại `0101` (`400`) và `0111` (`400`) của `SHP-001`; **không** khai bản thứ hai; luồng COD **không** ném `0106`/`0204`/`0207`.
 - Test `TC70` Host: `23 → 38`, từ điển `mong` thêm 15 cặp; ca `TC-68` (`0305` ⇒ `409`, thiếu quyền ⇒ `403`).
-- Lỗi từ `IIdempotencyGuard`: ném `BusinessException(outcome.ErrorCode)` (chuỗi lấy từ kết quả guard — không token `MessagingErrorCodes`): `DangXuLy` ⇒ `eCommerce:Messaging:0002`, `XungDotPayload` ⇒ `0001`. Nhánh **ngoài** guard (phát lại sau `ThatBai` mà `PayloadHash` khác) ⇒ hằng bản sao `MaXungDotPayloadMessaging` (khuôn `D-504`, chờ `AQ4`). Map `409` đã có theo giá trị chuỗi.
+- Lỗi từ `IIdempotencyGuard`: ném `BusinessException(outcome.ErrorCode)` (chuỗi lấy từ kết quả guard — không token `MessagingErrorCodes`): `DangXuLy` ⇒ `eCommerce:Messaging:0002`, `XungDotPayload` ⇒ `0001`. Nhánh **ngoài** guard (phát lại sau `ThatBai` mà `PayloadHash` khác) ⇒ `BusinessException(ShippingHubConsts.MaXungDotPayloadMessaging)` — **`AQ4` đóng theo `D-504` + `D-515` (1)** (không dòng `D-xx` mới): một hằng `public const string MaXungDotPayloadMessaging = "eCommerce:Messaging:0001";` trong `ShippingHubConsts` (**không** trong `ShippingHubErrorCodes` — tránh nhiễu dải `eCommerce:Shipping:*`, `TC-33`, map Host). Map `409` đã có theo giá trị chuỗi ⇒ 0 sửa Host. Giao `be`/`qa` (khuôn `D-504`): (i) test `test/eCommerce.Tests` khẳng định `Assert.Equal(MessagingErrorCodes.PayloadConflict, ShippingHubConsts.MaXungDotPayloadMessaging)`; (ii) test quét `modules/ShippingHub/**/*.cs`: **0** tệp chứa token `MessagingErrorCodes`, chuỗi `"eCommerce:Messaging:` **chỉ** xuất hiện ở `ShippingHubConsts.cs`.
 
 ### 3.7 Quyền, Setting, khoá, metric
 
@@ -251,7 +263,7 @@ Nguyên văn SRS §6.1 (2 method, 4 DTO, luật lọc/trang/đầu vào sai). Hi
 7. Quyết định duyệt (`CodApprovalPolicy`, không ném): nhánh **đầu tiên** khớp theo thứ tự `ZeroAmount` (`QuyDong(New) == 0` — `D-599`) · `ThresholdUnset` · `DailyCapUnset` · `AboveThreshold` (`|QuyDong(New) − QuyDong(Old)| > ngưỡng`, so `long`) ⇒ `PendingApproval`; không nhánh nào ⇒ `Requested`. (`Old` ở đây là `CodAmount` đọc ở bước 2 — chỉ để quyết định; số chính thức đọc lại ở bước 9.)
 8. `Reason` `btrim` ≥ 10 ⇒ else `0312`.
 9. Giành `CodAdjustment` → `IIdempotencyGuard.ThucThiAsync(IdempotencyKey.Cua("CodAdjust", "{tenant}:{shipment}:{requestKey}"), payload canonical {shipmentId, newMinor, currency, reason}, xuLy)`. Trong `xuLy`, **đầu bước 3**:
-   a. Tìm dòng theo `(TenantId, IdempotencyKey)` **mọi trạng thái** ⇒ có: `PayloadHash` khác ⇒ `MaXungDotPayloadMessaging` (`AQ4`); cùng ⇒ trả `AdjustmentId` (phát lại, 0 ghi, 0 gọi hãng) — S2.
+   a. Tìm dòng theo `(TenantId, IdempotencyKey)` **mọi trạng thái** ⇒ có: `PayloadHash` khác ⇒ `ShippingHubConsts.MaXungDotPayloadMessaging` (`D-504`/`D-515` (1)); cùng ⇒ trả `AdjustmentId` (phát lại, 0 ghi, 0 gọi hãng) — S2.
    b. Có dòng chưa hấp thụ khác của vận đơn ⇒ `0313`.
    c. Đọc lại `Shipment.CodAmount`; `QuyDong(New) == QuyDong(CodAmount)` (kể cả `0 → 0`) ⇒ `0308` (`D-625`; 0 dòng, không đếm trần, không `PendingApproval`).
    d. `AttemptNo = max(AttemptNo của vận đơn) + 1`; **B1** UoW `requiresNew` transactional: INSERT (`Status` theo bước 7 — `PendingApproval` ghi thẳng, S10), `OldCodAmount = CodAmount` vừa đọc, `RequiresOtp` chụp cấu hình, outbox `CodAdjustmentRequestedEto`; `23505` theo **tên** `…_Open` ⇒ `0313`, `…_IdempotencyKey` ⇒ đọc lại như (a).
@@ -279,7 +291,7 @@ Nguyên văn SRS §6.1 (2 method, 4 DTO, luật lọc/trang/đầu vào sai). Hi
 ### 5.3 Đọc lại và so-và-đặt (bước 10, §3.2 #5/#6/#11/#12)
 
 1. `ReadCodAsync(trackingCode)` ngoài transaction. Không đọc được / `QuyDong(snapshot) ≠ QuyDong(New)` ⇒ UoW: `→ Unknown` + `CodAdjustNotApplied`; trả DTO `Unknown` (SRS §12: `200` + `status=Unknown`).
-2. Khớp ⇒ **B3 một UoW**: `IShipmentCodLedgerRepository.TrySetCodAmountAsync(shipmentId, old, new, nowUtc)` = `ExecuteUpdateAsync` `SET CodAmount = @new, CodLastConfirmedAtUtc = @now WHERE Id = @id AND CodAmount = @old` (so `numeric` ở DB trên giá trị đã chuẩn hoá số nguyên đồng). `1` dòng ⇒ adjustment `→ Confirmed` (`ConfirmedAtUtc`), `ShpCodRecords` `Pending`: `Amount = New`, `ReconLineId = NULL`, `ReconMatchedAtUtc = NULL` (thiếu dòng ⇒ tạo `Pending`), dòng khác `Pending` ⇒ thêm `AmountMismatch`; outbox `CodAdjustmentConfirmedEto`; `Complete`.
+2. Khớp ⇒ **B3 một UoW**: `IShipmentCodLedgerRepository.TrySetCodAmountAsync(shipmentId, old, new, nowUtc)` = `ExecuteUpdateAsync` `SET CodAmount = @new, CodLastConfirmedAtUtc = @now WHERE Id = @id AND CodAmount = @old` (so `numeric` ở DB trên giá trị đã chuẩn hoá số nguyên đồng). `1` dòng ⇒ adjustment `→ Confirmed` (`ConfirmedAtUtc`), `ShpCodRecords` `Pending`: `Amount = New`, `ReconLineId = NULL`, `ReconMatchedAtUtc = NULL` (thiếu dòng ⇒ `ShipmentCodRecordProvisioner.DamBaoDongAsync` trong **cùng** UoW rồi cập nhật — `D-629`), dòng khác `Pending` ⇒ thêm `AmountMismatch`; outbox `CodAdjustmentConfirmedEto`; `Complete`.
 3. `0` dòng ⇒ **huỷ UoW** (không complete), UoW mới: `→ Unknown` + `AmountMismatch` (expected = `Old`, actual = `CodAmount` hiện hành, `Currency`/`ActualCurrency` cùng `CodCurrency`), `Complete`, rồi ném `0314` (E17).
 - Vì sao `ExecuteUpdate` thay entity + `xmin` cho `ShpShipments`: webhook `SHP-002` đổi `Status` cùng hàng sẽ làm `xmin` lệch ⇒ entity + `xmin` báo xung đột giả sau khi hãng **đã** áp số mới. CAS theo giá trị đúng nghĩa §8.1 #15. Hệ quả: webhook đang giữ entity cũ gặp xung đột `xmin` ⇒ đường thử lại có sẵn của `SHP-002` (rủi ro R3).
 
@@ -293,13 +305,14 @@ Nguyên văn SRS §6.1 (2 method, 4 DTO, luật lọc/trang/đầu vào sai). Hi
 ### 5.5 Đối soát COD (`ShipmentCodReconciler`) và hai job
 
 - `ReconcileCoreAsync(shipmentId)`: yêu cầu `Unknown` của vận đơn; `SupportsReadBackCod != true` ⇒ kết quả `NotReadable` (#17 (b), log `Warning` + metric — **không** ném trong job); đọc hãng: = `New` ⇒ so-và-đặt §5.3 (#12; lệch ⇒ #17 (c) + `AmountMismatch`); = `Old` ⇒ `→ Failed` (#13); khác cả hai ⇒ #17 (a) + `AmountMismatch`. `RunId` job = `yyyyMMddHHmm`; guard `CodReconcile:{provider}:{runId}`.
-- `CodReconcileJob` (nhịp `ShippingHub.Cod.ReconcilePeriodSeconds`): liệt kê tenant (khuôn `ShipmentSubmitRetryJob`) × hãng; `CodReconcileRun` `SkipIfBusy` + `lock_skipped_total{module="shipping"}`; mỗi vận đơn một UoW; thêm **quét bù** (a) `ShpCodRecords` `Pending AND ReconLineId IS NOT NULL` + vận đơn `Delivered` + `ConfirmedAtUtc` ⇒ `DanhGiaLaiKhiVanDonXacNhan` mỗi dòng một UoW; (b) vận đơn có `ProviderTrackingCode` mà **thiếu** dòng `ShpCodRecords` ⇒ tạo `Pending`/`Cancelled` (S6, `AQ5`); (c) vận đơn `Cancelled`/`Returned` có dòng `Pending` ⇒ `Cancelled`. 0 log `Information` trong vòng lặp (NFR-009).
+- `CodReconcileJob` (nhịp `ShippingHub.Cod.ReconcilePeriodSeconds`): liệt kê tenant (khuôn `ShipmentSubmitRetryJob`) × hãng; `CodReconcileRun` `SkipIfBusy` + `lock_skipped_total{module="shipping"}`; mỗi vận đơn một UoW; thêm **quét bù** (a) `ShpCodRecords` `Pending AND ReconLineId IS NOT NULL` + vận đơn `Delivered` + `ConfirmedAtUtc` ⇒ `DanhGiaLaiKhiVanDonXacNhan` mỗi dòng một UoW; (b) **quét bù dòng thiếu** (`D-629`, S6): trong `using (CurrentTenant.Change(tenantId))`, anti-join LINQ `AsNoTracking` chọn vận đơn `ProviderTrackingCode IS NOT NULL` mà **không** có dòng `ShpCodRecords`, theo trang, trần số vận đơn mỗi nhịp là hằng của job (`be` đo theo khuôn job `SHP-002`); **mỗi vận đơn một UoW `requiresNew`** gọi **cùng** cửa `ShipmentCodRecordProvisioner.DamBaoDongAsync` (§5.6) — **không** chạy lại SQL backfill, **không** SQL thô xuyên tenant, 0 `IgnoreQueryFilters()`; log `Debug` trong vòng lặp, **một** dòng `Information` tổng mỗi nhịp khi số dòng bù > 0; 0 metric mới (`TC-60` (f)); (c) vận đơn `Cancelled`/`Returned` có dòng `Pending` ⇒ `Cancelled`. 0 log `Information` trong vòng lặp (NFR-009).
 - `CodStaleRequestJob` (khoá `CodAdjustRetry`): `Requested` quá `StaleRequestMinutes` ⇒ `Unknown` + `CodAdjustUnknown` (không ném); `OtpSent`/`OtpFailed` quá `OtpExpiresAtUtc` ⇒ `OtpExpired` + `CodAdjustmentFailedEto`; **không** đụng `PendingApproval`/`Failed`. Guard `CodAdjustRetry:{tenant}:{adjustmentId}:{scheduledMinute}`.
 - Đăng ký 2 worker sau `ShippingHubApplicationModule.cs:82`, cùng nhánh cờ (`D-534`); test cờ thêm 2 tên worker.
 
 ### 5.6 Handler `ShpCodRecords`
 
-- `ShipmentCreatedEto` ⇒ UoW `requiresNew`; guard `CodRecordCreate:{tenant}:{shipment}`; đã có dòng ⇒ trả bình thường; chèn `Pending`, `Amount = Shipment.CodAmount` đọc từ DB (không tin ETO); `23505` theo tên ⇒ coi như đã có.
+- **Cửa tạo dòng `ShipmentCodRecordProvisioner.DamBaoDongAsync(shipmentId, ct)`** (`D-629` (2)) — **một** hàm cho ba bên gọi (handler `ShipmentCreatedEto`, nhánh "thiếu dòng" §5.3, quét bù §5.5 (b)); chạy trong UoW của bên gọi: nạp `Shipment` (bộ lọc tenant; không thấy ⇒ `0301`); đã có dòng ⇒ trả dòng đó (không ghi); chèn dòng `Amount`/`Currency`/`OrderId` đọc từ `ShpShipments` (không tin ETO), `Status = Cancelled` khi vận đơn `Cancelled`/`Returned`, ngược lại `Pending` (đúng `CASE` backfill §4); `23505` theo **tên** `UX_ShpCodRecords_TenantId_ShipmentId` ⇒ coi như đã có (đọc lại ở UoW mới). Cấm nơi thứ hai chèn `ShpCodRecords` (test quét: `InsertAsync` của `ShipmentCodRecord` chỉ trong lớp này).
+- `ShipmentCreatedEto` ⇒ UoW `requiresNew`; guard `CodRecordCreate:{tenant}:{shipment}`; gọi `DamBaoDongAsync`.
 - `ShipmentDeliveredEto` ⇒ UoW `requiresNew`; nạp dòng + `Shipment`; `DanhGiaLaiKhiVanDonXacNhan` trả `true` ⇒ `CodCollectedEto` cùng UoW; `xmin` xung đột ⇒ ném (inbox thử lại).
 - `CodCollectedEto` **không** tạo fact/sổ tiền ở bất kỳ đâu (`D-608`).
 
@@ -312,10 +325,13 @@ Nguyên văn SRS §6.1 (2 method, 4 DTO, luật lọc/trang/đầu vào sai). Hi
 | **`W28-2a`** domain + migration | `Domain.Shared` (2 enum, `Kind` 6/7, 15 mã, hằng index/CHECK/setting, độ dài); 2 entity + `CodAdjustmentStateMachine` + hàm miền `ShipmentCodRecord`; cấu hình EF + 2 `DbSet` + migration `Added_ShippingHub_Cod` (backfill); map Host 15 mã; sửa test đếm (§4) | `TC-06`, `TC-18`, `TC-29`, `TC-41`, `TC-49` (SQL thô), `TC-60` (d)(e), `TC-64` (a)(b), `TC-66` (c), `TC-33`, `TC-68` (map) + test enum số đích danh |
 | **`W28-2b`** yêu cầu/duyệt/từ chối | `ICodProviderClient` + factory + `ShippingHubCodProviderOptions`; Setting (7) + `CodApprovalPolicy`; khoá; quyền (5); `IShipmentCodAppService` + DTO; `ShipmentCodAdjuster.RequestAsync`/`Approve`/`Reject` (đến hết B1 + `RequestOtpAsync`/A1); route `GET`×2, `POST cod-adjustments`, `approve`, `reject` | `TC-02`, `TC-04`, `TC-08`, `TC-09`, `TC-12`–`TC-16`, `TC-40`, `TC-43`, `TC-44`–`TC-46`, `TC-48`, `TC-57`, `TC-58`, `TC-62`, `TC-25`, `TC-26`, `TC-42` |
 | **`W28-2c`** xác thực + xác nhận | `Verify` + §5.2 đủ outcome + §5.3 (CAS repo) + `Unknown`/`Failed` + lệch + 4 ETO + 6 metric + route `verify` | `TC-01`, `TC-03`, `TC-05`, `TC-07`, `TC-10`, `TC-11`, `TC-17`, `TC-19`, `TC-47`, `TC-50`, `TC-53`, `TC-56`, `TC-61`, `TC-68` |
-| **`W28-2d`** đối soát + job + handler | `ShipmentCodReconciler`, 2 job/worker, `CloseUnknown`, `TriggerReconcile`, 2 handler, quét bù, route `close-unknown`, `cod-reconcile` | `TC-20`, `TC-21` (a)(b), `TC-22`, `TC-23`, `TC-32`, `TC-54`, `TC-55`, `TC-59`, `TC-60` (a)(b)(c), `TC-63` (e)(f) qua hàm miền |
+| **`W28-2d`** đối soát + job + handler | `ShipmentCodReconciler`, 2 job/worker, `CloseUnknown`, `TriggerReconcile`, 2 handler, quét bù, route `close-unknown`, `cod-reconcile` | `TC-20`, `TC-21` (a)(b), `TC-22`, `TC-23`, `TC-32`, `TC-54`, `TC-55`, `TC-59`, `TC-60` (a)(b)(c)(f), `TC-63` (a)(c)–(h) qua hàm miền + handler `ShipmentDeliveredEto` (`D-627` (1)) |
 | **`W28-2e`** sổ đọc + quét kiến trúc | `ICodLedgerReader` + `CodLedgerReader`; test cách ly tenant, hiệu năng, quét mã | `TC-24`, `TC-30`, `TC-31`, `TC-34`, `TC-51`, `TC-52`, `TC-65`, `TC-66` (a)(b)(d), `TC-67` |
+| **`W28-2f`** Sales consumer (`D-626`; **sau `W28-2c`** — cần `CodAdjustmentConfirmedEto` đã có ở Contracts) | `Order.CapNhatCodTheoVanDon` + hằng `eCommerce:Order:0013` `CodKhongKhopVanDon` + map Host `409`; handler Sales `CodAdjustmentConfirmedEto` (UoW `requiresNew`, inbox + guard `CodAdjustConfirmed:{tenantId}:{adjustmentId}`, không thấy đơn ⇒ NÉM); `ProjectReference` `Sales.Application → ShippingHub.Application.Contracts` + dòng ngoại lệ đích danh ở test kiến trúc Sales (§2.1) | `TC-35`, `TC-36`, `TC-37`, `TC-38`, `TC-39` + ca map Host `0013` ⇒ `409` |
 
-Việc đầu tiên mỗi lát: `dotnet build` + test xanh trên nhánh; lát có DI mới (2b, 2d) ⇒ khởi động Host thật. `0` sửa `eCommerce.slnx`/`Directory.Packages.props`.
+⚠️ **`W28-2f` phụ thuộc CR-1 của `SAL-003` được tạm duyệt (M2)** — CR-1 hiện "chờ DOCREV + tạm duyệt M2, **chưa** duyệt" (`sal-003` dòng 11). Chưa tạm duyệt ⇒ `be` **không** mở `W28-2f` (không code feature khi tài liệu chưa duyệt — `CLAUDE.md` §6); `W28-2a`…`W28-2e` không phụ thuộc và chạy trước. Lát này chạm module `Sales` ⇒ không chạy song song với luồng khác sửa `Order.cs`.
+
+Việc đầu tiên mỗi lát: `dotnet build` + test xanh trên nhánh; lát có DI mới (2b, 2d, 2f) ⇒ khởi động Host thật. `0` sửa `eCommerce.slnx`/`Directory.Packages.props`.
 
 ---
 
@@ -325,7 +341,7 @@ Việc đầu tiên mỗi lát: `dotnet build` + test xanh trên nhánh; lát c�
 
 | BR | Lớp chịu trách nhiệm | Test |
 |---|---|---|
-| BR-01 gọi hãng mới đổi | `ShipmentCodAdjuster`; `Shipment.CodAmount` setter private; CAS repo | `TC-01`, `TC-09`, `TC-37`* |
+| BR-01 gọi hãng mới đổi | `ShipmentCodAdjuster`; `Shipment.CodAmount` setter private; CAS repo | `TC-01`, `TC-09`, `TC-37` |
 | BR-02 không hard-code hãng | `ShippingHubCodProviderOptions`, `ICodProviderClient` | `TC-02`, `TC-08`, `TC-16`, `TC-27`, `TC-44`–`TC-46` |
 | BR-03 2 bước | `CodAdjustmentStateMachine`, CHECK `_OtpSentAt`/`_OtpRequiresOtp` | `TC-01`, `TC-02`, `TC-29` |
 | BR-04 OTP không lưu/log/DTO | `VerifyCodAdjustmentDto`, guard payload không OTP | `TC-05` |
@@ -338,26 +354,27 @@ Việc đầu tiên mỗi lát: `dotnet build` + test xanh trên nhánh; lát c�
 | BR-11 `Unknown` + lối ra | §5.2, `ShipmentCodReconciler`, `CloseUnknown` | `TC-19`, `TC-47`, `TC-59` |
 | BR-12 idempotency | `IIdempotencyGuard` + 2 UNIQUE | `TC-04`, `TC-23`, `TC-57`, `TC-58`, `TC-60` |
 | BR-13 máy trạng thái NÉM | `CodAdjustmentStateMachine`, `xmin` ⇒ `0309` | `TC-03`, `TC-17`, `TC-18`, `TC-61` |
-| BR-14 không tự sửa số hãng | `ShipmentDiscrepancyWriter` | `TC-20`, `TC-21`, `TC-63`*, `TC-64` |
+| BR-14 không tự sửa số hãng | `ShipmentDiscrepancyWriter` | `TC-20`, `TC-21` (a)(b), `TC-63` (a)(c)–(h) qua hàm miền, `TC-64` (a)(b); `TC-63` (b) đường ETO, `TC-64` (c)(d), `TC-21` (c)(d) ⇒ **WP-29 (`D-627`)** |
 | BR-15 khoá | `ShippingHubLockKeys` | `TC-22`, `TC-42`, `TC-52` |
 | BR-16 `[Authorize]` cấp class | `ShipmentCodAppService`, controller | `TC-25`, `TC-26` |
 | BR-17 mã trong module | `ShippingHubErrorCodes` + map Host | `TC-33`, `TC-68` |
 | BR-18 không giữ transaction qua HTTP | `[UnitOfWork(isTransactional: false)]` + `requiresNew` | `TC-34` |
 | BR-19 NND | 4 unique NND | `TC-24`, `TC-49`, `PostgreSqlSchemaTests` |
 | BR-20 metric | `eCommerceMetricNames` | `TC-28` |
-| BR-21 `Order.CodAmount` theo COD | handler Sales (**`AQ1`**) | `TC-35`–`TC-39`* |
+| BR-21 `Order.CodAmount` theo COD | `Order.CapNhatCodTheoVanDon` + handler Sales `CodAdjustmentConfirmedEto` (lát `W28-2f`, `D-626`) | `TC-35`–`TC-39` |
 | BR-22 một yêu cầu mở + CAS | partial UNIQUE + `TrySetCodAmountAsync` | `TC-49`, `TC-50`, `TC-19` (c), `TC-61` |
 | BR-23 sổ đọc qua Contracts | `ICodLedgerReader` | `TC-65`–`TC-67` |
 
-`*` = phụ thuộc câu `AQ1`/`AQ2` (§9.2).
+Mọi BR có test trong WP-28; phần ghi "WP-29 (`D-627`)" là ca của đường `CodLineMatchedEto`, không phải BR thiếu test.
 
 ### 7.2 TC → tầng
 
 | Tầng | TC |
 |---|---|
-| Unit (`test/eCommerce.Tests`) | `TC-01`–`TC-03`, `TC-06`–`TC-16`, `TC-18`, `TC-22`, `TC-25`–`TC-28`, `TC-30`, `TC-31`, `TC-33`, `TC-35`*, `TC-36`*, `TC-38`*, `TC-39`*, `TC-40`–`TC-48`, `TC-52`, `TC-57`, `TC-59`, `TC-62`, `TC-66` |
-| Integration PostgreSQL (`test/eCommerce.IntegrationTests`) | `TC-04`, `TC-17`, `TC-20`, `TC-21`, `TC-23`, `TC-24`, `TC-29`, `TC-32`, `TC-37`*, `TC-49`, `TC-50`, `TC-51`, `TC-53`–`TC-56`, `TC-60`, `TC-61` (partial UNIQUE), `TC-63`*, `TC-64`, `TC-65`, `TC-67` |
-| Endpoint/Host HTTP | `TC-19` (`409`), `TC-68`, ma trận `200/401/403` 8 route, `TC70` Host `38` mã |
+| Unit (`test/eCommerce.Tests`) | `TC-01`–`TC-03`, `TC-06`–`TC-16`, `TC-18`, `TC-22`, `TC-25`–`TC-28`, `TC-30`, `TC-31`, `TC-33`, `TC-35` (Sales.Domain), `TC-36` (Sales.Application), `TC-38`, `TC-39`, `TC-40`–`TC-48`, `TC-52`, `TC-57`, `TC-59`, `TC-62`, `TC-66`; quét `D-630` (0 hiện thực `ICodProviderClient` ngoài `test/`); test khoá giá trị + quét token `D-504`; reflection ETO `D-628` |
+| Integration PostgreSQL (`test/eCommerce.IntegrationTests`) | `TC-04`, `TC-17`, `TC-20`, `TC-21` (a)(b), `TC-23`, `TC-24`, `TC-29`, `TC-32`, `TC-37`, `TC-49`, `TC-50`, `TC-51`, `TC-53`–`TC-56`, `TC-60` (a)–(f), `TC-61` (partial UNIQUE), `TC-63` (a)(c)–(h) qua hàm miền + handler `ShipmentDeliveredEto`, `TC-64` (a)(b), `TC-65`, `TC-67` |
+| WP-29 (`D-627`) | `TC-63` (b) đường ETO `CodLineMatchedEto`, `TC-64` (c)(d), `TC-21` (c)(d) |
+| Endpoint/Host HTTP | `TC-19` (`409`), `TC-68`, ma trận `200/401/403` 8 route, `TC70` Host `38` mã, map `eCommerce:Order:0013` ⇒ `409`, Host `Development` `POST cod-adjustments` ⇒ `400` `0101`, 0 dòng (`D-630`) |
 | Unit + Integration | `TC-05`, `TC-19`, `TC-34`, `TC-58`, `TC-61` |
 
 ---
@@ -367,45 +384,49 @@ Việc đầu tiên mỗi lát: `dotnet build` + test xanh trên nhánh; lát c�
 | # | Rủi ro | Giảm thiểu |
 |---|---|---|
 | R1 | 0 adapter hãng thật ⇒ tính năng không dùng được ở production tới khi Q2 trả lời | đúng thiết kế fail-closed (`0101`); chặn release ghi ở SRS §6.3 |
-| R2 | Guard `ThatBai` không so payload (`IdempotencyGuard.cs:124-126`) ⇒ POST lặp khác nội dung sau lỗi đi vào `xuLy` | bước (a) §5.1 so `PayloadHash` của dòng (`AQ4`) |
+| R2 | Guard `ThatBai` không so payload (`IdempotencyGuard.cs:124-126`) ⇒ POST lặp khác nội dung sau lỗi đi vào `xuLy` | bước (a) §5.1 so `PayloadHash` của dòng; mã theo `D-504`/`D-515` (1) |
 | R3 | `ExecuteUpdate` đổi `xmin` của `ShpShipments` ⇒ webhook đang giữ entity cũ xung đột | đường thử lại `SHP-002` có sẵn; `qa` thêm ca đồng thời COD × webhook |
-| R4 | ETO là thông báo ⇒ consumer tiền phải có đường bắt kịp | nợ có chủ (`AQ3`), test field→column |
+| R4 | ETO là thông báo ⇒ consumer tiền phải có đường bắt kịp | `D-628`: fail-closed phía consumer (NÉM ⇒ DLQ) + `TC-38` + test reflection danh sách bao đóng; nợ đường bắt kịp có chủ |
 | R5 | Backfill `ON CONFLICT` trên index NND chưa chạy thật | `TC-60` (d) chạy hai lần trên PostgreSQL; `pg_dump` trước |
 | R6 | Đếm trần "ngày UTC+7" lệch biên | hàm thuần tính `[startUtc, endUtc)` + ca biên 16:59:59/17:00 UTC |
-| R7 | FE `W28-3` không có hãng giả để thao tác | `AQ6` |
+| R7 | FE `W28-3` không có hãng giả để thao tác | `D-630`: không adapter mô phỏng; FE dựng trạng thái bằng dữ liệu giả ở unit test FE; E2E đổi COD + OTP là nợ chờ sandbox GHN (R3-2) |
+| R9 | `W28-2f` chạm module `Sales` và phụ thuộc CR-1 `SAL-003` chưa tạm duyệt | lát cuối, sau `W28-2c`; chưa tạm duyệt ⇒ không mở lát (§6) |
+| R10 | `Collected` không đạt được trong WP-28 (`D-627`) | đúng fail-closed P4/`D-608`; consumer `REP`/`ACC` không được giả định có `Collected` trước WP-29 |
 | R8 | Redis chết ⇒ mất tuần tự | hàng rào DB: 3 UNIQUE + `xmin` + CAS |
 
 ---
 
 ## 9. SRS-delta và câu hỏi
 
-### 9.1 SRS-delta (BA sửa — arch **không** sửa SRS)
+### 9.1 SRS-delta (BA sửa — arch **không** sửa SRS) — **cả 12 dòng đã áp vào SRS v0.14** (BA, N285; SRS §15.4 dòng v0.14)
 
-| # | Chỗ SRS | Sửa |
+| # | Chỗ SRS | Sửa | Trạng thái |
+|---|---|---|---|
+| S1 | D7, §8.2 bảng khoá "TTL 30 s" | "chờ `ShippingHub.LockWaitSeconds`; giữ suốt bước 3–7, nhả khi xong; tiến trình chết ⇒ lease Redis hết hạn" | ✅ đã áp v0.14 |
+| S2 | §1 bước 3 "đọc yêu cầu **chưa hấp thụ** … cùng `RequestKey` ⇒ trả lại" | tra theo `IdempotencyKey` **mọi trạng thái**; `PayloadHash` khác ⇒ `Messaging:0001` (`D-504`/`D-515` (1)) | ✅ đã áp v0.14 |
+| S3 | §7.1 `CodDiscrepancyFoundEto` | dùng lại `ShipmentDiscrepancyFoundEto` | ✅ đã áp v0.14 |
+| S4 | §7.1 cột "Idempotent?" | phân loại `INotificationEvent` cho 4 ETO + nợ đường bắt kịp (`D-628`) | ✅ đã áp v0.14 |
+| S5 | §6.1 `IShipmentCodRepository.TryApplyTransitionAsync` | entity + `xmin` cho `ShpCodAdjustments`; `IShipmentCodLedgerRepository.TrySetCodAmountAsync` (CAS) cho `ShpShipments` | ✅ đã áp v0.14 |
+| S6 | §3.3 "Tạo" | quét bù dòng thiếu theo tenant qua cùng cửa tạo dòng (`D-629`) | ✅ đã áp v0.14 |
+| S7 | §8.2 khoá `shipping:cod-provider-config` | bỏ (0 bên gọi) | ✅ đã áp v0.14 |
+| S8 | §6.1 | `IShipmentCodAdjuster` ở `Application`; `ICodProviderClient` ở `Domain`; `CanChangeCodInStatus(ShipmentStatus)` | ✅ đã áp v0.14 |
+| S9 | §1 bước 2, §12 | tiền tệ ≠ `CodCurrency` ⇒ `0308`; Setting không parse được ⇒ `0101` | ✅ đã áp v0.14 |
+| S10 | §3.2 #1, §12 `202` | ghi thẳng `PendingApproval` lúc INSERT; HTTP `200` + `status=PendingApproval` | ✅ đã áp v0.14 |
+| S11 | §5.2 `ShpDiscrepancies` `RunId` | `"adj:" + AdjustmentId:N` (≤ 40) | ✅ đã áp v0.14 |
+| S12 | §11 mục 8, 11; §14 `TC-35`–`TC-39`, `TC-63`, `TC-64` (c)(d) | Sales trong WP-28 lát `W28-2f` (`D-626`); đường `CodLineMatchedEto` sang WP-29 (`D-627`) | ✅ đã áp v0.14 |
+
+Vòng 2 **không** sinh SRS-delta mới: tên cửa `ShipmentCodRecordProvisioner.DamBaoDongAsync` là chi tiết hiện thực (SRS v0.14 ghi "cùng cửa tạo dòng của handler").
+
+### 9.2 Câu hỏi — **đã đóng hết** (0 câu mở)
+
+| Id | Câu | Kết quả |
 |---|---|---|
-| S1 | D7, §8.2 bảng khoá "TTL 30 s" | thay bằng "chờ `ShippingHub.LockWaitSeconds`; giữ suốt bước 3–7, nhả khi xong; tiến trình chết ⇒ lease Redis hết hạn" |
-| S2 | §1 bước 3 "đọc yêu cầu **chưa hấp thụ** … cùng `RequestKey` ⇒ trả lại" | tra theo `IdempotencyKey` **mọi trạng thái** (yêu cầu đã `Failed` vẫn phát lại); `PayloadHash` khác ⇒ `Messaging:0001` |
-| S3 | §7.1 `CodDiscrepancyFoundEto` | dùng lại `ShipmentDiscrepancyFoundEto` (đã có `Kind` + 2 số tiền) |
-| S4 | §7.1 cột "Idempotent?" | ghi phân loại `INotificationEvent` cho 4 ETO + nợ đường bắt kịp (`AQ3`) |
-| S5 | §6.1 `IShipmentCodRepository.TryApplyTransitionAsync` | entity + `xmin` (khuôn module) cho `ShpCodAdjustments`; `IShipmentCodLedgerRepository.TrySetCodAmountAsync` (CAS) cho `ShpShipments` |
-| S6 | §3.3 "Tạo" | thêm quét bù dòng thiếu trong job COD (`ShipmentCreatedEto` là thông báo) (`AQ5`) |
-| S7 | §8.2 khoá `shipping:cod-provider-config` | bỏ (0 bên gọi) |
-| S8 | §6.1 | `IShipmentCodAdjuster` ở `Application` (không Contracts); `ICodProviderClient` ở `Domain`; `CanChangeCodInStatus(ShipmentStatus)` |
-| S9 | §1 bước 2, §12 | tiền tệ ≠ `CodCurrency` ⇒ `0308`; Setting không parse được ⇒ `0101` |
-| S10 | §3.2 #1, §12 `202` | ghi thẳng `PendingApproval` lúc INSERT; HTTP `200` + `status=PendingApproval` |
-| S11 | §5.2 `ShpDiscrepancies` "`RunId = "adj:" + AdjustmentId`" | `"adj:" + AdjustmentId:N` (≤ 40) |
-| S12 | §11 mục 8, 11; §14 `TC-35`–`TC-39`, `TC-63`, `TC-64` (c)(d) | theo kết quả `AQ1`/`AQ2` |
-
-### 9.2 Câu hỏi mở (ORCH đưa `decider`)
-
-| Id | Câu | Đề xuất |
-|---|---|---|
-| `SHP-003-AQ1` | Handler Sales `CodAdjustmentConfirmedEto` + hàm so-và-đặt `Order` (`D-117`) làm trong WP-28? | (a) hoãn sang WP có `SAL-003` (mã lỗi `Order` chưa gán — F8 N2) |
-| `SHP-003-AQ2` | Handler `CodLineMatchedEto` khi ETO chưa có | (a) hoãn sang WP-29; WP-28 dựng hàm miền + cửa 2 + quét bù |
-| `SHP-003-AQ3` | Phân loại 4 ETO COD | (a) `INotificationEvent` (khuôn `D-515` (2)) |
-| `SHP-003-AQ4` | Mã khi phát lại sau `ThatBai` mà payload khác | (a) hằng bản sao `eCommerce:Messaging:0001` trong `ShippingHubConsts` (khuôn `D-504`) |
-| `SHP-003-AQ5` | Quét bù `ShpCodRecords` thiếu trong job COD | (a) có |
-| `SHP-003-AQ6` | Adapter COD mô phỏng trong code sản phẩm cho Dev/FE | (a) không — chỉ fake trong test |
+| `SHP-003-AQ1` | Handler Sales `CodAdjustmentConfirmedEto` + hàm `Order` trong WP-28? | **`D-626`**: làm trong WP-28, lát `W28-2f`; CR-1 `sal-003` §7.5, mã `eCommerce:Order:0013` (khác đề xuất (a) của ARCH) |
+| `SHP-003-AQ2` | Handler `CodLineMatchedEto` khi ETO chưa có | **`D-627`**: sang WP-29; WP-28 dựng hàm miền + cửa 2 + quét bù |
+| `SHP-003-AQ3` | Phân loại 4 ETO COD | **`D-628`**: `INotificationEvent`, danh sách bao đóng đích danh trong test |
+| `SHP-003-AQ4` | Mã khi phát lại sau `ThatBai` mà payload khác | **đóng theo `D-504` + `D-515` (1)** (không dòng mới): hằng `ShippingHubConsts.MaXungDotPayloadMessaging` |
+| `SHP-003-AQ5` | Quét bù `ShpCodRecords` thiếu | **`D-629`**: có, theo tenant, qua cùng cửa tạo dòng |
+| `SHP-003-AQ6` | Adapter COD mô phỏng | **`D-630`**: không; fake chỉ ở `test/` |
 
 ---
 
