@@ -6071,6 +6071,262 @@
         }
       }
     },
+    "/api/v1/shipping/shipments/{id}/cod": {
+      "get": {
+        "tags": [
+          "Shipment"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.ShipmentCodDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.ShipmentCodDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.ShipmentCodDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shipping/shipments/{id}/cod-adjustments": {
+      "get": {
+        "tags": [
+          "Shipment"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "SkipCount",
+            "in": "query",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "MaxResultCount",
+            "in": "query",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.CodAdjustmentDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.CodAdjustmentDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.CodAdjustmentDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Shipment"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.RequestCodAdjustmentDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.RequestCodAdjustmentDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.RequestCodAdjustmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.CodAdjustmentDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.CodAdjustmentDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.CodAdjustmentDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shipping/cod-adjustments/{adjustmentId}/approve": {
+      "post": {
+        "tags": [
+          "Shipment"
+        ],
+        "parameters": [
+          {
+            "name": "adjustmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.CodAdjustmentDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.CodAdjustmentDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.CodAdjustmentDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shipping/cod-adjustments/{adjustmentId}/reject": {
+      "post": {
+        "tags": [
+          "Shipment"
+        ],
+        "parameters": [
+          {
+            "name": "adjustmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.CodReasonDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.CodReasonDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.CodReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.CodAdjustmentDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.CodAdjustmentDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.CodAdjustmentDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/stock/balances": {
       "get": {
         "tags": [
@@ -7518,6 +7774,23 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.CarrierStatusMappingDto"
+            },
+            "nullable": true
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.CodAdjustmentDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.CodAdjustmentDto"
             },
             "nullable": true
           },
@@ -21923,6 +22196,123 @@
         },
         "additionalProperties": false
       },
+      "eCommerce.ShippingHub.Shipments.CodAdjustmentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "shipmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "attemptNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "status": {
+            "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.CodAdjustmentStatus"
+          },
+          "oldCodAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "newCodAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "requiresOtp": {
+            "type": "boolean"
+          },
+          "otpExpiresAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "otpAttemptCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "requestedBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requestedAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "approvedBy": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "approvedAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "closedBy": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "closedAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "confirmedAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "failureCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "failureReason": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "eCommerce.ShippingHub.Shipments.CodAdjustmentStatus": {
+        "enum": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "type": "integer",
+        "format": "int32"
+      },
+      "eCommerce.ShippingHub.Shipments.CodReasonDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "maxLength": 512,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "eCommerce.ShippingHub.Shipments.CreateShipmentDto": {
         "type": "object",
         "properties": {
@@ -22170,7 +22560,79 @@
         },
         "additionalProperties": false
       },
+      "eCommerce.ShippingHub.Shipments.RequestCodAdjustmentDto": {
+        "required": [
+          "newCodAmount"
+        ],
+        "type": "object",
+        "properties": {
+          "requestKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "newCodAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true
+          },
+          "reason": {
+            "maxLength": 512,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "eCommerce.ShippingHub.Shipments.ShipmentAttemptResult": {
+        "enum": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "type": "integer",
+        "format": "int32"
+      },
+      "eCommerce.ShippingHub.Shipments.ShipmentCodDto": {
+        "type": "object",
+        "properties": {
+          "shipmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "codAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "codCurrency": {
+            "type": "string",
+            "nullable": true
+          },
+          "codLastConfirmedAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "collectionStatus": {
+            "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.ShipmentCodRecordStatus"
+          },
+          "collectedAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "openAdjustment": {
+            "$ref": "#/components/schemas/eCommerce.ShippingHub.Shipments.CodAdjustmentDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "eCommerce.ShippingHub.Shipments.ShipmentCodRecordStatus": {
         "enum": [
           0,
           1,

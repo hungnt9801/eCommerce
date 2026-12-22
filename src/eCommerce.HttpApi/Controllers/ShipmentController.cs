@@ -13,7 +13,7 @@ namespace eCommerce.HttpApi.Controllers;
 /// (2 ước tính phí · 2 hãng · 2 bảng giá — `GET`/`PUT` carriers, `GET`/`POST` rates; nhập bảng giá ở `POST rates/import`).
 ///
 /// 🔐 Class <c>[Authorize]</c> (không policy); MỖI action <c>[Authorize(&lt;quyền của method app service cùng tên&gt;)]</c>; 0 <c>[AllowAnonymous]</c> (BR-016).
-/// 🚨 Mỗi action chỉ UỶ QUYỀN 1:1 sang <see cref="IShipmentAppService"/> — controller KHÔNG đụng repository/<c>DbContext</c>, KHÔNG tự map lỗi
+/// 🚨 Mỗi action chỉ UỶ QUYỀN 1:1 sang <see cref="IShipmentAppService"/> (hoặc <see cref="IShipmentCodAppService"/> cho COD — <c>SHP-003</c>) — controller KHÔNG đụng repository/<c>DbContext</c>, KHÔNG tự map lỗi
 /// (Host map <c>eCommerce:Shipping:*</c> → HTTP ở khối <c>AbpExceptionHttpStatusCodeOptions</c>).
 /// 📌 Route cố định <c>/api/v1/shipping/...</c> (`D-525`; không dùng đường quy ước <c>/api/app</c>) ⇒ <c>ShipmentAppService</c> gắn <c>[RemoteService(IsEnabled = false)]</c> để
 /// ConventionalControllers KHÔNG sinh route thứ hai (arch §3.1). Trả <c>PagedResultDto</c> của hợp đồng (không bọc <c>ApiPage</c>).
@@ -24,9 +24,13 @@ namespace eCommerce.HttpApi.Controllers;
 public class ShipmentController : AbpControllerBase
 {
     private readonly IShipmentAppService _shipments;
+    private readonly IShipmentCodAppService _cod;
 
-    public ShipmentController(IShipmentAppService shipments)
-        => _shipments = shipments;
+    public ShipmentController(IShipmentAppService shipments, IShipmentCodAppService cod)
+    {
+        _shipments = shipments;
+        _cod = cod;
+    }
 
     /// <summary>⭐ Tạo vận đơn cho đơn (idempotent — đã có vận đơn hiệu lực ⇒ trả vận đơn hiện có). Body chỉ có <c>note</c> (tuỳ chọn). 🔐 <c>Shipping.Shipments.Create</c>.</summary>
     [HttpPost("orders/{orderId:guid}/shipments")]
@@ -157,6 +161,48 @@ public class ShipmentController : AbpControllerBase
     [Authorize(eCommerceConsts.Permissions.Shipping.StatusMappingsApprove)]
     public Task<CarrierStatusMappingDto> ApproveStatusMappingAsync(Guid id)
         => _shipments.ApproveStatusMappingAsync(id);
+
+    // ═══════════ Lát W28-2b2 (SHP-003, SRS §6.2): 5 route COD — uỷ quyền 1:1 sang `IShipmentCodAppService`. 3 route còn lại (verify, close-unknown, cod-reconcile) thêm cùng hiện thực ở lát sau ═══════════
+
+    /// <summary>COD hiện hành của vận đơn + yêu cầu đổi đang mở. 🔐 <c>Shipping.Cod.View</c>.</summary>
+    [HttpGet("shipments/{id:guid}/cod")]
+    [Authorize(eCommerceConsts.Permissions.Shipping.CodView)]
+    public Task<ShipmentCodDto> GetCodAsync(Guid id)
+        => _cod.GetAsync(id);
+
+    /// <summary>Lịch sử yêu cầu đổi COD — CHỈ ĐỌC, mới nhất trước. 🔐 <c>Shipping.Cod.View</c>.</summary>
+    [HttpGet("shipments/{id:guid}/cod-adjustments")]
+    [Authorize(eCommerceConsts.Permissions.Shipping.CodView)]
+    public Task<PagedResultDto<CodAdjustmentDto>> GetCodAdjustmentsAsync(Guid id, [FromQuery] PagedResultRequestDto paging)
+        => _cod.GetAdjustmentsAsync(new GetCodAdjustmentsInput { ShipmentId = id, SkipCount = paging.SkipCount, MaxResultCount = paging.MaxResultCount });
+
+    /// <summary>
+    /// ⭐ Yêu cầu đổi COD. <c>requestKey</c> trong body là khoá chống gửi trùng; header <c>Idempotency-Key</c> tuỳ chọn, chỉ là bản sao (khác body ⇒ <c>0315</c>).
+    /// Hãng chưa cấu hình đổi COD ⇒ <c>400</c> (<c>0101</c>), 0 dòng. 🔐 <c>Shipping.Cod.Adjust</c>.
+    /// </summary>
+    [HttpPost("shipments/{id:guid}/cod-adjustments")]
+    [Authorize(eCommerceConsts.Permissions.Shipping.CodAdjust)]
+    // 🚨 PHẢI cùng thuộc tính với `ShipmentCodAppService` (`D-503` Q3, cùng lý do `CreateAsync`) — áp cho cả 3 action POST bên dưới.
+    [UnitOfWork(isTransactional: false)]
+    public Task<CodAdjustmentDto> RequestCodAdjustmentAsync(Guid id, [FromBody] RequestCodAdjustmentDto input)
+    {
+        input.IdempotencyKeyHeader = Request.Headers.TryGetValue("Idempotency-Key", out var header) ? header.ToString() : null;
+        return _cod.RequestAdjustmentAsync(id, input);
+    }
+
+    /// <summary>Duyệt yêu cầu đang chờ rồi gọi hãng trong cùng lời gọi. Không chờ duyệt ⇒ <c>409</c> (<c>0305</c>). 🔐 <c>Shipping.Cod.Approve</c>.</summary>
+    [HttpPost("cod-adjustments/{adjustmentId:guid}/approve")]
+    [Authorize(eCommerceConsts.Permissions.Shipping.CodApprove)]
+    [UnitOfWork(isTransactional: false)]
+    public Task<CodAdjustmentDto> ApproveCodAdjustmentAsync(Guid adjustmentId)
+        => _cod.ApproveAdjustmentAsync(adjustmentId);
+
+    /// <summary>Từ chối yêu cầu đang chờ, bắt buộc lý do ≥ 10 ký tự (<c>0312</c>); 0 lời gọi hãng. 🔐 <c>Shipping.Cod.Approve</c>.</summary>
+    [HttpPost("cod-adjustments/{adjustmentId:guid}/reject")]
+    [Authorize(eCommerceConsts.Permissions.Shipping.CodApprove)]
+    [UnitOfWork(isTransactional: false)]
+    public Task<CodAdjustmentDto> RejectCodAdjustmentAsync(Guid adjustmentId, [FromBody] CodReasonDto input)
+        => _cod.RejectAdjustmentAsync(adjustmentId, input);
 }
 
 /// <summary>Body sửa tay trạng thái (<c>shipmentId</c> lấy từ route): đích + <c>reason</c> bắt buộc (≤ 500) — kiểm lại ở app service.</summary>

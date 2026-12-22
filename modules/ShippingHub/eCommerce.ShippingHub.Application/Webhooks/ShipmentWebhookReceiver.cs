@@ -34,10 +34,10 @@ namespace eCommerce.ShippingHub.Webhooks;
 public class ShipmentWebhookReceiver : ITransientDependency
 {
     /// <summary>
-    /// <c>eCommerce:Messaging:0001</c> (<c>PayloadConflict</c>, XC-002) — mã <c>ErrorCode</c> của log E8. Khai cục bộ: <c>ShippingHub.Application</c> chỉ được dùng kiểu <c>Messaging</c> trong
+    /// <c>eCommerce:Messaging:0001</c> (<c>PayloadConflict</c>, XC-002) — mã <c>ErrorCode</c> của log E8. Lấy từ hằng bản sao của module: <c>ShippingHub.Application</c> chỉ được dùng kiểu <c>Messaging</c> trong
     /// namespace <c>Idempotency</c> và KHÔNG dùng <c>MessagingErrorCodes</c> (<c>D-515</c> (1), test B2 quét <c>using</c>).
     /// </summary>
-    public const string PayloadConflictErrorCode = "eCommerce:Messaging:0001";
+    public const string PayloadConflictErrorCode = ShippingHubConsts.MaXungDotPayloadMessaging;
 
     private readonly IShipmentWebhookVerifierFactory _factory;
     private readonly IWebhookTenantResolver _tenants;

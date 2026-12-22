@@ -52,6 +52,11 @@ public static class ShippingHubConsts
     public const int RequestKeyMaxLength = 64;
     /// <summary><c>ShpCodAdjustments.IdempotencyKey</c> <c>varchar(160)</c> — <c>CodAdjust:{tenantId}:{shipmentId}:{requestKey}</c> (dài nhất 148).</summary>
     public const int IdempotencyKeyMaxLength = 160;
+    /// <summary>
+    /// Bản sao chuỗi của mã "cùng khoá chống trùng, khác nội dung" bên module Messaging — dùng khi phát lại NGOÀI guard idempotency (dòng yêu cầu đã có, nội dung khác).
+    /// ShippingHub không được tham chiếu lớp hằng của Messaging (<c>D-504</c>, <c>D-515</c> (1)); test khoá hai giá trị bằng nhau. Host đã map <c>409</c> theo giá trị chuỗi.
+    /// </summary>
+    public const string MaXungDotPayloadMessaging = "eCommerce:Messaging:0001";
     /// <summary><c>ShpCodAdjustments.ProviderRequestRef</c> <c>varchar(128)</c> — KHÔNG chứa OTP.</summary>
     public const int ProviderRequestRefMaxLength = 128;
     /// <summary><c>ShpCodRecords.ReconciledByRunId</c> <c>varchar(32)</c>.</summary>

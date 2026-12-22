@@ -4541,6 +4541,200 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/shipping/shipments/{id}/cod": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentCodDto"];
+                        "application/json": components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentCodDto"];
+                        "text/json": components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentCodDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipping/shipments/{id}/cod-adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    SkipCount?: number;
+                    MaxResultCount?: number;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.CodAdjustmentDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "application/json": components["schemas"]["Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.CodAdjustmentDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "text/json": components["schemas"]["Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.CodAdjustmentDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.ShippingHub.Shipments.RequestCodAdjustmentDto"];
+                    "text/json": components["schemas"]["eCommerce.ShippingHub.Shipments.RequestCodAdjustmentDto"];
+                    "application/*+json": components["schemas"]["eCommerce.ShippingHub.Shipments.RequestCodAdjustmentDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.ShippingHub.Shipments.CodAdjustmentDto"];
+                        "application/json": components["schemas"]["eCommerce.ShippingHub.Shipments.CodAdjustmentDto"];
+                        "text/json": components["schemas"]["eCommerce.ShippingHub.Shipments.CodAdjustmentDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipping/cod-adjustments/{adjustmentId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    adjustmentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.ShippingHub.Shipments.CodAdjustmentDto"];
+                        "application/json": components["schemas"]["eCommerce.ShippingHub.Shipments.CodAdjustmentDto"];
+                        "text/json": components["schemas"]["eCommerce.ShippingHub.Shipments.CodAdjustmentDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipping/cod-adjustments/{adjustmentId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    adjustmentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.ShippingHub.Shipments.CodReasonDto"];
+                    "text/json": components["schemas"]["eCommerce.ShippingHub.Shipments.CodReasonDto"];
+                    "application/*+json": components["schemas"]["eCommerce.ShippingHub.Shipments.CodReasonDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.ShippingHub.Shipments.CodAdjustmentDto"];
+                        "application/json": components["schemas"]["eCommerce.ShippingHub.Shipments.CodAdjustmentDto"];
+                        "text/json": components["schemas"]["eCommerce.ShippingHub.Shipments.CodAdjustmentDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stock/balances": {
         parameters: {
             query?: never;
@@ -5395,6 +5589,11 @@ export interface components {
         };
         "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.CarrierStatusMappingDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
             items?: components["schemas"]["eCommerce.ShippingHub.Shipments.CarrierStatusMappingDto"][] | null;
+            /** Format: int64 */
+            totalCount?: number;
+        };
+        "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.ShippingHub.Shipments.CodAdjustmentDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["eCommerce.ShippingHub.Shipments.CodAdjustmentDto"][] | null;
             /** Format: int64 */
             totalCount?: number;
         };
@@ -10317,6 +10516,50 @@ export interface components {
             /** Format: date-time */
             approvedAtUtc?: string | null;
         };
+        "eCommerce.ShippingHub.Shipments.CodAdjustmentDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            shipmentId?: string;
+            /** Format: int32 */
+            attemptNo?: number;
+            status?: components["schemas"]["eCommerce.ShippingHub.Shipments.CodAdjustmentStatus"];
+            /** Format: double */
+            oldCodAmount?: number;
+            /** Format: double */
+            newCodAmount?: number;
+            currency?: string | null;
+            reason?: string | null;
+            requiresOtp?: boolean;
+            /** Format: date-time */
+            otpExpiresAtUtc?: string | null;
+            /** Format: int32 */
+            otpAttemptCount?: number;
+            /** Format: uuid */
+            requestedBy?: string;
+            /** Format: date-time */
+            requestedAtUtc?: string;
+            /** Format: uuid */
+            approvedBy?: string | null;
+            /** Format: date-time */
+            approvedAtUtc?: string | null;
+            /** Format: uuid */
+            closedBy?: string | null;
+            /** Format: date-time */
+            closedAtUtc?: string | null;
+            /** Format: date-time */
+            confirmedAtUtc?: string | null;
+            failureCode?: string | null;
+            failureReason?: string | null;
+        };
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "eCommerce.ShippingHub.Shipments.CodAdjustmentStatus": 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+        "eCommerce.ShippingHub.Shipments.CodReasonDto": {
+            reason?: string | null;
+        };
         "eCommerce.ShippingHub.Shipments.CreateShipmentDto": {
             note?: string | null;
         };
@@ -10395,11 +10638,36 @@ export interface components {
             failureCode?: string | null;
             isReplay?: boolean;
         };
+        "eCommerce.ShippingHub.Shipments.RequestCodAdjustmentDto": {
+            requestKey?: string | null;
+            /** Format: double */
+            newCodAmount: number;
+            currency?: string | null;
+            reason?: string | null;
+        };
         /**
          * Format: int32
          * @enum {integer}
          */
         "eCommerce.ShippingHub.Shipments.ShipmentAttemptResult": 0 | 1 | 2 | 3 | 4;
+        "eCommerce.ShippingHub.Shipments.ShipmentCodDto": {
+            /** Format: uuid */
+            shipmentId?: string;
+            /** Format: double */
+            codAmount?: number;
+            codCurrency?: string | null;
+            /** Format: date-time */
+            codLastConfirmedAtUtc?: string | null;
+            collectionStatus?: components["schemas"]["eCommerce.ShippingHub.Shipments.ShipmentCodRecordStatus"];
+            /** Format: date-time */
+            collectedAtUtc?: string | null;
+            openAdjustment?: components["schemas"]["eCommerce.ShippingHub.Shipments.CodAdjustmentDto"];
+        };
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "eCommerce.ShippingHub.Shipments.ShipmentCodRecordStatus": 0 | 1 | 2 | 3 | 4;
         "eCommerce.ShippingHub.Shipments.ShipmentCreateAttemptDto": {
             /** Format: uuid */
             id?: string;

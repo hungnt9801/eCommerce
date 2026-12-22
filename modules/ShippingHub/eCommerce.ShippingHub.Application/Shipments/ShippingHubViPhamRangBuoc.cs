@@ -31,4 +31,10 @@ public static class ShippingHubViPhamRangBuoc
     public static bool LaTrungVanDonCuaDon(Exception? ex)
         => LaTrungTheoTen(ex, ShippingHubConsts.IndexNames.UxShipmentOrderGeneration)
            || LaTrungTheoTen(ex, ShippingHubConsts.IndexNames.UxShipmentClientOrderCode);
+
+    /// <summary>Trùng một trong ba unique của <c>ShpCodAdjustments</c> — có luồng khác vừa ghi yêu cầu cho cùng vận đơn (khoá phân tán mất hiệu lực giữa chừng).</summary>
+    public static bool LaTrungYeuCauDoiCod(Exception? ex)
+        => LaTrungTheoTen(ex, ShippingHubConsts.IndexNames.UxCodAdjustmentIdempotencyKey)
+           || LaTrungTheoTen(ex, ShippingHubConsts.IndexNames.UxCodAdjustmentOpen)
+           || LaTrungTheoTen(ex, ShippingHubConsts.IndexNames.UxCodAdjustmentAttemptNo);
 }

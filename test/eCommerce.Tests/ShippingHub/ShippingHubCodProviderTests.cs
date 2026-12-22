@@ -25,6 +25,12 @@ internal sealed class FakeCodProviderClient : ICodProviderClient
     public CodProviderSnapshot DocLai { get; set; } = CodProviderSnapshot.Unreadable;
     public List<string> LoiGoi { get; } = [];
 
+    /// <summary>Chạy trước mỗi lời gọi (kiểm điều kiện, hoặc mô phỏng việc xảy ra giữa chừng).</summary>
+    public Action<string>? TruocLoiGoi { get; set; }
+
+    /// <summary>Có ⇒ mọi lời gọi ném ngoại lệ này (vẫn được đếm).</summary>
+    public Exception? Nem { get; set; }
+
     public bool CanChangeCodInStatus(ShipmentStatus shipmentStatus) => ChoDoi.Contains(shipmentStatus);
 
     public Task<CodProviderOtpRequestResult> RequestOtpAsync(CodChangeRequest request, CancellationToken ct = default) => Ghi("otp", KetQuaOtp);
@@ -34,8 +40,9 @@ internal sealed class FakeCodProviderClient : ICodProviderClient
 
     private Task<T> Ghi<T>(string ten, T kq)
     {
+        TruocLoiGoi?.Invoke(ten);
         LoiGoi.Add(ten);
-        return Task.FromResult(kq);
+        return Nem is null ? Task.FromResult(kq) : Task.FromException<T>(Nem);
     }
 }
 

@@ -55,11 +55,11 @@ public class ShippingHubLat2f2Tests
     private static MethodInfo AppMethod(string ten) => typeof(ShipmentAppService).GetMethod(ten, BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)!;
 
     [Fact]
-    public void TC08_f_Controller_co_DUNG_19_action_cong_khai_khop_19_method_cua_app_service()
+    public void TC08_f_Controller_co_DUNG_24_action__19_khop_method_cua_IShipmentAppService_5_khop_IShipmentCodAppService()
     {
         var actions = typeof(ShipmentController).GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Select(m => m.Name).OrderBy(x => x).ToArray();
-        Assert.Equal(19, actions.Length); // 11 (SHP-001) + 8 (SHP-002 W21-2e)
-        Assert.Equal(BangAction.Select(r => (string)r[0]).OrderBy(x => x).ToArray(), actions);
+        Assert.Equal(24, actions.Length); // 11 (SHP-001) + 8 (SHP-002 W21-2e) + 5 (SHP-003 W28-2b2; đủ 27 khi có verify/close-unknown/cod-reconcile)
+        Assert.Equal(BangAction.Select(r => (string)r[0]).Concat(ShippingHubCodAdjusterTests.BangCod.Select(r => (string)r[0])).OrderBy(x => x).ToArray(), actions);
         Assert.Equal(19, typeof(IShipmentAppService).GetMethods().Length); // bảng trên phủ đủ mọi method hợp đồng
         // đối chiếu HAI CHIỀU với method app service: mỗi method hợp đồng có đúng MỘT action đại diện (không bỏ sót, không trùng)
         Assert.Equal(
@@ -190,16 +190,16 @@ public class ShippingHubLat2f2Tests
     }
 
     [Fact]
-    public void BR016_Controller_chi_UY_QUYEN__chi_phu_thuoc_IShipmentAppService_0_repository_0_DbContext_0_try_catch_map_loi()
+    public void BR016_Controller_chi_UY_QUYEN__chi_phu_thuoc_2_interface_app_service_0_repository_0_DbContext_0_try_catch_map_loi()
     {
         var t = typeof(ShipmentController);
 
         var ctor = Assert.Single(t.GetConstructors());
-        Assert.Equal(new[] { typeof(IShipmentAppService) }, ctor.GetParameters().Select(p => p.ParameterType).ToArray());
+        Assert.Equal(new[] { typeof(IShipmentAppService), typeof(IShipmentCodAppService) }, ctor.GetParameters().Select(p => p.ParameterType).ToArray()); // danh sách đóng D-118
 
         var truong = t.GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.DeclaredOnly)
             .Where(f => !f.Name.Contains("k__BackingField", StringComparison.Ordinal)).Select(f => f.FieldType).ToArray();
-        Assert.Equal(new[] { typeof(IShipmentAppService) }, truong);
+        Assert.Equal(new[] { typeof(IShipmentAppService), typeof(IShipmentCodAppService) }, truong);
 
         // App service là hợp đồng, không phải lớp cụ thể ⇒ không kéo Application vào HttpApi.
         Assert.DoesNotContain(t.Assembly.GetReferencedAssemblies(), a => a.Name == "eCommerce.ShippingHub.Application");

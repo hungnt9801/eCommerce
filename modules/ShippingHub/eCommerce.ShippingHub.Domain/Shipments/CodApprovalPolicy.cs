@@ -17,6 +17,16 @@ public enum CodApprovalDecision
 /// </summary>
 public static class CodApprovalPolicy
 {
+    /// <summary>Ngày lịch giờ Việt Nam (UTC+7) chứa <paramref name="nowUtc"/>, dạng nửa khoảng UTC <c>[Start, End)</c> — cửa sổ đếm trần số lần đổi (<c>D-600</c>).</summary>
+    public static (DateTime StartUtc, DateTime EndUtc) DailyCapWindow(DateTime nowUtc)
+    {
+        if (nowUtc.Kind != DateTimeKind.Utc)
+            throw new ArgumentException("Thời điểm phải là UTC.", nameof(nowUtc));
+
+        var startUtc = nowUtc.AddHours(7).Date.AddHours(-7);
+        return (startUtc, startUtc.AddDays(1));
+    }
+
     /// <summary>Mọi số tiền là đồng nguyên, không âm (đã qua <see cref="ShippingMoney.ToVndMinorUnits"/>).</summary>
     /// <param name="newMinorUnits">Số COD mới.</param>
     /// <param name="oldMinorUnits">Số COD hiện hành, đọc trong khoá.</param>

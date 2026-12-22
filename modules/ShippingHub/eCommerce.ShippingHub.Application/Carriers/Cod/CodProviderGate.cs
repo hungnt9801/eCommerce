@@ -96,6 +96,6 @@ public class CodProviderGate : ITransientDependency
         return bool.TryParse(raw, out var value) ? value : throw NotConfigured(providerCode, name);
     }
 
-    private static BusinessException NotConfigured(string providerCode, string missing)
+    internal static BusinessException NotConfigured(string providerCode, string missing)
         => new BusinessException(ShippingHubErrorCodes.CarrierNotConfigured).WithData("provider", providerCode).WithData("missing", missing);
 }
