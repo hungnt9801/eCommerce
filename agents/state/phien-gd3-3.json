@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-447, D-561",
   "ghiChu": "Chuỗi gd3-3 (D-561): tài liệu 6 mã đỏ cứng → người + kế toán ký (T-n) song song WP-54 hạ tầng CI → WP-28 → 30 → 32 → 33 → 34 → 29; SHP-004 + P10 sang chuỗi sau.",
-  "capNhat": "2026-12-22T22:47:12+07:00",
+  "capNhat": "2026-12-22T22:57:54+07:00",
   "rows": [
     {
       "id": "T-28",
@@ -372,7 +372,7 @@
         "W54-5",
         "T-n"
       ],
-      "status": "do-dang",
+      "status": "xong",
       "phien": [
         "N284",
         "N285",
@@ -380,11 +380,11 @@
       ],
       "nhanh": "feat/gd3-wp28-cod",
       "buoc": "F0–F2b",
-      "evidence": null,
-      "ghiChu": "F0-F2b tai lieu DOC-OK (SRS v0.16, arch vong 4, SAL-003 CR-1.1; 0 P1 0 P2); con G2 SHP-003-arch can nguoi ky (D-631, ma do cung) - hang W28-n; 6 P3 moi gom o handover N286 muc 2; khong chay lat W28-2",
+      "evidence": "probe -CheDo Code -WP WP-28 exit 0; docreview SHP-003-n286 DOC-OK P1=0 P2=0 (check-agent-artifact exit 0); kiem-link PASS; G1/G2 theo bien ban nguoi docs/bien-ban-duyet-gd3-3-wp28-2026-12-22.md (D-631); SHA b88d2788",
+      "ghiChu": null,
       "handover": "docs/nhanh/handover-n286.md",
       "batDau": "2026-12-22T22:25:28+07:00",
-      "xongLuc": null
+      "xongLuc": "2026-12-22T22:57:47+07:00"
     },
     {
       "id": "W28-n",
@@ -398,15 +398,15 @@
       "dependsOn": [
         "T-n"
       ],
-      "status": "chua",
+      "status": "xong",
       "phien": [],
       "nhanh": "feat/gd3-wp28-cod",
       "buoc": "Ký G2 đỏ cứng",
-      "evidence": null,
-      "ghiChu": "D-631",
+      "evidence": "docs/bien-ban-duyet-gd3-3-wp28-2026-12-22.md: duyet (NTH, 22/12/2026, gan b88d2788) - SHP-003-arch vong 4 + SRS v0.16 + SAL-003 CR-1.1; chuan y D-624..D-630, giu D-626",
+      "ghiChu": null,
       "handover": null,
       "batDau": null,
-      "xongLuc": null
+      "xongLuc": "2026-12-22T22:57:46+07:00"
     },
     {
       "id": "W28-2",
@@ -421,14 +421,16 @@
         "W28-1",
         "W28-n"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "dang-lam",
+      "phien": [
+        "N287"
+      ],
       "nhanh": "feat/gd3-wp28-cod",
       "buoc": "F3 BE",
       "evidence": null,
       "ghiChu": "D-561",
       "handover": null,
-      "batDau": null,
+      "batDau": "2026-12-22T22:57:54+07:00",
       "xongLuc": null
     },
     {

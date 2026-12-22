@@ -992,7 +992,7 @@ public class OrderStateMachineTests
 
 ### 14.3 Acceptance Criteria (Definition of Done)
 
-- [ ] **27 test case** ở §14.1 pass, phủ **hết 22 BR** và **12 NFR**
+- [ ] **28 test case** ở §14.1 pass, phủ **hết 22 BR** và **12 NFR**
 - [ ] **Mọi nhánh của bảng chuyển (§3) đều có test** — kể cả **nhánh guard sai** (TC-05/06/07)
 - [ ] `Order.SetStatus` **đã bị xoá**; `Order.PaymentStatus` **không** còn setter công khai (TC-20)
 - [ ] `OrdStatusHistory` tồn tại, có UNIQUE `(TenantId, OrderId, Axis, VersionAfter) NULLS NOT DISTINCT`, và **TC-25** chứng minh DB chặn
@@ -1063,6 +1063,7 @@ public class OrderStateMachineTests
 | v0.1 | 14/10/2026 | *(điền)* | Bản nháp đầu — chốt **4 trục** + bảng chuyển + lịch sử append-only; phát hiện **F1** (`Order.SetStatus` không guard, `PaymentStatus` setter công khai), **F2** (guard im lặng ở `PaymentTransaction`), **F3** (tiền tố khoá ở `XC-002`), **F4/F5** (nền `XC-002`/`XC-005` chưa có trong code), **F6–F8** (chưa có tầng Application Sales, chưa có entity lịch sử) |
 | CR-1 | 22/12/2026 | BA `SHP-003` (N285, chuỗi `gd3-3` hàng `W28-1`, theo `D-626` TẠM CHỐT) | **Additive**: §7.5 đặc tả `Order.CapNhatCodTheoVanDon(Money codCu, Money codMoi, Guid adjustmentId)` chép nguyên nghĩa `shp-003` §7.1 khối `D-117` mục 1–5; mã mới `eCommerce:Order:0013` (cuối dải `0001`–`0012`) cho lệch so-và-đặt, âm dùng lại `0011`, không thấy đơn `0012`; §6.2 thêm dòng mã; §7.4 thêm khoá idempotency; ánh xạ `shp-003` `TC-35`…`TC-39`; nợ chặn release "đường bắt kịp" (`D-626` (4)) + N1 giữ. Không đổi BR/cạnh/TC hiện có. Chờ DOCREV + tạm duyệt M2 — **chưa** duyệt |
 | CR-1.1 | 22/12/2026 | BA (N286, chuỗi `gd3-3` hàng `W28-1`) | Sửa DOCREV `SAL-003-cr1` P3: **#2** map Host `0013` ⇒ `409` ở `W28-2f` + `TC-28` mới (`D-626` (3), `D-632`); **#3** khuôn `OrderPaymentStatusHandler` chỉ ở cấu trúc lớp + "test kiến trúc mới" (arch §2.1); **#4** dấu vết (log `Information`, audit), `adjustmentId` không lưu cột; **#5** dựng tiền tệ đơn bằng `Currency.TryFromCode` ⇒ `0013`. §15.1 thêm dòng nợ **Q8** (`D-633`). Không đổi BR, hành vi tiền, mã lỗi |
+| CR-1.1 (sửa chữ) | 22/12/2026 | BA (N287, chuỗi `gd3-3` lát `W28-2a`) | Chỉ sửa chữ theo [biên bản 22/12 WP-28](../../bien-ban-duyet-gd3-3-wp28-2026-12-22.md), DOCREV N286 P3 #6: §14.3 "27" → "28 test case" (đã có `TC-28`). Không đổi hành vi, BR, mã lỗi |
 
 ---
 
