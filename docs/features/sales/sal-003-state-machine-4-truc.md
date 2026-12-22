@@ -8,7 +8,7 @@
 | **Ưu tiên** | **Must have** — mọi thao tác đổi trạng thái đơn đều đi qua đây |
 | **Trạng thái** | 🟡 **ĐANG TRIỂN KHAI** — **lát cắt 1 + ETO xong 24/10/2026** (§16: 4 trục + guard + lịch sử + ETO/outbox + migration 42/43) · 🚧 **còn 6 nợ** ở §16.2 (`RowVersion`, ETO/outbox, API, setting, job, metric, UI) ⇒ **CHƯA** đủ DoD §14.3, **không** được nói "đã xong" |
 | **Người viết / người review** | *(điền)* / **Kiến trúc trưởng + BA vận hành** |
-| **Phiên bản / ngày** | `v0.1 — 14/10/2026` |
+| **Phiên bản / ngày** | `v0.1 — 14/10/2026` · **CR-1 — 22/12/2026** (additive, `D-626`: hàm `Order.CapNhatCodTheoVanDon` + mã `eCommerce:Order:0013` cho consumer `CodAdjustmentConfirmedEto` của `SHP-003` — §7.5; chờ DOCREV + tạm duyệt M2, **chưa** duyệt) |
 | **Tài liệu liên quan** | `XC-001` (tiền, cấm `==` — §0.1 D3) · `XC-002` (`OrderStatusChangedEto`, `AggregateVersion`, idempotency 4 biên vào) · `XC-003` (khoá phân tán) · `XC-004` (`[Authorize]` cấp class, permission) · `XC-005` (metric/log) · `SAL-002` (đặt hàng) · `SAL-004` (huỷ đơn & compensation) · `SAL-005` (webhook đơn từ sàn) · `SAL-006` (RMA) · `REC-001`/`REC-002` (đối soát) · `SHP-003` (COD) · `docs/business-modules-proposal.md` §6.4 · `docs/templates/feature-design-template.md` |
 
 ---
@@ -616,6 +616,7 @@ public class ChangeFulfillmentStatusDto
 | `eCommerce:Order:0006` | `409` | Đơn ở trạng thái **hấp thụ**, không chuyển tiếp (BR-012) | `Đơn hàng đã ở trạng thái kết thúc, không thể thay đổi. Hãy tạo đơn mới.` |
 | `eCommerce:Order:0007` | `500` | Không ghi được lịch sử trạng thái (BR-004) | `Không ghi được lịch sử trạng thái.` *(chi tiết chỉ ở log)* |
 | `eCommerce:Order:0008` | `409` | Số tiền IPN lệch số tiền đơn theo minor units (BR-014) | `Số tiền thanh toán không khớp đơn hàng.` |
+| 🆕 `eCommerce:Order:0013` | `409` | **CR-1 (§7.5, `D-626`)**: so-và-đặt COD theo vận đơn lệch (`CodAmount ≠ codCu`, `CodAmount = null`, tiền tệ lệch); COD âm dùng lại `0011` | `Tiền thu hộ của đơn không khớp số trước khi đổi ở vận đơn.` |
 
 > 📌 Tiền tố `eCommerce:Order:*` theo **tên miền nghiệp vụ** (không theo tên project), đúng tiền lệ
 > `eCommerce:Money:*` (`XC-001` §6.2) và `eCommerce:Channel:*` (đã chuẩn hoá ở `XC-004` §15.5 **F5**).
@@ -664,6 +665,52 @@ việc xác nhận tiền thuộc `PaymentHub`. Ở đây chỉ **tiêu thụ k�
 | IPN thanh toán | `Pay:{tenantId}:{orderId}:{paymentAttemptNo}` — **lưu DB ở lần thử đầu** | **Cấm** `Guid.NewGuid()` mỗi lần gọi (`XC-002` BR-007) |
 | Yêu cầu chuyển trạng thái từ UI | không dùng khoá ngoài; dựa vào **`ExpectedVersion`** + **A4** (trùng hợp lệ) | Đây là idempotency **tự nhiên** theo `AggregateVersion` |
 | Job đối soát | `{JobName}:{tenantId}:{kỳ}` | Kỳ phải xác định được — **cấm** dùng `DateTime.Now` làm khoá |
+| ETO COD `CodAdjustmentConfirmedEto` (CR §7.5) | `CodAdjustConfirmed:{tenantId}:{adjustmentId}` (inbox + `IIdempotencyGuard`) | Khoá theo `AdjustmentId` của ShippingHub, **không** `Guid.NewGuid()` |
+
+### 7.5 CR-1 (22/12/2026) — Sales tiêu thụ `CodAdjustmentConfirmedEto` của `SHP-003` (`D-117`, `D-626`) — **additive**
+
+> **Loại thay đổi:** CR **additive** do BA `SHP-003` soạn ở `W28-1` theo `D-626` (2) — chép **nguyên nghĩa** `shp-003` §7.1 khối `D-117` mục 1–5 ([`shp-003-cod-thu-ho-doi-cod.md`](../shipping/shp-003-cod-thu-ho-doi-cod.md)); **không** đổi cạnh/trục/BR nào đã có của `SAL-003`. Trạng thái CR: **chờ DOCREV** và tạm duyệt theo M2 trước lát `W28-2f` (`D-626` (2)) — **chưa** duyệt. Code: WP-28 lát `W28-2f` (⬜ kế hoạch, chưa có trong code).
+
+**Hàm mới trên `Order`** — cửa **duy nhất** đổi `Order.CodAmount` theo vận đơn sau lần tạo:
+
+```csharp
+/// Đặt COD của đơn theo COD đã đổi ở vận đơn (SHP-003, D-117). So-và-đặt: CodAmount hiện tại PHẢI bằng codCu.
+/// Không ghi OrderStatusHistory, không đổi trạng thái đơn, không phát ETO.
+public void CapNhatCodTheoVanDon(Money codCu, Money codMoi, Guid adjustmentId);
+```
+
+| # | Kiểm (đúng thứ tự) | Vi phạm ⇒ | Ghi chú |
+|---|---|---|---|
+| 1 | `codMoi` **âm** | NÉM `eCommerce:Order:0011` (`DuLieuDonKhongHopLe`) | **dùng lại** mã của `DatVanChuyen` (`modules/Sales/eCommerce.Sales.Domain/Order.cs:300-305`) — cùng luật "COD không âm" |
+| 2 | Tiền tệ `codCu`/`codMoi` ≠ `Order.Currency` | NÉM `eCommerce:Order:0013` (mã **mới**) | so tiền tệ trước khi so số |
+| 3 | `Order.CodAmount = null` | NÉM `eCommerce:Order:0013` | **không** quy `null` về `0` (cùng cách `SHP-001` NÉM `0109` khi COD `null`) |
+| 4 | `Order.CodAmount` ≠ `codCu` (so bằng `Money`, **không** `==` trên `decimal`) | NÉM `eCommerce:Order:0013` | so-và-đặt: hai lần đổi đến sai thứ tự tự lành khi inbox thử lại |
+| 5 | Qua cả bốn | `CodAmount` = số tiền của `codMoi` | **0** dòng `OrderStatusHistory` (bảng là trục trạng thái — `OrderStatusHistory.cs:24-31`), **không** đổi trục nào, **không** phát ETO COD mới (ACC-001/REC-003 đã nghe thẳng ETO của ShippingHub) |
+
+**Mã lỗi mới** (cuối dải `OrderErrorCodes` — dải hiện có `0001`…`0012`, `src/eCommerce.Domain.Shared/Orders/OrderErrorCodes.cs:18-62`; kế tiếp `0013`):
+
+| Mã | Hằng (đề xuất) | HTTP | Khi nào | Thông điệp |
+|---|---|---|---|---|
+| `eCommerce:Order:0013` | `CodKhongKhopVanDon` | `409` (cùng nhóm "lệch số" với `0008`) | so-và-đặt COD theo vận đơn lệch: `CodAmount ≠ codCu`, `CodAmount = null`, hoặc tiền tệ lệch | `Tiền thu hộ của đơn không khớp số trước khi đổi ở vận đơn.` |
+
+> 📌 **Map HTTP:** mã chỉ ném trong handler sự kiện (không có route gọi hàm này) ⇒ HTTP chỉ có nghĩa nếu sau này có route. Khuôn mã `Order` hiện có: host **0** `options.Map` cho `OrderErrorCodes` (grep `src/eCommerce.HttpApi.Host` 22/12/2026) ⇒ CR **không** bắt buộc thêm map; thêm route gọi hàm này ⇒ phải thêm `options.Map(…0013, 409)` cùng PR.
+> 📌 **Không thấy đơn** ⇒ NÉM `eCommerce:Order:0012` (`KhongTimThayDon`, có sẵn) — outbox bên phát đã commit, NÉM không rollback chứng cứ nào.
+
+**Handler** `IDistributedEventHandler<CodAdjustmentConfirmedEto>` ở `eCommerce.Sales.Application` (khuôn `OrderPaymentStatusHandler`): inbox + `IIdempotencyGuard` khoá `CodAdjustConfirmed:{tenantId}:{adjustmentId}`, UoW `requiresNew`; `ProjectReference` `Sales.Application → ShippingHub.Application.Contracts` (Contracts này 0 tham chiếu Sales ⇒ không vòng), ghi **đích danh** vào test kiến trúc ngoại lệ của Sales. NÉM ⇒ inbox thử lại → DLQ (consumer fail-closed, không nuốt lỗi; ETO là **thông báo** — `D-628`). Sau khi đổi, vận đơn `Generation` mới (`D-109`) đọc COD mới từ đơn.
+
+**Ánh xạ test** (ca nằm ở `shp-003` §14.1, BR `BR-SHP-003-021`; `SAL-003` không thêm ID TC):
+
+| TC `shp-003` | Kiểm | Bên CR |
+|---|---|---|
+| `TC-35` | hàm so-và-đặt: lệch / âm / tiền tệ / `null` / ca thuận | hàng #1–#5 bảng trên; `0011` (âm), `0013` (còn lại) |
+| `TC-36` | handler idempotent + sai thứ tự + không thấy đơn | khoá inbox; `0013` rồi tự lành; `0012` |
+| `TC-37` | vận đơn `Generation = 2` đọc COD mới | hàng #5 |
+| `TC-38` | `CodAdjustmentConfirmedEto` có ≥ 1 handler Sales | handler trên |
+| `TC-39` | Sales không phát lại ETO COD, không đổi trạng thái đơn | hàng #5 |
+
+**Nợ còn lại:**
+- 🔶 **Chặn release** (chủ: BA `SAL-003` + ARCH, `D-626` (4)): đặc tả **đường bắt kịp** cho consumer Sales của `CodAdjustmentConfirmedEto` (ETO là thông báo — mất ETO thì `Order.CodAmount` cũ). Khuyến nghị: đọc lại COD hiện hành qua `ICodLedgerReader.GetByTrackingCodesAsync` của ShippingHub (`D-563`) — **chưa đối chiếu đủ cho Sales** (hợp đồng được thiết kế cho `REC-003`); lệch ⇒ ghi qua **cùng** hàm so-và-đặt hoặc ghi lệch, **không** sửa im lặng.
+- ⬜ **N1** (`D-117` ①, `D-626` (5)): `DatVanChuyen` (`Order.cs:292-334`, dòng 330 `CodAmount = codAmount`) vẫn ghi đè `CodAmount` tự do — chặn khi đơn đã có vận đơn đang hoạt động hay không: **chưa** đặc tả, giữ cho BA `SAL-003`.
 
 ---
 
@@ -1010,6 +1057,7 @@ public class OrderStateMachineTests
 | Phiên bản | Ngày | Người | Thay đổi |
 |---|---|---|---|
 | v0.1 | 14/10/2026 | *(điền)* | Bản nháp đầu — chốt **4 trục** + bảng chuyển + lịch sử append-only; phát hiện **F1** (`Order.SetStatus` không guard, `PaymentStatus` setter công khai), **F2** (guard im lặng ở `PaymentTransaction`), **F3** (tiền tố khoá ở `XC-002`), **F4/F5** (nền `XC-002`/`XC-005` chưa có trong code), **F6–F8** (chưa có tầng Application Sales, chưa có entity lịch sử) |
+| CR-1 | 22/12/2026 | BA `SHP-003` (N285, chuỗi `gd3-3` hàng `W28-1`, theo `D-626` TẠM CHỐT) | **Additive**: §7.5 đặc tả `Order.CapNhatCodTheoVanDon(Money codCu, Money codMoi, Guid adjustmentId)` chép nguyên nghĩa `shp-003` §7.1 khối `D-117` mục 1–5; mã mới `eCommerce:Order:0013` (cuối dải `0001`–`0012`) cho lệch so-và-đặt, âm dùng lại `0011`, không thấy đơn `0012`; §6.2 thêm dòng mã; §7.4 thêm khoá idempotency; ánh xạ `shp-003` `TC-35`…`TC-39`; nợ chặn release "đường bắt kịp" (`D-626` (4)) + N1 giữ. Không đổi BR/cạnh/TC hiện có. Chờ DOCREV + tạm duyệt M2 — **chưa** duyệt |
 
 ---
 
