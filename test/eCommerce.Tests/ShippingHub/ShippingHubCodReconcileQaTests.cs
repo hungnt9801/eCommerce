@@ -98,6 +98,55 @@ public partial class ShippingHubCodAdjusterTests
         Assert.Single(r.Eto<ShipmentDiscrepancyFoundEto>());
     }
 
+    /// <summary><c>D-639</c> (3): yêu cầu cũ 3 ngày VỪA duyệt không bị đóng; quá 15 phút (mặc định <c>StaleRequestMinutes</c>) kể từ lúc DUYỆT ⇒ <c>Unknown</c> + đúng một dòng lệch.</summary>
+    [Fact]
+    public async Task D639_3_yeu_cau_cu_vua_duyet_khong_dong__duyet_qua_15_phut_thi_Unknown()
+    {
+        var r = new Rig();
+        var a = ThemTreo(r, T0.AddDays(-3), duyetLuc: T0);
+
+        await r.JobTreo.ChayAsync();
+        r.Clock.Utc = T0.AddMinutes(15); // đúng hạn, chưa "quá"
+        await r.JobTreo.ChayAsync();
+
+        Assert.Equal(CodAdjustmentStatus.Requested, a.Status);
+        Assert.Empty(r.Discrepancies.TatCa);
+
+        r.Clock.Utc = T0.AddMinutes(15).AddSeconds(1);
+        Assert.Equal(0, await r.JobTreo.ChayAsync());
+
+        Assert.Equal((CodAdjustmentStatus.Unknown, Ma0309), (a.Status, a.FailureCode));
+        Assert.Equal(ShipmentDiscrepancyKind.CodAdjustUnknown, Assert.Single(r.Discrepancies.TatCa).Kind);
+        Assert.Empty(r.Client.LoiGoi);
+    }
+
+    /// <summary><c>D-639</c> (5) / §3.2 #17 (b): hãng không đọc được qua 2 nhịp job ⇒ vẫn <c>Unknown</c>, không thêm/không "thấy lại" dòng lệch, không ETO mới, COD nguyên.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task D639_5_khong_doc_duoc_qua_2_nhip__van_Unknown__so_dong_lech_khong_tang(bool clientNem)
+    {
+        var (r, a) = await ChoDoiSoatAsync();
+        if (clientNem)
+            r.Client.Nem = new TimeoutException();
+        var lechDau = Assert.Single(r.Discrepancies.TatCa);
+        var seenDau = lechDau.LastSeenAtUtc;
+        var etoLech = r.Eto<ShipmentDiscrepancyFoundEto>().Count();
+
+        Assert.Equal(0, await r.JobDoiSoat.ChayAsync());
+        r.Clock.Utc = T0.AddMinutes(15);
+        Assert.Equal(0, await r.JobDoiSoat.ChayAsync());
+
+        Assert.Equal(["doc", "doc"], r.Client.LoiGoi); // nhịp hai thật sự đọc lại, không bị guard nhịp một chặn
+        Assert.Equal(CodAdjustmentStatus.Unknown, a.Status);
+        Assert.Equal(300_000m, r.VanDon.CodAmount);
+        Assert.Equal(seenDau, Assert.Single(r.Discrepancies.TatCa).LastSeenAtUtc);
+        Assert.Equal(etoLech, r.Eto<ShipmentDiscrepancyFoundEto>().Count());
+        Assert.Empty(r.Eto<CodAdjustmentConfirmedEto>());
+        Assert.Empty(r.Eto<CodAdjustmentFailedEto>());
+        Assert.Equal(2, r.Metric.SumAll(eCommerceMetricNames.ShippingReconcileFailedTotal));
+    }
+
     /// <summary>TC-22: bỏ nhịp phải có dấu vết log, không chỉ metric.</summary>
     [Fact]
     public async Task TC22_bo_nhip_co_log_canh_bao()
