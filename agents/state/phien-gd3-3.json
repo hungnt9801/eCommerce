@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-447, D-561",
   "ghiChu": "Chuỗi gd3-3 (D-561): tài liệu 6 mã đỏ cứng → người + kế toán ký (T-n) song song WP-54 hạ tầng CI → WP-28 → 30 → 32 → 33 → 34 → 29; SHP-004 + P10 sang chuỗi sau.",
-  "capNhat": "2026-12-23T08:23:22+07:00",
+  "capNhat": "2026-12-23T13:13:35+07:00",
   "rows": [
     {
       "id": "T-28",
@@ -421,19 +421,20 @@
         "W28-1",
         "W28-n"
       ],
-      "status": "do-dang",
+      "status": "xong",
       "phien": [
         "N287",
         "N288",
-        "N289"
+        "N289",
+        "N290"
       ],
       "nhanh": "feat/gd3-wp28-cod",
       "buoc": "F3 BE",
-      "evidence": null,
-      "ghiChu": "xong W28-2c (ae1197f6), W28-2d1 (dec925d7); con W28-2d2, 2e, 2f; G3 kiem-tat-ca chua chay tron, test-cong-kiem do 2 ca co san; D-638 cho nguoi",
-      "handover": "docs/nhanh/handover-n289.md",
-      "batDau": "2026-12-23T05:28:07+07:00",
-      "xongLuc": null
+      "evidence": "kiem-tat-ca.ps1 exit 0 15/15 tai ef736c7a (worktree sach); build 0 error 8 warning; unit 5624; integration 942; negative control 9/9; lat 72a03451 1865313e 7d9aeaef; D-639 tam chot, D-640..D-642 cho nguoi",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n290.md",
+      "batDau": "2026-12-23T08:24:49+07:00",
+      "xongLuc": "2026-12-23T13:13:35+07:00"
     },
     {
       "id": "W28-3",
