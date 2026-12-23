@@ -167,6 +167,7 @@ public partial class ShippingHubCodAdjusterTests
         public RepoGia<ShipmentCodRecord> CodRecords { get; } = new();
         public RepoGia<ShipmentDiscrepancy> Discrepancies { get; } = new();
         public CodRepoProxy<ShipmentCodAdjustment> AdjustmentsMoc { get; }
+        public CodRepoProxy<ShipmentCodRecord> CodRecordsMoc { get; }
         public CodUowManagerProxy Uow { get; }
         public ShpLockQa Lock { get; } = new();
         public CodBusProxy Bus { get; }
@@ -176,6 +177,9 @@ public partial class ShippingHubCodAdjusterTests
         public ShpAuditQa Audit { get; } = new();
         public ShpCapturingLogger<ShipmentCodAdjuster> Log { get; } = new();
         public ShpCapturingLogger<ShipmentCodProviderStep> LogStep { get; } = new();
+        public ShpCapturingLogger<ShipmentCodRecordProvisioner> LogCuaDong { get; } = new();
+        public ShpCapturingLogger<ShipmentCodRecordDeliveredHandler> LogDaGiao { get; } = new();
+        public TenantDiaChiCoChange Tenant { get; } = new();
         public IIdempotencyGuard Guard { get; set; }
         public Shipment VanDon { get; }
 
@@ -192,8 +196,18 @@ public partial class ShippingHubCodAdjusterTests
             Bus = (CodBusProxy)(object)DispatchProxy.Create<IDistributedEventBus, CodBusProxy>();
             Guard = new IdempotencyGuard(new InMemoryIdempotencyStore(), Lock, Clock);
             AdjustmentsMoc = CodRepoProxy<ShipmentCodAdjustment>.Tao(Adjustments).Proxy;
+            CodRecordsMoc = CodRepoProxy<ShipmentCodRecord>.Tao(CodRecords).Proxy;
             VanDon = ThemVanDon(cod);
         }
+
+        private IRepository<ShipmentCodRecord, Guid> CodRecordsRepo => (IRepository<ShipmentCodRecord, Guid>)(object)CodRecordsMoc;
+
+        public ShipmentCodRecordProvisioner CuaDong => new(Shipments, CodRecordsRepo, new FakeGuidGenerator(), LogCuaDong);
+
+        public ShipmentCodRecordCreatedHandler HandlerTao => new(CuaDong, Guard, (IUnitOfWorkManager)(object)Uow, Tenant);
+
+        public ShipmentCodRecordDeliveredHandler HandlerDaGiao
+            => new(Shipments, CodRecordsRepo, (IUnitOfWorkManager)(object)Uow, (IDistributedEventBus)(object)Bus, Tenant, new FakeGuidGenerator(), Clock, LogDaGiao);
 
         public ShipmentCodAdjuster Sut
         {
@@ -212,7 +226,7 @@ public partial class ShippingHubCodAdjusterTests
                 var adjustments = (IRepository<ShipmentCodAdjustment, Guid>)(object)AdjustmentsMoc;
                 var writer = new CodAdjustmentWriter(adjustments, uow, bus);
                 var step = new ShipmentCodProviderStep(
-                    writer, Shipments, CodRecords, new LedgerGia(Shipments), new ShipmentDiscrepancyWriter(Discrepancies, exec, uow, new ShpCapturingLogger<ShipmentDiscrepancyWriter>(), Metric.Metrics),
+                    writer, Shipments, CodRecordsRepo, CuaDong, new LedgerGia(Shipments), new ShipmentDiscrepancyWriter(Discrepancies, exec, uow, new ShpCapturingLogger<ShipmentDiscrepancyWriter>(), Metric.Metrics),
                     bus, guid, Clock, LogStep, Metric.Metrics);
                 return new ShipmentCodAdjuster(
                     Shipments, adjustments, gate, writer, step, exec, uow, Lock, Guard, Setting, guid, Clock, User, new CorrGia(), Log, Audit, metrics: Metric.Metrics);
@@ -1060,7 +1074,7 @@ public partial class ShippingHubCodAdjusterTests
         Assert.False(t.GetCustomAttribute<RemoteServiceAttribute>()!.IsEnabled);
         Assert.Empty(t.GetMethods().Cast<MemberInfo>().Append(t).SelectMany(m => m.GetCustomAttributes<AllowAnonymousAttribute>(true)));
 
-        Assert.Equal(6, typeof(IShipmentCodAppService).GetMethods().Length); // close-unknown/cod-reconcile thêm ở W28-2d cùng hiện thực (⇒ 8, SHP-003-arch §3.2)
+        Assert.Equal(6, typeof(IShipmentCodAppService).GetMethods().Length); // close-unknown/cod-reconcile thêm ở W28-2d2 cùng hiện thực (⇒ 8, SHP-003-arch §3.2)
         Assert.Equal(typeof(IShipmentCodAppService).GetMethods().Select(m => m.Name).Order(), BangCod.Select(h => (string)h[1]).Order());
     }
 
@@ -1118,7 +1132,7 @@ public partial class ShippingHubCodAdjusterTests
         Assert.Equal(["ShippingHubConsts.cs"], tep);
     }
 
-    /// <summary>`D-628` (2): 3 ETO của lát này là thông báo, và mỗi trường có cột nguồn ghi cùng transaction, trừ hai trường bao.</summary>
+    /// <summary>`D-628` (2): 3 ETO `CodAdjustment*` là thông báo (`CodCollectedEto` ở `ShippingHubCodRecordTests.cs`), và mỗi trường có cột nguồn ghi cùng transaction, trừ hai trường bao.</summary>
     [Theory]
     [InlineData(typeof(CodAdjustmentRequestedEto))]
     [InlineData(typeof(CodAdjustmentConfirmedEto))]

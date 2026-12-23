@@ -51,6 +51,31 @@ public static class CodEtoFactory
         return Fill(new CodAdjustmentFailedEto { FailureCode = a.FailureCode, FailureReason = a.FailureReason }, a, s, eventId, occurredOn);
     }
 
+    /// <param name="record">Dòng COD vừa sang <c>Collected</c>.</param>
+    /// <param name="s">Vận đơn của chính dòng đó.</param>
+    /// <param name="eventId">Định danh sự kiện.</param>
+    /// <param name="occurredOn">Thời điểm phát (UTC).</param>
+    /// <param name="correlationId">Của sự kiện dẫn tới lần chuyển này; <c>ShpCodRecords</c> không có cột tương ứng.</param>
+    public static CodCollectedEto Collected(ShipmentCodRecord record, Shipment s, Guid eventId, DateTime occurredOn, string? correlationId)
+    {
+        if (record.Status != ShipmentCodRecordStatus.Collected || record.ShipmentId != s.Id)
+            throw new InvalidOperationException("CodCollectedEto chỉ dựng được từ dòng COD đã Collected và vận đơn của chính nó.");
+
+        return new CodCollectedEto
+        {
+            EventId = eventId,
+            OccurredOn = occurredOn,
+            TenantId = record.TenantId,
+            ShipmentId = record.ShipmentId,
+            OrderId = record.OrderId,
+            ProviderCode = s.ProviderCode,
+            Amount = record.Amount,
+            Currency = record.Currency,
+            CollectedAtUtc = record.CollectedAtUtc!.Value,
+            CorrelationId = correlationId,
+        };
+    }
+
     private static T Fill<T>(T eto, ShipmentCodAdjustment a, Shipment s, Guid eventId, DateTime occurredOn) where T : CodAdjustmentEtoBase
     {
         if (a.ShipmentId != s.Id)

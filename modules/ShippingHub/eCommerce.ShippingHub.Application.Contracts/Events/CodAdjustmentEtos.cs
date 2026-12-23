@@ -54,3 +54,23 @@ public class CodAdjustmentFailedEto : CodAdjustmentEtoBase
     /// <summary>Thông điệp hãng hoặc lý do từ chối — bản đã che.</summary>
     public string? FailureReason { get; set; }
 }
+
+/// <summary>
+/// COD của vận đơn đã thu, có dòng đối soát khớp làm bằng chứng (<c>ShpCodRecords</c>: <c>Pending → Collected</c>). 🔔 <b>THÔNG BÁO</b> (<c>D-628</c>). KHÔNG phải căn cứ ghi sổ tiền (<c>D-608</c>).
+/// Khoá chống trùng phía nhận: <c>CodCollected:{TenantId}:{ShipmentId}</c>.
+/// </summary>
+public class CodCollectedEto : INotificationEvent
+{
+    public Guid EventId { get; set; }
+    public DateTime OccurredOn { get; set; }
+    public Guid? TenantId { get; set; }
+    public Guid ShipmentId { get; set; }
+    public Guid OrderId { get; set; }
+    public string ProviderCode { get; set; } = default!;
+    public decimal Amount { get; set; }
+    public string Currency { get; set; } = default!;
+    public DateTime CollectedAtUtc { get; set; }
+
+    /// <summary>Trường bao: <c>ShpCodRecords</c> không có cột này.</summary>
+    public string? CorrelationId { get; set; }
+}

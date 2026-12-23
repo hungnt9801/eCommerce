@@ -22,6 +22,7 @@ public class ShipmentCodProviderStep : ITransientDependency
     private readonly CodAdjustmentWriter _writer;
     private readonly IRepository<Shipment, Guid> _shipments;
     private readonly IRepository<ShipmentCodRecord, Guid> _codRecords;
+    private readonly ShipmentCodRecordProvisioner _provisioner;
     private readonly IShipmentCodLedgerRepository _ledger;
     private readonly ShipmentDiscrepancyWriter _discrepancies;
     private readonly IDistributedEventBus _bus;
@@ -34,6 +35,7 @@ public class ShipmentCodProviderStep : ITransientDependency
         CodAdjustmentWriter writer,
         IRepository<Shipment, Guid> shipments,
         IRepository<ShipmentCodRecord, Guid> codRecords,
+        ShipmentCodRecordProvisioner provisioner,
         IShipmentCodLedgerRepository ledger,
         ShipmentDiscrepancyWriter discrepancies,
         IDistributedEventBus bus,
@@ -45,6 +47,7 @@ public class ShipmentCodProviderStep : ITransientDependency
         _writer = writer;
         _shipments = shipments;
         _codRecords = codRecords;
+        _provisioner = provisioner;
         _ledger = ledger;
         _discrepancies = discrepancies;
         _bus = bus;
@@ -125,12 +128,45 @@ public class ShipmentCodProviderStep : ITransientDependency
 
         // Hãng có thể lặp lại OTP trong thông điệp lỗi: che đúng chuỗi đã gửi ngay tại đây, mọi bước sau (DB, log, ETO) chỉ thấy bản đã che.
         var failureMessage = CarrierFailureMessageMasker.Apply(result.FailureMessage, otp);
-        if (otp is not null && result.Outcome == CodProviderOutcome.OtpInvalid)
-            throw await RecordOtpInvalidAsync(shipment, adjustment, provider.Settings.OtpMaxAttempts!.Value, failureMessage);
-        if (result.Outcome != CodProviderOutcome.Success)
-            throw await CloseAsync(shipment, adjustment, result.Outcome, failureMessage);
+        try
+        {
+            if (otp is not null && result.Outcome == CodProviderOutcome.OtpInvalid)
+                throw await RecordOtpInvalidAsync(shipment, adjustment, provider.Settings.OtpMaxAttempts!.Value, failureMessage);
+            if (result.Outcome != CodProviderOutcome.Success)
+                throw await CloseAsync(shipment, adjustment, result.Outcome, failureMessage);
 
-        await ReadBackAndConfirmAsync(shipment, adjustment, provider.Client, request);
+            await ReadBackAndConfirmAsync(shipment, adjustment, provider.Client, request);
+        }
+        catch (Exception ex) when (ex is not BusinessException)
+        {
+            if (await TryMarkUnknownAfterWriteFailureAsync(shipment, adjustment, ex) is { } unknown)
+                throw unknown;
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Hãng đã trả lời mà ta không ghi được kết quả (<c>D-637</c> (2), BR-011): thử ghi <c>Unknown</c> đúng một lần, KHÔNG gọi lại hãng.
+    /// </summary>
+    /// <returns><c>0309</c> để ném; <c>null</c> khi lần ghi này cũng lỗi hoặc yêu cầu đã ở trạng thái khác (commit trước thật ra đã xong) ⇒ bên gọi ném lại lỗi gốc.</returns>
+    private async Task<BusinessException?> TryMarkUnknownAfterWriteFailureAsync(Shipment shipment, ShipmentCodAdjustment adjustment, Exception original)
+    {
+        // Chỉ ghi tên kiểu ngoại lệ, như LogClientThrew.
+        _logger.LogError(
+            "Đổi COD: hãng đã trả lời nhưng ghi kết quả lỗi {ExceptionType} ({RootExceptionType}). Provider={Provider} AdjustmentId={AdjustmentId} CorrelationId={CorrelationId}",
+            original.GetType().FullName, original.GetBaseException().GetType().FullName, shipment.ProviderCode, adjustment.Id, adjustment.CorrelationId);
+        try
+        {
+            return await MarkUnknownAsync(
+                shipment, adjustment, ShippingHubErrorCodes.CodAdjustStateUnknown, $"Ghi kết quả lỗi {original.GetType().Name}.", ShipmentDiscrepancyKind.CodAdjustUnknown);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(
+                "Đổi COD: không ghi được Unknown sau khi ghi kết quả lỗi {ExceptionType}, cần đối soát tay. Provider={Provider} AdjustmentId={AdjustmentId} CorrelationId={CorrelationId}",
+                ex.GetType().FullName, shipment.ProviderCode, adjustment.Id, adjustment.CorrelationId);
+            return null;
+        }
     }
 
     /// <summary>Hãng báo OTP sai: chưa chạm trần ⇒ <c>OtpFailed</c> (<c>0303</c>, nhập lại được); lần chạm trần ⇒ <c>OtpExpired</c> (<c>0306</c>).</summary>
@@ -179,7 +215,7 @@ public class ShipmentCodProviderStep : ITransientDependency
 
         var nowUtc = NowUtc();
         var currentCodAmount = 0m;
-        var confirmed = await _writer.TryTransitionAsync(adjustment.Id, async a =>
+        var confirmed = await _provisioner.RetryOnInsertRaceAsync(() => _writer.TryTransitionAsync(adjustment.Id, async a =>
         {
             EnsureInFlight(a);
             a.Confirm(snapshot.CodAmountMinorUnits.Value, nowUtc);
@@ -192,7 +228,7 @@ public class ShipmentCodProviderStep : ITransientDependency
             await UpdateCodRecordAsync(shipment, a);
             await _writer.PublishAsync(CodEtoFactory.Confirmed(a, shipment, _guid.Create(), nowUtc));
             return true;
-        });
+        }));
 
         if (!confirmed)
         {
@@ -208,14 +244,15 @@ public class ShipmentCodProviderStep : ITransientDependency
             shipment.ProviderCode, shipment.Id, adjustment.Id, adjustment.NewCodAmount, nowUtc, adjustment.CorrelationId);
     }
 
-    /// <summary>
-    /// Sổ COD theo số mới. Chưa có dòng ⇒ không chèn ở đây: cửa tạo dòng duy nhất (<c>D-629</c>, lát <c>W28-2d</c>) đọc <c>ShpShipments.CodAmount</c> — đã là số mới — khi bù dòng thiếu.
-    /// </summary>
+    /// <summary>Sổ COD theo số mới, cùng UoW với lần đổi <c>ShpShipments.CodAmount</c>. Phải gọi SAU lần đổi đó: dòng chèn bù đọc số từ vận đơn (<c>D-629</c>).</summary>
     private async Task UpdateCodRecordAsync(Shipment shipment, ShipmentCodAdjustment adjustment)
     {
         var record = await _codRecords.FindAsync(r => r.ShipmentId == shipment.Id);
         if (record is null)
+        {
+            await _provisioner.DamBaoDongAsync(shipment.Id); // dòng mới đã mang số mới
             return;
+        }
 
         if (record.CapNhatAmountKhiDoiCod(adjustment.NewCodAmount))
             await _codRecords.UpdateAsync(record);
