@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-447, D-561",
   "ghiChu": "Chuỗi gd3-3 (D-561): tài liệu 6 mã đỏ cứng → người + kế toán ký (T-n) song song WP-54 hạ tầng CI → WP-28 → 30 → 32 → 33 → 34 → 29; SHP-004 + P10 sang chuỗi sau.",
-  "capNhat": "2026-12-23T20:17:10+07:00",
+  "capNhat": "2026-12-23T21:51:13+07:00",
   "rows": [
     {
       "id": "T-28",
@@ -496,7 +496,7 @@
       "dependsOn": [
         "W28-4"
       ],
-      "status": "dang-lam",
+      "status": "xong",
       "phien": [
         "N293",
         "N294",
@@ -504,11 +504,11 @@
       ],
       "nhanh": "feat/gd3-wp28-cod",
       "buoc": "F6–G6",
-      "evidence": null,
-      "ghiChu": "N295 theo D-649: qa tai hien va sua cho treo TC-23, mot dispatch cuoi; G6 chua co (run 51334345157 do buoc 26, buoc 16 dat); chua FF tich-hop",
-      "handover": "docs/nhanh/handover-n294.md",
+      "evidence": "G6 ci.yml run 51352179098 attempt 1 head e5231740: Passed 27/27 buoc 1649.2s; unit 5629, integration 948, E2E 167/167, visual 92 passed; TC-23 luot 1+2 passed; G4/G5 SHP-003 DAT (review PASS P1=0); FF tich-hop/gd3-3 15434a72..be1aba48; thuc thi D-649",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n295.md",
       "batDau": "2026-12-23T20:17:10+07:00",
-      "xongLuc": null
+      "xongLuc": "2026-12-23T21:51:13+07:00"
     },
     {
       "id": "W30-1",
