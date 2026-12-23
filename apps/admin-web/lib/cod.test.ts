@@ -13,6 +13,7 @@ import en from "../messages/en.json";
 import viMessages from "../messages/vi.json";
 import {
   LOAI_LECH_COD,
+  OTP_HOP_LE,
   TONE_COD,
   TT,
   chenhLechCod,
@@ -155,6 +156,14 @@ describe("tiền, OTP, lý do", () => {
     expect(demNguocOtp(moc, Date.parse("2026-12-23T03:00:00Z"))).toEqual({ conLai: "02:05", hetHan: false });
     expect(demNguocOtp(moc, Date.parse("2026-12-23T04:00:00Z"))).toEqual({ conLai: "00:00", hetHan: true });
     expect(demNguocOtp(null, 0)).toBeNull();
+  });
+
+  it("OTP đúng 6 chữ số: 6 qua; 5, 7, rỗng, có chữ hoặc khoảng trắng bị từ chối (§10)", () => {
+    expect(OTP_HOP_LE.test("123456")).toBe(true);
+    expect(OTP_HOP_LE.test("000000")).toBe(true);
+    for (const sai of ["12345", "1234567", "", "12345a", "abcdef", "123 456", " 123456", "123456 ", "123456\n"]) {
+      expect(OTP_HOP_LE.test(sai), JSON.stringify(sai)).toBe(false);
+    }
   });
 
   it("lý do ≥ 10 ký tự sau khi cắt khoảng trắng", () => {
