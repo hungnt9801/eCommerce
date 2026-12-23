@@ -8,7 +8,7 @@
 | **Ưu tiên** | **Must have** — mọi thao tác đổi trạng thái đơn đều đi qua đây |
 | **Trạng thái** | 🟡 **ĐANG TRIỂN KHAI** — **lát cắt 1 + ETO xong 24/10/2026** (§16: 4 trục + guard + lịch sử + ETO/outbox + migration 42/43) · 🚧 **còn 6 nợ** ở §16.2 (`RowVersion`, ETO/outbox, API, setting, job, metric, UI) ⇒ **CHƯA** đủ DoD §14.3, **không** được nói "đã xong" |
 | **Người viết / người review** | *(điền)* / **Kiến trúc trưởng + BA vận hành** |
-| **Phiên bản / ngày** | `v0.1 — 14/10/2026` · **CR-1.1 — 22/12/2026** (additive, `D-626`: hàm `Order.CapNhatCodTheoVanDon` + mã `eCommerce:Order:0013` cho consumer `CodAdjustmentConfirmedEto` của `SHP-003` — §7.5; CR-1.1 sửa DOCREV `SAL-003-cr1` P3 #2–#5 + nợ `SAL-003-Q8` (`D-633`); tạm duyệt M2 theo `D-632`, **chưa** duyệt người) |
+| **Phiên bản / ngày** | `v0.1 — 14/10/2026` · **CR-1.1 — 22/12/2026** (additive, `D-626`: hàm `Order.CapNhatCodTheoVanDon` + mã `eCommerce:Order:0013` cho consumer `CodAdjustmentConfirmedEto` của `SHP-003` — §7.5; CR-1.1 sửa DOCREV `SAL-003-cr1` P3 #2–#5 + nợ `SAL-003-Q8` (`D-633`); tạm duyệt M2 theo `D-632`, **chưa** duyệt người) · **CR-2 — 23/12/2026** (`D-609`: ngoại lệ chéo trục cho trục 3 + nhãn `Delivered` + `ReturnRejected` — §3.1, ⬜ kế hoạch WP-30; trả nợ `SAL-003-Q8` — `D-633`; chờ DOCREV) |
 | **Tài liệu liên quan** | `XC-001` (tiền, cấm `==` — §0.1 D3) · `XC-002` (`OrderStatusChangedEto`, `AggregateVersion`, idempotency 4 biên vào) · `XC-003` (khoá phân tán) · `XC-004` (`[Authorize]` cấp class, permission) · `XC-005` (metric/log) · `SAL-002` (đặt hàng) · `SAL-004` (huỷ đơn & compensation) · `SAL-005` (webhook đơn từ sàn) · `SAL-006` (RMA) · `REC-001`/`REC-002` (đối soát) · `SHP-003` (COD) · `docs/business-modules-proposal.md` §6.4 · `docs/templates/feature-design-template.md` |
 
 ---
@@ -73,7 +73,7 @@ mà nopCommerce **hoàn toàn không có** (cùng nguồn, dòng 229).
 | **D7** | **Lịch sử trạng thái là APPEND-ONLY** trong tầng domain + ràng buộc DB | (a) cho sửa `Reason`/`Note` sau · (b) cấm sửa/xoá | Lịch sử trạng thái là **chứng từ** (dùng khi tranh chấp với khách/sàn). Sửa được ⇒ **mất giá trị chứng cứ**. Cùng nguyên tắc với sổ cái kho (`src/eCommerce.Domain/Entities/Inventory/StockLedger.cs:80-83`) | Bổ sung tại chỗ: `Note` trên lịch sử **cũng** chỉ ghi một lần |
 | **D8** | Ghi lịch sử **trong cùng transaction** với đổi trạng thái; phát ETO **cùng UoW** (outbox) | (a) ghi lịch sử sau, qua job · (b) cùng transaction | Ghi sau ⇒ có cửa sổ **trạng thái đã đổi mà chưa có lịch sử** ⇒ vi phạm bất biến "mọi chuyển trạng thái đều có lịch sử" | Không thể "quên" ghi lịch sử: nó nằm trong chính phương thức chuyển trạng thái |
 | **D9** | Mã lỗi **`eCommerce:Order:*`** đặt tại `eCommerceConsts.ErrorCodes` (app) | (a) đặt trong module · (b) app | **Hiện tại** entity Order ở `src/` ⇒ app sở hữu; khi tách module Sales (GĐ1) **chuyển mã lỗi về** `SalesErrorCodes` của module — đúng quy ước "module sở hữu hằng số của mình" (`XC-003` D3, `eCommerceConsts.cs:80-84`) | Ghi rõ nợ di chuyển ở §11; **cấm** định nghĩa trùng ở 2 nơi (bài học F1 `XC-003`) |
-| **D10** | **`Cancelled` là trạng thái hấp thụ** (absorbing) | (a) cho phép mở lại đơn đã huỷ · (b) hấp thụ | Mở lại đơn đã huỷ ⇒ tồn kho/tiền đã bù trừ (`SAL-004`) mà đơn sống lại ⇒ **sai dữ liệu**. Muốn bán lại ⇒ **tạo đơn mới** | Mọi chuyển dịch từ `Cancelled`/`Returned` ⇒ **NÉM** `eCommerce:Order:0006` |
+| **D10** | **`Cancelled` là trạng thái hấp thụ** (absorbing) | (a) cho phép mở lại đơn đã huỷ · (b) hấp thụ | Mở lại đơn đã huỷ ⇒ tồn kho/tiền đã bù trừ (`SAL-004`) mà đơn sống lại ⇒ **sai dữ liệu**. Muốn bán lại ⇒ **tạo đơn mới** | Mọi chuyển dịch từ `Cancelled`/`Returned` ⇒ **NÉM** `eCommerce:Order:0006`. **Ngoại lệ chéo trục:** trục 2 (đã có — §16.3 L6) và trục 3 (CR-2, `D-609`, ⬜ kế hoạch WP-30 — §3.1); cạnh trục 4 (hàng 30) **không** có ngoại lệ |
 | **D11** | Trạng thái `PaymentStatus` của `Order` **chỉ** được ghi bởi consumer của `PaymentSucceededEto` (PaymentHub) hoặc IPN **đã xác thực chữ ký** | (a) cho UI/nhân viên đặt "đã thanh toán" tay · (b) chỉ hệ thống | Đặt tay "đã thu tiền" mà **không** có giao dịch ⇒ lệch sổ quỹ, và `REC-001` sẽ báo lệch vĩnh viễn. Quy ước #10 đã có: *"ReturnUrl KHÔNG phải bằng chứng thanh toán"* (`PaymentTransaction.cs:28-31`) | Nhân viên **không** có đường đặt `Paid` tay; ngoại lệ phải qua permission riêng + ghi `Reason` (**chưa mở ở GĐ1**) |
 | **D12** | Khoá phân tán theo đơn: **`ecommerce:order:{tenantId}:{orderId}`** (có tiền tố) | (a) `order:{tenantId}:{orderId}` (đang ghi ở `XC-002` §8.2) · (b) `ecommerce:order:…` | `XC-003` §5.4 **đã kiểm chứng bằng `redis-cli MONITOR`** rằng tiền tố thật do `KeyPrefix = "ecommerce:"` sinh ra ⇒ khoá **phải** viết **đủ** tiền tố trong tài liệu để `grep "ecommerce:"` liệt kê được **toàn bộ** khoá (NFR-006 của `XC-003`) | SAL-003 (module sở hữu miền đơn) **đăng ký** hàm sinh khoá; `XC-002` §8.2 cần sửa `order:…` → `ecommerce:order:…` — xem §15.2 **F3** |
 
@@ -300,6 +300,21 @@ stateDiagram-v2
 > + `ReturnStatus = PartiallyReturned` **vẫn `Status = Completed`**. Vì vậy câu *"đã trả một phần?"* **phải** đọc ở
 > **`ReturnStatus`** (hoặc `OrderReturn.GoodsStatus` nếu nhìn phiếu) — **không** đọc ở `Status`; thêm một giá trị cho
 > *mức trả hàng* vào `OrderStatus` là **trục thứ 5 trá hình** (BR-003 cấm).
+
+### 3.1 CR-2 (23/12/2026) — trục 3 ghi được sau khi đơn kết thúc, nhãn đơn bị từ chối trả (`D-609`)
+
+> **Trạng thái:** ⬜ **kế hoạch WP-30, chưa có code**. Người đã ký `SAL-006` Q17 = (a) ở [biên bản 22/12/2026](../../bien-ban-duyet-gd3-3-2026-12-22.md).
+> CR gồm **đúng hai điểm** dưới đây. Bảng cạnh ở trên (kể cả hàng 30), `LaHapThu`, `DerivedStatus` (§4.2) và mọi BR **không đổi**.
+
+| # | Chỗ sửa | Code hôm nay | Sau CR-2 |
+|---|---|---|---|
+| a | Guard chéo trục trong `Order.Chuyen` (`modules/Sales/eCommerce.Sales.Domain/Order.cs:651-661`; `D-609` ghi `:612` theo số dòng cũ) | Đơn `IsCancelled` hoặc `ReturnStatus ∈ {Returned, Cancelled, ReturnRejected}` ⇒ mọi trục trừ `Payment` NÉM `eCommerce:Order:0006` | Miễn thêm `Reconciliation`, cùng cách và cùng phạm vi với `Payment`. Trục 1 và trục 4 **vẫn** NÉM `0006` |
+| b | Nhánh `Delivered` của `OrderStateMachine.NhanHienThi` (`modules/Sales/eCommerce.Sales.Domain/OrderStateMachine.cs:349`) | `ReturnStatus = Open` ⇒ "Thành công"; mọi giá trị khác ⇒ "Đang hoàn" | `Open` **hoặc** `ReturnRejected` ⇒ "Thành công"; `ReturnRequested`, `ReturnApproved`, `PartiallyReturned` vẫn "Đang hoàn" |
+
+- **Vì sao (a):** trục 3 là sự thật về tiền COD, cùng lý do đã miễn trục 2. Nếu chặn, `CodLine*Eto` của `REC-003` (`D-123`) đến sau khi đơn đã trả hoặc bị từ chối trả sẽ NÉM `0006` rồi vào DLQ.
+- **Chỉ miễn guard chéo trục.** Luật riêng của trục 3 giữ nguyên: rời `Matched`/`Resolved`/`NotRequired` ⇒ `0006` (hàng 19, 24); không có cạnh ⇒ `0001`. Một lần chuyển hợp lệ vẫn sinh đúng 1 `OrderStatusHistory` + 1 `OrderStatusChangedEto` và **không** đổi `ReturnStatus`, `IsCancelled`, `Status`. `NFR-SAL-003-011` không đổi: ngưỡng đo chuyển dịch **rời** `Cancelled`/`Returned` (§13), không tính bản ghi trục 2/3.
+- **Vì sao (b):** phiếu trả đã bị từ chối thì không còn việc hoàn nào đang chạy; tab "Thành công" của `OrderAppService` (`modules/Sales/eCommerce.Sales.Application/OrderAppService.cs:83-89`) đã xếp đơn này vào nhóm thành công.
+- **Test (qa viết ở `W30-4`):** `TC-31`, `TC-32`, `TC-33` (§14.1).
 
 ---
 
@@ -905,7 +920,7 @@ trong mọi ca đó **không** được để lại trạng thái đã đổi m�
 | **TC-06** | Mọi **cặp** trạng thái (bảng chuyển vét cạn) | Unit (theory) | 4 trục × mọi cặp giá trị | hợp lệ ⇔ có cạnh; còn lại **ném `0001`** | **BR-002** |
 | **TC-07** | Trạng thái **hấp thụ** | Unit | `Cancelled → Confirmed`, `Returned → Delivered`, `Matched → AwaitingReconcile` | **`eCommerce:Order:0006`** | **BR-012**, NFR-011 |
 | **TC-08** | `AggregateVersion` **của trục** +1; trục khác không đổi | Unit | đổi trục 1 hai lần, đọc 4 version | `FulfillmentVersion = 2`, các version khác `= 0` | **BR-009**, D6 |
-| **TC-09** | Hai luồng cùng đổi **một** trục | **Integration** (PostgreSQL + 2 Task song song) | cùng `OrderId`, cùng `RowVersion` dự kiến | **đúng 1** thành công; luồng kia **`eCommerce:Order:0002`** | **BR-010**, NFR-007 |
+| **TC-09** | Hai luồng cùng đổi **một** trục | **Integration** (PostgreSQL + 2 Task song song) | cùng `OrderId`, cùng `RowVersion` dự kiến | **đúng 1** thành công; luồng kia **`eCommerce:Order:0002`** (phần model đã có: `OrderRowVersionModelTests.RowVersion_PHAI_la_concurrency_token`) | **BR-010**, **BR-019** (vế "cấm dựa duy nhất vào khoá"), NFR-007 |
 | **TC-10** | Mọi chuyển dịch ghi **đúng 1** lịch sử | Unit + Integration | 1.000 chuyển dịch | số lịch sử `== 1.000`, không có bản ghi mồ côi | **BR-004**, NFR-003 |
 | **TC-11** | `Paid` khi IPN **lệch tiền** | Unit | đơn `100.000 VND`, IPN `99.999 VND` | **`eCommerce:Order:0008`**, trạng thái **không** đổi | **BR-014**, `XC-001` BR-003 |
 | **TC-12** | `OrderStatusChangedEto` phát **cùng transaction** | **Integration** | đổi trạng thái rồi kill tiến trình trước relay | outbox **có** bản ghi; sau khi bật lại ⇒ consumer nhận **đúng 1** | **BR-017**, `XC-002` BR-001 |
@@ -913,7 +928,7 @@ trong mọi ca đó **không** được để lại trạng thái đã đổi m�
 | **TC-14** | Consumer **từ chối** bản cũ (`version <= AppliedVersion`) | Unit | phát lại cùng version | **bỏ qua** + log + metric, **không** DLQ | `XC-002` §7.4 |
 | **TC-15** | Consumer **cảnh báo** khi thiếu bản trung gian | Unit | `version = Applied+2` | DLQ `FailureKind = OutOfOrder` | `XC-002` §7.4 |
 | **TC-16** | **Trùng hợp lệ** (A4) | Unit | gọi 2 lần cùng `(axis, to, versionAfter)` | lần 2 **không** ném lỗi, **không** thêm lịch sử, metric `duplicate` tăng | **BR-011**, NFR-004 |
-| **TC-17** | Cách ly tenant trên lịch sử | **Integration** | tenant B đọc lịch sử đơn tenant A | **`404`**, không lộ dữ liệu | **BR-020/022**, NFR-005 |
+| **TC-17** | Cách ly tenant trên lịch sử | **Integration** — ⬜ chưa có trong `test/`, qa viết ở `W30-4` | tenant B đọc lịch sử đơn tenant A | **`404`**, không lộ dữ liệu | **BR-020**, **BR-022**, NFR-005 |
 | **TC-18** | Đổi trạng thái **không** dùng `eCommerce.Orders.StatusChange` | **Integration** | token chỉ có `Orders.Default` | `403` | §9, `XC-004` BR-007 |
 | **TC-19** | **Không** có API đặt `Paid` bằng tay | Unit (reflection) | quét mọi app service của Sales | **0** method nhận `PaymentStatus` làm tham số đầu vào | **BR-013** |
 | **TC-20** | Không setter công khai trên trục | Unit (**reflection**) | `Order` + mọi entity trạng thái | **0** setter công khai; **không** tồn tại `SetStatus` | **BR-001**, NFR-008 |
@@ -922,9 +937,16 @@ trong mọi ca đó **không** được để lại trạng thái đã đổi m�
 | **TC-23** | Thiếu `ReasonCode`/`ActorId` | Unit | `ReasonCode = null` | **`eCommerce:Order:0004`** | **BR-006** |
 | **TC-24** | Guard riêng: `ReturnApproved` **không** có phiếu trả | Unit | gọi duyệt khi chưa có phiếu `SAL-006` | **`0004`** | **BR-016** |
 | **TC-25** | `UNIQUE (TenantId, OrderId, Axis, VersionAfter)` chặn ghi trùng lịch sử | **Integration** | chèn 2 lịch sử cùng version | DB **từ chối** | **BR-004** (hàng rào DB) |
-| **TC-26** | Không có `double`/`float` ở tầng Sales | Unit (reflection) | duyệt assembly Sales | **0** xuất hiện | NFR-009, `XC-001` BR-008 |
+| **TC-26** | Không có `double`/`float` ở tầng Sales | Unit (reflection) — ⬜ chưa có trong `test/`, qa viết ở `W30-4` | duyệt kiểu property/field của các assembly Sales, gồm `OrderStatusChangedEto` và `OrderStatusHistory` | **0** xuất hiện | **BR-021**, NFR-009, `XC-001` BR-008 |
 | **TC-27** | `DerivedStatus` **không** ghi được từ ngoài | Unit (reflection) | tìm setter/`SetStatus` | **0** | **BR-008** |
 | **TC-28** | 🆕 CR-1: Host map mã so-và-đặt COD | **Integration** (Host) — ⬜ kế hoạch lát `W28-2f` | ném `BusinessException(OrderErrorCodes.CodKhongKhopVanDon)` qua pipeline lỗi của host | HTTP **`409`**, body `error.code = eCommerce:Order:0013`; thiếu map ⇒ ca đỏ (HTTP mặc định của ABP cho `BusinessException` chưa map, ≠ `409`) | CR-1 §7.5, `D-626` (3) |
+| **TC-29** | Chuyển trạng thái nằm trong khoá phân tán theo đơn | Unit (`IAbpDistributedLock` giả) — ⬜ qa viết ở `W30-4`; **code chưa có khoá này** ⇒ ca đỏ tới khi `Q9` (§15.1) được trả lời | gọi từng method ghi của `OrderStatusAppService` | giành khoá `order:{tenantId}:{orderId}` (tiền tố `ecommerce:` do `KeyPrefix` thêm) **trước** khi nạp đơn, nhả **sau** khi lưu | **BR-019** |
+| **TC-30** | Đổi trạng thái đơn của tenant khác | **Integration** (Host) — ⬜ qa viết ở `W30-4` | tenant B gọi `ChangeFulfillmentStatusAsync` với `orderId` của tenant A | HTTP **`404`** (không `403`); trạng thái, version và số dòng lịch sử của đơn A không đổi | **BR-022** |
+| **TC-31** | 🆕 CR-2 (a): trục 3 ghi được sau khi đơn kết thúc | Unit — ⬜ qa viết ở `W30-4` | (i) đơn `Returned`; (ii) đơn `Delivered` + `ReturnRejected`; (iii) đơn `IsCancelled`; mỗi đơn đang `AwaitingReconcile`, gọi `ChuyenDoiSoat(Matched, StatusActorType.Reconciliation, …)`; (iv) gọi tiếp `ChuyenDoiSoat(Mismatched, …)` | (i)–(iii) **không** ném `0006`: `ReconciliationStatus = Matched`, `ReconciliationVersion = 1`, thêm đúng 1 lịch sử trục `Reconciliation`; `ReturnStatus`/`IsCancelled`/`Status` không đổi. (iv) **`0006`** (hấp thụ riêng của trục 3) | CR-2 §3.1 a, D10, **BR-012**, `D-609` |
+| **TC-32** | 🆕 CR-2 (a): trục khác (ngoài `Payment`) vẫn bị chặn | Unit — ⬜ qa viết ở `W30-4` | cùng ba đơn của `TC-31`: `ChuyenThucHien(Returning, …)` và `ChuyenKetThuc(ReturnRequested, …)` | cả hai trục NÉM **`0006`**, 0 lịch sử mới; `DatTrangThaiThanhToan(Paid)` vẫn ghi được (L6) | CR-2 §3.1 a, **BR-012** |
+| **TC-33** | 🆕 CR-2 (b): nhãn đơn bị từ chối trả | Unit (theory) — ⬜ qa viết ở `W30-4`, thêm vào `Wp05DonHangNhanhTests.Nhan_hien_thi__mot_nhan_tu_4_truc` | `NhanHienThi(Delivered, X, false)` với `X` = `ReturnRejected` · `ReturnRequested` · `ReturnApproved` · `PartiallyReturned` | `ReturnRejected` ⇒ **"Thành công"**; ba giá trị còn lại ⇒ "Đang hoàn" | CR-2 §3.1 b, `D-609` |
+
+> 📌 **CR-2 không lật ca nào đang có** (rà 23/12/2026). `TC-07` chỉ có trục 1 trên đơn đã kết thúc và hấp thụ riêng của trục 3, cả hai vẫn NÉM `0006`. `OrderStateMachineTests` không gọi `ChuyenDoiSoat` trên đơn đã kết thúc; `Wp05DonHangNhanhTests` không có dòng `Delivered` + `ReturnRejected`.
 
 ### 14.2 Fixture skeleton (xUnit) — **ba test quan trọng nhất**
 
@@ -992,7 +1014,7 @@ public class OrderStateMachineTests
 
 ### 14.3 Acceptance Criteria (Definition of Done)
 
-- [ ] **28 test case** ở §14.1 pass, phủ **hết 22 BR** và **12 NFR**
+- [ ] **33 test case** ở §14.1 pass, phủ **hết 22 BR** và **12 NFR**
 - [ ] **Mọi nhánh của bảng chuyển (§3) đều có test** — kể cả **nhánh guard sai** (TC-05/06/07)
 - [ ] `Order.SetStatus` **đã bị xoá**; `Order.PaymentStatus` **không** còn setter công khai (TC-20)
 - [ ] `OrdStatusHistory` tồn tại, có UNIQUE `(TenantId, OrderId, Axis, VersionAfter) NULLS NOT DISTINCT`, và **TC-25** chứng minh DB chặn
@@ -1029,7 +1051,8 @@ public class OrderStateMachineTests
 | **Q5** | `ReconciliationStatus.NotRequired` có thật cần, hay gộp vào `Matched`? | Kế toán | `Open` | Bỏ ⇒ mất khả năng phân biệt "không cần đối soát" với "đã khớp" trong báo cáo |
 | **Q6** | Trục 4 có cần tách **`ReturnStatus`** (RMA) khỏi **`IsCancelled`** thành 2 trục (thành 5 trục)? | Kiến trúc trưởng | `Open` — đề xuất **giữ 4 trục** | Tách ⇒ thêm cột + phức tạp UI, nhưng mô hình "trực giao" sạch hơn |
 | **Q7** | Ai được **xoá** đơn đã huỷ (nếu có yêu cầu pháp lý về lưu trữ)? | Kiến trúc trưởng + Kế toán | `Open` | Xoá ⇒ mất lịch sử trạng thái (chứng từ); đề xuất **soft-delete** (đã có `FullAuditedAggregateRoot` ⇒ `ISoftDelete`) |
-| **Q8** | Nợ: `check-feature-doc -WP14` exit 1 — BR-019/021/022 thiếu test ở §14, thiếu mục "Đối chiếu mô hình Nhanh"; có từ trước khuôn WP-14; trả ở `W30-1` — `D-633` | BA `SAL-003` | `Open` — hạn cứng trước release (`D-633`) | Tới khi trả: DOCREV các CR của `sal-003` chỉ kiểm phần CR, ghi exit 1 kèm "nợ `SAL-003-Q8`"; `W30-1` không `done` khi lệnh còn khác 0 |
+| **Q8** | Nợ: `check-feature-doc -WP14` exit 1 — BR-019/021/022 thiếu test ở §14, thiếu mục "Đối chiếu mô hình Nhanh"; có từ trước khuôn WP-14; trả ở `W30-1` — `D-633` | BA `SAL-003` | **Closed** — `D-633`, trả 23/12/2026 (`W30-1`): lệnh exit 0 | BR-019 ⇒ `TC-09`/`TC-29`; BR-021 ⇒ `TC-26`; BR-022 ⇒ `TC-17`/`TC-30`; mục "Đối chiếu mô hình Nhanh" ở cuối tài liệu |
+| **Q9** | BR-019 đòi khoá `ecommerce:order:{tenantId}:{orderId}` cho **mọi** chuyển trạng thái, nhưng code chưa có (`OrderStatusAppService` không dùng `IAbpDistributedLock`; hàng rào thật là `RowVersion`). (a) Thêm khoá ở `W30-2` · (b) Ghi nợ có mã, `TC-29` viết cùng lúc với khoá, hạn trước release | DEC | `Open` | Chưa trả lời ⇒ `TC-29` đỏ ở `W30-4`. Dữ liệu không sai (D5 vẫn chặn, luồng thua nhận `0002`), chỉ tăng tranh chấp |
 
 ### 15.2 🚨 Sai lệch & vấn đề phát hiện được (đối chiếu code thật)
 
@@ -1064,6 +1087,7 @@ public class OrderStateMachineTests
 | CR-1 | 22/12/2026 | BA `SHP-003` (N285, chuỗi `gd3-3` hàng `W28-1`, theo `D-626` TẠM CHỐT) | **Additive**: §7.5 đặc tả `Order.CapNhatCodTheoVanDon(Money codCu, Money codMoi, Guid adjustmentId)` chép nguyên nghĩa `shp-003` §7.1 khối `D-117` mục 1–5; mã mới `eCommerce:Order:0013` (cuối dải `0001`–`0012`) cho lệch so-và-đặt, âm dùng lại `0011`, không thấy đơn `0012`; §6.2 thêm dòng mã; §7.4 thêm khoá idempotency; ánh xạ `shp-003` `TC-35`…`TC-39`; nợ chặn release "đường bắt kịp" (`D-626` (4)) + N1 giữ. Không đổi BR/cạnh/TC hiện có. Chờ DOCREV + tạm duyệt M2 — **chưa** duyệt |
 | CR-1.1 | 22/12/2026 | BA (N286, chuỗi `gd3-3` hàng `W28-1`) | Sửa DOCREV `SAL-003-cr1` P3: **#2** map Host `0013` ⇒ `409` ở `W28-2f` + `TC-28` mới (`D-626` (3), `D-632`); **#3** khuôn `OrderPaymentStatusHandler` chỉ ở cấu trúc lớp + "test kiến trúc mới" (arch §2.1); **#4** dấu vết (log `Information`, audit), `adjustmentId` không lưu cột; **#5** dựng tiền tệ đơn bằng `Currency.TryFromCode` ⇒ `0013`. §15.1 thêm dòng nợ **Q8** (`D-633`). Không đổi BR, hành vi tiền, mã lỗi |
 | CR-1.1 (sửa chữ) | 22/12/2026 | BA (N287, chuỗi `gd3-3` lát `W28-2a`) | Chỉ sửa chữ theo [biên bản 22/12 WP-28](../../bien-ban-duyet-gd3-3-wp28-2026-12-22.md), DOCREV N286 P3 #6: §14.3 "27" → "28 test case" (đã có `TC-28`). Không đổi hành vi, BR, mã lỗi |
+| CR-2 | 23/12/2026 | BA (N296, chuỗi `gd3-3` hàng `W30-1`) | **`D-609`** (người ký Q17 = (a)): §3.1 mới — miễn trục 3 khỏi guard chéo trục, nhãn `Delivered` + `ReturnRejected` ⇒ "Thành công"; D10 và §16.3 L6 ghi ngoại lệ trục 3; `TC-31`–`TC-33`. **`D-633`**: Q8 Closed — "Phủ" BR-019/021/022 (`TC-09`, `TC-17`, `TC-26`, `TC-29` và `TC-30` mới), mục "Đối chiếu mô hình Nhanh". Q9 mới. Không đổi BR, bảng cạnh (kể cả hàng 30), mã lỗi. Code: kế hoạch WP-30 |
 
 ---
 
@@ -1116,7 +1140,7 @@ public class OrderStateMachineTests
 | **L3** | **`ReturnStatus.Cancelled`** là một giá trị của trục 4 (+ cờ `IsCancelled` đồng bộ) | §3 mô tả `Open → Cancelled` nhưng enum không có giá trị `Cancelled`; thiếu nó thì **không có** giá trị `ToStatus` để ghi lịch sử (và `CHECK From <> To` sẽ chặn) | Không đổi hợp đồng nào; `IsCancelled` vẫn là cờ truy vấn |
 | **L4** | **`ReconciliationStatus` mặc định `AwaitingReconcile`** | `NotRequired` là **hấp thụ**; nếu mặc định nó thì trục 3 **không bao giờ** bắt đầu (đã tự phát hiện khi viết test) | §5.2 ghi "mặc định `AwaitingReconcile` cho đơn có tiền" — **khớp** |
 | **L5** | **`CorrelationId` = chuỗi rỗng khi caller không truyền** | `XC-005` chưa wire middleware ⇒ nếu bắt buộc non-empty thì **mọi** chuyển trạng thái sẽ nổ | NFR-006 chưa đạt; khi `XC-005` xong, truyền `ICorrelationIdProvider` vào app service |
-| **L6** | **Đơn đã kết thúc: trục 1/3/4 bị chặn, RIÊNG trục tài chính vẫn ghi được** | Tiền có thể về **sau** khi huỷ/trả (IPN muộn, chuyển khoản chậm, hoàn tiền sau trả hàng). Chặn trục tài chính = *"tiền đã vào mà sổ không biết"* — lỗi tệ nhất của miền thanh toán. Đơn **vẫn** `Cancelled`; việc hoàn tiền thuộc `SAL-006` | Test `Da_huy_nhung_TIEN_VAN_VE__truc_tai_chinh_VAN_ghi_duoc`; nếu ai "siết" guard toàn bộ ⇒ test **đỏ** |
+| **L6** | **Đơn đã kết thúc: trục 1/3/4 bị chặn, RIÊNG trục tài chính vẫn ghi được** (code hôm nay; CR-2 §3.1 sẽ miễn thêm trục 3 ở WP-30, khi đó chỉ còn trục 1/4 bị chặn) | Tiền có thể về **sau** khi huỷ/trả (IPN muộn, chuyển khoản chậm, hoàn tiền sau trả hàng). Chặn trục tài chính = *"tiền đã vào mà sổ không biết"* — lỗi tệ nhất của miền thanh toán. Đơn **vẫn** `Cancelled`; việc hoàn tiền thuộc `SAL-006` | Test `Da_huy_nhung_TIEN_VAN_VE__truc_tai_chinh_VAN_ghi_duoc`; nếu ai "siết" guard toàn bộ ⇒ test **đỏ** |
 | **L7** | **Route API khác dự thảo §6.2**: `/api/app/order-status/change-fulfillment-status` … thay `/{orderId}/fulfillment` | ABP **conventional controller** đặt route theo **method name**; muốn route như dự thảo phải tự viết controller (mất auto-API + dễ lệch permission) | Đã ghi ở §6.2; client dùng route thật |
 | **L8** | **`RowVersion` là cột `bigint` do APP quản lý**, không phải `xid`/`xmin` hệ thống | Npgsql 10 **không còn** `UseXminAsConcurrencyToken`; shadow `xmin` khiến migration sinh **cột thật** đụng cột hệ thống. Cột app-managed là **tất định**, test được, EF vẫn dùng **giá trị gốc** trong `WHERE` | `Order.RowVersion` + `IsConcurrencyToken`; xung đột ⇒ `0002` (test `OrderRowVersionModelTests`) |
 
@@ -1125,3 +1149,19 @@ public class OrderStateMachineTests
 - ❌ *"SAL-003 đã xong"* — §16.2 **đủ 7 hạng mục** — xem bảng trên.
 - ❌ *"Đã chống oversell"* — **không liên quan** feature này; xem `docs/audit-gd1.md` §6 (chưa có test đồng thời).
 - ✅ Được nói: *"Order đã có state machine 4 trục có guard, ném lỗi, ghi lịch sử; đường ghi cũ `SetStatus` đã bị xoá."*
+
+---
+
+## Đối chiếu mô hình Nhanh (23/12/2026)
+
+> Tra bằng `codegraph_explore`. Lượt `W30-1` chỉ được sửa thân theo hai điểm của `D-609`; chỗ lệch khác chỉ ghi nhận ở đây, chờ lượt sau.
+
+| D-xx | Tài liệu nói (§mục) | Xử lý ở lượt này | Code thật (file:dòng) / kế hoạch |
+|---|---|---|---|
+| `D-08`, `D-17` | §3 trục 1: 9 giá trị, 9 cạnh | **Lệch, chưa sửa thân** (ngoài `D-609`). Khi §3 khác code, đọc cột bên theo as-built; 9 giá trị cũ giữ nguyên số | `FulfillmentStatus` 18 giá trị `0…17`, 9 giá trị mới nối cuối (`src/eCommerce.Domain.Shared/Enums.cs:151-223`); cạnh ở `OrderStateMachine.TaoBangCanh` (`modules/Sales/eCommerce.Sales.Domain/OrderStateMachine.cs:111-218`) |
+| `D-08` | §10: không gộp 4 trục thành 1 nhãn | Không mâu thuẫn: màn chi tiết hiện 4 trục, **kèm** một nhãn suy ra. Nhãn được đặc tả lần đầu ở §3.1 b | `StatusLabel` = `OrderStateMachine.NhanHienThi` (`modules/Sales/eCommerce.Sales.Application/OrderAppService.cs:408`, `OrderStatusAppService.cs:441`) |
+| `D-609` | D10, L6: chỉ trục 2 được miễn; không nói nhãn của `ReturnRejected` | Đã sửa D10, §3.1, §14.1, L6 | ⬜ kế hoạch WP-30: `Order.cs:651-661`, `OrderStateMachine.cs:349` |
+| `D-135` | §3 trục 4: không có cạnh về `Open` | **Lệch, chưa sửa thân**: hai cạnh `ReturnRequested → Open`, `ReturnApproved → Open` nằm ngoài hai điểm của `D-609` | ⬜ chưa có trong code (`OrderStateMachine.cs:183-203`); đặc tả đang ở `SAL-006` ADR-11 |
+| `D-31` | §5.1: `OrdOrderLines.Quantity` là `int` | Khớp code. `D-31` chỉ đổi 16 cột kho, để số lượng của đơn cho lượt sau | `OrderLine.Quantity` là `int` (`modules/Sales/eCommerce.Sales.Domain/Order.cs:871`) |
+
+Đã đối chiếu với `D-03`, `D-06`/`D-70`, `D-07`, `D-18`/`D-42`, `D-27`, `D-45`, `D-47`/`D-48`: không lệch (tài liệu không giữ tồn, giá, điểm, công nợ, báo cáo hay bán quầy).
