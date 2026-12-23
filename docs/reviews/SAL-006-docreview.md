@@ -1,87 +1,91 @@
 # Doc review — SAL-006 Trả hàng / RMA và hoàn tiền (một phần / toàn bộ)
 
-**VERDICT: DOC-CHANGES** (vòng 5: 0 P1 · 7 P2 · 6 P3)
+**VERDICT: DOC-CHANGES** (vòng 6: 0 P1 · 3 P2 · 5 P3)
 
-> Phần đổi v1.8 → v1.9 áp đúng `SAL-006-arch` §9 S1–S19, `D-609`, `D-650`…`D-654`; sáu câu `AQ` có nhãn "chờ người ký G2". Chưa trình ký được vì:
-> bốn chỗ tài liệu nói hai điều khác nhau về tiền (#1, #2, #6, #7), hai chỗ chặn hoàn tiền mới không có mã lỗi và test (#3, #5),
-> và bảng "Thay đổi v1.9" bỏ sót hai thay đổi hành vi mà người ký cần thấy (#4).
+> 13 phát hiện vòng 5 đã đóng hết; `D-656`, `D-657` áp đúng vào thân và test. Ba P2 đều sửa bằng vài dòng chữ, không đổi thiết kế:
+> điều kiện đóng phiếu nói hai kiểu (#1), luật "không lồng hai khoá" trái khoá mới của `D-657` (#2),
+> và phiếu gặp `Payment:0011` không có lối ra mà SRS không ghi (#3).
 
 | | |
 |---|---|
-| Tài liệu | `docs/features/sales/sal-006-tra-hang-rma-hoan-tien.md` (2823 dòng, v1.9) |
-| Ngày · vòng | 23/12/2026 · vòng 5 (chỉ phần đổi so với `origin/tich-hop/gd3-3` = v1.8 người ký 22/12/2026) |
+| Tài liệu | `docs/features/sales/sal-006-tra-hang-rma-hoan-tien.md` (2851 dòng, v1.11) |
+| Ngày · vòng | 23/12/2026 · vòng 6 (chỉ các hunk v1.9 → v1.11: `git diff -U0 74bae95a HEAD`) |
 | Người kiểm | agent `docrev` (ngữ cảnh sạch) |
-| Đã đọc | `git diff -U0 origin/tich-hop/gd3-3` (mọi hunk) + quanh hunk: dòng 76–96, 111–118, 145–262, 340–535, 635–752, 762–812, 845–905, 930–990, 1036–1052, 1074–1174, 2783–2819; `SAL-006-arch.md` toàn văn (519 dòng); `decisions.md` `D-135`, `D-609`, `D-650`…`D-655`, `D-565`; `bien-ban-duyet-gd3-3-2026-12-22.md` toàn văn; `shp-002` :753–758, :775–783, `TC-32` |
-| Máy | `check-feature-doc.ps1 -WP14` → exit 0 (16/16 heading, 23/23 BR có test, mục đối chiếu dòng 2789) · `check:mermaid` → 215 khối, 0 lỗi · `kiem-link-tai-lieu.ps1` → 1847 link + 4521 backtick, 0 chết |
+| Đã đọc | mọi hunk của diff trên + quanh hunk: dòng 92, 118, 200–263, 270–345, 576–616, 676–720, 735–766, 836–848, 862–916, 1172–1202; `SAL-006-arch.md` vòng 3: mọi hunk + dòng 55–125, 240–330, 360–400, 448–560; `decisions.md` `D-650`…`D-657` |
+| Máy | `check-feature-doc.ps1 -WP14` → exit 0 (16/16 heading, 23/23 BR có test, mục đối chiếu dòng 2816) · `check:mermaid` → 215 khối, 0 lỗi · `kiem-link-tai-lieu.ps1` → 1848 link + 4523 backtick, 0 chết |
 
-graph: `codegraph_explore "Order.Chuyen Order.ChuyenKetThuc Order.ChuyenDoiSoat OrderStateMachine NhanHienThi TaoBangCanh LaHapThu TinhTrangThaiSuyRa OrderReturnService HuyAsync NhanHangAsync ChuyenDonAsync"` → guard chéo trục `Order.cs:651-661`; `HuyAsync` không đổi trục 4 (`OrderReturnService.cs:188-204`); nhận đủ ⇒ đơn `Returned` ngay (`:265-268`).
-graph: `codegraph_explore "DonHangAppService.TraHangAsync DonHangController.TraHang OrderStatusAppService.RequestReturnAsync ApproveReturnAsync OrderReturn.GhiNhanHoanTien OrderReturn.Dong"` → `TraHangAsync` một nơi gọi (nút MVC), không đụng `ReturnedQuantity`; `GhiNhanHoanTien` chỉ kiểm `> 0` và gán `RefundMethod` (`OrderReturn.cs:303-318`); `Dong` cho đóng cả khi `NotReturned` (`:291`).
-graph: `codegraph_explore "OrderReturnService.TaoPhieuAsync OrderReturnService.NhanHangAsync DonHangAppService.TraHangAsync ChuyenKetThuc ReturnRequested ReturnApproved Returned"` → tạo phiếu chỉ chặn đơn `Cancelled` (`:95-98`), không so `PayloadHash` (`:82-91`).
+graph: `codegraph_explore "PaymentAppService HoanTienAsync RefundableAmount PaymentTransaction DangKyHoan PaymentRefund OrderReturn.Dong OrderReturn.Huy"` → trần hoàn so với `gd.ConHoanDuoc`, không trừ dòng chưa rõ (`PaymentAppService.cs:314`); khoá `payments:refund:*` nhả ở cuối method, trước khi UoW commit (`:297`); `Dong` chặn `Awaiting`/`PartiallyReceived` **không** xét cấu hình (`OrderReturn.cs:291`).
+graph: `codegraph_explore "PostTruyVanTrangThaiAsync TrangThaiDongHoanTien ChoXacNhan GhiKetQua LuatGhiNhanHoanTien"` → `GhiKetQua` có đúng một nơi gọi, trong `HoanTienAsync` (`PaymentAppService.cs:382`); đường `querydr` (`:469-553`) không đụng `PayRefunds` ⇒ dòng `ChoXacNhan`/`KhongXacDinh` không bao giờ đổi trạng thái.
 
 ## Đã kiểm
 
 | Nhóm | Cách kiểm | Kết quả |
 |---|---|---|
-| D1 tự mâu thuẫn | So từng cạnh §3.1–§3.3 mới với BR-009/010/015, §1 bước 9–11, §5.1, §8, §12, TC-13…TC-22, TC-43, TC-50…TC-53. Grep chữ cũ `RowVersion`, `Messaging:0002`, `/api/app/returns`, `RawResponseMasked`, `Q17 mở`: chỗ còn lại là lịch sử hoặc đã có câu dẫn (:369) | 3 phát hiện (#1, #2, #6) |
-| D2 chéo tài liệu / code / D-xx | Đối chiếu §9 S1–S19 của arch từng dòng; bảng `ShipmentReturnedEto` §7.2 ↔ `D-651` (2)(4) ↔ `shp-002` §7.1 :753–:780 ↔ cạnh `OrderStateMachine.cs:119`, `:123`, `:158-160`: khớp. HTTP §6.2/§12 ↔ `D-654`, `eCommerceHttpApiHostModule.cs:584-591`: khớp. `Messaging:0001` = `PayloadConflict` (`MessagingErrorCodes.cs:14`): đúng. CHECK trần `S5` (`PaymentHubDbContextModelCreatingExtensions.cs:50-59`): có thật. `B1`/`B2` ↔ `LOY-001-arch` §3.1 :133–:134: khớp. `Status = 5` là `Closed` (`OrderReturn.cs:9-17`): đúng. CR-3 dẫn sang `sal-003` §3.2: khớp | 3 phát hiện (#7, #9, #11) |
-| D3 cơ chế thực thi | Với mỗi luật mới: tìm mã lỗi + TC. Có đủ: cạnh #6/#9/#10/#11 (TC-50), cờ cổng (TC-51), `AttemptNo` (TC-52), index/CHECK (TC-53), map HTTP (TC-49), DLQ (TC-47), A7 (TC-48), lệch chéo (TC-42 xii). Thiếu: guard "hàng đã về", chặn phiếu cũ | 2 phát hiện (#3, #5) |
-| D4 SQL chạy được | Không có khối `sql`; đã chạy các biểu thức CHECK/index nội tuyến của §5.1 trên PostgreSQL 17 bằng bảng tạm trong `BEGIN … ROLLBACK`: 4 CHECK và index `NULLS NOT DISTINCT WHERE "Status" IN (0,3)` tạo được; dòng mở thứ hai cùng phiếu với `TenantId NULL` bị chặn; chứng từ toàn dấu cách bị chặn, **ký tự tab lọt qua** | 1 phát hiện (#10) |
-| D5 test/probe/tệp có thật | `ShipmentDeliveryEtos.cs:70-91`, `INotificationEvent.cs:31`, `20261222161346_Added_ShippingHub_Cod.cs:113`, `OrderReturnAppService.cs:124`, `:128`, `DonHangAppService.cs:198`, `:273-447`, `OrderStatusAppService.cs:76`: đúng dòng. Số ca §14.1 đếm được 53, khớp §14.3 | 1 phát hiện (#12) |
-| D6 nhãn tin cậy | Phần chưa có code đều ghi "kế hoạch" + lát; CHECK mới ghi "chưa chạy" (nay đã chạy, xem D4); `[x]` ở §14.4 cho `ShipmentReturnedEto` đúng với code | 0 phát hiện |
-| D7 14 quy tắc + đối chiếu Nhanh | Mục đối chiếu có hàng cho `D-168`/`D-490`, `D-609`, `D-651`…`D-654`. Rà nhãn chờ ký: mọi dòng ghi "Có" ở bảng §15.4 đều có `AQ`, `D-xx` hoặc mã S của arch; so thêm cột "Ai" và guard của bản v1.8 để tìm thay đổi không ghi | 3 phát hiện (#4, #8, #13) |
+| D1 tự mâu thuẫn | So từng cạnh §3.1–§3.3 mới với BR-009/010/015/016, E10–E12, §6.2, §8, §10, §12, TC-17, TC-19, TC-21, TC-50…TC-56. Đi hết các ca phiếu kẹt: `Failed` rồi huỷ (chốt tiền trước, được), `NotReturned` (huỷ được), phiếu cũ (chờ script, có ghi), `Unknown` (có ghi), giao dịch còn dòng chưa rõ (#3), tắt `RequireGoodsReceipt` (#5) | 2 phát hiện (#1, #2) |
+| D2 chéo tài liệu / code / D-xx | `D-656` (1)–(4) và `D-657` (1)–(4) so từng vế với thân: đủ. `D-657` (5) chỉ có ở arch (#4). Arch vòng 3 §3.1, §3.6, §5.4–§5.7 so với §3.3, §6.2, §7.2, §12: khớp trừ #1, #2, #7. `Payment` mới tới `0010` (`PaymentErrorCodes.cs:80`): đúng | 3 phát hiện (#3, #4, #7) |
+| D3 cơ chế thực thi | Mỗi luật mới có mã lỗi và ca: job bỏ qua phiếu đã có tiền ra (TC-55 (v)), `NotReturned` cấm hoàn (TC-55 (vi)), trần chỉ chặn đường qua cổng (TC-19 (iii)(iv)), lần chưa rõ trong phiếu (TC-17 (ii)) và ngoài phiếu (TC-56), phiếu cũ (TC-54). Đường hoàn hai lần còn lại: khe giữa nhả khoá và commit của `HoanTienAsync` (#8) | 1 phát hiện (#8) |
+| D4 SQL chạy được | Không có khối `sql`. `CK_OrdReturnLines_Snapshot_HopLe` (tài liệu ghi "chưa chạy") đã chạy trên bảng tạm PostgreSQL 17 trong `BEGIN … ROLLBACK`: tạo được, nhận (2,0,3) và (1,2,3), chặn (2,2,3) | 0 phát hiện |
+| D5 test/probe/tệp có thật | `Order.cs:651-677`, `:671`; `PaymentRefund.cs:23-37`; `PaymentAppService.cs:276-391`; `OrderReturn.cs:286-293`: đúng dòng. Số ca §14.1 đếm được 56, khớp §14.4 | 0 phát hiện |
+| D6 nhãn tin cậy | Phần mới đều ghi "kế hoạch" + lát, hoặc "chờ người ký"; CHECK thứ năm ghi đúng "chưa chạy" lúc viết | 0 phát hiện |
+| D7 14 quy tắc + đối chiếu Nhanh | Mục đối chiếu có hàng `D-656`/`D-657`; mọi dòng "Có" ở §15.4 có `D-xx`, `AQ` hoặc nhãn chờ ký; so §10 với mã và guard mới | 2 phát hiện (#5, #6) |
 
 ## Phát hiện
 
 | # | Mức | Vị trí | Vấn đề | Đề nghị |
 |---|---|---|---|---|
-| 1 | P2 | BR-010 (dòng 117) ↔ §3.3 #9, TC-16, TC-50 (i) | BR-010: "chỉ được tạo **lần thử mới** khi lần trước kết luận `Failed`". Nhưng cạnh mới #9 cho hoàn một phần `Succeeded` rồi về `Pending`, và TC-16 hoàn tiếp 40 % sau 60 %, tức `AttemptNo + 1` sau một lần **`Succeeded`**. Code theo đúng chữ BR-010 thì phiếu hoàn một phần không hoàn nốt được | Sửa BR-010: lần mới được tạo khi lần trước `Failed` (và còn lượt qua cổng) **hoặc** `Succeeded` mà tổng còn thiếu; **cấm** khi lần trước `Processing`/`Unknown` |
-| 2 | P2 | §5.1 `OrdRefunds.Method` (dòng 407), `EvidenceReference` (dòng 412) ↔ TC-19, arch §5.5 | `Method` ghi "**copy từ `OrdReturns.RefundMethod`**". v1.9 cho một phiếu có cả lần tay lẫn lần qua cổng (TC-19: "hoàn tay 3 lần rồi hoàn qua cổng lần đầu"). Copy từ phiếu thì: phiếu `Original` hoàn tay ⇒ `Method = 0`, CHECK `CK_OrdRefunds_HoanTay_CoChungTu` không chặn; phiếu đã là `Manual` rồi hoàn qua cổng ⇒ CHECK chặn nhầm; và không đếm được "`Failed` qua cổng" | Đổi thành: `Method` đặt theo **thao tác** (hoàn tay = `Manual`, qua cổng = `Original`), không copy từ phiếu; dòng 412 ghi "bắt buộc khi `Method = Manual`" |
-| 3 | P2 | §3.3 #2 (dòng 242), dẫn lại ở #7 | Guard mới "`GoodsStatus = Received` khi `RequireGoodsReceipt`" không có mã lỗi: cột "Nếu guard sai" chỉ có `0015`/`0008`/`0007`, §6.2 và §12 cũng không có hàng "hoàn tiền khi hàng chưa về". Không TC nào kiểm; TC-21 chỉ kiểm **đóng** phiếu | Ghi mã (đề nghị nhãn `0011` = `Sales:0010` + `lyDo`), thêm hàng §12, thêm một ca (vd TC-50 (vii)): hoàn tay khi `Awaiting`/`PartiallyReceived` ⇒ NÉM, 0 `OrdRefunds` |
-| 4 | P2 | §15.4 bảng "Thay đổi v1.9" (dòng 1150–1174) ↔ §3.3 #2/#7, §3.1 #6 | Bảng này là chỗ người ký đọc, nhưng thiếu hai thay đổi so với v1.8, cũng không có nhãn hay `D-xx`: (a) hoàn tiền phải chờ hàng về (guard ở #3; v1.8 #2 chỉ đòi đã thu tiền + trần); (b) **bỏ Job** khỏi cột "Ai" ở §3.1 #6 (v1.8 "Nhân viên · **Job**"), §3.3 #2 và #7 (v1.8 "Kế toán · Job"), tức hệ thống không còn tự đóng phiếu, tự hoàn hay tự thử lại | Thêm hai dòng "Có — chờ ký cùng G2" vào bảng, hoặc gộp rõ vào dòng 6 và dòng 9 với đủ số mục |
-| 5 | P2 | §11 "Backfill trong `Up()`" (dòng 851), `AQ7` | "phiếu cũ còn mở (2 cột phân bổ `NULL`) **bị chặn hoàn tiền và đóng**" chỉ có ở §11. Guard §3.1 #6, §3.3 #2/#11, bảng mã §6.2, §12 đều không nhắc; không TC. Code theo §3 thì phiếu có số tiền tính sai (F18) vẫn hoàn được | Thêm điều kiện này vào guard §3.1 #6, §3.3 #2 và #11 (nhãn chờ `AQ7`), chọn mã lỗi, thêm hàng §12 và một TC |
-| 6 | P2 | Ghi chú §3.2 (dòng 233) ↔ §3.3 #10/#11, §3.1 #6 | Ghi chú: job `NotReturned` "chuyển `RefundStatus` sang `NotRequired` **và** để con người quyết định **đóng**/huỷ". Bảng v1.9 chỉ cho `Pending → NotRequired` khi **từ chối/huỷ phiếu** (#10) hoặc khi kế toán chốt có lý do (#11); #6 không cho đóng khi `NotReturned`; arch §5.5 ghi "`NotReturned` không đóng được, chỉ huỷ". Lát `W30-2h` làm job theo ghi chú sẽ NÉM ở bảng cạnh | Sửa ghi chú: job chỉ đổi `GoodsStatus`; `RefundStatus` giữ `Pending`; người chỉ **huỷ** được, và huỷ mới đưa về `NotRequired` (#10) |
-| 7 | P2 | §11 "Ảnh hưởng dữ liệu cũ" (dòng 860) ↔ arch §10.1 `AQ7` nhóm 3, `D-653` (5) | Dòng này còn ghi "`ReturnedQuantity` backfill = `0` (**an toàn: chưa có RMA**)". Arch và `D-653` nói ngược: đơn từng trả một phần bằng `TraHangAsync` có `ReturnedQuantity = 0` nên phiếu mới cho trả lại phần đó, "có thể **hoàn tiền thừa**", và "không có gì chặn". Tài liệu người ký không nhắc nhóm này ở đâu (grep "nhóm 3" = 0) | Bỏ chữ "an toàn"; ghi ba nhóm dữ liệu cũ của `AQ7`, nêu nhóm 3 phải xử lý xong trước phát hành |
-| 8 | P3 | A7 (dòng 115), TC-48 ↔ `D-653` (1) | Thiếu nhánh "đơn đã `Returned` gọi lại ⇒ 0 ghi, giữ nguyên". Đơn `Delivered` + `Returned` khớp cả "đã giao ⇒ NÉM" lẫn nhánh này | Thêm một câu vào A7 và một ca vào TC-48 |
-| 9 | P3 | §7.2 bảng `ShipmentReturnedEto` (dòng 642–648), TC-47 | Một đơn có thể khớp hai hàng: trục 1 còn `AwaitingPickup`/`OutForDelivery` nhưng trục 4 đã `Returned` (trả hết bằng đường cũ, A7) hoặc đã huỷ. Xét hàng 1 trước thì `Order.Chuyen` NÉM `0006` và bị hiểu là "thử lại" | Ghi "xét `IsCancelled`/trục 4 **trước**"; thêm ca này vào TC-47 |
-| 10 | P3 | §5.1 `CK_OrdRefunds_HoanTay_CoChungTu`, `CK_OrdRefunds_ThanhCong_CoBangChung`; §15.4 dòng 8 | "chứng từ toàn khoảng trắng bị chặn" chưa đúng hẳn: `btrim` mặc định chỉ cắt dấu cách, giá trị là một ký tự tab chèn được (đã chạy). CHECK thứ hai nhận `EvidenceReference` toàn dấu cách khi `Method = 0` | Ghi "toàn dấu cách"; hoặc dùng `"EvidenceReference" ~ '\S'` ở cả hai CHECK |
-| 11 | P3 | §5.1 bảng ràng buộc ("liệt kê hết") ↔ arch §4 | Thiếu `CK_OrdReturnLines_Snapshot_HopLe` (`ReturnedBeforeQuantity + Quantity <= OrderLineQuantitySnapshot`) mà arch đưa vào cùng migration; TC-53 cũng không kiểm | Thêm một hàng ở §5.1 và một ca ở TC-53 |
-| 12 | P3 | ADR-11 (`Order.cs:632`), F16 (`Order.cs:612-638`), §8.3 #3 | Số dòng cũ; Q17 cùng tài liệu đã dùng `Order.cs:651-661`. Nhánh `tu == den` nay ở `Order.cs:671` | Cập nhật số dòng |
-| 13 | P3 | TC-50 (iii) | Một ô gộp bốn kết quả "lần lượt …"; không nói `Failed → NotRequired` và `Failed → Succeeded` của #11 có được kiểm không | Tách hoặc ghi thêm hai ca từ `Failed` |
+| 1 | P2 | E11 (dòng 116), §6.2 hàng `0011` (dòng 593), TC-21 (dòng 965) ↔ §3.1 #6 (dòng 212), BR-015, §12 (dòng 902), arch §5.5 | Điều kiện đóng phiếu nói hai kiểu. E11, §6.2 và TC-21 chỉ cấm đóng khi hàng chưa về **nếu** "chính sách yêu cầu nhận hàng"; §3.1 #6, BR-015, §12 và arch cấm **luôn** (code hôm nay cũng cấm luôn, `OrderReturn.cs:291`). Code theo E11 thì shop tắt `RequireGoodsReceipt`, hoàn xong rồi đóng được phiếu `Awaiting` ⇒ `B2` trừ doanh số và điểm của khách cho hàng chưa về, đúng hậu quả mà `D-656` loại phương án (b) | E11 và §6.2: tách hai vế, "**đóng** phiếu khi hàng chưa `Received`/`Waived` ⇒ `0011` **bất kể** cấu hình; **hoàn tiền** khi chưa nhận đủ ⇒ `0011` khi `RequireGoodsReceipt`". TC-21 thêm ca `RequireGoodsReceipt = false` ⇒ vẫn NÉM |
+| 2 | P2 | BR-016 (dòng 117), ADR-12 (dòng 92), §8.2 (dòng 764–766) ↔ §6.2 `Payment:0011` (dòng 599), `D-657` (4), arch §5.2 (dòng 240) | BR-016 cấm lồng hai khoá, §8.2 ghi "thao tác sau **chỉ** giữ khoá theo phiếu". `D-657` (4) lại buộc hoàn tiền giành thêm `payments:refund:{paymentTransactionId}` **trong khi** đang giữ khoá phiếu. Arch đã giải thích (chỉ cấm hai khoá của Sales; khoá module khác lấy bên trong, thứ tự `sales → payments`), SRS thì chưa. Code theo đúng chữ BR-016 sẽ bỏ khoá giao dịch, và phép kiểm `Payment:0011` không còn chống được hai lời gọi song song | Sửa BR-016, ADR-12, §8.2: "không lồng hai khoá **của Sales**; khoá của module khác lấy bên trong, thứ tự cố định `sales → inventory / payments / loyalty`"; thêm dòng `payments:refund:*` vào bảng khoá §8.2; TC-29 ghi rõ chỉ quét `modules/Sales` |
+| 3 | P2 | §6.2 `Payment:0011` (dòng 599), BR-010, §12 "Cổng báo lỗi xác định" (dòng 898) ↔ arch R10, `D-657` (4) | Phiếu kẹt không lối ra mà SRS không ghi. Thông điệp bảo "phải đối soát xong mới hoàn tiếp", nhưng hệ thống **không có** cách đối soát dòng đó: `querydr` không đụng `PayRefunds`. Xảy ra được **cả khi cờ tắt**: gọi thẳng `HoanTienAsync` qua VNPay một lần là để lại `ChoXacNhan`, từ đó mọi lần hoàn tay của phiếu đều NÉM. Lối còn lại là "chốt tiền hoàn", tức ghi sổ "không phải hoàn" khi chưa biết khách đã nhận tiền hay chưa. Arch ghi ở R10, còn SRS nói ngược: "hoàn tay **luôn** được" | §12 thêm một hàng cho `Payment:0011`: chưa có lối ra tự động, cần người đối chiếu với cổng, điều kiện (iii) của `AQ4`, `ops` liệt kê trước phát hành. Dòng 898: đổi "luôn được" thành "được, trừ khi giao dịch còn lần chưa rõ". Sửa thông điệp cho đúng việc người dùng làm được. Nêu ca này vào `AQ4` ở arch §10.1, vì câu "hoàn tay dùng được ở cả hai phương án" chưa đúng với nó |
+| 4 | P3 | §11 hàng Setting (dòng 868), §12 (dòng 895) ↔ arch §5.6, §10.3 `AQ11`, R9 | Bốn điều kiện trước khi bật `GatewayRefundEnabled`, gồm đường hoàn hai lần qua `HoanTienAsync` gọi thẳng khi phiếu đang `Unknown` (`AQ11`), chỉ có ở arch. SRS không có chữ `AQ11` (grep = 0) | Một câu ở §11: "cấm bật ở production tới khi đủ bốn điều kiện ở SAL-006-arch §5.6, gồm `AQ11`"; thêm `AQ11` vào §15.1 |
+| 5 | P3 | §3.2 #4 (dòng 230) và ghi chú dòng 239 ↔ arch `AQ8` | Khi `RequireGoodsReceipt = false`, đã hoàn tiền mà hàng không bao giờ về: job bỏ qua, nhưng phiếu **vẫn** kẹt (không đóng, không huỷ được). Câu ở #4 đọc như thể bỏ qua là hết kẹt. Arch `AQ8` có ghi ca này và cấm cho shop tắt cờ trước khi xử lý; SRS không ghi | Thêm ca này vào ghi chú dòng 239 (cùng nợ `AQ8`), và "không cho shop tắt trước khi trả nợ `AQ8`" vào §11 |
+| 6 | P3 | §10 hàng "Hoàn tiền", "Hoàn tiền tay" và hàng mã `409` (dòng 840–845) | Chưa theo v1.11: thiếu `Payment:0011`; không nói ẩn hai nút hoàn khi `NotReturned` hoặc khi lần trước `Processing`/`Unknown`; nút qua cổng không ẩn khi hết lượt | Thêm `Payment:0011` vào hàng mã `409`; điều kiện hiện nút dẫn về guard §3.3 #2 |
+| 7 | P3 | §15.4 bảng thay đổi ↔ arch §10.1 "Ba thay đổi không có phương án chọn" | §15.4 còn các dòng "Có — chờ người ký G2" không gắn `AQ`: 7, 8, 9 (đổi quyền đóng phiếu), 10, 11, 14, 28. Arch nói chỉ có **ba** thay đổi loại này. Người ký chỉ đọc §10.1 sẽ không thấy các dòng kia | Arch §10.1: ghi "ba thay đổi lớn nhất; các dòng còn lại xem SRS §15.4" và liệt kê số dòng |
+| 8 | P3 | BR-010, TC-56 ↔ arch R9 | `HoanTienAsync` nhả khoá trước khi commit (`PaymentAppService.cs:297`), nên hoàn tay chen vào khe đó không thấy dòng chưa rõ vừa ghi ⇒ có thể trả hai lần, **kể cả khi cờ tắt**. Khe rất ngắn. Arch R9 có nêu khe này nhưng chỉ đòi đóng trước khi bật cờ | Arch R9: ghi khe này tồn tại cả khi cờ tắt, và hạn đóng `AQ11` phần giữ khoá là trước release |
 
 ## Không kiểm được
 
-- Không đọc phần không đổi từ v1.8 (theo lời gọi); kết luận vòng 4 cho phần đó giữ nguyên.
-- `CK_OrdReturns_Dong_TienDaXong` và các CHECK khác chạy trên bảng tạm, chưa chạy trên bảng thật cùng backfill.
-- Số lượng dữ liệu cũ của ba nhóm `AQ7`: chưa đếm (cũng ghi rõ ở arch §10.1).
-- Hành vi inbox khi handler NÉM mãi (`D-639`): dẫn lại, không đo ở vòng này.
+- Không đọc lại phần không đổi từ v1.9 (theo lời gọi); kết luận vòng 5 cho phần đó giữ nguyên.
+- Năm CHECK mới chạy trên bảng tạm, chưa chạy trên bảng thật cùng backfill.
+- Số dòng `PayRefunds` đang `ChoXacNhan`/`KhongXacDinh` và số lượng ba nhóm dữ liệu cũ `AQ7`: chưa đếm.
+- Khe ở #8 suy từ mã nguồn và thứ tự interceptor UoW của ABP, chưa tái hiện bằng test.
 - Không chạy `dotnet test` (phần đổi chỉ là tài liệu).
 
 ## Vòng trước
 
 <!-- Cột 2 KHÔNG phải "Mức": check-agent-artifact.ps1 đếm P1/P2 theo cột 2 của mọi bảng. Phát hiện còn mở phải chép lại vào bảng "Phát hiện". -->
 
-Ghi chú kiểm chi tiết của vòng 1–4 nằm ở bản trước của tệp này trong git (bản trên `origin/tich-hop/gd3-3`); ở đây chỉ giữ trạng thái từng mục.
+Ghi chú kiểm chi tiết của vòng 1–5 nằm ở bản trước của tệp này trong git; ở đây chỉ giữ trạng thái từng mục.
+
+### Vòng 5 (23/12/2026, v1.9 — kết luận lúc đó DOC-CHANGES, 0 P1 · 7 P2 · 6 P3)
+
+| # vòng 5 | Trạng thái | Mức lúc đó |
+|---|---|---|
+| 1 | đã đóng — BR-010 cho lần mới sau `Failed` hoặc `Succeeded` còn thiếu | P2 |
+| 2 | đã đóng — `OrdRefunds.Method` theo thao tác (dòng 411, 416), TC-51 (v), TC-52 (i) | P2 |
+| 3 | đã đóng — mã ở §3.3 #2, §6.2, §12; TC-50 (vii) | P2 |
+| 4 | đã đóng — §15.4 dòng 22, 23 | P2 |
+| 5 | đã đóng — "Phiếu cũ sai tiền" §3.1, §3.3 #2/#7/#11, §6.2, §12, TC-54 | P2 |
+| 6 | đã đóng — ghi chú §3.2 viết lại, Q20 (`D-656`), TC-55 | P2 |
+| 7 | đã đóng — §11 ghi đủ ba nhóm, nhóm 3 xử lý trước phát hành | P2 |
+| 8 | đã đóng — A7, TC-48 (v) | P3 |
+| 9 | đã đóng — "Thứ tự xét" §7.2, TC-47 (v) | P3 |
+| 10 | đã đóng — ghi "toàn dấu cách", tầng ứng dụng chặn phần còn lại, TC-33 | P3 |
+| 11 | đã đóng — hàng CHECK ở §5.1, TC-53 (v) | P3 |
+| 12 | đã đóng — `Order.cs:651-677`, `:671` | P3 |
+| 13 | đã đóng — TC-50 (iii) (a)–(f) | P3 |
 
 ### Vòng 4 (18/12/2026, v1.8 — kết luận lúc đó DOC-OK, 0 P1 · 0 P2 · 5 P3)
 
 | # vòng 4 | Trạng thái | Mức lúc đó |
 |---|---|---|
-| 1 | đã đóng — `D-565` đính chính `D-136` (1) (`decisions.md:593`) | P3 |
-| 2 | đã đóng — Q19 (dòng 1091) đứng sau Q18 (dòng 1090) | P3 |
-| 3 | đã đóng — Q17 hệ quả (1) ghi "kế hoạch `D-123`, chưa có code" | P3 |
-| 4 | đã đóng — Q19 ghi `Order:*` ngoài phạm vi; §12 tách HTTP theo từng mã (`D-654`) | P3 |
-| 5 | đã đóng — heading ghi "cập nhật 23/12/2026" | P3 |
+| 1–5 | đã đóng ở vòng 5 | P3 |
 
 ### Vòng 3 (21/11/2026, v1.7 — kết luận lúc đó DOC-OK, 0 P1 · 2 P2 · 5 P3)
 
 | # vòng 3 | Trạng thái | Mức lúc đó |
 |---|---|---|
-| 1 | đã đóng ở vòng 4 (đơn vị đếm bút toán) | P2 |
-| 2 | đã đóng ở vòng 4 (HTTP `Sales:0010`/`0011`) | P2 |
-| 3 | đã đóng ở vòng 4 | P3 |
-| 4 | đã đóng ở vòng 4 | P3 |
-| 5 | đã đóng ở vòng 4 | P3 |
-| 6 | đã đóng ở vòng 4 | P3 |
+| 1–2 | đã đóng ở vòng 4 | P2 |
+| 3–6 | đã đóng ở vòng 4 | P3 |
 | 7 | đã đóng ở vòng 5 — `D-565` | P3 |
 
 ### Vòng 2 (21/11/2026, v1.6 — kết luận lúc đó DOC-CHANGES, 1 P1 · 3 P2 · 9 P3)
