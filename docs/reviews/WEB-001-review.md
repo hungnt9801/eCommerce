@@ -48,3 +48,47 @@ hợp đồng §10.4/§11 và `D-424`…`D-443`. Hai P2 về phạm vi và bằn
 nên không chặn merge. Cả hai phải xử lý ở `W53-5`/lúc mở PR.
 
 VERDICT: PASS
+
+---
+
+# Review bổ sung 23/12/2026 — N295, `D-649` (hạn đọc phản hồi trong `TC-23`)
+
+- Phiên N295, WP-28, hàng `W28-5` · vai REV · nhánh `feat/gd3-wp28-cod`, head `718ce17c`, diff **chưa commit**
+- Diff (`git diff --numstat`): `apps/admin-web/e2e/host-log/tc-23-token-khong-lo.spec.ts` +59/−12 · `docs/tests/WEB-001-testplan.md` +42/−2.
+  `git status --short` chỉ có hai tệp này: không có `ci.yml`, `tools/**`, `playwright.host-log.config.ts`, mã sản phẩm.
+- Hợp đồng: `D-649` ①(2)–(5); SRS §14.1 `TC-23`
+
+## Đã kiểm (N295)
+
+| Điểm | Kết quả |
+|---|---|
+| Phép quét có yếu đi không | **Không.** `noi`, `biMat`, `chuanHoa`, vòng so khớp và `expect(lo).toEqual([])` không đổi. `trang` vẫn nhận đúng những gì nhận trước đây (`res.text()`, lỗi ⇒ `""`), `url` vẫn nhận mọi URL + `location` + `x-action-redirect`. |
+| `xong()` hết hạn | Ném lỗi ⇒ ca đỏ; không có nhánh nào bỏ qua phản hồi treo rồi đi tiếp (`:146-162`). `viec` bị từ chối (`allHeaders()` hỏng) vẫn làm `Promise.race` từ chối ⇒ đỏ như cũ. Chặt hơn trước: trước đây chỉ dừng nhờ hạn 120 s của ca. |
+| Danh sách cấm `D-649` ①(3) | Giữ 120 s, `expect.timeout` 15 s, `retries: 0`, `trace`/`screenshot`/`video: "off"` (`playwright.host-log.config.ts:121-137`). `HAN_DOC_MS = 15_000` đúng số quyết định nêu. Không bỏ lượt, không thêm `skip`. |
+| Dữ liệu nhạy cảm vào log | **Không.** `moTaPhanHoi` (`:97-105`) chỉ in phương thức, mã HTTP, loại tài nguyên, `pathname`, trạng thái kết thúc; `data:`/`blob:` chỉ in giao thức. Log đỏ của NC-TREO: URL có `?bi-mat-query=KHONG-DUOC-IN`, thông điệp chỉ có `/tam-n295-treo`. Dòng cuối ca chỉ thêm hai số đếm. |
+| Mã tạm còn sót | Không: `git diff --no-index` giữa bản lưu của `qa` và tệp trên cây không khác; không còn `TAM-N295`. `page.tsx` (NC-15) sạch theo `git status`. |
+| Tái hiện (①(2)) | `tai-hien.log`: `Test timeout of 120000ms exceeded.`, không có `Tearing down`, dòng `TC-23 lượt 1: log Host …` in 198 bản ghi. Log CI `51334345157` (`e2e-playwright-run.log:2464`, `:2470`): 177 bản ghi, cùng thông điệp, 0 `Tearing down`. Testplan §8 nói đúng mức: chưa chứng minh CI treo ở đó. |
+| 20 lượt | Đọc cả 20 log: đều `1 passed`; thời lượng, dải bản ghi (142–151, 144–152), dải không đọc được body (8–12, 9–12), 3xx = 3 khớp bảng §8. |
+| Negative control (①(4)) | NC-TREO đỏ, 26,7 s, `1/70`, đúng `pathname`. NC-15 đỏ với 6 dòng `token (đoạn 1–6) lộ ở HTML/RSC/storage/document.cookie`, dựng lại rồi xanh (12,5 s). |
+| Cổng | `e2e.log`: 43 + 1 + 1 passed. `lint.log`: 0 error, 1 warning ngoài phạm vi. `pnpm typecheck`: tự chạy lại, không lỗi. |
+
+Log đọc ở `%TEMP%/n295-qa/`, `artifacts/negative-control/20261223-204457-*.log`, `artifacts/agents/n294-ci/51334345157/`.
+Không tự chạy lại E2E, `TC-23` hay lint.
+
+graph: `codegraph_explore "tc-23-token-khong-lo.spec.ts theoDoi moTaPhanHoi xong playwright.host-log.config.ts"` -> `theoDoi` (`:108`) có 1 nơi gọi, chính là ca `TC-23`; không tệp nào khác phụ thuộc.
+
+## Phát hiện (N295)
+
+| # | Mức | Vị trí | Phát hiện | Bằng chứng | Khuyến nghị |
+|---|---|---|---|---|---|
+| 10 | P3 | `tc-23-token-khong-lo.spec.ts:127-131` | Body không đọc được vẫn thành `""` và ca vẫn xanh: mỗi lượt 5–9 phản hồi không phải 3xx không được quét, trong đó có 4 payload RSC `/230222`. Có từ trước, diff không gây ra mà làm nó đếm được; `D-649` ①(3)(b) chốt chỉ là thông tin. Bù một phần: `chup()` quét DOM ở từng bước, log BFF/Host quét trọn. | `chandoan.log`; testplan §8 "Phần còn hở" | Không sửa trong hàng này. Ghi thành nợ có chủ ở testplan §6 (hiện chỉ nằm ở §8), để sau xét đọc body qua `page.route` hoặc đặt trần cho phản hồi HTML/RSC không đọc được. |
+| 11 | P3 | `docs/tests/WEB-001-testplan.md:145`, `:181` | Hai dòng về Linux lệch nhau và thiếu: §3 vẫn ghi "Linux: chưa đo", §6 chỉ nêu run đỏ. `D-649` ② ghi 15 run khác có lượt 1 xanh. Người đọc sẽ hiểu là Linux chưa từng xanh. SRS §14.1 `TC-23` cũng còn "Linux chưa đo". | Đọc tệp; `D-649` ② (tám) (ii) | Sau lượt dispatch, cập nhật §3 + §6 bằng số đo của run đó (cả hai lượt); `ba` sửa SRS §14.1. |
+| 12 | P3 | `docs/tests/WEB-001-testplan.md:87`, `:201-236` | Bằng chứng của §8 và hai dòng negative control nằm trong `%TEMP%/n295-qa`, testplan không dẫn đường dẫn. Dòng NC-TREO ghi tay (không qua `negative-control.ps1`) và "cùng SHA-256" không có trong log nào. `%TEMP%` bị dọn là mất hết. | `artifacts/negative-control/20261223-204457-*.log` chỉ trỏ sang `%TEMP%` | ORCH chép thư mục sang `artifacts/agents/n295-qa/`, ghi đường dẫn vào testplan §8 hoặc handover. |
+| 13 | P3 | `docs/tests/WEB-001-testplan.md:103` | "lượt xanh 12,0–15,8 s" chỉ đúng cho 20 lượt lặp; trong `e2e.ps1` cùng ngày lượt 1 mất 9,2 s, lượt 2 mất 9,4 s. | `e2e-playwright-run.log:2619`, `:2626` | Ghi "20 lượt lặp: 12,0–15,8 s". |
+
+## Kết luận (N295)
+
+P1 = 0, P2 = 0, P3 = 4. Diff **không nới** phép kiểm nào: phản hồi chưa đọc xong nay làm ca đỏ sau 15 s và có tên, thay vì chờ hết 120 s.
+Khớp `D-649` ①(3), không vi phạm mục cấm nào. Điều kiện ①(4) đủ để commit rồi dispatch đúng một lần. Diff chưa có số đo Linux: run đó mới là bằng chứng G6.
+
+VERDICT: PASS
