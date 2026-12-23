@@ -277,16 +277,16 @@ stateDiagram-v2
 
 | # | Từ → Sang | Ai được chuyển | Guard | Ghi chú | Nếu guard sai |
 |---|---|---|---|---|---|
-| 25 | `Open` → `ReturnRequested` | Khách · Webhook sàn · Nhân viên | Trong cửa sổ đổi trả (`ReturnWindowDays` theo tenant) **và** `FulfillmentStatus = Delivered` | CR-3 (§3.2 c, chờ ký): điều kiện không đổi, kiểm khi **tạo phiếu trả**, sai ⇒ `eCommerce:Return:0005` | **`0001`** |
-| 26 | `ReturnRequested` → `ReturnApproved` | `eCommerce.Orders.Return.Approve` | Có phiếu trả của `SAL-006` tham chiếu đơn này | BR-016. CR-3 (§3.2 c, chờ ký): chỉ duyệt **trên phiếu**; gọi API cũ ⇒ `0010` | **`0004`** |
+| 25 | `Open` → `ReturnRequested` | Khách · Webhook sàn · Nhân viên | Trong cửa sổ đổi trả (`ReturnWindowDays` theo tenant) **và** `FulfillmentStatus = Delivered` | CR-3 (§3.2 c, chờ ký): điều kiện không đổi, kiểm khi **tạo phiếu trả**, sai ⇒ `eCommerce:Return:0005`; **không** đặt guard này trong máy trạng thái (ngoại lệ đơn chưa giao — §3.2 "Còn ngoài CR-3") | **`0001`** |
+| 26 | `ReturnRequested` → `ReturnApproved` | `eCommerce.Orders.Return.Approve` | Có phiếu trả của `SAL-006` tham chiếu đơn này | BR-016. CR-3 (§3.2 c, chờ ký): chỉ duyệt **trên phiếu**; gọi API cũ ⇒ `0010`; cùng ngoại lệ với hàng 25 | **`0004`** |
 | 27 | `ReturnRequested` → `ReturnRejected` | `eCommerce.Orders.Return.Approve` | Không đủ điều kiện trả | có `ReasonCode` bắt buộc | **`0004`** |
 | 28 | `ReturnApproved` → `Returned` | Nhân viên kho (nhận hàng hoàn, qua `OrderReturnService`) | Phiếu trả đã nhận đủ **toàn bộ** dòng trong một lần (phiếu `Received`); **không** đòi đã hoàn tiền | Ghi theo code ở CR-3 (§3.2 b, chờ ký) | **`0001`** |
 | 29 | `Open` → `Cancelled` | Khách (đơn chưa giao) · Nhân viên | Theo `SAL-004` (chưa giao được, đã bù trừ giữ chỗ kho) | **hấp thụ** từ đây | **`0001`** |
 | 30 | `Cancelled` / `Returned` / `ReturnRejected` → *bất kỳ* | — | **KHÔNG** — **hấp thụ** | **Bắt buộc** tạo đơn mới nếu bán lại (D10) | **`0006`** |
 | 🆕 31 | `ReturnApproved` → `PartiallyReturned` | Nhân viên kho (nhận hàng hoàn, qua `OrderReturnService`) | Phiếu trả `Approved` **và** `GoodsStatus = PartiallyReceived` (**dòng nhận một phần**) **và** đơn đang `ReturnApproved` | 🆕 `PartiallyReturned = 6` — **append ở CUỐI dải**, số `0…5` **không** đổi (`SAL-006` §35, 29/10/2026) | **`0001`** |
-| 🆕 32 | `PartiallyReturned` → `Returned` | Nhân viên kho · Job | Phiếu trả `Received` (**dòng nhận đủ** — đã nhận đủ **toàn bộ** dòng của phiếu) | `Returned` **mới** hấp thụ · `PartiallyReturned` **KHÔNG** hấp thụ · ❌ **không** huỷ được sau khi đã nhận hàng (`→ Cancelled` ⇒ `0001`) | **`0001`** / **`0006`** nếu đơn đã kết thúc khác |
+| 🆕 32 | `PartiallyReturned` → `Returned` | Nhân viên kho (nhận hàng hoàn, qua `OrderReturnService` — như hàng 28, code không có Job) | Phiếu trả `Received` (**dòng nhận đủ** — đã nhận đủ **toàn bộ** dòng của phiếu) | `Returned` **mới** hấp thụ · `PartiallyReturned` **KHÔNG** hấp thụ · ❌ **không** huỷ được sau khi đã nhận hàng (`→ Cancelled` ⇒ `0001`) | **`0001`** / **`0006`** nếu đơn đã kết thúc khác |
 | ⬜ 33 | `ReturnRequested` → `Open` | Người huỷ phiếu trả, **chỉ** qua `OrderReturnService.HuyAsync` | Đang huỷ phiếu `Requested` của đơn này | CR-3 (§3.2 a, `D-135`), kế hoạch WP-30, **chờ người ký `AQ1`** | **`0001`** |
-| ⬜ 34 | `ReturnApproved` → `Open` | như 33 | Đang huỷ phiếu `Approved` **chưa** nhận hàng và chưa có lần hoàn tiền nào (guard của phiếu — `SAL-006` §3.1) | như 33. `PartiallyReturned → Open` **vẫn cấm** (đã nhận hàng) | **`0001`** |
+| ⬜ 34 | `ReturnApproved` → `Open` | như 33 | Đang huỷ phiếu `Approved` **chưa** nhận hàng, và phần tiền hoàn của phiếu cho phép huỷ — guard và mã lỗi của phiếu theo [SAL-006](sal-006-tra-hang-rma-hoan-tien.md) §3.1 #5 | như 33. `PartiallyReturned → Open` **vẫn cấm** (đã nhận hàng) | **`0001`** |
 
 > ⚠️ **Trạng thái hấp thụ (absorbing):** `FulfillmentStatus.Returned`, `PaymentStatus.Refunded`,
 > `ReconciliationStatus.{Matched,Resolved,NotRequired}`, `ReturnStatus.{Returned,ReturnRejected}`,
@@ -335,7 +335,7 @@ stateDiagram-v2
 
 - **Ánh xạ chặt (a):** phiếu `Requested` đòi đơn đang `ReturnRequested`; phiếu `Approved` đòi đơn đang `ReturnApproved`. Lệch ⇒ NÉM `eCommerce:Order:0001`, phiếu và đơn cùng rollback. Bảng cạnh không tự bắt được ca lệch chéo (phiếu `Requested`, đơn `ReturnApproved`) nên `HuyAsync` phải tự so trước khi chuyển, và không dùng nhánh "trùng đích thì bỏ qua" của `ChuyenDonAsync` (`OrderReturnService.cs:358-361`).
 - **Thứ tự làm (c):** điều kiện của hàng 25 ("đã giao" và cửa sổ `Orders.ReturnWindowDays`) hôm nay chỉ được kiểm trong `RequestReturnAsync`. Phải chuyển sang bước tạo phiếu trong **cùng commit** với lệnh ném; nếu không, không còn chỗ nào kiểm cửa sổ.
-- **Còn ngoài CR-3:** `DonHangAppService.TraHangAsync` (đường cũ) vẫn đi `ReturnRequested → ReturnApproved → Returned` khi trả hết mà không có phiếu (`modules/Sales/eCommerce.Sales.Application/DonHangAppService.cs:411-440`). Việc chặn đường này chờ người ký `AQ10` (`D-653`).
+- **Còn ngoài CR-3:** `DonHangAppService.TraHangAsync` (đường cũ) vẫn đi `ReturnRequested → ReturnApproved → Returned` khi trả hết mà không có phiếu (`modules/Sales/eCommerce.Sales.Application/DonHangAppService.cs:411-440`). Người ký `AQ10` (a) (`D-653`) thì chỉ chặn **đơn đã giao** và **trả một phần**; đơn **chưa giao** trả hết vẫn đi 25 → 26 → 28 bằng đường này, vì đó là lối duy nhất đưa hàng về kho. Đây là **ngoại lệ** của hàng 25 (đòi `Delivered`), hàng 26, hàng 28 và BR-016 (đòi có phiếu), chờ người ký cùng `AQ10`. Vì vậy điều kiện "đã giao", cửa sổ và "có phiếu" phải kiểm ở `OrderReturnService`, **không** ở `Order.ChuyenKetThuc` hay bảng cạnh; đặt ở đó thì đơn chưa giao mất lối về kho (kiểm: `TC-48` (iii) của `SAL-006`).
 - **Test (qa viết ở `W30-4`):** `TC-34`…`TC-37` (§14.1); ánh xạ chặt và rollback khi huỷ phiếu ở `TC-42` của [SAL-006](sal-006-tra-hang-rma-hoan-tien.md) §14.
 
 ---
@@ -656,6 +656,8 @@ public class ChangeFulfillmentStatusDto
 | `eCommerce:Order:0010` | `403` (mặc định ABP, không map ở WP-30 — `D-654`) | Thao tác phải đi đường khác. Đang dùng cho đích huỷ của trục 1; CR-3 (§3.2 c, ⬜ chờ ký) dùng thêm cho `RequestReturnAsync`/`ApproveReturnAsync` | theo `lyDo` (với hai method này: tạo hoặc duyệt ở phiếu trả) |
 | 🆕 `eCommerce:Order:0013` | `409` | **CR-1 (§7.5, `D-626`)**: so-và-đặt COD theo vận đơn lệch (`CodAmount ≠ codCu`, `CodAmount = null`, tiền tệ lệch); COD âm dùng lại `0011` | `Tiền thu hộ của đơn không khớp số trước khi đổi ở vận đơn.` |
 
+> ⚠️ **Cột HTTP là đích, chưa phải hiện trạng.** Host mới map `eCommerce:Order:0013` (`src/eCommerce.HttpApi.Host/eCommerceHttpApiHostModule.cs:591`); mã `Order:*` chưa map ra **`403`** mặc định của ABP (đã đo với `0001`, `0003` ở §16.1). WP-30 **không** map `0001`/`0006`/`0010` (`D-654` (4)), nên client đọc `error.code`, không suy từ HTTP. Áp cho cả bảng §12.
+>
 > 📌 Tiền tố `eCommerce:Order:*` theo **tên miền nghiệp vụ** (không theo tên project), đúng tiền lệ
 > `eCommerce:Money:*` (`XC-001` §6.2) và `eCommerce:Channel:*` (đã chuẩn hoá ở `XC-004` §15.5 **F5**).
 > ⚠️ **Chưa kiểm chứng:** việc `eCommerce:Channel:*` đã được chuẩn hoá **chỉ** đọc trong tài liệu
@@ -825,8 +827,8 @@ public void CapNhatCodTheoVanDon(Money codCu, Money codMoi, Guid adjustmentId);
 | `eCommerce.Orders.Manage` | `Orders` | *(giữ cho nghiệp vụ đơn khác — `SAL-002`/`SAL-004`)* | admin | ✅ **đã có** |
 | `eCommerce.Orders.StatusChange` | `Orders` | `ChangeFulfillmentStatusAsync` | nhân viên vận hành | ⬜ **đề xuất — chưa có trong code** (Kế hoạch GĐ1) |
 | `eCommerce.Orders.Cancel` | `Orders` | `CancelOrderAsync` | nhân viên + (khách, có điều kiện) | ⬜ **đề xuất** |
-| `eCommerce.Orders.Return.Request` | `Orders` | `RequestReturnAsync` | khách + nhân viên | ⬜ **đề xuất** |
-| `eCommerce.Orders.Return.Approve` | `Orders` | `ApproveReturnAsync` | quản lý/kế toán | ⬜ **đề xuất** |
+| `eCommerce.Orders.Return.Request` | `Orders` | `RequestReturnAsync`; sau CR-3 (⬜ chờ ký) dùng thật ở API phiếu trả (`SAL-006` §9) | khách + nhân viên | ✅ **đã có** (`src/eCommerce.Domain.Shared/eCommerceConsts.cs:99`) |
+| `eCommerce.Orders.Return.Approve` | `Orders` | `ApproveReturnAsync`; sau CR-3 như dòng trên | quản lý/kế toán | ✅ **đã có** (`src/eCommerce.Domain.Shared/eCommerceConsts.cs:100`) |
 | `eCommerce.Orders.Reconciliation.Manage` | `Orders` | `ChangeReconciliationStatusAsync` | kế toán · job | ⬜ **đề xuất** |
 | `eCommerce.Orders.History.View` | `Orders` | `GetStatusHistoryAsync` | nhân viên/kế toán | ⬜ **đề xuất** |
 | `eCommerce.Payments.Refund` | `Payments` | `PaymentStatus → Refunded` (do `SAL-006` gọi) | kế toán | ✅ **đã có** |
@@ -879,6 +881,8 @@ phần này chỉ chốt **hợp đồng dữ liệu và quy tắc hiển thị*
 ---
 
 ## 12. Xử lý lỗi & trường hợp biên
+
+> HTTP `4xx` của các mã `Order:*` dưới đây là **đích**; hôm nay ra `403` vì Host chưa map (trừ `0013`), và WP-30 không map `0001`/`0006` (`D-654` (4)) — xem ghi chú ở §6.2.
 
 | Tình huống | Nguyên nhân | Hành vi hệ thống | Phản hồi tới client |
 |---|---|---|---|
@@ -1118,6 +1122,7 @@ public class OrderStateMachineTests
 | CR-1.1 (sửa chữ) | 22/12/2026 | BA (N287, chuỗi `gd3-3` lát `W28-2a`) | Chỉ sửa chữ theo [biên bản 22/12 WP-28](../../bien-ban-duyet-gd3-3-wp28-2026-12-22.md), DOCREV N286 P3 #6: §14.3 "27" → "28 test case" (đã có `TC-28`). Không đổi hành vi, BR, mã lỗi |
 | CR-2 | 23/12/2026 | BA (N296, chuỗi `gd3-3` hàng `W30-1`) | **`D-609`** (người ký Q17 = (a)): §3.1 mới — miễn trục 3 khỏi guard chéo trục, nhãn `Delivered` + `ReturnRejected` ⇒ "Thành công"; D10 và §16.3 L6 ghi ngoại lệ trục 3; `TC-31`–`TC-33`. **`D-633`**: Q8 Closed — "Phủ" BR-019/021/022 (`TC-09`, `TC-17`, `TC-26`, `TC-29` và `TC-30` mới), mục "Đối chiếu mô hình Nhanh". Q9 mới. Không đổi BR, bảng cạnh (kể cả hàng 30), mã lỗi. Code: kế hoạch WP-30 |
 | CR-3 | 23/12/2026 | BA (N296, chuỗi `gd3-3` hàng `W30-1`) | **Chờ người ký G2 `SAL-006` (`AQ1`).** §3.2 mới: cạnh 33/34 về `Open` khi huỷ phiếu trả (`D-135`); hàng 28 theo code, bỏ điều kiện đã hoàn tiền; `RequestReturnAsync`/`ApproveReturnAsync` luôn ném `0010` (`D-652`) — §6.1, §6.2, §16.2 #4; `TC-34`–`TC-37`, `TC-24` ghi mã sau CR-3. Kèm, không cần ký: Q9 chốt thành nợ, `TC-29` (`D-650`); Q11 và câu dẫn đầu bảng trục 1 (`D-655`). Không đổi BR, `LaHapThu`, hàng 30. Code: kế hoạch WP-30 |
+| CR-3 (sửa DOCREV) | 23/12/2026 | BA (N296, chuỗi `gd3-3` hàng `W30-1`) | Theo DOCREV `SAL-003-cr3` #1–#6: ghi chú HTTP đích/hôm nay ở §6.2 và §12; §3.2 ghi ngoại lệ đơn chưa giao trả hết bằng đường cũ (chờ người ký `AQ10`) + ghi chú hàng 25, 26; hàng 32 bỏ Job theo code; hàng 34 dẫn `SAL-006` §3.1 #5; §9, §16.1 cập nhật nhãn. Không đổi cạnh, mã lỗi, TC |
 
 ---
 
@@ -1145,7 +1150,7 @@ public class OrderStateMachineTests
 | **Chống ghi đè** | `Order.RowVersion` (`bigint`, concurrency token) + `LuuAsync`/`LuuDonAsync` map `DbUpdateConcurrencyException` ⇒ `0002`; test `OrderRowVersionModelTests` + ca tăng/không-tăng trong `OrderStateMachineTests` |
 | **UI 4 trục** | `/DonHang/ChiTiet`: bảng 4 trục + `RowVersion` + lịch sử; E2E `SAL-U1`/`SAL-U2` |
 | **Job quét + metric** | `OrderDerivedStatusScanWorker` (NFR-011) · `OrderStatusMetricHandler` (NFR-012) — đều đăng ký trong `eCommerceApplicationModule`; worker có log vô điều kiện + `RunOnStart` |
-| **Setting** | 3 setting trong `ChinhSachSettingDefinitionProvider`; `Orders.ReturnWindowDays` cưỡng chế ở `RequestReturnAsync` (`ChinhSach.DocSo` — giá trị lạ ⇒ mặc định 7 + Warning) |
+| **Setting** | 3 setting trong `ChinhSachSettingDefinitionProvider`; `Orders.ReturnWindowDays` cưỡng chế ở `RequestReturnAsync` (`ChinhSach.DocSo` — giá trị lạ ⇒ mặc định 7 + Warning). CR-3 (⬜ chờ ký): dời sang bước tạo phiếu trả |
 | **Test** | `test/eCommerce.Tests/Domain/OrderStateMachineTests.cs` — **36 ca** · `OrderStatusApiHopDongTests` — **8 ca** (cặp method ↔ permission, class `[Authorize]`, không có API ghi trục tài chính): mọi nhánh hợp lệ, **chiều ngược** (nhảy cốc/self/absorbing/thiếu lý do/thiếu `ActorId`), reflection chặn setter, payment giữ luật cũ |
 | **Đo lại** | unit **1422 → 1471** · E2E **133 → 135** · integration **71/71** · migration **41 → 44** (42 = state machine · 43 = outbox · 44 = RowVersion) · NND **53 → 54** · 2 `CHECK` mới vào danh sách trắng **có lý do** |
 
