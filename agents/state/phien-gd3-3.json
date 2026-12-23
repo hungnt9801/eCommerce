@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-447, D-561",
   "ghiChu": "Chuỗi gd3-3 (D-561): tài liệu 6 mã đỏ cứng → người + kế toán ký (T-n) song song WP-54 hạ tầng CI → WP-28 → 30 → 32 → 33 → 34 → 29; SHP-004 + P10 sang chuỗi sau.",
-  "capNhat": "2026-12-24T00:00:27+07:00",
+  "capNhat": "2026-12-24T06:17:25+07:00",
   "rows": [
     {
       "id": "T-28",
@@ -522,17 +522,18 @@
       "dependsOn": [
         "W28-5"
       ],
-      "status": "bi-chan",
+      "status": "xong",
       "phien": [
-        "N296"
+        "N296",
+        "N297"
       ],
       "nhanh": "feat/gd3-wp30-rma",
       "buoc": "F0–F2b",
-      "evidence": null,
-      "ghiChu": "F0-F2b xong (DOC-OK 0 P1 0 P2: SRS SAL-006 v1.12, SAL-006-arch vong 4, SAL-003 CR-2/CR-3); G1/G2 can nguoi (danh sach do) - hang W30-n, SHA 19c24210",
-      "handover": null,
-      "batDau": "2026-12-23T21:53:05+07:00",
-      "xongLuc": null
+      "evidence": "G2 nguoi ky: docs/bien-ban-duyet-gd3-3-wp30-2026-12-24.md (SHA 19c24210, D-658); DOCREV SAL-006 va SAL-006-arch DOC-OK 0 P1 0 P2; probe-cong-tai-lieu WP-30 exit 0; build 0 error 8 warning; unit 5629/5629",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n297.md",
+      "batDau": "2026-12-24T06:15:02+07:00",
+      "xongLuc": "2026-12-24T06:17:25+07:00"
     },
     {
       "id": "W30-n",
@@ -546,15 +547,15 @@
       "dependsOn": [
         "T-n"
       ],
-      "status": "chua",
+      "status": "xong",
       "phien": [],
       "nhanh": "feat/gd3-wp30-rma",
       "buoc": "Ký G2 đỏ cứng",
-      "evidence": null,
-      "ghiChu": "Handover N296",
+      "evidence": "docs/bien-ban-duyet-gd3-3-wp30-2026-12-24.md: SAL-006 Da duyet (arch vong 4 + SRS v1.12, SHA 19c24210), SAL-003 CR-2/CR-3, nguoi ky NTH 24/12/2026; D-658 D-659 D-660",
+      "ghiChu": null,
       "handover": null,
       "batDau": null,
-      "xongLuc": null
+      "xongLuc": "2026-12-24T06:15:02+07:00"
     },
     {
       "id": "W30-2",
