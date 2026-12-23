@@ -1,19 +1,23 @@
 # Triển khai `SHP-003` — COD thu hộ, đổi COD, đối soát COD (module `ShippingHub`: 2 bảng mới + 1 cột, 8 endpoint, 2 worker sau cờ)
 
-> Phiên `N293` (hàng `W28-5`, F6) · nhánh `feat/gd3-wp28-cod` → `tich-hop/gd3-3` · 23/12/2026.
+> Viết ở phiên `N293`, cập nhật kết quả G6 ở phiên `N295` (hàng `W28-5`, F6) · nhánh `feat/gd3-wp28-cod` → `tich-hop/gd3-3` · 23/12/2026.
 > Thiết kế: `docs/features/shipping/SHP-003-arch.md` · hợp đồng: `docs/features/shipping/shp-003-cod-thu-ho-doi-cod.md` (mục "Trạng thái triển khai") ·
-> review: `docs/reviews/SHP-003-review.md` · testplan: `docs/tests/SHP-003-testplan.md` · bàn giao: `docs/nhanh/handover-n292.md`.
+> review: `docs/reviews/SHP-003-review.md` · testplan: `docs/tests/SHP-003-testplan.md` · bàn giao: `docs/nhanh/handover-n292.md`, `docs/nhanh/handover-n294.md`.
 
 ⛔ **Cấm bật adapter COD thật** khi `D-638`, `D-640`, `D-641`, `D-642` chưa có kết luận của người. Hiện **chưa có adapter hãng nào** (0 đăng ký `ICodProviderClient`, `D-630`)
 ⇒ mọi yêu cầu đổi COD trả `eCommerce:Shipping:0101`. Chưa có cổng máy giữ điều cấm này. **Phát hành** còn bị chặn bởi các mục ở §2.
 
 ## 1. Phạm vi
 
-- Nhánh: `feat/gd3-wp28-cod`, head `e9642ebc`, 40 commit trên `origin/tich-hop/gd3-3` (`15434a72`). `git diff --shortstat origin/tich-hop/gd3-3...HEAD`
-  (trước khi thêm tệp này): 163 tệp, +33967/−373 (phần lớn là `.Designer.cs`/snapshot, hợp đồng sinh, test).
+- Nhánh: `feat/gd3-wp28-cod`, head đã đo G6 `e523174064e3`, 48 commit trên `origin/tich-hop/gd3-3` (`15434a72`).
+  `git diff --shortstat origin/tich-hop/gd3-3...e523174064e3`: 171 tệp, +34799/−393 (phần lớn là `.Designer.cs`/snapshot, hợp đồng sinh, test).
+  Commit sau head này trước khi FF chỉ được là `docs/**` và `agents/state/**`.
 - Ngoài `ShippingHub`: `modules/Sales` (handler `CodAdjustmentConfirmedEto` ⇒ `Order.CapNhatCodTheoVanDon`, mã `eCommerce:Order:0013`), `shared/eCommerce.Kernel` (6 metric),
-  `src/` (quyền, map mã lỗi, controller, `DbContext`, migration), `apps/admin-web`, `packages/api-client`, `tools/` (2 script công cụ: trình chạy chuỗi và bộ test cổng, không vào sản phẩm).
-  Không đổi `.github/**`, compose, Dockerfile, `Directory.Packages.props`, `pnpm-lock.yaml`, `eCommerce.slnx`, `appsettings*.json`.
+  `src/` (quyền, map mã lỗi, controller, `DbContext`, migration), `apps/admin-web`, `packages/api-client`, `test/`, `docs/`, `agents/state/`.
+- Công cụ, không vào sản phẩm: `.claude/agents/` (12 tệp định nghĩa vai) và 3 script: `tools/agents/chay-tu-dong.ps1` (trình chạy chuỗi), `tools/test-cong-kiem.ps1` (bộ test cổng),
+  `tools/kiem-hieu-nang-datatable.ps1` (`D-648`: in tình trạng máy, dừng `VBCSCompiler` trước khi đo bước 16; ngưỡng, số lượt, luật 2/3 giữ nguyên).
+  `D-649` chỉ sửa spec E2E `TC-23` của `WEB-001` (trong `apps/admin-web`).
+- Không đổi `.github/**`, compose, Dockerfile, `Directory.Packages.props`, `pnpm-lock.yaml`, `eCommerce.slnx`, `appsettings*.json`.
 
 ### 1.1. Hợp đồng API (`packages/api-client/openapi.v1.json` + `schema.d.ts` **đã đổi**)
 
@@ -251,7 +255,7 @@ Xử lý:
 
 ## 8. Cổng
 
-`ops` phiên `N293` chỉ viết tài liệu và chạy `kiem-link-tai-lieu.ps1`; không chạy build, test, `kiem-tat-ca.ps1`, docker.
+Khi viết và cập nhật tệp này, `ops` chỉ sửa tài liệu, đọc bằng chứng CI và chạy `kiem-link-tai-lieu.ps1`; không chạy build, test, `kiem-tat-ca.ps1`, docker, không dispatch CI.
 
 | Lệnh / kiểm | Kết quả | Nguồn |
 |---|---|---|
@@ -259,5 +263,10 @@ Xử lý:
 | `pwsh -File tools/kiem-tat-ca.ps1` (G3, tại `a7155006`, worktree sạch) | exit 0, 15 bước; bước ngân sách bundle bỏ qua trên Windows (`D-335`); integration 611 + 317 + 20 = **948**, 0 đỏ; `kiem-db` 25/25; test cổng 91/91 | `handover-n292` §1 |
 | Vitest · lint · typecheck · Playwright COD | 396/396 · 0 lỗi · 0 · 10/10 | `handover-n292` §1 |
 | Review F5 | `VERDICT: PASS`, P1 = 0, P2 = 0, 14 P3 còn mở | `docs/reviews/SHP-003-review.md` |
-| Chưa đo ở máy dev | cả bộ Playwright sau các bản sửa · ảnh chuẩn visual, axe · `pnpm build` Linux · áp migration trên DB dev | `handover-n292` §2, §3 |
-| **G6** (CI Linux, `D-447`) | **G6 CHƯA CÓ.** Run `51314158871` (head `e9642ebc`, attempt 1): `openapi-drift` + `e2e-playwright` success; `cong-15-buoc` `TONG SO BUOC DAT: 27` (so ảnh 92 passed) rồi **ĐỎ** ở cổng tham chiếu tài liệu (5 link tới tệp inbox chưa theo dõi — đã sửa, `D-647`).<br>Run `51322264339` (head `9b85b1ab`, attempt 1): `openapi-drift` + `e2e-playwright` success; `cong-15-buoc` **ĐỎ** ở bước [16] hiệu năng DataTable (`templates-crud-danhsach--rows-1000` 1/3 lượt đạt, max 28,0 / 22,0 / 25,7 ms, ngưỡng 25).<br>Bước sau: theo `D-648` (chẩn đoán + sửa phép đo, rồi một dispatch mới). | `D-647`, `D-648` |
+| **G6** (CI Linux, `D-447`) | **ĐẠT.** Run `51352179098` (attempt 1, head `e523174064e3`): `cong-15-buoc`, `e2e-playwright`, `openapi-drift` đều success. `Evidence.json`: `verdict` `Passed`, `soBuocDat` 27. | `gh run view 51352179098`; `artifacts/agents/n295-ci/51352179098/` (không commit) |
+| G6 · số đo backend | build 0 dòng lỗi · unit 5629/5629 · integration 611 + 317 + 20 = **948**, 0 đỏ, 0 bỏ qua · bất biến DB 25/25 · test cổng 91/91 · `schema.d.ts` không đổi | `gate.log` |
+| G6 · số đo FE | ngân sách bundle 9 route đạt · Playwright 43/43 (gồm 10 ca `apps/admin-web/e2e/tests/11-cod-thu-ho.spec.ts`) · `TC-23` lượt 1 và lượt 2 passed · so ảnh 92 passed, 27/27 ảnh chuẩn khớp + 27 ca axe (27 route này **không gồm** màn lệch tiền COD) | `gate.log`, `tools/_tam-kiem/e2e-playwright-run.log` |
+| G6 · bước 16 (hiệu năng DataTable) | đạt theo luật 2/3: `patterns-datatable` 3/3; `templates-crud-danhsach` **2/3** (lượt 1 max **28,70 ms** > ngưỡng 25). Flake còn mở (`handover-n294` §5 #1) | `gate.log` bước [16] |
+| G6 · Linux: build FE, migration | `pnpm build` success (bước `6b`) · `DbMigrator` success trên **DB trống** của runner (bước `8b`). Backfill không gặp dữ liệu cũ, thời gian khoá không được đo | `.github/workflows/ci.yml`; kết luận bước qua `gh run view` |
+| Ba run đỏ trước đó (lịch sử, đều attempt 1; `openapi-drift` + `e2e-playwright` success, `cong-15-buoc` đỏ) | `51314158871` (head `e9642ebc`): `TONG SO BUOC DAT: 27` (so ảnh 92 passed) rồi đỏ ở cổng tham chiếu tài liệu (5 link tới tệp inbox chưa theo dõi, `D-647`).<br>`51322264339` (head `9b85b1ab`): đỏ ở bước [16] (`templates-crud-danhsach--rows-1000` 1/3 lượt đạt, max 28,0 / 22,0 / 25,7 ms) ⇒ `D-648`.<br>`51334345157` (head `85542336`): bước [16] đạt, đỏ ở bước [26] (`TC-23` lượt 1 hết 120 s), bước 27 chưa chạy ⇒ `D-649`: spec chờ đọc phản hồi tối đa 15 s. Chỗ treo mới tái hiện được dạng tương đương trên máy dev, **chưa** chứng minh CI treo đúng ở đó (`docs/tests/WEB-001-testplan.md` §8). | `D-647`…`D-649`, `handover-n294` |
+| **Chưa đo** | áp `Added_ShippingHub_Cod` trên DB dev hoặc DB có dữ liệu (kể cả thời gian khoá) · probe trên môi trường triển khai | §1.2, §6 |
