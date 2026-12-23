@@ -83,6 +83,8 @@ Mỗi dòng: `tools/agents/negative-control.ps1` (đột biến ⇒ đỏ do ca 
 | 2026-12-11 | NC-13 | src/eCommerce.Application/Observability/CheBiMatLog.cs:54 | Host không che log (D-439), TC-23 lượt 1 | pwsh -NoProfile -File $env:TEMP/n208-nc/nc.ps1 -Che host-tc23 -Luot 1 -Nhan NC-13; exit $LASTEXITCODE | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-11 | NC-14 | src/eCommerce.Application/Observability/CheBiMatLog.cs:54 | Host không che log (D-439), TC-23 lượt 2 | pwsh -NoProfile -File $env:TEMP/n208-nc/nc.ps1 -Che host-tc23 -Luot 2 -Nhan NC-14; exit $LASTEXITCODE | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-11 | NC-15 | apps/admin-web/app/login/change-password/page.tsx:25 | token đổi mật khẩu vào HTML/RSC (BR-020) | pwsh -NoProfile -File $env:TEMP/n208-nc/nc.ps1 -Che fe-tc23 -Luot 1 -Nhan NC-15; exit $LASTEXITCODE | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-23 | NC-15 (đo lại, `D-649`) | apps/admin-web/app/login/change-password/page.tsx:28 | token đổi mật khẩu vào HTML/RSC (BR-020) | `tools/agents/negative-control.ps1`; lệnh test: `pnpm build` rồi `TC-23` lượt 1 | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-23 | NC-TREO (`D-649`) | apps/admin-web/e2e/host-log/tc-23-token-khong-lo.spec.ts (trước `nhin.xong()`) | chèn tạm một phản hồi có header, body không kết thúc | `pnpm exec playwright test -c playwright.host-log.config.ts --project=luot-1` | exit 1 (do) -> khoi phuc (cùng SHA-256) -> exit 0 (xanh) |
 
 Lý do đỏ đọc từ log:
 
@@ -97,7 +99,8 @@ Lý do đỏ đọc từ log:
 | NC-11 | ca `https://evil.example`: origin thành `https://evil.example`. Ca `//evil.example` vẫn xanh (Auth.js nối vào origin) |
 | NC-12 | `TC-23` lượt 1: `token (đoạn n) lộ ở log BFF` |
 | NC-13, NC-14 | `TC-23` lượt 1 / lượt 2: `token (đoạn n)` và `mật khẩu mới` lộ ở log Host (không có dòng nào cho mật khẩu hiện tại — suy ra OpenIddict tự che `password`) |
-| NC-15 | `TC-23` lượt 1: `token (đoạn n) lộ ở HTML/RSC/storage/document.cookie` |
+| NC-15 | `TC-23` lượt 1: `token (đoạn n) lộ ở HTML/RSC/storage/document.cookie` (đo lại 23/12/2026: cùng lý do, đoạn 1–6) |
+| NC-TREO | `TC-23` lượt 1: `sau 15 s còn 1/70 phản hồi chưa đọc xong`, nêu `GET 200 fetch /tam-n295-treo (requestfinished/requestfailed: chưa thấy)`; query không bị in; ca dài 26,7 s (lượt xanh 12,0–15,8 s) |
 
 ### Từ `W53-2` (chép từ `docs/nhanh/handover-n206.md` §1)
 
@@ -175,7 +178,7 @@ pwsh -File tools/kiem-db.ps1                       # exit 0 · 25/25 · ADMIN|tr
 
 - `BR-WEB-001-010`, `012`–`017` chưa có test; `001`, `003`, `004` một phần (bảng §1).
 - `BR-WEB-001-001` đòi fallback policy `RequireAuthenticatedUser`; tìm trong `src/**/*.cs` không có kết quả. Có từ trước `WP-53`.
-- `TC-23` chưa đo trên Linux/CI.
+- `TC-23` trên Linux/CI: run `51334345157` đỏ vì hết 120 s ở lượt 1; chỗ sửa và phần còn hở ở §8.
 - `tools/e2e.ps1` còn in "8/8 luồng" trong khi bộ chính nay có 19 ca. Chủ `ops`.
 - `BR-WEB-001-010`, `012`–`017` và phần còn thiếu của `001`, `003`, `004` là **nợ có chủ theo `D-444`** (chặn release, không chặn `W53-5`);
   fallback policy của `BR-WEB-001-001` xem thêm `D-445`.
@@ -194,3 +197,40 @@ pwsh -File tools/kiem-db.ps1                       # exit 0 · 25/25 · ADMIN|tr
 - **Đối chứng thiếu lực, giữ lại theo `D-451` (5):** đối chứng ở `2027-02-28` vẫn `passed` (1051 px, vì ngày này rộng 86 px, chỉ lệch 2 px
   so ảnh chuẩn 88 px) — log ở `artifacts/agents/n211-ve/qa-doi-chung-am.log` và `qa-doi-chung-am/dem-px.log`.
 - Log lượt này: `artifacts/agents/n211-ve/qa2/` (`artifacts/` không nằm trong git). Chưa đo trên CI.
+
+## 8. `TC-23` hết 120 s trên CI — tái hiện và sửa (N295, `D-649`)
+
+**Triệu chứng** (run `51334345157`, head `85542336`, lượt 1): `Test timeout of 120000ms exceeded.`, không kèm `Tearing down`; dòng
+`TC-23 lượt 1: log Host …` vẫn in (177 bản ghi).
+
+**Tái hiện trên máy dev** (Windows 10, spec ở `718ce17c` + mã tạm): một máy chủ tạm trả header và 1 byte rồi giữ kết nối, trang `fetch` nó
+ngay trước `nhin.xong()`. Kết quả: cùng thông điệp, 0 lần `Tearing down`, dòng log vẫn in (198 bản ghi). Đã gỡ mã tạm.
+Điều này chứng minh chỗ chờ đó **tạo ra được** đúng dấu hiệu; **chưa** chứng minh trên CI cũng treo ở đó.
+
+**Sửa** (chỉ spec):
+
+- `xong()` chờ tối đa 15 s (bằng `expect.timeout`). Hết hạn ⇒ ca **đỏ**, mỗi phản hồi chưa đọc xong một dòng: phương thức, mã HTTP,
+  loại tài nguyên, `pathname`, đã thấy `requestfinished`/`requestfailed` chưa. Không in query, header, body.
+- Dòng cuối của ca in thêm `không đọc được body=N (trong đó 3xx=M)`. Chỉ là thông tin, không làm ca đỏ.
+- **Không** đổi cách đọc trước khi rời trang: 20 lượt `--project=luot-1` không lượt nào treo, chưa chỉ được phản hồi thật.
+
+**20 lượt tìm phản hồi treo** (23/12/2026, spec đã sửa, mỗi lượt một lần gọi Playwright): cả 20 `exit 0`.
+
+| Lượt | Thời lượng ca (s), theo thứ tự | Bản ghi log Host | Không đọc được body (3xx = 3 ở mọi lượt) |
+|---|---|---|---|
+| 1–10 | 12,6 · 13,2 · 15,8 · 13,3 · 13,4 · 14,3 · 12,7 · 12,7 · 12,5 · 12,1 | 142–151 | 8–12 |
+| 11–20 | 12,8 · 13,5 · 12,5 · 13,1 · 13,1 · 12,6 · 12,6 · 12,3 · 12,0 · 13,1 | 144–152 | 9–12 |
+
+**Phần còn hở (có từ trước, nay đếm được):** một lượt chẩn đoán tạm (`luot-1`, đã gỡ) cho 10 phản hồi không đọc được: 3 redirect `303`,
+3 phông `woff2`, 4 `GET 200 fetch /230222` kết thúc bằng `requestfailed`. Body của chúng **không** được quét trong `TC-23`; log BFF và
+log Host vẫn được quét.
+
+**Cổng trước dispatch** (23/12/2026, Windows 10):
+
+| Lệnh | Kết quả |
+|---|---|
+| `pwsh -File tools/e2e.ps1` | exit 0 · 43 + 1 (lượt 1) + 1 (lượt 2) passed, 285 s |
+| `pnpm lint` (trong `apps/admin-web`) | exit 0 · 0 error, 1 warning ở `e2e/tests/08-xuat-csv.spec.ts`, ngoài phạm vi |
+| `pnpm typecheck` | exit 0 |
+
+**Linux/CI:** chưa đo cho bản sửa này.

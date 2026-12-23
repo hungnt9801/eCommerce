@@ -8,11 +8,13 @@
 import fs from "node:fs";
 import path from "node:path";
 import { decode } from "next-auth/jwt";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Request, type Response } from "@playwright/test";
 import { BUSINESS, WEB } from "../support/env";
 
 const COOKIE_TOKEN = "ecommerce.pwchange";
 const DISPATCHER = "OpenIddict.Server.OpenIddictServerDispatcher";
+/** Hạn chờ đọc xong body của mọi phản hồi đã thấy, bằng `expect.timeout` của cấu hình (`D-649` ①(3)(a)). */
+const HAN_DOC_MS = 15_000;
 /** Mã màu ANSI (log Next có màu). */
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g");
 
@@ -91,29 +93,73 @@ function khoaMucLog(): string[] {
   return [...khoa];
 }
 
+/** Một dòng nhận dạng phản hồi: không kèm query, header, body (`D-649` ①(3)(a)). */
+function moTaPhanHoi(res: Response, ketThuc: string | undefined): string {
+  const u = new URL(res.url());
+  // URL `data:`/`blob:` mang nội dung trong chính đường dẫn ⇒ chỉ in giao thức.
+  const duong = u.protocol === "http:" || u.protocol === "https:" ? u.pathname : u.protocol;
+  return (
+    `${res.request().method()} ${res.status()} ${res.request().resourceType()} ${duong} ` +
+    `(requestfinished/requestfailed: ${ketThuc ?? "chưa thấy"})`
+  );
+}
+
 /** Mọi thứ trình duyệt nhìn thấy được trong suốt luồng. */
 async function theoDoi(page: Page) {
   const url: string[] = [];
   const trang: string[] = [];
-  const dangDoc: Promise<void>[] = [];
+  const dangDoc: { res: Response; xongDoc: boolean; viec: Promise<void> }[] = [];
+  const ketThuc = new WeakMap<Request, "requestfinished" | "requestfailed">();
+  const khongDocDuoc = { tong: 0, chuyenHuong: 0 };
+  const demKhongDocDuoc = () => `${khongDocDuoc.tong} (trong đó 3xx=${khongDocDuoc.chuyenHuong})`;
 
   page.on("request", (r) => url.push(r.url()));
   page.on("framenavigated", (f) => url.push(f.url()));
+  page.on("requestfinished", (r) => ketThuc.set(r, "requestfinished"));
+  page.on("requestfailed", (r) => ketThuc.set(r, "requestfailed"));
   page.on("response", (res) => {
-    dangDoc.push(
-      (async () => {
-        const h = await res.allHeaders();
-        url.push(h.location ?? "", h["x-action-redirect"] ?? "");
-        // HTML, payload RSC, JSON; phản hồi redirect không có body.
-        trang.push(await res.text().catch(() => ""));
-      })(),
-    );
+    const muc = { res, xongDoc: false, viec: Promise.resolve() };
+    muc.viec = (async () => {
+      const h = await res.allHeaders();
+      url.push(h.location ?? "", h["x-action-redirect"] ?? "");
+      // HTML, payload RSC, JSON; phản hồi redirect không có body.
+      trang.push(
+        await res.text().catch(() => {
+          khongDocDuoc.tong += 1;
+          if (res.status() >= 300 && res.status() < 400) khongDocDuoc.chuyenHuong += 1;
+          return "";
+        }),
+      );
+      muc.xongDoc = true;
+    })();
+    dangDoc.push(muc);
   });
 
   return {
     url,
     trang,
-    xong: () => Promise.all(dangDoc),
+    demKhongDocDuoc,
+    /**
+     * Chờ đọc xong body của mọi phản hồi đã thấy. `Response.text()` chờ phản hồi kết thúc và không có hạn
+     * riêng ⇒ hết `HAN_DOC_MS` thì ca **đỏ** và nêu phản hồi còn treo: body chưa đọc là phần chưa được quét.
+     */
+    async xong(): Promise<void> {
+      let henGio: NodeJS.Timeout | undefined;
+      const kip = await Promise.race([
+        Promise.all(dangDoc.map((m) => m.viec)).then(() => true),
+        new Promise<boolean>((ok) => {
+          henGio = setTimeout(() => ok(false), HAN_DOC_MS);
+        }),
+      ]).finally(() => clearTimeout(henGio));
+      if (kip) return;
+
+      const treo = dangDoc.filter((m) => !m.xongDoc);
+      throw new Error(
+        `TC-23: sau ${HAN_DOC_MS / 1000} s còn ${treo.length}/${dangDoc.length} phản hồi chưa đọc xong ` +
+          `(không đọc được body: ${demKhongDocDuoc()}):\n` +
+          treo.map((m) => `- ${moTaPhanHoi(m.res, ketThuc.get(m.res.request()))}`).join("\n"),
+      );
+    },
     /** Chụp DOM + storage + `document.cookie` của trang đang mở. */
     async chup(): Promise<void> {
       url.push(page.url());
@@ -247,6 +293,7 @@ test(`TC-23 lượt ${LUOT} — token và mật khẩu không lộ ra URL/HTML/s
   console.log(
     `TC-23 lượt ${LUOT}: log Host ${logHost.length} ký tự, ${banGhi.length} bản ghi, trce/dbug=${soChiTiet}, ` +
       `6075=${yeuCau.length}, 6142=${cuaDispatcher(6142).length}, tầng 2=${tang2}, tham số=${thamSo.length}; ` +
-      `log BFF ${logNext.length} ký tự; URL=${nhin.url.filter(Boolean).length}, đoạn token=${manhToken.length}.`,
+      `log BFF ${logNext.length} ký tự; URL=${nhin.url.filter(Boolean).length}, đoạn token=${manhToken.length}, ` +
+      `không đọc được body=${nhin.demKhongDocDuoc()}.`,
   );
 });
