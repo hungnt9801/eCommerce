@@ -34,6 +34,14 @@
     `tools/test-cong-kiem.ps1`; chay duoc ca tren Windows lan Linux.
 
     🔒 KHONG noi nguong median/max: 16,7 ms / 25 ms la hop dong cua `D-414`/`D-415`.
+
+    TINH TRANG MAY (`D-648`, chi tren duong chay that, CHI THONG TIN - khong doi ma thoat theo chieu nao):
+      * truoc khi do: dung dung tien trinh `VBCSCompiler` (build server do `dotnet build` cua cac buoc truoc
+        trong cong de lai; `/nodeReuse:false` khong tat no) va in PID + giay CPU + RSS cua no;
+      * ngay truoc va ngay sau luot Playwright: so nhan, ten CPU, tai may, so container, 10 tien trinh CPU cao nhat.
+      Moi lan chup CHI 2 dong: `kiem-tat-ca.ps1` chi in 20 dong cuoi cua log script nay vao `gate.log`
+      (1 dong don + 2 + 2 + 15 dong bang = 20). Them dong o day se day dong dau ra khoi `gate.log`
+      (ban day du van nam trong `fe-perf-datatable.log`). Khong lay mau nen, khong cho.
 #>
 [CmdletBinding()]
 param(
@@ -148,6 +156,89 @@ function DanhGia-BaoCaoPerf {
     return [pscustomobject]@{ Ma = 0; Dong = @($dong) }
 }
 
+# ── D-648: TINH TRANG MAY (chi thong tin) ───────────────────────────────────────────────────────────
+# Moi loi doc deu thanh chu "CANH BAO" trong dong, KHONG nem ra ngoai: khong duoc doi ma thoat cua cong.
+function Doc-ThongTinMay {
+    param([scriptblock]$Doc)
+
+    try {
+        $giaTri = [string](& $Doc)
+        if ([string]::IsNullOrWhiteSpace($giaTri)) { throw 'khong co du lieu' }
+        return $giaTri.Trim()
+    }
+    catch {
+        return ('CANH BAO khong doc duoc ({0})' -f ($_.Exception.Message -replace '\s+', ' '))
+    }
+}
+
+# Ten ngan cua tien trinh tu dong lenh: "dotnet:testhost.dll", "node:cli.js", "chrome-headless-shell:renderer".
+function Lay-TenNgan {
+    param([string]$DongLenh)
+
+    $phan = @($DongLenh -split '\s+')
+    $ten = ($phan[0] -split '/')[-1]
+    $tepChay = $phan | Select-Object -Skip 1 | Where-Object { $_ -match '\.(dll|js|mjs|cjs|ps1)$' } | Select-Object -First 1
+    if ($tepChay) { return ('{0}:{1}' -f $ten, ($tepChay -split '/')[-1]) }
+    if ($DongLenh -match '\s--type=([\w-]+)') { return ('{0}:{1}' -f $ten, $Matches[1]) }
+    return $ten
+}
+
+function Lay-DongTinhTrangMay {
+    param([string]$Moc)
+
+    $tenCpu = Doc-ThongTinMay {
+        (Get-Content '/proc/cpuinfo' | Where-Object { $_ -match '^model name' } | Select-Object -First 1) -replace '^model name\s*:\s*', ''
+    }
+    $tai = Doc-ThongTinMay { ((Get-Content '/proc/loadavg' -Raw) -split '\s+')[0..2] -join ' ' }
+    $container = Doc-ThongTinMay {
+        $ds = @(& docker ps --format '{{.Names}}' 2>$null)
+        if ($LASTEXITCODE -ne 0) { throw "docker ps exit $LASTEXITCODE" }
+        '{0} ({1})' -f $ds.Count, ($ds -join ',')
+    }
+    $top = Doc-ThongTinMay {
+        $dong = @(& ps -eo 'pid=,pcpu=,cputimes=,args=' --sort=-pcpu 2>$null)
+        if ($LASTEXITCODE -ne 0) { throw "ps exit $LASTEXITCODE" }
+        $ds = foreach ($d in $dong) {
+            if ([string]$d -notmatch '^\s*(\d+)\s+([\d.]+)\s+(\d+)\s+(.+)$') { continue }
+            $maTienTrinh = $Matches[1]; $phanTram = $Matches[2]; $giay = $Matches[3]
+            $ten = Lay-TenNgan $Matches[4]
+            if ($ten -eq 'ps') { continue } # chinh lenh do nay
+            '{0}#{1} {2}%/{3}s' -f $ten, $maTienTrinh, $phanTram, $giay
+        }
+        @($ds | Select-Object -First 10) -join ' | '
+    }
+
+    "  may {0} (D-648, chi thong tin): nhan={1} | cpu={2} | tai 1/5/15 phut={3} | container dang chay={4}" -f $Moc, [Environment]::ProcessorCount, $tenCpu, $tai, $container
+    "  may {0} top10 CPU (ten#pid pcpu/giay CPU; pcpu cua ps = trung binh tu luc tien trinh chay): {1}" -f $Moc, $top
+}
+
+# `dotnet build` cua cac buoc truoc trong cong de lai build server `VBCSCompiler` (song toi 10 phut) =>
+# dung DUNG tien trinh do truoc khi do (D-648 (3b)). Khong cho, khong dung tien trinh nao khac.
+function Dung-BuildServerSotLai {
+    try {
+        $dong = @(& ps -eo 'pid=,cputimes=,rss=,args=' 2>$null)
+        if ($LASTEXITCODE -ne 0) { throw "ps exit $LASTEXITCODE" }
+        $ketQua = foreach ($d in $dong) {
+            if ([string]$d -notmatch '^\s*(\d+)\s+(\d+)\s+(\d+)\s+(.+)$') { continue }
+            $maTienTrinh = [int]$Matches[1]; $giay = $Matches[2]; $rssMb = [int]([long]$Matches[3] / 1024)
+            if ($Matches[4] -notmatch '(^|/)VBCSCompiler(\.dll)?"?\s+"?-pipename:') { continue }
+            try {
+                Stop-Process -Id $maTienTrinh -Force
+                'da dung VBCSCompiler pid={0} (CPU {1}s, RSS {2} MB)' -f $maTienTrinh, $giay, $rssMb
+            }
+            catch {
+                'CANH BAO khong dung duoc VBCSCompiler pid={0} ({1})' -f $maTienTrinh, ($_.Exception.Message -replace '\s+', ' ')
+            }
+        }
+        $moTa = if (@($ketQua).Count -gt 0) { @($ketQua) -join '; ' } else { 'khong co VBCSCompiler dang chay' }
+    }
+    catch {
+        $moTa = 'CANH BAO khong doc duoc danh sach tien trinh ({0})' -f ($_.Exception.Message -replace '\s+', ' ')
+    }
+
+    "  don build server truoc khi do (D-648): {0}" -f $moTa
+}
+
 $tepChiDinh = if ($TepBaoCao -ne '') { $TepBaoCao } else { '' }
 
 # ── CHE DO TAT DINH: doc dung tep duoc chi dinh, danh gia y het (chay duoc tren Windows) ───────────
@@ -200,6 +291,9 @@ $thuMucTam = Join-Path $goc 'tools/_tam-kiem'
 New-Item -ItemType Directory -Force -Path $thuMucTam | Out-Null
 $tepLog = Join-Path $thuMucTam ('perf-datatable-' + [Guid]::NewGuid().ToString('N') + '.log')
 
+Dung-BuildServerSotLai | ForEach-Object { Write-Output $_ }
+Lay-DongTinhTrangMay -Moc 'TRUOC' | ForEach-Object { Write-Output $_ }
+
 $batDau = [DateTime]::UtcNow
 
 Push-Location $admin
@@ -215,6 +309,9 @@ catch {
 finally {
     Pop-Location
 }
+
+# Sau khi `$ma` da giu ma thoat cua Playwright: lenh phu o day khong con anh huong ket qua.
+Lay-DongTinhTrangMay -Moc 'SAU' | ForEach-Object { Write-Output $_ }
 
 if ($ma -eq -1) {
     Write-Output ("KHONG CHAY DUOC PLAYWRIGHT (exit 2): {0}" -f $loiCatch)
