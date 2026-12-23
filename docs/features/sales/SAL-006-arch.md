@@ -1,13 +1,13 @@
 # `SAL-006` — Kiến trúc phần code còn lại (WP-30 / `W30-1`)
 
-> Vai **ARCH**, phiên N296, chuỗi `gd3-3`, hàng `W30-1` (bước F2), nhánh `feat/gd3-wp30-rma`. **Vòng 3** (23/12/2026: khớp SRS v1.11, `sal-003` CR-3, `D-656`, `D-657`; đổi §3.1, §3.6, §4, §5.1, §5.4–§5.7, §6, §8–§12). Vòng 2 áp `D-650`…`D-654`.
+> Vai **ARCH**, phiên N296, chuỗi `gd3-3`, hàng `W30-1` (bước F2), nhánh `feat/gd3-wp30-rma`. **Vòng 4** (23/12/2026: đóng 7 P2 + 9 P3 của [DOCREV](../../reviews/SAL-006-arch-docreview.md); đổi §1.2, §2, §3.1, §4, §5.1, §5.4–§5.6, §5.8 mới, §6, §8–§12). Vòng 3 khớp SRS v1.11, `sal-003` CR-3, `D-656`, `D-657`. Vòng 2 áp `D-650`…`D-654`.
 > Gắn SRS [`sal-006-tra-hang-rma-hoan-tien.md`](./sal-006-tra-hang-rma-hoan-tien.md) **v1.11** (sau đây gọi **SRS**). Bản người đã ký là v1.8 ([biên bản 22/12](../../bien-ban-duyet-gd3-3-2026-12-22.md) dòng 11, Q17 = (a)); phần đổi từ v1.9 đến v1.11 chờ ký cùng tài liệu này.
 > Mã **đỏ cứng**: thiết kế này do **người ký** (G2), không tạm duyệt. Chỗ lệch SRS liệt kê đích danh ở **§9**, việc cần người chọn ở **§10**. Tài liệu chỉ thiết kế: không code, không sinh migration, không sửa SRS.
 > Quyết định áp dụng: `D-17`, `D-45`, `D-132`…`D-140`, `D-164`, `D-167`, `D-168`, `D-490`, `D-500`, `D-538`, `D-565`, `D-609`, `D-650`, `D-651`, `D-652`, `D-654`, `D-656`, `D-657` ([decisions](../../nhanh/decisions.md)). `D-653` mới là **đề xuất**, chờ người ký ở `AQ10`. `D-136`/`D-138`/`D-565` là **TẠM CHỐT, chờ kế toán duyệt lô M4 trước release**; code theo giá trị đề xuất.
 > Mọi `file:dòng` đọc trong phiên N296 bằng đồ thị + `Read`. Ghi **"chưa đối chiếu"** = chưa mở code hoặc chưa đo.
 > 📄 `-arch` là tài liệu bổ trợ, ngoài mẫu 16 mục của `check-feature-doc.ps1 -WP14`.
 
-graph: `codegraph_explore "OrdReturn OrderReturnAppService OrderReturnService ReturnStatus"` -> phiếu trả đã có 3 bảng + 9 method, chưa có trục tiền; `codegraph_explore "PaymentAppService RefundAsync PaymentTransaction RegisterRefund"` -> `HoanTienAsync` gọi cổng trong UoW, dòng `ChoXacNhan` không có đường sang `DaHoan`; `codegraph_explore "ILoyaltyEarnGateway ICustomerLedger …"` -> cổng chỉ có 3 method của Pos, Sales 0 lời gọi; `codegraph_explore "ICustomerReturnGateway StockPostingService DamagedIn"` -> cổng chỉ ghi `CustomerReturn`; vòng 3: `codegraph_explore "PaymentAppService HoanTienAsync PaymentRefund ChoXacNhan KhongXacDinh PaymentErrorCodes"` -> số còn hoàn được không trừ dòng chưa rõ kết quả, dải mã `Payment` mới tới `0010`.
+graph: `codegraph_explore "OrdReturn OrderReturnAppService OrderReturnService ReturnStatus"` -> phiếu trả đã có 3 bảng + 9 method, chưa có trục tiền; `codegraph_explore "PaymentAppService RefundAsync PaymentTransaction RegisterRefund"` -> `HoanTienAsync` gọi cổng trong UoW, dòng `ChoXacNhan` không có đường sang `DaHoan`; `codegraph_explore "ILoyaltyEarnGateway ICustomerLedger …"` -> cổng chỉ có 3 method của Pos, Sales 0 lời gọi; `codegraph_explore "ICustomerReturnGateway StockPostingService DamagedIn"` -> cổng chỉ ghi `CustomerReturn`; vòng 3: `codegraph_explore "PaymentAppService HoanTienAsync PaymentRefund ChoXacNhan KhongXacDinh PaymentErrorCodes"` -> số còn hoàn được không trừ dòng chưa rõ kết quả, dải mã `Payment` mới tới `0010`; vòng 4: `codegraph_explore "LoyaltyEarnGateway … LoyaltyProgramRule OrderStatusAppService ChuyenThucHien"` -> thiếu luật điểm thì NÉM, `EarningRate = 0` hợp lệ, vẫn đúng 2 nơi gọi `ChuyenThucHien`; `codegraph_explore "PaymentRefund constructor GhiKetQua …"` -> bắt buộc `Reason`, `PerformedBy`; dòng đã `DaHoan`/`TuChoi` không đổi nữa.
 
 ---
 
@@ -17,7 +17,7 @@ graph: `codegraph_explore "OrdReturn OrderReturnAppService OrderReturnService Re
 2. **Tiền ra thật:** WP-30 chỉ mở **hoàn tay có chứng từ**. Hoàn **qua cổng** được dựng đủ máy trạng thái và test, nhưng **tắt mặc định**: hôm nay hệ thống chưa có đường nào xác nhận cổng đã trả tiền (§5.6).
 3. **Một migration**, chỉ thêm (1 bảng, 8 cột). Không có việc phá huỷ.
 4. **Ba chỗ code có sẵn mà SRS chưa nêu**, cần xử lý cùng WP: hai đường cũ đổi trục trả hàng **không qua phiếu** (§1.2 N1, N2) và khoá phân tán **nhả trước khi commit** (N3).
-5. Người ký cần chọn **6 câu**: `AQ1`, `AQ3`, `AQ4`, `AQ7`, `AQ8`, `AQ10`, và xem **ba thay đổi không có phương án chọn** (§10.1, đọc riêng được). Các câu `decider` đã trả lời ở §10.2.
+5. Người ký cần chọn **6 câu**: `AQ1`, `AQ3`, `AQ4`, `AQ7`, `AQ8`, `AQ10`, và xem **sáu thay đổi không có phương án chọn** (§10.1, đọc riêng được). Hai thay đổi nặng nhất: đơn online có khách chỉ sang được "đã giao" khi ghi được điểm cho khách; hàng hoàn do giao thất bại không sinh phiếu trả nữa. Các câu `decider` đã trả lời ở §10.2.
 
 ### 1.1 Còn thiếu gì — đo trên code N296
 
@@ -29,7 +29,7 @@ graph: `codegraph_explore "OrdReturn OrderReturnAppService OrderReturnService Re
 | `D-132` | Hàng lỗi/trả NCC không ghi sổ kho | `OrderReturnAppService.cs:105-107` | 2c |
 | F18 | `RefundAmount = (UnitPrice − Discount) × q` | `modules/Sales/eCommerce.Sales.Domain/OrderReturn.cs:382` | 2b |
 | F19 | Tạo phiếu không kiểm "đã giao", "cửa sổ" (chỉ chặn `Cancelled`) | `OrderReturnService.cs:95-98` | 2b |
-| F20 | Hoàn tay không trần, không chứng từ | `OrderReturn.cs:303-318` | 2e |
+| F20 | Hoàn tay không trần, không chứng từ | `OrderReturn.cs:303-318` | 2a (trần phiếu), 2e (chứng từ, trần giao dịch) |
 | Trục tiền | Không có `OrdRefunds`, `RefundStatus`, `TaxRefundedAmount` | `src/eCommerce.EntityFrameworkCore/eCommerceDbContext.cs:270-275` (3 `DbSet`) | 2a, 2e |
 | Port hoàn tiền | Chưa có `IPaymentRefundPort` | `modules/PaymentHub/eCommerce.PaymentHub.Application.Contracts/` | 2e, 2f |
 | Sổ khách | Sales 0 lời gọi; chưa có cột dấu; cổng Loyalty chưa có B1/B2 | `modules/Loyalty/eCommerce.Loyalty.Application.Contracts/ILoyaltyEarnGateway.cs:15-47`; `modules/Sales/eCommerce.Sales.Application/OrderStatusAppService.cs:76-90` | 2d |
@@ -49,8 +49,8 @@ graph: `codegraph_explore "OrdReturn OrderReturnAppService OrderReturnService Re
 | N3 | Khoá tạo phiếu nhả khi hàm trả về, còn transaction commit sau đó (`OrderReturnService.cs:77`) | Khoá không tuần tự hoá được; chỉ còn hàng rào DB | Giữ khoá tới hết UoW, khuôn `modules/Loyalty/eCommerce.Loyalty.Application/LoyaltyUowLockHolder.cs:45-77` — lát 2b |
 | N4 | Hoàn tiền qua VNPay luôn dừng ở `ChoXacNhan`; `GhiKetQua` chỉ có **một** nơi gọi, ngay sau lời gọi cổng (`modules/PaymentHub/eCommerce.PaymentHub.Application/PaymentAppService.cs:382`) | Phiếu hoàn qua cổng kẹt "chưa rõ" vĩnh viễn | `AQ4`, §5.6 |
 | N5 | `HoanTienAsync` gọi cổng **trước** khi ghi dòng `PayRefunds`, trong UoW có transaction (`PaymentAppService.cs:332`, `:374-388`) | Tiến trình chết giữa chừng ⇒ không còn dấu vết yêu cầu đã gửi | Port ghi dòng trước (§3.1) |
-| N6 | `CustomerReturnGateway` kế thừa `ApplicationService` và không tắt remote ⇒ có thể lộ route nhập kho không kiểm quyền (**chưa đo** bằng `tools/route-check.ps1`) | Người đăng nhập bất kỳ nhập kho khống | Gắn `[RemoteService(IsEnabled = false)]` + test, lát 2c |
-| N7 | `ReturnNumber` sinh bằng `COUNT` phiếu trong ngày (`OrderReturnService.cs:106`) ⇒ hai đơn cùng lúc trùng số | `23505` ra `500` | Bắt theo tên `IX_OrdReturns_TenantId_ReturnNumber`, thử lại cả UoW một lần, lát 2b |
+| N6 | `CustomerReturnGateway` kế thừa `ApplicationService` và không tắt remote ⇒ có thể lộ route nhập kho không kiểm quyền (**chưa đo** bằng `tools/route-check.ps1`) | Người đăng nhập bất kỳ nhập kho khống | Gắn `[RemoteService(IsEnabled = false)]` + test, lát 2c. Lớp vẫn kế thừa `ApplicationService`: ngoại lệ đích danh của luật B5 (§2) |
+| N7 | `ReturnNumber` sinh bằng `COUNT` phiếu trong ngày (`OrderReturnService.cs:106`) ⇒ hai đơn cùng lúc trùng số | `23505` ra `500` | Bắt theo tên `IX_OrdReturns_TenantId_ReturnNumber`, thử lại một lần bằng UoW mới (khuôn ở §5.1), lát 2b |
 | N8 | `GhiNguoiDung` ghi đè người yêu cầu bằng người thao tác sau cùng (`OrderReturn.cs:320-324`) | Mất dấu "ai yêu cầu" | Bỏ ghi đè; người thao tác nằm ở `OrdReturnHistory` — lát 2b |
 
 ### 1.3 Phạm vi giao thêm từ `LOY-001` (`D-490`…`D-495`) — kiểm từng mục
@@ -93,7 +93,7 @@ src/eCommerce.HttpApi ──▶ Sales.Application.Contracts        (đã có)
 | B2 | `modules/Sales/**`: **0** lời gọi `ICustomerLedger` (`D-168`, `TC-51` của `LOY-001`); **0** kiểu `PaymentTransaction`/`PaymentRefund` | test quét mã mới, khuôn `test/eCommerce.Tests/CrossCutting/SalesModuleKienTrucTests.cs:92-122` |
 | B3 | Sales dùng Loyalty chỉ qua `ILoyaltyEarnGateway`; `Customers` dùng Sales chỉ qua `ISalesCustomerTurnoverReader` | test liệt kê đích danh, cùng khuôn |
 | B4 | `modules/Sales/**` chỉ dùng namespace `ShippingHub.Events` (test có sẵn, `D-626`) ⇒ handler §5.7 so `StatusSource` bằng tên chuỗi, không `using` namespace enum | test có sẵn |
-| B5 | Cổng/port **không** kế thừa `ApplicationService`, có `[RemoteService(IsEnabled = false)]` ⇒ 0 route | test kiến trúc + `route-check.ps1` |
+| B5 | Mọi cổng/port có `[RemoteService(IsEnabled = false)]` ⇒ 0 route. Cổng/port **mới** không kế thừa `ApplicationService`. Ngoại lệ đích danh: `CustomerReturnGateway` (đã kế thừa từ trước, `CustomerReturnGateway.cs:12`), chỉ gắn thêm attribute | test kiến trúc liệt kê ngoại lệ bằng tên lớp + `route-check.ps1` |
 
 Hai bảng hoàn tiền **không** trùng nghĩa (trả lời Q7 của SRS): `OrdRefunds` = chứng từ nghiệp vụ của phiếu trả, gồm cả hoàn tay cho đơn COD; `PayRefunds` = một lần hoàn trên một giao dịch cổng. Số "đã hoàn trên giao dịch" chỉ có ở `PayTransactions.RefundedAmount`.
 
@@ -109,9 +109,12 @@ Hai bảng hoàn tiền **không** trùng nghĩa (trả lời Q7 của SRS): `Or
 | `Task<PaymentRefundOutcomeDto> RecordManualAsync(ManualRefundRequest request)` | Thêm dòng `PayRefunds` `DaHoan` + `RegisterRefund` + `PaymentRefundedEto`. 0 lời gọi cổng | của bên gọi | 2e |
 | `Task<Guid> PrepareAsync(GatewayRefundRequest request)` | Kiểm số dư, thêm dòng `PayRefunds` `ChoXacNhan`, trả `PaymentRefundId`. 0 lời gọi cổng | của bên gọi | 2f |
 | `Task<PaymentRefundOutcomeDto> ExecuteAsync(Guid paymentRefundId)` | Gọi cổng **một** lần, ghi kết quả ở UoW riêng | ngoài transaction | 2f |
-| `Task<PaymentRefundOutcomeDto> QueryAsync(Guid paymentRefundId)` | Đọc kết quả từ cổng; không xác định được ⇒ `Unknown` | ngoài transaction | 2f |
+| `Task<PaymentRefundOutcomeDto> QueryAsync(Guid paymentRefundId)` | **Đọc dòng `PayRefunds` trước.** Đã `DaHoan`/`TuChoi` ⇒ trả ngay `Succeeded`/`Failed`, 0 lời gọi cổng. Chỉ dòng `ChoXacNhan`/`KhongXacDinh` mới hỏi cổng; không xác định được ⇒ `Unknown` | ngoài transaction | 2f |
 
+- `ManualRefundRequest`: `PaymentTransactionId`, `Amount`, `Currency`, `Reason`, `PerformedBy`, `CorrelationId`. `Reason` do Sales ghép `MANUAL:{ReturnNumber}:{EvidenceReference}`; `PerformedBy` là người đang đăng nhập. `GatewayRefundRequest`: cùng sáu trường, `Reason` = `RMA:{ReturnNumber}`. Thiếu `Reason`/`PerformedBy` thì `PaymentRefund` NÉM (`PaymentRefund.cs:138-148`). `Currency` khác giao dịch gốc ⇒ NÉM. Mã `RF001`… do `PaymentHub` tự sinh. `CorrelationId` chỉ dùng cho sự kiện và log (`PayRefunds` không có cột này).
 - `PaymentRefundOutcomeDto`: `PaymentRefundId`, `Status` (`Succeeded` · `Failed` · `Unknown`), `ProviderRefundId`, `FailureCode`. Ánh xạ: `DaHoan` ⇒ `Succeeded`; `TuChoi` ⇒ `Failed`; `ChoXacNhan` **và** `KhongXacDinh` ⇒ `Unknown`.
+- **Vì sao `QueryAsync` đọc bảng trước:** `ExecuteAsync` ghi kết quả ở UoW của `PaymentHub`, rồi Sales mới ghi UoW 2 (§5.6). UoW 2 hỏng thì `PayRefunds` đã biết kết quả mà phiếu còn `Processing`. Nếu chỉ hỏi cổng, phiếu kẹt "chưa rõ" dù hệ thống đã có câu trả lời.
+- **"Đúng một lần" là trách nhiệm của bên gọi.** Dòng đã chuẩn bị mà chưa gửi và dòng cổng đã nhận đều là `ChoXacNhan`, nên `ExecuteAsync` không tự phân biệt được. Chỉ `HoanQuaCongAsync` được gọi, ngay sau khi UoW 1 commit. Test quét mã `modules/**`, `src/**`: đúng **một** nơi gọi `ExecuteAsync` của port.
 - **Giao dịch còn lần hoàn chưa rõ** (`D-657` (4)): `RecordManualAsync` và `PrepareAsync` giành khoá `payments:refund:{paymentTransactionId}` (cùng tên với `PaymentAppService.cs:298`, giữ tới hết UoW), rồi NÉM `eCommerce:Payment:0011` nếu giao dịch còn dòng `PayRefunds` `ChoXacNhan`/`KhongXacDinh`, kể cả dòng không thuộc phiếu trả nào. 0 ghi. Lý do: `RefundableAmount` không trừ các dòng đó, còn Sales thì không nhìn thấy chúng.
 - Vì sao hoàn tay cũng qua port: số "còn hoàn được" phải trừ cả phần hoàn tay, nếu không lần hoàn qua cổng sau đó sẽ trả hai lần. Trục 2 của đơn vẫn chỉ đổi ở `OrderPaymentStatusHandler` (`modules/Sales/eCommerce.Sales.Application/OrderPaymentStatusHandler.cs:106-126`).
 - Lõi hoàn tiền tách khỏi `PaymentAppService` thành lớp nội bộ không `[Authorize]`; `HoanTienAsync` gọi lại lõi đó (một luật, giữ `LuatGhiNhanHoanTien`). `PaymentHub`: **0** migration.
@@ -155,7 +158,7 @@ Hai bảng hoàn tiền **không** trùng nghĩa (trả lời Q7 của SRS): `Or
 | `POST /{id}/refund` | `HoanQuaCongAsync` (mới, tắt mặc định) | `Payments.Refund` |
 | `POST /{id}/close` | `DongAsync` | `Orders.Return.Approve` |
 
-- Quyền mới: 3 (`Return.Receive`, `Return.View`, `Return.RefundManual`), khai ở **cả** hằng `src/eCommerce.Domain.Shared/eCommerceConsts.cs:99` và provider. Đóng phiếu hôm nay dùng `Orders.Manage`; SRS §9 không gán quyền cho việc này (§9 S9).
+- Quyền mới: 3 (`Return.Receive`, `Return.View`, `Return.RefundManual`), khai ở **cả** hằng `src/eCommerce.Domain.Shared/eCommerceConsts.cs:99` và provider. Nhận hàng và đóng phiếu hôm nay cùng dùng `Orders.Manage`, hoàn tay dùng `Return.Approve`; đổi quyền ở lát sửa chính thao tác đó (2c nhận, 2d đóng, 2e hoàn tay), kèm điều kiện hiện nút của `TraHangController`. Vai trò đang có mỗi `Orders.Manage` sẽ mất hai nút đầu (R11). Đóng phiếu: §9 S9.
 - Setting mới, khai cạnh `Orders.ReturnWindowDays` (`shared/eCommerce.Kernel/Settings/ChinhSach.cs:55`): `Orders.ReturnDeadlineDays` = 14, `Returns.RequireGoodsReceipt` = `true`, `Returns.MaxRefundAttempts` = 3, `Returns.GatewayRefundEnabled` = **`false`**. Chuỗi không đọc được ⇒ dùng mặc định + log `Warning`; riêng `GatewayRefundEnabled` ⇒ coi là tắt.
 - Metric: 4 tên của SRS §8.5 vào `eCommerceMetricNames` + instrument + cập nhật `XC-005` §5.1 (BA).
 
@@ -201,6 +204,7 @@ Map ở Host cạnh `src/eCommerce.HttpApi.Host/eCommerceHttpApiHostModule.cs:58
 - **Chứng từ hoàn tay:** `btrim` trong CHECK chỉ cắt dấu cách. Chuỗi toàn tab hoặc xuống dòng lọt qua DB, nên tầng ứng dụng phải tự chặn bằng `0013`.
 - **`OrdRefunds.Method`** đặt theo thao tác: hoàn tay = `Manual` (1), qua cổng = `Original` (0). **Không** copy `OrdReturns.RefundMethod`: một phiếu có thể có cả hai loại, copy sẽ làm sai CHECK chứng từ lẫn phép đếm `0010`.
 - **Hai cột phân bổ:** phiếu mới luôn ghi số, tổng cấp đơn bằng 0 thì ghi `0`. `NULL` chỉ có nghĩa là phiếu cũ sai tiền (`AQ7`); để `NULL` ở phiếu mới là tự chặn phiếu đó.
+- **Hai cột số lượng phải có code ghi ngay trong lát migration (2a).** `DEFAULT 0` chỉ để thêm cột được trên bảng có dữ liệu; để nguyên `0` thì `CK_OrdReturnLines_Snapshot_HopLe` chặn **mọi** dòng trả mới. Constructor của `OrderReturnLine` nhận hai tham số bắt buộc, không có giá trị mặc định; `OrderReturnService` đọc `ReturnedQuantity` **trước** `TangTra`.
 - Enum lưu DB mới: `ReturnRefundStatus` = `NotRequired 0, Pending 1, Processing 2, Succeeded 3, Failed 4, Unknown 5`; `OrderRefundStatus` = `Processing 0, Succeeded 1, Failed 2, Unknown 3`. Số trong bộ lọc index/CHECK dựng từ enum, không gõ tay.
 - `NULLS NOT DISTINCT` khai trong model bằng annotation `Npgsql:NullsDistinct` như migration `20261222161346_Added_ShippingHub_Cod.cs:113`; không cần SQL thô (SRS §11 Migration 2 đã cũ).
 - Phiếu trả **không** thêm cột `RowVersion`: aggregate đã có `ConcurrencyStamp` của ABP.
@@ -219,7 +223,9 @@ Map ở Host cạnh `src/eCommerce.HttpApi.Host/eCommerceHttpApiHostModule.cs:58
 | Contract | **không có** trong WP-30 | — |
 | Tắt không lùi schema | `Returns.GatewayRefundEnabled = false`; `Sales:Workers:Enabled = false`; gỡ route `refund*` | đổi cấu hình / revert lát, cột mới để nguyên |
 
-🚨 `pg_dump` trước khi áp lên DB có dữ liệu, ghi đường dẫn vào handover. Áp bằng `DbMigrator` bản mới build rồi kiểm `__EFMigrationsHistory` và `indnullsnotdistinct` của 4 index. Test đếm phải đổi: `test/eCommerce.IntegrationTests/PostgreSqlSchemaTests.cs:261` `143L → 147L` + tên index đích danh; chạy **cả bộ** integration. Câu `INSERT` phiếu trả của `tools/kiem-e2e.ps1:1691` thiếu cột snapshot ⇒ vướng CHECK mới, phải sửa **cùng lát** (ORCH phân vai).
+**`Sales:Workers:Enabled` là cờ mới** (`appsettings`, khuôn `ShippingHub:Workers:Enabled`, `D-534`), khai ở lát 2f, mặc định **`false`**: tắt thì không đăng ký worker và log một dòng `Information` lúc khởi động. Sau cờ có đúng hai job: đối soát hoàn tiền (2f, §5.6) và phiếu quá hạn (2h, §5.8). `OrderDerivedStatusScanWorker` có sẵn **không** nằm sau cờ này. Production phải bật cờ, nếu không phiếu quá hạn đứng yên (§8, việc của `ops`).
+
+🚨 `pg_dump` trước khi áp lên DB có dữ liệu, ghi đường dẫn vào handover. Áp bằng `DbMigrator` bản mới build rồi kiểm `__EFMigrationsHistory` và `indnullsnotdistinct` của 4 index. Test đếm phải đổi: `test/eCommerce.IntegrationTests/PostgreSqlSchemaTests.cs:261` `143L → 147L` + tên index đích danh; sinh lại `Assets/schema.sql` rồi chạy **cả bộ** integration. `tools/kiem-e2e.ps1` có **hai** câu chèn dòng trả thiếu cột snapshot (`:1691`, `:1967`) ⇒ vướng CHECK mới, phải sửa **cùng lát** (bảng thứ hai của §6).
 
 ---
 
@@ -232,12 +238,14 @@ Thứ tự trong khoá `sales:return:{tenant}:{orderId}`, giữ tới hết UoW:
 1. Tra `IdempotencyKey`: có ⇒ `PayloadHash` khác thì `Messaging:0001`, giống thì trả phiếu cũ với `AlreadyExists = true`. Mã băm thêm `WarehouseId` + `ReasonCode`; phiếu cũ băm theo công thức cũ ⇒ so cả hai công thức.
 2. Đơn `Cancelled` ⇒ `Sales:0010`; đơn chưa `Delivered`, thiếu mốc giao hoặc quá cửa sổ ⇒ `0005`. Mốc giao lấy như `OrderStatusAppService.cs:169-186`. Kiểm trạng thái trục 4 để máy trạng thái ném `Order:0001`/`0006`.
 3. Tính tiền bằng **hàm thuần** `ReturnRefundCalculator` ở `Sales.Domain`: phân bổ giảm/thuế cấp đơn trên **mọi** dòng (`MoneyAllocator`, thứ tự `OrderLine.Id`), rồi khuôn luỹ kế của BR-005. `RefundAmount = TienHang + Thue`; `TaxRefundedAmount = Σ Thue`. Dòng có `r0 > 0` mà snapshot cũ khác số vừa tính ⇒ NÉM. Mọi dòng ghi số vào cả hai cột phân bổ (`0` khi đơn không có giảm/thuế cấp đơn), không để `NULL`.
-4. `RefundStatus` ban đầu: Σ `RefundAmount` = 0 ⇒ `NotRequired`, còn lại ⇒ `Pending` (chờ `AQ3`).
-5. Ghi phiếu, dòng, lịch sử, `ReturnedQuantity`, trục 4, ETO — một UoW.
+4. `RefundStatus` ban đầu: Σ `RefundAmount` = 0 ⇒ `NotRequired`, còn lại ⇒ `Pending` (chờ `AQ3`). Phần này và hai cột số lượng làm **ở 2a**, cùng migration.
+5. Ghi phiếu, dòng, lịch sử, `ReturnedQuantity`, trục 4, ETO — một UoW. ETO phát từ lát 2e.
+
+**Trùng số phiếu (N7):** `23505` làm hỏng transaction đang chạy nên không thử lại bên trong được. Khuôn: method và action đều `[UnitOfWork(isTransactional: false)]`; `TaoPhieuAsync` giành khoá theo đơn, rồi mỗi lần thử mở một UoW `requiresNew: true, isTransactional: true` chạy bước 1–5. Chỉ bắt `23505` của `IX_OrdReturns_TenantId_ReturnNumber`, thử lại đúng một lần; index khác hoặc hỏng lần hai ⇒ NÉM. Khoá giữ ngoài cả hai lần thử, nhả sau khi commit, nên cũng đóng luôn N3 cho thao tác tạo.
 
 ### 5.2 Duyệt, từ chối, huỷ (2a, 2b)
 
-- Khoá theo phiếu `sales:return:{tenant}:{returnId}` cho mọi thao tác sau khi tạo. Không lồng hai khoá của Sales (ADR-12). Khoá của module khác lấy bên trong theo thứ tự cố định `sales → inventory | payments | loyalty`.
+- Khoá theo phiếu `sales:return:{tenant}:{returnId}` cho mọi thao tác sau khi tạo. Giữ tới hết UoW (N3). Chỉ cấm lồng hai khoá **của Sales** (ADR-12, BR-016). Khoá của module khác lấy bên trong, thứ tự cố định `sales → inventory | payments | loyalty`; hoàn tiền vì vậy giữ khoá phiếu rồi mới giành `payments:refund:{paymentTransactionId}`.
 - **Huỷ** (`D-135`, chờ `AQ1`): kiểm chưa nhận hàng, chưa có tiền hoàn/đang hoàn (`0012`) → `phieu.Huy` → nhả `ReturnedQuantity` → `Order.ChuyenKetThuc(Open, "HUY_TRA")`. Phiếu `Requested` đòi đơn `ReturnRequested`, phiếu `Approved` đòi đơn `ReturnApproved`; lệch ⇒ NÉM, rollback hết.
 - Từ chối/huỷ khi `Pending` ⇒ `RefundStatus` về `NotRequired` trong cùng UoW, để danh sách "chờ hoàn" không còn phiếu chết.
 
@@ -263,9 +271,19 @@ Thứ tự trong khoá `sales:return:{tenant}:{orderId}`, giữ tới hết UoW:
 | `Unknown` → `Succeeded` / `Failed` / `Pending` | **chỉ** job, theo kết quả cổng | cấm suy đoán |
 | `Pending`/`Failed` → `NotRequired` (chưa hoàn đồng nào) hoặc `Succeeded` (đã hoàn một phần) | kế toán "chốt tiền hoàn", bắt buộc lý do | cạnh mới, chờ `AQ3`; không phải phiếu cũ sai tiền (`AQ7`) |
 
-`NotRequired`, `Succeeded` hấp thụ. Từ `Unknown` không có cạnh nào do người đi. Một chỗ khai cạnh, sai ⇒ NÉM. Mỗi lần đổi ⇒ 1 dòng `OrdReturnHistory` trục `Refund`.
+`NotRequired`, `Succeeded` hấp thụ. Từ `Unknown` không có cạnh nào do người đi. Một chỗ khai cạnh, sai ⇒ NÉM. Mỗi lần đổi ⇒ 1 dòng `OrdReturnHistory` trục `Refund`. Hoàn tay đi hai cạnh trong một lời gọi (`→ Processing → Succeeded | Pending`), mỗi cạnh tăng `Version` một lần, nếu không hai dòng lịch sử trùng `IX_OrdReturnHistory_TenantId_ReturnId_Axis_VersionAfter`.
 
-### 5.5 Hoàn tay và đóng phiếu (2e, 2d)
+**Trục tiền chạy được ngay từ lát 2a**, vì CHECK `CK_OrdReturns_Dong_TienDaXong` có hiệu lực từ đó:
+
+| Có ở 2a | Để lại lát sau |
+|---|---|
+| `RefundStatus` khởi đầu khi tạo phiếu; từ chối/huỷ ⇒ `NotRequired` | — |
+| `GhiNhanHoanTienAsync` hiện có (nút trên màn MVC) đi trục tiền: chưa đủ ⇒ `Pending`, đủ ⇒ `Succeeded`, vượt Σ `RefundAmount` ⇒ `Return:0007` | chứng từ, `AttemptNo`, dòng `OrdRefunds`, trần giao dịch, "nhận đủ hàng mới hoàn", phiếu cũ sai tiền: 2e |
+| `DongAsync` ném `Return:0012` khi tiền chưa ngã ngũ, trước khi chạm CHECK | cấm đóng `NotReturned`, cấm đóng phiếu cũ sai tiền, `B2`: 2d |
+
+`OrderReturn` không giữ dòng trả, nên Σ `RefundAmount` do `OrderReturnService` tính rồi truyền vào.
+
+### 5.5 Hoàn tay và đóng phiếu (2a, 2d, 2e)
 
 **Hoàn tay**, một UoW. Thứ tự kiểm cố định, sai ở bước nào thì NÉM ở bước đó, 0 ghi:
 
@@ -288,7 +306,9 @@ Qua bước 7 rồi thì:
 
 **Chốt tiền hoàn** (`ChotTienHoanAsync`): cùng bước 1, 3, 4, rồi bắt buộc lý do (`Sales:0010`). Không có bước 5: SRS §3.3 #11 không đòi hàng đã nhận đủ, vì thao tác này không chi tiền và phiếu vẫn không đóng được khi hàng chưa về.
 
-**Đóng phiếu**, một UoW: không phải phiếu cũ sai tiền (nếu không `Sales:0010`), `GoodsStatus = Received` (nếu không `Sales:0010`) và `RefundStatus ∈ {Succeeded, NotRequired}` (nếu không `0012`) → `B2` khi đủ điều kiện §3.3 → `Closed` → `OrderReturnedEto`. `NotReturned` **không** đóng được, chỉ huỷ (`D-656`): đóng sẽ trừ doanh số khách cho lô hàng chưa về. Code hiện cho đóng (`OrderReturn.cs:291`), sửa ở 2e.
+**Đóng phiếu**, một UoW: không phải phiếu cũ sai tiền (nếu không `Sales:0010`), `GoodsStatus = Received` (nếu không `Sales:0010`) và `RefundStatus ∈ {Succeeded, NotRequired}` (nếu không `0012`) → `B2` khi đủ điều kiện §3.3 → `Closed` → `OrderReturnedEto`.
+
+Hàng chưa về thì **không đóng được, bất kể `RequireGoodsReceipt`**: thiết lập đó chỉ quyết việc hoàn tiền sớm. Đóng sớm sẽ trừ doanh số và điểm của khách cho lô hàng chưa về. `NotReturned` cũng không đóng được, chỉ huỷ (`D-656`); code hiện cho đóng (`OrderReturn.cs:291`), sửa ở 2d cùng `B2`.
 
 ### 5.6 Hoàn qua cổng và job đối soát (2f) — tắt mặc định
 
@@ -296,9 +316,11 @@ Qua bước 7 rồi thì:
 2. UoW 1: khoá phiếu, kiểm bước 3, 4, 5 của §5.5 rồi `0008`, `0010`, `0007`, tất cả **trước** `PrepareAsync`. Sau đó `PrepareAsync` (có thể NÉM `Payment:0011`) + `OrdRefunds` `Processing` với `Method = Original` + `RefundStatus Processing`, commit.
 3. Ngoài transaction: `ExecuteAsync` đúng **một** lần, 0 retry. App service và action đều `[UnitOfWork(isTransactional: false)]`.
 4. UoW 2: ghi kết quả. `Unknown` ⇒ commit rồi ném `0009`. Lần ghi lỗi ⇒ để `Processing`, job xử lý; **không** gọi cổng lại.
-5. `ReturnRefundReconcileJob` + worker (sau cờ `Sales:Workers:Enabled`, nhịp 15 phút, khoá job + `SkipIfBusy`, từng tenant, mỗi dòng một UoW — khuôn `modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentSubmitRetryJob.cs:39`): `Processing` quá 15 phút ⇒ `Unknown`; `Unknown` ⇒ `QueryAsync`; quá 24 giờ ⇒ log `Error` + `sales_refund_unknown_total`. Job **không bao giờ** gọi `ExecuteAsync`.
+5. `ReturnRefundReconcileJob` + worker (sau cờ `Sales:Workers:Enabled`, nhịp 15 phút, khoá job + `SkipIfBusy`, từng tenant, mỗi dòng một UoW — khuôn `modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentSubmitRetryJob.cs:39`): `Processing` quá 15 phút ⇒ `Unknown`; `Unknown` ⇒ `QueryAsync`; quá 24 giờ ⇒ log `Error` + `sales_refund_unknown_total`. Job **không bao giờ** gọi `ExecuteAsync`. Bật cờ cổng thì phải bật luôn cờ worker.
 
-**Cấm bật cờ ở production** tới khi đủ bốn điều kiện: (i) có tài liệu/sandbox VNPay xác nhận tham số `refund` và cách `querydr` trả kết quả hoàn; (ii) `QueryAsync` phân biệt được "đã trả tiền" (hôm nay luôn trả `Unknown`, vì chưa xác minh nên **không** suy từ `vnp_TransactionType`); (iii) người duyệt lối ra bằng tay cho `Unknown` quá hạn; (iv) đã đóng `AQ11`: gọi thẳng `HoanTienAsync` khi phiếu đang `Unknown` có thể hoàn hai lần (R9). Bằng chứng trong WP-30 là cổng giả ở `test/` (`TC-17`, `TC-19`).
+UoW 2 hỏng sau khi `PayRefunds` đã ghi `DaHoan`/`TuChoi`: nhịp job sau đưa phiếu về đúng kết quả đó, 0 lời gọi cổng (`TC-51` (iv)). Tiến trình chết **trước** khi gửi thì dòng `PayRefunds` vẫn `ChoXacNhan`: không ai biết đã gửi hay chưa, nên giữ `Unknown` và chờ người (điều kiện (iii) dưới đây).
+
+**Cấm bật cờ ở production** tới khi đủ bốn điều kiện: (i) có tài liệu/sandbox VNPay xác nhận tham số `refund` và cách `querydr` trả kết quả hoàn; (ii) `QueryAsync` phân biệt được "đã trả tiền" cho dòng còn chưa rõ (hôm nay phần hỏi cổng luôn trả `Unknown`, vì chưa xác minh nên **không** suy từ `vnp_TransactionType`); (iii) người duyệt lối ra bằng tay cho `Unknown` quá hạn; (iv) đã đóng `AQ11`: gọi thẳng `HoanTienAsync` khi phiếu đang `Unknown` có thể hoàn hai lần (R9). Bằng chứng trong WP-30 là cổng giả ở `test/` (`TC-17`, `TC-19`).
 
 ### 5.7 `ShipmentReturnedEto` ⇒ đơn tới `ReturnConfirmed` (2h, `D-651`)
 
@@ -328,22 +350,48 @@ Hãng báo hàng hoàn đã về và đối soát đã xác nhận ⇒ handler S
 - Khoá guard theo SRS §7.2: `SHP:{providerCode}:{trackingNumber}:Returned`. Khuôn guard + ghi một UoW: `modules/Sales/eCommerce.Sales.Application/OrderCodAdjustmentHandler.cs:51-85`. Giao lại cùng sự kiện ⇒ 0 dòng lịch sử mới.
 - **Mất sự kiện (`D-538`):** hôm nay **chưa có** đường bắt kịp. Nhân viên vẫn chuyển tay được, nhưng chỉ cứu đơn nào có người nhận ra, nên không tính là đường bắt kịp. Hậu quả giới hạn ở đơn đứng trạng thái cũ, không sai kho hay tiền ⇒ được code ở lát 2h. Nợ **chặn release**, chủ BA `SAL-003` + ARCH, làm chung cổng đọc lại vận đơn với nợ `D-626` (4).
 
+### 5.8 Phiếu quá hạn gửi hàng (2h, `D-656`)
+
+**Mốc tính hạn là lúc phiếu được duyệt**: `OccurredAtUtc` của dòng `OrdReturnHistory` có `Axis = Lifecycle`, `ToStatus = Approved`. Mỗi phiếu có đúng một dòng như vậy (`DuyetAsync` ghi, `OrderReturnService.cs:164`), không cần cột mới. Quá hạn khi `UtcNow > OccurredAtUtc + ReturnDeadlineDays × 24 giờ`. Không dùng `CreationTime`: phiếu duyệt muộn sẽ bị đánh dấu gần như ngay, mà `NotReturned` không quay lại được nên hàng khách gửi về không nhận vào phiếu nữa.
+
+Job (sau cờ `Sales:Workers:Enabled`, từng tenant, mỗi phiếu một UoW, `SkipIfBusy`) lấy khoá phiếu, đọc lại, rồi chuyển `Awaiting → NotReturned` khi đủ cả bốn:
+
+1. phiếu `Approved` và quá hạn;
+2. chưa nhận gì (`GoodsStatus = Awaiting`);
+3. `RefundStatus ∈ {Pending, NotRequired}`;
+4. `RefundedAmount = 0`.
+
+Không đạt 3 hoặc 4, hoặc **không thấy dòng lịch sử duyệt** ⇒ bỏ qua, 0 ghi, log `Warning`. Job không đụng `RefundStatus`.
+
 ---
 
 ## 6. Chia lát (mỗi lát ≤ ~600 dòng diff, không tính migration và test)
 
 | Lát | Nội dung | Module chạm | TC chính (SRS) | Cỡ (ước đoán) |
 |---|---|---|---|---|
-| **`W30-2a`** nền + **migration** | `OrdRefunds`, 2 enum, 8 cột, CHECK/index/backfill, `DbSet`; bảng cạnh `RefundStatus`; mã lỗi + map Host (gồm `Sales:0010` ⇒ `409`, `Sales:0011` ⇒ `400`, `D-654`); 3 quyền, 4 Setting; **CR-2** `SAL-003`; 2 cạnh + `HuyAsync` (sau `AQ1`); sửa `INSERT` E2E | Sales, `src/`, Kernel | 05, 06, 27, 30, 33 (DB), 42, 49, 50 (cạnh), 53; `sal-003` 31–35 | ~550 |
-| **`W30-2b`** tạo phiếu đúng | F18 (hàm thuần), F19, F7, giữ khoá tới hết UoW, khoá theo phiếu, `Return:0002`, N7, N8, 1 metric. **N1** (`D-652`): hai method ném `Order:0010`, cùng commit với F19. **N2** (`D-653`, chỉ khi `AQ10` ký (a)): guard ở `TraHangAsync`, ẩn form cũ ở `Views/DonHang/ChiTiet.cshtml`, `DonHangController.TraHang` bắt `BusinessException`; **commit riêng** để lùi được một mình | Sales, `eCommerce.Web` | 02–04, 08–10, 15, 23, 24, 29, 35, 40, 44, 48 (khi `AQ10` = (a)); `sal-003` 36 | ~580 |
-| **`W30-2c`** nhận hàng | §3.2, §5.3, N6; sửa màn MVC cho `ReceiptRevision` | Inventory, Sales, `eCommerce.Web` | 20, 34, 41, 45; `sal-003` 37 | ~500 |
-| **`W30-2d`** sổ khách | `B1`/`B2`, cửa chuyển `Delivered`, `B2` khi đóng phiếu, `ISalesCustomerTurnoverReader`, đối chiếu số dư, 2 `ProjectReference` + test ranh giới | Loyalty, Sales, Customers | 38; `LOY-001` 14, 51 | ~550 |
-| **`W30-2e`** hoàn tay + đóng phiếu | port 2 method đầu + `Payment:0011` (mã, map Host), `GhiNhanHoanTienAsync`, `ChotTienHoanAsync` (sau `AQ3`), guard §5.5, guard đóng phiếu và chặn `Dong()` với `NotReturned`, 6 ETO, metric | PaymentHub, Sales, `src/` | 01, 13, 16, 18, 21, 22, 25, 33, 43, 50 (gồm vii), 52, 54, 56 (i) | ~600, sát trần |
-| **`W30-2f`** cổng + job | port 3 method sau, tách lõi `HoanTienAsync`, `HoanQuaCongAsync`, job + worker | PaymentHub, Sales, `src/` | 14, 17, 19, 36, 50 (vi), 51 (gồm v), 54 (ii), 56 (ii) | ~600 |
-| **`W30-2g`** API | controller, `GetPagedAsync`, `GetHistoryAsync`, ma trận `200/401/403`, `pnpm gen:api` | `src/eCommerce.HttpApi`, Sales | 26, 28, 32, 37, 39 | ~400 |
-| **`W30-2h`** vận đơn hoàn + quá hạn | §5.7 (thứ tự xét, đơn tới `ReturnConfirmed`, nhánh DLQ); job quá hạn: lấy khoá phiếu, chỉ chuyển `Awaiting → NotReturned` khi phiếu `Approved` quá `ReturnDeadlineDays`, chưa nhận gì, `RefundStatus ∈ {Pending, NotRequired}` **và** `RefundedAmount = 0`; không đạt ⇒ bỏ qua, log `Warning`; không đụng `RefundStatus` (`D-656`) | Sales | 11 (tầng dịch vụ), 12, 46, 47 (gồm v), 55; `shp-002` 32 (vế Sales) | ~380 |
+| **`W30-2a`** nền + **migration** + trục tiền chạy được | `OrdRefunds`, 2 enum, 8 cột, CHECK/index/backfill, `DbSet`; bảng cạnh `RefundStatus`. **Cùng commit với migration, không dời:** ghi hai cột số lượng của dòng trả (§4), trục tiền chạy được với nút hoàn tay đang có và guard `0012` khi đóng (§5.4). Mã lỗi + map Host (gồm `Sales:0010` ⇒ `409`, `Sales:0011` ⇒ `400`, `D-654`); 3 quyền, 4 Setting; **CR-2** `SAL-003`; 2 cạnh + `HuyAsync` (khi `AQ1` = (a)) | Sales, `src/`, Kernel | 05, 06, 21, 22, 27, 30, 33 (DB), 42, 49 (i), 50 (cạnh, ii, v), 53; `sal-003` 31–35 | ~600, sát trần |
+| **`W30-2b`** tạo phiếu đúng | F18 (hàm thuần, ghi hai cột phân bổ), F19, F7, giữ khoá tới hết UoW, khoá theo phiếu, `Return:0002`, N7, N8, 1 metric. **N1** (`D-652`, chỉ khi `AQ1` = (a)): hai method ném `Order:0010`, cùng commit với F19. **N2** (`D-653`, chỉ khi `AQ10` ký (a)): guard ở `TraHangAsync`, ẩn form cũ ở `Views/DonHang/ChiTiet.cshtml`, `DonHangController.TraHang` bắt `BusinessException`; **commit riêng** để lùi được một mình | Sales, `eCommerce.Web` | 02–04, 08–10, 15, 23, 24, 29, 35, 40, 44, 48 (khi `AQ10` = (a)); `sal-003` 36 | ~580 |
+| **`W30-2c`** nhận hàng | §3.2, §5.3, N6; quyền `Return.Receive`; `LastReceiptRevision` vào DTO; màn MVC gửi `receiptRevision` | Inventory, Sales, `eCommerce.Web` | 20, 34, 41, 45; `sal-003` 37 | ~500 |
+| **`W30-2d`** sổ khách + guard đóng phiếu | `B1`/`B2`, cửa chuyển `Delivered`, `ISalesCustomerTurnoverReader`, đối chiếu số dư, 2 `ProjectReference` + test ranh giới. Đóng phiếu: gọi `B2`, cấm `NotReturned`, cấm phiếu cũ sai tiền, quyền `Return.Approve` (cả nút MVC) | Loyalty, Sales, Customers, `eCommerce.Web` | 38, 54 (iv), 55 (ii); `LOY-001` 14, 51 | ~580 |
+| **`W30-2e`** hoàn tay có chứng từ | port 2 method đầu + `Payment:0011` (mã, map Host), `GhiNhanHoanTienAsync` theo §5.5, `ChotTienHoanAsync` (sau `AQ3`), quyền `Return.RefundManual`, form MVC thêm ô chứng từ và `attemptNo`, 6 ETO, metric | PaymentHub, Sales, `src/`, `eCommerce.Web` | 01, 13, 16, 18, 25, 33, 43, 50 (i, iii, iv, vii), 52, 54 (trừ ii, iv), 55 (iii, vi), 56 (i) | ~600, sát trần |
+| **`W30-2f`** cổng + job | port 3 method sau, tách lõi `HoanTienAsync`, `HoanQuaCongAsync`, cờ `Sales:Workers:Enabled`, job + worker đối soát | PaymentHub, Sales, `src/` | 14, 17, 19, 36, 50 (vi), 51, 54 (ii), 56 (ii) | ~600 |
+| **`W30-2g`** API | controller, `GetPagedAsync`, `GetHistoryAsync`, ma trận `200/401/403`, `pnpm gen:api`. `[UnitOfWork(isTransactional: false)]` lặp lại ở action tạo phiếu và hoàn qua cổng | `src/eCommerce.HttpApi`, Sales | 26, 28, 32, 37, 39, 49 (ii, iii) | ~400 |
+| **`W30-2h`** vận đơn hoàn + quá hạn | §5.7 (thứ tự xét, đơn tới `ReturnConfirmed`, nhánh DLQ); job quá hạn theo §5.8 | Sales | 11 (tầng dịch vụ), 12, 46, 47 (gồm v), 55 (i, iv, v); `shp-002` 32 (vế Sales) | ~380 |
 
-Thứ tự bắt buộc: 2a trước; 2b → 2c; 2d và 2e sau 2b; 2f sau 2e; 2g sau 2f; 2h cuối (cần cửa chuyển trạng thái của 2d). Phần N2 của 2b **không** vào `main` hay bản phát hành nào thiếu nút tạo phiếu của `W30-3` (R7). Khoá theo đơn của `BR-SAL-003-019` không nằm trong lát nào (`D-650`). Lát có DI mới (2c–2f, 2h) ⇒ khởi động Host thật. 0 sửa `eCommerce.slnx`/`Directory.Packages.props`. Đường `TC-31` (metric) kiểm ở mọi lát thêm metric. Lát 2e vượt 600 dòng thì tách đóng phiếu + 6 ETO thành lát riêng, không bỏ guard nào.
+**Sau mỗi lát**, build, unit, integration và `tools/kiem-e2e.ps1` phải xanh, đường tạo → duyệt → nhận → đóng phiếu không đứt. ORCH phân vai cho phần sửa `kiem-e2e.ps1`; nó đi **cùng commit** với code của lát.
+
+| Lát | Đóng một phiếu có tiền bằng cách nào | Test đỏ có chủ đích, phải sửa cùng lát | `tools/kiem-e2e.ps1` |
+|---|---|---|---|
+| 2a | bấm "ghi nhận hoàn tiền" (nút có sẵn) cho đủ số, rồi đóng. Thiếu tiền ⇒ `Return:0012`, không ra lỗi CHECK | constructor `OrderReturnLine` có thêm hai tham số (6 chỗ gọi ở `OrderReturnTests.cs`); `GhiNhanHoanTien__cong_don…` (`:239`) phải đặt phiếu ở `Pending` trước; số unique `143 → 147` | **Sửa.** `:1691`, `:1967` thêm `OrderLineQuantitySnapshot = 2`, `ReturnedBeforeQuantity = 0`, hai cột phân bổ `= 0`; `:1684`, `:1960` thêm `RefundStatus = 1` |
+| 2b | như 2a | `Dong_tra__tinh_tien_hoan…` (`:254`): công thức tiền mới | không chạm |
+| 2c | như 2a | — | **Sửa.** `S14-E11` gửi `receiptRevision=1`, `S14-E22` gửi `2`; sửa lời giải thích "không chạm kho" (`:1808-1810`, dòng ghi chú của `S14-E22`); thêm ca kiểm mỗi đợt có một cặp bút toán `CustomerReturn` + `DamagedIn`. Dọn **cả đầu lượt lẫn cuối lượt**: `InvStockLedger` và `InvItems` theo SKU `K97E2E-SKU-RT` + kho probe, dòng chứng từ rồi `InvStockDocuments` có số `TH-K97E2E-RT-001-%`. Không dọn đầu lượt thì cổng thấy số chứng từ đã có, bỏ qua ghi kho và ca kiểm xanh giả. `kiem-db.ps1` không bắt được rác này vì `Id` ngẫu nhiên |
+| 2d | như 2a, thêm `B2` khi đóng | `LoyaltyEarnGatewayKienTrucTests.cs:84-94` khoá cổng đúng 3 method ⇒ **5**; cổng giả `CongDiemGia` thêm hai method | không chạm: không ca nào đưa đơn sang `Delivered` qua API, hai đơn mẫu chèn bằng SQL có `CustomerId` `NULL`. DB của CI **không có luật điểm** (`D-505`), nên ca mới nào đưa đơn có khách sang "đã giao" phải tự chèn luật |
+| 2e | hoàn tay đủ số **kèm chứng từ**, hoặc "chốt tiền hoàn", rồi đóng | `GhiNhanHoanTien__…` theo chữ ký mới | **Sửa.** Form hoàn tay chỉ hiện khi hoàn được, nên `S14-E4` đảo vế `soTien` thành "chưa có" ở `Requested`; thêm ca sau `S14-E22`: form có ô chứng từ |
+| 2f, 2g, 2h | như 2e (cổng tắt, hai job tắt) | 2g: `schema.d.ts` sinh lại | không chạm: màn MVC gọi thẳng app service, không qua route |
+
+Từ 2a tới trước 2e **không phát hành**: hoàn tay trong khoảng đó chưa đòi chứng từ và chưa sinh dòng `OrdRefunds`.
+
+Thứ tự bắt buộc: `2a → 2b → 2c → 2d → 2e → 2f → 2g → 2h`. 2d cần công thức tiền của 2b (`V` của `B2`); 2f cần port của 2e; 2h cần cửa chuyển trạng thái của 2d và cờ worker của 2f. Phần N2 của 2b **không** vào `main` hay bản phát hành nào thiếu nút tạo phiếu của `W30-3` (R7). Khoá theo đơn của `BR-SAL-003-019` không nằm trong lát nào (`D-650`). Lát có DI mới (2c–2f, 2h) ⇒ khởi động Host thật. 0 sửa `eCommerce.slnx`/`Directory.Packages.props`. Đường `TC-31` (metric) kiểm ở mọi lát thêm metric. Lát 2a vượt 600 dòng thì dời CR-2 và 4 Setting sang 2b, **không** dời phần "cùng commit với migration". Lát 2e vượt thì tách 6 ETO thành lát riêng, không bỏ guard nào.
 
 ## 7. FE cần gì ở `W30-3`
 
@@ -372,7 +420,7 @@ Thứ tự bắt buộc: 2a trước; 2b → 2c; 2d và 2e sau 2b; 2f sau 2e; 2g
 
 | # | Rủi ro | Giảm thiểu |
 |---|---|---|
-| R1 | Tenant **chưa có rule điểm** hoặc tài khoản điểm bị khoá ⇒ `B1` ném ⇒ đơn có khách **không chuyển được sang `Delivered`** (`modules/Loyalty/eCommerce.Loyalty.Application/LoyaltyEarnGateway.cs:142-147`) | Đúng fail-closed `D-133` (5). **Điều kiện release:** mỗi tenant có rule hiệu lực (`LOY-001-arch` §8.2 #5); `ops` kiểm trước khi bật |
+| R1 | `B1` ném ⇒ đơn có khách **không chuyển được sang `Delivered`**. Ba nguyên nhân: tenant chưa có luật điểm (`Loyalty:0002`, Host trả `500`); tài khoản điểm không `Active` (`Loyalty:0009`, `409`) (`modules/Loyalty/eCommerce.Loyalty.Application/LoyaltyEarnGateway.cs:142-147`); khách đang bị chặn (`Customers:0005`, `modules/Customers/eCommerce.Customers.Domain/Customer.cs:461`) | Đúng fail-closed `D-133` (5). **Điều kiện release:** mỗi tenant có rule hiệu lực (`LOY-001-arch` §8.2 #5), seed bằng `Loyalty:SeedRule:*`; tỉ lệ `0` hợp lệ nếu shop không tích điểm. `ops` kiểm trước khi bật và liệt kê tài khoản điểm không `Active`, khách bị chặn còn đơn đang giao. Hôm nay **chưa có** màn hay API tạo luật hoặc mở khoá tài khoản điểm. Người ký xem ở §10.1 |
 | R2 | Chạm tiền, kho, điểm trong một UoW dài | thứ tự khoá cố định; lời gọi cổng thanh toán luôn ngoài transaction |
 | R3 | Lát 2d sửa cửa chuyển trạng thái của **mọi** đơn | chạy cả bộ test đơn hàng + E2E; dấu `null` ⇒ hành vi như cũ khi đơn không có khách |
 | R4 | Hoàn tay ghi vào `PayRefunds` làm đối soát `REC-001` thấy số hoàn mà cổng không có (**chưa đối chiếu** luật phân loại lệch) | `be` đọc luật ở 2e; `Reason` mang tiền tố `MANUAL:` để phân biệt |
@@ -380,8 +428,10 @@ Thứ tự bắt buộc: 2a trước; 2b → 2c; 2d và 2e sau 2b; 2f sau 2e; 2g
 | R6 | Mất `ShipmentReturnedEto` ⇒ đơn đứng ở trạng thái cũ, không ai báo | nợ **chặn release** (`D-651` (5)), xem §5.7 |
 | R7 | Chặn đường trả hàng cũ trong khi chưa màn nào tạo được phiếu ⇒ nhân viên không trả hàng được cho đơn đã giao | phần N2 của lát 2b chỉ phát hành cùng nút tạo phiếu của `W30-3` |
 | R8 | Khoá theo đơn (`BR-SAL-003-019`) chưa có | nợ `SAL-003-Q9`, **chặn release** (`D-650`). Dữ liệu không sai: `Order.RowVersion` chặn, luồng thua nhận `Order:0002` |
-| R9 | **Hoàn hai lần qua đường gọi thẳng.** `HoanTienAsync` (`PAY-001`) không xem `GatewayRefundEnabled`, không kiểm dòng `PayRefunds` chưa rõ, và số còn hoàn được không trừ dòng đó (`PaymentAppService.cs:314`). Phiếu đang `Unknown` mà có người gọi thẳng ⇒ cổng có thể trả tiền lần hai. Method này còn nhả khoá trước khi UoW commit (`:297`, cùng họ N3), nên port có thể chưa thấy dòng vừa ghi | `D-657` (5) chưa cho đổi method này ⇒ `AQ11` (§10.3), **phải đóng trước khi bật cờ** (§5.6 (iv), cạnh điều kiện (iii) của `AQ4`). Khi cờ tắt, phiếu không vào `Unknown` được |
-| R10 | Cờ tắt vẫn có thể kẹt hoàn tay: một lần gọi thẳng `HoanTienAsync` qua VNPay để lại dòng `ChoXacNhan` không bao giờ đổi (N4) ⇒ mọi lần hoàn tay trên giao dịch đó NÉM `Payment:0011` | đúng fail-closed `D-657` (4). Lối ra là điều kiện (iii) của `AQ4`, chưa có; trước phát hành `ops` liệt kê dòng `PayRefunds` `ChoXacNhan`/`KhongXacDinh` để người đối chiếu với cổng |
+| R9 | **Hoàn hai lần qua đường gọi thẳng.** `HoanTienAsync` (`PAY-001`) không xem `GatewayRefundEnabled`, không kiểm dòng `PayRefunds` chưa rõ, và số còn hoàn được không trừ dòng đó (`PaymentAppService.cs:314`). Phiếu đang `Unknown` mà có người gọi thẳng ⇒ cổng có thể trả tiền lần hai. Method này còn nhả khoá trước khi UoW commit (`:297`, cùng họ N3), nên port có thể chưa thấy dòng vừa ghi | `D-657` (5) chưa cho đổi method này ⇒ `AQ11` (§10.3), **phải đóng trước khi bật cờ** (§5.6 (iv), cạnh điều kiện (iii) của `AQ4`). Khi cờ tắt, phiếu không vào `Unknown` được, nhưng khe nhả khoá sớm **vẫn còn**: hoàn tay chen đúng lúc đó có thể trả hai lần. Vì vậy phần giữ khoá của `AQ11` phải xong **trước phát hành** |
+| R10 | Cờ tắt vẫn có thể kẹt hoàn tay: một lần gọi thẳng `HoanTienAsync` qua VNPay để lại dòng `ChoXacNhan` không bao giờ đổi (N4) ⇒ mọi lần hoàn tay trên giao dịch đó NÉM `Payment:0011` | đúng fail-closed `D-657` (4). **Chưa có lối ra trong hệ thống**: `querydr` không đụng `PayRefunds`. Lối ra đề xuất ở `AQ12` (§10.3), người ký xem ở §10.1. Trước phát hành `ops` liệt kê dòng `PayRefunds` `ChoXacNhan`/`KhongXacDinh` để người đối chiếu với cổng |
+| R11 | Đổi quyền nhận hàng, đóng phiếu, hoàn tay (§3.5): vai trò tự tạo đang chỉ có `Orders.Manage` mất nút nhận và đóng | `ops` liệt kê vai trò có `Orders.Manage` và gán `Return.Receive`/`Return.Approve` trước phát hành; ghi vào ghi chú phát hành |
+| R12 | Quên bật `Sales:Workers:Enabled` ở production ⇒ phiếu quá hạn không bao giờ bị đánh dấu | mục bật cờ trong danh sách phát hành của `ops`; log lúc khởi động ghi rõ worker đang tắt |
 
 ---
 
@@ -391,7 +441,7 @@ Thứ tự bắt buộc: 2a trước; 2b → 2c; 2d và 2e sau 2b; 2f sau 2e; 2g
 
 | # | Chỗ SRS | Sửa thành | Loại |
 |---|---|---|---|
-| S1 | BR-023, §1 bước 11, §4.2 #8, §7.4 hàng 1–2, F15 | Sales gọi `ILoyaltyEarnGateway` `B1`/`B2`, **không** gọi `ICustomerLedger`; điểm tích do cổng tính, không còn `diemTich = 0` | theo `D-168`, `D-490` |
+| S1 | BR-023, §1 bước 11, §4.2 #8, §7.4 hàng 1–2, F15 | Sales gọi `ILoyaltyEarnGateway` `B1`/`B2`, **không** gọi `ICustomerLedger`; điểm tích do cổng tính, không còn `diemTich = 0`. Hệ quả: đơn có khách chỉ sang được `Delivered` khi `B1` ghi được (R1); bản v1.8 không có điều kiện này | **đổi hành vi — cần ký** (§10.1); theo `D-168`, `D-490` |
 | S2 | §1 E15, §5.1, §6.2, `TC-10`, `TC-44` | `Messaging:0002` → `Messaging:0001` | sai mã |
 | S3 | §8.2, §8.1 #4, §11 Migration 3, F2, §14.4 | CHECK trần ở `PayTransactions` **đã có** từ `S5`; bỏ yêu cầu bổ sung | tài liệu cũ |
 | S4 | §1 bước 11, §3.1 #6 | Đơn sang `Returned` khi **nhận đủ hàng** (đúng §35 `S14H`, `TC-41`), không phải khi đóng phiếu | mâu thuẫn nội bộ |
@@ -403,7 +453,7 @@ Thứ tự bắt buộc: 2a trước; 2b → 2c; 2d và 2e sau 2b; 2f sau 2e; 2g
 | S10 | §6.2, §10 | Route `/api/app/returns` → `/api/v1/order-returns` + `[RemoteService(IsEnabled = false)]`; thêm `/close`, `/refund/settle` | khuôn `D-525` |
 | S11 | §6.1 hoàn tay, §7.3 | `ManualRefundDto` thêm `AttemptNo` bắt buộc = `last + 1`; `MaxRefundAttempts` chỉ đếm lần `Failed` qua cổng, và `Return:0010` **chỉ chặn đường qua cổng**: hoàn tay có chứng từ vẫn được. Còn lần chưa rõ kết quả thì cấm cả hai đường (`D-657`) | **đổi hành vi — cần ký** |
 | S12 | §6.2 | Thêm `Return:0015`, `Payment:0011`; nhánh sai revision/đợt rỗng = `Sales:0010` + `lyDo`. Cột HTTP ở §6.2 và §12: mọi hàng `Sales:0010` `403` → `409`, `Sales:0011` `403` → `400`; Q19 ⇒ `Closed — D-654` | mã lỗi |
-| S13 | §1 Trigger (c), Pre-Condition, A2, §7.2 hàng 2, §4 | `ShipmentReturnedEto` **không** tạo phiếu RMA, không nhập kho; đưa đơn tới `ReturnConfirmed` (gồm cả đơn `AwaitingPickup`) theo bảng §5.7. Không có đường đi ⇒ một dòng DLQ rồi kết thúc. Khớp `SHP-002` §7.1/`TC-32` đã ký (`D-651`) | **đổi hành vi — cần ký** |
+| S13 | §1 Trigger (c), Pre-Condition, A2, §7.2 hàng 2, §4 | `ShipmentReturnedEto` **không** tạo phiếu RMA, không nhập kho; đưa đơn tới `ReturnConfirmed` (gồm cả đơn `AwaitingPickup`) theo bảng §5.7. Không có đường đi ⇒ một dòng DLQ rồi kết thúc. Khớp `SHP-002` §7.1/`TC-32` đã ký (`D-651`) | **đổi hành vi — cần ký** (§10.1) |
 | S14 | §3.2 #3, A4, §8.5, §9, `GetAsync` | `Waived` không mở ở WP-30 (chờ Q2) | hoãn |
 | S15 | §11 Migration 1/2/5/6 | Gộp **một** migration; NND bằng annotation, không SQL thô | kỹ thuật |
 | S16 | §7.1 | Phân loại 6 ETO là `INotificationEvent` + nợ đường đọc lại của bên nhận | khuôn `D-628` |
@@ -414,10 +464,12 @@ Thứ tự bắt buộc: 2a trước; 2b → 2c; 2d và 2e sau 2b; 2f sau 2e; 2g
 | S21 | §3.1 #6, §3.3 #2/#7 (§15.4 dòng 23) | Bỏ Job tự đóng phiếu, tự hoàn, tự thử lại. Job chỉ đối soát kết quả cổng và đánh dấu quá hạn | **đổi hành vi — cần ký** (§10.1) |
 | S22 | §3.1 #6, §3.2 #4, §3.3 #2, §6.2 (§15.4 dòng 24, 27) | Phiếu `NotReturned` chỉ huỷ được, cấm hoàn tiền bất kể `RequireGoodsReceipt`; job bỏ qua phiếu đã có tiền ra, không đụng `RefundStatus` (`D-656`) | **đổi hành vi — cần ký** (§10.1) |
 | S23 | §5.1 (§15.4 dòng 25) | `OrdRefunds.Method` đặt theo thao tác, không copy từ phiếu | **đổi hành vi — cần ký** (§10.1) |
+| S24 | BR-010, §3.3 #2, §6.2, §12 (§15.4 dòng 28) | Giao dịch còn lần hoàn chưa rõ ⇒ cấm hoàn tiếp, kể cả hoàn tay (`Payment:0011`, `D-657`) | **đổi hành vi — cần ký** (§10.1) |
+| S25 | §3.2 #4, §11 Setting, TC-55 | Hạn gửi hàng tính từ **giờ duyệt phiếu** (§5.8); SRS chưa ghi mốc | làm rõ — BA áp sau vòng 4 này |
 
 ## 10. Câu hỏi mở
 
-> **Chữ ký G2 gồm ba phần, ký cùng một lần:** (1) tài liệu này (vòng 3) kèm lựa chọn cho **sáu câu** và **ba thay đổi không có phương án chọn** ở §10.1; (2) SRS `SAL-006` v1.11, phần đổi so với bản đã ký nằm ở SRS §15.4 (đối chiếu §9); (3) hai lần sửa `SAL-003`: CR-2 (theo `D-609`) và CR-3 (S18). Thiếu một phần thì chưa code WP-30.
+> **Chữ ký G2 gồm ba phần, ký cùng một lần:** (1) tài liệu này (vòng 4) kèm lựa chọn cho **sáu câu** và **sáu thay đổi không có phương án chọn** ở §10.1; (2) SRS `SAL-006` v1.11, phần đổi so với bản đã ký nằm ở SRS §15.4 (đối chiếu §9); (3) hai lần sửa `SAL-003`: CR-2 (theo `D-609`) và CR-3 (S18). Thiếu một phần thì chưa code WP-30.
 
 ### 10.1 Cần **người** ký cùng G2
 
@@ -451,7 +503,7 @@ Hôm nay huỷ phiếu xong, đơn vẫn mang trạng thái "đang yêu cầu tr
 
 #### AQ4. Hoàn tiền tự động qua cổng thanh toán (VNPay) làm tới đâu?
 
-Hệ thống chưa có cách xác nhận cổng đã thật sự trả tiền cho khách. Bật lên bây giờ thì phiếu sẽ kẹt ở "chưa rõ kết quả". Trong lúc đó kế toán hoàn tay (chuyển khoản, tiền mặt) có chứng từ, dùng được ở cả hai phương án.
+Hệ thống chưa có cách xác nhận cổng đã thật sự trả tiền cho khách. Bật lên bây giờ thì phiếu sẽ kẹt ở "chưa rõ kết quả". Trong lúc đó kế toán hoàn tay (chuyển khoản, tiền mặt) có chứng từ, dùng được ở cả hai phương án, **trừ** giao dịch còn một khoản hoàn chưa rõ kết quả: khoản đó phải có người đối chiếu với cổng trước (xem dòng cuối bảng "Sáu thay đổi" bên dưới).
 
 | Phương án | Hệ quả |
 |---|---|
@@ -508,15 +560,20 @@ Người ký (a) cần biết ba điều:
 
 *Ghi chú cho người code:* màn cũ hôm nay **không** hiện lỗi tử tế. `DonHangController.TraHang` không bắt `BusinessException` (`src/eCommerce.Web/Controllers/DonHangController.cs:72-78`), khác `TraHangController`; vì vậy lát 2b phải sửa controller này cùng lúc với lệnh chặn.
 
-#### Ba thay đổi không có phương án chọn
+#### Sáu thay đổi không có phương án chọn
 
-Ký G2 là đồng ý cả ba. Không đồng ý mục nào thì ghi vào biên bản; mục đó quay lại sửa tài liệu trước khi code.
+Ký G2 là đồng ý cả sáu, khuyến nghị kèm theo cũng thành việc phải làm. Không đồng ý mục nào thì ghi vào biên bản; mục đó quay lại sửa tài liệu trước khi code.
 
-| Thay đổi so với bản đã ký 22/12/2026 | Hệ quả | Chi phí lùi |
-|---|---|---|
-| **Hệ thống không tự đóng phiếu, không tự hoàn tiền, không tự thử hoàn lại** | Người phải bấm từng bước. Việc chạy nền chỉ còn hai: hỏi cổng kết quả các khoản chưa rõ, và đánh dấu phiếu quá hạn gửi hàng | Thấp: thêm lại việc chạy nền |
-| **Loại hoàn tiền ghi theo việc đã làm**: kế toán tự hoàn thì khoản đó là "hoàn tay", dù phiếu ghi phương thức khác | Khoản hoàn tay luôn phải có chứng từ. Một phiếu có thể có cả khoản tay lẫn khoản qua cổng | Thấp khi chưa có khoản hoàn thật; đã có thì giữ nguyên loại của khoản cũ |
-| **Phiếu quá hạn gửi hàng chỉ huỷ được** (`D-656`), không đóng, không hoàn tiền. Hạn mặc định 14 ngày | Phiếu đã hoàn tiền thì không bị đánh dấu quá hạn. Huỷ xong, đơn chỉ trở lại bình thường nếu chọn `AQ1` (a). Hàng về **sau** khi phiếu bị đánh dấu thì không nhận vào phiếu đó được, và phiếu mới thường bị từ chối vì hạn đổi trả (7 ngày) ngắn hơn; shop hay gặp thì nâng `Orders.ReturnDeadlineDays` | Thấp: gỡ lệnh chặn, không đổi cơ sở dữ liệu |
+| Thay đổi so với bản đã ký 22/12/2026 | Hệ quả | Khuyến nghị | Chi phí lùi |
+|---|---|---|---|
+| **Khách mua online bắt đầu được tích điểm, và đơn có khách chỉ sang được "đã giao" khi ghi được điểm.** Bản đã ký ghi điểm bằng 0 nên không có điều kiện này | Đơn có khách **không giao thành công được** nếu shop chưa có luật tích điểm, tài khoản điểm của khách bị khoá, hoặc khách đang bị chặn. Đơn đứng ở "đang giao" tới khi xử lý xong. Đơn không gắn khách không bị ảnh hưởng | Đồng ý, để doanh số và điểm của khách không bao giờ thiếu. **Trước khi phát hành**, mỗi shop phải có luật điểm; shop không tích điểm thì đặt tỉ lệ 0. Vận hành rà trước tài khoản điểm bị khoá và khách bị chặn còn đơn đang giao. Hôm nay chưa có màn hình tạo luật hay mở khoá: luật đặt bằng cấu hình `Loyalty:SeedRule:*`, mở khoá bằng script được duyệt | Trung bình: bỏ lời gọi ghi điểm thì đơn giao được, nhưng doanh số và điểm của các đơn đó phải bù lại sau |
+| **Hàng hoàn do giao thất bại không tạo phiếu trả nữa** (`D-651`). Bản đã ký nói tạo phiếu | Đơn chỉ chuyển tới "xác nhận hoàn". Nhân viên phải đếm hàng rồi tự bấm bước tiếp theo, kho mới nhập. Hệ thống lỡ mất tin báo của hãng thì đơn đứng ở trạng thái cũ, không ai được báo | Đồng ý: đúng với tài liệu vận đơn `SHP-002` đã ký, và tạo thêm phiếu sẽ nhập kho hai lần cùng lô hàng. Việc bắt kịp tin báo bị mất phải xong **trước khi phát hành** | Thấp: đổi một chỗ nhận tin; đơn đã chuyển giữ nguyên |
+| **Hệ thống không tự đóng phiếu, không tự hoàn tiền, không tự thử hoàn lại** | Người phải bấm từng bước. Việc chạy nền chỉ còn hai: hỏi cổng kết quả các khoản chưa rõ, và đánh dấu phiếu quá hạn gửi hàng | Đồng ý | Thấp: thêm lại việc chạy nền |
+| **Loại hoàn tiền ghi theo việc đã làm**: kế toán tự hoàn thì khoản đó là "hoàn tay", dù phiếu ghi phương thức khác | Khoản hoàn tay luôn phải có chứng từ. Một phiếu có thể có cả khoản tay lẫn khoản qua cổng | Đồng ý | Thấp khi chưa có khoản hoàn thật; đã có thì giữ nguyên loại của khoản cũ |
+| **Phiếu quá hạn gửi hàng chỉ huỷ được** (`D-656`), không đóng, không hoàn tiền. Hạn mặc định 14 ngày, tính **từ lúc phiếu được duyệt** | Phiếu đã hoàn tiền thì không bị đánh dấu quá hạn. Huỷ xong, đơn chỉ trở lại bình thường nếu chọn `AQ1` (a). Hàng về **sau** khi phiếu bị đánh dấu thì không nhận vào phiếu đó được, và phiếu mới thường bị từ chối vì hạn đổi trả (7 ngày) ngắn hơn | Đồng ý. Shop hay nhận hàng muộn thì nâng `Orders.ReturnDeadlineDays` | Thấp: gỡ lệnh chặn, không đổi cơ sở dữ liệu |
+| **Giao dịch còn một khoản hoàn chưa rõ kết quả thì không hoàn thêm được, kể cả hoàn tay** (`D-657`) | Có thể gặp **ngay cả khi hoàn qua cổng đang tắt**. Hệ thống có sẵn một API hoàn tiền (`HoanTienAsync`); gọi API đó cho giao dịch VNPay, chỉ cần cổng nhận yêu cầu một lần là để lại khoản "chờ xác nhận" không bao giờ tự đổi. Từ đó mọi lần hoàn tay trên giao dịch này báo lỗi `Payment:0011`, và **hệ thống chưa có lối ra** | Đồng ý chặn: cho hoàn tiếp có thể trả tiền hai lần. Trước khi phát hành: (1) làm thao tác "ghi kết quả đối chiếu với cổng" có chứng từ (`AQ12`); (2) vận hành liệt kê các khoản chưa rõ đang có; (3) tới khi có (1), không ai gọi API hoàn tiền sẵn có cho giao dịch VNPay | Thấp: bỏ lệnh chặn, nhưng mất lớp bảo vệ chống trả hai lần |
+
+Các thay đổi nhỏ hơn cũng nằm trong chữ ký, xem SRS §15.4 dòng 5 (hoàn nhiều lần), 7–11 và 13: gọi cổng ngoài giao dịch dữ liệu, thêm cột và ràng buộc, đổi quyền đóng phiếu, đổi địa chỉ API, đánh số lần hoàn tay, đổi mã HTTP của hai lỗi.
 
 Kế toán xem thêm dòng **Q21** ở §10.2: cổng từ chối đủ 3 lần thì vẫn hoàn tay được.
 
@@ -541,7 +598,14 @@ Kế toán xem thêm dòng **Q21** ở §10.2: cổng từ chối đủ 3 lần 
 - **(a) Khuyến nghị:** `HoanTienAsync` cũng NÉM `Payment:0011` khi giao dịch còn dòng chưa rõ, và giữ khoá tới hết UoW. Một luật cho mọi đường, nằm trọn trong `PaymentHub`. Phải sửa tài liệu `PAY-001` đã duyệt trước.
 - (b) Cấm `HoanTienAsync` với giao dịch của đơn có phiếu trả. `PaymentHub` không biết phiếu trả của `Sales`, nên phải thêm phụ thuộc ngược.
 
-Chủ: BA `PAY-001` + DEC.
+Riêng phần "giữ khoá tới hết UoW" phải xong **trước phát hành**, vì khe đó có cả khi cờ tắt (R9). Chủ: BA `PAY-001` + DEC.
+
+**AQ12** (chặn **phát hành** nếu người ký theo khuyến nghị ở §10.1; R10): khoản hoàn đã gửi cổng mà không rõ kết quả thì ai kết luận, bằng thao tác nào?
+
+- **(a) Khuyến nghị:** thêm vào `PaymentHub` thao tác "ghi kết quả đối chiếu" cho dòng `ChoXacNhan`/`KhongXacDinh`: quyền riêng, bắt buộc mã chứng từ của cổng, chuyển sang `DaHoan` (kèm `RegisterRefund` cùng UoW) hoặc `TuChoi`, dòng đã kết luận thì NÉM. Làm chung lượt sửa `PAY-001` với `AQ11`. Đây cũng là lối ra cho phiếu `Unknown` quá 24 giờ (điều kiện (iii), §5.6): `QueryAsync` đọc bảng trước nên phiếu tự theo kết quả đã ghi.
+- (b) Mỗi ca một script được duyệt sau khi sao lưu. Không phải code, nhưng tiền thật sửa bằng tay ngoài audit của hệ thống.
+
+Chủ: BA `PAY-001` + người ký.
 
 ---
 
@@ -549,7 +613,7 @@ Chủ: BA `PAY-001` + DEC.
 
 | BR | Lát | TC |
 |---|---|---|
-| 001, 002, 014, 015, 022 | 2a, 2b, 2e, 2h | 06, 07, 08, 21, 22, 27, 42, 46, 48, 49, 50, 53, 54, 55 |
+| 001, 002, 014, 015, 022 | 2a, 2b, 2d, 2e, 2h | 06, 07, 08, 21, 22, 27, 42, 46, 48, 49, 50, 53, 54, 55 |
 | 003, 004 | 2a, 2b, 2e, 2h (hàng rào DB có sẵn) | 04, 05, 09, 10, 11, 44, 46, 47, 49, 52 |
 | 005, 006, 007, 008 | 2a, 2b, 2e | 15, 16, 23, 24, 30, 40, 53, 54 |
 | 009, 010 | 2a, 2e, 2f | 13, 14, 17, 18, 19, 33, 43, 50, 51, 52, 53, 54, 56 |
@@ -567,21 +631,26 @@ Phần thêm ở vòng 2 và 3 (ca **chưa có**, `qa` viết ở `W30-4`; `TC-x
 | `SHP-002` §7.1, `D-651` | 2h | `TC-12`, `TC-46`, `TC-47`; `shp-002` `TC-32` (vế Sales); `AwaitingPickup`/`OutForDelivery`/`DeliveryFailed`/`Returning` ⇒ `ReturnConfirmed`, 0 chứng từ kho, 0 phiếu; `Delivered` ⇒ đúng một dòng DLQ, sự kiện kế tiếp vẫn chạy; đơn đã kết thúc mà trục 1 còn `AwaitingPickup` ⇒ DLQ, không ra `Order:0006`; giao lại ⇒ 0 lịch sử mới; ghi DLQ hỏng ⇒ NÉM |
 | `BR-SAL-003-016`, `D-652` (N1) | 2b | `sal-003` `TC-36`: gọi hai method ⇒ `Order:0010`, trục 4 và lịch sử không đổi; `TC-02`, `TC-44`: tạo phiếu khi quá cửa sổ ⇒ `Return:0005`; `OrderStatusApiHopDongTests` vẫn xanh |
 | `D-653` (N2, khi `AQ10` = (a)) | 2b | `TC-48`: đơn đã giao ⇒ `Order:0010`, 0 chứng từ `TH-*`; chưa giao + trả một phần ⇒ `0010`; chưa giao + trả hết ⇒ như cũ; màn chi tiết đơn đã giao không có `nut-tra-hang` |
-| `D-654` | 2a | `TC-49`: bản đồ mã của Host cho hai mã; qua HTTP: trả vượt ⇒ `400` + `Sales:0011`, duyệt lần hai ⇒ `409` + `Sales:0010` |
+| `D-654` | 2a, 2g | `TC-49`: (i) bản đồ mã của Host cho hai mã, ở 2a; (ii)(iii) qua HTTP, ở 2g khi route `v1` ra đời: trả vượt ⇒ `400` + `Sales:0011`, duyệt lần hai ⇒ `409` + `Sales:0010` |
+| Không đứt giữa lát (§6) | 2a | Integration qua app service, ngay sau migration: tạo → duyệt → nhận đủ → đóng khi chưa hoàn ⇒ `Return:0012` (không phải `23514`); hoàn đủ rồi đóng ⇒ `Closed`; dòng trả lưu đúng `OrderLineQuantitySnapshot`, `ReturnedBeforeQuantity`. Ca này chạy lại ở mọi lát sau; từ 2e bước hoàn kèm chứng từ |
 | CR-3 (`AQ1`) | 2a, 2c | `sal-003` `TC-34`, `TC-35` ở 2a (hai cạnh về `Open`, không thêm cạnh nào khác); `sal-003` `TC-37` ở 2c (nhận đủ hàng ⇒ đơn `Returned`, không chờ tiền) |
 | Trục tiền, `AQ3`, `AQ8` | 2a, 2e, 2f | `TC-50`; (vii): hoàn khi `Awaiting`/`PartiallyReceived` ⇒ `Sales:0010`, 0 dòng `OrdRefunds` |
-| Hoàn qua cổng, `AQ4` | 2f | `TC-51`; (v): hoàn tay một phần rồi hoàn nốt qua cổng ⇒ dòng mới `Method = 0`, dòng cũ giữ `Method = 1` |
+| Hoàn qua cổng, `AQ4` | 2f | `TC-51`; (iv): UoW 2 hỏng khi cổng đã trả kết quả rõ ⇒ dòng giữ `Processing`; chạy job ⇒ phiếu theo đúng kết quả đã ghi ở `PayRefunds`, cổng vẫn chỉ bị gọi 1 lần; (v): hoàn tay một phần rồi hoàn nốt qua cổng ⇒ dòng mới `Method = 0`, dòng cũ giữ `Method = 1`. Test quét mã: một nơi gọi `ExecuteAsync` |
 | `AttemptNo`, `Method` theo thao tác | 2e | `TC-52` |
 | Hàng rào DB mới | 2a | `TC-53`: năm ca chèn thẳng SQL, đúng tên index/CHECK |
-| Phiếu cũ sai tiền, `AQ7` | 2e, 2f | `TC-54`; (ii) qua cổng ở 2f; (vi) phiếu mới có hai cột phân bổ `= 0`, hoàn được |
-| `D-656` | 2e (guard), 2h (job) | `TC-55`: đóng, hoàn ⇒ `Sales:0010`; huỷ được; phiếu đã có tiền ra ⇒ job bỏ qua, log `Warning` |
+| Phiếu cũ sai tiền, `AQ7` | 2d, 2e, 2f | `TC-54`; (iv) đóng phiếu ở 2d; (ii) qua cổng ở 2f; (vi) phiếu mới có hai cột phân bổ `= 0`, hoàn được |
+| `D-656` | 2d (guard đóng), 2e (guard hoàn), 2h (job) | `TC-55`: đóng, hoàn ⇒ `Sales:0010`; huỷ được; phiếu đã có tiền ra ⇒ job bỏ qua, log `Warning`. Mốc hạn (§5.8): phiếu tạo 20 ngày trước, duyệt 1 ngày trước ⇒ job **không** đánh dấu; thiếu dòng lịch sử duyệt ⇒ bỏ qua, log `Warning` |
+| Đóng khi hàng chưa về | 2a | `TC-21`, thêm ca `RequireGoodsReceipt = false`: phiếu `Awaiting` đã hoàn đủ tiền vẫn NÉM `Sales:0010` |
+| Hai tầng khoá (ADR-12) | 2b, 2e | `TC-29`: quét `modules/Sales`, 0 chỗ giành hai khoá **của Sales**; khoá của module khác bên trong không tính |
 | `D-657` | 2e, 2f | `TC-17` (ii), `TC-19` (ii)–(iv); `TC-56` (i) hoàn tay ở 2e, (ii) qua cổng ở 2f |
 | `BR-SAL-003-019`, `D-650` | — | **nợ**, không viết ở `W30-4`; `sal-003` `TC-09` phải xanh |
 
-Negative control bắt buộc ở `W30-4`: bỏ trần hoàn; bỏ so `PayloadHash`; gửi luỹ kế thay delta; bỏ `DamagedIn`; bỏ `B2`; cho `Unknown → Processing`; bỏ lệnh ném ở `RequestReturnAsync`; handler §5.7 dừng ở `Returning`; bỏ guard hàng đã nhận đủ (`TC-50` (vii) đỏ); bỏ guard phiếu cũ sai tiền (`TC-54` đỏ); bỏ kiểm lần hoàn chưa rõ, trong phiếu (`TC-17` (ii) đỏ) và trên giao dịch (`TC-56` đỏ).
+Negative control bắt buộc ở `W30-4`: bỏ trần hoàn; bỏ so `PayloadHash`; gửi luỹ kế thay delta; bỏ `DamagedIn`; bỏ `B2`; cho `Unknown → Processing`; bỏ lệnh ném ở `RequestReturnAsync`; handler §5.7 dừng ở `Returning`; bỏ guard hàng đã nhận đủ (`TC-50` (vii) đỏ); bỏ guard phiếu cũ sai tiền (`TC-54` đỏ); bỏ kiểm lần hoàn chưa rõ, trong phiếu (`TC-17` (ii) đỏ) và trên giao dịch (`TC-56` đỏ); job quá hạn dùng `CreationTime` thay giờ duyệt (`TC-55` đỏ); `QueryAsync` bỏ bước đọc `PayRefunds` (`TC-51` (iv) đỏ).
 
 ## 12. Tự kiểm
 
 - Mọi bảng ghi chủ `Sales`; bảng mới có `TenantId` + unique `NULLS NOT DISTINCT`. `PaymentHub`, `Inventory`, `Loyalty`, `Customers`: 0 migration.
 - Mỗi hợp đồng có chữ ký và bên gọi; mỗi thay đổi schema có đường lùi (§4). 0 endpoint/trường nhà cung cấp được đoán.
-- Chưa đo trong phiên này: route của `CustomerReturnGateway` (N6), luật phân loại lệch của `REC-001` với hoàn tay (R4), chỗ khai tên ràng buộc ở bộ lọc lỗi DB (§3.6), năm CHECK mới trên bảng thật (bốn cái đã chạy trên bảng tạm ở DOCREV vòng 5, `CK_OrdReturnLines_Snapshot_HopLe` thì chưa; `be` chạy trong `BEGIN … ROLLBACK` trước khi sinh migration).
+- Chưa đo trong phiên này: route của `CustomerReturnGateway` (N6), luật phân loại lệch của `REC-001` với hoàn tay (R4), chỗ khai tên ràng buộc ở bộ lọc lỗi DB (§3.6), backfill trên dữ liệu thật (DB dev có 0 phiếu trả).
+- DOCREV đã dựng toàn bộ §4 (8 cột, 5 CHECK, 4 unique, backfill) trên bảng thật PostgreSQL 17 trong `BEGIN … ROLLBACK`: tạo được, số unique `143 → 147`. Migration do EF sinh thì chưa có để kiểm.
+- Số dòng code và E2E ở §6 đọc lại trong vòng 4; cỡ từng lát vẫn là ước đoán.
