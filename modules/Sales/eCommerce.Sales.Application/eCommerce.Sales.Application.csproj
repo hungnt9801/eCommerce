@@ -16,6 +16,8 @@
     <ProjectReference Include="..\..\Messaging\eCommerce.Messaging.Domain\eCommerce.Messaging.Domain.csproj" />
     <!-- 🆕 `WP-24` (`PRO-002` D6) — `Sales` gọi engine IN-PROCESS qua hợp đồng; KHÔNG tham chiếu Domain/Application. -->
     <ProjectReference Include="..\..\Promotions\eCommerce.Promotions.Application.Contracts\eCommerce.Promotions.Application.Contracts.csproj" />
+    <!-- `SHP-003` (`D-626`) — CHỈ nghe `CodAdjustmentConfirmedEto` (namespace `eCommerce.ShippingHub.Events`); test kiến trúc chặn dùng kiểu khác. -->
+    <ProjectReference Include="..\..\ShippingHub\eCommerce.ShippingHub.Application.Contracts\eCommerce.ShippingHub.Application.Contracts.csproj" />
     <ProjectReference Include="..\..\..\shared\eCommerce.Kernel\eCommerce.Kernel.csproj" />
   </ItemGroup>
 

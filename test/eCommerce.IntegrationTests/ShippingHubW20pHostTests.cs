@@ -112,13 +112,13 @@ public class ShippingHubW20pHostTests(LoyaltyHostFixture ha)
         Assert.Equal(1, await cmd.ExecuteNonQueryAsync());
     }
 
-    private ShipmentAppService Dung(IServiceProvider sp, IShippingCarrierProvider provider, Guid orderId)
+    private ShipmentAppService Dung(IServiceProvider sp, IShippingCarrierProvider provider, Guid orderId, IOrderShippingDirectory? thuMuc = null)
     {
         var svc = new ShipmentAppService(
             sp.GetRequiredService<IRepository<Shipment, Guid>>(),
             sp.GetRequiredService<IRepository<ShipmentCreateAttempt, Guid>>(),
             sp.GetRequiredService<IRepository<ShpCarrier, Guid>>(),
-            new DonGia(id => id == orderId ? Don(orderId) : null),
+            thuMuc ?? new DonGia(id => id == orderId ? Don(orderId) : null),
             new ShipmentRequestBuilder(new CuaMaGia()),
             new CongHai(provider),
             new OptionsGia(Options()),
@@ -131,11 +131,11 @@ public class ShippingHubW20pHostTests(LoyaltyHostFixture ha)
     }
 
     /// <summary>Gọi app service trong UoW <c>isTransactional: false</c> — đúng thuộc tính của controller (<c>D-503</c> Q3).</summary>
-    private async Task<ShipmentDto> TaoAsync(IShippingCarrierProvider provider, Guid orderId)
+    private async Task<ShipmentDto> TaoAsync(IShippingCarrierProvider provider, Guid orderId, Func<IServiceProvider, IOrderShippingDirectory>? thuMuc = null)
     {
         using var scope = ha.Di.CreateScope();
         var sp = scope.ServiceProvider;
-        var svc = Dung(sp, provider, orderId);
+        var svc = Dung(sp, provider, orderId, thuMuc?.Invoke(sp));
         using var uow = sp.GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: false);
         var kq = await svc.CreateShipmentAsync(orderId, new CreateShipmentDto());
         await uow.CompleteAsync();
@@ -256,5 +256,52 @@ public class ShippingHubW20pHostTests(LoyaltyHostFixture ha)
         Assert.Equal(1, await DemVanDonAsync(orderId));                         // 0 Shipment mới
         Assert.Equal(((int)ShipmentStatus.SubmitFailed, 2), await TrangThaiVaDemAsync(cuId));
         Assert.Equal(2, await DemAttemptAsync(cuId));
+    }
+
+    // ═════════════════════════ SHP-003 TC-37 — vận đơn Generation = 2 đọc COD MỚI của đơn ═════════════════════════
+
+    /// <summary>Đường Sales THẬT (<c>OrderShippingDirectory</c>) cho số tiền; chỉ bù snapshot giao vì <c>Order</c> chưa có (<c>D-514</c>).</summary>
+    private sealed class DonThatCoDiaChi(IOrderShippingDirectory that) : IOrderShippingDirectory
+    {
+        public async Task<OrderShippingSourceDto?> GetAsync(Guid orderId, CancellationToken ct = default)
+            => await that.GetAsync(orderId, ct) is { } don
+                ? don with { OrderWeightGram = 1000, Lines = Don(orderId).Lines, Delivery = Don(orderId).Delivery }
+                : null;
+    }
+
+    [Fact]
+    public async Task TC37_doi_COD_Confirmed_roi_tao_lai__Generation_2_mang_COD_moi()
+    {
+        await DatCarrierAsync();
+        var orderId = Guid.NewGuid();
+        using (var scope = ha.Di.CreateScope())
+        {
+            var sp = scope.ServiceProvider;
+            using var uow = sp.GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: true);
+            var order = new eCommerce.Orders.Order(orderId, "COD-" + orderId.ToString("N")[..16], "pos");
+            order.DatVanChuyen(codAmount: 250000m);
+            await sp.GetRequiredService<IRepository<eCommerce.Orders.Order, Guid>>().InsertAsync(order, autoSave: true);
+            await uow.CompleteAsync();
+        }
+
+        static IOrderShippingDirectory ThuMuc(IServiceProvider sp) => new DonThatCoDiaChi(sp.GetRequiredService<IOrderShippingDirectory>());
+
+        // Vận đơn generation 1 (SubmitFailed toàn Rejected ⇒ được tạo lại) mang COD cũ.
+        var cuId = await GieoSubmitFailedAsync(orderId, 1, (ShipmentAttemptResult.Rejected, Ma0102));
+
+        using (var scope = ha.Di.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<eCommerce.Application.Sales.OrderCodAdjustmentHandler>().HandleEventAsync(new eCommerce.ShippingHub.Events.CodAdjustmentConfirmedEto
+            {
+                EventId = Guid.NewGuid(), AggregateId = Guid.NewGuid(), TenantId = null, OrderId = orderId, ShipmentId = cuId,
+                ProviderCode = "ghn", OldCodAmount = 250000m, NewCodAmount = 300000m, Currency = "VND",
+            });
+        }
+
+        var dto = await TaoAsync(new ProviderKichBan(), orderId, ThuMuc);
+
+        Assert.Equal(2, dto.Generation);
+        Assert.Equal(1, await DemAsync("""select count(*) from "ShpShipments" where "Id" = $1 and "CodAmount" = 300000""", dto.Id));
+        Assert.Equal(1, await DemAsync("""select count(*) from "ShpShipments" where "Id" = $1 and "CodAmount" = 250000""", cuId));
     }
 }

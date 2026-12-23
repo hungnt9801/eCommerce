@@ -60,4 +60,10 @@ public static class OrderErrorCodes
     /// xem đơn này"* — hai hành động khác nhau. 📌 Không trả kèm nội dung đơn (chỉ id) để không rò rỉ.
     /// </summary>
     public const string KhongTimThayDon = Nhom + "0012";
+
+    /// <summary>
+    /// So-và-đặt COD theo vận đơn lệch (`SHP-003`, CR-1 `sal-003` §7.5): số đang lưu ≠ số cũ của vận đơn,
+    /// đơn chưa có COD, hoặc tiền tệ lệch ⇒ "Tiền thu hộ của đơn không khớp số trước khi đổi ở vận đơn."
+    /// </summary>
+    public const string CodKhongKhopVanDon = Nhom + "0013";
 }

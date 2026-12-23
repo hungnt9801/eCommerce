@@ -587,6 +587,8 @@ public class eCommerceHttpApiHostModule : AbpModule
             options.Map(eCommerce.Orders.SalesErrorCodes.KhongNhanGiamGiaNhapTay, System.Net.HttpStatusCode.BadRequest);           // Sales 0004
             // `PRO-001` `D-298` — tạo đơn có `VoucherRedemptionId` nhưng sổ giải trình không có giảm từ mã.
             options.Map(eCommerce.Orders.SalesErrorCodes.VoucherKhongCoGiam, System.Net.HttpStatusCode.BadRequest);                // Sales 0005
+            // `SHP-003` (`D-626` (3)) — so-và-đặt COD theo vận đơn lệch; hiện chỉ ném trong handler sự kiện, map sẵn cho route sau này.
+            options.Map(eCommerce.Orders.OrderErrorCodes.CodKhongKhopVanDon, System.Net.HttpStatusCode.Conflict);                  // Order 0013
         });
 
         Configure<AbpAspNetCoreMvcOptions>(options =>

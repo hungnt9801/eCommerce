@@ -86,4 +86,37 @@ public class SalesModuleKienTrucTests
         Assert.True(viPham.Count == 0, "module Sales còn tham chiếu Domain module khác:\n  "
             + string.Join("\n  ", viPham.Select(x => $"{x.Tep}: {x.DuongDan}")));
     }
+
+    // ── `SHP-003` lát `W28-2f` (`D-626`, `SHP-003-arch.md` §2.1): ngoại lệ DUY NHẤT tới ShippingHub ──────────
+
+    [Fact]
+    public void Sales_chi_tham_chieu_ShippingHub_Application_Contracts()
+    {
+        var thuMuc = Path.Combine(GocRepo(), "modules", "Sales");
+        var thamChieu = Directory.GetFiles(thuMuc, "*.csproj", SearchOption.AllDirectories)
+            .SelectMany(tep => Regex.Matches(File.ReadAllText(tep), "ProjectReference Include=\"([^\"]+)\"")
+                .Select(m => m.Groups[1].Value.Replace('\\', '/').Split('/')[^1]))
+            .Where(x => x.Contains("ShippingHub", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        Assert.Equal(["eCommerce.ShippingHub.Application.Contracts.csproj"], thamChieu);
+    }
+
+    [Fact]
+    public void Sales_chi_dung_namespace_eCommerce_ShippingHub_Events()
+    {
+        var thuMuc = Path.Combine(GocRepo(), "modules", "Sales");
+        var sep = Path.DirectorySeparatorChar;
+        var dung = Directory.GetFiles(thuMuc, "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{sep}obj{sep}") && !f.Contains($"{sep}bin{sep}"))
+            // Bỏ chú thích; bắt cả `using` lẫn tên viết đầy đủ/nửa đầy đủ trong mã.
+            .SelectMany(f => Regex.Matches(Regex.Replace(File.ReadAllText(f), "//.*", string.Empty), @"\bShippingHub\b(\.\w+)?")
+                .Select(m => new { Tep = Path.GetFileName(f), m.Value }))
+            .ToList();
+
+        Assert.Contains(dung, x => x.Value == "ShippingHub.Events");
+        var viPham = dung.Where(x => x.Value != "ShippingHub.Events").ToList();
+        Assert.True(viPham.Count == 0, "module Sales dùng kiểu ShippingHub ngoài `Events`:\n  "
+            + string.Join("\n  ", viPham.Select(x => $"{x.Tep}: {x.Value}")));
+    }
 }

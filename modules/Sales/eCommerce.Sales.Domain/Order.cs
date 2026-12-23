@@ -1,6 +1,9 @@
+using eCommerce.Kernel.Money;
 using Volo.Abp;
 using Volo.Abp.Domain.Entities.Auditing;
 using Volo.Abp.MultiTenancy;
+// `Order.Currency` (string) che tên kiểu Currency bên trong lớp.
+using LoaiTien = eCommerce.Kernel.Money.Currency;
 
 namespace eCommerce.Orders;
 
@@ -331,6 +334,42 @@ public class Order : FullAuditedAggregateRoot<Guid>, IMultiTenant
         ShippingFeeCustomer = phiShipBaoKhach;
         ShippingFeeActual = phiShipThucTe;
         WeightGram = weightGram;
+    }
+
+    /// <summary>
+    /// Đặt COD của đơn theo COD đã đổi ở vận đơn (`SHP-003`, `D-117`; CR-1 `sal-003` §7.5) — cửa duy nhất đổi
+    /// <see cref="CodAmount"/> theo vận đơn sau lần tạo. So-và-đặt: số đang lưu PHẢI bằng <paramref name="codCu"/>.
+    /// Không ghi <c>OrderStatusHistory</c>, không đổi trạng thái đơn, không phát ETO.
+    /// <paramref name="adjustmentId"/> chỉ cho dấu vết, không lưu cột.
+    /// </summary>
+    /// <exception cref="BusinessException"><c>0011</c> số mới âm; <c>0013</c> tiền tệ lệch, đơn chưa có COD hoặc số đang lưu khác số cũ.</exception>
+    public void CapNhatCodTheoVanDon(Money codCu, Money codMoi, Guid adjustmentId)
+    {
+        ArgumentNullException.ThrowIfNull(codCu);
+        ArgumentNullException.ThrowIfNull(codMoi);
+
+        // Thứ tự kiểm theo bảng §7.5: âm → tiền tệ → null → lệch số. Tiền tệ trước vì Money.CompareTo NÉM khi khác loại.
+        if (codMoi.Amount < 0m)
+        {
+            throw new BusinessException(OrderErrorCodes.DuLieuDonKhongHopLe)
+                .WithData("field", nameof(CodAmount)).WithData("value", codMoi.Amount)
+                .WithData("lyDo", "Tiền thu hộ (COD) KHÔNG được âm.");
+        }
+
+        // TryFromCode, không FromCode: mã tiền lạ của đơn phải ra 0013 chứ không phải eCommerce:Money:*.
+        if (!LoaiTien.TryFromCode(Currency, out var tienDon)
+            || codCu.Currency.Code != tienDon.Code
+            || codMoi.Currency.Code != tienDon.Code
+            // Đơn chưa có COD KHÔNG được coi là 0.
+            || CodAmount is not { } hienTai
+            || Money.Cua(hienTai, tienDon).CompareTo(codCu) != 0)
+        {
+            throw new BusinessException(OrderErrorCodes.CodKhongKhopVanDon)
+                .WithData("orderId", Id)
+                .WithData("adjustmentId", adjustmentId);
+        }
+
+        CodAmount = codMoi.Amount;
     }
 
     /// <summary>Gán **kho xuất hàng + nhân viên bán/đóng gói** (`WP-05` việc 2).</summary>
