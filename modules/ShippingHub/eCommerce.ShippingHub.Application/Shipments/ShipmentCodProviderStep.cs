@@ -137,13 +137,18 @@ public class ShipmentCodProviderStep : ITransientDependency
 
             await ReadBackAndConfirmAsync(shipment, adjustment, provider.Client, request);
         }
-        catch (Exception ex) when (ex is not BusinessException)
+        // Xung đột ghi cũng vào lưới (D-645): dòng bị tranh có thể là ShpCodRecords, không suy ra được "luồng kia đã ghi yêu cầu".
+        catch (Exception ex) when (ex is not BusinessException || IsWriteConflict(ex))
         {
             if (await TryMarkUnknownAfterWriteFailureAsync(shipment, adjustment, ex) is { } unknown)
                 throw unknown;
             throw;
         }
     }
+
+    /// <summary><c>0309</c> do <see cref="CodAdjustmentWriter.Conflict"/> (xung đột ghi), khác <c>0309</c> báo <c>Unknown</c> đã ghi xong (không có <c>reason</c>).</summary>
+    private static bool IsWriteConflict(Exception ex)
+        => ex is BusinessException { Code: ShippingHubErrorCodes.CodAdjustStateUnknown } && Equals(ex.Data["reason"], CodAdjustmentWriter.ConcurrencyConflict);
 
     /// <summary>
     /// Hãng đã trả lời mà ta không ghi được kết quả (<c>D-637</c> (2), BR-011): thử ghi <c>Unknown</c> đúng một lần, KHÔNG gọi lại hãng.
@@ -160,7 +165,7 @@ public class ShipmentCodProviderStep : ITransientDependency
             return await MarkUnknownAsync(
                 shipment, adjustment, ShippingHubErrorCodes.CodAdjustStateUnknown, $"Ghi kết quả lỗi {original.GetType().Name}.", ShipmentDiscrepancyKind.CodAdjustUnknown);
         }
-        catch (BusinessException ex) when (ex.Code == ShippingHubErrorCodes.CodAdjustStateUnknown && Equals(ex.Data["reason"], CodAdjustmentWriter.ConcurrencyConflict))
+        catch (BusinessException ex) when (IsWriteConflict(ex))
         {
             // Yêu cầu đã rời Requested/OtpSent (commit trước thật ra đã xong, hoặc đường khác ghi): đã có kết quả, không ghi đè.
             _logger.LogWarning(

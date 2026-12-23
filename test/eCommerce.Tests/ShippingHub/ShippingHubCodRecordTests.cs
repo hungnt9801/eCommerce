@@ -113,7 +113,37 @@ public partial class ShippingHubCodAdjusterTests
 
         Assert.Single(r.CodRecords.TatCa);
         Assert.Equal(0, r.CodRecords.SoLanChen);
-        Assert.Equal(3, r.Uow.RequiresNew.Count); // guard + lần chèn hỏng + lần đọc lại
+        Assert.Equal(2, r.Uow.RequiresNew.Count); // D-646: mỗi lượt một UoW bao cả guard — lượt chèn hỏng + lượt chạy lại
+        Assert.Equal(0, r.Uow.TransactionDangMo);
+    }
+
+    private sealed class GuardDoUow(IIdempotencyGuard trong, Func<(int Uow, int Transaction)> do_) : IIdempotencyGuard
+    {
+        public List<(int Uow, int Transaction)> LucVao { get; } = [];
+
+        public Task<IdempotencyOutcome> ThucThiAsync(IdempotencyKey key, string? payloadJson, Func<CancellationToken, Task<string?>> xuLy, CancellationToken cancellationToken = default)
+        {
+            LucVao.Add(do_());
+            return trong.ThucThiAsync(key, payloadJson, xuLy, cancellationToken);
+        }
+    }
+
+    /// <summary>`D-646` (1): guard được gọi VÀ dòng được chèn bên trong CÙNG một UoW có transaction, không mở UoW thứ hai.</summary>
+    [Fact]
+    public async Task D646_guard_va_dong_COD_trong_mot_UoW_co_transaction()
+    {
+        var r = new Rig();
+        var guard = new GuardDoUow(r.Guard, () => (r.Uow.RequiresNew.Count, r.Uow.TransactionDangMo));
+        r.Guard = guard;
+        var lucChen = (Uow: 0, Transaction: 0);
+        r.CodRecordsMoc.TruocChen = _ => lucChen = (r.Uow.RequiresNew.Count, r.Uow.TransactionDangMo);
+
+        await r.HandlerTao.HandleEventAsync(EtoTao(r.VanDon));
+
+        Assert.Equal((1, 1), Assert.Single(guard.LucVao));
+        Assert.Equal((1, 1), lucChen);
+        Assert.Single(r.Uow.RequiresNew);
+        Assert.Equal(0, r.Uow.TransactionDangMo);
     }
 
     [Theory]
@@ -412,22 +442,77 @@ public partial class ShippingHubCodAdjusterTests
         Assert.Equal(["doi"], r.Client.LoiGoi);
     }
 
-    /// <summary>Xung đột `xmin` giữ nghĩa cũ: `0309`, KHÔNG đi vào nhánh ghi `Unknown` (luồng kia đã ghi).</summary>
+    /// <summary>
+    /// `D-645`: xung đột `xmin` cả lần xác nhận lẫn lần ghi `Unknown` ⇒ đúng hai lần thử ghi, ném `0309` GỐC (còn `reason`), hãng không bị gọi lại.
+    /// UoW giả không rollback nên trạng thái giữ nguyên và "0 dòng lệch" đo ở `D645_xung_dot_xmin_hai_lan__0_dong_lech` (PostgreSQL).
+    /// </summary>
     [Fact]
-    public async Task D637_2_xung_dot_xmin_giu_nhu_cu()
+    public async Task D637_2_xung_dot_xmin_hai_lan__nem_0309_goc_sau_hai_lan_thu_ghi()
     {
         var r = new Rig(otp: false);
         var lan = 0;
-        r.AdjustmentsMoc.TruocSua = _ =>
+        r.AdjustmentsMoc.TruocSua = a =>
         {
             lan++;
+            Dat(a, nameof(a.Status), CodAdjustmentStatus.Requested); // rollback giả
             throw new AbpDbConcurrencyException("xmin");
         };
 
         var ex = Assert.IsType<BusinessException>(await DoiCod(r, otp: false));
 
         Assert.Equal((Ma0309, "ConcurrencyConflict"), (ex.Code, ex.Data["reason"]));
-        Assert.Equal(1, lan);
-        Assert.Empty(r.Discrepancies.TatCa);
+        Assert.Equal(2, lan);
+        Assert.Equal(["doi", "doc"], r.Client.LoiGoi);
+    }
+
+    /// <summary>
+    /// `D-645` (review A #1): dòng xung đột là `ShpCodRecords`, không phải yêu cầu ⇒ `Unknown` + đúng 1 `CodAdjustUnknown`, `0309`, một lời gọi đổi; nhập OTP lại không gọi hãng;
+    /// đối soát sau đó ⇒ `Confirmed` với số mới.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task D645_xung_dot_xmin_dong_ShpCodRecords__Unknown_roi_doi_soat_Confirmed(bool otp)
+    {
+        var r = new Rig(otp: otp);
+        r.CodRecords.Them(new ShipmentCodRecord(Guid.NewGuid(), r.VanDon));
+        var lan = 0;
+        r.CodRecordsMoc.TruocSua = dong =>
+        {
+            if (lan++ > 0)
+                return;
+            // UoW giả không rollback: trả lại mọi thứ lần xác nhận đã đổi, như DB thật.
+            var yeuCau = r.Adjustments.TatCa.Single();
+            Dat(yeuCau, nameof(yeuCau.Status), otp ? CodAdjustmentStatus.OtpSent : CodAdjustmentStatus.Requested);
+            Dat(yeuCau, nameof(yeuCau.ConfirmedAtUtc), null);
+            Dat(r.VanDon, nameof(Shipment.CodAmount), 300_000m);
+            Dat(r.VanDon, nameof(Shipment.CodLastConfirmedAtUtc), null);
+            Dat(dong, nameof(ShipmentCodRecord.Amount), 300_000m);
+            throw new AbpDbConcurrencyException("xmin");
+        };
+
+        var ex = Assert.IsType<BusinessException>(await DoiCod(r, otp));
+
+        Assert.Equal(Ma0309, ex.Code);
+        var a = Assert.Single(r.Adjustments.TatCa);
+        Assert.Equal((CodAdjustmentStatus.Unknown, Ma0309), (a.Status, a.FailureCode));
+        Assert.Equal(ShipmentDiscrepancyKind.CodAdjustUnknown, Assert.Single(r.Discrepancies.TatCa).Kind);
+        Assert.Single(r.Eto<ShipmentDiscrepancyFoundEto>());
+        Assert.Equal(1, r.Client.LoiGoi.Count(x => x.StartsWith("doi", StringComparison.Ordinal)));
+        Assert.Equal(300_000m, r.VanDon.CodAmount);
+
+        if (otp)
+        {
+            await Assert.ThrowsAsync<BusinessException>(() => r.Sut.VerifyAsync(a.Id, Otp));
+            Assert.Equal(1, r.Client.LoiGoi.Count(x => x.StartsWith("doi", StringComparison.Ordinal)));
+        }
+
+        await r.DoiSoat.ReconcileAsync(r.VanDon.Id);
+
+        Assert.Equal(CodAdjustmentStatus.Confirmed, a.Status);
+        Assert.Equal(350_000m, r.VanDon.CodAmount);
+        Assert.Equal(350_000m, r.CodRecords.TatCa.Single().Amount);
+        Assert.Equal(1, r.Client.LoiGoi.Count(x => x.StartsWith("doi", StringComparison.Ordinal)));
+        KhongLoOtp(r);
     }
 }

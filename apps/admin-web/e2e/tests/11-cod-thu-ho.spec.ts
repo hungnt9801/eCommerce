@@ -144,12 +144,49 @@ test("gửi lại từ cùng một form giữ nguyên RequestKey; mở form mớ
   expect(khoa).toMatch(/^[0-9a-f-]{36}$/);
   expect(api.ghi[1]!.body!.requestKey).toBe(khoa);
 
+  // Lời gọi thứ hai tới API trước khi phản hồi về trình duyệt; đang gọi thì hộp thoại nuốt `Escape`.
+  await expect(nut).toBeEnabled();
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("cod-dialog-yeuCau")).toBeHidden();
   await dienForm(page);
   await page.getByTestId("cod-change-submit").click();
   await expect.poll(() => api.ghi.length).toBe(3);
   expect(api.ghi[2]!.body!.requestKey).not.toBe(khoa);
+});
+
+test("hãng từ chối số tiền rồi gửi lại cùng form ⇒ cả hai lỗi đều chỉ đóng và mở lại, RequestKey không đổi", async ({
+  page,
+}) => {
+  // Chữ viết thẳng, không lấy từ `vi.json`: ca này phải đỏ khi câu hướng dẫn bị bỏ khỏi bản dịch.
+  const HUONG_DAN = "Đóng hộp thoại và mở lại để gửi số mới";
+  api.traLoi(() => loiApi(400, "eCommerce:Shipping:0308"));
+  await moTabVanDon(page);
+  await dienForm(page);
+
+  const hop = page.getByTestId("cod-dialog-yeuCau");
+  const loi = hop.getByTestId("cod-action-error");
+  const nut = page.getByTestId("cod-change-submit");
+  await nut.click();
+  await expect(loi).toContainText("eCommerce:Shipping:0308");
+  await expect(loi).toContainText(HUONG_DAN);
+
+  // Sau lần từ chối, dòng cũ giữ khoá này ⇒ server trả xung đột khoá cho nội dung mới.
+  api.traLoi(() => loiApi(409, "eCommerce:Messaging:0001"));
+  await page.locator("#cod-new-amount").fill("200000");
+  await page.locator("#cod-new-amount").blur();
+  await expect(nut).toBeEnabled();
+  await nut.click();
+  await expect(loi).toContainText("eCommerce:Messaging:0001");
+  await expect(loi).toContainText(HUONG_DAN);
+
+  expect(api.ghi).toHaveLength(2);
+  expect(api.ghi[1]!.body).toMatchObject({ newCodAmount: 200000 });
+  expect(api.ghi[1]!.body!.requestKey).toBe(api.ghi[0]!.body!.requestKey);
+
+  // Ô nhập quá 15 chữ số chỉ báo số quá lớn, không mượn câu của `0308`.
+  await page.locator("#cod-new-amount").fill("1234567890123456");
+  await page.locator("#cod-new-amount").blur();
+  await expect(hop).toContainText("Số tiền quá lớn.");
 });
 
 test("hãng cần OTP ⇒ tự mở hộp OTP sau khi gửi; đổi một bước ⇒ không mở", async ({ page }) => {

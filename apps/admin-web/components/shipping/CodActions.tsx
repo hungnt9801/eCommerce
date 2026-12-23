@@ -351,7 +351,7 @@ export function CodActions({
               onValueChange={setSoMoi}
               disabled={dangGoi}
               invalid={daCham && !soHopLe}
-              labels={{ invalidInteger: t("errors.S0111"), tooLarge: t("errors.S0308") }}
+              labels={{ invalidInteger: t("errors.S0111"), tooLarge: t("form.amountTooLarge") }}
               data-testid="cod-new-amount"
             />
           </FormField>

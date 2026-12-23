@@ -7,8 +7,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Npgsql;
 using Volo.Abp;
+using Volo.Abp.DistributedLocking;
 using Volo.Abp.EventBus.Distributed;
 using Volo.Abp.MultiTenancy;
+using Volo.Abp.Timing;
+using Volo.Abp.Uow;
 
 namespace eCommerce.IntegrationTests;
 
@@ -148,6 +151,132 @@ public partial class ShippingHubCodHostTests
         await ThuaDuaChenAsync(v, () => PhatTaoAsync(v));
         await KiemMotDongAsync(v, 250_000, ShipmentCodRecordStatus.Pending);
         Assert.Equal((int)IdempotencyState.HoanThanh, await W212eGieo.DemAsync(ha.Nguon, """select "State" from "MsgIdempotencyRecords" where "Scope" = 'CodRecordCreate' and "KeyValue" = $1""", $"host:{v.ShipmentId}"));
+    }
+
+    /// <summary>Bản ghi guard không chốt được (lỗi ở bước cuối, sau khi dòng COD đã ghi) — khuôn của `SalesCodAdjustmentHostTests`.</summary>
+    private sealed class StoreHongKhiChot(IIdempotencyStore trong) : IIdempotencyStore
+    {
+        public int LanChot { get; private set; }
+
+        public Task<IdempotencyRecord?> TimAsync(IdempotencyKey key, CancellationToken cancellationToken = default) => trong.TimAsync(key, cancellationToken);
+        public Task ThemAsync(IdempotencyRecord record, CancellationToken cancellationToken = default) => trong.ThemAsync(record, cancellationToken);
+        public Task CapNhatAsync(IdempotencyRecord record, CancellationToken cancellationToken = default)
+        {
+            LanChot++;
+            throw new InvalidOperationException("chốt guard hỏng (giả)");
+        }
+
+        public Task<int> XoaHetHanAsync(DateTime nowUtc, int toiDa, CancellationToken cancellationToken = default) => trong.XoaHetHanAsync(nowUtc, toiDa, cancellationToken);
+    }
+
+    /// <summary>`D-646`: ghi `HoanThanh` hỏng ⇒ có ném, 0 bản ghi guard, 0 dòng sổ; giao lại bằng store thật ⇒ đúng một dòng, guard `HoanThanh`.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task D646_guard_khong_chot_duoc__khong_de_ban_ghi__giao_lai_duoc(bool coTenant)
+    {
+        var v = await W212eGieo.VanDonAsync(ha.Nguon, ShipmentStatus.Created, tenant: coTenant ? Guid.NewGuid() : null);
+        var khoa = $"{v.Tenant?.ToString() ?? "host"}:{v.ShipmentId}";
+        const string demGuard = """select count(*) from "MsgIdempotencyRecords" where "Scope" = 'CodRecordCreate' and "KeyValue" = $1""";
+
+        using (var scope = ha.Di.CreateScope())
+        {
+            var sp = scope.ServiceProvider;
+            var store = new StoreHongKhiChot(sp.GetRequiredService<IIdempotencyStore>());
+            var handler = new ShipmentCodRecordCreatedHandler(
+                sp.GetRequiredService<ShipmentCodRecordProvisioner>(),
+                new IdempotencyGuard(store, sp.GetRequiredService<IAbpDistributedLock>(), sp.GetRequiredService<IClock>()),
+                sp.GetRequiredService<IUnitOfWorkManager>(),
+                sp.GetRequiredService<ICurrentTenant>());
+            // Guard hiện có che lỗi gốc bằng lỗi chuyển trạng thái của chính nó ⇒ chỉ khẳng định là CÓ ném, và lỗi giả đã được chạm tới.
+            Assert.NotNull(await Record.ExceptionAsync(() => handler.HandleEventAsync(
+                new ShipmentCreatedEto { TenantId = v.Tenant, ShipmentId = v.ShipmentId, OrderId = v.OrderId, ProviderCode = v.Prov })));
+            Assert.True(store.LanChot >= 1);
+        }
+
+        Assert.Equal(0, await W212eGieo.DemAsync(ha.Nguon, demGuard, khoa));
+        Assert.Equal(0, await W212eGieo.DemAsync(ha.Nguon, """select count(*) from "ShpCodRecords" where "ShipmentId" = $1""", v.ShipmentId));
+
+        await PhatTaoAsync(v);
+
+        await KiemMotDongAsync(v, 250_000, ShipmentCodRecordStatus.Pending);
+        Assert.Equal((int)IdempotencyState.HoanThanh, await W212eGieo.DemAsync(ha.Nguon, """select "State" from "MsgIdempotencyRecords" where "Scope" = 'CodRecordCreate' and "KeyValue" = $1""", khoa));
+    }
+
+    /// <summary>
+    /// `D-645` trên PostgreSQL: câu UPDATE dòng `ShpCodRecords` chạm 0 hàng (EF báo xung đột đồng thời, như `xmin` đã đổi) sau khi hãng đã trả lời ⇒ cả lần xác nhận bị huỷ,
+    /// `Unknown` + đúng 1 `CodAdjustUnknown`, `0309`, 1 lời gọi đổi, COD giữ nguyên.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task D645_xung_dot_dong_ShpCodRecords_that__Unknown(bool canOtp)
+    {
+        var (v, hang) = await GieoAsync(canOtp);
+        await GieoDongAsync(v);
+        hang.DocLai = CodProviderSnapshot.Read(300_000, "VND");
+
+        var (loi, lanChan) = await ChayVoiUpdateChamKhongHangAsync("ShpCodRecords", $"""old."ShipmentId" = '{v.ShipmentId}'""", () => ChayAsync(hang, async s =>
+        {
+            var dto = await s.RequestAsync(v.ShipmentId, YeuCau("k", 300_000m));
+            return canOtp ? await s.VerifyAsync(dto.Id, Otp) : dto;
+        }));
+
+        Assert.Equal(1, lanChan);
+        Assert.Equal(ShippingHubErrorCodes.CodAdjustStateUnknown, Assert.IsType<BusinessException>(loi).Code);
+        Assert.Equal((int)CodAdjustmentStatus.Unknown, await W212eGieo.DemAsync(ha.Nguon, """select "Status" from "ShpCodAdjustments" where "ShipmentId" = $1""", v.ShipmentId));
+        Assert.Equal(1, await DemLechAsync(v.ShipmentId));
+        Assert.Equal(1, await W212eGieo.DemAsync(ha.Nguon, """select count(*) from "ShpDiscrepancies" where "ShipmentId" = $1 and "Kind" = $2""", v.ShipmentId, (int)ShipmentDiscrepancyKind.CodAdjustUnknown));
+        Assert.Equal(1, hang.LoiGoi.Count(x => x.StartsWith("doi", StringComparison.Ordinal)));
+        Assert.Equal(250_000, await CodAsync(v.ShipmentId));
+        Assert.Equal(0, await W212eDb.DemOutboxAsync(ha.Nguon, "CodAdjustmentConfirmed", v.ShipmentId));
+    }
+
+    /// <summary>`D-645` (2): xung đột cả lần ghi `Confirmed` lẫn `Unknown` ⇒ đúng hai lần thử ghi, `0309` gốc còn `reason`, rollback thật để lại 0 dòng lệch.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task D645_xung_dot_xmin_hai_lan__0_dong_lech(bool canOtp)
+    {
+        var (v, hang) = await GieoAsync(canOtp);
+        hang.DocLai = CodProviderSnapshot.Read(300_000, "VND");
+
+        var (loi, lanChan) = await ChayVoiUpdateChamKhongHangAsync(
+            "ShpCodAdjustments", $"""new."ShipmentId" = '{v.ShipmentId}' and new."Status" in ({(int)CodAdjustmentStatus.Confirmed}, {(int)CodAdjustmentStatus.Unknown})""", () => ChayAsync(hang, async s =>
+            {
+                var dto = await s.RequestAsync(v.ShipmentId, YeuCau("k", 300_000m));
+                return canOtp ? await s.VerifyAsync(dto.Id, Otp) : dto;
+            }));
+
+        Assert.Equal(2, lanChan);
+        var ex = Assert.IsType<BusinessException>(loi);
+        Assert.Equal((ShippingHubErrorCodes.CodAdjustStateUnknown, "ConcurrencyConflict"), (ex.Code, ex.Data["reason"]));
+        Assert.Equal((int)(canOtp ? CodAdjustmentStatus.OtpSent : CodAdjustmentStatus.Requested),
+            await W212eGieo.DemAsync(ha.Nguon, """select "Status" from "ShpCodAdjustments" where "ShipmentId" = $1""", v.ShipmentId));
+        Assert.Equal(0, await DemLechAsync(v.ShipmentId));
+        Assert.Equal(250_000, await CodAsync(v.ShipmentId));
+        Assert.Equal(1, hang.LoiGoi.Count(x => x.StartsWith("doi", StringComparison.Ordinal)));
+    }
+
+    /// <summary>
+    /// Trigger trả <c>null</c> ⇒ UPDATE khớp <paramref name="dieuKien"/> chạm 0 hàng ⇒ EF báo xung đột đồng thời. Đếm bằng sequence vì rollback không lùi sequence.
+    /// </summary>
+    private async Task<(Exception? Loi, long LanChan)> ChayVoiUpdateChamKhongHangAsync(string bang, string dieuKien, Func<Task> viec)
+    {
+        var ten = "qa_d645_" + Guid.NewGuid().ToString("N");
+        await W212eGieo.ExecAsync(ha.Nguon, $"create sequence {ten}_seq");
+        try
+        {
+            await W212eGieo.ExecAsync(ha.Nguon, $"create function {ten}() returns trigger language plpgsql as $f$ begin perform nextval('{ten}_seq'); return null; end $f$");
+            await W212eGieo.ExecAsync(ha.Nguon, $"""create trigger {ten} before update on "{bang}" for each row when ({dieuKien}) execute function {ten}()""");
+            var loi = await Record.ExceptionAsync(viec);
+            return (loi, await W212eGieo.DemAsync(ha.Nguon, $"select case when is_called then last_value else 0 end from {ten}_seq"));
+        }
+        finally
+        {
+            await W212eGieo.ExecAsync(ha.Nguon, $"drop function if exists {ten}() cascade");
+            await W212eGieo.ExecAsync(ha.Nguon, $"drop sequence if exists {ten}_seq");
+        }
     }
 
     /// <summary>TC-60 (c): `Confirmed` khi chưa có dòng ⇒ dòng `Pending` mang số mới, cùng UoW.</summary>

@@ -1770,6 +1770,7 @@
         "current": "Current COD: {amount}",
         "newAmount": "New COD amount (VND)",
         "amountInvalid": "Enter a new amount different from the current one (0 = no COD).",
+        "amountTooLarge": "The amount is too large.",
         "reason": "Reason for change",
         "thresholdWarning": "A change above the approval threshold (or with no threshold configured) waits for an approver.",
         "zeroWarning": "Changing to 0 (no COD) always requires approval.",
@@ -1882,7 +1883,7 @@
         "S0305": "The request is not pending approval. Reload to see its status.",
         "S0306": "Too many OTP attempts. Create a new request.",
         "S0307": "The carrier could not send the OTP to the account phone number.",
-        "S0308": "The COD amount is invalid, unchanged, or above the carrier limit.",
+        "S0308": "The COD amount is invalid, unchanged, or above the carrier limit. Close and reopen the dialog to send a new amount.",
         "S0309": "The request just changed or the carrier result is unknown; reload to see its status.",
         "S0310": "The COD amount does not match carrier data or cannot be reconciled yet.",
         "S0311": "The carrier is rate limiting; the system will reconcile later.",
@@ -1890,7 +1891,7 @@
         "S0313": "This shipment already has an unfinished COD change request.",
         "S0314": "The shipment COD changed meanwhile; the system will reconcile.",
         "S0315": "The request is missing its de-duplication key. Close and reopen the dialog.",
-        "M0001": "De-duplication key conflict — needs manual investigation.",
+        "M0001": "De-duplication key conflict: an earlier submission was recorded with different content. Close and reopen the dialog to send a new amount.",
         "M0002": "The request is being processed, please retry.",
         "L0001": "Another process is working on this, please retry."
       }

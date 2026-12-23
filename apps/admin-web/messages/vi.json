@@ -1770,6 +1770,7 @@
         "current": "Đang thu hộ: {amount}",
         "newAmount": "Tiền thu hộ mới (đồng)",
         "amountInvalid": "Nhập số tiền mới, khác số hiện tại (0 = bỏ thu hộ).",
+        "amountTooLarge": "Số tiền quá lớn.",
         "reason": "Lý do đổi",
         "thresholdWarning": "Thay đổi vượt ngưỡng duyệt (hoặc chưa cấu hình ngưỡng) sẽ phải chờ người có quyền duyệt.",
         "zeroWarning": "Đổi về 0 (bỏ thu hộ) luôn phải chờ duyệt.",
@@ -1882,7 +1883,7 @@
         "S0305": "Yêu cầu không ở trạng thái chờ duyệt. Tải lại để xem trạng thái.",
         "S0306": "Đã vượt số lần thử OTP. Vui lòng tạo yêu cầu mới.",
         "S0307": "Không gửi được OTP tới số điện thoại đăng ký của tài khoản hãng.",
-        "S0308": "Số tiền thu hộ không hợp lệ, trùng số hiện tại, hoặc vượt giới hạn của hãng.",
+        "S0308": "Số tiền thu hộ không hợp lệ, trùng số hiện tại, hoặc vượt giới hạn của hãng. Đóng hộp thoại và mở lại để gửi số mới.",
         "S0309": "Yêu cầu vừa thay đổi hoặc chưa xác định được kết quả từ hãng; vui lòng tải lại để xem trạng thái.",
         "S0310": "Số tiền thu hộ không khớp dữ liệu của hãng hoặc chưa đủ điều kiện đối soát.",
         "S0311": "Hãng đang giới hạn số lần gọi, hệ thống sẽ đối soát lại.",
@@ -1890,7 +1891,7 @@
         "S0313": "Vận đơn đang có một yêu cầu đổi tiền thu hộ chưa hoàn tất.",
         "S0314": "Tiền thu hộ của vận đơn đã thay đổi; hệ thống sẽ đối soát lại.",
         "S0315": "Thiếu mã chống gửi trùng của yêu cầu. Đóng hộp thoại và mở lại.",
-        "M0001": "Xung đột khoá chống trùng — cần điều tra thủ công.",
+        "M0001": "Xung đột khoá chống trùng: lần gửi trước đã được ghi với nội dung khác. Đóng hộp thoại và mở lại để gửi số mới.",
         "M0002": "Yêu cầu đang được xử lý, vui lòng thử lại.",
         "L0001": "Tài nguyên đang được xử lý bởi tiến trình khác, vui lòng thử lại."
       }

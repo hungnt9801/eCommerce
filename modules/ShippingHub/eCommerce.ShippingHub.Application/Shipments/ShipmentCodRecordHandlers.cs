@@ -40,25 +40,25 @@ public class ShipmentCodRecordCreatedHandler : IDistributedEventHandler<Shipment
         var key = IdempotencyKey.Cua(IdempotencyScope, $"{eventData.TenantId?.ToString() ?? ShippingHubConsts.HostTenantKey}:{eventData.ShipmentId}");
         var payload = JsonSerializer.Serialize(new { shipmentId = eventData.ShipmentId });
 
-        IdempotencyOutcome outcome;
-        using (var uow = _uow.Begin(requiresNew: true, isTransactional: false)) // bản ghi guard commit riêng, không nằm trong transaction ghi dòng COD
+        // Bản ghi guard và dòng COD commit trong CÙNG một transaction (D-646): lỗi hay chết giữa chừng không để lại bản ghi DangXuLy chặn mọi lần giao lại.
+        // Thua đua chèn ⇒ chạy lại cả UoW, gồm guard.
+        await _provisioner.RetryOnInsertRaceAsync(async () =>
         {
-            outcome = await _guard.ThucThiAsync(
-                key, payload, async _ => (await _provisioner.RetryOnInsertRaceAsync(() => ProvisionAsync(eventData.TenantId, eventData.ShipmentId))).ToString("D"), CancellationToken.None);
-            await uow.CompleteAsync();
-        }
+            using var uow = _uow.Begin(requiresNew: true, isTransactional: true);
+            var outcome = await _guard.ThucThiAsync(
+                key, payload, async _ => (await ProvisionAsync(eventData.TenantId, eventData.ShipmentId)).ToString("D"), CancellationToken.None);
+            if (outcome.LaLoi)
+                throw new BusinessException(outcome.ErrorCode!).WithData("shipmentId", eventData.ShipmentId);
 
-        if (outcome.LaLoi)
-            throw new BusinessException(outcome.ErrorCode!).WithData("shipmentId", eventData.ShipmentId);
+            await uow.CompleteAsync();
+            return outcome;
+        });
     }
 
     private async Task<Guid> ProvisionAsync(Guid? tenantId, Guid shipmentId)
     {
         using var tenant = _tenant.Change(tenantId);
-        using var uow = _uow.Begin(requiresNew: true, isTransactional: true);
-        var record = await _provisioner.DamBaoDongAsync(shipmentId);
-        await uow.CompleteAsync();
-        return record.Id;
+        return (await _provisioner.DamBaoDongAsync(shipmentId)).Id;
     }
 }
 

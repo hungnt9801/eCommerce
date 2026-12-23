@@ -1,7 +1,7 @@
 # Testplan `SHP-003` — COD thu hộ / đổi COD / lệch tiền (WP-28, hàng `W28-4`, phiên N292, 23/12/2026)
 
 - SRS: `docs/features/shipping/shp-003-cod-thu-ho-doi-cod.md` · arch: `docs/features/shipping/SHP-003-arch.md`
-- Nhánh: `feat/gd3-wp28-cod` (test mới chưa commit).
+- Nhánh: `feat/gd3-wp28-cod` (bản sửa sau review vòng 1 và test đi kèm chưa commit).
 - Viết tắt tầng: U = `test/eCommerce.Tests` · I = `test/eCommerce.IntegrationTests` (PostgreSQL thật) · V = Vitest · E = Playwright.
 
 ## 1. Phủ BR
@@ -18,8 +18,8 @@
 | BR-08 | `TC14_ly_do_yeu_cau_thieu_hoac_ngan_thi_0312`, `BR08_EnsureReason`, `TC01_TC03_TC56_sai_mot_lan_roi_dung__Confirmed_du_audit` | U · I |
 | BR-09 | `TC06_so_tien_theo_so_nguyen_dong`, `TC40_COD_le_thi_0111_khong_lam_tron`, `TC62_a_so_am_thi_0308_khong_phai_ArgumentOutOfRange`, `TC31_0_so_sanh_bang_bang_tren_tien_trong_module`, `TC41_dung_mot_ham_decimal_sang_long` | U |
 | BR-10 | `BR10_A1_doc_lai_khong_khop_thi_Unknown_va_lech_CodAdjustNotApplied`, `TC07_hang_bao_thanh_cong_ma_doc_lai_ra_so_cu_thi_Unknown_khong_nem_COD_giu_nguyen`, `TC44_hang_khong_doc_lai_duoc_thi_0101`, `TC29_CHECK_ShpCodAdjustments_chan_o_DB_khi_bo_qua_tang_ung_dung` | U · I |
-| BR-11 | `TC19_client_nem_o_buoc_verify__Unknown_0309_khong_thu_lai`, `BR11_CloseUnknown_chi_tu_Unknown_ghi_nguoi_dong__Requested_OtpSent_NEM_0302`, `TC59_b_dong_tay__Failed_co_nguoi_dong_COD_giu_nguyen` | U · I |
-| BR-12 | `TC04_gui_lap_cung_RequestKey_100_lan_va_10_luong_dong_thoi__1_dong_1_loi_goi_hang`, `TC58_a_cung_khoa_khac_so_tien_thi_Messaging_0001__ca_trong_guard_lan_sau_ThatBai`, `TC23_a_cung_ky_chay_2_lan__guard_khong_chay_lai`; E `gửi lại từ cùng một form giữ nguyên RequestKey` | U · I · E |
+| BR-11 | `TC19_client_nem_o_buoc_verify__Unknown_0309_khong_thu_lai`, `D637_2_xung_dot_xmin_hai_lan__nem_0309_goc_sau_hai_lan_thu_ghi`, `D645_xung_dot_xmin_dong_ShpCodRecords__Unknown_roi_doi_soat_Confirmed`, `D645_xung_dot_dong_ShpCodRecords_that__Unknown`, `D645_xung_dot_xmin_hai_lan__0_dong_lech`, `BR11_CloseUnknown_chi_tu_Unknown_ghi_nguoi_dong__Requested_OtpSent_NEM_0302`, `TC59_b_dong_tay__Failed_co_nguoi_dong_COD_giu_nguyen` | U · I |
+| BR-12 | `TC04_gui_lap_cung_RequestKey_100_lan_va_10_luong_dong_thoi__1_dong_1_loi_goi_hang`, `TC58_a_cung_khoa_khac_so_tien_thi_Messaging_0001__ca_trong_guard_lan_sau_ThatBai`, `TC23_a_cung_ky_chay_2_lan__guard_khong_chay_lai`; `D646_guard_va_dong_COD_trong_mot_UoW_co_transaction`, `D646_guard_khong_chot_duoc__khong_de_ban_ghi__giao_lai_duoc`; E `gửi lại từ cùng một form giữ nguyên RequestKey`, `hãng từ chối số tiền rồi gửi lại cùng form` | U · I · E |
 | BR-13 | `BR13_bang_canh_81_cap_dung_15_canh_SRS__canh_sai_NEM_0305_khi_dich_la_Requested_Rejected_con_lai_0302`, `TC18_Confirmed_sang_OtpSent_NEM_0302_muc_log_Error`, `TC17_dong_da_bi_luong_khac_ghi_trong_luc_goi_hang_thi_0309_khong_ghi_de` | U |
 | BR-14 | `TC20_TC55_TC59a_so_thu_ba__giu_Unknown_1_dong_lech_qua_2_ky`, `BR14_khong_co_dong_doi_soat_thi_khong_Collected`, `TC63_a_TC21_ShipmentDelivered__Collected_chi_khi_da_khop__dung_1_ETO` | U · I |
 | BR-15 | `TC22_job_doi_soat_khoa_ban__khong_nem_0_loi_goi`, `TC42_0_literal_bat_dau_ecommerce_trong_modules_ShippingHub`, `TC52_yeu_cau_va_xac_thuc_moi_thao_tac_1_khoa` | U |
@@ -43,15 +43,34 @@
 
 | Tầng | Lệnh | Mốc đầu phiên | Sau |
 |---|---|---|---|
-| U | `dotnet test test/eCommerce.Tests --no-build` | 5624 | 5626/5626, exit 0 |
+| U | `dotnet test test/eCommerce.Tests --no-build` | 5624 | 5629/5629, exit 0 (sau review vòng 1: +3 ca) |
 | V | `pnpm test` (apps/admin-web) | 393 | 396/396, exit 0 |
-| I | không thêm ca | 942 | 942 (không đổi tệp); chạy lại tập COD 164/164, exit 0; **cả bộ không chạy lại** |
-| E | `pnpm exec playwright test` | 33 | 42 ca: 41 xanh + 1 đỏ do lỗi chờ hydrate của chính ca mới; sau sửa, `-c e2e/cod/playwright.cod.config.ts --repeat-each=3` 27/27 |
+| I | `dotnet test test/eCommerce.IntegrationTests --no-build --filter "FullyQualifiedName~ShippingHubCod\|FullyQualifiedName~SalesCodAdjustment"` | 942 | +6 ca sau review vòng 1 (948, số tính, chưa đếm bằng lệnh); tập lọc 95/95, exit 0; **cả bộ không chạy lại** |
+| E | `pnpm exec playwright test` | 33 | 42 ca: 41 xanh + 1 đỏ do lỗi chờ hydrate của chính ca mới; sau sửa, `-c e2e/cod/playwright.cod.config.ts --repeat-each=3` 27/27. Sau review vòng 1: thêm 1 ca (43, chưa chạy nguyên bộ), cấu hình COD ×3 30/30, exit 0 |
 
-Ca D-643 ⑥ / D-644 ⑥ / nợ N291 §5 #1: `e2e/tests/11-cod-thu-ho.spec.ts` (9 ca, API giả + BFF thật), `test/shp003-w28-4.test.ts` (3 ca). Dòng lệch hiện mã vận đơn / đường lùi (D-643 ⑥ ý ba): ca `D-643: tra được` sẵn có ở `lib/cod.test.ts`.
+Ca D-643 ⑥ / D-644 ⑥ / nợ N291 §5 #1: `e2e/tests/11-cod-thu-ho.spec.ts` (10 ca, API giả + BFF thật), `test/shp003-w28-4.test.ts` (3 ca). Dòng lệch hiện mã vận đơn / đường lùi (D-643 ⑥ ý ba): ca `D-643: tra được` sẵn có ở `lib/cod.test.ts`.
 `D-608` ⑥: `D608_CodCollected_khong_module_nao_tieu_thu_va_khong_duong_nao_ghi_tien_da_ve` (quét mã nguồn, không phải đo runtime).
 
 NFR: 001/002 `TC-51` · 003 `TC-05` · 004 `TC-04` · 005 `TC-30` · 006 `TC-31` · 007 `TC-52` · 008 `TC-53` · 009 `TC-54` · 010 `TC-55` · 011 `TC-32` · 012 `TC-24` · 013 `TC-56`.
+
+## 3. Sau review vòng 1 (`D-645`, `D-646`, `SHP-003-{a,b,c}-review.md`)
+
+| Phát hiện | Ca | Đỏ khi |
+|---|---|---|
+| A #1, `D-645` (1)(2): xung đột `xmin` của `ShpCodRecords` sau khi hãng trả lời | `D645_xung_dot_xmin_dong_ShpCodRecords__Unknown_roi_doi_soat_Confirmed` (U, 2), `D645_xung_dot_dong_ShpCodRecords_that__Unknown` (I, 2) | xung đột ghi không vào lưới `Unknown` |
+| `D-645` (2): lần ghi `Unknown` cũng xung đột | `D637_2_xung_dot_xmin_hai_lan__…` (U), `D645_xung_dot_xmin_hai_lan__0_dong_lech` (I, 2; đếm đúng 2 lần thử ghi bằng sequence) | chỉ thử ghi một lần, hoặc dòng lệch không rollback |
+| `D-645` (2): yêu cầu đã có kết quả do luồng khác ghi | `TC17_dong_da_bi_luong_khac_ghi_trong_luc_goi_hang_thi_0309_khong_ghi_de` (sẵn có) | ghi đè hoặc thêm dòng lệch |
+| B #1, `D-646` (1): guard và dòng COD một transaction | `D646_guard_va_dong_COD_trong_mot_UoW_co_transaction` (U), `D646_guard_khong_chot_duoc__…` (I, 2) | guard chạy ngoài UoW hoặc UoW không transaction |
+| `D-646` (2)(3): chạy lại cả UoW khi thua đua chèn | `Trung_dong_COD_theo_ten_thi_coi_nhu_da_co` (U), `ShipmentCreated_thua_dua_chen__23505_that_coi_nhu_da_co` (I, không sửa) | không chạy lại, hoặc `23505` bị che |
+| C #1: `0308` rồi gửi lại cùng form | E `hãng từ chối số tiền rồi gửi lại cùng form` | bỏ câu "Đóng hộp thoại và mở lại để gửi số mới" ở `S0308`/`M0001`, hoặc đổi `RequestKey` |
+| C #2: `Escape` khi lời gọi chưa xong | E `gửi lại từ cùng một form` chờ nút bật trước khi nhấn | (sửa đua thời gian của ca, không phải ca mới) |
+
+Đổi khẳng định ca cũ, theo quyết định đã ghi:
+
+- `D637_2_xung_dot_xmin_giu_nhu_cu` → `D637_2_xung_dot_xmin_hai_lan__nem_0309_goc_sau_hai_lan_thu_ghi`: `D-645` thay câu "xung đột `xmin` giữ như cũ" của `D-637` (2). Số lần thử ghi 1 → 2. Khẳng định "0 dòng lệch" chuyển sang tầng I vì UoW giả không rollback.
+- `Trung_dong_COD_theo_ten_…`: số UoW 3 → 2 vì `D-646` gộp guard và lần chèn vào một UoW mỗi lượt; vẫn so bằng đúng, thêm "0 transaction còn mở".
+
+**Negative control cho code sửa sau review: CHƯA chạy** (chờ ORCH commit). Đột biến dự kiến: (a) bỏ `|| IsWriteConflict(ex)` ở `ShipmentCodProviderStep.ChangeAsync`; (b) `isTransactional: true` → `false` ở `ShipmentCodRecordCreatedHandler`; (c) bỏ câu hướng dẫn ở `messages/vi.json` `S0308` hoặc `M0001`.
 
 ## Negative control
 
@@ -99,17 +118,28 @@ Ghi chú bảng trên:
 | Lệnh | Kết quả |
 |---|---|
 | `dotnet build eCommerce.slnx --no-incremental` | exit 0 · 0 error · 8 warning (bằng mốc) |
-| `dotnet test test/eCommerce.Tests --no-build` | exit 0 · 5626 |
+| `dotnet test test/eCommerce.Tests --no-build` | exit 0 · 5626; sau review vòng 1: 5629 |
 | `dotnet test test/eCommerce.IntegrationTests --no-build --filter` (tập COD) | exit 0 · 164 |
 | `pnpm lint` / `typecheck` / `test` / `check:i18n` | exit 0 (lint 1 warning có sẵn ở `08-xuat-csv.spec.ts`) · 396 · vi 2311 = en 2311 |
 | `pnpm build` | exit 1 ở bước copy `standalone` (`EPERM symlink`, lỗi Windows đã ghi `D-621`); biên dịch và sinh trang đạt |
 | `pnpm exec playwright test` (DB riêng `ecommerce_w284_e2e`) | exit 1: 41/42, xem §2 |
 
+Chạy lại sau bản sửa review vòng 1 (cây chưa commit):
+
+| Lệnh | Kết quả |
+|---|---|
+| `dotnet build eCommerce.slnx --no-incremental` | exit 0 · 0 error · 8 warning |
+| `dotnet test test/eCommerce.Tests --no-build` | exit 0 · 5629/5629 |
+| `dotnet test test/eCommerce.IntegrationTests` (lọc COD, xem §2) | exit 0 · 95/95 |
+| `pnpm test` / `lint` / `typecheck` / `check:i18n` | exit 0 · 396 · lint 0 error (cảnh báo gần hết nằm ở `e2e/.run` do lượt chạy E trước sinh ra) · vi 2312 = en 2312 |
+| `pnpm build` | exit 1 ở bước copy `standalone` (`EPERM symlink`, lỗi đã biết) |
+| `pnpm exec playwright test -c e2e/cod/playwright.cod.config.ts --repeat-each=3` | exit 0 · 30/30 |
+
 ## 5. Chưa phủ / nợ
 
 - Playwright **visual** và axe: không chạy (ảnh chuẩn là ảnh Linux, chạy trên Windows đỏ tất yếu). Tab Vận đơn và menu đã đổi ⇒ đo ở `W28-5`/G6.
 - `pnpm e2e` phần `playwright.host-log.config.ts` không chạy.
-- Sau khi sửa hàm chờ, bộ E đầy đủ 42 ca **không** chạy lại nguyên bộ (chỉ 9 ca COD ×3).
+- Sau khi sửa hàm chờ, bộ E đầy đủ 42 ca **không** chạy lại nguyên bộ (chỉ các ca COD ×3).
 - Ca E dùng API giả: đo hành vi FE/BFF, không đo hợp đồng Host (hợp đồng Host ở tầng I).
 - Probe HTTP bằng `tools/probe-*.ps1` không viết mới: đường HTTP thật của 8 route COD đo ở tầng I (`Ma_tran_quyen_8_route_COD`, `TC68_0305_ra_409__thieu_quyen_ra_403`).
 - Chống bấm lặp của hộp "đánh dấu đã xử lý" ở màn lệch (không đổi tiền) chưa có ca tương tác.
