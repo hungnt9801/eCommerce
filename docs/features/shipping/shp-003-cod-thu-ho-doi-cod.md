@@ -1497,3 +1497,30 @@ public class CodAdjustmentTests
 | D-626…D-630 (+ arch S1–S11) | §7.1 Sales "BA `SAL-003` gán mã"; §7.2/§3.3 handler `CodLineMatchedEto` không nói WP; ETO COD không phân loại; không quét bù `ShpCodRecords`; không nói adapter mô phỏng | `D-626` lát `W28-2f` + CR `SAL-003` §7.5 (`0013`); `D-627` nhãn WP-29; `D-628` thông báo + trường bao; `D-629` quét bù + `TC-60` (f); `D-630` §6.3/§10 | `OrderErrorCodes.cs:18-62` (dải `0001`–`0012`, kế tiếp `0013`) · `Order.cs:300-305` (`DatVanChuyen` âm ⇒ `0011`) · phần COD ⬜ kế hoạch |
 | D-600/D-624/D-625 (thứ tự kiểm, DOCREV #21) | §1 bước 2: trạng thái vận đơn, trần, ngưỡng kiểm **trước** tra phát lại ⇒ POST lặp nhận `0304`/`0302` giả | §1 bước 3 (a)–(d) sau tra `IdempotencyKey`; E3/E4/E18, §3.2 #1, §4.1, §12, `TC-58` (c)(d) | `IdempotencyGuard.cs:107-112` (phát lại trước `xuLy`) · phần COD ⬜ kế hoạch |
 | Không lệch | D-06, D-07, D-18/D-42, D-27, D-31 | Không liên quan (không có variant, POS, tồn kho, số lượng) | — |
+
+## Trạng thái triển khai
+
+Mục này chỉ ghi hiện trạng code, **không** đổi yêu cầu đã ký ở trên. Nhãn "⬜ kế hoạch" của phần COD ở các mục trên viết trước khi có code; hiện trạng đọc ở đây.
+
+**WP-28, phần BE — đã có code** (nhánh `feat/gd3-wp28-cod`, các lát `W28-2a`…`W28-2f`, tới 23/12/2026; chi tiết lát ở [`SHP-003-arch.md`](SHP-003-arch.md) §6): schema; yêu cầu, duyệt, xác thực, đóng tay đổi COD; sổ `ShpCodRecords`; đối soát + 2 job; `ICodLedgerReader`; handler Sales của `CodAdjustmentConfirmedEto` (`OrderCodAdjustmentHandler` → `Order.CapNhatCodTheoVanDon`, `eCommerce:Order:0013` ⇒ `409`).
+
+**Chưa làm / còn nợ** (🔴 = chặn phát hành):
+
+| # | Nợ | Chủ · mốc |
+|---|---|---|
+| 1 | 🔴 `D-640` (đề xuất): handler Sales gặp lỗi tất định (`eCommerce:Order:0011`/`0012`/`0013`, xung đột payload) hiện NÉM đúng `TC-36`, nhưng với `InboxProcessorFailurePolicy.Retry` sự kiện đó đứng đầu inbox và **chặn mọi sự kiện sau nó**, không tự vào DLQ (`be` đo 23/12/2026 trên PostgreSQL). Vì vậy "sai thứ tự tự lành khi inbox thử lại" (`TC-36` (b), `sal-003` §7.5) **không đúng** trên đường inbox thật: B tới trước A thì A không được chạy | người ký · trước phát hành |
+| 2 | 🔴 `D-639` (2): mọi handler khác ném lỗi tất định cũng chặn inbox như dòng 1, gồm handler tạo dòng sổ `ShipmentCodRecordCreatedHandler`; wrapper DLQ của `XC-002` D5 chưa có code | ARCH + BA `XC-002` · trước phát hành |
+| 3 | 🔴 `D-641` (đề xuất): đối soát đọc thấy số cũ là đóng `Unknown → Failed` ngay (đúng §3.2 #13); hãng áp lệnh trễ thì kết luận sai | người ký · trước phát hành |
+| 4 | 🔴 `D-642` (đề xuất): tạo lại vận đơn (`Generation + 1`) khi yêu cầu đổi COD của vận đơn trước còn mở, hoặc đơn chưa nhận số mới ⇒ vận đơn mới mang COD cũ. Phát hiện từ đọc code, chưa có ca tái hiện | người ký · trước phát hành |
+| 5 | 🔴 `D-638` (đề xuất): lượt xác thực OTP đã mở mà chưa có kết quả hiện vẫn đóng `OtpExpired` | người ký · trước phát hành |
+| 6 | Chưa có adapter COD của hãng thật ⇒ mọi yêu cầu đổi COD trả `0101` (Q1/Q2, `D-630`). **Cấm** bật adapter khi `D-638`, `D-640`, `D-641`, `D-642` chưa có kết luận của người (`D-637`, `D-639` (1), `D-642` (5)) | người (R3-1, R3-2) |
+| 7 | `D-639` (7), P3: mỗi nhịp `CodReconcileJob` xử lý tối đa 100 yêu cầu `Unknown` mỗi tenant × hãng, mới trước ⇒ yêu cầu cũ có thể không tới lượt. Lối thoát hiện có: đối soát tay từng vận đơn | `be` · trước khi bật adapter |
+| 8 | `IIdempotencyGuard` không gán tenant cho bản ghi (module `Messaging`): guard của yêu cầu và xác thực đổi COD còn dính. Handler Sales, handler tạo dòng sổ và hai job COD né bằng cách chạy guard ở ngữ cảnh host | người |
+| 9 | Đường bắt kịp cho Sales khi mất ETO (`D-626` (4)) | BA `SAL-003` + ARCH · trước phát hành |
+| 10 | `Order.CodAmount` chưa có đường ghi lần đầu trong code sản phẩm: `DatVanChuyen` có 0 bên gọi, `CapNhatCodTheoVanDon` từ chối đơn chưa có COD (`0013`). `DatVanChuyen` vẫn ghi đè tự do (`sal-003` §7.5 N1, `D-117`) | BA `SAL-003` |
+| 11 | `CodLineMatchedEto` ⇒ `Collected`: `TC-63` (b) và đường ETO, `TC-64` (c)(d), `TC-21` (c)(d) (`D-627`). Tới lúc đó không dòng nào đạt `Collected` | WP-29 |
+| 12 | P3 (QA) cho bên gọi `ICodLedgerReader.GetConfirmedDeliveredPageAsync`: con trỏ trang theo `(ConfirmedAtUtc, ShipmentId)` ⇒ vận đơn commit muộn, có `ConfirmedAtUtc` nhỏ hơn con trỏ, bị sót trong lượt đọc đó | WP-29 |
+| 13 | P3 (QA) cho bên gọi `ICodLedgerReader.GetByTrackingCodesAsync`: vận đơn chưa có dòng `ShpCodRecords` bị bỏ khỏi kết quả ⇒ bên gọi không phân biệt được với "mã không có trong hệ thống"; quét bù tạo dòng ở nhịp sau | WP-29 |
+| 14 | `TC-21` (a)(b), phần "có `Discrepancy`" và "`0310` nếu cố chuyển", chưa phủ (`SHP-003-AQ7`, arch §9.2) | người |
+| 15 | Chữ §3.2 #10, #17 (b) và §13 (hàng "Đổi COD đã xác nhận") chưa khớp cách code đang làm theo `D-639` (3)(5)(6); gom vào cùng lần ký với `D-638`/`D-640`/`D-641` (`D-639` (8)) | BA + người ký |
+| 16 | FE Web Admin (`W28-3`), runbook (`W28-5`) | `fe`, `ops` |
