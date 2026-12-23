@@ -260,4 +260,4 @@ Xử lý:
 | Vitest · lint · typecheck · Playwright COD | 396/396 · 0 lỗi · 0 · 10/10 | `handover-n292` §1 |
 | Review F5 | `VERDICT: PASS`, P1 = 0, P2 = 0, 14 P3 còn mở | `docs/reviews/SHP-003-review.md` |
 | Chưa đo ở máy dev | cả bộ Playwright sau các bản sửa · ảnh chuẩn visual, axe · `pnpm build` Linux · áp migration trên DB dev | `handover-n292` §2, §3 |
-| **G6** (CI Linux, `D-447`) | CI Linux run `51314158871` head `e9642ebc` — ĐANG CHẠY | ORCH điền |
+| **G6** (CI Linux, `D-447`) | **G6 CHƯA CÓ.** Run `51314158871` (head `e9642ebc`, attempt 1): `openapi-drift` + `e2e-playwright` success; `cong-15-buoc` `TONG SO BUOC DAT: 27` (so ảnh 92 passed) rồi **ĐỎ** ở cổng tham chiếu tài liệu (5 link tới tệp inbox chưa theo dõi — đã sửa, `D-647`).<br>Run `51322264339` (head `9b85b1ab`, attempt 1): `openapi-drift` + `e2e-playwright` success; `cong-15-buoc` **ĐỎ** ở bước [16] hiệu năng DataTable (`templates-crud-danhsach--rows-1000` 1/3 lượt đạt, max 28,0 / 22,0 / 25,7 ms, ngưỡng 25).<br>Bước sau: theo `D-648` (chẩn đoán + sửa phép đo, rồi một dispatch mới). | `D-647`, `D-648` |
