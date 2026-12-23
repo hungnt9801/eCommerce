@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-447, D-561",
   "ghiChu": "Chuỗi gd3-3 (D-561): tài liệu 6 mã đỏ cứng → người + kế toán ký (T-n) song song WP-54 hạ tầng CI → WP-28 → 30 → 32 → 33 → 34 → 29; SHP-004 + P10 sang chuỗi sau.",
-  "capNhat": "2026-12-23T21:53:05+07:00",
+  "capNhat": "2026-12-24T00:00:27+07:00",
   "rows": [
     {
       "id": "T-28",
@@ -522,16 +522,38 @@
       "dependsOn": [
         "W28-5"
       ],
-      "status": "dang-lam",
+      "status": "bi-chan",
       "phien": [
         "N296"
       ],
       "nhanh": "feat/gd3-wp30-rma",
       "buoc": "F0–F2b",
       "evidence": null,
-      "ghiChu": "D-561",
+      "ghiChu": "F0-F2b xong (DOC-OK 0 P1 0 P2: SRS SAL-006 v1.12, SAL-006-arch vong 4, SAL-003 CR-2/CR-3); G1/G2 can nguoi (danh sach do) - hang W30-n, SHA 19c24210",
       "handover": null,
       "batDau": "2026-12-23T21:53:05+07:00",
+      "xongLuc": null
+    },
+    {
+      "id": "W30-n",
+      "dot": "WP-30",
+      "loai": "nguoi",
+      "ma": [
+        "SAL-006"
+      ],
+      "noiDung": "**Người** (kiêm kế toán) ký G2 gắn SHA `19c24210`: `SAL-006-arch` vòng 4 (6 câu AQ1/3/4/7/8/10 + 6 thay đổi §10.1) + phần đổi SRS `sal-006` v1.8→v1.12 (§15.4) + CR-2/CR-3 `sal-003`; một dòng \"Đã duyệt\" trong `docs/bien-ban-duyet-gd3-3-wp30-<ngày>.md` (khuôn `bien-ban-duyet-gd3-3-wp28-2026-12-22.md`); chưa ký ⇒ không chạy lát `W30-2` nào",
+      "vai": "người",
+      "dependsOn": [
+        "T-n"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp30-rma",
+      "buoc": "Ký G2 đỏ cứng",
+      "evidence": null,
+      "ghiChu": "Handover N296",
+      "handover": null,
+      "batDau": null,
       "xongLuc": null
     },
     {
@@ -544,7 +566,8 @@
       "noiDung": "F3 BE: domain + app service + endpoint + migration (expand-only, pg_dump trước khi áp) + test đơn vị",
       "vai": "be",
       "dependsOn": [
-        "W30-1"
+        "W30-1",
+        "W30-n"
       ],
       "status": "chua",
       "phien": [],
