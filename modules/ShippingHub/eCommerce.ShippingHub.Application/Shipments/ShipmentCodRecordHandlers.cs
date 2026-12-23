@@ -1,4 +1,5 @@
 using System.Text.Json;
+using eCommerce.Kernel.Observability;
 using eCommerce.Messaging.Idempotency;
 using eCommerce.ShippingHub.Events;
 using Microsoft.Extensions.Logging;
@@ -75,6 +76,7 @@ public class ShipmentCodRecordDeliveredHandler : IDistributedEventHandler<Shipme
     private readonly IGuidGenerator _guid;
     private readonly IClock _clock;
     private readonly ILogger<ShipmentCodRecordDeliveredHandler> _logger;
+    private readonly eCommerceMetrics? _metrics;
 
     public ShipmentCodRecordDeliveredHandler(
         IRepository<Shipment, Guid> shipments,
@@ -84,7 +86,8 @@ public class ShipmentCodRecordDeliveredHandler : IDistributedEventHandler<Shipme
         ICurrentTenant tenant,
         IGuidGenerator guid,
         IClock clock,
-        ILogger<ShipmentCodRecordDeliveredHandler> logger)
+        ILogger<ShipmentCodRecordDeliveredHandler> logger,
+        eCommerceMetrics? metrics = null)
     {
         _shipments = shipments;
         _codRecords = codRecords;
@@ -94,6 +97,7 @@ public class ShipmentCodRecordDeliveredHandler : IDistributedEventHandler<Shipme
         _guid = guid;
         _clock = clock;
         _logger = logger;
+        _metrics = metrics;
     }
 
     public async Task HandleEventAsync(ShipmentDeliveredEto eventData)
@@ -114,6 +118,7 @@ public class ShipmentCodRecordDeliveredHandler : IDistributedEventHandler<Shipme
             CodEtoFactory.Collected(record, shipment, _guid.Create(), _clock.Now.ToUniversalTime(), eventData.CorrelationId), onUnitOfWorkComplete: true, useOutbox: true);
         await uow.CompleteAsync();
 
+        ShippingCodTelemetry.Collected(_metrics, shipment.ProviderCode, record.Amount);
         _logger.LogInformation(
             "COD: đã thu theo đối soát. Provider={Provider} ShipmentId={ShipmentId} Amount={Amount} ReconLineId={ReconLineId} CollectedAtUtc={CollectedAtUtc} CorrelationId={CorrelationId}",
             shipment.ProviderCode, record.ShipmentId, record.Amount, record.ReconLineId, record.CollectedAtUtc, eventData.CorrelationId);

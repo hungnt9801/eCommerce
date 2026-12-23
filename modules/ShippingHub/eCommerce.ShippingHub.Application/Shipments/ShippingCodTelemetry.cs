@@ -40,6 +40,10 @@ public static class ShippingCodTelemetry
     public static void AmountMismatch(eCommerceMetrics? metrics, string provider)
         => Emit(() => metrics?.ShippingCodAmountMismatch.Add(1, Provider(provider)));
 
+    /// <summary>Một dòng sổ vừa sang <c>Collected</c>; đơn vị đồng. Gọi ở MỌI nơi chuyển <c>Collected</c>, sau commit.</summary>
+    public static void Collected(eCommerceMetrics? metrics, string provider, decimal amount)
+        => Emit(() => metrics?.ShippingCodCollectedAmount.Add(ShippingMoney.ToVndMinorUnits(amount), Provider(provider)));
+
     /// <summary>Nhãn của kết quả hãng từ chối dứt khoát; mọi kết quả khác là chưa biết hãng đã áp chưa.</summary>
     public static string Reason(CodProviderOutcome outcome) => outcome switch
     {

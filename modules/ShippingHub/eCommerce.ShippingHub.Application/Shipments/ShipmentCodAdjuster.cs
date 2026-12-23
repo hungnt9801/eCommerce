@@ -33,10 +33,13 @@ public interface IShipmentCodAdjuster
     Task<CodAdjustmentDto> VerifyAsync(Guid adjustmentId, string otp);
     Task<CodAdjustmentDto> ApproveAsync(Guid adjustmentId);
     Task<CodAdjustmentDto> RejectAsync(Guid adjustmentId, string? reason);
+
+    /// <summary>Đóng tay yêu cầu <c>Unknown</c>: đối soát một lần bằng <paramref name="reconciler"/>, chưa kết luận được thì <c>Failed</c>. Chỉ đường này cần bộ đối soát.</summary>
+    Task<CodAdjustmentDto> CloseUnknownAsync(Guid adjustmentId, string? reason, IShipmentCodReconciler reconciler);
 }
 
 /// <summary>
-/// Yêu cầu / xác thực OTP / duyệt / từ chối đổi COD (<c>SHP-003-arch</c> §5.1, §5.4). Thứ tự kiểm là hợp đồng: chỉ điều kiện <b>không</b> phụ thuộc dữ liệu đã ghi được kiểm trước khoá; trạng thái vận đơn, trần/ngày
+/// Yêu cầu / xác thực OTP / duyệt / từ chối / đóng tay đổi COD (<c>SHP-003-arch</c> §5.1, §5.4). Thứ tự kiểm là hợp đồng: chỉ điều kiện <b>không</b> phụ thuộc dữ liệu đã ghi được kiểm trước khoá; trạng thái vận đơn, trần/ngày
 /// và "số không đổi" kiểm SAU bước tra phát lại — nếu không, gửi lại một yêu cầu đã thành công sẽ nhận lỗi giả (BR-012).
 /// Bên gọi phải ở <c>[UnitOfWork(isTransactional: false)]</c>: lời gọi hãng nằm ngoài transaction, mỗi pha ghi tự mở UoW <c>requiresNew</c> (BR-18).
 /// Khoá: <c>shipping:cod-adjust</c> (chờ <c>LockWaitSeconds</c>) → khoá của guard idempotency.
@@ -347,6 +350,41 @@ public class ShipmentCodAdjuster : IShipmentCodAdjuster, ITransientDependency
         });
         Audit(adjustmentId, "PendingApproval->Rejected", userId);
         return await ReadDtoAsync(adjustmentId);
+    }
+
+    // ═════════════════════════ Đóng tay (§5.4, §3.2 #18) ═════════════════════════
+
+    public async Task<CodAdjustmentDto> CloseUnknownAsync(Guid adjustmentId, string? reason, IShipmentCodReconciler reconciler)
+    {
+        var userId = CurrentUserId();
+        var masked = MaskReason(reason);
+        var (adjustment, shipment) = await ReadWithShipmentAsync(adjustmentId);
+        EnsureUnknown(adjustment);
+
+        await using var handle = await AcquireAsync(shipment);
+        using var uninterrupted = _cancellation.Use(CancellationToken.None);
+
+        (adjustment, shipment) = await ReadWithShipmentAsync(adjustmentId); // job có thể đã kết luận trong lúc chờ khoá
+        EnsureUnknown(adjustment);
+        await reconciler.ReconcileCoreAsync(shipment.Id, ShipmentEventKeys.ManualRunId(NowUtc()));
+
+        var closed = await _writer.TryTransitionAsync(adjustmentId, async a =>
+        {
+            if (a.Status != CodAdjustmentStatus.Unknown)
+                return false; // đối soát vừa kết luận được ⇒ giữ kết quả đó, không đóng
+
+            a.CloseUnknown(userId, masked, NowUtc());
+            await _writer.PublishAsync(CodEtoFactory.Failed(a, shipment, _guid.Create(), NowUtc()));
+            return true;
+        });
+        Audit(adjustmentId, closed ? "Unknown->Failed (closed)" : "CloseUnknown resolved by reconcile", userId);
+        return await ReadDtoAsync(adjustmentId);
+    }
+
+    private static void EnsureUnknown(ShipmentCodAdjustment adjustment)
+    {
+        if (adjustment.Status != CodAdjustmentStatus.Unknown)
+            throw new BusinessException(ShippingHubErrorCodes.CodChangeNotPermitted).WithData("adjustmentId", adjustment.Id).WithData("from", adjustment.Status.ToString());
     }
 
     // ═════════════════════════ Kiểm đầu vào ═════════════════════════

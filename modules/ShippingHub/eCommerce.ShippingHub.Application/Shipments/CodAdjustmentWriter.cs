@@ -48,9 +48,12 @@ public class CodAdjustmentWriter : ITransientDependency
         }
     }
 
+    /// <summary>Giá trị <c>Data["reason"]</c> của <see cref="Conflict"/>.</summary>
+    public const string ConcurrencyConflict = "ConcurrencyConflict";
+
     /// <summary><c>0309</c> nghĩa (ii): luồng khác đã ghi yêu cầu này trước ta (SRS §6.2).</summary>
     public static BusinessException Conflict(Guid adjustmentId, Exception? inner = null)
-        => new BusinessException(ShippingHubErrorCodes.CodAdjustStateUnknown, innerException: inner).WithData("adjustmentId", adjustmentId).WithData("reason", "ConcurrencyConflict");
+        => new BusinessException(ShippingHubErrorCodes.CodAdjustStateUnknown, innerException: inner).WithData("adjustmentId", adjustmentId).WithData("reason", ConcurrencyConflict);
 
     public Task TransitionAsync(Guid adjustmentId, Func<ShipmentCodAdjustment, Task> apply)
         => TryTransitionAsync(adjustmentId, async a =>

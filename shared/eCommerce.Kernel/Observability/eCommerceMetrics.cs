@@ -232,10 +232,10 @@ public static class eCommerceMetricNames
     /// <summary>Số lệch tiền COD mới phát hiện (đổi COD lẫn đối soát vận đơn) — Counter, nhãn `provider`.</summary>
     public const string ShippingCodAmountMismatchTotal = "shipping_cod_amount_mismatch_total";
 
-    /// <summary>Tổng tiền COD đã thu, đơn vị ĐỒNG — Counter, nhãn `provider`. ⏳ Điểm phát ở `W28-2d`.</summary>
+    /// <summary>Tổng tiền COD đã thu, đơn vị ĐỒNG — Counter, nhãn `provider`.</summary>
     public const string ShippingCodCollectedAmountTotal = "shipping_cod_collected_amount_total";
 
-    /// <summary>🚨 GAUGE: tổng tiền COD chưa thu, đơn vị ĐỒNG; không nhãn. ⏳ Điểm phát ở `W28-2d`.</summary>
+    /// <summary>🚨 GAUGE: tổng tiền COD chưa thu, đơn vị ĐỒNG; không nhãn.</summary>
     public const string ShippingCodPendingAmount = "shipping_cod_pending_amount";
 
     /// <summary>Toàn bộ tên metric — nguồn sự thật duy nhất cho test `TC-06`.</summary>
@@ -465,9 +465,7 @@ public static class eCommerceMetricNames
             // ✅ `W21-2c2` (N251): `shipping_reconcile_discrepancy_total` ĐÃ CÓ ĐIỂM PHÁT (`ShipmentDiscrepancyWriter` → `ShippingWebhookTelemetry.DiscrepancyDetected`, sau commit) ⇒ đã gỡ khỏi danh sách nợ.
             // ✅ `W21-2d` lượt 2 (N253): `shipping_reconcile_failed_total` + `shipping_webhook_missing_total` ĐÃ CÓ ĐIỂM PHÁT (`ShipmentReconciler` → `ShippingWebhookTelemetry.ReconcileFailed`/`WebhookMissing`, sau commit) ⇒ đã gỡ khỏi danh sách nợ.
             // ✅ `W21-2d` lượt 3 (N253): `shipping_shipments_stuck` ĐÃ CÓ ĐIỂM PHÁT (`ShipmentReconcileJob` → `SetShippingShipmentsStuck` mỗi nhịp) ⇒ gỡ khỏi danh sách nợ — `ChuaCoNoiPhat` nay RỖNG lần nữa (chỉ còn `PromotionAppliedTotal`, `LoyaltyPointsExpiringSoon`).
-            // `SHP-003` (`W28-2c`): hai metric tiền COD đã thu/chưa thu cần sổ `ShpCodRecords` có người ghi và job đối soát — đều thuộc lát `W28-2d`. Gỡ hai dòng này ở lát đó.
-            [ShippingCodCollectedAmountTotal] = "SHP-003 W28-2d: chưa có chuyển `Pending → Collected` (handler ShipmentDeliveredEto + quét bù).",
-            [ShippingCodPendingAmount] = "SHP-003 W28-2d: chưa có job đối soát COD để cập nhật tổng chưa thu mỗi nhịp.",
+            // ✅ `SHP-003` (`W28-2d2`): `shipping_cod_collected_amount_total` (handler ShipmentDeliveredEto + quét bù) và `shipping_cod_pending_amount` (`CodReconcileJob`) ĐÃ CÓ ĐIỂM PHÁT ⇒ đã gỡ khỏi danh sách nợ.
         };
 }
 
@@ -710,7 +708,7 @@ public sealed class eCommerceMetrics : ISingletonDependency
     /// <summary>`SHP-002` §13 (`W21-2c1`) — ghi số vận đơn quá hạn SLA chưa kết thúc (job đối soát `W21-2d` cập nhật mỗi nhịp). Chưa có nơi gọi (xem `ChuaCoNoiPhat`).</summary>
     public void SetShippingShipmentsStuck(long value) => Interlocked.Exchange(ref _shippingShipmentsStuck, value);
 
-    /// <summary>`SHP-003` §13 — ghi tổng COD chưa thu, số nguyên đồng. Chưa có nơi gọi (xem `ChuaCoNoiPhat`).</summary>
+    /// <summary>`SHP-003` §13 — ghi tổng COD chưa thu, số nguyên đồng.</summary>
     public void SetShippingCodPendingAmount(long value) => Interlocked.Exchange(ref _shippingCodPendingAmount, value);
 
     public eCommerceMetrics()

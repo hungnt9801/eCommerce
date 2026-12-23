@@ -161,7 +161,7 @@ public class ShippingHubW212eSurfaceTests
 
         var tatCa = typeof(ShipmentController).GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
             .Select(m => (Ten: m.Name, Quyen: P(m))).ToList();
-        Assert.Equal(25, tatCa.Count); // +6 action COD (SHP-003 W28-2b2, W28-2c)
+        Assert.Equal(27, tatCa.Count); // +8 action COD (SHP-003 W28-2b2, W28-2c, W28-2d2)
 
         var bayMoi = new[]
         {

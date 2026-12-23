@@ -94,7 +94,17 @@ public class VerifyCodAdjustmentDto
     public string Otp { get; set; } = default!;
 }
 
-/// <summary>Lý do từ chối (và đóng tay ở lát sau).</summary>
+/// <summary>Kết quả đối soát COD ngay (<c>TriggerReconcileAsync</c>).</summary>
+public class CodReconcileResultDto
+{
+    public Guid ShipmentId { get; set; }
+    public CodReconcileOutcome Outcome { get; set; }
+
+    /// <summary>Yêu cầu vừa đối soát, ở trạng thái sau đối soát; <c>null</c> khi không có yêu cầu <c>Unknown</c>.</summary>
+    public CodAdjustmentDto? Adjustment { get; set; }
+}
+
+/// <summary>Lý do từ chối hoặc đóng tay.</summary>
 public class CodReasonDto
 {
     /// <summary>Tối thiểu 10 ký tự (<c>0312</c>). 🔒 <c>[DisableAuditing]</c> (<c>D-635</c>): bản đã che nằm ở <c>FailureReason</c>.</summary>

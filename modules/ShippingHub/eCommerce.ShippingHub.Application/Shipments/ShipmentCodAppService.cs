@@ -20,17 +20,20 @@ public class ShipmentCodAppService : ApplicationService, IShipmentCodAppService
     private readonly IRepository<ShipmentCodAdjustment, Guid> _adjustments;
     private readonly IRepository<ShipmentCodRecord, Guid> _codRecords;
     private readonly IShipmentCodAdjuster _adjuster;
+    private readonly IShipmentCodReconciler _reconciler;
 
     public ShipmentCodAppService(
         IRepository<Shipment, Guid> shipments,
         IRepository<ShipmentCodAdjustment, Guid> adjustments,
         IRepository<ShipmentCodRecord, Guid> codRecords,
-        IShipmentCodAdjuster adjuster)
+        IShipmentCodAdjuster adjuster,
+        IShipmentCodReconciler reconciler)
     {
         _shipments = shipments;
         _adjustments = adjustments;
         _codRecords = codRecords;
         _adjuster = adjuster;
+        _reconciler = reconciler;
     }
 
     [Authorize(eCommerceConsts.Permissions.Shipping.CodView)]
@@ -86,4 +89,16 @@ public class ShipmentCodAppService : ApplicationService, IShipmentCodAppService
         Check.NotNull(input, nameof(input));
         return _adjuster.RejectAsync(adjustmentId, input.Reason);
     }
+
+    [Authorize(eCommerceConsts.Permissions.Shipping.CodCloseUnknown)]
+    [UnitOfWork(isTransactional: false)]
+    public virtual Task<CodAdjustmentDto> CloseUnknownAdjustmentAsync(Guid adjustmentId, CodReasonDto input)
+    {
+        Check.NotNull(input, nameof(input));
+        return _adjuster.CloseUnknownAsync(adjustmentId, input.Reason, _reconciler);
+    }
+
+    [Authorize(eCommerceConsts.Permissions.Shipping.CodReconcile)]
+    [UnitOfWork(isTransactional: false)]
+    public virtual Task<CodReconcileResultDto> TriggerReconcileAsync(Guid shipmentId) => _reconciler.ReconcileAsync(shipmentId);
 }

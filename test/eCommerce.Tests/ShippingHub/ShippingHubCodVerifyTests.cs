@@ -473,12 +473,10 @@ public partial class ShippingHubCodAdjusterTests
     ];
 
     [Fact]
-    public void TC28_6_metric_dung_ten_SRS_13__2_metric_con_no_diem_phat_W28_2d()
+    public void TC28_6_metric_dung_ten_SRS_13__deu_co_diem_phat()
     {
         Assert.Equal(SauMetricCod, eCommerceMetricNames.All.Where(t => t.StartsWith("shipping_cod_", StringComparison.Ordinal)));
-        Assert.Equal(
-            ["shipping_cod_collected_amount_total", "shipping_cod_pending_amount"],
-            eCommerceMetricNames.ChuaCoNoiPhat.Keys.Where(t => t.StartsWith("shipping_cod_", StringComparison.Ordinal)).Order(StringComparer.Ordinal));
+        Assert.DoesNotContain(eCommerceMetricNames.ChuaCoNoiPhat.Keys, t => t.StartsWith("shipping_cod_", StringComparison.Ordinal));
         Assert.All([eCommerceMetricTags.Provider, eCommerceMetricTags.Result, eCommerceMetricTags.Reason], n => Assert.Contains(n, eCommerceMetricTags.Allowed));
     }
 

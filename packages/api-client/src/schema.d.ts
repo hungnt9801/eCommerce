@@ -4780,6 +4780,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/shipping/cod-adjustments/{adjustmentId}/close-unknown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    adjustmentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.ShippingHub.Shipments.CodReasonDto"];
+                    "text/json": components["schemas"]["eCommerce.ShippingHub.Shipments.CodReasonDto"];
+                    "application/*+json": components["schemas"]["eCommerce.ShippingHub.Shipments.CodReasonDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.ShippingHub.Shipments.CodAdjustmentDto"];
+                        "application/json": components["schemas"]["eCommerce.ShippingHub.Shipments.CodAdjustmentDto"];
+                        "text/json": components["schemas"]["eCommerce.ShippingHub.Shipments.CodAdjustmentDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipping/shipments/{id}/cod-reconcile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.ShippingHub.Shipments.CodReconcileResultDto"];
+                        "application/json": components["schemas"]["eCommerce.ShippingHub.Shipments.CodReconcileResultDto"];
+                        "text/json": components["schemas"]["eCommerce.ShippingHub.Shipments.CodReconcileResultDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stock/balances": {
         parameters: {
             query?: never;
@@ -10604,6 +10688,17 @@ export interface components {
         "eCommerce.ShippingHub.Shipments.CodAdjustmentStatus": 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
         "eCommerce.ShippingHub.Shipments.CodReasonDto": {
             reason?: string | null;
+        };
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "eCommerce.ShippingHub.Shipments.CodReconcileOutcome": 0 | 1 | 2 | 3 | 4 | 5;
+        "eCommerce.ShippingHub.Shipments.CodReconcileResultDto": {
+            /** Format: uuid */
+            shipmentId?: string;
+            outcome?: components["schemas"]["eCommerce.ShippingHub.Shipments.CodReconcileOutcome"];
+            adjustment?: components["schemas"]["eCommerce.ShippingHub.Shipments.CodAdjustmentDto"];
         };
         "eCommerce.ShippingHub.Shipments.CreateShipmentDto": {
             note?: string | null;

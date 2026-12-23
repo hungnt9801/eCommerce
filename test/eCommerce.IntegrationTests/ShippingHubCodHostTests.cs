@@ -564,9 +564,9 @@ public partial class ShippingHubCodHttpTests(LoyaltyHttpHostFixture ha)
         Assert.Equal(0, await W212eGieo.DemAsync(ha.Nguon, """select count(*) from "ShpCodAdjustments" where "ShipmentId" = $1""", id));
     }
 
-    /// <summary>Ma trận 401 · 403 (không quyền) · 403 (quyền COD khác) · đúng quyền cho 6 route. `verify`/`approve`/`POST` đúng quyền dừng ở `0101` (không có hãng) — vẫn chứng minh đã qua phân quyền.</summary>
+    /// <summary>Ma trận 401 · 403 (không quyền) · 403 (quyền COD khác) · đúng quyền cho 8 route. `verify`/`approve`/`POST` đúng quyền dừng ở `0101` (không có hãng) — vẫn chứng minh đã qua phân quyền.</summary>
     [Fact]
-    public async Task Ma_tran_quyen_6_route_COD()
+    public async Task Ma_tran_quyen_8_route_COD()
     {
         using var anDanh = new HttpClient { BaseAddress = ha.Host.DiaChi };
         anDanh.DefaultRequestHeaders.Add("X-Requested-With", "XMLHttpRequest");
@@ -574,7 +574,10 @@ public partial class ShippingHubCodHttpTests(LoyaltyHttpHostFixture ha)
         using var chiView = await ha.NguoiDungAsync(View);
         using var chiAdjust = await ha.NguoiDungAsync(Adjust);
         using var chiApprove = await ha.NguoiDungAsync(Approve);
+        using var chiDong = await ha.NguoiDungAsync(eCommerceConsts.Permissions.Shipping.CodCloseUnknown);
+        using var chiDoiSoat = await ha.NguoiDungAsync(eCommerceConsts.Permissions.Shipping.CodReconcile);
         var id = await VanDonGhnAsync();
+        var choDoiSoat = await GieoYeuCauAsync(await VanDonGhnAsync(), CodAdjustmentStatus.Unknown);
         var choDuyet = await GieoYeuCauAsync(await VanDonGhnAsync(), CodAdjustmentStatus.PendingApproval);
         var choOtp = await GieoYeuCauAsync(await VanDonGhnAsync(), CodAdjustmentStatus.OtpSent);
 
@@ -586,6 +589,8 @@ public partial class ShippingHubCodHttpTests(LoyaltyHttpHostFixture ha)
             ("POST verify", c => c.PostAsJsonAsync($"{V1}/cod-adjustments/{choOtp}/verify", new { otp = "123456" }), chiAdjust, chiApprove, HttpStatusCode.BadRequest, ShippingHubErrorCodes.CarrierNotConfigured),
             ("POST approve", c => c.PostAsync($"{V1}/cod-adjustments/{choDuyet}/approve", null), chiApprove, chiAdjust, HttpStatusCode.BadRequest, ShippingHubErrorCodes.CarrierNotConfigured),
             ("POST reject", c => c.PostAsJsonAsync($"{V1}/cod-adjustments/{choDuyet}/reject", new { reason = "Khong dong y doi tien" }), chiApprove, chiAdjust, HttpStatusCode.OK, null),
+            ("POST close-unknown", c => c.PostAsJsonAsync($"{V1}/cod-adjustments/{choDoiSoat}/close-unknown", new { reason = "Ke toan dong yeu cau nay" }), chiDong, chiApprove, HttpStatusCode.OK, null),
+            ("POST cod-reconcile", c => c.PostAsync($"{V1}/shipments/{id}/cod-reconcile", null), chiDoiSoat, chiAdjust, HttpStatusCode.OK, null),
         };
 
         var lech = new List<string>();

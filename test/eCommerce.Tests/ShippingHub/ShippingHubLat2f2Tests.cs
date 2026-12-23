@@ -55,10 +55,10 @@ public class ShippingHubLat2f2Tests
     private static MethodInfo AppMethod(string ten) => typeof(ShipmentAppService).GetMethod(ten, BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)!;
 
     [Fact]
-    public void TC08_f_Controller_co_DUNG_25_action__19_khop_method_cua_IShipmentAppService_6_khop_IShipmentCodAppService()
+    public void TC08_f_Controller_co_DUNG_27_action__19_khop_method_cua_IShipmentAppService_8_khop_IShipmentCodAppService()
     {
         var actions = typeof(ShipmentController).GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Select(m => m.Name).OrderBy(x => x).ToArray();
-        Assert.Equal(25, actions.Length); // 11 (SHP-001) + 8 (SHP-002 W21-2e) + 6 (SHP-003 W28-2c; đủ 27 khi có close-unknown/cod-reconcile)
+        Assert.Equal(27, actions.Length); // 11 (SHP-001) + 8 (SHP-002 W21-2e) + 8 (SHP-003)
         Assert.Equal(BangAction.Select(r => (string)r[0]).Concat(ShippingHubCodAdjusterTests.BangCod.Select(r => (string)r[0])).OrderBy(x => x).ToArray(), actions);
         Assert.Equal(19, typeof(IShipmentAppService).GetMethods().Length); // bảng trên phủ đủ mọi method hợp đồng
         // đối chiếu HAI CHIỀU với method app service: mỗi method hợp đồng có đúng MỘT action đại diện (không bỏ sót, không trùng)

@@ -107,7 +107,7 @@ public static class ShippingWebhookTelemetry
         }
     }
 
-    /// <summary><c>shipping_reconcile_failed_total{provider}</c> — lời gọi <c>IShippingCarrierStatusReader</c> thất bại / hãng không tìm thấy / hãng chưa có reader (<c>NotSupported</c>) khi đối soát (SRS §13). Chỉ quan sát (BR-014).</summary>
+    /// <summary><c>shipping_reconcile_failed_total{provider}</c> — lời gọi <c>IShippingCarrierStatusReader</c> thất bại / hãng không tìm thấy / hãng chưa có reader (<c>NotSupported</c>) khi đối soát (SRS §13); đối soát COD (<c>SHP-003</c>) không đọc được số của hãng cũng đếm ở đây. Chỉ quan sát (BR-014).</summary>
     public static void ReconcileFailed(eCommerceMetrics? metrics, string provider)
     {
         try
@@ -142,6 +142,8 @@ public static class ShippingWebhookTelemetry
         ShipmentDiscrepancyKind.AmountMismatch => "amount_mismatch",
         ShipmentDiscrepancyKind.UnmappedStatusCode => "unmapped_status",
         ShipmentDiscrepancyKind.UnmatchedEvent => "unmatched_event",
+        ShipmentDiscrepancyKind.CodAdjustNotApplied => "cod_adjust_not_applied",
+        ShipmentDiscrepancyKind.CodAdjustUnknown => "cod_adjust_unknown",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Loại lệch lạ — không có nhãn metric."),
     };
 }

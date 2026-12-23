@@ -325,6 +325,8 @@ public class ShippingHubW212dDomainTests
         sc.AddTransient<ShipmentSubmitRetryWorker>();
         sc.AddTransient<ShipmentReconcileWorker>();
         sc.AddTransient<Webhooks.ShipmentEventRetryWorker>();
+        sc.AddTransient<CodReconcileWorker>();
+        sc.AddTransient<CodStaleRequestWorker>();
         sc.AddOptions();
         if (coBat is { } bat)
             sc.Configure<ShippingHubWorkersOptions>(o => o.Enabled = bat);
@@ -336,11 +338,11 @@ public class ShippingHubW212dDomainTests
     }
 
     [Fact]
-    public async Task TC43_D534_co_Enabled_true__dang_ky_dung_3_worker_dung_thu_tu_va_0_log_Warning_tat_worker()
+    public async Task TC43_D534_co_Enabled_true__dang_ky_dung_5_worker_dung_thu_tu_va_0_log_Warning_tat_worker()
     {
         var (workers, log) = await KhoiDongModuleAsync(true);
 
-        Assert.Equal([typeof(ShipmentSubmitRetryWorker), typeof(ShipmentReconcileWorker), typeof(Webhooks.ShipmentEventRetryWorker)], workers);
+        Assert.Equal([typeof(ShipmentSubmitRetryWorker), typeof(ShipmentReconcileWorker), typeof(Webhooks.ShipmentEventRetryWorker), typeof(CodReconcileWorker), typeof(CodStaleRequestWorker)], workers);
         Assert.DoesNotContain(log.Entries, e => e.Level == LogLevel.Warning && e.Category.Contains(nameof(ShippingHubApplicationModule), StringComparison.Ordinal));
     }
 

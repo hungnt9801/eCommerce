@@ -160,6 +160,14 @@ public class ShipmentCodProviderStep : ITransientDependency
             return await MarkUnknownAsync(
                 shipment, adjustment, ShippingHubErrorCodes.CodAdjustStateUnknown, $"Ghi kết quả lỗi {original.GetType().Name}.", ShipmentDiscrepancyKind.CodAdjustUnknown);
         }
+        catch (BusinessException ex) when (ex.Code == ShippingHubErrorCodes.CodAdjustStateUnknown && Equals(ex.Data["reason"], CodAdjustmentWriter.ConcurrencyConflict))
+        {
+            // Yêu cầu đã rời Requested/OtpSent (commit trước thật ra đã xong, hoặc đường khác ghi): đã có kết quả, không ghi đè.
+            _logger.LogWarning(
+                "Đổi COD: yêu cầu đã có kết quả do lần ghi khác, không ghi Unknown. Provider={Provider} AdjustmentId={AdjustmentId} CorrelationId={CorrelationId}",
+                shipment.ProviderCode, adjustment.Id, adjustment.CorrelationId);
+            return null;
+        }
         catch (Exception ex)
         {
             _logger.LogError(
@@ -213,12 +221,37 @@ public class ShipmentCodProviderStep : ITransientDependency
             return;
         }
 
+        var (confirmed, currentCodAmount, confirmedAtUtc) = await TryConfirmAsync(shipment, adjustment, snapshot.CodAmountMinorUnits.Value, EnsureInFlight);
+        if (!confirmed)
+        {
+            // Hãng đã áp số mới nhưng sổ ta bị đường khác đổi: không ghi đè, để đối soát (E17).
+            throw await MarkUnknownAsync(
+                shipment, adjustment, ShippingHubErrorCodes.CodAmountChangedConcurrently, "CodAmount của vận đơn đã khác số cũ của yêu cầu.",
+                ShipmentDiscrepancyKind.AmountMismatch, adjustment.OldCodAmount, currentCodAmount, shipment.CodCurrency);
+        }
+
+        _logger.LogInformation(
+            "Đổi COD: đã xác nhận bằng đọc lại. Provider={Provider} ShipmentId={ShipmentId} AdjustmentId={AdjustmentId} NewCodAmount={NewCodAmount} ConfirmedAtUtc={ConfirmedAtUtc} CorrelationId={CorrelationId}",
+            shipment.ProviderCode, shipment.Id, adjustment.Id, adjustment.NewCodAmount, confirmedAtUtc, adjustment.CorrelationId);
+    }
+
+    /// <summary>
+    /// MỘT chỗ ghi <c>Confirmed</c> (§5.3 B3), dùng chung cho đường gọi hãng và đối soát: máy trạng thái + so-và-đặt <c>CodAmount</c> + sổ COD + ETO trong một UoW.
+    /// </summary>
+    /// <param name="shipment">Vận đơn của yêu cầu.</param>
+    /// <param name="adjustment">Yêu cầu vừa được hãng xác nhận bằng đọc lại.</param>
+    /// <param name="readBackMinorUnits">Số hãng đang giữ, đơn vị đồng.</param>
+    /// <param name="ensureStillOpen">Chốt trạng thái bên gọi đang xử lý, kiểm trên bản vừa nạp; khác ⇒ NÉM.</param>
+    /// <returns><c>Confirmed = false</c> khi <c>CodAmount</c> đang lưu đã khác số cũ: 0 thay đổi, kèm số đang lưu. <c>ConfirmedAtUtc</c> là giờ đã ghi, chỉ có nghĩa khi <c>Confirmed = true</c>.</returns>
+    public async Task<(bool Confirmed, decimal CurrentCodAmount, DateTime ConfirmedAtUtc)> TryConfirmAsync(
+        Shipment shipment, ShipmentCodAdjustment adjustment, long readBackMinorUnits, Action<ShipmentCodAdjustment> ensureStillOpen)
+    {
         var nowUtc = NowUtc();
         var currentCodAmount = 0m;
         var confirmed = await _provisioner.RetryOnInsertRaceAsync(() => _writer.TryTransitionAsync(adjustment.Id, async a =>
         {
-            EnsureInFlight(a);
-            a.Confirm(snapshot.CodAmountMinorUnits.Value, nowUtc);
+            ensureStillOpen(a);
+            a.Confirm(readBackMinorUnits, nowUtc);
             if (!await _ledger.TrySetCodAmountAsync(shipment.Id, a.OldCodAmount, a.NewCodAmount, nowUtc))
             {
                 currentCodAmount = (await _shipments.GetAsync(shipment.Id)).CodAmount;
@@ -230,18 +263,9 @@ public class ShipmentCodProviderStep : ITransientDependency
             return true;
         }));
 
-        if (!confirmed)
-        {
-            // Hãng đã áp số mới nhưng sổ ta bị đường khác đổi: không ghi đè, để đối soát (E17).
-            throw await MarkUnknownAsync(
-                shipment, adjustment, ShippingHubErrorCodes.CodAmountChangedConcurrently, "CodAmount của vận đơn đã khác số cũ của yêu cầu.",
-                ShipmentDiscrepancyKind.AmountMismatch, adjustment.OldCodAmount, currentCodAmount, shipment.CodCurrency);
-        }
-
-        ShippingCodTelemetry.Confirmed(_metrics, shipment.ProviderCode);
-        _logger.LogInformation(
-            "Đổi COD: đã xác nhận bằng đọc lại. Provider={Provider} ShipmentId={ShipmentId} AdjustmentId={AdjustmentId} NewCodAmount={NewCodAmount} ConfirmedAtUtc={ConfirmedAtUtc} CorrelationId={CorrelationId}",
-            shipment.ProviderCode, shipment.Id, adjustment.Id, adjustment.NewCodAmount, nowUtc, adjustment.CorrelationId);
+        if (confirmed)
+            ShippingCodTelemetry.Confirmed(_metrics, shipment.ProviderCode);
+        return (confirmed, currentCodAmount, nowUtc);
     }
 
     /// <summary>Sổ COD theo số mới, cùng UoW với lần đổi <c>ShpShipments.CodAmount</c>. Phải gọi SAU lần đổi đó: dòng chèn bù đọc số từ vận đơn (<c>D-629</c>).</summary>
@@ -308,12 +332,21 @@ public class ShipmentCodProviderStep : ITransientDependency
         return Error(code, shipment, adjustment);
     }
 
-    private async Task WriteDiscrepancyAsync(
-        Shipment shipment, ShipmentCodAdjustment adjustment, ShipmentDiscrepancyKind kind, decimal? expectedAmount, decimal? actualAmount, string? actualCurrency)
+    /// <summary>Ghi dòng lệch của một yêu cầu đổi COD trong UoW của bên gọi; ETO chỉ phát khi là dòng MỚI.</summary>
+    /// <param name="shipment">Vận đơn của yêu cầu.</param>
+    /// <param name="adjustment">Yêu cầu liên quan.</param>
+    /// <param name="kind">Loại lệch.</param>
+    /// <param name="expectedAmount">Số ta giữ.</param>
+    /// <param name="actualAmount">Số hãng báo.</param>
+    /// <param name="actualCurrency">Loại tiền hãng báo.</param>
+    /// <param name="runId">Kỳ đối soát; <c>null</c> ⇒ <c>adj:{adjustmentId}</c>.</param>
+    public async Task WriteDiscrepancyAsync(
+        Shipment shipment, ShipmentCodAdjustment adjustment, ShipmentDiscrepancyKind kind, decimal? expectedAmount, decimal? actualAmount, string? actualCurrency,
+        string? runId = null)
     {
         var written = await _discrepancies.WriteAsync(
             new ShipmentDiscrepancy(
-                _guid.Create(), adjustment.TenantId, shipment.Id, $"adj:{adjustment.Id:N}", kind, shipment.Status, actualStatus: null,
+                _guid.Create(), adjustment.TenantId, shipment.Id, runId ?? $"adj:{adjustment.Id:N}", kind, shipment.Status, actualStatus: null,
                 expectedAmount, actualAmount, expectedAmount is null ? null : adjustment.Currency, actualAmount is null ? null : actualCurrency, NowUtc()),
             shipment.ProviderCode);
         if (written.IsNew)

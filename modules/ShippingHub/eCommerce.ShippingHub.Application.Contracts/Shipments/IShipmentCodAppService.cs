@@ -6,7 +6,7 @@ namespace eCommerce.ShippingHub.Shipments;
 /// <summary>
 /// <b>Cửa COD của <c>ShippingHub</c></b> (<c>shp-003</c> §6.1) — interface thứ hai mà <c>D-118</c> cho phép; KHÔNG khai method vận đơn (dùng <see cref="IShipmentAppService"/>, kể cả danh sách/đóng lệch).
 /// Quyền theo từng method ở hiện thực (<c>eCommerce.Shipping.Cod.*</c>, SRS §9).
-/// 📌 Đang có 6 method (lát <c>W28-2c</c>). Đóng tay <c>Unknown</c> và đối soát ngay (<c>2d</c>) được thêm khi có hiện thực — không khai trước để không có cửa trả kết quả giả.
+/// 📌 8 method (SRS §6.1).
 /// </summary>
 public interface IShipmentCodAppService : IApplicationService
 {
@@ -33,4 +33,13 @@ public interface IShipmentCodAppService : IApplicationService
 
     /// <summary>Từ chối yêu cầu <c>PendingApproval</c> kèm lý do; 0 lời gọi hãng. Không chờ duyệt ⇒ <c>0305</c>; lý do ngắn ⇒ <c>0312</c>.</summary>
     Task<CodAdjustmentDto> RejectAdjustmentAsync(Guid adjustmentId, CodReasonDto input);
+
+    /// <summary>
+    /// Đóng tay yêu cầu <c>Unknown</c> kèm lý do: đối soát với hãng một lần trước; kết luận được (<c>Confirmed</c>/<c>Failed</c>) ⇒ trả kết quả đó, ngược lại <c>Failed</c> kèm người đóng.
+    /// Không sửa <c>CodAmount</c>, không đóng dòng lệch. Không ở <c>Unknown</c> ⇒ <c>0302</c>; lý do ngắn ⇒ <c>0312</c>.
+    /// </summary>
+    Task<CodAdjustmentDto> CloseUnknownAdjustmentAsync(Guid adjustmentId, CodReasonDto input);
+
+    /// <summary>Đối soát ngay yêu cầu <c>Unknown</c> của vận đơn (cùng luật với job). Vận đơn không có / chưa có mã hãng ⇒ <c>0301</c>.</summary>
+    Task<CodReconcileResultDto> TriggerReconcileAsync(Guid shipmentId);
 }

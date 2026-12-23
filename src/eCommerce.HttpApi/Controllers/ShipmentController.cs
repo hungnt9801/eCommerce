@@ -162,7 +162,7 @@ public class ShipmentController : AbpControllerBase
     public Task<CarrierStatusMappingDto> ApproveStatusMappingAsync(Guid id)
         => _shipments.ApproveStatusMappingAsync(id);
 
-    // ═══════════ SHP-003 (SRS §6.2): 6 route COD — uỷ quyền 1:1 sang `IShipmentCodAppService`. 2 route còn lại (close-unknown, cod-reconcile) thêm cùng hiện thực ở lát W28-2d ═══════════
+    // ═══════════ SHP-003 (SRS §6.2): 8 route COD — uỷ quyền 1:1 sang `IShipmentCodAppService` ═══════════
 
     /// <summary>COD hiện hành của vận đơn + yêu cầu đổi đang mở. 🔐 <c>Shipping.Cod.View</c>.</summary>
     [HttpGet("shipments/{id:guid}/cod")]
@@ -182,7 +182,7 @@ public class ShipmentController : AbpControllerBase
     /// </summary>
     [HttpPost("shipments/{id:guid}/cod-adjustments")]
     [Authorize(eCommerceConsts.Permissions.Shipping.CodAdjust)]
-    // 🚨 PHẢI cùng thuộc tính với `ShipmentCodAppService` (`D-503` Q3, cùng lý do `CreateAsync`) — áp cho cả 4 action POST COD.
+    // 🚨 PHẢI cùng thuộc tính với `ShipmentCodAppService` (`D-503` Q3, cùng lý do `CreateAsync`) — áp cho cả 6 action POST COD.
     [UnitOfWork(isTransactional: false)]
     public Task<CodAdjustmentDto> RequestCodAdjustmentAsync(Guid id, [FromBody] RequestCodAdjustmentDto input)
     {
@@ -212,6 +212,20 @@ public class ShipmentController : AbpControllerBase
     [UnitOfWork(isTransactional: false)]
     public Task<CodAdjustmentDto> RejectCodAdjustmentAsync(Guid adjustmentId, [FromBody] CodReasonDto input)
         => _cod.RejectAdjustmentAsync(adjustmentId, input);
+
+    /// <summary>Đóng tay yêu cầu <c>Unknown</c> sau một lần đối soát; không sửa <c>CodAmount</c>. Không ở <c>Unknown</c> ⇒ <c>400</c> (<c>0302</c>); lý do &lt; 10 ký tự ⇒ <c>0312</c>. 🔐 <c>Shipping.Cod.CloseUnknown</c>.</summary>
+    [HttpPost("cod-adjustments/{adjustmentId:guid}/close-unknown")]
+    [Authorize(eCommerceConsts.Permissions.Shipping.CodCloseUnknown)]
+    [UnitOfWork(isTransactional: false)]
+    public Task<CodAdjustmentDto> CloseUnknownCodAdjustmentAsync(Guid adjustmentId, [FromBody] CodReasonDto input)
+        => _cod.CloseUnknownAdjustmentAsync(adjustmentId, input);
+
+    /// <summary>Đối soát COD của vận đơn ngay với hãng. Vận đơn không có / chưa có mã hãng ⇒ <c>400</c> (<c>0301</c>). 🔐 <c>Shipping.Cod.Reconcile</c>.</summary>
+    [HttpPost("shipments/{id:guid}/cod-reconcile")]
+    [Authorize(eCommerceConsts.Permissions.Shipping.CodReconcile)]
+    [UnitOfWork(isTransactional: false)]
+    public Task<CodReconcileResultDto> ReconcileCodAsync(Guid id)
+        => _cod.TriggerReconcileAsync(id);
 }
 
 /// <summary>Body sửa tay trạng thái (<c>shipmentId</c> lấy từ route): đích + <c>reason</c> bắt buộc (≤ 500) — kiểm lại ở app service.</summary>

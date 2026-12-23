@@ -70,7 +70,7 @@ public class ShippingHubApplicationModule : AbpModule
 
     /// <summary>
     /// 🚨 <b>ĐĂNG KÝ WORKER — THIẾU DÒNG NÀY THÌ JOB KHÔNG BAO GIỜ CHẠY</b> và không có lỗi biên dịch (khuôn <c>PromotionsApplicationModule</c>).
-    /// Job thử lại tạo vận đơn <c>SubmitFailed</c> + quét <c>Submitting</c> mồ côi (<c>SHP-001-arch</c> §5.4, <c>W20-2h</c>).
+    /// Job thử lại tạo vận đơn <c>SubmitFailed</c> + quét <c>Submitting</c> mồ côi (<c>SHP-001-arch</c> §5.4, <c>W20-2h</c>); đối soát; nhặt lại sự kiện; hai job COD (<c>SHP-003-arch</c> §5.5).
     /// </summary>
     public override async Task OnApplicationInitializationAsync(ApplicationInitializationContext context)
     {
@@ -79,12 +79,14 @@ public class ShippingHubApplicationModule : AbpModule
         {
             // Không im lặng: tắt worker làm B2 lỗi/E7/A4 kẹt ở Received, không đối soát, Delivered/Returned dừng ở chờ xác nhận (D-534 (2)).
             context.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger<ShippingHubApplicationModule>().LogWarning(
-                "worker ShippingHub TẮT (ShippingHub:Workers:Enabled = false) — không thử lại tạo vận đơn, không đối soát, không nhặt lại sự kiện");
+                "worker ShippingHub TẮT (ShippingHub:Workers:Enabled = false) — không thử lại tạo vận đơn, không đối soát (gồm COD), không nhặt lại sự kiện, không đóng yêu cầu đổi COD treo");
             return;
         }
 
         await context.AddBackgroundWorkerAsync<ShipmentSubmitRetryWorker>();
         await context.AddBackgroundWorkerAsync<ShipmentReconcileWorker>();
         await context.AddBackgroundWorkerAsync<Webhooks.ShipmentEventRetryWorker>();
+        await context.AddBackgroundWorkerAsync<CodReconcileWorker>();
+        await context.AddBackgroundWorkerAsync<CodStaleRequestWorker>();
     }
 }

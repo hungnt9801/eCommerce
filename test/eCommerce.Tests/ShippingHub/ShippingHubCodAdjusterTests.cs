@@ -137,11 +137,18 @@ public partial class ShippingHubCodAdjusterTests
 
     private sealed class LedgerGia(RepoGia<Shipment> shipments) : IShipmentCodLedgerRepository
     {
+        /// <summary>UoW giả không rollback ⇒ hook trả lại entity như DB thật.</summary>
+        public Action? KhiLech { get; init; }
+
         public Task<bool> TrySetCodAmountAsync(Guid shipmentId, decimal oldCodAmount, decimal newCodAmount, DateTime confirmedAtUtc, CancellationToken cancellationToken = default)
         {
             var s = shipments.TatCa.Single(x => x.Id == shipmentId);
             if (s.CodAmount.CompareTo(oldCodAmount) != 0)
+            {
+                KhiLech?.Invoke();
                 return Task.FromResult(false);
+            }
+
             Dat(s, nameof(Shipment.CodAmount), newCodAmount);
             Dat(s, nameof(Shipment.CodLastConfirmedAtUtc), confirmedAtUtc);
             return Task.FromResult(true);
@@ -179,7 +186,9 @@ public partial class ShippingHubCodAdjusterTests
         public ShpCapturingLogger<ShipmentCodProviderStep> LogStep { get; } = new();
         public ShpCapturingLogger<ShipmentCodRecordProvisioner> LogCuaDong { get; } = new();
         public ShpCapturingLogger<ShipmentCodRecordDeliveredHandler> LogDaGiao { get; } = new();
+        public WebhookLevelLogger<CodReconcileJob> LogJob { get; } = new();
         public TenantDiaChiCoChange Tenant { get; } = new();
+        public Action? KhiSoLech { get; set; }
         public IIdempotencyGuard Guard { get; set; }
         public Shipment VanDon { get; }
 
@@ -207,30 +216,70 @@ public partial class ShippingHubCodAdjusterTests
         public ShipmentCodRecordCreatedHandler HandlerTao => new(CuaDong, Guard, (IUnitOfWorkManager)(object)Uow, Tenant);
 
         public ShipmentCodRecordDeliveredHandler HandlerDaGiao
-            => new(Shipments, CodRecordsRepo, (IUnitOfWorkManager)(object)Uow, (IDistributedEventBus)(object)Bus, Tenant, new FakeGuidGenerator(), Clock, LogDaGiao);
+            => new(Shipments, CodRecordsRepo, (IUnitOfWorkManager)(object)Uow, (IDistributedEventBus)(object)Bus, Tenant, new FakeGuidGenerator(), Clock, LogDaGiao, Metric.Metrics);
 
-        public ShipmentCodAdjuster Sut
+        private static DataFilter LocDuLieu()
+        {
+            var sc = new ServiceCollection();
+            sc.AddOptions<AbpDataFilterOptions>();
+            sc.AddSingleton(typeof(IDataFilter<>), typeof(DataFilter<>));
+            return new DataFilter(sc.BuildServiceProvider());
+        }
+
+        public ShipmentCodAdjuster Sut => Dung().Adjuster;
+
+        public ShipmentCodReconciler DoiSoat => Dung().Reconciler;
+
+        public Task<CodAdjustmentDto> DongTay(Guid id, string? lyDo)
+        {
+            var p = Dung();
+            return p.Adjuster.CloseUnknownAsync(id, lyDo, p.Reconciler);
+        }
+
+        public CodReconcileJob JobDoiSoat
         {
             get
             {
-                var sc = new ServiceCollection();
-                sc.AddSingleton(Client);
-                var opt = new ShippingHubOptions();
-                opt.Providers[Hang] = new ShippingHubProviderOptions { Enabled = true, Cod = Cod };
-                var gate = new CodProviderGate(
-                    new CodProviderClientFactory(sc.BuildServiceProvider(), [new CodProviderClientRegistration(Hang, typeof(FakeCodProviderClient))]), new ShpFakeOptionsMonitor(opt), Setting);
-                var exec = new AsyncQueryableExecuter(Array.Empty<IAsyncQueryableProvider>());
-                var uow = (IUnitOfWorkManager)(object)Uow;
-                var bus = (IDistributedEventBus)(object)Bus;
-                var guid = new FakeGuidGenerator();
-                var adjustments = (IRepository<ShipmentCodAdjustment, Guid>)(object)AdjustmentsMoc;
-                var writer = new CodAdjustmentWriter(adjustments, uow, bus);
-                var step = new ShipmentCodProviderStep(
-                    writer, Shipments, CodRecordsRepo, CuaDong, new LedgerGia(Shipments), new ShipmentDiscrepancyWriter(Discrepancies, exec, uow, new ShpCapturingLogger<ShipmentDiscrepancyWriter>(), Metric.Metrics),
-                    bus, guid, Clock, LogStep, Metric.Metrics);
-                return new ShipmentCodAdjuster(
-                    Shipments, adjustments, gate, writer, step, exec, uow, Lock, Guard, Setting, guid, Clock, User, new CorrGia(), Log, Audit, metrics: Metric.Metrics);
+                var p = Dung();
+                return new CodReconcileJob(
+                    Shipments, p.Adjustments, CodRecordsRepo, p.Reconciler, CuaDong, Lock, Guard, (IDistributedEventBus)(object)Bus, (IUnitOfWorkManager)(object)Uow, Tenant, LocDuLieu(),
+                    new AsyncQueryableExecuter(Array.Empty<IAsyncQueryableProvider>()), Setting, Clock, new FakeGuidGenerator(), new CorrGia(), LogJob, metrics: Metric.Metrics);
             }
+        }
+
+        public CodStaleRequestJob JobTreo
+        {
+            get
+            {
+                var p = Dung();
+                return new CodStaleRequestJob(
+                    p.Adjustments, Shipments, p.Writer, p.Step, Lock, Guard, (IUnitOfWorkManager)(object)Uow, Tenant, LocDuLieu(),
+                    new AsyncQueryableExecuter(Array.Empty<IAsyncQueryableProvider>()), Setting, Clock, new FakeGuidGenerator(), new ShpCapturingLogger<CodStaleRequestJob>(), metrics: Metric.Metrics);
+            }
+        }
+
+        private (ShipmentCodAdjuster Adjuster, ShipmentCodReconciler Reconciler, ShipmentCodProviderStep Step, CodAdjustmentWriter Writer, IRepository<ShipmentCodAdjustment, Guid> Adjustments) Dung()
+        {
+            var sc = new ServiceCollection();
+            sc.AddSingleton(Client);
+            var opt = new ShippingHubOptions();
+            opt.Providers[Hang] = new ShippingHubProviderOptions { Enabled = true, Cod = Cod };
+            var gate = new CodProviderGate(
+                new CodProviderClientFactory(sc.BuildServiceProvider(), [new CodProviderClientRegistration(Hang, typeof(FakeCodProviderClient))]), new ShpFakeOptionsMonitor(opt), Setting);
+            var exec = new AsyncQueryableExecuter(Array.Empty<IAsyncQueryableProvider>());
+            var uow = (IUnitOfWorkManager)(object)Uow;
+            var bus = (IDistributedEventBus)(object)Bus;
+            var guid = new FakeGuidGenerator();
+            var adjustments = (IRepository<ShipmentCodAdjustment, Guid>)(object)AdjustmentsMoc;
+            var writer = new CodAdjustmentWriter(adjustments, uow, bus);
+            var step = new ShipmentCodProviderStep(
+                writer, Shipments, CodRecordsRepo, CuaDong, new LedgerGia(Shipments) { KhiLech = KhiSoLech }, new ShipmentDiscrepancyWriter(Discrepancies, exec, uow, new ShpCapturingLogger<ShipmentDiscrepancyWriter>(), Metric.Metrics),
+                bus, guid, Clock, LogStep, Metric.Metrics);
+            var reconciler = new ShipmentCodReconciler(
+                Shipments, adjustments, gate, writer, step, uow, Lock, Setting, guid, Clock, new ShpCapturingLogger<ShipmentCodReconciler>(), metrics: Metric.Metrics);
+            var adjuster = new ShipmentCodAdjuster(
+                Shipments, adjustments, gate, writer, step, exec, uow, Lock, Guard, Setting, guid, Clock, User, new CorrGia(), Log, Audit, metrics: Metric.Metrics);
+            return (adjuster, reconciler, step, writer, adjustments);
         }
 
         public Shipment ThemVanDon(decimal cod, string? maHang = "TRK-COD-1", ShipmentStatus status = ShipmentStatus.Created)
@@ -987,9 +1036,9 @@ public partial class ShippingHubCodAdjusterTests
 
     /// <summary>`D-635` (2) — điều 1: thiếu `virtual` ⇒ interceptor audit không chạy ⇒ không có dòng audit nào.</summary>
     [Fact]
-    public void D635_1_bon_method_ghi_la_public_virtual()
+    public void D635_1_method_ghi_la_public_virtual()
     {
-        foreach (var ten in new[] { nameof(IShipmentCodAppService.RejectAdjustmentAsync), nameof(IShipmentCodAppService.ApproveAdjustmentAsync), nameof(IShipmentCodAppService.RequestAdjustmentAsync), nameof(IShipmentCodAppService.VerifyAdjustmentAsync) })
+        foreach (var ten in new[] { nameof(IShipmentCodAppService.RejectAdjustmentAsync), nameof(IShipmentCodAppService.ApproveAdjustmentAsync), nameof(IShipmentCodAppService.RequestAdjustmentAsync), nameof(IShipmentCodAppService.VerifyAdjustmentAsync), nameof(IShipmentCodAppService.CloseUnknownAdjustmentAsync), nameof(IShipmentCodAppService.TriggerReconcileAsync) })
         {
             var m = App(ten);
             Assert.True(m.IsPublic && m.IsVirtual && !m.IsFinal, ten + " phải là public virtual.");
@@ -1048,6 +1097,8 @@ public partial class ShippingHubCodAdjusterTests
         { nameof(ShipmentController.VerifyCodAdjustmentAsync), nameof(IShipmentCodAppService.VerifyAdjustmentAsync), "eCommerce.Shipping.Cod.Adjust", "POST", "cod-adjustments/{adjustmentId:guid}/verify", true },
         { nameof(ShipmentController.ApproveCodAdjustmentAsync), nameof(IShipmentCodAppService.ApproveAdjustmentAsync), "eCommerce.Shipping.Cod.Approve", "POST", "cod-adjustments/{adjustmentId:guid}/approve", true },
         { nameof(ShipmentController.RejectCodAdjustmentAsync), nameof(IShipmentCodAppService.RejectAdjustmentAsync), "eCommerce.Shipping.Cod.Approve", "POST", "cod-adjustments/{adjustmentId:guid}/reject", true },
+        { nameof(ShipmentController.CloseUnknownCodAdjustmentAsync), nameof(IShipmentCodAppService.CloseUnknownAdjustmentAsync), "eCommerce.Shipping.Cod.CloseUnknown", "POST", "cod-adjustments/{adjustmentId:guid}/close-unknown", true },
+        { nameof(ShipmentController.ReconcileCodAsync), nameof(IShipmentCodAppService.TriggerReconcileAsync), "eCommerce.Shipping.Cod.Reconcile", "POST", "shipments/{id:guid}/cod-reconcile", true },
     };
 
     [Theory]
@@ -1074,7 +1125,7 @@ public partial class ShippingHubCodAdjusterTests
         Assert.False(t.GetCustomAttribute<RemoteServiceAttribute>()!.IsEnabled);
         Assert.Empty(t.GetMethods().Cast<MemberInfo>().Append(t).SelectMany(m => m.GetCustomAttributes<AllowAnonymousAttribute>(true)));
 
-        Assert.Equal(6, typeof(IShipmentCodAppService).GetMethods().Length); // close-unknown/cod-reconcile thêm ở W28-2d2 cùng hiện thực (⇒ 8, SHP-003-arch §3.2)
+        Assert.Equal(8, typeof(IShipmentCodAppService).GetMethods().Length); // SHP-003-arch §3.1
         Assert.Equal(typeof(IShipmentCodAppService).GetMethods().Select(m => m.Name).Order(), BangCod.Select(h => (string)h[1]).Order());
     }
 

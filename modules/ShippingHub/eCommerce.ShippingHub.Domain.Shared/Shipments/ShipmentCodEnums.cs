@@ -56,3 +56,27 @@ public enum ShipmentCodRecordStatus
     /// <summary>🔒 Vận đơn huỷ/hoàn (hấp thụ).</summary>
     Cancelled = 4,
 }
+
+/// <summary>
+/// Kết cục MỘT lần đối soát COD của một vận đơn (<c>shp-003</c> §3.2 #12, #13, #17). <b>Không lưu DB</b> (chỉ DTO/OpenAPI) nhưng giữ luật "số đích danh, chỉ thêm ở cuối" vì là hợp đồng với FE.
+/// </summary>
+public enum CodReconcileOutcome
+{
+    /// <summary>Vận đơn không có yêu cầu nào ở <c>Unknown</c> — 0 lời gọi hãng.</summary>
+    NothingToReconcile = 0,
+
+    /// <summary>Hãng giữ số mới ⇒ yêu cầu <c>Confirmed</c>.</summary>
+    Confirmed = 1,
+
+    /// <summary>Hãng vẫn giữ số cũ ⇒ yêu cầu <c>Failed</c>.</summary>
+    Failed = 2,
+
+    /// <summary>Số của hãng khác cả số cũ lẫn số mới ⇒ giữ <c>Unknown</c>, có dòng lệch.</summary>
+    AmountMismatch = 3,
+
+    /// <summary>Không đọc được số của hãng (chưa cấu hình / lỗi) ⇒ giữ <c>Unknown</c>.</summary>
+    NotReadable = 4,
+
+    /// <summary>Hãng giữ số mới nhưng sổ ta không còn ở số cũ ⇒ không ghi đè, giữ <c>Unknown</c>, có dòng lệch.</summary>
+    LedgerChanged = 5,
+}
