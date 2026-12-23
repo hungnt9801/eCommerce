@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Alert } from "@ecommerce/ui/primitives/Alert";
@@ -24,6 +25,7 @@ import {
   type ShippingPage,
 } from "@/lib/shipping";
 import { khoaNguonTrangThai } from "@/lib/shipping-events";
+import { CodPanel, CodPanelSkeleton } from "./CodPanel";
 import { MaTraCuu } from "./MaTraCuu";
 import { CancelShipmentButton, CreateShipmentButton } from "./ShipmentActions";
 import { ShipmentAttempts, ShipmentAttemptsError } from "./ShipmentAttempts";
@@ -73,7 +75,7 @@ function moTaLoi(e: unknown, fallback: string): { text: string; code: string | n
  *
  * 📌 Ba trạng thái: loading = `ShipmentPanelSkeleton` · **empty** (chưa từng tạo) = hướng dẫn kiểm tra cấu hình hãng,
  * KHÔNG phải bảng trống · error = `ErrorState` + mã + nút thử lại.
- * 🚨 COD **chỉ đọc**; phí hãng báo **không** bị tự sửa (E8: hiện cả hai + badge vàng).
+ * 🚨 Ô COD trong khối này **chỉ đọc** (đổi COD ở khối Tiền thu hộ — `CodPanel`, `SHP-003`); phí hãng báo **không** bị tự sửa (E8: hiện cả hai + badge vàng).
  */
 export async function OrderShipmentPanel({ orderId, retryHref }: { orderId: string; retryHref: string }) {
   const t = await getTranslations("common.shipping");
@@ -249,6 +251,10 @@ export async function OrderShipmentPanel({ orderId, retryHref }: { orderId: stri
           ) : null}
         </div>
       </Card>
+
+      <Suspense fallback={<CodPanelSkeleton label={tc("loading")} />}>
+        <CodPanel shipmentId={hienHanh.id ?? ""} coMaHang={coMaHang} retryHref={retryHref} />
+      </Suspense>
 
       <Card>
         {loiLanGoi !== null ? (

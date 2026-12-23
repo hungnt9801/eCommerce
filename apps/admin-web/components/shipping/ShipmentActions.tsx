@@ -33,7 +33,7 @@ function thongDiepLoi(t: Dich, loi: Loi, dash: string): string {
 }
 
 /** Hẹn re-render lành tính trong lúc `router.refresh()` còn pending — workaround React issue 37805 (xem `OrderActions`). */
-function useNhipRefresh() {
+export function useNhipRefresh() {
   const [, setNhip] = useState(0);
   const hen = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(

@@ -160,6 +160,13 @@ export const MENU: MenuGroupDef[] = [
         permission: "eCommerce.Shipping.Rates.View",
         enabled: true,
       },
+      // `SHP-003` §10 — lệch tiền COD. Menu mở bằng quyền ĐỌC; nút "đã xử lý" kiểm `Discrepancies.Resolve`.
+      {
+        labelKey: "shippingDiscrepancies",
+        href: "shipping/discrepancies",
+        permission: "eCommerce.Shipping.Discrepancies.View",
+        enabled: true,
+      },
     ],
   },
 ];

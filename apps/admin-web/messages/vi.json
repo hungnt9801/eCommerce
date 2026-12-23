@@ -1720,6 +1720,181 @@
         }
       }
     },
+    "cod": {
+      "viewDenied": "Bạn chưa có quyền xem tiền thu hộ (eCommerce.Shipping.Cod.View).",
+      "loadError": "Không tải được tiền thu hộ của vận đơn này.",
+      "title": "Tiền thu hộ",
+      "close": "Đóng",
+      "sending": "Đang gửi…",
+      "change": "Đổi tiền thu hộ",
+      "openRequest": "Yêu cầu đang chờ hoàn tất",
+      "noTracking": "Vận đơn chưa có mã hãng nên chưa đổi hay đối soát tiền thu hộ được.",
+      "fromTo": "{from} → {to}",
+      "resultStatus": "Trạng thái yêu cầu: {status}.",
+      "reasonTooShort": "Lý do phải có ít nhất 10 ký tự.",
+      "unknownNote": "Chưa biết hãng đã áp số mới hay chưa — không phải lỗi hệ thống; chờ đối soát.",
+      "confirmed": "Đã xác nhận với hãng",
+      "unconfirmed": "Chưa xác nhận với hãng",
+      "confirmedAt": "Xác nhận lúc {time}",
+      "difference": {
+        "tang": "tăng {amount}",
+        "giam": "giảm {amount}",
+        "khong": "không đổi"
+      },
+      "fields": {
+        "amount": "Số tiền hiện hành",
+        "confirmation": "Xác nhận",
+        "collection": "Sổ thu hộ"
+      },
+      "collection": {
+        "0": "Chưa thu",
+        "1": "Đã thu",
+        "2": "Hãng đã chuyển tiền",
+        "3": "Tiền đã về tài khoản",
+        "4": "Huỷ (vận đơn huỷ/hoàn)",
+        "none": "Chưa có dòng sổ",
+        "note": "\"Đã thu\" chỉ tính khi đối soát khớp và đơn đã giao; \"Tiền đã về tài khoản\" mới là tiền thực nhận."
+      },
+      "status": {
+        "0": "Đã gửi, chờ hãng",
+        "1": "Chờ duyệt",
+        "2": "Chờ nhập OTP",
+        "3": "OTP sai, còn được thử lại",
+        "4": "OTP hết hiệu lực",
+        "5": "Đã xác nhận",
+        "6": "Chưa xác định",
+        "7": "Không thành công",
+        "8": "Bị từ chối duyệt"
+      },
+      "form": {
+        "current": "Đang thu hộ: {amount}",
+        "newAmount": "Tiền thu hộ mới (đồng)",
+        "amountInvalid": "Nhập số tiền mới, khác số hiện tại (0 = bỏ thu hộ).",
+        "reason": "Lý do đổi",
+        "thresholdWarning": "Thay đổi vượt ngưỡng duyệt (hoặc chưa cấu hình ngưỡng) sẽ phải chờ người có quyền duyệt.",
+        "zeroWarning": "Đổi về 0 (bỏ thu hộ) luôn phải chờ duyệt.",
+        "submit": "Gửi yêu cầu"
+      },
+      "otp": {
+        "open": "Nhập OTP",
+        "title": "Xác thực OTP",
+        "recipient": "OTP gửi tới số điện thoại đăng ký của tài khoản hãng (không phải điện thoại khách hàng).",
+        "label": "Mã OTP (6 số)",
+        "format": "OTP gồm đúng 6 chữ số.",
+        "countdown": "Còn hiệu lực: {time}",
+        "expired": "Đã quá hạn theo đồng hồ máy này — máy chủ quyết định.",
+        "attempts": "Đã nhập sai OTP {n} lần.",
+        "submit": "Xác thực"
+      },
+      "approve": {
+        "open": "Duyệt / từ chối",
+        "title": "Duyệt đổi tiền thu hộ",
+        "audit": "Thao tác này được ghi audit.",
+        "reason": "Lý do: {reason}",
+        "requester": "Người yêu cầu: {user}",
+        "selfNote": "Nếu tổ chức bắt buộc người duyệt khác người yêu cầu, máy chủ sẽ từ chối tự duyệt.",
+        "rejectReason": "Lý do từ chối (bắt buộc khi từ chối)",
+        "approve": "Duyệt",
+        "reject": "Từ chối"
+      },
+      "closeUnknown": {
+        "open": "Đóng yêu cầu",
+        "title": "Đóng yêu cầu chưa xác định",
+        "description": "Hệ thống đối soát một lần trước khi đóng. Đóng tay không đổi số tiền thu hộ; thao tác được ghi audit.",
+        "reason": "Lý do đóng",
+        "confirm": "Đóng yêu cầu"
+      },
+      "reconcile": {
+        "action": "Đối soát ngay",
+        "outcome": {
+          "0": "Không có yêu cầu chưa xác định để đối soát.",
+          "1": "Đối soát: hãng giữ số mới — yêu cầu đã xác nhận.",
+          "2": "Đối soát: hãng vẫn giữ số cũ — yêu cầu không thành công.",
+          "3": "Đối soát: số của hãng khác cả số cũ lẫn mới — giữ chưa xác định, đã ghi dòng lệch.",
+          "4": "Không đọc được số tiền của hãng — giữ chưa xác định.",
+          "5": "Sổ của ta đã đổi — không ghi đè, giữ chưa xác định, đã ghi dòng lệch."
+        }
+      },
+      "notConfigured": {
+        "title": "Hãng chưa được cấu hình để đổi tiền thu hộ. Kiểm tra cấu hình:",
+        "enabled": "Cod.Enabled đã bật cho hãng.",
+        "apiPath": "Đường dẫn API đổi và đọc lại COD (CodChangeApiPath, CodReadApiPath).",
+        "settings": "Các Setting ShippingHub.Cod.* của tổ chức.",
+        "missing": "Khoá còn thiếu: {key}"
+      },
+      "history": {
+        "title": "Lịch sử yêu cầu đổi",
+        "empty": "Chưa có yêu cầu đổi tiền thu hộ nào.",
+        "error": "Không tải được lịch sử yêu cầu đổi.",
+        "time": "Lần · thời điểm",
+        "amount": "Đổi từ → sang",
+        "status": "Trạng thái",
+        "reason": "Lý do",
+        "people": "Người thao tác",
+        "requestedBy": "Yêu cầu: {user}",
+        "approvedBy": "Duyệt: {user}",
+        "closedBy": "Đóng: {user}",
+        "confirmedAt": "Xác nhận: {time}",
+        "truncated": "Đang hiện {shown}/{total} yêu cầu mới nhất."
+      },
+      "discrepancy": {
+        "title": "Lệch tiền COD",
+        "viewDenied": "Bạn chưa có quyền xem lệch đối soát (eCommerce.Shipping.Discrepancies.View).",
+        "loadError": "Không tải được danh sách lệch.",
+        "empty": "Không có dòng lệch nào khớp bộ lọc",
+        "emptyHint": "Đổi loại lệch hoặc trạng thái xử lý để xem dòng khác.",
+        "kind": "Loại lệch",
+        "kinds": {
+          "3": "Lệch số tiền",
+          "6": "Hãng chưa áp số mới",
+          "7": "Chưa rõ kết quả đổi COD",
+          "other": "Loại khác"
+        },
+        "expected": "Số của ta",
+        "actual": "Số của hãng",
+        "detectedAt": "Phát hiện",
+        "lastSeen": "Thấy gần nhất: {time}",
+        "shipment": "Vận đơn",
+        "resolution": "Xử lý",
+        "open": "Chưa xử lý",
+        "resolved": "Đã xử lý",
+        "all": "Tất cả",
+        "resolvedAt": "Đã xử lý {time}",
+        "filter": "Lọc",
+        "resolve": "Đánh dấu đã xử lý",
+        "resolveTitle": "Đánh dấu đã xử lý",
+        "resolveDescription": "Chỉ đóng dòng lệch — không đổi số tiền thu hộ hay yêu cầu đổi. Thao tác được ghi audit.",
+        "note": "Ghi chú xử lý",
+        "noteRequired": "Cần nhập ghi chú xử lý."
+      },
+      "errors": {
+        "network": "Không gọi được API. Tải lại để xem trạng thái hiện tại trước khi thử lại.",
+        "generic": "Không thực hiện được thao tác tiền thu hộ.",
+        "forbidden": "Bạn không có quyền thực hiện thao tác này, hoặc máy chủ từ chối.",
+        "withCode": "Mã lỗi: {code}",
+        "correlation": "Mã tra cứu: {id}",
+        "S0101": "Hãng vận chuyển chưa được cấu hình cho nghiệp vụ thu hộ.",
+        "S0111": "Tiền thu hộ phải là số nguyên đồng.",
+        "S0301": "Không tìm thấy vận đơn của hãng.",
+        "S0302": "Không thể đổi tiền thu hộ: trạng thái hoặc quy tắc duyệt hiện tại không cho phép. Muốn làm lại, đóng hộp thoại và tạo yêu cầu mới.",
+        "S0303": "Mã OTP không đúng hoặc đã hết hiệu lực.",
+        "S0304": "Vận đơn đã vượt số lần đổi tiền thu hộ cho phép trong ngày.",
+        "S0305": "Yêu cầu không ở trạng thái chờ duyệt. Tải lại để xem trạng thái.",
+        "S0306": "Đã vượt số lần thử OTP. Vui lòng tạo yêu cầu mới.",
+        "S0307": "Không gửi được OTP tới số điện thoại đăng ký của tài khoản hãng.",
+        "S0308": "Số tiền thu hộ không hợp lệ, trùng số hiện tại, hoặc vượt giới hạn của hãng.",
+        "S0309": "Yêu cầu vừa thay đổi hoặc chưa xác định được kết quả từ hãng; vui lòng tải lại để xem trạng thái.",
+        "S0310": "Số tiền thu hộ không khớp dữ liệu của hãng hoặc chưa đủ điều kiện đối soát.",
+        "S0311": "Hãng đang giới hạn số lần gọi, hệ thống sẽ đối soát lại.",
+        "S0312": "Lý do phải có ít nhất 10 ký tự.",
+        "S0313": "Vận đơn đang có một yêu cầu đổi tiền thu hộ chưa hoàn tất.",
+        "S0314": "Tiền thu hộ của vận đơn đã thay đổi; hệ thống sẽ đối soát lại.",
+        "S0315": "Thiếu mã chống gửi trùng của yêu cầu. Đóng hộp thoại và mở lại.",
+        "M0001": "Xung đột khoá chống trùng — cần điều tra thủ công.",
+        "M0002": "Yêu cầu đang được xử lý, vui lòng thử lại.",
+        "L0001": "Tài nguyên đang được xử lý bởi tiến trình khác, vui lòng thử lại."
+      }
+    },
     "shipping": {
       "loading": "Đang tải vận đơn…",
       "viewDenied": "Bạn chưa có quyền xem vận đơn (eCommerce.Shipping.Shipments.View).",
@@ -1766,7 +1941,7 @@
         "lower": "Phí hãng thấp hơn tạm tính {amount} đồng",
         "estimateNote": "Phí tạm tính có thể thay đổi theo hãng; phí chốt là phí hãng báo khi tạo vận đơn."
       },
-      "codNote": "Đổi tiền thu hộ cần xác thực OTP với hãng — liên hệ vận hành.",
+      "codNote": "Đổi tiền thu hộ ở khối \"Tiền thu hộ\" bên dưới; hãng có thể yêu cầu xác thực OTP.",
       "create": "Tạo vận đơn",
       "creating": "Đang tạo vận đơn…",
       "createWait": "Đang gửi cho hãng — có thể mất tới 12 giây, vui lòng không đóng trang.",
@@ -2582,6 +2757,7 @@
       "addressMapping": "Nạp file ánh xạ",
       "shippingCarriers": "Hãng vận chuyển",
       "shippingRates": "Bảng giá ước tính",
+      "shippingDiscrepancies": "Lệch tiền COD",
       "dashboard": "Dashboard",
       "products": "Sản phẩm",
       "brand": "Thương hiệu",
