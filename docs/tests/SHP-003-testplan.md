@@ -1,7 +1,7 @@
 # Testplan `SHP-003` — COD thu hộ / đổi COD / lệch tiền (WP-28, hàng `W28-4`, phiên N292, 23/12/2026)
 
 - SRS: `docs/features/shipping/shp-003-cod-thu-ho-doi-cod.md` · arch: `docs/features/shipping/SHP-003-arch.md`
-- Nhánh: `feat/gd3-wp28-cod` (bản sửa sau review vòng 1 và test đi kèm chưa commit).
+- Nhánh: `feat/gd3-wp28-cod` (bản sửa sau review vòng 1 ở commit `3950a126`).
 - Viết tắt tầng: U = `test/eCommerce.Tests` · I = `test/eCommerce.IntegrationTests` (PostgreSQL thật) · V = Vitest · E = Playwright.
 
 ## 1. Phủ BR
@@ -70,7 +70,17 @@ NFR: 001/002 `TC-51` · 003 `TC-05` · 004 `TC-04` · 005 `TC-30` · 006 `TC-31`
 - `D637_2_xung_dot_xmin_giu_nhu_cu` → `D637_2_xung_dot_xmin_hai_lan__nem_0309_goc_sau_hai_lan_thu_ghi`: `D-645` thay câu "xung đột `xmin` giữ như cũ" của `D-637` (2). Số lần thử ghi 1 → 2. Khẳng định "0 dòng lệch" chuyển sang tầng I vì UoW giả không rollback.
 - `Trung_dong_COD_theo_ten_…`: số UoW 3 → 2 vì `D-646` gộp guard và lần chèn vào một UoW mỗi lượt; vẫn so bằng đúng, thêm "0 transaction còn mở".
 
-**Negative control cho code sửa sau review: CHƯA chạy** (chờ ORCH commit). Đột biến dự kiến: (a) bỏ `|| IsWriteConflict(ex)` ở `ShipmentCodProviderStep.ChangeAsync`; (b) `isTransactional: true` → `false` ở `ShipmentCodRecordCreatedHandler`; (c) bỏ câu hướng dẫn ở `messages/vi.json` `S0308` hoặc `M0001`.
+**Negative control cho code sửa sau review** (chạy trên `3950a126`, dòng `W28-4-NC-13`…`NC-15b` ở bảng dưới): 6/6 đỏ → xanh. Log đỏ đã mở kiểm, 0 dòng `error CS`, đỏ ở khẳng định:
+
+| Mã | Ca đỏ | Khẳng định đỏ |
+|---|---|---|
+| NC-13 (U) | 3/373: `D637_2_…hai_lan…`, `D645_xung_dot_xmin_dong_ShpCodRecords…` ×2 | số lần thử ghi 1 thay vì 2; yêu cầu còn `Requested`/`OtpSent` thay vì `Unknown` |
+| NC-13I (I) | 4/4 ca `D645_…` | số lần thử ghi 1 thay vì 2; trạng thái 2 (`OtpSent`) hoặc 0 (`Requested`) thay vì 6 (`Unknown`) |
+| NC-14 (U) | 1/373: `D646_guard_va_dong_COD_trong_mot_UoW_co_transaction` | (UoW, transaction) = (1, 0) thay vì (1, 1) |
+| NC-14I (I) | 2/2 ca `D646_guard_khong_chot_duoc…` | còn 1 bản ghi guard thay vì 0 |
+| NC-15a, NC-15b (E) | ca `hãng từ chối số tiền…` | thiếu câu hướng dẫn ở `S0308` (15a), ở `M0001` (15b) |
+
+E chạy bằng `next dev` (`COD_E2E_DEV=1`, ghi đè `.next`); sau đó đã `pnpm build` lại (exit 1 ở bước `standalone` như đã biết) và chạy cấu hình COD 10/10, exit 0.
 
 ## Negative control
 
@@ -103,6 +113,12 @@ NFR: 001/002 `TC-51` · 003 `TC-05` · 004 `TC-04` · 005 `TC-30` · 006 `TC-31`
 | 2026-12-23 | 2e-NC-1 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/CodLedgerReader.cs:40 | dao chieu keyset (so Id cung moc; tang integration TC-65) | Set-Location D:\Projects\Tools\eCommerce; dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ShippingHubCodHostTests.TC65_theo_ky_dung_tap; exit $LASTEXITCODE | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-23 | 2b2-NC-4 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentCodAdjuster.cs:141 | bo tra phat lai truoc guard (idempotency, BR-12) | Set-Location D:\Projects\Tools\eCommerce; dotnet test test/eCommerce.Tests --filter FullyQualifiedName~ShippingHubCodAdjusterTests; exit $LASTEXITCODE | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-23 | W28-4-NC-1 | apps/admin-web/components/shipping/CodActions.tsx:174 | bo single-flight (co dangChay + khoa nut) o gui() | Set-Location D:\Projects\Tools\eCommerce\apps\admin-web; $env:COD_E2E_DEV='1'; pnpm exec playwright test -c e2e/cod/playwright.cod.config.ts 11-cod-thu-ho.spec.ts:83 11-cod-thu-ho.spec.ts:96 11-cod-thu-ho.spec.ts:112 11-cod-thu-ho.spec.ts:172; exit $LASTEXITCODE | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-23 | W28-4-NC-13 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentCodProviderStep.cs:141 | xung dot ghi khong vao luoi Unknown (D-645) | Set-Location D:\Projects\Tools\eCommerce; dotnet test test/eCommerce.Tests --filter FullyQualifiedName~ShippingHubCod; exit $LASTEXITCODE | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-23 | W28-4-NC-14 | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentCodRecordHandlers.cs:47 | UoW boc guard va dong COD khong transaction (D-646) | Set-Location D:\Projects\Tools\eCommerce; dotnet test test/eCommerce.Tests --filter FullyQualifiedName~ShippingHubCod; exit $LASTEXITCODE | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-23 | W28-4-NC-13I | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentCodProviderStep.cs:141 | xung dot ghi khong vao luoi Unknown (D-645), tang PostgreSQL | Set-Location D:\Projects\Tools\eCommerce; dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ShippingHubCodHostTests.D645; exit $LASTEXITCODE | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-23 | W28-4-NC-14I | modules/ShippingHub/eCommerce.ShippingHub.Application/Shipments/ShipmentCodRecordHandlers.cs:47 | UoW boc guard va dong COD khong transaction (D-646), tang PostgreSQL | Set-Location D:\Projects\Tools\eCommerce; dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ShippingHubCodHostTests.D646; exit $LASTEXITCODE | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-23 | W28-4-NC-15a | apps/admin-web/messages/vi.json:1886 | bo cau huong dan dong va mo lai o S0308 | Set-Location D:\Projects\Tools\eCommerce\apps\admin-web; $env:COD_E2E_DEV='1'; pnpm exec playwright test -c e2e/cod/playwright.cod.config.ts 11-cod-thu-ho.spec.ts:157; exit $LASTEXITCODE | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-23 | W28-4-NC-15b | apps/admin-web/messages/vi.json:1894 | bo cau huong dan dong va mo lai o M0001 | Set-Location D:\Projects\Tools\eCommerce\apps\admin-web; $env:COD_E2E_DEV='1'; pnpm exec playwright test -c e2e/cod/playwright.cod.config.ts 11-cod-thu-ho.spec.ts:157; exit $LASTEXITCODE | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 
 Ghi chú bảng trên:
 
@@ -124,7 +140,7 @@ Ghi chú bảng trên:
 | `pnpm build` | exit 1 ở bước copy `standalone` (`EPERM symlink`, lỗi Windows đã ghi `D-621`); biên dịch và sinh trang đạt |
 | `pnpm exec playwright test` (DB riêng `ecommerce_w284_e2e`) | exit 1: 41/42, xem §2 |
 
-Chạy lại sau bản sửa review vòng 1 (cây chưa commit):
+Chạy lại sau bản sửa review vòng 1 (nội dung commit `3950a126`):
 
 | Lệnh | Kết quả |
 |---|---|
