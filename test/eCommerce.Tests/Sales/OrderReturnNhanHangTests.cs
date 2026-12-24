@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text.RegularExpressions;
 using eCommerce.Inventory;
 using eCommerce.Orders;
 using eCommerce.Sales;
@@ -345,6 +346,58 @@ public class OrderReturnNhanHangTests
         Assert.Equal(0, a.ReceivedQuantity);
     }
 
+    // ── `D-661`: phiếu có dòng chưa về (dòng đó mang `0` + `Unset`) ───────────────────────────────
+
+    [Fact]
+    public async Task D661_gui_dong_chua_ve_0_Unset__chi_ghi_dong_ve__form_chua_doi_gi__NEM_0_ghi()
+    {
+        var bo = DungBo(("A", 2), ("B", 2));
+        var (a, b) = (bo.DongTra[0], bo.DongTra[1]);
+
+        // Form chưa đổi gì trên phiếu chưa nhận đợt nào.
+        var chuaNhan = await Assert.ThrowsAsync<BusinessException>(() => bo.NhanAsync(1, (a, 0, "Unset"), (b, 0, "Unset")));
+        Assert.Equal("eCommerce:Sales:0010", chuaNhan.Code);
+        Assert.Null(bo.Phieu.LastReceiptRevision);
+        Assert.Empty(bo.Cong.LanGoi);
+
+        var dot1 = await bo.NhanAsync(1, (a, 2, "Restock"), (b, 0, "Unset"));
+
+        Assert.Equal(("Approved", "PartiallyReceived"), (dot1.Status, dot1.GoodsStatus));
+        Assert.Equal((2, Restock), (a.ReceivedQuantity, a.Disposition));
+        Assert.Equal((0, ReturnDisposition.Unset, (Guid?)null), (b.ReceivedQuantity, b.Disposition, b.LedgerEntryId));
+        Assert.Equal([("TH-RT-1-1", false, "Ax2")], bo.Cong.LanGoi.Select(x => (x.So, x.HangLoi, x.Dong)));
+        var version = bo.Phieu.Version;
+
+        // Form của đợt 2 chưa đổi gì: dòng đã nhận mang đúng số đã nhận, dòng chưa về mang `0` + `Unset`.
+        var chuaDoi = await Assert.ThrowsAsync<BusinessException>(() => bo.NhanAsync(2, (a, 2, "Restock"), (b, 0, "Unset")));
+
+        Assert.Equal("eCommerce:Sales:0010", chuaDoi.Code);
+        Assert.Equal((version, 1), (bo.Phieu.Version, bo.Phieu.LastReceiptRevision));
+        Assert.Single(bo.Cong.LanGoi);
+    }
+
+    [Fact]
+    public async Task D661_gui_lai_dot_co_dong_0_Unset__rong__0_goi_cong__khac_so_thi_NEM()
+    {
+        var bo = DungBo(("A", 2), ("B", 2));
+        var (a, b) = (bo.DongTra[0], bo.DongTra[1]);
+        await bo.NhanAsync(1, (a, 2, "Restock"));
+        await bo.NhanAsync(2, (a, 0, "Unset"), (b, 2, "Restock"));
+        var version = bo.Phieu.Version;
+
+        await bo.NhanAsync(2, (a, 0, "Unset"), (b, 2, "Restock"));
+        await bo.NhanAsync(2, (b, 2, "Restock"));
+
+        Assert.Empty(Nhan(bo.Phieu, 2, true, (a, 0, ReturnDisposition.Unset), (b, 2, Restock)));
+        Assert.Empty(Nhan(bo.Phieu, 2, true, (b, 2, Restock)));
+
+        var loi = await Assert.ThrowsAsync<BusinessException>(() => bo.NhanAsync(2, (a, 0, "Unset"), (b, 1, "Restock")));
+
+        Assert.Equal("eCommerce:Sales:0010", loi.Code);
+        Assert.Equal((version, 2), (bo.Phieu.Version, bo.Phieu.LastReceiptRevision));
+        Assert.Equal(2, bo.Cong.LanGoi.Count);
+    }
+
     // ── Quyền + màn MVC ──────────────────────────────────────────────────────────────────────────
 
     [Theory]
@@ -364,6 +417,95 @@ public class OrderReturnNhanHangTests
         var gui = ((BatDotNhan)(object)app).Nhan!;
         Assert.Equal((4, 2, "Restock"), (gui.ReceiptRevision, gui.Lines[0].ReceivedQuantity, gui.Lines[0].Disposition));
     }
+
+    private static (TraHangController Man, BatDotNhan AppService) DungMan()
+    {
+        var app = DispatchProxy.Create<IOrderReturnAppService, BatDotNhan>();
+        return (WebTraHangRollbackTests.GanTempData(new TraHangController(app, null!, null!, new UowDem())),
+            (BatDotNhan)(object)app);
+    }
+
+    [Fact]
+    public async Task D661_man_MVC__dong_chua_ve_0_Unset__app_service_nhan_du_hai_dong_theo_thu_tu()
+    {
+        var (man, appService) = DungMan();
+        var (a, b) = (Guid.NewGuid(), Guid.NewGuid());
+
+        await man.NhanHang(Guid.NewGuid(), null, 1, [a, b], [2, 0], ["Restock", "Unset"]);
+
+        Assert.Equal(
+            [(a, 2, "Restock"), (b, 0, "Unset")],
+            appService.Nhan!.Lines.Select(x => (x.ReturnLineId, x.ReceivedQuantity, x.Disposition)));
+    }
+
+    [Theory]
+    [InlineData("so-am")]
+    [InlineData("thieu-so")]            // binder bỏ ô không đọc được số
+    [InlineData("thua-so")]
+    [InlineData("thieu-xu-ly")]
+    [InlineData("thieu-dong")]
+    [InlineData("null-so")]
+    [InlineData("null-xu-ly")]
+    [InlineData("null-dong")]
+    public async Task D661_man_MVC__so_am_hoac_danh_sach_lech__0_loi_goi__bao_loi(string ca)
+    {
+        List<Guid>? dong = [Guid.NewGuid(), Guid.NewGuid()];
+        List<int>? so = [2, 0];
+        List<string>? xuLy = ["Restock", "Unset"];
+        switch (ca)
+        {
+            case "so-am": so = [2, -1]; break;
+            case "thieu-so": so = [2]; break;
+            case "thua-so": so = [2, 0, 1]; break;
+            case "thieu-xu-ly": xuLy = ["Restock"]; break;
+            case "thieu-dong": dong = [Guid.NewGuid()]; break;
+            case "null-so": so = null; break;
+            case "null-xu-ly": xuLy = null; break;
+            case "null-dong": dong = null; break;
+            default: throw new ArgumentOutOfRangeException(nameof(ca), ca, null);
+        }
+
+        var (man, appService) = DungMan();
+
+        await man.NhanHang(Guid.NewGuid(), null, 1, dong, so, xuLy);
+
+        Assert.Null(appService.Nhan);
+        Assert.False(string.IsNullOrWhiteSpace(man.TempData["LoiTraHang"] as string));
+    }
+
+    /// <summary>`D-661` (1) — HTML thật của form: mặc định = số đã nhận, dòng chưa về không bắt chọn cách xử lý.</summary>
+    [Fact]
+    public async Task D661_man_MVC_HTML__mac_dinh_la_so_da_nhan__dong_chua_nhan_chon_san_Unset()
+    {
+        var phieu = new OrderReturnDto
+        {
+            Id = Guid.NewGuid(), OrderId = Guid.NewGuid(), ReturnNumber = "RT-1", ChannelCode = "web", Status = "Approved",
+            GoodsStatus = "PartiallyReceived", ReasonCode = "HANG_LOI", RefundCurrency = "VND", LastReceiptRevision = 1,
+            Lines =
+            [
+                new() { Id = Guid.NewGuid(), Sku = "A", Quantity = 3, ReceivedQuantity = 2, Disposition = "Restock" },
+                new() { Id = Guid.NewGuid(), Sku = "B", Quantity = 4, ReceivedQuantity = 0, Disposition = "Unset" }
+            ]
+        };
+
+        var html = await DonHangControllerTraHangTests.RenderViewAsync(
+            "/Views/TraHang/Index.cshtml", new List<OrderReturnDto> { phieu }, ("CoQuyenNhan", true));
+
+        var oSo = Regex.Matches(html, "<input[^>]*name=\"soLuongNhan\"[^>]*>")
+            .Select(m => (ThuocTinh(m.Value, "min"), ThuocTinh(m.Value, "max"), ThuocTinh(m.Value, "value")));
+        Assert.Equal([("2", "3", "2"), ("0", "4", "0")], oSo);
+
+        var oXuLy = Regex.Matches(html, "<select[^>]*name=\"xuLy\"[^>]*>(.*?)</select>", RegexOptions.Singleline)
+            .Select(m => Regex.Matches(m.Groups[1].Value, "<option\\b[^>]*>").Select(x => x.Value).ToList())
+            .ToList();
+        Assert.Equal(2, oXuLy.Count);
+        Assert.Equal(["Restock"], oXuLy[0].Select(x => ThuocTinh(x, "value")));
+        Assert.Equal(["Unset", "Restock", "Damaged", "ReturnToSupplier"], oXuLy[1].Select(x => ThuocTinh(x, "value")));
+        Assert.Equal(oXuLy[1][0], Assert.Single(oXuLy[1], x => x.Contains(" selected", StringComparison.Ordinal)));
+    }
+
+    private static string ThuocTinh(string the, string ten)
+        => Regex.Match(the, $"\\s{ten}=\"([^\"]*)\"").Groups[1].Value;
 
     public class BatDotNhan : DispatchProxy
     {

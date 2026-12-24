@@ -2862,7 +2862,8 @@ Thiết kế: [SAL-006-arch](SAL-006-arch.md) §6 hàng `W30-2a`…`W30-2c`. **C
 - **`D-132`:** `ICustomerReturnGateway.NhapHangLoiKhachTraAsync` ghi cặp `CustomerReturn` + `DamagedIn` trong một lần ghi sổ. Số `-L` đã thuộc chứng từ không phải hàng lỗi ⇒ `Inventory:0024`, cả đợt rollback.
 - Nhận hàng dùng quyền `Orders.Return.Receive` (cả app service lẫn nút trên màn `/TraHang`); đóng phiếu vẫn `Orders.Manage` tới `2d`.
 - **N6:** `CustomerReturnGateway` tắt remote. Đo trên HTTP thật thấy `PosStockGateway` cũng đang có route `api/app/pos-stock-gateway` không kiểm quyền ⇒ tắt cùng lát.
-- Màn `/TraHang` gửi `receiptRevision`, ô số lượng là tổng đã nhận sau đợt này. Còn hạn chế cũ: form bắt mọi dòng nhận ≥ 1, nên phiếu nhiều dòng mà có dòng chưa về thì phải nhận qua API (`W30-3`).
+- Màn `/TraHang` gửi `receiptRevision`, ô số lượng là tổng đã nhận sau đợt này.
+- `D-661`: màn `/TraHang` ghi được đợt nhận còn dòng chưa về. Ô số lượng mặc định = số đã nhận; dòng chưa nhận chọn sẵn "Chưa về đợt này" (`Unset`), gửi nguyên `0` + `Unset`. Controller không gửi gì khi có số âm hoặc ba danh sách dòng/số lượng/cách xử lý lệch số phần tử. `W30-3` áp cùng hai quy tắc mặc định này cho Web Admin.
 
 **Chưa làm**
 

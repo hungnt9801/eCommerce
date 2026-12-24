@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
+using Volo.Abp.AspNetCore.Mvc.UI.Layout;
 
 namespace eCommerce.Tests.Sales;
 
@@ -51,7 +52,8 @@ public class DonHangControllerTraHangTests
             Id = Guid.NewGuid(), Number = "WEB-TC48", Status = "Confirmed", FulfillmentStatus = trangThai
         };
 
-        var html = await RenderChiTietAsync(don, loi: "Không trả hàng được: [eCommerce:Order:0010]");
+        var html = await RenderViewAsync("/Views/DonHang/ChiTiet.cshtml", don,
+            ("Loi", "Không trả hàng được: [eCommerce:Order:0010]"), ("CoQuyenLichSu", false));
 
         Assert.Contains("WEB-TC48", html, StringComparison.Ordinal);
         Assert.Equal(coNut, html.Contains("id=\"nut-tra-hang\"", StringComparison.Ordinal));
@@ -60,7 +62,9 @@ public class DonHangControllerTraHangTests
         Assert.Contains("id=\"loi-don-hang\"", html, StringComparison.Ordinal);
     }
 
-    private static async Task<string> RenderChiTietAsync(DonHangDto don, string loi)
+    /// <summary>Render view đã biên dịch của `eCommerce.Web` ra chuỗi HTML, không host và không layout của theme.</summary>
+    internal static async Task<string> RenderViewAsync<TModel>(
+        string duongDan, TModel model, params (string Khoa, object GiaTri)[] viewData)
     {
         var services = new ServiceCollection();
         services.AddLogging();
@@ -70,6 +74,7 @@ public class DonHangControllerTraHangTests
         services.AddSingleton<IWebHostEnvironment>(new MoiTruongGia());
         services.AddControllersWithViews().AddApplicationPart(typeof(DonHangController).Assembly);
         services.AddSingleton<IUrlHelperFactory>(new UrlGia());
+        services.AddScoped<IPageLayout, PageLayout>();
         // `_ViewImports` bật tag helper Bootstrap của ABP (bám cả thẻ `table` thường) — dịch vụ của chúng do module ABP đăng ký.
         var bootstrap = typeof(Volo.Abp.AspNetCore.Mvc.UI.Bootstrap.TagHelpers.Table.AbpTableStyleTagHelper).Assembly;
         foreach (var kieu in bootstrap.GetTypes().Where(t => !t.IsAbstract && t.Name.EndsWith("TagHelperService", StringComparison.Ordinal)))
@@ -83,15 +88,17 @@ public class DonHangControllerTraHangTests
         var action = new ActionContext(http, new RouteData(), new ActionDescriptor());
 
         var view = scope.ServiceProvider.GetRequiredService<IRazorViewEngine>()
-            .GetView(executingFilePath: null, viewPath: "/Views/DonHang/ChiTiet.cshtml", isMainPage: true);
+            .GetView(executingFilePath: null, viewPath: duongDan, isMainPage: false);
         Assert.True(view.Success, "Không tìm thấy view đã biên dịch.");
 
-        var duLieu = new ViewDataDictionary<DonHangDto>(new EmptyModelMetadataProvider(), new ModelStateDictionary())
+        var duLieu = new ViewDataDictionary<TModel>(new EmptyModelMetadataProvider(), new ModelStateDictionary())
         {
-            Model = don,
-            ["Loi"] = loi,
-            ["CoQuyenLichSu"] = false
+            Model = model
         };
+        foreach (var (khoa, giaTri) in viewData)
+        {
+            duLieu[khoa] = giaTri;
+        }
         var tam = scope.ServiceProvider.GetRequiredService<ITempDataDictionaryFactory>().GetTempData(http);
         await using var ra = new StringWriter();
 

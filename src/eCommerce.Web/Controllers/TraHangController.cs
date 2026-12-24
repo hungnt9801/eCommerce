@@ -172,7 +172,7 @@ public class TraHangController : Controller
     /// <summary>
     /// `POST /TraHang/NhanHang` ⇒ `NhanHangAsync` (mỗi dòng: số nhận + `Restock|Damaged|ReturnToSupplier`).
     ///
-    /// 📌 Màn hình gửi **cả phiếu** trong một lần (mỗi dòng đều có số nhận ≥ 1). Từ **`S14F`**, `GoodsStatus`
+    /// 📌 Màn hình gửi **cả phiếu** trong một lần, dòng chưa về mang `0` + `Unset`. Từ **`S14F`**, `GoodsStatus`
     /// được tính trên **toàn bộ** dòng của phiếu ở tầng dịch vụ (`daNhanDuTatCaDong`) ⇒ gọi lẻ từng dòng **cũng**
     /// không thể kết luận *"đã nhận đủ"* khi còn dòng chưa về (`SAL-006` §33.1).
     ///
@@ -185,28 +185,30 @@ public class TraHangController : Controller
         Guid id, Guid? donId, int receiptRevision,
         List<Guid>? dongTraId, List<int>? soLuongNhan, List<string>? xuLy)
     {
+        var soDong = dongTraId?.Count ?? 0;
+
+        // Binder bỏ phần tử không đọc được, làm số của dòng sau trượt lên dòng trước ⇒ lệch số phần tử thì không gửi gì.
+        if ((soLuongNhan?.Count ?? 0) != soDong || (xuLy?.Count ?? 0) != soDong)
+        {
+            TempData["LoiTraHang"] = "Mỗi dòng phải có đủ số lượng nhận và cách xử lý (ô số lượng phải là số nguyên).";
+            return QuayLai(donId);
+        }
+
+        if (soLuongNhan?.Any(x => x < 0) == true)
+        {
+            TempData["LoiTraHang"] = "Số lượng nhận không được âm.";
+            return QuayLai(donId);
+        }
+
         var dsDong = new List<ReceiveOrderReturnLineInput>();
 
-        for (var i = 0; i < (dongTraId?.Count ?? 0); i++)
+        for (var i = 0; i < soDong; i++)
         {
-            var soLuong = i < (soLuongNhan?.Count ?? 0) ? soLuongNhan![i] : 0;
-            var cachXuLy = i < (xuLy?.Count ?? 0) ? xuLy![i] : string.Empty;
-
-            // 📌 Chặn sớm ở biên để người dùng thấy câu giải thích ngay tại chỗ; 🚨 từ **`S14F`** tầng domain
-            // **cũng** ném `eCommerce:Sales:0010` cho `0` + disposition (`SAL-006` §33.2) ⇒ đây không còn là
-            // hàng rào duy nhất, và sẽ không thể lọt xuống `CHECK` của DB để thành `500`.
-            if (soLuong < 1)
-            {
-                TempData["LoiTraHang"] =
-                    "Số lượng nhận mỗi dòng phải ≥ 1 (dòng không nhận thì không đưa vào phiếu trả).";
-                return QuayLai(donId);
-            }
-
             dsDong.Add(new ReceiveOrderReturnLineInput
             {
                 ReturnLineId = dongTraId![i],
-                ReceivedQuantity = soLuong,
-                Disposition = cachXuLy
+                ReceivedQuantity = soLuongNhan![i],
+                Disposition = xuLy![i]
             });
         }
 

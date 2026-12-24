@@ -253,9 +253,9 @@ else
                                                 <td class="text-end">@d.Quantity</td>
                                                 <td class="text-end">@d.ReceivedQuantity</td>
                                                 <td>
-                                                    @* ⚠️ min = 1: `ReceivedQuantity = 0` + `Disposition` vi phạm CHECK của DB *@
-                                                    <input type="number" name="soLuongNhan" min="@Math.Max(1, d.ReceivedQuantity)" max="@d.Quantity"
-                                                           value="@d.Quantity" class="form-control form-control-sm" required />
+                                                    @* Mặc định = số đã nhận: số luỹ kế không giảm được, điền sẵn số trả thì một lần bấm là nhập kho hàng chưa về. *@
+                                                    <input type="number" name="soLuongNhan" min="@d.ReceivedQuantity" max="@d.Quantity"
+                                                           value="@d.ReceivedQuantity" class="form-control form-control-sm" required />
                                                 </td>
                                                 <td>
                                                     <select name="xuLy" class="form-select form-select-sm">
@@ -266,6 +266,7 @@ else
                                                         }
                                                         else
                                                         {
+                                                            <option value="Unset" selected>Chưa về đợt này</option>
                                                             <option value="Restock">Restock — nhập lại kho</option>
                                                             <option value="Damaged">Damaged — hỏng</option>
                                                             <option value="ReturnToSupplier">ReturnToSupplier — trả NCC</option>
