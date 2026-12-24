@@ -77,11 +77,13 @@ public class InventoryModuleKienTrucTests
     {
         var congLaRemote = new[]
             {
-                typeof(eCommerce.Inventory.CustomerReturnGateway).Assembly, typeof(eCommerce.Loyalty.LoyaltyEarnGateway).Assembly
+                typeof(eCommerce.Inventory.CustomerReturnGateway).Assembly, typeof(eCommerce.Loyalty.LoyaltyEarnGateway).Assembly,
+                typeof(eCommerce.PaymentHub.PaymentRefundPort).Assembly, typeof(eCommerce.Application.Sales.OrderFulfillmentTransition).Assembly
             }
             .SelectMany(a => a.GetTypes())
             .Where(x => x is { IsClass: true, IsAbstract: false }
-                        && x.GetInterfaces().Any(i => i.Name.EndsWith("Gateway", StringComparison.Ordinal))
+                        && x.GetInterfaces().Any(i => i.Name.EndsWith("Gateway", StringComparison.Ordinal)
+                            || i.Name.EndsWith("Port", StringComparison.Ordinal))
                         && typeof(Volo.Abp.IRemoteService).IsAssignableFrom(x))
             .ToList();
 

@@ -1193,12 +1193,12 @@ public class ShippingHubWebhookB1Tests
 
     /// <summary>TC-25: 7 tên metric của SRS §13 (GIỮ ĐÚNG tên) có trong `All`; `All` không trùng, không ngoài bảng.</summary>
     [Fact]
-    public void TC25_NFR011_7_ten_metric_SRS13_nam_trong_bang_dang_ky_va_All_65_khong_trung()
+    public void TC25_NFR011_7_ten_metric_SRS13_nam_trong_bang_dang_ky_va_All_67_khong_trung()
     {
         foreach (var ten in BayMetricSrs13)
             Assert.Contains(ten, eCommerceMetricNames.All);
 
-        Assert.Equal(65, eCommerceMetricNames.All.Count); // +6 metric SHP-003 (W28-2c), +1 SAL-006 (W30-2b)
+        Assert.Equal(67, eCommerceMetricNames.All.Count); // +6 metric SHP-003 (W28-2c), +1 SAL-006 (W30-2b), +2 (W30-2e)
         Assert.Equal(eCommerceMetricNames.All.Count, eCommerceMetricNames.All.Distinct(StringComparer.Ordinal).Count());
         Assert.Equal(eCommerceMetricNames.ShippingWebhookReceivedTotal, BayMetricSrs13[0]);
         Assert.Equal(eCommerceMetricNames.ShippingWebhookRejectedTotal, BayMetricSrs13[1]);

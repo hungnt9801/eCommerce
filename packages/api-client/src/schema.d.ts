@@ -10510,6 +10510,9 @@ export interface components {
          * @enum {integer}
          */
         "eCommerce.ReturnStatus": 0 | 1 | 2 | 3 | 4 | 5 | 6;
+        "eCommerce.Sales.Dtos.ChotTienHoanInput": {
+            lyDo?: string | null;
+        };
         "eCommerce.Sales.Dtos.CreateOrderReturnInput": {
             /** Format: uuid */
             orderId?: string;
@@ -10527,6 +10530,9 @@ export interface components {
             quantity?: number;
         };
         "eCommerce.Sales.Dtos.GhiNhanHoanTienInput": {
+            /** Format: int32 */
+            attemptNo?: number;
+            evidenceReference?: string | null;
             /** Format: double */
             soTien?: number;
         };
@@ -10542,6 +10548,7 @@ export interface components {
             channelCode?: string | null;
             status?: string | null;
             goodsStatus?: string | null;
+            refundStatus?: string | null;
             reasonCode?: string | null;
             reasonText?: string | null;
             /** Format: uuid */
@@ -10549,6 +10556,10 @@ export interface components {
             refundMethod?: string | null;
             /** Format: double */
             refundedAmount?: number;
+            /** Format: double */
+            refundProposedAmount?: number;
+            /** Format: int32 */
+            lastRefundAttemptNo?: number | null;
             refundCurrency?: string | null;
             /** Format: int64 */
             version?: number;

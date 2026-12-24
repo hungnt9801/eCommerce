@@ -1,3 +1,4 @@
+@using eCommerce.Orders
 @using eCommerce.Sales.Dtos
 @using Volo.Abp.AspNetCore.Mvc.UI.Layout
 @inject IPageLayout PageLayout
@@ -15,9 +16,16 @@
     var coQuyenNhan = ViewBag.CoQuyenNhan as bool? ?? false;
     var coQuyenDong = ViewBag.CoQuyenDong as bool? ?? false;
     var coQuyenHuy = ViewBag.CoQuyenHuy as bool? ?? false;
+    var coQuyenHoanTien = ViewBag.CoQuyenHoanTien as bool? ?? false;
+    var doiNhanDuHang = ViewBag.DoiNhanDuHang as bool? ?? true;
     var soDon = ViewBag.SoDon as Dictionary<Guid, string> ?? new Dictionary<Guid, string>();
 
     bool DaKetThuc(string status) => status is "Closed" or "Rejected" or "Cancelled";
+
+    // Chép guard của `OrderReturnService.GhiNhanHoanTienAsync`; ẩn form không phải là bảo vệ.
+    bool TienConMo(OrderReturnDto r) => r.RefundStatus is "Pending" or "Failed";
+    bool HoanDuoc(OrderReturnDto r) => TienConMo(r)
+        && (r.GoodsStatus == "Received" || (!doiNhanDuHang && r.GoodsStatus != "NotReturned"));
 }
 
 @* 🆕 `S14` PHẦN E — MÀN HÌNH PHIẾU TRẢ HÀNG (RMA), `SAL-006` §32.
@@ -27,8 +35,8 @@
    không ai đóng phiếu ⇒ quy trình RMA **không chạy được** dù mọi tầng dưới đã đúng. 📌 Cùng loại nợ đã gặp
    ở `INV-003` §16.6 / `REC-001` §18 / `S13` (đường ghi đúng mà không có lối vào).
 
-   ✅ HAI TRỤC PHẢI THẤY RIÊNG: `Status` (thủ tục) và `GoodsStatus` (hàng đã về chưa). Gộp lại thì mất đúng
-   trạng thái vận hành phổ biến nhất — *"đã duyệt nhưng hàng chưa về"* — và dễ hoàn tiền/hoàn kho sai.
+   ✅ BA TRỤC PHẢI THẤY RIÊNG: `Status` (thủ tục), `GoodsStatus` (hàng đã về chưa) và `RefundStatus` (tiền đã trả chưa).
+   Gộp lại thì mất đúng trạng thái vận hành phổ biến nhất — *"đã duyệt nhưng hàng chưa về"* — và dễ hoàn tiền/hoàn kho sai.
 
    🚨 MỌI form POST có `@Html.AntiForgeryToken()` (bài học vòng 65/86). Mã lỗi nghiệp vụ hiện **nguyên văn**
    (`eCommerce:Sales:0010` …) qua `TempData` — server bắt `BusinessException`, **không** để thành `500`.
@@ -40,8 +48,8 @@
 
 <p class="text-muted">
     <span class="badge bg-light text-dark">[TRAHANG-MAN-HINH]</span>
-    Mỗi phiếu có <strong>hai trục độc lập</strong>: <code>Status</code> (thủ tục duyệt) và
-    <code>GoodsStatus</code> (hàng đã về kho chưa). 🔒 Phiếu <em>đã duyệt nhưng hàng chưa về</em> thì
+    Mỗi phiếu có <strong>ba trục độc lập</strong>: <code>Status</code> (thủ tục duyệt),
+    <code>GoodsStatus</code> (hàng đã về kho chưa) và <code>RefundStatus</code> (tiền đã hoàn chưa). 🔒 Phiếu <em>đã duyệt nhưng hàng chưa về</em> thì
     <strong>chưa</strong> được hoàn tiền và <strong>chưa</strong> được đóng.
 </p>
 
@@ -129,6 +137,7 @@ else
             <strong>@r.ReturnNumber</strong>
             <span class="badge bg-dark">@r.Status</span>
             <span class="badge bg-info text-dark">Hàng: @r.GoodsStatus</span>
+            <span class="badge bg-warning text-dark">Tiền: @r.RefundStatus</span>
             <span class="text-muted small">
                 đơn @soDon.GetValueOrDefault(r.OrderId, r.OrderId.ToString()[..8]) · kênh @r.ChannelCode ·
                 lý do <code>@r.ReasonCode</code>
@@ -333,7 +342,7 @@ else
                         </form>
                     }
 
-                    @if (coQuyenDuyet)
+                    @if (coQuyenHoanTien && HoanDuoc(r))
                     {
                         <form method="post" asp-action="GhiNhanHoanTien" class="border rounded p-2">
                             @Html.AntiForgeryToken()
@@ -342,10 +351,36 @@ else
                             {
                                 <input type="hidden" name="donId" value="@loc5" />
                             }
-                            <label class="form-label small mb-1">Ghi nhận đã hoàn tiền (thủ công)</label>
+                            <input type="hidden" name="attemptNo" value="@((r.LastRefundAttemptNo ?? 0) + 1)" />
+                            <p class="small mb-1">
+                                <strong>Lần hoàn thứ @((r.LastRefundAttemptNo ?? 0) + 1)</strong> (thủ công): đã hoàn
+                                @r.RefundedAmount.ToString("N0") / đề nghị @r.RefundProposedAmount.ToString("N0"), còn
+                                @((r.RefundProposedAmount - r.RefundedAmount).ToString("N0")) @r.RefundCurrency
+                            </p>
+                            <label class="form-label small mb-1">Số tiền đã trả khách</label>
                             <input name="soTien" type="number" step="0.01" min="0.01" class="form-control form-control-sm" required />
+                            <label class="form-label small mb-1 mt-1">Số chứng từ (uỷ nhiệm chi, biên nhận — bắt buộc)</label>
+                            <input name="chungTu" class="form-control form-control-sm" required maxlength="@SalesConsts.DoDaiChungTuHoanTien" />
                             <button type="submit" class="btn btn-sm btn-outline-primary mt-1" id="nut-hoan-tien-@r.Id">
                                 Ghi nhận hoàn tiền
+                            </button>
+                        </form>
+                    }
+
+                    @* Chỉ hiện khi hàng đã về đủ: trước đó phiếu chưa đóng được nên chưa cần chốt. *@
+                    @if (coQuyenHoanTien && r.Status == "Received" && TienConMo(r))
+                    {
+                        <form method="post" asp-action="ChotTienHoan" class="border rounded p-2">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@r.Id" />
+                            @if (donId is { } loc6)
+                            {
+                                <input type="hidden" name="donId" value="@loc6" />
+                            }
+                            <label class="form-label small mb-1">Không trả thêm nữa — lý do chốt tiền hoàn (bắt buộc)</label>
+                            <input name="lyDo" class="form-control form-control-sm" required maxlength="512" />
+                            <button type="submit" class="btn btn-sm btn-outline-secondary mt-1" id="nut-chot-tien-@r.Id">
+                                Chốt tiền hoàn
                             </button>
                         </form>
                     }

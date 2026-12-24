@@ -1,7 +1,11 @@
 using System.Net;
 using System.Security.Claims;
 using eCommerce.Inventory;
+using eCommerce.Application.Sales;
 using eCommerce.Orders;
+using eCommerce.PaymentHub;
+using eCommerce.PaymentHub.Events;
+using eCommerce.PaymentHub.Payments;
 using eCommerce.Sales;
 using eCommerce.Sales.Dtos;
 using Microsoft.AspNetCore.Http;
@@ -10,6 +14,7 @@ using Volo.Abp;
 using Volo.Abp.AspNetCore.ExceptionHandling;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Security.Claims;
+using Volo.Abp.Tracing;
 using Volo.Abp.Uow;
 
 namespace eCommerce.IntegrationTests;
@@ -189,16 +194,16 @@ public class SalesOrderReturnHostTests(LoyaltyHostFixture ha)
         var chuaHoan = await Assert.ThrowsAsync<BusinessException>(() => GoiAsync(s => s.DongAsync(phieu.Id)));
         Assert.Equal("eCommerce:Return:0012", chuaHoan.Code);
 
-        await GoiAsync(s => s.GhiNhanHoanTienAsync(phieu.Id, new GhiNhanHoanTienInput { SoTien = 50_000m }));
+        await GoiAsync(s => s.GhiNhanHoanTienAsync(phieu.Id, Hoan(1, 50_000m)));
         var conThieu = await Assert.ThrowsAsync<BusinessException>(() => GoiAsync(s => s.DongAsync(phieu.Id)));
         Assert.Equal("eCommerce:Return:0012", conThieu.Code);
         Assert.StartsWith("4|2|1|50000|", await PhieuAsync(phieu.Id), StringComparison.Ordinal);
 
         var vuot = await Assert.ThrowsAsync<BusinessException>(
-            () => GoiAsync(s => s.GhiNhanHoanTienAsync(phieu.Id, new GhiNhanHoanTienInput { SoTien = 150_001m })));
+            () => GoiAsync(s => s.GhiNhanHoanTienAsync(phieu.Id, Hoan(2, 150_001m))));
         Assert.Equal("eCommerce:Return:0007", vuot.Code);
 
-        await GoiAsync(s => s.GhiNhanHoanTienAsync(phieu.Id, new GhiNhanHoanTienInput { SoTien = 150_000m }));
+        await GoiAsync(s => s.GhiNhanHoanTienAsync(phieu.Id, Hoan(2, 150_000m)));
         var dong = await GoiAsync(s => s.DongAsync(phieu.Id));
 
         Assert.Equal("Closed", dong.Status);
@@ -488,7 +493,7 @@ public class SalesOrderReturnHostTests(LoyaltyHostFixture ha)
                 .DuyetAsync(phieu.Id, StatusActorType.Staff, Guid.NewGuid()));
             var sut = sp.GetRequiredService<OrderReturnService>();
             await (khacTruc
-                ? sut.GhiNhanHoanTienAsync(phieu.Id, 1_000m, StatusActorType.Staff, Guid.NewGuid())
+                ? sut.ChotTienHoanAsync(phieu.Id, "Khách bỏ", StatusActorType.Staff, Guid.NewGuid())
                 : sut.DuyetAsync(phieu.Id, StatusActorType.Staff, Guid.NewGuid()));
             return true;
         }));
@@ -814,6 +819,391 @@ public class SalesOrderReturnHostTests(LoyaltyHostFixture ha)
         Assert.Equal(duoc ? "-1:4:1" : "", await SoCaiAsync(p.So, p.Sku));
     }
 
+    // ── Lát `W30-2e`: hoàn tay có chứng từ ───────────────────────────────────────────────────────
+
+    private static GhiNhanHoanTienInput Hoan(int lan, decimal soTien, string? chungTu = "UNC-1")
+        => new() { AttemptNo = lan, SoTien = soTien, EvidenceReference = chungTu };
+
+    /// <summary>Phiếu trả 2 cái (200.000) đã nhận đủ; <paramref name="daThu"/> khác `null` ⇒ đơn có giao dịch VNPay đã thu chừng đó.</summary>
+    private async Task<(Guid DonId, Guid PhieuId, Guid? GiaoDichId)> GieoPhieuDaNhanDuAsync(decimal? daThu = null, int soLuong = 2)
+    {
+        var p = await GieoPhieuDaDuyetAsync(soLuong);
+        await GoiAsync(s => s.NhanHangAsync(p.PhieuId, DotNhan(1, (p.Dong[0], soLuong, "Restock"))));
+
+        if (daThu is not { } tien)
+        {
+            return (p.DonId, p.PhieuId, null);
+        }
+
+        var gdId = Guid.NewGuid();
+        await TrongUowAsync(async sp =>
+        {
+            var gd = new PaymentTransaction(gdId, "vnpay", "MR-" + gdId.ToString("N")[..12], tien) { OrderId = p.DonId };
+            Assert.True(gd.MarkSucceeded("VNP-" + gdId.ToString("N")[..10], "K-" + gdId, "{}", DateTime.UtcNow));
+            await sp.GetRequiredService<IRepository<PaymentTransaction, Guid>>().InsertAsync(gd, autoSave: true);
+            return true;
+        });
+        return (p.DonId, p.PhieuId, gdId);
+    }
+
+    /// <summary>`số dòng OrdRefunds|RefundedAmount phiếu|số dòng PayRefunds|RefundedAmount giao dịch|số RefundIssuedEto|số PaymentRefundedEto`.</summary>
+    private async Task<string> TienAsync(Guid phieuId, Guid? giaoDichId)
+        => (string)(await DocAsync("""
+            select concat_ws('|',
+                (select count(*) from "OrdRefunds" where "ReturnId" = $1),
+                (select "RefundedAmount"::bigint from "OrdReturns" where "Id" = $1),
+                (select count(*) from "PayRefunds" where "PaymentTransactionId" = $2),
+                coalesce((select "RefundedAmount"::bigint from "PayTransactions" where "Id" = $2), 0),
+                (select count(*) from "AbpEventOutbox" where "EventName" like '%.RefundIssuedEto' and convert_from("EventData", 'UTF8') ilike '%' || $1::text || '%'),
+                (select count(*) from "AbpEventOutbox" where "EventName" like '%.PaymentRefundedEto' and convert_from("EventData", 'UTF8') ilike '%' || $2::text || '%'))
+            """, phieuId, giaoDichId ?? Guid.Empty))!;
+
+    /// <summary>TC-01 (phần tiền), TC-52 (i)(ii): đơn đã thu tiền ⇒ sổ phiếu và sổ giao dịch cùng tăng; gửi lại không ghi thêm.</summary>
+    [Fact]
+    public async Task TC01_TC52_don_da_thu__hoan_tay_ghi_ca_hai_so__gui_lai_0_ghi__dong_duoc()
+    {
+        var p = await GieoPhieuDaNhanDuAsync(daThu: 300_000m);
+
+        await GoiAsync(s => s.GhiNhanHoanTienAsync(p.PhieuId, Hoan(1, 200_000m, "UNC-77")));
+        await GoiAsync(s => s.GhiNhanHoanTienAsync(p.PhieuId, Hoan(1, 200_000m, "UNC-77")));
+
+        Assert.Equal("1|200000|1|200000|1|1", await TienAsync(p.PhieuId, p.GiaoDichId));
+        Assert.Equal("1|1|1|UNC-77|vnpay", await DocAsync("""
+            select concat_ws('|', f."AttemptNo", f."Status", f."Method", f."EvidenceReference", f."ProviderCode")
+            from "OrdRefunds" f join "PayRefunds" r on r."Id" = f."PaymentRefundId" and r."PaymentTransactionId" = f."PaymentTransactionId"
+            where f."ReturnId" = $1
+            """, p.PhieuId));
+        Assert.Equal("1", await DocAsync("""
+            select concat_ws('|', r."Status") from "PayRefunds" r join "OrdReturns" p on p."Id" = $1
+            where r."PaymentTransactionId" = $2 and r."Reason" = 'MANUAL:' || p."ReturnNumber" || ':UNC-77' and r."PerformedBy" = 'admin'
+            """, p.PhieuId, p.GiaoDichId!));
+        Assert.Equal("Closed", (await GoiAsync(s => s.DongAsync(p.PhieuId))).Status);
+        Assert.Equal((int)ReturnStatus.Returned, await TrucKetThucAsync(p.DonId));
+        // TC-01: đúng một bút toán kho `CustomerReturn` (+2), phiếu mới ghi hai cột phân bổ `= 0` chứ không `NULL` (TC-54 (vi)).
+        Assert.Equal("1|4|2|0|0", await DocAsync("""
+            select concat_ws('|',
+                (select count(*) from "InvStockLedger" where "Sku" = l."Sku"),
+                (select max("MovementType") from "InvStockLedger" where "Sku" = l."Sku"),
+                (select sum("QuantityDelta")::int from "InvStockLedger" where "Sku" = l."Sku"),
+                l."OrderDiscountAllocatedSnapshot"::bigint, l."OrderTaxAllocatedSnapshot"::bigint)
+            from "OrdReturnLines" l where l."ReturnId" = $1
+            """, p.PhieuId));
+    }
+
+    /// <summary>Hai người bấm cùng lần hoàn, song song: đúng một lần được ghi, khoá phiếu giữ tới sau commit.</summary>
+    [Fact]
+    public async Task TC52_hai_nguoi_cung_lan_song_song__mot_dong()
+    {
+        var p = await GieoPhieuDaNhanDuAsync(daThu: 300_000m);
+
+        await Task.WhenAll(Enumerable.Range(0, 2).Select(_ => Task.Run(
+            () => GoiAsync(s => s.GhiNhanHoanTienAsync(p.PhieuId, Hoan(1, 50_000m))))));
+
+        Assert.Equal("1|50000|1|50000|1|1", await TienAsync(p.PhieuId, p.GiaoDichId));
+    }
+
+    /// <summary>TC-13 trên DB thật: giao dịch thu ít hơn số đề nghị hoàn.</summary>
+    [Fact]
+    public async Task TC13_vuot_so_da_thu__NEM_Return_0007__0_ghi()
+    {
+        var p = await GieoPhieuDaNhanDuAsync(daThu: 150_000m);
+
+        var loi = await Assert.ThrowsAsync<BusinessException>(() => GoiAsync(s => s.GhiNhanHoanTienAsync(p.PhieuId, Hoan(1, 150_001m))));
+
+        Assert.Equal("eCommerce:Return:0007", loi.Code);
+        Assert.Equal("0|0|0|0|0|0", await TienAsync(p.PhieuId, p.GiaoDichId));
+    }
+
+    /// <summary>TC-56 (i): dòng `PayRefunds` chưa rõ không thuộc phiếu nào (0 = chờ xác nhận, 3 = không xác định).</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(3)]
+    public async Task TC56_i_giao_dich_con_lan_hoan_chua_ro__NEM_Payment_0011__0_ghi(int trangThai)
+    {
+        var p = await GieoPhieuDaNhanDuAsync(daThu: 300_000m);
+        await DocAsync("""
+            insert into "PayRefunds" ("Id","PaymentTransactionId","RefundRequestId","Amount","Reason","PerformedBy","Status","ExtraProperties","ConcurrencyStamp","CreationTime","IsDeleted")
+            values (gen_random_uuid(), $1, 'RF001', 10000, 'goi thang', 'qa', $2, '{}', 'x', now(), false)
+            """, p.GiaoDichId!, trangThai);
+
+        var loi = await Assert.ThrowsAsync<BusinessException>(() => GoiAsync(s => s.GhiNhanHoanTienAsync(p.PhieuId, Hoan(1, 1_000m))));
+
+        Assert.Equal("eCommerce:Payment:0011", loi.Code);
+        Assert.Equal("0|0|1|0|0|0", await TienAsync(p.PhieuId, p.GiaoDichId));
+    }
+
+    /// <summary>TC-50 (iv): đơn COD chưa thu ⇒ trục thanh toán của đơn không đổi.</summary>
+    [Fact]
+    public async Task TC50_iv_don_COD__hoan_toi_tran__truc_thanh_toan_khong_doi()
+    {
+        var p = await GieoPhieuDaNhanDuAsync();
+
+        await GoiAsync(s => s.GhiNhanHoanTienAsync(p.PhieuId, Hoan(1, 200_000m)));
+
+        Assert.Equal("1|200000|0|0|1|0", await TienAsync(p.PhieuId, null));
+        Assert.Equal((int)PaymentStatus.Unpaid, await DocAsync("""select "PaymentStatus" from "OrdOrders" where "Id" = $1""", p.DonId));
+    }
+
+    /// <summary>TC-25: rollback sau khi phát ⇒ 0 dòng outbox; commit ⇒ có, `EventId` trùng dòng lịch sử.</summary>
+    [Fact]
+    public async Task TC25_su_kien_cung_UoW__rollback_thi_0_dong_outbox()
+    {
+        var p = await GieoPhieuDaNhanDuAsync(daThu: 300_000m);
+        const string demOutbox = """
+            select count(*) from "AbpEventOutbox" o join "OrdReturnHistory" h on convert_from(o."EventData", 'UTF8') ilike '%' || h."EventId"::text || '%'
+            where h."ReturnId" = $1 and o."EventName" like 'eCommerce.Sales.Events.%'
+            """;
+        var truoc = await DocAsync(demOutbox, p.PhieuId);
+        Assert.Equal(3L, truoc);        // Requested, Approved, Received
+
+        using (var scope = ha.Di.CreateScope())
+        using (scope.ServiceProvider.GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: true))
+        {
+            await scope.ServiceProvider.GetRequiredService<OrderReturnService>().GhiNhanHoanTienAsync(
+                p.PhieuId, new YeuCauHoanTay(1, 1_000m, "UNC-1"), (_, _, _) => Task.FromResult<GiaoDichDaHoan?>(null),
+                StatusActorType.Staff, Guid.NewGuid());
+        }
+
+        Assert.Equal("0|0|0|0|0|0", await TienAsync(p.PhieuId, p.GiaoDichId));
+
+        // Ngoài HTTP không có middleware đặt correlation id.
+        using (ha.Di.GetRequiredService<ICorrelationIdProvider>().Change("corr-tc25"))
+        {
+            await GoiAsync(s => s.GhiNhanHoanTienAsync(p.PhieuId, Hoan(1, 200_000m)));
+            await GoiAsync(s => s.DongAsync(p.PhieuId));
+        }
+
+        Assert.Equal(5L, await DocAsync(demOutbox, p.PhieuId));
+        var json = (string)(await DocAsync("""
+            select convert_from("EventData", 'UTF8') from "AbpEventOutbox"
+            where "EventName" like '%.OrderReturnedEto' and convert_from("EventData", 'UTF8') ilike '%' || $1::text || '%'
+            """, p.PhieuId))!;
+        Assert.Contains("\"RefundedAmount\":200000", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"AggregateVersion\":0", json, StringComparison.Ordinal);
+        Assert.Contains("\"CorrelationId\":\"corr-tc25\"", json, StringComparison.Ordinal);
+        Assert.Equal("corr-tc25", await DocAsync("""select "CorrelationId" from "OrdRefunds" where "ReturnId" = $1""", p.PhieuId));
+    }
+
+    /// <summary>Quyền thật: `Return.Approve` không hoàn tay được nữa, `Return.RefundManual` thì được cả hai thao tác tiền.</summary>
+    [Theory]
+    [InlineData("eCommerce.Orders.Return.Approve", false)]
+    [InlineData("eCommerce.Orders.Return.RefundManual", true)]
+    public async Task Quyen_hoan_tay_va_chot_tien__chi_RefundManual(string quyen, bool duoc)
+    {
+        var p = await GieoPhieuDaNhanDuAsync();
+        var nguoiId = Guid.NewGuid();
+        foreach (var q in new[] { "eCommerce.Orders", quyen })
+        {
+            await DocAsync("""
+                insert into "AbpPermissionGrants" ("Id","TenantId","Name","ProviderName","ProviderKey") values (gen_random_uuid(), null, $1, 'U', $2)
+                """, q, nguoiId.ToString());
+        }
+
+        using var scope = ha.Di.CreateScope();
+        var nguoi = new ClaimsPrincipal(new ClaimsIdentity([new Claim(AbpClaimTypes.UserId, nguoiId.ToString())], "qa-w302e"));
+        using var _ = scope.ServiceProvider.GetRequiredService<ICurrentPrincipalAccessor>().Change(nguoi);
+        var sut = scope.ServiceProvider.GetRequiredService<IOrderReturnAppService>();
+        Task<OrderReturnDto> HoanMotPhan() => sut.GhiNhanHoanTienAsync(p.PhieuId, Hoan(1, 1_000m));
+        Task<OrderReturnDto> Chot() => sut.ChotTienHoanAsync(p.PhieuId, new ChotTienHoanInput { LyDo = "Khách bỏ" });
+
+        if (duoc)
+        {
+            Assert.Equal("Pending", (await HoanMotPhan()).RefundStatus);
+            Assert.Equal("Succeeded", (await Chot()).RefundStatus);
+        }
+        else
+        {
+            await Assert.ThrowsAsync<Volo.Abp.Authorization.AbpAuthorizationException>(HoanMotPhan);
+            await Assert.ThrowsAsync<Volo.Abp.Authorization.AbpAuthorizationException>(Chot);
+            Assert.Equal("0|0|0|0|0|0", await TienAsync(p.PhieuId, null));
+        }
+    }
+
+    /// <summary>TC-16: hoàn 60 % rồi 40 % tổng đơn ⇒ giao dịch và trục thanh toán của đơn đi `PartiallyRefunded` rồi `Refunded`.</summary>
+    [Fact]
+    public async Task TC16_hoan_60_roi_40__giao_dich_va_don_PartiallyRefunded_roi_Refunded()
+    {
+        var p = await GieoPhieuDaNhanDuAsync(daThu: 300_000m, soLuong: 3);
+        await DocAsync("""update "OrdOrders" set "PaymentStatus" = $2 where "Id" = $1""", p.DonId, (int)PaymentStatus.Paid);
+
+        // Outbox không chạy trong fixture ⇒ đưa đúng sự kiện đã ghi vào handler thật.
+        async Task<int> DuaVaoDonAsync(string maHoan)
+        {
+            var json = (string)(await DocAsync("""
+                select convert_from("EventData", 'UTF8') from "AbpEventOutbox"
+                where "EventName" like '%.PaymentRefundedEto' and convert_from("EventData", 'UTF8') ilike '%' || $1::text || '%'
+                  and convert_from("EventData", 'UTF8') like '%"' || $2 || '"%'
+                """, p.GiaoDichId!, maHoan))!;
+            var eto = System.Text.Json.JsonSerializer.Deserialize<PaymentRefundedEto>(
+                json, new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
+            await TrongUowAsync(async sp =>
+            {
+                await sp.GetRequiredService<OrderPaymentStatusHandler>().HandleEventAsync(eto);
+                return true;
+            });
+            return (int)(await DocAsync("""select "PaymentStatus" from "OrdOrders" where "Id" = $1""", p.DonId))!;
+        }
+
+        const string giaoDich = """select concat_ws('|', "Status", "RefundedAmount"::bigint) from "PayTransactions" where "Id" = $1""";
+
+        await GoiAsync(s => s.GhiNhanHoanTienAsync(p.PhieuId, Hoan(1, 180_000m, "UNC-60")));
+        Assert.Equal($"{(int)PaymentTransactionStatus.PartiallyRefunded}|180000", await DocAsync(giaoDich, p.GiaoDichId!));
+        Assert.Equal((int)PaymentStatus.PartiallyRefunded, await DuaVaoDonAsync("RF001"));
+
+        await GoiAsync(s => s.GhiNhanHoanTienAsync(p.PhieuId, Hoan(2, 120_000m, "UNC-40")));
+        Assert.Equal($"{(int)PaymentTransactionStatus.Refunded}|300000", await DocAsync(giaoDich, p.GiaoDichId!));
+        Assert.Equal((int)PaymentStatus.Refunded, await DuaVaoDonAsync("RF002"));
+
+        Assert.Equal("2|300000|2|300000|2|2", await TienAsync(p.PhieuId, p.GiaoDichId));
+    }
+
+    /// <summary>TC-33, TC-43 qua app service thật: thiếu chứng từ (kể cả toàn tab) và cộng dồn vượt trần ⇒ 0 ghi.</summary>
+    [Fact]
+    public async Task TC33_TC43_thieu_chung_tu_hoac_vuot_tran__NEM__0_ghi()
+    {
+        var p = await GieoPhieuDaNhanDuAsync(daThu: 300_000m);
+        async Task NemAsync(string ma, GhiNhanHoanTienInput input)
+            => Assert.Equal(ma, (await Assert.ThrowsAsync<BusinessException>(() => GoiAsync(s => s.GhiNhanHoanTienAsync(p.PhieuId, input)))).Code);
+
+        foreach (var chungTu in new[] { null, "\t", "   ", "\r\n" })
+        {
+            await NemAsync("eCommerce:Return:0013", Hoan(1, 1_000m, chungTu));
+        }
+
+        await NemAsync("eCommerce:Return:0007", Hoan(1, 200_001m));
+        Assert.Equal("0|0|0|0|0|0", await TienAsync(p.PhieuId, p.GiaoDichId));
+
+        var lan1 = await GoiAsync(s => s.GhiNhanHoanTienAsync(p.PhieuId, Hoan(1, 150_000m)));
+        Assert.Equal(("Pending", 1, 200_000m), (lan1.RefundStatus, lan1.LastRefundAttemptNo, lan1.RefundProposedAmount));
+        await NemAsync("eCommerce:Return:0007", Hoan(2, 50_001m));
+        Assert.Equal("1|150000|1|150000|1|1", await TienAsync(p.PhieuId, p.GiaoDichId));
+    }
+
+    /// <summary>TC-52 (iii)(iv): cùng số khác nội dung, hoặc nhảy số ⇒ `Sales:0010`, sổ không đổi.</summary>
+    [Fact]
+    public async Task TC52_iii_iv_cung_lan_khac_noi_dung_hoac_nhay_so__NEM_Sales_0010()
+    {
+        var p = await GieoPhieuDaNhanDuAsync(daThu: 300_000m);
+        await GoiAsync(s => s.GhiNhanHoanTienAsync(p.PhieuId, Hoan(1, 50_000m)));
+
+        foreach (var input in new[] { Hoan(1, 60_000m), Hoan(1, 50_000m, "UNC-KHAC"), Hoan(3, 50_000m) })
+        {
+            var loi = await Assert.ThrowsAsync<BusinessException>(() => GoiAsync(s => s.GhiNhanHoanTienAsync(p.PhieuId, input)));
+            Assert.Equal("eCommerce:Sales:0010", loi.Code);
+        }
+
+        Assert.Equal("1|50000|1|50000|1|1", await TienAsync(p.PhieuId, p.GiaoDichId));
+    }
+
+    /// <summary>
+    /// Hoàn tay trên bản phiếu cũ (khoá không che được): đã ghi `PayRefunds` trong UoW rồi mới đụng phiên bản phiếu ⇒
+    /// `Return:0002` và rollback **cả** sổ giao dịch.
+    /// </summary>
+    [Fact]
+    public async Task TC08_hoan_tay_tren_ban_cu__NEM_Return_0002__so_giao_dich_rollback()
+    {
+        var p = await GieoPhieuDaNhanDuAsync(daThu: 300_000m);
+        var gdId = p.GiaoDichId!.Value;
+
+        Task<OrderReturn> HoanAsync(IServiceProvider sp, int lan)
+            => sp.GetRequiredService<OrderReturnService>().GhiNhanHoanTienAsync(
+                p.PhieuId, new YeuCauHoanTay(lan, 50_000m, "UNC-" + lan),
+                async (_, soTien, chungTu) =>
+                {
+                    var kq = await sp.GetRequiredService<IPaymentRefundPort>().RecordManualAsync(new ManualRefundRequest
+                    {
+                        PaymentTransactionId = gdId, Amount = soTien, Currency = "VND", Reason = "MANUAL:" + chungTu, PerformedBy = "qa"
+                    });
+                    return new GiaoDichDaHoan(gdId, kq.PaymentRefundId, "vnpay");
+                },
+                StatusActorType.Staff, Guid.NewGuid());
+
+        var loi = await Assert.ThrowsAsync<BusinessException>(() => TrongUowAsync(async sp =>
+        {
+            await sp.GetRequiredService<IRepository<OrderReturn, Guid>>().GetAsync(p.PhieuId);
+            await TrongUowAsync(sp2 => HoanAsync(sp2, 1));
+            await HoanAsync(sp, 2);
+            return true;
+        }));
+
+        Assert.Equal("eCommerce:Return:0002", loi.Code);
+        Assert.Equal("1|50000|1|50000|1|1", await TienAsync(p.PhieuId, p.GiaoDichId));
+        // Tên index mà `LaXungDotPhienBan` dò phải có thật trong DB.
+        Assert.Equal(3L, await DocAsync(
+            "select count(*) from pg_indexes where indexname = any($1)", (object)SalesConsts.IndexLanHoanTien));
+    }
+
+    /// <summary>TC-50 (iii)(a): chốt khi chưa hoàn đồng nào ⇒ `NotRequired`, một dòng lịch sử có lý do, đóng được (CHECK DB).</summary>
+    [Fact]
+    public async Task TC50_iii_a_chot_tien__NotRequired__dong_duoc__khong_ghi_so_tien()
+    {
+        var p = await GieoPhieuDaNhanDuAsync(daThu: 300_000m);
+
+        var thieuLyDo = await Assert.ThrowsAsync<BusinessException>(
+            () => GoiAsync(s => s.ChotTienHoanAsync(p.PhieuId, new ChotTienHoanInput { LyDo = "  " })));
+        Assert.Equal("eCommerce:Sales:0010", thieuLyDo.Code);
+
+        var dto = await GoiAsync(s => s.ChotTienHoanAsync(p.PhieuId, new ChotTienHoanInput { LyDo = " Khách bỏ " }));
+
+        Assert.Equal("NotRequired", dto.RefundStatus);
+        Assert.Equal("1|0|Khách bỏ", await DocAsync("""
+            select concat_ws('|', "FromStatus", "ToStatus", "ReasonText") from "OrdReturnHistory"
+            where "ReturnId" = $1 and "ReasonCode" = 'CHOT_TIEN_HOAN'
+            """, p.PhieuId));
+        Assert.Equal("Closed", (await GoiAsync(s => s.DongAsync(p.PhieuId))).Status);
+        Assert.Equal("0|0|0|0|0|0", await TienAsync(p.PhieuId, p.GiaoDichId));
+    }
+
+    /// <summary>
+    /// TC-54 (i)(iii) phiếu cũ sai tiền (cột phân bổ `NULL`), TC-55 (iii) phiếu `NotReturned`, TC-50 (vii) hàng chưa về:
+    /// hoàn tay NÉM `Sales:0010`, 0 ghi.
+    /// </summary>
+    [Theory]
+    [InlineData("""update "OrdReturnLines" set "OrderDiscountAllocatedSnapshot" = null where "ReturnId" = $1""", true)]
+    [InlineData("""update "OrdReturnLines" set "OrderTaxAllocatedSnapshot" = null where "ReturnId" = $1""", true)]
+    [InlineData("""update "OrdReturns" set "GoodsStatus" = 4 where "Id" = $1""", false)]
+    [InlineData("""update "OrdReturns" set "GoodsStatus" = 0 where "Id" = $1""", false)]
+    [InlineData("""update "OrdReturns" set "GoodsStatus" = 1 where "Id" = $1""", false)]
+    public async Task TC54_TC55_iii_TC50_vii__NEM_Sales_0010__0_ghi(string sua, bool camCaChot)
+    {
+        var p = await GieoPhieuDaNhanDuAsync(daThu: 300_000m);
+        await DocAsync(sua, p.PhieuId);
+
+        var loi = await Assert.ThrowsAsync<BusinessException>(() => GoiAsync(s => s.GhiNhanHoanTienAsync(p.PhieuId, Hoan(1, 1_000m))));
+        Assert.Equal("eCommerce:Sales:0010", loi.Code);
+        if (camCaChot)
+        {
+            var chot = await Assert.ThrowsAsync<BusinessException>(
+                () => GoiAsync(s => s.ChotTienHoanAsync(p.PhieuId, new ChotTienHoanInput { LyDo = "Khách bỏ" })));
+            Assert.Equal("eCommerce:Sales:0010", chot.Code);
+        }
+
+        Assert.Equal("0|0|0|0|0|0", await TienAsync(p.PhieuId, p.GiaoDichId));
+        Assert.Equal(1, await DocAsync("""select "RefundStatus" from "OrdReturns" where "Id" = $1""", p.PhieuId));
+    }
+
+    /// <summary>TC-54 (v): phiếu cũ sai tiền chưa nhận hàng vẫn từ chối/huỷ được; từ chối phát `OrderReturnRejectedEto`.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TC54_v_phieu_cu_chua_nhan__tu_choi_hoac_huy_duoc__NotRequired(bool tuChoi)
+    {
+        var (donId, dongId, khoId, _) = await GieoDonDaGiaoAsync();
+        var phieu = await TaoQuaDichVuAsync(donId, dongId, khoId, 1);
+        await DocAsync("""
+            update "OrdReturnLines" set "OrderDiscountAllocatedSnapshot" = null, "OrderTaxAllocatedSnapshot" = null where "ReturnId" = $1
+            """, phieu.Id);
+        var lyDo = new LyDoTraHangInput { LyDo = "Khách đổi ý" };
+
+        var dto = await GoiAsync(s => tuChoi ? s.TuChoiAsync(phieu.Id, lyDo) : s.HuyAsync(phieu.Id, lyDo));
+
+        Assert.Equal("NotRequired", dto.RefundStatus);
+        Assert.Equal(tuChoi ? 1L : 0L, await DocAsync("""
+            select count(*) from "AbpEventOutbox"
+            where "EventName" like '%.OrderReturnRejectedEto' and convert_from("EventData", 'UTF8') ilike '%' || $1::text || '%'
+            """, phieu.Id));
+    }
+
     // ── TC-49 (i) + bảng mã `SAL-006-arch` §3.6 ──────────────────────────────────────────────────
 
     [Theory]
@@ -828,6 +1218,7 @@ public class SalesOrderReturnHostTests(LoyaltyHostFixture ha)
     [InlineData("eCommerce:Return:0012", HttpStatusCode.Conflict)]
     [InlineData("eCommerce:Return:0013", HttpStatusCode.BadRequest)]
     [InlineData("eCommerce:Return:0015", HttpStatusCode.Conflict)]
+    [InlineData("eCommerce:Payment:0011", HttpStatusCode.Conflict)]
     // `D-654` (4): `Order:*` cố ý chưa map ở WP-30.
     [InlineData("eCommerce:Order:0001", HttpStatusCode.Forbidden)]
     [InlineData("eCommerce:Order:0010", HttpStatusCode.Forbidden)]

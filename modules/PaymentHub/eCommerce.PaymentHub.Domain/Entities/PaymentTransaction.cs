@@ -290,9 +290,13 @@ public class PaymentTransaction : FullAuditedAggregateRoot<Guid>, IMultiTenant
     /// khi thêm trạng thái mới (đúng họ lỗi "hai nguồn sự thật" — và đã xảy ra thật với
     /// `MarkSucceeded`/`MarkFailed` ở `sal-006` §16.2).
     /// </summary>
-    public bool DungDuocDeHoan => Status is PaymentTransactionStatus.Succeeded
-        or PaymentTransactionStatus.PartiallyRefunded
-        or PaymentTransactionStatus.Refunded;
+    public bool DungDuocDeHoan => TrangThaiDaThu.Contains(Status);
+
+    /// <summary>Các trạng thái "đã thu tiền", dạng dùng được trong truy vấn.</summary>
+    public static readonly IReadOnlyList<PaymentTransactionStatus> TrangThaiDaThu =
+    [
+        PaymentTransactionStatus.Succeeded, PaymentTransactionStatus.PartiallyRefunded, PaymentTransactionStatus.Refunded
+    ];
 
 
     /// <summary>

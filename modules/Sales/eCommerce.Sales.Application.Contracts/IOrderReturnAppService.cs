@@ -6,9 +6,9 @@ namespace eCommerce.Sales;
 /// <summary>
 /// 🆕 **`S14` — HỢP ĐỒNG PHIẾU TRẢ HÀNG (RMA)** (`SAL-006`).
 ///
-/// 🔐 Quyền ở **lớp hiện thực**: yêu cầu trả = `Orders.ReturnRequest` · duyệt/từ chối/đóng/ghi nhận hoàn tiền =
-/// `Orders.ReturnApprove` · nhận hàng = `Orders.Return.Receive` (tách **người yêu cầu ≠ người duyệt** — `BR-013`).
-/// 📌 Chưa có UI: API trước, màn hình thuộc `S18`.
+/// 🔐 Quyền ở **lớp hiện thực**: yêu cầu trả = `Orders.ReturnRequest` · duyệt/từ chối/đóng = `Orders.ReturnApprove` · nhận
+/// hàng = `Orders.Return.Receive` · hoàn tay/chốt tiền hoàn = `Orders.Return.RefundManual` (tách **người yêu cầu ≠ người duyệt** —
+/// `BR-013`).
 /// </summary>
 public interface IOrderReturnAppService : IApplicationService
 {
@@ -42,6 +42,16 @@ public interface IOrderReturnAppService : IApplicationService
     /// </summary>
     Task<OrderReturnDto> DongAsync(Guid id);
 
-    /// <summary>Ghi nhận **đã hoàn tiền** (thủ công, `Q4`).</summary>
+    /// <summary>
+    /// Ghi nhận **một lần** đã hoàn tiền ngoài cổng, bắt buộc có chứng từ; đơn có giao dịch đã thu thì ghi luôn vào giao dịch đó.
+    /// Gửi lại đúng lần cuối với đúng nội dung ⇒ trả phiếu hiện tại, 0 ghi. NÉM `Sales:0010` (sai số lần, lần trước chưa rõ, phiếu cũ
+    /// sai tiền, hàng chưa về đủ), `Return:0013` (thiếu chứng từ), `Return:0007` (vượt trần), `Payment:0011` (giao dịch còn lần hoàn
+    /// chưa rõ kết quả).
+    /// </summary>
     Task<OrderReturnDto> GhiNhanHoanTienAsync(Guid id, GhiNhanHoanTienInput input);
+
+    /// <summary>
+    /// "Chốt tiền hoàn": xác nhận không trả thêm nữa để đóng được phiếu (đơn COD chưa thu, khách bỏ phần còn lại). Bắt buộc lý do.
+    /// </summary>
+    Task<OrderReturnDto> ChotTienHoanAsync(Guid id, ChotTienHoanInput input);
 }

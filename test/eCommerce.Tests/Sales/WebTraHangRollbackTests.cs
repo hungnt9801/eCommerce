@@ -18,12 +18,20 @@ public class WebTraHangRollbackTests
     [Theory]
     [InlineData("Duyet")]
     [InlineData("Dong")]
+    [InlineData("GhiNhanHoanTien")]
+    [InlineData("ChotTienHoan")]
     public async Task TraHang__loi_nghiep_vu__rollback_UoW_va_hien_ma(string action)
     {
         var uow = new UowDem();
-        var c = GanTempData(new TraHangController(MvcGia.Nem<IOrderReturnAppService>(), null!, null!, uow));
+        var c = GanTempData(new TraHangController(MvcGia.Nem<IOrderReturnAppService>(), null!, null!, uow, null!));
 
-        var kq = action == "Duyet" ? await c.Duyet(Guid.NewGuid(), null) : await c.Dong(Guid.NewGuid(), null);
+        var kq = action switch
+        {
+            "Duyet" => await c.Duyet(Guid.NewGuid(), null),
+            "Dong" => await c.Dong(Guid.NewGuid(), null),
+            "GhiNhanHoanTien" => await c.GhiNhanHoanTien(Guid.NewGuid(), "1000", "UNC-1", 1, null),
+            _ => await c.ChotTienHoan(Guid.NewGuid(), "Khách bỏ phần còn lại", null)
+        };
 
         Assert.IsType<RedirectToActionResult>(kq);
         Assert.Equal(1, uow.SoLanRollback);

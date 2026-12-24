@@ -248,6 +248,7 @@ public class OrderReturnNhanHangTests
         services.AddLogging();
         services.AddSingleton<IUnitOfWorkManager>(uow);
         services.AddSingleton<IGuidGenerator>(SimpleGuidGenerator.Instance);
+        services.AddSingleton<IOrderReturnEventPublisher>(new SuKienPhieuTraGia());
         services.AddSingleton(DispatchProxy.Create<ICurrentUser, NguoiDangNhap>());
         var lazy = new AbpLazyServiceProvider(services.BuildServiceProvider());
 
@@ -259,7 +260,9 @@ public class OrderReturnNhanHangTests
         var bo = new Bo
         {
             Phieu = phieu, Don = don, Uow = uow, Cong = cong,
-            Sut = new OrderReturnAppService(rPhieu, rDong, xuLy, cong, new eCommerce.Loyalty.Tests.HaTang.CongDiemGia()) { LazyServiceProvider = lazy }
+            Sut = new OrderReturnAppService(
+                rPhieu, rDong, xuLy, cong, new eCommerce.Loyalty.Tests.HaTang.CongDiemGia(),
+                new RepoGia<OrderRefund>(), new CongHoanTienGia(), new CorrelationGia()) { LazyServiceProvider = lazy }
         };
         bo.DongTra.AddRange(rDong.TatCa);
         return bo;
@@ -403,6 +406,8 @@ public class OrderReturnNhanHangTests
     [Theory]
     [InlineData(nameof(OrderReturnAppService.NhanHangAsync), "eCommerce.Orders.Return.Receive")]
     [InlineData(nameof(OrderReturnAppService.DongAsync), "eCommerce.Orders.Return.Approve")]
+    [InlineData(nameof(OrderReturnAppService.GhiNhanHoanTienAsync), "eCommerce.Orders.Return.RefundManual")]
+    [InlineData(nameof(OrderReturnAppService.ChotTienHoanAsync), "eCommerce.Orders.Return.RefundManual")]
     public void Quyen_tung_thao_tac(string method, string quyen)
         => Assert.Equal(quyen, typeof(OrderReturnAppService).GetMethod(method)!.GetCustomAttribute<AuthorizeAttribute>()?.Policy);
 
@@ -410,7 +415,7 @@ public class OrderReturnNhanHangTests
     public async Task Man_MVC__gui_dung_so_dot_cua_form()
     {
         var app = DispatchProxy.Create<IOrderReturnAppService, BatDotNhan>();
-        var c = WebTraHangRollbackTests.GanTempData(new TraHangController(app, null!, null!, new UowDem()));
+        var c = WebTraHangRollbackTests.GanTempData(new TraHangController(app, null!, null!, new UowDem(), null!));
 
         await c.NhanHang(Guid.NewGuid(), null, 4, [Guid.NewGuid()], [2], ["Restock"]);
 
@@ -421,7 +426,7 @@ public class OrderReturnNhanHangTests
     private static (TraHangController Man, BatDotNhan AppService) DungMan()
     {
         var app = DispatchProxy.Create<IOrderReturnAppService, BatDotNhan>();
-        return (WebTraHangRollbackTests.GanTempData(new TraHangController(app, null!, null!, new UowDem())),
+        return (WebTraHangRollbackTests.GanTempData(new TraHangController(app, null!, null!, new UowDem(), null!)),
             (BatDotNhan)(object)app);
     }
 

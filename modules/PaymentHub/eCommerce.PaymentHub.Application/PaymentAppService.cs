@@ -40,7 +40,7 @@ public class PaymentAppService : ApplicationService, IPaymentAppService
     /// <summary>🆕 `S5` — **DÒNG HOÀN TIỀN** (`PayRefunds`). 🔑 Không có nó thì câu hỏi *"hoàn lúc nào, bao nhiêu,
     /// vì sao, ai duyệt"* vẫn chỉ trả lời được bằng **log** — tức là **không** trả lời được (`PAY-001` §5.6 #1).
     /// </summary>
-    private readonly IRepository<Payments.PaymentRefund, Guid> _dongHoanTien;
+    private readonly PaymentRefundRecorder _ghiHoanTien;
 
     /// <summary>🆕 `S5` — **UoW theo TỪNG giao dịch** cho lô đối soát (vá `F-PAY-7`).</summary>
     private readonly Volo.Abp.Uow.IUnitOfWorkManager _uow;
@@ -60,7 +60,7 @@ public class PaymentAppService : ApplicationService, IPaymentAppService
 
     public PaymentAppService(
         IRepository<Payments.PaymentTransaction, Guid> giaoDich,
-        IRepository<Payments.PaymentRefund, Guid> dongHoanTien,
+        PaymentRefundRecorder ghiHoanTien,
         Payments.IPaymentProvider cong,
         Volo.Abp.DistributedLocking.IAbpDistributedLock khoa,
         Volo.Abp.Uow.IUnitOfWorkManager uow,
@@ -68,7 +68,7 @@ public class PaymentAppService : ApplicationService, IPaymentAppService
         eCommerce.Kernel.Observability.eCommerceMetrics? metrics = null)
     {
         _giaoDich = giaoDich;
-        _dongHoanTien = dongHoanTien;
+        _ghiHoanTien = ghiHoanTien;
         _cong = cong;
         _khoa = khoa;
         _uow = uow;
@@ -368,24 +368,10 @@ public class PaymentAppService : ApplicationService, IPaymentAppService
         // ba câu hỏi của kế toán (*"hoàn lúc nào / bao nhiêu / vì sao, ai duyệt"*) phải trả lời được **cả** khi
         // lần hoàn đó **không** thành — đặc biệt ca `KhongXacDinh`, nơi **cấm** thử lại mù (`Q6`/`F-PAY-…`):
         // không có dòng ghi thì lần sau **không ai biết** đã từng gửi yêu cầu, và người vận hành sẽ gửi lại.
-        var soLanDaHoan = (int)await AsyncExecuter.CountAsync(
-            (await _dongHoanTien.GetQueryableAsync()).Where(x => x.PaymentTransactionId == gd.Id));
-
-        var dongHoan = new Payments.PaymentRefund(
-            GuidGenerator.Create(),
-            gd.Id,
-            Payments.PaymentRefund.SinhMaYeuCauHoan(soLanDaHoan + 1),
-            input.SoTien,
-            input.LyDo,
-            input.NguoiThucHien);
-
-        dongHoan.GhiKetQua(
-            Payments.LuatGhiNhanHoanTien.SangTrangThaiDong(quyetDinh),
-            kq.MaPhanHoi,
-            kq.MaGiaoDichHoan,
-            kq.LoiHaTang ?? kq.LyDoThatBai);
-
-        await _dongHoanTien.InsertAsync(dongHoan, autoSave: true);
+        // Lõi này cũng tăng `RefundedAmount` và phát `PaymentRefundedEto` khi (và chỉ khi) tiền đã ra.
+        var dongHoan = await _ghiHoanTien.GhiAsync(
+            gd, input.SoTien, input.LyDo, input.NguoiThucHien, quyetDinh,
+            kq.MaPhanHoi, kq.MaGiaoDichHoan, kq.LoiHaTang ?? kq.LyDoThatBai);
 
         dto.PaymentRefundId = dongHoan.Id;
         dto.MaYeuCauHoan = dongHoan.RefundRequestId;
@@ -393,16 +379,8 @@ public class PaymentAppService : ApplicationService, IPaymentAppService
 
         if (quyetDinh == Payments.LuatGhiNhanHoanTien.QuyetDinh.GhiDaHoan)
         {
-            gd.RegisterRefund(input.SoTien);   // ⇐ entity **tự** chặn hoàn vượt (bất biến tầng domain)
-            await _giaoDich.UpdateAsync(gd, autoSave: true);
-
             dto.DaHoanThat = true;
             dto.ChoXacNhan = false;
-
-            // 🔗 **CẦU NỐI SANG ĐƠN** (`S5`) — chỉ phát khi **sổ đã ghi** (`RegisterRefund` vừa chạy xong):
-            // phát sớm cho một dòng `ChoXacNhan` sẽ làm đơn sang `PartiallyRefunded` trong khi khách **chưa**
-            // nhận được tiền.
-            await _suKien.PhatDaHoanTienAsync(gd, dongHoan);
 
             Logger.LogWarning(
                 "ĐÃ HOÀN TIỀN và ĐÃ GHI SỔ: giao dịch={MerchantReference} · số tiền={SoTien} · đã hoàn tổng={DaHoan} " +

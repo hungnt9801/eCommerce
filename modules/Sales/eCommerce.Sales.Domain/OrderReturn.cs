@@ -153,6 +153,9 @@ public class OrderReturn : FullAuditedAggregateRoot<Guid>, IMultiTenant
     public bool ConMo => Status is ReturnLifecycleStatus.Requested or ReturnLifecycleStatus.Approved
         or ReturnLifecycleStatus.Received;
 
+    /// <summary>Trục hàng cho phép **đóng** phiếu.</summary>
+    public bool HangDaXong => GoodsStatus is ReturnGoodsStatus.Received or ReturnGoodsStatus.Waived;
+
     protected OrderReturn() { }
 
     public OrderReturn(
@@ -425,7 +428,7 @@ public class OrderReturn : FullAuditedAggregateRoot<Guid>, IMultiTenant
             throw Loi("Phiếu đã kết thúc ⇒ không đóng được.").WithData("status", Status.ToString());
         }
 
-        if (GoodsStatus is not (ReturnGoodsStatus.Received or ReturnGoodsStatus.Waived))
+        if (!HangDaXong)
         {
             throw Loi(GoodsStatus == ReturnGoodsStatus.NotReturned
                     ? "Khách không gửi hàng về ⇒ phiếu chỉ huỷ được, không đóng được."
@@ -444,41 +447,89 @@ public class OrderReturn : FullAuditedAggregateRoot<Guid>, IMultiTenant
     }
 
     /// <summary>
-    /// Kế toán ghi nhận **đã hoàn tiền** (thủ công) — `Q4`: **chỉ ghi nhận**, không gọi cổng.
-    /// Đi **hai cạnh** `→ Processing → Succeeded | Pending`, mỗi cạnh tăng `Version` một lần.
+    /// Phiếu còn mở và trục tiền đang ở `Pending`/`Failed`. Lần trước còn `Processing`/`Unknown` thì cấm cả hoàn lẫn chốt
+    /// (`BR-SAL-006-010`): chưa biết tiền đã ra hay chưa.
     /// </summary>
-    /// <param name="tongDeNghi">Σ `RefundAmount` các dòng của phiếu — trần được hoàn.</param>
-    public void GhiNhanHoanTien(decimal soTien, ReturnRefundMethod phuongThuc, decimal tongDeNghi)
+    public void KiemTienConMo()
     {
         if (!ConMo)
         {
-            throw Loi("Phiếu đã kết thúc ⇒ không ghi nhận hoàn tiền.").WithData("status", Status.ToString());
-        }
-
-        // So **và ghi** ở đơn vị nhỏ nhất của loại tiền (VND: đồng) — số được so trần cũng là số được lưu.
-        var loaiTien = Currency.FromCode(RefundCurrency);
-        var lamTron = new RoundHalfAwayFromZeroPolicy();
-        var soGhi = lamTron.Round(Money.Cua(soTien, loaiTien)).Amount;
-
-        if (soGhi <= 0m)
-        {
-            throw Loi("Số tiền hoàn phải > 0 (bản ghi hoàn 0 đồng không phải hoàn tiền).").WithData("soTien", soTien);
+            throw Loi("Phiếu đã kết thúc ⇒ không hoàn hay chốt tiền.").WithData("status", Status.ToString());
         }
 
         if (!ReturnRefundStateMachine.CoCanh(RefundStatus, ReturnRefundStatus.Processing))
         {
             throw Loi("Phiếu không ở trạng thái chờ hoàn tiền.").WithData("refundStatus", RefundStatus.ToString());
         }
+    }
 
-        var luyKe = lamTron.Round(Money.Cua(RefundedAmount + soGhi, loaiTien));
-        var tran = lamTron.Round(Money.Cua(tongDeNghi, loaiTien));
+    /// <summary>Hàng phải về đủ mới hoàn (`Returns.RequireGoodsReceipt`); khách không gửi hàng thì cấm hoàn bất kể thiết lập (`D-656`).</summary>
+    public void KiemHangTruocKhiHoan(bool doiNhanDuHang)
+    {
+        if (GoodsStatus == ReturnGoodsStatus.NotReturned)
+        {
+            throw Loi("Khách không gửi hàng về ⇒ không hoàn tiền, phiếu chỉ huỷ được.").WithData("goods", GoodsStatus.ToString());
+        }
 
-        if (luyKe > tran)
+        if (doiNhanDuHang && GoodsStatus != ReturnGoodsStatus.Received)
+        {
+            throw Loi("Hàng hoàn CHƯA về đủ ⇒ chưa hoàn tiền được.").WithData("goods", GoodsStatus.ToString());
+        }
+    }
+
+    internal static Money LamTronTien(decimal soTien, string loaiTien)
+        => new RoundHalfAwayFromZeroPolicy().Round(Money.Cua(soTien, Currency.FromCode(loaiTien)));
+
+    /// <summary>
+    /// Số tiền sẽ ghi, làm tròn về đơn vị nhỏ nhất của loại tiền (VND: đồng): số được so trần cũng là số được lưu. NÉM khi ra 0 hoặc
+    /// vượt trần của phiếu (`Return:0007`). Không đổi gì.
+    /// </summary>
+    public decimal TinhSoHoan(decimal soTien, decimal tongDeNghi)
+    {
+        var soGhi = LamTronTien(soTien, RefundCurrency);
+
+        if (!soGhi.IsPositive)
+        {
+            throw Loi("Số tiền hoàn phải > 0 (bản ghi hoàn 0 đồng không phải hoàn tiền).").WithData("soTien", soTien);
+        }
+
+        if (LamTronTien(RefundedAmount, RefundCurrency) + soGhi > LamTronTien(tongDeNghi, RefundCurrency))
         {
             throw new BusinessException(SalesErrorCodes.TraHangVuotSoHoan)
                 .WithData("returnId", Id).WithData("soTien", soTien)
                 .WithData("daHoan", RefundedAmount).WithData("tongDeNghi", tongDeNghi);
         }
+
+        return soGhi.Amount;
+    }
+
+    /// <summary>
+    /// "Chốt tiền hoàn" (`SAL-006` §3.3 #11): không hoàn thêm nữa. Chưa trả đồng nào ⇒ `NotRequired`, đã trả một phần ⇒ `Succeeded`.
+    /// Không chi tiền nên không đòi hàng đã về.
+    /// </summary>
+    public void ChotTienHoan(string? lyDo)
+    {
+        KiemTienConMo();
+
+        if (string.IsNullOrWhiteSpace(lyDo))
+        {
+            throw Loi("Chốt tiền hoàn **bắt buộc** có lý do.");
+        }
+
+        ChuyenTienHoan(RefundedAmount > 0m ? ReturnRefundStatus.Succeeded : ReturnRefundStatus.NotRequired);
+        Version++;
+    }
+
+    /// <summary>
+    /// Kế toán ghi nhận **đã hoàn tiền** (thủ công) — `Q4`: **chỉ ghi nhận**, không gọi cổng.
+    /// Đi **hai cạnh** `→ Processing → Succeeded | Pending`, mỗi cạnh tăng `Version` một lần.
+    /// </summary>
+    /// <param name="tongDeNghi">Σ `RefundAmount` các dòng của phiếu — trần được hoàn.</param>
+    public void GhiNhanHoanTien(decimal soTien, ReturnRefundMethod phuongThuc, decimal tongDeNghi)
+    {
+        KiemTienConMo();
+        KiemHangTruocKhiHoan(doiNhanDuHang: false);     // phần theo thiết lập do dịch vụ kiểm
+        var soGhi = TinhSoHoan(soTien, tongDeNghi);
 
         ChuyenTienHoan(ReturnRefundStatus.Processing);
         Version++;
@@ -486,7 +537,9 @@ public class OrderReturn : FullAuditedAggregateRoot<Guid>, IMultiTenant
         RefundedAmount += soGhi;
         RefundMethod = phuongThuc;
 
-        ChuyenTienHoan(luyKe >= tran ? ReturnRefundStatus.Succeeded : ReturnRefundStatus.Pending);
+        ChuyenTienHoan(LamTronTien(RefundedAmount, RefundCurrency) >= LamTronTien(tongDeNghi, RefundCurrency)
+            ? ReturnRefundStatus.Succeeded
+            : ReturnRefundStatus.Pending);
         Version++;
     }
 }

@@ -212,6 +212,13 @@ public static class ChinhSach
         return macDinh;
     }
 
+    /// <summary>Đọc một cờ `true`/`false`; rỗng hoặc giá trị lạ ⇒ <paramref name="macDinh"/> + `hopLe = false` (không ném).</summary>
+    public static bool DocCo(string? giaTriTho, bool macDinh, out bool hopLe)
+    {
+        hopLe = bool.TryParse(giaTriTho, out var co);
+        return hopLe ? co : macDinh;
+    }
+
     /// <summary>
     /// 🆕 `S7` — đọc **số ngày lưu trữ** (`Recon.Retention.Days`). `0` = **TẮT** (giữ tất cả) và **hợp lệ**.
     /// 📌 Giá trị lạ/âm/rỗng ⇒ `macDinh` + `hopLe = false` (không ném — cùng nguyên tắc *"dữ liệu cấu hình cũng là

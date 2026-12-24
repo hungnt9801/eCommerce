@@ -421,7 +421,7 @@ public class OrderReturnTaoPhieuTests
 
     // ── N3, BR-016/017/022: khoá theo phiếu ──────────────────────────────────────────────────────
 
-    public static TheoryData<string> ThaoTac => ["Duyet", "TuChoi", "Huy", "NhanHang", "Dong", "GhiNhanHoanTien"];
+    public static TheoryData<string> ThaoTac => ["Duyet", "TuChoi", "Huy", "NhanHang", "Dong", "GhiNhanHoanTien", "ChotTienHoan"];
 
     private static Task ChayAsync(OrderReturnService s, string ten, Guid id) => ten switch
     {
@@ -430,7 +430,9 @@ public class OrderReturnTaoPhieuTests
         "Huy" => s.HuyAsync(id, "Khách đổi ý", StatusActorType.Staff, Ai),
         "NhanHang" => s.NhanHangAsync(id, 1, [], StatusActorType.Staff, Ai),
         "Dong" => s.DongAsync(id, StatusActorType.Staff, Ai),
-        "GhiNhanHoanTien" => s.GhiNhanHoanTienAsync(id, 1_000m, StatusActorType.Staff, Ai),
+        "GhiNhanHoanTien" => s.GhiNhanHoanTienAsync(
+            id, new YeuCauHoanTay(1, 1_000m, "UNC-1"), (_, _, _) => Task.FromResult<GiaoDichDaHoan?>(null), StatusActorType.Staff, Ai),
+        "ChotTienHoan" => s.ChotTienHoanAsync(id, "Khách bỏ phần còn lại", StatusActorType.Staff, Ai),
         _ => throw new ArgumentOutOfRangeException(nameof(ten))
     };
 
@@ -598,7 +600,7 @@ public class OrderReturnTaoPhieuTests
         const string xinKhoa = @"KhoaVaLayAsync\(id\)|Khoa\.Giu\w*\(";
         var dichVu = ma["OrderReturnService.cs"];
         var method = Regex.Split(dichVu, @"(?m)^    (?=(?:public|private) (?:static )?(?:async )?[\w<>\[\],\(\) ?]+ \w+\()");
-        Assert.Equal(6 + 1 + 1, method.Sum(m => Regex.Matches(m, xinKhoa).Count));      // 6 thao tác + tạo + thân `KhoaVaLayAsync`
+        Assert.Equal(7 + 1 + 1, method.Sum(m => Regex.Matches(m, xinKhoa).Count));      // 7 thao tác + tạo + thân `KhoaVaLayAsync`
         Assert.All(method, m => Assert.True(Regex.Matches(m, xinKhoa).Count <= 1, m));
         Assert.Equal("sales:return:host:" + Kho, SalesConsts.LockKeys.Return(null, Kho));
     }
@@ -681,6 +683,7 @@ public class OrderReturnTaoPhieuTests
             services.AddSingleton<IUnitOfWorkManager>(Uow);
             services.AddSingleton<ISettingProvider>(new SettingGia(new() { [TenChinhSach.DonHang_CuaSoDoiTra_Ngay] = cuaSo }));
             services.AddSingleton<IRepository<OrderStatusHistory, Guid>>(lichSuDon);
+            services.AddSingleton<IOrderReturnEventPublisher>(new SuKienPhieuTraGia());
 
             Sut = new OrderReturnService(
                 Phieu, DongTra, LichSu, _don, _dongDon, Khoa, new CurrentTenant(AsyncLocalCurrentTenantAccessor.Instance))

@@ -1,11 +1,14 @@
+using eCommerce.Kernel.Money;
 using eCommerce.Loyalty;
 using eCommerce.Orders;
+using eCommerce.PaymentHub;
 using eCommerce.Sales.Dtos;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Logging;
 using Volo.Abp;
 using Volo.Abp.Application.Services;
 using Volo.Abp.Domain.Repositories;
+using Volo.Abp.Tracing;
 using Volo.Abp.Uow;
 
 namespace eCommerce.Sales;
@@ -22,19 +25,28 @@ public class OrderReturnAppService : ApplicationService, IOrderReturnAppService
     private readonly OrderReturnService _xuLy;
     private readonly eCommerce.Inventory.ICustomerReturnGateway _nhapKhoHangHoan;
     private readonly ILoyaltyEarnGateway _diemThuong;
+    private readonly IRepository<OrderRefund, Guid> _lanHoan;
+    private readonly IPaymentRefundPort _hoanTien;
+    private readonly ICorrelationIdProvider _correlation;
 
     public OrderReturnAppService(
         IRepository<OrderReturn, Guid> phieuTra,
         IRepository<OrderReturnLine, Guid> dongTra,
         OrderReturnService xuLy,
         eCommerce.Inventory.ICustomerReturnGateway nhapKhoHangHoan,
-        ILoyaltyEarnGateway diemThuong)
+        ILoyaltyEarnGateway diemThuong,
+        IRepository<OrderRefund, Guid> lanHoan,
+        IPaymentRefundPort hoanTien,
+        ICorrelationIdProvider correlation)
     {
         _phieuTra = phieuTra;
         _dongTra = dongTra;
         _xuLy = xuLy;
         _nhapKhoHangHoan = nhapKhoHangHoan;
         _diemThuong = diemThuong;
+        _lanHoan = lanHoan;
+        _hoanTien = hoanTien;
+        _correlation = correlation;
     }
 
     public async Task<List<OrderReturnDto>> GetListAsync(Guid? orderId = null)
@@ -45,10 +57,12 @@ public class OrderReturnAppService : ApplicationService, IOrderReturnAppService
 
         var dong = await _dongTra.GetListAsync();
         var theoPhieu = dong.GroupBy(x => x.ReturnId).ToDictionary(g => g.Key, g => g.ToList());
+        var lanCuoi = (await _lanHoan.GetListAsync()).GroupBy(x => x.ReturnId).ToDictionary(g => g.Key, g => g.Max(x => x.AttemptNo));
 
         return danhSach
             .OrderByDescending(x => x.CreationTime)
-            .Select(x => ToDto(x, theoPhieu.TryGetValue(x.Id, out var ds) ? ds : []))
+            .Select(x => ToDto(
+                x, theoPhieu.TryGetValue(x.Id, out var ds) ? ds : [], lanCuoi.TryGetValue(x.Id, out var so) ? so : null))
             .ToList();
     }
 
@@ -56,8 +70,9 @@ public class OrderReturnAppService : ApplicationService, IOrderReturnAppService
     {
         var phieu = await _phieuTra.GetAsync(id);
         var dong = await _dongTra.GetListAsync(x => x.ReturnId == id);
+        var lanHoan = await _lanHoan.GetListAsync(x => x.ReturnId == id);
 
-        return ToDto(phieu, dong);
+        return ToDto(phieu, dong, lanHoan.Max(x => (int?)x.AttemptNo));
     }
 
     /// <remarks>UoW ngoài không transaction: dịch vụ miền tự mở UoW riêng và commit, để thử lại được khi trùng số phiếu.</remarks>
@@ -142,11 +157,49 @@ public class OrderReturnAppService : ApplicationService, IOrderReturnAppService
         return await GetAsync(id);
     }
 
-    [Authorize(eCommerceConsts.Permissions.Orders.ReturnApprove)]
+    [Authorize(eCommerceConsts.Permissions.Orders.ReturnRefundManual)]
     public async Task<OrderReturnDto> GhiNhanHoanTienAsync(Guid id, GhiNhanHoanTienInput input)
-        => await GetAsync((await _xuLy.GhiNhanHoanTienAsync(id, input.SoTien, StatusActorType.Staff, CurrentUser.Id)).Id);
+    {
+        var yeuCau = new YeuCauHoanTay(input.AttemptNo, input.SoTien, input.EvidenceReference, _correlation.Get() ?? string.Empty);
+        var phieu = await _xuLy.GhiNhanHoanTienAsync(id, yeuCau, GhiVaoGiaoDichAsync, StatusActorType.Staff, CurrentUser.Id);
 
-    private static OrderReturnDto ToDto(OrderReturn phieu, IReadOnlyCollection<OrderReturnLine> dong) => new()
+        return await GetAsync(phieu.Id);
+    }
+
+    [Authorize(eCommerceConsts.Permissions.Orders.ReturnRefundManual)]
+    public async Task<OrderReturnDto> ChotTienHoanAsync(Guid id, ChotTienHoanInput input)
+        => await GetAsync((await _xuLy.ChotTienHoanAsync(id, input.LyDo, StatusActorType.Staff, CurrentUser.Id)).Id);
+
+    /// <summary>Trần giao dịch rồi ghi vào giao dịch gốc. `null` = đơn không có giao dịch đã thu (thường là COD): chỉ còn trần phiếu.</summary>
+    private async Task<GiaoDichDaHoan?> GhiVaoGiaoDichAsync(OrderReturn phieu, decimal soTien, string chungTu)
+    {
+        if (await _hoanTien.GetRefundableAsync(phieu.OrderId) is not { } soDu)
+        {
+            return null;
+        }
+
+        // So bằng `Money`: phiếu và giao dịch khác tiền tệ ⇒ NÉM `Money:0001`.
+        if (Money.Cua(soTien, Currency.FromCode(phieu.RefundCurrency))
+            > Money.Cua(soDu.RefundableAmount, Currency.FromCode(soDu.Currency)))
+        {
+            throw new BusinessException(SalesErrorCodes.TraHangVuotSoHoan)
+                .WithData("returnId", phieu.Id).WithData("soTien", soTien).WithData("conHoanDuoc", soDu.RefundableAmount);
+        }
+
+        var kq = await _hoanTien.RecordManualAsync(new ManualRefundRequest
+        {
+            PaymentTransactionId = soDu.PaymentTransactionId,
+            Amount = soTien,
+            Currency = phieu.RefundCurrency,
+            Reason = $"MANUAL:{phieu.ReturnNumber}:{chungTu}",
+            PerformedBy = CurrentUser.UserName ?? CurrentUser.Id?.ToString() ?? string.Empty,
+            CorrelationId = _correlation.Get() ?? string.Empty
+        });
+
+        return new GiaoDichDaHoan(soDu.PaymentTransactionId, kq.PaymentRefundId, soDu.ProviderCode);
+    }
+
+    private static OrderReturnDto ToDto(OrderReturn phieu, IReadOnlyCollection<OrderReturnLine> dong, int? lanHoanCuoi) => new()
     {
         Id = phieu.Id,
         OrderId = phieu.OrderId,
@@ -154,11 +207,14 @@ public class OrderReturnAppService : ApplicationService, IOrderReturnAppService
         ChannelCode = phieu.ChannelCode,
         Status = phieu.Status.ToString(),
         GoodsStatus = phieu.GoodsStatus.ToString(),
+        RefundStatus = phieu.RefundStatus.ToString(),
         ReasonCode = phieu.ReasonCode,
         ReasonText = phieu.ReasonText,
         WarehouseId = phieu.WarehouseId,
         RefundMethod = phieu.RefundMethod.ToString(),
         RefundedAmount = phieu.RefundedAmount,
+        RefundProposedAmount = dong.Sum(x => x.RefundAmount),
+        LastRefundAttemptNo = lanHoanCuoi,
         RefundCurrency = phieu.RefundCurrency,
         Version = phieu.Version,
         ReceivedAtUtc = phieu.ReceivedAtUtc,

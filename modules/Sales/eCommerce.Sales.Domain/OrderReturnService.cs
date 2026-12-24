@@ -1,5 +1,6 @@
 using System.Data.Common;
 using eCommerce.Kernel.Data;
+using eCommerce.Kernel.Money;
 using eCommerce.Kernel.Observability;
 using eCommerce.Settings;
 using Microsoft.Extensions.Logging;
@@ -63,6 +64,10 @@ public class OrderReturnService : DomainService
 
     private IRepository<OrderStatusHistory, Guid> LichSuDon
         => LazyServiceProvider.LazyGetRequiredService<IRepository<OrderStatusHistory, Guid>>();
+
+    private IRepository<OrderRefund, Guid> LanHoan => LazyServiceProvider.LazyGetRequiredService<IRepository<OrderRefund, Guid>>();
+
+    private IOrderReturnEventPublisher SuKien => LazyServiceProvider.LazyGetRequiredService<IOrderReturnEventPublisher>();
 
     private eCommerceMetrics? Metrics => LazyServiceProvider.LazyGetService<eCommerceMetrics>();
 
@@ -192,8 +197,9 @@ public class OrderReturnService : DomainService
 
         await _don.UpdateAsync(don, autoSave: false);
 
-        await GhiLichSuAsync(phieu, "Lifecycle", -1, (int)ReturnLifecycleStatus.Requested, yeuCau.ActorType, yeuCau.ActorId,
-            yeuCau.ReasonCode, yeuCau.ReasonText, at);
+        var moc = await GhiLichSuAsync(phieu, "Lifecycle", -1, (int)ReturnLifecycleStatus.Requested, yeuCau.ActorType,
+            yeuCau.ActorId, yeuCau.ReasonCode, yeuCau.ReasonText, at);
+        await SuKien.DaYeuCauAsync(phieu, dongTra, moc);
 
         Logger.LogInformation(
             "PHIẾU TRẢ (`S14`): tạo {Phieu} cho đơn {Don} · {SoDong} dòng · lý do {LyDo}. [S14-TAO]",
@@ -229,6 +235,22 @@ public class OrderReturnService : DomainService
 
         BusinessException NgoaiCuaSo(string lyDo) => new BusinessException(SalesErrorCodes.TraHangNgoaiCuaSo)
             .WithData("lyDo", lyDo).WithData("orderId", don.Id);
+    }
+
+    /// <summary>`Returns.RequireGoodsReceipt`. Chuỗi không đọc được ⇒ `true` (chặt hơn) và ghi cảnh báo.</summary>
+    private async Task<bool> LayDoiNhanDuHangAsync()
+    {
+        var giaTriTho = await Settings.GetOrNullAsync(TenChinhSach.TraHang_DoiNhanHangMoiHoan);
+        var doi = ChinhSach.DocCo(giaTriTho, macDinh: true, out var hopLe);
+
+        if (!hopLe)
+        {
+            Logger.LogWarning(
+                "Setting {Ten} có giá trị KHÔNG hợp lệ ({GiaTri}) ⇒ dùng mặc định `true`. [SAL-006-DOI-NHAN-HANG]",
+                TenChinhSach.TraHang_DoiNhanHangMoiHoan, giaTriTho);
+        }
+
+        return doi;
     }
 
     /// <summary>Setting sai định dạng ⇒ dùng mặc định và ghi cảnh báo, không làm chết API.</summary>
@@ -303,9 +325,25 @@ public class OrderReturnService : DomainService
             new KeyValuePair<string, object?>(eCommerceMetricTags.Channel, kenh),
             new KeyValuePair<string, object?>(eCommerceMetricTags.Result, ketQua));
 
-    /// <summary>Lỗi lưu do người khác vừa sửa cùng phiếu/đơn: phiên bản lệch, hoặc trùng số phiên bản của dòng lịch sử.</summary>
+    private void DemDongPhieu(string kenh, string ketQua)
+        => Metrics?.SalesReturnClosed.Add(1,
+            new KeyValuePair<string, object?>(eCommerceMetricTags.Channel, kenh),
+            new KeyValuePair<string, object?>(eCommerceMetricTags.Result, ketQua));
+
+    /// <summary>Đếm sau commit: UoW rollback (cổng điểm hoặc sổ thanh toán NÉM) thì không có gì để đếm.</summary>
+    private void SauCommit(Action phat)
+        => UowManager.Current?.OnCompleted(() =>
+        {
+            phat();
+            return Task.CompletedTask;
+        });
+
+    /// <summary>
+    /// Lỗi lưu do người khác vừa sửa cùng phiếu/đơn: phiên bản lệch, trùng số phiên bản của dòng lịch sử, hoặc trùng lần hoàn.
+    /// </summary>
     public static bool LaXungDotPhienBan(Exception ex)
-        => ex is AbpDbConcurrencyException || LaTrungUnique(ex, SalesConsts.IndexPhienBanLichSu);
+        => ex is AbpDbConcurrencyException
+            || LaTrungUnique(ex, [.. SalesConsts.IndexPhienBanLichSu, .. SalesConsts.IndexLanHoanTien]);
 
     /// <summary>Đọc `SqlState`/`ConstraintName` không phụ thuộc trực tiếp Npgsql.</summary>
     private static bool LaTrungUnique(Exception ex, params string[] tenIndex)
@@ -334,7 +372,8 @@ public class OrderReturnService : DomainService
         don.ChuyenKetThuc(ReturnStatus.ReturnApproved, actorType, actorId, "DUYET_TRA", occurredAtUtc: atUtc);
         await _don.UpdateAsync(don, autoSave: false);
 
-        await GhiLichSuAsync(phieu, "Lifecycle", (int)truoc, (int)phieu.Status, actorType, actorId, "DUYET_TRA", null, atUtc ?? DateTime.UtcNow);
+        var moc = await GhiLichSuAsync(phieu, "Lifecycle", (int)truoc, (int)phieu.Status, actorType, actorId, "DUYET_TRA", null, atUtc ?? DateTime.UtcNow);
+        await SuKien.DaDuyetAsync(phieu, await _dongTra.GetListAsync(x => x.ReturnId == id), moc, actorId);
 
         return await LuuAsync(phieu);
     }
@@ -354,7 +393,8 @@ public class OrderReturnService : DomainService
         don.ChuyenKetThuc(ReturnStatus.ReturnRejected, actorType, actorId, "TU_CHOI_TRA", reasonText: lyDo, occurredAtUtc: atUtc);
         await _don.UpdateAsync(don, autoSave: false);
 
-        await GhiLichSuAsync(phieu, "Lifecycle", (int)truoc, (int)phieu.Status, actorType, actorId, "TU_CHOI_TRA", lyDo, atUtc ?? DateTime.UtcNow);
+        var moc = await GhiLichSuAsync(phieu, "Lifecycle", (int)truoc, (int)phieu.Status, actorType, actorId, "TU_CHOI_TRA", lyDo, atUtc ?? DateTime.UtcNow);
+        await SuKien.DaTuChoiAsync(phieu, await _dongTra.GetListAsync(x => x.ReturnId == id), moc, "TU_CHOI_TRA");
         await GhiLichSuAsync(phieu, "Refund", (int)truocTien, (int)phieu.RefundStatus, actorType, actorId, "TU_CHOI_TRA", lyDo, atUtc ?? DateTime.UtcNow);
 
         return await LuuAsync(phieu);
@@ -480,7 +520,8 @@ public class OrderReturnService : DomainService
 
         await _phieuTra.UpdateAsync(phieu, autoSave: false);
 
-        await GhiLichSuAsync(phieu, "Goods", (int)truocGoods, (int)phieu.GoodsStatus, actorType, actorId, "NHAN_HANG", null, at);
+        var moc = await GhiLichSuAsync(phieu, "Goods", (int)truocGoods, (int)phieu.GoodsStatus, actorType, actorId, "NHAN_HANG", null, at);
+        await SuKien.DaNhanHangAsync(phieu, dong, moc);
 
         if (truocLifecycle != phieu.Status)
         {
@@ -494,18 +535,36 @@ public class OrderReturnService : DomainService
     {
         var phieu = await KhoaVaLayAsync(id);
         var truoc = phieu.Status;
+        var dong = await _dongTra.GetListAsync(x => x.ReturnId == id);
 
-        if ((await _dongTra.GetListAsync(x => x.ReturnId == id)).Any(x => x.SaiTienKieuCu))
+        try
         {
-            throw Loi("Phiếu cũ tính sai tiền hoàn ⇒ không đóng được cho tới khi có người duyệt sửa số tiền.").WithData("returnId", id);
+            KiemPhieuCuSaiTien(id, dong);
+            phieu.Dong(actorType.ToString(), actorId, atUtc ?? DateTime.UtcNow);
+        }
+        catch (BusinessException) when (phieu.ConMo)
+        {
+            DemDongPhieu(phieu.ChannelCode, phieu.HangDaXong ? "blocked_refund" : "blocked_goods");
+            throw;
         }
 
-        phieu.Dong(actorType.ToString(), actorId, atUtc ?? DateTime.UtcNow);
         await _phieuTra.UpdateAsync(phieu, autoSave: false);
 
-        await GhiLichSuAsync(phieu, "Lifecycle", (int)truoc, (int)phieu.Status, actorType, actorId, "DONG_PHIEU", null, atUtc ?? DateTime.UtcNow);
+        var moc = await GhiLichSuAsync(phieu, "Lifecycle", (int)truoc, (int)phieu.Status, actorType, actorId, "DONG_PHIEU", null, atUtc ?? DateTime.UtcNow);
+        await SuKien.DaDongAsync(phieu, dong, moc);
+        SauCommit(() => DemDongPhieu(phieu.ChannelCode, "closed"));
 
         return await LuuAsync(phieu);
+    }
+
+    /// <summary>`AQ7` — số tiền của phiếu cũ tính theo công thức sai ⇒ không hoàn, không chốt, không đóng.</summary>
+    private static void KiemPhieuCuSaiTien(Guid id, IReadOnlyCollection<OrderReturnLine> dong)
+    {
+        if (dong.Any(x => x.SaiTienKieuCu))
+        {
+            throw Loi("Phiếu cũ tính sai tiền hoàn ⇒ không hoàn, chốt hay đóng được cho tới khi có người duyệt sửa số tiền.")
+                .WithData("returnId", id);
+        }
     }
 
     /// <summary>
@@ -534,26 +593,131 @@ public class OrderReturnService : DomainService
         return new DaoSoKhachKhiDong(khachId, don.Subtotal - don.DiscountTotal, vTruoc + phieuNay, vTruoc);
     }
 
-    /// <summary>Ghi nhận **đã hoàn tiền** (thủ công) — `Q4`: chỉ ghi nhận, không gọi cổng.</summary>
-    public async Task<OrderReturn> GhiNhanHoanTienAsync(Guid id, decimal soTien, StatusActorType actorType, Guid? actorId)
+    /// <summary>
+    /// Ghi nhận một lần **hoàn tay** có chứng từ; không gọi cổng. Thứ tự kiểm cố định theo `SAL-006-arch` §5.5, sai bước nào NÉM ở
+    /// bước đó và 0 ghi. Gửi lại đúng lần hoàn cuối với đúng nội dung ⇒ trả phiếu hiện tại, 0 ghi.
+    /// </summary>
+    /// <param name="ghiVaoGiaoDich">
+    /// Kiểm trần và ghi vào giao dịch thanh toán gốc (module `PaymentHub`), chạy sau mọi phép kiểm của phiếu, dưới khoá phiếu, cùng
+    /// UoW. Nhận số tiền đã làm tròn và chứng từ đã chuẩn hoá; trả `null` khi đơn không có giao dịch đã thu.
+    /// </param>
+    public async Task<OrderReturn> GhiNhanHoanTienAsync(
+        Guid id,
+        YeuCauHoanTay yeuCau,
+        Func<OrderReturn, decimal, string, Task<GiaoDichDaHoan?>> ghiVaoGiaoDich,
+        StatusActorType actorType,
+        Guid? actorId)
     {
         var phieu = await KhoaVaLayAsync(id);
+        var lanHoan = await LanHoan.GetListAsync(x => x.ReturnId == id);
+
+        if (LaGuiLaiLanHoan(phieu, lanHoan, yeuCau))
+        {
+            return phieu;
+        }
+
+        KiemTienConMo(phieu, lanHoan);
+        var dong = await _dongTra.GetListAsync(x => x.ReturnId == id);
+        KiemPhieuCuSaiTien(id, dong);
+        phieu.KiemHangTruocKhiHoan(await LayDoiNhanDuHangAsync());
+        var chungTu = OrderRefund.ChuanHoaChungTu(yeuCau.ChungTu);
+        var tongDeNghi = dong.Sum(x => x.RefundAmount);
+        var soTien = phieu.TinhSoHoan(yeuCau.SoTien, tongDeNghi);
+
+        var giaoDich = await ghiVaoGiaoDich(phieu, soTien, chungTu);
+
+        if (giaoDich is null)
+        {
+            Logger.LogWarning(
+                "PHIẾU TRẢ: hoàn tay {SoTien} {TienTe} cho phiếu {Phieu} mà đơn {Don} không có giao dịch đã thu ⇒ trục thanh toán của " +
+                "đơn không đổi. [SAL-006-HOAN-KHONG-GIAO-DICH]",
+                soTien, phieu.RefundCurrency, phieu.ReturnNumber, phieu.OrderId);
+        }
+
         var truocTien = phieu.RefundStatus;
         var truocVersion = phieu.Version;
-        var tongDeNghi = (await _dongTra.GetListAsync(x => x.ReturnId == id)).Sum(x => x.RefundAmount);
         var at = DateTime.UtcNow;
 
         phieu.GhiNhanHoanTien(soTien, ReturnRefundMethod.Manual, tongDeNghi);
         await _phieuTra.UpdateAsync(phieu, autoSave: false);
 
+        var lan = OrderRefund.HoanTay(
+            GuidGenerator.Create(), phieu, yeuCau.AttemptNo, soTien, chungTu, giaoDich, yeuCau.CorrelationId, at);
+        await LanHoan.InsertAsync(lan, autoSave: false);
+
         // Hai cạnh trong một lời gọi ⇒ hai dòng lịch sử trục `Refund`, mỗi dòng một `Version`. Lịch sử giữ
         // **trạng thái**; số tiền ở `RefundedAmount` + audit ABP.
         await GhiLichSuAsync(phieu, "Refund", (int)truocTien, (int)ReturnRefundStatus.Processing,
             actorType, actorId, "HOAN_TIEN", null, at, truocVersion + 1);
-        await GhiLichSuAsync(phieu, "Refund", (int)ReturnRefundStatus.Processing, (int)phieu.RefundStatus,
+        var moc = await GhiLichSuAsync(phieu, "Refund", (int)ReturnRefundStatus.Processing, (int)phieu.RefundStatus,
             actorType, actorId, "HOAN_TIEN", null, at, truocVersion + 2);
 
+        await SuKien.DaHoanTienAsync(phieu, lan, moc);
+        SauCommit(() => Metrics?.SalesRefundedMinorUnits.Add(DonViNhoNhat(lan.Amount, lan.Currency),
+            new KeyValuePair<string, object?>(eCommerceMetricTags.Channel, phieu.ChannelCode),
+            new KeyValuePair<string, object?>(eCommerceMetricTags.Result, "succeeded")));
+
         return await LuuAsync(phieu);
+    }
+
+    /// <summary>
+    /// "Chốt tiền hoàn": kế toán xác nhận không trả thêm nữa, bắt buộc lý do. Không chi tiền nên không đòi hàng đã về; phiếu vẫn không
+    /// đóng được khi hàng chưa về.
+    /// </summary>
+    public async Task<OrderReturn> ChotTienHoanAsync(Guid id, string? lyDo, StatusActorType actorType, Guid? actorId)
+    {
+        var phieu = await KhoaVaLayAsync(id);
+        KiemTienConMo(phieu, await LanHoan.GetListAsync(x => x.ReturnId == id));
+        KiemPhieuCuSaiTien(id, await _dongTra.GetListAsync(x => x.ReturnId == id));
+
+        var truocTien = phieu.RefundStatus;
+        phieu.ChotTienHoan(lyDo);
+        await _phieuTra.UpdateAsync(phieu, autoSave: false);
+
+        await GhiLichSuAsync(phieu, "Refund", (int)truocTien, (int)phieu.RefundStatus, actorType, actorId,
+            "CHOT_TIEN_HOAN", lyDo!.Trim(), DateTime.UtcNow);
+
+        return await LuuAsync(phieu);
+    }
+
+    /// <summary>`true` = gửi lại đúng lần hoàn cuối. Số lần không phải lần kế tiếp, hoặc cùng số mà khác nội dung ⇒ NÉM.</summary>
+    private static bool LaGuiLaiLanHoan(OrderReturn phieu, IReadOnlyCollection<OrderRefund> lanHoan, YeuCauHoanTay yeuCau)
+    {
+        var cuoi = lanHoan.MaxBy(x => x.AttemptNo);
+
+        if (yeuCau.AttemptNo == (cuoi?.AttemptNo ?? 0) + 1)
+        {
+            return false;
+        }
+
+        if (cuoi is not null && yeuCau.AttemptNo == cuoi.AttemptNo && cuoi.KhopHoanTay(yeuCau.SoTien, yeuCau.ChungTu))
+        {
+            return true;
+        }
+
+        throw Loi("Số lần hoàn phải là lần kế tiếp của phiếu ⇒ tải lại phiếu rồi thao tác.")
+            .WithData("returnId", phieu.Id).WithData("attemptNo", yeuCau.AttemptNo).WithData("lastAttemptNo", cuoi?.AttemptNo ?? 0);
+    }
+
+    /// <summary>Trục tiền của phiếu cho đi tiếp **và** không còn lần hoàn nào đang chạy/chưa rõ (`D-657`).</summary>
+    private static void KiemTienConMo(OrderReturn phieu, IReadOnlyCollection<OrderRefund> lanHoan)
+    {
+        phieu.KiemTienConMo();
+
+        if (lanHoan.Any(x => x.Status is OrderRefundStatus.Processing or OrderRefundStatus.Unknown))
+        {
+            throw Loi("Lần hoàn trước chưa có kết quả ⇒ chờ đối soát rồi mới hoàn hay chốt tiền.").WithData("returnId", phieu.Id);
+        }
+    }
+
+    private static long DonViNhoNhat(decimal soTien, string loaiTien)
+    {
+        for (var i = Currency.FromCode(loaiTien).DecimalDigits; i > 0; i--)
+        {
+            soTien *= 10m;
+        }
+
+        return (long)soTien;
     }
 
     /// <summary>
@@ -672,19 +836,24 @@ public class OrderReturnService : DomainService
         }
     }
 
-    private async Task GhiLichSuAsync(
+    /// <summary>Trả mốc của lần đổi (trùng `EventId` với dòng lịch sử) để phát sự kiện.</summary>
+    private async Task<MocSuKienPhieuTra> GhiLichSuAsync(
         OrderReturn phieu, string axis, int tu, int den,
         StatusActorType actorType, Guid? actorId, string reasonCode, string? reasonText, DateTime atUtc,
         long? version = null)
     {
+        var moc = new MocSuKienPhieuTra(GuidGenerator.Create(), version ?? phieu.Version, atUtc);
+
         if (tu == den)
         {
-            return;   // 📌 Không có chuyển dịch ⇒ không ghi dòng vô nghĩa (`CHECK` cũng cấm `from = to`).
+            return moc;   // 📌 Không có chuyển dịch ⇒ không ghi dòng vô nghĩa (`CHECK` cũng cấm `from = to`).
         }
 
         await _lichSu.InsertAsync(new OrderReturnHistory(
             GuidGenerator.Create(), phieu.Id, axis, tu, den, actorType.ToString(), actorId,
-            reasonCode, reasonText, GuidGenerator.Create(), version ?? phieu.Version, atUtc), autoSave: false);
+            reasonCode, reasonText, moc.EventId, moc.Version, moc.AtUtc), autoSave: false);
+
+        return moc;
     }
 
     /// <summary>

@@ -145,6 +145,14 @@ public class SalesModuleKienTrucTests
     public void Sales_khong_goi_ICustomerLedger()
         => Assert.DoesNotContain(MaCuaModule("Sales"), x => Regex.IsMatch(x.Ma, @"\bI?CustomerLedger\b"));
 
+    /// <summary>`SAL-006-arch` §2 B2: Sales chỉ thấy sổ thanh toán qua `IPaymentRefundPort`, không chạm hai entity của `PaymentHub`.</summary>
+    [Fact]
+    public void Sales_khong_dung_PaymentTransaction_PaymentRefund()
+    {
+        Assert.DoesNotContain(MaCuaModule("Sales"), x => Regex.IsMatch(x.Ma, @"\b(PaymentTransaction|PaymentRefund)\b"));
+        Assert.Contains(MaCuaModule("Sales"), x => Regex.IsMatch(x.Ma, @"\bIPaymentRefundPort\b"));       // phép quét có thấy mã thật
+    }
+
     [Fact]
     public void Sales_chi_dung_Loyalty_qua_ILoyaltyEarnGateway()
     {
@@ -183,6 +191,8 @@ public class SalesModuleKienTrucTests
     [InlineData(".ChuyenThucHien(", "OrderFulfillmentTransition.cs")]
     [InlineData("GhiNhanDiemDonHangAsync(", "OrderFulfillmentTransition.cs")]
     [InlineData("GhiNhanDaoDiemTraHangAsync(", "OrderReturnAppService.cs")]
+    [InlineData("RecordManualAsync(", "IPaymentRefundPort.cs,OrderReturnAppService.cs,PaymentRefundPort.cs")]
+    [InlineData(".RegisterRefund(", "PaymentRefundRecorder.cs")]
     [InlineData("DanhDauDaGhiSoKhach(", "Order.cs,OrderFulfillmentTransition.cs")]
     public void Mot_cho_goi_duy_nhat(string goi, string tepChoPhep)
     {
@@ -203,6 +213,8 @@ public class SalesModuleKienTrucTests
     [InlineData(typeof(eCommerce.Sales.ISalesCustomerTurnoverReader))]
     [InlineData(typeof(eCommerce.Application.Sales.SalesCustomerTurnoverReader))]
     [InlineData(typeof(eCommerce.Application.Sales.OrderFulfillmentTransition))]
+    [InlineData(typeof(eCommerce.PaymentHub.IPaymentRefundPort))]
+    [InlineData(typeof(eCommerce.PaymentHub.PaymentRefundPort))]
     public void Cong_moi_khong_thanh_route(Type kieu)
     {
         Assert.False(typeof(Volo.Abp.IRemoteService).IsAssignableFrom(kieu));

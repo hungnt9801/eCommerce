@@ -470,7 +470,7 @@ public class OrderReturnTienHoanTests
 
     /// <summary>Mỗi thao tác một UoW đã commit, như app service thật: khoá theo phiếu giữ tới hết UoW nên gọi liền hai thao tác
     /// trong **một** UoW là tự chặn chính mình.</summary>
-    private sealed class DichVuTungUow(OrderReturnService sut, UowManagerTra uow)
+    private sealed class DichVuTungUow(OrderReturnService sut, UowManagerTra uow, RepoGia<OrderRefund> lanHoan)
     {
         public Task<OrderReturn> TaoPhieuAsync(
             Guid donId, Guid khoId, string lyDo, string? ghiChu, (Guid, int)[] dong, string khoa,
@@ -494,7 +494,9 @@ public class OrderReturnTienHoanTests
             => ChayAsync(() => sut.DongAsync(id, kieu, ai));
 
         public Task<OrderReturn> GhiNhanHoanTienAsync(Guid id, decimal soTien, StatusActorType kieu, Guid? ai)
-            => ChayAsync(() => sut.GhiNhanHoanTienAsync(id, soTien, kieu, ai));
+            => ChayAsync(() => sut.GhiNhanHoanTienAsync(
+                id, new YeuCauHoanTay(lanHoan.TatCa.Count(x => x.ReturnId == id) + 1, soTien, "UNC-1"),
+                (_, _, _) => Task.FromResult<GiaoDichDaHoan?>(null), kieu, ai));
 
         private async Task<OrderReturn> ChayAsync(Func<Task<OrderReturn>> viec)
         {
@@ -527,12 +529,15 @@ public class OrderReturnTienHoanTests
         services.AddSingleton<IUnitOfWorkManager>(uow);
         services.AddSingleton<ISettingProvider>(new SettingGia(new() { [TenChinhSach.DonHang_CuaSoDoiTra_Ngay] = "7" }));
         services.AddSingleton<IRepository<OrderStatusHistory, Guid>>(lichSuDon);
+        services.AddSingleton<IOrderReturnEventPublisher>(new SuKienPhieuTraGia());
+        var lanHoan = new RepoGia<OrderRefund>();
+        services.AddSingleton<IRepository<OrderRefund, Guid>>(lanHoan);
         bo.Sut = new DichVuTungUow(new OrderReturnService(
             bo.Phieu, bo.Dong, bo.LichSu, bo.Don, bo.DongDon,
             new KhoaPhanTanGia(), new CurrentTenant(AsyncLocalCurrentTenantAccessor.Instance))
         {
             LazyServiceProvider = new AbpLazyServiceProvider(services.BuildServiceProvider())
-        }, uow);
+        }, uow, lanHoan);
 
         return bo;
     }
@@ -600,6 +605,9 @@ public class OrderReturnTienHoanTests
         // Đơn đã về `Open` ⇒ tạo phiếu khác được (số phiếu trùng là chuyện của DB thật — xem integration).
         var phieu2 = await TaoAsync(bo, 1, "K-2");
         Assert.Equal(ReturnStatus.ReturnRequested, bo.DonGoc.ReturnStatus);
+        await bo.Sut.DuyetAsync(phieu2.Id, StatusActorType.Staff, Ai);
+        await bo.Sut.NhanHangAsync(
+            phieu2.Id, [(bo.Dong.TatCa.Single(x => x.ReturnId == phieu2.Id).Id, 1, ReturnDisposition.Damaged)], StatusActorType.Staff, Ai);
 
         // Trần hoàn chỉ tính dòng của **phiếu này** (100.000), không cộng dòng của phiếu đã huỷ (200.000).
         var loi = await Assert.ThrowsAsync<BusinessException>(

@@ -246,12 +246,14 @@ public class DonHangSoKhachTests
             services.AddLogging();
             services.AddSingleton<IUnitOfWorkManager>(Uow);
             services.AddSingleton<IGuidGenerator>(SimpleGuidGenerator.Instance);
+            services.AddSingleton<IOrderReturnEventPublisher>(new SuKienPhieuTraGia());
             services.AddSingleton(DispatchProxy.Create<ICurrentUser, OrderReturnNhanHangTests.NguoiDangNhap>());
             var lazy = new AbpLazyServiceProvider(services.BuildServiceProvider());
             var xuLy = new OrderReturnService(
                 Phieu, Dong, LichSu, Don, new RepoGia<OrderLine>(), new KhoaPhanTanGia(),
                 new CurrentTenant(AsyncLocalCurrentTenantAccessor.Instance)) { LazyServiceProvider = lazy };
-            Sut = new OrderReturnAppService(Phieu, Dong, xuLy, null!, Cong) { LazyServiceProvider = lazy };
+            Sut = new OrderReturnAppService(
+                Phieu, Dong, xuLy, null!, Cong, new RepoGia<OrderRefund>(), new CongHoanTienGia(), new CorrelationGia()) { LazyServiceProvider = lazy };
         }
 
         /// <summary>Phiếu trả <paramref name="soLuong"/> cái, đã nhận đủ và đã hoàn đủ tiền (dòng tiền tính bằng code thật).</summary>

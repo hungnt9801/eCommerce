@@ -47,6 +47,15 @@ public static class eCommerceMetricNames
     /// <summary>`SAL-006` §8.5 — số yêu cầu tạo phiếu trả, nhãn `channel` và `result` (`created`/`duplicate`/`rejected`).</summary>
     public const string SalesReturnRequestedTotal = "sales_return_requested_total";
 
+    /// <summary>`SAL-006` §8.5 — số lần đóng phiếu trả, nhãn `channel` và `result` (`closed`/`blocked_goods`/`blocked_refund`).</summary>
+    public const string SalesReturnClosedTotal = "sales_return_closed_total";
+
+    /// <summary>
+    /// `SAL-006` §8.5 — tổng tiền hoàn theo **đơn vị nhỏ nhất** của loại tiền (VND: đồng), nhãn `channel` và `result`
+    /// (`succeeded`/`failed`/`unknown`).
+    /// </summary>
+    public const string SalesRefundedMinorUnitsTotal = "sales_refunded_minor_units_total";
+
     // ---- Nghiệp vụ ĐỊA CHỈ / danh mục ĐVHC (`ADDR-001` NFR-008/009, WP-18) ----
     /// <summary>
     /// Số lượt nạp danh mục ĐVHC — nhãn <c>trigger</c> (`job`/`import`) và <c>outcome</c>
@@ -268,6 +277,8 @@ public static class eCommerceMetricNames
         // 🆕 `SAL-003` NFR-012 (24/10/2026)
         SalesOrderTransitionTotal,
         SalesReturnRequestedTotal,
+        SalesReturnClosedTotal,
+        SalesRefundedMinorUnitsTotal,
         // 🆕 `WP-18` — `ADDR-001` NFR-008/009 (26/11/2026)
         AddressCatalogSyncTotal,
         AddressCatalogCacheHitsTotal,
@@ -373,6 +384,8 @@ public static class eCommerceMetricNames
             [LoggingFailuresTotal] = nameof(eCommerceMetrics.LoggingFailures),
             [SalesOrderTransitionTotal] = nameof(eCommerceMetrics.SalesOrderTransition),
             [SalesReturnRequestedTotal] = nameof(eCommerceMetrics.SalesReturnRequested),
+            [SalesReturnClosedTotal] = nameof(eCommerceMetrics.SalesReturnClosed),
+            [SalesRefundedMinorUnitsTotal] = nameof(eCommerceMetrics.SalesRefundedMinorUnits),
             [AddressCatalogSyncTotal] = nameof(eCommerceMetrics.AddressCatalogSync),
             [AddressCatalogCacheHitsTotal] = nameof(eCommerceMetrics.AddressCatalogCacheHits),
             [AddressCatalogCacheMissesTotal] = nameof(eCommerceMetrics.AddressCatalogCacheMisses),
@@ -574,6 +587,12 @@ public sealed class eCommerceMetrics : ISingletonDependency
     /// <summary>`SAL-006` §8.5 — số yêu cầu tạo phiếu trả, nhãn `channel`/`result`.</summary>
     public Counter<long> SalesReturnRequested { get; }
 
+    /// <summary>`SAL-006` §8.5 — số lần đóng phiếu trả, nhãn `channel`/`result`.</summary>
+    public Counter<long> SalesReturnClosed { get; }
+
+    /// <summary>`SAL-006` §8.5 — tổng tiền hoàn theo đơn vị nhỏ nhất, nhãn `channel`/`result`.</summary>
+    public Counter<long> SalesRefundedMinorUnits { get; }
+
     /// <summary>`ADDR-001` NFR-008 — số lượt nạp danh mục ĐVHC, nhãn `trigger`/`outcome`.</summary>
     public Counter<long> AddressCatalogSync { get; }
 
@@ -754,6 +773,12 @@ public sealed class eCommerceMetrics : ISingletonDependency
         SalesReturnRequested = _meter.CreateCounter<long>(eCommerceMetricNames.SalesReturnRequestedTotal,
             unit: "{request}",
             description: "Số yêu cầu tạo phiếu trả (SAL-006 §8.5) — nhãn channel/result, CẤM orderId/returnId.");
+        SalesReturnClosed = _meter.CreateCounter<long>(eCommerceMetricNames.SalesReturnClosedTotal,
+            unit: "{return}",
+            description: "Số lần đóng phiếu trả, kể cả bị chặn (SAL-006 §8.5) — nhãn channel/result, CẤM orderId/returnId.");
+        SalesRefundedMinorUnits = _meter.CreateCounter<long>(eCommerceMetricNames.SalesRefundedMinorUnitsTotal,
+            unit: "{minor_unit}",
+            description: "Tổng tiền hoàn theo đơn vị nhỏ nhất (SAL-006 §8.5) — nhãn channel/result, CẤM orderId/returnId.");
 
         AddressCatalogSync = _meter.CreateCounter<long>(eCommerceMetricNames.AddressCatalogSyncTotal,
             unit: "{run}",

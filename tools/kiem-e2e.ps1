@@ -1685,9 +1685,10 @@ select count(*)::text from "ReconRunMismatches" where "Id" = 'e0000000-0000-0000
     $idPhieuTra = 'e0000000-0000-0000-0000-0000000000fd'
     $idDongTra = 'e0000000-0000-0000-0000-0000000000fe'
 
-    # ⚠️ Dọn TRƯỚC (phòng lượt chạy trước bị kill giữa đường): thứ tự **history/lines → phiếu → đơn**;
-    # 🔒 `OrdReturnHistory` có FK `ON DELETE RESTRICT` tới `OrdReturns` ⇒ xoá phiếu trước sẽ **vi phạm FK**.
+    # ⚠️ Dọn TRƯỚC (phòng lượt chạy trước bị kill giữa đường): thứ tự **lần hoàn/history/lines → phiếu → đơn**;
+    # 🔒 `OrdRefunds` và `OrdReturnHistory` có FK `ON DELETE RESTRICT` tới `OrdReturns` ⇒ xoá phiếu trước sẽ **vi phạm FK**.
     Invoke-Psql -Sql @'
+delete from "OrdRefunds" where "ReturnId" = 'e0000000-0000-0000-0000-0000000000fd';
 delete from "OrdReturnHistory" where "ReturnId" = 'e0000000-0000-0000-0000-0000000000fd';
 delete from "OrdReturnLines" where "ReturnId" = 'e0000000-0000-0000-0000-0000000000fd';
 '@ | Out-Null
@@ -1756,10 +1757,10 @@ select count(*)::text from "OrdReturnLines" where "Id" = 'e0000000-0000-0000-000
         (($htmlTraHang -match '>Requested<') -and ($htmlTraHang -match 'Awaiting')) `
         'hai truc doc lap'
 
-    # 📌 Ở `Requested` chỉ có form Duyệt / Từ chối (và ghi nhận hoàn tiền) — **KHÔNG** có form Nhận hàng.
-    # 🔒 Ca này là **chiều ngược**: nếu form Nhận hàng hiện sớm thì người dùng bấm vào sẽ nhận `Sales:0010`.
-    Kq 'S14-E4 trạng thái Requested: có form Từ chối (lyDo) + hoàn tiền, CHƯA có form Nhận hàng (xuLy)' `
-        (($htmlTraHang -match 'name="lyDo"') -and ($htmlTraHang -match 'name="soTien"') -and (-not ($htmlTraHang -match 'name="xuLy"'))) `
+    # 📌 Ở `Requested` chỉ có form Duyệt / Từ chối / Huỷ — **KHÔNG** có form Nhận hàng, **KHÔNG** có form hoàn tay (hàng chưa về).
+    # 🔒 Ca này là **chiều ngược**: form hiện sớm thì người dùng bấm vào sẽ nhận `Sales:0010`. Chiều xuôi của form hoàn tay: `S14-E26`.
+    Kq 'S14-E4 trạng thái Requested: có form Từ chối (lyDo), CHƯA có form hoàn tay (soTien) và form Nhận hàng (xuLy)' `
+        (($htmlTraHang -match 'name="lyDo"') -and (-not ($htmlTraHang -match 'name="soTien"')) -and (-not ($htmlTraHang -match 'name="xuLy"'))) `
         'an nut theo trang thai'
 
     $mTokenTra = [regex]::Match($htmlTraHang, 'name="__RequestVerificationToken"[^>]*value="(?<t>[^"]+)"')
@@ -1778,6 +1779,8 @@ select count(*)::text from "OrdReturnLines" where "Id" = 'e0000000-0000-0000-000
         Kq 'S14-E23 đợt 1 ghi sổ CustomerReturn + DamagedIn' $false 'bo qua vi thieu token'
         Kq 'S14-E24 đợt 2 ghi sổ CustomerReturn + DamagedIn' $false 'bo qua vi thieu token'
         Kq 'S14-E25 sau hai đợt: OnHand = 2 · Damaged = 2' $false 'bo qua vi thieu token'
+        Kq 'S14-E26 hàng về đủ: form hoàn tay có ô chứng từ + attemptNo, có nút Chốt tiền hoàn' $false 'bo qua vi thieu token'
+        Kq 'S14-E27 POST hoàn tay có chứng từ => đúng một dòng OrdRefunds' $false 'bo qua vi thieu token'
     }
     else {
         Kq 'S14-E5 có token chống giả mạo trên /TraHang' $true 'token that tu trang'
@@ -1962,6 +1965,42 @@ from "InvItems" where "Sku" = 'K97E2E-SKU-RT' and "WarehouseId" = 'e0000000-0000
 
         Kq 'S14-E25 sau hai đợt: InvItems OnHand = 2 · Damaged = 2 (hàng lỗi vào kho nhưng không bán được)' `
             ($tonSauHaiDot -eq '1|2|2|4') ("dong ton|OnHand|Damaged|but toan = " + $tonSauHaiDot + " (mong doi 1|2|2|4)")
+
+        # ── ⑤c `W30-2e` — HOÀN TAY CÓ CHỨNG TỪ: form hiện khi hàng về đủ, POST thật ghi đúng một lần hoàn ──────
+        # 🔑 Đo trên trang trả về sau đợt nhận cuối (`$htmlNhanNot`, đã lọc theo đơn probe): phiếu `Received`, tiền còn `Pending`.
+        Kq 'S14-E26 hàng về đủ: form hoàn tay có ô chứng từ + attemptNo = 1, có nút Chốt tiền hoàn' `
+            (($htmlNhanNot -match 'name="soTien"') -and ($htmlNhanNot -match 'name="chungTu"') -and ($htmlNhanNot -match 'name="attemptNo" value="1"') -and ($htmlNhanNot -match ('nut-hoan-tien-' + $idPhieuTra)) -and ($htmlNhanNot -match ('nut-chot-tien-' + $idPhieuTra))) `
+            'form hien khi hoan duoc'
+
+        # 📌 250000 = `RefundAmount` của dòng trả gieo ở trên (2 × 125000) ⇒ hoàn đủ. Đơn probe không có giao dịch đã thu nên
+        # chỉ có trần phiếu, không ghi gì sang `PaymentHub`.
+        $tepHoan = Join-Path $thuMucTam 'trahang-hoan-tien.html'
+        $maHoan = ([string](& $curl -s -b $jar -c $jar -L -o $tepHoan -w '%{http_code}' `
+            --data-urlencode ("__RequestVerificationToken=" + $tokenTra) `
+            --data-urlencode ("id=" + $idPhieuTra) `
+            --data-urlencode ("donId=" + $idDonTra) `
+            --data-urlencode 'soTien=250000' `
+            --data-urlencode 'chungTu=K97E2E-UNC' `
+            --data-urlencode 'attemptNo=1' `
+            ($web + '/TraHang/GhiNhanHoanTien'))).Trim()
+
+        $htmlHoan = if (Test-Path $tepHoan) {
+            GiaiMaHtml ([System.IO.File]::ReadAllText($tepHoan, [Text.Encoding]::UTF8))
+        } else { '' }
+
+        $lanHoanSau = (@(Invoke-Psql -Sql @'
+select count(*)::text || '|' || coalesce(max("AttemptNo")::text, '') || '|' || coalesce(trim_scale(sum("Amount"))::text, '')
+    || '|' || coalesce(max("Method")::text, '') || '|' || coalesce(max("Status")::text, '') || '|' || coalesce(max("EvidenceReference"), '')
+from "OrdRefunds" where "ReturnId" = 'e0000000-0000-0000-0000-0000000000fd';
+'@) -join '').Trim()
+
+        $tienPhieuSau = (@(Invoke-Psql -Sql @'
+select "RefundStatus"::text || '|' || trim_scale("RefundedAmount")::text from "OrdReturns" where "Id" = 'e0000000-0000-0000-0000-0000000000fd';
+'@) -join '').Trim()
+
+        Kq 'S14-E27 POST hoàn tay có chứng từ => đúng một dòng OrdRefunds (Manual, Succeeded) · phiếu Succeeded 250000' `
+            (($maHoan -eq '200') -and ($htmlHoan -match 'Đã GHI NHẬN hoàn tiền phiếu K97E2E-RT-001') -and ($lanHoanSau -eq '1|1|250000|1|1|K97E2E-UNC') -and ($tienPhieuSau -eq '3|250000')) `
+            ("HTTP " + $maHoan + " · so dong|lan|tien|cach|trang thai|chung tu = " + $lanHoanSau + " (mong doi 1|1|250000|1|1|K97E2E-UNC) · RefundStatus|Refunded = " + $tienPhieuSau + " (3|250000)")
     }
 
     # ── ⑤ LỐI VÀO TỪ TRANG ĐƠN + MỤC MENU (màn hình không vô hình) ──────────────────────────────
@@ -2450,9 +2489,13 @@ delete from "OrdOrders" where "Number" like 'WEB-K97E2E%';
 '@ | Out-Null
 
         # 🆕 `S14` — dọn **phiếu trả (RMA) probe**.
-        # 🔒 **THỨ TỰ KHOÁ BẮT BUỘC:** `OrdReturnHistory`/`OrdReturnLines` có FK `ON DELETE RESTRICT` tới
+        # 🔒 **THỨ TỰ KHOÁ BẮT BUỘC:** `OrdRefunds`/`OrdReturnHistory` có FK `ON DELETE RESTRICT` tới
         # `OrdReturns` ⇒ xoá phiếu trước sẽ **vi phạm khoá ngoại** (và bỏ lại rác làm `kiem-db.ps1` nhóm ⑥
         # đỏ ở **lần chạy sau** vì lý do vô hình). 📌 Đơn probe xoá sau cùng (FK `CASCADE` từ đơn → dòng đơn).
+        Invoke-Psql -Sql @'
+delete from "OrdRefunds" where "ReturnId" = 'e0000000-0000-0000-0000-0000000000fd';
+'@ | Out-Null
+
         Invoke-Psql -Sql @'
 delete from "OrdReturnHistory" where "ReturnId" = 'e0000000-0000-0000-0000-0000000000fd';
 '@ | Out-Null
@@ -2705,6 +2748,10 @@ select count(*)::text from "OrdReturnHistory" where "ReturnId" = 'e0000000-0000-
 select count(*)::text from "OrdOrders" where "Id" = 'e0000000-0000-0000-0000-0000000000f9';
 '@) -join '').Trim()
 
+        $conLanHoan = (@(Invoke-Psql -Sql @'
+select count(*)::text from "OrdRefunds" where "ReturnId" = 'e0000000-0000-0000-0000-0000000000fd';
+'@) -join '').Trim()
+
         $conOutboxTra = (@(Invoke-Psql -Sql @'
 select count(*)::text from "AbpEventOutbox" where encode("EventData",'escape') like '%e0000000-0000-0000-0000-0000000000f9%';
 '@) -join '').Trim()
@@ -2713,7 +2760,7 @@ select count(*)::text from "AbpEventOutbox" where encode("EventData",'escape') l
 select count(*)::text from "AbpEventInbox" where encode("EventData",'escape') like '%e0000000-0000-0000-0000-0000000000f9%';
 '@) -join '').Trim()
 
-        Write-Output ("   DON DEP (S14): phieu tra probe con={0} (0) · dong tra con={1} (0) · lich su tra con={2} (0) · don tra con={3} (0) · outbox/inbox cua don tra con={4}/{5} (0/0)" -f $conPhieuTra, $conDongTra, $conLichSuTra, $conDonTra, $conOutboxTra, $conInboxTra)
+        Write-Output ("   DON DEP (S14): phieu tra probe con={0} (0) · dong tra con={1} (0) · lich su tra con={2} (0) · don tra con={3} (0) · outbox/inbox cua don tra con={4}/{5} (0/0) · lan hoan con={6} (0)" -f $conPhieuTra, $conDongTra, $conLichSuTra, $conDonTra, $conOutboxTra, $conInboxTra, $conLanHoan)
 
         $conKhoTra = (@(Invoke-Psql -Sql @'
 select ((select count(*) from "InvStockLedger" where "Sku" = 'K97E2E-SKU-RT')
@@ -2747,7 +2794,7 @@ select count(*)::text from "OrdOrders" where "Id" = 'e0000000-0000-0000-0000-000
 
         Write-Output ("   DON DEP (S14G): phieu HUY probe con={0} (0) · dong tra con={1} (0) · lich su con={2} (0) · dong don con={3} (0) · don con={4} (0)" -f $conPhieuHuy, $conDongTraHuy, $conLichSuHuy, $conDongDonHuy, $conDonHuy)
 
-        if ($con -ne '0' -or $conKho -ne '0' -or $baoMat -ne 'True' -or $conHanMuc -ne '0' -or $conLuot -ne '0' -or $conDongLech -ne '0' -or $conGiaoDich -ne '0' -or $conCatalog -ne '0' -or $conTon -ne '0' -or $conLechProbe -ne '0' -or $conGiaVon -ne '0' -or $conPhieuTra -ne '0' -or $conDongTra -ne '0' -or $conLichSuTra -ne '0' -or $conDonTra -ne '0' -or $conOutboxTra -ne '0' -or $conInboxTra -ne '0' -or $conKhoTra -ne '0' -or $conPhieuHuy -ne '0' -or $conDongTraHuy -ne '0' -or $conLichSuHuy -ne '0' -or $conDongDonHuy -ne '0' -or $conDonHuy -ne '0') {
+        if ($con -ne '0' -or $conKho -ne '0' -or $baoMat -ne 'True' -or $conHanMuc -ne '0' -or $conLuot -ne '0' -or $conDongLech -ne '0' -or $conGiaoDich -ne '0' -or $conCatalog -ne '0' -or $conTon -ne '0' -or $conLechProbe -ne '0' -or $conGiaVon -ne '0' -or $conPhieuTra -ne '0' -or $conDongTra -ne '0' -or $conLichSuTra -ne '0' -or $conDonTra -ne '0' -or $conOutboxTra -ne '0' -or $conInboxTra -ne '0' -or $conLanHoan -ne '0' -or $conKhoTra -ne '0' -or $conPhieuHuy -ne '0' -or $conDongTraHuy -ne '0' -or $conLichSuHuy -ne '0' -or $conDongDonHuy -ne '0' -or $conDonHuy -ne '0') {
             Write-Output '   🚨 DON DEP KHONG DAY DU ⇒ lan chay sau co the XANH VI DU LIEU CU.'
         }
     }

@@ -596,6 +596,7 @@ public class eCommerceHttpApiHostModule : AbpModule
             options.Map(eCommerce.Orders.SalesErrorCodes.TienHoanChuaNgaNgu, System.Net.HttpStatusCode.Conflict);                  // Return 0012
             options.Map(eCommerce.Orders.SalesErrorCodes.HoanTayThieuChungTu, System.Net.HttpStatusCode.BadRequest);               // Return 0013
             options.Map(eCommerce.Orders.SalesErrorCodes.HoanQuaCongDangTat, System.Net.HttpStatusCode.Conflict);                  // Return 0015
+            options.Map(eCommerce.PaymentHub.Payments.PaymentErrorCodes.ConLanHoanChuaRo, System.Net.HttpStatusCode.Conflict);     // Payment 0011
             // `PRO-002` D6 — client gửi OrderDiscount ≠ 0 (Sales).
             options.Map(eCommerce.Orders.SalesErrorCodes.KhongNhanGiamGiaNhapTay, System.Net.HttpStatusCode.BadRequest);           // Sales 0004
             // `PRO-001` `D-298` — tạo đơn có `VoucherRedemptionId` nhưng sổ giải trình không có giảm từ mã.

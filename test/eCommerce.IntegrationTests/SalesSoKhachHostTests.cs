@@ -164,7 +164,7 @@ public class SalesSoKhachHostTests(LoyaltyHostFixture ha)
             Lines = [new ReceiveOrderReturnLineInput { ReturnLineId = phieu.Lines[0].Id, ReceivedQuantity = soLuong, Disposition = "Restock" }]
         }));
         return await GoiAsync<IOrderReturnAppService, OrderReturnDto>(
-            s => s.GhiNhanHoanTienAsync(phieu.Id, new GhiNhanHoanTienInput { SoTien = phieu.Lines[0].RefundAmount }));
+            s => s.GhiNhanHoanTienAsync(phieu.Id, new GhiNhanHoanTienInput { AttemptNo = 1, SoTien = phieu.Lines[0].RefundAmount, EvidenceReference = "UNC-1" }));
     }
 
     private Task<OrderReturnDto> DongAsync(Guid phieuId)

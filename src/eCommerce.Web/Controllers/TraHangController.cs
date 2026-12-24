@@ -1,12 +1,15 @@
 using System.Globalization;
 using eCommerce.Application.Contracts.Sales;
+using eCommerce.Orders;
 using eCommerce.Sales;
 using eCommerce.Sales.Dtos;
+using eCommerce.Settings;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Volo.Abp;
 using Volo.Abp.Authorization.Permissions;
 using Volo.Abp.Domain.Entities;
+using Volo.Abp.Settings;
 using Volo.Abp.Uow;
 
 namespace eCommerce.Web.Controllers;
@@ -21,9 +24,10 @@ namespace eCommerce.Web.Controllers;
 /// giải quyết được vấn đề nó sinh ra để giải quyết.**
 ///
 /// 🔐 **KHÔNG thêm quyền mới.** `[Authorize]` ở đây chỉ là **xác thực**; lớp cưỡng chế thật là
-/// `OrderReturnAppService` (`Orders` cho đọc · `Orders.Return.Approve` cho duyệt/từ chối/đóng/hoàn tiền ·
-/// `Orders.Return.Receive` cho nhận hàng). 📌 Nút nào người dùng **không** có quyền thì **không render**, nhưng
-/// quyền vẫn do app service quyết — ẩn nút **không phải** là bảo vệ.
+/// `OrderReturnAppService` (`Orders` cho đọc · `Orders.Return.Approve` cho duyệt/từ chối/đóng ·
+/// `Orders.Return.Receive` cho nhận hàng · `Orders.Return.RefundManual` cho hoàn tay/chốt tiền hoàn).
+/// 📌 Nút nào người dùng **không** có quyền thì **không render**, nhưng quyền vẫn do app service quyết — ẩn nút **không phải** là
+/// bảo vệ.
 ///
 /// 🚨 **BẮT `BusinessException` ĐỂ HIỆN ĐÚNG MÃ** (`eCommerce:Sales:0010`/`0011`, `eCommerce:Lock:0001`)
 /// thay vì `500` chung. 🔒 Bắt rồi **DỪNG** — **không** nuốt guard: không có nhánh nào bắt lỗi rồi ghi tiếp.
@@ -35,17 +39,20 @@ public class TraHangController : Controller
     private readonly IDonHangAppService _donHang;
     private readonly IAuthorizationService _quyen;
     private readonly IUnitOfWorkManager _uow;
+    private readonly ISettingProvider _thietLap;
 
     public TraHangController(
         IOrderReturnAppService phieuTra,
         IDonHangAppService donHang,
         IAuthorizationService quyen,
-        IUnitOfWorkManager uow)
+        IUnitOfWorkManager uow,
+        ISettingProvider thietLap)
     {
         _phieuTra = phieuTra;
         _donHang = donHang;
         _quyen = quyen;
         _uow = uow;
+        _thietLap = thietLap;
     }
 
     /// <summary>`GET /TraHang?donId=` — danh sách phiếu trả (lọc theo đơn là **tuỳ chọn**).</summary>
@@ -63,6 +70,10 @@ public class TraHangController : Controller
         ViewBag.CoQuyenDuyet = await _quyen.IsGrantedAsync(eCommerceConsts.Permissions.Orders.ReturnApprove);
         ViewBag.CoQuyenNhan = await _quyen.IsGrantedAsync(eCommerceConsts.Permissions.Orders.ReturnReceive);
         ViewBag.CoQuyenDong = await _quyen.IsGrantedAsync(eCommerceConsts.Permissions.Orders.ReturnApprove);
+
+        ViewBag.CoQuyenHoanTien = await _quyen.IsGrantedAsync(eCommerceConsts.Permissions.Orders.ReturnRefundManual);
+        ViewBag.DoiNhanDuHang = ChinhSach.DocCo(
+            await _thietLap.GetOrNullAsync(TenChinhSach.TraHang_DoiNhanHangMoiHoan), macDinh: true, out _);
 
         // 🆕 `S14G` — HUỶ phiếu dùng **đúng quyền của người yêu cầu trả** (`Orders.ReturnRequest`), không phải
         // quyền duyệt: huỷ là *"rút yêu cầu của mình"*, không phải *"quyết định thay khách"*.
@@ -262,10 +273,13 @@ public class TraHangController : Controller
     /// 📌 Nhận `string` rồi **tự parse** theo `InvariantCulture`: dùng `decimal` trực tiếp thì cách hiểu dấu
     /// thập phân phụ thuộc **culture của máy chủ** ⇒ cùng một số do trình duyệt gửi (`100.50`) có thể bind
     /// hỏng ở máy `vi-VN` và thành `0` — một lỗi **chỉ hiện trên môi trường khác**.
+    ///
+    /// `attemptNo` là số lần hoàn mà trang đã hiện: bấm hai lần chỉ ghi một lần, trang cũ ở tab khác bị `Sales:0010`. Thiếu chứng từ
+    /// thì để app service NÉM `Return:0013` cho người dùng thấy đúng mã.
     /// </summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> GhiNhanHoanTien(Guid id, string? soTien, Guid? donId)
+    public async Task<IActionResult> GhiNhanHoanTien(Guid id, string? soTien, string? chungTu, int attemptNo, Guid? donId)
     {
         // 🚨 Giữ **cùng ngưỡng** với `GhiNhanHoanTienInput.SoTien` (`[Range(0.01, …)]`) ⇒ không để
         // validation interceptor biến một con số gõ sai thành `500`.
@@ -276,9 +290,22 @@ public class TraHangController : Controller
             return QuayLai(donId);
         }
 
+        var chungTuSach = chungTu?.Trim();
+
+        if (chungTuSach?.Length > SalesConsts.DoDaiChungTuHoanTien)
+        {
+            TempData["LoiTraHang"] = $"Số chứng từ dài tối đa {SalesConsts.DoDaiChungTuHoanTien} ký tự.";
+            return QuayLai(donId);
+        }
+
         try
         {
-            var kq = await _phieuTra.GhiNhanHoanTienAsync(id, new GhiNhanHoanTienInput { SoTien = tien });
+            var kq = await _phieuTra.GhiNhanHoanTienAsync(id, new GhiNhanHoanTienInput
+            {
+                AttemptNo = attemptNo,
+                SoTien = tien,
+                EvidenceReference = chungTuSach
+            });
 
             TempData["ThongBaoTraHang"] =
                 $"Đã GHI NHẬN hoàn tiền phiếu {kq.ReturnNumber}: {tien:N0} {kq.RefundCurrency} " +
@@ -287,6 +314,33 @@ public class TraHangController : Controller
         catch (BusinessException ex)
         {
             await GhiLoiAsync(ex, "ghi nhận hoàn tiền");
+        }
+
+        return QuayLai(donId);
+    }
+
+    /// <summary>`POST /TraHang/ChotTienHoan` ⇒ `ChotTienHoanAsync`: không trả thêm nữa, để đóng được phiếu. Lý do bắt buộc.</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ChotTienHoan(Guid id, string? lyDo, Guid? donId)
+    {
+        var lyDoSach = lyDo?.Trim();
+
+        if (lyDoSach?.Length > 512)
+        {
+            TempData["LoiTraHang"] = "Lý do chốt tiền hoàn dài tối đa 512 ký tự.";
+            return QuayLai(donId);
+        }
+
+        try
+        {
+            var kq = await _phieuTra.ChotTienHoanAsync(id, new ChotTienHoanInput { LyDo = lyDoSach });
+
+            TempData["ThongBaoTraHang"] = $"Đã CHỐT TIỀN HOÀN phiếu {kq.ReturnNumber}: {kq.RefundStatus}.";
+        }
+        catch (BusinessException ex)
+        {
+            await GhiLoiAsync(ex, "chốt tiền hoàn");
         }
 
         return QuayLai(donId);

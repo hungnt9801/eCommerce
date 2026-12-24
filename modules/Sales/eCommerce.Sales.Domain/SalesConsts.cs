@@ -15,6 +15,22 @@ public static class SalesConsts
         "IX_OrdStatusHistory_TenantId_OrderId_Axis_VersionAfter"
     ];
 
+    /// <summary>
+    /// Unique của `OrdRefunds`: vướng một trong ba nghĩa là người khác vừa ghi lần hoàn của chính phiếu này (khoá phân tán không giữ
+    /// được) ⇒ cũng là xung đột phiên bản.
+    /// </summary>
+    public static readonly string[] IndexLanHoanTien =
+    [
+        "IX_OrdRefunds_TenantId_ReturnId_AttemptNo",
+        "IX_OrdRefunds_TenantId_IdempotencyKey",
+        "IX_OrdRefunds_TenantId_ReturnId_Open"
+    ];
+
+    /// <summary>Độ dài cột `OrdRefunds.EvidenceReference`.</summary>
+    public const int DoDaiChungTuHoanTien = 128;
+
+    public const int DoDaiCorrelationId = 64;
+
     /// <summary>Tên khoá phân tán của Sales. **Không** thêm `ecommerce:` (`KeyPrefix` của ABP đã thêm).</summary>
     public static class LockKeys
     {
@@ -24,6 +40,10 @@ public static class SalesConsts
         /// </summary>
         public static string Return(Guid? tenantId, Guid id) => $"sales:return:{tenantId?.ToString() ?? "host"}:{id}";
     }
+
+    /// <summary>Khoá chống trùng của một lần hoàn (`SAL-006` §7.3): lần thử mới ⇒ khoá mới.</summary>
+    public static string KhoaLanHoan(Guid? tenantId, Guid returnId, int attemptNo)
+        => $"Refund:{tenantId?.ToString() ?? "host"}:{returnId}:{attemptNo}";
 
     public const int ChoKhoaToiDaGiay = 30;
 }

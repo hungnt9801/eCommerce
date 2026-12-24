@@ -79,6 +79,12 @@ public static class PaymentErrorCodes
     /// thật là *"thiếu/trùng mã yêu cầu"* (bài học `INV-003` **`0042`**: mượn mã chung ⇒ chỉ dẫn sai).</summary>
     public const string DongHoanTienKhongHopLe = Nhom + "0010";
 
+    /// <summary>
+    /// Giao dịch còn dòng hoàn `ChoXacNhan`/`KhongXacDinh` (`D-657` (4)) ⇒ cấm hoàn tiếp, kể cả hoàn tay: số còn hoàn được không
+    /// trừ các dòng đó nên hoàn tiếp có thể trả hai lần. Cách xử lý: người đối chiếu với cổng, thử lại không giúp. HTTP `409`.
+    /// </summary>
+    public const string ConLanHoanChuaRo = Nhom + "0011";
+
     // ⚠️ **`eCommerce:Payment:0001` (`PaymentSignatureInvalid`) CỐ Ý KHÔNG KHAI LẠI Ở ĐÂY.**
     // Bản chuẩn của nó nằm ở `eCommerceConsts.ErrorCodes.PaymentSignatureInvalid`
     // (`src/eCommerce.Domain.Shared/eCommerceConsts.cs:324`) và **tầng Application** dùng được nó

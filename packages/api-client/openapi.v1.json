@@ -21949,6 +21949,18 @@
         "type": "integer",
         "format": "int32"
       },
+      "eCommerce.Sales.Dtos.ChotTienHoanInput": {
+        "type": "object",
+        "properties": {
+          "lyDo": {
+            "maxLength": 512,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "eCommerce.Sales.Dtos.CreateOrderReturnInput": {
         "required": [
           "idempotencyKey",
@@ -22010,6 +22022,16 @@
       "eCommerce.Sales.Dtos.GhiNhanHoanTienInput": {
         "type": "object",
         "properties": {
+          "attemptNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "evidenceReference": {
+            "maxLength": 128,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
           "soTien": {
             "maximum": 1.7976931348623157e+308,
             "minimum": 0.01,
@@ -22060,6 +22082,10 @@
             "type": "string",
             "nullable": true
           },
+          "refundStatus": {
+            "type": "string",
+            "nullable": true
+          },
           "reasonCode": {
             "type": "string",
             "nullable": true
@@ -22079,6 +22105,15 @@
           "refundedAmount": {
             "type": "number",
             "format": "double"
+          },
+          "refundProposedAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "lastRefundAttemptNo": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
           },
           "refundCurrency": {
             "type": "string",

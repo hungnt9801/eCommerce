@@ -12,11 +12,22 @@ public class OrderReturnDto
     public string ChannelCode { get; set; } = default!;
     public string Status { get; set; } = default!;
     public string GoodsStatus { get; set; } = default!;
+
+    /// <summary>Trục **tiền**: `NotRequired` · `Pending` · `Processing` · `Succeeded` · `Failed` · `Unknown`.</summary>
+    public string RefundStatus { get; set; } = default!;
+
     public string ReasonCode { get; set; } = default!;
     public string? ReasonText { get; set; }
     public Guid WarehouseId { get; set; }
     public string RefundMethod { get; set; } = default!;
     public decimal RefundedAmount { get; set; }
+
+    /// <summary>Số đề nghị hoàn của phiếu (đã gồm thuế) — trần của mọi lần hoàn cộng lại.</summary>
+    public decimal RefundProposedAmount { get; set; }
+
+    /// <summary>Số lần hoàn gần nhất; `null` = chưa hoàn lần nào ⇒ lần kế tiếp gửi `1`.</summary>
+    public int? LastRefundAttemptNo { get; set; }
+
     public string RefundCurrency { get; set; } = default!;
     public long Version { get; set; }
     public DateTime? ReceivedAtUtc { get; set; }
@@ -110,6 +121,26 @@ public class LyDoTraHangInput
 /// <summary>Ghi nhận **đã hoàn tiền** (thủ công) — `Q4`: chỉ ghi nhận, không gọi cổng.</summary>
 public class GhiNhanHoanTienInput
 {
+    /// <summary>
+    /// Số lần hoàn = `LastRefundAttemptNo + 1`. Thiếu hoặc sai ⇒ NÉM `Sales:0010` ở tầng miền, **không** gắn `[Range]`: mọi nhánh sai
+    /// phải ra cùng một mã.
+    /// </summary>
+    public int AttemptNo { get; set; }
+
+    /// <summary>
+    /// Số chứng từ (uỷ nhiệm chi, biên nhận) — bắt buộc. **Không** gắn `[Required]`: thiếu phải ra `Return:0013`, không phải lỗi
+    /// validation chung.
+    /// </summary>
+    [StringLength(eCommerce.Orders.SalesConsts.DoDaiChungTuHoanTien)]
+    public string? EvidenceReference { get; set; }
+
     [Range(0.01, double.MaxValue, ErrorMessage = "Số tiền hoàn phải lớn hơn 0.")]
     public decimal SoTien { get; set; }
+}
+
+/// <summary>"Chốt tiền hoàn": không trả thêm nữa. Lý do bắt buộc, thiếu ⇒ `Sales:0010` ở tầng miền.</summary>
+public class ChotTienHoanInput
+{
+    [StringLength(512)]
+    public string? LyDo { get; set; }
 }
