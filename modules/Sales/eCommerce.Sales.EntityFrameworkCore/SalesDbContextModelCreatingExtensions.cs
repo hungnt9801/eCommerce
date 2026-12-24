@@ -240,7 +240,7 @@ public static class SalesDbContextModelCreatingExtensions
             // `SAL-006` §5.1 — **hai** unique NND; migration sửa tay.
             b.HasIndex(x => new { x.TenantId, x.ReturnNumber })
                 .IsUnique()
-                .HasDatabaseName("IX_OrdReturns_TenantId_ReturnNumber");
+                .HasDatabaseName(Orders.SalesConsts.IndexSoPhieuTra);
             b.HasIndex(x => new { x.TenantId, x.IdempotencyKey })
                 .IsUnique()
                 .HasDatabaseName("IX_OrdReturns_TenantId_IdempotencyKey");

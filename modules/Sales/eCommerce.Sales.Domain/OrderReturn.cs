@@ -129,6 +129,7 @@ public class OrderReturn : FullAuditedAggregateRoot<Guid>, IMultiTenant
     /// <summary>Số đợt nhận hàng gần nhất đã áp (`D-137`); `null` = chưa nhận đợt nào.</summary>
     public int? LastReceiptRevision { get; protected set; }
 
+    /// <summary>Người **yêu cầu trả**, ghi một lần lúc tạo. Người thao tác về sau nằm ở `OrdReturnHistory`.</summary>
     public string RequestedByActorType { get; protected set; } = default!;
 
     public Guid? RequestedByActorId { get; protected set; }
@@ -136,7 +137,7 @@ public class OrderReturn : FullAuditedAggregateRoot<Guid>, IMultiTenant
     /// <summary>Khoá chống trùng yêu cầu tạo phiếu (`XC-002` BR-005) — **unique** `(TenantId, IdempotencyKey)`.</summary>
     public string IdempotencyKey { get; protected set; } = default!;
 
-    /// <summary>SHA-256 payload canonical — phát hiện **dùng lại khoá với nội dung khác** (`Messaging:0002`).</summary>
+    /// <summary>SHA-256 payload canonical — phát hiện **dùng lại khoá với nội dung khác** (`Messaging:0001`).</summary>
     public string PayloadHash { get; protected set; } = default!;
 
     /// <summary>Bộ đếm của **phiếu** — mỗi chuyển trạng thái +1 (dùng cho `AggregateVersion` của ETO).</summary>
@@ -228,7 +229,6 @@ public class OrderReturn : FullAuditedAggregateRoot<Guid>, IMultiTenant
 
         Status = ReturnLifecycleStatus.Approved;
         Version++;
-        GhiNguoiDung(actorType, actorId);
     }
 
     /// <summary>`Requested → Rejected`. **NÉM** nếu không ở `Requested`. `BR-008`: phải có lý do.</summary>
@@ -250,7 +250,6 @@ public class OrderReturn : FullAuditedAggregateRoot<Guid>, IMultiTenant
         Status = ReturnLifecycleStatus.Rejected;
         KhongPhaiHoanNua();
         Version++;
-        GhiNguoiDung(actorType, actorId);
     }
 
     /// <summary>`Requested|Approved → Cancelled` (khách/đơn huỷ). 🚨 **Cấm** huỷ khi **đã nhận hàng**.</summary>
@@ -276,17 +275,19 @@ public class OrderReturn : FullAuditedAggregateRoot<Guid>, IMultiTenant
         Status = ReturnLifecycleStatus.Cancelled;
         KhongPhaiHoanNua();
         Version++;
-        GhiNguoiDung(actorType, actorId);
     }
 
     /// <summary>Đặt trục tiền **một lần**, ngay khi tạo phiếu: không có gì để hoàn ⇒ `NotRequired`,
     /// còn lại ⇒ `Pending` (kể cả đơn COD chưa thu — `AQ3`).</summary>
-    public void KhoiTaoTienHoan(decimal tongDeNghi)
+    /// <param name="tongThue">Σ thuế **nằm trong** <paramref name="tongDeNghi"/>.</param>
+    public void KhoiTaoTienHoan(decimal tongDeNghi, decimal tongThue = 0m)
     {
         if (Status != ReturnLifecycleStatus.Requested || Version != 0 || RefundStatus != ReturnRefundStatus.NotRequired)
         {
             throw Loi("Trục tiền chỉ khởi tạo một lần, lúc tạo phiếu.");
         }
+
+        TaxRefundedAmount = tongThue;
 
         if (tongDeNghi != 0m)
         {
@@ -375,7 +376,6 @@ public class OrderReturn : FullAuditedAggregateRoot<Guid>, IMultiTenant
         }
 
         Version++;
-        GhiNguoiDung(actorType, actorId);
     }
 
     /// <summary>
@@ -402,7 +402,6 @@ public class OrderReturn : FullAuditedAggregateRoot<Guid>, IMultiTenant
         Status = ReturnLifecycleStatus.Closed;
         ClosedAtUtc = atUtc;
         Version++;
-        GhiNguoiDung(actorType, actorId);
     }
 
     /// <summary>
@@ -451,12 +450,6 @@ public class OrderReturn : FullAuditedAggregateRoot<Guid>, IMultiTenant
         ChuyenTienHoan(luyKe >= tran ? ReturnRefundStatus.Succeeded : ReturnRefundStatus.Pending);
         Version++;
     }
-
-    private void GhiNguoiDung(string actorType, Guid? actorId)
-    {
-        RequestedByActorType = actorType;
-        RequestedByActorId = actorId;
-    }
 }
 
 /// <summary>🆕 **`S14`** — **MỘT DÒNG TRẢ** (`OrdReturnLines`) — bám đúng **một** dòng đơn (`SAL-006` §5.1).</summary>
@@ -479,10 +472,10 @@ public class OrderReturnLine : FullAuditedEntity<Guid>, IMultiTenant
     /// <summary>Số đã trả/đang giữ của dòng đơn **trước** phiếu này.</summary>
     public int ReturnedBeforeQuantity { get; protected set; }
 
-    /// <summary>Phần giảm giá cấp đơn phân bổ cho dòng. `null` = phiếu cũ sai tiền (`AQ7`).</summary>
+    /// <summary>Phần giảm giá cấp đơn phân bổ cho **cả dòng đơn**. `null` = phiếu cũ sai tiền (`AQ7`).</summary>
     public decimal? OrderDiscountAllocatedSnapshot { get; protected set; }
 
-    /// <summary>Phần thuế cấp đơn phân bổ cho dòng. `null` = phiếu cũ sai tiền (`AQ7`).</summary>
+    /// <summary>Phần thuế cấp đơn phân bổ cho **cả dòng đơn**. `null` = phiếu cũ sai tiền (`AQ7`).</summary>
     public decimal? OrderTaxAllocatedSnapshot { get; protected set; }
 
     public int ReceivedQuantity { get; protected set; }
@@ -511,7 +504,10 @@ public class OrderReturnLine : FullAuditedEntity<Guid>, IMultiTenant
         decimal discountAmountSnapshot,
         decimal taxAmountSnapshot,
         int orderLineQuantitySnapshot,
-        int returnedBeforeQuantity) : base(id)
+        int returnedBeforeQuantity,
+        decimal orderDiscountAllocated = 0m,
+        decimal orderTaxAllocated = 0m,
+        string currency = "VND") : base(id)
     {
         if (quantity < 1)
         {
@@ -528,9 +524,27 @@ public class OrderReturnLine : FullAuditedEntity<Guid>, IMultiTenant
         TaxAmountSnapshot = taxAmountSnapshot;
         OrderLineQuantitySnapshot = orderLineQuantitySnapshot;
         ReturnedBeforeQuantity = returnedBeforeQuantity;
+        OrderDiscountAllocatedSnapshot = orderDiscountAllocated;
+        OrderTaxAllocatedSnapshot = orderTaxAllocated;
 
-        // 📌 Tiền hoàn của dòng = giá **sau giảm** (thuế giữ riêng để đảo hoá đơn — `SAL-006` ADR-03).
-        RefundAmount = (unitPriceSnapshot - discountAmountSnapshot) * quantity;
+        RefundAmount = TinhTienHoan(currency).RefundAmount;
+    }
+
+    /// <summary>
+    /// Tính tiền hoàn của dòng **từ snapshot** (`BR-SAL-006-005`), tách tiền hàng và thuế. NÉM với dòng của phiếu cũ
+    /// sai tiền (chưa ghi phân bổ): coi `null` là 0 sẽ ra một số trông hợp lệ mà sai.
+    /// </summary>
+    public TienHoanDong TinhTienHoan(string currency)
+    {
+        if (OrderDiscountAllocatedSnapshot is not { } giamCapDon || OrderTaxAllocatedSnapshot is not { } thueCapDon)
+        {
+            throw new BusinessException(SalesErrorCodes.PhieuTraKhongHopLe)
+                .WithData("lyDo", "Dòng trả chưa ghi phần giảm giá/thuế cấp đơn (phiếu cũ sai tiền).").WithData("sku", Sku);
+        }
+
+        return ReturnRefundCalculator.TinhDong(
+            UnitPriceSnapshot, OrderLineQuantitySnapshot, ReturnedBeforeQuantity, Quantity,
+            DiscountAmountSnapshot + giamCapDon, TaxAmountSnapshot + thueCapDon, currency);
     }
 
     /// <summary>

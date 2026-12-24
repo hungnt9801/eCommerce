@@ -1,7 +1,6 @@
 using eCommerce.Application.Contracts.Sales;
 using eCommerce.Inventory;
 using eCommerce.Orders;
-using eCommerce.Settings;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -9,7 +8,6 @@ using Volo.Abp;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.Application.Services;
 using Volo.Abp.Domain.Repositories;
-using Volo.Abp.Settings;
 
 namespace eCommerce.Application.Sales;
 
@@ -38,22 +36,19 @@ public class OrderStatusAppService : ApplicationService, IOrderStatusAppService
     private readonly IRepository<OrderStatusHistory, Guid> _lichSu;
     private readonly IStockReservationGateway _giuCho;
     private readonly ICustomerReturnGateway _nhapHangHoan;
-    private readonly ISettingProvider _settings;
 
     public OrderStatusAppService(
         IRepository<Order, Guid> donHang,
         IRepository<OrderLine, Guid> dongDon,
         IRepository<OrderStatusHistory, Guid> lichSu,
         IStockReservationGateway giuCho,
-        ICustomerReturnGateway nhapHangHoan,
-        ISettingProvider settings)
+        ICustomerReturnGateway nhapHangHoan)
     {
         _donHang = donHang;
         _dongDon = dongDon;
         _lichSu = lichSu;
         _giuCho = giuCho;
         _nhapHangHoan = nhapHangHoan;
-        _settings = settings;
     }
 
     /// <inheritdoc />
@@ -147,77 +142,19 @@ public class OrderStatusAppService : ApplicationService, IOrderStatusAppService
 
     /// <inheritdoc />
     [Authorize(eCommerceConsts.Permissions.Orders.ReturnRequest)]
-    public async Task<OrderStatusDto> RequestReturnAsync(RequestReturnDto input)
-    {
-        var don = await _donHang.GetAsync(input.OrderId);
-
-        KiemPhienBan(don.ClosureVersion, input.ExpectedVersion, OrderAxis.Closure);
-
-        // 🚨 GUARD NGHIỆP VỤ của cạnh 25 (`SAL-003` §3): **chỉ** yêu cầu trả khi đã GIAO THÀNH CÔNG.
-        // 📌 Bảng chuyển của domain chỉ biết `Open → ReturnRequested`; điều kiện *"đã giao"* + *"trong cửa sổ"*
-        // cần dữ liệu (lịch sử giao) + setting ⇒ đặt ở app service, **không** nhồi vào entity (entity không có
-        // `ISettingProvider`, và nhồi sẽ khiến domain phụ thuộc hạ tầng).
-        if (don.FulfillmentStatus != FulfillmentStatus.Delivered)
-        {
-            throw new BusinessException(OrderErrorCodes.ChuyenTrangThaiKhongHopLe)
-                .WithData("axis", OrderAxis.Closure.ToString())
-                .WithData("from", don.ReturnStatus.ToString())
-                .WithData("to", ReturnStatus.ReturnRequested.ToString())
-                .WithData("lyDo", "Chỉ yêu cầu trả khi đơn đã GIAO THÀNH CÔNG (SAL-003 §3, cạnh 25).");
-        }
-
-        var soNgay = await LayCuaSoDoiTraAsync();
-        var lichSuGiao = await _lichSu.GetListAsync(
-            x => x.OrderId == don.Id
-                 && x.Axis == "Fulfillment"
-                 && x.ToStatus == (int)FulfillmentStatus.Delivered);
-
-        var mocGiao = lichSuGiao.Count == 0 ? (DateTime?)null : lichSuGiao.Max(x => x.OccurredAtUtc);
-
-        if (mocGiao is null || Clock.Now - mocGiao.Value > TimeSpan.FromDays(soNgay))
-        {
-            throw new BusinessException(OrderErrorCodes.ChuyenTrangThaiKhongHopLe)
-                .WithData("axis", OrderAxis.Closure.ToString())
-                .WithData("from", don.ReturnStatus.ToString())
-                .WithData("to", ReturnStatus.ReturnRequested.ToString())
-                .WithData("soNgayCuaSo", soNgay)
-                .WithData("mocGiaoUtc", mocGiao)
-                .WithData("lyDo", $"Đã quá cửa sổ đổi trả {soNgay} ngày kể từ lúc giao thành công.");
-        }
-
-        var lichSu = don.ChuyenKetThuc(
-            ReturnStatus.ReturnRequested,
-            StatusActorType.Staff,
-            CurrentUser.Id,
-            input.ReasonCode,
-            correlationId: null,
-            input.ReasonText);
-
-        await LuuAsync(don);
-
-        return ToDto(don, lichSu.Id);
-    }
+    public Task<OrderStatusDto> RequestReturnAsync(RequestReturnDto input)
+        => Task.FromException<OrderStatusDto>(PhaiQuaPhieuTra(input.OrderId));
 
     /// <inheritdoc />
     [Authorize(eCommerceConsts.Permissions.Orders.ReturnApprove)]
-    public async Task<OrderStatusDto> ApproveReturnAsync(ApproveReturnDto input)
-    {
-        var don = await _donHang.GetAsync(input.OrderId);
+    public Task<OrderStatusDto> ApproveReturnAsync(ApproveReturnDto input)
+        => Task.FromException<OrderStatusDto>(PhaiQuaPhieuTra(input.OrderId));
 
-        KiemPhienBan(don.ClosureVersion, input.ExpectedVersion, OrderAxis.Closure);
-
-        var lichSu = don.ChuyenKetThuc(
-            input.Approve ? ReturnStatus.ReturnApproved : ReturnStatus.ReturnRejected,
-            StatusActorType.Staff,
-            CurrentUser.Id,
-            input.ReasonCode,
-            correlationId: null,
-            input.ReasonText);
-
-        await LuuAsync(don);
-
-        return ToDto(don, lichSu.Id);
-    }
+    /// <summary>`D-652`: đổi trục trả hàng mà không có phiếu làm đơn kẹt, về sau không tạo được phiếu nữa.</summary>
+    private static BusinessException PhaiQuaPhieuTra(Guid orderId)
+        => new BusinessException(OrderErrorCodes.TrangThaiCanDuongKhac)
+            .WithData("orderId", orderId)
+            .WithData("lyDo", "Trả hàng phải đi qua PHIẾU TRẢ (IOrderReturnAppService): tạo phiếu rồi duyệt/từ chối phiếu.");
 
     /// <inheritdoc />
     [Authorize(eCommerceConsts.Permissions.Orders.Cancel)]
@@ -388,26 +325,6 @@ public class OrderStatusAppService : ApplicationService, IOrderStatusAppService
                 $"Checkout:{don.CheckoutIdempotencyKey}",
                 Clock.Now,
                 ReservationStatus.Released);
-
-    /// <summary>
-    /// Đọc **cửa sổ đổi trả** từ setting `Orders.ReturnWindowDays` (mặc định **7**).
-    /// 🔒 Dùng `ChinhSach.DocSo` — **không ném** khi setting bị sửa thành giá trị lạ:
-    /// *"dữ liệu cấu hình cũng là dữ liệu vào"* ⇒ dùng mặc định an toàn + **ghi cảnh báo** (không làm chết API).
-    /// </summary>
-    private async Task<int> LayCuaSoDoiTraAsync()
-    {
-        var giaTriTho = await _settings.GetOrNullAsync(TenChinhSach.DonHang_CuaSoDoiTra_Ngay);
-        var soNgay = ChinhSach.DocSo(giaTriTho, 7, out var hopLe);
-
-        if (!hopLe)
-        {
-            Logger.LogWarning(
-                "Setting {Ten} có giá trị KHÔNG hợp lệ ({GiaTri}) ⇒ dùng mặc định 7 ngày. [SAL-003-CUA-SO]",
-                TenChinhSach.DonHang_CuaSoDoiTra_Ngay, giaTriTho);
-        }
-
-        return (int)Math.Floor(soNgay);
-    }
 
     /// <summary>
     /// BR-009: `ExpectedVersion` lệch ⇒ `eCommerce:Order:0003`. 🔑 **Không** tự sửa/không bỏ qua —

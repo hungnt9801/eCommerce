@@ -20,6 +20,10 @@ public class OrderReturnDto
     public string RefundCurrency { get; set; } = default!;
     public long Version { get; set; }
     public DateTime? ReceivedAtUtc { get; set; }
+
+    /// <summary>Chỉ có nghĩa ở kết quả **tạo phiếu**: `true` = khoá chống trùng đã dùng, đây là phiếu cũ.</summary>
+    public bool AlreadyExists { get; set; }
+
     public List<OrderReturnLineDto> Lines { get; set; } = new();
 }
 

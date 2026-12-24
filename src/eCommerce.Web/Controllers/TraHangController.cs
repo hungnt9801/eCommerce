@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 using Volo.Abp;
 using Volo.Abp.Authorization.Permissions;
 using Volo.Abp.Domain.Entities;
+using Volo.Abp.Uow;
 
 namespace eCommerce.Web.Controllers;
 
@@ -33,15 +34,18 @@ public class TraHangController : Controller
     private readonly IOrderReturnAppService _phieuTra;
     private readonly IDonHangAppService _donHang;
     private readonly IAuthorizationService _quyen;
+    private readonly IUnitOfWorkManager _uow;
 
     public TraHangController(
         IOrderReturnAppService phieuTra,
         IDonHangAppService donHang,
-        IAuthorizationService quyen)
+        IAuthorizationService quyen,
+        IUnitOfWorkManager uow)
     {
         _phieuTra = phieuTra;
         _donHang = donHang;
         _quyen = quyen;
+        _uow = uow;
     }
 
     /// <summary>`GET /TraHang?donId=` — danh sách phiếu trả (lọc theo đơn là **tuỳ chọn**).</summary>
@@ -84,7 +88,7 @@ public class TraHangController : Controller
         }
         catch (BusinessException ex)
         {
-            GhiLoi(ex, "duyệt");
+            await GhiLoiAsync(ex, "duyệt");
         }
 
         return QuayLai(donId);
@@ -113,7 +117,7 @@ public class TraHangController : Controller
         }
         catch (BusinessException ex)
         {
-            GhiLoi(ex, "từ chối");
+            await GhiLoiAsync(ex, "từ chối");
         }
 
         return QuayLai(donId);
@@ -158,7 +162,7 @@ public class TraHangController : Controller
         }
         catch (BusinessException ex)
         {
-            GhiLoi(ex, "huỷ");
+            await GhiLoiAsync(ex, "huỷ");
         }
 
         return QuayLai(donId);
@@ -217,7 +221,7 @@ public class TraHangController : Controller
         }
         catch (BusinessException ex)
         {
-            GhiLoi(ex, "nhận hàng");
+            await GhiLoiAsync(ex, "nhận hàng");
         }
 
         return QuayLai(donId);
@@ -236,7 +240,7 @@ public class TraHangController : Controller
         }
         catch (BusinessException ex)
         {
-            GhiLoi(ex, "đóng");
+            await GhiLoiAsync(ex, "đóng");
         }
 
         return QuayLai(donId);
@@ -272,7 +276,7 @@ public class TraHangController : Controller
         }
         catch (BusinessException ex)
         {
-            GhiLoi(ex, "ghi nhận hoàn tiền");
+            await GhiLoiAsync(ex, "ghi nhận hoàn tiền");
         }
 
         return QuayLai(donId);
@@ -282,9 +286,17 @@ public class TraHangController : Controller
     /// 🚨 Hiện **ĐÚNG MÃ** nghiệp vụ (`eCommerce:Sales:0010` …) + lý do, thay vì `500`.
     /// 📌 ABP trả message chung (`An internal error occurred…`) khi không có bản dịch ⇒ thay bằng hướng dẫn
     /// đọc được, **nhưng mã lỗi luôn được in** — mã là thứ dùng để tra tài liệu/đối chiếu log.
+    ///
+    /// Rollback tường minh: lỗi bị bắt ở đây nên ABP coi action thành công và sẽ **commit** phần đã ghi dở trong UoW của
+    /// request (phiếu đã đổi trạng thái mà đơn thì chưa).
     /// </summary>
-    private void GhiLoi(BusinessException ex, string hanhDong)
+    private async Task GhiLoiAsync(BusinessException ex, string hanhDong)
     {
+        if (_uow.Current is { } uow)
+        {
+            await uow.RollbackAsync();
+        }
+
         var chiTiet = string.IsNullOrWhiteSpace(ex.Message)
             || ex.Message == "An internal error occurred during your request!"
                 ? "Kiểm lại trạng thái hiện tại của phiếu (và quyền của bạn) rồi thử lại."

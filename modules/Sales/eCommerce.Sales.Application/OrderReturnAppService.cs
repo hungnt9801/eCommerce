@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using Volo.Abp;
 using Volo.Abp.Application.Services;
 using Volo.Abp.Domain.Repositories;
+using Volo.Abp.Uow;
 
 namespace eCommerce.Sales;
 
@@ -55,22 +56,25 @@ public class OrderReturnAppService : ApplicationService, IOrderReturnAppService
         return ToDto(phieu, dong);
     }
 
+    /// <remarks>UoW ngoài không transaction: dịch vụ miền tự mở UoW riêng và commit, để thử lại được khi trùng số phiếu.</remarks>
     [Authorize(eCommerceConsts.Permissions.Orders.ReturnRequest)]
+    [UnitOfWork(isTransactional: false)]
     public async Task<OrderReturnDto> TaoPhieuAsync(CreateOrderReturnInput input)
     {
+        var idMoi = GuidGenerator.Create();
         var phieu = await _xuLy.TaoPhieuAsync(
             input.OrderId, input.WarehouseId, input.ReasonCode, input.ReasonText,
             input.Lines.Select(l => (l.OrderLineId, l.Quantity)).ToList(),
-            input.IdempotencyKey, StatusActorType.Staff, CurrentUser.Id);
+            input.IdempotencyKey, StatusActorType.Staff, CurrentUser.Id, id: idMoi);
 
         Logger.LogInformation(
             "PHIẾU TRẢ (`S14`): {Phieu} cho đơn {Don} · {SoDong} dòng. [S14-API-TAO]",
             phieu.ReturnNumber, phieu.OrderId, input.Lines.Count);
 
-        // Phiếu + dòng mới chèn `autoSave: false` ⇒ phải đẩy xuống DB (cùng UoW) rồi mới đọc lại được.
-        await CurrentUnitOfWork!.SaveChangesAsync();
+        var dto = await GetAsync(phieu.Id);
+        dto.AlreadyExists = phieu.Id != idMoi;
 
-        return await GetAsync(phieu.Id);
+        return dto;
     }
 
     [Authorize(eCommerceConsts.Permissions.Orders.ReturnApprove)]

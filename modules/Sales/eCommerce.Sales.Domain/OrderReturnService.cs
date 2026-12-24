@@ -1,3 +1,7 @@
+using System.Data.Common;
+using eCommerce.Kernel.Data;
+using eCommerce.Kernel.Observability;
+using eCommerce.Settings;
 using Microsoft.Extensions.Logging;
 using Volo.Abp;
 using Volo.Abp.Data;
@@ -5,6 +9,8 @@ using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Domain.Services;
 using Volo.Abp.DistributedLocking;
 using Volo.Abp.MultiTenancy;
+using Volo.Abp.Settings;
+using Volo.Abp.Uow;
 
 namespace eCommerce.Orders;
 
@@ -19,11 +25,12 @@ namespace eCommerce.Orders;
 ///
 /// 🚨 **GIỮ CHỖ TRẢ NGAY KHI TẠO PHIẾU** (`OrderLine.TangTra`): phiếu bị **từ chối/huỷ** thì trả lại
 /// (`GiamTra`). Hai phiếu đồng thời cùng dòng đơn ⇒ chỉ một phiếu qua được (khoá + guard) ⇒ **không trả vượt**.
+///
+/// Khoá phân tán (`BR-SAL-006-016`): tạo phiếu giữ khoá theo **đơn**, mọi thao tác sau giữ khoá theo **phiếu**, đều tới
+/// sau khi commit.
 /// </summary>
 public class OrderReturnService : DomainService
 {
-    public const int ChoKhoaToiDaGiay = 30;
-
     private readonly IRepository<OrderReturn, Guid> _phieuTra;
     private readonly IRepository<OrderReturnLine, Guid> _dongTra;
     private readonly IRepository<OrderReturnHistory, Guid> _lichSu;
@@ -50,11 +57,23 @@ public class OrderReturnService : DomainService
         _currentTenant = currentTenant;
     }
 
+    private IUnitOfWorkManager UowManager => LazyServiceProvider.LazyGetRequiredService<IUnitOfWorkManager>();
+
+    private ISettingProvider Settings => LazyServiceProvider.LazyGetRequiredService<ISettingProvider>();
+
+    private IRepository<OrderStatusHistory, Guid> LichSuDon
+        => LazyServiceProvider.LazyGetRequiredService<IRepository<OrderStatusHistory, Guid>>();
+
+    private eCommerceMetrics? Metrics => LazyServiceProvider.LazyGetService<eCommerceMetrics>();
+
+    private SalesUowLockHolder Khoa => new(_distributedLock, UowManager, Logger, Metrics);
+
     /// <summary>
-    /// Tạo phiếu trả. **NÉM** `Sales:0010` khi thiếu dữ liệu/đơn không hợp lệ; `Sales:0011` khi **trả vượt**
-    /// số đã mua của một dòng.
-    /// 📌 Idempotent theo `idempotencyKey`: gọi lại **cùng khoá** trả về phiếu cũ, **không** tạo phiếu thứ hai.
+    /// Tạo phiếu trả và **commit** (UoW riêng). NÉM `Sales:0010` khi thiếu dữ liệu/đơn không hợp lệ, `Return:0005` khi đơn
+    /// chưa giao hoặc quá cửa sổ, `Sales:0011` khi trả vượt, `Messaging:0001` khi dùng lại khoá với nội dung khác.
+    /// Idempotent theo <paramref name="idempotencyKey"/>: gọi lại cùng khoá, cùng nội dung trả về phiếu cũ.
     /// </summary>
+    /// <param name="id">Id cấp cho phiếu **mới**; kết quả mang id khác ⇒ là phiếu đã có từ trước.</param>
     public async Task<OrderReturn> TaoPhieuAsync(
         Guid orderId,
         Guid warehouseId,
@@ -64,54 +83,178 @@ public class OrderReturnService : DomainService
         string idempotencyKey,
         StatusActorType actorType,
         Guid? actorId,
-        DateTime? atUtc = null)
+        DateTime? atUtc = null,
+        Guid? id = null)
     {
-        var at = atUtc ?? DateTime.UtcNow;
-
         if (lines.Count == 0)
         {
             throw Loi("Phiếu trả phải có ít nhất một dòng.");
         }
 
-        var tenKhoa = $"sales:return:{_currentTenant.Id?.ToString() ?? "host"}:{orderId}";
+        var yeuCau = new YeuCauTao(
+            id ?? GuidGenerator.Create(), orderId, warehouseId, reasonCode, reasonText, lines,
+            (idempotencyKey ?? string.Empty).Trim(), actorType, actorId, atUtc ?? DateTime.UtcNow);
 
-        await using var khoa = await _distributedLock.TryAcquireAsync(tenKhoa, TimeSpan.FromSeconds(ChoKhoaToiDaGiay))
-            ?? throw new BusinessException(eCommerceConsts.ErrorCodes.KhongGianhDuocKhoa)
-                .WithData("khoa", tenKhoa).WithData("choGiay", ChoKhoaToiDaGiay);
+        await using var khoa = await Khoa.GiuAsync(SalesConsts.LockKeys.Return(_currentTenant.Id, orderId));
 
-        // ── IDEMPOTENCY (BR-003): cùng khoá ⇒ trả kết quả cũ, KHÔNG tạo phiếu thứ hai ──────────────
-        var daCo = await _phieuTra.FirstOrDefaultAsync(x => x.IdempotencyKey == idempotencyKey);
+        try
+        {
+            var phieu = await TaoVaThuLaiAsync(yeuCau);
+            DemYeuCauTra(phieu.ChannelCode, phieu.Id == yeuCau.Id ? "created" : "duplicate");
+            return phieu;
+        }
+        catch (BusinessException)
+        {
+            DemYeuCauTra(yeuCau.Kenh, "rejected");
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Số phiếu cấp bằng phép đếm nên hai **đơn khác nhau** cùng lúc có thể trùng số. `23505` làm hỏng cả transaction ⇒ thử
+    /// lại **một** lần bằng UoW mới; lỗi khác hoặc hỏng lần hai thì để nổi lên.
+    /// </summary>
+    private async Task<OrderReturn> TaoVaThuLaiAsync(YeuCauTao yeuCau)
+    {
+        for (var lan = 1; ; lan++)
+        {
+            try
+            {
+                using var uow = UowManager.Begin(requiresNew: true, isTransactional: true);
+                var phieu = await TaoTrongUowAsync(yeuCau);
+                await uow.CompleteAsync();
+                return phieu;
+            }
+            catch (Exception ex) when (lan == 1 && LaTrungUnique(ex, SalesConsts.IndexSoPhieuTra))
+            {
+                Logger.LogWarning("PHIẾU TRẢ: trùng số phiếu khi tạo cho đơn {Don} ⇒ cấp số lại. [SAL-006-TRUNG-SO]", yeuCau.OrderId);
+            }
+            catch (Exception ex) when (LaXungDotPhienBan(ex))
+            {
+                throw XungDot(ex).WithData("orderId", yeuCau.OrderId);
+            }
+        }
+    }
+
+    private async Task<OrderReturn> TaoTrongUowAsync(YeuCauTao yeuCau)
+    {
+        var (orderId, at) = (yeuCau.OrderId, yeuCau.At);
+        var daCo = await _phieuTra.FirstOrDefaultAsync(x => x.IdempotencyKey == yeuCau.IdempotencyKey);
 
         if (daCo is not null)
         {
-            Logger.LogInformation(
-                "PHIẾU TRẢ (`S14`): khoá idempotency {Khoa} đã dùng ⇒ trả phiếu cũ {Phieu}.",
-                idempotencyKey, daCo.ReturnNumber);
+            // Phiếu tạo trước `W30-2b` băm theo công thức cũ (không có kho, lý do) ⇒ chấp nhận cả hai.
+            if (daCo.PayloadHash != BamPayload(yeuCau) && daCo.PayloadHash != BamPayloadCu(orderId, yeuCau.Lines))
+            {
+                throw new BusinessException(SalesErrorCodes.KhoaChongTrungKhacNoiDung)
+                    .WithData("lyDo", "Khoá chống trùng đã dùng cho một yêu cầu trả hàng có nội dung khác.")
+                    .WithData("returnId", daCo.Id);
+            }
 
             return daCo;
         }
 
         var don = await _don.FindAsync(orderId) ?? throw Loi("Không tìm thấy đơn.").WithData("orderId", orderId);
+        yeuCau.Kenh = don.ChannelCode;
 
         if (don.Status == OrderStatus.Cancelled)
         {
             throw Loi("Đơn đã HUỶ ⇒ không tạo phiếu trả.").WithData("orderId", orderId);
         }
 
-        var dongDon = await _dongDon.GetListAsync(x => x.OrderId == orderId);
-        var theoId = dongDon.ToDictionary(x => x.Id);
+        await KiemCuaSoDoiTraAsync(don, at);
 
-        var payloadHash = BamPayload(orderId, lines);
+        // Qua máy trạng thái, không gán tay.
+        void DonSangYeuCauTra() => don.ChuyenKetThuc(ReturnStatus.ReturnRequested, yeuCau.ActorType, yeuCau.ActorId,
+            yeuCau.ReasonCode, correlationId: null, reasonText: yeuCau.ReasonText, occurredAtUtc: at);
 
-        var soPhieu = await CapSoPhieuAsync(at);
+        if (!OrderStateMachine.CoCanh(OrderAxis.Closure, (int)don.ReturnStatus, (int)ReturnStatus.ReturnRequested))
+        {
+            DonSangYeuCauTra();     // NÉM `Order:0001`/`0006` trước khi giữ chỗ: phiếu thứ hai không được ra `Sales:0011`
+        }
+
         var phieu = new OrderReturn(
-            GuidGenerator.Create(), orderId, soPhieu, don.ChannelCode, warehouseId, reasonCode, reasonText,
-            idempotencyKey, payloadHash, actorType.ToString(), actorId,
+            yeuCau.Id, orderId, await CapSoPhieuAsync(at), don.ChannelCode, yeuCau.WarehouseId, yeuCau.ReasonCode,
+            yeuCau.ReasonText, yeuCau.IdempotencyKey, BamPayload(yeuCau), yeuCau.ActorType.ToString(), yeuCau.ActorId,
             refundCurrency: don.Currency, correlationId: null);
+
+        var dongTra = await TaoDongTraAsync(phieu, don, yeuCau.Lines);
+
+        phieu.KhoiTaoTienHoan(dongTra.Sum(x => x.RefundAmount), dongTra.Sum(x => x.TinhTienHoan(don.Currency).Thue));
+        DonSangYeuCauTra();
 
         await _phieuTra.InsertAsync(phieu, autoSave: false);
 
-        var daTao = new List<OrderReturnLine>();
+        foreach (var dong in dongTra)
+        {
+            await _dongTra.InsertAsync(dong, autoSave: false);
+        }
+
+        await _don.UpdateAsync(don, autoSave: false);
+
+        await GhiLichSuAsync(phieu, "Lifecycle", -1, (int)ReturnLifecycleStatus.Requested, yeuCau.ActorType, yeuCau.ActorId,
+            yeuCau.ReasonCode, yeuCau.ReasonText, at);
+
+        Logger.LogInformation(
+            "PHIẾU TRẢ (`S14`): tạo {Phieu} cho đơn {Don} · {SoDong} dòng · lý do {LyDo}. [S14-TAO]",
+            phieu.ReturnNumber, don.Number, dongTra.Count, yeuCau.ReasonCode);
+
+        return phieu;
+    }
+
+    /// <summary>`BR-SAL-006-001` (F19): đơn đã giao **và** còn trong `Orders.ReturnWindowDays` ngày kể từ lần giao gần nhất.</summary>
+    private async Task KiemCuaSoDoiTraAsync(Order don, DateTime at)
+    {
+        if (don.FulfillmentStatus != FulfillmentStatus.Delivered)
+        {
+            throw NgoaiCuaSo("Chỉ tạo phiếu trả khi đơn đã GIAO THÀNH CÔNG.");
+        }
+
+        var lichSuGiao = await LichSuDon.GetListAsync(x => x.OrderId == don.Id
+            && x.Axis == nameof(OrderAxis.Fulfillment) && x.ToStatus == (int)FulfillmentStatus.Delivered);
+
+        if (lichSuGiao.Count == 0)
+        {
+            throw NgoaiCuaSo("Đơn không có mốc giao thành công ⇒ không tính được cửa sổ đổi trả.");
+        }
+
+        var soNgay = await LayCuaSoDoiTraAsync();
+        var mocGiao = lichSuGiao.Max(x => x.OccurredAtUtc);
+
+        if (at - mocGiao > TimeSpan.FromDays(soNgay))
+        {
+            throw NgoaiCuaSo($"Đã quá cửa sổ đổi trả {soNgay} ngày kể từ lúc giao thành công.")
+                .WithData("mocGiaoUtc", mocGiao).WithData("soNgayCuaSo", soNgay);
+        }
+
+        BusinessException NgoaiCuaSo(string lyDo) => new BusinessException(SalesErrorCodes.TraHangNgoaiCuaSo)
+            .WithData("lyDo", lyDo).WithData("orderId", don.Id);
+    }
+
+    /// <summary>Setting sai định dạng ⇒ dùng mặc định và ghi cảnh báo, không làm chết API.</summary>
+    private async Task<int> LayCuaSoDoiTraAsync()
+    {
+        var giaTriTho = await Settings.GetOrNullAsync(TenChinhSach.DonHang_CuaSoDoiTra_Ngay);
+        var soNgay = ChinhSach.DocSo(giaTriTho, 7, out var hopLe);
+
+        if (!hopLe)
+        {
+            Logger.LogWarning(
+                "Setting {Ten} có giá trị KHÔNG hợp lệ ({GiaTri}) ⇒ dùng mặc định 7 ngày. [SAL-003-CUA-SO]",
+                TenChinhSach.DonHang_CuaSoDoiTra_Ngay, giaTriTho);
+        }
+
+        return (int)Math.Floor(soNgay);
+    }
+
+    /// <summary>Giữ chỗ trả trên dòng đơn và dựng dòng trả với tiền hoàn theo `BR-SAL-006-005`. **Chưa** ghi dòng trả.</summary>
+    private async Task<List<OrderReturnLine>> TaoDongTraAsync(
+        OrderReturn phieu, Order don, IReadOnlyCollection<(Guid OrderLineId, int Quantity)> lines)
+    {
+        var dongDon = await _dongDon.GetListAsync(x => x.OrderId == don.Id);
+        var theoId = dongDon.ToDictionary(x => x.Id);
+        var phanBo = ReturnRefundCalculator.PhanBo(dongDon, don.DiscountTotal, don.TaxTotal, don.Currency);
+        var ketQua = new List<OrderReturnLine>();
 
         foreach (var (orderLineId, soLuong) in lines)
         {
@@ -120,45 +263,68 @@ public class OrderReturnService : DomainService
                 throw Loi("Dòng đơn KHÔNG thuộc đơn này.").WithData("orderLineId", orderLineId);
             }
 
-            // Đọc **trước** `TangTra`: số đã trả/đang giữ trước phiếu này.
-            var daTraTruoc = dongGoc.ReturnedQuantity;
+            var cuaDong = phanBo[orderLineId];
+            var daTraTruoc = dongGoc.ReturnedQuantity;      // đọc **trước** `TangTra`
 
-            // 🚨 HÀNG RÀO ADR-11 — kiểm **và** giữ chỗ trên chính dòng đơn.
+            if (daTraTruoc > 0)
+            {
+                foreach (var cu in await LayDongTraConHieuLucAsync(don.Id, orderLineId))
+                {
+                    ReturnRefundCalculator.KiemPhanBoKhongDoi(
+                        cuaDong, cu.OrderDiscountAllocatedSnapshot, cu.OrderTaxAllocatedSnapshot);
+                }
+            }
+
+            // HÀNG RÀO ADR-11 — kiểm **và** giữ chỗ trên chính dòng đơn.
             dongGoc.TangTra(soLuong);
             await _dongDon.UpdateAsync(dongGoc, autoSave: false);
 
-            var dongTra = new OrderReturnLine(
+            ketQua.Add(new OrderReturnLine(
                 GuidGenerator.Create(), phieu.Id, dongGoc.Id, dongGoc.Sku, soLuong,
-                dongGoc.UnitPrice, dongGoc.DiscountAmount, dongGoc.TaxAmount, dongGoc.Quantity, daTraTruoc);
-
-            daTao.Add(dongTra);
-            await _dongTra.InsertAsync(dongTra, autoSave: false);
+                dongGoc.UnitPrice, dongGoc.DiscountAmount, dongGoc.TaxAmount, dongGoc.Quantity, daTraTruoc,
+                cuaDong.Giam, cuaDong.Thue, don.Currency));
         }
 
-        phieu.KhoiTaoTienHoan(daTao.Sum(x => x.RefundAmount));
+        return ketQua;
+    }
 
-        // Đơn chuyển trục kết thúc sang `ReturnRequested` — qua máy trạng thái, không gán tay.
-        var lichSuDon = don.ChuyenKetThuc(ReturnStatus.ReturnRequested, actorType, actorId, reasonCode,
-            correlationId: null, reasonText: reasonText, occurredAtUtc: at);
+    /// <summary>Các lần trả trước của một dòng đơn, trừ phiếu bị từ chối/huỷ (đã nhả giữ chỗ).</summary>
+    private async Task<List<OrderReturnLine>> LayDongTraConHieuLucAsync(Guid orderId, Guid orderLineId)
+    {
+        var phieu = (await _phieuTra.GetListAsync(x => x.OrderId == orderId
+                && x.Status != ReturnLifecycleStatus.Rejected && x.Status != ReturnLifecycleStatus.Cancelled))
+            .Select(x => x.Id).ToHashSet();
 
-        await _don.UpdateAsync(don, autoSave: false);
+        return (await _dongTra.GetListAsync(x => x.OrderLineId == orderLineId)).Where(x => phieu.Contains(x.ReturnId)).ToList();
+    }
 
-        await GhiLichSuAsync(phieu, "Lifecycle", -1, (int)ReturnLifecycleStatus.Requested, actorType, actorId,
-            reasonCode, reasonText, at);
+    private void DemYeuCauTra(string kenh, string ketQua)
+        => Metrics?.SalesReturnRequested.Add(1,
+            new KeyValuePair<string, object?>(eCommerceMetricTags.Channel, kenh),
+            new KeyValuePair<string, object?>(eCommerceMetricTags.Result, ketQua));
 
-        Logger.LogInformation(
-            "PHIẾU TRẢ (`S14`): tạo {Phieu} cho đơn {Don} · {SoDong} dòng · lý do {LyDo}. [S14-TAO]",
-            phieu.ReturnNumber, don.Number, daTao.Count, reasonCode);
+    private static bool LaXungDotPhienBan(Exception ex)
+        => ex is AbpDbConcurrencyException || LaTrungUnique(ex, SalesConsts.IndexPhienBanLichSu);
 
-        // `lichSuDon` đã được aggregate đơn ghi vào `StatusHistory`; chỉ cần giữ tham chiếu để tránh cảnh báo.
-        _ = lichSuDon;
+    /// <summary>Đọc `SqlState`/`ConstraintName` không phụ thuộc trực tiếp Npgsql.</summary>
+    private static bool LaTrungUnique(Exception ex, params string[] tenIndex)
+    {
+        for (var e = (Exception?)ex; e is not null; e = e.InnerException)
+        {
+            if (e is DbException db
+                && ViPhamRangBuocDb.LaViPhamDuyNhat(db.SqlState)
+                && e.GetType().GetProperty("ConstraintName")?.GetValue(e) is string ten && tenIndex.Contains(ten))
+            {
+                return true;
+            }
+        }
 
-        return phieu;
+        return false;
     }
 
     public async Task<OrderReturn> DuyetAsync(Guid id, StatusActorType actorType, Guid? actorId, DateTime? atUtc = null)
     {
-        var phieu = await LayAsync(id);
+        var phieu = await KhoaVaLayAsync(id);
         var truoc = phieu.Status;
 
         phieu.Duyet(actorType.ToString(), actorId);
@@ -174,7 +340,7 @@ public class OrderReturnService : DomainService
 
     public async Task<OrderReturn> TuChoiAsync(Guid id, string lyDo, StatusActorType actorType, Guid? actorId, DateTime? atUtc = null)
     {
-        var phieu = await LayAsync(id);
+        var phieu = await KhoaVaLayAsync(id);
         var truoc = phieu.Status;
         var truocTien = phieu.RefundStatus;
 
@@ -195,7 +361,7 @@ public class OrderReturnService : DomainService
 
     public async Task<OrderReturn> HuyAsync(Guid id, string lyDo, StatusActorType actorType, Guid? actorId, DateTime? atUtc = null)
     {
-        var phieu = await LayAsync(id);
+        var phieu = await KhoaVaLayAsync(id);
         var truoc = phieu.Status;
         var truocTien = phieu.RefundStatus;
 
@@ -235,7 +401,7 @@ public class OrderReturnService : DomainService
         DateTime? atUtc = null)
     {
         var at = atUtc ?? DateTime.UtcNow;
-        var phieu = await LayAsync(id);
+        var phieu = await KhoaVaLayAsync(id);
 
         var dong = await _dongTra.GetListAsync(x => x.ReturnId == id);
         var theoId = dong.ToDictionary(x => x.Id);
@@ -309,7 +475,7 @@ public class OrderReturnService : DomainService
 
     public async Task<OrderReturn> DongAsync(Guid id, StatusActorType actorType, Guid? actorId, DateTime? atUtc = null)
     {
-        var phieu = await LayAsync(id);
+        var phieu = await KhoaVaLayAsync(id);
         var truoc = phieu.Status;
 
         phieu.Dong(actorType.ToString(), actorId, atUtc ?? DateTime.UtcNow);
@@ -323,7 +489,7 @@ public class OrderReturnService : DomainService
     /// <summary>Ghi nhận **đã hoàn tiền** (thủ công) — `Q4`: chỉ ghi nhận, không gọi cổng.</summary>
     public async Task<OrderReturn> GhiNhanHoanTienAsync(Guid id, decimal soTien, StatusActorType actorType, Guid? actorId)
     {
-        var phieu = await LayAsync(id);
+        var phieu = await KhoaVaLayAsync(id);
         var truocTien = phieu.RefundStatus;
         var truocVersion = phieu.Version;
         var tongDeNghi = (await _dongTra.GetListAsync(x => x.ReturnId == id)).Sum(x => x.RefundAmount);
@@ -394,15 +560,39 @@ public class OrderReturnService : DomainService
         await _don.UpdateAsync(don, autoSave: false);
     }
 
-    private async Task<OrderReturn> LayAsync(Guid id)
-        => await _phieuTra.FindAsync(id)
-           ?? throw new BusinessException(SalesErrorCodes.PhieuTraKhongHopLe)
-               .WithData("lyDo", "Không tìm thấy phiếu trả.").WithData("returnId", id);
+    /// <summary>Giành khoá **trước** rồi mới đọc: đọc trước thì người thua khoá vẫn thao tác trên dữ liệu cũ.</summary>
+    private async Task<OrderReturn> KhoaVaLayAsync(Guid id)
+    {
+        await Khoa.GiuDenHetUowAsync(SalesConsts.LockKeys.Return(_currentTenant.Id, id));
 
+        return await _phieuTra.FindAsync(id) ?? throw Loi("Không tìm thấy phiếu trả.").WithData("returnId", id);
+    }
+
+    /// <summary>Hàng rào DB khi khoá phân tán không giữ được (`BR-SAL-006-022`): phiên bản lệch ⇒ `Return:0002`.</summary>
     private async Task<OrderReturn> LuuAsync(OrderReturn phieu)
     {
-        await _phieuTra.UpdateAsync(phieu, autoSave: true);
+        try
+        {
+            await _phieuTra.UpdateAsync(phieu, autoSave: true);
+        }
+        catch (Exception ex) when (LaXungDotPhienBan(ex))
+        {
+            throw XungDot(ex).WithData("returnId", phieu.Id);
+        }
+
         return phieu;
+    }
+
+    /// <summary>
+    /// **Không** gắn <paramref name="ex"/> làm `InnerException`: bộ lọc ở Host (`ViPhamRangBuocDb.LaXungDotDuLieu`) dò cả
+    /// chuỗi và sẽ đổi mã thành `Db:0002`.
+    /// </summary>
+    private BusinessException XungDot(Exception ex)
+    {
+        Logger.LogWarning(ex, "PHIẾU TRẢ: xung đột phiên bản lúc lưu. [SAL-006-XUNG-DOT]");
+
+        return new BusinessException(SalesErrorCodes.TraHangXungDotPhienBan)
+            .WithData("lyDo", "Phiếu trả hoặc đơn vừa bị người khác sửa ⇒ tải lại rồi thao tác.");
     }
 
     /// <summary>Trả lại phần **giữ chỗ trả** khi phiếu bị từ chối/huỷ (đối xứng với `TangTra`).</summary>
@@ -439,11 +629,10 @@ public class OrderReturnService : DomainService
             reasonCode, reasonText, GuidGenerator.Create(), version ?? phieu.Version, atUtc), autoSave: false);
     }
 
-    /// <summary>SHA-256 của payload **canonical** (đơn + các dòng đã sắp xếp) — phát hiện dùng lại khoá.</summary>
     /// <summary>
     /// Số kế tiếp = số phiếu **mang tiền tố của ngày** + 1, kể cả phiếu huỷ/từ chối/xoá mềm (unique
     /// `(TenantId, ReturnNumber)` vẫn giữ chỗ của chúng). Đếm theo tiền tố, không theo `CreationTime` (khác múi giờ
-    /// với `atUtc` được). Chưa chịu được đua giữa hai đơn: DB chặn bằng unique, thử lại là lát `W30-2b`.
+    /// với `atUtc` được). Hai đơn cùng lúc có thể ra cùng số: DB chặn bằng unique, <see cref="TaoVaThuLaiAsync"/> thử lại.
     /// </summary>
     private async Task<string> CapSoPhieuAsync(DateTime atUtc)
     {
@@ -455,18 +644,43 @@ public class OrderReturnService : DomainService
         return SinhSoPhieuTra.Sinh(atUtc, daCap + 1);
     }
 
-    private static string BamPayload(Guid orderId, IReadOnlyCollection<(Guid OrderLineId, int Quantity)> lines)
-    {
-        var noiDung = orderId + "|" + string.Join(";", lines
+    /// <summary>SHA-256 của payload **canonical** (đơn, kho, lý do, các dòng đã sắp xếp) — phát hiện dùng lại khoá.</summary>
+    private static string BamPayload(YeuCauTao yeuCau)
+        => Bam($"{yeuCau.WarehouseId}|{yeuCau.ReasonCode?.Trim()}|{NoiDungDon(yeuCau.OrderId, yeuCau.Lines)}");
+
+    /// <summary>Công thức của phiếu tạo trước `W30-2b`. Chỉ dùng để **so**, không ghi mới.</summary>
+    private static string BamPayloadCu(Guid orderId, IReadOnlyCollection<(Guid OrderLineId, int Quantity)> lines)
+        => Bam(NoiDungDon(orderId, lines));
+
+    private static string NoiDungDon(Guid orderId, IReadOnlyCollection<(Guid OrderLineId, int Quantity)> lines)
+        => orderId + "|" + string.Join(";", lines
             .OrderBy(x => x.OrderLineId)
             .Select(x => $"{x.OrderLineId}:{x.Quantity}"));
 
+    private static string Bam(string noiDung)
+    {
         var bam = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(noiDung));
         return Convert.ToHexString(bam).ToLowerInvariant();
     }
 
     private static BusinessException Loi(string lyDo)
         => new BusinessException(SalesErrorCodes.PhieuTraKhongHopLe).WithData("lyDo", lyDo);
+
+    private sealed record YeuCauTao(
+        Guid Id,
+        Guid OrderId,
+        Guid WarehouseId,
+        string ReasonCode,
+        string? ReasonText,
+        IReadOnlyCollection<(Guid OrderLineId, int Quantity)> Lines,
+        string IdempotencyKey,
+        StatusActorType ActorType,
+        Guid? ActorId,
+        DateTime At)
+    {
+        /// <summary>Nhãn metric khi yêu cầu bị từ chối trước lúc đọc được đơn.</summary>
+        public string Kenh { get; set; } = "unknown";
+    }
 }
 
 /// <summary>🆕 **`S14`** — sinh **mã phiếu trả** `RT-yyyyMMdd-N` (hàm **THUẦN**, test được không cần DB).</summary>

@@ -44,6 +44,9 @@ public static class eCommerceMetricNames
     /// </summary>
     public const string SalesOrderTransitionTotal = "sales_order_transition_total";
 
+    /// <summary>`SAL-006` §8.5 — số yêu cầu tạo phiếu trả, nhãn `channel` và `result` (`created`/`duplicate`/`rejected`).</summary>
+    public const string SalesReturnRequestedTotal = "sales_return_requested_total";
+
     // ---- Nghiệp vụ ĐỊA CHỈ / danh mục ĐVHC (`ADDR-001` NFR-008/009, WP-18) ----
     /// <summary>
     /// Số lượt nạp danh mục ĐVHC — nhãn <c>trigger</c> (`job`/`import`) và <c>outcome</c>
@@ -264,6 +267,7 @@ public static class eCommerceMetricNames
         LoggingFailuresTotal,
         // 🆕 `SAL-003` NFR-012 (24/10/2026)
         SalesOrderTransitionTotal,
+        SalesReturnRequestedTotal,
         // 🆕 `WP-18` — `ADDR-001` NFR-008/009 (26/11/2026)
         AddressCatalogSyncTotal,
         AddressCatalogCacheHitsTotal,
@@ -368,6 +372,7 @@ public static class eCommerceMetricNames
             [PaymentReconChangedTotal] = nameof(eCommerceMetrics.PaymentReconChanged),
             [LoggingFailuresTotal] = nameof(eCommerceMetrics.LoggingFailures),
             [SalesOrderTransitionTotal] = nameof(eCommerceMetrics.SalesOrderTransition),
+            [SalesReturnRequestedTotal] = nameof(eCommerceMetrics.SalesReturnRequested),
             [AddressCatalogSyncTotal] = nameof(eCommerceMetrics.AddressCatalogSync),
             [AddressCatalogCacheHitsTotal] = nameof(eCommerceMetrics.AddressCatalogCacheHits),
             [AddressCatalogCacheMissesTotal] = nameof(eCommerceMetrics.AddressCatalogCacheMisses),
@@ -566,6 +571,9 @@ public sealed class eCommerceMetrics : ISingletonDependency
     /// <summary>`SAL-003` NFR-012 — số lần chuyển trạng thái đơn, nhãn `axis`/`from`/`to`.</summary>
     public Counter<long> SalesOrderTransition { get; }
 
+    /// <summary>`SAL-006` §8.5 — số yêu cầu tạo phiếu trả, nhãn `channel`/`result`.</summary>
+    public Counter<long> SalesReturnRequested { get; }
+
     /// <summary>`ADDR-001` NFR-008 — số lượt nạp danh mục ĐVHC, nhãn `trigger`/`outcome`.</summary>
     public Counter<long> AddressCatalogSync { get; }
 
@@ -743,6 +751,9 @@ public sealed class eCommerceMetrics : ISingletonDependency
         SalesOrderTransition = _meter.CreateCounter<long>(eCommerceMetricNames.SalesOrderTransitionTotal,
             unit: "{transition}",
             description: "Số lần chuyển trạng thái đơn (SAL-003 NFR-012) — nhãn axis/from/to, CẤM orderId.");
+        SalesReturnRequested = _meter.CreateCounter<long>(eCommerceMetricNames.SalesReturnRequestedTotal,
+            unit: "{request}",
+            description: "Số yêu cầu tạo phiếu trả (SAL-006 §8.5) — nhãn channel/result, CẤM orderId/returnId.");
 
         AddressCatalogSync = _meter.CreateCounter<long>(eCommerceMetricNames.AddressCatalogSyncTotal,
             unit: "{run}",

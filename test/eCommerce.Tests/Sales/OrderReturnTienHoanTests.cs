@@ -1,10 +1,14 @@
 using eCommerce.Orders;
+using eCommerce.Settings;
 using eCommerce.Tests.AddressSync.HaTang;
 using eCommerce.Tests.Pricing.HaTang;
 using Microsoft.Extensions.DependencyInjection;
 using Volo.Abp;
 using Volo.Abp.DependencyInjection;
+using Volo.Abp.Domain.Repositories;
 using Volo.Abp.MultiTenancy;
+using Volo.Abp.Settings;
+using Volo.Abp.Uow;
 
 namespace eCommerce.Tests.Sales;
 
@@ -459,9 +463,46 @@ public class OrderReturnTienHoanTests
         public RepoGia<OrderReturnHistory> LichSu { get; } = new();
         public RepoGia<Order> Don { get; } = new();
         public RepoGia<OrderLine> DongDon { get; } = new();
-        public required OrderReturnService Sut { get; set; }
+        public required DichVuTungUow Sut { get; set; }
         public required Order DonGoc { get; set; }
         public required OrderLine DongGoc { get; set; }
+    }
+
+    /// <summary>Mỗi thao tác một UoW đã commit, như app service thật: khoá theo phiếu giữ tới hết UoW nên gọi liền hai thao tác
+    /// trong **một** UoW là tự chặn chính mình.</summary>
+    private sealed class DichVuTungUow(OrderReturnService sut, UowManagerTra uow)
+    {
+        public Task<OrderReturn> TaoPhieuAsync(
+            Guid donId, Guid khoId, string lyDo, string? ghiChu, (Guid, int)[] dong, string khoa,
+            StatusActorType kieu, Guid? ai, DateTime? luc = null)
+            => sut.TaoPhieuAsync(donId, khoId, lyDo, ghiChu, dong, khoa, kieu, ai, luc);
+
+        public Task<OrderReturn> DuyetAsync(Guid id, StatusActorType kieu, Guid? ai)
+            => ChayAsync(() => sut.DuyetAsync(id, kieu, ai));
+
+        public Task<OrderReturn> TuChoiAsync(Guid id, string lyDo, StatusActorType kieu, Guid? ai)
+            => ChayAsync(() => sut.TuChoiAsync(id, lyDo, kieu, ai));
+
+        public Task<OrderReturn> HuyAsync(Guid id, string lyDo, StatusActorType kieu, Guid? ai)
+            => ChayAsync(() => sut.HuyAsync(id, lyDo, kieu, ai));
+
+        public Task<OrderReturn> NhanHangAsync(
+            Guid id, (Guid, int, ReturnDisposition)[] ketQua, StatusActorType kieu, Guid? ai)
+            => ChayAsync(() => sut.NhanHangAsync(id, ketQua, kieu, ai));
+
+        public Task<OrderReturn> DongAsync(Guid id, StatusActorType kieu, Guid? ai)
+            => ChayAsync(() => sut.DongAsync(id, kieu, ai));
+
+        public Task<OrderReturn> GhiNhanHoanTienAsync(Guid id, decimal soTien, StatusActorType kieu, Guid? ai)
+            => ChayAsync(() => sut.GhiNhanHoanTienAsync(id, soTien, kieu, ai));
+
+        private async Task<OrderReturn> ChayAsync(Func<Task<OrderReturn>> viec)
+        {
+            using var u = uow.MoUowNgoai();
+            var kq = await viec();
+            await u.CompleteAsync();
+            return kq;
+        }
     }
 
     private static Bo DungBo()
@@ -474,14 +515,24 @@ public class OrderReturnTienHoanTests
         bo.Don.Them(don);
         bo.DongDon.Them(dongDon);
 
+        var uow = new UowManagerTra();
+        var lichSuDon = new RepoGia<OrderStatusHistory>();
+        foreach (var ls in don.StatusHistory)
+        {
+            lichSuDon.Them(ls);
+        }
+
         var services = new ServiceCollection();
         services.AddLogging();
-        bo.Sut = new OrderReturnService(
+        services.AddSingleton<IUnitOfWorkManager>(uow);
+        services.AddSingleton<ISettingProvider>(new SettingGia(new() { [TenChinhSach.DonHang_CuaSoDoiTra_Ngay] = "7" }));
+        services.AddSingleton<IRepository<OrderStatusHistory, Guid>>(lichSuDon);
+        bo.Sut = new DichVuTungUow(new OrderReturnService(
             bo.Phieu, bo.Dong, bo.LichSu, bo.Don, bo.DongDon,
             new KhoaPhanTanGia(), new CurrentTenant(AsyncLocalCurrentTenantAccessor.Instance))
         {
             LazyServiceProvider = new AbpLazyServiceProvider(services.BuildServiceProvider())
-        };
+        }, uow);
 
         return bo;
     }

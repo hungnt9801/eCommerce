@@ -284,6 +284,228 @@ public class SalesOrderReturnHostTests(LoyaltyHostFixture ha)
         Assert.Equal(1L, await DocAsync("""select count(*) from "OrdReturnHistory" where "ReturnId" = $1""", phieu.Id));
     }
 
+    // ── Lát `W30-2b`: tạo phiếu đúng ─────────────────────────────────────────────────────────────
+
+    private async Task<long> DemPhieuAsync(Guid donId)
+        => (long)(await DocAsync("""select count(*) from "OrdReturns" where "OrderId" = $1""", donId))!;
+
+    /// <summary>TC-09 — hai request cùng khoá, cùng nội dung, chạy song song: một phiếu, đúng một bên báo `AlreadyExists`.</summary>
+    [Fact]
+    public async Task TC09_hai_request_cung_khoa_song_song__mot_phieu__mot_ben_AlreadyExists()
+    {
+        var (donId, dongId, khoId, _) = await GieoDonDaGiaoAsync();
+        var yeuCau = YeuCau(donId, dongId, khoId, 2);
+
+        var kq = await Task.WhenAll(Enumerable.Range(0, 2).Select(_ => Task.Run(() => GoiAsync(s => s.TaoPhieuAsync(yeuCau)))));
+
+        Assert.Equal(kq[0].Id, kq[1].Id);
+        Assert.Equal([false, true], kq.Select(x => x.AlreadyExists).OrderBy(x => x));
+        Assert.Equal(1L, await DemPhieuAsync(donId));
+        Assert.Equal(2, await DaGiuAsync(dongId));
+        Assert.Equal("0|0", await DocAsync("""
+            select concat_ws('|', "OrderDiscountAllocatedSnapshot"::bigint, "OrderTaxAllocatedSnapshot"::bigint)
+            from "OrdReturnLines" where "ReturnId" = $1
+            """, kq[0].Id));
+    }
+
+    /// <summary>Hai khoá khác nhau cho cùng đơn, song song: khoá theo đơn giữ tới sau commit nên bên sau thấy phiếu của bên trước.</summary>
+    [Fact]
+    public async Task Hai_yeu_cau_khac_khoa_cung_don_song_song__mot_ben_NEM_Order_0001()
+    {
+        var (donId, dongId, khoId, _) = await GieoDonDaGiaoAsync();
+
+        var ma = await Task.WhenAll(Enumerable.Range(0, 2).Select(_ => Task.Run(async () =>
+        {
+            try
+            {
+                await GoiAsync(s => s.TaoPhieuAsync(YeuCau(donId, dongId, khoId, 2)));
+                return "ok";
+            }
+            catch (BusinessException ex)
+            {
+                return ex.Code;
+            }
+        })));
+
+        Assert.Equal([OrderErrorCodes.ChuyenTrangThaiKhongHopLe, "ok"], ma.OrderBy(x => x, StringComparer.Ordinal));
+        Assert.Equal(1L, await DemPhieuAsync(donId));
+        Assert.Equal(2, await DaGiuAsync(dongId));
+    }
+
+    [Theory]
+    [InlineData("chua-giao", "eCommerce:Return:0005")]
+    [InlineData("qua-cua-so", "eCommerce:Return:0005")]
+    [InlineData("khac-noi-dung", "eCommerce:Messaging:0001")]
+    public async Task TC44_guard_tao_phieu__khong_phieu_moi__khong_giu_cho(string ca, string ma)
+    {
+        var (donId, dongId, khoId, _) = await GieoDonDaGiaoAsync();
+        var yeuCau = YeuCau(donId, dongId, khoId, 1);
+        var (soPhieu, daGiu) = (0L, 0);
+
+        switch (ca)
+        {
+            case "chua-giao":
+                await DocAsync("""update "OrdOrders" set "FulfillmentStatus" = $2 where "Id" = $1""", donId, (int)FulfillmentStatus.OutForDelivery);
+                break;
+            case "qua-cua-so":
+                await DocAsync("""update "OrdStatusHistory" set "OccurredAtUtc" = now() - interval '7 days 1 minute' where "OrderId" = $1""", donId);
+                break;
+            default:
+                await GoiAsync(s => s.TaoPhieuAsync(yeuCau));
+                yeuCau.Lines[0].Quantity = 2;
+                (soPhieu, daGiu) = (1L, 1);
+                break;
+        }
+
+        var loi = await Assert.ThrowsAsync<BusinessException>(() => GoiAsync(s => s.TaoPhieuAsync(yeuCau)));
+
+        Assert.Equal(ma, loi.Code);
+        Assert.Equal(soPhieu, await DemPhieuAsync(donId));
+        Assert.Equal(daGiu, await DaGiuAsync(dongId));
+    }
+
+    /// <summary>
+    /// N7 — transaction khác đang giữ đúng số phiếu sắp cấp (chưa commit). Lần đầu ra `23505`, lần hai cấp số kế tiếp.
+    /// Dựng tất định: đợi tới khi INSERT của app **đang chờ khoá** rồi mới commit bên kia.
+    /// </summary>
+    [Fact]
+    public async Task N7_trung_so_phieu_voi_giao_dich_khac__thu_lai__ra_so_ke_tiep()
+    {
+        var (donId, dongId, khoId, _) = await GieoDonDaGiaoAsync();
+        var luc = DateTime.UtcNow;
+        var so = $"RT-{luc:yyyyMMdd}-";
+
+        await using var ket = await ha.Nguon.OpenConnectionAsync();
+        await using var tx = await ket.BeginTransactionAsync();
+        await using (var cmd = ket.CreateCommand())
+        {
+            cmd.CommandText = """
+                insert into "OrdReturns" ("Id","OrderId","ReturnNumber","ChannelCode","Status","GoodsStatus","ReasonCode","WarehouseId",
+                    "RefundMethod","RefundedAmount","RefundCurrency","RefundStatus","TaxRefundedAmount","RequestedByActorType",
+                    "IdempotencyKey","PayloadHash","Version","CorrelationId","ExtraProperties","ConcurrencyStamp","CreationTime","IsDeleted")
+                values (gen_random_uuid(), gen_random_uuid(), $1, 'web', 0, 0, 'X', $2, 2, 0, 'VND', 1, 0, 'Staff',
+                    'DUA-SO', 'x', 0, '', '{}', 'x', now(), false)
+                """;
+            cmd.Parameters.AddWithValue(so + "1");
+            cmd.Parameters.AddWithValue(khoId);
+            cmd.Transaction = tx;
+            await cmd.ExecuteNonQueryAsync();
+        }
+
+        var tao = Task.Run(() => TaoQuaDichVuAsync(donId, dongId, khoId, 1, luc));
+        var dangCho = false;
+        for (var i = 0; i < 200 && !dangCho && !tao.IsCompleted; i++)
+        {
+            await Task.Delay(50);
+            dangCho = (long)(await DocAsync("""
+                select count(*) from pg_stat_activity
+                where datname = current_database() and wait_event_type = 'Lock' and query ilike '%OrdReturns%'
+                """))! > 0;
+        }
+
+        Assert.True(dangCho, "INSERT của app không chờ khoá ⇒ ca này không dựng được cuộc đua.");
+        await tx.CommitAsync();
+        var phieu = await tao;
+
+        Assert.Equal(so + "2", phieu.ReturnNumber);
+        Assert.Equal(1L, await DemPhieuAsync(donId));
+        Assert.Equal(1, await DaGiuAsync(dongId));       // lần hỏng đã rollback, không giữ chỗ hai lần
+    }
+
+    /// <summary>
+    /// TC-08 (i) — bên thắng đã duyệt nhưng **chưa commit**: bên thua phải chờ khoá theo phiếu (không chờ ở DB), đọc sau
+    /// commit và nhận `Sales:0010`. Bỏ khoá thì nó đọc bản cũ rồi vướng khoá dòng của PostgreSQL và ra `Return:0002`.
+    /// </summary>
+    [Fact]
+    public async Task TC08_i_hai_luong_cung_duyet__ben_thua_cho_khoa__NEM_Sales_0010__mot_lan_duyet()
+    {
+        var (donId, dongId, khoId, _) = await GieoDonDaGiaoAsync();
+        var phieu = await TaoQuaDichVuAsync(donId, dongId, khoId, 2);
+        var benThangDaDuyet = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        // Khởi chạy **ngoài** UoW bên thắng: UoW là `AsyncLocal`, mở bên trong thì bên thua dùng chung nó.
+        var benThua = Task.Run(async () =>
+        {
+            await benThangDaDuyet.Task;
+            return await GoiAsync(s => s.DuyetAsync(phieu.Id));
+        });
+
+        await TrongUowAsync(async sp =>
+        {
+            await sp.GetRequiredService<OrderReturnService>().DuyetAsync(phieu.Id, StatusActorType.Staff, Guid.NewGuid());
+            benThangDaDuyet.SetResult();
+
+            await Task.Delay(TimeSpan.FromSeconds(3));
+            Assert.False(benThua.IsCompleted, "Bên thua xong khi bên thắng chưa commit ⇒ không có khoá nào giữ nó lại.");
+            Assert.Equal(0L, await DocAsync("""
+                select count(*) from pg_stat_activity
+                where datname = current_database() and wait_event_type = 'Lock' and query ilike '%Ord%'
+                """));
+            return true;
+        });
+
+        var loi = await Assert.ThrowsAsync<BusinessException>(() => benThua);
+
+        Assert.Equal("eCommerce:Sales:0010", loi.Code);
+        Assert.Equal("1|0|1|0|1", await PhieuAsync(phieu.Id));
+        Assert.Equal(1L, await DocAsync(
+            """select count(*) from "OrdReturnHistory" where "ReturnId" = $1 and "ReasonCode" = 'DUYET_TRA'""", phieu.Id));
+        Assert.Equal(1L, await DocAsync(
+            """select count(*) from "OrdStatusHistory" where "OrderId" = $1 and "Axis" = 'Closure' and "ToStatus" = $2""",
+            donId, (int)ReturnStatus.ReturnApproved));
+        Assert.Equal(2, await DaGiuAsync(dongId));
+    }
+
+    /// <summary>
+    /// TC-08 (ii) — hàng rào DB khi khoá không che được: phiếu đã nạp vào UoW này **trước** lúc người khác duyệt và commit.
+    /// Hai đường DB báo xung đột: cùng trục thì INSERT lịch sử vướng unique `VersionAfter` trước (`23505`), khác trục thì
+    /// UPDATE phiếu lệch `ConcurrencyStamp`. Cả hai phải ra cùng một mã.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TC08_thao_tac_tren_ban_cu__NEM_Return_0002__khong_ghi_de(bool khacTruc)
+    {
+        var (donId, dongId, khoId, _) = await GieoDonDaGiaoAsync();
+        var phieu = await TaoQuaDichVuAsync(donId, dongId, khoId, 1);
+
+        var loi = await Assert.ThrowsAsync<BusinessException>(() => TrongUowAsync(async sp =>
+        {
+            await sp.GetRequiredService<IRepository<OrderReturn, Guid>>().GetAsync(phieu.Id);
+            await sp.GetRequiredService<IRepository<Order, Guid>>().GetAsync(donId);       // không nạp thì máy trạng thái đơn chặn trước
+            // UoW **riêng**: gọi app service ở đây sẽ dùng chung UoW ngoài và tự chặn mình bằng khoá phiếu.
+            await TrongUowAsync(sp2 => sp2.GetRequiredService<OrderReturnService>()
+                .DuyetAsync(phieu.Id, StatusActorType.Staff, Guid.NewGuid()));
+            var sut = sp.GetRequiredService<OrderReturnService>();
+            await (khacTruc
+                ? sut.GhiNhanHoanTienAsync(phieu.Id, 1_000m, StatusActorType.Staff, Guid.NewGuid())
+                : sut.DuyetAsync(phieu.Id, StatusActorType.Staff, Guid.NewGuid()));
+            return true;
+        }));
+
+        Assert.Equal("eCommerce:Return:0002", loi.Code);
+        Assert.Equal("1|0|1|0|1", await PhieuAsync(phieu.Id));
+        Assert.Equal(1L, await DocAsync(
+            """select count(*) from "OrdReturnHistory" where "ReturnId" = $1 and "ReasonCode" = 'DUYET_TRA'""", phieu.Id));
+    }
+
+    /// <summary>TC-40 (viii) trên DB thật: trả hết đơn có giảm và thuế cấp đơn ⇒ đề nghị hoàn = tiền hàng − giảm + thuế.</summary>
+    [Fact]
+    public async Task TC40_viii_giam_va_thue_cap_don__luu_dung_phan_bo_va_TaxRefundedAmount()
+    {
+        var (donId, dongId, khoId, _) = await GieoDonDaGiaoAsync();
+        await DocAsync("""update "OrdOrders" set "DiscountTotal" = 10000, "TaxTotal" = 29000 where "Id" = $1""", donId);
+
+        var phieu = await GoiAsync(s => s.TaoPhieuAsync(YeuCau(donId, dongId, khoId, 3)));
+
+        Assert.False(phieu.AlreadyExists);
+        Assert.Equal(319_000m, Assert.Single(phieu.Lines).RefundAmount);
+        Assert.Equal("29000|10000|29000", await DocAsync("""
+            select concat_ws('|', r."TaxRefundedAmount"::bigint, l."OrderDiscountAllocatedSnapshot"::bigint, l."OrderTaxAllocatedSnapshot"::bigint)
+            from "OrdReturns" r join "OrdReturnLines" l on l."ReturnId" = r."Id" where r."Id" = $1
+            """, phieu.Id));
+    }
+
     // ── TC-49 (i) + bảng mã `SAL-006-arch` §3.6 ──────────────────────────────────────────────────
 
     [Theory]

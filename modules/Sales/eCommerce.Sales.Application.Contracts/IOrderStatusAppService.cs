@@ -15,8 +15,10 @@ public interface IOrderStatusAppService : IApplicationService
 
     Task<OrderStatusDto> ChangeReconciliationStatusAsync(ChangeReconciliationStatusDto input);
 
+    /// <summary>Luôn NÉM `Order:0010` (`D-652`): yêu cầu trả hàng đi qua `IOrderReturnAppService.TaoPhieuAsync`.</summary>
     Task<OrderStatusDto> RequestReturnAsync(RequestReturnDto input);
 
+    /// <summary>Luôn NÉM `Order:0010` (`D-652`): duyệt/từ chối trên phiếu trả (`IOrderReturnAppService`).</summary>
     Task<OrderStatusDto> ApproveReturnAsync(ApproveReturnDto input);
 
     Task<OrderStatusDto> CancelOrderAsync(CancelOrderDto input);

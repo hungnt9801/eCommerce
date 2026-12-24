@@ -30,6 +30,12 @@ public static class SalesErrorCodes
     public const string HoanQuaCongDangTat = eCommerceConsts.ErrorCodes.HoanQuaCongDangTat;
 
     /// <summary>
+    /// Cùng `IdempotencyKey` nhưng khác nội dung. Bản sao có chủ của `MessagingErrorCodes.PayloadConflict`: tầng Domain
+    /// không tham chiếu module Messaging (cùng cách `LoyaltyConsts`).
+    /// </summary>
+    public const string KhoaChongTrungKhacNoiDung = "eCommerce:Messaging:0001";
+
+    /// <summary>
     /// 🆕 **`PRO-002` D6** — client gửi `CheckoutInput.OrderDiscount ≠ 0` ⇒ **NÉM** (`D-143` (2)).
     /// 📌 `DiscountTotal` của đơn **chỉ** đến từ engine khuyến mãi; nhận giảm giá tay từ client là **nguồn
     /// giảm giá thứ hai** ⇒ sai thuế/doanh thu. HTTP `400` (map ở Host).

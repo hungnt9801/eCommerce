@@ -1,0 +1,96 @@
+using System.Reflection;
+using eCommerce.Sales;
+using eCommerce.Web.Controllers;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
+using Volo.Abp;
+using Volo.Abp.Uow;
+
+namespace eCommerce.Tests.Sales;
+
+/// <summary>
+/// Màn MVC bắt `BusinessException` ⇒ ABP coi action thành công và commit UoW của request ⇒ controller phải tự rollback,
+/// nếu không phần đã ghi dở (phiếu đổi trạng thái, đơn thì chưa) được lưu.
+/// </summary>
+public class WebTraHangRollbackTests
+{
+    [Theory]
+    [InlineData("Duyet")]
+    [InlineData("Dong")]
+    public async Task TraHang__loi_nghiep_vu__rollback_UoW_va_hien_ma(string action)
+    {
+        var uow = new UowDem();
+        var c = GanTempData(new TraHangController(MvcGia.Nem<IOrderReturnAppService>(), null!, null!, uow));
+
+        var kq = action == "Duyet" ? await c.Duyet(Guid.NewGuid(), null) : await c.Dong(Guid.NewGuid(), null);
+
+        Assert.IsType<RedirectToActionResult>(kq);
+        Assert.Equal(1, uow.SoLanRollback);
+        Assert.Contains(MvcGia.Ma, (string)c.TempData["LoiTraHang"]!, StringComparison.Ordinal);
+    }
+
+    internal static T GanTempData<T>(T c) where T : Controller
+    {
+        c.TempData = new TempDataDictionary(new DefaultHttpContext(), new KhongLuu());
+        return c;
+    }
+
+    private sealed class KhongLuu : ITempDataProvider
+    {
+        public IDictionary<string, object> LoadTempData(HttpContext context) => new Dictionary<string, object>();
+
+        public void SaveTempData(HttpContext context, IDictionary<string, object> values)
+        {
+        }
+    }
+}
+
+/// <summary>App service giả: mọi lời gọi NÉM một lỗi nghiệp vụ.</summary>
+public class MvcGia : DispatchProxy
+{
+    internal const string Ma = "eCommerce:Order:0010";
+
+    internal static T Nem<T>() where T : class => Create<T, MvcGia>();
+
+    protected override object? Invoke(MethodInfo? method, object?[]? args)
+        => throw new BusinessException(Ma).WithData("lyDo", "lý do nghiệp vụ");
+}
+
+/// <summary>`Current` là một UoW chỉ đếm `RollbackAsync`.</summary>
+internal sealed class UowDem : IUnitOfWorkManager
+{
+    public UowDem()
+    {
+        Current = DispatchProxy.Create<IUnitOfWork, Dem>();
+        ((Dem)(object)Current).Cha = this;
+    }
+
+    public int SoLanRollback { get; private set; }
+
+    public IUnitOfWork? Current { get; }
+
+    public IUnitOfWork Begin(AbpUnitOfWorkOptions options, bool requiresNew = false) => throw new NotSupportedException();
+
+    public IUnitOfWork Reserve(string reservationName, bool requiresNew = false) => throw new NotSupportedException();
+
+    public void BeginReserved(string reservationName, AbpUnitOfWorkOptions options) => throw new NotSupportedException();
+
+    public bool TryBeginReserved(string reservationName, AbpUnitOfWorkOptions options) => throw new NotSupportedException();
+
+    public class Dem : DispatchProxy
+    {
+        internal UowDem Cha { get; set; } = null!;
+
+        protected override object? Invoke(MethodInfo? method, object?[]? args)
+        {
+            if (method!.Name != nameof(IUnitOfWork.RollbackAsync))
+            {
+                throw new NotSupportedException(method.Name);
+            }
+
+            Cha.SoLanRollback++;
+            return Task.CompletedTask;
+        }
+    }
+}

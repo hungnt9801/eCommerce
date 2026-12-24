@@ -252,11 +252,12 @@ public class OrderReturnTests
     }
 
     [Fact]
-    public void Dong_tra__tinh_tien_hoan_SAU_giam_gia_va_giu_thue_rieng()
+    public void Dong_tra__giam_va_thue_la_so_CUA_CA_DONG__tien_hoan_gom_thue()
     {
         var dong = new OrderReturnLine(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "SKU-1", 2, 100_000m, 10_000m, 9_000m, 2, 0);
 
-        Assert.Equal(180_000m, dong.RefundAmount);       // (100.000 − 10.000) × 2
+        Assert.Equal(199_000m, dong.RefundAmount);       // 2 × 100.000 − 10.000 + 9.000 (BR-SAL-006-005, F18)
+        Assert.Equal((190_000m, 9_000m), (dong.TinhTienHoan("VND").TienHang, dong.TinhTienHoan("VND").Thue));
         Assert.Equal(9_000m, dong.TaxAmountSnapshot);    // thuế giữ riêng để đảo hoá đơn
     }
 
