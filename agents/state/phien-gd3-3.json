@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-447, D-561",
   "ghiChu": "Chuỗi gd3-3 (D-561): tài liệu 6 mã đỏ cứng → người + kế toán ký (T-n) song song WP-54 hạ tầng CI → WP-28 → 30 → 32 → 33 → 34 → 29; SHP-004 + P10 sang chuỗi sau.",
-  "capNhat": "2026-12-24T10:02:57+07:00",
+  "capNhat": "2026-12-24T10:10:52+07:00",
   "rows": [
     {
       "id": "T-28",
@@ -570,14 +570,14 @@
         "W30-1",
         "W30-n"
       ],
-      "status": "do-dang",
+      "status": "bi-chan",
       "phien": [
         "N298"
       ],
       "nhanh": "feat/gd3-wp30-rma",
       "buoc": "F3 BE",
       "evidence": null,
-      "ghiChu": "Xong lat 2a (764027ef, CI run 51490766847 xanh). Con lat 2b->2h theo SAL-006-arch muc 6; tiep lat 2b",
+      "ghiChu": "Docker Desktop tren may dev khong tra loi (24/12 10:10, tien trinh chay tu 20/12) - nguoi khoi dong lai roi: phien.ps1 -Chuoi gd3-3 release -Id W30-2. Da xong lat 2a (764027ef, CI 51490766847 xanh), con 2b->2h theo SAL-006-arch muc 6, xem handover-n298",
       "handover": "docs/nhanh/handover-n298.md",
       "batDau": "2026-12-24T06:26:40+07:00",
       "xongLuc": null
