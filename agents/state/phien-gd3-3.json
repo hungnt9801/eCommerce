@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-447, D-561",
   "ghiChu": "Chuỗi gd3-3 (D-561): tài liệu 6 mã đỏ cứng → người + kế toán ký (T-n) song song WP-54 hạ tầng CI → WP-28 → 30 → 32 → 33 → 34 → 29; SHP-004 + P10 sang chuỗi sau.",
-  "capNhat": "2026-12-24T06:17:25+07:00",
+  "capNhat": "2026-12-24T06:26:40+07:00",
   "rows": [
     {
       "id": "T-28",
@@ -570,14 +570,16 @@
         "W30-1",
         "W30-n"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "dang-lam",
+      "phien": [
+        "N298"
+      ],
       "nhanh": "feat/gd3-wp30-rma",
       "buoc": "F3 BE",
       "evidence": null,
       "ghiChu": "D-561",
       "handover": null,
-      "batDau": null,
+      "batDau": "2026-12-24T06:26:40+07:00",
       "xongLuc": null
     },
     {
@@ -625,6 +627,26 @@
       "xongLuc": null
     },
     {
+      "id": "W30-4b",
+      "dot": "WP-30",
+      "loai": "code",
+      "ma": [],
+      "noiDung": "Tối ưu bảng cho bước 16 (`D-660`, hiệu năng bảng 1000 dòng, không thuộc `SAL-006`): đo khung > 25 ms ở story `templates-crud` (`handover-n295` §5), sửa trong `packages/ui`; giữ nguyên ngưỡng và luật `D-415`; ghi số lượt vượt trước/sau; so ảnh không đổi ngoài dự kiến; rev `VERDICT: PASS`, P1 = 0",
+      "vai": "ds · qa · rev",
+      "dependsOn": [
+        "W30-4"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp30-rma",
+      "buoc": "Tối ưu bảng (D-660)",
+      "evidence": null,
+      "ghiChu": "Thêm 24/12/2026 (phiên N297) theo yêu cầu người, đặt trước W30-5 để G6 không đỏ vì flake bước 16",
+      "handover": null,
+      "batDau": null,
+      "xongLuc": null
+    },
+    {
       "id": "W30-5",
       "dot": "WP-30",
       "loai": "dong-wp",
@@ -634,7 +656,8 @@
       "noiDung": "F6 OPS + G6 `kiem-tat-ca.ps1 -DayDu` (CI Linux, `D-447`) ⇒ đẩy fast-forward vào `tich-hop/gd3-3`; `07` §13",
       "vai": "ops · ORCH",
       "dependsOn": [
-        "W30-4"
+        "W30-4",
+        "W30-4b"
       ],
       "status": "chua",
       "phien": [],

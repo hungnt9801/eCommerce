@@ -53,15 +53,11 @@ Không có.
 | 4 | Biên bản ghi nợ `D-633` là "trả trước release", handover N296 §1 ghi đã trả ở N296 (`check-feature-doc` exit 0) | đối chiếu khi soạn biên bản release |
 | 5 | `AQ12` (`D-659`): phần sửa tài liệu `PAY-001` chưa được ký (`PAY-*` đỏ cứng) ⇒ BA soạn rồi trình người riêng | BA + người · trước release |
 | 6 | `AQ11`: gọi thẳng `HoanTienAsync` có thể hoàn hai lần; không nằm trong biên bản | BA `PAY-001` + `decider` · trước release |
-| 7 | Bước 16 (`D-660`): việc tối ưu bảng chưa có hàng/hạn. `W30-5` chạy G6 nên có thể đỏ ở bước này | chờ người (bảng dưới) |
+| 7 | Bước 16 (`D-660`): việc tối ưu bảng đã vào chuỗi thành hàng `W30-4b`, trước `W30-5` (thêm sau khi đóng phiên, theo yêu cầu người) | `ds` · `W30-4b` |
 | 8 | SRS, arch `SAL-006` và `sal-003` còn nhãn "chờ người ký" dù đã ký; căn cứ đúng là biên bản + `D-658`. Không sửa ở phiên này để bản ký giữ nguyên | BA · gộp với nợ tài liệu trước release |
 | 9 | Nợ còn lại của [`handover-n296.md`](handover-n296.md) §5 (#5, #6, #7, #8) | như đã ghi |
 
-**Chờ người:**
-
-| # | Câu | Khuyến nghị | Việc đã làm tiếp | Trả lời bằng cách nào |
-|---|---|---|---|---|
-| 1 | Việc tối ưu bảng (bước 16, `D-660`) xếp lúc nào? | **Làm trước `W30-5`**, thành một việc riêng của `ops`/`fe`, để G6 của WP-30 không đỏ vì flake | đã ghi `D-660` | dán sau lệnh mở phiên: "bước 16: trước W30-5" hoặc mốc khác |
+**Chờ người:** không còn câu nào (câu xếp lịch tối ưu bảng đã trả lời: hàng `W30-4b`).
 
 ## 6. Việc đầu tiên của phiên sau
 
