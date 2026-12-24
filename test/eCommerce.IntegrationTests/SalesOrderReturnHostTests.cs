@@ -1219,6 +1219,9 @@ public class SalesOrderReturnHostTests(LoyaltyHostFixture ha)
     [InlineData("eCommerce:Return:0013", HttpStatusCode.BadRequest)]
     [InlineData("eCommerce:Return:0015", HttpStatusCode.Conflict)]
     [InlineData("eCommerce:Payment:0011", HttpStatusCode.Conflict)]
+    [InlineData("eCommerce:Payment:0012", HttpStatusCode.Conflict)]
+    // `D-665`: `Payment:0010` cố ý không map.
+    [InlineData("eCommerce:Payment:0010", HttpStatusCode.Forbidden)]
     // `D-654` (4): `Order:*` cố ý chưa map ở WP-30.
     [InlineData("eCommerce:Order:0001", HttpStatusCode.Forbidden)]
     [InlineData("eCommerce:Order:0010", HttpStatusCode.Forbidden)]

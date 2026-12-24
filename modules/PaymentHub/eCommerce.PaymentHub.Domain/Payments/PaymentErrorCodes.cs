@@ -85,6 +85,12 @@ public static class PaymentErrorCodes
     /// </summary>
     public const string ConLanHoanChuaRo = Nhom + "0011";
 
+    /// <summary>
+    /// Đơn có nhiều hơn một giao dịch đã thu (`D-665`) ⇒ không xác định được hoàn vào giao dịch nào. Cách xử lý: người đối chiếu
+    /// các giao dịch đã thu của đơn, thử lại hay tải lại không giúp. HTTP `409`.
+    /// </summary>
+    public const string NhieuGiaoDichDaThu = Nhom + "0012";
+
     // ⚠️ **`eCommerce:Payment:0001` (`PaymentSignatureInvalid`) CỐ Ý KHÔNG KHAI LẠI Ở ĐÂY.**
     // Bản chuẩn của nó nằm ở `eCommerceConsts.ErrorCodes.PaymentSignatureInvalid`
     // (`src/eCommerce.Domain.Shared/eCommerceConsts.cs:324`) và **tầng Application** dùng được nó

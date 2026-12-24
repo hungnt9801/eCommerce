@@ -60,7 +60,7 @@ public class PaymentRefundPort : IPaymentRefundPort, ITransientDependency
 
         return daThu.Count <= 1
             ? daThu.FirstOrDefault()
-            : throw new BusinessException(PaymentErrorCodes.DongHoanTienKhongHopLe)
+            : throw new BusinessException(PaymentErrorCodes.NhieuGiaoDichDaThu)
                 .WithData("lyDo", "Đơn có nhiều hơn một giao dịch đã thu ⇒ không xác định được hoàn vào giao dịch nào.")
                 .WithData("orderId", orderId);
     }

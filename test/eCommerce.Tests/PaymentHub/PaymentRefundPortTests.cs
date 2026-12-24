@@ -146,7 +146,9 @@ public class PaymentRefundPortTests
         bo.Them();
         bo.Them();
 
-        await Assert.ThrowsAsync<BusinessException>(() => bo.Sut.GetRefundableAsync(Don));
+        // `D-665`: mã riêng, không mượn `Payment:0010`.
+        Assert.Equal("eCommerce:Payment:0012",
+            (await Assert.ThrowsAsync<BusinessException>(() => bo.Sut.GetRefundableAsync(Don))).Code);
     }
 
     [Fact]
