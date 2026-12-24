@@ -8095,6 +8095,10 @@ export interface components {
             /** Format: double */
             tongTraHang?: number;
             /** Format: double */
+            tongDonHang?: number;
+            /** Format: double */
+            tongTraDonHang?: number;
+            /** Format: double */
             tongNoHoaDon?: number;
             tienTichLuyKhop?: boolean;
             congNoKhop?: boolean;

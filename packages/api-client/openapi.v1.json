@@ -15147,6 +15147,14 @@
             "type": "number",
             "format": "double"
           },
+          "tongDonHang": {
+            "type": "number",
+            "format": "double"
+          },
+          "tongTraDonHang": {
+            "type": "number",
+            "format": "double"
+          },
           "tongNoHoaDon": {
             "type": "number",
             "format": "double"
