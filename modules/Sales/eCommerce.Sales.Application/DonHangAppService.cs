@@ -285,6 +285,12 @@ public class DonHangAppService : ApplicationService, IDonHangAppService
                 don.GrandTotal, don.CheckoutIdempotencyKey ?? "(không có)");
         }
 
+        // `D-653`: đường này không ghi tiền hoàn, không trừ doanh số/điểm của khách.
+        if (don.FulfillmentStatus == FulfillmentStatus.Delivered)
+        {
+            throw PhaiQuaPhieuTra(don, "Đơn ĐÃ GIAO ⇒ trả hàng bằng PHIẾU TRẢ (màn Trả hàng), không dùng đường cũ.");
+        }
+
         if (don.Status != OrderStatus.Confirmed && don.Status != OrderStatus.Shipped && don.Status != OrderStatus.Completed)
         {
             throw new BusinessException(eCommerceConsts.ErrorCodes.InsufficientStock)
@@ -372,6 +378,13 @@ public class DonHangAppService : ApplicationService, IDonHangAppService
                 .WithData("lyDo", "Không còn gì để trả (đã trả hết).");
         }
 
+        // `D-653`: trả một phần đơn chưa giao rồi đơn đi tiếp ⇒ lúc hoàn kho nhập lại **đủ** số, thừa hàng im lặng.
+        var sauKhiTra = yeuCau.ToDictionary(x => x.Sku, x => x.DaTra + x.YeuCau, StringComparer.Ordinal);
+
+        if (dongDon.Any(x => (sauKhiTra.TryGetValue(x.Sku, out var sau) ? sau : daTraTheoSku.GetValueOrDefault(x.Sku)) < x.Quantity))
+        {
+            throw PhaiQuaPhieuTra(don, "Đơn CHƯA GIAO chỉ trả được TOÀN BỘ phần còn lại, không trả một phần.");
+        }
 
         var thoiDiem = at ?? Clock.Now;
 
@@ -399,42 +412,16 @@ public class DonHangAppService : ApplicationService, IDonHangAppService
 
         var ketQua = await _phieuKho.GhiSoAsync(phieu.Id, thoiDiem);
 
-        // 📌 **Trạng thái:** chỉ `Returned` khi **đã trả HẾT**; trả một phần thì **giữ `Confirmed`**.
-        // ⚠️ **GHI NHẬN:** chưa có trạng thái `PartiallyReturned` ⇒ đơn trả một phần **trông như** đơn chưa trả gì.
-        // Cần trạng thái/cờ riêng (lát cắt sau) — **không** tự bịa trạng thái mới ở đây vì nó đổi hợp đồng API.
-        var sauKhiTra = yeuCau.ToDictionary(x => x.Sku, x => x.DaTra + x.YeuCau, StringComparer.Ordinal);
-        var conLai = dongDon.Any(x => sauKhiTra[x.Sku] < x.Quantity);
-
-        // 🚨 `SAL-003` — chỉ chuyển trục **kết thúc** khi đã trả **HẾT**.
-        // 📌 Trả MỘT PHẦN: **không** đổi trạng thái (chưa có `PartiallyReturned` — nợ `SAL-006`), nhưng
-        // chứng từ kho **vẫn** ghi đủ ⇒ sổ cái đúng; chỉ *giao diện* còn thiếu độ phân giải.
-        if (!conLai)
+        // `S14` phần D: đi **đủ ba cạnh** của trục kết thúc (cạnh tắt `Open → Returned` đã xoá khỏi máy trạng thái) để
+        // `OrdStatusHistory` trả lời được "ai duyệt, lúc nào". Tới đây chắc chắn đã trả **hết** (guard `D-653` ở trên).
+        foreach (var (buoc, lyDo) in new[]
+                 {
+                     (ReturnStatus.ReturnRequested, $"Phiếu nhập {phieu.Number} đã ghi sổ."),
+                     (ReturnStatus.ReturnApproved, "Nhân viên ghi nhận trả toàn bộ (đường cũ)."),
+                     (ReturnStatus.Returned, $"Phiếu nhập {phieu.Number} đã ghi sổ.")
+                 })
         {
-            // 🆕 `S14` phần D — **đi ĐỦ BA CẠNH** của trục kết thúc: `Open → Returned` (cạnh tắt) **đã bị xoá**
-            // khỏi máy trạng thái. 📌 Lý do: cạnh tắt cho phép đánh dấu *"đã trả"* **không có phiếu trả**, không
-            // hàng về kho, không ai duyệt. 🔒 Nay chính đường cũ này cũng đi qua `ReturnRequested → ReturnApproved`
-            // ⇒ lịch sử đơn (`OrdStatusHistory`) trả lời được *"ai duyệt, lúc nào"* cho **mọi** lần trả.
-            // ⚠️ Đây là **đường cũ** (`TraHangAsync`); UI/API RMA là đường chuẩn và **không** gọi nó.
-            don.ChuyenKetThuc(
-                ReturnStatus.ReturnRequested,
-                StatusActorType.Staff,
-                CurrentUser.Id,
-                reasonCode: "TraHangToanBo",
-                reasonText: $"Phiếu nhập {phieu.Number} đã ghi sổ.");
-
-            don.ChuyenKetThuc(
-                ReturnStatus.ReturnApproved,
-                StatusActorType.Staff,
-                CurrentUser.Id,
-                reasonCode: "TraHangToanBo",
-                reasonText: "Nhân viên ghi nhận trả toàn bộ (đường cũ).");
-
-            don.ChuyenKetThuc(
-                ReturnStatus.Returned,
-                StatusActorType.Staff,
-                CurrentUser.Id,
-                reasonCode: "TraHangToanBo",
-                reasonText: $"Phiếu nhập {phieu.Number} đã ghi sổ.");
+            don.ChuyenKetThuc(buoc, StatusActorType.Staff, CurrentUser.Id, reasonCode: "TraHangToanBo", reasonText: lyDo);
         }
 
         await LuuDonAsync(don);
@@ -445,6 +432,10 @@ public class DonHangAppService : ApplicationService, IDonHangAppService
 
         return ToDto(don, dongDon.Count, don.GrandTotal, don.CheckoutIdempotencyKey ?? "(không có)");
     }
+
+    private static BusinessException PhaiQuaPhieuTra(Order don, string lyDo)
+        => new BusinessException(OrderErrorCodes.TrangThaiCanDuongKhac)
+            .WithData("number", don.Number).WithData("lyDo", lyDo);
 
     /// <summary>
     /// Lưu đơn + **map xung đột đồng thời** (`RowVersion`) thành `eCommerce:Order:0002` (BR-010).

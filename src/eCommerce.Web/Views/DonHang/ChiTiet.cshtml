@@ -1,3 +1,4 @@
+@using eCommerce
 @using eCommerce.Application.Contracts.Sales
 @model DonHangDto
 @{
@@ -25,6 +26,11 @@
 </head>
 <body>
     <h1>Đơn hàng</h1>
+
+    @if (ViewBag.Loi is string loi && loi.Length > 0)
+    {
+        <p id="loi-don-hang" role="alert">@loi</p>
+    }
 
     <table id="bang-don">
         <tr><th>Số đơn</th><td id="so-don">@Model.Number</td></tr>
@@ -92,18 +98,22 @@
         @Html.AntiForgeryToken()
         <button type="submit" id="nut-huy">Huỷ đơn</button>
     </form>
-    @* Trả hàng: cần KHO nhận hàng trả ⇒ có ô nhập. API đã đo chạy đúng ở §69 (kể cả phiếu TH-{số đơn}-{n}). *@
-    <form method="post" action="/DonHang/TraHang/@Model.Id">
-        @Html.AntiForgeryToken()
-        <label for="o-kho-tra">Kho nhận hàng trả</label>
-        <input id="o-kho-tra" name="khoId" required />
-        <button type="submit" id="nut-tra-hang">Trả hàng</button>
-    </form>
+    @* `D-653` — đơn ĐÃ GIAO chỉ trả bằng phiếu trả (liên kết bên dưới). Ẩn form là để hướng dẫn; guard thật ở
+       `DonHangAppService.TraHangAsync`. *@
+    @if (Model.FulfillmentStatus != FulfillmentStatus.Delivered)
+    {
+        <form method="post" action="/DonHang/TraHang/@Model.Id">
+            @Html.AntiForgeryToken()
+            <label for="o-kho-tra">Kho nhận hàng trả</label>
+            <input id="o-kho-tra" name="khoId" required />
+            <button type="submit" id="nut-tra-hang">Trả hàng</button>
+        </form>
+    }
 
     @* 🆕 `S14` phần E (`SAL-006` §32) — LỐI VÀO **MÀN HÌNH PHIẾU TRẢ (RMA)**.
        🔑 Dùng `Url.Action` (KHÔNG viết cứng href): đổi route/controller thì link đổi theo, và `MenuDieuHuongTests`
-       cấm URL của menu bị viết cứng trong view. 📌 Nút POST ở trên là **đường cũ** (`TraHangAsync`, đi đủ ba cạnh
-       nhưng không có phiếu để duyệt/nhận/đóng); link này mở quy trình RMA **có phiếu** và có chứng từ kho. *@
+       cấm URL của menu bị viết cứng trong view. 📌 Nút POST ở trên là **đường cũ** (`TraHangAsync`, chỉ còn cho đơn
+       CHƯA giao, trả toàn bộ); link này mở quy trình RMA **có phiếu** và có chứng từ kho. *@
     <p class="ghichu">
         <a id="lien-ket-phieu-tra" href="@Url.Action("Index", "TraHang", new { donId = Model.Id })">Trả hàng</a>
         — mở <strong>phiếu trả (RMA)</strong> của đơn này: duyệt / từ chối / nhận hàng về kho / đóng / ghi nhận hoàn tiền.

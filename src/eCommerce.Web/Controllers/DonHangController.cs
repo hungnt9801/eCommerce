@@ -1,8 +1,10 @@
 using eCommerce.Application.Contracts.Sales;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Volo.Abp;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.Authorization.Permissions;
+using Volo.Abp.Uow;
 
 namespace eCommerce.Web.Controllers;
 
@@ -24,15 +26,18 @@ public class DonHangController : Controller
     private readonly IDonHangAppService _donHang;
     private readonly IOrderStatusAppService _trangThai;
     private readonly IAuthorizationService _quyen;
+    private readonly IUnitOfWorkManager _uow;
 
     public DonHangController(
         IDonHangAppService donHang,
         IOrderStatusAppService trangThai,
-        IAuthorizationService quyen)
+        IAuthorizationService quyen,
+        IUnitOfWorkManager uow)
     {
         _donHang = donHang;
         _trangThai = trangThai;
         _quyen = quyen;
+        _uow = uow;
     }
 
     /// <summary>`GET /DonHang/ChiTiet/{id}` — chi tiết đơn + hai nút. Đơn không tồn tại ⇒ **`404`** (ABP
@@ -53,6 +58,8 @@ public class DonHangController : Controller
             ? (await _trangThai.GetStatusHistoryAsync(id, new PagedResultRequestDto { MaxResultCount = 100 })).Items
             : Array.Empty<OrderStatusHistoryDto>();
 
+        ViewBag.Loi = TempData["LoiDonHang"] as string;
+
         return View(don);
     }
 
@@ -68,11 +75,25 @@ public class DonHangController : Controller
     /// <summary>`POST /DonHang/TraHang/{id}` ⇒ `TraHangAsync` (**nhập hàng trả về kho** + phiếu `CustomerReturn`)
     /// ⇒ quay lại chi tiết. 📌 API này **đã đo** chạy đúng trên đơn định dạng `WEB-…` (`web-001` §69), gồm cả
     /// công thức số phiếu `TH-{Number}-{n}` và tra **luỹ kế** đã trả.
-    /// ⚠️ Cần **kho nhận hàng trả** — nên view có ô nhập `khoId` (khác hai nút kia, không cần tham số).</summary>
+    /// ⚠️ Cần **kho nhận hàng trả** — nên view có ô nhập `khoId` (khác hai nút kia, không cần tham số).
+    /// Lỗi nghiệp vụ (`D-653`: đơn đã giao, trả một phần) hiện mã trên trang thay vì trang lỗi. Rollback tường minh vì
+    /// lỗi bị bắt thì ABP coi action thành công và commit chứng từ kho ghi dở.</summary>
     [HttpPost]
     public async Task<IActionResult> TraHang(Guid id, Guid khoId)
     {
-        await _donHang.TraHangAsync(id, new TraHangInput { WarehouseId = khoId });
+        try
+        {
+            await _donHang.TraHangAsync(id, new TraHangInput { WarehouseId = khoId });
+        }
+        catch (BusinessException ex)
+        {
+            if (_uow.Current is { } uow)
+            {
+                await uow.RollbackAsync();
+            }
+
+            TempData["LoiDonHang"] = $"Không trả hàng được: [{ex.Code}] {ex.Data["lyDo"] ?? ex.Message}";
+        }
 
         return RedirectToAction(nameof(ChiTiet), new { id });
     }
