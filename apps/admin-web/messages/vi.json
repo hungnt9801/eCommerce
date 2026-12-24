@@ -904,6 +904,7 @@
           "notSet": "không đặt"
         },
         "reconcile": "Đối chiếu sổ: {debt} · {accumulated} · Σ hoá đơn {invoices} − Σ trả hàng {returns}.",
+        "reconcileWithOrders": "Đối chiếu sổ: {debt} · {accumulated} · Σ hoá đơn {invoices} − Σ trả hàng {returns} + Σ đơn giao vận {orders} − Σ trả đơn {orderReturns}.",
         "reconcileDebtMatch": "công nợ KHỚP",
         "reconcileDebtMismatch": "công nợ LỆCH",
         "reconcileAccumMatch": "tiền tích luỹ KHỚP",

@@ -255,6 +255,8 @@ async function TabCongNo({ khach }: { khach: CustomerDetailDto }) {
   const doiChieu = await apiGetSafe<DoiChieuSoDuDto | null>(`/api/v1/customers/${khach.id}/balance`, null);
   const congNo = khach.congNo ?? [];
   const khop = Boolean(doiChieu?.congNoKhop && doiChieu?.tienTichLuyKhop);
+  // SAL-006 W30-2d: `tienTichLuyKhop` so cả đơn giao vận; chỉ nối thêm hai số hạng khi có phát sinh.
+  const coDonGiao = Boolean(doiChieu?.tongDonHang || doiChieu?.tongTraDonHang);
 
   return (
     <div className="space-y-3">
@@ -275,11 +277,13 @@ async function TabCongNo({ khach }: { khach: CustomerDetailDto }) {
 
       {doiChieu ? (
         <Alert tone={khop ? "success" : "danger"}>
-          {t("reconcile", {
+          {t(coDonGiao ? "reconcileWithOrders" : "reconcile", {
             debt: t(doiChieu.congNoKhop ? "reconcileDebtMatch" : "reconcileDebtMismatch"),
             accumulated: t(doiChieu.tienTichLuyKhop ? "reconcileAccumMatch" : "reconcileAccumMismatch"),
             invoices: money(doiChieu.tongHoaDon),
             returns: money(doiChieu.tongTraHang),
+            orders: money(doiChieu.tongDonHang),
+            orderReturns: money(doiChieu.tongTraDonHang),
           })}
         </Alert>
       ) : null}

@@ -904,6 +904,7 @@
           "notSet": "not set"
         },
         "reconcile": "Ledger check: {debt} · {accumulated} · Σ invoices {invoices} − Σ returns {returns}.",
+        "reconcileWithOrders": "Ledger check: {debt} · {accumulated} · Σ invoices {invoices} − Σ returns {returns} + Σ shipping orders {orders} − Σ order returns {orderReturns}.",
         "reconcileDebtMatch": "receivables MATCH",
         "reconcileDebtMismatch": "receivables DIFFER",
         "reconcileAccumMatch": "accumulated MATCHES",
