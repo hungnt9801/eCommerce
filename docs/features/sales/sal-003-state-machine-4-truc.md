@@ -314,8 +314,8 @@ stateDiagram-v2
 
 | # | Chỗ sửa | Code hôm nay | Sau CR-2 |
 |---|---|---|---|
-| a | Guard chéo trục trong `Order.Chuyen` (`modules/Sales/eCommerce.Sales.Domain/Order.cs:651-661`; `D-609` ghi `:612` theo số dòng cũ) | Đơn `IsCancelled` hoặc `ReturnStatus ∈ {Returned, Cancelled, ReturnRejected}` ⇒ mọi trục trừ `Payment` NÉM `eCommerce:Order:0006` | Miễn thêm `Reconciliation`, cùng cách và cùng phạm vi với `Payment`. Trục 1 và trục 4 **vẫn** NÉM `0006` |
-| b | Nhánh `Delivered` của `OrderStateMachine.NhanHienThi` (`modules/Sales/eCommerce.Sales.Domain/OrderStateMachine.cs:349`) | `ReturnStatus = Open` ⇒ "Thành công"; mọi giá trị khác ⇒ "Đang hoàn" | `Open` **hoặc** `ReturnRejected` ⇒ "Thành công"; `ReturnRequested`, `ReturnApproved`, `PartiallyReturned` vẫn "Đang hoàn" |
+| a | Guard chéo trục trong `Order.Chuyen` (`modules/Sales/eCommerce.Sales.Domain/Order.cs`; `D-609` dẫn guard này bằng số dòng cũ `:612`) | Đơn `IsCancelled` hoặc `ReturnStatus ∈ {Returned, Cancelled, ReturnRejected}` ⇒ mọi trục trừ `Payment` NÉM `eCommerce:Order:0006` | Miễn thêm `Reconciliation`, cùng cách và cùng phạm vi với `Payment`. Trục 1 và trục 4 **vẫn** NÉM `0006` |
+| b | Nhánh `Delivered` của `OrderStateMachine.NhanHienThi` (`modules/Sales/eCommerce.Sales.Domain/OrderStateMachine.cs`) | `ReturnStatus = Open` ⇒ "Thành công"; mọi giá trị khác ⇒ "Đang hoàn" | `Open` **hoặc** `ReturnRejected` ⇒ "Thành công"; `ReturnRequested`, `ReturnApproved`, `PartiallyReturned` vẫn "Đang hoàn" |
 
 - **Vì sao (a):** trục 3 là sự thật về tiền COD, cùng lý do đã miễn trục 2. Nếu chặn, `CodLine*Eto` của `REC-003` (`D-123`) đến sau khi đơn đã trả hoặc bị từ chối trả sẽ NÉM `0006` rồi vào DLQ.
 - **Chỉ miễn guard chéo trục.** Luật riêng của trục 3 giữ nguyên: rời `Matched`/`Resolved`/`NotRequired` ⇒ `0006` (hàng 19, 24); không có cạnh ⇒ `0001`. Một lần chuyển hợp lệ vẫn sinh đúng 1 `OrderStatusHistory` + 1 `OrderStatusChangedEto` và **không** đổi `ReturnStatus`, `IsCancelled`, `Status`. `NFR-SAL-003-011` không đổi: ngưỡng đo chuyển dịch **rời** `Cancelled`/`Returned` (§13), không tính bản ghi trục 2/3.
