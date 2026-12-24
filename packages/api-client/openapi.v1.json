@@ -7364,10 +7364,6 @@
   },
   "components": {
     "schemas": {
-      "System.ValueTuple`2[[System.String, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]": {
-        "type": "object",
-        "additionalProperties": false
-      },
       "Volo.Abp.Application.Dtos.ListResultDto`1[[eCommerce.ShippingHub.Shipments.CarrierDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
         "type": "object",
         "properties": {
@@ -17299,29 +17295,6 @@
         },
         "additionalProperties": false
       },
-      "eCommerce.Inventory.PosStockLine": {
-        "type": "object",
-        "properties": {
-          "sku": {
-            "type": "string",
-            "nullable": true
-          },
-          "quantity": {
-            "type": "number",
-            "format": "double"
-          },
-          "unitPrice": {
-            "type": "number",
-            "format": "double"
-          },
-          "vatPercent": {
-            "type": "number",
-            "format": "double",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
       "eCommerce.Inventory.ReservationStatus": {
         "enum": [
           0,
@@ -22112,6 +22085,11 @@
             "format": "date-time",
             "nullable": true
           },
+          "lastReceiptRevision": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
           "alreadyExists": {
             "type": "boolean"
           },
@@ -22165,6 +22143,10 @@
         ],
         "type": "object",
         "properties": {
+          "receiptRevision": {
+            "type": "integer",
+            "format": "int32"
+          },
           "lines": {
             "minItems": 1,
             "type": "array",
@@ -23499,9 +23481,6 @@
       "name": "CustomerLevel"
     },
     {
-      "name": "CustomerReturnGateway"
-    },
-    {
       "name": "Customers"
     },
     {
@@ -23575,9 +23554,6 @@
     },
     {
       "name": "Pos"
-    },
-    {
-      "name": "PosStockGateway"
     },
     {
       "name": "PriceCalculation"

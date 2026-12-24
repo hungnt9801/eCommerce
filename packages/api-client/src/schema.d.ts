@@ -5552,7 +5552,6 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        "System.ValueTuple`2[[System.String, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]": Record<string, never>;
         "Volo.Abp.Application.Dtos.ListResultDto`1[[eCommerce.ShippingHub.Shipments.CarrierDto, eCommerce.ShippingHub.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
             items?: components["schemas"]["eCommerce.ShippingHub.Shipments.CarrierDto"][] | null;
         };
@@ -8800,15 +8799,6 @@ export interface components {
             confirmedAtUtc?: string | null;
             confirmNote?: string | null;
         };
-        "eCommerce.Inventory.PosStockLine": {
-            sku?: string | null;
-            /** Format: double */
-            quantity?: number;
-            /** Format: double */
-            unitPrice?: number;
-            /** Format: double */
-            vatPercent?: number | null;
-        };
         /**
          * Format: int32
          * @enum {integer}
@@ -10560,6 +10550,8 @@ export interface components {
             version?: number;
             /** Format: date-time */
             receivedAtUtc?: string | null;
+            /** Format: int32 */
+            lastReceiptRevision?: number | null;
             alreadyExists?: boolean;
             lines?: components["schemas"]["eCommerce.Sales.Dtos.OrderReturnLineDto"][] | null;
         };
@@ -10578,6 +10570,8 @@ export interface components {
             refundAmount?: number;
         };
         "eCommerce.Sales.Dtos.ReceiveOrderReturnInput": {
+            /** Format: int32 */
+            receiptRevision?: number;
             lines: components["schemas"]["eCommerce.Sales.Dtos.ReceiveOrderReturnLineInput"][];
         };
         "eCommerce.Sales.Dtos.ReceiveOrderReturnLineInput": {
