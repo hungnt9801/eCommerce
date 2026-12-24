@@ -204,6 +204,7 @@ graph LR
 | `payment_recon_unresolved_total` | Gauge | — | `REC-001` §7 | ✅ `PaymentReconciliationWorker` + `PaymentAppService` |
 | `payment_recon_changed_total` | Counter | `result` | `REC-001` §7 | ✅ `MetricDoiSoatThanhToan` |
 | `sales_order_transition_total` | Counter | `axis`, `from`, `to` | **`SAL-003` NFR-012** (24/10/2026) | ✅ `OrderStatusMetricHandler` (nghe `OrderStatusChangedEto`) |
+| `sales_return_requested_total` | Counter | `channel` (kênh của đơn; `unknown` khi bị từ chối trước lúc đọc được đơn), `result` (`created`/`duplicate`/`rejected`) | **`SAL-006`** §8.5 (WP-30 `W30-2b`) | ✅ `OrderReturnService.TaoPhieuAsync` (`OrderReturnService.cs:103` sau commit, `:108` khi ném lỗi nghiệp vụ); không giành được khoá ⇒ chỉ đếm `lock_timeout_total` |
 | `logging_failures_total` | Counter | — | `XC-005` D10 | ✅ **29/10/2026** — `DemLoiGhiLogProvider` (bọc mọi `ILoggerProvider`; lỗi ⇒ stderr + counter) |
 | `notification_queued_total` | Counter | `channel` | **`NOT-001`** §11 (WP-22, 26/11/2026) | ✅ `NotificationQueueAppender` |
 | `notification_dispatched_total` | Counter | `channel`, `result` | **`NOT-001`** §11 | ✅ `NotificationDispatchWorker` |
@@ -247,6 +248,8 @@ graph LR
 | `shipping_cod_collected_amount_total` | Counter | `provider` | **`SHP-003`** §13 (đơn vị: **đồng**) | ✅ `W28-2d2` (N290): phát sau commit ở hai nơi chuyển `Collected` — handler `ShipmentDeliveredEto` (`ShipmentCodRecordHandlers.cs:121`) và quét bù của `CodReconcileJob` (`CodReconcileJob.cs:333`), qua `ShippingCodTelemetry.Collected` |
 | `shipping_cod_pending_amount` | **Gauge** (không nhãn) | — | **`SHP-003`** §13 (đơn vị: **đồng**) | ✅ `W28-2d2` (N290): `CodReconcileJob.ChayAsync` ghi `SetShippingCodPendingAmount` cuối mỗi nhịp = tổng tiền các dòng `Pending` của mọi tenant; tính lỗi ⇒ **không** ghi, giữ số cũ (`CodReconcileJob.cs:158-166`) |
 
+> 📌 **`WP-30` (`SAL-006`, `W30-2b`, 24/12/2026):** nâng registry **64 → 65** (`sales_return_requested_total`, **0** nhãn mới, có điểm phát thật ⇒ không vào `ChuaCoNoiPhat`). Bảng trên = **58** dòng; 7 dòng còn thiếu vẫn là `loyalty_*` (xem dòng "Số đếm").
+>
 > 📌 **`WP-28` (`SHP-003`, `W28-2c`):** nâng registry **58 → 64** (6 metric `shipping_cod_*`, **0** nhãn mới). `W28-2c` có điểm phát cho **4/6**; ✅ `W28-2d2` (N290, `72a03451`) đóng 2 còn lại ⇒ `ChuaCoNoiPhat` **0** tên `shipping_cod_*`.
 >
 > 📌 **`WP-20` (`SHP-001`, `W20-2g`, 13/12/2026):** thêm 3 counter `shipping_*` (tên `eCommerceMetrics.cs:186-192`, thuộc tính instrument `:540-542`, tạo `:707-711`), nhãn `provider`/`reason` ∈ `eCommerceMetricTags.Allowed`, cả 3 có điểm phát thật ⇒ **không** vào `ChuaCoNoiPhat` (`D-523` (11), `D-529`). Gauge `shipping_shipments_pending_submit` ✅ khai ở `W20-2h` (tên `eCommerceMetrics.cs:198`, `All` `:267`, `KyHieuMetric` `:354`, setter `:608`, `CreateObservableGauge` `:766`; **metric thứ 4** của `D-523` (11)) — có điểm phát thật ⇒ không vào `ChuaCoNoiPhat`.
