@@ -89,12 +89,12 @@ public class OrderReturnAppService : ApplicationService, IOrderReturnAppService
     public async Task<OrderReturnDto> HuyAsync(Guid id, LyDoTraHangInput input)
         => await GetAsync((await _xuLy.HuyAsync(id, input.LyDo, StatusActorType.Staff, CurrentUser.Id)).Id);
 
-    [Authorize(eCommerceConsts.Permissions.Orders.Manage)]
+    [Authorize(eCommerceConsts.Permissions.Orders.ReturnReceive)]
     public async Task<OrderReturnDto> NhanHangAsync(Guid id, ReceiveOrderReturnInput input)
     {
         var ketQua = input.Lines.Select(l =>
         {
-            if (!Enum.TryParse<ReturnDisposition>(l.Disposition, ignoreCase: true, out var xuLy))
+            if (!Enum.TryParse<ReturnDisposition>(l.Disposition, ignoreCase: true, out var xuLy) || !Enum.IsDefined(xuLy))
             {
                 throw new BusinessException(SalesErrorCodes.PhieuTraKhongHopLe)
                     .WithData("lyDo", "Cách xử lý hàng không hợp lệ.")
@@ -104,28 +104,23 @@ public class OrderReturnAppService : ApplicationService, IOrderReturnAppService
             return (l.ReturnLineId, l.ReceivedQuantity, xuLy);
         }).ToList();
 
-        var phieu = await _xuLy.NhanHangAsync(id, ketQua, StatusActorType.Staff, CurrentUser.Id);
+        var luc = DateTime.UtcNow;
+        var (phieu, phanTang) = await _xuLy.NhanHangAsync(
+            id, input.ReceiptRevision, ketQua, StatusActorType.Staff, CurrentUser.Id, luc);
 
-        // 🆕 `S14` phần C — **NHẬP LẠI KHO** cho các dòng `Restock` đã nhận (hàng về kho thật).
-        // 📌 `Damaged`/`ReturnToSupplier` **không** nhập kho ⇒ không có chứng từ, `LedgerEntryId` để trống.
-        var dong = await _dongTra.GetListAsync(x => x.ReturnId == id);
-        var canNhap = dong
-            .Where(x => x.Disposition == ReturnDisposition.Restock && x.ReceivedQuantity > 0)
-            .ToList();
-
-        if (canNhap.Count > 0)
+        // Mọi lời gọi cổng nằm trong UoW của method này: nhánh sau NÉM thì cả đợt rollback, kể cả chứng từ nhánh trước.
+        foreach (var ct in KeHoachNhapHangTra.Lap(phieu.ReturnNumber, input.ReceiptRevision, phanTang))
         {
-            var chungTuId = await _nhapKhoHangHoan.NhapHangKhachTraAsync(
-                phieu.WarehouseId,
-                $"TH-{phieu.ReturnNumber}",
-                canNhap.Select(x => (x.Sku, x.ReceivedQuantity)).ToList(),
-                DateTime.UtcNow,
-                note: $"Hàng khách trả · phiếu {phieu.ReturnNumber}");
+            var chungTuId = ct.HangLoi
+                ? await _nhapKhoHangHoan.NhapHangLoiKhachTraAsync(
+                    phieu.WarehouseId, ct.So, ct.Dong, luc, note: $"Hàng lỗi khách trả · phiếu {phieu.ReturnNumber}")
+                : await _nhapKhoHangHoan.NhapHangKhachTraAsync(
+                    phieu.WarehouseId, ct.So, ct.Dong, luc, note: $"Hàng khách trả · phiếu {phieu.ReturnNumber}");
 
-            await _xuLy.GanChungTuKhoAsync(id, chungTuId, canNhap.Select(x => x.Id).ToList());
+            await _xuLy.GanChungTuKhoAsync(id, chungTuId, ct.DongTraIds, ct.HangLoi);
         }
 
-        return await GetAsync(phieu.Id);
+        return await GetAsync(id);
     }
 
     [Authorize(eCommerceConsts.Permissions.Orders.Manage)]
@@ -152,6 +147,7 @@ public class OrderReturnAppService : ApplicationService, IOrderReturnAppService
         RefundCurrency = phieu.RefundCurrency,
         Version = phieu.Version,
         ReceivedAtUtc = phieu.ReceivedAtUtc,
+        LastReceiptRevision = phieu.LastReceiptRevision,
         Lines = dong
             .OrderBy(x => x.Sku, StringComparer.Ordinal)
             .Select(x => new OrderReturnLineDto

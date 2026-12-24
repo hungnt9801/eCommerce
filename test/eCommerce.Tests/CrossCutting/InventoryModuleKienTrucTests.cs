@@ -67,4 +67,26 @@ public class InventoryModuleKienTrucTests
         Assert.DoesNotContain("builder.Entity<Inventory.StockLedgerEntry>", noiDung);
         Assert.Contains("ConfigureInventory(builder)", noiDung);
     }
+
+    /// <summary>
+    /// `SAL-006-arch` §2 B5 + N6: cổng nội bộ không kiểm quyền nên không được thành route. Cổng kế thừa `ApplicationService` (kéo
+    /// theo `IRemoteService`) chỉ có hai ngoại lệ đích danh từ trước, và ngoại lệ nào cũng phải tắt remote bằng attribute.
+    /// </summary>
+    [Fact]
+    public void Cong_noi_bo_KHONG_thanh_route__ngoai_le_dich_danh()
+    {
+        var congLaRemote = new[]
+            {
+                typeof(eCommerce.Inventory.CustomerReturnGateway).Assembly, typeof(eCommerce.Loyalty.LoyaltyEarnGateway).Assembly
+            }
+            .SelectMany(a => a.GetTypes())
+            .Where(x => x is { IsClass: true, IsAbstract: false }
+                        && x.GetInterfaces().Any(i => i.Name.EndsWith("Gateway", StringComparison.Ordinal))
+                        && typeof(Volo.Abp.IRemoteService).IsAssignableFrom(x))
+            .ToList();
+
+        Assert.Equal(["CustomerReturnGateway", "PosStockGateway"], congLaRemote.Select(x => x.Name).Order(StringComparer.Ordinal));
+        Assert.All(congLaRemote, x => Assert.True(Volo.Abp.RemoteServiceAttribute.IsExplicitlyDisabledFor(x),
+            $"`{x.Name}` là IRemoteService mà không tắt remote ⇒ người đăng nhập bất kỳ gọi được."));
+    }
 }

@@ -8,7 +8,9 @@ namespace eCommerce.Inventory;
 /// <summary>
 /// 🆕 **`WP-06`** — hiện thực <see cref="IPosStockGateway"/> bằng **chính** `StockPostingService`
 /// (cùng đường với màn hình kho và hàng khách trả) ⇒ **không** có đường ghi thứ hai vào sổ cái.
+/// Không kiểm quyền ⇒ không được thành route HTTP (`SAL-006-arch` §2 B5), như `CustomerReturnGateway`.
 /// </summary>
+[RemoteService(IsEnabled = false)]
 public class PosStockGateway : ApplicationService, IPosStockGateway
 {
     private readonly IRepository<StockDocument, Guid> _chungTu;

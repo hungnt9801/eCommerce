@@ -38,7 +38,7 @@ public class OrderReturnTienHoanTests
     {
         phieu.Duyet("Staff", Ai);
         var dong = new OrderReturnLine(Guid.NewGuid(), phieu.Id, Guid.NewGuid(), "SKU-1", 2, 100_000m, 0m, 0m, 2, 0);
-        phieu.NhanHang("Staff", Ai, [(dong, 2, ReturnDisposition.Restock)], daNhanDuTatCaDong: true, DateTime.UtcNow);
+        phieu.NhanHang("Staff", Ai, 1, [(dong, 2, ReturnDisposition.Restock)], daNhanDuTatCaDong: true, DateTime.UtcNow);
     }
 
     /// <summary>`Processing`/`Unknown`/`Failed` chưa có đường sinh ra ở lát này (2e/2f) ⇒ đặt thẳng để khoá guard.</summary>
@@ -488,7 +488,7 @@ public class OrderReturnTienHoanTests
 
         public Task<OrderReturn> NhanHangAsync(
             Guid id, (Guid, int, ReturnDisposition)[] ketQua, StatusActorType kieu, Guid? ai)
-            => ChayAsync(() => sut.NhanHangAsync(id, ketQua, kieu, ai));
+            => ChayAsync(async () => (await sut.NhanHangAsync(id, 1, ketQua, kieu, ai)).Phieu);
 
         public Task<OrderReturn> DongAsync(Guid id, StatusActorType kieu, Guid? ai)
             => ChayAsync(() => sut.DongAsync(id, kieu, ai));

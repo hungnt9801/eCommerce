@@ -13,6 +13,7 @@
     var loi = ViewBag.Loi as string;
     var coQuyenDuyet = ViewBag.CoQuyenDuyet as bool? ?? false;
     var coQuyenNhan = ViewBag.CoQuyenNhan as bool? ?? false;
+    var coQuyenDong = ViewBag.CoQuyenDong as bool? ?? false;
     var coQuyenHuy = ViewBag.CoQuyenHuy as bool? ?? false;
     var soDon = ViewBag.SoDon as Dictionary<Guid, string> ?? new Dictionary<Guid, string>();
 
@@ -224,9 +225,12 @@ else
                                 {
                                     <input type="hidden" name="donId" value="@loc3" />
                                 }
+                                <input type="hidden" name="receiptRevision" value="@((r.LastReceiptRevision ?? 0) + 1)" />
                                 <p class="small mb-2">
-                                    Nhận <strong>cả phiếu trong một lần</strong>: mỗi dòng nhập số nhận và cách xử lý.
-                                    🔒 Chỉ dòng <code>Restock</code> mới được nhập lại kho (chứng từ <code>CustomerReturn</code>).
+                                    <strong>Đợt nhận thứ @((r.LastReceiptRevision ?? 0) + 1)</strong>: mỗi dòng nhập
+                                    <strong>tổng số đã nhận tính cả các đợt trước</strong> và cách xử lý.
+                                    <code>Restock</code> vào kho bán lại được; <code>Damaged</code> và
+                                    <code>ReturnToSupplier</code> vào kho ở mục hàng lỗi, không bán được.
                                 </p>
                                 <table class="table table-sm align-middle mb-2">
                                     <thead>
@@ -234,7 +238,7 @@ else
                                             <th>SKU</th>
                                             <th class="text-end">Trả</th>
                                             <th class="text-end">Đã nhận</th>
-                                            <th style="width:8rem">Nhận lần này</th>
+                                            <th style="width:8rem">Tổng đã nhận sau đợt này</th>
                                             <th style="width:14rem">Cách xử lý</th>
                                         </tr>
                                     </thead>
@@ -250,14 +254,22 @@ else
                                                 <td class="text-end">@d.ReceivedQuantity</td>
                                                 <td>
                                                     @* ⚠️ min = 1: `ReceivedQuantity = 0` + `Disposition` vi phạm CHECK của DB *@
-                                                    <input type="number" name="soLuongNhan" min="1" max="@d.Quantity"
+                                                    <input type="number" name="soLuongNhan" min="@Math.Max(1, d.ReceivedQuantity)" max="@d.Quantity"
                                                            value="@d.Quantity" class="form-control form-control-sm" required />
                                                 </td>
                                                 <td>
                                                     <select name="xuLy" class="form-select form-select-sm">
-                                                        <option value="Restock">Restock — nhập lại kho</option>
-                                                        <option value="Damaged">Damaged — hỏng</option>
-                                                        <option value="ReturnToSupplier">ReturnToSupplier — trả NCC</option>
+                                                        @if (d.ReceivedQuantity > 0)
+                                                        {
+                                                            @* Dòng đã nhận thì cách xử lý cố định; đổi ⇒ app service NÉM. *@
+                                                            <option value="@d.Disposition">@d.Disposition</option>
+                                                        }
+                                                        else
+                                                        {
+                                                            <option value="Restock">Restock — nhập lại kho</option>
+                                                            <option value="Damaged">Damaged — hỏng</option>
+                                                            <option value="ReturnToSupplier">ReturnToSupplier — trả NCC</option>
+                                                        }
                                                     </select>
                                                 </td>
                                             </tr>
@@ -272,14 +284,14 @@ else
                         else
                         {
                             <p class="text-muted mb-0">
-                                Thiếu quyền <code>eCommerce.Orders.Manage</code> ⇒ không ghi nhận hàng hoàn được.
+                                Thiếu quyền <code>eCommerce.Orders.Return.Receive</code> ⇒ không ghi nhận hàng hoàn được.
                             </p>
                         }
                     }
 
                     @if (r.Status == "Received")
                     {
-                        @if (coQuyenNhan)
+                        @if (coQuyenDong)
                         {
                             <form method="post" asp-action="Dong" class="border rounded p-2">
                                 @Html.AntiForgeryToken()

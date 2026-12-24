@@ -100,9 +100,16 @@ public sealed class RepoGia<T> : IRepository<T, Guid> where T : class, IEntity<G
         Expression<Func<T, bool>> predicate, bool includeDetails = true,
         CancellationToken cancellationToken = default) => throw Nem(nameof(GetAsync));
 
-    public Task InsertManyAsync(
+    /// <summary>Đường đi của `CustomerReturnGateway` (`SAL-006` lát `W30-2c`).</summary>
+    public async Task InsertManyAsync(
         IEnumerable<T> entities, bool autoSave = false,
-        CancellationToken cancellationToken = default) => throw Nem(nameof(InsertManyAsync));
+        CancellationToken cancellationToken = default)
+    {
+        foreach (var entity in entities)
+        {
+            await InsertAsync(entity, autoSave, cancellationToken);
+        }
+    }
 
     public Task UpdateManyAsync(
         IEnumerable<T> entities, bool autoSave = false,

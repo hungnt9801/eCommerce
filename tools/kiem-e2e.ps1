@@ -114,6 +114,44 @@ function GiaiMaHtml {
 }
 
 <#
+    Dọn dấu vết KHO của phiếu trả probe (`S14-E23…E25`). Gọi **cả đầu lượt lẫn cuối lượt**: cổng kho coi số chứng từ đã có
+    là gọi lại và KHÔNG ghi sổ ⇒ còn rác thì ca sổ kho XANH nhờ bút toán của lượt trước. `Id` chứng từ ngẫu nhiên nên
+    `kiem-db.ps1` nhóm ⑥ không bắt được. Thứ tự: sổ cái, tồn, dòng chứng từ, chứng từ (FK `RESTRICT`).
+#>
+function DonKhoPhieuTra {
+    Invoke-Psql -Sql @'
+delete from "InvStockLedger" where "Sku" = 'K97E2E-SKU-RT' and "WarehouseId" = 'e0000000-0000-0000-0000-0000000000e6';
+'@ | Out-Null
+
+    Invoke-Psql -Sql @'
+delete from "InvItems" where "Sku" = 'K97E2E-SKU-RT' and "WarehouseId" = 'e0000000-0000-0000-0000-0000000000e6';
+'@ | Out-Null
+
+    Invoke-Psql -Sql @'
+delete from "InvStockDocumentLines" where "StockDocumentId" in (select "Id" from "InvStockDocuments" where "Number" like 'TH-K97E2E-RT-001-%');
+'@ | Out-Null
+
+    Invoke-Psql -Sql @'
+delete from "InvStockDocuments" where "Number" like 'TH-K97E2E-RT-001-%';
+'@ | Out-Null
+}
+
+<#
+    Bút toán sổ cái của **một** chứng từ kho: `<MovementType>:<QuantityDelta>,…|<số dòng chứng từ được trỏ tới>`.
+#>
+function ButToanChungTu {
+    param([string]$So)
+
+    return (@(Invoke-Psql -Sql @"
+select coalesce(string_agg(l."MovementType"::text || ':' || trim_scale(l."QuantityDelta")::text, ',' order by l."MovementType"), '') || '|' || count(distinct l."ReferenceLineId")::text
+from "InvStockDocuments" d
+join "InvStockDocumentLines" dl on dl."StockDocumentId" = d."Id"
+join "InvStockLedger" l on l."ReferenceLineId" = dl."Id"
+where d."Number" = '$So' and not l."IsDeleted";
+"@) -join '').Trim()
+}
+
+<#
     🔒 **TAI TRANG VA TRA VE HTML DA GIAI MA** — dung `curl` (`curl.exe` tren Windows) voi **cookie jar**.
     ⚠️ **KHONG** dung `Invoke-WebRequest -MaximumRedirection 0`: 📌 no **nem** va **khong** lo `StatusCode`
     (bai hoc probe cu).
@@ -1662,6 +1700,8 @@ delete from "OrdReturns" where "Id" = 'e0000000-0000-0000-0000-0000000000fd';
 delete from "OrdOrders" where "Id" = 'e0000000-0000-0000-0000-0000000000f9';
 '@ | Out-Null
 
+    DonKhoPhieuTra
+
     # ── TIỀN ĐỀ: đơn `Delivered` + dòng đơn (đã giữ chỗ trả) + phiếu `Requested` ─────────────────
     # 🔑 Trục kết thúc của đơn PHẢI là `ReturnRequested (1)` và `ClosureVersion = 1`: `DuyetAsync` đi qua
     # `Order.ChuyenKetThuc` (máy trạng thái `SAL-003`) — 📌 nếu đặt `Open` thì ca `S14-E4` sẽ ĐỎ **vì tiền
@@ -1735,6 +1775,9 @@ select count(*)::text from "OrdReturnLines" where "Id" = 'e0000000-0000-0000-000
         Kq 'S14-E12 🚨 hàng CHƯA về đủ: đơn PartiallyReturned (6|3|4)' $false 'bo qua vi thieu token'
         Kq 'S14-E21 trang chi tiết đơn in `PartiallyReturned` dạng chuỗi' $false 'bo qua vi thieu token'
         Kq 'S14-E22 nhận NỐT phần còn lại => phiếu Received · đơn Returned' $false 'bo qua vi thieu token'
+        Kq 'S14-E23 đợt 1 ghi sổ CustomerReturn + DamagedIn' $false 'bo qua vi thieu token'
+        Kq 'S14-E24 đợt 2 ghi sổ CustomerReturn + DamagedIn' $false 'bo qua vi thieu token'
+        Kq 'S14-E25 sau hai đợt: OnHand = 2 · Damaged = 2' $false 'bo qua vi thieu token'
     }
     else {
         Kq 'S14-E5 có token chống giả mạo trên /TraHang' $true 'token that tu trang'
@@ -1806,18 +1849,30 @@ select "Status"::text || '|' || "Version"::text from "OrdReturns" where "Id" = '
 
         # ── ⑤ POST NHẬN HÀNG QUA FORM THẬT (đường GHI thứ hai) ────────────────────────────────
         # 🔒 Chọn `Damaged` + nhận **1/2** — hai lý do CÓ Ý:
-        #   ① `Damaged` **KHÔNG** nhập kho ⇒ ca kiểm không phụ thuộc `ICustomerReturnGateway`/tồn kho
-        #      (đo đúng **đường UI → app service → entity**, không lẫn side effect kho);
+        #   ① `Damaged` **CÓ** vào sổ kho (`W30-2c`, `D-132`): mỗi đợt một chứng từ `TH-{phiếu}-{đợt}-L` với cặp
+        #      `CustomerReturn` + `DamagedIn` ⇒ `OnHand` và `Damaged` cùng tăng (đo ở `S14-E23…E25`);
         #   ② nhận **một phần** ⇒ khẳng định `GoodsStatus = PartiallyReceived (1)` và đơn **KHÔNG** sang
         #      `Returned` — bất biến *"hàng chưa về đủ thì chưa phải đã trả"*; 🆕 `S14H`: đơn sang
         #      `PartiallyReturned (6)` (không phải đứng yên ở `ReturnApproved`).
         # 📌 Ca này cũng là phép đo **binding danh sách lặp** (`dongTraId`/`soLuongNhan`/`xuLy`) — 🔑 nếu
         # binder ghép lệch thứ tự thì DB sẽ cho `ReceivedQuantity`/`Disposition` sai và ca này ĐỎ.
+        # 📌 `receiptRevision` là số đợt (thiếu ⇒ `Sales:0010`); `soLuongNhan` là số **luỹ kế**.
+        $tienDeKho = (@(Invoke-Psql -Sql @'
+select (select count(*) from "InvWarehouses" where "Id" = 'e0000000-0000-0000-0000-0000000000e6' and "IsActive" and not "IsDeleted")::text
+    || '|' || (select count(*) from "InvStockLedger" where "Sku" = 'K97E2E-SKU-RT')::text
+    || '|' || (select count(*) from "InvStockDocuments" where "Number" like 'TH-K97E2E-RT-001-%')::text;
+'@) -join '').Trim()
+
+        if ($tienDeKho -ne '1|0|0') {
+            throw ("TIEN DE (S14-E11): kho probe hoat dong|but toan cu|chung tu cu = {0} (mong doi 1|0|0)." -f $tienDeKho)
+        }
+
         $tepNhan = Join-Path $thuMucTam 'trahang-nhan-hang.html'
         $maNhan = ([string](& $curl -s -b $jar -c $jar -L -o $tepNhan -w '%{http_code}' `
             --data-urlencode ("__RequestVerificationToken=" + $tokenTra) `
             --data-urlencode ("id=" + $idPhieuTra) `
             --data-urlencode ("donId=" + $idDonTra) `
+            --data-urlencode 'receiptRevision=1' `
             --data-urlencode ("dongTraId=" + $idDongTra) `
             --data-urlencode 'soLuongNhan=1' `
             --data-urlencode 'xuLy=Damaged' `
@@ -1834,6 +1889,11 @@ select "ReceivedQuantity"::text || '|' || "Disposition"::text from "OrdReturnLin
         Kq 'S14-E11 POST nhận hàng => DB dòng trả: ReceivedQuantity = 1 · Disposition = 2 (Damaged)' `
             (($maNhan -eq '200') -and ($htmlNhan -match 'Đã NHẬN HÀNG phiếu K97E2E-RT-001') -and ($dongTraSau -eq '1|2')) `
             ("HTTP " + $maNhan + " · ReceivedQuantity|Disposition = " + $dongTraSau + " (mong doi 1|2)")
+
+        $butToanDot1 = ButToanChungTu -So 'TH-K97E2E-RT-001-1-L'
+
+        Kq 'S14-E23 đợt 1: chứng từ TH-…-1-L có đúng một CustomerReturn (4) + một DamagedIn (13), mỗi bút 1, cùng dòng' `
+            ($butToanDot1 -eq '4:1,13:1|1') ("but toan|so dong = " + $butToanDot1 + " (mong doi 4:1,13:1|1)")
 
         $sauNhanMotPhan = (@(Invoke-Psql -Sql @'
 select "Status"::text || '|' || "GoodsStatus"::text from "OrdReturns" where "Id" = 'e0000000-0000-0000-0000-0000000000fd';
@@ -1859,13 +1919,14 @@ select "ReturnStatus"::text || '|' || "ClosureVersion"::text || '|' || "Status":
         Kq 'S14-E21 🆕 trang chi tiết đơn in `PartiallyReturned` dạng CHUỖI (không phải số 6)' `
             ($htmlDonTraMotPhan -match 'PartiallyReturned') 'ten gia tri, khong phai so'
 
-        # 🔒 Nhận **nốt** phần còn lại (2/2) qua **form thật**. 📌 Vẫn chọn `Damaged` để **KHÔNG** chạm
-        # `ICustomerReturnGateway`/tồn kho — ca kiểm đo đúng máy trạng thái, không lẫn side effect kho.
+        # 🔒 Nhận **nốt** phần còn lại qua **form thật**: đợt 2, `soLuongNhan=2` là số **luỹ kế** ⇒ kho chỉ nhập phần
+        # tăng thêm (1). Vẫn `Damaged`: cách xử lý của dòng đã nhận là cố định.
         $tepNhanNot = Join-Path $thuMucTam 'trahang-nhan-not.html'
         $maNhanNot = ([string](& $curl -s -b $jar -c $jar -L -o $tepNhanNot -w '%{http_code}' `
             --data-urlencode ("__RequestVerificationToken=" + $tokenTra) `
             --data-urlencode ("id=" + $idPhieuTra) `
             --data-urlencode ("donId=" + $idDonTra) `
+            --data-urlencode 'receiptRevision=2' `
             --data-urlencode ("dongTraId=" + $idDongTra) `
             --data-urlencode 'soLuongNhan=2' `
             --data-urlencode 'xuLy=Damaged' `
@@ -1886,6 +1947,21 @@ select "ReturnStatus"::text || '|' || "ClosureVersion"::text || '|' || "Status":
         Kq 'S14-E22 🆕 nhận NỐT phần còn lại => phiếu Received (4|2) VA đơn Returned (4|4|6)' `
             (($maNhanNot -eq '200') -and ($htmlNhanNot -match 'Đã NHẬN HÀNG phiếu K97E2E-RT-001') -and ($phieuSauNhanNot -eq '4|2') -and ($donSauNhanNot -eq '4|4|6')) `
             ("HTTP " + $maNhanNot + " · Status|Goods = " + $phieuSauNhanNot + " (4|2) · don ReturnStatus|ClosureVersion|Status = " + $donSauNhanNot + " (4|4|6)")
+
+        $butToanDot2 = ButToanChungTu -So 'TH-K97E2E-RT-001-2-L'
+
+        Kq 'S14-E24 đợt 2: chứng từ TH-…-2-L có đúng một CustomerReturn (4) + một DamagedIn (13), mỗi bút 1, cùng dòng' `
+            ($butToanDot2 -eq '4:1,13:1|1') ("but toan|so dong = " + $butToanDot2 + " (mong doi 4:1,13:1|1)")
+
+        # Một dòng tồn duy nhất, và sổ cái của SKU probe chỉ có 4 bút toán (không có bút thừa ngoài hai chứng từ trên).
+        $tonSauHaiDot = (@(Invoke-Psql -Sql @'
+select count(*)::text || '|' || coalesce(trim_scale(sum("OnHand"))::text, '') || '|' || coalesce(trim_scale(sum("Damaged"))::text, '')
+    || '|' || (select count(*) from "InvStockLedger" where "Sku" = 'K97E2E-SKU-RT')::text
+from "InvItems" where "Sku" = 'K97E2E-SKU-RT' and "WarehouseId" = 'e0000000-0000-0000-0000-0000000000e6';
+'@) -join '').Trim()
+
+        Kq 'S14-E25 sau hai đợt: InvItems OnHand = 2 · Damaged = 2 (hàng lỗi vào kho nhưng không bán được)' `
+            ($tonSauHaiDot -eq '1|2|2|4') ("dong ton|OnHand|Damaged|but toan = " + $tonSauHaiDot + " (mong doi 1|2|2|4)")
     }
 
     # ── ⑤ LỐI VÀO TỪ TRANG ĐƠN + MỤC MENU (màn hình không vô hình) ──────────────────────────────
@@ -2409,6 +2485,9 @@ delete from "OrdOrderLines" where "OrderId" = 'e0000000-0000-0000-0000-000000000
 delete from "OrdOrders" where "Id" = 'e0000000-0000-0000-0000-0000000000f9';
 '@ | Out-Null
 
+        # `W30-2c` — sổ kho, tồn và chứng từ do hai đợt nhận hàng sinh ra.
+        DonKhoPhieuTra
+
         # 🆕 `S14G` — dọn **phiếu HUỶ probe** (`b0…b3`).
         # 🔒 **THỨ TỰ BẮT BUỘC:** `OrdReturnHistory` → `OrdReturnLines` → `OrdReturns` → `OrdOrderLines` →
         # `OrdOrders` (FK `RESTRICT` từ lịch sử/dòng trả tới phiếu ⇒ xoá phiếu trước là **vi phạm FK**).
@@ -2636,6 +2715,14 @@ select count(*)::text from "AbpEventInbox" where encode("EventData",'escape') li
 
         Write-Output ("   DON DEP (S14): phieu tra probe con={0} (0) · dong tra con={1} (0) · lich su tra con={2} (0) · don tra con={3} (0) · outbox/inbox cua don tra con={4}/{5} (0/0)" -f $conPhieuTra, $conDongTra, $conLichSuTra, $conDonTra, $conOutboxTra, $conInboxTra)
 
+        $conKhoTra = (@(Invoke-Psql -Sql @'
+select ((select count(*) from "InvStockLedger" where "Sku" = 'K97E2E-SKU-RT')
+      + (select count(*) from "InvItems" where "Sku" = 'K97E2E-SKU-RT')
+      + (select count(*) from "InvStockDocuments" where "Number" like 'TH-K97E2E-RT-001-%'))::text;
+'@) -join '').Trim()
+
+        Write-Output ("   DON DEP (S14 kho): so cai + ton + chung tu cua phieu tra probe con={0} (0)" -f $conKhoTra)
+
         # 🆕 `S14G` — đếm lại **phiếu HUỶ probe** (thứ tự đọc: phiếu → dòng trả → lịch sử → dòng đơn → đơn).
         # 🔒 "Tin là đã dọn" là đúng loại lỗi mà `ham-tiem.ps1` sinh ra để chống ⇒ **đếm lại = 0**.
         $conPhieuHuy = (@(Invoke-Psql -Sql @'
@@ -2660,7 +2747,7 @@ select count(*)::text from "OrdOrders" where "Id" = 'e0000000-0000-0000-0000-000
 
         Write-Output ("   DON DEP (S14G): phieu HUY probe con={0} (0) · dong tra con={1} (0) · lich su con={2} (0) · dong don con={3} (0) · don con={4} (0)" -f $conPhieuHuy, $conDongTraHuy, $conLichSuHuy, $conDongDonHuy, $conDonHuy)
 
-        if ($con -ne '0' -or $conKho -ne '0' -or $baoMat -ne 'True' -or $conHanMuc -ne '0' -or $conLuot -ne '0' -or $conDongLech -ne '0' -or $conGiaoDich -ne '0' -or $conCatalog -ne '0' -or $conTon -ne '0' -or $conLechProbe -ne '0' -or $conGiaVon -ne '0' -or $conPhieuTra -ne '0' -or $conDongTra -ne '0' -or $conLichSuTra -ne '0' -or $conDonTra -ne '0' -or $conOutboxTra -ne '0' -or $conInboxTra -ne '0' -or $conPhieuHuy -ne '0' -or $conDongTraHuy -ne '0' -or $conLichSuHuy -ne '0' -or $conDongDonHuy -ne '0' -or $conDonHuy -ne '0') {
+        if ($con -ne '0' -or $conKho -ne '0' -or $baoMat -ne 'True' -or $conHanMuc -ne '0' -or $conLuot -ne '0' -or $conDongLech -ne '0' -or $conGiaoDich -ne '0' -or $conCatalog -ne '0' -or $conTon -ne '0' -or $conLechProbe -ne '0' -or $conGiaVon -ne '0' -or $conPhieuTra -ne '0' -or $conDongTra -ne '0' -or $conLichSuTra -ne '0' -or $conDonTra -ne '0' -or $conOutboxTra -ne '0' -or $conInboxTra -ne '0' -or $conKhoTra -ne '0' -or $conPhieuHuy -ne '0' -or $conDongTraHuy -ne '0' -or $conLichSuHuy -ne '0' -or $conDongDonHuy -ne '0' -or $conDonHuy -ne '0') {
             Write-Output '   🚨 DON DEP KHONG DAY DU ⇒ lan chay sau co the XANH VI DU LIEU CU.'
         }
     }

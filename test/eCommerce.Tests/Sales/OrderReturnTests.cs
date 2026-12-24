@@ -79,7 +79,7 @@ public class OrderReturnTests
         phieu.Duyet("Staff", Guid.NewGuid());
         var dong = Dong(phieu);
 
-        phieu.NhanHang("Staff", Guid.NewGuid(), [(dong, 2, ReturnDisposition.Restock)], daNhanDuTatCaDong: true, DateTime.UtcNow);
+        phieu.NhanHang("Staff", Guid.NewGuid(), 1, [(dong, 2, ReturnDisposition.Restock)], daNhanDuTatCaDong: true, DateTime.UtcNow);
 
         Assert.Equal(SalesErrorCodes.PhieuTraKhongHopLe,
             Assert.Throws<BusinessException>(() => phieu.Huy("Staff", Guid.NewGuid(), "Huỷ")).Code);
@@ -95,14 +95,14 @@ public class OrderReturnTests
         // Chưa duyệt ⇒ chưa được nhận hàng.
         Assert.Equal(SalesErrorCodes.PhieuTraKhongHopLe,
             Assert.Throws<BusinessException>(() =>
-                phieu.NhanHang("Staff", Guid.NewGuid(), [(dong1, 1, ReturnDisposition.Restock)], daNhanDuTatCaDong: false, DateTime.UtcNow)).Code);
+                phieu.NhanHang("Staff", Guid.NewGuid(), 1, [(dong1, 1, ReturnDisposition.Restock)], daNhanDuTatCaDong: false, DateTime.UtcNow)).Code);
 
         phieu.Duyet("Staff", Guid.NewGuid());
 
         // Nhận một phần ⇒ PartiallyReceived, phiếu vẫn `Approved` (chưa phải `Received`).
         // 📌 Dòng chưa về dùng `0` + `Unset` (no-op hợp lệ) — `0` + disposition bị chặn (`S14F`).
-        phieu.NhanHang("Staff", Guid.NewGuid(),
-            [(dong1, 1, ReturnDisposition.Restock), (dong2, 0, ReturnDisposition.Unset)], daNhanDuTatCaDong: false, DateTime.UtcNow);
+        phieu.NhanHang("Staff", Guid.NewGuid(), 1,
+            [(dong1, 1,ReturnDisposition.Restock), (dong2, 0, ReturnDisposition.Unset)], daNhanDuTatCaDong: false, DateTime.UtcNow);
 
         Assert.Equal(ReturnGoodsStatus.PartiallyReceived, phieu.GoodsStatus);
         Assert.Equal(ReturnLifecycleStatus.Approved, phieu.Status);
@@ -117,7 +117,7 @@ public class OrderReturnTests
         var dong = Dong(phieu);
         var luc = new DateTime(2026, 10, 28, 4, 0, 0, DateTimeKind.Utc);
 
-        phieu.NhanHang("Staff", Guid.NewGuid(), [(dong, 2, ReturnDisposition.Restock)], daNhanDuTatCaDong: true, luc);
+        phieu.NhanHang("Staff", Guid.NewGuid(), 1, [(dong, 2, ReturnDisposition.Restock)], daNhanDuTatCaDong: true, luc);
 
         Assert.Equal(ReturnGoodsStatus.Received, phieu.GoodsStatus);
         Assert.Equal(ReturnLifecycleStatus.Received, phieu.Status);
@@ -133,11 +133,11 @@ public class OrderReturnTests
 
         Assert.Equal(SalesErrorCodes.PhieuTraKhongHopLe,
             Assert.Throws<BusinessException>(() =>
-                phieu.NhanHang("Staff", Guid.NewGuid(), [(dong, 2, ReturnDisposition.Unset)], daNhanDuTatCaDong: false, DateTime.UtcNow)).Code);
+                phieu.NhanHang("Staff", Guid.NewGuid(), 1, [(dong, 2, ReturnDisposition.Unset)], daNhanDuTatCaDong: false, DateTime.UtcNow)).Code);
 
         Assert.Equal(SalesErrorCodes.PhieuTraKhongHopLe,
             Assert.Throws<BusinessException>(() =>
-                phieu.NhanHang("Staff", Guid.NewGuid(), [(dong, 3, ReturnDisposition.Restock)], daNhanDuTatCaDong: false, DateTime.UtcNow)).Code);
+                phieu.NhanHang("Staff", Guid.NewGuid(), 1, [(dong, 3, ReturnDisposition.Restock)], daNhanDuTatCaDong: false, DateTime.UtcNow)).Code);
     }
 
     // ── `S14F` — hai lỗi nhận hàng (`SAL-006` §32.4 · §33) ─────────────────────────────────────
@@ -151,14 +151,14 @@ public class OrderReturnTests
         var dong2 = Dong(phieu);                 // 2
         var luc = new DateTime(2026, 10, 29, 3, 0, 0, DateTimeKind.Utc);
 
-        phieu.NhanHang("Staff", Guid.NewGuid(), [(dong1, 2, ReturnDisposition.Restock)], daNhanDuTatCaDong: false, luc);
+        phieu.NhanHang("Staff", Guid.NewGuid(), 1, [(dong1, 2, ReturnDisposition.Restock)], daNhanDuTatCaDong: false, luc);
 
         Assert.Equal(ReturnGoodsStatus.PartiallyReceived, phieu.GoodsStatus);
         Assert.Equal(ReturnLifecycleStatus.Approved, phieu.Status);
         Assert.Null(phieu.ReceivedAtUtc);
         Assert.Equal(2, dong1.ReceivedQuantity);
 
-        phieu.NhanHang("Staff", Guid.NewGuid(), [(dong2, 2, ReturnDisposition.Restock)], daNhanDuTatCaDong: true, luc.AddHours(1));
+        phieu.NhanHang("Staff", Guid.NewGuid(), 2, [(dong2, 2, ReturnDisposition.Restock)], daNhanDuTatCaDong: true, luc.AddHours(1));
 
         Assert.Equal(ReturnGoodsStatus.Received, phieu.GoodsStatus);
         Assert.Equal(ReturnLifecycleStatus.Received, phieu.Status);
@@ -173,11 +173,14 @@ public class OrderReturnTests
         var dong1 = Dong(phieu);
         _ = Dong(phieu);                          // dòng 2 **chưa** về
 
-        phieu.NhanHang("Staff", Guid.NewGuid(), [(dong1, 2, ReturnDisposition.Restock)], daNhanDuTatCaDong: false, DateTime.UtcNow);
+        phieu.NhanHang("Staff", Guid.NewGuid(), 1, [(dong1, 2, ReturnDisposition.Restock)], daNhanDuTatCaDong: false, DateTime.UtcNow);
 
-        // Lần 2 chỉ gửi dòng 1 (đã đủ 2/2): *"mọi dòng trong lần gọi đều đủ"* **KHÔNG** phải *"cả phiếu đủ"*.
-        phieu.NhanHang("Staff", Guid.NewGuid(), [(dong1, 2, ReturnDisposition.Restock)], daNhanDuTatCaDong: false, DateTime.UtcNow);
+        // Đợt 2 chỉ gửi dòng 1 (đã đủ 2/2): không có phần tăng thêm ⇒ NÉM (`D-137`), và phiếu **không** thành "đã đủ".
+        Assert.Equal(SalesErrorCodes.PhieuTraKhongHopLe,
+            Assert.Throws<BusinessException>(() =>
+                phieu.NhanHang("Staff", Guid.NewGuid(), 2, [(dong1, 2, ReturnDisposition.Restock)], daNhanDuTatCaDong: false, DateTime.UtcNow)).Code);
 
+        Assert.Equal(1, phieu.LastReceiptRevision);
         Assert.Equal(ReturnGoodsStatus.PartiallyReceived, phieu.GoodsStatus);
         Assert.Equal(ReturnLifecycleStatus.Approved, phieu.Status);
         Assert.Null(phieu.ReceivedAtUtc);
@@ -228,7 +231,7 @@ public class OrderReturnTests
             Assert.Throws<BusinessException>(() => phieu.Dong("Staff", Guid.NewGuid(), DateTime.UtcNow)).Code);
 
         var dong = Dong(phieu);
-        phieu.NhanHang("Staff", Guid.NewGuid(), [(dong, 2, ReturnDisposition.Restock)], daNhanDuTatCaDong: true, DateTime.UtcNow);
+        phieu.NhanHang("Staff", Guid.NewGuid(), 1, [(dong, 2, ReturnDisposition.Restock)], daNhanDuTatCaDong: true, DateTime.UtcNow);
         phieu.Dong("Staff", Guid.NewGuid(), DateTime.UtcNow);
 
         Assert.Equal(ReturnLifecycleStatus.Closed, phieu.Status);

@@ -64,7 +64,8 @@ public class SalesOrderReturnHostTests(LoyaltyHostFixture ha)
     }
 
     /// <summary>
-    /// Phiếu của ca trước không được ảnh hưởng ca sau (số phiếu cấp theo số phiếu trong ngày). Chỉ xoá bảng phiếu trả.
+    /// Phiếu của ca trước không được ảnh hưởng ca sau (số phiếu cấp theo số phiếu trong ngày). Xoá phiếu thì số được cấp lại,
+    /// nên phải xoá cả chứng từ kho `TH-RT-*`: còn sót thì cổng kho coi là gọi lại và bỏ qua ghi sổ.
     /// </summary>
     private async Task DonPhieuCuAsync()
     {
@@ -73,6 +74,14 @@ public class SalesOrderReturnHostTests(LoyaltyHostFixture ha)
             await using var cmd = ha.Nguon.CreateCommand($"""delete from "{bang}" """);
             await cmd.ExecuteNonQueryAsync();
         }
+
+        await DocAsync("""
+            with ct as (select "Id" from "InvStockDocuments" where "Number" like 'TH-RT-%'),
+                 so as (delete from "InvStockLedger" where "ReferenceLineId" in
+                           (select "Id" from "InvStockDocumentLines" where "StockDocumentId" in (select "Id" from ct))),
+                 dong as (delete from "InvStockDocumentLines" where "StockDocumentId" in (select "Id" from ct))
+            delete from "InvStockDocuments" where "Id" in (select "Id" from ct)
+            """);
     }
 
     /// <summary>Đơn đã giao, một dòng 3 cái × 100.000, trong đó <paramref name="daTraTruoc"/> đã trả/đang giữ từ trước.</summary>
@@ -172,6 +181,7 @@ public class SalesOrderReturnHostTests(LoyaltyHostFixture ha)
         await GoiAsync(s => s.DuyetAsync(phieu.Id));
         await GoiAsync(s => s.NhanHangAsync(phieu.Id, new ReceiveOrderReturnInput
         {
+            ReceiptRevision = 1,
             Lines = [new ReceiveOrderReturnLineInput { ReturnLineId = phieu.Lines[0].Id, ReceivedQuantity = 2, Disposition = "Restock" }]
         }));
         Assert.Equal(1L, await DocAsync("""select count(*) from "InvStockLedger" where "Sku" = $1""", sku));
@@ -504,6 +514,304 @@ public class SalesOrderReturnHostTests(LoyaltyHostFixture ha)
             select concat_ws('|', r."TaxRefundedAmount"::bigint, l."OrderDiscountAllocatedSnapshot"::bigint, l."OrderTaxAllocatedSnapshot"::bigint)
             from "OrdReturns" r join "OrdReturnLines" l on l."ReturnId" = r."Id" where r."Id" = $1
             """, phieu.Id));
+    }
+
+    // ── Lát `W30-2c`: nhận hàng nhiều đợt ────────────────────────────────────────────────────────
+
+    /// <summary>Phiếu đã duyệt, mỗi phần tử của <paramref name="soLuong"/> là một dòng trả **cùng SKU** (hai dòng đơn khác nhau).</summary>
+    private async Task<(Guid DonId, Guid PhieuId, string So, List<Guid> Dong, Guid KhoId, string Sku)> GieoPhieuDaDuyetAsync(params int[] soLuong)
+    {
+        var (donId, dongId, khoId, sku) = await GieoDonDaGiaoAsync();
+        var dongDon = new List<Guid> { dongId };
+        for (var i = 1; i < soLuong.Length; i++)
+        {
+            var them = Guid.NewGuid();
+            await DocAsync("""
+                insert into "OrdOrderLines" ("Id","OrderId","Sku","Quantity","UnitPrice","DiscountAmount","TaxAmount","CreationTime","IsDeleted","ReturnedQuantity")
+                values ($1, $2, $3, 3, 100000, 0, 0, now(), false, 0)
+                """, them, donId, sku);
+            dongDon.Add(them);
+        }
+
+        var yeuCau = YeuCau(donId, dongId, khoId, soLuong[0]);
+        yeuCau.Lines = dongDon.Select((x, i) => new CreateOrderReturnLineInput { OrderLineId = x, Quantity = soLuong[i] }).ToList();
+        var phieu = await GoiAsync(s => s.TaoPhieuAsync(yeuCau));
+        await GoiAsync(s => s.DuyetAsync(phieu.Id));
+
+        return (donId, phieu.Id, phieu.ReturnNumber,
+            dongDon.Select(x => phieu.Lines.Single(l => l.OrderLineId == x).Id).ToList(), khoId, sku);
+    }
+
+    private Task<OrderReturnDto> NhanAsync(Guid phieuId, int dot, params (Guid Dong, int SoLuong, string XuLy)[] dong)
+        => GoiAsync(s => s.NhanHangAsync(phieuId, DotNhan(dot, dong)));
+
+    private static ReceiveOrderReturnInput DotNhan(int dot, params (Guid Dong, int SoLuong, string XuLy)[] dong) => new()
+    {
+        ReceiptRevision = dot,
+        Lines = dong.Select(x => new ReceiveOrderReturnLineInput
+        {
+            ReturnLineId = x.Dong, ReceivedQuantity = x.SoLuong, Disposition = x.XuLy
+        }).ToList()
+    };
+
+    /// <summary>`OnHand|Damaged|Available` cộng mọi dòng tồn của SKU, kèm số dòng tồn (phải là 1); rỗng = chưa có dòng nào.</summary>
+    private async Task<string> TonAsync(string sku)
+        => (string)(await DocAsync("""
+            select coalesce(concat_ws('|', sum("OnHand")::int, sum("Damaged")::int,
+                sum("OnHand" - "Reserved" - "Transferring" - "Holding" - "Damaged")::int, nullif(count(*), 0)), '')
+            from "InvItems" where "Sku" = $1
+            """, sku))!;
+
+    /// <summary>Mỗi bút toán một mục `{hậu tố chứng từ}:{MovementType}:{số lượng}`, sắp theo tên.</summary>
+    private async Task<string> SoCaiAsync(string soPhieu, string sku)
+        => (string)(await DocAsync("""
+            select coalesce(string_agg(x, ' ' order by x), '') from (
+                select replace(d."Number", 'TH-' || $1, '') || ':' || l."MovementType" || ':' || l."QuantityDelta"::int as x
+                from "InvStockLedger" l
+                join "InvStockDocumentLines" n on n."Id" = l."ReferenceLineId"
+                join "InvStockDocuments" d on d."Id" = n."StockDocumentId"
+                where l."Sku" = $2) t
+            """, soPhieu, sku))!;
+
+    private async Task<long> DemChungTuAsync(string soPhieu)
+        => (long)(await DocAsync("""select count(*) from "InvStockDocuments" where "Number" like 'TH-' || $1 || '%'""", soPhieu))!;
+
+    /// <summary>`Σ ReceivedQuantity|LastReceiptRevision` (`-` = null).</summary>
+    private async Task<string> DaNhanAsync(Guid phieuId)
+        => (string)(await DocAsync("""
+            select concat_ws('|', (select sum("ReceivedQuantity") from "OrdReturnLines" where "ReturnId" = r."Id"), coalesce(r."LastReceiptRevision"::text, '-'))
+            from "OrdReturns" r where r."Id" = $1
+            """, phieuId))!;
+
+    /// <summary>
+    /// TC-41 + `sal-003` TC-37: nhận 1 rồi luỹ kế 2 ⇒ kho +1 rồi +1, hai chứng từ; nhận đủ ⇒ đơn `Returned` dù chưa hoàn đồng nào.
+    /// </summary>
+    [Fact]
+    public async Task TC41_hai_dot__kho_tang_dung_phan_them__TC37_don_Returned_khong_cho_tien()
+    {
+        var p = await GieoPhieuDaDuyetAsync(2);
+        var tienTruoc = await DocAsync("""select "PaymentStatus" from "OrdOrders" where "Id" = $1""", p.DonId);
+
+        var dot1 = await NhanAsync(p.PhieuId, 1, (p.Dong[0], 1, "Restock"));
+        Assert.Equal(1, dot1.LastReceiptRevision);
+        Assert.Equal("1|0|1|1", await TonAsync(p.Sku));
+        Assert.Equal((int)ReturnStatus.PartiallyReturned, await TrucKetThucAsync(p.DonId));
+
+        var dot2 = await NhanAsync(p.PhieuId, 2, (p.Dong[0], 2, "Restock"));
+        Assert.Equal(("Received", 2), (dot2.Status, dot2.LastReceiptRevision));
+        Assert.Equal("2|0|2|1", await TonAsync(p.Sku));
+        Assert.Equal("-1:4:1 -2:4:1", await SoCaiAsync(p.So, p.Sku));
+
+        Assert.Equal((int)ReturnStatus.Returned, await TrucKetThucAsync(p.DonId));
+        Assert.Equal(tienTruoc, await DocAsync("""select "PaymentStatus" from "OrdOrders" where "Id" = $1""", p.DonId));
+        Assert.StartsWith("4|2|1|0|", await PhieuAsync(p.PhieuId), StringComparison.Ordinal);
+        Assert.Equal(1L, await DocAsync("""
+            select count(*) from "OrdReturnLines" l join "InvStockDocuments" d on d."Id" = l."LedgerEntryId"
+            where l."Id" = $1 and d."Number" = 'TH-' || $2 || '-2'
+            """, p.Dong[0], p.So));
+    }
+
+    /// <summary>TC-20 / NFR-005 — gọi lại cùng đợt 100 lần, kể cả sau khi phiếu đã `Received`: một bút toán mỗi (dòng, loại), 0 thay đổi.</summary>
+    [Fact]
+    public async Task TC20_goi_lai_cung_dot_100_lan__mot_but_toan__phieu_khong_doi()
+    {
+        var p = await GieoPhieuDaDuyetAsync(2, 1);
+        (Guid, int, string)[] dot = [(p.Dong[0], 2, "Restock"), (p.Dong[1], 1, "Damaged")];
+
+        await NhanAsync(p.PhieuId, 1, dot);
+        var phieuSauDot = await PhieuAsync(p.PhieuId);
+
+        for (var i = 1; i < 100; i++)
+        {
+            Assert.Equal(1, (await NhanAsync(p.PhieuId, 1, dot)).LastReceiptRevision);
+        }
+
+        Assert.Equal("-1-L:13:1 -1-L:4:1 -1:4:2", await SoCaiAsync(p.So, p.Sku));
+        Assert.Equal("3|1|2|1", await TonAsync(p.Sku));
+        Assert.Equal(phieuSauDot, await PhieuAsync(p.PhieuId));
+    }
+
+    /// <summary>TC-20 — cùng đợt gửi **song song**: khoá theo phiếu giữ tới sau commit nên bên sau thấy đợt đã áp.</summary>
+    [Fact]
+    public async Task TC20_cung_dot_song_song__mot_ben_ghi__ben_kia_phat_lai()
+    {
+        var p = await GieoPhieuDaDuyetAsync(2);
+
+        var kq = await Task.WhenAll(Enumerable.Range(0, 4)
+            .Select(_ => Task.Run(() => NhanAsync(p.PhieuId, 1, (p.Dong[0], 1, "Restock")))));
+
+        Assert.All(kq, x => Assert.Equal(1, x.LastReceiptRevision));
+        Assert.Equal("-1:4:1", await SoCaiAsync(p.So, p.Sku));
+    }
+
+    /// <summary>TC-34 (i)(ii)(iii) trên SKU **chưa có dòng tồn**: cặp bút toán không được tạo hai dòng tồn.</summary>
+    [Theory]
+    [InlineData("Damaged", "2|2|0|1", "-1-L:13:2 -1-L:4:2")]
+    [InlineData("ReturnToSupplier", "2|2|0|1", "-1-L:13:2 -1-L:4:2")]
+    [InlineData("Restock", "2|0|2|1", "-1:4:2")]
+    public async Task TC34_hang_loi_vao_kho_nhung_khong_ban_duoc(string xuLy, string ton, string soCai)
+    {
+        var p = await GieoPhieuDaDuyetAsync(2);
+
+        await NhanAsync(p.PhieuId, 1, (p.Dong[0], 2, xuLy));
+
+        Assert.Equal(ton, await TonAsync(p.Sku));
+        Assert.Equal(soCai, await SoCaiAsync(p.So, p.Sku));
+        Assert.Equal(1L, await DemChungTuAsync(p.So));          // TC-45 (v): không chứng từ rỗng
+    }
+
+    /// <summary>TC-34 (iv) — DB từ chối đúng bút toán `DamagedIn`: `CustomerReturn` cùng dòng cũng không còn.</summary>
+    [Fact]
+    public async Task TC34_iv_DamagedIn_hong__rollback_ca_dot()
+    {
+        var p = await GieoPhieuDaDuyetAsync(2);
+        await DocAsync($"""
+            create function chan_damaged_in() returns trigger language plpgsql as $$ begin
+                if new."MovementType" = 13 and new."Sku" = '{p.Sku}' then raise exception 'chan DamagedIn'; end if;
+                return new; end $$
+            """);
+        await DocAsync("""create trigger chan_damaged_in before insert on "InvStockLedger" for each row execute function chan_damaged_in()""");
+
+        try
+        {
+            var loi = await Assert.ThrowsAnyAsync<Exception>(() => NhanAsync(p.PhieuId, 1, (p.Dong[0], 2, "Damaged")));
+
+            // Phải đỏ đúng vì trigger: lỗi khác xảy ra trước ghi sổ cũng cho "0 ghi".
+            Assert.Contains("chan DamagedIn", loi.ToString(), StringComparison.Ordinal);
+        }
+        finally
+        {
+            await DocAsync("drop function chan_damaged_in() cascade");
+        }
+
+        Assert.Equal("", await SoCaiAsync(p.So, p.Sku));
+        Assert.Equal("", await TonAsync(p.Sku));
+        Assert.Equal(0L, await DemChungTuAsync(p.So));
+        Assert.Equal("0|-", await DaNhanAsync(p.PhieuId));
+        Assert.Equal((int)ReturnStatus.ReturnApproved, await TrucKetThucAsync(p.DonId));
+    }
+
+    /// <summary>TC-45 (i) — hai dòng cùng SKU khác nhánh trong một đợt: hai chứng từ, không nhánh nào bị cổng nuốt.</summary>
+    [Fact]
+    public async Task TC45_i_dot_tron_cung_SKU__hai_chung_tu__hai_dong_phieu_gan_dung_nhanh()
+    {
+        var p = await GieoPhieuDaDuyetAsync(2, 1);
+
+        await NhanAsync(p.PhieuId, 1, (p.Dong[0], 2, "Restock"), (p.Dong[1], 1, "Damaged"));
+
+        Assert.Equal("-1-L:13:1 -1-L:4:1 -1:4:2", await SoCaiAsync(p.So, p.Sku));
+        Assert.Equal("3|1|2|1", await TonAsync(p.Sku));
+        Assert.Equal("-1 -1-L", await DocAsync("""
+            select string_agg(replace(d."Number", 'TH-' || $2, ''), ' ' order by length(d."Number"))
+            from "OrdReturnLines" l join "InvStockDocuments" d on d."Id" = l."LedgerEntryId" where l."ReturnId" = $1
+            """, p.PhieuId, p.So));
+    }
+
+    /// <summary>TC-45 (ii) — hai dòng `Restock` cùng SKU: gộp thành một dòng chứng từ (unique `(StockDocumentId, Sku)` thật).</summary>
+    [Fact]
+    public async Task TC45_ii_hai_dong_cung_SKU_cung_nhanh__gop_mot_dong_chung_tu()
+    {
+        var p = await GieoPhieuDaDuyetAsync(2, 1);
+
+        await NhanAsync(p.PhieuId, 1, (p.Dong[0], 2, "Restock"), (p.Dong[1], 1, "Restock"));
+
+        Assert.Equal("-1:4:3", await SoCaiAsync(p.So, p.Sku));
+        Assert.Equal(1L, await DocAsync("""select count(distinct "LedgerEntryId") from "OrdReturnLines" where "ReturnId" = $1""", p.PhieuId));
+    }
+
+    /// <summary>
+    /// TC-45 (iii) — lời gọi nhánh `-L` NÉM sau khi nhánh `Restock` đã ghi: cả đợt rollback. Dựng bằng dữ liệu thật: số `…-1-L` đã
+    /// thuộc một chứng từ **không** phải hàng lỗi, cổng phải từ chối thay vì coi là gọi lại.
+    /// </summary>
+    [Fact]
+    public async Task TC45_iii_nhanh_hang_loi_NEM__chung_tu_Restock_cung_rollback()
+    {
+        var p = await GieoPhieuDaDuyetAsync(2, 1);
+        await TrongUowAsync(sp => sp.GetRequiredService<ICustomerReturnGateway>()
+            .NhapHangKhachTraAsync(p.KhoId, $"TH-{p.So}-1-L", [("SKU-KHAC", 1)], DateTime.UtcNow));
+
+        var loi = await Assert.ThrowsAsync<BusinessException>(
+            () => NhanAsync(p.PhieuId, 1, (p.Dong[0], 2, "Restock"), (p.Dong[1], 1, "Damaged")));
+
+        Assert.Equal(InventoryErrorCodes.KieuPhieuKhongKhopLoai, loi.Code);
+        Assert.Equal(1L, await DemChungTuAsync(p.So));          // chỉ còn chứng từ gieo sẵn
+        Assert.Equal("", await SoCaiAsync(p.So, p.Sku));
+        Assert.Equal("0|-", await DaNhanAsync(p.PhieuId));
+    }
+
+    /// <summary>TC-41 (i)–(iv), (viii) qua app service: mọi nhánh sai ra `Sales:0010` và 0 ghi.</summary>
+    [Fact]
+    public async Task TC41_dot_sai__NEM_Sales_0010__khong_ghi_gi()
+    {
+        var p = await GieoPhieuDaDuyetAsync(3);
+        await NhanAsync(p.PhieuId, 1, (p.Dong[0], 2, "Restock"));
+        var phieu = await PhieuAsync(p.PhieuId);
+
+        foreach (var (dot, soLuong, xuLy) in new[]
+                 {
+                     (0, 3, "Restock"), (1, 3, "Restock"), (1, 2, "Damaged"), (3, 3, "Restock"),
+                     (2, 3, "Damaged"), (2, 2, "Restock"), (2, 1, "Restock"), (2, 3, "7")
+                 })
+        {
+            var loi = await Assert.ThrowsAsync<BusinessException>(() => NhanAsync(p.PhieuId, dot, (p.Dong[0], soLuong, xuLy)));
+            Assert.Equal("eCommerce:Sales:0010", loi.Code);
+        }
+
+        Assert.Equal(phieu, await PhieuAsync(p.PhieuId));
+        Assert.Equal("2|1", await DaNhanAsync(p.PhieuId));
+        Assert.Equal("-1:4:2", await SoCaiAsync(p.So, p.Sku));
+    }
+
+    /// <summary>Phiếu đã nhận một đợt trước `D-137` (`LastReceiptRevision` null, chứng từ `TH-{số}`): đợt kế tiếp là 1 và chỉ nhập phần thiếu.</summary>
+    [Fact]
+    public async Task Phieu_da_nhan_mot_dot_kieu_cu__dot_ke_tiep_la_1__chi_nhap_phan_them()
+    {
+        var p = await GieoPhieuDaDuyetAsync(3);
+        await DocAsync("""update "OrdReturnLines" set "ReceivedQuantity" = 1, "Disposition" = 1 where "Id" = $1""", p.Dong[0]);
+        await TrongUowAsync(sp => sp.GetRequiredService<ICustomerReturnGateway>()
+            .NhapHangKhachTraAsync(p.KhoId, $"TH-{p.So}", [(p.Sku, 1)], DateTime.UtcNow));
+
+        await NhanAsync(p.PhieuId, 1, (p.Dong[0], 3, "Restock"));
+
+        Assert.Equal("-1:4:2 :4:1", await SoCaiAsync(p.So, p.Sku));
+        Assert.Equal("3|0|3|1", await TonAsync(p.Sku));
+    }
+
+    /// <summary>
+    /// Ranh giới `Orders.Return.Receive` (quyền thật, không stub): chỉ có `Orders.Manage` ⇒ bị từ chối; có quyền nhận ⇒ qua lớp quyền
+    /// và ghi được kho dù **không** có quyền `Inventory` nào.
+    /// </summary>
+    [Theory]
+    [InlineData("eCommerce.Orders.Manage", false)]
+    [InlineData("eCommerce.Orders.Return.Approve", false)]
+    [InlineData("eCommerce.Orders.Return.Receive", true)]
+    public async Task Quyen_nhan_hang__chi_Return_Receive(string quyen, bool duoc)
+    {
+        var p = await GieoPhieuDaDuyetAsync(2);
+        var nguoiId = Guid.NewGuid();
+        foreach (var q in new[] { "eCommerce.Orders", quyen })
+        {
+            await DocAsync("""
+                insert into "AbpPermissionGrants" ("Id","TenantId","Name","ProviderName","ProviderKey") values (gen_random_uuid(), null, $1, 'U', $2)
+                """, q, nguoiId.ToString());
+        }
+
+        using var scope = ha.Di.CreateScope();
+        var nguoi = new ClaimsPrincipal(new ClaimsIdentity([new Claim(AbpClaimTypes.UserId, nguoiId.ToString())], "qa-w302c"));
+        using var _ = scope.ServiceProvider.GetRequiredService<ICurrentPrincipalAccessor>().Change(nguoi);
+        Task<OrderReturnDto> Nhan() => scope.ServiceProvider.GetRequiredService<IOrderReturnAppService>()
+            .NhanHangAsync(p.PhieuId, DotNhan(1, (p.Dong[0], 1, "Restock")));
+
+        if (duoc)
+        {
+            Assert.Equal(1, (await Nhan()).LastReceiptRevision);
+        }
+        else
+        {
+            await Assert.ThrowsAsync<Volo.Abp.Authorization.AbpAuthorizationException>(Nhan);
+        }
+
+        Assert.Equal(duoc ? "-1:4:1" : "", await SoCaiAsync(p.So, p.Sku));
     }
 
     // ── TC-49 (i) + bảng mã `SAL-006-arch` §3.6 ──────────────────────────────────────────────────

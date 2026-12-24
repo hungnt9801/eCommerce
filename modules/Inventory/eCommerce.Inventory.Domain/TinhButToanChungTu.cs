@@ -61,6 +61,17 @@ public static class TinhButToanChungTu
     }
 
     /// <summary>
+    /// Bút toán cho **một dòng hàng lỗi khách trả** (`D-132`): hàng vào kho rồi bị đánh dấu lỗi ⇒ `OnHand` và `Damaged`
+    /// cùng tăng, `Available` không đổi. Thứ tự là bắt buộc: `DamagedIn` trước thì `Available` âm và `ApplyMovement` NÉM.
+    /// </summary>
+    public static IReadOnlyList<ButToan> ChoDongHangLoiKhachTra(decimal soLuong, Guid kho)
+        =>
+        [
+            .. ChoTungDong(StockDocumentType.CustomerReturn, soLuong, kho, null),
+            new ButToan(kho, StockMovementType.DamagedIn, soLuong, "Khách trả hàng lỗi — không bán được")
+        ];
+
+    /// <summary>
     /// Bút toán cho **một dòng** chứng từ **có kiểu phiếu Nhanh** (`WP-04`): chọn **loại biến động** theo
     /// `(mode, direction)`, rồi trả **độ lớn dương** như <see cref="ChoTungDong(StockDocumentType,int,Guid,Guid?)"/>.
     ///

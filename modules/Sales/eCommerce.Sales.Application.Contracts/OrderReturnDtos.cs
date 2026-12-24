@@ -21,6 +21,9 @@ public class OrderReturnDto
     public long Version { get; set; }
     public DateTime? ReceivedAtUtc { get; set; }
 
+    /// <summary>Đợt nhận hàng gần nhất đã ghi; `null` = chưa nhận đợt nào ⇒ đợt kế tiếp gửi `1`.</summary>
+    public int? LastReceiptRevision { get; set; }
+
     /// <summary>Chỉ có nghĩa ở kết quả **tạo phiếu**: `true` = khoá chống trùng đã dùng, đây là phiếu cũ.</summary>
     public bool AlreadyExists { get; set; }
 
@@ -73,6 +76,12 @@ public class CreateOrderReturnLineInput
 
 public class ReceiveOrderReturnInput
 {
+    /// <summary>
+    /// Số đợt nhận = `LastReceiptRevision + 1` (`D-137`). Thiếu hoặc sai ⇒ NÉM `Sales:0010` ở tầng miền, **không** gắn
+    /// `[Range]`: mọi nhánh sai của số đợt phải ra cùng một mã (`D-654`).
+    /// </summary>
+    public int ReceiptRevision { get; set; }
+
     [Required]
     [MinLength(1)]
     public List<ReceiveOrderReturnLineInput> Lines { get; set; } = new();
@@ -82,10 +91,11 @@ public class ReceiveOrderReturnLineInput
 {
     public Guid ReturnLineId { get; set; }
 
+    /// <summary>Số đã nhận **luỹ kế** sau đợt này (không phải số của riêng đợt); không được giảm.</summary>
     [Range(0, int.MaxValue)]
     public int ReceivedQuantity { get; set; }
 
-    /// <summary>`Restock` · `Damaged` · `ReturnToSupplier` — **bắt buộc** khi đã nhận hàng.</summary>
+    /// <summary>`Restock` · `Damaged` · `ReturnToSupplier` — **bắt buộc** khi đã nhận hàng, không đổi được ở đợt sau.</summary>
     public string Disposition { get; set; } = default!;
 }
 

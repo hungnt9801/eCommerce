@@ -55,12 +55,23 @@ public class StockPostingService : DomainService
     }
 
     /// <summary>Kết quả ghi sổ: số bút toán đã sinh (0 ⇒ kiểm kê khớp, không có gì để ghi).</summary>
-    public async Task<int> GhiSoAsync(Guid documentId, DateTime at)
+    /// <param name="hangLoiKhachTra">
+    /// Mỗi dòng sinh cặp `CustomerReturn` + `DamagedIn` (`D-132`). Chỉ hợp lệ với chứng từ `CustomerReturn`, khác ⇒ NÉM.
+    /// Không lưu trên chứng từ, nên bên gọi phải tạo và ghi sổ trong **cùng** lời gọi (không để bản nháp chờ).
+    /// </param>
+    public async Task<int> GhiSoAsync(Guid documentId, DateTime at, bool hangLoiKhachTra = false)
     {
         var chungTu = await _chungTuRepository.FindAsync(documentId)
             ?? throw new BusinessException(InventoryErrorCodes.ChungTuThieuDong)
                 .WithData("lyDo", "Không tìm thấy chứng từ.")
                 .WithData("documentId", documentId);
+
+        if (hangLoiKhachTra && chungTu.Type != StockDocumentType.CustomerReturn)
+        {
+            throw new BusinessException(InventoryErrorCodes.KieuPhieuKhongKhopLoai)
+                .WithData("number", chungTu.Number).WithData("type", chungTu.Type.ToString())
+                .WithData("lyDo", "Chỉ chứng từ khách trả hàng mới ghi sổ kiểu hàng lỗi được.");
+        }
 
         var dong = await _dongRepository.GetListAsync(x => x.StockDocumentId == documentId);
         var dongSapXep = dong.OrderBy(x => x.Sku, StringComparer.Ordinal).ToList();
@@ -125,19 +136,25 @@ public class StockPostingService : DomainService
             // ── 4. Sinh bút toán + cập nhật tồn kho (cùng transaction) ───────────────────────────
             var soButToan = 0;
 
+            // Hai bút toán cùng SKU + kho trong một lần ghi sổ: dòng tồn mới tạo ở bút toán đầu chưa có trong DB, đọc lại
+            // sẽ không thấy và tạo dòng thứ hai (`23505`).
+            var tonDaNap = new Dictionary<(Guid, string), InventoryItem>();
+
             foreach (var d in dongSapXep)
             {
                 // 🆕 `WP-04`: phiếu có `Mode` ⇒ bút toán do **bảng ánh xạ thuần** quyết định
                 // (`TinhButToanChungTu.ChonBienDongTheoMode`); phiếu không có `Mode` ⇒ **giữ nguyên** hành vi cũ.
                 var keHoach = chungTu.Type == StockDocumentType.Stocktake
                     ? await KeHoachKiemKeAsync(chungTu.WarehouseId, d)
-                    : TinhButToanChungTu.ChoTungDongTheoMode(
-                        chungTu.Type, chungTu.Mode, chungTu.Direction, d.Quantity,
-                        chungTu.WarehouseId, chungTu.ToWarehouseId);
+                    : hangLoiKhachTra
+                        ? TinhButToanChungTu.ChoDongHangLoiKhachTra(d.Quantity, chungTu.WarehouseId)
+                        : TinhButToanChungTu.ChoTungDongTheoMode(
+                            chungTu.Type, chungTu.Mode, chungTu.Direction, d.Quantity,
+                            chungTu.WarehouseId, chungTu.ToWarehouseId);
 
                 foreach (var but in keHoach)
                 {
-                    await ApDungButToanAsync(chungTu, d, but, at);
+                    await ApDungButToanAsync(chungTu, d, but, at, tonDaNap);
                     soButToan++;
                 }
             }
@@ -170,15 +187,19 @@ public class StockPostingService : DomainService
     }
 
     private async Task ApDungButToanAsync(
-        StockDocument chungTu, StockDocumentLine d, TinhButToanChungTu.ButToan but, DateTime at)
+        StockDocument chungTu, StockDocumentLine d, TinhButToanChungTu.ButToan but, DateTime at,
+        Dictionary<(Guid, string), InventoryItem> tonDaNap)
     {
-        var ton = await _tonKhoRepository.FirstOrDefaultAsync(x => x.WarehouseId == but.WarehouseId && x.Sku == d.Sku);
+        var ton = tonDaNap.GetValueOrDefault((but.WarehouseId, d.Sku))
+            ?? await _tonKhoRepository.FirstOrDefaultAsync(x => x.WarehouseId == but.WarehouseId && x.Sku == d.Sku);
 
         if (ton is null)
         {
             ton = new InventoryItem(GuidGenerator.Create(), but.WarehouseId, d.Sku);
             await _tonKhoRepository.InsertAsync(ton, autoSave: false);
         }
+
+        tonDaNap[(but.WarehouseId, d.Sku)] = ton;
 
         // NÉM nếu làm âm tồn / giữ chỗ vượt tồn (bất biến miền) — lớp trong; DB có `CHECK` (ADR-03).
         ton.ApplyMovement(but.Loai, but.DoLon);

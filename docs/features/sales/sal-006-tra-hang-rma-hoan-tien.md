@@ -2829,9 +2829,9 @@ in** giá trị). 📌 `S14-E22` khẳng định **cả hai** đầu: phiếu `R
 
 ---
 
-## 36. TRẠNG THÁI TRIỂN KHAI — `WP-30` lát `W30-2a`, `W30-2b` (24/12/2026)
+## 36. TRẠNG THÁI TRIỂN KHAI — `WP-30` lát `W30-2a`, `W30-2b`, `W30-2c` (24/12/2026)
 
-Thiết kế: [SAL-006-arch](SAL-006-arch.md) §6 hàng `W30-2a`, `W30-2b`. **Chưa phát hành** cho tới hết `W30-2e`: hoàn tay chưa đòi chứng từ, chưa sinh dòng `OrdRefunds`.
+Thiết kế: [SAL-006-arch](SAL-006-arch.md) §6 hàng `W30-2a`…`W30-2c`. **Chưa phát hành** cho tới hết `W30-2e`: hoàn tay chưa đòi chứng từ, chưa sinh dòng `OrdRefunds`.
 
 **Đã làm — `W30-2a`**
 
@@ -2855,11 +2855,20 @@ Thiết kế: [SAL-006-arch](SAL-006-arch.md) §6 hàng `W30-2a`, `W30-2b`. **Ch
 - Sửa lỗi có sẵn ở màn `/TraHang`: controller bắt lỗi nghiệp vụ mà không rollback nên phần ghi dở vẫn được commit (đo được: huỷ phiếu lệch với đơn ⇒ báo lỗi nhưng phiếu vẫn thành `Cancelled`).
 - **N2** (`D-653`): `TraHangAsync` ném `Order:0010` khi đơn đã giao hoặc trả một phần; màn chi tiết đơn đã giao ẩn form trả hàng cũ và hiện mã lỗi. **Không** phát hành trước nút tạo phiếu của `W30-3`.
 
+**Đã làm — `W30-2c`** (0 migration, 0 enum)
+
+- **F17:** `NhanHangAsync` nhận `ReceiptRevision` và số **luỹ kế**, chỉ gửi kho phần tăng thêm. Gửi lại đúng đợt vừa ghi ⇒ trả phiếu hiện tại, 0 ghi, 0 gọi cổng (kể cả khi phiếu đã `Received`); số đợt sai, số giảm, đổi `Disposition`, đợt không tăng, một dòng gửi hai lần ⇒ `Sales:0010`. DTO thêm `LastReceiptRevision`.
+- **Chứng từ mỗi đợt:** `KeHoachNhapHangTra` (hàm thuần) lập tối đa hai chứng từ `TH-{ReturnNumber}-{rev}` và `…-L`, gộp theo SKU, `Restock` trước; số dài hơn 64 ⇒ `Sales:0010`.
+- **`D-132`:** `ICustomerReturnGateway.NhapHangLoiKhachTraAsync` ghi cặp `CustomerReturn` + `DamagedIn` trong một lần ghi sổ. Số `-L` đã thuộc chứng từ không phải hàng lỗi ⇒ `Inventory:0024`, cả đợt rollback.
+- Nhận hàng dùng quyền `Orders.Return.Receive` (cả app service lẫn nút trên màn `/TraHang`); đóng phiếu vẫn `Orders.Manage` tới `2d`.
+- **N6:** `CustomerReturnGateway` tắt remote. Đo trên HTTP thật thấy `PosStockGateway` cũng đang có route `api/app/pos-stock-gateway` không kiểm quyền ⇒ tắt cùng lát.
+- Màn `/TraHang` gửi `receiptRevision`, ô số lượng là tổng đã nhận sau đợt này. Còn hạn chế cũ: form bắt mọi dòng nhận ≥ 1, nên phiếu nhiều dòng mà có dòng chưa về thì phải nhận qua API (`W30-3`).
+
 **Chưa làm**
 
-- 3 quyền và 4 Setting mới chỉ được **khai**, chưa nơi nào đọc (lát `2c`…`2h`).
+- 2 quyền (`Return.View`, `Return.RefundManual`) và 4 Setting mới chỉ được **khai**, chưa nơi nào đọc (lát `2d`…`2h`).
 - Hai cột phân bổ của dòng trả còn `NULL` ở phiếu tạo trước `W30-2b` (công thức F18 chưa sửa) ⇒ các phiếu đó sẽ bị coi là "phiếu cũ sai tiền" khi guard của `2d`/`2e` có hiệu lực.
-- Lát `2c`…`2h` theo bảng §6 của arch.
+- Lát `2d`…`2h` theo bảng §6 của arch.
 
 ---
 

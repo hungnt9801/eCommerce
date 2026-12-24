@@ -339,14 +339,31 @@ public class OrderReturn : FullAuditedAggregateRoot<Guid>, IMultiTenant
     ///
     /// 📌 **Không** tự hoàn kho ở đây: bút toán kho do tầng dịch vụ tạo qua chứng từ `CustomerReturn`
     /// (slice riêng) — entity chỉ giữ **sự thật nghiệp vụ**.
+    ///
+    /// **Nhiều đợt** (`D-137`): số nhận gửi lên là **luỹ kế**, trả về phần **tăng thêm** của từng dòng để nhập kho.
+    /// <paramref name="receiptRevision"/> phải là đợt kế tiếp; gửi lại đúng đợt vừa áp với đúng nội dung ⇒ trả danh sách
+    /// **rỗng** và không đổi gì; mọi trường hợp khác NÉM. Đợt không tăng dòng nào cũng NÉM, nên rỗng chỉ có một nghĩa.
+    /// Kiểm hết mọi dòng rồi mới ghi: NÉM giữa chừng không để lại dòng đã đổi.
     /// </summary>
-    public void NhanHang(
+    public IReadOnlyList<(OrderReturnLine Dong, int Delta)> NhanHang(
         string actorType,
         Guid? actorId,
+        int receiptRevision,
         IReadOnlyCollection<(OrderReturnLine Dong, int SoLuongNhan, ReturnDisposition XuLy)> ketQua,
         bool daNhanDuTatCaDong,
         DateTime atUtc)
     {
+        // Trước khi xét `Status`: đợt cuối đã đưa phiếu sang `Received`, gửi lại nó vẫn phải trả kết quả cũ.
+        if (receiptRevision == LastReceiptRevision)
+        {
+            if (ketQua.Any(x => x.SoLuongNhan > 0) && ketQua.All(x => x.Dong.KhopSoDaNhan(x.SoLuongNhan, x.XuLy)))
+            {
+                return [];
+            }
+
+            throw LoiDotNhan("Đợt nhận này đã ghi với nội dung khác ⇒ tải lại phiếu rồi nhập đợt kế tiếp.", receiptRevision);
+        }
+
         if (Status != ReturnLifecycleStatus.Approved)
         {
             throw Loi("Chỉ phiếu `Approved` mới ghi nhận hàng hoàn.").WithData("status", Status.ToString());
@@ -357,10 +374,24 @@ public class OrderReturn : FullAuditedAggregateRoot<Guid>, IMultiTenant
             throw Loi("Không có dòng nào để ghi nhận.");
         }
 
+        if (receiptRevision != (LastReceiptRevision ?? 0) + 1)
+        {
+            throw LoiDotNhan("Số đợt nhận phải là đợt kế tiếp của phiếu.", receiptRevision);
+        }
+
+        var phanTang = ketQua.Select(x => (x.Dong, Delta: x.Dong.TinhPhanTang(x.SoLuongNhan, x.XuLy))).ToList();
+
+        if (phanTang.All(x => x.Delta == 0))
+        {
+            throw LoiDotNhan("Đợt nhận không có dòng nào tăng thêm ⇒ không ghi.", receiptRevision);
+        }
+
         foreach (var (dong, soLuongNhan, xuLy) in ketQua)
         {
             dong.GhiNhanHang(soLuongNhan, xuLy);
         }
+
+        LastReceiptRevision = receiptRevision;
 
         if (daNhanDuTatCaDong)
         {
@@ -376,7 +407,12 @@ public class OrderReturn : FullAuditedAggregateRoot<Guid>, IMultiTenant
         }
 
         Version++;
+
+        return phanTang;
     }
+
+    private BusinessException LoiDotNhan(string lyDo, int receiptRevision)
+        => Loi(lyDo).WithData("receiptRevision", receiptRevision).WithData("lastReceiptRevision", LastReceiptRevision ?? 0);
 
     /// <summary>
     /// Đóng phiếu (`→ Closed`). **NÉM** nếu chưa duyệt, hoặc hàng chưa ở trạng thái kết thúc
@@ -557,6 +593,22 @@ public class OrderReturnLine : FullAuditedEntity<Guid>, IMultiTenant
     /// </summary>
     public void GhiNhanHang(int soLuongNhan, ReturnDisposition xuLy)
     {
+        if (TinhPhanTang(soLuongNhan, xuLy) == 0)
+        {
+            return;   // No-op, hoặc gửi lại đúng số đã nhận: KHÔNG ghi đè số nhận/disposition đã có.
+        }
+
+        ReceivedQuantity = soLuongNhan;
+        Disposition = xuLy;
+    }
+
+    /// <summary>
+    /// Phần **tăng thêm** nếu ghi số luỹ kế <paramref name="soLuongNhan"/>; chỉ kiểm, không đổi gì. NÉM khi số ngoài
+    /// `[0, Quantity]`, khi giảm so với số đã nhận (`D-140`), hoặc khi đổi cách xử lý của dòng đã nhận (`D-137`):
+    /// phần trước đã vào kho theo cách xử lý cũ.
+    /// </summary>
+    public int TinhPhanTang(int soLuongNhan, ReturnDisposition xuLy)
+    {
         if (soLuongNhan < 0 || soLuongNhan > Quantity)
         {
             throw new BusinessException(SalesErrorCodes.PhieuTraKhongHopLe)
@@ -573,7 +625,7 @@ public class OrderReturnLine : FullAuditedEntity<Guid>, IMultiTenant
                     .WithData("disposition", xuLy.ToString()).WithData("sku", Sku);
             }
 
-            return;   // No-op: KHÔNG ghi đè số nhận/disposition đã có (có thể đã nhận ở lần trước).
+            return 0;
         }
 
         if (xuLy == ReturnDisposition.Unset)
@@ -582,13 +634,35 @@ public class OrderReturnLine : FullAuditedEntity<Guid>, IMultiTenant
                 .WithData("lyDo", "Đã nhận hàng ⇒ phải chọn cách xử lý (Restock/Damaged/ReturnToSupplier).");
         }
 
-        ReceivedQuantity = soLuongNhan;
-        Disposition = xuLy;
+        if (soLuongNhan < ReceivedQuantity)
+        {
+            throw new BusinessException(SalesErrorCodes.PhieuTraKhongHopLe)
+                .WithData("lyDo", "Số đã nhận là luỹ kế, KHÔNG được giảm so với đợt trước.")
+                .WithData("sku", Sku).WithData("soLuongNhan", soLuongNhan).WithData("daNhan", ReceivedQuantity);
+        }
+
+        if (ReceivedQuantity > 0 && xuLy != Disposition)
+        {
+            throw new BusinessException(SalesErrorCodes.PhieuTraKhongHopLe)
+                .WithData("lyDo", "Dòng đã nhận hàng ⇒ KHÔNG đổi được cách xử lý.")
+                .WithData("sku", Sku).WithData("disposition", xuLy.ToString()).WithData("daChon", Disposition.ToString());
+        }
+
+        return soLuongNhan - ReceivedQuantity;
     }
+
+    /// <summary>Nội dung gửi lại có đúng số đang lưu không. `0` + `Unset` = "dòng không có trong đợt" ⇒ khớp.</summary>
+    internal bool KhopSoDaNhan(int soLuongNhan, ReturnDisposition xuLy)
+        => soLuongNhan == 0
+            ? xuLy == ReturnDisposition.Unset
+            : soLuongNhan == ReceivedQuantity && xuLy == Disposition;
+
+    /// <summary>Hàng lỗi hoặc trả NCC: vào kho nhưng không bán được (`D-132`).</summary>
+    public bool LaHangLoi => Disposition is ReturnDisposition.Damaged or ReturnDisposition.ReturnToSupplier;
 
     /// <summary>
     /// 🆕 **`S14` phần C** — gắn **chứng từ kho** đã sinh cho dòng này (nhập lại kho khi `Disposition = Restock`).
-    /// 📌 `null` = chưa nhập kho (hàng hỏng/trả NCC) — **không** được đóng phiếu như đã nhập.
+    /// `null` = chưa ghi sổ kho. Nhiều đợt ⇒ chứng từ của đợt **gần nhất** có hàng cho dòng này.
     /// </summary>
     public void GanChungTuKho(Guid chungTuId)
     {
@@ -602,6 +676,19 @@ public class OrderReturnLine : FullAuditedEntity<Guid>, IMultiTenant
         {
             throw new BusinessException(SalesErrorCodes.PhieuTraKhongHopLe)
                 .WithData("lyDo", "Chỉ dòng xử lý `Restock` mới được gắn chứng từ NHẬP KHO.")
+                .WithData("disposition", Disposition.ToString());
+        }
+
+        LedgerEntryId = chungTuId;
+    }
+
+    /// <summary>Gắn chứng từ `…-L` cho dòng **hàng lỗi**. Tách khỏi <see cref="GanChungTuKho"/> để hai nhánh không lẫn chứng từ.</summary>
+    public void GanChungTuHangLoi(Guid chungTuId)
+    {
+        if (chungTuId == Guid.Empty || !LaHangLoi)
+        {
+            throw new BusinessException(SalesErrorCodes.PhieuTraKhongHopLe)
+                .WithData("lyDo", "Chỉ dòng `Damaged`/`ReturnToSupplier` mới gắn được chứng từ hàng lỗi, và chứng từ không được rỗng.")
                 .WithData("disposition", Disposition.ToString());
         }
 

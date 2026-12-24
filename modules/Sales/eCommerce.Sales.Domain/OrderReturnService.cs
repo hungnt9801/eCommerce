@@ -393,8 +393,13 @@ public class OrderReturnService : DomainService
         return await LuuAsync(phieu);
     }
 
-    public async Task<OrderReturn> NhanHangAsync(
+    /// <summary>
+    /// Ghi nhận một **đợt** nhận hàng (số luỹ kế — <see cref="OrderReturn.NhanHang"/>). Trả phần tăng thêm từng dòng để bên
+    /// gọi nhập kho **trong cùng UoW**; danh sách rỗng = gửi lại đợt đã áp, 0 ghi.
+    /// </summary>
+    public async Task<(OrderReturn Phieu, IReadOnlyList<(OrderReturnLine Dong, int Delta)> PhanTang)> NhanHangAsync(
         Guid id,
+        int receiptRevision,
         IReadOnlyCollection<(Guid ReturnLineId, int ReceivedQuantity, ReturnDisposition Disposition)> ketQua,
         StatusActorType actorType,
         Guid? actorId,
@@ -414,6 +419,12 @@ public class OrderReturnService : DomainService
             {
                 throw new BusinessException(SalesErrorCodes.PhieuTraKhongHopLe)
                     .WithData("lyDo", "Dòng trả KHÔNG thuộc phiếu này.").WithData("returnLineId", returnLineId);
+            }
+
+            if (capNhat.Any(x => x.Item1.Id == returnLineId))
+            {
+                throw new BusinessException(SalesErrorCodes.PhieuTraKhongHopLe)
+                    .WithData("lyDo", "Một dòng trả bị gửi hai lần trong cùng đợt nhận.").WithData("returnLineId", returnLineId);
             }
 
             capNhat.Add((d, soLuong, xuLy));
@@ -438,7 +449,12 @@ public class OrderReturnService : DomainService
         var truocLifecycle = phieu.Status;
         var truocGoods = phieu.GoodsStatus;
 
-        phieu.NhanHang(actorType.ToString(), actorId, capNhat, daNhanDuTatCaDong, at);
+        var phanTang = phieu.NhanHang(actorType.ToString(), actorId, receiptRevision, capNhat, daNhanDuTatCaDong, at);
+
+        if (phanTang.Count == 0)
+        {
+            return (phieu, phanTang);
+        }
 
         foreach (var (d, _, _) in capNhat)
         {
@@ -470,7 +486,7 @@ public class OrderReturnService : DomainService
             await GhiLichSuAsync(phieu, "Lifecycle", (int)truocLifecycle, (int)phieu.Status, actorType, actorId, "NHAN_HANG", null, at);
         }
 
-        return await LuuAsync(phieu);
+        return (await LuuAsync(phieu), phanTang);
     }
 
     public async Task<OrderReturn> DongAsync(Guid id, StatusActorType actorType, Guid? actorId, DateTime? atUtc = null)
@@ -509,10 +525,12 @@ public class OrderReturnService : DomainService
     }
 
     /// <summary>
-    /// 🆕 **`S14` phần C** — gắn chứng từ **nhập kho hàng hoàn** cho các dòng `Restock` (sau khi gateway tạo+ghi sổ).
+    /// 🆕 **`S14` phần C** — gắn chứng từ **nhập kho hàng hoàn** cho các dòng của một nhánh (sau khi gateway tạo+ghi sổ):
+    /// `Restock`, hoặc hàng lỗi khi <paramref name="hangLoi"/>. Không giành khoá: `NhanHangAsync` cùng UoW đang giữ.
     /// 🔒 Kiểm **thuộc phiếu** trước khi gán: hai phiếu khác nhau không được trỏ vào cùng một dòng.
     /// </summary>
-    public async Task GanChungTuKhoAsync(Guid returnId, Guid chungTuId, IReadOnlyCollection<Guid> returnLineIds)
+    public async Task GanChungTuKhoAsync(
+        Guid returnId, Guid chungTuId, IReadOnlyCollection<Guid> returnLineIds, bool hangLoi = false)
     {
         var dong = await _dongTra.GetListAsync(x => x.ReturnId == returnId);
         var theoId = dong.ToDictionary(x => x.Id);
@@ -525,7 +543,15 @@ public class OrderReturnService : DomainService
                     .WithData("lyDo", "Dòng trả KHÔNG thuộc phiếu này.").WithData("returnLineId", id);
             }
 
-            d.GanChungTuKho(chungTuId);
+            if (hangLoi)
+            {
+                d.GanChungTuHangLoi(chungTuId);
+            }
+            else
+            {
+                d.GanChungTuKho(chungTuId);
+            }
+
             await _dongTra.UpdateAsync(d, autoSave: true);
         }
     }

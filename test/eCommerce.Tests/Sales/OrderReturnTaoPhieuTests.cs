@@ -428,7 +428,7 @@ public class OrderReturnTaoPhieuTests
         "Duyet" => s.DuyetAsync(id, StatusActorType.Staff, Ai),
         "TuChoi" => s.TuChoiAsync(id, "Không đạt", StatusActorType.Staff, Ai),
         "Huy" => s.HuyAsync(id, "Khách đổi ý", StatusActorType.Staff, Ai),
-        "NhanHang" => s.NhanHangAsync(id, [], StatusActorType.Staff, Ai),
+        "NhanHang" => s.NhanHangAsync(id, 1, [], StatusActorType.Staff, Ai),
         "Dong" => s.DongAsync(id, StatusActorType.Staff, Ai),
         "GhiNhanHoanTien" => s.GhiNhanHoanTienAsync(id, 1_000m, StatusActorType.Staff, Ai),
         _ => throw new ArgumentOutOfRangeException(nameof(ten))
