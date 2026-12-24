@@ -22112,6 +22112,9 @@
             "format": "date-time",
             "nullable": true
           },
+          "alreadyExists": {
+            "type": "boolean"
+          },
           "lines": {
             "type": "array",
             "items": {

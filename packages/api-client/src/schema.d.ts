@@ -10560,6 +10560,7 @@ export interface components {
             version?: number;
             /** Format: date-time */
             receivedAtUtc?: string | null;
+            alreadyExists?: boolean;
             lines?: components["schemas"]["eCommerce.Sales.Dtos.OrderReturnLineDto"][] | null;
         };
         "eCommerce.Sales.Dtos.OrderReturnLineDto": {
