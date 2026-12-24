@@ -80,6 +80,7 @@ graph: `codegraph_explore "ICustomerLedger CustomerLedger KetQuaDaoKhach GhiNhan
 
 ```
 Host (eCommerce.HttpApi.Host) ──▶ Loyalty.Application (+ [DependsOn] cạnh :85)
+src/eCommerce.Web ──▶ Loyalty.Application (+ [DependsOn])   (từ WP-30 W30-2d — D-663; khoá trong tiến trình, worker TẮT, xem SAL-006-arch §2)
 src/eCommerce.HttpApi (LoyaltyController /api/v1/loyalty) ──▶ Loyalty.Application.Contracts  (CHỈ ILoyaltyAppService)
 src/eCommerce.EntityFrameworkCore ──▶ Loyalty.EntityFrameworkCore  (ConfigureLoyalty + 7 DbSet)
   Loyalty.Application ──▶ Loyalty.Domain, Loyalty.Application.Contracts
@@ -93,7 +94,7 @@ src/eCommerce.EntityFrameworkCore ──▶ Loyalty.EntityFrameworkCore  (Config
   Loyalty.Application.Contracts ──▶ ABP Ddd.Application.Contracts + shared/eCommerce.Kernel — KHÔNG Domain của ai
 Pos.Application   ──▶ Loyalty.Application.Contracts   (MỚI — CR POS D-168; bỏ dùng ICustomerLedger)
 Sales.Application ──▶ Sales.Application.Contracts     (hiện thực IOrderExistenceProbe chỉ đọc — W31-2c)
-Sales.Application ──▶ Loyalty.Application.Contracts   (SAU — WP-30 SAL-006, gọi B1/B2; D-490)
+Sales.Application ──▶ Loyalty.Application.Contracts   (✅ đã có từ WP-30 W30-2d, gọi B1/B2; D-490)
 ```
 
 Không có vòng tham chiếu project: `Loyalty.Application → Sales.Application.Contracts` và (sau này) `Sales.Application → Loyalty.Application.Contracts`; hai project Contracts không tham chiếu nhau.
@@ -135,7 +136,7 @@ Không `[Authorize]` trên cổng. Quyền đã kiểm ở app service gọi (`P
 
 **Quy tắc chung của cổng:**
 
-- B1/B2 **thiết kế xong, chỉ thêm vào interface khi có bên gọi thật** (bài học #3) — WP-30 thêm (`D-490`). A1–A3 có bên gọi ở CR POS (`W31-2b`).
+- B1/B2 **thiết kế xong, chỉ thêm vào interface khi có bên gọi thật** (bài học #3) — WP-30 thêm (`D-490`). ✅ Đã có từ WP-30 `W30-2d`; các chỗ khác trong tài liệu này ghi "chưa thêm" là hiện trạng lúc WP-31. A1–A3 có bên gọi ở CR POS (`W31-2b`).
 - Điểm **server tính**; cổng **không** nhận `diemTich`/`diemThuHoi` từ ngoài (`D-168` (3)). `DiemSuDung` POS là **ý định của khách** (số điểm muốn dùng) — hợp lệ làm đầu vào, cổng kiểm số dư khả dụng.
 - Tài khoản tạo **lười** ở lần cổng đầu tiên cho khách (`LoyaltyAccount.Active`, unique `(TenantId, CustomerId)` chặn đua; `23505` ⇒ đọc lại). `Suspended`/`Closed` ⇒ **`0009`** cho cả cộng và tiêu (SRS `TC-08`) ⇒ **chặn hoá đơn POS** — rủi ro R5.
 - Hằng `ReferenceType` (chuỗi, `LoyaltyConsts.ReferenceTypes`, độ dài 64): `Order`, `RetailBill`, `RetailBillVoid`, `OrderReturn` (= «phiếu trả» của `D-167`), `RetailReturn`, `Redemption`, `CreditLot` (Expire), `Adjustment`. Chuỗi ⇒ thêm giá trị **không** cần migration.

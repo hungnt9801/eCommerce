@@ -4,6 +4,7 @@
 > Gắn SRS [`sal-006-tra-hang-rma-hoan-tien.md`](./sal-006-tra-hang-rma-hoan-tien.md) **v1.12** (sau đây gọi **SRS**). Bản người đã ký là v1.8 ([biên bản 22/12](../../bien-ban-duyet-gd3-3-2026-12-22.md) dòng 11, Q17 = (a)); phần đổi từ v1.9 đến v1.12 chờ ký cùng tài liệu này.
 > Mã **đỏ cứng**: thiết kế này do **người ký** (G2), không tạm duyệt. Chỗ lệch SRS liệt kê đích danh ở **§9**, việc cần người chọn ở **§10**. Tài liệu chỉ thiết kế: không code, không sinh migration, không sửa SRS.
 > Quyết định áp dụng: `D-17`, `D-45`, `D-132`…`D-140`, `D-164`, `D-167`, `D-168`, `D-490`, `D-500`, `D-538`, `D-565`, `D-609`, `D-650`, `D-651`, `D-652`, `D-654`, `D-656`, `D-657` ([decisions](../../nhanh/decisions.md)). `D-653` mới là **đề xuất**, chờ người ký ở `AQ10`. `D-136`/`D-138`/`D-565` là **TẠM CHỐT, chờ kế toán duyệt lô M4 trước release**; code theo giá trị đề xuất.
+> **Đồng bộ sau khi ký, N301 (25/12/2026, lát `W30-2d`):** áp `D-663` (§2) và `D-664` (§3.3, §3.6, R1); ghi hiện trạng guard đóng phiếu ở §5.5. Hai quyết định này là `TẠM CHỐT`, người xác nhận khi duyệt lô.
 > Mọi `file:dòng` đọc trong phiên N296 bằng đồ thị + `Read`. Ghi **"chưa đối chiếu"** = chưa mở code hoặc chưa đo.
 > 📄 `-arch` là tài liệu bổ trợ, ngoài mẫu 16 mục của `check-feature-doc.ps1 -WP14`.
 
@@ -83,9 +84,14 @@ Sales.Application ──▶ Loyalty.Application.Contracts          (MỚI — ch
 Customers.Application ──▶ Sales.Application.Contracts        (MỚI — chỉ ISalesCustomerTurnoverReader)
 Loyalty.Application ──▶ Customers.Application.Contracts, Sales.Application.Contracts   (đã có)
 src/eCommerce.HttpApi ──▶ Sales.Application.Contracts        (đã có)
+src/eCommerce.Web ──▶ Loyalty.Application (+ DependsOn)      (MỚI, D-663 — lắp ráp tiến trình; Host đã có)
 ```
 
-**Đúng 2** `ProjectReference` mới. **Không vòng** (đọc csproj N296): `Loyalty.Application.Contracts` chỉ tham chiếu `Kernel`; `Sales.Application.Contracts` chỉ tham chiếu `Sales.Domain` + `Pricing.Application.Contracts`, không chạm `Customers`. Chiều ngược luôn là project `Application`, không phải `Contracts`.
+**Đúng 2** `ProjectReference` mới **giữa các module** (hai dòng "MỚI" đầu). Dòng `src/eCommerce.Web` không tính vào số này: Web chạy app service của Sales ngay trong tiến trình, nên phải nạp `LoyaltyApplicationModule` thì `/TraHang`, `/DonHang` mới dựng được `ILoyaltyEarnGateway` (`D-663`, cùng khuôn `D-293`).
+
+**Khoá ở Web chỉ có tác dụng trong tiến trình Web** (`LocalAbpDistributedLock`, `D-294`): khoá `Redeem` của khách, lấy khi đóng phiếu ở Web (`B2`), **không** loại trừ với Host. Giao đơn không lấy khoá này, vì `B1` nhận `diemSuDung = 0`. Chấp nhận, vì DB vẫn chặn sai số: lệch phiên bản (`xmin` của `LoyCreditLots`, `ConcurrencyStamp` của `Customer`) ⇒ bên thua nhận `Loyalty:0005` rồi thao tác lại; trùng bút toán ⇒ unique của `LoyLedgerEntries` làm rollback cả UoW. Không thêm Redis vào Web.
+
+**Không vòng** (đọc csproj N296): `Loyalty.Application.Contracts` chỉ tham chiếu `Kernel`; `Sales.Application.Contracts` chỉ tham chiếu `Sales.Domain` + `Pricing.Application.Contracts`, không chạm `Customers`. Chiều ngược luôn là project `Application`, không phải `Contracts`.
 
 | # | Luật | Cách giữ |
 |---|---|---|
@@ -131,6 +137,7 @@ Hai bảng hoàn tiền **không** trùng nghĩa (trả lời Q7 của SRS): `Or
 
 - Thêm vào `ILoyaltyEarnGateway` đúng chữ ký `LOY-001-arch` §3.1: `GhiNhanDiemDonHangAsync(customerId, orderId, tienHang, diemSuDung, noTang, nguon)` và `GhiNhanDaoDiemTraHangAsync(customerId, orderId, returnId, T, V, vTruoc, noGiam, nguon)`. Hiện thực trong `LoyaltyEarnGateway`, dùng lại khuôn `A1`/`A3`.
 - `Sales.Application`: lớp nội bộ `OrderFulfillmentTransition` là **cửa duy nhất** gọi `Order.ChuyenThucHien`. Vào `Delivered` + có khách + dấu `null` ⇒ gọi `B1` (`tienHang = Subtotal − DiscountTotal`, `nguon = "ORD:{Number}"`) rồi đặt `CustomerLedgerPostedAtUtc`, cùng UoW; `B1` ném ⇒ rollback. Hai nơi gọi hiện có đổi sang cửa này: `OrderStatusAppService.cs:76`, `DonHangAppService.cs:198`. Handler §5.7 (lát 2h) cũng đi qua cửa này.
+- **Tiền tệ khác VND** (`D-664`): cũng trong nhánh đó, sau `ChuyenThucHien` và trước `B1`, `Order.Currency` không phải `VND` (mã lạ cũng tính là khác) ⇒ NÉM `eCommerce:Money:0001`, UoW rollback: đơn giữ trạng thái cũ, 0 bút toán, 0 dấu. Không bỏ qua, không quy đổi. Đơn không có khách không bị chặn. `B2` không cần kiểm lại vì đơn có dấu chắc chắn là VND. Chữ ký `B1`/`B2` không đổi.
 - Đóng phiếu: đơn có khách và dấu ≠ `null` ⇒ gọi `B2` với `T = Subtotal − DiscountTotal`, `V` = Σ tiền hàng của các phiếu **đã đóng** kể cả phiếu này, `vTruoc` = `V` không tính phiếu này, `noGiam = 0`, `nguon = "RMA:{ReturnNumber}"`. Tiền hàng của phiếu = Σ `RefundAmount` − `TaxRefundedAmount`. Chống trùng: `Closed` là hấp thụ + unique `LoyLedgerEntries`.
 - `ISalesCustomerTurnoverReader.GetAsync(Guid customerId)` → `(decimal PostedAmount, decimal ReversedAmount)`, khai ở `Sales.Application.Contracts`, chỉ đọc, 0 kiểm quyền. Bên gọi: `CustomerAppService.GetDoiChieuSoDuAsync` (`modules/Customers/eCommerce.Customers.Application/CustomerAppService.cs:1092-1124`), thêm hai vế đơn Sales (`D-133` (6)); công thức POS giữ nguyên.
 
@@ -179,6 +186,7 @@ Hai bảng hoàn tiền **không** trùng nghĩa (trả lời Q7 của SRS): `Or
 | `eCommerce:Payment:0011` *(mới, chủ `PaymentHub`)* | `409` | hoàn tay hoặc qua cổng khi giao dịch gốc còn lần hoàn chưa rõ kết quả (§3.1). Hằng số khai trong `PaymentErrorCodes` (dải nay tới `0010`, `modules/PaymentHub/eCommerce.PaymentHub.Domain/Payments/PaymentErrorCodes.cs:80`) |
 | `eCommerce:Sales:0011` | `400` (`D-654`) | trả vượt số đã mua |
 | `eCommerce:Order:0010` | `403` (giữ nguyên, **không** map ở WP-30 — `D-654` (4)) | gọi đường cũ: `RequestReturnAsync`/`ApproveReturnAsync` (`D-652`); `TraHangAsync` (chờ `AQ10`). `Order:0001`/`0006` cũng vẫn `403` ⇒ FE đọc `error.code` |
+| `eCommerce:Money:0001` | `400` (đã map) | đơn có khách, tiền tệ khác `VND`, chuyển sang `Delivered` (`D-664`, §3.3) |
 | `eCommerce:Messaging:0001` | `409` (đã map) | cùng `IdempotencyKey` khác nội dung. SRS ghi `0002` là **sai mã**: `0002` = đang xử lý (`modules/Messaging/eCommerce.Messaging.Domain/Idempotency/MessagingErrorCodes.cs:14-17`) |
 
 Map ở Host cạnh `src/eCommerce.HttpApi.Host/eCommerceHttpApiHostModule.cs:587-591`, gồm cả `Payment:0011`; mã không map thì ra `403`. Tên unique/CHECK mới khai ở bộ lọc vi phạm ràng buộc để không ra `500` (chỗ khai — chưa đối chiếu).
@@ -306,9 +314,9 @@ Qua bước 7 rồi thì:
 
 **Chốt tiền hoàn** (`ChotTienHoanAsync`): cùng bước 1, 3, 4, rồi bắt buộc lý do (`Sales:0010`). Không có bước 5: SRS §3.3 #11 không đòi hàng đã nhận đủ, vì thao tác này không chi tiền và phiếu vẫn không đóng được khi hàng chưa về.
 
-**Đóng phiếu**, một UoW: không phải phiếu cũ sai tiền (nếu không `Sales:0010`), `GoodsStatus = Received` (nếu không `Sales:0010`) và `RefundStatus ∈ {Succeeded, NotRequired}` (nếu không `0012`) → `B2` khi đủ điều kiện §3.3 → `Closed` → `OrderReturnedEto`.
+**Đóng phiếu**, một UoW: không phải phiếu cũ sai tiền (nếu không `Sales:0010`), `GoodsStatus ∈ {Received, Waived}` (nếu không `Sales:0010`) và `RefundStatus ∈ {Succeeded, NotRequired}` (nếu không `0012`) → `B2` khi đủ điều kiện §3.3 → `Closed` → `OrderReturnedEto`.
 
-Hàng chưa về thì **không đóng được, bất kể `RequireGoodsReceipt`**: thiết lập đó chỉ quyết việc hoàn tiền sớm. Đóng sớm sẽ trừ doanh số và điểm của khách cho lô hàng chưa về. `NotReturned` cũng không đóng được, chỉ huỷ (`D-656`); code hiện cho đóng (`OrderReturn.cs:291`), sửa ở 2d cùng `B2`.
+Hàng chưa về thì **không đóng được, bất kể `RequireGoodsReceipt`**: thiết lập đó chỉ quyết việc hoàn tiền sớm. Đóng sớm sẽ trừ doanh số và điểm của khách cho lô hàng chưa về. `NotReturned` cũng không đóng được, chỉ huỷ (`D-656`): `OrderReturn.Dong` đã chặn từ lát 2d. Hàm này cho đóng khi `Waived`, đúng SRS §3.1 #6, nhưng WP-30 không có thao tác nào đưa phiếu tới `Waived` (chờ Q2), nên hôm nay chỉ phiếu `Received` đóng được.
 
 ### 5.6 Hoàn qua cổng và job đối soát (2f) — tắt mặc định
 
@@ -420,7 +428,7 @@ Thứ tự bắt buộc: `2a → 2b → 2c → 2d → 2e → 2f → 2g → 2h`. 
 
 | # | Rủi ro | Giảm thiểu |
 |---|---|---|
-| R1 | `B1` ném ⇒ đơn có khách **không chuyển được sang `Delivered`**. Ba nguyên nhân: tenant chưa có luật điểm (`Loyalty:0002`, Host trả `500`); tài khoản điểm không `Active` (`Loyalty:0009`, `409`) (`modules/Loyalty/eCommerce.Loyalty.Application/LoyaltyEarnGateway.cs:142-147`); khách đang bị chặn (`Customers:0005`, `modules/Customers/eCommerce.Customers.Domain/Customer.cs:461`) | Đúng fail-closed `D-133` (5). **Điều kiện release:** mỗi tenant có rule hiệu lực (`LOY-001-arch` §8.2 #5), seed bằng `Loyalty:SeedRule:*`; tỉ lệ `0` hợp lệ nếu shop không tích điểm. `ops` kiểm trước khi bật và liệt kê tài khoản điểm không `Active`, khách bị chặn còn đơn đang giao. Hôm nay **chưa có** màn hay API tạo luật hoặc mở khoá tài khoản điểm. Người ký xem ở §10.1 |
+| R1 | Ghi sổ khách không được ⇒ đơn có khách **không chuyển được sang `Delivered`**. Bốn nguyên nhân; ba cái đầu do `B1` ném: tenant chưa có luật điểm (`Loyalty:0002`, Host trả `500`); tài khoản điểm không `Active` (`Loyalty:0009`, `409`) (`modules/Loyalty/eCommerce.Loyalty.Application/LoyaltyEarnGateway.cs:142-147`); khách đang bị chặn (`Customers:0005`, `modules/Customers/eCommerce.Customers.Domain/Customer.cs:461`). Nguyên nhân thứ tư (`D-664`, thêm sau khi ký, người xác nhận khi duyệt lô): đơn có tiền tệ khác `VND` (`Money:0001`, `400`). Đơn này chưa có lối ra: không có thao tác đổi tiền tệ, mà hàng có thể đã tới tay khách | Đúng fail-closed `D-133` (5). Với tiền tệ: chặn hoặc cảnh báo ngay lúc tạo đơn là nợ **trước release**, chủ BA `PRC-001` + `SAL-002`/`SAL-005`; `ops` đếm đơn khác VND, có khách, chưa giao, khác 0 thì người quyết từng ca. **Điều kiện release:** mỗi tenant có rule hiệu lực (`LOY-001-arch` §8.2 #5), seed bằng `Loyalty:SeedRule:*`; tỉ lệ `0` hợp lệ nếu shop không tích điểm. `ops` kiểm trước khi bật và liệt kê tài khoản điểm không `Active`, khách bị chặn còn đơn đang giao. Hôm nay **chưa có** màn hay API tạo luật hoặc mở khoá tài khoản điểm. Người ký xem ở §10.1 |
 | R2 | Chạm tiền, kho, điểm trong một UoW dài | thứ tự khoá cố định; lời gọi cổng thanh toán luôn ngoài transaction |
 | R3 | Lát 2d sửa cửa chuyển trạng thái của **mọi** đơn | chạy cả bộ test đơn hàng + E2E; dấu `null` ⇒ hành vi như cũ khi đơn không có khách |
 | R4 | Hoàn tay ghi vào `PayRefunds` làm đối soát `REC-001` thấy số hoàn mà cổng không có (**chưa đối chiếu** luật phân loại lệch) | `be` đọc luật ở 2e; `Reason` mang tiền tố `MANUAL:` để phân biệt |
