@@ -49,7 +49,7 @@ graph: `codegraph_explore "OrdReturn OrderReturnAppService OrderReturnService Re
 | N3 | Khoá tạo phiếu nhả khi hàm trả về, còn transaction commit sau đó (`OrderReturnService.cs:77`) | Khoá không tuần tự hoá được; chỉ còn hàng rào DB | Giữ khoá tới hết UoW, khuôn `modules/Loyalty/eCommerce.Loyalty.Application/LoyaltyUowLockHolder.cs:45-77` — lát 2b |
 | N4 | Hoàn tiền qua VNPay luôn dừng ở `ChoXacNhan`; `GhiKetQua` chỉ có **một** nơi gọi, ngay sau lời gọi cổng (`modules/PaymentHub/eCommerce.PaymentHub.Application/PaymentAppService.cs:382`) | Phiếu hoàn qua cổng kẹt "chưa rõ" vĩnh viễn | `AQ4`, §5.6 |
 | N5 | `HoanTienAsync` gọi cổng **trước** khi ghi dòng `PayRefunds`, trong UoW có transaction (`PaymentAppService.cs:332`, `:374-388`) | Tiến trình chết giữa chừng ⇒ không còn dấu vết yêu cầu đã gửi | Port ghi dòng trước (§3.1) |
-| N6 | `CustomerReturnGateway` kế thừa `ApplicationService` và không tắt remote ⇒ có thể lộ route nhập kho không kiểm quyền (**chưa đo** bằng `tools/route-check.ps1`) | Người đăng nhập bất kỳ nhập kho khống | Gắn `[RemoteService(IsEnabled = false)]` + test, lát 2c. Lớp vẫn kế thừa `ApplicationService`: ngoại lệ đích danh của luật B5 (§2) |
+| N6 | `CustomerReturnGateway` và `PosStockGateway` kế thừa `ApplicationService` mà không tắt remote ⇒ lộ route nhập/xuất kho không kiểm quyền; `api/app/pos-stock-gateway` đo thấy trên HTTP thật ở N300 | Người đăng nhập bất kỳ nhập, xuất kho khống | **Đã làm ở `W30-2c`:** cả hai gắn `[RemoteService(IsEnabled = false)]`; test HTTP `N6_cong_kho_noi_bo_KHONG_co_route` (`test/eCommerce.IntegrationTests/InventoryCongNoiBoHttpTests.cs:13`). Hai lớp vẫn kế thừa `ApplicationService`: ngoại lệ đích danh của luật B5 (§2) |
 | N7 | `ReturnNumber` sinh bằng `COUNT` phiếu trong ngày (`OrderReturnService.cs:106`) ⇒ hai đơn cùng lúc trùng số | `23505` ra `500` | Bắt theo tên `IX_OrdReturns_TenantId_ReturnNumber`, thử lại một lần bằng UoW mới (khuôn ở §5.1), lát 2b |
 | N8 | `GhiNguoiDung` ghi đè người yêu cầu bằng người thao tác sau cùng (`OrderReturn.cs:320-324`) | Mất dấu "ai yêu cầu" | Bỏ ghi đè; người thao tác nằm ở `OrdReturnHistory` — lát 2b |
 
@@ -93,7 +93,7 @@ src/eCommerce.HttpApi ──▶ Sales.Application.Contracts        (đã có)
 | B2 | `modules/Sales/**`: **0** lời gọi `ICustomerLedger` (`D-168`, `TC-51` của `LOY-001`); **0** kiểu `PaymentTransaction`/`PaymentRefund` | test quét mã mới, khuôn `test/eCommerce.Tests/CrossCutting/SalesModuleKienTrucTests.cs:92-122` |
 | B3 | Sales dùng Loyalty chỉ qua `ILoyaltyEarnGateway`; `Customers` dùng Sales chỉ qua `ISalesCustomerTurnoverReader` | test liệt kê đích danh, cùng khuôn |
 | B4 | `modules/Sales/**` chỉ dùng namespace `ShippingHub.Events` (test có sẵn, `D-626`) ⇒ handler §5.7 so `StatusSource` bằng tên chuỗi, không `using` namespace enum | test có sẵn |
-| B5 | Mọi cổng/port có `[RemoteService(IsEnabled = false)]` ⇒ 0 route. Cổng/port **mới** không kế thừa `ApplicationService`. Ngoại lệ đích danh: `CustomerReturnGateway` (đã kế thừa từ trước, `CustomerReturnGateway.cs:12`), chỉ gắn thêm attribute | test kiến trúc liệt kê ngoại lệ bằng tên lớp + `route-check.ps1` |
+| B5 | Mọi cổng/port có `[RemoteService(IsEnabled = false)]` ⇒ 0 route. Cổng/port **mới** không kế thừa `ApplicationService`. Hai ngoại lệ đích danh, đã kế thừa từ trước nên chỉ gắn thêm attribute: `CustomerReturnGateway` (`CustomerReturnGateway.cs:15-16`), `PosStockGateway` (`PosStockGateway.cs:13-14`) | `InventoryModuleKienTrucTests.Cong_noi_bo_KHONG_thanh_route__ngoai_le_dich_danh` (`test/eCommerce.Tests/CrossCutting/InventoryModuleKienTrucTests.cs:76`): liệt kê ngoại lệ bằng tên lớp, quét `Inventory.Application` + `Loyalty.Application`; test HTTP của N6; `route-check.ps1` |
 
 Hai bảng hoàn tiền **không** trùng nghĩa (trả lời Q7 của SRS): `OrdRefunds` = chứng từ nghiệp vụ của phiếu trả, gồm cả hoàn tay cho đơn COD; `PayRefunds` = một lần hoàn trên một giao dịch cổng. Số "đã hoàn trên giao dịch" chỉ có ở `PayTransactions.RefundedAmount`.
 
@@ -651,6 +651,6 @@ Negative control bắt buộc ở `W30-4`: bỏ trần hoàn; bỏ so `PayloadHa
 
 - Mọi bảng ghi chủ `Sales`; bảng mới có `TenantId` + unique `NULLS NOT DISTINCT`. `PaymentHub`, `Inventory`, `Loyalty`, `Customers`: 0 migration.
 - Mỗi hợp đồng có chữ ký và bên gọi; mỗi thay đổi schema có đường lùi (§4). 0 endpoint/trường nhà cung cấp được đoán.
-- Chưa đo trong phiên này: route của `CustomerReturnGateway` (N6), luật phân loại lệch của `REC-001` với hoàn tay (R4), chỗ khai tên ràng buộc ở bộ lọc lỗi DB (§3.6), backfill trên dữ liệu thật (DB dev có 0 phiếu trả).
+- Chưa đo trong phiên này: luật phân loại lệch của `REC-001` với hoàn tay (R4), chỗ khai tên ràng buộc ở bộ lọc lỗi DB (§3.6), backfill trên dữ liệu thật (DB dev có 0 phiếu trả).
 - DOCREV đã dựng toàn bộ §4 (8 cột, 5 CHECK, 4 unique, backfill) trên bảng thật PostgreSQL 17 trong `BEGIN … ROLLBACK`: tạo được, số unique `143 → 147`. Migration do EF sinh thì chưa có để kiểm.
 - Số dòng code và E2E ở §6 đọc lại trong vòng 4; cỡ từng lát vẫn là ước đoán.

@@ -1,58 +1,72 @@
 # Doc review — SAL-006 Trả hàng / RMA và hoàn tiền (một phần / toàn bộ)
 
-**VERDICT: DOC-OK** (vòng 8: 0 P1 · 2 P2 · 6 P3)
+**VERDICT: DOC-OK** (vòng 9: 0 P1 · 0 P2 · 8 P3)
 
-> Không sửa đổi nào làm đổi luật nghiệp vụ người đã ký ở `D-658`: câu thêm ở BR-022, TC-04 và TC-08 chỉ ghi rõ mã lỗi. Phần vừa sửa khớp code trên cây làm việc. Hai P2 là chữ cũ chưa cập nhật: cùng một tài liệu vừa nói "đã có" vừa nói "chưa có".
+> Hai P2 của vòng 8 đã đóng. Phần vừa sửa khớp code đã commit (`fd148df8`, `72b92f33`) và khớp `D-661`, `D-662`; không đổi luật nghiệp vụ người đã ký ở `D-658`. Tám P3 còn lại là chữ và số dòng dẫn cũ, không chặn lát `W30-2d`.
 
 | | |
 |---|---|
-| Tài liệu | `docs/features/sales/sal-006-tra-hang-rma-hoan-tien.md` (2900 dòng, v1.12 làm rõ chữ) · `docs/features/sales/sal-003-state-machine-4-truc.md` · `docs/features/cross-cutting/XC-005-observability-log-metric.md` |
-| Ngày · vòng | 24/12/2026 · vòng 8 (chỉ phần chưa commit: `git diff -- docs/features`, trên HEAD `4d0efd09`) |
+| Tài liệu | `docs/features/sales/sal-006-tra-hang-rma-hoan-tien.md` (2916 dòng, v1.12 làm rõ chữ) · `docs/features/sales/sal-003-state-machine-4-truc.md` · `docs/features/sales/SAL-006-arch.md` |
+| Ngày · vòng | 25/12/2026 · vòng 9 (kiểm nhanh, chỉ phần sửa: `git diff 09fcb784 -- docs/features/sales/`, HEAD `72b92f33` + cây làm việc) |
 | Người kiểm | agent `docrev` (ngữ cảnh sạch) |
-| Đã đọc | mọi hunk của ba tệp. Quanh hunk: `sal-006` dòng 92, 740–760, 783, 950–962, 1160–1183, 2826–2895; `sal-003` dòng 325–340, 585–659, 965–981, 1153–1199; `XC-005` dòng 180–262. Code: `git diff -- modules shared src` và ba tệp mới của `Sales.Domain`. `decisions.md` `D-652`…`D-658` |
-| Máy | `check-feature-doc.ps1 -WP14`: `sal-006` exit 0 (23/23 BR có test), `sal-003` exit 0 (22/22) · `check:mermaid` 215 khối, 0 lỗi · `kiem-link-tai-lieu.ps1` 1872 link + 4536 backtick, 0 chết |
+| Đã đọc | mọi hunk của ba tệp (so theo từ). Đọc trọn dòng: `sal-006` 11, 40–56, 114, 117 (BR-005/012/016/022), 210–239, 374, 391, 499, 521, 566, 579, 684, 696, 841, 873, 990–999, 1059, 1116, 1147–1151, 2835–2878; `sal-003` 276–290, 308–345, 1172–1205; arch 52, 96, 252–261, 400–404. `decisions.md`: `D-132`, `D-137`, `D-139`, `D-140`, `D-661`, `D-662`; biên bản 24/12/2026 |
+| Máy | `check-feature-doc.ps1 -WP14`: `sal-006` exit 0 (23/23 BR có test), `sal-003` exit 0 (22/22) · `check:mermaid` 215 khối, 0 lỗi · `kiem-link-tai-lieu.ps1` 1875 link + 4538 backtick, 0 chết |
 
-graph: `codegraph_explore "OrderReturnService KhoaVaLayAsync LuuAsync LaXungDotPhienBan SalesUowLockHolder TaoPhieuAsync … TraHangAsync RequestReturnAsync ApproveReturnAsync"` → `TaoPhieuAsync → TaoVaThuLaiAsync → LaXungDotPhienBan`; sáu thao tác sau đều vào qua `KhoaVaLayAsync` (`OrderReturnService.cs:564`); hai API cũ chỉ gọi `PhaiQuaPhieuTra`, không đọc đơn (`OrderStatusAppService.cs:145-157`).
-graph: `codegraph_explore "Order.ChuyenKetThuc OrderStateMachine … LaHapThu"` → trục 4 có 9 cạnh, gồm hai cạnh về `Open` (`OrderStateMachine.cs:184-207`), không có cạnh tự thân.
-graph: `codegraph_explore "eCommerceMetricNames All SalesReturnRequestedTotal …"` → tên mới có trong `All` (`eCommerceMetrics.cs:270`).
-graph: `gitnexus context KhoaVaLayAsync` → không thấy ký hiệu (chỉ mục chưa có code mới); đã đọc thẳng tệp.
+graph: `codegraph_explore "KeHoachNhapHangTra OrderReturn.NhanHang OrderReturnLine.GhiNhanHang OrderReturnService.NhanHangAsync OrderReturnAppService.NhanHangAsync CustomerReturnGateway"` → `NhanHang` so đợt trước khi xét `Status`, trả phần tăng thêm (`OrderReturn.cs:348-412`); app service gọi cổng theo `KeHoachNhapHangTra.Lap` trong cùng method (`OrderReturnAppService.cs:93-124`).
+graph: `codegraph_explore "OrderReturnLine.KhopSoDaNhan TinhPhanTang GanChungTuKho GanChungTuHangLoi KeHoachNhapHangTra.Lap TraHangController.NhanHang CustomerReturnGateway.NhapAsync …"` → `0` + `Unset` tính là khớp (`OrderReturn.cs:655`); số `-L` đã thuộc chứng từ thường ⇒ NÉM `Inventory:0024`; controller chặn số âm và danh sách lệch số phần tử (`TraHangController.cs:188-201`).
+graph: `codegraph_explore "StockPostingService.GhiSoAsync TinhButToanChungTu DamagedIn StockDocumentType …"` → kiểm kê chỉ ghi phần lệch `OnHand`; bút toán `DamagedIn` chỉ sinh từ `ChoDongHangLoiKhachTra`. Khớp lý do của nhóm 4b.
+graph: `gitnexus context NhapHangLoiKhachTraAsync` → không thấy ký hiệu (chỉ mục chưa có code mới); đã dùng codegraph và đọc thẳng tệp.
 
 ## Đã kiểm
 
 | Nhóm | Cách kiểm | Kết quả |
 |---|---|---|
-| D1 tự mâu thuẫn | Grep `F7`, `F18`, `F19`, `:75`, `kế hoạch`, `chờ ký`, `CR-3`, `RequestReturnAsync`, `TraHangAsync` trên cả hai tệp rồi so với §8.3, §8.5, §36 và `sal-003` §6 | 4 phát hiện (#1, #2, #4, #6) |
-| D2 chéo tài liệu / code / D-xx | So từng câu mới với code: khoá, hai đường ra `Return:0002`, mã băm, thử lại số phiếu, `Order:0010` ở ba đường, cửa sổ đổi trả. `D-652` (1)(2), `D-653` (1)–(4), `D-654` (4): khớp. `git diff --word-diff`: BR-022 chỉ thêm một câu, không bỏ chữ nào | 2 phát hiện (#3, #5) |
-| D3 cơ chế thực thi | Câu mới ở BR-022 có `Xung_dot_phien_ban_luc_commit…` và `TC08_thao_tac_tren_ban_cu…`; khoá có `TC08_i…`, `Moi_thao_tac_sau_khi_tao…`; `D-653` có `TC48_i_ii…`, `TC48_iii_v…`, `TC48_iv…` | 1 phát hiện (#8, còn từ vòng 7) |
-| D4 SQL chạy được | Phần sửa không có khối `sql`, `bash`, `powershell`; 0 migration | 0 phát hiện |
-| D5 test/probe/tệp có thật | `OrderReturnTaoPhieuTests.TC36_…` có thật và kiểm đúng điều tài liệu ghi. Mọi `tệp:dòng` **mới** thêm đều đúng dòng | 1 phát hiện (#7, dẫn dòng cũ) |
-| D6 nhãn tin cậy | Nhãn ✅ mới đều có code đi kèm. Đếm lại `XC-005`: 65 tên trong registry, bảng 58 dòng, thiếu đúng 7 tên `loyalty_*` | 0 phát hiện |
-| D7 14 quy tắc + đối chiếu Nhanh | Tên khoá đủ và đúng quy ước, nhãn metric thuộc tập cho phép, guard mới ghi rõ sai thì ra mã nào | 0 phát hiện |
+| D1 tự mâu thuẫn | Grep `chờ người ký`, `chờ ký`, `kế hoạch`, `code hiện`, `hôm nay`, `S14b`, `qa viết` trên hai tệp, so với §36. Luật nhận nhiều đợt so giữa §1 bước 9, BR-012, §3.2, §5.1, §7.3, §8.1, TC-41, §36: cùng một luật | 1 phát hiện (#1) |
+| D2 chéo tài liệu / code / D-xx | So từng câu mới với code: số đợt, phần tăng thêm, số chứng từ, gộp SKU, quyền, map HTTP, cạnh trục 4, form `/TraHang`. `D-661` (1)–(4) và `D-662` (1)–(6): khớp. So code nhận hàng **cũ** (`git show 09fcb784:…`) với mô tả nhóm 4 | 3 phát hiện (#2, #3, #4) |
+| D3 cơ chế thực thi | Luật nhận hàng có test cho từng nhánh NÉM. Truy vấn nhóm 4 chưa có và tài liệu ghi đúng là chưa có, giao `ops` + `qa`, chặn phát hành | 1 phát hiện (#8, còn từ vòng 7) |
+| D4 SQL chạy được | Phần sửa không có khối `sql`, `bash`, `powershell`; truy vấn nhóm 4 mới mô tả bằng lời | 0 phát hiện |
+| D5 test/probe/tệp có thật | Tìm 23 tên test/lớp test mới được dẫn: cả 23 có thật, đúng tệp. Mở dòng của các `tệp:dòng` mới thêm trong `Sales`, `Inventory`, Host, quyền, `DbContext`: đúng | 1 phát hiện (#5, dẫn dòng cũ) |
+| D6 nhãn tin cậy | Mọi nhãn ✅ mới đều có code đi kèm; `Return.View`/`RefundManual` ghi 🔶 đúng vì chưa method nào dùng | 0 phát hiện |
+| D7 14 quy tắc + đối chiếu Nhanh | Bảng đối chiếu có `D-661`, `D-662` và thân đã sửa đúng chỗ bảng ghi; không so tiền bằng `==`, không thêm khoá mới | 0 phát hiện |
 
 ## Phát hiện
 
 | # | Mức | Vị trí | Vấn đề | Đề nghị |
 |---|---|---|---|---|
-| 1 | P2 | `sal-006` BR-016 (dòng 117), ADR-12 (dòng 92), F7 (dòng 1137) so với §8.3 (dòng 759–760) | §8.3 nay ghi sáu thao tác **đã** giữ khoá theo phiếu, còn BR-016 vẫn ghi "kế hoạch; hiện duyệt/từ chối/huỷ/nhận/đóng **không** lấy khoá — F7". Người làm lát `2c` đọc BR-016 sẽ thêm khoá theo phiếu ở lớp ngoài; khoá không vào lại được, nên thao tác chờ 30 giây rồi NÉM `Lock:0001`. Cùng kiểu: F18 (dòng 52, 1147, BR-005 "Code hiện … sai"), F19 (dòng 53, 112, 1148), F7 phần `PayloadHash` (dòng 46, 371, TC-10 "đỏ trên code hiện tại") | Đổi nhãn hiện trạng của F7 (khoá, `PayloadHash`), F18, F19 sang "đã sửa ở `W30-2b`, xem §36" tại các dòng nêu trên. Phần F7 về guard và ETO giữ nguyên là chưa làm |
-| 2 | P2 | `sal-003` §3.2 (dòng 327, 334, 337, 338) so với §6.1 (dòng 585), §6.2 (dòng 656) | §6.1 và §6.2 ghi CR-3 **đã ký** (`D-658`) và đã có code; §3.2 vẫn ghi "chưa có code; chờ người ký … Chưa ký thì không code điểm a và c", và cột "Code hôm nay" mô tả code đã bị thay. Nhãn "chờ ký" còn ở dòng 11, 280, 281, 283, 288, 830, 831, 1124, 1199; `TC-34`, `TC-35` ghi "qa viết ở `W30-4`" trong khi test đã có (`OrderReturnTienHoanTests`). Người đọc §3.2 sẽ dừng việc đã được ký, hoặc tưởng `TraHangAsync` chưa bị chặn | Sửa câu trạng thái §3.2 thành "đã ký `D-658`; a ở `W30-2a`, c ở `W30-2b`", đổi "Code hôm nay" thành "Trước CR-3", bỏ nhãn chờ ký ở các dòng nêu trên |
-| 3 | P3 | `sal-006` §8.3 #1 (dòng 744), TC-08 (ii) (dòng 956) | "Đã nạp **phiếu** trước lúc bên thắng commit ⇒ `Return:0002`" chỉ đúng khi **đơn** cũng đã nạp. `DuyetAsync` đọc phiếu trước, đơn sau (`OrderReturnService.cs:327-333`): nếu commit rơi vào giữa, đơn đã là `ReturnApproved` ⇒ máy trạng thái NÉM `Order:0001`. Test phải nạp sẵn đơn vì đúng lý do này. Vẫn là lỗi, 0 ghi | Ghi "đã nạp phiếu **và đơn**"; thêm vế "chỉ phiếu cũ ⇒ `Order:0001`, 0 ghi" |
-| 4 | P3 | `sal-006` §6.2 (dòng 584), §12 (dòng 894) | Hai hàng `Return:0002` vẫn chỉ nêu "0 dòng, `ConcurrencyStamp` lệch", thiếu đường `23505` mà BR-022 vừa thêm | Thêm "hoặc `23505` ở unique `VersionAfter`" vào hai hàng |
-| 5 | P3 | `sal-006` BR-022, câu mới | Câu chỉ nói "thao tác trên phiếu", nhưng code áp luật này cả cho bước **tạo** phiếu (`OrderReturnService.cs:132-135`) và có test | Ghi "Khi tạo phiếu và trong mọi thao tác trên phiếu, …" |
-| 6 | P3 | `sal-006` dòng 336, 606, 899, 1202, 2891 | Vẫn ghi việc chặn `TraHangAsync` và hai API cũ là "chờ người ký G2 (AQ1/AQ10)"; `D-658` đã ký cả hai và §36 ghi đã làm. Các nhãn "chờ người ký G2" khác trong tệp (còn 68 dòng) cũng cũ như vậy | Đổi thành "đã ký `D-658`"; làm cùng lượt với #1 |
-| 7 | P3 | `sal-006` và `sal-003`, các dẫn dòng cũ | `OrderReturnService.cs` và `OrderStatusAppService.cs` đổi nhiều nên các dẫn cũ (`:75`, `:82-91`, `:95-98`, `:188-204`, `:149-220`) nay trỏ vào đoạn khác. Máy kiểm link không soi số dòng | Cập nhật khi sửa #1, #2; ở chỗ còn giữ thì dẫn theo tên hàm |
-| 8 | P3 | `sal-006` TC-51, §11 (dòng 871) | Còn từ vòng 7 #1: điều kiện thứ năm đã thêm, nhưng chưa có ca nào kiểm "cờ `Sales:Workers:Enabled` tắt ⇒ không đăng ký worker, có log" | Thêm vế này vào TC-51 trước lát `W30-2f` |
+| 1 | P3 | `sal-006` TC-49 (dòng 998), TC-50 (dòng 999), Q17 (dòng 1110), §6.2 (dòng 579), §12 (dòng 896) | Còn nhãn "kế hoạch" cho phần đã có code ở `W30-2a`. DoD (dòng 1059) ghi TC-49 (i) và TC-50 (ii) đã có test. Dòng 896 ghi `0013` "phải map khi khai", nhưng mã đã khai và Host đã map (`eCommerceHttpApiHostModule.cs:597`) | Đổi nhãn: TC-49 (i), TC-50 phần `W30-2a`, CR-2 ở Q17 sang "✅ `W30-2a`"; dòng 579 và 896 ghi "mã đã khai và map ở `W30-2a`, chỗ NÉM `0013` ở `W30-2e`" |
+| 2 | P3 | `sal-006` §5.1 `LastReceiptRevision` (dòng 374), TC-41 (vii) | Luật "dòng `0` + `Unset` hoặc dòng không gửi vẫn là khớp khi gửi lại đợt" ghi nguồn `D-661`. Dòng `D-661` chỉ nói về form và controller, không nói về gửi lại đợt; `D-137` (5) chỉ ghi "số luỹ kế gửi lên == số đang lưu". Luật đúng với code (`OrderReturn.cs:359`, `:655`) và có test, chỉ nguồn sai | Ghi nguồn là "cách hiểu `D-137` (5) theo code" thay cho `D-661` |
+| 3 | P3 | `sal-006` §11 nhóm 4 (dòng 873) | 4b ghi hàng lỗi "thiếu cả `OnHand` lẫn `Damaged`". Code cũ cho đổi cách xử lý giữa hai lần ghi: lần đầu `Restock` 2, lần sau `Damaged` 2 ⇒ `OnHand` đã đủ, chỉ thiếu `Damaged`. Truy vấn vẫn bắt được ca này (vế `DamagedIn`), nhưng người đọc mô tả có thể bù thừa `OnHand` | Thêm một câu cho ca đổi cách xử lý, và cho danh sách hiện cả ba số: đã nhận, đã ghi `CustomerReturn`, đã ghi `DamagedIn` |
+| 4 | P3 | `sal-006` §8.3 #1 (dòng 744), TC-08 (ii) (dòng 957) | Còn từ vòng 8 #3: "đã nạp phiếu trước lúc bên thắng commit ⇒ `Return:0002`" chỉ đúng khi đơn cũng đã nạp; chỉ phiếu cũ thì ra `Order:0001` | Ghi "đã nạp phiếu **và đơn**"; thêm vế "chỉ phiếu cũ ⇒ `Order:0001`, 0 ghi" |
+| 5 | P3 | `sal-006` dòng 114–117, 207, 235, 364, 389, 390, 579–593, 891; `sal-003` §3.1 (dòng 317, 318) | Còn từ vòng 8 #7, nay lệch thêm vì `W30-2c`: `OrderReturn.cs:291` (dòng 235) không còn là guard đóng phiếu, guard nay ở `OrderReturn.Dong` (`:421`). Tương tự với `:173`, `:286-293`, `:316`, `:339`, `:341` và `OrderReturnService.cs:95-98`, `:135`, `:176` | Ở lát `W30-2d` sửa dòng 235, 593 trước vì lát đó làm đúng guard này; dẫn theo tên hàm thay số dòng |
+| 6 | P3 | `sal-006` §6.2 (dòng 584) | Còn từ vòng 8 #4: hàng `Return:0002` chỉ nêu "0 dòng, `ConcurrencyStamp` lệch", thiếu đường `23505` mà BR-022 đã ghi; §12 cũng vậy | Thêm "hoặc `23505` ở unique `VersionAfter`" |
+| 7 | P3 | `sal-006` BR-022 | Còn từ vòng 8 #5: câu chỉ nói "thao tác trên phiếu", code áp cả cho bước tạo phiếu | Ghi "Khi tạo phiếu và trong mọi thao tác trên phiếu, …" |
+| 8 | P3 | `sal-006` TC-51 (dòng 1000) | Còn từ vòng 7 #1: chưa có ca kiểm "cờ `Sales:Workers:Enabled` tắt ⇒ không đăng ký worker, có log" | Thêm vế này vào TC-51 trước lát `W30-2f` |
 
 ## Không kiểm được
 
 - Không đọc lại phần ngoài hunk (theo lời gọi); kết luận các vòng trước cho phần đó giữ nguyên.
-- Không chạy `dotnet test`: chỉ đọc test, chưa xác nhận chúng xanh.
-- Câu "đo được: huỷ phiếu lệch với đơn ⇒ … vẫn thành `Cancelled`" ở §36: có test rollback của controller, không dựng lại lỗi cũ để đo.
+- Không chạy `dotnet test`: chỉ xác nhận test có thật và đọc tên, chưa xác nhận chúng xanh.
+- Câu "đo trên HTTP thật thấy `PosStockGateway` đang có route" (§36, arch N6) là số đo trước khi sửa; chỉ kiểm được code và test hiện tại, không dựng lại.
+- Chưa có số đếm nhóm 4 trên dữ liệu thật; tài liệu ghi đúng là chưa có.
 
 ## Vòng trước
 
 <!-- Cột 2 KHÔNG phải "Mức": check-agent-artifact.ps1 đếm P1/P2 theo cột 2 của mọi bảng. Phát hiện còn mở phải chép lại vào bảng "Phát hiện". -->
 
-Ghi chú kiểm chi tiết của vòng 1–7 nằm ở bản trước của tệp này trong git; ở đây chỉ giữ trạng thái từng mục.
+Ghi chú kiểm chi tiết của vòng 1–8 nằm ở bản trước của tệp này trong git; ở đây chỉ giữ trạng thái từng mục.
+
+### Vòng 8 (24/12/2026, v1.12 làm rõ chữ — kết luận lúc đó DOC-OK, 0 P1 · 2 P2 · 6 P3)
+
+| # vòng 8 | Trạng thái | Mức lúc đó |
+|---|---|---|
+| 1 | đã đóng — BR-016, ADR-12, F7, F18, F19, dòng 46/52/53/112/371, BR-005, TC-10 đều ghi "đã sửa ở `W30-2b`, xem §36"; ADR-12 còn cấm thêm khoá ở lớp gọi | P2 |
+| 2 | đã đóng — `sal-003` §3.2 ghi đã ký `D-658`, a ở `W30-2a`, c ở `W30-2b`, cột đổi thành "Trước CR-3"; grep `chờ người`, `chờ ký` trong `sal-003` ra 0 dòng; TC-31…TC-37 dẫn đúng test có thật | P2 |
+| 3 | còn — chép lên #4 | P3 |
+| 4 | còn — chép lên #6 | P3 |
+| 5 | còn — chép lên #7 | P3 |
+| 6 | đã đóng — các dòng về `TraHangAsync` và hai API cũ dẫn `D-658`; header (dòng 11) và §15.4 nói rõ nhãn "chờ người ký G2" còn lại là chữ lúc trình | P3 |
+| 7 | còn một phần — chép lên #5 | P3 |
+| 8 | còn — chép lên #8 | P3 |
 
 ### Vòng 7 (23/12/2026, v1.12 — kết luận lúc đó DOC-OK, 0 P1 · 0 P2 · 2 P3)
 
