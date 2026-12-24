@@ -28,6 +28,11 @@ public class ChinhSachSettingDefinitionProvider : SettingDefinitionProvider
             new SettingDefinition(TenChinhSach.DonHang_SoLanGiaoToiDa, "3"),
             new SettingDefinition(TenChinhSach.DonHang_CuaSoDoiTra_Ngay, "7"),
             new SettingDefinition(TenChinhSach.DonHang_SoLanThanhToanToiDa, "3"),
+            // `SAL-006` — 4 setting trả hàng; hoàn qua cổng **mặc định tắt**.
+            new SettingDefinition(TenChinhSach.TraHang_HanGuiHang_Ngay, "14"),
+            new SettingDefinition(TenChinhSach.TraHang_DoiNhanHangMoiHoan, "true"),
+            new SettingDefinition(TenChinhSach.TraHang_SoLanHoanToiDa, "3"),
+            new SettingDefinition(TenChinhSach.TraHang_BatHoanQuaCong, "false"),
             // Hạn mức mặc định cho kênh chưa cấu hình (0 = không áp hạn mức)
             new SettingDefinition(TenChinhSach.HanMuc_GiaTriMacDinh, "0"));
     }

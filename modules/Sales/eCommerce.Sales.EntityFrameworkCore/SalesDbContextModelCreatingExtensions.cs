@@ -203,8 +203,7 @@ public static class SalesDbContextModelCreatingExtensions
 
         // ══════════════════════════════════════════════════════════════════════════════════════════════
         // 🆕 `S14` — PHIẾU TRẢ HÀNG (`SAL-006`): `OrdReturns` · `OrdReturnLines` · `OrdReturnHistory`
-        // ⚠️ **`OrdRefunds` CHƯA có** — `Q4` = *"chỉ ghi nhận"*: chưa có đường gọi cổng tự động.
-        // 📌 Vì vậy `RefundedAmount`/`RefundMethod` là **bản ghi tay** có chứng từ, không phải kết quả cổng.
+        // `OrdRefunds` — chứng từ từng lần hoàn (`SAL-006`); số trong bộ lọc index/CHECK dựng từ enum.
         // ══════════════════════════════════════════════════════════════════════════════════════════════
         builder.Entity<Orders.OrderReturn>(b =>
         {
@@ -213,6 +212,11 @@ public static class SalesDbContextModelCreatingExtensions
                 t.HasCheckConstraint("CK_OrdReturns_RefundedAmount_KhongAm", "\"RefundedAmount\" >= 0");
                 t.HasCheckConstraint("CK_OrdReturns_NhanHang_CoMoc", "\"Status\" <> 4 OR \"ReceivedAtUtc\" IS NOT NULL");
                 t.HasCheckConstraint("CK_OrdReturns_Dong_CoMoc", "\"Status\" <> 5 OR \"ClosedAtUtc\" IS NOT NULL");
+                // Phiếu đóng thì tiền đã ngã ngũ (`Return:0012` chặn trước ở domain).
+                t.HasCheckConstraint(
+                    "CK_OrdReturns_Dong_TienDaXong",
+                    $"\"Status\" <> {(int)Orders.ReturnLifecycleStatus.Closed} OR \"RefundStatus\" IN " +
+                    $"({(int)Orders.ReturnRefundStatus.NotRequired},{(int)Orders.ReturnRefundStatus.Succeeded})");
             });
             b.ConfigureByConvention();
 
@@ -224,6 +228,8 @@ public static class SalesDbContextModelCreatingExtensions
             b.Property(x => x.GoodsStatus).HasConversion<int>();
             b.Property(x => x.RefundMethod).HasConversion<int>();
             b.Property(x => x.RefundedAmount).HasPrecision(18, 4);
+            b.Property(x => x.TaxRefundedAmount).HasPrecision(18, 4);
+            b.Property(x => x.RefundStatus).HasConversion<int>();
             b.Property(x => x.RefundCurrency).IsRequired().HasMaxLength(8);
             b.Property(x => x.RequestedByActorType).IsRequired().HasMaxLength(24);
             b.Property(x => x.IdempotencyKey).IsRequired().HasMaxLength(256);
@@ -243,6 +249,8 @@ public static class SalesDbContextModelCreatingExtensions
                 .HasDatabaseName("IX_OrdReturns_TenantId_OrderId_CreationTime");
             b.HasIndex(x => new { x.TenantId, x.Status, x.GoodsStatus })
                 .HasDatabaseName("IX_OrdReturns_TenantId_Status_GoodsStatus");
+            b.HasIndex(x => new { x.TenantId, x.Status, x.GoodsStatus, x.RefundStatus })
+                .HasDatabaseName("IX_OrdReturns_TenantId_Status_GoodsStatus_RefundStatus");
         });
 
         builder.Entity<Orders.OrderReturnLine>(b =>
@@ -256,6 +264,9 @@ public static class SalesDbContextModelCreatingExtensions
                 t.HasCheckConstraint(
                     "CK_OrdReturnLines_Disposition_ChiSauKhiNhan",
                     "\"Disposition\" = 0 OR \"ReceivedQuantity\" > 0");
+                t.HasCheckConstraint(
+                    "CK_OrdReturnLines_Snapshot_HopLe",
+                    "\"ReturnedBeforeQuantity\" >= 0 AND \"ReturnedBeforeQuantity\" + \"Quantity\" <= \"OrderLineQuantitySnapshot\"");
             });
             b.ConfigureByConvention();
 
@@ -265,11 +276,73 @@ public static class SalesDbContextModelCreatingExtensions
             b.Property(x => x.DiscountAmountSnapshot).HasPrecision(18, 4);
             b.Property(x => x.TaxAmountSnapshot).HasPrecision(18, 4);
             b.Property(x => x.RefundAmount).HasPrecision(18, 4);
+            b.Property(x => x.OrderDiscountAllocatedSnapshot).HasPrecision(18, 4);
+            b.Property(x => x.OrderTaxAllocatedSnapshot).HasPrecision(18, 4);
 
             // Một dòng đơn chỉ xuất hiện **MỘT** lần trong một phiếu (chống trả trùng cùng dòng).
             b.HasIndex(x => new { x.TenantId, x.ReturnId, x.OrderLineId })
                 .IsUnique()
                 .HasDatabaseName("IX_OrdReturnLines_TenantId_ReturnId_OrderLineId");
+
+            b.HasOne<Orders.OrderReturn>()
+                .WithMany()
+                .HasForeignKey(x => x.ReturnId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<Orders.OrderRefund>(b =>
+        {
+            b.ToTable("OrdRefunds", t =>
+            {
+                t.HasCheckConstraint("CK_OrdRefunds_Amount_Duong", "\"Amount\" > 0");
+                t.HasCheckConstraint(
+                    "CK_OrdRefunds_HoanTay_CoChungTu",
+                    $"\"Method\" <> {(int)Orders.ReturnRefundMethod.Manual} OR " +
+                    "length(btrim(coalesce(\"EvidenceReference\",''))) > 0");
+                t.HasCheckConstraint(
+                    "CK_OrdRefunds_ThanhCong_CoBangChung",
+                    $"\"Status\" <> {(int)Orders.OrderRefundStatus.Succeeded} OR " +
+                    "\"ProviderRefundId\" IS NOT NULL OR \"EvidenceReference\" IS NOT NULL");
+            });
+            b.ConfigureByConvention();
+
+            b.Property(x => x.Amount).HasPrecision(18, 4);
+            b.Property(x => x.Currency).IsRequired().HasMaxLength(8);
+            b.Property(x => x.Status).HasConversion<int>();
+            b.Property(x => x.Method).HasConversion<int>();
+            b.Property(x => x.ProviderCode).HasMaxLength(32);
+            b.Property(x => x.MerchantReference).IsRequired().HasMaxLength(64);
+            b.Property(x => x.ProviderRefundId).HasMaxLength(128);
+            b.Property(x => x.IdempotencyKey).IsRequired().HasMaxLength(256);
+            b.Property(x => x.EvidenceReference).HasMaxLength(128);
+            b.Property(x => x.FailureCode).HasMaxLength(64);
+            b.Property(x => x.FailureReason).HasMaxLength(2048);
+            b.Property(x => x.CorrelationId).IsRequired().HasMaxLength(64);
+            // `xmin` của PostgreSQL — không tạo cột thật.
+            b.Property(x => x.RowVersion).IsRowVersion();
+
+            b.HasIndex(x => new { x.TenantId, x.ReturnId, x.AttemptNo })
+                .IsUnique()
+                .HasAnnotation("Npgsql:NullsDistinct", false)
+                .HasDatabaseName("IX_OrdRefunds_TenantId_ReturnId_AttemptNo");
+            b.HasIndex(x => new { x.TenantId, x.IdempotencyKey })
+                .IsUnique()
+                .HasAnnotation("Npgsql:NullsDistinct", false)
+                .HasDatabaseName("IX_OrdRefunds_TenantId_IdempotencyKey");
+            b.HasIndex(x => new { x.TenantId, x.ProviderCode, x.ProviderRefundId })
+                .IsUnique()
+                .HasFilter("\"ProviderRefundId\" IS NOT NULL")
+                .HasAnnotation("Npgsql:NullsDistinct", false)
+                .HasDatabaseName("IX_OrdRefunds_TenantId_ProviderCode_ProviderRefundId");
+            // Một phiếu chỉ có **một** lần hoàn đang chạy/chưa rõ — hàng rào DB khi mất khoá phân tán.
+            b.HasIndex(x => new { x.TenantId, x.ReturnId })
+                .IsUnique()
+                .HasFilter(
+                    $"\"Status\" IN ({(int)Orders.OrderRefundStatus.Processing},{(int)Orders.OrderRefundStatus.Unknown})")
+                .HasAnnotation("Npgsql:NullsDistinct", false)
+                .HasDatabaseName("IX_OrdRefunds_TenantId_ReturnId_Open");
+            b.HasIndex(x => new { x.TenantId, x.Status, x.OccurredAtUtc })
+                .HasDatabaseName("IX_OrdRefunds_TenantId_Status_OccurredAtUtc");
 
             b.HasOne<Orders.OrderReturn>()
                 .WithMany()

@@ -1681,15 +1681,15 @@ select count(*)::text from "OrdOrderLines" where "Id" = 'e0000000-0000-0000-0000
 '@ -SoDongMongDoi 1 | Out-Null
 
     TiemVaoDb -Sql @'
-insert into "OrdReturns" ("Id","TenantId","OrderId","ReturnNumber","ChannelCode","Status","GoodsStatus","ReasonCode","ReasonText","WarehouseId","RefundMethod","RefundedAmount","RefundCurrency","RequestedByActorType","RequestedByActorId","IdempotencyKey","PayloadHash","Version","CorrelationId","ReceivedAtUtc","ClosedAtUtc","ExtraProperties","ConcurrencyStamp","CreationTime","IsDeleted")
-values ('e0000000-0000-0000-0000-0000000000fd',null,'e0000000-0000-0000-0000-0000000000f9','K97E2E-RT-001','web',0,0,'KHONG_HOP','K97E2E probe RMA','e0000000-0000-0000-0000-0000000000e6',2,0,'VND','Staff',null,'K97E2E-RT-1','aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',0,'',null,null,'{}','k97e2ert',now(),false);
+insert into "OrdReturns" ("Id","TenantId","OrderId","ReturnNumber","ChannelCode","Status","GoodsStatus","ReasonCode","ReasonText","WarehouseId","RefundMethod","RefundedAmount","RefundCurrency","RequestedByActorType","RequestedByActorId","IdempotencyKey","PayloadHash","Version","CorrelationId","ReceivedAtUtc","ClosedAtUtc","ExtraProperties","ConcurrencyStamp","CreationTime","IsDeleted","RefundStatus")
+values ('e0000000-0000-0000-0000-0000000000fd',null,'e0000000-0000-0000-0000-0000000000f9','K97E2E-RT-001','web',0,0,'KHONG_HOP','K97E2E probe RMA','e0000000-0000-0000-0000-0000000000e6',2,0,'VND','Staff',null,'K97E2E-RT-1','aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',0,'',null,null,'{}','k97e2ert',now(),false,1);
 '@ -KiemSql @'
 select count(*)::text from "OrdReturns" where "Id" = 'e0000000-0000-0000-0000-0000000000fd' and "Status" = 0;
 '@ -SoDongMongDoi 1 | Out-Null
 
     TiemVaoDb -Sql @'
-insert into "OrdReturnLines" ("Id","TenantId","ReturnId","OrderLineId","Sku","Quantity","ReceivedQuantity","Disposition","UnitPriceSnapshot","DiscountAmountSnapshot","TaxAmountSnapshot","RefundAmount","LedgerEntryId","CreationTime","IsDeleted")
-values ('e0000000-0000-0000-0000-0000000000fe',null,'e0000000-0000-0000-0000-0000000000fd','e0000000-0000-0000-0000-0000000000fa','K97E2E-SKU-RT',2,0,0,125000,0,0,250000,null,now(),false);
+insert into "OrdReturnLines" ("Id","TenantId","ReturnId","OrderLineId","Sku","Quantity","ReceivedQuantity","Disposition","UnitPriceSnapshot","DiscountAmountSnapshot","TaxAmountSnapshot","RefundAmount","LedgerEntryId","CreationTime","IsDeleted","OrderLineQuantitySnapshot","ReturnedBeforeQuantity","OrderDiscountAllocatedSnapshot","OrderTaxAllocatedSnapshot")
+values ('e0000000-0000-0000-0000-0000000000fe',null,'e0000000-0000-0000-0000-0000000000fd','e0000000-0000-0000-0000-0000000000fa','K97E2E-SKU-RT',2,0,0,125000,0,0,250000,null,now(),false,2,0,0,0);
 '@ -KiemSql @'
 select count(*)::text from "OrdReturnLines" where "Id" = 'e0000000-0000-0000-0000-0000000000fe';
 '@ -SoDongMongDoi 1 | Out-Null
@@ -1957,15 +1957,15 @@ select count(*)::text from "OrdOrderLines" where "Id" = 'e0000000-0000-0000-0000
 '@ -SoDongMongDoi 1 | Out-Null
 
     TiemVaoDb -Sql @'
-insert into "OrdReturns" ("Id","TenantId","OrderId","ReturnNumber","ChannelCode","Status","GoodsStatus","ReasonCode","ReasonText","WarehouseId","RefundMethod","RefundedAmount","RefundCurrency","RequestedByActorType","RequestedByActorId","IdempotencyKey","PayloadHash","Version","CorrelationId","ReceivedAtUtc","ClosedAtUtc","ExtraProperties","ConcurrencyStamp","CreationTime","IsDeleted")
-values ('e0000000-0000-0000-0000-0000000000b2',null,'e0000000-0000-0000-0000-0000000000b0','K97E2E-RT-HUY-001','web',0,0,'KHONG_HOP','K97E2E probe HUY phieu','e0000000-0000-0000-0000-0000000000e6',2,0,'VND','Staff',null,'K97E2E-RT-HUY-1','bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',0,'',null,null,'{}','k97e2erthuy',now(),false);
+insert into "OrdReturns" ("Id","TenantId","OrderId","ReturnNumber","ChannelCode","Status","GoodsStatus","ReasonCode","ReasonText","WarehouseId","RefundMethod","RefundedAmount","RefundCurrency","RequestedByActorType","RequestedByActorId","IdempotencyKey","PayloadHash","Version","CorrelationId","ReceivedAtUtc","ClosedAtUtc","ExtraProperties","ConcurrencyStamp","CreationTime","IsDeleted","RefundStatus")
+values ('e0000000-0000-0000-0000-0000000000b2',null,'e0000000-0000-0000-0000-0000000000b0','K97E2E-RT-HUY-001','web',0,0,'KHONG_HOP','K97E2E probe HUY phieu','e0000000-0000-0000-0000-0000000000e6',2,0,'VND','Staff',null,'K97E2E-RT-HUY-1','bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',0,'',null,null,'{}','k97e2erthuy',now(),false,1);
 '@ -KiemSql @'
 select count(*)::text from "OrdReturns" where "Id" = 'e0000000-0000-0000-0000-0000000000b2' and "Status" = 0;
 '@ -SoDongMongDoi 1 | Out-Null
 
     TiemVaoDb -Sql @'
-insert into "OrdReturnLines" ("Id","TenantId","ReturnId","OrderLineId","Sku","Quantity","ReceivedQuantity","Disposition","UnitPriceSnapshot","DiscountAmountSnapshot","TaxAmountSnapshot","RefundAmount","LedgerEntryId","CreationTime","IsDeleted")
-values ('e0000000-0000-0000-0000-0000000000b3',null,'e0000000-0000-0000-0000-0000000000b2','e0000000-0000-0000-0000-0000000000b1','K97E2E-SKU-RT-HUY',2,0,0,125000,0,0,250000,null,now(),false);
+insert into "OrdReturnLines" ("Id","TenantId","ReturnId","OrderLineId","Sku","Quantity","ReceivedQuantity","Disposition","UnitPriceSnapshot","DiscountAmountSnapshot","TaxAmountSnapshot","RefundAmount","LedgerEntryId","CreationTime","IsDeleted","OrderLineQuantitySnapshot","ReturnedBeforeQuantity","OrderDiscountAllocatedSnapshot","OrderTaxAllocatedSnapshot")
+values ('e0000000-0000-0000-0000-0000000000b3',null,'e0000000-0000-0000-0000-0000000000b2','e0000000-0000-0000-0000-0000000000b1','K97E2E-SKU-RT-HUY',2,0,0,125000,0,0,250000,null,now(),false,2,0,0,0);
 '@ -KiemSql @'
 select count(*)::text from "OrdReturnLines" where "Id" = 'e0000000-0000-0000-0000-0000000000b3';
 '@ -SoDongMongDoi 1 | Out-Null
@@ -1975,6 +1975,7 @@ select count(*)::text from "OrdReturnLines" where "Id" = 'e0000000-0000-0000-000
         Kq 'S14-E16 🚨 chiều ngược: phiếu ĐÃ NHẬN HÀNG không có nút Huỷ' $false 'bo qua vi thieu token'
         Kq 'S14-E17 POST huỷ qua HTML => DB OrdReturns.Status = 3 (Cancelled)' $false 'bo qua vi thieu token'
         Kq 'S14-E18 🚨 huỷ => dòng đơn ReturnedQuantity = 0 (TRẢ LẠI chỗ đã giữ, đối xứng GiamTra)' $false 'bo qua vi thieu token'
+        Kq 'S14-E18b huỷ phiếu => đơn về Open: ReturnStatus = 0 · ClosureVersion = 2 (CR-3)' $false 'bo qua vi thieu token'
         Kq 'S14-E19 huỷ LẦN HAI => hiện mã eCommerce:Sales:0010 (không 500)' $false 'bo qua vi thieu token'
         Kq 'S14-E20 🚨 guard KHÔNG nuốt: DB vẫn 3|0 sau lần huỷ thứ hai' $false 'bo qua vi thieu token'
     }
@@ -2027,6 +2028,15 @@ select "ReturnedQuantity"::text from "OrdOrderLines" where "Id" = 'e0000000-0000
 
         Kq 'S14-E18 🚨 huỷ => dòng đơn ReturnedQuantity = 0 (TRẢ LẠI chỗ đã giữ, đối xứng GiamTra)' `
             ($giuChoSauHuy -eq '0') ("ReturnedQuantity sau huy = " + $giuChoSauHuy + " (mong doi 0)")
+
+        # 🔑 CR-3 (`SAL-006`): huỷ phiếu còn mở duy nhất của đơn ⇒ trục kết thúc của đơn về `Open (0)` và
+        # `ClosureVersion` tăng từ 1 (tiền đề) lên 2 — đo trên cột đơn, không suy từ cột phiếu.
+        $donSauHuy = (@(Invoke-Psql -Sql @'
+select "ReturnStatus"::text || '|' || "ClosureVersion"::text from "OrdOrders" where "Id" = 'e0000000-0000-0000-0000-0000000000b0';
+'@) -join '').Trim()
+
+        Kq 'S14-E18b huỷ phiếu => đơn về Open: ReturnStatus = 0 · ClosureVersion = 2 (CR-3)' `
+            ($donSauHuy -eq '0|2') ("ReturnStatus|ClosureVersion = " + $donSauHuy + " (mong doi 0|2)")
 
         # ── CHIỀU NGƯỢC: HUỶ LẦN HAI ⇒ ĐÚNG MÃ, KHÔNG 500, KHÔNG GHI THÊM ────────────────────────────
         # 🚨 Cùng một POST lần hai ⇒ `OrderReturn.Huy` ném `Sales:0010` ("Phiếu đã kết thúc"). 🔒 Ta khẳng định
@@ -2402,9 +2412,9 @@ delete from "OrdOrders" where "Id" = 'e0000000-0000-0000-0000-0000000000f9';
         # 🆕 `S14G` — dọn **phiếu HUỶ probe** (`b0…b3`).
         # 🔒 **THỨ TỰ BẮT BUỘC:** `OrdReturnHistory` → `OrdReturnLines` → `OrdReturns` → `OrdOrderLines` →
         # `OrdOrders` (FK `RESTRICT` từ lịch sử/dòng trả tới phiếu ⇒ xoá phiếu trước là **vi phạm FK**).
-        # 📌 Kèm outbox/inbox theo GUID **đơn** huỷ: hiện `HuyAsync` **không** đổi trục kết thúc của đơn (nên
-        # không phát sự kiện), nhưng dọn sẵn để nếu sau này có cạnh `ReturnRequested → Open` thì rác không ở lại
-        # và làm `probe-outbox.ps1` đỏ vì lý do vô hình.
+        # 📌 Kèm outbox/inbox theo GUID **đơn** huỷ: từ CR-3 (`SAL-006`), huỷ phiếu đưa đơn từ `ReturnRequested`
+        # về `Open` (đổi trục kết thúc) ⇒ phải dọn theo GUID đơn, nếu không rác ở lại và làm
+        # `probe-outbox.ps1` đỏ vì lý do vô hình.
         Invoke-Psql -Sql @'
 delete from "OrdReturnHistory" where "ReturnId" = 'e0000000-0000-0000-0000-0000000000b2';
 '@ | Out-Null

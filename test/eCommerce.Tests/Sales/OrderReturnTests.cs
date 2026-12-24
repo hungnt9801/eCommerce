@@ -21,7 +21,7 @@ public class OrderReturnTests
             "Khách báo hàng lỗi", idem!, new string('a', 64), "Staff", Guid.NewGuid());
 
     private static OrderReturnLine Dong(OrderReturn phieu, int soLuong = 2)
-        => new(Guid.NewGuid(), phieu.Id, Guid.NewGuid(), "SKU-1", soLuong, 100_000m, 10_000m, 9_000m);
+        => new(Guid.NewGuid(), phieu.Id, Guid.NewGuid(), "SKU-1", soLuong, 100_000m, 10_000m, 9_000m, soLuong, 0);
 
     [Fact]
     public void Tao_hop_le__Requested_Awaiting_va_chua_co_gi()
@@ -90,7 +90,7 @@ public class OrderReturnTests
     {
         var phieu = Tao();
         var dong1 = Dong(phieu);
-        var dong2 = new OrderReturnLine(Guid.NewGuid(), phieu.Id, Guid.NewGuid(), "SKU-2", 3, 50_000m, 0m, 0m);
+        var dong2 = new OrderReturnLine(Guid.NewGuid(), phieu.Id, Guid.NewGuid(), "SKU-2", 3, 50_000m, 0m, 0m, 3, 0);
 
         // Chưa duyệt ⇒ chưa được nhận hàng.
         Assert.Equal(SalesErrorCodes.PhieuTraKhongHopLe,
@@ -191,7 +191,7 @@ public class OrderReturnTests
                      ReturnDisposition.Restock, ReturnDisposition.Damaged, ReturnDisposition.ReturnToSupplier
                  })
         {
-            var dong = new OrderReturnLine(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "SKU-1", 2, 100_000m, 0m, 0m);
+            var dong = new OrderReturnLine(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "SKU-1", 2, 100_000m, 0m, 0m, 2, 0);
 
             var loi = Assert.Throws<BusinessException>(() => dong.GhiNhanHang(0, xuLy));
 
@@ -204,9 +204,9 @@ public class OrderReturnTests
     [Fact]
     public void GhiNhanHang__nhan_0_va_Unset__no_op_hop_le__giu_nguyen_so_da_nhan()
     {
-        var dong = new OrderReturnLine(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "SKU-1", 2, 100_000m, 0m, 0m);
+        var dong = new OrderReturnLine(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "SKU-1", 2, 100_000m, 0m, 0m, 2, 0);
 
-        dong.GhiNhanHang(0, ReturnDisposition.Unset);          // dòng chưa nhận ⇒ vẫn 0/Unset
+        dong.GhiNhanHang(0, ReturnDisposition.Unset);         // dòng chưa nhận ⇒ vẫn 0/Unset
 
         Assert.Equal(0, dong.ReceivedQuantity);
         Assert.Equal(ReturnDisposition.Unset, dong.Disposition);
@@ -239,12 +239,13 @@ public class OrderReturnTests
     public void GhiNhanHoanTien__cong_don_va_chan_so_tien_khong_hop_le()
     {
         var phieu = Tao();
+        phieu.KhoiTaoTienHoan(200_000m);                    // phiếu chờ hoàn (`Pending`)
 
         Assert.Equal(SalesErrorCodes.PhieuTraKhongHopLe,
-            Assert.Throws<BusinessException>(() => phieu.GhiNhanHoanTien(0m, ReturnRefundMethod.Manual)).Code);
+            Assert.Throws<BusinessException>(() => phieu.GhiNhanHoanTien(0m, ReturnRefundMethod.Manual, 200_000m)).Code);
 
-        phieu.GhiNhanHoanTien(150_000m, ReturnRefundMethod.Manual);
-        phieu.GhiNhanHoanTien(10_000m, ReturnRefundMethod.Manual);
+        phieu.GhiNhanHoanTien(150_000m, ReturnRefundMethod.Manual, 200_000m);
+        phieu.GhiNhanHoanTien(10_000m, ReturnRefundMethod.Manual, 200_000m);
 
         Assert.Equal(160_000m, phieu.RefundedAmount);
         Assert.Equal(ReturnRefundMethod.Manual, phieu.RefundMethod);
@@ -253,7 +254,7 @@ public class OrderReturnTests
     [Fact]
     public void Dong_tra__tinh_tien_hoan_SAU_giam_gia_va_giu_thue_rieng()
     {
-        var dong = new OrderReturnLine(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "SKU-1", 2, 100_000m, 10_000m, 9_000m);
+        var dong = new OrderReturnLine(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "SKU-1", 2, 100_000m, 10_000m, 9_000m, 2, 0);
 
         Assert.Equal(180_000m, dong.RefundAmount);       // (100.000 − 10.000) × 2
         Assert.Equal(9_000m, dong.TaxAmountSnapshot);    // thuế giữ riêng để đảo hoá đơn
@@ -309,7 +310,7 @@ public class OrderReturnTests
         Assert.Equal(SalesErrorCodes.PhieuTraKhongHopLe,
             Assert.Throws<BusinessException>(() => dong.GanChungTuKho(Guid.NewGuid())).Code);
 
-        var dong2 = new OrderReturnLine(Guid.NewGuid(), phieu.Id, Guid.NewGuid(), "SKU-2", 1, 10_000m, 0m, 0m);
+        var dong2 = new OrderReturnLine(Guid.NewGuid(), phieu.Id, Guid.NewGuid(), "SKU-2", 1, 10_000m, 0m, 0m, 1, 0);
         dong2.GhiNhanHang(1, ReturnDisposition.Restock);
         var chungTu = Guid.NewGuid();
         dong2.GanChungTuKho(chungTu);

@@ -74,6 +74,9 @@ public class Order : FullAuditedAggregateRoot<Guid>, IMultiTenant
     /// <summary>Cờ truy vấn nhanh "đơn đã huỷ" — **luôn** đồng bộ với `ReturnStatus == Cancelled`.</summary>
     public bool IsCancelled { get; private set; }
 
+    /// <summary>Mốc đã ghi doanh số/điểm vào sổ khách (`D-133`); `null` = chưa ghi.</summary>
+    public DateTime? CustomerLedgerPostedAtUtc { get; private set; }
+
     /// <summary>`AggregateVersion` **của từng trục** (D6) — tăng đúng 1 mỗi lần chuyển của trục đó.</summary>
     public long FulfillmentVersion { get; private set; }
 
@@ -640,7 +643,7 @@ public class Order : FullAuditedAggregateRoot<Guid>, IMultiTenant
                 .WithData("lyDo", "Thiếu ReasonCode.");
         }
 
-        // 🚨 **ĐƠN ĐÃ KẾT THÚC THÌ KHÔNG TRỤC NÀO ĐI ĐƯỢC NỮA — TRỪ TRỤC TÀI CHÍNH.**
+        // 🚨 **ĐƠN ĐÃ KẾT THÚC THÌ KHÔNG TRỤC NÀO ĐI ĐƯỢC NỮA — TRỪ TRỤC TÀI CHÍNH VÀ ĐỐI SOÁT.**
         // Kiểm **trước** guard của từng trục vì `Cancelled`/`Returned` nằm ở trục 4, còn lời gọi sai thường
         // đến từ trục 1/2/3 — nếu chỉ kiểm trục hiện tại thì `Cancelled` + `ChuyenThucHien(Confirmed)` sẽ **lọt**.
         //
@@ -648,7 +651,9 @@ public class Order : FullAuditedAggregateRoot<Guid>, IMultiTenant
         // khách chuyển khoản chậm, hoàn tiền sau khi trả hàng). Trục tài chính là **sự thật về tiền** — chặn nó
         // nghĩa là *"tiền đã vào mà sổ không biết"*, đúng lỗi tệ nhất của miền thanh toán. 📌 Đơn vẫn `Cancelled`;
         // việc hoàn tiền là của `SAL-006`, nhưng **bằng chứng đã thu** phải được ghi.
-        if (truc != OrderAxis.Payment
+        // `SAL-003` CR-2 (`D-609`): trục đối soát là sự thật về tiền COD, miễn cùng phạm vi với trục tài chính
+        // (`CodLine*Eto` có thể đến sau khi đơn đã trả/bị từ chối trả).
+        if (truc is not (OrderAxis.Payment or OrderAxis.Reconciliation)
             && (IsCancelled || ReturnStatus is ReturnStatus.Returned
                 or ReturnStatus.Cancelled
                 or ReturnStatus.ReturnRejected))

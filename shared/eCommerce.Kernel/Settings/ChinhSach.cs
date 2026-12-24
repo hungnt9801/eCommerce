@@ -55,6 +55,12 @@ public static class TenChinhSach
     public const string DonHang_CuaSoDoiTra_Ngay = "Orders.ReturnWindowDays";
     public const string DonHang_SoLanThanhToanToiDa = "Orders.MaxPaymentAttempts";
 
+    // ── SAL-006: TRẢ HÀNG VÀ HOÀN TIỀN ──────────────────────────────────────────────────────────
+    public const string TraHang_HanGuiHang_Ngay = "Orders.ReturnDeadlineDays";
+    public const string TraHang_DoiNhanHangMoiHoan = "Returns.RequireGoodsReceipt";
+    public const string TraHang_SoLanHoanToiDa = "Returns.MaxRefundAttempts";
+    public const string TraHang_BatHoanQuaCong = "Returns.GatewayRefundEnabled";
+
     public static readonly string[] DonViHopLe = { "Percent", "Absolute" };
     public static readonly string[] HanhDongLechHopLe = { "Warn", "RequireConfirmation" };
     public static readonly string[] HanhDongHanMucHopLe = { "Block", "Warn" };

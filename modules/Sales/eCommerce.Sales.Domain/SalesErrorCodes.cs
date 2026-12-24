@@ -19,6 +19,16 @@ public static class SalesErrorCodes
     /// </summary>
     public const string TraVuotSoDaMua = eCommerceConsts.ErrorCodes.TraVuotSoDaMua;
 
+    public const string TraHangXungDotPhienBan = eCommerceConsts.ErrorCodes.TraHangXungDotPhienBan;
+    public const string TraHangNgoaiCuaSo = eCommerceConsts.ErrorCodes.TraHangNgoaiCuaSo;
+    public const string TraHangVuotSoHoan = eCommerceConsts.ErrorCodes.TraHangVuotSoHoan;
+    public const string HoanTienKhongCoGiaoDich = eCommerceConsts.ErrorCodes.HoanTienKhongCoGiaoDich;
+    public const string HoanTienKhongRoKetQua = eCommerceConsts.ErrorCodes.HoanTienKhongRoKetQua;
+    public const string HoanTienHetLanThu = eCommerceConsts.ErrorCodes.HoanTienHetLanThu;
+    public const string TienHoanChuaNgaNgu = eCommerceConsts.ErrorCodes.TienHoanChuaNgaNgu;
+    public const string HoanTayThieuChungTu = eCommerceConsts.ErrorCodes.HoanTayThieuChungTu;
+    public const string HoanQuaCongDangTat = eCommerceConsts.ErrorCodes.HoanQuaCongDangTat;
+
     /// <summary>
     /// 🆕 **`PRO-002` D6** — client gửi `CheckoutInput.OrderDiscount ≠ 0` ⇒ **NÉM** (`D-143` (2)).
     /// 📌 `DiscountTotal` của đơn **chỉ** đến từ engine khuyến mãi; nhận giảm giá tay từ client là **nguồn

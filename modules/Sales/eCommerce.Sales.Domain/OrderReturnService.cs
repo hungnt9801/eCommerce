@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Volo.Abp;
+using Volo.Abp.Data;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Domain.Services;
 using Volo.Abp.DistributedLocking;
@@ -102,7 +103,7 @@ public class OrderReturnService : DomainService
 
         var payloadHash = BamPayload(orderId, lines);
 
-        var soPhieu = SinhSoPhieuTra.Sinh(at, (int)await _phieuTra.CountAsync(x => x.CreationTime >= at.Date));
+        var soPhieu = await CapSoPhieuAsync(at);
         var phieu = new OrderReturn(
             GuidGenerator.Create(), orderId, soPhieu, don.ChannelCode, warehouseId, reasonCode, reasonText,
             idempotencyKey, payloadHash, actorType.ToString(), actorId,
@@ -119,17 +120,22 @@ public class OrderReturnService : DomainService
                 throw Loi("Dòng đơn KHÔNG thuộc đơn này.").WithData("orderLineId", orderLineId);
             }
 
+            // Đọc **trước** `TangTra`: số đã trả/đang giữ trước phiếu này.
+            var daTraTruoc = dongGoc.ReturnedQuantity;
+
             // 🚨 HÀNG RÀO ADR-11 — kiểm **và** giữ chỗ trên chính dòng đơn.
             dongGoc.TangTra(soLuong);
             await _dongDon.UpdateAsync(dongGoc, autoSave: false);
 
             var dongTra = new OrderReturnLine(
                 GuidGenerator.Create(), phieu.Id, dongGoc.Id, dongGoc.Sku, soLuong,
-                dongGoc.UnitPrice, dongGoc.DiscountAmount, dongGoc.TaxAmount);
+                dongGoc.UnitPrice, dongGoc.DiscountAmount, dongGoc.TaxAmount, dongGoc.Quantity, daTraTruoc);
 
             daTao.Add(dongTra);
             await _dongTra.InsertAsync(dongTra, autoSave: false);
         }
+
+        phieu.KhoiTaoTienHoan(daTao.Sum(x => x.RefundAmount));
 
         // Đơn chuyển trục kết thúc sang `ReturnRequested` — qua máy trạng thái, không gán tay.
         var lichSuDon = don.ChuyenKetThuc(ReturnStatus.ReturnRequested, actorType, actorId, reasonCode,
@@ -170,6 +176,7 @@ public class OrderReturnService : DomainService
     {
         var phieu = await LayAsync(id);
         var truoc = phieu.Status;
+        var truocTien = phieu.RefundStatus;
 
         phieu.TuChoi(actorType.ToString(), actorId, lyDo);
 
@@ -181,6 +188,7 @@ public class OrderReturnService : DomainService
         await _don.UpdateAsync(don, autoSave: false);
 
         await GhiLichSuAsync(phieu, "Lifecycle", (int)truoc, (int)phieu.Status, actorType, actorId, "TU_CHOI_TRA", lyDo, atUtc ?? DateTime.UtcNow);
+        await GhiLichSuAsync(phieu, "Refund", (int)truocTien, (int)phieu.RefundStatus, actorType, actorId, "TU_CHOI_TRA", lyDo, atUtc ?? DateTime.UtcNow);
 
         return await LuuAsync(phieu);
     }
@@ -189,16 +197,32 @@ public class OrderReturnService : DomainService
     {
         var phieu = await LayAsync(id);
         var truoc = phieu.Status;
+        var truocTien = phieu.RefundStatus;
 
         phieu.Huy(actorType.ToString(), actorId, lyDo);
 
         await TraLaiDaGiuAsync(phieu);
         await _phieuTra.UpdateAsync(phieu, autoSave: false);
 
-        // ⚠️ Đơn **không** đổi trục kết thúc ở đây: máy trạng thái `SAL-003` chưa có cạnh
-        // `ReturnRequested → Open`. 📌 Phiếu huỷ nghĩa là *"yêu cầu này không hiệu lực"* — đơn vẫn có thể
-        // tạo phiếu trả khác; ghi rõ ở `SAL-006` §29 để không ai tưởng đã đồng bộ.
+        // `SAL-003` CR-3 — đơn về `Open` để tạo lại phiếu được. Ánh xạ **chặt** (`D-135`): bảng cạnh không tự
+        // bắt được ca lệch chéo (phiếu `Requested`, đơn `ReturnApproved`) nên phải so ở đây, và **không** dùng
+        // nhánh "trùng đích thì bỏ qua" của `ChuyenDonAsync`.
+        var don = await _don.GetAsync(phieu.OrderId);
+        var canCo = truoc == ReturnLifecycleStatus.Requested ? ReturnStatus.ReturnRequested : ReturnStatus.ReturnApproved;
+
+        if (don.ReturnStatus != canCo)
+        {
+            throw new BusinessException(OrderErrorCodes.ChuyenTrangThaiKhongHopLe)
+                .WithData("axis", nameof(OrderAxis.Closure))
+                .WithData("from", (int)don.ReturnStatus)
+                .WithData("to", (int)ReturnStatus.Open);
+        }
+
+        don.ChuyenKetThuc(ReturnStatus.Open, actorType, actorId, "HUY_TRA", reasonText: lyDo, occurredAtUtc: atUtc);
+        await _don.UpdateAsync(don, autoSave: false);
+
         await GhiLichSuAsync(phieu, "Lifecycle", (int)truoc, (int)phieu.Status, actorType, actorId, "HUY_TRA", lyDo, atUtc ?? DateTime.UtcNow);
+        await GhiLichSuAsync(phieu, "Refund", (int)truocTien, (int)phieu.RefundStatus, actorType, actorId, "HUY_TRA", lyDo, atUtc ?? DateTime.UtcNow);
 
         return await LuuAsync(phieu);
     }
@@ -300,15 +324,20 @@ public class OrderReturnService : DomainService
     public async Task<OrderReturn> GhiNhanHoanTienAsync(Guid id, decimal soTien, StatusActorType actorType, Guid? actorId)
     {
         var phieu = await LayAsync(id);
+        var truocTien = phieu.RefundStatus;
+        var truocVersion = phieu.Version;
+        var tongDeNghi = (await _dongTra.GetListAsync(x => x.ReturnId == id)).Sum(x => x.RefundAmount);
+        var at = DateTime.UtcNow;
 
-        phieu.GhiNhanHoanTien(soTien, ReturnRefundMethod.Manual);
+        phieu.GhiNhanHoanTien(soTien, ReturnRefundMethod.Manual, tongDeNghi);
         await _phieuTra.UpdateAsync(phieu, autoSave: false);
 
-        // 📌 Không ghi `OrdReturnHistory` cho tiền: `FromStatus`/`ToStatus` là **trạng thái**, không phải số tiền
-        // ⇒ nhét số tiền vào đó làm cột trạng thái mang hai nghĩa (đúng lỗi đã tránh ở `S13`). Bản ghi tiền là
-        // chính `RefundedAmount` + audit của ABP (`LastModificationTime`/`LastModifierId`).
-        _ = actorType;
-        _ = actorId;
+        // Hai cạnh trong một lời gọi ⇒ hai dòng lịch sử trục `Refund`, mỗi dòng một `Version`. Lịch sử giữ
+        // **trạng thái**; số tiền ở `RefundedAmount` + audit ABP.
+        await GhiLichSuAsync(phieu, "Refund", (int)truocTien, (int)ReturnRefundStatus.Processing,
+            actorType, actorId, "HOAN_TIEN", null, at, truocVersion + 1);
+        await GhiLichSuAsync(phieu, "Refund", (int)ReturnRefundStatus.Processing, (int)phieu.RefundStatus,
+            actorType, actorId, "HOAN_TIEN", null, at, truocVersion + 2);
 
         return await LuuAsync(phieu);
     }
@@ -397,7 +426,8 @@ public class OrderReturnService : DomainService
 
     private async Task GhiLichSuAsync(
         OrderReturn phieu, string axis, int tu, int den,
-        StatusActorType actorType, Guid? actorId, string reasonCode, string? reasonText, DateTime atUtc)
+        StatusActorType actorType, Guid? actorId, string reasonCode, string? reasonText, DateTime atUtc,
+        long? version = null)
     {
         if (tu == den)
         {
@@ -406,10 +436,25 @@ public class OrderReturnService : DomainService
 
         await _lichSu.InsertAsync(new OrderReturnHistory(
             GuidGenerator.Create(), phieu.Id, axis, tu, den, actorType.ToString(), actorId,
-            reasonCode, reasonText, GuidGenerator.Create(), phieu.Version, atUtc), autoSave: false);
+            reasonCode, reasonText, GuidGenerator.Create(), version ?? phieu.Version, atUtc), autoSave: false);
     }
 
     /// <summary>SHA-256 của payload **canonical** (đơn + các dòng đã sắp xếp) — phát hiện dùng lại khoá.</summary>
+    /// <summary>
+    /// Số kế tiếp = số phiếu **mang tiền tố của ngày** + 1, kể cả phiếu huỷ/từ chối/xoá mềm (unique
+    /// `(TenantId, ReturnNumber)` vẫn giữ chỗ của chúng). Đếm theo tiền tố, không theo `CreationTime` (khác múi giờ
+    /// với `atUtc` được). Chưa chịu được đua giữa hai đơn: DB chặn bằng unique, thử lại là lát `W30-2b`.
+    /// </summary>
+    private async Task<string> CapSoPhieuAsync(DateTime atUtc)
+    {
+        var tienTo = SinhSoPhieuTra.TienTo(atUtc);
+
+        using var gomCaXoaMem = LazyServiceProvider.LazyGetService<IDataFilter>()?.Disable<ISoftDelete>();
+        var daCap = (int)await _phieuTra.CountAsync(x => x.ReturnNumber.StartsWith(tienTo));
+
+        return SinhSoPhieuTra.Sinh(atUtc, daCap + 1);
+    }
+
     private static string BamPayload(Guid orderId, IReadOnlyCollection<(Guid OrderLineId, int Quantity)> lines)
     {
         var noiDung = orderId + "|" + string.Join(";", lines
@@ -427,8 +472,10 @@ public class OrderReturnService : DomainService
 /// <summary>🆕 **`S14`** — sinh **mã phiếu trả** `RT-yyyyMMdd-N` (hàm **THUẦN**, test được không cần DB).</summary>
 public static class SinhSoPhieuTra
 {
+    public static string TienTo(DateTime atUtc) => $"RT-{atUtc:yyyyMMdd}-";
+
     public static string Sinh(DateTime atUtc, int soThuTu)
-        => $"RT-{atUtc:yyyyMMdd}-{Math.Max(1, soThuTu)}";
+        => $"{TienTo(atUtc)}{Math.Max(1, soThuTu)}";
 }
 
 

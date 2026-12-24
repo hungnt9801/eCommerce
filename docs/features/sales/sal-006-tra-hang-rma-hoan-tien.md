@@ -2827,6 +2827,29 @@ in** giá trị). 📌 `S14-E22` khẳng định **cả hai** đầu: phiếu `R
 
 ---
 
+## 36. TRẠNG THÁI TRIỂN KHAI — `WP-30` lát `W30-2a` (24/12/2026)
+
+Thiết kế: [SAL-006-arch](SAL-006-arch.md) §6 hàng `W30-2a`. **Chưa phát hành** cho tới hết `W30-2e`: hoàn tay chưa đòi chứng từ, chưa sinh dòng `OrdRefunds`.
+
+**Đã làm**
+
+- Migration `Added_Sales_ReturnRefunds` (một migration của cả WP): bảng `OrdRefunds` (4 unique `NULLS NOT DISTINCT`, 3 CHECK), 8 cột, `CK_OrdReturns_Dong_TienDaXong`, `CK_OrdReturnLines_Snapshot_HopLe`, backfill số lượng và `RefundStatus`.
+- Trục tiền chạy được với nút hoàn tay đang có: khởi tạo `NotRequired`/`Pending` khi tạo phiếu; từ chối/huỷ ⇒ `NotRequired` (hoặc `Return:0012` khi đã có tiền ra); hoàn tay ⇒ `Pending`/`Succeeded`, vượt Σ `RefundAmount` ⇒ `Return:0007`; đóng khi tiền chưa ngã ngũ ⇒ `Return:0012`; mỗi cạnh một dòng `OrdReturnHistory` trục `Refund`.
+- Ghi `OrderLineQuantitySnapshot`, `ReturnedBeforeQuantity` cho dòng trả mới.
+- `SAL-003` CR-3 (hai cạnh về `Open`, `HuyAsync` ánh xạ chặt) và CR-2.
+- Mã lỗi `eCommerce:Return:*` + map Host (`Sales:0010` ⇒ `409`, `Sales:0011` ⇒ `400`); 3 quyền `Orders.Return.Receive`/`View`/`RefundManual`; 4 Setting.
+- Sửa hai lỗi có sẵn làm đứt đường tạo → đóng: app service lưu phiếu (cùng UoW) trước khi đọc lại; số `RT-yyyyMMdd-N` = số phiếu mang tiền tố của ngày + 1 (kể cả huỷ/từ chối/xoá mềm).
+- Số tiền hoàn tay được làm tròn theo loại tiền (nửa lên, VND 0 chữ số) rồi mới so trần **và ghi** `RefundedAmount`; làm tròn ra 0 ⇒ NÉM `Sales:0010`.
+
+**Chưa làm**
+
+- 3 quyền và 4 Setting mới chỉ được **khai**, chưa nơi nào đọc (lát `2c`…`2h`).
+- Hai cột phân bổ của dòng trả còn `NULL` ở phiếu tạo trước `W30-2b` (công thức F18 chưa sửa) ⇒ các phiếu đó sẽ bị coi là "phiếu cũ sai tiền" khi guard của `2d`/`2e` có hiệu lực.
+- Khoá theo phiếu, `Return:0002`, F7/F18/F19 (`2b`) và phần còn lại theo bảng §6 của arch.
+- Thử lại khi hai đơn khác nhau cùng giành một số phiếu (unique chặn, người dùng bấm lại) — `2b`.
+
+---
+
 ## Đối chiếu mô hình Nhanh (21/11/2026, cập nhật 23/12/2026)
 
 Hàng `D-xx` cũ giữ như lúc ghi; chỗ v1.9 đổi tiếp có hàng riêng ở cuối bảng. Đã đối chiếu với `D-07`, `D-08`, `D-17`, `D-18`/`D-42`, `D-27`, `D-31`, `D-45`, `D-47`/`D-48`, `D-03`, `D-06`/`D-70`, `D-132`, `D-133`, `D-134`, `D-135`, `D-136`, `D-137`, `D-138`, `D-139`, `D-140`, `D-168`, `D-490`, `D-609`, `D-650`…`D-654`, `D-656`, `D-657`. `D-07` (`ProductVariant`) và `D-18`/`D-42` (POS) không lệch: tài liệu không nhắc `ProductVariant`, dòng trả khoá theo `Sku`; trả hàng quầy thuộc `Pos`.

@@ -93,6 +93,9 @@ public class eCommercePermissionDefinitionProvider : PermissionDefinitionProvide
         orders.AddChild(eCommerceConsts.Permissions.Orders.ReconcileManage);
         orders.AddChild(eCommerceConsts.Permissions.Orders.ReturnRequest);
         orders.AddChild(eCommerceConsts.Permissions.Orders.ReturnApprove);
+        orders.AddChild(eCommerceConsts.Permissions.Orders.ReturnReceive);
+        orders.AddChild(eCommerceConsts.Permissions.Orders.ReturnView);
+        orders.AddChild(eCommerceConsts.Permissions.Orders.ReturnRefundManual);
         orders.AddChild(eCommerceConsts.Permissions.Orders.Cancel);
         orders.AddChild(eCommerceConsts.Permissions.Orders.HistoryView);
 

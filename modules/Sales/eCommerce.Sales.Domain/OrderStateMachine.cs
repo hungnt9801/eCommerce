@@ -200,7 +200,11 @@ public static class OrderStateMachine
             // 📌 Vì sao **phải** xoá: cạnh đó cho phép đánh dấu *"đã trả"* **không có phiếu trả nào** — không dòng
             // trả, không hàng về kho, không ai duyệt — mà đơn vẫn `Returned`. 🔒 Nay **mọi** trả hàng đi qua
             // `ReturnRequested → ReturnApproved → Returned`, kể cả đường cũ `TraHangAsync` (đã sửa cùng lượt).
-            (OrderAxis.Closure, (int)ReturnStatus.Open, (int)ReturnStatus.Cancelled)
+            (OrderAxis.Closure, (int)ReturnStatus.Open, (int)ReturnStatus.Cancelled),
+            // `SAL-003` CR-3 (`D-135`) — huỷ phiếu trả trước khi nhận hàng đưa đơn về `Open`.
+            // **Chỉ** hai cạnh này; `PartiallyReturned` không về `Open` được.
+            (OrderAxis.Closure, (int)ReturnStatus.ReturnRequested, (int)ReturnStatus.Open),
+            (OrderAxis.Closure, (int)ReturnStatus.ReturnApproved, (int)ReturnStatus.Open)
         };
 
         // ── HUỶ theo 18 trạng thái Nhanh (`WP-05`): 3 đích × trạng thái "hàng chưa rời kho" ────────────
@@ -346,7 +350,10 @@ public static class OrderStateMachine
             FulfillmentStatus.DeliveryFailed => "Thất bại",
             // 📌 "Thành công" chỉ khi **chưa có** yêu cầu trả (`03 §3.5`): đơn đã giao mà khách đang đòi trả
             // thì nhãn phải phản ánh việc đang xử lý, không phải "xong".
-            FulfillmentStatus.Delivered => ketThuc == ReturnStatus.Open ? "Thành công" : "Đang hoàn",
+            // CR-2 (`D-609`): phiếu trả bị từ chối thì không còn việc hoàn nào đang chạy.
+            FulfillmentStatus.Delivered => ketThuc is ReturnStatus.Open or ReturnStatus.ReturnRejected
+                ? "Thành công"
+                : "Đang hoàn",
             FulfillmentStatus.AwaitingPickup
                 or FulfillmentStatus.OutForDelivery => "Đang chuyển",
             FulfillmentStatus.Packed => "Đã đóng gói",

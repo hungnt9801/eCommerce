@@ -583,6 +583,19 @@ public class eCommerceHttpApiHostModule : AbpModule
             options.Map(eCommerce.Messaging.MessagingErrorCodes.PayloadConflict, System.Net.HttpStatusCode.Conflict);             // Messaging 0001
             options.Map(eCommerce.Messaging.MessagingErrorCodes.DangXuLy, System.Net.HttpStatusCode.Conflict);                    // Messaging 0002
             options.Map(eCommerce.Messaging.MessagingErrorCodes.KhoaKhongHopLe, System.Net.HttpStatusCode.BadRequest); // Messaging 0003
+            // `SAL-006` — trả hàng/hoàn tiền (`D-654`: `Sales:0010` ⇒ 409, `0011` ⇒ 400). `Order:0001`/`0006`/`0010`
+            // vẫn 403 ở WP-30.
+            options.Map(eCommerce.Orders.SalesErrorCodes.PhieuTraKhongHopLe, System.Net.HttpStatusCode.Conflict);                  // Sales 0010
+            options.Map(eCommerce.Orders.SalesErrorCodes.TraVuotSoDaMua, System.Net.HttpStatusCode.BadRequest);                    // Sales 0011
+            options.Map(eCommerce.Orders.SalesErrorCodes.TraHangXungDotPhienBan, System.Net.HttpStatusCode.Conflict);              // Return 0002
+            options.Map(eCommerce.Orders.SalesErrorCodes.TraHangNgoaiCuaSo, System.Net.HttpStatusCode.Conflict);                   // Return 0005
+            options.Map(eCommerce.Orders.SalesErrorCodes.TraHangVuotSoHoan, System.Net.HttpStatusCode.Conflict);                   // Return 0007
+            options.Map(eCommerce.Orders.SalesErrorCodes.HoanTienKhongCoGiaoDich, System.Net.HttpStatusCode.Conflict);             // Return 0008
+            options.Map(eCommerce.Orders.SalesErrorCodes.HoanTienKhongRoKetQua, System.Net.HttpStatusCode.BadGateway);             // Return 0009
+            options.Map(eCommerce.Orders.SalesErrorCodes.HoanTienHetLanThu, System.Net.HttpStatusCode.BadRequest);                 // Return 0010
+            options.Map(eCommerce.Orders.SalesErrorCodes.TienHoanChuaNgaNgu, System.Net.HttpStatusCode.Conflict);                  // Return 0012
+            options.Map(eCommerce.Orders.SalesErrorCodes.HoanTayThieuChungTu, System.Net.HttpStatusCode.BadRequest);               // Return 0013
+            options.Map(eCommerce.Orders.SalesErrorCodes.HoanQuaCongDangTat, System.Net.HttpStatusCode.Conflict);                  // Return 0015
             // `PRO-002` D6 — client gửi OrderDiscount ≠ 0 (Sales).
             options.Map(eCommerce.Orders.SalesErrorCodes.KhongNhanGiamGiaNhapTay, System.Net.HttpStatusCode.BadRequest);           // Sales 0004
             // `PRO-001` `D-298` — tạo đơn có `VoucherRedemptionId` nhưng sổ giải trình không có giảm từ mã.

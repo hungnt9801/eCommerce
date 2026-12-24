@@ -1,3 +1,4 @@
+using eCommerce.Kernel.Money;
 using Volo.Abp;
 using Volo.Abp.Domain.Entities;
 using Volo.Abp.Domain.Entities.Auditing;
@@ -35,6 +36,42 @@ public enum ReturnRefundMethod
     None = 2
 }
 
+/// <summary>`SAL-006` §3.3 — trục **tiền** của phiếu (thứ ba). Lưu DB: **chỉ thêm ở cuối**.</summary>
+public enum ReturnRefundStatus
+{
+    NotRequired = 0,
+    Pending = 1,
+    Processing = 2,
+    Succeeded = 3,
+    Failed = 4,
+    Unknown = 5
+}
+
+/// <summary>Bảng cạnh **duy nhất** của <see cref="ReturnRefundStatus"/> (`SAL-006-arch` §5.4).
+/// `NotRequired` và `Succeeded` hấp thụ.</summary>
+public static class ReturnRefundStateMachine
+{
+    private static readonly HashSet<(ReturnRefundStatus Tu, ReturnRefundStatus Den)> Canh =
+    [
+        (ReturnRefundStatus.Pending, ReturnRefundStatus.Processing),
+        (ReturnRefundStatus.Failed, ReturnRefundStatus.Processing),
+        (ReturnRefundStatus.Processing, ReturnRefundStatus.Succeeded),
+        (ReturnRefundStatus.Processing, ReturnRefundStatus.Pending),
+        (ReturnRefundStatus.Processing, ReturnRefundStatus.Failed),
+        (ReturnRefundStatus.Processing, ReturnRefundStatus.Unknown),
+        (ReturnRefundStatus.Unknown, ReturnRefundStatus.Succeeded),
+        (ReturnRefundStatus.Unknown, ReturnRefundStatus.Failed),
+        (ReturnRefundStatus.Unknown, ReturnRefundStatus.Pending),
+        // Từ chối/huỷ phiếu và "chốt tiền hoàn" (`AQ3`).
+        (ReturnRefundStatus.Pending, ReturnRefundStatus.NotRequired),
+        (ReturnRefundStatus.Pending, ReturnRefundStatus.Succeeded),
+        (ReturnRefundStatus.Failed, ReturnRefundStatus.NotRequired),
+        (ReturnRefundStatus.Failed, ReturnRefundStatus.Succeeded)
+    ];
+
+    public static bool CoCanh(ReturnRefundStatus tu, ReturnRefundStatus den) => Canh.Contains((tu, den));
+}
+
 /// <summary>🆕 **`S14`** — cách xử lý hàng nhận về (chỉ đặt sau khi **đã nhận**).</summary>
 public enum ReturnDisposition
 {
@@ -47,12 +84,13 @@ public enum ReturnDisposition
 /// <summary>
 /// 🆕 **`S14` — PHIẾU TRẢ HÀNG (RMA)** (`OrdReturns`) — `SAL-006`.
 ///
-/// 🚨 **HAI TRỤC ĐỘC LẬP:** `ReturnLifecycleStatus` (thủ tục) và `ReturnGoodsStatus` (hàng đã về chưa).
+/// 🚨 **BA TRỤC ĐỘC LẬP:** `ReturnLifecycleStatus` (thủ tục), `ReturnGoodsStatus` (hàng đã về chưa) và
+/// `ReturnRefundStatus` (tiền đã hoàn chưa).
 /// 📌 Gộp làm một là mất khả năng trả lời *"phiếu đã duyệt nhưng hàng chưa về"* — đúng trạng thái vận hành
 /// phổ biến nhất, và là chỗ **không được** hoàn tiền / **không được** hoàn kho.
 ///
 /// 🔒 **BẤT BIẾN:** mọi chuyển trạng thái **NÉM** `BusinessException` khi sai guard (`D12` — cấm no-op im lặng);
-/// `RefundedAmount ≤ Σ dòng` do tầng dịch vụ kiểm (DB **không** có cột "đã thu" trên đơn — `SAL-006` F11).
+/// `RefundedAmount ≤ Σ dòng`: phiếu không giữ dòng nên tầng dịch vụ tính Σ rồi truyền vào.
 /// </summary>
 public class OrderReturn : FullAuditedAggregateRoot<Guid>, IMultiTenant
 {
@@ -82,6 +120,14 @@ public class OrderReturn : FullAuditedAggregateRoot<Guid>, IMultiTenant
     public decimal RefundedAmount { get; protected set; }
 
     public string RefundCurrency { get; protected set; } = "VND";
+
+    public ReturnRefundStatus RefundStatus { get; protected set; } = ReturnRefundStatus.NotRequired;
+
+    /// <summary>Σ thuế nằm trong số đề nghị hoàn của phiếu.</summary>
+    public decimal TaxRefundedAmount { get; protected set; }
+
+    /// <summary>Số đợt nhận hàng gần nhất đã áp (`D-137`); `null` = chưa nhận đợt nào.</summary>
+    public int? LastReceiptRevision { get; protected set; }
 
     public string RequestedByActorType { get; protected set; } = default!;
 
@@ -198,8 +244,11 @@ public class OrderReturn : FullAuditedAggregateRoot<Guid>, IMultiTenant
             throw Loi("Từ chối phiếu trả **bắt buộc** có lý do.");
         }
 
+        KiemTienChuaRa();
+
         ReasonText = lyDo.Length > 512 ? lyDo[..512] : lyDo;
         Status = ReturnLifecycleStatus.Rejected;
+        KhongPhaiHoanNua();
         Version++;
         GhiNguoiDung(actorType, actorId);
     }
@@ -222,10 +271,62 @@ public class OrderReturn : FullAuditedAggregateRoot<Guid>, IMultiTenant
             throw Loi("Huỷ phiếu trả **bắt buộc** có lý do.");
         }
 
+        KiemTienChuaRa();
+
         Status = ReturnLifecycleStatus.Cancelled;
+        KhongPhaiHoanNua();
         Version++;
         GhiNguoiDung(actorType, actorId);
     }
+
+    /// <summary>Đặt trục tiền **một lần**, ngay khi tạo phiếu: không có gì để hoàn ⇒ `NotRequired`,
+    /// còn lại ⇒ `Pending` (kể cả đơn COD chưa thu — `AQ3`).</summary>
+    public void KhoiTaoTienHoan(decimal tongDeNghi)
+    {
+        if (Status != ReturnLifecycleStatus.Requested || Version != 0 || RefundStatus != ReturnRefundStatus.NotRequired)
+        {
+            throw Loi("Trục tiền chỉ khởi tạo một lần, lúc tạo phiếu.");
+        }
+
+        if (tongDeNghi != 0m)
+        {
+            RefundStatus = ReturnRefundStatus.Pending;
+        }
+    }
+
+    /// <summary>Từ chối/huỷ chỉ đi được khi chưa đồng nào ra (`Return:0012`).</summary>
+    private void KiemTienChuaRa()
+    {
+        if (RefundedAmount > 0m
+            || RefundStatus is not (ReturnRefundStatus.NotRequired or ReturnRefundStatus.Pending))
+        {
+            throw LoiTienChuaNgaNgu("Phiếu đã hoàn hoặc đang hoàn tiền ⇒ không từ chối/huỷ được.");
+        }
+    }
+
+    /// <summary>Phiếu bị từ chối/huỷ thì rời danh sách "chờ hoàn". **Không** tăng `Version` riêng.</summary>
+    private void KhongPhaiHoanNua()
+    {
+        if (RefundStatus == ReturnRefundStatus.Pending)
+        {
+            ChuyenTienHoan(ReturnRefundStatus.NotRequired);
+        }
+    }
+
+    private void ChuyenTienHoan(ReturnRefundStatus moi)
+    {
+        if (!ReturnRefundStateMachine.CoCanh(RefundStatus, moi))
+        {
+            throw Loi("Trạng thái hoàn tiền không chuyển được.")
+                .WithData("from", RefundStatus.ToString()).WithData("to", moi.ToString());
+        }
+
+        RefundStatus = moi;
+    }
+
+    private BusinessException LoiTienChuaNgaNgu(string lyDo)
+        => new BusinessException(SalesErrorCodes.TienHoanChuaNgaNgu)
+            .WithData("lyDo", lyDo).WithData("returnId", Id).WithData("refundStatus", RefundStatus.ToString());
 
     /// <summary>
     /// Ghi nhận **đã nhận hàng hoàn** và disposition cho từng dòng. **NÉM** nếu chưa `Approved`,
@@ -293,27 +394,61 @@ public class OrderReturn : FullAuditedAggregateRoot<Guid>, IMultiTenant
             throw Loi("Hàng hoàn CHƯA về đủ ⇒ không đóng phiếu.").WithData("goods", GoodsStatus.ToString());
         }
 
+        if (RefundStatus is not (ReturnRefundStatus.Succeeded or ReturnRefundStatus.NotRequired))
+        {
+            throw LoiTienChuaNgaNgu("Tiền hoàn chưa ngã ngũ ⇒ không đóng phiếu.");
+        }
+
         Status = ReturnLifecycleStatus.Closed;
         ClosedAtUtc = atUtc;
         Version++;
         GhiNguoiDung(actorType, actorId);
     }
 
-    /// <summary>Kế toán ghi nhận **đã hoàn tiền** (thủ công) — `Q4`: **chỉ ghi nhận**, không gọi cổng.</summary>
-    public void GhiNhanHoanTien(decimal soTien, ReturnRefundMethod phuongThuc)
+    /// <summary>
+    /// Kế toán ghi nhận **đã hoàn tiền** (thủ công) — `Q4`: **chỉ ghi nhận**, không gọi cổng.
+    /// Đi **hai cạnh** `→ Processing → Succeeded | Pending`, mỗi cạnh tăng `Version` một lần.
+    /// </summary>
+    /// <param name="tongDeNghi">Σ `RefundAmount` các dòng của phiếu — trần được hoàn.</param>
+    public void GhiNhanHoanTien(decimal soTien, ReturnRefundMethod phuongThuc, decimal tongDeNghi)
     {
         if (!ConMo)
         {
             throw Loi("Phiếu đã kết thúc ⇒ không ghi nhận hoàn tiền.").WithData("status", Status.ToString());
         }
 
-        if (soTien <= 0m)
+        // So **và ghi** ở đơn vị nhỏ nhất của loại tiền (VND: đồng) — số được so trần cũng là số được lưu.
+        var loaiTien = Currency.FromCode(RefundCurrency);
+        var lamTron = new RoundHalfAwayFromZeroPolicy();
+        var soGhi = lamTron.Round(Money.Cua(soTien, loaiTien)).Amount;
+
+        if (soGhi <= 0m)
         {
             throw Loi("Số tiền hoàn phải > 0 (bản ghi hoàn 0 đồng không phải hoàn tiền).").WithData("soTien", soTien);
         }
 
-        RefundedAmount += soTien;
+        if (!ReturnRefundStateMachine.CoCanh(RefundStatus, ReturnRefundStatus.Processing))
+        {
+            throw Loi("Phiếu không ở trạng thái chờ hoàn tiền.").WithData("refundStatus", RefundStatus.ToString());
+        }
+
+        var luyKe = lamTron.Round(Money.Cua(RefundedAmount + soGhi, loaiTien));
+        var tran = lamTron.Round(Money.Cua(tongDeNghi, loaiTien));
+
+        if (luyKe > tran)
+        {
+            throw new BusinessException(SalesErrorCodes.TraHangVuotSoHoan)
+                .WithData("returnId", Id).WithData("soTien", soTien)
+                .WithData("daHoan", RefundedAmount).WithData("tongDeNghi", tongDeNghi);
+        }
+
+        ChuyenTienHoan(ReturnRefundStatus.Processing);
+        Version++;
+
+        RefundedAmount += soGhi;
         RefundMethod = phuongThuc;
+
+        ChuyenTienHoan(luyKe >= tran ? ReturnRefundStatus.Succeeded : ReturnRefundStatus.Pending);
         Version++;
     }
 
@@ -337,6 +472,18 @@ public class OrderReturnLine : FullAuditedEntity<Guid>, IMultiTenant
     public string Sku { get; protected set; } = default!;
 
     public int Quantity { get; protected set; }
+
+    /// <summary>Số đã mua của dòng đơn, chụp lúc tạo phiếu.</summary>
+    public int OrderLineQuantitySnapshot { get; protected set; }
+
+    /// <summary>Số đã trả/đang giữ của dòng đơn **trước** phiếu này.</summary>
+    public int ReturnedBeforeQuantity { get; protected set; }
+
+    /// <summary>Phần giảm giá cấp đơn phân bổ cho dòng. `null` = phiếu cũ sai tiền (`AQ7`).</summary>
+    public decimal? OrderDiscountAllocatedSnapshot { get; protected set; }
+
+    /// <summary>Phần thuế cấp đơn phân bổ cho dòng. `null` = phiếu cũ sai tiền (`AQ7`).</summary>
+    public decimal? OrderTaxAllocatedSnapshot { get; protected set; }
 
     public int ReceivedQuantity { get; protected set; }
 
@@ -362,7 +509,9 @@ public class OrderReturnLine : FullAuditedEntity<Guid>, IMultiTenant
         int quantity,
         decimal unitPriceSnapshot,
         decimal discountAmountSnapshot,
-        decimal taxAmountSnapshot) : base(id)
+        decimal taxAmountSnapshot,
+        int orderLineQuantitySnapshot,
+        int returnedBeforeQuantity) : base(id)
     {
         if (quantity < 1)
         {
@@ -377,6 +526,8 @@ public class OrderReturnLine : FullAuditedEntity<Guid>, IMultiTenant
         UnitPriceSnapshot = unitPriceSnapshot;
         DiscountAmountSnapshot = discountAmountSnapshot;
         TaxAmountSnapshot = taxAmountSnapshot;
+        OrderLineQuantitySnapshot = orderLineQuantitySnapshot;
+        ReturnedBeforeQuantity = returnedBeforeQuantity;
 
         // 📌 Tiền hoàn của dòng = giá **sau giảm** (thuế giữ riêng để đảo hoá đơn — `SAL-006` ADR-03).
         RefundAmount = (unitPriceSnapshot - discountAmountSnapshot) * quantity;
@@ -451,7 +602,7 @@ public class OrderReturnHistory : FullAuditedEntity<Guid>, IMultiTenant
 
     public Guid ReturnId { get; protected set; }
 
-    /// <summary>`Lifecycle` hoặc `Goods` (chuỗi để đọc log/SQL được).</summary>
+    /// <summary>`Lifecycle`, `Goods` hoặc `Refund` (chuỗi để đọc log/SQL được).</summary>
     public string Axis { get; protected set; } = default!;
 
     public int FromStatus { get; protected set; }
@@ -511,6 +662,3 @@ public class OrderReturnHistory : FullAuditedEntity<Guid>, IMultiTenant
         CorrelationId = correlationId ?? string.Empty;
     }
 }
-
-
-

@@ -98,6 +98,10 @@ public static class eCommerceConsts
             public const string ReconcileManage = Default + ".Reconciliation.Manage";
             public const string ReturnRequest = Default + ".Return.Request";
             public const string ReturnApprove = Default + ".Return.Approve";
+            // `SAL-006` §9 — tách nhận hàng, xem phiếu và hoàn tay.
+            public const string ReturnReceive = Default + ".Return.Receive";
+            public const string ReturnView = Default + ".Return.View";
+            public const string ReturnRefundManual = Default + ".Return.RefundManual";
             public const string Cancel = Default + ".Cancel";
             public const string HistoryView = Default + ".History.View";
         }
@@ -714,6 +718,18 @@ public static class eCommerceConsts
 
         /// <summary>🆕 **`S14`** — **trả vượt số đã mua** của một dòng đơn (`SAL-006` ADR-11).</summary>
         public const string TraVuotSoDaMua = "eCommerce:Sales:0011";
+
+        // ── `SAL-006` §6.2 — trả hàng/hoàn tiền (`eCommerce:Return:*`). Các nhãn `0001`/`0003`/`0004`/`0006`/
+        // `0011`/`0014` của SRS đi qua `Sales:0010`/`0011` (`D-140`) nên không có hằng riêng.
+        public const string TraHangXungDotPhienBan = "eCommerce:Return:0002";
+        public const string TraHangNgoaiCuaSo = "eCommerce:Return:0005";
+        public const string TraHangVuotSoHoan = "eCommerce:Return:0007";
+        public const string HoanTienKhongCoGiaoDich = "eCommerce:Return:0008";
+        public const string HoanTienKhongRoKetQua = "eCommerce:Return:0009";
+        public const string HoanTienHetLanThu = "eCommerce:Return:0010";
+        public const string TienHoanChuaNgaNgu = "eCommerce:Return:0012";
+        public const string HoanTayThieuChungTu = "eCommerce:Return:0013";
+        public const string HoanQuaCongDangTat = "eCommerce:Return:0015";
 
         // 📌 CÁC MÃ HOÀN TIỀN (`0002`/`0003`/`0004`) **CỐ Ý KHÔNG Ở ĐÂY** — chúng nằm ở
         // `modules/PaymentHub/eCommerce.PaymentHub.Domain/Payments/PaymentErrorCodes.cs`.

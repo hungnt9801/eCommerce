@@ -5514,3 +5514,86 @@ VALUES ('20261222161346_Added_ShippingHub_Cod', '10.0.11');
 
 COMMIT;
 
+START TRANSACTION;
+ALTER TABLE "OrdReturns" ADD "LastReceiptRevision" integer;
+
+ALTER TABLE "OrdReturns" ADD "RefundStatus" integer NOT NULL DEFAULT 0;
+
+ALTER TABLE "OrdReturns" ADD "TaxRefundedAmount" numeric(18,4) NOT NULL DEFAULT 0.0;
+
+ALTER TABLE "OrdReturnLines" ADD "OrderDiscountAllocatedSnapshot" numeric(18,4);
+
+ALTER TABLE "OrdReturnLines" ADD "OrderLineQuantitySnapshot" integer NOT NULL DEFAULT 0;
+
+ALTER TABLE "OrdReturnLines" ADD "OrderTaxAllocatedSnapshot" numeric(18,4);
+
+ALTER TABLE "OrdReturnLines" ADD "ReturnedBeforeQuantity" integer NOT NULL DEFAULT 0;
+
+ALTER TABLE "OrdOrders" ADD "CustomerLedgerPostedAtUtc" timestamp with time zone;
+
+UPDATE "OrdReturnLines" AS rl
+SET "OrderLineQuantitySnapshot" = COALESCE(
+        (SELECT ol."Quantity" FROM "OrdOrderLines" AS ol WHERE ol."Id" = rl."OrderLineId"), rl."Quantity"),
+    "ReturnedBeforeQuantity" = 0
+WHERE rl."OrderLineQuantitySnapshot" = 0;
+
+UPDATE "OrdReturns"
+SET "RefundStatus" = CASE
+        WHEN "Status" IN (2, 3) THEN 0
+        WHEN "Status" = 5 THEN CASE WHEN "RefundedAmount" > 0 THEN 3 ELSE 0 END
+        ELSE 1
+    END
+WHERE "RefundStatus" = 0;
+
+CREATE TABLE "OrdRefunds" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "ReturnId" uuid NOT NULL,
+    "AttemptNo" integer NOT NULL,
+    "Amount" numeric(18,4) NOT NULL,
+    "Currency" character varying(8) NOT NULL,
+    "Status" integer NOT NULL,
+    "Method" integer NOT NULL,
+    "ProviderCode" character varying(32),
+    "MerchantReference" character varying(64) NOT NULL,
+    "ProviderRefundId" character varying(128),
+    "PaymentTransactionId" uuid,
+    "PaymentRefundId" uuid,
+    "IdempotencyKey" character varying(256) NOT NULL,
+    "EvidenceReference" character varying(128),
+    "FailureCode" character varying(64),
+    "FailureReason" character varying(2048),
+    "OccurredAtUtc" timestamp with time zone NOT NULL,
+    "CorrelationId" character varying(64) NOT NULL,
+    "CreationTime" timestamp with time zone NOT NULL,
+    "CreatorId" uuid,
+    CONSTRAINT "PK_OrdRefunds" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_OrdRefunds_Amount_Duong" CHECK ("Amount" > 0),
+    CONSTRAINT "CK_OrdRefunds_HoanTay_CoChungTu" CHECK ("Method" <> 1 OR length(btrim(coalesce("EvidenceReference",''))) > 0),
+    CONSTRAINT "CK_OrdRefunds_ThanhCong_CoBangChung" CHECK ("Status" <> 1 OR "ProviderRefundId" IS NOT NULL OR "EvidenceReference" IS NOT NULL),
+    CONSTRAINT "FK_OrdRefunds_OrdReturns_ReturnId" FOREIGN KEY ("ReturnId") REFERENCES "OrdReturns" ("Id") ON DELETE RESTRICT
+);
+
+CREATE INDEX "IX_OrdReturns_TenantId_Status_GoodsStatus_RefundStatus" ON "OrdReturns" ("TenantId", "Status", "GoodsStatus", "RefundStatus");
+
+ALTER TABLE "OrdReturns" ADD CONSTRAINT "CK_OrdReturns_Dong_TienDaXong" CHECK ("Status" <> 5 OR "RefundStatus" IN (0,3));
+
+ALTER TABLE "OrdReturnLines" ADD CONSTRAINT "CK_OrdReturnLines_Snapshot_HopLe" CHECK ("ReturnedBeforeQuantity" >= 0 AND "ReturnedBeforeQuantity" + "Quantity" <= "OrderLineQuantitySnapshot");
+
+CREATE INDEX "IX_OrdRefunds_ReturnId" ON "OrdRefunds" ("ReturnId");
+
+CREATE UNIQUE INDEX "IX_OrdRefunds_TenantId_IdempotencyKey" ON "OrdRefunds" ("TenantId", "IdempotencyKey") NULLS NOT DISTINCT;
+
+CREATE UNIQUE INDEX "IX_OrdRefunds_TenantId_ProviderCode_ProviderRefundId" ON "OrdRefunds" ("TenantId", "ProviderCode", "ProviderRefundId") NULLS NOT DISTINCT WHERE "ProviderRefundId" IS NOT NULL;
+
+CREATE UNIQUE INDEX "IX_OrdRefunds_TenantId_ReturnId_AttemptNo" ON "OrdRefunds" ("TenantId", "ReturnId", "AttemptNo") NULLS NOT DISTINCT;
+
+CREATE UNIQUE INDEX "IX_OrdRefunds_TenantId_ReturnId_Open" ON "OrdRefunds" ("TenantId", "ReturnId") NULLS NOT DISTINCT WHERE "Status" IN (0,3);
+
+CREATE INDEX "IX_OrdRefunds_TenantId_Status_OccurredAtUtc" ON "OrdRefunds" ("TenantId", "Status", "OccurredAtUtc");
+
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261223233950_Added_Sales_ReturnRefunds', '10.0.11');
+
+COMMIT;
+

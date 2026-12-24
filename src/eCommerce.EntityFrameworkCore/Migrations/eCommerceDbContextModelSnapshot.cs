@@ -8398,6 +8398,9 @@ namespace eCommerce.Migrations
                     b.Property<Guid?>("CustomerId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTime?>("CustomerLedgerPostedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid?>("DeleterId")
                         .HasColumnType("uuid")
                         .HasColumnName("DeleterId");
@@ -8661,6 +8664,137 @@ namespace eCommerce.Migrations
                         });
                 });
 
+            modelBuilder.Entity("eCommerce.Orders.OrderRefund", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<int>("AttemptNo")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("CorrelationId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("CreationTime");
+
+                    b.Property<Guid?>("CreatorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("CreatorId");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.Property<string>("EvidenceReference")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("FailureCode")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("FailureReason")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
+                    b.Property<string>("IdempotencyKey")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("MerchantReference")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<int>("Method")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("PaymentRefundId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("PaymentTransactionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ProviderCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("ProviderRefundId")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<Guid>("ReturnId")
+                        .HasColumnType("uuid");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("TenantId");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReturnId");
+
+                    b.HasIndex("TenantId", "IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("IX_OrdRefunds_TenantId_IdempotencyKey");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("TenantId", "IdempotencyKey"), false);
+
+                    b.HasIndex("TenantId", "ReturnId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_OrdRefunds_TenantId_ReturnId_Open")
+                        .HasFilter("\"Status\" IN (0,3)");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("TenantId", "ReturnId"), false);
+
+                    b.HasIndex("TenantId", "ProviderCode", "ProviderRefundId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_OrdRefunds_TenantId_ProviderCode_ProviderRefundId")
+                        .HasFilter("\"ProviderRefundId\" IS NOT NULL");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("TenantId", "ProviderCode", "ProviderRefundId"), false);
+
+                    b.HasIndex("TenantId", "ReturnId", "AttemptNo")
+                        .IsUnique()
+                        .HasDatabaseName("IX_OrdRefunds_TenantId_ReturnId_AttemptNo");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("TenantId", "ReturnId", "AttemptNo"), false);
+
+                    b.HasIndex("TenantId", "Status", "OccurredAtUtc")
+                        .HasDatabaseName("IX_OrdRefunds_TenantId_Status_OccurredAtUtc");
+
+                    b.ToTable("OrdRefunds", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_OrdRefunds_Amount_Duong", "\"Amount\" > 0");
+
+                            t.HasCheckConstraint("CK_OrdRefunds_HoanTay_CoChungTu", "\"Method\" <> 1 OR length(btrim(coalesce(\"EvidenceReference\",''))) > 0");
+
+                            t.HasCheckConstraint("CK_OrdRefunds_ThanhCong_CoBangChung", "\"Status\" <> 1 OR \"ProviderRefundId\" IS NOT NULL OR \"EvidenceReference\" IS NOT NULL");
+                        });
+                });
+
             modelBuilder.Entity("eCommerce.Orders.OrderReturn", b =>
                 {
                     b.Property<Guid>("Id")
@@ -8729,6 +8863,9 @@ namespace eCommerce.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("LastModifierId");
 
+                    b.Property<int?>("LastReceiptRevision")
+                        .HasColumnType("integer");
+
                     b.Property<Guid>("OrderId")
                         .HasColumnType("uuid");
 
@@ -8757,6 +8894,9 @@ namespace eCommerce.Migrations
                     b.Property<int>("RefundMethod")
                         .HasColumnType("integer");
 
+                    b.Property<int>("RefundStatus")
+                        .HasColumnType("integer");
+
                     b.Property<decimal>("RefundedAmount")
                         .HasPrecision(18, 4)
                         .HasColumnType("numeric(18,4)");
@@ -8776,6 +8916,10 @@ namespace eCommerce.Migrations
 
                     b.Property<int>("Status")
                         .HasColumnType("integer");
+
+                    b.Property<decimal>("TaxRefundedAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
 
                     b.Property<Guid?>("TenantId")
                         .HasColumnType("uuid")
@@ -8803,9 +8947,14 @@ namespace eCommerce.Migrations
                     b.HasIndex("TenantId", "Status", "GoodsStatus")
                         .HasDatabaseName("IX_OrdReturns_TenantId_Status_GoodsStatus");
 
+                    b.HasIndex("TenantId", "Status", "GoodsStatus", "RefundStatus")
+                        .HasDatabaseName("IX_OrdReturns_TenantId_Status_GoodsStatus_RefundStatus");
+
                     b.ToTable("OrdReturns", null, t =>
                         {
                             t.HasCheckConstraint("CK_OrdReturns_Dong_CoMoc", "\"Status\" <> 5 OR \"ClosedAtUtc\" IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_OrdReturns_Dong_TienDaXong", "\"Status\" <> 5 OR \"RefundStatus\" IN (0,3)");
 
                             t.HasCheckConstraint("CK_OrdReturns_NhanHang_CoMoc", "\"Status\" <> 4 OR \"ReceivedAtUtc\" IS NOT NULL");
 
@@ -8959,8 +9108,19 @@ namespace eCommerce.Migrations
                     b.Property<Guid?>("LedgerEntryId")
                         .HasColumnType("uuid");
 
+                    b.Property<decimal?>("OrderDiscountAllocatedSnapshot")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
                     b.Property<Guid>("OrderLineId")
                         .HasColumnType("uuid");
+
+                    b.Property<int>("OrderLineQuantitySnapshot")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("OrderTaxAllocatedSnapshot")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
 
                     b.Property<int>("Quantity")
                         .HasColumnType("integer");
@@ -8974,6 +9134,9 @@ namespace eCommerce.Migrations
 
                     b.Property<Guid>("ReturnId")
                         .HasColumnType("uuid");
+
+                    b.Property<int>("ReturnedBeforeQuantity")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Sku")
                         .IsRequired()
@@ -9005,6 +9168,8 @@ namespace eCommerce.Migrations
                             t.HasCheckConstraint("CK_OrdReturnLines_Disposition_ChiSauKhiNhan", "\"Disposition\" = 0 OR \"ReceivedQuantity\" > 0");
 
                             t.HasCheckConstraint("CK_OrdReturnLines_Nhan_HopLe", "\"ReceivedQuantity\" >= 0 AND \"ReceivedQuantity\" <= \"Quantity\"");
+
+                            t.HasCheckConstraint("CK_OrdReturnLines_Snapshot_HopLe", "\"ReturnedBeforeQuantity\" >= 0 AND \"ReturnedBeforeQuantity\" + \"Quantity\" <= \"OrderLineQuantitySnapshot\"");
 
                             t.HasCheckConstraint("CK_OrdReturnLines_SoLuong_HopLe", "\"Quantity\" > 0");
                         });
@@ -14213,6 +14378,15 @@ namespace eCommerce.Migrations
                         .WithMany("Lines")
                         .HasForeignKey("OrderId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("eCommerce.Orders.OrderRefund", b =>
+                {
+                    b.HasOne("eCommerce.Orders.OrderReturn", null)
+                        .WithMany()
+                        .HasForeignKey("ReturnId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 

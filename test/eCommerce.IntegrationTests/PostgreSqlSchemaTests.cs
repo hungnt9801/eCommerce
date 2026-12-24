@@ -258,7 +258,10 @@ public class PostgreSqlSchemaTests
         //    → **143** (22/12/2026, `W28-2a` / `SHP-003`, migration `Added_ShippingHub_Cod` — **+4** unique `NULLS NOT DISTINCT` (EF sinh bằng annotation): `ShpCodAdjustments` ×3
         //      (`..._ShipmentId_AttemptNo`; `..._IdempotencyKey`; `..._ShipmentId_Open` partial — *tối đa MỘT yêu cầu đổi COD chưa hấp thụ mỗi vận đơn*, BR-22: mất NND thì
         //      `TenantId = NULL` ⇒ hai yêu cầu cùng số cũ cộng dồn sai phải thu IM LẶNG), `ShpCodRecords` (`..._TenantId_ShipmentId` — một vận đơn một dòng COD).
-        Assert.Equal(143L, await DemAsync(
+        //    → **147** (24/12/2026, `W30-2a` / `SAL-006`, migration `Added_Sales_ReturnRefunds` — **+4** unique `NULLS NOT DISTINCT` của `OrdRefunds`:
+        //      `..._ReturnId_AttemptNo`, `..._IdempotencyKey`, `..._ProviderCode_ProviderRefundId` (partial), `..._ReturnId_Open` (partial — *tối đa MỘT lần
+        //      hoàn đang chạy/chưa rõ mỗi phiếu*: mất NND thì `TenantId = NULL` ⇒ hoàn tiền hai lần IM LẶNG).
+        Assert.Equal(147L, await DemAsync(
             "select count(*) from pg_indexes where schemaname = 'public' and indexdef like '%NULLS NOT DISTINCT%'"));
 
         // Kiểm tra ĐÍCH DANH để thông báo lỗi có ý nghĩa (tên index dài có thể bị PostgreSQL cắt ⇒ so theo tiền tố).
@@ -375,6 +378,11 @@ public class PostgreSqlSchemaTests
             "IX_OrdReturns_TenantId_IdempotencyKey",
             "IX_OrdReturnLines_TenantId_ReturnId_OrderLineId",
             "IX_OrdReturnHistory_TenantId_ReturnId_Axis_VersionAfter",
+            // `W30-2a` — chứng từ hoàn tiền của phiếu trả.
+            "IX_OrdRefunds_TenantId_ReturnId_AttemptNo",
+            "IX_OrdRefunds_TenantId_IdempotencyKey",
+            "IX_OrdRefunds_TenantId_ProviderCode_ProviderRefundId",
+            "IX_OrdRefunds_TenantId_ReturnId_Open",
             // ✅ ĐÃ ĐÓNG Ở WP-16 (`PRC-002` `-arch` §6.4): BỐN index `NULLS NOT DISTINCT` của module Pricing
             // (`PrcPriceLists`, `PrcPriceListItems`, `PrcChannelPrices`, `PrcPriceCalculationRecords`) trước đây
             // chỉ được đếm qua **TỔNG**; nay có tên **đích danh** ở cuối danh sách ⇒ nếu một cái mất mệnh đề mà

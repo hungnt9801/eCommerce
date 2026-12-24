@@ -274,6 +274,9 @@ public class eCommerceDbContext : AbpDbContext<eCommerceDbContext>, IHasEventOut
     /// <summary>`S14` — nhật ký chuyển trạng thái phiếu trả (**append-only**).</summary>
     public DbSet<Orders.OrderReturnHistory> OrderReturnHistories { get; set; } = default!;
 
+    /// <summary>`SAL-006` — chứng từ từng lần hoàn tiền của phiếu trả.</summary>
+    public DbSet<Orders.OrderRefund> OrderRefunds { get; set; } = default!;
+
     /// <summary>
     /// Nhật ký nhận đơn từ sàn (`SAL-005`). 🚨 **BẮT BUỘC có `DbSet`** — thiếu ⇒
     /// `IRepository&lt;MarketplaceOrderIntake, Guid&gt;` **không được đăng ký** (quy ước #3, lỗi Phase 0)

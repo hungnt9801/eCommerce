@@ -391,6 +391,32 @@ public static class ViPhamRangBuocDb
             new(MaChung,
                 "Đã có lịch sử cho đúng phiên bản này của trục ⇒ thao tác bị huỷ, KHÔNG chuyển trạng thái.", true),
 
+        // ── `SAL-006` — trục tiền của phiếu trả và chứng từ hoàn. Domain chặn trước; tới được DB là do chạy
+        // đua hoặc có đường ghi tắt.
+        ["IX_OrdRefunds_TenantId_ReturnId_AttemptNo"] =
+            new(eCommerceConsts.ErrorCodes.PhieuTraKhongHopLe,
+                "Lần hoàn này của phiếu trả ĐÃ được ghi nhận ⇒ không ghi lần thứ hai.", true),
+        ["IX_OrdRefunds_TenantId_IdempotencyKey"] =
+            new(eCommerceConsts.ErrorCodes.PhieuTraKhongHopLe,
+                "Yêu cầu hoàn tiền này ĐÃ được ghi nhận (trùng khoá idempotency).", true),
+        ["IX_OrdRefunds_TenantId_ProviderCode_ProviderRefundId"] =
+            new(eCommerceConsts.ErrorCodes.PhieuTraKhongHopLe,
+                "Mã hoàn tiền của cổng này ĐÃ gắn với một chứng từ khác.", true),
+        ["IX_OrdRefunds_TenantId_ReturnId_Open"] =
+            new(eCommerceConsts.ErrorCodes.PhieuTraKhongHopLe,
+                "Phiếu trả đang có một lần hoàn tiền chưa ngã ngũ ⇒ không hoàn thêm.", true),
+        ["CK_OrdRefunds_Amount_Duong"] =
+            new(MaChung, "Số tiền của chứng từ hoàn phải > 0.", false),
+        ["CK_OrdRefunds_HoanTay_CoChungTu"] =
+            new(eCommerceConsts.ErrorCodes.HoanTayThieuChungTu, "Hoàn tiền tay phải có chứng từ.", false),
+        ["CK_OrdRefunds_ThanhCong_CoBangChung"] =
+            new(MaChung, "Chứng từ hoàn `Succeeded` mà không có mã cổng lẫn chứng từ.", false),
+        ["CK_OrdReturns_Dong_TienDaXong"] =
+            new(eCommerceConsts.ErrorCodes.TienHoanChuaNgaNgu,
+                "Phiếu trả đóng khi tiền hoàn chưa ngã ngũ.", false),
+        ["CK_OrdReturnLines_Snapshot_HopLe"] =
+            new(MaChung, "Số đã trả trước cộng số trả lần này vượt số đã mua của dòng đơn.", false),
+
         // ── CATALOG ──────────────────────────────────────────────────────────────────────────────
         ["IX_CatProducts_TenantId_Sku"] =
             new("eCommerce:Catalog:0004", "SKU đã tồn tại.", true),

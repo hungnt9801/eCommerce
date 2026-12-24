@@ -67,6 +67,9 @@ public class OrderReturnAppService : ApplicationService, IOrderReturnAppService
             "PHIẾU TRẢ (`S14`): {Phieu} cho đơn {Don} · {SoDong} dòng. [S14-API-TAO]",
             phieu.ReturnNumber, phieu.OrderId, input.Lines.Count);
 
+        // Phiếu + dòng mới chèn `autoSave: false` ⇒ phải đẩy xuống DB (cùng UoW) rồi mới đọc lại được.
+        await CurrentUnitOfWork!.SaveChangesAsync();
+
         return await GetAsync(phieu.Id);
     }
 
