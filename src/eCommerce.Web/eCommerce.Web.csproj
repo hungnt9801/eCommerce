@@ -32,6 +32,8 @@
     <!-- 🚨 `D-293` (`WP-24`) — `/DatHang` gọi `ICheckoutAppService`, mà ctor nay tiêm `IPromotionEngine`
          (Promotions). Thiếu reference này thì `DependsOn` KHÔNG biên dịch được (Host đã có reference). -->
     <ProjectReference Include="..\..\modules\Promotions\eCommerce.Promotions.Application\eCommerce.Promotions.Application.csproj" />
+    <!-- `SAL-006` (`W30-2d`) — `/TraHang`, `/DonHang` gọi app service của Sales, ctor tiêm `ILoyaltyEarnGateway`. -->
+    <ProjectReference Include="..\..\modules\Loyalty\eCommerce.Loyalty.Application\eCommerce.Loyalty.Application.csproj" />
     <ProjectReference Include="..\eCommerce.EntityFrameworkCore\eCommerce.EntityFrameworkCore.csproj" />
     <ProjectReference Include="..\..\shared\eCommerce.Kernel\eCommerce.Kernel.csproj" />
   </ItemGroup>

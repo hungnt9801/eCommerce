@@ -30,7 +30,7 @@ public class PromotionsModuleKienTrucTests
 
     private const string TepWebCsproj = "src/eCommerce.Web/eCommerce.Web.csproj";
 
-    // ── (1) 🚨 6 MODULE PHẢI NẰM TRONG `[DependsOn]` CỦA **CẢ** HOST **VÀ** WEB (`D-293` ③(a)) ──────
+    // ── (1) 🚨 7 MODULE PHẢI NẰM TRONG `[DependsOn]` CỦA **CẢ** HOST **VÀ** WEB (`D-293` ③(a)) ──────
 
     [Theory]
     // 📌 Host phục vụ `/api/v1/**`; Web chạy **in-process** cho trang mặt tiền. Mỗi tiến trình có đồ thị module
@@ -49,6 +49,9 @@ public class PromotionsModuleKienTrucTests
     [InlineData("PaymentHubApplicationModule", TepWeb)]
     [InlineData("AddressApplicationModule", TepHost)]
     [InlineData("AddressApplicationModule", TepWeb)]
+    // `D-663`: app service của Sales tiêm `ILoyaltyEarnGateway` (`SAL-006` `W30-2d`) ⇒ `/TraHang`, `/DonHang` cần module này.
+    [InlineData("LoyaltyApplicationModule", TepHost)]
+    [InlineData("LoyaltyApplicationModule", TepWeb)]
     public void Module_PHAI_nam_trong_DependsOn_cua_CA_Host_VA_Web(string tenModule, string duongDanTuongDoi)
     {
         // 🚨 BÀI HỌC `CAT-003`/`Pricing`/`Customers`/`WEB-001` (đã trả giá nhiều lần): **chỉ thêm
@@ -69,7 +72,7 @@ public class PromotionsModuleKienTrucTests
     [Fact]
     public void MOI_ProjectReference_toi_modules_Application__PHAI_co_typeof_trong_DependsOn_cua_Web()
     {
-        // 🔑 Không chỉ khoá 6 tên ở trên: nếu sau này ai thêm `<ProjectReference>` tới một module Application mới
+        // 🔑 Không chỉ khoá 7 tên ở trên: nếu sau này ai thêm `<ProjectReference>` tới một module Application mới
         // mà quên `typeof(...)` trong `[DependsOn]` của Web, test này bắt **ngay** (đúng họ lỗi `D-293`).
         var duongDanCsproj = Path.Combine(TimGocRepo(), TepWebCsproj.Replace('/', Path.DirectorySeparatorChar));
         Assert.True(File.Exists(duongDanCsproj), $"Không tìm thấy `{TepWebCsproj}` — đường dẫn test đã lệch.");
@@ -87,10 +90,10 @@ public class PromotionsModuleKienTrucTests
             .ToList();
 
         // 🛡️ KHOÁ SÀN — phép quét rỗng thì test dưới XANH VÔ NGHĨA (`D-293` ⑥(iii), khuôn `Phep_quet_KHONG_rong`).
-        // 📌 Hôm nay có **5** ref module Application (Pricing/Customers/Address/PaymentHub/Promotions); `CatalogMediaModule`
+        // 📌 Hôm nay có **6** ref module Application (Pricing/Customers/Address/PaymentHub/Promotions/Loyalty); `CatalogMediaModule`
         // nằm ở `modules/Catalog/eCommerce.Catalog.Domain` nên đi **bắc cầu** qua `eCommerce.Application` — vẫn
-        // được khoá bởi 12 ca theory ở trên cùng cặp `(module, tệp)`. Tổng số cặp kiểm = 12 + 5 ≥ 6.
-        const int sanSoCapToiThieu = 5;
+        // được khoá bởi 14 ca theory ở trên cùng cặp `(module, tệp)`. Tổng số cặp kiểm = 14 + 6.
+        const int sanSoCapToiThieu = 6;
         Assert.True(cacProjectApplication.Count >= sanSoCapToiThieu,
             $"🚨 Phép quét chỉ thấy {cacProjectApplication.Count} `ProjectReference` tới `modules/**/*.Application` "
             + $"(sàn {sanSoCapToiThieu}). Regex/đường dẫn đã lệch ⇒ test generic XANH VÔ NGHĨA. "
@@ -165,11 +168,11 @@ public class PromotionsModuleKienTrucTests
     // ── (5) PHÉP QUÉT KHÔNG ĐƯỢC RỖNG (lưới an toàn cho chính test này) ─────────────────────────────
 
     [Fact]
-    public void Phep_quet_KHONG_rong__du_6_module_va_2_tep()
+    public void Phep_quet_KHONG_rong__du_7_module_va_2_tep()
     {
         // 🛡️ Cùng khuôn `CatalogMediaModuleTests.Phep_quet_KHONG_rong`: nếu ai xoá bớt `InlineData` hoặc đổi tên
-        // tệp, các test trên vẫn "xanh" mà **không** kiểm gì. Khoá sàn: 6 module × 2 tệp = **12** cặp.
-        const int soModulePhaiCo = 6;
+        // tệp, các test trên vẫn "xanh" mà **không** kiểm gì. Khoá sàn: 7 module × 2 tệp = **14** cặp.
+        const int soModulePhaiCo = 7;
         const int soTepPhaiCo = 2;
 
         var cachKiem = typeof(PromotionsModuleKienTrucTests)

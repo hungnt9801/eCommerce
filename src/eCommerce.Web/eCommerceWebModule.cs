@@ -82,7 +82,10 @@ namespace eCommerce.Web;
         // `DatHangController` ⇒ **`HTTP 500`** (đo được ở G6: E2E 145/150).
         // 📌 Cùng khuôn `Pricing`/`CatalogMedia`: Web chạy **in-process** ⇒ dùng app service của module nào
         // thì **phải nạp module đó ở CẢ Host VÀ Web** — chỉ thêm `ProjectReference` là **KHÔNG đủ**.
-        typeof(Promotions.PromotionsApplicationModule)
+        typeof(Promotions.PromotionsApplicationModule),
+        // `SAL-006` (`W30-2d`): đóng phiếu trả và chuyển "đã giao" ghi điểm qua `ILoyaltyEarnGateway`. Thiếu dòng này thì
+        // `/TraHang`, `/DonHang` trả `500` (DI không dựng được controller).
+        typeof(global::eCommerce.Loyalty.LoyaltyApplicationModule)
 )]
 public class eCommerceWebModule : AbpModule
 {

@@ -562,7 +562,7 @@ public class OrderReturnTaoPhieuTests
     public async Task TC36_hai_API_tra_hang_cu__luon_NEM_Order_0010__khong_doc_don()
     {
         // Mọi phụ thuộc `null!`: đọc đơn/lịch sử/kho là NullReferenceException ⇒ đỏ.
-        var sut = new OrderStatusAppService(null!, null!, null!, null!, null!);
+        var sut = new OrderStatusAppService(null!, null!, null!, null!, null!, null!);
 
         foreach (var goi in new Func<Task>[]
                  {

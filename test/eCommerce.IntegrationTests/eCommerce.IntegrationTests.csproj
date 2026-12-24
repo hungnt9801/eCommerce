@@ -36,6 +36,7 @@
          chính chúng ⇒ tham chiếu để `dotnet test` build chúng trước (và để dựng DI của Host trong tiến trình). -->
     <ProjectReference Include="..\..\src\eCommerce.DbMigrator\eCommerce.DbMigrator.csproj" />
     <ProjectReference Include="..\..\src\eCommerce.HttpApi.Host\eCommerce.HttpApi.Host.csproj" />
+    <ProjectReference Include="..\..\src\eCommerce.Web\eCommerce.Web.csproj" />
     <!-- Cùng lý do như `eCommerce.Tests.csproj`: project này tắt central package management nên phải ghim lại
          hai gói bắc cầu đã vá (NU1902/NU1903). -->
     <PackageReference Include="System.Security.Cryptography.Xml" Version="10.0.13" />

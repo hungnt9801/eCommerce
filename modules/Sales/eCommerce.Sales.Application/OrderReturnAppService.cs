@@ -1,3 +1,4 @@
+using eCommerce.Loyalty;
 using eCommerce.Orders;
 using eCommerce.Sales.Dtos;
 using Microsoft.AspNetCore.Authorization;
@@ -20,17 +21,20 @@ public class OrderReturnAppService : ApplicationService, IOrderReturnAppService
     private readonly IRepository<OrderReturnLine, Guid> _dongTra;
     private readonly OrderReturnService _xuLy;
     private readonly eCommerce.Inventory.ICustomerReturnGateway _nhapKhoHangHoan;
+    private readonly ILoyaltyEarnGateway _diemThuong;
 
     public OrderReturnAppService(
         IRepository<OrderReturn, Guid> phieuTra,
         IRepository<OrderReturnLine, Guid> dongTra,
         OrderReturnService xuLy,
-        eCommerce.Inventory.ICustomerReturnGateway nhapKhoHangHoan)
+        eCommerce.Inventory.ICustomerReturnGateway nhapKhoHangHoan,
+        ILoyaltyEarnGateway diemThuong)
     {
         _phieuTra = phieuTra;
         _dongTra = dongTra;
         _xuLy = xuLy;
         _nhapKhoHangHoan = nhapKhoHangHoan;
+        _diemThuong = diemThuong;
     }
 
     public async Task<List<OrderReturnDto>> GetListAsync(Guid? orderId = null)
@@ -123,9 +127,20 @@ public class OrderReturnAppService : ApplicationService, IOrderReturnAppService
         return await GetAsync(id);
     }
 
-    [Authorize(eCommerceConsts.Permissions.Orders.Manage)]
+    [Authorize(eCommerceConsts.Permissions.Orders.ReturnApprove)]
     public async Task<OrderReturnDto> DongAsync(Guid id)
-        => await GetAsync((await _xuLy.DongAsync(id, StatusActorType.Staff, CurrentUser.Id)).Id);
+    {
+        var phieu = await _xuLy.DongAsync(id, StatusActorType.Staff, CurrentUser.Id);
+
+        // Cùng UoW với việc đóng: cổng NÉM thì phiếu cũng không đóng (`BR-SAL-006-023`).
+        if (await _xuLy.TinhDaoSoKhachAsync(phieu) is { } dao)
+        {
+            await _diemThuong.GhiNhanDaoDiemTraHangAsync(
+                dao.KhachId, phieu.OrderId, phieu.Id, dao.T, dao.V, dao.VTruoc, noGiam: 0m, nguon: $"RMA:{phieu.ReturnNumber}");
+        }
+
+        return await GetAsync(id);
+    }
 
     [Authorize(eCommerceConsts.Permissions.Orders.ReturnApprove)]
     public async Task<OrderReturnDto> GhiNhanHoanTienAsync(Guid id, GhiNhanHoanTienInput input)

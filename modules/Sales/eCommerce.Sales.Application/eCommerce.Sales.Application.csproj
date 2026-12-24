@@ -18,6 +18,8 @@
     <ProjectReference Include="..\..\Promotions\eCommerce.Promotions.Application.Contracts\eCommerce.Promotions.Application.Contracts.csproj" />
     <!-- `SHP-003` (`D-626`) — CHỈ nghe `CodAdjustmentConfirmedEto` (namespace `eCommerce.ShippingHub.Events`); test kiến trúc chặn dùng kiểu khác. -->
     <ProjectReference Include="..\..\ShippingHub\eCommerce.ShippingHub.Application.Contracts\eCommerce.ShippingHub.Application.Contracts.csproj" />
+    <!-- `SAL-006` (`D-490`) — CHỈ `ILoyaltyEarnGateway` + record kết quả; Sales không gọi `ICustomerLedger` (`D-168`). -->
+    <ProjectReference Include="..\..\Loyalty\eCommerce.Loyalty.Application.Contracts\eCommerce.Loyalty.Application.Contracts.csproj" />
     <ProjectReference Include="..\..\..\shared\eCommerce.Kernel\eCommerce.Kernel.csproj" />
   </ItemGroup>
 

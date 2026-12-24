@@ -3,14 +3,14 @@ using Volo.Abp;
 namespace eCommerce.Loyalty;
 
 /// <summary>
-/// **CỔNG GHI ĐIỂM THƯỞNG CHO MODULE KHÁC** (`LOY-001-arch` §3.1, `D-168`) — `Pos` (và sau này `Sales`) gọi **in-process,
+/// **CỔNG GHI ĐIỂM THƯỞNG CHO MODULE KHÁC** (`LOY-001-arch` §3.1, `D-168`) — `Pos` (A1–A3) và `Sales` (B1, B2) gọi **in-process,
 /// cùng UoW với chứng từ**; **không** phải app service, **không** route HTTP. 🚨 KHÔNG kế thừa `IApplicationService` ⇒
 /// `ConventionalControllers` không sinh route; `[RemoteService(IsEnabled = false)]` là lưới thứ hai (khuôn
 /// `IVoucherRedemptionService`). Quyền đã kiểm ở app service gọi (`Pos.Sell`…) nên cổng **không** `[Authorize]`.
 ///
 /// 🔒 Mọi lỗi **NÉM** (fail-closed) ⇒ rollback chứng từ. Điểm do **server tính**: cổng **không** nhận số điểm tích/thu hồi
 /// từ ngoài (`D-168` (3)); `DiemSuDung` là **ý định tiêu** của khách, cổng kiểm số dư khả dụng.
-/// 📌 Chỉ thêm method khi có bên gọi thật (A2/A3 ở lát sau; B1/B2 thuộc WP-30).
+/// 📌 Chỉ thêm method khi có bên gọi thật.
 /// </summary>
 [RemoteService(IsEnabled = false)]
 public interface ILoyaltyEarnGateway
@@ -44,6 +44,26 @@ public interface ILoyaltyEarnGateway
     Task<KetQuaDaoDiem> GhiNhanDaoDiemTraHangBanLeAsync(
         Guid? customerId, Guid retailBillId, Guid retailReturnId,
         decimal t, decimal v, decimal vTruoc, decimal tienHangTra, decimal noGiam, string nguon);
+
+    /// <summary>
+    /// **B1 — đơn `Sales` giao thành công** (`D-133`, `SAL-006` BR-023). Như A1 với chứng từ là đơn (`ReferenceType = Order`), tính theo
+    /// giờ gọi. **Không** idempotent theo lời gọi: bên gọi giữ dấu `OrdOrders.CustomerLedgerPostedAtUtc`; unique của bút toán là lớp hai.
+    /// </summary>
+    /// <param name="tienHang">`Subtotal − DiscountTotal` của đơn (VND, `&gt;= 0`).</param>
+    /// <exception cref="BusinessException">Như A1.</exception>
+    Task<KetQuaDiemDonHang> GhiNhanDiemDonHangAsync(
+        Guid? customerId, Guid orderId, decimal tienHang, decimal diemSuDung, decimal noTang, string nguon);
+
+    /// <summary>
+    /// **B2 — đóng phiếu trả của đơn `Sales`** (`D-167`). Như A3 với `Earn` lấy theo đơn; doanh số trừ khỏi sổ khách là `v − vTruoc`.
+    /// </summary>
+    /// <param name="t">Tiền hàng của cả đơn.</param>
+    /// <param name="v">Σ tiền hàng đã trả luỹ kế, **kể cả** phiếu này.</param>
+    /// <param name="vTruoc">Σ tiền hàng đã trả **trước** phiếu này.</param>
+    /// <exception cref="BusinessException">Như A3; riêng `0015` ném **kể cả khi đơn không có `Earn`**, vì `v − vTruoc` là số tiền ghi
+    /// vào sổ khách.</exception>
+    Task<KetQuaDaoDiem> GhiNhanDaoDiemTraHangAsync(
+        Guid? customerId, Guid orderId, Guid returnId, decimal t, decimal v, decimal vTruoc, decimal noGiam, string nguon);
 }
 
 /// <summary>
@@ -65,6 +85,8 @@ public sealed record GhiNhanDiemBanLeInput(
 /// </summary>
 public sealed record KetQuaDiemBanLe(decimal DiemTich, decimal DiemSuDung, Guid? RedemptionId, Guid? EarnEntryId);
 
+/// <summary>Kết quả B1; nghĩa từng trường như <see cref="KetQuaDiemBanLe"/>.</summary>
+public sealed record KetQuaDiemDonHang(decimal DiemTich, decimal DiemSuDung, Guid? RedemptionId, Guid? EarnEntryId);
 
 /// <summary>
 /// Đầu vào A2. `TienHang` = `Subtotal − DiscountTotal` (VND, `&gt;= 0`); `NoGiam` = công nợ giảm khi huỷ (`&gt;= 0`); `Nguon` = nhãn log
@@ -87,7 +109,7 @@ public sealed record HuyDiemBanLeInput(
 public sealed record KetQuaHuyDiemBanLe(decimal DiemDaDao, decimal DiemTieuHoanLai);
 
 /// <summary>
-/// Kết quả A3 (và B2 sau này): `DiemThuHoi` = số điểm **yêu cầu** thu hồi theo công thức (danh nghĩa); `DiemDaDao` = số **thực** đã đảo
+/// Kết quả A3 và B2: `DiemThuHoi` = số điểm **yêu cầu** thu hồi theo công thức (danh nghĩa); `DiemDaDao` = số **thực** đã đảo
 /// sau kẹp ở 0 (dùng cho `RetailReturn.GanDiemThuHoi`).
 /// </summary>
 public sealed record KetQuaDaoDiem(decimal DiemThuHoi, decimal DiemDaDao);

@@ -398,6 +398,23 @@ public class Order : FullAuditedAggregateRoot<Guid>, IMultiTenant
 
     private static string? Chuoi(string? giaTri) => string.IsNullOrWhiteSpace(giaTri) ? null : giaTri.Trim();
 
+    /// <summary>
+    /// Đặt mốc đã ghi sổ khách (`D-133`): **một lần**, sau khi đơn đã giao và cổng điểm đã ghi xong. Gọi lần hai là ghi doanh số
+    /// hai lần ⇒ NÉM.
+    /// </summary>
+    public void DanhDauDaGhiSoKhach(DateTime atUtc)
+    {
+        if (CustomerId is null || FulfillmentStatus != FulfillmentStatus.Delivered || CustomerLedgerPostedAtUtc is not null)
+        {
+            throw new BusinessException(OrderErrorCodes.DuLieuDonKhongHopLe)
+                .WithData("orderId", Id)
+                .WithData("field", nameof(CustomerLedgerPostedAtUtc))
+                .WithData("lyDo", "Chỉ đánh dấu một lần, cho đơn có khách và đã giao.");
+        }
+
+        CustomerLedgerPostedAtUtc = atUtc;
+    }
+
     // ══════════════════════════════════════════════════════════════════════════════════════════════════
     // 🚨 **ĐÃ XOÁ `SetStatus` (24/10/2026, `SAL-003` D4).** Trước đây là
     // `public void SetStatus(OrderStatus status) => Status = status;` — một **phép gán trần**:
@@ -408,6 +425,7 @@ public class Order : FullAuditedAggregateRoot<Guid>, IMultiTenant
 
     /// <summary>
     /// **TRỤC 1 — THỰC HIỆN.** Chuyển `FulfillmentStatus` theo bảng chuyển (`SAL-003` §3, cạnh 1–9).
+    /// Code sản phẩm chỉ gọi qua `OrderFulfillmentTransition` (tầng Application): vào `Delivered` còn phải ghi sổ khách.
     /// </summary>
     public OrderStatusHistory ChuyenThucHien(
         FulfillmentStatus moi,

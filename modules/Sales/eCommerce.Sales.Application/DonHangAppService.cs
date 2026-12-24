@@ -45,6 +45,8 @@ public class DonHangAppService : ApplicationService, IDonHangAppService
     /// <summary>🆕 `PRO-001` `D-298` — chốt lượt voucher **cùng UoW** tạo đơn (`ADR-13`).</summary>
     private readonly IVoucherRedemptionService _voucherRedemption;
 
+    private readonly OrderFulfillmentTransition _chuyenThucHien;
+
     public DonHangAppService(
         IRepository<Order, Guid> donRepository,
         IRepository<OrderLine, Guid> dongDonRepository,
@@ -52,7 +54,8 @@ public class DonHangAppService : ApplicationService, IDonHangAppService
         IPriceCalculationAppService tinhGia,
         eCommerce.Application.Contracts.Inventory.IStockDocumentAppService phieuKho,
         ICustomerDirectory thuMucKhach,
-        IVoucherRedemptionService voucherRedemption)
+        IVoucherRedemptionService voucherRedemption,
+        OrderFulfillmentTransition chuyenThucHien)
     {
         _donRepository = donRepository;
         _dongDonRepository = dongDonRepository;
@@ -61,6 +64,7 @@ public class DonHangAppService : ApplicationService, IDonHangAppService
         _phieuKho = phieuKho;
         _thuMucKhach = thuMucKhach;
         _voucherRedemption = voucherRedemption;
+        _chuyenThucHien = chuyenThucHien;
     }
 
     [Authorize(eCommerceConsts.Permissions.Orders.Manage)]
@@ -195,7 +199,8 @@ public class DonHangAppService : ApplicationService, IDonHangAppService
         }
 
         // 🚨 `SAL-003` — đi qua **state machine có guard** (không còn `SetStatus`). Chuyển sai ⇒ NÉM.
-        don.ChuyenThucHien(
+        await _chuyenThucHien.ChuyenAsync(
+            don,
             FulfillmentStatus.Confirmed,
             StatusActorType.Staff,
             CurrentUser.Id,

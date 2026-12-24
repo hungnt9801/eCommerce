@@ -415,8 +415,8 @@ public class OrderReturn : FullAuditedAggregateRoot<Guid>, IMultiTenant
         => Loi(lyDo).WithData("receiptRevision", receiptRevision).WithData("lastReceiptRevision", LastReceiptRevision ?? 0);
 
     /// <summary>
-    /// Đóng phiếu (`→ Closed`). **NÉM** nếu chưa duyệt, hoặc hàng chưa ở trạng thái kết thúc
-    /// (`Received`/`Waived`/`NotReturned`) — 📌 đóng khi hàng còn `Awaiting` nghĩa là **bỏ quên** hàng hoàn.
+    /// Đóng phiếu (`→ Closed`). **NÉM** khi phiếu đã kết thúc, khi hàng chưa `Received`/`Waived`, hoặc khi tiền hoàn chưa ngã
+    /// ngũ. Phiếu `NotReturned` chỉ huỷ được (`D-656`): đóng sẽ trừ doanh số của khách cho lô hàng chưa hề về.
     /// </summary>
     public void Dong(string actorType, Guid? actorId, DateTime atUtc)
     {
@@ -425,9 +425,12 @@ public class OrderReturn : FullAuditedAggregateRoot<Guid>, IMultiTenant
             throw Loi("Phiếu đã kết thúc ⇒ không đóng được.").WithData("status", Status.ToString());
         }
 
-        if (GoodsStatus is ReturnGoodsStatus.Awaiting or ReturnGoodsStatus.PartiallyReceived)
+        if (GoodsStatus is not (ReturnGoodsStatus.Received or ReturnGoodsStatus.Waived))
         {
-            throw Loi("Hàng hoàn CHƯA về đủ ⇒ không đóng phiếu.").WithData("goods", GoodsStatus.ToString());
+            throw Loi(GoodsStatus == ReturnGoodsStatus.NotReturned
+                    ? "Khách không gửi hàng về ⇒ phiếu chỉ huỷ được, không đóng được."
+                    : "Hàng hoàn CHƯA về đủ ⇒ không đóng phiếu.")
+                .WithData("goods", GoodsStatus.ToString());
         }
 
         if (RefundStatus is not (ReturnRefundStatus.Succeeded or ReturnRefundStatus.NotRequired))
@@ -513,6 +516,9 @@ public class OrderReturnLine : FullAuditedEntity<Guid>, IMultiTenant
 
     /// <summary>Phần thuế cấp đơn phân bổ cho **cả dòng đơn**. `null` = phiếu cũ sai tiền (`AQ7`).</summary>
     public decimal? OrderTaxAllocatedSnapshot { get; protected set; }
+
+    /// <summary>Dòng của **phiếu cũ sai tiền** (`AQ7`): `RefundAmount` tính theo công thức cũ, không dùng để hoàn hay đóng phiếu.</summary>
+    public bool SaiTienKieuCu => OrderDiscountAllocatedSnapshot is null || OrderTaxAllocatedSnapshot is null;
 
     public int ReceivedQuantity { get; protected set; }
 

@@ -119,4 +119,97 @@ public class SalesModuleKienTrucTests
         Assert.True(viPham.Count == 0, "module Sales dùng kiểu ShippingHub ngoài `Events`:\n  "
             + string.Join("\n  ", viPham.Select(x => $"{x.Tep}: {x.Value}")));
     }
+
+    // ── `SAL-006` lát `W30-2d` (`SAL-006-arch.md` §2 B2/B3; TC-38 (vii), `LOY-001` TC-51) ──────────
+
+    /// <summary>Mã C# của module, bỏ chú thích: (tên tệp, nội dung).</summary>
+    private static List<(string Tep, string Ma)> MaCuaModule(string module)
+    {
+        var sep = Path.DirectorySeparatorChar;
+        var ds = Directory.GetFiles(Path.Combine(GocRepo(), "modules", module), "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{sep}obj{sep}") && !f.Contains($"{sep}bin{sep}"))
+            .Select(f => (Path.GetFileName(f), Regex.Replace(File.ReadAllText(f), "//.*", string.Empty)))
+            .ToList();
+        Assert.NotEmpty(ds);
+        return ds;
+    }
+
+    private static List<string> ThamChieu(string module, string chua)
+        => Directory.GetFiles(Path.Combine(GocRepo(), "modules", module), "*.csproj", SearchOption.AllDirectories)
+            .SelectMany(tep => Regex.Matches(File.ReadAllText(tep), "ProjectReference Include=\"([^\"]+)\"")
+                .Select(m => Path.GetFileName(tep) + " -> " + m.Groups[1].Value.Replace('\\', '/').Split('/')[^1]))
+            .Where(x => x.Split(" -> ")[1].Contains(chua, StringComparison.Ordinal))
+            .ToList();
+
+    [Fact]
+    public void Sales_khong_goi_ICustomerLedger()
+        => Assert.DoesNotContain(MaCuaModule("Sales"), x => Regex.IsMatch(x.Ma, @"\bI?CustomerLedger\b"));
+
+    [Fact]
+    public void Sales_chi_dung_Loyalty_qua_ILoyaltyEarnGateway()
+    {
+        Assert.Equal(["eCommerce.Sales.Application.csproj -> eCommerce.Loyalty.Application.Contracts.csproj"], ThamChieu("Sales", "Loyalty"));
+
+        var kieu = typeof(eCommerce.Application.Sales.OrderFulfillmentTransition).Assembly.GetTypes()
+            .SelectMany(KieuDung).Where(t => t.Assembly == typeof(eCommerce.Loyalty.ILoyaltyEarnGateway).Assembly).Distinct().ToList();
+
+        Assert.Equal(["ILoyaltyEarnGateway", "KetQuaDaoDiem", "KetQuaDiemDonHang"], kieu.Select(x => x.Name).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void Customers_chi_dung_hop_dong_Sales_qua_ISalesCustomerTurnoverReader()
+    {
+        Assert.Equal(["eCommerce.Customers.Application.csproj -> eCommerce.Sales.Application.Contracts.csproj"], ThamChieu("Customers", "Sales"));
+
+        var kieu = typeof(eCommerce.Customers.CustomerAppService).Assembly.GetTypes()
+            .SelectMany(KieuDung).Where(t => t.Assembly == typeof(eCommerce.Sales.ISalesCustomerTurnoverReader).Assembly).Distinct().ToList();
+
+        Assert.Equal(["ISalesCustomerTurnoverReader"], kieu.Select(x => x.Name));
+    }
+
+    /// <summary>Kiểu xuất hiện ở trường, tham số và giá trị trả về (kể cả bên trong kiểu generic).</summary>
+    private static IEnumerable<Type> KieuDung(Type t)
+    {
+        const System.Reflection.BindingFlags tatCa = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic
+            | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.DeclaredOnly;
+        var tho = t.GetFields(tatCa).Select(f => f.FieldType)
+            .Concat(t.GetConstructors(tatCa).SelectMany(c => c.GetParameters()).Select(p => p.ParameterType))
+            .Concat(t.GetMethods(tatCa).SelectMany(m => m.GetParameters().Select(p => p.ParameterType).Append(m.ReturnType)));
+        return tho.SelectMany(x => x.IsGenericType ? x.GetGenericArguments().Append(x) : [x]);
+    }
+
+    /// <summary>TC-38 (vii): một cửa chuyển trục thực hiện, một chỗ gọi `B1`, một chỗ gọi `B2`.</summary>
+    [Theory]
+    [InlineData(".ChuyenThucHien(", "OrderFulfillmentTransition.cs")]
+    [InlineData("GhiNhanDiemDonHangAsync(", "OrderFulfillmentTransition.cs")]
+    [InlineData("GhiNhanDaoDiemTraHangAsync(", "OrderReturnAppService.cs")]
+    [InlineData("DanhDauDaGhiSoKhach(", "Order.cs,OrderFulfillmentTransition.cs")]
+    public void Mot_cho_goi_duy_nhat(string goi, string tepChoPhep)
+    {
+        var sep = Path.DirectorySeparatorChar;
+        // Quét cả `src` lẫn MỌI module, trừ `Loyalty` (nơi khai và hiện thực cổng): gọi vòng từ module khác cũng là phá một cửa.
+        var tep = new[] { "src", "modules" }
+            .SelectMany(goc => Directory.GetFiles(Path.Combine(GocRepo(), goc), "*.cs", SearchOption.AllDirectories))
+            .Where(f => !f.Contains($"{sep}obj{sep}") && !f.Contains($"{sep}bin{sep}") && !f.Contains($"{sep}Loyalty{sep}"))
+            .Where(f => Regex.Replace(File.ReadAllText(f), "//.*", string.Empty).Contains(goi, StringComparison.Ordinal))
+            .Select(Path.GetFileName)
+            .Order(StringComparer.Ordinal);
+
+        Assert.Equal(tepChoPhep.Split(','), tep);
+    }
+
+    /// <summary>B5: cổng/port mới không sinh route.</summary>
+    [Theory]
+    [InlineData(typeof(eCommerce.Sales.ISalesCustomerTurnoverReader))]
+    [InlineData(typeof(eCommerce.Application.Sales.SalesCustomerTurnoverReader))]
+    [InlineData(typeof(eCommerce.Application.Sales.OrderFulfillmentTransition))]
+    public void Cong_moi_khong_thanh_route(Type kieu)
+    {
+        Assert.False(typeof(Volo.Abp.IRemoteService).IsAssignableFrom(kieu));
+
+        if (kieu != typeof(eCommerce.Application.Sales.OrderFulfillmentTransition))
+        {
+            Assert.True(Volo.Abp.RemoteServiceAttribute.IsExplicitlyDisabledFor(kieu));
+        }
+    }
 }

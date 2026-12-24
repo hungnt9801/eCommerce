@@ -259,7 +259,7 @@ public class OrderReturnNhanHangTests
         var bo = new Bo
         {
             Phieu = phieu, Don = don, Uow = uow, Cong = cong,
-            Sut = new OrderReturnAppService(rPhieu, rDong, xuLy, cong) { LazyServiceProvider = lazy }
+            Sut = new OrderReturnAppService(rPhieu, rDong, xuLy, cong, new eCommerce.Loyalty.Tests.HaTang.CongDiemGia()) { LazyServiceProvider = lazy }
         };
         bo.DongTra.AddRange(rDong.TatCa);
         return bo;
@@ -402,7 +402,7 @@ public class OrderReturnNhanHangTests
 
     [Theory]
     [InlineData(nameof(OrderReturnAppService.NhanHangAsync), "eCommerce.Orders.Return.Receive")]
-    [InlineData(nameof(OrderReturnAppService.DongAsync), "eCommerce.Orders.Manage")]
+    [InlineData(nameof(OrderReturnAppService.DongAsync), "eCommerce.Orders.Return.Approve")]
     public void Quyen_tung_thao_tac(string method, string quyen)
         => Assert.Equal(quyen, typeof(OrderReturnAppService).GetMethod(method)!.GetCustomAttribute<AuthorizeAttribute>()?.Policy);
 

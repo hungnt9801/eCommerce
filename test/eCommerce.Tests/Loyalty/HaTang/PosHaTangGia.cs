@@ -32,7 +32,15 @@ internal sealed class CongDiemGia : ILoyaltyEarnGateway
 
     public Exception? NemA3 { get; set; }
 
-    public int TongSoLanGoi => A1.Count + A2.Count + A3.Count;
+    public List<(Guid? KhachId, Guid DonId, decimal TienHang, decimal DiemSuDung, decimal NoTang, string Nguon)> B1 { get; } = [];
+
+    public List<(Guid? KhachId, Guid DonId, Guid PhieuId, decimal T, decimal V, decimal VTruoc, decimal NoGiam, string Nguon)> B2 { get; } = [];
+
+    public Exception? NemB1 { get; set; }
+
+    public Exception? NemB2 { get; set; }
+
+    public int TongSoLanGoi => A1.Count + A2.Count + A3.Count + B1.Count + B2.Count;
 
     public Task<KetQuaDiemBanLe> GhiNhanDiemHoaDonBanLeAsync(GhiNhanDiemBanLeInput input)
     {
@@ -51,6 +59,20 @@ internal sealed class CongDiemGia : ILoyaltyEarnGateway
     {
         A3.Add((customerId, retailBillId, retailReturnId, t, v, vTruoc, tienHangTra, noGiam, nguon));
         return NemA3 is not null ? throw NemA3 : Task.FromResult(KetQuaA3());
+    }
+
+    public Task<KetQuaDiemDonHang> GhiNhanDiemDonHangAsync(
+        Guid? customerId, Guid orderId, decimal tienHang, decimal diemSuDung, decimal noTang, string nguon)
+    {
+        B1.Add((customerId, orderId, tienHang, diemSuDung, noTang, nguon));
+        return NemB1 is not null ? throw NemB1 : Task.FromResult(new KetQuaDiemDonHang(0m, 0m, null, null));
+    }
+
+    public Task<KetQuaDaoDiem> GhiNhanDaoDiemTraHangAsync(
+        Guid? customerId, Guid orderId, Guid returnId, decimal t, decimal v, decimal vTruoc, decimal noGiam, string nguon)
+    {
+        B2.Add((customerId, orderId, returnId, t, v, vTruoc, noGiam, nguon));
+        return NemB2 is not null ? throw NemB2 : Task.FromResult(new KetQuaDaoDiem(0m, 0m));
     }
 }
 

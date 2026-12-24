@@ -28,6 +28,7 @@ public class LoyaltyTelemetry : ITransientDependency
 
     /// <summary>Nhãn `channel` của `loyalty_points_earned_total`.</summary>
     public const string KenhPos = "pos";
+    public const string KenhDonHang = "sales";
     public const string KenhDieuChinh = "adjust";
 
     /// <summary>

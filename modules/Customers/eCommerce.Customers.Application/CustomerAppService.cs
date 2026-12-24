@@ -68,6 +68,9 @@ public class CustomerAppService : ApplicationService, ICustomerAppService
 
     private readonly IRepository<eCommerce.Pos.RetailReturn, Guid> _phieuTraRepository;
 
+    /// <summary>Vế đơn giao vận của phép đối chiếu số dư. `Sales` tự định nghĩa đơn nào đã ghi sổ khách.</summary>
+    private readonly eCommerce.Sales.ISalesCustomerTurnoverReader _doanhSoDonHang;
+
     public CustomerAppService(
         IRepository<Customer, Guid> khachRepository,
         IAbpDistributedLock khoa,
@@ -80,7 +83,8 @@ public class CustomerAppService : ApplicationService, ICustomerAppService
         IRepository<CustomerLevel, Guid> capKhachRepository,
         IRepository<CustomerCare, Guid> chamSocRepository,
         IRepository<eCommerce.Pos.RetailBill, Guid> hoaDonBanLeRepository,
-        IRepository<eCommerce.Pos.RetailReturn, Guid> phieuTraRepository)
+        IRepository<eCommerce.Pos.RetailReturn, Guid> phieuTraRepository,
+        eCommerce.Sales.ISalesCustomerTurnoverReader doanhSoDonHang)
     {
         _khachRepository = khachRepository;
         _khoa = khoa;
@@ -94,6 +98,7 @@ public class CustomerAppService : ApplicationService, ICustomerAppService
         _chamSocRepository = chamSocRepository;
         _hoaDonBanLeRepository = hoaDonBanLeRepository;
         _phieuTraRepository = phieuTraRepository;
+        _doanhSoDonHang = doanhSoDonHang;
     }
 
     /// <summary>
@@ -1108,6 +1113,10 @@ public class CustomerAppService : ApplicationService, ICustomerAppService
         var tongTra = NghiepVuKhach.LamTron(tra.Sum(x => x.GoodsAmount));
         var tongNo = NghiepVuKhach.LamTron(hoaDon.Sum(x => x.DebtAmount));
 
+        var donHang = await _doanhSoDonHang.GetAsync(customerId);
+        var tongDonHang = NghiepVuKhach.LamTron(donHang.PostedAmount);
+        var tongTraDonHang = NghiepVuKhach.LamTron(donHang.ReversedAmount);
+
         return new DoiChieuSoDuDto
         {
             CustomerId = khach.Id,
@@ -1117,8 +1126,11 @@ public class CustomerAppService : ApplicationService, ICustomerAppService
             DebtBalance = khach.DebtBalance,
             TongHoaDon = tongHoaDon,
             TongTraHang = tongTra,
+            TongDonHang = tongDonHang,
+            TongTraDonHang = tongTraDonHang,
             TongNoHoaDon = tongNo,
-            TienTichLuyKhop = khach.AccumulatedAmount == NghiepVuKhach.LamTron(tongHoaDon - tongTra),
+            TienTichLuyKhop = khach.AccumulatedAmount
+                              == NghiepVuKhach.LamTron(tongHoaDon - tongTra + tongDonHang - tongTraDonHang),
             CongNoKhop = khach.DebtBalance == tongNo
         };
     }

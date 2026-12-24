@@ -78,8 +78,16 @@ public sealed class RepoGia<T> : IRepository<T, Guid> where T : class, IEntity<G
         return Task.FromResult(entity);
     }
 
+    /// <summary>Có giá trị thì `UpdateAsync` NÉM (giả lập xung đột phiên bản lúc lưu).</summary>
+    public Exception? NemKhiSua { get; set; }
+
     public Task<T> UpdateAsync(T entity, bool autoSave = false, CancellationToken cancellationToken = default)
     {
+        if (NemKhiSua is not null)
+        {
+            return Task.FromException<T>(NemKhiSua);
+        }
+
         SoLanSua++;
         _duLieu[entity.Id] = entity;
         return Task.FromResult(entity);

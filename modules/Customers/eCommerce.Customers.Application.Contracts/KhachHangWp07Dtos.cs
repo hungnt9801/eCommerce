@@ -206,10 +206,16 @@ public class DoiChieuSoDuDto
     /// <summary>Σ hàng đã trả (`PosRetailReturns.GoodsAmount`).</summary>
     public decimal TongTraHang { get; set; }
 
+    /// <summary>Σ giá trị hàng của đơn giao vận **đã ghi sổ khách** (`D-133`).</summary>
+    public decimal TongDonHang { get; set; }
+
+    /// <summary>Σ tiền hàng của phiếu trả **đã đóng** trên các đơn ở <see cref="TongDonHang"/>.</summary>
+    public decimal TongTraDonHang { get; set; }
+
     /// <summary>Σ nợ còn lại trên các hoá đơn chưa huỷ.</summary>
     public decimal TongNoHoaDon { get; set; }
 
-    /// <summary>`AccumulatedAmount` **phải** bằng `TongHoaDon − TongTraHang` (theo công thức `D-45`).</summary>
+    /// <summary>`AccumulatedAmount` **phải** bằng `(TongHoaDon − TongTraHang) + (TongDonHang − TongTraDonHang)`.</summary>
     public bool TienTichLuyKhop { get; set; }
 
     /// <summary>`DebtBalance` **phải** bằng `TongNoHoaDon`.</summary>

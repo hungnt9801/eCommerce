@@ -21,6 +21,8 @@
          phạm vi dữ liệu, và màn chi tiết khách sẽ **rỗng** với nhân viên bị giới hạn phạm vi.
          🔒 **KHÔNG có vòng:** `Pos.Domain` chỉ trỏ `Domain.Shared` + `Kernel` (xem `PosDomainModule`). -->
     <ProjectReference Include="..\..\Pos\eCommerce.Pos.Domain\eCommerce.Pos.Domain.csproj" />
+    <!-- `SAL-006` (`D-133` (6)) — CHỈ `ISalesCustomerTurnoverReader`: vế đơn giao vận của phép đối chiếu số dư. -->
+    <ProjectReference Include="..\..\Sales\eCommerce.Sales.Application.Contracts\eCommerce.Sales.Application.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

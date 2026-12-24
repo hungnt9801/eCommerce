@@ -6,8 +6,8 @@ namespace eCommerce.Sales;
 /// <summary>
 /// 🆕 **`S14` — HỢP ĐỒNG PHIẾU TRẢ HÀNG (RMA)** (`SAL-006`).
 ///
-/// 🔐 Quyền ở **lớp hiện thực**: yêu cầu trả = `Orders.ReturnRequest` · duyệt/từ chối/ghi nhận hoàn tiền =
-/// `Orders.ReturnApprove` · nhận hàng = `Orders.Return.Receive` · đóng = `Orders.Manage` (tách **người yêu cầu ≠ người duyệt** — `BR-013`).
+/// 🔐 Quyền ở **lớp hiện thực**: yêu cầu trả = `Orders.ReturnRequest` · duyệt/từ chối/đóng/ghi nhận hoàn tiền =
+/// `Orders.ReturnApprove` · nhận hàng = `Orders.Return.Receive` (tách **người yêu cầu ≠ người duyệt** — `BR-013`).
 /// 📌 Chưa có UI: API trước, màn hình thuộc `S18`.
 /// </summary>
 public interface IOrderReturnAppService : IApplicationService
@@ -35,6 +35,11 @@ public interface IOrderReturnAppService : IApplicationService
     /// </summary>
     Task<OrderReturnDto> NhanHangAsync(Guid id, ReceiveOrderReturnInput input);
 
+    /// <summary>
+    /// Đóng phiếu khi hàng đã về đủ và tiền hoàn đã ngã ngũ; đơn đã ghi sổ khách thì trừ doanh số và điểm của khách trong cùng
+    /// UoW. NÉM `Sales:0010` (hàng chưa về, khách không gửi hàng, phiếu cũ sai tiền), `Return:0012` (tiền chưa ngã ngũ), hoặc lỗi
+    /// của cổng điểm.
+    /// </summary>
     Task<OrderReturnDto> DongAsync(Guid id);
 
     /// <summary>Ghi nhận **đã hoàn tiền** (thủ công, `Q4`).</summary>

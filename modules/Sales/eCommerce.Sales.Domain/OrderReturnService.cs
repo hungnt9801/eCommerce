@@ -303,7 +303,8 @@ public class OrderReturnService : DomainService
             new KeyValuePair<string, object?>(eCommerceMetricTags.Channel, kenh),
             new KeyValuePair<string, object?>(eCommerceMetricTags.Result, ketQua));
 
-    private static bool LaXungDotPhienBan(Exception ex)
+    /// <summary>Lỗi lưu do người khác vừa sửa cùng phiếu/đơn: phiên bản lệch, hoặc trùng số phiên bản của dòng lịch sử.</summary>
+    public static bool LaXungDotPhienBan(Exception ex)
         => ex is AbpDbConcurrencyException || LaTrungUnique(ex, SalesConsts.IndexPhienBanLichSu);
 
     /// <summary>Đọc `SqlState`/`ConstraintName` không phụ thuộc trực tiếp Npgsql.</summary>
@@ -494,12 +495,43 @@ public class OrderReturnService : DomainService
         var phieu = await KhoaVaLayAsync(id);
         var truoc = phieu.Status;
 
+        if ((await _dongTra.GetListAsync(x => x.ReturnId == id)).Any(x => x.SaiTienKieuCu))
+        {
+            throw Loi("Phiếu cũ tính sai tiền hoàn ⇒ không đóng được cho tới khi có người duyệt sửa số tiền.").WithData("returnId", id);
+        }
+
         phieu.Dong(actorType.ToString(), actorId, atUtc ?? DateTime.UtcNow);
         await _phieuTra.UpdateAsync(phieu, autoSave: false);
 
         await GhiLichSuAsync(phieu, "Lifecycle", (int)truoc, (int)phieu.Status, actorType, actorId, "DONG_PHIEU", null, atUtc ?? DateTime.UtcNow);
 
         return await LuuAsync(phieu);
+    }
+
+    /// <summary>
+    /// Số cần trừ khỏi sổ khách khi đóng <paramref name="phieu"/> (`BR-SAL-006-023`). `null` = không có gì để đảo: đơn không có
+    /// khách, hoặc chưa từng ghi sổ khách.
+    /// </summary>
+    public async Task<DaoSoKhachKhiDong?> TinhDaoSoKhachAsync(OrderReturn phieu)
+    {
+        var don = await _don.GetAsync(phieu.OrderId);
+
+        if (don.CustomerId is not { } khachId || don.CustomerLedgerPostedAtUtc is null)
+        {
+            return null;
+        }
+
+        var phieuDaDong = await _phieuTra.GetListAsync(x => x.OrderId == phieu.OrderId && x.Id != phieu.Id
+            && x.Status == ReturnLifecycleStatus.Closed);
+        var idDaDong = phieuDaDong.Select(x => x.Id).ToList();
+        var dongDaDong = await _dongTra.GetListAsync(x => idDaDong.Contains(x.ReturnId));
+        var dongPhieuNay = await _dongTra.GetListAsync(x => x.ReturnId == phieu.Id);
+
+        // Tiền HÀNG của phiếu, không gồm thuế (`D-136`). `SalesCustomerTurnoverReader` cộng cùng công thức bằng truy vấn.
+        var vTruoc = dongDaDong.Sum(x => x.RefundAmount) - phieuDaDong.Sum(x => x.TaxRefundedAmount);
+        var phieuNay = dongPhieuNay.Sum(x => x.RefundAmount) - phieu.TaxRefundedAmount;
+
+        return new DaoSoKhachKhiDong(khachId, don.Subtotal - don.DiscountTotal, vTruoc + phieuNay, vTruoc);
     }
 
     /// <summary>Ghi nhận **đã hoàn tiền** (thủ công) — `Q4`: chỉ ghi nhận, không gọi cổng.</summary>
@@ -708,6 +740,12 @@ public class OrderReturnService : DomainService
         public string Kenh { get; set; } = "unknown";
     }
 }
+
+/// <summary>Tham số đảo sổ khách của một phiếu trả vừa đóng.</summary>
+/// <param name="T">Tiền hàng của cả đơn.</param>
+/// <param name="V">Σ tiền hàng của các phiếu đã đóng, kể cả phiếu này.</param>
+/// <param name="VTruoc">Như <paramref name="V"/>, không tính phiếu này.</param>
+public sealed record DaoSoKhachKhiDong(Guid KhachId, decimal T, decimal V, decimal VTruoc);
 
 /// <summary>🆕 **`S14`** — sinh **mã phiếu trả** `RT-yyyyMMdd-N` (hàm **THUẦN**, test được không cần DB).</summary>
 public static class SinhSoPhieuTra

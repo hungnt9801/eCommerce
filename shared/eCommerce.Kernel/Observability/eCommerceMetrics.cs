@@ -163,7 +163,7 @@ public static class eCommerceMetricNames
     public const string PromotionVoucherReservationExpiredTotal = "promotion_voucher_reservation_expired_total";
 
     // ---- ĐIỂM THƯỞNG (`LOY-001` §13 — 7 metric, `W31-2c` lượt ③b). Nhãn CHỈ `module`/`channel`/`result`/`reason`; CẤM `customerId` (xem `Forbidden`). ----
-    /// <summary>Số bút toán **cộng** điểm (`Earn` từ cổng POS, `Adjust (+)`) — Counter, nhãn `module`, `channel` (`pos`/`adjust`). Đếm **bút toán**, không cộng số điểm.</summary>
+    /// <summary>Số bút toán **cộng** điểm (`Earn` từ cổng POS và đơn `Sales`, `Adjust (+)`) — Counter, nhãn `module`, `channel` (`pos`/`sales`/`adjust`). Đếm **bút toán**, không cộng số điểm.</summary>
     public const string LoyaltyPointsEarnedTotal = "loyalty_points_earned_total";
 
     /// <summary>Số lần **tiêu** điểm — Counter, nhãn `module`, `result` (`applied`/`rejected`); chỉ tăng SAU commit.</summary>

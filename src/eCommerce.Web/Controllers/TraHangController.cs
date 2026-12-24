@@ -21,8 +21,8 @@ namespace eCommerce.Web.Controllers;
 /// giải quyết được vấn đề nó sinh ra để giải quyết.**
 ///
 /// 🔐 **KHÔNG thêm quyền mới.** `[Authorize]` ở đây chỉ là **xác thực**; lớp cưỡng chế thật là
-/// `OrderReturnAppService` (`Orders` cho đọc · `Orders.Return.Approve` cho duyệt/từ chối/hoàn tiền ·
-/// `Orders.Return.Receive` cho nhận hàng · `Orders.Manage` cho đóng). 📌 Nút nào người dùng **không** có quyền thì **không render**, nhưng
+/// `OrderReturnAppService` (`Orders` cho đọc · `Orders.Return.Approve` cho duyệt/từ chối/đóng/hoàn tiền ·
+/// `Orders.Return.Receive` cho nhận hàng). 📌 Nút nào người dùng **không** có quyền thì **không render**, nhưng
 /// quyền vẫn do app service quyết — ẩn nút **không phải** là bảo vệ.
 ///
 /// 🚨 **BẮT `BusinessException` ĐỂ HIỆN ĐÚNG MÃ** (`eCommerce:Sales:0010`/`0011`, `eCommerce:Lock:0001`)
@@ -62,7 +62,7 @@ public class TraHangController : Controller
         // 📌 Ẩn nút theo quyền = **thông tin cho người dùng**, KHÔNG phải lớp bảo vệ (xem chú thích lớp).
         ViewBag.CoQuyenDuyet = await _quyen.IsGrantedAsync(eCommerceConsts.Permissions.Orders.ReturnApprove);
         ViewBag.CoQuyenNhan = await _quyen.IsGrantedAsync(eCommerceConsts.Permissions.Orders.ReturnReceive);
-        ViewBag.CoQuyenDong = await _quyen.IsGrantedAsync(eCommerceConsts.Permissions.Orders.Manage);
+        ViewBag.CoQuyenDong = await _quyen.IsGrantedAsync(eCommerceConsts.Permissions.Orders.ReturnApprove);
 
         // 🆕 `S14G` — HUỶ phiếu dùng **đúng quyền của người yêu cầu trả** (`Orders.ReturnRequest`), không phải
         // quyền duyệt: huỷ là *"rút yêu cầu của mình"*, không phải *"quyết định thay khách"*.

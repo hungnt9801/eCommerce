@@ -36,19 +36,22 @@ public class OrderStatusAppService : ApplicationService, IOrderStatusAppService
     private readonly IRepository<OrderStatusHistory, Guid> _lichSu;
     private readonly IStockReservationGateway _giuCho;
     private readonly ICustomerReturnGateway _nhapHangHoan;
+    private readonly OrderFulfillmentTransition _chuyenThucHien;
 
     public OrderStatusAppService(
         IRepository<Order, Guid> donHang,
         IRepository<OrderLine, Guid> dongDon,
         IRepository<OrderStatusHistory, Guid> lichSu,
         IStockReservationGateway giuCho,
-        ICustomerReturnGateway nhapHangHoan)
+        ICustomerReturnGateway nhapHangHoan,
+        OrderFulfillmentTransition chuyenThucHien)
     {
         _donHang = donHang;
         _dongDon = dongDon;
         _lichSu = lichSu;
         _giuCho = giuCho;
         _nhapHangHoan = nhapHangHoan;
+        _chuyenThucHien = chuyenThucHien;
     }
 
     /// <inheritdoc />
@@ -68,12 +71,12 @@ public class OrderStatusAppService : ApplicationService, IOrderStatusAppService
 
         KiemPhienBan(don.FulfillmentVersion, input.ExpectedVersion, OrderAxis.Fulfillment);
 
-        var lichSu = don.ChuyenThucHien(
+        var lichSu = await _chuyenThucHien.ChuyenAsync(
+            don,
             input.ToStatus,
             StatusActorType.Staff,
             CurrentUser.Id,
             input.ReasonCode,
-            correlationId: null,
             input.ReasonText);
 
         // 🆕 **`WP-05`** — bút toán kho của bước này (hàm thuần quyết định, xem `D-39`).
