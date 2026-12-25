@@ -7,6 +7,7 @@
 > **Đồng bộ sau khi ký, N301 (25/12/2026, lát `W30-2d`):** áp `D-663` (§2) và `D-664` (§3.3, §3.6, R1); ghi hiện trạng guard đóng phiếu ở §5.5. Hai quyết định này là `TẠM CHỐT`, người xác nhận khi duyệt lô.
 > **Đồng bộ N302 (25/12/2026, lát `W30-2e`):** áp `D-665` (§3.1, §3.6, §5.5, `AQ13`), cũng `TẠM CHỐT`; ghi as-built ở §2 B5, §3.1, §3.4–§3.6, §5.5, §6.
 > **Đồng bộ N303 (25/12/2026, lát `W30-2f`):** áp `D-667` (§3.1, §3.6, §5.5), `D-670` (§3.1, §3.5, §3.6, §5.6, §7), `D-671` (§3.5, §5.4, §5.6), `D-672` (§5.6), đều `TẠM CHỐT`; điều kiện bật cờ cổng ở §5.6 nhiều hơn bản đã ký (`AQ4`). Ghi as-built ở §6, §7, §11.
+> **Đồng bộ N304 (25/12/2026, lát `W30-2g`):** không có quyết định mới, chỉ ghi as-built của API `v1` ở §3.5, §3.6, §6, §7 (`953f6747`).
 > Mọi `file:dòng` đọc trong phiên N296 bằng đồ thị + `Read`. Ghi **"chưa đối chiếu"** = chưa mở code hoặc chưa đo.
 > 📄 `-arch` là tài liệu bổ trợ, ngoài mẫu 16 mục của `check-feature-doc.ps1 -WP14`.
 
@@ -155,18 +156,18 @@ Hai bảng hoàn tiền **không** trùng nghĩa (trả lời Q7 của SRS): `Or
 
 ### 3.5 API, quyền, Setting, metric
 
-**API:** controller mới `OrderReturnsController`, `[Route("api/v1/order-returns")]`, `[Authorize]` cấp class, uỷ quyền 1:1 cho `IOrderReturnAppService` (giữ tên method tiếng Việt có sẵn). App service gắn `[RemoteService(IsEnabled = false)]` để không còn route quy ước thứ hai.
+**API (có từ 2g):** `OrderReturnsController` (`src/eCommerce.HttpApi/Controllers/OrderReturnsController.cs:15-18`), `[Route("api/v1/order-returns")]`, 12 route, uỷ quyền 1:1 cho `IOrderReturnAppService` (giữ tên method tiếng Việt có sẵn). Cấp class đòi `Orders.Default`, nên mỗi route cần **cả** `Orders.Default` **và** quyền ở bảng dưới. App service gắn `[RemoteService(IsEnabled = false)]` nên không có route quy ước thứ hai.
 
 | Route | Method app service | Quyền |
 |---|---|---|
-| `GET /` (phân trang + lọc 3 trục, đơn, khoảng ngày) | `GetPagedAsync` (mới) | `Orders.Return.View` |
-| `GET /{id}` · `GET /{id}/history` | `GetAsync` · `GetHistoryAsync` (mới) | `Orders.Return.View` |
+| `GET /` (phân trang + lọc 3 trục, đơn, khoảng ngày) | `GetPagedAsync` | `Orders.Return.View` |
+| `GET /{id}` · `GET /{id}/history` | `GetAsync` · `GetHistoryAsync` | `Orders.Return.View` |
 | `POST /` · `POST /{id}/cancel` | `TaoPhieuAsync` · `HuyAsync` | `Orders.Return.Request` |
 | `POST /{id}/approve` · `/reject` | `DuyetAsync` · `TuChoiAsync` | `Orders.Return.Approve` |
 | `POST /{id}/receipt` | `NhanHangAsync` + `ReceiptRevision` bắt buộc | `Orders.Return.Receive` |
 | `POST /{id}/refund/manual` | `GhiNhanHoanTienAsync` + `AttemptNo`, `EvidenceReference` | `Orders.Return.RefundManual` |
 | `POST /{id}/refund/settle` | `ChotTienHoanAsync(id, ChotTienHoanInput)`. DTO riêng, không dùng `LyDoTraHangInput`: `LyDo` không gắn `[Required]` nên thiếu lý do ra `Sales:0010` của domain, không phải lỗi validation | `Orders.Return.RefundManual` |
-| `POST /{id}/refund` | `HoanQuaCongAsync(id, HoanQuaCongInput)`, input `{ AttemptNo, SoTien }` (có từ 2f, tắt mặc định; route ở 2g). `AttemptNo` không gắn `[Range]`: thiếu hoặc sai ra `Sales:0010` của domain. Trả `200` **chỉ khi tiền đã ra**, mọi kết quả khác đều NÉM (`D-670`, §5.6) | `Payments.Refund` |
+| `POST /{id}/refund` | `HoanQuaCongAsync(id, HoanQuaCongInput)`, input `{ AttemptNo, SoTien }` (tắt mặc định). `AttemptNo` không gắn `[Range]`: thiếu hoặc sai ra `Sales:0010` của domain. Trả `200` **chỉ khi tiền đã ra**, mọi kết quả khác đều NÉM (`D-670`, §5.6) | `Payments.Refund` |
 | `POST /{id}/close` | `DongAsync` | `Orders.Return.Approve` |
 
 - Quyền mới: 3 (`Return.Receive`, `Return.View`, `Return.RefundManual`), khai ở **cả** hằng `src/eCommerce.Domain.Shared/eCommerceConsts.cs:99` và provider. Nhận hàng và đóng phiếu hôm nay cùng dùng `Orders.Manage`, hoàn tay dùng `Return.Approve`; đổi quyền ở lát sửa chính thao tác đó (2c nhận, 2d đóng, 2e hoàn tay), kèm điều kiện hiện nút của `TraHangController`. Vai trò đang có mỗi `Orders.Manage` sẽ mất hai nút đầu (R11). Đóng phiếu: §9 S9.
@@ -198,6 +199,10 @@ Hai bảng hoàn tiền **không** trùng nghĩa (trả lời Q7 của SRS): `Or
 | `eCommerce:Messaging:0001` | `409` (đã map) | cùng `IdempotencyKey` khác nội dung. SRS ghi `0002` là **sai mã**: `0002` = đang xử lý (`modules/Messaging/eCommerce.Messaging.Domain/Idempotency/MessagingErrorCodes.cs:14-17`) |
 
 Map ở Host tại `src/eCommerce.HttpApi.Host/eCommerceHttpApiHostModule.cs:586-601`, gồm cả `Payment:0011`, `Payment:0012`; mã không map thì ra `403`.
+
+**Phiếu không có hoặc thuộc tenant khác ⇒ `404`, không có `error.code`**, ở cả đường đọc lẫn đường ghi: `OrderReturnService.KhoaVaLayAsync` ném `EntityNotFoundException` (`modules/Sales/eCommerce.Sales.Domain/OrderReturnService.cs:973`), trước 2g đường ghi ra `Sales:0010`. Màn MVC `/TraHang` bắt lỗi này, rollback rồi hiện "không tìm thấy phiếu trả".
+
+**Giá trị enum từ ngoài vào chỉ nhận đúng một tên**, không phân biệt hoa thường; số (`99`) và danh sách phẩy (`Approved,Rejected`) đều bị từ chối. `disposition` sai ⇒ `Sales:0010`. Bộ lọc `status`/`goodsStatus`/`refundStatus` sai ⇒ `400` validation, không có `error.code`, không lặng lẽ bỏ bộ lọc.
 
 **Lỗi ràng buộc DB có hai lớp:**
 
@@ -433,7 +438,7 @@ Ngoài HTTP không ai đặt mã tương quan, nên mỗi lượt job, ở từn
 | **`W30-2d`** sổ khách + guard đóng phiếu | `B1`/`B2`, cửa chuyển `Delivered`, `ISalesCustomerTurnoverReader`, đối chiếu số dư, 2 `ProjectReference` + test ranh giới. Đóng phiếu: gọi `B2`, cấm `NotReturned`, cấm phiếu cũ sai tiền, quyền `Return.Approve` (cả nút MVC) | Loyalty, Sales, Customers, `eCommerce.Web` | 38, 54 (iv), 55 (ii); `LOY-001` 14, 51 | ~580 |
 | **`W30-2e`** hoàn tay có chứng từ | port 2 method đầu + `Payment:0011`, `Payment:0012` (mã, map Host), tách `PaymentRefundRecorder`, `GhiNhanHoanTienAsync` theo §5.5, `ChotTienHoanAsync` (sau `AQ3`), quyền `Return.RefundManual`, form MVC thêm ô chứng từ và `attemptNo`, 6 ETO, 2 metric (`sales_return_closed_total`, `sales_refunded_minor_units_total`) | PaymentHub, Sales, `src/`, `eCommerce.Web` | 01, 13, 16, 18, 25, 33, 43, 50 (i, iii, iv, vii), 52, 54 (trừ ii, iv), 55 (iii, vi), 56 (i) | **thực tế ~1.080, vượt trần 600** (`4c7ee1f2` + `4111962e`) |
 | **`W30-2f`** cổng + job | port 3 method sau, `HoanQuaCongAsync`, `Return:0016`, cờ `Sales:Workers:Enabled`, job + worker đối soát, metric `sales_refund_unknown_total` | PaymentHub, Sales, `src/`, Kernel | 14, 17, 19, 36, 50 (vi), 51, 54 (ii), 56 (ii) | **thực tế ~980 ròng** (thêm 1.024, bỏ 50), **vượt trần 600** (`980fcf97`) |
-| **`W30-2g`** API | controller, `GetPagedAsync`, `GetHistoryAsync`, ma trận `200/401/403`, `pnpm gen:api`. `[UnitOfWork(isTransactional: false)]` lặp lại ở action tạo phiếu và hoàn qua cổng | `src/eCommerce.HttpApi`, Sales | 26, 28, 32, 37, 39, 49 (ii, iii) | ~400 |
+| **`W30-2g`** API | controller, `GetPagedAsync`, `GetHistoryAsync`, ma trận `200/401/403`, `pnpm gen:api`. `[UnitOfWork(isTransactional: false)]` lặp lại ở action tạo phiếu và hoàn qua cổng. Thêm khi code: `404` ở đường ghi và đọc enum đúng một tên (§3.6) | `src/eCommerce.HttpApi`, Sales, `eCommerce.Web` | 26, 28, 32, 37, 39, 49 (ii, iii) | **thực tế +407/−27** ở `modules`, `src`, `shared` (`953f6747`), 0 migration |
 | **`W30-2h`** vận đơn hoàn + quá hạn | §5.7 (thứ tự xét, đơn tới `ReturnConfirmed`, nhánh DLQ); job quá hạn theo §5.8 | Sales | 11 (tầng dịch vụ), 12, 46, 47 (gồm v), 55 (i, iv, v, vii, viii); `shp-002` 32 (vế Sales) | ~380 |
 
 **Sau mỗi lát**, build, unit, integration và `tools/kiem-e2e.ps1` phải xanh, đường tạo → duyệt → nhận → đóng phiếu không đứt. ORCH phân vai cho phần sửa `kiem-e2e.ps1`; nó đi **cùng commit** với code của lát.
@@ -449,7 +454,7 @@ Ngoài HTTP không ai đặt mã tương quan, nên mỗi lượt job, ở từn
 
 Từ 2a tới trước 2e **không phát hành**: hoàn tay trong khoảng đó chưa đòi chứng từ và chưa sinh dòng `OrdRefunds`.
 
-Thứ tự bắt buộc: `2a → 2b → 2c → 2d → 2e → 2f → 2g → 2h`. 2d cần công thức tiền của 2b (`V` của `B2`); 2f cần port của 2e; 2h cần cửa chuyển trạng thái của 2d và cờ worker của 2f. Phần N2 của 2b **không** vào `main` hay bản phát hành nào thiếu nút tạo phiếu của `W30-3` (R7). Khoá theo đơn của `BR-SAL-003-019` không nằm trong lát nào (`D-650`). Lát có DI mới (2c–2f, 2h) ⇒ khởi động Host thật. 0 sửa `eCommerce.slnx`/`Directory.Packages.props`. Đường `TC-31` (metric) kiểm ở mọi lát thêm metric. Lát 2a vượt 600 dòng thì dời CR-2 và 4 Setting sang 2b, **không** dời phần "cùng commit với migration". Lát 2e đã vượt trần (~1.080 dòng thêm, không tính test và tệp sinh) mà 6 ETO **không** tách lát riêng như bản trước của mục này dặn: tất cả nằm trong commit `4c7ee1f2`, nên lùi ETO thì phải lùi cả lát. Không guard nào bị bỏ. Lát 2f cũng vượt trần (`980fcf97`, số đo ở bảng đầu mục, không tính test): port, thao tác hoàn và job nằm chung một commit, vì thiếu job thì phiếu chưa rõ không có đường ra. Hai sửa lỗi đi kèm là commit riêng, lùi được một mình: `471c9457` (`D-666`), `28dfcc3a` (`D-667`). Lùi 2f mà không cần revert: để cờ `GatewayRefundEnabled` tắt như mặc định.
+Thứ tự bắt buộc: `2a → 2b → 2c → 2d → 2e → 2f → 2g → 2h`. 2d cần công thức tiền của 2b (`V` của `B2`); 2f cần port của 2e; 2h cần cửa chuyển trạng thái của 2d và cờ worker của 2f. Phần N2 của 2b **không** vào `main` hay bản phát hành nào thiếu nút tạo phiếu của `W30-3` (R7). Khoá theo đơn của `BR-SAL-003-019` không nằm trong lát nào (`D-650`). Lát có DI mới (2c–2f, 2h) ⇒ khởi động Host thật. 0 sửa `eCommerce.slnx`/`Directory.Packages.props`. Đường `TC-31` (metric) kiểm ở mọi lát thêm metric. Lát 2a vượt 600 dòng thì dời CR-2 và 4 Setting sang 2b, **không** dời phần "cùng commit với migration". Lát 2e đã vượt trần (~1.080 dòng thêm, không tính test và tệp sinh) mà 6 ETO **không** tách lát riêng như bản trước của mục này dặn: tất cả nằm trong commit `4c7ee1f2`, nên lùi ETO thì phải lùi cả lát. Không guard nào bị bỏ. Lát 2f cũng vượt trần (`980fcf97`, số đo ở bảng đầu mục, không tính test): port, thao tác hoàn và job nằm chung một commit, vì thiếu job thì phiếu chưa rõ không có đường ra. Hai sửa lỗi đi kèm là commit riêng, lùi được một mình: `471c9457` (`D-666`), `28dfcc3a` (`D-667`). Lùi 2f mà không cần revert: để cờ `GatewayRefundEnabled` tắt như mặc định. Lát 2g nằm trong trần (số đo không tính test và tệp sinh); không có migration nên lùi bằng revert `953f6747`. Khi `W30-3` đã có màn gọi route thì phải lùi các màn đó trước.
 
 ## 7. FE cần gì ở `W30-3`
 
@@ -459,10 +464,10 @@ Thứ tự bắt buộc: `2a → 2b → 2c → 2d → 2e → 2f → 2g → 2h`. 
 | Chi tiết phiếu | `GET /{id}`, `/{id}/history` | Nút theo trạng thái + quyền; server vẫn kiểm |
 | Nhận hàng | `POST /{id}/receipt` | Gửi **số luỹ kế** + `receiptRevision = last + 1`; khoá ô "cách xử lý" sau đợt đầu |
 | Hoàn tay / chốt tiền | `POST /{id}/refund/manual`, `/settle` | Hiện đã hoàn / đề nghị / còn lại; bắt buộc chứng từ hoặc lý do; gửi `attemptNo = last + 1` |
-| Hoàn qua cổng | `POST /{id}/refund` | **Ẩn** khi cờ tắt (DTO trả `gatewayRefundEnabled`) hoặc hết lượt qua cổng. Gửi `attemptNo = last + 1` và `soTien`. Chỉ `200` mới báo "đã hoàn". Gặp `409`, `502` hoặc mất mạng ⇒ **tải lại phiếu**, **cấm** tự tăng `attemptNo` rồi gửi lại (`D-670`). `Return:0016` ⇒ tiền chưa ra, mời thử lại hoặc hoàn tay; `Return:0009` ⇒ chờ đối soát, không mời hoàn lại. Lần hoàn không có `ProviderRefundId` ⇒ hiện "Cổng không trả mã hoàn", không hiện chuỗi `PayRefunds:…` như số chứng từ (`D-671`) |
+| Hoàn qua cổng | `POST /{id}/refund` | **Ẩn** khi `gatewayRefundEnabled = false` hoặc `gatewayRefundAttemptsExhausted = true` (hết lượt qua cổng, chỉ còn hoàn tay). Gửi `attemptNo = last + 1` và `soTien`. Chỉ `200` mới báo "đã hoàn". Gặp `409`, `502` hoặc mất mạng ⇒ **tải lại phiếu**, **cấm** tự tăng `attemptNo` rồi gửi lại (`D-670`). `Return:0016` ⇒ tiền chưa ra, mời thử lại hoặc hoàn tay; `Return:0009` ⇒ chờ đối soát, không mời hoàn lại. Dòng `refunds[]` có `method = Original`, `status = Succeeded` mà `providerRefundId` trống ⇒ hiện "Cổng không trả mã hoàn"; `evidenceReference` của lần qua cổng luôn `null`, chuỗi `PayRefunds:…` không ra tới client (`D-671`) |
 | Chi tiết đơn (màn #11) | `GET ?orderId=` | Thêm khối "Phiếu trả" + **nút tạo phiếu** (điều kiện phát hành của `AQ10`: hôm nay chưa màn nào tạo được phiếu); `IdempotencyKey` sinh **một lần khi mở form**; `Order:0001`/`0006`/`0010` vẫn trả `403` nên màn phải đọc `error.code` |
 
-`OrderReturnDto` thêm (additive): `RefundStatus`, `TaxRefundedAmount`, `RefundProposedAmount`, `LastReceiptRevision`, `LastRefundAttemptNo`, `GatewayRefundEnabled`, `AlreadyExists`, `Refunds[]`; dòng thêm `TaxAmount`, `OrderLineQuantity`. Tới 2f mới có `RefundStatus`, `RefundProposedAmount`, `LastReceiptRevision`, `LastRefundAttemptNo`; phần còn lại, gồm `GatewayRefundEnabled`, thêm ở 2g. Lỗi phân loại theo `error.code`, không theo HTTP. Màn MVC `/TraHang` giữ, chỉ sửa cho chạy được; màn này có duyệt/nhận/đóng/huỷ/ghi hoàn tiền nhưng **không có** nút tạo phiếu, và WP-30 không thêm vào đó.
+`OrderReturnDto` thêm (additive): `RefundStatus`, `TaxRefundedAmount`, `RefundProposedAmount`, `LastReceiptRevision`, `LastRefundAttemptNo`, `GatewayRefundEnabled`, `GatewayRefundAttemptsExhausted`, `AlreadyExists`, `Refunds[]`; dòng thêm `TaxAmount`, `OrderLineQuantity`. Có đủ từ 2g. Lỗi nghiệp vụ phân loại theo `error.code`, không theo HTTP. Ba loại lỗi **không có** `error.code`, FE phải đọc theo HTTP: `400` do model binding, `400` do bộ lọc trạng thái lạ, `404` không thấy phiếu (§3.6). Màn MVC `/TraHang` giữ, chỉ sửa cho chạy được; màn này có duyệt/nhận/đóng/huỷ/ghi hoàn tiền nhưng **không có** nút tạo phiếu, và WP-30 không thêm vào đó.
 
 ## 8. Phần fail-closed và rủi ro
 
