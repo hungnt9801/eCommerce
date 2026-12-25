@@ -98,7 +98,7 @@ public class TraHangController : Controller
 
             TempData["ThongBaoTraHang"] = $"Đã DUYỆT phiếu {kq.ReturnNumber} (đơn chuyển sang ReturnApproved).";
         }
-        catch (BusinessException ex)
+        catch (Exception ex) when (ex is BusinessException or EntityNotFoundException)
         {
             await GhiLoiAsync(ex, "duyệt");
         }
@@ -127,7 +127,7 @@ public class TraHangController : Controller
 
             TempData["ThongBaoTraHang"] = $"Đã TỪ CHỐI phiếu {kq.ReturnNumber} và trả lại phần giữ chỗ trả.";
         }
-        catch (BusinessException ex)
+        catch (Exception ex) when (ex is BusinessException or EntityNotFoundException)
         {
             await GhiLoiAsync(ex, "từ chối");
         }
@@ -172,7 +172,7 @@ public class TraHangController : Controller
 
             TempData["ThongBaoTraHang"] = $"Đã HUỶ phiếu {kq.ReturnNumber} và trả lại phần giữ chỗ trả.";
         }
-        catch (BusinessException ex)
+        catch (Exception ex) when (ex is BusinessException or EntityNotFoundException)
         {
             await GhiLoiAsync(ex, "huỷ");
         }
@@ -240,7 +240,7 @@ public class TraHangController : Controller
             TempData["ThongBaoTraHang"] =
                 $"Đã NHẬN HÀNG phiếu {kq.ReturnNumber}: {kq.Status} · hàng {kq.GoodsStatus}.";
         }
-        catch (BusinessException ex)
+        catch (Exception ex) when (ex is BusinessException or EntityNotFoundException)
         {
             await GhiLoiAsync(ex, "nhận hàng");
         }
@@ -259,7 +259,7 @@ public class TraHangController : Controller
 
             TempData["ThongBaoTraHang"] = $"Đã ĐÓNG phiếu {kq.ReturnNumber}.";
         }
-        catch (BusinessException ex)
+        catch (Exception ex) when (ex is BusinessException or EntityNotFoundException)
         {
             await GhiLoiAsync(ex, "đóng");
         }
@@ -311,7 +311,7 @@ public class TraHangController : Controller
                 $"Đã GHI NHẬN hoàn tiền phiếu {kq.ReturnNumber}: {tien:N0} {kq.RefundCurrency} " +
                 $"(luỹ kế {kq.RefundedAmount:N0}).";
         }
-        catch (BusinessException ex)
+        catch (Exception ex) when (ex is BusinessException or EntityNotFoundException)
         {
             await GhiLoiAsync(ex, "ghi nhận hoàn tiền");
         }
@@ -338,7 +338,7 @@ public class TraHangController : Controller
 
             TempData["ThongBaoTraHang"] = $"Đã CHỐT TIỀN HOÀN phiếu {kq.ReturnNumber}: {kq.RefundStatus}.";
         }
-        catch (BusinessException ex)
+        catch (Exception ex) when (ex is BusinessException or EntityNotFoundException)
         {
             await GhiLoiAsync(ex, "chốt tiền hoàn");
         }
@@ -354,11 +354,17 @@ public class TraHangController : Controller
     /// Rollback tường minh: lỗi bị bắt ở đây nên ABP coi action thành công và sẽ **commit** phần đã ghi dở trong UoW của
     /// request (phiếu đã đổi trạng thái mà đơn thì chưa).
     /// </summary>
-    private async Task GhiLoiAsync(BusinessException ex, string hanhDong)
+    private async Task GhiLoiAsync(Exception ex, string hanhDong)
     {
         if (_uow.Current is { } uow)
         {
             await uow.RollbackAsync();
+        }
+
+        if (ex is not BusinessException loi)
+        {
+            TempData["LoiTraHang"] = $"Không {hanhDong} được phiếu: không tìm thấy phiếu trả.";
+            return;
         }
 
         var chiTiet = string.IsNullOrWhiteSpace(ex.Message)
@@ -366,7 +372,7 @@ public class TraHangController : Controller
                 ? "Kiểm lại trạng thái hiện tại của phiếu (và quyền của bạn) rồi thử lại."
                 : ex.Message;
 
-        TempData["LoiTraHang"] = $"Không {hanhDong} được phiếu: [{ex.Code}] {chiTiet}";
+        TempData["LoiTraHang"] = $"Không {hanhDong} được phiếu: [{loi.Code}] {chiTiet}";
     }
 
     private IActionResult QuayLai(Guid? donId)

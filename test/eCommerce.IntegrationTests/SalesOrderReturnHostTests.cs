@@ -26,7 +26,7 @@ namespace eCommerce.IntegrationTests;
 [Collection("loyalty-host")]
 public partial class SalesOrderReturnHostTests(LoyaltyHostFixture ha)
 {
-    private async Task<T> TrongUowAsync<T>(Func<IServiceProvider, Task<T>> viec)
+    internal async Task<T> TrongUowAsync<T>(Func<IServiceProvider, Task<T>> viec)
     {
         using var scope = ha.Di.CreateScope();
         var sp = scope.ServiceProvider;
@@ -36,7 +36,7 @@ public partial class SalesOrderReturnHostTests(LoyaltyHostFixture ha)
         return kq;
     }
 
-    private async Task<object?> DocAsync(string sql, params object[] thamSo)
+    internal async Task<object?> DocAsync(string sql, params object[] thamSo)
     {
         await using var cmd = ha.Nguon.CreateCommand(sql);
         foreach (var t in thamSo)
@@ -48,7 +48,7 @@ public partial class SalesOrderReturnHostTests(LoyaltyHostFixture ha)
     }
 
     /// <summary>Mỗi lời gọi một scope + UoW riêng (interceptor của ABP), dưới danh nghĩa `admin` đã seed — không stub quyền.</summary>
-    private async Task<T> GoiAsync<T>(Func<IOrderReturnAppService, Task<T>> viec)
+    internal async Task<T> GoiAsync<T>(Func<IOrderReturnAppService, Task<T>> viec)
     {
         var adminId = (Guid)(await DocAsync("""select "Id" from "AbpUsers" where "NormalizedUserName" = 'ADMIN' and "TenantId" is null"""))!;
 
@@ -72,7 +72,7 @@ public partial class SalesOrderReturnHostTests(LoyaltyHostFixture ha)
     /// Phiếu của ca trước không được ảnh hưởng ca sau (số phiếu cấp theo số phiếu trong ngày). Xoá phiếu thì số được cấp lại,
     /// nên phải xoá cả chứng từ kho `TH-RT-*`: còn sót thì cổng kho coi là gọi lại và bỏ qua ghi sổ.
     /// </summary>
-    private async Task DonPhieuCuAsync()
+    internal async Task DonPhieuCuAsync()
     {
         if (_giuPhieuCu)
         {
@@ -95,7 +95,7 @@ public partial class SalesOrderReturnHostTests(LoyaltyHostFixture ha)
     }
 
     /// <summary>Đơn đã giao, một dòng 3 cái × 100.000, trong đó <paramref name="daTraTruoc"/> đã trả/đang giữ từ trước.</summary>
-    private async Task<(Guid DonId, Guid DongId, Guid KhoId, string Sku)> GieoDonDaGiaoAsync(int daTraTruoc = 0)
+    internal async Task<(Guid DonId, Guid DongId, Guid KhoId, string Sku)> GieoDonDaGiaoAsync(int daTraTruoc = 0)
     {
         await DonPhieuCuAsync();
 
@@ -134,7 +134,7 @@ public partial class SalesOrderReturnHostTests(LoyaltyHostFixture ha)
         return (donId, dongId, khoId, sku);
     }
 
-    private static CreateOrderReturnInput YeuCau(Guid donId, Guid dongId, Guid khoId, int soLuong) => new()
+    internal static CreateOrderReturnInput YeuCau(Guid donId, Guid dongId, Guid khoId, int soLuong) => new()
     {
         OrderId = donId,
         WarehouseId = khoId,
@@ -147,7 +147,7 @@ public partial class SalesOrderReturnHostTests(LoyaltyHostFixture ha)
     /// Tạo phiếu thẳng qua dịch vụ miền trong một UoW thật — cho các ca **không** đo đường tạo, để mỗi ca đỏ đúng vì điều nó kiểm.
     /// Đường tạo qua app service do ca "không đứt" đo.
     /// </summary>
-    private Task<(Guid Id, string ReturnNumber)> TaoQuaDichVuAsync(
+    internal Task<(Guid Id, string ReturnNumber)> TaoQuaDichVuAsync(
         Guid donId, Guid dongId, Guid khoId, int soLuong, DateTime? atUtc = null)
         => TrongUowAsync(async sp =>
         {
@@ -158,7 +158,7 @@ public partial class SalesOrderReturnHostTests(LoyaltyHostFixture ha)
         });
 
     /// <summary>`Status|GoodsStatus|RefundStatus|RefundedAmount|Version`.</summary>
-    private async Task<string> PhieuAsync(Guid returnId)
+    internal async Task<string> PhieuAsync(Guid returnId)
         => (string)(await DocAsync("""
             select concat_ws('|', "Status", "GoodsStatus", "RefundStatus", "RefundedAmount"::bigint, "Version")
             from "OrdReturns" where "Id" = $1
@@ -167,7 +167,7 @@ public partial class SalesOrderReturnHostTests(LoyaltyHostFixture ha)
     private async Task<int> TrucKetThucAsync(Guid donId)
         => (int)(await DocAsync("""select "ReturnStatus" from "OrdOrders" where "Id" = $1""", donId))!;
 
-    private async Task<int> DaGiuAsync(Guid dongId)
+    internal async Task<int> DaGiuAsync(Guid dongId)
         => (int)(await DocAsync("""select "ReturnedQuantity" from "OrdOrderLines" where "Id" = $1""", dongId))!;
 
     private async Task<long> DemLichSuAsync(Guid returnId, string truc)
@@ -306,7 +306,7 @@ public partial class SalesOrderReturnHostTests(LoyaltyHostFixture ha)
 
     // ── Lát `W30-2b`: tạo phiếu đúng ─────────────────────────────────────────────────────────────
 
-    private async Task<long> DemPhieuAsync(Guid donId)
+    internal async Task<long> DemPhieuAsync(Guid donId)
         => (long)(await DocAsync("""select count(*) from "OrdReturns" where "OrderId" = $1""", donId))!;
 
     /// <summary>TC-09 — hai request cùng khoá, cùng nội dung, chạy song song: một phiếu, đúng một bên báo `AlreadyExists`.</summary>
@@ -529,7 +529,7 @@ public partial class SalesOrderReturnHostTests(LoyaltyHostFixture ha)
     // ── Lát `W30-2c`: nhận hàng nhiều đợt ────────────────────────────────────────────────────────
 
     /// <summary>Phiếu đã duyệt, mỗi phần tử của <paramref name="soLuong"/> là một dòng trả **cùng SKU** (hai dòng đơn khác nhau).</summary>
-    private async Task<(Guid DonId, Guid PhieuId, string So, List<Guid> Dong, Guid KhoId, string Sku)> GieoPhieuDaDuyetAsync(params int[] soLuong)
+    internal async Task<(Guid DonId, Guid PhieuId, string So, List<Guid> Dong, Guid KhoId, string Sku)> GieoPhieuDaDuyetAsync(params int[] soLuong)
     {
         var (donId, dongId, khoId, sku) = await GieoDonDaGiaoAsync();
         var dongDon = new List<Guid> { dongId };
@@ -555,7 +555,7 @@ public partial class SalesOrderReturnHostTests(LoyaltyHostFixture ha)
     private Task<OrderReturnDto> NhanAsync(Guid phieuId, int dot, params (Guid Dong, int SoLuong, string XuLy)[] dong)
         => GoiAsync(s => s.NhanHangAsync(phieuId, DotNhan(dot, dong)));
 
-    private static ReceiveOrderReturnInput DotNhan(int dot, params (Guid Dong, int SoLuong, string XuLy)[] dong) => new()
+    internal static ReceiveOrderReturnInput DotNhan(int dot, params (Guid Dong, int SoLuong, string XuLy)[] dong) => new()
     {
         ReceiptRevision = dot,
         Lines = dong.Select(x => new ReceiveOrderReturnLineInput
@@ -826,11 +826,11 @@ public partial class SalesOrderReturnHostTests(LoyaltyHostFixture ha)
 
     // ── Lát `W30-2e`: hoàn tay có chứng từ ───────────────────────────────────────────────────────
 
-    private static GhiNhanHoanTienInput Hoan(int lan, decimal soTien, string? chungTu = "UNC-1")
+    internal static GhiNhanHoanTienInput Hoan(int lan, decimal soTien, string? chungTu = "UNC-1")
         => new() { AttemptNo = lan, SoTien = soTien, EvidenceReference = chungTu };
 
     /// <summary>Phiếu trả 2 cái (200.000) đã nhận đủ; <paramref name="daThu"/> khác `null` ⇒ đơn có giao dịch VNPay đã thu chừng đó.</summary>
-    private async Task<(Guid DonId, Guid PhieuId, Guid? GiaoDichId)> GieoPhieuDaNhanDuAsync(decimal? daThu = null, int soLuong = 2)
+    internal async Task<(Guid DonId, Guid PhieuId, Guid? GiaoDichId)> GieoPhieuDaNhanDuAsync(decimal? daThu = null, int soLuong = 2)
     {
         var p = await GieoPhieuDaDuyetAsync(soLuong);
         await GoiAsync(s => s.NhanHangAsync(p.PhieuId, DotNhan(1, (p.Dong[0], soLuong, "Restock"))));

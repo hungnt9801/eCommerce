@@ -13,6 +13,7 @@ using Volo.Abp;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.Guids;
 using Volo.Abp.MultiTenancy;
+using Volo.Abp.Settings;
 using Volo.Abp.Tracing;
 using Volo.Abp.Uow;
 using Volo.Abp.Users;
@@ -252,6 +253,7 @@ public class OrderReturnNhanHangTests
         services.AddSingleton<IOrderReturnEventPublisher>(new SuKienPhieuTraGia());
         services.AddSingleton(DispatchProxy.Create<ICurrentUser, NguoiDangNhap>());
         services.AddSingleton<ICorrelationIdProvider>(new CorrelationGia());
+        services.AddSingleton<ISettingProvider>(new SettingGia());
         var lazy = new AbpLazyServiceProvider(services.BuildServiceProvider());
 
         var xuLy = new OrderReturnService(
@@ -349,6 +351,36 @@ public class OrderReturnNhanHangTests
         Assert.Equal("eCommerce:Sales:0010", loi.Code);
         Assert.Empty(bo.Cong.LanGoi);
         Assert.Equal(0, a.ReceivedQuantity);
+    }
+
+    /// <summary>`Enum.TryParse` trên chuỗi thô nhận số, và OR danh sách phẩy: `Restock,Damaged` thành `ReturnToSupplier`.</summary>
+    [Theory]
+    [InlineData("Restock,Damaged")]
+    [InlineData("1")]
+    [InlineData("2")]
+    public async Task Cach_xu_ly_khong_phai_mot_ten__NEM_Sales_0010__khong_ghi_kho(string xuLy)
+    {
+        var bo = DungBo(("A", 3));
+        var a = bo.DongTra[0];
+
+        var loi = await Assert.ThrowsAsync<BusinessException>(() => bo.NhanAsync(1, (a, 1, xuLy)));
+
+        Assert.Equal("eCommerce:Sales:0010", loi.Code);
+        Assert.Empty(bo.Cong.LanGoi);
+        Assert.Equal((0, ReturnDisposition.Unset), (a.ReceivedQuantity, a.Disposition));
+        Assert.Null(bo.Phieu.LastReceiptRevision);
+    }
+
+    [Fact]
+    public async Task Ten_cach_xu_ly__khong_phan_biet_hoa_thuong__bo_khoang_trang_ria()
+    {
+        var bo = DungBo(("A", 3));
+        var a = bo.DongTra[0];
+
+        await bo.NhanAsync(1, (a, 1, " restock "));
+
+        Assert.Equal((1, Restock), (a.ReceivedQuantity, a.Disposition));
+        Assert.Equal([("TH-RT-1-1", false, "Ax1")], bo.Cong.LanGoi.Select(x => (x.So, x.HangLoi, x.Dong)));
     }
 
     // ── `D-661`: phiếu có dòng chưa về (dòng đó mang `0` + `Unset`) ───────────────────────────────

@@ -6,12 +6,15 @@ using eCommerce.PaymentHub.Payments;
 using eCommerce.Sales.Dtos;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Logging;
+using System.ComponentModel.DataAnnotations;
 using Volo.Abp;
+using Volo.Abp.Application.Dtos;
 using Volo.Abp.Application.Services;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Threading;
 using Volo.Abp.Tracing;
 using Volo.Abp.Uow;
+using Volo.Abp.Validation;
 
 namespace eCommerce.Sales;
 
@@ -20,6 +23,7 @@ namespace eCommerce.Sales;
 /// nằm ở `OrderReturn`/`OrderReturnService` (một định nghĩa cho API và mọi consumer sau này).
 /// </summary>
 [Authorize(eCommerceConsts.Permissions.Orders.Default)]
+[RemoteService(IsEnabled = false)]      // Route duy nhất là `api/v1/order-returns` (`OrderReturnsController`).
 public class OrderReturnAppService : ApplicationService, IOrderReturnAppService
 {
     private readonly IRepository<OrderReturn, Guid> _phieuTra;
@@ -51,30 +55,97 @@ public class OrderReturnAppService : ApplicationService, IOrderReturnAppService
         _correlation = correlation;
     }
 
+    [Authorize(eCommerceConsts.Permissions.Orders.ReturnView)]
     public async Task<List<OrderReturnDto>> GetListAsync(Guid? orderId = null)
     {
         var danhSach = orderId is { } id
             ? await _phieuTra.GetListAsync(x => x.OrderId == id)
             : await _phieuTra.GetListAsync();
 
-        var dong = await _dongTra.GetListAsync();
-        var theoPhieu = dong.GroupBy(x => x.ReturnId).ToDictionary(g => g.Key, g => g.ToList());
-        var lanCuoi = (await _lanHoan.GetListAsync()).GroupBy(x => x.ReturnId).ToDictionary(g => g.Key, g => g.Max(x => x.AttemptNo));
-
-        return danhSach
-            .OrderByDescending(x => x.CreationTime)
-            .Select(x => ToDto(
-                x, theoPhieu.TryGetValue(x.Id, out var ds) ? ds : [], lanCuoi.TryGetValue(x.Id, out var so) ? so : null))
-            .ToList();
+        return await ToDtoAsync(
+            danhSach.OrderByDescending(x => x.CreationTime).ToList(), await _dongTra.GetListAsync(), await _lanHoan.GetListAsync());
     }
 
+    [Authorize(eCommerceConsts.Permissions.Orders.ReturnView)]
+    public async Task<PagedResultDto<OrderReturnDto>> GetPagedAsync(OrderReturnListInput input)
+    {
+        var trangThai = DocBoLoc<ReturnLifecycleStatus>(input.Status, nameof(input.Status));
+        var hang = DocBoLoc<ReturnGoodsStatus>(input.GoodsStatus, nameof(input.GoodsStatus));
+        var tien = DocBoLoc<ReturnRefundStatus>(input.RefundStatus, nameof(input.RefundStatus));
+
+        var q = await _phieuTra.GetQueryableAsync();
+
+        if (input.OrderId is { } donId)
+        {
+            q = q.Where(x => x.OrderId == donId);
+        }
+
+        if (trangThai is { } tt)
+        {
+            q = q.Where(x => x.Status == tt);
+        }
+
+        if (hang is { } h)
+        {
+            q = q.Where(x => x.GoodsStatus == h);
+        }
+
+        if (tien is { } t)
+        {
+            q = q.Where(x => x.RefundStatus == t);
+        }
+
+        if (input.FromUtc is { } tu)
+        {
+            q = q.Where(x => x.CreationTime >= tu);
+        }
+
+        if (input.ToUtc is { } den)
+        {
+            q = q.Where(x => x.CreationTime <= den);
+        }
+
+        var tong = await AsyncExecuter.CountAsync(q);
+
+        // `Id` phá hoà để phân trang không lặp/mất dòng.
+        var boQua = (int)Math.Min((input.Page - 1L) * input.PageSize, int.MaxValue);
+        var trang = await AsyncExecuter.ToListAsync(
+            q.OrderByDescending(x => x.CreationTime).ThenBy(x => x.Id).Skip(boQua).Take(input.PageSize));
+
+        var ids = trang.Select(x => x.Id).ToList();
+
+        return new PagedResultDto<OrderReturnDto>(
+            tong,
+            await ToDtoAsync(
+                trang,
+                await _dongTra.GetListAsync(x => ids.Contains(x.ReturnId)),
+                await _lanHoan.GetListAsync(x => ids.Contains(x.ReturnId))));
+    }
+
+    [Authorize(eCommerceConsts.Permissions.Orders.ReturnView)]
     public async Task<OrderReturnDto> GetAsync(Guid id)
     {
         var phieu = await _phieuTra.GetAsync(id);
         var dong = await _dongTra.GetListAsync(x => x.ReturnId == id);
         var lanHoan = await _lanHoan.GetListAsync(x => x.ReturnId == id);
 
-        return ToDto(phieu, dong, lanHoan.Max(x => (int?)x.AttemptNo));
+        return ToDto(phieu, dong, lanHoan, await _xuLy.LayChinhSachHoanQuaCongAsync());
+    }
+
+    [Authorize(eCommerceConsts.Permissions.Orders.ReturnView)]
+    public async Task<PagedResultDto<OrderReturnHistoryDto>> GetHistoryAsync(Guid id, PagedResultRequestDto input)
+    {
+        // Phiếu của tenant khác hoặc không có ⇒ không tìm thấy, không trả danh sách rỗng.
+        await _phieuTra.GetAsync(id);
+
+        var lichSu = LazyServiceProvider.LazyGetRequiredService<IRepository<OrderReturnHistory, Guid>>();
+        var q = (await lichSu.GetQueryableAsync()).Where(x => x.ReturnId == id);
+        var tong = await AsyncExecuter.CountAsync(q);
+        var trang = await AsyncExecuter.ToListAsync(
+            q.OrderByDescending(x => x.OccurredAtUtc).ThenByDescending(x => x.VersionAfter).ThenBy(x => x.Id)
+                .Skip(input.SkipCount).Take(input.MaxResultCount));
+
+        return new PagedResultDto<OrderReturnHistoryDto>(tong, trang.Select(ToDto).ToList());
     }
 
     /// <remarks>UoW ngoài không transaction: dịch vụ miền tự mở UoW riêng và commit, để thử lại được khi trùng số phiếu.</remarks>
@@ -115,7 +186,7 @@ public class OrderReturnAppService : ApplicationService, IOrderReturnAppService
     {
         var ketQua = input.Lines.Select(l =>
         {
-            if (!Enum.TryParse<ReturnDisposition>(l.Disposition, ignoreCase: true, out var xuLy) || !Enum.IsDefined(xuLy))
+            if (!DocTenEnum<ReturnDisposition>(l.Disposition, out var xuLy))
             {
                 throw new BusinessException(SalesErrorCodes.PhieuTraKhongHopLe)
                     .WithData("lyDo", "Cách xử lý hàng không hợp lệ.")
@@ -170,7 +241,7 @@ public class OrderReturnAppService : ApplicationService, IOrderReturnAppService
 
     /// <remarks>
     /// Hai UoW, gọi cổng ở giữa và **ngoài** transaction (`SAL-006-arch` §5.6). Đây là nơi duy nhất trong hệ thống gửi lệnh hoàn của
-    /// phiếu trả. Chưa có route: controller `v1` khai ở lát sau, và action đó cũng phải `[UnitOfWork(isTransactional: false)]`.
+    /// phiếu trả. Action của controller cũng phải `[UnitOfWork(isTransactional: false)]`, nếu không UoW ngoài có transaction.
     /// </remarks>
     [Authorize(eCommerceConsts.Permissions.Payments.Refund)]
     [UnitOfWork(isTransactional: false)]
@@ -307,7 +378,49 @@ public class OrderReturnAppService : ApplicationService, IOrderReturnAppService
         }
     }
 
-    private static OrderReturnDto ToDto(OrderReturn phieu, IReadOnlyCollection<OrderReturnLine> dong, int? lanHoanCuoi) => new()
+    /// <summary>Loại lọc lạ ⇒ NÉM lỗi validation, không lặng lẽ bỏ bộ lọc.</summary>
+    private static T? DocBoLoc<T>(string? giaTri, string truong) where T : struct, Enum
+    {
+        if (string.IsNullOrWhiteSpace(giaTri))
+        {
+            return null;
+        }
+
+        if (DocTenEnum<T>(giaTri, out var ketQua))
+        {
+            return ketQua;
+        }
+
+        throw new AbpValidationException(
+            "Bộ lọc trạng thái không hợp lệ.", [new ValidationResult($"Giá trị `{truong}` không hợp lệ.", [truong])]);
+    }
+
+    /// <summary>
+    /// Chỉ nhận đúng **một tên** của enum (không phân biệt hoa thường): `Enum.TryParse` trên chuỗi thô nhận cả số và danh sách
+    /// phẩy rồi OR lại thành một giá trị khác.
+    /// </summary>
+    private static bool DocTenEnum<T>(string? giaTri, out T ketQua) where T : struct, Enum
+    {
+        var ten = Array.Find(Enum.GetNames<T>(), x => x.Equals(giaTri?.Trim(), StringComparison.OrdinalIgnoreCase));
+
+        return Enum.TryParse(ten, out ketQua);
+    }
+
+    private async Task<List<OrderReturnDto>> ToDtoAsync(
+        IReadOnlyCollection<OrderReturn> phieu, IReadOnlyCollection<OrderReturnLine> dong, IReadOnlyCollection<OrderRefund> lanHoan)
+    {
+        var chinhSach = await _xuLy.LayChinhSachHoanQuaCongAsync();
+        var dongTheoPhieu = dong.ToLookup(x => x.ReturnId);
+        var lanTheoPhieu = lanHoan.ToLookup(x => x.ReturnId);
+
+        return phieu.Select(x => ToDto(x, dongTheoPhieu[x.Id].ToList(), lanTheoPhieu[x.Id].ToList(), chinhSach)).ToList();
+    }
+
+    private static OrderReturnDto ToDto(
+        OrderReturn phieu,
+        IReadOnlyCollection<OrderReturnLine> dong,
+        IReadOnlyCollection<OrderRefund> lanHoan,
+        ChinhSachHoanQuaCong chinhSach) => new()
     {
         Id = phieu.Id,
         OrderId = phieu.OrderId,
@@ -322,7 +435,10 @@ public class OrderReturnAppService : ApplicationService, IOrderReturnAppService
         RefundMethod = phieu.RefundMethod.ToString(),
         RefundedAmount = phieu.RefundedAmount,
         RefundProposedAmount = dong.Sum(x => x.RefundAmount),
-        LastRefundAttemptNo = lanHoanCuoi,
+        TaxRefundedAmount = phieu.TaxRefundedAmount,
+        LastRefundAttemptNo = lanHoan.Max(x => (int?)x.AttemptNo),
+        GatewayRefundEnabled = chinhSach.DangBat,
+        GatewayRefundAttemptsExhausted = chinhSach.HetLuot(lanHoan),
         RefundCurrency = phieu.RefundCurrency,
         Version = phieu.Version,
         ReceivedAtUtc = phieu.ReceivedAtUtc,
@@ -337,9 +453,51 @@ public class OrderReturnAppService : ApplicationService, IOrderReturnAppService
                 Quantity = x.Quantity,
                 ReceivedQuantity = x.ReceivedQuantity,
                 Disposition = x.Disposition.ToString(),
-                RefundAmount = x.RefundAmount
+                RefundAmount = x.RefundAmount,
+                TaxAmount = x.SaiTienKieuCu ? null : x.TinhTienHoan(phieu.RefundCurrency).Thue,
+                OrderLineQuantity = x.OrderLineQuantitySnapshot
+            })
+            .ToList(),
+        Refunds = lanHoan
+            .OrderBy(x => x.AttemptNo)
+            .Select(x => new OrderRefundDto
+            {
+                Id = x.Id,
+                AttemptNo = x.AttemptNo,
+                Amount = x.Amount,
+                Currency = x.Currency,
+                Status = x.Status.ToString(),
+                Method = x.Method.ToString(),
+                ProviderCode = x.ProviderCode,
+                ProviderRefundId = x.ProviderRefundId,
+                // Lần qua cổng chỉ giữ con trỏ nội bộ `PayRefunds:…` ở cột này, không phải số chứng từ (`D-671`).
+                EvidenceReference = x.Method == ReturnRefundMethod.Manual ? x.EvidenceReference : null,
+                FailureCode = x.FailureCode,
+                OccurredAtUtc = x.OccurredAtUtc
             })
             .ToList()
     };
-}
 
+    private static OrderReturnHistoryDto ToDto(OrderReturnHistory x) => new()
+    {
+        Id = x.Id,
+        Axis = x.Axis,
+        FromStatus = TenTrangThai(x.Axis, x.FromStatus),
+        ToStatus = TenTrangThai(x.Axis, x.ToStatus),
+        ActorType = x.ActorType,
+        ActorId = x.ActorId,
+        ReasonCode = x.ReasonCode,
+        ReasonText = x.ReasonText,
+        CorrelationId = x.CorrelationId,
+        VersionAfter = x.VersionAfter,
+        OccurredAtUtc = x.OccurredAtUtc
+    };
+
+    private static string TenTrangThai(string truc, int so) => truc switch
+    {
+        "Lifecycle" => ((ReturnLifecycleStatus)so).ToString(),
+        "Goods" => ((ReturnGoodsStatus)so).ToString(),
+        "Refund" => ((ReturnRefundStatus)so).ToString(),
+        _ => so.ToString()
+    };
+}

@@ -12,6 +12,7 @@ using Volo.Abp.DependencyInjection;
 using Volo.Abp.Guids;
 using Volo.Abp.Linq;
 using Volo.Abp.MultiTenancy;
+using Volo.Abp.Settings;
 using Volo.Abp.Tracing;
 using Volo.Abp.Uow;
 using Volo.Abp.Users;
@@ -250,6 +251,7 @@ public class DonHangSoKhachTests
             services.AddSingleton<IOrderReturnEventPublisher>(new SuKienPhieuTraGia());
             services.AddSingleton(DispatchProxy.Create<ICurrentUser, OrderReturnNhanHangTests.NguoiDangNhap>());
             services.AddSingleton<ICorrelationIdProvider>(new CorrelationGia());
+            services.AddSingleton<ISettingProvider>(new SettingGia());
             var lazy = new AbpLazyServiceProvider(services.BuildServiceProvider());
             var xuLy = new OrderReturnService(
                 Phieu, Dong, LichSu, Don, new RepoGia<OrderLine>(), new KhoaPhanTanGia(),

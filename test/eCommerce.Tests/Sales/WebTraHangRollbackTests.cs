@@ -1,10 +1,12 @@
 using System.Reflection;
+using eCommerce.Orders;
 using eCommerce.Sales;
 using eCommerce.Web.Controllers;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Volo.Abp;
+using Volo.Abp.Domain.Entities;
 using Volo.Abp.Uow;
 
 namespace eCommerce.Tests.Sales;
@@ -36,6 +38,27 @@ public class WebTraHangRollbackTests
         Assert.IsType<RedirectToActionResult>(kq);
         Assert.Equal(1, uow.SoLanRollback);
         Assert.Contains(MvcGia.Ma, (string)c.TempData["LoiTraHang"]!, StringComparison.Ordinal);
+    }
+
+    /// <summary>Phiếu không có hoặc thuộc tenant khác (`BR-SAL-006-019`): cũng phải rollback, không để lỗi lọt ra ngoài màn.</summary>
+    [Fact]
+    public async Task TraHang__khong_tim_thay_phieu__rollback_UoW_va_bao_loi()
+    {
+        var uow = new UowDem();
+        var app = DispatchProxy.Create<IOrderReturnAppService, KhongThayPhieu>();
+        var c = GanTempData(new TraHangController(app, null!, null!, uow, null!));
+
+        var kq = await c.Duyet(Guid.NewGuid(), null);
+
+        Assert.IsType<RedirectToActionResult>(kq);
+        Assert.Equal(1, uow.SoLanRollback);
+        Assert.Equal("Không duyệt được phiếu: không tìm thấy phiếu trả.", c.TempData["LoiTraHang"]);
+    }
+
+    public class KhongThayPhieu : DispatchProxy
+    {
+        protected override object? Invoke(MethodInfo? method, object?[]? args)
+            => throw new EntityNotFoundException(typeof(OrderReturn), args![0]);
     }
 
     internal static T GanTempData<T>(T c) where T : Controller

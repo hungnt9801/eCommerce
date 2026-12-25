@@ -5,10 +5,12 @@ using eCommerce.Loyalty;
 using eCommerce.DbMigrator;
 using eCommerce.PaymentHub.Payments;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
 using Volo.Abp;
@@ -29,6 +31,26 @@ public sealed class LoyaltyHostFixture : IAsyncLifetime
     private WebApplication? _di;
     private string? _thuMucDi;
     private NpgsqlDataSource? _nguon;
+
+    private readonly bool _moHttp;
+
+    public LoyaltyHostFixture()
+    {
+    }
+
+    private LoyaltyHostFixture(bool moHttp) => _moHttp = moHttp;
+
+    /// <summary>
+    /// Thể hiện **riêng** (container, DB riêng) mở Kestrel thật trong tiến trình test: HTTP thật, quyền thật, mà vẫn thay được cổng
+    /// hoàn tiền và gieo dữ liệu qua DI (`SAL-006` W30-2g). Host này chạy worker nên không dùng chung DB với ca đếm outbox.
+    /// </summary>
+    internal static LoyaltyHostFixture CoHttp() => new(moHttp: true);
+
+    /// <summary>Địa chỉ Host đang nghe; chỉ có ở thể hiện <see cref="CoHttp"/>.</summary>
+    public Uri DiaChiHttp { get; private set; } = null!;
+
+    /// <summary>Log của Host HTTP (kèm UoW đang mở lúc ghi); chỉ gom ở thể hiện <see cref="CoHttp"/>.</summary>
+    public NhatKyHost NhatKy { get; } = new();
 
     public Wp53MoiTruongFixture MoiTruong { get; } = new();
 
@@ -59,6 +81,8 @@ public sealed class LoyaltyHostFixture : IAsyncLifetime
         {
             ContentRootPath = _thuMucDi,
             EnvironmentName = Environments.Development,
+            // Chạy trong testhost thì MVC không tự dò ra controller (HttpApi, OpenIddict) ⇒ mượn tên ứng dụng của Host.
+            ApplicationName = _moHttp ? typeof(eCommerceHttpApiHostModule).Assembly.GetName().Name : null,
         });
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
@@ -68,17 +92,49 @@ public sealed class LoyaltyHostFixture : IAsyncLifetime
         // An toàn: mọi chuỗi kết nối phải trỏ container, không phải DB dev.
         Assert.All(builder.Configuration.GetSection("ConnectionStrings").GetChildren(), x => Assert.Equal(ketNoi, x.Value));
 
+        if (_moHttp)
+        {
+            var diaChi = $"http://127.0.0.1:{CongTrong()}";
+            DiaChiHttp = new Uri(diaChi);
+            builder.WebHost.UseUrls(diaChi);
+            builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ASPNETCORE_ENVIRONMENT"] = Environments.Development,      // Host đọc khoá này để bỏ kiểm `aud` ở dev
+                ["AuthServer:Authority"] = diaChi,
+            });
+            builder.Logging.AddProvider(NhatKy);
+        }
+
         builder.Host.UseAutofac();
         await builder.AddApplicationAsync<eCommerceHttpApiHostModule>();
         builder.Services.AddTransient<IPaymentProvider>(
             sp => new CongHoanCoKichBan(CongHoan, sp.GetRequiredService<VnPayPaymentProvider>()));
         _di = builder.Build();
+
+        if (_moHttp)
+        {
+            await _di.InitializeApplicationAsync();
+            await _di.StartAsync();
+            NhatKy.DocUow = () => _di.Services.GetRequiredService<IUnitOfWorkManager>().Current?.Options.IsTransactional;
+        }
+    }
+
+    private static int CongTrong()
+    {
+        using var nghe = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        nghe.Start();
+        return ((System.Net.IPEndPoint)nghe.LocalEndpoint).Port;
     }
 
     public async Task DisposeAsync()
     {
         if (_di is not null)
         {
+            if (_moHttp)
+            {
+                await _di.StopAsync();
+            }
+
             await _di.DisposeAsync();
         }
 

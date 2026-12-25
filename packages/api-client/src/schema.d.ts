@@ -1486,6 +1486,508 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/order-returns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    Page?: number;
+                    PageSize?: number;
+                    OrderId?: string;
+                    Status?: string;
+                    GoodsStatus?: string;
+                    RefundStatus?: string;
+                    FromUtc?: string;
+                    ToUtc?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.Sales.Dtos.OrderReturnDto, eCommerce.Sales.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "application/json": components["schemas"]["Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.Sales.Dtos.OrderReturnDto, eCommerce.Sales.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "text/json": components["schemas"]["Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.Sales.Dtos.OrderReturnDto, eCommerce.Sales.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.Sales.Dtos.CreateOrderReturnInput"];
+                    "text/json": components["schemas"]["eCommerce.Sales.Dtos.CreateOrderReturnInput"];
+                    "application/*+json": components["schemas"]["eCommerce.Sales.Dtos.CreateOrderReturnInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Sales.Dtos.OrderReturnDto"];
+                        "application/json": components["schemas"]["eCommerce.Sales.Dtos.OrderReturnDto"];
+                        "text/json": components["schemas"]["eCommerce.Sales.Dtos.OrderReturnDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/order-returns/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Sales.Dtos.OrderReturnDto"];
+                        "application/json": components["schemas"]["eCommerce.Sales.Dtos.OrderReturnDto"];
+                        "text/json": components["schemas"]["eCommerce.Sales.Dtos.OrderReturnDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/order-returns/{id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    skipCount?: number;
+                    maxResultCount?: number;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.Sales.Dtos.OrderReturnHistoryDto, eCommerce.Sales.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "application/json": components["schemas"]["Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.Sales.Dtos.OrderReturnHistoryDto, eCommerce.Sales.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "text/json": components["schemas"]["Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.Sales.Dtos.OrderReturnHistoryDto, eCommerce.Sales.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/order-returns/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.Sales.Dtos.LyDoTraHangInput"];
+                    "text/json": components["schemas"]["eCommerce.Sales.Dtos.LyDoTraHangInput"];
+                    "application/*+json": components["schemas"]["eCommerce.Sales.Dtos.LyDoTraHangInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Sales.Dtos.OrderReturnDto"];
+                        "application/json": components["schemas"]["eCommerce.Sales.Dtos.OrderReturnDto"];
+                        "text/json": components["schemas"]["eCommerce.Sales.Dtos.OrderReturnDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/order-returns/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Sales.Dtos.OrderReturnDto"];
+                        "application/json": components["schemas"]["eCommerce.Sales.Dtos.OrderReturnDto"];
+                        "text/json": components["schemas"]["eCommerce.Sales.Dtos.OrderReturnDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/order-returns/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.Sales.Dtos.LyDoTraHangInput"];
+                    "text/json": components["schemas"]["eCommerce.Sales.Dtos.LyDoTraHangInput"];
+                    "application/*+json": components["schemas"]["eCommerce.Sales.Dtos.LyDoTraHangInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Sales.Dtos.OrderReturnDto"];
+                        "application/json": components["schemas"]["eCommerce.Sales.Dtos.OrderReturnDto"];
+                        "text/json": components["schemas"]["eCommerce.Sales.Dtos.OrderReturnDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/order-returns/{id}/receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.Sales.Dtos.ReceiveOrderReturnInput"];
+                    "text/json": components["schemas"]["eCommerce.Sales.Dtos.ReceiveOrderReturnInput"];
+                    "application/*+json": components["schemas"]["eCommerce.Sales.Dtos.ReceiveOrderReturnInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Sales.Dtos.OrderReturnDto"];
+                        "application/json": components["schemas"]["eCommerce.Sales.Dtos.OrderReturnDto"];
+                        "text/json": components["schemas"]["eCommerce.Sales.Dtos.OrderReturnDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/order-returns/{id}/refund/manual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.Sales.Dtos.GhiNhanHoanTienInput"];
+                    "text/json": components["schemas"]["eCommerce.Sales.Dtos.GhiNhanHoanTienInput"];
+                    "application/*+json": components["schemas"]["eCommerce.Sales.Dtos.GhiNhanHoanTienInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Sales.Dtos.OrderReturnDto"];
+                        "application/json": components["schemas"]["eCommerce.Sales.Dtos.OrderReturnDto"];
+                        "text/json": components["schemas"]["eCommerce.Sales.Dtos.OrderReturnDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/order-returns/{id}/refund/settle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.Sales.Dtos.ChotTienHoanInput"];
+                    "text/json": components["schemas"]["eCommerce.Sales.Dtos.ChotTienHoanInput"];
+                    "application/*+json": components["schemas"]["eCommerce.Sales.Dtos.ChotTienHoanInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Sales.Dtos.OrderReturnDto"];
+                        "application/json": components["schemas"]["eCommerce.Sales.Dtos.OrderReturnDto"];
+                        "text/json": components["schemas"]["eCommerce.Sales.Dtos.OrderReturnDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/order-returns/{id}/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.Sales.Dtos.HoanQuaCongInput"];
+                    "text/json": components["schemas"]["eCommerce.Sales.Dtos.HoanQuaCongInput"];
+                    "application/*+json": components["schemas"]["eCommerce.Sales.Dtos.HoanQuaCongInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Sales.Dtos.OrderReturnDto"];
+                        "application/json": components["schemas"]["eCommerce.Sales.Dtos.OrderReturnDto"];
+                        "text/json": components["schemas"]["eCommerce.Sales.Dtos.OrderReturnDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/order-returns/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Sales.Dtos.OrderReturnDto"];
+                        "application/json": components["schemas"]["eCommerce.Sales.Dtos.OrderReturnDto"];
+                        "text/json": components["schemas"]["eCommerce.Sales.Dtos.OrderReturnDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orders": {
         parameters: {
             query?: never;
@@ -5712,6 +6214,16 @@ export interface components {
         };
         "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.Reconciliation.Dtos.PaymentReconciliationRunDto, eCommerce.Reconciliation.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
             items?: components["schemas"]["eCommerce.Reconciliation.Dtos.PaymentReconciliationRunDto"][] | null;
+            /** Format: int64 */
+            totalCount?: number;
+        };
+        "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.Sales.Dtos.OrderReturnDto, eCommerce.Sales.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["eCommerce.Sales.Dtos.OrderReturnDto"][] | null;
+            /** Format: int64 */
+            totalCount?: number;
+        };
+        "Volo.Abp.Application.Dtos.PagedResultDto`1[[eCommerce.Sales.Dtos.OrderReturnHistoryDto, eCommerce.Sales.Application.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["eCommerce.Sales.Dtos.OrderReturnHistoryDto"][] | null;
             /** Format: int64 */
             totalCount?: number;
         };
@@ -10536,8 +11048,31 @@ export interface components {
             /** Format: double */
             soTien?: number;
         };
+        "eCommerce.Sales.Dtos.HoanQuaCongInput": {
+            /** Format: int32 */
+            attemptNo?: number;
+            /** Format: double */
+            soTien?: number;
+        };
         "eCommerce.Sales.Dtos.LyDoTraHangInput": {
             lyDo: string;
+        };
+        "eCommerce.Sales.Dtos.OrderRefundDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: int32 */
+            attemptNo?: number;
+            /** Format: double */
+            amount?: number;
+            currency?: string | null;
+            status?: string | null;
+            method?: string | null;
+            providerCode?: string | null;
+            providerRefundId?: string | null;
+            evidenceReference?: string | null;
+            failureCode?: string | null;
+            /** Format: date-time */
+            occurredAtUtc?: string;
         };
         "eCommerce.Sales.Dtos.OrderReturnDto": {
             /** Format: uuid */
@@ -10558,6 +11093,8 @@ export interface components {
             refundedAmount?: number;
             /** Format: double */
             refundProposedAmount?: number;
+            /** Format: double */
+            taxRefundedAmount?: number;
             /** Format: int32 */
             lastRefundAttemptNo?: number | null;
             refundCurrency?: string | null;
@@ -10568,7 +11105,27 @@ export interface components {
             /** Format: int32 */
             lastReceiptRevision?: number | null;
             alreadyExists?: boolean;
+            gatewayRefundEnabled?: boolean;
+            gatewayRefundAttemptsExhausted?: boolean;
             lines?: components["schemas"]["eCommerce.Sales.Dtos.OrderReturnLineDto"][] | null;
+            refunds?: components["schemas"]["eCommerce.Sales.Dtos.OrderRefundDto"][] | null;
+        };
+        "eCommerce.Sales.Dtos.OrderReturnHistoryDto": {
+            /** Format: uuid */
+            id?: string;
+            axis?: string | null;
+            fromStatus?: string | null;
+            toStatus?: string | null;
+            actorType?: string | null;
+            /** Format: uuid */
+            actorId?: string | null;
+            reasonCode?: string | null;
+            reasonText?: string | null;
+            correlationId?: string | null;
+            /** Format: int64 */
+            versionAfter?: number;
+            /** Format: date-time */
+            occurredAtUtc?: string;
         };
         "eCommerce.Sales.Dtos.OrderReturnLineDto": {
             /** Format: uuid */
@@ -10583,6 +11140,10 @@ export interface components {
             disposition?: string | null;
             /** Format: double */
             refundAmount?: number;
+            /** Format: double */
+            taxAmount?: number | null;
+            /** Format: int32 */
+            orderLineQuantity?: number;
         };
         "eCommerce.Sales.Dtos.ReceiveOrderReturnInput": {
             /** Format: int32 */

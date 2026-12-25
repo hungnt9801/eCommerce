@@ -24,14 +24,14 @@ namespace eCommerce.IntegrationTests;
 public partial class SalesOrderReturnHostTests
 {
     /// <summary>Đặt `true` để dựng phiếu thứ hai trong cùng một ca (xUnit tạo thể hiện mới cho mỗi ca).</summary>
-    private bool _giuPhieuCu;
+    internal bool _giuPhieuCu;
 
-    private static Func<Task<RefundResult>> CongTra(bool daHoan, string? ma, string? maHoan = null)
+    internal static Func<Task<RefundResult>> CongTra(bool daHoan, string? ma, string? maHoan = null)
         => () => Task.FromResult(new RefundResult { DaHoanThat = daHoan, MaPhanHoi = ma, MaGiaoDichHoan = maHoan });
 
-    private static HoanQuaCongInput QuaCong(int lan, decimal soTien) => new() { AttemptNo = lan, SoTien = soTien };
+    internal static HoanQuaCongInput QuaCong(int lan, decimal soTien) => new() { AttemptNo = lan, SoTien = soTien };
 
-    private async Task DatThietLapCongAsync(string giaTri)
+    internal async Task DatThietLapCongAsync(string giaTri)
     {
         await TrongUowAsync(async sp =>
         {
@@ -41,7 +41,7 @@ public partial class SalesOrderReturnHostTests
     }
 
     /// <summary>Bật cờ và đặt kịch bản cổng cho một ca; ra khỏi phạm vi thì trả lại như cũ (DB dùng chung cả collection).</summary>
-    private async Task<IAsyncDisposable> BatCongAsync(Func<Task<RefundResult>>? khiHoan = null)
+    internal async Task<IAsyncDisposable> BatCongAsync(Func<Task<RefundResult>>? khiHoan = null)
     {
         await DatThietLapCongAsync("true");
         ha.CongHoan.Dat(khiHoan ?? CongTra(daHoan: true, "00", "VNP-" + Guid.NewGuid().ToString("N")[..12]));

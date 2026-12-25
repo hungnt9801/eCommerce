@@ -1,4 +1,5 @@
 using eCommerce.Sales.Dtos;
+using Volo.Abp.Application.Dtos;
 using Volo.Abp.Application.Services;
 
 namespace eCommerce.Sales;
@@ -6,7 +7,7 @@ namespace eCommerce.Sales;
 /// <summary>
 /// 🆕 **`S14` — HỢP ĐỒNG PHIẾU TRẢ HÀNG (RMA)** (`SAL-006`).
 ///
-/// 🔐 Quyền ở **lớp hiện thực**: yêu cầu trả = `Orders.ReturnRequest` · duyệt/từ chối/đóng = `Orders.ReturnApprove` · nhận
+/// 🔐 Quyền ở **lớp hiện thực**: đọc = `Orders.Return.View` · yêu cầu trả = `Orders.ReturnRequest` · duyệt/từ chối/đóng = `Orders.ReturnApprove` · nhận
 /// hàng = `Orders.Return.Receive` · hoàn tay/chốt tiền hoàn = `Orders.Return.RefundManual` · hoàn qua cổng = `Payments.Refund` (tách
 /// **người yêu cầu ≠ người duyệt** — `BR-013`).
 /// </summary>
@@ -15,7 +16,13 @@ public interface IOrderReturnAppService : IApplicationService
     /// <summary>Danh sách phiếu trả, lọc theo đơn (tuỳ chọn).</summary>
     Task<List<OrderReturnDto>> GetListAsync(Guid? orderId = null);
 
+    /// <summary>Danh sách có phân trang, lọc theo ba trục trạng thái, đơn và ngày tạo; mới nhất trước.</summary>
+    Task<PagedResultDto<OrderReturnDto>> GetPagedAsync(OrderReturnListInput input);
+
     Task<OrderReturnDto> GetAsync(Guid id);
+
+    /// <summary>Nhật ký của một phiếu, mới nhất trước. Phiếu không có trong tenant ⇒ không tìm thấy.</summary>
+    Task<PagedResultDto<OrderReturnHistoryDto>> GetHistoryAsync(Guid id, PagedResultRequestDto input);
 
     /// <summary>
     /// Tạo phiếu trả. **NÉM** `Sales:0010`/`Sales:0011` khi dữ liệu sai hoặc **trả vượt** số đã mua.

@@ -13,6 +13,16 @@ public enum OrderRefundStatus
     Unknown = 3
 }
 
+/// <summary>Cờ `Returns.GatewayRefundEnabled` và trần `Returns.MaxRefundAttempts` đang có hiệu lực.</summary>
+public readonly record struct ChinhSachHoanQuaCong(bool DangBat, int SoLanToiDa)
+{
+    /// <summary>Số lần cổng **từ chối** của một phiếu: chỉ lần qua cổng có kết luận `Failed` (`D-657`).</summary>
+    public static int DemLanCongTuChoi(IEnumerable<OrderRefund> lanHoan)
+        => lanHoan.Count(x => x is { Method: ReturnRefundMethod.Original, Status: OrderRefundStatus.Failed });
+
+    public bool HetLuot(IEnumerable<OrderRefund> lanHoan) => DemLanCongTuChoi(lanHoan) >= SoLanToiDa;
+}
+
 /// <summary>
 /// `SAL-006` — chứng từ **một lần hoàn tiền** của phiếu trả, gồm cả hoàn tay cho đơn COD. Khác `PayRefunds`
 /// (một lần hoàn trên một giao dịch cổng); `PaymentTransactionId`/`PaymentRefundId` là tham chiếu mềm.

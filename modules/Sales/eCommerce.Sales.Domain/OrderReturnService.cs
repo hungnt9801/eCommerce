@@ -6,6 +6,7 @@ using eCommerce.Settings;
 using Microsoft.Extensions.Logging;
 using Volo.Abp;
 using Volo.Abp.Data;
+using Volo.Abp.Domain.Entities;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Domain.Services;
 using Volo.Abp.DistributedLocking;
@@ -804,11 +805,15 @@ public class OrderReturnService : DomainService
         return await LuuAsync(phieu);
     }
 
+    /// <summary>Cờ và trần của đường hoàn qua cổng cho bên đọc (màn hình), cùng nguồn với hai guard. 0 ghi.</summary>
+    public async Task<ChinhSachHoanQuaCong> LayChinhSachHoanQuaCongAsync()
+        => new(await LayCoAsync(TenChinhSach.TraHang_BatHoanQuaCong, macDinh: false), await LaySoLanHoanToiDaAsync());
+
     /// <summary>Trần số lần cổng từ chối, đếm cả đời phiếu (`D-657`): hoàn tay xen giữa không làm mới số lần, và không bị trần này.</summary>
     private async Task KiemConLuotQuaCongAsync(Guid id, IReadOnlyCollection<OrderRefund> lanHoan)
     {
         var toiDa = await LaySoLanHoanToiDaAsync();
-        var daHong = lanHoan.Count(x => x is { Method: ReturnRefundMethod.Original, Status: OrderRefundStatus.Failed });
+        var daHong = ChinhSachHoanQuaCong.DemLanCongTuChoi(lanHoan);
 
         if (daHong < toiDa)
         {
@@ -964,7 +969,8 @@ public class OrderReturnService : DomainService
     {
         await Khoa.GiuDenHetUowAsync(SalesConsts.LockKeys.Return(_currentTenant.Id, id));
 
-        return await _phieuTra.FindAsync(id) ?? throw Loi("Không tìm thấy phiếu trả.").WithData("returnId", id);
+        // Không có hoặc thuộc tenant khác: `404` như đường đọc (`BR-SAL-006-019`).
+        return await _phieuTra.FindAsync(id) ?? throw new EntityNotFoundException(typeof(OrderReturn), id);
     }
 
     /// <summary>Hàng rào DB khi khoá phân tán không giữ được (`BR-SAL-006-022`): phiên bản lệch ⇒ `Return:0002`.</summary>

@@ -2854,9 +2854,9 @@ in** giá trị). 📌 `S14-E22` khẳng định **cả hai** đầu: phiếu `R
 
 ---
 
-## 36. TRẠNG THÁI TRIỂN KHAI — `WP-30` lát `W30-2a`…`W30-2f` (cập nhật 25/12/2026)
+## 36. TRẠNG THÁI TRIỂN KHAI — `WP-30` lát `W30-2a`…`W30-2g` (cập nhật 25/12/2026)
 
-Thiết kế: [SAL-006-arch](SAL-006-arch.md) §6 hàng `W30-2a`…`W30-2f`. **Chưa phát hành.** Lý do cũ (hoàn tay chưa đòi chứng từ) đã hết từ `W30-2e`; còn chờ nút tạo phiếu của `W30-3` (N2, dưới), bốn nhóm dữ liệu cũ ở §11, và AQ11 (phần giữ khoá), AQ12, AQ13 ở §15.1.
+Thiết kế: [SAL-006-arch](SAL-006-arch.md) §6 hàng `W30-2a`…`W30-2g`. **Chưa phát hành.** Lý do cũ (hoàn tay chưa đòi chứng từ) đã hết từ `W30-2e`; còn chờ nút tạo phiếu của `W30-3` (N2, dưới), bốn nhóm dữ liệu cũ ở §11, và AQ11 (phần giữ khoá), AQ12, AQ13 ở §15.1.
 
 **Đã làm — `W30-2a`**
 
@@ -2912,18 +2912,27 @@ Thiết kế: [SAL-006-arch](SAL-006-arch.md) §6 hàng `W30-2a`…`W30-2f`. **C
 
 - **Mã tương quan (`D-666`):** phiếu, lịch sử phiếu, lịch sử đơn do phiếu trả gây ra và 6 ETO mang cùng một mã, cắt 64 ký tự, đọc ở một chỗ `OrderReturnService.MaTuongQuan`. Trước đó cột rỗng; dòng cũ không điền lại. Nợ trước release, chủ `be` Sales + `ba` `SAL-003`: `OrderStatusAppService` và `DonHangAppService` còn chỗ chưa truyền mã.
 - **Hoàn chen nhau (`D-667`):** lần hoàn khác chen vào làm vượt trần giao dịch ⇒ `Return:0007` (`409`), không còn lộ `Payment:0002` (`403`); dùng chung cho hoàn tay và qua cổng.
-- **Hoàn qua cổng, tắt mặc định:** `OrderReturnAppService.HoanQuaCongAsync(id, HoanQuaCongInput)`, quyền `Payments.Refund`, chưa có route (lát `2g`). Cờ `Returns.GatewayRefundEnabled` tắt hoặc không đọc được ⇒ `Return:0015`, 0 ghi. Input: `attemptNo` (đúng `last + 1`, khác ⇒ `Sales:0010`), `soTien`.
+- **Hoàn qua cổng, tắt mặc định:** `OrderReturnAppService.HoanQuaCongAsync(id, HoanQuaCongInput)`, quyền `Payments.Refund`, route có từ `W30-2g`. Cờ `Returns.GatewayRefundEnabled` tắt hoặc không đọc được ⇒ `Return:0015`, 0 ghi. Input: `attemptNo` (đúng `last + 1`, khác ⇒ `Sales:0010`), `soTien`.
 - **Hai UoW:** UoW 1 kiểm theo thứ tự `SAL-006-arch` §5.6 rồi commit dòng `OrdRefunds` `Processing` (`Method = 0`) và dòng `PayRefunds` `ChoXacNhan`; gọi cổng đúng một lần ngoài transaction, tối đa 10 giây; UoW 2 ghi kết quả. Trả về nghĩa là tiền đã ra (`D-670`): cổng từ chối ⇒ commit `Failed` + mã rồi NÉM `Return:0016` (`409`); chưa rõ, hoặc không ghi được UoW 2 ⇒ `Return:0009`. Cổng từ chối mà không kèm mã phản hồi ⇒ coi là chưa rõ. Người dùng ngắt kết nối không huỷ việc ghi kết quả.
 - **`IPaymentRefundPort`** đủ 5 method. `QueryAsync` đọc `PayRefunds` trước; dòng chưa rõ thì hỏi cổng, ghi trả lời vào log và luôn trả `Unknown` (chưa xác minh cách VNPay báo kết quả hoàn).
 - **Job `return-refund-reconcile`:** nhịp 15 phút, sau cờ `Sales:Workers:Enabled` (mặc định tắt, có log `Warning` lúc khởi động). Không gửi lệnh hoàn. Lần hoàn quá 24 giờ chưa kết luận, kể cả do bước ghi kết quả hỏng ⇒ log `Error` mỗi nhịp.
 - **Metric** `sales_refund_unknown_total`, nhãn `result`: `unknown` (một lần khi sang `Unknown`), `overdue` (mỗi nhịp, quá 24 giờ) (`D-671`); `sales_refunded_minor_units_total` có thêm nhãn `failed`, `unknown`.
 - **Test:** đơn vị `OrderReturnHoanQuaCongTests`, `ReturnRefundReconcileJobTests`, `PaymentRefundPortQuaCongTests`, `OrderReturnCorrelationTests`, `OrderReturnHoanChenNhauTests`; tích hợp `SalesOrderReturnHostTests.HoanQuaCong.cs` (cổng giả, DB thật). Bằng chứng chỉ ở mức cổng giả: **chưa** thử với VNPay thật hay sandbox.
 
+**Đã làm — `W30-2g`** (0 migration, 0 enum, 0 mã lỗi mới)
+
+- **Route `/api/v1/order-returns`:** `OrderReturnsController` (`src/eCommerce.HttpApi`), 12 route đúng §6.2, uỷ quyền 1:1 cho `IOrderReturnAppService`; action tạo phiếu và hoàn qua cổng không mở transaction ở UoW ngoài. App service tắt remote nên không còn route `/api/app/*`.
+- **Quyền xem:** `GetPagedAsync`, `GetAsync`, `GetHistoryAsync`, `GetListAsync` đòi `Orders.Return.View` (kèm `Orders.Default` cấp class), nên màn `/TraHang` cũng đòi quyền này.
+- **Danh sách:** `page`, `pageSize` (mặc định 20, trần 200), lọc `orderId`, `status`, `goodsStatus`, `refundStatus` (tên trạng thái, tên lạ ⇒ `400`), `fromUtc`/`toUtc` theo ngày tạo phiếu; mới nhất trước.
+- **Lịch sử:** `skipCount`, `maxResultCount` (mặc định 50, trần 200), mới nhất trước; trạng thái trả bằng tên. Phiếu không có trong tenant ⇒ `404`.
+- **DTO phiếu thêm:** `TaxRefundedAmount`, `GatewayRefundEnabled`, `GatewayRefundAttemptsExhausted` (cổng đã từ chối đủ `Returns.MaxRefundAttempts` lần), `Refunds[]`; dòng thêm `TaxAmount` (`null` với phiếu cũ sai tiền), `OrderLineQuantity`. `Refunds[].EvidenceReference` chỉ có ở lần hoàn tay (`D-671`).
+- **Chưa làm của lát này:** test HTTP của lát (ma trận `200/401/403`, TC-26, 28, 32, 37, 39, 49 (ii)(iii)) và `pnpm gen:api`.
+
 **Chưa làm**
 
-- Quyền `Return.View` và Setting `Orders.ReturnDeadlineDays` mới chỉ được **khai**, chưa nơi nào đọc (lát `2g`, `2h`).
+- Setting `Orders.ReturnDeadlineDays` mới chỉ được **khai**, chưa nơi nào đọc (lát `2h`).
 - Hai cột phân bổ của dòng trả còn `NULL` ở phiếu tạo trước `W30-2b` (công thức F18 chưa sửa) ⇒ các phiếu đó là "phiếu cũ sai tiền": không hoàn, không chốt, không đóng được cho tới khi có người duyệt sửa số tiền.
-- Lát `2g` (route `/api/v1/order-returns`, gồm cả hoàn qua cổng) và `2h` (handler `ShipmentReturnedEto`, job phiếu quá hạn) theo bảng §6 của arch.
+- Lát `2h` (handler `ShipmentReturnedEto`, job phiếu quá hạn) theo bảng §6 của arch.
 - Bật hoàn qua cổng: cờ giữ tắt tới khi đủ điều kiện ở §11.
 
 ---
