@@ -13,8 +13,19 @@ import {
 import { RETURN_AXES, returnMoney, type OrderReturnDto } from "@/lib/order-return";
 import { ReturnBadge } from "./ReturnBadges";
 
-/** Bảng phiếu trả: ba cột trạng thái riêng, tiền theo từng phiếu, không có dòng tổng. */
-export function ReturnListTable({ business, rows }: { business: string; rows: OrderReturnDto[] }) {
+/**
+ * Bảng phiếu trả: ba cột trạng thái riêng, tiền theo từng phiếu, không có dòng tổng.
+ * `compact` (khối ở chi tiết đơn) bỏ cột đơn gốc và kênh vì đã biết từ trang đơn.
+ */
+export function ReturnListTable({
+  business,
+  rows,
+  compact = false,
+}: {
+  business: string;
+  rows: OrderReturnDto[];
+  compact?: boolean;
+}) {
   const t = useTranslations("common.orderReturns");
   const dash = useTranslations("common")("notAvailable");
   const link = { color: "var(--link-text)" };
@@ -25,8 +36,12 @@ export function ReturnListTable({ business, rows }: { business: string; rows: Or
         <TableHeader>
           <TableRow>
             <TableHead>{t("fields.returnNumber")}</TableHead>
-            <TableHead>{t("fields.order")}</TableHead>
-            <TableHead>{t("fields.channel")}</TableHead>
+            {compact ? null : (
+              <>
+                <TableHead>{t("fields.order")}</TableHead>
+                <TableHead>{t("fields.channel")}</TableHead>
+              </>
+            )}
             {RETURN_AXES.map((axis) => (
               <TableHead key={axis}>{t(`axis.${axis}`)}</TableHead>
             ))}
@@ -43,16 +58,20 @@ export function ReturnListTable({ business, rows }: { business: string; rows: Or
                   {row.returnNumber ?? dash}
                 </Link>
               </TableCell>
-              <TableCell>
-                {row.orderId ? (
-                  <Link href={`/${business}/order/manage/${row.orderId}`} style={link}>
-                    {row.orderId.slice(0, 8)}
-                  </Link>
-                ) : (
-                  dash
-                )}
-              </TableCell>
-              <TableCell>{row.channelCode || dash}</TableCell>
+              {compact ? null : (
+                <>
+                  <TableCell>
+                    {row.orderId ? (
+                      <Link href={`/${business}/order/manage/${row.orderId}`} style={link}>
+                        {row.orderId.slice(0, 8)}
+                      </Link>
+                    ) : (
+                      dash
+                    )}
+                  </TableCell>
+                  <TableCell>{row.channelCode || dash}</TableCell>
+                </>
+              )}
               {RETURN_AXES.map((axis) => (
                 <TableCell key={axis}>
                   <ReturnBadge axis={axis} value={row[axis]} />

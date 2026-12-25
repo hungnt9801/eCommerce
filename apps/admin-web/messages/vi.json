@@ -2152,6 +2152,65 @@
         "PaymentGateway": "Cổng thanh toán",
         "Reconciliation": "Đối soát"
       },
+      "orderPanel": {
+        "title": "Phiếu trả",
+        "empty": "Đơn này chưa có yêu cầu trả nào",
+        "partial": "Đơn trả một phần. Trạng thái đơn không cho biết số tiền đã hoàn, xem theo từng phiếu bên dưới.",
+        "refunded": "Phiếu {number}: đã hoàn {refunded} trên đề nghị {proposed}",
+        "seeAll": "Xem đủ {total} phiếu ở danh sách",
+        "hint": {
+          "allowed": "Khi khách muốn trả hàng, lập phiếu trả cho đơn này. Hạn đổi trả được kiểm lúc gửi.",
+          "cancelled": "Đơn đã huỷ nên không lập phiếu trả.",
+          "notDelivered": "Chỉ lập phiếu trả khi đơn đã giao thành công.",
+          "rejected": "Yêu cầu trả của đơn đã bị từ chối nên không lập thêm phiếu.",
+          "existing": "Đơn đã có yêu cầu trả nên không lập thêm phiếu.",
+          "nothingLeft": "Đơn không còn hàng trả được."
+        }
+      },
+      "create": {
+        "open": "Tạo phiếu trả",
+        "title": "Phiếu trả mới",
+        "lines": "Chọn hàng trả",
+        "alreadyReturned": "Đã trả",
+        "returnable": "Còn trả được",
+        "warehouse": "Kho nhận hàng trả",
+        "reason": "Lý do trả",
+        "choose": "Chọn",
+        "submit": "Gửi yêu cầu trả",
+        "created": "Đã tạo phiếu trả {number}.",
+        "alreadyExists": "Phiếu {number} đã có từ lần gửi trước, không tạo thêm phiếu mới.",
+        "openReturn": "Mở phiếu trả",
+        "noWarehouse": "Không tải được danh sách kho nên chưa lập được phiếu trả.",
+        "reasons": {
+          "defective": "Hàng lỗi, hư hỏng",
+          "wrongItem": "Giao sai hàng",
+          "notAsDescribed": "Không đúng mô tả",
+          "changedMind": "Khách đổi ý",
+          "other": "Lý do khác"
+        },
+        "problems": {
+          "warehouseRequired": "Chọn kho nhận hàng trả.",
+          "reasonRequired": "Chọn lý do trả.",
+          "reasonTextLong": "Ghi chú tối đa 512 ký tự.",
+          "quantityInvalid": "Số lượng trả phải là số nguyên không âm.",
+          "quantityTooHigh": "Số lượng trả vượt số còn trả được.",
+          "nothingSelected": "Nhập số lượng trả cho ít nhất một dòng."
+        },
+        "errors": {
+          "keyReused": "Lần gửi trước đã tạo phiếu với nội dung khác. Phiếu đó được giữ nguyên, nội dung vừa sửa chưa được ghi. Xem phiếu trong khối này.",
+          "window": "Không lập được phiếu trả: đơn chưa giao hoặc đã quá hạn đổi trả.",
+          "overQuantity": "Số lượng trả vượt số đã mua. Kiểm tra lại số lượng.",
+          "orderState": "Đơn không còn nhận phiếu trả mới. Xem phiếu trong khối này.",
+          "state": "Đơn không hợp lệ để lập phiếu trả.",
+          "conflict": "Đơn vừa được cập nhật ở nơi khác. Gửi lại từ form này.",
+          "busy": "Đơn đang được thao tác ở nơi khác. Thử lại sau giây lát.",
+          "invalid": "Dữ liệu chưa hợp lệ.",
+          "rejected": "Hệ thống không cho phép thao tác này.",
+          "denied": "Bạn không có quyền lập phiếu trả.",
+          "signedOut": "Phiên đăng nhập đã hết. Đăng nhập lại ở thẻ khác rồi gửi lại.",
+          "unknownOutcome": "Chưa rõ phiếu đã được tạo hay chưa. Giữ nguyên nội dung và gửi lại từ form này: không tạo thêm phiếu thứ hai."
+        }
+      },
       "actions": {
         "title": "Thao tác",
         "approve": "Duyệt phiếu",

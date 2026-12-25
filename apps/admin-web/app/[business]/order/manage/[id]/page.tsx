@@ -16,6 +16,7 @@ import type { OrderDetailDto, OrderStatusHistoryDto } from "@/lib/order";
 import { OrderActions } from "@/components/order/OrderActions";
 import { OrderStatusBadge } from "@/components/order/OrderStatusBadge";
 import { OrderHistoryTimeline, OrderLinesTable } from "@/components/order/OrderLinesTable";
+import { OrderReturnPanel, OrderReturnPanelSkeleton } from "@/components/order-return/OrderReturnPanel";
 import { OrderShipmentPanel, ShipmentPanelSkeleton } from "@/components/shipping/OrderShipmentPanel";
 
 type TabKey = "info" | "lines" | "history" | "shipment";
@@ -240,6 +241,12 @@ export default async function OrderDetailPage({
                   {don.externalOrderId ? t("externalOrderId", { id: don.externalOrderId }) : ""}
                 </div>
               </Card>
+            )}
+
+            {tab === "info" && (
+              <Suspense fallback={<OrderReturnPanelSkeleton label={tc("loading")} />}>
+                <OrderReturnPanel business={business} order={don} retryHref={tabHref("info")} />
+              </Suspense>
             )}
 
             {tab === "lines" && <OrderLinesTable lines={don.lines ?? []} />}
