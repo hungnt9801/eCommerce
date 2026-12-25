@@ -354,8 +354,8 @@ public class OrderReturn : FullAuditedAggregateRoot<Guid>, IMultiTenant
             .WithData("lyDo", lyDo).WithData("returnId", Id).WithData("refundStatus", RefundStatus.ToString());
 
     /// <summary>
-    /// Ghi nhận **đã nhận hàng hoàn** và disposition cho từng dòng. **NÉM** nếu chưa `Approved`,
-    /// số lượng nhận không hợp lệ, hoặc chưa chọn disposition.
+    /// Ghi nhận **đã nhận hàng hoàn** và disposition cho từng dòng. **NÉM** nếu chưa `Approved`, hàng đã
+    /// `NotReturned`/`Waived`, số lượng nhận không hợp lệ, hoặc chưa chọn disposition.
     ///
     /// 🚨 **`S14F` — `GoodsStatus` KHÔNG được suy từ `ketQua`:** `ketQua` chỉ là **tập con** các dòng của lần gọi,
     /// nên *"mọi dòng trong lần gọi đã đủ"* **không** đồng nghĩa *"cả phiếu đã về đủ"* (lỗi đã đo ở `SAL-006`
@@ -391,6 +391,12 @@ public class OrderReturn : FullAuditedAggregateRoot<Guid>, IMultiTenant
         if (Status != ReturnLifecycleStatus.Approved)
         {
             throw Loi("Chỉ phiếu `Approved` mới ghi nhận hàng hoàn.").WithData("status", Status.ToString());
+        }
+
+        // `SAL-006` §3.2 #5: hai trạng thái này hấp thụ mà phiếu vẫn `Approved` (job quá hạn chỉ đổi trục hàng).
+        if (GoodsStatus is ReturnGoodsStatus.NotReturned or ReturnGoodsStatus.Waived)
+        {
+            throw Loi("Phiếu không còn chờ hàng về ⇒ không ghi nhận hàng hoàn.").WithData("goods", GoodsStatus.ToString());
         }
 
         if (ketQua.Count == 0)

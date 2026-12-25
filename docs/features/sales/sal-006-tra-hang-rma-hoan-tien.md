@@ -2989,6 +2989,10 @@ Thiết kế: [SAL-006-arch](SAL-006-arch.md) §6 hàng `W30-2a`…`W30-2h`. **C
 - **Phiếu quá hạn gửi hàng (`D-656`):** job `return-expire` (worker nhịp 1 giờ, mỗi tenant một lượt mỗi ngày UTC, §7.3), sau cờ `Sales:Workers:Enabled`. Đọc `Orders.ReturnDeadlineDays`, tính từ giờ duyệt, chỉ đổi `Awaiting → NotReturned` khi chưa chi đồng nào.
 - **Test:** đơn vị `OrderShipmentReturnedTests` (TC-12, 46, 47, 57), `ReturnOverdueJobTests` (TC-55); PostgreSQL thật `SalesReturnShipmentHostTests` (TC-46, 47, 55).
 
+**Sửa sau `W30-3`** (0 migration, 0 enum, 0 mã lỗi mới)
+
+- **Hàng hấp thụ (§3.2 #5):** `OrderReturn.NhanHang` NÉM `eCommerce:Sales:0010` khi `GoodsStatus` là `NotReturned`/`Waived`, trước khi ghi. Trước đó phiếu đã bị job đánh dấu quá hạn vẫn nhận được hàng và ghi kho. Gửi lại đúng đợt đã áp vẫn trả phiếu hiện tại.
+
 **Chưa làm**
 
 - Hai cột phân bổ của dòng trả còn `NULL` ở phiếu tạo trước `W30-2b` (công thức F18 chưa sửa) ⇒ các phiếu đó là "phiếu cũ sai tiền": không hoàn, không chốt, không đóng được cho tới khi có người duyệt sửa số tiền.

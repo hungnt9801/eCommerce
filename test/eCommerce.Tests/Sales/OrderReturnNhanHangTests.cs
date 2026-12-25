@@ -110,6 +110,40 @@ public class OrderReturnNhanHangTests
         Assert.Null(phieu.LastReceiptRevision);
     }
 
+    // ── Hàng hấp thụ (`SAL-006` §3.2 #5, `BR-SAL-006-001`) ──────────────────────────────────────
+
+    /// <summary>`NotReturned` đi đúng hàm miền của job quá hạn; `Waived` chưa mở đường miền (§3.2 #3) ⇒ đặt bằng reflection.</summary>
+    private static void DatHangHapThu(OrderReturn phieu, ReturnGoodsStatus hang)
+    {
+        if (hang == ReturnGoodsStatus.NotReturned)
+        {
+            phieu.DanhDauKhongGuiHang();
+        }
+        else
+        {
+            typeof(OrderReturn).GetProperty(nameof(OrderReturn.GoodsStatus))!.SetValue(phieu, hang);
+        }
+    }
+
+    [Theory]
+    [InlineData(ReturnGoodsStatus.NotReturned)]
+    [InlineData(ReturnGoodsStatus.Waived)]
+    public void Hang_hap_thu__NhanHang_NEM_Sales_0010__khong_doi_gi(ReturnGoodsStatus hang)
+    {
+        var phieu = PhieuDaDuyet();
+        var dong = Dong(phieu);
+        DatHangHapThu(phieu, hang);
+        var version = phieu.Version;
+
+        // Đợt đúng số, đủ hàng: ngoài guard trục hàng thì không còn gì chặn nó.
+        var loi = Assert.Throws<BusinessException>(() => Nhan(phieu, 1, true, (dong, 3, Restock)));
+
+        Assert.Equal("eCommerce:Sales:0010", loi.Code);
+        Assert.Equal((0, ReturnDisposition.Unset), (dong.ReceivedQuantity, dong.Disposition));
+        Assert.Equal((hang, ReturnLifecycleStatus.Approved, version), (phieu.GoodsStatus, phieu.Status, phieu.Version));
+        Assert.Equal(((int?)null, (DateTime?)null), (phieu.LastReceiptRevision, phieu.ReceivedAtUtc));
+    }
+
     // ── Kế hoạch chứng từ (TC-45, TC-34 (vi)) ────────────────────────────────────────────────────
 
     [Fact]
@@ -202,6 +236,9 @@ public class OrderReturnNhanHangTests
         public required OrderReturnAppService Sut { get; init; }
         public required UowManagerTra Uow { get; init; }
 
+        /// <summary>Tổng lần chèn/sửa phiếu, dòng, đơn, lịch sử phiếu và số sự kiện đã phát.</summary>
+        public required Func<int> SoLanGhi { get; init; }
+
         /// <summary>Mỗi lời gọi một UoW, như interceptor: khoá phiếu giữ tới hết UoW.</summary>
         public async Task<OrderReturnDto> NhanAsync(int dot, params (OrderReturnLine Dong, int SoLuong, string XuLy)[] dong)
         {
@@ -246,24 +283,27 @@ public class OrderReturnNhanHangTests
         }
 
         var uow = new UowManagerTra();
+        var (rLichSu, suKien) = (new RepoGia<OrderReturnHistory>(), new SuKienPhieuTraGia());
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton<IUnitOfWorkManager>(uow);
         services.AddSingleton<IGuidGenerator>(SimpleGuidGenerator.Instance);
-        services.AddSingleton<IOrderReturnEventPublisher>(new SuKienPhieuTraGia());
+        services.AddSingleton<IOrderReturnEventPublisher>(suKien);
         services.AddSingleton(DispatchProxy.Create<ICurrentUser, NguoiDangNhap>());
         services.AddSingleton<ICorrelationIdProvider>(new CorrelationGia());
         services.AddSingleton<ISettingProvider>(new SettingGia());
         var lazy = new AbpLazyServiceProvider(services.BuildServiceProvider());
 
         var xuLy = new OrderReturnService(
-            rPhieu, rDong, new RepoGia<OrderReturnHistory>(), rDon, new RepoGia<OrderLine>(),
+            rPhieu, rDong, rLichSu, rDon, new RepoGia<OrderLine>(),
             new KhoaPhanTanGia(), new CurrentTenant(AsyncLocalCurrentTenantAccessor.Instance)) { LazyServiceProvider = lazy };
         var cong = new CongGia();
 
         var bo = new Bo
         {
             Phieu = phieu, Don = don, Uow = uow, Cong = cong,
+            SoLanGhi = () => rPhieu.SoLanChen + rPhieu.SoLanSua + rDong.SoLanChen + rDong.SoLanSua
+                             + rDon.SoLanSua + rLichSu.SoLanChen + suKien.DaPhat.Count,
             Sut = new OrderReturnAppService(
                 rPhieu, rDong, xuLy, cong, new eCommerce.Loyalty.Tests.HaTang.CongDiemGia(),
                 new RepoGia<OrderRefund>(), new CongHoanTienGia(), new CorrelationGia()) { LazyServiceProvider = lazy }
@@ -433,6 +473,26 @@ public class OrderReturnNhanHangTests
         Assert.Equal("eCommerce:Sales:0010", loi.Code);
         Assert.Equal((version, 2), (bo.Phieu.Version, bo.Phieu.LastReceiptRevision));
         Assert.Equal(2, bo.Cong.LanGoi.Count);
+    }
+
+    [Theory]
+    [InlineData(ReturnGoodsStatus.NotReturned)]
+    [InlineData(ReturnGoodsStatus.Waived)]
+    public async Task Hang_hap_thu__app_service_NEM_Sales_0010__0_chung_tu_kho__0_ghi(ReturnGoodsStatus hang)
+    {
+        var bo = DungBo(("A", 3));
+        var a = bo.DongTra[0];
+        DatHangHapThu(bo.Phieu, hang);
+        var version = bo.Phieu.Version;
+
+        var loi = await Assert.ThrowsAsync<BusinessException>(() => bo.NhanAsync(1, (a, 3, "Restock")));
+
+        Assert.Equal("eCommerce:Sales:0010", loi.Code);
+        Assert.Empty(bo.Cong.LanGoi);
+        Assert.Equal(0, bo.SoLanGhi());
+        Assert.Equal((0, ReturnDisposition.Unset, (Guid?)null), (a.ReceivedQuantity, a.Disposition, a.LedgerEntryId));
+        Assert.Equal((hang, ReturnLifecycleStatus.Approved, version), (bo.Phieu.GoodsStatus, bo.Phieu.Status, bo.Phieu.Version));
+        Assert.Equal(ReturnStatus.ReturnApproved, bo.Don.ReturnStatus);
     }
 
     // ── Quyền + màn MVC ──────────────────────────────────────────────────────────────────────────
