@@ -2,6 +2,7 @@ using eCommerce.Kernel.Money;
 using eCommerce.Loyalty;
 using eCommerce.Orders;
 using eCommerce.PaymentHub;
+using eCommerce.PaymentHub.Payments;
 using eCommerce.Sales.Dtos;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Logging;
@@ -186,7 +187,7 @@ public class OrderReturnAppService : ApplicationService, IOrderReturnAppService
                 .WithData("returnId", phieu.Id).WithData("soTien", soTien).WithData("conHoanDuoc", soDu.RefundableAmount);
         }
 
-        var kq = await _hoanTien.RecordManualAsync(new ManualRefundRequest
+        var kq = await DichLoiVuotTranGiaoDichAsync(phieu.Id, soTien, () => _hoanTien.RecordManualAsync(new ManualRefundRequest
         {
             PaymentTransactionId = soDu.PaymentTransactionId,
             Amount = soTien,
@@ -194,9 +195,28 @@ public class OrderReturnAppService : ApplicationService, IOrderReturnAppService
             Reason = $"MANUAL:{phieu.ReturnNumber}:{chungTu}",
             PerformedBy = CurrentUser.UserName ?? CurrentUser.Id?.ToString() ?? string.Empty,
             CorrelationId = _correlation.Get() ?? string.Empty
-        });
+        }));
 
         return new GiaoDichDaHoan(soDu.PaymentTransactionId, kq.PaymentRefundId, soDu.ProviderCode);
+    }
+
+    /// <summary>
+    /// Bọc **một** lời gọi cổng hoàn tiền: có lần hoàn khác chen vào làm vượt trần giao dịch (`Payment:0002`) ⇒ NÉM `Return:0007`,
+    /// cùng mã với phép kiểm trần trước đó (`D-667`). Mã khác để nổi lên. Số tiền phải do người nhập lại, không tự hạ rồi hoàn.
+    /// </summary>
+    internal static async Task<T> DichLoiVuotTranGiaoDichAsync<T>(Guid returnId, decimal soTien, Func<Task<T>> goiCong)
+    {
+        try
+        {
+            return await goiCong();
+        }
+        catch (BusinessException ex) when (ex.Code == PaymentErrorCodes.HoanVuotSoDaThu)
+        {
+            throw new BusinessException(SalesErrorCodes.TraHangVuotSoHoan, innerException: ex)
+                .WithData("returnId", returnId)
+                .WithData("soTien", soTien)
+                .WithData("lyDo", "Có lần hoàn khác vừa ghi vào giao dịch này, tải lại để xem số còn hoàn được.");
+        }
     }
 
     private static OrderReturnDto ToDto(OrderReturn phieu, IReadOnlyCollection<OrderReturnLine> dong, int? lanHoanCuoi) => new()
