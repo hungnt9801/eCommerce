@@ -10,15 +10,15 @@ Viết tắt tệp: `U/` = `test/eCommerce.Tests/Sales/` · `I/` = `test/eCommer
 
 | BR | Luật (tóm tắt) | Test (tệp · ca) | Tầng |
 |---|---|---|---|
-| BR-SAL-006-001 | Chuyển trạng thái phiếu chỉ qua hàm miền có guard | `U/OrderReturnTests` · `Duyet__chi_tu_Requested__va_tang_Version`, `TuChoi__bat_buoc_ly_do`, `Dong__chi_khi_hang_da_ket_thuc`; `U/OrderReturnTienHoanTests` · `TC27_ba_truc_cua_phieu__khong_co_setter_cong_khai`, `TC06_tao_phieu_cho_don_da_HUY__NEM_Sales_0010__khong_ghi_gi` (mới), `TC42_ix_huy_phieu_da_nhan_mot_phan__NEM_Sales_0010__khong_doi` (mới) | Domain + App |
+| BR-SAL-006-001 | Chuyển trạng thái phiếu chỉ qua hàm miền có guard | `U/OrderReturnTests` · `Duyet__chi_tu_Requested__va_tang_Version`, `TuChoi__bat_buoc_ly_do`, `Dong__chi_khi_hang_da_ket_thuc`; `U/OrderReturnTienHoanTests` · `TC27_ba_truc_cua_phieu__khong_co_setter_cong_khai`, `TC06_tao_phieu_cho_don_da_HUY__NEM_Sales_0010__khong_ghi_gi` (mới), `TC42_ix_huy_phieu_da_nhan_mot_phan__NEM_Sales_0010__khong_doi` (mới); phiếu chưa duyệt không hoàn: `U/OrderReturnTienHoanTests` · `TC58_phieu_chua_duyet__khong_hoan__NEM_Sales_0010`, `U/OrderReturnHoanQuaCongTests` · `TC58_i_ii_iv_*`, `TC58_iii_*`; kho nhận: `U/OrderReturnTaoPhieuTests` · `TC59_*`, `I/SalesOrderReturnHostTests.KhoNhan` · `TC59_i_*`, `TC59_ii_*`, `TC59_iv_*`; màn MVC: `U/WebTraHangRollbackTests` · `TC60_v_*` | Domain + App + Integration |
 | BR-SAL-006-002 | Không tự ghi trục của đơn, đi qua `Order.ChuyenKetThuc` | `U/OrderReturnKienTrucTests` · `BR002_truc_trang_thai_cua_don_khong_co_setter_cong_khai` (mới); `U/OrderReturnTienHoanTests` · `Dich_vu__huy_phieu_lech_voi_don__NEM_Order_0001__truc_4_khong_doi`; `I/SalesOrderReturnHostTests` · `CR3_huy_phieu__don_ve_Open__nha_giu_cho__tien_NotRequired` | Domain + Integration |
-| BR-SAL-006-003 | Idempotent ở mọi biên vào | `U/OrderReturnTaoPhieuTests` · `TC09_*`, `TC10_*`, `TC11_*`; `U/OrderReturnHoanTayTests` · `TC52_ii_*`, `TC52_iii_iv_*`; `U/OrderShipmentReturnedTests` · `TC46_i_iv_vi__*`, `TC57_*`; `I/SalesOrderReturnHostTests` · `TC09_hai_request_cung_khoa_song_song__*`, `TC52_hai_nguoi_cung_lan_song_song__mot_dong` | App + Integration |
+| BR-SAL-006-003 | Idempotent ở mọi biên vào | `U/OrderReturnTaoPhieuTests` · `TC09_*`, `TC10_*`, `TC11_*`; `U/OrderReturnHoanTayTests` · `TC52_ii_*`, `TC52_iii_iv_*`; `U/OrderShipmentReturnedTests` · `TC46_i_iv_vi__*`, `TC57_*`; `I/SalesOrderReturnHostTests` · `TC09_hai_request_cung_khoa_song_song__*`, `TC52_hai_nguoi_cung_lan_song_song__mot_dong`, `TC59_iii_gui_lai_cung_khoa_sau_khi_kho_ngung__tra_phieu_cu_AlreadyExists` | App + Integration |
 | BR-SAL-006-004 | `Σ` trả không vượt đã bán, có hàng rào DB | `U/OrderReturnTaoPhieuTests` · `TC04_tra_vuot__NEM_Sales_0011__khong_phieu_nao`; `I/SalesOrderReturnHostTests` · `TC05_ReturnedQuantity_vuot_so_da_ban__DB_chan_bang_CHECK` (mới); `U/OrderReturnApiTests` · `TC39_so_luong_cung_mot_kieu_tren_chuoi_don_tra_kho` | App + DB |
 | BR-SAL-006-005 | Tiền hoàn tính trên snapshot, công thức luỹ kế, phân bổ cấp đơn | `U/OrderReturnTaoPhieuTests` · `TC40_i_ii_iii_*`, `TC40_iv_vi_*`, `TC40_v_*`, `TC40_vii_viii_*`, `TC40_xi_*`, `TC23_TC24_*`; `I/PostgreSqlSal006HangRaoTienHoanTests` · `TC53_v_snapshot_dong_tra__*` | Domain + App + DB |
 | BR-SAL-006-006 | Chia tiền xuống dòng bằng `MoneyAllocator`, `Σ phần == tổng` | `U/OrderReturnTaoPhieuTests` · `TC15_10000_bo_ngau_nhien__*`, `TC40_viii_xii_*` (phân bổ cấp đơn; code không có đường chia một tổng hoàn cấp phiếu xuống dòng — tiền đã hoàn giữ ở cấp phiếu) | Domain |
 | BR-SAL-006-007 | So tiền theo đơn vị nhỏ nhất | `U/OrderReturnTienHoanTests` · `Hoan_so_le__lam_tron_ve_dong_roi_moi_so_tran_va_luu`, `Hoan_so_le__sau_lam_tron_vuot_tran_hoac_bang_0__NEM__khong_doi_gi`; `U/OrderReturnHoanQuaCongTests` · `So_tien_lam_tron__so_gui_cong_bang_so_ghi` | Domain + App |
 | BR-SAL-006-008 | Tiền `decimal`, cấm `double`/`float` | `U/OrderReturnKienTrucTests` · `TC30_entity_DTO_ETO_cua_Sales_khong_co_double_float` (mới) | Kiến trúc |
-| BR-SAL-006-009 | Trần hoàn (đã thu, `Σ RefundAmount`), bản ghi `OrdRefunds` | `U/OrderReturnHoanTayTests` · `TC13_*`, `TC43_hai_lan_cong_don_vuot_tran_phieu__*`, `TC33_TC43_*`, `TC50_iv_don_COD__*`; `I/SalesOrderReturnHostTests` · `TC13_vuot_so_da_thu__*`, `TC33_TC43_*`; `I/PostgreSqlSal006HangRaoTienHoanTests` · `TC33_hoan_tay_khong_chung_tu__bi_chan` | Domain + App + DB |
+| BR-SAL-006-009 | Trần hoàn (đã thu, `Σ RefundAmount`), bản ghi `OrdRefunds` | `U/OrderReturnHoanTayTests` · `TC13_*`, `TC43_hai_lan_cong_don_vuot_tran_phieu__*`, `TC33_TC43_*`, `TC50_iv_don_COD__*`; `I/SalesOrderReturnHostTests` · `TC13_vuot_so_da_thu__*`, `TC33_TC43_*`; `I/PostgreSqlSal006HangRaoTienHoanTests` · `TC33_hoan_tay_khong_chung_tu__bi_chan`; điều kiện đã duyệt (`D-681`): `U/OrderReturnHoanQuaCongTests` · `TC58_i_ii_iv_*` | Domain + App + DB |
 | BR-SAL-006-010 | Cấm retry mù khi `Unknown`; trần số lần qua cổng | `U/OrderReturnHoanQuaCongTests` · `TC17_*`, `TC19_i_*` … `TC19_iv_*`, `Dung_mot_noi_gui_lenh_hoan__job_doi_soat_khong_bao_gio_gui`; `U/ReturnRefundReconcileJobTests` · `TC17_chua_ro__*`, `Khong_hoi_duoc__Unknown__khong_bao_gio_Failed`; `I/SalesOrderReturnHostTests` · `TC56_i_*`, `W302f_TC56_ii_*`; `I/PostgreSqlSal006HangRaoTienHoanTests` · `TC53_i_iv_*` | App + DB |
 | BR-SAL-006-011 | Chỉ `Restock` tăng `Available`; hàng lỗi ghi cặp nguyên tử | `U/OrderReturnNhanHangTests` · `TC45_dot_tron__*`, `TC34_vii_gan_chung_tu_dung_nhanh`; `HangLoiKhachTraTests`; `I/SalesOrderReturnHostTests` · `TC34_hang_loi_vao_kho_nhung_khong_ban_duoc`, `TC34_iv_DamagedIn_hong__rollback_ca_dot` | App + Integration |
 | BR-SAL-006-012 | Đúng một bút toán; nhiều đợt nhập phần tăng thêm | `U/OrderReturnNhanHangTests` · `TC41_*`, `TC20_phat_lai_cung_dot__khong_goi_cong_lan_nao_nua`, `D661_*`; `I/SalesOrderReturnHostTests` · `TC20_goi_lai_cung_dot_100_lan__*`, `TC20_cung_dot_song_song__*`, `TC41_hai_dot__*`, `TC45_i_*`, `TC45_ii_*`, `TC45_iii_*` | App + Integration |
@@ -36,7 +36,7 @@ Viết tắt tệp: `U/` = `test/eCommerce.Tests/Sales/` · `I/` = `test/eCommer
 
 - Tổng BR: 23 · đã phủ: 23 · chưa phủ: 0.
 
-## 2. Test case §14.1 (57 TC)
+## 2. Test case §14.1 (60 TC)
 
 | Nhóm | Trạng thái |
 |---|---|
@@ -58,6 +58,9 @@ Viết tắt tệp: `U/` = `test/eCommerce.Tests/Sales/` · `I/` = `test/eCommer
 | TC-49 | `I/SalesOrderReturnHostTests(Http)` · `TC49_*` |
 | TC-50, TC-51, TC-52, TC-53, TC-55, TC-56 | Đã có, xem §14.1 của SRS |
 | TC-54 | (i)–(v) đã có; (vi) **mới ở `W30-4`** (`BR014_TC54_vi_*`: hai cột phân bổ `0`, hoàn tay được, đóng được) |
+| TC-58 | (i)(ii)(iv) `U/OrderReturnHoanQuaCongTests` · `TC58_i_ii_iv_*` (`RequireGoodsReceipt = false`, tầng dịch vụ); (iii) `TC58_iii_*`; tầng entity `U/OrderReturnTienHoanTests` · `TC58_phieu_chua_duyet__*` |
+| TC-59 | `U/OrderReturnTaoPhieuTests` · `TC59_*`; `I/SalesOrderReturnHostTests.KhoNhan` · `TC59_i` … `TC59_iv` (kho ngừng và kho không có) |
+| TC-60 | Chỉ vế (v) màn MVC: `U/WebTraHangRollbackTests` · `TC60_v_*`. Vế FE (i)–(iv) thuộc Vitest của `apps/admin-web`, lượt QA 3 bước 1 không đo |
 
 ## 3. Đủ tầng K-06
 
@@ -123,6 +126,16 @@ Máy dev Windows, Docker (PostgreSQL 17), ngày 26/12/2026.
 Negative control `W30-4`: `4x-NC-1` … `4x-NC-15`, 15/15 đỏ (exit 1) rồi xanh (exit 0); log đỏ ở `artifacts/negative-control/` đều có 0 dòng `error CS` và có ca `[FAIL]`. Sau cùng `git status` không có thay đổi nào dưới `modules/`, `src/`, `shared/`.
 
 Lượt 2 đột biến thêm các ca mới của lượt 1: `NC-W30-4a` (`TC30`), `4b` (`BR002_*`), `4c` (`TC25_iii`), `4d` (`TC42_iii_v`), `4e` (`BR014_TC54_vi`), và `NC-FE-1` cho E2E. Cả 6 đỏ rồi xanh; log đỏ của `4a`…`4e` có 0 `error CS` và có ca `[FAIL]`, của `NC-FE-1` là `toHaveLength(2)` nhận 4 (duyệt bị gửi 3 lần). Không đột biến được: `TC05` (CHECK nằm trong migration đã merge).
+
+**Lượt QA 3, bước 1** (26/12/2026, sửa 3 phát hiện P2 của review; đo trên cây chưa commit, gốc `9714182e`):
+
+| Lệnh | Trước | Sau |
+|---|---|---|
+| `dotnet build eCommerce.slnx --no-incremental` | 0 error · 7 warning | exit 0 · 0 error · 7 warning |
+| `dotnet test test/eCommerce.Tests` | 6173/6173 (số ghi ở bảng trên) | exit 0 · 6186/6186 (+13) |
+| integration lọc `FullyQualifiedName~Sales\|FullyQualifiedName~WebDungDuocAppService` | không đo riêng (suy ra 170) | exit 0 · 178/178 (+8: 7 ca `TC59_*`, 1 dòng `TC49_i` cho `Inventory:0002`) |
+
+Negative control cho `D-681`, `D-682` **chưa chạy** ở bước 1 (script đòi tệp đích đã commit).
 
 Chưa phủ / nợ:
 
