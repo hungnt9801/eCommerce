@@ -22836,6 +22836,14 @@
             "type": "string",
             "format": "uuid"
           },
+          "orderNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "creationTime": {
+            "type": "string",
+            "format": "date-time"
+          },
           "returnNumber": {
             "type": "string",
             "nullable": true

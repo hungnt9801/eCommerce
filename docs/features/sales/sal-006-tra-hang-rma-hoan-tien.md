@@ -2992,6 +2992,7 @@ Thiết kế: [SAL-006-arch](SAL-006-arch.md) §6 hàng `W30-2a`…`W30-2h`. **C
 **Sửa sau `W30-3`** (0 migration, 0 enum, 0 mã lỗi mới)
 
 - **Hàng hấp thụ (§3.2 #5):** `OrderReturn.NhanHang` NÉM `eCommerce:Sales:0010` khi `GoodsStatus` là `NotReturned`/`Waived`, trước khi ghi. Trước đó phiếu đã bị job đánh dấu quá hạn vẫn nhận được hàng và ghi kho. Gửi lại đúng đợt đã áp vẫn trả phiếu hiện tại.
+- **Số đơn + ngày tạo (`D-680` (1)ⓐ):** `OrderReturnDto` thêm `OrderNumber` (nullable) và `CreationTime` ở mọi đường trả DTO; số đơn đọc bằng một truy vấn cho cả trang, qua tenant filter; đã sinh lại `openapi.v1.json` và `schema.d.ts`. Ca test riêng cho hai trường và phần Web Admin chưa làm.
 
 **Chưa làm**
 

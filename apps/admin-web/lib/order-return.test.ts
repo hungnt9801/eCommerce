@@ -9,7 +9,9 @@ import {
   REFUND_METHODS,
   RETURN_AXES,
   RETURN_AXIS_VALUES,
+  RETURN_REASONS,
   appliedReturnFilters,
+  collectionState,
   enumLabel,
   isLegacyAmount,
   isMissingProviderRefundId,
@@ -18,8 +20,11 @@ import {
   readReturnFilter,
   returnApiQuery,
   returnMoney,
+  returnOrderLabel,
+  returnReasonText,
   returnTone,
   returnUrlParams,
+  returnWarehouseName,
 } from "./order-return";
 
 describe("bộ lọc phiếu trả", () => {
@@ -106,8 +111,55 @@ describe("quy tắc hiển thị", () => {
   });
 });
 
+describe("lý do trả (D-678)", () => {
+  const t = (key: string) => `dich:${key}`;
+
+  it("mã trong danh mục hiện nhãn, mã lạ hiện nguyên mã", () => {
+    expect(RETURN_REASONS.map(({ code }) => code)).toEqual([
+      "HANG_LOI",
+      "GIAO_SAI",
+      "KHONG_DUNG_MO_TA",
+      "DOI_Y",
+      "KHAC",
+    ]);
+    expect(returnReasonText(t, "GIAO_SAI")).toBe("dich:create.reasons.wrongItem");
+    expect(returnReasonText(t, "SHOPEE_NOT_RECEIVED")).toBe("SHOPEE_NOT_RECEIVED");
+  });
+});
+
+describe("dữ liệu đọc kèm (D-680)", () => {
+  it.each([
+    [2, "collected"],
+    [3, "collected"],
+    [4, "collected"],
+    [0, "notCollected"],
+    [1, "notCollected"],
+    [5, "notCollected"],
+  ] as const)("paymentStatus %i ⇒ %s", (paymentStatus, state) => {
+    expect(collectionState({ paymentStatus })).toBe(state);
+  });
+
+  it("đọc đơn hỏng hoặc thiếu trạng thái ⇒ không đọc được, khác chưa thu", () => {
+    expect(collectionState(null)).toBe("unreadable");
+    expect(collectionState({})).toBe("unreadable");
+  });
+
+  it("số đơn; thiếu thì 8 ký tự đầu của id", () => {
+    expect(returnOrderLabel({ orderNumber: "DH001", orderId: "abcdef1234" })).toBe("DH001");
+    expect(returnOrderLabel({ orderNumber: null, orderId: "abcdef1234" })).toBe("abcdef12");
+    expect(returnOrderLabel({})).toBeNull();
+  });
+
+  it("tên kho; không đọc được danh sách thì 8 ký tự đầu", () => {
+    const all = [{ id: "abcdef1234", code: "K1", name: "Kho 1", isActive: false }];
+    expect(returnWarehouseName(all, "abcdef1234")).toBe("K1 · Kho 1");
+    expect(returnWarehouseName([], "abcdef1234")).toBe("abcdef12");
+  });
+});
+
 describe.each([
   ["vi", vi.common.orderReturns],
+  ["en", en.common.orderReturns],
   ["en", en.common.orderReturns],
 ])("nhãn phiếu trả đủ trong %s.json", (_locale, messages) => {
   const groups: Array<[string, readonly string[]]> = [

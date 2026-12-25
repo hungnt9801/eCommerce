@@ -13,7 +13,7 @@ import { Textarea } from "@ecommerce/ui/primitives/Textarea";
 import { MoneyInput } from "@ecommerce/ui/patterns/MoneyInput";
 
 import { int } from "@/lib/format";
-import { DISPOSITIONS, enumLabel, returnMoney, type OrderReturnDto } from "@/lib/order-return";
+import { DISPOSITIONS, enumLabel, returnMoney, type CollectionState, type OrderReturnDto } from "@/lib/order-return";
 import {
   EVIDENCE_MAX,
   REASON_MAX,
@@ -180,7 +180,12 @@ export function ReceiptForm({ phieu, ...form }: FormProps & { phieu: OrderReturn
 }
 
 /** Hoàn tay (kèm số chứng từ) hoặc hoàn qua cổng. Số tiền điền sẵn = số còn lại. */
-export function RefundForm({ phieu, gateway, ...form }: FormProps & { phieu: OrderReturnDto; gateway: boolean }) {
+export function RefundForm({
+  phieu,
+  gateway,
+  collection,
+  ...form
+}: FormProps & { phieu: OrderReturnDto; gateway: boolean; collection: CollectionState }) {
   const t = useTranslations("common.orderReturns");
   const locale = useLocale();
   const remaining = remainingRefund(phieu);
@@ -209,6 +214,11 @@ export function RefundForm({ phieu, gateway, ...form }: FormProps & { phieu: Ord
         </DescriptionItem>
       </DescriptionList>
       {gateway ? <Alert tone="warning">{t("actions.gatewayAsync")}</Alert> : null}
+      {!gateway && collection !== "collected" ? (
+        <Alert tone="warning" data-testid="return-collection-warning">
+          {t(`collection.warning.${collection}`)}
+        </Alert>
+      ) : null}
       <FormField label={t("actions.amount")} htmlFor="return-refund-amount">
         <MoneyInput
           id="return-refund-amount"

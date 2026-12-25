@@ -484,7 +484,10 @@ public class SalesOrderReturnHostTestsHttp(TraHangHttpFixture fx) : IClassFixtur
             }
         }
 
-        Assert.Equal([cuaMinh.Id], CacId(Ok(await AdminAsync(HttpMethod.Get, Goc))));
+        var danhSachHost = Ok(await AdminAsync(HttpMethod.Get, Goc));
+        Assert.Equal([cuaMinh.Id], CacId(danhSachHost));
+        // `D-680` (6): danh sách mang số đơn gốc.
+        Assert.False(string.IsNullOrWhiteSpace(danhSachHost.GetProperty("items")[0].GetProperty("orderNumber").GetString()));
         Assert.Equal(0L, Ok(await AdminAsync(HttpMethod.Get, $"{Goc}?orderId={don2}")).GetProperty("totalCount").GetInt64());
         Assert.Equal(truoc, await AnhAsync());
 
@@ -507,6 +510,8 @@ public class SalesOrderReturnHostTestsHttp(TraHangHttpFixture fx) : IClassFixtur
 
         var trang = await sut.GetPagedAsync(new OrderReturnListInput());
         Assert.Equal((1L, cuaHo.Id), (trang.TotalCount, Assert.Single(trang.Items).Id));
+        // Đơn gốc vẫn của host (chỉ phiếu được chuyển tenant): truy vấn số đơn giữ tenant filter nên không đọc ra.
+        Assert.Null(trang.Items[0].OrderNumber);
         await Assert.ThrowsAnyAsync<EntityNotFoundException>(() => sut.GetAsync(cuaMinh.Id));
         await Assert.ThrowsAnyAsync<EntityNotFoundException>(() => sut.GetHistoryAsync(cuaMinh.Id, new()));
         Assert.Equal(cuaHo.Id, (await sut.GetAsync(cuaHo.Id)).Id);

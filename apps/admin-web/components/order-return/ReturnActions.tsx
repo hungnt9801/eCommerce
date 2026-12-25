@@ -8,7 +8,7 @@ import { Button } from "@ecommerce/ui/primitives/Button";
 import { Card } from "@ecommerce/ui/primitives/Card";
 
 import { useNhipRefresh } from "@/components/shipping/ShipmentActions";
-import type { OrderReturnDto } from "@/lib/order-return";
+import type { CollectionState, OrderReturnDto } from "@/lib/order-return";
 import {
   availableReturnActions,
   describeReturnFailure,
@@ -27,7 +27,15 @@ type Notice = { done: ReturnActionId } | { failure: ReturnFailure; correlationId
  * Thao tác trên phiếu trả. Luôn được render để thông điệp kết quả còn lại sau khi tải lại phiếu làm nút biến mất.
  * Chống bấm lặp: một request tại một thời điểm (`useRef`) và khoá mọi nút.
  */
-export function ReturnActions({ phieu, granted }: { phieu: OrderReturnDto; granted: string[] }) {
+export function ReturnActions({
+  phieu,
+  granted,
+  collection,
+}: {
+  phieu: OrderReturnDto;
+  granted: string[];
+  collection: CollectionState;
+}) {
   const router = useRouter();
   const t = useTranslations("common.orderReturns.actions");
   const [panel, setPanel] = useState<ReturnActionId | null>(null);
@@ -117,7 +125,13 @@ export function ReturnActions({ phieu, granted }: { phieu: OrderReturnDto; grant
       ) : null}
       {open === "receive" ? <ReceiptForm key={formKey} phieu={phieu} {...form} /> : null}
       {open === "refundManual" || open === "refundGateway" ? (
-        <RefundForm key={formKey} phieu={phieu} gateway={open === "refundGateway"} {...form} />
+        <RefundForm
+          key={formKey}
+          phieu={phieu}
+          gateway={open === "refundGateway"}
+          collection={collection}
+          {...form}
+        />
       ) : null}
 
       {notice && "done" in notice ? (

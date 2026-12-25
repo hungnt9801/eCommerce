@@ -2056,9 +2056,11 @@
       },
       "fields": {
         "returnNumber": "Số phiếu",
+        "createdAt": "Ngày tạo",
         "order": "Đơn gốc",
         "channel": "Kênh",
-        "reason": "Mã lý do",
+        "collection": "Thu tiền của đơn",
+        "reason": "Lý do trả",
         "reasonText": "Ghi chú lý do",
         "warehouse": "Kho nhận",
         "receivedAt": "Nhận hàng lúc",
@@ -2085,7 +2087,7 @@
         "notFound": "Không tìm thấy phiếu trả",
         "backToList": "Về danh sách phiếu trả",
         "loadError": "Không tải được phiếu trả",
-        "openOrder": "Đơn {id}",
+        "openOrder": "Đơn {number}",
         "lines": "Dòng trả",
         "linesEmpty": "Phiếu không có dòng trả.",
         "money": "Tiền hoàn",
@@ -2098,6 +2100,13 @@
         "historyEmpty": "Chưa có thay đổi trạng thái nào.",
         "historyError": "Không tải được nhật ký phiếu",
         "historyTruncated": "Đang hiện {shown} trong {total} dòng mới nhất."
+      },
+      "collection": {
+        "unreadable": "Không đọc được trạng thái thu tiền",
+        "warning": {
+          "notCollected": "Đơn chưa ghi nhận đã thu tiền, chỉ hoàn khi đã xác minh khách đã trả.",
+          "unreadable": "Không đọc được trạng thái thu tiền của đơn. Chỉ hoàn khi đã xác minh khách đã trả."
+        }
       },
       "axis": {
         "status": "Phiếu",
@@ -2175,12 +2184,17 @@
         "returnable": "Còn trả được",
         "warehouse": "Kho nhận hàng trả",
         "reason": "Lý do trả",
+        "reasonTextRequired": "Mô tả lý do (bắt buộc)",
+        "reasonTextHint": "Không nhập số điện thoại, địa chỉ của khách.",
         "choose": "Chọn",
         "submit": "Gửi yêu cầu trả",
         "created": "Đã tạo phiếu trả {number}.",
         "alreadyExists": "Phiếu {number} đã có từ lần gửi trước, không tạo thêm phiếu mới.",
         "openReturn": "Mở phiếu trả",
-        "noWarehouse": "Không tải được danh sách kho nên chưa lập được phiếu trả.",
+        "noWarehouse": {
+          "noActive": "Chưa có kho hoạt động nên chưa lập được phiếu trả.",
+          "unreadable": "Không đọc được danh sách kho và đơn chưa gán kho. Nhờ quản lý cấp quyền xem kho hoặc gán kho cho đơn."
+        },
         "reasons": {
           "defective": "Hàng lỗi, hư hỏng",
           "wrongItem": "Giao sai hàng",
@@ -2191,6 +2205,7 @@
         "problems": {
           "warehouseRequired": "Chọn kho nhận hàng trả.",
           "reasonRequired": "Chọn lý do trả.",
+          "reasonTextRequired": "Lý do khác phải có mô tả.",
           "reasonTextLong": "Ghi chú tối đa 512 ký tự.",
           "quantityInvalid": "Số lượng trả phải là số nguyên không âm.",
           "quantityTooHigh": "Số lượng trả vượt số còn trả được.",

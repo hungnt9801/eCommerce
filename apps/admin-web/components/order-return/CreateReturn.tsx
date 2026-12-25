@@ -15,9 +15,9 @@ import { Textarea } from "@ecommerce/ui/primitives/Textarea";
 import { useNhipRefresh } from "@/components/shipping/ShipmentActions";
 import { int } from "@/lib/format";
 import type { OrderLineItemDto } from "@/lib/order";
+import { RETURN_REASONS, RETURN_REASON_OTHER, returnReasonText } from "@/lib/order-return";
 import {
   REASON_TEXT_MAX,
-  RETURN_REASONS,
   buildCreateReturn,
   describeCreateFailure,
   openCreateForm,
@@ -25,6 +25,7 @@ import {
   type CreateFailure,
   type CreateForm,
   type CreateProblem,
+  type WarehouseMissing,
   type WarehouseOption,
 } from "@/lib/order-return-create";
 
@@ -42,6 +43,7 @@ export function CreateReturn({
   orderWarehouseId,
   lines,
   warehouses,
+  warehouseMissing,
   canCreate,
 }: {
   business: string;
@@ -49,6 +51,7 @@ export function CreateReturn({
   orderWarehouseId: string | null;
   lines: OrderLineItemDto[];
   warehouses: WarehouseOption[];
+  warehouseMissing: WarehouseMissing | null;
   canCreate: boolean;
 }) {
   const router = useRouter();
@@ -120,7 +123,7 @@ export function CreateReturn({
           </Button>
         ) : (
           <Alert tone="warning" data-testid="order-return-no-warehouse">
-            <div>{t("create.noWarehouse")}</div>
+            <div>{t(`create.noWarehouse.${warehouseMissing ?? "unreadable"}`)}</div>
             <Button type="button" variant="secondary" onClick={reload}>
               {t("actions.reload")}
             </Button>
@@ -193,24 +196,32 @@ export function CreateReturn({
                 <SelectValue placeholder={t("create.choose")} />
               </SelectTrigger>
               <SelectContent>
-                {RETURN_REASONS.map(({ code, labelKey }) => (
+                {RETURN_REASONS.map(({ code }) => (
                   <SelectItem key={code} value={code}>
-                    {t(`create.reasons.${labelKey}`)}
+                    {returnReasonText(t, code)}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </FormField>
 
-          <FormField label={t("fields.reasonText")} htmlFor="return-create-note">
+          <FormField
+            label={t(form.reasonCode === RETURN_REASON_OTHER ? "create.reasonTextRequired" : "fields.reasonText")}
+            htmlFor="return-create-note"
+          >
             <Textarea
               id="return-create-note"
               value={form.reasonText}
               maxLength={REASON_TEXT_MAX}
               disabled={busy}
+              aria-required={form.reasonCode === RETURN_REASON_OTHER}
+              aria-describedby="return-create-note-hint"
               onChange={(e) => patch({ reasonText: e.target.value })}
             />
           </FormField>
+          <p id="return-create-note-hint" className="text-[12px]" style={{ color: "var(--text-muted-strong)" }}>
+            {t("create.reasonTextHint")}
+          </p>
 
           {problem ? (
             <Alert tone="danger" data-testid="order-return-problem">

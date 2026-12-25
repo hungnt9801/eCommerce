@@ -8,14 +8,20 @@ import { DetailLayout } from "@ecommerce/ui/patterns/DetailLayout";
 import { ErrorState } from "@ecommerce/ui/patterns/ErrorState";
 import { PageHeader } from "@ecommerce/ui/patterns/PageHeader";
 
-import { apiGet, getGrantedPermissions } from "@/lib/api";
+import { apiGet, apiGetSafe, getGrantedPermissions } from "@/lib/api";
 import { dateTime } from "@/lib/format";
+import type { OrderDetailDto } from "@/lib/order";
 import {
   RETURN_API,
+  collectionState,
   readReturnError,
+  returnOrderLabel,
+  returnReasonText,
+  returnWarehouseName,
   type OrderReturnDto,
   type OrderReturnHistoryDto,
   type ReturnError,
+  type WarehouseDto,
 } from "@/lib/order-return";
 import { RETURN_ACTION_PERMISSIONS } from "@/lib/order-return-actions";
 import { ReturnActions } from "@/components/order-return/ReturnActions";
@@ -36,6 +42,7 @@ export default async function OrderReturnDetailPage({
   const t = await getTranslations("common.orderReturns");
   const tc = await getTranslations("common");
   const tp = await getTranslations("common.pageHeader");
+  const te = await getTranslations("common.orders.enums");
   const dash = tc("notAvailable");
   const listHref = `/${business}/order/returns`;
   const selfHref = `${listHref}/${id}`;
@@ -99,7 +106,15 @@ export default async function OrderReturnDetailPage({
     history = null;
   }
 
-  const granted = await getGrantedPermissions(Object.values(RETURN_ACTION_PERMISSIONS));
+  // Đơn và kho chỉ để hiển thị/cảnh báo: đọc hỏng không được làm sập màn phiếu.
+  const [granted, order, warehouses] = await Promise.all([
+    getGrantedPermissions(Object.values(RETURN_ACTION_PERMISSIONS)),
+    phieu.orderId
+      ? apiGetSafe<OrderDetailDto | null>(`/api/v1/orders/${encodeURIComponent(phieu.orderId)}`, null)
+      : null,
+    phieu.warehouseId ? apiGetSafe<WarehouseDto[]>("/api/app/warehouse", []) : [],
+  ]);
+  const collection = collectionState(order);
   const link = { color: "var(--link-text)" };
 
   return (
@@ -120,25 +135,34 @@ export default async function OrderReturnDetailPage({
       <DetailLayout
         main={
           <div className="space-y-3">
-            <ReturnActions phieu={phieu} granted={[...granted]} />
+            <ReturnActions phieu={phieu} granted={[...granted]} collection={collection} />
 
             <Card as="section">
               <DescriptionList columns={2}>
                 <DescriptionItem term={t("fields.order")}>
                   {phieu.orderId ? (
                     <Link href={`/${business}/order/manage/${phieu.orderId}`} style={link}>
-                      {t("detail.openOrder", { id: phieu.orderId.slice(0, 8) })}
+                      {t("detail.openOrder", { number: returnOrderLabel(phieu) ?? dash })}
                     </Link>
                   ) : (
                     dash
                   )}
                 </DescriptionItem>
                 <DescriptionItem term={t("fields.channel")}>{phieu.channelCode || dash}</DescriptionItem>
+                <DescriptionItem term={t("fields.collection")}>
+                  <span data-testid="return-collection">
+                    {collection === "unreadable"
+                      ? t("collection.unreadable")
+                      : te(`payment.${order?.paymentStatus}`)}
+                  </span>
+                </DescriptionItem>
                 <DescriptionItem term={t("fields.reason")}>
-                  {phieu.reasonCode ? <code>{phieu.reasonCode}</code> : dash}
+                  {phieu.reasonCode ? returnReasonText(t, phieu.reasonCode) : dash}
                 </DescriptionItem>
                 <DescriptionItem term={t("fields.reasonText")}>{phieu.reasonText || dash}</DescriptionItem>
-                <DescriptionItem term={t("fields.warehouse")}>{phieu.warehouseId?.slice(0, 8) ?? dash}</DescriptionItem>
+                <DescriptionItem term={t("fields.warehouse")}>
+                  {phieu.warehouseId ? returnWarehouseName(warehouses, phieu.warehouseId) : dash}
+                </DescriptionItem>
                 <DescriptionItem term={t("fields.receivedAt")}>{dateTime(phieu.receivedAtUtc)}</DescriptionItem>
               </DescriptionList>
             </Card>

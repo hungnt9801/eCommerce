@@ -8,6 +8,13 @@ public class OrderReturnDto
 {
     public Guid Id { get; set; }
     public Guid OrderId { get; set; }
+
+    /// <summary>Số của đơn gốc; `null` = không đọc được đơn.</summary>
+    public string? OrderNumber { get; set; }
+
+    /// <summary>Lúc tạo phiếu.</summary>
+    public DateTime CreationTime { get; set; }
+
     public string ReturnNumber { get; set; } = default!;
     public string ChannelCode { get; set; } = default!;
     public string Status { get; set; } = default!;

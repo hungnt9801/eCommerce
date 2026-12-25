@@ -10,6 +10,7 @@ import {
   openCreateForm,
   postCreateReturn,
   returnCreateBlock,
+  warehouseChoices,
   type CreateForm,
   type CreateReturnInput,
 } from "./order-return-create";
@@ -115,6 +116,43 @@ describe("form và payload", () => {
       ok: false,
       problem: "reasonTextLong",
     });
+  });
+});
+
+describe("lý do KHAC (D-678)", () => {
+  it.each(["", "   "])("mô tả %j ⇒ chặn gửi", (reasonText) => {
+    const form = { ...filled(open()), reasonCode: "KHAC", reasonText };
+    expect(buildCreateReturn("o1", form)).toEqual({ ok: false, problem: "reasonTextRequired" });
+  });
+
+  it("có mô tả thì gửi, mã khác không đòi mô tả", () => {
+    const other = buildCreateReturn("o1", { ...filled(open()), reasonCode: "KHAC", reasonText: " móp hộp " });
+    expect(other.ok && other.body).toMatchObject({ reasonCode: "KHAC", reasonText: "móp hộp" });
+    expect(buildCreateReturn("o1", filled(open())).ok).toBe(true);
+  });
+});
+
+describe("chọn kho (D-679)", () => {
+  const all = [
+    { id: "w1", code: "K1", name: "Kho 1", isActive: true },
+    { id: "w2", code: "K2", name: "Kho 2", isActive: false },
+  ];
+
+  it("đọc hỏng ⇒ chỉ còn kho của đơn; đơn chưa gán kho thì báo không đọc được", () => {
+    expect(warehouseChoices(null, "abcdef1234")).toEqual({
+      options: [{ id: "abcdef1234", label: "abcdef12" }],
+      missing: null,
+    });
+    expect(warehouseChoices(null, null)).toEqual({ options: [], missing: "unreadable" });
+  });
+
+  it("đọc được mà không có kho hoạt động ⇒ không rơi về kho của đơn", () => {
+    expect(warehouseChoices([], "w2")).toEqual({ options: [], missing: "noActive" });
+    expect(warehouseChoices([all[1]!], "w2")).toEqual({ options: [], missing: "noActive" });
+  });
+
+  it("có kho ⇒ chỉ kho đang hoạt động", () => {
+    expect(warehouseChoices(all, "w2")).toEqual({ options: [{ id: "w1", label: "K1 · Kho 1" }], missing: null });
   });
 });
 

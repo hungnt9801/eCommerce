@@ -2056,9 +2056,11 @@
       },
       "fields": {
         "returnNumber": "Return no.",
+        "createdAt": "Created",
         "order": "Order",
         "channel": "Channel",
-        "reason": "Reason code",
+        "collection": "Order payment",
+        "reason": "Return reason",
         "reasonText": "Reason note",
         "warehouse": "Receiving warehouse",
         "receivedAt": "Received at",
@@ -2085,7 +2087,7 @@
         "notFound": "Return request not found",
         "backToList": "Back to return requests",
         "loadError": "Could not load the return request",
-        "openOrder": "Order {id}",
+        "openOrder": "Order {number}",
         "lines": "Returned lines",
         "linesEmpty": "This return has no lines.",
         "money": "Refund",
@@ -2098,6 +2100,13 @@
         "historyEmpty": "No status changes yet.",
         "historyError": "Could not load the return history",
         "historyTruncated": "Showing the latest {shown} of {total} entries."
+      },
+      "collection": {
+        "unreadable": "Payment status could not be read",
+        "warning": {
+          "notCollected": "The order has no recorded payment. Refund only after confirming the customer has paid.",
+          "unreadable": "The order's payment status could not be read. Refund only after confirming the customer has paid."
+        }
       },
       "axis": {
         "status": "Request",
@@ -2175,12 +2184,17 @@
         "returnable": "Returnable",
         "warehouse": "Warehouse receiving the goods",
         "reason": "Return reason",
+        "reasonTextRequired": "Reason description (required)",
+        "reasonTextHint": "Do not enter the customer's phone number or address.",
         "choose": "Select",
         "submit": "Submit return request",
         "created": "Return {number} created.",
         "alreadyExists": "Return {number} already exists from an earlier submission, no new return was created.",
         "openReturn": "Open the return",
-        "noWarehouse": "Could not load warehouses, so a return cannot be created yet.",
+        "noWarehouse": {
+          "noActive": "There is no active warehouse, so a return cannot be created.",
+          "unreadable": "The warehouse list could not be read and the order has no warehouse. Ask a manager to grant warehouse view permission or assign a warehouse to the order."
+        },
         "reasons": {
           "defective": "Defective or damaged",
           "wrongItem": "Wrong item delivered",
@@ -2191,6 +2205,7 @@
         "problems": {
           "warehouseRequired": "Choose the warehouse receiving the goods.",
           "reasonRequired": "Choose a return reason.",
+          "reasonTextRequired": "Describe the reason when choosing Other.",
           "reasonTextLong": "The note is limited to 512 characters.",
           "quantityInvalid": "Return quantity must be a non-negative whole number.",
           "quantityTooHigh": "Return quantity exceeds the returnable quantity.",

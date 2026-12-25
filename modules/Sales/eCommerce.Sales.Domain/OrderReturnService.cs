@@ -871,6 +871,19 @@ public class OrderReturnService : DomainService
     public async Task<ChinhSachHoanQuaCong> LayChinhSachHoanQuaCongAsync()
         => new(await LayCoAsync(TenChinhSach.TraHang_BatHoanQuaCong, macDinh: false), await LaySoLanHoanToiDaAsync());
 
+    /// <summary>
+    /// Số đơn cho bên đọc (màn hình), **một** truy vấn cho mọi đơn được hỏi, qua repository nên giữ tenant filter. Đơn không
+    /// đọc được thì vắng mặt trong kết quả. 0 ghi.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<Guid, string>> LaySoDonAsync(IReadOnlyCollection<Guid> orderIds)
+    {
+        var ids = orderIds.Distinct().ToList();
+
+        return ids.Count == 0
+            ? new Dictionary<Guid, string>()
+            : (await _don.GetListAsync(x => ids.Contains(x.Id))).ToDictionary(x => x.Id, x => x.Number);
+    }
+
     /// <summary>Trần số lần cổng từ chối, đếm cả đời phiếu (`D-657`): hoàn tay xen giữa không làm mới số lần, và không bị trần này.</summary>
     private async Task KiemConLuotQuaCongAsync(Guid id, IReadOnlyCollection<OrderRefund> lanHoan)
     {

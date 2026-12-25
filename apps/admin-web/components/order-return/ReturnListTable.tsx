@@ -10,7 +10,14 @@ import {
   TableRow,
 } from "@ecommerce/ui/primitives/Table";
 
-import { RETURN_AXES, returnMoney, type OrderReturnDto } from "@/lib/order-return";
+import { dateOnly } from "@/lib/format";
+import {
+  RETURN_AXES,
+  returnMoney,
+  returnOrderLabel,
+  returnReasonText,
+  type OrderReturnDto,
+} from "@/lib/order-return";
 import { ReturnBadge } from "./ReturnBadges";
 
 /**
@@ -36,6 +43,7 @@ export function ReturnListTable({
         <TableHeader>
           <TableRow>
             <TableHead>{t("fields.returnNumber")}</TableHead>
+            <TableHead>{t("fields.createdAt")}</TableHead>
             {compact ? null : (
               <>
                 <TableHead>{t("fields.order")}</TableHead>
@@ -58,12 +66,13 @@ export function ReturnListTable({
                   {row.returnNumber ?? dash}
                 </Link>
               </TableCell>
+              <TableCell>{dateOnly(row.creationTime)}</TableCell>
               {compact ? null : (
                 <>
                   <TableCell>
                     {row.orderId ? (
                       <Link href={`/${business}/order/manage/${row.orderId}`} style={link}>
-                        {row.orderId.slice(0, 8)}
+                        {returnOrderLabel(row)}
                       </Link>
                     ) : (
                       dash
@@ -79,7 +88,7 @@ export function ReturnListTable({
               ))}
               <TableCell numeric>{returnMoney(row.refundProposedAmount, row.refundCurrency)}</TableCell>
               <TableCell numeric>{returnMoney(row.refundedAmount, row.refundCurrency)}</TableCell>
-              <TableCell>{row.reasonCode ? <code>{row.reasonCode}</code> : dash}</TableCell>
+              <TableCell>{row.reasonCode ? returnReasonText(t, row.reasonCode) : dash}</TableCell>
             </TableRow>
           ))}
         </TableBody>

@@ -6,20 +6,20 @@ import type { components } from "@ecommerce/api-client/schema";
 
 import { docLoiApi } from "./api-error";
 import { docCorrelationId } from "./correlation";
-import { RETURN_API, RETURN_PERMISSIONS, readReturnError, type OrderReturnDto } from "./order-return";
+import {
+  RETURN_API,
+  RETURN_PERMISSIONS,
+  RETURN_REASON_OTHER,
+  readReturnError,
+  warehouseLabel,
+  type OrderReturnDto,
+  type WarehouseDto,
+} from "./order-return";
 import { RETURN_ACTION_PERMISSIONS } from "./order-return-actions";
 import type { OrderDetailDto, OrderLineItemDto } from "./order";
 
 export type CreateReturnInput = components["schemas"]["eCommerce.Sales.Dtos.CreateOrderReturnInput"];
 
-/** Mã lý do đóng (`BR-014`: không nhận văn bản tự do ở ô mã). API chưa cấp danh mục ⇒ danh sách này ở client. */
-export const RETURN_REASONS = [
-  { code: "HANG_LOI", labelKey: "defective" },
-  { code: "GIAO_SAI", labelKey: "wrongItem" },
-  { code: "KHONG_DUNG_MO_TA", labelKey: "notAsDescribed" },
-  { code: "DOI_Y", labelKey: "changedMind" },
-  { code: "KHAC", labelKey: "other" },
-] as const;
 export const REASON_TEXT_MAX = 512;
 
 /** `ReturnStatus` của đơn (trục 4) và `FulfillmentStatus.Delivered`. */
@@ -65,6 +65,25 @@ export const liveReturns = (returns: OrderReturnDto[]) =>
 // ── Form ────────────────────────────────────────────────────────────────────────────────────────────
 
 export type WarehouseOption = { id: string; label: string };
+
+/** `noActive` = đọc được mà không có kho hoạt động; `unreadable` = đọc hỏng và đơn chưa gán kho. */
+export type WarehouseMissing = "noActive" | "unreadable";
+export type WarehouseChoices = { options: WarehouseOption[]; missing: WarehouseMissing | null };
+
+/** Kho chọn được cho phiếu (`D-679`): chỉ rơi về kho của đơn khi **đọc hỏng** (`all === null`). */
+export function warehouseChoices(
+  all: readonly WarehouseDto[] | null,
+  orderWarehouseId: string | null | undefined,
+): WarehouseChoices {
+  if (all === null) {
+    return orderWarehouseId
+      ? { options: [{ id: orderWarehouseId, label: orderWarehouseId.slice(0, 8) }], missing: null }
+      : { options: [], missing: "unreadable" };
+  }
+
+  const options = all.flatMap((w) => (w.isActive && w.id ? [{ id: w.id, label: warehouseLabel(w) }] : []));
+  return { options, missing: options.length > 0 ? null : "noActive" };
+}
 
 export type CreateLineDraft = {
   orderLineId: string;
@@ -116,6 +135,7 @@ export function openCreateForm(
 export type CreateProblem =
   | "warehouseRequired"
   | "reasonRequired"
+  | "reasonTextRequired"
   | "reasonTextLong"
   | "quantityInvalid"
   | "quantityTooHigh"
@@ -131,6 +151,7 @@ export function buildCreateReturn(orderId: string, form: CreateForm): BuiltCreat
   if (!form.reasonCode) return bad("reasonRequired");
 
   const reasonText = form.reasonText.trim();
+  if (form.reasonCode === RETURN_REASON_OTHER && !reasonText) return bad("reasonTextRequired");
   if (reasonText.length > REASON_TEXT_MAX) return bad("reasonTextLong");
 
   const lines: CreateReturnInput["lines"] = [];

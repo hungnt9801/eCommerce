@@ -17,6 +17,7 @@ import {
   returnMoney,
   type OrderReturnDto,
   type ReturnError,
+  type WarehouseDto,
 } from "@/lib/order-return";
 import { RETURN_ACTION_PERMISSIONS } from "@/lib/order-return-actions";
 import {
@@ -25,13 +26,11 @@ import {
   canViewReturns,
   liveReturns,
   returnCreateBlock,
-  type WarehouseOption,
+  warehouseChoices,
+  type WarehouseChoices,
 } from "@/lib/order-return-create";
-import type { components } from "@ecommerce/api-client/schema";
 import { CreateReturn } from "./CreateReturn";
 import { ReturnListTable } from "./ReturnListTable";
-
-type WarehouseDto = components["schemas"]["eCommerce.Application.Contracts.Inventory.WarehouseDto"];
 
 /** Một đơn chỉ có vài phiếu (phiếu huỷ cộng dồn); vượt trần thì dẫn sang danh sách đã lọc. */
 const PANEL_LIMIT = 50;
@@ -45,15 +44,10 @@ export function OrderReturnPanelSkeleton({ label }: { label: string }) {
   );
 }
 
-/** Kho đang hoạt động; không đọc được danh sách thì còn kho của đơn. */
-async function loadWarehouses(orderWarehouseId: string | null): Promise<WarehouseOption[]> {
-  const all = await apiGetSafe<WarehouseDto[]>("/api/app/warehouse", []);
-  const active = all
-    .filter((w) => w.isActive && w.id)
-    .map((w) => ({ id: w.id!, label: [w.code, w.name].filter(Boolean).join(" · ") || w.id!.slice(0, 8) }));
-
-  if (active.length > 0 || !orderWarehouseId) return active;
-  return [{ id: orderWarehouseId, label: orderWarehouseId.slice(0, 8) }];
+/** `null` = đọc hỏng (thường là vai không có quyền xem kho), khác danh sách rỗng. */
+async function loadWarehouses(orderWarehouseId: string | null): Promise<WarehouseChoices> {
+  const all = await apiGetSafe<WarehouseDto[] | null>("/api/app/warehouse", null);
+  return warehouseChoices(all, orderWarehouseId);
 }
 
 /**
@@ -96,7 +90,9 @@ export async function OrderReturnPanel({
 
   const block = returnCreateBlock(order);
   const canCreate = trang !== null && block === null && canRequestReturn(granted);
-  const warehouses = canCreate ? await loadWarehouses(order.warehouseId ?? null) : [];
+  const warehouses: WarehouseChoices = canCreate
+    ? await loadWarehouses(order.warehouseId ?? null)
+    : { options: [], missing: null };
   const rows = trang?.items ?? [];
 
   return (
@@ -108,7 +104,8 @@ export async function OrderReturnPanel({
         orderId={orderId}
         orderWarehouseId={order.warehouseId ?? null}
         lines={order.lines ?? []}
-        warehouses={warehouses}
+        warehouses={warehouses.options}
+        warehouseMissing={warehouses.missing}
         canCreate={canCreate}
       />
 

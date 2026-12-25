@@ -11079,6 +11079,9 @@ export interface components {
             id?: string;
             /** Format: uuid */
             orderId?: string;
+            orderNumber?: string | null;
+            /** Format: date-time */
+            creationTime?: string;
             returnNumber?: string | null;
             channelCode?: string | null;
             status?: string | null;

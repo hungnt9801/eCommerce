@@ -6,6 +6,7 @@
 import type { components } from "@ecommerce/api-client/schema";
 
 import { amount, money, vnDateToUtcIso } from "./format";
+import type { OrderDetailDto } from "./order";
 
 type Schemas = components["schemas"];
 
@@ -13,6 +14,7 @@ export type OrderReturnDto = Schemas["eCommerce.Sales.Dtos.OrderReturnDto"];
 export type OrderReturnLineDto = Schemas["eCommerce.Sales.Dtos.OrderReturnLineDto"];
 export type OrderRefundDto = Schemas["eCommerce.Sales.Dtos.OrderRefundDto"];
 export type OrderReturnHistoryDto = Schemas["eCommerce.Sales.Dtos.OrderReturnHistoryDto"];
+export type WarehouseDto = Schemas["eCommerce.Application.Contracts.Inventory.WarehouseDto"];
 
 export const RETURN_API = "/api/v1/order-returns";
 export const RETURN_PAGE_SIZE = 20;
@@ -22,6 +24,55 @@ export const RETURN_PERMISSIONS = {
   orders: "eCommerce.Orders",
   view: "eCommerce.Orders.Return.View",
 } as const;
+
+// ── Lý do trả của nhân viên (`D-678`) ───────────────────────────────────────────────────────────────
+
+/** Mã lý do đóng (`BR-014`). Chỉ thêm mã ở cuối, không đổi nghĩa mã đã dùng; API chưa cấp danh mục. */
+export const RETURN_REASONS = [
+  { code: "HANG_LOI", labelKey: "defective" },
+  { code: "GIAO_SAI", labelKey: "wrongItem" },
+  { code: "KHONG_DUNG_MO_TA", labelKey: "notAsDescribed" },
+  { code: "DOI_Y", labelKey: "changedMind" },
+  { code: "KHAC", labelKey: "other" },
+] as const;
+
+/** Mã bắt buộc kèm mô tả. */
+export const RETURN_REASON_OTHER = "KHAC";
+
+/** Nhãn của mã lý do; mã ngoài danh mục (mã của sàn) hiện nguyên mã. */
+export function returnReasonText(t: (key: string) => string, code: string): string {
+  const known = RETURN_REASONS.find((reason) => reason.code === code);
+  return known ? t(`create.reasons.${known.labelKey}`) : code;
+}
+
+// ── Dữ liệu đọc kèm của đơn và kho (`D-680`) ────────────────────────────────────────────────────────
+
+/** Số đơn; server không đọc được đơn thì còn 8 ký tự đầu của id. */
+export function returnOrderLabel(phieu: Pick<OrderReturnDto, "orderNumber" | "orderId">): string | null {
+  return phieu.orderNumber || phieu.orderId?.slice(0, 8) || null;
+}
+
+export function warehouseLabel(warehouse: Pick<WarehouseDto, "id" | "code" | "name">): string {
+  return [warehouse.code, warehouse.name].filter(Boolean).join(" · ") || (warehouse.id ?? "").slice(0, 8);
+}
+
+/** Tên kho của phiếu; không đọc được danh sách hoặc không thấy kho thì còn 8 ký tự đầu. */
+export function returnWarehouseName(warehouses: readonly WarehouseDto[], warehouseId: string): string {
+  const found = warehouses.find((warehouse) => warehouse.id === warehouseId);
+  return found ? warehouseLabel(found) : warehouseId.slice(0, 8);
+}
+
+export type CollectionState = "collected" | "notCollected" | "unreadable";
+
+/** `PaymentStatus` đã từng thu tiền: `Paid`, `PartiallyRefunded`, `Refunded`. */
+const COLLECTED_PAYMENT: readonly number[] = [2, 3, 4];
+
+/** Đơn đã ghi nhận thu tiền chưa; `null` = đọc đơn hỏng. Chỉ để cảnh báo, không chặn thao tác. */
+export function collectionState(order: Pick<OrderDetailDto, "paymentStatus"> | null): CollectionState {
+  const status = order?.paymentStatus;
+  if (status === null || status === undefined) return "unreadable";
+  return COLLECTED_PAYMENT.includes(status) ? "collected" : "notCollected";
+}
 
 // ── Ba trục trạng thái (luôn hiện đủ ba nhãn, không gộp — ADR-02) ────────────────────────────────────
 

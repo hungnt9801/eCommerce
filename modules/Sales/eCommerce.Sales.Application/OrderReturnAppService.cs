@@ -129,7 +129,7 @@ public class OrderReturnAppService : ApplicationService, IOrderReturnAppService
         var dong = await _dongTra.GetListAsync(x => x.ReturnId == id);
         var lanHoan = await _lanHoan.GetListAsync(x => x.ReturnId == id);
 
-        return ToDto(phieu, dong, lanHoan, await _xuLy.LayChinhSachHoanQuaCongAsync());
+        return (await ToDtoAsync([phieu], dong, lanHoan))[0];
     }
 
     [Authorize(eCommerceConsts.Permissions.Orders.ReturnView)]
@@ -410,20 +410,26 @@ public class OrderReturnAppService : ApplicationService, IOrderReturnAppService
         IReadOnlyCollection<OrderReturn> phieu, IReadOnlyCollection<OrderReturnLine> dong, IReadOnlyCollection<OrderRefund> lanHoan)
     {
         var chinhSach = await _xuLy.LayChinhSachHoanQuaCongAsync();
+        var soDon = await _xuLy.LaySoDonAsync(phieu.Select(x => x.OrderId).ToList());
         var dongTheoPhieu = dong.ToLookup(x => x.ReturnId);
         var lanTheoPhieu = lanHoan.ToLookup(x => x.ReturnId);
 
-        return phieu.Select(x => ToDto(x, dongTheoPhieu[x.Id].ToList(), lanTheoPhieu[x.Id].ToList(), chinhSach)).ToList();
+        return phieu
+            .Select(x => ToDto(x, dongTheoPhieu[x.Id].ToList(), lanTheoPhieu[x.Id].ToList(), chinhSach, soDon.GetValueOrDefault(x.OrderId)))
+            .ToList();
     }
 
     private static OrderReturnDto ToDto(
         OrderReturn phieu,
         IReadOnlyCollection<OrderReturnLine> dong,
         IReadOnlyCollection<OrderRefund> lanHoan,
-        ChinhSachHoanQuaCong chinhSach) => new()
+        ChinhSachHoanQuaCong chinhSach,
+        string? soDon) => new()
     {
         Id = phieu.Id,
         OrderId = phieu.OrderId,
+        OrderNumber = soDon,
+        CreationTime = phieu.CreationTime,
         ReturnNumber = phieu.ReturnNumber,
         ChannelCode = phieu.ChannelCode,
         Status = phieu.Status.ToString(),
