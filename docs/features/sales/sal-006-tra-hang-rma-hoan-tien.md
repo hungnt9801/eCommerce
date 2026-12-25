@@ -358,8 +358,8 @@ sequenceDiagram
 | `Status` | `int` | ✖ | `Requested · Approved · Rejected · Cancelled · Received · Closed` — code đã có **6** giá trị (`ReturnLifecycleStatus`, `OrderReturn.cs:9-17`; `Received = 4` và `Closed = 5` cùng có từ migration đầu `Gd1S14`; thiết kế gốc chưa có `Received`; giá trị mới sau này chỉ thêm ở **cuối** dải — `D-17`) | **không** setter công khai (BR-001) |
 | `GoodsStatus` | `int` | ✖ | `Awaiting · PartiallyReceived · Received · Waived · NotReturned` | mặc định `Awaiting` |
 | `RefundStatus` | `int` | ✖ | `NotRequired · Pending · Processing · Succeeded · Failed · Unknown` — ✅ có cột từ `W30-2a` (§36) | khởi đầu: `Σ RefundAmount = 0` ⇒ `NotRequired`, còn lại `Pending` — **không** suy từ `PaymentStatus` (AQ3). CHECK đóng phiếu ở bảng ràng buộc dưới |
-| `ReasonCode` | `varchar(64)` | ✖ | mã lý do (chuỗi enum) | BR-014; **không** nhận văn bản tự do |
-| `ReasonText` | `varchar(512)` | ✔ | mô tả ngắn | ⚠️ **cấm** PII (`XC-005` BR-005) |
+| `ReasonCode` | `varchar(64)` | ✖ | phiếu do nhân viên tạo: một trong năm mã ở danh mục dưới bảng; phiếu từ sàn: giữ nguyên mã của sàn (§1 A1) | BR-014; **không** nhận văn bản tự do. ⬜ Server mới kiểm không rỗng và ≤ 64 ký tự, chưa đối chiếu danh mục (§15.3 #11) |
+| `ReasonText` | `varchar(512)` | ✔ | mô tả ngắn; **bắt buộc** khi `ReasonCode = KHAC` (`D-678`) | ⚠️ **cấm** PII (`XC-005` BR-005) |
 | `WarehouseId` | `uuid` | ✖ | kho nhận hàng hoàn | kiểm tồn/đối soát theo kho |
 | `RefundMethod` | `int` | ✖ | `Original · Manual · None` | code gán theo lần ghi hoàn gần nhất (`OrderReturn.GhiNhanHoanTien`). Luật chứng từ và đếm số lần xét theo `OrdRefunds.Method`, **không** theo cột này |
 | `RefundedAmount` | `numeric(18,4)` | ✖ | **Σ tiền đã hoàn** của phiếu này | ⚠️ `decimal`, **cấm** `double`; mọi so sánh qua minor units |
@@ -374,6 +374,18 @@ sequenceDiagram
 | `LastReceiptRevision` | `int` | ✔ | ✅ đã ghi từ `W30-2c` (`D-137`, §36): `receiptRevision` của đợt nhận gần nhất đã áp; `null` = chưa đợt nào | hàng rào đợt nhận: `rev == last + 1` (null ⇒ 1) ⇒ áp + ghi `last = rev` cùng UoW; `rev == last` ⇒ phát lại (cùng số luỹ kế ⇒ 0 ghi, khác ⇒ NÉM); còn lại ⇒ NÉM. **Phát lại khớp** khi có ít nhất một dòng số `> 0` và mọi dòng gửi lên hoặc đúng số luỹ kế + `Disposition` đang lưu, hoặc là `0` + `Unset`; dòng `0` + `Unset` và dòng không gửi nghĩa là "không có trong đợt", không làm lệch (`D-661`, `OrderReturn.NhanHang`). Cột nullable, expand-only, EF sinh; cùng `RowVersion` phiếu. **Không** thay khoá `Return:Receipt:…` của §7.3 |
 | `CorrelationId` | `varchar(64)` | ✖ | `XC-005` | nối log/ETO |
 | `CreationTime`/`CreatorId`/… | *(ABP)* | ✔ | `FullAuditedAggregateRoot` | |
+
+**Danh mục `ReasonCode` cho nhân viên (`D-678`)**
+
+| Mã | Nhãn |
+|---|---|
+| `HANG_LOI` | Hàng lỗi, hư hỏng |
+| `GIAO_SAI` | Giao sai hàng |
+| `KHONG_DUNG_MO_TA` | Không đúng mô tả |
+| `DOI_Y` | Khách đổi ý |
+| `KHAC` | Lý do khác, bắt buộc có `ReasonText` |
+
+Chỉ thêm mã ở cuối, không đổi nghĩa mã đã dùng. Mã của sàn không thuộc danh mục này và hiện nguyên mã. Không dùng lại `OrderReasonCode` vì đó là lý do của **đơn**. Danh mục hiện chỉ nằm ở Web Admin (`RETURN_REASONS`, `apps/admin-web/lib/order-return.ts:31`).
 
 **Bảng `OrdReturnLines`** — *dòng trả (bám đúng **một** dòng đơn)*
 
@@ -537,8 +549,8 @@ public class CreateOrderReturnInput
 {
     public Guid OrderId { get; set; }
     public Guid WarehouseId { get; set; }                                // kho nhận hàng hoàn
-    public string ReasonCode { get; set; } = default!;                   // bắt buộc, ≤ 64
-    public string? ReasonText { get; set; }                              // ≤ 512
+    public string ReasonCode { get; set; } = default!;                   // bắt buộc, ≤ 64; một trong năm mã ở §5.1 (server chưa kiểm danh mục, §15.3 #11)
+    public string? ReasonText { get; set; }                              // ≤ 512; bắt buộc khi ReasonCode = KHAC (hôm nay chỉ Web Admin chặn)
     public string IdempotencyKey { get; set; } = default!;               // bắt buộc, ≤ 256; client sinh, giữ nguyên khi gửi lại (BR-003)
     public List<CreateOrderReturnLineInput> Lines { get; set; } = new(); // ≥ 1 dòng (OrderLineId, Quantity ≥ 1)
 }
@@ -585,6 +597,13 @@ public class OrderReturnHistoryDto
     public DateTime OccurredAtUtc { get; set; }
 }
 ```
+
+**`OrderReturnDto` thêm hai trường ở `W30-3` (`D-680`), có ở mọi đường trả DTO này:**
+
+- `OrderNumber` (`string?`): số của đơn gốc; `null` khi không đọc được đơn. Cả trang chỉ tốn một truy vấn (`OrderReturnService.LaySoDonAsync`).
+- `CreationTime` (`DateTime`): lúc tạo phiếu, cùng mốc với bộ lọc `fromUtc`/`toUtc`.
+
+DTO **không** mang tên kho, trạng thái thu tiền của đơn, cờ `RequireGoodsReceipt` hay hạn đổi trả. Hai mục đầu FE đọc từ API có sẵn (§10), hai mục sau là nợ (§15.3 #12, #13).
 
 **Hai cờ hoàn qua cổng của `OrderReturnDto`, độc lập với nhau:**
 
@@ -869,7 +888,7 @@ Mất sự kiện này thì đơn đứng ở trạng thái cũ, không sai kho 
 | Permission | Nhóm | Method được gán | Vai trò mặc định | Trạng thái |
 |---|---|---|---|---|
 | `eCommerce.Orders.Default` | `Orders` | `[Authorize]` cấp class | admin | ✅ **đã có** |
-| `eCommerce.Orders.Return.Request` | `Orders` | `CreateReturnRequestAsync` · `CancelReturnAsync` | khách (đăng nhập) + nhân viên CSKH | ✅ **đã có** (`eCommerceConsts.cs:99`, provider `:94`) |
+| `eCommerce.Orders.Return.Request` | `Orders` | `CreateReturnRequestAsync` · `CancelReturnAsync` | khách (đăng nhập) + nhân viên CSKH | ✅ **đã có** (`eCommerceConsts.cs:99`, provider `:94`). Trên Web Admin, chọn kho nhận khác kho của đơn cần thêm quyền `Inventory.Default`, vì danh sách kho đọc từ `/api/app/warehouse` (`WarehouseAppService.cs:30`); thiếu quyền này thì chỉ dùng được kho của đơn (`D-679`, §10 "Tạo phiếu") |
 | `eCommerce.Orders.Return.Approve` | `Orders` | `ApproveReturnAsync` · `RejectReturnAsync` · `CloseReturnAsync` (từ `W30-2d`; vai chỉ có `Orders.Manage` không đóng được nữa) | quản lý vận hành | ✅ **đã có** (`eCommerceConsts.cs:100`, provider `:95`) |
 | `eCommerce.Orders.Return.Receive` | `Orders` | `ConfirmReceiptAsync` (code `NhanHangAsync`) + nút nhận hàng trên màn `/TraHang` | nhân viên kho | ✅ **đang dùng** từ `W30-2c`, thay `Orders.Manage` (`eCommerceConsts.cs:102`, provider `:96`); vai chỉ có `Orders.Manage` không nhận hàng được nữa |
 | `eCommerce.Orders.Return.View` | `Orders` | `GetAsync` · `GetPagedAsync` · `GetHistoryAsync` · `GetListAsync` (màn `/TraHang`) | nhân viên CSKH · kế toán | ✅ **đang dùng** từ `W30-2g`, thay `Orders.Default` (`eCommerceConsts.cs:103`, provider `:97`); vai chỉ có `Orders.Default` không xem được phiếu và không mở được `/TraHang` nữa. Vai duyệt, nhận hàng hay hoàn tiền trên màn này phải có thêm quyền này |
@@ -888,19 +907,21 @@ Mất sự kiện này thì đơn đứng ở trạng thái cũ, không sai kho 
 
 ## 10. UI Mockup & mapping dữ liệu
 
-**Có UI** (màn hình RMA cho CSKH/kho/kế toán) — nhưng UI **không thuộc phạm vi** `SAL-006`; mục này chốt **hợp đồng dữ liệu & quy tắc hiển thị** để `WEB-001`/`WEB-003` làm đúng.
+**Có UI** cho CSKH, kho và kế toán. Web Admin (`apps/admin-web`) đã làm ở `W30-3`, gồm ba chỗ: danh sách phiếu (`/{business}/order/returns`), chi tiết phiếu (`/{business}/order/returns/{id}`), khối "Phiếu trả" kèm nút tạo phiếu ở chi tiết đơn (`/{business}/order/manage/{id}`). Mục này là hợp đồng dữ liệu và quy tắc hiển thị của ba chỗ đó. Màn MVC `/TraHang` vẫn dùng được, không có nút tạo phiếu.
 
 | Vùng UI | Dữ liệu hiển thị | Nguồn (DTO / trường) | Quy tắc |
 |---|---|---|---|
+| **Danh sách phiếu** | số phiếu, ngày tạo, số đơn, kênh, ba trạng thái, số đề nghị, số đã hoàn, lý do | `GetPagedAsync`: `returnNumber`, `creationTime`, `orderNumber`, `channelCode`, … | Lọc và phân trang ở server. `orderNumber = null` ⇒ hiện 8 ký tự đầu của `orderId`. Lý do hiện nhãn ở §5.1, mã ngoài danh mục hiện nguyên mã. Khối ở chi tiết đơn bỏ cột đơn và kênh |
+| **Tạo phiếu** (chi tiết đơn) | dòng đơn còn trả được + số lượng, kho nhận, lý do, mô tả | `OrderDetailDto`, `GET /api/app/warehouse`, `CreateOrderReturnInput` | Nút hiện khi đơn đã giao, chưa huỷ, trục trả còn `Open`, còn hàng trả được, và người dùng có cả `.Return.Request` lẫn `.Return.View`.<br>**Kho (`D-679`):** đọc được danh sách ⇒ chọn trong các kho đang hoạt động, chọn sẵn kho của đơn; đọc được mà không có kho hoạt động ⇒ không mở form, báo chưa có kho hoạt động. Đọc hỏng (thường do thiếu `Inventory.Default`) ⇒ chỉ có kho của đơn; đơn chưa gán kho ⇒ không mở form, báo nhờ quản lý cấp quyền xem kho hoặc gán kho cho đơn.<br>**Lý do (`D-678`):** năm mã ở §5.1; chọn `KHAC` mà bỏ trống mô tả ⇒ không gửi, báo ngay trên form; có gợi ý không nhập số điện thoại, địa chỉ của khách.<br>**Đơn quá hạn đổi trả:** nút vẫn hiện, server trả `Return:0005`, form giải thích (§15.3 #13) |
 | **Thanh trạng thái phiếu trả** | `status`, `goodsStatus`, `refundStatus` — **3 nhãn riêng** | `OrderReturnDto` | ⚠️ **Phải** hiển thị **cả 3**, **không** gộp thành 1 nhãn (ADR-02). Ca "hàng đã về, tiền chưa hoàn" là **bình thường**, không phải lỗi |
 | **Danh sách dòng trả** | `sku`, `quantity`, `orderLineQuantity`, `receivedQuantity`, `disposition`, `refundAmount`, `taxAmount` (`null` ở phiếu cũ sai tiền) | `OrderReturnDto.lines` (`OrderReturnLineDto`) | Tiền format theo locale (`vi-VN`, VND 0 chữ số — `XC-001` §10) |
-| **Tổng tiền hoàn** | `refundProposedAmount`, `taxRefundedAmount`, `refundedAmount`, `refundCurrency`, `refundMethod` | `OrderReturnDto` | 🚨 Hiển thị **tổng = tổng các dòng** (kế thừa `XC-001` BR-005) — **không** tính lại từ tổng đơn; mỗi dòng theo công thức BR-005 (F18 đã sửa ở `W30-2b`, xem §36; phiếu tạo trước đó vẫn hiện số tính theo công thức cũ); ghi rõ "đã hoàn **một phần**" khi `< số đã thu` |
+| **Tổng tiền hoàn** | `refundProposedAmount`, `taxRefundedAmount`, `refundedAmount`, `refundCurrency`, `refundMethod` | `OrderReturnDto` | 🚨 Hiển thị **tổng = tổng các dòng** (kế thừa `XC-001` BR-005) — **không** tính lại từ tổng đơn; mỗi dòng theo công thức BR-005 (F18 đã sửa ở `W30-2b`, xem §36; phiếu tạo trước đó vẫn hiện số tính theo công thức cũ). Ghi "đã hoàn **một phần**" khi `0 < refundedAmount < refundProposedAmount`, **không** so với số đã thu của đơn (`D-677`); phiếu đã chốt thiếu (`Succeeded` mà chưa đủ số đề nghị) vẫn hiện nhãn này. Trần theo số đã thu do server giữ (BR-009) |
 | **Nút hành động** | theo 3 trục + permission | `status`/`goodsStatus`/`refundStatus` + quyền user | Ẩn nút khi thiếu quyền — **nhưng** server **vẫn** kiểm tra (`XC-004` BR-005) |
-| **Nhập hàng về** | danh sách dòng + ô `receivedQuantity` + chọn `disposition` | `ReceiveOrderReturnInput` | Số nhập là **luỹ kế**, gửi kèm `receiptRevision = lastReceiptRevision + 1`. Mặc định = **số đã nhận** (`0` nếu chưa về), không phải `quantity`; dòng chưa về gửi `0` + `Unset`, không bắt chọn disposition (`D-661`). **Bắt buộc** chọn disposition cho dòng có số lượng nhận `> 0`; dòng đã nhận khoá disposition. Màn MVC `/TraHang` đã theo (`W30-2c`), Web Admin làm ở `W30-3` |
-| **Hoàn tiền** | số tiền đề xuất (đã tính) + nút "Hoàn qua cổng" | `OrderReturnDto` (`refunds[]` là `OrderRefundDto`) | Nút **ẩn** khi `gatewayRefundEnabled = false` (mặc định — AQ4), khi `gatewayRefundAttemptsExhausted = true` (hết lượt qua cổng, chỉ còn hoàn tay), hoặc khi guard §3.3 #2/#7 không cho: `refundStatus ∉ {Pending, Failed}`, phiếu `NotReturned`, hàng chưa nhận đủ khi `RequireGoodsReceipt`; hiện cảnh báo **"giao dịch không đồng bộ"**. Gửi `attemptNo = last + 1`; gặp `409`, `502` hoặc mất mạng ⇒ **tải lại phiếu**, **cấm** tự tăng `attemptNo` rồi gửi lại (`D-670`). Lần qua cổng đã `Succeeded` mà `providerRefundId = null` ⇒ hiện "Cổng không trả mã hoàn"; `evidenceReference` của lần qua cổng luôn `null` (`D-671`) |
-| **Hoàn tiền tay** | ô "Số chứng từ (uỷ nhiệm chi, biên nhận)" (`evidenceReference`) **bắt buộc**, ≤ 128 ký tự; gửi `attemptNo = last + 1` | `GhiNhanHoanTienInput` | **Không** có nút tải tệp, kể cả dạng mờ (`D-669`). Gợi ý dưới ô: chỉ nhập số chứng từ, không nhập số tài khoản hay tên khách; bản gốc kế toán lưu ở nơi đang lưu. Chỉ hiện với người có `.RefundManual` và khi guard §3.3 #2 cho phép (ẩn khi phiếu `NotReturned`, khi lần trước còn `Processing`/`Unknown`, khi hàng chưa nhận đủ mà `RequireGoodsReceipt`); ghi rõ "thao tác này được ghi audit" |
+| **Nhập hàng về** | danh sách dòng + ô `receivedQuantity` + chọn `disposition` | `ReceiveOrderReturnInput` | Số nhập là **luỹ kế**, gửi kèm `receiptRevision = lastReceiptRevision + 1`. Mặc định = **số đã nhận** (`0` nếu chưa về), không phải `quantity`; dòng chưa về gửi `0` + `Unset`, không bắt chọn disposition (`D-661`). **Bắt buộc** chọn disposition cho dòng có số lượng nhận `> 0`; dòng đã nhận khoá disposition. Màn MVC `/TraHang` (`W30-2c`) và Web Admin (`W30-3`) đều đã theo |
+| **Hoàn tiền** | số tiền đề xuất (đã tính) + nút "Hoàn qua cổng" | `OrderReturnDto` (`refunds[]` là `OrderRefundDto`) | Nút **ẩn** khi `gatewayRefundEnabled = false` (mặc định — AQ4), khi `gatewayRefundAttemptsExhausted = true` (hết lượt qua cổng, chỉ còn hoàn tay), hoặc khi guard §3.3 #2/#7 không cho: `refundStatus ∉ {Pending, Failed}`, phiếu `NotReturned`, hàng chưa nhận đủ khi `RequireGoodsReceipt`. DTO không có cờ này nên Web Admin coi như luôn bật, cho cả hoàn tay lẫn qua cổng (`D-680`, §15.3 #12). Hiện cảnh báo **"giao dịch không đồng bộ"**. Gửi `attemptNo = last + 1`; gặp `409`, `502` hoặc mất mạng ⇒ **tải lại phiếu**, **cấm** tự tăng `attemptNo` rồi gửi lại (`D-670`). Lần qua cổng đã `Succeeded` mà `providerRefundId = null` ⇒ hiện "Cổng không trả mã hoàn"; `evidenceReference` của lần qua cổng luôn `null` (`D-671`) |
+| **Hoàn tiền tay** | ô "Số chứng từ (uỷ nhiệm chi, biên nhận)" (`evidenceReference`) **bắt buộc**, ≤ 128 ký tự; gửi `attemptNo = last + 1` | `GhiNhanHoanTienInput` | **Không** có nút tải tệp, kể cả dạng mờ (`D-669`). Gợi ý dưới ô: chỉ nhập số chứng từ, không nhập số tài khoản hay tên khách; bản gốc kế toán lưu ở nơi đang lưu. Chỉ hiện với người có `.RefundManual` và khi guard §3.3 #2 cho phép (ẩn khi phiếu `NotReturned`, khi lần trước còn `Processing`/`Unknown`, khi hàng chưa nhận đủ mà `RequireGoodsReceipt`); ghi rõ "thao tác này được ghi audit".<br>**Trạng thái thu tiền (`D-680`):** chi tiết phiếu đọc thêm `GET /api/v1/orders/{id}` và hiện `paymentStatus`. Đơn không ở `Paid`, `PartiallyRefunded`, `Refunded` ⇒ form cảnh báo "Đơn chưa ghi nhận đã thu tiền, chỉ hoàn khi đã xác minh khách đã trả". Đọc đơn hỏng ⇒ nói rõ không đọc được trạng thái thu tiền. Chỉ cảnh báo, không chặn: đơn COD chưa ghi nhận thu vẫn hoàn tay được trong trần phiếu (BR-009) |
 | **Timeline nhật ký** | `occurredAtUtc`, `axis`, `fromStatus → toStatus`, `actorType`, `reasonCode`, `reasonText` | `GetHistoryAsync` | Mới nhất trước; **không** hiển thị `actorId` thô khi người xem không có quyền xem user; **không** hiển thị với khách |
-| **Đóng phiếu · chốt tiền hoàn** | nút "Đóng" (`POST …/close`), nút "Chốt tiền hoàn" + ô lý do **bắt buộc**, ≤ 512 ký tự (`POST …/refund/settle`) | `OrderReturnDto` | "Đóng" chỉ bật khi hàng và tiền đã ngã ngũ (§3.1 #6); "Chốt tiền hoàn" chờ người ký G2 (AQ3) |
+| **Đóng phiếu · chốt tiền hoàn** | nút "Đóng" (`POST …/close`), nút "Chốt tiền hoàn" + ô lý do **bắt buộc**, ≤ 512 ký tự (`POST …/refund/settle`) | `OrderReturnDto` | "Đóng" chỉ bật khi hàng và tiền đã ngã ngũ (§3.1 #6). "Chốt tiền hoàn" hiện khi có quyền `.RefundManual`, `refundStatus` là `Pending`/`Failed`, không còn lần hoàn `Processing`/`Unknown`, không phải phiếu cũ sai tiền, **và** `goodsStatus` là `Received`/`Waived`. Màn hình hẹp hơn API có chủ ý (`D-676`): API không đòi hàng về (§3.3 #11), nhưng chốt sớm thì hàng về sau đó không hoàn được cho khách trên phiếu này nữa. Xét lại khi trả nợ AQ8 |
 | Khi nhận mã `0001/0002/0006/0007/0011/0012/0016`, `Payment:0011`/`0012` (`409`) hoặc `Order:0001/0006/0010` (`403`) | mã lỗi | response | Đọc `error.code`, **không** suy từ HTTP (`D-654`). `Payment:0011`: tải lại không giúp, chỉ rõ việc cần người đối chiếu với cổng (§12). `Payment:0012`: cũng vậy, người đối chiếu các giao dịch của đơn, **không** gợi ý "chốt tiền hoàn". `0016`: hiện "cổng từ chối, tiền chưa ra", cho hoàn lại sau khi tải lại phiếu. Hiển thị **thông điệp thân thiện** + nút **tải lại**; **không** hiện "lỗi hệ thống" — đây là **xung đột/vi phạm nghiệp vụ bình thường** |
 | Khi nhận `400`/`404` **không có** `error.code` | `errors`, `error.validationErrors` hoặc `error.message` | response | `400`: hiện thông điệp của trường sai, giữ nguyên form. `404`: hiện "không tìm thấy phiếu trả". Hai dạng thân lỗi `400` ở §6.2 |
 | Khi nhận `502` mã `0009` | mã lỗi | response | Hiện **"chưa xác định được kết quả hoàn tiền — hệ thống sẽ đối soát"**; **cấm** hiện "hoàn tiền thất bại" (sai bản chất — ADR-08) |
@@ -1236,6 +1257,9 @@ public class ReturnRmaTests
 | 8 | Số lượng bán của một dòng **không** bị sửa sau khi đặt (`OrderLine.Quantity` **protected set**, `Order.cs:131`) | Nếu có nghiệp vụ sửa số lượng ⇒ CHECK `ReturnedQuantity <= Quantity` có thể **chặn oan** |
 | 9 | Job đối soát hoàn tiền chạy **định kỳ**, chấp nhận trễ **15 phút** | Nếu cần tức thời ⇒ phải có worker nhịp ngắn + khoá riêng; và **không** được gọi cổng lại mù (ADR-08) |
 | 10 | *(nợ ngoài phạm vi `D-138`, có chủ — không chặn Q nào)* Hôm nay mọi đường tạo đơn để `OrderLine.TaxAmount = 0` (đo ở `D-136`), nên (a) `GrandTotal = Subtotal − DiscountTotal + TaxTotal + ShippingTotal` (`Order.cs:243`) không cộng thuế hai lần và `tienHang = Subtotal − DiscountTotal` của `D-133` khớp `tienHangTra`; (b) POS trả hàng tính `quantity × unitPriceSnapshot` không chiết khấu/VAT (`RetailReturn.cs:258`); (c) phí ship hoàn hay không = Q3 | (a) Khi cả thuế dòng lẫn `TaxTotal ≠ 0`: `GrandTotal` cộng thuế hai lần và `Σ RefundAmount` lệch `GrandTotal − ShippingTotal`, `DoiChieuSoDu` lệch (`D-133`) — chủ: BA `SAL-002` + arch `Sales`, phải sửa **trước** khi bật thuế cấp dòng cho đơn Sales; (b) chủ: BA `POS` (RMA quầy ngoài `SAL-006`, `D-42`); (c) chủ: kế toán (Q3). Chi tiết `D-138` (4) chưa nêu: dòng trả trước mang snapshot `NULL` (phiếu trước `D-138`) mà số vừa tính `≠ 0` — BA hiểu là "khác" ⇒ NÉM (không xảy ra ở luồng thật: `D-135`/`D-609` ⇒ mỗi phiếu có `r0 = 0`, hàng rào luỹ kế không chạy); BE/QA xác nhận khi viết `S14b`, không chặn |
+| 11 | *(nợ **trước release**, chủ `be` Sales + `qa`, `D-678` (3))* Lý do trả luôn đến từ danh mục §5.1. Server chưa kiểm: gọi thẳng API vẫn lưu được mã ngoài danh mục, hoặc `KHAC` không có mô tả | Lý do không thống kê được, và chữ tự do có thể mang thông tin cá nhân vào `OrderReturnRequestedEto`. Cách trả nợ: năm mã thành hằng số của Sales; `OrderReturnAppService.TaoPhieuAsync` từ chối hai ca trên bằng `Sales:0010` + `lyDo`, kèm test; 0 mã lỗi mới, 0 migration. **Không** kiểm trong hàm dựng `OrderReturn`, vì phiếu từ sàn cũng đi qua đó |
+| 12 | *(nợ **trước release**, làm cùng AQ8, `D-680` (2))* Mọi shop đều bật `RequireGoodsReceipt`; chưa shop nào được tắt trước khi xong AQ8 (`D-658` (5)). `OrderReturnDto` không có trường này | Shop tắt cờ mà DTO chưa có trường `requireGoodsReceipt` ⇒ API cho hoàn sớm nhưng Web Admin vẫn ẩn nút hoàn |
+| 13 | *(nợ **sau release**, `D-680` (3))* Màn tạo phiếu không biết hạn đổi trả của đơn | Nhân viên điền xong form mới biết đơn quá hạn (`Return:0005`). Không sai dữ liệu |
 
 ### 15.4 Lịch sử thay đổi
 
@@ -1255,6 +1279,7 @@ public class ReturnRmaTests
 | v1.12 (bổ sung sau khi ký) | 25/12/2026 | *(BA, N303, chuỗi `gd3-3` hàng `W30-2`, lát `W30-2f`)* | **Bốn chỗ đổi, chưa ký** (TẠM CHỐT, người xác nhận khi duyệt lô): cổng từ chối ⇒ mã mới `Return:0016` `409`, và hoàn qua cổng chỉ trả về khi tiền đã ra (`D-670`; E9, E18, §3.3, §6, §12); bên nhận 6 ETO không đẩy DLQ vì khoảng trống phiên bản (`D-668`, Q24); hoàn tay chỉ nhập số chứng từ (`D-669`, Q25); hỏi cổng một lần mỗi nhịp thay cho 2 lần, metric chưa rõ thêm nhãn `result` (`D-671`; §3.3, §7.3, §8.5). `D-667`: hoàn chen nhau vượt trần ra `Return:0007`, đúng BR-009. `D-672` (TẠM CHỐT, không đổi code): đóng Q8 theo `D-671`; hết lượt hoàn qua cổng chỉ log `Warning`, không đẩy DLQ (Q26; E10, §12). Còn lại đồng bộ hiện trạng theo code `W30-2f` (§0, §7–§11, §14, §15.2, §36) |
 | v1.12 (làm rõ chữ) | 25/12/2026 | *(BA, N304, chuỗi `gd3-3` hàng `W30-2`, lát `W30-2g`)* | Đồng bộ với code, không đổi luật nghiệp vụ: 12 route, tên DTO và quyền xem thật (§6.1, §6.2, §9, §10); ghi rõ lỗi `400`/`404` không có `error.code` (§6.2, §12); nhãn hiện trạng ở §0, §1, §3.3, §14, §36 |
 | v1.12 (bổ sung sau khi ký) | 25/12/2026 | *(BA, N305, chuỗi `gd3-3` hàng `W30-2`, lát `W30-2h`)* | **Hai chỗ khác chữ bản đã ký, chưa ký** (người xem trước phát hành): (1) §7.2 thêm ca cùng vận đơn nhưng khác `OrderId` ⇒ một dòng DLQ lý do `XungDotPayload`, không NÉM, kèm lưu ý trước khi phát lại (`D-674`, TẠM CHỐT); đây là áp luật "lỗi tất định ⇒ một dòng DLQ" đã ký cho ca bản ký không nêu (§12, TC-57 mới); (2) §7.2, §7.3: khoá chống trùng của `ShipmentReturnedEto` thêm shop, bỏ `(TenantId, EventId)` vì sự kiện không có `EventId`; không thêm shop thì hai shop trùng mã vận đơn chặn nhau (`D-675`, TẠM CHỐT). Còn lại đồng bộ hiện trạng theo code `W30-2h` (§0, §3.2, §7.3, §8.3, §8.5, §12, §14, §36) |
+| v1.12 (bổ sung sau khi ký) | 26/12/2026 | *(BA, N306, chuỗi `gd3-3` hàng `W30-3`)* | **Năm quyết định cho màn Web Admin, chưa ký** (TẠM CHỐT, người xác nhận khi duyệt lô), không đổi luật tiền ở §3.3: nút "Chốt tiền hoàn" hẹp hơn API (`D-676`; §10); nhãn "đã hoàn một phần" so với số đề nghị của phiếu (`D-677`; §10); danh mục năm lý do trả, `KHAC` bắt buộc mô tả (`D-678`; §5.1, §6.1, §10); nguồn kho khi tạo phiếu (`D-679`; §9, §10); DTO thêm số đơn và ngày tạo, cảnh báo đơn chưa ghi nhận thu (`D-680`; §6.1, §10). Ba nợ mới ở §15.3 #11–#13, hai nợ đầu phải trả trước release. §10, §36 ghi Web Admin đã làm ở `W30-3` |
 
 **Thay đổi v1.9 đến v1.12 — người đã ký 24/12/2026 (`D-658`).** So với v1.8 (bản đã ký 22/12/2026); chữ "chờ người ký G2" trong bảng là trạng thái lúc trình. "Có" = hệ thống sẽ chạy khác chữ của v1.8.
 
@@ -2908,9 +2933,9 @@ in** giá trị). 📌 `S14-E22` khẳng định **cả hai** đầu: phiếu `R
 
 ---
 
-## 36. TRẠNG THÁI TRIỂN KHAI — `WP-30` lát `W30-2a`…`W30-2h` (cập nhật 25/12/2026)
+## 36. TRẠNG THÁI TRIỂN KHAI — `WP-30` lát `W30-2a`…`W30-2h`, `W30-3` (cập nhật 26/12/2026)
 
-Thiết kế: [SAL-006-arch](SAL-006-arch.md) §6 hàng `W30-2a`…`W30-2h`. **Chưa phát hành.** Lý do cũ (hoàn tay chưa đòi chứng từ) đã hết từ `W30-2e`; còn chờ nút tạo phiếu của `W30-3` (N2, dưới), bốn nhóm dữ liệu cũ ở §11, và AQ11 (phần giữ khoá), AQ12, AQ13 ở §15.1.
+Thiết kế: [SAL-006-arch](SAL-006-arch.md) §6 hàng `W30-2a`…`W30-2h`, §7 cho `W30-3`. **Chưa phát hành.** Hai lý do cũ đã hết: hoàn tay chưa đòi chứng từ (`W30-2e`), chưa có nút tạo phiếu (`W30-3`). Còn chờ bốn nhóm dữ liệu cũ ở §11; Q22 (nợ AQ8), AQ11 (phần giữ khoá), AQ12, AQ13 ở §15.1; hai nợ §15.3 #11, #12; và các mục ghi "chặn release" ở "Chưa làm" bên dưới.
 
 **Đã làm — `W30-2a`**
 
@@ -2932,7 +2957,7 @@ Thiết kế: [SAL-006-arch](SAL-006-arch.md) §6 hàng `W30-2a`…`W30-2h`. **C
 - **N7:** trùng số phiếu với giao dịch khác ⇒ thử lại một lần bằng UoW mới. **N8:** người yêu cầu không bị ghi đè. **N1** (`D-652`): hai API trả hàng cũ luôn ném `Order:0010`.
 - Metric `sales_return_requested_total` (`channel`, `result`).
 - Sửa lỗi có sẵn ở màn `/TraHang`: controller bắt lỗi nghiệp vụ mà không rollback nên phần ghi dở vẫn được commit (đo được: huỷ phiếu lệch với đơn ⇒ báo lỗi nhưng phiếu vẫn thành `Cancelled`).
-- **N2** (`D-653`): `TraHangAsync` ném `Order:0010` khi đơn đã giao hoặc trả một phần; màn chi tiết đơn đã giao ẩn form trả hàng cũ và hiện mã lỗi. **Không** phát hành trước nút tạo phiếu của `W30-3`.
+- **N2** (`D-653`): `TraHangAsync` ném `Order:0010` khi đơn đã giao hoặc trả một phần; màn chi tiết đơn đã giao ẩn form trả hàng cũ và hiện mã lỗi. **Không** phát hành tách khỏi nút tạo phiếu trên Web Admin (có từ `W30-3`).
 
 **Đã làm — `W30-2c`** (0 migration, 0 enum)
 
@@ -2942,7 +2967,7 @@ Thiết kế: [SAL-006-arch](SAL-006-arch.md) §6 hàng `W30-2a`…`W30-2h`. **C
 - Nhận hàng dùng quyền `Orders.Return.Receive` (cả app service lẫn nút trên màn `/TraHang`).
 - **N6:** `CustomerReturnGateway` tắt remote. Đo trên HTTP thật thấy `PosStockGateway` cũng đang có route `api/app/pos-stock-gateway` không kiểm quyền ⇒ tắt cùng lát.
 - Màn `/TraHang` gửi `receiptRevision`, ô số lượng là tổng đã nhận sau đợt này.
-- `D-661`: màn `/TraHang` ghi được đợt nhận còn dòng chưa về. Ô số lượng mặc định = số đã nhận; dòng chưa nhận chọn sẵn "Chưa về đợt này" (`Unset`), gửi nguyên `0` + `Unset`. Controller không gửi gì khi có số âm hoặc ba danh sách dòng/số lượng/cách xử lý lệch số phần tử. `W30-3` áp cùng hai quy tắc mặc định này cho Web Admin.
+- `D-661`: màn `/TraHang` ghi được đợt nhận còn dòng chưa về. Ô số lượng mặc định = số đã nhận; dòng chưa nhận chọn sẵn "Chưa về đợt này" (`Unset`), gửi nguyên `0` + `Unset`. Controller không gửi gì khi có số âm hoặc ba danh sách dòng/số lượng/cách xử lý lệch số phần tử. Web Admin theo cùng hai quy tắc mặc định này từ `W30-3`.
 
 **Đã làm — `W30-2d`** (0 migration, 0 mã lỗi mới)
 
@@ -2989,10 +3014,12 @@ Thiết kế: [SAL-006-arch](SAL-006-arch.md) §6 hàng `W30-2a`…`W30-2h`. **C
 - **Phiếu quá hạn gửi hàng (`D-656`):** job `return-expire` (worker nhịp 1 giờ, mỗi tenant một lượt mỗi ngày UTC, §7.3), sau cờ `Sales:Workers:Enabled`. Đọc `Orders.ReturnDeadlineDays`, tính từ giờ duyệt, chỉ đổi `Awaiting → NotReturned` khi chưa chi đồng nào.
 - **Test:** đơn vị `OrderShipmentReturnedTests` (TC-12, 46, 47, 57), `ReturnOverdueJobTests` (TC-55); PostgreSQL thật `SalesReturnShipmentHostTests` (TC-46, 47, 55).
 
-**Sửa sau `W30-3`** (0 migration, 0 enum, 0 mã lỗi mới)
+**Đã làm — `W30-3`** (0 migration, 0 enum, 0 mã lỗi mới)
 
+- **Web Admin** (`apps/admin-web`, quy tắc ở §10): danh sách và chi tiết phiếu; đủ tám thao tác (duyệt, từ chối, nhận hàng, hoàn tay, hoàn qua cổng, chốt tiền hoàn, đóng, huỷ), mỗi nút theo trạng thái và quyền; khối "Phiếu trả" và tạo phiếu ở chi tiết đơn. Theo `D-676`…`D-680`. Mỗi lần bấm chỉ gửi một request, không tự gửi lại.
 - **Hàng hấp thụ (§3.2 #5):** `OrderReturn.NhanHang` NÉM `eCommerce:Sales:0010` khi `GoodsStatus` là `NotReturned`/`Waived`, trước khi ghi. Trước đó phiếu đã bị job đánh dấu quá hạn vẫn nhận được hàng và ghi kho. Gửi lại đúng đợt đã áp vẫn trả phiếu hiện tại.
-- **Số đơn + ngày tạo (`D-680` (1)ⓐ):** `OrderReturnDto` thêm `OrderNumber` (nullable) và `CreationTime` ở mọi đường trả DTO; số đơn đọc bằng một truy vấn cho cả trang, qua tenant filter; đã sinh lại `openapi.v1.json` và `schema.d.ts`. Ca test riêng cho hai trường và phần Web Admin chưa làm.
+- **Số đơn + ngày tạo (`D-680` (1)ⓐ):** `OrderReturnDto` thêm `OrderNumber` (nullable) và `CreationTime` ở mọi đường trả DTO; số đơn đọc bằng một truy vấn cho cả trang, qua tenant filter; đã sinh lại `openapi.v1.json` và `schema.d.ts`. Web Admin đã hiện cả hai.
+- **Test đã có:** đơn vị `OrderReturnSoDonNgayTaoTests`, `OrderReturnNhanHangTests` (ca `NotReturned`); số đơn qua HTTP và giữa hai tenant ở `SalesOrderReturnHostTests.Http.cs`; FE `order-return.test.ts`, `order-return-actions.test.ts`, `order-return-create.test.ts` (chỉ hàm thuần). **Chưa có:** ca trình duyệt hay so ảnh cho ba chỗ ở §10, và ca vai không có quyền xem kho (`D-679`, `qa` làm ở `W30-4`).
 
 **Chưa làm**
 
