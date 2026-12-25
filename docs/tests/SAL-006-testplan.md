@@ -66,7 +66,7 @@ Viết tắt tệp: `U/` = `test/eCommerce.Tests/Sales/` · `I/` = `test/eCommer
 | Domain invariant | mọi luật tiền/tồn/trạng thái | `OrderReturnTests`, `OrderReturnTienHoanTests`, `OrderReturnTaoPhieuTests` |
 | Application | đúng · dữ liệu sai · sai quyền | tạo/duyệt/nhận/hoàn/đóng có ca đúng và sai ở `U/OrderReturn*`; sai quyền ở `I/...` `Quyen_*`, `W302f_quyen_*`, `TC32_ma_tran_401_403_200` |
 | API `/api/v1` | 200 và 401/403 | `TC32_ma_tran_401_403_200`, `TC32_route_quy_uoc_api_app_khong_con__swagger_co_dung_12_route_v1` |
-| UI Vitest · E2E | — | lượt 2 |
+| UI Vitest · E2E | Vitest hàm thuần · Playwright trên host thật | Vitest `lib/order-return*.test.ts`; E2E `apps/admin-web/e2e/tests/12-phieu-tra.spec.ts`: **8/9 xanh, 1 đỏ do lỗi sản phẩm** (§8) |
 | Tài liệu / OpenAPI | link, mermaid, drift | lượt 1 không đổi DTO/controller |
 
 ## 4. Số đo
@@ -122,11 +122,11 @@ Máy dev Windows, Docker (PostgreSQL 17), ngày 26/12/2026.
 
 Negative control `W30-4`: `4x-NC-1` … `4x-NC-15`, 15/15 đỏ (exit 1) rồi xanh (exit 0); log đỏ ở `artifacts/negative-control/` đều có 0 dòng `error CS` và có ca `[FAIL]`. Sau cùng `git status` không có thay đổi nào dưới `modules/`, `src/`, `shared/`.
 
-Ca mới không có đột biến riêng: `TC05` (CHECK nằm trong migration đã merge, không đột biến được bằng sửa mã), `TC30`, `BR002_*`, `TC25_iii`, `TC42_iii_v`, `BR014_TC54_vi`.
+Lượt 2 đột biến thêm các ca mới của lượt 1: `NC-W30-4a` (`TC30`), `4b` (`BR002_*`), `4c` (`TC25_iii`), `4d` (`TC42_iii_v`), `4e` (`BR014_TC54_vi`), và `NC-FE-1` cho E2E. Cả 6 đỏ rồi xanh; log đỏ của `4a`…`4e` có 0 `error CS` và có ca `[FAIL]`, của `NC-FE-1` là `toHaveLength(2)` nhận 4 (duyệt bị gửi 3 lần). Không đột biến được: `TC05` (CHECK nằm trong migration đã merge).
 
 Chưa phủ / nợ:
 
-- UI (Vitest, Playwright, axe, so ảnh): lượt 2 của F4.
+- UI: E2E và axe đã làm ở lượt 2 (§8); ảnh chuẩn visual chưa sinh (§8.3).
 - Đường webhook sàn cho phiếu trả chưa có biên thật nên `TC-11` chỉ đo ở tầng App.
 - `TC-42` (ii) không có ca riêng (xem §2).
 
@@ -149,3 +149,51 @@ Chưa phủ / nợ:
 | 2026-12-26 | 4x-NC-13 | modules/Sales/eCommerce.Sales.Domain/OrderReturnService.cs:671 | so khach: dao ca don khong co dau | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~eCommerce.Tests.Sales" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-26 | 4x-NC-14 | modules/Sales/eCommerce.Sales.Domain/OrderReturnService.cs:677 | so khach: V tinh ca phieu chua dong | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~eCommerce.Tests.Sales" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-26 | 4x-NC-15 | modules/Inventory/eCommerce.Inventory.Application/CustomerReturnGateway.cs:79 | ton: cong kho khong con idempotent theo so chung tu | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~eCommerce.Tests.Sales\|FullyQualifiedName~HangLoiKhachTra" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-26 | NC-FE-1 | apps/admin-web/components/order-return/ReturnActions.tsx:56 | bo khoa chong bam lap o thao tac phieu tra (E2E 12, bam don) | pwsh -NoProfile -File C:/Users/TRANHU~1/AppData/Local/Temp/nc-e2e.ps1 | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-26 | NC-W30-4a | modules/Sales/eCommerce.Sales.Application.Contracts/OrderReturnDtos.cs:36 | them thuoc tinh double vao DTO phieu tra (TC30) | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~TC30_entity | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-26 | NC-W30-4b | modules/Sales/eCommerce.Sales.Domain/Order.cs:72 | mo setter cong khai cho truc tra hang cua don (BR002) | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~BR002_truc | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-26 | NC-W30-4c | modules/Sales/eCommerce.Sales.Domain/OrderReturnService.cs:1103 | moi su kien phieu tra cung mot AggregateVersion (TC25 iii) | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~TC25_iii | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-26 | NC-W30-4d | modules/Sales/eCommerce.Sales.Domain/OrderReturnService.cs:189 | bo chan som trang thai hap thu truoc khi giu cho (TC42 iii-v) | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~TC42_iii_v | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-26 | NC-W30-4e | modules/Sales/eCommerce.Sales.Domain/OrderReturnService.cs:1111 | lich su phieu tra mat dinh danh tac nhan (BR014) | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~BR014_TC54_vi | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+
+## 8. UI (lượt 2 của F4)
+
+Đo ngày 26/12/2026 trên Windows: Host + `next start` (build sạch) + PostgreSQL 17 (DB nháp `ecommerce_e2e_rt`, không dùng DB dev) + Redis. Lệnh chạy trong `apps/admin-web`.
+
+### 8.1 Lỗi sản phẩm: danh sách của `Select` mở ngoài khung nhìn (chưa sửa)
+
+- Tái hiện: đăng nhập, mở chi tiết một đơn đã giao, bấm "Tạo phiếu trả", bấm ô "Lý do trả". Danh sách nằm ở `y = 990` trong khung nhìn cao 720 (đo cả khi ô ở `y = 562` và `y = 341`); khung bọc là `position: fixed` không có `top`/`left`, cuộn trang không tới được. Người dùng chuột không chọn được lý do nên không tạo được phiếu; bàn phím vẫn chọn được.
+- Nguyên nhân: `SelectContent` (`packages/ui/src/primitives/Select/Select.tsx:93`) không bọc `RadixSelect.Viewport`, mà Radix chỉ tính vị trí `item-aligned` khi có viewport. `apps/admin-web` không chỗ nào tự thêm `SelectViewport`, kể cả `components/order-return/CreateReturn.tsx:183,198` và `ReturnActionForms.tsx:164`. Các màn khác dùng `Select` **chưa đo**.
+- Ca giữ lỗi: `12-phieu-tra` · "danh sách lý do trả mở trong khung nhìn" (**đang đỏ**, `viewport ratio 0`). Ca tương tự ở form nhận hàng xanh ở vị trí đã đo. Các ca luồng chọn bằng bàn phím để vẫn đo được phần còn lại. Chủ: `fe`/`ds`, trước khi phát hành.
+
+### 8.2 E2E `12-phieu-tra` và nợ #3, #4 của `handover-n306`
+
+| Ca | Đo | Kết quả |
+|---|---|---|
+| tạo → duyệt → nhận → hoàn tay → đóng | bấm dồn 3 lần ở tạo, duyệt, nhận, hoàn, đóng: đúng 1 lời gọi mỗi bước; tồn kho tăng 2; nút hoàn qua cổng ẩn; cảnh báo đơn chưa thu | xanh |
+| mất phản hồi khi tạo | giữ form và số đã nhập; gửi lại cùng `idempotencyKey`; 1 phiếu | xanh |
+| `409` thật | phiếu được duyệt bằng API sau lưng màn hình: hiện `Sales:0010`, tải lại, đổi sang nút nhận hàng | xanh |
+| `401` rồi `502` khi nhận hàng | `401` giữ form; `502` đóng form, gửi lại đúng nội dung; sau đó chốt tiền hoàn và đóng | xanh |
+| mất mạng khi hoàn tay | server đã ghi: cảnh báo, tải lại thấy đã hoàn, không gửi lại | xanh |
+| từ chối · huỷ | lý do ngắn không gửi; trạng thái `Rejected`, `Cancelled`; danh sách hiện nhãn | xanh |
+| `D-679` vai không có quyền xem kho | đơn có kho: chỉ chọn được kho của đơn, tạo được; đơn chưa gán kho: không mở form | xanh |
+| danh sách `Select` trong khung nhìn (2 ca) | xem §8.1 | 1 đỏ · 1 xanh |
+
+`401`/`502` và mất phản hồi được ép ở phía trình duyệt bằng `page.route`. Chưa chạy lại cả bộ E2E `01`…`11` trong lượt này. Hoàn qua cổng không có E2E vì cổng tắt.
+
+### 8.3 Nợ #5, #6
+
+- axe và ma trận: thêm `/order/returns` (`29-order-returns`) vào `03-axe.spec.ts`, `07-matrix.spec.ts`; hai ca mới xanh, 0 critical.
+- Ảnh chuẩn visual của `/order/returns`: **chưa làm**. Chưa thêm spec ảnh vì ảnh chuẩn phải sinh trong container Linux (nợ `ops` về `sinh-anh-linux`). Route chi tiết phiếu chưa vào axe, ma trận, ảnh: cần fixture phiếu trả trong `e2e/visual/support/fixtures.ts`.
+- Nợ #6 (fixture `#17`): chưa làm.
+
+### 8.4 Cổng FE
+
+| Lệnh | Kết quả |
+|---|---|
+| `pnpm lint` | exit 0, 1 warning có sẵn |
+| `pnpm typecheck` | exit 0 |
+| `pnpm test` | exit 0, 26/26 tệp |
+| `pnpm check:i18n` | exit 0, vi = en = 2535 khoá |
+| `pnpm build` (Windows) | exit 1 ở bước standalone, `EPERM symlink` (`D-335`); `.next` dùng được cho `next start` |
+

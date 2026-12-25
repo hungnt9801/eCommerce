@@ -94,6 +94,7 @@ const TINH: Array<{ slug: string; url: string; coPhien: boolean }> = [
   { slug: "09-inventory-bill-new", url: duong("/inventory/bill/new"), coPhien: true },
   { slug: "13-pos-bill-list", url: duong("/pos/bill/list"), coPhien: true },
   { slug: "14-pos-return", url: duong("/pos/return"), coPhien: true },
+  { slug: "29-order-returns", url: duong("/order/returns"), coPhien: true },
   { slug: "16-customer-list", url: duong("/customer/list"), coPhien: true },
   { slug: "18-settings-staff", url: duong("/settings/staff"), coPhien: true },
   { slug: "19-report-revenue", url: duong("/report/revenue"), coPhien: true },
