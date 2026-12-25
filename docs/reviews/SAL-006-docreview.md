@@ -1,77 +1,95 @@
 # Doc review — SAL-006 Trả hàng / RMA và hoàn tiền (một phần / toàn bộ)
 
-**VERDICT: DOC-OK** (vòng 10: 0 P1 · 0 P2 · 13 P3)
+**VERDICT: DOC-OK** (vòng 11: 0 P1 · 0 P2 · 14 P3)
 
-> Phần vừa sửa khớp code đã commit (`c01a94ba`, `f7b9042a`) và khớp `D-663`, `D-664`. P3 #5 của vòng 9 đã đóng. Còn 13 P3: 7 mục cũ và 6 mục mới, không mục nào chặn commit tài liệu này. Luật duy nhất đổi sau khi người ký là câu tiền tệ ở BR-023; tài liệu ghi rõ là chưa ký, người xác nhận khi duyệt lô.
+> Phần vừa sửa khớp code đã commit (`4c7ee1f2`, `4111962e`) và khớp `D-665`. Sáu P3 của vòng 10 đã đóng. Còn 14 P3: 7 mục cũ và 7 mục mới, không mục nào chặn commit tài liệu này. Luật mới duy nhất sau khi người ký ở lượt này là mã `Payment:0012`; tài liệu ghi rõ là TẠM CHỐT, chưa ký, và `AQ13` chặn phát hành.
 
 | | |
 |---|---|
-| Tài liệu | `docs/features/sales/sal-006-tra-hang-rma-hoan-tien.md` (2928 dòng, v1.12 bổ sung sau khi ký) · `docs/features/sales/SAL-006-arch.md` · `docs/features/loyalty/loy-001-diem-thuong.md` (v0.14) · `docs/features/loyalty/LOY-001-arch.md` |
-| Ngày · vòng | 25/12/2026 · vòng 10 (kiểm nhanh, chỉ phần sửa chưa commit: `git diff -- docs/features/`, HEAD `f7b9042a`) |
+| Tài liệu | `docs/features/sales/sal-006-tra-hang-rma-hoan-tien.md` (2950 dòng, v1.12 bổ sung sau khi ký) · `docs/features/sales/SAL-006-arch.md` (681 dòng) · `docs/features/cross-cutting/XC-005-observability-log-metric.md` |
+| Ngày · vòng | 25/12/2026 · vòng 11 (kiểm nhanh, chỉ phần sửa chưa commit: `git diff HEAD -- docs/features`, HEAD `c334fa9d`) |
 | Người kiểm | agent `docrev` (ngữ cảnh sạch) |
-| Đã đọc | mọi hunk của bốn tệp (so theo từ). Đọc thêm quanh hunk: `sal-006` 862–877, 957, 998–1000, 1110, 1140–1152, 2855–2888; arch 5–12, 78–96, 130–146, 160–192, 312–322, 383, 396, 428–433; `loy-001` 415–424, 488–492; `LOY-001-arch` 64–73, 80–99 và các dòng nhắc B1/B2. `decisions.md`: `D-658`…`D-664` |
-| Máy | `check-feature-doc.ps1 -WP14`: `sal-006` exit 0 (23/23 BR có test), `loy-001` exit 0 (24/24) · `check:mermaid` 215 khối, 0 lỗi · `kiem-link-tai-lieu.ps1` 1880 link + 4539 backtick, 0 chết |
+| Đã đọc | mọi hunk của ba tệp (so theo từ). Đọc thêm quanh hunk: `sal-006` 9–13, 36–47, 240–258, 518–530, 579–645, 688–705, 744–768, 786–828, 846–920, 998–1014, 1118–1130, 2849–2905; arch 1–12, 46–56, 93, 108–200, 294–345, 388–412, 596–636, 664–690; `XC-005` 246–263. `decisions.md`: `D-662`…`D-665` |
+| Máy | `check-feature-doc.ps1 -WP14`: `sal-006` exit 0 (23/23 BR có test) · `check:mermaid` 215 khối, 0 lỗi · `kiem-link-tai-lieu.ps1` exit 0 (1887 link + 4540 backtick, 0 chết) |
 
-graph: `codegraph_explore "OrderFulfillmentTransition.ChuyenAsync LoyaltyEarnGateway OrderReturnService.DongAsync OrderReturn.Dong SalesCustomerTurnoverReader …"` → `ChuyenAsync` kiểm VND sau `ChuyenThucHien`, trước khi lưu và gọi B1; `Dong` chỉ nhận `Received`/`Waived`; `DongAsync` chặn `SaiTienKieuCu` trước, cả hai ra `Sales:0010`. Khớp BR-023, E11, §3.1, §3.2.
-graph: `codegraph_explore "GhiNhanDiemDonHangAsync GhiNhanDaoDiemTraHangAsync LoyaltyTelemetry SalesCustomerTurnoverReader.GetAsync GetDoiChieuSoDuAsync OrderReturnAppService.DongAsync"` → chữ ký B1/B2 khớp `loy-001` §1 và arch §3.3; đối chiếu số dư đúng bốn số hạng; đóng phiếu dùng `ReturnApprove`; metric có `channel = sales`.
-graph: `codegraph_explore "LoyaltyUowLockHolder.GiuDenHetUowAsync LockKeys.Redeem LayHoacTaoAsync GhiNhanAsync XacNhanAsync ChangeFulfillmentStatusAsync"` → đường cộng điểm chỉ lấy khoá `Redeem` khi `diemSuDung > 0`; B1 luôn truyền `0` ⇒ giao đơn không lấy khoá này (phát hiện #8).
-graph: `gitnexus context OrderFulfillmentTransition` → không thấy ký hiệu (chỉ mục chưa có code mới); đã dùng codegraph và đọc thẳng tệp.
+graph: `codegraph_explore "PaymentRefundPort GetRefundableAsync RefundAsync PaymentRefundRecorder OrderReturnService GhiNhanHoanTienAsync ChotTienHoan OrderRefund OrderReturnEventPublisher"` → `GetRefundableAsync` ném `NhieuGiaoDichDaThu` khi có từ 2 giao dịch đã thu, đếm cả `Refunded`; port chỉ có 2 method; `HoanTienAsync` và port dùng chung `PaymentRefundRecorder`. Khớp §0, §6.2, §7.4, §12, arch §3.1.
+graph: `codegraph_explore "OrderReturnService DongAsync ChotTienHoanAsync LaGuiLaiLanHoan KiemTienConMo LuuAsync OrderReturn.ChotTienHoan KiemHangTruocKhiHoan TinhSoHoan OrderReturnEtoBase OrderReturnAppService.GhiVaoGiaoDichAsync"` → thứ tự kiểm trong code đúng bảng arch §5.5 (2, 3, 4, 5, 6, 7a, 7b, 7c); chốt tiền không kiểm hàng đã về; hai thao tác tiền dùng `ReturnRefundManual`.
+graph: `gitnexus context PaymentRefundPort` → không thấy ký hiệu (chỉ mục chưa có code mới); đã dùng codegraph và đọc thẳng tệp.
 
 ## Đã kiểm
 
 | Nhóm | Cách kiểm | Kết quả |
 |---|---|---|
-| D1 tự mâu thuẫn | Tìm `W30-2d`, `Orders.Manage`, `chưa gọi`, `CR chéo`, `nợ có chủ`, `kế hoạch` trên `sal-006`, `loy-001`, `SAL-006-arch`, `LOY-001-arch`, so với §36. Luật tiền tệ so giữa BR-023, §6.2, TC-38 (viii), §15.3 #6, §36, arch §3.3/§3.6/R1: cùng một luật | 3 phát hiện (#1, #10, #11) |
-| D2 chéo tài liệu / code / D-xx | So từng câu mới với code: B1/B2, chỗ kiểm VND, guard đóng, quyền và nút `/TraHang`, đối chiếu số dư, tab "Công nợ", Web nạp Loyalty, `Money:0001` map `400`. `D-663` (1)–(4), `D-664` (1)–(6): khớp, trừ một chữ ở arch §2 | 5 phát hiện (#2, #3, #4, #8, #13) |
-| D3 cơ chế thực thi | Luật tiền tệ, guard đóng, "một cửa" chuyển trục đều có test đỏ khi vi phạm. Việc đếm đơn khác VND trước release chưa nằm trong danh sách §11 | 2 phát hiện (#7, #12) |
+| D1 tự mâu thuẫn | So luật "đơn có hơn một giao dịch đã thu" giữa §3.3 #2, §6.2, §7.4, §10, §12, TC-56, AQ13, §36, arch §3.1/§3.6/§5.5/§5.6/§10.3: cùng một luật, không chỗ nào gợi ý "chốt tiền hoàn". So luật thứ tự sự kiện giữa §7.1, §8.3 #8, §12, Q24 | 2 phát hiện (#1, #9) |
+| D2 chéo tài liệu / code / D-xx | So từng câu mới với code: port, thứ tự kiểm, 6 ETO và trường, hai lớp lỗi ràng buộc, map Host (dòng 586–600), DTO, quyền, form MVC. `D-665` (1)–(4): khớp | 7 phát hiện (#2, #3, #4, #5, #7, #8, #10) |
+| D3 cơ chế thực thi | `Payment:0012` có test đỏ khi sai mã và khi gỡ dòng map (`0012` ⇒ `409`, `0010` ⇒ `403`); ca HTTP ghi đúng là việc của `W30-2g`. Việc đếm trước phát hành chưa nằm đủ trong §11 | 2 phát hiện (#6, #13) |
 | D4 SQL chạy được | Phần sửa không có khối `sql`, `bash`, `powershell` | 0 phát hiện |
-| D5 test/probe/tệp có thật | Tìm 8 tên test được dẫn đích danh và ba nhóm `TC38_*`, `D664_*`, `B2_NEM__*`: đều có thật, đúng lớp. TC-14 lặp đúng 100 lần; TC-38 (viii) có đủ ba ca `USD` có khách, `USD` không khách, `vnd` | 1 phát hiện (#9) |
-| D6 nhãn tin cậy | Mọi nhãn ✅ mới đều có code và test đi kèm; phần chưa có (`BR-022`, `2e`…`2h`) vẫn ghi là nợ hoặc kế hoạch | 0 phát hiện |
-| D7 14 quy tắc + đối chiếu Nhanh | Bảng đối chiếu có hàng `D-663`/`D-664` và thân đã sửa đúng chỗ bảng ghi; khác tiền tệ thì NÉM, không bỏ qua | 2 phát hiện (#5, #6, còn từ vòng trước) |
+| D5 test/probe/tệp có thật | Mọi test dẫn đích danh ở TC-43, 50, 52, 54, 55, 56 và hàng `D-665` của arch §11 đều có thật, đúng lớp. Các số dòng mới dẫn (`OrderReturnService.cs`, `PaymentErrorCodes.cs`, `eCommerceMetrics.cs`, `SalesConsts.cs`, `ViPhamRangBuocDb.cs`, Host) đều đúng | 1 phát hiện (#14) |
+| D6 nhãn tin cậy | Đếm lại: registry 67 tên, bảng `XC-005` 60 dòng, lát `2e` ~1.080 dòng thêm: khớp. Mọi nhãn ✅ mới có code và test đi kèm | 0 phát hiện |
+| D7 14 quy tắc + đối chiếu Nhanh | Bảng đối chiếu có hàng `D-665` và thân đã sửa đúng chỗ bảng ghi; bảng lỗi có cột "phải làm gì" cho mã mới | 2 phát hiện (#11, #12) |
 
 ## Phát hiện
 
 | # | Mức | Vị trí | Vấn đề | Đề nghị |
 |---|---|---|---|---|
-| 1 | P3 | `sal-006` TC-49 (dòng 998), TC-50 (dòng 999), Q17 (dòng 1110), §6.2 (dòng 579), §12 (dòng 896) | Còn từ vòng 9 #1: còn nhãn "kế hoạch" cho phần đã có code ở `W30-2a`; dòng 896 ghi `0013` "phải map khi khai" trong khi mã đã khai và Host đã map | Đổi nhãn: TC-49 (i), TC-50 phần `W30-2a`, CR-2 ở Q17 sang "✅ `W30-2a`"; dòng 579 và 896 ghi "mã đã khai và map ở `W30-2a`, chỗ NÉM `0013` ở `W30-2e`" |
-| 2 | P3 | `sal-006` §5.1 `LastReceiptRevision` (dòng 374), TC-41 (vii) (dòng 990) | Còn từ vòng 9 #2: luật "dòng `0` + `Unset` hoặc không gửi vẫn là khớp khi gửi lại đợt" ghi nguồn `D-661`, nhưng `D-661` chỉ nói về form và controller | Ghi nguồn là "cách hiểu `D-137` (5) theo code" |
-| 3 | P3 | `sal-006` §11 nhóm 4 (dòng 873) | Còn từ vòng 9 #3: 4b ghi hàng lỗi "thiếu cả `OnHand` lẫn `Damaged`"; ca đổi cách xử lý từ `Restock` sang `Damaged` thì `OnHand` đã đủ, người đọc có thể bù thừa | Thêm một câu cho ca này; danh sách hiện cả ba số: đã nhận, đã ghi `CustomerReturn`, đã ghi `DamagedIn` |
-| 4 | P3 | `sal-006` §8.3 #1 (dòng 744), TC-08 (ii) (dòng 957) | Còn từ vòng 8 #3: "đã nạp phiếu trước lúc bên thắng commit ⇒ `Return:0002`" chỉ đúng khi đơn cũng đã nạp; chỉ phiếu cũ thì ra `Order:0001` | Ghi "đã nạp phiếu **và đơn**"; thêm vế "chỉ phiếu cũ ⇒ `Order:0001`, 0 ghi" |
-| 5 | P3 | `sal-006` §6.2 (dòng 584), §12 | Còn từ vòng 8 #4: hàng `Return:0002` thiếu đường `23505` mà BR-022 đã ghi | Thêm "hoặc `23505` ở unique `VersionAfter`" |
-| 6 | P3 | `sal-006` BR-022 (dòng 117) | Còn từ vòng 8 #5: câu chỉ nói "thao tác trên phiếu", code áp cả cho bước tạo phiếu | Ghi "Khi tạo phiếu và trong mọi thao tác trên phiếu, …" |
-| 7 | P3 | `sal-006` TC-51 (dòng 1000) | Còn từ vòng 7 #1: chưa có ca kiểm "cờ `Sales:Workers:Enabled` tắt ⇒ không đăng ký worker, có log" | Thêm vế này vào TC-51 trước lát `W30-2f` |
-| 8 | P3 | `SAL-006-arch` §2, đoạn "Khoá ở Web" (dòng 92) | **Mới.** Câu "khoá `Redeem` của khách lấy khi đóng phiếu **hoặc giao đơn**" sai vế sau. B1 truyền `diemSuDung = 0` nên không lấy khoá `Redeem` (`LoyaltyEarnGateway.GhiNhanAsync` bước 0; chú thích `LoyaltyConsts.LockKeys`: "`Earn` không khoá"). `D-663` (3) cũng chỉ nói đóng phiếu. Kết luận của đoạn vẫn đúng: giao đơn dựa vào `ConcurrencyStamp` của `Customer` và unique bút toán | Bỏ "hoặc giao đơn"; thêm "giao đơn không lấy khoá này, ở Host cũng vậy" |
-| 9 | P3 | `sal-006` dòng 115, 521, 524, 597 | **Mới.** `W30-2d` đẩy số dòng nên bốn chỗ dẫn trỏ sai. Dễ nhầm nhất là dòng 524: `OrderReturnAppService.cs:130` nay là quyền của `DongAsync`, không phải `GhiNhanHoanTienAsync` (`:145`). Dòng 521: `:92` nay là quyền của `HuyAsync`. Dòng 597: `:97-102`; dòng 115: `:281-286` của `TraHangAsync` | Dẫn theo tên hàm như dòng 47 đã làm |
-| 10 | P3 | `LOY-001-arch` §1.3 (dòng 71), §2 (dòng 97), §3.1 (dòng 139), §8.2 #7 (dòng 405), dòng 452 | **Mới.** Còn ghi B1/B2 "chưa thêm vào interface", Sales → Loyalty là "SAU — WP-30". Dòng 83 vừa thêm lại nói Web đã nạp Loyalty từ `W30-2d`, nên hai dòng trong cùng §2 nói hai thời điểm khác nhau | Thêm "✅ đã có từ WP-30 `W30-2d`" ở dòng 97 và 139, hoặc một ghi chú đồng bộ ở đầu tệp như `SAL-006-arch` dòng 7 |
-| 11 | P3 | `loy-001` §7.1 hàng `Pos` (dòng 492) | **Mới.** Ghi POS trả hàng gọi `GhiNhanDaoDiemTraHangAsync`. Từ `W30-2d` tên này là method B2 của Sales; POS gọi `GhiNhanDaoDiemTraHangBanLeAsync` (`RetailReturnAppService.cs:197`) | Sửa tên method ở hàng này |
-| 12 | P3 | `sal-006` §11 | **Mới.** Việc `ops` đếm đơn khác `VND`, có khách, chưa giao **trước release** (`D-664` (6)) chỉ có ở §15.3 #6 và arch R1. Người làm theo danh sách kiểm dữ liệu ở §11 sẽ bỏ sót | Thêm một hàng ở §11 dẫn về §15.3 #6 |
-| 13 | P3 | `sal-003` cạnh 5 (dòng 245) | **Mới, ngoài phần sửa.** Bảng cạnh `OutForDelivery → Delivered` chưa nói đơn có khách còn bị chặn khi ghi sổ hỏng hoặc khác `VND`, cũng chưa nói phải đi qua `OrderFulfillmentTransition`. Người thêm đường giao mới theo `sal-003` chỉ biết khi `Mot_cho_goi_duy_nhat` đỏ | Thêm một câu dẫn về BR-023 của `sal-006` |
+| 1 | P3 | `sal-006` TC-49 (dòng 1007), Q17 (dòng 1119) | Còn từ vòng 10 #1, nay chỉ còn hai chỗ: TC-49 (i) và CR-2 vẫn ghi "kế hoạch `W30-2a`" trong khi đã có code và test (`TC49_i_ban_do_ma_loi_cua_Host`) | Đổi hai chỗ sang "✅ `W30-2a`" |
+| 2 | P3 | `sal-006` §5.1 `LastReceiptRevision` (dòng 374), TC-41 (vii) (dòng 999) | Còn từ vòng 10 #2: luật "dòng `0` + `Unset` hoặc không gửi vẫn là khớp khi gửi lại đợt" ghi nguồn `D-661`, nhưng `D-661` chỉ nói về form và controller | Ghi nguồn là "cách hiểu `D-137` (5) theo code" |
+| 3 | P3 | `sal-006` §11 nhóm 4 (dòng 880) | Còn từ vòng 10 #3: 4b ghi hàng lỗi "thiếu cả `OnHand` lẫn `Damaged`"; ca đổi cách xử lý từ `Restock` sang `Damaged` thì `OnHand` đã đủ, người đọc có thể bù thừa | Thêm một câu cho ca này; danh sách hiện cả ba số: đã nhận, đã ghi `CustomerReturn`, đã ghi `DamagedIn` |
+| 4 | P3 | `sal-006` §8.3 #1 (dòng 751), TC-08 (ii) (dòng 966) | Còn từ vòng 10 #4: "đã nạp phiếu trước lúc bên thắng commit ⇒ `Return:0002`" chỉ đúng khi đơn cũng đã nạp; chỉ phiếu cũ thì ra `Order:0001` | Ghi "đã nạp phiếu **và đơn**"; thêm vế "chỉ phiếu cũ ⇒ `Order:0001`, 0 ghi" |
+| 5 | P3 | `sal-006` BR-022 (dòng 117) | Còn từ vòng 10 #6: câu chỉ nói "thao tác trên phiếu", code áp cả cho bước tạo phiếu | Ghi "Khi tạo phiếu và trong mọi thao tác trên phiếu, …" |
+| 6 | P3 | `sal-006` TC-51 (dòng 1009) | Còn từ vòng 10 #7: chưa có ca kiểm "cờ `Sales:Workers:Enabled` tắt ⇒ không đăng ký worker, có log" | Thêm vế này vào TC-51 trước lát `W30-2f` |
+| 7 | P3 | `sal-003` cạnh 5 (dòng 245) | Còn từ vòng 10 #13, ngoài phần sửa: chưa nói đơn có khách bị chặn khi ghi sổ hỏng hoặc khác `VND`, chưa nói phải đi qua `OrderFulfillmentTransition` | Thêm một câu dẫn về BR-023 của `sal-006` |
+| 8 | P3 | `sal-006` §7.1 (dòng 620), §36 (dòng 2899); arch §3.4 | **Mới.** Ba chỗ ghi `EventId` "trùng dòng `OrdReturnHistory` của lần đổi đó", không có ngoại lệ. Đợt nhận thứ hai mà vẫn chưa đủ (`PartiallyReceived` → `PartiallyReceived`) phát `OrderReturnReceivedEto` nhưng không có dòng lịch sử (`GhiLichSuAsync` trả về sớm khi trạng thái không đổi). Chú thích trong `OrderReturnEtos.cs:12` ghi đúng. Bên nhận nối `EventId` với lịch sử sẽ không thấy đợt này | Thêm "khi lần đổi có dòng lịch sử; đợt nhận tiếp mà vẫn chưa đủ thì không có dòng" |
+| 9 | P3 | `sal-006` §8.3 #8 (dòng 758), §12 "Sự kiện đến sai thứ tự" (dòng 920) | **Mới.** Hai hàng vẫn ra lệnh "`version > AppliedVersion + 1` ⇒ DLQ" mà không nhắc Q24; chỉ §7.1 và Q24 nói luật này đẩy nhầm sự kiện đúng vào DLQ. Người làm bên nhận chỉ đọc §8.3 sẽ làm sai. Hôm nay chưa có bên nhận nào nên chưa gây lỗi | Thêm "(ETO phiếu trả: chờ Q24, chưa áp vế DLQ)" vào cả hai hàng |
+| 10 | P3 | `sal-006` §6.2 hàng `Sales:0010` (dòng 586), arch §5.5 bước 6 | **Mới.** Ghi chứng từ dài quá 128 ký tự ⇒ `Sales:0010` (`409`). Gọi qua app service thì `[StringLength]` của `GhiNhanHoanTienInput` (`OrderReturnDtos.cs:134`) chặn trước bằng lỗi validation `400`; `Sales:0010` chỉ ra khi gọi thẳng tầng miền. Lý do chốt tiền dài quá 512 cũng vậy. Test của `W30-2g` viết theo bảng này sẽ đỏ | Ghi "qua API: lỗi validation `400`; `Sales:0010` là hàng rào thứ hai ở tầng miền" |
+| 11 | P3 | arch §3.6 hàng `Money:0001`, §5.5 bước 7c | **Mới.** Chỉ ghi ca giao đơn (`D-664`). Hoàn tay mà phiếu và giao dịch khác tiền tệ cũng ném mã này ngay ở bước 7c (`OrderReturnAppService.GhiVaoGiaoDichAsync`); `sal-006` §6.2 đã ghi đủ | Thêm ca hoàn tay vào hàng `Money:0001` và cột mã của bước 7c |
+| 12 | P3 | `sal-006` §10, hàng "Khi nhận mã …" (dòng 853) | **Mới.** §6.2 ghi `Payment:0002` ra `403` khi hai lần hoàn chen nhau, nhưng danh sách mã mà màn hình phải đọc không có mã này ⇒ Web Admin sẽ báo "không có quyền", đúng kiểu lỗi mà `D-665` tránh cho `0012`. Tải lại là đủ vì chưa ghi gì | Thêm `Payment:0002` (`403`) vào hàng này với hướng dẫn "tải lại", hoặc hỏi `DEC` việc map `409` |
+| 13 | P3 | `sal-006` §11, §36 (dòng 2851) | **Mới.** Hai việc `ops` phải làm trước phát hành chỉ nằm ở §12 và §15.1: đếm đơn có từ 2 giao dịch đã thu (`D-665` (4)) và liệt kê dòng `PayRefunds` chưa rõ (AQ12). Câu "còn chờ" ở §36 cũng thiếu việc đếm đơn khác `VND` (`D-664` (6)) và nợ `SAL-003-Q9` (`D-650`, chặn release) | Thêm hai hàng ở §11 theo khuôn hàng "Đơn khác `VND`"; bổ sung hai mục còn thiếu vào câu ở §36 |
+| 14 | P3 | `sal-006` §12 (dòng 911) | **Mới.** Dẫn `PaymentAppService.cs:469-553` cho `querydr`; `W30-2e` tách lõi ghi tiền nên method này nay bắt đầu ở `:447`, còn `:540` đã là `PostDoiSoatLoatAsync` | Dẫn theo tên `PaymentAppService.PostTruyVanTrangThaiAsync` |
 
 ## Không kiểm được
 
-- Không đọc lại toàn văn bốn tệp (theo lời gọi là kiểm nhanh); kết luận các vòng trước cho phần ngoài hunk giữ nguyên.
-- Không chạy `dotnet test`: chỉ xác nhận test có thật và đọc ca, chưa xác nhận chúng xanh.
-- Câu "không nạp Loyalty thì `/TraHang`, `/DonHang` trả `500`" (§36, arch §2): thấy dòng nạp trong `eCommerceWebModule` và test dựng app service ở Web, không dựng Web để đo.
-- Chưa có số đếm đơn khác `VND` và số đếm nhóm 4 trên dữ liệu thật; tài liệu ghi đúng là việc phải làm trước release.
+- Không đọc lại toàn văn (theo lời gọi là kiểm nhanh); kết luận các vòng trước cho phần ngoài hunk giữ nguyên.
+- Không chạy `dotnet test`: chỉ xác nhận test có thật và đúng tên, chưa xác nhận chúng xanh.
+- Mã HTTP `400` ở #10 suy từ thuộc tính `[StringLength]` và cách ABP xử lý lỗi validation; chưa đo trên HTTP vì route thuộc `W30-2g`.
+- Chưa có số đếm đơn từ 2 giao dịch đã thu trên dữ liệu thật; tài liệu ghi đúng là việc phải làm trước phát hành.
 
 ## Vòng trước
 
 <!-- Cột 2 KHÔNG phải "Mức": check-agent-artifact.ps1 đếm P1/P2 theo cột 2 của mọi bảng. Phát hiện còn mở phải chép lại vào bảng "Phát hiện". -->
 
-Ghi chú kiểm chi tiết của vòng 1–9 nằm ở bản trước của tệp này trong git; ở đây chỉ giữ trạng thái từng mục.
+Ghi chú kiểm chi tiết của vòng 1–10 nằm ở bản trước của tệp này trong git; ở đây chỉ giữ trạng thái từng mục.
+
+### Vòng 10 (25/12/2026, đồng bộ `W30-2d` — kết luận lúc đó DOC-OK, 0 P1 · 0 P2 · 13 P3)
+
+| # vòng 10 | Trạng thái | Mức lúc đó |
+|---|---|---|
+| 1 | còn một phần — §6.2, §12, TC-50 đã sửa; còn TC-49 (i) và Q17 (nay là #1) | P3 |
+| 2 | còn — chép lên #2 | P3 |
+| 3 | còn — chép lên #3 | P3 |
+| 4 | còn — chép lên #4 | P3 |
+| 5 | đã đóng — §6.2 `Return:0002` ghi cả đường `23505` ở `VersionAfter` và ba unique của `OrdRefunds` | P3 |
+| 6 | còn — chép lên #5 | P3 |
+| 7 | còn — chép lên #6 | P3 |
+| 8 | đã đóng — arch §2 ghi giao đơn không lấy khoá `Redeem` | P3 |
+| 9 | đã đóng — bốn chỗ dẫn theo tên hàm; chỗ lệch mới do `W30-2e` ghi riêng ở #14 | P3 |
+| 10 | đã đóng — `LOY-001-arch` dòng 97 và 139 ghi "đã có từ WP-30 `W30-2d`" | P3 |
+| 11 | đã đóng — `loy-001` dòng 492 dùng `GhiNhanDaoDiemTraHangBanLeAsync` | P3 |
+| 12 | đã đóng — §11 có hàng "Đơn khác `VND`, có khách, chưa giao" | P3 |
+| 13 | còn — chép lên #7 | P3 |
 
 ### Vòng 9 (25/12/2026, v1.12 làm rõ chữ — kết luận lúc đó DOC-OK, 0 P1 · 0 P2 · 8 P3)
 
 | # vòng 9 | Trạng thái | Mức lúc đó |
 |---|---|---|
-| 1 | còn — chép lên #1 | P3 |
-| 2 | còn — chép lên #2 | P3 |
-| 3 | còn — chép lên #3 | P3 |
-| 4 | còn — chép lên #4 | P3 |
-| 5 | đã đóng — commit `9aea206c` và phần sửa vòng này: các dòng 114–117, 207, 235, 364, 389, 390, 579–593, 891 của `sal-006` và §3.1 của `sal-003` không còn số dòng cũ của `OrderReturn.cs`, `OrderReturnService.cs`; dòng 235 và 593 mô tả đúng guard `OrderReturn.Dong`. Chỗ lệch mới do `W30-2d` ghi riêng ở #9 | P3 |
-| 6 | còn — chép lên #5 | P3 |
-| 7 | còn — chép lên #6 | P3 |
-| 8 | còn — chép lên #7 | P3 |
+| 1 | còn một phần — nay là #1 | P3 |
+| 2 | còn — nay là #2 | P3 |
+| 3 | còn — nay là #3 | P3 |
+| 4 | còn — nay là #4 | P3 |
+| 5 | đã đóng ở vòng 10 | P3 |
+| 6 | đã đóng ở vòng 11 | P3 |
+| 7 | còn — nay là #5 | P3 |
+| 8 | còn — nay là #6 | P3 |
 
 ### Vòng 8 (24/12/2026, v1.12 làm rõ chữ — kết luận lúc đó DOC-OK, 0 P1 · 2 P2 · 6 P3)
 
@@ -80,17 +98,17 @@ Ghi chú kiểm chi tiết của vòng 1–9 nằm ở bản trước của tệ
 | 1 | đã đóng ở vòng 9 | P2 |
 | 2 | đã đóng ở vòng 9 | P2 |
 | 3 | còn — nay là #4 | P3 |
-| 4 | còn — nay là #5 | P3 |
-| 5 | còn — nay là #6 | P3 |
+| 4 | đã đóng ở vòng 11 | P3 |
+| 5 | còn — nay là #5 | P3 |
 | 6 | đã đóng ở vòng 9 | P3 |
 | 7 | đã đóng ở vòng 10 (qua vòng 9 #5) | P3 |
-| 8 | còn — nay là #7 | P3 |
+| 8 | còn — nay là #6 | P3 |
 
 ### Vòng 7 (23/12/2026, v1.12 — kết luận lúc đó DOC-OK, 0 P1 · 0 P2 · 2 P3)
 
 | # vòng 7 | Trạng thái | Mức lúc đó |
 |---|---|---|
-| 1 | còn một phần — điều kiện thứ năm đã có ở §11 và arch §5.6; ca kiểm cờ tắt chưa có (nay là #7) | P3 |
+| 1 | còn một phần — điều kiện thứ năm đã có ở §11 và arch §5.6; ca kiểm cờ tắt chưa có (nay là #6) | P3 |
 | 2 | đã đóng — §15.4 dòng 1 ghi rõ chỉ có tác dụng khi DB chưa có luật điểm | P3 |
 
 ### Vòng 6 (23/12/2026, v1.11 — kết luận lúc đó DOC-CHANGES, 0 P1 · 3 P2 · 5 P3)
