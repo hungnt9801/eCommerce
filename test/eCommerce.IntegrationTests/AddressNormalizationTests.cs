@@ -92,9 +92,13 @@ public sealed partial class ChuanHoaHostFixture : IAsyncLifetime
 
         create table qa_nguon_ep_loi (source_id uuid primary key);
         create function qa_ep_loi() returns trigger language plpgsql as $f$
+        declare
+            nguon uuid;
         begin
-            if exists (select 1 from qa_nguon_ep_loi where position(source_id::text in new."IdempotencyKey") > 0) then
-                raise exception 'QA ep loi sau khi ghi so cai, truoc commit';
+            select source_id into nguon from qa_nguon_ep_loi
+            where position(source_id::text in new."IdempotencyKey") > 0;
+            if found then
+                raise exception 'QA ep loi sau khi ghi so cai, truoc commit, nguon=%', nguon;
             end if;
             return null;
         end $f$;
@@ -512,7 +516,26 @@ public partial class AddressNormalizationTests(ChuanHoaHostFixture ha, ITestOutp
         var (status, body) = await ChuanHoaAsync(than, header);
 
         Assert.True(status == HttpStatusCode.InternalServerError, $"HTTP {(int)status} {body}\n{ha.Host.Duoi()}");
-        Assert.Contains("QA ep loi sau khi ghi so cai", ha.Host.ToanBo());
+
+        // D-673: log Host tới qua ống stdout bất đồng bộ, có thể muộn hơn phản hồi 500 ⇒ chờ đúng dòng của ca này
+        // (kèm `source`, vì log dùng chung cả lớp). Chuỗi mong đợi cố ý viết tách khỏi trigger.
+        var dongMongDoi = $"QA ep loi sau khi ghi so cai, truoc commit, nguon={source}";
+        var dongHo = System.Diagnostics.Stopwatch.StartNew();
+        var log = ha.Host.ToanBo();
+
+        while (!log.Contains(dongMongDoi, StringComparison.Ordinal) && dongHo.Elapsed < TimeSpan.FromSeconds(30))
+        {
+            await Task.Delay(150);
+            log = ha.Host.ToanBo();
+        }
+
+        if (!log.Contains(dongMongDoi, StringComparison.Ordinal))
+        {
+            Assert.Fail($"Log Host không có \"{dongMongDoi}\" sau {dongHo.Elapsed.TotalSeconds:F1} s.\n"
+                + $"HTTP {(int)status} {body}\n{ha.Host.Duoi()}");
+        }
+
+        Assert.Contains(dongMongDoi, log);
         Assert.Empty(await SoCaiAsync(source));
         Assert.Equal(diaChiTruoc, await MotAsync<long>("""select count(*) from "AddrAddresses" """));
         Assert.Equal(0L, await DemDiaChiChuaAsync(dau));
