@@ -508,6 +508,105 @@ public class OrderReturnTienHoanTests
         }
     }
 
+    // ── `W30-4`: vế còn thiếu của TC-06, TC-42, TC-54 (vi), BR-014 ────────────────────────────────
+
+    /// <summary>TC-06 (`D-140`), BR-SAL-006-001: đơn đã HUỶ bị chặn trước `ChuyenKetThuc`.</summary>
+    [Fact]
+    public async Task TC06_tao_phieu_cho_don_da_HUY__NEM_Sales_0010__khong_ghi_gi()
+    {
+        var bo = DungBo();
+        typeof(Order).GetProperty(nameof(Order.IsCancelled))!.SetValue(bo.DonGoc, true);
+        typeof(Order).GetProperty(nameof(Order.Status))!.SetValue(bo.DonGoc, OrderStatus.Cancelled);
+        var soLichSuDon = bo.DonGoc.StatusHistory.Count;
+
+        var loi = await Assert.ThrowsAsync<BusinessException>(() => TaoAsync(bo, 1, "K-1"));
+
+        Assert.Equal("eCommerce:Sales:0010", loi.Code);
+        Assert.Empty(bo.Phieu.TatCa);
+        Assert.Empty(bo.Dong.TatCa);
+        Assert.Empty(bo.LichSu.TatCa);
+        Assert.Equal(0, bo.DongGoc.ReturnedQuantity);
+        Assert.Equal(soLichSuDon, bo.DonGoc.StatusHistory.Count);
+    }
+
+    /// <summary>TC-42 (iii)(v)(xi), BR-SAL-006-001/004: phiếu trước bị từ chối hoặc đã đóng ⇒ không có phiếu thứ hai.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TC42_iii_v_phieu_truoc_Rejected_hoac_Closed__tao_phieu_2__NEM_Order_0006(bool daDong)
+    {
+        var bo = DungBo();
+        var phieu = await TaoAsync(bo, 3, "K-1");
+
+        if (daDong)
+        {
+            var dong = Assert.Single(bo.Dong.TatCa);
+            await bo.Sut.DuyetAsync(phieu.Id, StatusActorType.Staff, Ai);
+            await bo.Sut.NhanHangAsync(phieu.Id, [(dong.Id, 3, ReturnDisposition.Restock)], StatusActorType.Staff, Ai);
+            await bo.Sut.GhiNhanHoanTienAsync(phieu.Id, 300_000m, StatusActorType.Staff, Ai);
+            await bo.Sut.DongAsync(phieu.Id, StatusActorType.Staff, Ai);
+            Assert.Equal(ReturnLifecycleStatus.Closed, phieu.Status);
+        }
+        else
+        {
+            await bo.Sut.TuChoiAsync(phieu.Id, "Không đủ điều kiện", StatusActorType.Staff, Ai);
+        }
+
+        var daGiu = bo.DongGoc.ReturnedQuantity;
+
+        var loi = await Assert.ThrowsAsync<BusinessException>(() => TaoAsync(bo, 1, "K-2"));
+
+        Assert.Equal(OrderErrorCodes.TrangThaiHapThu, loi.Code);
+        Assert.Single(bo.Phieu.TatCa);
+        Assert.Equal(daGiu, bo.DongGoc.ReturnedQuantity);
+    }
+
+    /// <summary>TC-42 (ix), BR-SAL-006-001: đã nhận một phần thì không huỷ được, không nhả giữ chỗ.</summary>
+    [Fact]
+    public async Task TC42_ix_huy_phieu_da_nhan_mot_phan__NEM_Sales_0010__khong_doi()
+    {
+        var bo = DungBo();
+        var phieu = await TaoAsync(bo, 2, "K-1");
+        var dong = Assert.Single(bo.Dong.TatCa);
+        await bo.Sut.DuyetAsync(phieu.Id, StatusActorType.Staff, Ai);
+        await bo.Sut.NhanHangAsync(phieu.Id, [(dong.Id, 1, ReturnDisposition.Restock)], StatusActorType.Staff, Ai);
+        var truoc = (phieu.Status, phieu.Version, bo.DonGoc.ReturnStatus, bo.DongGoc.ReturnedQuantity, bo.LichSu.TatCa.Count());
+
+        var loi = await Assert.ThrowsAsync<BusinessException>(
+            () => bo.Sut.HuyAsync(phieu.Id, "Khách đổi ý", StatusActorType.Staff, Ai));
+
+        Assert.Equal("eCommerce:Sales:0010", loi.Code);
+        Assert.Equal(truoc, (phieu.Status, phieu.Version, bo.DonGoc.ReturnStatus, bo.DongGoc.ReturnedQuantity, bo.LichSu.TatCa.Count()));
+        Assert.Equal(ReturnStatus.PartiallyReturned, bo.DonGoc.ReturnStatus);
+    }
+
+    /// <summary>
+    /// BR-SAL-006-014: cả vòng đời, mọi dòng lịch sử phiếu có tác nhân, định danh, mã lý do (mã tương quan: các ca `D666_*`).
+    /// TC-54 (vi): phiếu mới của đơn không có thuế/giảm cấp đơn mang hai cột phân bổ `0` và hoàn tay được.
+    /// </summary>
+    [Fact]
+    public async Task BR014_TC54_vi_ca_vong__moi_dong_lich_su_co_tac_nhan_va_ly_do__phieu_moi_hoan_duoc()
+    {
+        var bo = DungBo();
+        var phieu = await TaoAsync(bo, 1, "K-1");
+        var dong = Assert.Single(bo.Dong.TatCa);
+        Assert.Equal((0m, 0m), (dong.OrderDiscountAllocatedSnapshot, dong.OrderTaxAllocatedSnapshot));
+
+        await bo.Sut.DuyetAsync(phieu.Id, StatusActorType.Staff, Ai);
+        await bo.Sut.NhanHangAsync(phieu.Id, [(dong.Id, 1, ReturnDisposition.Restock)], StatusActorType.Staff, Ai);
+        await bo.Sut.GhiNhanHoanTienAsync(phieu.Id, 100_000m, StatusActorType.Staff, Ai);
+        await bo.Sut.DongAsync(phieu.Id, StatusActorType.Staff, Ai);
+
+        Assert.Equal((100_000m, ReturnLifecycleStatus.Closed), (phieu.RefundedAmount, phieu.Status));
+        var lichSu = bo.LichSu.TatCa.ToList();
+        Assert.Equal(["Goods", "Lifecycle", "Refund"], lichSu.Select(x => x.Axis).Distinct().OrderBy(x => x, StringComparer.Ordinal));
+        Assert.All(lichSu, x =>
+        {
+            Assert.Equal((nameof(StatusActorType.Staff), (Guid?)Ai), (x.ActorType, x.ActorId));
+            Assert.False(string.IsNullOrWhiteSpace(x.ReasonCode));
+        });
+    }
+
     private static Bo DungBo()
     {
         var don = DonDaGiao();

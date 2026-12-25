@@ -175,6 +175,21 @@ public class OrderReturnHoanTayTests
             bo.Metric);
     }
 
+    /// <summary>TC-25 (iii), `D-668`: hai lần hoàn tay ⇒ `AggregateVersion` tăng nghiêm ngặt, được phép nhảy số (BR-SAL-006-014).</summary>
+    [Fact]
+    public async Task TC25_iii_hai_lan_hoan__AggregateVersion_tang_nghiem_ngat_co_nhay_so()
+    {
+        var bo = new Bo();
+
+        await bo.HoanAsync(1, 120_000m, "UNC-1");
+        await bo.HoanAsync(2, 80_000m, "UNC-2");
+
+        var phienBan = bo.SuKien.DaPhat.Select(x => x.Moc.Version).ToList();
+        Assert.Equal(2, phienBan.Count);
+        Assert.True(phienBan[1] - phienBan[0] > 1, $"phiên bản sự kiện: {string.Join(",", phienBan)}");
+        Assert.Equal(bo.P.Version, phienBan[1]);
+    }
+
     /// <summary>TC-52 (i): `Method` theo thao tác, không copy từ phiếu.</summary>
     [Fact]
     public async Task TC52_i_Method_Manual_du_phieu_ghi_Original()

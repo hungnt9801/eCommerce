@@ -583,6 +583,24 @@ public partial class SalesOrderReturnHostTests(LoyaltyHostFixture ha)
                 where l."Sku" = $2) t
             """, soPhieu, sku))!;
 
+    /// <summary>TC-05, BR-SAL-006-004 (ADR-11): hàng rào DB, ghi thẳng SQL vượt số đã bán thì CHECK chặn.</summary>
+    [Fact]
+    public async Task TC05_ReturnedQuantity_vuot_so_da_ban__DB_chan_bang_CHECK()
+    {
+        var (_, dongId, _, _) = await GieoDonDaGiaoAsync();
+
+        foreach (var bieuThuc in new[] { "\"Quantity\" + 1", "-1" })
+        {
+            var loi = await Assert.ThrowsAsync<Npgsql.PostgresException>(
+                () => DocAsync($"""update "OrdOrderLines" set "ReturnedQuantity" = {bieuThuc} where "Id" = $1""", dongId));
+            Assert.Equal(
+                (Npgsql.PostgresErrorCodes.CheckViolation, "CK_OrdOrderLines_ReturnedQuantity_HopLe"),
+                (loi.SqlState, loi.ConstraintName));
+        }
+
+        await DocAsync("""update "OrdOrderLines" set "ReturnedQuantity" = "Quantity" where "Id" = $1""", dongId);
+    }
+
     private async Task<long> DemChungTuAsync(string soPhieu)
         => (long)(await DocAsync("""select count(*) from "InvStockDocuments" where "Number" like 'TH-' || $1 || '%'""", soPhieu))!;
 
