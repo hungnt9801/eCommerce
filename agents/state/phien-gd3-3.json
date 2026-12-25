@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-447, D-561",
   "ghiChu": "Chuỗi gd3-3 (D-561): tài liệu 6 mã đỏ cứng → người + kế toán ký (T-n) song song WP-54 hạ tầng CI → WP-28 → 30 → 32 → 33 → 34 → 29; SHP-004 + P10 sang chuỗi sau.",
-  "capNhat": "2026-12-25T17:29:53+07:00",
+  "capNhat": "2026-12-25T21:35:17+07:00",
   "rows": [
     {
       "id": "T-28",
@@ -601,14 +601,16 @@
       "dependsOn": [
         "W30-2"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "dang-lam",
+      "phien": [
+        "N306"
+      ],
       "nhanh": "feat/gd3-wp30-rma",
       "buoc": "F3 FE",
       "evidence": null,
       "ghiChu": "D-561",
       "handover": null,
-      "batDau": null,
+      "batDau": "2026-12-25T21:35:17+07:00",
       "xongLuc": null
     },
     {

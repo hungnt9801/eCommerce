@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { getGrantedPermissions } from "@/lib/api";
-import { MENU, MENU_PERMISSIONS } from "@/lib/menu";
+import { MENU_PERMISSIONS, menuDuocCap } from "@/lib/menu";
 import { getThemeState } from "@/lib/theme";
 import { ShellChrome } from "@/components/shell/ShellChrome";
 
@@ -25,11 +25,7 @@ export default async function AdminLayout({
 
   const granted = await getGrantedPermissions(MENU_PERMISSIONS);
 
-  // Ẩn mục không có quyền; ẩn nhóm rỗng (đúng quy tắc menu 2 tầng của Nhanh).
-  const menu = MENU.map((group) => ({
-    ...group,
-    items: group.items.filter((item) => !item.permission || granted.has(item.permission)),
-  })).filter((group) => group.items.length > 0);
+  const menu = menuDuocCap(granted);
 
   // Mật độ đọc cookie `nh-density` ở server để `ShellChrome` hiển thị đúng trạng
   // thái trong menu người dùng (theme tối BẬT từ WP-51 — `D-344`, `D-397`).

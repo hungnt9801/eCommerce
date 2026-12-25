@@ -2033,6 +2033,126 @@
         }
       }
     },
+    "orderReturns": {
+      "viewDenied": "You do not have permission to view return requests.",
+      "network": "Could not reach the API.",
+      "list": {
+        "title": "Return requests",
+        "total": "{total} returns match the filters",
+        "applied": "Filtering by: {filters}",
+        "noFilter": "No filters applied.",
+        "empty": "No return requests yet",
+        "emptyHint": "A return appears once a return is requested for an order.",
+        "emptyFiltered": "No returns on this page for the applied filters.",
+        "invalidFilter": "Invalid filter",
+        "loadError": "Could not load the return requests"
+      },
+      "filters": {
+        "all": "All",
+        "from": "Created from",
+        "to": "To",
+        "submit": "Filter",
+        "reset": "Clear filters"
+      },
+      "fields": {
+        "returnNumber": "Return no.",
+        "order": "Order",
+        "channel": "Channel",
+        "reason": "Reason code",
+        "reasonText": "Reason note",
+        "warehouse": "Receiving warehouse",
+        "receivedAt": "Received at",
+        "sku": "SKU",
+        "quantity": "Return qty",
+        "orderQuantity": "Ordered qty",
+        "receivedQuantity": "Received qty",
+        "disposition": "Disposition",
+        "lineRefund": "Proposed refund",
+        "lineTax": "Of which tax",
+        "proposed": "Proposed refund",
+        "tax": "Of which tax",
+        "refunded": "Refunded",
+        "refundMethod": "Refund method",
+        "attempt": "Attempt",
+        "time": "Time",
+        "amount": "Amount",
+        "result": "Result",
+        "providerRefundId": "Gateway refund ID",
+        "evidence": "Evidence no."
+      },
+      "detail": {
+        "title": "Return request",
+        "notFound": "Return request not found",
+        "backToList": "Back to return requests",
+        "loadError": "Could not load the return request",
+        "openOrder": "Order {id}",
+        "lines": "Returned lines",
+        "linesEmpty": "This return has no lines.",
+        "money": "Refund",
+        "partiallyRefunded": "Partially refunded against the proposed amount.",
+        "legacyAmount": "Created with the old formula: the proposed refund may be wrong and there is no per-line tax allocation.",
+        "refunds": "Refund attempts",
+        "refundsEmpty": "No refund attempts yet.",
+        "noProviderRefundId": "The gateway returned no refund ID",
+        "history": "Return history",
+        "historyEmpty": "No status changes yet.",
+        "historyError": "Could not load the return history",
+        "historyTruncated": "Showing the latest {shown} of {total} entries."
+      },
+      "axis": {
+        "status": "Request",
+        "goodsStatus": "Goods",
+        "refundStatus": "Money"
+      },
+      "status": {
+        "Requested": "Awaiting approval",
+        "Approved": "Approved",
+        "Rejected": "Rejected",
+        "Cancelled": "Cancelled",
+        "Received": "Goods received",
+        "Closed": "Closed"
+      },
+      "goodsStatus": {
+        "Awaiting": "Awaiting goods",
+        "PartiallyReceived": "Partially received",
+        "Received": "Fully received",
+        "Waived": "No goods to return",
+        "NotReturned": "Not sent back"
+      },
+      "refundStatus": {
+        "NotRequired": "No refund due",
+        "Pending": "Awaiting refund",
+        "Processing": "Refunding",
+        "Succeeded": "Refund complete",
+        "Failed": "Refund failed",
+        "Unknown": "Outcome unknown"
+      },
+      "attemptStatus": {
+        "Processing": "Processing",
+        "Succeeded": "Succeeded",
+        "Failed": "Failed",
+        "Unknown": "Outcome unknown"
+      },
+      "method": {
+        "Original": "Via gateway",
+        "Manual": "Manual",
+        "None": "No refund"
+      },
+      "disposition": {
+        "Unset": "Not set",
+        "Restock": "Restock",
+        "Damaged": "Damaged",
+        "ReturnToSupplier": "Return to supplier"
+      },
+      "actor": {
+        "Customer": "Customer",
+        "Staff": "Staff",
+        "SystemJob": "System",
+        "MarketplaceWebhook": "Marketplace",
+        "PaymentGateway": "Payment gateway",
+        "Reconciliation": "Reconciliation"
+      }
+    },
     "orders": {
       "tabs": {
         "all": "All",
@@ -2771,6 +2891,7 @@
       "pos": "Retail (POS)",
       "orders": "Orders",
       "returns": "Returns",
+      "orderReturns": "Return requests",
       "retailInvoices": "Retail Invoices",
       "promotions": "Promotions",
       "customers": "Customers",

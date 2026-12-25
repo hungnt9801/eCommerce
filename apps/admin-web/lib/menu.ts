@@ -8,6 +8,8 @@ export type MenuItemDef = {
   labelKey: string;
   href: string;
   permission?: string;
+  /** Quyền cần **thêm** ngoài `permission` (route đòi cả hai thì menu cũng đòi cả hai). */
+  alsoRequires?: string[];
   /** `false` = chưa làm — hiện mờ, KHÔNG phải link chết (bài học "menu nói dối" của repo). */
   enabled: boolean;
   /** Khoá dịch `menu.note.<noteKey>` cho mục chưa làm. */
@@ -59,6 +61,14 @@ export const MENU: MenuGroupDef[] = [
       { labelKey: "pos", href: "pos/bill", permission: "eCommerce.Pos", enabled: true },
       { labelKey: "orders", href: "order/manage", permission: "eCommerce.Orders", enabled: true },
       { labelKey: "returns", href: "pos/return", permission: "eCommerce.Pos", enabled: true },
+      // `SAL-006` — phiếu trả hàng của đơn (khác "Trả hàng" tại quầy). API đòi cả quyền module lẫn quyền xem phiếu.
+      {
+        labelKey: "orderReturns",
+        href: "order/returns",
+        permission: "eCommerce.Orders.Return.View",
+        alsoRequires: ["eCommerce.Orders"],
+        enabled: true,
+      },
       { labelKey: "retailInvoices", href: "pos/bill/list", permission: "eCommerce.Pos", enabled: true },
     ],
   },
@@ -178,6 +188,17 @@ for (const group of MENU) {
     if (item.permission) {
       permissionSet.add(item.permission);
     }
+    item.alsoRequires?.forEach((permission) => permissionSet.add(permission));
   }
 }
 export const MENU_PERMISSIONS: string[] = Array.from(permissionSet).sort();
+
+/** Ẩn mục thiếu quyền, ẩn nhóm rỗng (đúng quy tắc menu 2 tầng của Nhanh). */
+export function menuDuocCap(granted: ReadonlySet<string>): MenuGroupDef[] {
+  return MENU.map((group) => ({
+    ...group,
+    items: group.items.filter((item) =>
+      [item.permission, ...(item.alsoRequires ?? [])].every((permission) => !permission || granted.has(permission)),
+    ),
+  })).filter((group) => group.items.length > 0);
+}

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import {
   Archive,
+  ArrowCounterClockwise,
   ArrowUUpLeft,
   ArrowsDownUp,
   ArrowsLeftRight,
@@ -46,6 +47,7 @@ export const SHELL_ICONS: Record<string, ReactNode> = {
   pos: <Storefront size={20} aria-hidden />,
   orders: <Receipt size={20} aria-hidden />,
   returns: <ArrowUUpLeft size={20} aria-hidden />,
+  orderReturns: <ArrowCounterClockwise size={20} aria-hidden />,
   retailInvoices: <FileText size={20} aria-hidden />,
   promotions: <Percent size={20} aria-hidden />,
   customers: <Users size={20} aria-hidden />,

@@ -2033,6 +2033,126 @@
         }
       }
     },
+    "orderReturns": {
+      "viewDenied": "Bạn chưa có quyền xem phiếu trả hàng.",
+      "network": "Không gọi được API.",
+      "list": {
+        "title": "Phiếu trả hàng",
+        "total": "{total} phiếu khớp bộ lọc",
+        "applied": "Đang lọc: {filters}",
+        "noFilter": "Không áp bộ lọc nào.",
+        "empty": "Chưa có phiếu trả hàng",
+        "emptyHint": "Phiếu trả xuất hiện khi có yêu cầu trả hàng của một đơn.",
+        "emptyFiltered": "Không có phiếu trả nào ở trang này với bộ lọc đang áp.",
+        "invalidFilter": "Bộ lọc không hợp lệ",
+        "loadError": "Không tải được danh sách phiếu trả"
+      },
+      "filters": {
+        "all": "Tất cả",
+        "from": "Tạo từ ngày",
+        "to": "Đến ngày",
+        "submit": "Lọc",
+        "reset": "Xoá lọc"
+      },
+      "fields": {
+        "returnNumber": "Số phiếu",
+        "order": "Đơn gốc",
+        "channel": "Kênh",
+        "reason": "Mã lý do",
+        "reasonText": "Ghi chú lý do",
+        "warehouse": "Kho nhận",
+        "receivedAt": "Nhận hàng lúc",
+        "sku": "SKU",
+        "quantity": "SL trả",
+        "orderQuantity": "SL đã mua",
+        "receivedQuantity": "SL đã nhận",
+        "disposition": "Cách xử lý",
+        "lineRefund": "Tiền hoàn đề nghị",
+        "lineTax": "Trong đó thuế",
+        "proposed": "Đề nghị hoàn",
+        "tax": "Trong đó thuế",
+        "refunded": "Đã hoàn",
+        "refundMethod": "Cách hoàn",
+        "attempt": "Lần",
+        "time": "Thời điểm",
+        "amount": "Số tiền",
+        "result": "Kết quả",
+        "providerRefundId": "Mã hoàn của cổng",
+        "evidence": "Số chứng từ"
+      },
+      "detail": {
+        "title": "Chi tiết phiếu trả",
+        "notFound": "Không tìm thấy phiếu trả",
+        "backToList": "Về danh sách phiếu trả",
+        "loadError": "Không tải được phiếu trả",
+        "openOrder": "Đơn {id}",
+        "lines": "Dòng trả",
+        "linesEmpty": "Phiếu không có dòng trả.",
+        "money": "Tiền hoàn",
+        "partiallyRefunded": "Đã hoàn một phần số đề nghị.",
+        "legacyAmount": "Phiếu tạo theo công thức cũ: số đề nghị hoàn có thể sai và không có phân bổ thuế theo dòng.",
+        "refunds": "Các lần hoàn tiền",
+        "refundsEmpty": "Chưa có lần hoàn tiền nào.",
+        "noProviderRefundId": "Cổng không trả mã hoàn",
+        "history": "Nhật ký phiếu",
+        "historyEmpty": "Chưa có thay đổi trạng thái nào.",
+        "historyError": "Không tải được nhật ký phiếu",
+        "historyTruncated": "Đang hiện {shown} trong {total} dòng mới nhất."
+      },
+      "axis": {
+        "status": "Phiếu",
+        "goodsStatus": "Hàng",
+        "refundStatus": "Tiền"
+      },
+      "status": {
+        "Requested": "Chờ duyệt",
+        "Approved": "Đã duyệt",
+        "Rejected": "Từ chối",
+        "Cancelled": "Đã huỷ",
+        "Received": "Đã nhận hàng",
+        "Closed": "Đã đóng"
+      },
+      "goodsStatus": {
+        "Awaiting": "Chờ hàng về",
+        "PartiallyReceived": "Về một phần",
+        "Received": "Đã về đủ",
+        "Waived": "Không cần trả hàng",
+        "NotReturned": "Khách không gửi hàng"
+      },
+      "refundStatus": {
+        "NotRequired": "Không phải hoàn",
+        "Pending": "Chờ hoàn",
+        "Processing": "Đang hoàn",
+        "Succeeded": "Đã hoàn xong",
+        "Failed": "Hoàn không thành",
+        "Unknown": "Chưa rõ kết quả"
+      },
+      "attemptStatus": {
+        "Processing": "Đang xử lý",
+        "Succeeded": "Thành công",
+        "Failed": "Không thành",
+        "Unknown": "Chưa rõ kết quả"
+      },
+      "method": {
+        "Original": "Qua cổng",
+        "Manual": "Hoàn tay",
+        "None": "Không hoàn"
+      },
+      "disposition": {
+        "Unset": "Chưa chọn",
+        "Restock": "Nhập lại kho",
+        "Damaged": "Hàng hỏng",
+        "ReturnToSupplier": "Trả nhà cung cấp"
+      },
+      "actor": {
+        "Customer": "Khách hàng",
+        "Staff": "Nhân viên",
+        "SystemJob": "Hệ thống",
+        "MarketplaceWebhook": "Sàn TMĐT",
+        "PaymentGateway": "Cổng thanh toán",
+        "Reconciliation": "Đối soát"
+      }
+    },
     "orders": {
       "tabs": {
         "all": "Tất cả",
@@ -2771,6 +2891,7 @@
       "pos": "Bán lẻ (POS)",
       "orders": "Đơn hàng",
       "returns": "Trả hàng",
+      "orderReturns": "Phiếu trả hàng",
       "retailInvoices": "Hoá đơn bán lẻ",
       "promotions": "Khuyến mãi",
       "customers": "Khách hàng",

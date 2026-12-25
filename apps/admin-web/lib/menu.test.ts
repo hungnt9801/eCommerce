@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import en from "../messages/en.json";
 import vi from "../messages/vi.json";
-import { MENU } from "./menu";
+import { MENU, MENU_PERMISSIONS, menuDuocCap } from "./menu";
 
 /**
  * Sidebar dịch khoá **động** (`menu.group.<groupKey>`, `menu.item.<labelKey>`, `menu.note.<noteKey>` —
@@ -22,5 +22,20 @@ describe.each([
     const dictionary: Record<string, string> = messages[section];
 
     expect(keys.filter((key) => !dictionary[key])).toEqual([]);
+  });
+});
+
+describe("menuDuocCap", () => {
+  const keys = (granted: string[]) => menuDuocCap(new Set(granted)).flatMap((g) => g.items.map((i) => i.labelKey));
+
+  it("mục phiếu trả cần đủ cả quyền xem phiếu lẫn quyền module Orders", () => {
+    expect(keys(["eCommerce.Orders.Return.View"])).not.toContain("orderReturns");
+    expect(keys(["eCommerce.Orders"])).not.toContain("orderReturns");
+    expect(keys(["eCommerce.Orders", "eCommerce.Orders.Return.View"])).toContain("orderReturns");
+    expect(MENU_PERMISSIONS).toContain("eCommerce.Orders.Return.View");
+  });
+
+  it("không có quyền nào thì chỉ còn mục không đòi quyền, không còn nhóm rỗng", () => {
+    expect(keys([])).toEqual(["dashboard"]);
   });
 });
