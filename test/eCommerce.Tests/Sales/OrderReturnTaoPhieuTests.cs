@@ -594,14 +594,20 @@ public class OrderReturnTaoPhieuTests
             .Where(f => !Regex.IsMatch(f, @"[\\/](bin|obj)[\\/]"))
             .ToDictionary(f => Path.GetFileName(f), File.ReadAllText);
 
+        // Hai nơi giữ khoá **job** (`messaging:job:*`), không phải khoá `sales:*` của một thao tác.
+        string[] khoaJob = ["OrderDerivedStatusScanWorker.cs", "ReturnRefundReconcileJob.cs"];
         Assert.Equal(["SalesUowLockHolder.cs"],
-            ma.Where(x => x.Value.Contains("TryAcquireAsync(", StringComparison.Ordinal)
-                && x.Key != "OrderDerivedStatusScanWorker.cs").Select(x => x.Key));     // khoá job, không phải `sales:*`
+            ma.Where(x => x.Value.Contains("TryAcquireAsync(", StringComparison.Ordinal) && !khoaJob.Contains(x.Key)).Select(x => x.Key));
+        var job = ma["ReturnRefundReconcileJob.cs"];
+        Assert.Single(Regex.Matches(job, @"TryAcquireAsync\("));
+        Assert.Contains("var tenKhoa = SalesConsts.LockKeys.Job(TenJob, tenantId);", job, StringComparison.Ordinal);
+        Assert.DoesNotContain("LockKeys.Return", job, StringComparison.Ordinal);
+        Assert.Equal("messaging:job:x:host", SalesConsts.LockKeys.Job("x", null));
 
         const string xinKhoa = @"KhoaVaLayAsync\(id\)|Khoa\.Giu\w*\(";
         var dichVu = ma["OrderReturnService.cs"];
         var method = Regex.Split(dichVu, @"(?m)^    (?=(?:public|private) (?:static )?(?:async )?[\w<>\[\],\(\) ?]+ \w+\()");
-        Assert.Equal(7 + 1 + 1, method.Sum(m => Regex.Matches(m, xinKhoa).Count));      // 7 thao tác + tạo + thân `KhoaVaLayAsync`
+        Assert.Equal(9 + 1 + 1, method.Sum(m => Regex.Matches(m, xinKhoa).Count));      // 9 thao tác + tạo + thân `KhoaVaLayAsync`
         Assert.All(method, m => Assert.True(Regex.Matches(m, xinKhoa).Count <= 1, m));
         Assert.Equal("sales:return:host:" + Kho, SalesConsts.LockKeys.Return(null, Kho));
     }

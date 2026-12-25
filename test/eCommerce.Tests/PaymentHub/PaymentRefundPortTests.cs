@@ -11,10 +11,11 @@ using Volo.Abp;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.Guids;
 using Volo.Abp.Linq;
+using Volo.Abp.Threading;
 
 namespace eCommerce.Tests.PaymentHub;
 
-/// <summary>`SAL-006-arch` §3.1 — hai method đầu của `IPaymentRefundPort`. Đồng thời/rollback thật ở `eCommerce.IntegrationTests`.</summary>
+/// <summary>`SAL-006-arch` §3.1 — hai method đầu của `IPaymentRefundPort`; ba method qua cổng ở `PaymentRefundPortQuaCongTests`. Đồng thời/rollback thật ở `eCommerce.IntegrationTests`.</summary>
 public class PaymentRefundPortTests
 {
     private static readonly Guid Don = Guid.NewGuid();
@@ -32,7 +33,9 @@ public class PaymentRefundPortTests
         {
             var thucThi = new AsyncQueryableExecuter(Array.Empty<IAsyncQueryableProvider>());
             var ghi = new PaymentRefundRecorder(GiaoDich, DongHoan, SimpleGuidGenerator.Instance, thucThi, new PaymentEventPublisher(Bus));
-            Sut = new PaymentRefundPort(GiaoDich, DongHoan, ghi, thucThi, Khoa, Uow, NullLogger<PaymentRefundPort>.Instance);
+            var cong = DispatchProxy.Create<IPaymentProvider, CongGia>();      // hoàn tay: 0 lời gọi cổng
+            Sut = new PaymentRefundPort(
+                GiaoDich, DongHoan, ghi, cong, thucThi, Khoa, Uow, NullCancellationTokenProvider.Instance, NullLogger<PaymentRefundPort>.Instance);
         }
 
         public PaymentTransaction Them(decimal soTien = 200_000m, PaymentTransactionStatus? trangThai = PaymentTransactionStatus.Succeeded)

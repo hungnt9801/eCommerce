@@ -730,6 +730,7 @@ public static class eCommerceConsts
         public const string TienHoanChuaNgaNgu = "eCommerce:Return:0012";
         public const string HoanTayThieuChungTu = "eCommerce:Return:0013";
         public const string HoanQuaCongDangTat = "eCommerce:Return:0015";
+        public const string HoanTienCongTuChoi = "eCommerce:Return:0016";
 
         // 📌 CÁC MÃ HOÀN TIỀN (`0002`/`0003`/`0004`) **CỐ Ý KHÔNG Ở ĐÂY** — chúng nằm ở
         // `modules/PaymentHub/eCommerce.PaymentHub.Domain/Payments/PaymentErrorCodes.cs`.

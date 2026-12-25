@@ -7,8 +7,8 @@ namespace eCommerce.Sales;
 /// 🆕 **`S14` — HỢP ĐỒNG PHIẾU TRẢ HÀNG (RMA)** (`SAL-006`).
 ///
 /// 🔐 Quyền ở **lớp hiện thực**: yêu cầu trả = `Orders.ReturnRequest` · duyệt/từ chối/đóng = `Orders.ReturnApprove` · nhận
-/// hàng = `Orders.Return.Receive` · hoàn tay/chốt tiền hoàn = `Orders.Return.RefundManual` (tách **người yêu cầu ≠ người duyệt** —
-/// `BR-013`).
+/// hàng = `Orders.Return.Receive` · hoàn tay/chốt tiền hoàn = `Orders.Return.RefundManual` · hoàn qua cổng = `Payments.Refund` (tách
+/// **người yêu cầu ≠ người duyệt** — `BR-013`).
 /// </summary>
 public interface IOrderReturnAppService : IApplicationService
 {
@@ -49,6 +49,17 @@ public interface IOrderReturnAppService : IApplicationService
     /// chưa rõ kết quả).
     /// </summary>
     Task<OrderReturnDto> GhiNhanHoanTienAsync(Guid id, GhiNhanHoanTienInput input);
+
+    /// <summary>
+    /// Hoàn tiền **qua cổng**, tắt mặc định (`Return:0015`). Gửi lệnh hoàn đúng một lần, không thử lại. Trả về nghĩa là tiền đã
+    /// ra, mọi kết quả khác đều NÉM (`D-670`).
+    /// Lần hoàn **đã được ghi** rồi mới NÉM: `Return:0016` (cổng từ chối, tiền chưa ra, được thử lại hoặc hoàn tay), `Return:0009` (chưa
+    /// rõ hoặc chưa ghi được kết quả: job đối soát xử lý tiếp, người dùng không được hoàn lại).
+    /// NÉM trước khi gửi lệnh, 0 ghi: `Sales:0010` (như hoàn tay; gửi lại đúng số lần vừa dùng **cũng ném**, vì không phân biệt được với
+    /// một lần hoàn mới), `Payment:0012`, `Return:0008` (đơn chưa thu tiền), `Return:0010` (cổng đã từ chối đủ số lần), `Return:0007`
+    /// (vượt trần), `Payment:0011`.
+    /// </summary>
+    Task<OrderReturnDto> HoanQuaCongAsync(Guid id, HoanQuaCongInput input);
 
     /// <summary>
     /// "Chốt tiền hoàn": xác nhận không trả thêm nữa để đóng được phiếu (đơn COD chưa thu, khách bỏ phần còn lại). Bắt buộc lý do.

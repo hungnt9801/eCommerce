@@ -39,6 +39,9 @@ public static class SalesConsts
         /// (`BR-SAL-006-016`). Một thao tác chỉ giữ **một** khoá của Sales (ADR-12).
         /// </summary>
         public static string Return(Guid? tenantId, Guid id) => $"sales:return:{tenantId?.ToString() ?? "host"}:{id}";
+
+        /// <summary>Job định kỳ không chạy chồng, mỗi tenant một khoá (`XC-003` §5).</summary>
+        public static string Job(string tenJob, Guid? tenantId) => $"messaging:job:{tenJob}:{tenantId?.ToString() ?? "host"}";
     }
 
     /// <summary>Khoá chống trùng của một lần hoàn (`SAL-006` §7.3): lần thử mới ⇒ khoá mới.</summary>

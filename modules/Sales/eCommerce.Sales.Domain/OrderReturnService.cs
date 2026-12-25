@@ -249,20 +249,37 @@ public class OrderReturnService : DomainService
             .WithData("lyDo", lyDo).WithData("orderId", don.Id);
     }
 
-    /// <summary>`Returns.RequireGoodsReceipt`. Chuỗi không đọc được ⇒ `true` (chặt hơn) và ghi cảnh báo.</summary>
-    private async Task<bool> LayDoiNhanDuHangAsync()
+    /// <summary>`Returns.RequireGoodsReceipt`. Chuỗi không đọc được ⇒ `true` (chặt hơn).</summary>
+    private Task<bool> LayDoiNhanDuHangAsync() => LayCoAsync(TenChinhSach.TraHang_DoiNhanHangMoiHoan, macDinh: true);
+
+    private async Task<bool> LayCoAsync(string ten, bool macDinh)
     {
-        var giaTriTho = await Settings.GetOrNullAsync(TenChinhSach.TraHang_DoiNhanHangMoiHoan);
-        var doi = ChinhSach.DocCo(giaTriTho, macDinh: true, out var hopLe);
+        var giaTriTho = await Settings.GetOrNullAsync(ten);
+        var co = ChinhSach.DocCo(giaTriTho, macDinh, out var hopLe);
 
         if (!hopLe)
         {
             Logger.LogWarning(
-                "Setting {Ten} có giá trị KHÔNG hợp lệ ({GiaTri}) ⇒ dùng mặc định `true`. [SAL-006-DOI-NHAN-HANG]",
-                TenChinhSach.TraHang_DoiNhanHangMoiHoan, giaTriTho);
+                "Setting {Ten} có giá trị KHÔNG hợp lệ ({GiaTri}) ⇒ dùng mặc định `{MacDinh}`. [SAL-006-SETTING]", ten, giaTriTho, macDinh);
         }
 
-        return doi;
+        return co;
+    }
+
+    private async Task<int> LaySoLanHoanToiDaAsync()
+    {
+        const int macDinh = 3;
+        var giaTriTho = await Settings.GetOrNullAsync(TenChinhSach.TraHang_SoLanHoanToiDa);
+        var soLan = ChinhSach.DocSo(giaTriTho, macDinh, out var hopLe);
+
+        if (!hopLe)
+        {
+            Logger.LogWarning(
+                "Setting {Ten} có giá trị KHÔNG hợp lệ ({GiaTri}) ⇒ dùng mặc định {MacDinh}. [SAL-006-SETTING]",
+                TenChinhSach.TraHang_SoLanHoanToiDa, giaTriTho, macDinh);
+        }
+
+        return (int)Math.Floor(soLan);
     }
 
     /// <summary>Setting sai định dạng ⇒ dùng mặc định và ghi cảnh báo, không làm chết API.</summary>
@@ -666,12 +683,156 @@ public class OrderReturnService : DomainService
             actorType, actorId, "HOAN_TIEN", null, at, truocVersion + 2);
 
         await SuKien.DaHoanTienAsync(phieu, lan, moc);
-        SauCommit(() => Metrics?.SalesRefundedMinorUnits.Add(DonViNhoNhat(lan.Amount, lan.Currency),
-            new KeyValuePair<string, object?>(eCommerceMetricTags.Channel, phieu.ChannelCode),
-            new KeyValuePair<string, object?>(eCommerceMetricTags.Result, "succeeded")));
+        SauCommit(() => DemTienHoan(phieu, lan));
 
         return await LuuAsync(phieu);
     }
+
+    /// <summary>Hoàn qua cổng tắt mặc định (`Returns.GatewayRefundEnabled`), giá trị không đọc được cũng là tắt ⇒ NÉM `Return:0015`.</summary>
+    public async Task KiemHoanQuaCongDangBatAsync()
+    {
+        if (!await LayCoAsync(TenChinhSach.TraHang_BatHoanQuaCong, macDinh: false))
+        {
+            throw new BusinessException(SalesErrorCodes.HoanQuaCongDangTat)
+                .WithData("lyDo", "Chưa bật hoàn tiền qua cổng, hãy ghi nhận hoàn tay có chứng từ.");
+        }
+    }
+
+    /// <summary>
+    /// UoW 1 của hoàn **qua cổng** (`SAL-006-arch` §5.6): kiểm theo thứ tự cố định rồi ghi lần hoàn `Processing`. Không gọi cổng. Bên
+    /// gọi phải commit UoW này **trước** khi gửi lệnh hoàn, để tiến trình chết giữa chừng vẫn còn dấu vết.
+    /// </summary>
+    /// <param name="timGiaoDich">Giao dịch đã thu của đơn; `null` khi không có.</param>
+    /// <param name="chuanBi">Kiểm trần giao dịch và chuẩn bị dòng hoàn ở `PaymentHub`, chạy sau mọi phép kiểm của phiếu.</param>
+    public async Task<OrderRefund> BatDauHoanQuaCongAsync<TGiaoDich>(
+        Guid id,
+        YeuCauHoanQuaCong yeuCau,
+        Func<OrderReturn, Task<TGiaoDich?>> timGiaoDich,
+        Func<OrderReturn, decimal, TGiaoDich, Task<GiaoDichDaHoan>> chuanBi,
+        StatusActorType actorType,
+        Guid? actorId)
+        where TGiaoDich : class
+    {
+        var phieu = await KhoaVaLayAsync(id);
+        var lanHoan = await LanHoan.GetListAsync(x => x.ReturnId == id);
+        var lanCuoi = lanHoan.Max(x => (int?)x.AttemptNo) ?? 0;
+
+        if (yeuCau.AttemptNo != lanCuoi + 1)
+        {
+            throw LoiSoLanHoan(id, yeuCau.AttemptNo, lanCuoi);
+        }
+
+        KiemTienConMo(phieu, lanHoan);
+        var dong = await _dongTra.GetListAsync(x => x.ReturnId == id);
+        KiemPhieuCuSaiTien(id, dong);
+        phieu.KiemHangTruocKhiHoan(await LayDoiNhanDuHangAsync());
+
+        var giaoDich = await timGiaoDich(phieu)
+            ?? throw new BusinessException(SalesErrorCodes.HoanTienKhongCoGiaoDich)
+                .WithData("lyDo", "Đơn chưa thu tiền, không thể hoàn qua cổng thanh toán.").WithData("orderId", phieu.OrderId);
+
+        await KiemConLuotQuaCongAsync(id, lanHoan);
+        var soTien = phieu.TinhSoHoan(yeuCau.SoTien, dong.Sum(x => x.RefundAmount));
+        var daChuanBi = await chuanBi(phieu, soTien, giaoDich);
+
+        var truocTien = phieu.RefundStatus;
+        var at = DateTime.UtcNow;
+        phieu.BatDauHoanQuaCong();
+        await _phieuTra.UpdateAsync(phieu, autoSave: false);
+
+        var lan = OrderRefund.QuaCong(GuidGenerator.Create(), phieu, yeuCau.AttemptNo, soTien, daChuanBi, yeuCau.CorrelationId, at);
+        await LanHoan.InsertAsync(lan, autoSave: false);
+
+        await GhiLichSuAsync(phieu, "Refund", (int)truocTien, (int)phieu.RefundStatus, actorType, actorId, "HOAN_QUA_CONG", null, at);
+        await LuuAsync(phieu);
+
+        return lan;
+    }
+
+    /// <summary>
+    /// Ghi kết quả của một lần hoàn qua cổng (UoW 2, hoặc job đối soát). Lần hoàn đã có kết luận ⇒ NÉM `Sales:0010`, 0 ghi: tiền không
+    /// bao giờ được cộng hai lần cho một lần hoàn.
+    /// </summary>
+    /// <param name="nguon">Định danh nguồn kết quả (mã cổng, tên job), vào lịch sử vì không có người thao tác.</param>
+    public async Task<OrderReturn> GhiKetQuaHoanQuaCongAsync(
+        Guid id, Guid lanHoanId, KetQuaHoanQuaCong ketQua, StatusActorType actorType, string nguon)
+    {
+        var phieu = await KhoaVaLayAsync(id);
+        var lan = await LanHoan.FindAsync(lanHoanId);
+
+        if (lan is null || lan.ReturnId != id)
+        {
+            throw Loi("Không tìm thấy lần hoàn của phiếu.").WithData("returnId", id).WithData("refundId", lanHoanId);
+        }
+
+        var dong = await _dongTra.GetListAsync(x => x.ReturnId == id);
+        var truocTien = phieu.RefundStatus;
+
+        lan.GhiKetQuaCong(ketQua);
+        phieu.GhiKetQuaHoanQuaCong(ketQua.Status, lan.Amount, dong.Sum(x => x.RefundAmount));
+        await LanHoan.UpdateAsync(lan, autoSave: false);
+        await _phieuTra.UpdateAsync(phieu, autoSave: false);
+
+        var moc = await GhiLichSuAsync(phieu, "Refund", (int)truocTien, (int)phieu.RefundStatus, actorType, null,
+            "KET_QUA_CONG", nguon, DateTime.UtcNow);
+
+        if (ketQua.Status == OrderRefundStatus.Succeeded)
+        {
+            await SuKien.DaHoanTienAsync(phieu, lan, moc);
+        }
+
+        if (ketQua.Status == OrderRefundStatus.Unknown)
+        {
+            Logger.LogWarning(
+                "PHIẾU TRẢ: CHƯA RÕ kết quả hoàn qua cổng — phiếu {Phieu} ({ReturnId}), lần {Lan}, {SoTien} {TienTe}. CẤM hoàn lại, chờ " +
+                "đối soát. [SAL-006-HOAN-CHUA-RO]",
+                phieu.ReturnNumber, phieu.Id, lan.AttemptNo, lan.Amount, lan.Currency);
+        }
+
+        SauCommit(() =>
+        {
+            DemTienHoan(phieu, lan);
+
+            if (lan.Status == OrderRefundStatus.Unknown)
+            {
+                Metrics?.SalesRefundUnknown.Add(1,
+                    new KeyValuePair<string, object?>(eCommerceMetricTags.Channel, phieu.ChannelCode),
+                    new KeyValuePair<string, object?>(eCommerceMetricTags.Result, "unknown"));
+            }
+        });
+
+        return await LuuAsync(phieu);
+    }
+
+    /// <summary>Trần số lần cổng từ chối, đếm cả đời phiếu (`D-657`): hoàn tay xen giữa không làm mới số lần, và không bị trần này.</summary>
+    private async Task KiemConLuotQuaCongAsync(Guid id, IReadOnlyCollection<OrderRefund> lanHoan)
+    {
+        var toiDa = await LaySoLanHoanToiDaAsync();
+        var daHong = lanHoan.Count(x => x is { Method: ReturnRefundMethod.Original, Status: OrderRefundStatus.Failed });
+
+        if (daHong < toiDa)
+        {
+            return;
+        }
+
+        Logger.LogWarning(
+            "PHIẾU TRẢ: phiếu {ReturnId} đã bị cổng từ chối hoàn {DaHong}/{ToiDa} lần ⇒ chỉ còn hoàn tay. [SAL-006-HET-LUOT-CONG]",
+            id, daHong, toiDa);
+
+        throw new BusinessException(SalesErrorCodes.HoanTienHetLanThu)
+            .WithData("lyDo", "Đã vượt số lần thử hoàn tiền qua cổng, hãy ghi nhận hoàn tay có chứng từ.")
+            .WithData("returnId", id).WithData("soLanHong", daHong).WithData("toiDa", toiDa);
+    }
+
+    private void DemTienHoan(OrderReturn phieu, OrderRefund lan)
+        => Metrics?.SalesRefundedMinorUnits.Add(DonViNhoNhat(lan.Amount, lan.Currency),
+            new KeyValuePair<string, object?>(eCommerceMetricTags.Channel, phieu.ChannelCode),
+            new KeyValuePair<string, object?>(eCommerceMetricTags.Result, lan.Status switch
+            {
+                OrderRefundStatus.Succeeded => "succeeded",
+                OrderRefundStatus.Failed => "failed",
+                _ => "unknown"
+            }));
 
     /// <summary>
     /// "Chốt tiền hoàn": kế toán xác nhận không trả thêm nữa, bắt buộc lý do. Không chi tiền nên không đòi hàng đã về; phiếu vẫn không
@@ -708,9 +869,12 @@ public class OrderReturnService : DomainService
             return true;
         }
 
-        throw Loi("Số lần hoàn phải là lần kế tiếp của phiếu ⇒ tải lại phiếu rồi thao tác.")
-            .WithData("returnId", phieu.Id).WithData("attemptNo", yeuCau.AttemptNo).WithData("lastAttemptNo", cuoi?.AttemptNo ?? 0);
+        throw LoiSoLanHoan(phieu.Id, yeuCau.AttemptNo, cuoi?.AttemptNo ?? 0);
     }
+
+    private static BusinessException LoiSoLanHoan(Guid returnId, int attemptNo, int lanCuoi)
+        => Loi("Số lần hoàn phải là lần kế tiếp của phiếu ⇒ tải lại phiếu rồi thao tác.")
+            .WithData("returnId", returnId).WithData("attemptNo", attemptNo).WithData("lastAttemptNo", lanCuoi);
 
     /// <summary>Trục tiền của phiếu cho đi tiếp **và** không còn lần hoàn nào đang chạy/chưa rõ (`D-657`).</summary>
     private static void KiemTienConMo(OrderReturn phieu, IReadOnlyCollection<OrderRefund> lanHoan)

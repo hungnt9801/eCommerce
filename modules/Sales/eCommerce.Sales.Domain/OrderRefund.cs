@@ -16,7 +16,8 @@ public enum OrderRefundStatus
 /// <summary>
 /// `SAL-006` — chứng từ **một lần hoàn tiền** của phiếu trả, gồm cả hoàn tay cho đơn COD. Khác `PayRefunds`
 /// (một lần hoàn trên một giao dịch cổng); `PaymentTransactionId`/`PaymentRefundId` là tham chiếu mềm.
-/// Append-only: mỗi lần hoàn một dòng mới.
+/// Mỗi lần hoàn một dòng mới, không xoá, không đổi số tiền; chỉ dòng qua cổng được ghi thêm **kết quả** một lần
+/// (<see cref="GhiKetQuaCong"/>).
 /// </summary>
 public class OrderRefund : CreationAuditedEntity<Guid>, IMultiTenant
 {
@@ -66,6 +67,26 @@ public class OrderRefund : CreationAuditedEntity<Guid>, IMultiTenant
     public static OrderRefund HoanTay(
         Guid id, OrderReturn phieu, int attemptNo, decimal soTien, string chungTu, GiaoDichDaHoan? giaoDich,
         string correlationId, DateTime atUtc)
+    {
+        var lan = Tao(id, phieu, attemptNo, soTien, giaoDich, correlationId, atUtc);
+        lan.Status = OrderRefundStatus.Succeeded;
+        lan.Method = ReturnRefundMethod.Manual;
+        lan.EvidenceReference = ChuanHoaChungTu(chungTu);
+        return lan;
+    }
+
+    /// <summary>Một lần hoàn **qua cổng** vừa chuẩn bị xong, chưa gửi lệnh: phải commit dòng này rồi mới được gọi cổng.</summary>
+    public static OrderRefund QuaCong(
+        Guid id, OrderReturn phieu, int attemptNo, decimal soTien, GiaoDichDaHoan giaoDich, string correlationId, DateTime atUtc)
+    {
+        var lan = Tao(id, phieu, attemptNo, soTien, giaoDich, correlationId, atUtc);
+        lan.Status = OrderRefundStatus.Processing;
+        lan.Method = ReturnRefundMethod.Original;
+        return lan;
+    }
+
+    private static OrderRefund Tao(
+        Guid id, OrderReturn phieu, int attemptNo, decimal soTien, GiaoDichDaHoan? giaoDich, string correlationId, DateTime atUtc)
         => new()
         {
             Id = id,
@@ -73,19 +94,51 @@ public class OrderRefund : CreationAuditedEntity<Guid>, IMultiTenant
             AttemptNo = attemptNo,
             Amount = soTien,
             Currency = phieu.RefundCurrency,
-            Status = OrderRefundStatus.Succeeded,
-            Method = ReturnRefundMethod.Manual,
             ProviderCode = giaoDich?.ProviderCode,
             MerchantReference = $"{phieu.ReturnNumber}-R{attemptNo}",
             PaymentTransactionId = giaoDich?.PaymentTransactionId,
             PaymentRefundId = giaoDich?.PaymentRefundId,
             IdempotencyKey = SalesConsts.KhoaLanHoan(phieu.TenantId, phieu.Id, attemptNo),
-            EvidenceReference = ChuanHoaChungTu(chungTu),
             OccurredAtUtc = atUtc,
-            CorrelationId = correlationId.Length <= SalesConsts.DoDaiCorrelationId
-                ? correlationId
-                : correlationId[..SalesConsts.DoDaiCorrelationId]
+            CorrelationId = OrderReturnService.CatMaTuongQuan(correlationId)
         };
+
+    /// <summary>
+    /// Ghi kết quả của lần hoàn qua cổng: `Processing → Succeeded | Failed | Unknown`, `Unknown → Succeeded | Failed`. Dòng hoàn tay,
+    /// dòng đã có kết luận, kết quả không đổi, hoặc `Failed` thiếu mã lỗi của cổng ⇒ NÉM. Không đổi <see cref="OccurredAtUtc"/>: job đối soát tính tuổi từ lúc gửi.
+    /// </summary>
+    public void GhiKetQuaCong(KetQuaHoanQuaCong ketQua)
+    {
+        if (Method != ReturnRefundMethod.Original
+            || Status is not (OrderRefundStatus.Processing or OrderRefundStatus.Unknown)
+            || ketQua.Status == OrderRefundStatus.Processing
+            || ketQua.Status == Status)
+        {
+            throw new BusinessException(SalesErrorCodes.PhieuTraKhongHopLe)
+                .WithData("lyDo", "Lần hoàn này không còn chờ kết quả của cổng.")
+                .WithData("refundId", Id).WithData("from", Status.ToString()).WithData("to", ketQua.Status.ToString());
+        }
+
+        if (ketQua.Status == OrderRefundStatus.Failed && string.IsNullOrWhiteSpace(ketQua.FailureCode))
+        {
+            throw new BusinessException(SalesErrorCodes.PhieuTraKhongHopLe)
+                .WithData("lyDo", "Cổng từ chối hoàn tiền phải kèm mã lỗi.")
+                .WithData("refundId", Id);
+        }
+
+        Status = ketQua.Status;
+
+        if (Status == OrderRefundStatus.Succeeded)
+        {
+            // Cổng nói đã trả tiền mà không kèm mã: vẫn phải ghi được (CHECK của DB đòi một bằng chứng) ⇒ trỏ về dòng của `PaymentHub`.
+            ProviderRefundId = string.IsNullOrWhiteSpace(ketQua.ProviderRefundId) ? null : ketQua.ProviderRefundId;
+            EvidenceReference = ProviderRefundId is null ? $"PayRefunds:{PaymentRefundId}" : null;
+        }
+        else if (Status == OrderRefundStatus.Failed)
+        {
+            FailureCode = ketQua.FailureCode;
+        }
+    }
 
     /// <summary>
     /// Cắt khoảng trắng hai đầu (cả tab, xuống dòng: CHECK của DB chỉ cắt dấu cách). Trống ⇒ `Return:0013`; dài hơn cột ⇒ NÉM, không
@@ -119,3 +172,9 @@ public sealed record GiaoDichDaHoan(Guid PaymentTransactionId, Guid PaymentRefun
 
 /// <summary>Yêu cầu ghi nhận hoàn tay. <paramref name="AttemptNo"/> phải là số lần hoàn gần nhất của phiếu + 1.</summary>
 public sealed record YeuCauHoanTay(int AttemptNo, decimal SoTien, string? ChungTu, string CorrelationId = "");
+
+/// <summary>Yêu cầu hoàn qua cổng. <paramref name="AttemptNo"/> phải là số lần hoàn gần nhất của phiếu + 1.</summary>
+public sealed record YeuCauHoanQuaCong(int AttemptNo, decimal SoTien, string CorrelationId = "");
+
+/// <summary>Kết quả một lần hoàn qua cổng. <paramref name="Status"/> không nhận `Processing`.</summary>
+public sealed record KetQuaHoanQuaCong(OrderRefundStatus Status, string? ProviderRefundId = null, string? FailureCode = null);

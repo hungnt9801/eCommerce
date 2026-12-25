@@ -587,10 +587,11 @@ public class RepVanHanhTests
     // ══════════════════════════════════════════════════════════════════════════════════════════════════
 
     [Fact]
-    public void Metric_All_co_67_ten_va_4_ten_reporting()
+    public void Metric_All_co_68_ten_va_4_ten_reporting()
     {
-        Assert.Equal(67, eCommerceMetricNames.All.Count);   // 40 + 7 metric `LOY-001` (D-501, lượt ③b) + 3 counter vận chuyển `SHP-001` (D-523 (11), D-529; W20-2g) + gauge `shipping_shipments_pending_submit` (W20-2h) + 7 metric webhook/đối soát `SHP-002` §13 (W21-2c1) + 6 metric đổi COD `SHP-003` §13 (W28-2c) + `sales_return_requested_total` `SAL-006` §8.5 (W30-2b)
-        Assert.Equal(67, eCommerceMetricNames.All.Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(68, eCommerceMetricNames.All.Count);   // 40 + 7 metric `LOY-001` (D-501, lượt ③b) + 3 counter vận chuyển `SHP-001` (D-523 (11), D-529; W20-2g) + gauge `shipping_shipments_pending_submit` (W20-2h) + 7 metric webhook/đối soát `SHP-002` §13 (W21-2c1) + 6 metric đổi COD `SHP-003` §13 (W28-2c) + `sales_return_requested_total` `SAL-006` §8.5 (W30-2b) + 2 (W30-2e) + `sales_refund_unknown_total` (W30-2f)
+        Assert.Contains(eCommerceMetricNames.SalesRefundUnknownTotal, eCommerceMetricNames.All);
+        Assert.Equal(68, eCommerceMetricNames.All.Distinct(StringComparer.Ordinal).Count());
         Assert.Contains(eCommerceMetricNames.AddressRenormalizeRequiredTotal, eCommerceMetricNames.All);
 
         Assert.Contains(eCommerceMetricNames.ReportingWatermarkLagSeconds, eCommerceMetricNames.All);

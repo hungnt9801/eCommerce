@@ -3,6 +3,7 @@ using System.Runtime.ExceptionServices;
 using eCommerce.Customers;
 using eCommerce.Loyalty;
 using eCommerce.DbMigrator;
+using eCommerce.PaymentHub.Payments;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -30,6 +31,9 @@ public sealed class LoyaltyHostFixture : IAsyncLifetime
     private NpgsqlDataSource? _nguon;
 
     public Wp53MoiTruongFixture MoiTruong { get; } = new();
+
+    /// <summary>Lệnh hoàn tiền tới cổng (`SAL-006` W30-2f). Chưa đặt kịch bản ⇒ cổng thật của Host.</summary>
+    public KichBanCongHoan CongHoan { get; } = new();
 
     public string Db { get; private set; } = null!;
 
@@ -66,6 +70,8 @@ public sealed class LoyaltyHostFixture : IAsyncLifetime
 
         builder.Host.UseAutofac();
         await builder.AddApplicationAsync<eCommerceHttpApiHostModule>();
+        builder.Services.AddTransient<IPaymentProvider>(
+            sp => new CongHoanCoKichBan(CongHoan, sp.GetRequiredService<VnPayPaymentProvider>()));
         _di = builder.Build();
     }
 

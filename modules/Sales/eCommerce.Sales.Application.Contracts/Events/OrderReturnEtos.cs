@@ -5,7 +5,10 @@ namespace eCommerce.Sales.Events;
 /// <summary>
 /// Phần chung của 6 sự kiện phiếu trả (`SAL-006` §7.1, `XC-002` BR-020). Tất cả là **thông báo**: mọi trường là cột ghi cùng
 /// transaction, phát qua outbox trong UoW đổi trạng thái ⇒ mất sự kiện không mất dữ liệu. Bên nhận nào quyết định tiền phải tự có
-/// đường đọc lại (`D-538`). Cần thứ tự theo (`ReturnId`, trục): so `AggregateVersion`.
+/// đường đọc lại (`D-538`).
+/// `AggregateVersion` tăng dần nhưng **có khoảng trống**: thiếu số không có nghĩa là mất sự kiện (`D-668`). Sự kiện yêu cầu, duyệt, từ
+/// chối, nhận hàng là ảnh trạng thái: bỏ qua bản có phiên bản không lớn hơn bản đã áp của cùng (`ReturnId`, trục). `RefundIssuedEto` và
+/// `OrderReturnedEto` là khoản phát sinh: chỉ chống trùng theo khoá, **cấm** bỏ qua vì phiên bản nhỏ hơn.
 /// </summary>
 public abstract class OrderReturnEtoBase : INotificationEvent
 {

@@ -28,6 +28,7 @@ public static class SalesErrorCodes
     public const string TienHoanChuaNgaNgu = eCommerceConsts.ErrorCodes.TienHoanChuaNgaNgu;
     public const string HoanTayThieuChungTu = eCommerceConsts.ErrorCodes.HoanTayThieuChungTu;
     public const string HoanQuaCongDangTat = eCommerceConsts.ErrorCodes.HoanQuaCongDangTat;
+    public const string HoanTienCongTuChoi = eCommerceConsts.ErrorCodes.HoanTienCongTuChoi;
 
     /// <summary>
     /// Cùng `IdempotencyKey` nhưng khác nội dung. Bản sao có chủ của `MessagingErrorCodes.PayloadConflict`: tầng Domain

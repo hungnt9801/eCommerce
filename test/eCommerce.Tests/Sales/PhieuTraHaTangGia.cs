@@ -1,5 +1,6 @@
 using eCommerce.Orders;
 using eCommerce.PaymentHub;
+using Volo.Abp;
 using Volo.Abp.Tracing;
 
 namespace eCommerce.Tests.Sales;
@@ -36,7 +37,7 @@ internal sealed class SuKienPhieuTraGia : IOrderReturnEventPublisher
     }
 }
 
-/// <summary>Cổng hoàn tiền giả. Mặc định đơn không có giao dịch đã thu (COD).</summary>
+/// <summary>Cổng hoàn tiền giả. Mặc định đơn không có giao dịch đã thu (COD), lệnh qua cổng trả "đã hoàn".</summary>
 internal sealed class CongHoanTienGia : IPaymentRefundPort
 {
     public RefundableBalanceDto? SoDu { get; set; }
@@ -47,7 +48,43 @@ internal sealed class CongHoanTienGia : IPaymentRefundPort
 
     public Guid IdDongHoan { get; } = Guid.NewGuid();
 
-    public Task<RefundableBalanceDto?> GetRefundableAsync(Guid orderId) => Task.FromResult(SoDu);
+    public int SoLanDocSoDu { get; private set; }
+
+    public Exception? NemKhiDocSoDu { get; set; }
+
+    public List<GatewayRefundRequest> DaChuanBi { get; } = [];
+
+    public Exception? NemKhiChuanBi { get; set; }
+
+    /// <summary>Id mà từng lời gọi <see cref="PrepareAsync"/> trả ra.</summary>
+    public List<Guid> IdDaChuanBi { get; } = [];
+
+    /// <summary>Mỗi phần tử là một lời gọi <see cref="ExecuteAsync"/> — một lệnh hoàn đã gửi.</summary>
+    public List<Guid> DaGui { get; } = [];
+
+    public PaymentRefundOutcomeStatus KetQua { get; set; } = PaymentRefundOutcomeStatus.Succeeded;
+
+    public string? MaHoanCong { get; set; } = "VNP-RF";
+
+    public string? MaLoiCong { get; set; }
+
+    public Exception? NemKhiGui { get; set; }
+
+    /// <summary>Chạy lúc lệnh hoàn đang được gửi.</summary>
+    public Action? KhiGui { get; set; }
+
+    public List<Guid> DaHoi { get; } = [];
+
+    public Exception? NemKhiHoi { get; set; }
+
+    /// <summary>Trả lời riêng theo từng dòng; `null` ⇒ dùng <see cref="KetQua"/>.</summary>
+    public Func<Guid, PaymentRefundOutcomeStatus>? TraLoiHoi { get; set; }
+
+    public Task<RefundableBalanceDto?> GetRefundableAsync(Guid orderId)
+    {
+        SoLanDocSoDu++;
+        return NemKhiDocSoDu is not null ? throw NemKhiDocSoDu : Task.FromResult(SoDu);
+    }
 
     public Task<PaymentRefundOutcomeDto> RecordManualAsync(ManualRefundRequest request)
     {
@@ -59,11 +96,56 @@ internal sealed class CongHoanTienGia : IPaymentRefundPort
         DaGhi.Add(request);
         return Task.FromResult(new PaymentRefundOutcomeDto { PaymentRefundId = IdDongHoan, Status = PaymentRefundOutcomeStatus.Succeeded });
     }
+
+    public Task<Guid> PrepareAsync(GatewayRefundRequest request)
+    {
+        if (NemKhiChuanBi is not null)
+        {
+            throw NemKhiChuanBi;
+        }
+
+        DaChuanBi.Add(request);
+        var id = Guid.NewGuid();
+        IdDaChuanBi.Add(id);
+        return Task.FromResult(id);
+    }
+
+    public Task<PaymentRefundOutcomeDto> ExecuteAsync(Guid paymentRefundId)
+    {
+        DaGui.Add(paymentRefundId);
+        KhiGui?.Invoke();
+
+        return NemKhiGui is not null ? throw NemKhiGui : Task.FromResult(TraLoi(paymentRefundId, KetQua));
+    }
+
+    public Task<PaymentRefundOutcomeDto> QueryAsync(Guid paymentRefundId)
+    {
+        DaHoi.Add(paymentRefundId);
+
+        return NemKhiHoi is not null
+            ? throw NemKhiHoi
+            : Task.FromResult(TraLoi(paymentRefundId, TraLoiHoi?.Invoke(paymentRefundId) ?? KetQua));
+    }
+
+    private PaymentRefundOutcomeDto TraLoi(Guid id, PaymentRefundOutcomeStatus trangThai) => new()
+    {
+        PaymentRefundId = id,
+        Status = trangThai,
+        ProviderRefundId = trangThai == PaymentRefundOutcomeStatus.Succeeded ? MaHoanCong : null,
+        FailureCode = trangThai == PaymentRefundOutcomeStatus.Failed ? MaLoiCong : null
+    };
 }
 
 internal sealed class CorrelationGia(string giaTri = "corr-qa") : ICorrelationIdProvider
 {
-    public string? Get() => giaTri;
+    private string? _giaTri = giaTri;
 
-    public IDisposable Change(string? correlationId) => throw new NotSupportedException();
+    public string? Get() => _giaTri;
+
+    public IDisposable Change(string? correlationId)
+    {
+        var cu = _giaTri;
+        _giaTri = correlationId;
+        return new DisposeAction(() => _giaTri = cu);
+    }
 }

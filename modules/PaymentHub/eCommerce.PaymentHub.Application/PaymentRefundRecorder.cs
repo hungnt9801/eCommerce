@@ -53,15 +53,42 @@ public class PaymentRefundRecorder : ITransientDependency
 
         await _dongHoanTien.InsertAsync(dong, autoSave: true);
 
-        if (LuatGhiNhanHoanTien.PhaiGhiSo(quyetDinh))
-        {
-            gd.RegisterRefund(soTien);   // entity tự chặn hoàn vượt
-            await _giaoDich.UpdateAsync(gd, autoSave: true);
-
-            // Chỉ phát khi sổ đã ghi: phát sớm làm đơn sang `PartiallyRefunded` khi khách chưa nhận được tiền.
-            await _suKien.PhatDaHoanTienAsync(gd, dong);
-        }
+        await GhiSoNeuTienDaRaAsync(gd, dong, quyetDinh);
 
         return dong;
+    }
+
+    /// <summary>Ghi kết quả của cổng lên dòng đã chuẩn bị trước. Dòng đã có kết luận ⇒ không đổi gì, không ghi sổ lần hai.</summary>
+    public async Task GhiKetQuaCongAsync(
+        PaymentTransaction gd,
+        PaymentRefund dong,
+        LuatGhiNhanHoanTien.QuyetDinh quyetDinh,
+        string? maPhanHoi,
+        string? maGiaoDichHoan,
+        string? loi)
+    {
+        if (dong.LaTrangThaiCuoi)
+        {
+            return;
+        }
+
+        dong.GhiKetQua(LuatGhiNhanHoanTien.SangTrangThaiDong(quyetDinh), maPhanHoi, maGiaoDichHoan, loi);
+        await _dongHoanTien.UpdateAsync(dong, autoSave: true);
+
+        await GhiSoNeuTienDaRaAsync(gd, dong, quyetDinh);
+    }
+
+    private async Task GhiSoNeuTienDaRaAsync(PaymentTransaction gd, PaymentRefund dong, LuatGhiNhanHoanTien.QuyetDinh quyetDinh)
+    {
+        if (!LuatGhiNhanHoanTien.PhaiGhiSo(quyetDinh))
+        {
+            return;
+        }
+
+        gd.RegisterRefund(dong.Amount);   // entity tự chặn hoàn vượt
+        await _giaoDich.UpdateAsync(gd, autoSave: true);
+
+        // Chỉ phát khi sổ đã ghi: phát sớm làm đơn sang `PartiallyRefunded` khi khách chưa nhận được tiền.
+        await _suKien.PhatDaHoanTienAsync(gd, dong);
     }
 }

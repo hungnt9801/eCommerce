@@ -138,6 +138,16 @@ public class GhiNhanHoanTienInput
     public decimal SoTien { get; set; }
 }
 
+/// <summary>Hoàn tiền **qua cổng thanh toán** của giao dịch gốc.</summary>
+public class HoanQuaCongInput
+{
+    /// <summary>Như <see cref="GhiNhanHoanTienInput.AttemptNo"/>: bấm hai lần thì lần sau NÉM `Sales:0010`, không gửi lệnh hoàn thứ hai.</summary>
+    public int AttemptNo { get; set; }
+
+    [Range(0.01, double.MaxValue, ErrorMessage = "Số tiền hoàn phải lớn hơn 0.")]
+    public decimal SoTien { get; set; }
+}
+
 /// <summary>"Chốt tiền hoàn": không trả thêm nữa. Lý do bắt buộc, thiếu ⇒ `Sales:0010` ở tầng miền.</summary>
 public class ChotTienHoanInput
 {

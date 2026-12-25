@@ -1,4 +1,10 @@
+using eCommerce.Application.Sales;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Volo.Abp;
 using Volo.Abp.Application;
+using Volo.Abp.BackgroundWorkers;
 using Volo.Abp.Modularity;
 
 namespace eCommerce.Sales;
@@ -11,8 +17,30 @@ namespace eCommerce.Sales;
 /// </summary>
 [DependsOn(
     typeof(SalesApplicationContractsModule),
-    typeof(AbpDddApplicationModule)
+    typeof(AbpDddApplicationModule),
+    typeof(AbpBackgroundWorkersModule)
 )]
 public class SalesApplicationModule : AbpModule
 {
+    public override void ConfigureServices(ServiceConfigurationContext context)
+    {
+        // Không có cấu hình (DI tối giản trong test) ⇒ giữ mặc định tắt.
+        if (context.Services.GetConfigurationOrNull() is { } cauHinh)
+        {
+            Configure<SalesWorkersOptions>(cauHinh.GetSection(SalesWorkersOptions.Section));
+        }
+    }
+
+    public override async Task OnApplicationInitializationAsync(ApplicationInitializationContext context)
+    {
+        if (!context.ServiceProvider.GetRequiredService<IOptions<SalesWorkersOptions>>().Value.Enabled)
+        {
+            context.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger<SalesApplicationModule>().LogWarning(
+                "worker Sales TẮT (Sales:Workers:Enabled = false): không đối soát các lần hoàn tiền qua cổng chưa rõ kết quả. " +
+                "Không được bật Returns.GatewayRefundEnabled khi cờ này còn tắt.");
+            return;
+        }
+
+        await context.AddBackgroundWorkerAsync<ReturnRefundReconcileWorker>();
+    }
 }

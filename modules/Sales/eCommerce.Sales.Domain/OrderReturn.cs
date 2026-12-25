@@ -534,13 +534,59 @@ public class OrderReturn : FullAuditedAggregateRoot<Guid>, IMultiTenant
         ChuyenTienHoan(ReturnRefundStatus.Processing);
         Version++;
 
+        CongTienDaHoan(soGhi, phuongThuc, tongDeNghi);
+        Version++;
+    }
+
+    /// <summary>Bắt đầu hoàn **qua cổng**: `Pending | Failed → Processing`. Chưa đồng nào ra; kết quả ghi bằng
+    /// <see cref="GhiKetQuaHoanQuaCong"/>.</summary>
+    public void BatDauHoanQuaCong()
+    {
+        KiemTienConMo();
+        KiemHangTruocKhiHoan(doiNhanDuHang: false);     // phần theo thiết lập do dịch vụ kiểm
+        ChuyenTienHoan(ReturnRefundStatus.Processing);
+        Version++;
+    }
+
+    /// <summary>
+    /// Ghi kết quả lần hoàn qua cổng đang `Processing`/`Unknown`. Cổng đã trả tiền ⇒ cộng <paramref name="soTien"/>, đủ thì
+    /// `Succeeded`, còn thiếu thì `Pending`.
+    /// </summary>
+    /// <param name="soTien">Số của chính lần hoàn đó, đã làm tròn và kiểm trần lúc bắt đầu.</param>
+    public void GhiKetQuaHoanQuaCong(OrderRefundStatus ketQua, decimal soTien, decimal tongDeNghi)
+    {
+        // Kiểm riêng: `Pending`/`Failed` cũng có cạnh sang `Succeeded` (chốt tiền hoàn), bảng cạnh không chặn được ca gọi nhầm.
+        if (RefundStatus is not (ReturnRefundStatus.Processing or ReturnRefundStatus.Unknown))
+        {
+            throw Loi("Phiếu không chờ kết quả hoàn tiền của cổng.").WithData("refundStatus", RefundStatus.ToString());
+        }
+
+        switch (ketQua)
+        {
+            case OrderRefundStatus.Succeeded:
+                CongTienDaHoan(soTien, ReturnRefundMethod.Original, tongDeNghi);
+                break;
+            case OrderRefundStatus.Failed:
+                ChuyenTienHoan(ReturnRefundStatus.Failed);
+                break;
+            case OrderRefundStatus.Unknown:
+                ChuyenTienHoan(ReturnRefundStatus.Unknown);
+                break;
+            default:
+                throw Loi("Kết quả hoàn tiền không hợp lệ.").WithData("ketQua", ketQua.ToString());
+        }
+
+        Version++;
+    }
+
+    private void CongTienDaHoan(decimal soGhi, ReturnRefundMethod phuongThuc, decimal tongDeNghi)
+    {
         RefundedAmount += soGhi;
         RefundMethod = phuongThuc;
 
         ChuyenTienHoan(LamTronTien(RefundedAmount, RefundCurrency) >= LamTronTien(tongDeNghi, RefundCurrency)
             ? ReturnRefundStatus.Succeeded
             : ReturnRefundStatus.Pending);
-        Version++;
     }
 }
 

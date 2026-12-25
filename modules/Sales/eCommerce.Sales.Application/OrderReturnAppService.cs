@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging;
 using Volo.Abp;
 using Volo.Abp.Application.Services;
 using Volo.Abp.Domain.Repositories;
+using Volo.Abp.Threading;
 using Volo.Abp.Tracing;
 using Volo.Abp.Uow;
 
@@ -167,6 +168,62 @@ public class OrderReturnAppService : ApplicationService, IOrderReturnAppService
         return await GetAsync(phieu.Id);
     }
 
+    /// <remarks>
+    /// Hai UoW, gọi cổng ở giữa và **ngoài** transaction (`SAL-006-arch` §5.6). Đây là nơi duy nhất trong hệ thống gửi lệnh hoàn của
+    /// phiếu trả. Chưa có route: controller `v1` khai ở lát sau, và action đó cũng phải `[UnitOfWork(isTransactional: false)]`.
+    /// </remarks>
+    [Authorize(eCommerceConsts.Permissions.Payments.Refund)]
+    [UnitOfWork(isTransactional: false)]
+    [RemoteService(IsEnabled = false)]
+    public async Task<OrderReturnDto> HoanQuaCongAsync(Guid id, HoanQuaCongInput input)
+    {
+        await _xuLy.KiemHoanQuaCongDangBatAsync();
+
+        var yeuCau = new YeuCauHoanQuaCong(input.AttemptNo, input.SoTien, _correlation.Get() ?? string.Empty);
+        OrderRefund lan;
+
+        using (var uow1 = UnitOfWorkManager.Begin(requiresNew: true, isTransactional: true))
+        {
+            lan = await _xuLy.BatDauHoanQuaCongAsync(
+                id, yeuCau, phieu => _hoanTien.GetRefundableAsync(phieu.OrderId), ChuanBiHoanQuaCongAsync,
+                StatusActorType.Staff, CurrentUser.Id);
+            await uow1.CompleteAsync();
+        }
+
+        // Từ đây tiền có thể đã ra: người dùng ngắt kết nối cũng không được huỷ việc ghi kết quả.
+        var huy = LazyServiceProvider.LazyGetService<ICancellationTokenProvider>(NullCancellationTokenProvider.Instance);
+        using var khongHuyTheoRequest = huy.Use(CancellationToken.None);
+        KetQuaHoanQuaCong ketQua;
+
+        try
+        {
+            ketQua = SangKetQua(await _hoanTien.ExecuteAsync(lan.PaymentRefundId!.Value));
+
+            using var uow2 = UnitOfWorkManager.Begin(requiresNew: true, isTransactional: true);
+            await _xuLy.GhiKetQuaHoanQuaCongAsync(id, lan.Id, ketQua, StatusActorType.PaymentGateway, lan.ProviderCode!);
+            await uow2.CompleteAsync();
+        }
+        catch (Exception ex)
+        {
+            // Không gọi lại cổng. Không gắn `ex` làm lỗi gốc: bộ lọc ở Host dò cả chuỗi và có thể đổi mã thành `Db:*`.
+            Logger.LogError(ex,
+                "HOÀN QUA CỔNG: chưa ghi được kết quả lần hoàn {LanHoanId} của phiếu {ReturnId} ⇒ giữ `Processing`, job đối soát xử lý. " +
+                "[SAL-006-HOAN-UOW2]",
+                lan.Id, id);
+            throw LoiChuaRoKetQua(id);
+        }
+
+        // Ném sau khi UoW 2 đã commit: kết quả nằm trong DB rồi, lỗi chỉ để không ai đọc nhầm thành "đã hoàn" (`D-670`).
+        return ketQua.Status switch
+        {
+            OrderRefundStatus.Succeeded => await GetAsync(id),
+            OrderRefundStatus.Failed => throw new BusinessException(SalesErrorCodes.HoanTienCongTuChoi)
+                .WithData("lyDo", "Cổng thanh toán từ chối, tiền chưa ra. Tải lại phiếu để thử lại hoặc ghi nhận hoàn tay có chứng từ.")
+                .WithData("returnId", id).WithData("attemptNo", lan.AttemptNo).WithData("failureCode", ketQua.FailureCode!),
+            _ => throw LoiChuaRoKetQua(id)
+        };
+    }
+
     [Authorize(eCommerceConsts.Permissions.Orders.ReturnRefundManual)]
     public async Task<OrderReturnDto> ChotTienHoanAsync(Guid id, ChotTienHoanInput input)
         => await GetAsync((await _xuLy.ChotTienHoanAsync(id, input.LyDo, StatusActorType.Staff, CurrentUser.Id)).Id);
@@ -179,26 +236,57 @@ public class OrderReturnAppService : ApplicationService, IOrderReturnAppService
             return null;
         }
 
-        // So bằng `Money`: phiếu và giao dịch khác tiền tệ ⇒ NÉM `Money:0001`.
+        KiemTranGiaoDich(phieu, soTien, soDu);
+
+        var kq = await DichLoiVuotTranGiaoDichAsync(phieu.Id, soTien, () => _hoanTien.RecordManualAsync(
+            TaoYeuCau<ManualRefundRequest>(phieu, soTien, soDu, $"MANUAL:{phieu.ReturnNumber}:{chungTu}")));
+
+        return new GiaoDichDaHoan(soDu.PaymentTransactionId, kq.PaymentRefundId, soDu.ProviderCode);
+    }
+
+    private async Task<GiaoDichDaHoan> ChuanBiHoanQuaCongAsync(OrderReturn phieu, decimal soTien, RefundableBalanceDto soDu)
+    {
+        KiemTranGiaoDich(phieu, soTien, soDu);
+
+        var dongHoanId = await DichLoiVuotTranGiaoDichAsync(phieu.Id, soTien, () => _hoanTien.PrepareAsync(
+            TaoYeuCau<GatewayRefundRequest>(phieu, soTien, soDu, $"RMA:{phieu.ReturnNumber}")));
+
+        return new GiaoDichDaHoan(soDu.PaymentTransactionId, dongHoanId, soDu.ProviderCode);
+    }
+
+    /// <summary>So bằng `Money`: phiếu và giao dịch khác tiền tệ ⇒ NÉM `Money:0001`.</summary>
+    private static void KiemTranGiaoDich(OrderReturn phieu, decimal soTien, RefundableBalanceDto soDu)
+    {
         if (Money.Cua(soTien, Currency.FromCode(phieu.RefundCurrency))
             > Money.Cua(soDu.RefundableAmount, Currency.FromCode(soDu.Currency)))
         {
             throw new BusinessException(SalesErrorCodes.TraHangVuotSoHoan)
                 .WithData("returnId", phieu.Id).WithData("soTien", soTien).WithData("conHoanDuoc", soDu.RefundableAmount);
         }
+    }
 
-        var kq = await DichLoiVuotTranGiaoDichAsync(phieu.Id, soTien, () => _hoanTien.RecordManualAsync(new ManualRefundRequest
+    private T TaoYeuCau<T>(OrderReturn phieu, decimal soTien, RefundableBalanceDto soDu, string lyDo)
+        where T : PaymentRefundRequest, new()
+        => new()
         {
             PaymentTransactionId = soDu.PaymentTransactionId,
             Amount = soTien,
             Currency = phieu.RefundCurrency,
-            Reason = $"MANUAL:{phieu.ReturnNumber}:{chungTu}",
+            Reason = lyDo,
             PerformedBy = CurrentUser.UserName ?? CurrentUser.Id?.ToString() ?? string.Empty,
             CorrelationId = _correlation.Get() ?? string.Empty
-        }));
+        };
 
-        return new GiaoDichDaHoan(soDu.PaymentTransactionId, kq.PaymentRefundId, soDu.ProviderCode);
-    }
+    internal static KetQuaHoanQuaCong SangKetQua(PaymentRefundOutcomeDto kq) => kq.Status switch
+    {
+        PaymentRefundOutcomeStatus.Succeeded => new(OrderRefundStatus.Succeeded, kq.ProviderRefundId),
+        PaymentRefundOutcomeStatus.Failed => new(OrderRefundStatus.Failed, FailureCode: kq.FailureCode),
+        _ => new(OrderRefundStatus.Unknown)
+    };
+
+    private static BusinessException LoiChuaRoKetQua(Guid returnId)
+        => new BusinessException(SalesErrorCodes.HoanTienKhongRoKetQua)
+            .WithData("lyDo", "Chưa xác định được kết quả hoàn tiền, hệ thống sẽ đối soát. Không hoàn lại.").WithData("returnId", returnId);
 
     /// <summary>
     /// Bọc **một** lời gọi cổng hoàn tiền: có lần hoàn khác chen vào làm vượt trần giao dịch (`Payment:0002`) ⇒ NÉM `Return:0007`,

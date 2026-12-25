@@ -24,7 +24,7 @@ namespace eCommerce.IntegrationTests;
 /// app service (UoW, quyền, unique/CHECK thật), huỷ phiếu + `SAL-003` CR-3, và `TC-49` (i) bản đồ mã HTTP.
 /// </summary>
 [Collection("loyalty-host")]
-public class SalesOrderReturnHostTests(LoyaltyHostFixture ha)
+public partial class SalesOrderReturnHostTests(LoyaltyHostFixture ha)
 {
     private async Task<T> TrongUowAsync<T>(Func<IServiceProvider, Task<T>> viec)
     {
@@ -74,6 +74,11 @@ public class SalesOrderReturnHostTests(LoyaltyHostFixture ha)
     /// </summary>
     private async Task DonPhieuCuAsync()
     {
+        if (_giuPhieuCu)
+        {
+            return;
+        }
+
         foreach (var bang in new[] { "OrdRefunds", "OrdReturnHistory", "OrdReturnLines", "OrdReturns" })
         {
             await using var cmd = ha.Nguon.CreateCommand($"""delete from "{bang}" """);
@@ -1218,6 +1223,7 @@ public class SalesOrderReturnHostTests(LoyaltyHostFixture ha)
     [InlineData("eCommerce:Return:0012", HttpStatusCode.Conflict)]
     [InlineData("eCommerce:Return:0013", HttpStatusCode.BadRequest)]
     [InlineData("eCommerce:Return:0015", HttpStatusCode.Conflict)]
+    [InlineData("eCommerce:Return:0016", HttpStatusCode.Conflict)]
     [InlineData("eCommerce:Payment:0011", HttpStatusCode.Conflict)]
     [InlineData("eCommerce:Payment:0012", HttpStatusCode.Conflict)]
     // `D-665`: `Payment:0010` cố ý không map.

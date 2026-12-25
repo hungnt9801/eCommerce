@@ -3,8 +3,9 @@ using Volo.Abp;
 namespace eCommerce.PaymentHub;
 
 /// <summary>
-/// Cổng hoàn tiền cho module `Sales` (`SAL-006-arch` §3.1). Không kiểm quyền: bên gọi đã kiểm. Mọi method chạy trong UoW của
-/// bên gọi; NÉM thì cả UoW phải rollback.
+/// Cổng hoàn tiền cho module `Sales` (`SAL-006-arch` §3.1). Không kiểm quyền: bên gọi đã kiểm. `GetRefundableAsync`,
+/// `RecordManualAsync`, `PrepareAsync` chạy trong UoW của bên gọi, NÉM thì cả UoW phải rollback. `ExecuteAsync`, `QueryAsync` gọi ra
+/// mạng nên phải đứng **ngoài** transaction và tự mở UoW riêng.
 /// </summary>
 [RemoteService(IsEnabled = false)]
 public interface IPaymentRefundPort
@@ -21,6 +22,25 @@ public interface IPaymentRefundPort
     /// `eCommerce:Money:0001` khi khác tiền tệ, `eCommerce:Payment:0002` khi vượt số còn hoàn được. Trả về nghĩa là đã ghi.
     /// </summary>
     Task<PaymentRefundOutcomeDto> RecordManualAsync(ManualRefundRequest request);
+
+    /// <summary>
+    /// Bước 1 của hoàn **qua cổng**: thêm dòng `PayRefunds` `ChoXacNhan` và trả `PaymentRefundId`. Không gọi cổng, không đổi số đã
+    /// hoàn. NÉM cùng các mã của <see cref="RecordManualAsync"/>.
+    /// </summary>
+    Task<Guid> PrepareAsync(GatewayRefundRequest request);
+
+    /// <summary>
+    /// Bước 2: gửi lệnh hoàn tới cổng **một** lần, không thử lại, rồi ghi kết quả. Chỉ gọi **một** lần cho mỗi dòng, ngay sau khi UoW
+    /// chứa <see cref="PrepareAsync"/> đã commit: dòng chưa gửi và dòng cổng đã nhận mà chưa trả lời trông như nhau, gọi lần hai có
+    /// thể trả tiền hai lần. Từ lúc đã gửi lệnh thì không NÉM nữa; không chắc kết quả ⇒ `Unknown`.
+    /// </summary>
+    Task<PaymentRefundOutcomeDto> ExecuteAsync(Guid paymentRefundId);
+
+    /// <summary>
+    /// Kết quả của một lần hoàn, **không** gửi lệnh hoàn. Dòng đã có kết luận ⇒ trả ngay từ `PayRefunds`, 0 lời gọi cổng. Dòng chưa rõ
+    /// ⇒ hỏi cổng, nhưng hôm nay luôn trả `Unknown`: chưa xác minh được cổng báo "đã trả tiền hoàn" bằng trường nào.
+    /// </summary>
+    Task<PaymentRefundOutcomeDto> QueryAsync(Guid paymentRefundId);
 }
 
 public class RefundableBalanceDto
@@ -35,13 +55,13 @@ public class RefundableBalanceDto
     public decimal RefundableAmount => Math.Max(0m, CollectedAmount - RefundedAmount);
 }
 
-public class ManualRefundRequest
+public abstract class PaymentRefundRequest
 {
     public Guid PaymentTransactionId { get; set; }
     public decimal Amount { get; set; }
     public string Currency { get; set; } = default!;
 
-    /// <summary>Bên gọi ghép sẵn, gồm số chứng từ.</summary>
+    /// <summary>Bên gọi ghép sẵn: hoàn tay gồm số chứng từ; qua cổng thì chuỗi này cũng là nội dung gửi cổng.</summary>
     public string Reason { get; set; } = default!;
 
     public string PerformedBy { get; set; } = default!;
@@ -49,6 +69,10 @@ public class ManualRefundRequest
     /// <summary>Chỉ vào log; `PayRefunds` không có cột này.</summary>
     public string CorrelationId { get; set; } = string.Empty;
 }
+
+public class ManualRefundRequest : PaymentRefundRequest;
+
+public class GatewayRefundRequest : PaymentRefundRequest;
 
 public enum PaymentRefundOutcomeStatus
 {
