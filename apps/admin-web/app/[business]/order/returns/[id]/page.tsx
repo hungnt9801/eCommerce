@@ -8,7 +8,7 @@ import { DetailLayout } from "@ecommerce/ui/patterns/DetailLayout";
 import { ErrorState } from "@ecommerce/ui/patterns/ErrorState";
 import { PageHeader } from "@ecommerce/ui/patterns/PageHeader";
 
-import { apiGet } from "@/lib/api";
+import { apiGet, getGrantedPermissions } from "@/lib/api";
 import { dateTime } from "@/lib/format";
 import {
   RETURN_API,
@@ -17,6 +17,8 @@ import {
   type OrderReturnHistoryDto,
   type ReturnError,
 } from "@/lib/order-return";
+import { RETURN_ACTION_PERMISSIONS } from "@/lib/order-return-actions";
+import { ReturnActions } from "@/components/order-return/ReturnActions";
 import { ReturnStatusSummary } from "@/components/order-return/ReturnBadges";
 import { ReturnLines, ReturnMoneySummary, ReturnRefunds } from "@/components/order-return/ReturnDetailSections";
 import { ReturnHistoryTimeline } from "@/components/order-return/ReturnHistoryTimeline";
@@ -24,7 +26,7 @@ import { ReturnHistoryTimeline } from "@/components/order-return/ReturnHistoryTi
 /** Trần `maxResultCount` của route lịch sử. */
 const HISTORY_LIMIT = 200;
 
-/** **Chi tiết phiếu trả** (`/{business}/order/returns/{id}`, `SAL-006` §10), chỉ đọc. */
+/** **Chi tiết phiếu trả** (`/{business}/order/returns/{id}`, `SAL-006` §10) + thao tác trên phiếu. */
 export default async function OrderReturnDetailPage({
   params,
 }: {
@@ -97,6 +99,7 @@ export default async function OrderReturnDetailPage({
     history = null;
   }
 
+  const granted = await getGrantedPermissions(Object.values(RETURN_ACTION_PERMISSIONS));
   const link = { color: "var(--link-text)" };
 
   return (
@@ -117,6 +120,8 @@ export default async function OrderReturnDetailPage({
       <DetailLayout
         main={
           <div className="space-y-3">
+            <ReturnActions phieu={phieu} granted={[...granted]} />
+
             <Card as="section">
               <DescriptionList columns={2}>
                 <DescriptionItem term={t("fields.order")}>
