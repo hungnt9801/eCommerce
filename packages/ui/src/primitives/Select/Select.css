@@ -59,7 +59,9 @@
 
 .ui-select__content {
   position: relative;
-  z-index: var(--z-dropdown);
+  /* Portalled to `body`: must stack above a Dialog/Drawer that owns the
+     trigger (same level, later in the DOM). */
+  z-index: var(--z-dialog);
   min-width: var(--radix-select-trigger-width);
   max-height: var(--radix-select-content-available-height);
   overflow: hidden;

@@ -1,6 +1,12 @@
 "use client";
 
-import { forwardRef, type ComponentPropsWithoutRef } from "react";
+import {
+  Children,
+  forwardRef,
+  isValidElement,
+  type ComponentPropsWithoutRef,
+  type ReactNode,
+} from "react";
 import * as RadixSelect from "radix-ui/select";
 
 import { cn } from "../../lib/cn";
@@ -90,18 +96,50 @@ export const SelectValue = forwardRef<
   );
 });
 
+function isElementOf(node: ReactNode, type: unknown): boolean {
+  return isValidElement(node) && node.type === type;
+}
+
+/**
+ * Radix positions the list (`item-aligned`) only once a Viewport is mounted;
+ * without one the content is never placed and lands below the page. So the
+ * wrapper adds it, keeps the scroll buttons outside it, and leaves a caller's
+ * own `SelectViewport` (a direct child) alone.
+ */
+function withViewport(children: ReactNode): ReactNode {
+  const nodes = Children.toArray(children);
+  if (nodes.some((node) => isElementOf(node, SelectViewport))) return children;
+
+  const up = nodes.filter((node) => isElementOf(node, SelectScrollUpButton));
+  const down = nodes.filter((node) => isElementOf(node, SelectScrollDownButton));
+  const items = nodes.filter((node) => !up.includes(node) && !down.includes(node));
+  return (
+    <>
+      {up}
+      <SelectViewport>{items}</SelectViewport>
+      {down}
+    </>
+  );
+}
+
+/**
+ * Portalled to `body`: a transformed ancestor (Dialog, Drawer) would otherwise
+ * become the containing block of the fixed-position list and displace it.
+ */
 export const SelectContent = forwardRef<
   HTMLDivElement,
   ComponentPropsWithoutRef<typeof RadixSelect.Content>
 >(function SelectContent({ className, children, ...rest }, ref) {
   return (
-    <RadixSelect.Content
-      ref={ref}
-      className={cn("ui-select__content", className)}
-      {...rest}
-    >
-      {children}
-    </RadixSelect.Content>
+    <RadixSelect.Portal>
+      <RadixSelect.Content
+        ref={ref}
+        className={cn("ui-select__content", className)}
+        {...rest}
+      >
+        {withViewport(children)}
+      </RadixSelect.Content>
+    </RadixSelect.Portal>
   );
 });
 
