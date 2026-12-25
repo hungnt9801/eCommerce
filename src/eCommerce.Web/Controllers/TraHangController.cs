@@ -348,8 +348,8 @@ public class TraHangController : Controller
 
     /// <summary>
     /// 🚨 Hiện **ĐÚNG MÃ** nghiệp vụ (`eCommerce:Sales:0010` …) + lý do, thay vì `500`.
-    /// 📌 ABP trả message chung (`An internal error occurred…`) khi không có bản dịch ⇒ thay bằng hướng dẫn
-    /// đọc được, **nhưng mã lỗi luôn được in** — mã là thứ dùng để tra tài liệu/đối chiếu log.
+    /// 📌 Lý do nằm ở `Data["lyDo"]`; `ex.Message` của lỗi có mã không mang câu nào (`SAL-006` §10) nên không hiện. Không có
+    /// `lyDo` thì hiện câu hướng dẫn chung; **mã lỗi luôn được in** — mã là thứ dùng để tra tài liệu/đối chiếu log.
     ///
     /// Rollback tường minh: lỗi bị bắt ở đây nên ABP coi action thành công và sẽ **commit** phần đã ghi dở trong UoW của
     /// request (phiếu đã đổi trạng thái mà đơn thì chưa).
@@ -367,10 +367,10 @@ public class TraHangController : Controller
             return;
         }
 
-        var chiTiet = string.IsNullOrWhiteSpace(ex.Message)
-            || ex.Message == "An internal error occurred during your request!"
-                ? "Kiểm lại trạng thái hiện tại của phiếu (và quyền của bạn) rồi thử lại."
-                : ex.Message;
+        var lyDo = loi.Data["lyDo"] as string;
+        var chiTiet = string.IsNullOrWhiteSpace(lyDo)
+            ? "Kiểm lại trạng thái hiện tại của phiếu (và quyền của bạn) rồi thử lại."
+            : lyDo;
 
         TempData["LoiTraHang"] = $"Không {hanhDong} được phiếu: [{loi.Code}] {chiTiet}";
     }

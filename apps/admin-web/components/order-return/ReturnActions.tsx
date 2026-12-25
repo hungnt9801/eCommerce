@@ -67,7 +67,7 @@ export function ReturnActions({
         return;
       }
 
-      const failure = describeReturnFailure(result.error);
+      const failure = describeReturnFailure(result.error, action);
       setNotice({ failure, correlationId: result.correlationId });
       if (failure.reload) {
         setPanel(null);

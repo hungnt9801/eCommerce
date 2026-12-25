@@ -112,13 +112,13 @@ public class OrderReturnCorrelationTests
         {
             using var _ = MaTuongQuan.Change(ma);
             return await XuLy.TaoPhieuAsync(
-                Don.Id, Guid.NewGuid(), "HANG_LOI", null, [(DongDon.Id, 2)], "K-1", StatusActorType.Staff, Ai);
+                Don.Id, Guid.NewGuid(), "HANG_LOI", null, [(DongDon.Id, 2)], "K-1", StatusActorType.Staff, Ai, _ => Task.CompletedTask);
         }
 
         public async Task<OrderReturn> ChayCaVongAsync(string ma)
         {
             var phieu = await TaoAsync(ma);
-            await ThaoTacAsync(ma, () => XuLy.DuyetAsync(phieu.Id, StatusActorType.Staff, Ai));
+            await ThaoTacAsync(ma, () => XuLy.DuyetAsync(phieu.Id, StatusActorType.Staff, Ai, _ => Task.CompletedTask));
             await ThaoTacAsync(ma, () => XuLy.NhanHangAsync(
                 phieu.Id, 1, [(Dong.TatCa.Single().Id, 2, ReturnDisposition.Restock)], StatusActorType.Staff, Ai));
             await ThaoTacAsync(ma, () => Sut.GhiNhanHoanTienAsync(
@@ -227,7 +227,7 @@ public class OrderReturnCorrelationTests
         var phieu = await bo.TaoAsync("corr-tao");
         if (daDuyet)
         {
-            await bo.ThaoTacAsync("corr-duyet", () => bo.XuLy.DuyetAsync(phieu.Id, StatusActorType.Staff, Ai));
+            await bo.ThaoTacAsync("corr-duyet", () => bo.XuLy.DuyetAsync(phieu.Id, StatusActorType.Staff, Ai, _ => Task.CompletedTask));
         }
 
         await bo.ThaoTacAsync("corr-huy", () => bo.XuLy.HuyAsync(phieu.Id, "Khách đổi ý", StatusActorType.Staff, Ai));

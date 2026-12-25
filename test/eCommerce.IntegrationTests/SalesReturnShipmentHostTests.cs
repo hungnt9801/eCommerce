@@ -163,9 +163,11 @@ public class SalesReturnShipmentHostTests(LoyaltyHostFixture ha)
         });
         // Đơn phải commit trước: tạo phiếu chạy trong UoW riêng.
         var returnId = await TrongTenantAsync(tenant, async sp => (await sp.GetRequiredService<OrderReturnService>().TaoPhieuAsync(
-            donId, khoId, "HANG_LOI", null, [(dongId, 1)], "QH-" + duoi, StatusActorType.Staff, Guid.NewGuid(), luc.AddDays(-16))).Id);
+            donId, khoId, "HANG_LOI", null, [(dongId, 1)], "QH-" + duoi, StatusActorType.Staff, Guid.NewGuid(),
+            sp.GetRequiredService<eCommerce.Inventory.ICustomerReturnGateway>().KiemKhoNhanAsync, luc.AddDays(-16))).Id);
         await TrongTenantAsync(tenant, async sp =>
-            await sp.GetRequiredService<OrderReturnService>().DuyetAsync(returnId, StatusActorType.Staff, Guid.NewGuid(), luc.AddDays(-15)));
+            await sp.GetRequiredService<OrderReturnService>().DuyetAsync(returnId, StatusActorType.Staff, Guid.NewGuid(),
+                sp.GetRequiredService<eCommerce.Inventory.ICustomerReturnGateway>().KiemKhoNhanAsync, luc.AddDays(-15)));
 
         return (donId, returnId);
     }

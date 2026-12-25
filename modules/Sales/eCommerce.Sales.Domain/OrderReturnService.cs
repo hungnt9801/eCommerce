@@ -91,6 +91,10 @@ public class OrderReturnService : DomainService
     /// chưa giao hoặc quá cửa sổ, `Sales:0011` khi trả vượt, `Messaging:0001` khi dùng lại khoá với nội dung khác.
     /// Idempotent theo <paramref name="idempotencyKey"/>: gọi lại cùng khoá, cùng nội dung trả về phiếu cũ.
     /// </summary>
+    /// <param name="kiemKhoNhan">
+    /// Kiểm kho nhận (module `Inventory`, `D-682`): NÉM khi kho không dùng được. Chỉ đọc; chạy sau nhánh trả phiếu cũ và các phép
+    /// kiểm đơn, trước khi giữ chỗ trên dòng đơn.
+    /// </param>
     /// <param name="id">Id cấp cho phiếu **mới**; kết quả mang id khác ⇒ là phiếu đã có từ trước.</param>
     public async Task<OrderReturn> TaoPhieuAsync(
         Guid orderId,
@@ -101,9 +105,12 @@ public class OrderReturnService : DomainService
         string idempotencyKey,
         StatusActorType actorType,
         Guid? actorId,
+        Func<Guid, Task> kiemKhoNhan,
         DateTime? atUtc = null,
         Guid? id = null)
     {
+        ArgumentNullException.ThrowIfNull(kiemKhoNhan);
+
         if (lines.Count == 0)
         {
             throw Loi("Phiếu trả phải có ít nhất một dòng.");
@@ -117,7 +124,7 @@ public class OrderReturnService : DomainService
 
         try
         {
-            var phieu = await TaoVaThuLaiAsync(yeuCau);
+            var phieu = await TaoVaThuLaiAsync(yeuCau, kiemKhoNhan);
             DemYeuCauTra(phieu.ChannelCode, phieu.Id == yeuCau.Id ? "created" : "duplicate");
             return phieu;
         }
@@ -132,14 +139,14 @@ public class OrderReturnService : DomainService
     /// Số phiếu cấp bằng phép đếm nên hai **đơn khác nhau** cùng lúc có thể trùng số. `23505` làm hỏng cả transaction ⇒ thử
     /// lại **một** lần bằng UoW mới; lỗi khác hoặc hỏng lần hai thì để nổi lên.
     /// </summary>
-    private async Task<OrderReturn> TaoVaThuLaiAsync(YeuCauTao yeuCau)
+    private async Task<OrderReturn> TaoVaThuLaiAsync(YeuCauTao yeuCau, Func<Guid, Task> kiemKhoNhan)
     {
         for (var lan = 1; ; lan++)
         {
             try
             {
                 using var uow = UowManager.Begin(requiresNew: true, isTransactional: true);
-                var phieu = await TaoTrongUowAsync(yeuCau);
+                var phieu = await TaoTrongUowAsync(yeuCau, kiemKhoNhan);
                 await uow.CompleteAsync();
                 return phieu;
             }
@@ -154,7 +161,7 @@ public class OrderReturnService : DomainService
         }
     }
 
-    private async Task<OrderReturn> TaoTrongUowAsync(YeuCauTao yeuCau)
+    private async Task<OrderReturn> TaoTrongUowAsync(YeuCauTao yeuCau, Func<Guid, Task> kiemKhoNhan)
     {
         var (orderId, at) = (yeuCau.OrderId, yeuCau.At);
         var daCo = await _phieuTra.FirstOrDefaultAsync(x => x.IdempotencyKey == yeuCau.IdempotencyKey);
@@ -195,6 +202,8 @@ public class OrderReturnService : DomainService
             yeuCau.Id, orderId, await CapSoPhieuAsync(at), don.ChannelCode, yeuCau.WarehouseId, yeuCau.ReasonCode,
             yeuCau.ReasonText, yeuCau.IdempotencyKey, BamPayload(yeuCau), yeuCau.ActorType.ToString(), yeuCau.ActorId,
             refundCurrency: don.Currency, correlationId: MaTuongQuan());
+
+        await kiemKhoNhan(yeuCau.WarehouseId);      // trước `TaoDongTraAsync`: bước đó đã giữ chỗ `ReturnedQuantity`
 
         var dongTra = await TaoDongTraAsync(phieu, don, yeuCau.Lines);
 
@@ -280,7 +289,7 @@ public class OrderReturnService : DomainService
                 TenChinhSach.TraHang_SoLanHoanToiDa, giaTriTho, macDinh);
         }
 
-        return (int)Math.Floor(soLan);
+        return KepSoNguyen(TenChinhSach.TraHang_SoLanHoanToiDa, soLan, int.MaxValue);
     }
 
     /// <summary>Setting sai định dạng ⇒ dùng mặc định và ghi cảnh báo, không làm chết API.</summary>
@@ -296,7 +305,22 @@ public class OrderReturnService : DomainService
                 TenChinhSach.DonHang_CuaSoDoiTra_Ngay, giaTriTho);
         }
 
-        return (int)Math.Floor(soNgay);
+        return KepSoNguyen(TenChinhSach.DonHang_CuaSoDoiTra_Ngay, soNgay, TranCuaSoDoiTra_Ngay);
+    }
+
+    /// <summary>100 năm, coi như không giới hạn; lớn hơn nữa thì `TimeSpan.FromDays` tràn số.</summary>
+    private const int TranCuaSoDoiTra_Ngay = 36_500;
+
+    /// <summary>Setting quá lớn ⇒ dùng trần và ghi cảnh báo; để nguyên thì ép kiểu tràn số và API ra `500`.</summary>
+    private int KepSoNguyen(string ten, decimal so, int tran)
+    {
+        if (so <= tran)
+        {
+            return (int)Math.Floor(so);
+        }
+
+        Logger.LogWarning("Setting {Ten} = {GiaTri} vượt trần {Tran} ⇒ dùng trần. [SAL-006-SETTING]", ten, so, tran);
+        return tran;
     }
 
     /// <summary>Giữ chỗ trả trên dòng đơn và dựng dòng trả với tiền hoàn theo `BR-SAL-006-005`. **Chưa** ghi dòng trả.</summary>
@@ -391,10 +415,20 @@ public class OrderReturnService : DomainService
         return false;
     }
 
-    public async Task<OrderReturn> DuyetAsync(Guid id, StatusActorType actorType, Guid? actorId, DateTime? atUtc = null)
+    /// <param name="kiemKhoNhan">Như ở <see cref="TaoPhieuAsync"/>. Từ chối và huỷ không kiểm kho: đó là lối ra của phiếu có kho hỏng.</param>
+    public async Task<OrderReturn> DuyetAsync(
+        Guid id, StatusActorType actorType, Guid? actorId, Func<Guid, Task> kiemKhoNhan, DateTime? atUtc = null)
     {
+        ArgumentNullException.ThrowIfNull(kiemKhoNhan);
+
         var phieu = await KhoaVaLayAsync(id);
         var truoc = phieu.Status;
+
+        // Trạng thái xét trước kho: phiếu không còn `Requested` thì `Duyet` ném `Sales:0010`, dù kho cũng hỏng.
+        if (truoc == ReturnLifecycleStatus.Requested)
+        {
+            await kiemKhoNhan(phieu.WarehouseId);
+        }
 
         phieu.Duyet(actorType.ToString(), actorId);
 

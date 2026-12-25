@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 
+import enMessages from "../messages/en.json";
+import viMessages from "../messages/vi.json";
 import type { OrderDetailDto, OrderLineItemDto } from "./order";
 import {
+  CREATE_ERROR_KEYS,
   buildCreateReturn,
   canRequestReturn,
   canViewReturns,
@@ -198,12 +201,42 @@ describe("gửi và đọc kết quả", () => {
     [403, "eCommerce:Order:0010", "orderState", true],
     [409, "eCommerce:Return:0005", "window", false],
     [400, "eCommerce:Sales:0011", "overQuantity", false],
-    [409, "eCommerce:Sales:0010", "state", false],
+    [409, "eCommerce:Sales:0010", "rejected", false],
     [400, null, "invalid", false],
     [403, null, "denied", false],
     [401, null, "signedOut", false],
     [500, null, "unknownOutcome", false],
   ])("HTTP %i mã %s ⇒ %s", (status, code, key, close) => {
     expect(describeCreateFailure({ status, code, message: "m" })).toMatchObject({ key, close });
+  });
+});
+
+/** `SAL-006` §10, TC-60: thân lỗi đúng hình dạng Host trả — `message` là câu chung của ABP, lý do ở `data.lyDo`. */
+describe("thân lỗi thật của Host (TC-60)", () => {
+  const GENERIC = "An internal error occurred during your request!";
+  const body: CreateReturnInput = { orderId: "o1", reasonCode: "HANG_LOI", idempotencyKey: "key-1", lines: [] };
+
+  it.each([
+    ["eCommerce:Inventory:0002", "warehouseUnavailable"],
+    ["eCommerce:Order:0002", "orderChanged"],
+    ["eCommerce:Sales:0010", "rejected"],
+    ["eCommerce:Money:0001", "rejected"],
+  ])("%s → %s, giữ form, chỉ câu của màn + mã", async (code, key) => {
+    const payload = {
+      error: { code, message: GENERIC, details: null, data: { lyDo: "Kho đã NGỪNG dùng." }, validationErrors: null },
+    };
+    const send = async () => new Response(JSON.stringify(payload), { status: 403 });
+
+    const result = await postCreateReturn(body, send);
+
+    expect(!result.ok && describeCreateFailure(result.error)).toMatchObject({ key, code, detail: null, close: false });
+  });
+
+  it("mọi khoá lỗi có câu ở cả hai ngôn ngữ; kho ngừng khi tạo gợi ý chọn kho khác", () => {
+    for (const messages of [viMessages, enMessages]) {
+      expect(Object.keys(messages.common.orderReturns.create.errors).sort()).toEqual([...CREATE_ERROR_KEYS].sort());
+    }
+    expect(viMessages.common.orderReturns.create.errors.warehouseUnavailable).toMatch(/chọn kho khác/i);
+    expect(enMessages.common.orderReturns.create.errors.warehouseUnavailable).toMatch(/choose another warehouse/i);
   });
 });

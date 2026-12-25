@@ -259,6 +259,9 @@ export const RETURN_ERROR_KEYS = [
   "paymentUnresolved",
   "multiplePayments",
   "orderState",
+  "orderChanged",
+  "warehouseApprove",
+  "warehouseReceive",
   "busy",
   "rejected",
   "invalid",
@@ -275,7 +278,7 @@ export type ReturnFailure = {
   reload: boolean;
   tone: "danger" | "warning";
   code: string | null;
-  /** Câu của server, chỉ dùng cho `invalid` (lỗi trường) và mã chưa có câu riêng. */
+  /** Câu của server, chỉ cho `invalid` (lỗi trường, không có mã): lỗi `eCommerce:*` không mang câu cho người dùng. */
   detail: string | null;
 };
 
@@ -295,9 +298,9 @@ const BY_CODE: Record<string, ReturnErrorKey> = {
   "eCommerce:Payment:0011": "paymentUnresolved",
   "eCommerce:Payment:0012": "multiplePayments",
   "eCommerce:Order:0001": "orderState",
+  "eCommerce:Order:0002": "orderChanged",
   "eCommerce:Order:0006": "orderState",
   "eCommerce:Order:0010": "orderState",
-  "eCommerce:Sales:0010": "state",
   "eCommerce:Lock:0001": "busy",
 };
 
@@ -307,12 +310,17 @@ const WARNING_KEYS: ReturnErrorKey[] = ["unknownRefund", "unknownOutcome", "paym
 /** Hai ca không đổi gì ở server và người dùng sửa được ngay trên form. */
 const KEEP_FORM_KEYS: ReturnErrorKey[] = ["invalid", "evidenceRequired", "signedOut"];
 
-/** Phân loại theo `error.code`; chỉ lỗi không có mã mới đọc theo HTTP (`D-654`). */
-export function describeReturnFailure(error: unknown): ReturnFailure {
+/**
+ * Phân loại theo `error.code`; chỉ lỗi không có mã mới đọc theo HTTP (`D-654`). Mã chưa có câu riêng (kể cả
+ * `Sales:0010`) ⇒ câu chung `rejected` + mã. Kho ngừng dùng: việc cần làm khác nhau theo thao tác (`D-682`).
+ */
+export function describeReturnFailure(error: unknown, action: ReturnActionId): ReturnFailure {
   const e = readReturnError(error);
 
   let key: ReturnErrorKey;
-  if (e.kind === "business") key = BY_CODE[e.code ?? ""] ?? "rejected";
+  // Duyệt không được thì huỷ, không từ chối: đơn bị từ chối không tạo được phiếu khác (SRS §3.1 #3).
+  if (e.code === "eCommerce:Inventory:0002") key = action === "approve" ? "warehouseApprove" : "warehouseReceive";
+  else if (e.kind === "business") key = BY_CODE[e.code ?? ""] ?? "rejected";
   else if (e.kind === "system") key = e.status === 401 ? "signedOut" : "unknownOutcome";
   else key = e.kind;
 
@@ -321,6 +329,6 @@ export function describeReturnFailure(error: unknown): ReturnFailure {
     reload: !KEEP_FORM_KEYS.includes(key),
     tone: WARNING_KEYS.includes(key) ? "warning" : "danger",
     code: e.code,
-    detail: key === "invalid" || key === "rejected" ? e.message : null,
+    detail: key === "invalid" ? e.message : null,
   };
 }

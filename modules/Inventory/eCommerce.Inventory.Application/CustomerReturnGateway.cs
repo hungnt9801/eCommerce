@@ -35,6 +35,15 @@ public class CustomerReturnGateway : ApplicationService, ICustomerReturnGateway
         _posting = posting;
     }
 
+    public async Task KiemKhoNhanAsync(Guid warehouseId)
+    {
+        var kho = await _kho.FindAsync(warehouseId)
+            ?? throw new BusinessException(InventoryErrorCodes.KhoNgungHoatDong)
+                .WithData("warehouseId", warehouseId).WithData("lyDo", "Kho KHÔNG tồn tại.");
+
+        kho.YeuCauDangHoatDong();
+    }
+
     public Task<Guid> NhapHangKhachTraAsync(
         Guid warehouseId,
         string number,
@@ -92,11 +101,7 @@ public class CustomerReturnGateway : ApplicationService, ICustomerReturnGateway
             return daCo.Id;
         }
 
-        var kho = await _kho.FindAsync(warehouseId)
-            ?? throw new BusinessException(InventoryErrorCodes.KhoNgungHoatDong)
-                .WithData("warehouseId", warehouseId).WithData("lyDo", "Kho KHÔNG tồn tại.");
-
-        kho.YeuCauDangHoatDong();
+        await KiemKhoNhanAsync(warehouseId);
 
         var ct = new StockDocument(
             GuidGenerator.Create(), StockDocumentType.CustomerReturn, number, warehouseId, atUtc)

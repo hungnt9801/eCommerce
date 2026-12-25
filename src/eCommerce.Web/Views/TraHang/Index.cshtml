@@ -24,8 +24,8 @@
 
     // Chép guard của `OrderReturnService.GhiNhanHoanTienAsync`; ẩn form không phải là bảo vệ.
     bool TienConMo(OrderReturnDto r) => r.RefundStatus is "Pending" or "Failed";
-    bool HoanDuoc(OrderReturnDto r) => TienConMo(r)
-        && (r.GoodsStatus == "Received" || (!doiNhanDuHang && r.GoodsStatus != "NotReturned"));
+    bool HoanDuoc(OrderReturnDto r) => TienConMo(r) && r.Status != "Requested"
+        &&(r.GoodsStatus == "Received" || (!doiNhanDuHang && r.GoodsStatus != "NotReturned"));
 }
 
 @* 🆕 `S14` PHẦN E — MÀN HÌNH PHIẾU TRẢ HÀNG (RMA), `SAL-006` §32.

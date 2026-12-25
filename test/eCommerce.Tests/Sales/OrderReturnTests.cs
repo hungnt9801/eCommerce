@@ -243,6 +243,7 @@ public class OrderReturnTests
     {
         var phieu = Tao();
         phieu.KhoiTaoTienHoan(200_000m);                    // phiếu chờ hoàn (`Pending`)
+        phieu.Duyet("Staff", Guid.NewGuid());               // chưa duyệt thì không hoàn (`D-681`)
 
         Assert.Equal(SalesErrorCodes.PhieuTraKhongHopLe,
             Assert.Throws<BusinessException>(() => phieu.GhiNhanHoanTien(0m, ReturnRefundMethod.Manual, 200_000m)).Code);

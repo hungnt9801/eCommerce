@@ -210,6 +210,8 @@ public class OrderReturnNhanHangTests
         public List<(string So, bool HangLoi, string Dong, Guid Id)> LanGoi { get; } = [];
         public bool HangLoiNem { get; set; }
 
+        public Task KiemKhoNhanAsync(Guid warehouseId) => throw new NotSupportedException("Nhận hàng không gọi phép kiểm kho riêng.");
+
         public Task<Guid> NhapHangKhachTraAsync(
             Guid warehouseId, string number, IReadOnlyCollection<(string Sku, int Quantity)> lines, DateTime atUtc, string? note = null)
             => Ghi(warehouseId, number, lines, false);

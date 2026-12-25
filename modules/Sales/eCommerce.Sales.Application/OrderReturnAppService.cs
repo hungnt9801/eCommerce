@@ -157,7 +157,7 @@ public class OrderReturnAppService : ApplicationService, IOrderReturnAppService
         var phieu = await _xuLy.TaoPhieuAsync(
             input.OrderId, input.WarehouseId, input.ReasonCode, input.ReasonText,
             input.Lines.Select(l => (l.OrderLineId, l.Quantity)).ToList(),
-            input.IdempotencyKey, StatusActorType.Staff, CurrentUser.Id, id: idMoi);
+            input.IdempotencyKey, StatusActorType.Staff, CurrentUser.Id, _nhapKhoHangHoan.KiemKhoNhanAsync, id: idMoi);
 
         Logger.LogInformation(
             "PHIẾU TRẢ (`S14`): {Phieu} cho đơn {Don} · {SoDong} dòng. [S14-API-TAO]",
@@ -171,7 +171,7 @@ public class OrderReturnAppService : ApplicationService, IOrderReturnAppService
 
     [Authorize(eCommerceConsts.Permissions.Orders.ReturnApprove)]
     public async Task<OrderReturnDto> DuyetAsync(Guid id)
-        => await GetAsync((await _xuLy.DuyetAsync(id, StatusActorType.Staff, CurrentUser.Id)).Id);
+        => await GetAsync((await _xuLy.DuyetAsync(id, StatusActorType.Staff, CurrentUser.Id, _nhapKhoHangHoan.KiemKhoNhanAsync)).Id);
 
     [Authorize(eCommerceConsts.Permissions.Orders.ReturnApprove)]
     public async Task<OrderReturnDto> TuChoiAsync(Guid id, LyDoTraHangInput input)

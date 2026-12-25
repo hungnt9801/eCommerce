@@ -35,6 +35,14 @@ public class OrderReturnTienHoanTests
         return phieu;
     }
 
+    /// <summary>Chưa duyệt thì không hoàn (`D-681`) ⇒ ca hoàn tiền dựng phiếu đã duyệt.</summary>
+    private static OrderReturn TaoDaDuyet()
+    {
+        var phieu = Tao();
+        phieu.Duyet("Staff", Ai);
+        return phieu;
+    }
+
     private static void NhanDu(OrderReturn phieu)
     {
         phieu.Duyet("Staff", Ai);
@@ -115,16 +123,16 @@ public class OrderReturnTienHoanTests
     [Fact]
     public void Hoan_mot_phan_roi_du__Pending_roi_Succeeded__moi_lan_tang_Version_hai()
     {
-        var phieu = Tao();
+        var phieu = TaoDaDuyet();
 
         phieu.GhiNhanHoanTien(50_000m, ReturnRefundMethod.Manual, 200_000m);
         Assert.Equal(ReturnRefundStatus.Pending, phieu.RefundStatus);
-        Assert.Equal(2, phieu.Version);
+        Assert.Equal(3, phieu.Version);
 
         phieu.GhiNhanHoanTien(150_000m, ReturnRefundMethod.Manual, 200_000m);
         Assert.Equal(ReturnRefundStatus.Succeeded, phieu.RefundStatus);
         Assert.Equal(200_000m, phieu.RefundedAmount);
-        Assert.Equal(4, phieu.Version);
+        Assert.Equal(5, phieu.Version);
 
         // Hấp thụ: trần còn rộng vẫn không hoàn thêm ⇒ chặn là do trạng thái, không phải do trần.
         Assert.Equal(SalesErrorCodes.PhieuTraKhongHopLe,
@@ -135,25 +143,25 @@ public class OrderReturnTienHoanTests
     [Fact]
     public void Hoan_vuot_so_de_nghi__NEM_Return_0007__khong_ghi_gi()
     {
-        var phieu = Tao();
+        var phieu = TaoDaDuyet();
 
         Assert.Equal("eCommerce:Return:0007",
             Ma(() => phieu.GhiNhanHoanTien(200_001m, ReturnRefundMethod.Manual, 200_000m)));
         Assert.Equal(0m, phieu.RefundedAmount);
         Assert.Equal(ReturnRefundStatus.Pending, phieu.RefundStatus);
-        Assert.Equal(0, phieu.Version);
+        Assert.Equal(1, phieu.Version);
     }
 
     [Fact]
     public void Hoan_vuot_do_CONG_DON__NEM_Return_0007()
     {
-        var phieu = Tao();
+        var phieu = TaoDaDuyet();
         phieu.GhiNhanHoanTien(150_000m, ReturnRefundMethod.Manual, 200_000m);
 
         Assert.Equal("eCommerce:Return:0007",
             Ma(() => phieu.GhiNhanHoanTien(50_001m, ReturnRefundMethod.Manual, 200_000m)));
         Assert.Equal(150_000m, phieu.RefundedAmount);
-        Assert.Equal(2, phieu.Version);
+        Assert.Equal(3, phieu.Version);
     }
 
     /// <summary>BR-SAL-006-010 — làm tròn về đồng (nửa ra xa 0) **rồi mới** so trần: số được so cũng là số được lưu.</summary>
@@ -162,7 +170,7 @@ public class OrderReturnTienHoanTests
     [InlineData(49_999.5, 50_000, ReturnRefundStatus.Pending)]
     public void Hoan_so_le__lam_tron_ve_dong_roi_moi_so_tran_va_luu(double nhap, int daLuu, ReturnRefundStatus trangThai)
     {
-        var phieu = Tao();
+        var phieu = TaoDaDuyet();
 
         phieu.GhiNhanHoanTien((decimal)nhap, ReturnRefundMethod.Manual, 200_000m);
 
@@ -176,13 +184,13 @@ public class OrderReturnTienHoanTests
     [InlineData(0.4, "eCommerce:Sales:0010")]
     public void Hoan_so_le__sau_lam_tron_vuot_tran_hoac_bang_0__NEM__khong_doi_gi(double nhap, string ma)
     {
-        var phieu = Tao();
+        var phieu = TaoDaDuyet();
 
         Assert.Equal(ma, Ma(() => phieu.GhiNhanHoanTien((decimal)nhap, ReturnRefundMethod.Manual, 200_000m)));
 
         Assert.Equal(0m, phieu.RefundedAmount);
         Assert.Equal(ReturnRefundStatus.Pending, phieu.RefundStatus);
-        Assert.Equal(0, phieu.Version);
+        Assert.Equal(1, phieu.Version);
     }
 
     [Fact]
@@ -278,13 +286,53 @@ public class OrderReturnTienHoanTests
     public void Tu_choi_hoac_huy_khi_da_co_tien_ra__NEM_Return_0012__khong_doi_gi(bool tuChoi)
     {
         var phieu = Tao();
-        phieu.GhiNhanHoanTien(10_000m, ReturnRefundMethod.Manual, 200_000m);
+        // Phiếu `Requested` không còn hoàn được (`D-681`), nhưng dữ liệu ghi trước đó có thể đã ra tiền ⇒ đặt thẳng để khoá guard.
+        typeof(OrderReturn).GetProperty(nameof(OrderReturn.RefundedAmount))!.SetValue(phieu, 10_000m);
 
         Assert.Equal("eCommerce:Return:0012", Ma(() => TuChoiHoacHuy(phieu, tuChoi)));
 
         Assert.Equal(ReturnLifecycleStatus.Requested, phieu.Status);
         Assert.Equal(ReturnRefundStatus.Pending, phieu.RefundStatus);
-        Assert.Equal(2, phieu.Version);
+        Assert.Equal(0, phieu.Version);
+    }
+
+    [Fact]
+    public void Huy_phieu_da_duyet_va_da_hoan__NEM_Return_0012__khong_doi_gi()
+    {
+        var phieu = TaoDaDuyet();
+        phieu.GhiNhanHoanTien(10_000m, ReturnRefundMethod.Manual, 200_000m);
+
+        Assert.Equal("eCommerce:Return:0012", Ma(() => phieu.Huy("Staff", Ai, "Khách đổi ý")));
+
+        Assert.Equal(ReturnLifecycleStatus.Approved, phieu.Status);
+        Assert.Equal(ReturnRefundStatus.Pending, phieu.RefundStatus);
+        Assert.Equal(3, phieu.Version);
+    }
+
+    /// <summary>TC-58 (`D-681`): cả hai đường hoàn, ở tầng entity; chốt tiền hoàn thì không đòi duyệt.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TC58_phieu_chua_duyet__khong_hoan__NEM_Sales_0010(bool quaCong)
+    {
+        var phieu = Tao();
+
+        Assert.Equal(SalesErrorCodes.PhieuTraKhongHopLe, Ma(() =>
+        {
+            if (quaCong)
+            {
+                phieu.BatDauHoanQuaCong();
+            }
+            else
+            {
+                phieu.GhiNhanHoanTien(1m, ReturnRefundMethod.Manual, 200_000m);
+            }
+        }));
+
+        Assert.Equal((0m, ReturnRefundStatus.Pending, 0), (phieu.RefundedAmount, phieu.RefundStatus, phieu.Version));
+
+        phieu.ChotTienHoan("Khách bỏ");
+        Assert.Equal(ReturnRefundStatus.NotRequired, phieu.RefundStatus);
     }
 
     [Theory]
@@ -476,10 +524,10 @@ public class OrderReturnTienHoanTests
         public Task<OrderReturn> TaoPhieuAsync(
             Guid donId, Guid khoId, string lyDo, string? ghiChu, (Guid, int)[] dong, string khoa,
             StatusActorType kieu, Guid? ai, DateTime? luc = null)
-            => sut.TaoPhieuAsync(donId, khoId, lyDo, ghiChu, dong, khoa, kieu, ai, luc);
+            => sut.TaoPhieuAsync(donId, khoId, lyDo, ghiChu, dong, khoa, kieu, ai, _ => Task.CompletedTask, luc);
 
         public Task<OrderReturn> DuyetAsync(Guid id, StatusActorType kieu, Guid? ai)
-            => ChayAsync(() => sut.DuyetAsync(id, kieu, ai));
+            => ChayAsync(() => sut.DuyetAsync(id, kieu, ai, _ => Task.CompletedTask));
 
         public Task<OrderReturn> TuChoiAsync(Guid id, string lyDo, StatusActorType kieu, Guid? ai)
             => ChayAsync(() => sut.TuChoiAsync(id, lyDo, kieu, ai));

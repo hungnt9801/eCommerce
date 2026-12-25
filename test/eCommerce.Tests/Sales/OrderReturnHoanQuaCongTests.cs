@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using eCommerce.Orders;
 using eCommerce.PaymentHub;
 using eCommerce.Sales;
+using eCommerce.Sales.Dtos;
 using Microsoft.AspNetCore.Authorization;
 using Volo.Abp;
 using Volo.Abp.Uow;
@@ -46,6 +47,63 @@ public class OrderReturnHoanQuaCongTests
 
         Assert.Equal((0, 0), (bo.Cong.SoLanDocSoDu, bo.Uow.LanBegin.Count));
         Assert.Empty(bo.Khoa.TenDaXin);
+    }
+
+    // ── TC-58 (`D-681`), BR-SAL-006-001/009: phiếu chưa duyệt không hoàn, ở tầng dịch vụ ─────────────
+
+    /// <summary>
+    /// Shop tắt `Returns.RequireGoodsReceipt` (`false`) nên không còn phép kiểm hàng nào chặn hộ: chỉ còn điều kiện "đã duyệt".
+    /// (i) hoàn tay, (ii) qua cổng: 0 `OrdRefunds`, 0 lời gọi cổng; (iv) cũng phiếu đó, duyệt rồi thì hoàn được.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TC58_i_ii_iv_phieu_Requested__NEM_Sales_0010__0_OrdRefunds__duyet_roi_hoan_duoc(bool quaCong)
+    {
+        using var bo = new BoHoanQuaCong(doiNhanHang: "false", daDuyet: false);
+        Task Hoan() => quaCong ? bo.HoanCongAsync(1, 200_000m) : bo.HoanTayAsync(1, 200_000m);
+
+        var loi = await Assert.ThrowsAsync<BusinessException>(Hoan);
+
+        Assert.Equal(Sales0010, loi.Code);
+        Assert.Contains("chưa được duyệt", (string)loi.Data["lyDo"]!, StringComparison.Ordinal);
+        Assert.Equal((0, 0), (bo.LanHoan.SoLanChen, bo.LichSu.SoLanChen));
+        Assert.Equal((0, 0, 0, 0), (bo.Cong.DaChuanBi.Count, bo.Cong.DaGui.Count, bo.Cong.DaGhi.Count, bo.SuKien.DaPhat.Count));
+        Assert.Equal(
+            (ReturnLifecycleStatus.Requested, ReturnRefundStatus.Pending, 0m, 0),
+            (bo.P.Status, bo.P.RefundStatus, bo.P.RefundedAmount, bo.P.Version));
+
+        bo.P.Duyet("Staff", BoHoanQuaCong.Ai);
+        await Hoan();
+
+        Assert.Equal((ReturnRefundStatus.Succeeded, 200_000m), (bo.P.RefundStatus, bo.P.RefundedAmount));
+        Assert.Single(bo.LanHoan.TatCa);
+    }
+
+    /// <summary>TC-58 (iii): chốt tiền hoàn không chi tiền nên không đòi phiếu đã duyệt.</summary>
+    [Fact]
+    public async Task TC58_iii_phieu_Requested__chot_tien_hoan_van_duoc__0_OrdRefunds()
+    {
+        using var bo = new BoHoanQuaCong(doiNhanHang: "false", daDuyet: false);
+
+        using (var u = bo.Uow.MoUowNgoai())
+        {
+            var dto = await bo.Sut.ChotTienHoanAsync(bo.P.Id, new ChotTienHoanInput { LyDo = "Khách bỏ" });
+            await u.CompleteAsync();
+            Assert.Equal("NotRequired", dto.RefundStatus);
+        }
+
+        Assert.Equal(ReturnLifecycleStatus.Requested, bo.P.Status);
+        Assert.Empty(bo.LanHoan.TatCa);
+    }
+
+    /// <summary>`Returns.MaxRefundAttempts` quá lớn thì kẹp về trần, không ép kiểu tràn số.</summary>
+    [Fact]
+    public async Task Tran_so_lan_hoan_qua_lon__khong_tran_so__van_hoan_duoc()
+    {
+        using var bo = new BoHoanQuaCong(toiDa: "99999999999");
+
+        Assert.Equal("Succeeded", (await bo.HoanCongAsync(1, 200_000m)).RefundStatus);
     }
 
     // ── Đường thành công: hai UoW, cổng ở giữa ────────────────────────────────────────────────────

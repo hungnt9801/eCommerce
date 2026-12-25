@@ -15,9 +15,10 @@ import "./Select.css";
 /**
  * Select on Radix. The trigger reuses the input recipe (`--control-h` height,
  * `--border-strong` boundary, input focus ring); the content is a dropdown on
- * `--surface-overlay`/`--shadow-md` at `--z-dropdown`. Selected items show a
- * decorative check glyph and use `--text`. Radix owns the combobox/listbox
- * roles, arrow navigation and typeahead (BR-07).
+ * `--surface-overlay`/`--shadow-md` at `--z-dialog`, so a list opened inside a
+ * Dialog stays above it. Selected items show a decorative check glyph and use
+ * `--text`. Radix owns the combobox/listbox roles, arrow navigation and
+ * typeahead (BR-07).
  */
 export const Select = RadixSelect.Root;
 

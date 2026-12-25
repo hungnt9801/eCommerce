@@ -490,9 +490,17 @@ public class OrderReturn : FullAuditedAggregateRoot<Guid>, IMultiTenant
         }
     }
 
-    /// <summary>Hàng phải về đủ mới hoàn (`Returns.RequireGoodsReceipt`); khách không gửi hàng thì cấm hoàn bất kể thiết lập (`D-656`).</summary>
+    /// <summary>
+    /// Phiếu chưa duyệt không hoàn (`D-681`) và khách không gửi hàng cũng không (`D-656`), bất kể thiết lập; còn lại hàng phải về
+    /// đủ khi `Returns.RequireGoodsReceipt`. Không đặt phép "đã duyệt" vào <see cref="KiemTienConMo"/>: chốt tiền hoàn không chi tiền.
+    /// </summary>
     public void KiemHangTruocKhiHoan(bool doiNhanDuHang)
     {
+        if (Status == ReturnLifecycleStatus.Requested)
+        {
+            throw Loi("Phiếu chưa được duyệt ⇒ chưa hoàn tiền được.").WithData("status", Status.ToString());
+        }
+
         if (GoodsStatus == ReturnGoodsStatus.NotReturned)
         {
             throw Loi("Khách không gửi hàng về ⇒ không hoàn tiền, phiếu chỉ huỷ được.").WithData("goods", GoodsStatus.ToString());

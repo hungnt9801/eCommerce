@@ -130,14 +130,19 @@ public class OrderReturnApiTests
             (typeof(ReceiveOrderReturnLineInput), nameof(ReceiveOrderReturnLineInput.ReceivedQuantity))
         }.Select(x => (Cho: $"{x.Lop.Name}.{x.Ten}", Kieu: x.Lop.GetProperty(x.Ten)!.PropertyType)).ToList();
 
-        var thamSo = typeof(ICustomerReturnGateway).GetMethods()
+        // Phép kiểm kho chỉ đọc (`D-682`) không mang số lượng ⇒ loại đúng nó, theo tên. Chữ ký của nó chỉ có mã kho.
+        var method = typeof(ICustomerReturnGateway).GetMethods()
+            .Where(m => m.Name != nameof(ICustomerReturnGateway.KiemKhoNhanAsync)).ToList();
+        var kiemKho = typeof(ICustomerReturnGateway).GetMethod(nameof(ICustomerReturnGateway.KiemKhoNhanAsync))!;
+        Assert.Equal([typeof(Guid)], kiemKho.GetParameters().Select(p => p.ParameterType));
+        var thamSo = method
             .SelectMany(m => m.GetParameters()
                 .SelectMany(p => p.ParameterType.IsGenericType ? p.ParameterType.GetGenericArguments() : [])
                 .Where(t => t.IsGenericType && t.GetGenericTypeDefinition() == typeof(ValueTuple<,>))
                 .Select(t => (Cho: $"ICustomerReturnGateway.{m.Name}", Kieu: t.GetGenericArguments()[1])))
             .ToList();
 
-        Assert.Equal(typeof(ICustomerReturnGateway).GetMethods().Length, thamSo.Count);     // mỗi method có đúng một danh sách số lượng
+        Assert.Equal(method.Count, thamSo.Count);     // mỗi method có đúng một danh sách số lượng
         var kieu = typeof(OrderLine).GetProperty(nameof(OrderLine.Quantity))!.PropertyType;
         Assert.All(thuocTinh.Concat(thamSo), x => Assert.True(x.Kieu == kieu, $"{x.Cho}: {x.Kieu.Name} ≠ {kieu.Name}"));
     }

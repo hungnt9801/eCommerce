@@ -281,13 +281,13 @@ describe("gửi thao tác", () => {
     const result = await postReturnAction("r1", "refundGateway", {}, send);
     expect(result.ok).toBe(false);
     expect(send).toHaveBeenCalledTimes(1);
-    expect(describeReturnFailure(!result.ok && result.error)).toMatchObject({ key: "unknownOutcome", reload: true });
+    expect(describeReturnFailure(!result.ok && result.error, "refundGateway")).toMatchObject({ key: "unknownOutcome", reload: true });
   });
 });
 
 describe("lỗi → thông điệp", () => {
   const failure = (status: number, code: string | null = null) =>
-    describeReturnFailure({ status, code, message: "m" });
+    describeReturnFailure({ status, code, message: "m" }, "receive");
 
   it.each([
     [409, "eCommerce:Return:0001", "state"],
@@ -306,7 +306,7 @@ describe("lỗi → thông điệp", () => {
     [403, "eCommerce:Order:0001", "orderState"],
     [403, "eCommerce:Order:0006", "orderState"],
     [403, "eCommerce:Order:0010", "orderState"],
-    [409, "eCommerce:Sales:0010", "state"],
+    [409, "eCommerce:Sales:0010", "rejected"],
     [409, "eCommerce:Lock:0001", "busy"],
     [403, "eCommerce:Khac:0001", "rejected"],
     [404, null, "notFound"],
@@ -336,5 +336,41 @@ describe("lỗi → thông điệp", () => {
     }
     expect(vi.common.orderReturns.actions.errors.unknownRefund).not.toMatch(/thất bại/i);
     expect(en.common.orderReturns.actions.errors.unknownRefund).not.toMatch(/fail/i);
+  });
+});
+
+/** `SAL-006` §10, TC-60: thân lỗi đúng hình dạng Host trả — `message` là câu chung của ABP, lý do ở `data.lyDo`. */
+describe("thân lỗi thật của Host (TC-60)", () => {
+  const GENERIC = "An internal error occurred during your request!";
+
+  const sendFailing = async (action: ReturnActionId, code: string) => {
+    const body = {
+      error: { code, message: GENERIC, details: null, data: { lyDo: "Kho đã NGỪNG dùng." }, validationErrors: null },
+    };
+    const send = async () => new Response(JSON.stringify(body), { status: 403 });
+    const result = await postReturnAction("r1", action, undefined, send);
+    return describeReturnFailure(!result.ok && result.error, action);
+  };
+
+  it.each<[ReturnActionId, string, string]>([
+    ["approve", "eCommerce:Inventory:0002", "warehouseApprove"],
+    ["receive", "eCommerce:Inventory:0002", "warehouseReceive"],
+    ["approve", "eCommerce:Order:0002", "orderChanged"],
+    ["receive", "eCommerce:Order:0002", "orderChanged"],
+    ["receive", "eCommerce:Money:0001", "rejected"],
+    ["settle", "eCommerce:Sales:0010", "rejected"],
+  ])("%s gặp %s → %s, chỉ câu của màn + mã", async (action, code, key) => {
+    await expect(sendFailing(action, code)).resolves.toMatchObject({ key, code, detail: null, tone: "danger" });
+  });
+
+  it("kho ngừng khi duyệt khuyên huỷ, không khuyên từ chối; khi nhận hàng báo quản lý kho", () => {
+    const viErrors = vi.common.orderReturns.actions.errors;
+    const enErrors = en.common.orderReturns.actions.errors;
+    expect(viErrors.warehouseApprove).toMatch(/huỷ phiếu/i);
+    expect(viErrors.warehouseApprove).not.toMatch(/từ chối/i);
+    expect(enErrors.warehouseApprove).toMatch(/cancel/i);
+    expect(enErrors.warehouseApprove).not.toMatch(/reject/i);
+    expect(viErrors.warehouseReceive).toMatch(/quản lý kho/i);
+    expect(enErrors.warehouseReceive).toMatch(/warehouse manager/i);
   });
 });

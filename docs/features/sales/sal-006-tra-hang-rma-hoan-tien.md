@@ -3032,6 +3032,14 @@ Thiết kế: [SAL-006-arch](SAL-006-arch.md) §6 hàng `W30-2a`…`W30-2h`, §7
 - **Số đơn + ngày tạo (`D-680` (1)ⓐ):** `OrderReturnDto` thêm `OrderNumber` (nullable) và `CreationTime` ở mọi đường trả DTO; số đơn đọc bằng một truy vấn cho cả trang, qua tenant filter; đã sinh lại `openapi.v1.json` và `schema.d.ts`. Web Admin đã hiện cả hai.
 - **Test đã có:** đơn vị `OrderReturnSoDonNgayTaoTests`, `OrderReturnNhanHangTests` (ca `NotReturned`); số đơn qua HTTP và giữa hai tenant ở `SalesOrderReturnHostTests.Http.cs`; FE `order-return.test.ts`, `order-return-actions.test.ts`, `order-return-create.test.ts` (chỉ hàm thuần). **Chưa có:** ca trình duyệt hay so ảnh cho ba chỗ ở §10, và ca vai không có quyền xem kho (`D-679`, `qa` làm ở `W30-4`).
 
+**Đã làm — `W30-4`, phần server** (0 migration, 0 enum, 0 mã lỗi mới)
+
+- **Phiếu chưa duyệt không hoàn (`D-681`):** `OrderReturn.KiemHangTruocKhiHoan` NÉM `Sales:0010` khi `Requested`, bất kể cờ; chốt tiền hoàn không đổi.
+- **Kiểm kho nhận (`D-682`):** `ICustomerReturnGateway.KiemKhoNhanAsync`, dùng chung với hai method nhập kho; `OrderReturnService.TaoPhieuAsync` và `DuyetAsync` nhận delegate bắt buộc.
+- **Màn MVC `/TraHang` (§10):** hiện mã + `lyDo`, không hiện `ex.Message`.
+- **Setting quá lớn:** `Orders.ReturnWindowDays` kẹp ở 36.500 ngày, `Returns.MaxRefundAttempts` kẹp ở `int.MaxValue`, ghi `Warning`; trước đó ra `500`.
+- **Chưa có ở phần này:** câu lỗi của Web Admin (§10, TC-60 vế FE).
+
 **Chưa làm**
 
 - Hai cột phân bổ của dòng trả còn `NULL` ở phiếu tạo trước `W30-2b` (công thức F18 chưa sửa) ⇒ các phiếu đó là "phiếu cũ sai tiền": không hoàn, không chốt, không đóng được cho tới khi có người duyệt sửa số tiền.

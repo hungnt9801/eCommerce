@@ -50,28 +50,35 @@ internal sealed class BoHoanQuaCong : IDisposable
 
     private readonly MeterListener _listener = new();
 
-    /// <summary>Phiếu 2 × 100.000, đã duyệt; đơn đã thu 200.000 qua cổng, cờ hoàn qua cổng bật.</summary>
+    /// <summary>
+    /// Phiếu 2 × 100.000, đã duyệt; đơn đã thu 200.000 qua cổng, cờ hoàn qua cổng bật. <paramref name="daDuyet"/> = `false` ⇒
+    /// phiếu còn `Requested`, hàng ở trạng thái ban đầu và <paramref name="hang"/> bị bỏ qua.
+    /// </summary>
     public BoHoanQuaCong(
         ReturnGoodsStatus hang = ReturnGoodsStatus.Received,
         string? bat = "true",
         string? toiDa = null,
         string? doiNhanHang = "true",
         decimal? daThu = 200_000m,
-        string kenh = "web")
+        string kenh = "web",
+        bool daDuyet = true)
     {
         var don = new Order(Guid.NewGuid(), "WEB-W302F", "web");
         P = new OrderReturn(Guid.NewGuid(), don.Id, "RT-1", kenh, Guid.NewGuid(), "HANG_LOI", null, "K", new string('a', 64), "Staff", Ai);
         var dong = new OrderReturnLine(Guid.NewGuid(), P.Id, Guid.NewGuid(), "SKU-1", 2, 100_000m, 0m, 0m, 2, 0);
         P.KhoiTaoTienHoan(200_000m);
-        P.Duyet("Staff", Ai);
-        if (hang is ReturnGoodsStatus.Received or ReturnGoodsStatus.PartiallyReceived)
+        if (daDuyet)
         {
-            var du = hang == ReturnGoodsStatus.Received;
-            P.NhanHang("Staff", Ai, 1, [(dong, du ? 2 : 1, ReturnDisposition.Restock)], du, DateTime.UtcNow);
-        }
-        else
-        {
-            Dat(P, nameof(OrderReturn.GoodsStatus), hang);
+            P.Duyet("Staff", Ai);
+            if (hang is ReturnGoodsStatus.Received or ReturnGoodsStatus.PartiallyReceived)
+            {
+                var du = hang == ReturnGoodsStatus.Received;
+                P.NhanHang("Staff", Ai, 1, [(dong, du ? 2 : 1, ReturnDisposition.Restock)], du, DateTime.UtcNow);
+            }
+            else
+            {
+                Dat(P, nameof(OrderReturn.GoodsStatus), hang);
+            }
         }
 
         Phieu.Them(P);

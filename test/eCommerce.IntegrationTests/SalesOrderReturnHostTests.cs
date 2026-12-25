@@ -153,9 +153,13 @@ public partial class SalesOrderReturnHostTests(LoyaltyHostFixture ha)
         {
             var phieu = await sp.GetRequiredService<OrderReturnService>().TaoPhieuAsync(
                 donId, khoId, "HANG_LOI", null, [(dongId, soLuong)], "W302A-" + Guid.NewGuid().ToString("N"),
-                StatusActorType.Staff, Guid.NewGuid(), atUtc);
+                StatusActorType.Staff, Guid.NewGuid(), KiemKho(sp), atUtc);
             return (phieu.Id, phieu.ReturnNumber);
         });
+
+    /// <summary>Phép kiểm kho thật của `Inventory`, như app service truyền vào dịch vụ miền.</summary>
+    private static Func<Guid, Task> KiemKho(IServiceProvider sp)
+        => sp.GetRequiredService<ICustomerReturnGateway>().KiemKhoNhanAsync;
 
     /// <summary>`Status|GoodsStatus|RefundStatus|RefundedAmount|Version`.</summary>
     internal async Task<string> PhieuAsync(Guid returnId)
@@ -452,7 +456,7 @@ public partial class SalesOrderReturnHostTests(LoyaltyHostFixture ha)
 
         await TrongUowAsync(async sp =>
         {
-            await sp.GetRequiredService<OrderReturnService>().DuyetAsync(phieu.Id, StatusActorType.Staff, Guid.NewGuid());
+            await sp.GetRequiredService<OrderReturnService>().DuyetAsync(phieu.Id, StatusActorType.Staff, Guid.NewGuid(), KiemKho(sp));
             benThangDaDuyet.SetResult();
 
             await Task.Delay(TimeSpan.FromSeconds(3));
@@ -495,11 +499,11 @@ public partial class SalesOrderReturnHostTests(LoyaltyHostFixture ha)
             await sp.GetRequiredService<IRepository<Order, Guid>>().GetAsync(donId);       // không nạp thì máy trạng thái đơn chặn trước
             // UoW **riêng**: gọi app service ở đây sẽ dùng chung UoW ngoài và tự chặn mình bằng khoá phiếu.
             await TrongUowAsync(sp2 => sp2.GetRequiredService<OrderReturnService>()
-                .DuyetAsync(phieu.Id, StatusActorType.Staff, Guid.NewGuid()));
+                .DuyetAsync(phieu.Id, StatusActorType.Staff, Guid.NewGuid(), KiemKho(sp2)));
             var sut = sp.GetRequiredService<OrderReturnService>();
             await (khacTruc
                 ? sut.ChotTienHoanAsync(phieu.Id, "Khách bỏ", StatusActorType.Staff, Guid.NewGuid())
-                : sut.DuyetAsync(phieu.Id, StatusActorType.Staff, Guid.NewGuid()));
+                : sut.DuyetAsync(phieu.Id, StatusActorType.Staff, Guid.NewGuid(), KiemKho(sp)));
             return true;
         }));
 
@@ -1251,6 +1255,8 @@ public partial class SalesOrderReturnHostTests(LoyaltyHostFixture ha)
     // `D-654` (4): `Order:*` cố ý chưa map ở WP-30.
     [InlineData("eCommerce:Order:0001", HttpStatusCode.Forbidden)]
     [InlineData("eCommerce:Order:0010", HttpStatusCode.Forbidden)]
+    // `D-682`: kho nhận không dùng được giữ `403` như `Order:*`, không map.
+    [InlineData("eCommerce:Inventory:0002", HttpStatusCode.Forbidden)]
     public void TC49_i_ban_do_ma_loi_cua_Host(string ma, HttpStatusCode http)
     {
         using var scope = ha.Di.CreateScope();

@@ -16,6 +16,12 @@ namespace eCommerce.Inventory;
 public interface ICustomerReturnGateway
 {
     /// <summary>
+    /// Kho nhận hàng hoàn có dùng được không (`D-682`): không có hoặc đã ngừng dùng ⇒ NÉM `Inventory:0002` kèm `lyDo`. Chỉ đọc,
+    /// không giành khoá; hai method nhập kho dùng cùng phép kiểm này.
+    /// </summary>
+    Task KiemKhoNhanAsync(Guid warehouseId);
+
+    /// <summary>
     /// Tạo + ghi sổ **một** chứng từ `CustomerReturn` cho hàng khách trả. Trả **`Id` chứng từ**.
     /// 🔒 **Idempotent theo `number`**: gọi lại cùng số chứng từ trả về chứng từ **đã có**, không nhập kho lần hai
     /// (nhập hai lần = **thừa hàng ảo**, và sổ cái append-only ⇒ sửa phải tạo chứng từ đảo).

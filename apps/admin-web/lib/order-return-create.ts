@@ -223,7 +223,8 @@ export const CREATE_ERROR_KEYS = [
   "window",
   "overQuantity",
   "orderState",
-  "state",
+  "orderChanged",
+  "warehouseUnavailable",
   "conflict",
   "busy",
   "invalid",
@@ -240,6 +241,7 @@ export type CreateFailure = {
   close: boolean;
   tone: "danger" | "warning";
   code: string | null;
+  /** Câu của server, chỉ cho `invalid` (lỗi trường, không có mã). */
   detail: string | null;
 };
 
@@ -250,16 +252,19 @@ const BY_CODE: Record<string, CreateErrorKey> = {
   "eCommerce:Return:0002": "conflict",
   "eCommerce:Return:0005": "window",
   "eCommerce:Sales:0011": "overQuantity",
-  "eCommerce:Sales:0010": "state",
   "eCommerce:Order:0001": "orderState",
+  "eCommerce:Order:0002": "orderChanged",
   "eCommerce:Order:0006": "orderState",
   "eCommerce:Order:0010": "orderState",
+  "eCommerce:Inventory:0002": "warehouseUnavailable",
 };
 
 const CLOSE_KEYS: CreateErrorKey[] = ["keyReused", "orderState"];
-const DETAIL_KEYS: CreateErrorKey[] = ["invalid", "rejected", "state"];
 
-/** Phân loại theo `error.code`; chỉ lỗi không có mã mới đọc theo HTTP (`D-654`). */
+/**
+ * Phân loại theo `error.code`; chỉ lỗi không có mã mới đọc theo HTTP (`D-654`). Mã chưa có câu riêng (kể cả
+ * `Sales:0010`) ⇒ câu chung `rejected` + mã.
+ */
 export function describeCreateFailure(error: unknown): CreateFailure {
   const e = readReturnError(error);
 
@@ -273,6 +278,6 @@ export function describeCreateFailure(error: unknown): CreateFailure {
     close: CLOSE_KEYS.includes(key),
     tone: key === "unknownOutcome" || key === "keyReused" ? "warning" : "danger",
     code: e.code,
-    detail: DETAIL_KEYS.includes(key) ? e.message : null,
+    detail: key === "invalid" ? e.message : null,
   };
 }

@@ -161,11 +161,12 @@ public class ReturnOverdueJobTests
 
             using var uow = Uow.MoUowNgoai();
             var phieu = await XuLy.TaoPhieuAsync(
-                don.Id, Guid.NewGuid(), "HANG_LOI", null, [(dong.Id, 1)], "K-" + don.Id, StatusActorType.Staff, Ai, luc.AddHours(-1));
+                don.Id, Guid.NewGuid(), "HANG_LOI", null, [(dong.Id, 1)], "K-" + don.Id, StatusActorType.Staff, Ai,
+                _ => Task.CompletedTask, luc.AddHours(-1));
 
             if (duyet)
             {
-                await XuLy.DuyetAsync(phieu.Id, StatusActorType.Staff, Ai, luc);
+                await XuLy.DuyetAsync(phieu.Id, StatusActorType.Staff, Ai, _ => Task.CompletedTask, luc);
             }
 
             await uow.CompleteAsync();

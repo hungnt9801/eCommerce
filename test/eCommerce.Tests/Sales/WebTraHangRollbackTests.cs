@@ -40,6 +40,29 @@ public class WebTraHangRollbackTests
         Assert.Contains(MvcGia.Ma, (string)c.TempData["LoiTraHang"]!, StringComparison.Ordinal);
     }
 
+    /// <summary>TC-60 (v): hiện mã + `lyDo`; không có `lyDo` thì câu hướng dẫn chung; không bao giờ hiện `ex.Message`.</summary>
+    [Theory]
+    [InlineData("kho đã ngừng", "kho đã ngừng")]
+    [InlineData(null, "Kiểm lại trạng thái hiện tại của phiếu (và quyền của bạn) rồi thử lại.")]
+    public async Task TC60_v_man_MVC_hien_ma_va_lyDo__khong_hien_Message(string? lyDo, string mongDoi)
+    {
+        var app = DispatchProxy.Create<IOrderReturnAppService, NemLoi>();
+        var loi = new BusinessException("eCommerce:Inventory:0002");
+        ((NemLoi)(object)app).Loi = lyDo is null ? loi : loi.WithData("lyDo", lyDo);
+        var c = GanTempData(new TraHangController(app, null!, null!, new UowDem(), null!));
+
+        await c.Duyet(Guid.NewGuid(), null);
+
+        Assert.Equal($"Không duyệt được phiếu: [eCommerce:Inventory:0002] {mongDoi}", c.TempData["LoiTraHang"]);
+    }
+
+    public class NemLoi : DispatchProxy
+    {
+        internal BusinessException Loi { get; set; } = null!;
+
+        protected override object? Invoke(MethodInfo? method, object?[]? args) => throw Loi;
+    }
+
     /// <summary>Phiếu không có hoặc thuộc tenant khác (`BR-SAL-006-019`): cũng phải rollback, không để lỗi lọt ra ngoài màn.</summary>
     [Fact]
     public async Task TraHang__khong_tim_thay_phieu__rollback_UoW_va_bao_loi()

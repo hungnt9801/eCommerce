@@ -35,6 +35,9 @@ public class OrderReturnTaoPhieuTests
     private static readonly Guid Ai = Guid.NewGuid();
     private static readonly Guid Kho = Guid.NewGuid();
 
+    /// <summary>Phép kiểm kho của `Inventory` giả: kho dùng được. Ca kho hỏng là `TC59_*`.</summary>
+    private static Task KhoDungDuoc(Guid khoId) => Task.CompletedTask;
+
     // ── TC-40: hàm thuần ─────────────────────────────────────────────────────────────────────────
 
     private static TienHoanDong Tinh(int r0, int q, decimal giam, decimal thue = 0m, int n = 3, decimal gia = 100_000m)
@@ -364,7 +367,7 @@ public class OrderReturnTaoPhieuTests
         var loi = await Assert.ThrowsAsync<BusinessException>(() => bo.Sut.TaoPhieuAsync(
             doi == "don" ? Guid.NewGuid() : bo.Don.Id, doi == "kho" ? Guid.NewGuid() : Kho,
             doi == "lyDo" ? "DOI_Y" : "HANG_LOI", null, [(bo.DongDon[0].Id, doi == "soLuong" ? 2 : 1)], "K-1",
-            StatusActorType.Staff, Ai));
+            StatusActorType.Staff, Ai, KhoDungDuoc));
 
         Assert.Equal(MessagingErrorCodes.PayloadConflict, loi.Code);
         Assert.Single(bo.Phieu.TatCa);
@@ -436,13 +439,80 @@ public class OrderReturnTaoPhieuTests
         Assert.Empty(bo.KhoaDangGiu);
     }
 
+    /// <summary>`Orders.ReturnWindowDays` quá lớn thì kẹp về trần: ép kiểu hoặc `TimeSpan.FromDays` không tràn số.</summary>
+    [Theory]
+    [InlineData("100000000")]
+    [InlineData("99999999999")]
+    public async Task Cua_so_doi_tra_qua_lon__khong_tran_so__tao_duoc_phieu(string cuaSo)
+    {
+        var bo = new Bo([(3, 100_000m)], cuaSo: cuaSo);
+
+        await bo.TaoAsync("K-1", [(bo.DongDon[0].Id, 1)]);
+
+        Assert.Single(bo.Phieu.TatCa);
+    }
+
+    // ── TC-59 (`D-682`): kho nhận ─────────────────────────────────────────────────────────────────
+
+    private static Task KhoHong(Guid khoId) => throw new BusinessException("eCommerce:Inventory:0002");
+
+    [Fact]
+    public async Task TC59_tao_phieu_kho_hong__NEM_Inventory_0002__0_ghi__gui_lai_yeu_cau_cu_van_tra_phieu_cu()
+    {
+        var bo = new Bo([(3, 100_000m)]);
+        Task<OrderReturn> Tao(Func<Guid, Task> kiemKho) => bo.Sut.TaoPhieuAsync(
+            bo.Don.Id, Kho, "HANG_LOI", null, [(bo.DongDon[0].Id, 1)], "K-1", StatusActorType.Staff, Ai, kiemKho);
+
+        var loi = await Assert.ThrowsAsync<BusinessException>(() => Tao(KhoHong));
+
+        Assert.Equal("eCommerce:Inventory:0002", loi.Code);
+        bo.KhongGhiGi();
+
+        var dau = await Tao(KhoDungDuoc);
+        Assert.Same(dau, await Tao(KhoHong));
+    }
+
+    [Fact]
+    public async Task TC59_duyet_kho_hong__giu_Requested__tu_choi_van_duoc__phieu_het_Requested_thi_Sales_0010_truoc_kho()
+    {
+        var bo = new Bo([(3, 100_000m)]);
+        var phieu = await bo.TaoAsync("K-1", [(bo.DongDon[0].Id, 1)]);
+        var soLichSu = bo.LichSu.TatCa.Count();
+
+        using (bo.Uow.MoUowNgoai())
+        {
+            var loi = await Assert.ThrowsAsync<BusinessException>(
+                () => bo.Sut.DuyetAsync(phieu.Id, StatusActorType.Staff, Ai, KhoHong));
+            Assert.Equal("eCommerce:Inventory:0002", loi.Code);
+        }
+
+        Assert.Equal((ReturnLifecycleStatus.Requested, 0), (phieu.Status, phieu.Version));
+        Assert.Equal(ReturnStatus.ReturnRequested, bo.Don.ReturnStatus);
+        Assert.Equal(soLichSu, bo.LichSu.TatCa.Count());
+
+        using (var uow = bo.Uow.MoUowNgoai())
+        {
+            await bo.Sut.TuChoiAsync(phieu.Id, "Kho đã ngừng", StatusActorType.Staff, Ai);
+            await uow.CompleteAsync();
+        }
+
+        Assert.Equal(ReturnLifecycleStatus.Rejected, phieu.Status);
+
+        using (bo.Uow.MoUowNgoai())
+        {
+            var loi = await Assert.ThrowsAsync<BusinessException>(
+                () => bo.Sut.DuyetAsync(phieu.Id, StatusActorType.Staff, Ai, KhoHong));
+            Assert.Equal(SalesErrorCodes.PhieuTraKhongHopLe, loi.Code);
+        }
+    }
+
     // ── N3, BR-016/017/022: khoá theo phiếu ──────────────────────────────────────────────────────
 
     public static TheoryData<string> ThaoTac => ["Duyet", "TuChoi", "Huy", "NhanHang", "Dong", "GhiNhanHoanTien", "ChotTienHoan"];
 
     private static Task ChayAsync(OrderReturnService s, string ten, Guid id) => ten switch
     {
-        "Duyet" => s.DuyetAsync(id, StatusActorType.Staff, Ai),
+        "Duyet" => s.DuyetAsync(id, StatusActorType.Staff, Ai, KhoDungDuoc),
         "TuChoi" => s.TuChoiAsync(id, "Không đạt", StatusActorType.Staff, Ai),
         "Huy" => s.HuyAsync(id, "Khách đổi ý", StatusActorType.Staff, Ai),
         "NhanHang" => s.NhanHangAsync(id, 1, [], StatusActorType.Staff, Ai),
@@ -492,8 +562,8 @@ public class OrderReturnTaoPhieuTests
 
         using (var uow = bo.Uow.MoUowNgoai())
         {
-            await bo.Sut.DuyetAsync(phieu.Id, StatusActorType.Staff, Ai);
-            Assert.Single(bo.KhoaDangGiu);                      // hàm đã trả về, transaction chưa commit
+            await bo.Sut.DuyetAsync(phieu.Id, StatusActorType.Staff, Ai, KhoDungDuoc);
+            Assert.Single(bo.KhoaDangGiu);                     // hàm đã trả về, transaction chưa commit
 
             if (commit)
             {
@@ -510,7 +580,7 @@ public class OrderReturnTaoPhieuTests
     {
         var bo = new Bo([(3, 100_000m)]);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => bo.Sut.DuyetAsync(Guid.NewGuid(), StatusActorType.Staff, Ai));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => bo.Sut.DuyetAsync(Guid.NewGuid(), StatusActorType.Staff, Ai, KhoDungDuoc));
 
         Assert.Empty(bo.Khoa.TenDaXin);
     }
@@ -548,7 +618,7 @@ public class OrderReturnTaoPhieuTests
 
         using (bo.Uow.MoUowNgoai())
         {
-            await bo.Sut.DuyetAsync(phieu.Id, StatusActorType.SystemJob, nguoiDuyet);
+            await bo.Sut.DuyetAsync(phieu.Id, StatusActorType.SystemJob, nguoiDuyet, KhoDungDuoc);
         }
 
         Assert.Equal((Ai, nameof(StatusActorType.Staff)), (phieu.RequestedByActorId, phieu.RequestedByActorType));
@@ -563,7 +633,7 @@ public class OrderReturnTaoPhieuTests
         await bo.TaoAsync("K-1", [(bo.DongDon[0].Id, 1)]);
         await bo.MaLoiTaoAsync("K-2", [(bo.DongDon[0].Id, 1)]);
         await Assert.ThrowsAsync<BusinessException>(() => bo.Sut.TaoPhieuAsync(
-            Guid.NewGuid(), Kho, "X", null, [(Guid.NewGuid(), 1)], "K-3", StatusActorType.Staff, Ai));
+            Guid.NewGuid(), Kho, "X", null, [(Guid.NewGuid(), 1)], "K-3", StatusActorType.Staff, Ai, KhoDungDuoc));
 
         Assert.Equal(
             [
@@ -738,7 +808,7 @@ public class OrderReturnTaoPhieuTests
                 .GetValue(Khoa)!;
 
         public Task<OrderReturn> TaoAsync(string khoa, (Guid, int)[] dong, DateTime? luc = null, Guid? id = null)
-            => Sut.TaoPhieuAsync(Don.Id, Kho, "HANG_LOI", null, dong, khoa, StatusActorType.Staff, Ai, luc, id);
+            => Sut.TaoPhieuAsync(Don.Id, Kho, "HANG_LOI", null, dong, khoa, StatusActorType.Staff, Ai, KhoDungDuoc, luc, id);
 
         public async Task<string> MaLoiTaoAsync(string khoa, (Guid, int)[] dong, DateTime? luc = null)
             => (await Assert.ThrowsAsync<BusinessException>(() => TaoAsync(khoa, dong, luc))).Code!;
