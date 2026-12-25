@@ -351,6 +351,20 @@ public class MenuDieuHuongTests
             + string.Join("\n  ", sai));
     }
 
+    /// <summary>
+    /// `SAL-006` §9 — màn `/TraHang` đọc `GetListAsync` đòi `Orders.Return.View`: mục menu phải khai đúng quyền đó,
+    /// khai `Orders.Default` thì người chỉ xem đơn thấy mục rồi bị từ chối khi mở.
+    /// </summary>
+    [Fact]
+    public void Muc_TraHang_khai_quyen_XEM_PHIEU_TRA()
+    {
+        var muc = Assert.Single(
+            eCommerce.Web.Navigation.MenuDieuHuong.TatCa.SelectMany(m => m.Con.Prepend(m)),
+            m => m.Url == "/TraHang");
+
+        Assert.Equal(eCommerceConsts.Permissions.Orders.ReturnView, muc.QuyenCanCo);
+    }
+
     // ── (3) LÕI LỌC PHẢI THUẦN + FAIL-CLOSED ───────────────────────────────────────────────────
 
     [Fact]

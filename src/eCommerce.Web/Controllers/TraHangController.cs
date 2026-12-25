@@ -23,9 +23,9 @@ namespace eCommerce.Web.Controllers;
 /// nợ đã gặp ở `INV-003` §16.6 / `REC-001` §18 / `S13`: **đường ghi đúng mà không có lối vào thì không
 /// giải quyết được vấn đề nó sinh ra để giải quyết.**
 ///
-/// 🔐 **KHÔNG thêm quyền mới.** `[Authorize]` ở đây chỉ là **xác thực**; lớp cưỡng chế thật là
-/// `OrderReturnAppService` (`Orders` cho đọc · `Orders.Return.Approve` cho duyệt/từ chối/đóng ·
-/// `Orders.Return.Receive` cho nhận hàng · `Orders.Return.RefundManual` cho hoàn tay/chốt tiền hoàn).
+/// 🔐 `[Authorize]` ở đây chỉ là **xác thực**; lớp cưỡng chế thật là `OrderReturnAppService`: `Orders` cấp class cho mọi
+/// thao tác, cộng thêm `Orders.Return.View` cho đọc · `Orders.Return.Request` cho huỷ · `Orders.Return.Approve` cho
+/// duyệt/từ chối/đóng · `Orders.Return.Receive` cho nhận hàng · `Orders.Return.RefundManual` cho hoàn tay/chốt tiền hoàn.
 /// 📌 Nút nào người dùng **không** có quyền thì **không render**, nhưng quyền vẫn do app service quyết — ẩn nút **không phải** là
 /// bảo vệ.
 ///

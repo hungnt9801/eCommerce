@@ -161,12 +161,11 @@ public static class MenuDieuHuong
                 {
                     Nhan = "Phiếu trả hàng",
                     Url = "/TraHang",
-                    // 🆕 `S14` phần E (`SAL-006` §32) — `TraHangController` gọi `IOrderReturnAppService`:
-                    // đọc `GetListAsync` = `[Authorize(Orders.Default)]` **cấp class**; duyệt/từ chối/hoàn tiền
-                    // = `Orders.Return.Approve`; nhận/đóng = `Orders.Manage`. ⇒ Menu khai quyền **đọc** (mở được
-                    // trang); nút ghi **tự chặn** nếu thiếu quyền, và **ẩn** theo `IAuthorizationService`.
-                    // ⚠️ Không có quyền mới: RMA dùng đúng 4 quyền đã seed từ `SAL-003`/`S14`.
-                    QuyenCanCo = eCommerceConsts.Permissions.Orders.Default,
+                    // `TraHangController` gọi `IOrderReturnAppService`: đọc `GetListAsync` đòi `Orders.Return.View`
+                    // (cộng `Orders.Default` cấp class, là quyền cha của nó). Menu khai quyền **xem phiếu trả**:
+                    // người chỉ có quyền xem đơn không thấy mục này. Quyền của từng thao tác ghi do app service
+                    // cưỡng chế, trang chỉ ẩn nút tương ứng.
+                    QuyenCanCo = eCommerceConsts.Permissions.Orders.ReturnView,
                     MoTa = "Phiếu trả (RMA): duyệt, nhận hàng về kho, đóng, ghi nhận hoàn tiền"
                 }
             ]
