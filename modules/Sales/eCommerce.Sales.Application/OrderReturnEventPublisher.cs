@@ -76,7 +76,7 @@ public class OrderReturnEventPublisher : IOrderReturnEventPublisher, ITransientD
         eto.OrderId = phieu.OrderId;
         eto.TenantId = phieu.TenantId;
         eto.ChannelCode = phieu.ChannelCode;
-        eto.CorrelationId = _correlation.Get() ?? string.Empty;
+        eto.CorrelationId = OrderReturnService.CatMaTuongQuan(_correlation.Get());
 
         return _bus.PublishAsync(eto, onUnitOfWorkComplete: true, useOutbox: true);
     }

@@ -8,6 +8,7 @@ using Volo.Abp.DependencyInjection;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.MultiTenancy;
 using Volo.Abp.Settings;
+using Volo.Abp.Tracing;
 using Volo.Abp.Uow;
 
 namespace eCommerce.Tests.Sales;
@@ -532,6 +533,7 @@ public class OrderReturnTienHoanTests
         services.AddSingleton<IOrderReturnEventPublisher>(new SuKienPhieuTraGia());
         var lanHoan = new RepoGia<OrderRefund>();
         services.AddSingleton<IRepository<OrderRefund, Guid>>(lanHoan);
+        services.AddSingleton<ICorrelationIdProvider>(new CorrelationGia());
         bo.Sut = new DichVuTungUow(new OrderReturnService(
             bo.Phieu, bo.Dong, bo.LichSu, bo.Don, bo.DongDon,
             new KhoaPhanTanGia(), new CurrentTenant(AsyncLocalCurrentTenantAccessor.Instance))

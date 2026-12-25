@@ -11,6 +11,7 @@ using Volo.Abp.Domain.Services;
 using Volo.Abp.DistributedLocking;
 using Volo.Abp.MultiTenancy;
 using Volo.Abp.Settings;
+using Volo.Abp.Tracing;
 using Volo.Abp.Uow;
 
 namespace eCommerce.Orders;
@@ -72,6 +73,17 @@ public class OrderReturnService : DomainService
     private eCommerceMetrics? Metrics => LazyServiceProvider.LazyGetService<eCommerceMetrics>();
 
     private SalesUowLockHolder Khoa => new(_distributedLock, UowManager, Logger, Metrics);
+
+    /// <summary>Mã tương quan của thao tác đang chạy: chỗ đọc duy nhất cho phiếu, lịch sử phiếu và lịch sử đơn (`D-666`).</summary>
+    private string MaTuongQuan()
+        => CatMaTuongQuan(LazyServiceProvider.LazyGetRequiredService<ICorrelationIdProvider>().Get());
+
+    /// <summary>
+    /// Cắt cho vừa cột: mã do máy khách gửi trong header có thể dài hơn. Sự kiện phiếu trả dùng cùng hàm để mang đúng giá trị đã
+    /// ghi. `null` ⇒ chuỗi rỗng ("không có mã").
+    /// </summary>
+    public static string CatMaTuongQuan(string? ma)
+        => ma is { Length: > SalesConsts.DoDaiCorrelationId } ? ma[..SalesConsts.DoDaiCorrelationId] : ma ?? string.Empty;
 
     /// <summary>
     /// Tạo phiếu trả và **commit** (UoW riêng). NÉM `Sales:0010` khi thiếu dữ liệu/đơn không hợp lệ, `Return:0005` khi đơn
@@ -171,7 +183,7 @@ public class OrderReturnService : DomainService
 
         // Qua máy trạng thái, không gán tay.
         void DonSangYeuCauTra() => don.ChuyenKetThuc(ReturnStatus.ReturnRequested, yeuCau.ActorType, yeuCau.ActorId,
-            yeuCau.ReasonCode, correlationId: null, reasonText: yeuCau.ReasonText, occurredAtUtc: at);
+            yeuCau.ReasonCode, correlationId: MaTuongQuan(), reasonText: yeuCau.ReasonText, occurredAtUtc: at);
 
         if (!OrderStateMachine.CoCanh(OrderAxis.Closure, (int)don.ReturnStatus, (int)ReturnStatus.ReturnRequested))
         {
@@ -181,7 +193,7 @@ public class OrderReturnService : DomainService
         var phieu = new OrderReturn(
             yeuCau.Id, orderId, await CapSoPhieuAsync(at), don.ChannelCode, yeuCau.WarehouseId, yeuCau.ReasonCode,
             yeuCau.ReasonText, yeuCau.IdempotencyKey, BamPayload(yeuCau), yeuCau.ActorType.ToString(), yeuCau.ActorId,
-            refundCurrency: don.Currency, correlationId: null);
+            refundCurrency: don.Currency, correlationId: MaTuongQuan());
 
         var dongTra = await TaoDongTraAsync(phieu, don, yeuCau.Lines);
 
@@ -369,7 +381,7 @@ public class OrderReturnService : DomainService
         phieu.Duyet(actorType.ToString(), actorId);
 
         var don = await _don.GetAsync(phieu.OrderId);
-        don.ChuyenKetThuc(ReturnStatus.ReturnApproved, actorType, actorId, "DUYET_TRA", occurredAtUtc: atUtc);
+        don.ChuyenKetThuc(ReturnStatus.ReturnApproved, actorType, actorId, "DUYET_TRA", correlationId: MaTuongQuan(), occurredAtUtc: atUtc);
         await _don.UpdateAsync(don, autoSave: false);
 
         var moc = await GhiLichSuAsync(phieu, "Lifecycle", (int)truoc, (int)phieu.Status, actorType, actorId, "DUYET_TRA", null, atUtc ?? DateTime.UtcNow);
@@ -390,7 +402,8 @@ public class OrderReturnService : DomainService
         await _phieuTra.UpdateAsync(phieu, autoSave: false);
 
         var don = await _don.GetAsync(phieu.OrderId);
-        don.ChuyenKetThuc(ReturnStatus.ReturnRejected, actorType, actorId, "TU_CHOI_TRA", reasonText: lyDo, occurredAtUtc: atUtc);
+        don.ChuyenKetThuc(
+            ReturnStatus.ReturnRejected, actorType, actorId, "TU_CHOI_TRA", MaTuongQuan(), reasonText: lyDo, occurredAtUtc: atUtc);
         await _don.UpdateAsync(don, autoSave: false);
 
         var moc = await GhiLichSuAsync(phieu, "Lifecycle", (int)truoc, (int)phieu.Status, actorType, actorId, "TU_CHOI_TRA", lyDo, atUtc ?? DateTime.UtcNow);
@@ -425,7 +438,7 @@ public class OrderReturnService : DomainService
                 .WithData("to", (int)ReturnStatus.Open);
         }
 
-        don.ChuyenKetThuc(ReturnStatus.Open, actorType, actorId, "HUY_TRA", reasonText: lyDo, occurredAtUtc: atUtc);
+        don.ChuyenKetThuc(ReturnStatus.Open, actorType, actorId, "HUY_TRA", MaTuongQuan(), reasonText: lyDo, occurredAtUtc: atUtc);
         await _don.UpdateAsync(don, autoSave: false);
 
         await GhiLichSuAsync(phieu, "Lifecycle", (int)truoc, (int)phieu.Status, actorType, actorId, "HUY_TRA", lyDo, atUtc ?? DateTime.UtcNow);
@@ -777,7 +790,7 @@ public class OrderReturnService : DomainService
             return;
         }
 
-        don.ChuyenKetThuc(moi, actorType, actorId, reasonCode, occurredAtUtc: at);
+        don.ChuyenKetThuc(moi, actorType, actorId, reasonCode, correlationId: MaTuongQuan(), occurredAtUtc: at);
 
         await _don.UpdateAsync(don, autoSave: false);
     }
@@ -851,7 +864,7 @@ public class OrderReturnService : DomainService
 
         await _lichSu.InsertAsync(new OrderReturnHistory(
             GuidGenerator.Create(), phieu.Id, axis, tu, den, actorType.ToString(), actorId,
-            reasonCode, reasonText, moc.EventId, moc.Version, moc.AtUtc), autoSave: false);
+            reasonCode, reasonText, moc.EventId, moc.Version, moc.AtUtc, MaTuongQuan()), autoSave: false);
 
         return moc;
     }

@@ -20,6 +20,7 @@ using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Guids;
 using Volo.Abp.MultiTenancy;
 using Volo.Abp.Settings;
+using Volo.Abp.Tracing;
 using Volo.Abp.Uow;
 using Volo.Abp.Users;
 
@@ -91,6 +92,7 @@ public class OrderReturnHoanTayTests
             services.AddSingleton<IRepository<OrderRefund, Guid>>(LanHoan);
             services.AddSingleton<ISettingProvider>(new SettingGia(new() { [TenChinhSach.TraHang_DoiNhanHangMoiHoan] = doiNhanHang }));
             services.AddSingleton<ICurrentUser>(new NguoiDungDiaChiGia { Id = Ai });
+            services.AddSingleton<ICorrelationIdProvider>(new CorrelationGia("corr-1"));
             var lazy = new AbpLazyServiceProvider(services.BuildServiceProvider());
             var xuLy = new OrderReturnService(
                 Phieu, Dong, LichSu, rDon, new RepoGia<OrderLine>(), new KhoaPhanTanGia(),
