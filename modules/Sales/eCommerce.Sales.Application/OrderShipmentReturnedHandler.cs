@@ -1,6 +1,7 @@
 using System.Text.Json;
 using eCommerce.Kernel.Observability;
 using eCommerce.Marketplace;
+using eCommerce.Messaging;
 using eCommerce.Messaging.DeadLetter;
 using eCommerce.Messaging.Idempotency;
 using eCommerce.Orders;
@@ -20,7 +21,8 @@ namespace eCommerce.Application.Sales;
 /// Hàng hoàn đã về và đã đối soát ⇒ đưa ĐƠN tới `ReturnConfirmed` (`SAL-006-arch` §5.7, `D-651`). Không nhập kho, không tạo phiếu trả,
 /// không đụng tiền: nhân viên đếm hàng rồi tự chuyển `Returned`, bước đó mới sinh chứng từ kho.
 ///
-/// Đơn không có đường đi là lỗi tất định ⇒ một dòng DLQ rồi kết thúc, để inbox đi tiếp. Mọi lỗi khác NÉM cho inbox thử lại.
+/// Đơn không có đường đi, hoặc cùng vận đơn mà khác `OrderId` (`D-674`), là lỗi tất định ⇒ một dòng DLQ rồi kết thúc, để inbox đi tiếp.
+/// Mọi lỗi khác NÉM cho inbox thử lại.
 /// Guard chạy ở ngữ cảnh host với khoá mang tenant, cùng transaction với đơn (khuôn <see cref="OrderCodAdjustmentHandler"/>).
 /// </summary>
 public class OrderShipmentReturnedHandler : IDistributedEventHandler<ShipmentReturnedEto>, ITransientDependency
@@ -87,15 +89,21 @@ public class OrderShipmentReturnedHandler : IDistributedEventHandler<ShipmentRet
 
         try
         {
-            await ApDungAsync(eventData, khoaVanDon, maTuongQuan);
+            if (!await ApDungAsync(eventData, khoaVanDon, maTuongQuan))
+            {
+                await DayVaoDlqAsync(
+                    eventData, khoaVanDon, LyDoVaoDlq.XungDotPayload,
+                    $"{MessagingErrorCodes.PayloadConflict}, vận đơn đã được xử lý cho đơn khác.");
+            }
         }
         catch (KhongCoDuongDiException ex)
         {
-            await DayVaoDlqAsync(eventData, khoaVanDon, ex.Message);
+            await DayVaoDlqAsync(eventData, khoaVanDon, LyDoVaoDlq.Khac, ex.Message);
         }
     }
 
-    private async Task ApDungAsync(ShipmentReturnedEto eventData, string khoaVanDon, string maTuongQuan)
+    /// <summary>Trả `false` khi vận đơn đã được xử lý cho đơn khác; lúc đó UoW bị bỏ, không ghi gì.</summary>
+    private async Task<bool> ApDungAsync(ShipmentReturnedEto eventData, string khoaVanDon, string maTuongQuan)
     {
         using var host = _tenant.Change(null);
         var key = IdempotencyKey.Cua(IdempotencyScope, $"{eventData.TenantId?.ToString() ?? "host"}:{khoaVanDon}");
@@ -109,12 +117,18 @@ public class OrderShipmentReturnedHandler : IDistributedEventHandler<ShipmentRet
                 return eventData.OrderId.ToString("D");
             }, CancellationToken.None);
 
+        if (outcome.Kind == IdempotencyOutcomeKind.XungDotPayload)
+        {
+            return false;
+        }
+
         if (outcome.LaLoi)
         {
             throw new BusinessException(outcome.ErrorCode!).WithData("orderId", eventData.OrderId);
         }
 
         await uow.CompleteAsync();
+        return true;
     }
 
     /// <summary>Đường đi tính từ trạng thái hiện tại của ĐƠN, không từ `FromStatus` của sự kiện. Thứ tự xét không đổi được (§5.7).</summary>
@@ -159,7 +173,7 @@ public class OrderShipmentReturnedHandler : IDistributedEventHandler<ShipmentRet
     }
 
     /// <summary>Ghi DLQ hỏng thì NÉM (không dùng `DayVaoDlqUoWRiengAsync`, hàm đó nuốt lỗi ghi và sự kiện mất).</summary>
-    private async Task DayVaoDlqAsync(ShipmentReturnedEto eventData, string khoaVanDon, string lyDo)
+    private async Task DayVaoDlqAsync(ShipmentReturnedEto eventData, string khoaVanDon, LyDoVaoDlq loai, string lyDo)
     {
         using var tenant = _tenant.Change(eventData.TenantId);
         using var uow = _uow.Begin(requiresNew: true, isTransactional: true);
@@ -170,7 +184,7 @@ public class OrderShipmentReturnedHandler : IDistributedEventHandler<ShipmentRet
             khoaNghiepVu: $"{IdempotencyScope}:{khoaVanDon}",
             payloadJson: payload,
             payloadHash: CanonicalJsonHasher.Bam(payload),
-            lyDo: LyDoVaoDlq.Khac,
+            lyDo: loai,
             moTaLyDo: $"Hàng hoàn đã về nhưng đơn {eventData.OrderId} không chuyển được: {lyDo}",
             tenantId: eventData.TenantId);
 

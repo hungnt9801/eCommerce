@@ -257,18 +257,60 @@ public class OrderShipmentReturnedTests
         Assert.Contains(r.Log.Dong, x => x.Muc == LogLevel.Information && x.Tin.Contains("[SAL-006-HANG-HOAN-BO-QUA]"));
     }
 
+    // ───────────────────────────── TC-57: cùng vận đơn, khác đơn ⇒ DLQ (`D-674`) ─────────────────────────────
+
+    /// <summary>`BR-SAL-006-003`: xung đột khoá idempotent là lỗi tất định ⇒ một dòng DLQ rồi kết thúc, sự kiện sau vẫn chạy.</summary>
     [Fact]
-    public async Task Cung_van_don_tro_sang_don_khac__NEM_Messaging_0001__khong_doi()
+    public async Task TC57_cung_van_don_tro_sang_don_khac__mot_dong_DLQ_XungDotPayload__khong_NEM__khong_doi()
+    {
+        using var r = new Rig();
+        var a = r.Them(FulfillmentStatus.Returning, TenantA);
+        var b = r.Them(FulfillmentStatus.Returning, TenantA);
+        var c = r.Them(FulfillmentStatus.Returning, TenantA);
+        await r.Sut.HandleEventAsync(SuKien(a));
+        var (lichSuA, lichSuB) = (a.StatusHistory.Count, b.StatusHistory.Count);
+        var e = SuKien(b);
+
+        await r.Sut.HandleEventAsync(e);
+
+        Assert.Equal((FulfillmentStatus.ReturnConfirmed, lichSuA), (a.FulfillmentStatus, a.StatusHistory.Count));
+        Assert.Equal((FulfillmentStatus.Returning, lichSuB), (b.FulfillmentStatus, b.StatusHistory.Count));
+        Assert.Equal(1, r.Kho.SoLanSua);          // chỉ lần của A
+        Assert.Equal(2, r.SoLanCommit);           // A và DLQ; UoW của guard cho B bị bỏ
+        var dong = Assert.Single(r.Dlq.TatCa);
+        Assert.Equal(("ShipmentReturnedEto", "SHP:ghn:T1:Returned", LyDoVaoDlq.XungDotPayload, (Guid?)TenantA, CorrelationSuKien),
+            (dong.TenSuKien, dong.KhoaNghiepVu, dong.LyDo, dong.TenantId, dong.CorrelationId));
+        Assert.Contains(MessagingErrorCodes.PayloadConflict, dong.MoTaLyDo);
+        Assert.Contains("đã được xử lý cho đơn khác", dong.MoTaLyDo);
+        var phatLai = JsonSerializer.Deserialize<ShipmentReturnedEto>(dong.PayloadJson)!;
+        Assert.Equal((b.Id, e.ShipmentId, e.TrackingCode), (phatLai.OrderId, phatLai.ShipmentId, phatLai.TrackingCode));
+
+        await r.Sut.HandleEventAsync(SuKien(c, "T2"));
+
+        Assert.Equal(FulfillmentStatus.ReturnConfirmed, c.FulfillmentStatus);
+        Assert.Single(r.Dlq.TatCa);
+    }
+
+    [Fact]
+    public async Task TC57_cung_van_don_khac_don__ghi_DLQ_hong__NEM__0_ghi__phat_lai_duoc()
     {
         using var r = new Rig();
         var a = r.Them(FulfillmentStatus.Returning);
         var b = r.Them(FulfillmentStatus.Returning);
         await r.Sut.HandleEventAsync(SuKien(a));
+        var lichSuB = b.StatusHistory.Count;
+        var e = SuKien(b);
+        r.DlqProxy.TruocChen = _ => throw new InvalidOperationException("DLQ hỏng (giả)");
 
-        var loi = await Assert.ThrowsAsync<BusinessException>(() => r.Sut.HandleEventAsync(SuKien(b)));
+        var loi = await Assert.ThrowsAsync<InvalidOperationException>(() => r.Sut.HandleEventAsync(e));
 
-        Assert.Equal(MessagingErrorCodes.PayloadConflict, loi.Code);
-        Assert.Equal(FulfillmentStatus.Returning, b.FulfillmentStatus);
+        Assert.Equal("DLQ hỏng (giả)", loi.Message);
+        Assert.Equal((1, 1, 0), (r.SoLanCommit, r.Kho.SoLanSua, r.Dlq.SoLanChen));
+        Assert.Equal((FulfillmentStatus.Returning, lichSuB), (b.FulfillmentStatus, b.StatusHistory.Count));
+
+        r.DlqProxy.TruocChen = null;
+        await r.Sut.HandleEventAsync(e);
+        Assert.Equal(LyDoVaoDlq.XungDotPayload, Assert.Single(r.Dlq.TatCa).LyDo);
     }
 
     // ───────────────────────────── TC-47: không có đường đi ⇒ DLQ ─────────────────────────────
