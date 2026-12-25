@@ -36,11 +36,12 @@ public class SalesApplicationModule : AbpModule
         if (!context.ServiceProvider.GetRequiredService<IOptions<SalesWorkersOptions>>().Value.Enabled)
         {
             context.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger<SalesApplicationModule>().LogWarning(
-                "worker Sales TẮT (Sales:Workers:Enabled = false): không đối soát các lần hoàn tiền qua cổng chưa rõ kết quả. " +
-                "Không được bật Returns.GatewayRefundEnabled khi cờ này còn tắt.");
+                "worker Sales TẮT (Sales:Workers:Enabled = false): không đối soát các lần hoàn tiền qua cổng chưa rõ kết quả, " +
+                "không đánh dấu phiếu quá hạn gửi hàng. Không được bật Returns.GatewayRefundEnabled khi cờ này còn tắt.");
             return;
         }
 
         await context.AddBackgroundWorkerAsync<ReturnRefundReconcileWorker>();
+        await context.AddBackgroundWorkerAsync<ReturnOverdueWorker>();
     }
 }

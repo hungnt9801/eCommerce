@@ -466,6 +466,68 @@ public class OrderReturnService : DomainService
     }
 
     /// <summary>
+    /// Đánh dấu một phiếu quá hạn gửi hàng (`SAL-006-arch` §5.8, `D-656`). Chạy trong UoW của bên gọi: giữ khoá phiếu rồi mới đọc.
+    /// `false` = 0 ghi: phiếu không còn chờ hàng, chưa quá hạn, đã chi tiền, hoặc không thấy mốc duyệt.
+    /// </summary>
+    public async Task<bool> DanhDauQuaHanGuiHangAsync(Guid id, DateTime lucUtc)
+    {
+        var phieu = await KhoaVaLayAsync(id);
+
+        if (phieu.Status != ReturnLifecycleStatus.Approved || phieu.GoodsStatus != ReturnGoodsStatus.Awaiting)
+        {
+            return false;
+        }
+
+        // Mốc là lúc DUYỆT, không phải lúc tạo: phiếu duyệt muộn sẽ bị đánh dấu gần như ngay, mà `NotReturned` không quay lại được.
+        var duyet = await _lichSu.FirstOrDefaultAsync(
+            x => x.ReturnId == id && x.Axis == "Lifecycle" && x.ToStatus == (int)ReturnLifecycleStatus.Approved);
+
+        if (duyet is null)
+        {
+            Logger.LogWarning("Phiếu {ReturnId} đã duyệt mà không có dòng lịch sử duyệt ⇒ không tính được hạn. [SAL-006-QUA-HAN-THIEU-MOC]", id);
+            return false;
+        }
+
+        if ((lucUtc - duyet.OccurredAtUtc).TotalDays <= (double)await LayHanGuiHangAsync())
+        {
+            return false;
+        }
+
+        if (!phieu.ChuaChiTien)
+        {
+            Logger.LogWarning(
+                "Phiếu {ReturnId} quá hạn gửi hàng nhưng đã chi tiền (trục tiền {RefundStatus}) ⇒ không đánh dấu, cần người xử lý. " +
+                "[SAL-006-QUA-HAN-CO-TIEN]", id, phieu.RefundStatus);
+            return false;
+        }
+
+        var truoc = phieu.GoodsStatus;
+        phieu.DanhDauKhongGuiHang();
+
+        await GhiLichSuAsync(phieu, "Goods", (int)truoc, (int)phieu.GoodsStatus, StatusActorType.SystemJob, null,
+            "QUA_HAN_GUI_HANG", null, lucUtc);
+        await LuuAsync(phieu);
+
+        return true;
+    }
+
+    /// <summary>`Orders.ReturnDeadlineDays`. Chuỗi không đọc được ⇒ 14 ngày và cảnh báo.</summary>
+    private async Task<decimal> LayHanGuiHangAsync()
+    {
+        var giaTriTho = await Settings.GetOrNullAsync(TenChinhSach.TraHang_HanGuiHang_Ngay);
+        var soNgay = ChinhSach.DocSo(giaTriTho, 14, out var hopLe);
+
+        if (!hopLe)
+        {
+            Logger.LogWarning(
+                "Setting {Ten} có giá trị KHÔNG hợp lệ ({GiaTri}) ⇒ dùng mặc định 14 ngày. [SAL-006-SETTING]",
+                TenChinhSach.TraHang_HanGuiHang_Ngay, giaTriTho);
+        }
+
+        return soNgay;
+    }
+
+    /// <summary>
     /// Ghi nhận một **đợt** nhận hàng (số luỹ kế — <see cref="OrderReturn.NhanHang"/>). Trả phần tăng thêm từng dòng để bên
     /// gọi nhập kho **trong cùng UoW**; danh sách rỗng = gửi lại đợt đã áp, 0 ghi.
     /// </summary>

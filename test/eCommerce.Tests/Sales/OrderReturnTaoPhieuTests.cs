@@ -163,6 +163,22 @@ public class OrderReturnTaoPhieuTests
 
     // ── Dịch vụ (repository giả, UoW giả) ────────────────────────────────────────────────────────
 
+    /// <summary>TC-11 tầng dịch vụ: yêu cầu trả của sàn gửi trùng (khoá `SAL-006` §7.3 mang `partnerReturnId`) ⇒ một phiếu.</summary>
+    [Fact]
+    public async Task TC11_webhook_san_gui_trung_cung_partnerReturnId__mot_phieu__giu_cho_mot_lan()
+    {
+        var bo = new Bo([(2, 100_000m)]);
+        const string khoa = "Webhook:shopee:shop-1:PR-777";
+
+        var mot = await bo.TaoAsync(khoa, [(bo.DongDon[0].Id, 1)]);
+        var hai = await bo.TaoAsync(khoa, [(bo.DongDon[0].Id, 1)]);
+
+        Assert.Equal(mot.Id, hai.Id);
+        Assert.Single(bo.Phieu.TatCa);
+        Assert.Single(bo.DongTra.TatCa);
+        Assert.Equal(1, bo.DongDon[0].ReturnedQuantity);
+    }
+
     [Fact]
     public async Task TC40_vii_viii_tra_het_don__bang_tong_hang_tru_giam_cong_thue__hai_cot_phan_bo_co_so()
     {
@@ -594,20 +610,22 @@ public class OrderReturnTaoPhieuTests
             .Where(f => !Regex.IsMatch(f, @"[\\/](bin|obj)[\\/]"))
             .ToDictionary(f => Path.GetFileName(f), File.ReadAllText);
 
-        // Hai nơi giữ khoá **job** (`messaging:job:*`), không phải khoá `sales:*` của một thao tác.
-        string[] khoaJob = ["OrderDerivedStatusScanWorker.cs", "ReturnRefundReconcileJob.cs"];
+        // Ba nơi giữ khoá **job** (`messaging:job:*`), không phải khoá `sales:*` của một thao tác.
+        string[] khoaJob = ["OrderDerivedStatusScanWorker.cs", "ReturnRefundReconcileJob.cs", "ReturnOverdueJob.cs"];
         Assert.Equal(["SalesUowLockHolder.cs"],
             ma.Where(x => x.Value.Contains("TryAcquireAsync(", StringComparison.Ordinal) && !khoaJob.Contains(x.Key)).Select(x => x.Key));
-        var job = ma["ReturnRefundReconcileJob.cs"];
-        Assert.Single(Regex.Matches(job, @"TryAcquireAsync\("));
-        Assert.Contains("var tenKhoa = SalesConsts.LockKeys.Job(TenJob, tenantId);", job, StringComparison.Ordinal);
-        Assert.DoesNotContain("LockKeys.Return", job, StringComparison.Ordinal);
+        foreach (var job in new[] { ma["ReturnRefundReconcileJob.cs"], ma["ReturnOverdueJob.cs"] })
+        {
+            Assert.Single(Regex.Matches(job, @"TryAcquireAsync\("));
+            Assert.Contains("var tenKhoa = SalesConsts.LockKeys.Job(TenJob, tenantId);", job, StringComparison.Ordinal);
+            Assert.DoesNotContain("LockKeys.Return", job, StringComparison.Ordinal);
+        }
         Assert.Equal("messaging:job:x:host", SalesConsts.LockKeys.Job("x", null));
 
         const string xinKhoa = @"KhoaVaLayAsync\(id\)|Khoa\.Giu\w*\(";
         var dichVu = ma["OrderReturnService.cs"];
         var method = Regex.Split(dichVu, @"(?m)^    (?=(?:public|private) (?:static )?(?:async )?[\w<>\[\],\(\) ?]+ \w+\()");
-        Assert.Equal(9 + 1 + 1, method.Sum(m => Regex.Matches(m, xinKhoa).Count));      // 9 thao tác + tạo + thân `KhoaVaLayAsync`
+        Assert.Equal(10 + 1 + 1, method.Sum(m => Regex.Matches(m, xinKhoa).Count));     // 10 thao tác + tạo + thân `KhoaVaLayAsync`
         Assert.All(method, m => Assert.True(Regex.Matches(m, xinKhoa).Count <= 1, m));
         Assert.Equal("sales:return:host:" + Kho, SalesConsts.LockKeys.Return(null, Kho));
     }

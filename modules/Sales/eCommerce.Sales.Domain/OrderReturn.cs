@@ -280,6 +280,27 @@ public class OrderReturn : FullAuditedAggregateRoot<Guid>, IMultiTenant
         Version++;
     }
 
+    /// <summary>Chưa đồng nào ra khỏi shop và không có lần hoàn đang chạy.</summary>
+    public bool ChuaChiTien
+        => RefundStatus is ReturnRefundStatus.Pending or ReturnRefundStatus.NotRequired && RefundedAmount == 0m;
+
+    /// <summary>
+    /// `Awaiting → NotReturned` khi quá hạn gửi hàng (`SAL-006` §3.2 #4, `D-656`). Không đụng trục tiền, phiếu giữ `Approved` và chỉ
+    /// huỷ được, nên phiếu đã chi tiền thì NÉM: đánh dấu nó là phiếu vừa không huỷ vừa không đóng được.
+    /// </summary>
+    public void DanhDauKhongGuiHang()
+    {
+        if (Status != ReturnLifecycleStatus.Approved || GoodsStatus != ReturnGoodsStatus.Awaiting || !ChuaChiTien)
+        {
+            throw Loi("Chỉ phiếu đã duyệt, chưa nhận gì và chưa hoàn đồng nào mới đánh dấu không gửi hàng được.")
+                .WithData("status", Status.ToString()).WithData("goods", GoodsStatus.ToString())
+                .WithData("refundStatus", RefundStatus.ToString());
+        }
+
+        GoodsStatus = ReturnGoodsStatus.NotReturned;
+        Version++;
+    }
+
     /// <summary>Đặt trục tiền **một lần**, ngay khi tạo phiếu: không có gì để hoàn ⇒ `NotRequired`,
     /// còn lại ⇒ `Pending` (kể cả đơn COD chưa thu — `AQ3`).</summary>
     /// <param name="tongThue">Σ thuế **nằm trong** <paramref name="tongDeNghi"/>.</param>

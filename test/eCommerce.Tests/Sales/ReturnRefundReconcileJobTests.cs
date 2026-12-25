@@ -360,6 +360,7 @@ public class ReturnRefundReconcileJobTests
         services.AddSingleton(quanLy);
         services.AddTransient<AbpAsyncTimer>();
         services.AddTransient<ReturnRefundReconcileWorker>();
+        services.AddTransient<ReturnOverdueWorker>();
 
         await new SalesApplicationModule().OnApplicationInitializationAsync(
             new ApplicationInitializationContext(services.BuildServiceProvider()));
@@ -375,15 +376,17 @@ public class ReturnRefundReconcileJobTests
         var (worker, log) = await KhoiDongModuleAsync(new SalesWorkersOptions());
 
         Assert.Empty(worker);
-        Assert.Contains("Sales:Workers:Enabled", Assert.Single(log, x => x.Muc == LogLevel.Warning).Tin, StringComparison.Ordinal);
+        var canhBao = Assert.Single(log, x => x.Muc == LogLevel.Warning).Tin;
+        Assert.Contains("Sales:Workers:Enabled", canhBao, StringComparison.Ordinal);
+        Assert.Contains("quá hạn gửi hàng", canhBao, StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task Co_worker_bat__dang_ky_dung_worker_doi_soat__khong_canh_bao()
+    public async Task Co_worker_bat__dang_ky_dung_hai_worker__khong_canh_bao()
     {
         var (worker, log) = await KhoiDongModuleAsync(new SalesWorkersOptions { Enabled = true });
 
-        Assert.Equal([typeof(ReturnRefundReconcileWorker)], worker);
+        Assert.Equal([typeof(ReturnRefundReconcileWorker), typeof(ReturnOverdueWorker)], worker);
         Assert.Empty(log);
     }
 
