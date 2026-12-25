@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-447, D-561",
   "ghiChu": "Chuỗi gd3-3 (D-561): tài liệu 6 mã đỏ cứng → người + kế toán ký (T-n) song song WP-54 hạ tầng CI → WP-28 → 30 → 32 → 33 → 34 → 29; SHP-004 + P10 sang chuỗi sau.",
-  "capNhat": "2026-12-25T14:25:25+07:00",
+  "capNhat": "2026-12-25T17:29:53+07:00",
   "rows": [
     {
       "id": "T-28",
@@ -570,7 +570,7 @@
         "W30-1",
         "W30-n"
       ],
-      "status": "do-dang",
+      "status": "xong",
       "phien": [
         "N298",
         "N299",
@@ -578,15 +578,16 @@
         "N301",
         "N302",
         "N303",
-        "N304"
+        "N304",
+        "N305"
       ],
       "nhanh": "feat/gd3-wp30-rma",
       "buoc": "F3 BE",
-      "evidence": null,
-      "ghiChu": "Xong lat 2g (953f6747, 09c1d498, 833abc47, bf869a45; CI 51743363334 xanh, D-673); con lat 2h theo SAL-006-arch muc 5.7, 5.8, 6, roi docrev mot vong cho 2g+2h; xem handover-n304",
-      "handover": "docs/nhanh/handover-n304.md",
-      "batDau": "2026-12-25T10:42:33+07:00",
-      "xongLuc": null
+      "evidence": "lat 2a..2h xong; CI 51767063367 @961e2de1: 27 buoc, unit 6154/6154, integration 1134/1134, DB 25/25, e2e 173/173; build 0 error 7 warning; docrev SRS v13 + arch v3 DOC-OK; 10 negative control 2h; D-674 D-675",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n305.md",
+      "batDau": "2026-12-25T14:27:15+07:00",
+      "xongLuc": "2026-12-25T17:29:53+07:00"
     },
     {
       "id": "W30-3",
