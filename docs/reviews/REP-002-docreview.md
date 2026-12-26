@@ -4,6 +4,94 @@
 
 | | |
 |---|---|
+| Tài liệu | `docs/features/reporting/rep-002-bao-cao-doanh-thu-lai-gop.md` (**v0.16** — 26/12/2026, 1315 dòng, bản làm việc chưa commit) |
+| Ngày · vòng | 26/12/2026 · **vòng 10** — kiểm phần đổi v0.15 (người ký, `4f167ea8`) → v0.16, WP-32 `W32-n`, phiên N312. Vòng 9 (v0.13) và vòng 8 (v0.11) giữ ở cuối tệp |
+| Người kiểm | agent `docrev` (ngữ cảnh sạch, không đọc lời giải thích của BA) |
+| Đã đọc | Toàn bộ `git diff 4f167ea8` của SRS. SRS nguyên văn: dòng 48–64, 84–145, 274–380, 495–679, 790–959, 986–1188; phần còn lại chỉ `Grep`. `REP-002-arch.md` v0.5 toàn văn (1–889). Biên bản 26/12, bản hỏi, `D-684`, `D-685`, `D-687`, `D-690`, `D-693`, `D-694`, `D-697`…`D-704` |
+| Máy | `check-feature-doc.ps1 -WP14` → exit 0, ĐẠT (16/16 heading, 18/18 BR có test, 0 câu `Open`) · `kiem-link-tai-lieu.ps1` → PASS, 0 tham chiếu chết · `check:mermaid` → 215 khối, 0 lỗi |
+
+Kết quả vòng 10: **0 P1 · 2 P2 · 5 P3**. Phần đổi không chặn 2a, 2b, `2b2`, 2c, `2c2`, 2d1, 2e, 2g.
+**Sửa #2 trước khi code 2d2.** #1 cần một câu trả lời trước 2d2: "không chốt kỳ khi cờ tắt" do code chặn hay do người vận hành giữ.
+
+## Chữ người đã chọn có được chép đúng không
+
+So bằng `grep -cF` nguyên đoạn: mỗi đoạn có đúng một lần ở bản hỏi và một dòng ở SRS.
+
+| Câu | Chỗ chép | Kết quả |
+|---|---|---|
+| 1 (a) `D-697` | §4.2 :286-287 (xuống dòng giữa câu, so bằng mắt), BR-017 :791 | đúng nguyên văn |
+| 2 (a) `D-698` | BR-017 :791 | đúng nguyên văn; câu "Làm rõ" sau đó khớp `REP-002-arch` §5.2 |
+| 3 (a) `D-699` | §5.2.4 :533 | đúng nguyên văn. Đủ mọi chỗ bản hỏi đòi đánh dấu hoãn: §0 :59, §0.1 D4, §4.3 :342, §5.1 :447 và :451, §6.3 :686-687, BR-002, BR-004, BR-005, BR-006, §11 :883 và :886, §14.3 :1118; TC-37, 56–62, 64, 65; nửa TC-22 và nửa TC-46 |
+| 4 (b) `D-700` | §11 :890 | đúng nguyên văn; "câu 2" có lời giải thích |
+| 5 (A) `D-701`, 6 (a) `D-702` | §15.1 :1169-1171 | đúng lựa chọn |
+| `D-704` | TC-16 :1006, TC-78 :1068, §14.3 :1106 | đúng; ba ca chèn khớp CHECK ở `REP-002-arch` §7.2 |
+| `D-703` | §11 :890, §15.1 :1171 | câu chờ người, **không** tính lỗi |
+
+## Đã kiểm
+
+| Nhóm | Cách kiểm | Kết quả |
+|---|---|---|
+| D1 tự mâu thuẫn | `Grep` chữ cũ trong SRS: `chờ người`, `D-684`/`685`/`687`/`690`, `FulfillmentStatus`, `RptGrossMarginSnapshot`, `snapshot kỳ`, `CreationTime`, `cờ bật`/`cờ tắt` | Không còn chỗ nào đòi `FulfillmentStatus = Delivered`, không còn chỗ nào đòi dựng bảng kỳ ở `WP-32`. 1 P3 (#3) |
+| D2 chéo tài liệu / code / D-xx | Bảng trên, `REP-002-arch` toàn văn, code job, rebuild, chốt kỳ, câu định nghĩa tiền, trục giao hàng | 1 P2 (#2), 1 P3 (#4) |
+| D3 cơ chế thực thi | Mô phỏng: cờ tắt rồi chốt tháng; tắt → bật; bật → tắt rồi rebuild; đơn không có vận đơn | 1 P2 (#1), 2 P3 (#5, #6) |
+| D4 SQL chạy được | SRS không có khối `sql`/`powershell`/`bash`. Đã chạy một thử nghiệm cho #2 trên PostgreSQL của `docker compose`, trong `BEGIN … ROLLBACK` | 0 phát hiện về khối lệnh; số đo ở #2 |
+| D5 test/probe/tệp có thật | TC-97…TC-99 đều ghi ⬜ (chưa có, đúng). `grep DonHangTheoMocGiao` trong `src/**`, `modules/**` → 0, đúng nhãn kế hoạch | 0 phát hiện |
+| D6 nhãn tin cậy | Đếm lại bằng `grep`: 99 TC, ✅ 8 · 🔶 4 · ⬜ 87, khớp dòng tổng :1091 | 0 phát hiện |
+| D7 14 quy tắc + đối chiếu Nhanh | `design-doc-guidelines.md` §5 trên phần đổi; mục đối chiếu Nhanh còn ở :1208 | 1 P3 (#7) |
+
+## Phát hiện
+
+| # | Mức | Vị trí | Vấn đề | Đề nghị |
+|---|---|---|---|---|
+| 1 | P2 | §11 :890; TC-99 :1089 | **"Cờ tắt ⇒ … không chốt kỳ" không có gì chặn, và không nói ai giữ.** `ClosePeriodAsync` không biết tới cờ; SRS, `REP-002-arch` §13.1 và `rep-001` §3.3 không có cổng hay mã lỗi; TC-99 không có ca nào. Chữ §11 đọc như hành vi hệ thống cho mọi môi trường, còn biên bản và `D-700` (2) nói "ở production". Đường tới lỗi: production tắt cờ nhiều tháng, kế toán có quyền `PeriodClose` chốt tháng theo thói quen ⇒ doanh thu của đơn chưa giao bị khoá; bật cờ sau cũng không sửa, vì nhánh (i) giữ nguyên fact ở kỳ `DaChot`. P2, không P1: người ký đã được báo hậu quả này. | Giữ nguyên chữ đã ký, thêm một câu "Làm rõ". Hỏi `decider` chọn một: (a) `ClosePeriodAsync` ném lỗi khi cờ tắt, cần mã lỗi và một ca trong TC-99; (b) luật vận hành, không có cổng máy, giao `ops` ghi vào hướng dẫn phát hành. |
+| 2 | P2 | BR-017 :791 câu mở đầu; §11 :889 "lùi = …"; TC-99 ③ | **Tắt cờ sau khi đã bật thì rebuild hỏng.** Câu mở đầu nói "cả quy tắc này … áp khi cờ bật". Trong quy tắc có cả nhánh (ii) và bao đóng S, nên người code 2d2 sẽ để đường cờ tắt chạy kiểu cũ, từng ngày một. Đường tới lỗi: cờ bật, đơn tạo 28/11 giao 30/11 có fact ở 30/11 → tắt cờ → rebuild chạy ngày tăng dần (`ReportRebuildWorker.cs:127`): cửa sổ 28/11 chèn lại đơn đó trong khi fact 30/11 còn ⇒ `23505`, vòng lặp dừng, các ngày sau không chạy. **Đã đo:** chèn bản sao một fact có sẵn vào ngày sớm hơn 2 ngày ⇒ `duplicate key … IX_RptFactSalesLines_TenantId_Nguon_DongNguon`. Đây đúng là đường lùi của `D-700` ④ và của khuyến nghị `D-703` (2). TC-99 chỉ thử chiều tắt → bật. P2, không P1: chỉ gặp khi lùi, có báo lỗi. | Thu hẹp câu mở đầu: cờ chỉ đổi **đơn nào được tính, vào ngày nào** và hai `Warning`. Nhánh (ii), bao đóng S, khoá giao dịch, xoá đúng nguồn và năm cột phí áp ở **cả hai** trạng thái. Thêm TC-99 ⑤: bật → tắt + rebuild khoảng mở ⇒ 0 `23505`, số bằng ①. Hàng :889: "lùi" = tắt cờ + rebuild. |
+| 3 | P3 | §4.2 :285-320; BR-018 :792; §11 :901 | §4.2 là mục người code 2d2 đọc trước, nhưng không nhắc tới cờ; điều kiện chỉ có ở §5.2.1, BR-017, §11, §12. BR-018 vẫn nói khoảng đọc lại của đơn giao vận tính theo `ConfirmedAtUtc`, chỉ đúng khi cờ bật. SRS cũng chưa nói đối chiếu phải theo cùng cờ; chỉ `REP-002-arch` §5.4 có. | Thêm vào :288 "Đích này áp khi cờ bật (§11); job, rebuild và đối chiếu đọc cờ ở một chỗ". BR-018 thêm "(cờ tắt: theo ngày tạo)". |
+| 4 | P3 | §11 :890; TC-99 ① | `DinhNghiaTien` hôm nay là một hằng (`ReportingConsts.cs:13`) dùng ở **ba** chỗ: doanh thu, doanh thu với khoảng rỗng, dashboard (`ReportAppService.cs:74`, `:103`, `:249`). SRS chỉ nói "in trên báo cáo" nên dễ sót dashboard. SRS cũng không nói câu khi cờ bật có đổi không, dù khi đó đơn chưa giao và đơn không vận đơn không được tính. | Ghi: một hàm server chọn câu theo cờ, cả ba chỗ dùng; ghi câu cho trạng thái bật. TC-99 ① và ② kiểm cả dashboard. |
+| 5 | P3 | BR-017 :791; TC-97 ①, TC-98 ② | "Mỗi lượt log một `Warning` ghi số đơn" chưa rõ hai điểm: số đếm bằng 0 có log không (log thì mỗi 5 phút một `Warning` rỗng cho mỗi tenant); và đếm mọi đơn lượt đã **tính** hay chỉ đơn ở ô thật sự **ghi lại**. Đếm theo ô ghi lại thì từ lượt thứ hai cảnh báo biến mất, vì ô giống hệt không ghi. | Thêm vào phần "Làm rõ": đếm mọi đơn lượt đã tính, kể cả ô giống hệt; số đếm 0 ⇒ không log. TC-97 thêm lượt thứ hai, dữ liệu không đổi ⇒ vẫn 1 `Warning`. |
+| 6 | P3 | TC-98 :1088 | Thiếu ca **có** vận đơn nhưng chưa được đối soát (webhook `Delivered` còn `PendingConfirmation`), đơn bấm `Delivered` bằng tay. BR-017 và `REP-002-arch` §5.2 đếm đơn này; người code kiểm "không có vận đơn nào" sẽ bỏ sót mà hai ca hiện có vẫn xanh. | Thêm TC-98 ③: ca trên ⇒ 0 fact, số đếm = 1. |
+| 7 | P3 | §14.3 | DoD không có dòng nào cho nguồn `DonHang` mới: TC-42, TC-97, TC-98, TC-99 đều vắng, trong khi các lát 2b, `2b2`, `2c2`, 2g đều có dòng riêng. | Thêm một dòng: nguồn `DonHang` theo mốc giao, hai số đếm và cờ (TC-42, TC-83, TC-97…TC-99) — lát 2d1, 2d2. |
+
+## Việc ngoài tệp này (không tính phát hiện)
+
+- `REP-002-arch.md` v0.5 còn ghi "chờ người" ở đầu tệp :8, §5.2, §9.1 (cột "Chờ" của 2d1, 2d2, 2f), §12, §13. Vai `be` đọc §9.1 sẽ tưởng 2d1 và 2d2 còn bị chặn. Cần `arch` đổi trạng thái theo `D-697`…`D-702`, bỏ lát 2f, thêm TC-97…TC-99 vào hàng 2d2. Thiết kế **không** mâu thuẫn SRS v0.16.
+- `REP-002-arch` §5.4 nói cờ "chọn bộ nạp ở một chỗ", tức là bao đóng S dùng chung. Đọc vậy thì #2 không xảy ra; lỗi nằm ở câu mở đầu BR-017.
+
+## Phát hiện vòng 9 — đã đóng chưa
+
+<!-- Cột 2 KHÔNG phải "Mức". -->
+
+| # vòng 9 | Trạng thái | Mức lúc đó |
+|---|---|---|
+| 1 (bỏ ngày `DaChot` làm mất đơn) | **đã đóng** — §4.2 :318-320, §12 :918, TC-83 (b) chạy cả lượt tự động | P2 |
+| 2 (mốc nhảy qua ngày chưa chạy) | **đã đóng** — §4.2 :322-324, §5.2.3, TC-94 (b)(c) | P2 |
+| 3 (§12 thiếu ngoại lệ đã có fact) | **đã đóng** — §12 :919, TC-83 (d) | P3 |
+| 4 (đơn huỷ không kéo được ô) | **đã đóng** — §4.2 :307, TC-44 ③ | P3 |
+| 5 (`asOfUtc` lấy nhầm dòng `TonKho`) | **đã đóng** — §6.2 :673 | P3 |
+| 6 (bản hỏi câu 3 thiếu danh sách chỗ hoãn) | **đã đóng** — bản hỏi §3; SRS đã đánh dấu đủ | P3 |
+| 7 (bản hỏi câu 2 thiếu "release") | **đã đóng** — bảng của bản hỏi | P3 |
+| 8 (còn "3 cột phí", "hai cột phí") | **đã đóng** — §14.4 :1131, BR-017 | P3 |
+
+## Nguồn đồ thị đã dùng — vòng 10
+
+- `graph: mcp__codegraph__codegraph_explore "DinhNghiaTien ReportAppService GetDoanhThuAsync TinhNgayNguonAsync ClosePeriodAsync ReportingOptions"` → `ClosePeriodAsync` `ReportAdminAppService.cs:190-233` chỉ kiểm khoảng, lý do, khoá, kỳ chồng lấn; câu định nghĩa là `const` `ReportingConsts.cs:13-15`; `TinhNgayNguonAsync` dùng chung `TinhNgayAsync` với job.
+- `graph: mcp__codegraph__codegraph_explore "OrderFulfillmentTransition FulfillmentStatus Delivered Completed Returned allowed transitions"` → mọi chuyển trục giao hàng đi qua `OrderFulfillmentTransition`; đọc thêm `OrderStateMachine.cs` bằng `grep`: `Delivered` không có cạnh đi ra trên trục này, nên "chưa là `Delivered`" không đếm nhầm đơn đã đi tiếp.
+- Đọc bằng `sed`: `TongHopBaoCaoService.cs:115-325`, `:330-412`; `ReportRebuildWorker.cs:95-200` (ngày tăng dần, lỗi thì `break`).
+
+## Không kiểm được — vòng 10
+
+- 2d2 chưa có code: #2 suy từ chữ BR-017 cộng code rebuild hiện tại; chỉ đo được ràng buộc UNIQUE, **chưa** chạy cả chuỗi bật → tắt → rebuild. Không chạy `dotnet test`.
+- Không đọc toàn văn SRS vòng này (phạm vi được giao là phần đổi); phần không đổi chỉ `Grep`.
+
+---
+
+# Vòng 9 (26/12/2026) — bản lưu
+
+> Nội dung giữ nguyên từ bản trước. Chỉ đổi hình thức để script đọc đúng vòng hiện tại: tiêu đề mục hạ một cấp, dòng kết luận viết lại dạng "Verdict vòng 9", và cột "Mức" của bảng phát hiện chuyển từ cột 2 xuống cột cuối.
+
+**Verdict vòng 9: DOC-OK**
+
+| | |
+|---|---|
 | Tài liệu | `docs/features/reporting/rep-002-bao-cao-doanh-thu-lai-gop.md` (**v0.13** — 26/12/2026, 1289 dòng), kèm `docs/inbox/REP-002-cho-nguoi-ky.md`, tại `932f8643` |
 | Ngày · vòng | 26/12/2026 · **vòng 9** — kiểm phần đổi v0.11 (bản ký 22/12/2026) → v0.13, WP-32 `W32-1`, phiên N311. Vòng 8 (v0.11) giữ ở cuối tệp |
 | Người kiểm | agent `docrev` (ngữ cảnh sạch, không đọc lời giải thích của BA) |
@@ -13,7 +101,7 @@
 Kết quả vòng 9: **0 P1 · 2 P2 · 6 P3**. Cả năm phát hiện vòng 8 đã đóng. Không phát hiện nào chặn việc người ký `REP-002` v0.13 ở `W32-n`.
 Nên sửa #1 và #2 **trước khi gửi ký**, vì cả hai đổi chữ ở §4.2; sửa sau thì phải ký lại.
 
-## Đối chiếu với các quyết định
+### Đối chiếu với các quyết định (vòng 9)
 
 | Quyết định | Chỗ trong SRS | Kết quả |
 |---|---|---|
@@ -26,7 +114,7 @@ Nên sửa #1 và #2 **trước khi gửi ký**, vì cả hai đổi chữ ở �
 | `D-572` (3) khoá kỳ chốt | §4.2 :302, §8.2 #8, #9 và bảng khoá, §12 :910, TC-80, 81 | Khớp; cùng thứ tự khoá với `REP-002-arch` §4.3 |
 | `D-684`, `D-685`, `D-687`, `D-690`, `D-693`, `D-694` (chờ người) | §4.2 :287, BR-017, §5.2.4 :526, §11 :880, §14.3, §15.1 | SRS giữ chữ đã ký và có câu trỏ. **Không** tính là lỗi |
 
-## Đã kiểm
+### Đã kiểm (vòng 9)
 
 | Nhóm | Cách kiểm | Kết quả |
 |---|---|---|
@@ -38,22 +126,20 @@ Nên sửa #1 và #2 **trước khi gửi ký**, vì cả hai đổi chữ ở �
 | D6 nhãn tin cậy | Đếm lại 94 TC, không trùng mã: ✅ 8 · 🔶 4 · ⬜ 82, khớp dòng tổng. §7.2 ghi rõ lỗi DI là "suy từ code, chưa chạy" | 0 phát hiện |
 | D7 14 quy tắc + đối chiếu Nhanh | `design-doc-guidelines.md` §5 trên phần đổi: tên khoá, tiền `decimal`, hạn chờ có số, guard sai thì làm gì. Mục đối chiếu Nhanh có bảng 26/12/2026 và hai dòng `graph:` | 0 phát hiện |
 
-## Phát hiện
+### Phát hiện (vòng 9)
 
-| # | Mức | Vị trí | Vấn đề | Đề nghị |
+| # | Vị trí | Vấn đề | Đề nghị | Mức |
 |---|---|---|---|---|
-| 1 | P2 | §4.2 :316 và §12 :908 ↔ §4.2 :290-291, §12 :909, TC-83 (b) | **Hai luật mới cho hai kết quả trái nhau trên cùng một đơn.** Với `DonHang`, khoảng đọc lại là khoảng của `ConfirmedAtUtc` (:305), không phải của `BusinessDate`. SRS không nói "ngày `DaChot` ⇒ bỏ khỏi lượt" áp cho ngày xác nhận hay cho ô đích. Đường tới lỗi: kế toán chốt tháng 11 lúc 17:00 ngày 30/11 (code cho phép: `KhoangChot.Kiem` chỉ kiểm thứ tự và trần 366 ngày); đơn giao và đối soát 20:00 cùng ngày, chưa có fact. Đọc theo :316 thì ngày 30/11 bị bỏ, đơn không được đọc, lượt vẫn thành công và chỉ có một log `Information` — đúng ca mà `D-683` ⑥ và TC-83 ghi là **đỏ**. Đọc theo :291 thì ném `0011`. `REP-002-arch` §5.3 cũng để ngỏ điểm này. | Ghi ở :316 và §12 :908: với `DonHang`, luật bỏ ngày chỉ áp cho **ô** `(BusinessDate, Nguon)`. Mọi vận đơn có `ConfirmedAtUtc` trong khoảng đọc lại đều qua hàm xếp ngày `D-683`, kể cả khi ngày xác nhận đã `DaChot` (cùng nghĩa `D-577` (1)). Thêm vào TC-83 (b) một ca chạy qua **lượt tự động**, không chỉ hàm thuần. `arch` sửa cùng câu ở §5.3 và thêm TC-89 vào danh sách chạy lại của lát 2d2. |
-| 2 | P2 | §4.2 :314, :318; TC-94 | **Tổng hợp tay một ngày làm mốc nhảy qua các ngày chưa chạy.** `RptWatermark.GhiNhan` đẩy `LastAggregatedDate` tới ngày cuối của **mọi** lượt (`AggDailySales.cs:143-146`), kể cả lượt có khoảng rời mốc; :318 giữ nguyên hành vi đó ("chỉ ghi ngày mốc và số dòng"). Đường tới lỗi: job dừng từ 01/12 (ví dụ gặp `0011` lặp lại, §12 :909); ngày 10/12 người dùng gọi `POST /aggregate` cho riêng 10/12 ⇒ mốc = 10/12 ⇒ lượt tự động kế tiếp chạy từ `min(11/12, 08/12)` ⇒ các ngày 02–07/12 không bao giờ được tổng hợp. Báo cáo cả tháng vẫn `daTongHop = true` (`ReportAppService.cs:101`: chỉ cần một ô) và các ngày đó hiện 0 đồng. Lỗi có sẵn trong code. Ghi P2, không P1: cần job dừng quá 3 ngày cộng một thao tác tay, và chốt kỳ sẽ bị chặn ở `0014`. | Ghi ở :318: mốc (và `LastRunAtUtc`) chỉ tiến khi khoảng của lượt **liền** với mốc, tức ngày đầu ≤ `mốc + 1`; lượt có khoảng hở giữ nguyên mốc. Thêm vào TC-94: mốc 01/12, gọi tay 10/12, lượt tự động sau đó ⇒ các ngày 02–09/12 đều được tính. |
-| 3 | P3 | §12 :909; TC-83 | Hàng này viết "đơn mà ngày giao **và** ngày xác nhận đều `DaChot`… ném `0011`", thiếu ngoại lệ nhánh (i): fact đã nằm ở ngày `DaChot` ⇒ giữ nguyên. Đó là ca **thường gặp nhất** sau mỗi lần chốt tháng: đơn giao 29/11, đối soát 30/11, có fact ở 29/11, chốt 01/12, rồi đọc lại. Làm đúng chữ §12 thì job đỏ mỗi tháng. §4.2 :294 và BR-017 viết đúng nên chỉ ghi P3. Chưa ca nào ghim: TC-42 ⑨ có ngày xác nhận còn mở. | Thêm vào :909 "và dòng **không** có fact ở ngày `DaChot`". Thêm TC-83 (d): fact ở 29/11, cả hai ngày `DaChot` ⇒ lượt thành công, 0 `0011`, fact giữ nguyên. |
-| 4 | P3 | BR-018 :784; TC-44 :1024 | BR-018 hứa đơn giao vận bị huỷ trong khoảng đọc lại (tính theo `ConfirmedAtUtc`) tự rời báo cáo. TC-44 ② chỉ thử **hoá đơn**. Nếu bộ nạp lọc `!IsCancelled` ngay khi chọn ô bị chạm thì đơn đã huỷ không kéo được ô của nó vào S, doanh thu cũ nằm lại và không ca nào đỏ. | Thêm TC-44 ③: đơn giao 01/12, đối soát 05/12, có fact ở 01/12, huỷ 06/12 ⇒ lượt kế tiếp tính lại ô 01/12, không còn đơn đó. Ghi ở §4.2 :305: chọn ô bị chạm **không** lọc đơn huỷ. |
-| 5 | P3 | §6.2 :665 | `asOfUtc` = `RptWatermarks.LastRunAtUtc`, nhưng bảng có một dòng cho **mỗi** nguồn, gồm cả `TonKho` (chỉ cập nhật một lần mỗi ngày, `TongHopBaoCaoService.cs:213-228`). Lấy nhầm dòng `TonKho` thì `isStale` gần như luôn `true`. `REP-002-arch` §6.4 đã chốt: nhỏ nhất của `BanLe` và `DonHang`. | Chép câu của `arch` §6.4 vào :665. |
-| 6 | P3 | `docs/inbox/REP-002-cho-nguoi-ky.md` câu 3 | Chữ "sẽ thay" cho phương án (a) chỉ sửa §5.2.4 và danh sách ca. Sau khi chép vẫn còn §11 :874, BR-002 :768, §14.3 :1102, §4.3 và §5.1 yêu cầu dựng bảng trong `WP-32`. TC-22 còn một nửa kiểm cờ `CostMissing` ở **DTO kỳ/điểm**, không thuộc bảng này; chuyển cả ca đi thì `WP-32` mất nửa đó. | Thêm danh sách các mục phải đánh dấu hoãn cùng lúc, và ghi "TC-22: chỉ hoãn phần snapshot, giữ phần DTO". |
-| 7 | P3 | `docs/inbox/REP-002-cho-nguoi-ky.md` bảng, câu 2 | Cột "Cần trước" chỉ ghi "bật ở production". `D-685` đòi trả lời trước **cả** release (tiêu đề và ⑤), `REP-002-arch` §13.1 cũng ghi vậy. | Sửa thành "bật ở production và release". |
-| 8 | P3 | §14.4 :1115; BR-017 :783 | Còn "3 cột phí trên `RptAggDailySales`" và "hai cột phí của đơn ghi **cùng** ô ngày", trong khi §5.2.1, §11 và CHECK đã là **năm** cột (`D-692`). | :1115 thêm "(`D-692` nâng thành 5)"; BR-017 đổi thành "năm cột phí". |
+| 1 | §4.2 :316 và §12 :908 ↔ §4.2 :290-291, §12 :909, TC-83 (b) | **Hai luật mới cho hai kết quả trái nhau trên cùng một đơn.** Với `DonHang`, khoảng đọc lại là khoảng của `ConfirmedAtUtc` (:305), không phải của `BusinessDate`. SRS không nói "ngày `DaChot` ⇒ bỏ khỏi lượt" áp cho ngày xác nhận hay cho ô đích. Đường tới lỗi: kế toán chốt tháng 11 lúc 17:00 ngày 30/11 (code cho phép: `KhoangChot.Kiem` chỉ kiểm thứ tự và trần 366 ngày); đơn giao và đối soát 20:00 cùng ngày, chưa có fact. Đọc theo :316 thì ngày 30/11 bị bỏ, đơn không được đọc, lượt vẫn thành công và chỉ có một log `Information` — đúng ca mà `D-683` ⑥ và TC-83 ghi là **đỏ**. Đọc theo :291 thì ném `0011`. `REP-002-arch` §5.3 cũng để ngỏ điểm này. | Ghi ở :316 và §12 :908: với `DonHang`, luật bỏ ngày chỉ áp cho **ô** `(BusinessDate, Nguon)`. Mọi vận đơn có `ConfirmedAtUtc` trong khoảng đọc lại đều qua hàm xếp ngày `D-683`, kể cả khi ngày xác nhận đã `DaChot` (cùng nghĩa `D-577` (1)). Thêm vào TC-83 (b) một ca chạy qua **lượt tự động**, không chỉ hàm thuần. `arch` sửa cùng câu ở §5.3 và thêm TC-89 vào danh sách chạy lại của lát 2d2. | P2 |
+| 2 | §4.2 :314, :318; TC-94 | **Tổng hợp tay một ngày làm mốc nhảy qua các ngày chưa chạy.** `RptWatermark.GhiNhan` đẩy `LastAggregatedDate` tới ngày cuối của **mọi** lượt (`AggDailySales.cs:143-146`), kể cả lượt có khoảng rời mốc; :318 giữ nguyên hành vi đó ("chỉ ghi ngày mốc và số dòng"). Đường tới lỗi: job dừng từ 01/12 (ví dụ gặp `0011` lặp lại, §12 :909); ngày 10/12 người dùng gọi `POST /aggregate` cho riêng 10/12 ⇒ mốc = 10/12 ⇒ lượt tự động kế tiếp chạy từ `min(11/12, 08/12)` ⇒ các ngày 02–07/12 không bao giờ được tổng hợp. Báo cáo cả tháng vẫn `daTongHop = true` (`ReportAppService.cs:101`: chỉ cần một ô) và các ngày đó hiện 0 đồng. Lỗi có sẵn trong code. Ghi P2, không P1: cần job dừng quá 3 ngày cộng một thao tác tay, và chốt kỳ sẽ bị chặn ở `0014`. | Ghi ở :318: mốc (và `LastRunAtUtc`) chỉ tiến khi khoảng của lượt **liền** với mốc, tức ngày đầu ≤ `mốc + 1`; lượt có khoảng hở giữ nguyên mốc. Thêm vào TC-94: mốc 01/12, gọi tay 10/12, lượt tự động sau đó ⇒ các ngày 02–09/12 đều được tính. | P2 |
+| 3 | §12 :909; TC-83 | Hàng này viết "đơn mà ngày giao **và** ngày xác nhận đều `DaChot`… ném `0011`", thiếu ngoại lệ nhánh (i): fact đã nằm ở ngày `DaChot` ⇒ giữ nguyên. Đó là ca **thường gặp nhất** sau mỗi lần chốt tháng: đơn giao 29/11, đối soát 30/11, có fact ở 29/11, chốt 01/12, rồi đọc lại. Làm đúng chữ §12 thì job đỏ mỗi tháng. §4.2 :294 và BR-017 viết đúng nên chỉ ghi P3. Chưa ca nào ghim: TC-42 ⑨ có ngày xác nhận còn mở. | Thêm vào :909 "và dòng **không** có fact ở ngày `DaChot`". Thêm TC-83 (d): fact ở 29/11, cả hai ngày `DaChot` ⇒ lượt thành công, 0 `0011`, fact giữ nguyên. | P3 |
+| 4 | BR-018 :784; TC-44 :1024 | BR-018 hứa đơn giao vận bị huỷ trong khoảng đọc lại (tính theo `ConfirmedAtUtc`) tự rời báo cáo. TC-44 ② chỉ thử **hoá đơn**. Nếu bộ nạp lọc `!IsCancelled` ngay khi chọn ô bị chạm thì đơn đã huỷ không kéo được ô của nó vào S, doanh thu cũ nằm lại và không ca nào đỏ. | Thêm TC-44 ③: đơn giao 01/12, đối soát 05/12, có fact ở 01/12, huỷ 06/12 ⇒ lượt kế tiếp tính lại ô 01/12, không còn đơn đó. Ghi ở §4.2 :305: chọn ô bị chạm **không** lọc đơn huỷ. | P3 |
+| 5 | §6.2 :665 | `asOfUtc` = `RptWatermarks.LastRunAtUtc`, nhưng bảng có một dòng cho **mỗi** nguồn, gồm cả `TonKho` (chỉ cập nhật một lần mỗi ngày, `TongHopBaoCaoService.cs:213-228`). Lấy nhầm dòng `TonKho` thì `isStale` gần như luôn `true`. `REP-002-arch` §6.4 đã chốt: nhỏ nhất của `BanLe` và `DonHang`. | Chép câu của `arch` §6.4 vào :665. | P3 |
+| 6 | `docs/inbox/REP-002-cho-nguoi-ky.md` câu 3 | Chữ "sẽ thay" cho phương án (a) chỉ sửa §5.2.4 và danh sách ca. Sau khi chép vẫn còn §11 :874, BR-002 :768, §14.3 :1102, §4.3 và §5.1 yêu cầu dựng bảng trong `WP-32`. TC-22 còn một nửa kiểm cờ `CostMissing` ở **DTO kỳ/điểm**, không thuộc bảng này; chuyển cả ca đi thì `WP-32` mất nửa đó. | Thêm danh sách các mục phải đánh dấu hoãn cùng lúc, và ghi "TC-22: chỉ hoãn phần snapshot, giữ phần DTO". | P3 |
+| 7 | `docs/inbox/REP-002-cho-nguoi-ky.md` bảng, câu 2 | Cột "Cần trước" chỉ ghi "bật ở production". `D-685` đòi trả lời trước **cả** release (tiêu đề và ⑤), `REP-002-arch` §13.1 cũng ghi vậy. | Sửa thành "bật ở production và release". | P3 |
+| 8 | §14.4 :1115; BR-017 :783 | Còn "3 cột phí trên `RptAggDailySales`" và "hai cột phí của đơn ghi **cùng** ô ngày", trong khi §5.2.1, §11 và CHECK đã là **năm** cột (`D-692`). | :1115 thêm "(`D-692` nâng thành 5)"; BR-017 đổi thành "năm cột phí". | P3 |
 
-## Phát hiện vòng 8 — đã đóng chưa
-
-<!-- Cột 2 KHÔNG phải "Mức". -->
+### Phát hiện vòng 8 — đã đóng chưa (ghi ở vòng 9)
 
 | # vòng 8 | Trạng thái | Mức lúc đó |
 |---|---|---|
@@ -63,20 +149,20 @@ Nên sửa #1 và #2 **trước khi gửi ký**, vì cả hai đổi chữ ở �
 | 4 (§6.3 `LineGrossMarginAmount`) | **đã đóng** — §6.3 :686 cùng chữ với §6.1 | P3 |
 | 5 ("cả ngày không commit") | **đã đóng** — §12 :906, §15.2 giả định 2 | P3 |
 
-## Kiểm tệp `docs/inbox/REP-002-cho-nguoi-ky.md`
+### Kiểm tệp `docs/inbox/REP-002-cho-nguoi-ky.md` (vòng 9)
 
 - Chữ trích từ SRS ở câu 1, 2, 3, 4 đúng với v0.13. Khuyến nghị và lát bị chặn của cả sáu câu khớp `D-684`, `D-685`, `D-687`, `D-690`, `D-693`, `D-694`, trừ #7.
 - Câu 4: ba lớp chặn `0107` → `0109` → `0110` đúng thứ tự ném trong `ShipmentAppService.cs:98-111`. `OrderShippingDirectory` luôn trả `Delivery: null` và `UnitWeightGram: null`. `.DatVanChuyen(` không có lời gọi nào ở `modules/**`, `src/**`. Lớp cài `IShippingCarrierStatusReader` chỉ có trong `test/**`.
 - Câu 1: bên nhận `ShipmentDeliveredEto` duy nhất là `ShipmentCodRecordHandlers.cs:69` ⇒ câu "hãng báo đã giao không tự đổi trạng thái trên đơn" đúng.
 - Điểm người ký nên biết, tệp chưa nói: theo `D-683` đã chốt, **một** đơn có cả hai ngày thuộc kỳ chốt làm cả lượt không commit, gồm cả doanh thu bán lẻ, cho tới khi mở lại một kỳ (§12 :909). Không tính là phát hiện vì SRS đã ghi rõ.
 
-## Nguồn đồ thị đã dùng — vòng 9
+### Nguồn đồ thị đã dùng — vòng 9
 
 - `graph: mcp__codegraph__codegraph_explore "KhoangTongHop XacDinh TongHopBaoCaoService ChayAsync ChayKhoangAsync ReportingAggregationWorker DoWorkAsync RptWatermark GhiNhan LastRunAtUtc ChanNeuGiaoKyDaChotAsync"` → `tu = mốc + 1 > den` ⇒ rỗng `KhoangTongHop.cs:62-72`; xoá cả ngày không lọc nguồn `:165-166`; `GhiNhan(khoang.Den, …)` cho mọi lượt `:232-241`; mốc nhảy theo `denNgay` `AggDailySales.cs:143-148`; worker một lượt ở ngữ cảnh host `ReportingAggregationWorker.cs:54-79`.
 - `graph: mcp__codegraph__codegraph_explore "ReportAdminAppService ClosePeriodAsync DoiChieuKhoangAsync RepPeriodClose Chot ReportRebuildWorker tenant loop CostPriceLookupAdapter CostFeedLookupAdapter"` → chốt kỳ đối chiếu rồi mới băm `:245-259`, còn lệch ⇒ `0014`; rebuild đổi tenant trước UoW `ReportRebuildWorker.cs:99-103`; hai adapter không có `[ExposeServices]`. `KhoangChot.Kiem` đọc bằng `sed`: không chặn kỳ chứa ngày hôm nay.
 - `graph: mcp__codegraph__codegraph_explore "ShipmentAppService CreateShipmentAsync 0107 0109 0110 …; ReportAppService GetDoanhThuAsync DaTongHop LayNgayTongHopMoiNhat"` → `DaTongHop = dong.Count > 0` `ReportAppService.cs:101`; thứ tự ném ở `ShipmentAppService.cs:98-111` đọc bằng `sed`.
 
-## Không kiểm được — vòng 9
+### Không kiểm được — vòng 9
 
 - Phần kế hoạch chưa có code: khoảng đọc lại, bao đóng S, khoá advisory, lãi gộp, lặp tenant. #1 và #2 suy từ chữ SRS cộng code hiện tại, **chưa** chạy tái hiện. Không chạy `dotnet test`.
 - Lỗi DI của port giá vốn (`D-688`) chưa dựng Host để đo; TC-85 sẽ đo. Hành vi `lock_timeout` với advisory lock lấy theo số đo ghi ở `REP-002-arch` §4.2, vòng này không đo lại.
