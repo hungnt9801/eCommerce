@@ -7,7 +7,8 @@
 
 ## 1. Phạm vi
 
-- `origin/tich-hop/gd3-3` (`c097dfbf`) `...` head `2db8ce00`: 84 commit, 224 tệp, +43284/−1119 (phần lớn là `.Designer.cs`, hợp đồng sinh, test). Phiên này thêm sửa ba script `tools/` và tệp này (§8).
+- Head đo G6: **`288546dbc3cb`**; commit sau head này chỉ được là `docs/**` và `agents/state/**`.
+- Số đo diff lấy ở `2db8ce00`, trước phiên `N310`: `origin/tich-hop/gd3-3` (`c097dfbf`) `...` `2db8ce00` là 84 commit, 224 tệp, +43284/−1119 (phần lớn là `.Designer.cs`, hợp đồng sinh, test). Phiên `N310` thêm sửa ba script `tools/` và tệp này (§8).
 - Sản phẩm: `Sales`, `PaymentHub` (port hoàn tiền), `Inventory` (cổng nhận hàng trả), `Loyalty` (ghi sổ khi giao), `Customers` (đối chiếu số dư), `shared/eCommerce.Kernel`, `src/` (Host, Web MVC, quyền, Setting, migration), `apps/admin-web`, `packages/ui` (`DataTable`, `Checkbox`, `Select`), `packages/api-client`.
 - Không đổi `.github/**`, compose, Dockerfile, `Directory.Packages.props`, `pnpm-lock.yaml`, `eCommerce.slnx`, `appsettings*.json`. Có đổi 4 `.csproj` (thêm tham chiếu dự án).
 
@@ -70,7 +71,7 @@ Không có biến môi trường bắt buộc mới, không secret mới.
 ### 3.1. Cờ `Sales:Workers:Enabled` (`Sales__Workers__Enabled`), mặc định `false`
 
 Đặt ở **Host** (tiến trình Web tắt mọi background worker). Đọc lúc khởi động ⇒ đổi phải khởi động lại. **Production phải bật** (arch §4, R12): tắt thì phiếu quá hạn gửi hàng không bao giờ bị đánh dấu `NotReturned`, lần hoàn qua cổng chưa rõ không được đối soát; log `Warning` "worker Sales TẮT". Phiếu quá hạn chạy một lượt mỗi shop mỗi ngày UTC.
-**Chưa khởi động Host thật với cờ `true`** (chỉ resolve DI trong host test): làm ở staging trước.
+Đã khởi động Host thật trên máy dev (`Development`, DB nháp `ecommerce_n310_worker` vừa chạy `DbMigrator`, đã xoá) với `Sales__Workers__Enabled=true`: `/health-status` `200`, hai worker `return-expire` và `return-refund-reconcile` chạy nhịp đầu, không có "worker Sales TẮT", `GET /api/v1/order-returns` không token `401`. **Staging và production chưa đo.**
 `OrderShipmentReturnedHandler` **không** nằm sau cờ: có trong bản phát hành là chạy.
 
 ### 3.2. ABP Setting (0 migration)
@@ -179,15 +180,17 @@ Còn phải viết trước phát hành: đơn kẹt `ReturnRequested`/`ReturnAp
 - Metric: `sales_return_requested_total`, `sales_return_closed_total` (`result=blocked_*`), `sales_refunded_minor_units_total`, `sales_refund_unknown_total` (`unknown` = số khoản; `overdue` chỉ để cảnh báo). Hai loại sau bình thường là 0.
 - Log: `[PAY-HOAN-KET-QUA]` (câu trả lời cổng khi không ghi được), `[SAL-006-HET-LUOT-CONG]`; tên job đi sau `JOB`.
 - Phiếu hoàn `Unknown`: **không** hoàn lại lần nữa; đối chiếu cổng trước.
+- Lỗi DI "Cannot resolve parameter `ICostFeedLookup`" của `CostEngineWorker` trong log Host, lúc khởi động và mỗi 30 phút: **không do `SAL-006`** (có từ `WP-17`, commit `54ab64be`, đã ở `main`). `Pricing:GiaVonDongCo` mặc định tắt. Ghi nợ ở handover `N310`.
 - Cấu hình, restart, `DbMigrator`, `pg_dump`, gán quyền: **`ops`**. Phiếu, inbox, hoàn tiền: **`be`**. Màn hình: **`fe`**. Tiền lệch, khoản treo: **kế toán**. Secret, NCC, điểm chặn §2: **người**.
 
 ## 8. Cổng
 
 | Lệnh / kiểm | Kết quả | Nguồn |
 |---|---|---|
-| CI Linux run `51900227206` (`b7d9eaa0`) | 3/3 job xanh, 27/27 bước · unit 6186 · integration 1143/1143 · DB 25/25 · test cổng 91/91 · E2E 173/173 | [`handover-n309`](../nhanh/handover-n309.md), `Evidence.json` |
-| Ngân sách bundle `/order/returns` | 165804 B (161,9 KiB) < 204800 B, đo cục bộ bằng chính script trên `.next` build Windows; `next build` ở run trên in 166 kB. Script mới **chưa chạy trên CI** | phiên `N310` |
+| **G6** (CI Linux) | **ĐẠT.** Run `51907669676`, attempt 1, head `288546dbc3cb`: ba job success · `Evidence.json` `Passed`, 27/27 bước · build 0 error, 7 warning · unit 6186/6186 · integration 1143/1143, 0 skip · DB 25/25 · test cổng 92/92 · E2E 173/173 | ORCH; `artifacts/agents/n310-ci/51907669676/` (không commit) |
+| G6 · FE | Vitest `admin-web` 579/579 · Playwright 53 passed, `TC-23` hai lượt passed · so ảnh 94 passed | như trên |
+| G6 · ngân sách bundle (script mới) | 10 route đạt; `order/returns` 166017 B < 204800 B (đo cục bộ Windows trước đó: 165804 B) | như trên |
+| G6 · bước 16 | hai story đều 3/3; `templates-crud` max 22,1 / 21,9 / 19,3 ms | như trên |
 | `pwsh -File tools/test-cong-kiem.ps1 -ChiKiemMoc` (Windows, sau khi sửa) | exit 1, 84/86. 2 ca đỏ do máy: `B2` (tệp baseline CRLF, khối tiêm chờ LF), `Y1` (launcher gitignored `ecommerce-*.ps1`). Ca mới `B4` xanh; gỡ `order/returns` thì `B4` đỏ. Nhóm `kiem-db` không chạy (không chạm DB dev) | phiên `N310` |
 | `sinh-anh-linux.ps1 -CheDo ChuanBi` (container và DB nháp, đã xoá) | trước sửa: đỏ ở `tar -C /work`; sau sửa: exit 0 | phiên `N310` |
-| **G6** | **chờ run CI** | ORCH điền |
-| **Chưa đo** | áp migration trên môi trường có dữ liệu thật · thời gian khoá · Host thật với cờ worker bật · probe môi trường triển khai · SQL §7.1 | |
+| **Chưa đo** | áp migration trên môi trường có dữ liệu thật · thời gian khoá · cờ worker bật trên staging/production · probe môi trường triển khai · SQL §7.1 | |

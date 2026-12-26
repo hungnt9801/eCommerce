@@ -513,7 +513,7 @@ Nguồn: `app/layout.tsx:24-39` · `lib/theme.ts:14-19` · `middleware.ts:8-32` 
 1. **Mức cổng (rẻ):** `pnpm --filter @ecommerce/admin-web build` (CI đã chạy ở `.github/workflows/ci.yml:126-135`) in bảng route
    kèm `Size`/`First Load JS`. Script `tools/kiem-ngan-sach-bundle.ps1` **do `ops` tạo ở `U45-4`** (vùng ghi `ops`; **đã có**,
    `D-361`, đo N176 = 21 981 B) đọc output đã lưu,
-   đối chiếu danh sách route trang danh sách (product/item, inventory/bill, order/manage, customer/list, pos/bill/list, promotion, notifications/*) với ngưỡng.
+   đối chiếu danh sách route trang danh sách (product/item, inventory/bill, order/manage, order/returns (thêm ở `N310` cho `SAL-006`), customer/list, pos/bill/list, promotion, notifications/*) với ngưỡng.
    ⚠️ Cổng link `tools/kiem-link-tai-lieu.ps1:142` **chỉ đối chiếu đường dẫn `.md`** ⇒ tệp `.ps1` **không** được cổng tài liệu bảo vệ; tên tệp phải khớp hàng `U45-4`.
    ⚠️ Phải xác nhận **một lần** đơn vị Next in ra là KB đã gzip và ghi vào testplan — nếu không, ngưỡng 200 KB vô nghĩa.
 2. **Mức điều tra (khi vượt):** `@next/bundle-analyzer` (**devDependency**, trong `next.config.ts` có điều kiện env) để tìm gói nào phình;
