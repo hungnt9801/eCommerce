@@ -8,7 +8,7 @@
 | **Ưu tiên** | **Must have** — là **nền** của `REP-002`, `REP-003`, `ACC-001` |
 | **Trạng thái** | 🟡 `Draft` — chờ review |
 | **Người viết / người review** | *(điền)* / **Kiến trúc trưởng + Kế toán** |
-| **Phiên bản / ngày** | `v0.7 — 26/12/2026` (v0.5, v0.6, v0.7 sửa **sau** biên bản ký 06/12/2026, **chờ người ký** ở `W32-n`; §15.4) |
+| **Phiên bản / ngày** | `v0.8 — 26/12/2026`: thêm mã `0021` (`D-705`, TẠM CHỐT) vào `v0.7`, bản đã ký cùng ngày (gồm v0.5, v0.6 — [biên bản 26/12/2026](../../bien-ban-duyet-gd3-3-wp32-2026-12-26.md)); §15.4 |
 | **Tài liệu liên quan** | `XC-001` (Money/làm tròn) · `XC-002` (outbox/inbox, ETO, `AggregateVersion`) · `XC-003` (khoá phân tán) · `XC-005` (log/metric) · `XC-006` (thuế GTGT, Mẫu 01) · `REP-002` · `REP-003` · `ACC-001` · `INV-001` (ledger append-only) · `SHP-002/003/004` (nguồn dữ liệu COD — có cảnh báo bảo mật) · `docs/implementation-plan.md` · `docs/structure-and-techstack.md` |
 
 ---
@@ -231,6 +231,7 @@ stateDiagram-v2
 |---|---|---|---|---|
 | — | `Mo` | Có `Reports.PeriodClose` + `FromDate <= ToDate` + lý do đóng **≥ 10** ký tự | tạo dòng (`CloseReason`, `IdempotencyKey` = `Report:PeriodClose:{tenant}:{from}:{to}`) | `403`; lý do ngắn ⇒ **`0016`** (400); khoảng đảo ⇒ **`0002`** (400) |
 | `Mo`/`DaMoLai` | `DangChot` | Lý do **≥ 10** ký tự (sau `Trim`) | `BatDauChot` | `0016` |
+| — / `Mo` / `DaMoLai` | `Mo` / `DangChot` | ⬜ kế hoạch `WP-32` lát 2d2 (`D-705`, TẠM CHỐT): cờ `Reporting:DonHangTheoMocGiao` bật, hoặc không cấu hình | kiểm sau nhánh trả lại kỳ đã `DaChot` (`AlreadyClosed`), trước khi tạo kỳ và đối chiếu; mở lại kỳ, rebuild, đối chiếu **không** kiểm cờ | Cờ tắt ⇒ **`0021`** (409), 0 kỳ `DaChot`, không có đường vượt. Chi tiết + test: [`rep-002`](./rep-002-bao-cao-doanh-thu-lai-gop.md) §11, TC-99 |
 | `DangChot` | `DaChot` | Đối chiếu **toàn bộ** khoảng trả **lệch 0 dòng** (`ResolvedAtUtc IS NULL`) | `Chot` lưu `SnapshotHash` (SHA-256 64 hex), `ClosedBy`, `ClosedAtUtc` | Còn lệch ⇒ **`0014`** (409) + rollback (kỳ ở lại `Mo`) — **cấm** chốt khi còn lệch |
 | `DaChot` | `DaMoLai` | Có `Reports.PeriodReopen` **và** lý do **≥ 20** ký tự | ghi `ReopenedBy`/`ReopenReason`/`ReopenedAtUtc`; **GIỮ** `ClosedBy`/`ClosedAtUtc`/`SnapshotHash` để audit | `403`; lý do ngắn ⇒ **`0016`** |
 | `DaMoLai` | `DangChot` | Chốt lại **cùng khoảng** | **TÁI DÙNG** dòng (idempotency key `(tenant, from, to)` cố định ⇒ không tạo kỳ trùng) | — |
@@ -697,6 +698,7 @@ public enum NguonBaoCao { BanLe = 0, DonHang = 1, TonKho = 2 }
 | `eCommerce:Reports:0015` | `ChuyenTrangThaiKhongHopLe` | Chuyển trạng thái sai (máy trạng thái §3.1/§3.3) ⇒ **`409`** |
 | `eCommerce:Reports:0016` | `ThieuLyDo` | Lý do rỗng/ngắn hơn ngưỡng **10/20/10** (`D-274`) ⇒ **`400`** |
 | `eCommerce:Reports:0017` | `CheckpointKhongCo` | Chạy tiếp khi `CheckpointDate` **rỗng** ⇒ **`409`** |
+| `eCommerce:Reports:0021` | ⬜ *(kế hoạch `WP-32` lát 2d2)* `ChotKyKhiCoMocGiaoTat` | Chốt kỳ khi cờ `Reporting:DonHangTheoMocGiao` tắt (§3.3, `D-705`) ⇒ **`409`**. `0018`–`0020` đã giữ chỗ ở `rep-002` §6.4 |
 | `eCommerce:*` (khoá) | `KhongGianhDuocKhoa` | Không giành được khoá phân tán (§8.2) khi người dùng gọi thao tác ghi ⇒ **`409`** |
 
 > 📌 Bằng chứng: `modules/Reporting/eCommerce.Reporting.Domain/ReportingErrorCodes.cs:14-66`; map HTTP ở `src/eCommerce.HttpApi.Host/eCommerceHttpApiHostModule.cs:405-422` (`0013`/`0016` → `400`; `0011`–`0015`/`0017` → `409`; `0010` → `404`). Mọi mã **phải** được map sang HTTP status ở Host (`AbpExceptionHttpStatusCodeOptions`), nếu không ABP trả `403` (bài học `INV-003` `0042`).
@@ -1158,6 +1160,7 @@ public class TongHopDoanhThuTests
 | `v0.5` | 20/12/2026 | vai `ba` (N273, `T-34`) | **Additive sau biên bản ký 06/12/2026 — đưa vào lô ký `gd3-3` `T-n`** (không đổi hành vi as-built): áp `D-581` (§7.3 `GetPeriodAsync` = đường đọc trạng thái kỳ duy nhất cho module ngoài; sửa "`ACC-001` đọc qua `IReportAppService`" ⇒ `IReportFactReader`, `D-183`), `D-582` (bảng kế hoạch `RptFactSalesDocuments` §5.1 ERD + §5.2.7, BR-REP-001-016, §11, `TC-26`, §7.3 `GetSalesDocumentsAsync`), `D-583` (cột `ChannelCode varchar(32) NULL` trên bảng đó). Tổng 25→**26** test case, 15→**16** BR |
 | `v0.6` | 21/12/2026 | vai `ba` (N274, `T-34`) | **Additive sau biên bản ký 06/12/2026 — đưa vào lô ký `gd3-3` `T-n`** (không đổi hành vi as-built, 0 migration): áp `D-585` — §7.3 thêm một câu `GetDailySalesAsync` (method thứ 7 của `IReportFactReader`, đọc `RptAggDailySales` có sẵn) = đường đọc doanh thu ngày × nguồn cho `ACC-001` BR-08 (i). **Không** thêm BR/TC/bảng (vẫn **26** test case, **16** BR) |
 | `v0.7` | 26/12/2026 | vai `ba` (N311, `WP-32` `W32-1`) | **Chờ người ký ở `W32-n`, trước code lát `2b2`.** Áp `D-695`, `D-696`: BR-012 thêm hai câu (lệch thấy lúc chốt kỳ phải được đếm; dòng lệch tự đóng khi đối chiếu lại khớp), §5.2.5 và §6.1 ghi phần đi kèm, §8.2 thêm khoá đối chiếu, thêm `TC-27`, `TC-28`; §14.3 sửa số đếm. Áp `D-686` (lát `2c2`): §1, §3.2, §5.2.4 ghi kế hoạch khoảng đọc lại 3 ngày, luật ghi mốc và dòng `RepRunLog`; test ở `rep-002` §14.1 (TC-88, TC-89, TC-94). §13: ghi các giá trị `reason`, cảnh báo loại `resolved`. 0 migration, 0 mã lỗi. **28** test case, **16** BR |
+| `v0.8` | 26/12/2026 | vai `ba` (N312, `WP-32`) | Áp `D-705` (TẠM CHỐT, DEC): cờ `Reporting:DonHangTheoMocGiao` tắt ⇒ từ chối chốt kỳ, mã `0021` (§3.3, bảng mã lỗi §6.2). Test ở `rep-002` §14.1 (TC-99 ⑥–⑪). 0 migration. **28** test case, **16** BR |
 
 ---
 
