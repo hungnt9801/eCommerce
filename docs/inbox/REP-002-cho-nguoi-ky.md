@@ -1,14 +1,15 @@
 # `REP-002` — việc của người và kế toán ở `W32-n`
 
-Ngày 26/12/2026, phiên N311, `WP-32`. SRS trong tệp này = [`rep-002`](../features/reporting/rep-002-bao-cao-doanh-thu-lai-gop.md) v0.14.
-Chưa xong việc 1–3 dưới đây thì `W32-2` không bắt đầu.
+Ngày 26/12/2026, phiên N311, `WP-32`. SRS trong tệp này = [`rep-002`](../features/reporting/rep-002-bao-cao-doanh-thu-lai-gop.md) v0.15.
+Chưa xong việc 1–4 dưới đây thì `W32-2` không bắt đầu.
 
 ## Việc phải làm
 
-1. Ký lại [`SHP-002`](../features/shipping/shp-002-webhook-trang-thai-van-don.md) v0.4.22 (`D-610`).
+1. Ký lại [`SHP-002`](../features/shipping/shp-002-webhook-trang-thai-van-don.md) v0.4.23 (`D-610`).
 2. Ký G2 bản thiết kế [`REP-002-arch`](../features/reporting/REP-002-arch.md), theo cách `D-631` đã áp cho mã đỏ cứng.
-3. Ký SRS v0.14. Phần khác bản đã ký 22/12: §15.3, dòng v0.12, v0.13 và v0.14.
-4. Trả lời sáu câu dưới đây, ghi bằng chữ cái là đủ.
+3. Ký SRS v0.15. Phần khác bản đã ký 22/12: §15.3, dòng v0.12 đến v0.15.
+4. Ký [`REP-001`](../features/reporting/rep-001-read-model-job-tong-hop.md) v0.7. Phần khác bản đã ký 06/12: §15.4, dòng v0.5, v0.6, v0.7. v0.5 và v0.6 (cổng đọc cho `ACC-001`, bảng doanh thu cấp chứng từ của `WP-34`) hẹn ký ở đợt 22/12 nhưng biên bản đó không có dòng `REP-001`. v0.7 thêm hai câu vào BR-012: lệch thấy lúc chốt kỳ phải được đếm trước khi chốt (`D-695`); dòng lệch tự đóng khi đối chiếu lại khớp (`D-696`).
+5. Trả lời sáu câu dưới đây, ghi bằng chữ cái là đủ.
 
 Ghi vào biên bản mới `docs/bien-ban-duyet-gd3-3-<ngày>.md`: bảng có cột `MÃ` · `Kết luận` · `Người ký`, kèm SHA của bản được ký, và câu trả lời cho từng `D-xx`.
 
@@ -21,7 +22,7 @@ Ghi vào biên bản mới `docs/bien-ban-duyet-gd3-3-<ngày>.md`: bảng có c�
 | 5 | `D-693` | Có phát hành lãi gộp khi đơn chưa có số phí không? | (A) có, kèm cảnh báo | release |
 | 6 | `D-694` | Có mở một WP nối "đơn → vận đơn" ở GĐ3 không? | (a) có | bật ở production |
 
-Các lát 2a, 2b, 2c, 2c2, 2e, 2g không chờ câu nào, chỉ chờ chữ ký ở việc 1–3.
+Các lát 2a, 2b, 2b2, 2c, 2c2, 2e, 2g không chờ câu nào, chỉ chờ chữ ký ở việc 1–4.
 
 ## 1. Điều kiện "đã giao" trên đơn — `D-684`
 

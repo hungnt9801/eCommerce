@@ -8,7 +8,7 @@
 | **Ưu tiên** | **Must have** — là **nền** của `REP-002`, `REP-003`, `ACC-001` |
 | **Trạng thái** | 🟡 `Draft` — chờ review |
 | **Người viết / người review** | *(điền)* / **Kiến trúc trưởng + Kế toán** |
-| **Phiên bản / ngày** | `v0.5 — 20/12/2026` (thay đổi **additive** sau biên bản ký 06/12/2026 — vào lô ký `gd3-3` `T-n`; §15.4) |
+| **Phiên bản / ngày** | `v0.7 — 26/12/2026` (v0.5, v0.6, v0.7 sửa **sau** biên bản ký 06/12/2026, **chờ người ký** ở `W32-n`; §15.4) |
 | **Tài liệu liên quan** | `XC-001` (Money/làm tròn) · `XC-002` (outbox/inbox, ETO, `AggregateVersion`) · `XC-003` (khoá phân tán) · `XC-005` (log/metric) · `XC-006` (thuế GTGT, Mẫu 01) · `REP-002` · `REP-003` · `ACC-001` · `INV-001` (ledger append-only) · `SHP-002/003/004` (nguồn dữ liệu COD — có cảnh báo bảo mật) · `docs/implementation-plan.md` · `docs/structure-and-techstack.md` |
 
 ---
@@ -544,7 +544,7 @@ Job **thay thế** theo ngày từ nguồn nên số liệu khớp tại thời 
 | `AutoCorrected` | `boolean` | ✖ | as-built luôn `false` |
 | `DetectedByRunId` | `uuid` | ✔ | lượt chạy phát hiện |
 | `DetectedAtUtc` | `timestamptz` | ✖ | |
-| `ResolvedAtUtc` / `ResolvedBy` | `timestamptz` / `uuid` | ✔ | đánh dấu **đã xử lý**; **idempotent** (đã xử lý thì giữ nguyên) |
+| `ResolvedAtUtc` / `ResolvedBy` | `timestamptz` / `uuid` | ✔ | đánh dấu **đã xử lý**; **idempotent** (đã xử lý thì giữ nguyên); ⬜ đóng tự động do đối chiếu khớp ⇒ `ResolvedBy` trống (`D-696`) |
 
 **Index & ràng buộc**
 
@@ -622,7 +622,7 @@ Job **thay thế** theo ngày từ nguồn nên số liệu khớp tại thời 
 | `ChayTongHopAsync` | `ChayTongHopInput` (`TuNgay?`, `DenNgay?`, `GhiAnhTonKho`) | `KetQuaTongHopDto` | `eCommerce.Reports.Aggregate` | ghi read-model ✅ |
 | ✅ `IReportAdminAppService` (as-built `WP-26`) | `StartRebuild` · `ResumeRebuild` · `GetLanChay` · `GetLanChays` | `LanChayDto` / `LanChayPageDto` | `eCommerce.Reports.Rebuild` | `RepRunLogs` ✅ |
 | ✅ `IReportAdminAppService` | `ClosePeriod` · `ReopenPeriod` · `GetKyChot` · `GetKyChots` | `KyChotDto` / `KyChotPageDto` | `eCommerce.Reports.PeriodClose` / `PeriodReopen` | `RepPeriodCloses` ✅ |
-| ✅ `IReportAdminAppService` | `RunReconciliation` · `GetLechSo` | `KetQuaDoiChieuDto` / `LechSoPageDto` | `eCommerce.Reports.Reconcile` | `RepConsistencyChecks` ✅ |
+| ✅ `IReportAdminAppService` | `RunReconciliation` · `GetLechSo` | `KetQuaDoiChieuDto` (⬜ thêm số dòng đã đóng, `D-696` (5)) / `LechSoPageDto` | `eCommerce.Reports.Reconcile` | `RepConsistencyChecks` ✅ |
 
 **Hợp đồng đọc** *(as-built — `IReportAppService`; `REP-002`/`REP-003`/`ACC-001` đọc qua API, **cấm** tự query bảng giao dịch)*
 
@@ -781,7 +781,7 @@ Mọi biên vào từ ngoài (webhook sàn `SAL-005`, IPN `PaymentHub`, webhook 
 | **BR-REP-001-009** | **Thay thế theo `(ngày, nguồn)`**: dòng cũ của ngày bị xoá rồi ghi lại; **cấm** xoá lẻ ngoài lượt thay thế | Code + test quét `TC-16` | TC-16 |
 | **BR-REP-001-010** | 🚨 **Một chiều**: module nguồn (`Sales`, `Pos`, `Inventory`, `Catalog`) **cấm** tham chiếu entity/bảng của `Reporting` | Test reflection quét assembly nguồn | **TC-15** |
 | **BR-REP-001-011** | Rebuild/backfill **bắt buộc**: quyền riêng (`Reports.Rebuild`), `FromDate`/`ToDate`, `Reason` ≥ 10, audit + nhật ký `RepRunLogs` | `D10` + §5.2.4 + `ReportAdminAppService.cs:79-124` | TC-10, TC-22 |
-| **BR-REP-001-012** | Lệch giữa nguồn và read-model **phải lộ ra**: `RepConsistencyChecks` + metric + log ≥ `Warning`; **cấm** nuốt im lặng | `SoDoiChieu` + `ReportAdminAppService.cs:387-455` (`XC-005` BR-013) | **TC-05**, TC-19 |
+| **BR-REP-001-012** | Lệch giữa nguồn và read-model **phải lộ ra**: `RepConsistencyChecks` + metric + log ≥ `Warning`; **cấm** nuốt im lặng. Lệch thấy lúc chốt kỳ phải được đếm **trước** khi chốt (`D-695`). Dòng lệch đóng tự động khi đối chiếu lại so được và khớp; không so được thì giữ mở (`D-578`, `D-696`) | `SoDoiChieu` + `ReportAdminAppService.cs:401-545` (`XC-005` BR-013); ⬜ hai câu cuối: `WP-32` lát `2b2` (code hôm nay đếm trước khi lưu `:245-252`, và không đóng dòng nào `:510-513`) | **TC-05**, TC-19, **TC-27**, **TC-28** |
 | **BR-REP-001-013** | Chạy lại **cùng ngày** ⇒ **không** nhân đôi (thay thế theo ngày — thay cho version guard của v0.1) | `DELETE`/`INSERT` (D-47 ①) | **TC-03b**, TC-18 |
 | **BR-REP-001-014** | **"Chưa tổng hợp" ≠ 0**: phản hồi mang `DaTongHop`/`DaCoDuLieu`; `AsOfUtc`/`LagSeconds`/`IsStale` **bổ sung sau** | D7 + test `TC-17` | **TC-17** |
 | **BR-REP-001-015** | **Cấm** dựng SQL bằng nối chuỗi; nhóm/sắp xếp **chỉ** nhận tập **đóng** (enum). **Cấm** PII/token trong bảng read-model | D11 + enum; test quét `TC-21` | **TC-21** |
@@ -808,6 +808,7 @@ Mọi biên vào từ ngoài (webhook sàn `SAL-005`, IPN `PaymentHub`, webhook 
 | `report:rebuild:{tenant}:{projection}` | tenant + projection | rebuild nặng, không chạy chồng; **không** chặn job toàn cục | ✅ as-built; worker chờ **30 s**, bận ⇒ giữ `Queued` (`ReportRebuildWorker.cs:102-110`; `ReportingLockKeys.Rebuild:15-16`) |
 | `report:period-close:{tenant}` | tenant | 2 người không chốt/mở kỳ cùng lúc | ✅ as-built; chờ **2 s** (`ReportAdminAppService.cs:187-188, 264-265`) |
 | `report:reconciliation:{tenant}` | tenant | 2 lượt đối chiếu không chạy chồng | ✅ as-built; chờ **2 s** (`ReportAdminAppService.cs:327-328`) |
+| khoá giao dịch PostgreSQL *đối chiếu* — **exclusive** (`pg_advisory_xact_lock`, không phải khoá Redis) | tenant | `POST /reconciliation` và lần đối chiếu lại trong chốt kỳ không ghi/đóng dòng lệch cùng lúc; giữ tới lúc commit, trong khi khoá Redis `report:reconciliation` nhả trước commit (`D-696` (4)) | ⬜ kế hoạch `WP-32` lát `2b2`; chờ **2 s**, hết hạn ⇒ `eCommerce:Lock:0001`; chốt kỳ xin khoá này **sau** khoá kỳ chốt |
 
 > 📌 **Hai mức chờ khác nhau là có chủ đích** (`docDeviation #3`/`#9`): `report:tong-hop` giữ **2 s** (nhịp 15 phút, bỏ lượt là chuyện thường); `report:rebuild` chờ **30 s** (lượt dài, không muốn bỏ ngay). Đây là **hai khoá khác nhau**, không phải cùng một khoá với hai timeout.
 
@@ -1026,8 +1027,10 @@ Mọi biên vào từ ngoài (webhook sàn `SAL-005`, IPN `PaymentHub`, webhook 
 | **TC-22** | **Cấm** rebuild khoảng mở + **bắt buộc** lý do + **cấm** `TonKho` quá khứ | Unit + Integration | `StartRebuild`: thiếu `ToDate`/khoảng đảo; `Reason` rỗng/9 ký tự; `TonKho` ngày cũ | khoảng ⇒ **`0002`/`0003`**; lý do ⇒ **`0016`** (400); `TonKho` quá khứ ⇒ **`0013`** (400); CHECK DB tương ứng | **BR-011**, D10/D-272/D-274 |
 | **TC-23** | Ghi vào kỳ **đã chốt** ⇒ **từ chối** | Integration | chốt kỳ 01–30/09, rồi `StartRebuild`/tổng hợp ngày 15/09 | **0** dòng fact thay đổi; `eCommerce:Reports:0011` (409); `MismatchKind.SuKienTre` **dự trữ** (chưa phát) | A3, D8 |
 | **TC-26** | ⬜ *(kế hoạch `WP-34`)* Fact cấp chứng từ `RptFactSalesDocuments` (`D-582` ⑥ (vi), `D-583` ⑥ (ii)(vi)) | Integration (PG17) | ngày có 2 hoá đơn POS (một có `DiscountTotal = 10000` + `PointsUsedAmount = 5000`) + 1 đơn `ChannelCode = "shopee"` + 1 đơn `ChannelCode = ""`; chạy tổng hợp **hai** lần | theo `(ngày, nguồn)`: `Σ DocumentDiscount = DocumentDiscountTotal`, số dòng = `DocumentCount`; lần 2 **không** nhân đôi; POS `LoyaltyDiscountAmount = 5000`, `ChannelCode IS NULL`; đơn `ChannelCode` rỗng ⇒ `NULL`; schema: `ChannelCode varchar(32)` nullable, `RptFactSalesLines` **0** cột `ChannelCode` — đỏ nếu sentinel hoặc ghi `0` thay `NULL` | **BR-016** |
+| **TC-27** | ⬜ *(kế hoạch `WP-32` lát `2b2`)* Lệch chỉ thấy **trong** lần chốt kỳ vẫn chặn chốt (`D-695`) | Integration (PostgreSQL thật) | nguồn có một hoá đơn chưa tổng hợp, 0 dòng lệch trong DB, gọi chốt kỳ. Cùng một ca với TC-95 của [`rep-002`](./rep-002-bao-cao-doanh-thu-lai-gop.md) §14.1 | `eCommerce:Reports:0014`, 0 kỳ `DaChot`; **đỏ** trên code hôm nay | **BR-012** |
+| **TC-28** | ⬜ *(kế hoạch `WP-32` lát `2b2`)* Đối chiếu lại tự đóng dòng đã khớp, giữ mở dòng không so được (`D-578`, `D-696`) | Integration (PostgreSQL thật) | lệch → tổng hợp lại → chốt kỳ; dòng `TonKho` ngày cũ → đối chiếu lại. Đủ sáu ca ở TC-96 của `rep-002` | kỳ `DaChot`, dòng có `ResolvedAtUtc`, `ResolvedBy` trống; dòng `TonKho` ngày cũ vẫn mở | **BR-012** |
 
-**Tổng:** **26** test case · phủ **16** BR và **10** NFR.
+**Tổng:** **28** test case · phủ **16** BR và **10** NFR.
 
 ### 14.2 Fixture skeleton (xUnit)
 
@@ -1075,7 +1078,7 @@ public class TongHopDoanhThuTests
 
 ### 14.3 Acceptance Criteria (Definition of Done)
 
-- [ ] **25** test case ở §14.1 pass (Integration chạy được trên PostgreSQL thật), phủ **hết 15 BR** và **10 NFR**
+- [ ] **28** test case ở §14.1 pass (Integration chạy được trên PostgreSQL thật; TC-26 ở `WP-34`, TC-27 và TC-28 ở `WP-32`), phủ **hết 16 BR** và **10 NFR**
 - [x] ✅ **8 bảng `Rpt*`** đã tạo bằng migration `20261104033300_Wp08_BaoCao_Reporting`; chạy được **từ DB trống** *và* trên **DB đã có dữ liệu**
 - [x] ✅ ⭐ `DbSet` cho **8** entity đã khai trên `eCommerceDbContext.cs:260-274`; `TC-01` xanh
 - [ ] **`TC-02` xanh**: **0** query bảng giao dịch ngoài job tổng hợp
@@ -1154,6 +1157,7 @@ public class TongHopDoanhThuTests
 | `v0.4` | 27/11/2026 | vai `ba` (N89/W26-2) | **Đồng bộ SRS với `REP-001-arch` đã duyệt + code as-built `WP-26`** — áp `D-270`…`D-274` và 10 `docDeviation`/10 P3 vòng 3: §0/§0.1/§1/§3.1/§3.3/§5.1/§5.2.4–§5.2.6/§6.1/§6.2/§7.3/§8.1/§8.2/§8.3/§9/§10/§11/§12/§13/§14.1–§14.4/§15.1/§15.2. Sửa chính: quyền `eCommerce.Reports.*` (4 quyền con + `Reconcile`); metric **26→30** + tên `rows_written`/`replace_conflict` (mô hình **thay thế**); `Projection smallint`/`RowsWritten bigint`/`Reason` NOT NULL ≥10/`IdempotencyKey` NOT NULL + unique partial `WHERE RequestedBy IS NOT NULL`; `EXCLUDE` chỉ chặn kỳ `DaChot` + `btree_gist`; khoá `report:rebuild` 30 s tách `report:tong-hop` 2 s; `DaChot → DaMoLai` giữ dòng, chốt lại **tái dùng** dòng; `0010–0017` + map HTTP; NFR-007 theo `D-271`; 23→**25** test case; ERD đủ **8** bảng `Rpt*` |
 | `v0.5` | 20/12/2026 | vai `ba` (N273, `T-34`) | **Additive sau biên bản ký 06/12/2026 — đưa vào lô ký `gd3-3` `T-n`** (không đổi hành vi as-built): áp `D-581` (§7.3 `GetPeriodAsync` = đường đọc trạng thái kỳ duy nhất cho module ngoài; sửa "`ACC-001` đọc qua `IReportAppService`" ⇒ `IReportFactReader`, `D-183`), `D-582` (bảng kế hoạch `RptFactSalesDocuments` §5.1 ERD + §5.2.7, BR-REP-001-016, §11, `TC-26`, §7.3 `GetSalesDocumentsAsync`), `D-583` (cột `ChannelCode varchar(32) NULL` trên bảng đó). Tổng 25→**26** test case, 15→**16** BR |
 | `v0.6` | 21/12/2026 | vai `ba` (N274, `T-34`) | **Additive sau biên bản ký 06/12/2026 — đưa vào lô ký `gd3-3` `T-n`** (không đổi hành vi as-built, 0 migration): áp `D-585` — §7.3 thêm một câu `GetDailySalesAsync` (method thứ 7 của `IReportFactReader`, đọc `RptAggDailySales` có sẵn) = đường đọc doanh thu ngày × nguồn cho `ACC-001` BR-08 (i). **Không** thêm BR/TC/bảng (vẫn **26** test case, **16** BR) |
+| `v0.7` | 26/12/2026 | vai `ba` (N311, `WP-32` `W32-1`) | **Chờ người ký ở `W32-n`, trước code lát `2b2`.** Áp `D-695`, `D-696`: BR-012 thêm hai câu (lệch thấy lúc chốt kỳ phải được đếm; dòng lệch tự đóng khi đối chiếu lại khớp), §5.2.5 và §6.1 ghi phần đi kèm, §8.2 thêm khoá đối chiếu, thêm `TC-27`, `TC-28`; §14.3 sửa số đếm. 0 migration, 0 mã lỗi. **28** test case, **16** BR |
 
 ---
 
@@ -1190,6 +1194,7 @@ public class TongHopDoanhThuTests
 | D-273 | §13 NFR-003/§15.1 Q4: nhịp 5 phút/lookback 3 ngày/`IsStale` 900 s | §13/§15.1: **ngoài `WP-26`**, giữ **15 phút** as-built; mở WP riêng | `ReportingOptions.cs:17-18`; `ReportingAggregationWorker.cs:31` |
 | D-274 | §3.3: chỉ mở lại ≥ **20** | §3.3/§6.2/§12: đóng **≥ 10**, mở lại **≥ 20**, rebuild **≥ 10** (sau `Trim`); thiếu ⇒ `0016` (400) | `RepPeriodClose.cs:19-23`; `ReportAdminAppService.cs:571-583` |
 | — (arch `#2`/`#9`) | §13: metric `rows_upserted`/`upsert_conflict`, `All` = 16 → 20 | §13: `reporting_rows_written_total`/`reporting_replace_conflict_total`; `All` = **26 → 30** | `eCommerceMetrics.cs:115-171` |
+| D-578 / D-695 / D-696 (26/12/2026) | §8.1 BR-012: không nói lệch vừa thấy lúc chốt có được đếm không, dòng lệch đóng khi nào | BR-012 thêm hai câu; `TC-27`, `TC-28` | `ReportAdminAppService.cs:245-252`, `:510-513`; `RepConsistencyCheck.cs:117` (0 bên gọi ngoài test); kế hoạch `WP-32` lát `2b2` |
 
 ---
 
