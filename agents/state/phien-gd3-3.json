@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-447, D-561",
   "ghiChu": "Chuỗi gd3-3 (D-561): tài liệu 6 mã đỏ cứng → người + kế toán ký (T-n) song song WP-54 hạ tầng CI → WP-28 → 30 → 32 → 33 → 34 → 29; SHP-004 + P10 sang chuỗi sau.",
-  "capNhat": "2026-12-26T16:17:14+07:00",
+  "capNhat": "2026-12-26T20:12:38+07:00",
   "rows": [
     {
       "id": "T-28",
@@ -721,15 +721,15 @@
       "dependsOn": [
         "W32-1"
       ],
-      "status": "chua",
+      "status": "xong",
       "phien": [],
       "nhanh": "feat/gd3-wp32-bao-cao-lai-gop",
       "buoc": "Ký lại SHP-002",
-      "evidence": null,
-      "ghiChu": "D-610",
+      "evidence": "docs/bien-ban-duyet-gd3-3-wp32-2026-12-26.md: duyet (NTH 26/12/2026, SHA 4f167ea8; SHP-002 v0.4.23, REP-002-arch v0.5 G2, REP-002 v0.15, REP-001 v0.7; 6 cau D-684 a, D-685 a, D-687 a, D-690/D-694 b, D-693 A, D-694 mo WP a)",
+      "ghiChu": null,
       "handover": null,
       "batDau": null,
-      "xongLuc": null
+      "xongLuc": "2026-12-26T20:12:32+07:00"
     },
     {
       "id": "W32-2",
@@ -744,14 +744,16 @@
         "W32-1",
         "W32-n"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "dang-lam",
+      "phien": [
+        "N312"
+      ],
       "nhanh": "feat/gd3-wp32-bao-cao-lai-gop",
       "buoc": "F3 BE",
       "evidence": null,
       "ghiChu": "D-561",
       "handover": null,
-      "batDau": null,
+      "batDau": "2026-12-26T20:12:38+07:00",
       "xongLuc": null
     },
     {
