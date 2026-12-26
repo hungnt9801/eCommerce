@@ -63,6 +63,9 @@ public class ShippingHubModelTests
         "IX_ShpCodAdjustments_TenantId_ShipmentId_RequestedAtUtc",
         "IX_ShpCodRecords_TenantId_ShipmentId_PendingMatched",
         "IX_ShpShipments_TenantId_ProviderCode_ConfirmedAt_Delivered",
+        // Mốc giao cho báo cáo (WP-32 W32-2, D-567)
+        "IX_ShpShipments_TenantId_ConfirmedAt_Delivered",
+        "IX_ShpShipments_TenantId_ProviderDeliveredAt_Delivered",
     };
 
     private static readonly string[] BonIndexFk =
@@ -94,10 +97,10 @@ public class ShippingHubModelTests
         return db.Database.GenerateCreateScript();
     }
 
-    // ── M8: 16 + 14 + 4 index (34), tên đích danh ───────────────────────────────────
+    // ── M8: 16 + 16 + 4 index (36), tên đích danh ───────────────────────────────────
 
     [Fact]
-    public void M8_mo_hinh_co_dung_34_index_16_unique_14_thuong_4_FK_ten_dich_danh()
+    public void M8_mo_hinh_co_dung_36_index_16_unique_16_thuong_4_FK_ten_dich_danh()
     {
         using var db = Db();
         var chi = TatCaIndex(db);
@@ -105,7 +108,7 @@ public class ShippingHubModelTests
         var unique = chi.Where(i => i.IsUnique).Select(i => i.GetDatabaseName()!).OrderBy(x => x, StringComparer.Ordinal).ToArray();
         var thuong = chi.Where(i => !i.IsUnique).Select(i => i.GetDatabaseName()!).OrderBy(x => x, StringComparer.Ordinal).ToArray();
 
-        Assert.Equal(34, chi.Count);
+        Assert.Equal(36, chi.Count);
         Assert.Equal(TamUniqueNnd.OrderBy(x => x, StringComparer.Ordinal), unique);
         Assert.Equal(SauIndexThuong.Concat(BonIndexFk).OrderBy(x => x, StringComparer.Ordinal), thuong);
     }
@@ -149,14 +152,14 @@ public class ShippingHubModelTests
         }
     }
 
-    /// <summary>SQL mà EF SẼ SINH chứa `NULLS NOT DISTINCT` đúng cho 16 unique (không cho 18 index còn lại) — đo thứ thật sự ra DB, không chỉ annotation.</summary>
+    /// <summary>SQL mà EF SẼ SINH chứa `NULLS NOT DISTINCT` đúng cho 16 unique (không cho 20 index còn lại) — đo thứ thật sự ra DB, không chỉ annotation.</summary>
     [Fact]
     public void M8_script_EF_chi_ra_NULLS_NOT_DISTINCT_cho_dung_16_unique()
     {
         var script = Script();
         var dong = script.Split('\n').Where(l => l.Contains("CREATE") && l.Contains("INDEX \"") && l.Contains("\"Shp")).ToList();
 
-        Assert.Equal(34, dong.Count);
+        Assert.Equal(36, dong.Count);
         var nnd = dong.Where(l => l.Contains("NULLS NOT DISTINCT", StringComparison.Ordinal)).ToList();
         Assert.Equal(16, nnd.Count);
         foreach (var ten in TamUniqueNnd)
@@ -173,6 +176,8 @@ public class ShippingHubModelTests
     [InlineData("UX_ShpCodAdjustments_TenantId_ShipmentId_Open", "\"Status\" IN (0, 1, 2, 3, 6)")]
     [InlineData("IX_ShpCodRecords_TenantId_ShipmentId_PendingMatched", "\"Status\" = 0 AND \"ReconLineId\" IS NOT NULL")]
     [InlineData("IX_ShpShipments_TenantId_ProviderCode_ConfirmedAt_Delivered", "\"Status\" = 7 AND \"ConfirmedAtUtc\" IS NOT NULL")]
+    [InlineData("IX_ShpShipments_TenantId_ConfirmedAt_Delivered", "\"Status\" = 7")]
+    [InlineData("IX_ShpShipments_TenantId_ProviderDeliveredAt_Delivered", "\"Status\" = 7 AND \"ProviderDeliveredAtUtc\" IS NOT NULL")]
     public void M8_index_partial_co_dung_bo_loc(string ten, string boLoc)
     {
         using var db = Db();
@@ -193,8 +198,10 @@ public class ShippingHubModelTests
         Assert.Equal(new[]
         {
             "IX_ShpCodRecords_TenantId_ShipmentId_PendingMatched",
+            "IX_ShpShipments_TenantId_ConfirmedAt_Delivered",
             "IX_ShpShipments_TenantId_ProviderCode_ConfirmedAt_Delivered",
             "IX_ShpShipments_TenantId_ProviderCode_LastReconciled_Pending",
+            "IX_ShpShipments_TenantId_ProviderDeliveredAt_Delivered",
             "UX_ShpCodAdjustments_TenantId_ShipmentId_Open",
             "UX_ShpDiscrepancies_TenantId_ShipmentId_Kind_Open",
             "UX_ShpShipmentCreateAttempts_TenantId_ShipmentId_Result_Created",
@@ -246,6 +253,9 @@ public class ShippingHubModelTests
     [InlineData("IX_ShpCodAdjustments_TenantId_ShipmentId_RequestedAtUtc", "TenantId,ShipmentId,RequestedAtUtc")]
     [InlineData("IX_ShpCodRecords_TenantId_ShipmentId_PendingMatched", "TenantId,ShipmentId")]
     [InlineData("IX_ShpShipments_TenantId_ProviderCode_ConfirmedAt_Delivered", "TenantId,ProviderCode,ConfirmedAtUtc,Id")]
+    // Mốc giao cho báo cáo (WP-32 W32-2)
+    [InlineData("IX_ShpShipments_TenantId_ConfirmedAt_Delivered", "TenantId,ConfirmedAtUtc,Id")]
+    [InlineData("IX_ShpShipments_TenantId_ProviderDeliveredAt_Delivered", "TenantId,ProviderDeliveredAtUtc")]
     public void M8_index_dich_danh_co_dung_cot_theo_thu_tu(string ten, string cot)
     {
         using var db = Db();
@@ -257,15 +267,15 @@ public class ShippingHubModelTests
 
     /// <summary>Hằng `ShippingHubConsts.IndexNames` (một nơi gõ chuỗi cho test/app) khớp từng tên với cấu hình EF — đổi một bên mà quên bên kia ⇒ đỏ.</summary>
     [Fact]
-    public void M8_ShippingHubConsts_IndexNames_khop_dung_16_14_4_ten_dich_danh()
+    public void M8_ShippingHubConsts_IndexNames_khop_dung_16_16_4_ten_dich_danh()
     {
         Assert.Equal(TamUniqueNnd, ShippingHubConsts.IndexNames.UniqueNullsNotDistinct);
         Assert.Equal(SauIndexThuong, ShippingHubConsts.IndexNames.Plain);
         Assert.Equal(BonIndexFk, ShippingHubConsts.IndexNames.FkIndexNames);
 
         var tatCa = ShippingHubConsts.IndexNames.UniqueNullsNotDistinct.Concat(ShippingHubConsts.IndexNames.Plain).Concat(ShippingHubConsts.IndexNames.FkIndexNames).ToList();
-        Assert.Equal(34, tatCa.Count);
-        Assert.Equal(34, tatCa.Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(36, tatCa.Count);
+        Assert.Equal(36, tatCa.Distinct(StringComparer.Ordinal).Count());
         Assert.All(tatCa, t => Assert.True(t.Length <= 63));
     }
 
@@ -378,22 +388,24 @@ public class ShippingHubModelTests
     [InlineData("CK_ShpCodRecords_CollectedAt", "\"Status\" <> 1 OR \"CollectedAtUtc\" IS NOT NULL")]
     [InlineData("CK_ShpCodRecords_ReconPair", "(\"ReconLineId\" IS NULL) = (\"ReconMatchedAtUtc\" IS NULL)")]
     [InlineData("CK_ShpCodRecords_ReconLine", "\"Status\" NOT IN (1, 2, 3) OR \"ReconLineId\" IS NOT NULL")]
+    // WP-32 W32-2 (D-567)
+    [InlineData("CK_ShpShipments_ProviderDeliveredAt", "\"ProviderDeliveredAtUtc\" IS NULL OR (\"Status\" = 7 AND \"ProviderDeliveredAtUtc\" <= \"ConfirmedAtUtc\")")]
     public void G3_G6_CHECK_dich_danh_ton_tai_voi_dung_bieu_thuc(string ten, string bieuThuc)
     {
         Assert.Contains($"CONSTRAINT \"{ten}\" CHECK ({bieuThuc})", Script(), StringComparison.Ordinal);
     }
 
     [Fact]
-    public void G3_G6_ten_CHECK_trong_Consts_khop_dung_25_cai()
+    public void G3_G6_ten_CHECK_trong_Consts_khop_dung_26_cai()
     {
         var ten = typeof(ShippingHubConsts.CheckNames)
             .GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
             .Where(f => f.IsLiteral).Select(f => (string)f.GetRawConstantValue()!).OrderBy(x => x, StringComparer.Ordinal).ToArray();
 
-        Assert.Equal(25, ten.Length);   // 12 + 3 của ShpDiscrepancies (W21-2d0) + 10 của SHP-003 (W28-2a)
+        Assert.Equal(26, ten.Length);   // 12 + 3 của ShpDiscrepancies (W21-2d0) + 10 của SHP-003 (W28-2a) + 1 mốc giao (W32-2)
         var script = Script();
         Assert.All(ten, t => Assert.Contains($"CONSTRAINT \"{t}\" CHECK", script, StringComparison.Ordinal));
-        Assert.Equal(25, System.Text.RegularExpressions.Regex.Matches(script, "CONSTRAINT \"CK_Shp[^\"]+\" CHECK").Count);
+        Assert.Equal(26, System.Text.RegularExpressions.Regex.Matches(script, "CONSTRAINT \"CK_Shp[^\"]+\" CHECK").Count);
     }
 
     /// <summary>

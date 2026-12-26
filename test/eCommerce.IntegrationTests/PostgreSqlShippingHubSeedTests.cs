@@ -5,7 +5,7 @@ namespace eCommerce.IntegrationTests;
 /// <summary>
 /// `SHP-001` (`W20-2c`, phiên `N237`) — **seed hãng `ghn` qua `eCommerce.DbMigrator` THẬT** trên PostgreSQL 17 (container `wp53_*`):
 /// `ShippingCarrierDataSeedContributor` có được đăng ký trong đồ thị module của DbMigrator không, **migration thật** (không phải `schema.sql`)
-/// có tạo đúng 10 bảng + 34 index đích danh không (khoá `schema.sql` không trôi khỏi migration), seed idempotent, **tắt sẵn** (fail-closed E1,
+/// có tạo đúng 10 bảng + 36 index đích danh không (khoá `schema.sql` không trôi khỏi migration), seed idempotent, **tắt sẵn** (fail-closed E1,
 /// đường lùi (1) của `SHP-001-arch` §4.1).
 ///
 /// 📌 `EnableLiveCalls = false` của §4.1 (1) là cờ của `ShippingHubOptions` (lát `W20-2e`) — hôm nay **chưa có** options/khoá cấu hình nào
@@ -64,9 +64,9 @@ public class PostgreSqlShippingHubSeedTests(Wp53MoiTruongFixture env)
         Assert.Equal((r1.Id, r1.Xmin), (r2.Id, r2.Xmin)); // 0 chèn thêm, 0 UPDATE
     }
 
-    /// <summary>Migration THẬT (DbMigrator) tạo đúng 10 bảng + 34 index đích danh (+ 2 trigger append-only của `ShpShipmentEvents`) — khoá `schema.sql` (sinh từ migration) không trôi khỏi migration thật.</summary>
+    /// <summary>Migration THẬT (DbMigrator) tạo đúng 10 bảng + 36 index đích danh (+ 2 trigger append-only của `ShpShipmentEvents`) — khoá `schema.sql` (sinh từ migration) không trôi khỏi migration thật.</summary>
     [Fact]
-    public async Task TC_M8_that_migration_DbMigrator_tao_10_bang_va_dung_34_index_dich_danh()
+    public async Task TC_M8_that_migration_DbMigrator_tao_10_bang_va_dung_36_index_dich_danh()
     {
         var db = await env.TaoDbMoiAsync();
         var kq = await env.ChayDbMigratorAsync(db, "Development");

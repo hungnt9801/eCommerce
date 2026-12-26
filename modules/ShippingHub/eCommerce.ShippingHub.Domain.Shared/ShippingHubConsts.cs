@@ -151,6 +151,12 @@ public static class ShippingHubConsts
         /// <summary>Partial <c>WHERE "Status" = 7 AND "ConfirmedAtUtc" IS NOT NULL</c> — đường đọc sổ COD theo kỳ của <c>ICodLedgerReader</c> (<c>D-125</c>).</summary>
         public const string IxShipmentConfirmedDelivered = "IX_ShpShipments_TenantId_ProviderCode_ConfirmedAt_Delivered";
 
+        // ── Mốc giao cho báo cáo (shp-002 §5.2 v0.4.20, D-567 — W32-2) ──
+        /// <summary>Partial <c>WHERE "Status" = 7</c>: <c>(TenantId, ConfirmedAtUtc, Id)</c> — <c>IDeliveredShipmentReader</c> theo ngày xác nhận, không lọc hãng.</summary>
+        public const string IxShipmentDeliveredByConfirmedAt = "IX_ShpShipments_TenantId_ConfirmedAt_Delivered";
+        /// <summary>Partial <c>WHERE "Status" = 7 AND "ProviderDeliveredAtUtc" IS NOT NULL</c>: <c>(TenantId, ProviderDeliveredAtUtc)</c> — <c>IDeliveredShipmentReader</c> theo mốc giao.</summary>
+        public const string IxShipmentDeliveredByProviderAt = "IX_ShpShipments_TenantId_ProviderDeliveredAt_Delivered";
+
         /// <summary>Danh sách 16 unique NND (8 của SHP-001 + 4 của SHP-002 + 4 của SHP-003, đúng thứ tự trên).</summary>
         public static readonly string[] UniqueNullsNotDistinct =
         {
@@ -161,13 +167,14 @@ public static class ShippingHubConsts
             UxCodAdjustmentAttemptNo, UxCodAdjustmentIdempotencyKey, UxCodAdjustmentOpen, UxCodRecordShipment,
         };
 
-        /// <summary>Danh sách 14 index thường do ta đặt tên (6 của SHP-001 + 4 của SHP-002 + 4 của SHP-003).</summary>
+        /// <summary>Danh sách 16 index thường do ta đặt tên (6 của SHP-001 + 4 của SHP-002 + 4 của SHP-003 + 2 mốc giao của W32-2).</summary>
         public static readonly string[] Plain =
         {
             IxShipmentStatusSubmitAttemptCount, IxShipmentOrder, IxShipmentStatusSlaDue,
             IxAttemptClientOrderCode, IxShipmentLastReconciled, IxShipmentLastReconciledPending,
             IxShipmentEventStatusReceived, IxShipmentEventTrackingOccurred, IxShipmentEventPayloadHash, IxDiscrepancyResolvedDetected,
             IxCodAdjustmentStatusRequested, IxCodAdjustmentShipmentRequested, IxCodRecordPendingMatched, IxShipmentConfirmedDelivered,
+            IxShipmentDeliveredByConfirmedAt, IxShipmentDeliveredByProviderAt,
         };
 
         /// <summary>4 index cột FK do EF tự sinh (quy ước <c>IX_{Bảng}_{Cột}</c>; docreview #13).</summary>
@@ -192,6 +199,7 @@ public static class ShippingHubConsts
         public const string ShipmentPhiKhiCoTrangThaiHang = "CK_ShpShipments_PhiKhiCoTrangThaiHang";
         public const string ShipmentBr004 = "CK_ShpShipments_BR004";
         public const string ShipmentClientOrderCode = "CK_ShpShipments_ClientOrderCode";
+        public const string ShipmentProviderDeliveredAt = "CK_ShpShipments_ProviderDeliveredAt";
 
         // ShpShipmentCreateAttempts
         public const string AttemptCreatedTrackingCode = "CK_ShpShipmentCreateAttempts_Created_TrackingCode";

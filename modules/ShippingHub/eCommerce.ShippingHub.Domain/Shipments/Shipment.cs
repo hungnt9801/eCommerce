@@ -36,6 +36,13 @@ public class Shipment : Entity<Guid>, IMultiTenant
     public ShipmentStatus Status { get; private set; }
     public ShipmentStatusSource StatusSource { get; private set; }
     public DateTime? ConfirmedAtUtc { get; private set; }
+
+    /// <summary>
+    /// Mốc giao: thời điểm hãng báo <c>Delivered</c> của lần đối soát xác nhận (<c>D-567</c>), luôn ≤ <see cref="ConfirmedAtUtc"/>; chỉ <see cref="XacNhanDoiSoat"/> ghi.
+    /// <c>null</c> ở vận đơn <c>Delivered</c> = dòng có trước khi thêm cột, hoặc mốc hãng trước <see cref="CreatedAtUtc"/> ⇒ bên đọc dùng <see cref="ConfirmedAtUtc"/>.
+    /// </summary>
+    public DateTime? ProviderDeliveredAtUtc { get; private set; }
+
     public ShipmentStatus? PendingConfirmStatus { get; private set; }
     public string? ProviderStatusCode { get; private set; }
     public DateTime? LastProviderEventAtUtc { get; private set; }
@@ -350,7 +357,7 @@ public class Shipment : Entity<Guid>, IMultiTenant
                 return new ProviderEventDecision(ProviderEventDecisionKind.PendingConfirmation, from, target, boBuoc);
             }
 
-            XacNhanDoiSoat(target, nowUtc);
+            XacNhanDoiSoat(target, mocSuKien, nowUtc);
         }
         else
         {
@@ -378,6 +385,7 @@ public class Shipment : Entity<Guid>, IMultiTenant
     /// Đối soát xác nhận <c>Delivered</c>/<c>Returned</c> (BR-004, #6/#10/#16) KHÔNG kèm sự kiện hãng có mốc thời gian: kiểm đồ thị như
     /// <see cref="ApplyProviderEvent"/> với nguồn <c>Reconciliation</c> (hấp thụ / không đến được ⇒ <c>0205</c>), rồi <c>Status = T</c>,
     /// <c>StatusSource = Reconciliation</c>, <c>ConfirmedAtUtc = nowUtc</c>, <c>PendingConfirmStatus = null</c>. Không đổi <see cref="LastProviderEventAtUtc"/>.
+    /// Không có mốc hãng ⇒ <see cref="ProviderDeliveredAtUtc"/> = <paramref name="nowUtc"/> (đích <c>Delivered</c>).
     /// Không bắt buộc đang có <see cref="PendingConfirmStatus"/> (TC-30: mất webhook vẫn đóng được qua đối soát).
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="target"/> ∉ {<c>Delivered</c>, <c>Returned</c>}.</exception>
@@ -389,7 +397,7 @@ public class Shipment : Entity<Guid>, IMultiTenant
 
         var from = Status;
         var boBuoc = ShipmentDeliveryStateMachine.EnsureAllowed(from, target, ShipmentStatusSource.Reconciliation);
-        XacNhanDoiSoat(target, nowUtc);
+        XacNhanDoiSoat(target, mocSuKienUtc: nowUtc, nowUtc);
         return new ProviderEventDecision(ProviderEventDecisionKind.Applied, from, target, boBuoc);
     }
 
@@ -482,13 +490,22 @@ public class Shipment : Entity<Guid>, IMultiTenant
         return new ProviderEventDecision(ProviderEventDecisionKind.Applied, from, target, SkippedSteps: false);
     }
 
-    /// <summary>BR-004 — CHỈ đường đối soát: <c>Status</c> + <c>StatusSource = Reconciliation</c> + <c>ConfirmedAtUtc</c> cùng lúc; xoá trạng thái chờ.</summary>
-    private void XacNhanDoiSoat(ShipmentStatus target, DateTime nowUtc)
+    /// <summary>BR-004 — CHỈ đường đối soát: <c>Status</c> + <c>StatusSource = Reconciliation</c> + <c>ConfirmedAtUtc</c> cùng lúc; xoá trạng thái chờ. Đích <c>Delivered</c> ghi thêm <see cref="ProviderDeliveredAtUtc"/>.</summary>
+    /// <param name="target"><c>Delivered</c> | <c>Returned</c>.</param>
+    /// <param name="mocSuKienUtc">Mốc của CHÍNH sự kiện đang xác nhận — không lấy <see cref="LastProviderEventAtUtc"/>: webhook trước đó có thể mang mốc muộn hơn.</param>
+    /// <param name="nowUtc">Thời điểm xác nhận.</param>
+    private void XacNhanDoiSoat(ShipmentStatus target, DateTime mocSuKienUtc, DateTime nowUtc)
     {
         Status = target;
         StatusSource = ShipmentStatusSource.Reconciliation;
         ConfirmedAtUtc = nowUtc;
         PendingConfirmStatus = null;
+        if (target == ShipmentStatus.Delivered)
+        {
+            // Kẹp với nowUtc để không bao giờ trái CK_ShpShipments_ProviderDeliveredAt; mốc trước lúc tạo vận đơn là vô lý ⇒ để trống.
+            var moc = mocSuKienUtc < nowUtc ? mocSuKienUtc : nowUtc;
+            ProviderDeliveredAtUtc = moc < CreatedAtUtc ? null : moc;
+        }
     }
 
     /// <summary><c>WHERE Status = @expected</c> trong bộ nhớ: trạng thái hiện tại khác dự kiến ⇒ <c>0105</c> (E7 — đã có luồng khác ghi trước).</summary>

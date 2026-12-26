@@ -3,7 +3,8 @@ using eCommerce.ShippingHub.Shipments;
 namespace eCommerce.ShippingHub.Cod;
 
 /// <summary>
-/// Đọc sổ COD (<c>shp-003</c> §6.1, BR-23) — ĐÚNG HAI method, là cửa đọc DUY NHẤT của module khác vào <c>ShpShipments</c>/<c>ShpCodRecords</c>.
+/// Đọc sổ COD (<c>shp-003</c> §6.1, BR-23) — ĐÚNG HAI method, là cửa đọc DUY NHẤT của module khác vào <b>sổ COD</b> (<c>ShpCodRecords</c> kèm vận đơn của nó);
+/// mốc giao hàng đọc qua <see cref="Deliveries.IDeliveredShipmentReader"/>.
 /// KHÔNG kế thừa <c>IApplicationService</c> ⇒ không route, không permission: gọi in-process, quyền kiểm ở app service bên gọi; chạy trong UoW của bên gọi, 0 ghi, 0 khoá.
 /// Tenant = <c>ICurrentTenant</c> qua data filter <c>IMultiTenant</c> (cấm tắt filter); input không có <c>TenantId</c>.
 /// Đầu vào sai ⇒ NÉM <see cref="ArgumentException"/>/<see cref="ArgumentOutOfRangeException"/> trước mọi truy vấn (lỗi lập trình của bên gọi).

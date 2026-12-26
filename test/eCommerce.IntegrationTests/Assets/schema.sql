@@ -5597,3 +5597,17 @@ VALUES ('20261223233950_Added_Sales_ReturnRefunds', '10.0.11');
 
 COMMIT;
 
+START TRANSACTION;
+ALTER TABLE "ShpShipments" ADD "ProviderDeliveredAtUtc" timestamp with time zone;
+
+CREATE INDEX "IX_ShpShipments_TenantId_ConfirmedAt_Delivered" ON "ShpShipments" ("TenantId", "ConfirmedAtUtc", "Id") WHERE "Status" = 7;
+
+CREATE INDEX "IX_ShpShipments_TenantId_ProviderDeliveredAt_Delivered" ON "ShpShipments" ("TenantId", "ProviderDeliveredAtUtc") WHERE "Status" = 7 AND "ProviderDeliveredAtUtc" IS NOT NULL;
+
+ALTER TABLE "ShpShipments" ADD CONSTRAINT "CK_ShpShipments_ProviderDeliveredAt" CHECK ("ProviderDeliveredAtUtc" IS NULL OR ("Status" = 7 AND "ProviderDeliveredAtUtc" <= "ConfirmedAtUtc"));
+
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261226134601_Added_ShippingHub_ProviderDeliveredAt', '10.0.11');
+
+COMMIT;
+

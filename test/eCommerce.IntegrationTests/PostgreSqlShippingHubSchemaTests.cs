@@ -61,6 +61,9 @@ public class PostgreSqlShippingHubSchemaTests
         "IX_ShpCodAdjustments_TenantId_ShipmentId_RequestedAtUtc",
         "IX_ShpCodRecords_TenantId_ShipmentId_PendingMatched",
         "IX_ShpShipments_TenantId_ProviderCode_ConfirmedAt_Delivered",
+        // Mốc giao cho báo cáo (WP-32 W32-2, D-567)
+        "IX_ShpShipments_TenantId_ConfirmedAt_Delivered",
+        "IX_ShpShipments_TenantId_ProviderDeliveredAt_Delivered",
     };
 
     internal static readonly string[] BonIndexFk =
@@ -182,9 +185,9 @@ public class PostgreSqlShippingHubSchemaTests
         }, bang.OrderBy(x => x, StringComparer.Ordinal));
     }
 
-    /// <summary>Bất biến M8: ngoài 10 khoá chính, `Shp*` có ĐÚNG 16 + 14 + 4 = 34 index, tên đích danh — thừa/thiếu/đổi tên đều đỏ.</summary>
+    /// <summary>Bất biến M8: ngoài 10 khoá chính, `Shp*` có ĐÚNG 16 + 16 + 4 = 36 index, tên đích danh — thừa/thiếu/đổi tên đều đỏ.</summary>
     [Fact]
-    public async Task TC_M8_Co_dung_34_index_16_unique_NND_14_thuong_4_FK_ten_dich_danh()
+    public async Task TC_M8_Co_dung_36_index_16_unique_NND_16_thuong_4_FK_ten_dich_danh()
     {
         var unique = await DanhSachAsync("""
             select i.relname from pg_index x join pg_class i on i.oid = x.indexrelid join pg_class t on t.oid = x.indrelid
@@ -321,6 +324,7 @@ public class PostgreSqlShippingHubSchemaTests
     [InlineData("CK_ShpCodRecords_CollectedAt")]
     [InlineData("CK_ShpCodRecords_ReconPair")]
     [InlineData("CK_ShpCodRecords_ReconLine")]
+    [InlineData("CK_ShpShipments_ProviderDeliveredAt")]
     public async Task G3_G6_CHECK_dich_danh_ton_tai(string ten)
         => Assert.Equal(1, await DemAsync("""select count(*) from pg_constraint where contype = 'c' and conname = $1""", ten));
 

@@ -193,6 +193,13 @@ public static class ShippingHubDbContextModelCreatingExtensions
             b.HasIndex(x => new { x.TenantId, x.ProviderCode, x.ConfirmedAtUtc, x.Id })
                 .HasFilter($"\"Status\" = {(int)ShipmentStatus.Delivered} AND \"ConfirmedAtUtc\" IS NOT NULL")
                 .HasDatabaseName(ShippingHubConsts.IndexNames.IxShipmentConfirmedDelivered);
+            // D-567 (W32-2): cổng đọc mốc giao cho báo cáo không lọc hãng ⇒ index COD ở trên (dẫn đầu ProviderCode) không phục vụ được.
+            b.HasIndex(x => new { x.TenantId, x.ConfirmedAtUtc, x.Id })
+                .HasFilter($"\"Status\" = {(int)ShipmentStatus.Delivered}")
+                .HasDatabaseName(ShippingHubConsts.IndexNames.IxShipmentDeliveredByConfirmedAt);
+            b.HasIndex(x => new { x.TenantId, x.ProviderDeliveredAtUtc })
+                .HasFilter($"\"Status\" = {(int)ShipmentStatus.Delivered} AND \"ProviderDeliveredAtUtc\" IS NOT NULL")
+                .HasDatabaseName(ShippingHubConsts.IndexNames.IxShipmentDeliveredByProviderAt);
 
             // ── CHECK đích danh (số thật của ShipmentStatus: Created 0, Delivered 7, Returned 8, Cancelled 9, Draft 10, Submitting 11, SubmitFailed 12) ──
             b.ToTable(t =>
@@ -213,6 +220,9 @@ public static class ShippingHubDbContextModelCreatingExtensions
                 // BR-004 (shp-002): Delivered 7 / Returned 8 chỉ khi có ConfirmedAtUtc VÀ StatusSource = Reconciliation (1); Command (4) không vào được.
                 t.HasCheckConstraint(ShippingHubConsts.CheckNames.ShipmentBr004,
                     "(\"Status\" NOT IN (7, 8)) OR (\"ConfirmedAtUtc\" IS NOT NULL AND \"StatusSource\" = 1)");
+                // D-567: mốc giao chỉ có ở vận đơn Delivered và không sau lúc xác nhận (ConfirmedAtUtc khác NULL nhờ BR-004 ở trên).
+                t.HasCheckConstraint(ShippingHubConsts.CheckNames.ShipmentProviderDeliveredAt,
+                    $"\"ProviderDeliveredAtUtc\" IS NULL OR (\"Status\" = {(int)ShipmentStatus.Delivered} AND \"ProviderDeliveredAtUtc\" <= \"ConfirmedAtUtc\")");
             });
         });
 

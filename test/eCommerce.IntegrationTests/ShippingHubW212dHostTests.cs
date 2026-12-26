@@ -1588,6 +1588,81 @@ public class ShippingHubW212dHostTests(LoyaltyHostFixture ha)
         }
     }
 
+    // ═════════════════════════ TC-58 (D-567, WP-32) — mốc giao qua reconciler: cột DB + log ═════════════════════════
+
+    private const string MocTruocLucTao = "TRƯỚC lúc tạo vận đơn";
+
+    private Task<long> DemMocGiaoAsync(Guid shipmentId, string dieuKien)
+        => DemAsync($"""select count(*) from "ShpShipments" where "Id" = $1 and ({dieuKien})""", shipmentId);
+
+    /// <summary>TC-58 (d) / TC-42 ④: mốc hãng trước <c>CreatedAtUtc</c> ⇒ vẫn xác nhận, <c>ProviderDeliveredAtUtc = NULL</c>, ĐÚNG 1 <c>Warning</c> có <c>ShipmentId</c>/<c>RunId</c>/hãng, không mã vận đơn, không payload.</summary>
+    [Fact]
+    public async Task TC58_d_moc_hang_truoc_CreatedAt__van_xac_nhan_moc_giao_NULL_dung_1_Warning()
+    {
+        var c = await VanDonAsync(ShipmentStatus.OutForDelivery, dangCho: ShipmentStatus.Delivered);   // CreatedAtUtc = now − 2 h
+        await BoMappingAsync(c.Prov, xacNhanKetThuc: true);
+        using var rig = Dung();
+        rig.Doc(c.Prov, _ => Tt("delivered", DateTime.UtcNow.AddHours(-3)));
+        var run = RunId();
+
+        var (dto, err) = await DoiSoatAsync(rig, c, run);
+
+        Assert.Null(err);
+        Assert.Equal((ShipmentReconcileOutcome.Applied, ShipmentStatus.Delivered), (dto!.Outcome, dto.Status));
+        Assert.Equal(1, await DemMocGiaoAsync(c.ShipmentId, "\"ConfirmedAtUtc\" is not null and \"ProviderDeliveredAtUtc\" is null"));
+        Assert.Equal(1, await DemOutboxAsync("ShipmentDelivered", c.ShipmentId));
+        var canhBao = Assert.Single(rig.Log.At(LogLevel.Warning), t => t.Contains(MocTruocLucTao, StringComparison.Ordinal));
+        Assert.Contains(c.ShipmentId.ToString(), canhBao, StringComparison.Ordinal);
+        Assert.Contains(run, canhBao, StringComparison.Ordinal);
+        Assert.Contains(c.Prov, canhBao, StringComparison.Ordinal);
+        Assert.DoesNotContain(c.Tracking!, canhBao, StringComparison.Ordinal);
+        Assert.DoesNotContain("hasCarrierReason", canhBao, StringComparison.Ordinal);
+    }
+
+    /// <summary>TC-58 (a)(h) trên DB thật: cột = mốc hãng của lần xác nhận (không phải mốc webhook 10:05 đã áp trước), 0 <c>Warning</c> mốc giao.</summary>
+    [Fact]
+    public async Task TC58_a_h_moc_hop_le__cot_bang_moc_hang_0_Warning()
+    {
+        var m1005 = DateTime.UtcNow.AddHours(-1);
+        var m1000 = m1005.AddMinutes(-5);
+        var c = await VanDonAsync(ShipmentStatus.OutForDelivery, moc: m1005);
+        await BoMappingAsync(c.Prov, xacNhanKetThuc: true);
+        using var rig = Dung();
+        rig.Doc(c.Prov, _ => Tt("delivered", m1000));
+
+        var (dto, err) = await DoiSoatAsync(rig, c);
+
+        Assert.Null(err);
+        Assert.Equal(ShipmentReconcileOutcome.Applied, dto!.Outcome);
+        await using (var cmd = ha.Nguon.CreateCommand("""select "ProviderDeliveredAtUtc" from "ShpShipments" where "Id" = $1"""))
+        {
+            cmd.Parameters.AddWithValue(c.ShipmentId);
+            var moc = Assert.IsType<DateTime>(await cmd.ExecuteScalarAsync());
+            Assert.True(Math.Abs((moc - m1000).TotalMilliseconds) < 5, $"mốc giao {moc:O} ≠ mốc hãng {m1000:O}");
+        }
+
+        Assert.DoesNotContain(rig.Log.At(LogLevel.Warning), t => t.Contains(MocTruocLucTao, StringComparison.Ordinal));
+    }
+
+    /// <summary>TC-58 (e)(f): <c>Returned</c> và <c>Delivered</c> chưa được duyệt (nguồn <c>Pull</c>) ⇒ không mốc giao, 0 <c>ShipmentDeliveredEto</c>, 0 <c>Warning</c> mốc giao dù mốc hãng trước lúc tạo.</summary>
+    [Theory]
+    [InlineData(ShipmentStatus.Returning, "returned", true)]
+    [InlineData(ShipmentStatus.OutForDelivery, "delivered", false)]
+    public async Task TC58_e_f_Returned_va_Pull_Delivered__moc_giao_NULL_0_ETO_0_Warning(ShipmentStatus tu, string ma, bool co)
+    {
+        var c = await VanDonAsync(tu);
+        await BoMappingAsync(c.Prov, xacNhanKetThuc: co);
+        using var rig = Dung();
+        rig.Doc(c.Prov, _ => Tt(ma, DateTime.UtcNow.AddHours(-3)));
+
+        var (_, err) = await DoiSoatAsync(rig, c);
+
+        Assert.Null(err);
+        Assert.Equal(1, await DemMocGiaoAsync(c.ShipmentId, "\"ProviderDeliveredAtUtc\" is null"));
+        Assert.Equal(0, await DemOutboxAsync("ShipmentDelivered", c.ShipmentId));
+        Assert.DoesNotContain(rig.Log.At(LogLevel.Warning), t => t.Contains(MocTruocLucTao, StringComparison.Ordinal));
+    }
+
     /// <summary>TC-54 (đích khác) / D-550 (2): đích KHÔNG kết thúc không đọc cờ — dòng <c>out</c> → <c>OutForDelivery</c> cờ <c>false</c> (mặc định) vẫn <c>Applied</c> như cũ, 0 cảnh báo "chưa duyệt".</summary>
     [Fact]
     public async Task TC54_D550_dich_khac_Delivered_Returned_khong_doc_co__InTransit_sang_OutForDelivery_van_Applied_0_canh_bao()

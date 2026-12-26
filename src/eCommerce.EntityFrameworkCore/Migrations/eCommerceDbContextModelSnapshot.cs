@@ -12905,6 +12905,9 @@ namespace eCommerce.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
 
+                    b.Property<DateTime?>("ProviderDeliveredAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("ProviderStatusCode")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
@@ -12963,6 +12966,14 @@ namespace eCommerce.Migrations
                     b.HasIndex("TenantId", "OrderId")
                         .HasDatabaseName("IX_ShpShipments_TenantId_OrderId");
 
+                    b.HasIndex("TenantId", "ProviderDeliveredAtUtc")
+                        .HasDatabaseName("IX_ShpShipments_TenantId_ProviderDeliveredAt_Delivered")
+                        .HasFilter("\"Status\" = 7 AND \"ProviderDeliveredAtUtc\" IS NOT NULL");
+
+                    b.HasIndex("TenantId", "ConfirmedAtUtc", "Id")
+                        .HasDatabaseName("IX_ShpShipments_TenantId_ConfirmedAt_Delivered")
+                        .HasFilter("\"Status\" = 7");
+
                     b.HasIndex("TenantId", "OrderId", "Generation")
                         .IsUnique()
                         .HasDatabaseName("UX_ShpShipments_TenantId_OrderId_Generation");
@@ -13012,6 +13023,8 @@ namespace eCommerce.Migrations
                             t.HasCheckConstraint("CK_ShpShipments_Generation", "\"Generation\" >= 1");
 
                             t.HasCheckConstraint("CK_ShpShipments_PhiKhiCoTrangThaiHang", "\"Status\" IN (9, 10, 11, 12) OR (\"ShippingFee\" IS NOT NULL AND \"ShippingFeeCurrency\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_ShpShipments_ProviderDeliveredAt", "\"ProviderDeliveredAtUtc\" IS NULL OR (\"Status\" = 7 AND \"ProviderDeliveredAtUtc\" <= \"ConfirmedAtUtc\")");
 
                             t.HasCheckConstraint("CK_ShpShipments_ShippingFeeCurrency", "\"ShippingFeeCurrency\" ~ '^[A-Z]{3}$'");
 

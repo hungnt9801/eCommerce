@@ -454,6 +454,14 @@ public class ShipmentReconciler : ITransientDependency
                     provider, shipment.Id, runId, decision.ToStatus);
                 OnWebhookMissing(provider);
             }
+
+            // D-567: nhánh Applied + Delivered chỉ có ở nguồn Reconciliation; mốc giao trống ⇔ mốc hãng trước lúc tạo vận đơn (Shipment.XacNhanDoiSoat).
+            if (decision.ToStatus is ShipmentStatus.Delivered && shipment.ProviderDeliveredAtUtc is null)
+            {
+                _logger.LogWarning(
+                    "Đối soát: mốc giao của hãng TRƯỚC lúc tạo vận đơn — không ghi mốc giao, báo cáo dùng thời điểm xác nhận. Provider={Provider} ShipmentId={ShipmentId} RunId={RunId}",
+                    provider, shipment.Id, runId);
+            }
         }
         else if (decision is { Kind: ProviderEventDecisionKind.IgnoredStale })
         {
