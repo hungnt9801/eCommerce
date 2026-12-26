@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using eCommerce.Reporting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -191,6 +192,49 @@ public sealed class KhoaBaoCaoGia : IAbpDistributedLock
     private sealed class Giu : IAbpDistributedLockHandle
     {
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    }
+}
+
+/// <summary>
+/// Cổng kỳ chốt giả: không khoá thật (khoá đo trên PostgreSQL ở `ReportingCongKyChotHostTests`), chỉ ghi thứ tự lời gọi và đọc kỳ
+/// `DaChot` từ repo giả **tại lúc gọi**.
+/// </summary>
+public sealed class CongKyChotGia(RepoBaoCaoGia<RepPeriodClose> kyChot) : ICongKyChot
+{
+    public List<string> LoiGoi { get; } = [];
+
+    /// <summary>Chạy khi khoá được cấp cho bên chốt/mở kỳ: mô phỏng lượt khác vừa commit, hoặc ném để mô phỏng khoá bận.</summary>
+    public Action? KhiChot { get; set; }
+
+    /// <summary>Như <see cref="KhiChot"/>, cho bên ghi.</summary>
+    public Action? KhiGhi { get; set; }
+
+    /// <summary>Như <see cref="KhiGhi"/>, cho khoá ghi ô `DonHang`.</summary>
+    public Action? KhiGhiDonHang { get; set; }
+
+    public Task<IReadOnlyList<KyDaChot>> GiuDeGhiAsync(CancellationToken ct = default)
+    {
+        LoiGoi.Add("ghi");
+        KhiGhi?.Invoke();
+
+        return Task.FromResult<IReadOnlyList<KyDaChot>>(kyChot.TatCa
+            .Where(x => x.Status == RepPeriodStatus.DaChot)
+            .Select(x => new KyDaChot(x.Id, x.FromDate, x.ToDate, x.ClosedAtUtc!.Value))
+            .ToList());
+    }
+
+    public Task GiuDeChotAsync(CancellationToken ct = default)
+    {
+        LoiGoi.Add("chot");
+        KhiChot?.Invoke();
+        return Task.CompletedTask;
+    }
+
+    public Task GiuDeGhiDonHangAsync(CancellationToken ct = default)
+    {
+        LoiGoi.Add("ghi-don-hang");
+        KhiGhiDonHang?.Invoke();
+        return Task.CompletedTask;
     }
 }
 

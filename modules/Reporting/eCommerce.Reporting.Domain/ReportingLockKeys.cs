@@ -1,3 +1,5 @@
+using System.Buffers.Binary;
+
 namespace eCommerce.Reporting;
 
 /// <summary>
@@ -22,6 +24,45 @@ public static class ReportingLockKeys
     /// <summary>Khoá đối chiếu theo tenant.</summary>
     public static string Reconciliation(Guid? tenantId)
         => $"report:reconciliation:{Ma(tenantId)}";
+
+    // ── Khoá giao dịch PostgreSQL (`pg_advisory_xact_lock(không gian, tenant)`, `REP-002-arch` §4.2) ──────────────
+    // Hai số phải khác nhau và không đổi: đổi số khi bản cũ còn chạy ⇒ hai bản không thấy khoá của nhau.
+
+    /// <summary>Kỳ chốt: lượt ghi `Rpt*` giữ shared, chốt/mở kỳ giữ exclusive.</summary>
+    public const int KhongGianKyChot = 3201;
+
+    /// <summary>Ghi ô `DonHang`: job, `POST /aggregate` và rebuild của một tenant chạy lần lượt.</summary>
+    public const int KhongGianGhiDonHang = 3202;
+
+    /// <summary>
+    /// Khoá thứ hai của cặp `(int, int)`: XOR bốn `int` của `Guid`, host = 0. Không dùng `GetHashCode()` (không cam kết ổn định
+    /// giữa các bản .NET). Hai tenant trùng giá trị chỉ phải chờ thừa.
+    /// </summary>
+    public static int KhoaTenant(Guid? tenantId)
+    {
+        if (tenantId is not { } id)
+        {
+            return 0;
+        }
+
+        var byteGuid = id.ToByteArray();
+        var ket = 0;
+
+        for (var i = 0; i < byteGuid.Length; i += sizeof(int))
+        {
+            ket ^= BinaryPrimitives.ReadInt32LittleEndian(byteGuid.AsSpan(i, sizeof(int)));
+        }
+
+        return ket;
+    }
+
+    /// <summary>Tên không gian để ghi vào lỗi/log.</summary>
+    public static string TenKhongGian(int khongGian) => khongGian switch
+    {
+        KhongGianKyChot => "report:pg:ky-chot",
+        KhongGianGhiDonHang => "report:pg:ghi-don-hang",
+        _ => throw new ArgumentOutOfRangeException(nameof(khongGian), khongGian, "Không gian khoá chưa khai.")
+    };
 
     /// <summary>Host dùng `"host"` — KHÔNG nối `null` thành chuỗi rỗng gây va khoá giữa host và tenant.</summary>
     private static string Ma(Guid? tenantId) => tenantId?.ToString() ?? "host";

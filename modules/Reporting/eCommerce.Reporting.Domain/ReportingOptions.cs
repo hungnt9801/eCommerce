@@ -4,9 +4,14 @@ namespace eCommerce.Reporting;
 /// **CẤU HÌNH CỦA MIỀN BÁO CÁO** (`WP-08`) — đọc từ section `Reporting` trong `appsettings.json`.
 /// 📌 Mọi giá trị có **mặc định đúng** để chạy được mà không cần cấu hình; cấu hình chỉ để đổi hành vi
 /// (múi giờ, nhịp job, ngưỡng "sắp hết").
+/// 📌 Nằm ở tầng Domain vì cả Application lẫn EntityFrameworkCore (`CongKyChot`) đều đọc.
 /// </summary>
 public class ReportingOptions
 {
+    public const int ChoKhoaGhiMacDinhGiay = 30;
+
+    public const int ChoKhoaChotMacDinhGiay = 2;
+
     /// <summary>
     /// Giờ lệch của **ngày kinh doanh** so với UTC. Mặc định **7** (Việt Nam — không có DST).
     /// 🚨 Đổi giá trị này sau khi đã có dữ liệu sẽ làm **ngày đã tổng hợp** và **ngày kinh doanh mới** lệch
@@ -22,4 +27,10 @@ public class ReportingOptions
 
     /// <summary>Số mặt hàng sắp hết trả về tối đa (chống trả cả nghìn dòng làm nặng trang).</summary>
     public int SoMatHangSapHetToiDa { get; set; } = 20;
+
+    /// <summary>Lượt ghi `Rpt*` chờ khoá giao dịch tối đa bao nhiêu giây (`REP-002-arch` §4.2). `&lt;= 0` ⇒ mặc định.</summary>
+    public int ChoKhoaGhiGiay { get; set; } = ChoKhoaGhiMacDinhGiay;
+
+    /// <summary>Chốt/mở kỳ chờ khoá giao dịch tối đa bao nhiêu giây; hết hạn ⇒ `409`. `&lt;= 0` ⇒ mặc định.</summary>
+    public int ChoKhoaChotGiay { get; set; } = ChoKhoaChotMacDinhGiay;
 }

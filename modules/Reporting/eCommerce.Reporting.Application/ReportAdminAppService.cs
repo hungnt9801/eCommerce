@@ -38,6 +38,7 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
     private readonly IGuidGenerator _guid;
     private readonly IOptions<ReportingOptions> _tuyChon;
     private readonly eCommerceMetrics _metrics;
+    private readonly ICongKyChot _congKyChot;
 
     public ReportAdminAppService(
         IRepository<RepRunLog, Guid> lanChay,
@@ -53,7 +54,8 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
         ICurrentTenant tenant,
         IGuidGenerator guid,
         IOptions<ReportingOptions> tuyChon,
-        eCommerceMetrics metrics)
+        eCommerceMetrics metrics,
+        ICongKyChot congKyChot)
     {
         _lanChay = lanChay;
         _kyChot = kyChot;
@@ -69,6 +71,7 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
         _guid = guid;
         _tuyChon = tuyChon;
         _metrics = metrics;
+        _congKyChot = congKyChot;
     }
 
     // ══════════════════════════════════════════════════════════════════════════════════════════════════
@@ -208,6 +211,10 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
                 .WithData("lyDo", "Một lượt chốt kỳ KHÁC đang chạy — chờ rồi thử lại.");
         }
 
+        // 🔒 Chờ mọi lượt ghi `Rpt*` đang mở commit, rồi chặn lượt ghi mới tới khi kỳ này commit. Phải đứng trước mọi lệnh đọc kỳ
+        // và đọc số liệu: băm xong mà số còn đổi thì `SnapshotHash` sai (`D-572` (3)).
+        await _congKyChot.GiuDeChotAsync();
+
         var key = RepIdempotency.PeriodClose(tenant, input.FromDate, input.ToDate);
 
         var ky = await _kyChot.FirstOrDefaultAsync(x => x.IdempotencyKey == key);
@@ -269,10 +276,6 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
     {
         ArgumentNullException.ThrowIfNull(input);
 
-        var ky = await _kyChot.FirstOrDefaultAsync(x => x.Id == input.PeriodId)
-                 ?? throw new BusinessException(ReportingErrorCodes.LanChayKhongTonTai)
-                     .WithData("periodId", input.PeriodId);
-
         var tenant = _tenant.Id;
 
         await using var giuKhoa = await _khoa.TryAcquireAsync(
@@ -283,6 +286,13 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
             throw new BusinessException(eCommerceConsts.ErrorCodes.KhongGianhDuocKhoa)
                 .WithData("khoa", ReportingLockKeys.PeriodClose(tenant));
         }
+
+        await _congKyChot.GiuDeChotAsync();
+
+        // Đọc kỳ SAU khi có khoá: đọc trước thì lượt mở đến sau dùng bản cũ và ghi đè dấu vết của lượt vừa commit.
+        var ky = await _kyChot.FirstOrDefaultAsync(x => x.Id == input.PeriodId)
+                 ?? throw new BusinessException(ReportingErrorCodes.LanChayKhongTonTai)
+                     .WithData("periodId", input.PeriodId);
 
         ky.MoLai(CurrentUser.Id, input.Reason, _dongHo.Now.ToUniversalTime());
         await _kyChot.UpdateAsync(ky);

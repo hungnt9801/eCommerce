@@ -180,6 +180,7 @@ public class RepBatBienTests
     // TC-15 / BR-010 — một chiều: module nguồn KHÔNG tham chiếu Reporting
     // ══════════════════════════════════════════════════════════════════════════════════════════════════
 
+    /// <summary>Cũng là `REP-002` TC-32 (`BR-REP-002-011`, một chiều), `REP-002-arch` §2 R3.</summary>
     [Fact]
     public void TC15_module_nguon_KHONG_tham_chieu_assembly_Reporting()
     {
@@ -187,10 +188,18 @@ public class RepBatBienTests
         {
             typeof(eCommerce.Orders.Order).Assembly,
             typeof(eCommerce.Pos.RetailBill).Assembly,
-            typeof(eCommerce.Inventory.InventoryItem).Assembly
+            typeof(eCommerce.Inventory.InventoryItem).Assembly,
+            // Hai module mà Reporting đọc qua cổng từ lát 2b.
+            typeof(eCommerce.ShippingHub.Shipments.DeliveredShipmentReader).Assembly,
+            typeof(eCommerce.Pricing.CostPriceLookupAdapter).Assembly
         };
 
-        Assert.Equal(3, nguon.Length);
+        Assert.Equal(
+            [
+                "eCommerce.Inventory.Domain", "eCommerce.Pos.Domain", "eCommerce.Pricing.Application",
+                "eCommerce.Sales.Domain", "eCommerce.ShippingHub.Application"
+            ],
+            nguon.Select(x => x.GetName().Name!).Order(StringComparer.Ordinal));
 
         var xau = new List<string>();
 
@@ -216,6 +225,22 @@ public class RepBatBienTests
         }
 
         Assert.Empty(xau);
+    }
+
+    /// <summary>
+    /// `REP-002-arch` §2 R1/R2: Reporting đọc `Pricing` và `ShippingHub` **chỉ** qua Contracts. `Pricing.Domain` nhìn thấy được qua
+    /// tham chiếu bắc cầu, nên chỉ test này chặn được việc dùng thẳng entity `CostPrice`.
+    /// </summary>
+    [Fact]
+    public void TC32_Reporting_Application_chi_tham_chieu_Contracts_cua_Pricing_va_ShippingHub()
+    {
+        var thamChieu = typeof(TongHopBaoCaoService).Assembly.GetReferencedAssemblies()
+            .Select(x => x.Name!)
+            .Where(x => x.StartsWith("eCommerce.Pricing", StringComparison.Ordinal)
+                        || x.StartsWith("eCommerce.ShippingHub", StringComparison.Ordinal))
+            .Order(StringComparer.Ordinal);
+
+        Assert.Equal(["eCommerce.Pricing.Application.Contracts", "eCommerce.ShippingHub.Application.Contracts"], thamChieu);
     }
 
     // ══════════════════════════════════════════════════════════════════════════════════════════════════

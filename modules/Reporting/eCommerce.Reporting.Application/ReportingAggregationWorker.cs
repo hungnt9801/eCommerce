@@ -89,7 +89,7 @@ public class ReportingAggregationWorker : AsyncPeriodicBackgroundWorkerBase
                     // (nếu lặp liên tục nghĩa là nhịp quá ngắn so với thời gian tổng hợp). **0** dòng (`Skipped` dự trữ).
                     Logger.LogWarning(
                         "JOB ReportingAggregationWorker: bỏ lượt — một lượt tổng hợp khác đang chạy (khoá {Khoa}).",
-                        TongHopBaoCaoService.TenKhoaPhanTan);
+                        ex.Data["khoa"] ?? TongHopBaoCaoService.TenKhoaPhanTan);
                 }
                 catch (Exception ex)
                 {

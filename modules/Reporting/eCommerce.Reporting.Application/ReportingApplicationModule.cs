@@ -1,3 +1,5 @@
+using eCommerce.Pricing;
+using eCommerce.ShippingHub.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using Volo.Abp;
 using Volo.Abp.Application;
@@ -9,12 +11,15 @@ namespace eCommerce.Reporting;
 /// <summary>
 /// **MODULE `Reporting` — APPLICATION** (`WP-08`).
 ///
-/// 🔒 **Phụ thuộc:** chỉ `Reporting.Application.Contracts` + `AbpDddApplicationModule`. Việc đọc entity
+/// 🔒 **Phụ thuộc:** `Reporting.Application.Contracts` + `AbpDddApplicationModule`, cộng hai module Contracts mà báo cáo đọc qua
+/// cổng (`Pricing`, `ShippingHub`; `REP-002-arch` §2). Việc đọc entity
 /// của `Pos`/`Sales`/`Inventory` nằm ở **project reference** của csproj (tầng Domain của chúng), không phải
 /// ở `[DependsOn]` — để đồ thị module **không** kéo toàn bộ tầng Application của ba module kia vào mọi test.
 /// </summary>
 [DependsOn(
     typeof(ReportingApplicationContractsModule),
+    typeof(PricingApplicationContractsModule),
+    typeof(ShippingHubApplicationContractsModule),
     typeof(AbpDddApplicationModule),
     typeof(AbpBackgroundWorkersModule)
 )]

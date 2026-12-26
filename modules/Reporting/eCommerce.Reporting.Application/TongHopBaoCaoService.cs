@@ -59,15 +59,15 @@ public class TongHopBaoCaoService : DomainService
     private readonly IRepository<RptDimStore, Guid> _dimKho;
     private readonly IRepository<RptDimStaff, Guid> _dimNhanVien;
     private readonly IRepository<RptWatermark, Guid> _moc;
-    private readonly IRepository<RepPeriodClose, Guid> _kyChot;
+    private readonly ICongKyChot _congKyChot;
     private readonly IAbpDistributedLock _khoaPhanTan;
     private readonly IOptions<ReportingOptions> _tuyChon;
     private readonly IClock _dongHo;
     private readonly IGuidGenerator _boSinhId;
 
-    /// <param name="kyChot">
-    /// 🚨 **BẮT BUỘC** — cổng `0011` ở **đường ghi** (`REP-001` §3.3 hàng cuối, §8.2 #7, §12). Không có
-    /// tham số này thì cổng bất biến tài chính **không được phép chạy** (không fail-open).
+    /// <param name="congKyChot">
+    /// 🚨 **BẮT BUỘC** — cổng `0011` ở **đường ghi** (`REP-001` §3.3 hàng cuối, §8.2 #7, §12). Mọi đường ghi `Rpt*` giữ khoá của
+    /// cổng này tới commit, nên bên gọi phải mở UoW **transactional** (không có ⇒ ném, không fail-open).
     /// </param>
     public TongHopBaoCaoService(
         IRepository<RetailBill, Guid> hoaDonBanLe,
@@ -88,7 +88,7 @@ public class TongHopBaoCaoService : DomainService
         IOptions<ReportingOptions> tuyChon,
         IClock dongHo,
         IGuidGenerator boSinhId,
-        IRepository<RepPeriodClose, Guid> kyChot)
+        ICongKyChot congKyChot)
     {
         _hoaDonBanLe = hoaDonBanLe;
         _dongHoaDonBanLe = dongHoaDonBanLe;
@@ -104,7 +104,7 @@ public class TongHopBaoCaoService : DomainService
         _dimKho = dimKho;
         _dimNhanVien = dimNhanVien;
         _moc = moc;
-        _kyChot = kyChot;
+        _congKyChot = congKyChot;
         _khoaPhanTan = khoaPhanTan;
         _tuyChon = tuyChon;
         _dongHo = dongHo;
@@ -124,6 +124,11 @@ public class TongHopBaoCaoService : DomainService
                 .WithData("khoa", TenKhoaPhanTan)
                 .WithData("lyDo", "Một lượt tổng hợp KHÁC đang chạy — chờ rồi thử lại.");
         }
+
+        // 🔒 Khoá giao dịch, giữ tới COMMIT (khoá Redis ở trên nhả khi hàm trả về, tức là TRƯỚC commit). Xin trước khi đọc mốc
+        // và chứng từ để lượt đến sau thấy bản đã commit của lượt trước.
+        var kyChot = await _congKyChot.GiuDeGhiAsync();
+        await _congKyChot.GiuDeGhiDonHangAsync();
 
         var gioLech = _tuyChon.Value.GioLechUtc;
         var luc = _dongHo.Now.ToUniversalTime();
@@ -156,9 +161,8 @@ public class TongHopBaoCaoService : DomainService
 
         foreach (var ngay in khoang.CacNgay())
         {
-            // 🚨 CỔNG `0011` — kiểm NGAY TRƯỚC khi thay thế ngày (trước `DELETE`): kỳ có thể chốt SAU khi
-            // nhận yêu cầu (TOCTOU) ⇒ không dựa vào cổng fail-sớm ở `ReportAdminAppService`.
-            await ChanNeuGiaoKyDaChotAsync(ngay);
+            // 🚨 CỔNG `0011` — trước `DELETE`. Danh sách kỳ đọc dưới khoá nên không kỳ nào chốt thêm được tới khi commit.
+            LuatKyChot.ChanNeuDaChot(kyChot, ngay);
 
             var ketQua = await TinhNgayAsync(ngay, gioLech);
 
@@ -213,7 +217,7 @@ public class TongHopBaoCaoService : DomainService
         if (ghiAnhTonKho && (moc[NguonBaoCao.TonKho].LastAggregatedDate is null
                              || moc[NguonBaoCao.TonKho].LastAggregatedDate < homNay))
         {
-            soAnhTonKho = await ChupAnhTonKhoAsync(homNay, luc);
+            soAnhTonKho = await ChupAnhTonKhoAsync(homNay, luc, kyChot);
 
             // 🚨 `N18` — CHỈ GHI MỐC KHI ĐÃ CÓ ẢNH THẬT (sửa lỗi đo được trên DB TRỐNG của CI).
             // Ghi mốc cho một lượt chụp **0 dòng** (kho chưa có hàng, DB vừa migrate) làm mốc = **hôm nay**
@@ -267,7 +271,9 @@ public class TongHopBaoCaoService : DomainService
     {
         // 🚨 CỔNG `0011` — TRƯỚC mọi ghi/thay thế của ngày (trước `DELETE`), trong UoW của ngày đó
         // (worker mở `requiresNew`): kỳ chốt chen giữa lúc xếp hàng và lúc worker chạy KHÔNG được lọt.
-        await ChanNeuGiaoKyDaChotAsync(ngay);
+        var kyChot = await _congKyChot.GiuDeGhiAsync();
+        await _congKyChot.GiuDeGhiDonHangAsync();
+        LuatKyChot.ChanNeuDaChot(kyChot, ngay);
 
         var gioLech = _tuyChon.Value.GioLechUtc;
         var luc = _dongHo.Now.ToUniversalTime();
@@ -316,15 +322,15 @@ public class TongHopBaoCaoService : DomainService
 
         if (ghiAnhTonKho)
         {
-            await ChupAnhTonKhoAsync(ngay, luc);
+            await ChupAnhTonKhoAsync(ngay, luc, kyChot);
         }
 
         return ketQua.Dong.Count;
     }
 
     /// <summary>🆕 `WP-26` — chụp ảnh tồn kho **mới nhất** gán vào `ngay` (rebuild projection `TonKho`).</summary>
-    public Task<int> ChupTonKhoAsync(DateOnly ngay)
-        => ChupAnhTonKhoAsync(ngay, _dongHo.Now.ToUniversalTime());
+    public async Task<int> ChupTonKhoAsync(DateOnly ngay)
+        => await ChupAnhTonKhoAsync(ngay, _dongHo.Now.ToUniversalTime(), await _congKyChot.GiuDeGhiAsync());
 
     /// <summary>🆕 `WP-26` — dựng lại số **nguồn** của một ngày (cùng đường đọc của job, KHÔNG ghi).</summary>
     internal Task<KetQuaTinhNgay> TinhNgayNguonAsync(DateOnly ngay)
@@ -413,11 +419,12 @@ public class TongHopBaoCaoService : DomainService
     }
 
     /// <summary>Chụp ảnh tồn kho **mới nhất** và gán vào `ngay` (thay thế ảnh cũ của ngày đó).</summary>
-    private async Task<int> ChupAnhTonKhoAsync(DateOnly ngay, DateTime luc)
+    /// <param name="kyChot">Danh sách kỳ đọc dưới khoá của UoW hiện tại (<see cref="ICongKyChot.GiuDeGhiAsync"/>).</param>
+    private async Task<int> ChupAnhTonKhoAsync(DateOnly ngay, DateTime luc, IReadOnlyList<KyDaChot> kyChot)
     {
         // 🚨 CỔNG `0011` — ảnh tồn kho cũng là FACT của ngày ⇒ kiểm trước `DELETE` (đường `ChupTonKhoAsync`
         // của rebuild `TonKho` không đi qua `ChayKhoangAsync`).
-        await ChanNeuGiaoKyDaChotAsync(ngay);
+        LuatKyChot.ChanNeuDaChot(kyChot, ngay);
 
         var ton = await _tonKho.GetListAsync();
 
@@ -448,33 +455,6 @@ public class TongHopBaoCaoService : DomainService
         }
 
         return anh.Count;
-    }
-
-    /// <summary>
-    /// 🚨 **CỔNG `eCommerce:Reports:0011` Ở ĐƯỜNG GHI** (`REP-001` §3.3 hàng cuối, §8.2 #7, §12) — `W26-4`.
-    ///
-    /// Kiểm **NGAY TRƯỚC `DELETE`** của `ngay`: có một <see cref="RepPeriodClose"/> `DaChot` mà
-    /// `[FromDate..ToDate]` **phủ** `ngay` ⇒ **NÉM** ⇒ UoW của ngày đó rollback (rebuild chuyển
-    /// `PartiallySucceeded`/`Failed` mang `LastErrorCode`), **0 dòng thay đổi**.
-    ///
-    /// 📌 Cổng ở `ReportAdminAppService.StartRebuildAsync` chỉ là **fail sớm**: nó KHÔNG thay được cổng này
-    /// vì kỳ có thể chốt **sau** lúc xếp hàng và **trước** lúc worker chạy (TOCTOU), hoặc đường
-    /// `POST /reports/aggregate`/`ChupTonKhoAsync` không đi qua nó.
-    /// </summary>
-    private async Task ChanNeuGiaoKyDaChotAsync(DateOnly ngay)
-    {
-        var ky = await _kyChot.FirstOrDefaultAsync(x =>
-            x.Status == RepPeriodStatus.DaChot && x.FromDate <= ngay && x.ToDate >= ngay);
-
-        if (ky is not null)
-        {
-            throw new BusinessException(ReportingErrorCodes.KyDaChot)
-                .WithData("ngay", ngay)
-                .WithData("kyId", ky.Id)
-                .WithData("tu", ky.FromDate)
-                .WithData("den", ky.ToDate)
-                .WithData("lyDo", "Ngày ghi giao một kỳ ĐÃ CHỐT — mở kỳ trước khi tổng hợp/rebuild.");
-        }
     }
 
     private async Task<Dictionary<NguonBaoCao, RptWatermark>> NapMocAsync()

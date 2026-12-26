@@ -14,6 +14,10 @@
     <ProjectReference Include="..\..\Pos\eCommerce.Pos.Domain\eCommerce.Pos.Domain.csproj" />
     <ProjectReference Include="..\..\Sales\eCommerce.Sales.Domain\eCommerce.Sales.Domain.csproj" />
     <ProjectReference Include="..\..\Inventory\eCommerce.Inventory.Domain\eCommerce.Inventory.Domain.csproj" />
+    <!-- `REP-002-arch` §2 R1: hai cổng đọc của module khác, CHỈ `*.Application.Contracts`. `Pricing.Application.Contracts` kéo theo
+         `Pricing.Domain` nên entity `CostPrice` nhìn thấy được từ đây: CẤM dùng (test `TC32_*`). -->
+    <ProjectReference Include="..\..\Pricing\eCommerce.Pricing.Application.Contracts\eCommerce.Pricing.Application.Contracts.csproj" />
+    <ProjectReference Include="..\..\ShippingHub\eCommerce.ShippingHub.Application.Contracts\eCommerce.ShippingHub.Application.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

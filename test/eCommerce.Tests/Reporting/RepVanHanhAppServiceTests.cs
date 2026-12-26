@@ -63,6 +63,7 @@ public class RepVanHanhAppServiceTests
         public RepoBaoCaoGia<Warehouse> Kho { get; } = new();
 
         public KhoaBaoCaoGia Khoa { get; } = new();
+        public CongKyChotGia Cong { get; }
         public DongHoBaoCaoGia DongHo { get; } = new(Luc);
         public TenantBaoCaoGia Tenant { get; } = new();
         public NguoiDungBaoCaoGia NguoiDung { get; } = new();
@@ -74,15 +75,17 @@ public class RepVanHanhAppServiceTests
 
         public BoVanHanh()
         {
+            Cong = new CongKyChotGia(KyChot);
+
             TongHop = new TongHopBaoCaoService(
                 HoaDon, DongHoaDon, DonHang, DongDonHang, TonKho, Kho,
                 Fact, Agg, AnhTonKho, DimNgay, DimSanPham, DimKho, DimNhanVien, Moc,
-                Khoa, Options.Create(TuyChon), DongHo, new GuidBaoCaoGia(), KyChot);
+                Khoa, Options.Create(TuyChon), DongHo, new GuidBaoCaoGia(), Cong);
 
             Admin = HaTangBaoCao.Noi(
                 new ReportAdminAppService(
                     LanChay, KyChot, Lech, Agg, Fact, AnhTonKho, TonKho, TongHop,
-                    Khoa, DongHo, Tenant, new GuidBaoCaoGia(), Options.Create(TuyChon), Metrics),
+                    Khoa, DongHo, Tenant, new GuidBaoCaoGia(), Options.Create(TuyChon), Metrics, Cong),
                 DongHo, NguoiDung, Tenant);
 
             Doc = HaTangBaoCao.Noi(
@@ -397,6 +400,121 @@ public class RepVanHanhAppServiceTests
         // 📌 Vẫn chạy lượt thay thế: gọi xoá fact + agg của ngày (2 lời gọi), rồi không chèn (nguồn rỗng).
         Assert.Equal(1, bo.Fact.SoLanGoiXoa);
         Assert.Equal(1, bo.Agg.SoLanGoiXoa);
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════════════════════════════
+    // `REP-002-arch` §4.3 — thứ tự khoá của cổng kỳ chốt (khoá thật: `ReportingCongKyChotHostTests`)
+    // ══════════════════════════════════════════════════════════════════════════════════════════════════
+
+    [Fact]
+    public async Task Duong_ghi_xin_khoa_ky_chot_roi_moi_xin_khoa_ghi_DonHang__anh_ton_kho_chi_xin_khoa_ky_chot()
+    {
+        var bo = new BoVanHanh();
+
+        await bo.TongHop.ChayAsync(null, null, ghiAnhTonKho: true);
+        Assert.Equal(["ghi", "ghi-don-hang"], bo.Cong.LoiGoi);
+
+        bo.Cong.LoiGoi.Clear();
+        await bo.TongHop.ChayKhoangAsync(HomNay, ghiAnhTonKho: true);
+        Assert.Equal(["ghi", "ghi-don-hang"], bo.Cong.LoiGoi);
+
+        bo.Cong.LoiGoi.Clear();
+        await bo.TongHop.ChupTonKhoAsync(HomNay);
+        Assert.Equal(["ghi"], bo.Cong.LoiGoi);
+    }
+
+    [Fact]
+    public async Task ChayAsync_doc_moc_SAU_khi_co_khoa_ghi_DonHang__thay_moc_cua_luot_vua_commit()
+    {
+        var bo = new BoVanHanh();
+
+        // Lượt kia commit mốc đúng lúc lượt này còn chờ khoá: đọc mốc trước khoá thì khoảng tính từ bản cũ (chưa có mốc).
+        bo.Cong.KhiGhiDonHang = () =>
+        {
+            foreach (var nguon in new[] { NguonBaoCao.BanLe, NguonBaoCao.DonHang })
+            {
+                var moc = new RptWatermark(Guid.NewGuid(), nguon);
+                moc.GhiNhan(HomNay.AddDays(-3), Luc, 0);
+                bo.Moc.Them(moc);
+            }
+        };
+
+        var ketQua = await bo.TongHop.ChayAsync(null, null, ghiAnhTonKho: false);
+
+        Assert.Equal((HomNay.AddDays(-2), HomNay), (ketQua.TuNgay, ketQua.DenNgay));
+    }
+
+    [Fact]
+    public async Task Khoa_ky_chot_ban__duong_ghi_nem_Lock_0001_va_KHONG_xoa_KHONG_chen()
+    {
+        var bo = new BoVanHanh();
+        bo.Cong.KhiGhi = () => throw new BusinessException(eCommerceConsts.ErrorCodes.KhongGianhDuocKhoa);
+
+        foreach (var ghi in new Func<Task>[]
+                 {
+                     () => bo.TongHop.ChayAsync(null, null, ghiAnhTonKho: true),
+                     () => bo.TongHop.ChayKhoangAsync(HomNay),
+                     () => bo.TongHop.ChupTonKhoAsync(HomNay)
+                 })
+        {
+            var loi = await Assert.ThrowsAsync<BusinessException>(ghi);
+            Assert.Equal(eCommerceConsts.ErrorCodes.KhongGianhDuocKhoa, loi.Code);
+        }
+
+        Assert.Equal(0, bo.Fact.SoLanGoiXoa + bo.Agg.SoLanGoiXoa + bo.AnhTonKho.SoLanGoiXoa);
+        Assert.Equal(0, bo.Moc.SoLanChen + bo.DimNgay.SoLanChen);
+    }
+
+    [Fact]
+    public async Task BR011_ChupTonKhoAsync_ngay_nam_trong_ky_DaChot__nem_0011_va_KHONG_xoa_anh()
+    {
+        var bo = new BoVanHanh();
+        bo.KyChot.Them(TaoKyDaChot(HomNay, HomNay));
+
+        var loi = await Assert.ThrowsAsync<BusinessException>(() => bo.TongHop.ChupTonKhoAsync(HomNay));
+
+        Assert.Equal(ReportingErrorCodes.KyDaChot, loi.Code);
+        Assert.Equal(0, bo.AnhTonKho.SoLanGoiXoa);
+    }
+
+    [Fact]
+    public async Task ClosePeriod_doc_ky_SAU_khi_co_khoa__luot_khac_vua_chot_xong_thi_tra_AlreadyClosed()
+    {
+        var bo = new BoVanHanh();
+        var input = new ClosePeriodInput { FromDate = HomNay, ToDate = HomNay, Reason = LyDoDu };
+
+        // Lượt kia commit đúng lúc lượt này còn chờ khoá.
+        var kyKia = new RepPeriodClose(Guid.NewGuid(), HomNay, HomNay, LyDoDu, RepIdempotency.PeriodClose(null, HomNay, HomNay));
+        kyKia.BatDauChot(null, LyDoDu);
+        kyKia.Chot(new string('b', 64), Guid.NewGuid(), Luc);
+        bo.Cong.KhiChot = () => bo.KyChot.Them(kyKia);
+
+        var dto = await bo.Admin.ClosePeriodAsync(input);
+
+        Assert.Equal(["chot"], bo.Cong.LoiGoi);
+        Assert.True(dto.AlreadyClosed);
+        Assert.Equal(kyKia.Id, dto.Id);
+        Assert.Equal(0, bo.KyChot.SoLanChen);
+    }
+
+    [Fact]
+    public async Task ReopenPeriod_doc_ky_SAU_khi_co_khoa__luot_khac_vua_mo_xong_thi_nem_0015()
+    {
+        var bo = new BoVanHanh();
+        var cu = TaoKyDaChot(HomNay, HomNay);
+        bo.KyChot.Them(cu);
+
+        var moi = new RepPeriodClose(cu.Id, HomNay, HomNay, LyDoDu, cu.IdempotencyKey);
+        moi.BatDauChot(null, LyDoDu);
+        moi.Chot(new string('a', 64), Guid.NewGuid(), Luc);
+        moi.MoLai(Guid.NewGuid(), "Lượt khác đã mở lại kỳ này", Luc);
+        bo.Cong.KhiChot = () => bo.KyChot.Them(moi);
+
+        var loi = await Assert.ThrowsAsync<BusinessException>(() => bo.Admin.ReopenPeriodAsync(
+            new ReopenPeriodInput { PeriodId = cu.Id, Reason = "Lý do mở lại đủ hai mươi ký tự" }));
+
+        Assert.Equal(ReportingErrorCodes.ChuyenTrangThaiKhongHopLe, loi.Code);
+        Assert.Equal("Lượt khác đã mở lại kỳ này", Assert.Single(bo.KyChot.TatCa).ReopenReason);
     }
 
     // ══════════════════════════════════════════════════════════════════════════════════════════════════
