@@ -689,6 +689,7 @@ biến thể qua `cva`; controlled/uncontrolled ở lớp phủ theo Radix (`ope
 | | `disabled` | `boolean` | `false` | — |
 | **Checkbox** | `checked`/`defaultChecked`/`onCheckedChange` | `boolean \| "indeterminate"` | — | Radix |
 | | `invalid` | `boolean` | `false` | viền `--danger` |
+| | `formControl` | `boolean` | `true` | `true` = như cũ. `false` = ô chỉ là trạng thái UI (ô chọn dòng của `DataTable`): không dựng `<input>` ẩn, **không** gửi giá trị khi nằm trong `<form>` (vẫn nghe `reset`), `name` đi cùng không có tác dụng gửi. Lý do: hiệu năng bảng ảo hoá (`D-660`). Nhánh `false` dùng API `unstable_Provider`/`unstable_Trigger` của Radix (`radix-ui` ghim `1.8.1`) ⇒ rà lại khi nâng Radix |
 | **RadioGroup** | `value`/`defaultValue`/`onValueChange` | `string` | — | Radix |
 | **Switch** | `checked`/`defaultChecked`/`onCheckedChange` | `boolean` | — | Radix |
 | **Label** | `htmlFor` | `string` | — | nối control |
