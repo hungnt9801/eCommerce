@@ -1,8 +1,8 @@
 # `REP-002` — Kiến trúc liên module: doanh thu theo mốc giao + lãi gộp (`WP-32`)
 
-> **v0.3**, vai **ARCH**, phiên **N311**, chuỗi `gd3-3`, hàng `W32-1`, nhánh `feat/gd3-wp32-bao-cao-lai-gop`.
-> Thiết kế phần **chưa có code** của [`rep-002`](./rep-002-bao-cao-doanh-thu-lai-gop.md) (gọi là **SRS**, v0.13 chờ ký lại; bản người + kế toán ký 22/12/2026 là v0.11,
-> [biên bản](../../bien-ban-duyet-gd3-3-2026-12-22.md)). Không code, không sinh migration, không sửa SRS.
+> **v0.4**, vai **ARCH**, phiên **N311**, chuỗi `gd3-3`, hàng `W32-1`, nhánh `feat/gd3-wp32-bao-cao-lai-gop`.
+> Thiết kế phần **chưa có code** của [`rep-002`](./rep-002-bao-cao-doanh-thu-lai-gop.md) (gọi là **SRS**, v0.14 chờ ký lại; bản người + kế toán ký 22/12/2026 là v0.11,
+> [biên bản](../../bien-ban-duyet-gd3-3-2026-12-22.md)) và phần `ShippingHub` mà [`shp-002`](../shipping/shp-002-webhook-trang-thai-van-don.md) v0.4.22 (chờ ký lại) giao cho `WP-32`. Không code, không sinh migration, không sửa SRS.
 >
 > **Quyết định nền:** `D-566`…`D-572`, `D-577`, `D-581`, `D-183`, `D-610`, `D-622`/`D-623`, `D-631`, `D-172`/`D-273`, `D-171`.
 > **Trả lời câu mở:** đã chốt `D-683`, `D-686`, `D-688`, `D-689`, `D-691`, `D-692`; còn chờ người `D-684`, `D-685`, `D-687`, `D-690`, `D-693`, `D-694` ([bản hỏi](../../inbox/REP-002-cho-nguoi-ky.md)). Trạng thái từng câu: §13.
@@ -79,7 +79,7 @@ Cột **`ShpShipments.ProviderDeliveredAtUtc timestamptz NULL`**. Sổ `ShpShipm
 |---|---|
 | Ai ghi | Chỉ `Shipment.XacNhanDoiSoat` (`Shipment.cs:486-492`), cùng lúc với `ConfirmedAtUtc`. Cột `private set`. |
 | Khi nào | Đích `Delivered` và nguồn `Reconciliation`. `Returned`, webhook, kéo, sửa tay: không đụng cột. |
-| Giá trị từ `ApplyProviderEvent` | `mocSuKien` (đã kẹp theo `ReceivedAtUtc`, `Shipment.cs:302`), kẹp thêm một lần với `nowUtc`. |
+| Giá trị từ `ApplyProviderEvent` | `mocSuKien` (đã kẹp theo `ReceivedAtUtc`, `Shipment.cs:302`), kẹp thêm một lần với `nowUtc`. Không lấy từ `LastProviderEventAtUtc`: webhook trước đó có thể mang mốc muộn hơn (`shp-002` TC-58 (h)). |
 | Giá trị từ `ConfirmFromReconciliation` | `nowUtc` (không có mốc hãng). Method này hôm nay chưa có bên gọi trong `modules/**`. |
 | Mốc < `CreatedAtUtc` | Ghi `NULL` (bên đọc rơi về `ConfirmedAtUtc`). `ShipmentReconciler` log **một** `Warning` sau `ApplyProviderEvent` (`ShipmentReconciler.cs:389`); entity không có logger. |
 | `NULL` nghĩa là | Dòng có trước migration, hoặc mốc hãng vô lý. Luôn đọc bằng `ProviderDeliveredAtUtc ?? ConfirmedAtUtc`. |
@@ -112,7 +112,8 @@ public interface IDeliveredShipmentReader
     /// Vận đơn Delivered đã đối soát có mốc giao HOẶC ConfirmedAtUtc trong [FromUtc, ToUtc). Keyset (ConfirmedAtUtc, ShipmentId).
     Task<DeliveredShipmentPageDto> GetPageAsync(GetDeliveredShipmentPageInput input, CancellationToken ct = default);
 
-    /// Cùng bộ lọc Delivered + Reconciliation, theo tập đơn (1..1000, không trùng). Đơn không có vận đơn đã giao ⇒ vắng mặt.
+    /// Cùng bộ lọc Delivered + Reconciliation, theo tập đơn (1..1000; rỗng, quá 1000 hoặc có OrderId trùng ⇒ ArgumentException).
+    /// Đơn không có vận đơn đã giao ⇒ vắng mặt; đơn có nhiều vận đơn đã giao ⇒ trả đủ.
     Task<IReadOnlyList<DeliveredShipmentDto>> GetByOrderIdsAsync(IReadOnlyCollection<Guid> orderIds, CancellationToken ct = default);
 }
 
@@ -147,7 +148,10 @@ public sealed class DeliveredShipmentDto
 | Cài đặt | Lớp `DeliveredShipmentReader` ở `ShippingHub.Application/Shipments` + `ITransientDependency`; tên khớp quy ước ABP nên tự đăng ký. Mỗi method một câu SQL, chiếu cột, không theo dõi entity. |
 | Lọc SQL | `Status = Delivered AND StatusSource = Reconciliation` và `(ProviderDeliveredAtUtc ∈ cửa sổ OR ConfirmedAtUtc ∈ cửa sổ)`. Không dùng `COALESCE` trong `WHERE` để đi được hai index ở §7.1. |
 | Tên trường | `DeliveryEventAtUtc`, tránh `DeliveredAtUtc` vì ETO đã dùng tên đó với nghĩa khác. |
-| Một đơn nhiều vận đơn đã giao | DB chỉ duy nhất theo `(TenantId, OrderId, Generation)` nên không loại trừ được. Reporting lấy vận đơn có `(ConfirmedAtUtc, ShipmentId)` nhỏ nhất, log `Warning`, đơn chỉ tính **một** lần. |
+| Một đơn nhiều vận đơn đã giao | DB chỉ duy nhất theo `(TenantId, OrderId, Generation)` nên không loại trừ được. Cổng trả **đủ**; bên gọi chọn vận đơn có `(ConfirmedAtUtc, ShipmentId)` nhỏ nhất, log `Warning`, để đơn chỉ tính **một** lần. Phải chọn trên kết quả `GetByOrderIdsAsync`, không chọn trên một trang `GetPageAsync`: trang chỉ chứa vận đơn trong cửa sổ, có thể thiếu vận đơn sớm hơn (§5.4). |
+| Đầu vào sai | Ném `ArgumentException` (hoặc lớp con) **trước** mọi truy vấn, khuôn `CodLedgerReader.cs:96-128`: `Kind` khác `Utc`, `FromUtc` ≥ `ToUtc`, con trỏ lẻ cặp, `PageSize` ngoài 1..1000, danh sách đơn rỗng / trùng / quá 1000. Cổng **không** tự bỏ trùng; bên gọi bỏ trùng, chia lô ≤ 1000 và không gọi khi danh sách rỗng. |
+
+Khối mã và bảng này khớp `shp-002` §7.4 (v0.4.22). Lệch nhau thì `shp-002` thắng.
 
 ---
 
@@ -258,14 +262,28 @@ Hàm thuần trong `KhoangTongHop`, trả từng ngày kèm lý do *bắt buộc
 | Lượt | Tập ngày | Dùng từ lát |
 |---|---|---|
 | Tự động (`tu`, `den` trống) | từ `min(mốc + 1, hôm nay − (LookbackNgay − 1))` tới hôm nay, cho **cả** `BanLe` và `DonHang`; chưa có mốc ⇒ 30 ngày như as-built | `2c2`, trên bộ nạp cũ |
-| Tự động, `DonHang` theo mốc giao | cùng cửa sổ đó, nhưng chỉ là **mầm**: ngày đích (§5.1) của vận đơn có `ConfirmedAtUtc` trong cửa sổ | 2d2 |
+| Tự động, `DonHang` theo mốc giao | cùng cửa sổ đó, nhưng chỉ dùng để nhặt **đơn mầm**: mọi vận đơn có `ConfirmedAtUtc` trong cửa sổ. Ô bị chạm suy từ đơn mầm (§5.4) | 2d2 |
 | Có `tu`/`den`, hoặc rebuild | đúng khoảng yêu cầu, mọi ngày là *bắt buộc* | as-built |
 
-- Ngày *đọc lại* mà `DaChot` ⇒ bỏ khỏi tập, một log `Information` gom. Ngày *bắt buộc* mà `DaChot` ⇒ `0011` như as-built (TC-89).
+- Ngày *đọc lại* mà `DaChot` ⇒ bỏ **ô** `(BusinessDate, Nguon)` của ngày đó, một log `Information` gom. Ngày *bắt buộc* mà `DaChot` ⇒ `0011` như as-built (TC-89).
+- Từ 2d2, luật bỏ ô **không** bỏ đơn `DonHang`: cửa sổ nhặt đơn mầm giữ nguyên cả ngày `DaChot`, và mọi đơn mầm chưa huỷ đều qua `XepNgayGhiNhan`. Đơn chưa có fact mà cả hai ngày đích `DaChot` ⇒ lượt tự động ném `0011` (TC-83 (b)); đơn đã có fact ở ngày `DaChot` ⇒ giữ nguyên, không ném (TC-83 (d)).
 - `LookbackNgay`: ABP Setting `Reporting.LookbackNgay`, mặc định 3; trống, sai hoặc < 1 ⇒ 3. Đọc trong ngữ cảnh tenant của lượt.
 - Với `DonHang`, đọc lại là bắt buộc cả khi không có `D-686`, vì `ConfirmedAtUtc` gán trước commit (`D-577` (2)).
-- Mốc: `GhiNhan` chạy ở **mọi** lượt thành công, kể cả lượt không ghi ô nào, nên `LastRunAtUtc` vẫn tiến. Ngoại lệ: lượt có `den` < hôm nay chỉ cập nhật ngày và số dòng, **không** đổi `LastRunAtUtc`; nếu không, backfill một ngày cũ làm báo cáo hôm nay trông như vừa tổng hợp (§6.4).
 - UoW của lượt phải transactional (§4.2).
+
+**Ghi mốc của `BanLe`/`DonHang`** (lát `2c2`): hàm mới `RptWatermark.GhiNhanKhoang(tuNgay, denNgay, homNay, lucUtc, soDong)`, trả `true` khi khoảng **liền** với mốc. Gọi ở cuối mọi lượt `ChayAsync` thành công có khoảng khác rỗng, kể cả lượt không ghi ô nào.
+
+| Khoảng của lượt | `LastAggregatedDate` | `LastRunAtUtc` | `LastRowCount` |
+|---|---|---|---|
+| Hở: `tuNgay` > `mốc + 1`; chưa có mốc thì `tuNgay` > `hôm nay − 29` | giữ | giữ | giữ |
+| Liền, `denNgay` < hôm nay | tiến tới `denNgay` nếu lớn hơn | **giữ** | ghi |
+| Liền, `denNgay` = hôm nay | như trên | ghi | ghi |
+
+- Lượt hở vẫn tính lại ô của nó và trả `200`; log một `Information` nói mốc giữ nguyên. As-built đẩy mốc theo mọi lượt (`AggDailySales.cs:143-148`): job dừng từ 01/12, gọi tay riêng 10/12 thì các ngày 02–07/12 không bao giờ được tính (TC-94 (b)).
+- Chưa có mốc mà gọi tay riêng hôm nay ⇒ mốc vẫn trống, lượt tự động sau đó chạy đủ 30 ngày (TC-94 (c)). Số 29 = `KhoangTongHop.SoNgayLanDau − 1`, dùng hằng đó.
+- Lượt liền nhưng kết thúc ở ngày cũ không đổi `LastRunAtUtc`; nếu đổi, báo cáo hôm nay trông như vừa tổng hợp (§6.4, TC-94 (a)).
+- Xét liền **riêng từng dòng mốc**. Đầu khoảng tự động là giá trị nhỏ nhất của hai nguồn, nguồn chưa có mốc tính là `hôm nay − 29` (as-built bỏ qua nguồn trống, `TongHopBaoCaoService.cs:138-148`). Nhờ vậy lượt tự động luôn liền với cả hai mốc.
+- `GhiNhan` cũ giữ nguyên cho `TonKho`: ảnh tồn chỉ chụp cho hôm nay nên không có khái niệm liền. Rebuild không đụng mốc, như as-built.
 
 ### 5.4 Bao đóng S và ghi
 
@@ -273,30 +291,43 @@ Hàm thuần trong `KhoangTongHop`, trả từng ngày kèm lý do *bắt buộc
 
 ```text
 kyChot = GiuDeGhiAsync();  GiuDeGhiDonHangAsync()
-S = {}, hangDoi = mầm
-lặp khi còn ngày D trong hangDoi (nhỏ trước), D ∉ S:
-    S += D
-    vanDon  = GetPageAsync([D, D+1) UTC+7) ∪ GetByOrderIdsAsync(OrderId của fact DonHang đang ở ô D)
-    don     = Order !IsCancelled theo OrderId, kèm OrderLine
-    ngayCu  = ngày fact hiện có, tra theo (Nguon, SourceLineId)          // UNIQUE sẵn có
-    mỗi đơn: kq = XepNgayGhiNhan.Tinh(...)
+
+NapDon(orderIds):                                    // chỗ DUY NHẤT gọi GetByOrderIdsAsync
+    bỏ trùng; rỗng ⇒ trả rỗng, KHÔNG gọi cổng; chia lô ≤ 1000
+    vanDon = dòng (ConfirmedAtUtc, ShipmentId) nhỏ nhất của mỗi đơn, đơn có > 1 dòng ⇒ log Warning
+    kèm Order + OrderLine, KHÔNG lọc IsCancelled
+    kèm ngayCu = ngày fact hiện có, tra theo (Nguon, SourceLineId)       // UNIQUE sẵn có
+
+XepDon(đơn):
+    ngayCu mở và ngayCu ∉ S ⇒ vào hangDoi                                // kể cả đơn huỷ
+    đơn huỷ, hoặc không có vanDon ⇒ không có ô đích, dừng
+    kq = XepNgayGhiNhan.Tinh(...)
         GiuNguyen    ⇒ không ghi, đếm để log Information theo ô
         BiKyChotChan ⇒ ném 0011
         còn lại      ⇒ xếp đơn vào ô kq.Ngay; kq.Ngay ∉ S ⇒ vào hangDoi
-        ngayCu mở và ngayCu ∉ S ⇒ vào hangDoi
+
+S = {}
+lượt tự động:           hangDoi = {};  XepDon mọi đơn của NapDon(OrderId của GetPageAsync(cửa sổ §5.3, mọi trang))
+có tu/den hoặc rebuild: hangDoi = các ngày yêu cầu
+lặp khi còn ngày D trong hangDoi (nhỏ trước), D ∉ S:
+    S += D
+    XepDon mọi đơn của NapDon(OrderId của GetPageAsync([D, D+1) UTC+7, mọi trang) ∪ OrderId của fact DonHang đang ở ô D)
 mỗi ô của S: ChanNeuDaChot                                               // hàng rào cuối
 tính DongTongHopNgay + giá vốn + phí từng ô
 ô nào giống hệt bản đang lưu ⇒ bỏ qua, không xoá không chèn
 xoá fact + ô gộp của các ô còn lại, ngày tăng dần;  chèn, ngày tăng dần
 ```
 
+- **Nhặt đơn mầm không lọc đơn huỷ:** đơn huỷ không có ô đích, nhưng ô mở đang chứa fact của nó phải vào S để dòng đó rời doanh thu (TC-44 ③). Đơn huỷ không qua `XepNgayGhiNhan` nên không bao giờ gây `0011`; fact của nó ở ngày `DaChot` thì giữ nguyên.
+- **`GetPageAsync` chỉ cho biết đơn nào liên quan;** mốc giao luôn lấy từ `NapDon`. Một đơn có hai vận đơn đã giao ở hai ngày mà chọn theo từng trang thì mỗi ô chọn một vận đơn khác nhau, đơn rơi vào hai ô và lượt vỡ `23505`.
+- Mỗi đơn chỉ xếp một lần trong một lượt; gặp lại ở ô khác thì bỏ qua (nhớ theo `OrderId`).
 - **Tách hai nguồn:** mọi `DELETE` thêm `&& x.Nguon == nguon`. As-built xoá cả ngày; giữ nguyên thì tính lại ô `DonHang` sẽ xoá mất doanh thu `BanLe` của ngày đó (TC-82). Test `TC16` (`RepBatBienTests.cs:226-269`) đòi lệnh xoá nằm trong `TongHopBaoCaoService.cs` và cùng dòng với `BusinessDate ==`.
 - S hội tụ vì chỉ lan trong tập ngày của fact hiện có và ngày mốc giao/xác nhận. Quá 366 ô ⇒ `Reports:0003`, chia khoảng nhỏ hơn.
 - Ngày fact của một đơn: mọi dòng của đơn ở cùng ngày. Gặp hai ngày khác nhau (dữ liệu hỏng) ⇒ cả hai vào S; nếu một ngày `DaChot` thì nhánh 1.
 - "Ô giống hệt" so tập dòng fact (kể cả giá vốn) + dòng gộp + các cột phí; ô phí `NULL` luôn coi là khác. Nhờ vậy lookback không ghi lại 3 ngày dữ liệu mỗi 5 phút và `RepRunLog` chỉ có dòng khi số thật sự đổi (`D-271`).
 - `ChungTuBanHangNguon.NgayKinhDoanh`/`XayRaLucUtc` của đơn nhận từ ngoài: `AnhXaNguonBanHang.TuDonHang` (`AnhXaNguonBanHang.cs:68-85`) thêm hai tham số bắt buộc thay cho `CreationTime`.
 - `KetQuaTongHopDto.TuNgay/DenNgay` = ngày nhỏ nhất/lớn nhất đã ghi, để `RepRunLog` phủ đủ ô ngoài khoảng.
-- **Đối chiếu và chốt kỳ:** `TinhNgayNguonAsync(D)` phải dùng **cùng** bộ nạp trên, đơn `GiuNguyen` tại D được tính vào D. Hai cài đặt khác nhau ⇒ mọi kỳ cũ báo lệch giả và không chốt được (`0014`).
+- **Đối chiếu và chốt kỳ:** `TinhNgayNguonAsync(D)` phải dùng **cùng** bộ nạp trên, đơn `GiuNguyen` tại D được tính vào D. Hai cài đặt khác nhau ⇒ mọi kỳ cũ báo lệch giả và không chốt được (`0014`). Đường này chỉ đọc nên gặp `BiKyChotChan` thì **không** ném: tính đơn vào ngày giao, để nó hiện thành lệch ở kỳ đã chốt. Nếu fact cũ của đơn đang nằm ở một ô mở thì ô đó cũng báo lệch và kỳ mở chưa chốt được; cách xử lý giống `0011` của job: mở lại một trong hai kỳ.
 
 ### 5.5 Chụp giá vốn (`D-566`)
 
@@ -503,26 +534,34 @@ Backfill SQL: không có. Contract: không có.
 
 ## 9. Lát thi công
 
-Mỗi lát dừng ở điểm xanh: `dotnet build eCommerce.slnx --no-incremental`, `dotnet test test/eCommerce.Tests`, `pwsh -File tools/kiem-tat-ca.ps1`. Lát có migration chạy thêm **toàn bộ** `test/eCommerce.IntegrationTests`. Số dòng là ước lượng, chưa kể migration. Mã `TC-` là của SRS v0.13; ca của `SHP-002` ghi rõ tên tài liệu.
+Mỗi lát dừng ở điểm xanh: `dotnet build eCommerce.slnx --no-incremental`, `dotnet test test/eCommerce.Tests`, `pwsh -File tools/kiem-tat-ca.ps1`. Lát có migration chạy thêm **toàn bộ** `test/eCommerce.IntegrationTests`. Số dòng là ước lượng, chưa kể migration. Mã `TC-` là của SRS v0.14; ca của `SHP-002` ghi rõ tên tài liệu.
 
 ### 9.1 `W32-2` — BE
 
 | Lát | Nội dung | Test bắt buộc | ~Dòng | Chờ |
 |---|---|---|---|---|
-| **2a** ShippingHub | §3 toàn bộ, migration 1, `Warning` ở `ShipmentReconciler` | `SHP-002` TC-58, TC-59; TC-42 ①②③④⑧ phần domain; tên 2 index đích danh | 450 | chữ ký `SHP-002` |
+| **2a** ShippingHub | §3 toàn bộ, migration 1, `Warning` ở `ShipmentReconciler`; ba chỗ kèm theo ghi dưới bảng | `SHP-002` TC-58 (gồm (h), (i) và ca Integration của log), TC-59; TC-42 ①②③④⑧ phần domain; tên 2 index đích danh | 480 | chữ ký `SHP-002` |
 | **2b** DI + cổng kỳ | Commit đầu: `[ExposeServices]` cho hai adapter (`D-688`). Rồi §4; hai `ProjectReference` + test R2/R3 | TC-85 (đỏ trước khi thêm attribute), kèm resolve `IDeliveredShipmentReader` và `ICongKyChot`; TC-80, 81, 32; mở kỳ đọc lại dưới khoá | 450 | — |
-| **2c** Schema + giá vốn + phí | Migration 2, entity, §5.5, §5.6, `TinhLaiGop` phần giá vốn; nguồn `DonHang` **vẫn** theo `CreationTime` | TC-16, 25, 36, 45, 46 (nửa bảng fact), 47, 48, 49, 63, 72, 75, 77, 78, 84, 90, 91 ①–④ (hàm thuần của job), 92 | 580 | — |
-| **2c2** Đọc lại 3 ngày | Ngay sau 2c, **trên bộ nạp cũ**: §5.3 (tập ngày, Setting `Reporting.LookbackNgay`, mốc), tách nguồn khi xoá và ô giống hệt (§5.4) cho cả hai nguồn | TC-88 (code hiện tại phải đỏ), 89, 82, 44, 30; TC-35 phần `LookbackNgay`; TC-94 phần `LastRunAtUtc` (code hiện tại phải đỏ) | 400 | — |
-| **2d1** Hàm thuần xếp ngày + bộ nạp | §5.1, vòng lặp S dưới dạng hàm nhận bộ nạp | TC-83 phần unit; bảng 4 nhánh; hội tụ; ca A, ca B của TC-42 ⑪ trên bộ nạp giả | 400 | **`D-684`** |
-| **2d2** Chuyển nguồn | Nối 2d1 vào `ChayAsync`/`ChayKhoangAsync`/`TinhNgayNguonAsync`; hai log `Warning` ở §5.2; cờ `D-690` nếu người chọn; sửa test as-built theo `CreationTime` | TC-42 đủ 11 ca trên PostgreSQL thật; TC-74; TC-83 phần Integration; chạy lại TC-81, 82, 44, 88; hai ca đếm của `D-684` ⑥, `D-685` ⑥; bốn ca cờ của `D-690` ⑥; chốt kỳ sau rebuild ⇒ 0 lệch; kỳ `DaChot` cũ đối chiếu ⇒ 0 lệch giả | 550 | **`D-684`, `D-690`** |
-| **2e** API đọc + quyền | §6.4, §8, `pnpm gen:api`, `tools/kiem-openapi-drift.ps1` | TC-02, 33, 38, 39, 40, 50–55, 68–71, 73, 76, 79, 86, 87, 91 ⑤⑥ (hàm thuần đọc); `COUNT × làm tròn` = Σ từng dòng | 570 | — |
-| **2f** Bảng kỳ | §7.3 | TC-22, 37, 46 (nửa bảng kỳ), 56–62, 64, 65; `EXCLUDE`: có mặt · chồng ⇒ `23P01` · liền kề nhận · `TenantId` trống vẫn chặn; chốt → mở → chốt lại khoảng khác | 450 | **`D-687`**; hoãn ⇒ bỏ lát |
-| **2g** Nhịp + độ tươi + tenant | Setting `Reporting.NhipJobPhut` (5), `Reporting.StaleSeconds` (900), `AsOfUtc` + `IsStale`, §5.7 | TC-35, 43, 07, 10, 11, 12, 93 (bốn ca ở hàng "Test" của §5.7; code hiện tại phải đỏ); TC-94 phần `asOfUtc` | 400 | — |
+| **2c** Schema + giá vốn + phí | Migration 2, entity, §5.5, §5.6, `TinhLaiGop` phần giá vốn; nguồn `DonHang` **vẫn** theo `CreationTime` | TC-16 (phần fact), 25, 36, 45, 46 (nửa bảng fact), 47, 48, 49, 63, 72, 75, 77 (phần phí của ô), 78, 84, 90, 91 ①–④ và ca đơn không có dòng của ⑧ (hàm thuần của job), 92 | 580 | — |
+| **2c2** Đọc lại 3 ngày | Ngay sau 2c, **trên bộ nạp cũ**: §5.3 (tập ngày, Setting `Reporting.LookbackNgay`, `GhiNhanKhoang`), tách nguồn khi xoá và ô giống hệt (§5.4) cho cả hai nguồn | TC-88 (code hiện tại phải đỏ), 89, 82, 44 ①②, 30; TC-35 phần `LookbackNgay`; TC-94 (a) phần mốc, (b), (c) (code hiện tại phải đỏ cả ba) | 450 | — |
+| **2d1** Hàm thuần xếp ngày + bộ nạp | §5.1, vòng lặp S dưới dạng hàm nhận bộ nạp | TC-83 (a)–(d) phần unit; bảng 4 nhánh; hội tụ; ca A, ca B của TC-42 ⑪ trên bộ nạp giả; `NapDon`: rỗng ⇒ 0 lời gọi cổng, 1001 đơn ⇒ hai lô, đơn hai vận đơn đã giao ở hai ngày ⇒ một ô | 420 | **`D-684`** |
+| **2d2** Chuyển nguồn | Nối 2d1 vào `ChayAsync`/`ChayKhoangAsync`/`TinhNgayNguonAsync`; hai log `Warning` ở §5.2; cờ `D-690` nếu người chọn; sửa test as-built theo `CreationTime` | TC-42 đủ 11 ca trên PostgreSQL thật; TC-74; TC-44 ③; TC-83 phần Integration, gồm (b) qua **lượt tự động** và (d); chạy lại TC-81, 82, 44 ①②, 88, 89 trên bộ nạp mới; hai ca đếm của `D-684` ⑥, `D-685` ⑥; bốn ca cờ của `D-690` ⑥; chốt kỳ sau rebuild ⇒ 0 lệch; kỳ `DaChot` cũ đối chiếu ⇒ 0 lệch giả | 550 | **`D-684`, `D-690`** |
+| **2e** API đọc + quyền | §6.4, §8, `pnpm gen:api`, `tools/kiem-openapi-drift.ps1` | TC-02, 16 (phần DTO), 22 (phần DTO kỳ/điểm), 33, 38, 39, 40, 50–55, 68–71, 73, 76, 77 (phần `GrossProfitAmount`), 79, 86, 87, 91 ⑤⑥, phần `OrderDocumentCount` của ⑧, ⑨; `COUNT × làm tròn` = Σ từng dòng | 590 | — |
+| **2f** Bảng kỳ | §7.3 | TC-16 và 22 (phần snapshot kỳ), 37, 46 (nửa bảng kỳ), 56–62, 64, 65; `EXCLUDE`: có mặt · chồng ⇒ `23P01` · liền kề nhận · `TenantId` trống vẫn chặn; chốt → mở → chốt lại khoảng khác | 450 | **`D-687`**; hoãn ⇒ bỏ lát |
+| **2g** Nhịp + độ tươi + tenant | Setting `Reporting.NhipJobPhut` (5), `Reporting.StaleSeconds` (900), `AsOfUtc` + `IsStale`, §5.7 | TC-35 phần `NhipJobPhut`, 43, 07, 10, 11, 12, 93 (bốn ca ở hàng "Test" của §5.7; code hiện tại phải đỏ); TC-94 (a) phần `asOfUtc` | 400 | — |
+
+**Ba chỗ kèm theo của lát 2a**, thiếu thì test đỏ hoặc chú thích sai:
+
+| Chỗ | Sửa |
+|---|---|
+| `test/eCommerce.Tests/Data/RangBuocChuaAnhXa.txt` | Thêm một dòng cho `CK_ShpShipments_ProviderDeliveredAt` kèm lý do (nhóm `CK_ShpShipments_*` ở `:331-338`) |
+| `test/eCommerce.Tests/ShippingHub/ShippingHubModelTests.cs` | 34 → 36 index ở `:108`, `:159`, `:267-268`; 14 → 16 index thường: thêm hai tên đích danh vào `SauIndexThuong` và vào `ShippingHubConsts.IndexNames.Plain` (`ShippingHubConsts.cs:165`); đổi số trong tên hai ca `M8_*` |
+| `modules/ShippingHub/eCommerce.ShippingHub.Application.Contracts/Cod/ICodLedgerReader.cs:6` | Chú thích "cửa đọc DUY NHẤT … vào `ShpShipments`/`ShpCodRecords`" ⇒ duy nhất cho **sổ COD**; mốc giao đọc qua `IDeliveredShipmentReader` |
 
 Thứ tự: 2a và 2b độc lập; 2c sau 2b; `2c2` ngay sau 2c; 2d1 → 2d2 sau 2a + `2c2`; 2e sau 2c; 2g sau `2c2`; 2f cuối.
 Không câu chờ người nào chặn 2a, 2b, 2c, `2c2`, 2e, 2g, nhưng `D-610` khoá cả `W32-2` tới khi `SHP-002` có chữ ký. `D-685`, `D-693`, `D-694` không chặn lát nào: `D-685` và `D-694` chặn bật ở production, `D-693` chặn release.
 
-Mọi ca mới TC-80…TC-94 có lát nhận: 2b (80, 81, 85) · 2c (84, 90, 91 ①–④, 92) · `2c2` (82, 88, 89, 94 phần mốc) · 2d1/2d2 (83) · 2e (86, 87, 91 ⑤⑥) · 2g (93, 94 phần `asOfUtc`) · `W32-3` (91 ⑦).
+Mọi ca mới TC-80…TC-94 có lát nhận: 2b (80, 81, 85) · 2c (84, 90, 91 ①–④ và ca đơn không có dòng của ⑧, 92) · `2c2` (82, 88, 89, 94 (a) phần mốc, (b), (c)) · 2d1 (83 unit) · 2d2 (83 Integration, 89 chạy lại) · 2e (86, 87, 91 ⑤⑥, ⑧ còn lại, ⑨) · 2g (93, 94 (a) phần `asOfUtc`) · `W32-3` (91 ⑦). TC-44: ①② ở `2c2`, ③ ở 2d2.
 Ca ⬜ không thuộc lát BE nào: TC-17 và phần FE của TC-07, 43, 79, 91 ở `W32-3`; TC-04, 13, 19, 23, 26–29, 31, 34, 66, 67 ở `W32-4` (`qa`); TC-08, 18, 20 thuộc `ACC-001`; TC-41 chờ `REC-002`.
 
 ### 9.2 `W32-3` — FE
@@ -544,7 +583,7 @@ Ca ⬜ không thuộc lát BE nào: TC-17 và phần FE của TC-07, 43, 79, 91 
 | # | Rủi ro | Giảm thiểu |
 |---|---|---|
 | K1 | **Doanh thu `DonHang` về 0 ở mọi môi trường.** Không đơn thật nào đi tới "vận đơn đã đối soát `Delivered`": tạo vận đơn vướng ba lớp chặn `0107` → `0109` → `0110`, và sau đó chưa hãng nào có phần đọc trạng thái (bảng dưới). Nối hãng hoặc chỉ ghi `CodAmount` đều chưa đủ | Cờ `D-690`, điều kiện bật theo `D-694` (dưới bảng); `D-685`; log `Warning` ở §5.2; ghi vào hướng dẫn phát hành |
-| K2 | `BanLe` hôm nay đứng ở lượt chạy đầu tiên của ngày: mốc ghi = hôm nay, lượt sau `tu = mốc + 1 > den` ⇒ rỗng (`KhoangTongHop.cs:64-72`). Hoá đơn phát sinh sau đó không vào báo cáo cho tới khi chạy tay | Lỗi có sẵn từ `WP-08`; sửa ở `2c2` (`D-686`). Trước đó gọi tay `POST /api/v1/reports/aggregate` từng ngày |
+| K2 | `BanLe` hôm nay đứng ở lượt chạy đầu tiên của ngày: mốc ghi = hôm nay, lượt sau `tu = mốc + 1 > den` ⇒ rỗng (`KhoangTongHop.cs:64-72`). Hoá đơn phát sinh sau đó không vào báo cáo cho tới khi chạy tay | Lỗi có sẵn từ `WP-08`; sửa ở `2c2` (`D-686`). Trước đó gọi tay `POST /api/v1/reports/aggregate` với `tuNgay` = ngày cũ nhất cần tính lại, không muộn hơn `mốc + 1`, và `denNgay` = hôm nay. Không gọi riêng một ngày khi job đã dừng: as-built đẩy mốc qua các ngày chưa chạy (§5.3) |
 | K3 | Lỗi DI làm hỏng cả báo cáo doanh thu | §6.3, test resolve ở 2b, trước mọi lát tiêm port |
 | K4 | Một fact hỏng chặn cả lượt (một UoW) | Giữ fail-closed; `RepRunLog` `Failed` + log lỗi đã có |
 | K5 | Test as-built dựng đơn không vận đơn sẽ đỏ ở 2d2 | Sửa dữ liệu dựng (thêm vận đơn giả), không nới khẳng định |
@@ -581,7 +620,14 @@ Bằng chứng: một đơn do checkout tạo đi hết tạo vận đơn → đ
 ## 11. Thay đổi cần sửa ở `SHP-002`
 
 Sửa tài liệu đã duyệt nên **người ký lại** (`D-610`), `W32-2` không bắt đầu trước đó.
-**Đã áp:** BA đưa S1–S10 vào [`shp-002`](../shipping/shp-002-webhook-trang-thai-van-don.md) v0.4.20 (26/12/2026). Từ đây bản `shp-002` thắng; phần dưới giữ làm dấu vết.
+**Đã áp:** BA đưa S1–S10 vào [`shp-002`](../shipping/shp-002-webhook-trang-thai-van-don.md) v0.4.20 (26/12/2026); v0.4.21 và v0.4.22 sửa tiếp theo docreview. Bản đem ký là **v0.4.22**. Từ đây bản `shp-002` thắng; S1–S10 dưới đây là bản nháp gốc, giữ làm dấu vết.
+
+**v0.4.22 khác bản nháp ở:**
+
+- S2 — mốc giao kẹp tiếp với `nowUtc`; `ConfirmFromReconciliation` ghi bằng `ConfirmedAtUtc`.
+- S4 — §7.4 thêm ba hàng: lọc SQL, một đơn nhiều vận đơn đã giao, đầu vào sai (§3.2 tệp này đã khớp).
+- S7 — §11 thêm hai chỗ test ghim schema (§9.1, lát 2a).
+- S9 — `TC-58` thêm ca (h), (i); `TC-59` thêm đơn có hai vận đơn đã giao, danh sách đơn rỗng / trùng / 1001.
 
 **S1 — Header:** phiên bản `v0.4.20 — <ngày>`: "áp `D-567` (4)(5), `D-610`: cột `ShpShipments.ProviderDeliveredAtUtc`, cổng đọc `IDeliveredShipmentReader`".
 
@@ -615,15 +661,15 @@ Sửa tài liệu đã duyệt nên **người ký lại** (`D-610`), `W32-2` kh
 
 **S10 — §15.4:** một dòng lịch sử `v0.4.20`.
 
-**`SHP-002-arch.md`** (ARCH đã sửa ở v0.2, không đổi thiết kế cũ): §4 câu "`ShpShipments` 0 đổi" thêm "(đúng cho WP-21; `WP-32` thêm `ProviderDeliveredAtUtc`, xem `REP-002-arch.md` §3 và §7.1)"; §5.6 sau "`ConfirmedAtUtc = nowUtc`" thêm "`ProviderDeliveredAtUtc = mocSuKien` khi `Delivered` (`WP-32`)".
+**[`SHP-002-arch.md`](../shipping/SHP-002-arch.md)** (ARCH đã sửa, không đổi thiết kế cũ): §4 ghi `WP-32` thêm cột `ProviderDeliveredAtUtc`; §5.6 ghi giá trị `min(mocSuKien, nowUtc)`; vòng 9 gắn `shp-002` v0.4.22 và đổi nhãn `D-550`…`D-553` sang đã có code.
 
 ---
 
 ## 12. docDeviation — SRS `rep-002` lệch code hoặc thiếu
 
-Bảng gốc soi SRS v0.11. Cột cuối là trạng thái sau SRS v0.13 (BA, 26/12/2026; mọi chỗ sửa vẫn chờ người ký ở `W32-n`). Còn mở: V1, V9, đều chờ người.
+Bảng gốc soi SRS v0.11. Cột cuối là trạng thái sau SRS v0.14 (BA, 26/12/2026; mọi chỗ sửa vẫn chờ người ký ở `W32-n`). Còn mở: V1, V9, đều chờ người.
 
-| # | Chỗ SRS | Lệch | Sau v0.13 |
+| # | Chỗ SRS | Lệch | Sau v0.14 |
 |---|---|---|---|
 | V1 | BR-017 (:783), §4.2 | Đòi `FulfillmentStatus = Delivered`, nhưng Sales chưa có consumer `ShipmentDeliveredEto`; trục này chỉ đổi bằng tay (`OrderStatusAppService.cs:59-88`). `shp-002` §7.1 từng mô tả consumer đó như đã có | **Mở**: chỉ còn chờ `D-684`. Câu ở `shp-002` đã sửa (v0.4.21) |
 | V2 | §4.2, BR-017, TC-42 | `D-577` (3)(7) giao BA ghi luật so `ClosedAtUtc`; SRS chưa ghi | Đóng: không áp cho `REP-002` (`D-683`) |
@@ -643,6 +689,8 @@ Bảng gốc soi SRS v0.11. Cột cuối là trạng thái sau SRS v0.13 (BA, 26
 | V16 | §5.2.1, §6.3, §14.1 | Chưa có luật làm tròn hai cột phí và bốn ca của `D-691` ⑥ | Đóng: `D-691`, TC-90 |
 | V17 | §6.1/§10, §14.1 | Chưa nói job lặp tenant và lượt backfill ngày cũ không đổi `asOfUtc` (§5.3, §5.7); chưa có ca cho hai việc này | Đóng: §4.2, TC-93, TC-94 |
 | V18 | §5.2.1, §6.1, §10 | Không nói hai cột phí trên đơn chưa có nguồn ghi (§10 K7) | Đóng: `D-692`, TC-91, TC-92 |
+| V19 | §4.2, §12 (v0.13) | Docreview vòng 9 #1, #3, #4: luật bỏ ngày `DaChot` đọc được là bỏ cả đơn; thiếu ngoại lệ "đã có fact"; chưa nói nhặt mầm không lọc đơn huỷ | Đóng: §5.3, §5.4; TC-83 (b)(d), TC-44 ③ |
+| V20 | §4.2, §5.2.3 (v0.13) | Docreview vòng 9 #2: tổng hợp tay một ngày làm mốc nhảy qua các ngày chưa chạy | Đóng: `GhiNhanKhoang` (§5.3); TC-94 (b)(c) |
 
 ---
 
@@ -684,7 +732,7 @@ Bảng gốc soi SRS v0.11. Cột cuối là trạng thái sau SRS v0.13 (BA, 26
 - [x] Mỗi thay đổi schema có migration expand-only và đường lùi; index unique mới chỉ ở §7.3, có `NULLS NOT DISTINCT`.
 - [x] Mỗi lát có test và điểm xanh; lát ≤ 600 dòng.
 - [x] Đã đo: `lock_timeout` áp cho advisory lock trên PostgreSQL 17.12.
-- [x] Mọi ca TC-80…TC-94 của SRS v0.13 có lát nhận; mọi ca ⬜ còn lại có hàng nhận (§9.1).
+- [x] Mọi ca TC-80…TC-94 của SRS v0.14, kể cả từng ca con thêm ở v0.14, có lát nhận; mọi ca ⬜ còn lại có hàng nhận (§9.1).
 - [ ] Chưa đo: resolve port trong Host (§6.3), kế hoạch truy vấn của hai index mới, thời gian job với 100.000 dòng (TC-66), bốn câu `DISTINCT` tenant (§5.7).
 
 ## 15. Lịch sử
@@ -694,3 +742,4 @@ Bảng gốc soi SRS v0.11. Cột cuối là trạng thái sau SRS v0.13 (BA, 26
 | v0.1 | 26/12/2026 | ARCH N311 (`W32-1`): bản đầu, 8 câu mở, 15 `docDeviation`, 8 lát BE |
 | v0.2 | 26/12/2026 | ARCH N311: áp `D-683`…`D-691`; lát `2c2` (§5.3, §9.1); lặp tenant (§5.7); `IsStale`, `LastRunAtUtc` không tiến khi backfill ngày cũ; khớp SRS v0.12 và `shp-002` v0.4.20; §12 thêm trạng thái, V16–V18, sửa V14; K1 thêm chặn `0109`; K7 + `REP-002-AQ10` (phí trên đơn chưa có nguồn ghi) |
 | v0.3 | 26/12/2026 | ARCH N311: áp `D-692`…`D-694`. Năm cột phí + CHECK (§5.6, §7.2), ba trường DTO (§6.4), lát nhận TC-90…TC-94 (§9.1), K1 viết lại theo ba lớp chặn `0107`/`0109`/`0110`, §12 đóng V16–V18, §13.2 đổi từ câu hỏi sang trạng thái; khớp SRS v0.13 và `shp-002` v0.4.21 |
+| v0.4 | 26/12/2026 | ARCH N311: khớp SRS v0.14 và `shp-002` v0.4.22. §5.3: bỏ ô không bỏ đơn; `GhiNhanKhoang`, mốc chỉ tiến khi khoảng liền. §5.4: viết lại vòng lặp với `NapDon`/`XepDon` (không lọc đơn huỷ khi nhặt mầm, bỏ trùng + chia lô + bỏ qua khi rỗng, chọn vận đơn trên đủ các vận đơn của đơn); đối chiếu không ném `0011`. §3.2: luật đầu vào sai. §9.1: gán lát cho ca con của TC-16, 22, 44, 77, 83, 89, 91, 94; ba chỗ kèm theo của 2a. §12: V19, V20 |
