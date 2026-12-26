@@ -22,7 +22,9 @@ namespace eCommerce.Inventory;
 ///     (net 0 cấp SKU — `D-318` C9) ⇒ **tuyệt đối KHÔNG** xử lý `TransferIn` như `NhapKhongGia`.
 /// 🚨 Loại **lạ** / **lệch dấu** ⇒ **NÉM** `eCommerce:Pricing:0014` (fail-closed) — bỏ qua im lặng làm bình quân
 /// các kỳ sau sai mà **không có lỗi nào**.
+/// 📌 `[ExposeServices]` bắt buộc: tên lớp không kết thúc bằng `CostFeedLookup` nên ABP không tự gắn interface (`D-688`).
 /// </summary>
+[ExposeServices(typeof(ICostFeedLookup))]
 public class CostFeedLookupAdapter : ICostFeedLookup, ITransientDependency
 {
     /// <summary>

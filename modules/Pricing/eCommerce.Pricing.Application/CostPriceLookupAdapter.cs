@@ -7,11 +7,13 @@ namespace eCommerce.Pricing;
 /// <summary>
 /// 🆕 **`W17-2` — HIỆN THỰC PORT ĐỌC GIÁ VỐN** (`PRC-001-arch` §3.1).
 ///
-/// 📌 `ITransientDependency` để ABP tự đăng ký; **KHÔNG** là `IApplicationService` ⇒ **không** lộ endpoint,
+/// 📌 `ITransientDependency` để ABP đăng ký lớp. Tên lớp KHÔNG kết thúc bằng `CostPriceLookup` nên ABP không tự gắn
+/// interface ⇒ `[ExposeServices]` là bắt buộc, thiếu thì Host không resolve được port (`D-688`). **KHÔNG** là `IApplicationService` ⇒ **không** lộ endpoint,
 /// **không** kiểm quyền (quyền ở app service/HTTP). Đọc `IRepository<CostPrice>` dưới tenant filter hiện tại.
 /// 🔒 **CHỈ** dòng `DaDuyet` (`ApprovedBy != null && ApprovedAtUtc != null`) + `CoHieuLucTai(at)` (`D-177` ④).
 /// 📌 Khi **không** có dòng ⇒ trả `null` để bên gọi đặt `CostMissing = true` (**CẤM ghi `0`** — `D-177` ⑥).
 /// </summary>
+[ExposeServices(typeof(ICostPriceLookup))]
 public class CostPriceLookupAdapter : ICostPriceLookup, ITransientDependency
 {
     private readonly IRepository<CostPrice, Guid> _giaVonRepository;
