@@ -5,7 +5,7 @@
  * để ép phản hồi hỏng **phía trình duyệt**; ca "mất phản hồi" vẫn chuyển request tới server (`route.fetch`) rồi mới cắt.
  * `afterAll` xoá đúng dữ liệu của spec: bộ ảnh chuẩn chạy sau E2E trên cùng DB.
  */
-import { expect, test, type Browser, type Locator, type Page, type Route } from "@playwright/test";
+import { expect, test, type Browser, type Locator, type Page, type Response, type Route } from "@playwright/test";
 import { layToken, taoKho } from "../support/api";
 import { API } from "../support/env";
 import { psql } from "../support/psql";
@@ -18,6 +18,8 @@ const NHAN_NGUOI = "rt";
 const DON_GIA = 100_000;
 
 let khoId = "";
+/** Kho riêng cho ca "kho ngừng dùng" (`D-682`): ngừng nó không làm hỏng các ca khác. */
+let khoNgungId = "";
 const donDaGieo: string[] = [];
 
 type Phieu = {
@@ -30,12 +32,12 @@ type Phieu = {
 };
 
 /** Đơn `FulfillmentStatus = Delivered (5)` kèm mốc giao trong lịch sử (cửa sổ đổi trả tính từ mốc này). */
-function gieoDonDaGiao(opts: { coKho?: boolean; soLuong?: number } = {}): { id: string; number: string } {
+function gieoDonDaGiao(opts: { coKho?: boolean; kho?: string; soLuong?: number } = {}): { id: string; number: string } {
   const id = crypto.randomUUID();
   const number = `E2E-RT-${ngauNhien(5)}`;
   const soLuong = opts.soLuong ?? 2;
   const tong = DON_GIA * soLuong;
-  const kho = opts.coKho === false ? "null" : `'${khoId}'`;
+  const kho = opts.coKho === false ? "null" : `'${opts.kho ?? khoId}'`;
 
   psql(`
 insert into "OrdOrders" ("Id","TenantId","Number","ChannelCode","CustomerId","Status","PaymentStatus","Currency",
@@ -76,11 +78,11 @@ async function goiApi<T>(method: string, path: string, body?: unknown): Promise<
 const docPhieu = (id: string) => goiApi<Phieu>("GET", `/api/v1/order-returns/${id}`);
 
 /** Phiếu dựng sẵn bằng API cho các ca không đo bước tạo. */
-async function taoPhieuApi(donId: string): Promise<string> {
+async function taoPhieuApi(donId: string, kho = khoId): Promise<string> {
   const don = await goiApi<{ lines: Array<{ id: string }> }>("GET", `/api/v1/orders/${donId}`);
   const phieu = await goiApi<Phieu>("POST", "/api/v1/order-returns", {
     orderId: donId,
-    warehouseId: khoId,
+    warehouseId: kho,
     reasonCode: "DOI_Y",
     idempotencyKey: crypto.randomUUID(),
     lines: [{ orderLineId: don.lines[0]!.id, quantity: 2 }],
@@ -143,14 +145,10 @@ async function moTaoPhieu(page: Page, donId: string): Promise<void> {
   await expect(page.getByTestId("order-return-form")).toBeVisible();
 }
 
-/**
- * Chọn bằng **bàn phím**. Danh sách của `Select` đang mở ngoài khung nhìn (hai ca "mở trong khung nhìn" bên dưới giữ lỗi đó
- * ở trạng thái đỏ); các ca còn lại đo luồng phiếu trả nên đi đường bàn phím, không phụ thuộc vị trí danh sách.
- */
+/** Chọn bằng chuột, đường người dùng thật; hai ca "mở trong khung nhìn" bên dưới giữ vị trí danh sách của `Select`. */
 async function chon(page: Page, o: Locator, ten: string): Promise<void> {
-  await choHydrate(o);
-  await o.press("Enter");
-  await page.getByRole("option", { name: ten }).press("Enter");
+  await bam(o);
+  await page.getByRole("option", { name: ten }).click();
   await expect(o).toContainText(ten);
 }
 
@@ -170,6 +168,7 @@ const nut = (page: Page, id: string) => page.getByTestId(`return-action-${id}`);
 
 test.beforeAll(async () => {
   khoId = (await taoKho(`E2ERT${RUN}`.toUpperCase(), `Kho trả hàng ${RUN}`)).id;
+  khoNgungId = (await taoKho(`E2ERTN${RUN}`.toUpperCase(), `Kho sẽ ngừng ${RUN}`)).id;
 });
 
 test.afterAll(() => {
@@ -192,7 +191,7 @@ delete from "InvItems" where "Sku" = '${SKU}';
 create temp table _ct as select "StockDocumentId" id from "InvStockDocumentLines" where "Sku" = '${SKU}';
 delete from "InvStockDocumentLines" where "Sku" = '${SKU}';
 delete from "InvStockDocuments" where "Id" in (select id from _ct);
-delete from "InvWarehouses" where "Id" = '${khoId}';
+delete from "InvWarehouses" where "Id" in ('${khoId}', '${khoNgungId}');
 `);
   }
 });
@@ -300,6 +299,8 @@ test("409 thật (phiếu đã đổi ở nơi khác) ⇒ báo lỗi và tải l
   await nut(page, "approve").click();
   expect((await traVe).status()).toBe(409);
 
+  // `Sales:0010` không có câu riêng (`SAL-006` §10): câu chung của màn + mã.
+  await expect(loi(page)).toContainText("Hệ thống không cho phép thao tác này.");
   await expect(loi(page)).toContainText("eCommerce:Sales:0010");
   await expect(nut(page, "approve")).toHaveCount(0);
   await expect(nut(page, "receive")).toBeVisible();
@@ -403,6 +404,56 @@ test("từ chối (lý do ngắn bị chặn ở form) và huỷ phiếu", async
   // Danh sách hiện đủ hai phiếu với nhãn trạng thái.
   await page.goto(duong(`/order/returns?orderId=${huy.id}`));
   await expect(page.getByRole("row").filter({ hasText: huy.number })).toContainText("Đã huỷ");
+});
+
+/** Câu của màn + mã, không lộ `error.message` mà Host vừa trả (`SAL-006` §10, TC-60). */
+async function mongLoiKhoNgung(khoi: Locator, traVe: Response, cau: string): Promise<void> {
+  const { error } = (await traVe.json()) as { error: { code: string; message: string | null } };
+  expect(error.code).toBe("eCommerce:Inventory:0002");
+  await expect(khoi).toContainText(cau);
+  await expect(khoi).toContainText("eCommerce:Inventory:0002");
+  expect(error.message).toBeTruthy(); // Host có trả câu, màn không được hiện nó
+  await expect(khoi).not.toContainText(error.message!);
+}
+
+test("D-682 · TC-60 kho ngừng dùng: tạo, duyệt, nhận hàng hiện đúng câu của màn với thân lỗi thật của Host", async ({
+  page,
+}) => {
+  const [canTao, canDuyet, canNhan] = [1, 2, 3].map(() => gieoDonDaGiao({ kho: khoNgungId }));
+  const idDuyet = await taoPhieuApi(canDuyet!.id, khoNgungId);
+  const idNhan = await taoPhieuApi(canNhan!.id, khoNgungId);
+  await goiApi("POST", `/api/v1/order-returns/${idNhan}/approve`);
+
+  await dangNhap(page);
+  await moTaoPhieu(page, canTao!.id);
+  await dienTaoPhieu(page);
+  psql(`update "InvWarehouses" set "IsActive" = false where "Id" = '${khoNgungId}';`);
+  const phanHoi = (duoi: string) =>
+    page.waitForResponse((r) => r.request().method() === "POST" && r.url().endsWith(duoi));
+
+  let cho = phanHoi("/v1/order-returns");
+  await page.getByTestId("order-return-submit").click();
+  await mongLoiKhoNgung(
+    page.getByTestId("order-return-error"),
+    await cho,
+    "Kho nhận đã ngừng dùng hoặc không còn. Chọn kho khác rồi gửi lại",
+  );
+  expect(soPhieuCuaDon(canTao!.id)).toBe(0);
+
+  await page.goto(duong(`/order/returns/${idDuyet}`));
+  await choHydrate(nut(page, "approve"));
+  cho = phanHoi(`/order-returns/${idDuyet}/approve`);
+  await nut(page, "approve").click();
+  await mongLoiKhoNgung(loi(page), await cho, "không duyệt được. Huỷ phiếu này rồi tạo phiếu mới");
+  expect((await docPhieu(idDuyet)).status).toBe("Requested");
+
+  await page.goto(duong(`/order/returns/${idNhan}`));
+  await bam(nut(page, "receive"));
+  await dienNhanHang(page, "2");
+  cho = phanHoi(`/order-returns/${idNhan}/receipt`);
+  await page.getByTestId("return-submit-receive").click();
+  await mongLoiKhoNgung(loi(page), await cho, "Kho nhận của phiếu đã ngừng dùng hoặc không còn. Báo quản lý kho.");
+  expect(await docPhieu(idNhan)).toMatchObject({ status: "Approved", goodsStatus: "Awaiting" }); // đợt nhận bị huỷ cả
 });
 
 async function dangNhapVoi(browser: Browser, tk: TaiKhoanThu): Promise<Page> {
