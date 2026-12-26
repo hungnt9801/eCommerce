@@ -726,6 +726,7 @@ function DataTableInner<Row>({
           <TableCell className="ui-datatable__select-cell">
             <Checkbox
               checked={selected}
+              formControl={false}
               onCheckedChange={() => toggleRow(key)}
               aria-label={labels.selectRow(rowLabel(row))}
             />

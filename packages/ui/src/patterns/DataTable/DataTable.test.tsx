@@ -1,7 +1,14 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
-import { describe, expect, it, vi } from "vitest";
+import { cloneElement, useState, type ReactElement } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   DataTable,
@@ -790,5 +797,180 @@ describe("DataTable", () => {
     expect(scroll.style.maxHeight).toBe("");
     expect(scroll.style.overflowY).toBe("");
     expect(scroll.getAttribute("tabindex")).toBeNull();
+  });
+});
+
+describe("DataTable — chi phí cuộn của bảng ảo hoá (BR-08, D-660)", () => {
+  const ROW_H = 52;
+  const VIEWPORT_H = ROW_H * 10;
+  const MANY: Row[] = Array.from({ length: 300 }, (_, index) => ({
+    id: `p${index}`,
+    sku: `SP-${index}`,
+    name: `Hàng ${index}`,
+    qty: index,
+  }));
+
+  // jsdom has no layout: the virtualizer needs a viewport and a content height.
+  beforeEach(() => {
+    vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(
+      VIEWPORT_H
+    );
+    vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(
+      MANY.length * ROW_H
+    );
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  /**
+   * Once the lazy chunk is loaded, the body can mount in the same commit as the
+   * scroll container, before its ref is set; the second render hands the
+   * virtualizer its scroll element.
+   */
+  const renderVirtual = async (element: ReactElement) => {
+    const { container, rerender } = render(element);
+    await waitFor(() => {
+      expect(
+        container.querySelector(".ui-datatable__virtual-body")
+      ).not.toBeNull();
+    });
+    rerender(cloneElement(element));
+    expect(renderedIds(container).length).toBeGreaterThan(10);
+    return container;
+  };
+
+  const renderedIds = (container: HTMLElement): string[] =>
+    Array.from(
+      container.querySelectorAll(".ui-datatable__virtual-body th[scope=row]"),
+      (cell) => cell.textContent ?? ""
+    );
+
+  const scrollTo = (container: HTMLElement, rows: number) => {
+    const scroll = container.querySelector(
+      ".ui-datatable__scroll"
+    ) as HTMLElement;
+    scroll.scrollTop = rows * ROW_H;
+    fireEvent.scroll(scroll);
+  };
+
+  it("cuộn chỉ dựng dòng mới vào cửa sổ, không dựng lại dòng còn hiển thị", async () => {
+    const cell = vi.fn((row: Row) => row.name);
+    const container = await renderVirtual(
+      <DataTable<Row>
+        rows={MANY}
+        columns={[columns[0], { key: "name", header: "Tên hàng", cell }]}
+        rowKey={(row) => row.id}
+        labels={labels}
+        maxHeight={VIEWPORT_H}
+      />
+    );
+    scrollTo(container, 20);
+    const before = renderedIds(container);
+    cell.mockClear();
+
+    scrollTo(container, 24);
+
+    const after = renderedIds(container);
+    const entered = after.filter((sku) => !before.includes(sku));
+    expect(entered).toHaveLength(4);
+    expect(after.length - entered.length).toBeGreaterThan(10);
+    expect(cell.mock.calls.map(([row]) => row.sku)).toEqual(entered);
+  });
+
+  it("cuộn không dựng <input> ẩn cho ô chọn dòng", async () => {
+    const container = await renderVirtual(
+      <DataTable<Row>
+        rows={MANY}
+        columns={columns}
+        rowKey={(row) => row.id}
+        labels={labels}
+        selectable
+        selection={new Set<string>()}
+        maxHeight={VIEWPORT_H}
+      />
+    );
+    const createElement = vi.spyOn(document, "createElement");
+
+    scrollTo(container, 40);
+
+    const tags = createElement.mock.calls.map(([tag]) => tag);
+    expect(tags).toContain("button");
+    expect(tags).not.toContain("input");
+  });
+
+  it("ô đóng trên state của caller không hiện dữ liệu cũ, cả sau khi cuộn", async () => {
+    const user = userEvent.setup();
+    function Caller() {
+      const [unit, setUnit] = useState("cái");
+      return (
+        <>
+          <button type="button" onClick={() => setUnit("thùng")}>
+            Đổi đơn vị
+          </button>
+          <DataTable<Row>
+            rows={MANY}
+            columns={[
+              columns[0],
+              {
+                key: "qty",
+                header: "Số lượng",
+                cell: (row) => `${row.qty} ${unit}`,
+              },
+            ]}
+            rowKey={(row) => row.id}
+            labels={labels}
+            maxHeight={VIEWPORT_H}
+          />
+        </>
+      );
+    }
+    const container = await renderVirtual(<Caller />);
+    scrollTo(container, 20);
+    expect(screen.getByText("25 cái")).not.toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Đổi đơn vị" }));
+
+    expect(screen.getByText("25 thùng")).not.toBeNull();
+    expect(screen.queryByText(/ cái$/)).toBeNull();
+    scrollTo(container, 24);
+    expect(screen.queryByText(/ cái$/)).toBeNull();
+  });
+
+  it("chọn lần lượt nhiều dòng cộng dồn và giữ khi cuộn đi rồi quay lại", async () => {
+    const user = userEvent.setup();
+    function Caller() {
+      const [selection, setSelection] = useState<Set<string> | "allMatching">(
+        () => new Set<string>()
+      );
+      return (
+        <DataTable<Row>
+          rows={MANY}
+          columns={columns}
+          rowKey={(row) => row.id}
+          labels={labels}
+          selectable
+          selection={selection}
+          onSelectionChange={setSelection}
+          maxHeight={VIEWPORT_H}
+        />
+      );
+    }
+    const container = await renderVirtual(<Caller />);
+    const box = (sku: string) =>
+      screen.getByRole("checkbox", { name: `Chọn dòng ${sku}` });
+
+    await user.click(box("SP-1"));
+    await user.click(box("SP-3"));
+    expect(attr(box("SP-1"), "aria-checked")).toBe("true");
+    expect(attr(box("SP-3"), "aria-checked")).toBe("true");
+    expect(attr(box("SP-1").closest("tr"), "aria-selected")).toBe("true");
+    expect(attr(box("SP-2"), "aria-checked")).toBe("false");
+
+    scrollTo(container, 100);
+    expect(screen.queryByRole("checkbox", { name: "Chọn dòng SP-1" })).toBeNull();
+    scrollTo(container, 0);
+    expect(attr(box("SP-1"), "aria-checked")).toBe("true");
+    expect(attr(box("SP-1").closest("tr"), "aria-rowindex")).toBe("3");
   });
 });

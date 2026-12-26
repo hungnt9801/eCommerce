@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, type ReactNode, type RefObject } from "react";
+import { memo, type ReactNode, type RefObject } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 
 /**
@@ -18,6 +18,22 @@ export interface DataTableVirtualBodyProps {
   colSpan: number;
   renderRow: (index: number) => ReactNode;
 }
+
+interface VirtualRowProps {
+  index: number;
+  renderRow: (index: number) => ReactNode;
+}
+
+/**
+ * A scroll only re-renders `DataTableVirtualBody`, so `renderRow` keeps its
+ * identity and rows that stay in the window skip rendering. Any `DataTable`
+ * render passes a **new** `renderRow`: every visible row then re-renders, so a
+ * `column.cell` that closes over caller state never shows stale content. Do not
+ * wrap `renderRow` in `useCallback`.
+ */
+const VirtualRow = memo(function VirtualRow({ index, renderRow }: VirtualRowProps) {
+  return renderRow(index);
+});
 
 export default function DataTableVirtualBody({
   scrollRef,
@@ -52,7 +68,7 @@ export default function DataTableVirtualBody({
         </tr>
       ) : null}
       {items.map((item) => (
-        <Fragment key={item.key}>{renderRow(item.index)}</Fragment>
+        <VirtualRow key={item.key} index={item.index} renderRow={renderRow} />
       ))}
       {padBottom > 0 ? (
         <tr aria-hidden="true">
