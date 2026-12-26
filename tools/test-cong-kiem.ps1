@@ -519,6 +519,40 @@ if (-not $ChiKiemDb) {
                 KhoiPhucTep -TayTiem $t -NeoDaTiem 'NguongByte = 0'
             }
         }
+
+        It 'B4) route danh sach order/returns duoc quet, route [id] thi khong (.next gia, SAL-006)' {
+            # `-GhiBaseline` la che do duy nhat do duoc tren ca Windows; ghi vao ban SAO baseline trong `_tam-test`.
+            $goiTam = Join-Path $thuMucTam ('bundle-next-' + [Guid]::NewGuid().ToString('N'))
+            $next = Join-Path $goiTam '.next'
+            New-Item -ItemType Directory -Force -Path $next | Out-Null
+            $baselineTam = Join-Path $goiTam 'baseline.ps1'
+            Copy-Item -LiteralPath $tepBaselineNganSach -Destination $baselineTam
+
+            $trang = @{}
+            $chuan = @(
+                'product/item', 'inventory/bill', 'order/manage', 'customer/list', 'pos/bill/list',
+                'promotion', 'notifications/queue', 'notifications/batches', 'notifications/templates'
+            )
+            foreach ($k in ($chuan + @('order/returns', 'order/returns/[id]'))) {
+                $trang["/[business]/$k/page"] = @('a.js')
+            }
+
+            [IO.File]::WriteAllText((Join-Path $next 'a.js'), 'var a = 1;')
+            [IO.File]::WriteAllText((Join-Path $next 'app-build-manifest.json'), (@{ pages = $trang } | ConvertTo-Json -Depth 5))
+            [IO.File]::WriteAllText((Join-Path $next 'build-manifest.json'), '{"rootMainFiles":[]}')
+            [IO.File]::WriteAllText((Join-Path $next 'BUILD_ID'), 'gia')
+
+            try {
+                $k = ChayScript $scriptNganSach @('-GhiBaseline', '-TepBaseline', $baselineTam, '-ThuMucNext', $next)
+                $log = Get-Content $k.Log -Raw
+                BangNhau $k.Ma 0 "-GhiBaseline tren .next gia phai exit 0 — log: $log"
+                KhangDinh ($log -match '(?m)^\s+order/returns\s+\d+\s') 'order/returns KHONG nam trong bang do'
+                KhangDinh (-not $log.Contains('order/returns/[id]')) 'Route [id] khong thuoc pham vi ma van bi do'
+            }
+            finally {
+                Remove-Item -LiteralPath $goiTam -Recurse -Force -ErrorAction SilentlyContinue
+            }
+        }
     }
 }
 

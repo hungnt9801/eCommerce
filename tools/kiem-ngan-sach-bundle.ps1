@@ -11,7 +11,7 @@
       * route co `DangKy` ma `Do > NganSachByte`                      => exit 1 (chan hoi quy)
       * `DanhSach` thieu khoa so `$DANH_SACH_CHUAN` 9 khoa            => exit 2 (chong thu hep lang le)
       * `.next` thieu/cu tren Linux (va moi loi do khong xac dinh)    => exit 2 (fail-closed)
-      * route MOI (7 tien to, khong `[id]`/`/new`/`/print`) > 200 KB  => exit 1
+      * route MOI (8 tien to, khong `[id]`/`/new`/`/print`) > 200 KB  => exit 1
       * lech > 1 KiB so `FirstLoadNextKB` (khi baseline co so Next)   => exit 2
 
     WINDOWS (`D-361` (5), `D-335`): `pnpm build` cham EPERM `.next/standalone` SAU compile +
@@ -67,11 +67,12 @@ $DANH_SACH_CHUAN = @(
     'notifications/templates'
 )
 
-# 🔒 7 TIEN TO ROUTE DANH SACH (`docs/ui/01-kien-truc-ui.md` §8): product/item · inventory/bill ·
+# 🔒 8 TIEN TO ROUTE DANH SACH (`docs/ui/01-kien-truc-ui.md` §8): product/item · inventory/bill ·
 #    order/manage · customer/list · pos/bill/list · promotion · notifications/*.
+#    `order/returns` (danh sach phieu tra, SAL-006) them sau; `01` §8 chua liet ke.
 #    Route moi = khoa BANG tien to hoac la CON cua tien to (`tien-to/...`), khong chua
 #    `[id]`/`/new`/`/print` => tu dong thuoc pham vi, ngan sach `NguongByte` (fail-closed).
-$TIEN_TO = @('product/item', 'inventory/bill', 'order/manage', 'customer/list', 'pos/bill/list', 'promotion', 'notifications')
+$TIEN_TO = @('product/item', 'inventory/bill', 'order/manage', 'order/returns', 'customer/list', 'pos/bill/list', 'promotion', 'notifications')
 
 function La-SoNguyenDuong {
     param($GiaTri)
@@ -498,7 +499,7 @@ foreach ($k in $tatCaKhoa) {
         }
     }
     else {
-        # Route MOI (7 tien to, khong [id]/new/print): fail-closed voi NguongByte.
+        # Route MOI (8 tien to, khong [id]/new/print): fail-closed voi NguongByte.
         if ($b -gt $NguongByte) {
             $viPham.Add(("route MOI '{0}' = {1} B > NguongByte {2} B — DangKy + D-xx moi duoc phep, exit 1" -f $k, $b, $NguongByte))
         }

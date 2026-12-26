@@ -165,7 +165,10 @@ switch ($CheDo) {
             "E2E_BUSINESS=230222"
             "ASPNETCORE_ENVIRONMENT=Development"
         ) | Set-Content -Path $envFile -Encoding utf8NoBOM
+        # --workdir: image dan xuat bang `docker commit` co the mat `WORKDIR /work` cua Dockerfile
+        # (WorkingDir rong) => khong co /work, buoc `tar -C /work` ben duoi do. Docker tu tao thu muc nay.
         Invoke-Docker run --detach --name $Container `
+            --workdir /work `
             --add-host host.docker.internal:host-gateway `
             --volume /var/run/docker.sock:/var/run/docker.sock `
             --env-file $envFile `
