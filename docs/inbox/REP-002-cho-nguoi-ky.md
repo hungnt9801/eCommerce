@@ -1,13 +1,13 @@
 # `REP-002` — việc của người và kế toán ở `W32-n`
 
-Ngày 26/12/2026, phiên N311, `WP-32`. SRS trong tệp này = [`rep-002`](../features/reporting/rep-002-bao-cao-doanh-thu-lai-gop.md) v0.13.
+Ngày 26/12/2026, phiên N311, `WP-32`. SRS trong tệp này = [`rep-002`](../features/reporting/rep-002-bao-cao-doanh-thu-lai-gop.md) v0.14.
 Chưa xong việc 1–3 dưới đây thì `W32-2` không bắt đầu.
 
 ## Việc phải làm
 
-1. Ký lại [`SHP-002`](../features/shipping/shp-002-webhook-trang-thai-van-don.md) v0.4.21 (`D-610`).
+1. Ký lại [`SHP-002`](../features/shipping/shp-002-webhook-trang-thai-van-don.md) v0.4.22 (`D-610`).
 2. Ký G2 bản thiết kế [`REP-002-arch`](../features/reporting/REP-002-arch.md), theo cách `D-631` đã áp cho mã đỏ cứng.
-3. Ký SRS v0.13. Phần khác bản đã ký 22/12: §15.3, dòng v0.12 và v0.13.
+3. Ký SRS v0.14. Phần khác bản đã ký 22/12: §15.3, dòng v0.12, v0.13 và v0.14.
 4. Trả lời sáu câu dưới đây, ghi bằng chữ cái là đủ.
 
 Ghi vào biên bản mới `docs/bien-ban-duyet-gd3-3-<ngày>.md`: bảng có cột `MÃ` · `Kết luận` · `Người ký`, kèm SHA của bản được ký, và câu trả lời cho từng `D-xx`.
@@ -15,7 +15,7 @@ Ghi vào biên bản mới `docs/bien-ban-duyet-gd3-3-<ngày>.md`: bảng có c�
 | Câu | Dòng | Hỏi | Khuyến nghị | Cần trước |
 |---|---|---|---|---|
 | 1 | `D-684` | Có đòi trạng thái giao hàng trên đơn là "đã giao" không? | (a) không đòi | lát 2d1, 2d2 |
-| 2 | `D-685` | Đơn không có vận đơn (lấy tại quầy, tự giao) tính doanh thu thế nào? | (a) chưa tính, có đếm và báo | bật ở production |
+| 2 | `D-685` | Đơn không có vận đơn (lấy tại quầy, tự giao) tính doanh thu thế nào? | (a) chưa tính, có đếm và báo | bật ở production và release |
 | 3 | `D-687` | Có dựng bảng lãi gộp theo kỳ ở `WP-32` không? | (a) hoãn | lát 2f |
 | 4 | `D-690`, `D-694` | Production bật cách tính doanh thu mới lúc nào? | (b) có cờ, tắt tới khi một đơn thật đi hết đường | lát 2d2 |
 | 5 | `D-693` | Có phát hành lãi gộp khi đơn chưa có số phí không? | (A) có, kèm cảnh báo | release |
@@ -40,7 +40,8 @@ Các lát 2a, 2b, 2c, 2c2, 2e, 2g không chờ câu nào, chỉ chờ chữ ký 
 ## 3. Bảng lãi gộp theo kỳ `RptGrossMarginSnapshot` — `D-687`
 
 - **Chữ hiện tại:** §5.2.4 định nghĩa bảng ở trạng thái kế hoạch `WP-32`; §14.3 đòi chạy thử ràng buộc `EXCLUDE` của bảng trước khi tạo migration.
-- **Sẽ thay bằng, nếu chọn (a):** §5.2.4 thêm "**Hoãn khỏi `WP-32`** tới khi có bên đọc; `W33-1` và `W34-1` kiểm lại nhu cầu. Lãi gộp tính lúc đọc từ `RptFactSalesLines`." Các ca TC-22, 37, 56–62, 64, 65 và phần TC-46 nói về bảng này chuyển sang WP dựng bảng.
+- **Sẽ thay bằng, nếu chọn (a):** §5.2.4 thêm "**Hoãn khỏi `WP-32`** tới khi có bên đọc; `W33-1` và `W34-1` kiểm lại nhu cầu. Lãi gộp tính lúc đọc từ `RptFactSalesLines`." Các ca TC-37, 56–62, 64, 65 và phần TC-46 nói về bảng này chuyển sang WP dựng bảng. TC-22: chỉ hoãn phần snapshot kỳ, **giữ** phần kiểm cờ `CostMissing` ở DTO kỳ/điểm trong `WP-32`.
+- **Phải đánh dấu hoãn cùng lúc**, nếu không SRS vẫn đòi dựng bảng ở `WP-32`: §0 (dòng "Tầng ngày × SKU + read-model lãi gộp"), §0.1 D4, sơ đồ §4.3, §5.1 (sơ đồ và ghi chú), §6.3 (hàng "Giá vốn đơn vị của kỳ" và chữ "lúc dựng snapshot kỳ"), §8.1 (phần nói về bảng này ở BR-002, BR-004, BR-005, BR-006), §11 (hàng "Migration kế hoạch" và hàng "Ràng buộc `EXCLUDE`"), §14.3 (dòng `EXCLUDE`).
 - **Vì sao:** không màn hình hay API nào đọc bảng; dữ liệu của kỳ đã chốt không đổi nên tính lại ra cùng số.
 - **Nếu giữ bảng (b):** thêm khoảng 450 dòng và một migration; phải bổ sung ai ghi, ghi lúc nào, và sửa ràng buộc `EXCLUDE` đang thiếu hai vế (`REP-002-arch` §7.3). Số hiển thị không khác (a).
 
