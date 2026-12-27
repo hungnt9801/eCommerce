@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using eCommerce.Kernel.Observability;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -104,6 +105,7 @@ public class ReportingAggregationWorker : AsyncPeriodicBackgroundWorkerBase
             {
                 var tongHop = scope.ServiceProvider.GetRequiredService<TongHopBaoCaoService>();
 
+                var batDauDo = Stopwatch.GetTimestamp();
                 var luot = await tongHop.ChayLuotAsync(null, null, ghiAnhTonKho: true);
 
                 // 🆕 `D-275` — ghi `RepRunLog` cho projection có việc, TRONG CÙNG UoW trước `CompleteAsync`.
@@ -115,9 +117,10 @@ public class ReportingAggregationWorker : AsyncPeriodicBackgroundWorkerBase
 
                 Logger.LogInformation(
                     "JOB ReportingAggregationWorker: xong tenant {TenantId} — {SoNgay} ngày · {SoDongSuKien} dòng sự kiện · " +
-                    "{SoDongTongHop} dòng tổng hợp · ghi lại {SoOGhi} ô · {SoAnh} ảnh tồn kho · mốc {MocBanLe}/{MocDonHang}.",
+                    "{SoDongTongHop} dòng tổng hợp · ghi lại {SoOGhi} ô · {SoAnh} ảnh tồn kho · mốc {MocBanLe}/{MocDonHang} · " +
+                    "{DurationMs} ms.",
                     tenantId, ketQua.SoNgay, ketQua.SoDongSuKien, ketQua.SoDongTongHop, luot.SoOGhi, ketQua.SoAnhTonKho,
-                    ketQua.MocBanLe, ketQua.MocDonHang);
+                    ketQua.MocBanLe, ketQua.MocDonHang, (long)Stopwatch.GetElapsedTime(batDauDo).TotalMilliseconds);
             }
             catch (BusinessException ex) when (ex.Code == eCommerceConsts.ErrorCodes.KhongGianhDuocKhoa)
             {

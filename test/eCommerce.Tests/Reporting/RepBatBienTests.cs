@@ -105,6 +105,57 @@ public class RepBatBienTests
         Assert.Empty(viPham);
     }
 
+    /// <summary>
+    /// `REP-002` TC-02 và TC-76: quét cả module theo KIỂU, vì phụ thuộc lấy qua `LazyServiceProvider` không mang tên biến
+    /// `_donHang`. Được phép: job (`TongHopBaoCaoService`, bộ nạp đơn `BoNapDon` của job) và `GetTongQuanDonHangAsync`.
+    /// </summary>
+    [Fact]
+    public void TC02_TC76_ca_module_chi_job_va_tong_quan_don_hang_duoc_dung_bang_don()
+    {
+        var bang = new Regex(@"IRepository<(Order|OrderLine)\b|\bOrdOrders\b|\bOrdOrderLines\b");
+        var khaiBaoMethod = new Regex(@"^\s{4}(?:public|private|protected|internal)\s+[^=]*?\s(?<ten>\w+)(?:<[\w,\s]+>)?\s*\(");
+        var thayDuoc = new HashSet<string>();
+        var viPham = new List<string>();
+
+        foreach (var tep in Directory.EnumerateFiles(Path.Combine(TimGocRepo(), "modules", "Reporting"), "*.cs", SearchOption.AllDirectories))
+        {
+            var ten = Path.GetFileName(tep);
+
+            if (tep.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var method = "fields";
+
+            foreach (var t in File.ReadAllLines(tep))
+            {
+                if (khaiBaoMethod.Match(t) is { Success: true } m)
+                {
+                    method = m.Groups["ten"].Value;
+                }
+
+                if (t.TrimStart().StartsWith("//", StringComparison.Ordinal) || !bang.IsMatch(t))
+                {
+                    continue;
+                }
+
+                thayDuoc.Add(ten);
+
+                var duocPhep = ten is "TongHopBaoCaoService.cs" or "BoNapDon.cs"
+                               || (ten == "ReportAppService.cs" && method is "fields" or "ReportAppService" or "GetTongQuanDonHangAsync");
+
+                if (!duocPhep)
+                {
+                    viPham.Add($"{ten} [{method}] {t.Trim()}");
+                }
+            }
+        }
+
+        Assert.Superset(new HashSet<string> { "TongHopBaoCaoService.cs", "ReportAppService.cs" }, thayDuoc);
+        Assert.Empty(viPham);
+    }
+
     [Fact]
     public void TC02_hop_dong_Application_Contracts_KHONG_tham_chieu_entity_giao_dich()
     {
@@ -173,7 +224,7 @@ public class RepBatBienTests
             .OrderBy(x => x, StringComparer.Ordinal)
             .ToList();
 
-        Assert.Equal(9, gets.Count);
+        Assert.Equal(11, gets.Count);
     }
 
     // ══════════════════════════════════════════════════════════════════════════════════════════════════
@@ -402,7 +453,7 @@ public class RepBatBienTests
     }
 
     // ══════════════════════════════════════════════════════════════════════════════════════════════════
-    // §12 — mã 0010–0017, 0021 map đúng HTTP status ở Host (sai ⇒ ABP trả 403 "không có quyền")
+    // §12 — mã 0010–0018, 0021 map đúng HTTP status ở Host (sai ⇒ ABP trả 403 "không có quyền")
     // ══════════════════════════════════════════════════════════════════════════════════════════════════
 
     [Theory]
@@ -414,6 +465,7 @@ public class RepBatBienTests
     [InlineData("ChuyenTrangThaiKhongHopLe", "Conflict")] // 0015
     [InlineData("ThieuLyDo", "BadRequest")]               // 0016
     [InlineData("CheckpointKhongCo", "Conflict")]         // 0017
+    [InlineData("ThieuGiaVon", "Conflict")]               // 0018 (E7, TC-86)
     [InlineData("ChotKyKhiCoMocGiaoTat", "Conflict")]     // 0021 (TC-99 ⑪)
     public void MaLoi_0010_0021_map_dung_HTTP_status(string tenHang, string status)
     {

@@ -57,6 +57,19 @@ public class ReportsController : AbpControllerBase
         => _baoCao.GetDashboardAsync();
 
     /// <summary>
+    /// **LÃI GỘP** (`?tuNgay=&amp;denNgay=&amp;theoThang=&amp;nguon=&amp;sku=`). Số để lộ giá vốn nên đòi thêm `Reports.GrossMargin`.
+    /// </summary>
+    [HttpGet("gross-margin")]
+    [Authorize(eCommerceConsts.Permissions.Reports.GrossMargin)]
+    public Task<GrossMarginReportDto> GetGrossMarginAsync([FromQuery] GrossMarginInput input)
+        => _baoCao.GetGrossMarginAsync(input);
+
+    /// <summary>**CHẤT LƯỢNG DỮ LIỆU** (`?tuNgay=&amp;denNgay=`): chỉ số đếm, không có giá vốn.</summary>
+    [HttpGet("data-quality")]
+    public Task<DataQualityReportDto> GetDataQualityAsync([FromQuery] DataQualityInput input)
+        => _baoCao.GetDataQualityAsync(input);
+
+    /// <summary>
     /// **CHẠY TỔNG HỢP / BACKFILL** — `{ "tuNgay": "2026-11-01", "denNgay": "2026-11-04" }`.
     /// 🔐 `Reports.Aggregate`. 📌 Chạy **lại** cùng khoảng là **an toàn** (thay thế theo ngày, không cộng dồn).
     /// 📌 Không giành được khoá (một lượt khác đang chạy) ⇒ **409** `eCommerce:Lock:0001`.

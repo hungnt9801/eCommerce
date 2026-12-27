@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using eCommerce.Inventory;
 using eCommerce.Kernel.Money;
 using eCommerce.Orders;
@@ -133,6 +134,8 @@ public class TongHopBaoCaoService : DomainService
     /// <summary>Như <see cref="ChayAsync"/>, kèm khoảng và số ô thật sự ghi lại để worker lập `RepRunLog`.</summary>
     public async Task<KetQuaLuotTongHop> ChayLuotAsync(DateOnly? tu, DateOnly? den, bool ghiAnhTonKho)
     {
+        var batDauDo = Stopwatch.GetTimestamp();
+
         // 🔒 MỘT lượt tại một thời điểm cho mỗi tenant. Chờ 2 giây rồi bỏ: job chạy lại ở nhịp sau, còn API thì
         // trả `409` cho client (biết *"đang chạy"* thay vì tưởng mất dữ liệu).
         var tenKhoa = ReportingLockKeys.TongHopTheoTenant(LazyServiceProvider.LazyGetService<ICurrentTenant>()?.Id);
@@ -191,9 +194,10 @@ public class TongHopBaoCaoService : DomainService
         if (ghi.OGhi.Count > 0)
         {
             Logger.LogInformation(
-                "Tổng hợp {TuNgay}..{DenNgay}: ghi lại {SoOGhi} ô, {SoDongGhi} dòng — {OGhi}.",
+                "Tổng hợp {TuNgay}..{DenNgay}: ghi lại {SoOGhi} ô, {SoDongGhi} dòng — {OGhi} ({DurationMs} ms).",
                 khoang.Tu, khoang.Den, ghi.OGhi.Count, ghi.SoDongGhi,
-                string.Join(", ", ghi.OGhi.Select(x => $"{x.Ngay:yyyy-MM-dd}/{x.Nguon}")));
+                string.Join(", ", ghi.OGhi.Select(x => $"{x.Ngay:yyyy-MM-dd}/{x.Nguon}")),
+                (long)Stopwatch.GetElapsedTime(batDauDo).TotalMilliseconds);
         }
 
         var dto = new KetQuaTongHopDto
@@ -586,7 +590,7 @@ public class TongHopBaoCaoService : DomainService
                 $"`ICostPriceLookup` trả {traVe.Count} kết quả không khớp thứ tự {canTra.Count} cặp (SKU, ngày) đã hỏi.");
         }
 
-        var khacLoaiTien = new HashSet<(string Sku, DateOnly Ngay)>();
+        var khacLoaiTien = new Dictionary<(string Sku, DateOnly Ngay), string>();
 
         foreach (var (cap, giaVon) in canTra.Zip(traVe))
         {
@@ -601,15 +605,17 @@ public class TongHopBaoCaoService : DomainService
             }
             else
             {
-                khacLoaiTien.Add(cap);
+                khacLoaiTien[cap] = giaVon.CurrencyCode ?? "(trống)";
             }
         }
 
-        foreach (var nhom in dong.Where(x => khacLoaiTien.Contains((x.Sku.Trim(), x.NgayKinhDoanh))).GroupBy(x => x.NgayKinhDoanh))
+        foreach (var nhom in dong.Where(x => khacLoaiTien.ContainsKey((x.Sku.Trim(), x.NgayKinhDoanh))).GroupBy(x => x.NgayKinhDoanh))
         {
             Logger.LogWarning(
-                "Tổng hợp {Ngay}: {SoDong} dòng có giá vốn không phải VND, ghi là thiếu giá vốn. SKU: {Sku}",
-                nhom.Key, nhom.Count(), string.Join(", ", nhom.Select(x => x.Sku.Trim()).Distinct().Take(10)));
+                "Tổng hợp {Ngay}: {SoDong} dòng có giá vốn không phải VND ({CurrencyCode}), ghi là thiếu giá vốn. SKU: {Sku}",
+                nhom.Key, nhom.Count(),
+                string.Join(", ", nhom.Select(x => khacLoaiTien[(x.Sku.Trim(), x.NgayKinhDoanh)]).Distinct().Order()),
+                string.Join(", ", nhom.Select(x => x.Sku.Trim()).Distinct().Take(10)));
         }
 
         return ketQua;

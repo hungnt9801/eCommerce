@@ -655,6 +655,127 @@ public class ReportingCongKyChotHttpTests(TraHangHttpFixture fx) : IClassFixture
         Assert.Equal((1, 0, 0), (kq.GetProperty("soNgayDaSo").GetInt32(), kq.GetProperty("soDongLech").GetInt32(), kq.GetProperty("soDongDaDong").GetInt32()));
     }
 
+    /// <summary>
+    /// `REP-002` TC-53, TC-33, TC-87 và TC-86 qua HTTP thật: quyền của hai route lát 2e, `400` khi phân trang ngoài khoảng,
+    /// `409` `0018`, và JSON của `data-quality` không mang trường giá vốn (TC-54).
+    /// </summary>
+    [Fact]
+    public async Task TC53_lai_gop_va_chat_luong_du_lieu_qua_HTTP__401_403_200__400_phan_trang__409_0018()
+    {
+        const string khoang = "tuNgay=2024-01-11&denNgay=2024-01-11";
+        const string laiGop = "/api/v1/reports/gross-margin?" + khoang;
+        const string chatLuong = "/api/v1/reports/data-quality?" + khoang;
+        var admin = await fx.AdminAsync();
+        var chiXem = await fx.NguoiDungAsync("eCommerce.Reports");
+        var chiLaiGop = await fx.NguoiDungAsync("eCommerce.Reports.GrossMargin");
+        var caHai = await fx.NguoiDungAsync("eCommerce.Reports", "eCommerce.Reports.GrossMargin");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await fx.AnDanh().GetAsync(laiGop)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await fx.AnDanh().GetAsync(chatLuong)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await chiXem.GetAsync(laiGop)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await chiXem.GetAsync(laiGop + "&sku=R2E-HTTP")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await chiLaiGop.GetAsync(laiGop)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await chiLaiGop.GetAsync(chatLuong)).StatusCode);
+        await LayAsync(chiXem, chatLuong, HttpStatusCode.OK);
+        await LayAsync(admin, laiGop, HttpStatusCode.OK);
+
+        var trong = await LayAsync(caHai, laiGop, HttpStatusCode.OK);
+        Assert.False(trong.GetProperty("daTongHop").GetBoolean());
+
+        foreach (var xau in new[] { "maxResultCount=501", "maxResultCount=0", "skipCount=-1" })
+        {
+            await LayAsync(caHai, $"{laiGop}&{xau}", HttpStatusCode.BadRequest);
+        }
+
+        await LayAsync(caHai, laiGop + "&maxResultCount=500&skipCount=0", HttpStatusCode.OK);
+
+        // Một hoá đơn không có giá vốn của ngày.
+        var id = Guid.NewGuid();
+
+        using (var scope = fx.Ha.Di.CreateScope())
+        {
+            var sp = scope.ServiceProvider;
+            using var uow = sp.GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: true);
+            var hoaDon = new eCommerce.Pos.RetailBill(id, "R2E-" + id.ToString("N")[..16], Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+            hoaDon.HoanTat(
+                [new eCommerce.Pos.RetailBillLine(Guid.NewGuid(), id, "R2E-HTTP", 1m, 100_000m)],
+                [new eCommerce.Pos.RetailBillPayment(Guid.NewGuid(), id, eCommerce.Pos.RetailPaymentMethod.Cash, 100_000m)]);
+            await sp.GetRequiredService<IRepository<eCommerce.Pos.RetailBill, Guid>>().InsertAsync(hoaDon);
+            await sp.GetRequiredService<IRepository<eCommerce.Pos.RetailBillLine, Guid>>().InsertManyAsync(hoaDon.Lines);
+            await uow.CompleteAsync();
+        }
+
+        await using (var cmd = fx.Ha.Nguon.CreateCommand("""update "PosRetailBills" set "CreationTime" = '2024-01-11T03:00:00Z' where "Id" = $1"""))
+        {
+            cmd.Parameters.AddWithValue(id);
+            Assert.Equal(1, await cmd.ExecuteNonQueryAsync());
+        }
+
+        await GuiAsync(admin, "/api/v1/reports/aggregate",
+            new { tuNgay = "2024-01-11", denNgay = "2024-01-11", ghiAnhTonKho = false }, HttpStatusCode.OK);
+
+        var kq = await LayAsync(caHai, laiGop, HttpStatusCode.OK);
+        Assert.Equal(
+            (true, true, 100_000m, JsonValueKind.Null, JsonValueKind.Null),
+            (kq.GetProperty("daTongHop").GetBoolean(), kq.GetProperty("costMissing").GetBoolean(), kq.GetProperty("revenueNet").GetDecimal(),
+                kq.GetProperty("grossProfitAmount").ValueKind, kq.GetProperty("cauNoi").ValueKind));
+        Assert.Equal("R2E-HTTP", Assert.Single(kq.GetProperty("hangSku").EnumerateArray()).GetProperty("sku").GetString());
+        Assert.Contains("eCommerce:Reports:0018",
+            (await LayAsync(caHai, laiGop + "&batBuocCoGiaVon=true", HttpStatusCode.Conflict)).GetRawText(), StringComparison.Ordinal);
+
+        var dem = await LayAsync(chiXem, chatLuong, HttpStatusCode.OK);
+        Assert.Equal(1, dem.GetProperty("costMissingCount").GetInt32());
+        Assert.Equal(
+            ["channelFeeMissingCount", "costMissingCount", "settlementPendingCount", "shippingFeeMissingCount", "taxSnapshotMissingCount"],
+            dem.EnumerateObject().Select(x => x.Name).Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>TC-55: chạy lại `DbMigrator` sau khi một vai trò khác đã có `Reports` ⇒ chỉ `admin` có `Reports.GrossMargin`.</summary>
+    [Fact]
+    public async Task TC55_seed_cap_GrossMargin_cho_admin__vai_tro_co_Reports_khong_tu_co()
+    {
+        const string vaiTro = "qa-xem-bao-cao";
+
+        async Task<List<string>> AiCoAsync(string quyen)
+        {
+            await using var cmd = fx.Ha.Nguon.CreateCommand(
+                """select "ProviderName" || ':' || "ProviderKey" from "AbpPermissionGrants" where "Name" = $1 and "TenantId" is null and "ProviderName" = 'R' order by 1""");
+            cmd.Parameters.AddWithValue(quyen);
+            await using var doc = await cmd.ExecuteReaderAsync();
+            var kq = new List<string>();
+
+            while (await doc.ReadAsync())
+            {
+                kq.Add(doc.GetString(0));
+            }
+
+            return kq;
+        }
+
+        await using (var cmd = fx.Ha.Nguon.CreateCommand(
+            """insert into "AbpPermissionGrants" ("Id","TenantId","Name","ProviderName","ProviderKey") values (gen_random_uuid(), null, 'eCommerce.Reports', 'R', $1)"""))
+        {
+            cmd.Parameters.AddWithValue(vaiTro);
+            await cmd.ExecuteNonQueryAsync();
+        }
+
+        var seed = await fx.Ha.MoiTruong.ChayDbMigratorAsync(fx.Ha.Db, "Development");
+        Assert.True(seed.MaThoat == 0, $"DbMigrator exit {seed.MaThoat}:\n{seed.Stderr}");
+
+        Assert.Contains("R:" + vaiTro, await AiCoAsync("eCommerce.Reports"));
+        Assert.Equal(["R:admin"], await AiCoAsync("eCommerce.Reports.GrossMargin"));
+    }
+
+    private static async Task<JsonElement> LayAsync(HttpClient client, string duong, HttpStatusCode mongDoi)
+    {
+        using var phanHoi = await client.GetAsync(duong);
+        var chuoi = await phanHoi.Content.ReadAsStringAsync();
+        Assert.True(phanHoi.StatusCode == mongDoi, $"{duong}: HTTP {(int)phanHoi.StatusCode} {chuoi}");
+
+        using var doc = JsonDocument.Parse(chuoi);
+        return doc.RootElement.Clone();
+    }
+
     private static async Task<JsonElement> GuiAsync(HttpClient client, string duong, object than, HttpStatusCode mongDoi)
     {
         using var phanHoi = await client.PostAsJsonAsync(duong, than);

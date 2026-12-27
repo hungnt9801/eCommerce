@@ -451,6 +451,8 @@ public class Wp08BaoCaoTests
             {
                 "GET consistency-checks",
                 "GET dashboard",
+                "GET data-quality",
+                "GET gross-margin",
                 "GET inventory/summary",
                 "GET orders/summary",
                 "GET period-close/{id:guid}",

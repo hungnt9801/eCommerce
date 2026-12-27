@@ -363,6 +363,9 @@ public static class eCommerceConsts
 
             /// <summary>Chạy đối chiếu nguồn ↔ read-model (lộ lệch, KHÔNG sửa số).</summary>
             public const string Reconcile = Default + ".Reconcile";
+
+            /// <summary>Xem lãi gộp (`D-568`). Tách riêng vì số này để lộ giá vốn.</summary>
+            public const string GrossMargin = Default + ".GrossMargin";
         }
 
         /// <summary>

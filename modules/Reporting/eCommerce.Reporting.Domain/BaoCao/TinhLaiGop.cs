@@ -42,4 +42,14 @@ public static class TinhLaiGop
 
         return tong;
     }
+
+    /// <summary>
+    /// Lãi gộp sau phí (`D-570`): chỉ phép trừ các số đã chốt nên không làm tròn. Một số hạng chưa biết ⇒ `null`, không coi là `0`.
+    /// </summary>
+    public static Money? LaiGop(Money doanhThu, Money? giaVon, Money? phiSan, Money? phiShip)
+    {
+        ArgumentNullException.ThrowIfNull(doanhThu);
+
+        return giaVon is null || phiSan is null || phiShip is null ? null : doanhThu - giaVon - phiSan - phiShip;
+    }
 }

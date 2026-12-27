@@ -1348,8 +1348,8 @@ Dấu ⬜ và chữ "as-built" trong thân tài liệu tả code trước `WP-32
 | 2d1, 2d2a | Hàm xếp ngày, bao đóng ô, nối vào các đường chạy | xong (`9324e55e`, `a95052f1`) |
 | 2d2b | Nguồn đơn theo mốc giao, cờ `Reporting:DonHangTheoMocGiao`, hai `Warning`, cổng chốt kỳ `0021` | xong (`a68a277e`) |
 | 2g | Nhịp job, độ tươi, lặp tenant, mốc trống (`D-709`); `openapi.v1.json` và `schema.d.ts` đã sinh lại | xong (`4218e79e`, `b27fcc39`) |
-| `D-711`, `D-712` | Khoảng tự động gồm ngày của mốc; chặn chốt kỳ chưa kết thúc (`rep-001` §3.3) | **chưa làm**, làm trước 2e |
-| 2e | API lãi gộp, chất lượng dữ liệu, quyền | **chưa làm** |
+| `D-711`, `D-712`, `D-713` | Khoảng tự động gồm ngày của mốc; chặn chốt kỳ chưa kết thúc (`rep-001` §3.3); chú thích lời gọi tay chỉ gửi `denNgay` | code xong, không migration; còn một ca unit `Moc_xet_lien_rieng_tung_nguon…` tả luật liền cũ (`mốc + 1`), chờ `qa` sửa |
+| 2e | API lãi gộp, chất lượng dữ liệu, quyền `Reports.GrossMargin`, mã `0018`; trường log `CurrencyCode`, `DurationMs` | code xong, chưa commit, không migration; ca test của lát chờ `qa` (gồm hai ca đếm route đang đỏ); `openapi.v1.json` và `schema.d.ts` **chưa** sinh lại; chưa chạy trên PostgreSQL thật |
 
 Cả `W32-2` chưa qua `rev`. Màn Web Admin (`W32-3`) chưa làm, nên `asOfUtc` và `isStale` mới có ở API.
 

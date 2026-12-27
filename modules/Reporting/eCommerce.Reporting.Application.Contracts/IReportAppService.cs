@@ -24,6 +24,12 @@ public interface IReportAppService : IApplicationService
     /// <summary>4 KPI cho Dashboard.</summary>
     Task<TongQuanDashboardDto> GetDashboardAsync();
 
+    /// <summary>Lãi gộp kỳ, điểm ngày/tháng và theo SKU, đọc từ read-model. Đòi thêm quyền `Reports.GrossMargin`.</summary>
+    Task<GrossMarginReportDto> GetGrossMarginAsync(GrossMarginInput input);
+
+    /// <summary>Số đếm chỗ dữ liệu báo cáo còn thiếu; không trả giá vốn hay lãi gộp nên chỉ cần quyền xem.</summary>
+    Task<DataQualityReportDto> GetDataQualityAsync(DataQualityInput input);
+
     /// <summary>Chạy tổng hợp (job định kỳ **hoặc** backfill theo khoảng).</summary>
     Task<KetQuaTongHopDto> ChayTongHopAsync(ChayTongHopInput input);
 }

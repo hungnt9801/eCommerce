@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace eCommerce.Reporting;
 
 /// <summary>Đầu vào báo cáo doanh thu.</summary>
@@ -248,4 +250,159 @@ public class KetQuaTongHopDto
     public DateOnly? MocDonHang { get; set; }
 
     public DateOnly? MocTonKho { get; set; }
+}
+
+/// <summary>Đầu vào báo cáo lãi gộp. Luật khoảng ngày như <see cref="DoanhThuInput"/>.</summary>
+public class GrossMarginInput
+{
+    public DateOnly? TuNgay { get; set; }
+
+    public DateOnly? DenNgay { get; set; }
+
+    public NguonBaoCao? Nguon { get; set; }
+
+    public bool TheoThang { get; set; }
+
+    /// <summary>Lọc bảng hàng theo một SKU; lãi gộp sau phí khi đó luôn trống. Tổng kỳ và điểm vẫn của mọi SKU.</summary>
+    public string? Sku { get; set; }
+
+    /// <summary>`true` ⇒ còn dòng thiếu giá vốn thì từ chối (`Reports:0018`) thay vì trả số trống (`D-689`). Xét cả phạm vi, không riêng SKU đang lọc.</summary>
+    public bool BatBuocCoGiaVon { get; set; }
+
+    [Range(0, int.MaxValue)]
+    public int SkipCount { get; set; }
+
+    [Range(1, 500)]
+    public int MaxResultCount { get; set; } = 100;
+}
+
+/// <summary>Số liệu lãi gộp của một phạm vi (cả kỳ hoặc một điểm). Số trống nghĩa là chưa biết, không phải `0`.</summary>
+public class GrossMarginTotalsDto
+{
+    /// <summary>Doanh thu chưa VAT, đã trừ chiết khấu chứng từ.</summary>
+    public decimal RevenueNet { get; set; }
+
+    public decimal DocumentDiscountTotal { get; set; }
+
+    public decimal? CostAmount { get; set; }
+
+    public decimal? ChannelFeeAmount { get; set; }
+
+    public decimal? ShippingFeeActualAmount { get; set; }
+
+    /// <summary>Số đơn chưa có số phí ship; chỉ để cảnh báo (`D-692`).</summary>
+    public int? ShippingFeeMissingCount { get; set; }
+
+    /// <summary>Số đơn sàn chưa có số phí sàn; chỉ để cảnh báo (`D-692`).</summary>
+    public int? ChannelFeeMissingCount { get; set; }
+
+    /// <summary>Số chứng từ đơn hàng trong phạm vi, làm mẫu số của hai số đếm thiếu phí.</summary>
+    public int OrderDocumentCount { get; set; }
+
+    /// <summary>Lãi gộp sau phí sàn và phí ship.</summary>
+    public decimal? GrossProfitAmount { get; set; }
+
+    /// <summary>Tỷ số `GrossProfitAmount / RevenueNet` (chưa nhân 100).</summary>
+    public decimal? GrossMarginPercent { get; set; }
+
+    public bool CostMissing { get; set; }
+
+    public bool SettlementPending { get; set; }
+
+    /// <summary>Có ô chưa tổng hợp phí ở ngày chưa chốt: cần tổng hợp lại.</summary>
+    public bool FeesNotAggregated { get; set; }
+
+    /// <summary>Có ô chưa tổng hợp phí thuộc kỳ đã chốt: kỳ đó không có số lãi gộp.</summary>
+    public bool ReadModelBeforeGrossMargin { get; set; }
+
+    public bool OrderLevelFeesNotAllocated { get; set; }
+}
+
+public class GrossMarginPointDto : GrossMarginTotalsDto
+{
+    public string Nhan { get; set; } = default!;
+
+    public DateOnly TuNgay { get; set; }
+
+    public DateOnly DenNgay { get; set; }
+}
+
+/// <summary>Một hàng SKU. `LineGrossMarginAmount` là lãi gộp dòng: trước chiết khấu chứng từ, phí sàn, phí ship.</summary>
+public class GrossMarginSkuDto
+{
+    public string Sku { get; set; } = default!;
+
+    public decimal Quantity { get; set; }
+
+    public decimal LineAmountTotal { get; set; }
+
+    public decimal? CostAmount { get; set; }
+
+    public bool CostMissing { get; set; }
+
+    public decimal? LineGrossMarginAmount { get; set; }
+
+    /// <summary>Luôn trống ở hàng SKU: phí cấp đơn không chia về SKU (`D-570`).</summary>
+    public decimal? GrossProfitAmount { get; set; }
+
+    public bool OrderLevelFeesNotAllocated { get; set; }
+}
+
+/// <summary>Cầu nối cộng được từ lãi gộp dòng của mọi SKU xuống lãi gộp kỳ.</summary>
+public class GrossMarginBridgeDto
+{
+    public decimal TongLineGrossMarginAmount { get; set; }
+
+    public decimal DocumentDiscountTotal { get; set; }
+
+    public decimal ChannelFeeAmount { get; set; }
+
+    public decimal ShippingFeeActualAmount { get; set; }
+
+    public decimal GrossProfitAmount { get; set; }
+}
+
+public class GrossMarginReportDto : GrossMarginTotalsDto
+{
+    public DateOnly TuNgay { get; set; }
+
+    public DateOnly DenNgay { get; set; }
+
+    /// <summary>`false` ⇒ phạm vi không có ô nào, gồm cả khoảng đã chạy tổng hợp mà không có chứng từ.</summary>
+    public bool DaTongHop { get; set; }
+
+    public List<GrossMarginPointDto> Diem { get; set; } = new();
+
+    /// <summary>Một trang hàng SKU, `LineAmountTotal` giảm dần rồi `Sku`.</summary>
+    public List<GrossMarginSkuDto> HangSku { get; set; } = new();
+
+    /// <summary>Tổng số SKU khớp bộ lọc, không theo trang.</summary>
+    public int TongSoSku { get; set; }
+
+    public GrossMarginBridgeDto? CauNoi { get; set; }
+}
+
+/// <summary>Đầu vào số đếm chất lượng dữ liệu. Luật khoảng ngày như <see cref="DoanhThuInput"/>.</summary>
+public class DataQualityInput
+{
+    public DateOnly? TuNgay { get; set; }
+
+    public DateOnly? DenNgay { get; set; }
+}
+
+/// <summary>Chỉ số đếm. Không thêm trường giá vốn hay lãi gộp vào đây: người chỉ có quyền xem báo cáo đọc được DTO này.</summary>
+public class DataQualityReportDto
+{
+    /// <summary>Số dòng bán hàng chưa có giá vốn.</summary>
+    public int CostMissingCount { get; set; }
+
+    /// <summary>Số dòng đơn hàng không có thuế suất chụp lại.</summary>
+    public int TaxSnapshotMissingCount { get; set; }
+
+    /// <summary>Số đơn mang phí sàn dự kiến, chưa settlement.</summary>
+    public int SettlementPendingCount { get; set; }
+
+    public int ShippingFeeMissingCount { get; set; }
+
+    public int ChannelFeeMissingCount { get; set; }
 }

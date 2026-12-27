@@ -1,6 +1,8 @@
+using eCommerce.Kernel.Money;
 using eCommerce.Orders;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
+using Volo.Abp;
 using Volo.Abp.Application.Services;
 using Volo.Abp.Domain.Repositories;
 
@@ -26,6 +28,8 @@ namespace eCommerce.Reporting;
 [Authorize(eCommerceConsts.Permissions.Reports.Default)]
 public class ReportAppService : ApplicationService, IReportAppService
 {
+    private static readonly IRoundingPolicy LamTron = new RoundHalfAwayFromZeroPolicy();
+
     private readonly IRepository<RptAggDailySales, Guid> _tongHopNgay;
     private readonly IRepository<RptFactInventorySnapshot, Guid> _anhTonKho;
     private readonly IRepository<RptWatermark, Guid> _moc;
@@ -258,6 +262,89 @@ public class ReportAppService : ApplicationService, IReportAppService
     }
 
     /// <inheritdoc />
+    [Authorize(eCommerceConsts.Permissions.Reports.GrossMargin)]
+    public async Task<GrossMarginReportDto> GetGrossMarginAsync(GrossMarginInput input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        var khoang = XacDinhKhoangDoc(input.TuNgay, input.DenNgay);
+        var o = await DocOLaiGopAsync(khoang, input.Nguon);
+        var dong = await DocNhomDongLaiGopAsync(khoang, input.Nguon);
+        var kyChot = await LazyServiceProvider.LazyGetRequiredService<ICongKyChot>().DocKyDaChotAsync();
+
+        var sku = input.Sku?.Trim();
+        var locSku = !string.IsNullOrEmpty(sku);
+
+        // Tổng kỳ, điểm và cờ tính trên MỌI SKU; lọc SKU chỉ thu hẹp bảng hàng.
+        var tong = TongHopLaiGop.TinhPhamVi(o, dong, kyChot, locSku, LamTron);
+
+        if (input.BatBuocCoGiaVon && tong.CostMissing)
+        {
+            throw new BusinessException(ReportingErrorCodes.ThieuGiaVon)
+                .WithData("tu", khoang.Tu)
+                .WithData("den", khoang.Den)
+                .WithData("lyDo", "Còn dòng bán hàng chưa có giá vốn đã duyệt.");
+        }
+
+        var tatCaHang = TongHopLaiGop.TheoSku(o, dong, LamTron);
+        var hang = locSku ? tatCaHang.Where(x => string.Equals(x.Sku, sku, StringComparison.OrdinalIgnoreCase)).ToList() : tatCaHang;
+        var cauNoi = TongHopLaiGop.CauNoi(tong, tatCaHang);
+
+        var ketQua = new GrossMarginReportDto
+        {
+            TuNgay = khoang.Tu,
+            DenNgay = khoang.Den,
+            DaTongHop = o.Count > 0,
+            Diem = TaoDiemLaiGop(khoang, o, dong, kyChot, locSku, input.TheoThang),
+            HangSku = hang.Skip(input.SkipCount).Take(input.MaxResultCount).Select(TaoHangSku).ToList(),
+            TongSoSku = hang.Count,
+            CauNoi = cauNoi is null
+                ? null
+                : new GrossMarginBridgeDto
+                {
+                    TongLineGrossMarginAmount = cauNoi.TongLaiGopDong,
+                    DocumentDiscountTotal = cauNoi.ChietKhauChungTu,
+                    ChannelFeeAmount = cauNoi.PhiSan,
+                    ShippingFeeActualAmount = cauNoi.PhiShip,
+                    GrossProfitAmount = cauNoi.LaiGop
+                }
+        };
+
+        ChepSoLieu(tong, ketQua);
+
+        return ketQua;
+    }
+
+    /// <inheritdoc />
+    public async Task<DataQualityReportDto> GetDataQualityAsync(DataQualityInput input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        var khoang = XacDinhKhoangDoc(input.TuNgay, input.DenNgay);
+        var o = await DocOLaiGopAsync(khoang, nguon: null);
+        var oCoPhi = o.Where(x => !x.ThieuPhi).ToList();
+        var oThieuPhi = o.Where(x => x.ThieuPhi).Select(x => (x.Ngay, x.Nguon)).ToHashSet();
+
+        var dong = (await DongSuKienAsync()).Where(x => x.BusinessDate >= khoang.Tu && x.BusinessDate <= khoang.Den);
+
+        var thieuGiaVon = await AsyncExecuter.ToListAsync(dong
+            .Where(x => x.CostMissing)
+            .GroupBy(x => new { x.BusinessDate, x.Nguon })
+            .Select(g => new { g.Key, SoDong = g.Count() }));
+
+        return new DataQualityReportDto
+        {
+            // Ô chưa có cột phí mang `CostMissing` chỉ vì giá trị mặc định của migration, nên không đếm (`D-571` (3)).
+            CostMissingCount = thieuGiaVon.Where(x => !oThieuPhi.Contains((x.Key.BusinessDate, x.Key.Nguon))).Sum(x => x.SoDong),
+            TaxSnapshotMissingCount = await AsyncExecuter.CountAsync(
+                dong.Where(x => x.Nguon == NguonBaoCao.DonHang && x.VatPercent == null)),
+            SettlementPendingCount = oCoPhi.Sum(x => x.SoDonCoPhiSan ?? 0),
+            ShippingFeeMissingCount = oCoPhi.Sum(x => x.SoDonThieuPhiShip ?? 0),
+            ChannelFeeMissingCount = oCoPhi.Sum(x => x.SoDonThieuPhiSan ?? 0)
+        };
+    }
+
+    /// <inheritdoc />
     [Authorize(eCommerceConsts.Permissions.Reports.Aggregate)]
     public Task<KetQuaTongHopDto> ChayTongHopAsync(ChayTongHopInput input)
     {
@@ -267,6 +354,119 @@ public class ReportAppService : ApplicationService, IReportAppService
     }
 
     // ── Đọc read-model ───────────────────────────────────────────────────────────────────────────────
+
+    /// <summary>Luật khoảng của báo cáo đọc (`Reports:0002`/`0003`), như báo cáo doanh thu.</summary>
+    private KhoangNgay XacDinhKhoangDoc(DateOnly? tu, DateOnly? den)
+        => KhoangTongHop.XacDinh(null, tu, den, NgayKinhDoanh.TuUtc(Clock.Now.ToUniversalTime(), _tuyChon.Value.GioLechUtc));
+
+    private async Task<List<OLaiGop>> DocOLaiGopAsync(KhoangNgay khoang, NguonBaoCao? nguon)
+    {
+        var truyVan = (await _tongHopNgay.GetQueryableAsync())
+            .Where(x => x.BusinessDate >= khoang.Tu && x.BusinessDate <= khoang.Den);
+
+        if (nguon is { } loc)
+        {
+            truyVan = truyVan.Where(x => x.Nguon == loc);
+        }
+
+        return (await AsyncExecuter.ToListAsync(truyVan))
+            .Select(x => new OLaiGop(
+                x.BusinessDate, x.Nguon, x.DocumentCount, x.Revenue, x.DocumentDiscountTotal, x.ChannelFeeAmount,
+                x.ShippingFeeActualAmount, x.SettlementPendingCount, x.ShippingFeeMissingCount, x.ChannelFeeMissingCount))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Gộp ở DB các dòng fact cùng số lượng và đơn giá vốn: chúng làm tròn ra cùng một số, nên nhân số dòng bằng cộng từng dòng mà không
+    /// phải kéo mọi dòng về (`REP-002-arch` §6.4).
+    /// </summary>
+    private async Task<List<NhomDongLaiGop>> DocNhomDongLaiGopAsync(KhoangNgay khoang, NguonBaoCao? nguon)
+    {
+        var truyVan = (await DongSuKienAsync()).Where(x => x.BusinessDate >= khoang.Tu && x.BusinessDate <= khoang.Den);
+
+        if (nguon is { } loc)
+        {
+            truyVan = truyVan.Where(x => x.Nguon == loc);
+        }
+
+        var nhom = await AsyncExecuter.ToListAsync(truyVan
+            .GroupBy(x => new { x.BusinessDate, x.Nguon, x.Sku, x.Quantity, x.CostUnitAmount, x.CostMissing })
+            .Select(g => new { g.Key, SoDong = g.Count(), ThanhTien = g.Sum(x => x.LineAmount) }));
+
+        return nhom
+            .Select(x => new NhomDongLaiGop(
+                x.Key.BusinessDate, x.Key.Nguon, x.Key.Sku, x.Key.Quantity, x.Key.CostUnitAmount, x.SoDong, x.ThanhTien))
+            .ToList();
+    }
+
+    private async Task<IQueryable<RptFactSalesLine>> DongSuKienAsync()
+        => await LazyServiceProvider.LazyGetRequiredService<IRepository<RptFactSalesLine, Guid>>().GetQueryableAsync();
+
+    /// <summary>Như <see cref="TaoDiem"/>: mỗi ngày (hoặc tháng) trong khoảng đều có một điểm.</summary>
+    private static List<GrossMarginPointDto> TaoDiemLaiGop(
+        KhoangNgay khoang,
+        IReadOnlyList<OLaiGop> o,
+        IReadOnlyList<NhomDongLaiGop> dong,
+        IReadOnlyList<KyDaChot> kyChot,
+        bool locSku,
+        bool theoThang)
+    {
+        DateOnly Khoa(DateOnly ngay) => theoThang ? new DateOnly(ngay.Year, ngay.Month, 1) : ngay;
+
+        var oTheoDiem = o.ToLookup(x => Khoa(x.Ngay));
+        var dongTheoDiem = dong.ToLookup(x => Khoa(x.Ngay));
+
+        return khoang.CacNgay()
+            .Select(Khoa)
+            .Distinct()
+            .Select(tu =>
+            {
+                var diem = new GrossMarginPointDto
+                {
+                    Nhan = tu.ToString(theoThang ? "yyyy-MM" : "yyyy-MM-dd"),
+                    TuNgay = tu,
+                    DenNgay = theoThang ? tu.AddMonths(1).AddDays(-1) : tu
+                };
+
+                ChepSoLieu(
+                    TongHopLaiGop.TinhPhamVi(oTheoDiem[tu].ToList(), dongTheoDiem[tu].ToList(), kyChot, locSku, LamTron), diem);
+
+                return diem;
+            })
+            .ToList();
+    }
+
+    private static void ChepSoLieu(SoLieuLaiGop nguon, GrossMarginTotalsDto dich)
+    {
+        dich.RevenueNet = nguon.DoanhThu;
+        dich.DocumentDiscountTotal = nguon.ChietKhauChungTu;
+        dich.CostAmount = nguon.GiaVon;
+        dich.ChannelFeeAmount = nguon.PhiSan;
+        dich.ShippingFeeActualAmount = nguon.PhiShip;
+        dich.ShippingFeeMissingCount = nguon.SoDonThieuPhiShip;
+        dich.ChannelFeeMissingCount = nguon.SoDonThieuPhiSan;
+        dich.OrderDocumentCount = nguon.SoChungTuDonHang;
+        dich.GrossProfitAmount = nguon.LaiGop;
+        dich.GrossMarginPercent = nguon.TyLeLaiGop;
+        dich.CostMissing = nguon.CostMissing;
+        dich.SettlementPending = nguon.SettlementPending;
+        dich.FeesNotAggregated = nguon.FeesNotAggregated;
+        dich.ReadModelBeforeGrossMargin = nguon.ReadModelBeforeGrossMargin;
+        dich.OrderLevelFeesNotAllocated = nguon.OrderLevelFeesNotAllocated;
+    }
+
+    // Phí đơn và chiết khấu chứng từ không chia về SKU nên hàng SKU không có lãi gộp sau phí (`D-570` (4)).
+    private static GrossMarginSkuDto TaoHangSku(HangLaiGop hang) => new()
+    {
+        Sku = hang.Sku,
+        Quantity = hang.SoLuong,
+        LineAmountTotal = hang.ThanhTien,
+        CostAmount = hang.GiaVon,
+        CostMissing = hang.CostMissing,
+        LineGrossMarginAmount = hang.LaiGopDong,
+        GrossProfitAmount = null,
+        OrderLevelFeesNotAllocated = true
+    };
 
     /// <summary>Dựng điểm biểu đồ: **mỗi ngày (hoặc tháng) trong khoảng đều có một điểm**, kể cả ngày 0 đồng.</summary>
     private static List<DiemDoanhThuDto> TaoDiem(
