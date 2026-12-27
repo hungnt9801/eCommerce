@@ -11,6 +11,7 @@ using Volo.Abp.DistributedLocking;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Domain.Services;
 using Volo.Abp.Guids;
+using Volo.Abp.Settings;
 using Volo.Abp.Timing;
 
 namespace eCommerce.Reporting;
@@ -22,14 +23,14 @@ namespace eCommerce.Reporting;
 ///
 /// 🚨 **BỐN BẤT BIẾN (mỗi cái đều là một lỗi đã biết của read-model):**
 /// <list type="number">
-///   <item>**THAY THẾ theo `(Ngày, Nguồn)`, không cộng thêm** — mỗi ngày được `DELETE` rồi `INSERT` lại
-///     **trong cùng transaction**. Đây là định nghĩa của *"job chạy lại 2 lần không nhân đôi dữ liệu"*
-///     (DoD `WP-08`). Cộng thêm là cách mọi read-model chết: chạy lại đúng một lượt, doanh thu gấp đôi,
+///   <item>**THAY THẾ theo ô `(Ngày, Nguồn)`, không cộng thêm** — ô có số đổi được `DELETE` rồi `INSERT` lại
+///     **trong cùng transaction**; ô giống hệt bản đang lưu thì để nguyên. Đây là định nghĩa của *"job chạy lại
+///     2 lần không nhân đôi dữ liệu"* (DoD `WP-08`). Cộng thêm là cách mọi read-model chết: chạy lại đúng một lượt, doanh thu gấp đôi,
 ///     **không lỗi nào**.</item>
 ///   <item>**Loại chứng từ KHÔNG phải doanh thu**: hoá đơn `Voided`, đơn `IsCancelled`. 📌 Huỷ **không xoá**
 ///     chứng từ (audit phải còn) ⇒ bộ lọc nằm **ở đây**, không dựa vào việc chứng từ biến mất.</item>
-///   <item>**Mốc chỉ tiến** (`RptWatermark`): backfill khoảng cũ không hạ mốc, nếu không lượt định kỳ sau
-///     sẽ làm lại một khoảng đã xong mỗi 15 phút.</item>
+///   <item>**Mốc chỉ tiến, và chỉ tiến khi khoảng liền với mốc** (`RptWatermark.GhiNhanKhoang`): backfill khoảng cũ không hạ
+///     mốc, gọi tay riêng một ngày không làm lượt tự động bỏ qua các ngày chưa chạy ở giữa.</item>
 ///   <item>**MỘT lượt chạy tại một thời điểm** (khoá phân tán). Hai lượt chồng nhau có thể xoá dòng vừa ghi
 ///     của nhau ⇒ báo cáo **thiếu** dòng mà không có lỗi.</item>
 /// </list>
@@ -64,6 +65,7 @@ public class TongHopBaoCaoService : DomainService
     private readonly IRepository<RptWatermark, Guid> _moc;
     private readonly ICongKyChot _congKyChot;
     private readonly ICostPriceLookup _giaVon;
+    private readonly ISettingProvider _caiDat;
     private readonly IAbpDistributedLock _khoaPhanTan;
     private readonly IOptions<ReportingOptions> _tuyChon;
     private readonly IClock _dongHo;
@@ -93,7 +95,8 @@ public class TongHopBaoCaoService : DomainService
         IClock dongHo,
         IGuidGenerator boSinhId,
         ICongKyChot congKyChot,
-        ICostPriceLookup giaVon)
+        ICostPriceLookup giaVon,
+        ISettingProvider caiDat)
     {
         _hoaDonBanLe = hoaDonBanLe;
         _dongHoaDonBanLe = dongHoaDonBanLe;
@@ -111,14 +114,19 @@ public class TongHopBaoCaoService : DomainService
         _moc = moc;
         _congKyChot = congKyChot;
         _giaVon = giaVon;
+        _caiDat = caiDat;
         _khoaPhanTan = khoaPhanTan;
         _tuyChon = tuyChon;
         _dongHo = dongHo;
         _boSinhId = boSinhId;
     }
 
-    /// <summary>Chạy một lượt tổng hợp. `tu`/`den` = `null` ⇒ chạy tiếp từ mốc tới hôm nay.</summary>
+    /// <summary>Chạy một lượt tổng hợp. `tu`/`den` = `null` ⇒ lượt tự động (từ mốc hoặc khoảng đọc lại tới hôm nay).</summary>
     public async Task<KetQuaTongHopDto> ChayAsync(DateOnly? tu, DateOnly? den, bool ghiAnhTonKho)
+        => (await ChayLuotAsync(tu, den, ghiAnhTonKho)).Dto;
+
+    /// <summary>Như <see cref="ChayAsync"/>, kèm khoảng và số ô thật sự ghi lại để worker lập `RepRunLog`.</summary>
+    public async Task<KetQuaLuotTongHop> ChayLuotAsync(DateOnly? tu, DateOnly? den, bool ghiAnhTonKho)
     {
         // 🔒 MỘT lượt tại một thời điểm. Chờ 2 giây rồi bỏ: job 15 phút/lần chạy lại được ngay, còn API thì
         // trả `409` cho client (biết *"đang chạy"* thay vì tưởng mất dữ liệu).
@@ -136,79 +144,13 @@ public class TongHopBaoCaoService : DomainService
         var kyChot = await _congKyChot.GiuDeGhiAsync();
         await _congKyChot.GiuDeGhiDonHangAsync();
 
-        var gioLech = _tuyChon.Value.GioLechUtc;
         var luc = _dongHo.Now.ToUniversalTime();
-        var homNay = NgayKinhDoanh.TuUtc(luc, gioLech);
+        var homNay = NgayKinhDoanh.TuUtc(luc, _tuyChon.Value.GioLechUtc);
 
         var moc = await NapMocAsync();
+        var khoang = await XacDinhKhoangAsync(tu, den, homNay, CacNguonDoanhThu.Select(x => moc[x].LastAggregatedDate).ToList());
 
-        // 📌 Không dùng `Min()` trên `DateOnly?` (nullable không có overload LINQ) — tự gộp để luật đọc được.
-        DateOnly? mocThapNhat = null;
-
-        foreach (var nguon in CacNguonDoanhThu)
-        {
-            var m = moc[nguon].LastAggregatedDate;
-
-            if (m is not null && (mocThapNhat is null || m.Value < mocThapNhat.Value))
-            {
-                mocThapNhat = m;
-            }
-        }
-
-        var khoang = KhoangTongHop.XacDinh(mocThapNhat, tu, den, homNay);
-
-        var soDongSuKien = 0;
-        var soDongTongHop = 0;
-
-        // Chiều: gom trong lúc chạy rồi ghi MỘT lần (không upsert từng dòng).
-        var sanPham = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
-        var khoCuaDong = new HashSet<Guid>();
-        var nhanVienCuaDong = new HashSet<Guid>();
-
-        // Tính hết các ngày rồi mới ghi: giá vốn tra MỘT lần cho cả lượt, và phải đọc số đã chụp trước khi xoá fact cũ.
-        var cacNgay = new List<KetQuaTinhNgay>(khoang.SoNgay);
-
-        foreach (var ngay in khoang.CacNgay())
-        {
-            // 🚨 CỔNG `0011` — trước `DELETE`. Danh sách kỳ đọc dưới khoá nên không kỳ nào chốt thêm được tới khi commit.
-            LuatKyChot.ChanNeuDaChot(kyChot, ngay);
-
-            cacNgay.Add(await TinhNgayAsync(ngay, gioLech));
-        }
-
-        foreach (var (ngay, ketQua) in khoang.CacNgay().Zip(await ChupGiaVonAsync(cacNgay)))
-        {
-            await ThayTheNgayAsync(ngay, ketQua, luc);
-
-            soDongSuKien += ketQua.Dong.Count;
-            soDongTongHop += ketQua.TongHop.Count;
-
-            foreach (var dong in ketQua.Dong)
-            {
-                if (!sanPham.ContainsKey(dong.Sku))
-                {
-                    sanPham[dong.Sku] = dong.TenSanPham;
-                }
-                else if (sanPham[dong.Sku] is null && dong.TenSanPham is not null)
-                {
-                    sanPham[dong.Sku] = dong.TenSanPham;
-                }
-
-                if (dong.KhoId is { } k)
-                {
-                    khoCuaDong.Add(k);
-                }
-
-                if (dong.NhanVienId is { } nv)
-                {
-                    nhanVienCuaDong.Add(nv);
-                }
-            }
-
-            await DamBaoDimNgayAsync(ngay);
-        }
-
-        await CapNhatChieuAsync(sanPham, khoCuaDong, nhanVienCuaDong);
+        var ghi = await TinhVaGhiAsync(ChonNgayDuocGhi(khoang, kyChot), luc);
 
         // 🚨 Ảnh tồn kho **KHÔNG** phụ thuộc khoảng doanh thu: ngày không phát sinh giao dịch vẫn phải có ảnh
         // (nếu không, báo cáo tồn kho "nhảy" về ngày cũ mà không ai biết vì sao).
@@ -233,39 +175,47 @@ public class TongHopBaoCaoService : DomainService
             }
         }
 
+        // 📌 `LastRowCount` là số dòng **của lượt này** (cả hai nguồn cùng một lượt) — nó không phải
+        // số dòng của riêng nguồn, nên ghi **tổng** cho cả hai để không có con số nửa thật nửa giả.
         if (!khoang.Rong)
         {
-            foreach (var nguon in CacNguonDoanhThu)
-            {
-                // 📌 `LastRowCount` là số dòng **của lượt này** (cả hai nguồn cùng một lượt) — nó không phải
-                // số dòng của riêng nguồn, nên ghi **tổng** cho cả hai để không có con số nửa thật nửa giả.
-                moc[nguon].GhiNhan(khoang.Den, luc, soDongSuKien);
-                await _moc.UpdateAsync(moc[nguon]);
-            }
+            await GhiMocDoanhThuAsync(moc, khoang, homNay, luc, ghi.SoDongTinh);
         }
 
-        return new KetQuaTongHopDto
+        if (ghi.OGhi.Count > 0)
+        {
+            Logger.LogInformation(
+                "Tổng hợp {TuNgay}..{DenNgay}: ghi lại {SoOGhi} ô, {SoDongGhi} dòng — {OGhi}.",
+                khoang.Tu, khoang.Den, ghi.OGhi.Count, ghi.SoDongGhi,
+                string.Join(", ", ghi.OGhi.Select(x => $"{x.Ngay:yyyy-MM-dd}/{x.Nguon}")));
+        }
+
+        var dto = new KetQuaTongHopDto
         {
             TuNgay = khoang.Tu,
             DenNgay = khoang.Den,
             SoNgay = khoang.SoNgay,
             Rong = khoang.Rong,
-            SoDongSuKien = soDongSuKien,
-            SoDongTongHop = soDongTongHop,
+            SoDongSuKien = ghi.SoDongTinh,
+            SoDongTongHop = ghi.SoOTinh,
             SoAnhTonKho = soAnhTonKho,
             MocBanLe = moc[NguonBaoCao.BanLe].LastAggregatedDate,
             MocDonHang = moc[NguonBaoCao.DonHang].LastAggregatedDate,
             MocTonKho = moc[NguonBaoCao.TonKho].LastAggregatedDate
         };
+
+        // `OGhi` xếp theo ngày tăng dần.
+        return new KetQuaLuotTongHop(
+            dto, ghi.OGhi.FirstOrDefault()?.Ngay, ghi.OGhi.LastOrDefault()?.Ngay, ghi.OGhi.Count, ghi.SoDongGhi);
     }
 
     /// <summary>
     /// 🆕 `WP-26` — **XỬ LÝ MỘT NGÀY, KHÔNG GIÀNH KHOÁ** (rebuild gọi dưới `report:rebuild`).
     ///
     /// 🔑 Tách khỏi <see cref="ChayAsync"/> để rebuild tenant A **không** phải giành khoá **toàn cục**
-    /// `report:tong-hop` (sẽ chặn job của tenant khác). Cùng đường đọc/hàm thuần/`DELETE`+`INSERT` theo ngày
-    /// ⇒ chạy lại cùng ngày **thay thế**, không nhân đôi (`D-47` ①).
-    /// 📌 Trả **số dòng fact đã ghi** cho ngày đó (để `RepRunLog.GhiCuaSo` cộng `RowsWritten`).
+    /// `report:tong-hop` (sẽ chặn job của tenant khác). Cùng đường đọc/hàm thuần/`DELETE`+`INSERT` theo ô
+    /// ⇒ chạy lại cùng ngày **thay thế**, không nhân đôi (`D-47` ①). Không đụng mốc.
+    /// 📌 Trả **số dòng fact thật sự ghi lại** (để `RepRunLog.GhiCuaSo` cộng `RowsWritten`): ngày không đổi số ⇒ `0`.
     /// </summary>
     public async Task<int> ChayKhoangAsync(DateOnly ngay, bool ghiAnhTonKho = false)
     {
@@ -275,44 +225,15 @@ public class TongHopBaoCaoService : DomainService
         await _congKyChot.GiuDeGhiDonHangAsync();
         LuatKyChot.ChanNeuDaChot(kyChot, ngay);
 
-        var gioLech = _tuyChon.Value.GioLechUtc;
         var luc = _dongHo.Now.ToUniversalTime();
-
-        var ketQua = (await ChupGiaVonAsync([await TinhNgayAsync(ngay, gioLech)]))[0];
-
-        await ThayTheNgayAsync(ngay, ketQua, luc);
-
-        var sanPham = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
-        var khoCuaDong = new HashSet<Guid>();
-        var nhanVienCuaDong = new HashSet<Guid>();
-
-        foreach (var dong in ketQua.Dong)
-        {
-            if (!sanPham.ContainsKey(dong.Sku))
-            {
-                sanPham[dong.Sku] = dong.TenSanPham;
-            }
-
-            if (dong.KhoId is { } k)
-            {
-                khoCuaDong.Add(k);
-            }
-
-            if (dong.NhanVienId is { } nv)
-            {
-                nhanVienCuaDong.Add(nv);
-            }
-        }
-
-        await CapNhatChieuAsync(sanPham, khoCuaDong, nhanVienCuaDong);
-        await DamBaoDimNgayAsync(ngay);
+        var ghi = await TinhVaGhiAsync([ngay], luc);
 
         if (ghiAnhTonKho)
         {
             await ChupAnhTonKhoAsync(ngay, luc, kyChot);
         }
 
-        return ketQua.Dong.Count;
+        return ghi.SoDongGhi;
     }
 
     /// <summary>🆕 `WP-26` — chụp ảnh tồn kho **mới nhất** gán vào `ngay` (rebuild projection `TonKho`).</summary>
@@ -323,21 +244,166 @@ public class TongHopBaoCaoService : DomainService
     internal Task<KetQuaTinhNgay> TinhNgayNguonAsync(DateOnly ngay)
         => TinhNgayAsync(ngay, _tuyChon.Value.GioLechUtc);
 
-    /// <summary>Thay thế fact và dòng gộp của một ngày. Bên gọi đã qua cổng `0011`.</summary>
-    private async Task ThayTheNgayAsync(DateOnly ngay, KetQuaTinhNgay ketQua, DateTime luc)
+    private async Task<KhoangNgay> XacDinhKhoangAsync(DateOnly? tu, DateOnly? den, DateOnly homNay, IReadOnlyList<DateOnly?> cacMoc)
     {
-        await _dongSuKien.DeleteAsync(x => x.BusinessDate == ngay);
-        await _tongHopNgay.DeleteAsync(x => x.BusinessDate == ngay);
-
-        if (ketQua.Dong.Count > 0)
+        if (tu is null && den is null)
         {
-            await _dongSuKien.InsertManyAsync(ketQua.Dong.Select(x => RptFactSalesLine.TuSuKien(_boSinhId.Create(), x)));
+            var lookbackNgay = ReportingSettingNames.DocLookbackNgay(await _caiDat.GetOrNullAsync(ReportingSettingNames.LookbackNgay));
+
+            return KhoangTongHop.XacDinhTuDong(cacMoc, homNay, lookbackNgay);
         }
 
-        if (ketQua.TongHop.Count > 0)
+        return KhoangTongHop.XacDinh(cacMoc.Min(), tu, den, homNay);
+    }
+
+    /// <summary>
+    /// 🚨 CỔNG `0011` của cả lượt, trước mọi `DELETE`. Danh sách kỳ đọc dưới khoá nên không kỳ nào chốt thêm được tới khi commit.
+    /// Ngày thuộc kỳ đã chốt mà chỉ có mặt nhờ đọc lại thì bỏ khỏi lượt: nếu ném, mọi lượt trong hai ngày đầu của kỳ mới đều hỏng.
+    /// </summary>
+    private List<DateOnly> ChonNgayDuocGhi(KhoangNgay khoang, IReadOnlyList<KyDaChot> kyChot)
+    {
+        var duocGhi = new List<DateOnly>(khoang.SoNgay);
+        var boQua = new List<DateOnly>();
+
+        foreach (var ngay in khoang.CacNgay())
         {
-            await _tongHopNgay.InsertManyAsync(
-                ketQua.TongHop.Select(x => RptAggDailySales.TuTongHop(_boSinhId.Create(), x, luc)));
+            if (khoang.LaDocLai(ngay) && LuatKyChot.TimKy(kyChot, ngay) is not null)
+            {
+                boQua.Add(ngay);
+                continue;
+            }
+
+            LuatKyChot.ChanNeuDaChot(kyChot, ngay);
+            duocGhi.Add(ngay);
+        }
+
+        if (boQua.Count > 0)
+        {
+            Logger.LogInformation(
+                "Tổng hợp: bỏ ô của {NgayBoO} (cả hai nguồn) — ngày thuộc kỳ đã chốt, chỉ vào lượt nhờ đọc lại.",
+                string.Join(", ", boQua.Select(x => $"{x:yyyy-MM-dd}")));
+        }
+
+        return duocGhi;
+    }
+
+    /// <summary>Tiến mốc hai nguồn doanh thu. Khoảng hở với mốc của nguồn nào thì mốc nguồn đó giữ nguyên (`REP-002-arch` §5.3).</summary>
+    private async Task GhiMocDoanhThuAsync(
+        IReadOnlyDictionary<NguonBaoCao, RptWatermark> moc, KhoangNgay khoang, DateOnly homNay, DateTime luc, long soDong)
+    {
+        var ho = new List<NguonBaoCao>();
+
+        foreach (var nguon in CacNguonDoanhThu)
+        {
+            if (moc[nguon].GhiNhanKhoang(khoang.Tu, khoang.Den, homNay, luc, soDong))
+            {
+                await _moc.UpdateAsync(moc[nguon]);
+            }
+            else
+            {
+                ho.Add(nguon);
+            }
+        }
+
+        if (ho.Count > 0)
+        {
+            Logger.LogInformation(
+                "Tổng hợp {TuNgay}..{DenNgay}: giữ nguyên mốc của {NguonGiuMoc} — còn ngày trước khoảng này chưa tổng hợp, " +
+                "lượt tự động kế tiếp sẽ chạy.",
+                khoang.Tu, khoang.Den, string.Join(", ", ho));
+        }
+    }
+
+    /// <summary>Một ô read-model `(ngày, nguồn)` vừa tính. `Gop` trống ⇔ ô không có dòng nào.</summary>
+    private sealed record OVuaTinh(DateOnly Ngay, NguonBaoCao Nguon, IReadOnlyList<RptFactSalesLine> Dong, RptAggDailySales? Gop);
+
+    /// <param name="SoDongTinh">Số dòng fact của mọi ô đã tính, kể cả ô giống hệt bản đang lưu.</param>
+    /// <param name="SoOTinh">Số dòng gộp của mọi ô đã tính.</param>
+    /// <param name="OGhi">Các ô thật sự xoá–chèn, ngày tăng dần.</param>
+    private sealed record KetQuaGhi(int SoDongTinh, int SoOTinh, IReadOnlyList<OVuaTinh> OGhi)
+    {
+        public int SoDongGhi => OGhi.Sum(x => x.Dong.Count);
+    }
+
+    /// <summary>
+    /// Tính lại hai ô (`BanLe`, `DonHang`) của từng ngày rồi thay thế **chỉ** các ô có số đổi. Bên gọi đã qua cổng `0011` cho mọi ngày.
+    /// </summary>
+    private async Task<KetQuaGhi> TinhVaGhiAsync(IReadOnlyList<DateOnly> cacNgay, DateTime luc)
+    {
+        if (cacNgay.Count == 0)
+        {
+            return new KetQuaGhi(0, 0, []);
+        }
+
+        var gioLech = _tuyChon.Value.GioLechUtc;
+        var tinh = new List<KetQuaTinhNgay>(cacNgay.Count);
+
+        foreach (var ngay in cacNgay)
+        {
+            tinh.Add(await TinhNgayAsync(ngay, gioLech));
+        }
+
+        var tu = cacNgay.Min();
+        var den = cacNgay.Max();
+        var dongDangLuu = await _dongSuKien.GetListAsync(x => x.BusinessDate >= tu && x.BusinessDate <= den);
+        var gopDangLuu = await _tongHopNgay.GetListAsync(x => x.BusinessDate >= tu && x.BusinessDate <= den);
+
+        // Tính hết các ngày rồi mới ghi: giá vốn tra MỘT lần cho cả lượt, và phải đọc số đã chụp trước khi xoá fact cũ.
+        var coGiaVon = await ChupGiaVonAsync(tinh, dongDangLuu);
+
+        var dongCu = dongDangLuu.ToLookup(x => (x.BusinessDate, x.Nguon));
+        var gopCu = gopDangLuu.ToDictionary(x => (x.BusinessDate, x.Nguon));
+
+        var oGhi = cacNgay
+            .Zip(coGiaVon, (ngay, ketQua) => (ngay, ketQua))
+            .SelectMany(x => CacNguonDoanhThu.Select(nguon => DungO(x.ngay, nguon, x.ketQua, luc)))
+            .Where(o => !SoSanhO.GiongHet(dongCu[(o.Ngay, o.Nguon)].ToList(), gopCu.GetValueOrDefault((o.Ngay, o.Nguon)), o.Dong, o.Gop))
+            .OrderBy(o => o.Ngay)
+            .ToList();
+
+        await ThayTheCacOAsync(oGhi);
+        await CapNhatChieuAsync(oGhi.SelectMany(x => x.Dong).ToList());
+
+        foreach (var ngay in cacNgay)
+        {
+            await DamBaoDimNgayAsync(ngay);
+        }
+
+        return new KetQuaGhi(tinh.Sum(x => x.Dong.Count), tinh.Sum(x => x.TongHop.Count), oGhi);
+    }
+
+    private OVuaTinh DungO(DateOnly ngay, NguonBaoCao nguon, KetQuaTinhNgay ketQua, DateTime luc)
+        => new(
+            ngay,
+            nguon,
+            ketQua.Dong.Where(x => x.Nguon == nguon).Select(x => RptFactSalesLine.TuSuKien(_boSinhId.Create(), x)).ToList(),
+            ketQua.TongHop.SingleOrDefault(x => x.Nguon == nguon) is { } gop
+                ? RptAggDailySales.TuTongHop(_boSinhId.Create(), gop, luc)
+                : null);
+
+    /// <summary>
+    /// Xoá hết rồi mới chèn, để một dòng nguồn đổi ngày không vấp UNIQUE. 🚨 Lệnh xoá lọc CẢ nguồn: ô `DonHang` đổi số không được kéo
+    /// theo doanh thu `BanLe` cùng ngày (ô đó giống hệt nên không được chèn lại).
+    /// </summary>
+    private async Task ThayTheCacOAsync(IReadOnlyList<OVuaTinh> cacO)
+    {
+        foreach (var (ngay, nguon, _, _) in cacO)
+        {
+            await _dongSuKien.DeleteAsync(x => x.BusinessDate == ngay && x.Nguon == nguon);
+            await _tongHopNgay.DeleteAsync(x => x.BusinessDate == ngay && x.Nguon == nguon);
+        }
+
+        foreach (var o in cacO)
+        {
+            if (o.Dong.Count > 0)
+            {
+                await _dongSuKien.InsertManyAsync(o.Dong);
+            }
+
+            if (o.Gop is not null)
+            {
+                await _tongHopNgay.InsertAsync(o.Gop);
+            }
         }
     }
 
@@ -349,7 +415,8 @@ public class TongHopBaoCaoService : DomainService
     ///   <item>Không tra được hoặc khác loại tiền doanh thu ⇒ để trống (`CostMissing`), không ghi `0`, không quy đổi, không ném.</item>
     /// </list>
     /// </summary>
-    private async Task<IReadOnlyList<KetQuaTinhNgay>> ChupGiaVonAsync(IReadOnlyList<KetQuaTinhNgay> cacNgay)
+    private async Task<IReadOnlyList<KetQuaTinhNgay>> ChupGiaVonAsync(
+        IReadOnlyList<KetQuaTinhNgay> cacNgay, IReadOnlyList<RptFactSalesLine> dongDangLuu)
     {
         var tatCaDong = cacNgay.SelectMany(x => x.Dong).ToList();
 
@@ -358,10 +425,8 @@ public class TongHopBaoCaoService : DomainService
             return cacNgay;
         }
 
-        var tu = tatCaDong.Min(x => x.NgayKinhDoanh);
-        var den = tatCaDong.Max(x => x.NgayKinhDoanh);
-
-        var daChup = (await _dongSuKien.GetListAsync(x => x.BusinessDate >= tu && x.BusinessDate <= den && !x.CostMissing))
+        var daChup = dongDangLuu
+            .Where(x => !x.CostMissing)
             .ToDictionary(x => (x.Nguon, x.SourceLineId, x.BusinessDate), x => x.CostUnitAmount);
 
         var traDuoc = await TraGiaVonAsync(tatCaDong
@@ -588,11 +653,16 @@ public class TongHopBaoCaoService : DomainService
         }
     }
 
-    private async Task CapNhatChieuAsync(
-        IReadOnlyDictionary<string, string?> sanPham,
-        IReadOnlyCollection<Guid> khoCuaDong,
-        IReadOnlyCollection<Guid> nhanVienCuaDong)
+    /// <summary>Ghi các chiều MỘT lần cho mọi dòng vừa ghi (không upsert từng dòng). Tên trống ở chứng từ này lấy từ chứng từ khác.</summary>
+    private async Task CapNhatChieuAsync(IReadOnlyList<RptFactSalesLine> dong)
     {
+        var sanPham = dong
+            .GroupBy(x => x.Sku, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(
+                g => g.Key, g => g.Select(x => x.ProductName).FirstOrDefault(x => x is not null), StringComparer.OrdinalIgnoreCase);
+        var khoCuaDong = dong.Select(x => x.WarehouseId).OfType<Guid>().ToHashSet();
+        var nhanVienCuaDong = dong.Select(x => x.StaffId).OfType<Guid>().ToHashSet();
+
         if (sanPham.Count > 0)
         {
             var skus = sanPham.Keys.ToList();

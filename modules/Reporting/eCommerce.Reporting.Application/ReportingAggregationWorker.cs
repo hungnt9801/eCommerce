@@ -31,7 +31,7 @@ namespace eCommerce.Reporting;
 /// 📌 `RunOnStart = true`: sau mỗi lần deploy, số liệu được cập nhật **ngay** thay vì trễ một nhịp.
 ///
 /// 🆕 **`D-275` (giữ `D-271`):** lượt `Aggregate` **có việc** ghi `RepRunLog` (`BanHang`/`TonKho`) **trong cùng
-/// UoW**; lượt **lỗi** ghi **đúng 1** dòng `Failed` ở UoW **riêng** sau khi UoW chính rollback; lượt **rỗng**
+/// UoW**; lượt **lỗi** ghi **đúng 1** dòng `Failed` ở UoW **riêng** sau khi UoW chính rollback; lượt **không đổi số nào**
 /// **0 dòng**; **bỏ nhịp vì khoá** chỉ `LogWarning` (`Skipped` dự trữ).
 /// </summary>
 public class ReportingAggregationWorker : AsyncPeriodicBackgroundWorkerBase
@@ -70,18 +70,20 @@ public class ReportingAggregationWorker : AsyncPeriodicBackgroundWorkerBase
                 {
                     var tongHop = scope.ServiceProvider.GetRequiredService<TongHopBaoCaoService>();
 
-                    var ketQua = await tongHop.ChayAsync(null, null, ghiAnhTonKho: true);
+                    var luot = await tongHop.ChayLuotAsync(null, null, ghiAnhTonKho: true);
 
                     // 🆕 `D-275` — ghi `RepRunLog` cho projection có việc, TRONG CÙNG UoW trước `CompleteAsync`.
-                    await GhiNhatKyThanhCongAsync(scope.ServiceProvider, ketQua);
+                    await GhiNhatKyThanhCongAsync(scope.ServiceProvider, luot);
 
                     await uow.CompleteAsync();
 
+                    var ketQua = luot.Dto;
+
                     Logger.LogInformation(
                         "JOB ReportingAggregationWorker: xong — {SoNgay} ngày · {SoDongSuKien} dòng sự kiện · " +
-                        "{SoDongTongHop} dòng tổng hợp · {SoAnh} ảnh tồn kho · rỗng={Rong} · mốc {MocBanLe}/{MocDonHang}.",
-                        ketQua.SoNgay, ketQua.SoDongSuKien, ketQua.SoDongTongHop, ketQua.SoAnhTonKho,
-                        ketQua.Rong, ketQua.MocBanLe, ketQua.MocDonHang);
+                        "{SoDongTongHop} dòng tổng hợp · ghi lại {SoOGhi} ô · {SoAnh} ảnh tồn kho · mốc {MocBanLe}/{MocDonHang}.",
+                        ketQua.SoNgay, ketQua.SoDongSuKien, ketQua.SoDongTongHop, luot.SoOGhi, ketQua.SoAnhTonKho,
+                        ketQua.MocBanLe, ketQua.MocDonHang);
                 }
                 catch (BusinessException ex) when (ex.Code == eCommerceConsts.ErrorCodes.KhongGianhDuocKhoa)
                 {
@@ -110,13 +112,13 @@ public class ReportingAggregationWorker : AsyncPeriodicBackgroundWorkerBase
         }
     }
 
-    private async Task GhiNhatKyThanhCongAsync(IServiceProvider sp, KetQuaTongHopDto ketQua)
+    private async Task GhiNhatKyThanhCongAsync(IServiceProvider sp, KetQuaLuotTongHop ketQua)
     {
         var quyetDinh = NhatKyAggregate.QuyetDinh(ketQua, NgayHomNay(sp));
 
         if (quyetDinh.Count == 0)
         {
-            return;   // 📌 Lượt RỖNG ⇒ 0 dòng (giữ log + metric as-built).
+            return;   // 📌 Không ô nào đổi số ⇒ 0 dòng (giữ log + metric as-built).
         }
 
         var repo = sp.GetRequiredService<IRepository<RepRunLog, Guid>>();

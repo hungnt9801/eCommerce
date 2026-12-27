@@ -7,9 +7,11 @@ using eCommerce.Orders;
 using eCommerce.Pos;
 using eCommerce.Reporting;
 using eCommerce.Tests.Reporting.HaTang;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Volo.Abp;
+using Volo.Abp.DependencyInjection;
 using Volo.Abp.Domain.Repositories;
 
 namespace eCommerce.Tests.Reporting;
@@ -92,7 +94,10 @@ public class RepVanHanhAppServiceTests
             TongHop = new TongHopBaoCaoService(
                 HoaDon, DongHoaDon, DonHang, DongDonHang, TonKho, Kho,
                 Fact, Agg, AnhTonKho, DimNgay, DimSanPham, DimKho, DimNhanVien, Moc,
-                Khoa, Options.Create(TuyChon), DongHo, new GuidBaoCaoGia(), Cong, new GiaVonGia());
+                Khoa, Options.Create(TuyChon), DongHo, new GuidBaoCaoGia(), Cong, new GiaVonGia(), new CaiDatBaoCaoGia())
+            {
+                LazyServiceProvider = new AbpLazyServiceProvider(new ServiceCollection().AddLogging().BuildServiceProvider())
+            };
 
             Admin = HaTangBaoCao.Noi(
                 new ReportAdminAppService(
@@ -614,13 +619,14 @@ public class RepVanHanhAppServiceTests
     {
         var bo = new BoVanHanh();
         bo.KyChot.Them(TaoKyDaChot(HomNay.AddDays(-40), HomNay.AddDays(-30)));   // không phủ hôm nay
+        bo.GieoHoaDonChuaTongHop(HomNay);
 
         var soDong = await bo.TongHop.ChayKhoangAsync(HomNay);
 
-        Assert.Equal(0, soDong);
-        // 📌 Vẫn chạy lượt thay thế: gọi xoá fact + agg của ngày (2 lời gọi), rồi không chèn (nguồn rỗng).
-        Assert.Equal(1, bo.Fact.SoLanGoiXoa);
-        Assert.Equal(1, bo.Agg.SoLanGoiXoa);
+        // 📌 Vẫn chạy lượt thay thế: xoá fact + agg của ô `BanLe` (2 lời gọi) rồi chèn. Ô `DonHang` trống như bản đang lưu ⇒ không đụng.
+        Assert.Equal(1, soDong);
+        Assert.Equal((1, 1), (bo.Fact.SoLanGoiXoa, bo.Agg.SoLanGoiXoa));
+        Assert.Equal((1, 1), (bo.Fact.SoLanChen, bo.Agg.SoLanChen));
     }
 
     // ══════════════════════════════════════════════════════════════════════════════════════════════════

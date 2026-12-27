@@ -14,6 +14,7 @@ using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Guids;
 using Volo.Abp.Linq;
 using Volo.Abp.MultiTenancy;
+using Volo.Abp.Settings;
 using Volo.Abp.Timing;
 using Volo.Abp.Uow;
 using Volo.Abp.Users;
@@ -287,6 +288,20 @@ public sealed class GiaVonGia : ICostPriceLookup
 
         return Task.FromResult(SuaKetQua?.Invoke(ketQua) ?? ketQua);
     }
+}
+
+/// <summary>Setting giả: khoá không đặt ⇒ `null`, tức là "trống" (bên đọc phải tự dùng mặc định).</summary>
+public sealed class CaiDatBaoCaoGia : ISettingProvider
+{
+    public Dictionary<string, string?> GiaTri { get; } = [];
+
+    public Task<string?> GetOrNullAsync(string name) => Task.FromResult(GiaTri.GetValueOrDefault(name));
+
+    public Task<List<SettingValue>> GetAllAsync(string[] names) => throw new NotSupportedException();
+
+    public Task<List<SettingValue>> GetAllAsync() => throw new NotSupportedException();
+
+    public Task<List<SettingValue>> GetAllAsync(string providerName, string providerKey) => throw new NotSupportedException();
 }
 
 /// <summary>Đồng hồ giả — mốc UTC cố định để ngày kinh doanh tất định.</summary>

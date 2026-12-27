@@ -7,9 +7,9 @@ namespace eCommerce.Reporting;
 ///
 /// 🔑 **HAI ĐƯỜNG, MỘT LUẬT:**
 /// <list type="number">
-///   <item>**Chạy theo MỐC** (job định kỳ): bắt đầu từ **ngày sau mốc đã tổng hợp** ⇒ mỗi lượt chỉ làm
-///     phần mới. Mốc `null` (chưa từng chạy) ⇒ **lùi 30 ngày** để lần đầu vẫn có dữ liệu hiển thị, thay vì
-///     màn hình rỗng mà không ai biết vì sao.</item>
+///   <item>**Chạy TỰ ĐỘNG** (<see cref="XacDinhTuDong"/>): từ **ngày sau mốc** hoặc từ đầu khoảng đọc lại, lấy ngày
+///     sớm hơn (`D-686`): chứng từ phát sinh sau lượt đầu của ngày vẫn vào báo cáo. Mốc `null` (chưa từng chạy) ⇒
+///     **lùi 30 ngày** để lần đầu vẫn có dữ liệu hiển thị, thay vì màn hình rỗng mà không ai biết vì sao.</item>
 ///   <item>**Chạy theo KHOẢNG** (backfill): người vận hành chỉ định `từ`/`đến` — **luôn thắng** mốc, vì
 ///     mục đích của backfill là *"làm lại một khoảng đã biết"*.</item>
 /// </list>
@@ -26,6 +26,28 @@ public static class KhoangTongHop
 
     /// <summary>Số ngày lùi lại ở lần chạy ĐẦU TIÊN khi chưa có mốc.</summary>
     public const int SoNgayLanDau = 30;
+
+    /// <summary>
+    /// Ngày sớm nhất CHƯA tổng hợp của một nguồn: `mốc + 1`; chưa có mốc ⇒ đầu khoảng lần chạy đầu tiên. Dùng chung cho khoảng của lượt
+    /// tự động và cho điều kiện "liền mốc" của <see cref="RptWatermark.GhiNhanKhoang"/>; tách hai nơi thì lượt tự động có thể tự thấy mình hở.
+    /// </summary>
+    public static DateOnly NgayChuaTongHop(DateOnly? moc, DateOnly homNay)
+        => moc?.AddDays(1) ?? homNay.AddDays(-(SoNgayLanDau - 1));
+
+    /// <summary>
+    /// Khoảng của lượt tự động (`D-686`, `REP-002-arch` §5.3): từ `min(ngày chưa tổng hợp của các nguồn, hôm nay − (lookbackNgay − 1))`
+    /// tới hôm nay, một khoảng cho mọi nguồn. Ngày trước `BatBuocTu` chỉ có mặt nhờ đọc lại.
+    /// </summary>
+    public static KhoangNgay XacDinhTuDong(IEnumerable<DateOnly?> cacMoc, DateOnly homNay, int lookbackNgay)
+    {
+        ArgumentNullException.ThrowIfNull(cacMoc);
+        ArgumentOutOfRangeException.ThrowIfLessThan(lookbackNgay, 1);
+
+        var batBuocTu = cacMoc.Select(moc => NgayChuaTongHop(moc, homNay)).Min();
+        var docLaiTu = homNay.AddDays(-(lookbackNgay - 1));
+
+        return XacDinh(null, batBuocTu < docLaiTu ? batBuocTu : docLaiTu, homNay, homNay) with { BatBuocTu = batBuocTu };
+    }
 
     /// <summary>
     /// Xác định khoảng cần tổng hợp.
@@ -65,9 +87,8 @@ public static class KhoangTongHop
 
             if (tu > den)
             {
-                // 🚨 **RỖNG LÀ KẾT QUẢ HỢP LỆ**, không phải lỗi: job định kỳ chạy 10 phút/lần mà dữ liệu
-                // mới nhất đã tổng hợp ⇒ lượt này không có việc. Trả `Rong = true` để người gọi **không**
-                // ghi mốc mới và **không** chạy truy vấn rỗng.
+                // 🚨 **RỖNG LÀ KẾT QUẢ HỢP LỆ**, không phải lỗi: người gọi chỉ đưa ngày cuối, và mốc đã qua ngày đó. Trả
+                // `Rong = true` để người gọi **không** ghi mốc mới và **không** chạy truy vấn rỗng.
                 return new KhoangNgay(den.AddDays(1), den, Rong: true);
             }
         }
@@ -101,6 +122,14 @@ public sealed record KhoangNgay(DateOnly Tu, DateOnly Den, bool Rong)
 {
     /// <summary>Số ngày (0 khi rỗng).</summary>
     public int SoNgay => Rong ? 0 : Den.DayNumber - Tu.DayNumber + 1;
+
+    /// <summary>Ngày bắt buộc đầu tiên của lượt tự động; trống ⇒ mọi ngày đều bắt buộc (người gọi yêu cầu đích danh).</summary>
+    public DateOnly? BatBuocTu { get; init; }
+
+    /// <summary>
+    /// Ngày chỉ vào khoảng nhờ đọc lại. Thuộc kỳ đã chốt thì bỏ khỏi lượt; ngày bắt buộc thuộc kỳ đã chốt thì vẫn ném `Reports:0011`.
+    /// </summary>
+    public bool LaDocLai(DateOnly ngay) => ngay < BatBuocTu;
 
     /// <summary>Liệt kê từng ngày — dùng cho job ghi theo ngày.</summary>
     public IEnumerable<DateOnly> CacNgay()

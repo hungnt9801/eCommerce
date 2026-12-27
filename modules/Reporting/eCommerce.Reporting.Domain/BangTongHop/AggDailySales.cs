@@ -153,8 +153,54 @@ public class RptWatermark : FullAuditedAggregateRoot<Guid>, IMultiTenant
     /// <summary>
     /// Ghi nhận một lượt đã xử lý **tới** `denNgay`.
     /// 🔒 Mốc chỉ **tiến**: `denNgay` cũ hơn mốc hiện tại thì mốc **giữ nguyên** (chỉ cập nhật thời điểm/số dòng).
+    /// 📌 Chỉ dùng cho `TonKho` (ảnh chỉ chụp cho hôm nay). Nguồn doanh thu dùng <see cref="GhiNhanKhoang"/>.
     /// </summary>
     public void GhiNhan(DateOnly denNgay, DateTime lucUtc, long soDong)
+    {
+        KiemSoDong(soDong);
+        TienToi(denNgay);
+
+        LastRunAtUtc = lucUtc;
+        LastRowCount = soDong;
+    }
+
+    /// <summary>
+    /// Ghi nhận một lượt doanh thu đã xử lý trọn `[tuNgay, denNgay]` (`REP-002-arch` §5.3). Trả `true` khi khoảng **liền** với mốc.
+    /// <list type="bullet">
+    ///   <item>Khoảng hở (còn ngày chưa tổng hợp trước `tuNgay`) ⇒ giữ nguyên cả ba trường: đẩy mốc qua các ngày đó thì không lượt tự
+    ///     động nào quay lại, báo cáo hiện `0` đồng.</item>
+    ///   <item>Liền nhưng kết thúc trước hôm nay ⇒ giữ <see cref="LastRunAtUtc"/>, nếu không số hôm nay trông như vừa tổng hợp.</item>
+    /// </list>
+    /// </summary>
+    public bool GhiNhanKhoang(DateOnly tuNgay, DateOnly denNgay, DateOnly homNay, DateTime lucUtc, long soDong)
+    {
+        KiemSoDong(soDong);
+
+        if (tuNgay > KhoangTongHop.NgayChuaTongHop(LastAggregatedDate, homNay))
+        {
+            return false;
+        }
+
+        TienToi(denNgay);
+        LastRowCount = soDong;
+
+        if (denNgay >= homNay)
+        {
+            LastRunAtUtc = lucUtc;
+        }
+
+        return true;
+    }
+
+    private void TienToi(DateOnly denNgay)
+    {
+        if (LastAggregatedDate is null || denNgay > LastAggregatedDate.Value)
+        {
+            LastAggregatedDate = denNgay;
+        }
+    }
+
+    private static void KiemSoDong(long soDong)
     {
         if (soDong < 0)
         {
@@ -162,13 +208,5 @@ public class RptWatermark : FullAuditedAggregateRoot<Guid>, IMultiTenant
                 .WithData("soDong", soDong)
                 .WithData("lyDo", "Số dòng của một lượt tổng hợp KHÔNG được âm.");
         }
-
-        if (LastAggregatedDate is null || denNgay > LastAggregatedDate.Value)
-        {
-            LastAggregatedDate = denNgay;
-        }
-
-        LastRunAtUtc = lucUtc;
-        LastRowCount = soDong;
     }
 }

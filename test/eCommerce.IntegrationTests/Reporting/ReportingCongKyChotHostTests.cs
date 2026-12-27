@@ -334,7 +334,9 @@ public partial class ReportingCongKyChotHostTests(LoyaltyHostFixture ha)
         Assert.True(await DangChoKhoaAsync(ReportingLockKeys.KhongGianGhiDonHang, sau), "Bên sau không chờ bên trước commit.");
         await dau.CommitAsync();
 
-        Assert.Equal((3, 3), (await dau.DaLam, await sau));   // 23505 thì ném ở đây
+        // 23505 thì ném ở đây. Bên sau thấy ô giống hệt bản bên trước vừa commit: rebuild trả số dòng ĐÃ GHI LẠI (0), `/aggregate` trả
+        // số dòng đã TÍNH (3).
+        Assert.Equal((3, benSau == DuongGhi.TongHop ? 3 : 0), (await dau.DaLam, await sau));
 
         var anh = await AnhAsync(ngay);
         Assert.Equal(3, anh.DongNguon.Count);

@@ -42,7 +42,8 @@ public class ChupGiaVonTests
                 Fact, Agg, new RepoBaoCaoGia<RptFactInventorySnapshot>(), new RepoBaoCaoGia<RptDimDate>(),
                 new RepoBaoCaoGia<RptDimProduct>(), new RepoBaoCaoGia<RptDimStore>(), new RepoBaoCaoGia<RptDimStaff>(),
                 new RepoBaoCaoGia<RptWatermark>(), new KhoaBaoCaoGia(), Options.Create(new ReportingOptions()),
-                new DongHoBaoCaoGia(Luc), new GuidBaoCaoGia(), new CongKyChotGia(new RepoBaoCaoGia<RepPeriodClose>()), GiaVon)
+                new DongHoBaoCaoGia(Luc), new GuidBaoCaoGia(), new CongKyChotGia(new RepoBaoCaoGia<RepPeriodClose>()), GiaVon,
+                new CaiDatBaoCaoGia())
             {
                 LazyServiceProvider = new AbpLazyServiceProvider(
                     new ServiceCollection().AddSingleton<ILoggerFactory>(new NhaMayLog(NhatKy)).BuildServiceProvider())
