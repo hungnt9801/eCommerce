@@ -3,7 +3,7 @@ namespace eCommerce.Reporting;
 /// <summary>
 /// **CẤU HÌNH CỦA MIỀN BÁO CÁO** (`WP-08`) — đọc từ section `Reporting` trong `appsettings.json`.
 /// 📌 Mọi giá trị có **mặc định đúng** để chạy được mà không cần cấu hình; cấu hình chỉ để đổi hành vi
-/// (múi giờ, nhịp job, ngưỡng "sắp hết").
+/// (múi giờ, ngưỡng "sắp hết"). Nhịp job là Setting `Reporting.NhipJobPhut`.
 /// 📌 Nằm ở tầng Domain vì cả Application lẫn EntityFrameworkCore (`CongKyChot`) đều đọc.
 /// </summary>
 public class ReportingOptions
@@ -18,9 +18,6 @@ public class ReportingOptions
     /// nhau ⇒ phải chạy lại (backfill) khoảng bị ảnh hưởng.
     /// </summary>
     public int GioLechUtc { get; set; } = NgayKinhDoanh.GioLechMacDinh;
-
-    /// <summary>Nhịp job tổng hợp (phút). Mặc định **15** — đủ tươi cho Dashboard, không tốn kém vì chỉ đọc phần mới.</summary>
-    public int NhipJobPhut { get; set; } = 15;
 
     /// <summary>Ngưỡng "sắp hết" theo **khả dụng** (mặc định 5) — dùng cho Dashboard + báo cáo tồn kho.</summary>
     public decimal NguongSapHet { get; set; } = 5m;

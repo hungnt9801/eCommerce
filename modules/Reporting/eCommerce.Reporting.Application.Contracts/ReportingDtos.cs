@@ -63,6 +63,15 @@ public class BaoCaoDoanhThuDto
     /// <summary>Ngày lớn nhất đã tổng hợp (từ mốc) — để người dùng biết số liệu mới tới đâu.</summary>
     public DateOnly? NgayTongHopMoiNhat { get; set; }
 
+    /// <summary>
+    /// Lúc (UTC) lượt tổng hợp thành công gần nhất tính tới hôm nay, lấy nguồn **chậm** hơn trong hai nguồn doanh thu;
+    /// `null` = còn nguồn chưa có lượt nào. Gọi tổng hợp lại ngày cũ không đổi giá trị này (`D-686`).
+    /// </summary>
+    public DateTime? AsOfUtc { get; set; }
+
+    /// <summary>`true` ⇒ số liệu cũ quá ngưỡng `Reporting.StaleSeconds`. Server tính; `null` cùng lúc với <see cref="AsOfUtc"/>.</summary>
+    public bool? IsStale { get; set; }
+
     /// <summary>Câu giải thích công thức tiền (in thẳng lên UI, không viết lại ở FE).</summary>
     public string DinhNghiaTien { get; set; } = default!;
 

@@ -8,12 +8,16 @@ using eCommerce.ShippingHub.Deliveries;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Volo.Abp;
+using Volo.Abp.Data;
 using Volo.Abp.DistributedLocking;
+using Volo.Abp.Domain.Entities;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Domain.Services;
 using Volo.Abp.Guids;
+using Volo.Abp.MultiTenancy;
 using Volo.Abp.Settings;
 using Volo.Abp.Timing;
+using Volo.Abp.Uow;
 
 namespace eCommerce.Reporting;
 
@@ -32,7 +36,7 @@ namespace eCommerce.Reporting;
 ///     chứng từ (audit phải còn) ⇒ bộ lọc nằm **ở đây**, không dựa vào việc chứng từ biến mất.</item>
 ///   <item>**Mốc chỉ tiến, và chỉ tiến khi khoảng liền với mốc** (`RptWatermark.GhiNhanKhoang`): backfill khoảng cũ không hạ
 ///     mốc, gọi tay riêng một ngày không làm lượt tự động bỏ qua các ngày chưa chạy ở giữa.</item>
-///   <item>**MỘT lượt chạy tại một thời điểm** (khoá phân tán). Hai lượt chồng nhau có thể xoá dòng vừa ghi
+///   <item>**MỘT lượt chạy tại một thời điểm cho mỗi tenant** (khoá phân tán). Hai lượt chồng nhau có thể xoá dòng vừa ghi
 ///     của nhau ⇒ báo cáo **thiếu** dòng mà không có lỗi.</item>
 /// </list>
 ///
@@ -43,10 +47,10 @@ namespace eCommerce.Reporting;
 public class TongHopBaoCaoService : DomainService
 {
     /// <summary>
-    /// Tên khoá phân tán. ⚠️ **KHÔNG** thêm tiền tố `ecommerce:` — `AbpDistributedLockOptions.KeyPrefix`
-    /// đã thêm (bài học C11/C13: tiền tố bị nhân đôi).
+    /// Khoá phân tán của host; tenant có khoá riêng (<see cref="ReportingLockKeys.TongHopTheoTenant"/>). ⚠️ **KHÔNG** thêm tiền tố
+    /// `ecommerce:` — `AbpDistributedLockOptions.KeyPrefix` đã thêm (bài học C11/C13: tiền tố bị nhân đôi).
     /// </summary>
-    public const string TenKhoaPhanTan = "report:tong-hop";
+    public const string TenKhoaPhanTan = ReportingLockKeys.TongHop;
 
     private static readonly NguonBaoCao[] CacNguonDoanhThu = [NguonBaoCao.BanLe, NguonBaoCao.DonHang];
 
@@ -129,14 +133,15 @@ public class TongHopBaoCaoService : DomainService
     /// <summary>Như <see cref="ChayAsync"/>, kèm khoảng và số ô thật sự ghi lại để worker lập `RepRunLog`.</summary>
     public async Task<KetQuaLuotTongHop> ChayLuotAsync(DateOnly? tu, DateOnly? den, bool ghiAnhTonKho)
     {
-        // 🔒 MỘT lượt tại một thời điểm. Chờ 2 giây rồi bỏ: job 15 phút/lần chạy lại được ngay, còn API thì
+        // 🔒 MỘT lượt tại một thời điểm cho mỗi tenant. Chờ 2 giây rồi bỏ: job chạy lại ở nhịp sau, còn API thì
         // trả `409` cho client (biết *"đang chạy"* thay vì tưởng mất dữ liệu).
-        await using var giuKhoa = await _khoaPhanTan.TryAcquireAsync(TenKhoaPhanTan, TimeSpan.FromSeconds(2));
+        var tenKhoa = ReportingLockKeys.TongHopTheoTenant(LazyServiceProvider.LazyGetService<ICurrentTenant>()?.Id);
+        await using var giuKhoa = await _khoaPhanTan.TryAcquireAsync(tenKhoa, TimeSpan.FromSeconds(2));
 
         if (giuKhoa is null)
         {
             throw new BusinessException(eCommerceConsts.ErrorCodes.KhongGianhDuocKhoa)
-                .WithData("khoa", TenKhoaPhanTan)
+                .WithData("khoa", tenKhoa)
                 .WithData("lyDo", "Một lượt tổng hợp KHÁC đang chạy — chờ rồi thử lại.");
         }
 
@@ -211,10 +216,43 @@ public class TongHopBaoCaoService : DomainService
     }
 
     /// <summary>
+    /// Danh sách tenant mà job phải chạy (`REP-002-arch` §5.7): host, rồi mọi `TenantId` có mốc, hoá đơn bán lẻ, đơn hàng hoặc tồn kho,
+    /// tăng dần. Repo không có danh mục tenant nên suy từ dữ liệu (khuôn `LoyaltyJobGate.LietKeTenantAsync`).
+    /// 🚨 Tắt filter tenant **có chủ**: chỉ lấy id tenant cho job, không ra client. UoW đọc đóng trước khi bên gọi đổi tenant.
+    /// </summary>
+    public async Task<IReadOnlyList<Guid?>> LietKeTenantAsync()
+    {
+        var tenant = new HashSet<Guid>();
+        var boLoc = LazyServiceProvider.LazyGetRequiredService<IDataFilter>();
+
+        using var uow = LazyServiceProvider.LazyGetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true);
+
+        using (boLoc.Disable<IMultiTenant>())
+        {
+            await GomTenantAsync(_moc, tenant);
+            await GomTenantAsync(_hoaDonBanLe, tenant);
+            await GomTenantAsync(_donHang, tenant);
+            await GomTenantAsync(_tonKho, tenant);
+        }
+
+        await uow.CompleteAsync();
+
+        return [null, .. tenant.Order()];
+    }
+
+    private async Task GomTenantAsync<TEntity>(IRepository<TEntity, Guid> repo, HashSet<Guid> tenant)
+        where TEntity : class, IEntity<Guid>, IMultiTenant
+    {
+        var truyVan = await repo.GetQueryableAsync();
+
+        tenant.UnionWith((await AsyncExecuter.ToListAsync(truyVan.Select(x => x.TenantId).Distinct())).OfType<Guid>());
+    }
+
+    /// <summary>
     /// 🆕 `WP-26` — **XỬ LÝ MỘT NGÀY, KHÔNG GIÀNH KHOÁ** (rebuild gọi dưới `report:rebuild`).
     ///
     /// 🔑 Tách khỏi <see cref="ChayAsync"/> để rebuild tenant A **không** phải giành khoá **toàn cục**
-    /// `report:tong-hop` (sẽ chặn job của tenant khác). Cùng đường đọc/hàm thuần/`DELETE`+`INSERT` theo ô
+    /// `report:tong-hop` (khoá của job và `POST /aggregate` cùng tenant). Cùng đường đọc/hàm thuần/`DELETE`+`INSERT` theo ô
     /// ⇒ chạy lại cùng ngày **thay thế**, không nhân đôi (`D-47` ①). Không đụng mốc.
     /// 📌 Trả **số dòng fact thật sự ghi lại** (để `RepRunLog.GhiCuaSo` cộng `RowsWritten`): ngày không đổi số ⇒ `0`.
     /// </summary>
@@ -316,8 +354,9 @@ public class TongHopBaoCaoService : DomainService
         if (ho.Count > 0)
         {
             Logger.LogInformation(
-                "Tổng hợp {TuNgay}..{DenNgay}: giữ nguyên mốc của {NguonGiuMoc} — còn ngày trước khoảng này chưa tổng hợp, " +
-                "lượt tự động kế tiếp sẽ chạy.",
+                "Tổng hợp {TuNgay}..{DenNgay}: giữ nguyên mốc của {NguonGiuMoc} — khoảng này không liền với mốc (còn ngày trước " +
+                "khoảng chưa tổng hợp, hoặc nguồn chưa có mốc mà khoảng kết thúc quá cũ). Lượt tự động kế tiếp chạy từ mốc, " +
+                "chưa có mốc thì chạy 30 ngày gần nhất.",
                 khoang.Tu, khoang.Den, string.Join(", ", ho));
         }
     }

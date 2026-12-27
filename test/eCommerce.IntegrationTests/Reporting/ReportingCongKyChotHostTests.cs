@@ -542,6 +542,21 @@ public partial class ReportingCongKyChotHostTests(LoyaltyHostFixture ha)
             return true;
         });
 
+    /// <summary>
+    /// Phần thân một tenant của vòng lặp trong worker tổng hợp (`REP-002-arch` §5.7). Một nhịp đủ chạy MỌI tenant có dữ liệu trong
+    /// DB test chung và bỏ qua tenant chưa có dữ liệu, nên ca cần "một lượt của đúng tenant này" gọi thẳng vào đây.
+    /// </summary>
+    private Task<bool> LuotCuaTenantAsync(Guid tenant)
+        => Task.Run(async () =>
+        {
+            using var scope = ha.Di.CreateScope();
+            var sp = scope.ServiceProvider;
+            var lam = typeof(ReportingAggregationWorker).GetMethod("ChayMotTenantAsync", BindingFlags.Instance | BindingFlags.NonPublic)!;
+
+            await (Task)lam.Invoke(sp.GetRequiredService<ReportingAggregationWorker>(), [sp, (Guid?)tenant])!;
+            return true;
+        });
+
     /// <summary>Worker nuốt lỗi vào `RepRunLog`/log, nên UoW không transactional chỉ lộ ở kết quả ghi.</summary>
     [Fact]
     public async Task Worker_rebuild_mo_UoW_transactional__luot_Succeeded()
@@ -568,7 +583,7 @@ public partial class ReportingCongKyChotHostTests(LoyaltyHostFixture ha)
     {
         var tenant = Guid.NewGuid();
 
-        await MotLuotWorkerAsync<ReportingAggregationWorker>(tenant);
+        await LuotCuaTenantAsync(tenant);
 
         var moc = await TrongUowAsync(sp => sp.GetRequiredService<IRepository<RptWatermark, Guid>>().GetListAsync(), tenant);
         Assert.Equal(2, moc.Count(x => x.LastAggregatedDate is not null));

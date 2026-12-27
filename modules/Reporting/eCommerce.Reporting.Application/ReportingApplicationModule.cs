@@ -27,7 +27,7 @@ public class ReportingApplicationModule : AbpModule
 {
     public override void ConfigureServices(ServiceConfigurationContext context)
     {
-        // 📌 Section `Reporting` (múi giờ, nhịp job, ngưỡng "sắp hết"). Mặc định trong `ReportingOptions`
+        // 📌 Section `Reporting` (múi giờ, ngưỡng "sắp hết"). Mặc định trong `ReportingOptions`
         // đã đúng ⇒ không cấu hình vẫn chạy được; cấu hình chỉ để **đổi** hành vi.
         Configure<ReportingOptions>(context.Services.GetConfiguration().GetSection("Reporting"));
     }

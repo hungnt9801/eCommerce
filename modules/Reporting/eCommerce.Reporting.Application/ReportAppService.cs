@@ -64,6 +64,7 @@ public class ReportAppService : ApplicationService, IReportAppService
         var khoang = KhoangTongHop.XacDinh(null, input.TuNgay, input.DenNgay, homNay);
 
         var ngayTongHopMoiNhat = await LayNgayTongHopMoiNhatAsync();
+        var (asOfUtc, isStale) = await LayDoTuoiAsync();
 
         if (khoang.Rong)
         {
@@ -73,6 +74,8 @@ public class ReportAppService : ApplicationService, IReportAppService
                 DenNgay = khoang.Den,
                 DaTongHop = false,
                 NgayTongHopMoiNhat = ngayTongHopMoiNhat,
+                AsOfUtc = asOfUtc,
+                IsStale = isStale,
                 DinhNghiaTien = DinhNghiaTien
             };
         }
@@ -102,6 +105,8 @@ public class ReportAppService : ApplicationService, IReportAppService
             TongSoChungTu = diem.Sum(x => x.SoChungTu),
             DaTongHop = dong.Count > 0,
             NgayTongHopMoiNhat = ngayTongHopMoiNhat,
+            AsOfUtc = asOfUtc,
+            IsStale = isStale,
             DinhNghiaTien = DinhNghiaTien,
             Diem = diem
         };
@@ -374,6 +379,28 @@ public class ReportAppService : ApplicationService, IReportAppService
         var dong = await AsyncExecuter.ToListAsync(truyVan.Where(x => x.SnapshotDate == ngayLoc));
 
         return (ngayLoc, dong);
+    }
+
+    /// <summary>
+    /// Độ tươi của số doanh thu (`REP-002` §6.2): `LastRunAtUtc` nhỏ nhất của hai mốc `BanLe`/`DonHang`. Không đọc mốc `TonKho` (mỗi
+    /// ngày chỉ đổi một lần). Một nguồn chưa có lượt nào ⇒ cả hai `null`: lấy giờ của nguồn kia là báo số tươi hơn thật.
+    /// </summary>
+    private async Task<(DateTime? AsOfUtc, bool? IsStale)> LayDoTuoiAsync()
+    {
+        var lanChay = (await _moc.GetListAsync())
+            .Where(x => x.Nguon != NguonBaoCao.TonKho && x.LastRunAtUtc is not null)
+            .Select(x => x.LastRunAtUtc!.Value)
+            .ToList();
+
+        if (lanChay.Count < 2)
+        {
+            return (null, null);
+        }
+
+        var asOfUtc = DateTime.SpecifyKind(lanChay.Min(), DateTimeKind.Utc);
+        var nguong = ReportingSettingNames.DocStaleSeconds(await SettingProvider.GetOrNullAsync(ReportingSettingNames.StaleSeconds));
+
+        return (asOfUtc, Clock.Now.ToUniversalTime() - asOfUtc > TimeSpan.FromSeconds(nguong));
     }
 
     private async Task<DateOnly?> LayNgayTongHopMoiNhatAsync()

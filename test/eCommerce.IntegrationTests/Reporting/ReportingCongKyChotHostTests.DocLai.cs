@@ -33,7 +33,7 @@ public partial class ReportingCongKyChotHostTests
     }
 
     /// <summary>Hoá đơn 100.000 tạo lúc 10:00 giờ VN của ngày.</summary>
-    private async Task<Guid> HoaDonAsync(Guid tenant, DateOnly ngay)
+    private async Task<Guid> HoaDonAsync(Guid? tenant, DateOnly ngay)
     {
         var id = Guid.NewGuid();
 
@@ -73,7 +73,7 @@ public partial class ReportingCongKyChotHostTests
         return id;
     }
 
-    private Task LuotTuDongAsync(Guid tenant) => MotLuotWorkerAsync<ReportingAggregationWorker>(tenant);
+    private Task LuotTuDongAsync(Guid tenant) => LuotCuaTenantAsync(tenant);
 
     private Task<KetQuaTongHopDto> TongHopTayAsync(Guid tenant, DateOnly tu, DateOnly den)
         => TrongUowAsync(sp => sp.GetRequiredService<TongHopBaoCaoService>().ChayAsync(tu, den, ghiAnhTonKho: false), tenant);
