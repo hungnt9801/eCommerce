@@ -2,7 +2,7 @@
 
 - SRS: [`rep-002-bao-cao-doanh-thu-lai-gop.md`](../features/reporting/rep-002-bao-cao-doanh-thu-lai-gop.md) §8.1, §14
 - WP-32, hàng `W32-4`, nhánh `feat/gd3-wp32-bao-cao-lai-gop` · viết phiên `N318`, 28/12/2026
-- Lượt này chỉ có testplan và test còn thiếu. Kiểm màn trên Host thật, probe HTTP, E2E và ảnh `#19`: **chưa làm** (§5).
+- Lượt 1: testplan và test còn thiếu. Lượt 3: probe HTTP (§4a) và kiểm màn trên Host thật (§4b). E2E và ảnh `#19`: **chưa làm** (§5).
 
 Viết tắt tệp: `U/` = `test/eCommerce.Tests/Reporting/` · `I/` = `test/eCommerce.IntegrationTests/Reporting/` ·
 `FE` = `apps/admin-web/lib/report-gross-margin.test.ts` · `Host.*` = `I/ReportingCongKyChotHostTests.*.cs`.
@@ -42,7 +42,7 @@ Viết tắt tệp: `U/` = `test/eCommerce.Tests/Reporting/` · `I/` = `test/eCo
 | Hành vi của màn lãi gộp | Tầng phủ |
 |---|---|
 | Quyền dựng/không dựng vùng, năm cờ, `null` ra `—`, `daTongHop = false`, nhãn thiếu phí, hàng SKU, nhãn tạm tính, cảnh báo số cũ, nội dung CSV, khoá i18n vi/en | `FE` (Vitest, `node`) |
-| Bấm lọc SKU, chuyển trang, đổi khoảng ngày, bấm Thử lại, tải tệp CSV | **Chưa phủ** ở Vitest; cần trình duyệt (E2E hoặc kiểm tay, lượt 3) |
+| Bấm lọc SKU, chuyển trang, đổi khoảng ngày, bấm Thử lại, tải tệp CSV | Không phủ ở Vitest. Đã bấm trên trình duyệt (§4b), trừ *Thử lại*; chưa có test tự động |
 
 ## 2. Số ca theo tầng (K-06)
 
@@ -106,11 +106,90 @@ Handover không ghi mã thoát, tệp:dòng hay tên ca của từng đối ch�
 
 Không chạy lại ở lượt này: `eCommerce.IntegrationTests`, `pnpm build`, `gen:api`, E2E, `kiem-tat-ca.ps1`.
 
+## 4a. Lượt 3 — Host thật, probe HTTP (`D-716` ①(5))
+
+Môi trường: DB nháp mới `ecommerce_w32l3_n318` (PostgreSQL 5433, migrate bằng `DbMigrator`, 77 migration), Redis 6380 database 7,
+Host `Development` từ bản build của HEAD `423a922e`. Script tạm ở `apps/admin-web/e2e/.run/n318l3/` (gitignored).
+
+Dữ liệu gieo qua API: kho, phiếu nhập 23 SKU, giá vốn **đã duyệt** cho `SKU-01`…`SKU-22` (60% giá bán), `SKU-23` không có giá vốn,
+3 hoá đơn quầy, rồi `POST /api/v1/reports/aggregate` `01/11`–`28/12`. Ba chỗ **không** qua API (SQL trên DB nháp): lùi ngày một hoá đơn về
+`15/11`; tạo ba tài khoản thử (`e2e_l3_xem` = vai trò chỉ có `eCommerce.Reports`, cấp bằng `PUT /api/v1/settings/permissions`;
+`e2e_l3_khong` = không vai trò); tắt cờ buộc đổi mật khẩu của `admin`.
+
+Số tính tay: kỳ `11/2026` doanh thu thuần `40.000 − 2.000 = 38.000`, giá vốn `24.000`, lãi gộp `14.000`, tỷ lệ `36,84%`;
+ngày `28/12` doanh thu `2.760.000 − 5.000 = 2.755.000`. API trả đúng các số này.
+
+| # | Người gọi | Lời gọi (`GET /api/v1/reports/…`) | `HTTP STATUS` | Điều thấy trong body |
+|---|---|---|---|---|
+| P1 | `admin` | `gross-margin`, `11/2026` | 200 | `14000`, `0.368421…`, cầu nối `16000 − 2000 = 14000`, `costMissing=false` |
+| P2 | `admin` | `gross-margin`, `28/12` | 200 | `costAmount`, `grossProfitAmount`, `grossMarginPercent`, `cauNoi` đều `null`; `costMissing=true` |
+| P3 | `admin` | `gross-margin`, `theoThang=true` | 200 | `2026-11` có số, `2026-12` lãi gộp `null` |
+| P4 | `admin` | `data-quality` | 200 | `costMissingCount=1` |
+| P5 | `xem` (không có `GrossMargin`) | `gross-margin` | **403** | body rỗng |
+| P6 | `xem` | `data-quality` | 200 | chỉ số đếm (đúng thiết kế: quyền `Reports` là đủ) |
+| P7 | không vai trò | `gross-margin` · `data-quality` | **403** · **403** | |
+| P8 | không token | `gross-margin` · `data-quality` | **401** · **401** | |
+| P9 | `admin` | `batBuocCoGiaVon=true`, `28/12` | **409** | `eCommerce:Reports:0018` |
+| P10 | `admin` | `batBuocCoGiaVon=true`, `11/2026` | 200 | đủ giá vốn |
+| P11 | `admin` | `batBuocCoGiaVon=true&sku=L3-SKU-01`, `28/12` | **409** | `0018` — SKU đang lọc đủ giá vốn nhưng phạm vi còn thiếu (`D-714` (2)) |
+| P12 | `admin` | `sku=L3-SKU-01`, `01/11`–`28/12` | 200 | tổng kỳ **bằng** lời gọi không lọc (`2793000`, `7000`, `costMissing=true`); `tongSoSku=1`; hàng SKU `30000/18000/12000`; `cauNoi=null` |
+| P13 | `admin` | `skipCount=20&maxResultCount=20`, `28/12` | 200 | `tongSoSku=23`, 3 hàng |
+| P14 | `admin` | `maxResultCount=501` | **400** | validation |
+| P15 | `admin` | khoảng `09/2026` | 200 | `daTongHop=false` (API vẫn trả `0` cho giá vốn, lãi gộp ⇒ FE phải không hiện) |
+
+Quan sát (không phải lỗi của hàng này, chưa kiểm lịch sử): body `409` có `message = "An internal error occurred during your request!"`
+kể cả khi gửi `Accept-Language: vi`; mã và `data.lyDo` đúng.
+
+## 4b. Lượt 3 — màn `/report/revenue` trên trình duyệt
+
+Chromium (Playwright, script tạm), `next start` trên bản `.next` build lúc 04:47 ngày 28/12 (sau `bc322504`), cùng Host và dữ liệu của §4a.
+Ảnh và CSV ở `apps/admin-web/e2e/.run/n318l3/` (không commit); đã mở xem ảnh `s1`, `s2`, `s4`, `s5`, `s6`, `s7`.
+
+| # | Thao tác | Điều thấy | So với `REP-002` §10, arch §9.2 |
+|---|---|---|---|
+| U1 | `admin`, mặc định 30 ngày (có dòng thiếu giá vốn) | Ô giá vốn, lãi gộp, tỷ lệ và cả cầu nối là `—`; cờ *"chưa có giá vốn — xem PRC-001"*; dòng `28/12` mang *(tạm tính)*, ngày đã qua không mang; *"đang hiện 20 / 23 SKU"*; hàng `SKU-23` giá vốn `—` | khớp |
+| U2 | Đổi ngày sang `01/11`–`30/11`, bấm *Xem* | `38.000 / 2.000 / 24.000 / 14.000 / 36,84%`; cầu nối `16.000 − 2.000 = 14.000`; không cờ nào | khớp số tính tay |
+| U3 | Tích *Gom theo tháng* | 2 điểm: `2026-11` có lãi gộp, `2026-12 (tạm tính)` `—` kèm ghi chú | khớp |
+| U4 | Lọc `L3-SKU-01`, bấm *Lọc* | Tổng kỳ không đổi; nhãn *"tổng của mọi SKU trong kỳ, không riêng SKU đang lọc"*; *"1 / 1 SKU"*; lãi gộp kỳ, điểm và cầu nối trống | khớp (`D-714`) |
+| U5 | Bấm *Sau* rồi *Trước* ở bảng SKU | Trang 2: `21–23 / 23`, *"đang hiện 3 / 23 SKU"*; 4/4 lần sang trang đạt; quay lại trang 1 đạt | khớp |
+| U6 | Khoảng `09/2026` | Vùng lãi gộp chỉ có *"Chưa tổng hợp — chưa có số lãi gộp"*, không ô số, không bảng, không nút CSV | khớp ở vùng lãi gộp; vùng doanh thu xem `F2` |
+| U7 | Lùi `LastRunAtUtc` 1 giờ (SQL) rồi tải lại | *"Số liệu mới tới 28/12/2026 · Bản tính lúc …"* và cảnh báo *Số cũ* | khớp |
+| U8 | `e2e_l3_xem` (chỉ `Reports`), kể cả URL có `sku=` | Không có vùng lãi gộp, không chữ *Lãi gộp*/*Giá vốn* trên trang; HTML không có `grossProfitAmount`, `costAmount`, giá trị `24.000` hay hàng SKU; `GET /api/proxy/v1/reports/gross-margin` = **403** | khớp (`D-568`) |
+| U9 | *Xuất CSV lãi gộp* khi thiếu giá vốn (mặc định; theo tháng) | BOM có; 6 cột, **không** có *Lãi gộp*, *Tỷ lệ lãi gộp*; ô giá vốn thiếu để trống, không `0` | khớp (TC-17) |
+| U10 | *Xuất CSV lãi gộp* khi đủ giá vốn (`11/2026`) | 8 cột; `2026-11-15;38000;2000;24000;0;0;14000;0.3684210526315789` | khớp; tỷ lệ xuất dạng tỷ số thô |
+
+### Phát hiện (chưa sửa; giao `fe`)
+
+**F1 — điều hướng mềm cùng route không phải lúc nào cũng đổi màn.** Bấm một `Link` chỉ đổi query: request `?_rsc=` trả `200` nhưng URL và nội dung giữ nguyên.
+
+- Tái hiện: mở `/230222/report/revenue?tu=2026-11-01&den=2026-12-28&theoThang=true&sku=L3-SKU-01`, chờ tải xong, bấm *Bỏ lọc*.
+  Mong đợi: hết lọc. Thực tế: 1/3 lần đạt; 2 lần còn lọc sau 8 giây, bấm lại cũng không đổi. Mở thẳng đúng `href` đó thì đúng.
+- *Mặc định 30 ngày* (link có trước `WP-32`): `admin` đạt 5/8, `e2e_l3_xem` đạt 0/8 (người này không có vùng lãi gộp).
+- Đối chứng ngoài `WP-32`: tab ở `/230222/order/manage` đạt 1/4; `product/item`, `customer/list`, link sang route khác đạt 4/4.
+- Không bị: *Xem*, *Lọc* (form `GET`), phân trang SKU (`router.push`).
+- Kết luận được: triệu chứng có cả ở chỗ `WP-32` không đụng. **Chưa** xác định nguyên nhân, và **chưa** đo ở `next dev`, bản Linux hay commit trước
+  `bc322504`, nên chưa tách được lỗi sản phẩm với lỗi của bản build cục bộ này (`next start` cảnh báo `output: standalone`).
+
+**F2 — vùng doanh thu vẫn hiện số `0` khi `daTongHop = false`.** Khoảng `09/2026`: bốn ô tổng là `—`, nhưng câu dưới biểu đồ ghi
+*"Tổng doanh thu 0 (bán lẻ 0, đơn hàng 0)"* và bảng có 30 dòng `0`. §10 (hàng *Banner độ tươi*, *Trạng thái rỗng*) đòi không hiện `0` và không hiện
+bảng trống (BR-013). Diff `bc322504` không đổi phần logic này, nên là hành vi có sẵn.
+
+Quan sát nhỏ: nhãn ngày đầu và cuối của trục biểu đồ tràn ra ngoài khung thẻ (biểu đồ doanh thu, không thuộc vùng lãi gộp).
+
+### Chưa kiểm được ở lượt 3
+
+- Khối lỗi và nút *Thử lại* của vùng lãi gộp (không tạo được lỗi riêng cho `gross-margin`).
+- Cờ `readModelBeforeGrossMargin`, `feesNotAggregated`, `settlementPending`; kỳ `DaChot` (TC-79).
+- Nhãn thiếu phí ship, phí sàn (TC-91 ⑦): dữ liệu gieo không có đơn hàng.
+- Máy chủ Next có gọi `gross-margin` cho người không quyền hay không: Host không ghi log từng request; chỉ kiểm được HTML và BFF, phần không gọi dựa vào Vitest.
+- Tiếng Anh, theme tối, màn hẹp.
+
 ## 5. Chưa phủ / nợ
 
 | Nợ | Lý do | Chủ · hạn |
 |---|---|---|
-| Màn lãi gộp chưa xem trên Host thật; probe HTTP; E2E; ảnh `#19`; thao tác bấm | giao lượt 3 của `W32-4` | `qa` · `W32-4` lượt 3 |
+| E2E; ảnh `#19` | ảnh cần container Linux (`D-405`) | `qa` · `W32-4` lượt 4 |
+| `F1`, `F2` và các mục *Chưa kiểm được* ở §4b | phát hiện ở lượt 3 | `F1`, `F2`: `fe` · `W32-4`; phần chưa kiểm: `qa` · trước release |
 | `TC-23` của SRS (đổi `TaxRateSchedule` không đổi báo cáo cũ, integration) chưa viết. Đừng nhầm với ca E2E cùng tên của `D-715`, đã xử lý ở `45fdf23f` | cách ly đã được chặn bằng tham chiếu assembly (`TC32_…`); ca integration cần seed biểu thuế | `qa` · khi có WP chiều thuế suất |
 | `TC-31` thiếu ngữ cảnh tenant ⇒ từ chối | chưa có ca riêng; hiện dựa vào query filter và `[Authorize]` cấp class | `qa` · trước release |
 | `TC-19`, `TC-26`, `TC-27` (đọc khi job ghi, 2 instance, Redis chết) | chưa có ca đúng tên; `TC80`/`TC81` chỉ phủ khoá và ghi song song trên PostgreSQL | `qa` · trước release |
