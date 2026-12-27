@@ -675,6 +675,30 @@ public class DocLaiKhoangTests
         Assert.All(new[] { NguonBaoCao.BanLe, NguonBaoCao.DonHang }, x => Assert.Equal((HomNay, Luc), bo.MocCua(x)));
     }
 
+    /// <summary>
+    /// `TC-94` (b), `BR-REP-002-006`/`013`: hai lời gọi tay trên cùng một mốc (`D-711`). Từ `mốc + 1` tới hôm nay là không liền
+    /// ⇒ giữ cả ba trường của mốc; từ đúng ngày của mốc tới hôm nay là liền ⇒ mốc = hôm nay. Ô được ghi ở cả hai ca.
+    /// </summary>
+    [Theory]
+    [InlineData(8, false)]
+    [InlineData(9, true)]
+    public async Task TC94_b_goi_tay_tu_moc_cong_1_giu_ca_ba_truong__tu_ngay_cua_moc_thi_moc_tien(int tuLui, bool lien)
+    {
+        var bo = new Bo();
+        bo.GieoMoc(NguonBaoCao.BanLe, Lui(9));
+        bo.GieoMoc(NguonBaoCao.DonHang, Lui(9));
+        bo.GieoHoaDon(Lui(8));
+        bo.GieoHoaDon(HomNay);
+
+        await bo.TongHop.ChayAsync(Lui(tuLui), HomNay, ghiAnhTonKho: false);
+
+        Assert.Equal(100_000m, bo.DoanhThu(Lui(8), NguonBaoCao.BanLe));
+        Assert.Equal(100_000m, bo.DoanhThu(HomNay, NguonBaoCao.BanLe));
+        Assert.All(new[] { NguonBaoCao.BanLe, NguonBaoCao.DonHang },
+            x => Assert.Equal(lien ? (HomNay, Luc) : (Lui(9), LucCu), bo.MocCua(x)));
+        Assert.Equal(lien, bo.Moc.TatCa.Single(x => x.Nguon == NguonBaoCao.BanLe).LastRowCount > 0);
+    }
+
     // ═════════════════════════ `SoSanhO` — đổi bất kỳ cột nào cũng phải thấy ═════════════════════════
 
     private static readonly DongSuKienBanHang DongGoc = new(

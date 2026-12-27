@@ -31,7 +31,7 @@ public class LaiGopDocAppServiceTests
     private static readonly DateOnly F = new(2026, 12, 3);
 
     private sealed record Sp(
-        string Ma, decimal ThanhTien, decimal? GiaVon, decimal SoLuong = 1m, decimal? Vat = null);
+        string Ma, decimal ThanhTien, decimal? GiaVon, decimal SoLuong = 1m, decimal? Vat = null, decimal TienVat = 0m);
 
     private sealed class KyGia : ICongKyChot
     {
@@ -83,7 +83,7 @@ public class LaiGopDocAppServiceTests
                 nguon, Guid.NewGuid(), "CT", ngay, Luc, null, null, null, chietKhau, phiSan, phiShip, laDonSan);
             var nguonDong = dong
                 .Select(x => new DongBanHangNguon(
-                    Guid.NewGuid(), chungTu.ChungTuId, x.Ma, null, x.SoLuong, x.ThanhTien, 0m, x.ThanhTien, x.Vat, 0m))
+                    Guid.NewGuid(), chungTu.ChungTuId, x.Ma, null, x.SoLuong, x.ThanhTien, 0m, x.ThanhTien, x.Vat, x.TienVat))
                 .ToList();
             var kq = TongHopDoanhThu.TinhNgay([chungTu], nguonDong);
             var moi = kq.TongHop.Single();
@@ -132,6 +132,9 @@ public class LaiGopDocAppServiceTests
                 typeof(RptAggDailySales).GetProperty(ten)!.SetValue(o, null);
             }
         }
+
+        public Task<BaoCaoDoanhThuDto> DoanhThuAsync(DateOnly tu, DateOnly den, bool theoThang)
+            => _doc.GetDoanhThuAsync(new DoanhThuInput { TuNgay = tu, DenNgay = den, TheoThang = theoThang });
 
         public Task<GrossMarginReportDto> LaiGopAsync(
             DateOnly? tu = null, DateOnly? den = null, string? sku = null, bool batBuoc = false, NguonBaoCao? nguon = null,
@@ -213,6 +216,34 @@ public class LaiGopDocAppServiceTests
         Assert.Equal(["2026-11", "2026-12"], kq.Diem.Select(x => x.Nhan));
         Assert.Equal([9_000m, 45_000m], kq.Diem.Select(x => x.GrossProfitAmount!.Value));
         Assert.Equal(54_000m, kq.GrossProfitAmount);
+    }
+
+    /// <summary>`TC-04`, `BR-REP-002-004`: điểm tháng của báo cáo doanh thu = tổng các điểm ngày của tháng đó, ở mọi cột.</summary>
+    [Fact]
+    public async Task TC04_doanh_thu_diem_thang_bang_tong_cac_diem_ngay_cua_thang()
+    {
+        var bo = new Bo();
+        bo.Gieo(new DateOnly(2026, 11, 30), NguonBaoCao.BanLe, new Sp("A", 10_000m, 1_000m, TienVat: 800m));
+        bo.Gieo(D, NguonBaoCao.BanLe, new Sp("A", 20_000m, 2_000m, TienVat: 1_600m));
+        bo.Gieo(D, NguonBaoCao.DonHang, new Sp("B", 5_000m, 500m, TienVat: 400m));
+        bo.Gieo(E, NguonBaoCao.DonHang, new Sp("B", 30_000m, 3_000m, TienVat: 2_400m));
+
+        var ngay = await bo.DoanhThuAsync(new DateOnly(2026, 11, 30), F, theoThang: false);
+        var thang = await bo.DoanhThuAsync(new DateOnly(2026, 11, 30), F, theoThang: true);
+
+        Assert.Equal(["2026-11", "2026-12"], thang.Diem.Select(x => x.Nhan));
+        Assert.All(thang.Diem, m =>
+        {
+            var cacNgay = ngay.Diem.Where(x => x.Nhan.StartsWith(m.Nhan, StringComparison.Ordinal)).ToList();
+
+            Assert.Equal(
+                (cacNgay.Sum(x => x.DoanhThuBanLe), cacNgay.Sum(x => x.DoanhThuDonHang), cacNgay.Sum(x => x.TongDoanhThu),
+                    cacNgay.Sum(x => x.TienVat), cacNgay.Sum(x => x.SoChungTu)),
+                (m.DoanhThuBanLe, m.DoanhThuDonHang, m.TongDoanhThu, m.TienVat, m.SoChungTu));
+        });
+        Assert.Equal([10_000m, 55_000m], thang.Diem.Select(x => x.TongDoanhThu));
+        Assert.Equal([800m, 4_400m], thang.Diem.Select(x => x.TienVat));
+        Assert.Equal(ngay.TongDoanhThu, thang.TongDoanhThu);
     }
 
     [Theory]

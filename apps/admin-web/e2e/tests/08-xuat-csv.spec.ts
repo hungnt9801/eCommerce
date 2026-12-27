@@ -1,6 +1,5 @@
 import fs from "node:fs";
 import { expect, test } from "@playwright/test";
-import { tongHopBaoCao } from "../support/api";
 import { BUSINESS } from "../support/env";
 import { dangNhap, homNayVn } from "../support/ui";
 
