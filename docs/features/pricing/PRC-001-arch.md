@@ -237,8 +237,8 @@ public interface ICostFeedLookup
 
 - **Hiện thực (adapter):** tệp mới `modules/Inventory/eCommerce.Inventory.Application/CostFeedLookupAdapter.cs`,
   `public class CostFeedLookupAdapter : ICostFeedLookup, ITransientDependency` — **cùng khuôn đăng ký** `StockReservationGateway`
-  (`modules/Inventory/eCommerce.Inventory.Application/StockReservationGateway.cs:11`). ABP tự đăng ký theo `ITransientDependency`
-  ⇒ **không** sửa `InventoryApplicationModule` (`InventoryApplicationModule.cs:11-17` trống `AbpModule`).
+  (`modules/Inventory/eCommerce.Inventory.Application/StockReservationGateway.cs:11`), nhưng **phải** thêm
+  `[ExposeServices(typeof(ICostFeedLookup))]`: tên lớp không kết thúc bằng `CostFeedLookup` nên ABP không tự gắn interface (`D-688`). **Không** sửa `InventoryApplicationModule` (`InventoryApplicationModule.cs:11-17` trống `AbpModule`).
 - **Dữ liệu đọc (trong Inventory.Domain — hợp lệ vì adapter nằm trong module Inventory):** sổ cái `StockLedgerEntry`
   (`StockLedger.cs:243-308`) cho **số lượng có dấu** (chỉ `StockLedgerEntry` **đã ghi sổ** — dòng chỉ sinh khi `GhiSo`)
   và **join** `StockDocumentLine.UnitPrice` (`StockDocument.cs:361-367`) qua `ReferenceLineId` (`StockLedger.cs:273`) để lấy
