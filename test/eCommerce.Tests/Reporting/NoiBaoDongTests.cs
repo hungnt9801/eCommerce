@@ -14,7 +14,7 @@ namespace eCommerce.Tests.Reporting;
 
 /// <summary>
 /// `REP-002` lát 2d2a (`REP-002-arch` §5.4) — bao đóng S đã nối vào job, đơn vẫn theo ngày tạo, gồm nhánh `GiuOMo` (`D-707`,
-/// TC-99 ⑫ ⑬) trên fact gieo sẵn. Đối chiếu (TC-99 ⑭) và PostgreSQL thật: `ReportingCongKyChotHostTests.BaoDong`.
+/// TC-99 ⑫ ⑬) trên fact gieo sẵn. Ghim cờ `DonHangTheoMocGiao = false` (K5) và KHÔNG đăng ký cổng vận đơn: cờ tắt mà gọi cổng thì đỏ. Đối chiếu (TC-99 ⑭) và PostgreSQL thật: `ReportingCongKyChotHostTests.BaoDong`.
 /// </summary>
 public class NoiBaoDongTests
 {
@@ -81,7 +81,7 @@ public class NoiBaoDongTests
                 HoaDon, DongHoaDon, DonHang, DongDonHang, new RepoBaoCaoGia<InventoryItem>(), new RepoBaoCaoGia<Warehouse>(),
                 Fact, Agg, new RepoBaoCaoGia<RptFactInventorySnapshot>(), new RepoBaoCaoGia<RptDimDate>(),
                 new RepoBaoCaoGia<RptDimProduct>(), new RepoBaoCaoGia<RptDimStore>(), new RepoBaoCaoGia<RptDimStaff>(),
-                Moc, new KhoaBaoCaoGia(), Options.Create(new ReportingOptions()), DongHo, new GuidBaoCaoGia(),
+                Moc, new KhoaBaoCaoGia(), Options.Create(new ReportingOptions { DonHangTheoMocGiao = false }), DongHo, new GuidBaoCaoGia(),
                 new CongKyChotGia(KyChot), new GiaVonGia(), new CaiDatBaoCaoGia())
             {
                 LazyServiceProvider = new AbpLazyServiceProvider(

@@ -227,6 +227,15 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
             return ChuyenKyChot(ky, alreadyClosed: true);
         }
 
+        // Chốt lúc này là khoá luôn doanh thu của đơn chưa giao (`D-705`). Kỳ chỉ có bán lẻ cũng không miễn.
+        if (!_tuyChon.Value.DonHangTheoMocGiao)
+        {
+            throw new BusinessException(ReportingErrorCodes.ChotKyKhiCoMocGiaoTat)
+                .WithData("tu", input.FromDate)
+                .WithData("den", input.ToDate)
+                .WithData("lyDo", "Đơn hàng đang tính theo ngày tạo đơn — bật Reporting:DonHangTheoMocGiao và rebuild doanh thu khoảng mở trước khi chốt kỳ.");
+        }
+
         // 🚨 Hai kỳ `DaChot` chồng nhau ⇒ 0012 (kiểm TRƯỚC; EXCLUDE ở DB là hàng rào cuối).
         var q = await _kyChot.GetQueryableAsync();
         var kyKhac = ky?.Id ?? Guid.Empty;

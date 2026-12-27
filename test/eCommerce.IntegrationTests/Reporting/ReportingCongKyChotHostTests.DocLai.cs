@@ -69,6 +69,7 @@ public partial class ReportingCongKyChotHostTests
 
         await SuaAsync("""update "OrdOrders" set "CreationTime" = $2 where "Id" = $1""",
             id, ngay.ToDateTime(new TimeOnly(3, 0), DateTimeKind.Utc));
+        await GiaoNeuCoBatAsync(tenant, id, ngay);
         return id;
     }
 
@@ -105,7 +106,7 @@ public partial class ReportingCongKyChotHostTests
     private Task<List<RptAggDailySales>> GopAsync(Guid tenant)
         => TrongUowAsync(sp => sp.GetRequiredService<IRepository<RptAggDailySales, Guid>>().GetListAsync(), tenant);
 
-    private Task ChotKyAsync(Guid tenant, DateOnly tu, DateOnly den)
+    private Task ChotKyAsync(Guid? tenant, DateOnly tu, DateOnly den)
         => TrongUowAsync(async sp =>
         {
             var ky = new RepPeriodClose(Guid.NewGuid(), tu, den, LyDoChot, "r2c2-" + Guid.NewGuid());
@@ -123,9 +124,12 @@ public partial class ReportingCongKyChotHostTests
     // ═════════════════════════ TC-88 + ba ca "qua worker" ═════════════════════════
 
     /// <summary>Đỏ trên code trước lát 2c2: lượt sau thấy `mốc + 1 &gt; hôm nay` nên không đọc gì. Chỉ hôm nay đổi ⇒ một cửa sổ.</summary>
-    [Fact]
-    public async Task TC88_hoa_don_ban_sau_luot_dau_cua_ngay__vao_o_hom_nay__WindowsTotal_1()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(null)]
+    public async Task TC88_hoa_don_ban_sau_luot_dau_cua_ngay__vao_o_hom_nay__WindowsTotal_1(bool? theoMocGiao)
     {
+        using var co = DatCoMocGiao(theoMocGiao);
         var (tenant, homNay) = (Guid.NewGuid(), await HomNayAsync());
         await HoaDonAsync(tenant, homNay);
         await HoaDonAsync(tenant, homNay.AddDays(-1));
@@ -146,9 +150,12 @@ public partial class ReportingCongKyChotHostTests
     }
 
     /// <summary>Chứng từ của hôm qua phát sinh sau lượt cuối của hôm qua cũng vào. Ngày đầu và ngày cuối của khoảng đổi ⇒ ba cửa sổ.</summary>
-    [Fact]
-    public async Task TC88_chung_tu_muon_cua_ngay_dau_khoang_va_hom_nay__WindowsTotal_3_du_chi_ghi_hai_o()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(null)]
+    public async Task TC88_chung_tu_muon_cua_ngay_dau_khoang_va_hom_nay__WindowsTotal_3_du_chi_ghi_hai_o(bool? theoMocGiao)
     {
+        using var co = DatCoMocGiao(theoMocGiao);
         var (tenant, homNay) = (Guid.NewGuid(), await HomNayAsync());
         await HoaDonAsync(tenant, homNay.AddDays(-1));
         await LuotTuDongAsync(tenant);
@@ -173,9 +180,12 @@ public partial class ReportingCongKyChotHostTests
     /// Dữ liệu không đổi ⇒ 0 dòng log mới, từng dòng fact giữ nguyên Id, mốc chạy vẫn tiến. Đơn giá lẻ 4 chữ số: DB làm tròn cột fact về 2,
     /// nên so số chưa làm tròn thì ô này bị ghi lại ở mọi nhịp.
     /// </summary>
-    [Fact]
-    public async Task TC89_khong_o_nao_doi__0_dong_RepRunLog__fact_giu_Id__LastRunAtUtc_van_tien()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(null)]
+    public async Task TC89_khong_o_nao_doi__0_dong_RepRunLog__fact_giu_Id__LastRunAtUtc_van_tien(bool? theoMocGiao)
     {
+        using var co = DatCoMocGiao(theoMocGiao);
         var (tenant, homNay) = (Guid.NewGuid(), await HomNayAsync());
         await HoaDonAsync(tenant, homNay);
         await DonAsync(tenant, homNay.AddDays(-1), 1000.1254m);
@@ -194,9 +204,12 @@ public partial class ReportingCongKyChotHostTests
 
     // ═════════════════════════ TC-82 ═════════════════════════
 
-    [Fact]
-    public async Task TC82_chi_o_DonHang_doi__fact_va_o_gop_BanLe_cung_ngay_giu_nguyen()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(null)]
+    public async Task TC82_chi_o_DonHang_doi__fact_va_o_gop_BanLe_cung_ngay_giu_nguyen(bool? theoMocGiao)
     {
+        using var co = DatCoMocGiao(theoMocGiao);
         var (tenant, homNay) = (Guid.NewGuid(), await HomNayAsync());
         await HoaDonAsync(tenant, homNay);
         await DonAsync(tenant, homNay);
@@ -218,9 +231,12 @@ public partial class ReportingCongKyChotHostTests
 
     // ═════════════════════════ TC-89 — kỳ đã chốt ═════════════════════════
 
-    [Fact]
-    public async Task TC89_chot_ky_roi_chay_ngay_dau_ky_moi__Succeeded__o_da_chot_khong_doi()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(null)]
+    public async Task TC89_chot_ky_roi_chay_ngay_dau_ky_moi__Succeeded__o_da_chot_khong_doi(bool? theoMocGiao)
     {
+        using var co = DatCoMocGiao(theoMocGiao);
         var (tenant, homNay) = (Guid.NewGuid(), await HomNayAsync());
         await HoaDonAsync(tenant, homNay.AddDays(-2));
         await DonAsync(tenant, homNay.AddDays(-1));
@@ -241,9 +257,12 @@ public partial class ReportingCongKyChotHostTests
         Assert.Equal(gopDaChot, (await GopAsync(tenant)).Where(x => x.BusinessDate < homNay).Select(x => x.Id).Order());
     }
 
-    [Fact]
-    public async Task TC89_ngay_tu_moc_cong_1_thuoc_ky_DaChot__van_0011__moc_giu_nguyen()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(null)]
+    public async Task TC89_ngay_tu_moc_cong_1_thuoc_ky_DaChot__van_0011__moc_giu_nguyen(bool? theoMocGiao)
     {
+        using var co = DatCoMocGiao(theoMocGiao);
         var (tenant, homNay) = (Guid.NewGuid(), await HomNayAsync());
         await TongHopTayAsync(tenant, homNay.AddDays(-29), homNay.AddDays(-2));   // mốc = hôm nay − 2
         await ChotKyAsync(tenant, homNay.AddDays(-1), homNay.AddDays(-1));
@@ -259,9 +278,12 @@ public partial class ReportingCongKyChotHostTests
 
     // ═════════════════════════ TC-30, TC-44 ①② ═════════════════════════
 
-    [Fact]
-    public async Task TC30_TC44_chung_tu_huy__trong_khoang_doc_lai_thi_tu_giam__cu_hon_thi_goi_tay_moi_giam()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(null)]
+    public async Task TC30_TC44_chung_tu_huy__trong_khoang_doc_lai_thi_tu_giam__cu_hon_thi_goi_tay_moi_giam(bool? theoMocGiao)
     {
+        using var co = DatCoMocGiao(theoMocGiao);
         var (tenant, homNay) = (Guid.NewGuid(), await HomNayAsync());
         var (gan, xa) = (homNay.AddDays(-1), homNay.AddDays(-5));
         await HoaDonAsync(tenant, gan);

@@ -4,6 +4,7 @@ using eCommerce.Loyalty.Tests.HaTang;
 using eCommerce.Orders;
 using eCommerce.Pos;
 using eCommerce.Reporting;
+using eCommerce.ShippingHub.Deliveries;
 using eCommerce.Tests.Reporting.HaTang;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -155,19 +156,28 @@ public class DocLaiKhoangTests
         public CaiDatBaoCaoGia CaiDat { get; } = new();
         public DongHoBaoCaoGia DongHo { get; } = new(Luc);
         public LogGhi<TongHopBaoCaoService> NhatKy { get; } = new();
+        public CongVanDonGia VanDon { get; } = new();
         public TongHopBaoCaoService TongHop { get; }
 
-        public Bo()
+        private readonly bool _theoMocGiao;
+
+        /// <param name="theoMocGiao">`null` ⇒ không cấu hình cờ (mặc định bật).</param>
+        public Bo(bool? theoMocGiao = null)
         {
+            var tuyChon = theoMocGiao is { } co ? new ReportingOptions { DonHangTheoMocGiao = co } : new ReportingOptions();
+            _theoMocGiao = tuyChon.DonHangTheoMocGiao;
             TongHop = new TongHopBaoCaoService(
                 HoaDon, DongHoaDon, DonHang, DongDonHang, new RepoBaoCaoGia<InventoryItem>(), new RepoBaoCaoGia<Warehouse>(),
                 Fact, Agg, new RepoBaoCaoGia<RptFactInventorySnapshot>(), new RepoBaoCaoGia<RptDimDate>(),
                 new RepoBaoCaoGia<RptDimProduct>(), new RepoBaoCaoGia<RptDimStore>(), new RepoBaoCaoGia<RptDimStaff>(),
-                Moc, new KhoaBaoCaoGia(), Options.Create(new ReportingOptions()), DongHo, new GuidBaoCaoGia(),
+                Moc, new KhoaBaoCaoGia(), Options.Create(tuyChon), DongHo, new GuidBaoCaoGia(),
                 new CongKyChotGia(KyChot), new GiaVonGia(), CaiDat)
             {
                 LazyServiceProvider = new AbpLazyServiceProvider(
-                    new ServiceCollection().AddSingleton<ILoggerFactory>(new NhaMayLog(NhatKy)).BuildServiceProvider())
+                    new ServiceCollection()
+                        .AddSingleton<ILoggerFactory>(new NhaMayLog(NhatKy))
+                        .AddSingleton<IDeliveredShipmentReader>(VanDon)
+                        .BuildServiceProvider())
             };
         }
 
@@ -193,6 +203,13 @@ public class DocLaiKhoangTests
             typeof(OrderLine).GetProperty(nameof(OrderLine.OrderId))!.SetValue(dong, don.Id);   // bản thật do EF gán
             DongDonHang.Them(dong);
             DonHang.Them(don);
+
+            // Cờ bật: đơn chỉ vào doanh thu khi đã giao. Cờ tắt: dữ liệu giữ nguyên như trước khi có cờ (K5).
+            if (_theoMocGiao)
+            {
+                VanDon.Gieo(don.Id, don.CreationTime);
+            }
+
             return don;
         }
 
@@ -228,10 +245,12 @@ public class DocLaiKhoangTests
 
     private static (DateOnly?, DateOnly?, int, int) DaGhi(KetQuaLuotTongHop x) => (x.NgayGhiDau, x.NgayGhiCuoi, x.SoOGhi, x.SoDongGhi);
 
-    [Fact]
-    public async Task TC88_chung_tu_phat_sinh_sau_luot_dau_cua_ngay__vao_o_hom_nay_va_o_hom_qua()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(null)]
+    public async Task TC88_chung_tu_phat_sinh_sau_luot_dau_cua_ngay__vao_o_hom_nay_va_o_hom_qua(bool? theoMocGiao)
     {
-        var bo = new Bo();
+        var bo = new Bo(theoMocGiao);
         bo.GieoHoaDon(HomNay);
         await bo.TuDongAsync();
 
@@ -250,10 +269,12 @@ public class DocLaiKhoangTests
     }
 
     /// <summary>Lượt cuối của hôm qua đã chạy (mốc = D−1), hoá đơn của D−1 phát sinh sau đó: chỉ khoảng đọc lại mới nhặt được.</summary>
-    [Fact]
-    public async Task TC88_hoa_don_cua_hom_qua_phat_sinh_sau_luot_cuoi_cua_hom_qua__vao_o_hom_qua()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(null)]
+    public async Task TC88_hoa_don_cua_hom_qua_phat_sinh_sau_luot_cuoi_cua_hom_qua__vao_o_hom_qua(bool? theoMocGiao)
     {
-        var bo = new Bo();
+        var bo = new Bo(theoMocGiao);
         bo.DongHo.Now = Luc.AddDays(-1);
         bo.GieoHoaDon(Lui(1));
         await bo.TuDongAsync();
@@ -269,10 +290,12 @@ public class DocLaiKhoangTests
     }
 
     /// <summary>Đơn giá 4 chữ số thập phân: cột fact giữ 2, nên so số thô thì ô này bị ghi lại ở mọi nhịp.</summary>
-    [Fact]
-    public async Task TC89_o_giong_het__khong_xoa_khong_chen__LastRunAtUtc_van_tien()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(null)]
+    public async Task TC89_o_giong_het__khong_xoa_khong_chen__LastRunAtUtc_van_tien(bool? theoMocGiao)
     {
-        var bo = new Bo();
+        var bo = new Bo(theoMocGiao);
         bo.GieoHoaDon(HomNay);
         bo.GieoDon(Lui(1), 1000.1234m);
         await bo.TuDongAsync();
@@ -315,11 +338,13 @@ public class DocLaiKhoangTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task TC82_chi_o_DonHang_doi__o_BanLe_cung_ngay_giu_nguyen_tung_dong(bool quaRebuild)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, null)]
+    [InlineData(true, null)]
+    public async Task TC82_chi_o_DonHang_doi__o_BanLe_cung_ngay_giu_nguyen_tung_dong(bool quaRebuild, bool? theoMocGiao)
     {
-        var bo = new Bo();
+        var bo = new Bo(theoMocGiao);
         bo.GieoHoaDon(HomNay);
         bo.GieoDon(HomNay);
         await bo.TuDongAsync();
@@ -336,10 +361,12 @@ public class DocLaiKhoangTests
     }
 
     /// <summary>Hai ngày đọc lại đều thuộc kỳ đã chốt: một log, hôm nay vẫn được ghi, chứng từ muộn của ngày đã chốt không vào (K8).</summary>
-    [Fact]
-    public async Task TC89_ngay_doc_lai_thuoc_ky_DaChot__bo_o__dung_mot_log__khong_0011()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(null)]
+    public async Task TC89_ngay_doc_lai_thuoc_ky_DaChot__bo_o__dung_mot_log__khong_0011(bool? theoMocGiao)
     {
-        var bo = new Bo();
+        var bo = new Bo(theoMocGiao);
         bo.GieoHoaDon(Lui(1));
         await bo.TuDongAsync();
         bo.ChotKy(Lui(20), Lui(1));
@@ -359,7 +386,8 @@ public class DocLaiKhoangTests
     [Fact]
     public async Task TC89_huy_va_don_moi_trong_ngay_da_chot__ca_hai_nguon_giu_nguyen()
     {
-        var bo = new Bo();
+        // Chỉ đúng khi cờ tắt. Cờ bật thì đơn giao và đối soát trong ngày đã chốt mà chưa có fact ném `0011` (TC-83 (b)).
+        var bo = new Bo(theoMocGiao: false);
         var hoaDon = bo.GieoHoaDon(Lui(1));
         bo.GieoDon(Lui(1));
         await bo.TuDongAsync();
@@ -371,6 +399,32 @@ public class DocLaiKhoangTests
         var kq = await bo.TuDongAsync();
 
         Assert.Equal((null, null, 0, 0), DaGhi(kq));
+        Assert.Equal(soLanXoa, (bo.Fact.SoLanGoiXoa, bo.Agg.SoLanGoiXoa));
+        Assert.Equal((100_000m, 100_000m), (bo.DoanhThu(Lui(1), NguonBaoCao.BanLe), bo.DoanhThu(Lui(1), NguonBaoCao.DonHang)));
+    }
+
+    /// <summary>
+    /// Bản cờ bật của ca trên: huỷ trong ngày đã chốt vẫn giữ số của kỳ; đơn đã giao và đối soát trong ngày đã chốt mà chưa có fact thì
+    /// ném `0011` (TC-83 (b)), không lặng lẽ rơi khỏi mọi kỳ.
+    /// </summary>
+    [Fact]
+    public async Task TC89_co_bat__huy_trong_ngay_da_chot_giu_nguyen__don_moi_da_giao_trong_ngay_da_chot_thi_0011()
+    {
+        var bo = new Bo();
+        var hoaDon = bo.GieoHoaDon(Lui(1));
+        var don = bo.GieoDon(Lui(1));
+        await bo.TuDongAsync();
+        bo.ChotKy(Lui(20), Lui(1));
+        Assert.True(hoaDon.Huy(Guid.NewGuid(), "Khách đổi ý", Luc, caDaKetThuc: false));
+        typeof(Order).GetProperty(nameof(Order.IsCancelled))!.SetValue(don, true);
+        var soLanXoa = (bo.Fact.SoLanGoiXoa, bo.Agg.SoLanGoiXoa);
+
+        Assert.Equal((null, null, 0, 0), DaGhi(await bo.TuDongAsync()));
+
+        bo.GieoDon(Lui(1));
+        var loi = await Assert.ThrowsAsync<BusinessException>(bo.TuDongAsync);
+
+        Assert.Equal(ReportingErrorCodes.KyDaChot, loi.Code);
         Assert.Equal(soLanXoa, (bo.Fact.SoLanGoiXoa, bo.Agg.SoLanGoiXoa));
         Assert.Equal((100_000m, 100_000m), (bo.DoanhThu(Lui(1), NguonBaoCao.BanLe), bo.DoanhThu(Lui(1), NguonBaoCao.DonHang)));
     }
@@ -415,11 +469,13 @@ public class DocLaiKhoangTests
 
     /// <summary>Ngày bắt buộc (từ `mốc + 1`, hoặc người gọi yêu cầu) thuộc kỳ đã chốt thì vẫn `0011`, trước mọi lệnh xoá.</summary>
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task TC89_ngay_bat_buoc_thuoc_ky_DaChot__van_0011__khong_ghi_gi(bool nguoiGoiYeuCau)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, null)]
+    [InlineData(true, null)]
+    public async Task TC89_ngay_bat_buoc_thuoc_ky_DaChot__van_0011__khong_ghi_gi(bool nguoiGoiYeuCau, bool? theoMocGiao)
     {
-        var bo = new Bo();
+        var bo = new Bo(theoMocGiao);
 
         foreach (var nguon in new[] { NguonBaoCao.BanLe, NguonBaoCao.DonHang })
         {
@@ -440,10 +496,12 @@ public class DocLaiKhoangTests
         Assert.Equal((nguoiGoiYeuCau ? HomNay : Lui(2), LucCu), bo.MocCua(NguonBaoCao.BanLe));
     }
 
-    [Fact]
-    public async Task TC30_TC44_hoa_don_huy_va_don_huy__trong_khoang_doc_lai_thi_tu_giam__cu_hon_thi_phai_goi_tay()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(null)]
+    public async Task TC30_TC44_hoa_don_huy_va_don_huy__trong_khoang_doc_lai_thi_tu_giam__cu_hon_thi_phai_goi_tay(bool? theoMocGiao)
     {
-        var bo = new Bo();
+        var bo = new Bo(theoMocGiao);
         RetailBill[] hoaDon = [bo.GieoHoaDon(Lui(1)), bo.GieoHoaDon(Lui(1)), bo.GieoHoaDon(Lui(5))];
         Order[] don = [bo.GieoDon(Lui(1)), bo.GieoDon(Lui(5))];
         await bo.TuDongAsync();

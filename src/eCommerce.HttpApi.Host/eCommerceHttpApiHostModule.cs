@@ -456,6 +456,7 @@ public class eCommerceHttpApiHostModule : AbpModule
             options.Map(eCommerce.Reporting.ReportingErrorCodes.ChuyenTrangThaiKhongHopLe, System.Net.HttpStatusCode.Conflict);   // 0015
             options.Map(eCommerce.Reporting.ReportingErrorCodes.ThieuLyDo, System.Net.HttpStatusCode.BadRequest);                 // 0016
             options.Map(eCommerce.Reporting.ReportingErrorCodes.CheckpointKhongCo, System.Net.HttpStatusCode.Conflict);            // 0017
+            options.Map(eCommerce.Reporting.ReportingErrorCodes.ChotKyKhiCoMocGiaoTat, System.Net.HttpStatusCode.Conflict);        // 0021
 
             // ── 🆕 `WP-22` — THÔNG BÁO (`NOT-001`, dải `0010–0020`) ─────────────────────────────
             // 🔑 Không map ⇒ ABP trả `403` cho mọi `BusinessException` ⇒ client đọc thành *"không có quyền"*

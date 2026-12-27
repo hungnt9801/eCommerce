@@ -6,6 +6,7 @@ namespace eCommerce.IntegrationTests;
 /// <summary>
 /// `REP-002` lát 2d2a (`REP-002-arch` §5.4) — bao đóng S trên PostgreSQL thật: xoá–chèn nhiều ô trong một giao dịch, đơn đổi ngày
 /// không vấp UNIQUE `(Nguon, SourceLineId)`; TC-99 ⑫ ⑭ (`D-707`). "Fact gieo sẵn" = tổng hợp đơn ở ngày cũ rồi sửa `CreationTime`.
+/// Mọi ca ghim cờ `DonHangTheoMocGiao = false` (K5); bản chạy bằng cờ thật ở `ReportingCongKyChotHostTests.MocGiao`.
 /// </summary>
 public partial class ReportingCongKyChotHostTests
 {
@@ -27,6 +28,7 @@ public partial class ReportingCongKyChotHostTests
     [Fact]
     public async Task L2d2a_don_tao_28_co_fact_gieo_o_30__khong_23505__con_dung_mot_ban_o_28__ca_hai_o_tinh_lai()
     {
+        using var co = DatCoMocGiao(false);
         var (a, b) = (new DateOnly(2022, 3, 28), new DateOnly(2022, 3, 30));
         var (tenant, don) = await DonCoFactAsync(a, b);
         var donKhac = await DonAsync(tenant, b);
@@ -43,6 +45,7 @@ public partial class ReportingCongKyChotHostTests
     [Fact]
     public async Task L2d2a_host_dong_doi_ngay_trong_mot_lan_luu__khong_23505()
     {
+        using var co = DatCoMocGiao(false);
         var (a, b) = (new DateOnly(2022, 4, 28), new DateOnly(2022, 4, 30));
         var don = await GieoDonAsync(b, soDong: 2);
         await TrongUowAsync(sp => RebuildAsync(sp, b));
@@ -57,6 +60,7 @@ public partial class ReportingCongKyChotHostTests
     [Fact]
     public async Task L2d2a_loi_o_buoc_chen_o_cuoi__ca_S_lui()
     {
+        using var co = DatCoMocGiao(false);
         var (a, b) = (new DateOnly(2022, 5, 28), new DateOnly(2022, 5, 30));
         var (tenant, _) = await DonCoFactAsync(a, b);
         await DonAsync(tenant, b);
@@ -90,6 +94,7 @@ public partial class ReportingCongKyChotHostTests
     [Fact]
     public async Task L2d2a_fact_o_ngay_DaChot_giu_nguyen()
     {
+        using var co = DatCoMocGiao(false);
         var (a, b) = (new DateOnly(2022, 6, 28), new DateOnly(2022, 6, 3));
         var (tenant, _) = await DonCoFactAsync(a, b);
         var fact = Assert.Single(await FactAsync(tenant));
@@ -104,6 +109,7 @@ public partial class ReportingCongKyChotHostTests
     [Fact]
     public async Task L2d2a_don_tao_trong_ngay_DaChot_chua_co_fact__luot_tu_dong_khong_0011()
     {
+        using var co = DatCoMocGiao(false);
         var (tenant, homNay) = (Guid.NewGuid(), await HomNayAsync());
         await LuotTuDongAsync(tenant);
         await ChotKyAsync(tenant, homNay.AddDays(-20), homNay.AddDays(-1));
@@ -120,6 +126,7 @@ public partial class ReportingCongKyChotHostTests
     [Fact]
     public async Task L2d2a_qua_worker_S_gom_hai_ngay_cach_nhau_5__luot_commit__WindowsTotal_6()
     {
+        using var co = DatCoMocGiao(false);
         var (tenant, homNay) = (Guid.NewGuid(), await HomNayAsync());
         var don = await DonAsync(tenant, homNay.AddDays(-5));
         await LuotTuDongAsync(tenant);
@@ -138,6 +145,7 @@ public partial class ReportingCongKyChotHostTests
     [Fact]
     public async Task TC99_12_qua_worker_va_rebuild__ngay_tao_da_chot__fact_o_ngay_mo__khong_0011__chi_tinh_mot_lan()
     {
+        using var co = DatCoMocGiao(false);
         var (tenant, homNay) = (Guid.NewGuid(), await HomNayAsync());
         var (tao, ngayFact) = (homNay.AddDays(-7), homNay.AddDays(-1));
         var don = await DonAsync(tenant, ngayFact);
@@ -160,6 +168,7 @@ public partial class ReportingCongKyChotHostTests
     [Fact]
     public async Task TC99_14_doi_chieu_don_GiuOMo_0_lech__don_tao_trong_ky_chua_co_fact_thi_lech_khong_nem()
     {
+        using var co = DatCoMocGiao(false);
         var (tao, ngayFact, chuaCoFact) = (new DateOnly(2022, 11, 28), new DateOnly(2022, 12, 5), new DateOnly(2022, 11, 15));
         var don = await GieoDonAsync(ngayFact);
         await TrongUowAsync(sp => RebuildAsync(sp, ngayFact));

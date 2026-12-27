@@ -26,6 +26,9 @@
     riêng `WP08-DON-…`, **cùng định nghĩa tiền** với đơn thật (Σ dòng − chiết khấu đơn) ⇒ phép so sánh vẫn
     đúng nghĩa. 📌 Tiền lệ: `probe-khach-hang-wp07.ps1` cũng dùng SQL cho `CreatorId`.
 
+    📌 Probe đo ở chế độ mặc định `Reporting:DonHangTheoMocGiao` = bật (`D-700`): đơn hàng vào doanh thu theo ngày giao của vận đơn
+    đã đối soát, nên đơn của probe có kèm vận đơn (cũng chèn SQL). Đơn thứ ba không có vận đơn và phải VẮNG MẶT trong read-model.
+
 .PARAMETER BoQuaHost
     Host đã chạy sẵn ⇒ không bật/tắt Host.
 
@@ -54,6 +57,7 @@ $maKho = "WP08-$ngauNhien"
 $sku = "WP08-SP-$ngauNhien"
 $soDon = "WP08-DON-$ngauNhien"
 $soDonHuy = "WP08-DONHUY-$ngauNhien"
+$soDonChuaGiao = "WP08-DONCHUAGIAO-$ngauNhien"
 
 # Ngày kinh doanh theo **giờ Việt Nam** (UTC+7) — đúng luật `NgayKinhDoanh` phía BE.
 $homNay = (Get-Date).ToString('yyyy-MM-dd')
@@ -183,7 +187,44 @@ insert into "OrdOrderLines"
      "CreationTime","IsDeleted")
 values ('$([guid]::NewGuid())', null, '$orderHuyId', '$sku', 10, 100000, 0, 0, now(), false);
 "@ | Out-Null
-    Write-Host "Setup: don $soDon (3 × 80.000, CK 15.000 ⇒ 225.000) + don HUY $soDonHuy (1.000.000)." -ForegroundColor Green
+
+    # Đơn CHƯA GIAO: 7 × 100.000, không vận đơn ⇒ không được vào doanh thu dù tạo hôm nay.
+    $orderChuaGiaoId = [guid]::NewGuid().ToString()
+    Sql @"
+insert into "OrdOrders"
+    ("Id","TenantId","Number","ChannelCode","Status","PaymentStatus","FulfillmentStatus",
+     "ReconciliationStatus","ReturnStatus","IsCancelled","FulfillmentVersion","PaymentVersion",
+     "ReconciliationVersion","ClosureVersion","RowVersion","Currency","Subtotal","DiscountTotal",
+     "TaxTotal","ShippingTotal","GrandTotal","ExtraProperties","ConcurrencyStamp","CreationTime","IsDeleted")
+values ('$orderChuaGiaoId', null, '$soDonChuaGiao', 'web', 0, 0, 0, 0, 0, false, 0, 0, 0, 0, 0, 'VND',
+        700000, 0, 0, 0, 700000, '{}', 'stamp-wp08-chuagiao', now(), false);
+
+insert into "OrdOrderLines"
+    ("Id","TenantId","OrderId","Sku","Quantity","UnitPrice","DiscountAmount","TaxAmount",
+     "CreationTime","IsDeleted")
+values ('$([guid]::NewGuid())', null, '$orderChuaGiaoId', '$sku', 7, 100000, 0, 0, now(), false);
+"@ | Out-Null
+
+    # Vận đơn `Delivered` (7) đã đối soát (`StatusSource` = 1) ngay lúc này. Đơn HUỶ cũng có: nó vắng mặt vì đã huỷ, không phải vì chưa giao.
+    foreach ($don in @($orderId, $orderHuyId)) {
+        $vanDonId = [guid]::NewGuid().ToString()
+        Sql @"
+insert into "ShpShipments"
+    ("Id","TenantId","OrderId","Generation","ProviderCode","ClientOrderCode","ProviderTrackingCode","Status","StatusSource",
+     "ConfirmedAtUtc","ProviderDeliveredAtUtc","ReconcileAttemptCount","CodAmount","CodCurrency","ShippingFee",
+     "ShippingFeeCurrency","SubmitAttemptCount","CreatedAtUtc")
+values ('$vanDonId', null, '$don', 1, 'wp08probe', 'C-$vanDonId', 'TRK-$vanDonId', 7, 1,
+        now(), now(), 0, 0, 'VND', 0, 'VND', 1, now());
+"@ | Out-Null
+    }
+
+    $soVanDon = [int](Sql "select count(*) from ""ShpShipments"" where ""OrderId"" in ('$orderId', '$orderHuyId') and ""Status"" = 7 and ""StatusSource"" = 1;")
+    if ($soVanDon -ne 2) {
+        Write-Host "KHONG gieo du van don cho don cua probe ($soVanDon/2) — xem loi psql o tren." -ForegroundColor Red
+        exit 2
+    }
+
+    Write-Host "Setup: don $soDon (3 × 80.000, CK 15.000 ⇒ 225.000, da giao) + don HUY $soDonHuy (1.000.000) + don CHUA GIAO $soDonChuaGiao (700.000)." -ForegroundColor Green
 
     # ── 2. Next ───────────────────────────────────────────────────────────────────────────────────────
     $webDaChay = $false
@@ -368,8 +409,15 @@ join (
     where "IsDeleted" = false
     group by "OrderId"
 ) s on s."OrderId" = o."Id"
-where o."IsCancelled" = false and o."IsDeleted" = false
-  and o."CreationTime" >= '$batDauUtc' and o."CreationTime" < '$ketThucUtc';
+join (
+    -- Một vận đơn đại diện cho mỗi đơn: xác nhận sớm nhất. Ngày doanh thu = mốc giao của nó.
+    select distinct on ("OrderId") "OrderId", coalesce("ProviderDeliveredAtUtc", "ConfirmedAtUtc") as giao
+    from "ShpShipments"
+    where "Status" = 7 and "StatusSource" = 1 and "TenantId" is null
+    order by "OrderId", "ConfirmedAtUtc", "Id"
+) v on v."OrderId" = o."Id"
+where o."IsCancelled" = false and o."IsDeleted" = false and o."TenantId" is null
+  and v.giao >= '$batDauUtc' and v.giao < '$ketThucUtc';
 "@
 
     $tongSql = [decimal]$sqlBanLe + [decimal]$sqlDonHang
@@ -393,6 +441,8 @@ where o."IsCancelled" = false and o."IsDeleted" = false
         }
         $coDonHuy = [int](Sql "select count(*) from ""RptFactSalesLines"" where ""DocumentId"" = '$orderHuyId';")
         if ($coDonHuy -ne 0) { $canhBao += "Don DA HUY van co $coDonHuy dong trong RptFactSalesLines" }
+        $coDonChuaGiao = [int](Sql "select count(*) from ""RptFactSalesLines"" where ""DocumentId"" = '$orderChuaGiaoId';")
+        if ($coDonChuaGiao -ne 0) { $canhBao += "Don CHUA GIAO (khong van don) co $coDonChuaGiao dong trong RptFactSalesLines — co Reporting:DonHangTheoMocGiao dang tat?" }
     }
 
     # ══════════════════════════════════════════════════════════════════════════════════════════════════

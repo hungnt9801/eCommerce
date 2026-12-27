@@ -10,11 +10,12 @@ public sealed record DonDaNap(Order Don, IReadOnlyList<OrderLine> Dong, MocVanDo
     : DonCanXep(Don.Id, Don.IsCancelled, VanDon, NgayCu);
 
 /// <summary>
-/// **BỘ NẠP ĐƠN** (`REP-002-arch` §5.4) — chỗ DUY NHẤT của `Reporting` gọi <see cref="IDeliveredShipmentReader.GetByOrderIdsAsync"/>.
+/// **BỘ NẠP ĐƠN** (`REP-002-arch` §5.4) — chỗ DUY NHẤT của `Reporting` gọi <see cref="IDeliveredShipmentReader"/>, và cũng là chỗ duy
+/// nhất chọn giữa mốc giao và ngày tạo đơn: job và đối chiếu cùng đi qua đây nên không thể tính theo hai cách.
 /// Vận đơn đại diện phải chọn trên TOÀN BỘ vận đơn đã giao của đơn: chọn theo từng cửa sổ thì hai ô chọn hai vận đơn khác nhau và đơn
 /// rơi vào cả hai.
 /// </summary>
-/// <param name="vanDonDaGiao">Trống ⇒ mốc theo ngày tạo đơn (<see cref="MocVanDon.TuNgayTao"/>), không gọi cổng.</param>
+/// <param name="vanDonDaGiao">Trống (cờ `Reporting:DonHangTheoMocGiao` tắt) ⇒ mốc theo ngày tạo đơn (<see cref="MocVanDon.TuNgayTao"/>).</param>
 public sealed class BoNapDon(
     IDeliveredShipmentReader? vanDonDaGiao,
     IRepository<Order, Guid> donHang,
@@ -24,6 +25,65 @@ public sealed class BoNapDon(
 {
     /// <summary>Trần một lô đơn của cổng đọc.</summary>
     private const int KichThuocLo = 1000;
+
+    private static readonly string TrucGiaoHang = OrderAxis.Fulfillment.ToString();
+
+    public bool TheoMocGiao => vanDonDaGiao is not null;
+
+    /// <summary>
+    /// Mọi đơn có thể thuộc ô `DonHang` của một ngày (kể cả đơn huỷ): đơn có mốc trong ngày và đơn đang có fact ở ô đó. Thiếu vế sau thì
+    /// đơn có mốc ở ngày khác mà fact còn ở ô này bị xoá mất khi ô được tính lại.
+    /// </summary>
+    public async Task<IReadOnlyList<DonDaNap>> NapUngVienAsync(DateOnly ngay, int gioLech, CancellationToken ct = default)
+    {
+        var tuUtc = NgayKinhDoanh.BatDauUtc(ngay, gioLech);
+        var denUtc = NgayKinhDoanh.KetThucUtc(ngay, gioLech);
+
+        var coMoc = vanDonDaGiao is null
+            ? (await donHang.GetListAsync(x => x.CreationTime >= tuUtc && x.CreationTime < denUtc, cancellationToken: ct)).Select(x => x.Id)
+            : await DocDonDaGiaoAsync(vanDonDaGiao, tuUtc, denUtc, ct);
+        var coFact = await dongSuKien.GetListAsync(x => x.Nguon == NguonBaoCao.DonHang && x.BusinessDate == ngay, cancellationToken: ct);
+
+        return await NapDonAsync(coMoc.Concat(coFact.Select(x => x.DocumentId)), ct);
+    }
+
+    /// <summary>
+    /// Đơn mầm của lượt tự động: đơn (kể cả đơn huỷ) có vận đơn giao hoặc được xác nhận trong `[tuUtc, denUtc)`. Theo ngày tạo đơn thì
+    /// không có đơn mầm.
+    /// </summary>
+    public async Task<IReadOnlyList<DonDaNap>> NapDonMamAsync(DateTime tuUtc, DateTime denUtc, CancellationToken ct = default)
+        => vanDonDaGiao is null ? [] : await NapDonAsync(await DocDonDaGiaoAsync(vanDonDaGiao, tuUtc, denUtc, ct), ct);
+
+    /// <summary>
+    /// Số đơn chưa huỷ, đang `Delivered`, chuyển sang `Delivered` trong `[tuUtc, denUtc)` mà không có vận đơn được xác nhận: các đơn này
+    /// không vào doanh thu (`D-698`).
+    /// </summary>
+    public async Task<int> DemDonGiaoKhongVanDonAsync(DateTime tuUtc, DateTime denUtc, CancellationToken ct = default)
+    {
+        if (vanDonDaGiao is null)
+        {
+            return 0;
+        }
+
+        // `Order` không có cột ngày giao: mốc lấy từ lịch sử trạng thái.
+        var daGiao = await donHang.AsyncExecuter.ToListAsync(
+            (await donHang.GetQueryableAsync())
+                .Where(x => !x.IsCancelled && x.FulfillmentStatus == FulfillmentStatus.Delivered
+                            && x.StatusHistory.Any(h => h.Axis == TrucGiaoHang && h.ToStatus == (int)FulfillmentStatus.Delivered
+                                                        && h.OccurredAtUtc >= tuUtc && h.OccurredAtUtc < denUtc))
+                .Select(x => x.Id),
+            ct);
+
+        var dem = 0;
+
+        foreach (var lo in daGiao.Chunk(KichThuocLo))
+        {
+            var coVanDon = (await vanDonDaGiao.GetByOrderIdsAsync(lo, ct)).Select(x => x.OrderId).ToHashSet();
+            dem += lo.Count(x => !coVanDon.Contains(x));
+        }
+
+        return dem;
+    }
 
     /// <summary>Nạp đơn (kể cả đơn huỷ), dòng đơn, vận đơn đại diện và ngày fact hiện có. Tập rỗng thì không đọc gì.</summary>
     public async Task<IReadOnlyList<DonDaNap>> NapDonAsync(IEnumerable<Guid> orderIds, CancellationToken ct = default)
@@ -51,6 +111,36 @@ public sealed class BoNapDon(
         }
 
         return ketQua;
+    }
+
+    /// <summary>Id đơn (có thể trùng) của mọi trang. Mốc giao phải lấy lại ở <see cref="NapDonAsync"/>, không lấy từ trang.</summary>
+    private static async Task<IReadOnlyList<Guid>> DocDonDaGiaoAsync(
+        IDeliveredShipmentReader cong, DateTime tuUtc, DateTime denUtc, CancellationToken ct)
+    {
+        var donIds = new List<Guid>();
+        DeliveredShipmentDto? cuoiTrang = null;
+
+        while (true)
+        {
+            var trang = await cong.GetPageAsync(
+                new GetDeliveredShipmentPageInput
+                {
+                    FromUtc = tuUtc,
+                    ToUtc = denUtc,
+                    AfterConfirmedAtUtc = cuoiTrang?.ConfirmedAtUtc,
+                    AfterShipmentId = cuoiTrang?.ShipmentId
+                },
+                ct);
+
+            donIds.AddRange(trang.Items.Select(x => x.OrderId));
+
+            if (!trang.HasMore)
+            {
+                return donIds;
+            }
+
+            cuoiTrang = trang.Items[^1];
+        }
     }
 
     private async Task<Dictionary<Guid, MocVanDon>> NapMocAsync(IDeliveredShipmentReader cong, List<Guid> ids, CancellationToken ct)

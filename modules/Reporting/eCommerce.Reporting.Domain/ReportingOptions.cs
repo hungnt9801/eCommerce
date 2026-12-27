@@ -33,4 +33,11 @@ public class ReportingOptions
 
     /// <summary>Chốt/mở kỳ và đối chiếu chờ khoá giao dịch tối đa bao nhiêu giây; hết hạn ⇒ `409`. `&lt;= 0` ⇒ mặc định.</summary>
     public int ChoKhoaChotGiay { get; set; } = ChoKhoaChotMacDinhGiay;
+
+    /// <summary>
+    /// Nguồn `DonHang` ghi doanh thu theo mốc giao đã đối soát (`true`) hay theo ngày tạo đơn (`false`), chung cho mọi tenant (`D-700`).
+    /// Không cấu hình ⇒ **bật**, nên môi trường chưa được bật phải ghi rõ `false`. Tắt ⇒ không chốt kỳ được (`Reports:0021`).
+    /// Đổi giá trị xong phải rebuild `DoanhThu` khoảng mở.
+    /// </summary>
+    public bool DonHangTheoMocGiao { get; set; } = true;
 }

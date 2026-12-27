@@ -19,7 +19,7 @@ namespace eCommerce.Tests.Reporting;
 ///   <item>**BR-009 / TC-16** — chỉ xoá trong lượt thay thế theo `(ngày, nguồn)`; không xoá lẻ.</item>
 ///   <item>**BR-003 / TC-20** — 8 entity read-model là `IMultiTenant` + `TenantId` nullable.</item>
 ///   <item>**BR-015 / TC-21** — không SQL nối chuỗi; tham số nhóm/sắp xếp là tập đóng (enum).</item>
-///   <item>**§12** — mọi mã `eCommerce:Reports:0010–0017` map đúng HTTP status ở Host.</item>
+///   <item>**§12** — mọi mã `eCommerce:Reports:0010–0017`, `0021` map đúng HTTP status ở Host.</item>
 /// </list>
 /// 📌 Mỗi phép quét có **lưới an toàn**: khẳng định nó **thấy** bằng chứng (nếu không, phép quét hỏng chứ
 /// không phải mã sạch).
@@ -387,8 +387,22 @@ public class RepBatBienTests
         Assert.Equal(typeof(RepPeriodStatus?), typeof(GetKyChotInput).GetProperty("Status")!.PropertyType);
     }
 
+    /// <summary>
+    /// `D-706` (4): cả ba chỗ trả `DinhNghiaTien` đi qua MỘT hàm chọn theo cờ. Kiểm trên mã nguồn vì nhánh khoảng rỗng của
+    /// `GetDoanhThuAsync` không gọi tới được từ ngoài (`XacDinh` nhận mốc trống nên không bao giờ trả `Rong`).
+    /// </summary>
+    [Fact]
+    public void D706_ba_cho_tra_DinhNghiaTien_cung_qua_mot_ham()
+    {
+        var ma = File.ReadAllText(Path.Combine(
+            TimGocRepo(), "modules", "Reporting", "eCommerce.Reporting.Application", "ReportAppService.cs"));
+
+        Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(ma, @"DinhNghiaTien = DinhNghiaTien\b").Count);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(ma, @"ReportingConsts\.DinhNghia\w*"));
+    }
+
     // ══════════════════════════════════════════════════════════════════════════════════════════════════
-    // §12 — mã 0010–0017 map đúng HTTP status ở Host (sai ⇒ ABP trả 403 "không có quyền")
+    // §12 — mã 0010–0017, 0021 map đúng HTTP status ở Host (sai ⇒ ABP trả 403 "không có quyền")
     // ══════════════════════════════════════════════════════════════════════════════════════════════════
 
     [Theory]
@@ -400,7 +414,8 @@ public class RepBatBienTests
     [InlineData("ChuyenTrangThaiKhongHopLe", "Conflict")] // 0015
     [InlineData("ThieuLyDo", "BadRequest")]               // 0016
     [InlineData("CheckpointKhongCo", "Conflict")]         // 0017
-    public void MaLoi_0010_0017_map_dung_HTTP_status(string tenHang, string status)
+    [InlineData("ChotKyKhiCoMocGiaoTat", "Conflict")]     // 0021 (TC-99 ⑪)
+    public void MaLoi_0010_0021_map_dung_HTTP_status(string tenHang, string status)
     {
         var goc = TimGocRepo();
         var tep = Path.Combine(goc, "src", "eCommerce.HttpApi.Host", "eCommerceHttpApiHostModule.cs");

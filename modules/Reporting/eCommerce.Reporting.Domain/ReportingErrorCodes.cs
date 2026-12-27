@@ -64,4 +64,9 @@ public static class ReportingErrorCodes
 
     /// <summary>Chạy tiếp khi `CheckpointDate` rỗng. HTTP `409`.</summary>
     public const string CheckpointKhongCo = "eCommerce:Reports:0017";
+
+    // `0018`–`0020` đã giữ chỗ cho tài liệu khác (`D-705`).
+
+    /// <summary>Chốt kỳ khi `Reporting:DonHangTheoMocGiao` tắt: đơn hàng còn tính theo ngày tạo (`D-700`, `D-705`). HTTP `409`.</summary>
+    public const string ChotKyKhiCoMocGiaoTat = "eCommerce:Reports:0021";
 }

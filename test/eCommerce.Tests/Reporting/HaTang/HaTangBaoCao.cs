@@ -3,6 +3,7 @@ using eCommerce.Loyalty.Tests.HaTang;
 using eCommerce.Pricing;
 using eCommerce.Pricing.Dtos;
 using eCommerce.Reporting;
+using eCommerce.ShippingHub.Deliveries;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -292,6 +293,69 @@ public sealed class GiaVonGia : ICostPriceLookup
 
         return Task.FromResult(SuaKetQua?.Invoke(ketQua) ?? ketQua);
     }
+}
+
+/// <summary>
+/// Cổng mốc giao giả theo hợp đồng của `IDeliveredShipmentReader`: chỉ chứa vận đơn đã đối soát `Delivered`; trang theo con trỏ
+/// `(ConfirmedAtUtc, ShipmentId)`, `[FromUtc, ToUtc)` khớp mốc giao HOẶC mốc xác nhận.
+/// </summary>
+public sealed class CongVanDonGia : IDeliveredShipmentReader
+{
+    private readonly List<DeliveredShipmentDto> _vanDon = [];
+
+    /// <summary>Ép trang nhỏ để thử đường nhiều trang.</summary>
+    public int TranTrang { get; set; } = 1000;
+
+    public int SoTrangDaDoc { get; private set; }
+
+    public void Gieo(Guid orderId, DateTime giaoUtc, DateTime? xacNhanUtc = null)
+        => _vanDon.Add(new DeliveredShipmentDto
+        {
+            ShipmentId = Guid.NewGuid(), OrderId = orderId, DeliveryEventAtUtc = giaoUtc, ConfirmedAtUtc = xacNhanUtc ?? giaoUtc
+        });
+
+    public void Bo(Guid orderId) => _vanDon.RemoveAll(x => x.OrderId == orderId);
+
+    public Task<DeliveredShipmentPageDto> GetPageAsync(GetDeliveredShipmentPageInput input, CancellationToken ct = default)
+    {
+        Assert.True(input.FromUtc < input.ToUtc);
+        Assert.Equal((DateTimeKind.Utc, DateTimeKind.Utc), (input.FromUtc.Kind, input.ToUtc.Kind));
+        SoTrangDaDoc++;
+
+        bool Trong(DateTime x) => x >= input.FromUtc && x < input.ToUtc;
+        var con = _vanDon
+            .Where(x => Trong(x.DeliveryEventAtUtc) || Trong(x.ConfirmedAtUtc))
+            .Where(x => input.AfterConfirmedAtUtc is not { } sau
+                        || (x.ConfirmedAtUtc, x.ShipmentId).CompareTo((sau, input.AfterShipmentId!.Value)) > 0)
+            .OrderBy(x => x.ConfirmedAtUtc).ThenBy(x => x.ShipmentId)
+            .ToList();
+        var soDong = Math.Min(TranTrang, input.PageSize);
+
+        return Task.FromResult(new DeliveredShipmentPageDto { Items = con.Take(soDong).ToList(), HasMore = con.Count > soDong });
+    }
+
+    public Task<IReadOnlyList<DeliveredShipmentDto>> GetByOrderIdsAsync(IReadOnlyCollection<Guid> orderIds, CancellationToken ct = default)
+    {
+        Assert.InRange(orderIds.Count, 1, 1000);
+        return Task.FromResult<IReadOnlyList<DeliveredShipmentDto>>(_vanDon.Where(x => orderIds.Contains(x.OrderId)).ToList());
+    }
+}
+
+/// <summary>Hai `Warning` mỗi lượt khi cờ `Reporting:DonHangTheoMocGiao` bật (`REP-002-arch` §5.2).</summary>
+public static class LogMocGiao
+{
+    public const string ChuaDelivered = "trạng thái giao hàng chưa là Delivered";
+    public const string KhongVanDon = "không có vận đơn được xác nhận";
+
+    private static readonly string[] Mau =
+    [
+        "Tổng hợp {TuNgay}..{DenNgay}: {SoDon} đơn đã tính vào doanh thu mà trạng thái giao hàng chưa là Delivered.",
+        "Tổng hợp {TuNgay}..{DenNgay}: {SoDon} đơn đã Delivered nhưng không có vận đơn được xác nhận, không tính vào doanh thu."
+    ];
+
+    /// <summary>So đúng nguyên mẫu của hai câu: mọi `Warning` khác, kể cả câu gần giống, vẫn phải hiện ra cho ca đang đếm.</summary>
+    public static bool La(IReadOnlyDictionary<string, object?> truong)
+        => truong.TryGetValue("{OriginalFormat}", out var mau) && Mau.Contains(mau as string, StringComparer.Ordinal);
 }
 
 /// <summary>Setting giả: khoá không đặt ⇒ `null`, tức là "trống" (bên đọc phải tự dùng mặc định).</summary>

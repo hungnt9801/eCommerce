@@ -5,6 +5,7 @@ using eCommerce.Orders;
 using eCommerce.Pos;
 using eCommerce.Pricing;
 using eCommerce.Reporting;
+using eCommerce.ShippingHub.Deliveries;
 using eCommerce.Tests.Reporting.HaTang;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -33,6 +34,7 @@ public class ChupGiaVonTests
         public RepoBaoCaoGia<RptAggDailySales> Agg { get; } = new();
         public GiaVonGia GiaVon { get; } = new();
         public LogGhi<TongHopBaoCaoService> NhatKy { get; } = new();
+        public CongVanDonGia VanDon { get; } = new();
         public TongHopBaoCaoService TongHop { get; }
 
         public Bo()
@@ -46,11 +48,14 @@ public class ChupGiaVonTests
                 new CaiDatBaoCaoGia())
             {
                 LazyServiceProvider = new AbpLazyServiceProvider(
-                    new ServiceCollection().AddSingleton<ILoggerFactory>(new NhaMayLog(NhatKy)).BuildServiceProvider())
+                    new ServiceCollection()
+                        .AddSingleton<ILoggerFactory>(new NhaMayLog(NhatKy))
+                        .AddSingleton<IDeliveredShipmentReader>(VanDon)
+                        .BuildServiceProvider())
             };
         }
 
-        /// <summary>Một đơn hàng 100.000 mỗi dòng, tạo 10:00 giờ VN của ngày.</summary>
+        /// <summary>Một đơn hàng 100.000 mỗi dòng, tạo, giao và đối soát lúc 10:00 giờ VN của ngày.</summary>
         public Order GieoDon(DateOnly ngay, params string[] sku)
         {
             var don = new Order(Guid.NewGuid(), "DH-2C", "web") { CreationTime = ngay.ToDateTime(new TimeOnly(3, 0), DateTimeKind.Utc) };
@@ -63,6 +68,7 @@ public class ChupGiaVonTests
             }
 
             DonHang.Them(don);
+            VanDon.Gieo(don.Id, don.CreationTime);
             return don;
         }
 
@@ -89,7 +95,8 @@ public class ChupGiaVonTests
             return (fact.CostUnitAmount, fact.CostMissing);
         }
 
-        public IEnumerable<string> CanhBao() => NhatKy.Dong.Where(x => x.Muc == LogLevel.Warning).Select(x => x.NoiDung);
+        public IEnumerable<string> CanhBao() => NhatKy.Dong
+            .Where(x => x.Muc == LogLevel.Warning && !LogMocGiao.La(x.Truong)).Select(x => x.NoiDung);
     }
 
     // ═════════════════════════ TC-16 / TC-45 / TC-47 ═════════════════════════
@@ -184,7 +191,7 @@ public class ChupGiaVonTests
         Assert.Equal(300_000m, bo.Agg.TatCa.Sum(x => x.Revenue));
 
         Assert.Single(bo.CanhBao());   // gom theo ngày, không phải mỗi dòng một log
-        Assert.Equal((2, HomNay), bo.NhatKy.Dong.Where(x => x.Muc == LogLevel.Warning)
+        Assert.Equal((2, HomNay), bo.NhatKy.Dong.Where(x => x.Muc == LogLevel.Warning && !LogMocGiao.La(x.Truong))
             .Select(x => ((int)x.Truong["SoDong"]!, (DateOnly)x.Truong["Ngay"]!)).Single());
     }
 
@@ -250,7 +257,9 @@ public class ChupGiaVonTests
         bo.GiaVon.TraTheoNgay = (_, ngay) => (ngay == HomQua ? 10m : 20m, "VND");
         await bo.TongHop.ChayKhoangAsync(HomQua);
 
-        don.CreationTime = HomNay.ToDateTime(new TimeOnly(3, 0), DateTimeKind.Utc);
+        // Mốc giao của đơn chuyển sang hôm nay.
+        bo.VanDon.Bo(don.Id);
+        bo.VanDon.Gieo(don.Id, HomNay.ToDateTime(new TimeOnly(3, 0), DateTimeKind.Utc));
         await bo.TongHop.ChayAsync(HomQua, HomNay, ghiAnhTonKho: false);
 
         Assert.Equal((20m, false), bo.GiaCua("A", HomNay));

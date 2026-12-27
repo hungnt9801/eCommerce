@@ -6,6 +6,7 @@ using eCommerce.Loyalty.Tests.HaTang;
 using eCommerce.Orders;
 using eCommerce.Pos;
 using eCommerce.Reporting;
+using eCommerce.ShippingHub.Deliveries;
 using eCommerce.Tests.Reporting.HaTang;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -40,7 +41,6 @@ public class RepVanHanhAppServiceTests
 {
     private static readonly DateOnly HomNay = new(2026, 9, 15);
     private static readonly DateTime Luc = new(2026, 9, 15, 10, 0, 0, DateTimeKind.Utc);
-    private static readonly ReportingOptions TuyChon = new();
 
     private static string LyDoDu = new('a', 10);
 
@@ -86,29 +86,32 @@ public class RepVanHanhAppServiceTests
         public TongHopBaoCaoService TongHop { get; }
         public ReportAppService Doc { get; }
 
-        public BoVanHanh()
+        /// <param name="theoMocGiao">`null` ⇒ không cấu hình cờ `Reporting:DonHangTheoMocGiao` (mặc định bật).</param>
+        public BoVanHanh(bool? theoMocGiao = null)
         {
+            var tuyChon = theoMocGiao is { } co ? new ReportingOptions { DonHangTheoMocGiao = co } : new ReportingOptions();
             Cong = new CongKyChotGia(KyChot);
             Uow = UowManager.MoUowChungTu();
 
             TongHop = new TongHopBaoCaoService(
                 HoaDon, DongHoaDon, DonHang, DongDonHang, TonKho, Kho,
                 Fact, Agg, AnhTonKho, DimNgay, DimSanPham, DimKho, DimNhanVien, Moc,
-                Khoa, Options.Create(TuyChon), DongHo, new GuidBaoCaoGia(), Cong, new GiaVonGia(), new CaiDatBaoCaoGia())
+                Khoa, Options.Create(tuyChon), DongHo, new GuidBaoCaoGia(), Cong, new GiaVonGia(), new CaiDatBaoCaoGia())
             {
-                LazyServiceProvider = new AbpLazyServiceProvider(new ServiceCollection().AddLogging().BuildServiceProvider())
+                LazyServiceProvider = new AbpLazyServiceProvider(
+                    new ServiceCollection().AddLogging().AddSingleton<IDeliveredShipmentReader>(new CongVanDonGia()).BuildServiceProvider())
             };
 
             Admin = HaTangBaoCao.Noi(
                 new ReportAdminAppService(
                     LanChay, KyChot, Lech, Agg, Fact, AnhTonKho, TonKho, TongHop,
-                    Khoa, DongHo, Tenant, new GuidBaoCaoGia(), Options.Create(TuyChon), Metrics, Cong),
+                    Khoa, DongHo, Tenant, new GuidBaoCaoGia(), Options.Create(tuyChon), Metrics, Cong),
                 DongHo, NguoiDung, Tenant, UowManager, new NhaMayLog(NhatKy));
 
             Doc = HaTangBaoCao.Noi(
                 new ReportAppService(
                     Agg, AnhTonKho, Moc, DonHang, DongDonHang,
-                    tongHop: null!, Options.Create(TuyChon)),
+                    tongHop: null!, Options.Create(tuyChon)),
                 DongHo, NguoiDung, Tenant);
         }
 
@@ -324,6 +327,85 @@ public class RepVanHanhAppServiceTests
         Assert.Matches("^[0-9a-f]{64}$", dto.SnapshotHash!);
         Assert.Equal(1, bo.KyChot.SoLanChen);
     }
+
+    // ══════════════════════════════════════════════════════════════════════════════════════════════════
+    // TC-99 ①② ⑥–⑩ — cờ `Reporting:DonHangTheoMocGiao` ở chốt kỳ (`D-705`) và ở câu `DinhNghiaTien` (`D-706`, `D-708`)
+    // ══════════════════════════════════════════════════════════════════════════════════════════════════
+
+    private const string PhanChung =
+        "Doanh thu = Σ thành tiền dòng (CHƯA gồm VAT) − chiết khấu chứng từ. CHƯA trừ hàng trả lại; hoá đơn đã huỷ và đơn đã huỷ KHÔNG được tính.";
+
+    private const string CauCoBat =
+        "Đơn hàng tính theo ngày giao, chỉ gồm đơn có vận đơn đã được đối soát xác nhận giao thành công; ngày giao thuộc kỳ đã chốt thì tính vào ngày xác nhận. Kỳ đã chốt giữ nguyên số và cách tính lúc chốt.";
+
+    private const string CauCoTat =
+        "Đơn hàng tính theo ngày tạo đơn, gồm cả đơn chưa giao. Kỳ đã chốt giữ nguyên số và cách tính lúc chốt; đơn tạo trong kỳ đã chốt mà đã tính vào kỳ sau thì giữ ở kỳ sau.";
+
+    [Theory]
+    [InlineData(false, CauCoTat)]
+    [InlineData(true, CauCoBat)]
+    [InlineData(null, CauCoBat)]
+    public async Task TC99_1_2_DinhNghiaTien_nguyen_van_theo_co__doanh_thu_va_dashboard(bool? theoMocGiao, string cau)
+    {
+        var bo = new BoVanHanh(theoMocGiao);
+
+        string[] baCho =
+        [
+            ReportingConsts.DinhNghiaTien(theoMocGiao ?? true),
+            (await bo.Doc.GetDoanhThuAsync(new DoanhThuInput { TuNgay = HomNay, DenNgay = HomNay })).DinhNghiaTien,
+            (await bo.Doc.GetDashboardAsync()).DinhNghiaTien
+        ];
+
+        Assert.All(baCho, x => Assert.Equal($"{PhanChung} {cau}", x));
+        var coBat = theoMocGiao ?? true;
+        Assert.Equal((coBat, !coBat), (baCho[0].Contains("theo ngày giao", StringComparison.Ordinal), baCho[0].Contains("theo ngày tạo đơn", StringComparison.Ordinal)));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TC99_6_7_co_tat__chot_ky_sach_lech_hoac_chi_co_ban_le__nem_0021__khong_tao_ky(bool coBanLe)
+    {
+        var bo = new BoVanHanh(theoMocGiao: false);
+
+        if (coBanLe)
+        {
+            bo.GieoHoaDonChuaTongHop(HomNay);
+            await bo.TongHop.ChayKhoangAsync(HomNay);   // sạch lệch: không có cổng thì kỳ này chốt được
+        }
+
+        var loi = await Assert.ThrowsAsync<BusinessException>(() => bo.Admin.ClosePeriodAsync(ChotHomNay));
+
+        Assert.Equal("eCommerce:Reports:0021", loi.Code);
+        Assert.Empty(bo.KyChot.TatCa);
+        Assert.Empty(bo.Lech.TatCa);
+        Assert.DoesNotContain("doi-chieu", bo.Cong.LoiGoi);   // ném trước đối chiếu
+    }
+
+    [Fact]
+    public async Task TC99_8_9_co_tat__goi_lai_ky_DaChot_tra_AlreadyClosed__mo_lai_duoc__mo_roi_thi_khong_chot_lai_duoc()
+    {
+        var bo = new BoVanHanh(theoMocGiao: false);
+        var ky = new RepPeriodClose(Guid.NewGuid(), HomNay, HomNay, LyDoDu, RepIdempotency.PeriodClose(bo.Tenant.Id, HomNay, HomNay));
+        ky.BatDauChot(Guid.NewGuid(), LyDoDu);
+        ky.Chot(new string('a', 64), Guid.NewGuid(), Luc);
+        bo.KyChot.Them(ky);
+
+        var goiLai = await bo.Admin.ClosePeriodAsync(ChotHomNay);
+        Assert.Equal((ky.Id, true, RepPeriodStatus.DaChot), (goiLai.Id, goiLai.AlreadyClosed, goiLai.Status));
+
+        var mo = await bo.Admin.ReopenPeriodAsync(new ReopenPeriodInput { PeriodId = ky.Id, Reason = "Mở lại kỳ khi cờ đang tắt" });
+        Assert.Equal(RepPeriodStatus.DaMoLai, mo.Status);
+
+        var loi = await Assert.ThrowsAsync<BusinessException>(() => bo.Admin.ClosePeriodAsync(ChotHomNay));
+        Assert.Equal((ReportingErrorCodes.ChotKyKhiCoMocGiaoTat, RepPeriodStatus.DaMoLai), (loi.Code, ky.Status));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(true)]
+    public async Task TC99_10_thieu_cau_hinh_hoac_co_bat__chot_ky_duoc(bool? theoMocGiao)
+        => Assert.Equal(RepPeriodStatus.DaChot, (await new BoVanHanh(theoMocGiao).Admin.ClosePeriodAsync(ChotHomNay)).Status);
 
     // ══════════════════════════════════════════════════════════════════════════════════════════════════
     // `REP-002-arch` §4.4 (`D-695`, `D-696`) — khoá → đối chiếu → LƯU → đếm. Đường DB thật: TC-95, TC-96 ở integration.

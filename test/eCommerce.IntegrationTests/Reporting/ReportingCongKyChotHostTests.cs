@@ -155,7 +155,7 @@ public partial class ReportingCongKyChotHostTests(LoyaltyHostFixture ha)
     private Task<long> DemLechAsync(DateOnly ngay)
         => DemAsync("""select count(*) from "RepConsistencyChecks" where "FactDate" = $1""", ngay);
 
-    /// <summary>Đơn <paramref name="soDong"/> dòng × 100.000, tạo lúc 10:00 giờ VN của ngày.</summary>
+    /// <summary>Đơn <paramref name="soDong"/> dòng × 100.000, tạo lúc 10:00 giờ VN của ngày; cờ mốc giao bật thì giao và đối soát cùng lúc đó.</summary>
     private async Task<Guid> GieoDonAsync(DateOnly ngay, int soDong = 1)
     {
         var id = Guid.NewGuid();
@@ -177,6 +177,7 @@ public partial class ReportingCongKyChotHostTests(LoyaltyHostFixture ha)
         cmd.Parameters.AddWithValue(id);
         cmd.Parameters.AddWithValue(ngay.ToDateTime(new TimeOnly(3, 0), DateTimeKind.Utc));
         Assert.Equal(1, await cmd.ExecuteNonQueryAsync());
+        await GiaoNeuCoBatAsync(null, id, ngay);
         return id;
     }
 
@@ -599,6 +600,30 @@ public class ReportingCongKyChotHttpTests(TraHangHttpFixture fx) : IClassFixture
         await GuiAsync(admin, $"/api/v1/reports/period-close/{ky.GetProperty("id").GetGuid()}/reopen",
             new { reason = "Mở lại kỳ qua HTTP để thử" }, HttpStatusCode.OK);
         await GuiAsync(admin, aggregate, tongHop, HttpStatusCode.OK);
+    }
+
+    /// <summary>TC-99 ⑥ ⑩ qua HTTP thật: cờ tắt ⇒ `409` + `0021` (thiếu map thì ABP trả `403`); bật lại ⇒ cùng request được `200`.</summary>
+    [Fact]
+    public async Task TC99_6_co_tat__chot_ky_qua_HTTP__409_0021__bat_lai_thi_200()
+    {
+        const string chotKy = "/api/v1/reports/period-close";
+        var than = new { fromDate = "2024-01-09", toDate = "2024-01-09", reason = "Chốt kỳ khi cờ mốc giao tắt" };
+        var admin = await fx.AdminAsync();
+        var tuyChon = fx.Ha.Di.GetRequiredService<IOptions<ReportingOptions>>().Value;
+
+        var cu = tuyChon.DonHangTheoMocGiao;
+
+        try
+        {
+            tuyChon.DonHangTheoMocGiao = false;
+            Assert.Contains("eCommerce:Reports:0021", (await GuiAsync(admin, chotKy, than, HttpStatusCode.Conflict)).GetRawText(), StringComparison.Ordinal);
+        }
+        finally
+        {
+            tuyChon.DonHangTheoMocGiao = cu;
+        }
+
+        await GuiAsync(admin, chotKy, than, HttpStatusCode.OK);
     }
 
     /// <summary>Lát 2b2: khoá đối chiếu đòi UoW transactional; JSON có thêm `soDongDaDong` (`D-696` (5)).</summary>

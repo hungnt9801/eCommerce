@@ -52,6 +52,8 @@ public class ReportAppService : ApplicationService, IReportAppService
         _tuyChon = tuyChon;
     }
 
+    private string DinhNghiaTien => ReportingConsts.DinhNghiaTien(_tuyChon.Value.DonHangTheoMocGiao);
+
     /// <inheritdoc />
     public async Task<BaoCaoDoanhThuDto> GetDoanhThuAsync(DoanhThuInput input)
     {
@@ -71,7 +73,7 @@ public class ReportAppService : ApplicationService, IReportAppService
                 DenNgay = khoang.Den,
                 DaTongHop = false,
                 NgayTongHopMoiNhat = ngayTongHopMoiNhat,
-                DinhNghiaTien = ReportingConsts.DinhNghiaDoanhThu
+                DinhNghiaTien = DinhNghiaTien
             };
         }
 
@@ -100,7 +102,7 @@ public class ReportAppService : ApplicationService, IReportAppService
             TongSoChungTu = diem.Sum(x => x.SoChungTu),
             DaTongHop = dong.Count > 0,
             NgayTongHopMoiNhat = ngayTongHopMoiNhat,
-            DinhNghiaTien = ReportingConsts.DinhNghiaDoanhThu,
+            DinhNghiaTien = DinhNghiaTien,
             Diem = diem
         };
     }
@@ -246,7 +248,7 @@ public class ReportAppService : ApplicationService, IReportAppService
             SoSkuSapHet = ton.Count(x => x.Available <= nguong),
             NgayTonKhoMoiNhat = ngayChup,
             NgayTongHopMoiNhat = await LayNgayTongHopMoiNhatAsync(),
-            DinhNghiaTien = ReportingConsts.DinhNghiaDoanhThu
+            DinhNghiaTien = DinhNghiaTien
         };
     }
 
