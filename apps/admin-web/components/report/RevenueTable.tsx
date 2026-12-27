@@ -4,9 +4,9 @@ import { useTranslations } from "next-intl";
 import { DataTable, type DataTableColumn, type DataTableLabels } from "@ecommerce/ui/patterns/DataTable";
 
 import { amount, int, money } from "@/lib/format";
-import type { DiemDoanhThuDto, NhomTrangThaiDonDto } from "@/lib/report";
+import { chuaNgay, type DiemDoanhThuDto, type NhomTrangThaiDonDto } from "@/lib/report";
 
-function tableLabels(t: ReturnType<typeof useTranslations<"common">>, caption: string, empty: string): DataTableLabels {
+export function tableLabels(t: ReturnType<typeof useTranslations<"common">>, caption: string, empty: string): DataTableLabels {
   return {
     caption,
     loading: t("dataTable.loading"),
@@ -36,9 +36,12 @@ function tableLabels(t: ReturnType<typeof useTranslations<"common">>, caption: s
 export function RevenueTable({
   rows,
   daTongHop,
+  homNay,
 }: {
   rows: DiemDoanhThuDto[];
   daTongHop: boolean;
+  /** Ngày kinh doanh hôm nay (UTC+7): điểm chứa ngày này mang nhãn *tạm tính*. */
+  homNay: string;
 }) {
   const t = useTranslations("common");
 
@@ -46,7 +49,8 @@ export function RevenueTable({
     {
       key: "period",
       header: t("reports.revenue.table.period"),
-      cell: (d) => d.nhan ?? "",
+      cell: (d) =>
+        chuaNgay(d, homNay) ? `${d.nhan ?? ""} (${t("reports.revenue.provisional")})` : (d.nhan ?? ""),
       rowHeader: true,
       width: 140,
     },

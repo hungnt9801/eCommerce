@@ -25,6 +25,9 @@ export type MatHangSapHetDto = Schemas["eCommerce.Reporting.MatHangSapHetDto"];
 export type TongQuanDashboardDto = Schemas["eCommerce.Reporting.TongQuanDashboardDto"];
 export type KetQuaTongHopDto = Schemas["eCommerce.Reporting.KetQuaTongHopDto"];
 export type NguonBaoCao = Schemas["eCommerce.Reporting.NguonBaoCao"];
+export type GrossMarginReportDto = Schemas["eCommerce.Reporting.GrossMarginReportDto"];
+export type GrossMarginPointDto = Schemas["eCommerce.Reporting.GrossMarginPointDto"];
+export type GrossMarginSkuDto = Schemas["eCommerce.Reporting.GrossMarginSkuDto"];
 
 /** Nhãn nguồn — **số** là hợp đồng dữ liệu (`D-17`/`D-33`), nhãn chỉ để đọc. */
 export const NGUON_LABEL: Record<string, string> = {
@@ -92,4 +95,70 @@ export function buildCsv(headers: string[], rows: string[][]): string {
 /** Tên tệp CSV có ngày — để hai lần xuất không ghi đè nhau. */
 export function csvFileName(prefix: string, ky: { tu?: string; den?: string }): string {
   return `${prefix}-${ky.tu ?? "dau"}-${ky.den ?? "nay"}.csv`;
+}
+
+// ── LÃI GỘP (`REP-002` §10, arch §9.2) ──────────────────────────────────────────────────────────────
+
+/** `D-568`: số này để lộ giá vốn. FE ẩn chỉ là tiện ích, server mới là chỗ chặn. */
+export const QUYEN_LAI_GOP = "eCommerce.Reports.GrossMargin";
+
+export const SKU_PAGE_SIZE = 20;
+
+export function grossMarginQuery(ky: KyBaoCao, sku: string, trang: number): string {
+  const q = new URLSearchParams(revenueQuery(ky));
+  if (sku) q.set("sku", sku);
+  q.set("skipCount", String((trang - 1) * SKU_PAGE_SIZE));
+  q.set("maxResultCount", String(SKU_PAGE_SIZE));
+  return q.toString();
+}
+
+/** Nhãn *tạm tính* (`D-172`): điểm có chứa ngày kinh doanh hôm nay. `homNay` truyền vào để test tất định. */
+export function chuaNgay(diem: { tuNgay?: string; denNgay?: string }, homNay: string): boolean {
+  return !!diem.tuNgay && !!diem.denNgay && diem.tuNgay <= homNay && homNay <= diem.denNgay;
+}
+
+/** Bốn cờ dữ liệu gắn được lên kỳ hoặc điểm; thứ tự là thứ tự hiển thị. */
+export const CO_LAI_GOP = [
+  "readModelBeforeGrossMargin",
+  "feesNotAggregated",
+  "costMissing",
+  "settlementPending",
+] as const;
+
+export type CoLaiGop = (typeof CO_LAI_GOP)[number];
+
+export function coDangBat(d: Partial<Record<CoLaiGop, boolean>>): CoLaiGop[] {
+  return CO_LAI_GOP.filter((co) => d[co] === true);
+}
+
+/** Server trả **tỷ số** (`0,25`), không phải số phần trăm; `null` ⇒ `—`. */
+export function tyLePhanTram(tyLe: number | null | undefined): string {
+  if (tyLe === null || tyLe === undefined) return "—";
+  return new Intl.NumberFormat("vi-VN", { style: "percent", maximumFractionDigits: 2 }).format(tyLe);
+}
+
+/**
+ * CSV lãi gộp theo kỳ. Thiếu giá vốn ⇒ **bỏ hẳn** hai cột lãi gộp và tỷ lệ (TC-17); `null` thành ô
+ * trống, không bao giờ `0`. `tieuDe` theo đúng thứ tự: kỳ, doanh thu thuần, chiết khấu, giá vốn,
+ * phí sàn, phí ship, lãi gộp, tỷ lệ.
+ */
+export function grossMarginCsv(
+  bc: Pick<GrossMarginReportDto, "costMissing" | "diem">,
+  tieuDe: string[],
+): { headers: string[]; rows: string[][] } {
+  const soCot = bc.costMissing ? 6 : 8;
+  const o = (v: number | null | undefined): string => (v === null || v === undefined ? "" : String(v));
+  const rows = (bc.diem ?? []).map((d) =>
+    [
+      d.nhan ?? "",
+      o(d.revenueNet),
+      o(d.documentDiscountTotal),
+      o(d.costAmount),
+      o(d.channelFeeAmount),
+      o(d.shippingFeeActualAmount),
+      o(d.grossProfitAmount),
+      o(d.grossMarginPercent),
+    ].slice(0, soCot),
+  );
+  return { headers: tieuDe.slice(0, soCot), rows };
 }

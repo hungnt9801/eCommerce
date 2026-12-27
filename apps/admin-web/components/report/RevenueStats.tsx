@@ -6,6 +6,18 @@ import { StatCard, type StatCardLabels } from "@ecommerce/ui/patterns/StatCard";
 import { int, money } from "@/lib/format";
 import type { BaoCaoDoanhThuDto } from "@/lib/report";
 
+/** Nhãn bắt buộc của `StatCard`, dùng chung với vùng lãi gộp. */
+export function statCardLabels(t: ReturnType<typeof useTranslations<"common">>): StatCardLabels {
+  return {
+    comparePeriod: t("reports.revenue.statCard.comparePeriod"),
+    up: t("reports.revenue.statCard.up"),
+    down: t("reports.revenue.statCard.down"),
+    flat: t("reports.revenue.statCard.flat"),
+    sparklineAlt: (days) => t("reports.revenue.statCard.sparklineAlt", { days: String(days) }),
+    error: t("reports.revenue.statCard.error"),
+  };
+}
+
 /**
  * **4 ô KPI của Báo cáo doanh thu** (`UI-49` §3.6, BR-05/BR-11) — wrapper `"use client"`
  * vì `StatCard` là client và `labels.sparklineAlt` là **hàm** (không qua được biên RSC).
@@ -23,14 +35,7 @@ export function RevenueStats({
 }) {
   const t = useTranslations("common");
 
-  const labels: StatCardLabels = {
-    comparePeriod: t("reports.revenue.statCard.comparePeriod"),
-    up: t("reports.revenue.statCard.up"),
-    down: t("reports.revenue.statCard.down"),
-    flat: t("reports.revenue.statCard.flat"),
-    sparklineAlt: (days) => t("reports.revenue.statCard.sparklineAlt", { days: String(days) }),
-    error: t("reports.revenue.statCard.error"),
-  };
+  const labels = statCardLabels(t);
 
   const soTien = (n: number | null | undefined): string =>
     daTongHop ? money(n) : t("notAvailable");

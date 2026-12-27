@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Alert } from "@ecommerce/ui/primitives/Alert";
@@ -5,13 +6,15 @@ import { Button } from "@ecommerce/ui/primitives/Button";
 import { Card } from "@ecommerce/ui/primitives/Card";
 import { Chart, type ChartLabels, type ChartRow, type ChartSeries } from "@ecommerce/ui/patterns/Chart";
 import { ErrorState } from "@ecommerce/ui/patterns/ErrorState";
+import { PageSkeleton } from "@ecommerce/ui/patterns/PageSkeleton";
 import { PageHeader } from "@ecommerce/ui/patterns/PageHeader";
-import { ApiError, apiGet, apiGetSafe } from "@/lib/api";
+import { apiGet, apiGetSafe, getGrantedPermissions } from "@/lib/api";
 import { amount, money, todayVn } from "@/lib/format";
 import {
   csvFileName,
   lastDays,
   NGUON_VALUE,
+  QUYEN_LAI_GOP,
   rangeQuery,
   revenueQuery,
   type BaoCaoDoanhThuDto,
@@ -19,8 +22,10 @@ import {
   type NguonBaoCao,
   type TongQuanDonHangDto,
 } from "@/lib/report";
+import { GrossMarginSection, moTaLoi } from "@/components/report/GrossMarginSection";
 import { RevenueExport } from "@/components/report/RevenueExport";
 import { RevenueFilterForm } from "@/components/report/RevenueFilterForm";
+import { RevenueFreshness } from "@/components/report/RevenueFreshness";
 import { RevenueOrderTable, RevenueTable } from "@/components/report/RevenueTable";
 import { RevenueStats } from "@/components/report/RevenueStats";
 
@@ -31,7 +36,9 @@ import { RevenueStats } from "@/components/report/RevenueStats";
  * 📌 Đọc `GET /api/v1/reports/revenue` — **read-model** (`RptAggDailySales`), không đọc chứng từ sống.
  * 🚨 `daTongHop = false` ⇒ `Alert tone="info"` *"chưa tổng hợp"* (kể cả “không phải 0 đồng”), **KHÔNG**
  *    hiện `0 đồng` và **không** phải error. Lỗi tải ⇒ `ErrorState` + "Thử lại".
- * 🔒 D5/D6: giữ `?tu,den,nguon,theoThang`, **đúng 2** lời gọi API, cột CSV/bảng, `csvFileName` và `—`/`0`.
+ * 🔒 D5/D6: giữ `?tu,den,nguon,theoThang`, 2 lời gọi API doanh thu, cột CSV/bảng, `csvFileName` và `—`/`0`.
+ * 📌 `WP-32` (`REP-002` §10): người có `Reports.GrossMargin` thấy thêm vùng lãi gộp (`?sku,skuPage`), tải và
+ *    báo lỗi riêng (`GrossMarginSection`) để không kéo đổ vùng doanh thu.
  */
 export default async function RevenueReportPage({
   params,
@@ -60,6 +67,9 @@ export default async function RevenueReportPage({
     nguonKhoa === "pos" ? NGUON_VALUE.pos : nguonKhoa === "order" ? NGUON_VALUE.order : undefined;
 
   const ky = { tu, den, theoThang, nguon };
+  const sku = mot("sku").trim();
+  const skuPage = Math.max(1, Math.trunc(Number(mot("skuPage"))) || 1);
+  const xemLaiGop = (await getGrantedPermissions([QUYEN_LAI_GOP])).has(QUYEN_LAI_GOP);
 
   let bc: BaoCaoDoanhThuDto | null = null;
   let loi: string | null = null;
@@ -67,12 +77,7 @@ export default async function RevenueReportPage({
   try {
     bc = await apiGet<BaoCaoDoanhThuDto>(`/api/v1/reports/revenue?${revenueQuery(ky)}`);
   } catch (e) {
-    loi =
-      e instanceof ApiError
-        ? e.code
-          ? `${e.status} · ${e.code}`
-          : `${e.status} · ${e.message}`
-        : t("reports.revenue.apiUnavailable");
+    loi = moTaLoi(e, t("reports.revenue.apiUnavailable"));
   }
 
   const don = await apiGetSafe<TongQuanDonHangDto>(`/api/v1/reports/orders/summary?${rangeQuery(ky)}`, {
@@ -134,6 +139,9 @@ export default async function RevenueReportPage({
           orders: money(tongDonHang),
         });
 
+  const basePath = `/${business}/report/revenue`;
+  const thamSo = { tu, den, nguon: nguonKhoa, theoThang: theoThang ? "true" : "", sku };
+
   // "Thử lại" là điều hướng server (ErrorState không nhận `onRetry` từ page server).
   const retryQuery = new URLSearchParams();
   retryQuery.set("tu", tu);
@@ -190,6 +198,8 @@ export default async function RevenueReportPage({
             </Alert>
           ) : null}
 
+          <RevenueFreshness data={bc} />
+
           <RevenueStats data={bc} daTongHop={daTongHop} />
 
           <Card>
@@ -208,13 +218,29 @@ export default async function RevenueReportPage({
             />
           </Card>
 
-          <RevenueTable rows={diem} daTongHop={daTongHop} />
+          <RevenueTable rows={diem} daTongHop={daTongHop} homNay={homNay} />
+
+          {xemLaiGop ? (
+            <Suspense
+              key={`${new URLSearchParams(thamSo).toString()}|${skuPage}`}
+              fallback={<PageSkeleton variant="list" label={t("reports.revenue.grossMargin.loading")} />}
+            >
+              <GrossMarginSection
+                ky={ky}
+                sku={sku}
+                trang={skuPage}
+                homNay={homNay}
+                basePath={basePath}
+                params={thamSo}
+              />
+            </Suspense>
+          ) : null}
 
           <Card className="space-y-1 text-[12px]" style={{ color: "var(--text-muted-strong)" }}>
             <div className="font-medium" style={{ color: "var(--text)" }}>
               {t("reports.revenue.moneyDefinition")}
             </div>
-            <div>{bc?.dinhNghiaTien ?? t("reports.revenue.moneyDefinitionFallback")}</div>
+            <div>{bc?.dinhNghiaTien ?? t("notAvailable")}</div>
             <div>
               {t.rich("reports.revenue.moneyDefinitionNote", {
                 b: (chunks) => <b>{chunks}</b>,
