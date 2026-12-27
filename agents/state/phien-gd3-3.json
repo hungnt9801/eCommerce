@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-447, D-561",
   "ghiChu": "Chuỗi gd3-3 (D-561): tài liệu 6 mã đỏ cứng → người + kế toán ký (T-n) song song WP-54 hạ tầng CI → WP-28 → 30 → 32 → 33 → 34 → 29; SHP-004 + P10 sang chuỗi sau.",
-  "capNhat": "2026-12-27T23:45:06+07:00",
+  "capNhat": "2026-12-28T03:27:18+07:00",
   "rows": [
     {
       "id": "T-28",
@@ -744,7 +744,7 @@
         "W32-1",
         "W32-n"
       ],
-      "status": "dang-lam",
+      "status": "xong",
       "phien": [
         "N312",
         "N313",
@@ -754,11 +754,11 @@
       ],
       "nhanh": "feat/gd3-wp32-bao-cao-lai-gop",
       "buoc": "F3 BE",
-      "evidence": null,
-      "ghiChu": "xong lat 2d2b 2g (N315); con D-711 D-712 (sua tai lieu, ca do, code) truoc 2e, roi 2e; kiem-db 24/25 no cu",
-      "handover": "docs/nhanh/handover-n315.md",
+      "evidence": "G3 buoc 1-15 dat tron trong CI run 52163337618 attempt 1 @2ef13fa4 (DB sach): build 0 error 7 warning; unit 6546; integration 1260 0 skip; vitest 579; DB 25/25; buoc 15 dat. Run do van DO o buoc 26 TC-23 luot 2, buoc 27 chua chay, CHUA co G6. Cuc bo do buoc 14 (24/25, no DB dev). 9 negative control. D-713 D-714 D-715",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n316.md",
       "batDau": "2026-12-27T23:45:06+07:00",
-      "xongLuc": null
+      "xongLuc": "2026-12-28T03:27:18+07:00"
     },
     {
       "id": "W32-3",
