@@ -20,6 +20,9 @@
 > `D-271` (phạm vi `RepRunLog`), `D-272` (rebuild `TonKho` quá khứ ⇒ `0013`), `D-273` (`D-172` ngoài `WP-26`), `D-274` (ngưỡng lý do).
 > Các mục §3, §6, §7, §9, §12 cập nhật theo — **không** mở lại thiết kế.
 >
+> 🔄 **`v0.5`, phiên N316 (`WP-32`):** chép `D-712` — chốt kỳ có `ToDate` ≥ hôm nay ⇒ `0002` (§3.5, §3.6, §4.1, §6.2, §10.1, §13). Code chưa có; phần `ReportingLockKeys`, khoá giao dịch,
+> đối chiếu và tổng hợp mà `WP-32` đã đổi đọc ở [`REP-002-arch`](./REP-002-arch.md) §4, §5.
+>
 > 📄 **Loại tài liệu:** `-arch` là tài liệu **bổ trợ**, **ngoài** mẫu 16 mục mà `tools/agents/check-feature-doc.ps1 -WP14` áp cho **SRS** `<mã>-<slug>.md`;
 > vì vậy tệp này không có `## 0.`…`## 15.` là **đúng chủng loại** (khuôn `docs/features/notifications/NOT-001-arch.md:16-18`).
 
@@ -186,6 +189,7 @@ Succeeded ──▶ [*]  (hấp thụ; mọi chuyển khỏi Succeeded ⇒ NÉM 
 | `SoDoiChieu.KiemNgay(nguon, fact)` | kết quả nguồn (`TongHopDoanhThu.TinhNgay`) + fact/agg của ngày | `IReadOnlyList<LechSo>` | so `soDong`, `soChungTu`, `doanhThu` **bằng `Delta`**; **không** `==` trên tiền |
 | `BamKyChot.Bam(IEnumerable<DongKy>)` | dòng `RptAggDailySales` + đếm fact của `[FromDate, ToDate]` (sắp theo `(BusinessDate, Nguon)`) | `string` 64 hex | **thuần, tất định**; định dạng `InvariantCulture`; **không** phụ thuộc `Now`/DB |
 | `KhoangChot.HopLe(from, to)` | 2 `DateOnly` | bool / NÉM | `to >= from`; ≤ **366** ngày (tái dùng hằng `KhoangTongHop.SoNgayToiDa`) |
+| `KhoangChot.KiemDaKetThuc(to, homNay)` (`D-712`, `WP-32`, code chưa có) | 2 `DateOnly` | NÉM | `to >= homNay` ⇒ `KhoangKhongHopLe` = `0002`. Hàm riêng, **không** gộp vào `KhoangChot.Kiem`: rebuild và đối chiếu cùng dùng `Kiem` và phải chạy được cho hôm nay |
 
 > 📌 `BamKyChot` **không** dùng `RptWatermarks`/`RptFactInventorySnapshots` trong hash — chỉ dòng tổng hợp + đếm fact doanh thu. Ảnh tồn kho **không** tất định theo lịch sử (D-47 ⑦) ⇒ không đưa vào `SnapshotHash` của kỳ doanh thu.
 
@@ -203,6 +207,7 @@ Succeeded ──▶ [*]  (hấp thụ; mọi chuyển khỏi Succeeded ⇒ NÉM 
 | `eCommerce:Reports:0017` | `CheckpointKhongCo` | chạy tiếp khi `CheckpointDate` rỗng | `409` |
 
 - **Không** đụng `0001–0009` (đã map ở Host `:405-412`). `0007 ChuaTongHop` vẫn **chưa map** (chưa có nơi ném — ghi nhận, **không** sửa ở `WP-26`).
+- `0002 KhoangKhongHopLe` (map `400`) dùng lại cho chốt kỳ chưa kết thúc (`D-712`), không cấp mã mới.
 - `0013` map **`400`** (`D-272` — rebuild `TonKho` quá khứ / projection không hỗ trợ); `0016` map **`400`** (`D-274` — lý do thiếu/ngắn).
 - Khoá phân tán **tiếp tục** dùng mã chung `eCommerce:Lock:0001` (`Kernel/Locking/LockErrorCodes.cs:1-20`; `eCommerceConsts.cs:582`).
 
@@ -248,7 +253,7 @@ public interface IReportAdminAppService : IApplicationService          // Applic
 | DTO | Trường | Luật |
 |---|---|---|
 | `StartRebuildInput` | `DateOnly FromDate`, `DateOnly ToDate`, `RepProjection Projection`, `string Reason` | `FromDate`/`ToDate` **bắt buộc**; ≤ 366 ngày; `Reason.Trim().Length >= 10`; `TonKho` chỉ khi `FromDate == ToDate == hôm nay` (ngày kinh doanh) |
-| `ClosePeriodInput` | `FromDate`, `ToDate`, `Reason` | `ToDate >= FromDate`; `Reason` ≥ 10 |
+| `ClosePeriodInput` | `FromDate`, `ToDate`, `Reason` | `ToDate >= FromDate`; ≤ 366 ngày; `ToDate` **< hôm nay** (ngày kinh doanh UTC+7), không thì `0002` (`D-712`); `Reason` ≥ 10. Gọi lại kỳ đã `DaChot` ⇒ trả `AlreadyClosed`, không xét `ToDate` với hôm nay |
 | `ReopenPeriodInput` | `Guid PeriodId`, `Reason` | `Reason` ≥ 20 |
 | `RunReconciliationInput` | `FromDate`, `ToDate`, `RepProjection? Projection` | `null` = **cả hai** ⇒ tạo **hai** dòng `RepRunLog` (mỗi projection một dòng); ≤ 366 ngày |
 | `GetLanChayInput` / `GetKyChotInput` / `GetLechSoInput` | `SkipCount`/`MaxResultCount` + lọc ngày/trạng thái | phân trang ABP |
@@ -502,7 +507,7 @@ sequenceDiagram
 ### 6.2 Chốt kỳ (đồng bộ, một UoW)
 
 1. Giành `report:period-close:{tenant}` (2 s); không được ⇒ `Lock:0001` (`409`).
-2. Kiểm idempotency theo khoá §5.6 → trả `AlreadyClosed` nếu đã có.
+2. Kiểm idempotency theo khoá §5.6 → trả `AlreadyClosed` nếu đã có. Rồi, theo thứ tự: cờ `Reporting:DonHangTheoMocGiao` tắt ⇒ `0021` (`D-705`); `ToDate` ≥ hôm nay ⇒ `0002` (`D-712`, `KhoangChot.KiemDaKetThuc`). Cả hai đứng trước khi tạo dòng kỳ. Mở lại kỳ không qua hai cổng này.
 3. Kiểm **chồng kỳ** trước (đọc `RepPeriodCloses` `DaChot` giao khoảng) ⇒ `0012` (`KyChongLan`).
 4. **Đối chiếu lại toàn khoảng** (gọi **nội bộ** `RunDoiChieuAsync` — **không** qua app service, tránh lồng `[Authorize]`): còn dòng `RepConsistencyChecks` **mở** ⇒ NÉM `0014`, **không** chốt (SRS §3.3, `TC-19`).
 5. Tính `SnapshotHash` (hàm thuần §3.5) trên dòng `RptAggDailySales` + đếm fact doanh thu của `[FromDate, ToDate]`.
@@ -629,7 +634,7 @@ sequenceDiagram
 |---|---|---|
 | Domain thuần (**không** DB) | `TC-12` (so `Delta`, không `==`); `SoDoiChieu.KiemNgay`: khớp ⇒ **0** dòng, lệch ⇒ **1** dòng + `Delta` đúng; `BamKyChot` **tất định** (100 lần cùng hash, đổi thứ tự input ⇒ khác); máy trạng thái **mọi nhánh sai NÉM** `0015`; `TC-22` thiếu `ToDate`/`Reason` rỗng ⇒ `0002`/`0016`; `TC-11` idempotency key **cùng input ⇒ cùng chuỗi**, khác `Reason` ⇒ khác | BR-004/005/008/011/013 |
 | Domain (reflection/quét) | enum **đúng tập + thứ tự**; 0 `double/float`; `ReportingLockKeys` **không** có `ecommerce:`; message `Reason`/`ReopenReason` dài tối thiểu | BR-004/007/011 |
-| Application (fake, không DB) | `StartRebuild` rỗng lý do ⇒ `0016`; `TonKho` quá khứ ⇒ `0013`; `Resume` khi `CheckpointDate = null` ⇒ `0017`; `ClosePeriod` còn lệch ⇒ `0014`; `Reopen` lý do < 20 ⇒ `0016`; `Reopen` từ `Mo` ⇒ `0015` | BR-011/012/013 |
+| Application (fake, không DB) | `StartRebuild` rỗng lý do ⇒ `0016`; `TonKho` quá khứ ⇒ `0013`; `Resume` khi `CheckpointDate = null` ⇒ `0017`; `ClosePeriod` còn lệch ⇒ `0014`; `ClosePeriod` có `ToDate` = hôm nay hoặc hôm nay + 1 ⇒ `0002`, 0 dòng kỳ, `ToDate` = hôm qua ⇒ chốt được, kể cả lúc 00:30 giờ VN (`D-712`); `Reopen` lý do < 20 ⇒ `0016`; `Reopen` từ `Mo` ⇒ `0015` | BR-011/012/013 |
 | Endpoint (Host/`WebApplicationFactory`) | mỗi route ghi: `401` / `403` / `2xx`; **0** `[AllowAnonymous]`; **100 %** permission có định nghĩa | `XC-004` |
 | Integration (PostgreSQL) | **4 ca `EXCLUDE`** (§10.2); **4** unique index **đích danh** + NND (`IX_RepRunLogs_TenantId_KhoaIdempotency`, `UX_RepRunLogs_TenantId_Job_Projection_DangChay`, `IX_RepPeriodCloses_TenantId_KhoaIdempotency`, `UX_RepConsistencyChecks_DangMo`); `TC-11` 2 `StartRebuild` cùng key ⇒ **1** dòng + `AlreadyRequested`; **dòng hệ thống cùng khoảng 2 lượt ⇒ 2 dòng, 0 `23505`** (partial unique `WHERE RequestedBy IS NOT NULL`); `UX_…_DangChay` chặn lần chạy hoạt động thứ 2; `TC-09` lỗi cửa sổ 3/10 ⇒ `WindowsDone = 2`; `TC-10` resume **0** cửa sổ cũ; `TC-19` còn lệch ⇒ chốt **từ chối**; `TC-23` nguồn đổi ngày trong kỳ chốt ⇒ `SuKienTre`; `TC-06` cách ly 2 tenant; `TC-02` **0** query bảng giao dịch ngoài allow-list | BR-002/003/005/006/008/012/013, NFR-004/008/009 |
 | Đo | `reporting_*` có điểm phát thật; `EXPLAIN` dùng index mới | NFR-003/007 |
@@ -731,6 +736,7 @@ sequenceDiagram
 | `D-272` | rebuild `TonKho` quá khứ ⇒ `0013` (map 400); chỉ hôm nay, `WindowsTotal=1` | §3.4, §4.3, §6.1, §12.2 |
 | `D-273` | `D-172` ngoài `WP-26` (giữ 15 phút as-built) | §1.3, §9.5, §12.2 |
 | `D-274` | ngưỡng lý do 10/20/10; thiếu ⇒ `0016` (map 400) | §3.4, §4.3, §6.2, §12.2 |
+| `D-712` | chốt kỳ có `ToDate` ≥ hôm nay ⇒ `0002` | §3.5, §3.6, §4.1, §6.2, §10.1 |
 | `D-114` P2/P4 | giá vốn (nợ), kỳ = ngày UTC+7 | §1.3, §5.4 |
 | `D-17`/`D-6` | enum append cuối, máy trạng thái NÉM | §3.1, §3.2, §3.4 |
 
@@ -757,3 +763,4 @@ sequenceDiagram
 | `v0.2` | 27/11/2026 | **Áp `D-270`…`D-274`** (tạm chốt `decider`): permission `eCommerce.Reports.*` + `Reconcile`; phạm vi `RepRunLog`; `TonKho` quá khứ ⇒ `0013`; `D-172` ngoài WP; ngưỡng lý do 10/20/10. Đóng `AQ1`–`AQ6`, không đổi thiết kế |
 | `v0.3` | 27/11/2026 | **Sửa `DOC-CHANGES` vòng 1** (1 P1 · 3 P2 · 5 P3): `Reason` hệ thống dùng hằng ≥10 (P1 #1); checkpoint ghi trong **cùng** UoW ngày (P2 #2); **4** unique NND (P2 #3); metric 16/20 → 26/30 thành `docDeviation #9` (P2 #4); `D-184` là **permission** (P3 #5); `0012` thay `0011` (P3 #6); `Delta` nullable + CHECK (P3 #7); reconcile `null` ⇒ **2** dòng (P3 #8); guard `CheckpointDate IS NULL` (P3 #9) |
 | `v0.4` | 27/11/2026 | **Đóng P3 vòng 2 (DOC-OK 0 P1/0 P2):** khoá idempotency **dòng hệ thống** `Report:Reconcile…:{runId}` / `Report:AggregateRun…:{runId}`; `IX_RepRunLogs_TenantId_KhoaIdempotency` thành **partial `WHERE "RequestedBy" IS NOT NULL`**; `Aggregate` ghi **2** dòng (mỗi `Projection` cụ thể); thêm `docDeviation #10` (BA ghi SRS §7.3) |
+| `v0.5` | 27/12/2026 | ARCH N316 (`WP-32`), trước code: chép `D-712` — chặn chốt kỳ chưa kết thúc bằng `0002` (§3.5, §3.6, §4.1, §6.2, §10.1, §13). `D-711` không đổi mục nào ở đây: luật mốc nằm ở `REP-002-arch` §5.3. Phần `WP-26` còn lại giữ nguyên |

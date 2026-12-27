@@ -69,3 +69,11 @@ Các lát 2a, 2b, 2b2, 2c, 2c2, 2e, 2g không chờ câu nào, chỉ chờ chữ
 - **(b) Chưa mở:** cờ ở câu 4 tắt và production không chốt kỳ cho tới khi có WP này.
 
 Sau khi có trả lời: BA chép đúng chữ "sẽ thay"/"sẽ thêm" vào SRS, DOCREV kiểm phần đổi.
+
+## Bổ sung 28/12/2026 — ký lại `REP-001` v0.9
+
+Việc 1–5 ở trên đã xong ngày 26/12 ([biên bản](../bien-ban-duyet-gd3-3-wp32-2026-12-26.md), `REP-001` ký ở v0.7). Còn chờ ký phần đổi sau đó: [`REP-001`](../features/reporting/rep-001-read-model-job-tong-hop.md) §15.4, dòng v0.8 và v0.9. Cần trước khi bật cờ `Reporting:DonHangTheoMocGiao` ở production.
+
+- **Điểm cần ký, `D-712`:** không cho chốt kỳ chưa kết thúc. Ngày cuối của kỳ muộn nhất là hôm qua (giờ VN); chọn hôm nay hoặc ngày sau thì phần mềm báo lỗi `Reports:0002`. Vì sao: chốt tới ngày ở tương lai làm báo cáo ngừng cập nhật, chốt tới hôm nay làm mất phần bán còn lại của hôm nay. Kỳ lỡ chốt sai vẫn mở lại được.
+- **Đi kèm, `D-705` (v0.8):** phần mềm tự chặn chốt kỳ khi cờ tắt, theo câu 4 đã trả lời.
+- **Đi kèm, `D-711`:** lượt tổng hợp tự động đọc lại cả ngày cuối cùng job đã chạy, để job nghỉ dài không làm thiếu doanh thu ngày đó. Quyết định này cũng đổi chữ đã ký ở [`REP-002`](../features/reporting/rep-002-bao-cao-doanh-thu-lai-gop.md) §4.2 và TC-94 (b), xem §15.3 dòng v0.21.
