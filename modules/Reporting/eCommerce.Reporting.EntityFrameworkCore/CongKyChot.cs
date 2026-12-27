@@ -55,6 +55,12 @@ public class CongKyChot : ICongKyChot, ITransientDependency
         await KhoaAsync("pg_advisory_xact_lock_shared", ReportingLockKeys.KhongGianKyChot, HanGhi, ct);
 
         // Câu lệnh RIÊNG, sau khi đã có khoá ⇒ thấy kỳ vừa được commit trong lúc chờ.
+        return await DocKyDaChotAsync(ct);
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<KyDaChot>> DocKyDaChotAsync(CancellationToken ct = default)
+    {
         var q = await _kyChot.GetQueryableAsync();
 
         return await q.AsNoTracking()

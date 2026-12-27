@@ -30,4 +30,7 @@ public interface ICongKyChot
     /// <see cref="GiuDeChotAsync"/>; lượt đối chiếu riêng chỉ xin khoá này.
     /// </summary>
     Task GiuDeDoiChieuAsync(CancellationToken ct = default);
+
+    /// <summary>ĐỌC, KHÔNG KHOÁ: các kỳ `DaChot` của tenant. Chỉ cho đối chiếu; đường ghi `Rpt*` phải dùng <see cref="GiuDeGhiAsync"/>.</summary>
+    Task<IReadOnlyList<KyDaChot>> DocKyDaChotAsync(CancellationToken ct = default);
 }

@@ -7,11 +7,18 @@ public enum LoaiXepNgay
     NgayGiao = 1,
     NgayXacNhan = 2,
     BiKyChotChan = 3,
-    KhongCoVanDon = 4
+    KhongCoVanDon = 4,
+    GiuOMo = 5
 }
 
 /// <summary>Hai mốc của vận đơn đại diện cho đơn: lúc giao và lúc đối soát xác nhận.</summary>
-public readonly record struct MocVanDon(DateTime MocGiaoUtc, DateTime XacNhanUtc);
+public readonly record struct MocVanDon(DateTime MocGiaoUtc, DateTime XacNhanUtc)
+{
+    /// <summary>Mốc dựng từ ngày tạo đơn (nguồn `DonHang` chưa theo mốc giao); chỉ <see cref="TuNgayTao"/> đặt `true`.</summary>
+    public bool TheoNgayTao { get; init; }
+
+    public static MocVanDon TuNgayTao(DateTime creationTimeUtc) => new(creationTimeUtc, creationTimeUtc) { TheoNgayTao = true };
+}
 
 /// <summary>`Ngay` trống ⇔ `KhongCoVanDon`. Với `BiKyChotChan` là ngày giao, chỉ đối chiếu dùng; đường ghi phải ném.</summary>
 public readonly record struct KetQuaXepNgay(LoaiXepNgay Loai, DateOnly? Ngay);
@@ -47,8 +54,15 @@ public static class XepNgayGhiNhan
 
         var ngayXacNhan = NgayKinhDoanh.TuUtc(moc.XacNhanUtc, gioLech);
 
-        return LuatKyChot.TimKy(kyDaChot, ngayXacNhan) is null
-            ? new KetQuaXepNgay(LoaiXepNgay.NgayXacNhan, ngayXacNhan)
+        if (LuatKyChot.TimKy(kyDaChot, ngayXacNhan) is null)
+        {
+            return new KetQuaXepNgay(LoaiXepNgay.NgayXacNhan, ngayXacNhan);
+        }
+
+        // `D-707`: ngày tạo đã chốt mà fact đang ở ô mở (chắc chắn mở, ngày chốt đã dừng ở điều kiện đầu) thì giữ đơn ở đó.
+        // Ném ở đây làm cả lượt lùi, kể cả doanh thu `BanLe`.
+        return moc.TheoNgayTao && ngayFactHienCo is { } dangMo
+            ? new KetQuaXepNgay(LoaiXepNgay.GiuOMo, dangMo)
             : new KetQuaXepNgay(LoaiXepNgay.BiKyChotChan, ngayGiao);
     }
 }

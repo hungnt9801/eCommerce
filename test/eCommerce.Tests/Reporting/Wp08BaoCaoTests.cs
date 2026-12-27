@@ -194,7 +194,7 @@ public class Wp08BaoCaoTests
 
         // ── (c) Ánh xạ ĐÚNG hàm mà job dùng (không chép lại cách đọc cột trong test).
         var (ctHoaDon, dongTuHoaDon) = AnhXaNguonBanHang.TuHoaDonBanLe(hoaDon, dongHoaDon);
-        var (ctDonHang, dongTuDonHang) = AnhXaNguonBanHang.TuDonHang(donHang, new[] { dongDon });
+        var (ctDonHang, dongTuDonHang) = AnhXaNguonBanHang.TuDonHang(donHang, new[] { dongDon }, ngay, donHang.CreationTime);
 
         // Gán ngày kinh doanh của dữ liệu test (entity chưa qua DB nên `CreationTime` là mốc mặc định).
         ctHoaDon = ctHoaDon with { NgayKinhDoanh = ngay };

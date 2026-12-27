@@ -65,10 +65,13 @@ public static class AnhXaNguonBanHang
     }
 
     /// <summary>Ánh xạ **đơn hàng** + dòng của nó (xem luật (2) ở chú thích lớp).</summary>
+    /// <param name="ngayKinhDoanh">Ngày của ô mà đơn được xếp vào; không suy lại từ `CreationTime` vì đơn giữ ở ô mở có ngày khác.</param>
+    /// <param name="xayRaLucUtc">Mốc ghi nhận của đơn.</param>
     public static (ChungTuBanHangNguon ChungTu, List<DongBanHangNguon> Dong) TuDonHang(
         Order donHang,
         IReadOnlyList<OrderLine> dong,
-        int gioLech = NgayKinhDoanh.GioLechMacDinh)
+        DateOnly ngayKinhDoanh,
+        DateTime xayRaLucUtc)
     {
         ArgumentNullException.ThrowIfNull(donHang);
         ArgumentNullException.ThrowIfNull(dong);
@@ -77,8 +80,8 @@ public static class AnhXaNguonBanHang
             NguonBaoCao.DonHang,
             donHang.Id,
             donHang.Number,
-            NgayKinhDoanh.TuUtc(donHang.CreationTime, gioLech),
-            donHang.CreationTime,
+            ngayKinhDoanh,
+            xayRaLucUtc,
             donHang.WarehouseId,
             donHang.SaleStaffId,
             donHang.CustomerId,

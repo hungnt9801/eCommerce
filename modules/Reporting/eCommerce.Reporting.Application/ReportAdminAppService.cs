@@ -440,6 +440,9 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
         var luc = _dongHo.Now.ToUniversalTime();
         var soNgayKhoang = to.DayNumber - from.DayNumber + 1;
 
+        // Đọc sau khoá đối chiếu của bên gọi: không lượt chốt kỳ nào commit được nên danh sách không đổi giữa lượt.
+        var kyChot = await _congKyChot.DocKyDaChotAsync();
+
         var soNgayDaSo = 0;
         var soDongLech = 0;
         var soDongLechMoi = 0;
@@ -470,7 +473,7 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
 
             for (var ngay = from; ngay <= to; ngay = ngay.AddDays(1))
             {
-                var (soLech, soMoi, soDong) = await DoiChieuMotNgayAsync(p, ngay, run?.Id);
+                var (soLech, soMoi, soDong) = await DoiChieuMotNgayAsync(p, ngay, kyChot, run?.Id);
 
                 soNgayDaSo++;
                 soDongLech += soLech;
@@ -549,11 +552,11 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
     }
 
     /// <summary>So nguồn với read-model của một ngày. Đọc, không ghi.</summary>
-    private async Task<KetQuaSoNgay> SoMotNgayAsync(RepProjection projection, DateOnly ngay)
+    private async Task<KetQuaSoNgay> SoMotNgayAsync(RepProjection projection, DateOnly ngay, IReadOnlyList<KyDaChot> kyChot)
     {
         if (projection.LaDoanhThu())
         {
-            var nguon = await _tongHop.TinhNgayNguonAsync(ngay);
+            var nguon = await _tongHop.TinhNgayNguonAsync(ngay, kyChot);
 
             var agg = await _agg.GetListAsync(x => x.BusinessDate == ngay);
 
@@ -594,9 +597,10 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
         return KetQuaSoNgay.KhongSoDuoc;
     }
 
-    private async Task<(int SoLech, int SoMoi, int SoDong)> DoiChieuMotNgayAsync(RepProjection projection, DateOnly ngay, Guid? runId)
+    private async Task<(int SoLech, int SoMoi, int SoDong)> DoiChieuMotNgayAsync(
+        RepProjection projection, DateOnly ngay, IReadOnlyList<KyDaChot> kyChot, Guid? runId)
     {
-        var ketQua = await SoMotNgayAsync(projection, ngay);
+        var ketQua = await SoMotNgayAsync(projection, ngay, kyChot);
 
         if (ketQua.TrangThai == TrangThaiSo.KhongSoDuoc)
         {

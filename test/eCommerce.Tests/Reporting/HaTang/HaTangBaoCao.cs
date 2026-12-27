@@ -225,11 +225,15 @@ public sealed class CongKyChotGia(RepoBaoCaoGia<RepPeriodClose> kyChot) : ICongK
         LoiGoi.Add("ghi");
         KhiGhi?.Invoke();
 
-        return Task.FromResult<IReadOnlyList<KyDaChot>>(kyChot.TatCa
+        return DocKyDaChotAsync(ct);
+    }
+
+    /// <summary>Đọc không khoá nên không vào <see cref="LoiGoi"/>.</summary>
+    public Task<IReadOnlyList<KyDaChot>> DocKyDaChotAsync(CancellationToken ct = default)
+        => Task.FromResult<IReadOnlyList<KyDaChot>>(kyChot.TatCa
             .Where(x => x.Status == RepPeriodStatus.DaChot)
             .Select(x => new KyDaChot(x.Id, x.FromDate, x.ToDate, x.ClosedAtUtc!.Value))
             .ToList());
-    }
 
     public Task GiuDeChotAsync(CancellationToken ct = default)
     {

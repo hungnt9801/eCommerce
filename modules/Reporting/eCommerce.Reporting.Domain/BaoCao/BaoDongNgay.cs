@@ -9,10 +9,12 @@ public record DonCanXep(Guid OrderId, bool DaHuy, MocVanDon? VanDon, IReadOnlyLi
 /// <param name="CacNgay">Bao đóng S, tăng dần: mọi ngày phải tính lại và thay ô trong cùng một UoW.</param>
 /// <param name="DonTheoNgay">Đơn góp doanh thu theo ngày đích. Ngày trong `CacNgay` mà vắng ở đây là ô rỗng.</param>
 /// <param name="SoDonGiuNguyen">Số đơn giữ fact ở kỳ đã chốt, theo ngày fact; bên gọi log, không ghi.</param>
+/// <param name="SoDonGiuOMo">Số đơn giữ ở ô mở vì ngày tạo đã chốt (`D-707`), theo ngày của ô; đã nằm trong `DonTheoNgay`.</param>
 public sealed record KetQuaBaoDong<TDon>(
     IReadOnlyList<DateOnly> CacNgay,
     IReadOnlyDictionary<DateOnly, IReadOnlyList<TDon>> DonTheoNgay,
-    IReadOnlyDictionary<DateOnly, int> SoDonGiuNguyen)
+    IReadOnlyDictionary<DateOnly, int> SoDonGiuNguyen,
+    IReadOnlyDictionary<DateOnly, int> SoDonGiuOMo)
     where TDon : DonCanXep;
 
 /// <summary>
@@ -45,6 +47,7 @@ public static class BaoDongNgay
         var daXep = new HashSet<Guid>();
         var theoNgay = new Dictionary<DateOnly, List<TDon>>();
         var giuNguyen = new Dictionary<DateOnly, int>();
+        var giuOMo = new Dictionary<DateOnly, int>();
 
         void CanTinh(DateOnly ngay)
         {
@@ -61,10 +64,8 @@ public static class BaoDongNgay
                 return;
             }
 
-            var cuDaChot = don.NgayCu.Where(x => LuatKyChot.TimKy(kyDaChot, x) is not null).ToList();
-
             // Ô mở đang chứa fact của đơn phải tính lại, kể cả đơn đã huỷ: không thì dòng đó ở lại doanh thu.
-            foreach (var cu in don.NgayCu.Except(cuDaChot))
+            foreach (var cu in don.NgayCu.Where(x => LuatKyChot.TimKy(kyDaChot, x) is null))
             {
                 CanTinh(cu);
             }
@@ -74,9 +75,7 @@ public static class BaoDongNgay
                 return;
             }
 
-            // Fact nằm ở hai ngày là dữ liệu hỏng: ngày đã chốt (nếu có) quyết định.
-            var ngayFact = cuDaChot.Concat(don.NgayCu).Select(x => (DateOnly?)x).FirstOrDefault();
-            var kq = XepNgayGhiNhan.Tinh(don.VanDon, ngayFact, kyDaChot, gioLech);
+            var kq = Xep(don, kyDaChot, gioLech);
 
             switch (kq.Loai)
             {
@@ -92,6 +91,11 @@ public static class BaoDongNgay
                     break;
 
                 default:
+                    if (kq.Loai == LoaiXepNgay.GiuOMo)
+                    {
+                        giuOMo[kq.Ngay!.Value] = giuOMo.GetValueOrDefault(kq.Ngay!.Value) + 1;
+                    }
+
                     var ngay = kq.Ngay!.Value;
 
                     if (!theoNgay.TryGetValue(ngay, out var ds))
@@ -130,7 +134,22 @@ public static class BaoDongNgay
         }
 
         return new KetQuaBaoDong<TDon>(
-            s.ToList(), theoNgay.ToDictionary(x => x.Key, x => (IReadOnlyList<TDon>)x.Value), giuNguyen);
+            s.ToList(), theoNgay.ToDictionary(x => x.Key, x => (IReadOnlyList<TDon>)x.Value), giuNguyen, giuOMo);
+    }
+
+    /// <summary>Ngày ghi nhận của một đơn chưa huỷ. Đường ghi và đối chiếu cùng gọi để đơn có hai ngày fact cho cùng kết quả.</summary>
+    public static KetQuaXepNgay Xep(DonCanXep don, IReadOnlyList<KyDaChot> kyDaChot, int gioLech)
+    {
+        ArgumentNullException.ThrowIfNull(don);
+        ArgumentNullException.ThrowIfNull(kyDaChot);
+
+        // Fact nằm ở hai ngày là dữ liệu hỏng: ngày đã chốt (nếu có) quyết định.
+        var ngayFact = don.NgayCu.Where(x => LuatKyChot.TimKy(kyDaChot, x) is not null)
+            .Concat(don.NgayCu)
+            .Select(x => (DateOnly?)x)
+            .FirstOrDefault();
+
+        return XepNgayGhiNhan.Tinh(don.VanDon, ngayFact, kyDaChot, gioLech);
     }
 
     private static void ChanNeuQuaTran(SortedSet<DateOnly> s)

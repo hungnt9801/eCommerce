@@ -137,15 +137,15 @@ public class LaiGopPhiVaSchemaTests
         var don = new Order(Guid.NewGuid(), "DH-PHI", "shopee") { ChannelFeeAmount = 1234.5678m, ChannelShopId = Guid.NewGuid() };
         don.DatVanChuyen(phiShipBaoKhach: 30_000m, phiShipThucTe: 22_000m);
 
-        var (chungTu, _) = AnhXaNguonBanHang.TuDonHang(don, []);
+        var (chungTu, _) = AnhXaNguonBanHang.TuDonHang(don, [], default, don.CreationTime);
         Assert.Equal((1234.5678m, 22_000m, true), (chungTu.PhiSan!.Value, chungTu.PhiShipThucTe!.Value, chungTu.LaDonSan));
 
         // Đơn sàn CHƯA có số phí vẫn là đơn sàn: cờ suy từ `ChannelShopId`, không suy từ việc đã có phí.
         var (chuaCoPhi, _) = AnhXaNguonBanHang.TuDonHang(
-            new Order(Guid.NewGuid(), "DH-SAN", "shopee") { ChannelShopId = Guid.NewGuid() }, []);
+            new Order(Guid.NewGuid(), "DH-SAN", "shopee") { ChannelShopId = Guid.NewGuid() }, [], default, default);
         Assert.Equal((null, null, true), (chuaCoPhi.PhiSan, chuaCoPhi.PhiShipThucTe, chuaCoPhi.LaDonSan));
 
-        var (web, _) = AnhXaNguonBanHang.TuDonHang(new Order(Guid.NewGuid(), "DH-WEB", "web"), []);
+        var (web, _) = AnhXaNguonBanHang.TuDonHang(new Order(Guid.NewGuid(), "DH-WEB", "web"), [], default, default);
         Assert.Equal((null, null, false), (web.PhiSan, web.PhiShipThucTe, web.LaDonSan));
     }
 

@@ -14,8 +14,9 @@ public sealed record DonDaNap(Order Don, IReadOnlyList<OrderLine> Dong, MocVanDo
 /// Vận đơn đại diện phải chọn trên TOÀN BỘ vận đơn đã giao của đơn: chọn theo từng cửa sổ thì hai ô chọn hai vận đơn khác nhau và đơn
 /// rơi vào cả hai.
 /// </summary>
+/// <param name="vanDonDaGiao">Trống ⇒ mốc theo ngày tạo đơn (<see cref="MocVanDon.TuNgayTao"/>), không gọi cổng.</param>
 public sealed class BoNapDon(
-    IDeliveredShipmentReader vanDonDaGiao,
+    IDeliveredShipmentReader? vanDonDaGiao,
     IRepository<Order, Guid> donHang,
     IRepository<OrderLine, Guid> dongDonHang,
     IRepository<RptFactSalesLine, Guid> dongSuKien,
@@ -34,8 +35,10 @@ public sealed class BoNapDon(
         foreach (var lo in orderIds.Distinct().Chunk(KichThuocLo))
         {
             var ids = lo.ToList();
-            var moc = await NapMocAsync(ids, ct);
             var cacDon = await donHang.GetListAsync(x => ids.Contains(x.Id), cancellationToken: ct);
+            var moc = vanDonDaGiao is null
+                ? cacDon.ToDictionary(x => x.Id, x => MocVanDon.TuNgayTao(x.CreationTime))
+                : await NapMocAsync(vanDonDaGiao, ids, ct);
             var dong = await dongDonHang.GetListAsync(x => ids.Contains(x.OrderId), cancellationToken: ct);
             var dongTheoDon = dong.ToLookup(x => x.OrderId);
             var ngayCu = await NapNgayCuAsync(dong, ct);
@@ -50,11 +53,11 @@ public sealed class BoNapDon(
         return ketQua;
     }
 
-    private async Task<Dictionary<Guid, MocVanDon>> NapMocAsync(List<Guid> ids, CancellationToken ct)
+    private async Task<Dictionary<Guid, MocVanDon>> NapMocAsync(IDeliveredShipmentReader cong, List<Guid> ids, CancellationToken ct)
     {
         var ketQua = new Dictionary<Guid, MocVanDon>();
 
-        foreach (var nhom in (await vanDonDaGiao.GetByOrderIdsAsync(ids, ct)).GroupBy(x => x.OrderId))
+        foreach (var nhom in (await cong.GetByOrderIdsAsync(ids, ct)).GroupBy(x => x.OrderId))
         {
             var daiDien = nhom.OrderBy(x => x.ConfirmedAtUtc).ThenBy(x => x.ShipmentId).First();
 
