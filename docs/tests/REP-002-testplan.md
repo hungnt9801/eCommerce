@@ -64,6 +64,9 @@ Lượt đầu của `NC-N318-2` **không đỏ** (`exit 0`): dữ liệu của 
 |---|---|---|---|---|---|
 | 2026-12-28 | NC-N318-1 | modules/Reporting/eCommerce.Reporting.Domain/BangTongHop/AggDailySales.cs:182 | if (tuNgay > (LastAggregatedDate ?? KhoangTongHop -> if (tuNgay > (LastAggregatedDate?.AddDays(1) ?? KhoangTongHop | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~TC94_b_goi_tay | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-28 | NC-N318-2 | modules/Reporting/eCommerce.Reporting.Application/ReportAppService.cs:540 | diem.TienVat += co.Vat; -> diem.TienVat = co.Vat; | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~TC04_doanh_thu_diem_thang | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-28 | NC-N318-3 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/BaoDongNgay.cs:149 | if (nhanMoiUngVien \|\| ThuocO(don, ngay)) -> if (nhanMoiUngVien \|\| ThuocO(don, ngay) \|\| don.OrderId != Guid.Empty) | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~BaoDongNgayTests | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-28 | NC-N318-4 | modules/Reporting/eCommerce.Reporting.Application/ReportAppService.cs:375 | isolationLevel: IsolationLevel.RepeatableRead -> isolationLevel: IsolationLevel.ReadCommitted | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~Lai_gop__tong_hop_commit_xen_giua | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-28 | NC-N318-5 | modules/Reporting/eCommerce.Reporting.Application/TongHopBaoCaoService.cs:548 | .Where(x => !x.CostMissing) -> .Where(x => x.Id != Guid.Empty) | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~D717_gia_von_duyet_muon__rebuild | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 
 ### Đã có từ `W32-2` — nguồn: [handover N316](../nhanh/handover-n316.md) §1
 
