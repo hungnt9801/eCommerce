@@ -70,10 +70,12 @@ Các lát 2a, 2b, 2b2, 2c, 2c2, 2e, 2g không chờ câu nào, chỉ chờ chữ
 
 Sau khi có trả lời: BA chép đúng chữ "sẽ thay"/"sẽ thêm" vào SRS, DOCREV kiểm phần đổi.
 
-## Bổ sung 28/12/2026 — ký lại `REP-001` v0.9
+## Bổ sung 28/12/2026 — ký lại `REP-001` v0.9 và phần đổi của `REP-002` v0.21, v0.22
 
 Việc 1–5 ở trên đã xong ngày 26/12 ([biên bản](../bien-ban-duyet-gd3-3-wp32-2026-12-26.md), `REP-001` ký ở v0.7). Còn chờ ký phần đổi sau đó: [`REP-001`](../features/reporting/rep-001-read-model-job-tong-hop.md) §15.4, dòng v0.8 và v0.9. Cần trước khi bật cờ `Reporting:DonHangTheoMocGiao` ở production.
 
 - **Điểm cần ký, `D-712`:** không cho chốt kỳ chưa kết thúc. Ngày cuối của kỳ muộn nhất là hôm qua (giờ VN); chọn hôm nay hoặc ngày sau thì phần mềm báo lỗi `Reports:0002`. Vì sao: chốt tới ngày ở tương lai làm báo cáo ngừng cập nhật, chốt tới hôm nay làm mất phần bán còn lại của hôm nay. Kỳ lỡ chốt sai vẫn mở lại được.
 - **Đi kèm, `D-705` (v0.8):** phần mềm tự chặn chốt kỳ khi cờ tắt, theo câu 4 đã trả lời.
 - **Đi kèm, `D-711`:** lượt tổng hợp tự động đọc lại cả ngày cuối cùng job đã chạy, để job nghỉ dài không làm thiếu doanh thu ngày đó. Quyết định này cũng đổi chữ đã ký ở [`REP-002`](../features/reporting/rep-002-bao-cao-doanh-thu-lai-gop.md) §4.2 và TC-94 (b), xem §15.3 dòng v0.21.
+- **Điểm cần ký, `D-714` (`REP-002` v0.22, §6.1, §10, BR-013):** khi lọc một mã hàng ở báo cáo lãi gộp, tổng của kỳ vẫn là tổng của **mọi** mã hàng; chỉ bảng hàng thu hẹp. Màn hình phải ghi rõ *"tổng của mọi SKU trong kỳ, không riêng SKU đang lọc"*. Nếu yêu cầu bắt buộc có giá vốn thì một mã khác thiếu giá vốn cũng làm báo cáo bị từ chối (`Reports:0018`). Vì sao: chiết khấu và phí không chia theo mã hàng, nên không có tổng đúng cho riêng một mã.
+- **Đi kèm, `D-714`:** phản hồi lãi gộp báo được "chưa tổng hợp" thay vì hiện 0, nhưng không lặp lại ngày tổng hợp mới nhất và câu giải thích doanh thu; hai thứ đó lấy từ báo cáo doanh thu trên cùng trang (ngoại lệ mới của BR-013). Tổng lãi gộp vẫn phải khớp 0 đồng với các mã hàng, không nới.

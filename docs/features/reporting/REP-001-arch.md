@@ -20,7 +20,7 @@
 > `D-271` (phạm vi `RepRunLog`), `D-272` (rebuild `TonKho` quá khứ ⇒ `0013`), `D-273` (`D-172` ngoài `WP-26`), `D-274` (ngưỡng lý do).
 > Các mục §3, §6, §7, §9, §12 cập nhật theo — **không** mở lại thiết kế.
 >
-> 🔄 **`v0.5`, phiên N316 (`WP-32`):** chép `D-712` — chốt kỳ có `ToDate` ≥ hôm nay ⇒ `0002` (§3.5, §3.6, §4.1, §6.2, §10.1, §13). Code chưa có; phần `ReportingLockKeys`, khoá giao dịch,
+> 🔄 **`v0.5`, phiên N316 (`WP-32`):** chép `D-712` — chốt kỳ có `ToDate` ≥ hôm nay ⇒ `0002` (§3.5, §3.6, §4.1, §6.2, §10.1, §13), đã có code ở `1274be22`. Phần `ReportingLockKeys`, khoá giao dịch,
 > đối chiếu và tổng hợp mà `WP-32` đã đổi đọc ở [`REP-002-arch`](./REP-002-arch.md) §4, §5.
 >
 > 📄 **Loại tài liệu:** `-arch` là tài liệu **bổ trợ**, **ngoài** mẫu 16 mục mà `tools/agents/check-feature-doc.ps1 -WP14` áp cho **SRS** `<mã>-<slug>.md`;
@@ -189,7 +189,7 @@ Succeeded ──▶ [*]  (hấp thụ; mọi chuyển khỏi Succeeded ⇒ NÉM 
 | `SoDoiChieu.KiemNgay(nguon, fact)` | kết quả nguồn (`TongHopDoanhThu.TinhNgay`) + fact/agg của ngày | `IReadOnlyList<LechSo>` | so `soDong`, `soChungTu`, `doanhThu` **bằng `Delta`**; **không** `==` trên tiền |
 | `BamKyChot.Bam(IEnumerable<DongKy>)` | dòng `RptAggDailySales` + đếm fact của `[FromDate, ToDate]` (sắp theo `(BusinessDate, Nguon)`) | `string` 64 hex | **thuần, tất định**; định dạng `InvariantCulture`; **không** phụ thuộc `Now`/DB |
 | `KhoangChot.HopLe(from, to)` | 2 `DateOnly` | bool / NÉM | `to >= from`; ≤ **366** ngày (tái dùng hằng `KhoangTongHop.SoNgayToiDa`) |
-| `KhoangChot.KiemDaKetThuc(to, homNay)` (`D-712`, `WP-32`, code chưa có) | 2 `DateOnly` | NÉM | `to >= homNay` ⇒ `KhoangKhongHopLe` = `0002`. Hàm riêng, **không** gộp vào `KhoangChot.Kiem`: rebuild và đối chiếu cùng dùng `Kiem` và phải chạy được cho hôm nay |
+| `KhoangChot.KiemDaKetThuc(to, homNay)` (`D-712`, `WP-32`, `KhoangChot.cs:52-61`) | 2 `DateOnly` | NÉM | `to >= homNay` ⇒ `KhoangKhongHopLe` = `0002`. Hàm riêng, **không** gộp vào `KhoangChot.Kiem`: rebuild và đối chiếu cùng dùng `Kiem` và phải chạy được cho hôm nay |
 
 > 📌 `BamKyChot` **không** dùng `RptWatermarks`/`RptFactInventorySnapshots` trong hash — chỉ dòng tổng hợp + đếm fact doanh thu. Ảnh tồn kho **không** tất định theo lịch sử (D-47 ⑦) ⇒ không đưa vào `SnapshotHash` của kỳ doanh thu.
 
