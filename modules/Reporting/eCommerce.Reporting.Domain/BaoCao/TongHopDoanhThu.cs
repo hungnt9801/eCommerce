@@ -9,6 +9,9 @@ namespace eCommerce.Reporting;
 /// tiền dòng, đúng như dữ liệu nguồn. `Subtotal` của nguồn **không** được truyền vào đây — nếu truyền,
 /// tầng tổng hợp có **hai** nguồn số tiền (`Subtotal` và Σ dòng) và chúng sẽ lệch nhau lúc nào không biết.
 /// </summary>
+/// <param name="PhiSan">Phí sàn dự kiến của đơn; `null` = chưa có số.</param>
+/// <param name="PhiShipThucTe">Phí ship thực trả hãng vận chuyển của đơn; `null` = chưa có số.</param>
+/// <param name="LaDonSan">Đơn từ sàn TMĐT, tức đơn phải có phí sàn.</param>
 public sealed record ChungTuBanHangNguon(
     NguonBaoCao Nguon,
     Guid ChungTuId,
@@ -18,7 +21,10 @@ public sealed record ChungTuBanHangNguon(
     Guid? KhoId,
     Guid? NhanVienId,
     Guid? KhachId,
-    decimal ChietKhauChungTu);
+    decimal ChietKhauChungTu,
+    decimal? PhiSan = null,
+    decimal? PhiShipThucTe = null,
+    bool LaDonSan = false);
 
 /// <summary>**DÒNG CHỨNG TỪ ĐÃ CHUẨN HOÁ** — đầu vào của <see cref="TongHopDoanhThu"/>.</summary>
 public sealed record DongBanHangNguon(
@@ -185,6 +191,9 @@ public static class TongHopDoanhThu
 
             var chietKhau = Math.Round(ctCoDong.Sum(ct => ct.ChietKhauChungTu), 2, MidpointRounding.AwayFromZero);
 
+            // Phí là số cấp ĐƠN: hoá đơn quầy không có khái niệm này nên ô `BanLe` ghi 0 ở cả năm số, không đếm là "thiếu phí".
+            var donCoDong = nhomNguon.Key.Nguon == NguonBaoCao.DonHang ? ctCoDong : [];
+
             tongHop.Add(new DongTongHopNgay(
                 nhomNguon.Key.NgayKinhDoanh,
                 nhomNguon.Key.Nguon,
@@ -194,11 +203,23 @@ public static class TongHopDoanhThu
                 tongTienDong,
                 chietKhau,
                 TinhDoanhThuChungTu(tongTienDong, chietKhau),
-                Math.Round(nhomNguon.Sum(x => x.TienVat), 2, MidpointRounding.AwayFromZero)));
+                Math.Round(nhomNguon.Sum(x => x.TienVat), 2, MidpointRounding.AwayFromZero),
+                TongPhi(donCoDong, x => x.PhiSan),
+                TongPhi(donCoDong, x => x.PhiShipThucTe),
+                donCoDong.Count(x => x.PhiSan is not null),
+                donCoDong.Count(x => x.PhiShipThucTe is null),
+                donCoDong.Count(x => x.LaDonSan && x.PhiSan is null)));
         }
 
         return new KetQuaTinhNgay(dongSuKien, tongHop);
     }
+
+    /// <summary>
+    /// Σ phí đã biết của ô, làm tròn MỘT lần về thang của cột `numeric(18,2)` (`D-691`): làm tròn từng đơn thì sai số cộng dồn theo
+    /// số đơn, để PostgreSQL tự ép kiểu thì hàm này và DB cho hai số khác nhau.
+    /// </summary>
+    private static decimal TongPhi(IEnumerable<ChungTuBanHangNguon> don, Func<ChungTuBanHangNguon, decimal?> phi)
+        => Math.Round(don.Sum(phi) ?? 0m, 2, MidpointRounding.AwayFromZero);
 
     /// <summary>
     /// **GỘP THEO NGÀY (idempotent)** — trả về danh sách *"đã có, TRỪ phần của ngày/nguồn vừa tính, rồi

@@ -1,5 +1,7 @@
 using System.Linq.Expressions;
 using eCommerce.Loyalty.Tests.HaTang;
+using eCommerce.Pricing;
+using eCommerce.Pricing.Dtos;
 using eCommerce.Reporting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -247,6 +249,43 @@ public sealed class CongKyChotGia(RepoBaoCaoGia<RepPeriodClose> kyChot) : ICongK
         LoiGoi.Add("doi-chieu");
         KhiDoiChieu?.Invoke();
         return Task.CompletedTask;
+    }
+}
+
+/// <summary>
+/// Cổng giá vốn giả theo hợp đồng của `CostPriceLookupAdapter`: một kết quả cho mỗi đầu vào, đúng thứ tự; SKU không có giá đã duyệt ⇒
+/// `AmountValue = null`. Để trống ⇒ mọi SKU đều thiếu giá vốn.
+/// </summary>
+public sealed class GiaVonGia : ICostPriceLookup
+{
+    /// <summary>Giá đã duyệt theo SKU, như nhau ở mọi ngày.</summary>
+    public Dictionary<string, (decimal? Gia, string? LoaiTien)> Gia { get; } = [];
+
+    /// <summary>Thay cho <see cref="Gia"/> khi giá phụ thuộc ngày.</summary>
+    public Func<string, DateOnly, (decimal? Gia, string? LoaiTien)>? TraTheoNgay { get; set; }
+
+    /// <summary>Làm hỏng kết quả để thử bên gọi (thiếu dòng, đảo thứ tự).</summary>
+    public Func<List<CostPriceLookupDto>, List<CostPriceLookupDto>>? SuaKetQua { get; set; }
+
+    /// <summary>Đầu vào của từng lời gọi lô.</summary>
+    public List<List<(string Sku, DateOnly Ngay)>> LoiGoi { get; } = [];
+
+    public Task<CostPriceLookupDto?> GetApprovedCostAsync(string sku, DateOnly at)
+        => throw new NotSupportedException("Job phải tra theo LÔ (`REP-002-arch` §5.5).");
+
+    public Task<List<CostPriceLookupDto>> GetApprovedCostManyAsync(GetApprovedCostManyInput input)
+    {
+        LoiGoi.Add(input.Items.Select(x => (x.Sku, x.At)).ToList());
+
+        var ketQua = input.Items
+            .Select(x =>
+            {
+                var (gia, loaiTien) = TraTheoNgay?.Invoke(x.Sku, x.At) ?? Gia.GetValueOrDefault(x.Sku);
+                return new CostPriceLookupDto { Sku = x.Sku, At = x.At, AmountValue = gia, CurrencyCode = loaiTien };
+            })
+            .ToList();
+
+        return Task.FromResult(SuaKetQua?.Invoke(ketQua) ?? ketQua);
     }
 }
 

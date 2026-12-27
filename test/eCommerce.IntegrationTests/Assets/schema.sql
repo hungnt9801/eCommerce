@@ -5611,3 +5611,29 @@ VALUES ('20261226134601_Added_ShippingHub_ProviderDeliveredAt', '10.0.11');
 
 COMMIT;
 
+START TRANSACTION;
+ALTER TABLE "RptFactSalesLines" ADD "CostMissing" boolean NOT NULL DEFAULT TRUE;
+
+ALTER TABLE "RptFactSalesLines" ADD "CostUnitAmount" numeric(18,4);
+
+ALTER TABLE "RptAggDailySales" ADD "ChannelFeeAmount" numeric(18,2);
+
+ALTER TABLE "RptAggDailySales" ADD "ChannelFeeMissingCount" integer;
+
+ALTER TABLE "RptAggDailySales" ADD "SettlementPendingCount" integer;
+
+ALTER TABLE "RptAggDailySales" ADD "ShippingFeeActualAmount" numeric(18,2);
+
+ALTER TABLE "RptAggDailySales" ADD "ShippingFeeMissingCount" integer;
+
+ALTER TABLE "RptFactSalesLines" ADD CONSTRAINT "CK_RptFactSalesLines_GiaVon_CoCo" CHECK ("CostMissing" = ("CostUnitAmount" IS NULL));
+
+ALTER TABLE "RptFactSalesLines" ADD CONSTRAINT "CK_RptFactSalesLines_GiaVon_KhongAm" CHECK ("CostUnitAmount" IS NULL OR "CostUnitAmount" >= 0);
+
+ALTER TABLE "RptAggDailySales" ADD CONSTRAINT "CK_RptAggDailySales_Phi_CungCo" CHECK (num_nulls("ChannelFeeAmount", "ShippingFeeActualAmount", "SettlementPendingCount", "ShippingFeeMissingCount", "ChannelFeeMissingCount") IN (0, 5));
+
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261227025615_Wp32_BaoCao_LaiGop', '10.0.11');
+
+COMMIT;
+

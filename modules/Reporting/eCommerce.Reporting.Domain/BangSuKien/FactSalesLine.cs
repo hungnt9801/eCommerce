@@ -57,6 +57,15 @@ public class RptFactSalesLine : CreationAuditedEntity<Guid>, IMultiTenant
 
     public decimal VatAmount { get; protected set; }
 
+    /// <summary>
+    /// Đơn giá vốn (VND) chụp lúc tổng hợp, giữ nguyên bốn chữ số thập phân của nguồn; làm tròn chỉ xảy ra khi nhân số lượng
+    /// (<see cref="TinhLaiGop"/>). `0` là giá vốn hợp lệ; không biết giá vốn thì `null` + <see cref="CostMissing"/>.
+    /// </summary>
+    public decimal? CostUnitAmount { get; protected set; }
+
+    /// <summary>`true` ⇔ <see cref="CostUnitAmount"/> `null` (CHECK ở DB giữ hai cột khớp nhau).</summary>
+    public bool CostMissing { get; protected set; }
+
     /// <summary>Mốc phát sinh **theo UTC** (giữ nguyên để đối chiếu với chứng từ).</summary>
     public DateTime OccurredAtUtc { get; protected set; }
 
@@ -123,6 +132,14 @@ public class RptFactSalesLine : CreationAuditedEntity<Guid>, IMultiTenant
                 .WithData("lyDo", "Tiền của dòng doanh thu KHÔNG được âm.");
         }
 
+        if (suKien.DonGiaVon < 0m)
+        {
+            throw new BusinessException(ReportingErrorCodes.DoanhThuAm)
+                .WithData("sku", suKien.Sku)
+                .WithData("donGiaVon", suKien.DonGiaVon.Value)
+                .WithData("lyDo", "Đơn giá vốn KHÔNG được âm.");
+        }
+
         var ten = string.IsNullOrWhiteSpace(suKien.TenSanPham) ? null : suKien.TenSanPham.Trim();
 
         if (ten is { Length: > DoDaiTenSanPhamToiDa })
@@ -149,6 +166,8 @@ public class RptFactSalesLine : CreationAuditedEntity<Guid>, IMultiTenant
             LineAmount = suKien.ThanhTienDong,
             VatPercent = suKien.PhanTramVat,
             VatAmount = suKien.TienVat,
+            CostUnitAmount = suKien.DonGiaVon,
+            CostMissing = suKien.DonGiaVon is null,
             OccurredAtUtc = suKien.XayRaLucUtc
         };
     }

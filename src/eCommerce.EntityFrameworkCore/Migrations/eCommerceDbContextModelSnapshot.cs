@@ -12121,6 +12121,13 @@ namespace eCommerce.Migrations
                     b.Property<DateOnly>("BusinessDate")
                         .HasColumnType("date");
 
+                    b.Property<decimal?>("ChannelFeeAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<int?>("ChannelFeeMissingCount")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime>("CreationTime")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("CreationTime");
@@ -12154,6 +12161,16 @@ namespace eCommerce.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<int?>("SettlementPendingCount")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("ShippingFeeActualAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<int?>("ShippingFeeMissingCount")
+                        .HasColumnType("integer");
+
                     b.Property<Guid?>("TenantId")
                         .HasColumnType("uuid")
                         .HasColumnName("TenantId");
@@ -12171,6 +12188,8 @@ namespace eCommerce.Migrations
                     b.ToTable("RptAggDailySales", null, t =>
                         {
                             t.HasCheckConstraint("CK_RptAggDailySales_Nguon_HopLe", "\"Nguon\" IN (0, 1)");
+
+                            t.HasCheckConstraint("CK_RptAggDailySales_Phi_CungCo", "num_nulls(\"ChannelFeeAmount\", \"ShippingFeeActualAmount\", \"SettlementPendingCount\", \"ShippingFeeMissingCount\", \"ChannelFeeMissingCount\") IN (0, 5)");
 
                             t.HasCheckConstraint("CK_RptAggDailySales_Tien_KhongAm", "\"LineAmountTotal\" >= 0 AND \"DocumentDiscountTotal\" >= 0 AND \"Revenue\" >= 0 AND \"VatTotal\" >= 0 AND \"Quantity\" >= 0 AND \"DocumentCount\" >= 0 AND \"LineCount\" >= 0");
                         });
@@ -12430,6 +12449,13 @@ namespace eCommerce.Migrations
                     b.Property<DateOnly>("BusinessDate")
                         .HasColumnType("date");
 
+                    b.Property<bool>("CostMissing")
+                        .HasColumnType("boolean");
+
+                    b.Property<decimal?>("CostUnitAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
                     b.Property<DateTime>("CreationTime")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("CreationTime");
@@ -12515,6 +12541,10 @@ namespace eCommerce.Migrations
 
                     b.ToTable("RptFactSalesLines", null, t =>
                         {
+                            t.HasCheckConstraint("CK_RptFactSalesLines_GiaVon_CoCo", "\"CostMissing\" = (\"CostUnitAmount\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_RptFactSalesLines_GiaVon_KhongAm", "\"CostUnitAmount\" IS NULL OR \"CostUnitAmount\" >= 0");
+
                             t.HasCheckConstraint("CK_RptFactSalesLines_Nguon_HopLe", "\"Nguon\" IN (0, 1)");
 
                             t.HasCheckConstraint("CK_RptFactSalesLines_SoLuong_KhongAm", "\"Quantity\" >= 0");

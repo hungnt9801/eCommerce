@@ -41,6 +41,24 @@ public class RptAggDailySales : CreationAuditedEntity<Guid>, IMultiTenant
 
     public decimal VatTotal { get; protected set; }
 
+    /// <summary>
+    /// Σ phí sàn DỰ KIẾN đã biết của các đơn trong ô. 🚨 Năm cột phí cùng `null` chỉ có một nghĩa: ô được tổng hợp trước khi có cột
+    /// phí (`REP-002` §5.2.1). CẤM đọc `null` thành phí `0`; job luôn ghi số.
+    /// </summary>
+    public decimal? ChannelFeeAmount { get; protected set; }
+
+    /// <summary>Σ phí ship THỰC TRẢ hãng vận chuyển đã biết của các đơn trong ô.</summary>
+    public decimal? ShippingFeeActualAmount { get; protected set; }
+
+    /// <summary>Số đơn mang phí sàn dự kiến, chưa settlement (`D-570`).</summary>
+    public int? SettlementPendingCount { get; protected set; }
+
+    /// <summary>Số đơn chưa có số phí ship; chỉ để cảnh báo, không vào công thức lãi gộp (`D-692`).</summary>
+    public int? ShippingFeeMissingCount { get; protected set; }
+
+    /// <summary>Số đơn SÀN chưa có số phí sàn; chỉ để cảnh báo (`D-692`).</summary>
+    public int? ChannelFeeMissingCount { get; protected set; }
+
     public DateTime AggregatedAtUtc { get; protected set; }
 
     protected RptAggDailySales() { }
@@ -84,6 +102,11 @@ public class RptAggDailySales : CreationAuditedEntity<Guid>, IMultiTenant
             DocumentDiscountTotal = dong.ChietKhauChungTu,
             Revenue = dong.DoanhThu,
             VatTotal = dong.TienVat,
+            ChannelFeeAmount = dong.PhiSan,
+            ShippingFeeActualAmount = dong.PhiShipThucTe,
+            SettlementPendingCount = dong.SoDonCoPhiSan,
+            ShippingFeeMissingCount = dong.SoDonThieuPhiShip,
+            ChannelFeeMissingCount = dong.SoDonThieuPhiSan,
             AggregatedAtUtc = aggregatedAtUtc
         };
     }

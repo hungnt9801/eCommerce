@@ -92,7 +92,7 @@ public class RepVanHanhAppServiceTests
             TongHop = new TongHopBaoCaoService(
                 HoaDon, DongHoaDon, DonHang, DongDonHang, TonKho, Kho,
                 Fact, Agg, AnhTonKho, DimNgay, DimSanPham, DimKho, DimNhanVien, Moc,
-                Khoa, Options.Create(TuyChon), DongHo, new GuidBaoCaoGia(), Cong);
+                Khoa, Options.Create(TuyChon), DongHo, new GuidBaoCaoGia(), Cong, new GiaVonGia());
 
             Admin = HaTangBaoCao.Noi(
                 new ReportAdminAppService(

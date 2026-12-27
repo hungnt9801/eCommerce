@@ -389,7 +389,7 @@ public class Wp08BaoCaoTests
     public void Dong_tong_hop_KHONG_nhan_doanh_thu_AM()
     {
         var dong = new DongTongHopNgay(
-            new DateOnly(2026, 11, 4), NguonBaoCao.BanLe, 1, 1, 1m, 10m, 0m, -5m, 0m);
+            new DateOnly(2026, 11, 4), NguonBaoCao.BanLe, 1, 1, 1m, 10m, 0m, -5m, 0m, 0m, 0m, 0, 0, 0);
 
         var loi = Assert.Throws<BusinessException>(
             () => RptAggDailySales.TuTongHop(Guid.NewGuid(), dong, DateTime.UtcNow));

@@ -1,6 +1,9 @@
 using eCommerce.Inventory;
+using eCommerce.Kernel.Money;
 using eCommerce.Orders;
 using eCommerce.Pos;
+using eCommerce.Pricing;
+using eCommerce.Pricing.Dtos;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Volo.Abp;
@@ -60,6 +63,7 @@ public class TongHopBaoCaoService : DomainService
     private readonly IRepository<RptDimStaff, Guid> _dimNhanVien;
     private readonly IRepository<RptWatermark, Guid> _moc;
     private readonly ICongKyChot _congKyChot;
+    private readonly ICostPriceLookup _giaVon;
     private readonly IAbpDistributedLock _khoaPhanTan;
     private readonly IOptions<ReportingOptions> _tuyChon;
     private readonly IClock _dongHo;
@@ -88,7 +92,8 @@ public class TongHopBaoCaoService : DomainService
         IOptions<ReportingOptions> tuyChon,
         IClock dongHo,
         IGuidGenerator boSinhId,
-        ICongKyChot congKyChot)
+        ICongKyChot congKyChot,
+        ICostPriceLookup giaVon)
     {
         _hoaDonBanLe = hoaDonBanLe;
         _dongHoaDonBanLe = dongHoaDonBanLe;
@@ -105,6 +110,7 @@ public class TongHopBaoCaoService : DomainService
         _dimNhanVien = dimNhanVien;
         _moc = moc;
         _congKyChot = congKyChot;
+        _giaVon = giaVon;
         _khoaPhanTan = khoaPhanTan;
         _tuyChon = tuyChon;
         _dongHo = dongHo;
@@ -159,26 +165,20 @@ public class TongHopBaoCaoService : DomainService
         var khoCuaDong = new HashSet<Guid>();
         var nhanVienCuaDong = new HashSet<Guid>();
 
+        // Tính hết các ngày rồi mới ghi: giá vốn tra MỘT lần cho cả lượt, và phải đọc số đã chụp trước khi xoá fact cũ.
+        var cacNgay = new List<KetQuaTinhNgay>(khoang.SoNgay);
+
         foreach (var ngay in khoang.CacNgay())
         {
             // 🚨 CỔNG `0011` — trước `DELETE`. Danh sách kỳ đọc dưới khoá nên không kỳ nào chốt thêm được tới khi commit.
             LuatKyChot.ChanNeuDaChot(kyChot, ngay);
 
-            var ketQua = await TinhNgayAsync(ngay, gioLech);
+            cacNgay.Add(await TinhNgayAsync(ngay, gioLech));
+        }
 
-            await _dongSuKien.DeleteAsync(x => x.BusinessDate == ngay);
-            await _tongHopNgay.DeleteAsync(x => x.BusinessDate == ngay);
-
-            if (ketQua.Dong.Count > 0)
-            {
-                await _dongSuKien.InsertManyAsync(ketQua.Dong.Select(x => RptFactSalesLine.TuSuKien(_boSinhId.Create(), x)));
-            }
-
-            if (ketQua.TongHop.Count > 0)
-            {
-                await _tongHopNgay.InsertManyAsync(
-                    ketQua.TongHop.Select(x => RptAggDailySales.TuTongHop(_boSinhId.Create(), x, luc)));
-            }
+        foreach (var (ngay, ketQua) in khoang.CacNgay().Zip(await ChupGiaVonAsync(cacNgay)))
+        {
+            await ThayTheNgayAsync(ngay, ketQua, luc);
 
             soDongSuKien += ketQua.Dong.Count;
             soDongTongHop += ketQua.TongHop.Count;
@@ -278,22 +278,9 @@ public class TongHopBaoCaoService : DomainService
         var gioLech = _tuyChon.Value.GioLechUtc;
         var luc = _dongHo.Now.ToUniversalTime();
 
-        var ketQua = await TinhNgayAsync(ngay, gioLech);
+        var ketQua = (await ChupGiaVonAsync([await TinhNgayAsync(ngay, gioLech)]))[0];
 
-        await _dongSuKien.DeleteAsync(x => x.BusinessDate == ngay);
-        await _tongHopNgay.DeleteAsync(x => x.BusinessDate == ngay);
-
-        if (ketQua.Dong.Count > 0)
-        {
-            await _dongSuKien.InsertManyAsync(
-                ketQua.Dong.Select(x => RptFactSalesLine.TuSuKien(_boSinhId.Create(), x)));
-        }
-
-        if (ketQua.TongHop.Count > 0)
-        {
-            await _tongHopNgay.InsertManyAsync(
-                ketQua.TongHop.Select(x => RptAggDailySales.TuTongHop(_boSinhId.Create(), x, luc)));
-        }
+        await ThayTheNgayAsync(ngay, ketQua, luc);
 
         var sanPham = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
         var khoCuaDong = new HashSet<Guid>();
@@ -335,6 +322,119 @@ public class TongHopBaoCaoService : DomainService
     /// <summary>🆕 `WP-26` — dựng lại số **nguồn** của một ngày (cùng đường đọc của job, KHÔNG ghi).</summary>
     internal Task<KetQuaTinhNgay> TinhNgayNguonAsync(DateOnly ngay)
         => TinhNgayAsync(ngay, _tuyChon.Value.GioLechUtc);
+
+    /// <summary>Thay thế fact và dòng gộp của một ngày. Bên gọi đã qua cổng `0011`.</summary>
+    private async Task ThayTheNgayAsync(DateOnly ngay, KetQuaTinhNgay ketQua, DateTime luc)
+    {
+        await _dongSuKien.DeleteAsync(x => x.BusinessDate == ngay);
+        await _tongHopNgay.DeleteAsync(x => x.BusinessDate == ngay);
+
+        if (ketQua.Dong.Count > 0)
+        {
+            await _dongSuKien.InsertManyAsync(ketQua.Dong.Select(x => RptFactSalesLine.TuSuKien(_boSinhId.Create(), x)));
+        }
+
+        if (ketQua.TongHop.Count > 0)
+        {
+            await _tongHopNgay.InsertManyAsync(
+                ketQua.TongHop.Select(x => RptAggDailySales.TuTongHop(_boSinhId.Create(), x, luc)));
+        }
+    }
+
+    /// <summary>
+    /// **CHỤP GIÁ VỐN** cho mọi dòng của lượt (`REP-002-arch` §5.5). Gọi TRƯỚC khi xoá fact cũ.
+    /// <list type="bullet">
+    ///   <item>Dòng đã chụp ở cùng ngày giữ số cũ, không tra lại: tổng hợp lại một ngày không được đổi giá vốn của ngày đó.</item>
+    ///   <item>Dòng chưa có giá vốn thì tra lại, nên giá vốn duyệt muộn vẫn vào được khi kỳ còn mở.</item>
+    ///   <item>Không tra được hoặc khác loại tiền doanh thu ⇒ để trống (`CostMissing`), không ghi `0`, không quy đổi, không ném.</item>
+    /// </list>
+    /// </summary>
+    private async Task<IReadOnlyList<KetQuaTinhNgay>> ChupGiaVonAsync(IReadOnlyList<KetQuaTinhNgay> cacNgay)
+    {
+        var tatCaDong = cacNgay.SelectMany(x => x.Dong).ToList();
+
+        if (tatCaDong.Count == 0)
+        {
+            return cacNgay;
+        }
+
+        var tu = tatCaDong.Min(x => x.NgayKinhDoanh);
+        var den = tatCaDong.Max(x => x.NgayKinhDoanh);
+
+        var daChup = (await _dongSuKien.GetListAsync(x => x.BusinessDate >= tu && x.BusinessDate <= den && !x.CostMissing))
+            .ToDictionary(x => (x.Nguon, x.SourceLineId, x.BusinessDate), x => x.CostUnitAmount);
+
+        var traDuoc = await TraGiaVonAsync(tatCaDong
+            .Where(x => !daChup.ContainsKey((x.Nguon, x.DongNguonId, x.NgayKinhDoanh)))
+            .ToList());
+
+        return cacNgay
+            .Select(n => n with
+            {
+                Dong = n.Dong
+                    .Select(d => d with
+                    {
+                        DonGiaVon = daChup.TryGetValue((d.Nguon, d.DongNguonId, d.NgayKinhDoanh), out var giaCu)
+                            ? giaCu
+                            : traDuoc.GetValueOrDefault((d.Sku.Trim(), d.NgayKinhDoanh))
+                    })
+                    .ToList()
+            })
+            .ToList();
+    }
+
+    /// <summary>Đơn giá vốn VND đã duyệt theo `(SKU, ngày)`; cặp không tra được hoặc khác loại tiền thì vắng mặt.</summary>
+    private async Task<IReadOnlyDictionary<(string Sku, DateOnly Ngay), decimal?>> TraGiaVonAsync(
+        IReadOnlyList<DongSuKienBanHang> dong)
+    {
+        var ketQua = new Dictionary<(string Sku, DateOnly Ngay), decimal?>();
+        var canTra = dong.Select(x => (Sku: x.Sku.Trim(), Ngay: x.NgayKinhDoanh)).Distinct().ToList();
+
+        if (canTra.Count == 0)
+        {
+            return ketQua;
+        }
+
+        var traVe = await _giaVon.GetApprovedCostManyAsync(new GetApprovedCostManyInput
+        {
+            Items = canTra.Select(x => new CostLookupItemDto { Sku = x.Sku, At = x.Ngay }).ToList()
+        });
+
+        // Kết quả ghép theo THỨ TỰ đầu vào. Lệch một dòng là mọi SKU phía sau nhận giá vốn của SKU khác mà không có lỗi nào.
+        if (!traVe.Select(x => (x.Sku, x.At)).SequenceEqual(canTra))
+        {
+            throw new InvalidOperationException(
+                $"`ICostPriceLookup` trả {traVe.Count} kết quả không khớp thứ tự {canTra.Count} cặp (SKU, ngày) đã hỏi.");
+        }
+
+        var khacLoaiTien = new HashSet<(string Sku, DateOnly Ngay)>();
+
+        foreach (var (cap, giaVon) in canTra.Zip(traVe))
+        {
+            if (giaVon.AmountValue is null)
+            {
+                continue;
+            }
+
+            if (string.Equals(giaVon.CurrencyCode, Currency.Vnd.Code, StringComparison.OrdinalIgnoreCase))
+            {
+                ketQua[cap] = giaVon.AmountValue;
+            }
+            else
+            {
+                khacLoaiTien.Add(cap);
+            }
+        }
+
+        foreach (var nhom in dong.Where(x => khacLoaiTien.Contains((x.Sku.Trim(), x.NgayKinhDoanh))).GroupBy(x => x.NgayKinhDoanh))
+        {
+            Logger.LogWarning(
+                "Tổng hợp {Ngay}: {SoDong} dòng có giá vốn không phải VND, ghi là thiếu giá vốn. SKU: {Sku}",
+                nhom.Key, nhom.Count(), string.Join(", ", nhom.Select(x => x.Sku.Trim()).Distinct().Take(10)));
+        }
+
+        return ketQua;
+    }
 
     /// <summary>Tính **một ngày** từ chứng từ nguồn (đọc repo, không qua app service).</summary>
     private async Task<KetQuaTinhNgay> TinhNgayAsync(DateOnly ngay, int gioLech)

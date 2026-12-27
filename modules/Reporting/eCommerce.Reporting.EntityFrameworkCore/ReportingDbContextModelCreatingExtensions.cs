@@ -90,6 +90,13 @@ public static class ReportingDbContextModelCreatingExtensions
                 // 📌 Nguồn hợp lệ: 0 (bán lẻ) hoặc 1 (đơn hàng). `2` (tồn kho) **không** phải nguồn doanh thu.
                 t.HasCheckConstraint(
                     "CK_RptFactSalesLines_Nguon_HopLe", "\"Nguon\" IN (0, 1)");
+
+                // Cờ và số không được nói ngược nhau. `0` vẫn được nhận: đó là giá vốn hợp lệ.
+                t.HasCheckConstraint(
+                    "CK_RptFactSalesLines_GiaVon_CoCo", "\"CostMissing\" = (\"CostUnitAmount\" IS NULL)");
+
+                t.HasCheckConstraint(
+                    "CK_RptFactSalesLines_GiaVon_KhongAm", "\"CostUnitAmount\" IS NULL OR \"CostUnitAmount\" >= 0");
             });
 
             b.ConfigureByConvention();
@@ -105,6 +112,10 @@ public static class ReportingDbContextModelCreatingExtensions
             b.Property(x => x.LineAmount).HasPrecision(18, 2);
             b.Property(x => x.VatPercent).HasPrecision(18, 2);
             b.Property(x => x.VatAmount).HasPrecision(18, 2);
+            b.Property(x => x.CostUnitAmount).HasPrecision(18, 4);   // thang của nguồn `PrcCostPrices.AmountValue` (`D-566`)
+
+            // 🚨 DB có `DEFAULT true` cho `CostMissing`, đặt tay trong migration `Wp32_BaoCao_LaiGop`. CẤM `HasDefaultValue(true)` ở đây:
+            // EF coi `false` là chưa gán và bỏ cột khi INSERT ⇒ DB điền `true` ⇒ dòng có giá vốn vi phạm CHECK.
 
             // 🚨 **HÀNG RÀO CHỐNG NHÂN ĐÔI** — xem chú thích lớp.
             b.HasIndex(x => new { x.TenantId, x.Nguon, x.SourceLineId })
@@ -175,6 +186,12 @@ public static class ReportingDbContextModelCreatingExtensions
                     "AND \"VatTotal\" >= 0 AND \"Quantity\" >= 0 AND \"DocumentCount\" >= 0 AND \"LineCount\" >= 0");
 
                 t.HasCheckConstraint("CK_RptAggDailySales_Nguon_HopLe", "\"Nguon\" IN (0, 1)");
+
+                // Năm cột phí cùng có hoặc cùng `NULL`: giữ `NULL` một nghĩa duy nhất "tổng hợp trước khi có cột phí" (`D-692`).
+                t.HasCheckConstraint(
+                    "CK_RptAggDailySales_Phi_CungCo",
+                    "num_nulls(\"ChannelFeeAmount\", \"ShippingFeeActualAmount\", \"SettlementPendingCount\", " +
+                    "\"ShippingFeeMissingCount\", \"ChannelFeeMissingCount\") IN (0, 5)");
             });
 
             b.ConfigureByConvention();
@@ -185,6 +202,8 @@ public static class ReportingDbContextModelCreatingExtensions
             b.Property(x => x.DocumentDiscountTotal).HasPrecision(18, 2);
             b.Property(x => x.Revenue).HasPrecision(18, 2);
             b.Property(x => x.VatTotal).HasPrecision(18, 2);
+            b.Property(x => x.ChannelFeeAmount).HasPrecision(18, 2);
+            b.Property(x => x.ShippingFeeActualAmount).HasPrecision(18, 2);
 
             // 🚨 **MỘT DÒNG / (NGÀY, NGUỒN)** — chạy lại thay thế.
             b.HasIndex(x => new { x.TenantId, x.BusinessDate, x.Nguon })

@@ -82,7 +82,10 @@ public static class AnhXaNguonBanHang
             donHang.WarehouseId,
             donHang.SaleStaffId,
             donHang.CustomerId,
-            donHang.DiscountTotal);
+            donHang.DiscountTotal,
+            donHang.ChannelFeeAmount,
+            donHang.ShippingFeeActual,
+            donHang.ChannelShopId is not null);
 
         var dongChuan = dong
             .OrderBy(x => x.CreationTime)

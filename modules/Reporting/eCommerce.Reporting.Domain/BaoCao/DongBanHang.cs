@@ -53,7 +53,14 @@ public sealed record DongSuKienBanHang(
     decimal ThanhTienDong,
     decimal? PhanTramVat,
     decimal TienVat,
-    DateTime XayRaLucUtc);
+    DateTime XayRaLucUtc)
+{
+    /// <summary>
+    /// Đơn giá vốn (VND) đã chụp, chép nguyên từ dòng giá vốn đã duyệt (`REP-002` §5.2.2). `null` = chưa chụp hoặc không tra được:
+    /// fact ghi `CostMissing = true`, KHÔNG phải giá vốn `0`.
+    /// </summary>
+    public decimal? DonGiaVon { get; init; }
+}
 
 /// <summary>
 /// **MỘT DÒNG DOANH THU THEO NGÀY + NGUỒN** — `RptAggDailySales` (`07 §WP-08`: `AggDaily*`).
@@ -63,6 +70,11 @@ public sealed record DongSuKienBanHang(
 /// <see cref="TongHopDoanhThu.TinhDoanhThuChungTu"/>). 📌 Nếu tầng đọc tự cộng lại thì sớm muộn hai chỗ
 /// hiểu chiết khấu khác nhau ⇒ *"báo cáo tháng này lệch 1 đồng"* và không ai tìm ra.
 /// </summary>
+/// <param name="PhiSan">Σ phí sàn dự kiến đã biết của các đơn trong ô. Ô `BanLe` ⇒ `0` ở cả năm số phí (`REP-002-arch` §5.6).</param>
+/// <param name="PhiShipThucTe">Σ phí ship thực trả hãng vận chuyển đã biết của các đơn trong ô.</param>
+/// <param name="SoDonCoPhiSan">Số đơn mang phí sàn dự kiến, tức đang chờ settlement.</param>
+/// <param name="SoDonThieuPhiShip">Số đơn chưa có số phí ship. Phí bằng `0` là đã biết, không đếm.</param>
+/// <param name="SoDonThieuPhiSan">Số đơn sàn chưa có số phí sàn.</param>
 public sealed record DongTongHopNgay(
     DateOnly NgayKinhDoanh,
     NguonBaoCao Nguon,
@@ -72,4 +84,9 @@ public sealed record DongTongHopNgay(
     decimal TongTienDong,
     decimal ChietKhauChungTu,
     decimal DoanhThu,
-    decimal TienVat);
+    decimal TienVat,
+    decimal PhiSan,
+    decimal PhiShipThucTe,
+    int SoDonCoPhiSan,
+    int SoDonThieuPhiShip,
+    int SoDonThieuPhiSan);

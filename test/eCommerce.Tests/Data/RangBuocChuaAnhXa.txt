@@ -156,6 +156,9 @@ CK_RptFactInventorySnapshots_Chieu_KhongAm|WP-08: một chiều tồn âm — do
 CK_RptAggDailySales_Tien_KhongAm|WP-08: doanh thu/số đếm âm — domain đã ném; CHECK cho ghi tắt
 CK_RptAggDailySales_Nguon_HopLe|WP-08: nguồn ngoài {0,1} — domain đã ném; CHECK chặn SQL tay
 CK_RptWatermarks_SoDong_KhongAm|WP-08: số dòng mốc âm — domain đã ném; CHECK cho ghi tắt
+CK_RptFactSalesLines_GiaVon_CoCo|WP-32 (D-566, TC-78): cờ `CostMissing` lệch với `CostUnitAmount` — `RptFactSalesLine.TuSuKien` suy cờ từ chính giá vốn nên không lệch được; CHECK chặn SQL tay và lỗi `HasDefaultValue(true)`
+CK_RptFactSalesLines_GiaVon_KhongAm|WP-32: đơn giá vốn âm — domain đã ném `Reports:0004`, nguồn `PrcCostPrices` cũng có CHECK; CHECK chặn SQL tay
+CK_RptAggDailySales_Phi_CungCo|WP-32 (D-692, TC-92): năm cột phí cùng NULL hoặc cùng có — `RptAggDailySales.TuTongHop` luôn ghi đủ năm; CHECK giữ `NULL` một nghĩa duy nhất "tổng hợp trước khi có cột phí", chặn SQL tay
 # ── WP-18 (`ADDR-001`/`ADDR-002`, `W18-2` migration · surface khi `schema.sql` được sinh lại ở `W18-4`) ──
 # 📌 Đây là ràng buộc **toàn vẹn sổ lô nạp** + **chống trùng mã chưa ánh xạ**, KHÔNG phải ca nghiệp vụ client
 #    cần mã riêng: mọi lượt nạp đã được domain/hàng rào kiểm TRƯỚC khi chạm DB (`CatalogSyncRun.Ghi`,
