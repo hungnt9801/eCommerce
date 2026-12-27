@@ -1,3 +1,4 @@
+using System.Data;
 using eCommerce.Kernel.Money;
 using eCommerce.Orders;
 using Microsoft.AspNetCore.Authorization;
@@ -5,6 +6,7 @@ using Microsoft.Extensions.Options;
 using Volo.Abp;
 using Volo.Abp.Application.Services;
 using Volo.Abp.Domain.Repositories;
+using Volo.Abp.Uow;
 
 namespace eCommerce.Reporting;
 
@@ -268,9 +270,10 @@ public class ReportAppService : ApplicationService, IReportAppService
         ArgumentNullException.ThrowIfNull(input);
 
         var khoang = XacDinhKhoangDoc(input.TuNgay, input.DenNgay);
-        var o = await DocOLaiGopAsync(khoang, input.Nguon);
-        var dong = await DocNhomDongLaiGopAsync(khoang, input.Nguon);
-        var kyChot = await LazyServiceProvider.LazyGetRequiredService<ICongKyChot>().DocKyDaChotAsync();
+        var (o, dong, kyChot) = await DocChungAnhAsync(async () => (
+            await DocOLaiGopAsync(khoang, input.Nguon),
+            await DocNhomDongLaiGopAsync(khoang, input.Nguon),
+            await LazyServiceProvider.LazyGetRequiredService<ICongKyChot>().DocKyDaChotAsync()));
 
         var sku = input.Sku?.Trim();
         var locSku = !string.IsNullOrEmpty(sku);
@@ -321,23 +324,27 @@ public class ReportAppService : ApplicationService, IReportAppService
         ArgumentNullException.ThrowIfNull(input);
 
         var khoang = XacDinhKhoangDoc(input.TuNgay, input.DenNgay);
-        var o = await DocOLaiGopAsync(khoang, nguon: null);
+        var (o, thieuGiaVon, thieuThue) = await DocChungAnhAsync(async () =>
+        {
+            var cacO = await DocOLaiGopAsync(khoang, nguon: null);
+            var dong = (await DongSuKienAsync()).Where(x => x.BusinessDate >= khoang.Tu && x.BusinessDate <= khoang.Den);
+            var soDongThieuGiaVon = await AsyncExecuter.ToListAsync(dong
+                .Where(x => x.CostMissing)
+                .GroupBy(x => new { x.BusinessDate, x.Nguon })
+                .Select(g => new { g.Key, SoDong = g.Count() }));
+
+            return (cacO, soDongThieuGiaVon,
+                await AsyncExecuter.CountAsync(dong.Where(x => x.Nguon == NguonBaoCao.DonHang && x.VatPercent == null)));
+        });
+
         var oCoPhi = o.Where(x => !x.ThieuPhi).ToList();
         var oThieuPhi = o.Where(x => x.ThieuPhi).Select(x => (x.Ngay, x.Nguon)).ToHashSet();
-
-        var dong = (await DongSuKienAsync()).Where(x => x.BusinessDate >= khoang.Tu && x.BusinessDate <= khoang.Den);
-
-        var thieuGiaVon = await AsyncExecuter.ToListAsync(dong
-            .Where(x => x.CostMissing)
-            .GroupBy(x => new { x.BusinessDate, x.Nguon })
-            .Select(g => new { g.Key, SoDong = g.Count() }));
 
         return new DataQualityReportDto
         {
             // Ô chưa có cột phí mang `CostMissing` chỉ vì giá trị mặc định của migration, nên không đếm (`D-571` (3)).
             CostMissingCount = thieuGiaVon.Where(x => !oThieuPhi.Contains((x.Key.BusinessDate, x.Key.Nguon))).Sum(x => x.SoDong),
-            TaxSnapshotMissingCount = await AsyncExecuter.CountAsync(
-                dong.Where(x => x.Nguon == NguonBaoCao.DonHang && x.VatPercent == null)),
+            TaxSnapshotMissingCount = thieuThue,
             SettlementPendingCount = oCoPhi.Sum(x => x.SoDonCoPhiSan ?? 0),
             ShippingFeeMissingCount = oCoPhi.Sum(x => x.SoDonThieuPhiShip ?? 0),
             ChannelFeeMissingCount = oCoPhi.Sum(x => x.SoDonThieuPhiSan ?? 0)
@@ -358,6 +365,19 @@ public class ReportAppService : ApplicationService, IReportAppService
     /// <summary>Luật khoảng của báo cáo đọc (`Reports:0002`/`0003`), như báo cáo doanh thu.</summary>
     private KhoangNgay XacDinhKhoangDoc(DateOnly? tu, DateOnly? den)
         => KhoangTongHop.XacDinh(null, tu, den, NgayKinhDoanh.TuUtc(Clock.Now.ToUniversalTime(), _tuyChon.Value.GioLechUtc));
+
+    /// <summary>
+    /// Chạy nhiều câu đọc trên MỘT ảnh dữ liệu: ở `READ COMMITTED` mỗi câu một ảnh, lượt tổng hợp commit xen giữa làm doanh thu và giá vốn
+    /// lệch phiên bản. UoW này chỉ đọc; không giành khoá của <see cref="ICongKyChot"/> trong đó (cổng khoá cần `READ COMMITTED`).
+    /// </summary>
+    private async Task<T> DocChungAnhAsync<T>(Func<Task<T>> doc)
+    {
+        using var uow = UnitOfWorkManager.Begin(requiresNew: true, isTransactional: true, isolationLevel: IsolationLevel.RepeatableRead);
+        var ketQua = await doc();
+        await uow.CompleteAsync();
+
+        return ketQua;
+    }
 
     private async Task<List<OLaiGop>> DocOLaiGopAsync(KhoangNgay khoang, NguonBaoCao? nguon)
     {

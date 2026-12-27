@@ -15,7 +15,7 @@ namespace eCommerce.Reporting;
 /// Hiện thực <see cref="ICongKyChot"/> bằng khoá tư vấn cấp giao dịch của PostgreSQL (`REP-002-arch` §4.2).
 ///
 /// 🚨 Cần mức cô lập `READ COMMITTED` (mặc định): câu đọc kỳ chạy sau khi có khoá mới thấy bản vừa commit. Cấm chuyển các UoW
-/// dùng cổng này sang `REPEATABLE READ`.
+/// giành khoá của cổng này sang `REPEATABLE READ`. UoW chỉ đọc, chỉ gọi <see cref="DocKyDaChotAsync"/>, không vướng.
 /// </summary>
 public class CongKyChot : ICongKyChot, ITransientDependency
 {

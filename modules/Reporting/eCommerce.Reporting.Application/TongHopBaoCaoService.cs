@@ -529,7 +529,8 @@ public class TongHopBaoCaoService : DomainService
     /// **CHỤP GIÁ VỐN** cho mọi dòng của lượt (`REP-002-arch` §5.5). Gọi TRƯỚC khi xoá fact cũ.
     /// <list type="bullet">
     ///   <item>Dòng đã chụp ở cùng ngày giữ số cũ, không tra lại: tổng hợp lại một ngày không được đổi giá vốn của ngày đó.</item>
-    ///   <item>Dòng chưa có giá vốn thì tra lại, nên giá vốn duyệt muộn vẫn vào được khi kỳ còn mở.</item>
+    ///   <item>Dòng chưa có giá vốn thì tra lại, nhưng chỉ khi ô của ngày đó được tính lại (ngày còn trong khoảng đọc lại, hoặc rebuild /
+    ///     gọi tay khoảng đó): giá vốn duyệt muộn không tự vào ngày cũ hơn (`D-717`).</item>
     ///   <item>Không tra được hoặc khác loại tiền doanh thu ⇒ để trống (`CostMissing`), không ghi `0`, không quy đổi, không ném.</item>
     /// </list>
     /// </summary>

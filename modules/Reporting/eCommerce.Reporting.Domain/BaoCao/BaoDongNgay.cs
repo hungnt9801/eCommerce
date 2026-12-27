@@ -43,6 +43,7 @@ public static class BaoDongNgay
         ArgumentNullException.ThrowIfNull(kyDaChot);
 
         var hangDoi = new SortedSet<DateOnly>(ngayYeuCau);
+        var yeuCau = hangDoi.ToHashSet();
         var s = new SortedSet<DateOnly>();
         var daXep = new HashSet<Guid>();
         var theoNgay = new Dictionary<DateOnly, List<TDon>>();
@@ -109,6 +110,24 @@ public static class BaoDongNgay
             }
         }
 
+        // Đơn thuộc ô của một ngày: đang có fact ở đó hoặc ngày ghi nhận là ngày đó. Đơn bị kỳ chốt chặn vẫn tính là thuộc để `XepDon` ném.
+        bool ThuocO(TDon don, DateOnly ngay)
+        {
+            if (don.NgayCu.Contains(ngay))
+            {
+                return true;
+            }
+
+            if (don.DaHuy)
+            {
+                return false;
+            }
+
+            var kq = Xep(don, kyDaChot, gioLech);
+
+            return kq.Loai == LoaiXepNgay.BiKyChotChan || kq.Ngay == ngay;
+        }
+
         foreach (var don in donMam)
         {
             XepDon(don);
@@ -121,9 +140,16 @@ public static class BaoDongNgay
             s.Add(ngay);
             ChanNeuQuaTran(s);
 
+            // Ngày do bao đóng kéo thêm chỉ nhận đơn thuộc ô của nó: nhận cả đơn ngày khác thì đơn ấy kéo tiếp S, lan ngược hết khoảng mở.
+            // Ngày được yêu cầu nhận mọi ứng viên: lượt gọi tay đẩy được mốc, đơn bỏ lại ở đó không còn đơn mầm nào nhặt.
+            var nhanMoiUngVien = yeuCau.Contains(ngay);
+
             foreach (var don in await napUngVien(ngay))
             {
-                XepDon(don);
+                if (nhanMoiUngVien || ThuocO(don, ngay))
+                {
+                    XepDon(don);
+                }
             }
         }
 

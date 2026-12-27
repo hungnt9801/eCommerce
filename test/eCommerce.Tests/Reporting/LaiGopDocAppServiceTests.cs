@@ -1,8 +1,10 @@
 using System.ComponentModel.DataAnnotations;
+using System.Data;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using eCommerce.HttpApi.Controllers;
+using eCommerce.Loyalty.Tests.HaTang;
 using eCommerce.Orders;
 using eCommerce.Permissions;
 using eCommerce.Reporting;
@@ -16,6 +18,7 @@ using Volo.Abp.DependencyInjection;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Linq;
 using Volo.Abp.Timing;
+using Volo.Abp.Uow;
 
 namespace eCommerce.Tests.Reporting;
 
@@ -55,6 +58,7 @@ public class LaiGopDocAppServiceTests
         public RepoBaoCaoGia<RptAggDailySales> Agg { get; } = new();
         public RepoBaoCaoGia<RptFactSalesLine> Fact { get; } = new();
         public KyGia Ky { get; } = new();
+        public UowManagerLoy Uow { get; } = new();
         private readonly ReportAppService _doc;
 
         public Bo()
@@ -67,6 +71,7 @@ public class LaiGopDocAppServiceTests
                     new ServiceCollection()
                         .AddSingleton<IClock>(new DongHoBaoCaoGia(Luc))
                         .AddSingleton<ICongKyChot>(Ky)
+                        .AddSingleton<IUnitOfWorkManager>(Uow)
                         .AddSingleton<IRepository<RptFactSalesLine, Guid>>(Fact)
                         .AddSingleton<IAsyncQueryableExecuter>(new AsyncQueryableExecuter([]))
                         .BuildServiceProvider())
@@ -153,6 +158,32 @@ public class LaiGopDocAppServiceTests
 
         public Task<DataQualityReportDto> ChatLuongAsync(DateOnly? tu = null, DateOnly? den = null)
             => _doc.GetDataQualityAsync(new DataQualityInput { TuNgay = tu ?? D, DenNgay = den ?? F });
+    }
+
+    /// <summary>
+    /// BR-REP-002-003, `REP-002-b-review` #1: các câu đọc chung một ảnh dữ liệu, trong UoW riêng không giữ khoá (cổng khoá của
+    /// `KyGia` ném).
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Doc_chung_mot_anh__mot_UoW_rieng_RepeatableRead_da_hoan_tat(bool chatLuong)
+    {
+        var bo = new Bo();
+        bo.Gieo(D, NguonBaoCao.BanLe, new Sp("A", 60_000m, 30_000m));
+
+        if (chatLuong)
+        {
+            await bo.ChatLuongAsync();
+        }
+        else
+        {
+            await bo.LaiGopAsync();
+        }
+
+        Assert.Equal((true, true), Assert.Single(bo.Uow.LanBegin));
+        var uow = Assert.Single(bo.Uow.Uows);
+        Assert.Equal((IsolationLevel.RepeatableRead, true), (uow.Options.IsolationLevel!.Value, uow.IsCompleted));
     }
 
     // ═════════════════════════ happy, dữ liệu sai (K-06) ═════════════════════════

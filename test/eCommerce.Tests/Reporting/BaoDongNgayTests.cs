@@ -234,4 +234,99 @@ public class BaoDongNgayTests
 
         Assert.Equal(ReportingErrorCodes.KhoangQuaDai, await MaLoi(Chay(new BoNapGia(lan), yeuCau: yeuCau)));
     }
+
+    // ═════════════════════════ `REP-002-a-review` #1: ngày do bao đóng kéo thêm không nhận đơn của ngày khác ═════════════════════════
+
+    /// <summary>Đơn thứ i giao ngày D−i−1, đối soát ngày D−i (sát nửa đêm), fact đã đúng ngày giao.</summary>
+    private static DonCanXep[] Chuoi(int soDon) => Enumerable.Range(0, soDon)
+        .Select(i => Don(Moc(Ngay30.AddDays(-i - 1), Ngay30.AddDays(-i)), [Ngay30.AddDays(-i - 1)]))
+        .ToArray();
+
+    /// <summary>BR-REP-002-017.</summary>
+    [Theory]
+    [InlineData(3)]
+    [InlineData(400)]   // quá trần 366: trước khi sửa mỗi lượt ném `0003`
+    public async Task Chuoi_giao_hom_truoc_doi_soat_hom_sau__mam_chi_don_cuoi__S_mot_ngay(int soDon)
+    {
+        var don = Chuoi(soDon);
+        var bo = new BoNapGia(don);
+
+        var kq = await Chay(bo, mam: [don[0]]);
+
+        Assert.Equal([Ngay29], kq.CacNgay);
+        Assert.Equal([Ngay29], bo.DaNap);
+        Assert.Equal([(Ngay29, don[0].OrderId)], XepVao(kq));
+    }
+
+    /// <summary>
+    /// Ngày được yêu cầu vẫn nhận mọi ứng viên: đơn đối soát trong ngày mà chưa có fact được ghi ở ngày giao (lượt gọi tay đẩy được mốc,
+    /// sau đó không đơn mầm nào nhặt lại). Ngày kéo thêm thì dừng ở đó.
+    /// </summary>
+    [Fact]
+    public async Task Ngay_yeu_cau__don_chua_co_fact_van_duoc_ghi_o_ngay_giao__khong_lan_tiep()
+    {
+        var a = Don(Moc(Ngay29, Ngay30));
+        var b = Don(Moc(Ngay28, Ngay29), [Ngay28]);
+        var bo = new BoNapGia(a, b);
+
+        var kq = await Chay(bo, yeuCau: [Ngay30]);
+
+        Assert.Equal([Ngay29, Ngay30], kq.CacNgay);
+        Assert.Equal([(Ngay29, a.OrderId)], XepVao(kq));
+    }
+
+    /// <summary>Ô của ngày kéo thêm được xoá và ghi lại nên phải đủ đơn của nó, kể cả đơn chưa có fact và không phải đơn mầm.</summary>
+    [Fact]
+    public async Task Ngay_keo_them__van_nhan_don_co_ngay_dich_la_no_va_don_co_fact_o_no()
+    {
+        var mam = Don(Moc(Ngay05), [Ngay29]);                  // chuyển muộn hơn: kéo 29 vào S
+        var chuaCoFact = Don(Moc(Ngay29));                     // thuộc ô 29
+        var chuyenSom = Don(Moc(Ngay28, Ngay29), [Ngay29]);    // fact 29 → 28
+        var huy = Don(Moc(Ngay29), [Ngay29], daHuy: true);
+
+        var kq = await Chay(new BoNapGia(mam, chuaCoFact, chuyenSom, huy), mam: [mam]);
+
+        Assert.Equal([Ngay28, Ngay29, Ngay05], kq.CacNgay);
+        Assert.Equal([(Ngay28, chuyenSom.OrderId), (Ngay29, chuaCoFact.OrderId), (Ngay05, mam.OrderId)], XepVao(kq));
+    }
+
+    /// <summary>
+    /// BR-REP-002-006. Lượt tự động, đơn mầm đổi ngày cả hai chiều: mọi ô bị ghi lại (ô cũ và ô đích) vẫn đủ đơn đang nằm ở đó,
+    /// mỗi đơn đúng một ô. Đơn ngoài cuộc không phải đơn mầm nên chỉ vào được nhờ bộ nạp của ngày kéo thêm.
+    /// </summary>
+    [Fact]
+    public async Task Luot_tu_dong__don_doi_ngay_hai_chieu__o_cu_va_o_dich_du_don__moi_don_mot_o()
+    {
+        var muon = Don(Moc(Ngay30), [Ngay28]);                  // fact 28 → 30
+        var som = Don(Moc(Ngay01), [Ngay05]);                   // fact 05 → 01
+        var o28 = Don(Moc(Ngay28), [Ngay28]);
+        var o30 = Don(Moc(Ngay30), [Ngay30]);
+        var o01 = Don(Moc(Ngay01), [Ngay01]);
+        var o05 = Don(Moc(Ngay05), [Ngay05]);
+        var tatCa = new[] { muon, som, o28, o30, o01, o05 };
+
+        var kq = await Chay(new BoNapGia(tatCa), mam: [muon, som]);
+
+        Assert.Equal([Ngay28, Ngay30, Ngay01, Ngay05], kq.CacNgay);
+        Assert.Equal(
+            new[]
+            {
+                (Ngay28, o28.OrderId), (Ngay30, muon.OrderId), (Ngay30, o30.OrderId), (Ngay01, som.OrderId),
+                (Ngay01, o01.OrderId), (Ngay05, o05.OrderId)
+            }.Order(),
+            XepVao(kq).Order());
+    }
+
+    /// <summary>Vận đơn thứ hai làm đơn bị chặn thành ứng viên của một ngày mở được kéo thêm: vẫn ném, không bỏ qua lặng lẽ.</summary>
+    [Fact]
+    public async Task Ngay_keo_them__don_bi_ky_chot_chan__van_nem_0011()
+    {
+        var mam = Don(Moc(Ngay05), [Ngay05]);
+        var biChan = Don(Moc(Ngay30));
+
+        var viec = BaoDongNgay.TinhAsync<DonCanXep>(
+            [], [mam], _ => Task.FromResult<IReadOnlyList<DonCanXep>>([mam, biChan]), [Thang11], 7);
+
+        Assert.Equal(ReportingErrorCodes.KyDaChot, await MaLoi(viec));
+    }
 }

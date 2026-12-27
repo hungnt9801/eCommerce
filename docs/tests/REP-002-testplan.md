@@ -2,7 +2,7 @@
 
 - SRS: [`rep-002-bao-cao-doanh-thu-lai-gop.md`](../features/reporting/rep-002-bao-cao-doanh-thu-lai-gop.md) §8.1, §14
 - WP-32, hàng `W32-4`, nhánh `feat/gd3-wp32-bao-cao-lai-gop` · viết phiên `N318`, 28/12/2026
-- Lượt 1: testplan và test còn thiếu. Lượt 3: probe HTTP (§4a) và kiểm màn trên Host thật (§4b). E2E và ảnh `#19`: **chưa làm** (§5).
+- Lượt 1: testplan và test còn thiếu. Lượt 3: probe HTTP (§4a) và kiểm màn trên Host thật (§4b). Lượt 4: ca cho hai P2 của review và `D-717` (§3a). E2E và ảnh `#19`: **chưa làm** (§5).
 
 Viết tắt tệp: `U/` = `test/eCommerce.Tests/Reporting/` · `I/` = `test/eCommerce.IntegrationTests/Reporting/` ·
 `FE` = `apps/admin-web/lib/report-gross-margin.test.ts` · `Host.*` = `I/ReportingCongKyChotHostTests.*.cs`.
@@ -12,11 +12,11 @@ Viết tắt tệp: `U/` = `test/eCommerce.Tests/Reporting/` · `I/` = `test/eCo
 | BR | Test (tệp · tên ca) | Tầng | Trạng thái |
 |---|---|---|---|
 | BR-REP-002-001 | `U/RepBatBienTests.cs` · `TC02_TC76_ca_module_chi_job_va_tong_quan_don_hang_duoc_dung_bang_don`, `TC02_ReportAppService_chi_GetTongQuanDonHangAsync_dung_bang_giao_dich`, `TC02_hop_dong_Application_Contracts_KHONG_tham_chieu_entity_giao_dich` | Unit (quét mã) | có |
-| BR-REP-002-002 | `U/LaiGopTongHopTests.cs` · `TC16_TC73_mot_dong_thieu_gia_von_trong_ky__GrossProfit_null_va_CostMissing__khong_thay_bang_0`, `TC69_loc_Sku__khong_co_lai_gop_sau_phi__OrderLevelFeesNotAllocated__lai_gop_dong_van_co` · `U/ChupGiaVonTests.cs` · `TC63_gia_von_khac_VND_hoac_khong_ro_loai_tien__CostMissing__MOT_Warning__ngay_van_duoc_ghi` · `I/PostgreSqlWp32LaiGopSchemaTests.cs` · `TC78_CHECK_gia_von__co_va_so_khong_duoc_noi_nguoc__0_duoc_nhan__am_bi_chan` | Unit, Integration, FE | có |
-| BR-REP-002-003 | `U/Wp08BaoCaoTests.cs` · `DoD_doanh_thu_bao_cao_BANG_tong_chung_tu_ban_le_va_don_hang` · `U/LaiGopTongHopTests.cs` · `TC70_cau_noi_SKU_xuong_ky__40000_tru_4000_tru_5000_tru_15000_bang_16000` · `Host.LaiGopDoc` · `D714_ii_ba_hoa_don_0_333_x_10001__RevenueNet_9990_99_bang_tong_SKU__cau_noi_lech_0` · `Host.DocLai` · `TC82_chi_o_DonHang_doi__fact_va_o_gop_BanLe_cung_ngay_giu_nguyen` | Unit, Integration | có |
+| BR-REP-002-002 | `U/LaiGopTongHopTests.cs` · `TC16_TC73_mot_dong_thieu_gia_von_trong_ky__GrossProfit_null_va_CostMissing__khong_thay_bang_0`, `TC69_loc_Sku__khong_co_lai_gop_sau_phi__OrderLevelFeesNotAllocated__lai_gop_dong_van_co` · `U/ChupGiaVonTests.cs` · `TC63_gia_von_khac_VND_hoac_khong_ro_loai_tien__CostMissing__MOT_Warning__ngay_van_duoc_ghi` · `I/PostgreSqlWp32LaiGopSchemaTests.cs` · `TC78_CHECK_gia_von__co_va_so_khong_duoc_noi_nguoc__0_duoc_nhan__am_bi_chan` · `Host.GiaVon` · `D717_gia_von_duyet_muon__luot_tu_dong_khong_doi_dong__chot_ky_van_duoc`, `D717_gia_von_duyet_muon__rebuild_khoang_do__co_gia_von__het_dong_thieu__doanh_thu_khong_doi` · `Host.AnhDoc` · `Chat_luong__tong_hop_commit_xen_giua__so_dem_theo_anh_luc_doc_o` (**thêm ở N318 lượt 4**) | Unit, Integration, FE | có |
+| BR-REP-002-003 | `U/Wp08BaoCaoTests.cs` · `DoD_doanh_thu_bao_cao_BANG_tong_chung_tu_ban_le_va_don_hang` · `U/LaiGopTongHopTests.cs` · `TC70_cau_noi_SKU_xuong_ky__40000_tru_4000_tru_5000_tru_15000_bang_16000` · `Host.LaiGopDoc` · `D714_ii_ba_hoa_don_0_333_x_10001__RevenueNet_9990_99_bang_tong_SKU__cau_noi_lech_0` · `Host.DocLai` · `TC82_chi_o_DonHang_doi__fact_va_o_gop_BanLe_cung_ngay_giu_nguyen` · `U/LaiGopDocAppServiceTests.cs` · `Doc_chung_mot_anh__mot_UoW_rieng_RepeatableRead_da_hoan_tat` · `Host.AnhDoc` · `Lai_gop__tong_hop_commit_xen_giua_hai_cau_doc__so_cung_mot_anh__cau_noi_lech_0` (**thêm ở N318 lượt 4**) | Unit, Integration | có |
 | BR-REP-002-004 | `U/LaiGopPhiVaSchemaTests.cs` · `TC75_khong_bang_Rpt_nao_luu_lai_gop` · `U/LaiGopDocAppServiceTests.cs` · `TC04_doanh_thu_diem_thang_bang_tong_cac_diem_ngay_cua_thang` (**thêm ở N318**), `TheoThang__moi_thang_mot_diem__cong_cac_ngay_cua_thang` | Unit | có |
 | BR-REP-002-005 | `U/LaiGopPhiVaSchemaTests.cs` · `TC46_CostUnitAmount_la_numeric_18_4__hai_cot_tien_phi_la_18_2`, `TC48_lam_tron_MOT_lan_o_tien_gia_von_dong__khong_lam_tron_don_gia_truoc`, `TC49_gia_von_ky_la_tong_cac_dong_DA_lam_tron`, `TC90_lam_tron_mot_lan_o_tong_o__ca_hai_cot_phi` · `U/LaiGopTongHopTests.cs` · `TC50_D714_ba_dong_0_5_nhan_1001__gia_von_1503__khong_lam_tron_o_tong` · `U/RepVanHanhTests.cs` · `ReportingDomain_KHONG_co_kieu_double_float` | Unit | có; vế "không so tiền bằng `==`" là quy ước review (SRS ghi rõ), không có test |
-| BR-REP-002-006 | `U/Wp08BaoCaoTests.cs` · `DoD_chay_lai_HAI_lan_KHONG_nhan_doi_du_lieu` · `U/DocLaiKhoangTests.cs` · `TC89_o_giong_het__khong_xoa_khong_chen__LastRunAtUtc_van_tien`, `TC94_b_goi_tay_tu_moc_cong_1_giu_ca_ba_truong__tu_ngay_cua_moc_thi_moc_tien` (**thêm ở N318**) · `Host` · `TC81_rebuild_song_song_voi_luot_ghi_khac__ben_sau_cho__moi_dong_nguon_mot_fact` | Unit, Integration | có |
+| BR-REP-002-006 | `U/Wp08BaoCaoTests.cs` · `DoD_chay_lai_HAI_lan_KHONG_nhan_doi_du_lieu` · `U/DocLaiKhoangTests.cs` · `TC89_o_giong_het__khong_xoa_khong_chen__LastRunAtUtc_van_tien`, `TC94_b_goi_tay_tu_moc_cong_1_giu_ca_ba_truong__tu_ngay_cua_moc_thi_moc_tien` (**thêm ở N318**) · `Host` · `TC81_rebuild_song_song_voi_luot_ghi_khac__ben_sau_cho__moi_dong_nguon_mot_fact` · `U/BaoDongNgayTests.cs` · `Luot_tu_dong__don_doi_ngay_hai_chieu__o_cu_va_o_dich_du_don__moi_don_mot_o` (**thêm ở N318 lượt 4**) | Unit, Integration | có |
 | BR-REP-002-007 | `U/NhipDoTuoiTenantTests.cs` · `TC10_job_ban__bo_luot__khong_nem__Warning_va_lock_skipped_total__khong_dong_Failed`, `TC11_goi_tay_khi_ban__0001__khoa_cua_dung_tenant`, `Khoa_tong_hop__host_giu_ten_cu__tenant_co_khoa_rieng` · `U/RepVanHanhAppServiceTests.cs` · `TC04_tong_hop_khi_KHONG_giu_duoc_khoa__nem_KhongGianhDuocKhoa` | Unit | có |
 | BR-REP-002-008 | `U/Wp08BaoCaoTests.cs` · `Dong_nguon_TRUNG_trong_mot_luot_thi_NEM_Reports_0008`, `Dong_MO_COI_thi_NEM_Reports_0005`, `ChungTu_co_chiet_khau_nhung_KHONG_co_dong_thi_NEM_Reports_0009`, `Dong_tong_hop_KHONG_nhan_doanh_thu_AM` | Unit | có |
 | BR-REP-002-009 | `U/Wp08BaoCaoTests.cs` · `DoanhThu_chung_tu_bang_tien_dong_TRU_chiet_khau_chung_tu` · `U/LaiGopTongHopTests.cs` · `TC68_LG2_ky_mot_don__100000_tru_60000_tru_5000_tru_15000_bang_20000` · `U/RepVanHanhAppServiceTests.cs` · `TC03_chay_lai_1000_lan_cung_ngay__so_dong_va_so_lieu_KHONG_doi` | Unit | có (tính "thuần" của hàm là quy ước thiết kế; test đo tính tất định) |
@@ -27,7 +27,7 @@ Viết tắt tệp: `U/` = `test/eCommerce.Tests/Reporting/` · `I/` = `test/eCo
 | BR-REP-002-014 | `U/Wp08BaoCaoTests.cs` · `DoD_doanh_thu_bao_cao_BANG_tong_chung_tu_ban_le_va_don_hang` (VAT lấy từ `TaxAmount` đã ghi trên dòng) · `U/RepBatBienTests.cs` · `TC32_Reporting_Application_chi_tham_chieu_Contracts_cua_Pricing_va_ShippingHub` (không tham chiếu được cấu hình thuế) · `U/LaiGopTongHopTests.cs` · `TC38_hai_chung_tu_cung_tien_truoc_VAT__VAT_0_va_10__cung_lai_gop`, `TC39_VatAmount_khac_0__LG2_bang_DT_tru_gia_von_tru_phi__ham_lai_gop_khong_nhac_thue` | Unit | có; `TC-23` (đổi `TaxRateSchedule`, integration) chưa viết, xem §5 |
 | BR-REP-002-015 | Không có test trong `REP-002`: nhật ký xuất có audit **thuộc `ACC-001`, không thực hiện trong `REP-002`** (SRS §3.2, §8.1; `TC-08`) | — | ngoài phạm vi (theo SRS) |
 | BR-REP-002-016 | `test/eCommerce.Tests/Authorization/BatBienPhanQuyenTests.cs` · `TC02b_chieu_NGUOC_lai_hang_so_va_dinh_nghia_phai_KHOP_NHAU` · `U/LaiGopDocAppServiceTests.cs` · `TC52_lai_gop_gan_quyen_hep__data_quality_chi_quyen_doc`, `TC54_method_chi_can_Reports_khong_tra_truong_gia_von_hay_lai_gop` · `Host` · `TC53_lai_gop_va_chat_luong_du_lieu_qua_HTTP__401_403_200__400_phan_trang__409_0018`, `TC55_seed_cap_GrossMargin_cho_admin__vai_tro_co_Reports_khong_tu_co` · `FE` · `không quyền ⇒ không dựng, không gọi gross-margin, vùng doanh thu vẫn có` | Unit, API, FE | có; vế "thiếu ngữ cảnh tenant" (`TC-31`) chưa có ca riêng, xem §5 |
-| BR-REP-002-017 | `U/XepNgayGhiNhanTests.cs` · `Dong3_ngay_giao_mo__lay_ngay_giao_du_xac_nhan_ngay_sau`, `TC83b_ca_hai_ngay_deu_da_chot__bi_ky_chot_chan__tra_ngay_giao` · `U/MocGiaoTests.cs` · `TC42_10_o_duoc_tinh_lai_du_ca_don_cu_lan_don_moi` · `Host.MocGiao` · `TC42_1_2_7_ngay_theo_moc_giao_gio_VN__trong_thi_theo_xac_nhan__chay_lai_khong_doi`, `TC99_3_5_doi_co_hai_chieu_roi_rebuild_khoang_mo__moi_don_dung_mot_o` · `test/eCommerce.Tests/ShippingHub/ShippingHubMocGiaoTests.cs` | Unit, Integration | có |
+| BR-REP-002-017 | `U/XepNgayGhiNhanTests.cs` · `Dong3_ngay_giao_mo__lay_ngay_giao_du_xac_nhan_ngay_sau`, `TC83b_ca_hai_ngay_deu_da_chot__bi_ky_chot_chan__tra_ngay_giao` · `U/MocGiaoTests.cs` · `TC42_10_o_duoc_tinh_lai_du_ca_don_cu_lan_don_moi` · `Host.MocGiao` · `TC42_1_2_7_ngay_theo_moc_giao_gio_VN__trong_thi_theo_xac_nhan__chay_lai_khong_doi`, `TC99_3_5_doi_co_hai_chieu_roi_rebuild_khoang_mo__moi_don_dung_mot_o` · `test/eCommerce.Tests/ShippingHub/ShippingHubMocGiaoTests.cs` · `U/BaoDongNgayTests.cs` · `Chuoi_giao_hom_truoc_doi_soat_hom_sau__mam_chi_don_cuoi__S_mot_ngay`, `Ngay_yeu_cau__don_chua_co_fact_van_duoc_ghi_o_ngay_giao__khong_lan_tiep`, `Ngay_keo_them__van_nhan_don_co_ngay_dich_la_no_va_don_co_fact_o_no`, `Ngay_keo_them__don_bi_ky_chot_chan__van_nem_0011` (**thêm ở N318 lượt 4**) | Unit, Integration | có |
 | BR-REP-002-018 | `U/DocLaiKhoangTests.cs` · `TC30_TC44_hoa_don_huy_va_don_huy__trong_khoang_doc_lai_thi_tu_giam__cu_hon_thi_phai_goi_tay` · `Host.DocLai` · `TC30_TC44_chung_tu_huy__trong_khoang_doc_lai_thi_tu_giam__cu_hon_thi_goi_tay_moi_giam` · `Host.MocGiao` · `TC44_3_don_da_giao_bi_huy__o_ngoai_ba_ngay_van_duoc_tinh_lai` | Unit, Integration | có |
 
 - Tổng BR: 18 · có test: 17 · ngoài phạm vi theo SRS: 1 (`BR-REP-002-015`, `ACC-001`) · chưa phủ: 0.
@@ -48,8 +48,8 @@ Viết tắt tệp: `U/` = `test/eCommerce.Tests/Reporting/` · `I/` = `test/eCo
 
 | Tầng | Trước lượt này | Sau | Ghi chú |
 |---|---|---|---|
-| Unit `test/eCommerce.Tests` | 6546 | 6549 | +2 ca `TC-94` (b), +1 `TC-04`; số đo ở §4 |
-| Integration | 1260 (handover N316) | 1260 | lượt này không thêm, không chạy lại |
+| Unit `test/eCommerce.Tests` | 6546 | 6557 | lượt 1: +2 ca `TC-94` (b), +1 `TC-04`; lượt 4: +8 ca (bao đóng S, đọc một ảnh); số đo ở §4 |
+| Integration | 1260 (handover N316) | 1264 | lượt 4: +2 ca đọc một ảnh, +2 ca `D-717`. Con số 1264 là cộng tay; lượt 4 chỉ chạy bộ lọc ở §4 |
 | Application (app service mới của `WP-32`) | đủ | đủ | `GetGrossMarginAsync`, `GetDataQualityAsync`: đúng (`TC68_TC70_happy__tong_ky__diem_ngay__hang_SKU__cau_noi`), sai dữ liệu (`Khoang_ngay_sai__nem_nhu_bao_cao_doanh_thu__ca_hai_method`), sai quyền (`TC53_…`) |
 | API 200/401/403 | đủ | đủ | `TC53_…` cho `gross-margin` và `data-quality` |
 | UI Vitest | 603 (handover N317) | 603 | không đổi |
@@ -92,6 +92,33 @@ Handover không ghi mã thoát, tệp:dòng hay tên ca của từng đối ch�
 | `NC-FE-4` | CSV giữ cột lãi gộp khi thiếu giá vốn | 1 | đỏ → xanh |
 | `NC-FE-5` | luôn hiện cảnh báo thiếu phí | 2 | đỏ → xanh |
 
+## 3a. Lượt 4 — hai P2 của review và `D-717`
+
+| Nguồn | Ca | Trên mã trước khi sửa |
+|---|---|---|
+| `REP-002-a-review` #1 (bao đóng S lan ngược) | `Chuoi_…__S_mot_ngay` (3 và 400 đơn), `Ngay_yeu_cau__…__khong_lan_tiep` | đỏ (3 ca) |
+| như trên, canh lọc quá tay | `Ngay_keo_them__van_nhan_…`, `Luot_tu_dong__don_doi_ngay_hai_chieu__…`, `Ngay_keo_them__don_bi_ky_chot_chan__…` | xanh (đúng vai trò: mã cũ không lọc) |
+| `REP-002-b-review` #1 (hai câu đọc hai ảnh) | `Doc_chung_mot_anh__…` (2 ca), `Lai_gop__…__cau_noi_lech_0`, `Chat_luong__…__so_dem_theo_anh_luc_doc_o` | đỏ (4 ca); lãi gộp ra `10.000` thay vì `40.000`, đếm thiếu ra `2` thay vì `1` |
+| `D-717` | hai ca `D717_…` | xanh (quyết định không thêm mã) |
+
+Cách đo "mã trước khi sửa": bản chép mã nguồn trong `artifacts/` (đã xoá), bốn tệp sản phẩm lấy từ HEAD bằng `git show`. Cây làm việc
+không bị đụng.
+
+Đột biến thử trên bản chép mang mã mới (không phải bằng chứng của `negative-control.ps1`, bảng §Negative control chưa có dòng cho chúng):
+
+| Đột biến | Ca đỏ |
+|---|---|
+| tắt bộ lọc ngày kéo thêm | `Chuoi_…` (2), `Ngay_yeu_cau_…` |
+| ngày được yêu cầu cũng bị lọc | `Ngay_yeu_cau_…` |
+| `ThuocO` bỏ vế ngày đích · bỏ vế `NgayCu` | `Ngay_keo_them__van_nhan_…` |
+| `ThuocO` bỏ vế kỳ chốt chặn | `Ngay_keo_them__don_bi_ky_chot_chan__…` |
+| ngày kéo thêm không nhận ứng viên nào | `Luot_tu_dong__don_doi_ngay_hai_chieu__…` |
+| `RepeatableRead` → `ReadCommitted` | hai ca `commit_xen_giua` |
+| dòng đang thiếu giá vốn không được tra lại | `D717_…__rebuild_…` |
+| chốt kỳ luôn bị chặn (`conMo + 1`) | `D717_…__chot_ky_van_duoc` |
+
+Phân tầng: ca chuỗi S đo trên bộ nạp giả (hàm thuần). Chưa có ca Host riêng cho chuỗi này.
+
 ## 4. Cổng
 
 Đo ở lượt này, trên HEAD `45fdf23f` cộng thay đổi test chưa commit, Windows:
@@ -105,6 +132,14 @@ Handover không ghi mã thoát, tệp:dòng hay tên ca của từng đối ch�
 | `pnpm test` | 603/603 |
 
 Không chạy lại ở lượt này: `eCommerce.IntegrationTests`, `pnpm build`, `gen:api`, E2E, `kiem-tat-ca.ps1`.
+
+Đo ở lượt 4, trên HEAD `cc152e3d` cộng mã `be` và test chưa commit, Windows:
+
+| Lệnh | Kết quả |
+|---|---|
+| `dotnet build eCommerce.slnx --no-incremental` | 0 error, 7 warning |
+| `dotnet test test/eCommerce.Tests --no-build` | 6557/6557, 0 skip |
+| `dotnet test test/eCommerce.IntegrationTests --no-build --filter "…Reporting\|BaoCao\|Wp26\|Wp32"` | 148/148, 0 skip |
 
 ## 4a. Lượt 3 — Host thật, probe HTTP (`D-716` ①(5))
 
