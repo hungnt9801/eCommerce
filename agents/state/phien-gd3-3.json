@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-447, D-561",
   "ghiChu": "Chuỗi gd3-3 (D-561): tài liệu 6 mã đỏ cứng → người + kế toán ký (T-n) song song WP-54 hạ tầng CI → WP-28 → 30 → 32 → 33 → 34 → 29; SHP-004 + P10 sang chuỗi sau.",
-  "capNhat": "2026-12-27T18:36:04+07:00",
+  "capNhat": "2026-12-27T23:43:19+07:00",
   "rows": [
     {
       "id": "T-28",
@@ -748,14 +748,15 @@
       "phien": [
         "N312",
         "N313",
-        "N314"
+        "N314",
+        "N315"
       ],
       "nhanh": "feat/gd3-wp32-bao-cao-lai-gop",
       "buoc": "F3 BE",
       "evidence": null,
-      "ghiChu": "xong lat 2a 2b 2b2 2c 2c2 2d1 2d2a; con 2d2b 2e 2g (2f bo theo D-699); 2d2b uoc ~900 dong ca test, danh tron dau phien",
-      "handover": "docs/nhanh/handover-n314.md",
-      "batDau": "2026-12-27T14:33:59+07:00",
+      "ghiChu": "xong lat 2d2b 2g (N315); con D-711 D-712 (sua tai lieu, ca do, code) truoc 2e, roi 2e; kiem-db 24/25 no cu",
+      "handover": "docs/nhanh/handover-n315.md",
+      "batDau": "2026-12-27T18:38:27+07:00",
       "xongLuc": null
     },
     {
