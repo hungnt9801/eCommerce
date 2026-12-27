@@ -85,6 +85,8 @@ Mỗi dòng: `tools/agents/negative-control.ps1` (đột biến ⇒ đỏ do ca 
 | 2026-12-11 | NC-15 | apps/admin-web/app/login/change-password/page.tsx:25 | token đổi mật khẩu vào HTML/RSC (BR-020) | pwsh -NoProfile -File $env:TEMP/n208-nc/nc.ps1 -Che fe-tc23 -Luot 1 -Nhan NC-15; exit $LASTEXITCODE | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-23 | NC-15 (đo lại, `D-649`) | apps/admin-web/app/login/change-password/page.tsx:28 | token đổi mật khẩu vào HTML/RSC (BR-020) | `tools/agents/negative-control.ps1`; lệnh test: `pnpm build` rồi `TC-23` lượt 1 | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-23 | NC-TREO (`D-649`) | apps/admin-web/e2e/host-log/tc-23-token-khong-lo.spec.ts (trước `nhin.xong()`) | chèn tạm một phản hồi có header, body không kết thúc | `pnpm exec playwright test -c playwright.host-log.config.ts --project=luot-1` | exit 1 (do) -> khoi phuc (cùng SHA-256) -> exit 0 (xanh) |
+| 2026-12-28 | NC-15 (đo lại, `D-715`) | apps/admin-web/app/login/change-password/page.tsx:28 | token đổi mật khẩu vào HTML/RSC (BR-020) | `tools/agents/negative-control.ps1`; lệnh test: `pnpm build` rồi `TC-23` lượt 1 | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-28 | NC-LANG (`D-715`) | apps/admin-web/e2e/host-log/tc-23-token-khong-lo.spec.ts (trước lần đăng nhập lại) | chèn tạm một request không bao giờ kết thúc ngay trước khi rời trang | `pnpm exec playwright test -c playwright.host-log.config.ts --project=luot-1` | exit 1 (do) -> khoi phuc (cùng SHA-256) -> xanh ở lượt 2 kế tiếp |
 
 Lý do đỏ đọc từ log:
 
@@ -101,6 +103,7 @@ Lý do đỏ đọc từ log:
 | NC-13, NC-14 | `TC-23` lượt 1 / lượt 2: `token (đoạn n)` và `mật khẩu mới` lộ ở log Host (không có dòng nào cho mật khẩu hiện tại — suy ra OpenIddict tự che `password`) |
 | NC-15 | `TC-23` lượt 1: `token (đoạn n) lộ ở HTML/RSC/storage/document.cookie` (đo lại 23/12/2026: cùng lý do, đoạn 1–6) |
 | NC-TREO | `TC-23` lượt 1: `sau 15 s còn 1/70 phản hồi chưa đọc xong`, nêu `GET 200 fetch /tam-n295-treo (requestfinished/requestfailed: chưa thấy)`; query không bị in; ca dài 26,7 s (lượt xanh 12,0–15,8 s) |
+| NC-LANG | `TC-23` lượt 1: `sau 15 s mạng chưa lặng trước khi rời trang, còn 1 request: GET fetch /login`. Request chèn tạm (`/tam-n318-treo?…`) không khớp mẫu chặn nên lên Next, bị chuyển hướng về `/login` và trang không đọc body; query không bị in |
 
 ### Từ `W53-2` (chép từ `docs/nhanh/handover-n206.md` §1)
 
@@ -234,3 +237,38 @@ log Host vẫn được quét.
 | `pnpm typecheck` | exit 0 |
 
 **Linux/CI:** chưa đo cho bản sửa này.
+
+## 9. `TC-23` phản hồi `GET 200 fetch /230222` treo — nguyên nhân và sửa (N318, `D-715` ①(4))
+
+**Triệu chứng** (run `52163337618`, head `2ef13fa4`, lượt 2): `sau 15 s còn 1/71 phản hồi chưa đọc xong`, phản hồi
+`GET 200 fetch /230222`, không thấy `requestfinished`/`requestfailed`. Run `52169248518` (head `bc322504`) đạt.
+
+**Nguyên nhân:** rời tài liệu (`page.goto`) đúng lúc prefetch RSC của `next/link` còn đang bay thì Playwright không
+nhận `requestfinished` lẫn `requestfailed` cho request đó, nên `Response.text()` chờ mãi. Trong luồng `TC-23`, chỗ duy
+nhất rời tài liệu khi đã có prefetch là lần `goto("/login")` thứ hai, ngay sau `/login?notice=password-changed`
+(liên kết "Đến cửa hàng" ở trang đó prefetch `/230222`).
+
+**Tái hiện** (Windows 10, chỉ `next start`, không cần Host, script tạm ở `e2e/.run/`, không commit): 60 vòng mỗi nhánh,
+mở `/login?notice=password-changed`, chờ request prefetch, trễ 0–29 ms rồi `goto("/login")`.
+
+| Nhánh | Phản hồi `GET 200 fetch /230222` treo (không finished/failed, `text()` quá 15 s hoặc chưa xong) |
+|---|---|
+| `goto` ngay, lần đo 1 | 6/60 (các lần trễ 1–6 ms) |
+| `goto` ngay, lần đo 2 | 7/60 |
+| chờ mạng lặng 500 ms, đọc xong rồi mới `goto` | 0/60 |
+
+**Sửa** (chỉ spec, đúng `D-649` ①(3)(c) — đọc trọn trước khi rời trang): `docXongTruocKhiRoiTrang()` chạy trước mỗi
+`goto("/login")`: chờ không còn request dở và không có sự kiện mới trong 500 ms, rồi `xong()`. Quá 15 s ⇒ ca **đỏ**,
+liệt kê phương thức, loại tài nguyên, `pathname`. Không bỏ qua phản hồi nào, không đổi 15 s/120 s, không `retries`.
+
+**Lượt chạy** (DB riêng `ecommerce_tc23_n318`, không dùng DB dev): lượt 2 trước khi sửa (kèm ghi vết) 1 passed — 4
+prefetch `/230222`, 3 cái kết thúc bằng `net::ERR_ABORTED`; lượt 1 sau sửa xanh (nhánh khôi phục của `NC-15`); lượt 2
+sau sửa 1 passed (9,1 s, không đọc được body=9). `pnpm typecheck` exit 0; `eslint` trên spec exit 0.
+
+**Giới hạn của bằng chứng:**
+
+- Việc chính request này treo trên CI là **suy ra**: cùng dấu hiệu, và số đếm khớp (CI: 9 không đọc được + 1 treo;
+  máy dev: 10 không đọc được, gồm 3 redirect, 3 phông, 4 prefetch). Chưa đo trên Linux/CI.
+- Chưa tách được sự kiện mất ở Chromium hay ở Playwright.
+- Chạy `pwsh -File tools/e2e.ps1` trọn bộ: chưa chạy ở lượt này.
+- Phần hở ở §8 (body của prefetch bị huỷ không được quét) vẫn còn.

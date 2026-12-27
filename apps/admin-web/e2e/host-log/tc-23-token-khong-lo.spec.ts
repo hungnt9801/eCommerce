@@ -15,6 +15,8 @@ const COOKIE_TOKEN = "ecommerce.pwchange";
 const DISPATCHER = "OpenIddict.Server.OpenIddictServerDispatcher";
 /** Hạn chờ đọc xong body của mọi phản hồi đã thấy, bằng `expect.timeout` của cấu hình (`D-649` ①(3)(a)). */
 const HAN_DOC_MS = 15_000;
+/** Mạng "lặng": không còn request dở và không có sự kiện mới trong khoảng này (bằng `networkidle`). */
+const LANG_MS = 500;
 /** Mã màu ANSI (log Next có màu). */
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g");
 
@@ -93,13 +95,16 @@ function khoaMucLog(): string[] {
   return [...khoa];
 }
 
+/** Chỉ `pathname`; URL `data:`/`blob:` mang nội dung trong chính đường dẫn ⇒ chỉ in giao thức. */
+function duongAnToan(url: string): string {
+  const u = new URL(url);
+  return u.protocol === "http:" || u.protocol === "https:" ? u.pathname : u.protocol;
+}
+
 /** Một dòng nhận dạng phản hồi: không kèm query, header, body (`D-649` ①(3)(a)). */
 function moTaPhanHoi(res: Response, ketThuc: string | undefined): string {
-  const u = new URL(res.url());
-  // URL `data:`/`blob:` mang nội dung trong chính đường dẫn ⇒ chỉ in giao thức.
-  const duong = u.protocol === "http:" || u.protocol === "https:" ? u.pathname : u.protocol;
   return (
-    `${res.request().method()} ${res.status()} ${res.request().resourceType()} ${duong} ` +
+    `${res.request().method()} ${res.status()} ${res.request().resourceType()} ${duongAnToan(res.url())} ` +
     `(requestfinished/requestfailed: ${ketThuc ?? "chưa thấy"})`
   );
 }
@@ -113,10 +118,22 @@ async function theoDoi(page: Page) {
   const khongDocDuoc = { tong: 0, chuyenHuong: 0 };
   const demKhongDocDuoc = () => `${khongDocDuoc.tong} (trong đó 3xx=${khongDocDuoc.chuyenHuong})`;
 
-  page.on("request", (r) => url.push(r.url()));
+  const dangBay = new Set<Request>();
+  let lanCuoi = Date.now();
+  const xongRequest = (r: Request, cach: "requestfinished" | "requestfailed") => {
+    ketThuc.set(r, cach);
+    dangBay.delete(r);
+    lanCuoi = Date.now();
+  };
+
+  page.on("request", (r) => {
+    dangBay.add(r);
+    lanCuoi = Date.now();
+    url.push(r.url());
+  });
   page.on("framenavigated", (f) => url.push(f.url()));
-  page.on("requestfinished", (r) => ketThuc.set(r, "requestfinished"));
-  page.on("requestfailed", (r) => ketThuc.set(r, "requestfailed"));
+  page.on("requestfinished", (r) => xongRequest(r, "requestfinished"));
+  page.on("requestfailed", (r) => xongRequest(r, "requestfailed"));
   page.on("response", (res) => {
     const muc = { res, xongDoc: false, viec: Promise.resolve() };
     muc.viec = (async () => {
@@ -139,6 +156,24 @@ async function theoDoi(page: Page) {
     url,
     trang,
     demKhongDocDuoc,
+    /**
+     * Gọi trước khi `goto` rời tài liệu đang mở. Rời trang khi còn request dở (thường là prefetch của
+     * `next/link`) thì Chromium có thể không phát `requestfinished`/`requestfailed` nữa và `text()` treo mãi
+     * (`D-715` ①(4)). Chờ mạng lặng rồi đọc trọn mọi phản hồi; không lặng trong `HAN_DOC_MS` thì ca **đỏ**.
+     */
+    async docXongTruocKhiRoiTrang(): Promise<void> {
+      const han = Date.now() + HAN_DOC_MS;
+      while (dangBay.size > 0 || Date.now() - lanCuoi < LANG_MS) {
+        if (Date.now() > han) {
+          throw new Error(
+            `TC-23: sau ${HAN_DOC_MS / 1000} s mạng chưa lặng trước khi rời trang, còn ${dangBay.size} request:\n` +
+              [...dangBay].map((r) => `- ${r.method()} ${r.resourceType()} ${duongAnToan(r.url())}`).join("\n"),
+          );
+        }
+        await page.waitForTimeout(50);
+      }
+      await this.xong();
+    },
     /**
      * Chờ đọc xong body của mọi phản hồi đã thấy. `Response.text()` chờ phản hồi kết thúc và không có hạn
      * riêng ⇒ hết `HAN_DOC_MS` thì ca **đỏ** và nêu phản hồi còn treo: body chưa đọc là phần chưa được quét.
@@ -187,6 +222,7 @@ test(`TC-23 lượt ${LUOT} — token và mật khẩu không lộ ra URL/HTML/s
   const nhin = await theoDoi(page);
 
   const dangNhap = async (matKhau: string) => {
+    await nhin.docXongTruocKhiRoiTrang();
     await page.goto("/login");
     await page.locator('input[name="username"]').fill(tk.email);
     await page.locator('input[name="password"]').fill(matKhau);
