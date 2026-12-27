@@ -2,6 +2,7 @@ using eCommerce.Orders;
 using eCommerce.Pos;
 using eCommerce.Reporting;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.SettingManagement;
@@ -202,6 +203,29 @@ public partial class ReportingCongKyChotHostTests
         Assert.True(mocSau.Luc > moc.Luc);
     }
 
+    /// <summary>
+    /// `D-711`: job chạy lần cuối ở ngày D, bán thêm trong D, lượt kế tiếp ở D+3. Đồng hồ thật nên "lượt ở D" là gọi tay một khoảng kết
+    /// thúc ở D (đặt mốc = D).
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(null)]
+    public async Task TC88_job_nghi_3_ngay__hoa_don_ban_sau_luot_cuoi_cua_ngay_moc__vao_o_ngay_moc(bool? theoMocGiao)
+    {
+        using var co = DatCoMocGiao(theoMocGiao);
+        var (tenant, homNay) = (Guid.NewGuid(), await HomNayAsync());
+        var ngayMoc = homNay.AddDays(-3);
+        await HoaDonAsync(tenant, ngayMoc);
+        await TongHopTayAsync(tenant, homNay.AddDays(-29), ngayMoc);
+        Assert.Equal(ngayMoc, (await MocAsync(tenant)).Ngay);
+
+        await HoaDonAsync(tenant, ngayMoc);
+        await LuotTuDongAsync(tenant);
+
+        Assert.Equal(200_000m, (await OAsync(tenant))[(ngayMoc, NguonBaoCao.BanLe)]);
+        Assert.Equal(homNay, (await MocAsync(tenant)).Ngay);
+    }
+
     // ═════════════════════════ TC-82 ═════════════════════════
 
     [Theory]
@@ -247,8 +271,10 @@ public partial class ReportingCongKyChotHostTests
 
         await HoaDonAsync(tenant, homNay.AddDays(-1));   // commit sau lúc chốt (K8): không được làm đổi số của kỳ
         await HoaDonAsync(tenant, homNay);
+        using var boO = NgheBoO();
         await LuotTuDongAsync(tenant);
 
+        Assert.Single(boO.Dong);
         var nhatKy = await NhatKyLuotAsync(tenant);
         Assert.Equal(2, nhatKy.Count);
         KiemNhatKy(nhatKy[1], homNay, homNay, 1, 1);
@@ -274,6 +300,78 @@ public partial class ReportingCongKyChotHostTests
         Assert.Equal((RepRunStatus.Failed, ReportingErrorCodes.KyDaChot), (loi.Status, loi.LastErrorCode));
         Assert.Empty(await FactAsync(tenant));
         Assert.Equal(homNay.AddDays(-2), (await MocAsync(tenant)).Ngay);
+    }
+
+    /// <summary>`D-711` (1): ngày của mốc đã chốt kỳ thì bỏ ô (đọc lại), không `0011`.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(null)]
+    public async Task TC89_ky_chot_chua_ngay_cua_moc__job_nghi_3_ngay__mot_log_bo_o__khong_0011(bool? theoMocGiao)
+    {
+        using var co = DatCoMocGiao(theoMocGiao);
+        var (tenant, homNay) = (Guid.NewGuid(), await HomNayAsync());
+        var ngayMoc = homNay.AddDays(-3);
+        await HoaDonAsync(tenant, ngayMoc);
+        await TongHopTayAsync(tenant, homNay.AddDays(-29), ngayMoc);
+        var daChot = Assert.Single(await FactAsync(tenant)).Id;
+        await ChotKyAsync(tenant, homNay.AddDays(-20), ngayMoc);
+        await HoaDonAsync(tenant, ngayMoc);
+        await HoaDonAsync(tenant, homNay);
+
+        using var boO = NgheBoO();
+        await LuotTuDongAsync(tenant);
+
+        KiemNhatKy(Assert.Single(await NhatKyLuotAsync(tenant)), homNay, homNay, 1, 1);
+        Assert.Contains(ngayMoc.ToString("yyyy-MM-dd"), Assert.Single(boO.Dong), StringComparison.Ordinal);
+        Assert.Equal(100_000m, (await OAsync(tenant))[(ngayMoc, NguonBaoCao.BanLe)]);
+        Assert.Equal(daChot, Assert.Single(await FactAsync(tenant), x => x.BusinessDate == ngayMoc).Id);
+        Assert.Equal(homNay, (await MocAsync(tenant)).Ngay);
+    }
+
+    /// <summary>Câu log "bỏ ô" của job (`NgayBoO`), gắn vào `ILoggerFactory` của Host tới khi dispose.</summary>
+    private sealed class BatBoO : ILoggerProvider, ILogger
+    {
+        private readonly List<string> _dong = [];
+        private volatile bool _dung;
+
+        public List<string> Dong
+        {
+            get
+            {
+                lock (_dong)
+                {
+                    return [.. _dong];
+                }
+            }
+        }
+
+        public ILogger CreateLogger(string categoryName)
+            => categoryName == typeof(TongHopBaoCaoService).FullName ? this : Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => !_dung && logLevel >= LogLevel.Information;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            if (IsEnabled(logLevel)
+                && state is IEnumerable<KeyValuePair<string, object?>> truong && truong.Any(x => x.Key == "NgayBoO"))
+            {
+                lock (_dong)
+                {
+                    _dong.Add(formatter(state, exception));
+                }
+            }
+        }
+
+        public void Dispose() => _dung = true;
+    }
+
+    private BatBoO NgheBoO()
+    {
+        var bat = new BatBoO();
+        ha.Di.GetRequiredService<ILoggerFactory>().AddProvider(bat);
+        return bat;
     }
 
     // ═════════════════════════ TC-30, TC-44 ①② ═════════════════════════
@@ -336,6 +434,7 @@ public partial class ReportingCongKyChotHostTests
         await TongHopTayAsync(tenant, homNay.AddDays(-29), homNay.AddDays(-9));   // mốc = hôm nay − 9
         var truoc = await MocAsync(tenant);
         Assert.Equal(homNay.AddDays(-9), truoc.Ngay);
+        await HoaDonAsync(tenant, homNay.AddDays(-9));   // phát sinh sau lượt cuối của ngày mốc (D-711)
         await HoaDonAsync(tenant, homNay.AddDays(-8));
         await DonAsync(tenant, homNay.AddDays(-4));
         await HoaDonAsync(tenant, homNay);
@@ -348,10 +447,13 @@ public partial class ReportingCongKyChotHostTests
         await LuotTuDongAsync(tenant);
 
         Assert.Equal(
-            [(homNay.AddDays(-8), NguonBaoCao.BanLe), (homNay.AddDays(-4), NguonBaoCao.DonHang), (homNay, NguonBaoCao.BanLe)],
+            [
+                (homNay.AddDays(-9), NguonBaoCao.BanLe), (homNay.AddDays(-8), NguonBaoCao.BanLe),
+                (homNay.AddDays(-4), NguonBaoCao.DonHang), (homNay, NguonBaoCao.BanLe)
+            ],
             (await OAsync(tenant)).Keys.Order());
         Assert.Equal(homNay, (await MocAsync(tenant)).Ngay);
-        KiemNhatKy(Assert.Single(await NhatKyLuotAsync(tenant)), homNay.AddDays(-8), homNay.AddDays(-4), 5, 2);
+        KiemNhatKy(Assert.Single(await NhatKyLuotAsync(tenant)), homNay.AddDays(-9), homNay.AddDays(-4), 6, 3);
     }
 
     [Fact]
@@ -369,6 +471,30 @@ public partial class ReportingCongKyChotHostTests
         await LuotTuDongAsync(tenant);
 
         Assert.Equal(100_000m, (await OAsync(tenant))[(homNay.AddDays(-29), NguonBaoCao.BanLe)]);
+        Assert.Equal(homNay, (await MocAsync(tenant)).Ngay);
+    }
+
+    /// <summary>`D-713`: gọi tay chỉ gửi `denNgay` ⇒ từ `mốc + 1`, ô có số, mốc đứng yên, lượt tự động sau bù ngày của mốc.</summary>
+    [Fact]
+    public async Task TC94_e_goi_tay_chi_gui_denNgay__tu_moc_cong_1__moc_giu_nguyen__luot_tu_dong_bu_ngay_cua_moc()
+    {
+        var (tenant, homNay) = (Guid.NewGuid(), await HomNayAsync());
+        var ngayMoc = homNay.AddDays(-9);
+        await TongHopTayAsync(tenant, homNay.AddDays(-29), ngayMoc);
+        var truoc = await MocAsync(tenant);
+        await HoaDonAsync(tenant, ngayMoc);
+        await HoaDonAsync(tenant, homNay);
+
+        var tay = await TrongUowAsync(
+            sp => sp.GetRequiredService<TongHopBaoCaoService>().ChayAsync(null, homNay, ghiAnhTonKho: false), tenant);
+
+        Assert.Equal((homNay.AddDays(-8), homNay), (tay.TuNgay, tay.DenNgay));
+        Assert.Equal([(homNay, NguonBaoCao.BanLe)], (await OAsync(tenant)).Keys);
+        Assert.Equal(truoc, await MocAsync(tenant));
+
+        await LuotTuDongAsync(tenant);
+
+        Assert.Equal(100_000m, (await OAsync(tenant))[(ngayMoc, NguonBaoCao.BanLe)]);
         Assert.Equal(homNay, (await MocAsync(tenant)).Ngay);
     }
 

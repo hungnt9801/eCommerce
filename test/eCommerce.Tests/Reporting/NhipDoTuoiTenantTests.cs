@@ -195,7 +195,7 @@ public class NhipDoTuoiTenantTests
         var moc = new RptWatermark(Guid.NewGuid(), NguonBaoCao.BanLe);
         moc.GhiNhan(Lui(400), Luc.AddDays(-400), 1);
 
-        Assert.True(moc.GhiNhanKhoang(Lui(399), Lui(100), HomNay, Luc, 2));
+        Assert.True(moc.GhiNhanKhoang(Lui(400), Lui(100), HomNay, Luc, 2));   // liền = gồm ngày của mốc (D-711)
         Assert.Equal(Lui(100), moc.LastAggregatedDate);
     }
 

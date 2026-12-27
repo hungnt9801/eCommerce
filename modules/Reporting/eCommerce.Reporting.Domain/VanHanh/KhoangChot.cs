@@ -46,6 +46,21 @@ public static class KhoangChot
     }
 
     /// <summary>
+    /// Chỉ chốt kỳ đã kết thúc (`D-712`): `toDate ≥ homNay` (ngày kinh doanh) ⇒ NÉM `0002`. Không gộp vào <see cref="Kiem"/>:
+    /// rebuild và đối chiếu phải chạy được cho hôm nay.
+    /// </summary>
+    public static void KiemDaKetThuc(DateOnly toDate, DateOnly homNay)
+    {
+        if (toDate >= homNay)
+        {
+            throw new BusinessException(ReportingErrorCodes.KhoangKhongHopLe)
+                .WithData("den", toDate)
+                .WithData("homNay", homNay)
+                .WithData("lyDo", "Kỳ chưa kết thúc — ngày cuối kỳ muộn nhất chốt được là hôm qua.");
+        }
+    }
+
+    /// <summary>
     /// `TonKho` là ảnh **trạng thái hiện tại** ⇒ rebuild CHỈ cho `from == to == hôm nay` (ngày kinh doanh).
     /// Ngày quá khứ / projection không hỗ trợ ⇒ NÉM `KhongHoTroRebuild` = `0013` (`D-272`).
     /// </summary>

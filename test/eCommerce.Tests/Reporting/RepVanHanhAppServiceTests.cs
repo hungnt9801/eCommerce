@@ -40,6 +40,9 @@ namespace eCommerce.Tests.Reporting;
 public class RepVanHanhAppServiceTests
 {
     private static readonly DateOnly HomNay = new(2026, 9, 15);
+
+    /// <summary>Ngày cuối muộn nhất chốt được (`D-712`): kỳ phải đã kết thúc.</summary>
+    private static readonly DateOnly HomQua = HomNay.AddDays(-1);
     private static readonly DateTime Luc = new(2026, 9, 15, 10, 0, 0, DateTimeKind.Utc);
 
     private static string LyDoDu = new('a', 10);
@@ -291,16 +294,13 @@ public class RepVanHanhAppServiceTests
         var bo = new BoVanHanh();
 
         // Lệch phải là THẬT: nguồn và read-model đều rỗng thì đối chiếu trong lượt chốt đóng dòng này (`D-696`).
-        bo.GieoHoaDonChuaTongHop(HomNay);
+        bo.GieoHoaDonChuaTongHop(HomQua);
 
         bo.Lech.Them(RepConsistencyCheck.GhiNhan(
-            Guid.NewGuid(), HomNay, RepProjection.BanHang, RepMismatchKind.DoanhThu,
-            "ban-hang:2026-09-15", 100_000m, 99_000m, Luc));
+            Guid.NewGuid(), HomQua, RepProjection.BanHang, RepMismatchKind.DoanhThu,
+            "ban-hang:2026-09-14", 100_000m, 99_000m, Luc));
 
-        var loi = await Assert.ThrowsAsync<BusinessException>(() => bo.Admin.ClosePeriodAsync(new ClosePeriodInput
-        {
-            FromDate = HomNay, ToDate = HomNay, Reason = LyDoDu
-        }));
+        var loi = await Assert.ThrowsAsync<BusinessException>(() => bo.Admin.ClosePeriodAsync(ChotHomQua));
 
         Assert.Equal(ReportingErrorCodes.ConLechChuaXuLy, loi.Code);
 
@@ -317,10 +317,7 @@ public class RepVanHanhAppServiceTests
     {
         var bo = new BoVanHanh();
 
-        var dto = await bo.Admin.ClosePeriodAsync(new ClosePeriodInput
-        {
-            FromDate = HomNay, ToDate = HomNay, Reason = LyDoDu
-        });
+        var dto = await bo.Admin.ClosePeriodAsync(ChotHomQua);
 
         Assert.Equal(RepPeriodStatus.DaChot, dto.Status);
         Assert.NotNull(dto.SnapshotHash);
@@ -370,11 +367,11 @@ public class RepVanHanhAppServiceTests
 
         if (coBanLe)
         {
-            bo.GieoHoaDonChuaTongHop(HomNay);
-            await bo.TongHop.ChayKhoangAsync(HomNay);   // sạch lệch: không có cổng thì kỳ này chốt được
+            bo.GieoHoaDonChuaTongHop(HomQua);
+            await bo.TongHop.ChayKhoangAsync(HomQua);   // sạch lệch: không có cổng thì kỳ này chốt được
         }
 
-        var loi = await Assert.ThrowsAsync<BusinessException>(() => bo.Admin.ClosePeriodAsync(ChotHomNay));
+        var loi = await Assert.ThrowsAsync<BusinessException>(() => bo.Admin.ClosePeriodAsync(ChotHomQua));
 
         Assert.Equal("eCommerce:Reports:0021", loi.Code);
         Assert.Empty(bo.KyChot.TatCa);
@@ -386,18 +383,18 @@ public class RepVanHanhAppServiceTests
     public async Task TC99_8_9_co_tat__goi_lai_ky_DaChot_tra_AlreadyClosed__mo_lai_duoc__mo_roi_thi_khong_chot_lai_duoc()
     {
         var bo = new BoVanHanh(theoMocGiao: false);
-        var ky = new RepPeriodClose(Guid.NewGuid(), HomNay, HomNay, LyDoDu, RepIdempotency.PeriodClose(bo.Tenant.Id, HomNay, HomNay));
+        var ky = new RepPeriodClose(Guid.NewGuid(), HomQua, HomQua, LyDoDu, RepIdempotency.PeriodClose(bo.Tenant.Id, HomQua, HomQua));
         ky.BatDauChot(Guid.NewGuid(), LyDoDu);
         ky.Chot(new string('a', 64), Guid.NewGuid(), Luc);
         bo.KyChot.Them(ky);
 
-        var goiLai = await bo.Admin.ClosePeriodAsync(ChotHomNay);
+        var goiLai = await bo.Admin.ClosePeriodAsync(ChotHomQua);
         Assert.Equal((ky.Id, true, RepPeriodStatus.DaChot), (goiLai.Id, goiLai.AlreadyClosed, goiLai.Status));
 
         var mo = await bo.Admin.ReopenPeriodAsync(new ReopenPeriodInput { PeriodId = ky.Id, Reason = "Mở lại kỳ khi cờ đang tắt" });
         Assert.Equal(RepPeriodStatus.DaMoLai, mo.Status);
 
-        var loi = await Assert.ThrowsAsync<BusinessException>(() => bo.Admin.ClosePeriodAsync(ChotHomNay));
+        var loi = await Assert.ThrowsAsync<BusinessException>(() => bo.Admin.ClosePeriodAsync(ChotHomQua));
         Assert.Equal((ReportingErrorCodes.ChotKyKhiCoMocGiaoTat, RepPeriodStatus.DaMoLai), (loi.Code, ky.Status));
     }
 
@@ -405,13 +402,110 @@ public class RepVanHanhAppServiceTests
     [InlineData(null)]
     [InlineData(true)]
     public async Task TC99_10_thieu_cau_hinh_hoac_co_bat__chot_ky_duoc(bool? theoMocGiao)
-        => Assert.Equal(RepPeriodStatus.DaChot, (await new BoVanHanh(theoMocGiao).Admin.ClosePeriodAsync(ChotHomNay)).Status);
+        => Assert.Equal(RepPeriodStatus.DaChot, (await new BoVanHanh(theoMocGiao).Admin.ClosePeriodAsync(ChotHomQua)).Status);
+
+    // ══════════════════════════════════════════════════════════════════════════════════════════════════
+    // TC-29 (`D-712`) — không chốt được kỳ chưa kết thúc
+    // ══════════════════════════════════════════════════════════════════════════════════════════════════
+
+    private static ClosePeriodInput ChotToi(DateOnly den) => new() { FromDate = HomQua.AddDays(-1), ToDate = den, Reason = LyDoDu };
+
+    private static RepPeriodClose KyDaChotToiHomNay(BoVanHanh bo)
+    {
+        var input = ChotToi(HomNay);
+        var ky = new RepPeriodClose(
+            Guid.NewGuid(), input.FromDate, input.ToDate, LyDoDu, RepIdempotency.PeriodClose(bo.Tenant.Id, input.FromDate, input.ToDate));
+        ky.BatDauChot(Guid.NewGuid(), LyDoDu);
+        ky.Chot(new string('a', 64), Guid.NewGuid(), Luc);
+        bo.KyChot.Them(ky);
+        return ky;
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task TC29_chot_ky_chua_ket_thuc__nem_0002__0_dong_ky(int soNgaySauHomNay)
+    {
+        var bo = new BoVanHanh(theoMocGiao: true);
+
+        var loi = await Assert.ThrowsAsync<BusinessException>(() => bo.Admin.ClosePeriodAsync(ChotToi(HomNay.AddDays(soNgaySauHomNay))));
+
+        Assert.Equal(ReportingErrorCodes.KhoangKhongHopLe, loi.Code);
+        Assert.Empty(bo.KyChot.TatCa);
+    }
+
+    [Fact]
+    public async Task TC29_chot_toi_hom_qua__duoc()
+        => Assert.Equal(RepPeriodStatus.DaChot, (await new BoVanHanh(theoMocGiao: true).Admin.ClosePeriodAsync(ChotToi(HomQua))).Status);
+
+    /// <summary>00:30 ngày 15/9 giờ VN còn là 14/9 theo UTC: so bằng ngày UTC thì kỳ tới hôm qua (14/9) bị từ chối oan.</summary>
+    [Fact]
+    public async Task TC29_luc_00h30_gio_VN_chot_toi_hom_qua__duoc()
+    {
+        var bo = new BoVanHanh(theoMocGiao: true);
+        bo.DongHo.Now = new DateTime(2026, 9, 14, 17, 30, 0, DateTimeKind.Utc);
+
+        Assert.Equal(RepPeriodStatus.DaChot, (await bo.Admin.ClosePeriodAsync(ChotToi(HomQua))).Status);
+    }
+
+    [Fact]
+    public async Task TC29_goi_lai_ky_da_chot_toi_hom_nay__AlreadyClosed()
+    {
+        var bo = new BoVanHanh(theoMocGiao: true);
+        var ky = KyDaChotToiHomNay(bo);
+
+        var dto = await bo.Admin.ClosePeriodAsync(ChotToi(HomNay));
+
+        Assert.Equal((ky.Id, true, RepPeriodStatus.DaChot), (dto.Id, dto.AlreadyClosed, dto.Status));
+    }
+
+    [Fact]
+    public async Task TC29_co_tat_va_ky_chua_ket_thuc__van_0021()
+    {
+        var bo = new BoVanHanh(theoMocGiao: false);
+
+        var loi = await Assert.ThrowsAsync<BusinessException>(() => bo.Admin.ClosePeriodAsync(ChotToi(HomNay)));
+
+        Assert.Equal(ReportingErrorCodes.ChotKyKhiCoMocGiaoTat, loi.Code);
+        Assert.Empty(bo.KyChot.TatCa);
+    }
+
+    [Fact]
+    public async Task TC29_mo_lai_ky_chua_ket_thuc_duoc__chot_lai_thi_0002()
+    {
+        var bo = new BoVanHanh(theoMocGiao: true);
+        var ky = KyDaChotToiHomNay(bo);
+
+        var mo = await bo.Admin.ReopenPeriodAsync(new ReopenPeriodInput { PeriodId = ky.Id, Reason = "Mở lại kỳ lỡ chốt khi chưa kết thúc" });
+        Assert.Equal(RepPeriodStatus.DaMoLai, mo.Status);
+
+        var loi = await Assert.ThrowsAsync<BusinessException>(() => bo.Admin.ClosePeriodAsync(ChotToi(HomNay)));
+
+        Assert.Equal((ReportingErrorCodes.KhoangKhongHopLe, RepPeriodStatus.DaMoLai), (loi.Code, ky.Status));
+    }
+
+    [Fact]
+    public async Task TC29_rebuild_va_doi_chieu_toi_hom_nay__van_chay()
+    {
+        var bo = new BoVanHanh(theoMocGiao: true);
+
+        var rebuild = await bo.Admin.StartRebuildAsync(new StartRebuildInput
+        {
+            FromDate = HomQua, ToDate = HomNay, Projection = RepProjection.BanHang, Reason = LyDoDu
+        });
+        var doiChieu = await bo.Admin.RunReconciliationAsync(new RunReconciliationInput
+        {
+            FromDate = HomQua, ToDate = HomNay, Projection = RepProjection.BanHang
+        });
+
+        Assert.Equal((RepRunStatus.Queued, 2), (Assert.Single(bo.LanChay.TatCa, x => x.Id == rebuild.Id).Status, doiChieu.SoNgayDaSo));
+    }
 
     // ══════════════════════════════════════════════════════════════════════════════════════════════════
     // `REP-002-arch` §4.4 (`D-695`, `D-696`) — khoá → đối chiếu → LƯU → đếm. Đường DB thật: TC-95, TC-96 ở integration.
     // ══════════════════════════════════════════════════════════════════════════════════════════════════
 
-    private static readonly ClosePeriodInput ChotHomNay = new() { FromDate = HomNay, ToDate = HomNay, Reason = LyDoDu };
+    private static readonly ClosePeriodInput ChotHomQua = new() { FromDate = HomQua, ToDate = HomQua, Reason = LyDoDu };
 
     private static readonly RunReconciliationInput DoiChieuHomNay =
         new() { FromDate = HomNay, ToDate = HomNay, Projection = RepProjection.BanHang };
@@ -448,31 +542,31 @@ public class RepVanHanhAppServiceTests
     public async Task D696_chot_ky__dong_lech_mo_da_khop_duoc_dong__DaChot__khoa_ky_chot_truoc_khoa_doi_chieu()
     {
         var bo = new BoVanHanh();
-        var dong = bo.GieoLechMo(HomNay, RepMismatchKind.DoanhThu);
+        var dong = bo.GieoLechMo(HomQua, RepMismatchKind.DoanhThu);
         var ghi = new List<(long, string?, string?)>();
         using var nghe = NgheLech(bo, ghi);
 
-        var ky = await bo.Admin.ClosePeriodAsync(ChotHomNay);
+        var ky = await bo.Admin.ClosePeriodAsync(ChotHomQua);
 
         Assert.Equal(RepPeriodStatus.DaChot, ky.Status);
         Assert.Equal((Luc, (Guid?)null), (dong.ResolvedAtUtc!.Value, dong.ResolvedBy));
         Assert.Equal(["chot", "doi-chieu"], bo.Cong.LoiGoi);
         Assert.Equal(1, bo.Uow.SoLanLuu);
         Assert.Equal([(1L, "resolved", "ban-hang")], ghi);
-        Assert.Equal([("ban-hang", HomNay, HomNay, 1)], bo.LogDongDong());
+        Assert.Equal([("ban-hang", HomQua, HomQua, 1)], bo.LogDongDong());
     }
 
     [Fact]
     public async Task D696_chot_ky_bi_0014__khong_bao_metric_hay_log_cho_dong_se_bi_lui()
     {
         var bo = new BoVanHanh();
-        bo.GieoLechMo(HomNay.AddDays(-1), RepMismatchKind.DoanhThu);   // đã khớp
-        bo.GieoHoaDonChuaTongHop(HomNay);                              // lệch thật
+        bo.GieoLechMo(HomQua.AddDays(-1), RepMismatchKind.DoanhThu);   // đã khớp
+        bo.GieoHoaDonChuaTongHop(HomQua);                              // lệch thật
         var ghi = new List<(long SoDong, string? LyDo, string? Projection)>();
         using var nghe = NgheLech(bo, ghi);
 
         var loi = await Assert.ThrowsAsync<BusinessException>(() => bo.Admin.ClosePeriodAsync(
-            new ClosePeriodInput { FromDate = HomNay.AddDays(-1), ToDate = HomNay, Reason = LyDoDu }));
+            new ClosePeriodInput { FromDate = HomQua.AddDays(-1), ToDate = HomQua, Reason = LyDoDu }));
 
         Assert.Equal(ReportingErrorCodes.ConLechChuaXuLy, loi.Code);
         Assert.DoesNotContain(ghi, x => x.LyDo == "resolved");
@@ -541,7 +635,7 @@ public class RepVanHanhAppServiceTests
         foreach (var goi in new Func<Task>[]
                  {
                      () => bo.Admin.RunReconciliationAsync(DoiChieuHomNay),
-                     () => bo.Admin.ClosePeriodAsync(ChotHomNay)
+                     () => bo.Admin.ClosePeriodAsync(ChotHomQua)
                  })
         {
             var loi = await Assert.ThrowsAsync<BusinessException>(goi);
@@ -572,7 +666,7 @@ public class RepVanHanhAppServiceTests
         var bo = new BoVanHanh();
         bo.UowManager.Current = null;
 
-        await Assert.ThrowsAnyAsync<Exception>(() => bo.Admin.ClosePeriodAsync(ChotHomNay));
+        await Assert.ThrowsAnyAsync<Exception>(() => bo.Admin.ClosePeriodAsync(ChotHomQua));
 
         Assert.Equal(["chot", "doi-chieu"], bo.Cong.LoiGoi);   // nổ ở bước lưu, không phải trước đó
         Assert.DoesNotContain(bo.KyChot.TatCa, x => x.Status == RepPeriodStatus.DaChot);
@@ -750,7 +844,7 @@ public class RepVanHanhAppServiceTests
 
         var ketQua = await bo.TongHop.ChayAsync(null, null, ghiAnhTonKho: false);
 
-        Assert.Equal((HomNay.AddDays(-2), HomNay), (ketQua.TuNgay, ketQua.DenNgay));
+        Assert.Equal((HomNay.AddDays(-3), HomNay), (ketQua.TuNgay, ketQua.DenNgay));   // gồm ngày của mốc (D-711)
     }
 
     [Fact]
@@ -790,10 +884,10 @@ public class RepVanHanhAppServiceTests
     public async Task ClosePeriod_doc_ky_SAU_khi_co_khoa__luot_khac_vua_chot_xong_thi_tra_AlreadyClosed()
     {
         var bo = new BoVanHanh();
-        var input = new ClosePeriodInput { FromDate = HomNay, ToDate = HomNay, Reason = LyDoDu };
+        var input = ChotHomQua;
 
         // Lượt kia commit đúng lúc lượt này còn chờ khoá.
-        var kyKia = new RepPeriodClose(Guid.NewGuid(), HomNay, HomNay, LyDoDu, RepIdempotency.PeriodClose(null, HomNay, HomNay));
+        var kyKia = new RepPeriodClose(Guid.NewGuid(), HomQua, HomQua, LyDoDu, RepIdempotency.PeriodClose(null, HomQua, HomQua));
         kyKia.BatDauChot(null, LyDoDu);
         kyKia.Chot(new string('b', 64), Guid.NewGuid(), Luc);
         bo.Cong.KhiChot = () => bo.KyChot.Them(kyKia);

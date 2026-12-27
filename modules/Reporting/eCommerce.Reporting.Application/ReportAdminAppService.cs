@@ -236,6 +236,10 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
                 .WithData("lyDo", "Đơn hàng đang tính theo ngày tạo đơn — bật Reporting:DonHangTheoMocGiao và rebuild doanh thu khoảng mở trước khi chốt kỳ.");
         }
 
+        // Chốt kỳ còn đang chạy thì phần còn lại của ngày bị bỏ ô mà không có lỗi (`D-712`). Đứng sau nhánh `AlreadyClosed`: gọi lại
+        // kỳ đã chốt vẫn trả như cũ.
+        KhoangChot.KiemDaKetThuc(input.ToDate, NgayHomNay());
+
         // 🚨 Hai kỳ `DaChot` chồng nhau ⇒ 0012 (kiểm TRƯỚC; EXCLUDE ở DB là hàng rào cuối).
         var q = await _kyChot.GetQueryableAsync();
         var kyKhac = ky?.Id ?? Guid.Empty;

@@ -7,9 +7,9 @@ namespace eCommerce.Reporting;
 ///
 /// 🔑 **HAI ĐƯỜNG, MỘT LUẬT:**
 /// <list type="number">
-///   <item>**Chạy TỰ ĐỘNG** (<see cref="XacDinhTuDong"/>): từ **ngày sau mốc** hoặc từ đầu khoảng đọc lại, lấy ngày
-///     sớm hơn (`D-686`): chứng từ phát sinh sau lượt đầu của ngày vẫn vào báo cáo. Mốc `null` (chưa từng chạy) ⇒
-///     **lùi 30 ngày** để lần đầu vẫn có dữ liệu hiển thị, thay vì màn hình rỗng mà không ai biết vì sao.</item>
+///   <item>**Chạy TỰ ĐỘNG** (<see cref="XacDinhTuDong"/>): từ **ngày của mốc** (`D-711`) hoặc từ đầu khoảng đọc lại, lấy
+///     ngày sớm hơn (`D-686`): chứng từ phát sinh sau lượt đầu hay lượt cuối của ngày vẫn vào báo cáo. Mốc `null` (chưa từng
+///     chạy) ⇒ **lùi 30 ngày** để lần đầu vẫn có dữ liệu hiển thị, thay vì màn hình rỗng mà không ai biết vì sao.</item>
 ///   <item>**Chạy theo KHOẢNG** (backfill): người vận hành chỉ định `từ`/`đến` — **luôn thắng** mốc, vì
 ///     mục đích của backfill là *"làm lại một khoảng đã biết"*.</item>
 /// </list>
@@ -28,25 +28,36 @@ public static class KhoangTongHop
     public const int SoNgayLanDau = 30;
 
     /// <summary>
-    /// Ngày sớm nhất CHƯA tổng hợp của một nguồn: `mốc + 1`; chưa có mốc ⇒ đầu khoảng lần chạy đầu tiên. Dùng chung cho khoảng của lượt
-    /// tự động và cho điều kiện "liền mốc" của <see cref="RptWatermark.GhiNhanKhoang"/>; tách hai nơi thì lượt tự động có thể tự thấy mình hở.
+    /// Ngày bắt buộc đầu tiên của một nguồn: `mốc + 1`; chưa có mốc ⇒ đầu khoảng lần chạy đầu tiên. Cho `BatBuocTu` của lượt tự động và
+    /// cho điều kiện "liền mốc" của nguồn chưa có mốc ở <see cref="RptWatermark.GhiNhanKhoang"/>.
     /// </summary>
     public static DateOnly NgayChuaTongHop(DateOnly? moc, DateOnly homNay)
         => moc?.AddDays(1) ?? homNay.AddDays(-(SoNgayLanDau - 1));
 
     /// <summary>
-    /// Khoảng của lượt tự động (`D-686`, `REP-002-arch` §5.3): từ `min(ngày chưa tổng hợp của các nguồn, hôm nay − (lookbackNgay − 1))`
-    /// tới hôm nay, một khoảng cho mọi nguồn. Ngày trước `BatBuocTu` chỉ có mặt nhờ đọc lại.
+    /// Khoảng của lượt tự động (`D-686`, `D-711`, `REP-002-arch` §5.3): từ `min(BatBuocTu, hôm nay − (lookbackNgay − 1), ngày mốc nhỏ
+    /// nhất trong các nguồn đã có mốc)` tới hôm nay, một khoảng cho mọi nguồn. Ngày trước `BatBuocTu` là ngày đọc lại.
+    /// Ngày của mốc phải nằm trong khoảng (mốc chỉ nói job đã chạy trong ngày đó) nhưng không bắt buộc, để không ném `0011` khi nó vừa
+    /// được chốt kỳ.
     /// </summary>
     public static KhoangNgay XacDinhTuDong(IEnumerable<DateOnly?> cacMoc, DateOnly homNay, int lookbackNgay)
     {
         ArgumentNullException.ThrowIfNull(cacMoc);
         ArgumentOutOfRangeException.ThrowIfLessThan(lookbackNgay, 1);
 
-        var batBuocTu = cacMoc.Select(moc => NgayChuaTongHop(moc, homNay)).Min();
+        var danhSach = cacMoc.ToList();
+        var batBuocTu = danhSach.Select(moc => NgayChuaTongHop(moc, homNay)).Min();
         var docLaiTu = homNay.AddDays(-(lookbackNgay - 1));
+        var tu = batBuocTu < docLaiTu ? batBuocTu : docLaiTu;
 
-        return XacDinh(null, batBuocTu < docLaiTu ? batBuocTu : docLaiTu, homNay, homNay) with { BatBuocTu = batBuocTu };
+        // `Min` bỏ qua phần tử trống; mọi nguồn chưa có mốc ⇒ trống, so sánh ra `false`.
+        var mocNhoNhat = danhSach.Min();
+        if (mocNhoNhat < tu)
+        {
+            tu = mocNhoNhat.Value;
+        }
+
+        return XacDinh(null, tu, homNay, homNay) with { BatBuocTu = batBuocTu };
     }
 
     /// <summary>

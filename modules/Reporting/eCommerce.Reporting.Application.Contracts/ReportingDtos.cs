@@ -213,7 +213,9 @@ public class TongQuanDashboardDto
 /// <summary>Đầu vào lượt tổng hợp (job định kỳ hoặc backfill theo khoảng).</summary>
 public class ChayTongHopInput
 {
-    /// <summary>`null` = chạy tiếp từ mốc (job định kỳ).</summary>
+    /// <summary>
+    /// Để trống cả `TuNgay` lẫn `DenNgay` = lượt tự động (job định kỳ). Chỉ có `DenNgay` = chạy từ `mốc + 1`, không bảo đảm đẩy mốc.
+    /// </summary>
     public DateOnly? TuNgay { get; set; }
 
     /// <summary>`null` = hôm nay.</summary>

@@ -166,9 +166,10 @@ public class RptWatermark : FullAuditedAggregateRoot<Guid>, IMultiTenant
 
     /// <summary>
     /// Ghi nhận một lượt doanh thu đã xử lý trọn `[tuNgay, denNgay]` (`REP-002-arch` §5.3). Trả `true` khi khoảng **liền** với mốc.
+    /// Đã có mốc thì liền ⇔ `tuNgay ≤ mốc` (`D-711`); chưa có mốc thì liền ⇔ `tuNgay ≤ hôm nay − 29`.
     /// <list type="bullet">
-    ///   <item>Khoảng hở (còn ngày chưa tổng hợp trước `tuNgay`) ⇒ giữ nguyên cả ba trường: đẩy mốc qua các ngày đó thì không lượt tự
-    ///     động nào quay lại, báo cáo hiện `0` đồng.</item>
+    ///   <item>Khoảng hở (không phủ cả ngày của mốc, hoặc chưa có mốc mà còn ngày chưa tổng hợp trước `tuNgay`) ⇒ giữ nguyên cả ba
+    ///     trường: đẩy mốc qua các ngày đó thì không lượt tự động nào quay lại, báo cáo thiếu số.</item>
     ///   <item>Chưa có mốc mà khoảng kết thúc trước `hôm nay − 30` ⇒ cũng giữ nguyên (`D-709`): mốc nhảy về ngày cũ thì mọi lượt tự
     ///     động sau đó dài quá trần một lượt và ném `Reports:0003`.</item>
     ///   <item>Liền nhưng kết thúc trước hôm nay ⇒ giữ <see cref="LastRunAtUtc"/>, nếu không số hôm nay trông như vừa tổng hợp.</item>
@@ -178,7 +179,7 @@ public class RptWatermark : FullAuditedAggregateRoot<Guid>, IMultiTenant
     {
         KiemSoDong(soDong);
 
-        if (tuNgay > KhoangTongHop.NgayChuaTongHop(LastAggregatedDate, homNay))
+        if (tuNgay > (LastAggregatedDate ?? KhoangTongHop.NgayChuaTongHop(null, homNay)))
         {
             return false;
         }

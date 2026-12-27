@@ -32,11 +32,13 @@ public class DocLaiKhoangTests
     [Theory]
     [InlineData(0, 0, 3, 2, -1)]          // đã chạy hôm nay: đọc lại 3 ngày, 0 ngày bắt buộc
     [InlineData(1, 1, 3, 2, 0)]           // lượt đầu của ngày mới
-    [InlineData(10, 10, 3, 9, 9)]         // job dừng lâu: từ mốc + 1, mọi ngày bắt buộc
-    [InlineData(0, 5, 3, 4, 4)]           // lấy nguồn chậm hơn
+    [InlineData(10, 10, 3, 10, 9)]        // job dừng lâu: từ ngày của mốc (đọc lại), bắt buộc từ mốc + 1 (D-711)
+    [InlineData(0, 5, 3, 5, 4)]           // lấy nguồn chậm hơn
     [InlineData(null, null, 3, 29, 29)]   // chưa chạy bao giờ: 30 ngày
     [InlineData(0, null, 3, 29, 29)]      // nguồn chưa có mốc không bị bỏ qua
-    [InlineData(40, null, 3, 39, 39)]
+    [InlineData(40, null, 3, 40, 39)]
+    [InlineData(3, 3, 3, 3, 2)]           // TC-88 (d): job nghỉ đúng bằng khoảng đọc lại
+    [InlineData(1, 1, 1, 1, 0)]           // TC-88 (d): LookbackNgay = 1 vẫn gồm ngày của mốc
     [InlineData(0, 0, 1, 0, -1)]          // LookbackNgay = 1: chỉ hôm nay
     [InlineData(0, 0, 5, 4, -1)]
     public void Khoang_tu_dong__min_cua_moc_cong_1_va_dau_khoang_doc_lai(int? mocBanLe, int? mocDonHang, int lookback, int tu, int batBuocTu)
@@ -49,6 +51,21 @@ public class DocLaiKhoangTests
         Assert.Equal(Lui(batBuocTu), khoang.BatBuocTu);
         Assert.All(khoang.CacNgay(), x => Assert.Equal(x < Lui(batBuocTu), khoang.LaDocLai(x)));
     }
+
+    /// <summary>`D-711` (3): trần 366 ngày tính cả ngày của mốc.</summary>
+    [Fact]
+    public void TC88_d_moc_lui_365_ngay_thi_chay_tu_ngay_cua_moc()
+    {
+        var khoang = KhoangTongHop.XacDinhTuDong([Lui(365), Lui(365)], HomNay, 3);
+
+        Assert.Equal((Lui(365), HomNay, Lui(364)), (khoang.Tu, khoang.Den, khoang.BatBuocTu!.Value));
+    }
+
+    [Fact]
+    public void TC88_d_moc_lui_366_ngay_thi_nem_0003()
+        => Assert.Equal(
+            ReportingErrorCodes.KhoangQuaDai,
+            Assert.Throws<BusinessException>(() => KhoangTongHop.XacDinhTuDong([Lui(366), Lui(366)], HomNay, 3)).Code);
 
     [Fact]
     public void Khoang_nguoi_goi_yeu_cau__moi_ngay_la_bat_buoc()
@@ -72,9 +89,10 @@ public class DocLaiKhoangTests
     [Theory]
     [InlineData(9, 0, 0, false, 9, false)]        // TC-94 (b): hở ⇒ giữ cả ba
     [InlineData(9, 7, 7, false, 9, false)]        // hở đúng một ngày
-    [InlineData(9, 8, 0, true, 0, true)]          // tu = mốc + 1: liền
-    [InlineData(9, 8, 3, true, 3, false)]         // liền, kết thúc trước hôm nay ⇒ giữ LastRunAtUtc
-    [InlineData(9, 8, 1, true, 1, false)]         // biên: kết thúc hôm qua vẫn chưa phải "tới hôm nay"
+    [InlineData(9, 8, 0, false, 9, false)]        // D-711: mốc + 1 .. hôm nay không gồm ngày của mốc ⇒ hở
+    [InlineData(9, 9, 0, true, 0, true)]          // tu = ngày của mốc: liền
+    [InlineData(9, 9, 3, true, 3, false)]         // liền, kết thúc trước hôm nay ⇒ giữ LastRunAtUtc
+    [InlineData(9, 9, 1, true, 1, false)]         // biên: kết thúc hôm qua vẫn chưa phải "tới hôm nay"
     [InlineData(0, 5, 5, true, 0, false)]         // TC-94 (a): ngày cũ ⇒ mốc không lùi, LastRunAtUtc giữ
     [InlineData(0, 2, 0, true, 0, true)]
     [InlineData(null, 0, 0, false, null, false)]  // TC-94 (c)
@@ -289,6 +307,28 @@ public class DocLaiKhoangTests
         Assert.Equal((Lui(1), Lui(1), 1, 2), DaGhi(kq));
     }
 
+    /// <summary>
+    /// `D-711`: mốc = D chỉ nói job đã chạy trong ngày D. Job nghỉ tới D+3, khoảng bắt đầu ở D+1 thì hoá đơn bán sau lượt cuối của D
+    /// mất khỏi báo cáo mà không có lỗi.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(null)]
+    public async Task TC88_job_nghi_3_ngay__hoa_don_ban_sau_luot_cuoi_cua_ngay_moc__vao_o_ngay_moc(bool? theoMocGiao)
+    {
+        var bo = new Bo(theoMocGiao);
+        bo.DongHo.Now = Luc.AddDays(-3);
+        bo.GieoHoaDon(Lui(3));
+        await bo.TuDongAsync();
+
+        bo.GieoHoaDon(Lui(3));
+        bo.DongHo.Now = Luc;
+        await bo.TuDongAsync();
+
+        Assert.Equal(200_000m, bo.DoanhThu(Lui(3), NguonBaoCao.BanLe));
+        Assert.All(new[] { NguonBaoCao.BanLe, NguonBaoCao.DonHang }, x => Assert.Equal((HomNay, Luc), bo.MocCua(x)));
+    }
+
     /// <summary>Đơn giá 4 chữ số thập phân: cột fact giữ 2, nên so số thô thì ô này bị ghi lại ở mọi nhịp.</summary>
     [Theory]
     [InlineData(false)]
@@ -382,6 +422,29 @@ public class DocLaiKhoangTests
         Assert.Equal((HomNay, Luc), bo.MocCua(NguonBaoCao.BanLe));
     }
 
+    /// <summary>`D-711` (1): ngày của mốc là ngày đọc lại, không bắt buộc. Đã chốt kỳ thì bỏ ô, không `0011`.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(null)]
+    public async Task TC89_ky_chot_chua_ngay_cua_moc__job_nghi_3_ngay__mot_log_bo_o__khong_0011(bool? theoMocGiao)
+    {
+        var bo = new Bo(theoMocGiao);
+        bo.DongHo.Now = Luc.AddDays(-3);
+        bo.GieoHoaDon(Lui(3));
+        await bo.TuDongAsync();
+        bo.ChotKy(Lui(20), Lui(3));
+        bo.GieoHoaDon(Lui(3));
+        bo.GieoHoaDon(HomNay);
+        bo.DongHo.Now = Luc;
+
+        var kq = await bo.TuDongAsync();
+
+        Assert.Equal((HomNay, HomNay, 1, 1), DaGhi(kq));
+        Assert.Equal(100_000m, bo.DoanhThu(Lui(3), NguonBaoCao.BanLe));
+        Assert.Contains(Lui(3).ToString("yyyy-MM-dd"), Assert.Single(bo.LogCo("NgayBoO")), StringComparison.Ordinal);
+        Assert.Equal((HomNay, Luc), bo.MocCua(NguonBaoCao.BanLe));
+    }
+
     /// <summary>Bỏ ô áp cho cả hai nguồn và cả hai chiều: chứng từ huỷ lẫn chứng từ mới của ngày đã chốt đều không đổi số của kỳ.</summary>
     [Fact]
     public async Task TC89_huy_va_don_moi_trong_ngay_da_chot__ca_hai_nguon_giu_nguyen()
@@ -437,7 +500,8 @@ public class DocLaiKhoangTests
         bo.GieoMoc(NguonBaoCao.BanLe, Lui(9));
         bo.GieoMoc(NguonBaoCao.DonHang, Lui(1));
 
-        await bo.TongHop.ChayAsync(HomNay, HomNay, ghiAnhTonKho: false);
+        // Bắt đầu đúng ngày mốc của `DonHang` ⇒ liền với nguồn đó (D-711), vẫn hở với `BanLe` (mốc lùi 9).
+        await bo.TongHop.ChayAsync(Lui(1), HomNay, ghiAnhTonKho: false);
 
         Assert.Equal((Lui(9), LucCu), bo.MocCua(NguonBaoCao.BanLe));
         Assert.Equal((HomNay, Luc), bo.MocCua(NguonBaoCao.DonHang));
@@ -447,7 +511,7 @@ public class DocLaiKhoangTests
 
         var kq = await bo.TuDongAsync();
 
-        Assert.Equal((Lui(8), HomNay), (kq.Dto.TuNgay, kq.Dto.DenNgay));
+        Assert.Equal((Lui(9), HomNay), (kq.Dto.TuNgay, kq.Dto.DenNgay));
         Assert.All(new[] { NguonBaoCao.BanLe, NguonBaoCao.DonHang }, x => Assert.Equal((HomNay, Luc), bo.MocCua(x)));
     }
 
@@ -558,7 +622,7 @@ public class DocLaiKhoangTests
 
     /// <summary>(b) mốc cũ + gọi tay riêng hôm nay; (c) chưa có mốc + gọi tay riêng hôm nay: lượt tự động sau đó vẫn chạy các ngày ở giữa.</summary>
     [Theory]
-    [InlineData(9, 8)]
+    [InlineData(9, 9)]        // D-711: gồm chứng từ của chính ngày mốc, phát sinh sau lượt cuối
     [InlineData(null, 29)]
     public async Task TC94_b_c_tong_hop_tay_rieng_hom_nay__moc_khong_nhay__luot_tu_dong_chay_du_cac_ngay_giua(int? mocCu, int ngayDau)
     {
@@ -586,6 +650,28 @@ public class DocLaiKhoangTests
 
         Assert.Equal((Lui(ngayDau), HomNay), (kq.Dto.TuNgay, kq.Dto.DenNgay));
         Assert.Equal(100_000m, bo.DoanhThu(Lui(ngayDau), NguonBaoCao.BanLe));
+        Assert.All(new[] { NguonBaoCao.BanLe, NguonBaoCao.DonHang }, x => Assert.Equal((HomNay, Luc), bo.MocCua(x)));
+    }
+
+    /// <summary>`D-713`: gọi tay chỉ gửi `denNgay` bắt đầu từ `mốc + 1` ⇒ không gồm ngày của mốc ⇒ không được đẩy mốc.</summary>
+    [Fact]
+    public async Task TC94_e_goi_tay_chi_gui_denNgay__tu_moc_cong_1__moc_giu_nguyen__luot_tu_dong_bu_ngay_cua_moc()
+    {
+        var bo = new Bo();
+        bo.GieoMoc(NguonBaoCao.BanLe, Lui(9));
+        bo.GieoMoc(NguonBaoCao.DonHang, Lui(9));
+        bo.GieoHoaDon(Lui(9));
+        bo.GieoHoaDon(HomNay);
+
+        var tay = await bo.TongHop.ChayAsync(null, HomNay, ghiAnhTonKho: false);
+
+        Assert.Equal((Lui(8), HomNay), (tay.TuNgay, tay.DenNgay));
+        Assert.Equal(100_000m, bo.DoanhThu(HomNay, NguonBaoCao.BanLe));
+        Assert.All(new[] { NguonBaoCao.BanLe, NguonBaoCao.DonHang }, x => Assert.Equal((Lui(9), LucCu), bo.MocCua(x)));
+
+        await bo.TuDongAsync();
+
+        Assert.Equal(100_000m, bo.DoanhThu(Lui(9), NguonBaoCao.BanLe));
         Assert.All(new[] { NguonBaoCao.BanLe, NguonBaoCao.DonHang }, x => Assert.Equal((HomNay, Luc), bo.MocCua(x)));
     }
 

@@ -220,6 +220,28 @@ public class RepVanHanhTests
         Assert.Equal(ReportingErrorCodes.KhoangQuaDai, loi.Code);
     }
 
+    /// <summary>TC-29 (`D-712`): chỉ chốt kỳ đã kết thúc.</summary>
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(-30)]
+    public void TC29_KiemDaKetThuc_ngay_cuoi_truoc_hom_nay__khong_nem(int soNgaySauHomNay)
+        => KhoangChot.KiemDaKetThuc(Ngay.AddDays(soNgaySauHomNay), Ngay);
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void TC29_KiemDaKetThuc_ngay_cuoi_tu_hom_nay__nem_0002(int soNgaySauHomNay)
+    {
+        var loi = Assert.Throws<BusinessException>(() => KhoangChot.KiemDaKetThuc(Ngay.AddDays(soNgaySauHomNay), Ngay));
+
+        Assert.Equal(ReportingErrorCodes.KhoangKhongHopLe, loi.Code);
+    }
+
+    /// <summary>Canh giữ: luật "đã kết thúc" không được nằm trong <see cref="KhoangChot.Kiem"/> — rebuild và đối chiếu chạy cho hôm nay.</summary>
+    [Fact]
+    public void TC29_KhoangChot_Kiem_van_nhan_ngay_cuoi_tu_hom_nay()
+        => Assert.True(KhoangChot.HopLe(new DateOnly(2999, 1, 1), new DateOnly(2999, 1, 2)));
+
     [Fact]
     public void KiemRebuildTonKho_qua_khu_nem_0013__hom_nay_OK()
     {

@@ -34,7 +34,7 @@ namespace eCommerce.Reporting;
 ///     **không lỗi nào**. Đơn đổi ngày kéo cả ô cũ lẫn ô mới vào cùng lượt (<see cref="BaoDongNgay"/>).</item>
 ///   <item>**Loại chứng từ KHÔNG phải doanh thu**: hoá đơn `Voided`, đơn `IsCancelled`. 📌 Huỷ **không xoá**
 ///     chứng từ (audit phải còn) ⇒ bộ lọc nằm **ở đây**, không dựa vào việc chứng từ biến mất.</item>
-///   <item>**Mốc chỉ tiến, và chỉ tiến khi khoảng liền với mốc** (`RptWatermark.GhiNhanKhoang`): backfill khoảng cũ không hạ
+///   <item>**Mốc chỉ tiến, và chỉ tiến khi khoảng liền với mốc** — phủ cả ngày của mốc (`RptWatermark.GhiNhanKhoang`): backfill khoảng cũ không hạ
 ///     mốc, gọi tay riêng một ngày không làm lượt tự động bỏ qua các ngày chưa chạy ở giữa.</item>
 ///   <item>**MỘT lượt chạy tại một thời điểm cho mỗi tenant** (khoá phân tán). Hai lượt chồng nhau có thể xoá dòng vừa ghi
 ///     của nhau ⇒ báo cáo **thiếu** dòng mà không có lỗi.</item>
@@ -354,9 +354,9 @@ public class TongHopBaoCaoService : DomainService
         if (ho.Count > 0)
         {
             Logger.LogInformation(
-                "Tổng hợp {TuNgay}..{DenNgay}: giữ nguyên mốc của {NguonGiuMoc} — khoảng này không liền với mốc (còn ngày trước " +
-                "khoảng chưa tổng hợp, hoặc nguồn chưa có mốc mà khoảng kết thúc quá cũ). Lượt tự động kế tiếp chạy từ mốc, " +
-                "chưa có mốc thì chạy 30 ngày gần nhất.",
+                "Tổng hợp {TuNgay}..{DenNgay}: giữ nguyên mốc của {NguonGiuMoc} — khoảng này không liền với mốc (không gồm ngày " +
+                "của mốc; hoặc nguồn chưa có mốc mà khoảng bắt đầu quá muộn hay kết thúc quá cũ). Lượt tự động kế tiếp chạy từ " +
+                "ngày của mốc, chưa có mốc thì chạy 30 ngày gần nhất.",
                 khoang.Tu, khoang.Den, string.Join(", ", ho));
         }
     }
