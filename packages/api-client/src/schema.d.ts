@@ -10741,6 +10741,9 @@ export interface components {
             daTongHop?: boolean;
             /** Format: date */
             ngayTongHopMoiNhat?: string | null;
+            /** Format: date-time */
+            asOfUtc?: string | null;
+            isStale?: boolean | null;
             dinhNghiaTien?: string | null;
             diem?: components["schemas"]["eCommerce.Reporting.DiemDoanhThuDto"][] | null;
         };

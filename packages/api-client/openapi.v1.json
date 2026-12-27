@@ -21943,6 +21943,15 @@
             "format": "date",
             "nullable": true
           },
+          "asOfUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "isStale": {
+            "type": "boolean",
+            "nullable": true
+          },
           "dinhNghiaTien": {
             "type": "string",
             "nullable": true
