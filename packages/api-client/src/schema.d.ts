@@ -10795,6 +10795,8 @@ export interface components {
             soDongLech?: number;
             /** Format: int32 */
             soDongLechMoi?: number;
+            /** Format: int32 */
+            soDongDaDong?: number;
         };
         "eCommerce.Reporting.KetQuaTongHopDto": {
             /** Format: date */

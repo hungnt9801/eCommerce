@@ -26,13 +26,16 @@ public static class ReportingLockKeys
         => $"report:reconciliation:{Ma(tenantId)}";
 
     // ── Khoá giao dịch PostgreSQL (`pg_advisory_xact_lock(không gian, tenant)`, `REP-002-arch` §4.2) ──────────────
-    // Hai số phải khác nhau và không đổi: đổi số khi bản cũ còn chạy ⇒ hai bản không thấy khoá của nhau.
+    // Ba số phải khác nhau và không đổi: đổi số khi bản cũ còn chạy ⇒ hai bản không thấy khoá của nhau.
 
     /// <summary>Kỳ chốt: lượt ghi `Rpt*` giữ shared, chốt/mở kỳ giữ exclusive.</summary>
     public const int KhongGianKyChot = 3201;
 
     /// <summary>Ghi ô `DonHang`: job, `POST /aggregate` và rebuild của một tenant chạy lần lượt.</summary>
     public const int KhongGianGhiDonHang = 3202;
+
+    /// <summary>Đối chiếu: `POST /reconciliation` và bước đối chiếu trong chốt kỳ của một tenant chạy lần lượt.</summary>
+    public const int KhongGianDoiChieu = 3203;
 
     /// <summary>
     /// Khoá thứ hai của cặp `(int, int)`: XOR bốn `int` của `Guid`, host = 0. Không dùng `GetHashCode()` (không cam kết ổn định
@@ -61,6 +64,7 @@ public static class ReportingLockKeys
     {
         KhongGianKyChot => "report:pg:ky-chot",
         KhongGianGhiDonHang => "report:pg:ghi-don-hang",
+        KhongGianDoiChieu => "report:pg:doi-chieu",
         _ => throw new ArgumentOutOfRangeException(nameof(khongGian), khongGian, "Không gian khoá chưa khai.")
     };
 

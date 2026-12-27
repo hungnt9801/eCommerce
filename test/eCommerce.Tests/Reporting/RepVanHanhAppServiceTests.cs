@@ -1,9 +1,13 @@
+using System.Data.Common;
+using System.Diagnostics.Metrics;
 using eCommerce.Inventory;
 using eCommerce.Kernel.Observability;
+using eCommerce.Loyalty.Tests.HaTang;
 using eCommerce.Orders;
 using eCommerce.Pos;
 using eCommerce.Reporting;
 using eCommerce.Tests.Reporting.HaTang;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Volo.Abp;
 using Volo.Abp.Domain.Repositories;
@@ -68,6 +72,13 @@ public class RepVanHanhAppServiceTests
         public TenantBaoCaoGia Tenant { get; } = new();
         public NguoiDungBaoCaoGia NguoiDung { get; } = new();
         public eCommerceMetrics Metrics { get; } = new();
+        public UowManagerLoy UowManager { get; } = new();
+
+        /// <summary>UoW đang mở khi app service chạy (interceptor của ABP mở ở bản thật).</summary>
+        public UowLoy Uow { get; }
+
+        /// <summary>Log của `ReportAdminAppService`.</summary>
+        public LogGhi<ReportAdminAppService> NhatKy { get; } = new();
 
         public ReportAdminAppService Admin { get; }
         public TongHopBaoCaoService TongHop { get; }
@@ -76,6 +87,7 @@ public class RepVanHanhAppServiceTests
         public BoVanHanh()
         {
             Cong = new CongKyChotGia(KyChot);
+            Uow = UowManager.MoUowChungTu();
 
             TongHop = new TongHopBaoCaoService(
                 HoaDon, DongHoaDon, DonHang, DongDonHang, TonKho, Kho,
@@ -86,7 +98,7 @@ public class RepVanHanhAppServiceTests
                 new ReportAdminAppService(
                     LanChay, KyChot, Lech, Agg, Fact, AnhTonKho, TonKho, TongHop,
                     Khoa, DongHo, Tenant, new GuidBaoCaoGia(), Options.Create(TuyChon), Metrics, Cong),
-                DongHo, NguoiDung, Tenant);
+                DongHo, NguoiDung, Tenant, UowManager, new NhaMayLog(NhatKy));
 
             Doc = HaTangBaoCao.Noi(
                 new ReportAppService(
@@ -94,6 +106,38 @@ public class RepVanHanhAppServiceTests
                     tongHop: null!, Options.Create(TuyChon)),
                 DongHo, NguoiDung, Tenant);
         }
+
+        /// <summary>Một hoá đơn bán lẻ 100.000 của ngày, chưa tổng hợp ⇒ lệch số dòng, số chứng từ và doanh thu.</summary>
+        public void GieoHoaDonChuaTongHop(DateOnly ngay)
+        {
+            var hoaDon = new RetailBill(Guid.NewGuid(), "HD-2B2", Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid())
+            {
+                CreationTime = ngay.ToDateTime(new TimeOnly(3, 0), DateTimeKind.Utc)
+            };
+
+            var dong = new RetailBillLine(Guid.NewGuid(), hoaDon.Id, "SKU-2B2", 1m, 100_000m);
+            hoaDon.HoanTat([dong], [new RetailBillPayment(Guid.NewGuid(), hoaDon.Id, RetailPaymentMethod.Cash, 100_000m)]);
+
+            HoaDon.Them(hoaDon);
+            DongHoaDon.Them(dong);
+        }
+
+        public RepConsistencyCheck GieoLechMo(DateOnly ngay, RepMismatchKind kind)
+        {
+            var dong = RepConsistencyCheck.GhiNhan(
+                Guid.NewGuid(), ngay, RepProjection.BanHang, kind, $"ban-hang:{ngay:yyyy-MM-dd}", 100_000m, 99_000m, Luc);
+            Lech.Them(dong);
+            return dong;
+        }
+
+        /// <summary>Các log "đã đóng dòng lệch" (§4.4: mức `Information`, khoảng ngày và số dòng), xếp theo phép chiếu.</summary>
+        public List<(string?, DateOnly, DateOnly, int)> LogDongDong()
+            => NhatKy.Dong
+                .Where(x => x.Muc == LogLevel.Information && x.Truong.ContainsKey("SoDong"))
+                .Select(x => ((string?)x.Truong["Projection"], (DateOnly)x.Truong["From"]!, (DateOnly)x.Truong["To"]!,
+                    (int)x.Truong["SoDong"]!))
+                .OrderBy(x => x.Item1, StringComparer.Ordinal)
+                .ToList();
     }
 
     // ══════════════════════════════════════════════════════════════════════════════════════════════════
@@ -238,6 +282,9 @@ public class RepVanHanhAppServiceTests
     {
         var bo = new BoVanHanh();
 
+        // Lệch phải là THẬT: nguồn và read-model đều rỗng thì đối chiếu trong lượt chốt đóng dòng này (`D-696`).
+        bo.GieoHoaDonChuaTongHop(HomNay);
+
         bo.Lech.Them(RepConsistencyCheck.GhiNhan(
             Guid.NewGuid(), HomNay, RepProjection.BanHang, RepMismatchKind.DoanhThu,
             "ban-hang:2026-09-15", 100_000m, 99_000m, Luc));
@@ -252,6 +299,9 @@ public class RepVanHanhAppServiceTests
         var ky = Assert.Single(bo.KyChot.TatCa);
         Assert.Equal(RepPeriodStatus.Mo, ky.Status);   // chưa chốt
         Assert.Null(ky.SnapshotHash);
+
+        // Dòng gieo sẵn trùng đúng khoá của lệch thật ⇒ vẫn là MỘT dòng doanh thu và vẫn mở.
+        Assert.Null(Assert.Single(bo.Lech.TatCa, x => x.MismatchKind == RepMismatchKind.DoanhThu).ResolvedAtUtc);
     }
 
     [Fact]
@@ -268,6 +318,177 @@ public class RepVanHanhAppServiceTests
         Assert.NotNull(dto.SnapshotHash);
         Assert.Matches("^[0-9a-f]{64}$", dto.SnapshotHash!);
         Assert.Equal(1, bo.KyChot.SoLanChen);
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════════════════════════════
+    // `REP-002-arch` §4.4 (`D-695`, `D-696`) — khoá → đối chiếu → LƯU → đếm. Đường DB thật: TC-95, TC-96 ở integration.
+    // ══════════════════════════════════════════════════════════════════════════════════════════════════
+
+    private static readonly ClosePeriodInput ChotHomNay = new() { FromDate = HomNay, ToDate = HomNay, Reason = LyDoDu };
+
+    private static readonly RunReconciliationInput DoiChieuHomNay =
+        new() { FromDate = HomNay, ToDate = HomNay, Projection = RepProjection.BanHang };
+
+    /// <summary>Đo `reporting_projection_failed_total` của riêng một bộ.</summary>
+    private static MeterListener NgheLech(BoVanHanh bo, List<(long SoDong, string? LyDo, string? Projection)> ghi)
+    {
+        var nghe = new MeterListener
+        {
+            InstrumentPublished = (ins, l) =>
+            {
+                if (ReferenceEquals(ins, bo.Metrics.ReportingProjectionFailed))
+                {
+                    l.EnableMeasurementEvents(ins);
+                }
+            }
+        };
+
+        nghe.SetMeasurementEventCallback<long>((_, soDong, nhan, _) =>
+        {
+            var ds = nhan.ToArray().ToDictionary(x => x.Key, x => x.Value?.ToString());
+            ghi.Add((soDong, ds[eCommerceMetricTags.Reason], ds[eCommerceMetricTags.Projection]));
+        });
+        nghe.Start();
+        return nghe;
+    }
+
+    private sealed class LoiDbGia(string sqlState) : DbException("giả lập")
+    {
+        public override string? SqlState => sqlState;
+    }
+
+    [Fact]
+    public async Task D696_chot_ky__dong_lech_mo_da_khop_duoc_dong__DaChot__khoa_ky_chot_truoc_khoa_doi_chieu()
+    {
+        var bo = new BoVanHanh();
+        var dong = bo.GieoLechMo(HomNay, RepMismatchKind.DoanhThu);
+        var ghi = new List<(long, string?, string?)>();
+        using var nghe = NgheLech(bo, ghi);
+
+        var ky = await bo.Admin.ClosePeriodAsync(ChotHomNay);
+
+        Assert.Equal(RepPeriodStatus.DaChot, ky.Status);
+        Assert.Equal((Luc, (Guid?)null), (dong.ResolvedAtUtc!.Value, dong.ResolvedBy));
+        Assert.Equal(["chot", "doi-chieu"], bo.Cong.LoiGoi);
+        Assert.Equal(1, bo.Uow.SoLanLuu);
+        Assert.Equal([(1L, "resolved", "ban-hang")], ghi);
+        Assert.Equal([("ban-hang", HomNay, HomNay, 1)], bo.LogDongDong());
+    }
+
+    [Fact]
+    public async Task D696_chot_ky_bi_0014__khong_bao_metric_hay_log_cho_dong_se_bi_lui()
+    {
+        var bo = new BoVanHanh();
+        bo.GieoLechMo(HomNay.AddDays(-1), RepMismatchKind.DoanhThu);   // đã khớp
+        bo.GieoHoaDonChuaTongHop(HomNay);                              // lệch thật
+        var ghi = new List<(long SoDong, string? LyDo, string? Projection)>();
+        using var nghe = NgheLech(bo, ghi);
+
+        var loi = await Assert.ThrowsAsync<BusinessException>(() => bo.Admin.ClosePeriodAsync(
+            new ClosePeriodInput { FromDate = HomNay.AddDays(-1), ToDate = HomNay, Reason = LyDoDu }));
+
+        Assert.Equal(ReportingErrorCodes.ConLechChuaXuLy, loi.Code);
+        Assert.DoesNotContain(ghi, x => x.LyDo == "resolved");
+        Assert.Equal(3, ghi.Count(x => x.LyDo == "mismatch"));   // bộ đo có chạy
+        Assert.Empty(bo.LogDongDong());
+    }
+
+    [Fact]
+    public async Task D696_doi_chieu__tra_so_dong_da_dong__chi_xin_khoa_doi_chieu__luu_mot_lan()
+    {
+        var bo = new BoVanHanh();
+        bo.GieoHoaDonChuaTongHop(HomNay);
+        var conLech = bo.GieoLechMo(HomNay, RepMismatchKind.DoanhThu);
+        var suKienTre = bo.GieoLechMo(HomNay, RepMismatchKind.SuKienTre);
+        var homQua = bo.GieoLechMo(HomNay.AddDays(-1), RepMismatchKind.SoDong);
+
+        var kq = await bo.Admin.RunReconciliationAsync(new RunReconciliationInput
+        {
+            FromDate = HomNay.AddDays(-1), ToDate = HomNay, Projection = RepProjection.BanHang
+        });
+
+        Assert.Equal((2, 3, 2, 1), (kq.SoNgayDaSo, kq.SoDongLech, kq.SoDongLechMoi, kq.SoDongDaDong));
+        Assert.NotNull(homQua.ResolvedAtUtc);
+        Assert.Null(conLech.ResolvedAtUtc);
+        Assert.Null(suKienTre.ResolvedAtUtc);
+        Assert.Equal(["doi-chieu"], bo.Cong.LoiGoi);
+        Assert.Equal(1, bo.Uow.SoLanLuu);
+        Assert.Equal([("ban-hang", HomNay.AddDays(-1), HomNay, 1)], bo.LogDongDong());
+    }
+
+    /// <summary>`TonKho` hôm nay là phép so thật (§4.4): khớp ⇒ đóng, còn lệch ⇒ giữ mở. Bỏ trống `Projection` ⇒ cộng dồn hai phép chiếu.</summary>
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 1)]
+    public async Task D696_doi_chieu_hai_phep_chieu__anh_ton_kho_hom_nay_khop_thi_dong__con_lech_thi_giu(bool conLechTonKho, int soDongDong)
+    {
+        var bo = new BoVanHanh();
+
+        if (conLechTonKho)
+        {
+            bo.TonKho.Them(new InventoryItem(Guid.NewGuid(), Guid.NewGuid(), "SKU-2B2"));   // 1 dòng tồn, 0 ảnh
+        }
+
+        var banHang = bo.GieoLechMo(HomNay, RepMismatchKind.DoanhThu);
+        var tonKho = RepConsistencyCheck.GhiNhan(
+            Guid.NewGuid(), HomNay, RepProjection.TonKho, RepMismatchKind.AnhTonKho, $"ton-kho:{HomNay:yyyy-MM-dd}", 1m, 0m, Luc);
+        bo.Lech.Them(tonKho);
+
+        var kq = await bo.Admin.RunReconciliationAsync(new RunReconciliationInput { FromDate = HomNay, ToDate = HomNay });
+
+        Assert.Equal((soDongDong, 0), (kq.SoDongDaDong, kq.SoDongLechMoi));
+        Assert.NotNull(banHang.ResolvedAtUtc);
+        Assert.Equal(conLechTonKho, tonKho.ResolvedAtUtc is null);
+        Assert.Equal(
+            conLechTonKho ? ["ban-hang"] : new[] { "ban-hang", "ton-kho" },
+            bo.LogDongDong().Select(x => x.Item1));
+    }
+
+    [Fact]
+    public async Task Khoa_doi_chieu_ban__nem_Lock_0001_truoc_khi_ghi_dong_lech_hay_RepRunLog()
+    {
+        var bo = new BoVanHanh();
+        bo.GieoHoaDonChuaTongHop(HomNay);
+        bo.Cong.KhiDoiChieu = () => throw new BusinessException(eCommerceConsts.ErrorCodes.KhongGianhDuocKhoa);
+
+        foreach (var goi in new Func<Task>[]
+                 {
+                     () => bo.Admin.RunReconciliationAsync(DoiChieuHomNay),
+                     () => bo.Admin.ClosePeriodAsync(ChotHomNay)
+                 })
+        {
+            var loi = await Assert.ThrowsAsync<BusinessException>(goi);
+            Assert.Equal(eCommerceConsts.ErrorCodes.KhongGianhDuocKhoa, loi.Code);
+        }
+
+        Assert.Equal(0, bo.Lech.SoLanChen + bo.LanChay.SoLanChen + bo.Uow.SoLanLuu);
+    }
+
+    [Fact]
+    public async Task Luu_doi_chieu_va_23505__ra_Lock_0001__loi_DB_khac_giu_nguyen()
+    {
+        var bo = new BoVanHanh();
+        bo.GieoHoaDonChuaTongHop(HomNay);
+
+        bo.Uow.KhiLuu = () => throw new InvalidOperationException("EF bọc ngoài", new LoiDbGia("23505"));
+        var trung = await Assert.ThrowsAsync<BusinessException>(() => bo.Admin.RunReconciliationAsync(DoiChieuHomNay));
+        Assert.Equal((eCommerceConsts.ErrorCodes.KhongGianhDuocKhoa, "report:pg:doi-chieu"), (trung.Code, trung.Data["khoa"]));
+
+        bo.Uow.KhiLuu = () => throw new InvalidOperationException("EF bọc ngoài", new LoiDbGia("23514"));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => bo.Admin.RunReconciliationAsync(DoiChieuHomNay));
+    }
+
+    /// <summary>Bỏ qua im lặng (`?.`) là lỗi `D-695` quay lại: lệch vừa thấy không được đếm mà kỳ vẫn chốt.</summary>
+    [Fact]
+    public async Task Khong_co_UoW__chot_ky_NEM_chu_khong_chot()
+    {
+        var bo = new BoVanHanh();
+        bo.UowManager.Current = null;
+
+        await Assert.ThrowsAnyAsync<Exception>(() => bo.Admin.ClosePeriodAsync(ChotHomNay));
+
+        Assert.Equal(["chot", "doi-chieu"], bo.Cong.LoiGoi);   // nổ ở bước lưu, không phải trước đó
+        Assert.DoesNotContain(bo.KyChot.TatCa, x => x.Status == RepPeriodStatus.DaChot);
     }
 
     // ══════════════════════════════════════════════════════════════════════════════════════════════════

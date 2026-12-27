@@ -209,4 +209,7 @@ public class KetQuaDoiChieuDto
     public int SoDongLech { get; set; }
 
     public int SoDongLechMoi { get; set; }
+
+    /// <summary>Số dòng lệch mở từ trước, nay đối chiếu lại so được và khớp nên được đóng.</summary>
+    public int SoDongDaDong { get; set; }
 }

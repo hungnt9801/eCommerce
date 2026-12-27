@@ -124,4 +124,10 @@ public class RepConsistencyCheck : CreationAuditedEntity<Guid>, IMultiTenant
         ResolvedBy = by;
         ResolvedAtUtc = lucUtc;
     }
+
+    /// <summary>
+    /// Đóng do đối chiếu lại **so được và khớp** (`D-578`, `D-696`): `ResolvedBy` để trống, phân biệt với người đóng tay.
+    /// **Idempotent**: đã đóng thì không đổi gì.
+    /// </summary>
+    public void DongDoDoiChieuKhop(DateTime lucUtc) => ResolvedAtUtc ??= lucUtc;
 }

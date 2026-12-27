@@ -54,11 +54,14 @@ public class LuatKyChotTests
     }
 
     [Fact]
-    public void Hai_khong_gian_khoa_khac_nhau_va_co_ten()
+    public void Ba_khong_gian_khoa_khac_nhau_va_co_ten()
     {
-        Assert.Equal((3201, 3202), (ReportingLockKeys.KhongGianKyChot, ReportingLockKeys.KhongGianGhiDonHang));
+        Assert.Equal(
+            (3201, 3202, 3203),
+            (ReportingLockKeys.KhongGianKyChot, ReportingLockKeys.KhongGianGhiDonHang, ReportingLockKeys.KhongGianDoiChieu));
         Assert.Equal("report:pg:ky-chot", ReportingLockKeys.TenKhongGian(ReportingLockKeys.KhongGianKyChot));
         Assert.Equal("report:pg:ghi-don-hang", ReportingLockKeys.TenKhongGian(ReportingLockKeys.KhongGianGhiDonHang));
+        Assert.Equal("report:pg:doi-chieu", ReportingLockKeys.TenKhongGian(ReportingLockKeys.KhongGianDoiChieu));
         Assert.Throws<ArgumentOutOfRangeException>(() => ReportingLockKeys.TenKhongGian(0));
     }
 

@@ -47,6 +47,8 @@ public class CongKyChot : ICongKyChot, ITransientDependency
 
     private int HanGhi => HanHopLe(_tuyChon.Value.ChoKhoaGhiGiay, ReportingOptions.ChoKhoaGhiMacDinhGiay);
 
+    private int HanChot => HanHopLe(_tuyChon.Value.ChoKhoaChotGiay, ReportingOptions.ChoKhoaChotMacDinhGiay);
+
     /// <inheritdoc />
     public async Task<IReadOnlyList<KyDaChot>> GiuDeGhiAsync(CancellationToken ct = default)
     {
@@ -64,15 +66,15 @@ public class CongKyChot : ICongKyChot, ITransientDependency
 
     /// <inheritdoc />
     public Task GiuDeChotAsync(CancellationToken ct = default)
-        => KhoaAsync(
-            "pg_advisory_xact_lock",
-            ReportingLockKeys.KhongGianKyChot,
-            HanHopLe(_tuyChon.Value.ChoKhoaChotGiay, ReportingOptions.ChoKhoaChotMacDinhGiay),
-            ct);
+        => KhoaAsync("pg_advisory_xact_lock", ReportingLockKeys.KhongGianKyChot, HanChot, ct);
 
     /// <inheritdoc />
     public Task GiuDeGhiDonHangAsync(CancellationToken ct = default)
         => KhoaAsync("pg_advisory_xact_lock", ReportingLockKeys.KhongGianGhiDonHang, HanGhi, ct);
+
+    /// <inheritdoc />
+    public Task GiuDeDoiChieuAsync(CancellationToken ct = default)
+        => KhoaAsync("pg_advisory_xact_lock", ReportingLockKeys.KhongGianDoiChieu, HanChot, ct);
 
     /// <summary>`lock_timeout = 0` nghĩa là chờ VÔ HẠN ⇒ cấu hình `&lt;= 0` dùng mặc định.</summary>
     private static int HanHopLe(int giay, int macDinh) => giay > 0 ? giay : macDinh;
@@ -111,7 +113,7 @@ public class CongKyChot : ICongKyChot, ITransientDependency
         {
             throw new BusinessException(LockErrorCodes.KhongGianhDuocKhoa, innerException: ex)
                 .WithData("khoa", ReportingLockKeys.TenKhongGian(khongGian))
-                .WithData("lyDo", "Một lượt tổng hợp hoặc chốt kỳ KHÁC đang chạy — chờ rồi thử lại.");
+                .WithData("lyDo", "Một lượt tổng hợp, đối chiếu hoặc chốt kỳ KHÁC đang chạy — chờ rồi thử lại.");
         }
     }
 }

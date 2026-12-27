@@ -29,7 +29,7 @@ namespace eCommerce.IntegrationTests;
 /// không dựa vào thời gian ngủ. Mỗi ca dùng ngày riêng vì Host dùng chung DB.
 /// </summary>
 [Collection("loyalty-host")]
-public class ReportingCongKyChotHostTests(LoyaltyHostFixture ha)
+public partial class ReportingCongKyChotHostTests(LoyaltyHostFixture ha)
 {
     private const string LyDoChot = "Chốt kỳ kiểm thử lát 2b";
 
@@ -298,7 +298,8 @@ public class ReportingCongKyChotHostTests(LoyaltyHostFixture ha)
     [Fact]
     public async Task TC80_goi_cong_khi_khong_co_UoW_transactional_thi_NEM()
     {
-        Func<ICongKyChot, Task>[] cacCong = [c => c.GiuDeGhiAsync(), c => c.GiuDeChotAsync(), c => c.GiuDeGhiDonHangAsync()];
+        Func<ICongKyChot, Task>[] cacCong =
+            [c => c.GiuDeGhiAsync(), c => c.GiuDeChotAsync(), c => c.GiuDeGhiDonHangAsync(), c => c.GiuDeDoiChieuAsync()];
 
         foreach (var goi in cacCong)
         {
@@ -596,6 +597,20 @@ public class ReportingCongKyChotHttpTests(TraHangHttpFixture fx) : IClassFixture
         await GuiAsync(admin, $"/api/v1/reports/period-close/{ky.GetProperty("id").GetGuid()}/reopen",
             new { reason = "Mở lại kỳ qua HTTP để thử" }, HttpStatusCode.OK);
         await GuiAsync(admin, aggregate, tongHop, HttpStatusCode.OK);
+    }
+
+    /// <summary>Lát 2b2: khoá đối chiếu đòi UoW transactional; JSON có thêm `soDongDaDong` (`D-696` (5)).</summary>
+    [Fact]
+    public async Task Doi_chieu_qua_HTTP__200_co_soDongDaDong__401_va_403_khi_thieu_quyen()
+    {
+        const string doiChieu = "/api/v1/reports/reconciliation";
+        var than = new { fromDate = "2024-01-07", toDate = "2024-01-07", projection = 0 };
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await fx.AnDanh().PostAsJsonAsync(doiChieu, than)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await fx.NguoiDungAsync("eCommerce.Reports")).PostAsJsonAsync(doiChieu, than)).StatusCode);
+
+        var kq = await GuiAsync(await fx.AdminAsync(), doiChieu, than, HttpStatusCode.OK);
+        Assert.Equal((1, 0, 0), (kq.GetProperty("soNgayDaSo").GetInt32(), kq.GetProperty("soDongLech").GetInt32(), kq.GetProperty("soDongDaDong").GetInt32()));
     }
 
     private static async Task<JsonElement> GuiAsync(HttpClient client, string duong, object than, HttpStatusCode mongDoi)

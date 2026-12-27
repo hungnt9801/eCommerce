@@ -22076,6 +22076,10 @@
           "soDongLechMoi": {
             "type": "integer",
             "format": "int32"
+          },
+          "soDongDaDong": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false

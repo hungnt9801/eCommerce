@@ -24,4 +24,10 @@ public interface ICongKyChot
 
     /// <summary>GHI Ô `DonHang`: tuần tự hoá job, `POST /aggregate` và rebuild của cùng tenant. Gọi sau <see cref="GiuDeGhiAsync"/>.</summary>
     Task GiuDeGhiDonHangAsync(CancellationToken ct = default);
+
+    /// <summary>
+    /// ĐỐI CHIẾU: mỗi tenant một lượt ghi/đóng dòng lệch tại một thời điểm, giữ EXCLUSIVE tới commit. Chốt kỳ gọi sau
+    /// <see cref="GiuDeChotAsync"/>; lượt đối chiếu riêng chỉ xin khoá này.
+    /// </summary>
+    Task GiuDeDoiChieuAsync(CancellationToken ct = default);
 }

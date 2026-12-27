@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using eCommerce.Loyalty.Tests.HaTang;
 using eCommerce.Reporting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -12,6 +13,7 @@ using Volo.Abp.Guids;
 using Volo.Abp.Linq;
 using Volo.Abp.MultiTenancy;
 using Volo.Abp.Timing;
+using Volo.Abp.Uow;
 using Volo.Abp.Users;
 
 namespace eCommerce.Tests.Reporting.HaTang;
@@ -212,6 +214,9 @@ public sealed class CongKyChotGia(RepoBaoCaoGia<RepPeriodClose> kyChot) : ICongK
     /// <summary>Như <see cref="KhiGhi"/>, cho khoá ghi ô `DonHang`.</summary>
     public Action? KhiGhiDonHang { get; set; }
 
+    /// <summary>Như <see cref="KhiGhi"/>, cho khoá đối chiếu.</summary>
+    public Action? KhiDoiChieu { get; set; }
+
     public Task<IReadOnlyList<KyDaChot>> GiuDeGhiAsync(CancellationToken ct = default)
     {
         LoiGoi.Add("ghi");
@@ -234,6 +239,13 @@ public sealed class CongKyChotGia(RepoBaoCaoGia<RepPeriodClose> kyChot) : ICongK
     {
         LoiGoi.Add("ghi-don-hang");
         KhiGhiDonHang?.Invoke();
+        return Task.CompletedTask;
+    }
+
+    public Task GiuDeDoiChieuAsync(CancellationToken ct = default)
+    {
+        LoiGoi.Add("doi-chieu");
+        KhiDoiChieu?.Invoke();
         return Task.CompletedTask;
     }
 }
@@ -327,9 +339,20 @@ public sealed class GuidBaoCaoGia : IGuidGenerator
 /// </summary>
 public static class HaTangBaoCao
 {
-    public static TDich Noi<TDich>(TDich dich, IClock clock, ICurrentUser user, ICurrentTenant tenant)
+    /// <param name="uow">Trống ⇒ có sẵn một UoW transactional đang mở, như khi interceptor của ABP đã chạy.</param>
+    /// <param name="nhaMayLog">Trống ⇒ log bị bỏ.</param>
+    public static TDich Noi<TDich>(
+        TDich dich, IClock clock, ICurrentUser user, ICurrentTenant tenant, IUnitOfWorkManager? uow = null,
+        ILoggerFactory? nhaMayLog = null)
         where TDich : ApplicationService
     {
+        if (uow is null)
+        {
+            var coSan = new UowManagerLoy();
+            coSan.MoUowChungTu();
+            uow = coSan;
+        }
+
         var services = new ServiceCollection();
 
         services.AddLogging();
@@ -338,6 +361,13 @@ public static class HaTangBaoCao
         services.AddSingleton<IClock>(clock);
         services.AddSingleton<ICurrentUser>(user);
         services.AddSingleton<ICurrentTenant>(tenant);
+        services.AddSingleton<IUnitOfWorkManager>(uow);
+
+        // `ApplicationService.Logger` dựng từ `ILoggerFactory`; đăng ký sau cùng thắng bản của `AddLogging`.
+        if (nhaMayLog is not null)
+        {
+            services.AddSingleton(nhaMayLog);
+        }
         services.AddSingleton<IAsyncQueryableExecuter>(
             new AsyncQueryableExecuter(Array.Empty<IAsyncQueryableProvider>()));
 

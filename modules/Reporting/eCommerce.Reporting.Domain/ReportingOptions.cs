@@ -31,6 +31,6 @@ public class ReportingOptions
     /// <summary>Lượt ghi `Rpt*` chờ khoá giao dịch tối đa bao nhiêu giây (`REP-002-arch` §4.2). `&lt;= 0` ⇒ mặc định.</summary>
     public int ChoKhoaGhiGiay { get; set; } = ChoKhoaGhiMacDinhGiay;
 
-    /// <summary>Chốt/mở kỳ chờ khoá giao dịch tối đa bao nhiêu giây; hết hạn ⇒ `409`. `&lt;= 0` ⇒ mặc định.</summary>
+    /// <summary>Chốt/mở kỳ và đối chiếu chờ khoá giao dịch tối đa bao nhiêu giây; hết hạn ⇒ `409`. `&lt;= 0` ⇒ mặc định.</summary>
     public int ChoKhoaChotGiay { get; set; } = ChoKhoaChotMacDinhGiay;
 }
