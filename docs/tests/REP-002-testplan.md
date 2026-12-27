@@ -1,8 +1,10 @@
 # Testplan `REP-002` — báo cáo doanh thu và lãi gộp
 
 - SRS: [`rep-002-bao-cao-doanh-thu-lai-gop.md`](../features/reporting/rep-002-bao-cao-doanh-thu-lai-gop.md) §8.1, §14
-- WP-32, hàng `W32-4`, nhánh `feat/gd3-wp32-bao-cao-lai-gop` · viết phiên `N318`, 28/12/2026
-- Lượt 1: testplan và test còn thiếu. Lượt 3: probe HTTP (§4a) và kiểm màn trên Host thật (§4b). Lượt 4: ca cho hai P2 của review và `D-717` (§3a). E2E và ảnh `#19`: **chưa làm** (§5).
+- WP-32, hàng `W32-4`, nhánh `feat/gd3-wp32-bao-cao-lai-gop` · viết phiên `N318`–`N319`, 28/12/2026
+- Lượt 1: testplan và test còn thiếu. Lượt 3: probe HTTP (§4a) và kiểm màn trên Host thật (§4b). Lượt 4: ca cho hai P2 của review và `D-717` (§3a).
+- Ảnh `#19` (§4c): mask và khẳng định đã thêm, **ảnh chuẩn chưa sinh lại** vì có chỗ khác ngoài danh sách của `D-716` ①(4)(a).
+- E2E của hàng: đo ở run CI của hàng, **chưa có số**.
 
 Viết tắt tệp: `U/` = `test/eCommerce.Tests/Reporting/` · `I/` = `test/eCommerce.IntegrationTests/Reporting/` ·
 `FE` = `apps/admin-web/lib/report-gross-margin.test.ts` · `Host.*` = `I/ReportingCongKyChotHostTests.*.cs`.
@@ -23,7 +25,7 @@ Viết tắt tệp: `U/` = `test/eCommerce.Tests/Reporting/` · `I/` = `test/eCo
 | BR-REP-002-010 | `U/RepBatBienTests.cs` · `TC20_du_TAM_entity_read_model_la_IMultiTenant_va_TenantId_nullable` · `Host.NhipTenant` · `TC93_TC12_mot_nhip__moi_tenant_co_du_fact_va_chi_cua_minh` · `I/PostgreSqlWp26ReadModelNndTests.cs` · `TC06_hai_tenant_cung_khoa_nghiep_vu__cung_ton_tai` | Unit, Integration | có |
 | BR-REP-002-011 | `U/RepBatBienTests.cs` · `TC15_module_nguon_KHONG_tham_chieu_assembly_Reporting` | Unit (reflection) | có |
 | BR-REP-002-012 | `U/RepBatBienTests.cs` · `TC21_module_Reporting_KHONG_co_SQL_noi_chuoi`, `TC21_tham_so_nhom_sap_xep_la_tap_DONG_enum_khong_phai_chuoi` | Unit (quét mã) | có |
-| BR-REP-002-013 | `U/Wp08BaoCaoTests.cs` · `Khoang_da_o_cuoi_thi_RONG_va_KHONG_phai_loi` · `U/RepVanHanhAppServiceTests.cs` · `TC17_doanh_thu_read_model_RONG__DaTongHop_false_va_KHONG_co_ngay_moc` · `U/NhipDoTuoiTenantTests.cs` · `TC07_khoang_khong_co_so__DaTongHop_false_van_mang_do_tuoi`, `TC43_IsStale_khi_tuoi_LON_HON_900_giay` · `U/LaiGopDocAppServiceTests.cs` · `D714_iv_khoang_khong_co_o_nao__DaTongHop_false__du_khoang_khac_co_so` · `FE` · ``"`daTongHop = false` ⇒ *chưa tổng hợp*, không ô số, không bảng, dù API trả 0"`` | Unit, FE | có |
+| BR-REP-002-013 | `U/Wp08BaoCaoTests.cs` · `Khoang_da_o_cuoi_thi_RONG_va_KHONG_phai_loi` · `U/RepVanHanhAppServiceTests.cs` · `TC17_doanh_thu_read_model_RONG__DaTongHop_false_va_KHONG_co_ngay_moc` · `U/NhipDoTuoiTenantTests.cs` · `TC07_khoang_khong_co_so__DaTongHop_false_van_mang_do_tuoi`, `TC43_IsStale_khi_tuoi_LON_HON_900_giay` · `U/LaiGopDocAppServiceTests.cs` · `D714_iv_khoang_khong_co_o_nao__DaTongHop_false__du_khoang_khac_co_so` · `FE` · ``"`daTongHop = false` ⇒ *chưa tổng hợp*, không ô số, không bảng, dù API trả 0"`` · `apps/admin-web/lib/report-revenue-page.test.ts` · ``"`daTongHop = false` kèm các điểm `0` ⇒ không số `0`, không bảng, không cột, CSV không dòng"``, ``"đã tổng hợp mà doanh thu bằng 0 ⇒ `0` thật vẫn hiện ở bảng và CSV"`` (vùng doanh thu, `6a44893b`) | Unit, FE | có |
 | BR-REP-002-014 | `U/Wp08BaoCaoTests.cs` · `DoD_doanh_thu_bao_cao_BANG_tong_chung_tu_ban_le_va_don_hang` (VAT lấy từ `TaxAmount` đã ghi trên dòng) · `U/RepBatBienTests.cs` · `TC32_Reporting_Application_chi_tham_chieu_Contracts_cua_Pricing_va_ShippingHub` (không tham chiếu được cấu hình thuế) · `U/LaiGopTongHopTests.cs` · `TC38_hai_chung_tu_cung_tien_truoc_VAT__VAT_0_va_10__cung_lai_gop`, `TC39_VatAmount_khac_0__LG2_bang_DT_tru_gia_von_tru_phi__ham_lai_gop_khong_nhac_thue` | Unit | có; `TC-23` (đổi `TaxRateSchedule`, integration) chưa viết, xem §5 |
 | BR-REP-002-015 | Không có test trong `REP-002`: nhật ký xuất có audit **thuộc `ACC-001`, không thực hiện trong `REP-002`** (SRS §3.2, §8.1; `TC-08`) | — | ngoài phạm vi (theo SRS) |
 | BR-REP-002-016 | `test/eCommerce.Tests/Authorization/BatBienPhanQuyenTests.cs` · `TC02b_chieu_NGUOC_lai_hang_so_va_dinh_nghia_phai_KHOP_NHAU` · `U/LaiGopDocAppServiceTests.cs` · `TC52_lai_gop_gan_quyen_hep__data_quality_chi_quyen_doc`, `TC54_method_chi_can_Reports_khong_tra_truong_gia_von_hay_lai_gop` · `Host` · `TC53_lai_gop_va_chat_luong_du_lieu_qua_HTTP__401_403_200__400_phan_trang__409_0018`, `TC55_seed_cap_GrossMargin_cho_admin__vai_tro_co_Reports_khong_tu_co` · `FE` · `không quyền ⇒ không dựng, không gọi gross-margin, vùng doanh thu vẫn có` | Unit, API, FE | có; vế "thiếu ngữ cảnh tenant" (`TC-31`) chưa có ca riêng, xem §5 |
@@ -52,8 +54,8 @@ Viết tắt tệp: `U/` = `test/eCommerce.Tests/Reporting/` · `I/` = `test/eCo
 | Integration | 1260 (handover N316) | 1264 | lượt 4: +2 ca đọc một ảnh, +2 ca `D-717`. Con số 1264 là cộng tay; lượt 4 chỉ chạy bộ lọc ở §4 |
 | Application (app service mới của `WP-32`) | đủ | đủ | `GetGrossMarginAsync`, `GetDataQualityAsync`: đúng (`TC68_TC70_happy__tong_ky__diem_ngay__hang_SKU__cau_noi`), sai dữ liệu (`Khoang_ngay_sai__nem_nhu_bao_cao_doanh_thu__ca_hai_method`), sai quyền (`TC53_…`) |
 | API 200/401/403 | đủ | đủ | `TC53_…` cho `gross-margin` và `data-quality` |
-| UI Vitest | 603 (handover N317) | 603 | không đổi |
-| E2E | 8 luồng | 8 luồng | chỉ bỏ một import thừa ở `apps/admin-web/e2e/tests/08-xuat-csv.spec.ts` (warning lint), chưa chạy lại E2E |
+| UI Vitest | 603 (handover N317) | 605 | +2 ca vùng doanh thu khi chưa tổng hợp (`6a44893b`); số đo ở §4 |
+| E2E | 8 luồng | 8 luồng | không thêm luồng. Hàng này bỏ một import thừa ở `apps/admin-web/e2e/tests/08-xuat-csv.spec.ts` và sửa ca `#19` của `apps/admin-web/e2e/visual/specs/01-tinh.spec.ts`. Toàn bộ E2E đo ở run CI của hàng, **chưa có số**; lượt chạy trong container ở §4c chỉ để dựng dữ liệu cho ảnh, không tính là bằng chứng cổng |
 
 ## Negative control
 
@@ -145,6 +147,16 @@ Không chạy lại ở lượt này: `eCommerce.IntegrationTests`, `pnpm build`
 | `dotnet test test/eCommerce.Tests --no-build` | 6557/6557, 0 skip |
 | `dotnet test test/eCommerce.IntegrationTests --no-build --filter "…Reporting\|BaoCao\|Wp26\|Wp32"` | 148/148, 0 skip |
 
+Đo ở phiên `N319`, trên HEAD `b1248ca2` cộng thay đổi spec ảnh chưa commit, Windows, trong `apps/admin-web`:
+
+| Lệnh | Kết quả |
+|---|---|
+| `pnpm typecheck` | exit 0 |
+| `pnpm lint` | exit 0, 0 error, 22 warning, cả 22 nằm trong script tạm gitignored `apps/admin-web/e2e/.run/` của lượt 3 |
+| `pnpm test` | 605/605, 28 tệp |
+
+Không chạy ở phiên `N319`: `dotnet build`, `dotnet test` (từ lượt 4 không tệp .NET nào đổi), `pnpm build`, `gen:api`, E2E, `kiem-tat-ca.ps1`.
+
 ## 4a. Lượt 3 — Host thật, probe HTTP (`D-716` ①(5))
 
 Môi trường: DB nháp mới `ecommerce_w32l3_n318` (PostgreSQL 5433, migrate bằng `DbMigrator`, 77 migration), Redis 6380 database 7,
@@ -197,7 +209,16 @@ Chromium (Playwright, script tạm), `next start` trên bản `.next` build lúc
 | U9 | *Xuất CSV lãi gộp* khi thiếu giá vốn (mặc định; theo tháng) | BOM có; 6 cột, **không** có *Lãi gộp*, *Tỷ lệ lãi gộp*; ô giá vốn thiếu để trống, không `0` | khớp (TC-17) |
 | U10 | *Xuất CSV lãi gộp* khi đủ giá vốn (`11/2026`) | 8 cột; `2026-11-15;38000;2000;24000;0;0;14000;0.3684210526315789` | khớp; tỷ lệ xuất dạng tỷ số thô |
 
-### Phát hiện (chưa sửa; giao `fe`)
+### Phát hiện
+
+Trạng thái sau review lát c (`docs/reviews/REP-002-c-review.md`):
+
+- **F1** (review #2, P3): **chưa sửa, chưa xác nhận là lỗi sản phẩm** vì mới đo trên `next start` cục bộ trong khi bản build dùng
+  `output: standalone`; triệu chứng có cả ở `order/manage`, nơi `WP-32` không đụng. Không chặn `REP-002`. Cần đo lại trên bản standalone
+  hoặc container Linux, và trên commit trước `bc322504`; còn lỗi thì mở nợ P2 riêng cho cả Web Admin, không vá riêng màn này.
+  Review ghi thêm: *Thử lại* cũng là link nên có thể bị theo, chưa đo.
+- **F2** (review #1, P2): **đã sửa ở `6a44893b`**, hai ca ở `lib/report-revenue-page.test.ts`, đối chứng âm `NC-N318-6` (§Negative control).
+  Chưa xem lại trên trình duyệt sau khi sửa. Mô tả dưới đây là hành vi **trước** khi sửa.
 
 **F1 — điều hướng mềm cùng route không phải lúc nào cũng đổi màn.** Bấm một `Link` chỉ đổi query: request `?_rsc=` trả `200` nhưng URL và nội dung giữ nguyên.
 
@@ -223,12 +244,74 @@ Quan sát nhỏ: nhãn ngày đầu và cuối của trục biểu đồ tràn r
 - Máy chủ Next có gọi `gross-margin` cho người không quyền hay không: Host không ghi log từng request; chỉ kiểm được HTML và BFF, phần không gọi dựa vào Vitest.
 - Tiếng Anh, theme tối, màn hẹp.
 
+## 4c. Ảnh `#19 report/revenue` (`D-716` ①(4))
+
+Môi trường: container `n318-anh` (image `ecommerce-sinh-anh-linux:u52`), mã là `git archive` của `b1248ca2`, DB nháp
+`ecommerce_n318_anh` (`DbMigrator`, danh mục địa chỉ tối thiểu, dữ liệu do bộ E2E dựng). Các lượt chạy thuộc phiên `N318`, trước khi máy tắt;
+phiên `N319` đọc lại log và mở lại ảnh, **không chạy lại**. Log ở `/work/.logs/` trong container, ảnh ở `artifacts/agents/n318-anh/` (không commit).
+
+### (a) Từng chỗ khác giữa expected và actual
+
+Ảnh: `artifacts/agents/n318-anh/truoc/` (spec chưa sửa, expected là ảnh chuẩn đang commit). Cả bộ so ảnh ở lượt đó (log `vis0`): 93 đạt, 1 trượt (`#19`),
+129 068 pixel, tỉ lệ `0,10`. Run CI `52169248518` trượt cùng ca với 129 075 pixel. Ngoài việc mở ảnh, đã so từng pixel sau khi bù độ dời 34 px:
+vùng `y < 249` và thanh bên (`x < 256`) khác 0 pixel.
+
+| # | Chỗ khác (toạ độ trên ảnh chuẩn) | Đo | Trong danh sách được phép của `D-716`? |
+|---|---|---|---|
+| 1 | Dòng mới *"Số liệu mới tới 28/12/2026 · Bản tính lúc 28/12/2026 08:17"* giữa khối lọc và bốn ô tổng | dải `y 257–282` | có: dòng độ tươi mới |
+| 2 | Mọi khối bên dưới (bốn ô tổng, biểu đồ, chú giải, *Xem bảng số liệu*, đầu bảng) đẩy xuống | 34 px | có: vùng bị đẩy xuống |
+| 3 | **Ô *Đơn hàng*: mask giá trị hẹp từ 83 px còn 15 px** (giá trị hiện là `0`) | 1 904 pixel | **KHÔNG** |
+| 4 | Ô *Tổng doanh thu*: mask giá trị 82 → 81 px | 28 pixel | không; giá trị đổi, dưới ngưỡng |
+| 5 | Vùng mask nhãn trục biểu đồ tràn hai mép hẹp 1 px mỗi bên | 24 pixel | không; glyph nhãn, dưới ngưỡng |
+
+Không thấy trong khung 1440×900: vùng lãi gộp, câu định nghĩa tiền, nhãn *tạm tính*. Ảnh không ở trạng thái lỗi và không có cảnh báo *Số cũ*.
+
+Nguyên nhân của chỗ 3 (suy ra từ mã và DB, **chưa** chạy đối chứng tắt cờ):
+
+- `Reporting:DonHangTheoMocGiao` mặc định bật (`ReportingOptions.cs:39`, thêm ở `a68a277e`, `D-700`): đơn chỉ vào doanh thu khi có vận đơn
+  đã giao và đối soát (`BoNapDon.cs:42-44`).
+- Đơn do E2E gieo (`apps/admin-web/e2e/support/don-hang.ts`) không có vận đơn. DB nháp đọc ở `N319` (chu kỳ dựng lại, xem dưới): 3 đơn
+  `E2E-DH-*`, không đơn nào `Delivered`; `RptAggDailySales` chỉ có dòng nguồn bán lẻ (`30000`), không có dòng nguồn đơn hàng.
+- Ảnh chuẩn đang commit (`824b24a0`, 26/12) sinh trước `a68a277e` (27/12), khi đơn còn tính theo ngày tạo.
+
+**Kết luận (a):** chỗ 3 nằm ngoài danh sách ⇒ theo `D-716` ①(4)(a) **không sinh lại ảnh chuẩn**. `git status` trên
+`e2e/visual/__screenshots__/` rỗng. Chờ quyết định; không thấy lỗi giao diện nào cần giao `fe`.
+
+### (b)(c) Spec
+
+`01-tinh.spec.ts`, ca `#19`: thêm mask `getByTestId("report-freshness")`; trước khi chụp khẳng định dòng độ tươi hiện và chữ *Số cũ* không có.
+Không đổi ngưỡng, `retries`, mask chung.
+
+### Phép đo trên ảnh ứng viên (chưa thay ảnh chuẩn, không phải bằng chứng cho (d))
+
+Ảnh ứng viên: `artifacts/agents/n318-anh/ung-vien/19-report-revenue-actual.png`, md5 `566b5cf0c24295c9cc0982d6a555d444`
+(`playwright.cand.config.ts` chỉ đổi `snapshotPathTemplate` sang `__candidate__/`; `playwright.nc0.config.ts` thêm `maxDiffPixelRatio: 0`).
+Mỗi lượt là một ca, `--retries=0` ở các lượt trượt có in lệnh. Giờ là giờ sửa log theo đồng hồ container (UTC).
+
+| Log | Giờ | Ngưỡng · mask độ tươi | Kết quả |
+|---|---|---|---|
+| `luot1` | 01:56:43 | `0.001` · có | 1 passed, 0 skipped |
+| `luot2` | 02:02:17 | `0.001` · có | 1 passed, 0 skipped |
+| `nc0-co-mask` | 01:57:10 | `0` · có | 1 passed |
+| `nc0-bo-mask` | 01:58:40 | `0` · **bỏ** | **failed**, 19 633 pixel |
+| `nc001-bo-mask` | 01:59:10 | `0.001` · **bỏ** | **failed**, 19 633 pixel |
+| `nc0-khoi-phuc` | 01:59:54 | `0` · có | 1 passed |
+| `nc-stale` | 02:01:18 | `0.001` · có | **failed** ở `toHaveCount(0)` của *Số cũ* (nhận 1) |
+
+Giữa lúc chụp ảnh ứng viên và `luot1`, DB nháp đã được dựng lại (`migrate.log` 01:49:59, E2E chạy lại), ảnh ứng viên vẫn khớp.
+Lượt đạt không in lệnh, nên ngưỡng của chúng suy từ tên log và tệp cấu hình. Log `nc-stale` không ghi cách tạo cảnh báo *Số cũ*.
+
+Lượt cả bộ 94 ca với ảnh ứng viên (235 ảnh chuẩn còn lại giữ nguyên byte) bị máy tắt cắt ngang: 39 ca đạt, 0 trượt, trong đó có `#19`.
+**Không** tính là cả bộ đạt.
+
 ## 5. Chưa phủ / nợ
 
 | Nợ | Lý do | Chủ · hạn |
 |---|---|---|
-| E2E; ảnh `#19` | ảnh cần container Linux (`D-405`) | `qa` · `W32-4` lượt 4 |
-| `F1`, `F2` và các mục *Chưa kiểm được* ở §4b | phát hiện ở lượt 3 | `F1`, `F2`: `fe` · `W32-4`; phần chưa kiểm: `qa` · trước release |
+| Ảnh chuẩn `19-report-revenue.png` chưa sinh lại (`D-716` ①(4)(d)) | ô *Đơn hàng* khác ngoài danh sách được phép (§4c) | ORCH xin quyết định · `W32-4`, trước lượt G6 của `W32-5` |
+| E2E toàn bộ | không chạy cục bộ làm cổng; đo ở run CI của hàng | run CI của hàng |
+| `F1` (P3, chưa xác nhận là lỗi sản phẩm) | §4b, `REP-002-c-review` #2 | đo lại trên bản standalone hoặc Linux trước khi mở nợ Web Admin |
+| Các mục *Chưa kiểm được* ở §4b | lượt 3 | `qa` · trước release |
 | `TC-23` của SRS (đổi `TaxRateSchedule` không đổi báo cáo cũ, integration) chưa viết. Đừng nhầm với ca E2E cùng tên của `D-715`, đã xử lý ở `45fdf23f` | cách ly đã được chặn bằng tham chiếu assembly (`TC32_…`); ca integration cần seed biểu thuế | `qa` · khi có WP chiều thuế suất |
 | `TC-31` thiếu ngữ cảnh tenant ⇒ từ chối | chưa có ca riêng; hiện dựa vào query filter và `[Authorize]` cấp class | `qa` · trước release |
 | `TC-19`, `TC-26`, `TC-27` (đọc khi job ghi, 2 instance, Redis chết) | chưa có ca đúng tên; `TC80`/`TC81` chỉ phủ khoá và ghi song song trên PostgreSQL | `qa` · trước release |
