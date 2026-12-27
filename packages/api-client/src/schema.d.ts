@@ -3317,6 +3317,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/gross-margin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    TuNgay?: string;
+                    DenNgay?: string;
+                    Nguon?: components["schemas"]["eCommerce.Reporting.NguonBaoCao"];
+                    TheoThang?: boolean;
+                    Sku?: string;
+                    BatBuocCoGiaVon?: boolean;
+                    SkipCount?: number;
+                    MaxResultCount?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Reporting.GrossMarginReportDto"];
+                        "application/json": components["schemas"]["eCommerce.Reporting.GrossMarginReportDto"];
+                        "text/json": components["schemas"]["eCommerce.Reporting.GrossMarginReportDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/data-quality": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    TuNgay?: string;
+                    DenNgay?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Reporting.DataQualityReportDto"];
+                        "application/json": components["schemas"]["eCommerce.Reporting.DataQualityReportDto"];
+                        "text/json": components["schemas"]["eCommerce.Reporting.DataQualityReportDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/aggregate": {
         parameters: {
             query?: never;
@@ -10761,6 +10847,18 @@ export interface components {
             toDate?: string;
             reason?: string | null;
         };
+        "eCommerce.Reporting.DataQualityReportDto": {
+            /** Format: int32 */
+            costMissingCount?: number;
+            /** Format: int32 */
+            taxSnapshotMissingCount?: number;
+            /** Format: int32 */
+            settlementPendingCount?: number;
+            /** Format: int32 */
+            shippingFeeMissingCount?: number;
+            /** Format: int32 */
+            channelFeeMissingCount?: number;
+        };
         "eCommerce.Reporting.DiemDoanhThuDto": {
             nhan?: string | null;
             /** Format: date */
@@ -10790,6 +10888,102 @@ export interface components {
             khaDung?: number;
             /** Format: double */
             tamGiu?: number;
+        };
+        "eCommerce.Reporting.GrossMarginBridgeDto": {
+            /** Format: double */
+            tongLineGrossMarginAmount?: number;
+            /** Format: double */
+            documentDiscountTotal?: number;
+            /** Format: double */
+            channelFeeAmount?: number;
+            /** Format: double */
+            shippingFeeActualAmount?: number;
+            /** Format: double */
+            grossProfitAmount?: number;
+        };
+        "eCommerce.Reporting.GrossMarginPointDto": {
+            /** Format: double */
+            revenueNet?: number;
+            /** Format: double */
+            documentDiscountTotal?: number;
+            /** Format: double */
+            costAmount?: number | null;
+            /** Format: double */
+            channelFeeAmount?: number | null;
+            /** Format: double */
+            shippingFeeActualAmount?: number | null;
+            /** Format: int32 */
+            shippingFeeMissingCount?: number | null;
+            /** Format: int32 */
+            channelFeeMissingCount?: number | null;
+            /** Format: int32 */
+            orderDocumentCount?: number;
+            /** Format: double */
+            grossProfitAmount?: number | null;
+            /** Format: double */
+            grossMarginPercent?: number | null;
+            costMissing?: boolean;
+            settlementPending?: boolean;
+            feesNotAggregated?: boolean;
+            readModelBeforeGrossMargin?: boolean;
+            orderLevelFeesNotAllocated?: boolean;
+            nhan?: string | null;
+            /** Format: date */
+            tuNgay?: string;
+            /** Format: date */
+            denNgay?: string;
+        };
+        "eCommerce.Reporting.GrossMarginReportDto": {
+            /** Format: double */
+            revenueNet?: number;
+            /** Format: double */
+            documentDiscountTotal?: number;
+            /** Format: double */
+            costAmount?: number | null;
+            /** Format: double */
+            channelFeeAmount?: number | null;
+            /** Format: double */
+            shippingFeeActualAmount?: number | null;
+            /** Format: int32 */
+            shippingFeeMissingCount?: number | null;
+            /** Format: int32 */
+            channelFeeMissingCount?: number | null;
+            /** Format: int32 */
+            orderDocumentCount?: number;
+            /** Format: double */
+            grossProfitAmount?: number | null;
+            /** Format: double */
+            grossMarginPercent?: number | null;
+            costMissing?: boolean;
+            settlementPending?: boolean;
+            feesNotAggregated?: boolean;
+            readModelBeforeGrossMargin?: boolean;
+            orderLevelFeesNotAllocated?: boolean;
+            /** Format: date */
+            tuNgay?: string;
+            /** Format: date */
+            denNgay?: string;
+            daTongHop?: boolean;
+            diem?: components["schemas"]["eCommerce.Reporting.GrossMarginPointDto"][] | null;
+            hangSku?: components["schemas"]["eCommerce.Reporting.GrossMarginSkuDto"][] | null;
+            /** Format: int32 */
+            tongSoSku?: number;
+            cauNoi?: components["schemas"]["eCommerce.Reporting.GrossMarginBridgeDto"];
+        };
+        "eCommerce.Reporting.GrossMarginSkuDto": {
+            sku?: string | null;
+            /** Format: double */
+            quantity?: number;
+            /** Format: double */
+            lineAmountTotal?: number;
+            /** Format: double */
+            costAmount?: number | null;
+            costMissing?: boolean;
+            /** Format: double */
+            lineGrossMarginAmount?: number | null;
+            /** Format: double */
+            grossProfitAmount?: number | null;
+            orderLevelFeesNotAllocated?: boolean;
         };
         "eCommerce.Reporting.KetQuaDoiChieuDto": {
             /** Format: int32 */

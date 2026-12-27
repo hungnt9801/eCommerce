@@ -4514,6 +4514,148 @@
         }
       }
     },
+    "/api/v1/reports/gross-margin": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "parameters": [
+          {
+            "name": "TuNgay",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "DenNgay",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "Nguon",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/eCommerce.Reporting.NguonBaoCao"
+            }
+          },
+          {
+            "name": "TheoThang",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "Sku",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "BatBuocCoGiaVon",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "SkipCount",
+            "in": "query",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "MaxResultCount",
+            "in": "query",
+            "schema": {
+              "maximum": 500,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.Reporting.GrossMarginReportDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.Reporting.GrossMarginReportDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.Reporting.GrossMarginReportDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/data-quality": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "parameters": [
+          {
+            "name": "TuNgay",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "DenNgay",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.Reporting.DataQualityReportDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.Reporting.DataQualityReportDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.Reporting.DataQualityReportDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/reports/aggregate": {
       "post": {
         "tags": [
@@ -22003,6 +22145,32 @@
         },
         "additionalProperties": false
       },
+      "eCommerce.Reporting.DataQualityReportDto": {
+        "type": "object",
+        "properties": {
+          "costMissingCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "taxSnapshotMissingCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "settlementPendingCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "shippingFeeMissingCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "channelFeeMissingCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
       "eCommerce.Reporting.DiemDoanhThuDto": {
         "type": "object",
         "properties": {
@@ -22067,6 +22235,251 @@
           "tamGiu": {
             "type": "number",
             "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "eCommerce.Reporting.GrossMarginBridgeDto": {
+        "type": "object",
+        "properties": {
+          "tongLineGrossMarginAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "documentDiscountTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "channelFeeAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "shippingFeeActualAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "grossProfitAmount": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "eCommerce.Reporting.GrossMarginPointDto": {
+        "type": "object",
+        "properties": {
+          "revenueNet": {
+            "type": "number",
+            "format": "double"
+          },
+          "documentDiscountTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "costAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "channelFeeAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "shippingFeeActualAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "shippingFeeMissingCount": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "channelFeeMissingCount": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "orderDocumentCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "grossProfitAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "grossMarginPercent": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "costMissing": {
+            "type": "boolean"
+          },
+          "settlementPending": {
+            "type": "boolean"
+          },
+          "feesNotAggregated": {
+            "type": "boolean"
+          },
+          "readModelBeforeGrossMargin": {
+            "type": "boolean"
+          },
+          "orderLevelFeesNotAllocated": {
+            "type": "boolean"
+          },
+          "nhan": {
+            "type": "string",
+            "nullable": true
+          },
+          "tuNgay": {
+            "type": "string",
+            "format": "date"
+          },
+          "denNgay": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "additionalProperties": false
+      },
+      "eCommerce.Reporting.GrossMarginReportDto": {
+        "type": "object",
+        "properties": {
+          "revenueNet": {
+            "type": "number",
+            "format": "double"
+          },
+          "documentDiscountTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "costAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "channelFeeAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "shippingFeeActualAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "shippingFeeMissingCount": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "channelFeeMissingCount": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "orderDocumentCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "grossProfitAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "grossMarginPercent": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "costMissing": {
+            "type": "boolean"
+          },
+          "settlementPending": {
+            "type": "boolean"
+          },
+          "feesNotAggregated": {
+            "type": "boolean"
+          },
+          "readModelBeforeGrossMargin": {
+            "type": "boolean"
+          },
+          "orderLevelFeesNotAllocated": {
+            "type": "boolean"
+          },
+          "tuNgay": {
+            "type": "string",
+            "format": "date"
+          },
+          "denNgay": {
+            "type": "string",
+            "format": "date"
+          },
+          "daTongHop": {
+            "type": "boolean"
+          },
+          "diem": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/eCommerce.Reporting.GrossMarginPointDto"
+            },
+            "nullable": true
+          },
+          "hangSku": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/eCommerce.Reporting.GrossMarginSkuDto"
+            },
+            "nullable": true
+          },
+          "tongSoSku": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cauNoi": {
+            "$ref": "#/components/schemas/eCommerce.Reporting.GrossMarginBridgeDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "eCommerce.Reporting.GrossMarginSkuDto": {
+        "type": "object",
+        "properties": {
+          "sku": {
+            "type": "string",
+            "nullable": true
+          },
+          "quantity": {
+            "type": "number",
+            "format": "double"
+          },
+          "lineAmountTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "costAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "costMissing": {
+            "type": "boolean"
+          },
+          "lineGrossMarginAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "grossProfitAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "orderLevelFeesNotAllocated": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
