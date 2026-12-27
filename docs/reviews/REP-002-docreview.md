@@ -4,81 +4,77 @@
 
 | | |
 |---|---|
-| Tài liệu | `docs/features/reporting/rep-002-bao-cao-doanh-thu-lai-gop.md` (**v0.18**, 1322 dòng), `docs/features/reporting/REP-002-arch.md` (**v0.6**, 923 dòng), `docs/features/reporting/rep-001-read-model-job-tong-hop.md` (**v0.8**, 1226 dòng). v0.18 và v0.6 là bản làm việc chưa commit |
-| Ngày · vòng | 27/12/2026 · **vòng 11** — kiểm phần đổi SRS v0.16 → v0.18, `rep-001` v0.7 → v0.8, `REP-002-arch` v0.5 → v0.6, trước lát 2d1, 2d2a, 2d2b của WP-32 (`W32-2`, phiên N314) |
+| Tài liệu | `docs/features/reporting/rep-002-bao-cao-doanh-thu-lai-gop.md` (**v0.20**, 1353 dòng), `docs/features/reporting/REP-002-arch.md` (**v0.8**, 961 dòng). v0.20 và v0.8 là bản làm việc chưa commit |
+| Ngày · vòng | 27/12/2026 · **vòng 12** — kiểm nhanh phần đổi SRS v0.18 → v0.20, `REP-002-arch` v0.6 → v0.8, sau khi lát 2d2a, 2d2b, 2g đã commit (`W32-2`, phiên N315) |
 | Người kiểm | agent `docrev` (ngữ cảnh sạch) |
-| Đã đọc | Toàn bộ diff của ba tệp. SRS nguyên văn: 280–330, 912–935, 1024–1093 (các ca liên quan). Arch nguyên văn: 150–512, 560–764. `rep-001`: 222–245, 1075–1095. `D-697`…`D-706` nguyên văn. Phần không đổi còn lại chỉ `Grep` |
-| Máy | `check-feature-doc.ps1 -WP14` trên `rep-002` và `rep-001` → ĐẠT cả hai (16/16 heading, mọi BR có test) · `kiem-link-tai-lieu.ps1` → PASS, 0 tham chiếu chết · `check:mermaid` → 215 khối, 0 lỗi |
+| Đã đọc | Diff của hai tệp (`ee4498a3` và phần chưa commit). SRS nguyên văn: 312–328. Arch nguyên văn: 325–366, 523–558, 600–626, 672–702, 716–760. `D-707`…`D-710` nguyên văn. Phần không đổi chỉ `Grep` |
+| Máy | `check-feature-doc.ps1 -WP14` trên `rep-002` → ĐẠT (16/16 heading, 18/18 BR có test) · `kiem-link-tai-lieu.ps1` → PASS, 0 tham chiếu chết · `check:mermaid` không chạy: phần đổi không có khối Mermaid |
 
-Kết quả: **0 P1 · 1 P2 · 3 P3**. `rep-001` v0.8 không có phát hiện riêng.
-
-- **2d1:** code được ngay.
-- **2d2a, 2d2b:** trả lời #1 trước. Câu trả lời quyết định nhánh "cờ tắt" của `XepDon`, mà 2d2a là lát viết nhánh đó.
+Kết quả: **0 P1 · 1 P2 · 7 P3**. Phần đổi khớp code ở HEAD. Nên sửa #1 trước khi dùng runbook. Ngoài phần đổi có một lỗ hổng của code cần `decider`, xem mục "Việc ngoài phần đổi".
 
 ## Trả lời các điểm được hỏi
 
 | Điểm | Kết luận |
 |---|---|
-| Nhánh (i) áp cả khi cờ tắt (câu mở đầu BR-017) | **Đúng, phải giữ.** Sau bật → tắt, đơn tạo ở ngày mở có thể đang có fact ở ngày `DaChot`. Bỏ nhánh (i) thì lượt ghi chèn thêm một bản ở ngày tạo ⇒ `23505`. Với dữ liệu chưa từng bật cờ, ngày fact luôn bằng ngày tạo nên nhánh này không đổi số nào. Còn thiếu một ca khác: #1 |
-| Bảng cờ ở arch §5.4 | Ba điểm đủ và khớp code `2c2`: ứng viên theo `CreationTime`, bỏ ngày đọc lại `DaChot` (`ChonNgayDuocGhi`). Câu "không làm lượt ném `0011`" chỉ đúng với đơn chưa có fact: #1 |
-| 2d2a có dừng được ở điểm xanh không | **Có.** Mọi fact đang ở đúng ngày tạo nên bao đóng S không lan, số bằng `2c2`. Đối chiếu cũng ra kết quả như cũ, kể cả đơn tạo trong ngày `DaChot` chưa có fact |
-| 2d2b có dừng được ở điểm xanh không | **Có.** Lý do không cắt nhỏ hơn là đúng: có cờ mà chưa có `0021` thì chốt được kỳ theo ngày tạo |
-| TC nào không có lát nhận | **Không có.** Soi đủ 99 ca: mọi ca ⬜ có lát, có hàng `W32-3`/`W32-4`, hoặc ghi rõ ngoài `WP-32`. TC-97…TC-99 ở 2d2b |
-| `D-705`, `0021` | Vị trí chèn đúng với code: sau `ReportAdminAppService.cs:225-228`, trước `:248`. SRS §6.4, §11, `rep-001` §3.3 và bảng mã lỗi nói giống nhau |
-| `D-706` | Phần chung bằng đúng hằng `ReportingConsts.DinhNghiaDoanhThu`; hai câu nối chép đúng nguyên văn; đúng ba chỗ dùng (`ReportAppService.cs:74`, `:103`, `:249`). Hai chuỗi TC-99 ① ② tìm có thật trong câu và loại trừ nhau |
-| Số đếm bằng 0 vẫn log | SRS (BR-017, §13, TC-98 ②) và arch (§5.2, 2d2b) nói giống nhau. Cách này khác gợi ý ở vòng 10 #5 nhưng đúng chữ đã ký "mỗi lượt log một `Warning`" |
-| Trạng thái theo `D-697`…`D-702` | Đã đổi đủ ở đầu tệp, §5.2, §7.3, §9.1, §10, §12, §13. `Grep` "chờ người" chỉ còn `D-703`, đúng |
-| Runbook §7.4 | Thứ tự đúng: ghi giá trị tắt trước khi triển khai Host. Thiếu hàng cho việc **tắt** cờ: #1 |
+| `D-707`, nhánh `GiuOMo` | **Khớp code** (`XepNgayGhiNhan.cs:62-66`): ghi và đối chiếu cùng qua `BaoDongNgay.Xep`; chỉ đường ghi log `Warning`, và chỉ khi có đơn |
+| `D-708`, hai câu `DinhNghiaTien` | **Khớp nguyên văn** giữa SRS §11 và `ReportingConsts.cs:13-25`; một hàm chọn, dùng ở cả ba chỗ |
+| `D-709`, mốc trống | **Khớp** (`AggDailySales.cs:178-201`): ngưỡng `hôm nay − 30` lấy từ hằng, đã có mốc thì luật không đổi. TC-94 (d) có cả ca unit lẫn PostgreSQL |
+| `D-710`, chưa có mốc mà kỳ gần đây đã chốt | **Khớp**: `ChonNgayDuocGhi` ném `0011` cho ngày bắt buộc. Lý do "gọi tay không gỡ được" đúng. Thiếu một điều kiện: #2 |
+| `asOfUtc`, `isStale` cùng `null` | **Khớp** (`ReportAppService.cs:388-404`). Nguồn có mốc nhưng chưa có lượt nào chạy tới hôm nay cũng ra `null` |
+| Nhịp job 1–1440 | **Khớp** (`ReportingSettingDefinitionProvider.cs:38-42`). Khoá cũ không còn trong code và `appsettings.json` |
+| Số dòng, mã commit ở §9.1 và "Trạng thái triển khai" | **Đúng.** Cộng lại từ `git show --numstat`: 2d2a 164 + 491, 2d2b 242 + 1263, 2g 257 + 589 |
+| Runbook "chốt kỳ có ngày cuối ở tương lai hoặc là hôm nay" | Nguyên nhân mô tả đúng với code. Cách gỡ chưa đủ: #1 |
 
 ## Đã kiểm
 
 | Nhóm | Cách kiểm | Kết quả |
 |---|---|---|
-| D1 tự mâu thuẫn | So bảng cờ §5.4 với bảng §5.1, khối `XepDon`, câu "Lùi" và BR-017; so BR-017 với §11, §13, TC-97…TC-99; `Grep` `2f`, `2d2`, `D-684`/`685`/`687`/`690`, `v0.15` trong arch | 1 P2 (#1), 1 P3 (#4) |
-| D2 chéo tài liệu / code / D-xx | `D-697`…`D-706` so từng ý với ba tệp; code job, đối chiếu, chốt kỳ, cổng giao hàng, mã lỗi ở Host | 1 P3 (#3) |
-| D3 cơ chế thực thi | Mô phỏng: cờ tắt từ đầu; tắt → bật; bật → tắt khi mọi kỳ mở; bật → chốt tháng → tắt; chốt kỳ ở từng trạng thái; mốc trống + gọi tay khoảng cũ (K9) | #1; 1 P3 (#2) |
-| D4 SQL chạy được | Ba tệp không có khối `sql`/`powershell`/`bash` trong phần đổi. Không chạy SQL vòng này; `23505` đã đo ở vòng 10 | 0 phát hiện |
-| D5 test/probe/tệp có thật | Mở `RepBatBienTests.cs:395-425` (khuôn thêm dòng `0021` dùng được), `probe-bao-cao-wp08.ps1:362-385`, `AggDailySales.cs:179`, `KhoangTongHop.cs:34-35`, sáu commit của các lát đã xong | 0 phát hiện |
-| D6 nhãn tin cậy | Số dòng thật ở §9.1 đếm lại bằng `git show --numstat`: khớp, chênh vài dòng do tệp không phải `.cs`. K9 ghi "chưa đo", đúng. Tổng 99 TC đếm lại đúng | 0 phát hiện |
-| D7 14 quy tắc + đối chiếu Nhanh | `design-doc-guidelines.md` §5 trên phần đổi: guard sai thì làm gì, mã lỗi, đường lùi. Mục đối chiếu Nhanh còn ở :1215 | 0 phát hiện |
+| D1 tự mâu thuẫn | `Grep` `asOfUtc`, `isStale`, `NhipJobPhut` trong SRS; so arch §5.3, §5.7, §7.4, §10 K9 với nhau | 2 P3 (#3, #6) |
+| D2 chéo tài liệu / code / D-xx | `D-707`…`D-710` so từng ý; đọc code job, mốc, xếp ngày, bộ nạp, chốt kỳ, Setting; `Grep` khoá cũ trong toàn repo | 2 P3 (#4, #8) |
+| D3 cơ chế thực thi | Mô phỏng hai hàng runbook mới theo `XacDinhTuDong`, `ChonNgayDuocGhi`, `GhiNhanKhoang`, `ChupAnhTonKhoAsync`: ngày cuối ở tương lai, ngày cuối là hôm nay, cờ tắt, tồn kho rỗng | #1; 2 P3 (#2, #7) |
+| D4 SQL chạy được | Phần đổi không có khối `sql`/`powershell`/`bash` | 0 phát hiện |
+| D5 test/probe/tệp có thật | `Grep` tên ca TC-35, 43, 93, 94, 99 trong `test/**`: có đủ, TC-99 ⑭ có ở integration. Các vị trí `file:dòng` mới của v0.20 đúng | 0 phát hiện |
+| D6 nhãn tin cậy | Mục "Trạng thái triển khai" ghi rõ chưa qua `rev`, chưa đo bốn câu liệt kê tenant. Hàng runbook mới ghi "suy từ code, chưa đo" | 0 phát hiện |
+| D7 14 quy tắc + đối chiếu Nhanh | Phần đổi: giá trị sai thì làm gì, tên khoá phân tán, cách vận hành. Mục đối chiếu Nhanh còn ở :1222 | 1 P3 (#5) |
 
 ## Phát hiện
 
 | # | Mức | Vị trí | Vấn đề | Đề nghị |
 |---|---|---|---|---|
-| 1 | P2 | Arch §5.4 :455, :463, §7.4 :653-662; SRS BR-017 :793, §11 :891, §12, TC-99 ⑤ :1093 | **Tắt cờ sau khi đã chốt một kỳ thì cả lượt tổng hợp ném `0011`, gồm cả doanh thu bán lẻ.** Đường tới lỗi: cờ bật; đơn tạo 28/11, giao 05/12, fact ở 05/12; chốt tháng 11; ngày 06/12 tắt cờ. Lượt tự động xét ô 05/12, đơn này là ứng viên vì có fact ở đó. `Tinh` nhận (28/11, 28/11), fact không ở kỳ chốt, cả hai ngày `DaChot` ⇒ `BiKyChotChan` ⇒ ném `0011`, một UoW nên `BanLe` cũng lùi. Mọi lượt hỏng khoảng ba ngày, tới khi ô đó ra khỏi cửa sổ. Rebuild khoảng mở dừng ở 05/12, các ngày sau không chạy (`ReportRebuildWorker.cs`, lỗi thì `break`). Đơn tạo cuối tháng, giao đầu tháng sau có ở gần như mọi lần chốt tháng, và đây là đường lùi chính thức của `D-700`. Tài liệu chỉ có câu "kỳ đã chốt phải mở lại mới lùi được", không nói quên thì hỏng gì; bảng cờ :455 lại nói lượt không ném `0011`; TC-99 ⑤ chỉ thử khi mọi kỳ còn mở. P2, không P1: chỉ gặp khi lùi, có báo lỗi, gỡ được bằng mở lại kỳ. Suy từ thiết kế, chưa có code để đo. | Hỏi `decider` chọn một. **(a) Giữ `0011`**, đúng `D-700` ④ và không đổi thiết kế: thêm hàng runbook "Trước khi tắt cờ: mở lại mọi kỳ `DaChot` có đơn tạo trong kỳ mà fact đang ở ô mở; các kỳ này không chốt lại được tới khi bật cờ (`0021`)", thêm một hàng ở SRS §12, sửa :455 thành "đơn **chưa có fact** tạo trong ngày đã chốt". **(b) Khi cờ tắt**, đơn như vậy giữ nguyên fact ở ô mở, có log; tắt cờ không cần mở kỳ, nhưng đơn đó vẫn nằm ở ngày giao. Cả hai: thêm TC-99 ⑫ = ca trên, kiểm luôn ô `BanLe`. |
-| 2 | P3 | Arch §9.1 hàng 2d2b, §10 K5 :748 | **Sau 2d2b, chế độ production sẽ chạy gần như mất test.** Không cấu hình ⇒ bật, nên mọi test sẵn có chuyển sang nhánh bật. K5 bảo thêm vận đơn giả cho test cũ. Các ca riêng của 2d2a (lan S từ 28/11 sang 30/11, đơn tạo trong ngày `DaChot` không ném, qua worker) dựng cho nhánh tắt, làm theo K5 thì mất nghĩa. Nhánh tắt khi đó chỉ còn TC-99 ①, ⑤–⑨, không ca nào chạy đọc lại, ngày `DaChot` hay worker. | Thêm vào hàng 2d2b và K5: các ca của 2d2a, cùng TC-82, 88, 89 ghim cờ `false` và giữ nguyên dữ liệu; bản cờ bật là ca thêm, không thay. |
-| 3 | P3 | SRS §11 :892 (`D-706`), arch §5.4 :441 | Câu cờ bật nói "chỉ gồm đơn có vận đơn đã được đối soát". Kỳ đã chốt từ `WP-08` giữ fact theo ngày tạo, gồm cả đơn chưa giao (nhánh i), và câu này in cho mọi khoảng ngày. Mở báo cáo của kỳ cũ sau khi bật cờ thì câu nói sai. Chỉ xảy ra khi có kỳ chốt trước lát 2d2b. | Hỏi `decider`: thêm một vế "kỳ đã chốt trước khi đổi cách tính giữ số cũ", hoặc ghi ở §11 là chấp nhận. Đổi chữ thì đổi trước khi `qa` viết ca so nguyên văn. |
-| 4 | P3 | SRS §13 :981-982 ↔ arch §5.2 :332 | SRS ghi "một dòng mỗi lượt"; arch ghi rebuild log theo **từng ngày**. Rebuild 30 ngày ra 60 `Warning`, trong khi "lượt" rebuild ở SRS là cả khoảng. | Thêm vào hai hàng §13: "rebuild: mỗi ngày một dòng (`REP-002-arch` §5.2)". |
+| 1 | P2 | Arch §7.4 :697 | **Làm đúng cách gỡ này vẫn có thể để lại một ngày thiếu doanh thu, không có lỗi báo ra.** Ví dụ: job đã chạy ngày D, 10:00 chốt kỳ có ngày cuối là D hoặc sau D. Phần còn lại của ngày D bị bỏ qua, mốc vẫn là D. Tới D+5 mới mở lại kỳ: lượt tự động chạy từ `min(mốc + 1, hôm nay − 2)` = D+1 (`KhoangTongHop.cs`, `XacDinhTuDong`), nên ngày D không được tính lại. Chứng từ sau 10:00 ngày D vắng khỏi báo cáo. Chỉ lộ khi chốt lại kỳ (`0014`); cờ tắt thì không chốt được nên không ai thấy. Suy từ code, chưa đo. | Sửa câu "Gỡ như hàng trên": mở lại kỳ, **rebuild `DoanhThu` từ ngày chốt nhầm (ngày của mốc) tới hôm nay**, chờ một lượt job thành công, chốt lại sau khi kỳ kết thúc. |
+| 2 | P3 | Arch §7.4 :696-697; SRS §4.2 :325 | "Chốt lại" chỉ làm được khi cờ `Reporting:DonHangTheoMocGiao` bật. Production đang để cờ tắt, nên mở lại kỳ rồi thì nhận `0021` cho tới khi bật cờ. Hai hàng mới và câu ở SRS không nhắc. | Thêm vào ba chỗ: "cờ tắt thì chưa chốt lại được (`0021`)". |
+| 3 | P3 | Arch §5.7 :525, :534, :538; §5.4 :478 | Đầu tệp nói §5.7 đã khớp code 2g, nhưng mục này vẫn tả code cũ là hiện tại: "Hiện trạng: worker chạy một lượt ở ngữ cảnh host", "Khoá toàn cục như hôm nay", `GhiNhanKhoang` "không xét `denNgay`". §10 K9 lại ghi đã sửa. `ReportAppService.cs:74`, `:103`, `:249` nay là `:79`, `:110`, `:256`. | Đổi "Hiện trạng" thành "Trước lát 2g", thêm "đã làm ở `4218e79e`" vào hàng "Mốc trống", cập nhật ba số dòng. |
+| 4 | P3 | SRS §11 :895 ↔ `docs/ops/REP-001-deploy.md:45`, `:79` | Tài liệu vận hành vẫn bảo đặt `Reporting:NhipJobPhut` trong `.env`, mặc định 15, `<= 0` thì về 15. Từ 2g khoá đó không được đọc: người vận hành đặt nhịp mà không có tác dụng, cũng không có lỗi. | Sửa hai hàng đó theo §11, muộn nhất ở `W32-5`. |
+| 5 | P3 | SRS §11 :895 | "Không cần khởi động lại" chỉ đúng khi đổi Setting trong DB hoặc tệp cấu hình có nạp lại. Đặt `Settings:Reporting.NhipJobPhut` bằng biến môi trường, cách repo đang triển khai, thì phải khởi động lại Host. | Thêm: "đặt qua biến môi trường thì phải khởi động lại Host". |
+| 6 | P3 | SRS §14.1 TC-43 :1042 ↔ §6.2 :677 | §6.2 nay nói **một trong hai** nguồn chưa có lượt nào thì cả hai trường `null`. TC-43 vẫn chỉ ghi "chưa có lượt nào". Code đã có ca đúng (`TC43_con_nguon_chua_co_luot__ca_hai_null`), chỉ SRS chưa ghi. | Sửa vế đầu TC-43: "chưa có lượt nào, hoặc một trong hai nguồn chưa có ⇒ cả hai `null`". |
+| 7 | P3 | Arch §7.4 :697 | "Riêng ngày đã chạy job rồi mới chốt: không lỗi" sai khi tồn kho rỗng. Chụp ra 0 dòng thì mốc `TonKho` không tiến, lượt sau chụp lại và `ChupAnhTonKhoAsync` ném `0011` trước khi đếm (`TongHopBaoCaoService.cs:165-182`, `:695`). | Thêm "trừ khi chưa có dòng tồn kho nào: ảnh tồn chụp lại mỗi nhịp và vẫn ném `0011`". |
+| 8 | P3 | SRS §13, hàng `D-707` (v0.19) | SRS ghi trường log là `Ngay`, code ghi `NgayGiuOMo` (`TongHopBaoCaoService.cs:468`). Lọc log theo tên trong SRS sẽ không ra dòng nào. | Đổi `Ngay` thành `NgayGiuOMo` ở §13. |
 
 ## Việc ngoài phần đổi (không tính phát hiện)
 
-- SRS §4.2, §11 còn mô tả code trước `2b2`, `2c`, `2c2` là "as-built" (xoá cả hai nguồn, chưa đọc lại, `0014` chưa đếm lệch vừa thấy), và TC-80…TC-96 còn ⬜. Cập nhật khi đóng `W32-2`.
-- V24 của arch (mốc trống + khoảng rất cũ) cần một câu ở SRS §4.2 và một mã ca trước lát 2g. Đã kiểm code: `GhiNhanKhoang` không xét `denNgay`, đúng như arch nêu.
+- **Job ngừng từ 3 ngày trở lên thì ngày của mốc bị thiếu doanh thu.** Mốc = D nghĩa là đã chạy *trong* ngày D, chưa chắc đã đủ ngày D. Job chết lúc 10:00 ngày D, sống lại ở D+3: khoảng tự động bắt đầu từ D+1, chứng từ từ 10:00 tới hết ngày D không vào báo cáo và không có lỗi. TC-94 (b) chỉ đòi các ngày sau mốc nên vẫn xanh. `LookbackNgay = 1` thì phần sau lượt cuối của mỗi ngày cũng bị sót. Đây là gốc của #1. Suy từ code, chưa đo. **Hỏi `decider`** trước khi đóng `W32-2`; hướng sửa: lượt tự động luôn gồm cả ngày của mốc, xếp là ngày đọc lại.
+- Nhãn ⬜ và "as-built" cũ trong thân SRS đã có câu dẫn ở mục "Trạng thái triển khai". Đủ dùng tới khi đóng `W32-2`.
 
-## Vòng trước (vòng 10, 26/12/2026: 0 P1, 2 P2, 5 P3)
+## Vòng trước (vòng 11, 27/12/2026: 0 P1, 1 P2, 3 P3)
 
 <!-- Cột 2 KHÔNG phải "Mức". -->
 
-| # vòng 10 | Trạng thái | Mức lúc đó |
+| # vòng 11 | Trạng thái | Mức lúc đó |
 |---|---|---|
-| 1 (không chốt kỳ khi cờ tắt: không có gì chặn) | **đã đóng** — `D-705`, `0021`, §11, §6.4, `rep-001` §3.3, TC-99 ⑥–⑪ | P2 |
-| 2 (tắt cờ sau khi bật thì rebuild `23505`) | **đã đóng** — câu mở đầu BR-017, §4.2, TC-99 ⑤. Ca có kỳ đã chốt là lỗi khác, xem #1 | P2 |
-| 3 (§4.2, BR-018 không nhắc cờ) | **đã đóng** — :288-289, :794 | P3 |
-| 4 (`DinhNghiaTien` ba chỗ, câu khi bật) | **đã đóng** — `D-706`, §11, TC-99 ① ② | P3 |
-| 5 (số đếm 0, đếm theo ô nào) | **đã đóng** — đếm mọi đơn đã tính; số 0 vẫn log | P3 |
-| 6 (thiếu ca có vận đơn chưa đối soát) | **đã đóng** — TC-98 ③ | P3 |
-| 7 (DoD thiếu nguồn `DonHang`) | **đã đóng** — §14.3 :1120 | P3 |
+| 1 (tắt cờ sau khi chốt kỳ thì cả lượt ném `0011`) | **đã đóng** — `D-707`, BR-017, §12, §13, arch §5.4, §7.4; code `a95052f1`; TC-99 ⑫ ⑬ ⑭ | P2 |
+| 2 (chế độ cờ tắt gần như mất test) | **đã đóng** — arch §9.1 hàng 2d2b, §10 K5 | P3 |
+| 3 (câu cờ bật sai với kỳ đã chốt cũ) | **đã đóng** — `D-708`, §11, `ReportingConsts.cs:18-25` | P3 |
+| 4 (rebuild log theo ngày hay theo lượt) | **đã đóng** — SRS §13 | P3 |
 
-Nguyên văn vòng 8, 9, 10: `git show c993fd31:docs/reviews/REP-002-docreview.md`.
+Nguyên văn vòng 11: `git show ffd39434:docs/reviews/REP-002-docreview.md`. Vòng 8, 9, 10: `git show c993fd31:docs/reviews/REP-002-docreview.md`.
 
 ## Nguồn đồ thị đã dùng
 
-- `graph: mcp__codegraph__codegraph_explore "TongHopBaoCaoService ChayLuotAsync ChayKhoangAsync TinhNgayNguonAsync XoaONguonAsync KhoangTongHop ReportAdminAppService ClosePeriodAsync"` → `ClosePeriodAsync` trả `alreadyClosed` ở `:225-228`, tạo kỳ ở `:248-252`, đối chiếu ở `:256-257`; job và rebuild cùng qua `TinhVaGhiAsync`, một UoW cho cả hai nguồn.
-- `graph: mcp__codegraph__codegraph_explore "IDeliveredShipmentReader DeliveredShipmentReader GetPageAsync GetByOrderIdsAsync AnhXaNguonBanHang TuDonHang OrderStatusHistory CongKyChot"` → hai method của cổng giao hàng đã có từ 2a, đúng hợp đồng arch §5.4; danh sách đơn rỗng, trùng hoặc quá 1000 thì ném; `TuDonHang` còn lấy `CreationTime`.
-- `graph: mcp__codegraph__codegraph_explore "XepNgayGhiNhan NapDon ReportingAggregationWorker DoWorkAsync DoiChieuMotNgayAsync DoiChieuKhoangAsync RunReconciliationAsync LuatKyChot ChanNeuDaChot"` → `XepNgayGhiNhan`, `NapDon` chưa có, đúng nhãn kế hoạch; worker chạy một lượt trong một UoW transactional.
+- `graph: mcp__codegraph__codegraph_explore "ReportingAggregationWorker TongHopBaoCaoService NhipJobPhut StaleSeconds AsOfUtc IsStale MocTrong"` → nhịp đọc ở ngữ cảnh host cuối mỗi lượt (`:152-168`); danh sách tenant lấy từ bốn bảng (`:223-241`); Setting nhịp job không có phạm vi tenant.
+- `graph: mcp__codegraph__codegraph_explore "ClosePeriodAsync ReportAdminAppService ReportingLockKeys TongHopTheoTenant ReportingConsts DinhNghiaTheoCo KhongChotKhiTatCo ReopenPeriodAsync"` → `0021` đứng sau nhánh `AlreadyClosed` (`:225-237`); mở kỳ không xét cờ; khoá host giữ nguyên `report:tong-hop`.
+- `graph: mcp__codegraph__codegraph_explore "XepNgayGhiNhan Tinh GiuOMo MocVanDon TuNgayTao BaoDongNgay Xep NapDonMamAsync DemDonGiaoKhongVanDonAsync"` → nhánh `GiuOMo` ở `XepNgayGhiNhan.cs:62-66`; đơn mầm lấy theo mốc giao hoặc lúc xác nhận.
 
 ## Không kiểm được
 
-- 2d1, 2d2a, 2d2b chưa có code: #1 và #2 suy từ thiết kế cộng code hiện tại, chưa chạy. Không chạy `dotnet test`.
-- Không đọc toàn văn ba tệp; phạm vi được giao là phần đổi.
+- Không chạy build, test hay SQL (cổng đang chạy nền). #1, #7 và lỗ hổng ở "Việc ngoài phần đổi" suy từ đọc code, chưa tái hiện.
+- Không đọc toàn văn hai tệp; phạm vi được giao là phần đổi.
