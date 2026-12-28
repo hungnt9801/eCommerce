@@ -195,6 +195,14 @@ const CAS: Ca[] = [
       await expect(page.getByRole("heading", { name: "Biểu đồ doanh thu" })).toBeVisible();
       // D-486: selector `main form b` của `style`/mask bên dưới phải trúng đúng 1 phần tử (đo N218) — trượt ⇒ đỏ.
       await expect(page.locator("main form b")).toHaveCount(1);
+      // D-716 ①(4)(c): cảnh báo *Số cũ* đẩy cả trang xuống nên mask không cứu được ⇒ dòng độ tươi phải có, cảnh báo phải vắng.
+      await expect(page.getByTestId("report-freshness")).toBeVisible();
+      await expect(page.getByText("Số cũ", { exact: true })).toHaveCount(0);
+      // D-718 (3): mask bên dưới che cả hàng giá trị nên ảnh không phân biệt được `—` với số ⇒ bốn ô tổng phải là số.
+      const oTong = page.locator("main .ui-stat-card__value");
+      for (const i of [0, 1, 2, 3]) {
+        await expect(oTong.nth(i)).toHaveText(/^\d{1,3}(\.\d{3})*$/);
+      }
     },
     // Khoảng ngày mặc định = 30 ngày cuộn ⇒ đổi theo NGÀY; mốc tổng hợp + số + biểu đồ đổi theo dữ liệu.
     mask: (page) => [
@@ -206,8 +214,12 @@ const CAS: Ca[] = [
       // ⇒ nhãn header dịch (diff 1710 px). `maskChung` chỉ che `tbody`; mask `thead`.
       page.locator("main table thead"),
       // D-385 (`U49-5`): 4 ô KPI `StatCard` + câu tổng hợp dưới tiêu đề biểu đồ do `money()` sinh.
-      page.locator("main .ui-stat-card__value"),
+      // D-718 (2), khuôn `D-420`: mask CẢ HÀNG value (`__value-row`, rộng theo card) — bbox `__value` rộng theo SỐ CHỮ SỐ
+      // (ô *Đơn hàng* từ 15.000 về `0` theo `D-700`). Ảnh không canh giá trị số; `kiem` canh ô là số.
+      page.locator("main .ui-stat-card__value-row"),
       page.locator("#report-revenue-chart-summary"),
+      // D-716 ①(4)(b): dòng độ tươi mang ngày + giờ tổng hợp, đổi mỗi lượt.
+      page.getByTestId("report-freshness"),
     ],
     // D-386 (`U49-5`): `<input type="date">` rộng theo **glyph ngày đang hiển thị** (Chrome đo được
     // 153 px vs 152 px giữa 2 giá trị) ⇒ hàng lọc lệch ~1 px khi sang ngày. Chuẩn hoá HẸP bề rộng ô ngày
