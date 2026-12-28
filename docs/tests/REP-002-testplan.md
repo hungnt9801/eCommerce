@@ -3,7 +3,7 @@
 - SRS: [`rep-002-bao-cao-doanh-thu-lai-gop.md`](../features/reporting/rep-002-bao-cao-doanh-thu-lai-gop.md) §8.1, §14
 - WP-32, hàng `W32-4`, nhánh `feat/gd3-wp32-bao-cao-lai-gop` · viết phiên `N318`–`N319`, 28/12/2026
 - Lượt 1: testplan và test còn thiếu. Lượt 3: probe HTTP (§4a) và kiểm màn trên Host thật (§4b). Lượt 4: ca cho hai P2 của review và `D-717` (§3a).
-- Ảnh `#19` (§4c): mask và khẳng định đã thêm, **ảnh chuẩn chưa sinh lại** vì có chỗ khác ngoài danh sách của `D-716` ①(4)(a).
+- Ảnh `#19` (§4c): làm xong theo `D-718` — đổi mask bốn ô tổng, thêm khẳng định, đối chứng tắt cờ đạt, sinh lại đúng một ảnh.
 - E2E của hàng: đo ở run CI của hàng, **chưa có số**.
 
 Viết tắt tệp: `U/` = `test/eCommerce.Tests/Reporting/` · `I/` = `test/eCommerce.IntegrationTests/Reporting/` ·
@@ -60,6 +60,8 @@ Viết tắt tệp: `U/` = `test/eCommerce.Tests/Reporting/` · `I/` = `test/eCo
 ## Negative control
 
 Đối chứng của lượt này (`tools/agents/negative-control.ps1` tự ghi dòng). Log đỏ của cả hai là ca test trượt ở `Assert`, không phải lỗi biên dịch.
+`NC-N319-1` (khẳng định bốn ô tổng của ảnh `#19`, §4c): log đỏ trượt ở `toHaveText`, mong `/^\d{1,3}(\.\d{3})*$/`, nhận `—`;
+lệnh test chép tệp vào container `n318-anh`, `pnpm build` rồi chạy ca `#19` (script tạm trong `artifacts/`, không commit).
 Lượt đầu của `NC-N318-2` **không đỏ** (`exit 0`): dữ liệu của ca `TC-04` để tiền VAT bằng `0` ở mọi dòng. Đã thêm `TienVat` vào dữ liệu gieo rồi chạy lại.
 
 | Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
@@ -70,6 +72,7 @@ Lượt đầu của `NC-N318-2` **không đỏ** (`exit 0`): dữ liệu của 
 | 2026-12-28 | NC-N318-4 | modules/Reporting/eCommerce.Reporting.Application/ReportAppService.cs:375 | isolationLevel: IsolationLevel.RepeatableRead -> isolationLevel: IsolationLevel.ReadCommitted | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~Lai_gop__tong_hop_commit_xen_giua | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-28 | NC-N318-5 | modules/Reporting/eCommerce.Reporting.Application/TongHopBaoCaoService.cs:548 | .Where(x => !x.CostMissing) -> .Where(x => x.Id != Guid.Empty) | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~D717_gia_von_duyet_muon__rebuild | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-28 | NC-N318-6 | apps/admin-web/app/[business]/report/revenue/page.tsx:94 | daTongHop ? (bc?.diem ?? []) : [] -> (bc?.diem ?? []) | cd apps/admin-web; pnpm exec vitest run lib/report-revenue-page.test.ts; exit $LASTEXITCODE | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-28 | NC-N319-1 | apps/admin-web/components/report/RevenueStats.tsx:41 | daTongHop ? money(n) -> daTongHop && n !== 0 ? money(n) | pwsh -NoProfile -File D:/Projects/Tools/eCommerce/artifacts/agents/n319-anh/nc-run.ps1 | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 
 ### Đã có từ `W32-2` — nguồn: [handover N316](../nhanh/handover-n316.md) §1
 
@@ -155,7 +158,11 @@ Không chạy lại ở lượt này: `eCommerce.IntegrationTests`, `pnpm build`
 | `pnpm lint` | exit 0, 0 error, 22 warning, cả 22 nằm trong script tạm gitignored `apps/admin-web/e2e/.run/` của lượt 3 |
 | `pnpm test` | 605/605, 28 tệp |
 
-Không chạy ở phiên `N319`: `dotnet build`, `dotnet test` (từ lượt 4 không tệp .NET nào đổi), `pnpm build`, `gen:api`, E2E, `kiem-tat-ca.ps1`.
+Đo lại ở phiên `N319` sau khi làm `D-718`, trên HEAD `30e53eab` cộng spec và ảnh `#19` chưa commit: `pnpm typecheck` exit 0;
+`pnpm lint` exit 0 (0 error, 22 warning); `pnpm test` exit 0, 605/605, 28 tệp.
+
+Không chạy ở phiên `N319`: `dotnet build`, `dotnet test` (từ lượt 4 không tệp .NET nào đổi), `gen:api`, E2E, `kiem-tat-ca.ps1`.
+`pnpm build` chỉ chạy trong container ảnh (§4c), không tính là bằng chứng cổng.
 
 ## 4a. Lượt 3 — Host thật, probe HTTP (`D-716` ①(5))
 
@@ -274,15 +281,15 @@ Nguyên nhân của chỗ 3 (suy ra từ mã và DB, **chưa** chạy đối ch�
   `E2E-DH-*`, không đơn nào `Delivered`; `RptAggDailySales` chỉ có dòng nguồn bán lẻ (`30000`), không có dòng nguồn đơn hàng.
 - Ảnh chuẩn đang commit (`824b24a0`, 26/12) sinh trước `a68a277e` (27/12), khi đơn còn tính theo ngày tạo.
 
-**Kết luận (a):** chỗ 3 nằm ngoài danh sách ⇒ theo `D-716` ①(4)(a) **không sinh lại ảnh chuẩn**. `git status` trên
-`e2e/visual/__screenshots__/` rỗng. Chờ quyết định; không thấy lỗi giao diện nào cần giao `fe`.
+**Kết luận (a):** chỗ 3 nằm ngoài danh sách ⇒ theo `D-716` ①(4)(a) lượt `N318` **không sinh lại ảnh chuẩn**. `D-718` (1) nhận
+thêm chỗ 3, 4, 5 vào danh sách được phép, không giao `fe`; phần làm tiếp ở mục *Lượt `D-718`* dưới đây.
 
 ### (b)(c) Spec
 
 `01-tinh.spec.ts`, ca `#19`: thêm mask `getByTestId("report-freshness")`; trước khi chụp khẳng định dòng độ tươi hiện và chữ *Số cũ* không có.
 Không đổi ngưỡng, `retries`, mask chung.
 
-### Phép đo trên ảnh ứng viên (chưa thay ảnh chuẩn, không phải bằng chứng cho (d))
+### Phép đo trên ảnh ứng viên cũ (mask cũ; theo `D-718` (5) không dùng làm bằng chứng)
 
 Ảnh ứng viên: `artifacts/agents/n318-anh/ung-vien/19-report-revenue-actual.png`, md5 `566b5cf0c24295c9cc0982d6a555d444`
 (`playwright.cand.config.ts` chỉ đổi `snapshotPathTemplate` sang `__candidate__/`; `playwright.nc0.config.ts` thêm `maxDiffPixelRatio: 0`).
@@ -304,11 +311,67 @@ Lượt đạt không in lệnh, nên ngưỡng của chúng suy từ tên log v
 Lượt cả bộ 94 ca với ảnh ứng viên (235 ảnh chuẩn còn lại giữ nguyên byte) bị máy tắt cắt ngang: 39 ca đạt, 0 trượt, trong đó có `#19`.
 **Không** tính là cả bộ đạt.
 
+### Lượt `D-718` (phiên `N319`) — mask mới, đối chứng tắt cờ, sinh lại ảnh
+
+**Spec (`D-718` (2)(3)).** Ở ca `#19`, mask `main .ui-stat-card__value` đổi thành `main .ui-stat-card__value-row`; thêm khẳng định bốn
+`main .ui-stat-card__value` đầu khớp `^\d{1,3}(\.\d{3})*$`. **Ảnh không canh giá trị số** (cả hàng giá trị bị che); ảnh canh nhãn, khung ô,
+bố cục. Khẳng định chỉ canh "là số, không phải `—`"; con số do test backend giữ.
+
+**Cách chạy.** Container `n318-anh`, mã `git archive` của `b1248ca2` cộng spec mới (md5 khớp bản trên repo), DB nháp
+`ecommerce_n318_anh` ở trạng thái còn lại sau `N318` (không dựng lại). Lệnh chạy trong `/work/apps/admin-web`; mỗi lượt ca `#19` là:
+
+`pnpm exec playwright test -c e2e/visual/<config> -g "#19 report/revenue" --retries=0 [tham số thêm]`
+
+`--retries=0` chặt hơn mặc định khi `CI=true` (1 lần thử lại); không tệp cấu hình nào của repo bị sửa. Đọc chữ trong ô bằng một spec
+tạm chỉ nằm trong container (đã xoá): `pnpm exec playwright test -c e2e/visual/playwright.visual.config.ts zz-n319-doc-o --retries=0`,
+`N319_AGG=1` thì gọi `POST /api/v1/reports/aggregate` cho ngày `28/12` trước khi đọc.
+
+**Đối chứng tắt cờ (`D-718` (4)) — đạt.** DB: 3 đơn `E2E-DH-*` chưa huỷ, tạo ngày `28/12` (giờ VN), tổng `45.000`.
+
+| # | Cờ `Reporting__DonHangTheoMocGiao` | Bước | Kết quả | Exit |
+|---|---|---|---|---|
+| 1 | không đặt (bật) | ảnh ứng viên mới: `playwright.cand.config.ts`, `--update-snapshots=all` | 1 passed, md5 `756ec0cfe9530ac7e752a2d05a76b591` | 0 |
+| 2 | không đặt (bật) | đọc ô | Tổng `60.000` · Bán lẻ `60.000` · Đơn hàng `0` · Chứng từ `3` | 0 |
+| 3 | `false` | `aggregate` (`HTTP STATUS 200`) rồi đọc ô | Tổng `105.000` = `60.000` + `45.000` · Bán lẻ `60.000` · Đơn hàng `45.000` = 15.000 × 3 · Chứng từ `6` | 0 |
+| 4 | `false` | ca `#19` so ảnh ứng viên chụp lúc cờ bật, `playwright.cand.config.ts` (`0.001`) | 1 passed | 0 |
+| 5 | `false` | như trên, `playwright.nc0.config.ts` (ngưỡng `0`) | 1 passed | 0 |
+| 6 | `false` | đọc ô lại sau 4 và 5 | không đổi so với dòng 3 | 0 |
+| 7 | không đặt (bật lại) | `aggregate` (`HTTP STATUS 200`) rồi đọc ô | Tổng `60.000` · Đơn hàng `0` · Chứng từ `3` | 0 |
+
+Bề rộng hàng giá trị là `243` px ở cả hai trạng thái cờ; bề rộng chữ ô *Đơn hàng* đổi `15` → `82` px mà ảnh vẫn khớp.
+
+**Sinh lại và đo (`D-718` (5), `D-716` ①(4)(d)).** Giờ là UTC của container, từ `27/12 23:56` sang `28/12`.
+
+| Giờ bắt đầu | Config · tham số thêm | Việc | Kết quả | Exit |
+|---|---|---|---|---|
+| 23:56:45 | `playwright.visual.config.ts` · `--update-snapshots=all` | sinh lại `19-report-revenue.png` | 1 passed, md5 `756ec0cf…` (trùng ảnh ứng viên mới) | 0 |
+| 23:58:22 | `playwright.visual.config.ts` (`0.001`) | đạt lượt 1 | 1 passed, không ca skip | 0 |
+| 00:00:25 | `playwright.visual.config.ts` (`0.001`) | đạt lượt 2, cách lượt 1 hơn một phút | 1 passed, không ca skip | 0 |
+| 00:01:40 | `playwright.nc0-chuan.config.ts` (ảnh chuẩn, ngưỡng `0`) | có mask độ tươi | 1 passed | 0 |
+| 00:02:10 | như trên | **bỏ** dòng mask `report-freshness` | **1 failed**, 19 618 pixel, đúng dải dòng độ tươi | 1 |
+| 00:02:35 | như trên | khôi phục spec (md5 khớp) | 1 passed | 0 |
+| 00:06:06 | `playwright.visual.config.ts` | `NC-N319-1`: ô `0` hiện `—`, đã `pnpm build` | **1 failed** ở khẳng định bốn ô | 1 |
+| 00:10:39 | `playwright.visual.config.ts` | khôi phục mã, `pnpm build` lại | 1 passed | 0 |
+
+`playwright.nc0-chuan.config.ts` là tệp tạm trong container (đã xoá): `playwright.visual.config.ts` cộng `maxDiffPixelRatio: 0`.
+
+**So pixel** (`python -I artifacts/agents/n319-anh/so.py a.png b.png`, ảnh 1440×900):
+
+- Ảnh chuẩn mới so ảnh ứng viên cũ (md5 `566b5cf0…`): 21 812 pixel khác, **cả** nằm trong bốn hàng giá trị (`y 331–358`), ngoài đó `0` —
+  đúng điều kiện của `D-718` (5).
+- Ảnh chuẩn mới so ảnh chuẩn cũ (md5 `f35adf4c…`), sau khi bù độ dời 34 px: vùng `y < 249` và thanh bên khác `0`; phần thân chỉ khác ở bốn
+  hàng giá trị và 24 pixel ở hai mép vùng mask nhãn trục; thêm dòng độ tươi mới. Đều trong danh sách của `D-716` ①(4)(a) và `D-718` (1).
+- `git diff --name-only` trên `__screenshots__/`: một tệp; thư mục vẫn 236 tệp.
+
+Ghi nhận: đơn trong DB nháp có `CreationTime` `01:51`–`02:04` UTC `28/12`, muộn hơn đồng hồ lúc chạy lượt này (đồng hồ máy đã lùi giữa
+hai phiên). Vẫn cùng ngày `28/12` giờ VN và không thấy ảnh hưởng tới phép đo. Log ở `artifacts/agents/n319-anh/logs/` (không commit).
+
 ## 5. Chưa phủ / nợ
 
 | Nợ | Lý do | Chủ · hạn |
 |---|---|---|
-| Ảnh chuẩn `19-report-revenue.png` chưa sinh lại (`D-716` ①(4)(d)) | ô *Đơn hàng* khác ngoài danh sách được phép (§4c) | ORCH xin quyết định · `W32-4`, trước lượt G6 của `W32-5` |
+| Cả bộ so ảnh chưa chạy trọn với ảnh `#19` mới | `D-718` chỉ đòi ca `#19`; lượt cả bộ của `N318` bị cắt ngang (§4c) | run CI của hàng (bước 27) |
+| Ảnh `#19` không canh giá trị bốn ô tổng | mask cả hàng giá trị (`D-718` (2)) | chấp nhận theo `D-718`; con số do test backend giữ |
 | E2E toàn bộ | không chạy cục bộ làm cổng; đo ở run CI của hàng | run CI của hàng |
 | `F1` (P3, chưa xác nhận là lỗi sản phẩm) | §4b, `REP-002-c-review` #2 | đo lại trên bản standalone hoặc Linux trước khi mở nợ Web Admin |
 | Các mục *Chưa kiểm được* ở §4b | lượt 3 | `qa` · trước release |
