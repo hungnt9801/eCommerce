@@ -40,7 +40,9 @@
 Cấu hình đọc qua section **`Reporting`** (`ReportingApplicationModule.cs`
 `Configure<ReportingOptions>(… GetSection("Reporting"))`; lớp
 `modules/Reporting/eCommerce.Reporting.Domain/ReportingOptions.cs`) — các khoá trong bảng **không** phải
-`SettingDefinition` (trừ dòng nhịp job). Mọi khoá có **mặc định đúng** trong code ⇒ chạy được khi không cấu hình.
+`SettingDefinition` (trừ dòng nhịp job). Ba khoá `Reporting:*` trong bảng có **mặc định đúng** trong code ⇒ chạy được
+khi không cấu hình. **Ngoại lệ** (từ `WP-32`): `Reporting:DonHangTheoMocGiao` mặc định `true`, production **phải**
+đặt `false`; xem [`REP-002-deploy`](REP-002-deploy.md) §2.
 
 | Tên | Kiểu | Mặc định | Nơi đọc | Ghi chú |
 |---|---|---|---|---|

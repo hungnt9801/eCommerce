@@ -112,10 +112,10 @@ WHERE "Name" = 'eCommerce.Reports.GrossMargin';                                 
 |---|---|---|
 | Lỡ khởi động Host khi **chưa** đặt cờ `false` | Đặt `false`, khởi động lại, rebuild `DoanhThu` **toàn khoảng mở** | Job tự động chỉ đọc lại vài ngày, không tự sửa hết ngày cũ |
 | Cờ đã bật, cần tắt | Đặt `false`, khởi động lại, rebuild `DoanhThu` khoảng mở, đối chiếu từng kỳ đã chốt lúc cờ bật | Runbook §7.4, hàng "Tắt cờ sau khi đã chốt kỳ". Không bắt buộc mở kỳ (`D-707`) |
-| Migration `ShippingHub` (cột mốc giao) | Triển khai lại bản trước; để nguyên cột, index, CHECK. **Không** chạy `Down` | Bản trước không ghi cột; `Delivered` là trạng thái hấp thụ nên CHECK không chặn bản trước |
-| Migration `Reporting` (giá vốn, phí) | Triển khai lại bản trước; **giữ `DEFAULT true`** của `CostMissing` | Bản trước ghi dòng không có cột mới ⇒ `CostMissing = true`, 5 cột phí `NULL`, thoả CHECK. Ngày bản trước ghi lại **mất giá vốn đã chụp**; nâng cấp lại sẽ tra giá theo thời điểm mới |
-| Số liệu `Rpt*` sai | Sửa nguyên nhân rồi `POST /api/v1/reports/rebuild` (`fromDate`, `toDate`, `projection: 0`, `reason`; ≤ 366 ngày) | Kỳ đã chốt phải mở trước (`0011`) |
-| Code `Host` | Triển khai lại bản trước | **Đọc §4.1 trước** nếu cờ đã từng bật |
+| Migration `ShippingHub` (cột mốc giao) | Triển khai lại bản trước; để nguyên cột, index, CHECK. **Không** chạy `Down` | Bản trước không ghi cột; `Delivered` là trạng thái hấp thụ nên CHECK không chặn bản trước. **Sau khi lùi làm §4.2** |
+| Migration `Reporting` (giá vốn, phí) | Triển khai lại bản trước; **giữ `DEFAULT true`** của `CostMissing` | Bản trước ghi dòng không có cột mới ⇒ `CostMissing = true`, 5 cột phí `NULL`, thoả CHECK. Ngày bản trước ghi lại **mất giá vốn đã chụp**; nâng cấp lại sẽ tra giá theo thời điểm mới. **Sau khi lùi làm §4.2** |
+| Số liệu `Rpt*` sai | Sửa nguyên nhân rồi `POST /api/v1/reports/rebuild` (`fromDate`, `toDate`, `projection: 0`, `reason`; ≤ 366 ngày) | Rebuild không chạm kỳ đã chốt (`0011`); chỉ mở kỳ khi kế toán đồng ý sửa số đã chốt. Đang chạy bản trước thì đọc §4.2 trước khi rebuild |
+| Code `Host` | Triển khai lại bản trước | **Đọc §4.1 trước** nếu cờ đã từng bật. **Sau khi lùi làm §4.2, mọi trường hợp** |
 | FE | Triển khai lại `admin-web` bản trước, **trước** khi lùi Host | FE mới gọi `gross-margin` của Host cũ sẽ lỗi vùng lãi gộp |
 | Quyền `GrossMargin` | Thu quyền khỏi role (`D-701`), 0 code | `DbMigrator` cấp **lại** cho `admin` mỗi lần chạy ⇒ thu lại sau mỗi lần |
 | Job đọc lại / nhịp | Đổi Setting `Reporting.NhipJobPhut`, `Reporting.LookbackNgay` | Không có công tắc tắt job. Bản trước đọc lại khoá `Reporting:NhipJobPhut` (mặc định `15`) |
@@ -172,14 +172,37 @@ Các câu SQL giả định `GioLechUtc = 7`.
    FROM lech l WHERE l.ngay_fact <> l.ngay_tao GROUP BY 1, 2, 3, 4 ORDER BY 1, 2;
    ```
 
-   Còn dòng: dừng, hỏi kế toán. `fact_o_ky_chot` đúng thì phải mở kỳ chứa `ngay_fact`; `ngay_tao_da_chot` đúng thì phải
-   mở kỳ chứa `ngay_tao`; cả hai đúng thì mở cả hai. Mở xong làm lại bước 1. Kỳ đã mở không chốt lại được trên bản mới
-   khi cờ tắt (`0021`). Cả hai cột đều sai thì bước 1 chưa chạy đủ khoảng. Không còn dòng nào mới triển khai bản trước.
-4. Sau khi lùi, bản trước không đọc lại ngày của mốc; rebuild từng ngày sau khi ngày đó kết thúc, như trước `WP-32`.
-   **Không** rebuild cả khoảng mở trên bản trước, vì mất giá vốn đã chụp.
+   Đọc kết quả theo hai cột:
 
-Chỉ bỏ qua mục này khi chắc chắn mọi instance của bản mới **luôn** chạy với `false`. Không chắc thì làm từ bước 1. Host
-từng khởi động khi thiếu khoá cấu hình cũng là đã bật.
+   | `fact_o_ky_chot` | `ngay_tao_da_chot` | Làm gì |
+   |---|---|---|
+   | đúng | đúng | Để nguyên, không chặn việc lùi, kể cả khi hai ngày thuộc hai kỳ khác nhau. Bản trước ném `0011` ở cả hai ngày trước khi xoá. Không mở lại các kỳ đó khi còn chạy bản trước |
+   | đúng | sai | Dừng, hỏi kế toán. Bản trước vấp `23505` nếu rebuild `ngay_tao` |
+   | sai | đúng | Dừng, hỏi kế toán. Bản trước xoá mất dòng, không báo lỗi, nếu rebuild `ngay_fact` |
+   | sai | sai | Bước 1 chưa chạy đủ khoảng: làm lại bước 1 |
+
+   Hai hàng "hỏi kế toán" có hai lựa chọn, không bắt buộc mở kỳ (`D-707` (5)):
+
+   - **Không mở kỳ:** ghi lại danh sách ngày còn mở (`ngay_tao` ở hàng thứ hai, `ngay_fact` ở hàng thứ ba) và **cấm
+     rebuild các ngày đó trên bản trước**.
+   - **Mở kỳ** chứa ngày đã chốt, rồi làm lại từ bước 1. Số đã chốt có thể đổi, và kỳ không chốt lại được trên bản mới
+     khi cờ tắt (`0021`). Mở một kỳ có thể biến dòng "cả hai đúng" thành "chỉ một đúng", kéo theo phải mở dần các kỳ
+     trước.
+
+   Triển khai bản trước khi chỉ còn hàng "cả hai đúng", hoặc khi kế toán đã chọn không mở kỳ cho các hàng còn lại.
+
+Chỉ bỏ qua §4.1 khi chắc chắn mọi instance của bản mới **luôn** chạy với `false`. Không chắc thì làm từ bước 1. Host
+từng khởi động khi thiếu khoá cấu hình cũng là đã bật. §4.2 **không** được bỏ qua.
+
+### 4.2. Sau khi lùi, mọi trường hợp
+
+Áp dụng cả khi cờ luôn tắt. Suy từ code, **chưa chạy lùi thật**.
+
+- Bản trước chỉ tổng hợp từ mốc + 1 và không đọc lại ngày của mốc. Ngày lùi và các ngày sau đó thiếu phần bán lẻ, đơn
+  hàng phát sinh sau lượt tổng hợp đầu tiên của ngày, không có lỗi, cho tới khi rebuild.
+- Rebuild `DoanhThu` **từng ngày sau khi ngày đó kết thúc**, như trước `WP-32`.
+- **Không** rebuild cả khoảng mở trên bản trước, vì mất giá vốn đã chụp.
+- Trừ các ngày bị cấm rebuild ở §4.1 bước 3.
 
 ## 5. Cổng (số đo thật)
 
