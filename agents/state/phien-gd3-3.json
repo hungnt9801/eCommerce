@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-447, D-561",
   "ghiChu": "Chuỗi gd3-3 (D-561): tài liệu 6 mã đỏ cứng → người + kế toán ký (T-n) song song WP-54 hạ tầng CI → WP-28 → 30 → 32 → 33 → 34 → 29; SHP-004 + P10 sang chuỗi sau.",
-  "capNhat": "2026-12-28T07:55:15+07:00",
+  "capNhat": "2026-12-28T09:02:17+07:00",
   "rows": [
     {
       "id": "T-28",
@@ -821,15 +821,17 @@
       "dependsOn": [
         "W32-4"
       ],
-      "status": "chua",
-      "phien": [],
+      "status": "xong",
+      "phien": [
+        "N320"
+      ],
       "nhanh": "feat/gd3-wp32-bao-cao-lai-gop",
       "buoc": "F6–G6",
-      "evidence": null,
-      "ghiChu": "D-561",
-      "handover": null,
-      "batDau": null,
-      "xongLuc": null
+      "evidence": "G6 CI run 52299901305 (D-447, workflow_dispatch Linux attempt 1, head 98aadbe9): Passed 27/27; unit 6557; integration 1264/1264; DB 25/25; test cong 92/92; E2E 173/173; visual 94; sau head chi docs/** agents/state/**; G4 18/18 BR exit 0; G5 PASS P1=0; docreview vong 16 DOC-OK; docs/ops/REP-002-deploy.md; D-719; FF tich-hop/gd3-3 2d064d97..e0d36a29",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n320.md",
+      "batDau": "2026-12-28T07:57:46+07:00",
+      "xongLuc": "2026-12-28T09:02:17+07:00"
     },
     {
       "id": "W33-1",
