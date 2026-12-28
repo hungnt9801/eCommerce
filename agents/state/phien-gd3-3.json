@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-447, D-561",
   "ghiChu": "Chuỗi gd3-3 (D-561): tài liệu 6 mã đỏ cứng → người + kế toán ký (T-n) song song WP-54 hạ tầng CI → WP-28 → 30 → 32 → 33 → 34 → 29; SHP-004 + P10 sang chuỗi sau.",
-  "capNhat": "2026-12-28T22:24:00+07:00",
+  "capNhat": "2026-12-29T00:35:10+07:00",
   "rows": [
     {
       "id": "T-28",
@@ -845,7 +845,7 @@
       "dependsOn": [
         "W32-5"
       ],
-      "status": "dang-lam",
+      "status": "bi-chan",
       "phien": [
         "N321",
         "N322"
@@ -853,9 +853,31 @@
       "nhanh": "feat/gd3-wp33-bao-cao-ton-kenh",
       "buoc": "F0–F2b",
       "evidence": null,
-      "ghiChu": "D-561",
+      "ghiChu": "F0-F2b xong (DOC-OK 0 P1: SRS REP-003 v0.13, REP-003-arch v0.4, rep-001 v0.11, SHA 04e17462); G1/G2 can nguoi (danh sach do) - hang W33-n",
       "handover": null,
       "batDau": "2026-12-28T22:24:00+07:00",
+      "xongLuc": null
+    },
+    {
+      "id": "W33-n",
+      "dot": "WP-33",
+      "loai": "nguoi",
+      "ma": [
+        "REP-003"
+      ],
+      "noiDung": "**Người** (kiêm kế toán) ký gắn SHA `04e17462`: phần đổi SRS `rep-003` v0.8→v0.13 (§15.4 nhóm A–D; mục 12 tuổi tồn ký riêng) + G2 `REP-003-arch` v0.4 + `rep-001` v0.11; chọn nơi làm `D-727`; một dòng \"Đã duyệt\" trong `docs/bien-ban-duyet-gd3-3-wp33-<ngày>.md`; chưa ký ⇒ không chạy lát `W33-2` nào",
+      "vai": "người",
+      "dependsOn": [
+        "W32-5"
+      ],
+      "status": "chua",
+      "phien": [],
+      "nhanh": "feat/gd3-wp33-bao-cao-ton-kenh",
+      "buoc": "Ký G2 đỏ cứng",
+      "evidence": null,
+      "ghiChu": "Handover N322",
+      "handover": null,
+      "batDau": null,
       "xongLuc": null
     },
     {
@@ -868,7 +890,8 @@
       "noiDung": "F3 BE: domain + app service + endpoint + migration (expand-only, pg_dump trước khi áp) + test đơn vị",
       "vai": "be",
       "dependsOn": [
-        "W33-1"
+        "W33-1",
+        "W33-n"
       ],
       "status": "chua",
       "phien": [],
