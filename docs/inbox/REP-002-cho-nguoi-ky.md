@@ -70,7 +70,7 @@ Các lát 2a, 2b, 2b2, 2c, 2c2, 2e, 2g không chờ câu nào, chỉ chờ chữ
 
 Sau khi có trả lời: BA chép đúng chữ "sẽ thay"/"sẽ thêm" vào SRS, DOCREV kiểm phần đổi.
 
-## Bổ sung 28/12/2026 — ký lại `REP-001` v0.9 và phần đổi của `REP-002` v0.21, v0.22
+## Bổ sung 28/12/2026 — ký lại `REP-001` v0.9 và phần đổi của `REP-002` v0.21, v0.22, v0.23
 
 Việc 1–5 ở trên đã xong ngày 26/12 ([biên bản](../bien-ban-duyet-gd3-3-wp32-2026-12-26.md), `REP-001` ký ở v0.7). Còn chờ ký phần đổi sau đó: [`REP-001`](../features/reporting/rep-001-read-model-job-tong-hop.md) §15.4, dòng v0.8 và v0.9. Cần trước khi bật cờ `Reporting:DonHangTheoMocGiao` ở production.
 
@@ -79,3 +79,10 @@ Việc 1–5 ở trên đã xong ngày 26/12 ([biên bản](../bien-ban-duyet-gd
 - **Đi kèm, `D-711`:** lượt tổng hợp tự động đọc lại cả ngày cuối cùng job đã chạy, để job nghỉ dài không làm thiếu doanh thu ngày đó. Quyết định này cũng đổi chữ đã ký ở [`REP-002`](../features/reporting/rep-002-bao-cao-doanh-thu-lai-gop.md) §4.2 và TC-94 (b), xem §15.3 dòng v0.21.
 - **Điểm cần ký, `D-714` (`REP-002` v0.22, §6.1, §10, BR-013):** khi lọc một mã hàng ở báo cáo lãi gộp, tổng của kỳ vẫn là tổng của **mọi** mã hàng; chỉ bảng hàng thu hẹp. Màn hình phải ghi rõ *"tổng của mọi SKU trong kỳ, không riêng SKU đang lọc"*. Nếu yêu cầu bắt buộc có giá vốn thì một mã khác thiếu giá vốn cũng làm báo cáo bị từ chối (`Reports:0018`). Vì sao: chiết khấu và phí không chia theo mã hàng, nên không có tổng đúng cho riêng một mã.
 - **Đi kèm, `D-714`:** phản hồi lãi gộp báo được "chưa tổng hợp" thay vì hiện 0, nhưng không lặp lại ngày tổng hợp mới nhất và câu giải thích doanh thu; hai thứ đó lấy từ báo cáo doanh thu trên cùng trang (ngoại lệ mới của BR-013). Tổng lãi gộp vẫn phải khớp 0 đồng với các mã hàng, không nới.
+- **Điểm cần ký (kế toán), `D-717` (`REP-002` v0.23, §5.2.2):**
+  - **Chữ cũ:** giá vốn duyệt muộn "vẫn vào được khi kỳ còn mở".
+  - **Chữ mới:** giá vốn duyệt muộn chỉ vào khi ngày đó được tính lại, tức ngày còn trong khoảng tự đọc lại (mặc định 3 ngày) hoặc có người chạy tính lại khoảng đó. Ngày cũ hơn không tự cập nhật.
+  - **Hệ quả:** phần mềm **không** chặn chốt kỳ khi còn dòng thiếu giá vốn; doanh thu vẫn đúng, lãi gộp để trống kèm cờ. Duyệt xong giá vốn của một kỳ thì phải chạy tính lại kỳ đó và xem số dòng còn thiếu, rồi mới chốt. Các bước: [`REP-002-arch`](../features/reporting/REP-002-arch.md) §7.4.
+  - **Vì sao không chặn:** tính giá vốn tự động mặc định tắt, nên nơi không dùng giá vốn, hoặc có một mã hàng không bao giờ có giá vốn, sẽ không chốt được kỳ nào.
+- **Đi kèm (`REP-002` v0.23, §4.2), chỉ áp khi cờ bật:** khi chạy tính lại một khoảng ngày, phần mềm có thể ghi lại cả ngày giao nằm **ngoài** khoảng đó, nếu trong khoảng có đơn được đối soát mà giao ở ngày khác. Bỏ phần này thì doanh thu của đơn đó có thể không bao giờ vào báo cáo. Ngày thuộc kỳ đã chốt không bị ghi.
+- **Đi kèm (`REP-002` v0.23, §10):** khoảng chưa tổng hợp thì màn doanh thu không hiện bảng, biểu đồ để trống, nút xuất CSV bị khoá. Câu hướng dẫn chạy tổng hợp hiện cho **mọi** người xem; chữ cũ là "nếu có quyền". Chạy tổng hợp vẫn cần quyền.

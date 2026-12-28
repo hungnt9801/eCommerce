@@ -1,7 +1,7 @@
 # `REP-002` — Kiến trúc liên module: doanh thu theo mốc giao + lãi gộp (`WP-32`)
 
 > **v0.11**, vai **ARCH**, phiên **N318**, chuỗi `gd3-3`, hàng `W32-4`, nhánh `feat/gd3-wp32-bao-cao-lai-gop`. Mọi lát BE đã có code (§9.1).
-> Thiết kế kỹ thuật của [`rep-002`](./rep-002-bao-cao-doanh-thu-lai-gop.md) (gọi là **SRS**, đang ở v0.22), phần `ShippingHub` mà [`shp-002`](../shipping/shp-002-webhook-trang-thai-van-don.md) v0.4.23 giao cho `WP-32`, và hai câu mới ở BR-012 của [`rep-001`](./rep-001-read-model-job-tong-hop.md) (§4.4). Không code, không sinh migration, không sửa SRS.
+> Thiết kế kỹ thuật của [`rep-002`](./rep-002-bao-cao-doanh-thu-lai-gop.md) (gọi là **SRS**, đang ở v0.23), phần `ShippingHub` mà [`shp-002`](../shipping/shp-002-webhook-trang-thai-van-don.md) v0.4.23 giao cho `WP-32`, và hai câu mới ở BR-012 của [`rep-001`](./rep-001-read-model-job-tong-hop.md) (§4.4). Không code, không sinh migration, không sửa SRS.
 > Người ký 26/12/2026 ([biên bản](../../bien-ban-duyet-gd3-3-wp32-2026-12-26.md)): tệp này v0.5 (G2), SRS v0.15, `shp-002` v0.4.23, `rep-001` v0.7.
 >
 > **Quyết định nền:** `D-566`…`D-572`, `D-577`, `D-578`, `D-581`, `D-183`, `D-610`, `D-622`/`D-623`, `D-631`, `D-172`/`D-273`, `D-171`.
@@ -995,7 +995,7 @@ Phần `D-696` (4) để `arch` chọn: đối chiếu và chốt kỳ dùng chu
 - [x] Mỗi thay đổi schema có migration expand-only và đường lùi; index unique mới chỉ ở §7.3, có `NULLS NOT DISTINCT`.
 - [x] Mỗi lát có test và điểm xanh. Mốc ≤ 600 dòng **không** đạt ở lát đã xong nào nếu tính cả test (§9.1).
 - [x] Đã đo: `lock_timeout` áp cho advisory lock trên PostgreSQL 17.12.
-- [x] Mọi ca TC-80…TC-100 của SRS v0.22, kể cả từng ca con thêm ở v0.14, có lát nhận; mọi ca ⬜ còn lại có hàng nhận (§9.1).
+- [x] Mọi ca TC-80…TC-100 của SRS v0.23, kể cả từng ca con thêm ở v0.14, có lát nhận; mọi ca ⬜ còn lại có hàng nhận (§9.1).
 - [x] Đã có ca đo trong code từ lát 2b, `2b2` (ARCH không tự chạy lại): lưu trước câu đếm (TC-95), hạn lệnh so với hạn khoá (§4.2), resolve port trong Host (TC-85).
 - [ ] Chưa đo: kỳ chốt trong khi chưa có mốc hoặc mốc chưa tới cuối kỳ, gỡ kỳ đã lỡ chốt có ngày cuối ở tương lai (§7.4), kế hoạch truy vấn của hai index mới, thời gian job với 100.000 dòng (TC-66), bốn câu `DISTINCT` tenant (§5.7).
 
