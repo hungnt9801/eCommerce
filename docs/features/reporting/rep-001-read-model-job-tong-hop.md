@@ -8,7 +8,7 @@
 | **Ưu tiên** | **Must have** — là **nền** của `REP-002`, `REP-003`, `ACC-001` |
 | **Trạng thái** | 🟡 `Draft` — chờ review |
 | **Người viết / người review** | *(điền)* / **Kiến trúc trưởng + Kế toán** |
-| **Phiên bản / ngày** | `v0.9 — 28/12/2026`: chặn chốt kỳ chưa kết thúc (`D-712`, TẠM CHỐT), khoảng tự động gồm ngày của mốc (`D-711`); **v0.8 và v0.9 chưa ký, chờ người ký ở `W32-n`**. `v0.8 — 26/12/2026`: thêm mã `0021` (`D-705`, TẠM CHỐT) vào `v0.7`, bản đã ký cùng ngày (gồm v0.5, v0.6 — [biên bản 26/12/2026](../../bien-ban-duyet-gd3-3-wp32-2026-12-26.md)); §15.4 |
+| **Phiên bản / ngày** | `v0.10 — 28/12/2026`: §3.1 thêm luật kết thúc lượt `Running` chết và luật chỉ `Rebuild` chạy tiếp được (`D-719`, TẠM CHỐT; code ở `WP-33`), **chưa ký**. `v0.9 — 28/12/2026`: chặn chốt kỳ chưa kết thúc (`D-712`, TẠM CHỐT), khoảng tự động gồm ngày của mốc (`D-711`); **v0.8 và v0.9 chưa ký, chờ người ký ở `W32-n`**. `v0.8 — 26/12/2026`: thêm mã `0021` (`D-705`, TẠM CHỐT) vào `v0.7`, bản đã ký cùng ngày (gồm v0.5, v0.6 — [biên bản 26/12/2026](../../bien-ban-duyet-gd3-3-wp32-2026-12-26.md)); §15.4 |
 | **Tài liệu liên quan** | `XC-001` (Money/làm tròn) · `XC-002` (outbox/inbox, ETO, `AggregateVersion`) · `XC-003` (khoá phân tán) · `XC-005` (log/metric) · `XC-006` (thuế GTGT, Mẫu 01) · `REP-002` · `REP-003` · `ACC-001` · `INV-001` (ledger append-only) · `SHP-002/003/004` (nguồn dữ liệu COD — có cảnh báo bảo mật) · `docs/implementation-plan.md` · `docs/structure-and-techstack.md` |
 
 ---
@@ -179,8 +179,8 @@ stateDiagram-v2
     Running --> Succeeded : «moi cua so da commit»
     Running --> PartiallySucceeded : «co cua so loi nhung con chay tiep duoc»
     Running --> Failed : «loi khong the chay tiep»
-    PartiallySucceeded --> Running : «chay tiep tu checkpoint»
-    Failed --> Running : «chay tiep tu checkpoint»
+    PartiallySucceeded --> Queued : «chay tiep tu checkpoint, chi luot Rebuild»
+    Failed --> Queued : «chay tiep tu checkpoint, chi luot Rebuild»
     Succeeded --> [*]
 ```
 
@@ -191,10 +191,13 @@ stateDiagram-v2
 | `Running` | `Succeeded` | `WindowsDone == WindowsTotal` | ghi `FinishedAtUtc` | Chuyển sai ⇒ **`Reports:0015`** |
 | `Running` | `PartiallySucceeded` | Có cửa sổ lỗi **và** `WindowsDone > 0` | ghi `LastErrorCode`, giữ `CheckpointDate` | — |
 | `Running` | `Failed` | Lỗi hạ tầng / cửa sổ đầu lỗi (`WindowsDone == 0`) | ghi `LastErrorCode` + `FinishedAtUtc` + log `Error` | — |
-| `PartiallySucceeded`/`Failed` | `Queued` | Người có `Reports.Rebuild` gọi *chạy tiếp* (`POST …/rebuild/{runId}/resume`) | `YeuCauChayLai`; worker chạy từ **`CheckpointDate + 1`** (`ReportRebuildWorker.cs:123`) | `CheckpointDate` **rỗng** ⇒ **`Reports:0017`** (`RepRunLog.cs:250-255`) — phải `Rebuild` tường minh |
+| `Running` (**không còn ai chạy**: Host dừng giữa lượt, hoặc bước ghi trạng thái cuối tự lỗi) | `Succeeded` / `PartiallySucceeded` / `Failed` | ⬜ `WP-33` (`D-719`, TẠM CHỐT). Đầu mỗi nhịp, trước khi nhận việc mới, xét lượt `Running` của `Rebuild` và `Aggregate`; chỉ coi là chết khi **giành được đúng khoá phân tán mà lượt đó phải giữ suốt lúc chạy** và đọc lại vẫn `Running`. Cấm chỉ dựa vào thời gian chạy | đủ cửa sổ ⇒ `Succeeded`; `WindowsDone > 0` ⇒ `PartiallySucceeded`, giữ `CheckpointDate`; `WindowsDone == 0` ⇒ `Failed`; ghi `LastErrorCode` riêng + log `Warning`; **không** tự chạy tiếp | Khoá đang có người giữ ⇒ dòng không đổi. Chủ cũ còn sống mà ghi tiếp ⇒ `Reports:0015`, UoW lùi |
+| `PartiallySucceeded`/`Failed` | `Queued` | Người có `Reports.Rebuild` gọi *chạy tiếp* (`POST …/rebuild/{runId}/resume`); **chỉ lượt `JobName = Rebuild`** (⬜ `WP-33`, hôm nay chưa kiểm — `ReportAdminAppService.cs:148-154`) | `YeuCauChayLai`; worker chạy từ **`CheckpointDate + 1`** (`ReportRebuildWorker.cs:123`) | Không phải `Rebuild` ⇒ **`Reports:0015`**, dòng không đổi. `CheckpointDate` **rỗng** ⇒ **`Reports:0017`** (`RepRunLog.cs:250-255`) — phải `Rebuild` tường minh |
 | `Succeeded` | `[*]` | — | trạng thái **hấp thụ** (absorbing) | Mọi chuyển khỏi `Succeeded` ⇒ `Reports:0015` |
 
-> 📌 `RepRunLog` **chỉ** ghi cho `Rebuild` + `Reconcile` (và `Aggregate` **khi có việc/lỗi** — `D-271`, §13 NFR-007). Rebuild `TonKho` **chỉ** nhận `FromDate == ToDate == hôm nay (UTC+7)` và `WindowsTotal = 1` (`D-272`, `KhoangChot.KiemRebuildTonKho:52`).
+> 📌 `RepRunLog` **chỉ** ghi cho `Rebuild` + `Reconcile` (và `Aggregate` **khi có việc/lỗi** — `D-271`, §13 NFR-007). Rebuild `TonKho` **chỉ** nhận `FromDate == ToDate == hôm nay (UTC+7)` và `WindowsTotal = 1` (`D-272`, `KhoangChot.KiemRebuildTonKho:67`).
+>
+> 🚨 **Vì sao cần nhánh "không còn ai chạy" (`D-719`, chặn release):** hôm nay worker chỉ nhận lượt `Queued` (`ReportRebuildWorker.cs:53`), nên lượt kẹt ở `Running` không ai kết thúc; `POST /rebuild` cùng projection trả lại đúng lượt kẹt (`ReportAdminAppService.cs:116-124`) và không API nào gỡ. Lượt đã thành `Failed` không có checkpoint thì chạy lại bằng `POST /rebuild` với `reason` **khác**: cùng khoảng, cùng lý do sẽ trả lại lượt cũ (`:103-110`). Hành vi đủ và ca test: [`rep-003`](./rep-003-bao-cao-ton-kho-hieu-suat-kenh.md) §12, TC-07 (b)(c), TC-48.
 
 ### 3.2 Vòng đời `RptWatermarks` (mốc mỗi nguồn — as-built)
 
@@ -929,7 +932,7 @@ Mọi biên vào từ ngoài (webhook sàn `SAL-005`, IPN `PaymentHub`, webhook 
 | Chứng từ 0 dòng (không chiết khấu) | dữ liệu nhập hỏng | **bỏ qua + log `Warning`**, không chết cả lượt (D-48 ⑥) | — |
 | **Redis chết** | sự cố hạ tầng | **fail-open**: job vẫn chạy; DB (unique + thay thế ngày) chặn trùng | bình thường |
 | Không giành được khoá | instance khác đang chạy | **ném** `KhongGianhDuocKhoa` (API `409`; job nền bỏ nhịp) | `409` |
-| Job đứt giữa đường | deploy / hết bộ nhớ | mốc **không** đổi cho ngày dở ⇒ chạy tiếp từ mốc | — |
+| Job đứt giữa đường | deploy / hết bộ nhớ | mốc **không** đổi cho ngày dở ⇒ chạy tiếp từ mốc; dòng `RepRunLog` còn `Running` ⇒ §3.1, hàng "không còn ai chạy" (⬜ `WP-33`, `D-719`) | — |
 | Đơn bị xoá mềm ở module nguồn | dọn dữ liệu / huỷ | read-model **vẫn còn** số liệu **tới lượt tổng hợp kế tiếp của ngày đó** — lượt sau thay thế theo ngày nên dòng **biến mất** (D14) | `200` + ghi chú |
 | **Thiếu `DbSet`** cho entity read-model | lỗi lập trình | DI nổ khi resolve `IRepository<Rpt*, Guid>` | `500` — test `TC-01` |
 | Lỗi runtime DB (deadlock, timeout) | tải | rollback UoW của **ngày đó** (ngày trước đã commit) | `500` |
@@ -1168,6 +1171,7 @@ public class TongHopDoanhThuTests
 | `v0.7` | 26/12/2026 | vai `ba` (N311, `WP-32` `W32-1`) | **Chờ người ký ở `W32-n`, trước code lát `2b2`.** Áp `D-695`, `D-696`: BR-012 thêm hai câu (lệch thấy lúc chốt kỳ phải được đếm; dòng lệch tự đóng khi đối chiếu lại khớp), §5.2.5 và §6.1 ghi phần đi kèm, §8.2 thêm khoá đối chiếu, thêm `TC-27`, `TC-28`; §14.3 sửa số đếm. Áp `D-686` (lát `2c2`): §1, §3.2, §5.2.4 ghi kế hoạch khoảng đọc lại 3 ngày, luật ghi mốc và dòng `RepRunLog`; test ở `rep-002` §14.1 (TC-88, TC-89, TC-94). §13: ghi các giá trị `reason`, cảnh báo loại `resolved`. 0 migration, 0 mã lỗi. **28** test case, **16** BR |
 | `v0.8` | 26/12/2026 | vai `ba` (N312, `WP-32`) | Áp `D-705` (TẠM CHỐT, DEC): cờ `Reporting:DonHangTheoMocGiao` tắt ⇒ từ chối chốt kỳ, mã `0021` (§3.3, bảng mã lỗi §6.2). Test ở `rep-002` §14.1 (TC-99 ⑥–⑪). 0 migration. **28** test case, **16** BR |
 | `v0.9` | 28/12/2026 | vai `ba` (N316, `WP-32`) | **Chờ người ký lại ở `W32-n`, cùng phần v0.8 chưa ký; trước khi bật cờ `Reporting:DonHangTheoMocGiao` ở production.** **Điểm cần ký** — `D-712` (TẠM CHỐT, DEC): không cho chốt kỳ chưa kết thúc, `ToDate` ≥ hôm nay (UTC+7) ⇒ `0002` (400) (§3.3, §6.2, §12, thêm `TC-29`). Đi kèm — `D-711` (TẠM CHỐT, DEC): lượt tự động gồm cả ngày của mốc, mốc chỉ tiến khi khoảng phủ ngày đó (§1, §3.2); test ở `rep-002` §14.1. §3.3 dẫn bước trước khi chốt của `D-713`. `D-705`, `D-686`, `D-711`, `D-712`: đánh dấu đã có code. 0 migration, 0 mã lỗi mới. **29** test case, **16** BR |
+| `v0.10` | 28/12/2026 | vai `ba` (N322, `WP-33` `W33-1`) | **Chờ người ký, cùng lô với `rep-003` v0.9.** Chỉ §3.1 và hàng "Job đứt giữa đường" §12: lượt `Running` không còn ai chạy được nhịp sau kết thúc (`D-719`, TẠM CHỐT); chỉ lượt `Rebuild` chạy tiếp được; sơ đồ sửa `PartiallySucceeded`/`Failed` về `Queued` cho khớp bảng và code. Code ở `WP-33`; test ở `rep-003` (TC-07, TC-48). 0 migration, 0 mã lỗi `Reports:*` mới. **29** test case, **16** BR |
 
 ---
 
@@ -1207,6 +1211,7 @@ public class TongHopDoanhThuTests
 | D-578 / D-695 / D-696 (26/12/2026) | §8.1 BR-012: không nói lệch vừa thấy lúc chốt có được đếm không, dòng lệch đóng khi nào | BR-012 thêm hai câu; `TC-27`, `TC-28` | `ReportAdminAppService.cs:245-252`, `:510-513`; `RepConsistencyCheck.cs:117` (0 bên gọi ngoài test); kế hoạch `WP-32` lát `2b2` |
 | D-686 (26/12/2026) | §1, §3.2, §5.2.4: khoảng chỉ tính từ mốc; mọi lượt ghi `LastRunAtUtc`; dòng `BanHang` có khi lượt có dòng, `WindowsTotal = SoNgay` | Thêm kế hoạch: đọc lại 3 ngày; mốc chỉ tiến khi khoảng liền; dòng log chỉ ghi khi có ô đổi | `KhoangTongHop.cs:62-72`; `AggDailySales.cs:134-150`; `NhatKyAggregate.cs:35-39`; kế hoạch `WP-32` lát `2c2` |
 | D-711 / D-712 (28/12/2026) | §1, §3.2 (v0.8): khoảng và luật mốc tính từ `mốc + 1`; §3.3, §6.2, §12: chốt được kỳ chưa kết thúc | Khoảng gồm ngày của mốc; `ToDate` ≥ hôm nay ⇒ `0002`; `TC-29` | `KhoangTongHop.cs:43-61`; `AggDailySales.cs:182`; `ReportAdminAppService.cs:241` (`1274be22`) |
+| D-719 (28/12/2026) | §3.1: không nói lượt `Running` khi Host dừng; sơ đồ cho `PartiallySucceeded`/`Failed` về thẳng `Running` | §3.1: nhánh "không còn ai chạy", chỉ `Rebuild` chạy tiếp, sơ đồ về `Queued` | `ReportRebuildWorker.cs:53`; `RepRunLog.cs:243-259`; kế hoạch `WP-33` |
 
 ---
 
