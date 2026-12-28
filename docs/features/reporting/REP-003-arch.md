@@ -1,9 +1,9 @@
 # `REP-003` — Kiến trúc liên module: tồn kho luân chuyển + hiệu suất kênh (`WP-33`)
 
-> **v0.3**, 28/12/2026, vai **ARCH**, phiên **N322**, chuỗi `gd3-3`, hàng `W33-1`, nhánh `feat/gd3-wp33-bao-cao-ton-kenh`.
-> Thiết kế kỹ thuật của [`rep-003`](./rep-003-bao-cao-ton-kho-hieu-suat-kenh.md) (gọi là **SRS**, v0.10) và phần sửa lượt chạy kẹt mà `D-719` giao cho `WP-33`. Không code, không sinh migration, không sửa SRS.
+> **v0.4**, 29/12/2026, vai **ARCH**, phiên **N322**, chuỗi `gd3-3`, hàng `W33-1`, nhánh `feat/gd3-wp33-bao-cao-ton-kenh`.
+> Thiết kế kỹ thuật của [`rep-003`](./rep-003-bao-cao-ton-kho-hieu-suat-kenh.md) (gọi là **SRS**, v0.13) và phần sửa lượt chạy kẹt mà `D-719` giao cho `WP-33`. Không code, không sinh migration, không sửa SRS.
 >
-> **Quyết định nền:** `D-572`…`D-580`, `D-683`, `D-692`, `D-695`, `D-696`, `D-712`, `D-719`…`D-729`. SRS v0.10 đã áp tới `D-726` nhưng **chưa** áp `D-728`, `D-729` và phần sửa của bản này: chỗ nào khác nhau thì tệp này theo dòng `D-xx`, danh sách còn phải sửa ở §12.2.
+> **Quyết định nền:** `D-572`…`D-580`, `D-683`, `D-692`, `D-695`, `D-696`, `D-712`, `D-719`…`D-731`. SRS v0.13 đã áp hết các dòng đó và V1–V36; V36 (runbook giá vốn, §12.3) đã áp ở SRS v0.13.
 > **Chữ ký:** `REP-003` đỏ cứng ⇒ G2 của tệp này là chữ ký **người**, DEC không tạm duyệt. Sáu câu mở của v0.1 đã có tạm chốt, xem §13; người ký lại cùng phần chênh SRS.
 >
 > **Dò code:** `codegraph_explore` 9 truy vấn, rồi `Read`/`Grep` lấy số dòng. Số đo ở §5.3 lấy trên PostgreSQL 17 của máy dev, trong `BEGIN … ROLLBACK`.
@@ -255,7 +255,7 @@ Bút toán lùi ngày đổi số cuối ngày của **mọi** ngày sau nó, n�
 - **Ngày mở đầu tiên sau kỳ chốt** (`D-722`): `OpeningQty` vẫn lấy từ sổ cái, **cấm** đọc từ ô D−1. Có bút toán lùi vào kỳ chốt thì số này được phép khác `ClosingOnHand` đã chốt của D−1; L3 ghi dòng lệch mở ở kỳ chốt (§5.6). Dòng đó không chặn chốt kỳ sau, vì `ClosePeriodAsync` chỉ đếm `FactDate` trong khoảng đang chốt.
 - **Có chiều nào âm, hoặc `ClosingAvailable` âm** ⇒ ném `TonKhoAm` (`0006`, có sẵn) trước khi ghi, kèm kho, SKU, ngày; log `Error`. Không kẹp về `0`, không lấy số của `InvItems`.
 - Giá trị tồn: `ICostPriceLookup.GetApprovedCostManyAsync` theo SKU phân biệt tại ngày D, rồi hàm thuần `GiaTriTon(closingOnHand, giaVon)`: không có giá vốn đã duyệt hoặc giá vốn khác VND ⇒ `NULL`. Bộ so (§5.6) gọi **đúng hàm này**.
-- **Duyệt giá vốn không kích hoạt tính lại** (`D-728` (3)): tập ngày ở trên chỉ nhìn bút toán kho. Giá vốn duyệt muộn làm `InventoryValueAmount` cũ hoặc trống; đối chiếu thấy và chặn chốt kỳ; gỡ bằng rebuild (§7.3).
+- **Duyệt giá vốn không kích hoạt tính lại** (`D-728` (3)): tập ngày ở trên chỉ nhìn bút toán kho. Giá vốn duyệt muộn làm `InventoryValueAmount` cũ hoặc trống; đối chiếu thấy và chặn chốt kỳ; gỡ bằng rebuild (§7.3). Giá vốn của **dòng bán** thì không bộ so nào kiểm (`D-728` (6)), nên quên rebuild `BanHang` không bị chặn.
 - Xoá bằng `DeleteDirectAsync` (một câu `DELETE`), không nạp 50.000 dòng về rồi xoá.
 
 **Số dư đầu — chỗ tốn nhất.** Đo trên bảng tạm 5 triệu dòng (908 MB, `work_mem` 4 MB, một luồng, 25.000 cặp kho–SKU):
@@ -381,7 +381,7 @@ Kỳ chốt chen vào giữa lúc lập tập và lúc ghi ⇒ ngày đó gặp 
 
 - **Thiếu dòng vòng quay chặn chốt kỳ** (`0014`). Job đêm hỏng đúng hôm kỳ kết thúc thì chốt kỳ báo lệch thay vì mất dòng mãi mãi. Gỡ bằng rebuild `VongQuay` cho khoảng chứa `PeriodEnd`, rồi chốt lại.
 - Tiền tố loại kỳ trong `FactKey` là bắt buộc: ba kỳ cùng `PeriodEnd` có cùng `FactDate`, thiếu nó thì dòng lệch của quý bị coi là trùng dòng của tháng.
-- **So giá trị tồn** (`D-728`): so theo đơn vị nhỏ nhất của tiền. Hai vế cùng trống ⇒ khớp, nên SKU chưa từng có giá vốn không khoá chốt kỳ. Đúng một vế trống ⇒ lệch, `Delta` để trống. Vế trống trong read-model không được đổi thành `0`. Không có ngoại lệ nào ở chỗ đếm dòng mở: giá vốn đã đổi mà kỳ chưa tính lại ⇒ `0014`.
+- **So giá trị tồn** (`D-728`): so theo đơn vị nhỏ nhất của tiền. Hai vế cùng trống ⇒ khớp, nên SKU chưa từng có giá vốn không khoá chốt kỳ. Đúng một vế trống ⇒ lệch, `Delta` để trống. Vế trống trong read-model không được đổi thành `0`. Không có ngoại lệ nào ở chỗ đếm dòng mở: giá vốn đã đổi mà giá trị tồn của kỳ chưa tính lại ⇒ `0014`.
 - **Tra giá vốn theo lô cho cả khoảng**, không gọi từng ngày. `GiaVonTheoKhoang` (sống trong một lượt đối chiếu) gặp SKU lần đầu thì tra cho **mọi** ngày còn lại của khoảng, lô ≤ 2.000 SKU mỗi lời gọi `GetApprovedCostManyAsync` (mỗi mục mang ngày riêng). Mỗi SKU chỉ được đọc từ DB một lần, và một lời gọi 31 ngày không quá 62.000 mục.
 - **Giới hạn phải nói với người dùng** (`D-728` (4)): đối chiếu đêm chỉ nhìn vài ngày gần nhất và ngày vừa ghi, nên giá trị cũ ở đầu tháng có thể chỉ lộ ra lúc chốt kỳ hoặc khi gọi đối chiếu bằng tay.
 
@@ -566,16 +566,21 @@ Hai điểm khác SRS:
 
 1. `DbMigrator` bản mới (schema + bốn quyền cho role `admin`), lúc ít giao dịch.
 2. Triển khai **mọi** phiên bản Host. Trước khi bản cuối cùng lên, không gọi `POST /rebuild` với `projection` 2, 3, 4: worker bản cũ coi mọi giá trị khác `TonKho` là `BanHang` (`ReportRebuildWorker.cs:137-139`) và sẽ rebuild nhầm doanh thu.
-3. Rebuild cho **mọi khoảng còn mở**, theo thứ tự: `BanHang` (nếu cần) → `TonKhoNgay` → `HieuSuatKenh` → `VongQuay`. Hai phép chiếu tồn kho và vòng quay chỉ tới **hôm qua** (R5). Chưa xong thì kỳ đó không chốt được (`0014`).
+3. Rebuild cho **mọi khoảng còn mở**, theo thứ tự: `BanHang` (nếu cần) → `TonKhoNgay` → `HieuSuatKenh` → `VongQuay`. Hai phép chiếu tồn kho và vòng quay chỉ tới **hôm qua** (R5). Chưa xong ba phép chiếu sau thì kỳ đó không chốt được (`0014`).
 4. Trước mỗi lần chốt kỳ: đủ các bước của `REP-002-arch` §7.4, rồi xét bảng dưới. Không khoảng rebuild nào được chứa ngày `DaChot` (`0011`).
 
 | Đã xảy ra với kỳ còn mở, sau lần tính cuối | Rebuild lần lượt |
 |---|---|
-| Duyệt hoặc đổi giá vốn có hiệu lực trong kỳ (`D-728` (3)) | `BanHang` (cả kỳ) → `TonKhoNgay` (từ **ngày trước đầu kỳ** nếu ngày đó còn mở, tới cuối kỳ, không quá hôm qua) → `HieuSuatKenh` (cả kỳ) → `VongQuay` (cả kỳ, để có mọi tuần, tháng, quý kết thúc trong đó) |
+| **Duyệt giá vốn lần đầu:** dòng bán trong kỳ đang thiếu giá vốn (`D-728` (3)) | `BanHang` (cả kỳ) → `TonKhoNgay` (từ **ngày trước đầu kỳ** nếu ngày đó còn mở, tới cuối kỳ, không quá hôm qua) → `HieuSuatKenh` (cả kỳ) → `VongQuay` (cả kỳ, để có mọi tuần, tháng, quý kết thúc trong đó) |
+| **Đổi giá vốn đã duyệt:** dòng bán trong kỳ đã chụp giá cũ (`D-717` (1)) | `TonKhoNgay` → `VongQuay`, cùng khoảng như hàng trên. Rebuild `BanHang` không đổi được giá đã chụp |
 | Có bút toán kho lùi ngày sau 05:00 hôm đó, hoặc đêm sau ngày cuối kỳ job không chạy | `TonKhoNgay` → `VongQuay` |
 | Phí ship hoặc phí sàn của đơn về muộn (không làn nào nhặt loại đổi này) | `BanHang` → `HieuSuatKenh` |
 
-   Quên bước này thì chốt kỳ ném `0014`, không mất số. Duyệt giá vốn **sau** khi đã chốt: số của kỳ không đổi; đối chiếu có so lại ngày đó thì có dòng lệch mở, không chặn kỳ sau; mở lại kỳ là việc kế toán quyết.
+   **Quên bước nào thì sao.** Quên `TonKhoNgay`, `HieuSuatKenh` hoặc `VongQuay` thì chốt kỳ ném `0014`, không mất số. Quên `BanHang` sau khi duyệt giá vốn lần đầu thì **vẫn chốt được**, và giá vốn hàng bán, lãi gộp, vòng quay của các dòng đó để trống trong kỳ đã chốt: không bộ so nào kiểm giá vốn của dòng bán (`D-728` (6)). Vì vậy trước khi chốt, sau khi rebuild `BanHang`, đọc `costMissingCount` ở `GET /api/v1/reports/data-quality` với `tuNgay`, `denNgay` của kỳ. Lớn hơn 0 thì kế toán duyệt nốt rồi làm lại, hoặc chốt khi còn thiếu và ghi số dòng thiếu vào lý do chốt kỳ (`D-717` (1)).
+
+   **Đổi giá vốn đã duyệt thì giá vốn hàng bán và lãi gộp không đổi.** Rebuild `BanHang` chỉ điền dòng đang thiếu; dòng đã chụp giữ giá cũ (`TongHopBaoCaoService.cs:547-563`, TC-84 của `REP-002`). Ví dụ đổi 100 thành 120: sau khi rebuild, giá trị tồn tính theo 120, giá vốn hàng bán vẫn theo 100, nên vòng quay và số ngày tồn kho chia hai số khác giá. `costMissingCount` không tăng và chốt kỳ không chặn, nên kế toán phải biết điều này trước khi đổi giá. Kỳ có cả hai trường hợp thì chạy chuỗi của hàng "lần đầu".
+
+   Duyệt hoặc đổi giá vốn **sau** khi đã chốt: số của kỳ không đổi; đối chiếu có so lại ngày đó thì có dòng lệch mở, không chặn kỳ sau; mở lại kỳ là việc kế toán quyết.
 5. Trước release: `tools/data-migration/backfill-inventory.ps1` chế độ mặc định (chỉ đọc) phải 0 lệch (`D-721` (5)); đo NFR-013 bằng tay theo §11.
 
 Backfill SQL: không có. Contract: không có.
@@ -611,15 +616,15 @@ Mỗi lát dừng ở điểm xanh: build, `test/eCommerce.Tests`, cổng nhẹ.
 | **3** Cổng Inventory | `StockMovementEffect`, `IStockLedgerReportReader` | `D-721` ⑥ (i)(iii) (TC-51, TC-52 (iii)); resolve từ Host; hai câu SQL đi đúng index (`EXPLAIN`) | 400 | — |
 | **4a** Tính tồn ngày | `TinhTonNgay`, `TapNgayTonKho`, bộ ghi, rebuild | TC-04, 05, 09, 13 (phần tồn), 27, 37; `D-721` ⑥ (ii)(v) (TC-52); quét số dư đúng **một** lần cho lượt ba ngày; có bút toán lùi chen giữa ⇒ quét lại; tập ngày có kỳ chốt ở giữa ⇒ ngày mở sau khoảng trống có `OpeningQty` đúng sổ cái; `D-722` ⑥ phần `OpeningQty` (TC-53) | 550 | 2, 3 |
 | **4b** Làn L1 | `RptLaneMarks`, `ReportInventoryDailyWorker`, gauge | `D-721` ⑥ (iv); TC-58 (i) phần bút toán kho (Host nghỉ 5 ngày); TC-06, TC-22 (ii) | 450 | 4a |
-| **5** Đối chiếu | Tách `DoiChieuBaoCaoService` / bộ so `TonKhoNgay` (kể cả giá trị, `GiaVonTheoKhoang`), R4, R10 / L3, trần 200, `DurationMs` tách phần | TC-08 đủ (projection `TonKhoNgay`), TC-46 (ii)(iii), 100 % ca đối chiếu của `WP-32` xanh; ngày lệch 500 SKU ⇒ 200 dòng, lần sau dòng còn lệch không bị đóng; `D-722` ⑥ phần dòng lệch ở kỳ chốt và chốt tháng kế thành công (TC-53); **`D-728` ⑥ (i)–(iv)**, ở (i) phần `VongQuay` chạy lại ở lát 8; chốt kỳ 31 ngày tra mỗi SKU đúng **một** lần; L3 lỗi ⇒ thử lại tối đa 3 lượt; lượt đối chiếu tay không làm L3 bỏ đêm; **số đo NFR-013** (§11). Đối chứng âm: bỏ so giá trị ⇒ (i)(iii) đỏ; coi trống là lệch ⇒ (ii) đỏ | 700, cắt ở dấu "/" | 4b |
+| **5** Đối chiếu | Tách `DoiChieuBaoCaoService` / bộ so `TonKhoNgay` (kể cả giá trị, `GiaVonTheoKhoang`), R4, R10 / L3, trần 200, `DurationMs` tách phần | TC-08 đủ (projection `TonKhoNgay`), TC-46 (ii)(iii), 100 % ca đối chiếu của `WP-32` xanh; ngày lệch 500 SKU ⇒ 200 dòng, lần sau dòng còn lệch không bị đóng; `D-722` ⑥ phần dòng lệch ở kỳ chốt và chốt tháng kế thành công (TC-53); **`D-728` ⑥ (i)–(iv)**, ở (i) phần `VongQuay` chạy lại ở lát 8; chốt kỳ 31 ngày tra mỗi SKU đúng **một** lần; L3 lỗi ⇒ thử lại tối đa 3 lượt; lượt đối chiếu tay không làm L3 bỏ đêm (TC-58 (v)); **số đo NFR-013** (§11). Đối chứng âm: bỏ so giá trị ⇒ (i)(iii) đỏ; coi trống là lệch ⇒ (ii) đỏ | 700, cắt ở dấu "/" | 4b |
 | **6** Cổng Sales, ChannelHub, thuế | §6.3 | Ánh xạ huỷ/hoàn đủ hàng; dòng thứ hai mang giờ sớm hơn không đổi "dòng đầu"; `GhepKetQuaHoan`: từ chối, một phần, hoàn nốt ở ba ngày (`D-729` ⑥ (iv)); xoá dòng lịch sử ⇒ hai mốc trống, tìm thấy từ ngày gửi lệnh; resolve từ Host | 550 | — |
 | **7a** Tính ô kênh | `NgayDemSuKien`, LG1/LG2, bộ ghi, rebuild | TC-15, 16, 17, 18, 31, 32, 33, 38, 43, 49; TC-41 (i)(ii); `D-720` ⑥ (iii) (TC-50); `D-726` ⑥ bảng ca `CodAmount` × trạng thái đối soát (TC-57); `NgayDemSuKien` đủ năm hàng của bảng §5.5; ô của ngày đã chốt tính lại vẫn đếm sự kiện `ThuocAnhChot` | 600 | 2, 6 |
-| **7b** Làn L2 + bộ so kênh | §5.5 tập ngày (`Ghi`, `ChiSo`), bỏ ngày giống hệt, công tắc / bộ so, R4 thêm `HieuSuatKenh` | TC-30, 41 (iii)(iv), 42, 45, 47; `D-720` ⑥ (i)(ii) (TC-50); TC-58 (i) phần đơn huỷ, TC-58 (ii); đơn đối soát COD sau 10 ngày ⇒ cờ của ô cũ về `false`; đơn `Matched` **sau** khi chốt kỳ ⇒ 0 dòng lệch (TC-57); **`D-729` ⑥ (i)–(v)** (TC-16); **bốn ca kỳ chốt mới** dưới bảng; dữ liệu không đổi ⇒ 0 dòng `RepRunLog`, `RptLaneMarks` vẫn tiến | 700, cắt ở dấu "/" | 5, 7a |
+| **7b** Làn L2 + bộ so kênh | §5.5 tập ngày (`Ghi`, `ChiSo`), bỏ ngày giống hệt, công tắc / bộ so, R4 thêm `HieuSuatKenh` | TC-30, 41 (iii)(iv), 42, 45, 47; `D-720` ⑥ (i)(ii) (TC-50); TC-58 (i) phần đơn huỷ, TC-58 (ii)–(iv); đơn đối soát COD sau 10 ngày ⇒ cờ của ô cũ về `false`; đơn `Matched` **sau** khi chốt kỳ ⇒ 0 dòng lệch (TC-57); **`D-729` ⑥ (i)–(v)** (TC-16); **bốn ca kỳ chốt mới** dưới bảng; dữ liệu không đổi ⇒ 0 dòng `RepRunLog`, `RptLaneMarks` vẫn tiến | 700, cắt ở dấu "/" | 5, 7a |
 | **8** Vòng quay | `KyVongQuay`, `TinhVongQuay`, bộ ghi, bộ so, R4 thêm `VongQuay` | TC-13 (phần vòng quay), 25, 28; `D-723` ⑥ (i)–(iv) (TC-54); `D-724` ⑥ (TC-55: kho A bán 3, online 5 trống kho ⇒ cả hai dòng kho `CostMissing`); `D-728` ⑥ (i) đủ chuỗi rebuild; tháng và quý cùng `PeriodEnd` cùng lệch ⇒ hai dòng lệch. Đối chứng âm: xoá theo `PeriodStart` ⇒ `D-723` ⑥ (i) đỏ | 550 | 4b, 5 |
 | **9a** API tồn kho | App service, controller, hai quyền, bốn cờ đọc, `FactLinesWithoutWarehouse`; **không** có `aging` | TC-01, 02, 03, 12, 14, 19, 20, 40, 44; `D-724` ⑥ phần nhãn; kỳ đang chạy ⇒ rỗng | 550 | 8 |
-| **9b** API kênh | App service, controller, luật gộp | TC-39 (i)(v), 43 (vi), 44 | 500 | 7b |
+| **9b** API kênh | App service, controller, luật gộp; DTO có `RefundAmount` (`D-731`) | TC-39 (i)(v), 43 (vi), 44; TC-59 phần số: ngày không có khoản hoàn ⇒ `0`, tổng kỳ = Σ các ô | 500 | 7b |
 | **9c** Tuổi tồn | `TinhTuoiTon`, `GET aging` | `D-725` ⑥ (TC-56): tồn 10, nhập 4 cách 5 ngày, 3 cách 40 ngày ⇒ 4/3/0/0/0, không rõ 3; tổng sáu nhóm = `ClosingOnHand` | 200 | 9a, **chữ ký người cho `D-725`** |
-| **10** Xuất tệp / drift / dọn dữ liệu | `XlsxDonGian`, hai `POST export`, `GET drift`, job dọn (mặc định tắt) | TC-24, 26, 34, 36, 39 (iv) | 600 | 9a, 9b |
+| **10** Xuất tệp / drift / dọn dữ liệu | `XlsxDonGian`, hai `POST export` (tệp kênh có cột "Tiền đã hoàn trong ngày" kèm nhãn, `D-731`), `GET drift`, job dọn (mặc định tắt) | TC-24, 26, 34, 36, 39 (iv); TC-59 phần tệp xuất | 600 | 9a, 9b |
 
 **Bốn ca kỳ chốt mới của lát 7b** (integration, PostgreSQL thật; `ba` đưa vào TC-45):
 
@@ -643,7 +648,7 @@ TC-10, 11, 23, 35 chạy lại ở lát 10. TC-21 làm ở lát 7b cùng TC-47. 
 | **F1** | `report/turnover`: bảng vòng quay, lọc kỳ/kho/phân loại; gọi `/cost` **chỉ** khi có `Reports.GrossMargin`; nhãn T+1, banner thiếu ngày; nhãn "chưa biết đơn xuất từ kho nào" (`D-724`) và "kỳ chưa kết thúc" (`D-723`) |
 | **F2** | Cùng trang: tồn theo ngày của một SKU, hàng chậm/chết kèm số SKU `Unclassified` |
 | **F2b** | Tuổi tồn: năm nhóm + "không rõ tuổi" + câu giải thích tính theo từng kho. Chỉ làm khi có 9c |
-| **F3** | `report/channel`: bảng ngày × kênh × shop, so sánh kỳ; hai cột phí cạnh nhau; nhãn `D-573`, `D-574`, `D-692` |
+| **F3** | `report/channel`: bảng ngày × kênh × shop, so sánh kỳ; hai cột phí cạnh nhau; cột "Tiền đã hoàn trong ngày" với nhãn đủ ba ý của `D-731` (TC-59 phần màn); nhãn `D-573`, `D-574`, `D-692` |
 | **F4** | Xu hướng (nét đứt cho hôm nay khi `isIntraday`), nút xuất tệp, hai mục menu trong `apps/admin-web/lib/menu.ts` với đúng quyền hẹp |
 
 Kiểu lấy từ `schema.d.ts`, không khai tay. `null` ⇒ `—`, không bao giờ `0`. Ảnh so sánh che ngày hiện tại (`D-386`). Mỗi lát ≤ 600 dòng.
@@ -748,7 +753,9 @@ Giữ làm dấu vết: cột "Đang ghi" là v0.9. V12, V14, V15 có phần đ�
 | V24 | §5.2 `CodUnreconciled`, §12 "COD chưa đối soát" | "COD chưa đối soát" | `D-726`: điều kiện bật; bộ so không so cờ; ô kỳ chốt giữ cờ như lúc chốt |
 | V25 | §14.1 (bảng ca) | Chưa có ca | Thêm ca ở vế ⑥ của `D-720`…`D-726` |
 
-### 12.2 V26–V35 — `ba` còn phải sửa ở SRS v0.10
+### 12.2 V26–V35 — đã áp ở SRS v0.11
+
+Giữ làm dấu vết: cột "Đang ghi" là v0.10. Phần runbook giá vốn của V29, V35 được §12.3 thay.
 
 | # | Mục SRS | Đang ghi | Sửa thành |
 |---|---|---|---|
@@ -762,6 +769,12 @@ Giữ làm dấu vết: cột "Đang ghi" là v0.9. V12, V14, V15 có phần đ�
 | V33 | §5.2 `LastAggregatedAtUtc` bảng kênh, §6.1 DTO kênh, §12 "Vòng đời dòng `RepRunLog`" | Mỗi nhịp L2 có việc thì ghi ô và một dòng lượt | Ngày có số giống hệt thì không ghi, không tạo dòng lượt (`D-686`); độ mới của kênh lấy từ `RptLaneMarks.LastSuccessAtUtc` |
 | V34 | §6.2 `Lock:0001`, §12 vòng đời lượt | Hai `POST /rebuild` đồng thời chưa có ca; chưa nói hết hạn khoá dòng lượt 3205 | TC-07 thêm vế (e) hai lời gọi đồng thời; hạn chờ 3205 và cách xử lý theo pha (§3.2, §4.1) |
 | V35 | TC-45, TC-08, TC-58 | Chưa có ca | TC-45 thêm bốn ca kỳ chốt (§9.1); TC-08 thêm `D-728` ⑥ (i)–(iv); §11 (runbook) thêm bảng "đã xảy ra gì thì rebuild gì" của §7.3 |
+
+### 12.3 V36 — đã áp ở SRS v0.13
+
+| # | Mục SRS | Đang ghi | Sửa thành |
+|---|---|---|---|
+| V36 | §11 "Runbook", §12 "Duyệt hoặc đổi giá vốn sau khi đã tính", §15.4 A#10 | Duyệt và đổi giá vốn dùng chung một chuỗi rebuild; quên bước nào cũng gặp `0014`, không mất số | Theo §7.3: tách "duyệt lần đầu" và "đổi giá đã duyệt"; quên `BanHang` thì vẫn chốt được với giá vốn trống, nên phải đọc `costMissingCount` trước khi chốt; đổi giá thì giá vốn hàng bán và lãi gộp giữ giá đã chụp |
 
 ---
 
@@ -796,3 +809,4 @@ DEC tạm chốt cả tám câu ngày 28/12/2026; người ký lại cùng phầ
 | v0.1 | 28/12/2026 | Bản đầu (`N322`, `W33-1`): khoá và lượt chết (`D-719`), nguồn nhóm tiền (`D-720`), cộng dồn sổ cái (`D-721`), hai migration, 14 lát BE, 4 lát FE, 18 docDeviation, 6 câu mở |
 | v0.2 | 28/12/2026 | Áp `D-722`…`D-727` (`N322`): ô `VongQuay` theo `PeriodEnd`; thiếu dòng vòng quay là lệch; nhãn thiếu kho; tuổi tồn tách thành lát 9c, F2b; bộ so bỏ `CodUnreconciled`; thêm V19–V25; đóng AQ1–AQ6. Schema không đổi so với v0.1 |
 | v0.3 | 28/12/2026 | Sửa theo docreview vòng 1 (2 P1, 4 P2, 9 P3), P2 #3 của docreview SRS, `D-728`, `D-729` (`N322`): `NgayDemSuKien` trả ngày kèm cờ, so mốc với cả kỳ của ngày dời; bộ so đếm sự kiện thuộc ảnh chốt; tập `ChiSo` cho L3; tiền hoàn theo lúc thành công; so giá trị tồn, tra giá vốn theo lô, cách đo NFR-013; L3 chỉ tới hôm qua; hai `POST /rebuild` đồng thời; hạn chờ 3205; bỏ ngày giống hệt; thêm V26–V35. Schema không đổi |
+| v0.4 | 29/12/2026 | Sửa theo docreview vòng 2, #1–#4 (`N322`): runbook giá vốn §7.3 tách "duyệt lần đầu" và "đổi giá đã duyệt", nói rõ quên rebuild `BanHang` thì vẫn chốt được; giao lát cho cột tiền hoàn (`D-731`, TC-59) và TC-58 (iii)–(v); khớp SRS v0.12; thêm V36. Hợp đồng, schema, công thức không đổi |
