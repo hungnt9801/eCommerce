@@ -34,23 +34,26 @@
 
 ## 2. Biến môi trường / cấu hình
 
-Cấu hình đọc qua section **`Reporting`** (`ReportingApplicationModule.cs:27`
+> Sửa 28/12/2026 (phiên `N320`): từ `WP-32` (lát 2g) khoá `Reporting:NhipJobPhut` **không còn được đọc**, nhịp job tổng
+> hợp là Setting `Reporting.NhipJobPhut`; §2, §4, §7 đã sửa theo. Chi tiết: [`REP-002-deploy`](REP-002-deploy.md) §2.
+
+Cấu hình đọc qua section **`Reporting`** (`ReportingApplicationModule.cs`
 `Configure<ReportingOptions>(… GetSection("Reporting"))`; lớp
-`modules/Reporting/eCommerce.Reporting.Application/ReportingOptions.cs`) — **KHÔNG** phải `SettingDefinition`.
-Mọi khoá có **mặc định đúng** trong code ⇒ chạy được khi không cấu hình.
+`modules/Reporting/eCommerce.Reporting.Domain/ReportingOptions.cs`) — các khoá trong bảng **không** phải
+`SettingDefinition` (trừ dòng nhịp job). Mọi khoá có **mặc định đúng** trong code ⇒ chạy được khi không cấu hình.
 
 | Tên | Kiểu | Mặc định | Nơi đọc | Ghi chú |
 |---|---|---|---|---|
 | `Reporting:GioLechUtc` | int | `7` (`NgayKinhDoanh.GioLechMacDinh`) | `ReportAppService` · `ReportAdminAppService` · `TongHopBaoCaoService` · `ReportingAggregationWorker` | Giờ lệch **ngày kinh doanh** UTC+7. 🚨 Đổi **sau khi có dữ liệu** ⇒ ngày đã tổng hợp và ngày kinh doanh lệch nhau, phải backfill khoảng bị ảnh hưởng. |
-| `Reporting:NhipJobPhut` | int | `15` | `ReportingAggregationWorker.DoWorkAsync` | Nhịp **job tổng hợp định kỳ** (mặc định `NhipMacDinhPhut = 15` nếu `<= 0`). ⚠️ **Chỉ** áp cho job Aggregate — **KHÔNG** đổi nhịp `ReportRebuildWorker` (xem dòng dưới). Nợ `D-172`/`D-273`. |
+| Setting `Reporting.NhipJobPhut` (thay khoá cấu hình cũ) | int | `5` | `ReportingAggregationWorker` (đọc cuối mỗi nhịp) | Nhịp **job tổng hợp định kỳ**, toàn hệ thống; ngoài `1..1440` ⇒ `5`. ⚠️ **Chỉ** áp cho job Aggregate — **KHÔNG** đổi nhịp `ReportRebuildWorker` (xem dòng dưới). |
 | `Reporting:NguongSapHet` | decimal | `5` | `ReportAppService` (`:182,235`) | Ngưỡng "sắp hết" theo khả dụng cho Dashboard + báo cáo tồn kho. |
 | `Reporting:SoMatHangSapHetToiDa` | int | `20` | `ReportAppService` (`:201`) | Trần số mặt hàng "sắp hết" trả về. |
 | — (không có khoá) | — | `60` giây, **hard-code** | `ReportRebuildWorker.NhipMacDinhGiay = 60` (`ReportRebuildWorker.cs:29,34`) | Nhịp worker xử lý hàng đợi rebuild **không** cấu hình được — đổi phải sửa code. |
 | `Reporting:EnableRebuildWorker` / `Reporting:EnablePeriodClose` | — | **KHÔNG TỒN TẠI trong code** | — | ⚠️ `REP-001-arch.md` §9.3(b) **đề xuất** 2 cờ này, nhưng `ReportingOptions`/`appsettings`/worker **không** đọc cờ nào. **Không có công tắc bật/tắt bằng config** cho rebuild/chốt kỳ — đường lùi phải **revert code** (§4). Ghi nợ §7. |
 
-- **Không** có secret mới. Cả 4 khoá là cấu hình thường; đặt qua `.env`/`appsettings` của Host, **không** commit giá trị
-  production vào repo (O1).
-- File mẫu hiện tại `src/eCommerce.HttpApi.Host/appsettings.json:32-37` có đúng 4 khoá trên.
+- **Không** có secret mới. Ba khoá `Reporting:*` trong bảng là cấu hình thường; đặt qua `.env`/`appsettings` của Host,
+  **không** commit giá trị production vào repo (O1).
+- Section `Reporting` của `src/eCommerce.HttpApi.Host/appsettings.json` có đúng 3 khoá đó.
 
 ## 3. Thứ tự triển khai
 
@@ -76,7 +79,7 @@ Mọi khoá có **mặc định đúng** trong code ⇒ chạy được khi khô
 |---|---|---|
 | **Rebuild ghi số liệu sai / worker lỗi liên tục** | ⚠️ **Không có cờ tắt** (§2). Bỏ dòng đăng ký worker `await context.AddBackgroundWorkerAsync<ReportRebuildWorker>();` (`ReportingApplicationModule.cs:39`) rồi deploy lại, **hoặc** `git revert` commit WP-26 (dòng dưới). Worker không chạy ⇒ hàng đợi `Queued` đứng yên ⇒ **0** ghi read-model. | Sửa số đúng bằng `POST /api/v1/reports/rebuild` (thay thế theo `(ngày, nguồn)`, idempotent — không cộng dồn). |
 | **Ghi vào kỳ ĐÃ CHỐT (`0011`)** | Cổng **fail-closed** `TongHopBaoCaoService.ChanNeuGiaoKyDaChotAsync(ngay)` kiểm `Status == DaChot && FromDate <= ngay && ToDate >= ngay` **TRƯỚC `DELETE`** trên **3** đường ghi (`ChayAsync`, `ChayKhoangAsync`, `ChupAnhTonKhoAsync`) ⇒ UoW ngày **rollback**, **0 dòng thay đổi**, run `PartiallySucceeded`/`Failed` có `LastErrorCode = 0011`. | Muốn ghi hợp lệ: **mở lại kỳ** (`POST /period-close/{id}/reopen`, `Reason` ≥ 20) → rebuild → chốt lại. **Không** gỡ cổng. |
-| **Cấu hình sai (`GioLechUtc`/`NhipJobPhut`/ngưỡng)** | Sửa `Reporting:*` trong `.env`/`appsettings` rồi restart Host. **0** code, **0** migration, **0** dữ liệu. | `NhipJobPhut <= 0` tự rơi về `15`. Nhịp **rebuild** hard-code 60 s — đổi phải sửa code. Đổi `GioLechUtc` sau khi có dữ liệu ⇒ phải backfill. |
+| **Cấu hình sai (`GioLechUtc`/ngưỡng/nhịp job)** | Sửa `Reporting:*` trong `.env`/`appsettings` rồi restart Host; nhịp job thì sửa Setting `Reporting.NhipJobPhut`, có hiệu lực từ nhịp sau. **0** code, **0** migration. | Setting nhịp ngoài `1..1440` tự rơi về `5`. Nhịp **rebuild** hard-code 60 s — đổi phải sửa code. Đổi `GioLechUtc` sau khi có dữ liệu ⇒ phải backfill. |
 | **Cần bỏ hẳn mã `REP-001`** | `git revert` **đúng** các commit WP-26, **thứ tự mới → cũ**: `57cf660` (review vòng 2) · `4a964e6` (vá P1 cổng `0011`) · `608915d` (test F4) · `7b82b53` (SRS v0.4 + `D-275`) · `0718f13` (`D-275` Aggregate ghi RepRunLog) · `681c289` (BE + 3 bảng + service + worker + migration). Các commit bằng chứng `7f6c8f4`/`a0ade44` chỉ là test negative control, bỏ qua được. | `4a964e6` là bản vá P1 nằm **trên** code WP-26 ⇒ phải revert **trước** `681c289`. **KHÔNG** revert riêng migration đã áp (dòng dưới). |
 | **Schema 3 bảng `Rep*`** | **KHÔNG** chạy `Down`/`DROP`/xoá bảng ở production. Để 3 bảng lại. | Migration **expand-only**; 3 bảng chỉ chứa nhật ký/kỳ chốt/độ lệch của module — **không** phải nguồn sự thật (nguồn ở bảng giao dịch), read-model rebuild lại được ⇒ **0** dữ liệu nghiệp vụ bị mất. |
 | **Revert tệp migration khỏi assembly** trong khi DB **đã** áp | Dòng `__EFMigrationsHistory` (`20261126181842_Wp26_VanHanh_BaoCao`) thừa **vô hại** — EF bỏ qua migration không còn trong assembly. **Không** tự xoá dòng lịch sử. | Chạy lại `dotnet run --project src/eCommerce.DbMigrator` để xác nhận **không** áp/drop gì và `exit=0`. |
@@ -230,7 +233,7 @@ ROLLBACK;
 | 5 | 🟡 P3 | **BR-008 / UoW chưa có test thật** — cần harness `DoWorkAsync` + `PeriodicBackgroundWorkerContext` + UoW/tenant (khuôn `D-248`). Testplan giữ **"chưa kiểm được"**. | Bất biến "mỗi ngày một UoW, commit rồi sang ngày sau" chưa có ca runtime. | phiên dựng harness |
 | 6 | 🟡 | **NFR-001/002/006/009 chưa đo định lượng** (NFR-004/007/008 mới một phần; worker thật + metric chưa kiểm). | Chưa chặn go-live read-model; cần đo trước khi tin tưởng tải lớn/3 instance. | `qa` |
 | 7 | 🟡 | **Không có cờ tắt** rebuild/chốt kỳ bằng config (`REP-001-arch.md` §9.3(b) đề xuất `EnableRebuildWorker`/`EnablePeriodClose` nhưng code **không** đọc). | Đường lùi phải revert code (§4), không phải 1 dòng `.env`. | `be`/`ops` |
-| 8 | 🟡 | **`Reporting:NhipJobPhut = 15` as-built** lệch `D-172` (5 phút / lookback 3 ngày / `IsStale` 900 s). **Không** đổi ở `WP-26`. | Nợ có chủ ở WP `D-172` (`D-273`). | WP `D-172` |
+| 8 | ✅ đã đóng ở `WP-32` | Nhịp 15 phút as-built lệch `D-172`. `WP-32` lát 2g đã làm: nhịp 5 phút (Setting), lookback 3 ngày, `IsStale` 900 s. | — (ghi 28/12/2026). | — |
 | 9 | 🟡 | **`D-184`** permission `eCommerce.Reporting.Aggregation.Inspect` lệch quy ước đặt tên. | Nợ **`REP-003`**, không đổi ở `WP-26`. | `REP-003` |
 | 10 | 🟡 | **FE = N/A** (`D-276`: 0 dòng FE); contract + màn hình `WEB-*` nằm ngoài WP-26. | Chưa có UI vận hành rebuild/chốt kỳ; hiện dùng HTTP trực tiếp. | `ba`/`fe` (hàng contract) |
 | 11 | 🔴 | Merge `main` cần **biên bản người ký**; `tich-hop/gd3` chỉ nhận khi **G6 xanh**. | Agent **không** merge `main`, **không** đổi branch protection. | chủ dự án |
