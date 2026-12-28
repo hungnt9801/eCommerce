@@ -263,7 +263,7 @@ Nguồn: [`handover-n319`](../nhanh/handover-n319.md) §5, [`REP-002-review`](..
 
 | # | Rủi ro |
 |---|---|
-| 1 | Lượt rebuild kẹt `status = 1` không có API gỡ và chặn mọi rebuild cùng `projection` |
+| 1 | Lượt rebuild kẹt `status = 1` không có API gỡ và chặn mọi rebuild cùng `projection`. **Chủ:** `WP-33` (thiết kế `W33-1`, code `W33-2`); **hạn:** `W33-2` không đóng khi chưa sửa, **chặn release** (`D-719`). Tới lúc đó **không dừng hay triển khai lại Host khi còn lượt rebuild `status = 1`** |
 | 2 | Lãi gộp sau phí **cao hơn thật**: phí ship và phí sàn trên đơn chưa có nguồn ghi (`D-701`: có đường ghi phí ship trước khi nối hãng đầu tiên) |
 | 3 | CSV lãi gộp không mang cảnh báo thiếu phí, *tạm tính* (review P3 #7): sửa trước khi kế toán dùng tệp |
 | 4 | Đối chiếu phải gửi `"projection": 0`; bỏ trống thì dòng lệch tồn kho chặn chốt kỳ mãi (`D-578` (5), chặn release) |

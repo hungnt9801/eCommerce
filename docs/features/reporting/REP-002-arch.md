@@ -742,7 +742,7 @@ Tên gợi ý `Wp32_BaoCao_LaiGop`.
 |---|---|---|
 | `3` (`PartiallySucceeded`) | Các ngày tới hết `checkpointDate` đã ghi lại; ngày kế tiếp lỗi nên lượt dừng, các ngày sau chưa chạy | Sửa lỗi trước (xem dưới bảng), rồi `POST /api/v1/reports/rebuild/{id}/resume`, không có thân. Lượt về `0`, worker chạy tiếp từ `checkpointDate + 1`; theo dõi cùng `id`. Còn lỗi thì lại về `3`. Các ngày đã xong **không** được tính lại: nếu giá vốn hoặc đơn của những ngày đó đã đổi từ lúc chạy thì gọi `POST /rebuild` cả khoảng với `reason` khác, thay cho `resume` |
 | `4` (`Failed`) | Ngày đầu tiên đã lỗi, chưa ghi ngày nào, `checkpointDate` trống | Sửa lỗi, rồi gọi lại `POST /rebuild` cùng khoảng với `reason` **khác**. Trùng `reason` thì chỉ nhận lại lượt cũ (`alreadyRequested = true`, `status` vẫn `4`). `resume` không dùng được: `409` `Reports:0017` vì không có ngày nào để chạy tiếp |
-| `0` (`Queued`) hoặc `1` (`Running`) mãi không đổi | `0`: worker chưa nhận; nó quét mỗi 60 giây và để nguyên `0` khi khoá rebuild bận. `1` mà `checkpointDate` đứng yên qua nhiều lần đọc: có thể Host đã dừng giữa lượt | `0`: kiểm Host có chạy không và log `JOB ReportRebuildWorker`. `1`: **không API nào gỡ được**. Worker chỉ nhận lượt `0` nên khởi động lại Host không giúp; `resume` trả `409` `Reports:0015`; `POST /rebuild` với bất kỳ `reason` nào cũng chỉ trả lại đúng lượt kẹt, nên mọi rebuild cùng `projection` bị chặn. Chuyển `ops` rồi `be` theo [`REP-001-deploy`](../../ops/REP-001-deploy.md) §6; không tự sửa DB |
+| `0` (`Queued`) hoặc `1` (`Running`) mãi không đổi | `0`: worker chưa nhận; nó quét mỗi 60 giây và để nguyên `0` khi khoá rebuild bận. `1` mà `checkpointDate` đứng yên qua nhiều lần đọc: có thể Host đã dừng giữa lượt | `0`: kiểm Host có chạy không và log `JOB ReportRebuildWorker`. `1`: **không API nào gỡ được** (nợ `D-719`, sửa ở `WP-33`, chặn release). Worker chỉ nhận lượt `0` nên khởi động lại Host không giúp; `resume` trả `409` `Reports:0015`; `POST /rebuild` với bất kỳ `reason` nào cũng chỉ trả lại đúng lượt kẹt, nên mọi rebuild cùng `projection` bị chặn. Chuyển `ops` rồi `be` theo [`REP-001-deploy`](../../ops/REP-001-deploy.md) §6; không tự sửa DB |
 | `5` (`Skipped`) | Giá trị dự trữ, không chỗ nào trong code ghi | Không gặp; nếu thấy thì báo `be` |
 
 - **Tìm lỗi:** `lastErrorCode` là mã nghiệp vụ hoặc tên lớp lỗi. Chi tiết và ngày bị lỗi nằm trong log Host, dòng `JOB ReportRebuildWorker: lượt {id} lỗi ở cửa sổ {ngày}`. Mã `0011` nghĩa là ngày đó thuộc kỳ đã chốt (kỳ được chốt sau khi xếp lượt): phải mở lại kỳ trước, `resume` ngay thì lại dừng ở đúng ngày đó.
@@ -1006,7 +1006,7 @@ Bảng gốc soi SRS v0.11. Cột cuối là trạng thái sau SRS v0.18, riêng
 Phần `D-696` (4) để `arch` chọn: đối chiếu và chốt kỳ dùng chung một khoá, đặt ở tầng DB và giữ tới commit (§4.4).
 **Còn lại cho `W33-1`:** bộ so và danh sách phép chiếu của `REP-003`, dùng lại `KetQuaSoNgay`, `ChonDongDong`, `GiuDeDoiChieuAsync`; việc "lưu trước khi đếm" ở `rep-003` §12 đã làm ở `WP-32`.
 
-### 13.4 `REP-002-AQ13`…`REP-002-AQ16` — mốc tổng hợp và chốt kỳ
+### 13.4 `REP-002-AQ13`…`REP-002-AQ17` — mốc tổng hợp, chốt kỳ, rebuild kẹt
 
 | Mã | Câu hỏi | Trạng thái | Kết quả | Lát bị chặn |
 |---|---|---|---|---|
@@ -1014,6 +1014,7 @@ Phần `D-696` (4) để `arch` chọn: đối chiếu và chốt kỳ dùng chu
 | AQ14 | Có chặn chốt kỳ có ngày cuối từ hôm nay trở đi không | Chốt `D-712` | Chặn, `Reports:0002` (§4.4), đã làm ở `1274be22` | — |
 | AQ15 | Có chặn bằng code việc chốt kỳ khi mốc chưa tới ngày cuối kỳ không | Chốt `D-713` | Không thêm code; runbook bắt chạy một lượt tổng hợp và đọc hai mốc ngay trước khi chốt (§7.4) | không lát nào; xét lại trước khi bật cờ ở production hoặc bật đa tenant (§10 K1) |
 | AQ16 | `POST /aggregate` chỉ gửi `denNgay`: đầu khoảng giữ `mốc + 1` hay đổi thành ngày của mốc | Chốt `D-713` | Giữ `KhoangTongHop.XacDinh`: ô vẫn ghi, trả `200`, mốc không tiến, lượt tự động sau tính đủ (§5.3). Đổi đầu khoảng thì ngày của mốc thành bắt buộc, ném `0011` khi ngày đó đã chốt | không lát nào; xét lại trước release |
+| AQ17 | Lượt rebuild kẹt ở `Running` sau khi Host dừng giữa lượt, không API nào gỡ (§7.4): xử lý khi nào | Tạm chốt `D-719` | Ghi nợ, `W32-5` không sửa code. `WP-33` làm một cơ chế dọn lượt chết dùng chung cho rebuild và job của nó: thiết kế ở `W33-1`, code ở `W33-2` | không lát nào của `WP-32`; chặn release |
 
 ---
 
