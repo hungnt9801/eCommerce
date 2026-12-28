@@ -35,11 +35,9 @@ export function tableLabels(t: ReturnType<typeof useTranslations<"common">>, cap
  */
 export function RevenueTable({
   rows,
-  daTongHop,
   homNay,
 }: {
   rows: DiemDoanhThuDto[];
-  daTongHop: boolean;
   /** Ngày kinh doanh hôm nay (UTC+7): điểm chứa ngày này mang nhãn *tạm tính*. */
   homNay: string;
 }) {
@@ -94,11 +92,7 @@ export function RevenueTable({
         rowKey={(d) =>
           `${d.nhan ?? ""}|${d.doanhThuBanLe ?? ""}|${d.doanhThuDonHang ?? ""}|${d.soChungTu ?? ""}`
         }
-        labels={tableLabels(
-          t,
-          t("reports.revenue.table.caption"),
-          daTongHop ? t("reports.revenue.table.empty") : t("reports.revenue.table.notAggregated"),
-        )}
+        labels={tableLabels(t, t("reports.revenue.table.caption"), t("reports.revenue.table.empty"))}
       />
     </div>
   );

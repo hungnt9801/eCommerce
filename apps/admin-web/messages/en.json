@@ -2715,7 +2715,6 @@
           "vat": "VAT",
           "documents": "Documents",
           "empty": "No documents in this period.",
-          "notAggregated": "Not aggregated — no data to show.",
           "error": "Could not load the revenue table."
         },
         "ordersTitle": "Orders in period",

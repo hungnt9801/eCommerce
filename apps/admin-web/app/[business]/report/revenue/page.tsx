@@ -89,8 +89,9 @@ export default async function RevenueReportPage({
     theoTrangThai: [],
   });
 
-  const diem: DiemDoanhThuDto[] = bc?.diem ?? [];
   const daTongHop = bc?.daTongHop === true;
+  // BR-REP-002-013: chưa tổng hợp thì server vẫn trả đủ điểm `0` ⇒ biểu đồ, câu tóm tắt và CSV không được dùng.
+  const diem: DiemDoanhThuDto[] = daTongHop ? (bc?.diem ?? []) : [];
   const theoTrangThai = don.theoTrangThai ?? [];
 
   // CSV: cột của bảng và của CSV là **cùng một nguồn nhãn**; số thô, không dấu phân cách nghìn.
@@ -218,7 +219,7 @@ export default async function RevenueReportPage({
             />
           </Card>
 
-          <RevenueTable rows={diem} daTongHop={daTongHop} homNay={homNay} />
+          {daTongHop ? <RevenueTable rows={diem} homNay={homNay} /> : null}
 
           {xemLaiGop ? (
             <Suspense

@@ -2715,7 +2715,6 @@
           "vat": "VAT",
           "documents": "Số chứng từ",
           "empty": "Kỳ này không có chứng từ nào.",
-          "notAggregated": "Chưa tổng hợp — chưa có số liệu để hiện.",
           "error": "Không tải được bảng doanh thu."
         },
         "ordersTitle": "Đơn hàng trong kỳ",
