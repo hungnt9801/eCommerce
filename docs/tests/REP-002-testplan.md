@@ -67,6 +67,7 @@ Lượt đầu của `NC-N318-2` **không đỏ** (`exit 0`): dữ liệu của 
 | 2026-12-28 | NC-N318-3 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/BaoDongNgay.cs:149 | if (nhanMoiUngVien \|\| ThuocO(don, ngay)) -> if (nhanMoiUngVien \|\| ThuocO(don, ngay) \|\| don.OrderId != Guid.Empty) | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~BaoDongNgayTests | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-28 | NC-N318-4 | modules/Reporting/eCommerce.Reporting.Application/ReportAppService.cs:375 | isolationLevel: IsolationLevel.RepeatableRead -> isolationLevel: IsolationLevel.ReadCommitted | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~Lai_gop__tong_hop_commit_xen_giua | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-28 | NC-N318-5 | modules/Reporting/eCommerce.Reporting.Application/TongHopBaoCaoService.cs:548 | .Where(x => !x.CostMissing) -> .Where(x => x.Id != Guid.Empty) | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~D717_gia_von_duyet_muon__rebuild | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-28 | NC-N318-6 | apps/admin-web/app/[business]/report/revenue/page.tsx:94 | daTongHop ? (bc?.diem ?? []) : [] -> (bc?.diem ?? []) | cd apps/admin-web; pnpm exec vitest run lib/report-revenue-page.test.ts; exit $LASTEXITCODE | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 
 ### Đã có từ `W32-2` — nguồn: [handover N316](../nhanh/handover-n316.md) §1
 
