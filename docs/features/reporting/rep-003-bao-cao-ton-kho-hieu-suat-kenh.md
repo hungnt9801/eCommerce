@@ -1210,7 +1210,7 @@ Không đổi công thức hay cách làm tròn tiền nào đã ký; có đổi
 
 ## Trạng thái triển khai
 
-Code BE của `WP-33` (hàng `W33-2`), cập nhật 29/12/2026, phiên N326. Mục này chỉ ghi tiến độ, không đổi hợp đồng.
+Code BE của `WP-33` (hàng `W33-2`), cập nhật 30/12/2026, phiên N327. Mục này chỉ ghi tiến độ, không đổi hợp đồng.
 Các chỗ trên còn ghi ⬜, "kế hoạch", "chưa có" hoặc "as-built" là tả code trước `WP-33`; khác với bảng dưới thì theo bảng dưới.
 
 | Lát (`REP-003-arch` §9.1) | Nội dung | Trạng thái |
@@ -1219,9 +1219,10 @@ Các chỗ trên còn ghi ⬜, "kế hoạch", "chưa có" hoặc "as-built" là
 | `1b` | Kết thúc lượt chết, chặn chủ cũ (`D-719`), `resume` chỉ cho lượt `Rebuild` | xong (`9cff6294`); migration `20261229011604_Wp33_LuotChay_AttemptNo` đã áp DB dev |
 | `2` | Bốn bảng `Rpt*`, ba phép chiếu mới, công tắc `Reporting:BaoCaoTonKhoKenh` | xong (`e7de949e`); migration `20261229120019_Wp33_BaoCao_TonKho_Kenh` đã áp DB dev |
 | `3` | Cổng đọc sổ cái kho `IStockLedgerReportReader`, hàm dấu `StockMovementEffect` | xong (`c5725934`); unit 6637/6637, lớp integration mới 4/4; không migration |
-| `4a` | Tính tồn ngày (`TinhTonNgay`, `GiaTriTon`, `TapNgayTonKho`), bộ ghi `TonKhoNgay`, rebuild; công tắc tắt thì lượt `Queued` kết thúc `0013` (`D-738`) | code BE xong, chưa commit lúc cập nhật; build 0 error, không thêm warning; bản nháp test chờ `qa` áp; không migration |
-| `4b`, `5`, `6`, `7a`, `7b`, `8`, `9a`, `9b`, `9c`, `10` | Cổng đọc Sales/ChannelHub/thuế, các làn, tính số kênh và vòng quay, đối chiếu, API, xuất tệp | chưa làm |
+| `4a` | Tính tồn ngày (`TinhTonNgay`, `GiaTriTon`, `TapNgayTonKho`), bộ ghi `TonKhoNgay`, rebuild; công tắc tắt thì lượt `Queued` kết thúc `0013` (`D-738`) | xong (`25570e01`); không migration |
+| `4b` | Làn L1 `ReportInventoryDailyWorker`, mốc `RptLaneMarks` và gauge, khung chèn lượt của làn trong pha 1, `lock_skipped_total`/`lock_timeout_total` | code BE xong, chưa commit lúc cập nhật; build 0 error, không thêm warning; unit 6668/6668; bản nháp test chờ `qa` áp; không migration |
+| `5`, `6`, `7a`, `7b`, `8`, `9a`, `9b`, `9c`, `10` | Đối chiếu, cổng đọc Sales/ChannelHub/thuế, số kênh và làn L2, vòng quay, API, xuất tệp | chưa làm |
 
-- **Sau lát `4a` chỉ có ảnh tồn ngày, và chỉ qua rebuild:** `POST /rebuild`, `resume` phép chiếu `TonKhoNgay` chạy được. Chưa có làn tự động (lát `4b`; `TapNgayTonKho` chưa có bên gọi), bộ so (lát `5`) hay API đọc. `VongQuay`, `HieuSuatKenh` vẫn bị từ chối rebuild; đối chiếu cả ba phép chiếu mới vẫn bị từ chối (bảng "Hành vi tạm sau lát 2" ở [`REP-003-arch`](./REP-003-arch.md) §9.1).
+- **Sau lát `4b` chỉ có ảnh tồn ngày:** làn L1 tự tính mỗi đêm, `POST /rebuild`, `resume` phép chiếu `TonKhoNgay` chạy được. Chưa có bộ so (lát `5`) hay API đọc. `VongQuay`, `HieuSuatKenh` vẫn bị từ chối rebuild; đối chiếu cả ba phép chiếu mới vẫn bị từ chối (bảng "Hành vi tạm sau lát 2" ở [`REP-003-arch`](./REP-003-arch.md) §9.1).
 - **TC-48 (v)(vi)** mới chạy trên làn dựng trong test; phải chạy lại trên làn thật ở lát `4b`, `7b`.
 - Test và đối chứng âm của lát `2`: [testplan](../../tests/REP-003-testplan.md).

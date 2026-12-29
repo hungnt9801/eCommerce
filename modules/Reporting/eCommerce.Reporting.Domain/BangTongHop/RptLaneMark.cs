@@ -23,4 +23,18 @@ public class RptLaneMark : Entity<Guid>, IMultiTenant, IHasCreationTime
     public DateTime CreationTime { get; protected set; }
 
     protected RptLaneMark() { }
+
+    public RptLaneMark(Guid id, Guid? tenantId, RepProjection projection, DateTime taoLucUtc) : base(id)
+    {
+        TenantId = tenantId;
+        Projection = projection;
+        CreationTime = taoLucUtc;
+    }
+
+    /// <summary>Ghi hai mốc của một nhịp thành công (kể cả nhịp không có ngày nào phải tính).</summary>
+    public void GhiNhanThanhCong(DateTime batDauUtc, DateTime ketThucUtc)
+    {
+        ReadThroughUtc = batDauUtc;
+        LastSuccessAtUtc = ketThucUtc;
+    }
 }

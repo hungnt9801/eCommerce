@@ -124,6 +124,7 @@ public class ReportRebuildWorker : AsyncPeriodicBackgroundWorkerBase
             {
                 // 📌 Lượt khác đang chạy ⇒ GIỮ NGUYÊN Queued, thử lại nhịp sau (Skipped dự trữ).
                 Logger.LogWarning("JOB ReportRebuildWorker: bỏ lượt {RunId} — khoá rebuild đang bận.", runId);
+                DemBoNhip(metrics);
                 return;
             }
 
@@ -214,6 +215,10 @@ public class ReportRebuildWorker : AsyncPeriodicBackgroundWorkerBase
         {
             // Giao dịch đã hỏng nên bắt ngoài UoW: không ghi gì, nhịp sau thử lại.
             Logger.LogWarning(ex, "JOB ReportRebuildWorker: lượt {RunId} đang bận khoá dòng — giữ Queued.", runId);
+            DemBoNhip(sp.GetRequiredService<eCommerceMetrics>());
         }
     }
+
+    private static void DemBoNhip(eCommerceMetrics metrics)
+        => metrics.LockSkipped.Add(1, new KeyValuePair<string, object?>(eCommerceMetricTags.Module, "reporting"));
 }

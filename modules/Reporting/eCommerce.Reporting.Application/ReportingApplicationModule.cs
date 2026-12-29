@@ -44,5 +44,8 @@ public class ReportingApplicationModule : AbpModule
 
         // 🆕 `WP-26` — worker xử lý hàng đợi rebuild (`RepRunLogs.Status = Queued`).
         await context.AddBackgroundWorkerAsync<ReportRebuildWorker>();
+
+        // Làn L1 của `REP-003`: ảnh tồn cuối ngày, chạy ban đêm.
+        await context.AddBackgroundWorkerAsync<ReportInventoryDailyWorker>();
     }
 }

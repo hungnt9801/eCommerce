@@ -47,9 +47,15 @@ public class KhungLuotChay : ITransientDependency
         _tuyChon = tuyChon;
     }
 
-    /// <param name="ban">Dòng lượt đọc trước pha 1; chỉ dùng `Id`, `Projection`, `CheckpointDate`, `ToDate`.</param>
+    /// <param name="ban">
+    /// Dòng lượt. Lượt có sẵn: đọc trước pha 1, chỉ dùng `Id`, `Projection`, `WindowsDone`, `WindowsTotal`. Lượt mới: dòng chưa
+    /// lưu, pha 1 chèn chính nó.
+    /// </param>
     /// <param name="cacNgay">Các ngày phải ghi, tăng dần. Ngày đầu lỗi thì dừng, không chạy ngày sau.</param>
     /// <param name="tenJob">Tên đứng đầu dòng log.</param>
+    /// <param name="luotMoi">
+    /// Lượt của làn L1/L2 (`REP-003-arch` §4.4): pha 1 `BatDau` rồi chèn trong cùng UoW, nên không bao giờ còn dòng `Queued`.
+    /// </param>
     /// <returns>
     /// Mốc kết thúc lượt (UTC) của pha 3. `null` ⇒ lần gọi này không kết thúc lượt: bỏ nhịp ở pha 1, không còn là chủ, hoặc
     /// pha 3 không giành được khoá dòng lượt (dòng để `Running`, <see cref="DonLuotChet"/> xử lý ở nhịp sau).
@@ -59,6 +65,7 @@ public class KhungLuotChay : ITransientDependency
         IReadOnlyList<DateOnly> cacNgay,
         string tenJob,
         ILogger nhatKy,
+        bool luotMoi = false,
         CancellationToken ct = default)
     {
         var runId = ban.Id;
@@ -78,10 +85,19 @@ public class KhungLuotChay : ITransientDependency
             using var uow = _uow.Begin(requiresNew: true, isTransactional: true);
 
             await _khoa.GiuDongLuotAsync(runId, hanKhoaDong, ct);
-            var r = await _luot.GetAsync(runId);
+            var r = luotMoi ? ban : await _luot.GetAsync(runId);
             r.BatDau(luc, Environment.MachineName);
             lanChay = r.AttemptNo;
-            await _luot.UpdateAsync(r);
+
+            if (luotMoi)
+            {
+                await _luot.InsertAsync(r, cancellationToken: ct);
+            }
+            else
+            {
+                await _luot.UpdateAsync(r);
+            }
+
             await uow.CompleteAsync();
         }
         catch (BusinessException ex) when (ex.Code is eCommerceConsts.ErrorCodes.KhongGianhDuocKhoa
@@ -89,11 +105,20 @@ public class KhungLuotChay : ITransientDependency
         {
             nhatKy.LogWarning(ex, "JOB {Job}: bỏ lượt {RunId} — dòng lượt đang bận hoặc không còn Queued ({Code}).",
                 tenJob, runId, ex.Code);
+
+            // Dòng không còn `Queued` (0015) là hai bên cùng nhặt một lượt, không phải khoá bận (`D-737`).
+            if (ex.Code == eCommerceConsts.ErrorCodes.KhongGianhDuocKhoa)
+            {
+                _metrics.LockSkipped.Add(1, TagModule());
+            }
+
             return null;
         }
 
         var coLoi = false;
         string? maLoi = null;
+        var daCommit = ban.WindowsDone;
+        var tongCuaSo = ban.WindowsTotal;
 
         // Pha 2: mỗi ngày một UoW — ghi dữ liệu + GhiCuaSo cùng commit.
         foreach (var ngay in cacNgay)
@@ -113,6 +138,7 @@ public class KhungLuotChay : ITransientDependency
                 r.GhiCuaSo(ngay, soDong);
                 await _luot.UpdateAsync(r);
                 await uow.CompleteAsync();
+                daCommit++;
 
                 _metrics.ReportingRowsWritten.Add(soDong, Tag(projection));
                 _metrics.ReportingReplaceConflict.Add(1, Tag(projection));
@@ -127,9 +153,15 @@ public class KhungLuotChay : ITransientDependency
                     Tag(projection),
                     new KeyValuePair<string, object?>(eCommerceMetricTags.Reason, "error"));
 
+                // Hết hạn chờ khoá lúc ghi một ngày, dù ở khoá nào (`rep-003` §13).
+                if (maLoi == eCommerceConsts.ErrorCodes.KhongGianhDuocKhoa)
+                {
+                    _metrics.LockTimeout.Add(1, TagModule());
+                }
+
                 nhatKy.LogError(ex,
                     "JOB {Job}: lượt {RunId} lỗi ở cửa sổ {Ngay} — dừng (đã commit {Done}/{Total} cửa sổ).",
-                    tenJob, runId, ngay, ban.CheckpointDate, ban.ToDate);
+                    tenJob, runId, ngay, daCommit, tongCuaSo);
                 break;
             }
         }
@@ -182,4 +214,7 @@ public class KhungLuotChay : ITransientDependency
 
     private static KeyValuePair<string, object?> Tag(RepProjection projection)
         => new(eCommerceMetricTags.Projection, projection.MaChuoi());
+
+    private static KeyValuePair<string, object?> TagModule()
+        => new(eCommerceMetricTags.Module, "reporting");
 }
