@@ -1,4 +1,4 @@
-# Testplan `REP-003` — 30/12/2026 (khung; mới phủ lát `2`, `3`, `4a`, `4b` của `W33-2`)
+# Testplan `REP-003` — 30/12/2026 (khung; mới phủ lát `2`, `3`, `4a`, `4b` và bản sửa log của `W33-2`)
 
 - SRS: `docs/features/reporting/rep-003-bao-cao-ton-kho-hieu-suat-kenh.md`
 - Thiết kế lát: `docs/features/reporting/REP-003-arch.md` §9.1
@@ -22,7 +22,7 @@
 | BR-REP-003-011 | — | — | Chưa phủ |
 | BR-REP-003-012 | `RepBatBienTests` · `TC20_du_MUOI_HAI_*`, `REP003_TC44_*`; lát 3: `InventoryStockLedgerReportHostTests` · `Cach_ly_tenant__*`; lát 4a: `ReportingCongKyChotHostTests` · `TC04_TC05_TC09_*`, `TC13_*` (ô và giá vốn của tenant khác) | Unit/Integration | Một phần (API đọc: lát 9) |
 | BR-REP-003-013 | `RepVanHanhAppServiceTests` · `REP003_TC20_khoang_sai_va_qua_dai`, `REP003_R5_*` | App | Một phần (chỉ đường rebuild) |
-| BR-REP-003-014 | `ReportRebuildWorkerRep003Tests` · `R9_*` (gauge); lát 4b: `LanL1MetricKhoaTests`; `ReportInventoryDailyWorkerTests` · `TC06_*`, `Pha_2_*`, `Lap_tap_ngay_*`, `D740_*`, `Gauge__*`; `ReportingCongKyChotHostTests` · `L1_gauge_*` | Unit/Integration | Một phần (`CorrelationId` chưa kiểm, §8.5) |
+| BR-REP-003-014 | `ReportRebuildWorkerRep003Tests` · `R9_*` (gauge); lát 4b: `LanL1MetricKhoaTests`; `ReportInventoryDailyWorkerTests` · `TC06_*`, `Pha_2_*`, `Lap_tap_ngay_*`, `D740_*`, `Gauge__*`; `ReportingCongKyChotHostTests` · `L1_gauge_*`; log (§9): `LanL1MetricKhoaTests` · `Q26_*`, `Q27_*`; hai ca `Log_cua_nhip_*` | Unit/Integration | Một phần (log: §9.4) |
 
 ## 2. Số ca
 
@@ -257,9 +257,49 @@ khung giờ, công tắc và vòng tenant của `DoWorkAsync` chỉ kiểm ở u
 - Pha 3 ném lỗi trên Host thật (`TC-48` (vi) nguyên văn): chỉ unit; trên PostgreSQL mới gieo sẵn trạng thái nó để lại.
 - `TC-48` (v)(vi) và `TC-58` (i) phần L2, đơn huỷ: lát `7b`.
 - Ranh giới lượt xong **đúng** 05:00:00 chưa có ca.
-- `BR-REP-003-014` và bảng log §13: chưa ca nào đòi `CorrelationId`, `JobName`, và log của làn L1 không tự truyền hai trường này. BR-014
-  cấm `Information` mỗi vòng, còn làn log "bắt đầu một nhịp" mỗi 5 phút (`BackgroundWorkerCoCheTests` đòi log vô điều kiện). Cần chốt.
+- `CorrelationId`, `JobName` và `LockKey` trong log: đã phủ ở §9. SRS v0.16 chốt đúng một dòng `Information` đầu mỗi nhịp.
 - `NFR-002` cho cả lượt làn L1 (nhiều ngày) chưa đo.
+
+## 9. Log làn L1 và rebuild (SRS v0.17 §12, §13; TC-47 (ii); `REP-003-Q26`, `Q27`; commit `17cdfd20`)
+
+### 9.1 Test
+
+| Yêu cầu | Tệp · tên | Tầng |
+|---|---|---|
+| Q26: pha 2 hết hạn khoá, `Aggregate` ⇒ 0 `Error`, một `Warning` có `LockKey`, `RunId`, ngày (cả `Failed` và `PartiallySucceeded`) | `LanL1MetricKhoaTests` · `Q26_Aggregate_*` | Unit |
+| Q26: cùng ca, `Rebuild` ⇒ một `Error` có `LockKey`, `LastErrorCode` | cùng tệp · `Q26_Rebuild_*` | Unit |
+| Lỗi thường ở pha 2 vẫn `Error` cho cả hai loại lượt | cùng tệp · `Pha_2_loi_thuong__*` | Unit |
+| Q27: pha 3 hết hạn khoá ⇒ `null`, dòng `Running`, một `Error` có `LockKey`, `RunId` | cùng tệp · `Q27_*` | Unit |
+| `LockKey` khi bỏ nhịp: pha 1 (nhánh `0015` để trống), `D-738`, khoá `report:rebuild` bận | cùng tệp · `D737_*`, `D738_*`, `Khoa_report_rebuild_ban__*` | Unit |
+| `LockKey` khi bỏ nhịp: lập tập ngày, bước dọn của làn | `ReportInventoryDailyWorkerTests` · `Lap_tap_ngay_*`, `Khoa_dong_cua_luot_ket_*` | Unit |
+| Scope `CorrelationId`, `JobName` của nhịp, mỗi nhịp một mã | `ReportInventoryDailyWorkerTests` và `ReportRebuildWorkerRep003Tests` · `Log_cua_nhip_*` | Unit (worker thật, bộ gom `GomLogPhamVi`) |
+
+### 9.2 Số đo
+
+| Lệnh | Kết quả |
+|---|---|
+| `dotnet test test/eCommerce.Tests` | exit 0 · 6712 → 6720 ca |
+
+Integration không chạy ở đợt này.
+
+### 9.3 Negative control
+
+Mã sản phẩm đã commit (`17cdfd20`). Cả 11 đột biến đỏ bằng `[FAIL]` (log đỏ không có lỗi biên dịch), khôi phục xanh. Dòng bằng chứng
+ở bảng cuối tệp.
+
+| Mã | Đột biến | Ca đỏ |
+|---|---|---|
+| NC-47, NC-48 | Q26: rebuild hạ xuống `Warning`; `Aggregate` giữ `Error` | `Q26_Rebuild_*`; `Q26_Aggregate_*` |
+| NC-49 | Hạ cả lỗi thường của lượt `Aggregate` | `Pha_2_loi_thuong__*` (`Aggregate`) |
+| NC-50 | Bỏ `LockKey` ở pha 3 | `Q27_*` |
+| NC-51, NC-52 | Bỏ scope của worker rebuild; của làn L1 | `Log_cua_nhip_*` |
+| NC-53 – NC-57 | Bỏ `LockKey`: pha 1, lập tập ngày, khoá `report:rebuild`, `D-738`, bước dọn của làn | `D737_*`, `Lap_tap_ngay_*`, `Khoa_report_rebuild_ban__*`, `D738_*`, `Khoa_dong_cua_luot_ket_*` |
+
+### 9.4 Chưa phủ / nợ
+
+- `TC-47` (ii) trên PostgreSQL thật (khoá ô quá 30 s, tên `report:pg:o` do `KhoaGiaoDich` gắn): chưa có; `LockKey` ở đây do khoá giả gắn.
+- Không ca nào đòi không có `Information` thừa trong vòng lặp của nhịp (vế "cấm" của `BR-REP-003-014`).
+- `ICorrelationIdProvider` được đổi theo mã của nhịp: chỉ kiểm ở làn L1.
 
 ## Negative control
 | Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
@@ -289,3 +329,14 @@ khung giờ, công tắc và vòng tenant của `DoWorkAsync` chỉ kiểm ở u
 | 2026-12-30 | NC-44 | modules/Reporting/eCommerce.Reporting.Application/ReportInventoryDailyWorker.cs:422 | ORCH: dem nay da xong xet bang LastSuccessAtUtc | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~ReportInventoryDailyWorkerTests.D740 | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-30 | NC-45 | modules/Reporting/eCommerce.Reporting.Application/ReportInventoryDailyWorker.cs:265 | ORCH: cua so doc lai co dinh, bo moc | dotnet test test/eCommerce.Tests --filter "FullyQualifiedName~ReportInventoryDailyWorkerTests.TC58_i\|FullyQualifiedName~ReportInventoryDailyWorkerTests.Cua_so_doc_lai" | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-30 | NC-46 | modules/Reporting/eCommerce.Reporting.Application/ReportInventoryDailyWorker.cs:234 | ORCH: luot MotPhan van tien moc | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~ReportInventoryDailyWorkerTests.Luot_MotPhan | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-47 | modules/Reporting/eCommerce.Reporting.Application/KhungLuotChay.cs:173 | REP-003-Q26: ha muc, rebuild het han khoa pha 2 chi Warning | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~LanL1MetricKhoaTests.Q26_Rebuild | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-48 | modules/Reporting/eCommerce.Reporting.Application/KhungLuotChay.cs:173 | REP-003-Q26: giu Error cho moi loai luot (ma cu) | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~LanL1MetricKhoaTests.Q26_Aggregate | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-49 | modules/Reporting/eCommerce.Reporting.Application/KhungLuotChay.cs:167 | TC-47 ii: ha ca loi thuong cua luot Aggregate xuong Warning | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~LanL1MetricKhoaTests.Pha_2_loi_thuong | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-50 | modules/Reporting/eCommerce.Reporting.Application/KhungLuotChay.cs:234 | REP-003-Q27: bo LockKey o pha 3 | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~LanL1MetricKhoaTests.Q27 | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-51 | modules/Reporting/eCommerce.Reporting.Application/ReportRebuildWorker.cs:46 | bo scope log cua ReportRebuildWorker | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~ReportRebuildWorkerRep003Tests.Log_cua_nhip | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-52 | modules/Reporting/eCommerce.Reporting.Application/ReportInventoryDailyWorker.cs:51 | bo scope log cua ReportInventoryDailyWorker | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~ReportInventoryDailyWorkerTests.Log_cua_nhip | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-53 | modules/Reporting/eCommerce.Reporting.Application/KhungLuotChay.cs:109 | bo LockKey o log bo nhip pha 1 | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~LanL1MetricKhoaTests.D737 | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-54 | modules/Reporting/eCommerce.Reporting.Application/ReportInventoryDailyWorker.cs:306 | bo LockKey o log bo nhip luc lap tap ngay | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~ReportInventoryDailyWorkerTests.Lap_tap_ngay | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-55 | modules/Reporting/eCommerce.Reporting.Application/ReportRebuildWorker.cs:130 | bo LockKey khi khoa report:rebuild ban | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~LanL1MetricKhoaTests.Khoa_report_rebuild_ban | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-56 | modules/Reporting/eCommerce.Reporting.Application/ReportRebuildWorker.cs:222 | bo LockKey o nhanh D-738 (cong tac tat, khoa dong ban) | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~LanL1MetricKhoaTests.D738 | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-57 | modules/Reporting/eCommerce.Reporting.Application/DonLuotChet.cs:103 | bo LockKey o log bo nhip cua DonCuaLanAsync | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~ReportInventoryDailyWorkerTests.Khoa_dong_cua_luot_ket | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |

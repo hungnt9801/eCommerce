@@ -20,6 +20,7 @@ using Volo.Abp.MultiTenancy;
 using Volo.Abp.Settings;
 using Volo.Abp.Threading;
 using Volo.Abp.Timing;
+using Volo.Abp.Tracing;
 using Volo.Abp.Uow;
 
 namespace eCommerce.Tests.Reporting;
@@ -80,7 +81,8 @@ public class ReportInventoryDailyWorkerTests
 
     private static DateOnly D(int ngay) => new(2026, 12, ngay);
 
-    private static BusinessException KhoaBan() => new(eCommerceConsts.ErrorCodes.KhongGianhDuocKhoa);
+    private static BusinessException KhoaBan(string khoa = "report:pg:dong-luot")
+        => new BusinessException(eCommerceConsts.ErrorCodes.KhongGianhDuocKhoa).WithData("khoa", khoa);
 
     // ═════════════════════════ Đồ giả ═════════════════════════
 
@@ -213,6 +215,11 @@ public class ReportInventoryDailyWorkerTests
         public GomLog Log { get; } = new();
         public DemMetric Dem { get; private set; }
 
+        /// <summary>Bộ gom thứ hai, đặt trước nhịp đầu.</summary>
+        public ILoggerProvider? LogThem { get; set; }
+
+        public ICorrelationIdProvider TuongQuan { get; } = new DefaultCorrelationIdProvider();
+
         /// <summary>Một ảnh tồn đã có ở ngày <paramref name="ngay"/> ⇒ tập ngày bắt đầu từ ngày kế tiếp.</summary>
         public void CoAnh(Guid? tenant, DateOnly ngay)
         {
@@ -259,7 +266,16 @@ public class ReportInventoryDailyWorkerTests
             if (_worker is null)
             {
                 var services = new ServiceCollection();
-                services.AddLogging(x => x.AddProvider(Log));
+                services.AddLogging(x =>
+                {
+                    x.AddProvider(Log);
+
+                    if (LogThem is not null)
+                    {
+                        x.AddProvider(LogThem);
+                    }
+                });
+                services.AddSingleton(TuongQuan);
                 services.AddOptions();
                 services.Configure<ReportingOptions>(x => x.BaoCaoTonKhoKenh = CongTac);
                 services.AddSingleton(typeof(IDataFilter<>), typeof(DataFilter<>));
@@ -680,13 +696,14 @@ public class ReportInventoryDailyWorkerTests
     {
         using var m = new Moi();
         m.CoAnh(null, D(18));
-        m.Cong.KhiGhi = () => throw KhoaBan();
+        m.Cong.KhiGhi = () => throw KhoaBan("report:pg:ky-chot");
 
         await m.NhipAsync();
 
         Assert.Empty(m.Luot.TatCa);
         Assert.Empty(m.BoGhi.DaGoi);
         Assert.Equal((1L, 0L, 0L), (m.Dem.HetHanKhoa, m.Dem.BoNhip, m.Dem.Loi("ton-kho-ngay")));
+        Assert.Equal((object?)"report:pg:ky-chot", Assert.Single(m.CanhBao("lúc lập tập ngày")).Truong["LockKey"]);
         var moc = m.MocCua(null)!;
         Assert.Equal(((DateTime?)null, (DateTime?)null), (moc.ReadThroughUtc, moc.LastSuccessAtUtc));
     }
@@ -821,6 +838,38 @@ public class ReportInventoryDailyWorkerTests
         Assert.Empty(m.BoGhi.DaGoi);
         Assert.Empty(m.Moc.TatCa);
         Assert.Equal(1L, m.Dem.BoNhip);
+        var canhBao = Assert.Single(m.CanhBao("Bỏ nhịp"));
+        Assert.Equal(((object?)ket.Id, (object?)"report:pg:dong-luot"), (canhBao.Truong["RunId"], canhBao.Truong["LockKey"]));
+    }
+
+    // ═════════════════════════ Scope log của nhịp (`rep-003` §13) ═════════════════════════
+
+    /// <summary>BR-REP-003-014: mỗi nhịp một `CorrelationId` mới, `JobName` là tên worker, cho cả log của lớp khác.</summary>
+    [Fact]
+    public async Task Log_cua_nhip_nam_trong_scope_CorrelationId_va_JobName__moi_nhip_mot_ma()
+    {
+        using var m = new Moi();
+        var nhatKy = new GomLogPhamVi();
+        m.LogThem = nhatKy;
+        m.CoAnh(null, D(18));
+        var ket = LuotKet(m);   // bước dọn ghi log qua `ILogger<DonLuotChet>`, không phải logger của worker
+        var trongNhip = new List<string?>();
+        m.BoGhi.Ghi = _ =>
+        {
+            trongNhip.Add(m.TuongQuan.Get());
+            return 1;
+        };
+
+        await m.NhipAsync();
+        var nhip1 = nhatKy.Dong.ToList();
+        var ma1 = GomLogPhamVi.KiemMotNhip(nhip1, nameof(ReportInventoryDailyWorker));
+        Assert.Contains(nhip1, x => x.Noi.Contains(ket.Id.ToString(), StringComparison.Ordinal));
+        Assert.Equal([ma1], trongNhip.Distinct());
+
+        await m.NhipAsync(Vn(21, 1, 0));
+        var ma2 = GomLogPhamVi.KiemMotNhip(nhatKy.Dong.Skip(nhip1.Count).ToList(), nameof(ReportInventoryDailyWorker));
+
+        Assert.NotEqual(ma1, ma2);
     }
 
     // ═════════════════════════ Công tắc và gauge (TC-22 (ii) phần L1) ═════════════════════════

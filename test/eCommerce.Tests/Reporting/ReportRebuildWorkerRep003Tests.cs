@@ -167,6 +167,27 @@ public class ReportRebuildWorkerRep003Tests
         Assert.Empty(gauge);
     }
 
+    /// <summary>`rep-003` §13, BR-REP-003-014: log của khung lượt chạy cũng nằm trong scope của nhịp.</summary>
+    [Fact]
+    public async Task Log_cua_nhip_nam_trong_scope_CorrelationId_va_JobName__moi_nhip_mot_ma()
+    {
+        var cacMa = new List<string>();
+
+        for (var nhip = 0; nhip < 2; nhip++)
+        {
+            var run = Luot(RepProjection.TonKhoNgay);
+            var nhatKy = new GomLogPhamVi();
+
+            await ChayWorkerAsync(congTac: true, [run], [new BoGhiGia(RepProjection.TonKhoNgay)], nhatKy: nhatKy);
+
+            var dong = nhatKy.Dong.ToList();
+            cacMa.Add(GomLogPhamVi.KiemMotNhip(dong, nameof(ReportRebuildWorker)));
+            Assert.Contains(dong, x => x.Noi.Contains($"lượt {run.Id} XONG", StringComparison.Ordinal));
+        }
+
+        Assert.NotEqual(cacMa[0], cacMa[1]);
+    }
+
     [Fact]
     public async Task R9_rebuild_BanHang_van_dat_gauge()
     {
