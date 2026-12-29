@@ -21,3 +21,13 @@
 Mỗi câu trả lời được `decider` ghi thành một dòng `D-xx` (người chốt) ở phiên nhận biên bản này.
 
 Người duyệt: NTH — 29/12/2026
+
+## Bổ sung 29/12/2026
+
+| MÃ | Tài liệu | Kết luận | Điều kiện còn giữ (trước release) | Người ký | Ngày |
+|---|---|---|---|---|---|
+| REP-001 | [rep-001](features/reporting/rep-001-read-model-job-tong-hop.md) v0.8 (chốt kỳ bị từ chối khi cờ `Reporting:DonHangTheoMocGiao` tắt, `D-705`, mã `Reports:0021`) | Đã duyệt | Như dòng `REP-001` ở trên; `D-705` ra khỏi hàng đợi xem lại | NTH | 29/12/2026 |
+
+| Câu | Dòng | Trả lời |
+|---|---|---|
+| 4 | `D-702`, `D-727` | WP nối "đơn → vận đơn" mang số **WP-55**, là WP đầu của chuỗi kế tiếp sau `gd3-3` (không thêm vào `gd3-3`); cần SRS + chữ ký trước khi code; production giữ cờ `Reporting:DonHangTheoMocGiao` tắt tới khi WP-55 xong |
