@@ -1,6 +1,6 @@
 # `REP-003` — Kiến trúc liên module: tồn kho luân chuyển + hiệu suất kênh (`WP-33`)
 
-> **v0.8**, 30/12/2026, vai **ARCH**, phiên **N327**, chuỗi `gd3-3`, hàng `W33-2`, nhánh `feat/gd3-wp33-bao-cao-ton-kenh`. Người đã ký v0.4 (`D-732`); v0.5 áp `D-737`…`D-739`, v0.7 áp `D-740` (DEC tạm chốt), v0.6 và v0.8 làm rõ lát 4b, xem §15.
+> **v0.9**, 30/12/2026, vai **ARCH**, phiên **N328**, chuỗi `gd3-3`, hàng `W33-2`, nhánh `feat/gd3-wp33-bao-cao-ton-kenh`. Người đã ký v0.4 (`D-732`); v0.5 áp `D-737`…`D-739`, v0.7 áp `D-740` (DEC tạm chốt), v0.6 và v0.8 làm rõ lát 4b, v0.9 chỉ làm rõ log (§3.2), xem §15.
 > Thiết kế kỹ thuật của [`rep-003`](./rep-003-bao-cao-ton-kho-hieu-suat-kenh.md) (gọi là **SRS**, v0.15) và phần sửa lượt chạy kẹt mà `D-719` giao cho `WP-33`. Không code, không sinh migration, không sửa SRS.
 >
 > **Quyết định nền:** `D-572`…`D-580`, `D-683`, `D-692`, `D-695`, `D-696`, `D-712`, `D-719`…`D-731`. SRS v0.13 đã áp hết các dòng đó và V1–V36; V36 (runbook giá vốn, §12.3) đã áp ở SRS v0.13; v0.14 chỉ sửa chữ theo code. Từ v0.5 thêm `D-737` (lát 4b), `D-738`, `D-739`; SRS không phải đổi theo ba dòng này. `D-740` (khung giờ của L1) sửa chữ NFR-003, NFR-005 đã ký; SRS v0.15 đã áp, chờ người ký (SRS §15.4).
@@ -101,8 +101,8 @@ public interface IKhoaBaoCao
 | Pha | Hết hạn thì |
 |---|---|
 | 1 | Bỏ nhịp, log `Warning`, cộng đúng 1 `lock_skipped_total{module=reporting}` (`D-737`, lát 4b). Rebuild: dòng vẫn `Queued`, nhịp sau thử lại. L1, L2: dòng của lượt chưa tạo (§4.4), nhịp sau chạy lại. Pha 1 nhận `0015` (dòng không còn `Queued`) thì chỉ log, **không** đếm |
-| 2 (ngày D) | Ngày D lỗi như mọi lỗi ghi ngày: lượt dừng, pha 3 ghi `MotPhan`/`ThatBai` với mã `Lock:0001`. Cộng 1 `lock_timeout_total{module=reporting}`, dù hết hạn ở khoá nào (SRS §12, §13; lát 4b) |
-| 3 | Log `Error`, dòng để nguyên `Running`. Khoá Redis nhả khi lượt thoát, nên bước dọn §4.1 kết thúc dòng ở nhịp sau |
+| 2 (ngày D) | Ngày D lỗi như mọi lỗi ghi ngày: lượt dừng, pha 3 ghi `MotPhan`/`ThatBai` với mã `Lock:0001`. Cộng 1 `lock_timeout_total{module=reporting}`, dù hết hạn ở khoá nào (SRS §12, §13; lát 4b). Lượt L1/L2 log `Warning`, lượt rebuild log `Error`, đều kèm `LockKey` (`REP-003-Q26`, theo `D-579` (3)) |
+| 3 | Log `Error` kèm `LockKey` (`REP-003-Q27`, theo `D-732`), dòng để nguyên `Running`. Khoá Redis nhả khi lượt thoát, nên bước dọn §4.1 kết thúc dòng ở nhịp sau |
 
 **Khoá Redis bận** cũng cộng 1 `lock_skipped_total{module=reporting}` kèm log `Warning` (SRS §12 "Khoá đang bận"), mỗi lượt bỏ một lần. Chỗ còn thiếu là `report:rebuild` bận ở `ReportRebuildWorker.cs:123-128`, làm ở lát 4b. `DonCuaLanAsync` trả `false` đã tự đếm (`DonLuotChet.cs:98-106`) nên làn không đếm lại.
 
@@ -933,3 +933,4 @@ DEC tạm chốt tám câu đầu ngày 28/12/2026. Người ký ngày 29/12/202
 | v0.6 | 30/12/2026 | `N326`, `W33-2`, trước code lát 4b: chỗ phát `lock_skipped_total`, `lock_timeout_total` (§3.2, §10; đóng `AQ7`); làn chèn dòng lượt trong pha 1 (§4.4); các bước một nhịp L1 (§5.2, §5.3); hành vi tạm đã hết từ 4a (§9.1); rủi ro K9 theo số đo NFR-002; mở `AQ8`. Hợp đồng liên module, schema, công thức không đổi; 4b không có migration |
 | v0.7 | 30/12/2026 | `N326`, `W33-2`, trước code lát 4b: áp `D-740`, đóng `AQ8`; khớp SRS v0.15. Khung giờ chỉ chặn lúc bắt đầu, `hanKhung` tính một lần đầu nhịp; "đêm nay đã xong" theo `ReadThroughUtc`; hai log `Warning` (§5.2, §5.3). L3 xét đêm theo giờ bắt đầu, suy ra từ `D-740` (4) (§5.6). Test thêm ở lát 4b, 5 (§9.1); K4 (§10). Hợp đồng, schema, công thức không đổi |
 | v0.8 | 30/12/2026 | `N327`, `W33-2`, trước code lát 4b: chốt docreview vòng 11 #3–#7 (§5.3, §9.1). Kiểm `hanKhung` lần hai ngay trước pha 1; `Warning` gộp chỉ đếm tenant chưa chạy vì hết khung; lỗi trước pha 1 ghi đúng một dòng `Failed` theo `D-271`, `D-275` (khác đề xuất "0 dòng" của docreview #6); tenant không có bút toán: chấp nhận tập 30 ngày mỗi đêm; năm ca test thêm, có `lock_timeout_total`. Hợp đồng, schema, công thức không đổi; 4b vẫn không migration |
+| v0.9 | 30/12/2026 | `N328`, `W33-2`: chỉ làm rõ log khi chủ lượt hết hạn khoá (§3.2, bảng theo pha), khớp SRS v0.17. Pha 2: L1/L2 log `Warning`, rebuild log `Error`, đều kèm `LockKey` (`REP-003-Q26`, theo `D-579` (3)). Pha 3: log `Error` kèm `LockKey` (`REP-003-Q27`, theo `D-732`). Hợp đồng, schema, công thức không đổi |
