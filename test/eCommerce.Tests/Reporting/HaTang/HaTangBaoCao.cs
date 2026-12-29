@@ -124,6 +124,9 @@ public sealed class RepoBaoCaoGia<T> : IRepository<T, Guid> where T : class, IEn
         return Task.CompletedTask;
     }
 
+    public Task DeleteDirectAsync(Expression<Func<T, bool>> predicate, CancellationToken cancellationToken = default)
+        => DeleteAsync(predicate, cancellationToken: cancellationToken);
+
     // ── Mọi thành viên còn lại ⇒ NÉM (không im lặng) ──────────────────────────────────────────────
 
     public Task<long> GetCountAsync(CancellationToken cancellationToken = default) => throw Nem(nameof(GetCountAsync));
@@ -151,10 +154,6 @@ public sealed class RepoBaoCaoGia<T> : IRepository<T, Guid> where T : class, IEn
     public Task DeleteManyAsync(
         IEnumerable<Guid> ids, bool autoSave = false,
         CancellationToken cancellationToken = default) => throw Nem(nameof(DeleteManyAsync));
-
-    public Task DeleteDirectAsync(
-        Expression<Func<T, bool>> predicate,
-        CancellationToken cancellationToken = default) => throw Nem(nameof(DeleteDirectAsync));
 
     public Task<IQueryable<T>> WithDetailsAsync() => throw Nem(nameof(WithDetailsAsync));
 

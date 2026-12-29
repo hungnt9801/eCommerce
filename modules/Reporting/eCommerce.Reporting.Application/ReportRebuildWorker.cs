@@ -2,6 +2,7 @@ using eCommerce.Kernel.Observability;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Volo.Abp;
 using Volo.Abp.BackgroundWorkers;
 using Volo.Abp.Data;
 using Volo.Abp.DistributedLocking;
@@ -9,6 +10,7 @@ using Volo.Abp.Domain.Repositories;
 using Volo.Abp.MultiTenancy;
 using Volo.Abp.Threading;
 using Volo.Abp.Timing;
+using Volo.Abp.Uow;
 
 namespace eCommerce.Reporting;
 
@@ -112,14 +114,6 @@ public class ReportRebuildWorker : AsyncPeriodicBackgroundWorkerBase
             run = await repo.GetAsync(runId);
         }
 
-        // Công tắc tắt (`REP-003-arch` §10): lượt `REP-003` xếp hàng từ trước không chạy; giữ `Queued` để chạy khi bật lại.
-        if (run.Projection.LaRep003() && !sp.GetRequiredService<IOptions<ReportingOptions>>().Value.BaoCaoTonKhoKenh)
-        {
-            Logger.LogWarning(
-                "JOB ReportRebuildWorker: bỏ lượt {RunId} — công tắc Reporting:BaoCaoTonKhoKenh đang tắt.", runId);
-            return;
-        }
-
         // 🚨 ĐỔI TENANT TRƯỚC MỌI UoW — nếu không, mọi query filter lọc nhầm ⇒ rebuild rỗng im lặng.
         using (tenant.Change(run.TenantId))
         {
@@ -130,6 +124,13 @@ public class ReportRebuildWorker : AsyncPeriodicBackgroundWorkerBase
             {
                 // 📌 Lượt khác đang chạy ⇒ GIỮ NGUYÊN Queued, thử lại nhịp sau (Skipped dự trữ).
                 Logger.LogWarning("JOB ReportRebuildWorker: bỏ lượt {RunId} — khoá rebuild đang bận.", runId);
+                return;
+            }
+
+            // Công tắc tắt (`REP-003-arch` §10): lượt `REP-003` xếp hàng từ trước được kết thúc, không để `Queued` (`D-738`).
+            if (run.Projection.LaRep003() && !sp.GetRequiredService<IOptions<ReportingOptions>>().Value.BaoCaoTonKhoKenh)
+            {
+                await KetThucDoCongTacTatAsync(sp, runId);
                 return;
             }
 
@@ -166,6 +167,53 @@ public class ReportRebuildWorker : AsyncPeriodicBackgroundWorkerBase
 
             var lag = (long)Math.Max(0, (now - mocMoiNhat).TotalSeconds);
             metrics.SetReportingWatermarkLagSeconds(lag, run.Projection.MaChuoi());
+        }
+    }
+
+    /// <summary>
+    /// Gọi khi đã giữ khoá rebuild của lượt. Một UoW dưới khoá dòng lượt: còn `Queued` thì `BatDau` rồi kết thúc ngay với mã
+    /// `0013`, không gọi bộ ghi; đã có ngày commit ⇒ giữ `CheckpointDate` để `resume` khi bật lại.
+    /// </summary>
+    private async Task KetThucDoCongTacTatAsync(IServiceProvider sp, Guid runId)
+    {
+        var repo = sp.GetRequiredService<IRepository<RepRunLog, Guid>>();
+        var hanGiay = sp.GetRequiredService<IOptions<ReportingOptions>>().Value.ChoKhoaGhiGiay;
+
+        try
+        {
+            using var uow = sp.GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: true);
+
+            await sp.GetRequiredService<IKhoaBaoCao>().GiuDongLuotAsync(runId, hanGiay);
+            var run = await repo.GetAsync(runId);
+
+            if (run.Status != RepRunStatus.Queued)
+            {
+                return;
+            }
+
+            var luc = sp.GetRequiredService<IClock>().Now.ToUniversalTime();
+            run.BatDau(luc, Environment.MachineName);
+
+            if (run.WindowsDone > 0)
+            {
+                run.MotPhan(ReportingErrorCodes.KhongHoTroRebuild);
+            }
+            else
+            {
+                run.ThatBai(ReportingErrorCodes.KhongHoTroRebuild, luc);
+            }
+
+            await repo.UpdateAsync(run);
+            await uow.CompleteAsync();
+
+            Logger.LogWarning(
+                "JOB ReportRebuildWorker: kết thúc lượt {RunId} ⇒ {Status} — công tắc Reporting:BaoCaoTonKhoKenh đang tắt.",
+                runId, run.Status);
+        }
+        catch (BusinessException ex) when (ex.Code == eCommerceConsts.ErrorCodes.KhongGianhDuocKhoa)
+        {
+            // Giao dịch đã hỏng nên bắt ngoài UoW: không ghi gì, nhịp sau thử lại.
+            Logger.LogWarning(ex, "JOB ReportRebuildWorker: lượt {RunId} đang bận khoá dòng — giữ Queued.", runId);
         }
     }
 }

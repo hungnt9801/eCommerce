@@ -328,7 +328,8 @@ public class RepBatBienTests
 
                 soLenhXoa++;
 
-                var laDungCua = Path.GetFileName(tep) == "TongHopBaoCaoService.cs";
+                // Mỗi tệp được phép xoá là một đường thay cả ô; bộ ghi của `REP-003` thêm ở lát có nó.
+                var laDungCua = Path.GetFileName(tep) is "TongHopBaoCaoService.cs" or "BoGhiTonKhoNgay.cs";
                 var locTheoNgay = dong[i].Contains("BusinessDate ==", StringComparison.Ordinal)
                                   || dong[i].Contains("SnapshotDate ==", StringComparison.Ordinal);
 

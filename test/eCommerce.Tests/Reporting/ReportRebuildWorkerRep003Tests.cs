@@ -5,7 +5,9 @@ using eCommerce.Loyalty.Tests.HaTang;
 using eCommerce.Reporting;
 using eCommerce.Tests.Reporting.HaTang;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Volo.Abp;
 using Volo.Abp.BackgroundWorkers;
 using Volo.Abp.Data;
 using Volo.Abp.DependencyInjection;
@@ -51,6 +53,39 @@ public class ReportRebuildWorkerRep003Tests
         public Task GiuDongLuotAsync(Guid runId, int hanGiay, CancellationToken ct = default) => Task.CompletedTask;
     }
 
+    /// <summary>Khoá dòng lượt đang có người giữ: hết hạn chờ ⇒ `Lock:0001`. Ghi lại hạn chờ được xin.</summary>
+    private sealed class KhoaDongBan : IKhoaBaoCao
+    {
+        public List<int> HanDaXin { get; } = [];
+
+        public Task GiuOAsync(RepProjection projection, DateOnly ngay, CancellationToken ct = default) => Task.CompletedTask;
+
+        public Task GiuDongLuotAsync(Guid runId, int hanGiay, CancellationToken ct = default)
+        {
+            HanDaXin.Add(hanGiay);
+            throw new BusinessException(eCommerceConsts.ErrorCodes.KhongGianhDuocKhoa);
+        }
+    }
+
+    /// <summary>Mức và nội dung mọi dòng log worker ghi.</summary>
+    private sealed class GomMucLog : ILoggerProvider, ILogger
+    {
+        public ConcurrentQueue<(LogLevel Muc, string Noi)> Dong { get; } = new();
+
+        public ILogger CreateLogger(string categoryName) => this;
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+            Func<TState, Exception?, string> formatter) => Dong.Enqueue((logLevel, formatter(state, exception)));
+
+        public void Dispose()
+        {
+        }
+    }
+
     private static RepRunLog Luot(RepProjection phepChieu, int soNgay = 1)
         => new(Guid.NewGuid(), RepRunLog.TenJob.Rebuild, phepChieu, Ngay, Ngay.AddDays(soNgay - 1), soNgay,
             "Tính lại để kiểm worker", null, $"khoa-worker-{phepChieu}");
@@ -66,7 +101,8 @@ public class ReportRebuildWorkerRep003Tests
     }
 
     private static async Task<IReadOnlyDictionary<string, long>> ChayWorkerAsync(
-        bool congTac, IReadOnlyList<RepRunLog> cacLuot, IReadOnlyList<BoGhiGia> cacBoGhi)
+        bool congTac, IReadOnlyList<RepRunLog> cacLuot, IReadOnlyList<BoGhiGia> cacBoGhi, IKhoaBaoCao? khoaDong = null,
+        ILoggerProvider? nhatKy = null)
     {
         var luot = new RepoBaoCaoGia<RepRunLog>();
 
@@ -79,7 +115,13 @@ public class ReportRebuildWorkerRep003Tests
         var uow = new UowManagerLoy();
 
         var services = new ServiceCollection();
-        services.AddLogging();
+        services.AddLogging(x =>
+        {
+            if (nhatKy is not null)
+            {
+                x.AddProvider(nhatKy);
+            }
+        });
         services.AddOptions();
         services.Configure<ReportingOptions>(x => x.BaoCaoTonKhoKenh = congTac);
         services.AddSingleton(typeof(IDataFilter<>), typeof(DataFilter<>));
@@ -92,7 +134,7 @@ public class ReportRebuildWorkerRep003Tests
         services.AddSingleton(metrics);
         services.AddSingleton<IUnitOfWorkManager>(uow);
         services.AddSingleton<ICongKyChot>(new CongKyChotGia(new RepoBaoCaoGia<RepPeriodClose>()));
-        services.AddSingleton<IKhoaBaoCao>(new KhoaDongGia());
+        services.AddSingleton(khoaDong ?? new KhoaDongGia());
         foreach (var boGhi in cacBoGhi)
         {
             services.AddSingleton<IBoGhiO>(boGhi);
@@ -135,11 +177,46 @@ public class ReportRebuildWorkerRep003Tests
     }
 
     [Fact]
-    public async Task Cong_tac_tat__luot_REP003_da_xep_hang_khong_chay_va_giu_Queued()
+    public async Task Cong_tac_tat__luot_REP003_da_xep_hang_khong_chay__Failed_0013()
     {
         var (run, boGhi, _) = await ChayAsync(RepProjection.TonKhoNgay, congTac: false);
 
-        Assert.Equal((RepRunStatus.Queued, 0, 0), (run.Status, run.AttemptNo, boGhi.SoLanGhi));
+        Assert.Equal(
+            (RepRunStatus.Failed, (string?)ReportingErrorCodes.KhongHoTroRebuild, 0),
+            (run.Status, run.LastErrorCode, boGhi.SoLanGhi));
+    }
+
+    [Fact]
+    public async Task Cong_tac_tat__luot_da_co_checkpoint__PartiallySucceeded_0013__giu_checkpoint()
+    {
+        var run = Luot(RepProjection.TonKhoNgay, soNgay: 3);
+        run.BatDau(Luc, "may-cu");
+        run.GhiCuaSo(Ngay, 5);
+        run.MotPhan("loi-gia");
+        run.YeuCauChayLai();
+        var boGhi = new BoGhiGia(RepProjection.TonKhoNgay);
+
+        await ChayWorkerAsync(congTac: false, [run], [boGhi]);
+
+        Assert.Equal(
+            (RepRunStatus.PartiallySucceeded, (string?)ReportingErrorCodes.KhongHoTroRebuild, 1, (DateOnly?)Ngay, 0),
+            (run.Status, run.LastErrorCode, run.WindowsDone, run.CheckpointDate, boGhi.SoLanGhi));
+    }
+
+    /// <summary>`REP-003-arch` §10: hết hạn `ChoKhoaGhiGiay` thì không ghi gì, chỉ log `Warning`, nhịp sau thử lại.</summary>
+    [Fact]
+    public async Task Cong_tac_tat__khoa_dong_dang_ban__giu_Queued_va_chi_Warning()
+    {
+        var run = Luot(RepProjection.TonKhoNgay);
+        var khoa = new KhoaDongBan();
+        var nhatKy = new GomMucLog();
+
+        await ChayWorkerAsync(congTac: false, [run], [new BoGhiGia(RepProjection.TonKhoNgay)], khoa, nhatKy);
+
+        Assert.Equal((RepRunStatus.Queued, 0, (string?)null), (run.Status, run.AttemptNo, run.LastErrorCode));
+        Assert.Equal([new ReportingOptions().ChoKhoaGhiGiay], khoa.HanDaXin);
+        // Lọc theo `runId`: worker giả này không đăng ký bước dọn lượt chết nên có sẵn một dòng `Error` của bước đó.
+        Assert.Equal([LogLevel.Warning], nhatKy.Dong.Where(x => x.Noi.Contains(run.Id.ToString())).Select(x => x.Muc));
     }
 
     [Fact]
@@ -168,7 +245,7 @@ public class ReportRebuildWorkerRep003Tests
         Assert.Empty(banHang.CacNgay);
     }
 
-    /// <summary>Lượt `REP-003` bị công tắc giữ lại không được chặn lượt khác xếp sau nó trong cùng nhịp.</summary>
+    /// <summary>Lượt `REP-003` bị công tắc kết thúc không được chặn lượt khác xếp sau nó trong cùng nhịp.</summary>
     [Fact]
     public async Task Cong_tac_tat__luot_REP003_dung_truoc_khong_chan_luot_BanHang()
     {
@@ -178,6 +255,8 @@ public class ReportRebuildWorkerRep003Tests
         await ChayWorkerAsync(
             congTac: false, [rep003, rep002], [new BoGhiGia(RepProjection.TonKhoNgay), new BoGhiGia(RepProjection.BanHang)]);
 
-        Assert.Equal((RepRunStatus.Queued, RepRunStatus.Succeeded), (rep003.Status, rep002.Status));
+        Assert.Equal(
+            (RepRunStatus.Failed, (string?)ReportingErrorCodes.KhongHoTroRebuild, RepRunStatus.Succeeded),
+            (rep003.Status, rep003.LastErrorCode, rep002.Status));
     }
 }

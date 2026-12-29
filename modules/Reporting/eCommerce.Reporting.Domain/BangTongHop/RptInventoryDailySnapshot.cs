@@ -1,3 +1,4 @@
+using eCommerce.Kernel.Money;
 using Volo.Abp.Domain.Entities;
 using Volo.Abp.MultiTenancy;
 
@@ -50,4 +51,31 @@ public class RptInventoryDailySnapshot : Entity<Guid>, IMultiTenant
     public Guid RunId { get; protected set; }
 
     protected RptInventoryDailySnapshot() { }
+
+    /// <param name="giaTri">`null` ⇒ thiếu giá vốn: cột giá trị để trống và bật <see cref="CostMissing"/>.</param>
+    public RptInventoryDailySnapshot(
+        Guid id, Guid? tenantId, DateOnly businessDate, TonNgay ton, Money? giaTri, DateTime lucUtc, Guid runId) : base(id)
+    {
+        ArgumentNullException.ThrowIfNull(ton);
+
+        TenantId = tenantId;
+        BusinessDate = businessDate;
+        WarehouseId = ton.CuoiNgay.KhoId;
+        Sku = ton.CuoiNgay.Sku;
+        OpeningQty = ton.OpeningQty;
+        ReceiptQty = ton.ReceiptQty;
+        SaleQty = ton.SaleQty;
+        ReturnQty = ton.ReturnQty;
+        AdjustmentDelta = ton.AdjustmentDelta;
+        TransferInQty = ton.TransferInQty;
+        TransferOutQty = ton.TransferOutQty;
+        ClosingOnHand = ton.CuoiNgay.OnHand;
+        ClosingReserved = ton.CuoiNgay.Reserved;
+        ClosingAvailable = ton.ClosingAvailable;
+        InventoryValueAmount = giaTri?.Amount;
+        Currency = eCommerce.Kernel.Money.Currency.Vnd.Code;
+        CostMissing = giaTri is null;
+        LastAggregatedAtUtc = lucUtc;
+        RunId = runId;
+    }
 }

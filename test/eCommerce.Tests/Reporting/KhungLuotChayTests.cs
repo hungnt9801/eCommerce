@@ -271,10 +271,10 @@ public class KhungLuotChayTests
             .ToList();
 
         // Lát 4a, 7a, 8 thêm bộ ghi của `REP-003`; phép chiếu chưa có bộ ghi bị `StartRebuild` từ chối `0013`.
-        Assert.Equal([RepProjection.BanHang, RepProjection.TonKho], phepChieu);
+        Assert.Equal([RepProjection.BanHang, RepProjection.TonKho, RepProjection.TonKhoNgay], phepChieu);
         Assert.Equal(
-            (RepProjection.BanHang, RepProjection.TonKho),
-            (PhepChieu(typeof(BoGhiBanHang)), PhepChieu(typeof(BoGhiTonKho))));
+            (RepProjection.BanHang, RepProjection.TonKho, RepProjection.TonKhoNgay),
+            (PhepChieu(typeof(BoGhiBanHang)), PhepChieu(typeof(BoGhiTonKho)), PhepChieu(typeof(BoGhiTonKhoNgay))));
     }
 
     [Fact]
