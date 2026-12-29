@@ -190,3 +190,10 @@ Một ngày 100.000 bút toán × 50.000 SKU, mọi SKU có giá vốn đã duy�
 - `D-721` ⑥ (iv), `TC-58`: lát `4b`. Dòng lệch ở kỳ chốt của `TC-53`: lát `5`.
 - Đối chứng âm "đổi nguồn sang `InvItems`" (`TC-52`) và "lấy tồn đầu từ ô D−1" (`TC-53`): không làm được bằng một chuỗi thay, chưa chạy.
 - `D-738`: hết hạn chờ khoá dòng bằng khoá PostgreSQL thật chưa có ca integration (chỉ unit với khoá giả).
+
+## Negative control
+| Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
+|---|---|---|---|---|---|
+| 2026-12-30 | NC-17 | modules/Reporting/eCommerce.Reporting.Application/ReportRebuildWorker.cs:133 | await KetThucDoCongTacTatAsync(sp, runId); -> await Task.CompletedTask; | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~ReportRebuildWorkerRep003Tests | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-18 | modules/Reporting/eCommerce.Reporting.Application/BoGhi/BoGhiTonKhoNgay.cs:108 | && await _soCai.GetEarliestOccurredAsync(_lucQuetUtc - BienQuetLai, dauNgayUtc, ct) is null) -> ) | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~BoGhiTonKhoNgayTests | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-19 | modules/Reporting/eCommerce.Reporting.Application/BoGhi/BoGhiTonKhoNgay.cs:107 | if (_soDuCuoiNgay is { } dangGiu && _ngayVuaTinh == ngay.AddDays(-1) -> if (_soDuCuoiNgay is { } dangGiu | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~BoGhiTonKhoNgayTests | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
