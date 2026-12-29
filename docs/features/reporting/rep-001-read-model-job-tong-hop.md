@@ -8,7 +8,7 @@
 | **Ưu tiên** | **Must have** — là **nền** của `REP-002`, `REP-003`, `ACC-001` |
 | **Trạng thái** | 🟡 `Draft` — chờ review |
 | **Người viết / người review** | *(điền)* / **Kiến trúc trưởng + Kế toán** |
-| **Phiên bản / ngày** | `v0.11 — 28/12/2026`: khớp `REP-003-arch` §4 (tên `LuotMatChu`, cột `AttemptNo`, `resume` khi có lượt khác), **chưa ký**. `v0.10 — 28/12/2026`: §3.1 thêm luật kết thúc lượt `Running` chết và luật chỉ `Rebuild` chạy tiếp được (`D-719`, TẠM CHỐT; code ở `WP-33`), **chưa ký**. `v0.9 — 28/12/2026`: chặn chốt kỳ chưa kết thúc (`D-712`, TẠM CHỐT), khoảng tự động gồm ngày của mốc (`D-711`); **v0.8 và v0.9 chưa ký, chờ người ký ở `W32-n`**. `v0.8 — 26/12/2026`: thêm mã `0021` (`D-705`, TẠM CHỐT) vào `v0.7`, bản đã ký cùng ngày (gồm v0.5, v0.6 — [biên bản 26/12/2026](../../bien-ban-duyet-gd3-3-wp32-2026-12-26.md)); §15.4 |
+| **Phiên bản / ngày** | `v0.12 — 29/12/2026`: chỉ ghi lại trạng thái ký, không đổi yêu cầu. **Người đã ký `v0.8` (`D-735`) và `v0.9`–`v0.11` (`D-732`) ngày 29/12/2026** ([biên bản](../../bien-ban-duyet-gd3-3-wp33-2026-12-29.md)); trước release còn phải trả nợ `D-578` (5). `v0.11 — 28/12/2026`: khớp `REP-003-arch` §4 (tên `LuotMatChu`, cột `AttemptNo`, `resume` khi có lượt khác). `v0.10 — 28/12/2026`: §3.1 thêm luật kết thúc lượt `Running` chết và luật chỉ `Rebuild` chạy tiếp được (`D-719`, TẠM CHỐT; code ở `WP-33`). `v0.9 — 28/12/2026`: chặn chốt kỳ chưa kết thúc (`D-712`, TẠM CHỐT), khoảng tự động gồm ngày của mốc (`D-711`). `v0.8 — 26/12/2026`: thêm mã `0021` (`D-705`) vào `v0.7`, bản đã ký ngày 26/12/2026 (gồm v0.5, v0.6 — [biên bản 26/12/2026](../../bien-ban-duyet-gd3-3-wp32-2026-12-26.md)); §15.4 |
 | **Tài liệu liên quan** | `XC-001` (Money/làm tròn) · `XC-002` (outbox/inbox, ETO, `AggregateVersion`) · `XC-003` (khoá phân tán) · `XC-005` (log/metric) · `XC-006` (thuế GTGT, Mẫu 01) · `REP-002` · `REP-003` · `ACC-001` · `INV-001` (ledger append-only) · `SHP-002/003/004` (nguồn dữ liệu COD — có cảnh báo bảo mật) · `docs/implementation-plan.md` · `docs/structure-and-techstack.md` |
 
 ---
@@ -235,7 +235,7 @@ stateDiagram-v2
 | — | `Mo` | Có `Reports.PeriodClose` + `FromDate <= ToDate` + lý do đóng **≥ 10** ký tự | tạo dòng (`CloseReason`, `IdempotencyKey` = `Report:PeriodClose:{tenant}:{from}:{to}`) | `403`; lý do ngắn ⇒ **`0016`** (400); khoảng đảo ⇒ **`0002`** (400) |
 | `Mo`/`DaMoLai` | `DangChot` | Lý do **≥ 10** ký tự (sau `Trim`) | `BatDauChot` | `0016` |
 | — / `Mo` / `DaMoLai` | `Mo` / `DangChot` | `WP-32` lát 2d2b (`D-705`, TẠM CHỐT; `ReportAdminAppService.cs:231-237`): cờ `Reporting:DonHangTheoMocGiao` bật, hoặc không cấu hình | kiểm sau nhánh trả lại kỳ đã `DaChot` (`AlreadyClosed`), trước khi tạo kỳ và đối chiếu; mở lại kỳ, rebuild, đối chiếu **không** kiểm cờ | Cờ tắt ⇒ **`0021`** (409), 0 kỳ `DaChot`, không có đường vượt. Chi tiết + test: [`rep-002`](./rep-002-bao-cao-doanh-thu-lai-gop.md) §11, TC-99 |
-| — / `Mo` / `DaMoLai` | `Mo` / `DangChot` | `WP-32` (`D-712`, TẠM CHỐT, **chờ người ký ở `W32-n`**; `ReportAdminAppService.cs:241`): kỳ đã kết thúc, tức `ToDate` **< hôm nay** theo ngày kinh doanh UTC+7 (không lấy ngày UTC) ⇒ muộn nhất là hôm qua | kiểm sau nhánh `AlreadyClosed` và sau cổng `0021`, trước khi tạo dòng kỳ; gọi lại kỳ đã `DaChot`, mở lại kỳ, rebuild, đối chiếu **không** kiểm điều kiện này | `ToDate` ≥ hôm nay ⇒ **`0002`** (400), `lyDo` nói kỳ chưa kết thúc, 0 dòng kỳ (TC-29) |
+| — / `Mo` / `DaMoLai` | `Mo` / `DangChot` | `WP-32` (`D-712`, TẠM CHỐT; người ký chữ này ở `D-732`; `ReportAdminAppService.cs:241`): kỳ đã kết thúc, tức `ToDate` **< hôm nay** theo ngày kinh doanh UTC+7 (không lấy ngày UTC) ⇒ muộn nhất là hôm qua | kiểm sau nhánh `AlreadyClosed` và sau cổng `0021`, trước khi tạo dòng kỳ; gọi lại kỳ đã `DaChot`, mở lại kỳ, rebuild, đối chiếu **không** kiểm điều kiện này | `ToDate` ≥ hôm nay ⇒ **`0002`** (400), `lyDo` nói kỳ chưa kết thúc, 0 dòng kỳ (TC-29) |
 | `DangChot` | `DaChot` | Đối chiếu **toàn bộ** khoảng trả **lệch 0 dòng** (`ResolvedAtUtc IS NULL`) | `Chot` lưu `SnapshotHash` (SHA-256 64 hex), `ClosedBy`, `ClosedAtUtc` | Còn lệch ⇒ **`0014`** (409) + rollback (kỳ ở lại `Mo`) — **cấm** chốt khi còn lệch |
 | `DaChot` | `DaMoLai` | Có `Reports.PeriodReopen` **và** lý do **≥ 20** ký tự | ghi `ReopenedBy`/`ReopenReason`/`ReopenedAtUtc`; **GIỮ** `ClosedBy`/`ClosedAtUtc`/`SnapshotHash` để audit | `403`; lý do ngắn ⇒ **`0016`** |
 | `DaMoLai` | `DangChot` | Chốt lại **cùng khoảng** | **TÁI DÙNG** dòng (idempotency key `(tenant, from, to)` cố định ⇒ không tạo kỳ trùng) | — |
@@ -690,7 +690,7 @@ public enum NguonBaoCao { BanLe = 0, DonHang = 1, TonKho = 2 }
 | Mã | Hằng | Khi nào |
 |---|---|---|
 | `eCommerce:Reports:0001` | `NguonKhongHopLe` | Dùng nguồn không hợp lệ (vd `TonKho` cho sổ doanh thu) |
-| `eCommerce:Reports:0002` | `KhoangKhongHopLe` | `từ > đến`; hoặc chốt kỳ có `ToDate` ≥ hôm nay (UTC+7), tức kỳ chưa kết thúc (§3.3, `D-712`, chờ người ký ở `W32-n`) ⇒ **`400`** |
+| `eCommerce:Reports:0002` | `KhoangKhongHopLe` | `từ > đến`; hoặc chốt kỳ có `ToDate` ≥ hôm nay (UTC+7), tức kỳ chưa kết thúc (§3.3, `D-712`; người ký chữ này ở `D-732`) ⇒ **`400`** |
 | `eCommerce:Reports:0003` | `KhoangQuaDai` | Khoảng > **366 ngày** một lượt ⇒ chia nhỏ |
 | `eCommerce:Reports:0004` | `DoanhThuAm` | Chiết khấu chứng từ > tổng tiền dòng ⇒ doanh thu âm (**không** làm tròn về 0 — D-48 ⑤) |
 | `eCommerce:Reports:0005` | `DongMoCoi` | Dòng không thuộc chứng từ đang xét (lỗi ghép dữ liệu) |
@@ -940,7 +940,7 @@ Mọi biên vào từ ngoài (webhook sàn `SAL-005`, IPN `PaymentHub`, webhook 
 | Rebuild `TonKho` cho ngày quá khứ | ảnh tồn kho là **trạng thái hiện tại** | **NÉM** `KhongHoTroRebuild` (không tạo lịch sử giả — `D-272`) | `400` + `Reports:0013` |
 | Rebuild/ghi giao kỳ `DaChot` | số liệu đã phát hành | **từ chối**, `0` dòng thay đổi | `409` + `Reports:0011` |
 | Chốt kỳ khi còn dòng lệch **mở** | đối chiếu chưa sạch | **từ chối** chốt (rollback UoW) | `409` + `Reports:0014` |
-| Chốt kỳ có `ToDate` là hôm nay hoặc ở tương lai (`D-712`, TẠM CHỐT, chờ người ký ở `W32-n`) | kỳ chưa kết thúc | **từ chối**, 0 dòng kỳ. Kỳ đã lỡ chốt như vậy từ trước: mở lại được, cách gỡ ở `REP-002-arch` §7.4 | `400` + `Reports:0002` (TC-29) |
+| Chốt kỳ có `ToDate` là hôm nay hoặc ở tương lai (`D-712`, TẠM CHỐT; người ký chữ này ở `D-732`) | kỳ chưa kết thúc | **từ chối**, 0 dòng kỳ. Kỳ đã lỡ chốt như vậy từ trước: mở lại được, cách gỡ ở `REP-002-arch` §7.4 | `400` + `Reports:0002` (TC-29) |
 | Hai kỳ `DaChot` chồng nhau | chốt trùng khoảng | app chặn trước; DB `23P01` là hàng rào cuối | `409` + `Reports:0012` |
 | Mở lại kỳ lý do < 20 / đóng kỳ < 10 | lý do không đủ | **từ chối** | `400` + `Reports:0016` |
 | Chạy tiếp lượt **không có** checkpoint | lượt chết trước cửa sổ đầu | **từ chối**, phải `Rebuild` tường minh | `409` + `Reports:0017` |
@@ -1174,6 +1174,7 @@ public class TongHopDoanhThuTests
 | `v0.9` | 28/12/2026 | vai `ba` (N316, `WP-32`) | **Chờ người ký lại ở `W32-n`, cùng phần v0.8 chưa ký; trước khi bật cờ `Reporting:DonHangTheoMocGiao` ở production.** **Điểm cần ký** — `D-712` (TẠM CHỐT, DEC): không cho chốt kỳ chưa kết thúc, `ToDate` ≥ hôm nay (UTC+7) ⇒ `0002` (400) (§3.3, §6.2, §12, thêm `TC-29`). Đi kèm — `D-711` (TẠM CHỐT, DEC): lượt tự động gồm cả ngày của mốc, mốc chỉ tiến khi khoảng phủ ngày đó (§1, §3.2); test ở `rep-002` §14.1. §3.3 dẫn bước trước khi chốt của `D-713`. `D-705`, `D-686`, `D-711`, `D-712`: đánh dấu đã có code. 0 migration, 0 mã lỗi mới. **29** test case, **16** BR |
 | `v0.11` | 28/12/2026 | vai `ba` (N322, `WP-33` `W33-1`) | **Chờ người ký, cùng lô với `rep-003` v0.10.** Khớp `REP-003-arch` §4 (`D-719`): §3.1 tên `LuotMatChu`, `resume` khi có lượt `Rebuild` khác ⇒ `Lock:0001`; §5.2.4 thêm cột `AttemptNo` (một migration chỉ thêm cột, thay câu "0 migration" của v0.10). Test ở `rep-003` (TC-07 (d), TC-48). **29** test case, **16** BR |
 | `v0.10` | 28/12/2026 | vai `ba` (N322, `WP-33` `W33-1`) | **Chờ người ký, cùng lô với `rep-003` v0.10.** Chỉ §3.1 và hàng "Job đứt giữa đường" §12: lượt `Running` không còn ai chạy được nhịp sau kết thúc (`D-719`, TẠM CHỐT); chỉ lượt `Rebuild` chạy tiếp được; sơ đồ sửa `PartiallySucceeded`/`Failed` về `Queued` cho khớp bảng và code. Code ở `WP-33`; test ở `rep-003` (TC-07, TC-48). 0 migration, 0 mã lỗi `Reports:*` mới. **29** test case, **16** BR |
+| `v0.12` | 29/12/2026 | vai `ba` (N325, `WP-33` `W33-2`) | Chỉ ghi lại trạng thái ký ở dòng đầu tệp, §3.3, §6.2, §12: `v0.8` ký ở `D-735`, `v0.9`–`v0.11` ký ở `D-732`. Cuối tệp trỏ tới tiến độ `D-719`. Không đổi yêu cầu. **29** test case, **16** BR |
 
 ---
 
@@ -1221,6 +1222,7 @@ public class TongHopDoanhThuTests
 
 > Cập nhật cuối phiên N89 (27/11/2026), vai `be`, nhánh `feat/gd3-wp26-read-model`.
 > Các chỗ trên còn ghi "kế hoạch `WP-32` lát `2b2`", `2c2` và nhịp job 15 phút tả code trước `WP-32`; tiến độ `WP-32` xem mục cùng tên ở cuối [`rep-002`](./rep-002-bao-cao-doanh-thu-lai-gop.md).
+> Các chỗ ghi ⬜ `WP-33` (`D-719`) đã có code từ lát `1b` (`9cff6294`), xem mục cùng tên ở cuối [`rep-003`](./rep-003-bao-cao-ton-kho-hieu-suat-kenh.md).
 
 **Đã làm (W26-2 BE):**
 - Domain `Reporting`: 4 enum (`RepProjection`/`RepRunStatus`/`RepPeriodStatus`/`RepMismatchKind`, `smallint` + CHECK), 3 aggregate `RepRunLog`/`RepConsistencyCheck`/`RepPeriodClose` (máy trạng thái NÉM `0015`), hàm thuần `SoDoiChieu`/`BamKyChot`/`KhoangChot`, `RepIdempotency`, `ReportingLockKeys`, mã lỗi `0010–0017`.

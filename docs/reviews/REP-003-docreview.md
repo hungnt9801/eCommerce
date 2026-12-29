@@ -4,106 +4,101 @@
 
 | | |
 |---|---|
-| Tài liệu | `docs/features/reporting/rep-003-bao-cao-ton-kho-hieu-suat-kenh.md` **v0.12** (1193 dòng), tại `3c10723a` |
-| Ngày · vòng | 29/12/2026 · **vòng 9** (trọng tâm: đóng vòng 8, `D-728`…`D-731`, §15.4) |
+| Tài liệu | `docs/features/reporting/REP-003-arch.md` **v0.5** (856 dòng) · `docs/features/reporting/rep-003-bao-cao-ton-kho-hieu-suat-kenh.md` **v0.14** (1215 dòng) · `docs/features/reporting/rep-001-read-model-job-tong-hop.md` **v0.12** (1244 dòng); bản chưa commit trên `b415db78` |
+| Ngày · vòng | 29/12/2026 · **vòng 10** (chỉ phần vừa đổi) |
 | Người kiểm | agent `docrev` (ngữ cảnh sạch) |
-| Đã đọc | dòng 1–1193 (toàn văn); bản đã ký v0.8 ở `origin/tich-hop/gd3-3` (§0.1, BR, §4.2, §5.2, §6, §9–§12, §15.1); `REP-003-arch` v0.3 toàn văn; dòng gốc `D-717`, `D-727`…`D-731` |
-| Máy | `check-feature-doc.ps1 -WP14` → DAT (16/16 mục, 14/14 BR có test). `kiem-link-tai-lieu.ps1` → PASS |
+| Đã đọc | Toàn bộ `git diff -- docs/features/reporting/`; arch dòng 90–232, 600–640, 700–740, 810–830; SRS dòng 1078–1127 và các dòng nhắc công tắc, ngày tương lai, chữ ký. **Không đọc lại toàn văn** (theo yêu cầu; vòng 9 đã đọc hết v0.12). Dòng gốc `D-732`…`D-739`; biên bản 29/12/2026 |
+| Máy | `check-feature-doc.ps1 -WP14`: `rep-001` DAT, `rep-003` DAT. `kiem-link-tai-lieu.ps1`: PASS, 0 tham chiếu chết |
 
-Kết quả: **0 P1 · 2 P2 · 6 P3**. 1 P1, 2 P2 và 6 P3 của vòng 8 đã đóng.
-Mười hai dòng ở §15.4 khớp thân tài liệu và nêu đúng bản v0.8 ghi gì, trừ dòng 10 cần bổ sung (#1, #2). Nên sửa hai chỗ này trước khi đưa người ký.
+Kết quả: **0 P1 · 1 P2 · 9 P3**.
+
+- **§4.4 của arch đúng với code**, kể cả các số dòng được trích.
+- **§10 và bảng ca của lát 4a làm theo được**, khớp `D-738`. Còn hai chỗ cần ghi rõ: #3, #4.
+- **Phần ghi "đã ký" không rộng hơn quyết định.** Lệch theo chiều ngược lại: vài chỗ còn ghi "chờ ký" cho thứ đã ký (#1, #2).
 
 ## Đã kiểm
 
 | Nhóm | Cách kiểm | Kết quả |
 |---|---|---|
-| D1 tự mâu thuẫn | So từng dòng §15.4 với BR, §4.2, §5.2, §10–§12, TC; bảng năm ca §4.2 (4) với §5.2, §8.2, §12, TC-45; đếm TC: 59 | #1, #5, #6 |
-| D2 chéo tài liệu / code / D-xx | So §15.4 với bản đã ký; so `D-728`…`D-731` với thân; đọc code chụp giá vốn, hoàn tiền, đối chiếu, map HTTP | #1, #2, #3, #4, #7 |
-| D3 cơ chế thực thi | Mô phỏng: duyệt muộn rồi chỉ rebuild một phần; đổi giá đã duyệt; hoàn vắt lúc chốt; mở lại kỳ; 500 dòng lệch | #1, #2 |
-| D4 SQL chạy được | Không có khối `sql` | 0 phát hiện |
-| D5 test/probe/tệp có thật | `OrderRefund.cs:117-118`, `OrderReturnService.cs:868-874`, `Order.cs:870-902`, `eCommerceHttpApiHostModule.cs:441-460`: đúng. Ca mới đều mang ⬜ hoặc giao `qa` | #8 |
-| D6 nhãn tin cậy | Phần mới ghi "chờ ký", "TẠM CHỐT"; NFR-013 ghi chưa đo; `D-727` ghi đúng là đề xuất | 0 phát hiện |
-| D7 14 quy tắc + đối chiếu Nhanh | Có hàng `D-719`…`D-729`; `D-730`, `D-731` có ở §15.4 và lịch sử | 0 phát hiện |
+| D1 tự mâu thuẫn | Tìm "chưa ký", "chờ ký", "người ký lại" trong ba tệp, so với dòng đầu tệp; so §4.4 với §3.2, §10 với §4.1 và §9.1 | #1, #2, #8 |
+| D2 chéo tài liệu / code / D-xx | So §4.4 với `KhungLuotChay`, `BoGhiBanHang`, `BoGhiTonKho`, `CongKyChot`; so §5.1, §9.1, §10 từng ý với `D-738`, `D-739`; so câu ghi chữ ký với `D-732`, `D-733`, `D-735` và biên bản | #5, #6 |
+| D3 cơ chế thực thi | Mô phỏng: tắt công tắc khi lượt chưa có hoặc đã có checkpoint; bật lại rồi gọi cùng lý do; lùi bản khi còn dòng lệch mở; nhánh công tắc trả về giữ `Queued` | #3, #4, #7 |
+| D4 SQL chạy được | Phần đổi không có khối `sql`. Câu kiểm lượt `Queued`/`Running` có `Projection ≥ 2` (§10 bước 3) chạy trong `BEGIN … ROLLBACK`: 0 dòng | 0 phát hiện |
+| D5 test/probe/tệp có thật | Ba tên ca được nhắc đều có thật. TC-07 (e) khớp `ReportingCongKyChotHostTests.LuotChet.cs:628-680`. Hai migration có tệp và đã có trong `__EFMigrationsHistory` của DB dev; bốn bảng mới tồn tại | 0 phát hiện |
+| D6 nhãn tin cậy | So bảng "Trạng thái triển khai" với testplan và luật điểm xanh ở arch §9 | #9 |
+| D7 14 quy tắc + đối chiếu Nhanh | Khoá nêu tên, mã lỗi có thật, mỗi nhánh công tắc có kết quả. Mục đối chiếu Nhanh không đổi | #4 |
 
 ## Nguồn đồ thị đã dùng
 
 | # | Truy vấn | Kết quả |
 |---|---|---|
-| G1 | `graph: codegraph_explore "ChupGiaVonAsync TraGiaVonAsync RptFactSalesLine CostMissing … TongHopBaoCaoService"` | Rebuild doanh thu chỉ tra lại dòng đang thiếu; dòng đã chụp giữ giá cũ (`TongHopBaoCaoService.cs:547-563`) |
-| G2 | `graph: codegraph_explore "RepConsistencyCheck GhiNhan Delta … ReportAdminAppService DoiChieuKhoangAsync SoMotNgayAsync SoDoiChieu"` | Bộ so doanh thu không có vế giá vốn; `Delta` trống khi một vế trống |
-| G3 | `graph: codegraph_explore "OrderRefund GhiKetQuaCong … GhiKetQuaHoanQuaCongAsync OrderReturnHistory"` | Mốc và cách ghép ở §5.2 `RefundAmount` khớp code |
-| G4 | `graph: codegraph_explore "OrderReturnService GhiNhanHoanTienAsync OrderRefund.HoanTay …"` | Hoàn tay ghi giờ máy chủ lúc ghi nhận: §15.4 A#7 đúng |
+| G1 | `graph: codegraph_explore "KhungLuotChay ReportRebuildWorker XuLyMotLuotAsync IBoGhiO BoGhiBanHang BoGhiTonKho GhiNgayAsync ChayKhoangAsync ChupTonKhoAsync"` | Khung làm bước (0), (1), (7) ở `KhungLuotChay.cs:103-115`; hai bộ ghi cũ bỏ qua `kyChot`, tự xin 3201 lại (`TongHopBaoCaoService.cs:267`, `:284`), chỉ `BanHang` xin 3202 (`:268`); thiếu bộ ghi thì ném trước pha 1 (`:67-69`); công tắc tắt thì giữ `Queued` (`ReportRebuildWorker.cs:115-121`) |
+| G2 | `graph: codegraph_explore "ReportAdminAppService StartRebuildAsync ResumeRebuildAsync … KhoangChot KiemDaKetThuc NgayHomNay LaTrungDuyNhat"` | Chỗ đặt kiểm `D-739` đúng như §5.1 tả: cạnh `:102-106`, trước `TimTheoKhoaAsync` `:112`. Cùng lý do thì trả lại lượt cũ, kể cả lượt `Failed` |
+| G3 | `graph: codegraph_explore "DonLuotChet DonTatCaAsync DonCuaLanAsync … ReopenPeriodAsync GiuDeChotAsync … KhoangChot.Kiem"` | Chốt kỳ và mở lại kỳ đều xin 3201 độc quyền (`ReportAdminAppService.cs:270`, `:363`), nên câu "hai lần đọc ra cùng danh sách" đúng |
+
+Ngoài ra đọc `RepRunLog.cs:153-313`: `BatDau` rồi `ThatBai` hoặc `MotPhan` trong một UoW là chuyển trạng thái hợp lệ, `MotPhan` giữ `CheckpointDate`.
 
 ## Phát hiện
 
 | # | Mức | Vị trí | Vấn đề | Đề nghị |
 |---|---|---|---|---|
-| 1 | P2 | §11 Runbook `:688`; §15.4 A#10 `:1099` | **"Quên bước này thì chốt kỳ ném `0014`, không mất số" không đúng với bước rebuild `BanHang`.** Không bộ so nào kiểm giá vốn của dòng bán (`D-717`, `D-728` (6)). Đường lỗi: duyệt giá vốn muộn ⇒ `0014` ⇒ chỉ rebuild `TonKhoNgay` rồi `VongQuay` (đúng chuỗi TC-08 (viii)) ⇒ chốt được, còn giá vốn hàng bán, lãi gộp, vòng quay của kỳ trống luôn. Người ký đọc A#10 sẽ tưởng hệ thống chặn cả ca này | §11: tách phần nào gặp `0014`, phần nào không; thêm bước xem `costMissingCount` trước khi chốt (`REP-002-arch` §7.4). A#10 thêm: hệ thống chỉ chặn khi **giá trị tồn** cũ; hàng bán thiếu giá vốn thì vẫn chốt được, số để trống |
-| 2 | P2 | §11 Runbook `:688`; §12 `:709`; §15.4 A#10 `:1099` | **Đổi giá vốn đã duyệt rồi chạy lại đủ chuỗi thì giá vốn hàng bán và lãi gộp vẫn theo giá cũ**, vì rebuild chỉ điền dòng đang thiếu (`TongHopBaoCaoService.cs:547-563`, `D-717` (1), TC-84). Đổi 100 thành 120 ⇒ giá trị tồn theo 120, giá vốn hàng bán vẫn 100, vòng quay chia hai số khác giá, không có cờ nào. Tài liệu gộp "duyệt hoặc đổi" làm một nên kế toán tưởng chạy lại là lãi gộp đổi theo | Tách "duyệt lần đầu" và "đổi giá đã duyệt". Ghi ở §12 và A#10: đổi giá chỉ đổi giá trị tồn; giá vốn hàng bán, lãi gộp giữ giá đã chụp lúc bán |
-| 3 | P3 | §15.4 B#12 `:1106` | "Chưa từng được ký" đúng với công thức, nhưng bản v0.8 đã ký có API tuổi tồn năm nhóm. "Không ký thì bỏ" tức là bỏ một phần đã ký, dòng này không nói | Thêm: bản đã ký có màn năm nhóm mà không có cách tính; không ký thì bỏ cả màn đó |
-| 4 | P3 | §15.4 `:1084` và bảng A | Câu đầu nói chỉ đổi ngày của tiền hoàn (dòng 7), trong khi dòng 1 cũng đổi ngày doanh thu ở đơn xác nhận quanh lúc chốt. Bảng còn thiếu hai thay đổi người dùng thấy được: tồn theo ngày nay bắt chọn SKU hoặc đúng một ngày; mở lại kỳ mà khoản đã dời sang kỳ khác đã chốt thì kỳ kia dư số tới khi mở lại cả hai | Sửa "dòng 1 và 7"; thêm hai ý vào phần C |
-| 5 | P3 | §5.2 `BusinessDate` bảng kênh `:323` | "Nhóm tiền (mọi cột tiền, …)" lấy từ fact, nhưng `RefundAmount` cũng là cột tiền và theo ngày hoàn | Ghi: mọi cột tiền **trừ `RefundAmount`** |
-| 6 | P3 | §1 A5 `:88` | "Xem cảnh báo ở §7.2" trỏ nhầm; cảnh báo nằm ở §7.4 | Đổi thành §7.4 |
-| 7 | P3 | §6.2 hàng `0001`/`0005`/`0006` `:501`; §12 `:705`, `:717` | Ghi "không phải phản hồi API", nhưng đối chiếu tay, drift và chốt kỳ gọi cùng hàm tính nên sẽ trả các mã này; Host đã map `400`/`409` (`eCommerceHttpApiHostModule.cs:443-446`). Hệ quả chưa nói: một SKU có sổ cái âm thì kỳ đó cũng không chốt được | Sửa cột HTTP; §12 thêm "kỳ chứa ngày đó không chốt được tới khi sửa nguồn" |
-| 8 | P3 | TC-16 `:820`; §12 "Đối chiếu lệch" `:723` | TC-16 thiếu ca `D-730` ⑥ (phiếu lập ngày D, hoàn thành công D+4 ⇒ ô D bằng `0`), là ca duy nhất đỏ đích danh khi code theo chữ đã ký cũ. Câu "thấy đúng 200 dòng" chỉ đúng ở lượt đầu, vì trần tính trên dòng **mới** (`REP-003-arch-docreview` #7) | Thêm ca vào TC-16; sửa câu 200 dòng theo cách `arch` chọn |
+| 1 | P2 | arch §9.1 hàng 9c `:637`; §13 `:826` | Cột "Chặn bởi" của lát 9c vẫn ghi "**chữ ký người cho `D-725`**", §13 vẫn ghi 9c và F2b "chờ chữ ký". Người đã ký ở `D-733`. Bảng này là chỗ xếp thứ tự lát, nên người làm theo sẽ dừng 9c và F2b hoặc hỏi lại câu đã trả lời | Hàng 9c: đổi thành "9a (`D-725` đã ký ở `D-733`)". §13: ghi đã ký ngày 29/12/2026, không còn câu nào chặn lát thi công |
+| 2 | P3 | SRS §1 `:90`, `:91`; §6.1 `:415`; §13 `:757`; §15.1 `:1045`, `:1046`, `:1048`, `:1049` | Thân tài liệu còn ghi "chờ ký", "người ký lại", trong khi dòng đầu tệp và §15.4 ghi đã ký. Dòng `:415` còn dặn "không ký thì KHÔNG tạo method này" cho API tuổi tồn | Đổi thành "đã ký 29/12/2026 (`D-732`)", riêng `:415` dẫn `D-733`. Giữ chữ TẠM CHỐT ở các dòng `D-xx` |
+| 3 | P3 | arch §9.1, bảng bốn ca, ca 4 | Ca 4 ghi "tắt công tắc, chạy một nhịp" mà không nói phải có sẵn lượt `Queued`. Không chèn trước thì ca xanh dù code chưa làm gì, và câu "cả bốn ca đỏ" ở đối chứng âm sai | Thêm: chèn sẵn một lượt `Rebuild` `Queued` có `Projection ≥ 2`, chưa có checkpoint |
+| 4 | P3 | arch §10, gạch đầu dòng `D-738` | Không nói hạn chờ khoá 3205 và kết quả khi hết hạn. §3.2 chỉ định hai hạn: bước dọn 2 giây, chủ lượt `ChoKhoaGhiGiay`; nhánh này không thuộc bên nào. "Bận ⇒ để nhịp sau" mới chỉ nói về khoá Redis | Ghi hạn chờ dùng cho nhánh này; hết hạn ⇒ dòng vẫn `Queued`, log `Warning`, nhịp sau thử lại |
+| 5 | P3 | SRS §11 hàng Rollback `:690` | Ghi "tắt công tắc trước, rồi kiểm … không còn dòng lệch mở", còn arch §10 nay bắt xử lý dòng lệch **trước khi** tắt. Người chỉ đọc SRS sẽ tắt rồi mới thấy dòng lệch và phải bật lại. Không mất dữ liệu, vì arch bước 4 có đường gỡ | Thêm vào hàng Rollback: xử lý hết dòng lệch mở trước khi tắt, theo thứ tự ở `REP-003-arch` §10. Chỉ là chữ của runbook, không đổi yêu cầu đã ký |
+| 6 | P3 | arch §9.1 hàng 4b; "Quyết định nền" `:6` | `D-737` giao lát 4b thêm `lock_skipped_total` ở pha 1 và sửa hàng pha 1 ở §3.2, nhưng arch không nhắc `D-737` ở đâu. Người làm 4b theo bảng sẽ bỏ sót | Thêm `D-737` ⑥ vào cột test của 4b và vào danh sách quyết định nền |
+| 7 | P3 | arch §9.1 hàng 4a | TC-46 (i) (rebuild thay ô `REP-003`, không đụng bảng doanh thu) không nằm ở lát nào. Testplan §5 thì ghi là việc của 4a | Thêm TC-46 (i) vào hàng 4a |
+| 8 | P3 | arch `:4`, `:6`, `:7`; §13 `:826` | Đầu tệp còn ghi SRS v0.13 (nay v0.14) và "người ký lại cùng phần chênh SRS", ngay dưới câu ghi người đã ký v0.4 | Sửa số bản; câu chữ ký ghi: G2 đã ký cho v0.4, phần v0.5 thêm (`D-738`, `D-739`) là TẠM CHỐT, duyệt theo lô trước release |
+| 9 | P3 | SRS "Trạng thái triển khai", hàng lát `2` | Ghi "xong", nhưng arch §9 đòi lát có migration phải chạy **toàn bộ** bộ integration, và testplan §5 ghi bộ đó chưa chạy | Ghi "code xong, chờ bộ integration đầy đủ" cho tới khi có số đo; có số rồi thì ghi số |
+| 10 | P3 | SRS §1 `:88`; §5.2 `:323`; §6.2 `:501`; §12 `:723`; TC-16 `:820` | Các mục #5–#8 của vòng 9 chưa sửa: `RefundAmount` bị gộp vào "mọi cột tiền"; A5 trỏ nhầm §7.2 (đúng là §7.4); "không phải phản hồi API"; câu "đúng 200 dòng" và thiếu ca `D-730` ⑥ | Sửa trước lát 5 và 7a, là hai lát dùng tới các dòng này |
+
+## Đối chiếu chữ ký
+
+| Chỗ ghi | Quyết định | Kết luận |
+|---|---|---|
+| `rep-001` dòng đầu: người ký `v0.8` (`D-735`), `v0.9`–`v0.11` (`D-732`), còn nợ `D-578` (5) | `D-735` ①②, `D-732` ①②(4), biên bản hai bảng | Khớp |
+| `rep-001` §3.3, §6.2, §12: "`D-712`, TẠM CHỐT; người ký chữ này ở `D-732`" | `D-732` ②(3): chữ ký không đổi dòng TẠM CHỐT sang ĐÃ CHỐT | Khớp |
+| `rep-003` dòng đầu: ký phần đổi so với `v0.8`, gồm tuổi tồn, cho phép code | `D-732`, `D-733` | Khớp; có dẫn điều kiện trước release |
+| `rep-003` §15.4: các dòng `D-xx` còn duyệt theo lô trước release | `D-732` ②(3) | Khớp |
+| arch dòng đầu: người ký v0.4, v0.5 chỉ áp `D-738`, `D-739` | `D-732` ①; hai dòng sau là TẠM CHỐT (DEC) | Khớp; không ghi v0.5 đã được ký |
 
 ## Không kiểm được
 
-- `check:mermaid`: hook của vai chặn `npm`. Phần đổi từ v0.10 không chạm sơ đồ.
-- Đường lỗi #1, #2 suy từ code `REP-002` đang chạy và luật trong tài liệu; `REP-003` chưa có code.
-- DB dev có 0 dòng `OrdRefunds` nên luật tiền hoàn chưa thử trên dữ liệu thật.
+- Chưa build, chưa chạy test (theo yêu cầu, integration đang chạy nền). Kết luận về code dựa trên đọc code.
+- Hành vi `D-738`, `D-739` chưa có code (lát 4a, 7a); chỉ kiểm được là các hàm hiện có cho phép làm như tài liệu tả.
+- `check:mermaid`: hook của vai chặn `npm`. Phần đổi không chạm sơ đồ.
 
 ## Vòng trước
 
 <!-- Cột 2 KHÔNG phải "Mức": check-agent-artifact.ps1 đếm P1/P2 theo cột 2 của mọi bảng. -->
 
+### Vòng 9 (29/12/2026, v0.12 — DOC-OK: 0 P1, 2 P2, 6 P3)
+
+| # vòng 9 | Trạng thái | Mức lúc đó |
+|---|---|---|
+| 1 (quên rebuild `BanHang` vẫn chốt được kỳ) | đã đóng — v0.13, §15.4 A#10 (a) | P2 |
+| 2 (đổi giá vốn đã duyệt không đổi lãi gộp) | đã đóng — v0.13, §15.4 A#10 (b) | P2 |
+| 3 (dòng tuổi tồn không nói bỏ phần đã ký) | đã đóng — §15.4 B#12 | P3 |
+| 4 (câu mở đầu và phần C thiếu ý) | đã đóng — §15.4 | P3 |
+| 5 (`RefundAmount` trong "mọi cột tiền") | còn (đã chép lên #10) | P3 |
+| 6 (§1 A5 trỏ nhầm §7.2) | còn (đã chép lên #10) | P3 |
+| 7 (mã ghi "không phải phản hồi API") | còn (đã chép lên #10) | P3 |
+| 8 (thiếu ca `D-730` ⑥; câu "đúng 200 dòng") | còn (đã chép lên #10) | P3 |
+
 ### Vòng 8 (28/12/2026, v0.10 — DOC-CHANGES: 1 P1, 2 P2, 6 P3)
 
 | # vòng 8 | Trạng thái | Mức lúc đó |
 |---|---|---|
-| 1 (tiền hoàn tính theo ngày gửi lệnh, có ca mất hẳn) | đã đóng — `D-729`, `D-730`: BR-011, §5.2, §12, TC-16 (i)–(v), §15.4 A#7 | P1 |
-| 2 (SRS hứa 0 đồng mà không so giá trị tồn) | đã đóng — `D-728`: BR-008, NFR-004, §12, TC-08 (viii)–(xi), A#10. Chỗ mới của runbook: #1, #2 | P2 |
+| 1 (tiền hoàn tính theo ngày gửi lệnh, có ca mất hẳn) | đã đóng — `D-729`, `D-730` | P1 |
+| 2 (SRS hứa 0 đồng mà không so giá trị tồn) | đã đóng — `D-728` | P2 |
 | 3 (ngày dời thuộc kỳ khác đã chốt làm L2 đứng) | đã đóng — bảng năm ca §4.2 (4), TC-45 (viii)(ix) | P2 |
-| 4 (hai `POST /rebuild` chưa có ca) | đã đóng — TC-07 (e) | P3 |
-| 5 (không nói trần 200 dòng) | đã đóng — BR-008, §12, §13, TC-08 (xii) | P3 |
-| 6 (ô vòng quay ở D5, BR-003) | đã đóng | P3 |
-| 7 (tên trạng thái `Pending`) | đã đóng — `Processing` | P3 |
-| 8 (số dòng `Order.cs` trôi) | đã đóng | P3 |
-| 9 (chú thích `XC-001`, F9 cũ) | đã đóng | P3 |
+| 4–9 | đã đóng | P3 |
 
-### Vòng 7 (20/12/2026, v0.8 — DOC-OK: 0 P1, 1 P2, 5 P3)
+### Vòng 4–7 (20/12/2026)
 
-| # vòng 7 | Trạng thái | Mức lúc đó |
-|---|---|---|
-| 1 (lượt `Aggregate` bị "chạy tiếp" nhận, làm kẹt `Running`) | đã đóng — §3 R8, E2, §12, TC-07 (b)(c) | P2 |
-| 2 (pha 3 tự lỗi để lại dòng `Running`) | đã đóng — `D-719`, §12, TC-48 (vi) | P3 |
-| 3 (lệch chữ `D-275` (2) không ghi) | đã đóng — mục Đối chiếu, hàng `D-275` (2) | P3 |
-| 4 (TC-42 (vi) băm gồm ô D1) | đã đóng — băm không gồm bảng `REP-003` | P3 |
-| 5 (gauge độ trễ đứng yên khi job lỗi) | đã đóng — §13, TC-22 (ii), `RptLaneMarks` | P3 |
-| 6 (NFR-013 chưa có số đo khả thi) | đã đóng về thiết kế — §13 nêu hai chỗ đo; chưa đo | P3 |
-
-### Vòng 6 (20/12/2026, v0.7 — DOC-OK: 0 P1, 2 P2, 3 P3)
-
-| # vòng 6 | Trạng thái | Mức lúc đó |
-|---|---|---|
-| 1 (TC-08 (vii) sai kết quả sau `0014`) | đã đóng | P2 |
-| 2 (vòng đời `RepRunLog` job L1/L2) | đã đóng | P2 |
-| 3–5 | đã đóng ở v0.10 (xem vòng 7 #4–#6) | P3 |
-
-### Vòng 5 (20/12/2026, v0.6 — DOC-CHANGES: 0 P1, 3 P2, 10 P3)
-
-| # vòng 5 | Trạng thái | Mức lúc đó |
-|---|---|---|
-| 1–3 | đã đóng (v0.7) | P2 |
-| 4–13 | đã đóng (v0.7) | P3 |
-
-### Vòng 4 (20/12/2026, v0.5 — DOC-CHANGES: 2 P1, 5 P2, 14 P3)
-
-| # vòng 4 | Trạng thái | Mức lúc đó |
-|---|---|---|
-| 1–2 | đã đóng — `D-578`, §3 R1–R7 | P1 |
-| 3–7 | đã đóng | P2 |
-| 8–21 | đã đóng | P3 |
+Vòng 4: 2 P1, 5 P2, 14 P3; vòng 5: 3 P2, 10 P3; vòng 6: 2 P2, 3 P3; vòng 7: 1 P2, 5 P3 — **tất cả đã đóng**
+(NFR-013 đóng về thiết kế, chưa đo).
 
 ### Vòng 1–3 (24/11/2026)
 
