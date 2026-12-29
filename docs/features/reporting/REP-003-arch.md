@@ -1,6 +1,6 @@
 # `REP-003` — Kiến trúc liên module: tồn kho luân chuyển + hiệu suất kênh (`WP-33`)
 
-> **v0.7**, 30/12/2026, vai **ARCH**, phiên **N326**, chuỗi `gd3-3`, hàng `W33-2`, nhánh `feat/gd3-wp33-bao-cao-ton-kenh`. Người đã ký v0.4 (`D-732`); v0.5 áp `D-737`…`D-739`, v0.7 áp `D-740` (DEC tạm chốt), v0.6 làm rõ lát 4b, xem §15.
+> **v0.8**, 30/12/2026, vai **ARCH**, phiên **N327**, chuỗi `gd3-3`, hàng `W33-2`, nhánh `feat/gd3-wp33-bao-cao-ton-kenh`. Người đã ký v0.4 (`D-732`); v0.5 áp `D-737`…`D-739`, v0.7 áp `D-740` (DEC tạm chốt), v0.6 và v0.8 làm rõ lát 4b, xem §15.
 > Thiết kế kỹ thuật của [`rep-003`](./rep-003-bao-cao-ton-kho-hieu-suat-kenh.md) (gọi là **SRS**, v0.15) và phần sửa lượt chạy kẹt mà `D-719` giao cho `WP-33`. Không code, không sinh migration, không sửa SRS.
 >
 > **Quyết định nền:** `D-572`…`D-580`, `D-683`, `D-692`, `D-695`, `D-696`, `D-712`, `D-719`…`D-731`. SRS v0.13 đã áp hết các dòng đó và V1–V36; V36 (runbook giá vốn, §12.3) đã áp ở SRS v0.13; v0.14 chỉ sửa chữ theo code. Từ v0.5 thêm `D-737` (lát 4b), `D-738`, `D-739`; SRS không phải đổi theo ba dòng này. `D-740` (khung giờ của L1) sửa chữ NFR-003, NFR-005 đã ký; SRS v0.15 đã áp, chờ người ký (SRS §15.4).
@@ -255,27 +255,42 @@ Không dùng lại `RptWatermarks`: cột `Nguon` ở đó là nguồn chứng t
 - Giờ Việt Nam = `IClock` (UTC) cộng `ReportingOptions.GioLechUtc`. Khung `[01:00, 05:00)` là hàm thuần. Ngoài khung ⇒ chỉ đặt gauge.
 - **Khung chỉ chặn lúc bắt đầu** (`D-740` (1)(2)). Đầu nhịp tính một lần `ngayNhip` = ngày kinh doanh lúc nhịp bắt đầu, và `hanKhung` = 05:00 của `ngayNhip`, đổi ra UTC: `NgayKinhDoanh.BatDauUtc(ngayNhip, gioLech)` cộng 5 giờ.
   - Trước **mỗi** việc ghi (tenant kế tiếp; từ lát 7b, 8 cả `VongQuay`, kênh của cùng tenant): bây giờ ≥ `hanKhung` ⇒ không bắt đầu, thôi cả nhịp. So với `hanKhung`, không hỏi lại "giờ có trong `[1, 5)` không": tenant đầu chạy hơn 24 giờ thì 01:30 hôm sau lại nằm trong khung. Đêm mới là việc của nhịp sau.
-  - Lượt đã bắt đầu thì chạy hết tập ngày. `KhungLuotChay` không có điều kiện dừng theo giờ.
+  - **Kiểm lại lần hai ngay trước pha 1** (bước 6), cùng điều kiện và cùng `hanKhung`. Từ lần kiểm đầu tới pha 1 có thể đã chờ khoá Redis 2 giây và khoá 3201 tới `ChoKhoaGhiGiay` (30 giây). Quá `hanKhung` ⇒ không vào pha 1, 0 dòng `RepRunLog`, hai mốc đứng yên, nhả khoá, thôi cả nhịp. Đây không phải bỏ nhịp vì khoá nên không cộng metric khoá. Lần kiểm nằm ở worker, không ở `KhungLuotChay`, để rebuild không dính khung giờ.
+  - Lượt **bắt đầu** nghĩa là đã vào pha 1. Từ đó chạy hết tập ngày; `KhungLuotChay` không có điều kiện dừng theo giờ. Pha 1 của làn xin khoá 3205 theo `runId` vừa sinh nên không phải chờ ai.
 - **"Đêm nay đã xong"** = ngày kinh doanh của `ReadThroughUtc` bằng `ngayNhip` (`D-740` (4)). **Không** dùng `LastSuccessAtUtc`: lượt bắt đầu 01:00 ngày D, xong 00:30 ngày D+1 có `LastSuccessAtUtc` thuộc D+1, nên đêm D+1 sẽ bị bỏ. Kiểm trước khi xin khoá, và **kiểm lại sau khi có khoá**: hai Host cùng chạy thì bên sau có thể vừa chờ xong bên trước.
-- Lỗi hoặc bỏ nhịp ⇒ nhịp 5 phút sau thử lại, tới hết 05:00. Lượt lỗi sau 05:00 thì chờ đêm sau. Không có trần số lần (trần 3 lượt là của L3); mỗi lần lỗi sau pha 1 để lại một dòng `RepRunLog`.
+- Lỗi hoặc bỏ nhịp ⇒ nhịp 5 phút sau thử lại, tới hết 05:00. Lượt lỗi sau 05:00 thì chờ đêm sau. Không có trần số lần (trần 3 lượt là của L3). Mỗi lần **lỗi** để lại đúng một dòng `RepRunLog`; **bỏ nhịp** (kể cả vì Redis lỗi lúc xin khoá) thì không để lại dòng nào, xem bảng dưới.
 - **Hai log `Warning`** (`D-740` (3), trường theo SRS §13), 0 metric mới:
 
 | Log | Khi nào | Trường |
 |---|---|---|
 | Lượt quá giờ, đúng một dòng mỗi lượt | `ChayAsync` trả mốc kết thúc khác `null` **và** mốc đó ≥ `hanKhung`, dù lượt `Succeeded`, `MotPhan` hay `ThatBai`. So hai mốc UTC, **không** so giờ trong ngày: xong 00:30 ngày D+1 vẫn là quá 05:00 của ngày D | `runId`, tenant, giờ bắt đầu (`batDau`, bước 4), giờ xong (mốc vừa trả), số ngày (`WindowsTotal`) |
-| Hết khung, một dòng gộp mỗi nhịp | Nhịp thôi vì chạm `hanKhung` mà còn tenant chưa xong đêm nay | Số tenant đó, không tính tenant đã xong ở nhịp trước |
+| Hết khung, một dòng gộp mỗi nhịp | Nhịp thôi vì chạm `hanKhung` và số tenant chưa chạy > 0 | Số tenant **chưa chạy vì hết khung**, đếm như dưới |
 
+- **Cách đếm tenant chưa chạy** (`D-740` (3), SRS §13): tenant bị chặn ở một trong hai lần kiểm khung, cộng các tenant đứng sau nó trong danh sách, trừ tenant đã xong đêm nay.
+  - Tenant đã tới lượt trong nhịp này thì **không** đếm, dù `MotPhan`, `ThatBai`, lỗi trước pha 1 hay bỏ nhịp vì khoá: ca đó đã có log riêng. Ví dụ A chạy tới 05:30 rồi `MotPhan`, B chưa chạy ⇒ ghi 1, không phải 2.
+  - "Đã xong đêm nay" của các tenant còn lại đọc bằng một câu trên `RptLaneMarks` (tắt filter tenant); chưa có dòng mốc là chưa xong. Câu này lỗi ⇒ log `Warning` nói không đếm được, không ném.
 - `ChayAsync` trả `null` (bỏ nhịp, mất chủ, pha 3 không có khoá) hoặc tập ngày rỗng ⇒ không ghi dòng "quá giờ"; các ca lỗi đó đã có log riêng.
 - **Cần dừng giữa ngày** (`D-740` (5)): đặt `Reporting:BaoCaoTonKhoKenh = false` rồi khởi động lại Host. Ngày đã commit giữ nguyên; bước dọn §4.1 kết thúc lượt.
+- **Nhịp của một tenant hỏng ngoài khung ba pha thì ghi gì** (`D-271`, `D-275` (2)(3); SRS §1 E2, §12). Mọi ca: hai mốc đứng yên, nhịp sau thử lại.
+
+| Ca | `RepRunLog` | Log, metric |
+|---|---|---|
+| Bỏ nhịp vì khoá: Redis bận, bước dọn trả `false`, `Lock:0001` ở bước 5 hoặc pha 1 | 0 dòng | `Warning` và metric khoá theo §3.2 |
+| Redis lỗi lúc xin khoá (bước 1) | 0 dòng | `Error` |
+| Hết khung ở một trong hai lần kiểm | 0 dòng | `Warning` gộp |
+| **Lỗi khác** ở bước 2–7 khi chưa có dòng nào mang `runId` của lượt | **Đúng một dòng `Failed`** | `Error` kèm tenant, `runId`; cộng 1 `reporting_projection_failed_total{projection=ton-kho-ngay, reason=error}` |
+
+- **Dòng `Failed` đó** theo khuôn `ReportingAggregationWorker.cs:204-232`: UoW `requiresNew` riêng, sau khi UoW hỏng đã đóng; `Aggregate`, `TonKhoNgay`, `FromDate = ToDate = ngayNhip`, `WindowsTotal = 1` (chưa chắc có tập ngày nên lấy ngày của nhịp, như khuôn), `BatDau` rồi `ThatBai(NhatKyAggregate.MaLoi(ex))`, rồi mới chèn. Ghi dòng này cũng lỗi ⇒ `Error` thứ hai, không nuốt lỗi gốc.
+- **Không chèn dòng `Failed` thứ hai cho lượt đã qua pha 1** (SRS §12). `runId` sinh một lần ở bước 4 và dùng cho cả lượt lẫn dòng lỗi; lỗi trước bước 4 thì sinh mới. Trước khi chèn, đọc lại theo `runId`: đã có dòng ⇒ pha 1 đã commit ⇒ chỉ log `Error`. Dòng còn `Running` thì bước dọn §4.1 lo.
 
 **Một tenant, theo thứ tự.** Một scope DI, đổi `ICurrentTenant` trước mọi UoW; một `KhungLuotChay` cho một lượt, vì bộ ghi giữ số dư trong thể hiện đó.
 
 1. Xin khoá Redis `ReportingLockKeys.Aggregate(tenant, TonKhoNgay)`, chờ 2 giây, giữ tới hết bước 7. Bận ⇒ `Warning` + `lock_skipped_total`, bỏ nhịp. Redis lỗi ⇒ ném, `Error`, sang tenant sau.
 2. `DonCuaLanAsync(TonKhoNgay)`; `false` ⇒ bỏ nhịp (§4.1).
 3. Chưa có dòng `RptLaneMarks` ⇒ tạo, UoW riêng. Đã xong đêm nay ⇒ thôi.
-4. `batDau` = bây giờ, lấy **trước** khi đọc nguồn. Đầu cửa sổ đọc lại theo §5.2, `LookbackNgay` là Setting của tenant (`DocLookbackNgay`).
-5. Một UoW transactional ngắn: `GiuDeGhiAsync` lấy kỳ `DaChot`, `GetEarliestOccurredAsync(đầu cửa sổ)` đổi sang ngày kinh doanh, ngày ảnh nhỏ nhất và lớn nhất của tenant ⇒ `TapNgayTonKho.Tinh`. Đóng UoW rồi mới vào pha 1. `Lock:0001` ở đây ⇒ bỏ nhịp, `Warning` + `lock_timeout_total`.
-6. Tập rỗng ⇒ không tạo `RepRunLog`, coi là nhịp thành công. Có ngày ⇒ chạy khung (§4.4). Kỳ chốt chen vào sau bước 5 ⇒ `0011`, lượt dừng; nhịp sau lập lại tập.
+4. Sinh `runId`. `batDau` = bây giờ, lấy **trước** khi đọc nguồn. Đầu cửa sổ đọc lại theo §5.2, `LookbackNgay` là Setting của tenant (`DocLookbackNgay`).
+5. Một UoW transactional ngắn: `GiuDeGhiAsync` lấy kỳ `DaChot`, `GetEarliestOccurredAsync(đầu cửa sổ)` đổi sang ngày kinh doanh, ngày ảnh nhỏ nhất và lớn nhất của tenant ⇒ `TapNgayTonKho.Tinh`. Đóng UoW rồi mới vào pha 1. `Lock:0001` ở đây ⇒ bỏ nhịp, `Warning` + 1 `lock_timeout_total`, **không** cộng `lock_skipped_total`, 0 dòng `RepRunLog`.
+6. Tập rỗng ⇒ không tạo `RepRunLog`, coi là nhịp thành công, không cần kiểm khung vì không ghi ô nào. Có ngày ⇒ kiểm `hanKhung` lần hai, còn trong khung thì chạy khung (§4.4). Kỳ chốt chen vào sau bước 5 ⇒ `0011`, lượt dừng; nhịp sau lập lại tập.
 7. Thành công ⇒ UoW riêng: `ReadThroughUtc = batDau`, `LastSuccessAtUtc` = giờ kết thúc. Lượt `MotPhan`, `ThatBai` hay bỏ nhịp ⇒ không đổi hai mốc, nên nhịp sau đọc lại đủ cửa sổ.
 
 **Tập ngày** (hàm thuần `TapNgayTonKho`):
@@ -286,6 +301,12 @@ từ  = max(từ, ngày ảnh nhỏ nhất)          chưa có ảnh nào ⇒ h�
 đến = hôm qua
 bỏ các ngày thuộc kỳ DaChot                một log Information gộp
 ```
+
+**Tenant chưa có bút toán kho nào: chấp nhận chạy tập 30 ngày mỗi đêm**, không thêm điều kiện bỏ qua.
+
+- Tenant đó không bao giờ có ảnh nên `TapNgayTonKho.Tinh` luôn trả 30 ngày (`TapNgayTonKho.cs:22-37`). Mỗi đêm: 30 UoW ghi 0 dòng, một `RepRunLog` `Succeeded` có `RowsWritten = 0`, hai mốc tiến. Host luôn đứng đầu danh sách tenant (`TongHopBaoCaoService.cs:244`) nên môi trường nào cũng gặp ca này. Tập khác rỗng nên có dòng lượt là đúng SRS §12.
+- Số không sai, và bộ ghi chỉ quét số dư đầu một lần cho cả lượt. Chi phí là một dòng lượt mỗi tenant mỗi đêm.
+- **Cấm** bỏ qua khi "không có bút toán mới trong cửa sổ": tenant chỉ có bút toán cũ sẽ không bao giờ có lượt đầu.
 
 Bút toán lùi ngày đổi số cuối ngày của **mọi** ngày sau nó, nên tính lại liền từ ngày sớm nhất tới hôm qua (`D-721` (4)(α)). `CreationTime` do ABP gán lúc lưu; `OccurredAtUtc` do bên gọi truyền (`StockReservationDtos.cs:49`, `:82`, `:92`; `StockDocumentDtos.cs:244`).
 
@@ -666,7 +687,7 @@ Mỗi lát dừng ở điểm xanh: build, `test/eCommerce.Tests`, cổng nhẹ.
 | **2** Schema + phép chiếu | Migration 2, bốn entity, enum, R1–R7 (chưa thêm vào danh sách R4), R9; công tắc §10 | TC-46 (iv)(v), TC-39 (ii)(iii), tên index đích danh, TC-20, TC-44 phần quét | 550 | 1b |
 | **3** Cổng Inventory | `StockMovementEffect`, `IStockLedgerReportReader` | `D-721` ⑥ (i)(iii) (TC-51, TC-52 (iii)); resolve từ Host; hai câu SQL đi đúng index (`EXPLAIN`) | 400 | — |
 | **4a** Tính tồn ngày | `TinhTonNgay`, `TapNgayTonKho`, bộ ghi, rebuild; worker kết thúc lượt `Queued` khi công tắc tắt (`D-738`, §10), thiếu thì lát không đóng | **`D-738` ⑥**: bốn ca và đối chứng âm dưới bảng; TC-46 (i) (rebuild `TonKhoNgay` thay ô ngày D, `RptFactSalesLines`/`RptAggDailySales` không đổi); TC-04, 05, 09, 13 (phần tồn), 27, 37; `D-721` ⑥ (ii)(v) (TC-52); quét số dư đúng **một** lần cho lượt ba ngày; có bút toán lùi chen giữa ⇒ quét lại; tập ngày có kỳ chốt ở giữa ⇒ ngày mở sau khoảng trống có `OpeningQty` đúng sổ cái; `D-722` ⑥ phần `OpeningQty` (TC-53) | 600 | 2, 3 |
-| **4b** Làn L1 | Mốc `RptLaneMarks` và gauge (§5.2), `ReportInventoryDailyWorker` (§5.3), khung chèn dòng của làn trong pha 1 (§4.4); **0 migration**. `lock_skipped_total{module=reporting}` ở ba chỗ: pha 1 hết hạn khoá 3205 (`D-737`), nhánh `D-738` hết hạn khoá 3205 (`REP-003-AQ7`, §10), khoá Redis `report:rebuild` bận (§3.2). `lock_timeout_total` khi pha 2 hết hạn khoá (§3.2). Sửa log lỗi pha 2 đang in mốc ngày ở chỗ "Done/Total" (`KhungLuotChay.cs:129-131`) | **`D-737` ⑥**: pha 1 gặp khoá bận ⇒ metric bằng `1`, dòng không còn `Queued` ⇒ `0`; **cùng hai vế cho nhánh `D-738`**; khoá `report:rebuild` bận ⇒ `1`, dòng vẫn `Queued`. Đối chứng âm: bỏ lời gọi ⇒ vế đầu đỏ; đếm cả hai nhánh ⇒ vế sau đỏ. `D-721` ⑥ (iv); TC-58 (i) phần bút toán kho (Host nghỉ 5 ngày); TC-06; TC-22 (ii) phần L1; TC-48 (v)(vi) trên làn thật. Khung giờ: 00:59 không chạy, 01:00 chạy, 04:59 chạy, 05:00 không. **`D-740` ⑥ (i)–(iv)** (TC-60) và ba đối chứng âm của dòng đó; ca (iv) kiểm thêm: lượt xong 00:30 ngày D+1 có đúng một `Warning` quá giờ (đối chứng âm: so giờ trong ngày ⇒ đỏ). Tenant đầu xong 01:30 ngày D+1 ⇒ tenant sau không chạy trong nhịp đó, có `Warning` gộp. Xong đêm nay rồi ⇒ nhịp sau 0 dòng `RepRunLog`; tập rỗng ⇒ 0 dòng, hai mốc vẫn tiến; lượt `MotPhan` ⇒ hai mốc đứng yên; pha 1 lỗi sau khi chèn ⇒ 0 dòng `Queued` còn lại | 600 | 4a |
+| **4b** Làn L1 | Mốc `RptLaneMarks` và gauge (§5.2), `ReportInventoryDailyWorker` (§5.3), khung chèn dòng của làn trong pha 1 (§4.4); **0 migration**. `lock_skipped_total{module=reporting}` ở ba chỗ: pha 1 hết hạn khoá 3205 (`D-737`), nhánh `D-738` hết hạn khoá 3205 (`REP-003-AQ7`, §10), khoá Redis `report:rebuild` bận (§3.2). `lock_timeout_total` khi pha 2 hết hạn khoá (§3.2). Sửa log lỗi pha 2 đang in mốc ngày ở chỗ "Done/Total" (`KhungLuotChay.cs:129-131`) | **`D-737` ⑥**: pha 1 gặp khoá bận ⇒ metric bằng `1`, dòng không còn `Queued` ⇒ `0`; **cùng hai vế cho nhánh `D-738`**; khoá `report:rebuild` bận ⇒ `1`, dòng vẫn `Queued`. Đối chứng âm: bỏ lời gọi ⇒ vế đầu đỏ; đếm cả hai nhánh ⇒ vế sau đỏ. `D-721` ⑥ (iv); TC-58 (i) phần bút toán kho (Host nghỉ 5 ngày); TC-06; TC-22 (ii) phần L1; TC-48 (v)(vi) trên làn thật. Khung giờ: 00:59 không chạy, 01:00 chạy, 04:59 chạy, 05:00 không. **`D-740` ⑥ (i)–(iv)** (TC-60) và ba đối chứng âm của dòng đó; ca (iv) kiểm thêm: lượt xong 00:30 ngày D+1 có đúng một `Warning` quá giờ (đối chứng âm: so giờ trong ngày ⇒ đỏ). Tenant đầu xong 01:30 ngày D+1 ⇒ tenant sau không chạy trong nhịp đó, có `Warning` gộp. Xong đêm nay rồi ⇒ nhịp sau 0 dòng `RepRunLog`; tập rỗng ⇒ 0 dòng, hai mốc vẫn tiến; lượt `MotPhan` ⇒ hai mốc đứng yên; pha 1 lỗi sau khi chèn ⇒ 0 dòng `Queued` còn lại. **Thêm ở v0.8:** năm ca dưới bảng | 600 | 4a |
 | **5** Đối chiếu | Tách `DoiChieuBaoCaoService` / bộ so `TonKhoNgay` (kể cả giá trị, `GiaVonTheoKhoang`), R4, R10 / L3, trần 200, `DurationMs` tách phần | TC-08 đủ (projection `TonKhoNgay`), TC-46 (ii)(iii), 100 % ca đối chiếu của `WP-32` xanh; ngày lệch 500 SKU ⇒ 200 dòng, lần sau dòng còn lệch không bị đóng; `D-722` ⑥ phần dòng lệch ở kỳ chốt và chốt tháng kế thành công (TC-53); **`D-728` ⑥ (i)–(iv)**, ở (i) phần `VongQuay` chạy lại ở lát 8; chốt kỳ 31 ngày tra mỗi SKU đúng **một** lần; L3 lỗi ⇒ thử lại tối đa 3 lượt; lượt đối chiếu tay không làm L3 bỏ đêm (TC-58 (v)); mốc làn bắt đầu ngày D, xong 00:30 ngày D+1, rồi L1 đêm D+1 lỗi ⇒ trước 04:30 L3 không so, từ 04:30 có so (§5.6; đối chứng âm: xét bằng `LastSuccessAtUtc` ⇒ đỏ); **số đo NFR-013** (§11) và đo lại NFR-002 (§10 K9). Đối chứng âm: bỏ so giá trị ⇒ (i)(iii) đỏ; coi trống là lệch ⇒ (ii) đỏ | 700, cắt ở dấu "/" | 4b |
 | **6** Cổng Sales, ChannelHub, thuế | §6.3 | Ánh xạ huỷ/hoàn đủ hàng; dòng thứ hai mang giờ sớm hơn không đổi "dòng đầu"; `GhepKetQuaHoan`: từ chối, một phần, hoàn nốt ở ba ngày (`D-729` ⑥ (iv)); xoá dòng lịch sử ⇒ hai mốc trống, tìm thấy từ ngày gửi lệnh; resolve từ Host | 550 | — |
 | **7a** Tính ô kênh | `NgayDemSuKien`, LG1/LG2, bộ ghi, rebuild; R5 cho `HieuSuatKenh` (`D-739`, §5.1) | **`D-739` ⑥**: `ToDate` = hôm nay + 1 ⇒ `0002`, 0 dòng lượt; hôm nay vẫn chạy được (đã có ca `REP003_R5_HieuSuatKenh_va_BanHang_rebuild_duoc_hom_nay`). Đối chứng âm: bỏ lời gọi ⇒ ca mới đỏ; đổi `>` thành `≥` ⇒ ca hôm nay đỏ. TC-15, 16, 17, 18, 31, 32, 33, 38, 43, 49; TC-41 (i)(ii); `D-720` ⑥ (iii) (TC-50); `D-726` ⑥ bảng ca `CodAmount` × trạng thái đối soát (TC-57); `NgayDemSuKien` đủ năm hàng của bảng §5.5; ô của ngày đã chốt tính lại vẫn đếm sự kiện `ThuocAnhChot` | 600 | 2, 6 |
@@ -695,6 +716,16 @@ Mỗi lát dừng ở điểm xanh: build, `test/eCommerce.Tests`, cổng nhẹ.
 | Chèn sẵn một lượt `Rebuild` `Queued` có `Projection ≥ 2`, chưa có checkpoint; tắt công tắc, chạy một nhịp (integration, PostgreSQL) | Lượt vừa chèn `Failed` + `0013`; 0 dòng `Queued`/`Running` có `Projection ≥ 2` |
 
 Đối chứng âm: trả nhánh về giữ `Queued` ⇒ cả bốn ca đỏ. Đổi kỳ vọng hai ca có sẵn là theo `D-738`, không phải nới test.
+
+**Năm ca thêm của lát 4b** (§5.3; unit, đồng hồ giả):
+
+| Ca | Phải ra | Đối chứng âm |
+|---|---|---|
+| **`lock_timeout_total`**, hai chỗ: (i) pha 2 gặp `Lock:0001`; (ii) bước 5 (lập tập ngày) gặp `Lock:0001` | Cả hai: `lock_timeout_total{module=reporting}` = 1, `lock_skipped_total` = 0, hai mốc đứng yên. (i) dòng lượt `Failed` hoặc `PartiallySucceeded`, mã `Lock:0001`. (ii) **0** dòng `RepRunLog`, bộ ghi không được gọi | Bỏ lời gọi ở chỗ nào ⇒ vế đó đỏ; cộng `lock_skipped_total` thay vào ⇒ đỏ |
+| Kiểm khung lần hai: vào tenant 04:59:50, bước 5 xong lúc 05:00:10, tập có ngày | 0 dòng `RepRunLog`, bộ ghi không được gọi, hai mốc đứng yên, hai metric khoá = 0, một `Warning` gộp ghi 1 | Bỏ lần kiểm thứ hai ⇒ đỏ |
+| Số trong `Warning` gộp: A chạy tới 05:30 rồi `MotPhan`; (i) B chưa chạy; (ii) B đã xong đêm nay từ nhịp trước | (i) ghi 1; (ii) 0 `Warning` gộp | Đếm mọi tenant chưa xong đêm nay ⇒ (i) ra 2, đỏ |
+| Lỗi thường: (i) ở bước 5; (ii) ở pha 1 sau khi chèn; (iii) ở pha 3, khi lượt đã `Running` | (i)(ii) đúng một dòng `Aggregate` `Failed` có `LastErrorCode`, `reporting_projection_failed_total` = 1, hai mốc đứng yên, tenant sau vẫn chạy; (iii) **0** dòng `Failed` thêm | Bỏ ghi dòng lỗi ⇒ (i)(ii) đỏ; bỏ câu đọc lại theo `runId` ⇒ (iii) đỏ |
+| Tenant không có bút toán nào, hai nhịp cùng đêm | Nhịp đầu: một lượt `Succeeded`, `WindowsTotal = 30`, `RowsWritten = 0`, hai mốc tiến. Nhịp sau: 0 dòng mới | — |
 
 **Bốn ca kỳ chốt mới của lát 7b** (integration, PostgreSQL thật; `ba` đưa vào TC-45):
 
@@ -901,3 +932,4 @@ DEC tạm chốt tám câu đầu ngày 28/12/2026. Người ký ngày 29/12/202
 | v0.5 | 29/12/2026 | `N325`, `W33-2`: áp `D-738` (§9.1 lát 4a, §10: lượt `Queued` khi công tắc tắt, thứ tự lùi bản) và `D-739` (§5.1 R5, §9.1 lát 7a). Ghi theo code: §4.4 chia bước giữa khung và bộ ghi, §9.1 hành vi tạm sau lát 2. Sửa theo docreview SRS vòng 10 (#1, #3, #4, #6–#8): 9c, F2b không còn chờ chữ ký (`D-733`); hạn chờ 3205 của nhánh `D-738`; giao lát cho `D-737` (4b) và TC-46 (i) (4a). Chữ ký hợp đồng, schema, công thức không đổi |
 | v0.6 | 30/12/2026 | `N326`, `W33-2`, trước code lát 4b: chỗ phát `lock_skipped_total`, `lock_timeout_total` (§3.2, §10; đóng `AQ7`); làn chèn dòng lượt trong pha 1 (§4.4); các bước một nhịp L1 (§5.2, §5.3); hành vi tạm đã hết từ 4a (§9.1); rủi ro K9 theo số đo NFR-002; mở `AQ8`. Hợp đồng liên module, schema, công thức không đổi; 4b không có migration |
 | v0.7 | 30/12/2026 | `N326`, `W33-2`, trước code lát 4b: áp `D-740`, đóng `AQ8`; khớp SRS v0.15. Khung giờ chỉ chặn lúc bắt đầu, `hanKhung` tính một lần đầu nhịp; "đêm nay đã xong" theo `ReadThroughUtc`; hai log `Warning` (§5.2, §5.3). L3 xét đêm theo giờ bắt đầu, suy ra từ `D-740` (4) (§5.6). Test thêm ở lát 4b, 5 (§9.1); K4 (§10). Hợp đồng, schema, công thức không đổi |
+| v0.8 | 30/12/2026 | `N327`, `W33-2`, trước code lát 4b: chốt docreview vòng 11 #3–#7 (§5.3, §9.1). Kiểm `hanKhung` lần hai ngay trước pha 1; `Warning` gộp chỉ đếm tenant chưa chạy vì hết khung; lỗi trước pha 1 ghi đúng một dòng `Failed` theo `D-271`, `D-275` (khác đề xuất "0 dòng" của docreview #6); tenant không có bút toán: chấp nhận tập 30 ngày mỗi đêm; năm ca test thêm, có `lock_timeout_total`. Hợp đồng, schema, công thức không đổi; 4b vẫn không migration |
