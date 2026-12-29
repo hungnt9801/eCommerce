@@ -15,6 +15,7 @@ using Volo.Abp.MultiTenancy;
 using Volo.Abp.Settings;
 using Volo.Abp.Threading;
 using Volo.Abp.Timing;
+using Volo.Abp.Tracing;
 using Volo.Abp.Uow;
 
 namespace eCommerce.Reporting;
@@ -43,9 +44,11 @@ public class ReportInventoryDailyWorker : AsyncPeriodicBackgroundWorkerBase
 
     protected override async Task DoWorkAsync(PeriodicBackgroundWorkerContext workerContext)
     {
-        Logger.LogInformation("JOB ReportInventoryDailyWorker: bắt đầu một nhịp.");
+        Logger.LogInformation("JOB ReportInventoryDailyWorker: bắt đầu một nhịp ({JobName}, {CorrelationId}).",
+            nameof(ReportInventoryDailyWorker), PhamViNhip.MaMoi(out var maNhip));
 
         var goc = workerContext.ServiceProvider;
+        using var phamVi = PhamViNhip.Mo(Logger, goc, nameof(ReportInventoryDailyWorker), maNhip);
         var tuyChon = goc.GetRequiredService<IOptions<ReportingOptions>>().Value;
 
         if (!tuyChon.BaoCaoTonKhoKenh)
@@ -299,7 +302,8 @@ public class ReportInventoryDailyWorker : AsyncPeriodicBackgroundWorkerBase
         catch (BusinessException ex) when (ex.Code == eCommerceConsts.ErrorCodes.KhongGianhDuocKhoa)
         {
             Logger.LogWarning(ex,
-                "JOB ReportInventoryDailyWorker: bỏ nhịp tenant {TenantId} — hết hạn chờ khoá lúc lập tập ngày.", tenantId);
+                "JOB ReportInventoryDailyWorker: bỏ nhịp tenant {TenantId} — hết hạn chờ khoá {LockKey} lúc lập tập ngày.",
+                tenantId, ex.Data["khoa"]);
             sp.GetRequiredService<eCommerceMetrics>().LockTimeout.Add(1, TagModule());
             return null;
         }

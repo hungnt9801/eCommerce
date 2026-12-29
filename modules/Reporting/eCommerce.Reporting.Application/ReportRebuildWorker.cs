@@ -10,6 +10,7 @@ using Volo.Abp.Domain.Repositories;
 using Volo.Abp.MultiTenancy;
 using Volo.Abp.Threading;
 using Volo.Abp.Timing;
+using Volo.Abp.Tracing;
 using Volo.Abp.Uow;
 
 namespace eCommerce.Reporting;
@@ -39,7 +40,10 @@ public class ReportRebuildWorker : AsyncPeriodicBackgroundWorkerBase
     protected override async Task DoWorkAsync(PeriodicBackgroundWorkerContext workerContext)
     {
         // 📌 LOG VÔ ĐIỀU KIỆN ở đầu mỗi lượt (`inv-001` §27.3 + `BackgroundWorkerCoCheTests`).
-        Logger.LogInformation("JOB ReportRebuildWorker: bắt đầu quét hàng đợi rebuild.");
+        Logger.LogInformation("JOB ReportRebuildWorker: bắt đầu quét hàng đợi rebuild ({JobName}, {CorrelationId}).",
+            nameof(ReportRebuildWorker), PhamViNhip.MaMoi(out var maNhip));
+
+        using var phamVi = PhamViNhip.Mo(Logger, workerContext.ServiceProvider, nameof(ReportRebuildWorker), maNhip);
 
         // Dọn lượt không còn ai chạy TRƯỚC khi nhận việc: dòng kẹt chặn mọi lượt cùng phép chiếu (`D-719`).
         try
@@ -117,13 +121,13 @@ public class ReportRebuildWorker : AsyncPeriodicBackgroundWorkerBase
         // 🚨 ĐỔI TENANT TRƯỚC MỌI UoW — nếu không, mọi query filter lọc nhầm ⇒ rebuild rỗng im lặng.
         using (tenant.Change(run.TenantId))
         {
-            await using var giuKhoa = await khoa.TryAcquireAsync(
-                ReportingLockKeys.Rebuild(run.TenantId, run.Projection), TimeSpan.FromSeconds(30));
+            var tenKhoa = ReportingLockKeys.Rebuild(run.TenantId, run.Projection);
+            await using var giuKhoa = await khoa.TryAcquireAsync(tenKhoa, TimeSpan.FromSeconds(30));
 
             if (giuKhoa is null)
             {
                 // 📌 Lượt khác đang chạy ⇒ GIỮ NGUYÊN Queued, thử lại nhịp sau (Skipped dự trữ).
-                Logger.LogWarning("JOB ReportRebuildWorker: bỏ lượt {RunId} — khoá rebuild đang bận.", runId);
+                Logger.LogWarning("JOB ReportRebuildWorker: bỏ lượt {RunId} — khoá rebuild {LockKey} đang bận.", runId, tenKhoa);
                 DemBoNhip(metrics);
                 return;
             }
@@ -214,7 +218,8 @@ public class ReportRebuildWorker : AsyncPeriodicBackgroundWorkerBase
         catch (BusinessException ex) when (ex.Code == eCommerceConsts.ErrorCodes.KhongGianhDuocKhoa)
         {
             // Giao dịch đã hỏng nên bắt ngoài UoW: không ghi gì, nhịp sau thử lại.
-            Logger.LogWarning(ex, "JOB ReportRebuildWorker: lượt {RunId} đang bận khoá dòng — giữ Queued.", runId);
+            Logger.LogWarning(ex, "JOB ReportRebuildWorker: lượt {RunId} đang bận khoá dòng {LockKey} — giữ Queued.",
+                runId, ex.Data["khoa"]);
             DemBoNhip(sp.GetRequiredService<eCommerceMetrics>());
         }
     }

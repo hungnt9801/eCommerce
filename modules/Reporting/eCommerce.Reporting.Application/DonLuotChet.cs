@@ -95,12 +95,12 @@ public class DonLuotChet : ITransientDependency
 
         foreach (var luot in ket)
         {
-            if (!await KetThucAsync(luot.Id, ct))
+            if (await KetThucAsync(luot.Id, ct) is { } ban)
             {
                 _metrics.LockSkipped.Add(1, new KeyValuePair<string, object?>(eCommerceMetricTags.Module, "reporting"));
                 _nhatKy.LogWarning(
-                    "Bỏ nhịp {Projection}: lượt {RunId} còn Running và khoá dòng của nó đang bận.",
-                    projection.MaChuoi(), luot.Id);
+                    "Bỏ nhịp {Projection}: lượt {RunId} còn Running và khoá dòng {LockKey} của nó đang bận.",
+                    projection.MaChuoi(), luot.Id, ban.Data["khoa"]);
 
                 return false;
             }
@@ -109,8 +109,8 @@ public class DonLuotChet : ITransientDependency
         return true;
     }
 
-    /// <summary>Gọi khi đã giữ khoá phân tán của lượt. `false` ⇔ hết hạn chờ khoá dòng lượt.</summary>
-    private async Task<bool> KetThucAsync(Guid runId, CancellationToken ct)
+    /// <summary>Gọi khi đã giữ khoá phân tán của lượt. Khác `null` ⇔ hết hạn chờ khoá dòng lượt, trả lỗi khoá đó.</summary>
+    private async Task<BusinessException?> KetThucAsync(Guid runId, CancellationToken ct)
     {
         try
         {
@@ -121,7 +121,7 @@ public class DonLuotChet : ITransientDependency
 
             if (luot.Status != RepRunStatus.Running)
             {
-                return true;
+                return null;
             }
 
             luot.KetThucVangChu(_dongHo.Now.ToUniversalTime());
@@ -134,11 +134,11 @@ public class DonLuotChet : ITransientDependency
                 luot.Id, luot.JobName, luot.Projection.MaChuoi(), luot.TenantId, luot.HostName,
                 luot.WindowsDone, luot.WindowsTotal, luot.CheckpointDate, luot.Status);
 
-            return true;
+            return null;
         }
         catch (BusinessException ex) when (ex.Code == eCommerceConsts.ErrorCodes.KhongGianhDuocKhoa)
         {
-            return false;
+            return ex;
         }
     }
 }

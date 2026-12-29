@@ -48,8 +48,8 @@ public class KhungLuotChay : ITransientDependency
     }
 
     /// <param name="ban">
-    /// Dòng lượt. Lượt có sẵn: đọc trước pha 1, chỉ dùng `Id`, `Projection`, `WindowsDone`, `WindowsTotal`. Lượt mới: dòng chưa
-    /// lưu, pha 1 chèn chính nó.
+    /// Dòng lượt. Lượt có sẵn: đọc trước pha 1, chỉ dùng `Id`, `JobName`, `Projection`, `WindowsDone`, `WindowsTotal`. Lượt mới:
+    /// dòng chưa lưu, pha 1 chèn chính nó.
     /// </param>
     /// <param name="cacNgay">Các ngày phải ghi, tăng dần. Ngày đầu lỗi thì dừng, không chạy ngày sau.</param>
     /// <param name="tenJob">Tên đứng đầu dòng log.</param>
@@ -103,8 +103,10 @@ public class KhungLuotChay : ITransientDependency
         catch (BusinessException ex) when (ex.Code is eCommerceConsts.ErrorCodes.KhongGianhDuocKhoa
                                            or ReportingErrorCodes.ChuyenTrangThaiKhongHopLe)
         {
-            nhatKy.LogWarning(ex, "JOB {Job}: bỏ lượt {RunId} — dòng lượt đang bận hoặc không còn Queued ({Code}).",
-                tenJob, runId, ex.Code);
+            // `LockKey` chỉ có khi hết hạn khoá; nhánh 0015 để trống.
+            nhatKy.LogWarning(ex,
+                "JOB {Job}: bỏ lượt {RunId} — dòng lượt đang bận hoặc không còn Queued ({Code}), khoá {LockKey}.",
+                tenJob, runId, ex.Code, ex.Data["khoa"]);
 
             // Dòng không còn `Queued` (0015) là hai bên cùng nhặt một lượt, không phải khoá bận (`D-737`).
             if (ex.Code == eCommerceConsts.ErrorCodes.KhongGianhDuocKhoa)
@@ -154,14 +156,35 @@ public class KhungLuotChay : ITransientDependency
                     new KeyValuePair<string, object?>(eCommerceMetricTags.Reason, "error"));
 
                 // Hết hạn chờ khoá lúc ghi một ngày, dù ở khoá nào (`rep-003` §13).
-                if (maLoi == eCommerceConsts.ErrorCodes.KhongGianhDuocKhoa)
+                var hetHanKhoa = maLoi == eCommerceConsts.ErrorCodes.KhongGianhDuocKhoa;
+
+                if (hetHanKhoa)
                 {
                     _metrics.LockTimeout.Add(1, TagModule());
                 }
 
-                nhatKy.LogError(ex,
-                    "JOB {Job}: lượt {RunId} lỗi ở cửa sổ {Ngay} — dừng (đã commit {Done}/{Total} cửa sổ).",
-                    tenJob, runId, ngay, daCommit, tongCuaSo);
+                // Hết hạn khoá: L1/L2 chỉ là bỏ nhịp nên `Warning`, rebuild vẫn `Error` (`D-579` (3)).
+                if (!hetHanKhoa)
+                {
+                    nhatKy.LogError(ex,
+                        "JOB {Job}: lượt {RunId} lỗi ở cửa sổ {Ngay} — dừng (đã commit {Done}/{Total} cửa sổ), mã {LastErrorCode}.",
+                        tenJob, runId, ngay, daCommit, tongCuaSo, maLoi);
+                }
+                else if (ban.JobName == RepRunLog.TenJob.Rebuild)
+                {
+                    nhatKy.LogError(ex,
+                        "JOB {Job}: lượt {RunId} lỗi ở cửa sổ {Ngay} — dừng (đã commit {Done}/{Total} cửa sổ), " +
+                        "khoá {LockKey}, mã {LastErrorCode}.",
+                        tenJob, runId, ngay, daCommit, tongCuaSo, ex.Data["khoa"], maLoi);
+                }
+                else
+                {
+                    nhatKy.LogWarning(ex,
+                        "JOB {Job}: lượt {RunId} hết hạn chờ khoá {LockKey} ở cửa sổ {Ngay} — dừng " +
+                        "(đã commit {Done}/{Total} cửa sổ).",
+                        tenJob, runId, ex.Data["khoa"], ngay, daCommit, tongCuaSo);
+                }
+
                 break;
             }
         }
@@ -206,8 +229,9 @@ public class KhungLuotChay : ITransientDependency
         }
         catch (BusinessException ex) when (ex.Code == eCommerceConsts.ErrorCodes.KhongGianhDuocKhoa)
         {
-            nhatKy.LogError(ex, "JOB {Job}: lượt {RunId} không ghi được trạng thái cuối — dòng để Running, nhịp sau dọn.",
-                tenJob, runId);
+            nhatKy.LogError(ex,
+                "JOB {Job}: lượt {RunId} không ghi được trạng thái cuối, khoá {LockKey} — dòng để Running, nhịp sau dọn.",
+                tenJob, runId, ex.Data["khoa"]);
             return null;
         }
     }
