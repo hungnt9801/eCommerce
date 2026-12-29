@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-447, D-561",
   "ghiChu": "Chuỗi gd3-3 (D-561): tài liệu 6 mã đỏ cứng → người + kế toán ký (T-n) song song WP-54 hạ tầng CI → WP-28 → 30 → 32 → 33 → 34 → 29; SHP-004 + P10 sang chuỗi sau.",
-  "capNhat": "2026-12-29T00:35:10+07:00",
+  "capNhat": "2026-12-29T07:05:40+07:00",
   "rows": [
     {
       "id": "T-28",
@@ -845,18 +845,19 @@
       "dependsOn": [
         "W32-5"
       ],
-      "status": "bi-chan",
+      "status": "xong",
       "phien": [
         "N321",
-        "N322"
+        "N322",
+        "N323"
       ],
       "nhanh": "feat/gd3-wp33-bao-cao-ton-kenh",
       "buoc": "F0–F2b",
-      "evidence": null,
-      "ghiChu": "F0-F2b xong (DOC-OK 0 P1: SRS REP-003 v0.13, REP-003-arch v0.4, rep-001 v0.11, SHA 04e17462); G1/G2 can nguoi (danh sach do) - hang W33-n",
-      "handover": null,
-      "batDau": "2026-12-28T22:24:00+07:00",
-      "xongLuc": null
+      "evidence": "F0-F2b xong; G1/G2 nguoi ky docs/bien-ban-duyet-gd3-3-wp33-2026-12-29.md (SHA 04e17462, D-732 D-733 D-734); docreview REP-003, REP-003-arch, REP-001 DOC-OK, check-agent-artifact exit 0; probe -CheDo Code -WP WP-33 exit 0; build 0 error 7 warning; unit 6557/6557",
+      "ghiChu": null,
+      "handover": "docs/nhanh/handover-n323.md",
+      "batDau": "2026-12-29T06:59:30+07:00",
+      "xongLuc": "2026-12-29T07:05:40+07:00"
     },
     {
       "id": "W33-n",
@@ -870,15 +871,15 @@
       "dependsOn": [
         "W32-5"
       ],
-      "status": "chua",
+      "status": "xong",
       "phien": [],
       "nhanh": "feat/gd3-wp33-bao-cao-ton-kenh",
       "buoc": "Ký G2 đỏ cứng",
-      "evidence": null,
-      "ghiChu": "Handover N322",
+      "evidence": "docs/bien-ban-duyet-gd3-3-wp33-2026-12-29.md: duyet (NTH 29/12/2026, SHA 04e17462; REP-003 v0.13, REP-003-arch v0.4 G2, REP-001 v0.11; D-732, D-733, D-734)",
+      "ghiChu": null,
       "handover": null,
       "batDau": null,
-      "xongLuc": null
+      "xongLuc": "2026-12-29T07:03:17+07:00"
     },
     {
       "id": "W33-2",
