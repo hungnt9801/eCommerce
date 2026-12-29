@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-447, D-561",
   "ghiChu": "Chuỗi gd3-3 (D-561): tài liệu 6 mã đỏ cứng → người + kế toán ký (T-n) song song WP-54 hạ tầng CI → WP-28 → 30 → 32 → 33 → 34 → 29; SHP-004 + P10 sang chuỗi sau.",
-  "capNhat": "2026-12-30T02:18:10+07:00",
+  "capNhat": "2026-12-30T04:35:14+07:00",
   "rows": [
     {
       "id": "T-28",
@@ -898,14 +898,15 @@
       "phien": [
         "N324",
         "N325",
-        "N326"
+        "N326",
+        "N327"
       ],
       "nhanh": "feat/gd3-wp33-bao-cao-ton-kenh",
       "buoc": "F3 BE",
       "evidence": null,
-      "ghiChu": "Xong lat 1a,1b,2,3,4a (25570e01); con 4b,5,6,7a,7b,8,9a,9b,9c,10 (REP-003-arch 9.1). Tai lieu 4b san sang, D-740 cho nguoi duyet truoc release",
-      "handover": "docs/nhanh/handover-n326.md",
-      "batDau": "2026-12-29T23:13:03+07:00",
+      "ghiChu": "Xong lat 1a,1b,2,3,4a,4b (b75b3bd2); con 5,6,7a,7b,8,9a,9b,9c,10 (REP-003-arch 9.1). Dau lat 5: sua log scope/LockKey va decider chot Q26. D-740 cho nguoi duyet truoc release",
+      "handover": "docs/nhanh/handover-n327.md",
+      "batDau": "2026-12-30T02:19:40+07:00",
       "xongLuc": null
     },
     {
