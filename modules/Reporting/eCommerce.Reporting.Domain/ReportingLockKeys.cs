@@ -33,7 +33,7 @@ public static class ReportingLockKeys
         => $"report:reconciliation:{Ma(tenantId)}";
 
     // ── Khoá giao dịch PostgreSQL (`pg_advisory_xact_lock(không gian, tenant)`, `REP-002-arch` §4.2) ──────────────
-    // Ba số phải khác nhau và không đổi: đổi số khi bản cũ còn chạy ⇒ hai bản không thấy khoá của nhau.
+    // Các số phải khác nhau và không đổi: đổi số khi bản cũ còn chạy ⇒ hai bản không thấy khoá của nhau.
 
     /// <summary>Kỳ chốt: lượt ghi `Rpt*` giữ shared, chốt/mở kỳ giữ exclusive.</summary>
     public const int KhongGianKyChot = 3201;
@@ -43,6 +43,19 @@ public static class ReportingLockKeys
 
     /// <summary>Đối chiếu: `POST /reconciliation` và bước đối chiếu trong chốt kỳ của một tenant chạy lần lượt.</summary>
     public const int KhongGianDoiChieu = 3203;
+
+    /// <summary>Một ô `(phép chiếu, ngày)` của tenant (`REP-003-arch` §3.2). Khoá thứ hai: <see cref="KhoaO"/>.</summary>
+    public const int KhongGianGiuO = 3204;
+
+    /// <summary>Một dòng lượt chạy (`REP-003-arch` §3.2). Khoá thứ hai: <see cref="KhoaTenant"/> của `runId`.</summary>
+    public const int KhongGianDongLuot = 3205;
+
+    /// <summary>
+    /// Khoá thứ hai của <see cref="KhongGianGiuO"/>. `DayNumber` nhỏ hơn 2^20 tới năm 2871 nên trong một tenant hai ô không trùng;
+    /// hai tenant trùng giá trị chỉ phải chờ thừa.
+    /// </summary>
+    public static int KhoaO(Guid? tenantId, RepProjection projection, DateOnly ngay)
+        => KhoaTenant(tenantId) ^ ((int)projection << 20) ^ ngay.DayNumber;
 
     /// <summary>
     /// Khoá thứ hai của cặp `(int, int)`: XOR bốn `int` của `Guid`, host = 0. Không dùng `GetHashCode()` (không cam kết ổn định
@@ -72,6 +85,8 @@ public static class ReportingLockKeys
         KhongGianKyChot => "report:pg:ky-chot",
         KhongGianGhiDonHang => "report:pg:ghi-don-hang",
         KhongGianDoiChieu => "report:pg:doi-chieu",
+        KhongGianGiuO => "report:pg:o",
+        KhongGianDongLuot => "report:pg:dong-luot",
         _ => throw new ArgumentOutOfRangeException(nameof(khongGian), khongGian, "Không gian khoá chưa khai.")
     };
 

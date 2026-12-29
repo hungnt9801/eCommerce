@@ -1,7 +1,6 @@
 using eCommerce.Kernel.Observability;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Volo.Abp;
 using Volo.Abp.BackgroundWorkers;
 using Volo.Abp.Data;
 using Volo.Abp.DistributedLocking;
@@ -9,7 +8,6 @@ using Volo.Abp.Domain.Repositories;
 using Volo.Abp.MultiTenancy;
 using Volo.Abp.Threading;
 using Volo.Abp.Timing;
-using Volo.Abp.Uow;
 
 namespace eCommerce.Reporting;
 
@@ -17,8 +15,8 @@ namespace eCommerce.Reporting;
 /// **WORKER XỬ LÝ HÀNG ĐỢI REBUILD** (`WP-26`, `REP-001` §6.1).
 ///
 /// 🔑 **VÌ SAO QUÉT DB (không `IBackgroundJobManager`):** hàng đợi = `RepRunLogs.Status = Queued` ⇒ bền qua
-/// restart, không thêm `[DependsOn]`. Mỗi ngày **một UoW** (as-built `DELETE`+`INSERT`); `GhiCuaSo` ghi
-/// **cùng** UoW với dữ liệu ⇒ đứt giữa chừng thì cả hai rollback ⇒ `WindowsDone` **không tiến** ⇒ chạy tiếp
+/// restart, không thêm `[DependsOn]`. Ba pha chạy trong <see cref="KhungLuotChay"/>: mỗi ngày **một UoW**, `GhiCuaSo`
+/// ghi **cùng** UoW với dữ liệu ⇒ đứt giữa chừng thì cả hai rollback ⇒ `WindowsDone` **không tiến** ⇒ chạy tiếp
 /// từ `CheckpointDate + 1` **không** chạy lại cửa sổ cũ (`TC-10`/NFR-009).
 ///
 /// 🚨 **BẮT BUỘC `ICurrentTenant.Change(run.TenantId)` TRƯỚC UoW** — background worker chạy ở host; không đổi
@@ -87,7 +85,6 @@ public class ReportRebuildWorker : AsyncPeriodicBackgroundWorkerBase
         var dongHo = sp.GetRequiredService<IClock>();
         var metrics = sp.GetRequiredService<eCommerceMetrics>();
         var khoa = sp.GetRequiredService<IAbpDistributedLock>();
-        var uowManager = sp.GetRequiredService<IUnitOfWorkManager>();
 
         RepRunLog run;
 
@@ -109,99 +106,26 @@ public class ReportRebuildWorker : AsyncPeriodicBackgroundWorkerBase
                 return;
             }
 
-            var luc = dongHo.Now.ToUniversalTime();
+            var cacNgay = new List<DateOnly>();
 
-            // Pha 1: Queued → Running.
-            using (var uow = uowManager.Begin(requiresNew: true, isTransactional: true))
+            for (var ngay = run.CheckpointDate?.AddDays(1) ?? run.FromDate; ngay <= run.ToDate; ngay = ngay.AddDays(1))
             {
-                var r = await repo.GetAsync(runId);
-                r.BatDau(luc, Environment.MachineName);
-                await repo.UpdateAsync(r);
-                await uow.CompleteAsync();
+                cacNgay.Add(ngay);
             }
 
-            var ngayDau = run.CheckpointDate?.AddDays(1) ?? run.FromDate;
-            var soNgayLoi = 0;
-            string? maLoi = null;
+            var khung = sp.GetRequiredService<KhungLuotChay>();
+            var now = await khung.ChayAsync(run, cacNgay, nameof(ReportRebuildWorker), Logger);
 
-            // Pha 2: mỗi ngày một UoW — ghi dữ liệu + GhiCuaSo cùng commit.
-            for (var ngay = ngayDau; ngay <= run.ToDate; ngay = ngay.AddDays(1))
-            {
-                try
-                {
-                    using var uow = uowManager.Begin(requiresNew: true, isTransactional: true);
+            var mocRepo = sp.GetRequiredService<IRepository<RptWatermark, Guid>>();
+            var mocs = await mocRepo.GetListAsync();
+            var mocMoiNhat = mocs
+                .Where(x => x.LastRunAtUtc is not null)
+                .Select(x => x.LastRunAtUtc!.Value)
+                .DefaultIfEmpty(now)
+                .Max();
 
-                    var r = await repo.GetAsync(runId);
-                    var tongHop = sp.GetRequiredService<TongHopBaoCaoService>();
-
-                    var soDong = run.Projection == RepProjection.TonKho
-                        ? await tongHop.ChupTonKhoAsync(ngay)
-                        : await tongHop.ChayKhoangAsync(ngay);
-
-                    r.GhiCuaSo(ngay, soDong);
-                    await repo.UpdateAsync(r);
-                    await uow.CompleteAsync();
-
-                    metrics.ReportingRowsWritten.Add(soDong, Tag(run.Projection));
-                    metrics.ReportingReplaceConflict.Add(1, Tag(run.Projection));
-                }
-                catch (Exception ex)
-                {
-                    soNgayLoi++;
-                    maLoi = ex is BusinessException be ? be.Code : ex.GetType().Name;
-
-                    metrics.ReportingProjectionFailed.Add(
-                        1,
-                        Tag(run.Projection),
-                        new KeyValuePair<string, object?>(eCommerceMetricTags.Reason, "error"));
-
-                    Logger.LogError(ex,
-                        "JOB ReportRebuildWorker: lượt {RunId} lỗi ở cửa sổ {Ngay} — dừng (đã commit {Done}/{Total} cửa sổ).",
-                        runId, ngay, run.CheckpointDate, run.ToDate);
-                    break;
-                }
-            }
-
-            // Pha 3: trạng thái terminal trong UoW RIÊNG (không bị rollback cùng lỗi cửa sổ).
-            using (var uow = uowManager.Begin(requiresNew: true, isTransactional: true))
-            {
-                var r = await repo.GetAsync(runId);
-                var now = dongHo.Now.ToUniversalTime();
-
-                if (soNgayLoi == 0 && r.WindowsDone == r.WindowsTotal)
-                {
-                    r.HoanTat(now);
-                    Logger.LogInformation("JOB ReportRebuildWorker: lượt {RunId} XONG ({Rows} dòng).", runId, r.RowsWritten);
-                }
-                else if (r.WindowsDone > 0)
-                {
-                    r.MotPhan(maLoi ?? ReportingErrorCodes.ChuyenTrangThaiKhongHopLe);
-                    Logger.LogWarning("JOB ReportRebuildWorker: lượt {RunId} MỘT PHẦN ({Done}/{Total}).",
-                        runId, r.WindowsDone, r.WindowsTotal);
-                }
-                else
-                {
-                    r.ThatBai(maLoi ?? ReportingErrorCodes.ChuyenTrangThaiKhongHopLe, now);
-                    Logger.LogWarning("JOB ReportRebuildWorker: lượt {RunId} THẤT BẠI.", runId);
-                }
-
-                await repo.UpdateAsync(r);
-                await uow.CompleteAsync();
-
-                var mocRepo = sp.GetRequiredService<IRepository<RptWatermark, Guid>>();
-                var mocs = await mocRepo.GetListAsync();
-                var mocMoiNhat = mocs
-                    .Where(x => x.LastRunAtUtc is not null)
-                    .Select(x => x.LastRunAtUtc!.Value)
-                    .DefaultIfEmpty(now)
-                    .Max();
-
-                var lag = (long)Math.Max(0, (now - mocMoiNhat).TotalSeconds);
-                metrics.SetReportingWatermarkLagSeconds(lag, run.Projection.MaChuoi());
-            }
+            var lag = (long)Math.Max(0, (now - mocMoiNhat).TotalSeconds);
+            metrics.SetReportingWatermarkLagSeconds(lag, run.Projection.MaChuoi());
         }
     }
-
-    private static KeyValuePair<string, object?> Tag(RepProjection projection)
-        => new(eCommerceMetricTags.Projection, projection.MaChuoi());
 }
