@@ -1207,9 +1207,10 @@ Các chỗ trên còn ghi ⬜, "kế hoạch", "chưa có" hoặc "as-built" là
 |---|---|---|
 | `1a` | Khung lượt chạy, bộ ghi ô cho `BanHang`/`TonKho`, khoá báo cáo | xong (`e343988f`) |
 | `1b` | Kết thúc lượt chết, chặn chủ cũ (`D-719`), `resume` chỉ cho lượt `Rebuild` | xong (`9cff6294`); migration `20261229011604_Wp33_LuotChay_AttemptNo` đã áp DB dev |
-| `2` | Bốn bảng `Rpt*`, ba phép chiếu mới, công tắc `Reporting:BaoCaoTonKhoKenh` | xong, chưa commit lúc cập nhật; migration `20261229120019_Wp33_BaoCao_TonKho_Kenh` đã áp DB dev |
-| `3`, `4a`, `4b`, `5`, `6`, `7a`, `7b`, `8`, `9a`, `9b`, `9c`, `10` | Cổng đọc nguồn, tính số, các làn, đối chiếu, API, xuất tệp | chưa làm |
+| `2` | Bốn bảng `Rpt*`, ba phép chiếu mới, công tắc `Reporting:BaoCaoTonKhoKenh` | xong (`e7de949e`); migration `20261229120019_Wp33_BaoCao_TonKho_Kenh` đã áp DB dev |
+| `3` | Cổng đọc sổ cái kho `IStockLedgerReportReader`, hàm dấu `StockMovementEffect` | code xong, chưa commit lúc cập nhật; `qa` đã áp và sửa test (`StockLedgerReportReaderTests.cs`, `InventoryStockLedgerReportHostTests.cs`): unit 6637/6637, lớp integration mới 4/4; cả bộ integration ORCH chạy sau qua cổng; không migration |
+| `4a`, `4b`, `5`, `6`, `7a`, `7b`, `8`, `9a`, `9b`, `9c`, `10` | Cổng đọc Sales/ChannelHub/thuế, tính số, các làn, đối chiếu, API, xuất tệp | chưa làm |
 
-- **Sau lát `2` chưa có số nào:** bốn bảng mới đã tạo nhưng chưa có bộ ghi, bộ so hay API đọc. Rebuild, `resume` và đối chiếu ba phép chiếu mới đang bị từ chối; mã lỗi và lát hết tạm xem bảng "Hành vi tạm sau lát 2" ở [`REP-003-arch`](./REP-003-arch.md) §9.1.
+- **Sau lát `3` chưa có số nào:** bốn bảng mới đã tạo nhưng chưa có bộ ghi, bộ so hay API đọc. Rebuild, `resume` và đối chiếu ba phép chiếu mới đang bị từ chối; mã lỗi và lát hết tạm xem bảng "Hành vi tạm sau lát 2" ở [`REP-003-arch`](./REP-003-arch.md) §9.1.
 - **TC-48 (v)(vi)** mới chạy trên làn dựng trong test; phải chạy lại trên làn thật ở lát `4b`, `7b`.
 - Test và đối chứng âm của lát `2`: [testplan](../../tests/REP-003-testplan.md).
