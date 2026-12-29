@@ -31,8 +31,44 @@ public class RepVanHanhTests
     [Fact]
     public void Enum_RepProjection_dung_tap_va_thu_tu()
     {
-        Assert.Equal(new[] { "BanHang", "TonKho" }, Enum.GetNames<RepProjection>());
-        Assert.Equal(new short[] { 0, 1 }, Enum.GetValues<RepProjection>().Select(x => (short)x).ToArray());
+        Assert.Equal(new[] { "BanHang", "TonKho", "TonKhoNgay", "VongQuay", "HieuSuatKenh" }, Enum.GetNames<RepProjection>());
+        Assert.Equal(new short[] { 0, 1, 2, 3, 4 }, Enum.GetValues<RepProjection>().Select(x => (short)x).ToArray());
+    }
+
+    [Fact]
+    public void Enum_MovementClass_dung_tap_va_thu_tu()
+    {
+        Assert.Equal(new[] { "Fast", "Moving", "Slow", "Dead", "Unclassified" }, Enum.GetNames<MovementClass>());
+        Assert.Equal(new[] { 0, 1, 2, 3, 4 }, Enum.GetValues<MovementClass>().Select(x => (int)x).ToArray());
+    }
+
+    /// <summary>`rep-003` §3 R1: mã chuỗi của từng phép chiếu; nhánh doanh thu chỉ có `BanHang`.</summary>
+    [Theory]
+    [InlineData(RepProjection.BanHang, "ban-hang", true, false)]
+    [InlineData(RepProjection.TonKho, "ton-kho", false, false)]
+    [InlineData(RepProjection.TonKhoNgay, "ton-kho-ngay", false, true)]
+    [InlineData(RepProjection.VongQuay, "vong-quay", false, true)]
+    [InlineData(RepProjection.HieuSuatKenh, "hieu-suat-kenh", false, true)]
+    public void TC46_iv_moi_phep_chieu_co_ma_chuoi_va_nhanh_rieng(RepProjection p, string ma, bool doanhThu, bool rep003)
+        => Assert.Equal((ma, doanhThu, rep003), (p.MaChuoi(), p.LaDoanhThu(), p.LaRep003()));
+
+    /// <summary>Mã chuỗi nằm trong khoá phân tán và khoá idempotency: hai phép chiếu trùng mã là chung khoá.</summary>
+    [Fact]
+    public void TC46_iv_ma_chuoi_khong_trung_giua_cac_phep_chieu()
+    {
+        var ma = Enum.GetValues<RepProjection>().Select(x => x.MaChuoi()).ToList();
+
+        Assert.Equal(ma.Count, ma.Distinct(StringComparer.Ordinal).Count());
+    }
+
+    [Fact]
+    public void TC46_iv_gia_tri_la_thi_NEM_khong_roi_vao_nhanh_ton_kho()
+    {
+        var la = (RepProjection)99;
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => la.MaChuoi());
+        Assert.Throws<ArgumentOutOfRangeException>(() => la.LaDoanhThu());
+        Assert.Throws<ArgumentOutOfRangeException>(() => la.LaRep003());
     }
 
     [Fact]
@@ -57,9 +93,9 @@ public class RepVanHanhTests
     public void Enum_RepMismatchKind_dung_tap_va_thu_tu()
     {
         Assert.Equal(
-            new[] { "SoDong", "DoanhThu", "SoChungTu", "AnhTonKho", "SuKienTre" },
+            new[] { "SoDong", "DoanhThu", "SoChungTu", "AnhTonKho", "SuKienTre", "SoLuong", "GiaTri" },
             Enum.GetNames<RepMismatchKind>());
-        Assert.Equal(new short[] { 0, 1, 2, 3, 4 }, Enum.GetValues<RepMismatchKind>().Select(x => (short)x).ToArray());
+        Assert.Equal(new short[] { 0, 1, 2, 3, 4, 5, 6 }, Enum.GetValues<RepMismatchKind>().Select(x => (short)x).ToArray());
     }
 
     [Fact]

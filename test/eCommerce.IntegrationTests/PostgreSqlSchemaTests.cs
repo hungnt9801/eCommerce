@@ -261,7 +261,10 @@ public class PostgreSqlSchemaTests
         //    → **147** (24/12/2026, `W30-2a` / `SAL-006`, migration `Added_Sales_ReturnRefunds` — **+4** unique `NULLS NOT DISTINCT` của `OrdRefunds`:
         //      `..._ReturnId_AttemptNo`, `..._IdempotencyKey`, `..._ProviderCode_ProviderRefundId` (partial), `..._ReturnId_Open` (partial — *tối đa MỘT lần
         //      hoàn đang chạy/chưa rõ mỗi phiếu*: mất NND thì `TenantId = NULL` ⇒ hoàn tiền hai lần IM LẶNG).
-        Assert.Equal(147L, await DemAsync(
+        //    → **151** (29/12/2026, `W33-2` lát 2, migration `Wp33_BaoCao_TonKho_Kenh` — **+4** unique `NULLS NOT DISTINCT` (EF sinh bằng
+        //      annotation) của `REP-003`: tồn cuối ngày, vòng quay, hiệu suất kênh, mốc làn. `TenantId` trống ở host nên mất NND
+        //      thì chạy lại một ô ghi trùng dòng IM LẶNG.
+        Assert.Equal(151L, await DemAsync(
             "select count(*) from pg_indexes where schemaname = 'public' and indexdef like '%NULLS NOT DISTINCT%'"));
 
         // Kiểm tra ĐÍCH DANH để thông báo lỗi có ý nghĩa (tên index dài có thể bị PostgreSQL cắt ⇒ so theo tiền tố).
@@ -532,6 +535,11 @@ public class PostgreSqlSchemaTests
             "UX_ShpCarrierStatusMappings_Tenant_Provider_Code_EffectiveFrom",
             "UX_ShpDiscrepancies_TenantId_ShipmentId_Kind_RunId",
             "UX_ShpDiscrepancies_TenantId_ShipmentId_Kind_Open",
+            // `REP-003` (`W33-2` lát 2) — khoá nghiệp vụ của bốn bảng mới.
+            "UX_RptInventoryDailySnapshots_TenantId_Ngay_Kho_Sku",
+            "UX_RptInventoryTurnover_TenantId_Ky_Kho_Sku",
+            "UX_RptChannelDailyPerformance_TenantId_Ngay_Kenh_Shop",
+            "UX_RptLaneMarks_TenantId_Projection",
         ];
 
         foreach (var ten in phaiCo)

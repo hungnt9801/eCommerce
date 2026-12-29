@@ -5645,3 +5645,144 @@ VALUES ('20261229011604_Wp33_LuotChay_AttemptNo', '10.0.11');
 
 COMMIT;
 
+START TRANSACTION;
+ALTER TABLE "RepRunLogs" DROP CONSTRAINT "CK_RepRunLogs_Projection_HopLe";
+
+ALTER TABLE "RepConsistencyChecks" DROP CONSTRAINT "CK_RepConsistencyChecks_MismatchKind_HopLe";
+
+ALTER TABLE "RepConsistencyChecks" DROP CONSTRAINT "CK_RepConsistencyChecks_Projection_HopLe";
+
+CREATE TABLE "RptChannelDailyPerformance" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "BusinessDate" date NOT NULL,
+    "ChannelCode" character varying(32) NOT NULL,
+    "ChannelShopId" uuid,
+    "GrossOrders" integer NOT NULL,
+    "CancelledOrders" integer NOT NULL,
+    "ReturnedOrders" integer NOT NULL,
+    "UnitsSold" numeric(18,3) NOT NULL,
+    "RevenueOrderCount" integer NOT NULL,
+    "GrossRevenueAmount" numeric(18,4) NOT NULL,
+    "DiscountAmount" numeric(18,4) NOT NULL,
+    "TaxAmount" numeric(18,4) NOT NULL,
+    "ShippingCollectedAmount" numeric(18,4) NOT NULL,
+    "ChannelFeeEstimatedAmount" numeric(18,4),
+    "ChannelFeeActualAmount" numeric(18,4),
+    "NetRevenueAmount" numeric(18,4) NOT NULL,
+    "RefundAmount" numeric(18,4) NOT NULL,
+    "AovAmount" numeric(18,4),
+    "GrossMargin1Amount" numeric(18,4),
+    "GrossMargin2Amount" numeric(18,4),
+    "ShippingFeeMissingCount" integer NOT NULL,
+    "ChannelFeeMissingCount" integer NOT NULL,
+    "CostMissing" boolean NOT NULL,
+    "SettlementPending" boolean NOT NULL,
+    "CodUnreconciled" boolean NOT NULL,
+    "UnclassifiedTaxSkuCount" integer NOT NULL,
+    "Currency" character(3) NOT NULL,
+    "RunId" uuid NOT NULL,
+    "LastAggregatedAtUtc" timestamp with time zone NOT NULL,
+    CONSTRAINT "PK_RptChannelDailyPerformance" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_RptChannelDailyPerformance_LaiGop1_CoCo" CHECK ("CostMissing" = ("GrossMargin1Amount" IS NULL)),
+    CONSTRAINT "CK_RptChannelDailyPerformance_LaiGop2_CungTrong" CHECK (("GrossMargin1Amount" IS NULL) = ("GrossMargin2Amount" IS NULL)),
+    CONSTRAINT "CK_RptChannelDailyPerformance_PhiSanThucTe_ChoDoiSoat" CHECK ("SettlementPending" OR "ChannelFeeActualAmount" IS NULL)
+);
+
+CREATE TABLE "RptInventoryDailySnapshots" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "BusinessDate" date NOT NULL,
+    "WarehouseId" uuid NOT NULL,
+    "Sku" character varying(64) NOT NULL,
+    "OpeningQty" numeric(18,3) NOT NULL,
+    "ReceiptQty" numeric(18,3) NOT NULL,
+    "SaleQty" numeric(18,3) NOT NULL,
+    "ReturnQty" numeric(18,3) NOT NULL,
+    "AdjustmentDelta" numeric(18,3) NOT NULL,
+    "TransferInQty" numeric(18,3) NOT NULL,
+    "TransferOutQty" numeric(18,3) NOT NULL,
+    "ClosingOnHand" numeric(18,3) NOT NULL,
+    "ClosingReserved" numeric(18,3) NOT NULL,
+    "ClosingAvailable" numeric(18,3) NOT NULL,
+    "InventoryValueAmount" numeric(18,4),
+    "Currency" character(3) NOT NULL,
+    "CostMissing" boolean NOT NULL,
+    "LastAggregatedAtUtc" timestamp with time zone NOT NULL,
+    "RunId" uuid NOT NULL,
+    CONSTRAINT "PK_RptInventoryDailySnapshots" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_RptInventoryDailySnapshots_GiaTri_CoCo" CHECK ("CostMissing" = ("InventoryValueAmount" IS NULL)),
+    CONSTRAINT "CK_RptInventoryDailySnapshots_KhaDung_TrongKhoang" CHECK ("ClosingAvailable" >= 0 AND "ClosingAvailable" <= "ClosingOnHand" - "ClosingReserved"),
+    CONSTRAINT "CK_RptInventoryDailySnapshots_TonCuoi_KhongAm" CHECK ("ClosingOnHand" >= 0 AND "ClosingReserved" >= 0)
+);
+
+CREATE TABLE "RptInventoryTurnover" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "PeriodStart" date NOT NULL,
+    "PeriodEnd" date NOT NULL,
+    "WarehouseId" uuid NOT NULL,
+    "Sku" character varying(64) NOT NULL,
+    "OpeningQty" numeric(18,3) NOT NULL,
+    "ClosingQty" numeric(18,3) NOT NULL,
+    "AverageQty" numeric(18,3) NOT NULL,
+    "CogsAmount" numeric(18,4),
+    "OpeningValueAmount" numeric(18,4),
+    "ClosingValueAmount" numeric(18,4),
+    "TurnoverRatio" numeric(18,6),
+    "DaysOfInventory" integer,
+    "MovementClass" integer NOT NULL,
+    "CoveredDays" integer NOT NULL,
+    "CostMissing" boolean NOT NULL,
+    "Currency" character(3) NOT NULL,
+    "RunId" uuid NOT NULL,
+    CONSTRAINT "PK_RptInventoryTurnover" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_RptInventoryTurnover_GiaVon_CoCo" CHECK ("CostMissing" = ("CogsAmount" IS NULL) AND "CostMissing" = ("OpeningValueAmount" IS NULL) AND "CostMissing" = ("ClosingValueAmount" IS NULL)),
+    CONSTRAINT "CK_RptInventoryTurnover_MovementClass_HopLe" CHECK ("MovementClass" BETWEEN 0 AND 4),
+    CONSTRAINT "CK_RptInventoryTurnover_ThieuGiaVon_KhongVongQuay" CHECK (NOT "CostMissing" OR ("TurnoverRatio" IS NULL AND "DaysOfInventory" IS NULL))
+);
+
+CREATE TABLE "RptLaneMarks" (
+    "Id" uuid NOT NULL,
+    "TenantId" uuid,
+    "Projection" smallint NOT NULL,
+    "ReadThroughUtc" timestamp with time zone,
+    "LastSuccessAtUtc" timestamp with time zone,
+    "CreationTime" timestamp with time zone NOT NULL,
+    CONSTRAINT "PK_RptLaneMarks" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_RptLaneMarks_Projection_HopLe" CHECK ("Projection" IN (2, 3, 4))
+);
+
+ALTER TABLE "RepRunLogs" ADD CONSTRAINT "CK_RepRunLogs_Projection_HopLe" CHECK ("Projection" IN (0, 1, 2, 3, 4));
+
+ALTER TABLE "RepConsistencyChecks" ADD CONSTRAINT "CK_RepConsistencyChecks_MismatchKind_HopLe" CHECK ("MismatchKind" IN (0, 1, 2, 3, 4, 5, 6));
+
+ALTER TABLE "RepConsistencyChecks" ADD CONSTRAINT "CK_RepConsistencyChecks_Projection_HopLe" CHECK ("Projection" IN (0, 1, 2, 3, 4));
+
+CREATE INDEX "IX_OrdStatusHistory_TenantId_CreationTime" ON "OrdStatusHistory" ("TenantId", "CreationTime");
+
+CREATE INDEX "IX_OrdOrders_TenantId_CreationTime" ON "OrdOrders" ("TenantId", "CreationTime");
+
+CREATE INDEX "IX_InvStockLedger_TenantId_CreationTime" ON "InvStockLedger" ("TenantId", "CreationTime");
+
+CREATE INDEX "IX_InvStockLedger_TenantId_OccurredAt" ON "InvStockLedger" ("TenantId", "OccurredAtUtc");
+
+CREATE INDEX "IX_RptChannelDailyPerformance_TenantId_Kenh_Ngay" ON "RptChannelDailyPerformance" ("TenantId", "ChannelCode", "BusinessDate");
+
+CREATE UNIQUE INDEX "UX_RptChannelDailyPerformance_TenantId_Ngay_Kenh_Shop" ON "RptChannelDailyPerformance" ("TenantId", "BusinessDate", "ChannelCode", "ChannelShopId") NULLS NOT DISTINCT;
+
+CREATE INDEX "IX_RptInventoryDailySnapshots_TenantId_Kho_Sku_Ngay" ON "RptInventoryDailySnapshots" ("TenantId", "WarehouseId", "Sku", "BusinessDate");
+
+CREATE UNIQUE INDEX "UX_RptInventoryDailySnapshots_TenantId_Ngay_Kho_Sku" ON "RptInventoryDailySnapshots" ("TenantId", "BusinessDate", "WarehouseId", "Sku") NULLS NOT DISTINCT;
+
+CREATE INDEX "IX_RptInventoryTurnover_TenantId_CuoiKy_PhanLoai" ON "RptInventoryTurnover" ("TenantId", "PeriodEnd", "MovementClass");
+
+CREATE UNIQUE INDEX "UX_RptInventoryTurnover_TenantId_Ky_Kho_Sku" ON "RptInventoryTurnover" ("TenantId", "PeriodStart", "PeriodEnd", "WarehouseId", "Sku") NULLS NOT DISTINCT;
+
+CREATE UNIQUE INDEX "UX_RptLaneMarks_TenantId_Projection" ON "RptLaneMarks" ("TenantId", "Projection") NULLS NOT DISTINCT;
+
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261229120019_Wp33_BaoCao_TonKho_Kenh', '10.0.11');
+
+COMMIT;
+

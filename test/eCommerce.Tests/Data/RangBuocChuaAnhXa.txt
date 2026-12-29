@@ -208,7 +208,7 @@ IX_NotificationQueueItems_Tenant_Recipient_Fingerprint_Bucket|NOT-001: *khử tr
 #    nên `23505`/`23514` ở đây nghĩa là ghi tắt hoặc hai lượt chồng — lỗi VẬN HÀNH, không phải ca client cần
 #    phân biệt bằng mã riêng. Unique vẫn PHẢI `NULLS NOT DISTINCT` (migration viết tay).
 CK_RepRunLogs_JobName_HopLe|WP-26: JobName ∈ {Rebuild,Reconcile,Aggregate} — `RepRunLog` kiểm trước khi tạo; CHECK chặn SQL tay
-CK_RepRunLogs_Projection_HopLe|WP-26: projection ∈ {0,1} — `Enum.IsDefined` ở constructor; CHECK chặn SQL tay
+CK_RepRunLogs_Projection_HopLe|WP-26/W33-2: projection ∈ {0..4} — `Enum.IsDefined` ở constructor; CHECK chặn SQL tay
 CK_RepRunLogs_Status_HopLe|WP-26: status ∈ {0..5} — máy trạng thái NÉM 0015; CHECK chặn SQL tay
 CK_RepRunLogs_Khoang_HopLe|WP-26: ToDate >= FromDate — constructor/`KhoangChot` kiểm trước; CHECK cho ghi tắt
 CK_RepRunLogs_Windows_KhongAm|WP-26: WindowsDone <= WindowsTotal, không âm — `GhiCuaSo`/`HoanTat` kiểm; CHECK là hàng rào cuối
@@ -217,8 +217,8 @@ CK_RepRunLogs_RowsWritten_KhongAm|WP-26: RowsWritten >= 0 — `GhiCuaSo` kiểm 
 CK_RepRunLogs_Reason_ToiThieu|WP-26: Reason >= 10 ký tự — domain ném 0016 + hằng lý do hệ thống >= 10; CHECK là hàng rào cuối
 IX_RepRunLogs_TenantId_KhoaIdempotency|WP-26: dòng rebuild người dùng gọi lại cùng khoảng+lý do ⇒ 1 dòng — app service tiền kiểm trả `AlreadyRequested`; trùng chỉ do race ⇒ lỗi vận hành, không cần mã riêng; unique partial `WHERE RequestedBy IS NOT NULL` + NULLS NOT DISTINCT
 UX_RepRunLogs_TenantId_Job_Projection_DangChay|WP-26: một lần chạy HOẠT ĐỘNG /(job,projection) — khoá phân tán + worker tiền kiểm; trùng là race/ghi tắt; unique partial `WHERE Status IN (0,1)` + NULLS NOT DISTINCT
-CK_RepConsistencyChecks_Projection_HopLe|WP-26: projection ∈ {0,1} — `GhiNhan` kiểm; CHECK chặn SQL tay
-CK_RepConsistencyChecks_MismatchKind_HopLe|WP-26: kind ∈ {0..4} — `GhiNhan` kiểm; CHECK chặn SQL tay
+CK_RepConsistencyChecks_Projection_HopLe|WP-26/W33-2: projection ∈ {0..4} — `GhiNhan` kiểm; CHECK chặn SQL tay
+CK_RepConsistencyChecks_MismatchKind_HopLe|WP-26/W33-2: kind ∈ {0..6} — `GhiNhan` kiểm; CHECK chặn SQL tay
 CK_RepConsistencyChecks_FactKey_KhongRong|WP-26: FactKey không rỗng — `GhiNhan` kiểm + độ dài 128; CHECK chặn SQL tay
 CK_RepConsistencyChecks_Delta_Khop|WP-26: Delta NULL ⇔ một vế NULL — `GhiNhan` tính Delta đúng; CHECK chặn SQL tay
 UX_RepConsistencyChecks_DangMo|WP-26: chống trùng dòng lệch ĐANG MỞ khi đối chiếu lặp — app service bỏ qua khoá đã có; trùng là race/ghi tắt; unique partial `WHERE ResolvedAtUtc IS NULL` + NULLS NOT DISTINCT
@@ -366,3 +366,19 @@ UX_ShpCodAdjustments_TenantId_IdempotencyKey|SHP-003 W28-2b2: bắt THEO TÊN tr
 UX_ShpCodAdjustments_TenantId_ShipmentId_AttemptNo|SHP-003 W28-2b2: bắt THEO TÊN trong module (ShippingHubViPhamRangBuoc.LaTrungYeuCauDoiCod) ⇒ 0313, hoặc trả bản ghi cũ khi chính là bản gửi lại cùng khoá; không qua bộ ánh xạ chung
 UX_ShpCodAdjustments_TenantId_ShipmentId_Open|SHP-003 W28-2b2: bắt THEO TÊN trong module (ShippingHubViPhamRangBuoc.LaTrungYeuCauDoiCod) ⇒ 0313 (BR-22, TC-49), hoặc trả bản ghi cũ khi chính là bản gửi lại cùng khoá; không qua bộ ánh xạ chung
 UX_ShpCodRecords_TenantId_ShipmentId|SHP-003 W28-2a: chưa có app service/handler nào ghi bảng này nên chưa có đường vi phạm lúc chạy; cửa tạo dòng DamBaoDongAsync (lát sau) phải bắt 23505 THEO TÊN và coi như dòng đã có (D-629, SHP-003-arch §5.6), không trả mã lỗi cho người dùng
+
+# ── W33-2 lát 2 (`REP-003`) — bốn bảng read-model mới; không bảng nào có đường ghi từ NGƯỜI DÙNG (chỉ job/rebuild). ──
+UX_RptInventoryDailySnapshots_TenantId_Ngay_Kho_Sku|REP-003: một dòng / (ngày, kho, SKU) — bộ ghi thay cả ô ngày dưới khoá ô 3204; trùng là ghi tắt hoặc mất khoá
+UX_RptInventoryTurnover_TenantId_Ky_Kho_Sku|REP-003: một dòng / (kỳ, kho, SKU) — cùng lý do, ô theo `PeriodEnd`
+UX_RptChannelDailyPerformance_TenantId_Ngay_Kenh_Shop|REP-003: một dòng / (ngày, kênh, shop) — cùng lý do
+UX_RptLaneMarks_TenantId_Projection|REP-003: một mốc / (tenant, phép chiếu) — làn tạo mốc dưới khoá phân tán của làn; trùng là race/ghi tắt
+CK_RptInventoryDailySnapshots_TonCuoi_KhongAm|REP-003: tồn cuối âm — bộ ghi phải ném `Reports:0006` trước (`D-721`); CHECK chặn SQL tay
+CK_RptInventoryDailySnapshots_KhaDung_TrongKhoang|REP-003: khả dụng ngoài [0, tồn - giữ chỗ] (`D-27`) — bộ ghi ném `0006` trước; CHECK chặn SQL tay
+CK_RptInventoryDailySnapshots_GiaTri_CoCo|REP-003: cờ `CostMissing` lệch với giá trị tồn (BR-009) — lỗi lập trình, rollback fail-closed
+CK_RptInventoryTurnover_GiaVon_CoCo|REP-003: giá vốn và hai cột giá trị phải cùng có hoặc cùng trống (`D-576` (3)) — lỗi lập trình
+CK_RptInventoryTurnover_ThieuGiaVon_KhongVongQuay|REP-003: thiếu giá vốn mà vẫn có vòng quay/ngày tồn (`D-576` (3)) — lỗi lập trình
+CK_RptInventoryTurnover_MovementClass_HopLe|REP-003: phân loại ngoài 0..4 — kiểu `MovementClass` ở miền; CHECK chặn SQL tay
+CK_RptChannelDailyPerformance_LaiGop1_CoCo|REP-003: cờ `CostMissing` lệch với lãi gộp 1 (`D-181`) — lỗi lập trình
+CK_RptChannelDailyPerformance_LaiGop2_CungTrong|REP-003: hai cột lãi gộp phải cùng trống (`D-181`) — lỗi lập trình
+CK_RptChannelDailyPerformance_PhiSanThucTe_ChoDoiSoat|REP-003: có phí sàn thực tế khi chưa đối soát (`D-179`) — lỗi lập trình
+CK_RptLaneMarks_Projection_HopLe|REP-003: mốc làn chỉ cho phép chiếu 2, 3, 4 — CHECK chặn ghi tắt

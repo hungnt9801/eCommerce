@@ -90,9 +90,16 @@ public class RepVanHanhAppServiceTests
         public ReportAppService Doc { get; }
 
         /// <param name="theoMocGiao">`null` ⇒ không cấu hình cờ `Reporting:DonHangTheoMocGiao` (mặc định bật).</param>
-        public BoVanHanh(bool? theoMocGiao = null)
+        /// <param name="congTacRep003">`null` ⇒ không cấu hình `Reporting:BaoCaoTonKhoKenh` (mặc định bật).</param>
+        /// <param name="coBoGhi">Phép chiếu có bộ ghi giả đăng ký trong DI (trống ⇒ không bộ ghi nào).</param>
+        public BoVanHanh(bool? theoMocGiao = null, bool? congTacRep003 = null, RepProjection[]? coBoGhi = null)
         {
             var tuyChon = theoMocGiao is { } co ? new ReportingOptions { DonHangTheoMocGiao = co } : new ReportingOptions();
+
+            if (congTacRep003 is { } bat)
+            {
+                tuyChon.BaoCaoTonKhoKenh = bat;
+            }
             Cong = new CongKyChotGia(KyChot);
             Uow = UowManager.MoUowChungTu();
 
@@ -109,7 +116,14 @@ public class RepVanHanhAppServiceTests
                 new ReportAdminAppService(
                     LanChay, KyChot, Lech, Agg, Fact, AnhTonKho, TonKho, TongHop,
                     Khoa, DongHo, Tenant, new GuidBaoCaoGia(), Options.Create(tuyChon), Metrics, Cong),
-                DongHo, NguoiDung, Tenant, UowManager, new NhaMayLog(NhatKy));
+                DongHo, NguoiDung, Tenant, UowManager, new NhaMayLog(NhatKy),
+                services =>
+                {
+                    foreach (var p in coBoGhi ?? [])
+                    {
+                        services.AddSingleton<IBoGhiO>(new BoGhiPhepChieu(p));
+                    }
+                });
 
             Doc = HaTangBaoCao.Noi(
                 new ReportAppService(
@@ -976,4 +990,184 @@ public class RepVanHanhAppServiceTests
         Assert.Equal(0m, lech.ActualValue);
         Assert.Equal(-1m, lech.Delta);
     }
+
+    // ══════════════════════════════════════════════════════════════════════════════════════════════════
+    // `REP-003` lát 2 — R3, R5, R6 (`rep-003` §3) + công tắc (`REP-003-arch` §10)
+    // ══════════════════════════════════════════════════════════════════════════════════════════════════
+
+    private sealed class BoGhiPhepChieu(RepProjection phepChieu) : IBoGhiO
+    {
+        public RepProjection Projection => phepChieu;
+
+        public Task<long> GhiNgayAsync(DateOnly ngay, IReadOnlyList<KyDaChot> kyChot, Guid runId, CancellationToken ct)
+            => Task.FromResult(0L);
+    }
+
+    private static readonly RepProjection[] BaPhepChieuMoi =
+        [RepProjection.TonKhoNgay, RepProjection.VongQuay, RepProjection.HieuSuatKenh];
+
+    private static StartRebuildInput Rebuild(RepProjection p, DateOnly tu, DateOnly den)
+        => new() { FromDate = tu, ToDate = den, Projection = p, Reason = LyDoDu };
+
+    /// <summary>TC-46 (vi) phần `WindowsTotal`: số cửa sổ = số NGÀY, ngày quá khứ không bị `0013`.</summary>
+    [Theory]
+    [InlineData(RepProjection.TonKhoNgay)]
+    [InlineData(RepProjection.VongQuay)]
+    [InlineData(RepProjection.HieuSuatKenh)]
+    public async Task REP003_R6_rebuild_ba_ngay_qua_khu__ba_cua_so(RepProjection p)
+    {
+        var bo = new BoVanHanh(coBoGhi: BaPhepChieuMoi);
+
+        await bo.Admin.StartRebuildAsync(Rebuild(p, HomNay.AddDays(-3), HomQua));
+
+        var run = Assert.Single(bo.LanChay.TatCa);
+        Assert.Equal((p, RepRunStatus.Queued, 3), (run.Projection, run.Status, run.WindowsTotal));
+    }
+
+    /// <summary>TC-46 (vii), TC-20: ngày chưa hết thì chưa có số cuối ngày.</summary>
+    [Theory]
+    [InlineData(RepProjection.TonKhoNgay, 0)]
+    [InlineData(RepProjection.TonKhoNgay, 1)]
+    [InlineData(RepProjection.VongQuay, 0)]
+    [InlineData(RepProjection.VongQuay, 1)]
+    public async Task REP003_R5_rebuild_toi_hom_nay_hoac_tuong_lai__0002_va_khong_chen(RepProjection p, int sauHomNay)
+    {
+        var bo = new BoVanHanh(coBoGhi: BaPhepChieuMoi);
+
+        var loi = await Assert.ThrowsAsync<BusinessException>(
+            () => bo.Admin.StartRebuildAsync(Rebuild(p, HomQua, HomNay.AddDays(sauHomNay))));
+
+        Assert.Equal(ReportingErrorCodes.KhoangKhongHopLe, loi.Code);
+        Assert.Empty(bo.LanChay.TatCa);
+    }
+
+    [Theory]
+    [InlineData(RepProjection.HieuSuatKenh)]
+    [InlineData(RepProjection.BanHang)]
+    public async Task REP003_R5_HieuSuatKenh_va_BanHang_rebuild_duoc_hom_nay(RepProjection p)
+    {
+        var bo = new BoVanHanh(coBoGhi: BaPhepChieuMoi);
+
+        await bo.Admin.StartRebuildAsync(Rebuild(p, HomQua, HomNay));
+
+        Assert.Equal(2, Assert.Single(bo.LanChay.TatCa).WindowsTotal);
+    }
+
+    /// <summary>TC-20: khoảng đảo và khoảng 400 ngày giữ nguyên mã với cả ba phép chiếu mới.</summary>
+    [Theory]
+    [InlineData(RepProjection.TonKhoNgay, -1, -2, "eCommerce:Reports:0002")]
+    [InlineData(RepProjection.VongQuay, -1, -2, "eCommerce:Reports:0002")]
+    [InlineData(RepProjection.HieuSuatKenh, -1, -2, "eCommerce:Reports:0002")]
+    [InlineData(RepProjection.TonKhoNgay, -400, -1, "eCommerce:Reports:0003")]
+    [InlineData(RepProjection.VongQuay, -400, -1, "eCommerce:Reports:0003")]
+    [InlineData(RepProjection.HieuSuatKenh, -400, -1, "eCommerce:Reports:0003")]
+    public async Task REP003_TC20_khoang_sai_va_qua_dai(RepProjection p, int tu, int den, string ma)
+    {
+        var bo = new BoVanHanh(coBoGhi: BaPhepChieuMoi);
+
+        var loi = await Assert.ThrowsAsync<BusinessException>(() => bo.Admin.StartRebuildAsync(
+            Rebuild(p, HomNay.AddDays(tu), HomNay.AddDays(den))));
+
+        Assert.Equal(ma, loi.Code);
+        Assert.Empty(bo.LanChay.TatCa);
+    }
+
+    /// <summary>Công tắc tắt ⇒ `0013`; chưa có bộ ghi ⇒ `0013`. Cả hai không xếp hàng lượt nào.</summary>
+    [Theory]
+    [InlineData(RepProjection.TonKhoNgay, false, true)]
+    [InlineData(RepProjection.VongQuay, false, true)]
+    [InlineData(RepProjection.HieuSuatKenh, false, true)]
+    [InlineData(RepProjection.TonKhoNgay, true, false)]
+    [InlineData(RepProjection.VongQuay, true, false)]
+    [InlineData(RepProjection.HieuSuatKenh, true, false)]
+    public async Task REP003_cong_tac_tat_hoac_chua_co_bo_ghi__rebuild_0013_va_khong_chen(
+        RepProjection p, bool congTac, bool coBoGhi)
+    {
+        // Ca "chưa có bộ ghi" vẫn đăng ký bộ ghi của phép chiếu KHÁC: phải so đúng phép chiếu.
+        var bo = new BoVanHanh(congTacRep003: congTac, coBoGhi: coBoGhi ? BaPhepChieuMoi : [RepProjection.BanHang]);
+
+        var loi = await Assert.ThrowsAsync<BusinessException>(
+            () => bo.Admin.StartRebuildAsync(Rebuild(p, HomNay.AddDays(-3), HomQua)));
+
+        Assert.Equal(ReportingErrorCodes.KhongHoTroRebuild, loi.Code);
+        Assert.Empty(bo.LanChay.TatCa);
+    }
+
+    [Fact]
+    public async Task REP003_cong_tac_tat_khong_chi_phoi_REP002()
+    {
+        var bo = new BoVanHanh(congTacRep003: false);
+
+        await bo.Admin.StartRebuildAsync(Rebuild(RepProjection.BanHang, HomNay.AddDays(-2), HomNay));
+
+        Assert.Equal(3, Assert.Single(bo.LanChay.TatCa).WindowsTotal);
+    }
+
+    private static RepRunLog LuotDoDang(BoVanHanh bo)
+    {
+        var run = new RepRunLog(
+            Guid.NewGuid(), RepRunLog.TenJob.Rebuild, RepProjection.TonKhoNgay, HomNay.AddDays(-3), HomQua, 3,
+            "Lý do rebuild đủ dài", null, "idem-resume-rep003");
+        run.BatDau(Luc, "may");
+        run.GhiCuaSo(HomNay.AddDays(-3), 1);
+        run.MotPhan("Loi");
+        bo.LanChay.Them(run);
+        return run;
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task REP003_cong_tac_tat_hoac_chua_co_bo_ghi__resume_0013_va_dong_khong_doi(bool congTac, bool coBoGhi)
+    {
+        var bo = new BoVanHanh(congTacRep003: congTac, coBoGhi: coBoGhi ? BaPhepChieuMoi : [RepProjection.BanHang]);
+        var run = LuotDoDang(bo);
+
+        var loi = await Assert.ThrowsAsync<BusinessException>(() => bo.Admin.ResumeRebuildAsync(run.Id));
+
+        Assert.Equal(ReportingErrorCodes.KhongHoTroRebuild, loi.Code);
+        Assert.Equal(RepRunStatus.PartiallySucceeded, run.Status);
+    }
+
+    /// <summary>Đối chứng của ca trên: bật công tắc và có bộ ghi thì cùng lượt đó được xếp hàng lại.</summary>
+    [Fact]
+    public async Task REP003_cong_tac_bat_va_co_bo_ghi__resume_ve_Queued()
+    {
+        var bo = new BoVanHanh(coBoGhi: BaPhepChieuMoi);
+        var run = LuotDoDang(bo);
+
+        await bo.Admin.ResumeRebuildAsync(run.Id);
+
+        Assert.Equal(RepRunStatus.Queued, run.Status);
+    }
+
+    /// <summary>R3: chưa có bộ so thì NÉM, không trả "0 lệch".</summary>
+    [Theory]
+    [InlineData(RepProjection.TonKhoNgay)]
+    [InlineData(RepProjection.VongQuay)]
+    [InlineData(RepProjection.HieuSuatKenh)]
+    public async Task REP003_R3_doi_chieu_phep_chieu_chua_co_bo_so__NEM_khong_bao_0_lech(RepProjection p)
+    {
+        var bo = new BoVanHanh();
+
+        var loi = await Assert.ThrowsAsync<BusinessException>(() => bo.Admin.RunReconciliationAsync(
+            new RunReconciliationInput { FromDate = HomQua, ToDate = HomQua, Projection = p }));
+
+        Assert.Equal(ReportingErrorCodes.NguonKhongHopLe, loi.Code);
+        Assert.Empty(bo.Lech.TatCa);
+        Assert.DoesNotContain(bo.LanChay.TatCa, x => x.Status == RepRunStatus.Succeeded);
+    }
+
+    [Fact]
+    public async Task REP003_doi_chieu_phep_chieu_la__0001_khong_phai_loi_he_thong()
+    {
+        var bo = new BoVanHanh();
+
+        var loi = await Assert.ThrowsAsync<BusinessException>(() => bo.Admin.RunReconciliationAsync(
+            new RunReconciliationInput { FromDate = HomQua, ToDate = HomQua, Projection = (RepProjection)99 }));
+
+        Assert.Equal(ReportingErrorCodes.NguonKhongHopLe, loi.Code);
+        Assert.Empty(bo.LanChay.TatCa);
+    }
 }
+

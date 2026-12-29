@@ -222,6 +222,13 @@ public static class InventoryDbContextModelCreatingExtensions
             // Đối soát theo kênh.
             b.HasIndex(x => new { x.TenantId, x.ChannelCode, x.OccurredAtUtc });
 
+            // `REP-003-arch` §5.3: nhặt bút toán mới ghi (theo giờ lưu) và phát sinh của một ngày (theo giờ nghiệp vụ).
+            b.HasIndex(x => new { x.TenantId, x.CreationTime })
+                .HasDatabaseName("IX_InvStockLedger_TenantId_CreationTime");
+
+            b.HasIndex(x => new { x.TenantId, x.OccurredAtUtc })
+                .HasDatabaseName("IX_InvStockLedger_TenantId_OccurredAt");
+
             // 🚨 **`INV-001` ADR-05 — HÀNG RÀO CHỐNG GHI TRÙNG SỔ CÁI.**
             // Ghi sổ một dòng chứng từ HAI lần (retry · job chạy lại · người bấm hai lần) ⇒ lần hai **bị chặn**.
             // 📌 Kiểm ở tầng app ("đã ghi chưa?") **KHÔNG đủ**: hai request **đồng thời** cùng thấy "chưa ghi"

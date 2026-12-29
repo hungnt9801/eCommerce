@@ -211,6 +211,8 @@ public static class ReportingDbContextModelCreatingExtensions
                 .HasDatabaseName("IX_RptAggDailySales_TenantId_Ngay_Nguon");
         });
 
+        ConfigureRep003(builder);
+
         // ══════════════════════════════════════════════════════════════════════════════════════════════
         // MỐC TỔNG HỢP
         // ══════════════════════════════════════════════════════════════════════════════════════════════
@@ -243,7 +245,7 @@ public static class ReportingDbContextModelCreatingExtensions
             {
                 t.HasCheckConstraint("CK_RepRunLogs_JobName_HopLe",
                     "\"JobName\" IN ('Rebuild', 'Reconcile', 'Aggregate')");
-                t.HasCheckConstraint("CK_RepRunLogs_Projection_HopLe", "\"Projection\" IN (0, 1)");
+                t.HasCheckConstraint("CK_RepRunLogs_Projection_HopLe", "\"Projection\" IN (0, 1, 2, 3, 4)");
                 t.HasCheckConstraint("CK_RepRunLogs_Status_HopLe", "\"Status\" IN (0, 1, 2, 3, 4, 5)");
                 t.HasCheckConstraint("CK_RepRunLogs_Khoang_HopLe", "\"ToDate\" >= \"FromDate\"");
                 t.HasCheckConstraint("CK_RepRunLogs_Windows_KhongAm",
@@ -275,8 +277,8 @@ public static class ReportingDbContextModelCreatingExtensions
         {
             b.ToTable("RepConsistencyChecks", t =>
             {
-                t.HasCheckConstraint("CK_RepConsistencyChecks_Projection_HopLe", "\"Projection\" IN (0, 1)");
-                t.HasCheckConstraint("CK_RepConsistencyChecks_MismatchKind_HopLe", "\"MismatchKind\" IN (0, 1, 2, 3, 4)");
+                t.HasCheckConstraint("CK_RepConsistencyChecks_Projection_HopLe", "\"Projection\" IN (0, 1, 2, 3, 4)");
+                t.HasCheckConstraint("CK_RepConsistencyChecks_MismatchKind_HopLe", "\"MismatchKind\" IN (0, 1, 2, 3, 4, 5, 6)");
                 t.HasCheckConstraint("CK_RepConsistencyChecks_FactKey_KhongRong", "length(btrim(\"FactKey\")) > 0");
                 t.HasCheckConstraint("CK_RepConsistencyChecks_Delta_Khop",
                     "(\"Delta\" IS NULL) = (\"ExpectedValue\" IS NULL OR \"ActualValue\" IS NULL)");
@@ -321,6 +323,142 @@ public static class ReportingDbContextModelCreatingExtensions
 
             b.HasIndex(x => new { x.TenantId, x.Status })
                 .HasDatabaseName("IX_RepPeriodCloses_TenantId_TrangThai");
+        });
+    }
+
+    /// <summary>
+    /// Bốn bảng của `REP-003` (`rep-003` §5.2, `REP-003-arch` §7.2). `TenantId` trống được (host), nên cả bốn UNIQUE khai
+    /// `NULLS NOT DISTINCT` để EF tự sinh. Cột `bool` mới không có `DEFAULT`: bộ ghi luôn gán tường minh.
+    /// </summary>
+    private static void ConfigureRep003(ModelBuilder builder)
+    {
+        builder.Entity<RptInventoryDailySnapshot>(b =>
+        {
+            b.ToTable("RptInventoryDailySnapshots", t =>
+            {
+                t.HasCheckConstraint("CK_RptInventoryDailySnapshots_TonCuoi_KhongAm",
+                    "\"ClosingOnHand\" >= 0 AND \"ClosingReserved\" >= 0");
+                t.HasCheckConstraint("CK_RptInventoryDailySnapshots_KhaDung_TrongKhoang",
+                    "\"ClosingAvailable\" >= 0 AND \"ClosingAvailable\" <= \"ClosingOnHand\" - \"ClosingReserved\"");
+                t.HasCheckConstraint("CK_RptInventoryDailySnapshots_GiaTri_CoCo",
+                    "\"CostMissing\" = (\"InventoryValueAmount\" IS NULL)");
+            });
+
+            b.ConfigureByConvention();
+
+            b.Property(x => x.Sku).IsRequired().HasMaxLength(64);
+            b.Property(x => x.OpeningQty).HasPrecision(18, 3);
+            b.Property(x => x.ReceiptQty).HasPrecision(18, 3);
+            b.Property(x => x.SaleQty).HasPrecision(18, 3);
+            b.Property(x => x.ReturnQty).HasPrecision(18, 3);
+            b.Property(x => x.AdjustmentDelta).HasPrecision(18, 3);
+            b.Property(x => x.TransferInQty).HasPrecision(18, 3);
+            b.Property(x => x.TransferOutQty).HasPrecision(18, 3);
+            b.Property(x => x.ClosingOnHand).HasPrecision(18, 3);
+            b.Property(x => x.ClosingReserved).HasPrecision(18, 3);
+            b.Property(x => x.ClosingAvailable).HasPrecision(18, 3);
+            b.Property(x => x.InventoryValueAmount).HasPrecision(18, 4);
+            b.Property(x => x.Currency).IsRequired().HasMaxLength(3).IsFixedLength();
+
+            b.HasIndex(x => new { x.TenantId, x.BusinessDate, x.WarehouseId, x.Sku })
+                .IsUnique()
+                .HasAnnotation("Npgsql:NullsDistinct", false)
+                .HasDatabaseName("UX_RptInventoryDailySnapshots_TenantId_Ngay_Kho_Sku");
+
+            // Lịch sử theo SKU. Không có index (TenantId, BusinessDate) riêng: UNIQUE đã bắt đầu bằng hai cột đó.
+            b.HasIndex(x => new { x.TenantId, x.WarehouseId, x.Sku, x.BusinessDate })
+                .HasDatabaseName("IX_RptInventoryDailySnapshots_TenantId_Kho_Sku_Ngay");
+        });
+
+        builder.Entity<RptInventoryTurnover>(b =>
+        {
+            b.ToTable("RptInventoryTurnover", t =>
+            {
+                t.HasCheckConstraint("CK_RptInventoryTurnover_GiaVon_CoCo",
+                    "\"CostMissing\" = (\"CogsAmount\" IS NULL) " +
+                    "AND \"CostMissing\" = (\"OpeningValueAmount\" IS NULL) " +
+                    "AND \"CostMissing\" = (\"ClosingValueAmount\" IS NULL)");
+                t.HasCheckConstraint("CK_RptInventoryTurnover_ThieuGiaVon_KhongVongQuay",
+                    "NOT \"CostMissing\" OR (\"TurnoverRatio\" IS NULL AND \"DaysOfInventory\" IS NULL)");
+                t.HasCheckConstraint("CK_RptInventoryTurnover_MovementClass_HopLe", "\"MovementClass\" BETWEEN 0 AND 4");
+            });
+
+            b.ConfigureByConvention();
+
+            b.Property(x => x.Sku).IsRequired().HasMaxLength(64);
+            b.Property(x => x.OpeningQty).HasPrecision(18, 3);
+            b.Property(x => x.ClosingQty).HasPrecision(18, 3);
+            b.Property(x => x.AverageQty).HasPrecision(18, 3);
+            b.Property(x => x.CogsAmount).HasPrecision(18, 4);
+            b.Property(x => x.OpeningValueAmount).HasPrecision(18, 4);
+            b.Property(x => x.ClosingValueAmount).HasPrecision(18, 4);
+            b.Property(x => x.TurnoverRatio).HasPrecision(18, 6);
+            b.Property(x => x.MovementClass).HasConversion<int>();
+            b.Property(x => x.Currency).IsRequired().HasMaxLength(3).IsFixedLength();
+
+            // Giữ `PeriodStart`: tuần, tháng, quý có thể cùng `PeriodEnd`.
+            b.HasIndex(x => new { x.TenantId, x.PeriodStart, x.PeriodEnd, x.WarehouseId, x.Sku })
+                .IsUnique()
+                .HasAnnotation("Npgsql:NullsDistinct", false)
+                .HasDatabaseName("UX_RptInventoryTurnover_TenantId_Ky_Kho_Sku");
+
+            b.HasIndex(x => new { x.TenantId, x.PeriodEnd, x.MovementClass })
+                .HasDatabaseName("IX_RptInventoryTurnover_TenantId_CuoiKy_PhanLoai");
+        });
+
+        builder.Entity<RptChannelDailyPerformance>(b =>
+        {
+            b.ToTable("RptChannelDailyPerformance", t =>
+            {
+                t.HasCheckConstraint("CK_RptChannelDailyPerformance_LaiGop1_CoCo",
+                    "\"CostMissing\" = (\"GrossMargin1Amount\" IS NULL)");
+                t.HasCheckConstraint("CK_RptChannelDailyPerformance_LaiGop2_CungTrong",
+                    "(\"GrossMargin1Amount\" IS NULL) = (\"GrossMargin2Amount\" IS NULL)");
+                t.HasCheckConstraint("CK_RptChannelDailyPerformance_PhiSanThucTe_ChoDoiSoat",
+                    "\"SettlementPending\" OR \"ChannelFeeActualAmount\" IS NULL");
+            });
+
+            b.ConfigureByConvention();
+
+            b.Property(x => x.ChannelCode).IsRequired().HasMaxLength(32);
+            b.Property(x => x.UnitsSold).HasPrecision(18, 3);
+            b.Property(x => x.GrossRevenueAmount).HasPrecision(18, 4);
+            b.Property(x => x.DiscountAmount).HasPrecision(18, 4);
+            b.Property(x => x.TaxAmount).HasPrecision(18, 4);
+            b.Property(x => x.ShippingCollectedAmount).HasPrecision(18, 4);
+            b.Property(x => x.ChannelFeeEstimatedAmount).HasPrecision(18, 4);
+            b.Property(x => x.ChannelFeeActualAmount).HasPrecision(18, 4);
+            b.Property(x => x.NetRevenueAmount).HasPrecision(18, 4);
+            b.Property(x => x.RefundAmount).HasPrecision(18, 4);
+            b.Property(x => x.AovAmount).HasPrecision(18, 4);
+            b.Property(x => x.GrossMargin1Amount).HasPrecision(18, 4);
+            b.Property(x => x.GrossMargin2Amount).HasPrecision(18, 4);
+            b.Property(x => x.Currency).IsRequired().HasMaxLength(3).IsFixedLength();
+
+            b.HasIndex(x => new { x.TenantId, x.BusinessDate, x.ChannelCode, x.ChannelShopId })
+                .IsUnique()
+                .HasAnnotation("Npgsql:NullsDistinct", false)
+                .HasDatabaseName("UX_RptChannelDailyPerformance_TenantId_Ngay_Kenh_Shop");
+
+            b.HasIndex(x => new { x.TenantId, x.ChannelCode, x.BusinessDate })
+                .HasDatabaseName("IX_RptChannelDailyPerformance_TenantId_Kenh_Ngay");
+        });
+
+        builder.Entity<RptLaneMark>(b =>
+        {
+            b.ToTable("RptLaneMarks", t =>
+            {
+                t.HasCheckConstraint("CK_RptLaneMarks_Projection_HopLe", "\"Projection\" IN (2, 3, 4)");
+            });
+
+            b.ConfigureByConvention();
+
+            b.Property(x => x.Projection).HasConversion<short>();
+
+            b.HasIndex(x => new { x.TenantId, x.Projection })
+                .IsUnique()
+                .HasAnnotation("Npgsql:NullsDistinct", false)
+                .HasDatabaseName("UX_RptLaneMarks_TenantId_Projection");
         });
     }
 }

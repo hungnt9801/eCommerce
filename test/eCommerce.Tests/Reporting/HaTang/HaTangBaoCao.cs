@@ -465,7 +465,7 @@ public static class HaTangBaoCao
     /// <param name="nhaMayLog">Trống ⇒ log bị bỏ.</param>
     public static TDich Noi<TDich>(
         TDich dich, IClock clock, ICurrentUser user, ICurrentTenant tenant, IUnitOfWorkManager? uow = null,
-        ILoggerFactory? nhaMayLog = null)
+        ILoggerFactory? nhaMayLog = null, Action<IServiceCollection>? them = null)
         where TDich : ApplicationService
     {
         if (uow is null)
@@ -484,6 +484,7 @@ public static class HaTangBaoCao
         services.AddSingleton<ICurrentUser>(user);
         services.AddSingleton<ICurrentTenant>(tenant);
         services.AddSingleton<IUnitOfWorkManager>(uow);
+        them?.Invoke(services);
 
         // `ApplicationService.Logger` dựng từ `ILoggerFactory`; đăng ký sau cùng thắng bản của `AddLogging`.
         if (nhaMayLog is not null)

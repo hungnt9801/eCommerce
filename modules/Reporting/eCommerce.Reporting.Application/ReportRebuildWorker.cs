@@ -1,6 +1,7 @@
 using eCommerce.Kernel.Observability;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Volo.Abp.BackgroundWorkers;
 using Volo.Abp.Data;
 using Volo.Abp.DistributedLocking;
@@ -111,6 +112,14 @@ public class ReportRebuildWorker : AsyncPeriodicBackgroundWorkerBase
             run = await repo.GetAsync(runId);
         }
 
+        // Công tắc tắt (`REP-003-arch` §10): lượt `REP-003` xếp hàng từ trước không chạy; giữ `Queued` để chạy khi bật lại.
+        if (run.Projection.LaRep003() && !sp.GetRequiredService<IOptions<ReportingOptions>>().Value.BaoCaoTonKhoKenh)
+        {
+            Logger.LogWarning(
+                "JOB ReportRebuildWorker: bỏ lượt {RunId} — công tắc Reporting:BaoCaoTonKhoKenh đang tắt.", runId);
+            return;
+        }
+
         // 🚨 ĐỔI TENANT TRƯỚC MỌI UoW — nếu không, mọi query filter lọc nhầm ⇒ rebuild rỗng im lặng.
         using (tenant.Change(run.TenantId))
         {
@@ -137,6 +146,12 @@ public class ReportRebuildWorker : AsyncPeriodicBackgroundWorkerBase
             var khung = sp.GetRequiredService<KhungLuotChay>();
 
             if (await khung.ChayAsync(run, cacNgay, nameof(ReportRebuildWorker), Logger) is not { } now)
+            {
+                return;
+            }
+
+            // Gauge độ trễ của `REP-003` do làn của nó đặt; mốc `RptWatermarks` là của `REP-002` (`rep-003` §3 R9).
+            if (run.Projection.LaRep003())
             {
                 return;
             }

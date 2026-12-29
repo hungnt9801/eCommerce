@@ -6591,6 +6591,12 @@ namespace eCommerce.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("TenantId", "CreationTime")
+                        .HasDatabaseName("IX_InvStockLedger_TenantId_CreationTime");
+
+                    b.HasIndex("TenantId", "OccurredAtUtc")
+                        .HasDatabaseName("IX_InvStockLedger_TenantId_OccurredAt");
+
                     b.HasIndex("TenantId", "ChannelCode", "OccurredAtUtc");
 
                     b.HasIndex("TenantId", "ReferenceLineId", "MovementType")
@@ -8540,6 +8546,9 @@ namespace eCommerce.Migrations
                         .HasDatabaseName("IX_OrdOrders_TenantId_CheckoutIdempotencyKey")
                         .HasFilter("\"CheckoutIdempotencyKey\" IS NOT NULL");
 
+                    b.HasIndex("TenantId", "CreationTime")
+                        .HasDatabaseName("IX_OrdOrders_TenantId_CreationTime");
+
                     b.HasIndex("TenantId", "Number")
                         .IsUnique();
 
@@ -9262,6 +9271,9 @@ namespace eCommerce.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("OrderId");
+
+                    b.HasIndex("TenantId", "CreationTime")
+                        .HasDatabaseName("IX_OrdStatusHistory_TenantId_CreationTime");
 
                     b.HasIndex("TenantId", "ActorType", "OccurredAtUtc")
                         .HasDatabaseName("IX_OrdStatusHistory_TenantId_ActorType_OccurredAtUtc");
@@ -11926,9 +11938,9 @@ namespace eCommerce.Migrations
 
                             t.HasCheckConstraint("CK_RepConsistencyChecks_FactKey_KhongRong", "length(btrim(\"FactKey\")) > 0");
 
-                            t.HasCheckConstraint("CK_RepConsistencyChecks_MismatchKind_HopLe", "\"MismatchKind\" IN (0, 1, 2, 3, 4)");
+                            t.HasCheckConstraint("CK_RepConsistencyChecks_MismatchKind_HopLe", "\"MismatchKind\" IN (0, 1, 2, 3, 4, 5, 6)");
 
-                            t.HasCheckConstraint("CK_RepConsistencyChecks_Projection_HopLe", "\"Projection\" IN (0, 1)");
+                            t.HasCheckConstraint("CK_RepConsistencyChecks_Projection_HopLe", "\"Projection\" IN (0, 1, 2, 3, 4)");
                         });
                 });
 
@@ -12103,7 +12115,7 @@ namespace eCommerce.Migrations
 
                             t.HasCheckConstraint("CK_RepRunLogs_Khoang_HopLe", "\"ToDate\" >= \"FromDate\"");
 
-                            t.HasCheckConstraint("CK_RepRunLogs_Projection_HopLe", "\"Projection\" IN (0, 1)");
+                            t.HasCheckConstraint("CK_RepRunLogs_Projection_HopLe", "\"Projection\" IN (0, 1, 2, 3, 4)");
 
                             t.HasCheckConstraint("CK_RepRunLogs_Reason_ToiThieu", "length(btrim(\"Reason\")) >= 10");
 
@@ -12197,6 +12209,137 @@ namespace eCommerce.Migrations
                             t.HasCheckConstraint("CK_RptAggDailySales_Phi_CungCo", "num_nulls(\"ChannelFeeAmount\", \"ShippingFeeActualAmount\", \"SettlementPendingCount\", \"ShippingFeeMissingCount\", \"ChannelFeeMissingCount\") IN (0, 5)");
 
                             t.HasCheckConstraint("CK_RptAggDailySales_Tien_KhongAm", "\"LineAmountTotal\" >= 0 AND \"DocumentDiscountTotal\" >= 0 AND \"Revenue\" >= 0 AND \"VatTotal\" >= 0 AND \"Quantity\" >= 0 AND \"DocumentCount\" >= 0 AND \"LineCount\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("eCommerce.Reporting.RptChannelDailyPerformance", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("AovAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<DateOnly>("BusinessDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("CancelledOrders")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ChannelCode")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<decimal?>("ChannelFeeActualAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<decimal?>("ChannelFeeEstimatedAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<int>("ChannelFeeMissingCount")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("ChannelShopId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("CodUnreconciled")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("CostMissing")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character(3)")
+                        .IsFixedLength();
+
+                    b.Property<decimal>("DiscountAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<decimal?>("GrossMargin1Amount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<decimal?>("GrossMargin2Amount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<int>("GrossOrders")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("GrossRevenueAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<DateTime>("LastAggregatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("NetRevenueAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<decimal>("RefundAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<int>("ReturnedOrders")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("RevenueOrderCount")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("SettlementPending")
+                        .HasColumnType("boolean");
+
+                    b.Property<decimal>("ShippingCollectedAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<int>("ShippingFeeMissingCount")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("TaxAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("TenantId");
+
+                    b.Property<int>("UnclassifiedTaxSkuCount")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("UnitsSold")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "ChannelCode", "BusinessDate")
+                        .HasDatabaseName("IX_RptChannelDailyPerformance_TenantId_Kenh_Ngay");
+
+                    b.HasIndex("TenantId", "BusinessDate", "ChannelCode", "ChannelShopId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_RptChannelDailyPerformance_TenantId_Ngay_Kenh_Shop");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("TenantId", "BusinessDate", "ChannelCode", "ChannelShopId"), false);
+
+                    b.ToTable("RptChannelDailyPerformance", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RptChannelDailyPerformance_LaiGop1_CoCo", "\"CostMissing\" = (\"GrossMargin1Amount\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_RptChannelDailyPerformance_LaiGop2_CungTrong", "(\"GrossMargin1Amount\" IS NULL) = (\"GrossMargin2Amount\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_RptChannelDailyPerformance_PhiSanThucTe_ChoDoiSoat", "\"SettlementPending\" OR \"ChannelFeeActualAmount\" IS NULL");
                         });
                 });
 
@@ -12555,6 +12698,235 @@ namespace eCommerce.Migrations
                             t.HasCheckConstraint("CK_RptFactSalesLines_SoLuong_KhongAm", "\"Quantity\" >= 0");
 
                             t.HasCheckConstraint("CK_RptFactSalesLines_Tien_KhongAm", "\"UnitPrice\" >= 0 AND \"LineDiscount\" >= 0 AND \"LineAmount\" >= 0 AND \"VatAmount\" >= 0 AND (\"VatPercent\" IS NULL OR \"VatPercent\" >= 0)");
+                        });
+                });
+
+            modelBuilder.Entity("eCommerce.Reporting.RptInventoryDailySnapshot", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("AdjustmentDelta")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)");
+
+                    b.Property<DateOnly>("BusinessDate")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("ClosingAvailable")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)");
+
+                    b.Property<decimal>("ClosingOnHand")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)");
+
+                    b.Property<decimal>("ClosingReserved")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)");
+
+                    b.Property<bool>("CostMissing")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character(3)")
+                        .IsFixedLength();
+
+                    b.Property<decimal?>("InventoryValueAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<DateTime>("LastAggregatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("OpeningQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)");
+
+                    b.Property<decimal>("ReceiptQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)");
+
+                    b.Property<decimal>("ReturnQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)");
+
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("SaleQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)");
+
+                    b.Property<string>("Sku")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("TenantId");
+
+                    b.Property<decimal>("TransferInQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)");
+
+                    b.Property<decimal>("TransferOutQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)");
+
+                    b.Property<Guid>("WarehouseId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "BusinessDate", "WarehouseId", "Sku")
+                        .IsUnique()
+                        .HasDatabaseName("UX_RptInventoryDailySnapshots_TenantId_Ngay_Kho_Sku");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("TenantId", "BusinessDate", "WarehouseId", "Sku"), false);
+
+                    b.HasIndex("TenantId", "WarehouseId", "Sku", "BusinessDate")
+                        .HasDatabaseName("IX_RptInventoryDailySnapshots_TenantId_Kho_Sku_Ngay");
+
+                    b.ToTable("RptInventoryDailySnapshots", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RptInventoryDailySnapshots_GiaTri_CoCo", "\"CostMissing\" = (\"InventoryValueAmount\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_RptInventoryDailySnapshots_KhaDung_TrongKhoang", "\"ClosingAvailable\" >= 0 AND \"ClosingAvailable\" <= \"ClosingOnHand\" - \"ClosingReserved\"");
+
+                            t.HasCheckConstraint("CK_RptInventoryDailySnapshots_TonCuoi_KhongAm", "\"ClosingOnHand\" >= 0 AND \"ClosingReserved\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("eCommerce.Reporting.RptInventoryTurnover", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("AverageQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)");
+
+                    b.Property<decimal>("ClosingQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)");
+
+                    b.Property<decimal?>("ClosingValueAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<decimal?>("CogsAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<bool>("CostMissing")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("CoveredDays")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character(3)")
+                        .IsFixedLength();
+
+                    b.Property<int?>("DaysOfInventory")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("MovementClass")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("OpeningQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)");
+
+                    b.Property<decimal?>("OpeningValueAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<DateOnly>("PeriodEnd")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("PeriodStart")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Sku")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("TenantId");
+
+                    b.Property<decimal?>("TurnoverRatio")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)");
+
+                    b.Property<Guid>("WarehouseId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "PeriodEnd", "MovementClass")
+                        .HasDatabaseName("IX_RptInventoryTurnover_TenantId_CuoiKy_PhanLoai");
+
+                    b.HasIndex("TenantId", "PeriodStart", "PeriodEnd", "WarehouseId", "Sku")
+                        .IsUnique()
+                        .HasDatabaseName("UX_RptInventoryTurnover_TenantId_Ky_Kho_Sku");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("TenantId", "PeriodStart", "PeriodEnd", "WarehouseId", "Sku"), false);
+
+                    b.ToTable("RptInventoryTurnover", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RptInventoryTurnover_GiaVon_CoCo", "\"CostMissing\" = (\"CogsAmount\" IS NULL) AND \"CostMissing\" = (\"OpeningValueAmount\" IS NULL) AND \"CostMissing\" = (\"ClosingValueAmount\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_RptInventoryTurnover_MovementClass_HopLe", "\"MovementClass\" BETWEEN 0 AND 4");
+
+                            t.HasCheckConstraint("CK_RptInventoryTurnover_ThieuGiaVon_KhongVongQuay", "NOT \"CostMissing\" OR (\"TurnoverRatio\" IS NULL AND \"DaysOfInventory\" IS NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("eCommerce.Reporting.RptLaneMark", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("CreationTime");
+
+                    b.Property<DateTime?>("LastSuccessAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<short>("Projection")
+                        .HasColumnType("smallint");
+
+                    b.Property<DateTime?>("ReadThroughUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("TenantId");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Projection")
+                        .IsUnique()
+                        .HasDatabaseName("UX_RptLaneMarks_TenantId_Projection");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("TenantId", "Projection"), false);
+
+                    b.ToTable("RptLaneMarks", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RptLaneMarks_Projection_HopLe", "\"Projection\" IN (2, 3, 4)");
                         });
                 });
 

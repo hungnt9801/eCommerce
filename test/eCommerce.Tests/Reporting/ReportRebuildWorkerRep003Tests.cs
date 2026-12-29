@@ -1,0 +1,183 @@
+using System.Collections.Concurrent;
+using System.Reflection;
+using eCommerce.Kernel.Observability;
+using eCommerce.Loyalty.Tests.HaTang;
+using eCommerce.Reporting;
+using eCommerce.Tests.Reporting.HaTang;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using Volo.Abp.BackgroundWorkers;
+using Volo.Abp.Data;
+using Volo.Abp.DependencyInjection;
+using Volo.Abp.DistributedLocking;
+using Volo.Abp.Domain.Repositories;
+using Volo.Abp.MultiTenancy;
+using Volo.Abp.Threading;
+using Volo.Abp.Timing;
+using Volo.Abp.Uow;
+
+namespace eCommerce.Tests.Reporting;
+
+/// <summary>`rep-003` §3 R9 và công tắc `REP-003-arch` §10 trên `ReportRebuildWorker.DoWorkAsync` thật.</summary>
+public class ReportRebuildWorkerRep003Tests
+{
+    private static readonly DateTime Luc = new(2026, 12, 29, 3, 0, 0, DateTimeKind.Utc);
+    private static readonly DateOnly Ngay = new(2026, 12, 1);
+
+    private sealed class WorkerGia(AbpAsyncTimer timer, IServiceScopeFactory factory) : ReportRebuildWorker(timer, factory)
+    {
+        public Task ChayAsync(PeriodicBackgroundWorkerContext context) => DoWorkAsync(context);
+    }
+
+    private sealed class BoGhiGia(RepProjection phepChieu) : IBoGhiO
+    {
+        public List<DateOnly> CacNgay { get; } = [];
+
+        public int SoLanGhi => CacNgay.Count;
+
+        public RepProjection Projection => phepChieu;
+
+        public Task<long> GhiNgayAsync(DateOnly ngay, IReadOnlyList<KyDaChot> kyChot, Guid runId, CancellationToken ct)
+        {
+            CacNgay.Add(ngay);
+            return Task.FromResult(1L);
+        }
+    }
+
+    private sealed class KhoaDongGia : IKhoaBaoCao
+    {
+        public Task GiuOAsync(RepProjection projection, DateOnly ngay, CancellationToken ct = default) => Task.CompletedTask;
+
+        public Task GiuDongLuotAsync(Guid runId, int hanGiay, CancellationToken ct = default) => Task.CompletedTask;
+    }
+
+    private static RepRunLog Luot(RepProjection phepChieu, int soNgay = 1)
+        => new(Guid.NewGuid(), RepRunLog.TenJob.Rebuild, phepChieu, Ngay, Ngay.AddDays(soNgay - 1), soNgay,
+            "Tính lại để kiểm worker", null, $"khoa-worker-{phepChieu}");
+
+    private static async Task<(RepRunLog Run, BoGhiGia BoGhi, IReadOnlyDictionary<string, long> Gauge)> ChayAsync(
+        RepProjection phepChieu, bool congTac = true, int soNgay = 1)
+    {
+        var run = Luot(phepChieu, soNgay);
+        var boGhi = new BoGhiGia(phepChieu);
+        var gauge = await ChayWorkerAsync(congTac, [run], [boGhi]);
+
+        return (run, boGhi, gauge);
+    }
+
+    private static async Task<IReadOnlyDictionary<string, long>> ChayWorkerAsync(
+        bool congTac, IReadOnlyList<RepRunLog> cacLuot, IReadOnlyList<BoGhiGia> cacBoGhi)
+    {
+        var luot = new RepoBaoCaoGia<RepRunLog>();
+
+        foreach (var x in cacLuot)
+        {
+            luot.Them(x);
+        }
+
+        var metrics = new eCommerceMetrics();
+        var uow = new UowManagerLoy();
+
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddOptions();
+        services.Configure<ReportingOptions>(x => x.BaoCaoTonKhoKenh = congTac);
+        services.AddSingleton(typeof(IDataFilter<>), typeof(DataFilter<>));
+        services.AddSingleton<IDataFilter, DataFilter>();
+        services.AddSingleton<IRepository<RepRunLog, Guid>>(luot);
+        services.AddSingleton<IRepository<RptWatermark, Guid>>(new RepoBaoCaoGia<RptWatermark>());
+        services.AddSingleton<ICurrentTenant>(new TenantBaoCaoGia());
+        services.AddSingleton<IClock>(new DongHoBaoCaoGia(Luc));
+        services.AddSingleton<IAbpDistributedLock>(new KhoaBaoCaoGia());
+        services.AddSingleton(metrics);
+        services.AddSingleton<IUnitOfWorkManager>(uow);
+        services.AddSingleton<ICongKyChot>(new CongKyChotGia(new RepoBaoCaoGia<RepPeriodClose>()));
+        services.AddSingleton<IKhoaBaoCao>(new KhoaDongGia());
+        foreach (var boGhi in cacBoGhi)
+        {
+            services.AddSingleton<IBoGhiO>(boGhi);
+        }
+
+        services.AddTransient<KhungLuotChay>();
+
+        var sp = services.BuildServiceProvider();
+        var worker = new WorkerGia(new AbpAsyncTimer(), sp.GetRequiredService<IServiceScopeFactory>())
+        {
+            LazyServiceProvider = new AbpLazyServiceProvider(sp)
+        };
+
+        await worker.ChayAsync(new PeriodicBackgroundWorkerContext(sp));
+
+        return (ConcurrentDictionary<string, long>)typeof(eCommerceMetrics)
+            .GetField("_reportingWatermarkLag", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(metrics)!;
+    }
+
+    [Theory]
+    [InlineData(RepProjection.TonKhoNgay)]
+    [InlineData(RepProjection.VongQuay)]
+    [InlineData(RepProjection.HieuSuatKenh)]
+    public async Task R9_rebuild_REP003_chay_xong_va_khong_dat_gauge_tu_moc_cua_REP002(RepProjection p)
+    {
+        var (run, boGhi, gauge) = await ChayAsync(p);
+
+        Assert.Equal((RepRunStatus.Succeeded, 1), (run.Status, boGhi.SoLanGhi));
+        Assert.Empty(gauge);
+    }
+
+    [Fact]
+    public async Task R9_rebuild_BanHang_van_dat_gauge()
+    {
+        var (run, _, gauge) = await ChayAsync(RepProjection.BanHang);
+
+        Assert.Equal(RepRunStatus.Succeeded, run.Status);
+        Assert.Equal(["ban-hang"], gauge.Keys);
+    }
+
+    [Fact]
+    public async Task Cong_tac_tat__luot_REP003_da_xep_hang_khong_chay_va_giu_Queued()
+    {
+        var (run, boGhi, _) = await ChayAsync(RepProjection.TonKhoNgay, congTac: false);
+
+        Assert.Equal((RepRunStatus.Queued, 0, 0), (run.Status, run.AttemptNo, boGhi.SoLanGhi));
+    }
+
+    [Fact]
+    public async Task Cong_tac_tat__luot_BanHang_van_chay()
+    {
+        var (run, _, _) = await ChayAsync(RepProjection.BanHang, congTac: false);
+
+        Assert.Equal(RepRunStatus.Succeeded, run.Status);
+    }
+
+    /// <summary>TC-46 (i)(vi): ba ngày ⇒ ba cửa sổ, đúng ngày, đúng bộ ghi của phép chiếu; bộ ghi doanh thu không bị gọi.</summary>
+    [Theory]
+    [InlineData(RepProjection.TonKhoNgay)]
+    [InlineData(RepProjection.VongQuay)]
+    [InlineData(RepProjection.HieuSuatKenh)]
+    public async Task TC46_vi_rebuild_ba_ngay__ba_cua_so_dung_bo_ghi_va_Succeeded(RepProjection p)
+    {
+        var run = Luot(p, soNgay: 3);
+        var banHang = new BoGhiGia(RepProjection.BanHang);
+        var dung = new BoGhiGia(p);
+
+        await ChayWorkerAsync(congTac: true, [run], [banHang, dung]);
+
+        Assert.Equal((RepRunStatus.Succeeded, 3), (run.Status, run.WindowsDone));
+        Assert.Equal([Ngay, Ngay.AddDays(1), Ngay.AddDays(2)], dung.CacNgay);
+        Assert.Empty(banHang.CacNgay);
+    }
+
+    /// <summary>Lượt `REP-003` bị công tắc giữ lại không được chặn lượt khác xếp sau nó trong cùng nhịp.</summary>
+    [Fact]
+    public async Task Cong_tac_tat__luot_REP003_dung_truoc_khong_chan_luot_BanHang()
+    {
+        var rep003 = Luot(RepProjection.TonKhoNgay);
+        var rep002 = Luot(RepProjection.BanHang);
+
+        await ChayWorkerAsync(
+            congTac: false, [rep003, rep002], [new BoGhiGia(RepProjection.TonKhoNgay), new BoGhiGia(RepProjection.BanHang)]);
+
+        Assert.Equal((RepRunStatus.Queued, RepRunStatus.Succeeded), (rep003.Status, rep002.Status));
+    }
+}

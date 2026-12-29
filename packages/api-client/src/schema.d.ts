@@ -11132,7 +11132,7 @@ export interface components {
          * Format: int32
          * @enum {integer}
          */
-        "eCommerce.Reporting.RepMismatchKind": 0 | 1 | 2 | 3 | 4;
+        "eCommerce.Reporting.RepMismatchKind": 0 | 1 | 2 | 3 | 4 | 5 | 6;
         /**
          * Format: int32
          * @enum {integer}
@@ -11142,7 +11142,7 @@ export interface components {
          * Format: int32
          * @enum {integer}
          */
-        "eCommerce.Reporting.RepProjection": 0 | 1;
+        "eCommerce.Reporting.RepProjection": 0 | 1 | 2 | 3 | 4;
         /**
          * Format: int32
          * @enum {integer}

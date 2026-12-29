@@ -97,6 +97,13 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
         var lyDo = KiemLyDo(input.Reason, RepPeriodClose.NguongLyDoToiThieu);
 
         KhoangChot.KiemRebuildTonKho(input.Projection, input.FromDate, input.ToDate, NgayHomNay());
+        KiemHoTroRebuildRep003(input.Projection);
+
+        // Ngày chưa hết thì chưa có số cuối ngày, kỳ chưa hết thì chưa có dòng (`D-723` (4)).
+        if (input.Projection is RepProjection.TonKhoNgay or RepProjection.VongQuay)
+        {
+            KhoangChot.KiemDaKetThuc(input.ToDate, NgayHomNay());
+        }
 
         await ChanNeuGiaoKyDaChotAsync(input.FromDate, input.ToDate);
 
@@ -120,9 +127,15 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
             return ChuyenLanChay(dangChay, alreadyRequested: true);
         }
 
-        var soNgay = input.Projection == RepProjection.TonKho
-            ? 1
-            : input.ToDate.DayNumber - input.FromDate.DayNumber + 1;
+        // Ảnh tồn kho chỉ có hôm nay; phép chiếu khác đi từng ngày, kể cả `VongQuay` (ngày D ghi các kỳ kết thúc ở D).
+        var soNgayKhoang = input.ToDate.DayNumber - input.FromDate.DayNumber + 1;
+        var soNgay = input.Projection switch
+        {
+            RepProjection.TonKho => 1,
+            RepProjection.BanHang or RepProjection.TonKhoNgay or RepProjection.VongQuay or RepProjection.HieuSuatKenh
+                => soNgayKhoang,
+            _ => throw new ArgumentOutOfRangeException(nameof(input), input.Projection, "Phép chiếu không khai.")
+        };
 
         var run = new RepRunLog(
             _guid.Create(),
@@ -169,6 +182,7 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
 
             var run = await LayLanChayAsync(runId);
             projection = run.Projection;
+            KiemHoTroRebuildRep003(projection);
             run.YeuCauChayLai();
 
             if (await TimRebuildDangChayAsync(projection, truLuot: runId) is { } khac)
@@ -406,6 +420,12 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
         ArgumentNullException.ThrowIfNull(input);
         KiemHopLeKhoang(input.FromDate, input.ToDate);
 
+        // Khoá idempotency của dòng lượt dựng từ mã chuỗi, mà mã chuỗi ném với giá trị lạ ⇒ chặn ở cửa.
+        if (input.Projection is { } yeuCau && !Enum.IsDefined(yeuCau))
+        {
+            throw new BusinessException(ReportingErrorCodes.NguonKhongHopLe).WithData("projection", yeuCau);
+        }
+
         var tenant = _tenant.Id;
 
         await using var giuKhoa = await _khoa.TryAcquireAsync(
@@ -604,6 +624,14 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
     /// <summary>So nguồn với read-model của một ngày. Đọc, không ghi.</summary>
     private async Task<KetQuaSoNgay> SoMotNgayAsync(RepProjection projection, DateOnly ngay, IReadOnlyList<KyDaChot> kyChot)
     {
+        // Chưa có bộ so thì ném: trả "không so được" sẽ cho một lượt đối chiếu `Succeeded` báo "0 lệch" giả (`rep-003` §3 R3).
+        if (projection.LaRep003())
+        {
+            throw new BusinessException(ReportingErrorCodes.NguonKhongHopLe)
+                .WithData("projection", projection.ToString())
+                .WithData("lyDo", "Phép chiếu này chưa có bộ so nên chưa đối chiếu được.");
+        }
+
         if (projection.LaDoanhThu())
         {
             var nguon = await _tongHop.TinhNgayNguonAsync(ngay, kyChot);
@@ -713,6 +741,31 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
         var soFact = await AsyncExecuter.CountAsync(factQ.Where(x => x.BusinessDate >= from && x.BusinessDate <= to));
 
         return BamKyChot.Bam(dongKy, soFact);
+    }
+
+    /// <summary>
+    /// Phép chiếu `REP-003` chỉ nhận rebuild khi công tắc bật (`REP-003-arch` §10) và đã có bộ ghi ô; thiếu một trong hai ⇒
+    /// `0013`, để không xếp hàng một lượt không ai chạy được.
+    /// </summary>
+    private void KiemHoTroRebuildRep003(RepProjection projection)
+    {
+        if (!projection.LaRep003())
+        {
+            return;
+        }
+
+        var batCongTac = _tuyChon.Value.BaoCaoTonKhoKenh;
+
+        if (batCongTac && LazyServiceProvider.LazyGetRequiredService<IEnumerable<IBoGhiO>>().Any(x => x.Projection == projection))
+        {
+            return;
+        }
+
+        throw new BusinessException(ReportingErrorCodes.KhongHoTroRebuild)
+            .WithData("projection", projection.ToString())
+            .WithData("lyDo", batCongTac
+                ? "Phép chiếu này chưa có bộ ghi số."
+                : "Công tắc Reporting:BaoCaoTonKhoKenh đang tắt.");
     }
 
     private async Task<RepRunLog?> TimTheoKhoaAsync(string key)

@@ -37,4 +37,10 @@ public class ReportingOptions
     /// Đổi giá trị xong phải rebuild `DoanhThu` khoảng mở.
     /// </summary>
     public bool DonHangTheoMocGiao { get; set; } = true;
+
+    /// <summary>
+    /// Công tắc lùi của cả `REP-003`, cấu hình host (`REP-003-arch` §10). Tắt ⇒ rebuild phép chiếu `REP-003` nhận `Reports:0013`
+    /// và lượt đã xếp hàng không chạy; dữ liệu đã ghi để nguyên. Không chi phối bước dọn lượt chết.
+    /// </summary>
+    public bool BaoCaoTonKhoKenh { get; set; } = true;
 }

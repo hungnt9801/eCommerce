@@ -345,11 +345,11 @@ public class RepBatBienTests
     }
 
     // ══════════════════════════════════════════════════════════════════════════════════════════════════
-    // TC-20 / BR-003 — 8 entity read-model là IMultiTenant, TenantId nullable
+    // TC-20 / BR-003 — 12 entity read-model là IMultiTenant, TenantId nullable
     // ══════════════════════════════════════════════════════════════════════════════════════════════════
 
     [Fact]
-    public void TC20_du_TAM_entity_read_model_la_IMultiTenant_va_TenantId_nullable()
+    public void TC20_du_MUOI_HAI_entity_read_model_la_IMultiTenant_va_TenantId_nullable()
     {
         var asm = typeof(RptFactSalesLine).Assembly;
 
@@ -363,8 +363,9 @@ public class RepBatBienTests
         Assert.Equal(
             new[]
             {
-                "RptAggDailySales", "RptDimDate", "RptDimProduct", "RptDimStaff",
-                "RptDimStore", "RptFactInventorySnapshot", "RptFactSalesLine", "RptWatermark"
+                "RptAggDailySales", "RptChannelDailyPerformance", "RptDimDate", "RptDimProduct", "RptDimStaff",
+                "RptDimStore", "RptFactInventorySnapshot", "RptFactSalesLine", "RptInventoryDailySnapshot",
+                "RptInventoryTurnover", "RptLaneMark", "RptWatermark"
             },
             thucThe.Select(t => t.Name).ToArray());
 
@@ -377,6 +378,92 @@ public class RepBatBienTests
             Assert.Equal(typeof(Guid?), tenantId!.PropertyType);
         }
     }
+
+    // ══════════════════════════════════════════════════════════════════════════════════════════════════
+    // `REP-003` TC-44 (phần quét) — không chuỗi quyền/mã lỗi nào mang tiền tố `Reporting`
+    // ══════════════════════════════════════════════════════════════════════════════════════════════════
+
+    /// <summary>
+    /// Phạm vi quét (`rep-003` TC-44): tệp quyền, tệp mã lỗi và đối số `[Authorize(`; bỏ migration. Hằng quyền ghép từ
+    /// `GroupName` nên còn kiểm thêm GIÁ TRỊ hằng bằng reflection.
+    /// </summary>
+    [Fact]
+    public void REP003_TC44_khong_chuoi_quyen_hay_ma_loi_mang_tien_to_Reporting__ma_loi_khong_trung()
+    {
+        var goc = TimGocRepo();
+
+        // Vế `".Reporting` bắt quyền GHÉP (`GroupName + ".Reporting…"`) khai ngoài `eCommerceConsts`.
+        var xau = new Regex(@"""eCommerce\.Reporting\b|eCommerce:Reporting:|""\.Reporting\b");
+        var viPham = new List<string>();
+        var (thayMaLoi, tepQuyen, dongAuthorize) = (0, 0, 0);
+
+        foreach (var tep in new[] { "modules", "src" }
+                     .SelectMany(x => Directory.EnumerateFiles(Path.Combine(goc, x), "*.cs", SearchOption.AllDirectories)))
+        {
+            var duongDan = tep.Replace('\\', '/');
+
+            if (duongDan.Contains("/obj/", StringComparison.Ordinal) || duongDan.Contains("/bin/", StringComparison.Ordinal)
+                || duongDan.Contains("/Migrations/", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var ten = Path.GetFileName(tep);
+            var caTep = duongDan.Contains("/Permissions/", StringComparison.Ordinal)
+                        || ten.Contains("PermissionDefinitionProvider", StringComparison.Ordinal)
+                        || ten.Contains("ErrorCodes", StringComparison.Ordinal);
+
+            if (duongDan.Contains("/Permissions/", StringComparison.Ordinal)
+                || ten.Contains("PermissionDefinitionProvider", StringComparison.Ordinal))
+            {
+                tepQuyen++;
+            }
+
+            foreach (var dong in File.ReadLines(tep))
+            {
+                var laAuthorize = dong.Contains("[Authorize(", StringComparison.Ordinal);
+                dongAuthorize += laAuthorize ? 1 : 0;
+
+                if (!caTep && !laAuthorize)
+                {
+                    continue;
+                }
+
+                if (dong.Contains("\"eCommerce:Reports:", StringComparison.Ordinal))
+                {
+                    thayMaLoi++;
+                }
+
+                if (xau.IsMatch(dong))
+                {
+                    viPham.Add($"{ten}: {dong.Trim()}");
+                }
+            }
+        }
+
+        // Ba nhóm của phạm vi quét đều phải thấy gì đó. Hằng quyền ghép chuỗi nên literal `"eCommerce.Reports.` không có
+        // trong nguồn; vế quyền kiểm bằng reflection ở dưới.
+        Assert.True(thayMaLoi > 0, "Phép quét không thấy mã `eCommerce:Reports:` nào — phép quét hỏng.");
+        Assert.True(tepQuyen > 0, "Phép quét không thấy tệp quyền nào — phép quét hỏng.");
+        Assert.True(dongAuthorize > 0, "Phép quét không thấy `[Authorize(` nào — phép quét hỏng.");
+        Assert.Empty(viPham);
+
+        var quyen = HangChuoi(typeof(eCommerceConsts.Permissions));
+        Assert.Contains(quyen, x => x.StartsWith("eCommerce.Reports.", StringComparison.Ordinal));
+        Assert.DoesNotContain(quyen, x => x.StartsWith("eCommerce.Reporting.", StringComparison.Ordinal));
+
+        var maLoi = HangChuoi(typeof(ReportingErrorCodes));
+        Assert.NotEmpty(maLoi);
+        Assert.All(maLoi, x => Assert.StartsWith("eCommerce:Reports:", x));
+        Assert.Equal(maLoi.Count, maLoi.Distinct(StringComparer.Ordinal).Count());
+    }
+
+    private static List<string> HangChuoi(Type kieu)
+        => kieu.GetNestedTypes().SelectMany(HangChuoi)
+            .Concat(kieu.GetFields(BindingFlags.Public | BindingFlags.Static)
+                .Where(x => x.IsLiteral && x.FieldType == typeof(string))
+                .Select(x => (string)x.GetRawConstantValue()!))
+            .ToList();
 
     // ══════════════════════════════════════════════════════════════════════════════════════════════════
     // TC-21 / BR-015 — không SQL nối chuỗi; nhóm/sắp xếp là tập đóng

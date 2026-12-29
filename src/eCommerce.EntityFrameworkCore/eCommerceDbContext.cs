@@ -326,6 +326,15 @@ public class eCommerceDbContext : AbpDbContext<eCommerceDbContext>, IHasEventOut
 
     public DbSet<Reporting.RptWatermark> ReportWatermarks { get; set; } = default!;
 
+    // `REP-003`: tồn cuối ngày, vòng quay, hiệu suất kênh và mốc của làn.
+    public DbSet<Reporting.RptInventoryDailySnapshot> ReportInventoryDailySnapshots { get; set; } = default!;
+
+    public DbSet<Reporting.RptInventoryTurnover> ReportInventoryTurnovers { get; set; } = default!;
+
+    public DbSet<Reporting.RptChannelDailyPerformance> ReportChannelDailyPerformances { get; set; } = default!;
+
+    public DbSet<Reporting.RptLaneMark> ReportLaneMarks { get; set; } = default!;
+
     // 🆕 `WP-26` — 3 bảng VẬN HÀNH GĐ3. 🚨 THIẾU `DbSet` ⇒ `IRepository<T>` không đăng ký ⇒ DI nổ (HTTP 500).
     public DbSet<Reporting.RepRunLog> ReportRunLogs { get; set; } = default!;
 

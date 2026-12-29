@@ -90,6 +90,10 @@ public static class SalesDbContextModelCreatingExtensions
             b.HasIndex(x => new { x.TenantId, x.WarehouseId, x.CreationTime })
                 .HasDatabaseName("IX_OrdOrders_TenantId_WarehouseId_CreationTime");
 
+            // `REP-003-arch` §7.2: đơn tạo trong cửa sổ đọc lại, không lọc theo trục nào.
+            b.HasIndex(x => new { x.TenantId, x.CreationTime })
+                .HasDatabaseName("IX_OrdOrders_TenantId_CreationTime");
+
             // 📌 Tra **mã vận đơn** là thao tác nóng của CSKH (*"đơn này đang ở đâu"*) — không có index thì
             // mỗi lần tra quét cả bảng `OrdOrders`. Bộ lọc `IS NOT NULL` vì đa số đơn chưa có vận đơn.
             b.HasIndex(x => new { x.TenantId, x.TrackingNumber })
@@ -165,6 +169,10 @@ public static class SalesDbContextModelCreatingExtensions
             b.HasIndex(x => new { x.TenantId, x.OrderId, x.Axis, x.VersionAfter })
                 .IsUnique()
                 .HasDatabaseName("IX_OrdStatusHistory_TenantId_OrderId_Axis_VersionAfter");
+
+            // `REP-003-arch` §7.2: dòng lịch sử ghi trong cửa sổ đọc lại.
+            b.HasIndex(x => new { x.TenantId, x.CreationTime })
+                .HasDatabaseName("IX_OrdStatusHistory_TenantId_CreationTime");
 
             b.ToTable(tb => tb.HasCheckConstraint(
                 "CK_OrdStatusHistory_From_Khac_To",
