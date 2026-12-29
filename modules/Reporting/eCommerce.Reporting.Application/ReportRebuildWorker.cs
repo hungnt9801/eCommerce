@@ -38,6 +38,17 @@ public class ReportRebuildWorker : AsyncPeriodicBackgroundWorkerBase
         // 📌 LOG VÔ ĐIỀU KIỆN ở đầu mỗi lượt (`inv-001` §27.3 + `BackgroundWorkerCoCheTests`).
         Logger.LogInformation("JOB ReportRebuildWorker: bắt đầu quét hàng đợi rebuild.");
 
+        // Dọn lượt không còn ai chạy TRƯỚC khi nhận việc: dòng kẹt chặn mọi lượt cùng phép chiếu (`D-719`).
+        try
+        {
+            using var scopeDon = workerContext.ServiceProvider.CreateScope();
+            await scopeDon.ServiceProvider.GetRequiredService<DonLuotChet>().DonTatCaAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "JOB ReportRebuildWorker: KHÔNG dọn được lượt đang Running — vẫn xử lý hàng đợi.");
+        }
+
         List<Guid> hangDoi;
 
         using (var scope = workerContext.ServiceProvider.CreateScope())
@@ -48,9 +59,16 @@ public class ReportRebuildWorker : AsyncPeriodicBackgroundWorkerBase
             // 🚨 Worker chạy ở HOST ⇒ phải TẮT filter tenant để thấy hàng đợi của MỌI tenant.
             using (dataFilter.Disable<IMultiTenant>())
             {
-                hangDoi = (await repo.GetListAsync(x => x.Status == RepRunStatus.Queued))
-                    .Select(x => x.Id)
-                    .ToList();
+                var cho = await repo.GetListAsync(x => x.Status == RepRunStatus.Queued);
+
+                // Chỉ lượt `Rebuild` chạy từng ngày liền nhau được; loại khác ở `Queued` là dữ liệu sai, không đụng vào.
+                foreach (var la in cho.Where(x => x.JobName != RepRunLog.TenJob.Rebuild))
+                {
+                    Logger.LogError("JOB ReportRebuildWorker: lượt {RunId} loại {JobName} ở Queued — không chạy, không đổi dòng.",
+                        la.Id, la.JobName);
+                }
+
+                hangDoi = cho.Where(x => x.JobName == RepRunLog.TenJob.Rebuild).Select(x => x.Id).ToList();
             }
         }
 
@@ -106,6 +124,9 @@ public class ReportRebuildWorker : AsyncPeriodicBackgroundWorkerBase
                 return;
             }
 
+            // Đọc lại DƯỚI khoá: checkpoint đọc trước đó có thể đã cũ nếu instance khác vừa chạy lượt này.
+            run = await repo.GetAsync(runId);
+
             var cacNgay = new List<DateOnly>();
 
             for (var ngay = run.CheckpointDate?.AddDays(1) ?? run.FromDate; ngay <= run.ToDate; ngay = ngay.AddDays(1))
@@ -114,7 +135,11 @@ public class ReportRebuildWorker : AsyncPeriodicBackgroundWorkerBase
             }
 
             var khung = sp.GetRequiredService<KhungLuotChay>();
-            var now = await khung.ChayAsync(run, cacNgay, nameof(ReportRebuildWorker), Logger);
+
+            if (await khung.ChayAsync(run, cacNgay, nameof(ReportRebuildWorker), Logger) is not { } now)
+            {
+                return;
+            }
 
             var mocRepo = sp.GetRequiredService<IRepository<RptWatermark, Guid>>();
             var mocs = await mocRepo.GetListAsync();

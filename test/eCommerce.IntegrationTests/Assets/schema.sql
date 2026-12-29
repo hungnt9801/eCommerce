@@ -5637,3 +5637,11 @@ VALUES ('20261227025615_Wp32_BaoCao_LaiGop', '10.0.11');
 
 COMMIT;
 
+START TRANSACTION;
+ALTER TABLE "RepRunLogs" ADD "AttemptNo" integer NOT NULL DEFAULT 0;
+
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261229011604_Wp33_LuotChay_AttemptNo', '10.0.11');
+
+COMMIT;
+

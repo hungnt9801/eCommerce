@@ -32,6 +32,13 @@ public class RepRunLog : CreationAuditedEntity<Guid>, IMultiTenant
         public const string TongHopDinhKy = "Tổng hợp định kỳ";
     }
 
+    /// <summary>Giá trị `LastErrorCode` không phải mã lỗi nghiệp vụ: không ném, không map HTTP.</summary>
+    public static class MaKetThuc
+    {
+        /// <summary>Lượt `Running` không còn ai chạy được nhịp sau kết thúc (`D-719`).</summary>
+        public const string LuotMatChu = "LuotMatChu";
+    }
+
     public Guid? TenantId { get; protected set; }
 
     public string JobName { get; protected set; } = default!;
@@ -73,6 +80,12 @@ public class RepRunLog : CreationAuditedEntity<Guid>, IMultiTenant
     /// (`…:{runId}`) ⇒ chạy lại cùng khoảng ngày **không bao giờ** `unique_violation`.
     /// </summary>
     public string IdempotencyKey { get; protected set; } = default!;
+
+    /// <summary>
+    /// Số lần chạy: <see cref="BatDau"/> cộng 1. Chủ của một lượt nhớ số của mình để không ghi tiếp được sau khi lượt đã bị
+    /// kết thúc rồi `resume` cho chủ mới (`REP-003-arch` §4.2).
+    /// </summary>
+    public int AttemptNo { get; protected set; }
 
     protected RepRunLog() { }
 
@@ -136,7 +149,7 @@ public class RepRunLog : CreationAuditedEntity<Guid>, IMultiTenant
         IdempotencyKey = idempotencyKey.Trim();
     }
 
-    /// <summary>`Queued → Running`. Ghi `StartedAtUtc`, `HostName`.</summary>
+    /// <summary>`Queued → Running`. Ghi `StartedAtUtc`, `HostName`; cộng `AttemptNo`.</summary>
     public void BatDau(DateTime lucUtc, string? hostName)
     {
         if (Status != RepRunStatus.Queued)
@@ -147,6 +160,39 @@ public class RepRunLog : CreationAuditedEntity<Guid>, IMultiTenant
         Status = RepRunStatus.Running;
         StartedAtUtc = lucUtc;
         HostName = hostName;
+        AttemptNo++;
+    }
+
+    /// <summary>Còn `Running` và đúng lần chạy của bên hỏi. Chỉ có nghĩa khi đang giữ khoá dòng lượt.</summary>
+    public bool ConLaChu(int attemptNo) => Status == RepRunStatus.Running && AttemptNo == attemptNo;
+
+    /// <summary>Không còn là chủ ⇒ NÉM `0015`.</summary>
+    public void KiemConLaChu(int attemptNo)
+    {
+        if (!ConLaChu(attemptNo))
+        {
+            throw ChuyenSai($"Lượt không còn là của lần chạy {attemptNo} (đang {Status}, lần chạy {AttemptNo}).");
+        }
+    }
+
+    /// <summary>
+    /// Kết thúc lượt `Running` không còn ai chạy, theo số ngày đã commit: đủ ⇒ `Succeeded`; có ngày ⇒ `PartiallySucceeded`; chưa
+    /// có ngày nào ⇒ `Failed`. Không `Running` ⇒ NÉM `0015`.
+    /// </summary>
+    public void KetThucVangChu(DateTime lucUtc)
+    {
+        if (WindowsDone == WindowsTotal)
+        {
+            HoanTat(lucUtc);
+        }
+        else if (WindowsDone > 0)
+        {
+            MotPhan(MaKetThuc.LuotMatChu);
+        }
+        else
+        {
+            ThatBai(MaKetThuc.LuotMatChu, lucUtc);
+        }
     }
 
     /// <summary>
@@ -239,9 +285,17 @@ public class RepRunLog : CreationAuditedEntity<Guid>, IMultiTenant
         FinishedAtUtc = lucUtc;
     }
 
-    /// <summary>`PartiallySucceeded/Failed → Queued`. Không có `CheckpointDate` ⇒ NÉM `0017`.</summary>
+    /// <summary>
+    /// `PartiallySucceeded/Failed → Queued`, chỉ lượt `Rebuild` (khác ⇒ NÉM `0015`: ngày của lượt `Aggregate` không liền nhau).
+    /// Không có `CheckpointDate` ⇒ NÉM `0017`.
+    /// </summary>
     public void YeuCauChayLai()
     {
+        if (JobName != TenJob.Rebuild)
+        {
+            throw ChuyenSai($"Chỉ lượt Rebuild chạy tiếp được (đang {JobName}).");
+        }
+
         if (Status is not (RepRunStatus.PartiallySucceeded or RepRunStatus.Failed))
         {
             throw ChuyenSai($"YeuCauChayLai yêu cầu PartiallySucceeded/Failed (đang {Status}).");

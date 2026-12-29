@@ -4,12 +4,13 @@ using eCommerce.Loyalty.Tests.HaTang;
 using eCommerce.Reporting;
 using eCommerce.Tests.Reporting.HaTang;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Volo.Abp;
 using Volo.Abp.Uow;
 
 namespace eCommerce.Tests.Reporting;
 
-/// <summary>`REP-003-arch` §3.2, §4.4 — khung ba pha của một lượt chạy và không gian khoá của `REP-003` (lát 1a).</summary>
+/// <summary>`REP-003-arch` §3.2, §4.2, §4.4 — khung ba pha của một lượt chạy, chủ cũ và không gian khoá của `REP-003`.</summary>
 public class KhungLuotChayTests
 {
     private static readonly DateTime Luc = new(2026, 12, 29, 3, 0, 0, DateTimeKind.Utc);
@@ -31,9 +32,34 @@ public class KhungLuotChayTests
         }
     }
 
+    /// <summary>Khoá dòng lượt giả: ghi UoW đang mở ở từng lời xin; móc theo thứ tự lời xin (1 = pha 1).</summary>
+    private sealed class KhoaDongGia(UowManagerLoy uow) : IKhoaBaoCao
+    {
+        public List<(Guid RunId, int HanGiay, IUnitOfWork? Uow)> DaXin { get; } = [];
+
+        public Action<int>? KhiXin { get; set; }
+
+        public Task GiuOAsync(RepProjection projection, DateOnly ngay, CancellationToken ct = default) => Task.CompletedTask;
+
+        public Task GiuDongLuotAsync(Guid runId, int hanGiay, CancellationToken ct = default)
+        {
+            DaXin.Add((runId, hanGiay, uow.Current));
+            KhiXin?.Invoke(DaXin.Count);
+            return Task.CompletedTask;
+        }
+    }
+
+    private static BusinessException KhoaBan() => new(eCommerceConsts.ErrorCodes.KhongGianhDuocKhoa);
+
     private sealed class Bo
     {
-        public Bo() => Cong = new CongKyChotGia(KyChot);
+        public Bo()
+        {
+            Cong = new CongKyChotGia(KyChot);
+            Khoa = new KhoaDongGia(Uow);
+        }
+
+        public KhoaDongGia Khoa { get; }
 
         public RepoBaoCaoGia<RepRunLog> Luot { get; } = new();
 
@@ -47,11 +73,13 @@ public class KhungLuotChayTests
             Guid.NewGuid(), RepRunLog.TenJob.Rebuild, RepProjection.BanHang, Ngay1, Ngay1.AddDays(2), 3,
             "Tính lại để kiểm khung", null, "khoa-khung");
 
-        public Task<DateTime> ChayAsync(params IBoGhiO[] boGhi)
+        public Task<DateTime?> ChayAsync(params IBoGhiO[] boGhi)
         {
             Luot.Them(Run);
 
-            var khung = new KhungLuotChay(Luot, Uow, new DongHoBaoCaoGia(Luc), new eCommerceMetrics(), Cong, boGhi);
+            var khung = new KhungLuotChay(
+                Luot, Uow, new DongHoBaoCaoGia(Luc), new eCommerceMetrics(), Cong, boGhi, Khoa,
+                Options.Create(new ReportingOptions { ChoKhoaGhiGiay = 7 }));
 
             return khung.ChayAsync(Run, [Ngay1, Ngay1.AddDays(1), Ngay1.AddDays(2)], "test", NullLogger.Instance);
         }
@@ -85,7 +113,12 @@ public class KhungLuotChayTests
         Assert.Equal(
             (RepRunStatus.Succeeded, 3, 6L, (DateOnly?)Ngay1.AddDays(2), (string?)null),
             (bo.Run.Status, bo.Run.WindowsDone, bo.Run.RowsWritten, bo.Run.CheckpointDate, bo.Run.LastErrorCode));
-        Assert.Equal(((DateTime?)Luc, (DateTime?)Luc, Luc), (bo.Run.StartedAtUtc, bo.Run.FinishedAtUtc, ketThuc));
+        Assert.Equal(((DateTime?)Luc, (DateTime?)Luc, (DateTime?)Luc), (bo.Run.StartedAtUtc, bo.Run.FinishedAtUtc, ketThuc));
+
+        // Khoá dòng lượt xin ở cả năm UoW, hạn `ChoKhoaGhiGiay`, là việc đầu tiên của mỗi UoW.
+        Assert.Equal(bo.Uow.Uows, bo.Khoa.DaXin.Select(x => x.Uow));
+        Assert.All(bo.Khoa.DaXin, x => Assert.Equal((bo.Run.Id, 7), (x.RunId, x.HanGiay)));
+        Assert.Equal(1, bo.Run.AttemptNo);
 
         // Pha 1, ba ngày, pha 3: năm UoW riêng, transactional, đều đã commit.
         Assert.Equal(Enumerable.Repeat((true, true), 5), bo.Uow.LanBegin);
@@ -150,6 +183,80 @@ public class KhungLuotChayTests
 
         Assert.Empty(tonKho.DaGoi);
         Assert.Equal((3, 3L), (banHang.DaGoi.Count, bo.Run.RowsWritten));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Pha_1_khong_gianh_duoc_khoa_hoac_dong_khong_con_Queued_thi_bo_qua_khong_ghi(bool dongKhongConQueued)
+    {
+        var bo = new Bo();
+
+        if (dongKhongConQueued)
+        {
+            bo.Run.BatDau(Luc, "may-khac");
+        }
+        else
+        {
+            bo.Khoa.KhiXin = _ => throw KhoaBan();
+        }
+
+        var boGhi = new BoGhiGia(_ => 1);
+
+        Assert.Null(await bo.ChayAsync(boGhi));
+        Assert.Empty(boGhi.DaGoi);
+        Assert.Equal(
+            (dongKhongConQueued ? RepRunStatus.Running : RepRunStatus.Queued, dongKhongConQueued ? 1 : 0),
+            (bo.Run.Status, bo.Run.AttemptNo));
+        Assert.Single(bo.Uow.LanBegin);
+    }
+
+    /// <summary>TC-48 (vii), (vii-b): lượt bị kết thúc (và có thể đã `resume` cho chủ mới) giữa hai ngày.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Chu_cu_khong_ghi_tiep__khi_luot_da_bi_ket_thuc_hoac_da_giao_cho_chu_moi(bool daResume)
+    {
+        var bo = new Bo();
+        bo.Khoa.KhiXin = lan =>
+        {
+            if (lan != 3)   // ngay trước khi khoá dòng của ngày thứ hai
+            {
+                return;
+            }
+
+            bo.Run.KetThucVangChu(Luc);
+
+            if (daResume)
+            {
+                bo.Run.YeuCauChayLai();
+                bo.Run.BatDau(Luc, "may-moi");
+            }
+        };
+        var boGhi = new BoGhiGia(_ => 1);
+
+        Assert.Null(await bo.ChayAsync(boGhi));
+
+        Assert.Equal([Ngay1], boGhi.DaGoi);
+        Assert.Equal(
+            (daResume ? RepRunStatus.Running : RepRunStatus.PartiallySucceeded, 1, (DateOnly?)Ngay1, (string?)"LuotMatChu"),
+            (bo.Run.Status, bo.Run.WindowsDone, bo.Run.CheckpointDate, bo.Run.LastErrorCode));
+    }
+
+    [Fact]
+    public async Task Pha_3_het_han_cho_khoa_dong_thi_de_dong_Running()
+    {
+        var bo = new Bo();
+        bo.Khoa.KhiXin = lan =>
+        {
+            if (lan == 5)
+            {
+                throw KhoaBan();
+            }
+        };
+
+        Assert.Null(await bo.ChayAsync(new BoGhiGia(_ => 1)));
+        Assert.Equal((RepRunStatus.Running, 3), (bo.Run.Status, bo.Run.WindowsDone));
     }
 
     [Fact]

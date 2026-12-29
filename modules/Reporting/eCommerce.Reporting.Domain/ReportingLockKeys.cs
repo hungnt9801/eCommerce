@@ -24,6 +24,22 @@ public static class ReportingLockKeys
     public static string Rebuild(Guid? tenantId, RepProjection projection)
         => $"report:rebuild:{Ma(tenantId)}:{projection.MaChuoi()}";
 
+    /// <summary>Khoá của một làn tổng hợp `REP-003` theo `(tenant, projection)`, giữ suốt ba pha (`REP-003-arch` §3.1).</summary>
+    public static string Aggregate(Guid? tenantId, RepProjection projection)
+        => $"report:aggregate:{Ma(tenantId)}:{projection.MaChuoi()}";
+
+    /// <summary>
+    /// Khoá mà chủ của một lượt `Rebuild`/`Aggregate` giữ suốt lúc chạy (`REP-003-arch` §4.1). Giành được khoá này là bằng chứng
+    /// lượt `Running` không còn ai chạy.
+    /// </summary>
+    public static string CuaLuot(string jobName, Guid? tenantId, RepProjection projection) => jobName switch
+    {
+        RepRunLog.TenJob.Rebuild => Rebuild(tenantId, projection),
+        RepRunLog.TenJob.Aggregate when projection is RepProjection.BanHang or RepProjection.TonKho => TongHopTheoTenant(tenantId),
+        RepRunLog.TenJob.Aggregate => Aggregate(tenantId, projection),
+        _ => throw new ArgumentOutOfRangeException(nameof(jobName), jobName, "Loại lượt không giữ khoá riêng.")
+    };
+
     /// <summary>Khoá chốt/mở kỳ theo tenant.</summary>
     public static string PeriodClose(Guid? tenantId)
         => $"report:period-close:{Ma(tenantId)}";

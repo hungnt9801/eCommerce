@@ -1,5 +1,6 @@
 using eCommerce.Kernel.Observability;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Volo.Abp;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.Domain.Repositories;
@@ -23,6 +24,8 @@ public class KhungLuotChay : ITransientDependency
     private readonly eCommerceMetrics _metrics;
     private readonly ICongKyChot _congKyChot;
     private readonly IEnumerable<IBoGhiO> _boGhi;
+    private readonly IKhoaBaoCao _khoa;
+    private readonly IOptions<ReportingOptions> _tuyChon;
 
     public KhungLuotChay(
         IRepository<RepRunLog, Guid> luot,
@@ -30,7 +33,9 @@ public class KhungLuotChay : ITransientDependency
         IClock dongHo,
         eCommerceMetrics metrics,
         ICongKyChot congKyChot,
-        IEnumerable<IBoGhiO> boGhi)
+        IEnumerable<IBoGhiO> boGhi,
+        IKhoaBaoCao khoa,
+        IOptions<ReportingOptions> tuyChon)
     {
         _luot = luot;
         _uow = uow;
@@ -38,13 +43,18 @@ public class KhungLuotChay : ITransientDependency
         _metrics = metrics;
         _congKyChot = congKyChot;
         _boGhi = boGhi;
+        _khoa = khoa;
+        _tuyChon = tuyChon;
     }
 
     /// <param name="ban">Dòng lượt đọc trước pha 1; chỉ dùng `Id`, `Projection`, `CheckpointDate`, `ToDate`.</param>
     /// <param name="cacNgay">Các ngày phải ghi, tăng dần. Ngày đầu lỗi thì dừng, không chạy ngày sau.</param>
     /// <param name="tenJob">Tên đứng đầu dòng log.</param>
-    /// <returns>Mốc kết thúc lượt (UTC) của pha 3.</returns>
-    public async Task<DateTime> ChayAsync(
+    /// <returns>
+    /// Mốc kết thúc lượt (UTC) của pha 3. `null` ⇒ lần gọi này không kết thúc lượt: bỏ nhịp ở pha 1, không còn là chủ, hoặc
+    /// pha 3 không giành được khoá dòng lượt (dòng để `Running`, <see cref="DonLuotChet"/> xử lý ở nhịp sau).
+    /// </returns>
+    public async Task<DateTime?> ChayAsync(
         RepRunLog ban,
         IReadOnlyList<DateOnly> cacNgay,
         string tenJob,
@@ -59,14 +69,27 @@ public class KhungLuotChay : ITransientDependency
             ?? throw new InvalidOperationException($"Chưa có bộ ghi ô cho phép chiếu {projection}.");
 
         var luc = _dongHo.Now.ToUniversalTime();
+        var hanKhoaDong = _tuyChon.Value.ChoKhoaGhiGiay;
+        int lanChay;
 
-        // Pha 1: Queued → Running.
-        using (var uow = _uow.Begin(requiresNew: true, isTransactional: true))
+        // Pha 1: Queued → Running, dưới khoá dòng lượt. Hai bên cùng nhặt một dòng thì bên sau nhận 0015.
+        try
         {
+            using var uow = _uow.Begin(requiresNew: true, isTransactional: true);
+
+            await _khoa.GiuDongLuotAsync(runId, hanKhoaDong, ct);
             var r = await _luot.GetAsync(runId);
             r.BatDau(luc, Environment.MachineName);
+            lanChay = r.AttemptNo;
             await _luot.UpdateAsync(r);
             await uow.CompleteAsync();
+        }
+        catch (BusinessException ex) when (ex.Code is eCommerceConsts.ErrorCodes.KhongGianhDuocKhoa
+                                           or ReportingErrorCodes.ChuyenTrangThaiKhongHopLe)
+        {
+            nhatKy.LogWarning(ex, "JOB {Job}: bỏ lượt {RunId} — dòng lượt đang bận hoặc không còn Queued ({Code}).",
+                tenJob, runId, ex.Code);
+            return null;
         }
 
         var coLoi = false;
@@ -79,7 +102,11 @@ public class KhungLuotChay : ITransientDependency
             {
                 using var uow = _uow.Begin(requiresNew: true, isTransactional: true);
 
+                // Bước (0): khoá dòng lượt giữ tới commit, nên không ai đổi dòng giữa lúc kiểm và lúc ghi.
+                await _khoa.GiuDongLuotAsync(runId, hanKhoaDong, ct);
                 var r = await _luot.GetAsync(runId);
+                r.KiemConLaChu(lanChay);
+
                 var kyChot = await _congKyChot.GiuDeGhiAsync(ct);
                 var soDong = await boGhi.GhiNgayAsync(ngay, kyChot, runId, ct);
 
@@ -108,9 +135,19 @@ public class KhungLuotChay : ITransientDependency
         }
 
         // Pha 3: trạng thái terminal trong UoW RIÊNG (không bị rollback cùng lỗi cửa sổ).
-        using (var uow = _uow.Begin(requiresNew: true, isTransactional: true))
+        try
         {
+            using var uow = _uow.Begin(requiresNew: true, isTransactional: true);
+
+            await _khoa.GiuDongLuotAsync(runId, hanKhoaDong, ct);
             var r = await _luot.GetAsync(runId);
+
+            if (!r.ConLaChu(lanChay))
+            {
+                nhatKy.LogWarning("JOB {Job}: lượt {RunId} không còn là của lần chạy này — không ghi trạng thái.", tenJob, runId);
+                return null;
+            }
+
             var now = _dongHo.Now.ToUniversalTime();
 
             if (!coLoi && r.WindowsDone == r.WindowsTotal)
@@ -134,6 +171,12 @@ public class KhungLuotChay : ITransientDependency
             await uow.CompleteAsync();
 
             return now;
+        }
+        catch (BusinessException ex) when (ex.Code == eCommerceConsts.ErrorCodes.KhongGianhDuocKhoa)
+        {
+            nhatKy.LogError(ex, "JOB {Job}: lượt {RunId} không ghi được trạng thái cuối — dòng để Running, nhịp sau dọn.",
+                tenJob, runId);
+            return null;
         }
     }
 

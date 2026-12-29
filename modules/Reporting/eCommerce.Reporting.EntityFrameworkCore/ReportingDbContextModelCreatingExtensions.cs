@@ -265,6 +265,7 @@ public static class ReportingDbContextModelCreatingExtensions
             b.Property(x => x.CorrelationId).HasMaxLength(64);
             b.Property(x => x.LastErrorCode).HasMaxLength(64);
             b.Property(x => x.IdempotencyKey).IsRequired().HasMaxLength(256);
+            b.Property(x => x.AttemptNo).HasDefaultValue(0);
 
             b.HasIndex(x => new { x.TenantId, x.CreationTime })
                 .HasDatabaseName("IX_RepRunLogs_TenantId_ThoiDiem");

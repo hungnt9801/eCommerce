@@ -102,7 +102,7 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
 
         var key = RepIdempotency.Rebuild(input.Projection, _tenant.Id, input.FromDate, input.ToDate, lyDo);
 
-        var hienCo = await _lanChay.FirstOrDefaultAsync(x => x.IdempotencyKey == key);
+        var hienCo = await TimTheoKhoaAsync(key);
 
         if (hienCo is not null)
         {
@@ -113,10 +113,7 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
         // (partial `WHERE Status IN (0,1)`): đã có lượt `Rebuild` `Queued`/`Running` cùng projection —
         // khoảng/lý do KHÁC nên `IdempotencyKey` khác ⇒ nếu cứ `InsertAsync` sẽ `23505` nổi thành **500**.
         // Trả lượt đang chạy (`AlreadyRequested = true`) để client biết *"một lượt rebuild đang chờ/chạy"*.
-        var dangChay = await _lanChay.FirstOrDefaultAsync(x =>
-            x.JobName == RepRunLog.TenJob.Rebuild
-            && x.Projection == input.Projection
-            && (x.Status == RepRunStatus.Queued || x.Status == RepRunStatus.Running));
+        var dangChay = await TimRebuildDangChayAsync(input.Projection);
 
         if (dangChay is not null)
         {
@@ -138,7 +135,24 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
             CurrentUser.Id,
             key);
 
-        await _lanChay.InsertAsync(run);
+        // Chèn trong UoW RIÊNG, bắt `23505` bên ngoài nó: sau lỗi đó PostgreSQL từ chối mọi lệnh tiếp theo của giao dịch.
+        try
+        {
+            using var uow = UnitOfWorkManager.Begin(requiresNew: true, isTransactional: true);
+
+            await _lanChay.InsertAsync(run);
+            await uow.SaveChangesAsync();
+            await uow.CompleteAsync();
+        }
+        catch (Exception ex) when (LaTrungDuyNhat(ex))
+        {
+            // Hai yêu cầu cùng lúc: bên thua trả lượt của bên thắng. Lượt đó vừa xong nên không còn thấy ⇒ 409, không chèn lại.
+            var kia = await TimTheoKhoaAsync(key) ?? await TimRebuildDangChayAsync(input.Projection);
+
+            return kia is not null
+                ? ChuyenLanChay(kia, alreadyRequested: true)
+                : throw LuotRebuildKhac(input.Projection, null, ex);
+        }
 
         return ChuyenLanChay(run, alreadyRequested: false);
     }
@@ -147,10 +161,33 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
     [Authorize(eCommerceConsts.Permissions.Reports.Rebuild)]
     public async Task<LanChayDto> ResumeRebuildAsync(Guid runId)
     {
-        var run = await LayLanChayAsync(runId);
-        run.YeuCauChayLai();
-        await _lanChay.UpdateAsync(run);
-        return ChuyenLanChay(run, alreadyRequested: false);
+        var projection = default(RepProjection);
+
+        try
+        {
+            using var uow = UnitOfWorkManager.Begin(requiresNew: true, isTransactional: true);
+
+            var run = await LayLanChayAsync(runId);
+            projection = run.Projection;
+            run.YeuCauChayLai();
+
+            if (await TimRebuildDangChayAsync(projection, truLuot: runId) is { } khac)
+            {
+                throw LuotRebuildKhac(projection, khac.Id);
+            }
+
+            await _lanChay.UpdateAsync(run);
+            await uow.SaveChangesAsync();
+            await uow.CompleteAsync();
+
+            return ChuyenLanChay(run, alreadyRequested: false);
+        }
+        catch (Exception ex) when (LaTrungDuyNhat(ex))
+        {
+            var khac = await TimRebuildDangChayAsync(projection, truLuot: runId);
+
+            throw LuotRebuildKhac(projection, khac?.Id, ex);
+        }
     }
 
     /// <inheritdoc />
@@ -676,6 +713,25 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
         var soFact = await AsyncExecuter.CountAsync(factQ.Where(x => x.BusinessDate >= from && x.BusinessDate <= to));
 
         return BamKyChot.Bam(dongKy, soFact);
+    }
+
+    private async Task<RepRunLog?> TimTheoKhoaAsync(string key)
+        => await _lanChay.FirstOrDefaultAsync(x => x.IdempotencyKey == key);
+
+    private async Task<RepRunLog?> TimRebuildDangChayAsync(RepProjection projection, Guid? truLuot = null)
+        => await _lanChay.FirstOrDefaultAsync(x =>
+            x.JobName == RepRunLog.TenJob.Rebuild
+            && x.Projection == projection
+            && x.Id != truLuot
+            && (x.Status == RepRunStatus.Queued || x.Status == RepRunStatus.Running));
+
+    private BusinessException LuotRebuildKhac(RepProjection projection, Guid? runId, Exception? goc = null)
+    {
+        var loi = new BusinessException(eCommerceConsts.ErrorCodes.KhongGianhDuocKhoa, innerException: goc)
+            .WithData("khoa", ReportingLockKeys.Rebuild(_tenant.Id, projection))
+            .WithData("lyDo", "Một lượt rebuild KHÁC cùng phép chiếu đang chờ hoặc đang chạy.");
+
+        return runId is { } id ? loi.WithData("runId", id) : loi;
     }
 
     private async Task<RepRunLog> LayLanChayAsync(Guid runId)
