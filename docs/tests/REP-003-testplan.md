@@ -882,6 +882,109 @@ một `RunId`; lượt thay ô bắt đầu từ ô đã có 50.000 dòng. Thờ
 - Bộ dữ liệu không có dữ liệu bán hàng: phép so `BanHang`, `TonKho` gần như không tốn gì.
 - Chưa có `VongQuay`, `HieuSuatKenh`; đo lại ở lát 8 và trước release.
 
+## 16. Chẩn đoán lượt chốt đầu tiên chậm hơn (`N331`, 30/12/2026, commit `a657f622`, ca tạm không commit)
+
+**Kết luận:** giả thuyết "lượt 1 chậm hơn lượt 2 vì khởi tạo JIT / tiered compilation" **bị bác** ở vai trò nguyên nhân chính. Tắt
+tiered compilation thì lượt 1 vẫn hơn lượt 2 là 9,8 s. Để yên 240 s sau khi gieo (tiered bật) thì còn 2,0 s. Ở lượt đo (d), 9,7 s
+trong 12,9 s chênh lệch là **một** câu đọc trên bảng `ShpShipments` (bộ gieo không có dữ liệu bán hàng) mà PostgreSQL chờ đọc đĩa
+(`IO:DataFileRead`). Riêng số 13,7 s và 13,8 s trước khoá của §15.2 **không tái hiện được** và **chưa giải thích được**. Không sửa
+code, không đổi cách đo `NFR-013`; `NFR-013` vẫn **không đạt**.
+
+### 16.1 Lệnh và cấu hình
+
+Ca tạm `ZzTam_do_N331` (chỉ phần `NFR-013`, gieo như §15.1), đã xoá khỏi `test/` và build lại `Release` (0 warning, 0 error).
+
+```bash
+dotnet build test/eCommerce.IntegrationTests -c Release
+dotnet test test/eCommerce.IntegrationTests -c Release --no-build --filter "FullyQualifiedName~ZzTam_do_N331"
+```
+
+Bốn đợt, mỗi đợt một tiến trình và một container mới, ba lượt chốt, cả bốn exit 0:
+
+| Đợt | Khác §15.1 | RAM trống lúc bắt đầu | Đo thêm |
+|---|---|---|---|
+| (a) | không | 2,8 GB | JIT, GC, CPU, mốc từng loại câu lệnh |
+| (b) | `DOTNET_TieredCompilation=0` (chỉ để tách nguyên nhân) | 5,1 GB | như (a) |
+| (c) | chờ 240 s giữa gieo xong và lượt 1 | 4,5 GB | thêm câu trên 1 s và lấy mẫu `pg_stat_activity` mỗi 250 ms |
+| (d) | không (như (a)) | 5,4 GB | như (c) |
+
+Bản ca đo giữ ở `%TEMP%\n331\ZzTamDoN331Tests.cs`; `r.ps1 -Dot <tên> [-Tiered 0] [-Cho 240]` chạy tách rời, exit code ở
+`<tên>.exit`, số đo ở `<tên>.log`.
+
+### 16.2 Số đo từng lượt (đo)
+
+`DurationMs` và `BalanceMs` lấy từ log "Chốt kỳ xong". "JIT trong khoá" là `JitInfo.GetCompilationTime` của cả tiến trình, gồm cả
+biên dịch nền, nên không phải toàn bộ là thời gian lượt chốt phải chờ. "Trước khoá" là từ lúc gọi tới lúc thấy khoá 3201.
+
+| Đợt, lượt | `DurationMs` | `BalanceMs` | `DurationMs` − `BalanceMs` | GC dừng trong khoá | JIT trong khoá (số hàm) | Trước khoá (JIT) |
+|---|---|---|---|---|---|---|
+| (a) 1 | 50.760 | 25.320 | 25.440 | 4.196 | 7.071 (11.891) | 3.086 (2.061) |
+| (a) 2 | 22.437 | 3.743 | 18.694 | 4.098 | 1.997 (2.642) | 68 (3) |
+| (a) 3 | 22.598 | 3.843 | 18.755 | 4.205 | 637 (922) | 54 (31) |
+| (b) 1 | 34.776 | 3.814 | 30.962 | 4.112 | 1.360 (3.302) | 2.126 (1.669) |
+| (b) 2 | 24.960 | 3.664 | 21.296 | 4.075 | 4 (9) | 56 (2) |
+| (b) 3 | 24.520 | 3.798 | 20.722 | 4.072 | 1 (6) | 59 (1) |
+| (c) 1 | 26.585 | 4.450 | 22.135 | 4.492 | 6.464 (14.109) | 1.344 (749) |
+| (c) 2 | 24.604 | 4.444 | 20.160 | 4.177 | 2.495 (3.371) | 56 (3) |
+| (c) 3 | 22.816 | 3.811 | 19.005 | 4.085 | 767 (1.306) | 59 (1) |
+| (d) 1 | 35.490 | 4.258 | 31.232 | 4.280 | 6.637 (14.801) | 1.759 (918) |
+| (d) 2 | 22.585 | 3.724 | 18.861 | 4.110 | 2.276 (3.064) | 58 (3) |
+| (d) 3 | 22.330 | 3.612 | 18.718 | 4.068 | 822 (1.175) | 61 (27) |
+
+Đơn vị ms. Giao dịch ghi chờ khoá chạm hạn 30 s (`eCommerce:Lock:0001`) ở lượt 1 của (a), (b), (d); mọi lượt khác lấy được khoá.
+
+**Chỗ lượt 1 mất thời gian:**
+
+| Đợt | Câu lệnh lâu bất thường ở lượt 1 | Ở lượt 2 | Ghi chú |
+|---|---|---|---|
+| (a) | câu số dư đầu 24.353 ms | 3.374 ms | đợt này không lấy mẫu trạng thái chờ |
+| (b) | một câu đọc `RepPeriodCloses` ngay sau khoá khoảng 7,2 s | cả 4 câu cộng 5 ms | CPU tiến trình chỉ tăng 0,5 s trong khoảng đó; không lấy mẫu trạng thái chờ |
+| (c) | không câu nào bất thường | | câu số dư đầu 3.797 ms |
+| (d) | câu đọc `ShpShipments` đầu tiên 9.725 ms | cả 31 câu dưới 0,3 s | 37 mẫu `IO:DataFileRead` cho đúng câu này |
+
+Phần khởi tạo lần đầu **còn lại** khi không có câu kẹt (đợt (c)): lượt 1 hơn lượt 2 là 2,0 s, hơn lượt 3 là 3,8 s. Đoạn từ khoá tới
+câu đọc theo ngày đầu tiên mất khoảng 1,5 s ở lượt 1 và dưới 0,1 s ở lượt sau.
+
+### 16.3 Đọc số (suy ra)
+
+- **Bác giả thuyết JIT / tier0:** (b) biên dịch tối ưu ngay lần đầu, JIT trong khoá chỉ 1,4 s, lượt 1 vẫn hơn lượt 2 là 9,8 s. Lượt
+  2 và 3 của (b) chậm hơn (a) khoảng 2 s (không còn PGO), nên (b) không dùng làm số `NFR`.
+- **Phần chênh lớn là trạng thái máy ngay sau khi gieo:** có bằng chứng trực tiếp ở (d) (`IO:DataFileRead`). Việc đĩa còn bận vì
+  ghi trả 2,3 GB vừa gieo (`fsync` tắt) là **suy ra**, chưa đo I/O của máy chủ. Câu kẹt ở (a), (b) chưa có mẫu trạng thái chờ.
+- Mỗi cấu hình chỉ một đợt, nên 2,0 s của (c) không đủ để nói khoảng dao động. Đợt (c) cũng cho thấy lượt 2 và 3 chênh nhau 1,8 s.
+- **§15.2 chưa giải thích được:** đợt `N330` có tổng thời gian câu lệnh lượt 1 và lượt 2 gần bằng nhau (13,5 s và 13,0 s), nên 13,7 s
+  đó nằm **ngoài** câu lệnh, khác hiện tượng ở (b), (d). Trước khoá ở bốn đợt này là 1,3–3,1 s (chủ yếu JIT và khởi tạo), không lặp
+  lại 13,8 s. Không còn dữ liệu để tách.
+
+### 16.4 Ước thời gian còn giữ khoá sau B1, B2 (`REP-003-arch` §5.6)
+
+**Đo:** `DurationMs`, `BalanceMs`, `MovementMs`, `ReadModelMs`, khoảng cách giữa hai ngày liền nhau. **Suy ra:** mọi số trong hai
+cột ước.
+
+- **Sau B1** = `DurationMs` − `BalanceMs`. Giả định: không phải quét lại số dư dưới khoá, câu kiểm lại không đáng kể, phần khác
+  không đổi.
+- **Sau B2** = số sau B1 trừ khoảng 5 s. Ngày 2 tới 31: mỗi ngày khoảng 490–540 ms, trong đó đọc khoảng 310–370 ms
+  (`(MovementMs + ReadModelMs) / 31`) và phần còn lại khoảng 170–180 ms. Đọc song song bớt được **nhiều nhất** phần nhỏ hơn, nhân 30
+  ngày. Đây là cận trên: chưa tính GC dừng cả hai luồng và tranh 4 nhân.
+
+| Lượt 1 của | Đo được | Ước sau B1 | Ước sau B2 |
+|---|---|---|---|
+| §15.2 (`N330`) | 36,2 s | 32,2 s | khoảng 27 s |
+| (a) | 50,8 s | 25,4 s | khoảng 20 s |
+| (d) | 35,5 s | 31,2 s | khoảng 26 s |
+| (c), đã để yên 240 s | 26,6 s | 22,1 s | khoảng 17 s |
+| Lượt 2, 3 của (a), (c), (d) | 22,3–24,6 s | 18,7–20,2 s | khoảng 13–15 s |
+
+- Với cấu hình §15.1 (đo ngay sau khi gieo), B1 một mình vẫn vượt 30 s ở 2 trong 3 mẫu lượt 1 (§15.2 và (d); (a) thì đạt).
+- Sau B2 cả ba mẫu dưới 30 s, nhưng dư chỉ khoảng 3–4 s ở hai mẫu xấu. Một câu kẹt đọc đĩa dài hơn vẫn đủ làm vượt, và B1, B2
+  không nhắm vào câu kiểu đó.
+
+### 16.5 Giới hạn và câu hỏi mở
+
+- Như §15.4. Ca đo thêm việc lấy mẫu ở (c), (d).
+- Thêm khoảng chờ sau khi gieo là **đổi cách đo** `NFR-013` (`REP-003-arch` §9.1): chưa áp, cần `arch` hoặc người quyết. Đề xuất: số
+  chính thức giữ cấu hình §15.1; đợt đo lại sau B1 ghi thêm một đợt có chờ để tách dư âm của việc gieo.
+
 ## Negative control
 | Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
 |---|---|---|---|---|---|
