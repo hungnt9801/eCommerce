@@ -1126,7 +1126,7 @@ trang khi RAM ít là **giả thuyết, chưa đo**.
 ## 19. Lát `5c` bậc `B2`: đọc trước đúng một ngày kế (`REP-003-arch` §5.6, §9.1 ca (ix); `D-744`)
 
 Chạy ngày 30/12/2026 trên cây làm việc chưa commit, nền `03439dfd`. Lượt này **chưa** chạy đột biến và **chưa** đo hiệu năng
-(`NFR-013`, `NFR-002`).
+(`NFR-013`, `NFR-002`). Đột biến chạy sau khi commit mã, ngày 31/12/2026: §19.5, §19.7.
 
 ### 19.1 Test
 
@@ -1188,12 +1188,12 @@ Một lượt ghi làm rào giữ khoá 3201; chốt kỳ đứng ở `GiuDeChot
   của một tenant chỉ vài lượt, nên riêng chúng khó làm cạn pool; rủi ro xảy ra khi pool đã gần đầy vì tải chung.
 - Chưa có hướng sửa trong §5.6; lùi về đọc tuần tự khi không mở được kết nối là đổi hành vi của ca (ix), thuộc `arch`/`DEC`.
 
-### 19.5 Đột biến sẽ chạy (**chưa chạy**; chạy sau khi commit mã)
+### 19.5 Đột biến `NC-134` … `NC-147` (đã chạy, kết quả ở §19.7)
 
 `BoSo` = `BoSo/BoSoTonKhoNgay.cs`, `DC` = `DoiChieuBaoCaoService.cs`, trong `modules/Reporting/eCommerce.Reporting.Application`.
 Lọc ca: `FullyQualifiedName~D744_ix_` kèm tên dưới đây.
 
-| Mã dự kiến | Tệp | `-Find` | `-Replace` | Ca phải đỏ |
+| Mã | Tệp | `-Find` | `-Replace` | Ca phải đỏ |
 |---|---|---|---|---|
 | NC-134 | `BoSo` | `await ((Task)t.Anh).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);` | `await Task.CompletedTask;` | `U` `DungDocTruoc_huy` |
 | NC-135 | `BoSo` | `await t.Huy.CancelAsync().ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);` | `await Task.CompletedTask;` | `U` `DungDocTruoc_huy` |
@@ -1217,6 +1217,36 @@ Lọc ca: `FullyQualifiedName~D744_ix_` kèm tên dưới đây.
   `CancellationTokenSource`).
 - Request bị huỷ giữa lúc đọc trước không có ca qua HTTP; đường dừng kiểm ở ca `DungDocTruoc_huy` và `luot_doi_chieu_loi`.
 - `NFR-013` đo lại sau `B2` ở §20. `NFR-002` chưa đo lại sau `B2`.
+
+### 19.7 Kết quả đối chứng âm (31/12/2026, cây sạch `77ed0cfc`)
+
+`tools/agents/negative-control.ps1`, đúng bảng §19.5, không sửa ca nào. **14/14 đỏ rồi xanh**; 14 log đỏ đều là một
+`[FAIL]` với 0 `error CS`. Dòng bằng chứng: bảng "Negative control" cuối tệp.
+
+| Mã | Đỏ vì |
+|---|---|
+| NC-134 | `DungDocTruocAsync` xong khi tác vụ còn chạy (`Assert.False`) |
+| NC-135 | tác vụ không thấy huỷ (`TimeoutException` sau 10 s) |
+| NC-136 | lượt lỗi ra ngay, không chờ bộ so dừng (`Assert.False`) |
+| NC-137 | ngày 3 bắt đầu đọc khi tác vụ ngày 2 chưa xong |
+| NC-138 | đọc quá `denNgay` của `BatDocTruoc` (ca `2, 4`) |
+| NC-139 | đọc quá `denNgay` của lượt so (ca `4, 2`) |
+| NC-140 | đọc trước cả 29/12 (hôm nay) |
+| NC-141 | tenant lúc đọc trước là `null` |
+| NC-142 | UoW mở với `requiresNew: false` |
+| NC-143 | UoW mở có giao dịch |
+| NC-144 | đường chốt kỳ không bật đọc trước |
+| NC-145 | Host thật: stack lỗi không còn `DocMotNgayAsync` |
+| NC-146 | đối chiếu tay bật đọc trước |
+| NC-147 | Host thật: nuốt lỗi ⇒ ảnh tồn rỗng ⇒ `BusinessException` (chốt bị từ chối vì lệch) thay cho lỗi gốc `InvalidCastException` |
+
+Sau đột biến, cùng cây:
+
+| Lệnh | Kết quả |
+|---|---|
+| `dotnet build eCommerce.slnx --no-incremental` | exit 0; 0 error; 7 warning (bằng §19.2) |
+| `dotnet test test/eCommerce.Tests --no-build` | exit 0; 6840/6840 |
+| `dotnet test test/eCommerce.IntegrationTests --no-build --filter FullyQualifiedName~ReportingCongKyChotHostTests` | exit 0; 163/163 |
 
 ## 20. Đo lại `NFR-013` sau `B2` và chẩn đoán quãng đứng (30–31/12/2026, commit `bb43d28f`, ca tạm không commit)
 
@@ -1406,3 +1436,17 @@ chờ đọc trang từ đĩa.
 | 2026-12-30 | NC-132 | modules/Reporting/eCommerce.Reporting.Application/DoiChieuBaoCaoService.cs:101 | B1: bo qua bo so da chuan bi | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_quet_so_du_TRUOC | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-30 | NC-133 | modules/Reporting/eCommerce.Reporting.Application/DoiChieuBaoCaoService.cs:101 | B1: doi chieu tay cung quet truoc | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_doi_chieu_tay | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-30 | NC-116 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:117 | B1: bo cau kiem lai, luon dung so quet truoc (PostgreSQL that) | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~D744_viii_but_toan_lui | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-134 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:171 | B2: BoDocTruocAsync khong cho tac vu doc truoc dung han | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~D744_ix_DungDocTruoc_huy | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-135 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:170 | B2: BoDocTruocAsync khong huy tac vu doc truoc | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~D744_ix_DungDocTruoc_huy | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-136 | modules/Reporting/eCommerce.Reporting.Application/DoiChieuBaoCaoService.cs:169 | B2: luot doi chieu khong dung doc truoc o finally | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~D744_ix_luot_doi_chieu_loi | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-137 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:113 | B2: tao tac vu ke truoc khi tac vu hien tai xong | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~D744_ix_khong_bao_gio_hai_tac_vu | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-138 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:121 | B2: bo chan denNgay cua BatDocTruoc | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~D744_ix_khong_doc_truoc_qua_denNgay | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-139 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:121 | B2: bo chan denNgay cua luot so | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~D744_ix_khong_doc_truoc_qua_denNgay | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-140 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:121 | B2: doc truoc ca hom nay | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~D744_ix_khong_doc_truoc_hom_nay | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-141 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:208 | B2: pham vi doc truoc khong doi ve tenant cua luot chot | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~D744_ix_khong_loi | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-142 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:209 | B2: UoW doc truoc khong requiresNew | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~D744_ix_khong_loi | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-143 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:209 | B2: UoW doc truoc co giao dich | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~D744_ix_khong_loi | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-144 | modules/Reporting/eCommerce.Reporting.Application/DoiChieuBaoCaoService.cs:86 | B2: chot ky khong bat doc truoc | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~D744_ix_chi_chot_ky_bat_doc_truoc | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-146 | modules/Reporting/eCommerce.Reporting.Application/DoiChieuBaoCaoService.cs:104 | B2: doi chieu tay cung bat doc truoc | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~D744_ix_chi_chot_ky_bat_doc_truoc | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-145 | modules/Reporting/eCommerce.Reporting.Application/DoiChieuBaoCaoService.cs:86 | B2: chot ky khong bat doc truoc (PostgreSQL that) | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~D744_ix_tac_vu_doc_truoc_loi | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-147 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:222 | B2: tac vu doc truoc nuot loi, tra anh ton rong (PostgreSQL that) | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~D744_ix_tac_vu_doc_truoc_loi | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
