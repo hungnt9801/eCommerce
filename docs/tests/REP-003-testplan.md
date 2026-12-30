@@ -575,6 +575,162 @@ dụng. Nguyên nhân (change tracker hay phần việc khác của UoW) **chưa
 - Mỗi số của `NFR-002` là một lượt đo.
 - Chưa đo lại với `VongQuay`, `HieuSuatKenh` (lát `8`) và chưa đo trước release (`REP-003-arch` §11).
 
+## 13. Lát `5c` bước 1: đo tách phần (30/12/2026, commit `4b6ee498`, ca tạm không commit; `D-743` (4))
+
+Chỉ đo. Không sửa `modules/`, `src/`, `shared/`, không gắn đồng hồ vào code sản phẩm.
+
+### 13.1 Lệnh và cấu hình
+
+```bash
+dotnet build test/eCommerce.IntegrationTests -c Release
+dotnet test test/eCommerce.IntegrationTests -c Release --no-build --filter "FullyQualifiedName~ZzTam_do_N330_a"
+dotnet test test/eCommerce.IntegrationTests -c Release --no-build --filter "FullyQualifiedName~ZzTam_do_N330_b"
+```
+
+Máy, Docker, PostgreSQL, bản `Release`, workstation GC như §12.1. Ca tạm `ZzTamDoN330Tests.cs`, `ZzTamDoN330bTests.cs` đã xoá.
+Đo từ ngoài: `DiagnosticListener` của EF (`SaveChanges`, `DetectChanges`, commit), `ActivitySource` của Npgsql (từng câu), đăng ký
+`ILocalEventBus` (mốc sự kiện đầu, cuối), reflection để gọi đúng hàm nội bộ. Gói ABP `10.7.0`.
+
+### 13.2 `NFR-002`: đường ghi `BoGhiTonKhoNgay`, ghi ô mới
+
+Gọi `GhiNgayAsync` trong một UoW giao dịch, rồi `uow.SaveChangesAsync()`, rồi `uow.CompleteAsync()`. Tenant riêng mỗi cỡ, không có
+lịch sử, `2n` bút toán trong ngày, hai dòng giá vốn mỗi SKU. Mỗi số là một lượt.
+
+| Số dòng `n` | Tổng | `GhiNgayAsync` | trong đó `InsertManyAsync` | `SaveChanges` riêng | `CompleteAsync` | trước sự kiện đầu | phát sự kiện | sau sự kiện cuối | commit DB |
+|---|---|---|---|---|---|---|---|---|---|
+| 5.000 | 4,5 s | 1,9 s | 1,6 s | 0,11 s | **2,3 s** | 2,0 s | 0,13 s | 0,16 s | < 0,01 s |
+| 10.000 | 13,5 s | 3,3 s | 2,6 s | 0,21 s | **9,9 s** | 9,4 s | 0,21 s | 0,30 s | < 0,01 s |
+| 25.000 | 84,4 s | 8,5 s | 7,1 s | 0,53 s | **75,0 s** | 73,9 s | 0,55 s | 0,54 s | < 0,01 s |
+| 50.000 | 373,8 s | 23,4 s | 19,4 s | 1,43 s | **348,0 s** | 345,1 s | 1,28 s | 1,66 s | 0,03 s |
+
+Cỡ 5.000-25.000 của bảng trên và cột `ChangeTracker.Clear()` bên dưới lấy từ lần chạy thứ nhất (dừng tay sau cỡ 25.000 để sửa
+ca tạm: cột xoá sự kiện xoá nhầm danh sách rỗng); cỡ 50.000 và hai cột `GetEventsRecords` lấy từ lần chạy thứ hai.
+
+`CompleteAsync` tăng theo **bậc hai** (gấp đôi số dòng từ 25.000 lên 50.000 thì gấp 4,6 lần). Lượt 50.000 ở đây chậm hơn §12.3
+(348 s so với 269 s), mỗi số chỉ một lượt nên không kết luận thêm.
+
+**Tách nguyên nhân** (cùng đường ghi, chỉ đổi một thứ ngay trước `CompleteAsync`):
+
+| `n` | Sản phẩm: `CompleteAsync` | `ChangeTracker.Clear()` trước đó | `UnitOfWork.GetEventsRecords` gọi riêng | `CompleteAsync` sau khi xoá danh sách sự kiện chờ |
+|---|---|---|---|---|
+| 5.000 | 2,3 s | 2,3 s | **1,8 s** | 0,11 s |
+| 10.000 | 9,9 s | 8,6 s | **8,9 s** | 0,22 s |
+| 25.000 | 75,0 s | 76,9 s | **70,8 s** | 0,59 s |
+
+- **Giả thuyết change tracker bị bác.** Xoá tracker (75.000 mục ở cỡ 25.000) thì thời gian không đổi. Để nguyên tracker, chỉ xoá
+  danh sách sự kiện chờ thì `CompleteAsync` còn dưới 1 s.
+- **Nguyên nhân:** ABP giữ một sự kiện `EntityCreated` cho mỗi entity trong `LocalEventWithPredicates`; lúc `CompleteAsync`,
+  `UnitOfWork.GetEventsRecords` khử trùng bằng `List.FindIndex` cho từng sự kiện (đọc IL: `FindIndex`, `Add`, `set_Item`), tức `O(n²)`.
+  Phát sự kiện thật chỉ 1,3 s ở cỡ 50.000. Commit không đáng kể.
+- Hệ quả cho cách sửa: chèn theo lô bằng `InsertManyAsync` kèm `ChangeTracker.Clear()` **không** giải quyết; đường chèn phải không
+  phát sự kiện entity của ABP.
+
+**Chèn không qua ABP** (giữ nguyên `BoGhiTonKhoNgay`, chỉ thay lời gọi `InsertManyAsync` bằng proxy của ca tạm; cùng UoW, cùng giao
+dịch, `Id`, `TenantId`, `RunId` lấy từ đúng entity bộ ghi dựng). Tổng gồm cả `SaveChanges` và `CompleteAsync`:
+
+| `n` | `COPY` nhị phân: tổng / riêng chèn | `INSERT ... unnest` lô 10.000 qua `ExecuteSqlRawAsync`: tổng / riêng chèn |
+|---|---|---|
+| 5.000, ô mới | 2,4 s (lượt đầu, có JIT) / 0,23 s | 0,75 s / 0,15 s |
+| 10.000, ô mới | 1,6 s / 0,24 s | 1,2 s / 0,24 s |
+| 25.000, ô mới | 3,0 s / 0,29 s | 2,8 s / 0,49 s |
+| 50.000, ô mới | **6,6 s** / 0,67 s | **7,3 s** / 1,5 s |
+| 50.000, thay ô | **6,6 s** / 1,2 s | **8,8 s** / 1,9 s |
+
+- Ở mọi cỡ, mọi cách ghi ra cùng một băm nội dung ô (mọi cột trừ `Id`, giờ ghi, `RunId`); một `RunId`, `n` `Id` phân biệt.
+- Lượt không commit (đã xoá và chèn xong rồi bỏ UoW) ⇒ ô cũ còn đủ `n` dòng, cùng băm: cả hai đường nằm trong giao dịch của UoW.
+- Phần còn lại của 6,6 s có `DetectChanges` khoảng 2 s trên 100.000 entity `CostPrice` mà adapter giá vốn để lại trong tracker.
+
+### 13.3 `NFR-013`: `ClosePeriodAsync` 31 ngày, bộ 5 triệu bút toán của §12.1
+
+Gieo lại đúng cỡ §12.1 (5.000.000 bút toán, 50.000 SKU, 1.550.000 dòng ảnh, 100.000 dòng giá vốn; DB 2.338 MB). `SQL` gieo viết
+lại nên thứ tự vật lý trên đĩa có thể khác lần §12.
+
+**Ba lượt chốt thật** (cách đo §12.2, mỗi lượt 0 dòng lệch ở trạng thái `DaChot`, mở lại giữa các lượt):
+
+| Lượt | `DurationMs` | `BalanceMs` | `MovementMs` | `CostMs` | `ReadModelMs` | Ngoài bốn phần | Giao dịch ghi chờ khoá 3201 |
+|---|---|---|---|---|---|---|---|
+| 1 (lạnh) | **61.730** | 17.081 | 8.684 | 6.130 | 5.021 | 24.814 | 30.045 ms, `eCommerce:Lock:0001` |
+| 2 | 49.888 | 3.819 | 8.184 | 4.524 | 4.421 | 28.940 | 30.009 ms, `eCommerce:Lock:0001` |
+| 3 | 42.834 | 5.702 | 7.391 | 4.490 | 4.130 | 21.121 | 30.012 ms, `eCommerce:Lock:0001` |
+
+**Thời gian từng câu** (`ActivitySource` Npgsql: gồm cả thời gian ứng dụng đọc hết dòng):
+
+| Câu | Số lần | Lượt 1 (lạnh) | Lượt 2 | Lượt 3 | `EXPLAIN ANALYZE` phía máy chủ |
+|---|---|---|---|---|---|
+| Số dư đầu (`InvStockLedger`) | 1 | 16,3 s | 3,5 s | 5,3 s | 5,3 s; quét tuần tự song song, sắp xếp tràn đĩa (`work_mem` 4 MB) |
+| Phát sinh ngày | 31 | 6,1 s | 6,1 s | 5,4 s | 0,10 s mỗi ngày |
+| Ảnh tồn (`RptInventoryDailySnapshots`) | 31 | 3,2 s | 2,5 s | 2,4 s | 0,014 s mỗi ngày |
+| Giá vốn (`PrcCostPrices`) | 25 | 1,6 s | 1,4 s | 1,5 s | không đo lại (§12.2: 2 ms) |
+| Mọi câu khác | | 1,0 s | 0,3 s | 0,6 s | |
+| **Tổng, trừ chờ khoá** | | **28,2 s** | 13,8 s | 15,2 s | |
+
+**Tách pha** (ca tạm đi đúng thứ tự `ClosePeriodAsync` → `DoiChieuMotNgayAsync` → `SoNgayAsync`, gọi đúng dịch vụ và hàm của sản phẩm;
+`C` = như `B` nhưng đọc `CostPrice` không theo dõi bằng `DisableTracking()`):
+
+| Pha | `B` lượt 1 | `B` lượt 2 | `C` lượt 1 | `C` lượt 2 | GC (`B` lượt 2) | Cấp phát |
+|---|---|---|---|---|---|---|
+| Số dư đầu: câu và cộng trong reader | 11,66 | 9,85 | 6,73 | 5,14 | 0,3 | 229 MB |
+| Phát sinh 31 ngày: câu và DTO trong reader | 17,53 | 9,12 | 9,13 | 9,22 | 1,2 | 1.325 MB |
+| `AnhXaSoCai` (số dư và phát sinh) | 0,39 | 0,39 | 0,86 | 1,15 | 0,3 | 237 MB |
+| **`TinhTonNgay.Tinh` 31 ngày** | **23,34** | **15,50** | **11,69** | **11,26** | 3,2 | 2.671 MB |
+| `CuoiNgay.ToList` | 0,16 | 0,04 | 0,04 | 0,04 | 0 | 12 MB |
+| Giá vốn `NapAsync` (gồm câu `DB`) | 6,70 | 6,90 | 4,83 | 5,78 | 1,9 | 1.074 MB (`C`: 897) |
+| Ảnh tồn: câu và materialize | 9,64 | 5,43 | 5,42 | 6,00 | 1,2 | 1.217 MB |
+| `So()` so trong bộ nhớ | 2,51 | 1,54 | 2,03 | 1,84 | 0,3 | 364 MB |
+| Đọc dòng lệch mở | 0,30 | 0,08 | 0,07 | 0,08 | 0 | |
+| Bộ so `BanHang` | 0,73 | 0,47 | 0,19 | 0,23 | 0 | |
+| Bộ so `TonKho` | 0,00 | 0,00 | 0,00 | 0,00 | 0 | |
+| `LuuDoiChieuAsync` | 0,80 | 0,75 | 0,00 | 0,00 | 0,1 | 358 MB |
+| Đếm dòng lệch, băm kỳ | 0,03 | 0,01 | 0,01 | 0,01 | 0 | |
+| `uow.CompleteAsync` (lưu, sự kiện, commit) | 0,91 | 0,84 | 0,00 | 0,00 | 0,1 | 357 MB |
+| **Tổng** (giây) | **74,7** | **50,9** | **41,0** | **40,8** | 8,7 | |
+| Entity trong tracker lúc lưu | 100.000 | 100.000 | 0 | 0 | | |
+
+- Phần "chưa rõ" của §12.2 chủ yếu là `TinhTonNgay` (11-23 s; §12 suy ra khoảng 14 s), rồi `So()` 1,5-2,5 s, hai lần lưu 1,6 s
+  do 100.000 entity `CostPrice` nằm trong tracker, `AnhXaSoCai` 0,4-1,1 s. Hai bộ so cũ, băm, commit không đáng kể (bộ này không
+  có dữ liệu bán hàng).
+- Cùng một việc, `TinhTonNgay` dao động 11-23 s giữa các lượt: số đo nhiễu lớn (GC và tải nền của máy).
+
+**Thử trong bộ nhớ** (ca tạm, 31 ngày, cùng đầu vào): bản `TinhTonNgay` một vòng qua phát sinh, không tạo danh sách cho từng khoá
+⇒ **12,0 s → 2,5 s** (GC 2,9 → 0,8 s; 2.671 → 742 MB), kết quả trùng từng dòng ở cả 31 ngày. Đọc ảnh tồn 31 ngày bằng Npgsql thô:
+3,0 s (so với 5,4-6,0 s qua EF).
+
+**`< 30 s` theo số đo này:** **chưa thấy đường đạt chắc chắn** trong giới hạn của `D-743` (6). Đoạn sau là **suy ra, chưa đo**:
+
+| Việc | Tiết kiệm | Cơ sở |
+|---|---|---|
+| `TinhTonNgay` một vòng | 9,5 s (lượt chậm có thể tới 15-20 s) | đo trong ca tạm, chưa đo trong chốt kỳ thật |
+| Giá vốn không theo dõi | khoảng 3 s | đo (`B` so `C`), lẫn nhiễu |
+| Đọc ảnh tồn không qua EF (cổng mới ở `Reporting`) | khoảng 2,4 s | sàn Npgsql thô |
+| Tối ưu `So()`, `AnhXaSoCai` | khoảng 1 s | chưa thử |
+
+Cộng khoảng 16 s (nhiều nhất chừng 25 s). Lượt ấm (43-50 s) còn khoảng 27-34 s, sát ngưỡng. **Lượt lạnh, là lượt lấy số lớn nhất**
+(61,7 s lần này, 72,3 s ở §12), còn khoảng **37-55 s**. Riêng câu lệnh ở lượt lạnh đã 28 s (§12: khoảng 32 s), phần lớn là câu số dư
+và 1,8 triệu dòng phát sinh phải materialize. Hướng chưa đo, cần `arch`: `work_mem` cho riêng câu số dư; đọc trước ngày kế song song
+với phần tính (kết nối riêng).
+
+### 13.4 `NFR-002` ước sau khi sửa, trên bộ 5 triệu bút toán
+
+Một ngày 100.000 bút toán × 50.000 SKU (05/11/2026), `GhiNgayAsync` rồi lưu và commit, chèn qua proxy như §13.2, mỗi số một lượt:
+
+| Cách chèn | Ô mới | Thay ô |
+|---|---|---|
+| `COPY` | 21,3 s | 20,9 s |
+| `unnest` | 20,6 s | 12,1 s |
+
+Trong đó chèn chỉ 1,0-1,8 s; phần lớn là câu số dư đầu. Đây **không** phải đường `POST rebuild` + worker của §12.3: `5c` phải đo lại
+đúng đường đó sau khi sửa.
+
+### 13.5 Giới hạn
+
+- Như §12.4 (`fsync` tắt, workstation GC, một máy 4 nhân, một tenant).
+- Máy có tải nền (trình duyệt, RustDesk; `LoadPercentage` đo được 42-62 % lúc không chạy ca). Không tắt tiến trình của người dùng.
+  Các lượt dao động mạnh; mỗi ô là một lượt.
+- Lượt `§13.2` nghe **mọi** sự kiện `DiagnosticListener` của EF nên EF phải dựng dữ liệu sự kiện cho từng entity, số tuyệt đối có thể
+  cao hơn thật (50.000 dòng: 374 s so với 294 s ở §12.3). `§13.3`, `§13.4` chỉ bật sáu sự kiện cần, và ba lượt chốt thật không nghe EF.
+  Kết luận `O(n²)` không phụ thuộc điểm này (đo riêng `GetEventsRecords`).
+- Bộ 5 triệu không có dữ liệu bán hàng: phép so `BanHang`, `TonKho` gần như không tốn gì.
+
 ## Negative control
 | Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
 |---|---|---|---|---|---|
