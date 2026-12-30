@@ -473,10 +473,107 @@ từ `modules/Reporting/`; `App` = `eCommerce.Reporting.Application`, `Dom` = `e
 
 ### 11.5 Chưa phủ / nợ
 
-- Số đo `NFR-013` và đo lại `NFR-002` (`REP-003-arch` §9.1 hàng `5b`): **chưa đo** ở lượt `qa` này.
+- Số đo `NFR-013` và đo lại `NFR-002` (`REP-003-arch` §9.1 hàng `5b`): đã đo, **không đạt**, xem §12.
 - `CorrelationId` trong log đường HTTP (§11.2): lệch SRS §13, chờ quyết người sửa. Cột `RepRunLogs.CorrelationId` cũng không được chỗ nào trong `modules/Reporting` gán (có từ trước lát này).
 - Hai Host với Redis thật cùng chạy L3: chưa có ca (hàng `5b` không đòi); phần kiểm lại dưới khoá đo bằng khoá giả.
 - "Một phép chiếu hỏng không chặn phép chiếu kế" chỉ đo được khi có phép chiếu thứ hai (lát `7b`, `8`).
+
+## 12. Đo `NFR-013` và đo lại `NFR-002` (30/12/2026, commit `02dd722e`, ca tạm không commit)
+
+**Kết luận:** `NFR-013` **không đạt** (lớn nhất 72,3 s, ngưỡng 30 s). `NFR-002` **không đạt trên bộ dữ liệu `NFR-013`** (316,9 s và
+315,0 s, ngưỡng dưới 300 s); trên tenant không có lịch sử thì đạt sát ngưỡng (289,0 s và 287,7 s). Chưa sửa code, chưa nới ngưỡng.
+
+### 12.1 Lệnh và cấu hình
+
+```bash
+dotnet build test/eCommerce.IntegrationTests -c Release
+DO_SKU=50000 dotnet test test/eCommerce.IntegrationTests -c Release --no-build --filter "FullyQualifiedName~ZzTam_do_N329"
+```
+
+Kết quả ca: `Passed: 1, Total: 1`, 39 phút 37 giây. Tệp ca tạm `ZzTamDoN329Tests.cs` đã xoá sau khi đo. Ca chỉ ghi số đo, không
+khẳng định ngưỡng, nên `Passed` không có nghĩa là đạt `NFR`.
+
+| Mục | Giá trị |
+|---|---|
+| Máy | Xeon E3-1226 v3 3,30 GHz (4 nhân, 4 luồng), RAM 19,9 GB (trống 4,6 GB lúc bắt đầu), Windows 10, SDK 10.0.404 |
+| Docker | Docker Desktop (WSL2), 4 CPU, 9,7 GB. Container dev `ecommerce-postgres`/`ecommerce-redis` vẫn chạy, không dùng tới |
+| PostgreSQL | `postgres:17-alpine` 17.12 của Testcontainers, DB riêng; `shared_buffers` 128 MB, `work_mem` 4 MB, **`fsync`, `synchronous_commit`, `full_page_writes` đều `off`** |
+| Bản build | `Release` (JIT có tối ưu), chạy trong `testhost` với **workstation GC**. Host thật chưa đo |
+
+**Dữ liệu** (gieo bằng `generate_series`, rồi `VACUUM ANALYZE` và `CHECKPOINT`; DB 2.531 MB, `InvStockLedger` kèm index 1.886 MB):
+
+- 5.000.000 bút toán, 50.000 SKU trong một kho (25 lô giá vốn mỗi lượt chốt). 3.214.400 trước kỳ, trải 180 ngày; 1.785.600 trong
+  kỳ 01–31/10/2026, mỗi ngày 57.600. Sáu loại bút toán, câu số dư trả 300.000 nhóm.
+- 1.550.000 dòng ảnh tồn của 31 ngày, số tính bằng SQL độc lập với code sản phẩm; 100.000 dòng giá vốn đã duyệt (đổi giá 16/10).
+  Cả ba lượt chốt đều 0 dòng lệch.
+- Không gieo dữ liệu bán hàng, nên phép so `BanHang`, `TonKho` gần như không tốn gì. Số dưới đây chỉ có tải của `TonKhoNgay`.
+
+### 12.2 `NFR-013`: `ClosePeriodAsync` 31 ngày (mở lại kỳ giữa các lượt)
+
+| Lượt | `DurationMs` | `BalanceMs` | `MovementMs` | `CostMs` | `ReadModelMs` | Ngoài bốn phần | Giao dịch ghi chờ khoá 3201 |
+|---|---|---|---|---|---|---|---|
+| 1 (cache lạnh) | **72.299** | 9.672 | 11.242 | 5.668 | 13.918 | 31.799 | 30.475 ms, `eCommerce:Lock:0001` |
+| 2 | 53.953 | 4.600 | 7.671 | 6.195 | 9.066 | 26.421 | 30.068 ms, `eCommerce:Lock:0001` |
+| 3 | 51.296 | 3.679 | 7.478 | 5.248 | 9.050 | 25.841 | 30.004 ms, `eCommerce:Lock:0001` |
+
+- Lấy số lớn nhất: **72,3 s, bằng 2,4 lần ngưỡng**. Lượt nhanh nhất vẫn 51,3 s.
+- Giao dịch ghi (`ICongKyChot.GiuDeGhiAsync`, xin ngay khi thấy khoá độc quyền trong `pg_locks`) **chạm hạn `ChoKhoaGhiGiay` 30 s ở
+  cả ba lượt** và không ghi được.
+- Cột "Ngoài bốn phần" = `DurationMs` trừ bốn số kia: gồm `TinhTonNgay`, phép so trong bộ nhớ, hai phép chiếu kia, lưu, băm,
+  commit. Không tách được nếu không sửa code. GC dừng 7,1–8,0 s mỗi lượt, nằm rải trong cả năm cột. Đỉnh bộ nhớ tiến trình 841 MB.
+- Thời gian câu lệnh Npgsql của một lượt, đã trừ câu chờ khoá của giao dịch ghi: khoảng 32 s (lượt 1), 19 s, 17 s. Phần còn lại là
+  xử lý phía ứng dụng.
+
+**`EXPLAIN (ANALYZE, BUFFERS)` câu đọc giá vốn một lô 2.000 SKU** (đúng SQL bắt từ lượt chốt):
+
+```text
+Bitmap Heap Scan on "PrcCostPrices"  (actual time=1.029..2.324 rows=4000 loops=1)  Buffers: shared read=115
+  ->  Bitmap Index Scan on "IX_PrcCostPrices_TenantId_Sku_EffectiveFrom"  (rows=4000)
+Planning Time: 2.968 ms   Execution Time: 2.527 ms
+(lần 2: shared hit=115, Planning 1.353 ms, Execution 1.982 ms)
+```
+
+Trong lượt chốt, 75 lời gọi câu này mất trung bình 59 ms, lớn nhất 125 ms, cộng khoảng 1,4–1,6 s mỗi lượt. Vậy phần lớn `CostMs`
+(5,2–6,2 s) nằm ở ứng dụng, không ở DB.
+
+### 12.3 `NFR-002`: một ngày 100.000 bút toán × 50.000 SKU
+
+Đường thật: `POST rebuild` (app service) rồi một lượt `ReportRebuildWorker`; mỗi lượt `Succeeded`, 50.000 dòng.
+
+| Bộ dữ liệu | Lượt | Thời gian | GC dừng | Tổng câu lệnh Npgsql | Đạt |
+|---|---|---|---|---|---|
+| Tenant không có lịch sử (như §7.4) | ghi ô mới | 289,0 s | 38,4 s | 13,5 s | có, dư 11,0 s |
+| Tenant không có lịch sử | thay ô | 287,7 s | 39,0 s | 13,2 s | có, dư 12,3 s |
+| Bộ `NFR-013` (5 triệu bút toán trước đó) | ghi ô mới | **316,9 s** | 40,0 s | 23,5 s | **không, vượt 16,9 s** |
+| Bộ `NFR-013` | thay ô | **315,0 s** | 35,4 s | 26,0 s | **không, vượt 15,0 s** |
+
+- Đỉnh bộ nhớ tiến trình 1.257 MB.
+- `Release` không nhanh hơn số `Debug` của §7.4 (281,8 s và 276,3 s).
+- Trên bộ `NFR-013`, câu số dư đầu mất tới 10,7 s, qua ngưỡng `Warning` 10 s của cổng đọc sổ cái.
+
+**Tách bước** (bộ `NFR-013`, thay ô; ca tạm gọi lần lượt đúng các dịch vụ mà `BoGhiTonKhoNgay` gọi, không qua worker và khoá ô):
+
+| Bước | Thời gian | Trong đó GC |
+|---|---|---|
+| Số dư đầu | 4,88 s | 0,3 s |
+| Phát sinh ngày | 0,58 s | 0,1 s |
+| `TinhTonNgay` | 0,45 s | 0,1 s |
+| Giá vốn (một lời gọi 50.000 SKU) | 2,60 s | 0,6 s |
+| Tạo 50.000 entity | 0,35 s | 0 |
+| `DeleteDirectAsync` | 0,04 s | 0 |
+| `InsertManyAsync(autoSave: true)` | 15,35 s | 2,3 s |
+| **`uow.CompleteAsync()`** | **269,34 s** | 30,3 s |
+| Tổng | 293,6 s | |
+
+Khoảng 92 % thời gian nằm trong `uow.CompleteAsync()`. Cả lượt rebuild chỉ có 13–26 s câu lệnh DB, nên đoạn này là xử lý phía ứng
+dụng. Nguyên nhân (change tracker hay phần việc khác của UoW) **chưa kiểm chứng** (`REP-003-arch` §10 K9).
+
+### 12.4 Giới hạn của số đo
+
+- `fsync`/`synchronous_commit` tắt: phần ghi và commit nhanh hơn cấu hình production.
+- Workstation GC, không phải Host thật; một máy 4 nhân; một tenant, không có tải song song ngoài giao dịch chờ khoá.
+- Mỗi số của `NFR-002` là một lượt đo.
+- Chưa đo lại với `VongQuay`, `HieuSuatKenh` (lát `8`) và chưa đo trước release (`REP-003-arch` §11).
 
 ## Negative control
 | Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
