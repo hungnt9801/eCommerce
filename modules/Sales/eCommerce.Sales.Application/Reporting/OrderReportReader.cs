@@ -127,6 +127,9 @@ public class OrderReportReader : IOrderReportReader, ITransientDependency
                 .Distinct(),
             ct);
 
+        // Phiếu còn dòng kết quả thành công mà không còn lần hoàn nào: lệch số lượng theo chiều kia (`D-748`).
+        var khongConLan = new List<Guid>();
+
         foreach (var lo in theoKetQua.Union(theoLucGui).Chunk(MaxBatchSize))
         {
             var lan = await _exec.ToListAsync(
@@ -149,6 +152,9 @@ public class OrderReportReader : IOrderReportReader, ITransientDependency
                 x => x.ReturnId,
                 x => new DongLichSuHoan(x.VersionAfter, x.Axis, x.ReasonCode, x.ToStatus, x.OccurredAtUtc, x.CreationTime));
 
+            var phieuCoLan = lan.Select(x => x.ReturnId).ToHashSet();
+            khongConLan.AddRange(lo.Where(x => !phieuCoLan.Contains(x) && dongTheoPhieu[x].Any(GhepKetQuaHoan.LaDongKetQuaThanhCong)));
+
             foreach (var phieu in lan.GroupBy(x => x.ReturnId))
             {
                 var moc = GhepKetQuaHoan
@@ -168,14 +174,15 @@ public class OrderReportReader : IOrderReportReader, ITransientDependency
             }
         }
 
-        var phieuTheoId = new Dictionary<Guid, (Guid OrderId, string ChannelCode)>();
-        foreach (var lo in ket.Select(x => x.Lan.ReturnId).Distinct().Chunk(MaxBatchSize))
+        var phieuTheoId = new Dictionary<Guid, (Guid OrderId, string Currency)>();
+        foreach (var lo in ket.Select(x => x.Lan.ReturnId).Concat(khongConLan).Distinct().Chunk(MaxBatchSize))
         {
             var doc = await _exec.ToListAsync(
-                (await _phieuTra.GetQueryableAsync()).Where(x => lo.Contains(x.Id)).Select(x => new { x.Id, x.OrderId, x.ChannelCode }), ct);
+                (await _phieuTra.GetQueryableAsync()).Where(x => lo.Contains(x.Id)).Select(x => new { x.Id, x.OrderId, x.RefundCurrency }),
+                ct);
             foreach (var p in doc)
             {
-                phieuTheoId[p.Id] = (p.OrderId, p.ChannelCode);
+                phieuTheoId[p.Id] = (p.OrderId, p.RefundCurrency);
             }
         }
 
@@ -190,32 +197,33 @@ public class OrderReportReader : IOrderReportReader, ITransientDependency
             }
         }
 
-        var dto = new List<OrderRefundReportDto>(ket.Count);
-        foreach (var (lan, occurred, recorded) in ket)
+        var dto = new List<OrderRefundReportDto>(ket.Count + khongConLan.Count);
+        dto.AddRange(ket.Select(x => Dong(x.Lan.ReturnId, x.Lan.Id, x.Lan.Amount, x.Lan.Currency, x.OccurredAtUtc, x.RecordedAtUtc)));
+        dto.AddRange(khongConLan.Select(x => Dong(x, null, 0m, phieuTheoId.TryGetValue(x, out var p) ? p.Currency : null, null, null)));
+
+        return dto.OrderBy(x => x.RecordedAtUtc).ThenBy(x => x.RefundId).ThenBy(x => x.ReturnId).ToList();
+
+        OrderRefundReportDto Dong(
+            Guid returnId, Guid? refundId, decimal soTien, string? loaiTien, DateTime? occurred, DateTime? recorded)
         {
-            if (!phieuTheoId.TryGetValue(lan.ReturnId, out var phieu))
-            {
-                _log.LogWarning(
-                    "Lần hoàn {RefundId} trỏ tới phiếu trả {ReturnId} không đọc được: không đưa vào báo cáo.", lan.Id, lan.ReturnId);
-                continue;
-            }
+            var coPhieu = phieuTheoId.TryGetValue(returnId, out var phieu);
+            (string ChannelCode, Guid? ChannelShopId) don = default;
+            var coDon = coPhieu && donTheoId.TryGetValue(phieu.OrderId, out don);
 
-            var coDon = donTheoId.TryGetValue(phieu.OrderId, out var don);
-            dto.Add(new OrderRefundReportDto
+            // Không đọc được phiếu (`D-749`) hay đơn (`D-750`): vẫn trả dòng, xoá trống hai mốc SAU khi đã lọc theo khoảng.
+            return new OrderRefundReportDto
             {
-                RefundId = lan.Id,
-                ReturnId = lan.ReturnId,
-                OrderId = phieu.OrderId,
-                ChannelCode = coDon ? don.ChannelCode : phieu.ChannelCode,
+                RefundId = refundId,
+                ReturnId = returnId,
+                OrderId = coPhieu ? phieu.OrderId : null,
+                ChannelCode = coDon ? don.ChannelCode : null,
                 ChannelShopId = coDon ? don.ChannelShopId : null,
-                Amount = lan.Amount,
-                Currency = lan.Currency,
-                OccurredAtUtc = occurred,
-                RecordedAtUtc = recorded,
-            });
+                Amount = soTien,
+                Currency = loaiTien,
+                OccurredAtUtc = coDon ? occurred : null,
+                RecordedAtUtc = coDon ? recorded : null,
+            };
         }
-
-        return dto.OrderBy(x => x.RecordedAtUtc).ThenBy(x => x.RefundId).ToList();
 
         bool TrongKhoang(DateTime moc) => moc >= fromUtc && moc < toUtc;
     }

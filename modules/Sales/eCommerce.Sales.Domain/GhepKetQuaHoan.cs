@@ -22,6 +22,14 @@ public static class GhepKetQuaHoan
     /// <summary>Lý do của dòng ghi kết quả do cổng trả.</summary>
     public const string LyDoKetQuaCong = "KET_QUA_CONG";
 
+    /// <summary>
+    /// Dòng ghi kết quả THÀNH CÔNG do cổng trả, đủ hoặc một phần (`Pending`: phiếu còn chờ trả nốt); từ chối / chưa rõ ghi
+    /// `Failed`/`Unknown`, không chi tiền. Hàm ghép và cổng đọc dùng chung một điều kiện này (`D-748`).
+    /// </summary>
+    public static bool LaDongKetQuaThanhCong(DongLichSuHoan dong)
+        => dong.Axis == TrucTien && dong.ReasonCode == LyDoKetQuaCong
+            && dong.ToStatus is (int)ReturnRefundStatus.Succeeded or (int)ReturnRefundStatus.Pending;
+
     /// <param name="lanCuaPhieu">Các lần hoàn của một phiếu; chỉ lần qua cổng <c>Succeeded</c> được xét.</param>
     /// <param name="dongCuaPhieu">Lịch sử của cùng phiếu; chỉ dòng ghi kết quả thành công (đủ hoặc một phần) được xét.</param>
     /// <returns>Một phần tử cho mỗi lần hoàn được xét. Hai bên lệch số lượng ⇒ MỌI phần tử của phiếu có hai mốc trống.</returns>
@@ -36,10 +44,8 @@ public static class GhepKetQuaHoan
             .OrderBy(x => x.AttemptNo)
             .ToList();
 
-        // `Pending` = hoàn một phần, phiếu còn chờ trả nốt. Cổng từ chối / chưa rõ ghi `Failed`/`Unknown`, không chi tiền.
         var dong = dongCuaPhieu
-            .Where(x => x.Axis == TrucTien && x.ReasonCode == LyDoKetQuaCong
-                && x.ToStatus is (int)ReturnRefundStatus.Succeeded or (int)ReturnRefundStatus.Pending)
+            .Where(LaDongKetQuaThanhCong)
             .OrderBy(x => x.VersionAfter)
             .ToList();
 

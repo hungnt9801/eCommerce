@@ -18,8 +18,11 @@ public interface IOrderReportReader
     Task<OrderCountEventPageDto> GetCountEventsAsync(GetOrderCountEventsInput input, CancellationToken ct = default);
 
     /// <summary>
-    /// Lần hoàn tiền thành công có <c>OccurredAtUtc</c> hoặc <c>RecordedAtUtc</c> (nghĩa ở `D-729`) trong nửa khoảng; kèm mọi lần hoàn qua
-    /// cổng KHÔNG ghép được dòng lịch sử của phiếu có liên quan tới khoảng, với HAI MỐC TRỐNG ⇒ bên gọi PHẢI ném, không được bỏ qua.
+    /// Lần hoàn tiền thành công có <c>OccurredAtUtc</c> hoặc <c>RecordedAtUtc</c> (nghĩa ở `D-729`) trong nửa khoảng. Dòng có HAI MỐC TRỐNG
+    /// là khoản hoàn sai dữ liệu ⇒ bên gọi PHẢI ném, không được bỏ qua: (a) phiếu có liên quan tới khoảng mà số lần hoàn qua cổng lệch
+    /// số dòng kết quả thành công, kể cả còn dòng kết quả mà 0 lần hoàn (một dòng, <c>RefundId</c> trống, <c>Amount = 0</c>, `D-748`);
+    /// (b) không đọc được phiếu trả hoặc đơn (`D-749`, `D-750`): lọc theo khoảng trước, xoá trống hai mốc sau.
+    /// Bất biến: có mốc ⇒ <c>RefundId</c>, <c>OrderId</c>, <c>ChannelCode</c>, <c>Currency</c> đều có.
     /// Nhiều câu đọc: bên gọi mở một UoW <c>RepeatableRead</c>, nếu không một kết quả cổng commit xen giữa ra hai mốc trống giả.
     /// </summary>
     Task<IReadOnlyList<OrderRefundReportDto>> GetRefundsAsync(DateTime fromUtc, DateTime toUtc, CancellationToken ct = default);
@@ -96,15 +99,24 @@ public sealed class OrderCountEventDto
 
 public sealed class OrderRefundReportDto
 {
-    public required Guid RefundId { get; init; }
+    /// <summary>Trống = phiếu có dòng kết quả thành công mà không còn lần hoàn nào (`D-748`).</summary>
+    public required Guid? RefundId { get; init; }
+
     public required Guid ReturnId { get; init; }
-    public required Guid OrderId { get; init; }
-    public required string ChannelCode { get; init; }
+
+    /// <summary>Trống = không đọc được phiếu trả (`D-749`).</summary>
+    public required Guid? OrderId { get; init; }
+
+    /// <summary>Trống = không đọc được đơn (`D-750`), hoặc không đọc được phiếu.</summary>
+    public required string? ChannelCode { get; init; }
+
     public Guid? ChannelShopId { get; init; }
     public required decimal Amount { get; init; }
-    public required string Currency { get; init; }
 
-    /// <summary>Trống (cùng <see cref="RecordedAtUtc"/>) = không ghép được dòng lịch sử kết quả: bên gọi PHẢI ném.</summary>
+    /// <summary>Trống chỉ khi 0 lần hoàn VÀ không đọc được phiếu.</summary>
+    public required string? Currency { get; init; }
+
+    /// <summary>Trống (cùng <see cref="RecordedAtUtc"/>) = khoản hoàn sai dữ liệu: bên gọi PHẢI ném.</summary>
     public DateTime? OccurredAtUtc { get; init; }
 
     public DateTime? RecordedAtUtc { get; init; }
