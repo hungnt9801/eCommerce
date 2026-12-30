@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using eCommerce.Inventory.Reporting;
 using eCommerce.Loyalty.Tests.HaTang;
 using eCommerce.Pricing;
 using eCommerce.Pricing.Dtos;
@@ -446,6 +447,32 @@ public sealed class NguoiDungBaoCaoGia : ICurrentUser
     public System.Security.Claims.Claim[] FindClaims(string claimType) => [];
 
     public System.Security.Claims.Claim[] GetAllClaims() => [];
+}
+
+/// <summary>
+/// Sổ cái giả cho bộ so `TonKhoNgay`: số dư và phát sinh do ca đặt theo mốc đầu ngày (UTC); mặc định rỗng.
+/// </summary>
+public sealed class SoCaiBaoCaoGia : IStockLedgerReportReader
+{
+    public Func<DateTime, IReadOnlyList<StockBalanceDto>> SoDu { get; set; } = _ => [];
+
+    public Func<DateTime, IReadOnlyList<StockMovementTotalDto>> PhatSinh { get; set; } = _ => [];
+
+    public List<DateTime> LanQuetSoDu { get; } = [];
+
+    public Task<IReadOnlyList<StockBalanceDto>> GetBalancesAsync(DateTime beforeUtc, CancellationToken ct = default)
+    {
+        LanQuetSoDu.Add(beforeUtc);
+        return Task.FromResult(SoDu(beforeUtc));
+    }
+
+    public Task<IReadOnlyList<StockMovementTotalDto>> GetMovementTotalsAsync(
+        DateTime fromUtc, DateTime toUtc, CancellationToken ct = default)
+        => Task.FromResult(PhatSinh(fromUtc));
+
+    public Task<DateTime?> GetEarliestOccurredAsync(
+        DateTime recordedFromUtc, DateTime? occurredBeforeUtc = null, CancellationToken ct = default)
+        => Task.FromResult<DateTime?>(null);
 }
 
 public sealed class GuidBaoCaoGia : IGuidGenerator

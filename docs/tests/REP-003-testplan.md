@@ -1,9 +1,9 @@
-# Testplan `REP-003` — 30/12/2026 (khung; mới phủ lát `2`, `3`, `4a`, `4b` và bản sửa log của `W33-2`)
+# Testplan `REP-003` — 30/12/2026 (khung; mới phủ lát `2`, `3`, `4a`, `4b`, `5a` và bản sửa log của `W33-2`)
 
 - SRS: `docs/features/reporting/rep-003-bao-cao-ton-kho-hieu-suat-kenh.md`
 - Thiết kế lát: `docs/features/reporting/REP-003-arch.md` §9.1
 - Nhánh: `feat/gd3-wp33-bao-cao-ton-kenh`
-- **Chưa phủ đủ BR.** Tệp này ghi phần của lát `2` (schema + phép chiếu), lát `3` (cổng đọc sổ cái kho của Inventory, §6), lát `4a` (tính tồn ngày, §7) và lát `4b` (làn L1, §8). Các lát `5`–`10` bổ sung dần.
+- **Chưa phủ đủ BR.** Tệp này ghi phần của lát `2` (schema + phép chiếu), lát `3` (cổng đọc sổ cái kho của Inventory, §6), lát `4a` (tính tồn ngày, §7), lát `4b` (làn L1, §8) và lát `5a` (lõi đối chiếu, bộ so tồn, §10). Các lát `5b`–`10` bổ sung dần.
 
 ## 1. Phủ BR
 
@@ -16,7 +16,7 @@
 | BR-REP-003-005 | lát 4b: `LanL1MetricKhoaTests` · `D737_*` (vế dòng không còn `Queued` ⇒ `0015`); máy trạng thái as-built `WP-26` | Unit | Một phần |
 | BR-REP-003-006 | `PostgreSqlWp33TonKhoKenhSchemaTests` · `Cot_so_cua_bon_bang_dung_do_chinh_xac` | Integration | Một phần |
 | BR-REP-003-007 | — | — | Chưa phủ |
-| BR-REP-003-008 | `RepVanHanhTests` · `Enum_RepMismatchKind_*`; `RepVanHanhAppServiceTests` · `REP003_R3_*` (chưa có bộ so thì ném); lát 3: `InventoryStockLedgerReportHostTests` · `TC52_iii_*` (cộng dồn = `InvItems`); lát 4a: `BoGhiTonKhoNgayTests` · `Ngay_thuoc_ky_DaChot__*`, `Tap_ngay_co_ky_chot_o_giua__*`; `ReportingCongKyChotHostTests` · `TC53_*` | Unit/App/Integration | Một phần (bộ so, dòng lệch: lát 5) |
+| BR-REP-003-008 | `RepVanHanhTests` · `Enum_RepMismatchKind_*`; `RepVanHanhAppServiceTests` · `REP003_R3_*` (chưa có bộ so thì ném); lát 3: `InventoryStockLedgerReportHostTests` · `TC52_iii_*` (cộng dồn = `InvItems`); lát 4a: `BoGhiTonKhoNgayTests` · `Ngay_thuoc_ky_DaChot__*`, `Tap_ngay_co_ky_chot_o_giua__*`; `ReportingCongKyChotHostTests` · `TC53_*`; lát 5a: `RepVanHanhAppServiceTests.DoiChieuTonNgay.cs` · `BR008_*`, `TC08_*`, `TC46_*`, `D741_*`; `ReportingCongKyChotHostTests.DoiChieuTonNgay.cs` · `TC08_*`, `D728_*`, `TC53_*`, `TC46_viii_*` | Unit/App/Integration | Một phần (bộ so `TonKhoNgay`; kênh, vòng quay: lát 7b, 8; đối chiếu đêm: lát 5b) |
 | BR-REP-003-009 | `PostgreSqlWp33TonKhoKenhSchemaTests` · `TC39_ii_*`, `TC39_iii_*`, `CHECK_con_lai_*`, `Moi_cot_bool_*`; lát 4a (thiếu giá vốn): `TinhTonNgayTests` · `TC13_*`; `BoGhiTonKhoNgayTests` · `TC13_*`; `ReportingCongKyChotHostTests` · `TC13_*` | Integration | Một phần (DTO/UI/xuất: lát 9–10) |
 | BR-REP-003-010 | `CHECK_con_lai_*` (`PhiSanThucTe_ChoDoiSoat`) | Integration | Một phần |
 | BR-REP-003-011 | — | — | Chưa phủ |
@@ -300,6 +300,92 @@ Mã sản phẩm đã commit (`17cdfd20`). Cả 11 đột biến đỏ bằng `[
 - `TC-47` (ii) trên PostgreSQL thật (khoá ô quá 30 s, tên `report:pg:o` do `KhoaGiaoDich` gắn): chưa có; `LockKey` ở đây do khoá giả gắn.
 - Không ca nào đòi không có `Information` thừa trong vòng lặp của nhịp (vế "cấm" của `BR-REP-003-014`).
 - `ICorrelationIdProvider` được đổi theo mã của nhịp: chỉ kiểm ở làn L1.
+
+## 10. Lát `5a` — lõi đối chiếu, bộ so tồn ngày (`REP-003-arch` §5.6, §9.1; `D-722`, `D-728`, `D-741`)
+
+### 10.1 Test
+
+`U` = `test/eCommerce.Tests/Reporting/RepVanHanhAppServiceTests.DoiChieuTonNgay.cs`;
+`I` = `test/eCommerce.IntegrationTests/Reporting/ReportingCongKyChotHostTests.DoiChieuTonNgay.cs` (Host + PostgreSQL thật).
+
+| Yêu cầu | Tệp · tên | Tầng |
+|---|---|---|
+| `TC-08` (ii)(iii)(iv)(vi)(vii), `TC-46` (ii)(iii), `R4` | `I` · `TC08_TC46_lech_mot_dong_*` | Integration |
+| `TC-08` (iv)(v)(vi): lệch còn thì giữ mở, hôm nay không đóng, khớp hai lần | `U` · `TC08_iv_vi_*`, `TC08_v_*` | Unit |
+| `TC-08` (viii)(ix), `D-728` ⑥ (i)(ii) phần `TonKhoNgay`; SKU 64 ký tự | `I` · `D728_i_ii_*` | Integration |
+| `TC-08` (x)(xi), `D-728` ⑥ (iii)(iv) | `I` · `D728_iii_iv_*` | Integration |
+| `TC-08` (xii), `REP-003-Q28`: 500 SKU lệch một cột ⇒ 200, 400, 500 dòng mở; `Warning` 500, 300, không; 0 dòng đóng; trần riêng theo ngày và loại | `U` · `TC08_xii_*`, `REP003_Q28_*`; `I` · `TC08_xii_*` (unique index dòng mở thật) | Unit/Integration |
+| So số dòng, ba cột số lượng, giá trị (hai vế trống, một vế trống, giá `0`, đơn vị nhỏ nhất) | `U` · `BR008_*` | Unit |
+| `TC-46` (viii), `R10`, `D-741` ⑥ (i)(ii); (iii) là ca có sẵn `REP003_R3_*` | `U` · `TC46_viii_*`, `D741_*`; `I` · `TC46_viii_D741_*` | Unit/Integration |
+| `TC-53`, `D-722` ⑥: dòng lệch mở ở ngày cuối tháng đã chốt, chốt tháng kế được | `I` · `TC53_but_toan_lui_*` | Integration |
+| Chốt kỳ 31 ngày: mỗi SKU một lời gọi giá vốn, lô 2.000, quét số dư một lần, kết quả lệch thứ tự thì ném | `U` · `NFR013_*`, `Gia_von_tra_ve_lech_thu_tu__*`, `BR008_TonKhoNgay_hai_ngay_khop__*` | Unit |
+| Log "Chốt kỳ xong" sau commit, đủ trường, bốn phần đo đúng chỗ, không ghi khi `0014` | `U` · `NFR013_log_*`, `NFR013_chot_ky_bi_0014__*`; `I` · `NFR013_log_*` (UoW thật) | Unit/Integration |
+
+Sửa ca có sẵn: bỏ `InlineData(TonKhoNgay)` ở `REP003_R3_doi_chieu_phep_chieu_chua_co_bo_so__*` vì phép chiếu này đã có bộ so từ lát
+`5a` (`REP-003-arch` §9.1 "Hành vi tạm"); hai phép chiếu còn lại giữ nguyên. Hạ tầng test đổi theo constructor mới, log "đã đóng dòng
+lệch" đọc từ `DoiChieuBaoCaoService`; không đổi khẳng định nào.
+
+Phản biện bản nháp của `be` trước khi áp:
+
+- Bảng giá trị tồn thiếu cặp (trống, `0`) và (`0`, trống): đột biến "đổi vế trống thành 0" sẽ xanh. Đã thêm (`NC-62`).
+- Ca 31 ngày chỉ đếm lời gọi trên read-model trống, không kiểm giá đúng ngày. Đã đổi sang chốt kỳ với giá đổi theo ngày và một SKU xuất hiện giữa kỳ (`NC-69`).
+- Ca 500 SKU chỉ kiểm `Warning` ở lượt đầu và chưa chạy lượt ba. Đã làm đủ ba lượt, thêm bản PostgreSQL.
+- Ca log chỉ kiểm có trường. Đã thêm kiểm bốn phần đo đúng chỗ và bản UoW thật.
+- Chưa có ca nào cho `D-741`, `TC-53`, so thứ tự kết quả giá vốn, lọc `R10` trên EF thật.
+
+### 10.2 Số đo
+
+| Lệnh | Kết quả |
+|---|---|
+| `dotnet build eCommerce.slnx --no-incremental` | exit 0 · 0 error · 7 warning |
+| `dotnet test test/eCommerce.Tests --no-build` | exit 0 · 6720 → 6761 ca |
+| `dotnet test test/eCommerce.IntegrationTests --no-build --filter "FullyQualifiedName~Reporting\|FullyQualifiedName~Wp26\|FullyQualifiedName~Wp32\|FullyQualifiedName~Wp33\|FullyQualifiedName~Wp08\|FullyQualifiedName~InventoryStockLedgerReport"` | exit 0 · 221 ca (gồm 7 ca mới và mọi ca đối chiếu của `WP-32`) |
+
+Cả bộ integration không chạy (lát không có migration).
+
+### 10.3 Negative control
+
+`negative-control.ps1` từ chối tệp chưa commit và vai `qa` không được commit, nên 26 đột biến chạy trên **bản sao mã nguồn** trong
+`%TEMP%` (như §3, §7.3): thay đúng một chuỗi, ca đỏ bằng `[FAIL]` (log đỏ không có lỗi biên dịch), chép lại byte gốc, xanh. Tệp sản
+phẩm trong cây làm việc không đổi (`sha256sum` chín tệp trước và sau bằng nhau). ORCH có thể chạy lại bằng `negative-control.ps1` sau
+commit. Tên tệp trong bảng nằm dưới `modules/Reporting/eCommerce.Reporting.Application/`.
+
+| Ngày | Mã | Tệp:dòng | Đột biến | Ca đỏ | Bằng chứng |
+|---|---|---|---|---|---|
+| 2026-12-30 | NC-58 | `DoiChieuBaoCaoService.cs:250` | Bỏ trần 200 | `U` `TC08_xii_*` | exit 1 → exit 0 |
+| 2026-12-30 | NC-59 | `DoiChieuBaoCaoService.cs:227` | Cắt danh sách lệch trước `ChonDongDong` | `U` `TC08_xii_*` | exit 1 → exit 0 |
+| 2026-12-30 | NC-60 | `BoSo/BoSoTonKhoNgay.cs:124` | Bỏ so giá trị | `U` `BR008_D728_gia_tri_ton` (5 ca) | exit 1 → exit 0 |
+| 2026-12-30 | NC-61 | `BoSo/BoSoTonKhoNgay.cs:143` | Coi hai vế trống là lệch | cùng ca (1) | exit 1 → exit 0 |
+| 2026-12-30 | NC-62 | `BoSo/BoSoTonKhoNgay.cs:143` | Đổi vế trống thành `0` | cùng ca (2) | exit 1 → exit 0 |
+| 2026-12-30 | NC-63 | `BoSo/BoSoTonKhoNgay.cs:122` | Bỏ so `ClosingReserved` | `U` `BR008_lech_mot_cot_so_luong__*` | exit 1 → exit 0 |
+| 2026-12-30 | NC-64 | `BoSo/BoSoTonKhoNgay.cs:128` | Bỏ qua dòng read-model mà sổ cái không có | `U` `BR008_thieu_mot_dong_thua_mot_dong__*` | exit 1 → exit 0 |
+| 2026-12-30 | NC-65 | `BoSo/BoSoTonKhoNgay.cs:58` | So cả ngày chưa hết | `U` `TC08_v_*` | exit 1 → exit 0 |
+| 2026-12-30 | NC-66 | `BoSo/BoSoTonKhoNgay.cs:124` | Không làm tròn vế read-model | `U` `BR008_D728_gia_tri_so_theo_don_vi_nho_nhat` | exit 1 → exit 0 |
+| 2026-12-30 | NC-67 | `BoSo/BoSoTonKhoNgay.cs:64` | Quét lại số dư mỗi ngày | `U` `BR008_TonKhoNgay_hai_ngay_khop__*` | exit 1 → exit 0 |
+| 2026-12-30 | NC-68 | `BoSo/GiaVonTheoKhoang.cs:18` | Tra lại giá vốn mỗi ngày | `U` `NFR013_chot_ky_31_ngay__*` | exit 1 → exit 0 |
+| 2026-12-30 | NC-69 | `BoSo/GiaVonTheoKhoang.cs:48` | Lấy giá của ngày đầu khoảng | cùng ca (`0014`) | exit 1 → exit 0 |
+| 2026-12-30 | NC-70 | `BoSo/GiaVonTheoKhoang.cs:30` | Bỏ kiểm thứ tự kết quả giá vốn | `U` `Gia_von_tra_ve_lech_thu_tu__*` | exit 1 → exit 0 |
+| 2026-12-30 | NC-71 | `ReportAdminAppService.cs:322` | `R10`: không lọc khi công tắc tắt | `U` `TC46_viii_dong_lech_mo_cua_REP003__*` (3 ca) | exit 1 → exit 0 |
+| 2026-12-30 | NC-72 | `ReportAdminAppService.cs:324` | `R10`: lọc bỏ cả `TonKho` | `U` `TC46_viii_cong_tac_tat__*REP002*` | exit 1 → exit 0 |
+| 2026-12-30 | NC-73 | `DoiChieuBaoCaoService.cs:200` | `R4`: danh sách mặc định bỏ `TonKhoNgay` | `U` `TC46_*` (2 ca) | exit 1 → exit 0 |
+| 2026-12-30 | NC-74 | `ReportAdminAppService.cs:428` | `D-741`: bỏ điều kiện | `U` `D741_i_*` (3 ca) | exit 1 → exit 0 |
+| 2026-12-30 | NC-75 | `ReportAdminAppService.cs:449` | `D-741`: chặn cả danh sách mặc định | `U` `D741_ii_*` | exit 1 → exit 0 |
+| 2026-12-30 | NC-76 | `ReportAdminAppService.cs:428` | `D-741`: gọi `KiemHoTroRebuildRep003` thay điều kiện | `U` `REP003_R3_*` (2 ca) | exit 1 → exit 0 |
+| 2026-12-30 | NC-77 | `ReportAdminAppService.cs:508` | Log trước commit | `U` `NFR013_log_*` | exit 1 → exit 0 |
+| 2026-12-30 | NC-78 | `BoSo/BoSoTonKhoNgay.cs:124` | Bỏ so giá trị (PostgreSQL) | `I` `D728_i_ii_*` | exit 1 → exit 0 |
+| 2026-12-30 | NC-79 | `BoSo/BoSoTonKhoNgay.cs:124` | Bỏ so giá trị (PostgreSQL) | `I` `D728_iii_iv_*` | exit 1 → exit 0 |
+| 2026-12-30 | NC-80 | `BoSo/BoSoTonKhoNgay.cs:143` | Coi hai vế trống là lệch (PostgreSQL) | `I` `D728_i_ii_*` | exit 1 → exit 0 |
+| 2026-12-30 | NC-81 | `ReportAdminAppService.cs:319` | Đếm cả dòng lệch của kỳ trước | `I` `TC53_*` (`0014`) | exit 1 → exit 0 |
+| 2026-12-30 | NC-82 | `ReportAdminAppService.cs:324` | `R10` trên EF thật: không lọc phép chiếu | `I` `TC46_viii_D741_*` | exit 1 → exit 0 |
+| 2026-12-30 | NC-83 | `ReportAdminAppService.cs:508` | Log trước commit (UoW thật) | `I` `NFR013_log_*` | exit 1 → exit 0 |
+
+### 10.4 Chưa phủ / nợ
+
+- `TC-08` (i)(iii) phần `HasOpenMismatch` của phép chiếu `REP-003`: chưa có đường đọc (lát `9a`).
+- `TC-08` (viii), `D-728` ⑥ (i) phần rebuild `VongQuay`: lát `8`.
+- `TC-53` phần "chạy L1, L3" và vòng quay tháng kế: ca này rebuild và đối chiếu bằng tay; L3 ở lát `5b`, vòng quay ở lát `8`.
+- Số đo `NFR-013` (chốt kỳ 31 ngày dữ liệu lớn): lát `5b`. Ca hiện có chỉ kiểm số lời gọi và số mục.
+- Hai lượt đối chiếu hoặc chốt kỳ đua nhau với dòng lệch `TonKhoNgay` thật: chưa có ca riêng; khoá 3203 đo ở ca `WP-32`.
 
 ## Negative control
 | Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |

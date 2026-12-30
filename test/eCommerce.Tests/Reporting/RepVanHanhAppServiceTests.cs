@@ -14,6 +14,7 @@ using Microsoft.Extensions.Options;
 using Volo.Abp;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.Domain.Repositories;
+using Volo.Abp.Linq;
 
 namespace eCommerce.Tests.Reporting;
 
@@ -37,7 +38,7 @@ namespace eCommerce.Tests.Reporting;
 /// 📌 Không đánh dấu phủ các ca cần **worker/DB thật** (`DoWorkAsync`, UoW commit theo cửa sổ, cách ly tenant
 /// runtime) — ghi "chưa kiểm được" trong testplan.
 /// </summary>
-public class RepVanHanhAppServiceTests
+public partial class RepVanHanhAppServiceTests
 {
     private static readonly DateOnly HomNay = new(2026, 9, 15);
 
@@ -70,6 +71,13 @@ public class RepVanHanhAppServiceTests
         public RepoBaoCaoGia<Order> DonHang { get; } = new();
         public RepoBaoCaoGia<OrderLine> DongDonHang { get; } = new();
         public RepoBaoCaoGia<Warehouse> Kho { get; } = new();
+        public RepoBaoCaoGia<RptInventoryDailySnapshot> AnhNgay { get; } = new();
+
+        /// <summary>Sổ cái của bộ so `TonKhoNgay`; để trống ⇒ mọi ngày khớp với read-model rỗng.</summary>
+        public SoCaiBaoCaoGia SoCai { get; } = new();
+
+        /// <summary>Giá vốn của bộ so `TonKhoNgay`.</summary>
+        public GiaVonGia GiaVon { get; } = new();
 
         public KhoaBaoCaoGia Khoa { get; } = new();
         public CongKyChotGia Cong { get; }
@@ -84,6 +92,9 @@ public class RepVanHanhAppServiceTests
 
         /// <summary>Log của `ReportAdminAppService`.</summary>
         public LogGhi<ReportAdminAppService> NhatKy { get; } = new();
+
+        /// <summary>Log của `DoiChieuBaoCaoService`.</summary>
+        public LogGhi<DoiChieuBaoCaoService> NhatKyDoiChieu { get; } = new();
 
         public ReportAdminAppService Admin { get; }
         public TongHopBaoCaoService TongHop { get; }
@@ -112,10 +123,23 @@ public class RepVanHanhAppServiceTests
                     new ServiceCollection().AddLogging().AddSingleton<IDeliveredShipmentReader>(new CongVanDonGia()).BuildServiceProvider())
             };
 
+            var chay = new AsyncQueryableExecuter(Array.Empty<IAsyncQueryableProvider>());
+
+            // Transient như bản thật: bộ so giữ trạng thái giữa các ngày nên mỗi lượt đối chiếu một thể hiện.
+            var boSo = new ServiceCollection()
+                .AddTransient<IBoSoO>(_ => new BoSoBanHang(TongHop, Agg, Fact, chay))
+                .AddTransient<IBoSoO>(_ => new BoSoTonKho(AnhTonKho, TonKho, DongHo, Options.Create(tuyChon), chay))
+                .AddTransient<IBoSoO>(_ => new BoSoTonKhoNgay(SoCai, GiaVon, AnhNgay, DongHo, Options.Create(tuyChon), chay))
+                .BuildServiceProvider();
+
+            var doiChieu = new DoiChieuBaoCaoService(
+                LanChay, Lech, Cong, UowManager, Tenant, DongHo, new GuidBaoCaoGia(), Options.Create(tuyChon), Metrics,
+                boSo, NhatKyDoiChieu);
+
             Admin = HaTangBaoCao.Noi(
                 new ReportAdminAppService(
-                    LanChay, KyChot, Lech, Agg, Fact, AnhTonKho, TonKho, TongHop,
-                    Khoa, DongHo, Tenant, new GuidBaoCaoGia(), Options.Create(tuyChon), Metrics, Cong),
+                    LanChay, KyChot, Lech, Agg, Fact, doiChieu,
+                    Khoa, DongHo, Tenant, new GuidBaoCaoGia(), Options.Create(tuyChon), Cong),
                 DongHo, NguoiDung, Tenant, UowManager, new NhaMayLog(NhatKy),
                 services =>
                 {
@@ -157,7 +181,7 @@ public class RepVanHanhAppServiceTests
 
         /// <summary>Các log "đã đóng dòng lệch" (§4.4: mức `Information`, khoảng ngày và số dòng), xếp theo phép chiếu.</summary>
         public List<(string?, DateOnly, DateOnly, int)> LogDongDong()
-            => NhatKy.Dong
+            => NhatKyDoiChieu.Dong
                 .Where(x => x.Muc == LogLevel.Information && x.Truong.ContainsKey("SoDong"))
                 .Select(x => ((string?)x.Truong["Projection"], (DateOnly)x.Truong["From"]!, (DateOnly)x.Truong["To"]!,
                     (int)x.Truong["SoDong"]!))
@@ -1141,9 +1165,11 @@ public class RepVanHanhAppServiceTests
         Assert.Equal(RepRunStatus.Queued, run.Status);
     }
 
-    /// <summary>R3: chưa có bộ so thì NÉM, không trả "0 lệch".</summary>
+    /// <summary>
+    /// R3: chưa có bộ so thì NÉM, không trả "0 lệch". `TonKhoNgay` rời ca này từ lát 5a vì đã có bộ so
+    /// (`REP-003-arch` §9.1 "Hành vi tạm"); các ca của bộ so nằm ở `RepVanHanhAppServiceTests.DoiChieuTonNgay.cs`.
+    /// </summary>
     [Theory]
-    [InlineData(RepProjection.TonKhoNgay)]
     [InlineData(RepProjection.VongQuay)]
     [InlineData(RepProjection.HieuSuatKenh)]
     public async Task REP003_R3_doi_chieu_phep_chieu_chua_co_bo_so__NEM_khong_bao_0_lech(RepProjection p)
