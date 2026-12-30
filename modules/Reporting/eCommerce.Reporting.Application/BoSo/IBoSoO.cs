@@ -20,6 +20,18 @@ public interface IBoSoO
     /// không so. Bên cài phải tự kiểm lại số đã đọc khi so. Mặc định không làm gì.
     /// </summary>
     Task QuetTruocAsync(DateOnly tuNgay, CancellationToken ct = default) => Task.CompletedTask;
+
+    /// <summary>
+    /// Từ đây, khi so ngày D được đọc trước ngày D+1 (không quá <paramref name="denNgay"/>) trên kết nối khác (`REP-003-arch`
+    /// §5.6 bậc B2). Chỉ chốt kỳ gọi: đọc ngoài giao dịch chỉ đúng khi bên gọi giữ khoá kỳ chốt. Bên gọi PHẢI gọi
+    /// <see cref="DungDocTruocAsync"/> khi xong, kể cả lúc lỗi. Mặc định không làm gì.
+    /// </summary>
+    void BatDocTruoc(DateOnly denNgay)
+    {
+    }
+
+    /// <summary>Huỷ phần đọc trước còn dở và CHỜ nó dừng hẳn. Không ném, để lỗi gốc của bên gọi đi ra. Mặc định không làm gì.</summary>
+    ValueTask DungDocTruocAsync() => ValueTask.CompletedTask;
 }
 
 /// <summary>Thời gian cộng dồn bốn phần của bộ so `TonKhoNgay` trong một lượt đối chiếu.</summary>

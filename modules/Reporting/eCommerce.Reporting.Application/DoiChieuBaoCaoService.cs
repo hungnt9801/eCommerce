@@ -75,12 +75,15 @@ public class DoiChieuBaoCaoService : DomainService
     {
         var boSo = BoSoMoi();
 
-        if (quetTruoc)
+        foreach (var bo in boSo.Values)
         {
-            foreach (var bo in boSo.Values)
+            if (quetTruoc)
             {
                 await bo.QuetTruocAsync(tu);
             }
+
+            // Chỉ đặt cờ: tác vụ đọc đầu tiên bắt đầu trong lượt so, sau khi bên gọi đã giữ khoá kỳ chốt.
+            bo.BatDocTruoc(den);
         }
 
         return boSo;
@@ -111,48 +114,59 @@ public class DoiChieuBaoCaoService : DomainService
         var soDongLechMoi = 0;
         var daDong = new Dictionary<RepProjection, int>();
 
-        foreach (var p in dsProjection)
+        try
         {
-            RepRunLog? run = null;
-
-            if (ghiRunLog)
+            foreach (var p in dsProjection)
             {
-                var runId = _guid.Create();
+                RepRunLog? run = null;
 
-                run = new RepRunLog(
-                    runId,
-                    RepRunLog.TenJob.Reconcile,
-                    p,
-                    from,
-                    to,
-                    soNgayKhoang,
-                    RepRunLog.LyDoHeThong.DoiChieu,
-                    requestedBy,
-                    RepIdempotency.Reconcile(_tenant.Id, p, runId));
+                if (ghiRunLog)
+                {
+                    var runId = _guid.Create();
 
-                run.BatDau(luc, null);
-                await _lanChay.InsertAsync(run);
-            }
+                    run = new RepRunLog(
+                        runId,
+                        RepRunLog.TenJob.Reconcile,
+                        p,
+                        from,
+                        to,
+                        soNgayKhoang,
+                        RepRunLog.LyDoHeThong.DoiChieu,
+                        requestedBy,
+                        RepIdempotency.Reconcile(_tenant.Id, p, runId));
 
-            for (var ngay = from; ngay <= to; ngay = ngay.AddDays(1))
-            {
-                var (soLech, soMoi, soDong) = await DoiChieuMotNgayAsync(Chon(boSo, p), ngay, to, kyChot, run?.Id);
+                    run.BatDau(luc, null);
+                    await _lanChay.InsertAsync(run);
+                }
 
-                soNgayDaSo++;
-                soDongLech += soLech;
-                soDongLechMoi += soMoi;
-                daDong[p] = daDong.GetValueOrDefault(p) + soDong;
+                for (var ngay = from; ngay <= to; ngay = ngay.AddDays(1))
+                {
+                    var (soLech, soMoi, soDong) = await DoiChieuMotNgayAsync(Chon(boSo, p), ngay, to, kyChot, run?.Id);
+
+                    soNgayDaSo++;
+                    soDongLech += soLech;
+                    soDongLechMoi += soMoi;
+                    daDong[p] = daDong.GetValueOrDefault(p) + soDong;
+
+                    if (run is not null)
+                    {
+                        run.GhiCuaSo(ngay, soLech);
+                    }
+                }
 
                 if (run is not null)
                 {
-                    run.GhiCuaSo(ngay, soLech);
+                    run.HoanTat(luc);
+                    await _lanChay.UpdateAsync(run);
                 }
             }
-
-            if (run is not null)
+        }
+        finally
+        {
+            // Không để tác vụ đọc trước sống lâu hơn lượt đối chiếu, kể cả khi lượt lỗi hay bị huỷ.
+            foreach (var bo in boSo.Values)
             {
-                run.HoanTat(luc);
-                await _lanChay.UpdateAsync(run);
+                await bo.DungDocTruocAsync();
             }
         }
 

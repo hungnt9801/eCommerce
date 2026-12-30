@@ -1123,6 +1123,101 @@ trang khi RAM ít là **giả thuyết, chưa đo**.
 - Như §15.4. Hai đợt chưa đủ để nói khoảng dao động của lượt 1.
 - Không đo lại `NFR-002` và không chạy lại `EXPLAIN` câu giá vốn.
 
+## 19. Lát `5c` bậc `B2`: đọc trước đúng một ngày kế (`REP-003-arch` §5.6, §9.1 ca (ix); `D-744`)
+
+Chạy ngày 30/12/2026 trên cây làm việc chưa commit, nền `03439dfd`. Lượt này **chưa** chạy đột biến và **chưa** đo hiệu năng
+(`NFR-013`, `NFR-002`).
+
+### 19.1 Test
+
+`U` = `test/eCommerce.Tests/Reporting/BoSoTonKhoNgayDocTruocTests.cs`;
+`I` = `test/eCommerce.IntegrationTests/Reporting/ReportingCongKyChotHostTests.DocTruoc.cs` (Host thật, PostgreSQL thật).
+
+| Việc | Test (tiền tố `D744_ix_`) | Tầng |
+|---|---|---|
+| Không lỗi: danh sách lệch bằng bản tuần tự; mỗi ngày đọc một lần; UoW `requiresNew`, không giao dịch; đúng tenant; bản thiếu phạm vi DI đọc tuần tự | `khong_loi__lech_bang_ban_tuan_tu__moi_ngay_doc_mot_lan__moi_luc_mot_tac_vu` | `U` |
+| Không đọc trước quá `denNgay` của `BatDocTruoc` và của lượt so | `khong_doc_truoc_qua_denNgay` (2 ca) | `U` |
+| Không đọc trước hôm nay | `khong_doc_truoc_hom_nay` | `U` |
+| Không bao giờ hai tác vụ | `khong_bao_gio_hai_tac_vu__ngay_ke_chi_bat_dau_khi_tac_vu_truoc_xong` | `U` |
+| Tác vụ lỗi: lỗi gốc ra đúng lượt ngày đó, không còn tác vụ | `tac_vu_loi__loi_goc_ra_dung_luot_cua_ngay_do__khong_con_tac_vu` | `U` |
+| Dừng đọc trước: huỷ rồi **chờ** dừng hẳn | `DungDocTruoc_huy_tac_vu_roi_CHO_no_dung_han` | `U` |
+| Lượt đối chiếu lỗi: chờ bộ so dừng rồi lỗi gốc mới ra | `luot_doi_chieu_loi__cho_bo_so_dung_doc_truoc_roi_loi_goc_moi_ra` | `U` |
+| Chỉ đường chốt kỳ bật đọc trước; đối chiếu tay không | `chi_chot_ky_bat_doc_truoc__doi_chieu_tay_khong` | `U` |
+| Host thật có đọc trước; ảnh ngày thứ hai hỏng ⇒ lỗi gốc ra, không chốt, sửa xong chốt được ngay | `tac_vu_doc_truoc_loi_o_ngay_thu_hai__loi_goc_ra_ngoai__ky_khong_chot` | `I` |
+
+Sửa so với bản nháp của `be`: bỏ khẳng định `tuanTu.Rieng.DaDoc` rỗng (bộ so tuần tự không nối với cổng đó nên không đỏ được);
+ca `denNgay` tách hai chặn (bản nháp để hai giá trị bằng nhau, bỏ một chặn vẫn xanh); thêm khẳng định tenant; thêm ba ca
+(hôm nay, không hai tác vụ, chỉ chốt kỳ bật). Khẳng định "nhiều nhất một UoW" của ca không lỗi một mình không bắt được chồng
+tác vụ vì cổng giả xong ngay.
+
+### 19.2 Số đo
+
+| Lệnh | Kết quả |
+|---|---|
+| `dotnet build eCommerce.slnx --no-incremental` | exit 0; 0 error; 7 warning (bằng nền) |
+| `dotnet test test/eCommerce.Tests` | 6840/6840 (nền 6831; thêm 9 ca) |
+| `dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests` | 163/163 (nền 162; thêm 1 ca) |
+
+### 19.3 Đọc code đối chiếu §5.6 bậc `B2`
+
+Đạt: tác vụ chỉ bắt đầu trong lượt so, và mọi đường gọi bật đọc trước đều đi qua `finally` của `DoiChieuKhoangAsync`;
+`BoDocTruocAsync` huỷ rồi chờ; tác vụ kế chỉ tạo sau khi đã nhận cả hai kết quả và chờ tác vụ cũ; tác vụ chỉ gọi hai cổng đọc,
+không khoá ứng dụng, không ghi; tenant lấy lúc tạo tác vụ rồi `Change` trong phạm vi mới.
+
+Ghi nhận, không sai hợp đồng (**suy ra, chưa đo**):
+
+- `ExecutionContext.SuppressFlow` cũng cắt `CorrelationId`, `TraceId`: dòng log đọc sổ cái của tác vụ đọc trước không nối được
+  với request chốt kỳ.
+- Lượt so không truyền `ct`, nên request bị huỷ trong lúc chờ kết quả đọc trước thì chờ hết câu đọc đó.
+
+### 19.4 Pool Npgsql cạn: **tái hiện được**
+
+Ca tạm, không commit (bản giữ ở `%TEMP%\n331\ZzTamN331PoolTests.cs`). Chuỗi kết nối đổi lúc chạy: `Maximum Pool Size = 3`.
+Một lượt ghi làm rào giữ khoá 3201; chốt kỳ đứng ở `GiuDeChotAsync`; thêm lượt ghi xếp hàng; rồi nhả rào.
+
+| Kỳ | Lượt ghi xếp hàng | `Timeout` pool | Kết quả chốt |
+|---|---|---|---|
+| 1 ngày (không đọc trước) | 2 (pool đầy) | 3 s | `DaChot`, 3,5 s sau khi nhả rào |
+| 3 ngày | 1 (còn một kết nối) | 3 s | `DaChot`, 0,4 s |
+| 3 ngày | 2 (pool đầy) | 3 s | **lỗi**, gốc `TimeoutException`, stack có `DocMotNgayAsync`, 7,0 s; các lượt ghi sau đó xong |
+| 3 ngày | 2 (pool đầy) | 15 s (mặc định) | **lỗi** như trên sau 29,6 s; lượt ghi đang chờ khoá 3201 nhận `55P03` (hết `lock_timeout` 30 s) |
+
+- Đo được: khi pool không còn kết nối, lượt chốt cần kết nối thứ hai nên lỗi, và giữ khoá 3201 suốt thời gian chờ pool.
+  Lượt không đọc trước ở cùng điều kiện chốt được.
+- **Suy ra:** trên production (`Maximum Pool Size` mặc định 100, không thấy cấu hình khác trong repo) số lượt ghi chờ khoá 3201
+  của một tenant chỉ vài lượt, nên riêng chúng khó làm cạn pool; rủi ro xảy ra khi pool đã gần đầy vì tải chung.
+- Chưa có hướng sửa trong §5.6; lùi về đọc tuần tự khi không mở được kết nối là đổi hành vi của ca (ix), thuộc `arch`/`DEC`.
+
+### 19.5 Đột biến sẽ chạy (**chưa chạy**; chạy sau khi commit mã)
+
+`BoSo` = `BoSo/BoSoTonKhoNgay.cs`, `DC` = `DoiChieuBaoCaoService.cs`, trong `modules/Reporting/eCommerce.Reporting.Application`.
+Lọc ca: `FullyQualifiedName~D744_ix_` kèm tên dưới đây.
+
+| Mã dự kiến | Tệp | `-Find` | `-Replace` | Ca phải đỏ |
+|---|---|---|---|---|
+| NC-134 | `BoSo` | `await ((Task)t.Anh).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);` | `await Task.CompletedTask;` | `U` `DungDocTruoc_huy` |
+| NC-135 | `BoSo` | `await t.Huy.CancelAsync().ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);` | `await Task.CompletedTask;` | `U` `DungDocTruoc_huy` |
+| NC-136 | `DC` | `await bo.DungDocTruocAsync();` | `await Task.CompletedTask;` | `U` `luot_doi_chieu_loi` |
+| NC-137 | `BoSo` | `daLuu = await docTruoc.Anh.WaitAsync(ct);` | `_ = BatTacVuDocTruoc(ngay.AddDays(1)); daLuu = await docTruoc.Anh.WaitAsync(ct);` | `U` `khong_bao_gio_hai_tac_vu` |
+| NC-138 | `BoSo` | `ke <= cuoi && ke <= denNgay` | `ke <= denNgay` | `U` `khong_doc_truoc_qua_denNgay` |
+| NC-139 | `BoSo` | `ke <= cuoi && ke <= denNgay` | `ke <= cuoi` | `U` `khong_doc_truoc_qua_denNgay` |
+| NC-140 | `BoSo` | `ke < homNay)` | `ke <= homNay)` | `U` `khong_doc_truoc_hom_nay` |
+| NC-141 | `BoSo` | `.Change(tenantId);` | `.Change(null);` | `U` `khong_loi` |
+| NC-142 | `BoSo` | `requiresNew: true, isTransactional: false` | `requiresNew: false, isTransactional: false` | `U` `khong_loi` |
+| NC-143 | `BoSo` | `requiresNew: true, isTransactional: false` | `requiresNew: true, isTransactional: true` | `U` `khong_loi` |
+| NC-144 | `DC` | `bo.BatDocTruoc(den);` | `_ = den;` | `U` `chi_chot_ky_bat_doc_truoc` |
+| NC-145 | `DC` | `bo.BatDocTruoc(den);` | `_ = den;` | `I` `tac_vu_doc_truoc_loi` |
+| NC-146 | `DC` | `var boSo = boSoDaChuanBi ?? BoSoMoi();` | `var boSo = boSoDaChuanBi ?? await ChuanBiChotKyAsync(from, to, quetTruoc: false);` | `U` `chi_chot_ky_bat_doc_truoc` |
+| NC-147 | `BoSo` | `throw;` | `return [];` | `I` `tac_vu_doc_truoc_loi` |
+
+### 19.6 Chưa phủ / nợ
+
+- `ExecutionContext.SuppressFlow` không có ca: với `requiresNew: true`, bỏ nó không đổi kết quả nào đo được ở đây.
+- Bỏ `await BoDocTruocAsync()` trước khi tạo tác vụ kế là đột biến tương đương (hai kết quả đã nhận, chỉ rò
+  `CancellationTokenSource`).
+- Request bị huỷ giữa lúc đọc trước không có ca qua HTTP; đường dừng kiểm ở ca `DungDocTruoc_huy` và `luot_doi_chieu_loi`.
+- `NFR-013`, `NFR-002` chưa đo lại sau `B2`.
+
 ## Negative control
 | Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
 |---|---|---|---|---|---|

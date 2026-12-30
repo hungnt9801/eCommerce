@@ -2,9 +2,12 @@ using System.Diagnostics;
 using eCommerce.Inventory.Reporting;
 using eCommerce.Kernel.Money;
 using eCommerce.Pricing;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Volo.Abp.DependencyInjection;
+using Volo.Abp.MultiTenancy;
 using Volo.Abp.Timing;
+using Volo.Abp.Uow;
 
 namespace eCommerce.Reporting;
 
@@ -12,7 +15,9 @@ namespace eCommerce.Reporting;
 /// **BỘ SO TỒN CUỐI NGÀY** (`REP-003-arch` §5.6, `D-728`): tính lại từ sổ cái bằng đúng hàm thuần của
 /// <see cref="BoGhiTonKhoNgay"/>, rồi so số dòng, ba cột số lượng và giá trị tồn. Hôm nay chưa hết nên không so được.
 /// Số dư đầu quét một lần cho cả khoảng: ngày sau dùng số cuối ngày của ngày trước. Chốt kỳ quét số đó trước khi giữ khoá
-/// (<see cref="QuetTruocAsync"/>), rồi kiểm lại dưới khoá.
+/// (<see cref="QuetTruocAsync"/>), rồi kiểm lại dưới khoá, và đọc trước đúng một ngày kế song song với phần tính
+/// (<see cref="BatDocTruoc"/>). Không có <see cref="IServiceScopeFactory"/> hoặc <see cref="ICurrentTenant"/> thì mọi lượt
+/// đọc tuần tự.
 /// </summary>
 [ExposeServices(typeof(IBoSoO))]
 public class BoSoTonKhoNgay : IBoSoO, ITransientDependency
@@ -25,24 +30,32 @@ public class BoSoTonKhoNgay : IBoSoO, ITransientDependency
     private readonly IClock _dongHo;
     private readonly IOptions<ReportingOptions> _tuyChon;
     private readonly GiaVonTheoKhoang _giaVon;
+    private readonly IServiceScopeFactory? _phamVi;
+    private readonly ICurrentTenant? _tenant;
     private readonly ThoiGianSoTon _thoiGian = new();
 
     private DateOnly _ngayVuaTinh;
     private IReadOnlyList<SoDuKho>? _soDuCuoiNgay;
     private (DateOnly Ngay, IReadOnlyList<SoDuKho> SoDu, DateTime LucQuetUtc)? _quetTruoc;
+    private DateOnly? _docTruocDen;
+    private TacVuDocTruoc? _docTruoc;
 
     public BoSoTonKhoNgay(
         IStockLedgerReportReader soCai,
         ICostPriceLookup giaVon,
         ICongDocAnhTon anh,
         IClock dongHo,
-        IOptions<ReportingOptions> tuyChon)
+        IOptions<ReportingOptions> tuyChon,
+        IServiceScopeFactory? phamVi = null,
+        ICurrentTenant? tenant = null)
     {
         _soCai = soCai;
         _giaVon = new GiaVonTheoKhoang(giaVon);
         _anh = anh;
         _dongHo = dongHo;
         _tuyChon = tuyChon;
+        _phamVi = phamVi;
+        _tenant = tenant;
     }
 
     public RepProjection Projection => RepProjection.TonKhoNgay;
@@ -82,9 +95,33 @@ public class BoSoTonKhoNgay : IBoSoO, ITransientDependency
             _thoiGian.SoDu += Stopwatch.GetElapsedTime(moc);
         }
 
+        // Lấy kết quả đọc trước của CHÍNH ngày này rồi mới cho chạy tác vụ kế: không bao giờ có hai tác vụ cùng lúc. Lỗi của
+        // tác vụ ném ra tại đây.
+        var docTruoc = _docTruoc is { } t && t.Ngay == ngay ? t : null;
+
         var batDau = Stopwatch.GetTimestamp();
-        var phatSinh = await _soCai.GetMovementTotalsAsync(dauNgayUtc, NgayKinhDoanh.KetThucUtc(ngay, gioLech), ct);
+        var phatSinh = docTruoc is null
+            ? await _soCai.GetMovementTotalsAsync(dauNgayUtc, NgayKinhDoanh.KetThucUtc(ngay, gioLech), ct)
+            : await docTruoc.PhatSinh.WaitAsync(ct);
         _thoiGian.PhatSinh += Stopwatch.GetElapsedTime(batDau);
+
+        IReadOnlyList<DongAnhTon>? daLuu = null;
+
+        if (docTruoc is not null)
+        {
+            batDau = Stopwatch.GetTimestamp();
+            daLuu = await docTruoc.Anh.WaitAsync(ct);
+            _thoiGian.ReadModel += Stopwatch.GetElapsedTime(batDau);
+        }
+
+        await BoDocTruocAsync();
+
+        var ke = ngay.AddDays(1);
+
+        if (_docTruocDen is { } cuoi && ke <= cuoi && ke <= denNgay && ke < homNay)
+        {
+            _docTruoc = BatTacVuDocTruoc(ke);
+        }
 
         var ton = TinhTonNgay.Tinh(ngay, soDuDau, AnhXaSoCai.PhatSinh(phatSinh));
         _ngayVuaTinh = ngay;
@@ -95,12 +132,95 @@ public class BoSoTonKhoNgay : IBoSoO, ITransientDependency
         await _giaVon.NapAsync(ton.Select(x => x.CuoiNgay.Sku.Trim()), ngay, den);
         _thoiGian.GiaVon += Stopwatch.GetElapsedTime(batDau);
 
-        batDau = Stopwatch.GetTimestamp();
-        var daLuu = await _anh.DocNgayAsync(ngay, ct);
-        _thoiGian.ReadModel += Stopwatch.GetElapsedTime(batDau);
+        if (daLuu is null)
+        {
+            batDau = Stopwatch.GetTimestamp();
+            daLuu = await _anh.DocNgayAsync(ngay, ct);
+            _thoiGian.ReadModel += Stopwatch.GetElapsedTime(batDau);
+        }
 
         return KetQuaSoNgay.DaSo(
             So(ngay, ton, daLuu), RepMismatchKind.SoDong, RepMismatchKind.SoLuong, RepMismatchKind.GiaTri);
+    }
+
+    public void BatDocTruoc(DateOnly denNgay)
+    {
+        if (_phamVi is not null && _tenant is not null)
+        {
+            _docTruocDen = denNgay;
+        }
+    }
+
+    public async ValueTask DungDocTruocAsync()
+    {
+        _docTruocDen = null;
+        await BoDocTruocAsync();
+    }
+
+    /// <summary>Huỷ tác vụ đang giữ (đã xong thì không có tác dụng) và chờ nó dừng hẳn. Không ném.</summary>
+    private async Task BoDocTruocAsync()
+    {
+        if (_docTruoc is not { } t)
+        {
+            return;
+        }
+
+        _docTruoc = null;
+
+        await t.Huy.CancelAsync().ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        await ((Task)t.Anh).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        _ = t.PhatSinh.Exception; // đánh dấu đã xem khi bên gọi không còn chờ kết quả
+        t.Huy.Dispose();
+    }
+
+    private TacVuDocTruoc BatTacVuDocTruoc(DateOnly ngay)
+    {
+        var tenantId = _tenant!.Id;
+        var huy = new CancellationTokenSource();
+        var token = huy.Token;
+        var phatSinh = new TaskCompletionSource<IReadOnlyList<StockMovementTotalDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task<IReadOnlyList<DongAnhTon>> anh;
+
+        // Không cho AsyncLocal của lượt chốt (UoW và DbContext đang mở, HttpContext) đi theo: hai luồng chung một DbContext là
+        // lỗi. Token KHÔNG đưa vào Task.Run: tác vụ luôn phải chạy để hoàn tất `phatSinh`.
+        using (ExecutionContext.SuppressFlow())
+        {
+            anh = Task.Run(() => DocMotNgayAsync(ngay, tenantId, phatSinh, token));
+        }
+
+        return new TacVuDocTruoc(ngay, phatSinh.Task, anh, huy);
+    }
+
+    /// <summary>Đọc phát sinh rồi ảnh tồn trong phạm vi DI và UoW riêng, không giao dịch, không xin khoá, không ghi.</summary>
+    private async Task<IReadOnlyList<DongAnhTon>> DocMotNgayAsync(
+        DateOnly ngay,
+        Guid? tenantId,
+        TaskCompletionSource<IReadOnlyList<StockMovementTotalDto>> phatSinh,
+        CancellationToken ct)
+    {
+        try
+        {
+            var gioLech = _tuyChon.Value.GioLechUtc;
+
+            await using var phamVi = _phamVi!.CreateAsyncScope();
+            var dichVu = phamVi.ServiceProvider;
+
+            using var doiTenant = dichVu.GetRequiredService<ICurrentTenant>().Change(tenantId);
+            using var uow = dichVu.GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: false);
+
+            phatSinh.SetResult(await dichVu.GetRequiredService<IStockLedgerReportReader>().GetMovementTotalsAsync(
+                NgayKinhDoanh.BatDauUtc(ngay, gioLech), NgayKinhDoanh.KetThucUtc(ngay, gioLech), ct));
+
+            var anh = await dichVu.GetRequiredService<ICongDocAnhTon>().DocNgayAsync(ngay, ct);
+            await uow.CompleteAsync(ct);
+
+            return anh;
+        }
+        catch (Exception ex)
+        {
+            phatSinh.TrySetException(ex);
+            throw;
+        }
     }
 
     /// <summary>
@@ -221,4 +341,10 @@ public class BoSoTonKhoNgay : IBoSoO, ITransientDependency
 
         return decimal.Compare(nguyen, x) == 0 ? nguyen : BoGhiTonKhoNgay.LamTron.Round(Money.Vnd(x)).Amount;
     }
+
+    private sealed record TacVuDocTruoc(
+        DateOnly Ngay,
+        Task<IReadOnlyList<StockMovementTotalDto>> PhatSinh,
+        Task<IReadOnlyList<DongAnhTon>> Anh,
+        CancellationTokenSource Huy);
 }
