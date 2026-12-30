@@ -9,16 +9,17 @@ namespace eCommerce.Pricing;
 ///
 /// 📌 `ITransientDependency` để ABP đăng ký lớp. Tên lớp KHÔNG kết thúc bằng `CostPriceLookup` nên ABP không tự gắn
 /// interface ⇒ `[ExposeServices]` là bắt buộc, thiếu thì Host không resolve được port (`D-688`). **KHÔNG** là `IApplicationService` ⇒ **không** lộ endpoint,
-/// **không** kiểm quyền (quyền ở app service/HTTP). Đọc `IRepository<CostPrice>` dưới tenant filter hiện tại.
+/// **không** kiểm quyền (quyền ở app service/HTTP). Đọc `IReadOnlyRepository<CostPrice>` dưới tenant filter hiện tại: ABP không
+/// theo dõi entity của repository chỉ đọc, nên lượt đối chiếu nạp hàng chục nghìn dòng không bị giữ tới lúc commit (`D-744`).
 /// 🔒 **CHỈ** dòng `DaDuyet` (`ApprovedBy != null && ApprovedAtUtc != null`) + `CoHieuLucTai(at)` (`D-177` ④).
 /// 📌 Khi **không** có dòng ⇒ trả `null` để bên gọi đặt `CostMissing = true` (**CẤM ghi `0`** — `D-177` ⑥).
 /// </summary>
 [ExposeServices(typeof(ICostPriceLookup))]
 public class CostPriceLookupAdapter : ICostPriceLookup, ITransientDependency
 {
-    private readonly IRepository<CostPrice, Guid> _giaVonRepository;
+    private readonly IReadOnlyRepository<CostPrice, Guid> _giaVonRepository;
 
-    public CostPriceLookupAdapter(IRepository<CostPrice, Guid> giaVonRepository)
+    public CostPriceLookupAdapter(IReadOnlyRepository<CostPrice, Guid> giaVonRepository)
     {
         _giaVonRepository = giaVonRepository;
     }
