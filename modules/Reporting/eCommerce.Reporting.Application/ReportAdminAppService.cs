@@ -255,8 +255,13 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
                 .WithData("lyDo", "Một lượt chốt kỳ KHÁC đang chạy — chờ rồi thử lại.");
         }
 
-        // 🔒 Chờ mọi lượt ghi `Rpt*` đang mở commit, rồi chặn lượt ghi mới tới khi kỳ này commit. Phải đứng trước mọi lệnh đọc kỳ
-        // và đọc số liệu: băm xong mà số còn đổi thì `SnapshotHash` sai (`D-572` (3)).
+        // Đọc số dư đầu kỳ TRƯỚC khoá để rút ngắn thời gian giữ khoá (`REP-003-arch` §5.6 bậc B1). Đọc, không so: bộ so kiểm lại
+        // dưới khoá và quét lại nếu có bút toán ghi lùi.
+        var boSo = await _doiChieu.ChuanBiChotKyAsync(
+            input.FromDate, input.ToDate, await NenQuetTruocAsync(input.FromDate, input.ToDate));
+
+        // 🔒 Chờ mọi lượt ghi `Rpt*` đang mở commit, rồi chặn lượt ghi mới tới khi kỳ này commit. Phải đứng trước mọi phép kiểm
+        // kỳ và phép so số liệu: băm xong mà số còn đổi thì `SnapshotHash` sai (`D-572` (3)).
         await _congKyChot.GiuDeChotAsync();
         var giuTu = Stopwatch.GetTimestamp();
 
@@ -310,7 +315,7 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
         // trước commit nên không chặn được lượt này chèn trùng dòng lệch.
         await _congKyChot.GiuDeDoiChieuAsync();
         var doiChieu = await _doiChieu.DoiChieuKhoangAsync(
-            input.FromDate, input.ToDate, null, ghiRunLog: false, requestedBy: null);
+            input.FromDate, input.ToDate, null, ghiRunLog: false, requestedBy: null, boSoDaChuanBi: boSo);
 
         // Câu đếm bên dưới đọc từ DB: chưa lưu thì lệch vừa thấy không được đếm và kỳ vẫn chốt (`D-695`).
         await _doiChieu.LuuDoiChieuAsync();
@@ -502,15 +507,34 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
     // ══════════════════════════════════════════════════════════════════════════════════════════════════
 
     /// <summary>
+    /// Kiểm rẻ trước khoá, CHỈ để quyết định có quét số dư sớm: không ném, không trả kết quả. Mã lỗi và `AlreadyClosed` do phép
+    /// kiểm dưới khoá quyết định. Đọc kỳ bằng record: entity đã nằm trong change tracker thì câu đọc sau khoá trả lại bản cũ.
+    /// </summary>
+    private async Task<bool> NenQuetTruocAsync(DateOnly from, DateOnly to)
+    {
+        if (!_tuyChon.Value.BaoCaoTonKhoKenh || !_tuyChon.Value.DonHangTheoMocGiao || to >= NgayHomNay())
+        {
+            return false;
+        }
+
+        var daChot = await _congKyChot.DocKyDaChotAsync();
+
+        return !daChot.Any(x => x.Tu <= to && x.Den >= from);
+    }
+
+    /// <summary>
     /// NFR-013: `DurationMs` là thời gian giữ khoá kỳ chốt độc quyền, gồm cả commit, nên ghi sau khi giao dịch xong.
+    /// `PreLockBalanceMs` nằm ngoài khoảng đó; `BalanceMs` chỉ còn phần dưới khoá.
     /// </summary>
     private void LogChotKyXongSauCommit(DateOnly from, DateOnly to, long giuTu, ThoiGianSoTon tonNgay)
         => CurrentUnitOfWork!.OnCompleted(() =>
         {
             Logger.LogInformation(
-                "Chốt kỳ xong {FromDate}..{ToDate}: DurationMs {DurationMs}, BalanceMs {BalanceMs}, MovementMs {MovementMs}, "
-                + "CostMs {CostMs}, ReadModelMs {ReadModelMs}.",
+                "Chốt kỳ xong {FromDate}..{ToDate}: PreLockBalanceMs {PreLockBalanceMs}, BalanceRescanned {BalanceRescanned}, "
+                + "DurationMs {DurationMs}, BalanceMs {BalanceMs}, MovementMs {MovementMs}, CostMs {CostMs}, ReadModelMs {ReadModelMs}.",
                 from, to,
+                (long)tonNgay.SoDuTruocKhoa.TotalMilliseconds,
+                tonNgay.QuetLaiDuoiKhoa,
                 (long)Stopwatch.GetElapsedTime(giuTu).TotalMilliseconds,
                 (long)tonNgay.SoDu.TotalMilliseconds,
                 (long)tonNgay.PhatSinh.TotalMilliseconds,

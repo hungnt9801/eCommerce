@@ -495,9 +495,270 @@ public partial class RepVanHanhAppServiceTests
         Assert.All(bo.LanChay.TatCa, x => Assert.Equal(RepRunStatus.Succeeded, x.Status));
     }
 
+    // ═════════════════════════ `D-744` bậc B1 — quét số dư trước khoá, kiểm lại dưới khoá ═════════════════════════
+
+    private static void GieoKyDaChot(BoVanHanh bo, DateOnly tu, DateOnly den)
+    {
+        var ky = new RepPeriodClose(Guid.NewGuid(), tu, den, "Lý do đóng kỳ đủ dài", "b1-" + Guid.NewGuid());
+        ky.BatDauChot(Guid.NewGuid(), "Lý do đóng kỳ đủ dài");
+        ky.Chot(new string('a', 64), Guid.NewGuid(), Luc);
+        bo.KyChot.Them(ky);
+    }
+
+    private static async Task<IReadOnlyDictionary<string, object?>> LogChotAsync(BoVanHanh bo)
+    {
+        await bo.Uow.CompleteAsync();
+        return Assert.Single(bo.NhatKy.Dong, x => x.Truong.ContainsKey("DurationMs")).Truong;
+    }
+
+    /// <summary>Lượt quét xong trước khi xin khoá; dưới khoá chỉ hỏi bút toán ghi từ (lúc quét − 15 phút).</summary>
+    [Fact]
+    public async Task B1_quet_so_du_TRUOC_khoa__duoi_khoa_chi_kiem_lai_tu_luc_GUI_cau_quet_tru_15_phut()
+    {
+        var bo = new BoVanHanh();
+        GieoAnhNgay(bo, HomQua, 1);
+        bo.SoCai.SoDu = _ =>
+        {
+            bo.DongHo.Now = Luc.AddMinutes(1);      // câu quét mất 1 phút: mốc phải là lúc GỬI, không phải lúc xong
+            return [SoDuDong(MaSku(0), 10m)];
+        };
+        var (quetLucKhoa, hoiLucKhoa) = (-1, -1);
+        bo.Cong.KhiChot = () =>
+        {
+            if (quetLucKhoa < 0)        // lần xin khoá ĐẦU TIÊN
+            {
+                (quetLucKhoa, hoiLucKhoa) = (bo.SoCai.LanQuetSoDu.Count, bo.SoCai.LanHoiSom.Count);
+            }
+        };
+
+        Assert.Equal(RepPeriodStatus.DaChot, (await bo.Admin.ClosePeriodAsync(ChotHomQua)).Status);
+
+        Assert.Equal((1, 0), (quetLucKhoa, hoiLucKhoa));
+        Assert.Equal([DauNgayUtc(HomQua)], bo.SoCai.LanQuetSoDu);
+        var hoi = Assert.Single(bo.SoCai.LanHoiSom);
+        Assert.Equal((Luc.AddMinutes(-15), (DateTime?)DauNgayUtc(HomQua)), (hoi.GhiTu, hoi.TruocMoc));
+        Assert.False((bool)(await LogChotAsync(bo))["BalanceRescanned"]!);
+    }
+
+    [Fact]
+    public async Task B1_but_toan_lui_sau_luc_quet__quet_lai_duoi_khoa__0014()
+    {
+        var bo = new BoVanHanh();
+        GieoSoDu(bo, 1);
+        GieoAnhNgay(bo, HomQua, 1);
+        bo.Cong.KhiChot = () =>
+        {
+            GieoSoDu(bo, 1, 11m);
+            bo.SoCai.SomNhat = (_, truoc) => truoc!.Value.AddHours(-1);
+        };
+
+        var loi = await Assert.ThrowsAsync<BusinessException>(() => bo.Admin.ClosePeriodAsync(ChotHomQua));
+
+        Assert.Equal(ReportingErrorCodes.ConLechChuaXuLy, loi.Code);
+        Assert.Equal(2, bo.SoCai.LanQuetSoDu.Count);
+    }
+
+    /// <summary>Quét lại mà số không đổi: chốt được, log `BalanceRescanned`, `BalanceMs` là phần dưới khoá.</summary>
+    [Fact]
+    public async Task B1_quet_lai_thi_log_BalanceRescanned_va_BalanceMs_la_phan_duoi_khoa()
+    {
+        var bo = new BoVanHanh();
+        GieoAnhNgay(bo, HomQua, 1);
+        var lan = 0;
+        bo.SoCai.SoDu = _ =>
+        {
+            if (++lan == 2)
+            {
+                Thread.Sleep(220);
+            }
+
+            return [SoDuDong(MaSku(0), 10m)];
+        };
+        bo.SoCai.SomNhat = (_, truoc) => truoc!.Value.AddHours(-1);
+
+        await bo.Admin.ClosePeriodAsync(ChotHomQua);
+
+        var log = await LogChotAsync(bo);
+        Assert.True((bool)log["BalanceRescanned"]!);
+        Assert.True((long)log["BalanceMs"]! >= 180, $"BalanceMs {log["BalanceMs"]}");
+    }
+
+    /// <summary>
+    /// `DurationMs` là thời gian GIỮ khoá (NFR-013) nên không gồm lượt quét trước. Chặn trên so với chính lượt quét: phần dưới
+    /// khoá của ca này chỉ tốn vài mili giây, lượt quét ngủ 1,5 giây.
+    /// </summary>
+    [Fact]
+    public async Task B1_DurationMs_va_BalanceMs_khong_gom_luot_quet_truoc()
+    {
+        var bo = new BoVanHanh();
+        GieoAnhNgay(bo, HomQua, 1);
+        bo.SoCai.SoDu = _ =>
+        {
+            Thread.Sleep(1_500);
+            return [SoDuDong(MaSku(0), 10m)];
+        };
+
+        await bo.Admin.ClosePeriodAsync(ChotHomQua);
+
+        var log = await LogChotAsync(bo);
+        var (truocKhoa, giuKhoa, soDu) = ((long)log["PreLockBalanceMs"]!, (long)log["DurationMs"]!, (long)log["BalanceMs"]!);
+        Assert.True(truocKhoa >= 1_400, $"PreLockBalanceMs {truocKhoa}");
+        Assert.True(giuKhoa < truocKhoa, $"DurationMs {giuKhoa} >= PreLockBalanceMs {truocKhoa}");
+        Assert.True(soDu < truocKhoa, $"BalanceMs {soDu} >= PreLockBalanceMs {truocKhoa}");
+    }
+
+    /// <summary>Kỳ hai ngày: một lượt quét, một câu kiểm lại ở ngày đầu; ngày sau dùng số cuối ngày trước.</summary>
+    [Fact]
+    public async Task B1_ky_hai_ngay__mot_luot_quet__mot_cau_kiem_lai_o_ngay_dau()
+    {
+        var bo = new BoVanHanh();
+        var homKia = HomQua.AddDays(-1);
+        GieoSoDu(bo, 1);
+        GieoAnhNgay(bo, homKia, 1);
+        GieoAnhNgay(bo, HomQua, 1);
+
+        await bo.Admin.ClosePeriodAsync(new ClosePeriodInput { FromDate = homKia, ToDate = HomQua, Reason = LyDoDu });
+
+        Assert.Equal([DauNgayUtc(homKia)], bo.SoCai.LanQuetSoDu);
+        Assert.Equal((DateTime?)DauNgayUtc(homKia), Assert.Single(bo.SoCai.LanHoiSom).TruocMoc);
+    }
+
+    private static BoSoTonKhoNgay BoSoRieng(BoVanHanh bo)
+        => new(bo.SoCai, bo.GiaVon, new CongDocAnhGia(bo.AnhNgay), bo.DongHo,
+            Microsoft.Extensions.Options.Options.Create(new ReportingOptions()));
+
+    // Hai ca dưới thử thẳng trên bộ so: đường qua app service luôn hỏi đúng ngày đầu kỳ, đúng một lần.
+
+    [Fact]
+    public async Task B1_bo_so__so_quet_truoc_dung_mot_lan()
+    {
+        var bo = new BoVanHanh();
+        GieoSoDu(bo, 1);
+        var boSo = BoSoRieng(bo);
+
+        await boSo.QuetTruocAsync(HomQua);
+        await boSo.SoNgayAsync(HomQua, HomQua, []);
+        await boSo.SoNgayAsync(HomQua, HomQua, []);
+
+        Assert.Equal(2, bo.SoCai.LanQuetSoDu.Count);
+        Assert.Single(bo.SoCai.LanHoiSom);
+    }
+
+    [Fact]
+    public async Task B1_bo_so__so_quet_cua_ngay_khac_khong_dung()
+    {
+        var bo = new BoVanHanh();
+        GieoSoDu(bo, 1);
+        var boSo = BoSoRieng(bo);
+        var homKia = HomQua.AddDays(-1);
+
+        await boSo.QuetTruocAsync(homKia);
+        await boSo.SoNgayAsync(HomQua, HomQua, []);
+
+        Assert.Equal([DauNgayUtc(homKia), DauNgayUtc(HomQua)], bo.SoCai.LanQuetSoDu);
+        Assert.Empty(bo.SoCai.LanHoiSom);
+    }
+
+    [Fact]
+    public async Task B1_cau_quet_truoc_loi__nem_ra_ngoai__chua_xin_khoa__khong_co_ky()
+    {
+        var bo = new BoVanHanh();
+        bo.SoCai.SoDu = _ => throw new InvalidOperationException("quét hỏng");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => bo.Admin.ClosePeriodAsync(ChotHomQua));
+
+        Assert.Empty(bo.Cong.LoiGoi);
+        Assert.Empty(bo.KyChot.TatCa);
+    }
+
+    // Công tắc tắt đã có `TC46_viii` (`LanQuetSoDu` rỗng).
+    [Fact]
+    public async Task B1_khong_quet_truoc__co_moc_giao_tat__loi_van_do_phep_kiem_duoi_khoa()
+    {
+        var bo = new BoVanHanh(theoMocGiao: false);
+
+        var loi = await Assert.ThrowsAsync<BusinessException>(() => bo.Admin.ClosePeriodAsync(ChotHomQua));
+
+        Assert.Equal(ReportingErrorCodes.ChotKyKhiCoMocGiaoTat, loi.Code);
+        Assert.Equal(["chot"], bo.Cong.LoiGoi);
+        Assert.Empty(bo.SoCai.LanQuetSoDu);
+    }
+
+    [Fact]
+    public async Task B1_khong_quet_truoc__ky_chua_ket_thuc()
+    {
+        var bo = new BoVanHanh();
+
+        var loi = await Assert.ThrowsAsync<BusinessException>(() => bo.Admin.ClosePeriodAsync(
+            new ClosePeriodInput { FromDate = HomQua, ToDate = HomNay, Reason = LyDoDu }));
+
+        Assert.Equal(ReportingErrorCodes.KhoangKhongHopLe, loi.Code);
+        Assert.Equal(["chot"], bo.Cong.LoiGoi);
+        Assert.Empty(bo.SoCai.LanQuetSoDu);
+    }
+
+    /// <summary>Kỳ `DaChot` giao khoảng (tính cả hai đầu mút) ⇒ không quét; kỳ liền trước hoặc liền sau ⇒ vẫn quét.</summary>
+    [Theory]
+    [InlineData(-3, -1, false)]     // chung đúng ngày đầu kỳ xin chốt
+    [InlineData(0, 0, false)]       // chung đúng ngày cuối
+    [InlineData(-4, -2, true)]      // liền trước
+    [InlineData(1, 2, true)]        // liền sau
+    public async Task B1_ky_da_chot_giao_khoang_thi_khong_quet_truoc(int tuLech, int denLech, bool quet)
+    {
+        var bo = new BoVanHanh();
+        var tu = HomQua.AddDays(-1);
+        GieoKyDaChot(bo, HomQua.AddDays(tuLech), HomQua.AddDays(denLech));
+        GieoSoDu(bo, 1);
+        GieoAnhNgay(bo, tu, 1);
+        GieoAnhNgay(bo, HomQua, 1);
+        var input = new ClosePeriodInput { FromDate = tu, ToDate = HomQua, Reason = LyDoDu };
+
+        if (quet)
+        {
+            await bo.Admin.ClosePeriodAsync(input);
+        }
+        else
+        {
+            var loi = await Assert.ThrowsAsync<BusinessException>(() => bo.Admin.ClosePeriodAsync(input));
+            Assert.Equal(ReportingErrorCodes.KyChongLan, loi.Code);
+        }
+
+        Assert.Equal(quet ? 1 : 0, bo.SoCai.LanQuetSoDu.Count);
+    }
+
+    [Fact]
+    public async Task B1_goi_lai_ky_DaChot__AlreadyClosed__khong_quet_them()
+    {
+        var bo = new BoVanHanh();
+        GieoSoDu(bo, 1);
+        GieoAnhNgay(bo, HomQua, 1);
+        await bo.Admin.ClosePeriodAsync(ChotHomQua);
+        bo.SoCai.LanQuetSoDu.Clear();
+
+        Assert.True((await bo.Admin.ClosePeriodAsync(ChotHomQua)).AlreadyClosed);
+
+        Assert.Empty(bo.SoCai.LanQuetSoDu);
+    }
+
+    [Fact]
+    public async Task B1_doi_chieu_tay_khong_quet_truoc__khong_hoi_but_toan_ghi_lui()
+    {
+        var bo = new BoVanHanh();
+        GieoSoDu(bo, 1);
+        GieoAnhNgay(bo, HomQua, 1);
+
+        await bo.Admin.RunReconciliationAsync(new RunReconciliationInput { FromDate = HomQua, ToDate = HomQua });
+
+        Assert.Single(bo.SoCai.LanQuetSoDu);
+        Assert.Empty(bo.SoCai.LanHoiSom);
+    }
+
     // ═════════════════════════ NFR-013 — log chốt kỳ ═════════════════════════
 
-    /// <summary>`DurationMs` gồm cả commit nên chỉ ghi sau commit; bốn phần đo đúng chỗ của bộ so.</summary>
+    /// <summary>
+    /// `DurationMs` gồm cả commit nên chỉ ghi sau commit; bốn phần đo đúng chỗ của bộ so. Lượt quét số dư nằm trước khoá
+    /// (`D-744` B1) nên đo ở `PreLockBalanceMs`, không còn ở `BalanceMs`.
+    /// </summary>
     [Fact]
     public async Task NFR013_log_chot_ky_xong__chi_sau_commit__du_truong_va_dung_phan()
     {
@@ -531,7 +792,8 @@ public partial class RepVanHanhAppServiceTests
         long Ms(string ten) => (long)log.Truong[ten]!;
 
         // Chỉ chặn dưới: đồng hồ hệ thống cho phép ngủ lâu hơn, không cho chặn trên mà không chập chờn.
-        Assert.True(Ms("BalanceMs") >= 180, $"BalanceMs {Ms("BalanceMs")}");
+        Assert.True(Ms("PreLockBalanceMs") >= 180, $"PreLockBalanceMs {Ms("PreLockBalanceMs")}");
+        Assert.False((bool)log.Truong["BalanceRescanned"]!);
         Assert.True(Ms("MovementMs") >= 60, $"MovementMs {Ms("MovementMs")}");
         Assert.True(Ms("CostMs") >= 5, $"CostMs {Ms("CostMs")}");
         Assert.True(Ms("ReadModelMs") >= 0);

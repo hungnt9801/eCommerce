@@ -488,9 +488,17 @@ public sealed class SoCaiBaoCaoGia : IStockLedgerReportReader
         DateTime fromUtc, DateTime toUtc, CancellationToken ct = default)
         => Task.FromResult(PhatSinh(fromUtc));
 
+    /// <summary>Câu kiểm lại bút toán ghi lùi; mặc định không có.</summary>
+    public Func<DateTime, DateTime?, DateTime?> SomNhat { get; set; } = (_, _) => null;
+
+    public List<(DateTime GhiTu, DateTime? TruocMoc)> LanHoiSom { get; } = [];
+
     public Task<DateTime?> GetEarliestOccurredAsync(
         DateTime recordedFromUtc, DateTime? occurredBeforeUtc = null, CancellationToken ct = default)
-        => Task.FromResult<DateTime?>(null);
+    {
+        LanHoiSom.Add((recordedFromUtc, occurredBeforeUtc));
+        return Task.FromResult(SomNhat(recordedFromUtc, occurredBeforeUtc));
+    }
 }
 
 public sealed class GuidBaoCaoGia : IGuidGenerator

@@ -985,6 +985,78 @@ cột ước.
 - Thêm khoảng chờ sau khi gieo là **đổi cách đo** `NFR-013` (`REP-003-arch` §9.1): chưa áp, cần `arch` hoặc người quyết. Đề xuất: số
   chính thức giữ cấu hình §15.1; đợt đo lại sau B1 ghi thêm một đợt có chờ để tách dư âm của việc gieo.
 
+## 17. Lát `5c` bậc `B1`: quét số dư trước khoá, kiểm lại dưới khoá (`REP-003-arch` §5.6, §9.1 ca (viii); `D-744`)
+
+Chạy ngày 30/12/2026 trên cây làm việc chưa commit, nền `9c5bef23`. Lượt này **chưa** chạy đột biến và **chưa** đo hiệu năng
+(`NFR-013`, `NFR-002`).
+
+### 17.1 Test
+
+`U` = `test/eCommerce.Tests/Reporting/RepVanHanhAppServiceTests.DoiChieuTonNgay.cs`;
+`I` = `test/eCommerce.IntegrationTests/Reporting/ReportingCongKyChotHostTests.DoiChieuTonNgay.cs` (PostgreSQL thật).
+
+| Việc | Test | Tầng |
+|---|---|---|
+| (viii): bút toán lùi chen giữa lượt quét và khoá 3201 ⇒ `0014` | `D744_viii_but_toan_lui_chen_giua_luot_quet_truoc_va_khoa__quet_lai__0014` | `I` |
+| (viii), vế `BalanceRescanned` đúng và sai | `D744_viii_log_BalanceRescanned_dung_khi_co_but_toan_lui_chen_giua` (2 ca) | `I` |
+| Quét xong trước khoá; dưới khoá chỉ hỏi từ (lúc gửi câu quét − 15 phút), trước đầu ngày | `B1_quet_so_du_TRUOC_khoa__duoi_khoa_chi_kiem_lai_tu_luc_GUI_cau_quet_tru_15_phut` | `U` |
+| Có bút toán lùi ⇒ quét lại, `0014` | `B1_but_toan_lui_sau_luc_quet__quet_lai_duoi_khoa__0014` | `U` |
+| Log khi quét lại: `BalanceRescanned`, `BalanceMs` | `B1_quet_lai_thi_log_BalanceRescanned_va_BalanceMs_la_phan_duoi_khoa` | `U` |
+| `DurationMs`, `BalanceMs` không gồm lượt quét trước | `B1_DurationMs_va_BalanceMs_khong_gom_luot_quet_truoc` | `U` |
+| Kỳ hai ngày: một lượt quét, một câu kiểm lại | `B1_ky_hai_ngay__mot_luot_quet__mot_cau_kiem_lai_o_ngay_dau` | `U` |
+| Số quét trước dùng một lần, đúng ngày (thử thẳng trên bộ so) | `B1_bo_so__so_quet_truoc_dung_mot_lan`, `B1_bo_so__so_quet_cua_ngay_khac_khong_dung` | `U` |
+| Lỗi câu quét trước ⇒ ném, chưa xin khoá, không có kỳ | `B1_cau_quet_truoc_loi__nem_ra_ngoai__chua_xin_khoa__khong_co_ky` | `U` |
+| Không quét trước: cờ mốc giao tắt, kỳ chưa kết thúc | `B1_khong_quet_truoc__co_moc_giao_tat__loi_van_do_phep_kiem_duoi_khoa`, `B1_khong_quet_truoc__ky_chua_ket_thuc` | `U` |
+| Không quét trước: công tắc `REP-003` tắt | `TC46_viii_dong_lech_mo_cua_REP003__*` (có sẵn) | `U` |
+| Không quét trước: giao kỳ `DaChot` (hai đầu mút); liền trước, liền sau vẫn quét | `B1_ky_da_chot_giao_khoang_thi_khong_quet_truoc` (4 ca) | `U` |
+| Gọi lại kỳ đã chốt | `B1_goi_lai_ky_DaChot__AlreadyClosed__khong_quet_them` | `U` |
+| Đối chiếu tay không quét trước | `B1_doi_chieu_tay_khong_quet_truoc__khong_hoi_but_toan_ghi_lui` | `U` |
+
+Ca đổi theo §5.6: `NFR013_log_chot_ky_xong__chi_sau_commit__du_truong_va_dung_phan` chuyển khẳng định 180 ms từ `BalanceMs` sang
+`PreLockBalanceMs` (lượt quét đã ra ngoài khoá) và thêm `BalanceRescanned = false`. `HaTang/HaTangBaoCao.cs`: `SoCaiBaoCaoGia`
+thêm `SomNhat`, `LanHoiSom`.
+
+### 17.2 Số đo
+
+| Lệnh | Kết quả |
+|---|---|
+| `dotnet build eCommerce.slnx --no-incremental` | exit 0; 0 error; 7 warning (bằng nền) |
+| `dotnet test test/eCommerce.Tests` | 6831/6831 (nền 6815; thêm 16 ca) |
+| `dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests` | 162/162 (thêm 3 ca) |
+
+### 17.3 Đột biến định chạy (chưa chạy)
+
+Chạy bằng `tools/agents/negative-control.ps1` sau khi mã sản phẩm được commit. `Svc` = `ReportAdminAppService.cs`, `BoSo` =
+`BoSo/BoSoTonKhoNgay.cs`, `DC` = `DoiChieuBaoCaoService.cs`, đều trong `modules/Reporting/eCommerce.Reporting.Application`.
+
+| Mã dự kiến | Tệp:dòng | Đột biến | Lọc ca |
+|---|---|---|---|
+| NC-116 | `BoSo:117` | bỏ câu kiểm lại (luôn dùng số quét trước) | `I` `D744_viii_but_toan_lui` |
+| NC-117 | `BoSo:117` | như NC-116 | `U` `B1_but_toan_lui` |
+| NC-118 | `BoSo:117` | câu kiểm lại bỏ mốc đầu ngày (`null`) | `U` `B1_quet_so_du_TRUOC` |
+| NC-119 | `BoSo:21` | biên 15 phút còn 5 phút | `U` `B1_quet_so_du_TRUOC` |
+| NC-120 | `BoSo:61` | lúc quét lấy sau câu lệnh | `U` `B1_quet_so_du_TRUOC` |
+| NC-121 | `BoSo:113` | không bỏ số quét trước sau khi dùng | `U` `B1_bo_so__so_quet_truoc_dung_mot_lan` |
+| NC-122 | `BoSo:115` | bỏ điều kiện đúng ngày | `U` `B1_bo_so__so_quet_cua_ngay_khac` |
+| NC-123 | `BoSo:122` | không đặt `QuetLaiDuoiKhoa` | `U` `B1_quet_lai_thi_log` |
+| NC-124 | `BoSo:60` | lượt quét trước cộng vào `SoDu` | `U` `NFR013_log_chot_ky_xong__chi_sau_commit` |
+| NC-125 | `Svc:260` | xin khoá 3201 trước lượt quét | `U` `B1_quet_so_du_TRUOC` |
+| NC-126 | `Svc` dòng `GetElapsedTime(giuTu)` | `DurationMs` gồm lượt quét trước | `U` `B1_DurationMs` |
+| NC-127 | `Svc:515` | bỏ điều kiện công tắc `REP-003` | `U` `TC46_viii_dong_lech_mo` |
+| NC-128 | `Svc:515` | bỏ điều kiện cờ mốc giao | `U` `B1_khong_quet_truoc__co_moc_giao_tat` |
+| NC-129 | `Svc:515` | `to >= NgayHomNay()` thành `>` | `U` `B1_khong_quet_truoc__ky_chua_ket_thuc` |
+| NC-130 | `Svc:522` | giao khoảng không tính đầu mút | `U` `B1_ky_da_chot_giao_khoang` |
+| NC-131 | `DC:78` | không bao giờ quét trước | `U` `B1_quet_so_du_TRUOC` |
+| NC-132 | `DC:101` | bỏ qua bộ so đã chuẩn bị | `U` `B1_quet_so_du_TRUOC` |
+| NC-133 | `DC:101` | đối chiếu tay cũng quét trước | `U` `B1_doi_chieu_tay` |
+
+### 17.4 Chưa phủ / nợ
+
+- "Cấm nạp entity `RepPeriodClose` ở bước kiểm rẻ" (§5.6 bước 2) không có ca riêng: cổng giả không có change tracker. Kiểm bằng
+  đọc mã; mã hiện dùng `DocKyDaChotAsync` (`AsNoTracking`, chiếu ra record).
+- Ca (ix) thuộc bậc `B2`, chưa làm.
+- `NFR-013`, `NFR-002` chưa đo lại sau `B1`.
+
 ## Negative control
 | Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
 |---|---|---|---|---|---|

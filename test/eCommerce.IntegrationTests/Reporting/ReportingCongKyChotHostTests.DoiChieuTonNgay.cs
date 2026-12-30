@@ -295,6 +295,67 @@ public partial class ReportingCongKyChotHostTests
         Assert.Matches(@"DurationMs \d+, BalanceMs \d+, MovementMs \d+, CostMs \d+, ReadModelMs \d+\.", noi);
     }
 
+    /// <summary>
+    /// `D-744` ⑥ (viii): bút toán lùi commit SAU lúc quét số dư, TRƯỚC lúc có khoá 3201 ⇒ quét lại dưới khoá, `0014`. Rào: một
+    /// lượt ghi giữ khoá SHARED nên chốt kỳ đứng ở `GiuDeChotAsync`, lúc đó lượt quét trước đã xong.
+    /// </summary>
+    [Fact]
+    public async Task D744_viii_but_toan_lui_chen_giua_luot_quet_truoc_va_khoa__quet_lai__0014()
+    {
+        var (tenant, ngay, kho) = await KyDaTinhSoAsync();
+
+        await using var ghi = await MoAsync(sp => sp.GetRequiredService<ICongKyChot>().GiuDeGhiAsync(), tenant);
+        var chot = ChotThatAsync(tenant, ngay, ngay);
+        Assert.True(await DangChoKhoaAsync(ReportingLockKeys.KhongGianKyChot, chot), "Chốt kỳ không chờ khoá 3201.");
+
+        await NhapAsync(tenant, kho, "A", 10, ngay.AddDays(-1));
+        await ghi.CommitAsync();
+
+        var loi = await Assert.ThrowsAsync<BusinessException>(() => chot);
+        Assert.Equal(ReportingErrorCodes.ConLechChuaXuLy, loi.Code);
+        Assert.DoesNotContain(await KyTonAsync(tenant), x => x.Status == RepPeriodStatus.DaChot);
+    }
+
+    /// <summary>
+    /// Vế log của (viii): `0014` không có log "Chốt kỳ xong", nên `BalanceRescanned` đo bằng cặp bút toán lùi triệt tiêu nhau
+    /// (giữ rồi nhả): số dư không đổi, chốt được. Không chen ⇒ `False`.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task D744_viii_log_BalanceRescanned_dung_khi_co_but_toan_lui_chen_giua(bool chen)
+    {
+        var (tenant, ngay, kho) = await KyDaTinhSoAsync();
+        var log = new NghePhep("Chốt kỳ xong " + ngay.ToString(CultureInfo.InvariantCulture));
+        ha.Di.GetRequiredService<ILoggerFactory>().AddProvider(log);
+
+        await using var ghi = await MoAsync(sp => sp.GetRequiredService<ICongKyChot>().GiuDeGhiAsync(), tenant);
+        var chot = ChotThatAsync(tenant, ngay, ngay);
+        Assert.True(await DangChoKhoaAsync(ReportingLockKeys.KhongGianKyChot, chot), "Chốt kỳ không chờ khoá 3201.");
+
+        if (chen)
+        {
+            var at = Gio(ngay.AddDays(-1));
+            await NhaChoTonAsync(tenant, await GiuChoTonAsync(tenant, kho, "A", 1, at), at);
+        }
+
+        await ghi.CommitAsync();
+
+        Assert.Equal(RepPeriodStatus.DaChot, (await chot).Status);
+        Assert.Contains($"BalanceRescanned {chen},", Assert.Single(log.Dong).Noi);
+    }
+
+    /// <summary>Một kỳ một ngày đã tính số; bút toán gieo được lùi giờ GHI ra khỏi biên 15 phút của câu kiểm lại.</summary>
+    private async Task<(Guid Tenant, DateOnly Ngay, Guid Kho)> KyDaTinhSoAsync()
+    {
+        var (tenant, ngay) = (await TenantDoiChieuAsync(), NgayMoi());
+        var kho = await KhoTonAsync(tenant);
+        await NhapAsync(tenant, kho, "A", 5, ngay);
+        await RebuildTonNgayAsync(tenant, ngay, ngay);
+        await GhiTuLauAsync(tenant);
+        return (tenant, ngay, kho);
+    }
+
     /// <summary>Một phiếu nhập nhiều dòng: một lần ghi sổ thay cho mỗi SKU một chứng từ.</summary>
     private Task<bool> NhapNhieuAsync(Guid tenant, Guid kho, DateOnly ngay, IEnumerable<string> cacSku)
         => TrongUowAsync(async sp =>

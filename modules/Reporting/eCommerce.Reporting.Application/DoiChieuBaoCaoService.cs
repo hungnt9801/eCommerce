@@ -66,18 +66,39 @@ public class DoiChieuBaoCaoService : DomainService
         _nhatKy = nhatKy;
     }
 
+    /// <summary>
+    /// Bộ so MỚI cho một lần chốt kỳ, chuẩn bị TRƯỚC khi giữ khoá kỳ chốt (`REP-003-arch` §5.6 bậc B1); đưa lại cho
+    /// <see cref="DoiChieuKhoangAsync"/>. <paramref name="quetTruoc"/> ⇒ từng bộ so đọc trước phần của mình cho ngày
+    /// <paramref name="tu"/>; lỗi đọc ném ra ngoài, kỳ không chốt.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<RepProjection, IBoSoO>> ChuanBiChotKyAsync(DateOnly tu, DateOnly den, bool quetTruoc)
+    {
+        var boSo = BoSoMoi();
+
+        if (quetTruoc)
+        {
+            foreach (var bo in boSo.Values)
+            {
+                await bo.QuetTruocAsync(tu);
+            }
+        }
+
+        return boSo;
+    }
+
     /// <param name="projection">`null` ⇒ danh sách mặc định, cũng là danh sách chốt kỳ đối chiếu lại.</param>
+    /// <param name="boSoDaChuanBi">Bộ so của <see cref="ChuanBiChotKyAsync"/>; trống ⇒ lấy bộ so mới.</param>
     public async Task<KetQuaDoiChieuKhoang> DoiChieuKhoangAsync(
         DateOnly from,
         DateOnly to,
         RepProjection? projection,
         bool ghiRunLog,
-        Guid? requestedBy)
+        Guid? requestedBy,
+        IReadOnlyDictionary<RepProjection, IBoSoO>? boSoDaChuanBi = null)
     {
         var dsProjection = projection.HasValue ? [projection.Value] : DanhSachMacDinh();
 
-        // Lấy mới mỗi lượt: bộ so giữ trạng thái giữa các ngày.
-        var boSo = _dichVu.GetServices<IBoSoO>().ToDictionary(x => x.Projection);
+        var boSo = boSoDaChuanBi ?? BoSoMoi();
 
         var luc = _dongHo.Now.ToUniversalTime();
         var soNgayKhoang = to.DayNumber - from.DayNumber + 1;
@@ -148,8 +169,10 @@ public class DoiChieuBaoCaoService : DomainService
     }
 
     /// <summary>Một bộ so MỚI của phép chiếu, cho bên tự đi từng ngày (L3).</summary>
-    public IBoSoO TaoBoSo(RepProjection projection)
-        => Chon(_dichVu.GetServices<IBoSoO>().ToDictionary(x => x.Projection), projection);
+    public IBoSoO TaoBoSo(RepProjection projection) => Chon(BoSoMoi(), projection);
+
+    /// <summary>Lấy mới mỗi lượt: bộ so giữ trạng thái giữa các ngày.</summary>
+    private Dictionary<RepProjection, IBoSoO> BoSoMoi() => _dichVu.GetServices<IBoSoO>().ToDictionary(x => x.Projection);
 
     /// <summary>
     /// Đối chiếu MỘT ngày trong UoW transactional của bên gọi: giữ khoá đối chiếu, đọc kỳ chốt, so, lưu. KHÔNG commit; bên gọi

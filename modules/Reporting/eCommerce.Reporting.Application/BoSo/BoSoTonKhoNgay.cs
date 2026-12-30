@@ -11,11 +11,15 @@ namespace eCommerce.Reporting;
 /// <summary>
 /// **BỘ SO TỒN CUỐI NGÀY** (`REP-003-arch` §5.6, `D-728`): tính lại từ sổ cái bằng đúng hàm thuần của
 /// <see cref="BoGhiTonKhoNgay"/>, rồi so số dòng, ba cột số lượng và giá trị tồn. Hôm nay chưa hết nên không so được.
-/// Số dư đầu quét một lần cho cả khoảng: ngày sau dùng số cuối ngày của ngày trước.
+/// Số dư đầu quét một lần cho cả khoảng: ngày sau dùng số cuối ngày của ngày trước. Chốt kỳ quét số đó trước khi giữ khoá
+/// (<see cref="QuetTruocAsync"/>), rồi kiểm lại dưới khoá.
 /// </summary>
 [ExposeServices(typeof(IBoSoO))]
 public class BoSoTonKhoNgay : IBoSoO, ITransientDependency
 {
+    /// <summary>Biên bút toán commit trễ khi kiểm lại số quét trước khoá (`D-577` (2)); rộng hơn 5 phút của bộ ghi.</summary>
+    private static readonly TimeSpan BienKiemLai = TimeSpan.FromMinutes(15);
+
     private readonly IStockLedgerReportReader _soCai;
     private readonly ICongDocAnhTon _anh;
     private readonly IClock _dongHo;
@@ -25,6 +29,7 @@ public class BoSoTonKhoNgay : IBoSoO, ITransientDependency
 
     private DateOnly _ngayVuaTinh;
     private IReadOnlyList<SoDuKho>? _soDuCuoiNgay;
+    private (DateOnly Ngay, IReadOnlyList<SoDuKho> SoDu, DateTime LucQuetUtc)? _quetTruoc;
 
     public BoSoTonKhoNgay(
         IStockLedgerReportReader soCai,
@@ -44,6 +49,18 @@ public class BoSoTonKhoNgay : IBoSoO, ITransientDependency
 
     public ThoiGianSoTon? ThoiGian => _thoiGian;
 
+    public async Task QuetTruocAsync(DateOnly tuNgay, CancellationToken ct = default)
+    {
+        var dauNgayUtc = NgayKinhDoanh.BatDauUtc(tuNgay, _tuyChon.Value.GioLechUtc);
+
+        // Lấy giờ TRƯỚC khi gửi câu lệnh: bút toán commit trong lúc câu quét chạy cũng phải bị câu kiểm lại bắt.
+        var lucQuetUtc = _dongHo.Now.ToUniversalTime();
+        var moc = Stopwatch.GetTimestamp();
+        var soDu = AnhXaSoCai.SoDu(await _soCai.GetBalancesAsync(dauNgayUtc, ct));
+        _thoiGian.SoDuTruocKhoa += Stopwatch.GetElapsedTime(moc);
+        _quetTruoc = (tuNgay, soDu, lucQuetUtc);
+    }
+
     public async Task<KetQuaSoNgay> SoNgayAsync(
         DateOnly ngay, DateOnly denNgay, IReadOnlyList<KyDaChot> kyChot, CancellationToken ct = default)
     {
@@ -61,7 +78,7 @@ public class BoSoTonKhoNgay : IBoSoO, ITransientDependency
         if (soDuDau is null)
         {
             var moc = Stopwatch.GetTimestamp();
-            soDuDau = AnhXaSoCai.SoDu(await _soCai.GetBalancesAsync(dauNgayUtc, ct));
+            soDuDau = await SoDuDauNgayAsync(ngay, dauNgayUtc, ct);
             _thoiGian.SoDu += Stopwatch.GetElapsedTime(moc);
         }
 
@@ -84,6 +101,28 @@ public class BoSoTonKhoNgay : IBoSoO, ITransientDependency
 
         return KetQuaSoNgay.DaSo(
             So(ngay, ton, daLuu), RepMismatchKind.SoDong, RepMismatchKind.SoLuong, RepMismatchKind.GiaTri);
+    }
+
+    /// <summary>
+    /// Số quét trước khoá dùng MỘT lần, và chỉ khi từ lúc quét không có bút toán nào ghi lùi về trước đầu ngày; còn lại quét
+    /// sổ cái tại đây.
+    /// </summary>
+    private async Task<IReadOnlyList<SoDuKho>> SoDuDauNgayAsync(DateOnly ngay, DateTime dauNgayUtc, CancellationToken ct)
+    {
+        var quetTruoc = _quetTruoc;
+        _quetTruoc = null;
+
+        if (quetTruoc is { } q && q.Ngay == ngay)
+        {
+            if (await _soCai.GetEarliestOccurredAsync(q.LucQuetUtc - BienKiemLai, dauNgayUtc, ct) is null)
+            {
+                return q.SoDu;
+            }
+
+            _thoiGian.QuetLaiDuoiKhoa = true;
+        }
+
+        return AnhXaSoCai.SoDu(await _soCai.GetBalancesAsync(dauNgayUtc, ct));
     }
 
     private List<LechSo> So(DateOnly ngay, IReadOnlyList<TonNgay> ton, IReadOnlyList<DongAnhTon> daLuu)

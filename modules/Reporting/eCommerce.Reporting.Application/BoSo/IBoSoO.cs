@@ -14,11 +14,18 @@ public interface IBoSoO
     /// <summary>So nguồn với read-model của <paramref name="ngay"/>. Bên gọi đi ngày tăng dần tới <paramref name="denNgay"/>.</summary>
     Task<KetQuaSoNgay> SoNgayAsync(
         DateOnly ngay, DateOnly denNgay, IReadOnlyList<KyDaChot> kyChot, CancellationToken ct = default);
+
+    /// <summary>
+    /// Đọc trước phần nguồn đắt của ngày <paramref name="tuNgay"/>, TRƯỚC khoá kỳ chốt (`REP-003-arch` §5.6 bậc B1). Chỉ đọc,
+    /// không so. Bên cài phải tự kiểm lại số đã đọc khi so. Mặc định không làm gì.
+    /// </summary>
+    Task QuetTruocAsync(DateOnly tuNgay, CancellationToken ct = default) => Task.CompletedTask;
 }
 
 /// <summary>Thời gian cộng dồn bốn phần của bộ so `TonKhoNgay` trong một lượt đối chiếu.</summary>
 public sealed class ThoiGianSoTon
 {
+    /// <summary>Phần đọc số dư chạy trong <see cref="IBoSoO.SoNgayAsync"/>: khi chốt kỳ là phần dưới khoá.</summary>
     public TimeSpan SoDu { get; set; }
 
     public TimeSpan PhatSinh { get; set; }
@@ -26,4 +33,10 @@ public sealed class ThoiGianSoTon
     public TimeSpan GiaVon { get; set; }
 
     public TimeSpan ReadModel { get; set; }
+
+    /// <summary>Lượt quét số dư trước khoá, không nằm trong <see cref="SoDu"/>.</summary>
+    public TimeSpan SoDuTruocKhoa { get; set; }
+
+    /// <summary>Số quét trước bị bỏ vì có bút toán ghi lùi, đã quét lại dưới khoá.</summary>
+    public bool QuetLaiDuoiKhoa { get; set; }
 }
