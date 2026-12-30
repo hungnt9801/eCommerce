@@ -9,6 +9,8 @@
     <ProjectReference Include="..\eCommerce.ChannelHub.Domain\eCommerce.ChannelHub.Domain.csproj" />
     <!-- 🚨 Cần cho marker `INotificationEvent` (phân loại sự kiện ở `EventCoverageChecker`). -->
     <ProjectReference Include="..\..\..\shared\eCommerce.Kernel\eCommerce.Kernel.csproj" />
+    <!-- `ChannelType` của `IChannelDirectory` (REP-003-arch §6.3). -->
+    <ProjectReference Include="..\..\..\src\eCommerce.Domain.Shared\eCommerce.Domain.Shared.csproj" />
   </ItemGroup>
 
   <ItemGroup>

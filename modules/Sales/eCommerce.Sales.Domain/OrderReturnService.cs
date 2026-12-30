@@ -870,8 +870,8 @@ public class OrderReturnService : DomainService
         await LanHoan.UpdateAsync(lan, autoSave: false);
         await _phieuTra.UpdateAsync(phieu, autoSave: false);
 
-        var moc = await GhiLichSuAsync(phieu, "Refund", (int)truocTien, (int)phieu.RefundStatus, actorType, null,
-            "KET_QUA_CONG", nguon, DateTime.UtcNow);
+        var moc = await GhiLichSuAsync(phieu, GhepKetQuaHoan.TrucTien, (int)truocTien, (int)phieu.RefundStatus, actorType, null,
+            GhepKetQuaHoan.LyDoKetQuaCong, nguon, DateTime.UtcNow);
 
         if (ketQua.Status == OrderRefundStatus.Succeeded)
         {
