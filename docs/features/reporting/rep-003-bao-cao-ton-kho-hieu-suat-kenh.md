@@ -1220,7 +1220,7 @@ Không đổi công thức hay cách làm tròn tiền nào đã ký; có đổi
 
 ## Trạng thái triển khai
 
-Code BE của `WP-33` (hàng `W33-2`), cập nhật 30/12/2026, phiên N328. Mục này chỉ ghi tiến độ, không đổi hợp đồng.
+Code BE của `WP-33` (hàng `W33-2`), cập nhật 30/12/2026, phiên N329. Mục này chỉ ghi tiến độ, không đổi hợp đồng.
 Các chỗ trên còn ghi ⬜, "kế hoạch", "chưa có" hoặc "as-built" là tả code trước `WP-33`; khác với bảng dưới thì theo bảng dưới.
 
 | Lát (`REP-003-arch` §9.1) | Nội dung | Trạng thái |
@@ -1231,11 +1231,13 @@ Các chỗ trên còn ghi ⬜, "kế hoạch", "chưa có" hoặc "as-built" là
 | `3` | Cổng đọc sổ cái kho `IStockLedgerReportReader`, hàm dấu `StockMovementEffect` | xong (`c5725934`); unit 6637/6637, lớp integration mới 4/4; không migration |
 | `4a` | Tính tồn ngày (`TinhTonNgay`, `GiaTriTon`, `TapNgayTonKho`), bộ ghi `TonKhoNgay`, rebuild; công tắc tắt thì lượt `Queued` kết thúc `0013` (`D-738`) | xong (`25570e01`); unit 6668/6668, integration bốn lớp liên quan 156 ca; không migration |
 | `4b` | Làn L1 `ReportInventoryDailyWorker`, mốc `RptLaneMarks` và gauge, khung chèn lượt của làn trong pha 1, `lock_skipped_total`/`lock_timeout_total` | xong (`b75b3bd2`; test `e17230b0`, `b3c7075a`); build 0 error, 7 warning; unit 6712/6712, integration bốn lớp liên quan 160 ca; đối chứng âm NC-25…NC-46; không migration. Nợ log đã trả, xem dưới |
-| `5a` | Lõi đối chiếu `DoiChieuBaoCaoService`, khuôn `IBoSoO`, bộ so `TonKhoNgay` (số dòng, số lượng, giá trị `D-728`), R4, R10, trần 200 dòng, log "Chốt kỳ xong" | code xong, chưa commit; ca test chờ `qa`; không migration |
-| `5b`, `6`, `7a`, `7b`, `8`, `9a`, `9b`, `9c`, `10` | L3 đối chiếu đêm, đo NFR-013/NFR-002, cổng đọc Sales/ChannelHub/thuế, số kênh và làn L2, vòng quay, API, xuất tệp | chưa làm |
+| `5a` | Lõi đối chiếu `DoiChieuBaoCaoService`, khuôn `IBoSoO`, bộ so `TonKhoNgay` (số dòng, số lượng, giá trị `D-728`), R4, R10, trần 200 dòng, log "Chốt kỳ xong" | xong (`803c6660`; test `6e95f05b`); không migration |
+| `5b` | Đối chiếu đêm L3 (`DoiChieuDem`, `IPhanDoiChieuDem`) trong worker của L1, cho `TonKhoNgay`; lời gọi giá vốn của bộ so trần 62.000 mục; log `DurationMs` và bốn phần | code xong, chưa commit; ca test chờ `qa`; **chưa đo** NFR-013, NFR-002; không migration |
+| `6`, `7a`, `7b`, `8`, `9a`, `9b`, `9c`, `10` | Cổng đọc Sales/ChannelHub/thuế, số kênh và làn L2, vòng quay, API, xuất tệp | chưa làm |
 
 - **Sau lát `4b` chỉ có ảnh tồn ngày:** làn L1 tự tính mỗi đêm, `POST /rebuild`, `resume` phép chiếu `TonKhoNgay` chạy được. Chưa có API đọc. `VongQuay`, `HieuSuatKenh` vẫn bị từ chối rebuild.
 - **Sau lát `5a`:** `TonKhoNgay` đã có bộ so, nên đối chiếu nhận phép chiếu này và chốt kỳ xét nó khi công tắc bật. `VongQuay`, `HieuSuatKenh` chưa có bộ so nên đối chiếu vẫn bị từ chối (bảng "Hành vi tạm sau lát 2" ở [`REP-003-arch`](./REP-003-arch.md) §9.1). Công tắc tắt thì đối chiếu chỉ định phép chiếu của `REP-003` nhận `0013` (`D-741`). Chưa có đối chiếu đêm (lát `5b`).
+- **Sau lát `5b`:** `TonKhoNgay` được đối chiếu đêm khi công tắc bật; dòng lượt `Reconcile` của hệ thống có `RequestedBy` trống. `HieuSuatKenh` (`7b`), `VongQuay` (`8`) vào nhịp đêm bằng cách đăng ký `IBoSoO` và `IPhanDoiChieuDem`.
 - **Nợ log của làn L1 và rebuild đã trả** (`17cdfd20`, test `9c4175f2`): scope `CorrelationId`, `JobName`; `LockKey` ở bảy log bận khoá; mức log pha 2, pha 3 theo `REP-003-Q26`, `REP-003-Q27`. Còn nợ:
   - TC-47 (ii) trên PostgreSQL thật; test hiện có dùng khoá giả.
   - Làn L2 làm cùng yêu cầu ở lát `7b`.

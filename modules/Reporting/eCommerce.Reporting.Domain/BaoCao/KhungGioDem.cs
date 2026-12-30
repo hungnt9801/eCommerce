@@ -10,6 +10,10 @@ public static class KhungGioDem
 
     public const int GioDong = 5;
 
+    /// <summary>04:30 giờ Việt Nam của <paramref name="ngay"/>: từ giờ này L3 so dù làn chưa xong (`REP-003-arch` §5.6).</summary>
+    public static DateTime MocKhongChoLanUtc(DateOnly ngay, int gioLech)
+        => NgayKinhDoanh.BatDauUtc(ngay, gioLech).AddHours(4).AddMinutes(30);
+
     /// <summary>05:00 giờ Việt Nam của <paramref name="ngay"/>, đổi ra UTC.</summary>
     public static DateTime HanUtc(DateOnly ngay, int gioLech) => NgayKinhDoanh.BatDauUtc(ngay, gioLech).AddHours(GioDong);
 

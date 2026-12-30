@@ -147,6 +147,27 @@ public class DoiChieuBaoCaoService : DomainService
             ketQua, daDong, boSo.GetValueOrDefault(RepProjection.TonKhoNgay)?.ThoiGian ?? new ThoiGianSoTon());
     }
 
+    /// <summary>Một bộ so MỚI của phép chiếu, cho bên tự đi từng ngày (L3).</summary>
+    public IBoSoO TaoBoSo(RepProjection projection)
+        => Chon(_dichVu.GetServices<IBoSoO>().ToDictionary(x => x.Projection), projection);
+
+    /// <summary>
+    /// Đối chiếu MỘT ngày trong UoW transactional của bên gọi: giữ khoá đối chiếu, đọc kỳ chốt, so, lưu. KHÔNG commit; bên gọi
+    /// gọi <see cref="GhiNhanDaDong"/> sau khi commit.
+    /// </summary>
+    public async Task<(int SoDongLech, int SoDongDaDong)> DoiChieuNgayAsync(
+        IBoSoO boSo, DateOnly ngay, DateOnly denNgay, Guid runId)
+    {
+        await _congKyChot.GiuDeDoiChieuAsync();
+
+        var kyChot = await _congKyChot.DocKyDaChotAsync();
+        var (soLech, _, soDong) = await DoiChieuMotNgayAsync(boSo, ngay, denNgay, kyChot, runId);
+
+        await LuuDoiChieuAsync();
+
+        return (soLech, soDong);
+    }
+
     /// <summary>
     /// Lưu dòng lệch vừa chèn/đóng, KHÔNG commit. Không có UoW ⇒ để ném: bỏ qua im lặng thì chốt kỳ lại không đếm lệch vừa thấy.
     /// </summary>

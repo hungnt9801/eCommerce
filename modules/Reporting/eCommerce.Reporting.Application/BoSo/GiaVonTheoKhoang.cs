@@ -11,6 +11,9 @@ internal sealed class GiaVonTheoKhoang(ICostPriceLookup tra)
 {
     private const int SoSkuMoiLo = 2000;
 
+    /// <summary>Trần số mục (SKU × ngày) của một lời gọi; adapter không tự giới hạn. Bằng một lô đầy của khoảng 31 ngày.</summary>
+    private const int SoMucMoiLoiGoi = 62_000;
+
     private readonly Dictionary<string, (DateOnly Tu, (decimal? Gia, string? LoaiTien)[] Ngay)> _da = new(StringComparer.Ordinal);
 
     public async Task NapAsync(IEnumerable<string> cacSku, DateOnly tu, DateOnly den)
@@ -18,7 +21,8 @@ internal sealed class GiaVonTheoKhoang(ICostPriceLookup tra)
         var moi = cacSku.Where(x => !_da.ContainsKey(x)).Distinct(StringComparer.Ordinal).ToList();
         var soNgay = den.DayNumber - tu.DayNumber + 1;
 
-        foreach (var lo in moi.Chunk(SoSkuMoiLo))
+        // Khoảng dài thì bớt SKU mỗi lô, mỗi SKU vẫn chỉ nằm trong một lời gọi.
+        foreach (var lo in moi.Chunk(Math.Clamp(SoMucMoiLoiGoi / soNgay, 1, SoSkuMoiLo)))
         {
             var hoi = lo
                 .SelectMany(sku => Enumerable.Range(0, soNgay).Select(i => new CostLookupItemDto { Sku = sku, At = tu.AddDays(i) }))

@@ -21,7 +21,8 @@ using Volo.Abp.Uow;
 namespace eCommerce.Reporting;
 
 /// <summary>
-/// Làn L1 của `REP-003` (`REP-003-arch` §5.3): mỗi đêm tính ảnh tồn cuối ngày cho từng tenant. Chỉ BẮT ĐẦU việc trong khung
+/// Làn L1 của `REP-003` (`REP-003-arch` §5.3): mỗi đêm tính ảnh tồn cuối ngày cho từng tenant, rồi đối chiếu đêm L3 (§5.6,
+/// <see cref="DoiChieuDem"/>). Chỉ BẮT ĐẦU việc trong khung
 /// <see cref="KhungGioDem"/>; việc đã bắt đầu thì chạy hết (`D-740`). Mốc của làn ở <see cref="RptLaneMark"/>, chỉ làn cập nhật.
 /// </summary>
 public class ReportInventoryDailyWorker : AsyncPeriodicBackgroundWorkerBase
@@ -116,8 +117,44 @@ public class ReportInventoryDailyWorker : AsyncPeriodicBackgroundWorkerBase
         }
     }
 
-    /// <returns>`false` ⇔ hết khung giờ nên chưa chạy: bên gọi thôi cả nhịp.</returns>
+    /// <returns>`false` ⇔ hết khung giờ nên chưa chạy L1: bên gọi thôi cả nhịp.</returns>
     private async Task<bool> ChayMotTenantAsync(
+        IServiceProvider goc, Guid? tenantId, DateOnly ngayNhip, DateTime hanKhung, int gioLech)
+    {
+        if (!await ChayLanTonNgayAsync(goc, tenantId, ngayNhip, hanKhung, gioLech))
+        {
+            return false;
+        }
+
+        await ChayDoiChieuDemAsync(goc, tenantId, ngayNhip, hanKhung, gioLech);
+        return true;
+    }
+
+    /// <summary>L3 sau các làn của tenant. Một phép chiếu hỏng không chặn phép chiếu kế tiếp.</summary>
+    private async Task ChayDoiChieuDemAsync(
+        IServiceProvider goc, Guid? tenantId, DateOnly ngayNhip, DateTime hanKhung, int gioLech)
+    {
+        using var scope = goc.CreateScope();
+        var sp = scope.ServiceProvider;
+
+        using var doiTenant = sp.GetRequiredService<ICurrentTenant>().Change(tenantId);
+
+        foreach (var phan in sp.GetServices<IPhanDoiChieuDem>().OrderBy(x => x.Projection))
+        {
+            try
+            {
+                await sp.GetRequiredService<DoiChieuDem>().ChayAsync(phan, tenantId, ngayNhip, hanKhung, gioLech);
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError(ex, "JOB ReportInventoryDailyWorker: đối chiếu đêm {Projection} của tenant {TenantId} hỏng.",
+                    phan.Projection.MaChuoi(), tenantId);
+            }
+        }
+    }
+
+    /// <returns>`false` ⇔ hết khung giờ nên chưa chạy.</returns>
+    private async Task<bool> ChayLanTonNgayAsync(
         IServiceProvider goc, Guid? tenantId, DateOnly ngayNhip, DateTime hanKhung, int gioLech)
     {
         using var scope = goc.CreateScope();
