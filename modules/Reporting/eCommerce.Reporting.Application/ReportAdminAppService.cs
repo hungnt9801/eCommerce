@@ -95,6 +95,11 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
             KhoangChot.KiemDaKetThuc(input.ToDate, NgayHomNay());
         }
 
+        if (input.Projection is RepProjection.HieuSuatKenh)
+        {
+            KhoangChot.KiemKhongSauHomNay(input.ToDate, NgayHomNay());
+        }
+
         await ChanNeuGiaoKyDaChotAsync(input.FromDate, input.ToDate);
 
         var key = RepIdempotency.Rebuild(input.Projection, _tenant.Id, input.FromDate, input.ToDate, lyDo);

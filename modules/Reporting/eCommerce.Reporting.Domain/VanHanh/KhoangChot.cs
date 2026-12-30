@@ -61,6 +61,21 @@ public static class KhoangChot
     }
 
     /// <summary>
+    /// Ô hiệu suất kênh có số ngay trong ngày nên rebuild tới hôm nay được, nhưng không được tổng hợp ngày chưa tới (`D-739`):
+    /// `toDate > homNay` ⇒ NÉM `0002`.
+    /// </summary>
+    public static void KiemKhongSauHomNay(DateOnly toDate, DateOnly homNay)
+    {
+        if (toDate > homNay)
+        {
+            throw new BusinessException(ReportingErrorCodes.KhoangKhongHopLe)
+                .WithData("den", toDate)
+                .WithData("homNay", homNay)
+                .WithData("lyDo", "Ngày chưa tới — ngày cuối của khoảng muộn nhất là hôm nay.");
+        }
+    }
+
+    /// <summary>
     /// `TonKho` là ảnh **trạng thái hiện tại** ⇒ rebuild CHỈ cho `from == to == hôm nay` (ngày kinh doanh).
     /// Ngày quá khứ / projection không hỗ trợ ⇒ NÉM `KhongHoTroRebuild` = `0013` (`D-272`).
     /// </summary>

@@ -84,8 +84,8 @@ public partial class ReportingCongKyChotHostTests
 
         var phepChieu = scope.ServiceProvider.GetServices<IBoGhiO>().Select(x => x.Projection).Order().ToList();
 
-        // Lát 7a, 8 thêm hai bộ ghi còn lại; phép chiếu chưa có bộ ghi bị `StartRebuild` từ chối `0013`.
-        Assert.Equal([RepProjection.BanHang, RepProjection.TonKho, RepProjection.TonKhoNgay], phepChieu);
+        // Lát 8 thêm bộ ghi còn lại; phép chiếu chưa có bộ ghi bị `StartRebuild` từ chối `0013`.
+        Assert.Equal([RepProjection.BanHang, RepProjection.TonKho, RepProjection.TonKhoNgay, RepProjection.HieuSuatKenh], phepChieu);
     }
 
     /// <summary>Lượt `resume`: worker chỉ đưa vào khung các ngày SAU checkpoint (`TC-10`).</summary>

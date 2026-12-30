@@ -52,4 +52,28 @@ public static class TinhLaiGop
 
         return giaVon is null || phiSan is null || phiShip is null ? null : doanhThu - giaVon - phiSan - phiShip;
     }
+
+    /// <summary>Lãi gộp 1 của ô kênh (`D-181`): trước phí sàn và phí ship. Giá vốn chưa biết ⇒ `null`.</summary>
+    public static Money? LaiGop1(Money doanhThu, Money? giaVon)
+    {
+        ArgumentNullException.ThrowIfNull(doanhThu);
+
+        return giaVon is null ? null : doanhThu - giaVon;
+    }
+
+    /// <summary>
+    /// Lãi gộp 2 của ô kênh (`D-181`): phí trống thì KHÔNG trừ, ô mang số đếm đơn thiếu phí làm cảnh báo (`D-692`). Khác
+    /// <see cref="LaiGop"/>, hàm đó trả trống khi phí trống. <paramref name="laiGop1"/> trống ⇒ `null`.
+    /// </summary>
+    public static Money? LaiGop2(Money? laiGop1, Money? phiSan, Money? phiShip)
+    {
+        if (laiGop1 is null)
+        {
+            return null;
+        }
+
+        var sauPhiSan = phiSan is null ? laiGop1 : laiGop1 - phiSan;
+
+        return phiShip is null ? sauPhiSan : sauPhiSan - phiShip;
+    }
 }

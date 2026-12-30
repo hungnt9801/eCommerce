@@ -20,6 +20,9 @@
          `Pricing.Domain` nên entity `CostPrice` nhìn thấy được từ đây: CẤM dùng (test `TC32_*`). -->
     <ProjectReference Include="..\..\Pricing\eCommerce.Pricing.Application.Contracts\eCommerce.Pricing.Application.Contracts.csproj" />
     <ProjectReference Include="..\..\ShippingHub\eCommerce.ShippingHub.Application.Contracts\eCommerce.ShippingHub.Application.Contracts.csproj" />
+    <!-- Hai cổng đọc của làn hiệu suất kênh (`REP-003-arch` §6.3): `IOrderReportReader`, `IChannelDirectory`. -->
+    <ProjectReference Include="..\..\Sales\eCommerce.Sales.Application.Contracts\eCommerce.Sales.Application.Contracts.csproj" />
+    <ProjectReference Include="..\..\ChannelHub\eCommerce.ChannelHub.Application.Contracts\eCommerce.ChannelHub.Application.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -10,18 +10,18 @@
 | BR | Test (tệp · tên) | Tầng | Trạng thái |
 |---|---|---|---|
 | BR-REP-003-001 | lát 4a: `TinhTonNgayTests` · `TC37_*`; `ReportingCongKyChotHostTests` · `TC27_*` | Unit/Integration | Một phần (nguồn số của bảng ngày; đường đọc: lát 9a/9b) |
-| BR-REP-003-002 | `ReportRebuildWorkerRep003Tests` · `TC46_vi_*`; `RepVanHanhAppServiceTests` · `REP003_R6_*`, công tắc; lát 4a: `ReportingCongKyChotHostTests` · `TC46_i_*`, `TC04_*` | Unit/App/Integration | Một phần (bộ ghi `TonKhoNgay`; hai phép chiếu còn lại: lát 7a, 8) |
-| BR-REP-003-003 | `PostgreSqlWp33TonKhoKenhSchemaTests` · `UNIQUE_dich_danh_*`, `Bon_UNIQUE_*`; lát 3: `StockLedgerReportReaderTests` · `TC51_*`, `So_du_*`; `InventoryStockLedgerReportHostTests` · `TC52_iii_*`; lát 4a: `BoGhiTonKhoNgayTests` · `Chay_lai__*`, `Ba_ngay_lien__*`, `But_toan_lui_*`; `ReportingCongKyChotHostTests` · `TC04_TC05_TC09_*`, `TC52_ii_*`, `TC52_v_*`, `TC52_vi_*` | Unit/Integration | Một phần (ô tồn ngày; vòng quay, kênh: lát 7a, 8) |
+| BR-REP-003-002 | `ReportRebuildWorkerRep003Tests` · `TC46_vi_*`; `RepVanHanhAppServiceTests` · `REP003_R6_*`, công tắc; lát 4a: `ReportingCongKyChotHostTests` · `TC46_i_*`, `TC04_*`; lát 7a: `Rep003KenhTests` · `Ghi_ngay_da_chot__*`, `Ngay_da_chot__*` | Unit/App/Integration | Một phần (bộ ghi `TonKhoNgay`; hai phép chiếu còn lại: lát 7a, 8) |
+| BR-REP-003-003 | `PostgreSqlWp33TonKhoKenhSchemaTests` · `UNIQUE_dich_danh_*`, `Bon_UNIQUE_*`; lát 3: `StockLedgerReportReaderTests` · `TC51_*`, `So_du_*`; `InventoryStockLedgerReportHostTests` · `TC52_iii_*`; lát 4a: `BoGhiTonKhoNgayTests` · `Chay_lai__*`, `Ba_ngay_lien__*`, `But_toan_lui_*`; `ReportingCongKyChotHostTests` · `TC04_TC05_TC09_*`, `TC52_ii_*`, `TC52_v_*`, `TC52_vi_*`; lát 7a: `Rep003KenhTests` · `O_ngay__*`, `Ngay_khong_con_nguon__*` | Unit/Integration | Một phần (ô tồn ngày; vòng quay, kênh: lát 7a, 8) |
 | BR-REP-003-004 | lát 4b: `ReportInventoryDailyWorkerTests` · `Mot_luot_thanh_cong__*` (dòng `Aggregate`, lý do, khoá idempotency), `Loi_truoc_khi_co_dong_luot__*` | Unit | Một phần (dòng lượt của L1) |
 | BR-REP-003-005 | lát 4b: `LanL1MetricKhoaTests` · `D737_*` (vế dòng không còn `Queued` ⇒ `0015`); máy trạng thái as-built `WP-26` | Unit | Một phần |
 | BR-REP-003-006 | `PostgreSqlWp33TonKhoKenhSchemaTests` · `Cot_so_cua_bon_bang_dung_do_chinh_xac` | Integration | Một phần |
-| BR-REP-003-007 | — | — | Chưa phủ |
+| BR-REP-003-007 | lát 7a: `Rep003KenhTests` · `TC38_TC17_*` | Unit | Một phần (ô kênh; vòng quay: lát 8) |
 | BR-REP-003-008 | `RepVanHanhTests` · `Enum_RepMismatchKind_*`; `RepVanHanhAppServiceTests` · `REP003_R3_*` (chưa có bộ so thì ném); lát 3: `InventoryStockLedgerReportHostTests` · `TC52_iii_*` (cộng dồn = `InvItems`); lát 4a: `BoGhiTonKhoNgayTests` · `Ngay_thuoc_ky_DaChot__*`, `Tap_ngay_co_ky_chot_o_giua__*`; `ReportingCongKyChotHostTests` · `TC53_*`; lát 5a: `RepVanHanhAppServiceTests.DoiChieuTonNgay.cs` · `BR008_*`, `TC08_*`, `TC46_*`, `D741_*`; `ReportingCongKyChotHostTests.DoiChieuTonNgay.cs` · `TC08_*`, `D728_*`, `TC53_*`, `TC46_viii_*`; lát 5b (§11): `DoiChieuDemTests`; `RepVanHanhAppServiceTests` · `D742_*`; `ReportingCongKyChotHostTests.DoiChieuDem.cs` · `L3_tren_Host_that__*` | Unit/App/Integration | Một phần (bộ so và đối chiếu đêm `TonKhoNgay`; kênh, vòng quay: lát 7b, 8) |
 | BR-REP-003-009 | `PostgreSqlWp33TonKhoKenhSchemaTests` · `TC39_ii_*`, `TC39_iii_*`, `CHECK_con_lai_*`, `Moi_cot_bool_*`; lát 4a (thiếu giá vốn): `TinhTonNgayTests` · `TC13_*`; `BoGhiTonKhoNgayTests` · `TC13_*`; `ReportingCongKyChotHostTests` · `TC13_*` | Integration | Một phần (DTO/UI/xuất: lát 9–10) |
-| BR-REP-003-010 | `CHECK_con_lai_*` (`PhiSanThucTe_ChoDoiSoat`) | Integration | Một phần |
-| BR-REP-003-011 | lát 6: `Rep003AnhXaVaGhepHoanTests`; `Rep003CongLat6Tests` · `Dong_thu_hai_*`, `Hoan_*`, `Phieu_ung_vien__*`; `SalesOrderReturnHostTests` · `REP003_L6_*` | Unit/Integration | Một phần (cổng đọc huỷ/hoàn/tiền hoàn; ô kênh: lát 7b) |
+| BR-REP-003-010 | `CHECK_con_lai_*` (`PhiSanThucTe_ChoDoiSoat`); lát 7a: `Rep003KenhTests` · `O_ngay__*`, `Kenh_san_*` | Integration | Một phần |
+| BR-REP-003-011 | lát 6: `Rep003AnhXaVaGhepHoanTests`; `Rep003CongLat6Tests` · `Dong_thu_hai_*`, `Hoan_*`, `Phieu_ung_vien__*`; `SalesOrderReturnHostTests` · `REP003_L6_*`; lát 7a: `Rep003KenhTests` · `Nhom_dem_*`, `TC16_tien_hoan_*`; `REP003_L7a_hai_nhom_hai_moc` | Unit/Integration | Một phần (cổng đọc huỷ/hoàn/tiền hoàn; ô kênh: lát 7b) |
 | BR-REP-003-012 | `RepBatBienTests` · `TC20_du_MUOI_HAI_*`, `REP003_TC44_*`; lát 3: `InventoryStockLedgerReportHostTests` · `Cach_ly_tenant__*`; lát 4a: `ReportingCongKyChotHostTests` · `TC04_TC05_TC09_*`, `TC13_*` (ô và giá vốn của tenant khác); lát 6: `SalesOrderReturnHostTests` · `REP003_L6_hai_tenant__*`, `REP003_L6_danh_muc_kenh_va_thue_*` | Unit/Integration | Một phần (API đọc: lát 9) |
-| BR-REP-003-013 | `RepVanHanhAppServiceTests` · `REP003_TC20_khoang_sai_va_qua_dai`, `REP003_R5_*` | App | Một phần (chỉ đường rebuild) |
+| BR-REP-003-013 | `RepVanHanhAppServiceTests` · `REP003_TC20_khoang_sai_va_qua_dai`, `REP003_R5_*`; lát 7a: `RepVanHanhAppServiceTests.KenhR5.cs` | App | Một phần (chỉ đường rebuild) |
 | BR-REP-003-014 | `ReportRebuildWorkerRep003Tests` · `R9_*` (gauge); lát 4b: `LanL1MetricKhoaTests`; `ReportInventoryDailyWorkerTests` · `TC06_*`, `Pha_2_*`, `Lap_tap_ngay_*`, `D740_*`, `Gauge__*`; `ReportingCongKyChotHostTests` · `L1_gauge_*`; log (§9): `LanL1MetricKhoaTests` · `Q26_*`, `Q27_*`; hai ca `Log_cua_nhip_*` | Unit/Integration | Một phần (log: §9.4) |
 
 ## 2. Số ca
@@ -1442,6 +1442,62 @@ Hai đột biến lần đầu **không** làm đỏ, đã sửa ca rồi mới 
 - Câu tìm phiếu ứng viên quét `OrdReturnHistory` không có index (§7.2): chưa đo thời gian, chưa có ca cho log cảnh báo quá 10 s.
 - `GetRefundsAsync` cần bên gọi mở UoW `RepeatableRead`: chưa có bên gọi, kiểm ở lát `7a`/`7b`.
 - Biến thể đã xoá mềm thì SKU của nó được báo "chưa phân loại" (không còn đối tượng để tra); SRS không nói về ca này.
+
+## 22. Lát `7a`: tính ô kênh `HieuSuatKenh` (`REP-003-arch` §5.5, §9.1; `D-739`, `D-747`…`D-750`)
+
+`qa` áp sáu tệp nháp của `be`, phản biện theo cột test hàng `7a` rồi bổ sung ca. Ba tệp thay cả tệp chỉ mở danh sách cho
+`BoGhiHieuSuatKenh`; điều kiện lọc theo ngày của `TC16` giữ nguyên. Không sửa code sản phẩm, không migration.
+
+### 22.1 Test
+
+`U` = `test/eCommerce.Tests/Reporting/Rep003KenhTests.cs`, `R` = `Reporting/RepVanHanhAppServiceTests.KenhR5.cs`,
+`H` = `test/eCommerce.IntegrationTests/SalesOrderReturnHostTests.Kenh.cs` (PostgreSQL thật, bộ ghi và cổng từ DI của Host).
+
+| Yêu cầu | Tệp · tên |
+|---|---|
+| `D-739` ⑥: ngày chưa tới ⇒ `0002`, 0 dòng lượt; `BanHang` không đổi (BR-REP-003-013) | `R` · `REP003_R5_*`; ca hôm nay: `REP003_R5_HieuSuatKenh_va_BanHang_rebuild_duoc_hom_nay` |
+| `NgayDemSuKien` đủ năm hàng; ngày ghi theo giờ VN | `U` · `NgayDemSuKien_*` |
+| `TC-15`, `31`, `32`, `49`: hai cột phí sàn, kênh web, grain ngày × kênh × shop, đơn thiếu phí (BR-REP-003-010) | `U` · `O_ngay__*`; `H` · `REP003_L7a_BanHang_roi_HieuSuatKenh__*` |
+| `TC-17`, `38`, `33`: không làm tròn lại, giá vốn làm tròn ở dòng, LG1/LG2 | `U` · `TC38_TC17_*`, `TC33_*`, `Thieu_mot_dong_gia_von__*` |
+| `TC-43`, `41` (ii), `50` (iii) (`D-720` ⑥ (iii)): cùng số với `REP-002` | `H` · `REP003_L7a_BanHang_roi_HieuSuatKenh__*`; `U` · `O_ngay__*`, `Ngay_cua_nhom_tien_*` |
+| `TC-41` (i), `TC-16`: số đếm theo ngày sự kiện, tiền hàng theo ngày fact, tiền hoàn theo ngày có kết quả (BR-REP-003-011) | `U` · `Nhom_dem_*`, `TC16_tien_hoan_*`; `H` · `REP003_L7a_hai_nhom_hai_moc` |
+| `TC-57`, `D-726` ⑥ (bảng `CodAmount` × trạng thái), `D-747` ⑥ (i), thiếu biểu thuế | `U` · `TC57_*` |
+| Ô ngày đã chốt tính lại vẫn đếm sự kiện của ảnh chốt; ghi ngày đã chốt ⇒ `0011` (BR-REP-003-002) | `U` · `Ngay_da_chot__*`, `Ghi_ngay_da_chot__*` |
+| Thay cả ô, ngày hết nguồn thì xoá; khoá ô trước khi đọc (BR-REP-003-003) | `U` · `O_ngay__*`, `Ngay_khong_con_nguon__*`, `Doc_nguon_sau_khi_giu_khoa_o` |
+| `D-748` ⑥, `D-749` ⑥, `D-750` ⑥ (i)–(iii): đủ ba `lyDo`, không shop không lỗi, khôi phục ⇒ đúng tiền đúng shop | `U` · `Khoan_hoan_hong__*`, `Cong__*`, `Don_khong_co_shop__*`; `H` · `REP003_L7a_cong__*`, `REP003_L7a_bo_ghi__*` |
+| UoW `RepeatableRead`: kết quả cổng commit xen giữa hai câu đọc ⇒ ô ghi được | `H` · `REP003_L7a_ket_qua_cong_commit_xen_giua__*`; `U` · `Doc_tien_hoan_mo_UoW_*` |
+| Đúng một tệp của Reporting gọi `GetRefundsAsync` | `U` · `Chi_mot_tep_*` |
+| Kênh sàn không có nhóm tiền ⇒ `SettlementPending` tắt; `AOV` 0,0005 / 2 = 0,0003; kênh lạ chỉ có số đếm hoặc tiền hoàn ⇒ `0001` | `U` · `Kenh_san_khong_co_nhom_tien__*`, `AOV_nua_don_vi_cuoi__*`, `Kenh_ngoai_danh_muc_*` |
+| Phân trang sự kiện, lô 1000 đơn, đơn nhiều dòng, loại fact bán lẻ, đơn khác VND | `U` · `Su_kien_qua_mot_trang__*`, `Hon_1000_don_*`, `Don_nhieu_dong__*`, `Fact_ban_le_*`, `Don_khac_VND__*` |
+
+Ca `qa` thêm so với nháp: `TC16_tien_hoan_*`, `Kenh_san_*`, `AOV_nua_don_vi_cuoi__*`, `Kenh_ngoai_danh_muc_*`,
+`TC57_ngay_khong_co_bieu_thue__*`, `Doc_nguon_sau_*`, `Hon_1000_don_*`, `Don_nhieu_dong__*`, `Fact_ban_le_*` (unit);
+`REP003_L7a_BanHang_roi_HieuSuatKenh__*`, `REP003_L7a_hai_nhom_hai_moc`, vế bộ ghi "không đọc được phiếu trả" (integration).
+
+### 22.2 Số đo (31/12/2026)
+
+| Lệnh | Kết quả |
+|---|---|
+| `dotnet build eCommerce.slnx --no-incremental` | exit 0; 0 error; 7 warning (bằng §21.2) |
+| `dotnet test test/eCommerce.Tests --no-build` | exit 0; **6951/6951** (trước lát `7a`: 6887) |
+| `dotnet test test/eCommerce.IntegrationTests --no-build --filter "FullyQualifiedName~SalesOrderReturnHostTests\|FullyQualifiedName~ReportingCongKyChotHostTests"` | exit 0; 308/308 |
+| cùng lệnh, `--filter` `ReportingCongKyChotHttpTests`, `PostgreSqlWp33`, `InventoryStockLedgerReportHostTests`, `PostgreSqlWp26VanHanhTests` | exit 0; 45/45 |
+
+Cả bộ integration không chạy ở lát này.
+
+### 22.3 Đối chứng âm
+
+**Chưa chạy.** Chờ commit code và test, rồi chạy `tools/agents/negative-control.ps1` từ `NC-190`.
+
+### 22.4 Chưa phủ / nợ
+
+- Lát `7b`: `TC-16` (x), `TC-30`, `TC-41` (iii)(iv), `TC-42`, `TC-45`, `TC-47`, `TC-50` (i)(ii), `TC-57` phần đơn `Matched` sau và phân
+  loại thuế sau khi tính ô, `D-749` ⑥ (iv), `D-750` ⑥ (iv).
+- `TC-16`, đơn thiếu dòng lịch sử huỷ/hoàn: phải có log `Warning` và metric. `CountEndedWithoutHistoryAsync` chưa có bên gọi và
+  hàng `7b` của `REP-003-arch` §9.1 chưa nhắc tên; `arch` giao lát.
+- `TC-18` phần hoá đơn đã phát hành, `TC-43` (vi) (`GetSummaryAsync`), `TC-49` phần FE và tệp xuất: lát đọc, FE.
+- `TC-57` thuế (iii): ô mà **mọi** SKU đều không có biến thể thì thiếu biểu thuế `VAT10` không ném, số vẫn bằng số SKU (không phải
+  `0`). SRS §12 ghi "lượt lỗi" cho mọi ngày không có biểu thuế.
 
 ## Negative control
 | Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |

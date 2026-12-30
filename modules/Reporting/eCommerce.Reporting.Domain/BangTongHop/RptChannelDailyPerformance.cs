@@ -72,4 +72,40 @@ public class RptChannelDailyPerformance : Entity<Guid>, IMultiTenant
     public DateTime LastAggregatedAtUtc { get; protected set; }
 
     protected RptChannelDailyPerformance() { }
+
+    /// <summary>Phí sàn thực tế để trống: chưa có nguồn đối soát sàn.</summary>
+    public RptChannelDailyPerformance(
+        Guid id, Guid? tenantId, DateOnly businessDate, SoOKenh so, DateTime lucUtc, Guid runId) : base(id)
+    {
+        ArgumentNullException.ThrowIfNull(so);
+
+        TenantId = tenantId;
+        BusinessDate = businessDate;
+        ChannelCode = so.ChannelCode;
+        ChannelShopId = so.ChannelShopId;
+        GrossOrders = so.GrossOrders;
+        CancelledOrders = so.CancelledOrders;
+        ReturnedOrders = so.ReturnedOrders;
+        UnitsSold = so.UnitsSold;
+        RevenueOrderCount = so.RevenueOrderCount;
+        GrossRevenueAmount = so.GrossRevenueAmount;
+        DiscountAmount = so.DiscountAmount;
+        TaxAmount = so.TaxAmount;
+        ShippingCollectedAmount = so.ShippingCollectedAmount;
+        ChannelFeeEstimatedAmount = so.ChannelFeeEstimatedAmount;
+        NetRevenueAmount = so.NetRevenueAmount;
+        RefundAmount = so.RefundAmount;
+        AovAmount = so.AovAmount;
+        GrossMargin1Amount = so.GrossMargin1Amount;
+        GrossMargin2Amount = so.GrossMargin2Amount;
+        ShippingFeeMissingCount = so.ShippingFeeMissingCount;
+        ChannelFeeMissingCount = so.ChannelFeeMissingCount;
+        CostMissing = so.CostMissing;
+        SettlementPending = so.SettlementPending;
+        CodUnreconciled = so.CodUnreconciled;
+        UnclassifiedTaxSkuCount = so.UnclassifiedTaxSkuCount;
+        Currency = eCommerce.Kernel.Money.Currency.Vnd.Code;
+        LastAggregatedAtUtc = lucUtc;
+        RunId = runId;
+    }
 }
