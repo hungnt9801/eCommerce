@@ -1216,7 +1216,133 @@ Lọc ca: `FullyQualifiedName~D744_ix_` kèm tên dưới đây.
 - Bỏ `await BoDocTruocAsync()` trước khi tạo tác vụ kế là đột biến tương đương (hai kết quả đã nhận, chỉ rò
   `CancellationTokenSource`).
 - Request bị huỷ giữa lúc đọc trước không có ca qua HTTP; đường dừng kiểm ở ca `DungDocTruoc_huy` và `luot_doi_chieu_loi`.
-- `NFR-013`, `NFR-002` chưa đo lại sau `B2`.
+- `NFR-013` đo lại sau `B2` ở §20. `NFR-002` chưa đo lại sau `B2`.
+
+## 20. Đo lại `NFR-013` sau `B2` và chẩn đoán quãng đứng (30–31/12/2026, commit `bb43d28f`, ca tạm không commit)
+
+**Kết luận:**
+
+- Trên hai đợt đúng điều kiện §18.1 (không có test khác chạy cùng lúc các lượt đo), `NFR-013` **đạt**: số chính thức **22,8 s** (đợt
+  `h`, lượt 1), dư 7,2 s so với ngưỡng 30 s.
+- Đợt `g` cùng lệnh, cùng dữ liệu, nhưng bộ test của một dự án khác chiếm khoảng nửa CPU: lớn nhất **39,8 s**, **cả ba lượt vượt
+  30 s**. Đợt này không tính vào số chính thức vì trái điều kiện §18.1; nếu tính cả thì `NFR-013` **không đạt**. Mức đạt không chịu
+  được máy bận.
+- `B2` bớt **khoảng 4 s** ở lượt ấm (3,3–5,0 s so với đợt `e` của `B1`). Lượt lạnh giảm nhiều hơn, nhưng phần lớn chênh lệch đó
+  **không** quy được cho `B2`.
+- Quãng đứng phía ứng dụng của §18.3 **không tái hiện được**, nguyên nhân **chưa xác định**. Bắt được một quãng đứng **khác loại**
+  (5,1 s, chờ PostgreSQL và Redis trong máy ảo Docker).
+
+### 20.1 Lệnh và cấu hình
+
+Như §18.1 (ca đo tạm của §16.1, `r.ps1`, `Release`, cùng bộ dữ liệu; `shared_buffers` 128 MB, `work_mem` 4 MB, `fsync` tắt; DB
+2.338–2.341 MB). Khác §18.1: có một tiến trình phụ lấy mẫu tải máy mỗi 3–4 giây (CPU tổng và theo tiến trình, hàng đợi đĩa); tiến
+trình này tự tốn CPU, mức tốn chưa đo.
+
+```bash
+dotnet build test/eCommerce.IntegrationTests -c Release
+pwsh -File "$TEMP/n331/r.ps1" -Dot g    # rồi h, i
+```
+
+| Đợt | Bắt đầu | RAM trống | CPU lúc đo (tổng / của tiến trình khác) | Dùng làm | Exit |
+|---|---|---|---|---|---|
+| g | 30/12 22:34 | 6,4 GB | 100 % / 46–49 % | đợt chuẩn, **máy bận** | 0, 15 phút 32 giây |
+| h | 30/12 23:18 | 6,5 GB | 58–80 % / 8–12 % (lúc gieo: 30–40 %) | đợt chuẩn | 0, 9 phút 8 giây |
+| i | 30/12 23:35 | 6,7 GB | 51–64 % / 4–7 % | đợt chuẩn | 0, 8 phút 14 giây |
+| j | 30/12 23:46 | 5,7 GB | 58–68 % / 5–7 % | chẩn đoán, không tính | 0 |
+| k | 30/12 23:56 | 6,3 GB | 57–66 % / 3–6 % | chẩn đoán, không tính | 0 |
+
+RAM trống lúc bắt đầu cao hơn §15.1 (3,3 GB), không thấp hơn. CPU lúc bắt đầu đợt `g` thấp (khoảng 22 %), tải ngoài quay lại sau
+khi đã chạy; đợt `i` được thêm để có đủ hai đợt không bị tải ngoài. Đã chờ khoảng 1 giờ 30 phút cho máy rảnh trước đợt `g`.
+
+Đo xong đã xoá hai tệp tạm (`ZzTamDoN331Tests.cs`, `ZzTamN331ChanDoan.cs`) khỏi `test/` và build lại `Release` (0 warning,
+0 error).
+
+### 20.2 Số đo từng lượt
+
+Đơn vị ms. Mười lăm lượt đều `DaChot`, `BalanceRescanned = False`. **Từ ngày thứ hai, `MovementMs` và `ReadModelMs` là thời gian
+chờ** tác vụ đọc trước, không phải thời gian câu lệnh chạy. Cột định nghĩa như §18.2.
+
+| Đợt, lượt | `DurationMs` | `BalanceMs` | `MovementMs` | `CostMs` | `ReadModelMs` | Ngoài bốn phần | `PreLockBalanceMs` | Gọi tới khi có khoá | Giao dịch ghi chờ khoá 3201 |
+|---|---|---|---|---|---|---|---|---|---|
+| g 1 (lạnh, máy bận) | 39.839 | 60 | 8.592 | 7.218 | 7.150 | 16.819 | 13.694 | 30.773 | 30.168, `eCommerce:Lock:0001` |
+| g 2 (máy bận) | 34.954 | 4 | 9.044 | 6.057 | 7.401 | 12.448 | 12.451 | 12.545 | 30.029, `eCommerce:Lock:0001` |
+| g 3 (máy bận) | 35.288 | 1 | 9.957 | 6.383 | 6.971 | 11.976 | 12.218 | 12.417 | 30.018, `eCommerce:Lock:0001` |
+| h 1 (lạnh) | **22.755** | 37 | 3.953 | 5.255 | 3.317 | 10.193 | 31.153 | 33.879 | 22.715, lấy được khoá |
+| h 2 | 15.550 | 2 | 2.365 | 3.995 | 1.949 | 7.239 | 4.662 | 4.708 | 15.536, lấy được khoá |
+| h 3 | 15.635 | 1 | 1.882 | 4.617 | 1.840 | 7.295 | 3.980 | 4.035 | 15.612, lấy được khoá |
+| i 1 (lạnh) | 16.617 | 40 | 1.799 | 4.321 | 1.984 | 8.473 | 18.999 | 21.758 | 16.570, lấy được khoá |
+| i 2 | 15.513 | 1 | 2.821 | 4.115 | 2.249 | 6.327 | 3.791 | 3.820 | 15.515, lấy được khoá |
+| i 3 | 14.426 | 1 | 2.071 | 3.781 | 1.771 | 6.802 | 3.686 | 3.720 | 14.420, lấy được khoá |
+
+Đợt chẩn đoán (có gắn đo, **không** tính): `j` 20.287 / 15.742 / 15.979; `k` 22.803 / 15.907 / 15.151.
+
+GC dừng trong khoá: `g` 8,3 / 8,3 / 8,7 s; `h` 5,1 / 4,4 / 4,8 s; `i` 4,1 / 4,3 / 4,1 s.
+
+### 20.3 So `B1` (§18.2) với `B2`
+
+Đơn vị giây. Hai lần đo cách nhau nhiều giờ, tải máy không kiểm soát được, nên mức giảm là xấp xỉ.
+
+| Loại lượt | `B1` đợt `e` | `B1` đợt `f` | `B2` đợt `h` | `B2` đợt `i` | `B2` đợt `g` (máy bận) |
+|---|---|---|---|---|---|
+| Lạnh (lượt 1) | 33,2 | 47,8 | 22,8 | 16,6 | 39,8 |
+| Ấm (lượt 2, 3) | 18,9 / 19,4 | 24,4 / 24,2 | 15,6 / 15,6 | 15,5 / 14,4 | 35,0 / 35,3 |
+| Trung vị khoảng cách hai ngày liền nhau (ms, ngày 3–31) | 489–510 | 628–769 | 335–452 | 336–351 | 911–941 |
+
+- **Lượt ấm:** 19,2 s (đợt `e`) còn 15,3 s (trung bình bốn lượt của `h`, `i`), giảm khoảng 3,9 s (3,3–5,0 s). Bốn lượt `B2` nằm
+  trong 14,4–15,6 s (kể cả đợt chẩn đoán: tới 16,0 s), không chồng lên 18,9–19,4 s. Khoảng cách giữa hai ngày cũng giảm khoảng
+  150 ms, nhân 29 ngày là khoảng 4,4 s. Khớp ước §16.4 (nhiều nhất khoảng 5 s).
+- **Độ dao động giữa các đợt cùng bản code lớn hơn tác dụng của `B2`:** hai đợt `B1` lệch nhau 5 s, còn máy bận đẩy `B2` lên 35 s.
+  So với đợt `f` thì chênh khoảng 9 s, nhưng đợt `f` có GC 7,4 / 4,7 / 4,8 s, gần kiểu máy bận (**suy ra** `f` có tải ngoài; không
+  có số đo tải của lúc đó).
+- **Lượt lạnh:** giảm 10–31 s, trong khi `B2` chỉ bớt được khoảng 5 s. Phần còn lại là do không gặp quãng đứng của §18.3 và do môi
+  trường. **Không** ghi `B2` là đã sửa lượt lạnh.
+
+### 20.4 Chẩn đoán quãng đứng ở lượt 1
+
+**Đã gắn (đợt `j`, `k`):** `EventListener` của runtime (GC suspend/restart, bắt đầu và kết thúc JIT từng hàm, nạp assembly, tranh
+chấp khoá, điều chỉnh thread pool, ngoại lệ); một luồng nhịp 100 ms (khoảng nhịp thật, CPU tiến trình, page fault, working set, số
+luồng và hàng đợi thread pool, trạng thái và lý do chờ của từng luồng); mốc bắt đầu, kết thúc từng lệnh Npgsql; dòng `ILogger`
+(gồm log của ABP); mẫu `pg_stat_activity` có giờ; `redis-cli MONITOR`; mẫu tải máy.
+
+**Đợt `j`: không có quãng đứng.** Lượt 1 20,3 s. Quãng không có lệnh nào đang chạy dài hơn 0,5 s chỉ có ba, đều trước khoá, dài
+0,6–1,0 s, CPU bận (JIT).
+
+**Đợt `k`: một quãng 5,1 s giữa lượt 1** (giây 36,0 tới 41,0 kể từ lúc gọi; phần lớn của 6,9 s mà lượt 1 hơn lượt 2):
+
+| Đo được trong quãng | Số |
+|---|---|
+| Lệnh đang chạy | câu đọc ảnh tồn một ngày và câu đọc `RepConsistencyChecks`, cả hai gửi ở giây 36,0, có kết quả ở giây 41,0–41,2 |
+| Câu lấy mẫu `pg_stat_activity` (kết nối riêng) | cũng không có mẫu nào từ giây 35,7 tới 41,0 |
+| Gia hạn khoá Redis chốt kỳ (mỗi 9 s) | lần kế tiếp trễ khoảng 2,4 s, tới Redis đúng lúc quãng kết thúc |
+| Tiến trình ứng dụng | CPU tăng khoảng 0,13 s trong 4,7 s; 0 lần GC; 8 hàm JIT; nhịp 108–112 ms (không đông cứng, không đói CPU); thread pool rỗi, không hàng đợi |
+| Máy (một mẫu lúc 00:05:56) | hàng đợi đĩa **114** (các mẫu khác của đợt dưới 10); CPU tổng 17 %, `testhost` 2 %, `vmmem` 2 % |
+
+- **Đang chờ cái gì:** phản hồi từ máy ảo Docker (PostgreSQL và Redis đều chậm), ứng dụng rỗi chờ I/O mạng.
+- **Vì sao:** đĩa của máy tắc làm máy ảo đứng là **suy ra** từ một mẫu hàng đợi đĩa; chưa đo I/O bên trong máy ảo, chưa biết
+  tiến trình nào ghi đĩa.
+
+**Quãng đứng của §18.3 (đợt `e`, `f`) là loại khác và không tái hiện.** Ở đó số mẫu `pg_stat_activity` vẫn đủ (126 mẫu cho 33 s,
+177 mẫu cho 48 s), tức PostgreSQL vẫn trả lời, còn ứng dụng không gửi lệnh nào. Trong năm đợt `B2`, từ lúc có khoá tới câu giá vốn
+đầu tiên mất 1,8–2,2 s (đợt `g` máy bận: 5,1 s), so với 13,4 s và 15,2 s ở `e`, `f`. `B2` không đổi đoạn code này, nên việc không
+gặp lại **không** phải bằng chứng `B2` đã sửa. **Chưa xác định được** cái gì chờ. Hai giả thuyết chưa đo: tiến trình khác giành CPU
+(đợt `g` có hình dạng gần giống trước khoá: 15 s tới câu `RepPeriodCloses` đầu tiên, JIT 10,7 s nhưng CPU tiến trình chỉ 2,9 s);
+chờ đọc trang từ đĩa.
+
+**Ghi nhận thêm:**
+
+- Trước khoá ở lượt 1 của `B2` dài chủ yếu do **chính câu quét số dư** (`PreLockBalanceMs` 13,7–31,2 s, lượt ấm 3,7–4,7 s khi máy
+  rảnh). Không tính vào `NFR-013`, nhưng người bấm chốt kỳ phải chờ.
+- Khoá Redis chốt kỳ nhả trước commit (`ReportAdminAppService.cs:248`): ở `j`, `k`, lệnh `DEL` đi trước lúc giao dịch ghi đang
+  chờ nhận được khoá 3201 khoảng 260 ms (đồng hồ máy ảo và máy chủ chưa hiệu chỉnh). Các lượt đo chạy tuần tự và khoá 3201 giữ tới
+  commit, nên điều này **không** liên quan tới quãng đứng.
+
+### 20.5 Giới hạn
+
+- Như §15.4. Mỗi điều kiện máy chỉ một tới hai đợt, chưa đủ để nói khoảng dao động của lượt lạnh.
+- Máy đang dùng chung với phiên khác; chỉ đợt `g`, `h`, `i`, `j`, `k` có số đo tải theo thời gian, `B1` không có.
+- Không đo lại `NFR-002`, không chạy `EXPLAIN`.
+- Tệp số đo (`g`–`k`: `.log`, `.sys.csv`; `j`, `k`: `.tl1.tsv`…`.tl3.tsv`, `.redis.log`) ở `%TEMP%\n331`. Mã gắn đo
+  `ZzTamN331ChanDoan.cs` không giữ lại.
 
 ## Negative control
 | Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
