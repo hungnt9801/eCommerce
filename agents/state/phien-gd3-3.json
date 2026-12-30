@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-447, D-561",
   "ghiChu": "Chuỗi gd3-3 (D-561): tài liệu 6 mã đỏ cứng → người + kế toán ký (T-n) song song WP-54 hạ tầng CI → WP-28 → 30 → 32 → 33 → 34 → 29; SHP-004 + P10 sang chuỗi sau.",
-  "capNhat": "2026-12-30T08:31:51+07:00",
+  "capNhat": "2026-12-30T12:53:42+07:00",
   "rows": [
     {
       "id": "T-28",
@@ -894,7 +894,7 @@
         "W33-1",
         "W33-n"
       ],
-      "status": "dang-lam",
+      "status": "do-dang",
       "phien": [
         "N324",
         "N325",
@@ -906,8 +906,8 @@
       "nhanh": "feat/gd3-wp33-bao-cao-ton-kenh",
       "buoc": "F3 BE",
       "evidence": null,
-      "ghiChu": "Xong lat 1a,1b,2,3,4a,4b,5a (803c6660); con 5b,6,7a,7b,8,9a,9b,9c,10 (REP-003-arch 9.1). D-740, D-741 cho nguoi duyet truoc release",
-      "handover": "docs/nhanh/handover-n328.md",
+      "ghiChu": "Xong lat 1a,1b,2,3,4a,4b,5a; 5b xong code+test (b5f0971f) nhung NFR-013/NFR-002 do khong dat; con 5c,6,7a,7b,8,9a,9b,9c,10 (REP-003-arch 9.1). Lat ke 5c (D-743). D-740..D-743 cho nguoi duyet truoc release",
+      "handover": "docs/nhanh/handover-n329.md",
       "batDau": "2026-12-30T08:31:51+07:00",
       "xongLuc": null
     },
