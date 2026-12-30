@@ -809,6 +809,79 @@ Hai đột biến không chạy vì đọc mã thấy không quan sát được:
 - `NFR-013`, `NFR-002` chưa đo lại sau bậc A.
 - Bảng §14.3 đo trên bản chép; `tools/agents/negative-control.ps1` chỉ chạy được sau khi mã sản phẩm đã commit.
 
+## 15. Đo lại `NFR-013`, `NFR-002` sau bậc A và cổng chèn lô (30/12/2026, commit `ffa6c2a3`, ca tạm không commit)
+
+**Kết luận:** `NFR-013` **không đạt** (lớn nhất **36,2 s**, ngưỡng 30 s; hai lượt sau đạt). `NFR-002` **đạt** ở cả hai bộ dữ liệu,
+cả ghi ô mới lẫn thay ô (lớn nhất **23,7 s**, ngưỡng dưới 300 s).
+
+### 15.1 Lệnh và cấu hình
+
+```bash
+dotnet build test/eCommerce.IntegrationTests -c Release
+dotnet test test/eCommerce.IntegrationTests -c Release --no-build --filter "FullyQualifiedName~ZzTam_do_N330_c"
+```
+
+Exit 0, `Passed: 1, Total: 1`, 9 phút 18 giây. Ca chỉ ghi số đo, không khẳng định ngưỡng. Ca tạm `ZzTamDoN330cTests.cs` đã xoá
+và build lại `Release` (0 error).
+
+Cách đo như §12 và `REP-003-arch` §11: máy của §12.1; `postgres:17-alpine` 17.12, `shared_buffers` 128 MB, `work_mem` 4 MB,
+`fsync`, `synchronous_commit`, `full_page_writes` đều `off`; `Release`, workstation GC. Dữ liệu gieo như §13.3 (5.000.000 bút toán,
+1.550.000 dòng ảnh, 100.000 dòng giá vốn; DB 2.342 MB). Lúc bắt đầu CPU 14 %, RAM trống 3,3 GB.
+
+### 15.2 `NFR-013`: `ClosePeriodAsync` 31 ngày (mở lại kỳ giữa các lượt)
+
+Cả ba lượt `DaChot` (0 dòng lệch).
+
+| Lượt | `DurationMs` | `BalanceMs` | `MovementMs` | `CostMs` | `ReadModelMs` | Ngoài bốn phần | Câu số dư đầu (Npgsql) | Giao dịch ghi chờ khoá 3201 |
+|---|---|---|---|---|---|---|---|---|
+| 1 (lạnh) | **36.158** | 3.974 | 7.254 | 3.988 | 2.316 | 18.626 | 3.322 ms | 30.275 ms, `eCommerce:Lock:0001` |
+| 2 | 22.429 | 3.931 | 7.015 | 3.946 | 2.286 | 5.251 | 3.575 ms | 22.392 ms, lấy được khoá |
+| 3 | 22.854 | 3.688 | 7.307 | 4.346 | 2.301 | 5.212 | 3.344 ms | 22.812 ms, lấy được khoá |
+
+- Số lớn nhất **36,2 s**, vượt 6,2 s (bằng 1,2 lần ngưỡng). §12.2: 72,3 s; §13.3: 61,7 s.
+- Lượt 1 hơn lượt 2 khoảng 13,7 s mà bốn phần, tổng câu lệnh (13,5 s so với 13,0 s) và GC (4,2 s so với 4,0 s) gần như bằng nhau.
+  Phần chênh nằm ở mục "Ngoài bốn phần", **chưa tách**. Khởi tạo lần đầu trong tiến trình (JIT) là giả thuyết, chưa kiểm.
+- Câu số dư đầu ở lượt 1 lần này chỉ 3,3 s, ở §13.3 là 16,3 s. Lượt 1 ở đây không "lạnh" bằng lượt 1 của §13.3 đối với câu này, nên
+  36,2 s có thể thấp hơn trường hợp cache lạnh hẳn.
+- Lượt 1 còn mất khoảng 13,8 s **trước** khi có khoá 3201 (cả lời gọi 49.970 ms). Không tính vào `DurationMs`, nguyên nhân chưa tách.
+
+**Ước lợi của B1** (đưa câu số dư ra trước khoá 3201). Đây là **suy ra, chưa đo**: lấy `DurationMs` trừ `BalanceMs`, giả định không
+phải quét lại số dư dưới khoá và các phần khác không đổi.
+
+| Lượt | Đo được | `BalanceMs` | Ước còn giữ khoá sau B1 | So với 30 s |
+|---|---|---|---|---|
+| 1 (lạnh) | 36,2 s | 4,0 s | **32,2 s** | vẫn vượt 2,2 s |
+| 2 | 22,4 s | 3,9 s | 18,5 s | đạt |
+| 3 | 22,9 s | 3,7 s | 19,2 s | đạt |
+
+Theo số đo này, B1 một mình **chưa đủ** đưa lượt 1 xuống dưới 30 s. Ước ở `REP-003-arch` §10 K5 (khoảng 29 s) dựa trên lượt có câu
+số dư 16,3 s.
+
+### 15.3 `NFR-002`: một ngày 100.000 bút toán × 50.000 SKU
+
+Đường thật: `POST rebuild` (app service) rồi một lượt `ReportRebuildWorker`, ngày 05/11/2026. Mỗi lượt `Succeeded`, ô có 50.000 dòng,
+một `RunId`; lượt thay ô bắt đầu từ ô đã có 50.000 dòng. Thời gian tính cả `POST rebuild`.
+
+| Bộ dữ liệu | Lượt | Thời gian | GC dừng | Tổng câu lệnh Npgsql | trong đó câu số dư đầu | Chèn (5 lô) | §12.3 | Đạt |
+|---|---|---|---|---|---|---|---|---|
+| Bộ `NFR-013` (hơn 5 triệu bút toán trước đó) | ghi ô mới | **21,7 s** | 0,6 s | 19,6 s | 17,7 s | 1,2 s | 316,9 s | có |
+| Bộ `NFR-013` | thay ô | **23,7 s** | 0,6 s | 22,3 s | 20,1 s | 1,4 s | 315,0 s | có |
+| Tenant không có lịch sử | ghi ô mới | **3,2 s** | 0,4 s | 2,0 s | 0,07 s | 1,0 s | 289,0 s | có |
+| Tenant không có lịch sử | thay ô | **3,3 s** | 0,4 s | 2,2 s | 0,03 s | 1,4 s | 287,7 s | có |
+
+- Đỉnh bộ nhớ tiến trình 704 MB (§12.3: 1.257 MB). Số này là đỉnh của cả tiến trình, gồm ba lượt chốt trước đó.
+- Trên bộ `NFR-013`, câu số dư đầu chiếm khoảng 82-85 % thời gian và vượt ngưỡng `Warning` 10 s của cổng đọc sổ cái. Câu này ở ngày
+  05/11 (17,7-20,1 s) chậm hơn nhiều so với ở chốt kỳ ngày 01/10 (3,3-3,6 s); **chưa** `EXPLAIN` để biết lý do.
+
+### 15.4 Giới hạn
+
+- Như §12.4: `fsync` tắt, workstation GC, không phải Host thật, một máy 4 nhân, không có tải song song ngoài giao dịch chờ khoá.
+- Một đợt đo, một tiến trình; `NFR-002` mỗi ô một lượt.
+- Tenant không có lịch sử nằm chung DB với bộ 5 triệu của tenant khác (đo sau bộ `NFR-013`).
+- Không đo lại `EXPLAIN` câu giá vốn (bước 3 của `REP-003-arch` §11); số còn hiệu lực gần nhất là §12.2.
+- Bộ dữ liệu không có dữ liệu bán hàng: phép so `BanHang`, `TonKho` gần như không tốn gì.
+- Chưa có `VongQuay`, `HieuSuatKenh`; đo lại ở lát 8 và trước release.
+
 ## Negative control
 | Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
 |---|---|---|---|---|---|
