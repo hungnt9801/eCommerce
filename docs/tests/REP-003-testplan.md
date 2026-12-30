@@ -1,9 +1,9 @@
-# Testplan `REP-003` — 30/12/2026 (khung; mới phủ lát `2`, `3`, `4a`, `4b`, `5a` và bản sửa log của `W33-2`)
+# Testplan `REP-003` — 30/12/2026 (khung; mới phủ lát `2`, `3`, `4a`, `4b`, `5a`, `5b` và bản sửa log của `W33-2`)
 
 - SRS: `docs/features/reporting/rep-003-bao-cao-ton-kho-hieu-suat-kenh.md`
 - Thiết kế lát: `docs/features/reporting/REP-003-arch.md` §9.1
 - Nhánh: `feat/gd3-wp33-bao-cao-ton-kenh`
-- **Chưa phủ đủ BR.** Tệp này ghi phần của lát `2` (schema + phép chiếu), lát `3` (cổng đọc sổ cái kho của Inventory, §6), lát `4a` (tính tồn ngày, §7), lát `4b` (làn L1, §8) và lát `5a` (lõi đối chiếu, bộ so tồn, §10). Các lát `5b`–`10` bổ sung dần.
+- **Chưa phủ đủ BR.** Tệp này ghi phần của lát `2` (schema + phép chiếu), lát `3` (cổng đọc sổ cái kho của Inventory, §6), lát `4a` (tính tồn ngày, §7), lát `4b` (làn L1, §8), lát `5a` (lõi đối chiếu, bộ so tồn, §10) và lát `5b` (đối chiếu đêm L3, §11). Các lát `6`–`10` bổ sung dần.
 
 ## 1. Phủ BR
 
@@ -16,7 +16,7 @@
 | BR-REP-003-005 | lát 4b: `LanL1MetricKhoaTests` · `D737_*` (vế dòng không còn `Queued` ⇒ `0015`); máy trạng thái as-built `WP-26` | Unit | Một phần |
 | BR-REP-003-006 | `PostgreSqlWp33TonKhoKenhSchemaTests` · `Cot_so_cua_bon_bang_dung_do_chinh_xac` | Integration | Một phần |
 | BR-REP-003-007 | — | — | Chưa phủ |
-| BR-REP-003-008 | `RepVanHanhTests` · `Enum_RepMismatchKind_*`; `RepVanHanhAppServiceTests` · `REP003_R3_*` (chưa có bộ so thì ném); lát 3: `InventoryStockLedgerReportHostTests` · `TC52_iii_*` (cộng dồn = `InvItems`); lát 4a: `BoGhiTonKhoNgayTests` · `Ngay_thuoc_ky_DaChot__*`, `Tap_ngay_co_ky_chot_o_giua__*`; `ReportingCongKyChotHostTests` · `TC53_*`; lát 5a: `RepVanHanhAppServiceTests.DoiChieuTonNgay.cs` · `BR008_*`, `TC08_*`, `TC46_*`, `D741_*`; `ReportingCongKyChotHostTests.DoiChieuTonNgay.cs` · `TC08_*`, `D728_*`, `TC53_*`, `TC46_viii_*` | Unit/App/Integration | Một phần (bộ so `TonKhoNgay`; kênh, vòng quay: lát 7b, 8; đối chiếu đêm: lát 5b) |
+| BR-REP-003-008 | `RepVanHanhTests` · `Enum_RepMismatchKind_*`; `RepVanHanhAppServiceTests` · `REP003_R3_*` (chưa có bộ so thì ném); lát 3: `InventoryStockLedgerReportHostTests` · `TC52_iii_*` (cộng dồn = `InvItems`); lát 4a: `BoGhiTonKhoNgayTests` · `Ngay_thuoc_ky_DaChot__*`, `Tap_ngay_co_ky_chot_o_giua__*`; `ReportingCongKyChotHostTests` · `TC53_*`; lát 5a: `RepVanHanhAppServiceTests.DoiChieuTonNgay.cs` · `BR008_*`, `TC08_*`, `TC46_*`, `D741_*`; `ReportingCongKyChotHostTests.DoiChieuTonNgay.cs` · `TC08_*`, `D728_*`, `TC53_*`, `TC46_viii_*`; lát 5b (§11): `DoiChieuDemTests`; `RepVanHanhAppServiceTests` · `D742_*`; `ReportingCongKyChotHostTests.DoiChieuDem.cs` · `L3_tren_Host_that__*` | Unit/App/Integration | Một phần (bộ so và đối chiếu đêm `TonKhoNgay`; kênh, vòng quay: lát 7b, 8) |
 | BR-REP-003-009 | `PostgreSqlWp33TonKhoKenhSchemaTests` · `TC39_ii_*`, `TC39_iii_*`, `CHECK_con_lai_*`, `Moi_cot_bool_*`; lát 4a (thiếu giá vốn): `TinhTonNgayTests` · `TC13_*`; `BoGhiTonKhoNgayTests` · `TC13_*`; `ReportingCongKyChotHostTests` · `TC13_*` | Integration | Một phần (DTO/UI/xuất: lát 9–10) |
 | BR-REP-003-010 | `CHECK_con_lai_*` (`PhiSanThucTe_ChoDoiSoat`) | Integration | Một phần |
 | BR-REP-003-011 | — | — | Chưa phủ |
@@ -386,6 +386,97 @@ commit. Tên tệp trong bảng nằm dưới `modules/Reporting/eCommerce.Repor
 - `TC-53` phần "chạy L1, L3" và vòng quay tháng kế: ca này rebuild và đối chiếu bằng tay; L3 ở lát `5b`, vòng quay ở lát `8`.
 - Số đo `NFR-013` (chốt kỳ 31 ngày dữ liệu lớn): lát `5b`. Ca hiện có chỉ kiểm số lời gọi và số mục.
 - Hai lượt đối chiếu hoặc chốt kỳ đua nhau với dòng lệch `TonKhoNgay` thật: chưa có ca riêng; khoá 3203 đo ở ca `WP-32`.
+
+## 11. Lát `5b` — đối chiếu đêm L3 (`REP-003-arch` §5.6, §9.1; `D-740` (4), `D-742`)
+
+### 11.1 Test
+
+`L` = `test/eCommerce.Tests/Reporting/DoiChieuDemTests.cs` (worker thật, đồng hồ giả, lõi đối chiếu và bộ so thật);
+`U` = `test/eCommerce.Tests/Reporting/RepVanHanhAppServiceTests.DoiChieuTonNgay.cs`;
+`I` = `test/eCommerce.IntegrationTests/Reporting/ReportingCongKyChotHostTests.DoiChieuDem.cs` (Host + PostgreSQL thật).
+
+| Yêu cầu | Tệp · tên | Tầng |
+|---|---|---|
+| L3 lỗi ⇒ tối đa 3 lượt một đêm, `Error` khi đủ 3, đêm sau chạy lại (`TC-58` (v)) | `L` · `TC58_v_L3_loi_*` | Unit |
+| Lượt do người gọi không làm L3 bỏ đêm, không tính vào 3 lượt (`TC-58` (v)) | `L` · `TC58_v_luot_do_nguoi_goi_*`; `I` · `L3_tren_Host_that__*` | Unit/Integration |
+| Ngày cuối kỳ chốt bị bút toán lùi chạm (`TC-53` phần L3); biên `ChotLucUtc − 15 phút` | `L` · `TC53_*`, `But_toan_chi_tinh_*`, `KyChotBiCham_*`; `I` · `L3_tren_Host_that__*` | Unit/Integration |
+| Làn bắt đầu ngày D, xong 00:30 D+1, L1 đêm D+1 lỗi ⇒ trước 04:30 không so, từ 04:30 so | `L` · `Moc_lan_xong_00_30_*`, `Lan_chua_xong__*` | Unit |
+| Công tắc tắt | `L` · `Cong_tac_tat__*` | Unit |
+| Khung giờ: chỉ bắt đầu trước 05:00, kể cả khi chờ khoá qua hạn | `L` · `L3_chi_bat_dau_truoc_han_khung`, `Cho_khoa_lan_qua_05_00__*` | Unit |
+| Kiểm lại dưới khoá; khoá làn bận; hết hạn khoá 3203 khi chưa so (bỏ nhịp) và khi đã so một phần (`PartiallySucceeded`, có tính) | `L` · `Host_khac_*`, `Khoa_lan_dang_ban__*`, `Het_han_khoa_*` (2) | Unit |
+| Tập ngày: làn vừa ghi (không gồm rebuild, tới `CheckpointDate`, kết thúc trong 24 giờ), lookback, không quá hôm qua; cửa sổ đọc neo vào lượt đêm `Succeeded` | `L` · `Ngay_lan_vua_ghi*` (2), `Lookback_*`, `Tap_ngay_*`, `Cua_so_doc_lai_*` | Unit |
+| Dòng lượt: một lần một đêm, lý do `Đối chiếu hằng đêm`, `RequestedBy` trống, `PartiallySucceeded` giữ ngày đã commit, hỏng lúc lập tập ngày vẫn có dòng `Failed` | `L` · `Lan_da_xong__*`, `Loi_o_ngay_thu_hai__*`, `Loi_luc_lap_tap_ngay__*`; `I` | Unit/Integration |
+| Trần 62.000 mục mỗi lời gọi giá vốn | `L` · `Gia_von_chia_loi_goi_theo_tran_muc` | Unit |
+| Đăng ký DI, truy vấn EF dịch được, nhịp thứ hai không thêm lượt | `I` · `L3_tren_Host_that__*`; `L` · `Phan_TonKhoNgay_dang_ky_*` | Integration/Unit |
+| `D-742` ⑥ (i)–(iv), `Delta` trống | `U` · `D742_*` (5 ca) | Unit |
+| `D-742` ở đường worker đêm: `RunId` của lượt, scope `CorrelationId`, `JobName`; đêm sau không báo lại lệch cũ | `L` · `Lech__dong_mang_runId__*` | Unit |
+
+Phản biện bản nháp của `be` (27 ca) trước khi áp:
+
+- Bộ gom log bỏ scope (`BeginScope` trả `null`) nên không kiểm được `CorrelationId`. Đổi sang `GomLogPhamVi`.
+- Thiếu: lượt dừng giữa chừng do hết hạn khoá; lỗi lúc lập tập ngày; kiểm lại dưới khoá; chờ khoá qua 05:00; rebuild không được tính là "ngày làn vừa ghi"; `CheckpointDate` của lượt dở; biên 15 phút (bản nháp chỉ có ca ghi trước lúc chốt nhiều ngày).
+- Cửa sổ đọc chỉ có hai trường hợp: lượt lỗi, lượt người gọi và lượt mới hơn lookback chưa được kiểm.
+- Chưa có ca nào của `D-742` và chưa có ca trên PostgreSQL thật. Ca thăm dò Host của `be` chuyển thành ca integration, đi qua đường của worker và thêm lượt do người gọi.
+
+### 11.2 `CorrelationId` trong log theo đường gọi
+
+- **Worker đêm:** có. Ca `L` · `Lech__dong_mang_runId__*` (đối chứng âm `NC-107`).
+- **HTTP (đối chiếu tay, chốt kỳ): không có.** Đo ngày 30/12/2026 bằng ca thăm dò ngoài repo trên Host thật (Kestrel, PostgreSQL), provider log đọc scope; request mang `X-Correlation-Id`:
+  `POST /api/v1/reports/period-close` ⇒ `PROBE HTTP STATUS 409` (`0014`), `POST /api/v1/reports/reconciliation` ⇒ `PROBE HTTP STATUS 200`; header trả lại đúng mã, nhưng scope của các dòng `Error` chỉ có `SpanId`, `TraceId`, `ParentId`, `ConnectionId`, `RequestId`, `RequestPath`, `ActionId`, `ActionName`.
+  Nguyên nhân: `app.UseCorrelationId()` chỉ đặt `ICorrelationIdProvider` và header; trong `src`, `modules`, `shared` chỉ có `PhamViNhip` mở scope `CorrelationId`. Lệch với SRS §13 (dòng "Lệch mới" đòi `CorrelationId`) và `XC-005` BR-XC-005-002. Chưa sửa (vai `qa` không sửa code sản phẩm).
+
+### 11.3 Số đo
+
+| Lệnh | Kết quả |
+|---|---|
+| `dotnet build eCommerce.slnx --no-incremental` | exit 0 · 0 error · 7 warning |
+| `dotnet test test/eCommerce.Tests --no-build` | exit 0 · 6761 → 6802 ca |
+| `dotnet test test/eCommerce.IntegrationTests --no-build --filter "FullyQualifiedName~Reporting\|FullyQualifiedName~Wp26\|FullyQualifiedName~Wp32\|FullyQualifiedName~Wp33\|FullyQualifiedName~Wp08\|FullyQualifiedName~InventoryStockLedgerReport"` | exit 0 · 222 ca (221 của lát `5a` và 1 ca mới) |
+
+Cả bộ integration không chạy (lát không có migration).
+
+### 11.4 Negative control
+
+`negative-control.ps1` từ chối tệp chưa commit (ca test của lát này chưa commit) nên 27 đột biến chạy trên **bản sao mã nguồn** trong
+`%TEMP%`: thay đúng một chuỗi, ca đỏ bằng `[FAIL]` (log đỏ không có lỗi biên dịch), chép lại byte gốc, chạy lại xanh. Đường dẫn tính
+từ `modules/Reporting/`; `App` = `eCommerce.Reporting.Application`, `Dom` = `eCommerce.Reporting.Domain`.
+
+| Ngày | Mã | Tệp:dòng | Đột biến | Ca đỏ | Bằng chứng |
+|---|---|---|---|---|---|
+| 2026-12-30 | NC-84 | `App/DoiChieuDem.cs:118` | Bỏ trần 3 lượt một đêm | `L` `TC58_v_L3_loi_*` | exit 1 → exit 0 |
+| 2026-12-30 | NC-85 | `App/DoiChieuDem.cs:143` | Lượt do người gọi cũng tính là lượt đêm | `L` `TC58_v_luot_do_nguoi_goi_*` | exit 1 → exit 0 |
+| 2026-12-30 | NC-86 | `App/DoiChieuDem.cs:123` | Làn đã xong xét bằng `LastSuccessAtUtc` | `L` `Moc_lan_xong_00_30_*` | exit 1 → exit 0 |
+| 2026-12-30 | NC-87 | `App/DoiChieuDem.cs:120` | Bỏ mốc 04:30, luôn đòi làn đã xong | `L` `Lan_chua_xong__*` | exit 1 → exit 0 |
+| 2026-12-30 | NC-88 | `App/DoiChieuDem.cs:103` | Bỏ kiểm hạn 05:00 sau khi có khoá | `L` `Cho_khoa_lan_qua_05_00__*` | exit 1 → exit 0 |
+| 2026-12-30 | NC-89 | `App/DoiChieuDem.cs:95` | Bỏ kiểm lại dưới khoá | `L` `Host_khac_*` | exit 1 → exit 0 |
+| 2026-12-30 | NC-90 | `App/DoiChieuDem.cs:182` | Đã so một phần vẫn coi là bỏ nhịp | `L` `Het_han_khoa_sau_mot_ngay__*` | exit 1 → exit 0 |
+| 2026-12-30 | NC-91 | `App/DoiChieuDem.cs:182` | Chưa so ngày nào vẫn ghi lượt | `L` `Het_han_khoa_doi_chieu_o_ngay_dau__*` | exit 1 → exit 0 |
+| 2026-12-30 | NC-92 | `App/DoiChieuDem.cs:233` | "Ngày làn vừa ghi" lấy cả rebuild | `L` `Ngay_lan_vua_ghi*` | exit 1 → exit 0 |
+| 2026-12-30 | NC-93 | `Dom/BaoCao/TapNgayDoiChieu.cs:30` | Không bỏ ngày `DaChot` khỏi ngày làn vừa ghi | `L` `Ngay_lan_vua_ghi_trong_24_gio` | exit 1 → exit 0 |
+| 2026-12-30 | NC-94 | `App/DoiChieuDem.cs:234` | Bỏ lượt kết thúc trong 24 giờ | `L` `Ngay_lan_vua_ghi__khong_gom_rebuild__*` | exit 1 → exit 0 |
+| 2026-12-30 | NC-95 | `App/DoiChieuDem.cs:243` | Cửa sổ đọc bỏ mốc lượt đêm trước | `L` `Cua_so_doc_lai_*` | exit 1 → exit 0 |
+| 2026-12-30 | NC-96 | `App/DoiChieuDem.cs:238` | Lượt lỗi cũng làm mốc cửa sổ | `L` `Cua_so_doc_lai_*` | exit 1 → exit 0 |
+| 2026-12-30 | NC-97 | `App/BoSo/IPhanDoiChieuDem.cs:31` | Bỏ biên 15 phút trước lúc chốt | `L` `But_toan_chi_tinh_*` | exit 1 → exit 0 |
+| 2026-12-30 | NC-98 | `App/BoSo/IPhanDoiChieuDem.cs:65` | Tính cả bút toán ghi trước lúc chốt | `L` `But_toan_chi_tinh_*` | exit 1 → exit 0 |
+| 2026-12-30 | NC-99 | `Dom/BaoCao/TapNgayDoiChieu.cs:63` | Không so ngày cuối kỳ chốt bị chạm | `L` `TC53_*` | exit 1 → exit 0 |
+| 2026-12-30 | NC-100 | `App/BoSo/GiaVonTheoKhoang.cs:25` | Bỏ trần 62.000 mục mỗi lời gọi | `L` `Gia_von_chia_loi_goi_theo_tran_muc` | exit 1 → exit 0 |
+| 2026-12-30 | NC-101 | `App/DoiChieuDem.cs:269` | Lượt đêm mang lý do của lượt người gọi | `L` `Lan_da_xong__*` | exit 1 → exit 0 |
+| 2026-12-30 | NC-102 | `App/DoiChieuBaoCaoService.cs:292` | `D-742`: hạ `Error` xuống `Information` | `U` `D742_i_*` | exit 1 → exit 0 |
+| 2026-12-30 | NC-103 | `App/DoiChieuBaoCaoService.cs:279` | `D-742`: log từng dòng lệch | `U` `D742_i*` (4 ca) | exit 1 → exit 0 |
+| 2026-12-30 | NC-104 | `App/DoiChieuBaoCaoService.cs:290` | `D-742`: log cả lệch đã có dòng mở | `U` `D742_ii_*` | exit 1 → exit 0 |
+| 2026-12-30 | NC-105 | `App/DoiChieuBaoCaoService.cs:294` | `D-742`: tổng đếm cả dòng đã mở | `U` `D742_ii_*` | exit 1 → exit 0 |
+| 2026-12-30 | NC-106 | `App/DoiChieuBaoCaoService.cs:294` | `D-742`: tổng sau khi cắt trần | `U` `D742_iii_*` | exit 1 → exit 0 |
+| 2026-12-30 | NC-107 | `App/PhamViNhip.cs:19` | Scope nhịp đêm thiếu `CorrelationId` | `L` `Lech__dong_mang_runId__*` | exit 1 → exit 0 |
+| 2026-12-30 | NC-108 | `App/ReportInventoryDailyWorker.cs:129` | Worker không gọi L3 | `L` `Lan_da_xong__*` | exit 1 → exit 0 |
+| 2026-12-30 | NC-109 | `App/BoSo/IPhanDoiChieuDem.cs:27` | Không đăng ký `IPhanDoiChieuDem` (Host thật) | `I` `L3_tren_Host_that__*` | exit 1 → exit 0 |
+| 2026-12-30 | NC-110 | `App/DoiChieuDem.cs:143` | Lượt người gọi làm L3 bỏ đêm (PostgreSQL) | `I` `L3_tren_Host_that__*` | exit 1 → exit 0 |
+
+### 11.5 Chưa phủ / nợ
+
+- Số đo `NFR-013` và đo lại `NFR-002` (`REP-003-arch` §9.1 hàng `5b`): **chưa đo** ở lượt `qa` này.
+- `CorrelationId` trong log đường HTTP (§11.2): lệch SRS §13, chờ quyết người sửa. Cột `RepRunLogs.CorrelationId` cũng không được chỗ nào trong `modules/Reporting` gán (có từ trước lát này).
+- Hai Host với Redis thật cùng chạy L3: chưa có ca (hàng `5b` không đòi); phần kiểm lại dưới khoá đo bằng khoá giả.
+- "Một phép chiếu hỏng không chặn phép chiếu kế" chỉ đo được khi có phép chiếu thứ hai (lát `7b`, `8`).
 
 ## Negative control
 | Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |

@@ -549,4 +549,119 @@ public partial class RepVanHanhAppServiceTests
 
         Assert.DoesNotContain(bo.NhatKy.Dong, x => x.Truong.ContainsKey("DurationMs"));
     }
+
+    // ═════════════════════════ `D-742` — log lệch mới ═════════════════════════
+
+    /// <summary>`Warning` vượt trần cũng có `TongThat` nên lọc theo mức.</summary>
+    private static List<(string Noi, Dictionary<string, object?> Truong)> LogLechMoi(BoVanHanh bo)
+        => bo.NhatKyDoiChieu.Dong.Where(x => x.Muc == LogLevel.Error).Select(x => (x.NoiDung, x.Truong)).ToList();
+
+    /// <summary>`D-742` ⑥ (i): ba SKU lệch cả số lượng lẫn giá trị ⇒ đúng hai `Error`, mỗi loại một, đủ trường.</summary>
+    [Fact]
+    public async Task D742_i_ba_SKU_lech_so_luong_va_gia_tri__dung_hai_Error_du_truong()
+    {
+        var bo = new BoVanHanh();
+        GieoSoDu(bo, 3);
+        DatGiaVon(bo, 100m);
+        foreach (var dong in GieoAnhNgay(bo, HomQua, 3, donGia: 120m))
+        {
+            SuaCot(dong, nameof(RptInventoryDailySnapshot.ClosingOnHand), 11m);
+        }
+
+        await DoiChieuTonNgay(bo);
+
+        var loi = LogLechMoi(bo);
+        var run = Assert.Single(bo.LanChay.TatCa);
+        Assert.Equal(6, bo.Lech.TatCa.Count);
+        Assert.Equal(
+            [RepMismatchKind.SoLuong, RepMismatchKind.GiaTri],
+            loi.Select(x => (RepMismatchKind)x.Truong["MismatchKind"]!).OrderBy(x => x == RepMismatchKind.GiaTri));
+        Assert.All(loi, x =>
+        {
+            Assert.Equal(
+                ((Guid?)run.Id, RepProjection.TonKhoNgay.MaChuoi(), HomQua, 3),
+                ((Guid?)x.Truong["RunId"], (string)x.Truong["Projection"]!, (DateOnly)x.Truong["FactDate"]!, (int)x.Truong["TongThat"]!));
+
+            // `FactKey` và `Delta` là của một dòng thật cùng loại.
+            var dong = Assert.Single(bo.Lech.TatCa, y => y.MismatchKind == (RepMismatchKind)x.Truong["MismatchKind"]!
+                                                         && y.FactKey == (string)x.Truong["FactKey"]!);
+            Assert.Equal(dong.Delta, (decimal?)x.Truong["Delta"]);
+            Assert.NotNull(dong.Delta);
+        });
+    }
+
+    /// <summary>`D-742` (1): đúng một vế trống thì `Delta` trong log cũng trống.</summary>
+    [Fact]
+    public async Task D742_mot_ve_trong__Error_co_Delta_trong()
+    {
+        var bo = new BoVanHanh();
+        GieoSoDu(bo, 1);
+        DatGiaVon(bo, 100m);
+        GieoAnhNgay(bo, HomQua, 1);
+
+        await DoiChieuTonNgay(bo);
+
+        var log = Assert.Single(LogLechMoi(bo));
+        Assert.Equal(RepMismatchKind.GiaTri, log.Truong["MismatchKind"]);
+        Assert.Null(log.Truong["Delta"]);
+    }
+
+    /// <summary>`D-742` ⑥ (ii): lệch đã mở không log lại; có thêm một dòng mới thì `Error` chỉ đếm dòng mới.</summary>
+    [Fact]
+    public async Task D742_ii_doi_chieu_lai_khong_doi__0_Error__them_mot_lech_moi_thi_chi_dem_dong_moi()
+    {
+        var bo = new BoVanHanh();
+        GieoSoDu(bo, 4);
+        var anh = GieoAnhNgay(bo, HomQua, 4);
+        foreach (var dong in anh.Take(3))
+        {
+            SuaCot(dong, nameof(RptInventoryDailySnapshot.ClosingOnHand), 11m);
+        }
+
+        await DoiChieuTonNgay(bo);
+        Assert.Single(LogLechMoi(bo));
+
+        bo.NhatKyDoiChieu.Dong.Clear();
+        await DoiChieuTonNgay(bo);
+        Assert.Empty(LogLechMoi(bo));
+        Assert.Equal(3, DongMo(bo).Count);
+
+        SuaCot(anh[3], nameof(RptInventoryDailySnapshot.ClosingOnHand), 11m);
+        await DoiChieuTonNgay(bo);
+
+        var moi = Assert.Single(LogLechMoi(bo));
+        Assert.Equal((1, $"{KhoSo:N}:S0003:ClosingOnHand"), ((int)moi.Truong["TongThat"]!, (string)moi.Truong["FactKey"]!));
+    }
+
+    /// <summary>`D-742` ⑥ (iii): vượt trần ⇒ một `Error` mang tổng thật, và một `Warning` vượt trần.</summary>
+    [Fact]
+    public async Task D742_iii_500_SKU_cung_loai__mot_Error_ghi_500__mot_Warning_vuot_tran()
+    {
+        var bo = new BoVanHanh();
+        GieoSoDu(bo, 500);
+        foreach (var dong in GieoAnhNgay(bo, HomQua, 500))
+        {
+            SuaCot(dong, nameof(RptInventoryDailySnapshot.ClosingOnHand), 11m);
+        }
+
+        await DoiChieuTonNgay(bo);
+
+        Assert.Equal(500, (int)Assert.Single(LogLechMoi(bo)).Truong["TongThat"]!);
+        Assert.Single(bo.NhatKyDoiChieu.Dong, x => x.Muc == LogLevel.Warning);
+    }
+
+    /// <summary>`D-742` ⑥ (iv), (3): chốt kỳ có lệch ⇒ `0014` và `Error` ra ngay, không đợi commit, `RunId` trống.</summary>
+    [Fact]
+    public async Task D742_iv_chot_ky_co_lech__0014_va_co_Error_RunId_trong()
+    {
+        var bo = new BoVanHanh();
+        GieoSoDu(bo, 1);
+
+        var loi = await Assert.ThrowsAsync<BusinessException>(() => bo.Admin.ClosePeriodAsync(ChotHomQua));
+
+        Assert.Equal(ReportingErrorCodes.ConLechChuaXuLy, loi.Code);
+        var log = LogLechMoi(bo);
+        Assert.NotEmpty(log);
+        Assert.All(log, x => Assert.Null(x.Truong["RunId"]));
+    }
 }
