@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Volo.Abp;
 
 namespace eCommerce.Reporting;
@@ -34,30 +35,50 @@ public static class TinhTonNgay
         ArgumentNullException.ThrowIfNull(phatSinh);
 
         var dau = dauNgay.ToDictionary(x => (x.KhoId, x.Sku));
-        var trongNgay = phatSinh.ToLookup(x => (x.KhoId, x.Sku));
-        var ketQua = new List<TonNgay>(dau.Count);
 
-        foreach (var (kho, sku) in dau.Keys.Union(trongNgay.Select(x => x.Key))
-                     .OrderBy(x => x.KhoId).ThenBy(x => x.Sku, StringComparer.Ordinal))
+        // Một vòng qua phát sinh: cộng dồn theo khoá, không gom danh sách cho từng khoá (chốt kỳ gọi 31 lần, mỗi lần hàng chục
+        // nghìn khoá, `D-744`).
+        var trongNgay = new Dictionary<(Guid KhoId, string Sku), CongDon>();
+
+        foreach (var x in phatSinh)
+        {
+            ref var cong = ref CollectionsMarshal.GetValueRefOrAddDefault(trongNgay, (x.KhoId, x.Sku), out _);
+            cong.Cong(x);
+        }
+
+        var khoa = new List<(Guid KhoId, string Sku)>(Math.Max(dau.Count, trongNgay.Count));
+        khoa.AddRange(dau.Keys);
+        khoa.AddRange(trongNgay.Keys.Where(x => !dau.ContainsKey(x)));
+
+        khoa.Sort(static (a, b) =>
+        {
+            var theoKho = a.KhoId.CompareTo(b.KhoId);
+
+            return theoKho != 0 ? theoKho : string.CompareOrdinal(a.Sku, b.Sku);
+        });
+
+        var ketQua = new List<TonNgay>(khoa.Count);
+
+        foreach (var (kho, sku) in khoa)
         {
             var truoc = dau.GetValueOrDefault((kho, sku)) ?? new SoDuKho(kho, sku, 0m, 0m, 0m, 0m);
-            var dong = trongNgay[(kho, sku)].ToList();
+            var cong = trongNgay.GetValueOrDefault((kho, sku));
 
             var cuoi = new SoDuKho(
                 kho, sku,
-                truoc.OnHand + dong.Sum(x => x.OnHandDelta),
-                truoc.Reserved + dong.Sum(x => x.ReservedDelta),
-                truoc.Holding + dong.Sum(x => x.HoldingDelta),
-                truoc.Damaged + dong.Sum(x => x.DamagedDelta));
+                truoc.OnHand + cong.OnHand,
+                truoc.Reserved + cong.Reserved,
+                truoc.Holding + cong.Holding,
+                truoc.Damaged + cong.Damaged);
 
             var ton = new TonNgay(
                 truoc.OnHand,
-                Tong(dong, StockMovementType.Receipt),
-                Tong(dong, StockMovementType.Sale, StockMovementType.RetailSaleOut, StockMovementType.ShippingOut),
-                Tong(dong, StockMovementType.CustomerReturn),
-                Tong(dong, StockMovementType.Adjustment),
-                Tong(dong, StockMovementType.TransferIn),
-                Tong(dong, StockMovementType.TransferOut),
+                cong.Nhap,
+                cong.Ban,
+                cong.KhachTra,
+                cong.DieuChinh,
+                cong.ChuyenDen,
+                cong.ChuyenDi,
                 cuoi);
 
             if (cuoi.OnHand < 0 || cuoi.Reserved < 0 || cuoi.Holding < 0 || cuoi.Damaged < 0 || ton.ClosingAvailable < 0)
@@ -75,6 +96,40 @@ public static class TinhTonNgay
         return ketQua;
     }
 
-    private static decimal Tong(IEnumerable<PhatSinhKho> dong, params StockMovementType[] loai)
-        => dong.Where(x => loai.Contains(x.Loai)).Sum(x => x.SoLuong);
+    /// <summary>Phát sinh cộng dồn của một (kho, SKU) trong ngày: bốn chiều có dấu và sáu cột phân rã theo độ lớn.</summary>
+    private struct CongDon
+    {
+        public decimal OnHand, Reserved, Holding, Damaged;
+        public decimal Nhap, Ban, KhachTra, DieuChinh, ChuyenDen, ChuyenDi;
+
+        public void Cong(PhatSinhKho x)
+        {
+            OnHand += x.OnHandDelta;
+            Reserved += x.ReservedDelta;
+            Holding += x.HoldingDelta;
+            Damaged += x.DamagedDelta;
+
+            switch (x.Loai)
+            {
+                case StockMovementType.Receipt:
+                    Nhap += x.SoLuong;
+                    break;
+                case StockMovementType.Sale or StockMovementType.RetailSaleOut or StockMovementType.ShippingOut:
+                    Ban += x.SoLuong;
+                    break;
+                case StockMovementType.CustomerReturn:
+                    KhachTra += x.SoLuong;
+                    break;
+                case StockMovementType.Adjustment:
+                    DieuChinh += x.SoLuong;
+                    break;
+                case StockMovementType.TransferIn:
+                    ChuyenDen += x.SoLuong;
+                    break;
+                case StockMovementType.TransferOut:
+                    ChuyenDi += x.SoLuong;
+                    break;
+            }
+        }
+    }
 }
