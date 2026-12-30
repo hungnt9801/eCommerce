@@ -257,6 +257,7 @@ public class DoiChieuDemTests
                 services.AddSingleton<IRepository<RepRunLog, Guid>>(Luot);
                 services.AddSingleton<IRepository<RptLaneMark, Guid>>(Moc);
                 services.AddSingleton<IRepository<RptInventoryDailySnapshot, Guid>>(Anh);
+                services.AddSingleton<ICongDocAnhTon>(new CongDocAnhGia(Anh));
                 services.AddSingleton<IRepository<RepConsistencyCheck, Guid>>(Lech);
                 services.AddSingleton<IAsyncQueryableExecuter>(
                     new AsyncQueryableExecuter(Array.Empty<IAsyncQueryableProvider>()));
@@ -782,9 +783,8 @@ public class DoiChieuDemTests
         var soSku = soSkuMoiLoiGoi + 1;
         var ngay = new DateOnly(2025, 1, 1);
         var boSo = new BoSoTonKhoNgay(
-            new SoCaiNhieuSku(soSku), giaVon, new RepoBaoCaoGia<RptInventoryDailySnapshot>(), new DongHoBaoCaoGia(Vn(20, 1, 0)),
-            Microsoft.Extensions.Options.Options.Create(new ReportingOptions()),
-            new AsyncQueryableExecuter(Array.Empty<IAsyncQueryableProvider>()));
+            new SoCaiNhieuSku(soSku), giaVon, new CongDocAnhGia(new RepoBaoCaoGia<RptInventoryDailySnapshot>()),
+            new DongHoBaoCaoGia(Vn(20, 1, 0)), Microsoft.Extensions.Options.Options.Create(new ReportingOptions()));
 
         await boSo.SoNgayAsync(ngay, ngay.AddDays(soNgay - 1), []);
 

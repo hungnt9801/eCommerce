@@ -28,6 +28,7 @@ public class BoGhiTonKhoNgay : IBoGhiO, ITransientDependency
     private readonly IStockLedgerReportReader _soCai;
     private readonly ICostPriceLookup _giaVon;
     private readonly IRepository<RptInventoryDailySnapshot, Guid> _anh;
+    private readonly ICongGhiAnhTon _chen;
     private readonly IKhoaBaoCao _khoa;
     private readonly IGuidGenerator _sinhId;
     private readonly ICurrentTenant _tenant;
@@ -43,6 +44,7 @@ public class BoGhiTonKhoNgay : IBoGhiO, ITransientDependency
         IStockLedgerReportReader soCai,
         ICostPriceLookup giaVon,
         IRepository<RptInventoryDailySnapshot, Guid> anh,
+        ICongGhiAnhTon chen,
         IKhoaBaoCao khoa,
         IGuidGenerator sinhId,
         ICurrentTenant tenant,
@@ -53,6 +55,7 @@ public class BoGhiTonKhoNgay : IBoGhiO, ITransientDependency
         _soCai = soCai;
         _giaVon = giaVon;
         _anh = anh;
+        _chen = chen;
         _khoa = khoa;
         _sinhId = sinhId;
         _tenant = tenant;
@@ -90,7 +93,7 @@ public class BoGhiTonKhoNgay : IBoGhiO, ITransientDependency
             .ToList();
 
         await _anh.DeleteDirectAsync(x => x.BusinessDate == ngay, ct);
-        await _anh.InsertManyAsync(dong, autoSave: true, cancellationToken: ct);
+        await _chen.ChenAsync(dong, ct);
 
         _ngayVuaTinh = ngay;
         _soDuCuoiNgay = ton.Select(x => x.CuoiNgay).ToList();

@@ -23,6 +23,24 @@ using Volo.Abp.Users;
 
 namespace eCommerce.Tests.Reporting.HaTang;
 
+/// <summary>Cổng chèn lô giả theo hợp đồng <see cref="ICongGhiAnhTon"/>: chèn vào repository giả.</summary>
+public sealed class CongGhiAnhGia(RepoBaoCaoGia<RptInventoryDailySnapshot> anh) : ICongGhiAnhTon
+{
+    public Task ChenAsync(IReadOnlyList<RptInventoryDailySnapshot> dong, CancellationToken ct = default)
+        => anh.InsertManyAsync(dong, autoSave: true, cancellationToken: ct);
+}
+
+/// <summary>Cổng đọc ảnh tồn giả theo hợp đồng <see cref="ICongDocAnhTon"/>: đọc từ repository giả.</summary>
+public sealed class CongDocAnhGia(RepoBaoCaoGia<RptInventoryDailySnapshot> anh) : ICongDocAnhTon
+{
+    public Task<IReadOnlyList<DongAnhTon>> DocNgayAsync(DateOnly ngay, CancellationToken ct = default)
+        => Task.FromResult<IReadOnlyList<DongAnhTon>>(anh.TatCa
+            .Where(x => x.BusinessDate == ngay)
+            .Select(x => new DongAnhTon(
+                x.WarehouseId, x.Sku, x.ClosingOnHand, x.ClosingReserved, x.ClosingAvailable, x.InventoryValueAmount))
+            .ToList());
+}
+
 /// <summary>
 /// **REPOSITORY GIẢ IN-MEMORY** cho tầng app service của `REP-001` (`WP-26`, khuôn `D-229`/`D-248`).
 ///

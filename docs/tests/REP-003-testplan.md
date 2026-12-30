@@ -731,6 +731,84 @@ Trong đó chèn chỉ 1,0-1,8 s; phần lớn là câu số dư đầu. Đây *
   Kết luận `O(n²)` không phụ thuộc điểm này (đo riêng `GetEventsRecords`).
 - Bộ 5 triệu không có dữ liệu bán hàng: phép so `BanHang`, `TonKho` gần như không tốn gì.
 
+## 14. Lát `5c` bước 2a và bậc A: cổng chèn lô, cổng đọc ảnh tồn (`REP-003-arch` §5.3, §5.6, §9.1; `D-744`)
+
+Đo ngày 30/12/2026 trên cây làm việc chưa commit, nền `e46da259`. Lượt này **không** đo hiệu năng; `NFR-002`, `NFR-013` còn ở §13.
+
+### 14.1 Test
+
+`U` = `test/eCommerce.Tests/Reporting`; `I` = `test/eCommerce.IntegrationTests/Reporting` (PostgreSQL thật).
+`Cong` = `ReportingCongKyChotHostTests.CongAnhTon.cs`.
+
+| Ca §9.1 / việc | Test | Tầng, tệp |
+|---|---|---|
+| (i) | `Lat5c_i_ghi_mot_ngay__tracker_0_anh_ton__0_su_kien_entity` | `I/Cong` |
+| (ii) | `Lat5c_ii_lo_thu_hai_hong_khi_thay_o__o_cu_con_nguyen` | `I/Cong` |
+| (iii) | `Lat5c_iii_tenant_va_host__moi_ben_chi_doc_dong_cua_minh_ke_ca_khi_tat_bo_loc` | `I/Cong` |
+| (iv) | `Lat5c_iv_hai_SKU_lech_bu_nhau_trong_mot_kho__chot_ky_0014` | `I/Cong` |
+| (v), A3 | `Lat5c_v_ghi_qua_cong_roi_doc_lai_bang_EF_va_cong_doc__moi_cot_bang__CacCot_bang_model` | `I/Cong` |
+| (vi) | `Lat5c_vi_ngoai_giao_dich_va_dong_tenant_khac__nem__0_dong` | `I/Cong` |
+| (vii), A1 | `Lat5c_vii_trung_tung_dong_dung_thu_tu_va_cung_loi_0006` | `U/TinhTonNgaySoBanCuTests.cs` |
+| A2 | `Lat5c_A2_doc_gia_von_ca_hai_method__tracker_giu_0_CostPrice` | `I/Cong` |
+| A4, ghép dòng của `So()` | 6 phương thức `A4_*` (11 ca): hai đường ghép, cùng SKU ở hai kho, thừa dòng, thiếu dòng, thứ tự dòng thừa, giá trị lưu lẻ | `U/BoSoTonKhoNgayGhepDongTests.cs` |
+| A4, `AnhXaSoCai` | `A4_moi_truong_va_moi_dong_cua_so_du_va_phat_sinh_vao_dung_cot` | `U/AnhXaSoCaiTests.cs` |
+| Đăng ký DI hai cổng | `TC85_Host_that_resolve_duoc_cong` thêm `ICongGhiAnhTon`, `ICongDocAnhTon` | `I/ReportingCongKyChotHostTests.cs` |
+
+Sửa theo constructor mới, không đổi khẳng định: `BoGhiTonKhoNgayTests.cs`, `RepVanHanhAppServiceTests.cs`,
+`DoiChieuDemTests.cs`, `HaTang/HaTangBaoCao.cs` (thêm `CongGhiAnhGia`, `CongDocAnhGia`).
+
+### 14.2 Số đo
+
+| Lệnh | Kết quả |
+|---|---|
+| `dotnet build eCommerce.slnx --no-incremental` | exit 0; 0 error; 7 warning (bằng nền) |
+| `dotnet test test/eCommerce.Tests` | 6815/6815 (trước: 6802) |
+| `dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~Reporting` | 190/190 (thêm 9 ca: 7 ca `Lat5c_*`, 2 hàng `TC85`) |
+| Integration, lọc `Pricing`, `GiaVon`, `CostPrice` | 10/10 |
+| `dotnet test test/eCommerce.Tests --filter FullyQualifiedName~K06` | 36/36 |
+
+### 14.3 Negative control
+
+Chạy trên bản chép mã trong thư mục tạm. Mỗi đột biến: đỏ bằng `[FAIL]` với 0 `error CS`, khôi phục byte gốc, chạy lại xanh.
+Sau đợt, mọi tệp `.cs` trong `modules/` của bản chép trùng hash với cây chính. Lọc theo ca: integration 1 ca, unit 1 lớp hoặc 1 ca.
+
+| Ma | Ca | Tệp:dòng | Đột biến | Đỏ vì |
+|---|---|---|---|---|
+| 5c-01 | (i) | `BoGhiTonKhoNgay.cs:96` | chèn lại bằng `InsertManyAsync` | tracker 2, sự kiện 2 |
+| 5c-02 | (i) | `CongGhiAnhTon.cs:52` | `InsertManyAsync` kèm `ChangeTracker.Clear()` | tracker 0, sự kiện vẫn 2 |
+| 5c-03 | (ii) | `ChenLo.cs:67` | mỗi lô chèn trong UoW riêng không giao dịch | còn 10001 dòng |
+| 5c-04 | (iii) | `CongDocAnhTon.cs:28` | bỏ điều kiện tenant của câu tenant | đọc ra 2 dòng |
+| 5c-05 | (iii) | `CongDocAnhTon.cs:22` | bỏ `"TenantId" IS NULL` của câu host | đọc ra 2 dòng |
+| 5c-06 | (iv) | `BoSoTonKhoNgay.cs:91` | khớp tổng theo kho thì bỏ so từng SKU | chốt kỳ không ném |
+| 5c-07 | (v) | `CongGhiAnhTon.cs:29` | bỏ cột `InventoryValueAmount` khỏi câu chèn | CHECK `GiaTri_CoCo` của DB |
+| 5c-07b | (v) | `CongGhiAnhTon.cs:37` | `CacCot` thiếu một cột | so danh sách cột |
+| 5c-07c | (v) | `CongGhiAnhTon.cs:21` | `SaleQty` lấy giá trị `ReturnQty` | so từng cột |
+| 5c-08 | (vi) | `ChenLo.cs:53` | bỏ phép kiểm tenant | không ném |
+| 5c-09 | (vii) | `TinhTonNgay.cs:124` | không cộng `Adjustment` | khác bản cũ |
+| 5c-10 | (vii) | `TinhTonNgay.cs:57` | xếp SKU không phân biệt hoa thường | khác thứ tự bản cũ |
+| 5c-11 | (vii) | `TinhTonNgay.cs:84` | bỏ kiểm khả dụng âm | khác lỗi `0006` |
+| 5c-12 | A2 | `CostPriceLookupAdapter.cs:22` | nhận `IRepository` thay repository chỉ đọc | tracker giữ 1 `CostPrice` |
+| 5c-13 | A3 | `CongDocAnhTon.cs:99` | không đóng kết nối tự mở | kết nối còn `Open` |
+| 5c-14 | A4 | `BoSoTonKhoNgay.cs:164` | ghép theo vị trí không xét SKU | 2 ca `A4_*` |
+| 5c-15 | A4 | `BoSoTonKhoNgay.cs:164` | ghép theo vị trí không xét kho | ca hai kho |
+| 5c-16 | A4 | `BoSoTonKhoNgay.cs:101` | bỏ qua dòng thừa khi phần đầu trùng khoá | ca thừa dòng |
+| 5c-17 | A4 | `BoSoTonKhoNgay.cs:183` | cắt phần lẻ thay vì làm tròn | 3 ca `A4_*` |
+| 5c-18 | A4 | `BoSoTonKhoNgay.cs:128` | dòng thừa không xếp theo SKU | ca thứ tự |
+| 5c-19 | A4 | `AnhXaSoCai.cs:16` | đổi chỗ `Reserved` và `Holding` | ca ánh xạ |
+| 5c-20 | A4 | `AnhXaSoCai.cs:30` | `Quantity` lấy `OnHandDelta` | ca ánh xạ |
+| 5c-21 | A4 | `AnhXaSoCai.cs:28` | luôn đọc dòng phát sinh đầu | ca ánh xạ |
+
+Hai đột biến không chạy vì đọc mã thấy không quan sát được:
+
+- `ChenLo` có hai phép kiểm giao dịch cùng ném `InvalidOperationException`; bỏ một phép thì phép kia vẫn ném.
+- Đổi chỗ `Holding` và `Damaged` trong `AnhXaSoCai` không đổi cột nào của ảnh tồn, vì chỉ tổng của hai chiều đi vào `ClosingAvailable`.
+
+### 14.4 Chưa phủ / nợ
+
+- Ca (viii), (ix) thuộc bậc `B1`, `B2`, chưa làm.
+- `NFR-013`, `NFR-002` chưa đo lại sau bậc A.
+- Bảng §14.3 đo trên bản chép; `tools/agents/negative-control.ps1` chỉ chạy được sau khi mã sản phẩm đã commit.
+
 ## Negative control
 | Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
 |---|---|---|---|---|---|

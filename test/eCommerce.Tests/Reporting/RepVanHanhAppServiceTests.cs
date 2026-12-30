@@ -129,7 +129,7 @@ public partial class RepVanHanhAppServiceTests
             var boSo = new ServiceCollection()
                 .AddTransient<IBoSoO>(_ => new BoSoBanHang(TongHop, Agg, Fact, chay))
                 .AddTransient<IBoSoO>(_ => new BoSoTonKho(AnhTonKho, TonKho, DongHo, Options.Create(tuyChon), chay))
-                .AddTransient<IBoSoO>(_ => new BoSoTonKhoNgay(SoCai, GiaVon, AnhNgay, DongHo, Options.Create(tuyChon), chay))
+                .AddTransient<IBoSoO>(_ => new BoSoTonKhoNgay(SoCai, GiaVon, new CongDocAnhGia(AnhNgay), DongHo, Options.Create(tuyChon)))
                 .BuildServiceProvider();
 
             var doiChieu = new DoiChieuBaoCaoService(

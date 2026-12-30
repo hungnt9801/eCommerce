@@ -120,7 +120,7 @@ public class BoGhiTonKhoNgayTests
 
         /// <summary>Một thể hiện mới = một lượt mới.</summary>
         public BoGhiTonKhoNgay Luot() => new(
-            SoCai, GiaVon, Anh, new KhoaGhiLai(NhatKy), new GuidBaoCaoGia(), new TenantBaoCaoGia(), new DongHoBaoCaoGia(Luc),
+            SoCai, GiaVon, Anh, new CongGhiAnhGia(Anh), new KhoaGhiLai(NhatKy), new GuidBaoCaoGia(), new TenantBaoCaoGia(), new DongHoBaoCaoGia(Luc),
             Options.Create(new ReportingOptions()), Log);
 
         /// <summary>10:00 giờ VN của ngày; ghi sổ từ lâu trước lượt, trừ khi truyền <paramref name="ghiUtc"/>.</summary>

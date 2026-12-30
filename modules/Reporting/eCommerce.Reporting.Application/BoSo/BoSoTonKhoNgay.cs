@@ -4,8 +4,6 @@ using eCommerce.Kernel.Money;
 using eCommerce.Pricing;
 using Microsoft.Extensions.Options;
 using Volo.Abp.DependencyInjection;
-using Volo.Abp.Domain.Repositories;
-using Volo.Abp.Linq;
 using Volo.Abp.Timing;
 
 namespace eCommerce.Reporting;
@@ -19,10 +17,9 @@ namespace eCommerce.Reporting;
 public class BoSoTonKhoNgay : IBoSoO, ITransientDependency
 {
     private readonly IStockLedgerReportReader _soCai;
-    private readonly IRepository<RptInventoryDailySnapshot, Guid> _anh;
+    private readonly ICongDocAnhTon _anh;
     private readonly IClock _dongHo;
     private readonly IOptions<ReportingOptions> _tuyChon;
-    private readonly IAsyncQueryableExecuter _chay;
     private readonly GiaVonTheoKhoang _giaVon;
     private readonly ThoiGianSoTon _thoiGian = new();
 
@@ -32,17 +29,15 @@ public class BoSoTonKhoNgay : IBoSoO, ITransientDependency
     public BoSoTonKhoNgay(
         IStockLedgerReportReader soCai,
         ICostPriceLookup giaVon,
-        IRepository<RptInventoryDailySnapshot, Guid> anh,
+        ICongDocAnhTon anh,
         IClock dongHo,
-        IOptions<ReportingOptions> tuyChon,
-        IAsyncQueryableExecuter chay)
+        IOptions<ReportingOptions> tuyChon)
     {
         _soCai = soCai;
         _giaVon = new GiaVonTheoKhoang(giaVon);
         _anh = anh;
         _dongHo = dongHo;
         _tuyChon = tuyChon;
-        _chay = chay;
     }
 
     public RepProjection Projection => RepProjection.TonKhoNgay;
@@ -84,21 +79,14 @@ public class BoSoTonKhoNgay : IBoSoO, ITransientDependency
         _thoiGian.GiaVon += Stopwatch.GetElapsedTime(batDau);
 
         batDau = Stopwatch.GetTimestamp();
-        var q = await _anh.GetQueryableAsync();
-
-        // Chiếu ra bản ghi phẳng: nạp entity thì 31 ngày × 50.000 dòng nằm hết trong change tracker của giao dịch chốt kỳ.
-        var daLuu = await _chay.ToListAsync(
-            q.Where(x => x.BusinessDate == ngay)
-                .Select(x => new DongAnh(
-                    x.WarehouseId, x.Sku, x.ClosingOnHand, x.ClosingReserved, x.ClosingAvailable, x.InventoryValueAmount)),
-            ct);
+        var daLuu = await _anh.DocNgayAsync(ngay, ct);
         _thoiGian.ReadModel += Stopwatch.GetElapsedTime(batDau);
 
         return KetQuaSoNgay.DaSo(
             So(ngay, ton, daLuu), RepMismatchKind.SoDong, RepMismatchKind.SoLuong, RepMismatchKind.GiaTri);
     }
 
-    private List<LechSo> So(DateOnly ngay, IReadOnlyList<TonNgay> ton, List<DongAnh> daLuu)
+    private List<LechSo> So(DateOnly ngay, IReadOnlyList<TonNgay> ton, IReadOnlyList<DongAnhTon> daLuu)
     {
         var lech = new List<LechSo>();
 
@@ -108,29 +96,44 @@ public class BoSoTonKhoNgay : IBoSoO, ITransientDependency
                 Projection, RepMismatchKind.SoDong, $"{Projection.MaChuoi()}:{ngay:yyyy-MM-dd}", ton.Count, daLuu.Count));
         }
 
-        var conLai = daLuu.ToDictionary(x => (x.KhoId, x.Sku));
+        // Ô do bộ ghi chèn theo đúng thứ tự của `ton`: khi khoá hai bên trùng theo vị trí thì ghép thẳng, khỏi dựng từ điển
+        // hàng chục nghìn khoá mỗi ngày. Lệch một vị trí là quay về ghép theo khoá.
+        var theoKhoa = TrungViTri(ton, daLuu) ? null : daLuu.ToDictionary(x => (x.KhoId, x.Sku));
 
-        foreach (var x in ton)
+        for (var i = 0; i < ton.Count; i++)
         {
+            var x = ton[i];
             var (kho, sku) = (x.CuoiNgay.KhoId, x.CuoiNgay.Sku);
-            conLai.Remove((kho, sku), out var co);
+            DongAnhTon? co = null;
+
+            if (theoKhoa is null)
+            {
+                co = daLuu[i];
+            }
+            else
+            {
+                theoKhoa.Remove((kho, sku), out co);
+            }
 
             var (donGia, loaiTien) = _giaVon.Lay(sku.Trim(), ngay);
             var giaTri = GiaTriTon.Tinh(x.CuoiNgay.OnHand, donGia, loaiTien, BoGhiTonKhoNgay.LamTron)?.Amount;
 
-            SoCot(kho, sku, RepMismatchKind.SoLuong, nameof(DongAnh.ClosingOnHand), x.CuoiNgay.OnHand, co?.ClosingOnHand);
-            SoCot(kho, sku, RepMismatchKind.SoLuong, nameof(DongAnh.ClosingReserved), x.CuoiNgay.Reserved, co?.ClosingReserved);
-            SoCot(kho, sku, RepMismatchKind.SoLuong, nameof(DongAnh.ClosingAvailable), x.ClosingAvailable, co?.ClosingAvailable);
-            SoCot(kho, sku, RepMismatchKind.GiaTri, nameof(DongAnh.InventoryValueAmount), giaTri, TheoDonViNhoNhat(co?.InventoryValueAmount));
+            SoCot(kho, sku, RepMismatchKind.SoLuong, nameof(DongAnhTon.ClosingOnHand), x.CuoiNgay.OnHand, co?.ClosingOnHand);
+            SoCot(kho, sku, RepMismatchKind.SoLuong, nameof(DongAnhTon.ClosingReserved), x.CuoiNgay.Reserved, co?.ClosingReserved);
+            SoCot(kho, sku, RepMismatchKind.SoLuong, nameof(DongAnhTon.ClosingAvailable), x.ClosingAvailable, co?.ClosingAvailable);
+            SoCot(kho, sku, RepMismatchKind.GiaTri, nameof(DongAnhTon.InventoryValueAmount), giaTri, TheoDonViNhoNhat(co?.InventoryValueAmount));
         }
 
         // Dòng read-model mà sổ cái không có: số dòng có thể vẫn bằng nhau khi đồng thời thiếu một dòng khác.
-        foreach (var x in conLai.Values.OrderBy(x => x.KhoId).ThenBy(x => x.Sku, StringComparer.Ordinal))
+        var conLai = theoKhoa?.Values.OrderBy(x => x.KhoId).ThenBy(x => x.Sku, StringComparer.Ordinal)
+            ?? Enumerable.Empty<DongAnhTon>();
+
+        foreach (var x in conLai)
         {
-            SoCot(x.KhoId, x.Sku, RepMismatchKind.SoLuong, nameof(DongAnh.ClosingOnHand), null, x.ClosingOnHand);
-            SoCot(x.KhoId, x.Sku, RepMismatchKind.SoLuong, nameof(DongAnh.ClosingReserved), null, x.ClosingReserved);
-            SoCot(x.KhoId, x.Sku, RepMismatchKind.SoLuong, nameof(DongAnh.ClosingAvailable), null, x.ClosingAvailable);
-            SoCot(x.KhoId, x.Sku, RepMismatchKind.GiaTri, nameof(DongAnh.InventoryValueAmount), null, TheoDonViNhoNhat(x.InventoryValueAmount));
+            SoCot(x.KhoId, x.Sku, RepMismatchKind.SoLuong, nameof(DongAnhTon.ClosingOnHand), null, x.ClosingOnHand);
+            SoCot(x.KhoId, x.Sku, RepMismatchKind.SoLuong, nameof(DongAnhTon.ClosingReserved), null, x.ClosingReserved);
+            SoCot(x.KhoId, x.Sku, RepMismatchKind.SoLuong, nameof(DongAnhTon.ClosingAvailable), null, x.ClosingAvailable);
+            SoCot(x.KhoId, x.Sku, RepMismatchKind.GiaTri, nameof(DongAnhTon.InventoryValueAmount), null, TheoDonViNhoNhat(x.InventoryValueAmount));
         }
 
         return lech;
@@ -139,7 +142,7 @@ public class BoSoTonKhoNgay : IBoSoO, ITransientDependency
         void SoCot(Guid kho, string sku, RepMismatchKind loai, string cot, decimal? nguon, decimal? readModel)
         {
             var khop = nguon is { } a && readModel is { } b
-                ? decimal.Compare(b - a, 0m) == 0
+                ? decimal.Compare(a, b) == 0
                 : nguon is null && readModel is null;
 
             if (!khop)
@@ -149,10 +152,34 @@ public class BoSoTonKhoNgay : IBoSoO, ITransientDependency
         }
     }
 
-    private static decimal? TheoDonViNhoNhat(decimal? tien)
-        => tien is { } x ? BoGhiTonKhoNgay.LamTron.Round(Money.Vnd(x)).Amount : null;
+    private static bool TrungViTri(IReadOnlyList<TonNgay> ton, IReadOnlyList<DongAnhTon> daLuu)
+    {
+        if (ton.Count != daLuu.Count)
+        {
+            return false;
+        }
 
-    private sealed record DongAnh(
-        Guid KhoId, string Sku, decimal ClosingOnHand, decimal ClosingReserved, decimal ClosingAvailable,
-        decimal? InventoryValueAmount);
+        for (var i = 0; i < ton.Count; i++)
+        {
+            if (ton[i].CuoiNgay.KhoId != daLuu[i].KhoId || !string.Equals(ton[i].CuoiNgay.Sku, daLuu[i].Sku, StringComparison.Ordinal))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static decimal? TheoDonViNhoNhat(decimal? tien)
+    {
+        if (tien is not { } x)
+        {
+            return null;
+        }
+
+        // Số đã nguyên thì làm tròn không đổi gì; giá trị bộ ghi lưu luôn là số nguyên nên gần như mọi dòng đi nhánh này.
+        var nguyen = decimal.Truncate(x);
+
+        return decimal.Compare(nguyen, x) == 0 ? nguyen : BoGhiTonKhoNgay.LamTron.Round(Money.Vnd(x)).Amount;
+    }
 }

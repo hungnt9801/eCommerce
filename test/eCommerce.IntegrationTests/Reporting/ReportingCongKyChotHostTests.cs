@@ -227,6 +227,8 @@ public partial class ReportingCongKyChotHostTests(LoyaltyHostFixture ha)
     [InlineData(typeof(TongHopBaoCaoService))]
     [InlineData(typeof(IKhoaBaoCao))]
     [InlineData(typeof(KhungLuotChay))]
+    [InlineData(typeof(ICongGhiAnhTon))]
+    [InlineData(typeof(ICongDocAnhTon))]
     public void TC85_Host_that_resolve_duoc_cong(Type cong)
     {
         using var scope = ha.Di.CreateScope();
