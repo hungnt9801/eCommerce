@@ -8,7 +8,7 @@
 | **Ưu tiên** | **Must have** (là **yêu cầu pháp lý**, không phải tính năng) |
 | **Trạng thái** | 🟡 `Draft` → **ĐANG TRIỂN KHAI** — phần lõi (Domain + EF Core + seed + test) **đã xong**, xem **§14.5** |
 | **Người viết / người review** | *(điền)* / **Kế toán trưởng + Kiến trúc trưởng** |
-| **Phiên bản / ngày** | `v0.1 — 12/10/2026` |
+| **Phiên bản / ngày** | `v0.5 — 31/12/2026` (lịch sử: §15.3) |
 | **Tài liệu liên quan** | `XC-001` (BR-012, BR-010) · `CAT-001` · `PRC-002` · `SAL-002` · `EINV-001` · `ACC-001` |
 
 ---
@@ -689,6 +689,7 @@ public class TaxRateResolverTests
 | **Q7** | Có cần **báo cáo đối chiếu** giữa phân loại và doanh thu theo SKU để phát hiện phân loại sai? | Kiến trúc trưởng | ✅ **`Closed` — CÓ** *(chốt 12/10/2026)* | Yêu cầu được ghi nhận và **giao cho module `REP-*`** (báo cáo đối chiếu phân loại ↔ doanh thu theo SKU). **Không** thuộc phạm vi `XC-006`; tài liệu này chỉ cung cấp dữ liệu phân loại |
 | **Q8** | 🚩 Cột **(6)** của Mẫu 01: nhãn ghi *"Thuế GTGT của hàng hóa, dịch vụ bán ra **được giảm**"* nhưng công thức in trong mẫu là `(3) × [(4) − (5)]` = **(3) × 2%** ⇒ cho ra **số thuế ĐƯỢC GIẢM**, không phải số thuế ở mức 8%. Cách hiểu nào đúng? *(chi tiết + ví dụ số ở §15.1.4)* | **Kế toán trưởng** | ✅ `Closed` — **CÂU 1 = B**: cột **(6) = (3) × thuế suất SAU GIẢM (8%)** = **8.000.000 đ** cho ví dụ 100 triệu (KHÔNG dùng công thức in trong mẫu `(3)×[(4)−(5)]` = 2.000.000 đ). ⚠️ **Kèm cảnh báo bắt buộc** — xem §15.1.5 | 🔴 Hiểu sai ⇒ **xuất Mẫu 01 sai số** ⇒ phải sửa và kê khai lại |
 | **Q9** | Mẫu 01 cần xuất **đúng định dạng file nộp được** của cơ quan thuế/HTKK, hay chỉ cần **bảng số liệu** để kế toán nhập lại? *(chi tiết ở §15.1.4)* | Kế toán trưởng | ✅ `Closed` — **CÂU 2 = A**: cần **file NỘP ĐƯỢC LUÔN** (import HTKK/eTax). 🚧 **CHẶN**: phải có **1 file mẫu do HTKK xuất ra** ⇒ thiết kế lớp ánh xạ định dạng tách riêng (HTKK đổi theo phiên bản). Xem §15.1.5 | Nếu phải đúng định dạng ⇒ cần **file mẫu chính thức**; nếu chỉ cần số liệu ⇒ tự thiết kế bảng |
+| **Q10** | Phân loại thuế cho **hàng không có biến thể** (mô hình mới, chỉ có ĐVT, `D-07`) và ba chỗ hở đi kèm (`D-747` (7)):<br>(a) `TaxClassification` trỏ tới gì khi hàng không có `ProductVariant`? §5.2 chỉ cho `ProductVariantId` hoặc `CategoryId`.<br>(b) Gauge `tax_unclassified_skus` chỉ đọc `ProductVariant` (`TaxUnclassifiedSkusWorker.cs:97`) nên bỏ sót hàng này, có thể báo `0` khi vẫn còn việc: đếm theo tập nào?<br>(c) Bộ đếm luôn truyền danh mục rỗng (`TaxUnclassifiedSkuCounter.cs:63`), trái BR-003: lấy chuỗi danh mục của SKU từ đâu?<br>(d) `IsUsableAt` chỉ nhận `Approved`, `Active` (`TaxClassification.cs:93-96`), nên bản ghi `Superseded` hoặc `Expired` không còn dùng được cho ngày cũ và tính lại ngày cũ ra "chưa phân loại": có cho dùng theo khung hiệu lực không? | `ba` soạn, rồi `arch` | 🔴 `Open` — **hạn: trước khi code `EINV-*`**; không làm trong `WP-33` | Chưa chốt (a) thì hàng mô hình mới luôn bị chặn hoá đơn (D5, BR-004). Hôm nay chưa có đường nào tạo `TaxClassification`, kể cả dòng `Draft` tự động ở §1 A3. `REP-003` không chờ câu này: SKU không có biến thể tính là chưa phân loại, chỉ là cảnh báo |
 
 #### 15.1.4 ❓ Q8 & Q9 — nội dung để hỏi kế toán *(copy gửi thẳng được)*
 
@@ -751,6 +752,7 @@ hoặc xem chỉ tiêu **[08]** và **[09]** mà HTKK sinh ra rồi đối chi�
 |---|---|---|---|
 | v0.1 | 12/10/2026 | *(điền)* | Bản nháp đầu — thiết kế theo yêu cầu: **không hard-code danh mục Phụ lục I/II**, để **kế toán tự quyết định** |
 | v0.4 | 13/10/2026 | *(điền)* | 🚀 **Bắt đầu triển khai**: thêm module `Tax` (Domain + EF Core), migration 2 bảng + ràng buộc `EXCLUDE USING gist`, seed 4 mức thuế, 7 permission, **17 unit test** (solution: **37/37 pass**, build 0 lỗi/0 warning). Thêm **§14.5 trạng thái triển khai** và **`XC-006-phieu-hoi-ke-toan.md`** (phiếu hỏi kế toán cho Q8/Q9). ⚠️ Ghi rõ phần **chưa kiểm chứng**: `EXCLUDE`/migration/seed chưa chạy trên PostgreSQL thật |
+| v0.5 | 31/12/2026 | BA (N332, `WP-33`) | Thêm câu hỏi mở **Q10** (§15.1) theo `D-747` (7). Không đổi yêu cầu |
 
 #### 15.1.5 ✅ TRẢ LỜI Q8 & Q9 (nhận 13/10/2026) + ⚠️ CẢNH BÁO BẮT BUỘC
 
