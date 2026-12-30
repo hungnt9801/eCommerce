@@ -1024,7 +1024,11 @@ thêm `SomNhat`, `LanHoiSom`.
 | `dotnet test test/eCommerce.Tests` | 6831/6831 (nền 6815; thêm 16 ca) |
 | `dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests` | 162/162 (thêm 3 ca) |
 
-### 17.3 Đột biến định chạy (chưa chạy)
+### 17.3 Đột biến (đã chạy sau commit `c4098c24`)
+
+**Kết quả:** `NC-116` tới `NC-133` (18 đột biến) đều **đỏ** rồi khôi phục **xanh**; mỗi log đỏ có `[FAIL]` và 0 `error CS`. Bằng
+chứng từng dòng ở bảng "Negative control" cuối tệp. `NC-122` chạy bằng phép thay `&& q.Ngay == ngay)` thành `)` vì script không
+nhận `-Replace` rỗng. Không sửa ca test nào.
 
 Chạy bằng `tools/agents/negative-control.ps1` sau khi mã sản phẩm được commit. `Svc` = `ReportAdminAppService.cs`, `BoSo` =
 `BoSo/BoSoTonKhoNgay.cs`, `DC` = `DoiChieuBaoCaoService.cs`, đều trong `modules/Reporting/eCommerce.Reporting.Application`.
@@ -1055,7 +1059,69 @@ Chạy bằng `tools/agents/negative-control.ps1` sau khi mã sản phẩm đư�
 - "Cấm nạp entity `RepPeriodClose` ở bước kiểm rẻ" (§5.6 bước 2) không có ca riêng: cổng giả không có change tracker. Kiểm bằng
   đọc mã; mã hiện dùng `DocKyDaChotAsync` (`AsNoTracking`, chiếu ra record).
 - Ca (ix) thuộc bậc `B2`, chưa làm.
-- `NFR-013`, `NFR-002` chưa đo lại sau `B1`.
+- `NFR-013` đo lại sau `B1` ở §18 (**không đạt**). `NFR-002` chưa đo lại sau `B1`.
+
+## 18. Đo lại `NFR-013` sau `B1` (30/12/2026, commit `c4098c24`, ca tạm không commit)
+
+**Kết luận:** `NFR-013` **không đạt**. Số lớn nhất **47,8 s** (đợt `f`, lượt 1), vượt ngưỡng 30 s **17,8 s** (bằng 1,6 lần ngưỡng).
+Lượt 1 của đợt `e` cũng vượt (33,2 s, vượt 3,2 s). Bốn lượt 2, 3 đạt (18,9 tới 24,4 s). `B1` đã đưa câu số dư ra ngoài khoá
+(`BalanceMs` còn 1 tới 65 ms), nhưng lượt 1 vẫn vượt.
+
+### 18.1 Lệnh và cấu hình
+
+```bash
+dotnet build test/eCommerce.IntegrationTests -c Release
+pwsh -File "$TEMP/n331/r.ps1" -Dot e
+pwsh -File "$TEMP/n331/r.ps1" -Dot f
+```
+
+`r.ps1` chạy `dotnet test test/eCommerce.IntegrationTests -c Release --no-build --filter "FullyQualifiedName~ZzTam_do_N331"`. Cả
+hai đợt `Passed: 1, Total: 1`, exit 0 (9 phút 35 giây và 9 phút 13 giây). Cách đo và dữ liệu như §15.1 (`REP-003-arch` §11); ca
+tạm là bản ở §16.1, có thêm lấy mẫu `pg_stat_activity` mỗi 250 ms như đợt (c), (d). `postgres:17-alpine` 17.12, `shared_buffers`
+128 MB, `work_mem` 4 MB, `fsync`, `synchronous_commit`, `full_page_writes` đều `off`; 5.000.000 bút toán, 1.550.000 dòng ảnh,
+100.000 dòng giá vốn; DB 2.340 MB và 2.337 MB. Hai đợt chạy nối tiếp, mỗi đợt một tiến trình và container mới, không chạy test
+khác cùng lúc. Lúc bắt đầu đợt `e`: RAM trống 2,7 GB, CPU 27 % (§15.1: 3,3 GB, 14 %); trên máy đang mở trình duyệt và Task Manager.
+
+Đo xong đã xoá `ZzTamDoN331Tests.cs` khỏi `test/` và build lại `Release` (0 warning, 0 error).
+
+### 18.2 Số đo từng lượt
+
+Đơn vị ms. Sáu lượt đều `DaChot`, `BalanceRescanned = False`. "Ngoài bốn phần" = `DurationMs` trừ bốn cột trước nó. "Gọi tới khi
+có khoá" gồm cả lượt quét trước; **không** tính vào `NFR-013`.
+
+| Đợt, lượt | `DurationMs` | `BalanceMs` | `MovementMs` | `CostMs` | `ReadModelMs` | Ngoài bốn phần | `PreLockBalanceMs` | Gọi tới khi có khoá | Giao dịch ghi chờ khoá 3201 |
+|---|---|---|---|---|---|---|---|---|---|
+| e 1 (lạnh) | **33.241** | 37 | 7.824 | 13.023 | 2.857 | 9.500 | 4.807 | 25.145 | 30.081, `eCommerce:Lock:0001` |
+| e 2 | 18.927 | 1 | 7.390 | 3.554 | 2.410 | 5.572 | 3.653 | 3.717 | 18.897, lấy được khoá |
+| e 3 | 19.415 | 1 | 7.284 | 4.134 | 2.376 | 5.620 | 3.679 | 3.734 | 19.391, lấy được khoá |
+| f 1 (lạnh) | **47.773** | 65 | 12.047 | 9.224 | 4.101 | 22.336 | 9.238 | 28.413 | 30.102, `eCommerce:Lock:0001` |
+| f 2 | 24.433 | 2 | 10.151 | 4.759 | 3.446 | 6.075 | 4.837 | 4.937 | 24.380, lấy được khoá |
+| f 3 | 24.240 | 1 | 10.249 | 4.815 | 3.394 | 5.781 | 4.577 | 4.668 | 24.189, lấy được khoá |
+
+GC dừng trong khoá: đợt `e` 4,1 / 3,9 / 4,1 s; đợt `f` 7,4 / 4,7 / 4,8 s (GC nằm rải trong các cột).
+
+### 18.3 Đọc số
+
+**Đo được:**
+
+- Lượt 1 dao động 14,5 s giữa hai đợt cùng cấu hình; lượt 2, 3 lệch nhau khoảng 5 s giữa hai đợt. Đợt `f` chậm đều ở mọi phần.
+- Phần lớn nhất ở lượt tệ nhất là "Ngoài bốn phần" (22,3 s), rồi `MovementMs` (12,0 s), `CostMs` (9,2 s), `ReadModelMs` (4,1 s).
+  Ở bốn lượt 2, 3 thì `MovementMs` lớn nhất (7,3 tới 10,2 s).
+- Lượt 1 của cả hai đợt có một quãng ứng dụng gần như đứng, không có câu lệnh nào đang chạy ở PostgreSQL: đợt `f` khoảng 12,9 s
+  ngay sau khi có khoá (CPU tiến trình chỉ tăng 0,9 s); đợt `e` khoảng 9,5 s giữa câu phát sinh ngày đầu và câu giá vốn đầu tiên
+  (CPU tăng 1,4 s).
+- Từ lúc gọi tới khi có khoá, lượt 1 mất 25,1 s và 28,4 s; bốn đợt của §16 là 1,3 tới 3,1 s.
+
+**Chưa biết:** nguyên nhân của hai quãng đứng và của thời gian trước khoá dài bất thường. Nạp assembly lần đầu từ đĩa hoặc phân
+trang khi RAM ít là **giả thuyết, chưa đo**.
+
+**Suy ra:** §16.4 ước `B2` bớt nhiều nhất khoảng 5 s. Áp vào 47,8 s thì còn khoảng 43 s, vẫn vượt; `B2` cũng không nhắm vào quãng
+đứng ở ngày đầu. Theo `REP-003-arch` §11, trên 30 s thì lát 5 chưa đóng và gọi `DEC` kèm bảng số.
+
+### 18.4 Giới hạn
+
+- Như §15.4. Hai đợt chưa đủ để nói khoảng dao động của lượt 1.
+- Không đo lại `NFR-002` và không chạy lại `EXPLAIN` câu giá vốn.
 
 ## Negative control
 | Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
@@ -1101,3 +1167,21 @@ Chạy bằng `tools/agents/negative-control.ps1` sau khi mã sản phẩm đư�
 | 2026-12-30 | NC-113 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/TinhTonNgay.cs:124 | DieuChinh += x.SoLuong; -> DieuChinh += 0m; | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Lat5c_vii_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-30 | NC-114 | modules/Reporting/eCommerce.Reporting.Application/BoGhi/BoGhiTonKhoNgay.cs:96 | await _chen.ChenAsync(dong, ct); -> await _anh.InsertManyAsync(dong, autoSave: true, cancellationToken: ct); | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~Lat5c_i_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-30 | NC-115 | modules/Reporting/eCommerce.Reporting.EntityFrameworkCore/ChenLo.cs:53 | if (dong.Any(x => x.TenantId != tenantId)) -> if (dong.Any(x => false)) | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~Lat5c_vi_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-117 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:117 | B1: bo cau kiem lai, luon dung so quet truoc | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_but_toan_lui | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-118 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:117 | B1: cau kiem lai bo moc dau ngay | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_quet_so_du_TRUOC | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-119 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:21 | B1: bien kiem lai 15 phut con 5 phut | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_quet_so_du_TRUOC | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-120 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:61 | B1: luc quet lay SAU cau lenh | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_quet_so_du_TRUOC | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-121 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:113 | B1: khong bo so quet truoc sau khi dung | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_bo_so__so_quet_truoc_dung_mot_lan | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-122 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:115 | B1: bo dieu kien dung ngay | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_bo_so__so_quet_cua_ngay_khac | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-123 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:122 | B1: khong dat QuetLaiDuoiKhoa | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_quet_lai_thi_log | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-124 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:60 | B1: luot quet truoc cong vao BalanceMs | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~NFR013_log_chot_ky_xong__chi_sau_commit | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-125 | modules/Reporting/eCommerce.Reporting.Application/ReportAdminAppService.cs:260 | B1: xin khoa 3201 truoc luot quet | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_quet_so_du_TRUOC | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-126 | modules/Reporting/eCommerce.Reporting.Application/ReportAdminAppService.cs:538 | B1: DurationMs gom ca luot quet truoc | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_DurationMs | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-127 | modules/Reporting/eCommerce.Reporting.Application/ReportAdminAppService.cs:515 | B1: bo dieu kien cong tac REP-003 khi quyet dinh quet truoc | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~TC46_viii_dong_lech_mo | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-128 | modules/Reporting/eCommerce.Reporting.Application/ReportAdminAppService.cs:515 | B1: bo dieu kien co moc giao | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_khong_quet_truoc__co_moc_giao_tat | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-129 | modules/Reporting/eCommerce.Reporting.Application/ReportAdminAppService.cs:515 | B1: to >= hom nay thanh > | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_khong_quet_truoc__ky_chua_ket_thuc | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-130 | modules/Reporting/eCommerce.Reporting.Application/ReportAdminAppService.cs:522 | B1: giao khoang khong tinh dau mut | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_ky_da_chot_giao_khoang | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-131 | modules/Reporting/eCommerce.Reporting.Application/DoiChieuBaoCaoService.cs:78 | B1: khong bao gio quet truoc | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_quet_so_du_TRUOC | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-132 | modules/Reporting/eCommerce.Reporting.Application/DoiChieuBaoCaoService.cs:101 | B1: bo qua bo so da chuan bi | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_quet_so_du_TRUOC | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-133 | modules/Reporting/eCommerce.Reporting.Application/DoiChieuBaoCaoService.cs:101 | B1: doi chieu tay cung quet truoc | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_doi_chieu_tay | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-116 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:117 | B1: bo cau kiem lai, luon dung so quet truoc (PostgreSQL that) | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~D744_viii_but_toan_lui | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
