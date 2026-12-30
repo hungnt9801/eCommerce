@@ -1,0 +1,268 @@
+using System.Data.Common;
+using eCommerce.Kernel.Data;
+using eCommerce.Kernel.Observability;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Volo.Abp;
+using Volo.Abp.Domain.Repositories;
+using Volo.Abp.Domain.Services;
+using Volo.Abp.Guids;
+using Volo.Abp.MultiTenancy;
+using Volo.Abp.Timing;
+using Volo.Abp.Uow;
+
+namespace eCommerce.Reporting;
+
+/// <summary>Kết quả đối chiếu một khoảng: số tổng, số dòng đã đóng theo phép chiếu và số đo của bộ so tồn ngày.</summary>
+public sealed record KetQuaDoiChieuKhoang(
+    KetQuaDoiChieuDto KetQua, IReadOnlyDictionary<RepProjection, int> DaDong, ThoiGianSoTon ThoiGianSoTon);
+
+/// <summary>
+/// **LÕI ĐỐI CHIẾU** (`REP-003-arch` §5.6). Không `[Authorize]`: quyền kiểm ở bên gọi (app service; worker đêm không có
+/// principal). Bên gọi mở UoW transactional, giữ <see cref="ICongKyChot.GiuDeDoiChieuAsync"/> trước, và gọi
+/// <see cref="LuuDoiChieuAsync"/> sau.
+/// </summary>
+public class DoiChieuBaoCaoService : DomainService
+{
+    /// <summary>Số dòng lệch MỚI tối đa ghi cho một (phép chiếu, ngày, loại) trong một lượt.</summary>
+    public const int TranDongLechMoi = 200;
+
+    private readonly IRepository<RepRunLog, Guid> _lanChay;
+    private readonly IRepository<RepConsistencyCheck, Guid> _lech;
+    private readonly ICongKyChot _congKyChot;
+    private readonly IUnitOfWorkManager _uow;
+    private readonly ICurrentTenant _tenant;
+    private readonly IClock _dongHo;
+    private readonly IGuidGenerator _guid;
+    private readonly IOptions<ReportingOptions> _tuyChon;
+    private readonly eCommerceMetrics _metrics;
+    private readonly IServiceProvider _dichVu;
+    private readonly ILogger<DoiChieuBaoCaoService> _nhatKy;
+
+    public DoiChieuBaoCaoService(
+        IRepository<RepRunLog, Guid> lanChay,
+        IRepository<RepConsistencyCheck, Guid> lech,
+        ICongKyChot congKyChot,
+        IUnitOfWorkManager uow,
+        ICurrentTenant tenant,
+        IClock dongHo,
+        IGuidGenerator guid,
+        IOptions<ReportingOptions> tuyChon,
+        eCommerceMetrics metrics,
+        IServiceProvider dichVu,
+        ILogger<DoiChieuBaoCaoService> nhatKy)
+    {
+        _lanChay = lanChay;
+        _lech = lech;
+        _congKyChot = congKyChot;
+        _uow = uow;
+        _tenant = tenant;
+        _dongHo = dongHo;
+        _guid = guid;
+        _tuyChon = tuyChon;
+        _metrics = metrics;
+        _dichVu = dichVu;
+        _nhatKy = nhatKy;
+    }
+
+    /// <param name="projection">`null` ⇒ danh sách mặc định, cũng là danh sách chốt kỳ đối chiếu lại.</param>
+    public async Task<KetQuaDoiChieuKhoang> DoiChieuKhoangAsync(
+        DateOnly from,
+        DateOnly to,
+        RepProjection? projection,
+        bool ghiRunLog,
+        Guid? requestedBy)
+    {
+        var dsProjection = projection.HasValue ? [projection.Value] : DanhSachMacDinh();
+
+        // Lấy mới mỗi lượt: bộ so giữ trạng thái giữa các ngày.
+        var boSo = _dichVu.GetServices<IBoSoO>().ToDictionary(x => x.Projection);
+
+        var luc = _dongHo.Now.ToUniversalTime();
+        var soNgayKhoang = to.DayNumber - from.DayNumber + 1;
+
+        // Đọc sau khoá đối chiếu của bên gọi: không lượt chốt kỳ nào commit được nên danh sách không đổi giữa lượt.
+        var kyChot = await _congKyChot.DocKyDaChotAsync();
+
+        var soNgayDaSo = 0;
+        var soDongLech = 0;
+        var soDongLechMoi = 0;
+        var daDong = new Dictionary<RepProjection, int>();
+
+        foreach (var p in dsProjection)
+        {
+            RepRunLog? run = null;
+
+            if (ghiRunLog)
+            {
+                var runId = _guid.Create();
+
+                run = new RepRunLog(
+                    runId,
+                    RepRunLog.TenJob.Reconcile,
+                    p,
+                    from,
+                    to,
+                    soNgayKhoang,
+                    RepRunLog.LyDoHeThong.DoiChieu,
+                    requestedBy,
+                    RepIdempotency.Reconcile(_tenant.Id, p, runId));
+
+                run.BatDau(luc, null);
+                await _lanChay.InsertAsync(run);
+            }
+
+            for (var ngay = from; ngay <= to; ngay = ngay.AddDays(1))
+            {
+                var (soLech, soMoi, soDong) = await DoiChieuMotNgayAsync(Chon(boSo, p), ngay, to, kyChot, run?.Id);
+
+                soNgayDaSo++;
+                soDongLech += soLech;
+                soDongLechMoi += soMoi;
+                daDong[p] = daDong.GetValueOrDefault(p) + soDong;
+
+                if (run is not null)
+                {
+                    run.GhiCuaSo(ngay, soLech);
+                }
+            }
+
+            if (run is not null)
+            {
+                run.HoanTat(luc);
+                await _lanChay.UpdateAsync(run);
+            }
+        }
+
+        var ketQua = new KetQuaDoiChieuDto
+        {
+            SoNgayDaSo = soNgayDaSo,
+            SoDongLech = soDongLech,
+            SoDongLechMoi = soDongLechMoi,
+            SoDongDaDong = daDong.Values.Sum()
+        };
+
+        return new KetQuaDoiChieuKhoang(
+            ketQua, daDong, boSo.GetValueOrDefault(RepProjection.TonKhoNgay)?.ThoiGian ?? new ThoiGianSoTon());
+    }
+
+    /// <summary>
+    /// Lưu dòng lệch vừa chèn/đóng, KHÔNG commit. Không có UoW ⇒ để ném: bỏ qua im lặng thì chốt kỳ lại không đếm lệch vừa thấy.
+    /// </summary>
+    public async Task LuuDoiChieuAsync()
+    {
+        try
+        {
+            await _uow.Current!.SaveChangesAsync();
+        }
+        catch (Exception ex) when (LaTrungDuyNhat(ex))
+        {
+            // Có khoá đối chiếu rồi thì chỉ gặp khi ai đó ghi ngoài hai đường gọi. Giao dịch đã hỏng ⇒ không thử lại ở đây.
+            throw new BusinessException(eCommerceConsts.ErrorCodes.KhongGianhDuocKhoa, innerException: ex)
+                .WithData("khoa", ReportingLockKeys.TenKhongGian(ReportingLockKeys.KhongGianDoiChieu))
+                .WithData("lyDo", "Một lượt đối chiếu KHÁC vừa ghi cùng dòng lệch — thử lại.");
+        }
+    }
+
+    /// <summary>Gọi SAU khi lưu (chốt kỳ: sau khi qua `0014`), để không báo số dòng đóng của giao dịch đã lùi.</summary>
+    public void GhiNhanDaDong(DateOnly from, DateOnly to, IReadOnlyDictionary<RepProjection, int> daDong)
+    {
+        foreach (var (projection, soDong) in daDong.Where(x => x.Value > 0))
+        {
+            _nhatKy.LogInformation(
+                "Đối chiếu {Projection} {From}..{To}: đóng {SoDong} dòng lệch đã khớp.",
+                projection.MaChuoi(), from, to, soDong);
+
+            _metrics.ReportingProjectionFailed.Add(
+                soDong,
+                new KeyValuePair<string, object?>(eCommerceMetricTags.Projection, projection.MaChuoi()),
+                new KeyValuePair<string, object?>(eCommerceMetricTags.Reason, "resolved"));
+        }
+    }
+
+    internal static bool LaTrungDuyNhat(Exception ex)
+    {
+        for (var e = (Exception?)ex; e is not null; e = e.InnerException)
+        {
+            if (e is DbException db && ViPhamRangBuocDb.LaViPhamDuyNhat(db.SqlState))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Công tắc `REP-003` tắt ⇒ chỉ còn hai phép chiếu có trước (`REP-003-arch` §10).</summary>
+    private RepProjection[] DanhSachMacDinh()
+        => _tuyChon.Value.BaoCaoTonKhoKenh
+            ? [RepProjection.BanHang, RepProjection.TonKho, RepProjection.TonKhoNgay]
+            : [RepProjection.BanHang, RepProjection.TonKho];
+
+    /// <summary>Chưa có bộ so thì ném: trả "không so được" sẽ cho một lượt `Succeeded` báo "0 lệch" giả (`rep-003` §3 R3).</summary>
+    private static IBoSoO Chon(IReadOnlyDictionary<RepProjection, IBoSoO> boSo, RepProjection projection)
+        => boSo.GetValueOrDefault(projection)
+           ?? throw new BusinessException(ReportingErrorCodes.NguonKhongHopLe)
+               .WithData("projection", projection.ToString())
+               .WithData("lyDo", "Phép chiếu này chưa có bộ so nên chưa đối chiếu được.");
+
+    private async Task<(int SoLech, int SoMoi, int SoDong)> DoiChieuMotNgayAsync(
+        IBoSoO boSo, DateOnly ngay, DateOnly denNgay, IReadOnlyList<KyDaChot> kyChot, Guid? runId)
+    {
+        var projection = boSo.Projection;
+        var ketQua = await boSo.SoNgayAsync(ngay, denNgay, kyChot);
+
+        if (ketQua.TrangThai == TrangThaiSo.KhongSoDuoc)
+        {
+            return (0, 0, 0);
+        }
+
+        var dangMo = await _lech.GetListAsync(x =>
+            x.FactDate == ngay && x.Projection == projection && x.ResolvedAtUtc == null);
+
+        var luc = _dongHo.Now.ToUniversalTime();
+
+        // Danh sách lệch đưa vào đây phải ĐỦ: cắt theo trần thì dòng còn lệch bị đóng nhầm.
+        var dongDuocDong = SoDoiChieu.ChonDongDong(ketQua, dangMo);
+
+        foreach (var dong in dongDuocDong)
+        {
+            dong.DongDoDoiChieuKhop(luc);
+            await _lech.UpdateAsync(dong);
+        }
+
+        var khoaDangMo = dangMo.Select(x => (x.MismatchKind, x.FactKey)).ToHashSet();
+        var soMoi = 0;
+
+        foreach (var nhom in ketQua.DongLech.GroupBy(x => x.Kind))
+        {
+            // 📌 Đã có dòng lệch MỞ ⇒ KHÔNG tạo thêm (unique partial chống trùng) — không phải "mới".
+            var chuaMo = nhom.Where(x => khoaDangMo.Add((x.Kind, x.FactKey))).ToList();
+
+            if (chuaMo.Count > TranDongLechMoi)
+            {
+                _nhatKy.LogWarning(
+                    "Đối chiếu {Projection} ngày {FactDate}: loại {MismatchKind} có {TongThat} dòng lệch mới, chỉ ghi {SoGhi}.",
+                    projection.MaChuoi(), ngay, nhom.Key, chuaMo.Count, TranDongLechMoi);
+            }
+
+            foreach (var l in chuaMo.Take(TranDongLechMoi))
+            {
+                soMoi++;
+
+                var dong = RepConsistencyCheck.GhiNhan(
+                    _guid.Create(), ngay, projection, l.Kind, l.FactKey, l.ExpectedValue, l.ActualValue, luc, runId);
+
+                await _lech.InsertAsync(dong);
+
+                _metrics.ReportingProjectionFailed.Add(
+                    1,
+                    new KeyValuePair<string, object?>(eCommerceMetricTags.Projection, projection.MaChuoi()),
+                    new KeyValuePair<string, object?>(eCommerceMetricTags.Reason, "mismatch"));
+            }
+        }
+
+        return (ketQua.DongLech.Count, soMoi, dongDuocDong.Count);
+    }
+}

@@ -1,7 +1,4 @@
-using System.Data.Common;
-using eCommerce.Inventory;
-using eCommerce.Kernel.Data;
-using eCommerce.Kernel.Observability;
+using System.Diagnostics;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -27,20 +24,19 @@ namespace eCommerce.Reporting;
 [Authorize(eCommerceConsts.Permissions.Reports.Default)]
 public class ReportAdminAppService : ApplicationService, IReportAdminAppService
 {
+    private const string LyDoCongTacTat = "Công tắc Reporting:BaoCaoTonKhoKenh đang tắt.";
+
     private readonly IRepository<RepRunLog, Guid> _lanChay;
     private readonly IRepository<RepPeriodClose, Guid> _kyChot;
     private readonly IRepository<RepConsistencyCheck, Guid> _lech;
     private readonly IRepository<RptAggDailySales, Guid> _agg;
     private readonly IRepository<RptFactSalesLine, Guid> _fact;
-    private readonly IRepository<RptFactInventorySnapshot, Guid> _anhTonKho;
-    private readonly IRepository<InventoryItem, Guid> _tonKho;
-    private readonly TongHopBaoCaoService _tongHop;
+    private readonly DoiChieuBaoCaoService _doiChieu;
     private readonly IAbpDistributedLock _khoa;
     private readonly IClock _dongHo;
     private readonly ICurrentTenant _tenant;
     private readonly IGuidGenerator _guid;
     private readonly IOptions<ReportingOptions> _tuyChon;
-    private readonly eCommerceMetrics _metrics;
     private readonly ICongKyChot _congKyChot;
 
     public ReportAdminAppService(
@@ -49,15 +45,12 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
         IRepository<RepConsistencyCheck, Guid> lech,
         IRepository<RptAggDailySales, Guid> agg,
         IRepository<RptFactSalesLine, Guid> fact,
-        IRepository<RptFactInventorySnapshot, Guid> anhTonKho,
-        IRepository<InventoryItem, Guid> tonKho,
-        TongHopBaoCaoService tongHop,
+        DoiChieuBaoCaoService doiChieu,
         IAbpDistributedLock khoa,
         IClock dongHo,
         ICurrentTenant tenant,
         IGuidGenerator guid,
         IOptions<ReportingOptions> tuyChon,
-        eCommerceMetrics metrics,
         ICongKyChot congKyChot)
     {
         _lanChay = lanChay;
@@ -65,15 +58,12 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
         _lech = lech;
         _agg = agg;
         _fact = fact;
-        _anhTonKho = anhTonKho;
-        _tonKho = tonKho;
-        _tongHop = tongHop;
+        _doiChieu = doiChieu;
         _khoa = khoa;
         _dongHo = dongHo;
         _tenant = tenant;
         _guid = guid;
         _tuyChon = tuyChon;
-        _metrics = metrics;
         _congKyChot = congKyChot;
     }
 
@@ -157,7 +147,7 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
             await uow.SaveChangesAsync();
             await uow.CompleteAsync();
         }
-        catch (Exception ex) when (LaTrungDuyNhat(ex))
+        catch (Exception ex) when (DoiChieuBaoCaoService.LaTrungDuyNhat(ex))
         {
             // Hai yêu cầu cùng lúc: bên thua trả lượt của bên thắng. Lượt đó vừa xong nên không còn thấy ⇒ 409, không chèn lại.
             var kia = await TimTheoKhoaAsync(key) ?? await TimRebuildDangChayAsync(input.Projection);
@@ -196,7 +186,7 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
 
             return ChuyenLanChay(run, alreadyRequested: false);
         }
-        catch (Exception ex) when (LaTrungDuyNhat(ex))
+        catch (Exception ex) when (DoiChieuBaoCaoService.LaTrungDuyNhat(ex))
         {
             var khac = await TimRebuildDangChayAsync(projection, truLuot: runId);
 
@@ -268,6 +258,7 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
         // 🔒 Chờ mọi lượt ghi `Rpt*` đang mở commit, rồi chặn lượt ghi mới tới khi kỳ này commit. Phải đứng trước mọi lệnh đọc kỳ
         // và đọc số liệu: băm xong mà số còn đổi thì `SnapshotHash` sai (`D-572` (3)).
         await _congKyChot.GiuDeChotAsync();
+        var giuTu = Stopwatch.GetTimestamp();
 
         var key = RepIdempotency.PeriodClose(tenant, input.FromDate, input.ToDate);
 
@@ -318,18 +309,23 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
         // Đối chiếu lại toàn khoảng (không tạo RepRunLog) — §6.2 bước 4. Chờ lượt đối chiếu đang mở commit: khoá Redis của nó nhả
         // trước commit nên không chặn được lượt này chèn trùng dòng lệch.
         await _congKyChot.GiuDeDoiChieuAsync();
-        var (_, daDong) = await DoiChieuKhoangAsync(input.FromDate, input.ToDate, null, ghiRunLog: false, requestedBy: null);
+        var doiChieu = await _doiChieu.DoiChieuKhoangAsync(
+            input.FromDate, input.ToDate, null, ghiRunLog: false, requestedBy: null);
 
         // Câu đếm bên dưới đọc từ DB: chưa lưu thì lệch vừa thấy không được đếm và kỳ vẫn chốt (`D-695`).
-        await LuuDoiChieuAsync();
+        await _doiChieu.LuuDoiChieuAsync();
 
         var moQ = await _lech.GetQueryableAsync();
+        moQ = moQ.Where(x => x.ResolvedAtUtc == null && x.FactDate >= input.FromDate && x.FactDate <= input.ToDate);
 
-        var conMo = await AsyncExecuter.CountAsync(moQ.Where(x =>
-            x.ResolvedAtUtc == null && x.FactDate >= input.FromDate && x.FactDate <= input.ToDate));
+        // Công tắc `REP-003` tắt ⇒ chốt kỳ trở lại như trước: chỉ đếm hai phép chiếu có trước (`REP-003-arch` §5.1 R10).
+        if (!_tuyChon.Value.BaoCaoTonKhoKenh)
+        {
+            moQ = moQ.Where(x => x.Projection == RepProjection.BanHang || x.Projection == RepProjection.TonKho);
+        }
 
-        KhoangChot.KiemConLechChuaXuLy(conMo);
-        GhiNhanDaDong(input.FromDate, input.ToDate, daDong);
+        KhoangChot.KiemConLechChuaXuLy(await AsyncExecuter.CountAsync(moQ));
+        _doiChieu.GhiNhanDaDong(input.FromDate, input.ToDate, doiChieu.DaDong);
 
         var hash = await TinhHashKyAsync(input.FromDate, input.ToDate);
         var by = CurrentUser.Id;
@@ -338,6 +334,8 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
         ky.BatDauChot(by, lyDo);
         ky.Chot(hash, by, luc);
         await _kyChot.UpdateAsync(ky);
+
+        LogChotKyXongSauCommit(input.FromDate, input.ToDate, giuTu, doiChieu.ThoiGianSoTon);
 
         return ChuyenKyChot(ky, alreadyClosed: false);
     }
@@ -426,6 +424,14 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
             throw new BusinessException(ReportingErrorCodes.NguonKhongHopLe).WithData("projection", yeuCau);
         }
 
+        // Công tắc tắt thì rebuild `REP-003` bị chặn, nên dòng lệch mở lúc này không gỡ được (`D-741`).
+        if (input.Projection is { } rep003 && rep003.LaRep003() && !_tuyChon.Value.BaoCaoTonKhoKenh)
+        {
+            throw new BusinessException(ReportingErrorCodes.KhongHoTroRebuild)
+                .WithData("projection", rep003.ToString())
+                .WithData("lyDo", LyDoCongTacTat);
+        }
+
         var tenant = _tenant.Id;
 
         await using var giuKhoa = await _khoa.TryAcquireAsync(
@@ -439,13 +445,13 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
 
         await _congKyChot.GiuDeDoiChieuAsync();
 
-        var (ketQua, daDong) = await DoiChieuKhoangAsync(
+        var doiChieu = await _doiChieu.DoiChieuKhoangAsync(
             input.FromDate, input.ToDate, input.Projection, ghiRunLog: true, requestedBy: CurrentUser.Id);
 
-        await LuuDoiChieuAsync();
-        GhiNhanDaDong(input.FromDate, input.ToDate, daDong);
+        await _doiChieu.LuuDoiChieuAsync();
+        _doiChieu.GhiNhanDaDong(input.FromDate, input.ToDate, doiChieu.DaDong);
 
-        return ketQua;
+        return doiChieu.KetQua;
     }
 
     /// <inheritdoc />
@@ -492,241 +498,27 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
     }
 
     // ══════════════════════════════════════════════════════════════════════════════════════════════════
-    // ĐỐI CHIẾU — LÕI DÙNG CHUNG
-    // ══════════════════════════════════════════════════════════════════════════════════════════════════
-
-    /// <summary>Bên gọi phải giữ <see cref="ICongKyChot.GiuDeDoiChieuAsync"/> trước, và gọi <see cref="LuuDoiChieuAsync"/> sau.</summary>
-    private async Task<(KetQuaDoiChieuDto KetQua, IReadOnlyDictionary<RepProjection, int> DaDong)> DoiChieuKhoangAsync(
-        DateOnly from,
-        DateOnly to,
-        RepProjection? projection,
-        bool ghiRunLog,
-        Guid? requestedBy)
-    {
-        var dsProjection = projection.HasValue
-            ? new[] { projection.Value }
-            : new[] { RepProjection.BanHang, RepProjection.TonKho };
-
-        var luc = _dongHo.Now.ToUniversalTime();
-        var soNgayKhoang = to.DayNumber - from.DayNumber + 1;
-
-        // Đọc sau khoá đối chiếu của bên gọi: không lượt chốt kỳ nào commit được nên danh sách không đổi giữa lượt.
-        var kyChot = await _congKyChot.DocKyDaChotAsync();
-
-        var soNgayDaSo = 0;
-        var soDongLech = 0;
-        var soDongLechMoi = 0;
-        var daDong = new Dictionary<RepProjection, int>();
-
-        foreach (var p in dsProjection)
-        {
-            RepRunLog? run = null;
-
-            if (ghiRunLog)
-            {
-                var runId = _guid.Create();
-
-                run = new RepRunLog(
-                    runId,
-                    RepRunLog.TenJob.Reconcile,
-                    p,
-                    from,
-                    to,
-                    soNgayKhoang,
-                    RepRunLog.LyDoHeThong.DoiChieu,
-                    requestedBy,
-                    RepIdempotency.Reconcile(_tenant.Id, p, runId));
-
-                run.BatDau(luc, null);
-                await _lanChay.InsertAsync(run);
-            }
-
-            for (var ngay = from; ngay <= to; ngay = ngay.AddDays(1))
-            {
-                var (soLech, soMoi, soDong) = await DoiChieuMotNgayAsync(p, ngay, kyChot, run?.Id);
-
-                soNgayDaSo++;
-                soDongLech += soLech;
-                soDongLechMoi += soMoi;
-                daDong[p] = daDong.GetValueOrDefault(p) + soDong;
-
-                if (run is not null)
-                {
-                    run.GhiCuaSo(ngay, soLech);
-                }
-            }
-
-            if (run is not null)
-            {
-                run.HoanTat(luc);
-                await _lanChay.UpdateAsync(run);
-            }
-        }
-
-        var ketQua = new KetQuaDoiChieuDto
-        {
-            SoNgayDaSo = soNgayDaSo,
-            SoDongLech = soDongLech,
-            SoDongLechMoi = soDongLechMoi,
-            SoDongDaDong = daDong.Values.Sum()
-        };
-
-        return (ketQua, daDong);
-    }
-
-    /// <summary>
-    /// Lưu dòng lệch vừa chèn/đóng, KHÔNG commit. Không có UoW ⇒ để ném: bỏ qua im lặng thì chốt kỳ lại không đếm lệch vừa thấy.
-    /// </summary>
-    private async Task LuuDoiChieuAsync()
-    {
-        try
-        {
-            await CurrentUnitOfWork!.SaveChangesAsync();
-        }
-        catch (Exception ex) when (LaTrungDuyNhat(ex))
-        {
-            // Có khoá đối chiếu rồi thì chỉ gặp khi ai đó ghi ngoài hai đường gọi. Giao dịch đã hỏng ⇒ không thử lại ở đây.
-            throw new BusinessException(eCommerceConsts.ErrorCodes.KhongGianhDuocKhoa, innerException: ex)
-                .WithData("khoa", ReportingLockKeys.TenKhongGian(ReportingLockKeys.KhongGianDoiChieu))
-                .WithData("lyDo", "Một lượt đối chiếu KHÁC vừa ghi cùng dòng lệch — thử lại.");
-        }
-    }
-
-    private static bool LaTrungDuyNhat(Exception ex)
-    {
-        for (var e = (Exception?)ex; e is not null; e = e.InnerException)
-        {
-            if (e is DbException db && ViPhamRangBuocDb.LaViPhamDuyNhat(db.SqlState))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /// <summary>Gọi SAU khi lưu (chốt kỳ: sau khi qua `0014`), để không báo số dòng đóng của giao dịch đã lùi.</summary>
-    private void GhiNhanDaDong(DateOnly from, DateOnly to, IReadOnlyDictionary<RepProjection, int> daDong)
-    {
-        foreach (var (projection, soDong) in daDong.Where(x => x.Value > 0))
-        {
-            Logger.LogInformation(
-                "Đối chiếu {Projection} {From}..{To}: đóng {SoDong} dòng lệch đã khớp.",
-                projection.MaChuoi(), from, to, soDong);
-
-            _metrics.ReportingProjectionFailed.Add(
-                soDong,
-                new KeyValuePair<string, object?>(eCommerceMetricTags.Projection, projection.MaChuoi()),
-                new KeyValuePair<string, object?>(eCommerceMetricTags.Reason, "resolved"));
-        }
-    }
-
-    /// <summary>So nguồn với read-model của một ngày. Đọc, không ghi.</summary>
-    private async Task<KetQuaSoNgay> SoMotNgayAsync(RepProjection projection, DateOnly ngay, IReadOnlyList<KyDaChot> kyChot)
-    {
-        // Chưa có bộ so thì ném: trả "không so được" sẽ cho một lượt đối chiếu `Succeeded` báo "0 lệch" giả (`rep-003` §3 R3).
-        if (projection.LaRep003())
-        {
-            throw new BusinessException(ReportingErrorCodes.NguonKhongHopLe)
-                .WithData("projection", projection.ToString())
-                .WithData("lyDo", "Phép chiếu này chưa có bộ so nên chưa đối chiếu được.");
-        }
-
-        if (projection.LaDoanhThu())
-        {
-            var nguon = await _tongHop.TinhNgayNguonAsync(ngay, kyChot);
-
-            var agg = await _agg.GetListAsync(x => x.BusinessDate == ngay);
-
-            var factQ = await _fact.GetQueryableAsync();
-            var soDongReadModel = await AsyncExecuter.CountAsync(factQ.Where(x => x.BusinessDate == ngay));
-
-            var lech = SoDoiChieu.KiemNgay(
-                projection,
-                ngay,
-                nguon.TongHop.Sum(x => x.DoanhThu),
-                agg.Sum(x => x.Revenue),
-                nguon.Dong.Count,
-                soDongReadModel,
-                nguon.TongHop.Sum(x => x.SoChungTu),
-                agg.Sum(x => x.DocumentCount));
-
-            return KetQuaSoNgay.DaSo(lech, RepMismatchKind.SoDong, RepMismatchKind.SoChungTu, RepMismatchKind.DoanhThu);
-        }
-
-        if (projection == RepProjection.TonKho && ngay == NgayHomNay())
-        {
-            // 📌 Ảnh tồn kho là trạng thái HIỆN TẠI ⇒ chỉ so được hôm nay (D-47 ⑦).
-            var anhQ = await _anhTonKho.GetQueryableAsync();
-            var soAnhReadModel = await AsyncExecuter.CountAsync(anhQ.Where(x => x.SnapshotDate == ngay));
-
-            var tonQ = await _tonKho.GetQueryableAsync();
-            var soAnhNguon = await AsyncExecuter.CountAsync(tonQ);
-
-            // 🚨 Ảnh tồn kho là phép ĐẾM ⇒ truyền qua `anhTonKhoNguon/anhTonKhoReadModel` để phát đúng
-            // `MismatchKind.AnhTonKho` (3, §5.2.5) và `Delta` = read-model − nguồn. Nhét vào `soDong*` thì
-            // kind là `SoDong` (0) và `Expected/Actual` bị ghi 0 ⇒ loại 3 KHÔNG BAO GIỜ xuất hiện.
-            var lech = SoDoiChieu.KiemNgay(
-                projection, ngay, 0m, 0m, 0, 0, 0, 0, soAnhNguon, soAnhReadModel);
-
-            return KetQuaSoNgay.DaSo(lech, RepMismatchKind.AnhTonKho);
-        }
-
-        return KetQuaSoNgay.KhongSoDuoc;
-    }
-
-    private async Task<(int SoLech, int SoMoi, int SoDong)> DoiChieuMotNgayAsync(
-        RepProjection projection, DateOnly ngay, IReadOnlyList<KyDaChot> kyChot, Guid? runId)
-    {
-        var ketQua = await SoMotNgayAsync(projection, ngay, kyChot);
-
-        if (ketQua.TrangThai == TrangThaiSo.KhongSoDuoc)
-        {
-            return (0, 0, 0);
-        }
-
-        var dangMo = await _lech.GetListAsync(x =>
-            x.FactDate == ngay && x.Projection == projection && x.ResolvedAtUtc == null);
-
-        var luc = _dongHo.Now.ToUniversalTime();
-        var dongDuocDong = SoDoiChieu.ChonDongDong(ketQua, dangMo);
-
-        foreach (var dong in dongDuocDong)
-        {
-            dong.DongDoDoiChieuKhop(luc);
-            await _lech.UpdateAsync(dong);
-        }
-
-        var khoaDangMo = dangMo.Select(x => (x.MismatchKind, x.FactKey)).ToHashSet();
-        var soMoi = 0;
-
-        foreach (var l in ketQua.DongLech)
-        {
-            if (!khoaDangMo.Add((l.Kind, l.FactKey)))
-            {
-                // 📌 Đã có dòng lệch MỞ ⇒ KHÔNG tạo thêm (unique partial chống trùng) — không phải "mới".
-                continue;
-            }
-
-            soMoi++;
-
-            var dong = RepConsistencyCheck.GhiNhan(
-                _guid.Create(), ngay, projection, l.Kind, l.FactKey, l.ExpectedValue, l.ActualValue, luc, runId);
-
-            await _lech.InsertAsync(dong);
-
-            _metrics.ReportingProjectionFailed.Add(
-                1,
-                new KeyValuePair<string, object?>(eCommerceMetricTags.Projection, projection.MaChuoi()),
-                new KeyValuePair<string, object?>(eCommerceMetricTags.Reason, "mismatch"));
-        }
-
-        return (ketQua.DongLech.Count, soMoi, dongDuocDong.Count);
-    }
-
-    // ══════════════════════════════════════════════════════════════════════════════════════════════════
     // TIỆN ÍCH
     // ══════════════════════════════════════════════════════════════════════════════════════════════════
+
+    /// <summary>
+    /// NFR-013: `DurationMs` là thời gian giữ khoá kỳ chốt độc quyền, gồm cả commit, nên ghi sau khi giao dịch xong.
+    /// </summary>
+    private void LogChotKyXongSauCommit(DateOnly from, DateOnly to, long giuTu, ThoiGianSoTon tonNgay)
+        => CurrentUnitOfWork!.OnCompleted(() =>
+        {
+            Logger.LogInformation(
+                "Chốt kỳ xong {FromDate}..{ToDate}: DurationMs {DurationMs}, BalanceMs {BalanceMs}, MovementMs {MovementMs}, "
+                + "CostMs {CostMs}, ReadModelMs {ReadModelMs}.",
+                from, to,
+                (long)Stopwatch.GetElapsedTime(giuTu).TotalMilliseconds,
+                (long)tonNgay.SoDu.TotalMilliseconds,
+                (long)tonNgay.PhatSinh.TotalMilliseconds,
+                (long)tonNgay.GiaVon.TotalMilliseconds,
+                (long)tonNgay.ReadModel.TotalMilliseconds);
+
+            return Task.CompletedTask;
+        });
 
     private async Task<string> TinhHashKyAsync(DateOnly from, DateOnly to)
     {
@@ -763,9 +555,7 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
 
         throw new BusinessException(ReportingErrorCodes.KhongHoTroRebuild)
             .WithData("projection", projection.ToString())
-            .WithData("lyDo", batCongTac
-                ? "Phép chiếu này chưa có bộ ghi số."
-                : "Công tắc Reporting:BaoCaoTonKhoKenh đang tắt.");
+            .WithData("lyDo", batCongTac ? "Phép chiếu này chưa có bộ ghi số." : LyDoCongTacTat);
     }
 
     private async Task<RepRunLog?> TimTheoKhoaAsync(string key)

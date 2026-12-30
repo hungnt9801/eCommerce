@@ -23,7 +23,7 @@ public class BoGhiTonKhoNgay : IBoGhiO, ITransientDependency
     /// <summary>Cửa sổ chồng khi hỏi bút toán mới ghi: giờ ghi được gán trước lúc commit.</summary>
     private static readonly TimeSpan BienQuetLai = TimeSpan.FromMinutes(5);
 
-    private static readonly IRoundingPolicy LamTron = new RoundHalfAwayFromZeroPolicy();
+    internal static readonly IRoundingPolicy LamTron = new RoundHalfAwayFromZeroPolicy();
 
     private readonly IStockLedgerReportReader _soCai;
     private readonly ICostPriceLookup _giaVon;
@@ -112,20 +112,14 @@ public class BoGhiTonKhoNgay : IBoGhiO, ITransientDependency
 
         _lucQuetUtc = _dongHo.Now.ToUniversalTime();
 
-        return (await _soCai.GetBalancesAsync(dauNgayUtc, ct))
-            .Select(x => new SoDuKho(x.WarehouseId, x.Sku, x.OnHand, x.Reserved, x.Holding, x.Damaged))
-            .ToList();
+        return AnhXaSoCai.SoDu(await _soCai.GetBalancesAsync(dauNgayUtc, ct));
     }
 
     private IReadOnlyList<TonNgay> Tinh(DateOnly ngay, IReadOnlyList<SoDuKho> soDuDau, IReadOnlyList<StockMovementTotalDto> phatSinh)
     {
         try
         {
-            return TinhTonNgay.Tinh(ngay, soDuDau, phatSinh
-                .Select(x => new PhatSinhKho(
-                    x.WarehouseId, x.Sku, x.MovementType, x.Quantity,
-                    x.OnHandDelta, x.ReservedDelta, x.HoldingDelta, x.DamagedDelta))
-                .ToList());
+            return TinhTonNgay.Tinh(ngay, soDuDau, AnhXaSoCai.PhatSinh(phatSinh));
         }
         catch (BusinessException ex) when (ex.Code == ReportingErrorCodes.TonKhoAm)
         {
