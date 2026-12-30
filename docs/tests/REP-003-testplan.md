@@ -1487,7 +1487,24 @@ Cả bộ integration không chạy ở lát này.
 
 ### 22.3 Đối chứng âm
 
-**Chưa chạy.** Chờ commit code và test, rồi chạy `tools/agents/negative-control.ps1` từ `NC-190`.
+Chạy trên commit `9c147b8c` bằng `tools/agents/negative-control.ps1`: `NC-190` … `NC-231`, **42/42 đỏ rồi xanh**; log đỏ
+không có lỗi biên dịch. Sau mỗi lệnh `git status` của `modules`, `src`, `test` sạch. Dòng bằng chứng ở bảng "Negative control"
+cuối tệp.
+
+| Nhóm luật | Mã |
+|---|---|
+| UoW `RepeatableRead` (`NC-190` PostgreSQL thật, đỏ vì `0005` giả) | NC-190, 191 |
+| Chỗ ném khoản hoàn hỏng và `lyDo` | NC-192…194 |
+| Xếp ngày: ảnh chốt, giờ chốt, giờ VN | NC-195, 196, 218…220 |
+| Đọc nguồn: lô đơn, trang sự kiện, fact `DonHang`, SKU thuế, cảnh báo khác VND | NC-197…201 |
+| Bộ ghi: cổng kỳ chốt, thay cả ô, khoá ô | NC-202…205 |
+| Công thức ô: cờ, `AOV`, COD, đếm thiếu phí, doanh thu ròng, hợp khoá ô, đơn mồ côi, LG2 | NC-206…217, 221, 231 |
+| `D-739` | NC-222, 223 |
+| `D-748`, `D-749`, `D-750`, `D-729` ở cổng Sales (unit) | NC-224…227 |
+| `D-750`, `D-748`, `D-749` ở cổng Sales (PostgreSQL thật) | NC-228…230 |
+
+Không đột biến nào không làm đỏ. `NC-214`…`216` lần gọi đầu bị công cụ từ chối vì `-Replace` rỗng (không ghi bằng chứng),
+chạy lại với một dấu cách.
 
 ### 22.4 Chưa phủ / nợ
 
@@ -1617,3 +1634,45 @@ Cả bộ integration không chạy ở lát này.
 | 2026-12-31 | NC-187 | modules/Sales/eCommerce.Sales.Application/Reporting/OrderReportReader.cs:257 | lat 6: su kien don tao bo loc tenant | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~REP003_L6_hai_tenant | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-31 | NC-188 | modules/Sales/eCommerce.Sales.Application/Reporting/OrderReportReader.cs:229 | lat 6: doi soat bo loc tenant | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~REP003_L6_hai_tenant | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-31 | NC-189 | modules/Sales/eCommerce.Sales.Application/Reporting/OrderReportReader.cs:241 | lat 6: dem thieu lich su bo loc tenant | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~REP003_L6_hai_tenant | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-191 | modules/Reporting/eCommerce.Reporting.Application/DocTienHoan.cs:43 | lat 7a: UoW doc tien hoan khong tach rieng | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhTests.Doc_tien_hoan | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-192 | modules/Reporting/eCommerce.Reporting.Application/DocTienHoan.cs:49 | lat 7a: bo cho nem khoan hoan sai du lieu | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhTests.Khoan_hoan_hong | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-193 | modules/Reporting/eCommerce.Reporting.Application/DocTienHoan.cs:51 | lat 7a: lyDo mat phieu sai | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhTests.Khoan_hoan_hong | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-194 | modules/Reporting/eCommerce.Reporting.Application/DocTienHoan.cs:52 | lat 7a: lyDo mat don sai | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhTests.Khoan_hoan_hong | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-195 | modules/Reporting/eCommerce.Reporting.Application/BoGhi/DocOKenh.cs:84 | lat 7a: loai su kien cua anh chot khi tinh o | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhTests.Ngay_da_chot | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-196 | modules/Reporting/eCommerce.Reporting.Application/BoGhi/DocOKenh.cs:84 | lat 7a: bo luat doi ngay sau chot | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhTests.Ngay_da_chot | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-197 | modules/Reporting/eCommerce.Reporting.Application/BoGhi/DocOKenh.cs:99 | lat 7a: tra don qua tran 1000 | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhTests.Hon_1000_don | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-198 | modules/Reporting/eCommerce.Reporting.Application/BoGhi/DocOKenh.cs:130 | lat 7a: chi doc mot trang su kien | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhTests.Su_kien_qua_mot_trang | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-199 | modules/Reporting/eCommerce.Reporting.Application/BoGhi/DocOKenh.cs:70 | lat 7a: khong hoi SKU chua phan loai | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhTests.TC57_so_SKU | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-200 | modules/Reporting/eCommerce.Reporting.Application/BoGhi/DocOKenh.cs:90 | lat 7a: lay ca fact ban le | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhTests.Fact_ban_le | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-201 | modules/Reporting/eCommerce.Reporting.Application/BoGhi/DocOKenh.cs:154 | lat 7a: bo canh bao khac VND | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhTests.Don_khac_VND | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-202 | modules/Reporting/eCommerce.Reporting.Application/BoGhi/BoGhiHieuSuatKenh.cs:44 | lat 7a: bo cong ky da chot | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhTests.Ghi_ngay_da_chot | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-203 | modules/Reporting/eCommerce.Reporting.Application/BoGhi/BoGhiHieuSuatKenh.cs:51 | lat 7a: ngay het nguon khong xoa o | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhTests.Ngay_khong_con_nguon | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-204 | modules/Reporting/eCommerce.Reporting.Application/BoGhi/BoGhiHieuSuatKenh.cs:51 | lat 7a: xoa lan sang ngay sau | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhTests.Ngay_khong_con_nguon | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-205 | modules/Reporting/eCommerce.Reporting.Application/BoGhi/BoGhiHieuSuatKenh.cs:43 | lat 7a: bo khoa o | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhTests.Doc_nguon_sau | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-206 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/TinhOKenh.cs:164 | lat 7a: o san khong co tien van tam tinh | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhTests.Kenh_san_khong_co | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-207 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/TinhOKenh.cs:164 | lat 7a: kenh web cung tam tinh | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhTests.O_ngay | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-208 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/TinhOKenh.cs:157 | lat 7a: AOV lam tron chan | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhTests.AOV_nua_don_vi | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-209 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/TinhOKenh.cs:166 | lat 7a: COD trong coi nhu khong thu ho | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhTests.TC57_co_COD | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-210 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/TinhOKenh.cs:167 | lat 7a: bo trang thai lech doi soat | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhTests.TC57_co_COD | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-211 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/TinhOKenh.cs:161 | lat 7a: dem thieu phi san ca don khong shop | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhTests.O_ngay | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-212 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/TinhOKenh.cs:160 | lat 7a: phi ship 0 coi la thieu | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhTests.O_ngay | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-213 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/TinhOKenh.cs:136 | lat 7a: tru tien hoan vao doanh thu rong | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhTests.TC16_tien_hoan | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-214 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/TinhOKenh.cs:132 | lat 7a: so cap don cong theo dong | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhTests.Don_nhieu_dong | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-215 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/TinhOKenh.cs:105 | lat 7a: mat o chi co so dem | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhTests.Nhom_dem | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-216 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/TinhOKenh.cs:106 | lat 7a: mat o chi co tien hoan | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhTests.Nhom_dem | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-217 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/TinhOKenh.cs:92 | lat 7a: bo qua don khong doc duoc | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhTests.Don_co_fact | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-218 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/NgayDemSuKien.cs:23 | lat 7a: ghi dung luc chot ky goc bi doi ngay | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhTests.NgayDemSuKien | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-219 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/NgayDemSuKien.cs:31 | lat 7a: khong so gio chot cua ky ngay ghi | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhTests.NgayDemSuKien | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-220 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/NgayDemSuKien.cs:28 | lat 7a: ngay ghi theo UTC | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhTests.NgayDemSuKien_ngay_ghi | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-221 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/TinhLaiGop.cs:77 | lat 7a: LG2 trong khi thieu phi ship | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhTests.TC33 | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-222 | modules/Reporting/eCommerce.Reporting.Domain/VanHanh/KhoangChot.cs:69 | lat 7a: chan ca hom nay (D-739) | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~RepVanHanhAppServiceTests.REP003_R5_HieuSuatKenh_va_BanHang_rebuild_duoc_hom_nay | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-223 | modules/Reporting/eCommerce.Reporting.Application/ReportAdminAppService.cs:100 | lat 7a: bo chan ngay chua toi (D-739) | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~RepVanHanhAppServiceTests.REP003_R5_HieuSuatKenh_ngay_chua_toi | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-231 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/TinhOKenh.cs:168 | lat 7a D-747: dem SKU chua phan loai theo dong | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhTests.TC57_so_SKU | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-224 | modules/Sales/eCommerce.Sales.Application/Reporting/OrderReportReader.cs:156 | lat 7a D-748: bo phieu mat het lan hoan | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhTests.Cong__co_dong_ket_qua | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-225 | modules/Sales/eCommerce.Sales.Application/Reporting/OrderReportReader.cs:204 | lat 7a D-749: bo qua khoan khong doc duoc phieu | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhTests.Cong__khong_doc_duoc_phieu | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-226 | modules/Sales/eCommerce.Sales.Application/Reporting/OrderReportReader.cs:211 | lat 7a D-750: lui ve kenh cua phieu, shop trong | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhTests.Cong__khong_doc_duoc_don | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-227 | modules/Sales/eCommerce.Sales.Application/Reporting/OrderReportReader.cs:171 | lat 7a D-729: hoan qua cong lay moc gui lenh | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhTests.TC16_tien_hoan | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-190 | modules/Reporting/eCommerce.Reporting.Application/DocTienHoan.cs:43 | lat 7a: UoW doc tien hoan ha xuong ReadCommitted | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~REP003_L7a_ket_qua_cong | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-228 | modules/Sales/eCommerce.Sales.Application/Reporting/OrderReportReader.cs:211 | lat 7a D-750 (PG): lui ve kenh cua phieu | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~REP003_L7a_bo_ghi | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-229 | modules/Sales/eCommerce.Sales.Application/Reporting/OrderReportReader.cs:156 | lat 7a D-748 (PG): bo phieu mat het lan hoan | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~REP003_L7a_cong | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-230 | modules/Sales/eCommerce.Sales.Application/Reporting/OrderReportReader.cs:204 | lat 7a D-749 (PG): bo qua khoan khong doc duoc phieu | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~REP003_L7a_cong | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
