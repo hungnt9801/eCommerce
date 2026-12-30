@@ -29,6 +29,7 @@ public class RepRunLog : CreationAuditedEntity<Guid>, IMultiTenant
     public static class LyDoHeThong
     {
         public const string DoiChieu = "Đối chiếu theo yêu cầu";
+        public const string DoiChieuDem = "Đối chiếu hằng đêm";
         public const string TongHopDinhKy = "Tổng hợp định kỳ";
     }
 

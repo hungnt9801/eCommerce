@@ -268,12 +268,15 @@ public class DoiChieuBaoCaoService : DomainService
                     projection.MaChuoi(), ngay, nhom.Key, chuaMo.Count, TranDongLechMoi);
             }
 
+            RepConsistencyCheck? dongDau = null;
+
             foreach (var l in chuaMo.Take(TranDongLechMoi))
             {
                 soMoi++;
 
                 var dong = RepConsistencyCheck.GhiNhan(
                     _guid.Create(), ngay, projection, l.Kind, l.FactKey, l.ExpectedValue, l.ActualValue, luc, runId);
+                dongDau ??= dong;
 
                 await _lech.InsertAsync(dong);
 
@@ -281,6 +284,14 @@ public class DoiChieuBaoCaoService : DomainService
                     1,
                     new KeyValuePair<string, object?>(eCommerceMetricTags.Projection, projection.MaChuoi()),
                     new KeyValuePair<string, object?>(eCommerceMetricTags.Reason, "mismatch"));
+            }
+
+            // `D-742`: một dòng gộp mỗi loại, không đợi commit — chốt kỳ bị `0014` huỷ dòng lệch, log là dấu vết còn lại.
+            if (dongDau is not null)
+            {
+                _nhatKy.LogError(
+                    "Đối chiếu {Projection} ngày {FactDate}, lượt {RunId}: loại {MismatchKind} có {TongThat} dòng lệch mới; dòng đầu {FactKey}, Delta {Delta}.",
+                    projection.MaChuoi(), ngay, runId, nhom.Key, chuaMo.Count, dongDau.FactKey, dongDau.Delta);
             }
         }
 

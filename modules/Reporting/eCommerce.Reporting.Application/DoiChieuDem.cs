@@ -266,7 +266,7 @@ public class DoiChieuDem : ITransientDependency
         {
             var run = new RepRunLog(
                 runId, RepRunLog.TenJob.Reconcile, projection, cacNgay[0], cacNgay[^1], cacNgay.Count,
-                RepRunLog.LyDoHeThong.DoiChieu, null, RepIdempotency.Reconcile(tenantId, projection, runId));
+                RepRunLog.LyDoHeThong.DoiChieuDem, null, RepIdempotency.Reconcile(tenantId, projection, runId));
 
             run.BatDau(batDau, Environment.MachineName);
 

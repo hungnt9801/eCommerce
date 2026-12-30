@@ -1,10 +1,10 @@
 # `REP-003` — Kiến trúc liên module: tồn kho luân chuyển + hiệu suất kênh (`WP-33`)
 
-> **v0.10**, 30/12/2026, vai **ARCH**, phiên **N328**, chuỗi `gd3-3`, hàng `W33-2`, nhánh `feat/gd3-wp33-bao-cao-ton-kenh`. Người đã ký v0.4 (`D-732`); v0.5 áp `D-737`…`D-739`, v0.7 áp `D-740` (DEC tạm chốt), v0.6 và v0.8 làm rõ lát 4b, v0.9 chỉ làm rõ log (§3.2), v0.10 áp `D-741` (DEC tạm chốt) và cắt lát 5, xem §15.
-> Thiết kế kỹ thuật của [`rep-003`](./rep-003-bao-cao-ton-kho-hieu-suat-kenh.md) (gọi là **SRS**, v0.18) và phần sửa lượt chạy kẹt mà `D-719` giao cho `WP-33`. Không code, không sinh migration, không sửa SRS.
+> **v0.11**, 30/12/2026, vai **ARCH**, phiên **N329**, chuỗi `gd3-3`, hàng `W33-2`, nhánh `feat/gd3-wp33-bao-cao-ton-kenh`. Người đã ký v0.4 (`D-732`); v0.5 áp `D-737`…`D-739`, v0.7 áp `D-740` (DEC tạm chốt), v0.6 và v0.8 làm rõ lát 4b, v0.9 chỉ làm rõ log (§3.2), v0.10 áp `D-741` (DEC tạm chốt) và cắt lát 5, v0.11 áp `D-742` (DEC tạm chốt) và làm rõ lát 5b, xem §15.
+> Thiết kế kỹ thuật của [`rep-003`](./rep-003-bao-cao-ton-kho-hieu-suat-kenh.md) (gọi là **SRS**, v0.19) và phần sửa lượt chạy kẹt mà `D-719` giao cho `WP-33`. Không code, không sinh migration, không sửa SRS.
 >
 > **Quyết định nền:** `D-572`…`D-580`, `D-683`, `D-692`, `D-695`, `D-696`, `D-712`, `D-719`…`D-731`. SRS v0.13 đã áp hết các dòng đó và V1–V36; V36 (runbook giá vốn, §12.3) đã áp ở SRS v0.13; v0.14 chỉ sửa chữ theo code. Từ v0.5 thêm `D-737` (lát 4b), `D-738`, `D-739`; SRS không phải đổi theo ba dòng này. `D-740` (khung giờ của L1) sửa chữ NFR-003, NFR-005 đã ký; SRS v0.15 đã áp, chờ người ký (SRS §15.4).
-> **Chữ ký:** `REP-003` đỏ cứng ⇒ G2 của tệp này là chữ ký **người**, DEC không tạm duyệt. Người đã ký G2 cho v0.4 ngày 29/12/2026 (`D-732`), tuổi tồn ở `D-733`. Phần v0.5, v0.7 và v0.10 thêm (`D-737`…`D-741`) là TẠM CHỐT, duyệt theo lô trước release cùng các dòng tạm chốt khác của `WP-33`.
+> **Chữ ký:** `REP-003` đỏ cứng ⇒ G2 của tệp này là chữ ký **người**, DEC không tạm duyệt. Người đã ký G2 cho v0.4 ngày 29/12/2026 (`D-732`), tuổi tồn ở `D-733`. Phần v0.5, v0.7, v0.10 và v0.11 thêm (`D-737`…`D-742`) là TẠM CHỐT, duyệt theo lô trước release cùng các dòng tạm chốt khác của `WP-33`.
 >
 > **Dò code:** `codegraph_explore` 9 truy vấn, rồi `Read`/`Grep` lấy số dòng. Số đo ở §5.3 lấy trên PostgreSQL 17 của máy dev, trong `BEGIN … ROLLBACK`.
 > Khuôn dùng lại: [`REP-002-arch`](./REP-002-arch.md) §4 (khoá), §5 (ghi ô), §7 (migration).
@@ -450,7 +450,7 @@ Kỳ chốt chen vào giữa lúc lập tập và lúc ghi ⇒ ngày đó gặp 
 - **Thiếu dòng vòng quay chặn chốt kỳ** (`0014`). Job đêm hỏng đúng hôm kỳ kết thúc thì chốt kỳ báo lệch thay vì mất dòng mãi mãi. Gỡ bằng rebuild `VongQuay` cho khoảng chứa `PeriodEnd`, rồi chốt lại.
 - Tiền tố loại kỳ trong `FactKey` là bắt buộc: ba kỳ cùng `PeriodEnd` có cùng `FactDate`, thiếu nó thì dòng lệch của quý bị coi là trùng dòng của tháng.
 - **So giá trị tồn** (`D-728`): so theo đơn vị nhỏ nhất của tiền. Hai vế cùng trống ⇒ khớp, nên SKU chưa từng có giá vốn không khoá chốt kỳ. Đúng một vế trống ⇒ lệch, `Delta` để trống. Vế trống trong read-model không được đổi thành `0`. Không có ngoại lệ nào ở chỗ đếm dòng mở: giá vốn đã đổi mà giá trị tồn của kỳ chưa tính lại ⇒ `0014`.
-- **Tra giá vốn theo lô cho cả khoảng**, không gọi từng ngày. `GiaVonTheoKhoang` (sống trong một lượt đối chiếu) gặp SKU lần đầu thì tra cho **mọi** ngày còn lại của khoảng, lô ≤ 2.000 SKU mỗi lời gọi `GetApprovedCostManyAsync` (mỗi mục mang ngày riêng). Mỗi SKU chỉ được đọc từ DB một lần, và một lời gọi 31 ngày không quá 62.000 mục.
+- **Tra giá vốn theo lô cho cả khoảng**, không gọi từng ngày. `GiaVonTheoKhoang` (sống trong một lượt đối chiếu) gặp SKU lần đầu thì tra cho **mọi** ngày còn lại của khoảng, lô ≤ 2.000 SKU mỗi lời gọi `GetApprovedCostManyAsync` (mỗi mục mang ngày riêng). Một lời gọi không quá **62.000** mục (SKU × ngày), bằng một lô đầy của 31 ngày; khoảng dài hơn thì bớt SKU mỗi lô, không chia một SKU ra hai lời gọi. Vì vậy mỗi SKU chỉ được đọc từ DB một lần. Ở L3, "khoảng" là một đoạn ngày liền nhau của tập ngày; mỗi đoạn dùng một bộ so mới.
 - **Giới hạn phải nói với người dùng** (`D-728` (4)): đối chiếu đêm chỉ nhìn vài ngày gần nhất và ngày vừa ghi, nên giá trị cũ ở đầu tháng có thể chỉ lộ ra lúc chốt kỳ hoặc khi gọi đối chiếu bằng tay.
 
 **Nhịp đêm.** Ngày được so, cho mỗi phép chiếu, **không bao giờ quá hôm qua**:
@@ -459,11 +459,19 @@ Kỳ chốt chen vào giữa lúc lập tập và lúc ghi ⇒ ngày đó gặp 
 |---|---|
 | Ngày làn của nó vừa ghi trong 24 giờ, và `LookbackNgay` ngày gần nhất tới hôm qua, kể cả ngày `DaChot` | cả ba |
 | Ngày bị bỏ vì kỳ chốt: ngày sớm nhất bị bút toán lùi chạm cùng ngày cuối của mỗi kỳ chốt | `TonKhoNgay` |
-| Tập `ChiSo` của `TapNgayKenh` (§5.5), L3 tự lập lại với cùng cửa sổ đọc | `HieuSuatKenh` |
+| Tập `ChiSo` của `TapNgayKenh` (§5.5), L3 tự lập lại với cửa sổ đọc của L3 (ngay dưới) | `HieuSuatKenh` |
 
 Phần cuối là chỗ bắt sự kiện commit sau lúc chốt mà mốc trước lúc chốt (`D-577` (4)) khi ngày của nó cũ hơn `LookbackNgay`.
 
+- **"Ngày làn vừa ghi"** lấy từ lượt của làn (`RepRunLogs`, `JobName` = `Aggregate`), **không** gồm ngày do rebuild ghi. Hệ quả: rebuild xong một ngày cũ thì dòng lệch và `HasOpenMismatch` của ngày đó vẫn mở tới khi gọi `POST reconciliation` hoặc chốt kỳ (`D-578` (3)), trừ khi ngày đó nằm trong tập của L3 vì lý do khác.
+- **"Bút toán lùi chạm kỳ chốt"** là bút toán ghi sau `ChotLucUtc − 15 phút` của kỳ đó (`D-722` (2); 15 phút là biên commit trễ của `D-577` (2)). Số ghi trước đó đã qua đối chiếu của chính lượt chốt; trường hợp hở ở §7.3.
+- **Cửa sổ đọc của L3** dùng công thức §5.2, nhưng neo vào giờ bắt đầu của lượt đối chiếu đêm `Succeeded` gần nhất thay cho `ReadThroughUtc`: `[min(bây giờ − LookbackNgay, giờ đó − 15 phút), bây giờ]`. Chưa có lượt nào ⇒ 30 ngày. Nhờ vậy L3 nghỉ nhiều đêm không sót bút toán lùi, dù làn vẫn chạy.
+
 - **Khi nào chạy:** phép chiếu P được so khi đêm nay làn của P đã xong, hoặc từ 04:30 dù làn chưa xong, để lệch vẫn lộ ra. Đã có lượt `Reconcile` **của hệ thống** (`RequestedBy` trống) `Succeeded` cho P trong đêm đó ⇒ không chạy lại; lượt do người gọi không tính. Lỗi ⇒ nhịp sau thử lại, tối đa **3** lượt một đêm, rồi thôi tới đêm sau với log `Error`.
+- **Hết hạn chờ khoá 3203** (`Lock:0001`), đều log `Warning` kèm `LockKey` và cộng 1 `lock_timeout_total{module=reporting}`:
+  - chưa so được ngày nào ⇒ là **bỏ nhịp**: 0 dòng `RepRunLog`, không tính vào trần 3 lượt;
+  - đã so một phần ⇒ dòng lượt `PartiallySucceeded`, **có** tính.
+- **Nhận biết lượt hệ thống:** `RequestedBy` trống. WP nào cấp `Reports.Reconcile` cho client không có người dùng thì phải đổi cách nhận biết này **trước**, nếu không lượt của client đó làm L3 bỏ đêm. Lượt đêm mang lý do `Đối chiếu hằng đêm`, khác lượt do người gọi; lý do chỉ để đọc, không dùng để nhận biết.
 - **"Đêm nay" xét theo giờ bắt đầu**, cho cả ba phép chiếu. Suy ra từ `D-740` (4); dòng đó chỉ viết cho L1.
   - Làn đã xong = ngày kinh doanh của `RptLaneMarks.ReadThroughUtc` bằng `ngayNhip` (§5.3). Dùng `LastSuccessAtUtc` thì lượt L1 của ngày D xong 00:30 ngày D+1 bị coi là của đêm D+1. L1 đêm D+1 mà lỗi thì L3 so ngay ngày D chưa được ghi, mở dòng lệch dù nhịp sau có thể ghi xong, và không so lại trong đêm đó. Nhịp L2 vắt qua nửa đêm cũng vậy.
   - Lượt `Reconcile` thuộc đêm nào, và đếm trần 3 lượt, theo `StartedAtUtc`. Dòng này tạo ở UoW cuối nên `BatDau` phải nhận giờ **lấy trước khi so**, không phải giờ tạo dòng.
@@ -471,6 +479,7 @@ Phần cuối là chỗ bắt sự kiện commit sau lúc chốt mà mốc trư�
 - **Khoá:** giữ `report:aggregate:{tenant}:{projection}` trong lúc so để không chen với nhịp L2, thử 2 giây, bận ⇒ nhịp sau. Mỗi (phép chiếu, ngày) một UoW, giữ khoá 3203. Mỗi phép chiếu một dòng `RepRunLog` `Reconcile`, tạo và kết thúc trong một UoW cuối nên không bao giờ kẹt `Running`.
 - **Lệch giả còn lại:** sự kiện mang giờ hôm qua mà ghi trong ít phút giữa nhịp L2 cuối và L3 vẫn ra lệch. Hiếm, đối chiếu đêm sau tự đóng.
 - **Trần ghi:** mỗi **lượt** đối chiếu ghi tối đa **200** dòng mới cho mỗi loại lệch của một ngày, trong một phép chiếu (`REP-003-Q28`, DEC `TIEN_LE`). Lượt sau ghi tiếp phần còn lại, nên một ngày có thể có hơn 200 dòng mở. Vượt trần thì log `Warning` kèm tổng thật, tức số lệch chưa có dòng mở trước khi cắt, và chốt kỳ vẫn bị chặn. Trần đặt ở chỗ **chèn**; danh sách lệch đưa vào `ChonDongDong` vẫn đủ, nếu cắt ở đó thì dòng còn lệch bị đóng nhầm.
+- **Log lệch mới** (`D-742`): mỗi (phép chiếu, ngày, `MismatchKind`) có lệch chưa mở ⇒ đúng **một** `Error` gộp: `RunId`, `Projection`, `FactDate`, `MismatchKind`, tổng thật trước khi cắt trần, `FactKey` và `Delta` của dòng đầu. Lệch đã có dòng mở thì không log lại. Đặt ở lõi nên đối chiếu tay và chốt kỳ cũng có; chốt kỳ thì `RunId` trống, và log ngay, không đợi commit.
 - **Chốt kỳ:** danh sách mặc định (R4) thêm ba phép chiếu, mỗi phép chiếu vào cùng lát với bộ so của nó. Hệ quả: kỳ mở chưa có số `REP-003` thì **không chốt được** (`0014`) tới khi rebuild (§7.3).
 - Chốt kỳ ghi `Information` với `DurationMs` tính từ lúc có khoá 3201 (NFR-013), và tách bốn phần của bộ so `TonKhoNgay`: `BalanceMs`, `MovementMs`, `CostMs`, `ReadModelMs`.
 
@@ -653,6 +662,8 @@ Hai điểm khác SRS:
    **Đổi giá vốn đã duyệt thì giá vốn hàng bán và lãi gộp không đổi.** Rebuild `BanHang` chỉ điền dòng đang thiếu; dòng đã chụp giữ giá cũ (`TongHopBaoCaoService.cs:547-563`, TC-84 của `REP-002`). Ví dụ đổi 100 thành 120: sau khi rebuild, giá trị tồn tính theo 120, giá vốn hàng bán vẫn theo 100, nên vòng quay và số ngày tồn kho chia hai số khác giá. `costMissingCount` không tăng và chốt kỳ không chặn, nên kế toán phải biết điều này trước khi đổi giá. Kỳ có cả hai trường hợp thì chạy chuỗi của hàng "lần đầu".
 
    Duyệt hoặc đổi giá vốn **sau** khi đã chốt: số của kỳ không đổi; đối chiếu có so lại ngày đó thì có dòng lệch mở, không chặn kỳ sau; mở lại kỳ là việc kế toán quyết.
+
+   **Trường hợp hở: kỳ chốt chưa từng được so `TonKhoNgay`**, vì chốt trước `WP-33` hoặc chốt lúc công tắc tắt. Kỳ đó có thể không có dòng tồn ngày nào. Khi có bút toán lùi thật vào kỳ, hoặc ngày của kỳ còn trong `LookbackNgay` ngày gần nhất, L3 báo lệch **cả ngày** được so, không riêng SKU bị chạm: tối đa 200 dòng mới mỗi loại mỗi ngày trong một lượt (§5.6). Các dòng này không chặn chốt kỳ sau. Muốn hết thì mở lại kỳ, rebuild, chốt lại.
 5. Trước release: `tools/data-migration/backfill-inventory.ps1` chế độ mặc định (chỉ đọc) phải 0 lệch (`D-721` (5)); đo NFR-013 bằng tay theo §11.
 
 Backfill SQL: không có. Contract: không có.
@@ -938,3 +949,4 @@ DEC tạm chốt tám câu đầu ngày 28/12/2026. Người ký ngày 29/12/202
 | v0.8 | 30/12/2026 | `N327`, `W33-2`, trước code lát 4b: chốt docreview vòng 11 #3–#7 (§5.3, §9.1). Kiểm `hanKhung` lần hai ngay trước pha 1; `Warning` gộp chỉ đếm tenant chưa chạy vì hết khung; lỗi trước pha 1 ghi đúng một dòng `Failed` theo `D-271`, `D-275` (khác đề xuất "0 dòng" của docreview #6); tenant không có bút toán: chấp nhận tập 30 ngày mỗi đêm; năm ca test thêm, có `lock_timeout_total`. Hợp đồng, schema, công thức không đổi; 4b vẫn không migration |
 | v0.9 | 30/12/2026 | `N328`, `W33-2`: chỉ làm rõ log khi chủ lượt hết hạn khoá (§3.2, bảng theo pha), khớp SRS v0.17. Pha 2: L1/L2 log `Warning`, rebuild log `Error`, đều kèm `LockKey` (`REP-003-Q26`, theo `D-579` (3)). Pha 3: log `Error` kèm `LockKey` (`REP-003-Q27`, theo `D-732`). Hợp đồng, schema, công thức không đổi |
 | v0.10 | 30/12/2026 | `N328`, `W33-2`, khớp SRS v0.18. Trần 200 dòng lệch mới tính theo **lượt** đối chiếu (`REP-003-Q28`): §5.6, §9.1, V31. Áp `D-741`: công tắc tắt thì đối chiếu chỉ định phép chiếu `REP-003` ⇒ `0013` (§10, bảng "Hành vi tạm" §9.1). Lát 5 cắt thành 5a và 5b, chia test theo từng lát (§9.1). DTO, schema, công thức không đổi |
+| v0.11 | 30/12/2026 | `N329`, `W33-2`, lát 5b, khớp SRS v0.19. §5.6: hết hạn khoá 3203 khi chưa so ngày nào là bỏ nhịp; "ngày làn vừa ghi" không gồm rebuild; định nghĩa bút toán lùi chạm kỳ chốt; cách nhận biết và lý do của lượt đêm; log lệch mới gộp theo `D-742`. Ghi theo code: cửa sổ đọc của L3, trần 62.000 mục khi tra giá vốn. §7.3: trường hợp hở của kỳ chốt chưa từng so `TonKhoNgay`. Hợp đồng, schema, công thức không đổi |
