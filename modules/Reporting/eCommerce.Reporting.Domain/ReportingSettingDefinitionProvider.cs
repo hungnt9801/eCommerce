@@ -24,6 +24,16 @@ public static class ReportingSettingNames
 
     public const int StaleSecondsMacDinh = 900;
 
+    /// <summary>Công tắc làn trong ngày của hiệu suất kênh (`D-178`, `REP-003-arch` §5.5).</summary>
+    public const string KenhTrongNgay = "Reporting.KenhTrongNgay";
+
+    /// <summary>Nhịp job từ mức này trở lên thì không còn gọi là "trong ngày": làn kênh chạy cùng làn đêm.</summary>
+    public const int NhipToiDaCuaLanTrongNgayPhut = 15;
+
+    /// <summary>Làn kênh chạy trong ngày ⇔ công tắc không tắt (sai giá trị ⇒ bật) VÀ nhịp job dưới trần.</summary>
+    public static bool DocKenhTrongNgay(string? congTac, string? nhipJobPhut)
+        => !(bool.TryParse(congTac, out var bat) && !bat) && DocNhipJobPhut(nhipJobPhut) < NhipToiDaCuaLanTrongNgayPhut;
+
     /// <summary>
     /// Trống, không phải số nguyên, &lt; 1 hoặc quá trần một lượt ⇒ mặc định. Quá trần mà dùng nguyên thì mọi lượt tự động ném
     /// `Reports:0003`, báo cáo đứng im vì một ô cấu hình sai.
@@ -68,7 +78,8 @@ public class ReportingSettingDefinitionProvider : SettingDefinitionProvider
         context.Add(
             Dinh(ReportingSettingNames.LookbackNgay, ReportingSettingNames.LookbackNgayMacDinh, theoTenant),
             Dinh(ReportingSettingNames.StaleSeconds, ReportingSettingNames.StaleSecondsMacDinh, theoTenant),
-            Dinh(ReportingSettingNames.NhipJobPhut, ReportingSettingNames.NhipJobPhutMacDinh, toanHeThong));
+            Dinh(ReportingSettingNames.NhipJobPhut, ReportingSettingNames.NhipJobPhutMacDinh, toanHeThong),
+            new SettingDefinition(ReportingSettingNames.KenhTrongNgay, "true").WithProviders(theoTenant));
     }
 
     private static SettingDefinition Dinh(string ten, int macDinh, string[] phamVi)

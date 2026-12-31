@@ -31,6 +31,8 @@ namespace eCommerce.Reporting;
 ///     `AbpAuthorizationException` ⇒ job **chết giữa đường** mà chỉ có log mới thấy. Worker gọi
 ///     <see cref="TongHopBaoCaoService"/> (dịch vụ miền, có `UnitOfWork` bọc ngoài).</item>
 /// </list>
+/// **LÀN KÊNH `REP-003`** (`REP-003-arch` §5.5): sau lượt của mỗi tenant, kể cả lượt lỗi hay bỏ, chạy <see cref="LanHieuSuatKenh"/>
+/// ở scope DI riêng — fact đã commit vẫn đúng. Cùng nhịp job, không có nhịp thứ hai.
 /// 📌 `RunOnStart = true`: sau mỗi lần deploy, số liệu được cập nhật **ngay** thay vì trễ một nhịp.
 ///
 /// **LẶP TENANT** (`REP-002-arch` §5.7, `D-686`): mỗi nhịp chạy host rồi lần lượt từng tenant có dữ liệu. Mỗi tenant một scope DI,
@@ -54,7 +56,11 @@ public class ReportingAggregationWorker : AsyncPeriodicBackgroundWorkerBase
     protected override async Task DoWorkAsync(PeriodicBackgroundWorkerContext workerContext)
     {
         // 📌 **LOG VÔ ĐIỀU KIỆN Ở ĐẦU MỖI LƯỢT** — BẮT BUỘC cho mọi job (`inv-001` §27.3 + §43.4).
-        Logger.LogInformation("JOB ReportingAggregationWorker: bắt đầu một lượt (mốc {Moc}).", DateTime.UtcNow);
+        Logger.LogInformation("JOB ReportingAggregationWorker: bắt đầu một lượt (mốc {Moc}, {JobName}, {CorrelationId}).",
+            DateTime.UtcNow, nameof(ReportingAggregationWorker), PhamViNhip.MaMoi(out var maNhip));
+
+        using var phamVi = PhamViNhip.Mo(
+            Logger, workerContext.ServiceProvider, nameof(ReportingAggregationWorker), maNhip);
 
         foreach (var tenantId in await LietKeTenantAsync(workerContext.ServiceProvider))
         {
@@ -67,8 +73,13 @@ public class ReportingAggregationWorker : AsyncPeriodicBackgroundWorkerBase
                 // Lỗi ngoài phần tổng hợp (dựng scope, mở hay huỷ UoW): vẫn phải chạy tiếp tenant sau.
                 Logger.LogError(ex, "JOB ReportingAggregationWorker: lượt của tenant {TenantId} hỏng.", tenantId);
             }
+
+            // Sau khi UoW của lượt `REP-002` đã đóng.
+            await ChayLanKenhAsync(workerContext.ServiceProvider, tenantId);
         }
 
+        await LanTongHop.DatGaugeAsync(
+            workerContext.ServiceProvider, Logger, nameof(ReportingAggregationWorker), RepProjection.HieuSuatKenh);
         await DatNhipAsync(workerContext.ServiceProvider);
     }
 
@@ -148,6 +159,24 @@ public class ReportingAggregationWorker : AsyncPeriodicBackgroundWorkerBase
         if (loiChinh is not null)
         {
             await GhiDongLoiAsync(scope.ServiceProvider, uowManager, loiChinh);
+        }
+    }
+
+    private async Task ChayLanKenhAsync(IServiceProvider goc, Guid? tenantId)
+    {
+        try
+        {
+            using var scope = goc.CreateScope();
+
+            // Đổi tenant TRƯỚC khi lấy dịch vụ và mở UoW.
+            using var doiTenant = scope.ServiceProvider.GetRequiredService<ICurrentTenant>().Change(tenantId);
+
+            await scope.ServiceProvider.GetRequiredService<LanHieuSuatKenh>()
+                .ChayTrongNgayAsync(tenantId, nameof(ReportingAggregationWorker), Logger);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "JOB ReportingAggregationWorker: làn kênh của tenant {TenantId} hỏng.", tenantId);
         }
     }
 

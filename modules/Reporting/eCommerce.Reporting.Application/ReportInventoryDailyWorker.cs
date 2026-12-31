@@ -6,7 +6,6 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Volo.Abp;
 using Volo.Abp.BackgroundWorkers;
-using Volo.Abp.Data;
 using Volo.Abp.DistributedLocking;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Guids;
@@ -24,15 +23,13 @@ namespace eCommerce.Reporting;
 /// Làn L1 của `REP-003` (`REP-003-arch` §5.3): mỗi đêm tính ảnh tồn cuối ngày cho từng tenant, rồi đối chiếu đêm L3 (§5.6,
 /// <see cref="DoiChieuDem"/>). Chỉ BẮT ĐẦU việc trong khung
 /// <see cref="KhungGioDem"/>; việc đã bắt đầu thì chạy hết (`D-740`). Mốc của làn ở <see cref="RptLaneMark"/>, chỉ làn cập nhật.
+/// Làn kênh (<see cref="LanHieuSuatKenh"/>) chạy ở đây khi tenant không chạy nó trong ngày (`REP-003-arch` §5.5).
 /// </summary>
 public class ReportInventoryDailyWorker : AsyncPeriodicBackgroundWorkerBase
 {
     public const int NhipPhut = 5;
 
     private const int ChoKhoaLanGiay = 2;
-
-    /// <summary>Cửa sổ chồng so với mốc đọc trước: giờ ghi bút toán được gán trước lúc commit (`D-577` (2)).</summary>
-    private static readonly TimeSpan BienDocLai = TimeSpan.FromMinutes(15);
 
     private const RepProjection PhepChieu = RepProjection.TonKhoNgay;
 
@@ -126,8 +123,33 @@ public class ReportInventoryDailyWorker : AsyncPeriodicBackgroundWorkerBase
             return false;
         }
 
+        await ChayLanKenhBanDemAsync(goc, tenantId, ngayNhip, hanKhung);
         await ChayDoiChieuDemAsync(goc, tenantId, ngayNhip, hanKhung, gioLech);
         return true;
+    }
+
+    /// <summary>Chỉ khi công tắc L2 tắt hoặc nhịp job quá thưa. Lỗi không chặn đối chiếu đêm.</summary>
+    private async Task ChayLanKenhBanDemAsync(IServiceProvider goc, Guid? tenantId, DateOnly ngayNhip, DateTime hanKhung)
+    {
+        try
+        {
+            using var scope = goc.CreateScope();
+            var sp = scope.ServiceProvider;
+
+            using var doiTenant = sp.GetRequiredService<ICurrentTenant>().Change(tenantId);
+
+            if (await LanHieuSuatKenh.LaTrongNgayAsync(sp.GetRequiredService<ISettingProvider>()))
+            {
+                return;
+            }
+
+            await sp.GetRequiredService<LanHieuSuatKenh>()
+                .ChayBanDemAsync(tenantId, ngayNhip, hanKhung, nameof(ReportInventoryDailyWorker), Logger);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "JOB ReportInventoryDailyWorker: làn kênh của tenant {TenantId} hỏng.", tenantId);
+        }
     }
 
     /// <summary>L3 sau các làn của tenant. Một phép chiếu hỏng không chặn phép chiếu kế tiếp.</summary>
@@ -170,7 +192,7 @@ public class ReportInventoryDailyWorker : AsyncPeriodicBackgroundWorkerBase
 
         var mocRepo = sp.GetRequiredService<IRepository<RptLaneMark, Guid>>();
 
-        if (DaXong(await TimMocAsync(mocRepo, tenantId), ngayNhip, gioLech))
+        if (LanTongHop.DaXong(await LanTongHop.TimMocAsync(mocRepo, tenantId, PhepChieu), ngayNhip, gioLech))
         {
             return true;
         }
@@ -194,7 +216,10 @@ public class ReportInventoryDailyWorker : AsyncPeriodicBackgroundWorkerBase
         }
         catch (Exception ex)
         {
-            await GhiDongLoiAsync(sp, tenantId, runId, ngayNhip, ex);
+            await LanTongHop.GhiDongLoiAsync(
+                sp.GetRequiredService<IRepository<RepRunLog, Guid>>(), sp.GetRequiredService<IUnitOfWorkManager>(),
+                sp.GetRequiredService<IClock>(), sp.GetRequiredService<eCommerceMetrics>(), Logger,
+                nameof(ReportInventoryDailyWorker), tenantId, PhepChieu, runId, ngayNhip, ex);
             return true;
         }
     }
@@ -211,19 +236,11 @@ public class ReportInventoryDailyWorker : AsyncPeriodicBackgroundWorkerBase
         var dongHo = sp.GetRequiredService<IClock>();
         var uowManager = sp.GetRequiredService<IUnitOfWorkManager>();
         var mocRepo = sp.GetRequiredService<IRepository<RptLaneMark, Guid>>();
-        var moc = await TimMocAsync(mocRepo, tenantId);
-
-        if (moc is null)
-        {
-            using var uow = uowManager.Begin(requiresNew: true, isTransactional: true);
-
-            moc = new RptLaneMark(sp.GetRequiredService<IGuidGenerator>().Create(), tenantId, PhepChieu, BayGio(dongHo));
-            await mocRepo.InsertAsync(moc);
-            await uow.CompleteAsync();
-        }
+        var moc = await LanTongHop.LayHoacTaoMocAsync(
+            mocRepo, uowManager, sp.GetRequiredService<IGuidGenerator>(), dongHo, tenantId, PhepChieu);
 
         // Kiểm lại DƯỚI khoá: Host khác có thể vừa chạy xong.
-        if (DaXong(moc, ngayNhip, gioLech))
+        if (LanTongHop.DaXong(moc, ngayNhip, gioLech))
         {
             return true;
         }
@@ -244,7 +261,8 @@ public class ReportInventoryDailyWorker : AsyncPeriodicBackgroundWorkerBase
                 return false;
             }
 
-            var run = TaoRun(runId, tenantId, tap.CacNgay[0], tap.CacNgay[^1], tap.CacNgay.Count);
+            var run = LanTongHop.TaoRun(
+                runId, tenantId, PhepChieu, tap.CacNgay[0], tap.CacNgay[^1], tap.CacNgay.Count);
             var batDauDo = Stopwatch.GetTimestamp();
             var ketThuc = await sp.GetRequiredService<KhungLuotChay>()
                 .ChayAsync(run, tap.CacNgay, nameof(ReportInventoryDailyWorker), Logger, luotMoi: true);
@@ -277,13 +295,7 @@ public class ReportInventoryDailyWorker : AsyncPeriodicBackgroundWorkerBase
             }
         }
 
-        using (var uow = uowManager.Begin(requiresNew: true, isTransactional: true))
-        {
-            var dong = await mocRepo.GetAsync(moc.Id);
-            dong.GhiNhanThanhCong(batDau, BayGio(dongHo));
-            await mocRepo.UpdateAsync(dong);
-            await uow.CompleteAsync();
-        }
+        await LanTongHop.GhiNhanThanhCongAsync(mocRepo, uowManager, dongHo, moc.Id, batDau);
 
         return true;
     }
@@ -296,14 +308,7 @@ public class ReportInventoryDailyWorker : AsyncPeriodicBackgroundWorkerBase
     {
         var caiDat = sp.GetRequiredService<ISettingProvider>();
         var lookback = ReportingSettingNames.DocLookbackNgay(await caiDat.GetOrNullAsync(ReportingSettingNames.LookbackNgay));
-        var dauCuaSo = batDau.AddDays(-KhoangTongHop.SoNgayLanDau);
-
-        if (docToiUtc is { } docToi)
-        {
-            var theoLookback = batDau.AddDays(-lookback);
-            var theoMoc = Utc(docToi) - BienDocLai;
-            dauCuaSo = theoMoc < theoLookback ? theoMoc : theoLookback;
-        }
+        var dauCuaSo = LanTongHop.DauCuaSo(batDau, docToiUtc, lookback);
 
         try
         {
@@ -347,50 +352,6 @@ public class ReportInventoryDailyWorker : AsyncPeriodicBackgroundWorkerBase
     }
 
     /// <summary>
-    /// Nhịp của một tenant hỏng ngoài khung ba pha: đúng một dòng `Failed` ở UoW riêng (`D-271`, `D-275`). Lượt đã qua pha 1 thì
-    /// đã có dòng mang <paramref name="runId"/>, chỉ log.
-    /// </summary>
-    private async Task GhiDongLoiAsync(IServiceProvider sp, Guid? tenantId, Guid runId, DateOnly ngayNhip, Exception loi)
-    {
-        Logger.LogError(loi, "JOB ReportInventoryDailyWorker: lượt {RunId} của tenant {TenantId} hỏng.", runId, tenantId);
-
-        var daCoDong = false;
-
-        try
-        {
-            using var uow = sp.GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: true);
-            var repo = sp.GetRequiredService<IRepository<RepRunLog, Guid>>();
-
-            daCoDong = await repo.FindAsync(runId) is not null;
-
-            if (!daCoDong)
-            {
-                var luc = BayGio(sp.GetRequiredService<IClock>());
-                var run = TaoRun(runId, tenantId, ngayNhip, ngayNhip, 1);
-
-                run.BatDau(luc, Environment.MachineName);
-                run.ThatBai(NhatKyAggregate.MaLoi(loi), luc);
-                await repo.InsertAsync(run);
-            }
-
-            await uow.CompleteAsync();
-        }
-        catch (Exception loiGhi)
-        {
-            Logger.LogError(loiGhi,
-                "JOB ReportInventoryDailyWorker: KHÔNG ghi được dòng RepRunLog lỗi của lượt {RunId} (xem lỗi gốc ở trên).", runId);
-        }
-
-        if (!daCoDong)
-        {
-            sp.GetRequiredService<eCommerceMetrics>().ReportingProjectionFailed.Add(
-                1,
-                new KeyValuePair<string, object?>(eCommerceMetricTags.Projection, PhepChieu.MaChuoi()),
-                new KeyValuePair<string, object?>(eCommerceMetricTags.Reason, "error"));
-        }
-    }
-
-    /// <summary>
     /// Một dòng gộp mỗi nhịp: tenant bị khung chặn và các tenant đứng sau nó, trừ tenant đã xong đêm nay (`D-740` (3)).
     /// </summary>
     private async Task CanhBaoHetKhungAsync(IServiceProvider goc, IReadOnlyList<Guid?> conLai, DateOnly ngayNhip, int gioLech)
@@ -400,8 +361,8 @@ public class ReportInventoryDailyWorker : AsyncPeriodicBackgroundWorkerBase
         try
         {
             using var scope = goc.CreateScope();
-            var daXong = (await DocMocMoiTenantAsync(scope.ServiceProvider))
-                .Where(x => DaXong(x, ngayNhip, gioLech))
+            var daXong = (await LanTongHop.DocMocMoiTenantAsync(scope.ServiceProvider, PhepChieu))
+                .Where(x => LanTongHop.DaXong(x, ngayNhip, gioLech))
                 .Select(x => x.TenantId)
                 .ToHashSet();
 
@@ -419,59 +380,14 @@ public class ReportInventoryDailyWorker : AsyncPeriodicBackgroundWorkerBase
         }
     }
 
-    /// <summary>
-    /// Gauge đặt ở cuối mọi nhịp, đọc từ mốc đã lưu nên sống qua khởi động lại Host. Nhãn chỉ có phép chiếu ⇒ lấy tenant trễ
-    /// nhất.
-    /// </summary>
+    /// <summary>Gauge của hai làn worker này chạy; làn kênh chưa có mốc thì không đặt.</summary>
     private async Task DatGaugeAsync(IServiceProvider goc)
     {
-        try
-        {
-            using var scope = goc.CreateScope();
-            var sp = scope.ServiceProvider;
-            var mocs = await DocMocMoiTenantAsync(sp);
-
-            if (mocs.Count == 0)
-            {
-                return;
-            }
-
-            var cuNhat = mocs.Min(x => Utc(x.LastSuccessAtUtc ?? x.CreationTime));
-            var tre = (long)Math.Max(0, (BayGio(sp.GetRequiredService<IClock>()) - cuNhat).TotalSeconds);
-
-            sp.GetRequiredService<eCommerceMetrics>().SetReportingWatermarkLagSeconds(tre, PhepChieu.MaChuoi());
-        }
-        catch (Exception ex)
-        {
-            Logger.LogWarning(ex, "JOB ReportInventoryDailyWorker: không đặt được gauge độ trễ.");
-        }
+        await LanTongHop.DatGaugeAsync(goc, Logger, nameof(ReportInventoryDailyWorker), PhepChieu);
+        await LanTongHop.DatGaugeAsync(goc, Logger, nameof(ReportInventoryDailyWorker), RepProjection.HieuSuatKenh);
     }
 
-    private static async Task<List<RptLaneMark>> DocMocMoiTenantAsync(IServiceProvider sp)
-    {
-        // Worker chạy ở host: tắt filter tenant để thấy mốc của mọi tenant.
-        using var tatLoc = sp.GetRequiredService<IDataFilter>().Disable<IMultiTenant>();
+    private static DateTime BayGio(IClock dongHo) => LanTongHop.BayGio(dongHo);
 
-        return await sp.GetRequiredService<IRepository<RptLaneMark, Guid>>().GetListAsync(x => x.Projection == PhepChieu);
-    }
-
-    private static Task<RptLaneMark?> TimMocAsync(IRepository<RptLaneMark, Guid> repo, Guid? tenantId)
-        => repo.FindAsync(x => x.TenantId == tenantId && x.Projection == PhepChieu);
-
-    /// <summary>Theo ngày của giờ BẮT ĐẦU: lượt xong sau nửa đêm không được làm mất đêm kế tiếp (`D-740` (4)).</summary>
-    private static bool DaXong(RptLaneMark? moc, DateOnly ngayNhip, int gioLech)
-        => moc?.ReadThroughUtc is { } docToi && NgayKinhDoanh.TuUtc(docToi, gioLech) == ngayNhip;
-
-    private static RepRunLog TaoRun(Guid runId, Guid? tenantId, DateOnly tu, DateOnly den, int soNgay)
-        => new(
-            runId, RepRunLog.TenJob.Aggregate, PhepChieu, tu, den, soNgay, RepRunLog.LyDoHeThong.TongHopDinhKy, null,
-            RepIdempotency.AggregateRun(tenantId, PhepChieu, runId));
-
-    private static DateTime BayGio(IClock dongHo) => dongHo.Now.ToUniversalTime();
-
-    /// <summary>Mốc đọc từ DB luôn là UTC; bộ đọc sổ cái đòi `Kind = Utc`.</summary>
-    private static DateTime Utc(DateTime luc)
-        => luc.Kind == DateTimeKind.Local ? luc.ToUniversalTime() : DateTime.SpecifyKind(luc, DateTimeKind.Utc);
-
-    private static KeyValuePair<string, object?> TagModule() => new(eCommerceMetricTags.Module, "reporting");
+    private static KeyValuePair<string, object?> TagModule() => LanTongHop.TagModule();
 }

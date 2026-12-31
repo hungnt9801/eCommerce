@@ -55,7 +55,7 @@ public class DocOKenh : ITransientDependency
         var don = await DocDonAsync(dong.Select(x => x.OrderId).Distinct().ToList(), ct);
 
         // Cổng trả sự kiện có MỘT TRONG HAI mốc trong ngày; chỉ giữ sự kiện mà ngày đếm đúng là ngày này.
-        var suKien = (await DocSuKienAsync(dauUtc, cuoiUtc, ct))
+        var suKien = (await _don.DocHetSuKienAsync(dauUtc, cuoiUtc, ct))
             .Where(x => ThuocNgay(x.OccurredAtUtc, x.RecordedAtUtc))
             .Select(x => new SuKienKenh(x.ChannelCode, x.ChannelShopId, Loai(x.Kind)))
             .ToList();
@@ -105,35 +105,6 @@ public class DocOKenh : ITransientDependency
         }
 
         return don;
-    }
-
-    private async Task<List<OrderCountEventDto>> DocSuKienAsync(DateTime fromUtc, DateTime toUtc, CancellationToken ct)
-    {
-        var suKien = new List<OrderCountEventDto>();
-        OrderCountEventDto? cuoi = null;
-
-        while (true)
-        {
-            var trang = await _don.GetCountEventsAsync(
-                new GetOrderCountEventsInput
-                {
-                    FromUtc = fromUtc,
-                    ToUtc = toUtc,
-                    AfterRecordedAtUtc = cuoi?.RecordedAtUtc,
-                    AfterOrderId = cuoi?.OrderId,
-                    AfterKind = cuoi?.Kind
-                },
-                ct);
-
-            suKien.AddRange(trang.Items);
-
-            if (!trang.HasMore)
-            {
-                return suKien;
-            }
-
-            cuoi = trang.Items[^1];
-        }
     }
 
     private static LoaiSuKienKenh Loai(OrderCountKind loai) => loai switch
