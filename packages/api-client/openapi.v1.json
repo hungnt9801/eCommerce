@@ -461,6 +461,530 @@
         }
       }
     },
+    "/api/v1/reports/channel-performance": {
+      "get": {
+        "tags": [
+          "ChannelPerformanceReports"
+        ],
+        "parameters": [
+          {
+            "name": "TuNgay",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "DenNgay",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "ChannelCode",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ChannelShopId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "SkipCount",
+            "in": "query",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "MaxResultCount",
+            "in": "query",
+            "schema": {
+              "maximum": 500,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.Reporting.Channels.ChannelPerformancePageDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.Reporting.Channels.ChannelPerformancePageDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.Reporting.Channels.ChannelPerformancePageDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/channel-performance/margin": {
+      "get": {
+        "tags": [
+          "ChannelPerformanceReports"
+        ],
+        "parameters": [
+          {
+            "name": "TuNgay",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "DenNgay",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "ChannelCode",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ChannelShopId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "SkipCount",
+            "in": "query",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "MaxResultCount",
+            "in": "query",
+            "schema": {
+              "maximum": 500,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.Reporting.Channels.ChannelPerformanceMarginPageDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.Reporting.Channels.ChannelPerformanceMarginPageDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.Reporting.Channels.ChannelPerformanceMarginPageDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/channel-performance/summary": {
+      "get": {
+        "tags": [
+          "ChannelPerformanceReports"
+        ],
+        "parameters": [
+          {
+            "name": "TuNgay",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "DenNgay",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "ChannelCode",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ChannelShopId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "SkipCount",
+            "in": "query",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "MaxResultCount",
+            "in": "query",
+            "schema": {
+              "maximum": 500,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.Reporting.Channels.ChannelPerformanceSummaryDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.Reporting.Channels.ChannelPerformanceSummaryDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.Reporting.Channels.ChannelPerformanceSummaryDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/channel-performance/summary/margin": {
+      "get": {
+        "tags": [
+          "ChannelPerformanceReports"
+        ],
+        "parameters": [
+          {
+            "name": "TuNgay",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "DenNgay",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "ChannelCode",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ChannelShopId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "SkipCount",
+            "in": "query",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "MaxResultCount",
+            "in": "query",
+            "schema": {
+              "maximum": 500,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.Reporting.Channels.ChannelPerformanceSummaryMarginDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.Reporting.Channels.ChannelPerformanceSummaryMarginDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.Reporting.Channels.ChannelPerformanceSummaryMarginDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/channel-performance/trend": {
+      "get": {
+        "tags": [
+          "ChannelPerformanceReports"
+        ],
+        "parameters": [
+          {
+            "name": "DonVi",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/eCommerce.Reporting.DonViXuHuong"
+            }
+          },
+          {
+            "name": "TuNgay",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "DenNgay",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "ChannelCode",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ChannelShopId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "SkipCount",
+            "in": "query",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "MaxResultCount",
+            "in": "query",
+            "schema": {
+              "maximum": 500,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/eCommerce.Reporting.Channels.ChannelTrendPointDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/eCommerce.Reporting.Channels.ChannelTrendPointDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/eCommerce.Reporting.Channels.ChannelTrendPointDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/channel-performance/trend/margin": {
+      "get": {
+        "tags": [
+          "ChannelPerformanceReports"
+        ],
+        "parameters": [
+          {
+            "name": "DonVi",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/eCommerce.Reporting.DonViXuHuong"
+            }
+          },
+          {
+            "name": "TuNgay",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "DenNgay",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "ChannelCode",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ChannelShopId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "SkipCount",
+            "in": "query",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "MaxResultCount",
+            "in": "query",
+            "schema": {
+              "maximum": 500,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/eCommerce.Reporting.Channels.ChannelTrendMarginPointDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/eCommerce.Reporting.Channels.ChannelTrendMarginPointDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/eCommerce.Reporting.Channels.ChannelTrendMarginPointDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/customers": {
       "get": {
         "tags": [
@@ -22528,6 +23052,844 @@
         },
         "additionalProperties": false
       },
+      "eCommerce.Reporting.Channels.ChannelMarginTotalDto": {
+        "type": "object",
+        "properties": {
+          "channelCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "grossOrders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cancelledOrders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "returnedOrders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unitsSold": {
+            "type": "number",
+            "format": "double"
+          },
+          "revenueOrderCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "grossRevenueAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "discountAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "taxAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "shippingCollectedAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "channelFeeEstimatedAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "channelFeeActualAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "netRevenueAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "refundAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "aovAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "shippingFeeMissingCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "channelFeeMissingCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "costMissing": {
+            "type": "boolean"
+          },
+          "costMissingCellCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "settlementPending": {
+            "type": "boolean"
+          },
+          "codUnreconciled": {
+            "type": "boolean"
+          },
+          "hasUnclassifiedTaxSku": {
+            "type": "boolean"
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true
+          },
+          "grossMargin1Amount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "grossMargin2Amount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "eCommerce.Reporting.Channels.ChannelPerformanceDto": {
+        "type": "object",
+        "properties": {
+          "businessDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "channelCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "channelShopId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "channelShopName": {
+            "type": "string",
+            "nullable": true
+          },
+          "grossOrders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cancelledOrders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "returnedOrders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unitsSold": {
+            "type": "number",
+            "format": "double"
+          },
+          "revenueOrderCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "grossRevenueAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "discountAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "taxAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "shippingCollectedAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "channelFeeEstimatedAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "channelFeeActualAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "netRevenueAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "refundAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "aovAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "shippingFeeMissingCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "channelFeeMissingCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "costMissing": {
+            "type": "boolean"
+          },
+          "settlementPending": {
+            "type": "boolean"
+          },
+          "codUnreconciled": {
+            "type": "boolean"
+          },
+          "unclassifiedTaxSkuCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "eCommerce.Reporting.Channels.ChannelPerformanceMarginDto": {
+        "type": "object",
+        "properties": {
+          "businessDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "channelCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "channelShopId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "channelShopName": {
+            "type": "string",
+            "nullable": true
+          },
+          "grossOrders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cancelledOrders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "returnedOrders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unitsSold": {
+            "type": "number",
+            "format": "double"
+          },
+          "revenueOrderCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "grossRevenueAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "discountAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "taxAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "shippingCollectedAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "channelFeeEstimatedAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "channelFeeActualAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "netRevenueAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "refundAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "aovAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "shippingFeeMissingCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "channelFeeMissingCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "costMissing": {
+            "type": "boolean"
+          },
+          "settlementPending": {
+            "type": "boolean"
+          },
+          "codUnreconciled": {
+            "type": "boolean"
+          },
+          "unclassifiedTaxSkuCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true
+          },
+          "grossMargin1Amount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "grossMargin2Amount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "eCommerce.Reporting.Channels.ChannelPerformanceMarginPageDto": {
+        "type": "object",
+        "properties": {
+          "tuNgay": {
+            "type": "string",
+            "format": "date"
+          },
+          "denNgay": {
+            "type": "string",
+            "format": "date"
+          },
+          "latestRunStatus": {
+            "$ref": "#/components/schemas/eCommerce.Reporting.RepRunStatus"
+          },
+          "lastSuccessAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "isIntraday": {
+            "type": "boolean"
+          },
+          "readModelBeforeGrossMargin": {
+            "type": "boolean"
+          },
+          "feesNotAggregated": {
+            "type": "boolean"
+          },
+          "readModelBeforeChannelReport": {
+            "type": "boolean"
+          },
+          "hasOpenMismatch": {
+            "type": "boolean"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/eCommerce.Reporting.Channels.ChannelPerformanceMarginDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "eCommerce.Reporting.Channels.ChannelPerformancePageDto": {
+        "type": "object",
+        "properties": {
+          "tuNgay": {
+            "type": "string",
+            "format": "date"
+          },
+          "denNgay": {
+            "type": "string",
+            "format": "date"
+          },
+          "latestRunStatus": {
+            "$ref": "#/components/schemas/eCommerce.Reporting.RepRunStatus"
+          },
+          "lastSuccessAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "isIntraday": {
+            "type": "boolean"
+          },
+          "readModelBeforeGrossMargin": {
+            "type": "boolean"
+          },
+          "feesNotAggregated": {
+            "type": "boolean"
+          },
+          "readModelBeforeChannelReport": {
+            "type": "boolean"
+          },
+          "hasOpenMismatch": {
+            "type": "boolean"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/eCommerce.Reporting.Channels.ChannelPerformanceDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "eCommerce.Reporting.Channels.ChannelPerformanceSummaryDto": {
+        "type": "object",
+        "properties": {
+          "tuNgay": {
+            "type": "string",
+            "format": "date"
+          },
+          "denNgay": {
+            "type": "string",
+            "format": "date"
+          },
+          "latestRunStatus": {
+            "$ref": "#/components/schemas/eCommerce.Reporting.RepRunStatus"
+          },
+          "lastSuccessAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "isIntraday": {
+            "type": "boolean"
+          },
+          "readModelBeforeGrossMargin": {
+            "type": "boolean"
+          },
+          "feesNotAggregated": {
+            "type": "boolean"
+          },
+          "readModelBeforeChannelReport": {
+            "type": "boolean"
+          },
+          "hasOpenMismatch": {
+            "type": "boolean"
+          },
+          "total": {
+            "$ref": "#/components/schemas/eCommerce.Reporting.Channels.ChannelTotalDto"
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/eCommerce.Reporting.Channels.ChannelTotalDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "eCommerce.Reporting.Channels.ChannelPerformanceSummaryMarginDto": {
+        "type": "object",
+        "properties": {
+          "tuNgay": {
+            "type": "string",
+            "format": "date"
+          },
+          "denNgay": {
+            "type": "string",
+            "format": "date"
+          },
+          "latestRunStatus": {
+            "$ref": "#/components/schemas/eCommerce.Reporting.RepRunStatus"
+          },
+          "lastSuccessAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "isIntraday": {
+            "type": "boolean"
+          },
+          "readModelBeforeGrossMargin": {
+            "type": "boolean"
+          },
+          "feesNotAggregated": {
+            "type": "boolean"
+          },
+          "readModelBeforeChannelReport": {
+            "type": "boolean"
+          },
+          "hasOpenMismatch": {
+            "type": "boolean"
+          },
+          "total": {
+            "$ref": "#/components/schemas/eCommerce.Reporting.Channels.ChannelMarginTotalDto"
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/eCommerce.Reporting.Channels.ChannelMarginTotalDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "eCommerce.Reporting.Channels.ChannelTotalDto": {
+        "type": "object",
+        "properties": {
+          "channelCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "grossOrders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cancelledOrders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "returnedOrders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unitsSold": {
+            "type": "number",
+            "format": "double"
+          },
+          "revenueOrderCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "grossRevenueAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "discountAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "taxAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "shippingCollectedAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "channelFeeEstimatedAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "channelFeeActualAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "netRevenueAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "refundAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "aovAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "shippingFeeMissingCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "channelFeeMissingCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "costMissing": {
+            "type": "boolean"
+          },
+          "costMissingCellCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "settlementPending": {
+            "type": "boolean"
+          },
+          "codUnreconciled": {
+            "type": "boolean"
+          },
+          "hasUnclassifiedTaxSku": {
+            "type": "boolean"
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "eCommerce.Reporting.Channels.ChannelTrendMarginPointDto": {
+        "type": "object",
+        "properties": {
+          "channelCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "grossOrders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cancelledOrders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "returnedOrders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unitsSold": {
+            "type": "number",
+            "format": "double"
+          },
+          "revenueOrderCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "grossRevenueAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "discountAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "taxAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "shippingCollectedAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "channelFeeEstimatedAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "channelFeeActualAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "netRevenueAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "refundAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "aovAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "shippingFeeMissingCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "channelFeeMissingCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "costMissing": {
+            "type": "boolean"
+          },
+          "costMissingCellCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "settlementPending": {
+            "type": "boolean"
+          },
+          "codUnreconciled": {
+            "type": "boolean"
+          },
+          "hasUnclassifiedTaxSku": {
+            "type": "boolean"
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true
+          },
+          "tuNgay": {
+            "type": "string",
+            "format": "date"
+          },
+          "denNgay": {
+            "type": "string",
+            "format": "date"
+          },
+          "grossMargin1Amount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "grossMargin2Amount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "eCommerce.Reporting.Channels.ChannelTrendPointDto": {
+        "type": "object",
+        "properties": {
+          "channelCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "grossOrders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cancelledOrders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "returnedOrders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unitsSold": {
+            "type": "number",
+            "format": "double"
+          },
+          "revenueOrderCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "grossRevenueAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "discountAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "taxAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "shippingCollectedAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "channelFeeEstimatedAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "channelFeeActualAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "netRevenueAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "refundAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "aovAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "shippingFeeMissingCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "channelFeeMissingCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "costMissing": {
+            "type": "boolean"
+          },
+          "costMissingCellCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "settlementPending": {
+            "type": "boolean"
+          },
+          "codUnreconciled": {
+            "type": "boolean"
+          },
+          "hasUnclassifiedTaxSku": {
+            "type": "boolean"
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true
+          },
+          "tuNgay": {
+            "type": "string",
+            "format": "date"
+          },
+          "denNgay": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "additionalProperties": false
+      },
       "eCommerce.Reporting.ChayTongHopInput": {
         "type": "object",
         "properties": {
@@ -22628,6 +23990,15 @@
           }
         },
         "additionalProperties": false
+      },
+      "eCommerce.Reporting.DonViXuHuong": {
+        "enum": [
+          0,
+          1,
+          2
+        ],
+        "type": "integer",
+        "format": "int32"
       },
       "eCommerce.Reporting.DongTonKhoDto": {
         "type": "object",
@@ -25646,6 +27017,12 @@
     },
     {
       "name": "Channel"
+    },
+    {
+      "name": "ChannelPerformanceReport"
+    },
+    {
+      "name": "ChannelPerformanceReports"
     },
     {
       "name": "Checkout"

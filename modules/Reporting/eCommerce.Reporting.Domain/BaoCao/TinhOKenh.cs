@@ -154,7 +154,7 @@ public static class TinhOKenh
             phiSan?.Amount,
             rong.Amount,
             Money.Vnd(tienHoan).Amount,
-            don.Count == 0 ? null : decimal.Round((rong / don.Count).Amount, SoLeAov, MidpointRounding.AwayFromZero),
+            Aov(rong, don.Count),
             laiGop1?.Amount,
             laiGop2?.Amount,
             don.Count(x => x.PhiShipTra is null),
@@ -166,6 +166,14 @@ public static class TinhOKenh
             don.Any(x => x.Cod is not 0m
                 && x.DoiSoat is ReconciliationStatus.AwaitingReconcile or ReconciliationStatus.Mismatched),
             dong.Select(x => x.Dong.Sku).Distinct(StringComparer.Ordinal).Count(skuChuaPhanLoai.Contains));
+    }
+
+    /// <summary>Một cài đặt cho AOV của ô và của số gộp (`D-574` (3)); không có đơn ⇒ trống.</summary>
+    public static decimal? Aov(Money doanhThuRong, int soDon)
+    {
+        ArgumentNullException.ThrowIfNull(doanhThuRong);
+
+        return soDon == 0 ? null : decimal.Round((doanhThuRong / soDon).Amount, SoLeAov, MidpointRounding.AwayFromZero);
     }
 
     /// <summary>Σ phí đã biết; không đơn nào có số ⇒ `null`, không ghi `0` thay "chưa biết".</summary>

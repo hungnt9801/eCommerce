@@ -336,6 +336,272 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/channel-performance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    TuNgay?: string;
+                    DenNgay?: string;
+                    ChannelCode?: string;
+                    ChannelShopId?: string;
+                    SkipCount?: number;
+                    MaxResultCount?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Reporting.Channels.ChannelPerformancePageDto"];
+                        "application/json": components["schemas"]["eCommerce.Reporting.Channels.ChannelPerformancePageDto"];
+                        "text/json": components["schemas"]["eCommerce.Reporting.Channels.ChannelPerformancePageDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/channel-performance/margin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    TuNgay?: string;
+                    DenNgay?: string;
+                    ChannelCode?: string;
+                    ChannelShopId?: string;
+                    SkipCount?: number;
+                    MaxResultCount?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Reporting.Channels.ChannelPerformanceMarginPageDto"];
+                        "application/json": components["schemas"]["eCommerce.Reporting.Channels.ChannelPerformanceMarginPageDto"];
+                        "text/json": components["schemas"]["eCommerce.Reporting.Channels.ChannelPerformanceMarginPageDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/channel-performance/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    TuNgay?: string;
+                    DenNgay?: string;
+                    ChannelCode?: string;
+                    ChannelShopId?: string;
+                    SkipCount?: number;
+                    MaxResultCount?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Reporting.Channels.ChannelPerformanceSummaryDto"];
+                        "application/json": components["schemas"]["eCommerce.Reporting.Channels.ChannelPerformanceSummaryDto"];
+                        "text/json": components["schemas"]["eCommerce.Reporting.Channels.ChannelPerformanceSummaryDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/channel-performance/summary/margin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    TuNgay?: string;
+                    DenNgay?: string;
+                    ChannelCode?: string;
+                    ChannelShopId?: string;
+                    SkipCount?: number;
+                    MaxResultCount?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Reporting.Channels.ChannelPerformanceSummaryMarginDto"];
+                        "application/json": components["schemas"]["eCommerce.Reporting.Channels.ChannelPerformanceSummaryMarginDto"];
+                        "text/json": components["schemas"]["eCommerce.Reporting.Channels.ChannelPerformanceSummaryMarginDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/channel-performance/trend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    DonVi?: components["schemas"]["eCommerce.Reporting.DonViXuHuong"];
+                    TuNgay?: string;
+                    DenNgay?: string;
+                    ChannelCode?: string;
+                    ChannelShopId?: string;
+                    SkipCount?: number;
+                    MaxResultCount?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Reporting.Channels.ChannelTrendPointDto"][];
+                        "application/json": components["schemas"]["eCommerce.Reporting.Channels.ChannelTrendPointDto"][];
+                        "text/json": components["schemas"]["eCommerce.Reporting.Channels.ChannelTrendPointDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/channel-performance/trend/margin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    DonVi?: components["schemas"]["eCommerce.Reporting.DonViXuHuong"];
+                    TuNgay?: string;
+                    DenNgay?: string;
+                    ChannelCode?: string;
+                    ChannelShopId?: string;
+                    SkipCount?: number;
+                    MaxResultCount?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Reporting.Channels.ChannelTrendMarginPointDto"][];
+                        "application/json": components["schemas"]["eCommerce.Reporting.Channels.ChannelTrendMarginPointDto"][];
+                        "text/json": components["schemas"]["eCommerce.Reporting.Channels.ChannelTrendMarginPointDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/customers": {
         parameters: {
             query?: never;
@@ -11055,6 +11321,352 @@ export interface components {
             dinhNghiaTien?: string | null;
             diem?: components["schemas"]["eCommerce.Reporting.DiemDoanhThuDto"][] | null;
         };
+        "eCommerce.Reporting.Channels.ChannelMarginTotalDto": {
+            channelCode?: string | null;
+            /** Format: int32 */
+            grossOrders?: number;
+            /** Format: int32 */
+            cancelledOrders?: number;
+            /** Format: int32 */
+            returnedOrders?: number;
+            /** Format: double */
+            unitsSold?: number;
+            /** Format: int32 */
+            revenueOrderCount?: number;
+            /** Format: double */
+            grossRevenueAmount?: number;
+            /** Format: double */
+            discountAmount?: number;
+            /** Format: double */
+            taxAmount?: number;
+            /** Format: double */
+            shippingCollectedAmount?: number;
+            /** Format: double */
+            channelFeeEstimatedAmount?: number | null;
+            /** Format: double */
+            channelFeeActualAmount?: number | null;
+            /** Format: double */
+            netRevenueAmount?: number;
+            /** Format: double */
+            refundAmount?: number;
+            /** Format: double */
+            aovAmount?: number | null;
+            /** Format: int32 */
+            shippingFeeMissingCount?: number;
+            /** Format: int32 */
+            channelFeeMissingCount?: number;
+            costMissing?: boolean;
+            /** Format: int32 */
+            costMissingCellCount?: number;
+            settlementPending?: boolean;
+            codUnreconciled?: boolean;
+            hasUnclassifiedTaxSku?: boolean;
+            currency?: string | null;
+            /** Format: double */
+            grossMargin1Amount?: number | null;
+            /** Format: double */
+            grossMargin2Amount?: number | null;
+        };
+        "eCommerce.Reporting.Channels.ChannelPerformanceDto": {
+            /** Format: date */
+            businessDate?: string;
+            channelCode?: string | null;
+            /** Format: uuid */
+            channelShopId?: string | null;
+            channelShopName?: string | null;
+            /** Format: int32 */
+            grossOrders?: number;
+            /** Format: int32 */
+            cancelledOrders?: number;
+            /** Format: int32 */
+            returnedOrders?: number;
+            /** Format: double */
+            unitsSold?: number;
+            /** Format: int32 */
+            revenueOrderCount?: number;
+            /** Format: double */
+            grossRevenueAmount?: number;
+            /** Format: double */
+            discountAmount?: number;
+            /** Format: double */
+            taxAmount?: number;
+            /** Format: double */
+            shippingCollectedAmount?: number;
+            /** Format: double */
+            channelFeeEstimatedAmount?: number | null;
+            /** Format: double */
+            channelFeeActualAmount?: number | null;
+            /** Format: double */
+            netRevenueAmount?: number;
+            /** Format: double */
+            refundAmount?: number;
+            /** Format: double */
+            aovAmount?: number | null;
+            /** Format: int32 */
+            shippingFeeMissingCount?: number;
+            /** Format: int32 */
+            channelFeeMissingCount?: number;
+            costMissing?: boolean;
+            settlementPending?: boolean;
+            codUnreconciled?: boolean;
+            /** Format: int32 */
+            unclassifiedTaxSkuCount?: number;
+            currency?: string | null;
+        };
+        "eCommerce.Reporting.Channels.ChannelPerformanceMarginDto": {
+            /** Format: date */
+            businessDate?: string;
+            channelCode?: string | null;
+            /** Format: uuid */
+            channelShopId?: string | null;
+            channelShopName?: string | null;
+            /** Format: int32 */
+            grossOrders?: number;
+            /** Format: int32 */
+            cancelledOrders?: number;
+            /** Format: int32 */
+            returnedOrders?: number;
+            /** Format: double */
+            unitsSold?: number;
+            /** Format: int32 */
+            revenueOrderCount?: number;
+            /** Format: double */
+            grossRevenueAmount?: number;
+            /** Format: double */
+            discountAmount?: number;
+            /** Format: double */
+            taxAmount?: number;
+            /** Format: double */
+            shippingCollectedAmount?: number;
+            /** Format: double */
+            channelFeeEstimatedAmount?: number | null;
+            /** Format: double */
+            channelFeeActualAmount?: number | null;
+            /** Format: double */
+            netRevenueAmount?: number;
+            /** Format: double */
+            refundAmount?: number;
+            /** Format: double */
+            aovAmount?: number | null;
+            /** Format: int32 */
+            shippingFeeMissingCount?: number;
+            /** Format: int32 */
+            channelFeeMissingCount?: number;
+            costMissing?: boolean;
+            settlementPending?: boolean;
+            codUnreconciled?: boolean;
+            /** Format: int32 */
+            unclassifiedTaxSkuCount?: number;
+            currency?: string | null;
+            /** Format: double */
+            grossMargin1Amount?: number | null;
+            /** Format: double */
+            grossMargin2Amount?: number | null;
+        };
+        "eCommerce.Reporting.Channels.ChannelPerformanceMarginPageDto": {
+            /** Format: date */
+            tuNgay?: string;
+            /** Format: date */
+            denNgay?: string;
+            latestRunStatus?: components["schemas"]["eCommerce.Reporting.RepRunStatus"];
+            /** Format: date-time */
+            lastSuccessAtUtc?: string | null;
+            isIntraday?: boolean;
+            readModelBeforeGrossMargin?: boolean;
+            feesNotAggregated?: boolean;
+            readModelBeforeChannelReport?: boolean;
+            hasOpenMismatch?: boolean;
+            /** Format: int64 */
+            totalCount?: number;
+            items?: components["schemas"]["eCommerce.Reporting.Channels.ChannelPerformanceMarginDto"][] | null;
+        };
+        "eCommerce.Reporting.Channels.ChannelPerformancePageDto": {
+            /** Format: date */
+            tuNgay?: string;
+            /** Format: date */
+            denNgay?: string;
+            latestRunStatus?: components["schemas"]["eCommerce.Reporting.RepRunStatus"];
+            /** Format: date-time */
+            lastSuccessAtUtc?: string | null;
+            isIntraday?: boolean;
+            readModelBeforeGrossMargin?: boolean;
+            feesNotAggregated?: boolean;
+            readModelBeforeChannelReport?: boolean;
+            hasOpenMismatch?: boolean;
+            /** Format: int64 */
+            totalCount?: number;
+            items?: components["schemas"]["eCommerce.Reporting.Channels.ChannelPerformanceDto"][] | null;
+        };
+        "eCommerce.Reporting.Channels.ChannelPerformanceSummaryDto": {
+            /** Format: date */
+            tuNgay?: string;
+            /** Format: date */
+            denNgay?: string;
+            latestRunStatus?: components["schemas"]["eCommerce.Reporting.RepRunStatus"];
+            /** Format: date-time */
+            lastSuccessAtUtc?: string | null;
+            isIntraday?: boolean;
+            readModelBeforeGrossMargin?: boolean;
+            feesNotAggregated?: boolean;
+            readModelBeforeChannelReport?: boolean;
+            hasOpenMismatch?: boolean;
+            total?: components["schemas"]["eCommerce.Reporting.Channels.ChannelTotalDto"];
+            channels?: components["schemas"]["eCommerce.Reporting.Channels.ChannelTotalDto"][] | null;
+        };
+        "eCommerce.Reporting.Channels.ChannelPerformanceSummaryMarginDto": {
+            /** Format: date */
+            tuNgay?: string;
+            /** Format: date */
+            denNgay?: string;
+            latestRunStatus?: components["schemas"]["eCommerce.Reporting.RepRunStatus"];
+            /** Format: date-time */
+            lastSuccessAtUtc?: string | null;
+            isIntraday?: boolean;
+            readModelBeforeGrossMargin?: boolean;
+            feesNotAggregated?: boolean;
+            readModelBeforeChannelReport?: boolean;
+            hasOpenMismatch?: boolean;
+            total?: components["schemas"]["eCommerce.Reporting.Channels.ChannelMarginTotalDto"];
+            channels?: components["schemas"]["eCommerce.Reporting.Channels.ChannelMarginTotalDto"][] | null;
+        };
+        "eCommerce.Reporting.Channels.ChannelTotalDto": {
+            channelCode?: string | null;
+            /** Format: int32 */
+            grossOrders?: number;
+            /** Format: int32 */
+            cancelledOrders?: number;
+            /** Format: int32 */
+            returnedOrders?: number;
+            /** Format: double */
+            unitsSold?: number;
+            /** Format: int32 */
+            revenueOrderCount?: number;
+            /** Format: double */
+            grossRevenueAmount?: number;
+            /** Format: double */
+            discountAmount?: number;
+            /** Format: double */
+            taxAmount?: number;
+            /** Format: double */
+            shippingCollectedAmount?: number;
+            /** Format: double */
+            channelFeeEstimatedAmount?: number | null;
+            /** Format: double */
+            channelFeeActualAmount?: number | null;
+            /** Format: double */
+            netRevenueAmount?: number;
+            /** Format: double */
+            refundAmount?: number;
+            /** Format: double */
+            aovAmount?: number | null;
+            /** Format: int32 */
+            shippingFeeMissingCount?: number;
+            /** Format: int32 */
+            channelFeeMissingCount?: number;
+            costMissing?: boolean;
+            /** Format: int32 */
+            costMissingCellCount?: number;
+            settlementPending?: boolean;
+            codUnreconciled?: boolean;
+            hasUnclassifiedTaxSku?: boolean;
+            currency?: string | null;
+        };
+        "eCommerce.Reporting.Channels.ChannelTrendMarginPointDto": {
+            channelCode?: string | null;
+            /** Format: int32 */
+            grossOrders?: number;
+            /** Format: int32 */
+            cancelledOrders?: number;
+            /** Format: int32 */
+            returnedOrders?: number;
+            /** Format: double */
+            unitsSold?: number;
+            /** Format: int32 */
+            revenueOrderCount?: number;
+            /** Format: double */
+            grossRevenueAmount?: number;
+            /** Format: double */
+            discountAmount?: number;
+            /** Format: double */
+            taxAmount?: number;
+            /** Format: double */
+            shippingCollectedAmount?: number;
+            /** Format: double */
+            channelFeeEstimatedAmount?: number | null;
+            /** Format: double */
+            channelFeeActualAmount?: number | null;
+            /** Format: double */
+            netRevenueAmount?: number;
+            /** Format: double */
+            refundAmount?: number;
+            /** Format: double */
+            aovAmount?: number | null;
+            /** Format: int32 */
+            shippingFeeMissingCount?: number;
+            /** Format: int32 */
+            channelFeeMissingCount?: number;
+            costMissing?: boolean;
+            /** Format: int32 */
+            costMissingCellCount?: number;
+            settlementPending?: boolean;
+            codUnreconciled?: boolean;
+            hasUnclassifiedTaxSku?: boolean;
+            currency?: string | null;
+            /** Format: date */
+            tuNgay?: string;
+            /** Format: date */
+            denNgay?: string;
+            /** Format: double */
+            grossMargin1Amount?: number | null;
+            /** Format: double */
+            grossMargin2Amount?: number | null;
+        };
+        "eCommerce.Reporting.Channels.ChannelTrendPointDto": {
+            channelCode?: string | null;
+            /** Format: int32 */
+            grossOrders?: number;
+            /** Format: int32 */
+            cancelledOrders?: number;
+            /** Format: int32 */
+            returnedOrders?: number;
+            /** Format: double */
+            unitsSold?: number;
+            /** Format: int32 */
+            revenueOrderCount?: number;
+            /** Format: double */
+            grossRevenueAmount?: number;
+            /** Format: double */
+            discountAmount?: number;
+            /** Format: double */
+            taxAmount?: number;
+            /** Format: double */
+            shippingCollectedAmount?: number;
+            /** Format: double */
+            channelFeeEstimatedAmount?: number | null;
+            /** Format: double */
+            channelFeeActualAmount?: number | null;
+            /** Format: double */
+            netRevenueAmount?: number;
+            /** Format: double */
+            refundAmount?: number;
+            /** Format: double */
+            aovAmount?: number | null;
+            /** Format: int32 */
+            shippingFeeMissingCount?: number;
+            /** Format: int32 */
+            channelFeeMissingCount?: number;
+            costMissing?: boolean;
+            /** Format: int32 */
+            costMissingCellCount?: number;
+            settlementPending?: boolean;
+            codUnreconciled?: boolean;
+            hasUnclassifiedTaxSku?: boolean;
+            currency?: string | null;
+            /** Format: date */
+            tuNgay?: string;
+            /** Format: date */
+            denNgay?: string;
+        };
         "eCommerce.Reporting.ChayTongHopInput": {
             /** Format: date */
             tuNgay?: string | null;
@@ -11098,6 +11710,11 @@ export interface components {
             /** Format: int32 */
             soChungTu?: number;
         };
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "eCommerce.Reporting.DonViXuHuong": 0 | 1 | 2;
         "eCommerce.Reporting.DongTonKhoDto": {
             /** Format: uuid */
             warehouseId?: string;
