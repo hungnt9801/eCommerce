@@ -59,4 +59,29 @@ public class RptInventoryTurnover : Entity<Guid>, IMultiTenant
     public Guid RunId { get; protected set; }
 
     protected RptInventoryTurnover() { }
+
+    public RptInventoryTurnover(Guid id, Guid? tenantId, KyVongQuay ky, DongVongQuay dong, Guid runId) : base(id)
+    {
+        ArgumentNullException.ThrowIfNull(ky);
+        ArgumentNullException.ThrowIfNull(dong);
+
+        TenantId = tenantId;
+        PeriodStart = ky.Tu;
+        PeriodEnd = ky.Den;
+        WarehouseId = dong.KhoId;
+        Sku = dong.Sku;
+        OpeningQty = dong.OpeningQty;
+        ClosingQty = dong.ClosingQty;
+        AverageQty = dong.AverageQty;
+        CogsAmount = dong.CogsAmount;
+        OpeningValueAmount = dong.OpeningValueAmount;
+        ClosingValueAmount = dong.ClosingValueAmount;
+        TurnoverRatio = dong.TurnoverRatio;
+        DaysOfInventory = dong.DaysOfInventory;
+        MovementClass = dong.MovementClass;
+        CoveredDays = dong.CoveredDays;
+        CostMissing = dong.CostMissing;
+        Currency = eCommerce.Kernel.Money.Currency.Vnd.Code;
+        RunId = runId;
+    }
 }

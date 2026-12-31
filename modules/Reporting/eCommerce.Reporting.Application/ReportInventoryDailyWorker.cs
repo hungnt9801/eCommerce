@@ -20,8 +20,8 @@ using Volo.Abp.Uow;
 namespace eCommerce.Reporting;
 
 /// <summary>
-/// Làn L1 của `REP-003` (`REP-003-arch` §5.3): mỗi đêm tính ảnh tồn cuối ngày cho từng tenant, rồi đối chiếu đêm L3 (§5.6,
-/// <see cref="DoiChieuDem"/>). Chỉ BẮT ĐẦU việc trong khung
+/// Làn L1 của `REP-003` (`REP-003-arch` §5.3): mỗi đêm tính ảnh tồn cuối ngày cho từng tenant, rồi vòng quay
+/// (<see cref="LanVongQuay"/>), rồi đối chiếu đêm L3 (§5.6, <see cref="DoiChieuDem"/>). Chỉ BẮT ĐẦU việc trong khung
 /// <see cref="KhungGioDem"/>; việc đã bắt đầu thì chạy hết (`D-740`). Mốc của làn ở <see cref="RptLaneMark"/>, chỉ làn cập nhật.
 /// Làn kênh (<see cref="LanHieuSuatKenh"/>) chạy ở đây khi tenant không chạy nó trong ngày (`REP-003-arch` §5.5).
 /// </summary>
@@ -123,9 +123,29 @@ public class ReportInventoryDailyWorker : AsyncPeriodicBackgroundWorkerBase
             return false;
         }
 
+        await ChayLanVongQuayAsync(goc, tenantId, ngayNhip, hanKhung);
         await ChayLanKenhBanDemAsync(goc, tenantId, ngayNhip, hanKhung);
         await ChayDoiChieuDemAsync(goc, tenantId, ngayNhip, hanKhung, gioLech);
         return true;
+    }
+
+    /// <summary>Sau ảnh tồn. Lỗi không chặn làn kênh và đối chiếu đêm.</summary>
+    private async Task ChayLanVongQuayAsync(IServiceProvider goc, Guid? tenantId, DateOnly ngayNhip, DateTime hanKhung)
+    {
+        try
+        {
+            using var scope = goc.CreateScope();
+            var sp = scope.ServiceProvider;
+
+            using var doiTenant = sp.GetRequiredService<ICurrentTenant>().Change(tenantId);
+
+            await sp.GetRequiredService<LanVongQuay>()
+                .ChayBanDemAsync(tenantId, ngayNhip, hanKhung, nameof(ReportInventoryDailyWorker), Logger);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "JOB ReportInventoryDailyWorker: làn vòng quay của tenant {TenantId} hỏng.", tenantId);
+        }
     }
 
     /// <summary>Chỉ khi công tắc L2 tắt hoặc nhịp job quá thưa. Lỗi không chặn đối chiếu đêm.</summary>
@@ -380,10 +400,11 @@ public class ReportInventoryDailyWorker : AsyncPeriodicBackgroundWorkerBase
         }
     }
 
-    /// <summary>Gauge của hai làn worker này chạy; làn kênh chưa có mốc thì không đặt.</summary>
+    /// <summary>Gauge của ba làn worker này chạy; làn chưa có mốc thì không đặt.</summary>
     private async Task DatGaugeAsync(IServiceProvider goc)
     {
         await LanTongHop.DatGaugeAsync(goc, Logger, nameof(ReportInventoryDailyWorker), PhepChieu);
+        await LanTongHop.DatGaugeAsync(goc, Logger, nameof(ReportInventoryDailyWorker), RepProjection.VongQuay);
         await LanTongHop.DatGaugeAsync(goc, Logger, nameof(ReportInventoryDailyWorker), RepProjection.HieuSuatKenh);
     }
 
