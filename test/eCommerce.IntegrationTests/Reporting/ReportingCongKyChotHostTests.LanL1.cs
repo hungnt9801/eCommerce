@@ -31,9 +31,11 @@ public partial class ReportingCongKyChotHostTests
     private Task<(List<RepRunLog> Luot, RptLaneMark Moc, List<RptInventoryDailySnapshot> Anh)> DocLanAsync(Guid tenant)
         => TrongUowAsync(async sp => (
             (await sp.GetRequiredService<IRepository<RepRunLog, Guid>>()
-                .GetListAsync(x => x.TenantId == tenant && x.JobName == RepRunLog.TenJob.Aggregate))
+                .GetListAsync(x => x.TenantId == tenant && x.JobName == RepRunLog.TenJob.Aggregate
+                    && x.Projection == RepProjection.TonKhoNgay))
                 .OrderBy(x => x.StartedAtUtc).ToList(),
-            (await sp.GetRequiredService<IRepository<RptLaneMark, Guid>>().GetListAsync(x => x.TenantId == tenant)).Single(),
+            (await sp.GetRequiredService<IRepository<RptLaneMark, Guid>>()
+                .GetListAsync(x => x.TenantId == tenant && x.Projection == RepProjection.TonKhoNgay)).Single(),
             await sp.GetRequiredService<IRepository<RptInventoryDailySnapshot, Guid>>().GetListAsync(x => x.TenantId == tenant)),
             tenant);
 

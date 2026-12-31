@@ -94,13 +94,13 @@ public class ReportInventoryDailyWorkerTests
         public Task ChayAsync(PeriodicBackgroundWorkerContext context) => DoWorkAsync(context);
     }
 
-    private sealed class BoGhiGia(TenantBaoCaoGia tenant) : IBoGhiO
+    private sealed class BoGhiGia(TenantBaoCaoGia tenant, RepProjection phepChieu = PhepChieu) : IBoGhiO
     {
         public List<(Guid? Tenant, DateOnly Ngay)> DaGoi { get; } = [];
 
         public Func<DateOnly, long> Ghi { get; set; } = _ => 1;
 
-        public RepProjection Projection => PhepChieu;
+        public RepProjection Projection => phepChieu;
 
         public Task<long> GhiNgayAsync(DateOnly ngay, IReadOnlyList<KyDaChot> kyChot, Guid runId, CancellationToken ct)
         {
@@ -191,6 +191,7 @@ public class ReportInventoryDailyWorkerTests
         {
             CacTenant = tenant.Length == 0 ? [null] : tenant;
             BoGhi = new BoGhiGia(Tenant);
+            BoGhiVong = new BoGhiGia(Tenant, RepProjection.VongQuay);
             SoCai = new SoCaiGia(Tenant);
             Cong = new CongKyChotGia(KyChot);
             Dem = new DemMetric(new eCommerceMetrics());
@@ -207,6 +208,11 @@ public class ReportInventoryDailyWorkerTests
         public RepoBaoCaoGia<RepPeriodClose> KyChot { get; } = new();
         public CongKyChotGia Cong { get; }
         public BoGhiGia BoGhi { get; }
+
+        /// <summary>Bộ ghi của làn vòng quay, chạy sau ảnh tồn trong cùng nhịp đêm.</summary>
+        public BoGhiGia BoGhiVong { get; }
+        public RepoBaoCaoGia<RptInventoryTurnover> VongQuay { get; } = new();
+        public RepoBaoCaoGia<RptAggDailySales> DoanhThu { get; } = new();
         public SoCaiGia SoCai { get; }
         public KhoaPgGia KhoaPg { get; } = new();
         public KhoaRedisGia Redis { get; } = new();
@@ -234,7 +240,12 @@ public class ReportInventoryDailyWorkerTests
             Moc.Them(moc);
         }
 
-        public RptLaneMark? MocCua(Guid? tenant) => Moc.TatCa.SingleOrDefault(x => x.TenantId == tenant);
+        /// <summary>Mốc của làn L1; làn vòng quay có mốc riêng (<see cref="MocVongCua"/>).</summary>
+        public RptLaneMark? MocCua(Guid? tenant)
+            => Moc.TatCa.SingleOrDefault(x => x.TenantId == tenant && x.Projection == PhepChieu);
+
+        public RptLaneMark? MocVongCua(Guid? tenant)
+            => Moc.TatCa.SingleOrDefault(x => x.TenantId == tenant && x.Projection == RepProjection.VongQuay);
 
         public List<(LogLevel Muc, string Noi, Dictionary<string, object?> Truong)> CanhBao(string chua)
             => Log.Dong.Where(x => x.Muc == LogLevel.Warning && x.Noi.Contains(chua, StringComparison.Ordinal)).ToList();
@@ -296,6 +307,10 @@ public class ReportInventoryDailyWorkerTests
                 services.AddSingleton<IKhoaBaoCao>(KhoaPg);
                 services.AddSingleton<IStockLedgerReportReader>(SoCai);
                 services.AddSingleton<IBoGhiO>(BoGhi);
+                services.AddSingleton<IBoGhiO>(BoGhiVong);
+                services.AddSingleton<IRepository<RptInventoryTurnover, Guid>>(VongQuay);
+                services.AddSingleton<IRepository<RptAggDailySales, Guid>>(DoanhThu);
+                services.AddTransient<LanVongQuay>();
                 services.AddTransient<KhungLuotChay>();
                 services.AddTransient<DonLuotChet>();
 
@@ -318,6 +333,60 @@ public class ReportInventoryDailyWorkerTests
             _sp?.Dispose();
             Dem.Dispose();
         }
+    }
+
+    // ═════════════════════════ Làn vòng quay trong nhịp đêm (`REP-003-arch` §5.3, lát 8) ═════════════════════════
+
+    [Fact]
+    public async Task VongQuay_chay_sau_anh_ton_trong_cung_nhip__moc_va_gauge_rieng()
+    {
+        using var m = new Moi();
+        m.CoAnh(null, D(12));                        // tuần 07–13 đã kết thúc, chưa có dòng vòng quay
+        var thuTu = new List<string>();
+        m.BoGhi.Ghi = _ =>
+        {
+            thuTu.Add("ton");
+            return 1;
+        };
+        m.BoGhiVong.Ghi = _ =>
+        {
+            thuTu.Add("vong");
+            return 1;
+        };
+
+        await m.NhipAsync();
+
+        Assert.Equal([D(13)], m.BoGhiVong.DaGoi.Select(x => x.Ngay));
+        Assert.Equal("vong", thuTu[^1]);
+        Assert.Equal(1, thuTu.Count(x => x == "vong"));
+        Assert.Equal((DateTime?)Vn(20, 1, 0), m.MocVongCua(null)!.ReadThroughUtc);
+        Assert.Equal(0L, m.Gauge["vong-quay"]);
+    }
+
+    [Fact]
+    public async Task VongQuay_cho_khi_anh_ton_cua_dem_nay_chua_xong()
+    {
+        using var m = new Moi();
+        m.CoAnh(null, D(12));
+        m.BoGhi.Ghi = ngay => ngay == D(13) ? 1 : throw new InvalidOperationException("hỏng");
+
+        await m.NhipAsync();
+
+        Assert.Empty(m.BoGhiVong.DaGoi);
+        Assert.Null(m.MocVongCua(null));
+        Assert.DoesNotContain(m.Luot.TatCa, x => x.Projection == RepProjection.VongQuay);
+    }
+
+    [Fact]
+    public async Task VongQuay_cong_tac_tat__khong_chay()
+    {
+        using var m = new Moi { CongTac = false };
+        m.CoAnh(null, D(12));
+
+        await m.NhipAsync();
+
+        Assert.Empty(m.BoGhiVong.DaGoi);
+        Assert.Null(m.MocVongCua(null));
     }
 
     // ═════════════════════════ Khung giờ và `D-740` (TC-60) ═════════════════════════
@@ -450,7 +519,10 @@ public class ReportInventoryDailyWorkerTests
         m.BoGhi.Ghi = _ => 1;
         await m.NhipAsync(Vn(21, 1, 0));
 
-        Assert.Equal(2, m.Luot.TatCa.Count);
+        Assert.Equal(2, m.Luot.TatCa.Count(x => x.Projection == PhepChieu));
+        // Đêm 21 làn vòng quay còn tính tuần vừa kết thúc ngày 20.
+        Assert.Equal((D(20), D(20)), m.Luot.TatCa.Where(x => x.Projection == RepProjection.VongQuay)
+            .Select(x => (x.FromDate, x.ToDate)).Single());
         Assert.Single(m.CanhBao(Moi.QuaGio));
     }
 
@@ -526,7 +598,12 @@ public class ReportInventoryDailyWorkerTests
         m.CoAnh(null, D(18));
         m.Redis.Ban = _ =>
         {
-            m.CoMoc(null, Vn(20, 1, 0), Vn(20, 1, 1));
+            // Làn vòng quay xin khoá sau: chỉ chèn mốc của L1 một lần.
+            if (m.MocCua(null) is null)
+            {
+                m.CoMoc(null, Vn(20, 1, 0), Vn(20, 1, 1));
+            }
+
             return false;
         };
 
@@ -574,8 +651,11 @@ public class ReportInventoryDailyWorkerTests
         await m.NhipAsync(Vn(20, 1, 0));
         await m.NhipAsync(Vn(20, 1, 5));
 
-        var run = Assert.Single(m.Luot.TatCa);
+        // Mỗi làn đúng một lượt trong đêm: ảnh tồn 30 ngày, rồi vòng quay của các kỳ chạm những ngày đó.
+        var run = Assert.Single(m.Luot.TatCa, x => x.Projection == PhepChieu);
         Assert.Equal((RepRunStatus.Succeeded, 30, 0L), (run.Status, run.WindowsTotal, run.RowsWritten));
+        Assert.Single(m.Luot.TatCa, x => x.Projection == RepProjection.VongQuay);
+        Assert.Equal(2, m.Luot.TatCa.Count);
         var moc = m.MocCua(null)!;
         Assert.Equal(((DateTime?)Vn(20, 1, 0), (DateTime?)Vn(20, 1, 0)), (moc.ReadThroughUtc, moc.LastSuccessAtUtc));
     }

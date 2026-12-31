@@ -81,6 +81,7 @@ public partial class ReportingCongKyChotHostTests
         await ChotBiChanAsync(tenant, ngay, ngay);
 
         await RebuildTonNgayAsync(tenant, ngay, ngay);
+        await RebuildVongQuayAsync(tenant, ngay, ngay);                     // `0014` kế tiếp chỉ còn do `TonKhoNgay`
         await DoiGiaTonAsync(tenant, 100m);                                 // read-model 101, nguồn 100: lệch 1 đồng
 
         // Lệch chỉ được thấy TRONG lần chốt: 0014 và lùi cả giao dịch.
@@ -104,6 +105,7 @@ public partial class ReportingCongKyChotHostTests
         Assert.Equal((1, 0, 0), (lan2.SoDongLech, lan2.SoDongLechMoi, lan2.SoDongDaDong));
 
         await RebuildTonNgayAsync(tenant, ngay, ngay);
+        await RebuildVongQuayAsync(tenant, ngay, ngay);
         Assert.Null(Assert.Single(await LechTonAsync(tenant)).ResolvedAtUtc);    // rebuild không tự đóng
 
         Assert.Equal(RepPeriodStatus.DaChot, (await ChotThatAsync(tenant, ngay, ngay)).Status);
@@ -125,6 +127,7 @@ public partial class ReportingCongKyChotHostTests
         await NhapAsync(tenant, kho, dai, 3, ngay);
         await NhapAsync(tenant, kho, "KHONG-GIA", 5, ngay);
         await RebuildTonNgayAsync(tenant, ngay, ngay);
+        await RebuildVongQuayAsync(tenant, ngay, ngay);
 
         // Chưa có giá vốn ở cả hai vế ⇒ khớp.
         var truoc = await DoiChieuThatAsync(tenant, ngay, ngay);
@@ -139,6 +142,7 @@ public partial class ReportingCongKyChotHostTests
         await ChotBiChanAsync(tenant, ngay, ngay);
 
         await RebuildTonNgayAsync(tenant, ngay, ngay);
+        await RebuildVongQuayAsync(tenant, ngay, ngay);
 
         Assert.Equal(RepPeriodStatus.DaChot, (await ChotThatAsync(tenant, ngay, ngay)).Status);
         Assert.NotNull(Assert.Single(await LechTonAsync(tenant)).ResolvedAtUtc);
@@ -161,6 +165,7 @@ public partial class ReportingCongKyChotHostTests
 
         await DoiGiaTonAsync(tenant, 100m);
         Assert.Equal(1, (await DoiChieuThatAsync(tenant, ngay, ngay)).SoDongDaDong);
+        await RebuildVongQuayAsync(tenant, ngay, ngay);
         await ChotThatAsync(tenant, ngay, ngay);
         var anh = BamAnhTon(await AnhTonNgayAsync(tenant, ngay));
 
@@ -170,6 +175,7 @@ public partial class ReportingCongKyChotHostTests
         Assert.Equal((1, 1), (sauChot.SoDongLech, sauChot.SoDongLechMoi));
         Assert.Equal(anh, BamAnhTon(await AnhTonNgayAsync(tenant, ngay)));
         await RebuildTonNgayAsync(tenant, ngay.AddDays(1), ngay.AddDays(1));
+        await RebuildVongQuayAsync(tenant, ngay.AddDays(1), ngay.AddDays(1));
         Assert.Equal(RepPeriodStatus.DaChot, (await ChotThatAsync(tenant, ngay.AddDays(1), ngay.AddDays(1))).Status);
         Assert.Equal(ngay, Assert.Single(await LechTonAsync(tenant), x => x.ResolvedAtUtc == null).FactDate);
     }
@@ -184,11 +190,13 @@ public partial class ReportingCongKyChotHostTests
         var (dauSau, cuoiSau) = (cuoiM.AddDays(1), new DateOnly(2023, 4, 30));
         await NhapAsync(tenant, kho, "A", 5, dauM.AddDays(-9));
         await RebuildTonNgayAsync(tenant, dauM, cuoiM);
+        await RebuildVongQuayAsync(tenant, dauM, cuoiM);
         await ChotThatAsync(tenant, dauM, cuoiM);
         var anhCuoiM = BamAnhTon(await AnhTonNgayAsync(tenant, cuoiM));
 
         await NhapAsync(tenant, kho, "A", 10, dauM.AddDays(14));
         await RebuildTonNgayAsync(tenant, dauSau, cuoiSau);
+        await RebuildVongQuayAsync(tenant, dauSau, cuoiSau);
 
         var ngayMoDau = Assert.Single(await AnhTonNgayAsync(tenant, dauSau));
         var ngayKe = Assert.Single(await AnhTonNgayAsync(tenant, dauSau.AddDays(1)));
@@ -246,6 +254,7 @@ public partial class ReportingCongKyChotHostTests
         await NhapAsync(tenant, kho, "A", 2, ngay);
         await GieoGiaTonAsync(tenant, "A", 100m);
         await RebuildTonNgayAsync(tenant, ngay, ngay);
+        await RebuildVongQuayAsync(tenant, ngay, ngay);
         await DoiGiaTonAsync(tenant, 110m);
         await DoiChieuThatAsync(tenant, ngay, ngay);
         await ChotBiChanAsync(tenant, ngay, ngay);                           // công tắc bật: dòng lệch chặn
@@ -352,6 +361,7 @@ public partial class ReportingCongKyChotHostTests
         var kho = await KhoTonAsync(tenant);
         await NhapAsync(tenant, kho, "A", 5, ngay);
         await RebuildTonNgayAsync(tenant, ngay, ngay);
+        await RebuildVongQuayAsync(tenant, ngay, ngay);
         await GhiTuLauAsync(tenant);
         return (tenant, ngay, kho);
     }

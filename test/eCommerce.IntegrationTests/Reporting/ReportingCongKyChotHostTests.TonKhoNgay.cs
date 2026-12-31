@@ -75,6 +75,13 @@ public partial class ReportingCongKyChotHostTests
     private Task<RepRunLog> RebuildTonNgayAsync(Guid tenant, DateOnly tu, DateOnly den)
         => RebuildAsync(tenant, tu, den, RepProjection.TonKhoNgay);
 
+    /// <summary>
+    /// Sau ảnh tồn, trước chốt kỳ (`REP-003-arch` §7.3): kỳ vòng quay kết thúc trong khoảng mà thiếu dòng thì `0014`
+    /// (`D-723` (3)). Khoảng không có ngày cuối kỳ ghi 0 dòng.
+    /// </summary>
+    private async Task RebuildVongQuayAsync(Guid tenant, DateOnly tu, DateOnly den)
+        => Assert.Equal(RepRunStatus.Succeeded, (await RebuildAsync(tenant, tu, den, RepProjection.VongQuay)).Status);
+
     private async Task<RepRunLog> RebuildAsync(Guid tenant, DateOnly tu, DateOnly den, RepProjection phepChieu)
     {
         var lan = await TrongUowAsync(

@@ -10,6 +10,7 @@ using eCommerce.ShippingHub.Deliveries;
 using eCommerce.Tests.Reporting.HaTang;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Volo.Abp;
 using Volo.Abp.DependencyInjection;
@@ -82,6 +83,12 @@ public partial class RepVanHanhAppServiceTests
         /// <summary>Giá vốn của bộ so `TonKhoNgay`.</summary>
         public GiaVonGia GiaVon { get; } = new();
 
+        /// <summary>Read-model vòng quay của bộ so `VongQuay`; ảnh ngày dùng chung <see cref="AnhNgay"/>.</summary>
+        public RepoBaoCaoGia<RptInventoryTurnover> VongQuay { get; } = new();
+
+        /// <summary>Setting đọc qua bộ so `VongQuay`; khoá không đặt ⇒ mặc định.</summary>
+        public CaiDatBaoCaoGia CaiDat { get; } = new();
+
         public KhoaBaoCaoGia Khoa { get; } = new();
         public CongKyChotGia Cong { get; }
         public DongHoBaoCaoGia DongHo { get; } = new(Luc);
@@ -106,7 +113,10 @@ public partial class RepVanHanhAppServiceTests
         /// <param name="theoMocGiao">`null` ⇒ không cấu hình cờ `Reporting:DonHangTheoMocGiao` (mặc định bật).</param>
         /// <param name="congTacRep003">`null` ⇒ không cấu hình `Reporting:BaoCaoTonKhoKenh` (mặc định bật).</param>
         /// <param name="coBoGhi">Phép chiếu có bộ ghi giả đăng ký trong DI (trống ⇒ không bộ ghi nào).</param>
-        public BoVanHanh(bool? theoMocGiao = null, bool? congTacRep003 = null, RepProjection[]? coBoGhi = null)
+        /// <param name="khongBoSo">Phép chiếu cố ý KHÔNG đăng ký bộ so (`rep-003` §3 R3).</param>
+        public BoVanHanh(
+            bool? theoMocGiao = null, bool? congTacRep003 = null, RepProjection[]? coBoGhi = null,
+            RepProjection? khongBoSo = null)
         {
             var tuyChon = theoMocGiao is { } co ? new ReportingOptions { DonHangTheoMocGiao = co } : new ReportingOptions();
 
@@ -129,12 +139,28 @@ public partial class RepVanHanhAppServiceTests
             var chay = new AsyncQueryableExecuter(Array.Empty<IAsyncQueryableProvider>());
 
             // Transient như bản thật: bộ so giữ trạng thái giữa các ngày nên mỗi lượt đối chiếu một thể hiện.
-            var boSo = new ServiceCollection()
-                .AddTransient<IBoSoO>(_ => new BoSoBanHang(TongHop, Agg, Fact, chay))
-                .AddTransient<IBoSoO>(_ => new BoSoTonKho(AnhTonKho, TonKho, DongHo, Options.Create(tuyChon), chay))
-                .AddTransient<IBoSoO>(_ => new BoSoTonKhoNgay(SoCai, GiaVon, new CongDocAnhGia(AnhNgay), DongHo, Options.Create(tuyChon)))
-                .AddTransient<IBoSoO>(_ => BoSoKenhGia.Tao(Fact, Agg, OKenh, UowManager, DongHo, tuyChon))
-                .BuildServiceProvider();
+            var cacBoSo = new (RepProjection PhepChieu, Func<IBoSoO> Tao)[]
+            {
+                (RepProjection.BanHang, () => new BoSoBanHang(TongHop, Agg, Fact, chay)),
+                (RepProjection.TonKho, () => new BoSoTonKho(AnhTonKho, TonKho, DongHo, Options.Create(tuyChon), chay)),
+                (RepProjection.TonKhoNgay, () => new BoSoTonKhoNgay(SoCai, GiaVon, new CongDocAnhGia(AnhNgay), DongHo, Options.Create(tuyChon))),
+                (RepProjection.VongQuay, () => new BoSoVongQuay(
+                    new DocVongQuay(AnhNgay, Fact, chay, CaiDat, SoCai, Options.Create(tuyChon), NullLogger<DocVongQuay>.Instance),
+                    VongQuay, chay, DongHo, Options.Create(tuyChon))),
+                (RepProjection.HieuSuatKenh, () => BoSoKenhGia.Tao(Fact, Agg, OKenh, UowManager, DongHo, tuyChon))
+            };
+
+            var dichVu = new ServiceCollection();
+
+            foreach (var (phepChieu, tao) in cacBoSo)
+            {
+                if (phepChieu != khongBoSo)
+                {
+                    dichVu.AddTransient(_ => tao());
+                }
+            }
+
+            var boSo = dichVu.BuildServiceProvider();
 
             var doiChieu = new DoiChieuBaoCaoService(
                 LanChay, Lech, Cong, UowManager, Tenant, DongHo, new GuidBaoCaoGia(), Options.Create(tuyChon), Metrics,
@@ -1170,14 +1196,17 @@ public partial class RepVanHanhAppServiceTests
     }
 
     /// <summary>
-    /// R3: chưa có bộ so thì NÉM, không trả "0 lệch". `TonKhoNgay` rời ca này từ lát 5a vì đã có bộ so
-    /// (`REP-003-arch` §9.1 "Hành vi tạm"); các ca của bộ so nằm ở `RepVanHanhAppServiceTests.DoiChieuTonNgay.cs`.
+    /// R3: thiếu bộ so thì NÉM, không trả "0 lệch". Các ca của bộ so nằm ở `RepVanHanhAppServiceTests.DoiChieuTonNgay.cs`
+    /// và `Rep003VongQuayBoSoTests.cs`.
     /// </summary>
     [Theory]
+    [InlineData(RepProjection.TonKhoNgay)]
     [InlineData(RepProjection.VongQuay)]
+    [InlineData(RepProjection.HieuSuatKenh)]
     public async Task REP003_R3_doi_chieu_phep_chieu_chua_co_bo_so__NEM_khong_bao_0_lech(RepProjection p)
     {
-        var bo = new BoVanHanh();
+        // Cả năm phép chiếu nay đã có bộ so: "chưa có" dựng bằng cách không đăng ký đúng bộ của phép chiếu đang thử.
+        var bo = new BoVanHanh(khongBoSo: p);
 
         var loi = await Assert.ThrowsAsync<BusinessException>(() => bo.Admin.RunReconciliationAsync(
             new RunReconciliationInput { FromDate = HomQua, ToDate = HomQua, Projection = p }));

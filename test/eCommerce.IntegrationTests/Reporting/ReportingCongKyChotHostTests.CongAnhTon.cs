@@ -225,11 +225,14 @@ public partial class ReportingCongKyChotHostTests
             set "ClosingOnHand" = case "Sku" when 'A' then 6 else 4 end, "ClosingAvailable" = case "Sku" when 'A' then 6 else 4 end
             where "TenantId" = $1
             """, tenant);
+        // Vòng quay tính từ chính ảnh đã sửa nên khớp: `0014` kế tiếp chỉ còn do hai dòng lệch của `TonKhoNgay`.
+        await RebuildVongQuayAsync(tenant, ngay, ngay);
 
         await ChotBiChanAsync(tenant, ngay, ngay);
 
         // Tính lại thì chốt được: đúng hai dòng lệch bù nhau ở trên là thứ đã chặn.
         await RebuildTonNgayAsync(tenant, ngay, ngay);
+        await RebuildVongQuayAsync(tenant, ngay, ngay);
         Assert.Equal(RepPeriodStatus.DaChot, (await ChotThatAsync(tenant, ngay, ngay)).Status);
     }
 }

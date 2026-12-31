@@ -17,6 +17,7 @@ public partial class ReportingCongKyChotHostTests
         var kho = await KhoTonAsync(tenant);
         await NhapAsync(tenant, kho, "A", 5, ngay);
         await RebuildTonNgayAsync(tenant, ngay, ngay.AddDays(2));
+        await RebuildVongQuayAsync(tenant, ngay, ngay.AddDays(2));
         await SuaAsync(
             """
             update "RptInventoryDailySnapshots" set "ClosingOnHand" = 'NaN' where "TenantId" = $1 and "BusinessDate" = $2

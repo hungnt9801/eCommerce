@@ -4,7 +4,9 @@ using eCommerce.Kernel.Money;
 using eCommerce.Reporting;
 using eCommerce.Tests.Reporting.HaTang;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Volo.Abp;
+using Volo.Abp.Linq;
 
 namespace eCommerce.Tests.Reporting;
 
@@ -45,6 +47,29 @@ public partial class RepVanHanhAppServiceTests
     private static List<RptInventoryDailySnapshot> GieoAnhNgay(
         BoVanHanh bo, DateOnly ngay, int soSku, decimal ton = 10m, decimal? donGia = null)
         => Enumerable.Range(0, soSku).Select(i => ThemAnh(bo, ngay, MaSku(i), ton, donGia * ton)).ToList();
+
+    /// <summary>
+    /// Dòng vòng quay của các kỳ kết thúc ở những ngày đã cho, tính bằng đúng hàm của bộ ghi từ ảnh ngày đã gieo: khoảng chốt
+    /// chứa ngày cuối kỳ mà thiếu dòng thì `0014` (`D-723` (3)).
+    /// </summary>
+    private static async Task GieoVongQuayAsync(BoVanHanh bo, params DateOnly[] ngayCuoi)
+    {
+        var doc = new DocVongQuay(
+            bo.AnhNgay, bo.Fact, new AsyncQueryableExecuter(Array.Empty<IAsyncQueryableProvider>()), bo.CaiDat, bo.SoCai,
+            Microsoft.Extensions.Options.Options.Create(new ReportingOptions()), NullLogger<DocVongQuay>.Instance);
+
+        foreach (var ngay in ngayCuoi)
+        {
+            var cacKy = await doc.TinhAsync(ngay);
+            Assert.NotEmpty(cacKy);
+            Assert.All(cacKy, k => Assert.NotEmpty(k.Dong));
+
+            foreach (var x in cacKy.SelectMany(k => k.Dong.Select(d => (k.Ky, Dong: d))))
+            {
+                bo.VongQuay.Them(new RptInventoryTurnover(Guid.NewGuid(), null, x.Ky, x.Dong, Guid.NewGuid()));
+            }
+        }
+    }
 
     /// <summary>Làm lệch đúng MỘT cột của read-model (setter là `protected`).</summary>
     private static void SuaCot(RptInventoryDailySnapshot dong, string cot, decimal giaTri)
@@ -334,6 +359,11 @@ public partial class RepVanHanhAppServiceTests
             }
         }
 
+        // Năm Chủ nhật và ngày 31/08 là ngày cuối kỳ nằm trong khoảng.
+        var cuoiKy = Enumerable.Range(0, 31).Select(tu.AddDays).Where(x => KyVongQuay.KetThucTai(x).Count > 0).ToArray();
+        Assert.Equal(6, cuoiKy.Length);
+        await GieoVongQuayAsync(bo, cuoiKy);
+
         var ky = await bo.Admin.ClosePeriodAsync(new ClosePeriodInput { FromDate = tu, ToDate = HomQua, Reason = LyDoDu });
 
         Assert.Equal(RepPeriodStatus.DaChot, ky.Status);
@@ -388,7 +418,9 @@ public partial class RepVanHanhAppServiceTests
         await bo.Admin.RunReconciliationAsync(new RunReconciliationInput { FromDate = HomQua, ToDate = HomQua });
 
         Assert.Equal(
-            bat ? [RepProjection.BanHang, RepProjection.TonKho, RepProjection.TonKhoNgay, RepProjection.HieuSuatKenh]
+            bat
+                ? [RepProjection.BanHang, RepProjection.TonKho, RepProjection.TonKhoNgay, RepProjection.VongQuay,
+                    RepProjection.HieuSuatKenh]
                 : new[] { RepProjection.BanHang, RepProjection.TonKho },
             bo.LanChay.TatCa.Select(x => x.Projection));
         Assert.Equal(bat, bo.Lech.TatCa.Any(x => x.Projection == RepProjection.TonKhoNgay));
@@ -451,11 +483,16 @@ public partial class RepVanHanhAppServiceTests
     public async Task TC46_viii_dong_lech_mo_cua_REP003__bat_thi_0014__tat_thi_chot_duoc(RepProjection p, bool bat)
     {
         var bo = new BoVanHanh(congTacRep003: bat);
-        // `VongQuay` chưa có bộ so; `TonKhoNgay` và `HieuSuatKenh` còn lệch thật: không dòng nào tự đóng.
-        var (loai, khoa) = p == RepProjection.HieuSuatKenh
-            ? (RepMismatchKind.DoanhThu, "web:-:NetRevenueAmount")
-            : (RepMismatchKind.SoLuong, $"{KhoSo:N}:S0000:ClosingOnHand");
-        bo.Lech.Them(RepConsistencyCheck.GhiNhan(Guid.NewGuid(), HomQua, p, loai, khoa, 10m, 9m, Luc));
+        // Mỗi phép chiếu còn lệch thật nên dòng không tự đóng. Bộ so `VongQuay` chỉ so ở ngày cuối kỳ, nên ca đó chốt Chủ nhật
+        // 13/09 và thiếu dòng tuần; ảnh tồn khớp sổ cái để chỉ còn đúng lệch của vòng quay.
+        var (ngay, loai, khoa) = p switch
+        {
+            RepProjection.HieuSuatKenh => (HomQua, RepMismatchKind.DoanhThu, "web:-:NetRevenueAmount"),
+            RepProjection.VongQuay => (HomQua.AddDays(-1), RepMismatchKind.SoDong, "T"),
+            _ => (HomQua, RepMismatchKind.SoLuong, $"{KhoSo:N}:S0000:ClosingOnHand")
+        };
+        var seed = RepConsistencyCheck.GhiNhan(Guid.NewGuid(), ngay, p, loai, khoa, 1m, 0m, Luc);
+        bo.Lech.Them(seed);
 
         if (p == RepProjection.HieuSuatKenh)
         {
@@ -463,16 +500,24 @@ public partial class RepVanHanhAppServiceTests
         }
 
         GieoSoDu(bo, 1);
-        GieoAnhNgay(bo, HomQua, 1, ton: 9m);
+        GieoAnhNgay(bo, ngay, 1, ton: p == RepProjection.VongQuay ? 10m : 9m);
+        var chot = new ClosePeriodInput { FromDate = ngay, ToDate = ngay, Reason = LyDoDu };
 
         if (bat)
         {
-            var loi = await Assert.ThrowsAsync<BusinessException>(() => bo.Admin.ClosePeriodAsync(ChotHomQua));
+            var loi = await Assert.ThrowsAsync<BusinessException>(() => bo.Admin.ClosePeriodAsync(chot));
             Assert.Equal(ReportingErrorCodes.ConLechChuaXuLy, loi.Code);
+            Assert.Null(seed.ResolvedAtUtc);
+
+            if (p == RepProjection.VongQuay)
+            {
+                Assert.Same(seed, Assert.Single(bo.Lech.TatCa));
+            }
+
             return;
         }
 
-        Assert.Equal(RepPeriodStatus.DaChot, (await bo.Admin.ClosePeriodAsync(ChotHomQua)).Status);
+        Assert.Equal(RepPeriodStatus.DaChot, (await bo.Admin.ClosePeriodAsync(chot)).Status);
         Assert.Null(Assert.Single(bo.Lech.TatCa).ResolvedAtUtc);
         Assert.Empty(bo.SoCai.LanQuetSoDu);
     }
@@ -648,6 +693,7 @@ public partial class RepVanHanhAppServiceTests
         GieoSoDu(bo, 1);
         GieoAnhNgay(bo, homKia, 1);
         GieoAnhNgay(bo, HomQua, 1);
+        await GieoVongQuayAsync(bo, homKia);       // hôm kia là Chủ nhật: cuối kỳ tuần
 
         await bo.Admin.ClosePeriodAsync(new ClosePeriodInput { FromDate = homKia, ToDate = HomQua, Reason = LyDoDu });
 
@@ -743,6 +789,7 @@ public partial class RepVanHanhAppServiceTests
         GieoSoDu(bo, 1);
         GieoAnhNgay(bo, tu, 1);
         GieoAnhNgay(bo, HomQua, 1);
+        await GieoVongQuayAsync(bo, tu);           // `tu` là Chủ nhật: cuối kỳ tuần
         var input = new ClosePeriodInput { FromDate = tu, ToDate = HomQua, Reason = LyDoDu };
 
         if (quet)

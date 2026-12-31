@@ -66,8 +66,11 @@ public partial class ReportingCongKyChotHostTests
         var run = Assert.Single(moi, x => x.Projection == RepProjection.TonKhoNgay);
 
         // L3 của `HieuSuatKenh` (lát 7b) chỉ chạy từ 04:30 vì làn của nó không có mốc đêm nay: có thì đúng một dòng.
-        Assert.All(moi, x => Assert.Contains(x.Projection, new[] { RepProjection.TonKhoNgay, RepProjection.HieuSuatKenh }));
+        // Làn vòng quay chạy ngay sau ảnh tồn trong cùng nhịp nên L3 của nó so luôn, đúng một dòng.
+        Assert.All(moi, x => Assert.Contains(
+            x.Projection, new[] { RepProjection.TonKhoNgay, RepProjection.VongQuay, RepProjection.HieuSuatKenh }));
         Assert.Equal(moi.Count, moi.Select(x => x.Projection).Distinct().Count());
+        Assert.Equal(RepRunStatus.Succeeded, Assert.Single(moi, x => x.Projection == RepProjection.VongQuay).Status);
         Assert.Equal(
             (RepProjection.TonKhoNgay, RepRunStatus.Succeeded, (string?)null, (Guid?)null, RepRunLog.LyDoHeThong.DoiChieuDem),
             (run.Projection, run.Status, run.LastErrorCode, run.RequestedBy, run.Reason));

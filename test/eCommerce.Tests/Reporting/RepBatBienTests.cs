@@ -329,9 +329,15 @@ public class RepBatBienTests
                 soLenhXoa++;
 
                 // Mỗi tệp được phép xoá là một đường thay cả ô; bộ ghi của `REP-003` thêm ở lát có nó.
-                var laDungCua = Path.GetFileName(tep) is "TongHopBaoCaoService.cs" or "BoGhiTonKhoNgay.cs" or "BoGhiHieuSuatKenh.cs";
-                var locTheoNgay = dong[i].Contains("BusinessDate ==", StringComparison.Ordinal)
-                                  || dong[i].Contains("SnapshotDate ==", StringComparison.Ordinal);
+                var ten = Path.GetFileName(tep);
+                var laDungCua = ten is "TongHopBaoCaoService.cs" or "BoGhiTonKhoNgay.cs" or "BoGhiHieuSuatKenh.cs"
+                    or "BoGhiVongQuay.cs";
+
+                // Ô vòng quay là một `PeriodEnd` (`D-723` (2), `REP-003-arch` §9.3): xoá theo `PeriodStart` là vi phạm.
+                var locTheoNgay = ten == "BoGhiVongQuay.cs"
+                    ? dong[i].Contains("PeriodEnd ==", StringComparison.Ordinal)
+                    : dong[i].Contains("BusinessDate ==", StringComparison.Ordinal)
+                      || dong[i].Contains("SnapshotDate ==", StringComparison.Ordinal);
 
                 if (!laDungCua || !locTheoNgay)
                 {
