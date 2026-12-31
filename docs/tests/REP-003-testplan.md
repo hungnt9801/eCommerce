@@ -1761,9 +1761,130 @@ mọi bộ lọc ca khớp ít nhất một test. Dòng bằng chứng do `negat
 
 - Đối chứng âm `NC-297` … `NC-353`: đã chạy xong 18:37 ngày 31/12/2026, 57/57 đỏ (exit 1) rồi xanh (exit 0), 0 lỗi biên dịch, mã sản phẩm sạch (`artifacts/agents/tu-dong/n334-nc.log`).
 - `TC-54` (iv) phần API `200` rỗng và câu trên màn; `TC-55` phần `FactLinesWithoutWarehouse`, nhãn màn và tệp xuất: lát `9a`, `F1`.
-- Đo lại `NFR-013` đủ ba phép chiếu, có và không có B2 (`REP-003-arch` §11): chưa làm.
+- Đo lại `NFR-013` đủ ba phép chiếu, có và không có B2 (`REP-003-arch` §11): đã đo ở §26 (`N335`), **không đạt**.
 - Ca "rebuild ảnh tồn tháng trước rồi chốt ⇒ đêm sau tính lại tuần vắt hai tháng" mới ở unit (`L` · `D723_1_anh_ton_*`).
 - Các ca còn nợ của lát `7b` (§24.5) không đổi.
+
+## 26. Đo lại `NFR-013` đủ ba phép chiếu, `B2` xen kẽ bản tuần tự (`N335`, 31/12/2026, commit `99e8a829`, ca tạm không commit)
+
+**Kết luận:** `NFR-013` **không đạt**. Lớn nhất **192,5 s** (lượt 5, `B2`), ngưỡng 30 s; bốn lượt có tải ngoài khoảng 10 % vẫn
+163,9 tới 167,4 s. Cả sáu lượt, giao dịch ghi chờ khoá 3201 đều nhận `eCommerce:Lock:0001`. Ba bộ so của `REP-003` cộng lại đã
+38,6 tới 52,6 s. `B2` và bản tuần tự **không khác nhau đo được** ở `DurationMs`. Số này đo với dữ liệu bán do `qa` chọn (§26.1);
+SRS không cho cỡ dữ liệu bán. Không sửa code, không nới ngưỡng; theo `REP-003-arch` §11 phải gọi `DEC`.
+
+### 26.1 Lệnh, cấu hình, dữ liệu
+
+```bash
+dotnet build test/eCommerce.IntegrationTests -c Release
+pwsh -File "$TEMP/n335/r.ps1" -Dot m -N 50000 -ThuTu B2,TT,B2,TT,B2,TT -ChoToiDa 300
+```
+
+`r.ps1` chạy `dotnet test test/eCommerce.IntegrationTests -c Release --no-build --filter "FullyQualifiedName~ZzTam_do_N335"`,
+kèm `tai.ps1` ghi tải máy mỗi 3–4 giây. Exit 0, `Passed: 1, Total: 1`, 49 phút. Ca chỉ ghi số đo, nên `Passed` không có nghĩa là
+đạt `NFR`. Máy, PostgreSQL (`17.12`, `shared_buffers` 128 MB, `work_mem` 4 MB, `fsync`, `synchronous_commit`, `full_page_writes`
+đều `off`), `Release`, workstation GC như §12.1.
+
+Dữ liệu (một tenant, DB 3.766 MB):
+
+| Phần | Đã gieo |
+|---|---|
+| Nền như §15.1 | 5.000.000 bút toán, 50.000 SKU một kho, 100.000 dòng giá vốn (đổi giá 16/03) |
+| Kỳ chốt | **01–31/03/2026** (thay 10/2026) để kỳ kết thúc đúng quý, bộ so vòng quay phải gộp cả quý |
+| Ảnh tồn | 31/12/2025 tới 31/03/2026: **4.550.000 dòng** |
+| Đơn online | 2.400 đơn/ngày × 3 dòng, mỗi đơn một vận đơn đã giao cùng ngày: 74.400 đơn, 223.200 dòng; 4 kênh, shop trống hoặc 2 shop mỗi kênh |
+| Hoá đơn quầy có kho | 800 hoá đơn/ngày × 3 dòng: 24.800 hoá đơn, 74.400 dòng |
+| Fact bán | 297.600 dòng (9.600/ngày, bằng số bút toán bán mỗi ngày của bộ nền) |
+| Rebuild trước khi chốt | `BanHang` chỉ ngày 01/03; `HieuSuatKenh`, `VongQuay` cả tháng (372 ô kênh; 5 kỳ tuần, 1 tháng, 1 quý, mỗi kỳ 50.000 dòng) |
+
+Khác cách đo cũ, phải tính khi đọc số:
+
+- Fact và ô gộp ngày 02–31/03 **chép bằng SQL** từ kết quả sản phẩm của ngày 01/03 (đổi chứng từ, dòng, SKU, ngày, giá vốn),
+  vì rebuild `BanHang` cả tháng qua sản phẩm quá chậm. Cả sáu lượt `DaChot`, 0 dòng lệch. `RptDim*` chỉ có của ngày 01/03.
+- Không có đơn huỷ, hoàn, tiền hoàn, danh mục sản phẩm (mọi SKU là chưa phân loại thuế).
+- Ca tạm bọc năm `IBoSoO` để đo riêng từng bộ so. Bản tuần tự (`TT`) dựng `BoSoTonKhoNgay` không có `IServiceScopeFactory`; đã
+  kiểm `_docTruocDen`: `B2` bật, `TT` tắt. Cần một dòng tạm trong `LoyaltyHostFixture` (đã hoàn lại). Không sửa code sản phẩm.
+- Rebuild chạy sau khi gieo, nên lượt 1 không "lạnh" như §12, §15. Chỉ một đợt, thứ tự `B2` trước; chưa chạy đợt đảo thứ tự.
+
+### 26.2 Số đo từng lượt (đợt `m`, 22:06–22:28)
+
+Đơn vị ms. Sáu lượt đều `BalanceRescanned = False`. "Tải ngoài" là CPU trung bình lúc giữ khoá của tiến trình không thuộc lượt đo
+(trừ thêm `System`, bộ lấy mẫu và `WmiPrvSE`).
+
+| Lượt | `DurationMs` | `BalanceMs` | `MovementMs` | `CostMs` | `ReadModelMs` | Ngoài bốn phần | `PreLockBalanceMs` | Giao dịch ghi chờ khoá 3201 | GC trong khoá | Tải ngoài |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 `B2` | 166.326 | 34 | 4.050 | 4.171 | 2.658 | 155.413 | 4.716 | 30.080, `Lock:0001` | 15.832 | 10 % |
+| 2 `TT` | 165.808 | 2 | 8.720 | 3.339 | 3.114 | 150.633 | 4.178 | 30.006, `Lock:0001` | 15.951 | 10 % |
+| 3 `B2` | 163.862 | 2 | 2.552 | 4.622 | 2.683 | 154.003 | 7.879 | 30.032, `Lock:0001` | 16.706 | 11 % |
+| 4 `TT` | 167.369 | 1 | 9.235 | 4.185 | 3.526 | 150.422 | 4.972 | 30.006, `Lock:0001` | 15.762 | 9 % |
+| 5 `B2` | **192.469** | 1 | 3.437 | 4.062 | 3.742 | 181.227 | 8.214 | 30.050, `Lock:0001` | 22.826 | 28 % |
+| 6 `TT` | 191.557 | 1 | 9.340 | 4.340 | 3.566 | 174.310 | 4.031 | 30.028, `Lock:0001` | 20.406 | 27 % |
+
+**Luật loại đợt `D-745` (6):** tải ngoài trung bình cả đợt khoảng 16 % (≤ 20 %) nên đợt `m` không bị loại. Riêng lượt 5, 6 trên
+20 % (chủ yếu `chrome`); bỏ hai lượt này thì lớn nhất 167,4 s, kết luận không đổi.
+
+**Tách theo bộ so** (giây):
+
+| Lượt | `TonKhoNgay` | `VongQuay` | `HieuSuatKenh` | Cộng ba | `BanHang` | Sau bộ so cuối tới commit |
+|---|---|---|---|---|---|---|
+| 1 `B2` | 17,0 | 13,7 | 7,9 | 38,6 | 51,1 | 76,1 |
+| 2 `TT` | 20,7 | 13,5 | 7,6 | 41,8 | 48,4 | 75,3 |
+| 3 `B2` | 16,5 | 15,2 | 8,7 | 40,3 | 48,1 | 74,9 |
+| 4 `TT` | 21,9 | 13,9 | 8,2 | 44,0 | 47,9 | 75,1 |
+| 5 `B2` | 21,2 | 20,5 | 8,3 | 50,0 | 54,5 | 87,4 |
+| 6 `TT` | 22,8 | 21,5 | 8,3 | 52,6 | 56,6 | 82,0 |
+
+**Phần quý của bộ so vòng quay** (ngày 31/03, giây). "Tháng", "quý" là từ lúc gửi câu gộp ảnh tồn của kỳ đó tới câu kế tiếp của
+bước sau, nên gồm cả câu đọc ảnh đầu kỳ, câu gộp fact và phần tính:
+
+| Lượt | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|
+| Cả ngày 31/03 | 6,2 | 6,3 | 6,7 | 6,4 | 8,2 | 11,5 |
+| Phần tháng | 2,1 | 2,8 | 2,4 | 2,1 | 2,7 | 2,6 |
+| Phần quý | 3,6 | 3,0 | 3,7 | 3,8 | 4,5 | 7,7 |
+
+Năm ngày cuối tuần còn lại (01, 08, 15, 22, 29/03) mỗi ngày 1,4 tới 4,0 s.
+
+**`EXPLAIN (ANALYZE, BUFFERS)`, chạy sau sáu lượt, hai lần:**
+
+- Câu giá vốn một lô 2.000 SKU: 2,1 và 2,3 ms (`IX_PrcCostPrices_TenantId_Sku_EffectiveFrom`, 4.000 dòng). `CostMs` 3,3–4,6 s nằm
+  ở ứng dụng.
+- Câu gộp ảnh tồn của vòng quay: tháng 1,19 và 1,38 s; quý **2,26 và 2,58 s**. Cả hai sắp xếp và gộp tràn đĩa (`work_mem` 4 MB).
+
+### 26.3 So `B2` với bản tuần tự
+
+| | `B2` (1, 3, 5) | Tuần tự (2, 4, 6) |
+|---|---|---|
+| `DurationMs` trung bình | 174,2 s | 174,9 s |
+| `DurationMs` lớn nhất | 192,5 s | 191,6 s |
+| Bộ so `TonKhoNgay` trung bình | 18,3 s | 21,8 s |
+
+`B2` bớt 1,6 tới 5,4 s ở bộ so `TonKhoNgay` theo từng cặp liền nhau (trung bình 3,5 s), gần §20.3. Ở `DurationMs` ba cặp chênh
+−0,5, +3,5, −0,9 s, tức bị nhiễu của phần còn lại che.
+
+### 26.4 Chỗ mất thời gian
+
+**Đo được:**
+
+- Cuối lượt so, change tracker giữ **620.435 entity**: `RptFactSalesLine` 223.200, `OrderLine` 223.200, `Order` 74.400,
+  `RetailBillLine` 74.400, `RetailBill` 24.800, `RptChannelDailyPerformance` 372.
+- Từ bộ so cuối tới commit mất 74,9 tới 87,4 s; không câu lệnh DB nào đáng kể trong quãng đó (lâu nhất vài chục ms).
+- GC dừng trong khoá 15,8 tới 22,8 s; đỉnh bộ nhớ tiến trình 2.740 MB (cả đợt).
+
+**Suy ra, chưa kiểm:** quãng trước commit là xử lý change tracker lúc lưu; entity nguồn bị theo dõi là do bộ so `BanHang` (đường
+đọc nguồn của `TongHopBaoCaoService`). Ba bộ so `REP-003` chạy chung tiến trình nên cũng chịu GC này; chưa đo chúng khi không có
+dữ liệu bán. Vì vậy số 38,6–52,6 s của ba bộ so **không** so thẳng được với 22,8 s của §20.
+
+### 26.5 Đợt không dùng làm số, và phần còn thiếu
+
+- **Đợt dừng tay sau một lượt** (bắt đầu 20:41, cùng dữ liệu): tải ngoài 54,7 % (bộ test của dự án khác, `qa` không dừng) nên bị
+  loại theo `D-745` (6). Lượt 1 `B2`: `DurationMs` 247.451, `BalanceMs` 46, `MovementMs` 10.394, `CostMs` 7.424, `ReadModelMs` 4.291,
+  `PreLockBalanceMs` 11.566, ghi chờ 31.152 ms `Lock:0001`, GC 32.662; `TonKhoNgay` 36,9 s, `VongQuay` 26,3 s, `HieuSuatKenh`
+  12,7 s, `BanHang` 66,5 s. Dừng để thêm đo mốc và change tracker.
+- **Đợt bỏ trước đó** (19:42): rebuild `BanHang` cả tháng qua sản phẩm mới được 4 ngày sau khoảng 17 phút khi máy bận, dừng tay;
+  chưa có lượt chốt nào. Phần này liên quan `REP-003-arch` §10 K10, chưa đo riêng.
+- **Chưa đo:** đợt đảo thứ tự (`TT` trước); cỡ dữ liệu bán nhỏ hơn (chưa biết từ cỡ nào thì đạt); không có dữ liệu bán; lần đo
+  trước release của `D-745` (7).
+- Số đo và ca tạm giữ ở `%TEMP%\n335` (`m.log`, `m.sys.csv`, `m1-bo-do.*`, `r.ps1`, `tai.ps1`, `ZzTamDoN335Tests.cs`).
 
 ## Negative control
 | Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
