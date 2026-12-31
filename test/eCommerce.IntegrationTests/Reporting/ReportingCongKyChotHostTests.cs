@@ -610,7 +610,7 @@ public partial class ReportingCongKyChotHostTests(LoyaltyHostFixture ha)
 /// (không thì `POST /aggregate` thành `500`). Host này chạy cả worker.
 /// </summary>
 [Collection("loyalty-host")]
-public class ReportingCongKyChotHttpTests(TraHangHttpFixture fx) : IClassFixture<TraHangHttpFixture>
+public partial class ReportingCongKyChotHttpTests(TraHangHttpFixture fx) : IClassFixture<TraHangHttpFixture>
 {
     [Fact]
     public async Task Aggregate_chot_ky_mo_ky_qua_HTTP__200__ky_da_chot_409_0011__401_va_403_khi_thieu_quyen()

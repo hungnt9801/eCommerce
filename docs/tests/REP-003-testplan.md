@@ -2006,6 +2006,36 @@ lạnh và lúc có ghi đồng thời.
 - Trong 36,8–37,5 s của bộ so `BanHang` còn lại ở A, chưa tách DB và ứng dụng.
 - Lượt này không chạy `dotnet test test/eCommerce.Tests` và cả bộ integration.
 
+## 29. Lát `9a`: API tồn kho luân chuyển (`REP-003` §6; `D-757`, `D-758`, `D-759`, `D-724`; `N336`, 01/01/2027, mã `4a71a4cb`)
+
+Số đo: unit `test/eCommerce.Tests` **7183 → 7199** (+16), 0 đỏ. Integration: **+20 ca** (10 `Fact`, 9 hàng `Theory` trong `ReportingCongKyChotHostTests.TonKhoDoc.cs`, 1 ca HTTP trong `ReportingCongKyChotHttpTests.TonKho.cs`), xanh khi chạy lọc trên PostgreSQL thật; **chưa chạy cả bộ integration** (ORCH chạy). Unit ở `Rep003TonKhoDocAppServiceTests.cs`.
+
+| BR / TC / quyết định | Ca | Tầng |
+|---|---|---|
+| BR-001, TC-01, TC-03 | `TC01_TC03_app_service_chi_doc_read_model__khong_ghi`; TC-02 giữ ở `RepBatBienTests` (quét cả module) | Unit (reflection + quét) |
+| BR-012, TC-12 | `TC12_hai_tenant__A_khong_thay_dong_co_va_so_dem_cua_B__nam_route` (dòng, `TotalCount`, số đếm Unclassified và dòng trống kho, cờ lệch, `0018`) | Integration |
+| BR-009, TC-14, `D-759` (2) | `TC14_ma_loi_…0018`; `D759_TC14_BatBuocCoGiaVon__…` | Unit + Integration |
+| BR-013, TC-19, `D-723` (4) | `TC19_ky_rong__…`; `D723_4_ky_dang_chay__…` | Integration |
+| BR-013, TC-20 | `TC20_ky_tuong_lai__…` (4 route), `TC20_ton_theo_ngay__khoang_sai__ma_loi` (6 hàng: tương lai, `From > To`, 401 ngày ⇒ `0003`, nhiều ngày không SKU) | Unit; `400` qua HTTP ở ca TC-44 |
+| TC-40 | `TC40_ky_da_chot_o_thieu_cot_phi__…` (hai cờ phí, `ReadModelBeforeChannelReport` ở vòng quay và tồn theo ngày) | Integration |
+| TC-44, `D-575` (2), `D-757` ⑥ (iv)(v) | `TC44_D757_quyen_o_ca_app_service_lan_controller__…`, `TC44_controller_dung_5_route…`, `TC44_DTO_…`; `TC44_D757_ton_kho_qua_HTTP__401_403_200_ca_nam_route__…` | Unit + HTTP |
+| `D-757` ⑥ (i)(ii)(iii) | `D757_i_iii_…`, `D757_ii_…` | Integration |
+| `D-758` ⑥ (i)…(vi) | `D758_HasOpenMismatch__…` (9 hàng: thêm ngày `PeriodEnd`, ngày sau kỳ, `BanHang`) | Integration |
+| `D-724` (3), ⑥ phần nhãn | `D724_dem_dong_ban_trong_kho_cua_SKU_trong_ky__bon_route` | Integration |
+| BR-007 (số tiền chép nguyên, thiếu là trống), BR-013 (`CoveredDays`) | `Vong_quay__loc_sku_kho_phan_loai_phan_trang__…`, `Ton_theo_ngay__…` | Integration |
+
+`HTTP STATUS` đã đo (Kestrel + OpenIddict): ẩn danh `401` cả 5 route; chỉ `Reports`, chỉ `InventoryTurnover`, hoặc thiếu `InventoryTurnover` ⇒ `403` cả 5; `Reports` + `InventoryTurnover` ⇒ `200` ba route không tiền, `403` hai route tiền; đủ ba quyền và `admin` ⇒ `200`; kỳ tương lai, `maxResultCount=501`, `movementClass=99`, tồn theo ngày nhiều ngày không SKU ⇒ `400`.
+
+Giới hạn, ghi rõ:
+
+- Xuất tệp (TC-12 "kể cả export"), nhãn và nút ở UI (TC-40 "nhãn PRC-001", `D-724` ⑥) chưa có ở lát `9a`; API chỉ trả cờ và `FactLinesWithoutWarehouse`.
+- `D-759` ⑥ "B thiếu chỉ vì đơn trống kho": đường đọc chỉ xét cờ `CostMissing`; bên tính đặt cờ đã khoá ở `TC55_D724_…` (§25).
+- TC-20 "`TenantId` rỗng": không có mã riêng (`D-575` (1) E8); đường host đi qua ca HTTP.
+- Ở `D-757` (1), trên PostgreSQL `DESC` đã đặt `NULL` lên đầu, nên bỏ hẳn khoá `OrderByDescending(… == null)` không đổi kết quả; đối chứng âm là đẩy dòng trống xuống cuối (NC-360).
+- NC-369, NC-370: gỡ quyền ở một lớp chỉ ca reflection bắt được, vì lớp kia vẫn chặn HTTP.
+- NC-372, NC-373: ca đỏ vì lượt gọi đi qua được guard và chạm repo `null` của ca unit (sai kiểu ngoại lệ).
+- 14 log đỏ (NC-360…NC-373): 0 lỗi biên dịch; `git status` sau cùng không còn thay đổi ở `modules/**`, `src/**`.
+
 ## Negative control
 | Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
 |---|---|---|---|---|---|
@@ -2295,3 +2325,17 @@ lạnh và lúc có ghi đồng thời.
 | 2026-12-31 | NC-357 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoHieuSuatKenh.cs | lat 8b D-754: o ve IRepository | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~D754_i_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-31 | NC-358 | modules/Reporting/eCommerce.Reporting.Application/BoNapDon.cs | lat 8b D-754: chieu fact ve GetListAsync | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~D754_i_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-31 | NC-359 | modules/Reporting/eCommerce.Reporting.Application/ZzNcDocDonLa.cs | lat 8b D-754: them tep la doc IReadOnlyRepository<Order> | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~TC02_TC76 | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-01 | NC-369 | modules/Reporting/eCommerce.Reporting.Application/InventoryTurnoverReportAppService.cs:65 | Quyen: bo GrossMargin o app service /cost | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003TonKhoDocAppServiceTests.TC44_D757_quyen | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-01 | NC-370 | src/eCommerce.HttpApi/Controllers/InventoryTurnoverReportsController.cs:52 | Quyen: bo GrossMargin o controller /slow-moving/cost | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003TonKhoDocAppServiceTests.TC44_D757_quyen | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-01 | NC-371 | modules/Reporting/eCommerce.Reporting.Application.Contracts/InventoryTurnoverDtos.cs:141 | TC-44: DTO chi-xem co thuoc tinh tien | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003TonKhoDocAppServiceTests.TC44_DTO | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-01 | NC-372 | modules/Reporting/eCommerce.Reporting.Application/InventoryTurnoverReportAppService.cs:358 | TC-20: nhan ky tuong lai | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003TonKhoDocAppServiceTests.TC20_ky_tuong_lai | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-01 | NC-373 | modules/Reporting/eCommerce.Reporting.Application/InventoryTurnoverReportAppService.cs:93 | REP-003-arch 6.4: cho quet ca bang ngay | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003TonKhoDocAppServiceTests.TC20_ton_theo_ngay | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-01 | NC-360 | modules/Reporting/eCommerce.Reporting.Application/InventoryTurnoverReportAppService.cs:151 | D-757 (i): dong khong ban xuong cuoi | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.D757_i_iii | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-01 | NC-361 | modules/Reporting/eCommerce.Reporting.Application/InventoryTurnoverReportAppService.cs:161 | D-757 (ii): bo ve xep dong trong gia tri | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.D757_ii_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-01 | NC-362 | modules/Reporting/eCommerce.Reporting.Application/InventoryTurnoverReportAppService.cs:342 | D-758 (i): bo ve lui mot ngay | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.D758_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-01 | NC-363 | modules/Reporting/eCommerce.Reporting.Application/InventoryTurnoverReportAppService.cs:345 | D-758 (iii): lui chung ca phep chieu VongQuay | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.D758_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-01 | NC-364 | modules/Reporting/eCommerce.Reporting.Application/InventoryTurnoverReportAppService.cs:276 | D-759 (2): xet gia von theo bo loc SKU | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.D759_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-01 | NC-365 | modules/Reporting/eCommerce.Reporting.Application/InventoryTurnoverReportAppService.cs:326 | D-724 (3): dem ca dong co kho | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.D724_dem | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-01 | NC-366 | modules/Reporting/eCommerce.Reporting.Application/InventoryTurnoverReportAppService.cs:393 | D-758 (vi): dem ca dong lech da dong | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.D758_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-01 | NC-367 | modules/Reporting/eCommerce.Reporting.Application/InventoryTurnoverReportAppService.cs:194 | D-576 (4): dem ca SKU Unclassified het ton | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.D757_i_iii | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-01 | NC-368 | modules/Reporting/eCommerce.Reporting.Application/InventoryTurnoverReportAppService.cs:253 | Tien: InventoryValueAmount lay gia tri dau ky | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.Vong_quay__loc | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
