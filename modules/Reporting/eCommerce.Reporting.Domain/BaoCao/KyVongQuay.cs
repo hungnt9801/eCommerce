@@ -24,6 +24,22 @@ public sealed record KyVongQuay(LoaiKyVongQuay Loai, DateOnly Tu, DateOnly Den)
         _ => throw new ArgumentOutOfRangeException(nameof(Loai), Loai, "Loại kỳ không khai.")
     };
 
+    /// <summary>Kỳ loại <paramref name="loai"/> chứa <paramref name="ngay"/>, kể cả kỳ chưa kết thúc.</summary>
+    public static KyVongQuay ChuaNgay(LoaiKyVongQuay loai, DateOnly ngay)
+    {
+        var thang = new DateOnly(ngay.Year, ngay.Month, 1);
+        var (tu, den) = loai switch
+        {
+            // Thứ Hai là đầu tuần; `DayOfWeek.Sunday` = 0 nên lùi 6 ngày.
+            LoaiKyVongQuay.Tuan => (ngay.AddDays(-(((int)ngay.DayOfWeek + 6) % 7)), ngay.AddDays((7 - (int)ngay.DayOfWeek) % 7)),
+            LoaiKyVongQuay.Thang => (thang, thang.AddMonths(1).AddDays(-1)),
+            LoaiKyVongQuay.Quy => (thang.AddMonths(-((ngay.Month - 1) % 3)), thang.AddMonths(3 - (ngay.Month - 1) % 3).AddDays(-1)),
+            _ => throw new ArgumentOutOfRangeException(nameof(loai), loai, "Loại kỳ không khai.")
+        };
+
+        return new KyVongQuay(loai, tu, den);
+    }
+
     /// <summary>Các kỳ có ngày cuối đúng bằng <paramref name="ngay"/>. Ngày không phải cuối kỳ nào ⇒ rỗng.</summary>
     public static IReadOnlyList<KyVongQuay> KetThucTai(DateOnly ngay)
     {

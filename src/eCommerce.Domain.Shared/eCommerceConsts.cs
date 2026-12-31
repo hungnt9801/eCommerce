@@ -366,6 +366,12 @@ public static class eCommerceConsts
 
             /// <summary>Xem lãi gộp (`D-568`). Tách riêng vì số này để lộ giá vốn.</summary>
             public const string GrossMargin = Default + ".GrossMargin";
+
+            /// <summary>Xem tồn kho luân chuyển (`REP-003`, `D-575` (2)): số lượng, vòng quay, ngày tồn; không có giá vốn.</summary>
+            public const string InventoryTurnover = Default + ".InventoryTurnover";
+
+            /// <summary>Xem hiệu suất kênh (`REP-003`, `D-575` (2)); không có lãi gộp.</summary>
+            public const string ChannelPerformance = Default + ".ChannelPerformance";
         }
 
         /// <summary>

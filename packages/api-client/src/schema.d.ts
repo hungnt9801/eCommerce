@@ -796,6 +796,228 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/inventory-turnover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    LoaiKy?: components["schemas"]["eCommerce.Reporting.LoaiKyVongQuay"];
+                    Ngay?: string;
+                    WarehouseId?: string;
+                    Sku?: string;
+                    MovementClass?: components["schemas"]["eCommerce.Reporting.MovementClass"];
+                    BatBuocCoGiaVon?: boolean;
+                    SkipCount?: number;
+                    MaxResultCount?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Reporting.Inventory.InventoryTurnoverPageDto"];
+                        "application/json": components["schemas"]["eCommerce.Reporting.Inventory.InventoryTurnoverPageDto"];
+                        "text/json": components["schemas"]["eCommerce.Reporting.Inventory.InventoryTurnoverPageDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/inventory-turnover/cost": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    LoaiKy?: components["schemas"]["eCommerce.Reporting.LoaiKyVongQuay"];
+                    Ngay?: string;
+                    WarehouseId?: string;
+                    Sku?: string;
+                    MovementClass?: components["schemas"]["eCommerce.Reporting.MovementClass"];
+                    BatBuocCoGiaVon?: boolean;
+                    SkipCount?: number;
+                    MaxResultCount?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Reporting.Inventory.InventoryTurnoverCostPageDto"];
+                        "application/json": components["schemas"]["eCommerce.Reporting.Inventory.InventoryTurnoverCostPageDto"];
+                        "text/json": components["schemas"]["eCommerce.Reporting.Inventory.InventoryTurnoverCostPageDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/inventory-turnover/daily-snapshots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    TuNgay?: string;
+                    DenNgay?: string;
+                    Sku?: string;
+                    WarehouseId?: string;
+                    SkipCount?: number;
+                    MaxResultCount?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Reporting.Inventory.InventoryDailySnapshotPageDto"];
+                        "application/json": components["schemas"]["eCommerce.Reporting.Inventory.InventoryDailySnapshotPageDto"];
+                        "text/json": components["schemas"]["eCommerce.Reporting.Inventory.InventoryDailySnapshotPageDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/inventory-turnover/slow-moving": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    LoaiKy?: components["schemas"]["eCommerce.Reporting.LoaiKyVongQuay"];
+                    Ngay?: string;
+                    WarehouseId?: string;
+                    SkipCount?: number;
+                    MaxResultCount?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Reporting.Inventory.SlowMovingStockPageDto"];
+                        "application/json": components["schemas"]["eCommerce.Reporting.Inventory.SlowMovingStockPageDto"];
+                        "text/json": components["schemas"]["eCommerce.Reporting.Inventory.SlowMovingStockPageDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/inventory-turnover/slow-moving/cost": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    LoaiKy?: components["schemas"]["eCommerce.Reporting.LoaiKyVongQuay"];
+                    Ngay?: string;
+                    WarehouseId?: string;
+                    SkipCount?: number;
+                    MaxResultCount?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Reporting.Inventory.SlowMovingStockCostPageDto"];
+                        "application/json": components["schemas"]["eCommerce.Reporting.Inventory.SlowMovingStockCostPageDto"];
+                        "text/json": components["schemas"]["eCommerce.Reporting.Inventory.SlowMovingStockCostPageDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/loyalty/balance": {
         parameters: {
             query?: never;
@@ -10985,6 +11207,173 @@ export interface components {
             grossProfitAmount?: number | null;
             orderLevelFeesNotAllocated?: boolean;
         };
+        "eCommerce.Reporting.Inventory.InventoryDailySnapshotDto": {
+            /** Format: date */
+            businessDate?: string;
+            /** Format: uuid */
+            warehouseId?: string;
+            sku?: string | null;
+            /** Format: double */
+            openingQty?: number;
+            /** Format: double */
+            receiptQty?: number;
+            /** Format: double */
+            saleQty?: number;
+            /** Format: double */
+            returnQty?: number;
+            /** Format: double */
+            adjustmentDelta?: number;
+            /** Format: double */
+            transferInQty?: number;
+            /** Format: double */
+            transferOutQty?: number;
+            /** Format: double */
+            closingOnHand?: number;
+            /** Format: double */
+            closingReserved?: number;
+            /** Format: double */
+            closingAvailable?: number;
+            /** Format: date-time */
+            lastAggregatedAtUtc?: string;
+        };
+        "eCommerce.Reporting.Inventory.InventoryDailySnapshotPageDto": {
+            items?: components["schemas"]["eCommerce.Reporting.Inventory.InventoryDailySnapshotDto"][] | null;
+            /** Format: int64 */
+            totalCount?: number;
+            /** Format: date */
+            tuNgay?: string;
+            /** Format: date */
+            denNgay?: string;
+            periodNotEnded?: boolean;
+            latestRunStatus?: components["schemas"]["eCommerce.Reporting.RepRunStatus"];
+            readModelBeforeGrossMargin?: boolean;
+            feesNotAggregated?: boolean;
+            readModelBeforeChannelReport?: boolean;
+            hasOpenMismatch?: boolean;
+        };
+        "eCommerce.Reporting.Inventory.InventoryTurnoverCostDto": {
+            /** Format: date */
+            periodStart?: string;
+            /** Format: date */
+            periodEnd?: string;
+            /** Format: uuid */
+            warehouseId?: string;
+            sku?: string | null;
+            /** Format: double */
+            openingQty?: number;
+            /** Format: double */
+            closingQty?: number;
+            /** Format: double */
+            averageQty?: number;
+            /** Format: double */
+            turnoverRatio?: number | null;
+            /** Format: int32 */
+            daysOfInventory?: number | null;
+            movementClass?: components["schemas"]["eCommerce.Reporting.MovementClass"];
+            /** Format: int32 */
+            coveredDays?: number;
+            costMissing?: boolean;
+            /** Format: int32 */
+            factLinesWithoutWarehouse?: number;
+            /** Format: double */
+            cogsAmount?: number | null;
+            /** Format: double */
+            openingValueAmount?: number | null;
+            /** Format: double */
+            closingValueAmount?: number | null;
+            /** Format: double */
+            inventoryValueAmount?: number | null;
+            currency?: string | null;
+        };
+        "eCommerce.Reporting.Inventory.InventoryTurnoverCostPageDto": {
+            items?: components["schemas"]["eCommerce.Reporting.Inventory.InventoryTurnoverCostDto"][] | null;
+            /** Format: int64 */
+            totalCount?: number;
+            /** Format: date */
+            tuNgay?: string;
+            /** Format: date */
+            denNgay?: string;
+            periodNotEnded?: boolean;
+            latestRunStatus?: components["schemas"]["eCommerce.Reporting.RepRunStatus"];
+            readModelBeforeGrossMargin?: boolean;
+            feesNotAggregated?: boolean;
+            readModelBeforeChannelReport?: boolean;
+            hasOpenMismatch?: boolean;
+        };
+        "eCommerce.Reporting.Inventory.InventoryTurnoverDto": {
+            /** Format: date */
+            periodStart?: string;
+            /** Format: date */
+            periodEnd?: string;
+            /** Format: uuid */
+            warehouseId?: string;
+            sku?: string | null;
+            /** Format: double */
+            openingQty?: number;
+            /** Format: double */
+            closingQty?: number;
+            /** Format: double */
+            averageQty?: number;
+            /** Format: double */
+            turnoverRatio?: number | null;
+            /** Format: int32 */
+            daysOfInventory?: number | null;
+            movementClass?: components["schemas"]["eCommerce.Reporting.MovementClass"];
+            /** Format: int32 */
+            coveredDays?: number;
+            costMissing?: boolean;
+            /** Format: int32 */
+            factLinesWithoutWarehouse?: number;
+        };
+        "eCommerce.Reporting.Inventory.InventoryTurnoverPageDto": {
+            items?: components["schemas"]["eCommerce.Reporting.Inventory.InventoryTurnoverDto"][] | null;
+            /** Format: int64 */
+            totalCount?: number;
+            /** Format: date */
+            tuNgay?: string;
+            /** Format: date */
+            denNgay?: string;
+            periodNotEnded?: boolean;
+            latestRunStatus?: components["schemas"]["eCommerce.Reporting.RepRunStatus"];
+            readModelBeforeGrossMargin?: boolean;
+            feesNotAggregated?: boolean;
+            readModelBeforeChannelReport?: boolean;
+            hasOpenMismatch?: boolean;
+        };
+        "eCommerce.Reporting.Inventory.SlowMovingStockCostPageDto": {
+            items?: components["schemas"]["eCommerce.Reporting.Inventory.InventoryTurnoverCostDto"][] | null;
+            /** Format: int64 */
+            totalCount?: number;
+            /** Format: date */
+            tuNgay?: string;
+            /** Format: date */
+            denNgay?: string;
+            periodNotEnded?: boolean;
+            latestRunStatus?: components["schemas"]["eCommerce.Reporting.RepRunStatus"];
+            readModelBeforeGrossMargin?: boolean;
+            feesNotAggregated?: boolean;
+            readModelBeforeChannelReport?: boolean;
+            hasOpenMismatch?: boolean;
+            /** Format: int32 */
+            unclassifiedSkuCount?: number;
+        };
+        "eCommerce.Reporting.Inventory.SlowMovingStockPageDto": {
+            items?: components["schemas"]["eCommerce.Reporting.Inventory.InventoryTurnoverDto"][] | null;
+            /** Format: int64 */
+            totalCount?: number;
+            /** Format: date */
+            tuNgay?: string;
+            /** Format: date */
+            denNgay?: string;
+            periodNotEnded?: boolean;
+            latestRunStatus?: components["schemas"]["eCommerce.Reporting.RepRunStatus"];
+            readModelBeforeGrossMargin?: boolean;
+            feesNotAggregated?: boolean;
+            readModelBeforeChannelReport?: boolean;
+            hasOpenMismatch?: boolean;
+            /** Format: int32 */
+            unclassifiedSkuCount?: number;
+        };
         "eCommerce.Reporting.KetQuaDoiChieuDto": {
             /** Format: int32 */
             soNgayDaSo?: number;
@@ -11101,6 +11490,11 @@ export interface components {
             totalCount?: number;
             items?: components["schemas"]["eCommerce.Reporting.LechSoDto"][] | null;
         };
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "eCommerce.Reporting.LoaiKyVongQuay": 0 | 1 | 2;
         "eCommerce.Reporting.MatHangSapHetDto": {
             /** Format: uuid */
             warehouseId?: string;
@@ -11111,6 +11505,11 @@ export interface components {
             /** Format: double */
             khaDung?: number;
         };
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "eCommerce.Reporting.MovementClass": 0 | 1 | 2 | 3 | 4;
         /**
          * Format: int32
          * @enum {integer}

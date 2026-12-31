@@ -1125,6 +1125,426 @@
         }
       }
     },
+    "/api/v1/reports/inventory-turnover": {
+      "get": {
+        "tags": [
+          "InventoryTurnoverReports"
+        ],
+        "parameters": [
+          {
+            "name": "LoaiKy",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/eCommerce.Reporting.LoaiKyVongQuay"
+            }
+          },
+          {
+            "name": "Ngay",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "WarehouseId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Sku",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "MovementClass",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/eCommerce.Reporting.MovementClass"
+            }
+          },
+          {
+            "name": "BatBuocCoGiaVon",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "SkipCount",
+            "in": "query",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "MaxResultCount",
+            "in": "query",
+            "schema": {
+              "maximum": 500,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.Reporting.Inventory.InventoryTurnoverPageDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.Reporting.Inventory.InventoryTurnoverPageDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.Reporting.Inventory.InventoryTurnoverPageDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/inventory-turnover/cost": {
+      "get": {
+        "tags": [
+          "InventoryTurnoverReports"
+        ],
+        "parameters": [
+          {
+            "name": "LoaiKy",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/eCommerce.Reporting.LoaiKyVongQuay"
+            }
+          },
+          {
+            "name": "Ngay",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "WarehouseId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Sku",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "MovementClass",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/eCommerce.Reporting.MovementClass"
+            }
+          },
+          {
+            "name": "BatBuocCoGiaVon",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "SkipCount",
+            "in": "query",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "MaxResultCount",
+            "in": "query",
+            "schema": {
+              "maximum": 500,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.Reporting.Inventory.InventoryTurnoverCostPageDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.Reporting.Inventory.InventoryTurnoverCostPageDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.Reporting.Inventory.InventoryTurnoverCostPageDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/inventory-turnover/daily-snapshots": {
+      "get": {
+        "tags": [
+          "InventoryTurnoverReports"
+        ],
+        "parameters": [
+          {
+            "name": "TuNgay",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "DenNgay",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "Sku",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "WarehouseId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "SkipCount",
+            "in": "query",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "MaxResultCount",
+            "in": "query",
+            "schema": {
+              "maximum": 500,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.Reporting.Inventory.InventoryDailySnapshotPageDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.Reporting.Inventory.InventoryDailySnapshotPageDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.Reporting.Inventory.InventoryDailySnapshotPageDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/inventory-turnover/slow-moving": {
+      "get": {
+        "tags": [
+          "InventoryTurnoverReports"
+        ],
+        "parameters": [
+          {
+            "name": "LoaiKy",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/eCommerce.Reporting.LoaiKyVongQuay"
+            }
+          },
+          {
+            "name": "Ngay",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "WarehouseId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "SkipCount",
+            "in": "query",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "MaxResultCount",
+            "in": "query",
+            "schema": {
+              "maximum": 500,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.Reporting.Inventory.SlowMovingStockPageDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.Reporting.Inventory.SlowMovingStockPageDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.Reporting.Inventory.SlowMovingStockPageDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/inventory-turnover/slow-moving/cost": {
+      "get": {
+        "tags": [
+          "InventoryTurnoverReports"
+        ],
+        "parameters": [
+          {
+            "name": "LoaiKy",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/eCommerce.Reporting.LoaiKyVongQuay"
+            }
+          },
+          {
+            "name": "Ngay",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "WarehouseId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "SkipCount",
+            "in": "query",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "MaxResultCount",
+            "in": "query",
+            "schema": {
+              "maximum": 500,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.Reporting.Inventory.SlowMovingStockCostPageDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.Reporting.Inventory.SlowMovingStockCostPageDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.Reporting.Inventory.SlowMovingStockCostPageDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/loyalty/balance": {
       "get": {
         "tags": [
@@ -22484,6 +22904,431 @@
         },
         "additionalProperties": false
       },
+      "eCommerce.Reporting.Inventory.InventoryDailySnapshotDto": {
+        "type": "object",
+        "properties": {
+          "businessDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "warehouseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sku": {
+            "type": "string",
+            "nullable": true
+          },
+          "openingQty": {
+            "type": "number",
+            "format": "double"
+          },
+          "receiptQty": {
+            "type": "number",
+            "format": "double"
+          },
+          "saleQty": {
+            "type": "number",
+            "format": "double"
+          },
+          "returnQty": {
+            "type": "number",
+            "format": "double"
+          },
+          "adjustmentDelta": {
+            "type": "number",
+            "format": "double"
+          },
+          "transferInQty": {
+            "type": "number",
+            "format": "double"
+          },
+          "transferOutQty": {
+            "type": "number",
+            "format": "double"
+          },
+          "closingOnHand": {
+            "type": "number",
+            "format": "double"
+          },
+          "closingReserved": {
+            "type": "number",
+            "format": "double"
+          },
+          "closingAvailable": {
+            "type": "number",
+            "format": "double"
+          },
+          "lastAggregatedAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "eCommerce.Reporting.Inventory.InventoryDailySnapshotPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/eCommerce.Reporting.Inventory.InventoryDailySnapshotDto"
+            },
+            "nullable": true
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tuNgay": {
+            "type": "string",
+            "format": "date"
+          },
+          "denNgay": {
+            "type": "string",
+            "format": "date"
+          },
+          "periodNotEnded": {
+            "type": "boolean"
+          },
+          "latestRunStatus": {
+            "$ref": "#/components/schemas/eCommerce.Reporting.RepRunStatus"
+          },
+          "readModelBeforeGrossMargin": {
+            "type": "boolean"
+          },
+          "feesNotAggregated": {
+            "type": "boolean"
+          },
+          "readModelBeforeChannelReport": {
+            "type": "boolean"
+          },
+          "hasOpenMismatch": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "eCommerce.Reporting.Inventory.InventoryTurnoverCostDto": {
+        "type": "object",
+        "properties": {
+          "periodStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date"
+          },
+          "warehouseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sku": {
+            "type": "string",
+            "nullable": true
+          },
+          "openingQty": {
+            "type": "number",
+            "format": "double"
+          },
+          "closingQty": {
+            "type": "number",
+            "format": "double"
+          },
+          "averageQty": {
+            "type": "number",
+            "format": "double"
+          },
+          "turnoverRatio": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "daysOfInventory": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "movementClass": {
+            "$ref": "#/components/schemas/eCommerce.Reporting.MovementClass"
+          },
+          "coveredDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "costMissing": {
+            "type": "boolean"
+          },
+          "factLinesWithoutWarehouse": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cogsAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "openingValueAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "closingValueAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "inventoryValueAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "eCommerce.Reporting.Inventory.InventoryTurnoverCostPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/eCommerce.Reporting.Inventory.InventoryTurnoverCostDto"
+            },
+            "nullable": true
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tuNgay": {
+            "type": "string",
+            "format": "date"
+          },
+          "denNgay": {
+            "type": "string",
+            "format": "date"
+          },
+          "periodNotEnded": {
+            "type": "boolean"
+          },
+          "latestRunStatus": {
+            "$ref": "#/components/schemas/eCommerce.Reporting.RepRunStatus"
+          },
+          "readModelBeforeGrossMargin": {
+            "type": "boolean"
+          },
+          "feesNotAggregated": {
+            "type": "boolean"
+          },
+          "readModelBeforeChannelReport": {
+            "type": "boolean"
+          },
+          "hasOpenMismatch": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "eCommerce.Reporting.Inventory.InventoryTurnoverDto": {
+        "type": "object",
+        "properties": {
+          "periodStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date"
+          },
+          "warehouseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sku": {
+            "type": "string",
+            "nullable": true
+          },
+          "openingQty": {
+            "type": "number",
+            "format": "double"
+          },
+          "closingQty": {
+            "type": "number",
+            "format": "double"
+          },
+          "averageQty": {
+            "type": "number",
+            "format": "double"
+          },
+          "turnoverRatio": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "daysOfInventory": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "movementClass": {
+            "$ref": "#/components/schemas/eCommerce.Reporting.MovementClass"
+          },
+          "coveredDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "costMissing": {
+            "type": "boolean"
+          },
+          "factLinesWithoutWarehouse": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "eCommerce.Reporting.Inventory.InventoryTurnoverPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/eCommerce.Reporting.Inventory.InventoryTurnoverDto"
+            },
+            "nullable": true
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tuNgay": {
+            "type": "string",
+            "format": "date"
+          },
+          "denNgay": {
+            "type": "string",
+            "format": "date"
+          },
+          "periodNotEnded": {
+            "type": "boolean"
+          },
+          "latestRunStatus": {
+            "$ref": "#/components/schemas/eCommerce.Reporting.RepRunStatus"
+          },
+          "readModelBeforeGrossMargin": {
+            "type": "boolean"
+          },
+          "feesNotAggregated": {
+            "type": "boolean"
+          },
+          "readModelBeforeChannelReport": {
+            "type": "boolean"
+          },
+          "hasOpenMismatch": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "eCommerce.Reporting.Inventory.SlowMovingStockCostPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/eCommerce.Reporting.Inventory.InventoryTurnoverCostDto"
+            },
+            "nullable": true
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tuNgay": {
+            "type": "string",
+            "format": "date"
+          },
+          "denNgay": {
+            "type": "string",
+            "format": "date"
+          },
+          "periodNotEnded": {
+            "type": "boolean"
+          },
+          "latestRunStatus": {
+            "$ref": "#/components/schemas/eCommerce.Reporting.RepRunStatus"
+          },
+          "readModelBeforeGrossMargin": {
+            "type": "boolean"
+          },
+          "feesNotAggregated": {
+            "type": "boolean"
+          },
+          "readModelBeforeChannelReport": {
+            "type": "boolean"
+          },
+          "hasOpenMismatch": {
+            "type": "boolean"
+          },
+          "unclassifiedSkuCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "eCommerce.Reporting.Inventory.SlowMovingStockPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/eCommerce.Reporting.Inventory.InventoryTurnoverDto"
+            },
+            "nullable": true
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tuNgay": {
+            "type": "string",
+            "format": "date"
+          },
+          "denNgay": {
+            "type": "string",
+            "format": "date"
+          },
+          "periodNotEnded": {
+            "type": "boolean"
+          },
+          "latestRunStatus": {
+            "$ref": "#/components/schemas/eCommerce.Reporting.RepRunStatus"
+          },
+          "readModelBeforeGrossMargin": {
+            "type": "boolean"
+          },
+          "feesNotAggregated": {
+            "type": "boolean"
+          },
+          "readModelBeforeChannelReport": {
+            "type": "boolean"
+          },
+          "hasOpenMismatch": {
+            "type": "boolean"
+          },
+          "unclassifiedSkuCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
       "eCommerce.Reporting.KetQuaDoiChieuDto": {
         "type": "object",
         "properties": {
@@ -22787,6 +23632,15 @@
         },
         "additionalProperties": false
       },
+      "eCommerce.Reporting.LoaiKyVongQuay": {
+        "enum": [
+          0,
+          1,
+          2
+        ],
+        "type": "integer",
+        "format": "int32"
+      },
       "eCommerce.Reporting.MatHangSapHetDto": {
         "type": "object",
         "properties": {
@@ -22812,6 +23666,17 @@
           }
         },
         "additionalProperties": false
+      },
+      "eCommerce.Reporting.MovementClass": {
+        "enum": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "type": "integer",
+        "format": "int32"
       },
       "eCommerce.Reporting.NguonBaoCao": {
         "enum": [
@@ -24835,6 +25700,12 @@
     },
     {
       "name": "InventoryReconciliation"
+    },
+    {
+      "name": "InventoryTurnoverReport"
+    },
+    {
+      "name": "InventoryTurnoverReports"
     },
     {
       "name": "Loyalty"
