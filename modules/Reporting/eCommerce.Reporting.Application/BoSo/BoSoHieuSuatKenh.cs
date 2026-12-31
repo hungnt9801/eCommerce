@@ -14,15 +14,15 @@ namespace eCommerce.Reporting;
 public class BoSoHieuSuatKenh : IBoSoO, ITransientDependency
 {
     private readonly DocOKenh _docO;
-    private readonly IRepository<RptChannelDailyPerformance, Guid> _o;
-    private readonly IRepository<RptAggDailySales, Guid> _doanhThu;
+    private readonly IReadOnlyRepository<RptChannelDailyPerformance, Guid> _o;
+    private readonly IReadOnlyRepository<RptAggDailySales, Guid> _doanhThu;
     private readonly IClock _dongHo;
     private readonly IOptions<ReportingOptions> _tuyChon;
 
     public BoSoHieuSuatKenh(
         DocOKenh docO,
-        IRepository<RptChannelDailyPerformance, Guid> o,
-        IRepository<RptAggDailySales, Guid> doanhThu,
+        IReadOnlyRepository<RptChannelDailyPerformance, Guid> o,
+        IReadOnlyRepository<RptAggDailySales, Guid> doanhThu,
         IClock dongHo,
         IOptions<ReportingOptions> tuyChon)
     {

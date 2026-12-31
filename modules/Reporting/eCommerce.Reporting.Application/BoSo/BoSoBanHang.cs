@@ -9,13 +9,13 @@ namespace eCommerce.Reporting;
 public class BoSoBanHang : IBoSoO, ITransientDependency
 {
     private readonly TongHopBaoCaoService _tongHop;
-    private readonly IRepository<RptAggDailySales, Guid> _agg;
+    private readonly IReadOnlyRepository<RptAggDailySales, Guid> _agg;
     private readonly IRepository<RptFactSalesLine, Guid> _fact;
     private readonly IAsyncQueryableExecuter _chay;
 
     public BoSoBanHang(
         TongHopBaoCaoService tongHop,
-        IRepository<RptAggDailySales, Guid> agg,
+        IReadOnlyRepository<RptAggDailySales, Guid> agg,
         IRepository<RptFactSalesLine, Guid> fact,
         IAsyncQueryableExecuter chay)
     {

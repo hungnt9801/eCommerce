@@ -29,7 +29,7 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
     private readonly IRepository<RepRunLog, Guid> _lanChay;
     private readonly IRepository<RepPeriodClose, Guid> _kyChot;
     private readonly IRepository<RepConsistencyCheck, Guid> _lech;
-    private readonly IRepository<RptAggDailySales, Guid> _agg;
+    private readonly IReadOnlyRepository<RptAggDailySales, Guid> _agg;
     private readonly IRepository<RptFactSalesLine, Guid> _fact;
     private readonly DoiChieuBaoCaoService _doiChieu;
     private readonly IAbpDistributedLock _khoa;
@@ -43,7 +43,7 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
         IRepository<RepRunLog, Guid> lanChay,
         IRepository<RepPeriodClose, Guid> kyChot,
         IRepository<RepConsistencyCheck, Guid> lech,
-        IRepository<RptAggDailySales, Guid> agg,
+        IReadOnlyRepository<RptAggDailySales, Guid> agg,
         IRepository<RptFactSalesLine, Guid> fact,
         DoiChieuBaoCaoService doiChieu,
         IAbpDistributedLock khoa,

@@ -112,7 +112,7 @@ public class RepBatBienTests
     [Fact]
     public void TC02_TC76_ca_module_chi_job_va_tong_quan_don_hang_duoc_dung_bang_don()
     {
-        var bang = new Regex(@"IRepository<(Order|OrderLine)\b|\bOrdOrders\b|\bOrdOrderLines\b");
+        var bang = new Regex(@"I(ReadOnly)?(Basic)?Repository<(Order|OrderLine)\b|\bOrdOrders\b|\bOrdOrderLines\b");
         var khaiBaoMethod = new Regex(@"^\s{4}(?:public|private|protected|internal)\s+[^=]*?\s(?<ten>\w+)(?:<[\w,\s]+>)?\s*\(");
         var thayDuoc = new HashSet<string>();
         var viPham = new List<string>();

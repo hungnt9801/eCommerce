@@ -55,10 +55,11 @@ public class TongHopBaoCaoService : DomainService
 
     private static readonly NguonBaoCao[] CacNguonDoanhThu = [NguonBaoCao.BanLe, NguonBaoCao.DonHang];
 
-    private readonly IRepository<RetailBill, Guid> _hoaDonBanLe;
-    private readonly IRepository<RetailBillLine, Guid> _dongHoaDonBanLe;
-    private readonly IRepository<Order, Guid> _donHang;
-    private readonly IRepository<OrderLine, Guid> _dongDonHang;
+    // Chứng từ nguồn chỉ đọc: repository chỉ đọc không theo dõi entity (`D-754`).
+    private readonly IReadOnlyRepository<RetailBill, Guid> _hoaDonBanLe;
+    private readonly IReadOnlyRepository<RetailBillLine, Guid> _dongHoaDonBanLe;
+    private readonly IReadOnlyRepository<Order, Guid> _donHang;
+    private readonly IReadOnlyRepository<OrderLine, Guid> _dongDonHang;
     private readonly IRepository<InventoryItem, Guid> _tonKho;
     private readonly IRepository<Warehouse, Guid> _kho;
     private readonly IRepository<RptFactSalesLine, Guid> _dongSuKien;
@@ -82,10 +83,10 @@ public class TongHopBaoCaoService : DomainService
     /// cổng này tới commit, nên bên gọi phải mở UoW **transactional** (không có ⇒ ném, không fail-open).
     /// </param>
     public TongHopBaoCaoService(
-        IRepository<RetailBill, Guid> hoaDonBanLe,
-        IRepository<RetailBillLine, Guid> dongHoaDonBanLe,
-        IRepository<Order, Guid> donHang,
-        IRepository<OrderLine, Guid> dongDonHang,
+        IReadOnlyRepository<RetailBill, Guid> hoaDonBanLe,
+        IReadOnlyRepository<RetailBillLine, Guid> dongHoaDonBanLe,
+        IReadOnlyRepository<Order, Guid> donHang,
+        IReadOnlyRepository<OrderLine, Guid> dongDonHang,
         IRepository<InventoryItem, Guid> tonKho,
         IRepository<Warehouse, Guid> kho,
         IRepository<RptFactSalesLine, Guid> dongSuKien,
@@ -244,7 +245,7 @@ public class TongHopBaoCaoService : DomainService
         return [null, .. tenant.Order()];
     }
 
-    private async Task GomTenantAsync<TEntity>(IRepository<TEntity, Guid> repo, HashSet<Guid> tenant)
+    private async Task GomTenantAsync<TEntity>(IReadOnlyRepository<TEntity, Guid> repo, HashSet<Guid> tenant)
         where TEntity : class, IEntity<Guid>, IMultiTenant
     {
         var truyVan = await repo.GetQueryableAsync();

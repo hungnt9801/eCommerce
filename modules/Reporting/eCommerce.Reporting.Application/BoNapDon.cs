@@ -15,12 +15,17 @@ public sealed record DonDaNap(Order Don, IReadOnlyList<OrderLine> Dong, MocVanDo
 /// Vận đơn đại diện phải chọn trên TOÀN BỘ vận đơn đã giao của đơn: chọn theo từng cửa sổ thì hai ô chọn hai vận đơn khác nhau và đơn
 /// rơi vào cả hai.
 /// </summary>
+/// <remarks>
+/// Đọc không theo dõi entity (`D-754`): đối chiếu một kỳ nạp hàng trăm nghìn dòng, còn theo dõi thì chúng bị giữ tới lúc commit,
+/// trong khi vẫn giữ khoá 3201. Đơn và dòng đơn lấy qua repository chỉ đọc; fact thì chiếu ra cột cần dùng, vì bên gọi truyền vào
+/// chính kho ghi fact.
+/// </remarks>
 /// <param name="vanDonDaGiao">Trống (cờ `Reporting:DonHangTheoMocGiao` tắt) ⇒ mốc theo ngày tạo đơn (<see cref="MocVanDon.TuNgayTao"/>).</param>
 public sealed class BoNapDon(
     IDeliveredShipmentReader? vanDonDaGiao,
-    IRepository<Order, Guid> donHang,
-    IRepository<OrderLine, Guid> dongDonHang,
-    IRepository<RptFactSalesLine, Guid> dongSuKien,
+    IReadOnlyRepository<Order, Guid> donHang,
+    IReadOnlyRepository<OrderLine, Guid> dongDonHang,
+    IReadOnlyRepository<RptFactSalesLine, Guid> dongSuKien,
     ILogger logger)
 {
     /// <summary>Trần một lô đơn của cổng đọc.</summary>
@@ -42,9 +47,13 @@ public sealed class BoNapDon(
         var coMoc = vanDonDaGiao is null
             ? (await donHang.GetListAsync(x => x.CreationTime >= tuUtc && x.CreationTime < denUtc, cancellationToken: ct)).Select(x => x.Id)
             : await DocDonDaGiaoAsync(vanDonDaGiao, tuUtc, denUtc, ct);
-        var coFact = await dongSuKien.GetListAsync(x => x.Nguon == NguonBaoCao.DonHang && x.BusinessDate == ngay, cancellationToken: ct);
+        var coFact = await dongSuKien.AsyncExecuter.ToListAsync(
+            (await dongSuKien.GetQueryableAsync())
+                .Where(x => x.Nguon == NguonBaoCao.DonHang && x.BusinessDate == ngay)
+                .Select(x => x.DocumentId),
+            ct);
 
-        return await NapDonAsync(coMoc.Concat(coFact.Select(x => x.DocumentId)), ct);
+        return await NapDonAsync(coMoc.Concat(coFact), ct);
     }
 
     /// <summary>
@@ -172,8 +181,11 @@ public sealed class BoNapDon(
 
         var fact = dongIds.Count == 0
             ? []
-            : await dongSuKien.GetListAsync(
-                x => x.Nguon == NguonBaoCao.DonHang && dongIds.Contains(x.SourceLineId), cancellationToken: ct);
+            : await dongSuKien.AsyncExecuter.ToListAsync(
+                (await dongSuKien.GetQueryableAsync())
+                    .Where(x => x.Nguon == NguonBaoCao.DonHang && dongIds.Contains(x.SourceLineId))
+                    .Select(x => new { x.SourceLineId, x.BusinessDate }),
+                ct);
 
         return fact.ToLookup(x => donCuaDong[x.SourceLineId], x => x.BusinessDate);
     }
