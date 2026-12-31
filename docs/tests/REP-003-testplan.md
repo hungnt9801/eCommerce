@@ -1886,6 +1886,29 @@ dữ liệu bán. Vì vậy số 38,6–52,6 s của ba bộ so **không** so th
   trước release của `D-745` (7).
 - Số đo và ca tạm giữ ở `%TEMP%\n335` (`m.log`, `m.sys.csv`, `m1-bo-do.*`, `r.ps1`, `tai.ps1`, `ZzTamDoN335Tests.cs`).
 
+## 27. Lát `8b`: đối chiếu và chốt kỳ đọc không theo dõi entity (`D-754` ⑥, `N335`, 31/12/2026, mã `be` chưa commit trên `16810bb6`)
+
+| `D-754` ⑥ | Ca | Tầng |
+|---|---|---|
+| (i) `BR-008` | `ReportingCongKyChotHostTests.D754_i_…`: một ngày có đơn online và hoá đơn quầy, đủ dòng ở cả bảy bảng; đối chiếu `BanHang` rồi `HieuSuatKenh` trong một UoW, đọc change tracker trước khi hoàn tất: **0** entity của bảy kiểu | PostgreSQL thật |
+| (ii) `BR-008`, `BR-002` | `ReportingCongKyChotHostTests.D754_ii_…`: sau trọn `ClosePeriodAsync` (kỳ `DaChot`) cũng **0** | PostgreSQL thật |
+| (iii) | `RepBatBienTests.TC02_TC76_…`: biểu thức quét bắt thêm `IReadOnlyRepository`, `IBasicRepository`; danh sách tệp được phép giữ nguyên | unit |
+| (iv) | Các ca đối chiếu và ghi ô đang có: không sửa khẳng định | unit xanh; bộ integration đầy đủ `ORCH` chạy sau |
+
+**Đối chứng âm** (`tools/probe-n335-nc.ps1`; `negative-control.ps1` từ chối tệp chưa commit nên script tự giữ byte gốc và trả lại):
+
+| Mã | Đột biến | Đỏ (lỗi thấy) | Trả lại |
+|---|---|---|---|
+| NC-354 | `TongHopBaoCaoService`: ctor `OrderLine` về `IRepository` | (i), `OrderLine=2` | xanh |
+| NC-355 | `BoSoBanHang`: `agg` về `IRepository` | (i), `RptAggDailySales=2` | xanh |
+| NC-356 | `ReportAdminAppService`: `agg` về `IRepository` | (ii), `RptAggDailySales=2` | xanh |
+| NC-357 | `BoSoHieuSuatKenh`: `o` về `IRepository` | (i), `RptChannelDailyPerformance=1` | xanh |
+| NC-358 | `BoNapDon.NapUngVienAsync`: câu chiếu fact về `GetListAsync(...).Select` | (i), `RptFactSalesLine=2` | xanh |
+| NC-359 | Thêm tệp lạ đọc `IReadOnlyRepository<Order, Guid>` | `TC02_TC76`, `ZzNcDocDonLa.cs` | xanh |
+
+Cả 6 ca đỏ do khẳng định, không do lỗi biên dịch; `git diff -- modules src shared` trước và sau lô giống hệt nhau.
+`dotnet test test/eCommerce.Tests`: 7183 đạt, 0 đỏ. Chưa chạy: cả bộ integration; NFR-013 chưa đo lại.
+
 ## Negative control
 | Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
 |---|---|---|---|---|---|
@@ -2169,3 +2192,9 @@ dữ liệu bán. Vì vậy số 38,6–52,6 s của ba bộ so **không** so th
 | 2026-12-31 | NC-351 | modules/Reporting/eCommerce.Reporting.EntityFrameworkCore/CongGhiVongQuay.cs:39 | lat 8 (PG) cong ghi: CacCot thieu TenantId | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.Lat8_cong_ghi_vong_quay__doc_lai_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-31 | NC-352 | modules/Reporting/eCommerce.Reporting.EntityFrameworkCore/ChenLo.cs:53 | lat 8 (PG) cong ghi: nhan dong tenant khac | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.Lat8_cong_ghi_vong_quay__ngoai_giao_dich_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-31 | NC-353 | modules/Reporting/eCommerce.Reporting.Application/DoiChieuBaoCaoService.cs:86 | lat 8 (PG) D-746: chot ky doc tuan tu (pool day van chot) | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.D746_pool_day_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-354 | modules/Reporting/eCommerce.Reporting.Application/TongHopBaoCaoService.cs | lat 8b D-754: ctor OrderLine ve IRepository | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~D754_i_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-355 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoBanHang.cs | lat 8b D-754: agg ve IRepository | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~D754_i_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-356 | modules/Reporting/eCommerce.Reporting.Application/ReportAdminAppService.cs | lat 8b D-754: agg ve IRepository | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~D754_ii_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-357 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoHieuSuatKenh.cs | lat 8b D-754: o ve IRepository | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~D754_i_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-358 | modules/Reporting/eCommerce.Reporting.Application/BoNapDon.cs | lat 8b D-754: chieu fact ve GetListAsync | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~D754_i_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-359 | modules/Reporting/eCommerce.Reporting.Application/ZzNcDocDonLa.cs | lat 8b D-754: them tep la doc IReadOnlyRepository<Order> | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~TC02_TC76 | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
