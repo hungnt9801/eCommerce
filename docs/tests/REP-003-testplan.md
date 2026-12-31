@@ -1,28 +1,30 @@
-# Testplan `REP-003` — 31/12/2026 (khung; mới phủ lát `2`, `3`, `4a`, `4b`, `5a`, `5b`, `6` và bản sửa log của `W33-2`)
+# Testplan `REP-003` — 31/12/2026 (khung; phủ `W33-2` tới hết lát `8`; đối chứng âm lát `8` chờ chạy)
 
 - SRS: `docs/features/reporting/rep-003-bao-cao-ton-kho-hieu-suat-kenh.md`
 - Thiết kế lát: `docs/features/reporting/REP-003-arch.md` §9.1
 - Nhánh: `feat/gd3-wp33-bao-cao-ton-kenh`
-- **Chưa phủ đủ BR.** Tệp này ghi phần của lát `2` (schema + phép chiếu), lát `3` (cổng đọc sổ cái kho của Inventory, §6), lát `4a` (tính tồn ngày, §7), lát `4b` (làn L1, §8), lát `5a` (lõi đối chiếu, bộ so tồn, §10) lát `5b` (đối chiếu đêm L3, §11) và lát `6` (ba cổng đọc Sales, ChannelHub, thuế, §21). Các lát `7a`–`10` bổ sung dần.
+- **Chưa phủ đủ BR.** Tệp này ghi phần của lát `2` (schema + phép chiếu), `3` (cổng đọc sổ cái kho, §6), `4a` (tính tồn ngày,
+  §7), `4b` (làn L1, §8), `5a` (lõi đối chiếu, §10), `5b` (đối chiếu đêm L3, §11), `5c` (hiệu năng, §14–§20), `6` (cổng đọc Sales,
+  ChannelHub, thuế, §21), `7a`, `7b` (kênh, §22–§24) và `8` (vòng quay, §25). Lát `9a`–`10` bổ sung dần.
 
 ## 1. Phủ BR
 
 | BR | Test (tệp · tên) | Tầng | Trạng thái |
 |---|---|---|---|
 | BR-REP-003-001 | lát 4a: `TinhTonNgayTests` · `TC37_*`; `ReportingCongKyChotHostTests` · `TC27_*` | Unit/Integration | Một phần (nguồn số của bảng ngày; đường đọc: lát 9a/9b) |
-| BR-REP-003-002 | `ReportRebuildWorkerRep003Tests` · `TC46_vi_*`; `RepVanHanhAppServiceTests` · `REP003_R6_*`, công tắc; lát 4a: `ReportingCongKyChotHostTests` · `TC46_i_*`, `TC04_*`; lát 7a: `Rep003KenhTests` · `Ghi_ngay_da_chot__*`, `Ngay_da_chot__*` | Unit/App/Integration | Một phần (bộ ghi `TonKhoNgay`; hai phép chiếu còn lại: lát 7a, 8) |
-| BR-REP-003-003 | `PostgreSqlWp33TonKhoKenhSchemaTests` · `UNIQUE_dich_danh_*`, `Bon_UNIQUE_*`; lát 3: `StockLedgerReportReaderTests` · `TC51_*`, `So_du_*`; `InventoryStockLedgerReportHostTests` · `TC52_iii_*`; lát 4a: `BoGhiTonKhoNgayTests` · `Chay_lai__*`, `Ba_ngay_lien__*`, `But_toan_lui_*`; `ReportingCongKyChotHostTests` · `TC04_TC05_TC09_*`, `TC52_ii_*`, `TC52_v_*`, `TC52_vi_*`; lát 7a: `Rep003KenhTests` · `O_ngay__*`, `Ngay_khong_con_nguon__*` | Unit/Integration | Một phần (ô tồn ngày; vòng quay, kênh: lát 7a, 8) |
+| BR-REP-003-002 | `ReportRebuildWorkerRep003Tests` · `TC46_vi_*`; `RepVanHanhAppServiceTests` · `REP003_R6_*`, công tắc; lát 4a: `ReportingCongKyChotHostTests` · `TC46_i_*`, `TC04_*`; lát 7a: `Rep003KenhTests` · `Ghi_ngay_da_chot__*`, `Ngay_da_chot__*`; lát 8: `Rep003VongQuayGhiSoTests` · `TC54_ii_*`; `K8` · `TC54_ii_iii_*`, `TC54_iv_*` (§25.1) | Unit/App/Integration | Một phần (bộ ghi ba phép chiếu; API đọc: lát 9) |
+| BR-REP-003-003 | `PostgreSqlWp33TonKhoKenhSchemaTests` · `UNIQUE_dich_danh_*`, `Bon_UNIQUE_*`; lát 3: `StockLedgerReportReaderTests` · `TC51_*`, `So_du_*`; `InventoryStockLedgerReportHostTests` · `TC52_iii_*`; lát 4a: `BoGhiTonKhoNgayTests` · `Chay_lai__*`, `Ba_ngay_lien__*`, `But_toan_lui_*`; `ReportingCongKyChotHostTests` · `TC04_TC05_TC09_*`, `TC52_ii_*`, `TC52_v_*`, `TC52_vi_*`; lát 7a: `Rep003KenhTests` · `O_ngay__*`, `Ngay_khong_con_nguon__*`; lát 8: `Rep003VongQuayGhiSoTests` · `TC54_i_*`; `K8` · `TC54_i_*`, `Lat8_*` | Unit/Integration | Một phần (ô tồn ngày, kênh, vòng quay) |
 | BR-REP-003-004 | lát 4b: `ReportInventoryDailyWorkerTests` · `Mot_luot_thanh_cong__*` (dòng `Aggregate`, lý do, khoá idempotency), `Loi_truoc_khi_co_dong_luot__*` | Unit | Một phần (dòng lượt của L1) |
 | BR-REP-003-005 | lát 4b: `LanL1MetricKhoaTests` · `D737_*` (vế dòng không còn `Queued` ⇒ `0015`); máy trạng thái as-built `WP-26` | Unit | Một phần |
 | BR-REP-003-006 | `PostgreSqlWp33TonKhoKenhSchemaTests` · `Cot_so_cua_bon_bang_dung_do_chinh_xac` | Integration | Một phần |
-| BR-REP-003-007 | lát 7a: `Rep003KenhTests` · `TC38_TC17_*` | Unit | Một phần (ô kênh; vòng quay: lát 8) |
-| BR-REP-003-008 | `RepVanHanhTests` · `Enum_RepMismatchKind_*`; `RepVanHanhAppServiceTests` · `REP003_R3_*` (chưa có bộ so thì ném); lát 3: `InventoryStockLedgerReportHostTests` · `TC52_iii_*` (cộng dồn = `InvItems`); lát 4a: `BoGhiTonKhoNgayTests` · `Ngay_thuoc_ky_DaChot__*`, `Tap_ngay_co_ky_chot_o_giua__*`; `ReportingCongKyChotHostTests` · `TC53_*`; lát 5a: `RepVanHanhAppServiceTests.DoiChieuTonNgay.cs` · `BR008_*`, `TC08_*`, `TC46_*`, `D741_*`; `ReportingCongKyChotHostTests.DoiChieuTonNgay.cs` · `TC08_*`, `D728_*`, `TC53_*`, `TC46_viii_*`; lát 5b (§11): `DoiChieuDemTests`; `RepVanHanhAppServiceTests` · `D742_*`; `ReportingCongKyChotHostTests.DoiChieuDem.cs` · `L3_tren_Host_that__*` | Unit/App/Integration | Một phần (bộ so và đối chiếu đêm `TonKhoNgay`; kênh, vòng quay: lát 7b, 8) |
-| BR-REP-003-009 | `PostgreSqlWp33TonKhoKenhSchemaTests` · `TC39_ii_*`, `TC39_iii_*`, `CHECK_con_lai_*`, `Moi_cot_bool_*`; lát 4a (thiếu giá vốn): `TinhTonNgayTests` · `TC13_*`; `BoGhiTonKhoNgayTests` · `TC13_*`; `ReportingCongKyChotHostTests` · `TC13_*` | Integration | Một phần (DTO/UI/xuất: lát 9–10) |
+| BR-REP-003-007 | lát 7a: `Rep003KenhTests` · `TC38_TC17_*`; lát 8: `Rep003VongQuayTests` · `TC28_vii_*`, `D576_1_*`, `D566_*` | Unit | Một phần (ô kênh, vòng quay) |
+| BR-REP-003-008 | `RepVanHanhTests` · `Enum_RepMismatchKind_*`; `RepVanHanhAppServiceTests` · `REP003_R3_*` (chưa có bộ so thì ném); lát 3: `InventoryStockLedgerReportHostTests` · `TC52_iii_*` (cộng dồn = `InvItems`); lát 4a: `BoGhiTonKhoNgayTests` · `Ngay_thuoc_ky_DaChot__*`, `Tap_ngay_co_ky_chot_o_giua__*`; `ReportingCongKyChotHostTests` · `TC53_*`; lát 5a: `RepVanHanhAppServiceTests.DoiChieuTonNgay.cs` · `BR008_*`, `TC08_*`, `TC46_*`, `D741_*`; `ReportingCongKyChotHostTests.DoiChieuTonNgay.cs` · `TC08_*`, `D728_*`, `TC53_*`, `TC46_viii_*`; lát 5b (§11): `DoiChieuDemTests`; `RepVanHanhAppServiceTests` · `D742_*`; `ReportingCongKyChotHostTests.DoiChieuDem.cs` · `L3_tren_Host_that__*`; lát 8: `Rep003VongQuayGhiSoTests` · `BR008_*`; `K8` · `TC54_v_*`, `D752_*`, `D753_i_*` | Unit/App/Integration | Một phần (bộ so và đối chiếu đêm ba phép chiếu) |
+| BR-REP-003-009 | `PostgreSqlWp33TonKhoKenhSchemaTests` · `TC39_ii_*`, `TC39_iii_*`, `CHECK_con_lai_*`, `Moi_cot_bool_*`; lát 4a (thiếu giá vốn): `TinhTonNgayTests` · `TC13_*`; `BoGhiTonKhoNgayTests` · `TC13_*`; `ReportingCongKyChotHostTests` · `TC13_*`; lát 8: `Rep003VongQuayTests` · `TC13_*`, `D753_*`; `K8` · `D753_*`, `TC55_*` | Integration | Một phần (DTO/UI/xuất: lát 9–10) |
 | BR-REP-003-010 | `CHECK_con_lai_*` (`PhiSanThucTe_ChoDoiSoat`); lát 7a: `Rep003KenhTests` · `O_ngay__*`, `Kenh_san_*` | Integration | Một phần |
 | BR-REP-003-011 | lát 6: `Rep003AnhXaVaGhepHoanTests`; `Rep003CongLat6Tests` · `Dong_thu_hai_*`, `Hoan_*`, `Phieu_ung_vien__*`; `SalesOrderReturnHostTests` · `REP003_L6_*`; lát 7a: `Rep003KenhTests` · `Nhom_dem_*`, `TC16_tien_hoan_*`; `REP003_L7a_hai_nhom_hai_moc` | Unit/Integration | Một phần (cổng đọc huỷ/hoàn/tiền hoàn; ô kênh: lát 7b) |
 | BR-REP-003-012 | `RepBatBienTests` · `TC20_du_MUOI_HAI_*`, `REP003_TC44_*`; lát 3: `InventoryStockLedgerReportHostTests` · `Cach_ly_tenant__*`; lát 4a: `ReportingCongKyChotHostTests` · `TC04_TC05_TC09_*`, `TC13_*` (ô và giá vốn của tenant khác); lát 6: `SalesOrderReturnHostTests` · `REP003_L6_hai_tenant__*`, `REP003_L6_danh_muc_kenh_va_thue_*` | Unit/Integration | Một phần (API đọc: lát 9) |
-| BR-REP-003-013 | `RepVanHanhAppServiceTests` · `REP003_TC20_khoang_sai_va_qua_dai`, `REP003_R5_*`; lát 7a: `RepVanHanhAppServiceTests.KenhR5.cs` | App | Một phần (chỉ đường rebuild) |
-| BR-REP-003-014 | `ReportRebuildWorkerRep003Tests` · `R9_*` (gauge); lát 4b: `LanL1MetricKhoaTests`; `ReportInventoryDailyWorkerTests` · `TC06_*`, `Pha_2_*`, `Lap_tap_ngay_*`, `D740_*`, `Gauge__*`; `ReportingCongKyChotHostTests` · `L1_gauge_*`; log (§9): `LanL1MetricKhoaTests` · `Q26_*`, `Q27_*`; hai ca `Log_cua_nhip_*` | Unit/Integration | Một phần (log: §9.4) |
+| BR-REP-003-013 | `RepVanHanhAppServiceTests` · `REP003_TC20_khoang_sai_va_qua_dai`, `REP003_R5_*`; lát 7a: `RepVanHanhAppServiceTests.KenhR5.cs`; lát 8: `Rep003VongQuayTests` · `TC25_BR013_*`, `BR013_*`; `K8` · `D753_i_*` (`CoveredDays`), `TC55_*` | App | Một phần (chỉ đường rebuild) |
+| BR-REP-003-014 | `ReportRebuildWorkerRep003Tests` · `R9_*` (gauge); lát 4b: `LanL1MetricKhoaTests`; `ReportInventoryDailyWorkerTests` · `TC06_*`, `Pha_2_*`, `Lap_tap_ngay_*`, `D740_*`, `Gauge__*`; `ReportingCongKyChotHostTests` · `L1_gauge_*`; log (§9): `LanL1MetricKhoaTests` · `Q26_*`, `Q27_*`; hai ca `Log_cua_nhip_*`; lát 8: `Rep003VongQuayLanTests`; `K8` · `TC54_iv_*` | Unit/Integration | Một phần (log: §9.4) |
 
 ## 2. Số ca
 
@@ -1652,6 +1654,117 @@ bằng script `n333-qa2/nc.ps1` ở thư mục tạm; log `n333-qa2/nc.log`. Dò
 - Ca kỳ chốt 1 trên PostgreSQL không có đơn "đã hoàn hàng"; cột `ReturnedOrders` của ca này chỉ có ở unit.
 - NFR-013 chưa đo lại với phép so thêm (lát `8`).
 
+## 25. Lát `8`: vòng quay `VongQuay` (`REP-003-arch` §5.4, §5.6, §9.1; `D-723`, `D-724`, `D-728`, `D-746`, `D-752`, `D-753`)
+
+Hai lượt của `qa` (N334): lượt 1 ca unit (commit `4565204e`), lượt 2 ca PostgreSQL thật và script đối chứng âm. Không sửa code sản
+phẩm, không migration, không đổi DTO API. Đo lại `NFR-013` không thuộc lượt này.
+
+### 25.1 Test
+
+`T` = `test/eCommerce.Tests/Reporting/Rep003VongQuayTests.cs`, `G` = `Rep003VongQuayGhiSoTests.cs`, `L` = `Rep003VongQuayLanTests.cs`,
+`K8` = `test/eCommerce.IntegrationTests/Reporting/ReportingCongKyChotHostTests.VongQuay.cs` (Host thật, PostgreSQL thật, mỗi ca một
+tenant mới, ngày cố định).
+
+| Yêu cầu | Unit | PostgreSQL thật (`K8`) |
+|---|---|---|
+| Công thức, làm tròn, phân loại, ngưỡng Setting (`TC-13`, `TC-25`, `TC-28`, `D-752` (1); BR-REP-003-007, 009, 013) | `T` · `TC28_*`, `D576_*`, `D752_i_*`, `D752_3_*`, `D752_setting_*`, `TC13_*`, `TC25_*`; `G` · `D752_bo_ghi_*`, `D752_Setting_sai__*` | qua `D752_ii_iv_*`, `D753_i_ii_v_vi_*` |
+| Ô theo `PeriodEnd`, chỉ kỳ đã hết, kỳ chốt (`TC-54` (i)–(v), `D-723` ⑥; BR-REP-003-002, 003) | `T` · `D723_*`, `BR002_*`; `G` · `TC54_*`, `D723_*`; `L` · `D723_*` | `TC54_i_*`, `TC54_ii_iii_*`, `TC54_iv_*`, `TC54_v_*` (tháng và quý cùng lệch ⇒ hai dòng lệch) |
+| Bộ so, `MovementClass`, đổi Setting (`D-752` ⑥ (i)–(iv) = `TC-54` (vi)–(viii); BR-REP-003-008) | `G` · `BR008_*`, `BR009_D728_*`, `D752_ii_*`, `D752_iii_*`, `D723_dong_thua_*` | `D752_ii_iv_*`, `D752_iii_*` |
+| Ảnh tồn bắt đầu giữa kỳ (`D-753` ⑥ (i)–(vi) = `TC-54` (ix)–(xiv); BR-REP-003-009) | `T` · `D753_*`, `D576_2_*`; `G` · `D753_*` | `D753_i_ii_v_vi_*` (cả hai biến thể của (i)), `D753_iii_*`, `D753_iv_*` |
+| Đơn trống kho (`TC-55`, `D-724` ⑥) | `T`, `G` · `TC55_*` | `TC55_D724_*` (đơn online thật, không kho) |
+| Giá vốn duyệt muộn, đủ chuỗi rebuild (`D-728` ⑥ (i)) | `G` · `D728_i_*` | `D728_i_gia_von_*` |
+| Cổng ghi `ICongGhiVongQuay` (§5.3) | — | `Lat8_cong_ghi_vong_quay__*`: đọc lại bằng EF đủ cột kể cả `null`, `CacCot` bằng model, ngoài giao dịch ném, tenant khác ném |
+| Làn đêm, worker, công tắc, khoá, khung giờ (BR-REP-003-014) | `L`; `ReportInventoryDailyWorkerTests` · `VongQuay_*`; `RepVanHanhAppServiceTests` · `REP003_R5_*`, `TC46_*` | `TC54_iv_*` |
+| Pool đầy lúc chốt kỳ (`D-746` ⑥; `Maximum Pool Size = 3`) | — | `D746_pool_day_*`: chốt ba ngày ⇒ `TimeoutException` từ tác vụ đọc trước, không `DaChot`; nhả tải, gọi lại ⇒ chốt được |
+
+Ghi nhận khi viết ca `D728_i_gia_von_*`: giá trị đầu kỳ của vòng quay lấy từ ảnh ngày `PeriodStart − 1`. Chỉ tính lại ảnh từ
+`PeriodStart` sau khi duyệt giá vốn thì vòng quay vẫn `CostMissing`, đối chiếu khớp và chốt được. Đúng §5.4, không phải lỗi; ca tính
+lại từ `PeriodStart − 1`.
+
+### 25.2 Số đo
+
+| Lệnh | Kết quả |
+|---|---|
+| `dotnet test test/eCommerce.Tests` (lượt 1; lượt 2 không đổi ca unit) | exit 0; **7183/7183** (trước lát: 7066) |
+| `dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~Reporting` | exit 0; **223/223** (trước: 208) |
+
+Cả bộ integration không chạy ở lát này. Lượt 2 thêm 15 ca PostgreSQL (`K8`).
+
+### 25.3 Đối chứng âm (`NC-297` … `NC-353`)
+
+Script `tools/probe-n334-nc.ps1` (không đặt ở `artifacts/`: hook chặn vai `qa` ghi vùng đó). Phiên chính chạy tách rời
+`pwsh -File tools/probe-n334-nc.ps1 -Tu NC-298`; tổng kết ở `artifacts/agents/tu-dong/n334-nc.log`, mã thoát ở `n334-nc.exit`.
+`NC-297` … `NC-341` là unit, `NC-342` … `NC-353` chạy trên PostgreSQL thật. `-Kiem`: 57/57 chuỗi đột biến xuất hiện đúng một lần;
+mọi bộ lọc ca khớp ít nhất một test. Dòng bằng chứng do `negative-control.ps1` ghi vào bảng "Negative control" cuối tệp.
+
+| Mã | Đột biến | Ca phải đỏ | Kết quả |
+|---|---|---|---|
+| NC-297 | `TinhVongQuay`: ngưỡng `Fast` `<=` thành `<` | `Rep003VongQuayTests.D752_i_*` | đỏ rồi xanh (chạy thử script) |
+| NC-298 | `TinhVongQuay`: ngưỡng `Moving` `<=` thành `<` | `Rep003VongQuayTests.D752_i_*` | chờ chạy |
+| NC-299 | `TinhVongQuay`: ngưỡng `Slow` `<=` thành `<` | `Rep003VongQuayTests.D752_i_*` | chờ chạy |
+| NC-300 | `TinhVongQuay`: bỏ nhánh `Dead` theo số lượng | `Rep003VongQuayTests.D576_4_*` | chờ chạy |
+| NC-301 | `TinhVongQuay`: số lượng `0` không còn cho giá trị `0` | `Rep003VongQuayTests.TC28_iv_*` | chờ chạy |
+| NC-302 | `TinhVongQuay`: công thức vòng quay mất hệ số 2 | `Rep003VongQuayTests.TC28_i_*` | chờ chạy |
+| NC-303 | `TinhVongQuay`: cắt thay vì làm tròn ngày tồn | `Rep003VongQuayTests.TC28_vii_*` | chờ chạy |
+| NC-304 | `TinhVongQuay`: giá vốn vẫn ghi khi thiếu giá trị | `Rep003VongQuayTests.TC13_D576_3_*` | chờ chạy |
+| NC-305 | `TinhVongQuay`: bỏ qua dòng bán trống kho | `Rep003VongQuayTests.TC55_D724_*` | chờ chạy |
+| NC-306 | `TinhVongQuay`: thiếu ảnh cuối kỳ không còn là thiếu | `Rep003VongQuayTests.D576_thieu_anh_cuoi_ky*` | chờ chạy |
+| NC-307 | `TinhVongQuay`: bỏ cờ đầu kỳ chưa biết | `Rep003VongQuayTests.D753_*` | chờ chạy |
+| NC-308 | `KyVongQuay`: sai tháng cuối quý | `Rep003VongQuayTests.BR002_D723_*` | chờ chạy |
+| NC-309 | `TapNgayVongQuay`: nhận kỳ kết thúc hôm nay | `Rep003VongQuayTests.D723_4_*` | chờ chạy |
+| NC-310 | `TapNgayVongQuay`: ngày đổi chạm kỳ đang chạy | `Rep003VongQuayTests.D723_4_*` | chờ chạy |
+| NC-311 | `TapNgayVongQuay`: ảnh ngày `Tu − 1` không chạm kỳ | `Rep003VongQuayTests.D723_anh_ton_vua_ghi_*` | chờ chạy |
+| NC-312 | `TapNgayVongQuay`: không bỏ ô của kỳ đã chốt | `Rep003VongQuayTests.D723_1_*` | chờ chạy |
+| NC-313 | `ReportingSettingDefinitionProvider`: nhận ngưỡng không tăng dần | `Rep003VongQuayTests.D752_setting_*` | chờ chạy |
+| NC-314 | `DocVongQuay`: bỏ điều kiện "đúng ngày F" | `Rep003VongQuayGhiSoTests.D753_ii_*` | chờ chạy |
+| NC-315 | `DocVongQuay`: bỏ điều kiện sổ cái | `Rep003VongQuayGhiSoTests.D753_iii_*` | chờ chạy |
+| NC-316 | `DocVongQuay`: F = `PeriodStart` bị coi là giữa kỳ | `Rep003VongQuayGhiSoTests.D753_iv_F_bang_*` | chờ chạy |
+| NC-317 | `DocVongQuay`: bỏ điều kiện "không có ảnh trước kỳ" | `Rep003VongQuayGhiSoTests.D753_iv_tenant_*` | chờ chạy |
+| NC-318 | `DocVongQuay`: mốc "trước F" tính theo giờ UTC | `Rep003VongQuayGhiSoTests.D753_i_moi_*` | chờ chạy |
+| NC-319 | `DocVongQuay`: bỏ vế "tồn đầu ngày F khác 0" | `Rep003VongQuayGhiSoTests.D753_i_ban_*` | chờ chạy |
+| NC-320 | `DocVongQuay`: số dư đầu lấy sai ảnh | `Rep003VongQuayGhiSoTests.D576_2_so_du_*` | chờ chạy |
+| NC-321 | `BoGhiVongQuay`: xoá ô theo `PeriodStart` | `Rep003VongQuayGhiSoTests.TC54_i_*` | chờ chạy |
+| NC-322 | `BoGhiVongQuay`: bộ ghi không chặn kỳ đã chốt | `Rep003VongQuayGhiSoTests.TC54_ii_*` | chờ chạy |
+| NC-323 | `BoGhiVongQuay`: bỏ khoá ô | `Rep003VongQuayGhiSoTests.TC54_ii_*` | chờ chạy |
+| NC-324 | `BoSoVongQuay`: luôn so `MovementClass` | `Rep003VongQuayGhiSoTests.D752_ii_*` | chờ chạy |
+| NC-325 | `BoSoVongQuay`: bỏ hẳn phép so `MovementClass` | `Rep003VongQuayGhiSoTests.D752_iii_*` | chờ chạy |
+| NC-326 | `BoSoVongQuay`: thiếu dòng không còn là lệch | `Rep003VongQuayGhiSoTests.TC54_v_*` | chờ chạy |
+| NC-327 | `BoSoVongQuay`: bỏ dòng thừa | `Rep003VongQuayGhiSoTests.D723_dong_thua_*` | chờ chạy |
+| NC-328 | `BoSoVongQuay`: so cả ngày hôm nay | `Rep003VongQuayGhiSoTests.D723_4_*` | chờ chạy |
+| NC-329 | `BoSoVongQuay`: `FactKey` mất tiền tố loại kỳ | `Rep003VongQuayGhiSoTests.BR008_D752_iv_*` | chờ chạy |
+| NC-330 | `BoSoVongQuay`: không so `DaysOfInventory` | `Rep003VongQuayGhiSoTests.BR008_D752_iv_*` | chờ chạy |
+| NC-331 | `BoSoVongQuay`: một vế trống coi là khớp | `Rep003VongQuayGhiSoTests.BR009_D728_*` | chờ chạy |
+| NC-332 | `LanVongQuay`: không chờ ảnh tồn đêm nay | `Rep003VongQuayLanTests.D740_anh_ton_*` | chờ chạy |
+| NC-333 | `LanVongQuay`: không tính kỳ thiếu dòng | `Rep003VongQuayLanTests.D723_lan_dau_*` | chờ chạy |
+| NC-334 | `LanVongQuay`: tính quá `CheckpointDate` | `Rep003VongQuayLanTests.D723_chi_tinh_toi_checkpoint_*` | chờ chạy |
+| NC-335 | `LanVongQuay`: bỏ qua lượt rebuild ảnh tồn | `Rep003VongQuayLanTests.D723_anh_ton_vua_ghi_*` | chờ chạy |
+| NC-336 | `LanVongQuay`: giá vốn đổi không chạm kỳ | `Rep003VongQuayLanTests.D723_o_doanh_thu_*` | chờ chạy |
+| NC-337 | `LanVongQuay`: mốc tiến khi lượt lỗi | `Rep003VongQuayLanTests.Ghi_loi__*` | chờ chạy |
+| NC-338 | `LanVongQuay`: chạy ngoài khung giờ | `Rep003VongQuayLanTests.D740_het_khung_*` | chờ chạy |
+| NC-339 | `ReportInventoryDailyWorker`: worker không gọi làn vòng quay | `ReportInventoryDailyWorkerTests.VongQuay_chay_sau_anh_ton_*` | chờ chạy |
+| NC-340 | `DoiChieuBaoCaoService`: danh sách đối chiếu mặc định thiếu `VongQuay` | `RepVanHanhAppServiceTests.TC46_doi_chieu_khong_chi_dinh__*` | chờ chạy |
+| NC-341 | `ReportAdminAppService`: rebuild `VongQuay` tới hôm nay được nhận | `RepVanHanhAppServiceTests.REP003_R5_rebuild_toi_hom_nay_*` | chờ chạy |
+| NC-342 | `BoGhiVongQuay`: xoá ô theo `PeriodStart` | `K8.TC54_i_D723_*` | chờ chạy |
+| NC-343 | `DoiChieuBaoCaoService`: chốt kỳ không so `VongQuay` | `K8.TC54_ii_iii_*` | chờ chạy |
+| NC-344 | `BoSoVongQuay`: luôn so `MovementClass` | `K8.D752_ii_iv_*` | chờ chạy |
+| NC-345 | `BoSoVongQuay`: bỏ hẳn phép so `MovementClass` | `K8.D752_iii_*` | chờ chạy |
+| NC-346 | `TinhVongQuay`: bỏ cờ `D-753` | `K8.D753_i_ii_v_vi_*` | chờ chạy |
+| NC-347 | `DocVongQuay`: bỏ điều kiện "đúng ngày F" | `K8.D753_i_ii_v_vi_*` | chờ chạy |
+| NC-348 | `DocVongQuay`: bỏ điều kiện sổ cái | `K8.D753_iii_*` | chờ chạy |
+| NC-349 | `TinhVongQuay`: bỏ qua dòng bán trống kho | `K8.TC55_D724_*` | chờ chạy |
+| NC-350 | `CongGhiVongQuay`: cổng ghi sai cột `DaysOfInventory` | `K8.Lat8_cong_ghi_vong_quay__doc_lai_*` | chờ chạy |
+| NC-351 | `CongGhiVongQuay`: `CacCot` thiếu `TenantId` | `K8.Lat8_cong_ghi_vong_quay__doc_lai_*` | chờ chạy |
+| NC-352 | `ChenLo`: cổng ghi nhận dòng tenant khác | `K8.Lat8_cong_ghi_vong_quay__ngoai_giao_dich_*` | chờ chạy |
+| NC-353 | `DoiChieuBaoCaoService`: chốt kỳ không đọc trước (pool đầy vẫn chốt) | `K8.D746_pool_day_*` | chờ chạy |
+
+### 25.4 Chưa phủ / nợ
+
+- Đối chứng âm `NC-298` … `NC-353`: chờ chạy. Lát `8` chưa đóng khi chưa có kết quả.
+- `TC-54` (iv) phần API `200` rỗng và câu trên màn; `TC-55` phần `FactLinesWithoutWarehouse`, nhãn màn và tệp xuất: lát `9a`, `F1`.
+- Đo lại `NFR-013` đủ ba phép chiếu, có và không có B2 (`REP-003-arch` §11): chưa làm.
+- Ca "rebuild ảnh tồn tháng trước rồi chốt ⇒ đêm sau tính lại tuần vắt hai tháng" mới ở unit (`L` · `D723_1_anh_ton_*`).
+- Các ca còn nợ của lát `7b` (§24.5) không đổi.
+
 ## Negative control
 | Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
 |---|---|---|---|---|---|
@@ -1878,3 +1991,4 @@ bằng script `n333-qa2/nc.ps1` ở thư mục tạm; log `n333-qa2/nc.log`. Dò
 | 2026-12-31 | NC-295 | modules/Sales/eCommerce.Sales.Application/Reporting/OrderReportReader.cs:166 | lat 7b: hoan qua cong lay gio gui lenh | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003LanKenhTests.D729_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-31 | NC-296 | modules/Reporting/eCommerce.Reporting.Application/BoSo/PhanDoiChieuDemHieuSuatKenh.cs:44 | lat 7b (PG): L3 bo tap ChiSo, huy commit sau luc chot | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.L3_ky_chot_2__ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-31 | NC-253b | modules/Reporting/eCommerce.Reporting.Application/LanHieuSuatKenh.cs:131 | lat 7b: loi nghiep vu khong ghi dong Failed (chay lai NC-253) | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003LanKenhTests.Khoan_hoan_sai_du_lieu__ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-297 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/TinhVongQuay.cs:166 | lat 8 D-752 (i): nguong Fast <= thanh < | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003VongQuayTests.D752_i_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
