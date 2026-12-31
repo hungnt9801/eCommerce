@@ -1,4 +1,4 @@
-# Testplan `REP-003` — 31/12/2026 (khung; phủ `W33-2` tới hết lát `8`; đối chứng âm lát `8` chờ chạy)
+# Testplan `REP-003` — 31/12/2026 (khung; phủ `W33-2` tới hết lát `8`; đối chứng âm lát `8` đạt 57/57)
 
 - SRS: `docs/features/reporting/rep-003-bao-cao-ton-kho-hieu-suat-kenh.md`
 - Thiết kế lát: `docs/features/reporting/REP-003-arch.md` §9.1
@@ -1700,66 +1700,66 @@ mọi bộ lọc ca khớp ít nhất một test. Dòng bằng chứng do `negat
 | Mã | Đột biến | Ca phải đỏ | Kết quả |
 |---|---|---|---|
 | NC-297 | `TinhVongQuay`: ngưỡng `Fast` `<=` thành `<` | `Rep003VongQuayTests.D752_i_*` | đỏ rồi xanh (chạy thử script) |
-| NC-298 | `TinhVongQuay`: ngưỡng `Moving` `<=` thành `<` | `Rep003VongQuayTests.D752_i_*` | chờ chạy |
-| NC-299 | `TinhVongQuay`: ngưỡng `Slow` `<=` thành `<` | `Rep003VongQuayTests.D752_i_*` | chờ chạy |
-| NC-300 | `TinhVongQuay`: bỏ nhánh `Dead` theo số lượng | `Rep003VongQuayTests.D576_4_*` | chờ chạy |
-| NC-301 | `TinhVongQuay`: số lượng `0` không còn cho giá trị `0` | `Rep003VongQuayTests.TC28_iv_*` | chờ chạy |
-| NC-302 | `TinhVongQuay`: công thức vòng quay mất hệ số 2 | `Rep003VongQuayTests.TC28_i_*` | chờ chạy |
-| NC-303 | `TinhVongQuay`: cắt thay vì làm tròn ngày tồn | `Rep003VongQuayTests.TC28_vii_*` | chờ chạy |
-| NC-304 | `TinhVongQuay`: giá vốn vẫn ghi khi thiếu giá trị | `Rep003VongQuayTests.TC13_D576_3_*` | chờ chạy |
-| NC-305 | `TinhVongQuay`: bỏ qua dòng bán trống kho | `Rep003VongQuayTests.TC55_D724_*` | chờ chạy |
-| NC-306 | `TinhVongQuay`: thiếu ảnh cuối kỳ không còn là thiếu | `Rep003VongQuayTests.D576_thieu_anh_cuoi_ky*` | chờ chạy |
-| NC-307 | `TinhVongQuay`: bỏ cờ đầu kỳ chưa biết | `Rep003VongQuayTests.D753_*` | chờ chạy |
-| NC-308 | `KyVongQuay`: sai tháng cuối quý | `Rep003VongQuayTests.BR002_D723_*` | chờ chạy |
-| NC-309 | `TapNgayVongQuay`: nhận kỳ kết thúc hôm nay | `Rep003VongQuayTests.D723_4_*` | chờ chạy |
-| NC-310 | `TapNgayVongQuay`: ngày đổi chạm kỳ đang chạy | `Rep003VongQuayTests.D723_4_*` | chờ chạy |
-| NC-311 | `TapNgayVongQuay`: ảnh ngày `Tu − 1` không chạm kỳ | `Rep003VongQuayTests.D723_anh_ton_vua_ghi_*` | chờ chạy |
-| NC-312 | `TapNgayVongQuay`: không bỏ ô của kỳ đã chốt | `Rep003VongQuayTests.D723_1_*` | chờ chạy |
-| NC-313 | `ReportingSettingDefinitionProvider`: nhận ngưỡng không tăng dần | `Rep003VongQuayTests.D752_setting_*` | chờ chạy |
-| NC-314 | `DocVongQuay`: bỏ điều kiện "đúng ngày F" | `Rep003VongQuayGhiSoTests.D753_ii_*` | chờ chạy |
-| NC-315 | `DocVongQuay`: bỏ điều kiện sổ cái | `Rep003VongQuayGhiSoTests.D753_iii_*` | chờ chạy |
-| NC-316 | `DocVongQuay`: F = `PeriodStart` bị coi là giữa kỳ | `Rep003VongQuayGhiSoTests.D753_iv_F_bang_*` | chờ chạy |
-| NC-317 | `DocVongQuay`: bỏ điều kiện "không có ảnh trước kỳ" | `Rep003VongQuayGhiSoTests.D753_iv_tenant_*` | chờ chạy |
-| NC-318 | `DocVongQuay`: mốc "trước F" tính theo giờ UTC | `Rep003VongQuayGhiSoTests.D753_i_moi_*` | chờ chạy |
-| NC-319 | `DocVongQuay`: bỏ vế "tồn đầu ngày F khác 0" | `Rep003VongQuayGhiSoTests.D753_i_ban_*` | chờ chạy |
-| NC-320 | `DocVongQuay`: số dư đầu lấy sai ảnh | `Rep003VongQuayGhiSoTests.D576_2_so_du_*` | chờ chạy |
-| NC-321 | `BoGhiVongQuay`: xoá ô theo `PeriodStart` | `Rep003VongQuayGhiSoTests.TC54_i_*` | chờ chạy |
-| NC-322 | `BoGhiVongQuay`: bộ ghi không chặn kỳ đã chốt | `Rep003VongQuayGhiSoTests.TC54_ii_*` | chờ chạy |
-| NC-323 | `BoGhiVongQuay`: bỏ khoá ô | `Rep003VongQuayGhiSoTests.TC54_ii_*` | chờ chạy |
-| NC-324 | `BoSoVongQuay`: luôn so `MovementClass` | `Rep003VongQuayGhiSoTests.D752_ii_*` | chờ chạy |
-| NC-325 | `BoSoVongQuay`: bỏ hẳn phép so `MovementClass` | `Rep003VongQuayGhiSoTests.D752_iii_*` | chờ chạy |
-| NC-326 | `BoSoVongQuay`: thiếu dòng không còn là lệch | `Rep003VongQuayGhiSoTests.TC54_v_*` | chờ chạy |
-| NC-327 | `BoSoVongQuay`: bỏ dòng thừa | `Rep003VongQuayGhiSoTests.D723_dong_thua_*` | chờ chạy |
-| NC-328 | `BoSoVongQuay`: so cả ngày hôm nay | `Rep003VongQuayGhiSoTests.D723_4_*` | chờ chạy |
-| NC-329 | `BoSoVongQuay`: `FactKey` mất tiền tố loại kỳ | `Rep003VongQuayGhiSoTests.BR008_D752_iv_*` | chờ chạy |
-| NC-330 | `BoSoVongQuay`: không so `DaysOfInventory` | `Rep003VongQuayGhiSoTests.BR008_D752_iv_*` | chờ chạy |
-| NC-331 | `BoSoVongQuay`: một vế trống coi là khớp | `Rep003VongQuayGhiSoTests.BR009_D728_*` | chờ chạy |
-| NC-332 | `LanVongQuay`: không chờ ảnh tồn đêm nay | `Rep003VongQuayLanTests.D740_anh_ton_*` | chờ chạy |
-| NC-333 | `LanVongQuay`: không tính kỳ thiếu dòng | `Rep003VongQuayLanTests.D723_lan_dau_*` | chờ chạy |
-| NC-334 | `LanVongQuay`: tính quá `CheckpointDate` | `Rep003VongQuayLanTests.D723_chi_tinh_toi_checkpoint_*` | chờ chạy |
-| NC-335 | `LanVongQuay`: bỏ qua lượt rebuild ảnh tồn | `Rep003VongQuayLanTests.D723_anh_ton_vua_ghi_*` | chờ chạy |
-| NC-336 | `LanVongQuay`: giá vốn đổi không chạm kỳ | `Rep003VongQuayLanTests.D723_o_doanh_thu_*` | chờ chạy |
-| NC-337 | `LanVongQuay`: mốc tiến khi lượt lỗi | `Rep003VongQuayLanTests.Ghi_loi__*` | chờ chạy |
-| NC-338 | `LanVongQuay`: chạy ngoài khung giờ | `Rep003VongQuayLanTests.D740_het_khung_*` | chờ chạy |
-| NC-339 | `ReportInventoryDailyWorker`: worker không gọi làn vòng quay | `ReportInventoryDailyWorkerTests.VongQuay_chay_sau_anh_ton_*` | chờ chạy |
-| NC-340 | `DoiChieuBaoCaoService`: danh sách đối chiếu mặc định thiếu `VongQuay` | `RepVanHanhAppServiceTests.TC46_doi_chieu_khong_chi_dinh__*` | chờ chạy |
-| NC-341 | `ReportAdminAppService`: rebuild `VongQuay` tới hôm nay được nhận | `RepVanHanhAppServiceTests.REP003_R5_rebuild_toi_hom_nay_*` | chờ chạy |
-| NC-342 | `BoGhiVongQuay`: xoá ô theo `PeriodStart` | `K8.TC54_i_D723_*` | chờ chạy |
-| NC-343 | `DoiChieuBaoCaoService`: chốt kỳ không so `VongQuay` | `K8.TC54_ii_iii_*` | chờ chạy |
-| NC-344 | `BoSoVongQuay`: luôn so `MovementClass` | `K8.D752_ii_iv_*` | chờ chạy |
-| NC-345 | `BoSoVongQuay`: bỏ hẳn phép so `MovementClass` | `K8.D752_iii_*` | chờ chạy |
-| NC-346 | `TinhVongQuay`: bỏ cờ `D-753` | `K8.D753_i_ii_v_vi_*` | chờ chạy |
-| NC-347 | `DocVongQuay`: bỏ điều kiện "đúng ngày F" | `K8.D753_i_ii_v_vi_*` | chờ chạy |
-| NC-348 | `DocVongQuay`: bỏ điều kiện sổ cái | `K8.D753_iii_*` | chờ chạy |
-| NC-349 | `TinhVongQuay`: bỏ qua dòng bán trống kho | `K8.TC55_D724_*` | chờ chạy |
-| NC-350 | `CongGhiVongQuay`: cổng ghi sai cột `DaysOfInventory` | `K8.Lat8_cong_ghi_vong_quay__doc_lai_*` | chờ chạy |
-| NC-351 | `CongGhiVongQuay`: `CacCot` thiếu `TenantId` | `K8.Lat8_cong_ghi_vong_quay__doc_lai_*` | chờ chạy |
-| NC-352 | `ChenLo`: cổng ghi nhận dòng tenant khác | `K8.Lat8_cong_ghi_vong_quay__ngoai_giao_dich_*` | chờ chạy |
-| NC-353 | `DoiChieuBaoCaoService`: chốt kỳ không đọc trước (pool đầy vẫn chốt) | `K8.D746_pool_day_*` | chờ chạy |
+| NC-298 | `TinhVongQuay`: ngưỡng `Moving` `<=` thành `<` | `Rep003VongQuayTests.D752_i_*` | đỏ rồi xanh |
+| NC-299 | `TinhVongQuay`: ngưỡng `Slow` `<=` thành `<` | `Rep003VongQuayTests.D752_i_*` | đỏ rồi xanh |
+| NC-300 | `TinhVongQuay`: bỏ nhánh `Dead` theo số lượng | `Rep003VongQuayTests.D576_4_*` | đỏ rồi xanh |
+| NC-301 | `TinhVongQuay`: số lượng `0` không còn cho giá trị `0` | `Rep003VongQuayTests.TC28_iv_*` | đỏ rồi xanh |
+| NC-302 | `TinhVongQuay`: công thức vòng quay mất hệ số 2 | `Rep003VongQuayTests.TC28_i_*` | đỏ rồi xanh |
+| NC-303 | `TinhVongQuay`: cắt thay vì làm tròn ngày tồn | `Rep003VongQuayTests.TC28_vii_*` | đỏ rồi xanh |
+| NC-304 | `TinhVongQuay`: giá vốn vẫn ghi khi thiếu giá trị | `Rep003VongQuayTests.TC13_D576_3_*` | đỏ rồi xanh |
+| NC-305 | `TinhVongQuay`: bỏ qua dòng bán trống kho | `Rep003VongQuayTests.TC55_D724_*` | đỏ rồi xanh |
+| NC-306 | `TinhVongQuay`: thiếu ảnh cuối kỳ không còn là thiếu | `Rep003VongQuayTests.D576_thieu_anh_cuoi_ky*` | đỏ rồi xanh |
+| NC-307 | `TinhVongQuay`: bỏ cờ đầu kỳ chưa biết | `Rep003VongQuayTests.D753_*` | đỏ rồi xanh |
+| NC-308 | `KyVongQuay`: sai tháng cuối quý | `Rep003VongQuayTests.BR002_D723_*` | đỏ rồi xanh |
+| NC-309 | `TapNgayVongQuay`: nhận kỳ kết thúc hôm nay | `Rep003VongQuayTests.D723_4_*` | đỏ rồi xanh |
+| NC-310 | `TapNgayVongQuay`: ngày đổi chạm kỳ đang chạy | `Rep003VongQuayTests.D723_4_*` | đỏ rồi xanh |
+| NC-311 | `TapNgayVongQuay`: ảnh ngày `Tu − 1` không chạm kỳ | `Rep003VongQuayTests.D723_anh_ton_vua_ghi_*` | đỏ rồi xanh |
+| NC-312 | `TapNgayVongQuay`: không bỏ ô của kỳ đã chốt | `Rep003VongQuayTests.D723_1_*` | đỏ rồi xanh |
+| NC-313 | `ReportingSettingDefinitionProvider`: nhận ngưỡng không tăng dần | `Rep003VongQuayTests.D752_setting_*` | đỏ rồi xanh |
+| NC-314 | `DocVongQuay`: bỏ điều kiện "đúng ngày F" | `Rep003VongQuayGhiSoTests.D753_ii_*` | đỏ rồi xanh |
+| NC-315 | `DocVongQuay`: bỏ điều kiện sổ cái | `Rep003VongQuayGhiSoTests.D753_iii_*` | đỏ rồi xanh |
+| NC-316 | `DocVongQuay`: F = `PeriodStart` bị coi là giữa kỳ | `Rep003VongQuayGhiSoTests.D753_iv_F_bang_*` | đỏ rồi xanh |
+| NC-317 | `DocVongQuay`: bỏ điều kiện "không có ảnh trước kỳ" | `Rep003VongQuayGhiSoTests.D753_iv_tenant_*` | đỏ rồi xanh |
+| NC-318 | `DocVongQuay`: mốc "trước F" tính theo giờ UTC | `Rep003VongQuayGhiSoTests.D753_i_moi_*` | đỏ rồi xanh |
+| NC-319 | `DocVongQuay`: bỏ vế "tồn đầu ngày F khác 0" | `Rep003VongQuayGhiSoTests.D753_i_ban_*` | đỏ rồi xanh |
+| NC-320 | `DocVongQuay`: số dư đầu lấy sai ảnh | `Rep003VongQuayGhiSoTests.D576_2_so_du_*` | đỏ rồi xanh |
+| NC-321 | `BoGhiVongQuay`: xoá ô theo `PeriodStart` | `Rep003VongQuayGhiSoTests.TC54_i_*` | đỏ rồi xanh |
+| NC-322 | `BoGhiVongQuay`: bộ ghi không chặn kỳ đã chốt | `Rep003VongQuayGhiSoTests.TC54_ii_*` | đỏ rồi xanh |
+| NC-323 | `BoGhiVongQuay`: bỏ khoá ô | `Rep003VongQuayGhiSoTests.TC54_ii_*` | đỏ rồi xanh |
+| NC-324 | `BoSoVongQuay`: luôn so `MovementClass` | `Rep003VongQuayGhiSoTests.D752_ii_*` | đỏ rồi xanh |
+| NC-325 | `BoSoVongQuay`: bỏ hẳn phép so `MovementClass` | `Rep003VongQuayGhiSoTests.D752_iii_*` | đỏ rồi xanh |
+| NC-326 | `BoSoVongQuay`: thiếu dòng không còn là lệch | `Rep003VongQuayGhiSoTests.TC54_v_*` | đỏ rồi xanh |
+| NC-327 | `BoSoVongQuay`: bỏ dòng thừa | `Rep003VongQuayGhiSoTests.D723_dong_thua_*` | đỏ rồi xanh |
+| NC-328 | `BoSoVongQuay`: so cả ngày hôm nay | `Rep003VongQuayGhiSoTests.D723_4_*` | đỏ rồi xanh |
+| NC-329 | `BoSoVongQuay`: `FactKey` mất tiền tố loại kỳ | `Rep003VongQuayGhiSoTests.BR008_D752_iv_*` | đỏ rồi xanh |
+| NC-330 | `BoSoVongQuay`: không so `DaysOfInventory` | `Rep003VongQuayGhiSoTests.BR008_D752_iv_*` | đỏ rồi xanh |
+| NC-331 | `BoSoVongQuay`: một vế trống coi là khớp | `Rep003VongQuayGhiSoTests.BR009_D728_*` | đỏ rồi xanh |
+| NC-332 | `LanVongQuay`: không chờ ảnh tồn đêm nay | `Rep003VongQuayLanTests.D740_anh_ton_*` | đỏ rồi xanh |
+| NC-333 | `LanVongQuay`: không tính kỳ thiếu dòng | `Rep003VongQuayLanTests.D723_lan_dau_*` | đỏ rồi xanh |
+| NC-334 | `LanVongQuay`: tính quá `CheckpointDate` | `Rep003VongQuayLanTests.D723_chi_tinh_toi_checkpoint_*` | đỏ rồi xanh |
+| NC-335 | `LanVongQuay`: bỏ qua lượt rebuild ảnh tồn | `Rep003VongQuayLanTests.D723_anh_ton_vua_ghi_*` | đỏ rồi xanh |
+| NC-336 | `LanVongQuay`: giá vốn đổi không chạm kỳ | `Rep003VongQuayLanTests.D723_o_doanh_thu_*` | đỏ rồi xanh |
+| NC-337 | `LanVongQuay`: mốc tiến khi lượt lỗi | `Rep003VongQuayLanTests.Ghi_loi__*` | đỏ rồi xanh |
+| NC-338 | `LanVongQuay`: chạy ngoài khung giờ | `Rep003VongQuayLanTests.D740_het_khung_*` | đỏ rồi xanh |
+| NC-339 | `ReportInventoryDailyWorker`: worker không gọi làn vòng quay | `ReportInventoryDailyWorkerTests.VongQuay_chay_sau_anh_ton_*` | đỏ rồi xanh |
+| NC-340 | `DoiChieuBaoCaoService`: danh sách đối chiếu mặc định thiếu `VongQuay` | `RepVanHanhAppServiceTests.TC46_doi_chieu_khong_chi_dinh__*` | đỏ rồi xanh |
+| NC-341 | `ReportAdminAppService`: rebuild `VongQuay` tới hôm nay được nhận | `RepVanHanhAppServiceTests.REP003_R5_rebuild_toi_hom_nay_*` | đỏ rồi xanh |
+| NC-342 | `BoGhiVongQuay`: xoá ô theo `PeriodStart` | `K8.TC54_i_D723_*` | đỏ rồi xanh |
+| NC-343 | `DoiChieuBaoCaoService`: chốt kỳ không so `VongQuay` | `K8.TC54_ii_iii_*` | đỏ rồi xanh |
+| NC-344 | `BoSoVongQuay`: luôn so `MovementClass` | `K8.D752_ii_iv_*` | đỏ rồi xanh |
+| NC-345 | `BoSoVongQuay`: bỏ hẳn phép so `MovementClass` | `K8.D752_iii_*` | đỏ rồi xanh |
+| NC-346 | `TinhVongQuay`: bỏ cờ `D-753` | `K8.D753_i_ii_v_vi_*` | đỏ rồi xanh |
+| NC-347 | `DocVongQuay`: bỏ điều kiện "đúng ngày F" | `K8.D753_i_ii_v_vi_*` | đỏ rồi xanh |
+| NC-348 | `DocVongQuay`: bỏ điều kiện sổ cái | `K8.D753_iii_*` | đỏ rồi xanh |
+| NC-349 | `TinhVongQuay`: bỏ qua dòng bán trống kho | `K8.TC55_D724_*` | đỏ rồi xanh |
+| NC-350 | `CongGhiVongQuay`: cổng ghi sai cột `DaysOfInventory` | `K8.Lat8_cong_ghi_vong_quay__doc_lai_*` | đỏ rồi xanh |
+| NC-351 | `CongGhiVongQuay`: `CacCot` thiếu `TenantId` | `K8.Lat8_cong_ghi_vong_quay__doc_lai_*` | đỏ rồi xanh |
+| NC-352 | `ChenLo`: cổng ghi nhận dòng tenant khác | `K8.Lat8_cong_ghi_vong_quay__ngoai_giao_dich_*` | đỏ rồi xanh |
+| NC-353 | `DoiChieuBaoCaoService`: chốt kỳ không đọc trước (pool đầy vẫn chốt) | `K8.D746_pool_day_*` | đỏ rồi xanh |
 
 ### 25.4 Chưa phủ / nợ
 
-- Đối chứng âm `NC-298` … `NC-353`: chờ chạy. Lát `8` chưa đóng khi chưa có kết quả.
+- Đối chứng âm `NC-297` … `NC-353`: đã chạy xong 18:37 ngày 31/12/2026, 57/57 đỏ (exit 1) rồi xanh (exit 0), 0 lỗi biên dịch, mã sản phẩm sạch (`artifacts/agents/tu-dong/n334-nc.log`).
 - `TC-54` (iv) phần API `200` rỗng và câu trên màn; `TC-55` phần `FactLinesWithoutWarehouse`, nhãn màn và tệp xuất: lát `9a`, `F1`.
 - Đo lại `NFR-013` đủ ba phép chiếu, có và không có B2 (`REP-003-arch` §11): chưa làm.
 - Ca "rebuild ảnh tồn tháng trước rồi chốt ⇒ đêm sau tính lại tuần vắt hai tháng" mới ở unit (`L` · `D723_1_anh_ton_*`).
@@ -1992,3 +1992,59 @@ mọi bộ lọc ca khớp ít nhất một test. Dòng bằng chứng do `negat
 | 2026-12-31 | NC-296 | modules/Reporting/eCommerce.Reporting.Application/BoSo/PhanDoiChieuDemHieuSuatKenh.cs:44 | lat 7b (PG): L3 bo tap ChiSo, huy commit sau luc chot | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.L3_ky_chot_2__ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-31 | NC-253b | modules/Reporting/eCommerce.Reporting.Application/LanHieuSuatKenh.cs:131 | lat 7b: loi nghiep vu khong ghi dong Failed (chay lai NC-253) | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003LanKenhTests.Khoan_hoan_sai_du_lieu__ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-31 | NC-297 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/TinhVongQuay.cs:166 | lat 8 D-752 (i): nguong Fast <= thanh < | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003VongQuayTests.D752_i_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-298 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/TinhVongQuay.cs:167 | lat 8 D-752 (i): nguong Moving <= thanh < | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003VongQuayTests.D752_i_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-299 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/TinhVongQuay.cs:168 | lat 8 D-752 (i): nguong Slow <= thanh < | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003VongQuayTests.D752_i_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-300 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/TinhVongQuay.cs:158 | lat 8 D-576 (4): bo nhanh Dead theo so luong | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003VongQuayTests.D576_4_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-301 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/TinhVongQuay.cs:125 | lat 8 D-576 (2): so luong 0 khong con gia tri 0 | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003VongQuayTests.TC28_iv_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-302 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/TinhVongQuay.cs:133 | lat 8 TC-28 (i): sai cong thuc vong quay | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003VongQuayTests.TC28_i_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-303 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/TinhVongQuay.cs:137 | lat 8 TC-28 (vii): cat thay vi lam tron ngay ton | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003VongQuayTests.TC28_vii_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-304 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/TinhVongQuay.cs:146 | lat 8 D-576 (3): gia von van ghi khi thieu gia tri | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003VongQuayTests.TC13_D576_3_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-305 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/TinhVongQuay.cs:78 | lat 8 D-724: bo qua dong ban trong kho | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003VongQuayTests.TC55_D724_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-306 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/TinhVongQuay.cs:94 | lat 8 5.4: thieu anh cuoi ky khong con la thieu | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003VongQuayTests.D576_thieu_anh_cuoi_ky | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-307 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/TinhVongQuay.cs:94 | lat 8 D-753: bo co dau ky chua biet | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003VongQuayTests.D753_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-308 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/KyVongQuay.cs:41 | lat 8 D-723: sai thang cuoi quy | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003VongQuayTests.BR002_D723_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-309 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/TapNgayVongQuay.cs:26 | lat 8 D-723 (4): nhan ky ket thuc hom nay | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003VongQuayTests.D723_4_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-310 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/TapNgayVongQuay.cs:32 | lat 8 D-723 (4): ngay doi cham ky dang chay | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003VongQuayTests.D723_4_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-311 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/TapNgayVongQuay.cs:35 | lat 8 5.4: anh ton Tu-1 khong cham ky | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003VongQuayTests.D723_anh_ton_vua_ghi_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-312 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/TapNgayVongQuay.cs:43 | lat 8 D-723 (1): khong bo o cua ky da chot | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003VongQuayTests.D723_1_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-313 | modules/Reporting/eCommerce.Reporting.Domain/ReportingSettingDefinitionProvider.cs:60 | lat 8 D-752: nhan nguong khong tang dan | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003VongQuayTests.D752_setting_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-314 | modules/Reporting/eCommerce.Reporting.Application/BoGhi/DocVongQuay.cs:131 | lat 8 D-753: bo dieu kien dung ngay F | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003VongQuayGhiSoTests.D753_ii_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-315 | modules/Reporting/eCommerce.Reporting.Application/BoGhi/DocVongQuay.cs:149 | lat 8 D-753: bo dieu kien so cai | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003VongQuayGhiSoTests.D753_iii_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-316 | modules/Reporting/eCommerce.Reporting.Application/BoGhi/DocVongQuay.cs:114 | lat 8 D-753: F = PeriodStart bi coi la giua ky | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003VongQuayGhiSoTests.D753_iv_F_bang_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-317 | modules/Reporting/eCommerce.Reporting.Application/BoGhi/DocVongQuay.cs:114 | lat 8 D-753: bo dieu kien khong co anh truoc ky | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003VongQuayGhiSoTests.D753_iv_tenant_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-318 | modules/Reporting/eCommerce.Reporting.Application/BoGhi/DocVongQuay.cs:147 | lat 8 D-753: moc truoc F theo gio UTC | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003VongQuayGhiSoTests.D753_i_moi_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-319 | modules/Reporting/eCommerce.Reporting.Application/BoGhi/DocVongQuay.cs:142 | lat 8 D-753: bo ve ton dau ngay F khac 0 | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003VongQuayGhiSoTests.D753_i_ban_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-320 | modules/Reporting/eCommerce.Reporting.Application/BoGhi/DocVongQuay.cs:102 | lat 8 D-576 (2): so du dau lay sai anh | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003VongQuayGhiSoTests.D576_2_so_du_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-321 | modules/Reporting/eCommerce.Reporting.Application/BoGhi/BoGhiVongQuay.cs:53 | lat 8 D-723 (2): xoa o theo PeriodStart | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003VongQuayGhiSoTests.TC54_i_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-322 | modules/Reporting/eCommerce.Reporting.Application/BoGhi/BoGhiVongQuay.cs:45 | lat 8 BR-002: bo ghi khong chan ky da chot | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003VongQuayGhiSoTests.TC54_ii_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-323 | modules/Reporting/eCommerce.Reporting.Application/BoGhi/BoGhiVongQuay.cs:42 | lat 8 khoa 3204: bo khoa o | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003VongQuayGhiSoTests.TC54_ii_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-324 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoVongQuay.cs:114 | lat 8 D-752: luon so MovementClass | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003VongQuayGhiSoTests.D752_ii_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-325 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoVongQuay.cs:114 | lat 8 D-752: bo han phep so MovementClass | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003VongQuayGhiSoTests.D752_iii_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-326 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoVongQuay.cs:90 | lat 8 D-723 (3): thieu dong khong con la lech | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003VongQuayGhiSoTests.TC54_v_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-327 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoVongQuay.cs:96 | lat 8 BR-008: bo dong thua | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003VongQuayGhiSoTests.D723_dong_thua_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-328 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoVongQuay.cs:43 | lat 8 D-723 (4): so ca ngay hom nay | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003VongQuayGhiSoTests.D723_4_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-329 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoVongQuay.cs:126 | lat 8 5.6: FactKey mat tien to loai ky | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003VongQuayGhiSoTests.BR008_D752_iv_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-330 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoVongQuay.cs:111 | lat 8 D-752 (iv): khong so DaysOfInventory | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003VongQuayGhiSoTests.BR008_D752_iv_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-331 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoVongQuay.cs:122 | lat 8 BR-009: mot ve trong coi la khop | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003VongQuayGhiSoTests.BR009_D728_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-332 | modules/Reporting/eCommerce.Reporting.Application/LanVongQuay.cs:89 | lat 8 5.3: khong cho anh ton dem nay | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003VongQuayLanTests.D740_anh_ton_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-333 | modules/Reporting/eCommerce.Reporting.Application/LanVongQuay.cs:227 | lat 8 5.4: khong tinh ky thieu dong | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003VongQuayLanTests.D723_lan_dau_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-334 | modules/Reporting/eCommerce.Reporting.Application/LanVongQuay.cs:256 | lat 8 5.4: tinh qua checkpoint cua luot anh ton | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003VongQuayLanTests.D723_chi_tinh_toi_checkpoint_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-335 | modules/Reporting/eCommerce.Reporting.Application/LanVongQuay.cs:248 | lat 8 5.4: bo qua luot rebuild anh ton | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003VongQuayLanTests.D723_anh_ton_vua_ghi_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-336 | modules/Reporting/eCommerce.Reporting.Application/LanVongQuay.cs:204 | lat 8 5.4: gia von doi khong cham ky | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003VongQuayLanTests.D723_o_doanh_thu_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-337 | modules/Reporting/eCommerce.Reporting.Application/LanVongQuay.cs:177 | lat 8 5.3: moc tien khi luot loi | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003VongQuayLanTests.Ghi_loi__ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-338 | modules/Reporting/eCommerce.Reporting.Application/LanVongQuay.cs:267 | lat 8 D-740: chay ngoai khung gio | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003VongQuayLanTests.D740_het_khung_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-339 | modules/Reporting/eCommerce.Reporting.Application/ReportInventoryDailyWorker.cs:126 | lat 8: worker khong goi lan vong quay | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~ReportInventoryDailyWorkerTests.VongQuay_chay_sau_anh_ton_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-340 | modules/Reporting/eCommerce.Reporting.Application/DoiChieuBaoCaoService.cs:260 | lat 8 R4: danh sach mac dinh thieu VongQuay | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~RepVanHanhAppServiceTests.TC46_doi_chieu_khong_chi_dinh__ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-341 | modules/Reporting/eCommerce.Reporting.Application/ReportAdminAppService.cs:93 | lat 8 D-723 (4): rebuild VongQuay toi hom nay | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~RepVanHanhAppServiceTests.REP003_R5_rebuild_toi_hom_nay_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-342 | modules/Reporting/eCommerce.Reporting.Application/BoGhi/BoGhiVongQuay.cs:53 | lat 8 (PG) D-723 (i): xoa o theo PeriodStart | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.TC54_i_D723_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-343 | modules/Reporting/eCommerce.Reporting.Application/DoiChieuBaoCaoService.cs:260 | lat 8 (PG) D-723 (iii): chot ky khong so VongQuay | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.TC54_ii_iii_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-344 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoVongQuay.cs:114 | lat 8 (PG) D-752 (ii): luon so MovementClass | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.D752_ii_iv_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-345 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoVongQuay.cs:114 | lat 8 (PG) D-752 (iii): bo han phep so MovementClass | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.D752_iii_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-346 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/TinhVongQuay.cs:94 | lat 8 (PG) D-753 (i): bo co dau ky chua biet | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.D753_i_ii_v_vi_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-347 | modules/Reporting/eCommerce.Reporting.Application/BoGhi/DocVongQuay.cs:131 | lat 8 (PG) D-753 (ii): bo dieu kien dung ngay F | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.D753_i_ii_v_vi_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-348 | modules/Reporting/eCommerce.Reporting.Application/BoGhi/DocVongQuay.cs:149 | lat 8 (PG) D-753 (iii): bo dieu kien so cai | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.D753_iii_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-349 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/TinhVongQuay.cs:78 | lat 8 (PG) D-724: bo qua dong ban trong kho | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.TC55_D724_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-350 | modules/Reporting/eCommerce.Reporting.EntityFrameworkCore/CongGhiVongQuay.cs:30 | lat 8 (PG) cong ghi: sai cot DaysOfInventory | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.Lat8_cong_ghi_vong_quay__doc_lai_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-351 | modules/Reporting/eCommerce.Reporting.EntityFrameworkCore/CongGhiVongQuay.cs:39 | lat 8 (PG) cong ghi: CacCot thieu TenantId | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.Lat8_cong_ghi_vong_quay__doc_lai_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-352 | modules/Reporting/eCommerce.Reporting.EntityFrameworkCore/ChenLo.cs:53 | lat 8 (PG) cong ghi: nhan dong tenant khac | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.Lat8_cong_ghi_vong_quay__ngoai_giao_dich_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-353 | modules/Reporting/eCommerce.Reporting.Application/DoiChieuBaoCaoService.cs:86 | lat 8 (PG) D-746: chot ky doc tuan tu (pool day van chot) | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.D746_pool_day_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
