@@ -255,7 +255,7 @@ public class DoiChieuBaoCaoService : DomainService
     /// <summary>Công tắc `REP-003` tắt ⇒ chỉ còn hai phép chiếu có trước (`REP-003-arch` §10).</summary>
     private RepProjection[] DanhSachMacDinh()
         => _tuyChon.Value.BaoCaoTonKhoKenh
-            ? [RepProjection.BanHang, RepProjection.TonKho, RepProjection.TonKhoNgay]
+            ? [RepProjection.BanHang, RepProjection.TonKho, RepProjection.TonKhoNgay, RepProjection.HieuSuatKenh]
             : [RepProjection.BanHang, RepProjection.TonKho];
 
     /// <summary>Chưa có bộ so thì ném: trả "không so được" sẽ cho một lượt `Succeeded` báo "0 lệch" giả (`rep-003` §3 R3).</summary>

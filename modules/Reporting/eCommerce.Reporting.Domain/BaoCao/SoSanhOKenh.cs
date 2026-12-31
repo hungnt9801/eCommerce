@@ -23,14 +23,14 @@ public static class SoSanhOKenh
         return moi.All(x => cu.Contains(TronTheoCot(x)));
     }
 
-    private static SoOKenh Doc(RptChannelDailyPerformance x) => new(
+    internal static SoOKenh Doc(RptChannelDailyPerformance x) => new(
         x.ChannelCode, x.ChannelShopId, x.GrossOrders, x.CancelledOrders, x.ReturnedOrders, x.UnitsSold, x.RevenueOrderCount,
         x.GrossRevenueAmount, x.DiscountAmount, x.TaxAmount, x.ShippingCollectedAmount, x.ChannelFeeEstimatedAmount,
         x.NetRevenueAmount, x.RefundAmount, x.AovAmount, x.GrossMargin1Amount, x.GrossMargin2Amount, x.ShippingFeeMissingCount,
         x.ChannelFeeMissingCount, x.CostMissing, x.SettlementPending, x.CodUnreconciled, x.UnclassifiedTaxSkuCount);
 
     /// <summary>Về thang của cột `numeric(18,4)`, số lượng `numeric(18,3)`; PostgreSQL làm tròn nửa ra xa số 0.</summary>
-    private static SoOKenh TronTheoCot(SoOKenh x) => x with
+    internal static SoOKenh TronTheoCot(SoOKenh x) => x with
     {
         UnitsSold = Math.Round(x.UnitsSold, 3, MidpointRounding.AwayFromZero),
         GrossRevenueAmount = Tien(x.GrossRevenueAmount),

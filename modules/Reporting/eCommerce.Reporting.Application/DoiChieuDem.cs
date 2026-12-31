@@ -151,10 +151,11 @@ public class DoiChieuDem : ITransientDependency
         IReadOnlyList<DateOnly> cacNgay = [];
         var daSo = new List<(DateOnly Ngay, int SoLech)>();
         var thoiGian = new ThoiGianSoTon();
+        Action? sauKhiGhi;
 
         try
         {
-            cacNgay = await LapTapNgayAsync(phan, tenantId, batDau, ngayNhip, gioLech);
+            (cacNgay, var dauCuaSo) = await LapTapNgayAsync(phan, tenantId, batDau, ngayNhip, gioLech);
 
             foreach (var doan in TapNgayDoiChieu.ChiaDoanLien(cacNgay))
             {
@@ -175,6 +176,12 @@ public class DoiChieuDem : ITransientDependency
                 }
 
                 Cong(thoiGian, boSo.ThoiGian);
+            }
+
+            using (var uow = _uow.Begin(requiresNew: true, isTransactional: false))
+            {
+                sauKhiGhi = await phan.KiemCuoiLuotAsync(new BoiCanhKetLuot(runId, tenantId, batDau, dauCuaSo));
+                await uow.CompleteAsync();
             }
 
             await GhiDongLuotAsync(runId, tenantId, projection, cacNgay, daSo, batDau, maLoi: null);
@@ -204,6 +211,8 @@ public class DoiChieuDem : ITransientDependency
             (long)thoiGian.PhatSinh.TotalMilliseconds,
             (long)thoiGian.GiaVon.TotalMilliseconds,
             (long)thoiGian.ReadModel.TotalMilliseconds);
+
+        sauKhiGhi?.Invoke();
     }
 
     private static void Cong(ThoiGianSoTon tong, ThoiGianSoTon? them)
@@ -219,7 +228,7 @@ public class DoiChieuDem : ITransientDependency
         tong.ReadModel += them.ReadModel;
     }
 
-    private async Task<IReadOnlyList<DateOnly>> LapTapNgayAsync(
+    private async Task<(IReadOnlyList<DateOnly> CacNgay, DateTime DauCuaSoUtc)> LapTapNgayAsync(
         IPhanDoiChieuDem phan, Guid? tenantId, DateTime batDau, DateOnly ngayNhip, int gioLech)
     {
         var projection = phan.Projection;
@@ -251,8 +260,10 @@ public class DoiChieuDem : ITransientDependency
 
         await uow.CompleteAsync();
 
-        return TapNgayDoiChieu.Tinh(
+        var cacNgay = TapNgayDoiChieu.Tinh(
             ngayNhip, lookback, lanVuaGhi.Select(x => (x.FromDate, x.CheckpointDate!.Value)), them, kyChot);
+
+        return (cacNgay, dauCuaSo);
     }
 
     /// <summary>Một dòng `Reconcile` đã kết thúc, ở UoW riêng. Đã có dòng <paramref name="runId"/> ⇒ thôi.</summary>

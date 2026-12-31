@@ -8,6 +8,11 @@ namespace eCommerce.Reporting;
 /// <param name="DauCuaSoUtc">Đầu cửa sổ đọc lại theo giờ ghi của nguồn (`REP-003-arch` §5.2).</param>
 public sealed record BoiCanhDoiChieuDem(DateOnly HomNay, DateTime DauCuaSoUtc, int GioLech, IReadOnlyList<KyDaChot> KyChot);
 
+/// <summary>Lượt L3 đã so xong mọi ngày, sắp ghi dòng lượt.</summary>
+/// <param name="BatDauUtc">Giờ bắt đầu của lượt.</param>
+/// <param name="DauCuaSoUtc">Đầu cửa sổ đọc của lượt, như <see cref="BoiCanhDoiChieuDem.DauCuaSoUtc"/>.</param>
+public sealed record BoiCanhKetLuot(Guid RunId, Guid? TenantId, DateTime BatDauUtc, DateTime DauCuaSoUtc);
+
 /// <summary>
 /// **PHẦN RIÊNG CỦA L3 CHO MỘT PHÉP CHIẾU** (`REP-003-arch` §5.6). Đăng ký một cài đặt là phép chiếu vào nhịp đối chiếu đêm; nó
 /// cũng phải có <see cref="IBoSoO"/> và mốc làn (<see cref="RptLaneMark"/>).
@@ -18,6 +23,12 @@ public interface IPhanDoiChieuDem
 
     /// <summary>Ngày phải so ngoài ngày làn vừa ghi và ngày lookback. Gọi trong một UoW chỉ đọc.</summary>
     Task<IReadOnlyList<DateOnly>> NgayThemAsync(BoiCanhDoiChieuDem boiCanh);
+
+    /// <summary>
+    /// Phần kiểm không theo ngày của phép chiếu, gọi một lần trong một UoW chỉ đọc trước khi ghi dòng lượt; lỗi thì lượt lỗi.
+    /// Trả việc phải phát SAU khi dòng lượt `Succeeded` đã commit, để lượt thử lại trong đêm không đếm đôi. Trống ⇒ không có gì.
+    /// </summary>
+    Task<Action?> KiemCuoiLuotAsync(BoiCanhKetLuot boiCanh) => Task.FromResult<Action?>(null);
 }
 
 /// <summary>

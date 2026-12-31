@@ -46,6 +46,11 @@ public class DocOKenh : ITransientDependency
 
     /// <param name="kyChot">Mọi kỳ `DaChot` của tenant; sự kiện của ảnh đã chốt vẫn được đếm.</param>
     public async Task<IReadOnlyList<SoOKenh>> TinhAsync(DateOnly ngay, IReadOnlyList<KyDaChot> kyChot, CancellationToken ct = default)
+        => (await TinhKemPhiShipAsync(ngay, kyChot, ct)).CacO;
+
+    /// <summary>Như <see cref="TinhAsync"/>, kèm Σ phí ship thực trả của ngày: ô kênh không giữ số này mà ô doanh thu có.</summary>
+    public async Task<(IReadOnlyList<SoOKenh> CacO, decimal PhiShipTra)> TinhKemPhiShipAsync(
+        DateOnly ngay, IReadOnlyList<KyDaChot> kyChot, CancellationToken ct = default)
     {
         var gioLech = _tuyChon.Value.GioLechUtc;
         var dauUtc = NgayKinhDoanh.BatDauUtc(ngay, gioLech);
@@ -69,7 +74,7 @@ public class DocOKenh : ITransientDependency
         var loaiKenh = (await _kenh.GetChannelsAsync(ct)).ToDictionary(x => x.Code, x => x.Type, StringComparer.Ordinal);
         var chuaPhanLoai = await _thue.GetUnclassifiedAsync(dong.Select(x => x.Sku).Distinct(StringComparer.Ordinal).ToList(), ngay, ct);
 
-        return TinhOKenh.Tinh(
+        var cacO = TinhOKenh.Tinh(
             dong,
             don.Values.ToDictionary(x => x.OrderId, x => new DonKenh(
                 x.OrderId, x.ChannelCode, x.ChannelShopId, x.DiscountTotal, x.ShippingTotal, x.ChannelFeeAmount, x.ShippingFeeActual,
@@ -79,6 +84,8 @@ public class DocOKenh : ITransientDependency
             loaiKenh,
             chuaPhanLoai,
             BoGhiTonKhoNgay.LamTron);
+
+        return (cacO, don.Values.Sum(x => x.ShippingFeeActual ?? 0m));
 
         bool ThuocNgay(DateTime mocGoc, DateTime mocHeThong)
             => NgayDemSuKien.Tinh(NgayKinhDoanh.TuUtc(mocGoc, gioLech), mocHeThong, kyChot, gioLech).Ngay == ngay;

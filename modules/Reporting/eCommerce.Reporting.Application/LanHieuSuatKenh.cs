@@ -2,6 +2,7 @@ using System.Diagnostics;
 using eCommerce.Kernel.Observability;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Volo.Abp;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.DistributedLocking;
 using Volo.Abp.Domain.Repositories;
@@ -224,10 +225,23 @@ public class LanHieuSuatKenh : ITransientDependency
 
         foreach (var ngay in tap.Ghi)
         {
-            if (LuatKyChot.TimKy(kyChot, ngay) is not null || !await GiongHetAsync(ngay, kyChot))
+            if (LuatKyChot.TimKy(kyChot, ngay) is null)
             {
-                cacNgay.Add(ngay);
+                try
+                {
+                    if (await GiongHetAsync(ngay, kyChot))
+                    {
+                        continue;
+                    }
+                }
+                catch (BusinessException)
+                {
+                    // Lỗi dữ liệu của riêng ngày này: giữ ngày trong tập. Khung ba pha gặp lại dưới khoá, nên ngày đứng trước vẫn
+                    // được ghi. Lỗi loại khác (huỷ, hết hạn chờ, hạ tầng, lỗi lập trình) ném ngay (§5.5).
+                }
             }
+
+            cacNgay.Add(ngay);
         }
 
         return cacNgay;
