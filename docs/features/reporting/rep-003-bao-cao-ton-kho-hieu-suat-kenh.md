@@ -1238,7 +1238,7 @@ Không đổi công thức hay cách làm tròn tiền nào đã ký; có đổi
 
 ## Trạng thái triển khai
 
-Code BE của `WP-33` (hàng `W33-2`), cập nhật 31/12/2026, phiên N334. Mục này chỉ ghi tiến độ, không đổi hợp đồng.
+Code BE của `WP-33` (hàng `W33-2`), cập nhật 01/01/2027, phiên N336. Mục này chỉ ghi tiến độ, không đổi hợp đồng.
 Các chỗ trên còn ghi ⬜, "kế hoạch", "chưa có" hoặc "as-built" là tả code trước `WP-33`; khác với bảng dưới thì theo bảng dưới.
 
 | Lát (`REP-003-arch` §9.1) | Nội dung | Trạng thái |
@@ -1256,7 +1256,8 @@ Các chỗ trên còn ghi ⬜, "kế hoạch", "chưa có" hoặc "as-built" là
 | `7a` | Tính ô kênh, rebuild `HieuSuatKenh` | xong (`9c147b8c`; sửa cổng `GetRefundsAsync` theo `D-748`…`D-750` ở commit riêng ngay trước, `27783451`): `NgayDemSuKien`, `TinhOKenh`, `DocTienHoan` (UoW `RepeatableRead`), `DocOKenh`, `BoGhiHieuSuatKenh`; R5 `D-739`. Unit 6951/6951, integration các lớp liên quan 353 ca, cả bộ chưa chạy ở lát này; đối chứng âm NC-190…NC-231 đỏ rồi xanh 42/42 (`7676c6dc`; [testplan](../../tests/REP-003-testplan.md) §22); không migration. Làn L2, bộ so kênh, log và metric cho đơn thiếu dòng lịch sử (`D-751`) ở `7b` |
 | `7b` | Làn L2, bộ so kênh, `D-751` | **xong phần code** (N333), test của nửa sau đã commit (`a274db8e`), còn nợ các ca ở [testplan](../../tests/REP-003-testplan.md) §24.5: làn L2 (`TapNgayKenh`, `LanHieuSuatKenh`, bỏ ngày giống hệt, công tắc `Reporting.KenhTrongNgay`; tính thử gặp lỗi dữ liệu thì giữ ngày); bộ so `BoSoHieuSuatKenh` (`DoiChieuOKenh`), vào danh sách đối chiếu mặc định và chốt kỳ khi công tắc bật (R4); nhịp đêm L3 `PhanDoiChieuDemHieuSuatKenh` (tập `ChiSo`, log và metric `missing_history` của `D-751`). Từ lát này kỳ mở chưa có ô kênh thì không chốt được (`0014`) tới khi rebuild `HieuSuatKenh`. NFR-013 chưa đo lại với phép so thêm (đo ở lát `8`). Không migration, không đổi DTO API |
 | `8` | Vòng quay: làn đêm, bộ ghi, bộ so, `D-752`, `D-753` | **code, ca unit và ca PostgreSQL xong** 31/12/2026 (N334: `617aaae6`, test `4565204e`, `75b136da`); đối chứng âm `NC-297`…`NC-353` đỏ rồi xanh 57/57 ([testplan](../../tests/REP-003-testplan.md) §25). **Còn lại**: đo lại NFR-013 đủ ba phép chiếu. Không migration |
-| `9a`, `9b`, `9c`, `10` | API, xuất tệp | chưa làm |
+| `9a` | API tồn kho: năm `GET` dưới `/api/v1/reports/inventory-turnover`, quyền `Reports.InventoryTurnover`, `Reports.ChannelPerformance` | **xong phần code** (N336), ca test của lát chờ `qa`; chưa gọi qua HTTP; không migration. Cần chạy `DbMigrator` để cấp hai quyền cho role `admin` |
+| `9b`, `9c`, `10` | API kênh, tuổi tồn, xuất tệp | chưa làm |
 
 - **Sau lát `4b` chỉ có ảnh tồn ngày:** làn L1 tự tính mỗi đêm, `POST /rebuild`, `resume` phép chiếu `TonKhoNgay` chạy được. Chưa có API đọc. `VongQuay`, `HieuSuatKenh` vẫn bị từ chối rebuild.
 - **Sau lát `5a`:** `TonKhoNgay` đã có bộ so, nên đối chiếu nhận phép chiếu này và chốt kỳ xét nó khi công tắc bật. `VongQuay`, `HieuSuatKenh` chưa có bộ so nên đối chiếu vẫn bị từ chối (bảng "Hành vi tạm sau lát 2" ở [`REP-003-arch`](./REP-003-arch.md) §9.1). Công tắc tắt thì đối chiếu chỉ định phép chiếu của `REP-003` nhận `0013` (`D-741`). Chưa có đối chiếu đêm (lát `5b`).
