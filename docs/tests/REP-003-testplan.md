@@ -1909,6 +1909,103 @@ dữ liệu bán. Vì vậy số 38,6–52,6 s của ba bộ so **không** so th
 Cả 6 ca đỏ do khẳng định, không do lỗi biên dịch; `git diff -- modules src shared` trước và sau lô giống hệt nhau.
 `dotnet test test/eCommerce.Tests`: 7183 đạt, 0 đỏ. Chưa chạy: cả bộ integration; NFR-013 chưa đo lại.
 
+## 28. Đo `NFR-013` sau lát `8b` theo `D-754` (4) (`N336`, 01/01/2027, `4718b773`, mã lát `8b` `94e7133d`, ca tạm không commit)
+
+**Kết luận:**
+
+| Phép đo (cùng một lần gieo) | Số lớn nhất | Ngưỡng | Kết quả |
+|---|---|---|---|
+| (A) `NFR-013`, bộ §26.1 có dữ liệu bán | **80,5 s** | 30 s | **Không đạt** (ba lượt 73,6–80,5 s) |
+| (B) `NFR-013`, cùng nền, không có dữ liệu bán | **34,2 s** | 30 s | **Không đạt** theo số lớn nhất, nhưng số này đo lúc máy có tải ngoài 32 %; lượt duy nhất tải ngoài dưới 20 % là 26,3 s (§28.3) |
+| (C) `EXPLAIN` câu dấu vân, tổng năm bảng, lần chậm hơn | **1,39 s** | 10 s | **Đạt** điều kiện (1) của `REP-003-arch` §5.7.4 |
+
+A và B không cùng dưới 30 s, nên điều kiện bỏ `8c` ở `REP-003-arch` §5.7.3 **không** thoả. Riêng A đã đủ kết luận này, không phụ
+thuộc số của B.
+
+### 28.1 Lệnh, cấu hình, dữ liệu
+
+```bash
+dotnet build test/eCommerce.IntegrationTests -c Release
+pwsh -File "$TEMP/n336/r.ps1" -Dot m -N 50000 -ChoToiDa 300   # mặc định B2,B2,B2 cho bộ A rồi bộ B
+python "$TEMP/n336/tonghop.py" m.log m.sys.csv                # chạy trong $TEMP/n336
+```
+
+Exit 0, khoảng 41 phút (01:27–02:08). Ca chỉ ghi số đo, nên xanh không có nghĩa là đạt `NFR`. Máy, PostgreSQL (`17.12`,
+`shared_buffers` 128 MB, `work_mem` 4 MB, `fsync`, `synchronous_commit`, `full_page_writes` đều `off`), `Release`, workstation GC
+như §26.1. Chỉ bản sản phẩm (có `B2`, `docTruoc=BAT` cả sáu lượt); mỗi bộ ba lượt `ClosePeriodAsync` 01–31/03/2026, mở lại kỳ
+giữa các lượt; trước mỗi lượt chờ tải ngoài dưới 18 %, tối đa 300 s.
+
+- **Bộ A:** dữ liệu đúng §26.1 (5.000.000 bút toán, 4.550.000 dòng ảnh tồn, 100.000 dòng giá vốn, 74.400 đơn, 24.800 hoá đơn
+  quầy, 297.600 fact, 372 ô kênh, 350.000 dòng vòng quay; DB 3.770 MB).
+- **Bộ B:** sau khi đo A và C, `TRUNCATE … CASCADE` các bảng đơn, dòng đơn, vận đơn, hoá đơn quầy và dòng, `RptFactSalesLines`,
+  `RptAggDailySales`, `RptChannelDailyPerformance`, `RptInventoryTurnover`; rebuild lại `BanHang` ngày 01/03, `HieuSuatKenh` và
+  `VongQuay` cả tháng; `VACUUM ANALYZE`, `CHECKPOINT`. Còn lại 5.000.000 bút toán, 4.550.000 dòng ảnh tồn, 100.000 dòng giá vốn,
+  350.000 dòng vòng quay; 0 đơn, hoá đơn, fact, ô gộp, ô kênh; DB 3.508 MB. Sổ cái và ảnh tồn **giữ nguyên**, gồm cả bút toán
+  loại bán: "không có dữ liệu bán" ở đây là không có chứng từ bán và read model bán.
+- Ca tạm sửa từ ca của §26 (thêm bước đo dấu vân và bước bỏ dữ liệu bán, bỏ hai `EXPLAIN` cũ); một dòng tạm trong
+  `LoyaltyHostFixture`. Cả hai đã gỡ, đã build lại `Release`. Không sửa code sản phẩm. Số đo và ca tạm ở `%TEMP%\n336`.
+
+### 28.2 Số đo từng lượt
+
+Đơn vị ms. Sáu lượt đều `DaChot`, `BalanceRescanned = False`; sau sáu lượt 0 dòng lệch. "Tải ngoài" tính như §26.2.
+
+| Lượt | `DurationMs` | `BalanceMs` | `MovementMs` | `CostMs` | `ReadModelMs` | Ngoài bốn phần | `PreLockBalanceMs` | Giao dịch ghi chờ khoá 3201 | GC trong khoá | Tải ngoài |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 `A` | **80.518** | 51 | 4.324 | 4.258 | 2.791 | 69.094 | 4.624 | 30.198, `Lock:0001` | 9.220 | 18 % |
+| 2 `A` | 73.608 | 2 | 2.895 | 3.835 | 2.345 | 64.531 | 3.763 | 30.025, `Lock:0001` | 8.322 | 8 % |
+| 3 `A` | 73.817 | 1 | 2.494 | 3.615 | 2.308 | 65.399 | 3.709 | 30.005, `Lock:0001` | 8.200 | 16 % |
+| 4 `B` | 32.192 | 1 | 3.534 | 3.776 | 2.893 | 21.988 | 5.504 | 30.021, `Lock:0001` | 6.788 | 34 % |
+| 5 `B` | 26.306 | 2 | 3.026 | 3.687 | 2.188 | 17.403 | 3.737 | 26.279, được khoá | 5.863 | 11 % |
+| 6 `B` | **34.234** | 1 | 3.599 | 4.469 | 2.741 | 23.424 | 5.179 | 30.005, `Lock:0001` | 7.458 | 32 % |
+
+**Theo bộ so** (giây), và số entity trong change tracker lúc so xong:
+
+| Lượt | `TonKhoNgay` | `VongQuay` | `HieuSuatKenh` | Cộng ba | `BanHang` | Sau bộ so cuối tới commit | Entity đang theo dõi |
+|---|---|---|---|---|---|---|---|
+| 1 `A` | 18,2 | 15,8 | 8,3 | 42,3 | 37,5 | 0,17 | 1 (`RepPeriodClose`) |
+| 2 `A` | 15,6 | 13,1 | 7,8 | 36,4 | 36,9 | 0,05 | 1 |
+| 3 `A` | 14,4 | 14,3 | 8,1 | 36,7 | 36,8 | 0,05 | 1 |
+| 4 `B` | 16,5 | 14,6 | 0,6 | 31,7 | 0,2 | 0,02 | 1 |
+| 5 `B` | 14,8 | 10,6 | 0,5 | 25,9 | 0,2 | 0,02 | 1 |
+| 6 `B` | 17,8 | 15,2 | 0,6 | 33,6 | 0,2 | 0,02 | 1 |
+
+So với ba lượt `B2` của §26.2 (hai đợt khác lần gieo, tải máy khác): `DurationMs` 163,9–192,5 s xuống 73,6–80,5 s; entity đang
+theo dõi 620.435 xuống 1; quãng sau bộ so cuối tới commit 74,9–87,4 s xuống dưới 0,2 s; đỉnh bộ nhớ tiến trình cả đợt 2.740 MB
+xuống 810 MB. Không có dữ liệu bán thì riêng ba bộ so `REP-003` đã 25,9–33,6 s, sát hoặc quá ngưỡng.
+
+### 28.3 Tải máy và luật loại đợt `D-745` (6)
+
+Tải ngoài trung bình trong lúc giữ khoá của **cả đợt** (sáu lượt, tính theo số mẫu) là khoảng 18 % (≤ 20 %), nên đợt không bị loại
+và số lớn nhất được tính. Tính riêng từng bộ: A khoảng 14 %, B khoảng **27 %**. Lượt 4 và 6 có tiến trình `pwsh` không thuộc lượt đo
+chiếm 18–22 % CPU; sau đợt thấy trên máy đang chạy bộ test của dự án khác, `qa` không dừng và không xác định được đó có đúng là
+tiến trình lúc đo. Lượt 4, 5 đã chờ hết 300 s mà tải chưa xuống. Vì vậy số 34,2 s của B là số bất lợi: muốn biết B có thật sự trên
+30 s khi máy rảnh thì phải đo lại B.
+
+### 28.4 `EXPLAIN (ANALYZE, BUFFERS)` câu dấu vân (`REP-003-arch` §5.7.4)
+
+Chạy sau ba lượt A, trên dữ liệu A, `TenantId` tường minh, khoảng **31/12/2025 tới 31/03/2026** (cả quý và ngày trước đó);
+`RptInventoryTurnover` lọc theo `PeriodEnd`. Mỗi lần chạy lần lượt năm câu.
+
+| Bảng | Dòng trong khoảng | Lần 1 | Lần 2 | Kế hoạch |
+|---|---|---|---|---|
+| `RptInventoryDailySnapshots` | 4.550.000 | 1.005 ms | 1.137 ms | `Parallel Seq Scan`, 2 worker, `shared read` 88.322 block ở lần 2 |
+| `RptFactSalesLines` | 297.600 | 155 ms | 100 ms | `Parallel Seq Scan`, 2 worker |
+| `RptAggDailySales` | 62 | dưới 1 ms | dưới 1 ms | `Seq Scan` |
+| `RptChannelDailyPerformance` | 372 | dưới 1 ms | dưới 1 ms | `Seq Scan` |
+| `RptInventoryTurnover` | 350.000 | 128 ms | 153 ms | `Parallel Seq Scan`, 2 worker |
+| **Tổng `Execution Time`** | | **1,29 s** | **1,39 s** | Lập kế hoạch 5 ms và 1 ms; đo phía client 1,31 s và 1,40 s |
+
+Cache đã ấm (ba lượt chốt vừa đọc cùng bảng); `shared read` là đọc từ cache của hệ điều hành hoặc đĩa, chưa tách. Chưa đo lúc cache
+lạnh và lúc có ghi đồng thời.
+
+### 28.5 Chưa đo
+
+- Bộ B trên máy rảnh cả ba lượt.
+- Câu dấu vân lúc cache lạnh; thời gian của phương án C khi ghép đủ (chưa có code `8c`).
+- Bản tuần tự (lần này không thuộc hai lần đo của `D-745` (7)); lần đo trước release trên máy giống production vẫn còn nợ.
+- Trong 36,8–37,5 s của bộ so `BanHang` còn lại ở A, chưa tách DB và ứng dụng.
+- Lượt này không chạy `dotnet test test/eCommerce.Tests` và cả bộ integration.
+
 ## Negative control
 | Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
 |---|---|---|---|---|---|
