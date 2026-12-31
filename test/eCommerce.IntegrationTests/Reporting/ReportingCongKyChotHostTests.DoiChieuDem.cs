@@ -62,7 +62,12 @@ public partial class ReportingCongKyChotHostTests
         await NhipLanAsync(tenant, homNay);
         await NhipLanAsync(tenant, homNay);
 
-        var run = Assert.Single(await LuotDoiChieuAsync(tenant), x => !daCo.Contains(x.Id));
+        var moi = (await LuotDoiChieuAsync(tenant)).Where(x => !daCo.Contains(x.Id)).ToList();
+        var run = Assert.Single(moi, x => x.Projection == RepProjection.TonKhoNgay);
+
+        // L3 của `HieuSuatKenh` (lát 7b) chỉ chạy từ 04:30 vì làn của nó không có mốc đêm nay: có thì đúng một dòng.
+        Assert.All(moi, x => Assert.Contains(x.Projection, new[] { RepProjection.TonKhoNgay, RepProjection.HieuSuatKenh }));
+        Assert.Equal(moi.Count, moi.Select(x => x.Projection).Distinct().Count());
         Assert.Equal(
             (RepProjection.TonKhoNgay, RepRunStatus.Succeeded, (string?)null, (Guid?)null, RepRunLog.LyDoHeThong.DoiChieuDem),
             (run.Projection, run.Status, run.LastErrorCode, run.RequestedBy, run.Reason));

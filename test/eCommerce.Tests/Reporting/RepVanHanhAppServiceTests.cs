@@ -73,6 +73,9 @@ public partial class RepVanHanhAppServiceTests
         public RepoBaoCaoGia<Warehouse> Kho { get; } = new();
         public RepoBaoCaoGia<RptInventoryDailySnapshot> AnhNgay { get; } = new();
 
+        /// <summary>Ô kênh của bộ so `HieuSuatKenh`; nguồn `Sales` để trống ⇒ mọi ngày khớp với read-model rỗng.</summary>
+        public RepoBaoCaoGia<RptChannelDailyPerformance> OKenh { get; } = new();
+
         /// <summary>Sổ cái của bộ so `TonKhoNgay`; để trống ⇒ mọi ngày khớp với read-model rỗng.</summary>
         public SoCaiBaoCaoGia SoCai { get; } = new();
 
@@ -130,6 +133,7 @@ public partial class RepVanHanhAppServiceTests
                 .AddTransient<IBoSoO>(_ => new BoSoBanHang(TongHop, Agg, Fact, chay))
                 .AddTransient<IBoSoO>(_ => new BoSoTonKho(AnhTonKho, TonKho, DongHo, Options.Create(tuyChon), chay))
                 .AddTransient<IBoSoO>(_ => new BoSoTonKhoNgay(SoCai, GiaVon, new CongDocAnhGia(AnhNgay), DongHo, Options.Create(tuyChon)))
+                .AddTransient<IBoSoO>(_ => BoSoKenhGia.Tao(Fact, Agg, OKenh, UowManager, DongHo, tuyChon))
                 .BuildServiceProvider();
 
             var doiChieu = new DoiChieuBaoCaoService(
@@ -1171,7 +1175,6 @@ public partial class RepVanHanhAppServiceTests
     /// </summary>
     [Theory]
     [InlineData(RepProjection.VongQuay)]
-    [InlineData(RepProjection.HieuSuatKenh)]
     public async Task REP003_R3_doi_chieu_phep_chieu_chua_co_bo_so__NEM_khong_bao_0_lech(RepProjection p)
     {
         var bo = new BoVanHanh();

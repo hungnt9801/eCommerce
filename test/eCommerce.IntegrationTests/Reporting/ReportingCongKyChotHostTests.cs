@@ -181,8 +181,19 @@ public partial class ReportingCongKyChotHostTests(LoyaltyHostFixture ha)
         return id;
     }
 
-    private static Task<int> RebuildAsync(IServiceProvider sp, DateOnly ngay)
-        => sp.GetRequiredService<TongHopBaoCaoService>().ChayKhoangAsync(ngay);
+    /// <summary>Rebuild doanh thu rồi dựng ô kênh: chốt kỳ đối chiếu cả hai (`REP-003-arch` §9.1 lát 7b).</summary>
+    private static async Task<int> RebuildAsync(IServiceProvider sp, DateOnly ngay)
+    {
+        var soDong = await sp.GetRequiredService<TongHopBaoCaoService>().ChayKhoangAsync(ngay);
+        // Bộ ghi ô đọc fact từ CSDL: đẩy fact vừa dựng xuống trước, như hai lượt riêng ở bản thật.
+        await sp.GetRequiredService<IUnitOfWorkManager>().Current!.SaveChangesAsync();
+        await GhiOKenhAsync(sp, ngay);
+        return soDong;
+    }
+
+    private static async Task<long> GhiOKenhAsync(IServiceProvider sp, DateOnly ngay)
+        => await sp.GetServices<IBoGhiO>().Single(x => x.Projection == RepProjection.HieuSuatKenh).GhiNgayAsync(
+            ngay, await sp.GetRequiredService<ICongKyChot>().DocKyDaChotAsync(), Guid.NewGuid(), default);
 
     private static async Task<int> GhiAsync(IServiceProvider sp, DuongGhi duong, DateOnly ngay)
     {

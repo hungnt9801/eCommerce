@@ -88,6 +88,35 @@ public partial class SalesOrderReturnHostTests
             (conPhieu.RefundId, conPhieu.OrderId, conPhieu.ChannelCode, conPhieu.Currency, conPhieu.RecordedAtUtc));
     }
 
+    /// <summary>
+    /// `D-729` ⑥ (i)(iii)(v) trên PostgreSQL thật: gửi lệnh ngày D, có kết quả ngày D+2 ⇒ tiền vào ô D+2; mất dòng kết quả ⇒ `0005`.
+    /// BR-REP-003-011.
+    /// </summary>
+    [Fact]
+    public async Task REP003_L7b_hoan_qua_cong__tien_vao_ngay_co_ket_qua__mat_dong_ket_qua_thi_0005()
+    {
+        var w = MocUtc(2013, 11, 10);
+        var d = DateOnly.FromDateTime(w);
+        var p = await GieoPhieuDaNhanDuAsync(daThu: 300_000m);
+        await using (await BatCongAsync())
+        {
+            await GoiAsync(s => s.HoanQuaCongAsync(p.PhieuId, QuaCong(1, 40_000m)));
+        }
+
+        await DatGioHoanAsync(p.PhieuId, w.AddHours(1));
+        await DatGioKetQuaAsync(p.PhieuId, w.AddDays(2).AddHours(1));
+
+        await GhiOKenhAsync(d);
+        await GhiOKenhAsync(d.AddDays(2));
+
+        Assert.Equal(string.Empty, await OKenhAsync(d));
+        Assert.Equal("web|-|40000", await OKenhAsync(d.AddDays(2)));
+
+        await DocAsync("""delete from "OrdReturnHistory" where "ReturnId" = $1 and "ReasonCode" = 'KET_QUA_CONG'""", p.PhieuId);
+        var loi = await Assert.ThrowsAsync<BusinessException>(() => GhiOKenhAsync(d));
+        Assert.Equal((ReportingErrorCodes.DongMoCoi, (object)"không ghép được kết quả hoàn"), (loi.Code, loi.Data["lyDo"]));
+    }
+
     /// <summary>`D-750` ⑥ (i)(ii)(iii): ba cách mất đơn; đơn không có shop không phải lỗi; khôi phục ⇒ đúng shop.</summary>
     [Fact]
     public async Task REP003_L7a_bo_ghi__mat_don_thi_0005__khoi_phuc_thi_dung_shop()

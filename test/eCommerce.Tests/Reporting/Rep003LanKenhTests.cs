@@ -35,7 +35,7 @@ namespace eCommerce.Tests.Reporting;
 /// `REP-003-arch` §9.1 lát 7b — làn L2 (`LanHieuSuatKenh`) trên khung ba pha, bộ ghi, bộ dọn lượt chết và cổng `Sales` THẬT; repository,
 /// khoá và đồng hồ giả. BR-REP-003-013, BR-REP-003-014.
 /// </summary>
-public class Rep003LanKenhTests
+public partial class Rep003LanKenhTests
 {
     private static readonly IAsyncQueryableExecuter Exec = new AsyncQueryableExecuter(Array.Empty<IAsyncQueryableProvider>());
     private static readonly DateOnly H = new(2026, 12, 20);
@@ -169,6 +169,20 @@ public class Rep003LanKenhTests
         public GomLog Log { get; } = new();
         public IAbpDistributedLock? KhoaThay { get; set; }
         public ISettingProvider? CaiDatThay { get; set; }
+        public IChannelDirectory? DanhMucThay { get; set; }
+        public RepoBaoCaoGia<RepConsistencyCheck> Lech { get; } = new();
+
+        public OrderReportReader CongDon() => new(Don, LichSu, Phieu, LichSuPhieu, Lan, Exec, NullLogger<OrderReportReader>.Instance);
+
+        public DocTienHoan TienHoan() => new(CongDon(), Uow, NullLogger<DocTienHoan>.Instance);
+
+        public IChannelDirectory DanhMuc() => DanhMucThay ?? new ChannelHubChannelDirectory(Kenh, new RepoBaoCaoGia<ChannelShop>(), Exec);
+
+        public DocOKenh DocO() => new(
+            Fact, Exec, CongDon(), TienHoan(), DanhMuc(), new UnclassifiedTaxSkuLookup(BienThe, PhanLoai, BieuThue, Exec),
+            Options.Create(TuyChon), NullLogger<DocOKenh>.Instance);
+
+        public DocTapNgayKenh DocTap() => new(Gop, O, Fact, KyChot, Exec, CongDon(), TienHoan(), Options.Create(TuyChon));
 
         public Bo()
         {
@@ -182,11 +196,7 @@ public class Rep003LanKenhTests
             var cong = new CongKyChotGia(KyChot);
             var tenant = new TenantBaoCaoGia();
             var khoaPg = new KhoaPg();
-            var cong_ = new OrderReportReader(Don, LichSu, Phieu, LichSuPhieu, Lan, Exec, NullLogger<OrderReportReader>.Instance);
-            var tienHoan = new DocTienHoan(cong_, Uow, NullLogger<DocTienHoan>.Instance);
-            var docO = new DocOKenh(
-                Fact, Exec, cong_, tienHoan, new ChannelHubChannelDirectory(Kenh, new RepoBaoCaoGia<ChannelShop>(), Exec),
-                new UnclassifiedTaxSkuLookup(BienThe, PhanLoai, BieuThue, Exec), tuyChon, NullLogger<DocOKenh>.Instance);
+            var docO = DocO();
             var boGhi = new BoGhiHieuSuatKenh(docO, O, khoaPg, new GuidBaoCaoGia(), tenant, DongHo);
             var khoa = KhoaThay ?? Redis;
 
@@ -194,7 +204,7 @@ public class Rep003LanKenhTests
                 khoa,
                 new DonLuotChet(Luot, Uow, DongHo, tenant, new BoLoc(), khoa, khoaPg, Metrics, NullLogger<DonLuotChet>.Instance),
                 new KhungLuotChay(Luot, Uow, DongHo, Metrics, cong, [boGhi], khoaPg, tuyChon),
-                new DocTapNgayKenh(Gop, O, Fact, KyChot, Exec, cong_, tienHoan, tuyChon),
+                DocTap(),
                 docO, cong, O, Moc, Luot, Uow, CaiDatThay ?? CaiDat, DongHo, new GuidBaoCaoGia(), tuyChon, Metrics);
         }
 

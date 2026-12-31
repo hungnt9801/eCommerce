@@ -191,6 +191,7 @@ public partial class ReportingCongKyChotHostTests
         using var co = DatCoMocGiao(true);
         var (tenant, ngay) = await DuyetGiaVonMuonAsync();
         var truoc = await DongCuaNgayAsync(tenant, ngay);
+        await TrongUowAsync(sp => GhiOKenhAsync(sp, ngay), tenant);
 
         var ky = await TrongUowAsync(sp => ChotAsync(sp, ngay), tenant);
 

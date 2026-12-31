@@ -1575,10 +1575,80 @@ của `qa` vượt hạn 10 phút một lệnh: `NC-235` bị cắt giữa chừ
 ### 23.5 Chưa phủ / nợ
 
 - Bộ lọc cửa sổ theo `MocHeThongUtc` trong `DocTapNgayKenh.LapAsync`: chỉ lộ với dữ liệu có giờ nghiệp vụ sau giờ ghi.
-- Ca kỳ chốt 1, 2 của §9.1, tập `ChiSo` do `L3` dùng: nửa sau lát `7b`.
-- Lỗi ở bước tính thử làm cả tenant không ghi ngày nào, kể cả ngày đứng trước ngày lỗi; dòng `Failed` mang `FromDate` = hôm nay, không
-  phải ngày lỗi. §5.5 không nói; chờ `arch`.
+- Ca kỳ chốt 1, 2 của §9.1 và tập `ChiSo` do `L3` dùng: đã phủ ở §24.
+- Lỗi ở bước tính thử: `arch` chốt ở §5.5 (v0.17), `be` đã sửa, ca ở §24. `NC-253` chạy lại thành `NC-253b` vì ca cũ
+  `Tinh_thu_nem_0005__*` không còn đi qua nhánh ghi dòng `Failed` ở đầu nhịp.
 - Không có endpoint HTTP mới ở nửa này nên không có probe HTTP.
+
+## 24. Lát `7b` nửa sau: bộ so kênh, `R4`, `D-751`, tính thử gặp lỗi (`REP-003-arch` §5.5, §5.6, §9.1; `D-729`, `D-747`, `D-749`…`D-751`)
+
+`qa` áp nháp của `be`, phản biện rồi bổ sung. Không sửa code sản phẩm, không migration, không đổi DTO API.
+
+### 24.1 Phản biện nháp
+
+| Điểm của nháp | Kết luận |
+|---|---|
+| Bỏ `InlineData(HieuSuatKenh)` ở `REP003_R3_*` | Đúng: phép chiếu này đã có bộ so. Bù ca dương `REP003_doi_chieu_chi_dinh_HieuSuatKenh__o_thua_ra_lech` |
+| `RebuildAsync` và ca `D717_*` dựng ô kênh trước khi chốt | Đúng hành vi: SRS §3 `R4`, `REP-003-arch` §5.6 (kỳ chưa có số `REP-003` thì `0014`). Thêm ca PostgreSQL `R4_ky_chua_co_o_kenh__*` chứng minh chặn rồi mở đúng do ô kênh |
+| `L3_tren_Host_that__*` chỉ lọc lượt `TonKhoNgay` | Thêm: không có phép chiếu lạ, mỗi phép chiếu nhiều nhất một lượt sau hai nhịp |
+| Ca unit "mất đơn" của khoản hoàn: đơn đó có fact trong ngày | `0005` đến từ nhóm tiền, không chứng được đường hoàn. Đổi sang đơn không có fact, kiểm thêm `lyDo` |
+| `D751_i_ii` khẳng định "ô không đếm đơn đó" bằng `Assert.All` | Đúng cả khi không có ô. Đổi thành kiểm đúng ô của ngày tạo |
+| `CotSua` thiếu 10 cột của bộ so | Thêm hai số đếm thiếu phí, doanh thu gộp, giảm giá, thuế, `Aov`, hai lãi gộp, `CostMissing`, `SettlementPending` |
+| Ca kỳ chốt 2 (PostgreSQL) không có rào giao dịch | Viết lại: dòng huỷ được chèn trong giao dịch còn mở lúc `ClosePeriodAsync` chạy, commit sau |
+| `D-747`, `D-726` (2) trên PostgreSQL sửa thẳng cột của ô | Viết lại: đối soát COD và phân loại thuế SKU thật; tính lại ra nhãn khác, chốt vẫn được |
+| `D-751` chỉ có unit | Thêm ca (i)(ii) trên Host thật: metric, `Warning`, ô, 0 dòng lệch |
+
+### 24.2 Test
+
+`B` = `test/eCommerce.Tests/Reporting/Rep003LanKenhTests.BoSo.cs`, `V` = `Reporting/RepVanHanhAppServiceTests.DoiChieuTonNgay.cs`,
+`K` = `test/eCommerce.IntegrationTests/Reporting/ReportingCongKyChotHostTests.BoSoKenh.cs`, `S` = `SalesOrderReturnHostTests.Kenh.cs`
+(`K`, `S` chạy trên PostgreSQL thật).
+
+| Yêu cầu | Tệp · tên |
+|---|---|
+| Tính thử gặp lỗi: lỗi dữ liệu thì ngày trước vẫn ghi, lỗi khác thì 0 ngày (BR-REP-003-013) | `B` · `Tinh_thu_BusinessException__*`, `Tinh_thu_loi_khong_phai_BusinessException__*` |
+| Bộ so: hôm nay không so; ô đúng thì khớp; từng cột lệch đúng loại và khoá; Σ kênh so ô doanh thu; thiếu ô, thừa ô (BR-REP-003-008) | `B` · `BoSo_*`; `V` · `REP003_doi_chieu_chi_dinh_*` |
+| Đổi nhãn COD, thuế sau khi tính ô ⇒ 0 lệch, chốt được (`TC-57`, `D-747` ⑥) | `B` · `COD_doi_soat_va_phan_loai_thue_*`; `K` · `R7b_doi_soat_COD_va_phan_loai_thue_*` |
+| `R4` và công tắc; chốt kỳ cần ô kênh (BR-REP-003-002) | `V` · `TC46_*`; `K` · `R4_ky_chua_co_o_kenh__*` |
+| Ca kỳ chốt 1, 2 của §9.1 | `B` · `Ky_chot_1__*`, `Ky_chot_2__*`; `K` · `L3_ky_chot_1__*`, `L3_ky_chot_2__*` |
+| Khoản hoàn không đọc được ⇒ `0005`, không chốt; tắt công tắc thì chốt; làn vẫn ném (`D-749` ⑥ (iv), `D-750` ⑥ (iv)) | `B` · `BoSo_khoan_hoan_*`; `K` · `R7b_khoan_hoan_khong_doc_duoc__*` |
+| `D-751` ⑥ (i)–(iv) và cửa sổ đếm (BR-REP-003-011); (v) do `RepVanHanhTests` đếm `eCommerceMetricNames.All` | `B` · `D751_*`; `K` · `D751_tren_Host_that__*` |
+| `D-729` ⑥ (i)–(v), `TC-16` (BR-REP-003-011) | `B` · `D729_*`; `S` · `REP003_L7b_hoan_qua_cong__*` |
+
+### 24.3 Số đo (31/12/2026, trước khi commit)
+
+| Lệnh | Kết quả |
+|---|---|
+| `dotnet test test/eCommerce.Tests` | exit 0; **7066/7066** (trước: 7020) |
+| `dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~ReportingCongKyChotHostTests\|FullyQualifiedName~SalesOrderReturnHostTests"` | exit 0; **323/323** (trước: 315) |
+
+Cả bộ integration không chạy ở lát này.
+
+### 24.4 Đối chứng âm
+
+`NC-269` … `NC-296` và `NC-253b`: **chưa chạy**. Code sản phẩm còn chưa commit nên `negative-control.ps1` từ chối. Phiên chính chạy
+sau khi commit, script `n333-qa2/nc.ps1` ở thư mục tạm; mỗi `-Find` đã kiểm khớp đúng một lần (`-ChiKiem`), mỗi bộ lọc ca khớp ít
+nhất một ca. Chưa có bằng chứng đỏ→xanh thì lát này chưa đóng.
+
+| Nhóm luật | Mã |
+|---|---|
+| Tính thử và bỏ ngày | NC-269…272 |
+| Bộ so: `ChiSo`, `ThuocAnhChot`, nhãn, cột, vế trống, Σ kênh, thiếu và thừa ô, hôm nay, `0005`, phí ship | NC-273…287 |
+| `R4` và công tắc | NC-288, 289 |
+| `D-751` | NC-290…294 |
+| Mốc của hoàn qua cổng (`D-729`) | NC-295 |
+| PostgreSQL thật: ca kỳ chốt 2 | NC-296 |
+| Chạy lại `NC-253` | NC-253b |
+
+### 24.5 Chưa phủ / nợ
+
+- `TC-58` (iii) (sự kiện dời sang `K2` đã chốt, mở lại `K`, chốt lại ⇒ một dòng lệch ở `K2`): chưa có ca.
+- `TC-50` (i) (đơn xác nhận trước lúc chốt mà chưa có fact) và `TC-47` (khoá ô rebuild chạy cùng L2): chưa có ca riêng cho kênh.
+- `TC-42` (iii)(iv)(vi), `TC-41` (iii)(iv): chưa có ca riêng cho kênh ở lát này.
+- `TC-30` phần nhãn "trong ngày" trên API: chờ lát `9b`.
+- `D-751` (iii)(iv) và `D-729` (ii)(iv) mới có unit với cổng `Sales` thật trên repository giả.
+- Ca kỳ chốt 1 trên PostgreSQL không có đơn "đã hoàn hàng"; cột `ReturnedOrders` của ca này chỉ có ở unit.
+- NFR-013 chưa đo lại với phép so thêm (lát `8`).
 
 ## Negative control
 | Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |

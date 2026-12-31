@@ -388,11 +388,35 @@ public partial class RepVanHanhAppServiceTests
         await bo.Admin.RunReconciliationAsync(new RunReconciliationInput { FromDate = HomQua, ToDate = HomQua });
 
         Assert.Equal(
-            bat ? [RepProjection.BanHang, RepProjection.TonKho, RepProjection.TonKhoNgay]
+            bat ? [RepProjection.BanHang, RepProjection.TonKho, RepProjection.TonKhoNgay, RepProjection.HieuSuatKenh]
                 : new[] { RepProjection.BanHang, RepProjection.TonKho },
             bo.LanChay.TatCa.Select(x => x.Projection));
         Assert.Equal(bat, bo.Lech.TatCa.Any(x => x.Projection == RepProjection.TonKhoNgay));
         Assert.Equal(bat ? 1 : 0, bo.SoCai.LanQuetSoDu.Count);
+    }
+
+    /// <summary>Ô kênh còn doanh thu mà nguồn không có.</summary>
+    private static void GieoOKenhThua(BoVanHanh bo)
+        => bo.OKenh.Them(new RptChannelDailyPerformance(
+            Guid.NewGuid(), null, HomQua,
+            new SoOKenh("web", null, 0, 0, 0, 0m, 0, 0m, 0m, 0m, 0m, null, 9m, 0m, null, null, null, 0, 0, true, false, false, 0),
+            Luc, Guid.NewGuid()));
+
+    /// <summary>R3: đối chiếu chỉ định `HieuSuatKenh` chạy bộ so thật (lát 7b), ô thừa ra dòng lệch của đúng phép chiếu đó.</summary>
+    [Fact]
+    public async Task REP003_doi_chieu_chi_dinh_HieuSuatKenh__o_thua_ra_lech()
+    {
+        var bo = new BoVanHanh();
+        GieoOKenhThua(bo);
+
+        await bo.Admin.RunReconciliationAsync(
+            new RunReconciliationInput { FromDate = HomQua, ToDate = HomQua, Projection = RepProjection.HieuSuatKenh });
+
+        Assert.Equal(RepRunStatus.Succeeded, Assert.Single(bo.LanChay.TatCa).Status);
+        Assert.All(bo.Lech.TatCa, x => Assert.Equal(RepProjection.HieuSuatKenh, x.Projection));
+        Assert.Equal(
+            ["agg:NetRevenueAmount", "web:-:CostMissing", "web:-:NetRevenueAmount"],
+            bo.Lech.TatCa.Select(x => x.FactKey).Order(StringComparer.Ordinal));
     }
 
     /// <summary>R4: kỳ chưa có số `TonKhoNgay` thì không chốt được; có số rồi thì chốt được.</summary>
@@ -427,9 +451,17 @@ public partial class RepVanHanhAppServiceTests
     public async Task TC46_viii_dong_lech_mo_cua_REP003__bat_thi_0014__tat_thi_chot_duoc(RepProjection p, bool bat)
     {
         var bo = new BoVanHanh(congTacRep003: bat);
-        // Hai phép chiếu chưa có bộ so và `TonKhoNgay` còn lệch thật: không dòng nào tự đóng.
-        bo.Lech.Them(RepConsistencyCheck.GhiNhan(
-            Guid.NewGuid(), HomQua, p, RepMismatchKind.SoLuong, $"{KhoSo:N}:S0000:ClosingOnHand", 10m, 9m, Luc));
+        // `VongQuay` chưa có bộ so; `TonKhoNgay` và `HieuSuatKenh` còn lệch thật: không dòng nào tự đóng.
+        var (loai, khoa) = p == RepProjection.HieuSuatKenh
+            ? (RepMismatchKind.DoanhThu, "web:-:NetRevenueAmount")
+            : (RepMismatchKind.SoLuong, $"{KhoSo:N}:S0000:ClosingOnHand");
+        bo.Lech.Them(RepConsistencyCheck.GhiNhan(Guid.NewGuid(), HomQua, p, loai, khoa, 10m, 9m, Luc));
+
+        if (p == RepProjection.HieuSuatKenh)
+        {
+            GieoOKenhThua(bo);
+        }
+
         GieoSoDu(bo, 1);
         GieoAnhNgay(bo, HomQua, 1, ton: 9m);
 
