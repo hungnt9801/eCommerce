@@ -1516,6 +1516,58 @@ chạy lại với một dấu cách.
 - `TC-57` thuế (iii): ô mà **mọi** SKU đều không có biến thể thì thiếu biểu thuế `VAT10` không ném, số vẫn bằng số SKU (không phải
   `0`). SRS §12 ghi "lượt lỗi" cho mọi ngày không có biểu thuế.
 
+## 23. Lát `7b` nửa đầu: làn `L2` hiệu suất kênh (`REP-003-arch` §5.5, §9.1; `D-686`, `D-720`, `D-577`)
+
+`qa` áp ba tệp nháp của `be` (commit `de9c8e96`), phản biện rồi bổ sung. Không sửa code sản phẩm, không migration.
+
+### 23.1 Phản biện nháp
+
+- Hai ca kỳ chốt của nháp đặt `OccurredAtUtc` của đơn huỷ bằng giờ ghi, tức ngày gốc nằm trong `K2`, không phải `K`. Sự kiện rơi vào
+  hàng 2 của bảng §5.5, nên đột biến "không so mốc với `K2`" không làm ca nào đỏ. Đã sửa: ngày gốc trong `K`, mốc ghi sau giờ chốt `K`.
+- Nháp không có ca nào qua cổng thật cho phần (a), (b), (e) và phần tiền hoàn của (c); không ca nào đỏ khi `DoWorkAsync` thôi gọi làn
+  kênh (ca integration gọi thẳng `ChayLanKenhAsync`).
+
+### 23.2 Test
+
+`P` = `test/eCommerce.Tests/Reporting/Rep003TapNgayKenhTests.cs`, `W` = `Reporting/Rep003LanKenhTests.cs`,
+`I` = `test/eCommerce.IntegrationTests/Reporting/ReportingCongKyChotHostTests.LanKenh.cs` (PostgreSQL thật).
+
+| Yêu cầu | Tệp · tên |
+|---|---|
+| Tập `Ghi`/`ChiSo`, năm phần, ngày theo giờ VN (BR-REP-003-013) | `P` · `Phan_*`, `Hop_nam_phan__*`; `W` · `Phan_a__*`, `Phan_b__*`, `Phan_c__*`, `Chi_co_CodUnreconciled_*`, `Phan_e__*` |
+| Bỏ ngày giống hệt; dữ liệu không đổi ⇒ 0 dòng lượt, mốc vẫn tiến | `P` · `Giong_het__*`, `Khac_*`, `O_dang_luu_co_phi_san_*`; `W` · `Du_lieu_khong_doi__*`; `I` · `L2_tren_Host_that__*` |
+| Cửa sổ tính từ mốc đã đọc (BR-REP-003-014) | `W` · `Cua_so_tinh_tu_moc__*` |
+| Ca kỳ chốt 3, 4 của §9.1; ngày `DaChot` không được bỏ ở bước tính thử (BR-REP-003-002) | `I` · `L2_ky_chot_3__*`, `L2_ky_chot_4__*`; `W` · `Hai_ky_ngan_*`, `Ngay_doi_thuoc_K2_*`, `Ngay_DaChot_trong_tap_ghi__*` |
+| Lỗi dữ liệu (`0005`) ở lập tập và ở tính thử ⇒ một dòng `Failed`, mốc đứng | `W` · `Khoan_hoan_sai_du_lieu__*`, `Tinh_thu_nem_0005__*` |
+| Công tắc tắt hoặc nhịp ≥ 15 ⇒ không chạy trong ngày, chạy ở `L1`; mặc định thì worker đêm không chạy | `P` · `Kenh_trong_ngay`, `Dinh_nghia_Setting_*`; `W` · `Cong_tac_*`; `I` · `L2_cong_tac_tenant_tat__*`, `L2_mac_dinh_trong_ngay__*` |
+| Làn đêm: đã xong đêm nay, Host khác vừa xong, hạn khung trước pha 1 | `W` · `Ban_dem__*` |
+| Khoá bận; gauge độ trễ của làn kênh ở cả hai worker | `W` · `Khoa_lan_dang_ban__*`, `Nhip_worker_tong_hop__*`; `ReportInventoryDailyWorkerTests` · `Gauge__worker_dem_*` |
+| Nhịp đủ của worker chạy làn kênh sau `REP-002`; `REP-002` bỏ nhịp thì làn vẫn chạy | `I` · `L2_nhip_du_cua_worker__*`, `L2_luot_REP002_bo_vi_khoa__*` |
+
+### 23.3 Số đo (31/12/2026, trước đối chứng âm, `modules/` sạch)
+
+| Lệnh | Kết quả |
+|---|---|
+| `dotnet test test/eCommerce.Tests` | exit 0; **7020/7020** (trước: 6951) |
+| `dotnet test test/eCommerce.IntegrationTests --no-build --filter "FullyQualifiedName~ReportingCongKyChotHostTests\|FullyQualifiedName~SalesOrderReturnHostTests"` | exit 0; 315/315 (trước: 308) |
+
+`ReportingAggregationWorker.DoWorkAsync` chỉ được gọi từ `ReportingCongKyChotHostTests` (integration) và `NhipDoTuoiTenantTests`
+(unit); cả hai xanh. Cả bộ integration không chạy ở lát này.
+
+### 23.4 Đối chứng âm: **CHƯA XONG**
+
+`NC-232` … `NC-234` đỏ rồi xanh, log đỏ không có lỗi biên dịch. `NC-235` bị cắt giữa chừng (lô 4 đột biến vượt hạn 10 phút của một
+lệnh): không có dòng bằng chứng, và đột biến còn nằm ở `TapNgayKenh.cs:82` cho tới khi phiên chính khôi phục (vai `qa` bị hook chặn
+cả `git checkout` lẫn ghi `modules/**`). `NC-235` … `NC-268` chưa chạy.
+
+### 23.5 Chưa phủ / nợ
+
+- Bộ lọc cửa sổ theo `MocHeThongUtc` trong `DocTapNgayKenh.LapAsync`: chỉ lộ với dữ liệu có giờ nghiệp vụ sau giờ ghi.
+- Ca kỳ chốt 1, 2 của §9.1, tập `ChiSo` do `L3` dùng: nửa sau lát `7b`.
+- Lỗi ở bước tính thử làm cả tenant không ghi ngày nào, kể cả ngày đứng trước ngày lỗi; dòng `Failed` mang `FromDate` = hôm nay, không
+  phải ngày lỗi. §5.5 không nói; chờ `arch`.
+- Không có endpoint HTTP mới ở nửa này nên không có probe HTTP.
+
 ## Negative control
 | Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
 |---|---|---|---|---|---|
@@ -1676,3 +1728,6 @@ chạy lại với một dấu cách.
 | 2026-12-31 | NC-228 | modules/Sales/eCommerce.Sales.Application/Reporting/OrderReportReader.cs:211 | lat 7a D-750 (PG): lui ve kenh cua phieu | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~REP003_L7a_bo_ghi | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-31 | NC-229 | modules/Sales/eCommerce.Sales.Application/Reporting/OrderReportReader.cs:156 | lat 7a D-748 (PG): bo phieu mat het lan hoan | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~REP003_L7a_cong | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-31 | NC-230 | modules/Sales/eCommerce.Sales.Application/Reporting/OrderReportReader.cs:204 | lat 7a D-749 (PG): bo qua khoan khong doc duoc phieu | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~REP003_L7a_cong | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-232 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/TapNgayKenh.cs:50 | lat 7b: phan a,b,d dua ca ngay da chot vao Ghi | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003TapNgayKenhTests.Phan_a_b_d | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-233 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/TapNgayKenh.cs:62 | lat 7b: phan c khong tach su kien anh chot sang ChiSo | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003TapNgayKenhTests.Phan_c | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-234 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/TapNgayKenh.cs:65 | lat 7b: phan c loc im lang ngay DaChot khoi Ghi | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003TapNgayKenhTests.Phan_c__moc_sau_chot_ky_hai | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |

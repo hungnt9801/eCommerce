@@ -887,6 +887,20 @@ public class ReportInventoryDailyWorkerTests
         Assert.Empty(m.Gauge);
     }
 
+    /// <summary>Làn kênh chạy trong ngày hay ban đêm, worker đêm đều đặt gauge của nó từ mốc đã lưu (`REP-003-arch` §9.1 lát 7b).</summary>
+    [Fact]
+    public async Task Gauge__worker_dem_dat_ca_do_tre_cua_lan_kenh()
+    {
+        using var m = new Moi();
+        var moc = new RptLaneMark(Guid.NewGuid(), null, RepProjection.HieuSuatKenh, Vn(19, 1, 0));
+        moc.GhiNhanThanhCong(Vn(20, 0, 40), Vn(20, 0, 45));
+        m.Moc.Them(moc);
+
+        await m.NhipAsync(Vn(20, 6, 0));   // ngoài khung: chỉ đặt gauge
+
+        Assert.Equal((long)(Vn(20, 6, 0) - Vn(20, 0, 45)).TotalSeconds, m.Gauge["hieu-suat-kenh"]);
+    }
+
     [Fact]
     public async Task Gauge__nhip_loi_van_tang_theo_moc__song_qua_khoi_dong_lai()
     {
