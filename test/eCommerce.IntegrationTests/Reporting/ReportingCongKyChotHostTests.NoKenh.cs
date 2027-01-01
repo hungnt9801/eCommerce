@@ -326,13 +326,18 @@ public partial class ReportingCongKyChotHostTests
 
     // ═════════════════════════ TC-41 (iii)(iv) — phần kênh ═════════════════════════
 
-    /// <summary>(iii): đơn thuộc kỳ đã chốt bị huỷ ở `D+5` ⇒ lượt không `0011`, ô `D` giữ nguyên, ô `D+5` đếm huỷ. BR-REP-003-011.</summary>
+    /// <summary>
+    /// (iii): đơn thuộc kỳ đã chốt bị huỷ ở `D+5` ⇒ lượt không `0011`, ô `D` giữ nguyên, ô `D+5` đếm huỷ. Kèm một lượt huỷ xảy ra
+    /// ngày `D`, ghi nhận `D+1` TRƯỚC giờ chốt: thuộc ảnh chốt nên ở lại ngày gốc, không dời sang `D+1`. BR-REP-003-011.
+    /// </summary>
     [Fact]
     public async Task TC41_iii_huy_sau_khi_chot_ky__luot_khong_0011__o_ngay_goc_giu_nguyen__dem_o_ngay_huy()
     {
         var (tenant, homNay) = (Guid.NewGuid(), await HomNayAsync());
         var (d, dHuy) = (homNay.AddDays(-8), homNay.AddDays(-3));
         var don = await DonKenhLucAsync(tenant, LucVn(d, 9));
+        var donGhiTre = await DonKenhLucAsync(tenant, LucVn(d, 9));
+        await HuyKenhAsync(tenant, donGhiTre, LucVn(d, 23), LucVn(d.AddDays(1), 8));
         await GhiKenhAsync(tenant, d);
         var truoc = Assert.Single(await OKenhCuaAsync(tenant));
         await ChotKyLucAsync(tenant, d.AddDays(-1), d, LucVn(d.AddDays(1), 9));
@@ -343,7 +348,8 @@ public partial class ReportingCongKyChotHostTests
         var (luot, _, o) = await DocKenhAsync(tenant);
         Assert.Equal((RepRunStatus.Succeeded, (string?)null), (Assert.Single(luot).Status, Assert.Single(luot).LastErrorCode));
         var goc = Assert.Single(o, x => x.BusinessDate == d);
-        Assert.Equal((truoc.RunId, 1, 0), (goc.RunId, goc.GrossOrders, goc.CancelledOrders));
+        Assert.Equal((truoc.RunId, 2, 1), (goc.RunId, goc.GrossOrders, goc.CancelledOrders));
+        Assert.DoesNotContain(o, x => x.BusinessDate == d.AddDays(1));
         Assert.Equal(1, Assert.Single(o, x => x.BusinessDate == dHuy).CancelledOrders);
     }
 

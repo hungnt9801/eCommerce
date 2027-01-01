@@ -2248,7 +2248,7 @@ tenant mới. 11 ca, 13 lượt chạy. Không ca nào đỏ vì code lệch SRS
 | `TC-42` (iii), BR-REP-003-002 | `TC42_iii_kenh__*` | Khoá ô giữ ngoài để L2 dừng sau khi đã qua cổng kỳ chốt; chốt kỳ phải chờ |
 | `TC-42` (iv) | `TC42_iv_kenh__*` | Giao dịch chốt kỳ để mở; L2 chờ rồi `0011` |
 | `TC-42` (vi) | `TC42_vi_kenh__*` | Xếp hàng ở khoá dòng lượt để rebuild dừng giữa hai UoW ngày |
-| `TC-41` (iii), BR-REP-003-011 | `TC41_iii_*` | Kỳ đã chốt, huỷ ở `D+5` |
+| `TC-41` (iii), BR-REP-003-011 | `TC41_iii_*` | Kỳ đã chốt, huỷ ở `D+5`; thêm một lượt huỷ ngày `D` ghi nhận `D+1` trước giờ chốt |
 | `TC-41` (iv), BR-REP-003-003, 011 | `TC41_iv_*` | Trigger PostgreSQL theo tenant chặn ghi ô ngày thứ hai; bỏ trigger rồi chạy tiếp |
 | `TC-30` phần nhãn, BR-REP-003-013 | `TC30_man_kenh__*` (3 lượt) | Mặc định, công tắc tenant tắt, nhịp job `30` (đặt toàn hệ thống rồi trả lại) |
 | `LatestRunStatus` bỏ lượt đối chiếu | `Kenh_LatestRunStatus_bo_qua_luot_doi_chieu` | Chỉ có lượt đối chiếu ⇒ hai trường trống |
@@ -2276,13 +2276,19 @@ Cả bộ integration không chạy ở lượt này.
 | NC-429 | Màn kênh `IsIntraday` bỏ qua công tắc tenant và nhịp | `TC30_man_kenh` |
 | NC-430 | Màn kênh lấy cả lượt đối chiếu làm lượt gần nhất | `Kenh_LatestRunStatus` |
 
-Chạy thử trước khi commit: `NC-423` và `NC-425` đỏ rồi xanh. Sáu mã còn lại mới kiểm chuỗi đột biến xuất hiện đúng một lần, **chưa
-chạy**; dòng bằng chứng của cả lô sẽ nằm ở bảng "Negative control" cuối tệp.
+Lô chạy tách rời trên commit `bbb48995` (17:45–18:08, log `artifacts/n339/nc2.log`): **7/8** đỏ rồi xanh, không lỗi biên dịch.
+`NC-428` **hỏng**: đột biến không làm `TC41_iii` đỏ. Nguyên nhân là dữ liệu ca: mọi sự kiện thuộc kỳ đã chốt có ngày ghi nhận trùng
+ngày gốc, nên khi bỏ nhánh "ghi trước giờ chốt thì ở lại ngày gốc", nhánh sau vẫn trả cùng ngày và cùng `ThuocAnhChot = true`.
+
+Ca được thêm một lượt huỷ xảy ra ngày `D`, ghi nhận `D+1` trước giờ chốt. Chạy lại riêng `NC-428` (ca sửa chưa commit, tệp đột biến
+đã commit): đỏ ở khẳng định "không có ô `D+1`", khôi phục thì xanh. Kết quả cuối: **8/8** sau khi sửa ca; dòng bằng chứng ở bảng
+"Negative control" cuối tệp. Số `256/256` ở §33.2 đo trước lần sửa ca này; sau khi sửa chỉ chạy lại `TC41_iii`.
 
 ### 33.4 Chưa phủ / nợ
 
 - `TC-47` (ii): chỉ kiểm mã lỗi, ô và mốc; mức log `Warning`, `LockKey` và vế lượt rebuild ghi `Error` chưa kiểm trên Host.
 - `TC-47` (i) dùng bộ ghi trong giao dịch mở thay cho lượt rebuild đầy đủ; (iii) hai tập ngày chồng nhau chưa có ca.
+- `TC-41` (iii) vế "lượt không `0011`": chưa có đột biến riêng cho nhánh của `TapNgayKenh` giữ sự kiện thuộc ảnh chốt khỏi tập ghi.
 - `TC-42` (vi): đột biến SRS nêu (bỏ `requiresNew` của UoW ngày) không có trong lô.
 - `TC-58` (iii): đột biến chỉ bỏ ngày ghi nhận ở phần "kỳ vừa đổi" (giữ ngày gốc) **không** làm ca đỏ, nên ca không tách riêng được
   vế đó.
@@ -2651,3 +2657,11 @@ chạy**; dòng bằng chứng của cả lô sẽ nằm ở bảng "Negative co
 | 2027-01-01 | NC-420 | modules/Reporting/eCommerce.Reporting.Application/InventoryTurnoverReportAppService.cs:310 | TC-56 (xi): them lai vong doc theo lo 2000 SKU moi kho | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.TC56_xi_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2027-01-01 | NC-421 | modules/Reporting/eCommerce.Reporting.Application/InventoryTurnoverReportAppService.cs:303 | TC-56 (xii): bo >= tu180 cua nhom 91-180 | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.TC56_xii_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2027-01-01 | NC-422 | modules/Reporting/eCommerce.Reporting.Application/InventoryTurnoverReportAppService.cs:305 | D-763: nhom tren 180 < tu180 thanh <= | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.TC56_ii_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-01 | NC-423 | modules/Reporting/eCommerce.Reporting.Application/BoGhi/BoGhiHieuSuatKenh.cs:43 | await _khoa.GiuOAsync(Projection, ngay, ct); -> await Task.CompletedTask; | dotnet test test/eCommerce.IntegrationTests --filter 'FullyQualifiedName~ReportingCongKyChotHostTests.TC47_' | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-01 | NC-424 | modules/Reporting/eCommerce.Reporting.Application/KhungLuotChay.cs:137 | var kyChot = await _congKyChot.GiuDeGhiAsync(ct); -> var kyChot = await _congKyChot.DocKyDaChotAsync(ct); | dotnet test test/eCommerce.IntegrationTests --filter 'FullyQualifiedName~ReportingCongKyChotHostTests.TC42_iii_kenh\|FullyQualifiedName~ReportingCongKyChotHostTests.TC42_iv_kenh' | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-01 | NC-425 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/TapNgayKenh.cs:77 | foreach (var suKien in nguon.SuKienKyDoi) -> foreach (var suKien in nguon.SuKienKyDoi.Take(0)) | dotnet test test/eCommerce.IntegrationTests --filter 'FullyQualifiedName~ReportingCongKyChotHostTests.TC58_iii' | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-01 | NC-426 | modules/Reporting/eCommerce.Reporting.Application/BoGhi/DocTapNgayKenh.cs:70 | x.Nguon == NguonBaoCao.DonHang && x.AggregatedAtUtc >= dauUtc -> x.Nguon == NguonBaoCao.BanLe && x.AggregatedAtUtc >= dauUtc | dotnet test test/eCommerce.IntegrationTests --filter 'FullyQualifiedName~ReportingCongKyChotHostTests.TC50_i_' | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-01 | NC-427 | modules/Reporting/eCommerce.Reporting.Application/KhungLuotChay.cs:188 | break; -> continue; | dotnet test test/eCommerce.IntegrationTests --filter 'FullyQualifiedName~ReportingCongKyChotHostTests.TC41_iv_' | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-01 | NC-429 | modules/Reporting/eCommerce.Reporting.Application/ChannelPerformanceReportAppService.cs:210 | kq.IsIntraday = _tuyChon.Value.BaoCaoTonKhoKenh && await LanHieuSuatKenh.LaTrongNgayAsync(SettingProvider); -> kq.IsIntraday = _tuyChon.Value.BaoCaoTonKhoKenh; | dotnet test test/eCommerce.IntegrationTests --filter 'FullyQualifiedName~ReportingCongKyChotHostTests.TC30_man_kenh' | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-01 | NC-430 | modules/Reporting/eCommerce.Reporting.Application/ChannelPerformanceReportAppService.cs:201 | && x.JobName != RepRunLog.TenJob.Reconcile) -> ) | dotnet test test/eCommerce.IntegrationTests --filter 'FullyQualifiedName~ReportingCongKyChotHostTests.Kenh_LatestRunStatus' | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-01 | NC-428 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/NgayDemSuKien.cs:23 | if (mocHeThongUtc <= kyGoc.ChotLucUtc) -> if (mocHeThongUtc < DateTime.MinValue) | dotnet test test/eCommerce.IntegrationTests --filter 'FullyQualifiedName~ReportingCongKyChotHostTests.TC41_iii_huy' | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
