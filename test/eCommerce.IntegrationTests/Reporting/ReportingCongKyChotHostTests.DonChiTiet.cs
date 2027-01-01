@@ -151,6 +151,16 @@ public partial class ReportingCongKyChotHostTests
         Assert.Equal((5L, 4L, 1L), await DemChiTietAsync(tenant));
     }
 
+    /// <summary>
+    /// Giờ lệch đưa giờ nghiệp vụ hiện tại về <paramref name="gio"/>, quay vòng 24 giờ cho nằm trong `[-9, 14]`: hiệu trần
+    /// xuống dưới `-12` khi giờ UTC muộn và `NgayKinhDoanh` ném.
+    /// </summary>
+    private static int GioLechDeLa(int gio)
+    {
+        var lech = (gio - DateTime.UtcNow.Hour + 24) % 24;
+        return lech > 14 ? lech - 24 : lech;
+    }
+
     [Fact]
     public async Task TC34_worker_tu_Host__trong_khung_dem_dem_moi_tenant_mot_lan_moi_thang__ngoai_khung_khong_lam_gi()
     {
@@ -165,11 +175,11 @@ public partial class ReportingCongKyChotHostTests
         try
         {
             // Giờ nghiệp vụ lúc này là 12:00: ngoài khung.
-            tuyChon.GioLechUtc = 12 - DateTime.UtcNow.Hour;
+            tuyChon.GioLechUtc = GioLechDeLa(12);
             Assert.Empty(await DoMetricAsync(() => MotLuotWorkerAsync<ReportDetailRetentionWorker>()));
 
             // 02:00: trong khung `[01:00, 05:00)`.
-            tuyChon.GioLechUtc = 2 - DateTime.UtcNow.Hour;
+            tuyChon.GioLechUtc = GioLechDeLa(2);
             var lanMot = await DoMetricAsync(() => MotLuotWorkerAsync<ReportDetailRetentionWorker>());
             var lanHai = await DoMetricAsync(() => MotLuotWorkerAsync<ReportDetailRetentionWorker>());
 

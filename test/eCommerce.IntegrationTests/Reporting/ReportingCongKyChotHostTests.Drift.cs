@@ -32,11 +32,13 @@ public partial class ReportingCongKyChotHostTests
     }
 
     private Task<DriftReportDto> DriftAsync(Guid tenant, DateOnly tu, DateOnly den, RepProjection? phepChieu = null)
+        => DriftTheoAsync(tenant, new GetDriftInput { TuNgay = tu, DenNgay = den, Projection = phepChieu });
+
+    private Task<DriftReportDto> DriftTheoAsync(Guid tenant, GetDriftInput input)
         => RiengAsync(async sp =>
         {
             using var doi = sp.GetRequiredService<ICurrentTenant>().Change(tenant);
-            return await sp.GetRequiredService<IReportAdminAppService>()
-                .GetDriftAsync(new GetDriftInput { TuNgay = tu, DenNgay = den, Projection = phepChieu });
+            return await sp.GetRequiredService<IReportAdminAppService>().GetDriftAsync(input);
         });
 
     /// <summary>Số dòng và dấu vân nội dung của MỌI bảng `Rep*`, `Rpt*` (mọi tenant): thêm, xoá, sửa đều đổi.</summary>
@@ -127,5 +129,132 @@ public partial class ReportingCongKyChotHostTests
 
         var chiDoiChieu = await TenantDriftAsync(capDrift: false);
         await Assert.ThrowsAsync<AbpAuthorizationException>(() => DriftAsync(chiDoiChieu, d, d, RepProjection.BanHang));
+    }
+
+    // Các ca dưới lấy ngày theo hôm nay trên tenant mới, không gọi `NgayMoi()`: bộ đếm đó dùng chung cả lớp.
+
+    /// <summary>Trần 200 dòng tính riêng từng (phép chiếu, ngày, loại); tổng là số thật (§6.1 "API drift").</summary>
+    [Fact]
+    public async Task TC36_tran_200_dong_moi_ngay_moi_loai__201_thi_biCatTran__soDongLech_la_tong_that__200_thi_khong_cat()
+    {
+        const RepProjection ton = RepProjection.TonKhoNgay;
+        var tenant = await TenantDriftAsync();
+        var d = (await HomNayAsync()).AddDays(-9);
+        var kho = await KhoTonAsync(tenant);
+        await NhapNhieuAsync(tenant, kho, d, Enumerable.Range(0, 201).Select(i => $"T{i:0000}"));
+        await RebuildTonNgayAsync(tenant, d, d.AddDays(1));
+        await SuaAsync(
+            """update "RptInventoryDailySnapshots" set "ClosingOnHand" = "ClosingOnHand" + 1 where "TenantId" = $1""", tenant);
+        // Giá duyệt sau khi dựng ảnh ⇒ thêm một dòng loại khác mỗi ngày.
+        await GieoGiaTonAsync(tenant, "T0000", 100m);
+
+        var vuot = await DriftAsync(tenant, d, d.AddDays(1), ton);
+
+        Assert.Equal((2, 404, 402, true), (vuot.SoNgayDaSo, vuot.SoDongLech, vuot.Items.Count, vuot.BiCatTran));
+        Assert.Equal(
+            [
+                (d, RepMismatchKind.SoLuong, 200), (d, RepMismatchKind.GiaTri, 1),
+                (d.AddDays(1), RepMismatchKind.SoLuong, 200), (d.AddDays(1), RepMismatchKind.GiaTri, 1)
+            ],
+            vuot.Items.GroupBy(x => (x.FactDate, x.MismatchKind))
+                .Select(g => (g.Key.FactDate, g.Key.MismatchKind, g.Count()))
+                .OrderBy(x => x.FactDate).ThenBy(x => x.MismatchKind));
+
+        await SuaAsync(
+            """
+            update "RptInventoryDailySnapshots" set "ClosingOnHand" = "ClosingOnHand" - 1
+            where "TenantId" = $1 and "Sku" = 'T0200'
+            """, tenant);
+
+        var dung = await DriftAsync(tenant, d, d.AddDays(1), ton);
+
+        Assert.Equal((402, 402, false), (dung.SoDongLech, dung.Items.Count, dung.BiCatTran));
+    }
+
+    /// <summary>
+    /// Hôm nay: ba phép chiếu `REP-003` "không so được", `BanHang` vẫn so (đơn chưa tổng hợp phải hiện lệch), `TonKho` chỉ
+    /// so được hôm nay.
+    /// </summary>
+    [Fact]
+    public async Task TC36_hom_nay__ba_phep_chieu_REP003_khong_so_duoc__BanHang_van_so()
+    {
+        using var co = DatCoMocGiao(false);
+        var tenant = await TenantDriftAsync();
+        var homNay = await HomNayAsync();
+        var homQua = homNay.AddDays(-1);
+        await DonAsync(tenant, homNay);
+
+        var kq = await DriftAsync(tenant, homQua, homNay);
+
+        Assert.Equal(
+            [
+                (homQua, RepProjection.TonKho),
+                (homNay, RepProjection.TonKhoNgay), (homNay, RepProjection.VongQuay), (homNay, RepProjection.HieuSuatKenh)
+            ],
+            kq.NgayKhongSoDuoc.Select(x => (x.FactDate, x.Projection)).OrderBy(x => x.FactDate).ThenBy(x => x.Projection));
+        Assert.Equal(6, kq.SoNgayDaSo);
+        Assert.All(kq.Items, x => Assert.Equal((homNay, RepProjection.BanHang), (x.FactDate, x.Projection)));
+        var doanhThu = Assert.Single(kq.Items, x => x.MismatchKind == RepMismatchKind.DoanhThu);
+        Assert.Equal(((decimal?)100_000m, (decimal?)0m, (decimal?)-100_000m),
+            (doanhThu.ExpectedValue, doanhThu.ActualValue, doanhThu.Delta));
+        Assert.Equal(kq.Items.Count, kq.SoDongLech);
+    }
+
+    [Fact]
+    public async Task TC36_0002__thieu_ngay__khoang_nguoc__ngay_tuong_lai__hom_nay_van_nhan()
+    {
+        var tenant = await TenantDriftAsync();
+        var homNay = await HomNayAsync();
+        var d = homNay.AddDays(-9);
+
+        (DateOnly? Tu, DateOnly? Den)[] sai =
+        [
+            (null, d), (d, null), (null, null),
+            (d, d.AddDays(-1)),
+            (homNay, homNay.AddDays(1)), (homNay.AddDays(1), homNay.AddDays(1))
+        ];
+
+        foreach (var (tu, den) in sai)
+        {
+            var loi = await Assert.ThrowsAsync<BusinessException>(() => DriftTheoAsync(
+                tenant, new GetDriftInput { TuNgay = tu, DenNgay = den, Projection = RepProjection.BanHang }));
+            Assert.Equal(ReportingErrorCodes.KhoangKhongHopLe, loi.Code);
+        }
+
+        Assert.Equal(1, (await DriftAsync(tenant, homNay, homNay, RepProjection.BanHang)).SoNgayDaSo);
+    }
+
+    /// <summary>`D-741`: công tắc tắt ⇒ chỉ định phép chiếu `REP-003` nhận `0013`, để trống chỉ còn `BanHang`, `TonKho`.</summary>
+    [Fact]
+    public async Task TC36_cong_tac_tat__chi_dinh_REP003_0013__de_trong_chi_BanHang_TonKho()
+    {
+        RepProjection[] rep003 = [RepProjection.TonKhoNgay, RepProjection.VongQuay, RepProjection.HieuSuatKenh];
+        using var co = DatCoMocGiao(false);
+        var tenant = await TenantDriftAsync();
+        var d = (await HomNayAsync()).AddDays(-9);
+        await DonAsync(tenant, d);
+
+        var bat = await DriftAsync(tenant, d, d);
+        Assert.Equal((4, 1), (bat.SoNgayDaSo, bat.NgayKhongSoDuoc.Count));
+
+        var tuyChon = TuyChonBaoCao;
+        var cu = tuyChon.BaoCaoTonKhoKenh;
+        tuyChon.BaoCaoTonKhoKenh = false;
+        using var traLai = new HoanTac(() => tuyChon.BaoCaoTonKhoKenh = cu);
+
+        foreach (var phepChieu in rep003)
+        {
+            var loi = await Assert.ThrowsAsync<BusinessException>(() => DriftAsync(tenant, d, d, phepChieu));
+            Assert.Equal((ReportingErrorCodes.KhongHoTroRebuild, phepChieu.ToString()),
+                (loi.Code, (string?)loi.Data["projection"]));
+        }
+
+        var tat = await DriftAsync(tenant, d, d);
+
+        Assert.Equal(1, tat.SoNgayDaSo);
+        var khongSo = Assert.Single(tat.NgayKhongSoDuoc);
+        Assert.Equal((d, RepProjection.TonKho), (khongSo.FactDate, khongSo.Projection));
+        Assert.NotEmpty(tat.Items);
+        Assert.All(tat.Items, x => Assert.Equal(RepProjection.BanHang, x.Projection));
     }
 }
