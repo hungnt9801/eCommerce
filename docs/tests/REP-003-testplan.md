@@ -11,7 +11,7 @@
 
 | BR | Test (tệp · tên) | Tầng | Trạng thái |
 |---|---|---|---|
-| BR-REP-003-001 | lát 4a: `TinhTonNgayTests` · `TC37_*`; `ReportingCongKyChotHostTests` · `TC27_*` | Unit/Integration | Một phần (nguồn số của bảng ngày; đường đọc: lát 9a/9b) |
+| BR-REP-003-001 | lát 4a: `TinhTonNgayTests` · `TC37_*`; `ReportingCongKyChotHostTests` · `TC27_*`; lát 9c: §31 (`TC01_TC03_*`) | Unit/Integration | Một phần (nguồn số của bảng ngày; đường đọc: lát 9a/9b) |
 | BR-REP-003-002 | `ReportRebuildWorkerRep003Tests` · `TC46_vi_*`; `RepVanHanhAppServiceTests` · `REP003_R6_*`, công tắc; lát 4a: `ReportingCongKyChotHostTests` · `TC46_i_*`, `TC04_*`; lát 7a: `Rep003KenhTests` · `Ghi_ngay_da_chot__*`, `Ngay_da_chot__*`; lát 8: `Rep003VongQuayGhiSoTests` · `TC54_ii_*`; `K8` · `TC54_ii_iii_*`, `TC54_iv_*` (§25.1) | Unit/App/Integration | Một phần (bộ ghi ba phép chiếu; API đọc: lát 9) |
 | BR-REP-003-003 | `PostgreSqlWp33TonKhoKenhSchemaTests` · `UNIQUE_dich_danh_*`, `Bon_UNIQUE_*`; lát 3: `StockLedgerReportReaderTests` · `TC51_*`, `So_du_*`; `InventoryStockLedgerReportHostTests` · `TC52_iii_*`; lát 4a: `BoGhiTonKhoNgayTests` · `Chay_lai__*`, `Ba_ngay_lien__*`, `But_toan_lui_*`; `ReportingCongKyChotHostTests` · `TC04_TC05_TC09_*`, `TC52_ii_*`, `TC52_v_*`, `TC52_vi_*`; lát 7a: `Rep003KenhTests` · `O_ngay__*`, `Ngay_khong_con_nguon__*`; lát 8: `Rep003VongQuayGhiSoTests` · `TC54_i_*`; `K8` · `TC54_i_*`, `Lat8_*` | Unit/Integration | Một phần (ô tồn ngày, kênh, vòng quay) |
 | BR-REP-003-004 | lát 4b: `ReportInventoryDailyWorkerTests` · `Mot_luot_thanh_cong__*` (dòng `Aggregate`, lý do, khoá idempotency), `Loi_truoc_khi_co_dong_luot__*` | Unit | Một phần (dòng lượt của L1) |
@@ -22,8 +22,8 @@
 | BR-REP-003-009 | `PostgreSqlWp33TonKhoKenhSchemaTests` · `TC39_ii_*`, `TC39_iii_*`, `CHECK_con_lai_*`, `Moi_cot_bool_*`; lát 4a (thiếu giá vốn): `TinhTonNgayTests` · `TC13_*`; `BoGhiTonKhoNgayTests` · `TC13_*`; `ReportingCongKyChotHostTests` · `TC13_*`; lát 8: `Rep003VongQuayTests` · `TC13_*`, `D753_*`; `K8` · `D753_*`, `TC55_*` | Integration | Một phần (DTO/UI/xuất: lát 9–10) |
 | BR-REP-003-010 | `CHECK_con_lai_*` (`PhiSanThucTe_ChoDoiSoat`); lát 7a: `Rep003KenhTests` · `O_ngay__*`, `Kenh_san_*` | Integration | Một phần |
 | BR-REP-003-011 | lát 6: `Rep003AnhXaVaGhepHoanTests`; `Rep003CongLat6Tests` · `Dong_thu_hai_*`, `Hoan_*`, `Phieu_ung_vien__*`; `SalesOrderReturnHostTests` · `REP003_L6_*`; lát 7a: `Rep003KenhTests` · `Nhom_dem_*`, `TC16_tien_hoan_*`; `REP003_L7a_hai_nhom_hai_moc` | Unit/Integration | Một phần (cổng đọc huỷ/hoàn/tiền hoàn; ô kênh: lát 7b) |
-| BR-REP-003-012 | `RepBatBienTests` · `TC20_du_MUOI_HAI_*`, `REP003_TC44_*`; lát 3: `InventoryStockLedgerReportHostTests` · `Cach_ly_tenant__*`; lát 4a: `ReportingCongKyChotHostTests` · `TC04_TC05_TC09_*`, `TC13_*` (ô và giá vốn của tenant khác); lát 6: `SalesOrderReturnHostTests` · `REP003_L6_hai_tenant__*`, `REP003_L6_danh_muc_kenh_va_thue_*` | Unit/Integration | Một phần (API đọc: lát 9) |
-| BR-REP-003-013 | `RepVanHanhAppServiceTests` · `REP003_TC20_khoang_sai_va_qua_dai`, `REP003_R5_*`; lát 7a: `RepVanHanhAppServiceTests.KenhR5.cs`; lát 8: `Rep003VongQuayTests` · `TC25_BR013_*`, `BR013_*`; `K8` · `D753_i_*` (`CoveredDays`), `TC55_*` | App | Một phần (chỉ đường rebuild) |
+| BR-REP-003-012 | `RepBatBienTests` · `TC20_du_MUOI_HAI_*`, `REP003_TC44_*`; lát 3: `InventoryStockLedgerReportHostTests` · `Cach_ly_tenant__*`; lát 4a: `ReportingCongKyChotHostTests` · `TC04_TC05_TC09_*`, `TC13_*` (ô và giá vốn của tenant khác); lát 6: `SalesOrderReturnHostTests` · `REP003_L6_hai_tenant__*`, `REP003_L6_danh_muc_kenh_va_thue_*`; lát 9c: `ReportingCongKyChotHostTests` · `TC56_ix_*` (§31) | Unit/Integration | Một phần (API đọc: lát 9) |
+| BR-REP-003-013 | `RepVanHanhAppServiceTests` · `REP003_TC20_khoang_sai_va_qua_dai`, `REP003_R5_*`; lát 7a: `RepVanHanhAppServiceTests.KenhR5.cs`; lát 8: `Rep003VongQuayTests` · `TC25_BR013_*`, `BR013_*`; `K8` · `D753_i_*` (`CoveredDays`), `TC55_*`; lát 9c: `Rep003TuoiTonTests`, `Rep003TuoiTonAppServiceTests` · `TC56_*` (§31) | App | Một phần (chỉ đường rebuild) |
 | BR-REP-003-014 | `ReportRebuildWorkerRep003Tests` · `R9_*` (gauge); lát 4b: `LanL1MetricKhoaTests`; `ReportInventoryDailyWorkerTests` · `TC06_*`, `Pha_2_*`, `Lap_tap_ngay_*`, `D740_*`, `Gauge__*`; `ReportingCongKyChotHostTests` · `L1_gauge_*`; log (§9): `LanL1MetricKhoaTests` · `Q26_*`, `Q27_*`; hai ca `Log_cua_nhip_*`; lát 8: `Rep003VongQuayLanTests`; `K8` · `TC54_iv_*` | Unit/Integration | Một phần (log: §9.4) |
 
 ## 2. Số ca
@@ -2064,6 +2064,52 @@ Giới hạn, ghi rõ:
 - Ca HTTP gieo ô với `RevenueOrderCount = 0`: Host chạy cả worker, và ô có đơn doanh thu mà không có ô `DonHang` bị làn kênh tính lại rồi xoá (`D-720` (3)).
 - Chưa phủ ở lát này: xuất tệp và nhãn UI của TC-39, TC-59 (chưa có ở API); `IsIntraday = false`; `LatestRunStatus` bỏ qua lượt đối chiếu (chưa có ca riêng).
 - 21 log đỏ (NC-374…NC-394): 0 lỗi biên dịch, đỏ ở phép `Assert`; `git status` sau cùng không còn thay đổi ở `modules/**`, `src/**`.
+
+## 31. Lát `9c`: tuổi tồn (`REP-003` §6.1; `D-725`, `D-762`; `N338`, 01/01/2027; mã `be` chưa commit trên `288a4967`)
+
+Số đo: unit `test/eCommerce.Tests` **7235 → 7295** (+60), 0 đỏ, 0 bỏ qua, 1 phút 3 giây. Trước khi sửa ca, hai ca lát `9a` đỏ vì có route thứ sáu (7233/7235). Integration: **+21 ca** trong `ReportingCongKyChotHostTests.TuoiTon.cs`, và ca HTTP sẵn có thêm route `aging`; chạy lọc `FullyQualifiedName~ReportingCongKyChot` trên PostgreSQL thật **262/262**, 0 bỏ qua, 21,2 phút; **chưa chạy cả bộ integration**. **Đối chứng âm chưa làm** (lượt 2, sau khi `be` được commit). **Chưa đo tốc độ, chưa chạy `EXPLAIN`.**
+
+Ký hiệu: `P` = `Rep003TuoiTonTests` (hàm thuần), `A` = `Rep003TuoiTonAppServiceTests` (repo giả), `I` = `ReportingCongKyChotHostTests.TuoiTon` (PostgreSQL).
+
+| BR / TC / quyết định | Ca | Tầng |
+|---|---|---|
+| BR-REP-003-013, TC-56 (i) | `P` · `Tinh__lay_tu_nhom_gan_nhat__*`; `A` · `TC56_i_*`; `I` · `TC56_i_iii_iv_*` | Unit + Integration |
+| TC-56 (ii), `D-762` (5): biên 0, 30/31, 60/61, 90/91, 180/181 | `P` · `Moc__*`; `A` · `TC56_ii_bien_nhom_tuoi` (9 hàng), `TC56_ii_chin_muc_*`; `I` · `TC56_ii_moi_mep_nhom_mot_SKU__*` (thêm ngày đầu lịch sử), `TC56_ii_chin_muc_mot_SKU__*` (2 hàng) | Unit + Integration |
+| Nhập = mua + chuyển đến + khách trả, đủ năm nhóm | `I` · `TC56_ba_cot_nhap__o_ca_nam_nhom` | Integration |
+| TC-56 (iii), `D-762` (6) chia theo từng (kho, SKU) | `A` · `TC56_iii_*`; `I` · `TC56_i_iii_iv_*` | Unit + Integration |
+| TC-56 (iv), `D-762` (4) chuỗi ngày liền | `A` · `TC56_iv_*` (2 hàng), `D762_4_hai_khoang_trong__*`; `I` · `D762_4_lich_su_dai__*`, `D762_6_lich_su_ngan__*` | Unit + Integration |
+| TC-56 (v) trùng trừ từng ngày | `P` · `Tinh__trung_voi_tru_tung_ngay__2000_bo_ngau_nhien`; `I` · `TC56_v_*` (hai kho chung 8 SKU, 261 ngày, 8 kiểu lọc) | Unit + Integration |
+| `D-762` (6) lô 2000 SKU mỗi kho | `I` · `D762_6_hon_2000_cap_con_du__*` (2001 SKU và kho thứ hai) | Integration |
+| TC-56 (vi)(vii), `D-762` (1)(4) | `A` · `TC56_vi_*`, `TC56_vii_*`, `D762_1_khong_chon_ngay__*` (2 hàng, biên nửa đêm giờ VN); `I` · `TC56_vi_*`; HTTP `400` cho ngày tương lai | Unit + Integration + HTTP |
+| TC-56 (viii), `HasOpenMismatch` | `A` · `TC56_viii_HasOpenMismatch__*` (8 hàng), `D762_3_*` (2 hàng); `I` · `TC56_viii_HasOpenMismatch__PostgreSQL` (7 hàng) | Unit + Integration |
+| TC-56 (viii), `ReadModelBeforeChannelReport` (docreview vòng 12 #1), `LatestRunStatus` | `A` · `TC56_viii_ReadModelBeforeChannelReport` (3 hàng), `TC56_viii_ky_chot_phu_ngay_truoc_*`; `I` · `TC56_viii_ReadModelBeforeChannelReport__va_LatestRunStatus` | Unit + Integration |
+| TC-56 (x) cặp mẫu thiếu dòng | `A` · `TC56_x_*`; `I` · `TC56_x_*` (kỳ chốt thật ngay sau D0) | Unit + Integration |
+| Lọc kho, SKU (cắt khoảng trắng) | `A` · `D762_1_loc_kho_va_SKU_*`; `I` · `D762_1_loc_kho_va_SKU__PostgreSQL` | Unit + Integration |
+| BR-REP-003-012, TC-12, TC-56 (ix) | `I` · `TC56_ix_hai_tenant__*` | Integration |
+| TC-44, TC-56 (ix): quyền, không có giá vốn | `Rep003TonKhoDocAppServiceTests` · `TC44_D757_*` (thêm hàng `aging`), `TC44_controller_dung_6_route__*`, `TC44_DTO_*` (4 method); `TC44_D757_ton_kho_qua_HTTP__*` | Unit + HTTP |
+| BR-REP-003-001, đọc một ảnh dữ liệu | `TC01_TC03_app_service_chi_doc_read_model__khong_ghi` (as-built); `A` · `D762_6_moi_cau_doc_trong_MOT_giao_dich_RepeatableRead` | Unit |
+
+`HTTP STATUS` route `aging` (Kestrel + OpenIddict): ẩn danh `401`; chỉ `Reports`, chỉ `InventoryTurnover`, hoặc `Reports` + `GrossMargin` ⇒ `403`; `Reports` + `InventoryTurnover`, đủ ba quyền, `admin` ⇒ `200`; ngày `2999-01-01` ⇒ `400`.
+
+### 31.1 Còn chờ lượt 2
+
+Đối chứng âm, trên `InventoryTurnoverReportAppService.cs` trừ khi ghi khác (số dòng theo mã `be` lúc viết ca). Chưa chạy đột biến nào nên chưa ca nào được chứng minh là đỏ được.
+
+| Đột biến | Chỗ | Ca phải đỏ |
+|---|---|---|
+| Cộng mọi cặp rồi mới chia nhóm | `:338-346` | `TC56_iii_*` |
+| Bỏ bước tìm chuỗi ngày liền | `:199` | `TC56_iv_*`, `D762_4_*` |
+| `>=` thành `>` ở `tu30`, `tu60`, `tu90`, `tuGan`; `<` thành `<=` | `:295-306` | `TC56_ii_*` |
+| `>= tuNgay` thành `>`; `<= truocDo` thành `<`; bỏ `>= tuNgay` | `:328` | `TC56_ii_moi_mep_*` (T181, T200), `D762_4_lich_su_dai__*` |
+| Dồn phần dư vào trên 180 ngày | `TinhTuoiTon.cs:61` | `TC56_i_*`, `Tinh__lay_tu_*` |
+| Bỏ hỏi lại cả tenant khi cặp mẫu thiếu dòng | `:245` | `TC56_x_*` |
+| `ReadModelBeforeChannelReport` luôn `false` (docreview #1); xét cả khi có ảnh | `:203` | `TC56_viii_ReadModelBeforeChannelReport*` |
+| Bỏ một cột khỏi câu cộng nhập hoặc khỏi điều kiện "có nhập" | `:263`, `:301-306` | `TC56_ba_cot_nhap__*` |
+| Bỏ lọc kho ở câu đọc thứ ba; chỉ chạy lô đầu | `:323-328` | `TC56_v_*`, `D762_6_hon_2000_*` |
+| `HasOpenMismatch`: `>= tuNgay` thành `>`; bỏ lọc `TonKhoNgay` | `:209-210` | `TC56_viii_HasOpenMismatch*` |
+| Gỡ `[Authorize]` ở method hoặc action `aging` | app service, controller | `TC44_D757_*` |
+
+Chưa làm khác: đo `GET aging` 50.000 cặp × 181 ngày và bộ lịch sử dài hơn (`REP-003-arch` §11), `EXPLAIN` câu bước tìm chuỗi ngày và ba câu đọc với tenant trống và có giá trị (§9.1), cả bộ integration, màn F2b.
 
 ## Negative control
 | Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |

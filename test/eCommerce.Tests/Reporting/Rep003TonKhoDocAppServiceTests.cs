@@ -76,6 +76,7 @@ public class Rep003TonKhoDocAppServiceTests
     [InlineData("GetDailySnapshotsAsync", "daily-snapshots", false)]
     [InlineData("GetSlowMovingAsync", "slow-moving", false)]
     [InlineData("GetSlowMovingCostAsync", "slow-moving/cost", true)]
+    [InlineData("GetAgingAsync", "aging", false)]
     public void TC44_D757_quyen_o_ca_app_service_lan_controller__route_chi_GET(string ten, string duong, bool coGiaVon)
     {
         string[] mongDoi = coGiaVon ? [Lai, Xem] : [Xem];
@@ -92,10 +93,10 @@ public class Rep003TonKhoDocAppServiceTests
     }
 
     [Fact]
-    public void TC44_controller_dung_5_route__khong_route_nao_khac()
+    public void TC44_controller_dung_6_route__khong_route_nao_khac()
     {
         Assert.Equal("api/v1/reports/inventory-turnover", typeof(InventoryTurnoverReportsController).GetCustomAttribute<RouteAttribute>()!.Template);
-        Assert.Equal(5, typeof(InventoryTurnoverReportsController)
+        Assert.Equal(6, typeof(InventoryTurnoverReportsController)
             .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Length);
     }
 
@@ -117,13 +118,22 @@ public class Rep003TonKhoDocAppServiceTests
             }
 
             var trang = m.ReturnType.GetGenericArguments().Single();
+            daQuet++;
+
+            // Tuổi tồn không có danh sách dòng: một dòng tổng (`D-762` (1), (2)).
+            if (trang == typeof(InventoryAgingDto))
+            {
+                Assert.DoesNotContain(
+                    trang.GetProperties().Concat(typeof(InventoryAgingTotalDto).GetProperties()), x => tien.IsMatch(x.Name));
+                continue;
+            }
+
             var hang = trang.GetProperty("Items", BindingFlags.Public | BindingFlags.Instance)!.PropertyType.GetGenericArguments().Single();
 
             Assert.DoesNotContain(trang.GetProperties().Concat(hang.GetProperties()), x => tien.IsMatch(x.Name));
-            daQuet++;
         }
 
-        Assert.Equal(3, daQuet);
+        Assert.Equal(4, daQuet);
     }
 
     [Fact]
