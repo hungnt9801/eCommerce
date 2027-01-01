@@ -220,9 +220,6 @@ public class InventoryTurnoverReportAppService : ApplicationService, IInventoryT
 
     // ── Tuổi tồn ─────────────────────────────────────────────────────────────────────────────────────
 
-    /// <summary>Số SKU tối đa của một lô đọc phần nhập trước 180 ngày.</summary>
-    private const int CoLoSkuTuoiTon = 2000;
-
     /// <summary>
     /// Ngày đầu của chuỗi ngày liền nhau mà tenant có ảnh, lùi từ <paramref name="ngayXem"/> (ngày này phải có ảnh). Không theo
     /// bộ lọc (`D-762` (4), `REP-003-Q36`).
@@ -252,8 +249,9 @@ public class InventoryTurnoverReportAppService : ApplicationService, IInventoryT
     }
 
     /// <summary>
-    /// Ba câu đọc, bộ nhớ giữ một dòng mỗi (kho, SKU), không nạp dòng từng ngày (`D-762` (6)). Trống khi bộ lọc không khớp dòng
-    /// nào của ngày xem. Không đặt trần số ngày lịch sử: cắt ở trần là đổi công thức.
+    /// Hai câu đọc, bộ nhớ giữ một dòng mỗi (kho, SKU), không nạp dòng từng ngày (`D-762` (6), `D-763` (1)). Số câu đọc không
+    /// phụ thuộc số cặp: đọc theo lô thì mỗi lô quét lại cả bảng khi `TenantId` trống. Trống khi bộ lọc không khớp dòng nào
+    /// của ngày xem. Không đặt trần số ngày lịch sử: cắt ở trần là đổi công thức.
     /// </summary>
     private async Task<InventoryAgingTotalDto?> TongTuoiTonAsync(
         IQueryable<RptInventoryDailySnapshot> anh, DateOnly tuNgay, DateOnly ngayXem, Guid? warehouseId, string? sku)
@@ -289,10 +287,9 @@ public class InventoryTurnoverReportAppService : ApplicationService, IInventoryT
 
         var moc = TinhTuoiTon.Moc(ngayXem);
         var (tu30, tu60, tu90, tu180) = (moc.Tu30, moc.Tu60, moc.Tu90, moc.Tu180);
-        var tuGan = tuNgay > tu180 ? tuNgay : tu180;
 
-        var gan = (await AsyncExecuter.ToListAsync(coNhap
-                .Where(x => x.BusinessDate >= tuGan && x.BusinessDate <= ngayXem)
+        var nhapTheoCap = (await AsyncExecuter.ToListAsync(coNhap
+                .Where(x => x.BusinessDate >= tuNgay && x.BusinessDate <= ngayXem)
                 .GroupBy(x => new { x.WarehouseId, x.Sku })
                 .Select(g => new
                 {
@@ -303,48 +300,15 @@ public class InventoryTurnoverReportAppService : ApplicationService, IInventoryT
                         ? x.ReceiptQty + x.TransferInQty + x.ReturnQty : 0m),
                     Nhom3 = g.Sum(x => x.BusinessDate >= tu90 && x.BusinessDate < tu60
                         ? x.ReceiptQty + x.TransferInQty + x.ReturnQty : 0m),
-                    Nhom4 = g.Sum(x => x.BusinessDate < tu90 ? x.ReceiptQty + x.TransferInQty + x.ReturnQty : 0m)
+                    Nhom4 = g.Sum(x => x.BusinessDate >= tu180 && x.BusinessDate < tu90
+                        ? x.ReceiptQty + x.TransferInQty + x.ReturnQty : 0m),
+                    Nhom5 = g.Sum(x => x.BusinessDate < tu180 ? x.ReceiptQty + x.TransferInQty + x.ReturnQty : 0m)
                 })))
-            .ToDictionary(x => (x.WarehouseId, x.Sku), x => new NhapTheoTuoi(x.Nhom1, x.Nhom2, x.Nhom3, x.Nhom4, 0m));
-
-        var xa = new Dictionary<(Guid, string), decimal>();
-
-        if (tuNgay < tu180)
-        {
-            var truocDo = tu180.AddDays(-1);
-            var conDu = ton.Where(x =>
-                TinhTuoiTon.Tinh(x.ClosingOnHand, gan.GetValueOrDefault((x.WarehouseId, x.Sku))).KhongRo > 0);
-
-            // Gom theo kho trước khi chia lô: lọc SKU thôi thì mỗi lô đọc lại cả index của khoảng ngày.
-            foreach (var theoKho in conDu.GroupBy(x => x.WarehouseId))
-            {
-                var kho = theoKho.Key;
-
-                foreach (var lo in theoKho.Select(x => x.Sku).Chunk(CoLoSkuTuoiTon))
-                {
-                    var cacSku = lo.ToList();
-                    var tong = await AsyncExecuter.ToListAsync(coNhap
-                        .Where(x => x.WarehouseId == kho && cacSku.Contains(x.Sku)
-                            && x.BusinessDate >= tuNgay && x.BusinessDate <= truocDo)
-                        .GroupBy(x => x.Sku)
-                        .Select(g => new { Sku = g.Key, Luong = g.Sum(x => x.ReceiptQty + x.TransferInQty + x.ReturnQty) }));
-
-                    foreach (var x in tong)
-                    {
-                        xa[(kho, x.Sku)] = x.Luong;
-                    }
-                }
-            }
-        }
+            .ToDictionary(x => (x.WarehouseId, x.Sku), x => new NhapTheoTuoi(x.Nhom1, x.Nhom2, x.Nhom3, x.Nhom4, x.Nhom5));
 
         // Chia nhóm theo từng (kho, SKU) rồi mới cộng: cộng trước thì lần nhập của cặp này che tuổi của cặp khác.
         var tuoi = ton.Aggregate(default(TuoiTon), (cong, x) =>
-        {
-            var khoa = (x.WarehouseId, x.Sku);
-            var nhap = gan.GetValueOrDefault(khoa) with { Tren180 = xa.GetValueOrDefault(khoa) };
-
-            return cong.Cong(TinhTuoiTon.Tinh(x.ClosingOnHand, nhap));
-        });
+            cong.Cong(TinhTuoiTon.Tinh(x.ClosingOnHand, nhapTheoCap.GetValueOrDefault((x.WarehouseId, x.Sku)))));
 
         return new InventoryAgingTotalDto
         {

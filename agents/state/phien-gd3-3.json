@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-447, D-561",
   "ghiChu": "Chuỗi gd3-3 (D-561): tài liệu 6 mã đỏ cứng → người + kế toán ký (T-n) song song WP-54 hạ tầng CI → WP-28 → 30 → 32 → 33 → 34 → 29; SHP-004 + P10 sang chuỗi sau.",
-  "capNhat": "2027-01-01T13:32:23+07:00",
+  "capNhat": "2027-01-01T14:02:15+07:00",
   "rows": [
     {
       "id": "T-28",
@@ -894,7 +894,7 @@
         "W33-1",
         "W33-n"
       ],
-      "status": "do-dang",
+      "status": "dang-lam",
       "phien": [
         "N324",
         "N325",
@@ -910,14 +910,15 @@
         "N335",
         "N336",
         "N337",
-        "N338"
+        "N338",
+        "N339"
       ],
       "nhanh": "feat/gd3-wp33-bao-cao-ton-kenh",
       "buoc": "F3 BE",
       "evidence": null,
       "ghiChu": "Lat 9c co code va ca (unit 7295, NC 25/25) nhung CHUA dong: GET aging 29,5-35,3s o 50k x 365 ngay (nguong 30s). Viec tiep: be gop cau theo D-763, qa them ca va lam lai NC, do lai D1-D3; roi 10, 8c (D-756 cho nguoi) va ca no cua 7b",
       "handover": "docs/nhanh/handover-n338.md",
-      "batDau": "2027-01-01T08:44:26+07:00",
+      "batDau": "2027-01-01T14:02:15+07:00",
       "xongLuc": null
     },
     {
