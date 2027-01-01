@@ -16,7 +16,7 @@ Baseline đầu phiên (`398ddfb4`): build 0 error 7 warning · unit 7295/7295 �
 | `tools/agents/negative-control.ps1`, lô `NC-423`…`430` | 7/8; `NC-428` không đỏ ⇒ làm ca mạnh hơn rồi chạy lại: đỏ rồi xanh |
 | `GET aging` không lọc, đo lại trên `f4ff996e` (Đ1–Đ3) | mọi lượt dưới 30 s, lớn nhất **21,2 s**, máy dev đang bận; chưa có số lúc máy rảnh |
 | `check-agent-artifact.ps1`: `decision` · `testplan` · `docreview` | đạt |
-| `tools/kiem-tat-ca.ps1` (cổng nhẹ, cuối phiên) | đang chạy khi ghi handover |
+| `tools/kiem-tat-ca.ps1` (cổng nhẹ, cuối phiên) | **exit 1 ở bước 14** (bất biến DB dev, 24/25): `CusCustomers` còn hai khách xoá mềm. Bước 1–13 chạy qua (gồm build, unit 7295/7295, integration, mermaid, FE typecheck/test/lint/Storybook/i18n/bundle, `gen:api` không đổi). Các bước sau 14 **không chạy** |
 
 - **Lát `9c` đóng** ([`REP-003-arch`](../features/reporting/REP-003-arch.md) §9.1): hai câu đọc thay cho vòng lô (`f4ff996e`), không đổi công thức, 0 migration. Đóng trên nhánh, **không** phải đạt cho release.
 - **Nợ ca lát `7b` đã trả phần chính**: `TC-58` (iii), `TC-50` (i), `TC-47` (i)(ii)(iv), `TC-42` (iii)(iv)(vi), `TC-41` (iii)(iv), `IsIntraday`, `LatestRunStatus` ([testplan](../tests/REP-003-testplan.md) §33). Không ca nào đỏ vì code lệch SRS.
@@ -66,7 +66,8 @@ Không có. Không chạm DB dev (đo tốc độ trên container tạm).
 | 3 | Màn tuổi tồn để "—" không lý do khi ảnh hôm qua chưa ghi xong (docreview #9) | `ba`, `fe` · F2b |
 | 4 | Docreview vòng 13 còn P3 #7, #8, #9 | `arch`, `ba` · trước khi trình ký |
 | 5 | Chưa chạy `DbMigrator` trên DB dev nên role `admin` chưa có quyền mới của lát `9a` | `be` · trước khi thử `F1` |
-| 6 | Nợ 7, 8, 9, 10 của [handover N337](handover-n337.md) §5, chưa đụng | như ở đó |
+| 6 | `kiem-tat-ca.ps1` đỏ ở bước 14 do dữ liệu thử trên DB dev (câu chờ người #6); phiên này không ghi DB dev. Cần dọn rồi chạy lại để có cổng xanh | người cho phép → `ops` · trước khi đóng `W33-2` |
+| 7 | Nợ 7, 8, 9, 10 của [handover N337](handover-n337.md) §5, chưa đụng | như ở đó |
 
 ## 6. Việc đầu tiên của phiên sau
 
