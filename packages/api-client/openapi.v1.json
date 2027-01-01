@@ -6140,6 +6140,138 @@
         }
       }
     },
+    "/api/v1/reports/drift": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "parameters": [
+          {
+            "name": "Projection",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/eCommerce.Reporting.RepProjection"
+            }
+          },
+          {
+            "name": "TuNgay",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "DenNgay",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.Reporting.DriftReportDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.Reporting.DriftReportDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.Reporting.DriftReportDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/inventory-turnover/export": {
+      "post": {
+        "tags": [
+          "Reports"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/eCommerce.Reporting.Inventory.ExportInventoryTurnoverInput"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/eCommerce.Reporting.Inventory.ExportInventoryTurnoverInput"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/eCommerce.Reporting.Inventory.ExportInventoryTurnoverInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/channel-performance/export": {
+      "post": {
+        "tags": [
+          "Reports"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/eCommerce.Reporting.Channels.ExportChannelPerformanceInput"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/eCommerce.Reporting.Channels.ExportChannelPerformanceInput"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/eCommerce.Reporting.Channels.ExportChannelPerformanceInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/reports/consistency-checks": {
       "get": {
         "tags": [
@@ -23944,6 +24076,31 @@
         },
         "additionalProperties": false
       },
+      "eCommerce.Reporting.Channels.ExportChannelPerformanceInput": {
+        "type": "object",
+        "properties": {
+          "tuNgay": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "denNgay": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "channelCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "channelShopId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "eCommerce.Reporting.ChayTongHopInput": {
         "type": "object",
         "properties": {
@@ -24080,6 +24237,93 @@
           "tamGiu": {
             "type": "number",
             "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "eCommerce.Reporting.DriftDongDto": {
+        "type": "object",
+        "properties": {
+          "factDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "projection": {
+            "$ref": "#/components/schemas/eCommerce.Reporting.RepProjection"
+          },
+          "mismatchKind": {
+            "$ref": "#/components/schemas/eCommerce.Reporting.RepMismatchKind"
+          },
+          "factKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "expectedValue": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "actualValue": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "delta": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "eCommerce.Reporting.DriftNgayDto": {
+        "type": "object",
+        "properties": {
+          "factDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "projection": {
+            "$ref": "#/components/schemas/eCommerce.Reporting.RepProjection"
+          }
+        },
+        "additionalProperties": false
+      },
+      "eCommerce.Reporting.DriftReportDto": {
+        "type": "object",
+        "properties": {
+          "tuNgay": {
+            "type": "string",
+            "format": "date"
+          },
+          "denNgay": {
+            "type": "string",
+            "format": "date"
+          },
+          "soNgayDaSo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "soDongLech": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "biCatTran": {
+            "type": "boolean"
+          },
+          "ngayKhongSoDuoc": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/eCommerce.Reporting.DriftNgayDto"
+            },
+            "nullable": true
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/eCommerce.Reporting.DriftDongDto"
+            },
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -24325,6 +24569,32 @@
           },
           "orderLevelFeesNotAllocated": {
             "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "eCommerce.Reporting.Inventory.ExportInventoryTurnoverInput": {
+        "type": "object",
+        "properties": {
+          "loaiKy": {
+            "$ref": "#/components/schemas/eCommerce.Reporting.LoaiKyVongQuay"
+          },
+          "ngay": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "warehouseId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "sku": {
+            "type": "string",
+            "nullable": true
+          },
+          "movementClass": {
+            "$ref": "#/components/schemas/eCommerce.Reporting.MovementClass"
           }
         },
         "additionalProperties": false

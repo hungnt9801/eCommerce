@@ -4349,6 +4349,129 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/drift": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    Projection?: components["schemas"]["eCommerce.Reporting.RepProjection"];
+                    TuNgay?: string;
+                    DenNgay?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Reporting.DriftReportDto"];
+                        "application/json": components["schemas"]["eCommerce.Reporting.DriftReportDto"];
+                        "text/json": components["schemas"]["eCommerce.Reporting.DriftReportDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/inventory-turnover/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.Reporting.Inventory.ExportInventoryTurnoverInput"];
+                    "text/json": components["schemas"]["eCommerce.Reporting.Inventory.ExportInventoryTurnoverInput"];
+                    "application/*+json": components["schemas"]["eCommerce.Reporting.Inventory.ExportInventoryTurnoverInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/channel-performance/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["eCommerce.Reporting.Channels.ExportChannelPerformanceInput"];
+                    "text/json": components["schemas"]["eCommerce.Reporting.Channels.ExportChannelPerformanceInput"];
+                    "application/*+json": components["schemas"]["eCommerce.Reporting.Channels.ExportChannelPerformanceInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/consistency-checks": {
         parameters: {
             query?: never;
@@ -11708,6 +11831,15 @@ export interface components {
             /** Format: date */
             denNgay?: string;
         };
+        "eCommerce.Reporting.Channels.ExportChannelPerformanceInput": {
+            /** Format: date */
+            tuNgay?: string | null;
+            /** Format: date */
+            denNgay?: string | null;
+            channelCode?: string | null;
+            /** Format: uuid */
+            channelShopId?: string | null;
+        };
         "eCommerce.Reporting.ChayTongHopInput": {
             /** Format: date */
             tuNgay?: string | null;
@@ -11768,6 +11900,37 @@ export interface components {
             khaDung?: number;
             /** Format: double */
             tamGiu?: number;
+        };
+        "eCommerce.Reporting.DriftDongDto": {
+            /** Format: date */
+            factDate?: string;
+            projection?: components["schemas"]["eCommerce.Reporting.RepProjection"];
+            mismatchKind?: components["schemas"]["eCommerce.Reporting.RepMismatchKind"];
+            factKey?: string | null;
+            /** Format: double */
+            expectedValue?: number | null;
+            /** Format: double */
+            actualValue?: number | null;
+            /** Format: double */
+            delta?: number | null;
+        };
+        "eCommerce.Reporting.DriftNgayDto": {
+            /** Format: date */
+            factDate?: string;
+            projection?: components["schemas"]["eCommerce.Reporting.RepProjection"];
+        };
+        "eCommerce.Reporting.DriftReportDto": {
+            /** Format: date */
+            tuNgay?: string;
+            /** Format: date */
+            denNgay?: string;
+            /** Format: int32 */
+            soNgayDaSo?: number;
+            /** Format: int32 */
+            soDongLech?: number;
+            biCatTran?: boolean;
+            ngayKhongSoDuoc?: components["schemas"]["eCommerce.Reporting.DriftNgayDto"][] | null;
+            items?: components["schemas"]["eCommerce.Reporting.DriftDongDto"][] | null;
         };
         "eCommerce.Reporting.GrossMarginBridgeDto": {
             /** Format: double */
@@ -11864,6 +12027,15 @@ export interface components {
             /** Format: double */
             grossProfitAmount?: number | null;
             orderLevelFeesNotAllocated?: boolean;
+        };
+        "eCommerce.Reporting.Inventory.ExportInventoryTurnoverInput": {
+            loaiKy?: components["schemas"]["eCommerce.Reporting.LoaiKyVongQuay"];
+            /** Format: date */
+            ngay?: string | null;
+            /** Format: uuid */
+            warehouseId?: string | null;
+            sku?: string | null;
+            movementClass?: components["schemas"]["eCommerce.Reporting.MovementClass"];
         };
         "eCommerce.Reporting.Inventory.InventoryAgingDto": {
             /** Format: date */
