@@ -1,3 +1,4 @@
+using System.Data;
 using System.Data.Common;
 using eCommerce.Kernel.Data;
 using eCommerce.Kernel.Observability;
@@ -99,7 +100,7 @@ public class DoiChieuBaoCaoService : DomainService
         Guid? requestedBy,
         IReadOnlyDictionary<RepProjection, IBoSoO>? boSoDaChuanBi = null)
     {
-        var dsProjection = projection.HasValue ? [projection.Value] : DanhSachMacDinh();
+        var dsProjection = DanhSachCanSo(projection);
 
         var boSo = boSoDaChuanBi ?? BoSoMoi();
 
@@ -180,6 +181,33 @@ public class DoiChieuBaoCaoService : DomainService
 
         return new KetQuaDoiChieuKhoang(
             ketQua, daDong, boSo.GetValueOrDefault(RepProjection.TonKhoNgay)?.ThoiGian ?? new ThoiGianSoTon());
+    }
+
+    /// <summary>Phép chiếu mà một lượt đối chiếu hay một lượt so chỉ đọc đi qua.</summary>
+    public IReadOnlyList<RepProjection> DanhSachCanSo(RepProjection? projection)
+        => projection is { } mot ? [mot] : DanhSachMacDinh();
+
+    /// <summary>
+    /// SO CHỈ ĐỌC một khoảng của một phép chiếu (`D-184`): cùng bộ so với đối chiếu, không khoá đối chiếu, không dòng lệch,
+    /// không dòng lượt. Mỗi ngày một UoW `RepeatableRead` riêng để nguồn và read-model đọc cùng một ảnh; UoW đó KHÔNG bao
+    /// giờ commit nên đường này không ghi được gì.
+    /// </summary>
+    public async Task<IReadOnlyList<(DateOnly Ngay, KetQuaSoNgay KetQua)>> SoKhongGhiAsync(
+        RepProjection projection, DateOnly from, DateOnly to)
+    {
+        var boSo = TaoBoSo(projection);
+        var ket = new List<(DateOnly, KetQuaSoNgay)>();
+
+        for (var ngay = from; ngay <= to; ngay = ngay.AddDays(1))
+        {
+            using var uow = _uow.Begin(requiresNew: true, isTransactional: true, isolationLevel: IsolationLevel.RepeatableRead);
+
+            var kyChot = await _congKyChot.DocKyDaChotAsync();
+
+            ket.Add((ngay, await boSo.SoNgayAsync(ngay, to, kyChot)));
+        }
+
+        return ket;
     }
 
     /// <summary>Một bộ so MỚI của phép chiếu, cho bên tự đi từng ngày (L3).</summary>
@@ -272,9 +300,16 @@ public class DoiChieuBaoCaoService : DomainService
     private async Task<(int SoLech, int SoMoi, int SoDong)> DoiChieuMotNgayAsync(
         IBoSoO boSo, DateOnly ngay, DateOnly denNgay, IReadOnlyList<KyDaChot> kyChot, Guid? runId)
     {
-        var projection = boSo.Projection;
+        // Bước SO (chỉ đọc) tách khỏi bước GHI: <see cref="SoKhongGhiAsync"/> chỉ đi bước đầu.
         var ketQua = await boSo.SoNgayAsync(ngay, denNgay, kyChot);
 
+        return await GhiDongLechAsync(boSo.Projection, ngay, ketQua, runId);
+    }
+
+    /// <summary>Ghi dòng lệch mới và đóng dòng đã khớp theo kết quả so của một (phép chiếu, ngày).</summary>
+    private async Task<(int SoLech, int SoMoi, int SoDong)> GhiDongLechAsync(
+        RepProjection projection, DateOnly ngay, KetQuaSoNgay ketQua, Guid? runId)
+    {
         if (ketQua.TrangThai == TrangThaiSo.KhongSoDuoc)
         {
             return (0, 0, 0);

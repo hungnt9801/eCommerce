@@ -26,6 +26,9 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
 {
     private const string LyDoCongTacTat = "Công tắc Reporting:BaoCaoTonKhoKenh đang tắt.";
 
+    /// <summary>Số ngày tối đa của một lượt so chỉ đọc (`REP-003-arch` §6.4).</summary>
+    private const int SoNgayDriftToiDa = 31;
+
     private readonly IRepository<RepRunLog, Guid> _lanChay;
     private readonly IRepository<RepPeriodClose, Guid> _kyChot;
     private readonly IRepository<RepConsistencyCheck, Guid> _lech;
@@ -465,6 +468,69 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
     }
 
     /// <inheritdoc />
+    [Authorize(eCommerceConsts.Permissions.Reports.DriftInspect)]
+    public async Task<DriftReportDto> GetDriftAsync(GetDriftInput input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        if (input.TuNgay is not { } tu || input.DenNgay is not { } den)
+        {
+            throw new BusinessException(ReportingErrorCodes.KhoangKhongHopLe)
+                .WithData("lyDo", "Phải có cả tuNgay và denNgay.");
+        }
+
+        KiemHopLeKhoang(tu, den);
+
+        var soNgay = den.DayNumber - tu.DayNumber + 1;
+
+        if (soNgay > SoNgayDriftToiDa)
+        {
+            throw new BusinessException(ReportingErrorCodes.KhoangQuaDai)
+                .WithData("tu", tu)
+                .WithData("den", den)
+                .WithData("soNgay", soNgay)
+                .WithData("toiDa", SoNgayDriftToiDa);
+        }
+
+        KhoangChot.KiemKhongSauHomNay(den, NgayHomNay());
+
+        if (input.Projection is { } yeuCau && !Enum.IsDefined(yeuCau))
+        {
+            throw new BusinessException(ReportingErrorCodes.NguonKhongHopLe).WithData("projection", yeuCau);
+        }
+
+        // Cùng luật với đối chiếu chỉ định phép chiếu khi công tắc tắt (`D-741`).
+        if (input.Projection is { } rep003 && rep003.LaRep003() && !_tuyChon.Value.BaoCaoTonKhoKenh)
+        {
+            throw new BusinessException(ReportingErrorCodes.KhongHoTroRebuild)
+                .WithData("projection", rep003.ToString())
+                .WithData("lyDo", LyDoCongTacTat);
+        }
+
+        var ketQua = new DriftReportDto { TuNgay = tu, DenNgay = den };
+
+        foreach (var projection in _doiChieu.DanhSachCanSo(input.Projection))
+        {
+            // Khoá của làn ghi phép chiếu này: so lúc làn đang ghi dở chỉ ra lệch giả.
+            var tenKhoa = ReportingLockKeys.CuaLuot(RepRunLog.TenJob.Aggregate, _tenant.Id, projection);
+
+            await using var giuKhoa = await _khoa.TryAcquireAsync(tenKhoa, TimeSpan.FromSeconds(2));
+
+            if (giuKhoa is null)
+            {
+                throw new BusinessException(eCommerceConsts.ErrorCodes.KhongGianhDuocKhoa).WithData("khoa", tenKhoa);
+            }
+
+            foreach (var (ngay, so) in await _doiChieu.SoKhongGhiAsync(projection, tu, den))
+            {
+                GomDrift(ketQua, projection, ngay, so);
+            }
+        }
+
+        return ketQua;
+    }
+
+    /// <inheritdoc />
     public async Task<LechSoPageDto> GetLechSoAsync(GetLechSoInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
@@ -510,6 +576,34 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
     // ══════════════════════════════════════════════════════════════════════════════════════════════════
     // TIỆN ÍCH
     // ══════════════════════════════════════════════════════════════════════════════════════════════════
+
+    /// <summary>Đổ kết quả so của một (phép chiếu, ngày) vào báo cáo, cắt theo cùng trần với dòng lệch được ghi.</summary>
+    private static void GomDrift(DriftReportDto ketQua, RepProjection projection, DateOnly ngay, KetQuaSoNgay so)
+    {
+        if (so.TrangThai == TrangThaiSo.KhongSoDuoc)
+        {
+            ketQua.NgayKhongSoDuoc.Add(new DriftNgayDto { FactDate = ngay, Projection = projection });
+            return;
+        }
+
+        ketQua.SoNgayDaSo++;
+        ketQua.SoDongLech += so.DongLech.Count;
+
+        foreach (var nhom in so.DongLech.GroupBy(x => x.Kind))
+        {
+            ketQua.BiCatTran |= nhom.Count() > DoiChieuBaoCaoService.TranDongLechMoi;
+            ketQua.Items.AddRange(nhom.Take(DoiChieuBaoCaoService.TranDongLechMoi).Select(x => new DriftDongDto
+            {
+                FactDate = ngay,
+                Projection = projection,
+                MismatchKind = x.Kind,
+                FactKey = x.FactKey,
+                ExpectedValue = x.ExpectedValue,
+                ActualValue = x.ActualValue,
+                Delta = x.Delta
+            }));
+        }
+    }
 
     /// <summary>
     /// Kiểm rẻ trước khoá, CHỈ để quyết định có quét số dư sớm: không ném, không trả kết quả. Mã lỗi và `AlreadyClosed` do phép

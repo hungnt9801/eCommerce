@@ -213,3 +213,64 @@ public class KetQuaDoiChieuDto
     /// <summary>Số dòng lệch mở từ trước, nay đối chiếu lại so được và khớp nên được đóng.</summary>
     public int SoDongDaDong { get; set; }
 }
+
+/// <summary>Đầu vào so read-model với nguồn, chỉ đọc (`D-184`). Hai ngày bắt buộc, tối đa 31 ngày.</summary>
+public class GetDriftInput
+{
+    /// <summary>`null` ⇒ cùng danh sách phép chiếu với đối chiếu không chỉ định.</summary>
+    public RepProjection? Projection { get; set; }
+
+    public DateOnly? TuNgay { get; set; }
+
+    public DateOnly? DenNgay { get; set; }
+}
+
+/// <summary>Một chỗ lệch đang thấy; không phải dòng `RepConsistencyCheck`, không được lưu.</summary>
+public class DriftDongDto
+{
+    public DateOnly FactDate { get; set; }
+
+    public RepProjection Projection { get; set; }
+
+    public RepMismatchKind MismatchKind { get; set; }
+
+    public string FactKey { get; set; } = string.Empty;
+
+    /// <summary>Số tính lại từ nguồn.</summary>
+    public decimal? ExpectedValue { get; set; }
+
+    /// <summary>Số đang lưu ở read-model.</summary>
+    public decimal? ActualValue { get; set; }
+
+    /// <summary>`ActualValue − ExpectedValue`; trống khi một vế trống.</summary>
+    public decimal? Delta { get; set; }
+}
+
+/// <summary>Một (phép chiếu, ngày) không so được. KHÔNG có nghĩa là khớp.</summary>
+public class DriftNgayDto
+{
+    public DateOnly FactDate { get; set; }
+
+    public RepProjection Projection { get; set; }
+}
+
+/// <summary>Kết quả so read-model với nguồn.</summary>
+public class DriftReportDto
+{
+    public DateOnly TuNgay { get; set; }
+
+    public DateOnly DenNgay { get; set; }
+
+    /// <summary>Số cặp (phép chiếu, ngày) so được.</summary>
+    public int SoNgayDaSo { get; set; }
+
+    /// <summary>Tổng số chỗ lệch, kể cả phần bị cắt khỏi <see cref="Items"/>.</summary>
+    public int SoDongLech { get; set; }
+
+    /// <summary>`true` ⇒ <see cref="Items"/> thiếu vì có (phép chiếu, ngày, loại) vượt trần 200 dòng.</summary>
+    public bool BiCatTran { get; set; }
+
+    public List<DriftNgayDto> NgayKhongSoDuoc { get; set; } = new();
+
+    public List<DriftDongDto> Items { get; set; } = new();
+}

@@ -51,5 +51,8 @@ public class ReportingApplicationModule : AbpModule
 
         // Làn L1 của `REP-003`: ảnh tồn cuối ngày, chạy ban đêm.
         await context.AddBackgroundWorkerAsync<ReportInventoryDailyWorker>();
+
+        // Dọn chi tiết ngày của `REP-003` theo retention; mặc định tắt (`D-182`).
+        await context.AddBackgroundWorkerAsync<ReportDetailRetentionWorker>();
     }
 }

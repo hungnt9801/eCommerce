@@ -372,6 +372,9 @@ public static class eCommerceConsts
 
             /// <summary>Xem hiệu suất kênh (`REP-003`, `D-575` (2)); không có lãi gộp.</summary>
             public const string ChannelPerformance = Default + ".ChannelPerformance";
+
+            /// <summary>So read-model với nguồn, chỉ đọc (`D-184`, `D-575` (2)). Không kèm quyền rebuild hay đối chiếu.</summary>
+            public const string DriftInspect = Default + ".DriftInspect";
         }
 
         /// <summary>

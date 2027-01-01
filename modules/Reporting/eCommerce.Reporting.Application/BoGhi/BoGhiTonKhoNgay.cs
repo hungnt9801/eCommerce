@@ -17,8 +17,8 @@ namespace eCommerce.Reporting;
 /// Bộ ghi ảnh tồn cuối ngày của `REP-003` (`REP-003-arch` §4.4, §5.3): khoá ô, cổng `0011`, đọc sổ cái, thay cả ô ngày.
 /// Một thể hiện cho MỘT lượt: số dư cuối ngày vừa tính được giữ lại làm số dư đầu của ngày liền sau.
 /// </summary>
-[ExposeServices(typeof(IBoGhiO))]
-public class BoGhiTonKhoNgay : IBoGhiO, ITransientDependency
+[ExposeServices(typeof(IBoGhiO), typeof(IXoaChiTietNgay))]
+public class BoGhiTonKhoNgay : IBoGhiO, IXoaChiTietNgay, ITransientDependency
 {
     /// <summary>Cửa sổ chồng khi hỏi bút toán mới ghi: giờ ghi được gán trước lúc commit.</summary>
     private static readonly TimeSpan BienQuetLai = TimeSpan.FromMinutes(5);
@@ -92,7 +92,7 @@ public class BoGhiTonKhoNgay : IBoGhiO, ITransientDependency
             })
             .ToList();
 
-        await _anh.DeleteDirectAsync(x => x.BusinessDate == ngay, ct);
+        await XoaNgayAsync(ngay, ct);
         await _chen.ChenAsync(dong, ct);
 
         _ngayVuaTinh = ngay;
@@ -100,6 +100,8 @@ public class BoGhiTonKhoNgay : IBoGhiO, ITransientDependency
 
         return dong.Count;
     }
+
+    public Task XoaNgayAsync(DateOnly ngay, CancellationToken ct) => _anh.DeleteDirectAsync(x => x.BusinessDate == ngay, ct);
 
     /// <summary>
     /// Số cuối ngày D−1 đang giữ chỉ dùng được khi từ lúc quét không có bút toán nào ghi lùi về trước đầu ngày D; còn lại

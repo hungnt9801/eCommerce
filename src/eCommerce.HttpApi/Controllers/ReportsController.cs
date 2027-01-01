@@ -139,6 +139,15 @@ public class ReportsController : AbpControllerBase
     public Task<KetQuaDoiChieuDto> RunReconciliationAsync([FromBody] RunReconciliationInput input)
         => _vanHanh.RunReconciliationAsync(input);
 
+    /// <summary>
+    /// **SO READ-MODEL VỚI NGUỒN**, chỉ đọc (`?projection=&amp;tuNgay=&amp;denNgay=`, tối đa 31 ngày; `D-184`).
+    /// Không ghi dòng lệch, không dòng lượt.
+    /// </summary>
+    [HttpGet("drift")]
+    [Authorize(eCommerceConsts.Permissions.Reports.DriftInspect)]
+    public Task<DriftReportDto> GetDriftAsync([FromQuery] GetDriftInput input)
+        => _vanHanh.GetDriftAsync(input);
+
     /// <summary>Danh sách dòng lệch số (phân trang + lọc).</summary>
     [HttpGet("consistency-checks")]
     public Task<LechSoPageDto> GetLechSoAsync([FromQuery] GetLechSoInput input)

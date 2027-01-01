@@ -30,4 +30,7 @@ public interface IReportAdminAppService : IApplicationService
     Task<KetQuaDoiChieuDto> RunReconciliationAsync(RunReconciliationInput input);
 
     Task<LechSoPageDto> GetLechSoAsync(GetLechSoInput input);
+
+    /// <summary>So read-model với nguồn, chỉ đọc, không ghi gì (`D-184`). Quyền `Reports.DriftInspect`.</summary>
+    Task<DriftReportDto> GetDriftAsync(GetDriftInput input);
 }

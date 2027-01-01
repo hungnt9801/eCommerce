@@ -223,6 +223,7 @@ public class eCommercePermissionDefinitionProvider : PermissionDefinitionProvide
         reports.AddChild(eCommerceConsts.Permissions.Reports.GrossMargin);
         reports.AddChild(eCommerceConsts.Permissions.Reports.InventoryTurnover);
         reports.AddChild(eCommerceConsts.Permissions.Reports.ChannelPerformance);
+        reports.AddChild(eCommerceConsts.Permissions.Reports.DriftInspect);
 
         // 🆕 `WP-24` (`PRO-002`) — KHUYẾN MÃI. 🚨 BẮT BUỘC khai ở CẢ HAI NƠI (hằng số + ở đây): thiếu một nơi
         // ⇒ `403` cho MỌI người kể cả `admin` (`XC-004` D2/E3). 🛡️ `BatBienPhanQuyenTests.TC02b`.

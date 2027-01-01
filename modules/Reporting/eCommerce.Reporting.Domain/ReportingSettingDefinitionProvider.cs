@@ -29,6 +29,32 @@ public static class ReportingSettingNames
 
     public const string MovementClassThresholdsMacDinh = "30,90,180";
 
+    /// <summary>
+    /// Số tháng giữ chi tiết ngày của read-model `REP-003` (`D-182`). `0` = TẮT, giữ vô hạn.
+    /// </summary>
+    public const string DetailRetentionMonths = "Reporting.DetailRetentionMonths";
+
+    public const int DetailRetentionMonthsMacDinh = 0;
+
+    /// <summary>
+    /// Chưa đặt (`null`) ⇒ mặc định `0`. Âm hoặc không đọc được ⇒ NÉM (`D-182`): không đoán một số cho việc xoá dữ liệu.
+    /// </summary>
+    public static int DocThangLuuChiTiet(string? giaTri)
+    {
+        if (giaTri is null)
+        {
+            return DetailRetentionMonthsMacDinh;
+        }
+
+        if (int.TryParse(giaTri, NumberStyles.Integer, CultureInfo.InvariantCulture, out var soThang) && soThang >= 0)
+        {
+            return soThang;
+        }
+
+        throw new InvalidOperationException(
+            $"Setting {DetailRetentionMonths} = '{giaTri}' không hợp lệ: phải là số nguyên từ 0 trở lên.");
+    }
+
     /// <summary>Công tắc làn trong ngày của hiệu suất kênh (`D-178`, `REP-003-arch` §5.5).</summary>
     public const string KenhTrongNgay = "Reporting.KenhTrongNgay";
 
@@ -111,6 +137,7 @@ public class ReportingSettingDefinitionProvider : SettingDefinitionProvider
             Dinh(ReportingSettingNames.LookbackNgay, ReportingSettingNames.LookbackNgayMacDinh, theoTenant),
             Dinh(ReportingSettingNames.StaleSeconds, ReportingSettingNames.StaleSecondsMacDinh, theoTenant),
             Dinh(ReportingSettingNames.NhipJobPhut, ReportingSettingNames.NhipJobPhutMacDinh, toanHeThong),
+            Dinh(ReportingSettingNames.DetailRetentionMonths, ReportingSettingNames.DetailRetentionMonthsMacDinh, theoTenant),
             new SettingDefinition(ReportingSettingNames.KenhTrongNgay, "true").WithProviders(theoTenant),
             new SettingDefinition(
                     ReportingSettingNames.MovementClassThresholds, ReportingSettingNames.MovementClassThresholdsMacDinh)

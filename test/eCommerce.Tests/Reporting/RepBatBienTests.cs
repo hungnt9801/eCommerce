@@ -224,7 +224,7 @@ public class RepBatBienTests
             .OrderBy(x => x, StringComparer.Ordinal)
             .ToList();
 
-        Assert.Equal(11, gets.Count);
+        Assert.Equal(12, gets.Count);
     }
 
     // ══════════════════════════════════════════════════════════════════════════════════════════════════

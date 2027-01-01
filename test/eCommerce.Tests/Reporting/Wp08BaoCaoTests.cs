@@ -452,6 +452,7 @@ public class Wp08BaoCaoTests
                 "GET consistency-checks",
                 "GET dashboard",
                 "GET data-quality",
+                "GET drift",
                 "GET gross-margin",
                 "GET inventory/summary",
                 "GET orders/summary",

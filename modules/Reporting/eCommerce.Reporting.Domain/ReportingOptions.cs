@@ -43,4 +43,10 @@ public class ReportingOptions
     /// và lượt đã xếp hàng không chạy; dữ liệu đã ghi để nguyên. Không chi phối bước dọn lượt chết.
     /// </summary>
     public bool BaoCaoTonKhoKenh { get; set; } = true;
+
+    /// <summary>
+    /// Job dọn chi tiết ngày chỉ ĐẾM (`D-182` (4)). Mặc định `true`: đặt Setting `Reporting.DetailRetentionMonths` thôi chưa
+    /// xoá gì, phải tắt thêm khoá này.
+    /// </summary>
+    public bool DonChiTietChiDem { get; set; } = true;
 }
