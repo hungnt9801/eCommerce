@@ -302,14 +302,8 @@ public class DoiChieuBaoCaoService : DomainService
     {
         // Bước SO (chỉ đọc) tách khỏi bước GHI: <see cref="SoKhongGhiAsync"/> chỉ đi bước đầu.
         var ketQua = await boSo.SoNgayAsync(ngay, denNgay, kyChot);
+        var projection = boSo.Projection;
 
-        return await GhiDongLechAsync(boSo.Projection, ngay, ketQua, runId);
-    }
-
-    /// <summary>Ghi dòng lệch mới và đóng dòng đã khớp theo kết quả so của một (phép chiếu, ngày).</summary>
-    private async Task<(int SoLech, int SoMoi, int SoDong)> GhiDongLechAsync(
-        RepProjection projection, DateOnly ngay, KetQuaSoNgay ketQua, Guid? runId)
-    {
         if (ketQua.TrangThai == TrangThaiSo.KhongSoDuoc)
         {
             return (0, 0, 0);
@@ -318,35 +312,46 @@ public class DoiChieuBaoCaoService : DomainService
         var dangMo = await _lech.GetListAsync(x =>
             x.FactDate == ngay && x.Projection == projection && x.ResolvedAtUtc == null);
 
+        var gon = SoDoiChieu.Gon(
+            ketQua,
+            dangMo.Select(x => new DongMo(x.Id, x.Projection, x.FactDate, x.MismatchKind, x.FactKey)).ToList(),
+            TranDongLechMoi);
+
+        return await GhiDongLechAsync(projection, ngay, gon, dangMo, runId);
+    }
+
+    /// <summary>
+    /// Ghi dòng lệch mới và đóng dòng đã khớp theo kết quả so của một (phép chiếu, ngày). <paramref name="dangMo"/> là các dòng
+    /// còn mở, đọc dưới khoá đối chiếu.
+    /// </summary>
+    private async Task<(int SoLech, int SoMoi, int SoDong)> GhiDongLechAsync(
+        RepProjection projection, DateOnly ngay, KetQuaNgayGon gon, IReadOnlyList<RepConsistencyCheck> dangMo, Guid? runId)
+    {
         var luc = _dongHo.Now.ToUniversalTime();
+        var idDuocDong = gon.IdDuocDong.ToHashSet();
+        var soDong = 0;
 
-        // Danh sách lệch đưa vào đây phải ĐỦ: cắt theo trần thì dòng còn lệch bị đóng nhầm.
-        var dongDuocDong = SoDoiChieu.ChonDongDong(ketQua, dangMo);
-
-        foreach (var dong in dongDuocDong)
+        foreach (var dong in dangMo.Where(x => idDuocDong.Contains(x.Id)))
         {
+            soDong++;
             dong.DongDoDoiChieuKhop(luc);
             await _lech.UpdateAsync(dong);
         }
 
-        var khoaDangMo = dangMo.Select(x => (x.MismatchKind, x.FactKey)).ToHashSet();
         var soMoi = 0;
 
-        foreach (var nhom in ketQua.DongLech.GroupBy(x => x.Kind))
+        foreach (var nhom in gon.Moi)
         {
-            // 📌 Đã có dòng lệch MỞ ⇒ KHÔNG tạo thêm (unique partial chống trùng) — không phải "mới".
-            var chuaMo = nhom.Where(x => khoaDangMo.Add((x.Kind, x.FactKey))).ToList();
-
-            if (chuaMo.Count > TranDongLechMoi)
+            if (nhom.TongThat > TranDongLechMoi)
             {
                 _nhatKy.LogWarning(
                     "Đối chiếu {Projection} ngày {FactDate}: loại {MismatchKind} có {TongThat} dòng lệch mới, chỉ ghi {SoGhi}.",
-                    projection.MaChuoi(), ngay, nhom.Key, chuaMo.Count, TranDongLechMoi);
+                    projection.MaChuoi(), ngay, nhom.Kind, nhom.TongThat, TranDongLechMoi);
             }
 
             RepConsistencyCheck? dongDau = null;
 
-            foreach (var l in chuaMo.Take(TranDongLechMoi))
+            foreach (var l in nhom.Dong)
             {
                 soMoi++;
 
@@ -367,10 +372,10 @@ public class DoiChieuBaoCaoService : DomainService
             {
                 _nhatKy.LogError(
                     "Đối chiếu {Projection} ngày {FactDate}, lượt {RunId}: loại {MismatchKind} có {TongThat} dòng lệch mới; dòng đầu {FactKey}, Delta {Delta}.",
-                    projection.MaChuoi(), ngay, runId, nhom.Key, chuaMo.Count, dongDau.FactKey, dongDau.Delta);
+                    projection.MaChuoi(), ngay, runId, nhom.Kind, nhom.TongThat, dongDau.FactKey, dongDau.Delta);
             }
         }
 
-        return (ketQua.DongLech.Count, soMoi, dongDuocDong.Count);
+        return (gon.SoLech, soMoi, soDong);
     }
 }

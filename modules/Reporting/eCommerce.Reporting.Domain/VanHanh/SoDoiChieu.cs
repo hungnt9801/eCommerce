@@ -39,6 +39,18 @@ public sealed record KetQuaSoNgay(
         => new(dongLech.Count == 0 ? TrangThaiSo.Khop : TrangThaiSo.Lech, dongLech, loaiDaKiem.ToHashSet());
 }
 
+/// <summary>Một dòng lệch đang mở trong DB, phần mà <see cref="SoDoiChieu.Gon"/> cần.</summary>
+public sealed record DongMo(Guid Id, RepProjection Projection, DateOnly Ngay, RepMismatchKind Kind, string FactKey);
+
+/// <summary>Các lệch chưa có dòng mở của một loại: <paramref name="TongThat"/> là số thật, <paramref name="Dong"/> đã cắt trần.</summary>
+public sealed record LechMoi(RepMismatchKind Kind, int TongThat, IReadOnlyList<LechSo> Dong);
+
+/// <summary>
+/// Kết quả một ngày × một phép chiếu đã rút gọn: giữ được cho cả kỳ mà không giữ mọi <see cref="LechSo"/>.
+/// <paramref name="SoLech"/> đếm trước khi lọc và cắt trần.
+/// </summary>
+public sealed record KetQuaNgayGon(int SoLech, IReadOnlyList<Guid> IdDuocDong, IReadOnlyList<LechMoi> Moi);
+
 /// <summary>
 /// **ĐỐI CHIẾU SỐ NGUỒN VỚI READ-MODEL** — hàm THUẦN (`REP-001` §3.5, BR-012).
 ///
@@ -98,6 +110,44 @@ public static class SoDoiChieu
     /// </summary>
     public static IReadOnlyList<RepConsistencyCheck> ChonDongDong(KetQuaSoNgay ketQua, IReadOnlyList<RepConsistencyCheck> dangMo)
     {
+        return ChonDong(ketQua, dangMo.Where(x => x.ResolvedAtUtc is null), x => (x.MismatchKind, x.FactKey));
+    }
+
+    /// <summary>
+    /// Rút gọn kết quả so thành đúng phần phải ghi (`REP-003-arch` §5.7.4). <paramref name="dangMo"/> chỉ gồm dòng của **đúng**
+    /// ngày × phép chiếu đã so; trần <paramref name="tran"/> tính riêng cho từng loại lệch. Không so được ⇒ không có gì để ghi.
+    /// </summary>
+    public static KetQuaNgayGon Gon(KetQuaSoNgay ketQua, IReadOnlyList<DongMo> dangMo, int tran)
+    {
+        if (ketQua.TrangThai == TrangThaiSo.KhongSoDuoc)
+        {
+            return new KetQuaNgayGon(0, [], []);
+        }
+
+        // Chọn dòng đóng trên danh sách lệch ĐỦ: cắt theo trần trước thì dòng còn lệch bị đóng nhầm.
+        var idDuocDong = ChonDong(ketQua, dangMo, x => (x.Kind, x.FactKey)).Select(x => x.Id).ToList();
+
+        var daCo = dangMo.Select(x => (x.Kind, x.FactKey)).ToHashSet();
+        var moi = new List<LechMoi>();
+
+        foreach (var nhom in ketQua.DongLech.GroupBy(x => x.Kind))
+        {
+            // 📌 Đã có dòng lệch MỞ ⇒ KHÔNG tạo thêm (unique partial chống trùng) — không phải "mới".
+            var chuaMo = nhom.Where(x => daCo.Add((x.Kind, x.FactKey))).ToList();
+
+            if (chuaMo.Count > 0)
+            {
+                moi.Add(new LechMoi(nhom.Key, chuaMo.Count, chuaMo.Take(tran).ToList()));
+            }
+        }
+
+        return new KetQuaNgayGon(ketQua.DongLech.Count, idDuocDong, moi);
+    }
+
+    /// <summary>Luật chọn dòng được đóng, MỘT bản cho <see cref="ChonDongDong"/> và <see cref="Gon"/>.</summary>
+    private static List<T> ChonDong<T>(
+        KetQuaSoNgay ketQua, IEnumerable<T> dangMo, Func<T, (RepMismatchKind Kind, string FactKey)> khoa)
+    {
         if (ketQua.TrangThai == TrangThaiSo.KhongSoDuoc)
         {
             return [];
@@ -105,10 +155,6 @@ public static class SoDoiChieu
 
         var conLech = ketQua.DongLech.Select(x => (x.Kind, x.FactKey)).ToHashSet();
 
-        return dangMo
-            .Where(x => x.ResolvedAtUtc is null
-                        && ketQua.LoaiDaKiem.Contains(x.MismatchKind)
-                        && !conLech.Contains((x.MismatchKind, x.FactKey)))
-            .ToList();
+        return dangMo.Where(x => ketQua.LoaiDaKiem.Contains(khoa(x).Kind) && !conLech.Contains(khoa(x))).ToList();
     }
 }
