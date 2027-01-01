@@ -15,13 +15,15 @@ public static class TepHieuSuatKenh
     /// <param name="phamVi">Phạm vi, độ mới và cờ đọc.</param>
     /// <param name="dong">Có lãi gộp thì mỗi phần tử phải là <see cref="ChannelPerformanceMarginDto"/>.</param>
     /// <param name="tong">Số gộp của đúng các ô trong <paramref name="dong"/>; `null` khi không có ô nào.</param>
+    /// <param name="kyCoSo">Khoảng có ô kênh nào không, không kể bộ lọc.</param>
     public static IReadOnlyList<IReadOnlyList<object?>> Dung(
         ChannelReportDto phamVi,
         ExportChannelPerformanceInput loc,
         IReadOnlyList<(ChannelPerformanceDto So, Guid RunId)> dong,
         SoGopKenh? tong,
         bool coLaiGop,
-        int gioLechUtc)
+        int gioLechUtc,
+        bool kyCoSo)
     {
         ArgumentNullException.ThrowIfNull(phamVi);
         ArgumentNullException.ThrowIfNull(loc);
@@ -55,9 +57,9 @@ public static class TepHieuSuatKenh
 
         if (tong is null && !phamVi.ReadModelBeforeChannelReport)
         {
-            tep.Add(Dong(boLoc is null
-                ? "Kỳ này chưa được tổng hợp — xem Vận hành tổng hợp"
-                : "Không có dòng nào khớp bộ lọc"));
+            tep.Add(Dong(kyCoSo
+                ? "Không có dòng nào khớp bộ lọc"
+                : "Kỳ này chưa được tổng hợp — xem Vận hành tổng hợp"));
         }
 
         tep.Add(Dong());

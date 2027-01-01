@@ -131,8 +131,13 @@ public class ChannelPerformanceReportAppService
             var phamVi = new ChannelPerformanceSummaryDto();
             await GanCoAsync(phamVi, khoang);
 
+            // Bộ lọc làm rỗng khác với khoảng chưa có ô nào: hai câu khác nhau trong tệp.
+            var kyCoSo = o.Count > 0
+                || await AsyncExecuter.AnyAsync(await LocAsync(new GetChannelPerformanceInput(), khoang));
+
             return TepHieuSuatKenh.Dung(
-                phamVi, input, so.Select((x, i) => (x, o[i].RunId)).ToList(), GopOKenh.Gop(o), coLaiGop, _tuyChon.Value.GioLechUtc);
+                phamVi, input, so.Select((x, i) => (x, o[i].RunId)).ToList(), GopOKenh.Gop(o), coLaiGop, _tuyChon.Value.GioLechUtc,
+                kyCoSo);
         });
 
         return new RemoteStreamContent(

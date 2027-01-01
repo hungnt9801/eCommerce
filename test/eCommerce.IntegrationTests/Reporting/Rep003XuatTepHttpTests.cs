@@ -11,10 +11,11 @@ namespace eCommerce.IntegrationTests;
 
 /// <summary>
 /// `REP-003` lát `10` — hai `POST export` qua HTTP thật: quyền (TC-44, `D-766` ⑥ (ii)(iii)), TC-12 phần tệp, TC-39 (iv),
-/// TC-59 phần tệp. TC-24 (ảnh đọc, `RunId` sau khi tính lại): `ReportingCongKyChotHostTests.XuatTep.cs`.
+/// TC-59 phần tệp. TC-24 (ảnh đọc, `RunId` sau khi tính lại): `ReportingCongKyChotHostTests.XuatTep.cs`. Tên kho và danh sách
+/// kho (lát `11`): `Rep003XuatTepHttpTests.Kho.cs`.
 /// </summary>
 [Collection("loyalty-host")]
-public class Rep003XuatTepHttpTests : IClassFixture<TraHangHttpFixture>
+public partial class Rep003XuatTepHttpTests : IClassFixture<TraHangHttpFixture>
 {
     private const string Kenh = "/api/v1/reports/channel-performance/export";
     private const string TonKho = "/api/v1/reports/inventory-turnover/export";
@@ -33,7 +34,7 @@ public class Rep003XuatTepHttpTests : IClassFixture<TraHangHttpFixture>
 
     private static readonly string[] CotTon =
     [
-        "Kho (mã định danh)", "SKU", "Tồn đầu kỳ", "Tồn cuối kỳ", "Tồn bình quân", "Vòng quay", "Ngày tồn kho", "Phân loại",
+        "Mã kho", "Tên kho", "SKU", "Tồn đầu kỳ", "Tồn cuối kỳ", "Tồn bình quân", "Vòng quay", "Ngày tồn kho", "Phân loại",
         "Số ngày có số"
     ];
 

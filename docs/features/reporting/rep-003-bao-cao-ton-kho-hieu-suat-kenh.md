@@ -1361,7 +1361,7 @@ Không đổi công thức hay cách làm tròn tiền nào đã ký; có đổi
 
 ## Trạng thái triển khai
 
-Code BE của `WP-33` (hàng `W33-2`), cập nhật 02/01/2027, phiên N341; thiết kế: [`REP-003-arch`](./REP-003-arch.md) v0.30. Mục này chỉ ghi tiến độ, không đổi hợp đồng.
+Code BE của `WP-33` (hàng `W33-2`), cập nhật 02/01/2027, phiên N341; thiết kế: [`REP-003-arch`](./REP-003-arch.md) v0.31. Mục này chỉ ghi tiến độ, không đổi hợp đồng.
 Các chỗ trên còn ghi ⬜, "kế hoạch", "chưa có" hoặc "as-built" là tả code trước `WP-33`; khác với bảng dưới thì theo bảng dưới.
 
 | Lát (`REP-003-arch` §9.1) | Nội dung | Trạng thái |
@@ -1385,7 +1385,7 @@ Các chỗ trên còn ghi ⬜, "kế hoạch", "chưa có" hoặc "as-built" là
 | `9b` | API hiệu suất kênh: sáu `GET` dưới `/api/v1/reports/channel-performance` (`D-760`), luật gộp `NULL` và cờ kỳ chốt (`GopOKenh`, `D-761`) | **code và ca test của lát xong** (N337: `fff04038`, test `a086425d`; [testplan](../../tests/REP-003-testplan.md) §30); unit 7235/7235; đối chứng âm `NC-374`…`NC-394` đỏ rồi xanh 21/21; cả bộ `dotnet test test/eCommerce.IntegrationTests` 1438/1438, 0 bỏ qua, 1 giờ 5 phút (tại `a086425d`). Chưa có ca riêng cho `IsIntraday = false` và `LatestRunStatus` bỏ qua lượt đối chiếu. `openapi.v1.json`, `schema.d.ts` đã sinh lại. Không migration |
 | `9c` | API tuổi tồn: `GET /api/v1/reports/inventory-turnover/aging` (`D-762`) | **đóng trên nhánh** (`D-764` (6)), chưa phải đạt cho release. Code `c4ba083f`, câu đọc gộp `f4ff996e`; test `910d5df9`, `74267d29` ([testplan](../../tests/REP-003-testplan.md) §31, §32). Sau khi gộp (mã sản phẩm `f4ff996e`): unit 7295/7295, cả bộ integration 1461/1461, 0 bỏ qua, 36 phút 38 giây; đối chứng âm làm lại 15/15 đỏ rồi xanh (`d5f5741b`); `GET aging` không lọc mọi lượt dưới 30 s trên máy dev đang bận, lớn nhất 21,2 s, chưa có số đo lúc máy rảnh (§32.3). Trước khi gộp, tại `c4ba083f`: `NC-395`…`NC-419` 25/25, OpenAPI 147 path. Không migration. Chặn release: ngưỡng 1 s chờ người chọn (đầu §15.4 #18), đo trên máy giống production gồm ca Đ4 (`D-764` (5), §6.1) |
 | `10` | Xuất tệp, `GET drift`, job đếm chi tiết ngày quá hạn (`D-765`, `D-766`) | **code và ca test đã viết, chưa đóng** (N340): `GET drift` và job (`52852a41`); hai `POST …/export`, quyền `Reports.Export`, bỏ đường xoá của job, ca test (`535763d1`); `openapi.v1.json`, `schema.d.ts` đã sinh lại (`4f006180`). Tại `e93ae9f8`: unit 7306/7306, build 0 error, 7 warning. Đối chứng âm `NC-431`…`NC-468` đỏ rồi xanh 38/38, trong đó `NC-443` lần đầu không đỏ, phải chạy lại với đột biến khác ([testplan](../../tests/REP-003-testplan.md) §34.3). Cả bộ integration 1488/1489 tại `4f006180`; ca đỏ là lỗi của ca test, đã sửa, chạy lọc TC-34 và TC-36 13/13 (§34.2). **Còn thiếu để đóng:** một lượt cả bộ integration xanh, gồm cả bốn ca drift viết sau lượt trên. Cần chạy `DbMigrator` để cấp `Reports.DriftInspect`, `Reports.Export` cho role `admin`. Không migration. Nợ: danh sách dưới bảng |
-| `11` | Mã kho, tên kho trong tệp tồn kho; `GET /api/v1/reports/inventory-turnover/warehouses` (`D-766` (3), `D-767`) | **thiết kế chốt, chưa code** (N341; tệp chạm và ca test: `REP-003-arch` §9.1). Làm sau `10`, trước `W33-3` lát `F1`, không chờ `8c`. Không migration, không quyền mới, không mã lỗi mới |
+| `11` | Mã kho, tên kho trong tệp tồn kho; `GET /api/v1/reports/inventory-turnover/warehouses` (`D-766` (3), `D-767`) | **code xong, chưa đóng** (N341): cổng `IWarehouseNameLookup` và lớp cài; `GetWarehousesAsync` cùng route `warehouses`; tệp tồn kho có "Mã kho", "Tên kho", dòng bộ lọc ghi mã, tên, dòng "Tổng" đủ ô; tệp tồn kho và tệp kênh ghi câu "chưa được tổng hợp" cả khi có bộ lọc; `openapi.v1.json` (151 path), `schema.d.ts` đã sinh lại. Build Host 0 error, 7 warning; drift 0; `pnpm typecheck`, `pnpm lint` 0 error. **Còn thiếu để đóng:** ca (i)–(iii), (v)–(vii) của `REP-003-arch` §9.1 và sửa ca có sẵn theo chữ ký mới, đối chứng âm, unit và integration. Không migration, không quyền mới, không mã lỗi mới |
 
 - **Sau lát `4b` chỉ có ảnh tồn ngày:** làn L1 tự tính mỗi đêm, `POST /rebuild`, `resume` phép chiếu `TonKhoNgay` chạy được. Chưa có API đọc. `VongQuay`, `HieuSuatKenh` vẫn bị từ chối rebuild.
 - **Sau lát `5a`:** `TonKhoNgay` đã có bộ so, nên đối chiếu nhận phép chiếu này và chốt kỳ xét nó khi công tắc bật. `VongQuay`, `HieuSuatKenh` chưa có bộ so nên đối chiếu vẫn bị từ chối (bảng "Hành vi tạm sau lát 2" ở [`REP-003-arch`](./REP-003-arch.md) §9.1). Công tắc tắt thì đối chiếu chỉ định phép chiếu của `REP-003` nhận `0013` (`D-741`). Chưa có đối chiếu đêm (lát `5b`).
@@ -1396,7 +1396,7 @@ Các chỗ trên còn ghi ⬜, "kế hoạch", "chưa có" hoặc "as-built" là
   - TC-47 (ii) trên PostgreSQL thật; test hiện có dùng khoá giả.
   - Làn L2 làm cùng yêu cầu ở lát `7b`.
 - **Nợ của lát `10`:**
-  - Tên kho trong tệp tồn kho còn là GUID, **phải trả trước release** (§15.1 Q37). Trả ở lát `11`.
+  - Tên kho trong tệp tồn kho (**phải trả trước release**, §15.1 Q37): đã code ở lát `11`, nợ đóng khi lát `11` đóng.
   - TC-35: vế `ACC-001` và "cùng `RunId` ra cùng tệp, cùng `SHA-256`" chưa kiểm được vì chưa có `modules/AccountingHub`; trả ở WP làm `ACC-001`.
   - NFR-REP-003-006 (xuất 12 tháng × 20 kênh dưới 60 giây) chưa đo.
 - **TC-48 (v)(vi)** đã chạy trên làn L1 thật ở lát `4b`; phần làn L2 ở lát `7b`.

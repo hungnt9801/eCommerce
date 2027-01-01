@@ -27,7 +27,7 @@ public class Rep003TonKhoDocAppServiceTests
 
     /// <summary>10:00 ngày 10/12/2026 giờ VN. Không repo nào: mọi ca ở đây phải dừng trước khi đọc.</summary>
     private static InventoryTurnoverReportAppService DichVu()
-        => new(null!, null!, null!, null!, null!, null!, null!, Options.Create(new ReportingOptions()))
+        => new(null!, null!, null!, null!, null!, null!, null!, Options.Create(new ReportingOptions()), null!)
         {
             LazyServiceProvider = new AbpLazyServiceProvider(
                 new ServiceCollection()
@@ -77,6 +77,7 @@ public class Rep003TonKhoDocAppServiceTests
     [InlineData("GetSlowMovingAsync", "slow-moving", false)]
     [InlineData("GetSlowMovingCostAsync", "slow-moving/cost", true)]
     [InlineData("GetAgingAsync", "aging", false)]
+    [InlineData("GetWarehousesAsync", "warehouses", false)]
     public void TC44_D757_quyen_o_ca_app_service_lan_controller__route_chi_GET(string ten, string duong, bool coGiaVon)
     {
         string[] mongDoi = coGiaVon ? [Lai, Xem] : [Xem];
@@ -93,10 +94,10 @@ public class Rep003TonKhoDocAppServiceTests
     }
 
     [Fact]
-    public void TC44_controller_dung_6_route__khong_route_nao_khac()
+    public void TC44_controller_dung_7_route__khong_route_nao_khac()
     {
         Assert.Equal("api/v1/reports/inventory-turnover", typeof(InventoryTurnoverReportsController).GetCustomAttribute<RouteAttribute>()!.Template);
-        Assert.Equal(6, typeof(InventoryTurnoverReportsController)
+        Assert.Equal(7, typeof(InventoryTurnoverReportsController)
             .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Length);
     }
 
@@ -128,12 +129,19 @@ public class Rep003TonKhoDocAppServiceTests
                 continue;
             }
 
+            // Danh sách kho là mảng trần, không có trang: quét chính DTO dòng (`D-767` (2)).
+            if (trang == typeof(IReadOnlyList<InventoryReportWarehouseDto>))
+            {
+                Assert.DoesNotContain(typeof(InventoryReportWarehouseDto).GetProperties(), x => tien.IsMatch(x.Name));
+                continue;
+            }
+
             var hang = trang.GetProperty("Items", BindingFlags.Public | BindingFlags.Instance)!.PropertyType.GetGenericArguments().Single();
 
             Assert.DoesNotContain(trang.GetProperties().Concat(hang.GetProperties()), x => tien.IsMatch(x.Name));
         }
 
-        Assert.Equal(4, daQuet);
+        Assert.Equal(5, daQuet);
     }
 
     [Fact]
@@ -149,7 +157,7 @@ public class Rep003TonKhoDocAppServiceTests
         var repo = thamSo.Where(x => x.IsGenericType && x.Name.StartsWith("IReadOnlyRepository", StringComparison.Ordinal)).ToList();
 
         Assert.Equal(choPhep.Order(StringComparer.Ordinal), repo.Select(x => x.GetGenericArguments()[0].Name).Order(StringComparer.Ordinal));
-        Assert.Equal(["ICongKyChot", "IOptions`1"], thamSo.Except(repo).Select(x => x.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(["ICongKyChot", "IOptions`1", "IWarehouseNameLookup"], thamSo.Except(repo).Select(x => x.Name).Order(StringComparer.Ordinal));
 
         var goc = new DirectoryInfo(AppContext.BaseDirectory);
 

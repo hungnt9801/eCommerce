@@ -1,5 +1,6 @@
 using System.Data;
 using System.Linq.Expressions;
+using eCommerce.Inventory.Reporting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
 using Volo.Abp;
@@ -14,6 +15,7 @@ namespace eCommerce.Reporting.Inventory;
 /// <summary>
 /// Đường đọc tồn kho luân chuyển (`REP-003` §6, `REP-003-arch` §6.4). CHỈ đọc read-model của Reporting (BR-001), không ghi.
 /// Mọi câu đọc chiếu thẳng ra DTO nên không theo dõi entity (`D-754`).
+/// Mã, tên kho không có trong read-model: lấy qua cổng đọc <see cref="IWarehouseNameLookup"/> của Inventory (`D-767`).
 ///
 /// `[Authorize]` đặt ở đây chứ không chỉ ở controller: ABP tự sinh thêm route cho mọi app service.
 /// </summary>
@@ -31,6 +33,7 @@ public class InventoryTurnoverReportAppService
     private readonly IReadOnlyRepository<RepRunLog, Guid> _lanChay;
     private readonly ICongKyChot _congKyChot;
     private readonly IOptions<ReportingOptions> _tuyChon;
+    private readonly IWarehouseNameLookup _tenKho;
 
     public InventoryTurnoverReportAppService(
         IReadOnlyRepository<RptInventoryTurnover, Guid> vongQuay,
@@ -40,8 +43,10 @@ public class InventoryTurnoverReportAppService
         IReadOnlyRepository<RepConsistencyCheck, Guid> lech,
         IReadOnlyRepository<RepRunLog, Guid> lanChay,
         ICongKyChot congKyChot,
-        IOptions<ReportingOptions> tuyChon)
+        IOptions<ReportingOptions> tuyChon,
+        IWarehouseNameLookup tenKho)
     {
+        _tenKho = tenKho;
         _vongQuay = vongQuay;
         _anhNgay = anhNgay;
         _fact = fact;
@@ -223,6 +228,38 @@ public class InventoryTurnoverReportAppService
         });
     }
 
+    // ── Kho ──────────────────────────────────────────────────────────────────────────────────────────
+
+    /// <inheritdoc />
+    [Authorize(eCommerceConsts.Permissions.Reports.InventoryTurnover)]
+    public async Task<IReadOnlyList<InventoryReportWarehouseDto>> GetWarehousesAsync()
+        => (await _tenKho.GetAllAsync())
+            .Select(x => new InventoryReportWarehouseDto { Id = x.Id, Code = x.Code, Name = x.Name })
+            .ToList();
+
+    /// <summary>Kho của các dòng cộng kho đang lọc (dòng bộ lọc có cả khi tệp không có dòng nào), tra theo lô 1000.</summary>
+    private async Task<IReadOnlyDictionary<Guid, WarehouseNameDto>> TraTenKhoAsync(IEnumerable<Guid> cuaDong, Guid? khoLoc)
+    {
+        var ids = cuaDong.ToHashSet();
+
+        if (khoLoc is { } kho)
+        {
+            ids.Add(kho);
+        }
+
+        var bang = new Dictionary<Guid, WarehouseNameDto>();
+
+        foreach (var lo in ids.Chunk(1000))
+        {
+            foreach (var x in await _tenKho.GetByIdsAsync(lo))
+            {
+                bang[x.Id] = x;
+            }
+        }
+
+        return bang;
+    }
+
     // ── Xuất tệp ─────────────────────────────────────────────────────────────────────────────────────
 
     /// <summary>
@@ -246,7 +283,8 @@ public class InventoryTurnoverReportAppService
             if (ky.Den >= HomNay)
             {
                 trang.PeriodNotEnded = true;
-                return TepTonKho.Dung(trang, input, dong, coGiaVon);
+                return TepTonKho.Dung(
+                    trang, input, dong, coGiaVon, await TraTenKhoAsync([], input.WarehouseId), kyCoSo: false);
             }
 
             var cuaKy = await CuaKyAsync(ky);
@@ -262,7 +300,12 @@ public class InventoryTurnoverReportAppService
             await GanCoKyAsync(trang, ky, cuaKy);
             dong.AddRange(so.Select((x, i) => (x, o[i].RunId)));
 
-            return TepTonKho.Dung(trang, input, dong, coGiaVon);
+            var tenKho = await TraTenKhoAsync(so.Select(x => x.WarehouseId), input.WarehouseId);
+
+            // Bộ lọc làm rỗng khác với kỳ chưa có dòng nào: hai câu khác nhau trong tệp (`REP-003` §6.1).
+            var kyCoSo = o.Count > 0 || await AsyncExecuter.AnyAsync(cuaKy);
+
+            return TepTonKho.Dung(trang, input, dong, coGiaVon, tenKho, kyCoSo);
         });
 
         return new RemoteStreamContent(

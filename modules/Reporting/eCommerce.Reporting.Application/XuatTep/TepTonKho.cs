@@ -1,3 +1,4 @@
+using eCommerce.Inventory.Reporting;
 using eCommerce.Reporting.Inventory;
 using static eCommerce.Reporting.ChuTrongTep;
 
@@ -10,15 +11,20 @@ public static class TepTonKho
 {
     /// <param name="trang">Phạm vi và cờ đọc; danh sách của nó không dùng.</param>
     /// <param name="dong">Có giá vốn thì mỗi phần tử phải là <see cref="InventoryTurnoverCostDto"/>.</param>
+    /// <param name="tenKho">Mã, tên theo id kho; id vắng mặt thì ghi chính id và `—`.</param>
+    /// <param name="kyCoSo">Kỳ có dòng vòng quay nào không, không kể bộ lọc.</param>
     public static IReadOnlyList<IReadOnlyList<object?>> Dung(
         InventoryReportPageDto<InventoryTurnoverDto> trang,
         ExportInventoryTurnoverInput loc,
         IReadOnlyList<(InventoryTurnoverDto So, Guid RunId)> dong,
-        bool coGiaVon)
+        bool coGiaVon,
+        IReadOnlyDictionary<Guid, WarehouseNameDto> tenKho,
+        bool kyCoSo)
     {
         ArgumentNullException.ThrowIfNull(trang);
         ArgumentNullException.ThrowIfNull(loc);
         ArgumentNullException.ThrowIfNull(dong);
+        ArgumentNullException.ThrowIfNull(tenKho);
 
         var tep = new List<IReadOnlyList<object?>>
         {
@@ -27,7 +33,7 @@ public static class TepTonKho
             Dong($"Số liệu tồn kho tính đến hết ngày {Ngay(trang.DenNgay)}")
         };
 
-        var boLoc = BoLoc(loc);
+        var boLoc = BoLoc(loc, tenKho);
 
         if (boLoc is not null)
         {
@@ -42,16 +48,16 @@ public static class TepTonKho
         }
         else if (dong.Count == 0 && !trang.ReadModelBeforeChannelReport)
         {
-            tep.Add(Dong(boLoc is null
-                ? "Kỳ này chưa được tổng hợp — xem Vận hành tổng hợp"
-                : "Không có dòng nào khớp bộ lọc"));
+            tep.Add(Dong(kyCoSo
+                ? "Không có dòng nào khớp bộ lọc"
+                : "Kỳ này chưa được tổng hợp — xem Vận hành tổng hợp"));
         }
 
         tep.Add(Dong());
 
         var tieuDe = new List<object?>
         {
-            "Kho (mã định danh)", "SKU", "Tồn đầu kỳ", "Tồn cuối kỳ", "Tồn bình quân", "Vòng quay", "Ngày tồn kho", "Phân loại",
+            "Mã kho", "Tên kho", "SKU", "Tồn đầu kỳ", "Tồn cuối kỳ", "Tồn bình quân", "Vòng quay", "Ngày tồn kho", "Phân loại",
             "Số ngày có số"
         };
 
@@ -67,10 +73,11 @@ public static class TepTonKho
 
         foreach (var (x, runId) in dong)
         {
+            var kho = tenKho.GetValueOrDefault(x.WarehouseId);
             var o = new List<object?>
             {
-                x.WarehouseId.ToString(), x.Sku, x.OpeningQty, x.ClosingQty, x.AverageQty, So(x.TurnoverRatio),
-                So(x.DaysOfInventory), PhanLoai(x), x.CoveredDays
+                kho?.Code ?? x.WarehouseId.ToString(), kho?.Name ?? ChuaBiet, x.Sku, x.OpeningQty, x.ClosingQty, x.AverageQty,
+                So(x.TurnoverRatio), So(x.DaysOfInventory), PhanLoai(x), x.CoveredDays
             };
 
             if (coGiaVon)
@@ -95,8 +102,8 @@ public static class TepTonKho
     {
         var tong = new List<object?>
         {
-            "Tổng", null, dong.Sum(x => x.OpeningQty), dong.Sum(x => x.ClosingQty), dong.Sum(x => x.AverageQty), ChuaBiet, ChuaBiet,
-            null, null
+            "Tổng", null, null, dong.Sum(x => x.OpeningQty), dong.Sum(x => x.ClosingQty), dong.Sum(x => x.AverageQty), ChuaBiet,
+            ChuaBiet, null, null
         };
         var ghiChu = new List<string> { "Không cộng vòng quay và ngày tồn kho" };
 
@@ -118,7 +125,8 @@ public static class TepTonKho
             ghiChu.Add($"Thiếu giá vốn ở {thieu} dòng");
         }
 
-        tong.Add(string.Join("; ", ghiChu));
+        // Ô cuối là RunId: để trống nhưng vẫn phải có, dòng "Tổng" đủ số ô như tiêu đề.
+        tong.AddRange([string.Join("; ", ghiChu), null]);
         return tong;
     }
 
@@ -183,13 +191,13 @@ public static class TepTonKho
         return string.Join("; ", ghiChu);
     }
 
-    private static string? BoLoc(ExportInventoryTurnoverInput loc)
+    private static string? BoLoc(ExportInventoryTurnoverInput loc, IReadOnlyDictionary<Guid, WarehouseNameDto> tenKho)
     {
         var phan = new List<string>();
 
         if (loc.WarehouseId is { } kho)
         {
-            phan.Add($"kho = {kho}");
+            phan.Add(tenKho.GetValueOrDefault(kho) is { } ten ? $"kho = {ten.Code} – {ten.Name}" : $"kho = {kho}");
         }
 
         if (!string.IsNullOrWhiteSpace(loc.Sku))

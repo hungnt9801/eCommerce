@@ -52,7 +52,7 @@ public class Rep003TuoiTonAppServiceTests
         public Bo()
         {
             _doc = new InventoryTurnoverReportAppService(
-                null!, Anh, null!, null!, Lech, new RepoBaoCaoGia<RepRunLog>(), Ky, Options.Create(new ReportingOptions()))
+                null!, Anh, null!, null!, Lech, new RepoBaoCaoGia<RepRunLog>(), Ky, Options.Create(new ReportingOptions()), null!)
             {
                 LazyServiceProvider = new AbpLazyServiceProvider(
                     new ServiceCollection()

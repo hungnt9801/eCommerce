@@ -58,4 +58,10 @@ public class InventoryTurnoverReportsController : AbpControllerBase
     [Authorize(eCommerceConsts.Permissions.Reports.InventoryTurnover)]
     public Task<InventoryAgingDto> GetAgingAsync([FromQuery] GetInventoryAgingInput input)
         => _baoCao.GetAgingAsync(input);
+
+    /// <summary>Kho cho ô lọc và cột kho, gồm kho đã ngừng; không đòi quyền kho.</summary>
+    [HttpGet("warehouses")]
+    [Authorize(eCommerceConsts.Permissions.Reports.InventoryTurnover)]
+    public Task<IReadOnlyList<InventoryReportWarehouseDto>> GetWarehousesAsync()
+        => _baoCao.GetWarehousesAsync();
 }

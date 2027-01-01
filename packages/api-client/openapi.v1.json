@@ -2123,6 +2123,44 @@
         }
       }
     },
+    "/api/v1/reports/inventory-turnover/warehouses": {
+      "get": {
+        "tags": [
+          "InventoryTurnoverReports"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/eCommerce.Reporting.Inventory.InventoryReportWarehouseDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/eCommerce.Reporting.Inventory.InventoryReportWarehouseDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/eCommerce.Reporting.Inventory.InventoryReportWarehouseDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/loyalty/balance": {
       "get": {
         "tags": [
@@ -24763,6 +24801,24 @@
           },
           "hasOpenMismatch": {
             "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "eCommerce.Reporting.Inventory.InventoryReportWarehouseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false

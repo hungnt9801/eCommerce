@@ -270,3 +270,13 @@ public class InventoryAgingDto
     /// <summary>Trống là không có số (chưa có ảnh, hoặc bộ lọc không khớp dòng nào), không phải `0`.</summary>
     public InventoryAgingTotalDto? Total { get; set; }
 }
+
+/// <summary>Một kho cho ô lọc và cột kho của màn tồn kho (`D-767` (2)). Không có địa chỉ, không có trạng thái.</summary>
+public class InventoryReportWarehouseDto
+{
+    public Guid Id { get; set; }
+
+    public string Code { get; set; } = default!;
+
+    public string Name { get; set; } = default!;
+}

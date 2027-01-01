@@ -23,4 +23,7 @@ public interface IInventoryTurnoverReportAppService : IApplicationService
 
     /// <summary>Một dòng tổng sáu nhóm tuổi tồn theo bộ lọc, không có danh sách SKU, không tiền (`D-762`).</summary>
     Task<InventoryAgingDto> GetAgingAsync(GetInventoryAgingInput input);
+
+    /// <summary>Mọi kho của tenant, gồm kho đã ngừng, xếp theo mã; không đòi quyền kho (`D-767` (2)).</summary>
+    Task<IReadOnlyList<InventoryReportWarehouseDto>> GetWarehousesAsync();
 }

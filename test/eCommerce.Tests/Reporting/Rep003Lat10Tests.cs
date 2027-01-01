@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Reflection;
 using System.Xml.Linq;
 using eCommerce.HttpApi.Controllers;
+using eCommerce.Inventory.Reporting;
 using eCommerce.Reporting;
 using eCommerce.Reporting.Inventory;
 using Microsoft.AspNetCore.Authorization;
@@ -102,7 +103,9 @@ public class Rep003Lat10Tests
                 new InventoryTurnoverPageDto { TuNgay = new(2025, 3, 1), DenNgay = new(2025, 3, 31) },
                 new ExportInventoryTurnoverInput(),
                 [(Dong("DU", 13m), Guid.Empty), (Dong("THIEU", null), Guid.Empty)],
-                coGiaVon)
+                coGiaVon,
+                new Dictionary<Guid, WarehouseNameDto>(),
+                kyCoSo: true)
             .ToList();
 
     [Fact]
