@@ -4,95 +4,97 @@
 
 | | |
 |---|---|
-| Tài liệu | `docs/features/reporting/rep-003-bao-cao-ton-kho-hieu-suat-kenh.md` **v0.15** (1227 dòng) · `docs/features/reporting/REP-003-arch.md` **v0.7** (903 dòng); phần đổi từ `25570e01`, gồm `2dcd4721` và bản chưa commit |
-| Ngày · vòng | 30/12/2026 · **vòng 11** (kiểm nhanh trước lát 4b, chỉ phần vừa đổi) |
+| Tài liệu | `docs/features/reporting/rep-003-bao-cao-ton-kho-hieu-suat-kenh.md` **v0.28** (1336 dòng) · `docs/features/reporting/REP-003-arch.md` **v0.25** (1494 dòng), bản chưa commit |
+| Ngày · vòng | 01/01/2027 · **vòng 12** (kiểm nhanh trước lát 9c, **chỉ phần tuổi tồn**) |
 | Người kiểm | agent `docrev` (ngữ cảnh sạch) |
-| Đã đọc | Toàn bộ `git diff 25570e01 -- docs/features/reporting/`; arch dòng 70–325, 418–456, 641–804, 867–903; SRS dòng 88–91, 229–235, 351, 690, 723, 741–742, 754–792, 812, 828, 854, 864, 866, 1078–1100, 1211–1227. **Không đọc lại toàn văn** (theo yêu cầu). Dòng gốc `D-737`…`D-740` |
+| Đã đọc | SRS dòng 1–14, 412–535, 705–716, 741, 813, 905, 909, 921, 1166, 1192, 1320–1326; arch dòng 3–7, 940–1035, 1110–1141, 1218–1253, 1322–1375, 1446, 1494. **Không đọc toàn văn** (theo yêu cầu). Dòng gốc `D-725`, `D-733`, `D-762` |
 | Máy | `check-feature-doc.ps1 -WP14` trên `rep-003`: DAT. `kiem-link-tai-lieu.ps1`: PASS, 0 tham chiếu chết |
 
-Kết quả: **0 P1 · 2 P2 · 12 P3**.
+Kết quả: **0 P1 · 2 P2 · 6 P3**.
 
-- **`be` code lát 4b được.** Các bước §5.2, §5.3 chạy đúng khi mô phỏng, và mọi hàm, cột được nhắc đều có trong code.
-- **Còn bốn chỗ `be` phải tự đoán**, đều nhỏ: #3, #4, #6, #7. Lệnh giao lát 4b nên chốt sẵn bốn chỗ này.
-- **SRS và arch lệch nhau ở hai chỗ** (#1, #2). Cả hai không chặn 4b; phải sửa trước khi người ký `D-740`, riêng #1 còn phải xong trước lát 5.
+- **`be` code lát 9c được.** Công thức, biên nhóm, khoảng ngày của ba câu đọc và cách tìm `TuNgay` khớp nhau giữa `D-762`, SRS và arch. Mười ca (i)–(x) tính tay đều ra đúng số ghi trong bảng.
+- **Nên thêm hai ca trước khi `qa` viết** (#1, #2). Thiếu chúng thì một cờ sai, hoặc câu cộng lượng nhập sai, vẫn xanh.
+- **Ca sẵn có của lát 9a sẽ đỏ khi thêm method** (#3). Đó không phải lỗi code mới; lệnh giao lát nên báo trước.
 
 ## Đã kiểm
 
 | Nhóm | Cách kiểm | Kết quả |
 |---|---|---|
-| D1 tự mâu thuẫn | Tìm mọi chỗ nhắc `01:00`, `05:00`, `ReadThroughUtc`, `LastSuccessAtUtc` trong hai tệp; so §3.2, §4.4, §5.2, §5.3, §5.6, §9.1, §10, §11 của arch với nhau | #4 |
-| D2 chéo tài liệu / code / D-xx | So từng ý (1)–(6) của `D-740` và (1)–(4) của `D-737` với hai tệp; so SRS §4.2, §12, §13, TC-60 với arch §5.3, §5.6, §9.1; so §4.4, §5.3 với `KhungLuotChay`, `DonLuotChet`, `TapNgayTonKho`, `RepRunLog` | #1, #2, #8, #14 |
-| D3 cơ chế thực thi | Mô phỏng: lượt vắt qua nửa đêm; hai Host; lượt `MotPhan` rồi chạy lại; Host chết giữa pha 1; tenant không có bút toán; kỳ chốt nằm giữa tập ngày; chờ khoá sát 05:00 | #3, #5, #6, #7 |
-| D4 SQL chạy được | Phần đổi không có khối `sql` | 0 phát hiện |
-| D5 test/probe/tệp có thật | Migration lát 2 có bảng, UNIQUE `NULLS NOT DISTINCT` và CHECK đúng dòng arch trích; ca `Pha_1_khong_gianh_duoc_khoa_…` có thật; số dòng trích trong code | #14 |
-| D6 nhãn tin cậy | So bảng "Trạng thái triển khai" với `git log` và testplan | #9, #10 |
-| D7 14 quy tắc + đối chiếu Nhanh | Tên khoá, hạn chờ, mã lỗi, nhánh sai đều ghi. Chữ "chờ ký" của `D-740` có ở §1, §4.2, §13, §15.4. Mục đối chiếu Nhanh không đổi | #11 |
+| D1 tự mâu thuẫn | So arch §6.4 (bảng ca, biên, hai cờ, bước 1, bước 2) với §9.1 và §11; so SRS §6.1 với §6.2, §10, TC-56, §15.4 #18. Tính tay (i)–(x), gồm khoảng `[max(TuNgay, D−180), D]` và `[TuNgay, D−181]` | #2, #4 |
+| D2 chéo tài liệu / code / D-xx | So từng ý (1)–(6) và ⑥ của `D-762` với hai tệp; so với `InventoryTurnoverReportAppService.cs`, controller, `RptInventoryDailySnapshot`, `TinhTonNgay`. Arch thêm điều kiện kho cho lô của câu (c) và ca (x) so với `D-762`, có ghi rõ | #3, #7 |
+| D3 cơ chế thực thi | Với mỗi luật ở khối "Tuổi tồn", tìm ca sẽ đỏ khi vi phạm | #1, #2, #5 |
+| D4 SQL chạy được | Phần tuổi tồn không có khối `sql`. Các số `EXPLAIN` ở arch §6.4 chưa chạy lại | #6 |
+| D5 test/probe/tệp có thật | Mở `ReportInventoryDailyWorker.cs:344-348`, `DocVongQuay.cs:164-190`, `InventoryTurnoverReportAppService.cs:412-418`, `:424-431`, `ReportingCongKyChotHttpTests.TonKho.cs:20`, `ReportingCongKyChotHostTests.TonKhoDoc.cs:403`, hai index của bảng ngày: đều đúng chỗ | 0 phát hiện |
+| D6 nhãn tin cậy | "Chưa code", "chưa đo", "TẠM CHỐT" có ở mọi chỗ nhắc `aging` | 0 phát hiện |
+| D7 14 quy tắc + đối chiếu Nhanh | Số lượng `decimal`; ngưỡng 1 s và 30 s có cách đo; nhánh không có số ghi rõ trả gì. Mục đối chiếu Nhanh không thuộc phạm vi vòng này | #8 |
 
 ## Nguồn đồ thị đã dùng
 
 | # | Truy vấn | Kết quả |
 |---|---|---|
-| G1 | `graph: codegraph_explore "KhungLuotChay ReportRebuildWorker RptLaneMark TapNgayTonKho"` | `RptLaneMark` chỉ có constructor `protected`, 0 hàm ghi; `TapNgayTonKho.Tinh` chưa có ảnh nào thì trả 30 ngày, không trả rỗng; pha 1 bắt cả `Lock:0001` lẫn `0015` trong một nhánh nên `be` phải tách để đếm |
-| G2 | `graph: codegraph_explore "TongHopBaoCaoService LietKeTenantAsync DocLookbackNgay NgayKinhDoanh BatDauUtc TuUtc KhoangTongHop ReportingOptions ReportingLockKeys Aggregate"` | Danh sách tenant gồm cả tenant có `InvItems`, và luôn có host đứng đầu; `BatDauUtc`, `DocLookbackNgay`, `ReportingLockKeys.Aggregate` có thật, đúng chữ ký arch dùng |
-| G3 | `graph: codegraph_explore "BoGhiTonKhoNgay GhiNgayAsync TinhTonNgay KhungLuotChayTests BackgroundWorkerCoCheTests"` | Bộ ghi giữ số dư trong thể hiện, nên "một `KhungLuotChay` cho một lượt" là bắt buộc; tenant không có sổ cái ghi 0 dòng mỗi ngày |
-
-Đọc thêm `DonLuotChet.cs`, `RepRunLog.cs`, `eCommerceDomainModule.cs:62-64`: đồng hồ ABP đặt `Kind = Utc`, nên mốc đọc từ `RptLaneMarks` qua được kiểm `EnsureUtc` của cổng sổ cái.
+| G1 | `graph: codegraph_explore "InventoryTurnoverReportAppService IInventoryTurnoverReportAppService InventoryTurnoverReportsController RepInventoryDaily RepInventoryMovementDaily"` | Năm `GET`, chưa có `aging`; năm lớp trang kế thừa `InventoryReportPageDto`. Đọc tiếp cả tệp app service: `GanCoChungAsync` tính cả hai cờ phí, đúng lý do arch cấm gọi |
+| G2 | `graph: codegraph_explore "RptInventoryDailySnapshot BoGhiTonKhoNgay GhiNgayAsync TinhTonNgay TapNgayTonKho"` | Bảng ngày có đủ `ReceiptQty`, `TransferInQty`, `ReturnQty`, `ClosingOnHand`; mỗi cặp có số dư đầu hoặc phát sinh là một dòng, nên chuỗi ngày liền của tenant tìm được bằng một cặp |
+| G3 | `graph: codegraph_explore "StockMovementType QuantityDelta cancel stock document reversal movement HuyAsync ApplyMovement StockMovementDirection"` | Ba cột nhập lấy từ `Receipt`, `TransferIn`, `CustomerReturn`, đúng với câu "khách trả thì tính lại từ đầu" |
 
 ## Phát hiện
 
 | # | Mức | Vị trí | Vấn đề | Đề nghị |
 |---|---|---|---|---|
-| 1 | P2 | SRS §4.2 hàng L3 `:231`, §15.4 `:1089`; arch §5.3 `:249`, §5.6 `:449` | SRS hứa L3 chạy "từ 04:30 dù chưa xong". Arch cho L1 và L3 chạy nối tiếp trong một worker và L3 không bắt đầu sau 05:00. L1 còn chạy lúc 04:30 và xong sau 05:00 thì **đêm đó không có đối chiếu**. `D-740` (2) ghi L3 không thuộc dòng đó, và cột "Cái giá" người sẽ ký không nêu hậu quả này. Người viết test lát 5 theo SRS sẽ đòi điều arch không làm | Hàng L3: thêm "chỉ bắt đầu trước 05:00; L1 xong sau 05:00 thì đêm đó không đối chiếu, đêm sau so bù ngày ghi trong 24 giờ". Thêm cùng ý vào "Cái giá" ở §15.4 |
-| 2 | P2 | SRS §13 `:772`; arch §10 K4 `:750` | SRS viết với lượt trễ hạn: gauge "có thể vượt, báo động khi đó là đúng". Arch viết ngược lại: trong lúc lượt chạy "gauge không báo trễ", vì gauge chỉ đặt ở cuối nhịp. Lượt dài bao lâu gauge cũng đứng ở số cũ; xong thì về gần 0. Người vận hành chờ báo động 28 giờ sẽ không thấy gì, đúng ca `D-740` cho phép | Sửa SRS `:772`: gauge đứng yên trong lúc lượt đang chạy; dấu hiệu lượt trễ hạn là hai log `Warning` của `D-740`. Gauge chỉ báo cho tenant bị dời sang đêm sau |
-| 3 | P3 | arch §5.3 `:257`, bước 1–5 | Khung giờ chỉ kiểm một lần, trước khi vào tenant. Sau đó còn chờ khoá Redis (2 giây) và khoá 3201 (tới 30 giây), nên lượt có thể bắt đầu sau 05:00 khoảng nửa phút. Tài liệu không nói có kiểm lại không | Ghi một trong hai: kiểm `hanKhung` lại ngay trước pha 1, hoặc chấp nhận trễ này |
-| 4 | P3 | arch §5.3 `:266`; SRS §13 `:792`; `D-740` (3) | Số trong `Warning` gộp: SRS và `D-740` đếm tenant "**chưa chạy**", arch đếm tenant "**chưa xong** đêm nay". Tenant A chạy tới 05:30 rồi `MotPhan`, tenant B chưa chạy: SRS ra 1, arch ra 2 | Arch theo SRS: chỉ đếm tenant chưa được bắt đầu trong nhịp này và chưa xong đêm nay |
-| 5 | P3 | arch §3.2 `:104`, §5.3 `:277`, §9.1 hàng 4b `:669` | Lát 4b phải phát `lock_timeout_total` ở pha 2 và ở bước lập tập ngày, nhưng cột test không có ca nào cho hai chỗ này, SRS §14 cũng không. Quên phát thì mọi ca vẫn xanh | Thêm vào cột test 4b: pha 2 gặp `Lock:0001` ⇒ `lock_timeout_total` = 1, `lock_skipped_total` = 0; bước 5 gặp `Lock:0001` ⇒ cũng vậy, 0 dòng `RepRunLog` |
-| 6 | P3 | arch §5.3 `:260`; SRS §12 `:742` | Lỗi **trước** pha 1 (bước 1–5) có ghi dòng `Failed` không? Arch chỉ nói lỗi sau pha 1 để lại một dòng. SRS nhắc `GhiDongLoiAsync` "chỉ dùng khi lỗi trước pha 1", đọc được thành "phải ghi" | Arch ghi rõ. Đề xuất: chỉ log `Error`, 0 dòng `RepRunLog`, vì chưa có tập ngày để điền `FromDate`/`ToDate` |
-| 7 | P3 | arch §5.3 bước 6, "Tập ngày" `:285` | Tenant không có bút toán nào không bao giờ có ảnh, nên đêm nào cũng nhận tập 30 ngày: 30 UoW ghi 0 dòng và một dòng `RepRunLog`. Danh sách tenant luôn có host, nên việc này xảy ra ở mọi môi trường. Số không sai | Ghi rõ là chấp nhận, để `be` và `qa` không coi là lỗi hoặc tự thêm điều kiện bỏ qua. Không dùng "0 bút toán mới trong cửa sổ" làm điều kiện bỏ qua: tenant chỉ có bút toán cũ sẽ mất lượt đầu |
-| 8 | P3 | SRS dòng đầu tệp `:11` | Dẫn `REP-003-arch` v0.5, trong khi arch đã là v0.7 và là bản khớp SRS v0.15 | Sửa thành v0.7 (bản người ký vẫn là v0.4) |
-| 9 | P3 | SRS "Trạng thái triển khai", hàng `4a` `:1222` | Ghi "chưa commit", "bản nháp test chờ `qa` áp". Code đã ở `25570e01`, bằng chứng đối chứng âm ở `761c17d2` | Ghi "xong (`25570e01`)" kèm số đo của testplan |
-| 10 | P3 | SRS "Trạng thái triển khai", hàng `2` `:1220` | Còn từ vòng 10: ghi "xong", nhưng testplan vẫn ghi bộ integration đầy đủ chưa chạy, mà arch §9 bắt buộc với lát có migration | Có số đo thì ghi số; chưa có thì ghi "chờ bộ integration đầy đủ" |
-| 11 | P3 | SRS §1 `:91` (NFR-004), §6.1 `:415`, §13 `:757`, §15.1 `:1048`, `:1049` | Còn từ vòng 10: thân tài liệu ghi "chờ ký" cho `D-725`, `D-728` và các dòng đã ký 29/12. Nay có thêm `D-740` **thật sự** chờ ký, người đọc không phân biệt được | Đổi các chỗ cũ thành "đã ký 29/12/2026 (`D-732`)", riêng `:415` dẫn `D-733`; chỉ để "chờ ký" ở `D-740` |
-| 12 | P3 | SRS §11 hàng Rollback `:690` | Còn từ vòng 10: ghi tắt công tắc trước rồi mới kiểm dòng lệch mở; arch §10 bắt xử lý dòng lệch trước khi tắt | Thêm: xử lý hết dòng lệch mở trước khi tắt, theo thứ tự ở `REP-003-arch` §10 |
-| 13 | P3 | SRS §1 `:88`; §5.2 `:323`; §6.2 `:501`; §12 `:723` | Còn từ vòng 9: `RefundAmount` bị gộp vào "mọi cột tiền"; A5 trỏ nhầm §7.2 (đúng là §7.4); "không phải phản hồi API"; câu "thấy đúng 200 dòng" | Sửa trước lát 5 và 7a, là hai lát dùng tới các dòng này |
-| 14 | P3 | arch §5.1 R9 `:231`; SRS §13 `:772` | Dẫn `ReportRebuildWorker.cs:191-200` cho chỗ đặt gauge; nay là `:154-169`, và nhánh bỏ qua `REP-003` đã có từ lát 2. `:191-200` hiện là nhánh công tắc của `D-738` | Sửa số dòng; R9 ghi "đã làm ở lát 2" |
-
-## Đối chiếu `D-740`
-
-| Ý của `D-740` | Chỗ áp | Kết luận |
-|---|---|---|
-| (1) khung chỉ chặn lúc bắt đầu, khung chạy không dừng theo giờ | arch §5.3 `:256-258`; SRS NFR-005, §4.2 | Khớp |
-| (2) kiểm trước mỗi lượt ghi | arch §5.3 `:257`; SRS §4.2 | Khớp; còn #3 |
-| (3) hai `Warning`, 0 metric mới | arch §5.3 `:263-268`; SRS §13 `:791-792` | Dòng "quá giờ" khớp; dòng gộp lệch cách đếm (#4) |
-| (4) "đêm nay đã xong" theo `ReadThroughUtc` | arch §5.2, §5.3 `:259`; SRS §4.2 | Khớp. Arch áp thêm cho L3 và ghi rõ là suy ra |
-| (5) dừng bằng công tắc và khởi động lại | arch §5.3 `:269`; SRS §15.3 #5 | Khớp |
-| (6) chỗ phải sửa ở hai tài liệu | NFR-003, NFR-005 ở §1 và §13, §4.2, §15.3 #5, TC-60, §15.4 | Đủ, có đánh dấu chờ ký |
-| ⑥ bốn ca và ba đối chứng âm | TC-60; arch §9.1 hàng 4b | Khớp |
+| 1 | P2 | SRS TC-56 `:921`; arch §9.1 "Ca của lát 9c" (viii) | `ReadModelBeforeChannelReport` của `aging` có luật riêng (chỉ xét **ngày xem**) nhưng không ca nào kiểm. Ca (viii) chỉ kiểm `HasOpenMismatch`; TC-40 kiểm cờ này ở `daily-snapshots`. `be` để cờ luôn `false`, hoặc xét cả khoảng `[TuNgay, D]`, thì mọi ca vẫn xanh. Màn sẽ không báo được "kỳ đã chốt trước khi có báo cáo này" | Thêm vào (viii): D thuộc kỳ `DaChot`, tenant không có ảnh ngày D ⇒ `true`, `Total` trống; D thuộc kỳ `DaChot`, có ảnh nhưng lọc SKU lạ ⇒ `false`; D thuộc kỳ mở, không có ảnh ⇒ `false`. Đối chứng âm: luôn trả `false` ⇒ đỏ |
+| 2 | P2 | SRS TC-56 `:921` cột loại ca; arch §6.4 hàng công thức `:961` và "Bước 2", §9.1 (v) | Ca (v) là ca duy nhất giữ câu "kết quả trùng với trừ từng ngày", nhưng tài liệu chỉ bắt buộc PostgreSQL thật ở (ii) và không nói `TinhTuoiTon` nhận gì. Hàng công thức đọc như hàm nhận từng ngày nhập; bước 2 cấm nạp từng ngày nên hàm chỉ nhận được tổng theo nhóm. Viết (v) ở mức unit thì test phải **tự** chia nhóm, và không chạm câu `GROUP BY` lẫn câu (c). Gộp sai giữa hai kho cùng SKU vẫn xanh, vì (i)–(iv) không có ca nào như vậy | Arch ghi chữ ký: nhận tồn và năm tổng nhập của một cặp, trả sáu số. (v) chạy trên PostgreSQL thật qua `GetAgingAsync`: ít nhất hai kho **chung SKU**, lịch sử dài hơn 181 ngày, có cặp còn dư sau (b); so với cách trừ từng ngày viết trong test |
+| 3 | P3 | arch §9.1 hàng 9c và dòng "Mở rộng sang route thứ sáu"; SRS TC-56 (ix) | Hai ca unit của lát 9a sẽ đỏ, tài liệu không nhắc. `Rep003TonKhoDocAppServiceTests.cs:98` ghim 5 route. `:112-126` duyệt mọi method của interface và đọc thuộc tính `Items`; `InventoryAgingDto` không có `Items` nên ca đó ném `NullReferenceException`, và số đã quét ghim là 3 | Hàng 9c thêm: `qa` sửa hai ca đó thành 6 route, đọc kiểu lồng trong `Total` khi không có `Items`, số đã quét là 4. Không thêm `Items` vào DTO để ca xanh |
+| 4 | P3 | arch §6.4 bước 1 | Ba bước không nói phải kiểm ngày D có ảnh **trước**. D đứng trước ngày ảnh đầu tiên của tenant thì bước 2 không có ngày nào, bước 3 không có ngày thiếu để hỏi, và `TuNgay` dễ thành ngày ảnh đầu tiên, tức lớn hơn `DenNgay`. Ca (vi) "ngày chưa có ảnh" không nói là ngày nào nên có thể không chạm ca này | Thêm bước 0: cả tenant không có ảnh ngày D (kể cả bảng trống) ⇒ trả ngay `TuNgay` = `DenNgay` = D. Ca (vi) kiểm cả ngày trước ảnh đầu tiên lẫn ngày trống ở giữa |
+| 5 | P3 | arch §6.4 bảng ca, hàng "Hàm thuần nhận tồn âm"; SRS §6.1 `:490` | "Ném" nhưng không nói ném gì và không ca nào kiểm. Kẹp về `0` thì mọi ca vẫn xanh | Ghi loại ngoại lệ (đề xuất `ArgumentOutOfRangeException`, vì DB đã có CHECK nên đây là lỗi lập trình). Thêm một ca unit |
+| 6 | P3 | arch §9.1 dòng "Kiểm SQL do EF sinh"; §11 "Cách đo" | "Còn `Seq Scan` là chưa đạt" chỉ có nghĩa trên bảng lớn: với vài chục dòng của ca thường, PostgreSQL luôn quét bảng. Dòng này đòi cả tenant trống lẫn tenant có giá trị, còn bộ đo ở §11 chỉ gieo tenant trống | Ghi: chạy `EXPLAIN` trên bộ đo của §11 sau `ANALYZE`; bộ đo gieo thêm một tenant có giá trị |
+| 7 | P3 | SRS dòng "Phiên bản" `:11` | Dẫn `REP-003-arch` v0.24; bản khớp là v0.25 | Sửa thành v0.25 |
+| 8 | P3 | SRS §10 "Tuổi tồn"; arch §9.2 F2b | Từ 0 giờ tới khi lượt đêm ghi xong, mở màn không chọn ngày (mặc định hôm qua) sẽ ra "—" mà không có lý do: `PeriodNotEnded = false`, cờ kỳ chốt tắt. Lọc SKU lạ cũng vậy. Không chặn 9c, chỉ chạm F2b | Thêm một câu cho mọi trường hợp `Total` trống còn lại: *"không có số tồn ngày {DenNgay} với bộ lọc này"* |
 
 ## Không kiểm được
 
-- Chưa build, chưa chạy test. Kết luận về code dựa trên đọc code; hành vi lát 4b chưa có code.
-- `check:mermaid`: hook của vai chặn `npm`. Phần đổi không chạm sơ đồ.
-- Các số đo ở K9 (281,8 s, 276,3 s) chỉ so với testplan qua lời dẫn, không đo lại.
+- Chưa build, chưa chạy test; lát 9c chưa có code.
+- Không chạy lại các phép `EXPLAIN` ở arch §6.4. Tốc độ thật của `GET aging` chưa ai đo.
+- `check:mermaid` không chạy; phần tuổi tồn không có sơ đồ.
+- Phần còn lại của hai tệp không soát ở vòng này, gồm các P3 còn treo của vòng 11.
 
 ## Vòng trước
 
 <!-- Cột 2 KHÔNG phải "Mức": check-agent-artifact.ps1 đếm P1/P2 theo cột 2 của mọi bảng. -->
+
+### Vòng 11 (30/12/2026, SRS v0.15, arch v0.7 — DOC-OK: 0 P1, 2 P2, 12 P3)
+
+Kiểm trước lát 4b, phần đổi theo `D-740`. Đối chiếu `D-740`: ý (1)–(6) và ⑥ đều khớp, trừ cách đếm ở #4. "Chưa kiểm lại" nghĩa là ngoài phạm vi vòng 12, không phải còn lỗi.
+
+| # vòng 11 | Trạng thái | Mức lúc đó |
+|---|---|---|
+| 1 (SRS hứa L3 chạy từ 04:30, arch không cho bắt đầu sau 05:00) | đã đóng — SRS §4.2 hàng L3 `:231` | P2 |
+| 2 (gauge khi lượt trễ hạn: SRS và arch viết ngược nhau) | SRS v0.16 ghi đã sửa (`:1226`); chưa kiểm lại | P2 |
+| 3 (khung giờ chỉ kiểm một lần, không nói có kiểm lại sau khi chờ khoá) | chưa kiểm lại; arch `:271` nay nhắc "hai lần kiểm khung" | P3 |
+| 4 (cách đếm tenant "chưa chạy" ở `Warning` gộp) | đã đóng — arch §5.3 `:271` | P3 |
+| 5 (thiếu ca cho `lock_timeout_total` ở pha 2 và bước lập tập ngày) | chưa kiểm lại | P3 |
+| 6 (lỗi trước pha 1 có ghi dòng `Failed` không) | chưa kiểm lại | P3 |
+| 7 (tenant không có bút toán nhận tập 30 ngày mỗi đêm) | chưa kiểm lại | P3 |
+| 8 (đầu tệp SRS dẫn arch v0.5) | đã đóng ở v0.16; nay lặp lại với v0.24 (#7) | P3 |
+| 9 (hàng `4a` ghi "chưa commit") | SRS v0.16 ghi đã sửa (`:1226`); chưa kiểm lại | P3 |
+| 10 (lát 2 ghi "xong" khi bộ integration đầy đủ chưa chạy) | chưa kiểm lại | P3 |
+| 11 (thân SRS còn "chờ ký" cho thứ đã ký) | phần tuổi tồn đã đóng (§6.1 dẫn `D-733`); phần khác chưa kiểm lại | P3 |
+| 12 (thứ tự lùi bản ở SRS §11) | chưa kiểm lại | P3 |
+| 13 (`RefundAmount`; A5 trỏ nhầm; "không phải phản hồi API"; "đúng 200 dòng") | chưa kiểm lại | P3 |
+| 14 (số dòng `ReportRebuildWorker.cs:191-200` đã cũ) | còn — SRS `:151`, `:825` vẫn dẫn số dòng đó; ngoài phạm vi vòng 12 | P3 |
 
 ### Vòng 10 (29/12/2026, SRS v0.14, arch v0.5 — DOC-OK: 0 P1, 1 P2, 9 P3)
 
 | # vòng 10 | Trạng thái | Mức lúc đó |
 |---|---|---|
 | 1 (lát 9c, F2b còn ghi chờ chữ ký) | đã đóng — arch §9.1 hàng 9c, §13 | P2 |
-| 2 (thân SRS còn "chờ ký" cho thứ đã ký) | còn (đã chép lên #11) | P3 |
+| 2 (thân SRS còn "chờ ký" cho thứ đã ký) | còn (chép lên vòng 11 #11) | P3 |
 | 3 (ca 4 của `D-738` thiếu bước chèn lượt) | đã đóng — arch §9.1 | P3 |
 | 4 (hạn chờ khoá 3205 ở nhánh công tắc) | đã đóng — arch §10 | P3 |
-| 5 (thứ tự lùi bản ở SRS §11) | còn (đã chép lên #12) | P3 |
+| 5 (thứ tự lùi bản ở SRS §11) | còn (chép lên vòng 11 #12) | P3 |
 | 6 (`D-737` không có trong arch) | đã đóng — arch §3.2, §9.1 hàng 4b | P3 |
 | 7 (TC-46 (i) không thuộc lát nào) | đã đóng — arch §9.1 hàng 4a | P3 |
 | 8 (đầu tệp arch ghi SRS v0.13) | đã đóng — arch v0.7 | P3 |
-| 9 (lát 2 ghi "xong") | còn (đã chép lên #10) | P3 |
-| 10 (bốn mục còn từ vòng 9) | còn (đã chép lên #13) | P3 |
+| 9 (lát 2 ghi "xong") | còn (chép lên vòng 11 #10) | P3 |
+| 10 (bốn mục còn từ vòng 9) | còn (chép lên vòng 11 #13) | P3 |
 
 ### Vòng 9 (29/12/2026, v0.12 — DOC-OK: 0 P1, 2 P2, 6 P3)
 
@@ -102,7 +104,7 @@ Kết quả: **0 P1 · 2 P2 · 12 P3**.
 | 2 (đổi giá vốn đã duyệt không đổi lãi gộp) | đã đóng — v0.13, §15.4 A#10 (b) | P2 |
 | 3 (dòng tuổi tồn không nói bỏ phần đã ký) | đã đóng — §15.4 B#12 | P3 |
 | 4 (câu mở đầu và phần C thiếu ý) | đã đóng — §15.4 | P3 |
-| 5–8 (`RefundAmount`; §1 A5; "không phải phản hồi API"; "đúng 200 dòng") | còn (đã chép lên #13) | P3 |
+| 5–8 (`RefundAmount`; §1 A5; "không phải phản hồi API"; "đúng 200 dòng") | còn (chép lên vòng 11 #13) | P3 |
 
 ### Vòng 8 (28/12/2026, v0.10 — DOC-CHANGES: 1 P1, 2 P2, 6 P3)
 
