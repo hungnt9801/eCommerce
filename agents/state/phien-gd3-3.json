@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-447, D-561",
   "ghiChu": "Chuỗi gd3-3 (D-561): tài liệu 6 mã đỏ cứng → người + kế toán ký (T-n) song song WP-54 hạ tầng CI → WP-28 → 30 → 32 → 33 → 34 → 29; SHP-004 + P10 sang chuỗi sau.",
-  "capNhat": "2027-01-01T19:29:00+07:00",
+  "capNhat": "2027-01-02T00:44:46+07:00",
   "rows": [
     {
       "id": "T-28",
@@ -894,7 +894,7 @@
         "W33-1",
         "W33-n"
       ],
-      "status": "dang-lam",
+      "status": "do-dang",
       "phien": [
         "N324",
         "N325",
@@ -917,8 +917,8 @@
       "nhanh": "feat/gd3-wp33-bao-cao-ton-kenh",
       "buoc": "F3 BE",
       "evidence": null,
-      "ghiChu": "Lat 9c DONG tren nhanh (integration 1474/1474) va tra no ca 7b; con lat 10 (xuat tep, GET drift, job don) roi 8c (D-756 cho nguoi); no ca nho o testplan 33.4",
-      "handover": "docs/nhanh/handover-n339.md",
+      "ghiChu": "Lat 10 co code+ca (NC 38/38) nhung CHUA DONG: can mot luot ca bo integration xanh (luot 4f006180 1488/1489, loi o ca TC34 da sua). Tiep: lat 11 (D-767), roi 8c (D-756 cho nguoi)",
+      "handover": "docs/nhanh/handover-n340.md",
       "batDau": "2027-01-01T19:29:00+07:00",
       "xongLuc": null
     },
