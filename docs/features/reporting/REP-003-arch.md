@@ -1,10 +1,10 @@
 # `REP-003` — Kiến trúc liên module: tồn kho luân chuyển + hiệu suất kênh (`WP-33`)
 
-> **v0.25**, 01/01/2027, vai **ARCH**, phiên **N338**, chuỗi `gd3-3`, hàng `W33-2`, nhánh `feat/gd3-wp33-bao-cao-ton-kenh`. Người đã ký v0.4 (`D-732`); v0.5 áp `D-737`…`D-739`, v0.7 áp `D-740` (DEC tạm chốt), v0.6 và v0.8 làm rõ lát 4b, v0.9 chỉ làm rõ log (§3.2), v0.10 áp `D-741` (DEC tạm chốt) và cắt lát 5, v0.11 áp `D-742` (DEC tạm chốt) và làm rõ lát 5b, v0.12 áp `D-743` (DEC tạm chốt), thêm lát 5c sửa hiệu năng, v0.13 áp `D-744` (DEC tạm chốt), chốt cách sửa của lát 5c theo số đo, v0.14 áp `D-745`, `D-746` (DEC tạm chốt), ghi lát 5c theo code và số đo, v0.15 áp `D-747`…`D-750` (DEC tạm chốt) trước lát 7a, v0.16 áp `D-751` (DEC tạm chốt), ghi kết quả lát 7a và hai nợ mới, v0.17 chốt cách xử lý lỗi ở bước tính thử của L2, v0.18 ghi bộ so kênh theo code và đóng lát 7b, v0.19 áp `D-752` (DEC tạm chốt) và làm rõ làn vòng quay của lát 8, v0.20 áp `D-753` (DEC tạm chốt), v0.21 ghi NFR-013 không đạt ở lát 8 và nêu phương án (§5.7), v0.22 áp `D-754`, `D-755` (DEC tạm chốt), v0.23 ghi số đo sau lát 8b (NFR-013 vẫn không đạt), áp `D-757`…`D-759` (DEC tạm chốt) cho lát 9a, v0.24 áp `D-760`, `D-761` (DEC tạm chốt), đóng lát 9b, v0.25 áp `D-762` (DEC tạm chốt) trước code lát 9c, xem §15.
-> Thiết kế kỹ thuật của [`rep-003`](./rep-003-bao-cao-ton-kho-hieu-suat-kenh.md) (gọi là **SRS**, v0.28) và phần sửa lượt chạy kẹt mà `D-719` giao cho `WP-33`. Không code, không sinh migration, không sửa SRS.
+> **v0.26**, 01/01/2027, vai **ARCH**, phiên **N338**, chuỗi `gd3-3`, hàng `W33-2`, nhánh `feat/gd3-wp33-bao-cao-ton-kenh`. Người đã ký v0.4 (`D-732`); v0.5 áp `D-737`…`D-739`, v0.7 áp `D-740` (DEC tạm chốt), v0.6 và v0.8 làm rõ lát 4b, v0.9 chỉ làm rõ log (§3.2), v0.10 áp `D-741` (DEC tạm chốt) và cắt lát 5, v0.11 áp `D-742` (DEC tạm chốt) và làm rõ lát 5b, v0.12 áp `D-743` (DEC tạm chốt), thêm lát 5c sửa hiệu năng, v0.13 áp `D-744` (DEC tạm chốt), chốt cách sửa của lát 5c theo số đo, v0.14 áp `D-745`, `D-746` (DEC tạm chốt), ghi lát 5c theo code và số đo, v0.15 áp `D-747`…`D-750` (DEC tạm chốt) trước lát 7a, v0.16 áp `D-751` (DEC tạm chốt), ghi kết quả lát 7a và hai nợ mới, v0.17 chốt cách xử lý lỗi ở bước tính thử của L2, v0.18 ghi bộ so kênh theo code và đóng lát 7b, v0.19 áp `D-752` (DEC tạm chốt) và làm rõ làn vòng quay của lát 8, v0.20 áp `D-753` (DEC tạm chốt), v0.21 ghi NFR-013 không đạt ở lát 8 và nêu phương án (§5.7), v0.22 áp `D-754`, `D-755` (DEC tạm chốt), v0.23 ghi số đo sau lát 8b (NFR-013 vẫn không đạt), áp `D-757`…`D-759` (DEC tạm chốt) cho lát 9a, v0.24 áp `D-760`, `D-761` (DEC tạm chốt), đóng lát 9b, v0.25 áp `D-762` (DEC tạm chốt) trước code lát 9c, v0.26 ghi lát 9c theo code và số đo (chưa đóng, vượt 30 giây), áp `D-763` (DEC tạm chốt, **chưa code**), xem §15.
+> Thiết kế kỹ thuật của [`rep-003`](./rep-003-bao-cao-ton-kho-hieu-suat-kenh.md) (gọi là **SRS**, v0.29) và phần sửa lượt chạy kẹt mà `D-719` giao cho `WP-33`. Không code, không sinh migration, không sửa SRS.
 >
 > **Quyết định nền:** `D-572`…`D-580`, `D-683`, `D-692`, `D-695`, `D-696`, `D-712`, `D-719`…`D-731`. SRS v0.13 đã áp hết các dòng đó và V1–V36; V36 (runbook giá vốn, §12.3) đã áp ở SRS v0.13; v0.14 chỉ sửa chữ theo code. Từ v0.5 thêm `D-737` (lát 4b), `D-738`, `D-739`; SRS không phải đổi theo ba dòng này. `D-740` (khung giờ của L1) sửa chữ NFR-003, NFR-005 đã ký; SRS v0.15 đã áp, chờ người ký (SRS §15.4).
-> **Chữ ký:** `REP-003` đỏ cứng ⇒ G2 của tệp này là chữ ký **người**, DEC không tạm duyệt. Người đã ký G2 cho v0.4 ngày 29/12/2026 (`D-732`), tuổi tồn ở `D-733`. Phần v0.5, v0.7, v0.10 tới v0.16, v0.19, v0.20, v0.22, v0.23, v0.24, v0.25 thêm (`D-737`…`D-755`, `D-757`…`D-762`) là TẠM CHỐT, duyệt theo lô trước release cùng các dòng tạm chốt khác của `WP-33`.
+> **Chữ ký:** `REP-003` đỏ cứng ⇒ G2 của tệp này là chữ ký **người**, DEC không tạm duyệt. Người đã ký G2 cho v0.4 ngày 29/12/2026 (`D-732`), tuổi tồn ở `D-733`. Phần v0.5, v0.7, v0.10 tới v0.16, v0.19, v0.20, v0.22, v0.23, v0.24, v0.25, v0.26 thêm (`D-737`…`D-755`, `D-757`…`D-763`) là TẠM CHỐT, duyệt theo lô trước release cùng các dòng tạm chốt khác của `WP-33`.
 >
 > **Dò code:** `codegraph_explore` 9 truy vấn, rồi `Read`/`Grep` lấy số dòng. Số đo ở §5.3 lấy trên PostgreSQL 17 của máy dev, trong `BEGIN … ROLLBACK`.
 > Khuôn dùng lại: [`REP-002-arch`](./REP-002-arch.md) §4 (khoá), §5 (ghi ô), §7 (migration).
@@ -799,7 +799,7 @@ Ràng buộc: giao dịch chốt giữ mức `Read Committed`, nâng lên thì d
 
 #### 5.7.5 Thứ tự và phần bị chặn
 
-Thứ tự (`D-754` (2)): **`8b` → `9a` → `9b` → `9c` → `10` → `8c`**. `8b`, `9a`, `9b` đã đóng (§9.1).
+Thứ tự (`D-754` (2)): **`8b` → `9a` → `9b` → `9c` → `10` → `8c`**. `8b`, `9a`, `9b` đã đóng; `9c` có code nhưng chưa đóng (§9.1).
 
 - `9a`, `9b`, `9c`, `10` không bị NFR-013 chặn: không thêm phép so, không thêm việc dưới khoá 3201. Đối chiếu 31 ngày qua `GET drift` sẽ mất cỡ phút.
 - `8c` làm cuối, để dùng lại phần tách "so" và "ghi" của lát 10, và để người kịp trả lời `D-756`. Số đo sau `8b` không đạt, nên chỉ bỏ `8c` khi người nới ngưỡng.
@@ -958,8 +958,8 @@ Route, quyền, DTO và luật gộp `NULL` theo SRS §6.1, §6.2. Phần chốt
 | `BatBuocCoGiaVon` (`D-759` (2)) | Chỉ `/inventory-turnover` và `/cost`, mặc định `false`. Cả kỳ còn một dòng `CostMissing` ⇒ `0018`, kiểm **trước** khi áp bộ lọc. Kỳ chưa kết thúc hoặc chưa có dòng ⇒ `200` rỗng. Tenant có bán online thì hôm nay gần như luôn bị từ chối (§10 K1) |
 | Lọc theo danh mục hàng (`D-759` (1)) | **Không có ở `WP-33`**: Reporting không có cột danh mục và không có cổng đọc nào đưa vào. Cấm đọc bảng sản phẩm từ app service báo cáo. Nợ của WP báo cáo kế tiếp có chạm Catalog; người ký có thể đòi làm trước release (SRS §15.1 Q35) |
 | Kỳ chưa kết thúc (`D-723` (4)) | `200`, danh sách rỗng, `PeriodNotEnded = true`, không tính cờ; FE ghi "kỳ chưa kết thúc, có số từ ngày …" (`PeriodEnd` + 1), không hiện `0` |
-| `aging`: công thức (`D-725`, đã ký ở `D-733`). ***Chưa code**, lát 9c* | Hàm thuần `TinhTuoiTon` theo (kho, SKU): lấy `ClosingOnHand` của ngày xem, trừ dần từ ngày nhập gần nhất trở về trước bằng `ReceiptQty + TransferInQty + ReturnQty` của bảng ngày. Năm nhóm của SRS cộng nhóm thứ sáu **"không rõ tuổi"** (`UnknownAgeQty`) cho phần còn dư khi hết lịch sử; không dồn vào `> 180`. Tổng sáu nhóm = `ClosingOnHand`. Chỉ số lượng, tính lúc đọc, 0 cột. Tuổi tính theo **kho đó**: chuyển kho hay khách trả thì tính lại từ đầu, FE ghi câu này |
-| `aging`: hợp đồng (`D-762` (1)–(3), TẠM CHỐT). ***Chưa code*** | `GET /inventory-turnover/aging` trả **một** dòng tổng theo bộ lọc, không có danh sách SKU, không tiền. Đầu vào, cách đọc, biên, hai cờ: khối "Tuổi tồn" dưới bảng |
+| `aging`: công thức (`D-725`, đã ký ở `D-733`). *Đã code, `c4ba083f`* | Hàm thuần `TinhTuoiTon` theo (kho, SKU): lấy `ClosingOnHand` của ngày xem, trừ dần từ ngày nhập gần nhất trở về trước bằng `ReceiptQty + TransferInQty + ReturnQty` của bảng ngày. Năm nhóm của SRS cộng nhóm thứ sáu **"không rõ tuổi"** (`UnknownAgeQty`) cho phần còn dư khi hết lịch sử; không dồn vào `> 180`. Tổng sáu nhóm = `ClosingOnHand`. Chỉ số lượng, tính lúc đọc, 0 cột. Tuổi tính theo **kho đó**: chuyển kho hay khách trả thì tính lại từ đầu, FE ghi câu này |
+| `aging`: hợp đồng (`D-762` (1)–(3), TẠM CHỐT). *Đã code, `c4ba083f`; lát 9c chưa đóng vì tốc độ* | `GET /inventory-turnover/aging` trả **một** dòng tổng theo bộ lọc, không có danh sách SKU, không tiền. Đầu vào, cách đọc, biên, hai cờ: khối "Tuổi tồn" dưới bảng |
 | Kênh: sáu route (`D-760` (1)(2)(5)) | Dưới `/channel-performance`: gốc, `/summary`, `/trend` đòi `Reports.ChannelPerformance`; `/margin`, `/summary/margin`, `/trend/margin` đòi thêm `Reports.GrossMargin` và là nơi **duy nhất** có LG1, LG2. Mỗi cặp cùng đầu vào, cùng tập ô. Trang ngày (`ChannelPerformancePageDto` và bản `Margin`) và tổng kỳ mang kỳ đọc, bốn cờ, độ mới, trạng thái lượt gần nhất. `/summary` xếp kênh theo doanh thu ròng; `/summary/margin` theo LG2, thiếu giá vốn xuống cuối; không có tham số sắp xếp |
 | Kênh: `/trend` (`D-760` (3)(4)) | Danh sách điểm trần, **không có cờ**: FE lấy cờ từ `/summary` cùng khoảng. Một chuỗi gộp theo bộ lọc, không phải mỗi kênh một chuỗi. Ngày, tuần, tháng không có ô thì không có điểm |
 | Kênh: số gộp (`D-760` (6), `D-761` (3)) | Hàm thuần `GopOKenh`. Một ô `CostMissing` ⇒ tổng LG trống. Ngày không có ô thì **không** làm trống tổng: trả tổng các ô đang có, kèm cờ ở hàng dưới. Không có ô nào ⇒ `Total` trống. Cảnh báo thuế chỉ có `HasUnclassifiedTaxSku`, không có số đếm vì một SKU nằm ở nhiều ô |
@@ -969,7 +969,7 @@ Route, quyền, DTO và luật gộp `NULL` theo SRS §6.1, §6.2. Phần chốt
 | Tệp XLSX | Tự ghi bằng `System.IO.Compression.ZipArchive`: một sheet, chuỗi nằm trong ô, không công thức, không định dạng ngoài số. 0 gói mới (`Directory.Packages.props` chưa có gói Excel nào). Lớp `XlsxDonGian` không biết gì về báo cáo |
 | Mã lỗi mới | 0 |
 
-**Tuổi tồn** (`D-762`, TẠM CHỐT; **chưa code**, lát 9c). Thêm một method vào `IInventoryTurnoverReportAppService`, quyền `Reports.InventoryTurnover`; 0 cột, 0 migration, 0 hợp đồng liên module. Bên gọi: Web Admin (F2b).
+**Tuổi tồn** (`D-762`, `D-763`, TẠM CHỐT; lát 9c). Đã code ở `c4ba083f`, **trừ câu đọc gộp của `D-763`** (bước 2). Lát chưa đóng vì quá 30 giây (§11). Thêm một method vào `IInventoryTurnoverReportAppService`, quyền `Reports.InventoryTurnover`; 0 cột, 0 migration, 0 hợp đồng liên module. Bên gọi: Web Admin (F2b).
 
 ```csharp
 Task<InventoryAgingDto> GetAgingAsync(GetInventoryAgingInput input);
@@ -979,6 +979,14 @@ Task<InventoryAgingDto> GetAgingAsync(GetInventoryAgingInput input);
 //                            HasOpenMismatch, InventoryAgingTotalDto? Total }           không kế thừa InventoryReportPageDto<T>
 // InventoryAgingTotalDto   { ClosingOnHand, Age0To30Qty, Age31To60Qty, Age61To90Qty, Age91To180Qty, AgeOver180Qty,
 //                            UnknownAgeQty }                                            đều decimal
+```
+
+Hàm thuần trong `Reporting.Domain` (`TinhTuoiTon.cs:4-63`), bên gọi duy nhất là `InventoryTurnoverReportAppService`:
+
+```csharp
+TinhTuoiTon.Moc(DateOnly ngayXem) : MocTuoiTon                       // Tu30, Tu60, Tu90, Tu180 = ngày xem − 30/60/90/180
+TinhTuoiTon.Tinh(decimal tonCuoi, NhapTheoTuoi nhap) : TuoiTon       // một (kho, SKU); số âm ⇒ ArgumentOutOfRangeException
+TuoiTon.Cong(TuoiTon khac) : TuoiTon                                 // cộng các cặp, sau khi đã chia nhóm
 ```
 
 Gọi D là ngày xem; `Ngay` trống ⇒ D = hôm qua giờ Việt Nam, không tự lùi về ngày có ảnh.
@@ -1000,25 +1008,38 @@ Gọi D là ngày xem; `Ngay` trống ⇒ D = hôm qua giờ Việt Nam, không 
 
 1. Lấy dòng đầu của UNIQUE `UX_RptInventoryDailySnapshots_TenantId_Ngay_Kho_Sku`: ngày ảnh sớm nhất kèm một cặp (kho, SKU). Viết `OrderBy(TenantId).ThenBy(BusinessDate).ThenBy(WarehouseId).ThenBy(Sku)` rồi lấy một dòng. **Cấm** `Min(BusinessDate)` hay bỏ `TenantId` khỏi `OrderBy`: khi `TenantId` trống (host, tức dữ liệu hôm nay) PostgreSQL quét cả bảng. Đừng chép `ReportInventoryDailyWorker.cs:344-348`: hai câu đó chỉ xếp theo `BusinessDate`, nên đi index khi tenant có giá trị nhưng không đi khi tenant trống.
 2. Đọc các ngày ≤ D của riêng cặp đó, đi `IX_RptInventoryDailySnapshots_TenantId_Kho_Sku_Ngay`.
-3. Ngày nào cặp đó thiếu thì **hỏi lại cả tenant** (`AnyAsync` theo ngày, như `InventoryTurnoverReportAppService.cs:412-418`), từ ngày gần D nhất trở về trước. Tenant cũng không có ⇒ đó là chỗ dừng. Tenant có ⇒ đi tiếp.
+3. Ngày nào cặp đó thiếu thì **hỏi lại cả tenant** (`AnyAsync` theo ngày, `InventoryTurnoverReportAppService.cs:242-249`), từ ngày gần D nhất trở về trước. Tenant cũng không có ⇒ đó là chỗ dừng. Tenant có ⇒ đi tiếp.
 
    Cần bước này vì cặp có dòng ở mọi ngày ghi **sau** bút toán đầu của nó, nhưng không có ở ngày đã ghi **trước** đó rồi chốt. Ví dụ ảnh bắt đầu 15/12, kỳ 16–31/12 đã chốt, nay có bút toán lùi về 15/12 cho một SKU mới: L1 ghi lại 15/12, bỏ 16–31/12, ghi tiếp từ 01/01 (§5.3). Nếu dùng đúng cặp đó mà không hỏi lại, `TuNgay` thành 01/01 và hàng nhập tháng 12 thành "không rõ tuổi" tới khi mở lại kỳ.
 
-**Bước 2: ba câu đọc** (`D-762` (6)), cùng bước 1 và hai cờ trong **một** `DocChungAnhAsync` (`InventoryTurnoverReportAppService.cs:424-431`). Bộ nhớ giữ một dòng mỗi cặp; **cấm nạp dòng từng ngày**.
+**Bước 2: hai câu đọc** (`D-763` (1), thay cách đọc (b), (c) của `D-762` (6); ***chưa code***), cùng bước 1 và hai cờ trong **một** `DocChungAnhAsync` (`InventoryTurnoverReportAppService.cs:620-627`). Bộ nhớ giữ nhiều nhất một dòng mỗi cặp; **cấm nạp dòng từng ngày**.
 
 | Câu | Đọc gì | Index |
 |---|---|---|
-| (a) | Dòng ngày D theo bộ lọc: kho, SKU, `ClosingOnHand` | UNIQUE, theo ngày |
-| (b) | Một câu `GROUP BY` (kho, SKU): tổng nhập của bốn nhóm đầu, `BusinessDate` trong `[max(TuNgay, D−180), D]` | Không có `Sku`: đọc hết phần bảng trong khoảng, không index nào tránh được. Có `Sku`: lọc theo SKU và các kho lấy từ (a), đi `(TenantId, WarehouseId, Sku, BusinessDate)` |
-| (c) | Tổng nhập trong `[TuNgay, D−181]`, **chỉ** cho cặp còn dư sau (b), **chỉ** khi `TuNgay < D−180` | `(TenantId, WarehouseId, Sku, BusinessDate)`. Gom cặp còn dư **theo kho**, rồi chia lô tối đa 2000 SKU: `WarehouseId == kho && cacSku.Contains(Sku)` |
+| (a) | Dòng ngày D theo bộ lọc: kho, SKU, `ClosingOnHand`. Giữ như code hiện tại | UNIQUE, theo ngày |
+| (b) | **Một** câu `GROUP BY` (kho, SKU), `BusinessDate` trong `[TuNgay, D]`, ra **năm** tổng nhập có điều kiện | Không có `Sku`: quét cả bảng **một** lần. Có `Sku`: lọc theo SKU và các kho lấy từ (a), đi `(TenantId, WarehouseId, Sku, BusinessDate)` |
 
-- **Lô của (c) phải có điều kiện kho.** Khuôn `DocVongQuay.cs:164-190` chỉ lọc SKU và chạy được vì nó đọc đúng một ngày. Ở đây là một khoảng ngày: lọc SKU thôi thì mỗi lô đọc lại toàn bộ index của khoảng đó.
-- **(b), (c) bỏ dòng không có nhập:** thêm `ReceiptQty > 0 || TransferInQty > 0 || ReturnQty > 0`. Dòng bỏ đi chỉ cộng `0`, kết quả không đổi; cặp không có trong kết quả là tổng nhập `0`.
+Năm tổng của (b), mốc lấy từ `TinhTuoiTon.Moc(D)`:
+
+| Nhóm | Điều kiện `BusinessDate` |
+|---|---|
+| 0–30 | `>= tu30` |
+| 31–60 | `>= tu60 && < tu30` |
+| 61–90 | `>= tu90 && < tu60` |
+| 91–180 | `>= tu180 && < tu90`. Phải **thêm** chặn dưới: code hiện tại chỉ có `< tu90` vì câu (b) cũ không đọc trước `tu180` |
+| Trên 180 | `< tu180` |
+
+- **Code hiện tại (`c4ba083f`) còn khác:** (b) chỉ đọc từ `max(TuNgay, D−180)` và ra bốn tổng; phần trước `D−180` đọc ở câu (c) riêng, theo lô 2000 SKU mỗi kho, chỉ cho cặp còn dư (`InventoryTurnoverReportAppService.cs:290-338`). Số trả ra đúng, nhưng chậm.
+- **`be` bỏ:** `CoLoSkuTuoiTon`, `tuGan`, `truocDo`, `conDu`, vòng theo kho và theo lô, từ điển `xa`. Chỉ sửa một tệp; `TinhTuoiTon` giữ nguyên.
+- **Không cần lọc cặp còn dư:** cặp đã đủ ở bốn nhóm đầu thì nhóm thứ năm tự ra `0`, vì hàm lấy số nhỏ hơn giữa phần còn lại và tổng nhập.
+- **Cấm đọc lại theo lô.** Số câu đọc không được phụ thuộc số cặp (ca (xi), §9.1).
+- **(b) bỏ dòng không có nhập:** giữ `ReceiptQty > 0 || TransferInQty > 0 || ReturnQty > 0`. Dòng bỏ đi chỉ cộng `0`, kết quả không đổi; cặp không có trong kết quả là tổng nhập `0`.
 - **Chia nhóm theo từng cặp rồi mới cộng**, cấm cộng trước chia sau. Lượng của một nhóm = `min(phần còn lại, tổng nhập của nhóm)`, lấy nhóm gần trước. Trùng với trừ từng ngày vì ba cột nhập cộng theo độ lớn nên không âm (`TinhTonNgay.cs:105-129`).
-- **Không đặt trần số ngày lịch sử:** cắt ở trần là đổi công thức.
-- **Trần tham số của PostgreSQL (65.535 mỗi câu): không chạm.** Lô lớn nhất là 2000 SKU cộng vài tham số, kể cả khi EF gửi mỗi SKU một tham số thay vì một mảng.
+- **Không đặt trần số ngày lịch sử:** cắt ở trần là đổi công thức. Vì vậy thời gian của (b) tăng theo độ dài lịch sử.
 
-**Đã thử bằng `EXPLAIN (ANALYZE)`** trên bảng tạm trong `BEGIN … ROLLBACK` của PostgreSQL 17 máy dev (01/01/2027): 3 triệu dòng, 4 kho × 2500 SKU × 300 ngày, `TenantId` trống, hai index như bảng thật. Số này chỉ để chọn cách viết câu, **không** phải số đo của lát: SQL viết tay chứ chưa phải EF sinh, bảng tạm không quét song song, cỡ nhỏ hơn.
+**Vì sao gộp** (testplan [§31.3](../../tests/REP-003-testplan.md)): bảng chỉ có tenant trống thì mỗi lô của (c) quét cả bảng, khoảng 1,06 giây; 25 lô mất 26,4–28,6 giây. Câu (b) cũ cũng đã quét cả bảng một lần, mất 1,7–1,9 giây. Gộp lại còn một lần quét. `D-763` ước cả request 3–5 giây ở 365 ngày, **chưa đo**.
+
+**Thử trước khi code bằng `EXPLAIN (ANALYZE)`**, chỉ còn để tham khảo (ba hàng cuối nói về câu (b), (c) cũ), trên bảng tạm trong `BEGIN … ROLLBACK` của PostgreSQL 17 máy dev (01/01/2027): 3 triệu dòng, 4 kho × 2500 SKU × 300 ngày, `TenantId` trống, hai index như bảng thật. Số này chỉ để chọn cách viết câu, **không** phải số đo của lát: SQL viết tay chứ chưa phải EF sinh, bảng tạm không quét song song, cỡ nhỏ hơn.
 
 | Câu | Kết quả |
 |---|---|
@@ -1029,9 +1050,9 @@ Gọi D là ngày xem; `Ngay` trống ⇒ D = hôm qua giờ Việt Nam, không 
 | (b) có SKU, hai kho | 0,6 ms |
 | (c) một lô 2000 SKU: chỉ lọc SKU (4 kho, 8000 cặp) / lọc cả kho (2000 cặp) | 2,58 s / 0,20 s |
 
-Ở 50.000 cặp × 181 ngày, (b) đọc gấp năm lần, nên **nhiều khả năng quá 1 giây**; `D-762` ước khoảng 5 giây. Cách đo và ngưỡng: §11.
+Bản thử không báo trước được việc mỗi lô (c) quét cả bảng ở cỡ thật. Số đo thật, cách đo lại và ngưỡng: §11.
 
-**Lùi:** bỏ `GetAgingAsync`, route, ba DTO, `TinhTuoiTon.cs`. Không có dữ liệu phải dọn.
+**Lùi:** riêng câu gộp thì `git revert` commit của `be`, quay về vòng lô. Cả tính năng thì bỏ `GetAgingAsync`, route, ba DTO, `TinhTuoiTon.cs`. Không có dữ liệu phải dọn.
 
 ---
 
@@ -1135,7 +1156,7 @@ Mỗi lát dừng ở điểm xanh: build, `test/eCommerce.Tests`, cổng nhẹ.
 | **8c** So trước khoá, xác nhận dưới khoá (`D-755`). *Làm sau lát 10; chỉ bỏ khi người nới ngưỡng (`D-756`), vì số đo của 8b không đạt* | §5.7.4. Dưới khoá không so lại, có gì đổi ⇒ `409`; bỏ B2. **0 migration, 0 đổi hợp đồng liên module** | **`D-755` ⑥ (i)–(ix)** và sáu đối chứng âm; đo lại NFR-013 | 600–850, hai commit | 10; điều kiện (2) ở §5.7.4 (người, `D-756`). Hai điều kiện kia đã đạt |
 | **9a** API tồn kho. ***Đóng** 01/01/2027 (`4a71a4cb`, ca `5fa0484e`): unit 7199/7199; cả bộ integration 1416/1416, 0 skip, 38 phút 31 giây (phiên N336); NC-360…NC-373 đỏ đủ 14 (testplan §29); 0 migration* | App service, controller, **năm** `GET` (có `/slow-moving/cost`, `D-757`), hai quyền, bốn cờ đọc (`HasOpenMismatch` theo `D-758`), `FactLinesWithoutWarehouse`; **không** có `aging`, **không** lọc danh mục (`D-759` (1)) | TC-01, 02, 03, 12, 14, 19, 20, 40, 44; `D-724` ⑥ phần đếm; kỳ đang chạy ⇒ rỗng; **`D-757` ⑥, `D-758` ⑥, `D-759` ⑥** và đối chứng âm của ba dòng đó. Chuyển lát khác: TC-12 phần tệp xuất ⇒ lát 10; chữ của nhãn (TC-40, `D-724`) ⇒ F1 | Ước 550; thật khoảng 730 code và 700 ca test | 8, 8b |
 | **9b** API kênh. ***Đóng** 01/01/2027 (`fff04038`, ca `a086425d`): unit 7235/7235; cả bộ integration 1438/1438, 0 skip, 1 giờ 5 phút (tại `a086425d`, phiên N337; phiên trước 38 phút, cùng máy); NC-374…NC-394 đỏ rồi xanh 21/21 (testplan §30); 0 migration. Chưa có ca riêng: `IsIntraday = false`, `LatestRunStatus` bỏ qua lượt đối chiếu* | App service, controller, **sáu** `GET` (có `/summary/margin`, `/trend/margin`, `D-760`), luật gộp và cờ kỳ chốt ở `GopOKenh` (`D-761`); DTO có `RefundAmount` (`D-731`); `HasOpenMismatch` chỉ xét `HieuSuatKenh` (`D-758` (3)) | TC-39 (i)(v), 42 (v), 43 (vi), 44; TC-59 phần số: ngày không có khoản hoàn ⇒ `0`, tổng kỳ = Σ các ô; **`D-760` ⑥, `D-761` ⑥** và đối chứng âm của hai dòng đó. Chuyển lát khác: TC-39, TC-59 phần tệp xuất ⇒ lát 10; chữ của nhãn ⇒ F3, F4 | Ước 500; thật khoảng 830 code và 930 ca test | 7b |
-| **9c** Tuổi tồn. *Chưa code* | `TinhTuoiTon`, `GetAgingAsync`, route `GET aging` (controller tồn kho thành sáu `GET`), ba DTO theo `D-762` (§6.4 "Tuổi tồn"). **0 migration, 0 đổi hợp đồng liên module** | **`D-762` ⑥ (i)–(ix)** (TC-56) và bốn đối chứng âm của dòng đó; thêm ca (x). Bảng ca và phần phải đo ở dưới | Ước 250 code; ca test chưa ước | 9a **đạt** (`D-725` đã ký ở `D-733`) |
+| **9c** Tuổi tồn. ***Chưa đóng***. *Code `c4ba083f`, ca `910d5df9` đã có: unit 7295/7295; integration lọc `ReportingCongKyChot` 262/262, cả bộ chưa có số; NC-395…NC-419 đỏ rồi xanh 25/25 (testplan §31); 0 migration. `GET aging` không lọc mất **29,5–35,3 s** ở 50.000 cặp × 365 ngày, ngưỡng 30 s (§11)* | Đã có: `TinhTuoiTon`, `GetAgingAsync`, route `GET aging` (controller tồn kho thành sáu `GET`), ba DTO theo `D-762`. **Còn lại, theo thứ tự:** `be` gộp câu đọc theo `D-763` (§6.4 bước 2, ***chưa code***) → `qa` ca (xi), (xii) và đối chứng âm → đo lại Đ1–Đ3 (§11). **0 migration, 0 đổi hợp đồng** | **`D-762` ⑥ (i)–(ix)** (TC-56) và ca (x): đã có, phải vẫn xanh, không sửa giá trị mong đợi. **`D-763` ⑥ (i)(ii)** là ca (xi), (xii): chưa có. Bảng ca ở dưới | Ước 250 code; phần gộp bớt dòng | 9a **đạt** (`D-725` đã ký ở `D-733`) |
 | **10** Xuất tệp / drift / dọn dữ liệu | `XlsxDonGian`, hai `POST export` (tệp kênh có cột "Tiền đã hoàn trong ngày" kèm nhãn, `D-731`), `GET drift` (tách "so" khỏi "ghi dòng lệch" trong `DoiChieuMotNgayAsync`, `8c` dùng lại), job dọn (mặc định tắt) | TC-24, 26, 34, 36, 39 (iv); TC-59 phần tệp xuất | 600 | 9a, 9b |
 
 Chỗ khác trong tệp ghi "lát 5" thì hiểu là cả 5a, 5b và 5c; riêng việc nối L3 vào worker (§5.3) thuộc 5b. Lát 5 đã đóng cùng 5c, nên 7b và 8 không còn bị 5c chặn (`D-745` (4)). Thứ tự các lát còn lại, sau khi 9b đóng: 9c → 10 → 8c (`D-754` (2), §5.7.5).
@@ -1219,7 +1240,7 @@ Test đang có phải sửa theo constructor mới: `BoGhiTonKhoNgayTests.cs:122
 | Hai kỳ ngắn liền nhau 22–28/12 và 29–31/12 (ca ở §5.5), rồi hai nhịp L2 | Cả hai nhịp `Succeeded`, 0 `0011`, `ReadThroughUtc` tiến, hôm nay được ghi | Không so mốc với K2 ⇒ đỏ |
 | Ngày dời thuộc K2, mốc `> K2.ChotLucUtc` (chèn thẳng dòng kỳ) | `0011` | Lọc hết ngày `DaChot` khỏi tập ⇒ đỏ |
 
-**Ca của lát 9c** (`D-762` ⑥, TC-56). Năm số là năm nhóm đầu theo thứ tự tuổi. Ca nào có `Total` cũng kiểm tổng sáu nhóm = `ClosingOnHand`:
+**Ca của lát 9c** (`D-762` ⑥, `D-763` ⑥, TC-56). (i)–(x) đã có (testplan §31); (xi), (xii) ***chưa có***. Năm số là năm nhóm đầu theo thứ tự tuổi. Ca nào có `Total` cũng kiểm tổng sáu nhóm = `ClosingOnHand`:
 
 | Ca | Phải ra | Đối chứng âm |
 |---|---|---|
@@ -1233,10 +1254,13 @@ Test đang có phải sửa theo constructor mới: `BoGhiTonKhoNgayTests.cs:122
 | (viii) Dòng lệch mở: của `TonKhoNgay` trong chuỗi ngày; của `TonKhoNgay` trước `TuNgay`; của `VongQuay` | `HasOpenMismatch` = `true`, `false`, `false` | — |
 | (ix) Reflection DTO (TC-44); thiếu quyền; hai tenant | Không có thuộc tính giá vốn; `403`; tenant B không thấy A | — |
 | (x) *`arch` thêm, ngoài `D-762` ⑥:* ảnh bắt đầu ngày D0; cặp đứng đầu index ở D0 thiếu dòng trong kỳ chốt ngay sau đó, các cặp khác đủ ảnh | `TuNgay` = D0 | Bỏ bước hỏi lại cả tenant (§6.4, bước 1.3) ⇒ đỏ |
+| (xi) `D-763` ⑥ (i), PostgreSQL: đếm câu lệnh đọc `RptInventoryDailySnapshots`, một lần có 1 cặp còn dư, một lần có 2001 SKU ở hai kho | Hai lần cùng số câu | Đọc lại theo lô ⇒ đỏ |
+| (xii) `D-763` ⑥ (ii): cặp chỉ có nhập ở tuổi từ 181, tồn nhỏ hơn lượng nhập | Nhóm trên 180 bằng tồn; 91–180 bằng 0 | Bỏ `>= tu180` của nhóm 91–180 ⇒ đỏ |
 
-- Mở rộng sang route thứ sáu: ca `401`/`403`/`200` (`ReportingCongKyChotHttpTests.TonKho.cs:20`) và ca hai tenant (`ReportingCongKyChotHostTests.TonKhoDoc.cs:403`) của lát 9a.
-- **Kiểm SQL do EF sinh:** chạy `EXPLAIN` trên đúng câu của bước 1 và (a), (b), (c), với tenant trống **và** tenant có giá trị. Câu của bước 1 mà còn `Seq Scan` là chưa đạt.
-- **Đo tốc độ** theo §11, ghi vào testplan. Quá 1 giây ⇒ nợ chờ người quyết trước release, lát vẫn đóng được. Quá 30 giây ⇒ lát **không** đóng.
+- **Đối chứng âm làm lại sau khi gộp câu**, vì dòng code cũ bị bỏ: NC-397…NC-406, NC-414, NC-415. Ngoài hai đối chứng ở (xi), (xii), tối thiểu thêm: đổi `< tu180` thành `<=` ⇒ đỏ; bỏ `>= TuNgay` ⇒ `D762_4_lich_su_dai__*` đỏ.
+- Route thứ sáu đã có trong ca `401`/`403`/`200` qua HTTP và ca hai tenant.
+- **SQL do EF sinh:** câu của bước 1 đã kiểm, không có `Seq Scan` (testplan §31.3). Chạy lại `EXPLAIN` cho câu (b) mới.
+- **Đóng lát** khi đo lại đạt tiêu chí Đ1–Đ3 (§11). Quá 1 giây là nợ chờ người (`AQ13`, §13): chặn release, không chặn đóng lát.
 
 Người đã ký tuổi tồn ở `D-733` nên làm cả 9c và F2b. Không lát nào khác phụ thuộc hai lát đó.
 
@@ -1328,7 +1352,7 @@ Kiểu lấy từ `schema.d.ts`, không khai tay. `null` ⇒ `—`, không bao g
 | Hết hạn chờ khoá lúc ghi ngày hoặc lập tập ngày | `lock_timeout_total{module=reporting}` | Có là xem |
 | Bỏ nhịp vì khoá bận | `lock_skipped_total{module=reporting}` | Lặp nhiều nhịp liền là xem |
 | Đơn huỷ/hoàn thiếu dòng lịch sử, mỗi đêm một lần ở L3 (`D-751`, §5.6) | `reporting_projection_failed_total{projection, reason=missing_history}`, cộng số đơn | > 0 ⇒ cảnh báo, không loại như `resolved` |
-| `GET aging` không lọc (`D-762`) | Lát 9c, cách đo dưới. ***Chưa đo*** | 1 s: quá thì là nợ chờ người quyết trước release (NFR-001 viết cho kỳ 30 ngày, không tự coi là đạt). 30 s (NFR-005): quá thì lát 9c không đóng |
+| `GET aging` không lọc (`D-762`, `D-763`) | Lát 9c, cách đo dưới. Đo trên `c4ba083f`: **không đạt** cả hai ngưỡng, 365 ngày **29,5–35,3 s**, 181 ngày 2,4–3,4 s (testplan §31.2). Câu gộp `D-763` ***chưa code, chưa đo*** | 30 s cho **cả request**: có lượt từ 30 s thì lát 9c không đóng. 1 s: nợ chờ người chọn trước release (`AQ13`); NFR-001 viết cho kỳ 30 ngày, không tự coi là đạt |
 
 0 tên metric mới, 0 nhãn mới; `reason` thêm một giá trị `missing_history` (`D-751`).
 
@@ -1346,12 +1370,32 @@ Từ 30 s trở lên ⇒ gọi DEC kèm bảng số. Ca này không chạy trong
 
 **Cách đo `GET aging`** (`qa`, lát 9c; PostgreSQL 17 trong container, `TenantId` trống như dữ liệu hôm nay, `ANALYZE` sau khi gieo; ca này không chạy trong CI):
 
-1. Bộ 1: 50.000 cặp × 181 ngày. Chỉ chạy (a), (b).
-2. Bộ 2: 50.000 cặp, lịch sử **dài hơn** 181 ngày để (c) có việc. `qa` chọn số ngày và ghi vào testplan. Đo cả ca xấu nhất: mọi cặp còn dư sau (b), tức (c) chạy ít nhất 25 lô.
-3. Mỗi bộ gọi `GetAgingAsync` không lọc, lọc một kho, lọc một SKU; mỗi kiểu ba lần, lấy số lớn nhất, ghi riêng lần đầu. Kèm thời gian từng câu, `EXPLAIN (ANALYZE, BUFFERS)`, tỷ lệ dòng có nhập và tải máy. Tỷ lệ dòng có nhập quyết định (b) nhanh hay chậm, nên phải ghi.
-4. Npgsql huỷ một câu sau 30 s: câu nào chạm mức đó thì request lỗi, tính là không đạt NFR-005.
+1. Bộ 1: 50.000 cặp × 181 ngày. Bộ 2: 50.000 cặp × 365 ngày, ca xấu nhất là mọi cặp còn dư sau bốn nhóm đầu. Cách gieo: testplan §31.2, giữ nguyên để so được với lần đo đầu.
+2. Gọi `GetAgingAsync` không lọc, lọc một kho, lọc một SKU. Kèm thời gian từng câu, `EXPLAIN (ANALYZE, BUFFERS)`, tỷ lệ dòng có nhập và tải máy.
+3. Npgsql huỷ một câu sau 30 s: câu nào chạm mức đó thì request lỗi, tính là không đạt NFR-005.
 
-Quá 30 s thì dừng, `arch` nêu phương án, gọi DEC kèm số. Không tự thêm index, không cắt lịch sử, không nới ngưỡng.
+**Lần đo đầu, `c4ba083f`, không lọc** (testplan §31.2; câu (c) còn chia lô):
+
+| Bộ | Bảng chỉ có tenant trống | Bảng hai tenant |
+|---|---|---|
+| 1 | 2,4–3,4 s | 3,7–6,2 s, và một lượt **54,5 s** chưa giải thích được (SQL chỉ 8,1 s) |
+| 2, xấu nhất | **29,5–35,3 s** | Tenant trống: **35,9 s** lượt lạnh, 13,9 s khi ấm |
+
+Lọc một SKU khi ấm: dưới 0,1 s.
+
+**Đo lại để đóng lát** (`D-763` (3)), sau khi gộp câu, trên mã đã commit, không lọc, tenant trống:
+
+| # | Bộ | Bảng | Số lượt |
+|---|---|---|---|
+| **Đ1** | 2, xấu nhất | Chỉ tenant trống | Ba đợt, mỗi đợt một lượt lạnh và ba lượt ấm |
+| **Đ2** | 2, xấu nhất | Hai tenant | Một đợt như trên |
+| **Đ3** | 1 | Hai tenant | Lượt dữ liệu **đầu tiên của tiến trình**, ngay sau khi dựng index |
+
+- **Đóng khi mọi lượt của Đ1, Đ2, Đ3 có cả request dưới 30 s**, và lọc một SKU khi ấm dưới 1 s. Xét cả request, không xét từng câu.
+- Không bỏ lượt nào vì "bất thường". Chỉ loại đợt vì tải máy theo `D-745` (6) dưới đây, vẫn ghi số.
+- Ghi kèm: ca thường (ngày `D − 1`), lọc một kho, `EXPLAIN` của câu (b) mới, bộ nhớ và đĩa tạm câu đó dùng.
+- Lớn nhất từ 15 s tới dưới 30 s: lát đóng, `arch` thêm rủi ro "lịch sử dài gấp đôi sẽ vượt" vào §10.
+- Có lượt từ 30 s: dừng, ghi riêng thời gian SQL, GC, RAM trống, gọi DEC. Phương án kế là index một phần (`D-763` (5)), không thử thêm kiểu chia lô. Không tự thêm index, không cắt lịch sử, không nới ngưỡng.
 
 **Loại một đợt đo** (`D-745` (6), áp từ lần đo sau lát 5c):
 
@@ -1435,7 +1479,7 @@ Giữ làm dấu vết: cột "Đang ghi" là v0.10. Phần runbook giá vốn c
 
 ## 13. Câu hỏi
 
-DEC tạm chốt tám câu đầu ngày 28/12/2026. Người ký ngày 29/12/2026: phần chênh SRS và G2 (`D-732`), tuổi tồn (`D-733`). AQ9, AQ10, AQ11 chốt ngày 31/12/2026, `AQ12` (1)(2)(3) cũng vậy. **Còn mở: `AQ12` (4)**, chờ người (`D-756`); `D-740` chờ người ký trước release.
+DEC tạm chốt tám câu đầu ngày 28/12/2026. Người ký ngày 29/12/2026: phần chênh SRS và G2 (`D-732`), tuổi tồn (`D-733`). AQ9, AQ10, AQ11 chốt ngày 31/12/2026, `AQ12` (1)(2)(3) cũng vậy. **Còn mở: `AQ12` (4)** (`D-756`) và **`AQ13`** (`D-763` (5)), đều chờ người; `D-740` chờ người ký trước release.
 
 | # | Câu hỏi | Chốt | Áp ở |
 |---|---|---|---|
@@ -1443,7 +1487,7 @@ DEC tạm chốt tám câu đầu ngày 28/12/2026. Người ký ngày 29/12/202
 | **AQ2** | Cổng kỳ chốt của dòng vòng quay khi kỳ dài hơn kỳ chốt | `D-723`: xét `PeriodEnd`; ô, khoá, lệnh xoá theo `PeriodEnd`; thiếu dòng là lệch | §3.2, §5.1, §5.4, §5.6, §9.3 |
 | **AQ3** | Kỳ đang chạy có dòng vòng quay không? | `D-723` (4): không | §5.1, §5.4, §6.4 |
 | **AQ4** | Fact không có kho | `D-724`: mọi dòng kho của SKU là `CostMissing`, nhãn thiếu kho. Đường ghi kho của đơn: `D-727`, chờ người chọn WP | §5.4, §6.4, §10 K1 |
-| **AQ5** | Công thức tuổi tồn | `D-725`: phân cho lần nhập gần nhất trước, nhóm "không rõ tuổi". Đầu vào, kết quả, ngày thiếu ảnh, cách đọc: `D-762` (TẠM CHỐT, 01/01/2027, gồm `REP-003-Q36`) | §6.4, §9.1 lát 9c, F2b, §11 |
+| **AQ5** | Công thức tuổi tồn | `D-725`: phân cho lần nhập gần nhất trước, nhóm "không rõ tuổi". Đầu vào, kết quả, ngày thiếu ảnh, cách đọc: `D-762` (TẠM CHỐT, 01/01/2027, gồm `REP-003-Q36`); cách đọc (b), (c) thay bằng câu gộp của `D-763` (TẠM CHỐT, chưa code) | §6.4, §9.1 lát 9c, F2b, §11 |
 | **AQ6** | `CodUnreconciled` bật khi nào? | `D-726`: `CodAmount` khác `0` hoặc trống, và chưa đối soát xong; bộ so không so | §5.5, §5.6 |
 | **Q24** (docreview #4) | Đối chiếu có so giá trị tồn không? | `D-728`: có, lệch thì chặn chốt kỳ; hai vế trống là khớp | §5.3, §5.6, §7.3, §10 K5, §11 |
 | docreview #2 | Ngày của tiền hoàn | `D-729`: lúc hệ thống ghi nhận thành công | §5.5, §6.3 |
@@ -1453,6 +1497,7 @@ DEC tạm chốt tám câu đầu ngày 28/12/2026. Người ký ngày 29/12/202
 | **AQ10** (`N332`) | Đơn huỷ/hoàn thiếu dòng lịch sử: metric tên gì, đếm đơn tạo trong khoảng nào? SRS chỉ ghi "metric", và không cho thêm tên mới (NFR-010, TC-22) | `D-751`: `reporting_projection_failed_total` với `reason=missing_history`; đếm một lần mỗi đêm ở L3, trên đơn tạo trong ít nhất 30 ngày gần nhất; không đếm ở L2 | §5.6, §9.1 lát 7b, §11 |
 | **AQ12** (`N335`) | NFR-013 không đạt khi đủ ba phép chiếu (163,9–192,5 s): sửa theo hướng nào, và 9a, 9b, 9c, 10 có đi tiếp không? | (1) `D-754`: làm 8b ngay, 9a–10 đi tiếp, chỉ chặn phát hành. (2)(3) `D-755`: cho so trước khoá 3201, dưới khoá xác nhận dấu vân, có gì đổi ⇒ `409`; nhận khoảng hở nguồn như nay; người ký trước merge `main`. Đo sau 8b: vẫn không đạt (80,5 s); câu dấu vân đạt (1,39 s). **(4) mở, người chọn** (`D-756`): giữ hay nới ngưỡng 30 s, cỡ dữ liệu bán chuẩn, chốt theo tuần | §5.7, §9.1 lát 8b và 8c, §10 K5 |
 | **AQ11** (`N334`) | Ảnh tồn bắt đầu giữa kỳ, `OpeningQty` ngày đầu có ảnh bằng `0`: giá trị đầu kỳ là `0` hay chưa biết? | `D-753`: chưa biết ⇒ `CostMissing`, nếu cặp có ảnh từ đúng ngày ảnh bắt đầu và tenant đã có hàng trước ngày đó; cặp xuất hiện sau là hàng mới, giá trị `0` | §5.4, §9.1 lát 8 |
+| **AQ13** (`N338`) | Màn tuổi tồn không lọc phải dưới mấy giây? 181 ngày đo 2,4–3,4 s (hai tenant 3,7–6,2 s); câu gộp của `D-763` không đưa về 1 s được | **Mở, người chọn trước release** (`D-763` (5), SRS §15.4 #18): **(A)** mức riêng cho màn này, ví dụ 5 s, DEC nghiêng về đây; **(B)** giữ 1 s và thêm index một phần chỉ gồm dòng có nhập, cần migration, chưa đo có đạt không. Chặn release, không chặn đóng lát 9c | §9.1 lát 9c, §11 |
 
 ---
 
@@ -1492,3 +1537,4 @@ DEC tạm chốt tám câu đầu ngày 28/12/2026. Người ký ngày 29/12/202
 | v0.23 | 01/01/2027 | `N336`, `W33-2`, sau code và test lát 9a, khớp SRS v0.26. **Lát 8b đóng** theo số đo ở testplan §28: NFR-013 vẫn không đạt (80,5 s có dữ liệu bán, 34,2 s không có), câu dấu vân 1,39 s ⇒ số đo không cho bỏ `8c`; điều kiện (1), (3) của §5.7.4 đạt, còn chờ người (`D-756`). Sửa số ở §5.7, §9.1, §10 K5 và phần công tắc, §11, §13. **Lát 9a** theo `D-757`…`D-759`: §6.4 thêm hai route hàng chậm và thứ tự dòng trống, `HasOpenMismatch`, `BatBuocCoGiaVon`, không lọc danh mục; §8 hai quyền đã khai; §9.1 trạng thái và cỡ thật; §9.2 F1, F2; §10 K1. Schema, hợp đồng liên module, cách làm `8c` không đổi |
 | v0.24 | 01/01/2027 | `N337`, `W33-2`, sau code và test lát 9b, khớp SRS v0.27. Áp `D-760`, `D-761`: §6.4 thêm bốn hàng của API kênh (sáu route, `/trend` không cờ, số gộp, `ReadModelBeforeChannelReport`). §9.1: **lát 9b đóng** (cả bộ integration 1438/1438), còn 9c → 10 → 8c; §5.7.5 theo đó. §9.2 F3, F4: gọi route nào, cờ của biểu đồ lấy từ `/summary`. Schema, hợp đồng liên module không đổi |
 | v0.25 | 01/01/2027 | `N338`, `W33-2`, **trước** code lát 9c, khớp SRS v0.28. Áp `D-762` (gồm `REP-003-Q36`): §6.4 hợp đồng `aging`, khối "Tuổi tồn" (ca biên, hai cờ, cách tìm `TuNgay`, ba câu đọc). `arch` thêm bốn điểm sau khi thử `EXPLAIN` và đọc code: cách viết câu lấy ngày sớm nhất, hỏi lại cả tenant khi cặp mẫu thiếu ngày, lô của câu (c) phải lọc theo kho, bỏ dòng không có nhập. §9.1 lát 9c: chín ca, bốn đối chứng âm, thêm ca (x). §9.2 F2b. §11 cách đo và ngưỡng. Công thức (`D-725`), schema, hợp đồng liên module không đổi |
+| v0.26 | 01/01/2027 | `N338`, `W33-2`, sau code (`c4ba083f`), ca test (`910d5df9`) và số đo lát 9c, khớp SRS v0.29. **Lát 9c chưa đóng:** `GET aging` không lọc 29,5–35,3 s ở 50.000 cặp × 365 ngày. Áp `D-763` (TẠM CHỐT, **chưa code**): §6.4 bước 2 còn hai câu đọc, một câu `GROUP BY` năm nhóm, bỏ vòng lô; thêm chữ ký `TinhTuoiTon` theo code. §9.1: trạng thái 9c, việc còn lại, ca (xi), (xii), đối chứng âm làm lại. §11: số đo, tiêu chí đóng Đ1–Đ3. §13: mở `AQ13` (ngưỡng 1 s, chờ người). Công thức, API, schema, hợp đồng liên module không đổi |
