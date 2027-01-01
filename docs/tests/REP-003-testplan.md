@@ -1646,10 +1646,8 @@ bằng script `n333-qa2/nc.ps1` ở thư mục tạm; log `n333-qa2/nc.log`. Dò
 
 ### 24.5 Chưa phủ / nợ
 
-- `TC-58` (iii) (sự kiện dời sang `K2` đã chốt, mở lại `K`, chốt lại ⇒ một dòng lệch ở `K2`): chưa có ca.
-- `TC-50` (i) (đơn xác nhận trước lúc chốt mà chưa có fact) và `TC-47` (khoá ô rebuild chạy cùng L2): chưa có ca riêng cho kênh.
-- `TC-42` (iii)(iv)(vi), `TC-41` (iii)(iv): chưa có ca riêng cho kênh ở lát này.
-- `TC-30` phần nhãn "trong ngày" trên API: chờ lát `9b`.
+- `TC-58` (iii), `TC-50` (i), `TC-47`, `TC-42` (iii)(iv)(vi), `TC-41` (iii)(iv) phần kênh và `TC-30` phần nhãn trên API: đã có ca,
+  xem §33 (`N339`).
 - `D-751` (iii)(iv) và `D-729` (ii)(iv) mới có unit với cổng `Sales` thật trên repository giả.
 - Ca kỳ chốt 1 trên PostgreSQL không có đơn "đã hoàn hàng"; cột `ReturnedOrders` của ca này chỉ có ở unit.
 - NFR-013 chưa đo lại với phép so thêm (lát `8`).
@@ -2233,6 +2231,61 @@ Ca kèm (ms, lạnh / ấm):
 `pg_stat_database` mỗi request không lọc: khoảng 175 MB tệp tạm (6 tệp) ở bộ 2, 48 MB (3 tệp) ở bộ 1; lọc một kho 19 MB ở bộ 2; lọc một SKU 0.
 
 Chưa làm: cả bộ integration (phiên chính chạy), đo lúc máy rảnh, đo trên máy giống production có tải nền, đo với cache hệ điều hành lạnh.
+
+## 33. Trả nợ ca của lát `7b`, màn kênh (`N339`, 01/01/2027; chỉ thêm test, không sửa code sản phẩm)
+
+Tệp `test/eCommerce.IntegrationTests/Reporting/ReportingCongKyChotHostTests.NoKenh.cs`: Host thật, PostgreSQL thật, mỗi ca một
+tenant mới. 11 ca, 13 lượt chạy. Không ca nào đỏ vì code lệch SRS. Không sửa ca cũ.
+
+### 33.1 Test
+
+| Yêu cầu | Ca | Cách dựng rào hoặc lỗi |
+|---|---|---|
+| `TC-58` (iii), BR-REP-003-008 | `TC58_iii_*` | Chốt `K` rồi `K2`, mở lại `K`, chốt lại `K` qua service, L3 ⇒ một dòng lệch ở ô `K2` |
+| `TC-50` (i), BR-REP-003-003, 008 | `TC50_i_*` | Giao trong kỳ, xác nhận sau ngày cuối kỳ và trước giờ chốt; so ô doanh thu với ô kênh theo ngày |
+| `TC-47` (i)(iv), BR-REP-003-003 | `TC47_i_iv_*` | Giao dịch mở sau khoá ô (bộ ghi mà rebuild gọi); thêm đơn trong lúc L2 chờ |
+| `TC-47` (ii) | `TC47_ii_*` | Giữ khoá ô, hạn rút còn 1 giây ⇒ lượt L2 `eCommerce:Lock:0001`, ô và mốc không đổi |
+| `TC-42` (iii), BR-REP-003-002 | `TC42_iii_kenh__*` | Khoá ô giữ ngoài để L2 dừng sau khi đã qua cổng kỳ chốt; chốt kỳ phải chờ |
+| `TC-42` (iv) | `TC42_iv_kenh__*` | Giao dịch chốt kỳ để mở; L2 chờ rồi `0011` |
+| `TC-42` (vi) | `TC42_vi_kenh__*` | Xếp hàng ở khoá dòng lượt để rebuild dừng giữa hai UoW ngày |
+| `TC-41` (iii), BR-REP-003-011 | `TC41_iii_*` | Kỳ đã chốt, huỷ ở `D+5` |
+| `TC-41` (iv), BR-REP-003-003, 011 | `TC41_iv_*` | Trigger PostgreSQL theo tenant chặn ghi ô ngày thứ hai; bỏ trigger rồi chạy tiếp |
+| `TC-30` phần nhãn, BR-REP-003-013 | `TC30_man_kenh__*` (3 lượt) | Mặc định, công tắc tenant tắt, nhịp job `30` (đặt toàn hệ thống rồi trả lại) |
+| `LatestRunStatus` bỏ lượt đối chiếu | `Kenh_LatestRunStatus_bo_qua_luot_doi_chieu` | Chỉ có lượt đối chiếu ⇒ hai trường trống |
+
+### 33.2 Số đo
+
+| Lệnh | Kết quả |
+|---|---|
+| `dotnet test test/eCommerce.IntegrationTests` lọc đúng các ca trên | exit 0; **13/13** |
+| `dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests` | **256/256**; lệnh `timeout` 540 s trả 124 sau khi đã in tổng kết |
+| `dotnet test test/eCommerce.Tests` | exit 0; **7295/7295** |
+
+Cả bộ integration không chạy ở lượt này.
+
+### 33.3 Đối chứng âm (`NC-423` … `NC-430`)
+
+| Mã | Đột biến | Ca phải đỏ |
+|---|---|---|
+| NC-423 | `BoGhiHieuSuatKenh` bỏ khoá ô | `TC47_*` |
+| NC-424 | `KhungLuotChay` đọc kỳ chốt không giữ khoá shared | `TC42_iii_kenh`, `TC42_iv_kenh` |
+| NC-425 | `TapNgayKenh` bỏ phần "kỳ vừa đổi" | `TC58_iii` |
+| NC-426 | `DocTapNgayKenh` phần (a) đọc ô doanh thu sai nguồn | `TC50_i` |
+| NC-427 | `KhungLuotChay` lỗi một ngày thì chạy tiếp ngày sau | `TC41_iv` |
+| NC-428 | `NgayDemSuKien` không còn ảnh chốt | `TC41_iii` |
+| NC-429 | Màn kênh `IsIntraday` bỏ qua công tắc tenant và nhịp | `TC30_man_kenh` |
+| NC-430 | Màn kênh lấy cả lượt đối chiếu làm lượt gần nhất | `Kenh_LatestRunStatus` |
+
+Chạy thử trước khi commit: `NC-423` và `NC-425` đỏ rồi xanh. Sáu mã còn lại mới kiểm chuỗi đột biến xuất hiện đúng một lần, **chưa
+chạy**; dòng bằng chứng của cả lô sẽ nằm ở bảng "Negative control" cuối tệp.
+
+### 33.4 Chưa phủ / nợ
+
+- `TC-47` (ii): chỉ kiểm mã lỗi, ô và mốc; mức log `Warning`, `LockKey` và vế lượt rebuild ghi `Error` chưa kiểm trên Host.
+- `TC-47` (i) dùng bộ ghi trong giao dịch mở thay cho lượt rebuild đầy đủ; (iii) hai tập ngày chồng nhau chưa có ca.
+- `TC-42` (vi): đột biến SRS nêu (bỏ `requiresNew` của UoW ngày) không có trong lô.
+- `TC-58` (iii): đột biến chỉ bỏ ngày ghi nhận ở phần "kỳ vừa đổi" (giữ ngày gốc) **không** làm ca đỏ, nên ca không tách riêng được
+  vế đó.
 
 ## Negative control
 | Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
