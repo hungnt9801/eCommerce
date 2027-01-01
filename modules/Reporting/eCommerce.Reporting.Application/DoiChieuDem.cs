@@ -175,7 +175,7 @@ public class DoiChieuDem : ITransientDependency
                     daSo.Add((ngay, soLech));
                 }
 
-                Cong(thoiGian, boSo.ThoiGian);
+                thoiGian.Cong(boSo.ThoiGian);
             }
 
             using (var uow = _uow.Begin(requiresNew: true, isTransactional: false))
@@ -213,19 +213,6 @@ public class DoiChieuDem : ITransientDependency
             (long)thoiGian.ReadModel.TotalMilliseconds);
 
         sauKhiGhi?.Invoke();
-    }
-
-    private static void Cong(ThoiGianSoTon tong, ThoiGianSoTon? them)
-    {
-        if (them is null)
-        {
-            return;
-        }
-
-        tong.SoDu += them.SoDu;
-        tong.PhatSinh += them.PhatSinh;
-        tong.GiaVon += them.GiaVon;
-        tong.ReadModel += them.ReadModel;
     }
 
     private async Task<(IReadOnlyList<DateOnly> CacNgay, DateTime DauCuaSoUtc)> LapTapNgayAsync(

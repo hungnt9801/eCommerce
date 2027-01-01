@@ -39,8 +39,22 @@ public partial class ReportingCongKyChotHostTests(LoyaltyHostFixture ha)
 
     // ═════════════════════════ hạ tầng ═════════════════════════
 
-    /// <summary>Ngày quá khứ chưa ca nào dùng.</summary>
-    private static DateOnly NgayMoi() => new DateOnly(2024, 1, 10).AddDays(3 * Interlocked.Increment(ref _soNgay));
+    /// <summary>
+    /// Ngày quá khứ chưa ca nào dùng, KHÔNG phải ngày cuối kỳ vòng quay: chốt đúng ngày cuối kỳ mà ca không tính vòng quay thì
+    /// `0014` (`D-723` (3)), và ngày một ca nhận được đổi theo thứ tự chạy. Ca cần ngày cuối kỳ dùng ngày cố định.
+    /// </summary>
+    private static DateOnly NgayMoi()
+    {
+        DateOnly ngay;
+
+        do
+        {
+            ngay = new DateOnly(2024, 1, 10).AddDays(3 * Interlocked.Increment(ref _soNgay));
+        }
+        while (KyVongQuay.KetThucTai(ngay).Count > 0);
+
+        return ngay;
+    }
 
     /// <summary>Chạy trong luồng riêng (UoW/tenant/principal là `AsyncLocal`), dưới danh nghĩa `admin` của host.</summary>
     private Task<T> RiengAsync<T>(Func<IServiceProvider, Task<T>> viec) => Task.Run(async () =>
@@ -240,6 +254,7 @@ public partial class ReportingCongKyChotHostTests(LoyaltyHostFixture ha)
     [InlineData(typeof(KhungLuotChay))]
     [InlineData(typeof(ICongGhiAnhTon))]
     [InlineData(typeof(ICongDocAnhTon))]
+    [InlineData(typeof(ICongDauVan))]
     public void TC85_Host_that_resolve_duoc_cong(Type cong)
     {
         using var scope = ha.Di.CreateScope();
@@ -259,7 +274,12 @@ public partial class ReportingCongKyChotHostTests(LoyaltyHostFixture ha)
 
         Assert.True(await DangChoKhoaAsync(ReportingLockKeys.KhongGianKyChot, chot), "Chốt kỳ không chờ lượt ghi còn mở.");
         await ghi.CommitAsync();
-        var ky = await chot;
+
+        // `D-755` (2), `D-768` (1): số vừa commit chưa được so nên lượt này không chốt, không ghi gì.
+        var doi = await Assert.ThrowsAsync<BusinessException>(() => chot);
+        Assert.Contains("vừa đổi sau khi đối chiếu", LyDoBamLai(doi));
+        Assert.Equal((0L, 0L), (await DemKyAsync(ngay), await DemLechAsync(ngay)));
+        var ky = await RiengAsync(sp => ChotAsync(sp, ngay));
 
         var anh = await AnhAsync(ngay);
         Assert.Equal(100_000m, anh.TongAgg);

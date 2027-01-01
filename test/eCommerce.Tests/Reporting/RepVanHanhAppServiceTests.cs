@@ -91,6 +91,7 @@ public partial class RepVanHanhAppServiceTests
 
         public KhoaBaoCaoGia Khoa { get; } = new();
         public CongKyChotGia Cong { get; }
+        public CongDauVanGia DauVan { get; } = new();
         public DongHoBaoCaoGia DongHo { get; } = new(Luc);
         public TenantBaoCaoGia Tenant { get; } = new();
         public NguoiDungBaoCaoGia NguoiDung { get; } = new();
@@ -163,8 +164,8 @@ public partial class RepVanHanhAppServiceTests
             var boSo = dichVu.BuildServiceProvider();
 
             var doiChieu = new DoiChieuBaoCaoService(
-                LanChay, Lech, Cong, UowManager, Tenant, DongHo, new GuidBaoCaoGia(), Options.Create(tuyChon), Metrics,
-                boSo, NhatKyDoiChieu);
+                LanChay, Lech, Cong, DauVan, SoCai, chay, UowManager, Tenant, DongHo, new GuidBaoCaoGia(), Options.Create(tuyChon),
+                Metrics, boSo, NhatKyDoiChieu);
 
             Admin = HaTangBaoCao.Noi(
                 new ReportAdminAppService(

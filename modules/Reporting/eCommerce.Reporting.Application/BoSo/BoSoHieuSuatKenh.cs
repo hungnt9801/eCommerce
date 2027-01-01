@@ -7,8 +7,9 @@ namespace eCommerce.Reporting;
 
 /// <summary>
 /// Bộ so hiệu suất kênh (`REP-003-arch` §5.6): tính lại ô bằng đúng hàm của bộ ghi (<see cref="DocOKenh"/>, kể cả sự kiện của
-/// ảnh đã chốt), rồi so bằng <see cref="DoiChieuOKenh"/>. Bên gọi đã giữ khoá đối chiếu hoặc khoá chốt kỳ, nên UoW đọc tiền
-/// hoàn mở sau khoá. Khoản hoàn sai dữ liệu thì ném `0005`: kỳ không chốt (`D-749`, `D-750`).
+/// ảnh đã chốt), rồi so bằng <see cref="DoiChieuOKenh"/>. Đối chiếu gọi dưới khoá đối chiếu. Chốt kỳ gọi TRƯỚC khoá
+/// (§5.7.4), nên kết nối riêng để đọc tiền hoàn mở khi chưa giữ khoá nào của báo cáo. Khoản hoàn sai dữ liệu thì ném `0005`:
+/// kỳ không chốt (`D-749`, `D-750`).
 /// </summary>
 [ExposeServices(typeof(IBoSoO))]
 public class BoSoHieuSuatKenh : IBoSoO, ITransientDependency

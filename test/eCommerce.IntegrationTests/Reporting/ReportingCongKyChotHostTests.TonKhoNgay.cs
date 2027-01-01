@@ -289,6 +289,7 @@ public partial class ReportingCongKyChotHostTests
         var (tenant, ngay) = (await TenantTonMoiAsync(), NgayMoi());
         var kho = await KhoTonAsync(tenant);
         await NhapAsync(tenant, kho, "A", 100, ngay);
+        await GhiTuLauAsync(tenant);
         await RebuildTonNgayAsync(tenant, ngay, ngay.AddDays(1));
         await TrongUowAsync(sp => ChotAsync(sp, ngay), tenant);
 

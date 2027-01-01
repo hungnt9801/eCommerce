@@ -32,9 +32,9 @@ public interface ICongKyChot
     Task GiuDeDoiChieuAsync(CancellationToken ct = default);
 
     /// <summary>
-    /// ĐỌC, KHÔNG KHOÁ: các kỳ `DaChot` của tenant, không theo dõi entity. Cho đối chiếu, đường đọc báo cáo và bước kiểm rẻ
-    /// trước khoá của chốt kỳ (chỉ quyết định có quét số dư sớm; mọi phép kiểm vẫn chạy lại dưới khoá). Đường ghi `Rpt*` phải
-    /// dùng <see cref="GiuDeGhiAsync"/>.
+    /// ĐỌC, KHÔNG KHOÁ: các kỳ `DaChot` của tenant, không theo dõi entity. Cho đối chiếu, đường đọc báo cáo và lượt so trước
+    /// khoá của chốt kỳ (danh sách đó được đọc lại và so dưới khoá, `REP-003-arch` §5.7.4). Đường ghi `Rpt*` phải dùng
+    /// <see cref="GiuDeGhiAsync"/>.
     /// </summary>
     Task<IReadOnlyList<KyDaChot>> DocKyDaChotAsync(CancellationToken ct = default);
 }

@@ -35,8 +35,8 @@ public partial class Rep003LanKenhTests
         bo.DongHo.Now = Luc(homNay, 4.6);
         var cong = new CongKyChotGia(bo.KyChot);
         var doiChieu = new DoiChieuBaoCaoService(
-            bo.Luot, bo.Lech, cong, bo.Uow, new TenantBaoCaoGia(), bo.DongHo, new GuidBaoCaoGia(), Options.Create(bo.TuyChon),
-            bo.Metrics, new ServiceCollection().AddTransient<IBoSoO>(_ => BoSo(bo)).BuildServiceProvider(),
+            bo.Luot, bo.Lech, cong, new CongDauVanGia(), new SoCaiBaoCaoGia(), Exec, bo.Uow, new TenantBaoCaoGia(), bo.DongHo,
+            new GuidBaoCaoGia(), Options.Create(bo.TuyChon), bo.Metrics, new ServiceCollection().AddTransient<IBoSoO>(_ => BoSo(bo)).BuildServiceProvider(),
             NullLogger<DoiChieuBaoCaoService>.Instance);
 
         return new DoiChieuDem(

@@ -1,5 +1,7 @@
 using System.Data;
 using System.Data.Common;
+using System.Diagnostics;
+using eCommerce.Inventory.Reporting;
 using eCommerce.Kernel.Data;
 using eCommerce.Kernel.Observability;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,29 +11,65 @@ using Volo.Abp;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Domain.Services;
 using Volo.Abp.Guids;
+using Volo.Abp.Linq;
 using Volo.Abp.MultiTenancy;
 using Volo.Abp.Timing;
 using Volo.Abp.Uow;
 
 namespace eCommerce.Reporting;
 
-/// <summary>Kết quả đối chiếu một khoảng: số tổng, số dòng đã đóng theo phép chiếu và số đo của bộ so tồn ngày.</summary>
-public sealed record KetQuaDoiChieuKhoang(
-    KetQuaDoiChieuDto KetQua, IReadOnlyDictionary<RepProjection, int> DaDong, ThoiGianSoTon ThoiGianSoTon);
+/// <summary>Kết quả đối chiếu một khoảng: số tổng và số dòng đã đóng theo phép chiếu.</summary>
+public sealed record KetQuaDoiChieuKhoang(KetQuaDoiChieuDto KetQua, IReadOnlyDictionary<RepProjection, int> DaDong);
+
+/// <summary>
+/// Kết quả lượt so TRƯỚC khoá của chốt kỳ (`REP-003-arch` §5.7.4) cùng mọi thứ phải còn nguyên dưới khoá.
+/// </summary>
+/// <param name="BatDauUtc">Giờ bắt đầu so: bút toán kho ghi từ khoảng này trở đi có thể chưa được so.</param>
+/// <param name="DauVan">Dấu vân đọc trước vòng so cuối, đã xác nhận không đổi khi vòng đó xong.</param>
+/// <param name="ThoiGianSo">Mọi vòng so, gồm cả đọc dấu vân.</param>
+/// <param name="SoNgaySoLai">Số ngày khác nhau trong kỳ được so lại ở vòng 2 hoặc 3.</param>
+/// <param name="DocLaiSoDu">Có vòng so lại `TonKhoNgay`, tức là quét lại số dư.</param>
+public sealed record KetQuaSoTruoc(
+    DateTime BatDauUtc,
+    IReadOnlyList<KyDaChot> KyChot,
+    PhamViDauVan PhamVi,
+    IReadOnlyList<DauVanO> DauVan,
+    IReadOnlyDictionary<(RepProjection Projection, DateOnly Ngay), KetQuaNgayGon> KetQua,
+    ThoiGianSoTon ThoiGianSoTon,
+    TimeSpan ThoiGianSo,
+    int SoVong,
+    int SoNgaySoLai,
+    bool DocLaiSoDu)
+{
+    /// <summary>Lệch của kết quả CUỐI CÙNG: vòng trước lệch mà so lại đã khớp thì không tính.</summary>
+    public int TongSoLech => KetQua.Values.Sum(x => x.SoLech);
+}
 
 /// <summary>
 /// **LÕI ĐỐI CHIẾU** (`REP-003-arch` §5.6). Không `[Authorize]`: quyền kiểm ở bên gọi (app service; worker đêm không có
-/// principal). Bên gọi mở UoW transactional, giữ <see cref="ICongKyChot.GiuDeDoiChieuAsync"/> trước, và gọi
-/// <see cref="LuuDoiChieuAsync"/> sau.
+/// principal). Bên gọi mở UoW transactional. Mọi đường GHI dòng lệch chạy sau <see cref="ICongKyChot.GiuDeDoiChieuAsync"/> và
+/// trước <see cref="LuuDoiChieuAsync"/>.
 /// </summary>
 public class DoiChieuBaoCaoService : DomainService
 {
     /// <summary>Số dòng lệch MỚI tối đa ghi cho một (phép chiếu, ngày, loại) trong một lượt.</summary>
     public const int TranDongLechMoi = 200;
 
+    /// <summary>Số vòng so tối đa trước khoá của một lần chốt kỳ, tính cả vòng đầu (`D-755` (2)).</summary>
+    private const int SoVongSoToiDa = 3;
+
+    /// <summary>Mỗi câu chỉ hỏi chừng này `Id`: PostgreSQL giới hạn số tham số của một câu lệnh.</summary>
+    private const int SoIdMotCau = 1000;
+
+    /// <summary>Biên bút toán commit trễ khi hỏi sổ cái dưới khoá (`D-577` (2)); rộng hơn 5 phút của bộ ghi.</summary>
+    private static readonly TimeSpan BienButToanTre = TimeSpan.FromMinutes(15);
+
     private readonly IRepository<RepRunLog, Guid> _lanChay;
     private readonly IRepository<RepConsistencyCheck, Guid> _lech;
     private readonly ICongKyChot _congKyChot;
+    private readonly ICongDauVan _congDauVan;
+    private readonly IStockLedgerReportReader _soCai;
+    private readonly IAsyncQueryableExecuter _chay;
     private readonly IUnitOfWorkManager _uow;
     private readonly ICurrentTenant _tenant;
     private readonly IClock _dongHo;
@@ -45,6 +83,9 @@ public class DoiChieuBaoCaoService : DomainService
         IRepository<RepRunLog, Guid> lanChay,
         IRepository<RepConsistencyCheck, Guid> lech,
         ICongKyChot congKyChot,
+        ICongDauVan congDauVan,
+        IStockLedgerReportReader soCai,
+        IAsyncQueryableExecuter chay,
         IUnitOfWorkManager uow,
         ICurrentTenant tenant,
         IClock dongHo,
@@ -57,6 +98,9 @@ public class DoiChieuBaoCaoService : DomainService
         _lanChay = lanChay;
         _lech = lech;
         _congKyChot = congKyChot;
+        _congDauVan = congDauVan;
+        _soCai = soCai;
+        _chay = chay;
         _uow = uow;
         _tenant = tenant;
         _dongHo = dongHo;
@@ -68,41 +112,210 @@ public class DoiChieuBaoCaoService : DomainService
     }
 
     /// <summary>
-    /// Bộ so MỚI cho một lần chốt kỳ, chuẩn bị TRƯỚC khi giữ khoá kỳ chốt (`REP-003-arch` §5.6 bậc B1); đưa lại cho
-    /// <see cref="DoiChieuKhoangAsync"/>. <paramref name="quetTruoc"/> ⇒ từng bộ so đọc trước phần của mình cho ngày
-    /// <paramref name="tu"/>; lỗi đọc ném ra ngoài, kỳ không chốt.
+    /// CHỐT KỲ, TRƯỚC KHOÁ (`REP-003-arch` §5.7.4, `D-755`): so đủ mọi phép chiếu và mọi ngày của kỳ, giữ kết quả trong bộ nhớ.
+    /// Không khoá, không ghi. Ngày có dấu vân đổi trong lúc so thì so lại; đổi liên tục sau <see cref="SoVongSoToiDa"/> vòng ⇒
+    /// `Lock:0001`.
+    ///
+    /// 🚨 CẤM nạp entity ở đây: EF trả lại bản đang theo dõi, nên câu đọc dưới khoá sẽ thấy số cũ mà không báo.
     /// </summary>
-    public async Task<IReadOnlyDictionary<RepProjection, IBoSoO>> ChuanBiChotKyAsync(DateOnly tu, DateOnly den, bool quetTruoc)
+    public async Task<KetQuaSoTruoc> SoTruocKhoaAsync(DateOnly tu, DateOnly den)
     {
-        var boSo = BoSoMoi();
+        var moc = Stopwatch.GetTimestamp();
 
-        foreach (var bo in boSo.Values)
+        // Lấy giờ TRƯỚC câu đọc đầu tiên: bút toán commit trong lúc so cũng phải bị câu hỏi sổ cái dưới khoá bắt.
+        var batDauUtc = _dongHo.Now.ToUniversalTime();
+
+        // Đọc MỘT lần, trước dấu vân, dùng cho mọi vòng: điều kiện để dưới khoá so danh sách này là đủ (`D-769`).
+        var kyChot = await _congKyChot.DocKyDaChotAsync();
+        var dangMo = (await DocDongMoAsync(tu, den)).ToLookup(x => (x.Projection, x.Ngay));
+
+        var phamVi = PhamViDauVan.Tinh(tu, den, _tuyChon.Value.BaoCaoTonKhoKenh);
+        var dsProjection = DanhSachCanSo(null);
+        var ketQua = new Dictionary<(RepProjection Projection, DateOnly Ngay), KetQuaNgayGon>();
+        var thoiGianTon = new ThoiGianSoTon();
+        var daSoLai = new HashSet<DateOnly>();
+        var docLaiSoDu = false;
+        var soVong = 1;
+
+        IReadOnlyList<DateOnly> moiPhepChieu =
+            Enumerable.Range(0, den.DayNumber - tu.DayNumber + 1).Select(tu.AddDays).ToList();
+        IReadOnlyList<DateOnly> chiVongQuay = [];
+        var dauVan = await _congDauVan.DocAsync(phamVi);
+
+        while (true)
         {
-            if (quetTruoc)
+            foreach (var p in dsProjection)
             {
-                await bo.QuetTruocAsync(tu);
+                IReadOnlyList<DateOnly> cacNgay =
+                    p == RepProjection.VongQuay ? moiPhepChieu.Concat(chiVongQuay).Order().ToList() : moiPhepChieu;
+
+                // Mỗi đoạn một bộ so MỚI: bộ so giữ số dư và giá vốn theo khoảng ngày liền nhau.
+                foreach (var doan in TapNgayDoiChieu.ChiaDoanLien(cacNgay))
+                {
+                    var boSo = TaoBoSo(p);
+
+                    foreach (var ngay in doan)
+                    {
+                        // Rút gọn ngay: kỳ lệch hết có thể tới hàng triệu dòng lệch.
+                        ketQua[(p, ngay)] = SoDoiChieu.Gon(
+                            await boSo.SoNgayAsync(ngay, doan[^1], kyChot), dangMo[(p, ngay)].ToList(), TranDongLechMoi);
+                    }
+
+                    thoiGianTon.Cong(boSo.ThoiGian);
+                }
             }
 
-            // Chỉ đặt cờ: tác vụ đọc đầu tiên bắt đầu trong lượt so, sau khi bên gọi đã giữ khoá kỳ chốt.
-            bo.BatDocTruoc(den);
+            var docLai = await _congDauVan.DocAsync(phamVi);
+            (moiPhepChieu, chiVongQuay) = phamVi.NgaySoLai(dauVan, docLai);
+
+            if (moiPhepChieu.Count == 0 && chiVongQuay.Count == 0)
+            {
+                break;
+            }
+
+            if (soVong == SoVongSoToiDa)
+            {
+                throw KhongChotDuoc(
+                    $"Số báo cáo của kỳ đổi liên tục, đã đối chiếu {SoVongSoToiDa} lượt vẫn còn đổi — chờ lượt tổng hợp xong rồi chốt lại.");
+            }
+
+            soVong++;
+            dauVan = docLai;
+            daSoLai.UnionWith(moiPhepChieu);
+            daSoLai.UnionWith(chiVongQuay);
+            docLaiSoDu |= moiPhepChieu.Count > 0 && dsProjection.Contains(RepProjection.TonKhoNgay);
         }
 
-        return boSo;
+        return new KetQuaSoTruoc(
+            batDauUtc, kyChot, phamVi, dauVan, ketQua, thoiGianTon, Stopwatch.GetElapsedTime(moc), soVong, daSoLai.Count, docLaiSoDu);
     }
 
+    /// <summary>
+    /// CHỐT KỲ, DƯỚI KHOÁ kỳ chốt và khoá đối chiếu: những gì <paramref name="so"/> dựa vào có còn nguyên không. Có gì đổi ⇒
+    /// `Lock:0001`, KHÔNG so lại: thời gian giữ khoá không được phụ thuộc số ngày đổi.
+    /// </summary>
+    /// <returns>Thời gian đọc dấu vân.</returns>
+    public async Task<TimeSpan> KiemConNguyenAsync(KetQuaSoTruoc so)
+    {
+        ArgumentNullException.ThrowIfNull(so);
+
+        // `BoNapDon` tra ngày fact của đơn ở MỌI ngày, nhưng ngày ngoài khoảng của dấu vân chỉ đổi kết quả khi thuộc kỳ đã chốt,
+        // mà fact của kỳ đã chốt không ai ghi được. Vì vậy so danh sách kỳ thay cho lấy dấu vân mọi ngày (`D-769`). Phải so cả
+        // `ChotLucUtc`: kỳ mở rồi chốt lại vẫn giữ `Id`.
+        var kyChot = await _congKyChot.DocKyDaChotAsync();
+
+        if (!kyChot.ToHashSet().SetEquals(so.KyChot))
+        {
+            throw KhongChotDuoc("Danh sách kỳ đã chốt vừa đổi trong lúc đối chiếu — chốt lại.");
+        }
+
+        var moc = Stopwatch.GetTimestamp();
+        var dauVan = await _congDauVan.DocAsync(so.PhamVi);
+        var thoiGian = Stopwatch.GetElapsedTime(moc);
+
+        if (!dauVan.ToHashSet().SetEquals(so.DauVan))
+        {
+            throw KhongChotDuoc("Số báo cáo của kỳ vừa đổi sau khi đối chiếu — chốt lại.");
+        }
+
+        // Hỏi SAU CÙNG: khoá kỳ chốt không chặn sổ cái, hỏi muộn thì thấy được nhiều bút toán hơn. Luôn hỏi, kể cả khi công tắc
+        // `REP-003` tắt (`D-755` (2)).
+        var hetKyUtc = NgayKinhDoanh.KetThucUtc(so.PhamVi.Den, _tuyChon.Value.GioLechUtc);
+
+        if (await _soCai.GetEarliestOccurredAsync(so.BatDauUtc - BienButToanTre, hetKyUtc) is not null)
+        {
+            throw KhongChotDuoc(
+                $"Có bút toán kho mới ghi vào kỳ, kể cả bút toán ghi trong {BienButToanTre.TotalMinutes:0} phút trước lúc bắt đầu đối chiếu"
+                + $" — chờ {BienButToanTre.TotalMinutes:0} phút sau bút toán cuối rồi chốt lại.");
+        }
+
+        return thoiGian;
+    }
+
+    /// <summary>
+    /// CHỐT KỲ, DƯỚI KHOÁ, sau <see cref="KiemConNguyenAsync"/>: ghi kết quả so trước khoá. Chỉ đóng dòng đã mở TRƯỚC vòng so và
+    /// nay còn mở; dòng lượt khác mở sau đó giữ nguyên, để câu đếm của bên gọi thấy nó (`D-755` (5)). Bên gọi lưu.
+    /// </summary>
+    /// <returns>Số dòng đã đóng theo phép chiếu, cho <see cref="GhiNhanDaDong"/>.</returns>
+    public async Task<IReadOnlyDictionary<RepProjection, int>> GhiKetQuaAsync(KetQuaSoTruoc so)
+    {
+        ArgumentNullException.ThrowIfNull(so);
+
+        var dangMo = (await DocDongMoAsync(so.PhamVi.Tu, so.PhamVi.Den)).ToLookup(x => (x.Projection, x.Ngay));
+        var duocDong = new List<RepConsistencyCheck>();
+
+        foreach (var lo in so.KetQua.Values.SelectMany(x => x.IdDuocDong).Chunk(SoIdMotCau))
+        {
+            duocDong.AddRange(await _lech.GetListAsync(x => lo.Contains(x.Id) && x.ResolvedAtUtc == null));
+        }
+
+        var dongTheoNgay = duocDong.ToLookup(x => (x.Projection, x.FactDate));
+        var daDong = new Dictionary<RepProjection, int>();
+
+        foreach (var (khoa, gon) in so.KetQua.OrderBy(x => x.Key.Projection).ThenBy(x => x.Key.Ngay))
+        {
+            var (_, _, soDong) = await GhiDongLechAsync(
+                khoa.Projection, khoa.Ngay, BoDongDaMo(gon, dangMo[khoa]), dongTheoNgay[khoa].ToList(), runId: null);
+
+            daDong[khoa.Projection] = daDong.GetValueOrDefault(khoa.Projection) + soDong;
+        }
+
+        return daDong;
+    }
+
+    /// <summary>
+    /// Bỏ các lệch mà lượt đối chiếu khác vừa mở dòng trong lúc chốt kỳ so: chèn nữa là trùng unique dòng mở. Phần vượt trần
+    /// không được giữ nên không trừ được; <see cref="LechMoi.TongThat"/> khi đó là cận trên.
+    /// </summary>
+    private static KetQuaNgayGon BoDongDaMo(KetQuaNgayGon gon, IEnumerable<DongMo> dangMo)
+    {
+        if (gon.Moi.Count == 0)
+        {
+            return gon;
+        }
+
+        var daCo = dangMo.Select(x => (x.Kind, x.FactKey)).ToHashSet();
+
+        return gon with
+        {
+            Moi = gon.Moi
+                .Select(nhom =>
+                {
+                    var conLai = nhom.Dong.Where(x => !daCo.Contains((x.Kind, x.FactKey))).ToList();
+                    return nhom with { TongThat = nhom.TongThat - (nhom.Dong.Count - conLai.Count), Dong = conLai };
+                })
+                .Where(nhom => nhom.Dong.Count > 0)
+                .ToList()
+        };
+    }
+
+    /// <summary>Các dòng lệch đang mở của khoảng, chiếu cột nên không entity nào bị theo dõi.</summary>
+    private async Task<List<DongMo>> DocDongMoAsync(DateOnly tu, DateOnly den)
+    {
+        var q = await _lech.GetQueryableAsync();
+
+        return await _chay.ToListAsync(q
+            .Where(x => x.ResolvedAtUtc == null && x.FactDate >= tu && x.FactDate <= den)
+            .Select(x => new DongMo(x.Id, x.Projection, x.FactDate, x.MismatchKind, x.FactKey)));
+    }
+
+    /// <summary>Kỳ không chốt được vì có gì đó vừa đổi: `409`, không ghi gì, người dùng bấm lại.</summary>
+    internal static BusinessException KhongChotDuoc(string lyDo)
+        => new BusinessException(eCommerceConsts.ErrorCodes.KhongGianhDuocKhoa)
+            .WithData("khoa", ReportingLockKeys.TenKhongGian(ReportingLockKeys.KhongGianKyChot))
+            .WithData("lyDo", lyDo);
+
     /// <param name="projection">`null` ⇒ danh sách mặc định, cũng là danh sách chốt kỳ đối chiếu lại.</param>
-    /// <param name="boSoDaChuanBi">Bộ so của <see cref="ChuanBiChotKyAsync"/>; trống ⇒ lấy bộ so mới.</param>
     public async Task<KetQuaDoiChieuKhoang> DoiChieuKhoangAsync(
         DateOnly from,
         DateOnly to,
         RepProjection? projection,
         bool ghiRunLog,
-        Guid? requestedBy,
-        IReadOnlyDictionary<RepProjection, IBoSoO>? boSoDaChuanBi = null)
+        Guid? requestedBy)
     {
         var dsProjection = DanhSachCanSo(projection);
 
-        var boSo = boSoDaChuanBi ?? BoSoMoi();
+        var boSo = BoSoMoi();
 
         var luc = _dongHo.Now.ToUniversalTime();
         var soNgayKhoang = to.DayNumber - from.DayNumber + 1;
@@ -115,59 +328,48 @@ public class DoiChieuBaoCaoService : DomainService
         var soDongLechMoi = 0;
         var daDong = new Dictionary<RepProjection, int>();
 
-        try
+        foreach (var p in dsProjection)
         {
-            foreach (var p in dsProjection)
+            RepRunLog? run = null;
+
+            if (ghiRunLog)
             {
-                RepRunLog? run = null;
+                var runId = _guid.Create();
 
-                if (ghiRunLog)
-                {
-                    var runId = _guid.Create();
+                run = new RepRunLog(
+                    runId,
+                    RepRunLog.TenJob.Reconcile,
+                    p,
+                    from,
+                    to,
+                    soNgayKhoang,
+                    RepRunLog.LyDoHeThong.DoiChieu,
+                    requestedBy,
+                    RepIdempotency.Reconcile(_tenant.Id, p, runId));
 
-                    run = new RepRunLog(
-                        runId,
-                        RepRunLog.TenJob.Reconcile,
-                        p,
-                        from,
-                        to,
-                        soNgayKhoang,
-                        RepRunLog.LyDoHeThong.DoiChieu,
-                        requestedBy,
-                        RepIdempotency.Reconcile(_tenant.Id, p, runId));
+                run.BatDau(luc, null);
+                await _lanChay.InsertAsync(run);
+            }
 
-                    run.BatDau(luc, null);
-                    await _lanChay.InsertAsync(run);
-                }
+            for (var ngay = from; ngay <= to; ngay = ngay.AddDays(1))
+            {
+                var (soLech, soMoi, soDong) = await DoiChieuMotNgayAsync(Chon(boSo, p), ngay, to, kyChot, run?.Id);
 
-                for (var ngay = from; ngay <= to; ngay = ngay.AddDays(1))
-                {
-                    var (soLech, soMoi, soDong) = await DoiChieuMotNgayAsync(Chon(boSo, p), ngay, to, kyChot, run?.Id);
-
-                    soNgayDaSo++;
-                    soDongLech += soLech;
-                    soDongLechMoi += soMoi;
-                    daDong[p] = daDong.GetValueOrDefault(p) + soDong;
-
-                    if (run is not null)
-                    {
-                        run.GhiCuaSo(ngay, soLech);
-                    }
-                }
+                soNgayDaSo++;
+                soDongLech += soLech;
+                soDongLechMoi += soMoi;
+                daDong[p] = daDong.GetValueOrDefault(p) + soDong;
 
                 if (run is not null)
                 {
-                    run.HoanTat(luc);
-                    await _lanChay.UpdateAsync(run);
+                    run.GhiCuaSo(ngay, soLech);
                 }
             }
-        }
-        finally
-        {
-            // Không để tác vụ đọc trước sống lâu hơn lượt đối chiếu, kể cả khi lượt lỗi hay bị huỷ.
-            foreach (var bo in boSo.Values)
+
+            if (run is not null)
             {
-                await bo.DungDocTruocAsync();
+                run.HoanTat(luc);
+                await _lanChay.UpdateAsync(run);
             }
         }
 
@@ -179,8 +381,7 @@ public class DoiChieuBaoCaoService : DomainService
             SoDongDaDong = daDong.Values.Sum()
         };
 
-        return new KetQuaDoiChieuKhoang(
-            ketQua, daDong, boSo.GetValueOrDefault(RepProjection.TonKhoNgay)?.ThoiGian ?? new ThoiGianSoTon());
+        return new KetQuaDoiChieuKhoang(ketQua, daDong);
     }
 
     /// <summary>Phép chiếu mà một lượt đối chiếu hay một lượt so chỉ đọc đi qua.</summary>
@@ -210,7 +411,7 @@ public class DoiChieuBaoCaoService : DomainService
         return ket;
     }
 
-    /// <summary>Một bộ so MỚI của phép chiếu, cho bên tự đi từng ngày (L3).</summary>
+    /// <summary>Một bộ so MỚI của phép chiếu, cho bên tự đi từng đoạn ngày liền nhau (L3, chốt kỳ).</summary>
     public IBoSoO TaoBoSo(RepProjection projection) => Chon(BoSoMoi(), projection);
 
     /// <summary>Lấy mới mỗi lượt: bộ so giữ trạng thái giữa các ngày.</summary>

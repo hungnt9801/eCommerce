@@ -76,6 +76,7 @@ public partial class ReportingCongKyChotHostTests
         var kho = await KhoTonAsync(tenant);
         await NhapAsync(tenant, kho, "A", 1, ngay);
         await GieoGiaTonAsync(tenant, "A", 101m);
+        await GhiTuLauAsync(tenant);
 
         // R4: kỳ chưa có số `TonKhoNgay` thì chưa chốt được.
         await ChotBiChanAsync(tenant, ngay, ngay);
@@ -126,6 +127,7 @@ public partial class ReportingCongKyChotHostTests
         var kho = await KhoTonAsync(tenant);
         await NhapAsync(tenant, kho, dai, 3, ngay);
         await NhapAsync(tenant, kho, "KHONG-GIA", 5, ngay);
+        await GhiTuLauAsync(tenant);
         await RebuildTonNgayAsync(tenant, ngay, ngay);
         await RebuildVongQuayAsync(tenant, ngay, ngay);
 
@@ -155,6 +157,7 @@ public partial class ReportingCongKyChotHostTests
         var (tenant, ngay) = (await TenantDoiChieuAsync(), NgayMoi());
         var kho = await KhoTonAsync(tenant);
         await NhapAsync(tenant, kho, "A", 10, ngay);
+        await GhiTuLauAsync(tenant);
         await GieoGiaTonAsync(tenant, "A", 100m);
         await RebuildTonNgayAsync(tenant, ngay, ngay.AddDays(1));
 
@@ -189,12 +192,14 @@ public partial class ReportingCongKyChotHostTests
         var (dauM, cuoiM) = (new DateOnly(2023, 3, 1), new DateOnly(2023, 3, 31));
         var (dauSau, cuoiSau) = (cuoiM.AddDays(1), new DateOnly(2023, 4, 30));
         await NhapAsync(tenant, kho, "A", 5, dauM.AddDays(-9));
+        await GhiTuLauAsync(tenant);
         await RebuildTonNgayAsync(tenant, dauM, cuoiM);
         await RebuildVongQuayAsync(tenant, dauM, cuoiM);
         await ChotThatAsync(tenant, dauM, cuoiM);
         var anhCuoiM = BamAnhTon(await AnhTonNgayAsync(tenant, cuoiM));
 
         await NhapAsync(tenant, kho, "A", 10, dauM.AddDays(14));
+        await GhiTuLauAsync(tenant);
         await RebuildTonNgayAsync(tenant, dauSau, cuoiSau);
         await RebuildVongQuayAsync(tenant, dauSau, cuoiSau);
 
@@ -221,6 +226,7 @@ public partial class ReportingCongKyChotHostTests
         var (tenant, ngay) = (await TenantDoiChieuAsync(), NgayMoi());
         var kho = await KhoTonAsync(tenant);
         await NhapNhieuAsync(tenant, kho, ngay, Enumerable.Range(0, 500).Select(i => $"N{i:0000}"));
+        await GhiTuLauAsync(tenant);
         await RebuildTonNgayAsync(tenant, ngay, ngay);
         await SuaAsync(
             """
@@ -252,6 +258,7 @@ public partial class ReportingCongKyChotHostTests
         var (tenant, ngay) = (await TenantDoiChieuAsync(), NgayMoi());
         var kho = await KhoTonAsync(tenant);
         await NhapAsync(tenant, kho, "A", 2, ngay);
+        await GhiTuLauAsync(tenant);
         await GieoGiaTonAsync(tenant, "A", 100m);
         await RebuildTonNgayAsync(tenant, ngay, ngay);
         await RebuildVongQuayAsync(tenant, ngay, ngay);
@@ -305,8 +312,8 @@ public partial class ReportingCongKyChotHostTests
     }
 
     /// <summary>
-    /// `D-744` ⑥ (viii): bút toán lùi commit SAU lúc quét số dư, TRƯỚC lúc có khoá 3201 ⇒ quét lại dưới khoá, `0014`. Rào: một
-    /// lượt ghi giữ khoá SHARED nên chốt kỳ đứng ở `GiuDeChotAsync`, lúc đó lượt quét trước đã xong.
+    /// `D-744` ⑥ (viii), `D-755` ⑥ (vii): bút toán lùi commit SAU lượt so, TRƯỚC lúc có khoá 3201 ⇒ `409`, bấm lại thì `0014`.
+    /// Rào: một lượt ghi giữ khoá SHARED nên chốt kỳ đứng ở `GiuDeChotAsync`, lúc đó lượt so đã xong.
     /// </summary>
     [Fact]
     public async Task D744_viii_but_toan_lui_chen_giua_luot_quet_truoc_va_khoa__quet_lai__0014()
@@ -320,19 +327,26 @@ public partial class ReportingCongKyChotHostTests
         await NhapAsync(tenant, kho, "A", 10, ngay.AddDays(-1));
         await ghi.CommitAsync();
 
-        var loi = await Assert.ThrowsAsync<BusinessException>(() => chot);
+        // `D-755` (2), `D-768` (1): dưới khoá không quét lại, chỉ báo bấm lại; 0 dòng ghi.
+        var doi = await Assert.ThrowsAsync<BusinessException>(() => chot);
+        Assert.Contains("bút toán kho", LyDoBamLai(doi));
+        Assert.DoesNotContain(await KyTonAsync(tenant), x => x.Status == RepPeriodStatus.DaChot);
+        Assert.Empty(await LechTonAsync(tenant));
+
+        await GhiTuLauAsync(tenant);
+        var loi = await Assert.ThrowsAsync<BusinessException>(() => ChotThatAsync(tenant, ngay, ngay));
         Assert.Equal(ReportingErrorCodes.ConLechChuaXuLy, loi.Code);
         Assert.DoesNotContain(await KyTonAsync(tenant), x => x.Status == RepPeriodStatus.DaChot);
     }
 
     /// <summary>
-    /// Vế log của (viii): `0014` không có log "Chốt kỳ xong", nên `BalanceRescanned` đo bằng cặp bút toán lùi triệt tiêu nhau
-    /// (giữ rồi nhả): số dư không đổi, chốt được. Không chen ⇒ `False`.
+    /// Vế log của (viii): `0014` không có log "Chốt kỳ xong", nên dùng cặp bút toán lùi triệt tiêu nhau (giữ rồi nhả): lần đầu
+    /// `409`, số dư không đổi nên bấm lại chốt được.
     /// </summary>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task D744_viii_log_BalanceRescanned_dung_khi_co_but_toan_lui_chen_giua(bool chen)
+    public async Task D744_viii_log_BalanceRescanned_false__bam_lai_sau_but_toan_lui_chen_giua(bool chen)
     {
         var (tenant, ngay, kho) = await KyDaTinhSoAsync();
         var log = new NghePhep("Chốt kỳ xong " + ngay.ToString(CultureInfo.InvariantCulture));
@@ -350,8 +364,19 @@ public partial class ReportingCongKyChotHostTests
 
         await ghi.CommitAsync();
 
+        if (chen)
+        {
+            var doi = await Assert.ThrowsAsync<BusinessException>(() => chot);
+            Assert.Contains("bút toán kho", LyDoBamLai(doi));
+            Assert.DoesNotContain(await KyTonAsync(tenant), x => x.Status == RepPeriodStatus.DaChot);
+            await GhiTuLauAsync(tenant);
+            chot = ChotThatAsync(tenant, ngay, ngay);
+        }
+
         Assert.Equal(RepPeriodStatus.DaChot, (await chot).Status);
-        Assert.Contains($"BalanceRescanned {chen},", Assert.Single(log.Dong).Noi);
+
+        // Cả hai nhánh: lượt chốt được không có vòng so lại nào phải đọc lại số dư (`D-769`).
+        Assert.Contains("BalanceRescanned False,", Assert.Single(log.Dong).Noi);
     }
 
     /// <summary>Một kỳ một ngày đã tính số; bút toán gieo được lùi giờ GHI ra khỏi biên 15 phút của câu kiểm lại.</summary>

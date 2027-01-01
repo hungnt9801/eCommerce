@@ -269,6 +269,7 @@ public class DoiChieuDemTests
                 services.AddSingleton(Dem.Metrics);
                 services.AddSingleton<IUnitOfWorkManager>(Uow);
                 services.AddSingleton<ICongKyChot>(Cong);
+                services.AddSingleton<ICongDauVan>(new CongDauVanGia());
                 services.AddSingleton<IKhoaBaoCao>(new KhoaPgGia());
                 services.AddSingleton<IStockLedgerReportReader>(SoCai);
                 services.AddSingleton<ICostPriceLookup>(GiaVon);

@@ -5,7 +5,7 @@
 - Nhánh: `feat/gd3-wp33-bao-cao-ton-kenh`
 - **Chưa phủ đủ BR.** Tệp này ghi phần của lát `2` (schema + phép chiếu), `3` (cổng đọc sổ cái kho, §6), `4a` (tính tồn ngày,
   §7), `4b` (làn L1, §8), `5a` (lõi đối chiếu, §10), `5b` (đối chiếu đêm L3, §11), `5c` (hiệu năng, §14–§20), `6` (cổng đọc Sales,
-  ChannelHub, thuế, §21), `7a`, `7b` (kênh, §22–§24) và `8` (vòng quay, §25). Lát `8b`–`11` ở §27–§35.
+  ChannelHub, thuế, §21), `7a`, `7b` (kênh, §22–§24) và `8` (vòng quay, §25). Lát `8b`–`11` ở §27–§35, lát `8c` ở §36.
 
 ## 1. Phủ BR
 
@@ -999,14 +999,14 @@ Chạy ngày 30/12/2026 trên cây làm việc chưa commit, nền `9c5bef23`. L
 
 | Việc | Test | Tầng |
 |---|---|---|
-| (viii): bút toán lùi chen giữa lượt quét và khoá 3201 ⇒ `0014` | `D744_viii_but_toan_lui_chen_giua_luot_quet_truoc_va_khoa__quet_lai__0014` | `I` |
-| (viii), vế `BalanceRescanned` đúng và sai | `D744_viii_log_BalanceRescanned_dung_khi_co_but_toan_lui_chen_giua` (2 ca) | `I` |
-| Quét xong trước khoá; dưới khoá chỉ hỏi từ (lúc gửi câu quét − 15 phút), trước đầu ngày | `B1_quet_so_du_TRUOC_khoa__duoi_khoa_chi_kiem_lai_tu_luc_GUI_cau_quet_tru_15_phut` | `U` |
-| Có bút toán lùi ⇒ quét lại, `0014` | `B1_but_toan_lui_sau_luc_quet__quet_lai_duoi_khoa__0014` | `U` |
-| Log khi quét lại: `BalanceRescanned`, `BalanceMs` | `B1_quet_lai_thi_log_BalanceRescanned_va_BalanceMs_la_phan_duoi_khoa` | `U` |
-| `DurationMs`, `BalanceMs` không gồm lượt quét trước | `B1_DurationMs_va_BalanceMs_khong_gom_luot_quet_truoc` | `U` |
-| Kỳ hai ngày: một lượt quét, một câu kiểm lại | `B1_ky_hai_ngay__mot_luot_quet__mot_cau_kiem_lai_o_ngay_dau` | `U` |
-| Số quét trước dùng một lần, đúng ngày (thử thẳng trên bộ so) | `B1_bo_so__so_quet_truoc_dung_mot_lan`, `B1_bo_so__so_quet_cua_ngay_khac_khong_dung` | `U` |
+| (viii): bút toán lùi chen giữa lượt quét và khoá 3201 ⇒ `0014` **(thay bởi `8c`, §36)** | `D744_viii_but_toan_lui_chen_giua_luot_quet_truoc_va_khoa__quet_lai__0014` | `I` |
+| (viii), vế `BalanceRescanned` đúng và sai **(thay bởi `8c`, §36)** | `D744_viii_log_BalanceRescanned_dung_khi_co_but_toan_lui_chen_giua` (2 ca) | `I` |
+| Quét xong trước khoá; dưới khoá chỉ hỏi từ (lúc gửi câu quét − 15 phút), trước đầu ngày **(thay bởi `8c`, §36)** | `B1_quet_so_du_TRUOC_khoa__duoi_khoa_chi_kiem_lai_tu_luc_GUI_cau_quet_tru_15_phut` | `U` |
+| Có bút toán lùi ⇒ quét lại, `0014` **(thay bởi `8c`, §36)** | `B1_but_toan_lui_sau_luc_quet__quet_lai_duoi_khoa__0014` | `U` |
+| Log khi quét lại: `BalanceRescanned`, `BalanceMs` **(thay bởi `8c`, §36)** | `B1_quet_lai_thi_log_BalanceRescanned_va_BalanceMs_la_phan_duoi_khoa` | `U` |
+| `DurationMs`, `BalanceMs` không gồm lượt quét trước **(thay bởi `8c`, §36)** | `B1_DurationMs_va_BalanceMs_khong_gom_luot_quet_truoc` | `U` |
+| Kỳ hai ngày: một lượt quét, một câu kiểm lại **(thay bởi `8c`, §36)** | `B1_ky_hai_ngay__mot_luot_quet__mot_cau_kiem_lai_o_ngay_dau` | `U` |
+| Số quét trước dùng một lần, đúng ngày (thử thẳng trên bộ so) **(thay bởi `8c`, §36)** | `B1_bo_so__so_quet_truoc_dung_mot_lan`, `B1_bo_so__so_quet_cua_ngay_khac_khong_dung` | `U` |
 | Lỗi câu quét trước ⇒ ném, chưa xin khoá, không có kỳ | `B1_cau_quet_truoc_loi__nem_ra_ngoai__chua_xin_khoa__khong_co_ky` | `U` |
 | Không quét trước: cờ mốc giao tắt, kỳ chưa kết thúc | `B1_khong_quet_truoc__co_moc_giao_tat__loi_van_do_phep_kiem_duoi_khoa`, `B1_khong_quet_truoc__ky_chua_ket_thuc` | `U` |
 | Không quét trước: công tắc `REP-003` tắt | `TC46_viii_dong_lech_mo_cua_REP003__*` (có sẵn) | `U` |
@@ -1037,24 +1037,24 @@ Chạy bằng `tools/agents/negative-control.ps1` sau khi mã sản phẩm đư�
 
 | Mã dự kiến | Tệp:dòng | Đột biến | Lọc ca |
 |---|---|---|---|
-| NC-116 | `BoSo:117` | bỏ câu kiểm lại (luôn dùng số quét trước) | `I` `D744_viii_but_toan_lui` |
-| NC-117 | `BoSo:117` | như NC-116 | `U` `B1_but_toan_lui` |
-| NC-118 | `BoSo:117` | câu kiểm lại bỏ mốc đầu ngày (`null`) | `U` `B1_quet_so_du_TRUOC` |
-| NC-119 | `BoSo:21` | biên 15 phút còn 5 phút | `U` `B1_quet_so_du_TRUOC` |
-| NC-120 | `BoSo:61` | lúc quét lấy sau câu lệnh | `U` `B1_quet_so_du_TRUOC` |
-| NC-121 | `BoSo:113` | không bỏ số quét trước sau khi dùng | `U` `B1_bo_so__so_quet_truoc_dung_mot_lan` |
-| NC-122 | `BoSo:115` | bỏ điều kiện đúng ngày | `U` `B1_bo_so__so_quet_cua_ngay_khac` |
-| NC-123 | `BoSo:122` | không đặt `QuetLaiDuoiKhoa` | `U` `B1_quet_lai_thi_log` |
-| NC-124 | `BoSo:60` | lượt quét trước cộng vào `SoDu` | `U` `NFR013_log_chot_ky_xong__chi_sau_commit` |
-| NC-125 | `Svc:260` | xin khoá 3201 trước lượt quét | `U` `B1_quet_so_du_TRUOC` |
-| NC-126 | `Svc` dòng `GetElapsedTime(giuTu)` | `DurationMs` gồm lượt quét trước | `U` `B1_DurationMs` |
-| NC-127 | `Svc:515` | bỏ điều kiện công tắc `REP-003` | `U` `TC46_viii_dong_lech_mo` |
-| NC-128 | `Svc:515` | bỏ điều kiện cờ mốc giao | `U` `B1_khong_quet_truoc__co_moc_giao_tat` |
-| NC-129 | `Svc:515` | `to >= NgayHomNay()` thành `>` | `U` `B1_khong_quet_truoc__ky_chua_ket_thuc` |
-| NC-130 | `Svc:522` | giao khoảng không tính đầu mút | `U` `B1_ky_da_chot_giao_khoang` |
-| NC-131 | `DC:78` | không bao giờ quét trước | `U` `B1_quet_so_du_TRUOC` |
-| NC-132 | `DC:101` | bỏ qua bộ so đã chuẩn bị | `U` `B1_quet_so_du_TRUOC` |
-| NC-133 | `DC:101` | đối chiếu tay cũng quét trước | `U` `B1_doi_chieu_tay` |
+| NC-116 **(thay bởi `8c`, §36)** | `BoSo:117` | bỏ câu kiểm lại (luôn dùng số quét trước) | `I` `D744_viii_but_toan_lui` |
+| NC-117 **(thay bởi `8c`, §36)** | `BoSo:117` | như NC-116 | `U` `B1_but_toan_lui` |
+| NC-118 **(thay bởi `8c`, §36)** | `BoSo:117` | câu kiểm lại bỏ mốc đầu ngày (`null`) | `U` `B1_quet_so_du_TRUOC` |
+| NC-119 **(thay bởi `8c`, §36)** | `BoSo:21` | biên 15 phút còn 5 phút | `U` `B1_quet_so_du_TRUOC` |
+| NC-120 **(thay bởi `8c`, §36)** | `BoSo:61` | lúc quét lấy sau câu lệnh | `U` `B1_quet_so_du_TRUOC` |
+| NC-121 **(thay bởi `8c`, §36)** | `BoSo:113` | không bỏ số quét trước sau khi dùng | `U` `B1_bo_so__so_quet_truoc_dung_mot_lan` |
+| NC-122 **(thay bởi `8c`, §36)** | `BoSo:115` | bỏ điều kiện đúng ngày | `U` `B1_bo_so__so_quet_cua_ngay_khac` |
+| NC-123 **(thay bởi `8c`, §36)** | `BoSo:122` | không đặt `QuetLaiDuoiKhoa` | `U` `B1_quet_lai_thi_log` |
+| NC-124 **(thay bởi `8c`, §36)** | `BoSo:60` | lượt quét trước cộng vào `SoDu` | `U` `NFR013_log_chot_ky_xong__chi_sau_commit` |
+| NC-125 **(thay bởi `8c`, §36)** | `Svc:260` | xin khoá 3201 trước lượt quét | `U` `B1_quet_so_du_TRUOC` |
+| NC-126 **(thay bởi `8c`, §36)** | `Svc` dòng `GetElapsedTime(giuTu)` | `DurationMs` gồm lượt quét trước | `U` `B1_DurationMs` |
+| NC-127 **(thay bởi `8c`, §36)** | `Svc:515` | bỏ điều kiện công tắc `REP-003` | `U` `TC46_viii_dong_lech_mo` |
+| NC-128 (còn hiệu lực; hàm nay là `NenSoTruocAsync`) | `Svc:515` | bỏ điều kiện cờ mốc giao | `U` `B1_khong_quet_truoc__co_moc_giao_tat` |
+| NC-129 (còn hiệu lực; hàm nay là `NenSoTruocAsync`) | `Svc:515` | `to >= NgayHomNay()` thành `>` | `U` `B1_khong_quet_truoc__ky_chua_ket_thuc` |
+| NC-130 (còn hiệu lực; hàm nay là `NenSoTruocAsync`) | `Svc:522` | giao khoảng không tính đầu mút | `U` `B1_ky_da_chot_giao_khoang` |
+| NC-131 **(thay bởi `8c`, §36)** | `DC:78` | không bao giờ quét trước | `U` `B1_quet_so_du_TRUOC` |
+| NC-132 **(thay bởi `8c`, §36)** | `DC:101` | bỏ qua bộ so đã chuẩn bị | `U` `B1_quet_so_du_TRUOC` |
+| NC-133 **(thay bởi `8c`, §36)** | `DC:101` | đối chiếu tay cũng quét trước | `U` `B1_doi_chieu_tay` |
 
 ### 17.4 Chưa phủ / nợ
 
@@ -1127,6 +1127,8 @@ trang khi RAM ít là **giả thuyết, chưa đo**.
 
 ## 19. Lát `5c` bậc `B2`: đọc trước đúng một ngày kế (`REP-003-arch` §5.6, §9.1 ca (ix); `D-744`)
 
+**Thay bởi lát `8c` (§36):** `D-755` bỏ bậc `B2`. Tệp `BoSoTonKhoNgayDocTruocTests.cs` đã xoá theo `D-768` (6); số đo và đột biến dưới đây chỉ còn là lịch sử.
+
 Chạy ngày 30/12/2026 trên cây làm việc chưa commit, nền `03439dfd`. Lượt này **chưa** chạy đột biến và **chưa** đo hiệu năng
 (`NFR-013`, `NFR-002`). Đột biến chạy sau khi commit mã, ngày 31/12/2026: §19.5, §19.7.
 
@@ -1137,15 +1139,15 @@ Chạy ngày 30/12/2026 trên cây làm việc chưa commit, nền `03439dfd`. L
 
 | Việc | Test (tiền tố `D744_ix_`) | Tầng |
 |---|---|---|
-| Không lỗi: danh sách lệch bằng bản tuần tự; mỗi ngày đọc một lần; UoW `requiresNew`, không giao dịch; đúng tenant; bản thiếu phạm vi DI đọc tuần tự | `khong_loi__lech_bang_ban_tuan_tu__moi_ngay_doc_mot_lan__moi_luc_mot_tac_vu` | `U` |
-| Không đọc trước quá `denNgay` của `BatDocTruoc` và của lượt so | `khong_doc_truoc_qua_denNgay` (2 ca) | `U` |
-| Không đọc trước hôm nay | `khong_doc_truoc_hom_nay` | `U` |
-| Không bao giờ hai tác vụ | `khong_bao_gio_hai_tac_vu__ngay_ke_chi_bat_dau_khi_tac_vu_truoc_xong` | `U` |
-| Tác vụ lỗi: lỗi gốc ra đúng lượt ngày đó, không còn tác vụ | `tac_vu_loi__loi_goc_ra_dung_luot_cua_ngay_do__khong_con_tac_vu` | `U` |
-| Dừng đọc trước: huỷ rồi **chờ** dừng hẳn | `DungDocTruoc_huy_tac_vu_roi_CHO_no_dung_han` | `U` |
-| Lượt đối chiếu lỗi: chờ bộ so dừng rồi lỗi gốc mới ra | `luot_doi_chieu_loi__cho_bo_so_dung_doc_truoc_roi_loi_goc_moi_ra` | `U` |
-| Chỉ đường chốt kỳ bật đọc trước; đối chiếu tay không | `chi_chot_ky_bat_doc_truoc__doi_chieu_tay_khong` | `U` |
-| Host thật có đọc trước; ảnh ngày thứ hai hỏng ⇒ lỗi gốc ra, không chốt, sửa xong chốt được ngay | `tac_vu_doc_truoc_loi_o_ngay_thu_hai__loi_goc_ra_ngoai__ky_khong_chot` | `I` |
+| Không lỗi: danh sách lệch bằng bản tuần tự; mỗi ngày đọc một lần; UoW `requiresNew`, không giao dịch; đúng tenant; bản thiếu phạm vi DI đọc tuần tự **(thay bởi `8c`, §36)** | `khong_loi__lech_bang_ban_tuan_tu__moi_ngay_doc_mot_lan__moi_luc_mot_tac_vu` | `U` |
+| Không đọc trước quá `denNgay` của `BatDocTruoc` và của lượt so **(thay bởi `8c`, §36)** | `khong_doc_truoc_qua_denNgay` (2 ca) | `U` |
+| Không đọc trước hôm nay **(thay bởi `8c`, §36)** | `khong_doc_truoc_hom_nay` | `U` |
+| Không bao giờ hai tác vụ **(thay bởi `8c`, §36)** | `khong_bao_gio_hai_tac_vu__ngay_ke_chi_bat_dau_khi_tac_vu_truoc_xong` | `U` |
+| Tác vụ lỗi: lỗi gốc ra đúng lượt ngày đó, không còn tác vụ **(thay bởi `8c`, §36)** | `tac_vu_loi__loi_goc_ra_dung_luot_cua_ngay_do__khong_con_tac_vu` | `U` |
+| Dừng đọc trước: huỷ rồi **chờ** dừng hẳn **(thay bởi `8c`, §36)** | `DungDocTruoc_huy_tac_vu_roi_CHO_no_dung_han` | `U` |
+| Lượt đối chiếu lỗi: chờ bộ so dừng rồi lỗi gốc mới ra **(thay bởi `8c`, §36)** | `luot_doi_chieu_loi__cho_bo_so_dung_doc_truoc_roi_loi_goc_moi_ra` | `U` |
+| Chỉ đường chốt kỳ bật đọc trước; đối chiếu tay không **(thay bởi `8c`, §36)** | `chi_chot_ky_bat_doc_truoc__doi_chieu_tay_khong` | `U` |
+| Host thật có đọc trước; ảnh ngày thứ hai hỏng ⇒ lỗi gốc ra, không chốt, sửa xong chốt được ngay **(thay bởi `8c`, §36)** | `tac_vu_doc_truoc_loi_o_ngay_thu_hai__loi_goc_ra_ngoai__ky_khong_chot` | `I` |
 
 Sửa so với bản nháp của `be`: bỏ khẳng định `tuanTu.Rieng.DaDoc` rỗng (bộ so tuần tự không nối với cổng đó nên không đỏ được);
 ca `denNgay` tách hai chặn (bản nháp để hai giá trị bằng nhau, bỏ một chặn vẫn xanh); thêm khẳng định tenant; thêm ba ca
@@ -1197,20 +1199,20 @@ Lọc ca: `FullyQualifiedName~D744_ix_` kèm tên dưới đây.
 
 | Mã | Tệp | `-Find` | `-Replace` | Ca phải đỏ |
 |---|---|---|---|---|
-| NC-134 | `BoSo` | `await ((Task)t.Anh).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);` | `await Task.CompletedTask;` | `U` `DungDocTruoc_huy` |
-| NC-135 | `BoSo` | `await t.Huy.CancelAsync().ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);` | `await Task.CompletedTask;` | `U` `DungDocTruoc_huy` |
-| NC-136 | `DC` | `await bo.DungDocTruocAsync();` | `await Task.CompletedTask;` | `U` `luot_doi_chieu_loi` |
-| NC-137 | `BoSo` | `daLuu = await docTruoc.Anh.WaitAsync(ct);` | `_ = BatTacVuDocTruoc(ngay.AddDays(1)); daLuu = await docTruoc.Anh.WaitAsync(ct);` | `U` `khong_bao_gio_hai_tac_vu` |
-| NC-138 | `BoSo` | `ke <= cuoi && ke <= denNgay` | `ke <= denNgay` | `U` `khong_doc_truoc_qua_denNgay` |
-| NC-139 | `BoSo` | `ke <= cuoi && ke <= denNgay` | `ke <= cuoi` | `U` `khong_doc_truoc_qua_denNgay` |
-| NC-140 | `BoSo` | `ke < homNay)` | `ke <= homNay)` | `U` `khong_doc_truoc_hom_nay` |
-| NC-141 | `BoSo` | `.Change(tenantId);` | `.Change(null);` | `U` `khong_loi` |
-| NC-142 | `BoSo` | `requiresNew: true, isTransactional: false` | `requiresNew: false, isTransactional: false` | `U` `khong_loi` |
-| NC-143 | `BoSo` | `requiresNew: true, isTransactional: false` | `requiresNew: true, isTransactional: true` | `U` `khong_loi` |
-| NC-144 | `DC` | `bo.BatDocTruoc(den);` | `_ = den;` | `U` `chi_chot_ky_bat_doc_truoc` |
-| NC-145 | `DC` | `bo.BatDocTruoc(den);` | `_ = den;` | `I` `tac_vu_doc_truoc_loi` |
-| NC-146 | `DC` | `var boSo = boSoDaChuanBi ?? BoSoMoi();` | `var boSo = boSoDaChuanBi ?? await ChuanBiChotKyAsync(from, to, quetTruoc: false);` | `U` `chi_chot_ky_bat_doc_truoc` |
-| NC-147 | `BoSo` | `throw;` | `return [];` | `I` `tac_vu_doc_truoc_loi` |
+| NC-134 **(thay bởi `8c`, §36)** | `BoSo` | `await ((Task)t.Anh).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);` | `await Task.CompletedTask;` | `U` `DungDocTruoc_huy` |
+| NC-135 **(thay bởi `8c`, §36)** | `BoSo` | `await t.Huy.CancelAsync().ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);` | `await Task.CompletedTask;` | `U` `DungDocTruoc_huy` |
+| NC-136 **(thay bởi `8c`, §36)** | `DC` | `await bo.DungDocTruocAsync();` | `await Task.CompletedTask;` | `U` `luot_doi_chieu_loi` |
+| NC-137 **(thay bởi `8c`, §36)** | `BoSo` | `daLuu = await docTruoc.Anh.WaitAsync(ct);` | `_ = BatTacVuDocTruoc(ngay.AddDays(1)); daLuu = await docTruoc.Anh.WaitAsync(ct);` | `U` `khong_bao_gio_hai_tac_vu` |
+| NC-138 **(thay bởi `8c`, §36)** | `BoSo` | `ke <= cuoi && ke <= denNgay` | `ke <= denNgay` | `U` `khong_doc_truoc_qua_denNgay` |
+| NC-139 **(thay bởi `8c`, §36)** | `BoSo` | `ke <= cuoi && ke <= denNgay` | `ke <= cuoi` | `U` `khong_doc_truoc_qua_denNgay` |
+| NC-140 **(thay bởi `8c`, §36)** | `BoSo` | `ke < homNay)` | `ke <= homNay)` | `U` `khong_doc_truoc_hom_nay` |
+| NC-141 **(thay bởi `8c`, §36)** | `BoSo` | `.Change(tenantId);` | `.Change(null);` | `U` `khong_loi` |
+| NC-142 **(thay bởi `8c`, §36)** | `BoSo` | `requiresNew: true, isTransactional: false` | `requiresNew: false, isTransactional: false` | `U` `khong_loi` |
+| NC-143 **(thay bởi `8c`, §36)** | `BoSo` | `requiresNew: true, isTransactional: false` | `requiresNew: true, isTransactional: true` | `U` `khong_loi` |
+| NC-144 **(thay bởi `8c`, §36)** | `DC` | `bo.BatDocTruoc(den);` | `_ = den;` | `U` `chi_chot_ky_bat_doc_truoc` |
+| NC-145 **(thay bởi `8c`, §36)** | `DC` | `bo.BatDocTruoc(den);` | `_ = den;` | `I` `tac_vu_doc_truoc_loi` |
+| NC-146 **(thay bởi `8c`, §36)** | `DC` | `var boSo = boSoDaChuanBi ?? BoSoMoi();` | `var boSo = boSoDaChuanBi ?? await ChuanBiChotKyAsync(from, to, quetTruoc: false);` | `U` `chi_chot_ky_bat_doc_truoc` |
+| NC-147 **(thay bởi `8c`, §36)** | `BoSo` | `throw;` | `return [];` | `I` `tac_vu_doc_truoc_loi` |
 
 ### 19.6 Chưa phủ / nợ
 
@@ -1227,20 +1229,20 @@ Lọc ca: `FullyQualifiedName~D744_ix_` kèm tên dưới đây.
 
 | Mã | Đỏ vì |
 |---|---|
-| NC-134 | `DungDocTruocAsync` xong khi tác vụ còn chạy (`Assert.False`) |
-| NC-135 | tác vụ không thấy huỷ (`TimeoutException` sau 10 s) |
-| NC-136 | lượt lỗi ra ngay, không chờ bộ so dừng (`Assert.False`) |
-| NC-137 | ngày 3 bắt đầu đọc khi tác vụ ngày 2 chưa xong |
-| NC-138 | đọc quá `denNgay` của `BatDocTruoc` (ca `2, 4`) |
-| NC-139 | đọc quá `denNgay` của lượt so (ca `4, 2`) |
-| NC-140 | đọc trước cả 29/12 (hôm nay) |
-| NC-141 | tenant lúc đọc trước là `null` |
-| NC-142 | UoW mở với `requiresNew: false` |
-| NC-143 | UoW mở có giao dịch |
-| NC-144 | đường chốt kỳ không bật đọc trước |
-| NC-145 | Host thật: stack lỗi không còn `DocMotNgayAsync` |
-| NC-146 | đối chiếu tay bật đọc trước |
-| NC-147 | Host thật: nuốt lỗi ⇒ ảnh tồn rỗng ⇒ `BusinessException` (chốt bị từ chối vì lệch) thay cho lỗi gốc `InvalidCastException` |
+| NC-134 **(thay bởi `8c`, §36)** | `DungDocTruocAsync` xong khi tác vụ còn chạy (`Assert.False`) |
+| NC-135 **(thay bởi `8c`, §36)** | tác vụ không thấy huỷ (`TimeoutException` sau 10 s) |
+| NC-136 **(thay bởi `8c`, §36)** | lượt lỗi ra ngay, không chờ bộ so dừng (`Assert.False`) |
+| NC-137 **(thay bởi `8c`, §36)** | ngày 3 bắt đầu đọc khi tác vụ ngày 2 chưa xong |
+| NC-138 **(thay bởi `8c`, §36)** | đọc quá `denNgay` của `BatDocTruoc` (ca `2, 4`) |
+| NC-139 **(thay bởi `8c`, §36)** | đọc quá `denNgay` của lượt so (ca `4, 2`) |
+| NC-140 **(thay bởi `8c`, §36)** | đọc trước cả 29/12 (hôm nay) |
+| NC-141 **(thay bởi `8c`, §36)** | tenant lúc đọc trước là `null` |
+| NC-142 **(thay bởi `8c`, §36)** | UoW mở với `requiresNew: false` |
+| NC-143 **(thay bởi `8c`, §36)** | UoW mở có giao dịch |
+| NC-144 **(thay bởi `8c`, §36)** | đường chốt kỳ không bật đọc trước |
+| NC-145 **(thay bởi `8c`, §36)** | Host thật: stack lỗi không còn `DocMotNgayAsync` |
+| NC-146 **(thay bởi `8c`, §36)** | đối chiếu tay bật đọc trước |
+| NC-147 **(thay bởi `8c`, §36)** | Host thật: nuốt lỗi ⇒ ảnh tồn rỗng ⇒ `BusinessException` (chốt bị từ chối vì lệch) thay cho lỗi gốc `InvalidCastException` |
 
 Sau đột biến, cùng cây:
 
@@ -1673,7 +1675,7 @@ tenant mới, ngày cố định).
 | Giá vốn duyệt muộn, đủ chuỗi rebuild (`D-728` ⑥ (i)) | `G` · `D728_i_*` | `D728_i_gia_von_*` |
 | Cổng ghi `ICongGhiVongQuay` (§5.3) | — | `Lat8_cong_ghi_vong_quay__*`: đọc lại bằng EF đủ cột kể cả `null`, `CacCot` bằng model, ngoài giao dịch ném, tenant khác ném |
 | Làn đêm, worker, công tắc, khoá, khung giờ (BR-REP-003-014) | `L`; `ReportInventoryDailyWorkerTests` · `VongQuay_*`; `RepVanHanhAppServiceTests` · `REP003_R5_*`, `TC46_*` | `TC54_iv_*` |
-| Pool đầy lúc chốt kỳ (`D-746` ⑥; `Maximum Pool Size = 3`) | — | `D746_pool_day_*`: chốt ba ngày ⇒ `TimeoutException` từ tác vụ đọc trước, không `DaChot`; nhả tải, gọi lại ⇒ chốt được |
+| Pool đầy lúc chốt kỳ (`D-746` ⑥; `Maximum Pool Size = 3`) **(thay bởi `8c`, §36)** | — | `D746_pool_day_*`: chốt ba ngày ⇒ `TimeoutException` từ tác vụ đọc trước, không `DaChot`; nhả tải, gọi lại ⇒ chốt được |
 
 Ghi nhận khi viết ca `D728_i_gia_von_*`: giá trị đầu kỳ của vòng quay lấy từ ảnh ngày `PeriodStart − 1`. Chỉ tính lại ảnh từ
 `PeriodStart` sau khi duyệt giá vốn thì vòng quay vẫn `CostMissing`, đối chiếu khớp và chốt được. Đúng §5.4, không phải lỗi; ca tính
@@ -1753,7 +1755,7 @@ mọi bộ lọc ca khớp ít nhất một test. Dòng bằng chứng do `negat
 | NC-350 | `CongGhiVongQuay`: cổng ghi sai cột `DaysOfInventory` | `K8.Lat8_cong_ghi_vong_quay__doc_lai_*` | đỏ rồi xanh |
 | NC-351 | `CongGhiVongQuay`: `CacCot` thiếu `TenantId` | `K8.Lat8_cong_ghi_vong_quay__doc_lai_*` | đỏ rồi xanh |
 | NC-352 | `ChenLo`: cổng ghi nhận dòng tenant khác | `K8.Lat8_cong_ghi_vong_quay__ngoai_giao_dich_*` | đỏ rồi xanh |
-| NC-353 | `DoiChieuBaoCaoService`: chốt kỳ không đọc trước (pool đầy vẫn chốt) | `K8.D746_pool_day_*` | đỏ rồi xanh |
+| NC-353 **(thay bởi `8c`, §36)** | `DoiChieuBaoCaoService`: chốt kỳ không đọc trước (pool đầy vẫn chốt) | `K8.D746_pool_day_*` | đỏ rồi xanh |
 
 ### 25.4 Chưa phủ / nợ
 
@@ -2416,6 +2418,93 @@ lỗi biên dịch, tệp đích sạch sau từng ca. Bằng chứng lô: `arti
   biến. Ca (iii), (vii) vẫn khẳng định trên PostgreSQL.
 - `NC-470`, `NC-471` chỉ ca phản chiếu (`TC44_D757_*`) bắt: bỏ quyền ở một lớp thì lớp còn lại vẫn trả `403` qua HTTP.
 
+## 36. Lát `8c`: so trước khoá, xác nhận dưới khoá (`REP-003-arch` §5.7.4; `D-755`, `D-768`, `D-769`, `D-770`; `N342`, 02/01/2027)
+
+Đo trên cây làm việc chưa commit (phần sản phẩm commit 2 và test), nền `69f1e439`.
+
+### 36.1 Ca mới
+
+Ký hiệu: `U` = `RepVanHanhAppServiceTests.SoTruocKhoa.cs`; `T` = `Rep003SoTruocKhoaThuanTests.cs`; `I` = `ReportingCongKyChotHostTests.SoTruocKhoa.cs`
+(Host thật, PostgreSQL thật). Ca `I` chen bằng rào, không ngủ: lượt ghi giữ khoá SHARED để chốt kỳ đứng ở khoá 3201, hoặc cổng dấu vân bọc
+ngoài chạy việc chen ngay trước lần đọc thứ hai.
+
+| Luật | Ca | Tầng |
+|---|---|---|
+| `D-755` ⑥ (i) ô gộp đổi sau vòng so cuối ⇒ `409`, bấm lại `0014` | `D755_i_*` | `I` |
+| `D-755` ⑥ (ii) ô gộp và ô kênh đổi trong lúc so; số mới sai ⇒ `0014`, đúng ⇒ chốt, hash bằng băm tính lại, `BalanceRescanned = true` | `D755_ii_*` (4 ca); `D755_vong_dau_khop_vong_so_lai_lech__*` | `I`, `U` |
+| `D-755` ⑥ (iii) sửa một cột giữ `Id` ⇒ dấu vân đổi, từng bảng trong năm bảng | `D755_iii_*` (5 ca) | `I` |
+| `D-755` ⑥ (iv) ảnh tồn tháng trước cùng quý đổi | `D755_iv_*`; `T` `PhamVi_lui_toi_dau_ky_*` | `I`, `T` |
+| `D-755` ⑥ (v) hai tenant và tenant trống; công tắc tắt chỉ đọc hai bảng; không UoW thì ném | `D755_v_*` | `I` |
+| `D-755` ⑥ (vi) dòng lệch mở sau vòng so thì giữ mở, `0014` | `D755_vi_*` | `I`, `U` |
+| `D-755` ⑥ (vii) bút toán lùi commit trước khoá ⇒ `409` | `D744_viii_but_toan_lui_*` (ca cũ, đổi theo `D-768` (1)); `D755_duoi_khoa_co_gi_doi__*` (hàng `so-cai`) | `I`, `U` |
+| `D-755` ⑥ (viii), `D-769` ⑥ (i)(iii) kỳ khác được mở lại, hoặc mở rồi chốt lại, trong lúc so ⇒ `409` | `D769_i_iii_*` (2 ca); `D755_duoi_khoa_co_gi_doi__*` (hàng `mo-ky`, `mo-roi-chot-lai`) | `I`, `U` |
+| `D-769` ⑥ (ii) fact ngoài khoảng đổi ⇒ vẫn chốt, một vòng | `D769_ii_*` | `I` |
+| `D-769` ⑥ (iv), ca (A), (B) | `D769_A_*`, `D769_B_*` | `U` |
+| Ca (C) mỗi đoạn một bộ so mới | `D755_C_*` | `U` |
+| Ca (D) còn thấy lệch mà DB hết dòng mở ⇒ `0014` | `D755_D_*`; `D755_luot_nay_con_thay_lech_*` | `I`, `U` |
+| Ca (E) đổi liên tục ⇒ `409` sau ba vòng, chưa xin khoá | `D755_E_*` | `U` |
+| Ca (F) chưa so không phải là không lệch | `D755_F_*` | `U` |
+| `D-755` (2) công tắc tắt vẫn hỏi sổ cái | `D755_cong_tac_tat__van_hoi_so_cai_*` | `U` |
+| `PhamViDauVan` (khoảng ngày, ngày so lại) và `SoDoiChieu.Gon` (trần, `SoLech`, dòng được đóng) | `T` (toàn tệp) | Unit |
+| `TC-85`: Host resolve được `ICongDauVan` | `TC85_Host_that_resolve_duoc_cong` (thêm một hàng) | `I` |
+
+### 36.2 Ca cũ đã đổi hoặc bỏ
+
+Chỉ theo danh sách `D-768`, `D-769`, `D-770`. So tên giữa `artifacts/agents/N342/*-truoc-8c.txt` và `dotnet test --list-tests` sau khi sửa.
+
+| Ca (tên trước) | Việc | Tên sau | Căn cứ |
+|---|---|---|---|
+| 8 hàm, 9 ca `BoSoTonKhoNgayDocTruocTests.D744_ix_*` | Xoá cả tệp | không có | `D-768` (6) |
+| `B1_bo_so__so_quet_truoc_dung_mot_lan` | Viết lại | `B1_bo_so__so_lai_cung_ngay__doc_so_du_moi_va_khong_hoi_so_cai` | `D-768` (5) |
+| `B1_bo_so__so_quet_cua_ngay_khac_khong_dung` | Viết lại | `B1_moi_vong_so_doc_so_du_moi__khong_dung_so_cua_vong_truoc` | `D-768` (5) |
+| `B1_quet_lai_thi_log_BalanceRescanned_va_BalanceMs_la_phan_duoi_khoa` | Lần đầu `409`, bấm lại; `BalanceRescanned = false` | `B1_bam_lai_sau_but_toan_lui__log_BalanceRescanned_false__BalanceMs_cua_luot_bam_lai` | `D-768` (1), `D-769` |
+| `B1_DurationMs_va_BalanceMs_khong_gom_luot_quet_truoc` | Đổi ba khẳng định | `B1_DurationMs_khong_gom_phan_so_truoc_khoa` | `D-770` |
+| `D744_viii_log_BalanceRescanned_dung_khi_co_but_toan_lui_chen_giua` (2 ca) | Nhánh chen: `409`, bấm lại; cả hai nhánh `False` | `D744_viii_log_BalanceRescanned_false__bam_lai_sau_but_toan_lui_chen_giua` | `D-768` (1), `D-769` |
+| `D744_ix_tac_vu_doc_truoc_loi_o_ngay_thu_hai__*` | Bỏ khẳng định khung `DocMotNgayAsync`, thêm `GhiTuLauAsync` | `D744_ix_loi_doc_anh_ton_o_ngay_thu_hai__*` | `D-768` (4), (7) |
+| `D746_pool_day_luc_chot_ba_ngay__loi_ra_ngoai__ky_khong_chot__*` | Vế đầu thành "pool đầy vẫn chốt được" | `D746_pool_day_luc_chot_ba_ngay__van_chot_duoc__duoi_khoa_khong_mo_ket_noi_thu_hai` | `D-768` (2) |
+
+Đổi tại chỗ, giữ tên: `D744_viii_but_toan_lui_*`, `B1_but_toan_lui_*`, `TC80_chot_ky_CHO_*`, `TC42_iii_kenh__*` (lần đầu `409`, bấm lại); `B1_quet_so_du_TRUOC_*`,
+`B1_ky_hai_ngay__*` (mốc câu hỏi sổ cái sang hết `ToDate`); `NFR013_log_chot_ky_xong__chi_sau_commit__*` (hai dòng theo bảng §5.7.4); các ca ở
+`D-768` (7) chỉ thêm `GhiTuLauAsync`. Ca `I` `NFR013_log_chot_ky_xong_chi_ra_*` không phải sửa.
+
+Hạ tầng test (không đổi khẳng định): `CongDauVanGia`; ba chỗ dựng `DoiChieuBaoCaoService`; `DoiChieuDemTests` đăng ký `ICongDauVan`;
+`NgayMoi()` của `ReportingCongKyChotHostTests` bỏ qua ngày cuối kỳ vòng quay. Lý do của dòng cuối: ca mới dùng thêm ngày nên
+`TC53_nhap_lui_vao_ky_chot_*` (không tính vòng quay) nhận trúng Chủ nhật và `0014`. Đã đo tạm: ép ngày 14/01/2024 thì log ghi lệch
+`vong-quay`, loại `SoDong`, khoá `T` (`D-723` (3), có từ lát `8`), không phải lỗi của `8c`.
+
+### 36.3 Số đo
+
+| Lệnh | Kết quả |
+|---|---|
+| `dotnet build eCommerce.slnx --no-incremental` | 0 error; 7 warning (bằng nền) |
+| `dotnet test test/eCommerce.Tests` | 7343/7343 (nền 7320; bỏ 9 ca `D-768` (6), thêm 32 ca), 0 skip |
+| `dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~ReportingCongKyChot\|FullyQualifiedName~PostgreSqlWp26\|FullyQualifiedName~PostgreSqlWp33"` | 364/364, 0 skip, 13 phút 2 giây |
+| `dotnet test test/eCommerce.IntegrationTests --list-tests` | 1519 ca (trước 8c: 1501; thêm 18) |
+
+Cả bộ integration và đo lại `NFR-013` (`D-745` (6)) **chưa chạy** trong lượt này.
+
+### 36.4 Đối chứng âm (`NC-486` … `NC-510`)
+
+Script lô: `tools/probe-rep003-nc8c.ps1` (`-LietKe` in số chỗ khớp: 25/25 mỗi ca đúng một chỗ). Script từ chối chạy khi tệp đích chưa
+commit, nên cả lô chỉ chạy được **sau** commit 2. Lượt này chạy thử một ca, `NC-489`: đỏ 5/5 ca (không lỗi biên dịch), khôi phục xanh 5/5.
+**24 ca còn lại chưa chạy**; chưa có bằng chứng đỏ, xanh.
+
+| Nhóm | Mã |
+|---|---|
+| `D-755` ⑥ sáu điều kiện | `NC-486` (đọc dấu vân dưới khoá), `NC-487`, `NC-488` (ô gộp, ô kênh đọc có theo dõi), `NC-489` (`xmin`), `NC-490` (phủ thiếu ngày), `NC-491` (đóng cả dòng mở sau), `NC-492` … `NC-495` (câu hỏi sổ cái) |
+| `D-768` ⑥ (iii) | `NC-496`, `NC-497`; cùng `NC-492` … `NC-495` |
+| `D-769` ⑥ | `NC-498` (bỏ so kỳ), `NC-499` (chỉ so `Id`), `NC-500` (fact mọi ngày), `NC-501` (B), `NC-502` (A) |
+| Ca (C) … (F) | `NC-503` (C), `NC-504` (D), `NC-505`, `NC-506` (E), `NC-507` (F) |
+| `D-755` (2) công tắc tắt | `NC-508` |
+| `D-770` (thay `NC-126`) | `NC-509`, `NC-510` |
+
+### 36.5 Chưa phủ / nợ
+
+- Đối chứng âm trừ `NC-489`, cả bộ integration, `NFR-013`: giao ORCH.
+- Lượt cache lạnh của câu dấu vân và lượt ghi đồng thời lúc đọc dấu vân: chưa đo (`REP-003-arch` §11).
+- `BoDongDaMo` (`TongThat` khi phần vượt trần trùng dòng lượt khác mở trong lúc chốt) không có ca: chỉ ảnh hưởng con số trong log của một
+  giao dịch đằng nào cũng lùi.
+
 ## Negative control
 | Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
 |---|---|---|---|---|---|
@@ -2460,38 +2549,38 @@ lỗi biên dịch, tệp đích sạch sau từng ca. Bằng chứng lô: `arti
 | 2026-12-30 | NC-113 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/TinhTonNgay.cs:124 | DieuChinh += x.SoLuong; -> DieuChinh += 0m; | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Lat5c_vii_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-30 | NC-114 | modules/Reporting/eCommerce.Reporting.Application/BoGhi/BoGhiTonKhoNgay.cs:96 | await _chen.ChenAsync(dong, ct); -> await _anh.InsertManyAsync(dong, autoSave: true, cancellationToken: ct); | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~Lat5c_i_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-30 | NC-115 | modules/Reporting/eCommerce.Reporting.EntityFrameworkCore/ChenLo.cs:53 | if (dong.Any(x => x.TenantId != tenantId)) -> if (dong.Any(x => false)) | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~Lat5c_vi_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
-| 2026-12-30 | NC-117 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:117 | B1: bo cau kiem lai, luon dung so quet truoc | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_but_toan_lui | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
-| 2026-12-30 | NC-118 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:117 | B1: cau kiem lai bo moc dau ngay | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_quet_so_du_TRUOC | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
-| 2026-12-30 | NC-119 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:21 | B1: bien kiem lai 15 phut con 5 phut | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_quet_so_du_TRUOC | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
-| 2026-12-30 | NC-120 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:61 | B1: luc quet lay SAU cau lenh | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_quet_so_du_TRUOC | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
-| 2026-12-30 | NC-121 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:113 | B1: khong bo so quet truoc sau khi dung | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_bo_so__so_quet_truoc_dung_mot_lan | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
-| 2026-12-30 | NC-122 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:115 | B1: bo dieu kien dung ngay | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_bo_so__so_quet_cua_ngay_khac | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
-| 2026-12-30 | NC-123 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:122 | B1: khong dat QuetLaiDuoiKhoa | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_quet_lai_thi_log | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
-| 2026-12-30 | NC-124 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:60 | B1: luot quet truoc cong vao BalanceMs | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~NFR013_log_chot_ky_xong__chi_sau_commit | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
-| 2026-12-30 | NC-125 | modules/Reporting/eCommerce.Reporting.Application/ReportAdminAppService.cs:260 | B1: xin khoa 3201 truoc luot quet | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_quet_so_du_TRUOC | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
-| 2026-12-30 | NC-126 | modules/Reporting/eCommerce.Reporting.Application/ReportAdminAppService.cs:538 | B1: DurationMs gom ca luot quet truoc | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_DurationMs | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
-| 2026-12-30 | NC-127 | modules/Reporting/eCommerce.Reporting.Application/ReportAdminAppService.cs:515 | B1: bo dieu kien cong tac REP-003 khi quyet dinh quet truoc | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~TC46_viii_dong_lech_mo | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-117 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:117 | [thay boi 8c] B1: bo cau kiem lai, luon dung so quet truoc | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_but_toan_lui | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-118 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:117 | [thay boi 8c] B1: cau kiem lai bo moc dau ngay | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_quet_so_du_TRUOC | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-119 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:21 | [thay boi 8c] B1: bien kiem lai 15 phut con 5 phut | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_quet_so_du_TRUOC | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-120 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:61 | [thay boi 8c] B1: luc quet lay SAU cau lenh | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_quet_so_du_TRUOC | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-121 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:113 | [thay boi 8c] B1: khong bo so quet truoc sau khi dung | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_bo_so__so_quet_truoc_dung_mot_lan | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-122 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:115 | [thay boi 8c] B1: bo dieu kien dung ngay | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_bo_so__so_quet_cua_ngay_khac | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-123 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:122 | [thay boi 8c] B1: khong dat QuetLaiDuoiKhoa | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_quet_lai_thi_log | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-124 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:60 | [thay boi 8c] B1: luot quet truoc cong vao BalanceMs | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~NFR013_log_chot_ky_xong__chi_sau_commit | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-125 | modules/Reporting/eCommerce.Reporting.Application/ReportAdminAppService.cs:260 | [thay boi 8c] B1: xin khoa 3201 truoc luot quet | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_quet_so_du_TRUOC | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-126 | modules/Reporting/eCommerce.Reporting.Application/ReportAdminAppService.cs:538 | [thay boi 8c] B1: DurationMs gom ca luot quet truoc | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_DurationMs | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-127 | modules/Reporting/eCommerce.Reporting.Application/ReportAdminAppService.cs:515 | [thay boi 8c] B1: bo dieu kien cong tac REP-003 khi quyet dinh quet truoc | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~TC46_viii_dong_lech_mo | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-30 | NC-128 | modules/Reporting/eCommerce.Reporting.Application/ReportAdminAppService.cs:515 | B1: bo dieu kien co moc giao | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_khong_quet_truoc__co_moc_giao_tat | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-30 | NC-129 | modules/Reporting/eCommerce.Reporting.Application/ReportAdminAppService.cs:515 | B1: to >= hom nay thanh > | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_khong_quet_truoc__ky_chua_ket_thuc | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-30 | NC-130 | modules/Reporting/eCommerce.Reporting.Application/ReportAdminAppService.cs:522 | B1: giao khoang khong tinh dau mut | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_ky_da_chot_giao_khoang | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
-| 2026-12-30 | NC-131 | modules/Reporting/eCommerce.Reporting.Application/DoiChieuBaoCaoService.cs:78 | B1: khong bao gio quet truoc | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_quet_so_du_TRUOC | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
-| 2026-12-30 | NC-132 | modules/Reporting/eCommerce.Reporting.Application/DoiChieuBaoCaoService.cs:101 | B1: bo qua bo so da chuan bi | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_quet_so_du_TRUOC | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
-| 2026-12-30 | NC-133 | modules/Reporting/eCommerce.Reporting.Application/DoiChieuBaoCaoService.cs:101 | B1: doi chieu tay cung quet truoc | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_doi_chieu_tay | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
-| 2026-12-30 | NC-116 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:117 | B1: bo cau kiem lai, luon dung so quet truoc (PostgreSQL that) | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~D744_viii_but_toan_lui | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
-| 2026-12-31 | NC-134 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:171 | B2: BoDocTruocAsync khong cho tac vu doc truoc dung han | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~D744_ix_DungDocTruoc_huy | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
-| 2026-12-31 | NC-135 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:170 | B2: BoDocTruocAsync khong huy tac vu doc truoc | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~D744_ix_DungDocTruoc_huy | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
-| 2026-12-31 | NC-136 | modules/Reporting/eCommerce.Reporting.Application/DoiChieuBaoCaoService.cs:169 | B2: luot doi chieu khong dung doc truoc o finally | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~D744_ix_luot_doi_chieu_loi | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
-| 2026-12-31 | NC-137 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:113 | B2: tao tac vu ke truoc khi tac vu hien tai xong | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~D744_ix_khong_bao_gio_hai_tac_vu | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
-| 2026-12-31 | NC-138 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:121 | B2: bo chan denNgay cua BatDocTruoc | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~D744_ix_khong_doc_truoc_qua_denNgay | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
-| 2026-12-31 | NC-139 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:121 | B2: bo chan denNgay cua luot so | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~D744_ix_khong_doc_truoc_qua_denNgay | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
-| 2026-12-31 | NC-140 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:121 | B2: doc truoc ca hom nay | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~D744_ix_khong_doc_truoc_hom_nay | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
-| 2026-12-31 | NC-141 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:208 | B2: pham vi doc truoc khong doi ve tenant cua luot chot | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~D744_ix_khong_loi | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
-| 2026-12-31 | NC-142 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:209 | B2: UoW doc truoc khong requiresNew | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~D744_ix_khong_loi | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
-| 2026-12-31 | NC-143 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:209 | B2: UoW doc truoc co giao dich | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~D744_ix_khong_loi | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
-| 2026-12-31 | NC-144 | modules/Reporting/eCommerce.Reporting.Application/DoiChieuBaoCaoService.cs:86 | B2: chot ky khong bat doc truoc | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~D744_ix_chi_chot_ky_bat_doc_truoc | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
-| 2026-12-31 | NC-146 | modules/Reporting/eCommerce.Reporting.Application/DoiChieuBaoCaoService.cs:104 | B2: doi chieu tay cung bat doc truoc | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~D744_ix_chi_chot_ky_bat_doc_truoc | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
-| 2026-12-31 | NC-145 | modules/Reporting/eCommerce.Reporting.Application/DoiChieuBaoCaoService.cs:86 | B2: chot ky khong bat doc truoc (PostgreSQL that) | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~D744_ix_tac_vu_doc_truoc_loi | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
-| 2026-12-31 | NC-147 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:222 | B2: tac vu doc truoc nuot loi, tra anh ton rong (PostgreSQL that) | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~D744_ix_tac_vu_doc_truoc_loi | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-131 | modules/Reporting/eCommerce.Reporting.Application/DoiChieuBaoCaoService.cs:78 | [thay boi 8c] B1: khong bao gio quet truoc | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_quet_so_du_TRUOC | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-132 | modules/Reporting/eCommerce.Reporting.Application/DoiChieuBaoCaoService.cs:101 | [thay boi 8c] B1: bo qua bo so da chuan bi | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_quet_so_du_TRUOC | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-133 | modules/Reporting/eCommerce.Reporting.Application/DoiChieuBaoCaoService.cs:101 | [thay boi 8c] B1: doi chieu tay cung quet truoc | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~B1_doi_chieu_tay | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-30 | NC-116 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:117 | [thay boi 8c] B1: bo cau kiem lai, luon dung so quet truoc (PostgreSQL that) | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~D744_viii_but_toan_lui | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-134 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:171 | [thay boi 8c] B2: BoDocTruocAsync khong cho tac vu doc truoc dung han | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~D744_ix_DungDocTruoc_huy | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-135 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:170 | [thay boi 8c] B2: BoDocTruocAsync khong huy tac vu doc truoc | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~D744_ix_DungDocTruoc_huy | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-136 | modules/Reporting/eCommerce.Reporting.Application/DoiChieuBaoCaoService.cs:169 | [thay boi 8c] B2: luot doi chieu khong dung doc truoc o finally | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~D744_ix_luot_doi_chieu_loi | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-137 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:113 | [thay boi 8c] B2: tao tac vu ke truoc khi tac vu hien tai xong | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~D744_ix_khong_bao_gio_hai_tac_vu | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-138 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:121 | [thay boi 8c] B2: bo chan denNgay cua BatDocTruoc | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~D744_ix_khong_doc_truoc_qua_denNgay | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-139 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:121 | [thay boi 8c] B2: bo chan denNgay cua luot so | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~D744_ix_khong_doc_truoc_qua_denNgay | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-140 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:121 | [thay boi 8c] B2: doc truoc ca hom nay | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~D744_ix_khong_doc_truoc_hom_nay | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-141 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:208 | [thay boi 8c] B2: pham vi doc truoc khong doi ve tenant cua luot chot | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~D744_ix_khong_loi | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-142 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:209 | [thay boi 8c] B2: UoW doc truoc khong requiresNew | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~D744_ix_khong_loi | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-143 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:209 | [thay boi 8c] B2: UoW doc truoc co giao dich | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~D744_ix_khong_loi | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-144 | modules/Reporting/eCommerce.Reporting.Application/DoiChieuBaoCaoService.cs:86 | [thay boi 8c] B2: chot ky khong bat doc truoc | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~D744_ix_chi_chot_ky_bat_doc_truoc | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-146 | modules/Reporting/eCommerce.Reporting.Application/DoiChieuBaoCaoService.cs:104 | [thay boi 8c] B2: doi chieu tay cung bat doc truoc | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~D744_ix_chi_chot_ky_bat_doc_truoc | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-145 | modules/Reporting/eCommerce.Reporting.Application/DoiChieuBaoCaoService.cs:86 | [thay boi 8c] B2: chot ky khong bat doc truoc (PostgreSQL that) | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~D744_ix_tac_vu_doc_truoc_loi | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-147 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoTonKhoNgay.cs:222 | [thay boi 8c] B2: tac vu doc truoc nuot loi, tra anh ton rong (PostgreSQL that) | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~D744_ix_tac_vu_doc_truoc_loi | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-31 | NC-148 | modules/Sales/eCommerce.Sales.Application/Reporting/OrderReportReader.cs:292 | lat 6: dong dau theo OccurredAtUtc | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003CongLat6Tests.Dong_thu_hai | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-31 | NC-149 | modules/Sales/eCommerce.Sales.Application/Reporting/OrderReportReader.cs:291 | lat 6: bo luat dong dau | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003CongLat6Tests.Dong_thu_hai | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-31 | NC-150 | modules/Sales/eCommerce.Sales.Application/Reporting/OrderReportReader.cs:296 | lat 6: keyset bo loai con lai cua don con tro | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003CongLat6Tests.Trang_keyset | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
@@ -2698,7 +2787,7 @@ lỗi biên dịch, tệp đích sạch sau từng ca. Bằng chứng lô: `arti
 | 2026-12-31 | NC-350 | modules/Reporting/eCommerce.Reporting.EntityFrameworkCore/CongGhiVongQuay.cs:30 | lat 8 (PG) cong ghi: sai cot DaysOfInventory | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.Lat8_cong_ghi_vong_quay__doc_lai_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-31 | NC-351 | modules/Reporting/eCommerce.Reporting.EntityFrameworkCore/CongGhiVongQuay.cs:39 | lat 8 (PG) cong ghi: CacCot thieu TenantId | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.Lat8_cong_ghi_vong_quay__doc_lai_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-31 | NC-352 | modules/Reporting/eCommerce.Reporting.EntityFrameworkCore/ChenLo.cs:53 | lat 8 (PG) cong ghi: nhan dong tenant khac | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.Lat8_cong_ghi_vong_quay__ngoai_giao_dich_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
-| 2026-12-31 | NC-353 | modules/Reporting/eCommerce.Reporting.Application/DoiChieuBaoCaoService.cs:86 | lat 8 (PG) D-746: chot ky doc tuan tu (pool day van chot) | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.D746_pool_day_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2026-12-31 | NC-353 | modules/Reporting/eCommerce.Reporting.Application/DoiChieuBaoCaoService.cs:86 | [thay boi 8c] lat 8 (PG) D-746: chot ky doc tuan tu (pool day van chot) | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.D746_pool_day_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-31 | NC-354 | modules/Reporting/eCommerce.Reporting.Application/TongHopBaoCaoService.cs | lat 8b D-754: ctor OrderLine ve IRepository | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~D754_i_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-31 | NC-355 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoBanHang.cs | lat 8b D-754: agg ve IRepository | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~D754_i_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2026-12-31 | NC-356 | modules/Reporting/eCommerce.Reporting.Application/ReportAdminAppService.cs | lat 8b D-754: agg ve IRepository | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~D754_ii_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
@@ -2843,3 +2932,4 @@ lỗi biên dịch, tệp đích sạch sau từng ca. Bằng chứng lô: `arti
 | 2027-01-02 | NC-483 | modules/Reporting/eCommerce.Reporting.Application/XuatTep/TepHieuSuatKenh.cs:60 | tep kenh chon cau theo bo loc | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003Lat11Tests.Tep_kenh_khong_co_o | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2027-01-02 | NC-484 | modules/Reporting/eCommerce.Reporting.Application/InventoryTurnoverReportAppService.cs:306 | app service ton kho tinh kyCoSo theo dong da loc | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~Rep003XuatTepHttpTests.Tep_ton_kho__co_bo_loc | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2027-01-02 | NC-485 | modules/Reporting/eCommerce.Reporting.Application/ChannelPerformanceReportAppService.cs:136 | app service kenh tinh kyCoSo theo o da loc | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~Rep003XuatTepHttpTests.Tep_kenh__co_bo_loc | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-02 | NC-489 | modules/Reporting/eCommerce.Reporting.EntityFrameworkCore/CongDauVan.cs:116 | 8c D755(iii): dau van bo xmin | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.D755_iii | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |

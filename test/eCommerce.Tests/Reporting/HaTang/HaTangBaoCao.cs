@@ -551,3 +551,16 @@ public static class HaTangBaoCao
         return dich;
     }
 }
+
+/// <summary>
+/// Dấu vân giả của `ICongDauVan`: ca đặt trả gì theo số lần đọc (từ 1); mặc định rỗng, tức số không đổi giữa các lần đọc.
+/// </summary>
+public sealed class CongDauVanGia : ICongDauVan
+{
+    public int SoLanDoc { get; private set; }
+
+    public Func<int, PhamViDauVan, IReadOnlyList<DauVanO>> Tra { get; set; } = (_, _) => [];
+
+    public Task<IReadOnlyList<DauVanO>> DocAsync(PhamViDauVan phamVi, CancellationToken ct = default)
+        => Task.FromResult(Tra(++SoLanDoc, phamVi));
+}

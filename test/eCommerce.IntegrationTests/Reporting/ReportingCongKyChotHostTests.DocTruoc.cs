@@ -2,20 +2,20 @@ using eCommerce.Reporting;
 
 namespace eCommerce.IntegrationTests;
 
-/// <summary>`REP-003-arch` §5.6 bậc B2 (`D-744` ⑥ (ix)) trên Host thật + PostgreSQL.</summary>
+/// <summary>Lỗi đọc giữa kỳ trong lượt so trước khoá, trên Host thật + PostgreSQL (`D-744` ⑥ (ix), `D-768` (4)).</summary>
 public partial class ReportingCongKyChotHostTests
 {
     /// <summary>
-    /// `NaN` hợp lệ với `numeric(18,3)` nhưng không đọc được vào `decimal`: chỉ ảnh tồn ngày THỨ HAI hỏng, tức đúng ngày do
-    /// tác vụ đọc trước đọc. Khung `DocMotNgayAsync` trong stack chứng minh Host thật có đọc trước (hai tham số tuỳ chọn của
-    /// bộ so được DI cấp).
+    /// `NaN` hợp lệ với `numeric(18,3)` nhưng không đọc được vào `decimal`: chỉ ảnh tồn ngày THỨ HAI hỏng. Lỗi gốc phải ra
+    /// ngoài, kỳ không chốt và không dòng lệch nào còn lại.
     /// </summary>
     [Fact]
-    public async Task D744_ix_tac_vu_doc_truoc_loi_o_ngay_thu_hai__loi_goc_ra_ngoai__ky_khong_chot()
+    public async Task D744_ix_loi_doc_anh_ton_o_ngay_thu_hai__loi_goc_ra_ngoai__ky_khong_chot()
     {
         var (tenant, ngay) = (await TenantDoiChieuAsync(), NgayMoi());
         var kho = await KhoTonAsync(tenant);
         await NhapAsync(tenant, kho, "A", 5, ngay);
+        await GhiTuLauAsync(tenant);
         await RebuildTonNgayAsync(tenant, ngay, ngay.AddDays(2));
         await RebuildVongQuayAsync(tenant, ngay, ngay.AddDays(2));
         await SuaAsync(
@@ -25,7 +25,6 @@ public partial class ReportingCongKyChotHostTests
 
         var loi = await Assert.ThrowsAsync<InvalidCastException>(() => ChotThatAsync(tenant, ngay, ngay.AddDays(2)));
 
-        Assert.Contains("DocMotNgayAsync", loi.StackTrace);
         Assert.DoesNotContain(await KyTonAsync(tenant), x => x.Status == RepPeriodStatus.DaChot);
         Assert.Empty(await LechTonAsync(tenant));
 

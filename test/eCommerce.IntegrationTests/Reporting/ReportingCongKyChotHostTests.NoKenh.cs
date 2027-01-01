@@ -232,7 +232,13 @@ public partial class ReportingCongKyChotHostTests
         Assert.True(await DangChoKhoaAsync(ReportingLockKeys.KhongGianKyChot, chot), "Chốt kỳ không chờ lượt L2 còn mở.");
         await rao.CommitAsync();
         await l2;
-        var ky = await chot;
+
+        // `D-755` (2), `D-768` (1): ô kênh L2 vừa ghi chưa được so nên lượt này không chốt.
+        var doi = await Assert.ThrowsAsync<BusinessException>(() => chot);
+        Assert.Contains("vừa đổi sau khi đối chiếu", LyDoBamLai(doi));
+        Assert.DoesNotContain(await KyTonAsync(tenant), x => x.Status == RepPeriodStatus.DaChot);
+        Assert.Empty(await LechTonAsync(tenant));
+        var ky = await ChotThatAsync(tenant, ngay, ngay);
 
         var (luot, _, o) = await DocKenhAsync(tenant);
         Assert.Equal(RepRunStatus.Succeeded, Assert.Single(luot).Status);

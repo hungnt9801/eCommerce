@@ -263,13 +263,14 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
                 .WithData("lyDo", "Một lượt chốt kỳ KHÁC đang chạy — chờ rồi thử lại.");
         }
 
-        // Đọc số dư đầu kỳ TRƯỚC khoá để rút ngắn thời gian giữ khoá (`REP-003-arch` §5.6 bậc B1). Đọc, không so: bộ so kiểm lại
-        // dưới khoá và quét lại nếu có bút toán ghi lùi.
-        var boSo = await _doiChieu.ChuanBiChotKyAsync(
-            input.FromDate, input.ToDate, await NenQuetTruocAsync(input.FromDate, input.ToDate));
+        // So số liệu TRƯỚC khoá, dưới khoá chỉ xác nhận số đã so còn nguyên (`REP-003-arch` §5.7.4, `D-755`): lượt so dài hơn một
+        // phút, lượt ghi báo cáo không chờ được lâu vậy.
+        var so = await NenSoTruocAsync(input.FromDate, input.ToDate)
+            ? await _doiChieu.SoTruocKhoaAsync(input.FromDate, input.ToDate)
+            : null;
 
         // 🔒 Chờ mọi lượt ghi `Rpt*` đang mở commit, rồi chặn lượt ghi mới tới khi kỳ này commit. Phải đứng trước mọi phép kiểm
-        // kỳ và phép so số liệu: băm xong mà số còn đổi thì `SnapshotHash` sai (`D-572` (3)).
+        // kỳ và phép xác nhận: băm xong mà số còn đổi thì `SnapshotHash` sai (`D-572` (3)).
         await _congKyChot.GiuDeChotAsync();
         var giuTu = Stopwatch.GetTimestamp();
 
@@ -313,17 +314,23 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
                 .WithData("lyDo", "Khoảng ngày giao với một kỳ ĐÃ CHỐT khác.");
         }
 
+        // Bước kiểm trước khoá bảo chưa chốt được nên chưa so gì, mà giờ mọi phép kiểm đều qua. Chưa so KHÔNG phải là không lệch.
+        if (so is null)
+        {
+            throw DoiChieuBaoCaoService.KhongChotDuoc("Điều kiện chốt vừa đổi trong lúc chờ khoá, số liệu chưa được đối chiếu — chốt lại.");
+        }
+
+        // Chờ lượt đối chiếu đang mở commit: khoá Redis của nó nhả trước commit nên không chặn được lượt này chèn trùng dòng lệch.
+        await _congKyChot.GiuDeDoiChieuAsync();
+        var docDauVan = await _doiChieu.KiemConNguyenAsync(so);
+
         if (ky is null)
         {
             ky = new RepPeriodClose(_guid.Create(), input.FromDate, input.ToDate, lyDo, key);
             await _kyChot.InsertAsync(ky);
         }
 
-        // Đối chiếu lại toàn khoảng (không tạo RepRunLog) — §6.2 bước 4. Chờ lượt đối chiếu đang mở commit: khoá Redis của nó nhả
-        // trước commit nên không chặn được lượt này chèn trùng dòng lệch.
-        await _congKyChot.GiuDeDoiChieuAsync();
-        var doiChieu = await _doiChieu.DoiChieuKhoangAsync(
-            input.FromDate, input.ToDate, null, ghiRunLog: false, requestedBy: null, boSoDaChuanBi: boSo);
+        var daDong = await _doiChieu.GhiKetQuaAsync(so);
 
         // Câu đếm bên dưới đọc từ DB: chưa lưu thì lệch vừa thấy không được đếm và kỳ vẫn chốt (`D-695`).
         await _doiChieu.LuuDoiChieuAsync();
@@ -337,8 +344,11 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
             moQ = moQ.Where(x => x.Projection == RepProjection.BanHang || x.Projection == RepProjection.TonKho);
         }
 
-        KhoangChot.KiemConLechChuaXuLy(await AsyncExecuter.CountAsync(moQ));
-        _doiChieu.GhiNhanDaDong(input.FromDate, input.ToDate, doiChieu.DaDong);
+        // Lượt này còn thấy lệch thì cũng không chốt, dù DB hết dòng mở: lượt đối chiếu khác, so trước lúc nguồn đổi, có thể vừa
+        // đóng đúng dòng mà lượt này thấy còn lệch.
+        var soDongMo = await AsyncExecuter.CountAsync(moQ);
+        KhoangChot.KiemConLechChuaXuLy(soDongMo > 0 ? soDongMo : so.TongSoLech);
+        _doiChieu.GhiNhanDaDong(input.FromDate, input.ToDate, daDong);
 
         var hash = await TinhHashKyAsync(input.FromDate, input.ToDate);
         var by = CurrentUser.Id;
@@ -348,7 +358,7 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
         ky.Chot(hash, by, luc);
         await _kyChot.UpdateAsync(ky);
 
-        LogChotKyXongSauCommit(input.FromDate, input.ToDate, giuTu, doiChieu.ThoiGianSoTon);
+        LogChotKyXongSauCommit(giuTu, so, docDauVan);
 
         return ChuyenKyChot(ky, alreadyClosed: false);
     }
@@ -606,12 +616,12 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
     }
 
     /// <summary>
-    /// Kiểm rẻ trước khoá, CHỈ để quyết định có quét số dư sớm: không ném, không trả kết quả. Mã lỗi và `AlreadyClosed` do phép
+    /// Kiểm rẻ trước khoá, CHỈ để quyết định có so trước khoá: không ném, không trả kết quả. Mã lỗi và `AlreadyClosed` do phép
     /// kiểm dưới khoá quyết định. Đọc kỳ bằng record: entity đã nằm trong change tracker thì câu đọc sau khoá trả lại bản cũ.
     /// </summary>
-    private async Task<bool> NenQuetTruocAsync(DateOnly from, DateOnly to)
+    private async Task<bool> NenSoTruocAsync(DateOnly from, DateOnly to)
     {
-        if (!_tuyChon.Value.BaoCaoTonKhoKenh || !_tuyChon.Value.DonHangTheoMocGiao || to >= NgayHomNay())
+        if (!_tuyChon.Value.DonHangTheoMocGiao || to >= NgayHomNay())
         {
             return false;
         }
@@ -622,23 +632,30 @@ public class ReportAdminAppService : ApplicationService, IReportAdminAppService
     }
 
     /// <summary>
-    /// NFR-013: `DurationMs` là thời gian giữ khoá kỳ chốt độc quyền, gồm cả commit, nên ghi sau khi giao dịch xong.
-    /// `PreLockBalanceMs` nằm ngoài khoảng đó; `BalanceMs` chỉ còn phần dưới khoá.
+    /// NFR-013: `DurationMs` là thời gian giữ khoá kỳ chốt độc quyền, gồm cả commit, nên ghi sau khi giao dịch xong. Trong các
+    /// trường còn lại chỉ `LockedFingerprintMs` nằm trong khoảng đó; lượt so, kể cả bốn phần của bộ so `TonKhoNgay`, nằm trước
+    /// khoá.
     /// </summary>
-    private void LogChotKyXongSauCommit(DateOnly from, DateOnly to, long giuTu, ThoiGianSoTon tonNgay)
+    private void LogChotKyXongSauCommit(long giuTu, KetQuaSoTruoc so, TimeSpan docDauVan)
         => CurrentUnitOfWork!.OnCompleted(() =>
         {
             Logger.LogInformation(
-                "Chốt kỳ xong {FromDate}..{ToDate}: PreLockBalanceMs {PreLockBalanceMs}, BalanceRescanned {BalanceRescanned}, "
+                "Chốt kỳ xong {FromDate}..{ToDate}: CompareStartedAtUtc {CompareStartedAtUtc:O}, PreLockCompareMs {PreLockCompareMs}, "
+                + "CompareRounds {CompareRounds}, RecomparedDays {RecomparedDays}, LockedFingerprintMs {LockedFingerprintMs}, "
+                + "BalanceRescanned {BalanceRescanned}, "
                 + "DurationMs {DurationMs}, BalanceMs {BalanceMs}, MovementMs {MovementMs}, CostMs {CostMs}, ReadModelMs {ReadModelMs}.",
-                from, to,
-                (long)tonNgay.SoDuTruocKhoa.TotalMilliseconds,
-                tonNgay.QuetLaiDuoiKhoa,
+                so.PhamVi.Tu, so.PhamVi.Den,
+                so.BatDauUtc,
+                (long)so.ThoiGianSo.TotalMilliseconds,
+                so.SoVong,
+                so.SoNgaySoLai,
+                (long)docDauVan.TotalMilliseconds,
+                so.DocLaiSoDu,
                 (long)Stopwatch.GetElapsedTime(giuTu).TotalMilliseconds,
-                (long)tonNgay.SoDu.TotalMilliseconds,
-                (long)tonNgay.PhatSinh.TotalMilliseconds,
-                (long)tonNgay.GiaVon.TotalMilliseconds,
-                (long)tonNgay.ReadModel.TotalMilliseconds);
+                (long)so.ThoiGianSoTon.SoDu.TotalMilliseconds,
+                (long)so.ThoiGianSoTon.PhatSinh.TotalMilliseconds,
+                (long)so.ThoiGianSoTon.GiaVon.TotalMilliseconds,
+                (long)so.ThoiGianSoTon.ReadModel.TotalMilliseconds);
 
             return Task.CompletedTask;
         });

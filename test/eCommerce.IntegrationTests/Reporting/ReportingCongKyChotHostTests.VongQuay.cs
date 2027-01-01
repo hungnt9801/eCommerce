@@ -119,6 +119,7 @@ public partial class ReportingCongKyChotHostTests
         var tenant = await TenantDoiChieuAsync();
         var kho = await KhoTonAsync(tenant);
         await NhapAsync(tenant, kho, "A", 10, new DateOnly(2022, 9, 20));
+        await GhiTuLauAsync(tenant);
         await GieoGiaTonAsync(tenant, "A", 100m);
         await DungXongAsync(tenant, Q4Tu.AddDays(-1), Q4Den, RepProjection.TonKhoNgay);
         await DungXongAsync(tenant, Q4Tu, T11Den, RepProjection.VongQuay);
@@ -146,6 +147,7 @@ public partial class ReportingCongKyChotHostTests
         var tenant = await TenantDoiChieuAsync();
         var kho = await KhoTonAsync(tenant);
         await NhapAsync(tenant, kho, "A", 10, T12Tu.AddDays(-5));
+        await GhiTuLauAsync(tenant);
         await GieoGiaTonAsync(tenant, "A", 100m);
         await DungXongAsync(tenant, T12Tu.AddDays(-1), Q4Den, RepProjection.TonKhoNgay);
 
@@ -198,6 +200,7 @@ public partial class ReportingCongKyChotHostTests
         var tenant = await TenantDoiChieuAsync();
         var kho = await KhoTonAsync(tenant);
         await NhapAsync(tenant, kho, "A", 10, T12Tu.AddDays(-5));
+        await GhiTuLauAsync(tenant);
         await DungXongAsync(tenant, T12Tu.AddDays(-1), Q4Den, RepProjection.TonKhoNgay);
         await DungXongAsync(tenant, T12Tu, Q4Den, RepProjection.VongQuay);
         await SuaAsync(
@@ -220,6 +223,7 @@ public partial class ReportingCongKyChotHostTests
         var tenant = await TenantDoiChieuAsync();
         var kho = await KhoTonAsync(tenant);
         await NhapAsync(tenant, kho, "A", 3, Cn04);
+        await GhiTuLauAsync(tenant);
         await DungXongAsync(tenant, Cn04, Cn11, RepProjection.TonKhoNgay);
         await DungXongAsync(tenant, Cn11, Cn11, RepProjection.VongQuay);
         Assert.Equal((0, 0), await DoiChieuVongAsync(tenant, Cn11));
@@ -253,6 +257,7 @@ public partial class ReportingCongKyChotHostTests
         await XuatBanAsync(tenant, kho, "A", 5, F8);
         await HoaDonKhoAsync(tenant, kho, "A", 2, F8.AddDays(7));
         await XuatBanAsync(tenant, kho, "A", 2, F8.AddDays(7));
+        await GhiTuLauAsync(tenant);
         await DungXongAsync(tenant, T2, Cn18, RepProjection.BanHang);
         await DungXongAsync(tenant, T2, Cn18, RepProjection.HieuSuatKenh);
         await DungXongAsync(tenant, Cn04, Cn18, RepProjection.TonKhoNgay);
@@ -293,6 +298,7 @@ public partial class ReportingCongKyChotHostTests
         var tenant = await TenantDoiChieuAsync();
         var kho = await KhoTonAsync(tenant);
         await NhapAsync(tenant, kho, "A", 10, Cn04);
+        await GhiTuLauAsync(tenant);
         await GieoGiaTonAsync(tenant, "A", 100m);
         await DungXongAsync(tenant, Cn04, Cn11, RepProjection.TonKhoNgay);
         await DungXongAsync(tenant, Cn11, Cn11, RepProjection.VongQuay);
@@ -544,11 +550,11 @@ public partial class ReportingCongKyChotHostTests
     }
 
     /// <summary>
-    /// Pool 3 kết nối: chốt kỳ và hai lượt ghi chiếm hết, nên tác vụ đọc trước không mở được kết nối ⇒ lỗi ra ngoài, không chốt.
-    /// Nhả tải thì gọi lại chốt được, vẫn với pool 3. Nợ `D-746` (4) làm xong thì vế đầu đổi thành "vẫn chốt được".
+    /// Pool 3 kết nối: chốt kỳ và hai lượt ghi chiếm hết. Lượt chốt vẫn xong vì dưới khoá nó không mở kết nối thứ hai
+    /// (`D-755`, `D-768` (2); rủi ro K11 của `REP-003-arch` hết). Gọi lại vẫn ra kỳ đã chốt.
     /// </summary>
     [Fact]
-    public async Task D746_pool_day_luc_chot_ba_ngay__loi_ra_ngoai__ky_khong_chot__nha_tai_goi_lai_thi_chot_duoc()
+    public async Task D746_pool_day_luc_chot_ba_ngay__van_chot_duoc__duoi_khoa_khong_mo_ket_noi_thu_hai()
     {
         var tenant = await TenantDoiChieuAsync();
         var den = T2.AddDays(2);
@@ -589,10 +595,8 @@ public partial class ReportingCongKyChotHostTests
 
             await Task.WhenAll(ghi);
 
-            Assert.NotNull(loi);
-            Assert.IsType<TimeoutException>(loi.GetBaseException());
-            Assert.Contains("DocMotNgayAsync", loi.ToString());
-            Assert.DoesNotContain(await KyTonAsync(tenant), x => x.Status == RepPeriodStatus.DaChot);
+            Assert.Null(loi);
+            Assert.Single(await KyTonAsync(tenant), x => x.Status == RepPeriodStatus.DaChot);
 
             Assert.Equal(RepPeriodStatus.DaChot, (await ChotThatAsync(tenant, T2, den)).Status);
         }

@@ -218,6 +218,7 @@ public partial class ReportingCongKyChotHostTests
         var kho = await KhoTonAsync(tenant);
         await NhapAsync(tenant, kho, "A", 5, ngay);
         await NhapAsync(tenant, kho, "B", 5, ngay);
+        await GhiTuLauAsync(tenant);
         await RebuildTonNgayAsync(tenant, ngay, ngay);
         await SuaAsync(
             """
