@@ -11,7 +11,7 @@ Baseline đầu phiên (`aae92bc3`): build 0 error 7 warning · unit 7235/7235 �
 | `dotnet build eCommerce.slnx --no-incremental` (sau code và ca) | 0 error, 7 warning (không thêm) |
 | `dotnet test test/eCommerce.Tests --no-build` | **7295/7295** (+60) |
 | `dotnet test test/eCommerce.IntegrationTests` (lọc `ReportingCongKyChot`, `qa` chạy) | 262/262, 0 skip, 21,2 phút (+21 ca) |
-| `dotnet test test/eCommerce.IntegrationTests` (**cả bộ**, bắt đầu 13:20) | **đang chạy lúc viết** — số ghi ở cuối §1 |
+| `dotnet test test/eCommerce.IntegrationTests` (**cả bộ**, ORCH chạy) | **1459/1459**, 0 skip, 37 phút 23 giây (+21 ca) |
 | `tools/kiem-openapi-drift.ps1` (sau khi sinh lại) | 0 lệch, 147 path (trước 146) |
 | `pnpm typecheck` · `pnpm lint` · `pnpm test` (`apps/admin-web`) | exit 0 · 0 error, 22 warning · 605/605 |
 | `check:mermaid` | 215 khối, 0 lỗi |
@@ -73,14 +73,14 @@ Cả hai đã vào [hàng đợi xem lại](../agents/hang-doi-xem-lai.md).
 | 5 | Chưa chạy `DbMigrator` trên DB dev nên role `admin` chưa có quyền mới của lát `9a` | `be` · trước khi thử `F1` |
 | 6 | `kiem-tat-ca.ps1` chưa chạy, `pnpm build` chưa xanh | `ORCH` · trước khi đóng `W33-2` |
 | 7 | `IsIntraday = false` và `LatestRunStatus` bỏ qua lượt đối chiếu chưa có ca riêng (màn kênh) | `qa` · trước khi đóng `W33-2` |
-| 8 | Nợ 5, 7, 8, 9, 10 của [handover N337](handover-n337.md) §5, chưa đụng | như ở đó |
+| 8 | Nợ 7, 8, 9, 10 của [handover N337](handover-n337.md) §5, chưa đụng. Nợ 5 (integration 1 giờ 5 phút) không lặp lại: lần này 37 phút | như ở đó |
 
 ## 6. Việc đầu tiên của phiên sau
 
 **Trạng thái phiên: DỞ DANG `WP-33` → mở lại `WP-33` (`W33-2`).**
 
 - Đóng `9c`: `be` gộp câu trong `TongTuoiTonAsync` theo `REP-003-arch` §6.4 bước 2 (một tệp) → `qa` thêm TC-56 (xi), (xii) và làm lại `NC-397`…`NC-406`, `NC-414`, `NC-415` → đo lại Đ1–Đ3 (§11). Sau đó `10`.
-- Đo tốc độ mất hơn một giờ và cả bộ integration hơn một giờ, trong khi bộ chạy cắt phiên ở 6 giờ: cho hai việc chạy tách rời sớm, và không đo tốc độ khi integration đang chạy.
+- Bộ chạy cắt phiên ở 6 giờ, mà đo tốc độ mất hơn một giờ và cả bộ integration 37 phút (`N337` đo 1 giờ 5 phút): chạy tách rời sớm, và không đo tốc độ khi integration đang chạy.
 - Đổi DTO thì sinh `packages/api-client` bằng vai `fe`; `be` không có quyền ghi ở đó.
 
 ```text
