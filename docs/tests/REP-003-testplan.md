@@ -2230,7 +2230,9 @@ Ca kèm (ms, lạnh / ấm):
 
 `pg_stat_database` mỗi request không lọc: khoảng 175 MB tệp tạm (6 tệp) ở bộ 2, 48 MB (3 tệp) ở bộ 1; lọc một kho 19 MB ở bộ 2; lọc một SKU 0.
 
-Chưa làm: cả bộ integration (phiên chính chạy), đo lúc máy rảnh, đo trên máy giống production có tải nền, đo với cache hệ điều hành lạnh.
+Cả bộ integration (phiên chính chạy, mã sản phẩm `f4ff996e`, trước các ca nợ lát `7b`): **1461/1461**, 0 bỏ qua, 36 phút 38 giây.
+
+Chưa làm: đo lúc máy rảnh, đo trên máy giống production có tải nền, đo với cache hệ điều hành lạnh.
 
 ## 33. Trả nợ ca của lát `7b`, màn kênh (`N339`, 01/01/2027; chỉ thêm test, không sửa code sản phẩm)
 
@@ -2261,7 +2263,7 @@ tenant mới. 11 ca, 13 lượt chạy. Không ca nào đỏ vì code lệch SRS
 | `dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests` | **256/256**; lệnh `timeout` 540 s trả 124 sau khi đã in tổng kết |
 | `dotnet test test/eCommerce.Tests` | exit 0; **7295/7295** |
 
-Cả bộ integration không chạy ở lượt này.
+Cả bộ integration (phiên chính chạy sau các ca nợ, commit `8dc7426f`): **1474/1474**, 0 bỏ qua, 38 phút 2 giây.
 
 ### 33.3 Đối chứng âm (`NC-423` … `NC-430`)
 
