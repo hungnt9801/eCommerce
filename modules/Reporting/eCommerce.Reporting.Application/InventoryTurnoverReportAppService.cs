@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
 using Volo.Abp;
 using Volo.Abp.Application.Services;
+using Volo.Abp.Content;
+using Volo.Abp.DependencyInjection;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Uow;
 
@@ -16,7 +18,10 @@ namespace eCommerce.Reporting.Inventory;
 /// `[Authorize]` đặt ở đây chứ không chỉ ở controller: ABP tự sinh thêm route cho mọi app service.
 /// </summary>
 [Authorize(eCommerceConsts.Permissions.Reports.Default)]
-public class InventoryTurnoverReportAppService : ApplicationService, IInventoryTurnoverReportAppService
+// Tên giao diện xuất tệp không khớp tên lớp nên quy ước của ABP không tự đăng ký nó.
+[ExposeServices(typeof(IInventoryTurnoverReportAppService), typeof(IInventoryTurnoverExportAppService), IncludeSelf = true)]
+public class InventoryTurnoverReportAppService
+    : ApplicationService, IInventoryTurnoverReportAppService, IInventoryTurnoverExportAppService
 {
     private readonly IReadOnlyRepository<RptInventoryTurnover, Guid> _vongQuay;
     private readonly IReadOnlyRepository<RptInventoryDailySnapshot, Guid> _anhNgay;
@@ -216,6 +221,54 @@ public class InventoryTurnoverReportAppService : ApplicationService, IInventoryT
 
             return ketQua;
         });
+    }
+
+    // ── Xuất tệp ─────────────────────────────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Mọi dòng của kỳ theo bộ lọc, đọc trên một ảnh dữ liệu (`REP-003` §12). Không có `Reports.GrossMargin` thì số giá vốn
+    /// không được đưa vào tệp.
+    /// </summary>
+    [Authorize(eCommerceConsts.Permissions.Reports.InventoryTurnover)]
+    [Authorize(eCommerceConsts.Permissions.Reports.Export)]
+    public async Task<IRemoteStreamContent> ExportAsync(ExportInventoryTurnoverInput input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        var ky = XacDinhKy(input.LoaiKy, input.Ngay);
+        var coGiaVon = await AuthorizationService.IsGrantedAsync(eCommerceConsts.Permissions.Reports.GrossMargin);
+
+        var noiDung = await DocChungAnhAsync(async () =>
+        {
+            var trang = new InventoryTurnoverPageDto { TuNgay = ky.Tu, DenNgay = ky.Den };
+            var dong = new List<(InventoryTurnoverDto So, Guid RunId)>();
+
+            if (ky.Den >= HomNay)
+            {
+                trang.PeriodNotEnded = true;
+                return TepTonKho.Dung(trang, input, dong, coGiaVon);
+            }
+
+            var cuaKy = await CuaKyAsync(ky);
+            var o = await AsyncExecuter.ToListAsync(Loc(cuaKy, input.Sku, input.WarehouseId, input.MovementClass)
+                .OrderBy(x => x.Sku).ThenBy(x => x.WarehouseId));
+
+            // Chiếu trong bộ nhớ bằng đúng phép chiếu của bảng trên màn; giữ lại `RunId` mà DTO không mang.
+            var so = coGiaVon
+                ? ChieuCoGiaVon(o.AsQueryable()).ToList<InventoryTurnoverDto>()
+                : ChieuSoLuong(o.AsQueryable()).ToList();
+
+            await DemDongTrongKhoAsync(so, ky);
+            await GanCoKyAsync(trang, ky, cuaKy);
+            dong.AddRange(so.Select((x, i) => (x, o[i].RunId)));
+
+            return TepTonKho.Dung(trang, input, dong, coGiaVon);
+        });
+
+        return new RemoteStreamContent(
+            XlsxDonGian.Ghi("Ton kho luan chuyen", noiDung),
+            $"ton-kho-luan-chuyen_{ky.Tu:yyyyMMdd}_{ky.Den:yyyyMMdd}.xlsx",
+            ReportingConsts.XlsxContentType);
     }
 
     // ── Tuổi tồn ─────────────────────────────────────────────────────────────────────────────────────
@@ -441,23 +494,7 @@ public class InventoryTurnoverReportAppService : ApplicationService, IInventoryT
                 .WithData("lyDo", "Còn dòng vòng quay chưa tính được giá vốn (chưa duyệt giá vốn, chưa biết kho xuất, hoặc thiếu ảnh tồn đầu hoặc cuối kỳ).");
         }
 
-        var q = cuaKy;
-        var sku = input.Sku?.Trim();
-
-        if (!string.IsNullOrEmpty(sku))
-        {
-            q = q.Where(x => x.Sku == sku);
-        }
-
-        if (input.WarehouseId is { } kho)
-        {
-            q = q.Where(x => x.WarehouseId == kho);
-        }
-
-        if (input.MovementClass is { } lop)
-        {
-            q = q.Where(x => x.MovementClass == lop);
-        }
+        var q = Loc(cuaKy, input.Sku, input.WarehouseId, input.MovementClass);
 
         trang.TotalCount = await AsyncExecuter.CountAsync(q);
         trang.Items = await AsyncExecuter.ToListAsync(
@@ -467,6 +504,30 @@ public class InventoryTurnoverReportAppService : ApplicationService, IInventoryT
         await GanCoKyAsync(trang, ky, cuaKy);
 
         return trang;
+    }
+
+    /// <summary>Bộ lọc của bảng vòng quay, dùng chung cho màn và tệp xuất.</summary>
+    private static IQueryable<RptInventoryTurnover> Loc(
+        IQueryable<RptInventoryTurnover> q, string? skuLoc, Guid? warehouseId, MovementClass? movementClass)
+    {
+        var sku = skuLoc?.Trim();
+
+        if (!string.IsNullOrEmpty(sku))
+        {
+            q = q.Where(x => x.Sku == sku);
+        }
+
+        if (warehouseId is { } kho)
+        {
+            q = q.Where(x => x.WarehouseId == kho);
+        }
+
+        if (movementClass is { } lop)
+        {
+            q = q.Where(x => x.MovementClass == lop);
+        }
+
+        return q;
     }
 
     private async Task<IQueryable<RptInventoryTurnover>> CuaKyAsync(KyVongQuay ky)

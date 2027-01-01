@@ -3,6 +3,9 @@ namespace eCommerce.Reporting;
 /// <summary>Hằng dùng chung của miền báo cáo.</summary>
 public static class ReportingConsts
 {
+    /// <summary>Kiểu nội dung của hai tệp xuất `REP-003`.</summary>
+    public const string XlsxContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
     /// <summary>
     /// **ĐỊNH NGHĨA TIỀN của báo cáo** — phần chung; câu đầy đủ mà mọi DTO doanh thu trả về và UI in thẳng là <see cref="DinhNghiaTien"/>.
     ///

@@ -462,6 +462,8 @@ public class Wp08BaoCaoTests
                 "GET rebuilds",
                 "GET revenue",
                 "POST aggregate",
+                "POST channel-performance/export",
+                "POST inventory-turnover/export",
                 "POST period-close",
                 "POST period-close/{id:guid}/reopen",
                 "POST rebuild",

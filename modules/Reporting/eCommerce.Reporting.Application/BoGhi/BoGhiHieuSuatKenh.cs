@@ -10,8 +10,8 @@ namespace eCommerce.Reporting;
 /// Bộ ghi ô hiệu suất kênh của `REP-003` (`REP-003-arch` §4.4, §5.5): khoá ô, cổng `0011`, đọc nguồn, thay cả ô ngày. Ngày không
 /// còn gì ở cả hai nhóm thì ô bị xoá và không chèn lại (`D-720` (3)).
 /// </summary>
-[ExposeServices(typeof(IBoGhiO), typeof(IXoaChiTietNgay))]
-public class BoGhiHieuSuatKenh : IBoGhiO, IXoaChiTietNgay, ITransientDependency
+[ExposeServices(typeof(IBoGhiO))]
+public class BoGhiHieuSuatKenh : IBoGhiO, ITransientDependency
 {
     private readonly DocOKenh _nguon;
     private readonly IRepository<RptChannelDailyPerformance, Guid> _o;
@@ -48,7 +48,7 @@ public class BoGhiHieuSuatKenh : IBoGhiO, IXoaChiTietNgay, ITransientDependency
         var lucUtc = _dongHo.Now.ToUniversalTime();
         var dong = so.Select(x => new RptChannelDailyPerformance(_sinhId.Create(), _tenant.Id, ngay, x, lucUtc, runId)).ToList();
 
-        await XoaNgayAsync(ngay, ct);
+        await _o.DeleteDirectAsync(x => x.BusinessDate == ngay, ct);
 
         if (dong.Count > 0)
         {
@@ -57,6 +57,4 @@ public class BoGhiHieuSuatKenh : IBoGhiO, IXoaChiTietNgay, ITransientDependency
 
         return dong.Count;
     }
-
-    public Task XoaNgayAsync(DateOnly ngay, CancellationToken ct) => _o.DeleteDirectAsync(x => x.BusinessDate == ngay, ct);
 }

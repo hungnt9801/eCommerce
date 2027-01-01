@@ -2295,6 +2295,59 @@ Ca được thêm một lượt huỷ xảy ra ngày `D`, ghi nhận `D+1` trư�
 - `TC-58` (iii): đột biến chỉ bỏ ngày ghi nhận ở phần "kỳ vừa đổi" (giữ ngày gốc) **không** làm ca đỏ, nên ca không tách riêng được
   vế đó.
 
+## 34. Lát `10`: xuất tệp, drift, job đếm chi tiết ngày (`D-184`, `D-765`, `D-766`; `N340`, 01/01/2027)
+
+Mã: drift và job ở `52852a41`; xuất tệp, `D-765`, `D-766` đo trên cây **chưa commit**.
+
+### 34.1 Test
+
+Ký hiệu: `U` = `Rep003Lat10Tests`; `I` = `ReportingCongKyChotHostTests` (`…XuatTep.cs`, `…Drift.cs`, `…DonChiTiet.cs`);
+`H` = `Rep003XuatTepHttpTests`; `K` = `ReportingCongKyChotHttpTests.Drift.cs`.
+
+| TC, luật | Ca | Tầng |
+|---|---|---|
+| TC-12 phần tệp; `BR-REP-003-012` | `H` · `Tep_kenh__*`, `Tep_ton_kho__*` (dòng của tenant khác không vào tệp) | HTTP |
+| TC-24; `BR-REP-003-013`; `D-766` ⑥ (iv) | `I` · `TC24_tep_kenh__*` (tính lại thật bằng rebuild chen giữa lúc xuất), `TC24_tep_ton_kho__*` (thay dòng chen giữa lúc xuất) | PostgreSQL |
+| TC-26 (đã có từ lát 3, 6, 9a; chạy lại) | `Rep003CongLat6Tests` · `Dau_vao_sai_NEM_ArgumentException_truoc_moi_truy_van`; `StockLedgerReportReaderTests` · `Dau_vao_sai_thi_NEM_TRUOC_moi_truy_van`; `Rep003TonKhoDocAppServiceTests` · `TC20_ton_theo_ngay__*` | Unit |
+| TC-34 (`D-765` ⑥ (i)–(iv)) | `I` · `TC34_i_*`, `TC34_ii_*`, `TC34_iii_iv_*`, `TC34_worker_tu_Host__*` | PostgreSQL |
+| TC-36; `BR-REP-003-001` | `I` · `TC36_D184_nguon_lech_1_dong__*` (đếm và băm mọi bảng `Rep*`, `Rpt*`), `TC36_lan_cung_phep_chieu_*`, `TC36_khoang_31_ngay_*`; `U` · `TC36_D184_drift_doi_DriftInspect_*`; `K` · `TC36_D184_drift_qua_HTTP__*` | Unit, PostgreSQL, HTTP |
+| TC-39 (iv); `BR-REP-003-009` | `U` · `TC39_iv_*`; `H` · `Tep_kenh__*`, `Tep_ton_kho__*` | Unit, HTTP |
+| TC-44, `D-766` ⑥ (i)–(iii) | `U` · `TC44_D766_i_*` (2 hàng), `D766_iii_*`; `H` · `TC44_D766_ii_*` (401; năm bộ quyền thiếu ra 403; đủ ba ra 200), `Tep_*` | Unit, HTTP |
+| TC-59 phần tệp; `BR-REP-003-011` | `H` · `Tep_kenh__*` (cột, nhãn đủ ba ý, `50000`/`0`/tổng `50000`) | HTTP |
+| Chuỗi giống công thức | `U` · `Chuoi_giong_cong_thuc_van_la_chu__*` (5 hàng); `H` · `Tep_ton_kho__*` | Unit, HTTP |
+| TC-10 (chạy lại) | `RepVanHanhTests` · `RunLog_*_nem_0015` | Unit |
+| TC-11 (chạy lại) | `RepVanHanhTests` · `ReportingDomain_KHONG_co_kieu_double_float` (chỉ quét `Domain`) | Unit |
+| TC-23 (chạy lại) | `MetricsTests` (nhãn cấm) | Unit |
+| TC-35 | `U` · `TC35_D183_*` (vế `Reporting`) | Unit |
+
+Hai ca ghim route (`RepBatBienTests`, `Wp08BaoCaoTests`) thêm đúng hai tên `inventory-turnover/export`, `channel-performance/export`; ca đầu
+đổi tên thành `TC13_ReportsController_chi_8_POST_*` (`D-766` ⑥).
+
+### 34.2 Số đo
+
+- `dotnet build eCommerce.slnx --no-incremental`: 0 error, 7 warning (bằng nền).
+- `dotnet test test/eCommerce.Tests`: **7306/7306** (nền 7295).
+- Integration chạy có lọc, **chưa** chạy cả bộ:
+  - `ReportingCongKyChotHostTests` ca tên `TC*`: 166/167; ca đỏ là `TC53_nhap_lui_vao_ky_chot__*`, chạy riêng thì xanh (xem 34.4).
+  - `ReportingCongKyChotHostTests` các ca còn lại: 114/114.
+  - `ReportingCongKyChotHttpTests`, `Rep003XuatTepHttpTests`, `InventoryStockLedgerReportHostTests`, `PostgreSqlWp26*`, `PostgreSqlWp32LaiGop*`,
+    `PostgreSqlWp33*`: 72/72.
+
+### 34.3 Đối chứng âm (`NC-431` … `NC-457`)
+
+**Chờ chạy.** Script `tools/probe-n340-nc.ps1` (27 ca), chạy sau khi commit mã sản phẩm vì `negative-control.ps1` từ chối tệp chưa commit.
+Đã kiểm: mỗi chuỗi tìm xuất hiện đúng một lần (`-Kiem`), áp các đột biến cùng lúc (trừ `NC-436`) thì `eCommerce.HttpApi` vẫn build 0 error.
+Riêng đột biến của `NC-453` đã chạy thử: `TC34_iii` đỏ ở số dòng còn lại (`2` thay vì `5`); đây chưa phải bằng chứng đỏ rồi xanh.
+
+### 34.4 Chưa phủ / nợ
+
+- `TC53_nhap_lui_vao_ky_chot__*` phụ thuộc `NgayMoi()`: khi bộ lọc đổi số ca chạy trước nó, ngày rơi vào Chủ nhật, `VongQuay` của tuần
+  thiếu dòng và chốt kỳ bị chặn (đo bằng drift tạm: `VongQuay/SoDong` lệch 1). Không đụng mã lát `10`; các ca mới không gọi `NgayMoi()`.
+- TC-35 vế `ACC-001` và "cùng `RunId` ra cùng tệp, cùng `SHA-256`": chưa có `modules/AccountingHub`, chưa kiểm được. Tệp xuất của
+  `REP-003` không thuộc yêu cầu này (`D-183`).
+- TC-24: vế tồn kho thay dòng read-model trực tiếp, không đi qua rebuild thật.
+- Tên kho trong tệp tồn kho còn là mã định danh (`D-766` (3), nợ phải trả trước release).
+
 ## Negative control
 | Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
 |---|---|---|---|---|---|

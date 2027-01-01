@@ -193,7 +193,7 @@ public class RepBatBienTests
     // ══════════════════════════════════════════════════════════════════════════════════════════════════
 
     [Fact]
-    public void TC13_ReportsController_chi_6_POST_dung_viec_va_KHONG_PUT_PATCH_DELETE()
+    public void TC13_ReportsController_chi_8_POST_dung_viec_va_KHONG_PUT_PATCH_DELETE()
     {
         var methods = typeof(ReportsController)
             .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);
@@ -211,6 +211,8 @@ public class RepBatBienTests
             new[]
             {
                 "aggregate",
+                "channel-performance/export",
+                "inventory-turnover/export",
                 "period-close",
                 "period-close/{id:guid}/reopen",
                 "rebuild",

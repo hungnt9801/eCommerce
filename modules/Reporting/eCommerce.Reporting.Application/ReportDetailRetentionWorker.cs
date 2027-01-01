@@ -11,8 +11,8 @@ namespace eCommerce.Reporting;
 
 /// <summary>
 /// **JOB DỌN CHI TIẾT NGÀY** của `REP-003` (`D-182`): mỗi tháng một lần cho mỗi tenant, trong khung đêm. Luật ở
-/// <see cref="DonChiTietNgayService"/>; mặc định tắt. Tenant đã dọn tháng này chỉ nhớ trong bộ nhớ: khởi động lại thì chạy
-/// thêm một lần, vô hại vì xoá theo mốc. Tenant đang tắt hoặc lỗi thì nhịp sau xét lại.
+/// <see cref="DonChiTietNgayService"/> (chỉ đếm, `D-765`); mặc định tắt. Tenant đã chạy tháng này chỉ nhớ trong bộ nhớ: khởi
+/// động lại thì đếm thêm một lần, metric cộng lặp. Tenant đang tắt hoặc lỗi thì nhịp sau xét lại.
 /// </summary>
 public class ReportDetailRetentionWorker : AsyncPeriodicBackgroundWorkerBase
 {

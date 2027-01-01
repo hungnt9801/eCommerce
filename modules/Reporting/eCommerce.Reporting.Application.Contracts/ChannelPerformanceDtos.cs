@@ -22,6 +22,18 @@ public class GetChannelPerformanceInput
     public int MaxResultCount { get; set; } = 100;
 }
 
+/// <summary>Xuất tệp: cùng bộ lọc với bảng theo ngày, không phân trang. Trống cả hai ngày = 30 ngày tới hôm nay.</summary>
+public class ExportChannelPerformanceInput
+{
+    public DateOnly? TuNgay { get; set; }
+
+    public DateOnly? DenNgay { get; set; }
+
+    public string? ChannelCode { get; set; }
+
+    public Guid? ChannelShopId { get; set; }
+}
+
 public class GetChannelTrendInput : GetChannelPerformanceInput
 {
     [EnumDataType(typeof(DonViXuHuong))]

@@ -375,6 +375,9 @@ public static class eCommerceConsts
 
             /// <summary>So read-model với nguồn, chỉ đọc (`D-184`, `D-575` (2)). Không kèm quyền rebuild hay đối chiếu.</summary>
             public const string DriftInspect = Default + ".DriftInspect";
+
+            /// <summary>Xuất tệp báo cáo ở máy chủ (`REP-003`); cột giá vốn, lãi gộp còn đòi `GrossMargin`.</summary>
+            public const string Export = Default + ".Export";
         }
 
         /// <summary>

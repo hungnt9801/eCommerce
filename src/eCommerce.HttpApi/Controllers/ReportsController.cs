@@ -1,7 +1,11 @@
 using eCommerce.Reporting;
+using eCommerce.Reporting.Channels;
+using eCommerce.Reporting.Inventory;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Volo.Abp.AspNetCore.Mvc;
+using Volo.Abp.Content;
 
 namespace eCommerce.HttpApi.Controllers;
 
@@ -23,11 +27,19 @@ public class ReportsController : AbpControllerBase
 {
     private readonly IReportAppService _baoCao;
     private readonly IReportAdminAppService _vanHanh;
+    private readonly IInventoryTurnoverExportAppService _xuatTonKho;
+    private readonly IChannelPerformanceExportAppService _xuatKenh;
 
-    public ReportsController(IReportAppService baoCao, IReportAdminAppService vanHanh)
+    public ReportsController(
+        IReportAppService baoCao,
+        IReportAdminAppService vanHanh,
+        IInventoryTurnoverExportAppService xuatTonKho,
+        IChannelPerformanceExportAppService xuatKenh)
     {
         _baoCao = baoCao;
         _vanHanh = vanHanh;
+        _xuatTonKho = xuatTonKho;
+        _xuatKenh = xuatKenh;
     }
 
     /// <summary>
@@ -147,6 +159,22 @@ public class ReportsController : AbpControllerBase
     [Authorize(eCommerceConsts.Permissions.Reports.DriftInspect)]
     public Task<DriftReportDto> GetDriftAsync([FromQuery] GetDriftInput input)
         => _vanHanh.GetDriftAsync(input);
+
+    /// <summary>Tệp XLSX tồn kho luân chuyển của một kỳ; cột giá vốn chỉ khi còn có `Reports.GrossMargin`.</summary>
+    [HttpPost("inventory-turnover/export")]
+    [Authorize(eCommerceConsts.Permissions.Reports.InventoryTurnover)]
+    [Authorize(eCommerceConsts.Permissions.Reports.Export)]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK, ReportingConsts.XlsxContentType)]
+    public Task<IRemoteStreamContent> ExportInventoryTurnoverAsync([FromBody] ExportInventoryTurnoverInput input)
+        => _xuatTonKho.ExportAsync(input);
+
+    /// <summary>Tệp XLSX hiệu suất kênh của một khoảng; cột lãi gộp chỉ khi còn có `Reports.GrossMargin`.</summary>
+    [HttpPost("channel-performance/export")]
+    [Authorize(eCommerceConsts.Permissions.Reports.ChannelPerformance)]
+    [Authorize(eCommerceConsts.Permissions.Reports.Export)]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK, ReportingConsts.XlsxContentType)]
+    public Task<IRemoteStreamContent> ExportChannelPerformanceAsync([FromBody] ExportChannelPerformanceInput input)
+        => _xuatKenh.ExportAsync(input);
 
     /// <summary>Danh sách dòng lệch số (phân trang + lọc).</summary>
     [HttpGet("consistency-checks")]

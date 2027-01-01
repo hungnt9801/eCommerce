@@ -10,28 +10,21 @@ using Volo.Abp.Uow;
 
 namespace eCommerce.Reporting;
 
-/// <summary>Kết quả dọn một bảng chi tiết ngày của tenant hiện tại.</summary>
+/// <summary>Kết quả đếm một bảng chi tiết ngày của tenant hiện tại.</summary>
 /// <param name="SoDongQuaHan">Số dòng cũ hơn mốc lúc đếm.</param>
-/// <param name="DaXoa">`false` ⇒ chỉ đếm.</param>
-public sealed record KetQuaDonChiTiet(RepProjection Projection, DateOnly Moc, long SoDongQuaHan, int SoNgayQuaHan, bool DaXoa);
+public sealed record KetQuaDonChiTiet(RepProjection Projection, DateOnly Moc, long SoDongQuaHan, int SoNgayQuaHan);
 
 /// <summary>
-/// **DỌN CHI TIẾT NGÀY** của `REP-003` theo retention (`D-182`), cho tenant hiện tại. Mặc định không làm gì (Setting `0`); có
-/// số tháng thì mặc định vẫn chỉ đếm (<see cref="ReportingOptions.DonChiTietChiDem"/>). Chỉ chạm hai bảng theo ngày; bảng theo
-/// kỳ, bảng doanh thu và chứng từ nguồn không đụng.
-///
-/// Xoá từng ngày, mỗi ngày một UoW giữ khoá kỳ chốt shared rồi khoá ô như đường ghi. KHÔNG áp cổng `0011`: dữ liệu quá hạn
-/// gần như toàn thuộc kỳ đã chốt.
+/// **DỌN CHI TIẾT NGÀY** của `REP-003` theo retention (`D-182`), cho tenant hiện tại. Mặc định không làm gì (Setting `0`).
+/// Có số tháng thì CHỈ ĐẾM dòng quá hạn của hai bảng theo ngày rồi ghi log và metric: không có đường xoá, không cấu hình nào
+/// bật được (`D-765`). Làm xoá thật phải đủ điều kiện ở `D-765` (5).
 /// </summary>
 public class DonChiTietNgayService : ITransientDependency
 {
     private readonly ISettingProvider _caiDat;
-    private readonly IEnumerable<IXoaChiTietNgay> _boXoa;
     private readonly IReadOnlyRepository<RptInventoryDailySnapshot, Guid> _anhTon;
     private readonly IReadOnlyRepository<RptChannelDailyPerformance, Guid> _oKenh;
     private readonly IAsyncQueryableExecuter _chay;
-    private readonly ICongKyChot _congKyChot;
-    private readonly IKhoaBaoCao _khoa;
     private readonly IUnitOfWorkManager _uow;
     private readonly IClock _dongHo;
     private readonly IOptions<ReportingOptions> _tuyChon;
@@ -40,12 +33,9 @@ public class DonChiTietNgayService : ITransientDependency
 
     public DonChiTietNgayService(
         ISettingProvider caiDat,
-        IEnumerable<IXoaChiTietNgay> boXoa,
         IReadOnlyRepository<RptInventoryDailySnapshot, Guid> anhTon,
         IReadOnlyRepository<RptChannelDailyPerformance, Guid> oKenh,
         IAsyncQueryableExecuter chay,
-        ICongKyChot congKyChot,
-        IKhoaBaoCao khoa,
         IUnitOfWorkManager uow,
         IClock dongHo,
         IOptions<ReportingOptions> tuyChon,
@@ -53,12 +43,9 @@ public class DonChiTietNgayService : ITransientDependency
         ILogger<DonChiTietNgayService> nhatKy)
     {
         _caiDat = caiDat;
-        _boXoa = boXoa;
         _anhTon = anhTon;
         _oKenh = oKenh;
         _chay = chay;
-        _congKyChot = congKyChot;
-        _khoa = khoa;
         _uow = uow;
         _dongHo = dongHo;
         _tuyChon = tuyChon;
@@ -67,12 +54,12 @@ public class DonChiTietNgayService : ITransientDependency
     }
 
     /// <returns>Rỗng khi retention tắt hoặc công tắc `REP-003` tắt; còn lại một phần tử mỗi bảng, kể cả khi 0 dòng.</returns>
-    /// <exception cref="InvalidOperationException">Setting âm hoặc không đọc được: không dòng nào bị xoá.</exception>
+    /// <exception cref="InvalidOperationException">Setting âm hoặc không đọc được.</exception>
     public async Task<IReadOnlyList<KetQuaDonChiTiet>> ChayAsync(CancellationToken ct = default)
     {
         var tuyChon = _tuyChon.Value;
 
-        // Công tắc lùi của `REP-003`: dữ liệu đã ghi để nguyên.
+        // Công tắc lùi của `REP-003`.
         if (!tuyChon.BaoCaoTonKhoKenh)
         {
             return [];
@@ -86,60 +73,40 @@ public class DonChiTietNgayService : ITransientDependency
             return [];
         }
 
-        var ketQua = new List<KetQuaDonChiTiet>();
-
-        foreach (var boXoa in _boXoa.OrderBy(x => x.Projection))
-        {
-            ketQua.Add(await DonMotBangAsync(boXoa, moc, tuyChon.DonChiTietChiDem, ct));
-        }
-
-        return ketQua;
+        return
+        [
+            await DemMotBangAsync(RepProjection.TonKhoNgay, moc, ct),
+            await DemMotBangAsync(RepProjection.HieuSuatKenh, moc, ct)
+        ];
     }
 
-    private async Task<KetQuaDonChiTiet> DonMotBangAsync(
-        IXoaChiTietNgay boXoa, DateOnly moc, bool chiDem, CancellationToken ct)
+    private async Task<KetQuaDonChiTiet> DemMotBangAsync(RepProjection projection, DateOnly moc, CancellationToken ct)
     {
-        var projection = boXoa.Projection;
-        List<DateOnly> cacNgay;
         long soDong;
+        int soNgay;
 
         using (var doc = _uow.Begin(requiresNew: true))
         {
             var ngayCuaDong = await NgayQuaHanAsync(projection, moc);
 
             soDong = await _chay.LongCountAsync(ngayCuaDong, ct);
-            cacNgay = await _chay.ToListAsync(ngayCuaDong.Distinct().OrderBy(x => x), ct);
+            soNgay = await _chay.CountAsync(ngayCuaDong.Distinct(), ct);
             await doc.CompleteAsync(ct);
         }
 
-        if (!chiDem)
-        {
-            foreach (var ngay in cacNgay)
-            {
-                using var uow = _uow.Begin(requiresNew: true, isTransactional: true);
-
-                // Thứ tự khoá của đường ghi: kỳ chốt shared rồi tới ô.
-                await _congKyChot.GiuDeGhiAsync(ct);
-                await _khoa.GiuOAsync(projection, ngay, ct);
-                await boXoa.XoaNgayAsync(ngay, ct);
-                await uow.CompleteAsync(ct);
-            }
-        }
-
         _nhatKy.LogInformation(
-            "Dọn chi tiết ngày {Projection}: mốc {Moc}, {SoDong} dòng quá hạn ở {SoNgay} ngày, chỉ đếm {ChiDem}.",
-            projection.MaChuoi(), moc, soDong, cacNgay.Count, chiDem);
+            "Dọn chi tiết ngày {Projection} (chỉ đếm): mốc {Moc}, {SoDong} dòng quá hạn ở {SoNgay} ngày.",
+            projection.MaChuoi(), moc, soDong, soNgay);
 
         if (soDong > 0)
         {
             _metrics.ReportingProjectionFailed.Add(
                 soDong,
                 new KeyValuePair<string, object?>(eCommerceMetricTags.Projection, projection.MaChuoi()),
-                new KeyValuePair<string, object?>(
-                    eCommerceMetricTags.Reason, chiDem ? "retention_dry_run" : "retention_deleted"));
+                new KeyValuePair<string, object?>(eCommerceMetricTags.Reason, "retention_dry_run"));
         }
 
-        return new KetQuaDonChiTiet(projection, moc, soDong, cacNgay.Count, !chiDem);
+        return new KetQuaDonChiTiet(projection, moc, soDong, soNgay);
     }
 
     /// <summary>`BusinessDate` của từng dòng quá hạn. Đúng mốc thì giữ.</summary>

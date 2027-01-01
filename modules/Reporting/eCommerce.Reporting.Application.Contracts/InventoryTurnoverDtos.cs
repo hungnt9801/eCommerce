@@ -64,6 +64,23 @@ public class GetSlowMovingInput
     public int MaxResultCount { get; set; } = 100;
 }
 
+/// <summary>Xuất tệp một kỳ: cùng bộ lọc với bảng vòng quay, không phân trang.</summary>
+public class ExportInventoryTurnoverInput
+{
+    [EnumDataType(typeof(LoaiKyVongQuay))]
+    public LoaiKyVongQuay LoaiKy { get; set; } = LoaiKyVongQuay.Thang;
+
+    /// <summary>Một ngày trong kỳ; để trống = kỳ đã kết thúc gần nhất. Ngày tương lai ⇒ `Reports:0002`.</summary>
+    public DateOnly? Ngay { get; set; }
+
+    public Guid? WarehouseId { get; set; }
+
+    public string? Sku { get; set; }
+
+    [EnumDataType(typeof(MovementClass))]
+    public MovementClass? MovementClass { get; set; }
+}
+
 /// <summary>Tuổi tồn cuối một ngày; không phân trang (`D-762` (1)).</summary>
 public class GetInventoryAgingInput
 {

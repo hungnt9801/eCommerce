@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
 using Volo.Abp;
 using Volo.Abp.Application.Services;
+using Volo.Abp.Content;
+using Volo.Abp.DependencyInjection;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Uow;
 
@@ -16,7 +18,10 @@ namespace eCommerce.Reporting.Channels;
 /// `[Authorize]` đặt ở đây chứ không chỉ ở controller: ABP tự sinh thêm route cho mọi app service.
 /// </summary>
 [Authorize(eCommerceConsts.Permissions.Reports.Default)]
-public class ChannelPerformanceReportAppService : ApplicationService, IChannelPerformanceReportAppService
+// Tên giao diện xuất tệp không khớp tên lớp nên quy ước của ABP không tự đăng ký nó.
+[ExposeServices(typeof(IChannelPerformanceReportAppService), typeof(IChannelPerformanceExportAppService), IncludeSelf = true)]
+public class ChannelPerformanceReportAppService
+    : ApplicationService, IChannelPerformanceReportAppService, IChannelPerformanceExportAppService
 {
     private readonly IReadOnlyRepository<RptChannelDailyPerformance, Guid> _o;
     private readonly IReadOnlyRepository<RptLaneMark, Guid> _moc;
@@ -94,6 +99,48 @@ public class ChannelPerformanceReportAppService : ApplicationService, IChannelPe
             return dto;
         });
 
+    // ── Xuất tệp ─────────────────────────────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Mọi ô của khoảng theo bộ lọc và dòng tổng, đọc trên một ảnh dữ liệu (`REP-003` §12). Không có `Reports.GrossMargin`
+    /// thì lãi gộp không được đưa vào tệp.
+    /// </summary>
+    [Authorize(eCommerceConsts.Permissions.Reports.ChannelPerformance)]
+    [Authorize(eCommerceConsts.Permissions.Reports.Export)]
+    public async Task<IRemoteStreamContent> ExportAsync(ExportChannelPerformanceInput input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        var loc = new GetChannelPerformanceInput
+        {
+            TuNgay = input.TuNgay,
+            DenNgay = input.DenNgay,
+            ChannelCode = input.ChannelCode,
+            ChannelShopId = input.ChannelShopId
+        };
+        var khoang = XacDinhKhoang(loc);
+        var coLaiGop = await AuthorizationService.IsGrantedAsync(eCommerceConsts.Permissions.Reports.GrossMargin);
+
+        var noiDung = await DocChungAnhAsync(async () =>
+        {
+            var o = await AsyncExecuter.ToListAsync((await LocAsync(loc, khoang))
+                .OrderBy(x => x.BusinessDate).ThenBy(x => x.ChannelCode).ThenBy(x => x.ChannelShopId));
+            var so = o.Select(x => coLaiGop ? ChepCoLaiGop(x) : Chep<ChannelPerformanceDto>(x)).ToList();
+            await GanTenShopAsync(so);
+
+            var phamVi = new ChannelPerformanceSummaryDto();
+            await GanCoAsync(phamVi, khoang);
+
+            return TepHieuSuatKenh.Dung(
+                phamVi, input, so.Select((x, i) => (x, o[i].RunId)).ToList(), GopOKenh.Gop(o), coLaiGop, _tuyChon.Value.GioLechUtc);
+        });
+
+        return new RemoteStreamContent(
+            XlsxDonGian.Ghi("Hieu suat kenh", noiDung),
+            $"hieu-suat-kenh_{khoang.Tu:yyyyMMdd}_{khoang.Den:yyyyMMdd}.xlsx",
+            ReportingConsts.XlsxContentType);
+    }
+
     // ── Đọc ──────────────────────────────────────────────────────────────────────────────────────────
 
     private async Task<TPage> DocNgayAsync<TPage, TDto>(
@@ -113,19 +160,23 @@ public class ChannelPerformanceReportAppService : ApplicationService, IChannelPe
                 .OrderBy(x => x.BusinessDate).ThenBy(x => x.ChannelCode).ThenBy(x => x.ChannelShopId)
                 .Skip(input.SkipCount).Take(input.MaxResultCount));
             trang.Items = dong.Select(chieu).ToList();
-
-            var shop = trang.Items.Where(x => x.ChannelShopId is not null).Select(x => x.ChannelShopId!.Value).Distinct().ToList();
-            var ten = (await _kenh.GetShopsAsync(shop)).ToDictionary(x => x.Id, x => x.ShopName);
-
-            foreach (var x in trang.Items.Where(x => x.ChannelShopId is not null))
-            {
-                x.ChannelShopName = ten.GetValueOrDefault(x.ChannelShopId!.Value);
-            }
-
+            await GanTenShopAsync(trang.Items);
             await GanCoAsync(trang, khoang);
 
             return trang;
         });
+    }
+
+    private async Task GanTenShopAsync(IEnumerable<ChannelPerformanceDto> dong)
+    {
+        var coShop = dong.Where(x => x.ChannelShopId is not null).ToList();
+        var shop = coShop.Select(x => x.ChannelShopId!.Value).Distinct().ToList();
+        var ten = (await _kenh.GetShopsAsync(shop)).ToDictionary(x => x.Id, x => x.ShopName);
+
+        foreach (var x in coShop)
+        {
+            x.ChannelShopName = ten.GetValueOrDefault(x.ChannelShopId!.Value);
+        }
     }
 
     private async Task<TSummary> DocTongAsync<TSummary, TDong>(
