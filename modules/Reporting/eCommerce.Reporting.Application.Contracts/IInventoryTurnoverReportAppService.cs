@@ -20,4 +20,7 @@ public interface IInventoryTurnoverReportAppService : IApplicationService
 
     /// <summary>Cùng tập dòng, xếp theo giá trị tồn giảm dần, thiếu giá vốn đứng cuối.</summary>
     Task<SlowMovingStockCostPageDto> GetSlowMovingCostAsync(GetSlowMovingInput input);
+
+    /// <summary>Một dòng tổng sáu nhóm tuổi tồn theo bộ lọc, không có danh sách SKU, không tiền (`D-762`).</summary>
+    Task<InventoryAgingDto> GetAgingAsync(GetInventoryAgingInput input);
 }

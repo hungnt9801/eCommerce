@@ -1284,6 +1284,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/inventory-turnover/aging": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    Ngay?: string;
+                    WarehouseId?: string;
+                    Sku?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["eCommerce.Reporting.Inventory.InventoryAgingDto"];
+                        "application/json": components["schemas"]["eCommerce.Reporting.Inventory.InventoryAgingDto"];
+                        "text/json": components["schemas"]["eCommerce.Reporting.Inventory.InventoryAgingDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/loyalty/balance": {
         parameters: {
             query?: never;
@@ -11823,6 +11864,33 @@ export interface components {
             /** Format: double */
             grossProfitAmount?: number | null;
             orderLevelFeesNotAllocated?: boolean;
+        };
+        "eCommerce.Reporting.Inventory.InventoryAgingDto": {
+            /** Format: date */
+            tuNgay?: string;
+            /** Format: date */
+            denNgay?: string;
+            periodNotEnded?: boolean;
+            latestRunStatus?: components["schemas"]["eCommerce.Reporting.RepRunStatus"];
+            readModelBeforeChannelReport?: boolean;
+            hasOpenMismatch?: boolean;
+            total?: components["schemas"]["eCommerce.Reporting.Inventory.InventoryAgingTotalDto"];
+        };
+        "eCommerce.Reporting.Inventory.InventoryAgingTotalDto": {
+            /** Format: double */
+            closingOnHand?: number;
+            /** Format: double */
+            age0To30Qty?: number;
+            /** Format: double */
+            age31To60Qty?: number;
+            /** Format: double */
+            age61To90Qty?: number;
+            /** Format: double */
+            age91To180Qty?: number;
+            /** Format: double */
+            ageOver180Qty?: number;
+            /** Format: double */
+            unknownAgeQty?: number;
         };
         "eCommerce.Reporting.Inventory.InventoryDailySnapshotDto": {
             /** Format: date */

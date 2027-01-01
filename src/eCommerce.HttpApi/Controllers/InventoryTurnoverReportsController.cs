@@ -52,4 +52,10 @@ public class InventoryTurnoverReportsController : AbpControllerBase
     [Authorize(eCommerceConsts.Permissions.Reports.GrossMargin)]
     public Task<SlowMovingStockCostPageDto> GetSlowMovingCostAsync([FromQuery] GetSlowMovingInput input)
         => _baoCao.GetSlowMovingCostAsync(input);
+
+    /// <summary>Tuổi tồn cuối một ngày, tổng theo bộ lọc (`?ngay=&amp;warehouseId=&amp;sku=`).</summary>
+    [HttpGet("aging")]
+    [Authorize(eCommerceConsts.Permissions.Reports.InventoryTurnover)]
+    public Task<InventoryAgingDto> GetAgingAsync([FromQuery] GetInventoryAgingInput input)
+        => _baoCao.GetAgingAsync(input);
 }

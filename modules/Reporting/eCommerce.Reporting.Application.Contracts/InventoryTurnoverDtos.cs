@@ -64,6 +64,17 @@ public class GetSlowMovingInput
     public int MaxResultCount { get; set; } = 100;
 }
 
+/// <summary>Tuổi tồn cuối một ngày; không phân trang (`D-762` (1)).</summary>
+public class GetInventoryAgingInput
+{
+    /// <summary>Ngày xem; để trống = hôm qua giờ Việt Nam. Ngày tương lai ⇒ `Reports:0002`.</summary>
+    public DateOnly? Ngay { get; set; }
+
+    public Guid? WarehouseId { get; set; }
+
+    public string? Sku { get; set; }
+}
+
 /// <summary>Một (kho, SKU) của kỳ. Không có trường giá vốn (`D-575` (2)). Số trống là chưa biết, không phải `0`.</summary>
 public class InventoryTurnoverDto
 {
@@ -195,4 +206,50 @@ public class SlowMovingStockPageDto : SlowMovingPageDto<InventoryTurnoverDto>
 /// <summary>Cùng tập dòng cộng số giá vốn; đòi thêm `Reports.GrossMargin` (`D-757` (2)).</summary>
 public class SlowMovingStockCostPageDto : SlowMovingPageDto<InventoryTurnoverCostDto>
 {
+}
+
+/// <summary>Sáu nhóm tuổi cộng theo bộ lọc, chỉ số lượng. Sáu nhóm cộng lại bằng <see cref="ClosingOnHand"/>.</summary>
+public class InventoryAgingTotalDto
+{
+    public decimal ClosingOnHand { get; set; }
+
+    public decimal Age0To30Qty { get; set; }
+
+    public decimal Age31To60Qty { get; set; }
+
+    public decimal Age61To90Qty { get; set; }
+
+    public decimal Age91To180Qty { get; set; }
+
+    public decimal AgeOver180Qty { get; set; }
+
+    /// <summary>Phần tồn không tìm thấy lần nhập tương ứng từ ngày <see cref="InventoryAgingDto.TuNgay"/>.</summary>
+    public decimal UnknownAgeQty { get; set; }
+}
+
+/// <summary>Tuổi tồn của ngày <see cref="DenNgay"/> (`D-762` (2)). Các cờ chỉ đổi nhãn, không đổi số.</summary>
+public class InventoryAgingDto
+{
+    /// <summary>
+    /// Ngày đầu của chuỗi ngày liền nhau có ảnh tồn, tính trên cả tenant; bằng <see cref="DenNgay"/> khi ngày xem chưa có ảnh.
+    /// </summary>
+    public DateOnly TuNgay { get; set; }
+
+    /// <summary>Ngày xem.</summary>
+    public DateOnly DenNgay { get; set; }
+
+    /// <summary>Ngày xem là hôm nay, chưa kết thúc ⇒ <see cref="Total"/> trống.</summary>
+    public bool PeriodNotEnded { get; set; }
+
+    /// <summary>Trạng thái lượt tổng hợp tồn theo ngày gần nhất; trống = chưa chạy lần nào.</summary>
+    public RepRunStatus? LatestRunStatus { get; set; }
+
+    /// <summary>Ngày xem thuộc kỳ đã chốt trước khi có báo cáo này.</summary>
+    public bool ReadModelBeforeChannelReport { get; set; }
+
+    /// <summary>Còn dòng lệch mở của tồn theo ngày trong khoảng đã đọc.</summary>
+    public bool HasOpenMismatch { get; set; }
+
+    /// <summary>Trống là không có số (chưa có ảnh, hoặc bộ lọc không khớp dòng nào), không phải `0`.</summary>
+    public InventoryAgingTotalDto? Total { get; set; }
 }

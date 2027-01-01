@@ -162,6 +162,202 @@ public class InventoryTurnoverReportAppService : ApplicationService, IInventoryT
                 .ThenByDescending(x => x.DaysOfInventory == null),
             ChieuCoGiaVon);
 
+    /// <inheritdoc />
+    [Authorize(eCommerceConsts.Permissions.Reports.InventoryTurnover)]
+    public async Task<InventoryAgingDto> GetAgingAsync(GetInventoryAgingInput input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        var homNay = HomNay;
+
+        if (input.Ngay > homNay)
+        {
+            throw KhoangSai("Không có số của ngày tương lai.");
+        }
+
+        var ngayXem = input.Ngay ?? homNay.AddDays(-1);
+        var sku = input.Sku?.Trim();
+
+        return await DocChungAnhAsync(async () =>
+        {
+            var ketQua = new InventoryAgingDto { TuNgay = ngayXem, DenNgay = ngayXem };
+            ketQua.LatestRunStatus = await TrangThaiGanNhatAsync(RepProjection.TonKhoNgay);
+
+            if (ngayXem == homNay)
+            {
+                ketQua.PeriodNotEnded = true;
+                return ketQua;
+            }
+
+            var anh = await _anhNgay.GetQueryableAsync();
+
+            // Kiểm ngày xem trước: đứng trước ảnh đầu tiên mà đi tìm chuỗi ngày thì `TuNgay` vượt quá ngày xem.
+            var coAnh = await AsyncExecuter.AnyAsync(anh.Where(x => x.BusinessDate == ngayXem));
+
+            if (coAnh)
+            {
+                ketQua.TuNgay = await NgayDauLichSuAsync(anh, ngayXem);
+            }
+            else
+            {
+                ketQua.ReadModelBeforeChannelReport =
+                    LuatKyChot.TimKy(await _congKyChot.DocKyDaChotAsync(), ngayXem) is not null;
+            }
+
+            var tuNgay = ketQua.TuNgay;
+            ketQua.HasOpenMismatch = await AsyncExecuter.AnyAsync((await _lech.GetQueryableAsync())
+                .Where(x => x.ResolvedAtUtc == null && x.Projection == RepProjection.TonKhoNgay
+                    && x.FactDate >= tuNgay && x.FactDate <= ngayXem));
+
+            if (coAnh)
+            {
+                ketQua.Total = await TongTuoiTonAsync(anh, tuNgay, ngayXem, input.WarehouseId, sku);
+            }
+
+            return ketQua;
+        });
+    }
+
+    // ── Tuổi tồn ─────────────────────────────────────────────────────────────────────────────────────
+
+    /// <summary>Số SKU tối đa của một lô đọc phần nhập trước 180 ngày.</summary>
+    private const int CoLoSkuTuoiTon = 2000;
+
+    /// <summary>
+    /// Ngày đầu của chuỗi ngày liền nhau mà tenant có ảnh, lùi từ <paramref name="ngayXem"/> (ngày này phải có ảnh). Không theo
+    /// bộ lọc (`D-762` (4), `REP-003-Q36`).
+    /// </summary>
+    private async Task<DateOnly> NgayDauLichSuAsync(IQueryable<RptInventoryDailySnapshot> anh, DateOnly ngayXem)
+    {
+        // Xếp đủ cột của UNIQUE, kể cả `TenantId`: bỏ đi hoặc dùng `Min` thì khi `TenantId` trống PostgreSQL quét cả bảng.
+        var mau = await AsyncExecuter.FirstAsync(anh
+            .OrderBy(x => x.TenantId).ThenBy(x => x.BusinessDate).ThenBy(x => x.WarehouseId).ThenBy(x => x.Sku)
+            .Select(x => new { x.BusinessDate, x.WarehouseId, x.Sku }));
+
+        var ngayCuaMau = (await AsyncExecuter.ToListAsync(anh
+                .Where(x => x.WarehouseId == mau.WarehouseId && x.Sku == mau.Sku && x.BusinessDate <= ngayXem)
+                .Select(x => x.BusinessDate)))
+            .ToHashSet();
+
+        for (var ngay = ngayXem.AddDays(-1); ngay > mau.BusinessDate; ngay = ngay.AddDays(-1))
+        {
+            // Cặp mẫu thiếu chưa chắc tenant thiếu: bút toán ghi lùi để trống dòng ở ngày đã ghi rồi chốt.
+            if (!ngayCuaMau.Contains(ngay) && !await AsyncExecuter.AnyAsync(anh.Where(x => x.BusinessDate == ngay)))
+            {
+                return ngay.AddDays(1);
+            }
+        }
+
+        return mau.BusinessDate;
+    }
+
+    /// <summary>
+    /// Ba câu đọc, bộ nhớ giữ một dòng mỗi (kho, SKU), không nạp dòng từng ngày (`D-762` (6)). Trống khi bộ lọc không khớp dòng
+    /// nào của ngày xem. Không đặt trần số ngày lịch sử: cắt ở trần là đổi công thức.
+    /// </summary>
+    private async Task<InventoryAgingTotalDto?> TongTuoiTonAsync(
+        IQueryable<RptInventoryDailySnapshot> anh, DateOnly tuNgay, DateOnly ngayXem, Guid? warehouseId, string? sku)
+    {
+        var cuaNgay = anh.Where(x => x.BusinessDate == ngayXem);
+        // Dòng không có nhập chỉ cộng `0`, bỏ ngay ở DB.
+        var coNhap = anh.Where(x => x.ReceiptQty > 0 || x.TransferInQty > 0 || x.ReturnQty > 0);
+
+        if (warehouseId is { } khoLoc)
+        {
+            cuaNgay = cuaNgay.Where(x => x.WarehouseId == khoLoc);
+            coNhap = coNhap.Where(x => x.WarehouseId == khoLoc);
+        }
+
+        if (!string.IsNullOrEmpty(sku))
+        {
+            cuaNgay = cuaNgay.Where(x => x.Sku == sku);
+        }
+
+        var ton = await AsyncExecuter.ToListAsync(cuaNgay.Select(x => new { x.WarehouseId, x.Sku, x.ClosingOnHand }));
+
+        if (ton.Count == 0)
+        {
+            return null;
+        }
+
+        if (!string.IsNullOrEmpty(sku))
+        {
+            // Lọc theo cả kho để đi index `(TenantId, WarehouseId, Sku, BusinessDate)`.
+            var cacKho = ton.Select(x => x.WarehouseId).ToList();
+            coNhap = coNhap.Where(x => cacKho.Contains(x.WarehouseId) && x.Sku == sku);
+        }
+
+        var moc = TinhTuoiTon.Moc(ngayXem);
+        var (tu30, tu60, tu90, tu180) = (moc.Tu30, moc.Tu60, moc.Tu90, moc.Tu180);
+        var tuGan = tuNgay > tu180 ? tuNgay : tu180;
+
+        var gan = (await AsyncExecuter.ToListAsync(coNhap
+                .Where(x => x.BusinessDate >= tuGan && x.BusinessDate <= ngayXem)
+                .GroupBy(x => new { x.WarehouseId, x.Sku })
+                .Select(g => new
+                {
+                    g.Key.WarehouseId,
+                    g.Key.Sku,
+                    Nhom1 = g.Sum(x => x.BusinessDate >= tu30 ? x.ReceiptQty + x.TransferInQty + x.ReturnQty : 0m),
+                    Nhom2 = g.Sum(x => x.BusinessDate >= tu60 && x.BusinessDate < tu30
+                        ? x.ReceiptQty + x.TransferInQty + x.ReturnQty : 0m),
+                    Nhom3 = g.Sum(x => x.BusinessDate >= tu90 && x.BusinessDate < tu60
+                        ? x.ReceiptQty + x.TransferInQty + x.ReturnQty : 0m),
+                    Nhom4 = g.Sum(x => x.BusinessDate < tu90 ? x.ReceiptQty + x.TransferInQty + x.ReturnQty : 0m)
+                })))
+            .ToDictionary(x => (x.WarehouseId, x.Sku), x => new NhapTheoTuoi(x.Nhom1, x.Nhom2, x.Nhom3, x.Nhom4, 0m));
+
+        var xa = new Dictionary<(Guid, string), decimal>();
+
+        if (tuNgay < tu180)
+        {
+            var truocDo = tu180.AddDays(-1);
+            var conDu = ton.Where(x =>
+                TinhTuoiTon.Tinh(x.ClosingOnHand, gan.GetValueOrDefault((x.WarehouseId, x.Sku))).KhongRo > 0);
+
+            // Gom theo kho trước khi chia lô: lọc SKU thôi thì mỗi lô đọc lại cả index của khoảng ngày.
+            foreach (var theoKho in conDu.GroupBy(x => x.WarehouseId))
+            {
+                var kho = theoKho.Key;
+
+                foreach (var lo in theoKho.Select(x => x.Sku).Chunk(CoLoSkuTuoiTon))
+                {
+                    var cacSku = lo.ToList();
+                    var tong = await AsyncExecuter.ToListAsync(coNhap
+                        .Where(x => x.WarehouseId == kho && cacSku.Contains(x.Sku)
+                            && x.BusinessDate >= tuNgay && x.BusinessDate <= truocDo)
+                        .GroupBy(x => x.Sku)
+                        .Select(g => new { Sku = g.Key, Luong = g.Sum(x => x.ReceiptQty + x.TransferInQty + x.ReturnQty) }));
+
+                    foreach (var x in tong)
+                    {
+                        xa[(kho, x.Sku)] = x.Luong;
+                    }
+                }
+            }
+        }
+
+        // Chia nhóm theo từng (kho, SKU) rồi mới cộng: cộng trước thì lần nhập của cặp này che tuổi của cặp khác.
+        var tuoi = ton.Aggregate(default(TuoiTon), (cong, x) =>
+        {
+            var khoa = (x.WarehouseId, x.Sku);
+            var nhap = gan.GetValueOrDefault(khoa) with { Tren180 = xa.GetValueOrDefault(khoa) };
+
+            return cong.Cong(TinhTuoiTon.Tinh(x.ClosingOnHand, nhap));
+        });
+
+        return new InventoryAgingTotalDto
+        {
+            ClosingOnHand = tuoi.TonCuoi,
+            Age0To30Qty = tuoi.Tu0Den30,
+            Age31To60Qty = tuoi.Tu31Den60,
+            Age61To90Qty = tuoi.Tu61Den90,
+            Age91To180Qty = tuoi.Tu91Den180,
+            AgeOver180Qty = tuoi.Tren180,
+            UnknownAgeQty = tuoi.KhongRo
+        };
+    }
+
     // ── Hàng chậm ────────────────────────────────────────────────────────────────────────────────────
 
     /// <summary>Hai route hàng chậm cùng tập dòng; chỉ khác khoá xếp đầu và phép chiếu.</summary>

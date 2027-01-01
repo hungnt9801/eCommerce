@@ -2069,6 +2069,60 @@
         }
       }
     },
+    "/api/v1/reports/inventory-turnover/aging": {
+      "get": {
+        "tags": [
+          "InventoryTurnoverReports"
+        ],
+        "parameters": [
+          {
+            "name": "Ngay",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "WarehouseId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Sku",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.Reporting.Inventory.InventoryAgingDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.Reporting.Inventory.InventoryAgingDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/eCommerce.Reporting.Inventory.InventoryAgingDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/loyalty/balance": {
       "get": {
         "tags": [
@@ -24271,6 +24325,69 @@
           },
           "orderLevelFeesNotAllocated": {
             "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "eCommerce.Reporting.Inventory.InventoryAgingDto": {
+        "type": "object",
+        "properties": {
+          "tuNgay": {
+            "type": "string",
+            "format": "date"
+          },
+          "denNgay": {
+            "type": "string",
+            "format": "date"
+          },
+          "periodNotEnded": {
+            "type": "boolean"
+          },
+          "latestRunStatus": {
+            "$ref": "#/components/schemas/eCommerce.Reporting.RepRunStatus"
+          },
+          "readModelBeforeChannelReport": {
+            "type": "boolean"
+          },
+          "hasOpenMismatch": {
+            "type": "boolean"
+          },
+          "total": {
+            "$ref": "#/components/schemas/eCommerce.Reporting.Inventory.InventoryAgingTotalDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "eCommerce.Reporting.Inventory.InventoryAgingTotalDto": {
+        "type": "object",
+        "properties": {
+          "closingOnHand": {
+            "type": "number",
+            "format": "double"
+          },
+          "age0To30Qty": {
+            "type": "number",
+            "format": "double"
+          },
+          "age31To60Qty": {
+            "type": "number",
+            "format": "double"
+          },
+          "age61To90Qty": {
+            "type": "number",
+            "format": "double"
+          },
+          "age91To180Qty": {
+            "type": "number",
+            "format": "double"
+          },
+          "ageOver180Qty": {
+            "type": "number",
+            "format": "double"
+          },
+          "unknownAgeQty": {
+            "type": "number",
+            "format": "double"
           }
         },
         "additionalProperties": false
