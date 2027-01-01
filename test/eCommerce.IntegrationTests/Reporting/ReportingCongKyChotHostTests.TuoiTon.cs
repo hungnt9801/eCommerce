@@ -1,13 +1,17 @@
+using System.Diagnostics;
 using eCommerce.Reporting;
 using eCommerce.Reporting.Inventory;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using Volo.Abp.Domain.Repositories;
 
 namespace eCommerce.IntegrationTests;
 
 /// <summary>
 /// `REP-003` lát `9c` — tuổi tồn trên PostgreSQL thật (TC-56, `BR-REP-003-001`, `BR-REP-003-012`, `BR-REP-003-013`, `D-762`):
-/// mọi mép ngày trong câu truy vấn, chia lô, chuỗi ngày liền, hai cờ. Dòng read-model gieo thẳng; mỗi ca một tenant mới nên
+/// mọi mép ngày trong câu truy vấn, số câu đọc, chuỗi ngày liền, hai cờ. Dòng read-model gieo thẳng; mỗi ca một tenant mới nên
 /// dùng ngày cố định. Quyền và JSON qua HTTP: `…HttpTests.TonKho`.
 /// </summary>
 public partial class ReportingCongKyChotHostTests
@@ -234,11 +238,12 @@ public partial class ReportingCongKyChotHostTests
         Assert.Null((await DocTuoiAsync(tenant, NgayXemTuoi, KhoHai, "S7")).Total);
     }
 
-    /// <summary>`D-762` (6): phần trên 180 ngày đọc theo lô 2000 SKU mỗi kho; cặp thứ 2001 và kho thứ hai không được rơi.</summary>
-    [Fact]
-    public async Task D762_6_hon_2000_cap_con_du__doc_du_moi_lo_va_moi_kho()
+    /// <summary>
+    /// 2001 SKU ở kho một và một SKU ở kho hai, mọi cặp chỉ có nhập trên 180 ngày nên đều còn dư sau bốn nhóm đầu. `MOC` là
+    /// cặp mẫu của bước tìm chuỗi ngày: đủ dòng mọi ngày, tồn `0`.
+    /// </summary>
+    private static List<RptInventoryDailySnapshot> AnhHon2000Cap(Guid tenant)
     {
-        var tenant = await TenantDocTonAsync();
         var dong = LichAnh(tenant, KhoMot, "MOC", 0m, 190).ToList();
 
         for (var i = 0; i < 2001; i++)
@@ -249,10 +254,119 @@ public partial class ReportingCongKyChotHostTests
 
         dong.Add(Anh(tenant, NgayXemTuoi, KhoHai, "L0000", 5m));
         dong.Add(Anh(tenant, Tuoi(185), KhoHai, "L0000", 5m, nhap: 3m));
-        await GieoTuoiAsync(tenant, dong);
+        return dong;
+    }
+
+    /// <summary>`D-762` (6): cặp thứ 2001 và kho thứ hai không được rơi.</summary>
+    [Fact]
+    public async Task D762_6_hon_2000_cap_con_du__doc_du_moi_cap_va_moi_kho()
+    {
+        var tenant = await TenantDocTonAsync();
+        await GieoTuoiAsync(tenant, AnhHon2000Cap(tenant));
 
         Assert.Equal((2006m, 0m, 0m, 0m, 0m, 2004m, 2m), BaySo(await DocTuoiAsync(tenant, NgayXemTuoi)));
         Assert.Equal((6m, 0m, 0m, 0m, 0m, 4m, 2m), BaySo(await DocTuoiAsync(tenant, NgayXemTuoi, sku: "L0000")));
+    }
+
+    /// <summary>TC-56 (xi), `D-763` ⑥ (i): số câu đọc bảng ảnh tồn không phụ thuộc số cặp còn dư.</summary>
+    [Fact]
+    public async Task TC56_xi_so_cau_doc_anh_ton__1_cap_con_du_bang_2001_SKU_hai_kho()
+    {
+        var mot = await TenantDocTonAsync();
+        await GieoTuoiAsync(mot,
+        [
+            .. LichAnh(mot, KhoMot, "MOC", 0m, 190),
+            Anh(mot, NgayXemTuoi, KhoMot, "L0000", 1m),
+            Anh(mot, Tuoi(185), KhoMot, "L0000", 1m, nhap: 1m)
+        ]);
+        var nhieu = await TenantDocTonAsync();
+        await GieoTuoiAsync(nhieu, AnhHon2000Cap(nhieu));
+
+        async Task<(InventoryAgingDto KetQua, int SoCau)> DemAsync(Guid tenant)
+        {
+            using var dem = new DemCauDocAnhTon(tenant);
+            var kq = await DocTuoiAsync(tenant, NgayXemTuoi);
+            return (kq, dem.SoCau);
+        }
+
+        var (kqMot, cauMot) = await DemAsync(mot);
+        var (kqNhieu, cauNhieu) = await DemAsync(nhieu);
+
+        Assert.Equal((1m, 0m, 0m, 0m, 0m, 1m, 0m), BaySo(kqMot));
+        Assert.Equal((2006m, 0m, 0m, 0m, 0m, 2004m, 2m), BaySo(kqNhieu));
+        // Bộ đếm không bắt được câu nào thì hai số `0` bằng nhau một cách vô nghĩa.
+        Assert.NotEqual(0, cauMot);
+        Assert.Equal(cauMot, cauNhieu);
+    }
+
+    /// <summary>TC-56 (xii), `D-763` ⑥ (ii): lần nhập trên 180 ngày không được lọt vào nhóm 91–180.</summary>
+    [Fact]
+    public async Task TC56_xii_chi_nhap_tu_tuoi_181__ton_nho_hon_luong_nhap__chi_o_nhom_tren_180()
+    {
+        var tenant = await TenantDocTonAsync();
+        await GieoTuoiAsync(tenant, LichAnh(tenant, KhoMot, "S", 3m, 200, (181, 5m), (190, 4m)));
+
+        Assert.Equal((3m, 0m, 0m, 0m, 0m, 3m, 0m), BaySo(await DocTuoiAsync(tenant, NgayXemTuoi)));
+    }
+
+    /// <summary>Đếm câu EF gửi đi có đọc `RptInventoryDailySnapshots` và mang tham số đúng tenant.</summary>
+    private sealed class DemCauDocAnhTon : IObserver<DiagnosticListener>, IObserver<KeyValuePair<string, object?>>, IDisposable
+    {
+        private readonly Guid _tenant;
+        private readonly List<IDisposable> _dangKy = [];
+        private int _soCau;
+
+        public DemCauDocAnhTon(Guid tenant)
+        {
+            _tenant = tenant;
+            var dangKy = DiagnosticListener.AllListeners.Subscribe(this);
+
+            lock (_dangKy)
+            {
+                _dangKy.Add(dangKy);
+            }
+        }
+
+        public int SoCau => Volatile.Read(ref _soCau);
+
+        public void OnNext(DiagnosticListener nguon)
+        {
+            if (nguon.Name == DbLoggerCategory.Name)
+            {
+                var dangKy = nguon.Subscribe(this);
+
+                lock (_dangKy)
+                {
+                    _dangKy.Add(dangKy);
+                }
+            }
+        }
+
+        public void OnNext(KeyValuePair<string, object?> suKien)
+        {
+            if (suKien.Key == RelationalEventId.CommandExecuting.Name
+                && suKien.Value is CommandEventData { Command: NpgsqlCommand lenh }
+                && lenh.CommandText.Contains("\"RptInventoryDailySnapshots\"")
+                && lenh.Parameters.Any(x => _tenant.Equals(x.Value)))
+            {
+                Interlocked.Increment(ref _soCau);
+            }
+        }
+
+        public void OnCompleted() { }
+
+        public void OnError(Exception error) { }
+
+        public void Dispose()
+        {
+            lock (_dangKy)
+            {
+                foreach (var d in _dangKy)
+                {
+                    d.Dispose();
+                }
+            }
+        }
     }
 
     // ═════════════════════════ TC-56 (vi), (x) ═════════════════════════
