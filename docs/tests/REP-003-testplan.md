@@ -2167,9 +2167,9 @@ Mọi số dòng, số câu (c) và số lô ở §31 là của `c4ba083f`. Từ
 
 `dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~ReportingCongKyChotHostTests.TC56_|FullyQualifiedName~ReportingCongKyChotHostTests.D762_"`: **23/23 xanh** (trước hai ca mới: 21).
 
-### 32.2 Đối chứng âm làm lại (`tools/probe-n339-nc.ps1`)
+### 32.2 Đối chứng âm làm lại
 
-Chạy cả lô: `pwsh -File tools/probe-n339-nc.ps1` (tách rời). Mỗi ca gọi `tools/agents/negative-control.ps1`, đòi log đỏ có ca `Failed` và không phải lỗi biên dịch, dừng ngay nếu `modules/`, `src/`, `shared/` không sạch lại. Log ở `artifacts/n339/`; dòng bằng chứng vào bảng cuối tệp.
+Lô 15 ca chạy bằng script tạm, đã xoá sau khi chạy (phiên chính, 15:55–16:28 ngày 01/01/2027): **15/15 đạt**, exit 0, `modules/`, `src/`, `shared/` sạch. Mỗi ca gọi `tools/agents/negative-control.ps1`, đòi log đỏ có ca `Failed` và không phải lỗi biên dịch, dừng ngay nếu ba thư mục đó không sạch lại. Dòng bằng chứng ở bảng cuối tệp (commit `d5f5741b`).
 
 | Mã | Đột biến trên `InventoryTurnoverReportAppService.cs` | Ca phải đỏ |
 |---|---|---|
@@ -2186,11 +2186,11 @@ Chạy cả lô: `pwsh -File tools/probe-n339-nc.ps1` (tách rời). Mỗi ca g�
 
 NC-414 cũ (bỏ lọc kho ở câu đọc phần nhập) nay là **đột biến tương đương**: kết quả tra theo khoá (kho, SKU) của dòng ngày xem nên bỏ `Where(WarehouseId == khoLoc)` chỉ đổi lượng dữ liệu đọc, không đổi số. Vì vậy đột biến chuyển sang khoá gộp.
 
-Chạy thử 01/01/2027, không ghi bảng: NC-414, 415, 420, 421, 422 **5/5 đỏ rồi xanh**, cây sản phẩm sạch lại (NC-420 đỏ với 6 và 8 câu). Mười ca còn lại mới kiểm chuỗi `-Find` xuất hiện đúng một lần (`-Kiem`, 15/15), chưa chạy.
+NC-420 đỏ với 6 và 8 câu đọc.
 
 ### 32.3 Đo lại `GET aging` (`REP-003-arch` §11, Đ1–Đ3; ca tạm không commit)
 
-**Mọi lượt của Đ1, Đ2, Đ3 có cả request dưới 30 giây; lớn nhất 21,2 giây (Đ3, đợt chạy lại). Lọc một SKU khi ấm lớn nhất 45 ms.** Không lượt nào lỗi. **Nhưng mọi đợt Đ đều có tải ngoài trung bình trên 20 %** (xem dưới), nên theo `D-745` (6) chưa có đợt Đ nào là đợt "được tính". Tải chỉ làm chậm thêm nên kết quả dưới 30 giây là phía bất lợi; có đo lại trên máy rảnh hay không do phiên chính quyết.
+**Mọi lượt dưới 30 giây trên máy dev đang bận, lớn nhất 21,2 giây (Đ3, đợt chạy lại); chưa có số đo lúc máy rảnh.** Lọc một SKU khi ấm lớn nhất 45 ms. Không lượt nào lỗi. Mọi đợt Đ đều có tải ngoài trung bình trên 20 % (xem dưới); theo `D-764` không loại đợt nào, tính cả, và số chính thức là 21,2 giây. Điều kiện **thời gian** của `D-763` (3) đạt; không cần đo lại trước khi đóng lát.
 
 Cách đo, gieo như §31.2: gọi `GetAgingAsync` qua DI trên Host thật trong tiến trình test, `Release`, workstation GC; PostgreSQL 17.12 container riêng, `shared_buffers` 128 MB, `work_mem` 4 MB, `hash_mem_multiplier` 2, `jit` on, 2 parallel worker, `fsync`/`synchronous_commit`/`full_page_writes` off. "Lạnh" = sau `CHECKPOINT` và `pg_buffercache_evict`, cache hệ điều hành không xoá; "ấm" = lớn nhất ba lượt sau. 50.000 cặp = 5 kho × 10.000 SKU, 9,99 % dòng có nhập, tồn ngày xem 1.000.000. Khác có thể có so với lần đầu: dãy ngẫu nhiên và cột giá trị tồn (ca tạm cũ không còn); cỡ bảng khớp (5.347 MB, 2.652 MB).
 
@@ -2217,7 +2217,8 @@ Ca kèm (ms, lạnh / ấm):
 - **Chỗ chưa giải thích được:** lượt dữ liệu đầu tiên của tiến trình ở bộ 1 chỉ tenant trống mất 18,8 giây mà SQL trên bảng ảnh tồn chỉ 2,3 giây, dừng GC 125 ms (Đ3 đợt 1: 11,1 giây, SQL 4,9 giây). Cùng kiểu với lượt 54,5 giây ở §31.2. Đ3 chạy lại có ghi mốc từng sự kiện EF thì không gặp: 17,6 / 21,2 giây nằm trong câu (b).
 - **Tải ngoài** (mọi tiến trình trừ `vmmem*`, `testhost`, lấy mẫu khoảng 3 giây), trung bình theo đợt: Đ1 39 / 32 / 30 %; Đ2 23 %; Đ3 60 % rồi 43 %; bộ 1 chỉ tenant trống 31–34 %. Chủ yếu `chrome` (đợt đầu), `claude` và `MsMpEng` (Đ3 chạy lại), `RustDesk`. Các đợt kèm có tải 12–20 %: Đ2 lọc kho, lọc SKU, `D − 1`, tenant có giá trị; Đ3 chạy lại từ đợt 2.
 - **Nợ 1 giây (`AQ13`) còn nguyên:** không lọc khi ấm ở bộ 1 chỉ tenant trống 3,0–3,7 giây.
-- `D-763` (4): số lớn nhất 21,2 giây rơi vào khoảng 15 tới dưới 30 giây, nhưng thuộc đợt tải ngoài 43 %. Mọi lượt Đ khác không quá 11,2 giây.
+- `D-763` (4), `D-764` (3): số chính thức 21,2 giây (đợt tải ngoài 43 %) rơi vào khoảng 15 tới dưới 30 giây, nên `arch` thêm rủi ro "lịch sử dài gấp đôi sẽ vượt 30 giây" vào `REP-003-arch` §10. Mọi lượt Đ khác không quá 11,2 giây.
+- Còn nợ, chặn release (`D-764` (5)): `AQ13`; lần đo trước release trên máy giống production không được loại đợt nào, gồm Đ1 và lượt dữ liệu đầu tiên của tiến trình (Đ3).
 
 `EXPLAIN (ANALYZE, BUFFERS)` câu (b) đúng câu EF sinh, đúng tham số:
 
@@ -2231,7 +2232,7 @@ Ca kèm (ms, lạnh / ấm):
 
 `pg_stat_database` mỗi request không lọc: khoảng 175 MB tệp tạm (6 tệp) ở bộ 2, 48 MB (3 tệp) ở bộ 1; lọc một kho 19 MB ở bộ 2; lọc một SKU 0.
 
-Chưa làm: cả lô đối chứng âm, cả bộ integration (phiên chính chạy), đo trên máy giống production có tải nền, đo với cache hệ điều hành lạnh.
+Chưa làm: cả bộ integration (phiên chính chạy), đo lúc máy rảnh, đo trên máy giống production có tải nền, đo với cache hệ điều hành lạnh.
 
 ## Negative control
 | Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
