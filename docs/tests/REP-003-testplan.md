@@ -5,13 +5,13 @@
 - Nhánh: `feat/gd3-wp33-bao-cao-ton-kenh`
 - **Chưa phủ đủ BR.** Tệp này ghi phần của lát `2` (schema + phép chiếu), `3` (cổng đọc sổ cái kho, §6), `4a` (tính tồn ngày,
   §7), `4b` (làn L1, §8), `5a` (lõi đối chiếu, §10), `5b` (đối chiếu đêm L3, §11), `5c` (hiệu năng, §14–§20), `6` (cổng đọc Sales,
-  ChannelHub, thuế, §21), `7a`, `7b` (kênh, §22–§24) và `8` (vòng quay, §25). Lát `9a`–`10` bổ sung dần.
+  ChannelHub, thuế, §21), `7a`, `7b` (kênh, §22–§24) và `8` (vòng quay, §25). Lát `8b`–`11` ở §27–§35.
 
 ## 1. Phủ BR
 
 | BR | Test (tệp · tên) | Tầng | Trạng thái |
 |---|---|---|---|
-| BR-REP-003-001 | lát 4a: `TinhTonNgayTests` · `TC37_*`; `ReportingCongKyChotHostTests` · `TC27_*`; lát 9c: §31 (`TC01_TC03_*`) | Unit/Integration | Một phần (nguồn số của bảng ngày; đường đọc: lát 9a/9b) |
+| BR-REP-003-001 | lát 4a: `TinhTonNgayTests` · `TC37_*`; `ReportingCongKyChotHostTests` · `TC27_*`; lát 9c: §31 (`TC01_TC03_*`); lát 11: §35 (tên kho đi qua `IWarehouseNameLookup`, không thêm kho dữ liệu nào cho Reporting) | Unit/Integration | Một phần (nguồn số của bảng ngày; đường đọc: lát 9a/9b) |
 | BR-REP-003-002 | `ReportRebuildWorkerRep003Tests` · `TC46_vi_*`; `RepVanHanhAppServiceTests` · `REP003_R6_*`, công tắc; lát 4a: `ReportingCongKyChotHostTests` · `TC46_i_*`, `TC04_*`; lát 7a: `Rep003KenhTests` · `Ghi_ngay_da_chot__*`, `Ngay_da_chot__*`; lát 8: `Rep003VongQuayGhiSoTests` · `TC54_ii_*`; `K8` · `TC54_ii_iii_*`, `TC54_iv_*` (§25.1) | Unit/App/Integration | Một phần (bộ ghi ba phép chiếu; API đọc: lát 9) |
 | BR-REP-003-003 | `PostgreSqlWp33TonKhoKenhSchemaTests` · `UNIQUE_dich_danh_*`, `Bon_UNIQUE_*`; lát 3: `StockLedgerReportReaderTests` · `TC51_*`, `So_du_*`; `InventoryStockLedgerReportHostTests` · `TC52_iii_*`; lát 4a: `BoGhiTonKhoNgayTests` · `Chay_lai__*`, `Ba_ngay_lien__*`, `But_toan_lui_*`; `ReportingCongKyChotHostTests` · `TC04_TC05_TC09_*`, `TC52_ii_*`, `TC52_v_*`, `TC52_vi_*`; lát 7a: `Rep003KenhTests` · `O_ngay__*`, `Ngay_khong_con_nguon__*`; lát 8: `Rep003VongQuayGhiSoTests` · `TC54_i_*`; `K8` · `TC54_i_*`, `Lat8_*` | Unit/Integration | Một phần (ô tồn ngày, kênh, vòng quay) |
 | BR-REP-003-004 | lát 4b: `ReportInventoryDailyWorkerTests` · `Mot_luot_thanh_cong__*` (dòng `Aggregate`, lý do, khoá idempotency), `Loi_truoc_khi_co_dong_luot__*` | Unit | Một phần (dòng lượt của L1) |
@@ -22,7 +22,7 @@
 | BR-REP-003-009 | `PostgreSqlWp33TonKhoKenhSchemaTests` · `TC39_ii_*`, `TC39_iii_*`, `CHECK_con_lai_*`, `Moi_cot_bool_*`; lát 4a (thiếu giá vốn): `TinhTonNgayTests` · `TC13_*`; `BoGhiTonKhoNgayTests` · `TC13_*`; `ReportingCongKyChotHostTests` · `TC13_*`; lát 8: `Rep003VongQuayTests` · `TC13_*`, `D753_*`; `K8` · `D753_*`, `TC55_*` | Integration | Một phần (DTO/UI/xuất: lát 9–10) |
 | BR-REP-003-010 | `CHECK_con_lai_*` (`PhiSanThucTe_ChoDoiSoat`); lát 7a: `Rep003KenhTests` · `O_ngay__*`, `Kenh_san_*` | Integration | Một phần |
 | BR-REP-003-011 | lát 6: `Rep003AnhXaVaGhepHoanTests`; `Rep003CongLat6Tests` · `Dong_thu_hai_*`, `Hoan_*`, `Phieu_ung_vien__*`; `SalesOrderReturnHostTests` · `REP003_L6_*`; lát 7a: `Rep003KenhTests` · `Nhom_dem_*`, `TC16_tien_hoan_*`; `REP003_L7a_hai_nhom_hai_moc` | Unit/Integration | Một phần (cổng đọc huỷ/hoàn/tiền hoàn; ô kênh: lát 7b) |
-| BR-REP-003-012 | `RepBatBienTests` · `TC20_du_MUOI_HAI_*`, `REP003_TC44_*`; lát 3: `InventoryStockLedgerReportHostTests` · `Cach_ly_tenant__*`; lát 4a: `ReportingCongKyChotHostTests` · `TC04_TC05_TC09_*`, `TC13_*` (ô và giá vốn của tenant khác); lát 6: `SalesOrderReturnHostTests` · `REP003_L6_hai_tenant__*`, `REP003_L6_danh_muc_kenh_va_thue_*`; lát 9c: `ReportingCongKyChotHostTests` · `TC56_ix_*` (§31) | Unit/Integration | Một phần (API đọc: lát 9) |
+| BR-REP-003-012 | `RepBatBienTests` · `TC20_du_MUOI_HAI_*`, `REP003_TC44_*`; lát 3: `InventoryStockLedgerReportHostTests` · `Cach_ly_tenant__*`; lát 4a: `ReportingCongKyChotHostTests` · `TC04_TC05_TC09_*`, `TC13_*` (ô và giá vốn của tenant khác); lát 6: `SalesOrderReturnHostTests` · `REP003_L6_hai_tenant__*`, `REP003_L6_danh_muc_kenh_va_thue_*`; lát 9c: `ReportingCongKyChotHostTests` · `TC56_ix_*` (§31); lát 11: `Rep003XuatTepHttpTests` · `D767_iii_*`, `D767_v_tep_ton_kho__ma*`, `D767_vii_*` (kho của tenant khác, §35) | Unit/Integration | Một phần (API đọc: lát 9) |
 | BR-REP-003-013 | `RepVanHanhAppServiceTests` · `REP003_TC20_khoang_sai_va_qua_dai`, `REP003_R5_*`; lát 7a: `RepVanHanhAppServiceTests.KenhR5.cs`; lát 8: `Rep003VongQuayTests` · `TC25_BR013_*`, `BR013_*`; `K8` · `D753_i_*` (`CoveredDays`), `TC55_*`; lát 9c: `Rep003TuoiTonTests`, `Rep003TuoiTonAppServiceTests` · `TC56_*` (§31) | App | Một phần (chỉ đường rebuild) |
 | BR-REP-003-014 | `ReportRebuildWorkerRep003Tests` · `R9_*` (gauge); lát 4b: `LanL1MetricKhoaTests`; `ReportInventoryDailyWorkerTests` · `TC06_*`, `Pha_2_*`, `Lap_tap_ngay_*`, `D740_*`, `Gauge__*`; `ReportingCongKyChotHostTests` · `L1_gauge_*`; log (§9): `LanL1MetricKhoaTests` · `Q26_*`, `Q27_*`; hai ca `Log_cua_nhip_*`; lát 8: `Rep003VongQuayLanTests`; `K8` · `TC54_iv_*` | Unit/Integration | Một phần (log: §9.4) |
 
@@ -2335,7 +2335,10 @@ Hai ca ghim route (`RepBatBienTests`, `Wp08BaoCaoTests`) thêm đúng hai tên `
     nguyên khẳng định.
 - Sau khi sửa (15:35 UTC, đúng khung giờ từng đỏ): lọc `ReportingCongKyChotHostTests.TC36` và `.TC34` **13/13**, gồm bốn ca drift mới;
   `dotnet test test/eCommerce.Tests` **7306/7306**; `dotnet build eCommerce.slnx` (tăng dần) 0 error.
-- Lượt chạy có lọc trước lượt cả bộ:
+- **Lát `10` đã đóng** (02/01/2027, `N341`): cả bộ `dotnet test test/eCommerce.IntegrationTests` tại `ac98ff89` (mã lát `10`, trước
+  lát `11`) **1493/1493**, 0 skip, 42,4 phút, exit 0 (log `artifacts/agents/n341/integration-1.log`). Gạch đầu dòng "1488/1489" ở trên là
+  số đo cũ, trước khi sửa ca đỏ.
+- Lượt chạy có lọc trước lượt cả bộ `4f006180`:
   - `ReportingCongKyChotHostTests` ca tên `TC*`: 166/167; ca đỏ là `TC53_nhap_lui_vao_ky_chot__*`, chạy riêng thì xanh (xem 34.4).
   - `ReportingCongKyChotHostTests` các ca còn lại: 114/114.
   - `ReportingCongKyChotHttpTests`, `Rep003XuatTepHttpTests`, `InventoryStockLedgerReportHostTests`, `PostgreSqlWp26*`, `PostgreSqlWp32LaiGop*`,
@@ -2358,7 +2361,60 @@ Hai ca ghim route (`RepBatBienTests`, `Wp08BaoCaoTests`) thêm đúng hai tên `
 - TC-35 vế `ACC-001` và "cùng `RunId` ra cùng tệp, cùng `SHA-256`": chưa có `modules/AccountingHub`, chưa kiểm được. Tệp xuất của
   `REP-003` không thuộc yêu cầu này (`D-183`).
 - TC-24: vế tồn kho thay dòng read-model trực tiếp, không đi qua rebuild thật.
-- Tên kho trong tệp tồn kho còn là mã định danh (`D-766` (3), nợ phải trả trước release).
+- Tên kho trong tệp tồn kho (`D-766` (3)): đã trả ở lát `11` (§35).
+
+## 35. Lát `11`: tên kho trong tệp tồn kho, route danh sách kho (`D-766` (3), `D-767`; `N341`, 02/01/2027, mã `eb735709`)
+
+### 35.1 Test
+
+Ký hiệu: `U` = `Rep003Lat11Tests`; `H` = `Rep003XuatTepHttpTests` (`…Kho.cs`, Host thật và PostgreSQL); `R` = `Rep003TonKhoDocAppServiceTests`.
+Số ca (i)–(vii) theo bảng "Ca của lát 11" ở `REP-003-arch` §9.1.
+
+| Ca, luật | Ca test | Tầng |
+|---|---|---|
+| (i) quyền và route; TC-44; `D-767` ⑥ (i) | `R` · `TC44_D757_*` (hàng `GetWarehousesAsync`/`warehouses`: hai quyền ở cả app service lẫn controller, chỉ `GET`), `TC44_controller_dung_7_route__*`, `TC44_DTO_cua_method_*` (nhánh danh sách trần) | Unit |
+| (ii) qua HTTP; TC-44; `D-767` ⑥ (ii) | `H` · `D767_ii_*`: ẩn danh `401`; chỉ `Reports` `403`; chỉ `Reports.InventoryTurnover` `403`; đủ hai `200`, cùng người đó gọi `/api/app/warehouse` `403` (admin `200`) | HTTP |
+| (iii) nội dung danh sách; `BR-REP-003-012`; `D-767` ⑥ (iii) | `H` · `D767_iii_*` (kho đã ngừng có mặt; kho đã xoá mềm và kho của tenant khác vắng; xếp Ordinal; JSON đúng ba trường); `U` · `D767_iii_cong_ten_kho_*` | HTTP, Unit |
+| (v) mã, tên kho trong tệp; TC-24 (i) | `U` · `D767_v_*` (2 hàng, có và không có giá vốn: mỗi dòng và dòng "Tổng" đúng bằng số ô tiêu đề; id lạ ghi GUID và `—`); `H` · `D767_v_tep_ton_kho__ma_ten_kho_*`, `D767_v_tep_ton_kho_hon_1000_kho_*` (chia lô 1000) | Unit, HTTP |
+| (vi) dòng bộ lọc; TC-24 (ii) | `H` · `D767_vi_*` (kỳ chưa kết thúc; kỳ không có dòng khớp); `U` · `D767_vi_*` | HTTP, Unit |
+| (vii) `GetByIdsAsync` | `U` · `D767_vii_*` (`null`, 1001 id ném trước mọi truy vấn; rỗng không truy vấn); `H` · `D767_vii_*` (resolve từ Host ra `WarehouseNameLookup`; đổi tenant; kho đã xoá vắng) | Unit, PostgreSQL |
+| Hai câu "không có dòng" khi có bộ lọc (docreview vòng 14 #6; `REP-003` §6.1) | `U` · `Tep_ton_kho_khong_co_dong__*`, `Tep_kenh_khong_co_o__*` (mỗi ca 4 hàng); `H` · `Tep_ton_kho__co_bo_loc_*`, `Tep_kenh__co_bo_loc_*` | Unit, HTTP |
+| `BR-REP-003-001` | `R` · `TC01_TC03_*`: constructor thêm đúng `IWarehouseNameLookup`, danh sách kho dữ liệu giữ nguyên | Unit |
+
+Ca có sẵn sửa theo chữ ký và đường mới, không bỏ khẳng định: `R` (constructor; 6 route thành 7 và đổi tên; số DTO đã quét 4 thành 5; thêm
+một tên vào danh sách tham số), `Rep003TuoiTonAppServiceTests` (constructor), `Rep003Lat10Tests` (`TepTonKho.Dung` thêm hai tham số),
+`Rep003XuatTepHttpTests` (cột "Kho (mã định danh)" thành "Mã kho", "Tên kho").
+
+### 35.2 Số đo
+
+Đo tại `eb735709`:
+
+- `dotnet build eCommerce.slnx --no-incremental`: 0 error, 7 warning (bằng nền).
+- `dotnet test test/eCommerce.Tests`: **7320/7320** (nền 7306), 0 skip.
+- `dotnet test test/eCommerce.IntegrationTests` cả bộ: **1501/1501** (nền 1493), 0 skip, 44 phút 14 giây, exit 0 (log
+  `artifacts/agents/n341/integration-2.log`).
+
+### 35.3 Đối chứng âm (`NC-469` … `NC-485`)
+
+Chạy 02/01/2027 01:40 đến 02:30 trên `HEAD` `eb735709`, qua `tools/agents/negative-control.ps1`: **17/17** đỏ rồi khôi phục xanh, không ca nào
+lỗi biên dịch, tệp đích sạch sau từng ca. Bằng chứng lô: `artifacts/agents/n341/nc.log`; script lô là tệp tạm, không commit. Dòng bằng chứng
+ở bảng cuối tệp.
+
+| Nhóm | Mã | Đột biến bị bắt |
+|---|---|---|
+| Quyền | `NC-470`, `NC-471`, `NC-472` | Bỏ quyền xem ở app service; ở controller; route mới đòi thêm quyền kho |
+| Kho đã ngừng | `NC-469`, `NC-473` | Lọc `IsActive` ở `GetAllAsync`; ở `GetByIdsAsync` |
+| Cổng tên kho | `NC-476`, `NC-477`, `NC-478` | Bỏ trần 1000 id; tập rỗng vẫn truy vấn; đổi Ordinal thành OrdinalIgnoreCase |
+| Nội dung tệp | `NC-474`, `NC-475`, `NC-479`, `NC-480`, `NC-481` | Dòng "Tổng" thiếu ô; không tra tên kho đang lọc; dòng bộ lọc ghi GUID; tên kho lạ để trống; không chia lô |
+| Câu "không có dòng" | `NC-482` … `NC-485` | Chọn câu theo bộ lọc (hai tệp); tính `kyCoSo` theo dòng đã lọc (hai app service) |
+
+### 35.4 Chưa phủ / nợ
+
+- `D-767` ⑥ (iv) (trang `report/turnover` không gọi `/api/app/warehouse`; đọc danh sách hỏng thì bảng vẫn hiện) thuộc lát `F1` của `W33-3`,
+  vai `fe`.
+- Không có đối chứng âm cho lọc tenant và xoá mềm của cổng tên kho: hai bộ lọc là data filter của ABP, mã lát `11` không có dòng nào để đột
+  biến. Ca (iii), (vii) vẫn khẳng định trên PostgreSQL.
+- `NC-470`, `NC-471` chỉ ca phản chiếu (`TC44_D757_*`) bắt: bỏ quyền ở một lớp thì lớp còn lại vẫn trả `403` qua HTTP.
 
 ## Negative control
 | Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
@@ -2770,3 +2826,20 @@ Hai ca ghim route (`RepBatBienTests`, `Wp08BaoCaoTests`) thêm đúng hai tên `
 | 2027-01-02 | NC-466 | modules/Reporting/eCommerce.Reporting.Application/ReportAdminAppService.cs:482 | Drift nhan khoang nguoc | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.TC36_0002 | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2027-01-02 | NC-467 | modules/Reporting/eCommerce.Reporting.Application/ReportAdminAppService.cs:503 | Drift bo chan 0013 khi cong tac tat | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.TC36_cong_tac_tat | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2027-01-02 | NC-468 | modules/Reporting/eCommerce.Reporting.Application/ReportAdminAppService.cs:512 | Drift de trong khong theo cong tac | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.TC36_cong_tac_tat | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-02 | NC-469 | modules/Inventory/eCommerce.Inventory.Application/Reporting/WarehouseNameLookup.cs:45 | loc IsActive trong GetAllAsync | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~Rep003XuatTepHttpTests.D767_iii_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-02 | NC-470 | modules/Reporting/eCommerce.Reporting.Application/InventoryTurnoverReportAppService.cs:234 | bo quyen xem o GetWarehousesAsync cua app service | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003TonKhoDocAppServiceTests.TC44_D757 | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-02 | NC-471 | src/eCommerce.HttpApi/Controllers/InventoryTurnoverReportsController.cs:64 | bo quyen xem o route warehouses cua controller | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003TonKhoDocAppServiceTests.TC44_D757 | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-02 | NC-472 | src/eCommerce.HttpApi/Controllers/InventoryTurnoverReportsController.cs:64 | route warehouses doi them quyen kho | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~Rep003XuatTepHttpTests.D767_ii_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-02 | NC-473 | modules/Inventory/eCommerce.Inventory.Application/Reporting/WarehouseNameLookup.cs:41 | loc IsActive trong GetByIdsAsync | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~Rep003XuatTepHttpTests.D767_v_tep_ton_kho__ma | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-02 | NC-474 | modules/Reporting/eCommerce.Reporting.Application/XuatTep/TepTonKho.cs:129 | bo o RunId trong cua dong Tong | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003Lat11Tests.D767_v_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-02 | NC-475 | modules/Reporting/eCommerce.Reporting.Application/InventoryTurnoverReportAppService.cs:247 | khong tra ten cua kho dang loc khi tep khong co dong cua no | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~Rep003XuatTepHttpTests.D767_vi_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-02 | NC-476 | modules/Inventory/eCommerce.Inventory.Application/Reporting/WarehouseNameLookup.cs:30 | bo kiem tran 1000 id | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003Lat11Tests.D767_vii_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-02 | NC-477 | modules/Inventory/eCommerce.Inventory.Application/Reporting/WarehouseNameLookup.cs:35 | rong van chay truy van | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003Lat11Tests.D767_vii_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-02 | NC-478 | modules/Inventory/eCommerce.Inventory.Application/Reporting/WarehouseNameLookup.cs:51 | xep theo OrdinalIgnoreCase thay vi Ordinal | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003Lat11Tests.D767_iii_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-02 | NC-479 | modules/Reporting/eCommerce.Reporting.Application/XuatTep/TepTonKho.cs:200 | dong bo loc ghi GUID | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003Lat11Tests.D767_vi_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-02 | NC-480 | modules/Reporting/eCommerce.Reporting.Application/XuatTep/TepTonKho.cs:79 | id la de trong ten kho thay vi dau gach | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003Lat11Tests.D767_v_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-02 | NC-481 | modules/Reporting/eCommerce.Reporting.Application/InventoryTurnoverReportAppService.cs:252 | khong chia lo 1000 id | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~Rep003XuatTepHttpTests.D767_v_tep_ton_kho_hon_1000 | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-02 | NC-482 | modules/Reporting/eCommerce.Reporting.Application/XuatTep/TepTonKho.cs:51 | tep ton kho chon cau theo bo loc | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003Lat11Tests.Tep_ton_kho_khong_co_dong | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-02 | NC-483 | modules/Reporting/eCommerce.Reporting.Application/XuatTep/TepHieuSuatKenh.cs:60 | tep kenh chon cau theo bo loc | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003Lat11Tests.Tep_kenh_khong_co_o | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-02 | NC-484 | modules/Reporting/eCommerce.Reporting.Application/InventoryTurnoverReportAppService.cs:306 | app service ton kho tinh kyCoSo theo dong da loc | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~Rep003XuatTepHttpTests.Tep_ton_kho__co_bo_loc | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-02 | NC-485 | modules/Reporting/eCommerce.Reporting.Application/ChannelPerformanceReportAppService.cs:136 | app service kenh tinh kyCoSo theo o da loc | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~Rep003XuatTepHttpTests.Tep_kenh__co_bo_loc | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
