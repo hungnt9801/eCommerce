@@ -4,64 +4,111 @@
 
 | | |
 |---|---|
-| Tài liệu | `docs/features/reporting/rep-003-bao-cao-ton-kho-hieu-suat-kenh.md` **v0.33** (1403 dòng) · `docs/features/reporting/REP-003-arch.md` **v0.30** (1620 dòng), tại `ca2ea35a` |
-| Ngày · vòng | 02/01/2027 · **vòng 14** (kiểm nhanh, **chỉ phần sửa sau vòng 13**: lát 10 theo code `D-765`, `D-766`; hợp đồng lát 11 theo `D-767`) |
+| Tài liệu | `docs/features/reporting/REP-003-arch.md` **v0.34** (1788 dòng) · `docs/features/reporting/rep-003-bao-cao-ton-kho-hieu-suat-kenh.md` **v0.35** (1405 dòng), bản chưa commit trên nền `bdbece7d` |
+| Ngày · vòng | 02/01/2027 · **vòng 16** (kiểm nhanh, chỉ phần sửa sau vòng 15, trước code lát `8c`) |
 | Người kiểm | agent `docrev` (ngữ cảnh sạch) |
-| Đã đọc | Mọi dòng thêm của `git diff 82a7e971..HEAD` ở hai tệp (v0.31 tới v0.33; v0.28 tới v0.30). Thêm SRS dòng 21–25, 90, 496–500, 534–549, 747–758, 875, 916–918, 971, 1099–1105; arch dòng 800–803, 943–975, 1028–1052. **Không đọc toàn văn** (theo yêu cầu). Dòng gốc `D-765`, `D-766`, `D-767`; testplan §34 |
+| Đã đọc | Toàn bộ `git diff` của hai tệp và `decisions.md` (`D-770`); arch 770–935 (§5.7.4), 630–642, 1740, 1786–1788; SRS 815, 826, 845, 891, 1215, 1270; dòng gốc `D-755`, `D-768` (đầu tới ⑥). **Không đọc toàn văn** (theo yêu cầu) |
 | Máy | `check-feature-doc.ps1 -WP14` trên `rep-003`: DAT. `kiem-link-tai-lieu.ps1`: PASS, 0 tham chiếu chết |
 
-Kết quả: **0 P1 · 1 P2 · 9 P3**.
+Kết quả: **0 P1 · 0 P2 · 3 P3**.
 
-- **Lát 11 code được từ tài liệu.** Hợp đồng `IWarehouseNameLookup`, route `warehouses`, quyền, hai cột tệp và danh sách ca có sẵn phải sửa đều khớp `D-767`, `D-766` (3) và code. Sửa #1 trước khi `qa` viết ca (v), vì làm đúng chữ thì ca đó đỏ trên code đúng.
-- **Lát 10 khớp code đã commit.** Job chỉ đếm, quyền của hai route xuất, hợp đồng drift, cột và bố cục tệp đều đúng; chỉ lệch một câu chữ ở #6.
+- **`be` bắt đầu `8c` được về mặt tài liệu.** Cả ba phát hiện chặn của vòng 15 (#1, #2, #3) đã đóng đúng. Điều kiện (2) ở §5.7.4 (`D-756`, người chọn ngưỡng) vẫn phải xét lại ngay trước khi code; vòng này không xét điều đó.
+- **Bốn ca (C)–(F) dựng được** trên code và hạ tầng test hiện có; đối chứng âm của từng ca sẽ đỏ đúng chỗ nêu. Chưa chạy, suy từ đọc code.
+- **Bảng khẳng định cũ → mới khớp `D-770`** cả năm dòng, không dòng nào là nới test.
+- **Ba P3 còn lại không chặn.** #1 là câu ở SRS §12 được hỏi: lệch chữ, không làm sai số.
 
 ## Đã kiểm
 
 | Nhóm | Cách kiểm | Kết quả |
 |---|---|---|
-| D1 tự mâu thuẫn | So SRS §6.1, §6.2, §8.2, §9, §10, TC-24, TC-44, Q37, §15.4 #19–#22 với nhau và với arch §6.3, §6.4, §9.1, §9.2. Tìm `report:export`, `DonChiTietChiDem`, "xoá chi tiết", "mã định danh": chỉ còn ở câu ghi rõ là đã bỏ hoặc là hôm nay | #1, #5 |
-| D2 chéo tài liệu / code / D-xx | So từng ý `D-765` (1)–(8), `D-766` (1)–(5), `D-767` (1)–(4). So với `DonChiTietNgayService.cs`, `ReportDetailRetentionWorker.cs`, `ReportAdminAppService.cs:471-606`, `DoiChieuBaoCaoService.cs:187-211`, `TepTonKho.cs`, `TepHieuSuatKenh.cs`, `XlsxDonGian.cs`, `ReportsController.cs:158-178`, `InventoryTurnoverReportsController.cs`, `WarehouseAppService.cs`, `StockDocument.cs:19`, `ChannelHubChannelDirectory.cs`. Tên lớp `WarehouseNameLookup`, `[DependsOn]` và `ProjectReference` đủ để ABP tự đăng ký | #2, #3, #4, #6, #7 |
-| D3 cơ chế thực thi | Lát 11: quyền có ca (i), (ii); kho đã ngừng có (iii), (v); trần 1000 có (vii); dòng bộ lọc có (vi); cấm `/api/app/warehouse` có `D-767` ⑥ (iv) ở F1. Lát 10: "không xoá" có `TC34_iii_iv_*` | 0 phát hiện |
-| D4 SQL chạy được | Không có khối `sql` trong phần sửa | không có khối sql |
-| D5 test/probe/tệp có thật | Mở `Rep003TonKhoDocAppServiceTests`, `Rep003TuoiTonAppServiceTests`, `Rep003Lat10Tests`, `Rep003XuatTepHttpTests`, `RepBatBienTests`, `Wp08BaoCaoTests`, `ReportingCongKyChot*Tests` (`.XuatTep`, `.Drift`, `.DonChiTiet`, `.TonKho`): mọi ca được nhắc có thật. Các giá trị arch nói phải đổi (6 route, `daQuet` = 4, danh sách tham số, `CotTon`) đúng như code. Không thấy ca nào khác sẽ đỏ vì lát 11 | 0 phát hiện |
-| D6 nhãn tin cậy | So số đo lát 10 (7306/7306; 1488/1489; 13/13; 38/38) với testplan §34.2, §34.3: khớp. Hai tệp đều ghi lát 10 chưa đóng | #5 |
-| D7 14 quy tắc + đối chiếu Nhanh | Danh sách kho rỗng, đọc hỏng, id lạ đều nói rõ làm gì. Hàng `D-182`, `D-184` ở mục đối chiếu Nhanh đã sửa theo code | #8, #9, #10 |
+| D1 tự mâu thuẫn | So luật "mỗi đoạn một bộ so mới" với §5.6 và `BalanceRescanned`; so luật `SoLech > 0` với `Gon`, `GhiKetQuaAsync`, trần 200 dòng, công tắc §10; so định nghĩa `RecomparedDays` với ca (A), (B), (C) | 0 phát hiện |
+| D2 chéo tài liệu / code / D-xx | `GiaVonTheoKhoang.cs:19-53`, `BoSoTonKhoNgay.cs:76-160`, `DoiChieuDem.cs:160-179`, `:218-229`, `TapNgayDoiChieu.ChiaDoanLien`, `GhiDongLechAsync`, `ClosePeriodAsync:245-354`, `KhoangChot.KiemConLechChuaXuLy`, `InventoryTurnoverReportAppService.cs:204-213`: đúng như tài liệu dẫn. Năm trường log mới ở SRS §13 khớp bảng log của arch | #1, #2, #3 |
+| D3 cơ chế thực thi | Ba hành vi không có ca ở vòng 15 nay có (C), (E), (F); luật `SoLech > 0` có (D). Mỗi ca có đối chứng âm | 0 phát hiện |
+| D4 SQL chạy được | Phần sửa không thêm khối lệnh nào | Không có khối mới |
+| D5 test/probe/tệp có thật | `NgayDaLechAsync`, `GieoHoaDonAsync`, `DangChoKhoaAsync`, `Cong.KhiChot`, `Cong.LoiGoi`, `SoCai.LanQuetSoDu`, `GieoKyDaChot`: có. Khẳng định ở `RepVanHanhAppServiceTests.DoiChieuTonNgay.cs:682-684`, `:874`, `:879` đúng chữ. Ba chỗ dựng `DoiChieuBaoCaoService` đúng tệp. Hai ca integration đòi đúng đuôi câu log và dấu phẩy sau `BalanceRescanned`: thứ tự arch ghi giữ được cả hai. Bộ lọc NC-126 `~B1_DurationMs` vẫn bắt tên ca mới | 0 phát hiện |
+| D6 nhãn tin cậy | Ước lượng năm tới sáu phút ghi rõ "suy từ số đo lẻ, chưa đo ghép"; log SRS §13 ghi "chưa code" | 0 phát hiện |
+| D7 14 quy tắc + đối chiếu Nhanh | Nhánh `409`, `0014` mới đều có mã và `lyDo`. Mục đối chiếu Nhanh không đổi | 0 phát hiện |
+
+### Bốn ca mới, dựng được không
+
+| Ca | Kết luận | Căn cứ |
+|---|---|---|
+| (C) hai đoạn rời nhau | Được | Dùng chung bộ so: đoạn đầu nạp giá vốn dài 1 ngày, ngày thứ ba `Lay` đọc vị trí 2 ⇒ `IndexOutOfRangeException`. Chỉ `BoSoTonKhoNgay` gọi `GetBalancesAsync` nên đếm đúng ba lần |
+| (D) lệch mà dòng mở vừa bị đóng | Được | Ba dòng lệch `BanHang` dùng cùng khoá `«phép chiếu»:«ngày»`, hoá đơn thứ hai lệch cả ba loại nên trùng khoá cũ. `GieoHoaDonAsync` không ghi sổ cái nên không rơi vào `409`. Chốt kỳ đọc dòng mở trước khoá, lúc lượt tay chưa commit ⇒ thấy đủ ba dòng |
+| (E) đổi ở mọi lần đọc | Được | Kỳ một ngày: đọc, so, đọc, so, đọc, so, đọc: bốn lần đọc, ba lượt so. `LoiGoi` chỉ ghi `"chot"` khi xin khoá |
+| (F) điều kiện chốt vừa đổi | Được | Kiểm rẻ thấy kỳ giao khoảng ⇒ không so; `KhiChot` mở lại kỳ kia ⇒ dưới khoá không còn chồng lấn. Bấm lại: dòng kỳ còn trong kho giả được dùng lại theo `IdempotencyKey`, chốt được |
+
+Lưu ý cho `qa`, không phải lỗi tài liệu:
+
+- (C): ngày mốc của bộ ca là 15/09/2026 nên ngày giữa của kỳ ba ngày là Chủ nhật, cuối kỳ tuần. Phải gọi `GieoVongQuayAsync` cho ngày đó, như `B1_ky_hai_ngay__…`; thiếu thì nhận `0014`.
+- (F): lý do mở lại kỳ phải đủ 20 ký tự, nếu không `MoLai` ném ngay trong `KhiChot`.
 
 ## Nguồn đồ thị đã dùng
 
 | # | Truy vấn | Kết quả |
 |---|---|---|
-| G1 | `graph: codegraph_explore "InventoryTurnoverReportsController InventoryTurnoverReportAppService ExportAsync TepTonKho IChannelDirectory GetShopsAsync ChannelHubChannelDirectory"` | `ExportAsync` đòi đúng hai quyền, đọc trong một `DocChungAnhAsync`, có nhánh trả về sớm khi kỳ chưa kết thúc (`:246-250`) như arch §6.4 nói. Constructor chỉ có hai ca test dựng tay, đúng hai tệp arch liệt kê |
-| G2 | `graph: codegraph_explore "DonChiTietNgayService ReportDetailRetentionWorker ReportAdminAppService GetDriftAsync DoiChieuBaoCaoService"` | Service dùng repository chỉ đọc, không có lệnh xoá. `GetDriftAsync` theo đúng thứ tự kiểm, khoá 2 giây và trần 200 dòng |
-| G3 | `graph: codegraph_explore "WarehouseAppService GetListAsync Warehouse StockLedgerReportReader IStockLedgerReportReader IWarehouseDirectory TongHopBaoCaoService"` | `WarehouseAppService` đòi `Inventory.Default`, xếp Ordinal trong bộ nhớ; `Warehouse` là `FullAuditedAggregateRoot`, `IMultiTenant`, đúng arch §6.3 |
-| G4 | `graph: codegraph_explore "TepTonKho DongTong Dung BoLoc DocTepXlsx TieuDe Bang TC24_tep_ton_kho"` | Dòng "Tổng" của tệp tồn kho không có ô RunId, còn tệp kênh thì thêm `null` (#1) |
-| G5 | `graph: gitnexus context "InventoryTurnoverReportAppService"` | Không tìm thấy ký hiệu (chỉ mục cũ). Kết luận dựa vào G1 tới G4 và đọc tệp |
+| G1 | `graph: codegraph_explore "ReportAdminAppService ClosePeriodAsync NenQuetTruocAsync KhoangChot KiemConLechChuaXuLy DoiChieuBaoCaoService ChuanBiChotKyAsync GhiDongLechAsync"` | Mỗi lệch hôm nay là dòng đang mở hoặc dòng vừa chèn, nên luật `SoLech > 0` chỉ chặt thêm: đúng. `ClosePeriodAsync` là một UoW có giao dịch, mở từ đầu hàm (#1) |
+| G2 | `graph: codegraph_explore "BoVanHanh CongKyChotGhiLai KhiChot LoiGoi GiuDeChotAsync NgayDaLechAsync TapNgayDoiChieu ChiaDoanLien TaoBoSo"` | `ChiaDoanLien`, `TaoBoSo` có sẵn, L3 đang dùng đúng cách arch yêu cầu |
+| G3 | `graph: codegraph_explore "BoSoBanHang SoDoiChieu SoBanHang ChonDongDong BoSoVongQuay DocVongQuay BoSoHieuSuatKenh BoSoTonKho trạng thái giữa các ngày"` | Bốn bộ so kia không có trường nào giữ số liệu giữa các ngày; `DocVongQuay` chỉ nhớ ngưỡng. Khoá lệch `BanHang` chỉ gồm phép chiếu và ngày |
 
 ## Phát hiện
 
 | # | Mức | Vị trí | Vấn đề | Đề nghị |
 |---|---|---|---|---|
-| 1 | P2 | SRS TC-24 (i) `:939`; arch §9.1 ca (v), §6.4 "Tệp tồn kho: cột kho" `:1000` | Ca đòi mỗi dòng, **kể cả "Tổng"**, đủ số ô như hàng tiêu đề, còn arch bảo dòng "Tổng" chỉ **thêm một ô trống**. Hôm nay dòng này đã thiếu một ô: 10 ô, tiêu đề 11 (`TepTonKho.cs:94-123` không thêm ô RunId; ca `D766_iii_*` chỉ đòi `<=`). Thêm đúng một ô thì thành 11 và 12, nên ca viết đúng chữ sẽ **đỏ trên code làm đúng arch** | Chọn một: arch ghi dòng "Tổng" thêm **hai** ô trống, một ở "Tên kho", một ở RunId, như `TepHieuSuatKenh.cs:158`; hoặc sửa chữ của ca thành "không dòng nào dài hơn tiêu đề, số của dòng 'Tổng' nằm đúng cột". Cũng ghi ca này kiểm trên kết quả `TepTonKho.Dung`, vì `XlsxDonGian` không ghi ô `null` ra tệp |
-| 2 | P3 | arch đầu tệp `:4` | Ghi SRS v0.32; bản hiện tại là v0.33. Lỗi này lặp lại từ vòng 13 | Sửa thành v0.33 |
-| 3 | P3 | SRS §6.1 "API tuổi tồn" `:498` | Dẫn `InventoryTurnoverReportAppService.cs:165-323`; sau lát 10 đoạn này đã dời: `GetAgingAsync` ở `:172`, `TongTuoiTonAsync` ở `:309-376` | Sửa số dòng như arch §6.4 đã làm |
-| 4 | P3 | SRS §13 hàng `reporting_projection_failed_total` `:875` | Hàng vừa sửa ở v0.32 còn dẫn `ReportAdminAppService.cs:653-656`, `:552-565`; code nay ở `DoiChieuBaoCaoService.cs:359` (`mismatch`), `:263` (`resolved`). Cùng hàng còn ghi "⬜ lát `7b`" cho `missing_history`, mã đó đã có (`PhanDoiChieuDemHieuSuatKenh.cs:68`) | Sửa hai chỗ dẫn và đổi nhãn |
-| 5 | P3 | SRS §6.1 "API drift", "Tệp xuất XLSX"; §11 "Job dọn dữ liệu" | Gắn ✅ cho lát 10, lát **chưa đóng** (cả bộ integration chưa xanh sau lần sửa), trong khi tuổi tồn của lát 9c, đã đóng, chỉ gắn 🔶. Người đọc tưởng lát 10 chắc hơn lát 9c | Đổi thành 🔶 tới khi có một lượt cả bộ integration xanh |
-| 6 | P3 | SRS §6.1 "Kỳ tồn kho chưa kết thúc" `:534` | Ghi kỳ chưa tổng hợp và kỳ không khớp bộ lọc có **câu riêng**. Code chỉ phân biệt khi không có bộ lọc: có bộ lọc mà kỳ chưa tổng hợp thì tệp vẫn ghi "Không có dòng nào khớp bộ lọc" (`TepTonKho.cs:43-48`; tệp kênh cũng vậy, `TepHieuSuatKenh.cs:56-61`) | Ghi đúng như code, hoặc giao `be` sửa ở lát 11 (đang chạm đúng tệp này): hỏi kỳ có dòng nào không trước khi chọn câu |
-| 7 | P3 | arch §6.3 gạch đầu dòng "Cấm" `:963` | Không nhắc `RptDimStores`, bảng của chính Reporting đã có mã và tên kho. BR-REP-003-001 nói chỉ đọc `Rpt*`, nên `be` dễ chọn bảng này. Bảng chỉ có kho từng xuất hiện trong dòng bán, và `Code`, `Name` có thể trống (`DanhMucChieu.cs:84-98`, `TongHopBaoCaoService.cs:797-815`), nên sẽ thiếu kho mà không ai biết | Thêm vào danh sách cấm kèm lý do đó |
-| 8 | P3 | SRS TC-56 (viii); arch §9.1 (viii) | Còn từ vòng 12 #1, vòng 13 #7: bảng ca không nhắc `ReadModelBeforeChannelReport`. Ca và đối chứng âm đã có thật | Thêm một ý vào (viii): kỳ chốt thiếu ảnh ⇒ `true`; kỳ chốt có ảnh, hoặc kỳ mở thiếu ảnh ⇒ `false` |
-| 9 | P3 | arch §6.4 bước 1 `:1041` | Còn từ vòng 12 #4, vòng 13 #8: chưa nói phải kiểm ngày xem có ảnh **trước**. Code đã làm đúng (`InventoryTurnoverReportAppService.cs:200`) | Thêm bước 0 theo code |
-| 10 | P3 | SRS §10 "Tuổi tồn"; arch §9.2 F2b | Còn từ vòng 12 #8, vòng 13 #9: `Total` trống vì lượt đêm chưa ghi xong, hoặc vì lọc mã hàng lạ, thì màn chỉ hiện "—" mà không có lý do. Chỉ chạm F2b | Thêm câu *"không có số tồn ngày {DenNgay} với bộ lọc này"* trước khi làm F2b |
+| 1 | P3 | SRS §12 "Ngoại lệ có chủ" `:845` | Ghi lát `8c` "đưa phần so ra trước **giao dịch** giữ khoá". Arch §5.7.4 so **trong chính** giao dịch của `ClosePeriodAsync`, trước lúc xin khoá. Làm theo chữ SRS thì phần so mở giao dịch riêng, thêm một kết nối suốt lượt so, đúng điều arch cấm. Xếp P3 vì số chốt vẫn đúng (`D-755` (3) cho phép cả hai cách), và arch nói rõ, có lý do | `ba` đổi thành: "đưa phần so ra **trước lúc xin khoá, vẫn trong cùng giao dịch**; lưu, đếm, băm, `DaChot` làm sau khi có khoá". Sửa cùng commit với code `8c` là đủ |
+| 2 | P3 | SRS §12 hàng "Chốt kỳ đếm dòng lệch mở" `:826` | Vẫn nói chốt kỳ chỉ dựa vào phép **đếm trong DB**. Sau `8c` còn thêm luật "lượt này còn thấy lệch thì `0014`", hiện chỉ có ở hàng `:815`. Người đọc riêng hàng này dễ gỡ luật mới vì tưởng thừa | Thêm một câu: "⬜ Sau `8c`: kết quả so của chính lượt này còn lệch thì cũng `0014`, dù DB không còn dòng mở (hàng 'Số báo cáo đổi trong lúc chốt kỳ đang so')" |
+| 3 | P3 | SRS §8.2 #8 `:686`; §12 `:826`; §13 NFR-013 `:868` | Còn từ vòng 15 #12: số dòng code đã cũ. SRS v0.35 ghi rõ sẽ sửa sau khi code `8c`, hợp lý vì `8c` còn dời các dòng này. Hàng `:826` cũng cũ (`:269-280`, nay `:322-341`) | Sửa sau commit 2, gồm cả `:826` |
 
 ## Không kiểm được
 
-- Không build, không chạy test: một bộ integration đang chạy ở worktree khác. Kết quả xanh/đỏ lấy từ testplan, không tự xác nhận. #1 suy ra từ việc đếm ô trong code, chưa chạy.
+- Không build, không chạy test. Kết luận về (C)–(F) và hai ca log suy từ đọc code và hạ tầng test.
+- Thời gian so lại khi các ngày đổi xen kẽ chưa ai đo; arch đã ghi như vậy.
+- Không xét lại `D-756`; dòng đó vẫn chờ người.
 - `check:mermaid` không chạy; phần sửa không có sơ đồ.
 - Phần còn lại của hai tệp không soát, gồm các P3 còn treo của vòng 11.
-- Không kiểm màn hình: F1 tới F4 chưa có code.
 
 ## Vòng trước
 
 <!-- Cột 2 KHÔNG phải "Mức": check-agent-artifact.ps1 đếm P1/P2 theo cột 2 của mọi bảng. -->
+
+### Vòng 15 (02/01/2027, SRS v0.34, arch v0.33 — DOC-CHANGES: 1 P1, 2 P2, 12 P3)
+
+Kiểm trước code lát `8c`, chỉ phần sửa sau vòng 14.
+
+| # vòng 15 | Trạng thái | Mức lúc đó |
+|---|---|---|
+| 1 (so lại nhiều đoạn bằng một bộ so ⇒ lỗi 500) | đã đóng — arch §5.7.4: mỗi đoạn một bộ so mới, cấm dùng chung; ca (C) | P1 |
+| 2 (kỳ vẫn chốt dù lượt so vừa thấy lệch) | đã đóng — arch §5.7.4 bước 5, `TongSoLech`; ca (D); SRS §12 `:815` | P2 |
+| 3 (ba hành vi mới không có ca) | đã đóng — ca (C), (E), (F), kèm đối chứng âm | P2 |
+| 4 (hai ca log có khẳng định sai theo thiết kế) | đã đóng — bảng cũ → mới ở §5.7.4, `D-770`, `AQ18` | P3 |
+| 5 (`ChonDongDong`; ba chỗ dựng `DoiChieuBaoCaoService`) | đã đóng — §5.7.4, §9.1 khối "Lát 8c" | P3 |
+| 6 (`RecomparedDays` chưa rõ) | đã đóng — bảng log §5.7.4, ca (B) có số mong đợi | P3 |
+| 7 (§10, §11 chỉ đúng tới trước `8c`) | đã đóng — bốn chỗ có phần "Sau `8c`" | P3 |
+| 8 (SRS §12 dẫn ca đã bị thay) | đã đóng — `D-768`, `D-769` ⑥, (C)–(F); §15.4 #15 | P3 |
+| 9 (SRS §13 hàng log thiếu trường) | đã đóng — năm trường mới, bỏ `PreLockBalanceMs`, nghĩa mới của bốn phần | P3 |
+| 10 (SRS trỏ arch v0.32) | đã đóng — v0.34 ở cả hai chỗ | P3 |
+| 11 (hai gạch đầu dòng dính nhau ở §6.1) | đã đóng | P3 |
+| 12 (số dòng code cũ ở §8.2 #8, NFR-013) | còn, hoãn có lý do (chép lên #3) | P3 |
+| 13 (TC-56 (viii) thiếu `ReadModelBeforeChannelReport`) | đã đóng — SRS TC-56, arch §9.1 (viii) | P3 |
+| 14 (§6.4 bước 1 thiếu bước kiểm ngày xem trước) | đã đóng — khớp `InventoryTurnoverReportAppService.cs:204-213` | P3 |
+| 15 (`Total` trống không có lý do trên màn) | đã đóng — SRS §10, arch §9.2 F2b | P3 |
+
+### Vòng 14 (02/01/2027, SRS v0.33, arch v0.30 — DOC-OK: 0 P1, 1 P2, 9 P3)
+
+Kiểm nhanh, chỉ lát 10 theo code (`D-765`, `D-766`) và hợp đồng lát 11 (`D-767`).
+
+| # vòng 14 | Trạng thái | Mức lúc đó |
+|---|---|---|
+| 1 (dòng "Tổng" của tệp tồn kho thiếu ô, ca đòi đủ ô) | đã đóng — arch §6.4, `TepTonKho.cs:129` | P2 |
+| 2 (arch đầu tệp ghi sai bản SRS) | đã đóng ở v0.32 | P3 |
+| 3 (số dòng "API tuổi tồn") | đã đóng — SRS v0.34 | P3 |
+| 4 (số dòng và nhãn của `reporting_projection_failed_total`) | đã đóng — SRS v0.34 | P3 |
+| 5 (✅ cho lát 10 khi chưa đóng) | đã đóng — lát 10 đã đóng, integration 1493/1493 | P3 |
+| 6 (câu "chưa tổng hợp" khi có bộ lọc) | đã đóng — code `eb735709`, cờ `kyCoSo` | P3 |
+| 7 (không cấm lấy tên kho từ `RptDimStores`) | đã đóng — arch §6.3 | P3 |
+| 8 (TC-56 (viii) thiếu `ReadModelBeforeChannelReport`) | đã đóng ở vòng 16 | P3 |
+| 9 (bước 1 thiếu bước kiểm ngày xem trước) | đã đóng ở vòng 16 | P3 |
+| 10 (`Total` trống không có lý do trên màn) | đã đóng ở vòng 16 | P3 |
 
 ### Vòng 13 (01/01/2027, SRS v0.30, arch v0.27 — DOC-OK: 0 P1, 1 P2, 8 P3)
 
@@ -71,13 +118,13 @@ Kiểm nhanh, chỉ cách đọc tuổi tồn và số đo lát 9c (`D-763`, `D-
 |---|---|---|
 | 1 (lần đo trước release không đòi lượt đầu của tiến trình ở bộ 365 ngày) | đã đóng — ca Đ4 ở arch §10 K14, §11; SRS §6.1 | P2 |
 | 2 (K14: "gấp đôi" không nói của bao nhiêu) | đã đóng — arch §10 K14 | P3 |
-| 3 (arch đầu tệp ghi sai bản SRS) | đã sửa ở v0.28, lặp lại ở v0.30 (chép lên #2) | P3 |
+| 3 (arch đầu tệp ghi sai bản SRS) | đã đóng ở vòng 15 | P3 |
 | 4 (người ký chọn A/B mà thiếu hai điều đã biết) | đã đóng — SRS §15.4 #18 | P3 |
 | 5 (`git revert f4ff996e` xoá cả dấu vết phiên) | đã đóng — arch §6.4 "Lùi" | P3 |
 | 6 (hàng 9c dẫn handover chưa có) | đã đóng — arch §9.1 ghi số tại chỗ | P3 |
-| 7 (TC-56 (viii) thiếu `ReadModelBeforeChannelReport`) | còn (chép lên #8) | P3 |
-| 8 (bước 1 thiếu bước kiểm ngày xem trước) | còn (chép lên #9) | P3 |
-| 9 (`Total` trống không có lý do trên màn) | còn (chép lên #10) | P3 |
+| 7 (TC-56 (viii) thiếu `ReadModelBeforeChannelReport`) | đã đóng ở vòng 16 | P3 |
+| 8 (bước 1 thiếu bước kiểm ngày xem trước) | đã đóng ở vòng 16 | P3 |
+| 9 (`Total` trống không có lý do trên màn) | đã đóng ở vòng 16 | P3 |
 
 ### Vòng 12 (01/01/2027, SRS v0.28, arch v0.25 — DOC-OK: 0 P1, 2 P2, 6 P3)
 
@@ -85,18 +132,18 @@ Kiểm trước khi code lát 9c, chỉ phần tuổi tồn.
 
 | # vòng 12 | Trạng thái | Mức lúc đó |
 |---|---|---|
-| 1 (không ca nào kiểm `ReadModelBeforeChannelReport` của `aging`) | ca test đã có; chữ trong bảng ca còn thiếu (vòng 13 #7, nay #8, hạ P3) | P2 |
+| 1 (không ca nào kiểm `ReadModelBeforeChannelReport` của `aging`) | đã đóng — ca test đã có; chữ trong bảng ca bổ sung ở vòng 16 | P2 |
 | 2 (chữ ký `TinhTuoiTon`; ca (v) phải chạy trên PostgreSQL với hai kho chung SKU) | đã đóng — arch §6.4 có chữ ký; `TC56_v_*` chạy trên PostgreSQL, hai kho chung SKU, 261 ngày | P2 |
 | 3 (hai ca unit của lát 9a đỏ khi thêm method) | đã đóng — ca đã sửa (testplan §31) | P3 |
-| 4 (bước 1 thiếu bước kiểm ngày xem trước) | còn (vòng 13 #8, nay #9) | P3 |
+| 4 (bước 1 thiếu bước kiểm ngày xem trước) | đã đóng ở vòng 16 | P3 |
 | 5 (hàm thuần "ném" gì, không có ca) | đã đóng — `ArgumentOutOfRangeException`, `Tinh__so_am__nem` | P3 |
 | 6 (`EXPLAIN` chạy trên bộ nào) | đã đóng — testplan §31.3, §32.3 | P3 |
 | 7 (đầu tệp SRS dẫn arch v0.24) | đã đóng — dẫn v0.27 | P3 |
-| 8 (`Total` trống không có lý do trên màn) | còn (vòng 13 #9, nay #10) | P3 |
+| 8 (`Total` trống không có lý do trên màn) | đã đóng ở vòng 16 | P3 |
 
 ### Vòng 11 (30/12/2026, SRS v0.15, arch v0.7 — DOC-OK: 0 P1, 2 P2, 12 P3)
 
-Kiểm trước lát 4b, phần đổi theo `D-740`. Đối chiếu `D-740`: ý (1)–(6) và ⑥ đều khớp, trừ cách đếm ở #4. "Chưa kiểm lại" nghĩa là ngoài phạm vi vòng 12 tới 14, không phải còn lỗi.
+Kiểm trước lát 4b, phần đổi theo `D-740`. Đối chiếu `D-740`: ý (1)–(6) và ⑥ đều khớp, trừ cách đếm ở #4. "Chưa kiểm lại" nghĩa là ngoài phạm vi vòng 12 tới 16, không phải còn lỗi.
 
 | # vòng 11 | Trạng thái | Mức lúc đó |
 |---|---|---|
