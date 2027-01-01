@@ -2036,6 +2036,35 @@ Giới hạn, ghi rõ:
 - NC-372, NC-373: ca đỏ vì lượt gọi đi qua được guard và chạm repo `null` của ca unit (sai kiểu ngoại lệ).
 - 14 log đỏ (NC-360…NC-373): 0 lỗi biên dịch; `git status` sau cùng không còn thay đổi ở `modules/**`, `src/**`.
 
+## 30. Lát `9b`: API hiệu suất kênh (`REP-003` §6; `D-760`, `D-761`, `D-575` (2), `D-731`; `N337`, 01/01/2027, mã `fff04038`)
+
+Số đo: unit `test/eCommerce.Tests` **7199 → 7235** (+36), 0 đỏ. Integration: **+22 ca** (11 `Fact` và 10 hàng `Theory` trong `ReportingCongKyChotHostTests.KenhDoc.cs`, 1 ca HTTP trong `ReportingCongKyChotHttpTests.Kenh.cs`); chạy lọc `FullyQualifiedName~ReportingCongKyChot` trên PostgreSQL thật **241/241**, 0 bỏ qua; **chưa chạy cả bộ integration** (ORCH chạy). Unit ở `Rep003KenhDocTests.cs`.
+
+| BR / TC / quyết định | Ca | Tầng |
+|---|---|---|
+| BR-001, TC-01, TC-03 | `TC01_TC03_app_service_kenh_chi_doc_read_model__khong_ghi` | Unit (reflection + quét) |
+| BR-012, TC-12 | `TC12_kenh__hai_tenant__A_khong_thay_o_co_va_co_lech_cua_B` | Integration |
+| BR-013, TC-20 | `TC20_khoang_sai__ca_sau_method__ma_loi` (4 hàng × 6 method: tương lai, `From > To`, 401 ngày ⇒ `0003`); `400` + `0002`/`0003` qua HTTP cả 6 route | Unit + HTTP |
+| BR-009, TC-39 (i)(v), TC-43 (vi), `D-760` ⑥ (iii) | `TC39_v_mot_o_CostMissing__…`, `TC39_i_khong_cho_nao_doi_so_trong_thanh_0`, `TC39_v_TC43_vi_mot_ngay_thieu_gia_von__…` (`summary/margin`, `trend/margin`, `summary`) | Unit + Integration |
+| BR-011, BR-013, TC-59 phần số (`D-731`) | `TC59_ngay_khong_co_khoan_hoan_la_0__…` (đơn, phiếu hoàn, fact và ô qua đường tổng hợp thật) | Integration |
+| BR-013, TC-42 (v) | `D761_ii_TC42_v_…` | Integration |
+| TC-44, `D-575` (2), `D-760` ⑥ (i)(ii) | `TC44_D760_quyen_…` (6 hàng), `TC44_D760_controller_…`, `TC44_D760_ii_DTO_…` (quét cả kiểu lồng); `TC44_D760_kenh_qua_HTTP__…` | Unit + HTTP |
+| `D-760` ⑥ (iv)(v) | `D760_iv_…` (hàm thuần và hai route), `D760_v_co_canh_bao__…` | Unit + Integration |
+| `D-761` ⑥ (i)…(vii) | `D761_co_ReadModelBeforeChannelReport` (9 hàng), `D761_hai_ky_chot__…`, `D761_i_…`, `ii`, `iii_iv`, `v`, `vi`, `vii` | Unit + Integration |
+| `D-760`, `REP-003` §6.1 cờ lệch | `D760_HasOpenMismatch_…` (8 hàng: hai biên, ngoài khoảng, dòng đã đóng, ba phép chiếu khác, bộ lọc kênh và shop không khớp) | Integration |
+| §6.1 gộp, AOV, phí sàn, xu hướng | `Khong_co_o__…`, `Moi_cot_cong_dung_cot_cua_no`, `AOV_…`, `Phi_san__…`, `TheoKy__…` | Unit |
+| Lọc kênh và shop, phân trang, tên shop, chép nguyên số, cờ phí, độ mới | `Kenh__loc_kenh_shop_phan_trang__…`, `Kenh_co_doc__…` | Integration |
+
+`HTTP STATUS` đã đo (Kestrel + OpenIddict): ẩn danh `401` cả 6 route; chỉ `Reports`, chỉ `ChannelPerformance`, thiếu `ChannelPerformance` hoặc thiếu `Reports` ⇒ `403` cả 6; `Reports` + `ChannelPerformance` ⇒ `200` ba route không lãi gộp, `403` ba route `margin`; đủ ba quyền và `admin` ⇒ `200`; `POST`/`PUT`/`DELETE` ⇒ `405` cả 6; ngày tương lai, `tuNgay > denNgay`, quá 400 ngày, `maxResultCount=501`, `skipCount=-1`, `donVi=99` ⇒ `400`.
+
+Giới hạn, ghi rõ:
+
+- NC-374, NC-375: gỡ quyền ở một lớp chỉ ca reflection bắt được, vì lớp kia vẫn chặn HTTP (như NC-369, NC-370).
+- NC-389: ca đỏ vì ngày mai đi qua được guard và chạm repo `null` của ca unit (sai kiểu ngoại lệ).
+- Ca HTTP gieo ô với `RevenueOrderCount = 0`: Host chạy cả worker, và ô có đơn doanh thu mà không có ô `DonHang` bị làn kênh tính lại rồi xoá (`D-720` (3)).
+- Chưa phủ ở lát này: xuất tệp và nhãn UI của TC-39, TC-59 (chưa có ở API); `IsIntraday = false`; `LatestRunStatus` bỏ qua lượt đối chiếu (chưa có ca riêng).
+- 21 log đỏ (NC-374…NC-394): 0 lỗi biên dịch, đỏ ở phép `Assert`; `git status` sau cùng không còn thay đổi ở `modules/**`, `src/**`.
+
 ## Negative control
 | Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
 |---|---|---|---|---|---|
@@ -2339,3 +2368,24 @@ Giới hạn, ghi rõ:
 | 2027-01-01 | NC-366 | modules/Reporting/eCommerce.Reporting.Application/InventoryTurnoverReportAppService.cs:393 | D-758 (vi): dem ca dong lech da dong | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.D758_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2027-01-01 | NC-367 | modules/Reporting/eCommerce.Reporting.Application/InventoryTurnoverReportAppService.cs:194 | D-576 (4): dem ca SKU Unclassified het ton | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.D757_i_iii | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2027-01-01 | NC-368 | modules/Reporting/eCommerce.Reporting.Application/InventoryTurnoverReportAppService.cs:253 | Tien: InventoryValueAmount lay gia tri dau ky | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.Vong_quay__loc | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-01 | NC-374 | modules/Reporting/eCommerce.Reporting.Application/ChannelPerformanceReportAppService.cs:69 | D-760 (i): bo GrossMargin o app service summary/margin | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhDocTests.TC44_D760_quyen | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-01 | NC-375 | src/eCommerce.HttpApi/Controllers/ChannelPerformanceReportsController.cs:46 | D-760 (i): bo GrossMargin o controller summary/margin | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhDocTests.TC44_D760_quyen | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-01 | NC-380 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/GopOKenh.cs:111 | D-761: bo ve (a) ky khong o nao | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhDocTests.D761_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-01 | NC-384 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/GopOKenh.cs:72 | D-760 (iv): kenh thieu gia von len dau | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhDocTests.D760_iv_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-01 | NC-385 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/GopOKenh.cs:154 | AOV: binh quan cac AOV ngay | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhDocTests.AOV_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-01 | NC-386 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/GopOKenh.cs:172 | Phi san trong het thanh 0 | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhDocTests.Phi_san | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-01 | NC-387 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/GopOKenh.cs:89 | Xu huong: khong cat hai dau khoang | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhDocTests.TheoKy__ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-01 | NC-388 | modules/Reporting/eCommerce.Reporting.Application.Contracts/ChannelPerformanceDtos.cs:135 | TC-44: DTO chi-xem co thuoc tinh GrossMargin | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhDocTests.TC44_D760_ii_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-01 | NC-376 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/GopOKenh.cs:157 | D-760 (iii): SUM bo qua o thieu gia von (LG2) | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.TC39_v_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-01 | NC-389 | modules/Reporting/eCommerce.Reporting.Application/ChannelPerformanceReportAppService.cs:167 | TC-20: nhan ngay mai | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~Rep003KenhDocTests.TC20_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-01 | NC-377 | modules/Reporting/eCommerce.Reporting.Application/ChannelPerformanceReportAppService.cs:235 | D-761: chi doc o trong khoang doc | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.D761_i_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-01 | NC-378 | modules/Reporting/eCommerce.Reporting.Application/ChannelPerformanceReportAppService.cs:239 | D-761: bo loc nguon DonHang | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.D761_iii_iv | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-01 | NC-379 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/GopOKenh.cs:111 | D-761: bo ve (b) doanh thu don hang | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.D761_iii_iv | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-01 | NC-381 | modules/Reporting/eCommerce.Reporting.Application/ChannelPerformanceReportAppService.cs:224 | HasOpenMismatch: bo loc phep chieu | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.D760_HasOpenMismatch | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-01 | NC-382 | modules/Reporting/eCommerce.Reporting.Application/ChannelPerformanceReportAppService.cs:224 | HasOpenMismatch: dem ca dong da dong | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.D760_HasOpenMismatch | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-01 | NC-383 | modules/Reporting/eCommerce.Reporting.Application/ChannelPerformanceReportAppService.cs:72 | D-760 (iv): summary/margin xep theo doanh thu rong | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.D760_iv_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-01 | NC-390 | modules/Reporting/eCommerce.Reporting.Domain/BaoCao/GopOKenh.cs:152 | TC-59: tong hoan khong phai tong cac o | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.TC59_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-01 | NC-391 | modules/Reporting/eCommerce.Reporting.Application/ChannelPerformanceReportAppService.cs:278 | TC-59: tru tien hoan vao doanh thu rong | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.TC59_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-01 | NC-392 | modules/Reporting/eCommerce.Reporting.Application/ChannelPerformanceReportAppService.cs:293 | Tien: doi cho LG1 va LG2 o dong ngay | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.Kenh__loc | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-01 | NC-393 | modules/Reporting/eCommerce.Reporting.Application/ChannelPerformanceReportAppService.cs:114 | Phan trang: bo Skip/Take | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.Kenh__loc | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-01 | NC-394 | modules/Reporting/eCommerce.Reporting.Application/ChannelPerformanceReportAppService.cs:187 | Loc: bo loc shop | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.Kenh__loc | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
