@@ -2065,9 +2065,9 @@ Giới hạn, ghi rõ:
 - Chưa phủ ở lát này: xuất tệp và nhãn UI của TC-39, TC-59 (chưa có ở API); `IsIntraday = false`; `LatestRunStatus` bỏ qua lượt đối chiếu (chưa có ca riêng).
 - 21 log đỏ (NC-374…NC-394): 0 lỗi biên dịch, đỏ ở phép `Assert`; `git status` sau cùng không còn thay đổi ở `modules/**`, `src/**`.
 
-## 31. Lát `9c`: tuổi tồn (`REP-003` §6.1; `D-725`, `D-762`; `N338`, 01/01/2027; mã `be` chưa commit trên `288a4967`)
+## 31. Lát `9c`: tuổi tồn (`REP-003` §6.1; `D-725`, `D-762`; `N338`, 01/01/2027; mã `be` `c4ba083f`, ca test `910d5df9`)
 
-Số đo: unit `test/eCommerce.Tests` **7235 → 7295** (+60), 0 đỏ, 0 bỏ qua, 1 phút 3 giây. Trước khi sửa ca, hai ca lát `9a` đỏ vì có route thứ sáu (7233/7235). Integration: **+21 ca** trong `ReportingCongKyChotHostTests.TuoiTon.cs`, và ca HTTP sẵn có thêm route `aging`; chạy lọc `FullyQualifiedName~ReportingCongKyChot` trên PostgreSQL thật **262/262**, 0 bỏ qua, 21,2 phút; **chưa chạy cả bộ integration**. **Đối chứng âm chưa làm** (lượt 2, sau khi `be` được commit). **Chưa đo tốc độ, chưa chạy `EXPLAIN`.**
+Số đo: unit `test/eCommerce.Tests` **7235 → 7295** (+60), 0 đỏ, 0 bỏ qua, 1 phút 3 giây. Trước khi sửa ca, hai ca lát `9a` đỏ vì có route thứ sáu (7233/7235). Integration: **+21 ca** trong `ReportingCongKyChotHostTests.TuoiTon.cs`, và ca HTTP sẵn có thêm route `aging`; chạy lọc `FullyQualifiedName~ReportingCongKyChot` trên PostgreSQL thật **262/262**, 0 bỏ qua, 21,2 phút; **chưa chạy cả bộ integration**. Đối chứng âm: `NC-395`…`NC-419`, **25/25** đỏ rồi xanh (§31.1). Đo tốc độ: §31.2, **request không lọc ở ca xấu nhất vượt 30 giây**. `EXPLAIN`: §31.3.
 
 Ký hiệu: `P` = `Rep003TuoiTonTests` (hàm thuần), `A` = `Rep003TuoiTonAppServiceTests` (repo giả), `I` = `ReportingCongKyChotHostTests.TuoiTon` (PostgreSQL).
 
@@ -2091,25 +2091,66 @@ Ký hiệu: `P` = `Rep003TuoiTonTests` (hàm thuần), `A` = `Rep003TuoiTonAppSe
 
 `HTTP STATUS` route `aging` (Kestrel + OpenIddict): ẩn danh `401`; chỉ `Reports`, chỉ `InventoryTurnover`, hoặc `Reports` + `GrossMargin` ⇒ `403`; `Reports` + `InventoryTurnover`, đủ ba quyền, `admin` ⇒ `200`; ngày `2999-01-01` ⇒ `400`.
 
-### 31.1 Còn chờ lượt 2
+### 31.1 Đối chứng âm (`NC-395`…`NC-419`)
 
-Đối chứng âm, trên `InventoryTurnoverReportAppService.cs` trừ khi ghi khác (số dòng theo mã `be` lúc viết ca). Chưa chạy đột biến nào nên chưa ca nào được chứng minh là đỏ được.
+ORCH chạy cả lô ngày 01/01/2027: 25/25 đạt, exit 0, 45 phút, mã `910d5df9`, commit bằng chứng `047fb230` (từng dòng ở bảng "Negative control" cuối tệp). Script lô là tệp tạm, đã xoá. Đột biến trên `InventoryTurnoverReportAppService.cs` trừ khi ghi khác (số dòng theo `c4ba083f`):
 
-| Đột biến | Chỗ | Ca phải đỏ |
+| Đột biến | Chỗ | Ca đỏ |
 |---|---|---|
-| Cộng mọi cặp rồi mới chia nhóm | `:338-346` | `TC56_iii_*` |
-| Bỏ bước tìm chuỗi ngày liền | `:199` | `TC56_iv_*`, `D762_4_*` |
-| `>=` thành `>` ở `tu30`, `tu60`, `tu90`, `tuGan`; `<` thành `<=` | `:295-306` | `TC56_ii_*` |
-| `>= tuNgay` thành `>`; `<= truocDo` thành `<`; bỏ `>= tuNgay` | `:328` | `TC56_ii_moi_mep_*` (T181, T200), `D762_4_lich_su_dai__*` |
-| Dồn phần dư vào trên 180 ngày | `TinhTuoiTon.cs:61` | `TC56_i_*`, `Tinh__lay_tu_*` |
-| Bỏ hỏi lại cả tenant khi cặp mẫu thiếu dòng | `:245` | `TC56_x_*` |
-| `ReadModelBeforeChannelReport` luôn `false` (docreview #1); xét cả khi có ảnh | `:203` | `TC56_viii_ReadModelBeforeChannelReport*` |
-| Bỏ một cột khỏi câu cộng nhập hoặc khỏi điều kiện "có nhập" | `:263`, `:301-306` | `TC56_ba_cot_nhap__*` |
-| Bỏ lọc kho ở câu đọc thứ ba; chỉ chạy lô đầu | `:323-328` | `TC56_v_*`, `D762_6_hon_2000_*` |
-| `HasOpenMismatch`: `>= tuNgay` thành `>`; bỏ lọc `TonKhoNgay` | `:209-210` | `TC56_viii_HasOpenMismatch*` |
-| Gỡ `[Authorize]` ở method hoặc action `aging` | app service, controller | `TC44_D757_*` |
+| Cộng mọi cặp rồi mới chia nhóm | `:338-346` | `TC56_iii_*` (NC-395) |
+| Bỏ bước tìm chuỗi ngày liền | `:199` | `TC56_iv_*` (NC-396) |
+| `>=` thành `>` ở `tu30`, `tu60`, `tu90`, `tuGan`; `<` thành `<=` | `:295-306` | `TC56_ii_*` (NC-397…403) |
+| `>= tuNgay` thành `>`; `<= truocDo` thành `<`; bỏ `>= tuNgay` | `:328` | `TC56_ii_bien_nhom_tuoi` (NC-404), `I` `TC56_ii_moi_mep_*` (NC-405), `I` `D762_4_lich_su_dai__*` (NC-406) |
+| Dồn phần dư vào trên 180 ngày | `TinhTuoiTon.cs:61` | `Tinh__lay_tu_*` (NC-407) |
+| Bỏ hỏi lại cả tenant khi cặp mẫu thiếu dòng | `:245` | `TC56_x_*` (NC-408) |
+| `ReadModelBeforeChannelReport` luôn `false` (docreview #1); xét cả khi có ảnh | `:203` | `TC56_viii_ReadModelBeforeChannelReport*` (NC-409, 410) |
+| Bỏ một cột khỏi câu cộng nhập hoặc khỏi điều kiện "có nhập" | `:263`, `:301-306` | `I` `TC56_ba_cot_nhap__*` (NC-411…413) |
+| Bỏ lọc kho ở câu đọc thứ ba; chỉ chạy lô đầu | `:323-328` | `D762_1_loc_kho_*` (NC-414), `I` `D762_6_hon_2000_*` (NC-415) |
+| `HasOpenMismatch`: `>= tuNgay` thành `>`; bỏ lọc `TonKhoNgay` | `:209-210` | `TC56_viii_HasOpenMismatch*` (NC-416, 417) |
+| Gỡ `[Authorize]` ở method hoặc action `aging` | app service, controller | `TC44_D757_*` (NC-418, 419) |
 
-Chưa làm khác: đo `GET aging` 50.000 cặp × 181 ngày và bộ lịch sử dài hơn (`REP-003-arch` §11), `EXPLAIN` câu bước tìm chuỗi ngày và ba câu đọc với tenant trống và có giá trị (§9.1), cả bộ integration, màn F2b.
+### 31.2 Đo `GET aging` (`REP-003-arch` §11; ca tạm không commit, mã `047fb230`, 01/01/2027)
+
+**Kết quả: không lọc và lọc một kho không đạt ngưỡng 1 giây (chỉ lọc một SKU dưới 1 giây khi ấm), và request không lọc ở ca xấu nhất vượt 30 giây** khi bảng chỉ có tenant trống như dữ liệu hôm nay (29,5–35,3 giây, 9/10 lượt gọi từ 30,0 giây). Không có **câu truy vấn** nào quá 30 giây (lâu nhất 6,9 giây), không lượt nào bị Npgsql huỷ. `REP-003-arch` §11 ghi ngưỡng cho `GET aging` không lọc: quá 30 giây thì lát `9c` không đóng, `arch` nêu phương án và gọi DEC; NFR-005 thì viết theo truy vấn. `qa` không tự chọn cách đọc nhẹ hơn. Chưa sửa mã, chưa thêm index.
+
+Cách đo: gọi `GetAgingAsync` qua DI trên Host thật trong tiến trình test, quyền `admin` (không qua Kestrel, không tính JSON), `Release`, workstation GC. PostgreSQL 17.12 trong container riêng (không đụng DB dev), `shared_buffers` 128 MB, `work_mem` 4 MB, `jit` on, `max_parallel_workers_per_gather` 2, `fsync`, `synchronous_commit`, `full_page_writes` off. Máy Xeon E3-1226 v3 4 nhân, RAM 20 GB, Docker 4 CPU / 9,9 GB. "Lạnh" = lượt đầu sau `CHECKPOINT` và `pg_buffercache_evict` toàn bộ `shared_buffers`; **cache của hệ điều hành không xoá**. "Ấm" = lớn nhất của ba lượt sau.
+
+Dữ liệu gieo thẳng bằng SQL: 50.000 cặp = 5 kho × 10.000 SKU, 10 % dòng có nhập (8 % mua, 1 % chuyển đến, 1 % khách trả; lượng 1–9). Ca **xấu nhất**: tồn ngày xem 1.000.000 nên mọi cặp còn dư, câu thứ ba chạy 25 lô. Ca **thường**: ngày `D − 1`, tồn 5, chỉ còn 1 lô. Lọc một kho = 10.000 cặp; một SKU = 5 cặp. Chỉ mục bỏ lúc nạp rồi dựng lại, `VACUUM ANALYZE`: đặc hơn chỉ mục tích dần ở production.
+
+Thời gian request (ms, lạnh / ấm):
+
+| Bộ | Bảng | Không lọc | Một kho | Một SKU |
+|---|---|---|---|---|
+| 1: 50.000 cặp × 181 ngày | chỉ tenant trống (9,05 triệu dòng, 2.651 MB) | 3.411 / 2.377 | 1.127 / 1.022 | 161 / 40 |
+| 2: × 365 ngày, xấu nhất | chỉ tenant trống (18,25 triệu dòng, 5.347 MB) | **32.968 / 30.682** | 7.387 / 7.196 | 189 / 40 |
+| 2: lặp lại, xấu nhất, không lọc, ba đợt | chỉ tenant trống | **35.256, 30.025, 30.711 / 30.904, 30.134, 31.739** | — | — |
+| 1: 181 ngày | hai tenant, mỗi bên 9,05 triệu dòng: tenant trống | 54.515 (xem dưới) / 6.223 | 2.619 / 3.258 | 1.652 / 67 |
+| 1: 181 ngày | hai tenant: tenant có giá trị | 4.014 / 3.729 | 3.233 / 2.430 | 216 / 34 |
+| 2: × 365 ngày, xấu nhất | hai tenant: tenant trống | **35.855** / 13.916 | 3.796 / 3.881 | 54 / 44 |
+| 2: thường (`D − 1`) | hai tenant: tenant trống | 3.352 / 3.424 | 1.809 / 2.105 | 27 / 30 |
+| 2: 10.000 cặp × 365 ngày, xấu nhất | hai tenant: tenant có giá trị | 4.661 / 3.368 | 775 / 840 | 65 / 35 |
+
+- Thời gian từng câu (bộ 2 xấu nhất, không lọc, chỉ tenant trống, ấm): câu (a) 0,06 giây; câu (b) 1,7–1,9 giây; câu (c) 25 lô 26,4–28,6 giây, lô lâu nhất 1,2–1,7 giây (lạnh 2,0 giây). Hai tenant: (b) 2,1–2,5 giây, (c) 9,4–9,8 giây, lô lâu nhất 0,64 giây.
+- Bước tìm chuỗi ngày: dưới 10 ms khi ấm; lượt lạnh tới 0,8 giây.
+- Ngoài §11: xoá gần hết dòng của cặp mẫu (bước 1 phải hỏi lại 364 ngày), lọc một SKU: 1.953 ms lạnh, tối đa 414 ms ấm (364 câu, 0,23–0,32 giây).
+- **54.515 ms chưa giải thích được:** là lượt dữ liệu đầu tiên của tiến trình đo, ngay sau khi dựng chỉ mục, RAM trống của máy khoảng 0,5–1 GB; SQL đọc bảng ảnh tồn chỉ chiếm 8,1 giây, phần còn lại không đo. Lượt gọi đầu của tiến trình trên bảng trống mất 6,0–7,0 giây. Không tái hiện cùng cấu hình.
+- Tải ngoài (tiến trình không phải `vmmem`, `testhost`): đợt chỉ tenant trống 16–19 %; đợt hai tenant 15–38 % (bộ 1 không lọc 38 %, bộ 2 không lọc 24 %, vượt ngưỡng 20 % của `D-745` (6), vẫn ghi đủ số). Chủ yếu `rustdesk`, `chrome`, `dwm`.
+- Không giảm bộ của tenant trống. Giảm tenant có giá trị ở bộ 2 từ 50.000 xuống 10.000 cặp vì ổ `C:` chỉ còn 10 GB.
+
+### 31.3 `EXPLAIN (ANALYZE, BUFFERS)` đúng câu EF sinh, đúng tham số
+
+| Câu | Tenant trống và có giá trị |
+|---|---|
+| Bước 1: có ảnh ngày xem, cặp mẫu, ngày của cặp mẫu | `Index Only Scan` (UNIQUE, rồi index kho/SKU/ngày), dưới 0,4 ms. **Không có `Seq Scan`**: đạt điều kiện `REP-003-arch` §9.1 |
+| (a) dòng ngày xem | `Index Scan` hoặc `Bitmap Heap Scan` trên UNIQUE, 0,7–28 ms |
+| (b) không lọc, lọc một kho | **`Parallel Seq Scan`**, 0,8–3,4 giây; riêng tenant có giá trị 10.000 cặp lọc một kho: `Index Scan`, 0,37 giây |
+| (b), (c) lọc một SKU | `Index Scan` kho/SKU/ngày, 1–5 ms |
+| (c) một lô 2.000 SKU, bảng hai tenant | `Index Scan` kho/SKU/ngày, 0,32–0,55 giây; đọc 368.000 mục, lọc bỏ 331.000 vì không có nhập |
+| (c) một lô 2.000 SKU, **bảng chỉ có tenant trống** | **`Parallel Seq Scan` cả bảng**, 1,06 giây mỗi lô, đọc khoảng 2,7 GB; 25 lô là nguyên nhân vượt 30 giây |
+
+Chẩn đoán thêm, chỉ trong phiên đo: đặt `enable_seqscan = off` thì lô (c) đổi sang `Bitmap Heap Scan`, 1,04 giây, **không nhanh hơn**; câu (b) 3,1 giây, chậm hơn. `jit` tốn đáng kể ở mỗi lô (hàng đầu tiên ra sau khoảng 250 ms ở kế hoạch `Seq Scan`), nhân với 25 lô. Chi phí request ở ca còn dư xấp xỉ (b) + số lô × thời gian một lô, và số lô ít nhất bằng số kho có cặp còn dư.
+
+Chưa làm: cả bộ integration (ORCH chạy), màn F2b, đo trên máy giống production có tải nền, đo với cache hệ điều hành lạnh.
 
 ## Negative control
 | Ngay | Ma | Tep:dong | Dot bien | Lenh test | Bang chung |
