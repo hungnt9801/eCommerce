@@ -7,7 +7,7 @@
   "nhanhGoc": "main",
   "refs": "D-216, D-407, D-422, D-447, D-561",
   "ghiChu": "Chuỗi gd3-3 (D-561): tài liệu 6 mã đỏ cứng → người + kế toán ký (T-n) song song WP-54 hạ tầng CI → WP-28 → 30 → 32 → 33 → 34 → 29; SHP-004 + P10 sang chuỗi sau.",
-  "capNhat": "2027-01-02T03:06:41+07:00",
+  "capNhat": "2027-01-02T07:31:25+07:00",
   "rows": [
     {
       "id": "T-28",
@@ -894,7 +894,7 @@
         "W33-1",
         "W33-n"
       ],
-      "status": "dang-lam",
+      "status": "do-dang",
       "phien": [
         "N324",
         "N325",
@@ -919,8 +919,8 @@
       "nhanh": "feat/gd3-wp33-bao-cao-ton-kenh",
       "buoc": "F3 BE",
       "evidence": null,
-      "ghiChu": "N341: dong lat 10 va 11 (integration 1501/1501, unit 7320/7320, NC 17/17). Con lat 8c (da thiet ke, D-756 cho nguoi; docrev 5.7.4 truoc khi be code). Dong hang con can cong nhe xanh: buoc 14 do vi 2 khach e2e_loy tren DB dev (cho nguoi)",
-      "handover": "docs/nhanh/handover-n341.md",
+      "ghiChu": "N342: lat 8c da code va test (unit 7343, integ 1519, NC-486..510 25/25). Con: qa do lai NFR-013 sau 8c. Sau do neu chi con cau cho nguoi #6 (2 khach e2e_loy tren DB dev lam cong nhe do o buoc 14) thi danh dau blocked, khong dodang",
+      "handover": "docs/nhanh/handover-n342.md",
       "batDau": "2027-01-02T03:06:41+07:00",
       "xongLuc": null
     },
