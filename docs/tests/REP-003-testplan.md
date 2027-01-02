@@ -2481,13 +2481,22 @@ Hạ tầng test (không đổi khẳng định): `CongDauVanGia`; ba chỗ dự
 | `dotnet test test/eCommerce.IntegrationTests --filter "FullyQualifiedName~ReportingCongKyChot\|FullyQualifiedName~PostgreSqlWp26\|FullyQualifiedName~PostgreSqlWp33"` | 364/364, 0 skip, 13 phút 2 giây |
 | `dotnet test test/eCommerce.IntegrationTests --list-tests` | 1519 ca (trước 8c: 1501; thêm 18) |
 
-Cả bộ integration và đo lại `NFR-013` (`D-745` (6)) **chưa chạy** trong lượt này.
+Bảng trên đo trước commit 2, chưa chạy cả bộ integration. Số đo sau commit do ORCH chạy (`N342`), cổng nhẹ
+`tools/kiem-tat-ca.ps1` tại commit `b15e97ed`:
+
+| Bước của cổng | Kết quả |
+|---|---|
+| 1–13 | Xanh: build; unit 7343/7343; cả bộ integration 1519/1519, 0 skip, 1518 giây; FE; OpenAPI không đổi |
+| 14, `kiem-db.ps1` | **Đỏ**, exit 1: 24/25 bất biến đạt; `CusCustomers` `xoaMem=2` (2 khách thử `e2e_loy` trên DB dev, câu chờ người từ trước) |
+| Sau 14 | **Chưa chạy** |
+
+Vậy cổng kết thúc với exit khác 0. `NFR-013` (`D-745` (6)) **chưa đo lại** sau `8c`.
 
 ### 36.4 Đối chứng âm (`NC-486` … `NC-510`)
 
-Script lô: `tools/probe-rep003-nc8c.ps1` (`-LietKe` in số chỗ khớp: 25/25 mỗi ca đúng một chỗ). Script từ chối chạy khi tệp đích chưa
-commit, nên cả lô chỉ chạy được **sau** commit 2. Lượt này chạy thử một ca, `NC-489`: đỏ 5/5 ca (không lỗi biên dịch), khôi phục xanh 5/5.
-**24 ca còn lại chưa chạy**; chưa có bằng chứng đỏ, xanh.
+**Kết quả: 25/25 đỏ rồi khôi phục xanh.** `NC-489` chạy thử trước (đỏ 5/5 ca, không lỗi biên dịch, khôi phục xanh 5/5); 24 ca còn lại
+(`NC-486` … `NC-488`, `NC-490` … `NC-510`) do ORCH chạy sau commit 2 (`N342`), script exit 0. Dòng bằng chứng từng ca nằm ở bảng
+"Negative control" cuối tệp. Lô chạy bằng script tạm đã xoá sau khi chạy; script đối chứng âm từ chối chạy khi tệp đích chưa commit.
 
 | Nhóm | Mã |
 |---|---|
@@ -2500,7 +2509,8 @@ commit, nên cả lô chỉ chạy được **sau** commit 2. Lượt này chạ
 
 ### 36.5 Chưa phủ / nợ
 
-- Đối chứng âm trừ `NC-489`, cả bộ integration, `NFR-013`: giao ORCH.
+- `NFR-013`: **chưa đo lại** sau `8c` (`D-745` (6)).
+- Cổng nhẹ tại `b15e97ed` chưa xanh: đỏ ở bước 14 (`kiem-db.ps1`, `CusCustomers` `xoaMem=2`), các bước sau chưa chạy (§36.3).
 - Lượt cache lạnh của câu dấu vân và lượt ghi đồng thời lúc đọc dấu vân: chưa đo (`REP-003-arch` §11).
 - `BoDongDaMo` (`TongThat` khi phần vượt trần trùng dòng lượt khác mở trong lúc chốt) không có ca: chỉ ảnh hưởng con số trong log của một
   giao dịch đằng nào cũng lùi.
@@ -2933,3 +2943,27 @@ commit, nên cả lô chỉ chạy được **sau** commit 2. Lượt này chạ
 | 2027-01-02 | NC-484 | modules/Reporting/eCommerce.Reporting.Application/InventoryTurnoverReportAppService.cs:306 | app service ton kho tinh kyCoSo theo dong da loc | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~Rep003XuatTepHttpTests.Tep_ton_kho__co_bo_loc | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2027-01-02 | NC-485 | modules/Reporting/eCommerce.Reporting.Application/ChannelPerformanceReportAppService.cs:136 | app service kenh tinh kyCoSo theo o da loc | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~Rep003XuatTepHttpTests.Tep_kenh__co_bo_loc | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
 | 2027-01-02 | NC-489 | modules/Reporting/eCommerce.Reporting.EntityFrameworkCore/CongDauVan.cs:116 | 8c D755(iii): dau van bo xmin | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.D755_iii | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-02 | NC-486 | modules/Reporting/eCommerce.Reporting.Application/DoiChieuBaoCaoService.cs:216 | 8c D755(i): bo lan doc dau van duoi khoa | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.D755_i_o_gop | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-02 | NC-487 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoBanHang.cs:18 | 8c D755(ii): o gop doc co theo doi | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.D755_ii_o_gop | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-02 | NC-488 | modules/Reporting/eCommerce.Reporting.Application/BoSo/BoSoHieuSuatKenh.cs:25 | 8c D755(ii): o kenh doc co theo doi | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.D755_ii_o_gop | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-02 | NC-490 | modules/Reporting/eCommerce.Reporting.Domain/VanHanh/PhamViDauVan.cs:14 | 8c D755(iv): dau van chi phu ngay cua ky | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.D755_iv | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-02 | NC-491 | modules/Reporting/eCommerce.Reporting.Application/DoiChieuBaoCaoService.cs:258 | 8c D755(vi): dong ca dong mo sau vong so | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.D755_vi_doi_chieu_tay | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-02 | NC-492 | modules/Reporting/eCommerce.Reporting.Application/DoiChieuBaoCaoService.cs:225 | 8c D755(vii)/D768: bo cau hoi so cai duoi khoa (but toan) | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.D744_viii_but_toan | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-02 | NC-493 | modules/Reporting/eCommerce.Reporting.Application/DoiChieuBaoCaoService.cs:225 | 8c D768: bo cau hoi so cai duoi khoa (log) | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.D744_viii_log | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-02 | NC-494 | modules/Reporting/eCommerce.Reporting.Application/DoiChieuBaoCaoService.cs:225 | 8c D768: bo cau hoi so cai duoi khoa (unit 0014) | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~RepVanHanhAppServiceTests.B1_but_toan_lui | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-02 | NC-495 | modules/Reporting/eCommerce.Reporting.Application/DoiChieuBaoCaoService.cs:225 | 8c D768: bo cau hoi so cai duoi khoa (unit log) | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~RepVanHanhAppServiceTests.B1_bam_lai | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-02 | NC-496 | modules/Reporting/eCommerce.Reporting.Application/DoiChieuBaoCaoService.cs:216 | 8c D768: bo doc dau van duoi khoa (TC80) | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.TC80_chot_ky_CHO_luot_ghi_dang_mo | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-02 | NC-497 | modules/Reporting/eCommerce.Reporting.Application/DoiChieuBaoCaoService.cs:216 | 8c D768: bo doc dau van duoi khoa (TC42 iii) | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.TC42_iii_kenh | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-02 | NC-498 | modules/Reporting/eCommerce.Reporting.Application/DoiChieuBaoCaoService.cs:207 | 8c D769(i): bo so danh sach ky | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.D769_i_iii | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-02 | NC-499 | modules/Reporting/eCommerce.Reporting.Application/DoiChieuBaoCaoService.cs:207 | 8c D769(iii): chi so Id cua ky | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.D769_i_iii | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-02 | NC-500 | modules/Reporting/eCommerce.Reporting.Domain/VanHanh/PhamViDauVan.cs:17 | 8c D769(ii): lay dau van fact moi ngay | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.D769_ii_fact | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-02 | NC-501 | modules/Reporting/eCommerce.Reporting.Application/ReportAdminAppService.cs:653 | 8c D769(B): BalanceRescanned = CompareRounds > 1 | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~RepVanHanhAppServiceTests.D769_B_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-02 | NC-502 | modules/Reporting/eCommerce.Reporting.Application/ReportAdminAppService.cs:653 | 8c D769(A): BalanceRescanned luon false | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~RepVanHanhAppServiceTests.D769_A_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-02 | NC-503 | modules/Reporting/eCommerce.Reporting.Application/DoiChieuBaoCaoService.cs:155 | 8c (C): dung chung mot bo so cho moi doan | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~RepVanHanhAppServiceTests.D755_C_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-02 | NC-504 | modules/Reporting/eCommerce.Reporting.Application/ReportAdminAppService.cs:350 | 8c (D): 0014 chi dem dong mo trong DB | dotnet test test/eCommerce.IntegrationTests --filter FullyQualifiedName~ReportingCongKyChotHostTests.D755_D_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-02 | NC-505 | modules/Reporting/eCommerce.Reporting.Application/DoiChieuBaoCaoService.cs:59 | 8c (E): tran 3 vong thanh 4 | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~RepVanHanhAppServiceTests.D755_E_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-02 | NC-506 | modules/Reporting/eCommerce.Reporting.Application/DoiChieuBaoCaoService.cs:176 | 8c (E): het vong ma van xin khoa | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~RepVanHanhAppServiceTests.D755_E_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-02 | NC-507 | modules/Reporting/eCommerce.Reporting.Application/ReportAdminAppService.cs:318 | 8c (F): chua so coi nhu khong lech | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~RepVanHanhAppServiceTests.D755_F_ | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-02 | NC-508 | modules/Reporting/eCommerce.Reporting.Application/DoiChieuBaoCaoService.cs:225 | 8c D755(2): cong tac tat thi khong hoi so cai | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~RepVanHanhAppServiceTests.D755_cong_tac_tat | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-02 | NC-509 | modules/Reporting/eCommerce.Reporting.Application/ReportAdminAppService.cs:654 | 8c D770 (NC-126 lam lai): DurationMs gom phan so truoc khoa | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~RepVanHanhAppServiceTests.B1_DurationMs | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
+| 2027-01-02 | NC-510 | modules/Reporting/eCommerce.Reporting.Application/ReportAdminAppService.cs:649 | 8c D770: PreLockCompareMs khong gom luot quet so du | dotnet test test/eCommerce.Tests --filter FullyQualifiedName~RepVanHanhAppServiceTests.B1_DurationMs | exit 1 (do) -> khoi phuc -> exit 0 (xanh) |
